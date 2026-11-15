@@ -79,7 +79,7 @@ public static class FaScene
         var cargo = new List<UnitHandle>();
         foreach (var (id, n) in (ReadOnlySpan<(string, int)>)[("uef_t1_tank", 8), ("uef_t2_heavy_tank", 4), ("uef_t3_assault_bot", 2)])
             for (int k = 0; k < n; k++) cargo.Add(Spawn(id, 0, ac + new Vector2(7f, 2f), face));
-        cams.Add(("air", ac, 34f));
+        cams.Add(("air", ac - new Vector2(0, 12f), 46f)); // aircraft fly high: aim north of them, from further away
 
         // Land: Hoplites in rows, Bricks beside them; a few of army 1.
         var lc = LandRect(new Vector2(14f, 10f));

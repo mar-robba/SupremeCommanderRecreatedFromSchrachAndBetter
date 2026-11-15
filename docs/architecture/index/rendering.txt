@@ -53,6 +53,8 @@ src/Rts.Client/Rendering/UnitModels.CybranNaval.cs: UnitModels -- Cybran ships a
 src/Rts.Client/Rendering/UnitModels.CybranStructures.cs: UnitModels -- Cybran economy, factory and intel structures (shapes "cy_factory" … "cy_stealth_field", dispatched by CybranShape in UnitModels.Cybran.cs):
 src/Rts.Client/Rendering/UnitModels.CybranUnits8a.cs: UnitModels -- (8a) Cybran shapes:
 src/Rts.Client/Rendering/UnitModels.Experimental.cs: UnitModels -- Models of the experimental-tier units (Fatboy mobile factory, Mavor artillery), the quantum gateway, the support commander, and the commander enhancement attachments (...
+src/Rts.Client/Rendering/UnitModels.Fa.cs: UnitModels -- (12b-1) Forged Alliance UEF shapes:
+src/Rts.Client/Rendering/UnitModels.FaCybran.cs: UnitModels -- (12b-1) Forged Alliance Cybran shapes:
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
 src/Rts.Client/Rendering/UnitModels.Tech.cs: UnitModels -- T2/T3 shapes (wave 3, tech tiers).
