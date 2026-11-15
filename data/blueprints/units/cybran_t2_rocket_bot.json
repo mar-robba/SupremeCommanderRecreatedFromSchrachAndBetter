@@ -1,0 +1,17 @@
+{
+  "Id": "cybran_t2_rocket_bot",
+  "Name": "Hoplite",
+  "Description": "T2 rocket bot (Forged Alliance): fast and fragile, fires rockets from farther away than the T2 tanks.",
+  "Tech": 2,
+  "Categories": ["Mobile", "Land", "DirectFire", "Tech2"],
+  "MaxHealth": 440,
+  "Radius": 0.6,
+  "Economy": { "BuildCostMass": 170, "BuildCostEnergy": 850, "BuildTime": 850 },
+  "Movement": { "MaxSlope": 1.2, "Layer": "Land", "MaxSpeed": 3.6, "Acceleration": 3.5, "TurnRate": 120 },
+  "Intel": { "VisionRadius": 30 },
+  "Weapons": [
+    { "Name": "Rocket Pack", "Range": 30, "Damage": 45, "RateOfFire": 1, "MuzzleVelocity": 30, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 180, "FiringTolerance": 20, "ProjectileVisual": "missile" }
+  ],
+  "Visual": { "Shape": "fa_hoplite", "Size": [1.0, 1.5, 0.9], "Icon": "land_direct" },
+  "BuiltBy": ["cybran_t2_land_factory", "cybran_t3_land_factory"]
+}
