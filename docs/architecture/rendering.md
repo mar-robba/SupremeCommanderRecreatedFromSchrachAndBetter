@@ -58,6 +58,13 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   Shift-drag line placement (`Input/PlacementLine.Layout`: one 1×1 section per cell, diagonal drags give
   corner-touching sections, which still block paths and shots). Visual test scene `--scene units8a[:land|:walls|:naval|:salem]`
   (`Units8aScene.cs`).
+- **Forged Alliance units (12b-1)**: models in `UnitModels.Fa.cs` (UEF `fa_broadsword` with a chin plasma turret,
+  `fa_continental`) and `UnitModels.FaCybran.cs` (`cy_fa_wailer`, `cy_fa_hoplite`, `cy_fa_brick`, `cy_fa_megalith`),
+  one `case` line each in `UnitModels.Build` before the generic Cybran dispatch; the Megalith's legs and cannons reach
+  outside Visual.Size, so `CybranCullRadius` covers it like the Monkeylord. LOD, death sequences and the Continental's
+  hanging cargo use the generic rules. A shielded aircraft keeps its air icon label (`UnitIcons`: "M-SHLD" only for
+  non-air units). Visual test scene `--scene fa[:air|:land|:megalith]` (`FaScene.cs`, placement helpers of
+  `Units8aScene`).
 
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
 - No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and

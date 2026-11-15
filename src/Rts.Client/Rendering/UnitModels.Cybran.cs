@@ -164,7 +164,7 @@ public static partial class UnitModels
     private static float CybranCullRadius(string shape, float w, float h, float l, float radius) => shape switch
     {
         "cy_scathis" => MathF.Max(radius, 1.5f * MathF.Max(w, l)),
-        "cy_monkeylord" => MathF.Max(radius, 0.85f * MathF.Max(w, l)),
+        "cy_monkeylord" or "cy_fa_megalith" => MathF.Max(radius, 0.85f * MathF.Max(w, l)),
         "cy_artillery_structure" or "cy_heavy_artillery" => MathF.Max(radius, 1.1f * l),
         _ => radius,
     };

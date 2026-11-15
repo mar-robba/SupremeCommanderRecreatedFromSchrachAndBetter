@@ -384,6 +384,14 @@ e ogni scopo.
   hook di Claude Code blocca ~--no-verify~ (ARCHITECTURE "Keeping these docs true", DEV_GUIDE "Architecture docs
   gate").
 
+** Un aggancio di test con una sua copia dello smistamento dei modelli
+- Errore: il gancio di test ~UnitModels.CybranMeshStats~, usato da due test del client sui modelli Cybran, teneva una
+  sua copia della scelta della forma fatta da ~UnitModels.Build~. Le quattro forme nuove ~cy_fa_*~ di 12b-1 passavano
+  per ~Build~ ma non per la copia, e i due test fallivano su modelli che erano giusti. Lo si è visto solo alla fine,
+  perché la suite del client non era stata lanciata da nessuno degli agenti precedenti.
+- Soluzione: il gancio ora instrada anche le forme ~cy_fa_*~ come ~Build~ (171ade6, onda 12b-1). La copia dello
+  smistamento resta: aperto (va fatta una sola funzione di smistamento usata da entrambi).
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

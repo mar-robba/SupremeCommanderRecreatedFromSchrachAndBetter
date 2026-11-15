@@ -153,8 +153,8 @@ public static class Units8aScene
         Console.WriteLine($"units8a scene '{(variant == "" ? "default" : variant)}': default camera {cam.X:0},{cam.Y:0},{cam.Z:0}");
     }
 
-    // Placement helpers (same rules as CybranScene's).
-    private static bool Land(Terrain t, Vector2 p) =>
+    // Placement helpers (same rules as CybranScene's; FaScene uses them too).
+    internal static bool Land(Terrain t, Vector2 p) =>
         t.GetHeight(p) > t.WaterLevel + 0.5f && t.CanTraverse(MotionLayer.Land, (int)MathF.Floor(p.X), (int)MathF.Floor(p.Y));
 
     private static bool Deep(Terrain t, Vector2 p) => t.CanTraverse(MotionLayer.Water, (int)MathF.Floor(p.X), (int)MathF.Floor(p.Y));
@@ -162,7 +162,7 @@ public static class Units8aScene
     /// <summary>Centre of a free rectangle (half extents <paramref name="half"/>, 6 margin to <paramref name="taken"/>)
     /// whose samples (step 3) all pass <paramref name="ok"/> (at most 10% may fail), nearest to <paramref name="near"/>;
     /// grid scan step 4. Adds it to <paramref name="taken"/>. Null if none qualifies.</summary>
-    private static Vector2? FindRect(Terrain t, Vector2 half, Vector2 near, List<(Vector2 Min, Vector2 Max)> taken, Func<Terrain, Vector2, bool> ok)
+    internal static Vector2? FindRect(Terrain t, Vector2 half, Vector2 near, List<(Vector2 Min, Vector2 Max)> taken, Func<Terrain, Vector2, bool> ok)
     {
         var samples = new List<Vector2>();
         for (float x = -half.X; x <= half.X + 0.01f; x += 3) for (float z = -half.Y; z <= half.Y + 0.01f; z += 3) samples.Add(new Vector2(x, z));

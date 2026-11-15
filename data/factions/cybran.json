@@ -23,6 +23,8 @@
     "mobile_stealth_t2": "cybran_t2_mobile_stealth",
     "assault_t3": "cybran_t3_assault_bot",
     "artillery_t3": "cybran_t3_mobile_artillery",
+    "rocket_bot_t2": "cybran_t2_rocket_bot",
+    "armored_assault_t3": "cybran_t3_armored_assault_bot",
 
     "air_scout_t1": "cybran_t1_air_scout",
     "interceptor_t1": "cybran_t1_interceptor",
@@ -35,6 +37,7 @@
     "air_superiority_t3": "cybran_t3_air_superiority",
     "spy_plane_t3": "cybran_t3_spy_plane",
     "strat_bomber_t3": "cybran_t3_strategic_bomber",
+    "gunship_t3": "cybran_t3_heavy_gunship",
 
     "frigate_t1": "cybran_t1_frigate",
     "sub_t1": "cybran_t1_sub",
@@ -95,6 +98,7 @@
     "wall_t1": "cybran_t1_wall",
 
     "exp_land": "cybran_x_monkeylord",
+    "exp_land_2": "cybran_x_megalith",
     "exp_air": "cybran_x_soul_ripper",
     "exp_artillery": "cybran_x_scathis"
   }

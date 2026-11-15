@@ -1,0 +1,25 @@
+{
+  "Id": "cybran_x_megalith",
+  "Name": "Megalith",
+  "Description": "Experimental megabot (Forged Alliance): two long-range proton cannons, anti-air, torpedoes under water; walks on the seabed and builds land units while moving. Crushes small units.",
+  "Tech": 4,
+  "Categories": ["Mobile", "Land", "Factory", "Experimental", "DirectFire", "AntiAir"],
+  "MaxHealth": 24000,
+  "Radius": 3.0,
+  "FootprintX": 6,
+  "FootprintZ": 6,
+  "Economy": { "BuildCostMass": 24000, "BuildCostEnergy": 300000, "BuildTime": 42000, "BuildRate": 90 },
+  "Movement": { "Layer": "Amphibious", "MaxSpeed": 1.5, "Acceleration": 0.7, "TurnRate": 30, "MaxSlope": 1.2 },
+  "Intel": { "VisionRadius": 44, "SonarRadius": 44 },
+  "Weapons": [
+    { "Name": "Proton Cannon (L)", "Range": 60, "Damage": 650, "DamageRadius": 2.5, "RateOfFire": 0.5, "MuzzleVelocity": 42, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 45, "ProjectileVisual": "laser" },
+    { "Name": "Proton Cannon (R)", "Range": 60, "Damage": 650, "DamageRadius": 2.5, "RateOfFire": 0.5, "MuzzleVelocity": 42, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 45, "ProjectileVisual": "laser" },
+    { "Name": "Nanite Torpedo Tubes", "Range": 40, "Damage": 200, "ProjectilesPerShot": 2, "RateOfFire": 0.4, "MuzzleVelocity": 10, "TurretTurnRate": 720, "FiringTolerance": 45, "TargetLayers": ["Water", "Sub"], "ProjectileVisual": "torpedo" },
+    { "Name": "Nanodart Launcher", "Range": 36, "Damage": 30, "RateOfFire": 2, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 240, "ProjectileVisual": "missile" }
+  ],
+  "Experimental": { "CrushRadius": 3.8, "CrushDamage": 5000, "DeathDamage": 3000, "DeathRadius": 12, "DeathDelay": 1.5 },
+  "WreckMassFraction": 0.9,
+  "Visual": { "Shape": "cy_fa_megalith", "Size": [7.0, 3.6, 7.5], "Icon": "experimental" },
+  "BuildListFrom": ["cybran_t3_land_factory"],
+  "BuiltBy": ["cybran_t3_engineer"]
+}

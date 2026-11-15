@@ -1,0 +1,18 @@
+{
+  "Id": "uef_t3_heavy_gunship",
+  "Name": "Broadsword",
+  "Description": "T3 heavy gunship (Forged Alliance): slow and tough, hovers over ground targets with a heavy plasma cannon; a light flak gun against aircraft.",
+  "Tech": 3,
+  "Categories": ["Mobile", "Air", "Gunship", "DirectFire", "Tech3"],
+  "MaxHealth": 5500,
+  "Radius": 1.4,
+  "Economy": { "BuildCostMass": 1200, "BuildCostEnergy": 24000, "BuildTime": 6000 },
+  "Movement": { "Layer": "Air", "MaxSpeed": 7, "Acceleration": 3.5, "TurnRate": 70, "Altitude": 14 },
+  "Intel": { "VisionRadius": 34 },
+  "Weapons": [
+    { "Name": "Heavy Plasma Cannon", "Range": 18, "Damage": 96, "DamageRadius": 1, "RateOfFire": 2, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 240, "FiringTolerance": 40 },
+    { "Name": "Flak Gun", "Range": 16, "Damage": 10, "RateOfFire": 2, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 300, "FiringTolerance": 30, "ProjectileVisual": "flak" }
+  ],
+  "Visual": { "Shape": "fa_broadsword", "Size": [3.0, 1.1, 3.3], "Icon": "air_gunship" },
+  "BuiltBy": ["uef_t3_air_factory"]
+}
