@@ -24,7 +24,14 @@ public static partial class UnitModels
         var pivots = new List<Vector3>();
         var mode = TurretMode.None;
         float spin = 0;
-        var t = CybranShape(bp, b, w, h, l, bp.Weapons.Length > 0, pivots, ref mode, ref spin);
+        var t = bp.Visual.Shape switch
+        {
+            "cy_fa_wailer" => CyFaWailer(b, pivots, w, h, l), // (12b-1) the same dispatch as Build
+            "cy_fa_hoplite" => CyFaHoplite(b, pivots, w, h, l),
+            "cy_fa_brick" => CyFaBrick(b, pivots, w, h, l),
+            "cy_fa_megalith" => CyFaMegalith(b, pivots, w, h, l),
+            _ => CybranShape(bp, b, w, h, l, bp.Weapons.Length > 0, pivots, ref mode, ref spin),
+        };
         return (b.VertexCount, t?.VertexCount ?? 0, pivots.Count, b.Bounds().minY);
     }
 
