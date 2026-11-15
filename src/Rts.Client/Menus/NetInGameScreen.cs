@@ -119,6 +119,7 @@ public sealed partial class NetInGameScreen : IScreen
             DrawWaiting(now);
             DrawPlayers();
             DrawChat(now);
+            if (DrawConnectionLost()) return; // (12a-1)
             if (_state == State.Playing) Ui.DrawTooltip(); // (10a-2) players panel / Drop button tooltips
         }
         switch (_state)
@@ -160,6 +161,7 @@ public sealed partial class NetInGameScreen : IScreen
                     break;
                 case DisconnectedEvent d:
                     if (!_net.IsHost) Toasts.Show($"Connection to the host lost ({d.Reason}): the game continues offline", error: true);
+                    if (!_net.IsHost) OnConnectionLost(d.Reason); // (12a-1) NetInGameScreen.Rejoin.cs: Reconnect
                     break;
                 default:
                     HandleSaveEvent(e); // (10a-3)

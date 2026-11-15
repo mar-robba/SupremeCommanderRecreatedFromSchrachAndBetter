@@ -111,6 +111,8 @@ public sealed class ClientOptions
     /// <summary>(10a-2) --observe: join (--join) as an observer; --net-vote-demo: the in-game "Waiting for…" banner with
     /// the Drop button and a fake tally (screenshots).</summary>
     public bool Observe, NetVoteDemo;
+    /// <summary>(12a-1) --net-lost-demo: the in-game "Connection lost" panel of a client (screenshots).</summary>
+    public bool NetLostDemo;
 
     public ClientOptions Copy() => (ClientOptions)MemberwiseClone();
 
@@ -219,6 +221,7 @@ public sealed class ClientOptions
                 case "--name": o.PlayerName = Next(); break;
                 case "--observe": o.Observe = true; break;
                 case "--net-vote-demo": o.NetVoteDemo = true; break;
+                case "--net-lost-demo": o.NetLostDemo = true; break; // (12a-1)
                 case "--load-mp": o.LoadMpSave = Next(); screen = StartScreen.Multiplayer; break; // (10a-3)
                 case "--multiplayer": screen = StartScreen.Multiplayer; break;
                 case "--help-overlay": o.HelpOverlay = true; gameArg = true; break;
