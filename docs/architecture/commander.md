@@ -24,7 +24,10 @@ Files and top-level types of this area: [index/commander.txt](index/commander.tx
     effect (can't add area damage inside OnDeath: DamageSystem is iterating it). The wreck is the normal one
     (BuildCostMass × WreckMassFraction);
   - mobile factories (Fatboy: a mobile unit with the `Factory` category; FactorySystem handles it): the unit under
-    construction rides inside; `FactorySystem.Release` lets it out at the back and doesn't copy the factory's own orders;
+    construction rides inside; `FactorySystem.Release` lets it out at the back and doesn't copy the factory's own orders.
+    An amphibious one (Megalith, `BuildListFrom` the Cybran T3 land factory) on the seabed holds the construction of a
+    land-only unit until it is ashore (`Experimental/MobileFactoryRelease.WaitsForLand`, checked by FactorySystem next
+    to `WaitsForRoom`; the unit stays inside unfinished); amphibious, hover and air units go on being built;
   - `EnergyPerShot` weapons (Mavor): charge pay-first through the unit's EnergyRequest (structures own it, builders add to it);
     `WeaponSystem` fires only with a full charge (`WeaponEnergy.TryConsume`, parallel-safe: own slot).
   Engineers ordered to build the same mobile unit at the same spot assist one site (`ExperimentalSystem.FindMobileSite`).

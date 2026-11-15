@@ -1,0 +1,18 @@
+{
+  "Id": "cybran_t3_armored_assault_bot",
+  "Name": "Brick",
+  "Description": "T3 armored assault bot (Forged Alliance): slow and very tough, heavy pulse laser; amphibious, walks on the seabed, where it fires torpedoes instead.",
+  "Tech": 3,
+  "Categories": ["Mobile", "Land", "DirectFire", "Tech3"],
+  "MaxHealth": 5100,
+  "Radius": 1.0,
+  "Economy": { "BuildCostMass": 600, "BuildCostEnergy": 6700, "BuildTime": 2900 },
+  "Movement": { "MaxSlope": 1.2, "Layer": "Amphibious", "MaxSpeed": 2.4, "Acceleration": 2, "TurnRate": 80 },
+  "Intel": { "VisionRadius": 28, "SonarRadius": 32 },
+  "Weapons": [
+    { "Name": "Heavy Pulse Laser", "Range": 28, "Damage": 90, "RateOfFire": 1.5, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 120, "ProjectileVisual": "laser" },
+    { "Name": "Nanite Torpedo", "Range": 26, "Damage": 120, "RateOfFire": 0.25, "MuzzleVelocity": 9, "TurretTurnRate": 720, "FiringTolerance": 45, "TargetLayers": ["Water", "Sub"], "ProjectileVisual": "torpedo" }
+  ],
+  "Visual": { "Shape": "cy_fa_brick", "Size": [1.9, 2.2, 1.6], "Icon": "land_direct" },
+  "BuiltBy": ["cybran_t3_land_factory"]
+}

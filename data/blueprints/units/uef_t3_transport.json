@@ -1,0 +1,22 @@
+{
+  "Id": "uef_t3_transport",
+  "Name": "Continental",
+  "Description": "T3 heavy air transport (Forged Alliance): carries 28 small, 14 medium or 7 large land units under a personal shield (needs 40 energy/s). Four light guns.",
+  "Tech": 3,
+  "Categories": ["Mobile", "Air", "Transport", "AntiAir", "Tech3"],
+  "MaxHealth": 4500,
+  "Radius": 2.4,
+  "Economy": { "BuildCostMass": 700, "BuildCostEnergy": 21000, "BuildTime": 4000, "MaintenanceEnergy": 40 },
+  "Movement": { "Layer": "Air", "MaxSpeed": 10, "Acceleration": 3.5, "TurnRate": 65, "Altitude": 14 },
+  "Intel": { "VisionRadius": 30 },
+  "Cargo": { "Layer": "Land", "Capacity": 28, "LoadRange": 4, "HoverHeight": 2.0 },
+  "Shield": { "Radius": 5, "HeightScale": 0.8, "MaxHealth": 2500, "RegenRate": 25, "RegenDelay": 2, "RechargeTime": 20 },
+  "Weapons": [
+    { "Name": "Linked Railgun (L)", "Range": 16, "Damage": 6, "RateOfFire": 2, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 300, "FiringTolerance": 30 },
+    { "Name": "Linked Railgun (R)", "Range": 16, "Damage": 6, "RateOfFire": 2, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 300, "FiringTolerance": 30 },
+    { "Name": "Riot Gun (L)", "Range": 12, "Damage": 5, "RateOfFire": 2, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 300, "FiringTolerance": 30 },
+    { "Name": "Riot Gun (R)", "Range": 12, "Damage": 5, "RateOfFire": 2, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 300, "FiringTolerance": 30 }
+  ],
+  "Visual": { "Shape": "fa_continental", "Size": [4.2, 1.6, 6.8], "Icon": "air_transport" },
+  "BuiltBy": ["uef_t3_air_factory"]
+}

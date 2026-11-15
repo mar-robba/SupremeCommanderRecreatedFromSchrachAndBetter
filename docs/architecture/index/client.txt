@@ -9,6 +9,7 @@ src/Rts.Client/CrashLog.cs: CrashLog -- Crash log:
 src/Rts.Client/CybranScene.cs: CybranScene -- --scene cybran[:land|:air|:naval|:structures1|:structures2|:structures3|:experimental]:
 src/Rts.Client/DeathScene.cs: DeathScene -- --scene deaths[:air|:naval|:structures|:big|:acu|:warp][:N]:
 src/Rts.Client/ExperimentalScene.cs: ExperimentalScene -- --scene experimental[:mavor|:fog]:
+src/Rts.Client/FaScene.cs: FaScene -- --scene fa[:air|:land|:megalith]:
 src/Rts.Client/GameApp.cs: StartScreen{Game MainMenu Setup Settings Saves Replays LoadFile ReplayFile Multiplayer}, ClientOptions, GameApp -- Which client state the app starts in.
 src/Rts.Client/GameContext.cs: GameContext, FeedbackMarkers -- Shared client-side services passed to UI/input/render modules.
 src/Rts.Client/GameSession.cs: GameSession -- One running game:

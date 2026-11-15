@@ -21,6 +21,9 @@ Files and top-level types of this area: [index/transport.txt](index/transport.tx
   follows the carrier each tick. When a unit boards, weapon locks and front Attack orders on it are dropped
   (`PurgeReferences`; Attack orders issued later are dropped by `DropAttackOnCarried`). A destroyed carrier kills
   its cargo, recursively (no emergency drop, like SupCom).
+- Land transports: C-6 (T1), C-14 (T2, 12 slots) and the Continental `uef_t3_transport` (T3, 28 slots = 28 T1, 14 T2
+  or 7 T3 units) with a personal `Shield` (data only: `ShieldSystem.CenterOf` uses the unit's elevation, so the bubble
+  flies with it; the cargo is off the map and needs no cover; the 40 E/s upkeep is its `MaintenanceEnergy`).
 - State in `SimWorld.Cargo` (`CargoState`: `Carrier[]`, `Holds[]` lists, `Fuel[]`, `AirMode[]`, timers) — plain
   arrays/lists (save/load friendly).
 - Orders (`TransportOrders` builds and issues them; `CommandSystem` hands Load/Unload/TransportTo/Ferry/Dock to it):

@@ -37,6 +37,8 @@
     "air_superiority_t3": "uef_t3_air_superiority",
     "spy_plane_t3": "uef_t3_spy_plane",
     "strat_bomber_t3": "uef_t3_strategic_bomber",
+    "gunship_t3": "uef_t3_heavy_gunship",
+    "transport_t3": "uef_t3_transport",
 
     "frigate_t1": "uef_t1_frigate",
     "sub_t1": "uef_t1_sub",
