@@ -22,7 +22,7 @@ public class FaUnitsRosterTests
         var bp = Db[id];
         Assert.Equal(faction, bp.Faction);
         Assert.True(bp.MaxHealth > 0 && bp.Economy.BuildCostMass > 0 && bp.Economy.BuildTime > 0, id);
-        Assert.StartsWith("fa_", bp.Visual.Shape);
+        Assert.Contains("fa_", bp.Visual.Shape);
         Assert.True(bp.Radius <= 3f, id); // mobile Radius sizes every unit's separation query
     }
 

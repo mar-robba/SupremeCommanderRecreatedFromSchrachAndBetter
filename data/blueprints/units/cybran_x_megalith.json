@@ -19,7 +19,7 @@
   ],
   "Experimental": { "CrushRadius": 3.8, "CrushDamage": 5000, "DeathDamage": 3000, "DeathRadius": 12, "DeathDelay": 1.5 },
   "WreckMassFraction": 0.9,
-  "Visual": { "Shape": "fa_megalith", "Size": [7.0, 3.6, 7.5], "Icon": "experimental" },
+  "Visual": { "Shape": "cy_fa_megalith", "Size": [7.0, 3.6, 7.5], "Icon": "experimental" },
   "BuildListFrom": ["cybran_t3_land_factory"],
   "BuiltBy": ["cybran_t3_engineer"]
 }

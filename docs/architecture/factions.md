@@ -45,7 +45,8 @@ Files and top-level types of this area: [index/factions.txt](index/factions.txt)
     sonar_t1, sonar_t2, exp_land.
   - Optional: mobile_shield_t2, mobile_stealth_t2, siege_t3, sniper_t3, fighter_bomber_t2, gunship_t3, carrier_t3,
     pd_t3, torpedo_t2, shield_t3, stealth_field_t2, exp_land_2, exp_air, exp_naval, exp_artillery, light_assault_t1,
-    shield_ed2_t2, shield_ed3_t2, shield_ed4_t3, shield_ed5_t3, nuke_sub_t3, sonar_t3, wall_t1.
+    shield_ed2_t2, shield_ed3_t2, shield_ed4_t3, shield_ed5_t3, nuke_sub_t3, sonar_t3, wall_t1, transport_t3,
+    rocket_bot_t2, armored_assault_t3.
 - **New faction** (e.g. Cybran): add `data/factions/cybran.json` + `cybran_*` blueprints in `data/blueprints/units`
   (build lists via `Builds`/`BuiltBy` inside the faction); fill every required role and the optional ones it has; a
   unit that fits no role gets a new (optional) role. Nothing else: the client lists it automatically (setup FACTION
@@ -83,6 +84,14 @@ build them. Tests: `MissingUnitsRosterTests` (roles, reachable from the commande
   platforms (`uef_t3_sonar`, `cybran_t3_sonar`, `UpgradesTo` from the T2 sonar; Cybran's is radar/sonar stealthed);
   T3 strategic missile subs `uef_t3_strategic_missile_sub` / `cybran_t3_strategic_missile_sub` (T3 naval factory);
   Cybran T3 carrier `cybran_t3_aircraft_carrier`; T1 walls `uef_t1_wall` / `cybran_t1_wall` (commander + engineers).
+- **Forged Alliance units** (12b-1, gap G13): UEF Broadsword `uef_t3_heavy_gunship` (`gunship_t3`) and Continental
+  `uef_t3_transport` (`transport_t3`, T3 air factory); Cybran Wailer `cybran_t3_heavy_gunship` (`gunship_t3`, T3 air
+  factory), Hoplite `cybran_t2_rocket_bot` (`rocket_bot_t2`, T2/T3 land factory), Brick
+  `cybran_t3_armored_assault_bot` (`armored_assault_t3`, T3 land factory), Megalith `cybran_x_megalith`
+  (`exp_land_2`, T3 engineer). New optional roles `TransportT3`, `RocketBotT2`, `ArmoredAssaultT3`; the AI reads
+  none of these roles (it resolves `gunship_t3` / `exp_land_2` but never builds from them; the Brick is not
+  `siege_t3`, which the AI builds). Their shapes: `fa_*` (UEF) and `cy_fa_*` (Cybran). Tests: `FaUnitsRosterTests`
+  (roles, builders, stat ratios to their kin).
 
 The other parts of that section are in their areas: strategic missile subs in [strategic.md](strategic.md), the Cybran
 carrier in [transport.md](transport.md), the Salem on land in [naval.md](naval.md), walls in [combat.md](combat.md),
