@@ -132,7 +132,9 @@ public static class FactorySystem
             if (f.Current.IsNone && f.Queue is { Count: > 0 }) StartNext(w, i, bp, ref f);
 
             // A dived Atlantis whose hold is full waits (TransportSystem.WaitsForRoom): finished aircraft go aboard.
-            if (!f.Current.IsNone && !Transport.TransportSystem.WaitsForRoom(w, i, bp, f.Current.Index))
+            // A mobile factory on the seabed (Megalith) holds a land-only unit until it walks ashore (MobileFactoryRelease).
+            if (!f.Current.IsNone && !Transport.TransportSystem.WaitsForRoom(w, i, bp, f.Current.Index)
+                && !Experimental.MobileFactoryRelease.WaitsForLand(w, i, bp, f.Current.Index))
                 ConstructionSystem.Work(w, i, f.Current, BuilderMode.Build);
             else ConstructionSystem.Idle(w, i);
         }
