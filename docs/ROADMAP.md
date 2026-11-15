@@ -80,8 +80,9 @@ of the system as it is.
   172k; agent 4 (CTX-TAG `w12a1-f93d-h6t4`, 18:50) builds, writes `RejoinTests`, then bench, screens, docs.
 - **(12b-2) engineering stations + Novax**: prompt re-cut after the 12b-1 merge in `.claude/prompts/12b-2.md`
   (design guidance: stations reuse `EngineerPatrol`, drones/beams client-only; satellite on a new
-  `MotionLayer.Orbital` / `LayerMask.Orbital = 16` outside `All`); `rules-wave12.md` names its files. Start it as
-  the second agent beside 12a-1 (`isolation: "worktree"`, Opus 5.5, cap 200k), or after 12a-1 if RAM is short. `.claude/prompts/rules-wave12.md` was brought up to the architecture docs on levels
+  `MotionLayer.Orbital` / `LayerMask.Orbital = 16` outside `All`); `rules-wave12.md` names its files. **Started
+  19:05** as the second agent beside 12a-1 (Opus 5.5, cap 200k, CTX-TAG `w12b2-f93d-s3n8`), worktree
+  `.claude/worktrees/agent-a9d5b63dcbcb4db8a`. `.claude/prompts/rules-wave12.md` was brought up to the architecture docs on levels
   (area files, `Arch:` lines, `arch.py review`; 12b-1 writes no "FA units" section). main 4ae5a0a = the research
   index of sessions 27adce04 / d0d0429a, committed by this session; then, at the owner's request ("fai tutti i commit
   che le altre sessioni non hanno fatto"), the `LESSONS.org` export line and the removal of the stale `LESSONS.pdf` /
