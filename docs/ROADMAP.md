@@ -65,8 +65,11 @@ of the system as it is.
 **ON RESUME** (2026-11-15 14:25, orchestrator session f93d37c2 on **Opus 5.5**: the owner's Fable 5.2 usage ran out,
 "sei tu l'orchestratore: continua"):
 - **Wave 12 pair 1 resumed at 14:22**: one fresh module agent each (Opus 5.5, effort xhigh, cap 200k, CHECKPOINT
-  170k) in the two existing worktrees, continuing from the handoff notes; CTX-TAGs `w12a1-f93d-r2x7` (12a-1) and
-  `w12b1-f93d-m4q9` (12b-1). `.claude/prompts/rules-wave12.md` was brought up to the architecture docs on levels
+  170k) in the two existing worktrees, continuing from the handoff notes. Both were cut by the 5-hour limit at
+  ~14:40 (reset 18:30), 12a-1 at 156k having only read, 12b-1 at 127k; told by message to write their notes and
+  CHECKPOINT (12b-1: WIP 0700064, six blueprints, three roles, a roster test; 12a-1: no code, a note with the code
+  map). Agents 3 started 18:35, CTX-TAGs `w12a1-f93d-v5n2` and `w12b1-f93d-k8p3`; note copies in
+  `.claude/prompts/12a-1-handoff.md` / `12b-1-handoff.md`. `.claude/prompts/rules-wave12.md` was brought up to the architecture docs on levels
   (area files, `Arch:` lines, `arch.py review`; 12b-1 writes no "FA units" section). main 4ae5a0a = the research
   index of sessions 27adce04 / d0d0429a, committed by this session; then, at the owner's request ("fai tutti i commit
   che le altre sessioni non hanno fatto"), the `LESSONS.org` export line and the removal of the stale `LESSONS.pdf` /
