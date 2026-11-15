@@ -33,6 +33,7 @@ public sealed partial class NetLoadingScreen : IScreen
         _opt = app.MenuGameOptions();
         _task = Task.Run(() =>
         {
+            if (game.Rejoin != null) return LoadRejoin(app, session, game); // (12a-1) NetLoadingScreen.Rejoin.cs
             if (game.Start.Lobby.IsLoad) return LoadSaved(app, session, game); // (10a-3) NetLoadingScreen.Saves.cs
             var map = NetGameSetup.LoadMap(game.Start, session.MapDir); // (8b-3) null = generated map
             var sim = NetGameSetup.CreateSimulation(app.Db, game.Start, map);
@@ -54,7 +55,7 @@ public sealed partial class NetLoadingScreen : IScreen
         float w = Ui.P(560), h = Ui.P(230);
         var p = Ui.R((sw - w) * 0.5f, (sh - h) * 0.45f, w, h);
         Ui.Panel(p);
-        Ui.PanelTitle(p, _game.Start.Lobby.IsLoad ? "Loading multiplayer save" : "Starting multiplayer game");
+        Ui.PanelTitle(p, Title);
         float x = p.X + Ui.P(22), y = p.Y + Ui.P(36);
         var o = _game.Start.Lobby.Options;
         Ui.Text(o.HasMapFile ? $"{o.MapName} · {o.MapSize / 51.2f:0} km · {Rts.Sim.Map.Biomes.Name(o.EffectiveBiome)}"
@@ -82,8 +83,8 @@ public sealed partial class NetLoadingScreen : IScreen
             if (MenuUi.BigButton(cancel, "Leave")) _app.Go(new MultiplayerScreen(_app, "The game could not be created"));
             return;
         }
-        string stage = !_task.IsCompleted ? (_game.Start.Lobby.IsLoad ? "Reading the save…" : "Generating terrain and deposits…")
-            : _session == null ? "Preparing graphics…" : "Waiting for the other players…";
+        string stage = RejoinStage() ?? (!_task.IsCompleted ? (_game.Start.Lobby.IsLoad ? "Reading the save…" : "Generating terrain and deposits…")
+            : _session == null ? "Preparing graphics…" : "Waiting for the other players…");
         MenuUi.Spinner(new Vector2(x + Ui.P(10), y + Ui.P(10)), Ui.P(9), Ui.Accent);
         Ui.Text(stage, x + Ui.P(30), y + Ui.P(2), Ui.F(13), Ui.TextColor);
         if (MenuUi.BigButton(cancel, "Leave") || MenuUi.Key(KeyboardKey.Escape))
@@ -107,7 +108,7 @@ public sealed partial class NetLoadingScreen : IScreen
             _game.AttachRunner(_session.Runner);
             _game.ReportLoaded(hash);
         }
-        if (_session != null && _goSeen)
+        if (_session != null && _goSeen && !_game.CatchingUp) // (12a-1) a joiner goes in game once it caught up
         {
             _handedOff = true;
             _app.Go(new NetInGameScreen(_app, _s, _game, _session, _opt));
@@ -121,7 +122,7 @@ public sealed partial class NetLoadingScreen : IScreen
         {
             switch (e)
             {
-                case GameGoEvent when _session != null:
+                case GameGoEvent when _session != null && !_game.CatchingUp:
                     _handedOff = true;
                     _app.Go(new NetInGameScreen(_app, _s, _game, _session, _opt));
                     return true;

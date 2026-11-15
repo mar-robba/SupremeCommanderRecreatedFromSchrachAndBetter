@@ -36,7 +36,7 @@ public sealed partial class NetGame
 
     /// <summary>The runner's pause state: paused, unless a scheduled save tick is still ahead (every peer must step up
     /// to it, then the game pauses again).</summary>
-    public bool HoldForPause => Paused && !(Hooks is { } h && h.PendingSaveTick >= 0);
+    public bool HoldForPause => Paused && !(Hooks is { } h && h.PendingSaveTick >= 0) && !CatchingUp; // (12a-1) a joiner replays the backlog
 
     /// <summary>Asks the host to save the game for everybody under <paramref name="name"/> (the host decides; a
     /// <see cref="SaveOrderedEvent"/> or <see cref="SaveRefusedEvent"/> follows, then a <see cref="SaveResultEvent"/>).</summary>
@@ -49,8 +49,9 @@ public sealed partial class NetGame
     /// <summary>Under the game lock, from <see cref="CreateHooks"/>.</summary>
     private void SetupSaves(LockstepHooks h, int startTick)
     {
-        foreach (int army in Start.TakeoverArmies())
-            h.InjectAt(startTick + 1, new PlayerLeftCommand(army, DropAction.AiTakeover));
+        if (Rejoin == null) // (12a-1) a joiner starts after the takeovers (they are in its captured state)
+            foreach (int army in Start.TakeoverArmies())
+                h.InjectAt(startTick + 1, new PlayerLeftCommand(army, DropAction.AiTakeover));
         h.SaveDue = OnSaveDue;
         foreach (var o in _saveOrders) h.ScheduleSave(o.Tick);
     }
@@ -87,6 +88,7 @@ public sealed partial class NetGame
     /// <summary>Sim thread, right after the step to <paramref name="tick"/> (negative = a scheduled tick was passed).</summary>
     private void OnSaveDue(Simulation sim, int tick)
     {
+        if (tick >= 0 && tick == _captureTick) CaptureForRejoin(sim, tick); // (12a-1) host: the state a joiner loads
         List<NetSaveOrder> missed;
         NetSaveOrder? o = null;
         int now = sim.World.Tick;

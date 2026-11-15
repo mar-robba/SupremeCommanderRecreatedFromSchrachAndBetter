@@ -99,7 +99,9 @@ public sealed partial class ClientSession : NetSession, ITurnSink
 
     internal override void ReportLoaded(NetGame game, ulong hash)
     {
-        if (game == Game) _conn.Send(Msg.Build(MsgType.Loaded, w => w.Raw(hash)));
+        if (game != Game) return;
+        if (game.Rejoin != null) ReportRejoinStatus(game, RejoinStatusKind.Loaded, hash, 0, ""); // (12a-1) the host checks it
+        else _conn.Send(Msg.Build(MsgType.Loaded, w => w.Raw(hash)));
     }
 
     internal override void RequestSpeed(NetGame game, float speed, bool paused)
@@ -146,6 +148,9 @@ public sealed partial class ClientSession : NetSession, ITurnSink
                 case MsgType.MapChunk:
                     OnMapChunk(r);
                     break;
+                case MsgType.RejoinStart or MsgType.RejoinChunk or MsgType.Rejoin: // (12a-1) ClientSession.Rejoin.cs
+                    OnRejoinMessage(type, r);
+                    break;
                 case MsgType.Chat:
                 {
                     int pid = (int)r.VarI();
@@ -187,10 +192,12 @@ public sealed partial class ClientSession : NetSession, ITurnSink
                 case MsgType.Drop:
                 {
                     int turn = r.Count(64), last = r.Count(int.MaxValue);
-                    var action = (DropAction)Math.Min(r.U8(), (byte)DropAction.Defeat);
+                    byte actionByte = r.U8();
+                    bool grace = actionByte == HostSession.GraceDropAction; // (12a-1) no command until the grace ends
+                    var action = (DropAction)Math.Min(actionByte, (byte)DropAction.Defeat);
                     string reason = r.Str() ?? "";
                     if (Game == null || (uint)turn >= (uint)Game.TurnPlayers || turn == Game.LocalTurn) break; // (10a-2) own resign: applied locally
-                    Game.ApplyDrop(turn, last, action);
+                    Game.ApplyDrop(turn, last, action, !grace);
                     Raise(new PlayerDroppedEvent(Game.NameOfTurn(turn), Game.Start.TurnArmies[turn], action, reason));
                     break;
                 }

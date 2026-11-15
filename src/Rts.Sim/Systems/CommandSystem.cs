@@ -42,6 +42,7 @@ public static class CommandSystem
                 case EnhanceCommand en: Commander.EnhancementSystem.Apply(w, en); break;
                 case RemoveEnhancementCommand re: Commander.EnhancementSystem.Apply(w, re); break;
                 case PlayerLeftCommand pl: MultiplayerSystem.Apply(w, pl); break;
+                case PlayerReturnedCommand pr: MultiplayerSystem.Apply(w, pr); break;
                 case GiveUnitsCommand gu: DiplomacySystem.Apply(w, gu); break; // (6b) team play
                 case GiveResourcesCommand gr: DiplomacySystem.Apply(w, gr); break;
                 case EnableCheatToolsCommand ec: DiplomacySystem.Apply(w, ec); break;

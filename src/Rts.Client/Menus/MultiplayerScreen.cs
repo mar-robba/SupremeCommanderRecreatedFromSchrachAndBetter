@@ -157,11 +157,11 @@ public sealed partial class MultiplayerScreen : IScreen
         {
             if (y + rowH > p.Y + p.Height - Ui.P(8)) break;
             var row = Ui.R(x, y, w, rowH);
-            bool can = !busy && !g.InGame && g.SameBuild && g.Players < g.MaxPlayers;
+            bool can = !busy && g.SameBuild && (g.InGame || g.Players < g.MaxPlayers); // (12a-1) a running game: rejoin or observe
             var st = Ui.Button(row, can);
             Ui.Text(Ui.Fit(g.Name, w * 0.55f, Ui.F(13), true), row.X + Ui.P(10), row.Y + Ui.P(5), Ui.F(13), can ? Ui.TextColor : Ui.TextDim, true);
             Ui.Text(Ui.Fit($"{g.Endpoint} · {g.Map}", row.Width - Ui.P(20), Ui.F(10.5f)), row.X + Ui.P(10), row.Y + Ui.P(22), Ui.F(10.5f), Ui.TextFaint);
-            string state = g.InGame ? "in game" : !g.SameBuild ? "other version" : $"{g.Players}/{g.MaxPlayers} players";
+            string state = !g.SameBuild ? "other version" : g.InGame ? "in progress · rejoin / observe" : !g.SameBuild ? "other version" : $"{g.Players}/{g.MaxPlayers} players";
             Ui.TextRight(state, row.X + row.Width - Ui.P(10), row.Y + (rowH - Ui.F(12)) * 0.5f, Ui.F(12),
                 g.InGame || !g.SameBuild ? Ui.Warn : Ui.Good, true);
             if (can && st.Left) Join(g.Endpoint);
