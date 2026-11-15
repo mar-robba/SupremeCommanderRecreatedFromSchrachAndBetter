@@ -22,12 +22,12 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 9 | (9b-1) death animations + ACU warp-in, (9b-2) terrain self-shadows + unit LOD + minimap options; (9a) AI tuning removed by the owner 2026-11-11 | ✅ 2026-11-12 |
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
-| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15 (12a-1 + 12b-1: reading phase done, stopped by the owner, no code yet) |
+| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15 (12a-1 + 12b-1: reading phase done, stopped by the owner; resumed 14:22, in progress) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-15 13:55 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-15 14:25 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -61,6 +61,16 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-15 14:25, orchestrator session f93d37c2 on **Opus 5.5**: the owner's Fable 5.2 usage ran out,
+"sei tu l'orchestratore: continua"):
+- **Wave 12 pair 1 resumed at 14:22**: one fresh module agent each (Opus 5.5, effort xhigh, cap 200k, CHECKPOINT
+  170k) in the two existing worktrees, continuing from the handoff notes; CTX-TAGs `w12a1-f93d-r2x7` (12a-1) and
+  `w12b1-f93d-m4q9` (12b-1). `.claude/prompts/rules-wave12.md` was brought up to the architecture docs on levels
+  (area files, `Arch:` lines, `arch.py review`; 12b-1 writes no "FA units" section). main 4ae5a0a = the research
+  index of sessions 27adce04 / d0d0429a, committed by this session. Left uncommitted on purpose: the owner's
+  `LESSONS.org` export line and the deleted `LESSONS.pdf` / `.tex`. If this session is gone: commit WIP in each
+  worktree, then a fresh agent per worktree with the same two prompt files + "continue from the handoff note".
 
 **ON RESUME** (2026-11-15 02:10, written by orchestrator session 193800fc on Fable 5.2; the bullets below the
 first one are older, by sessions 8f8363bc, 5473885b and 84a8eb5c):
