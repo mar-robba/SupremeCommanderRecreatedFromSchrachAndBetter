@@ -82,7 +82,7 @@ public static class UnitIcons
         }
         else
         {
-            if (bp.Shield != null) return "M-SHLD";
+            if (bp.Shield != null && !bp.Has(UnitCategory.Air)) return "M-SHLD"; // a shielded aircraft (Continental) keeps its air label
             if (bp.Has(UnitCategory.Engineer)) return "ENG";
             if (bp.Has(UnitCategory.Air))
             {

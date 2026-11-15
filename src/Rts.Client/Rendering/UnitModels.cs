@@ -161,6 +161,12 @@ public static partial class UnitModels
             case "factory2": case "factory3": case "mex2": case "mex3": case "pgen2": case "pgen3": case "massfab": case "defense2": case "defense3": case "omni": case "engineer2": case "heavy_tank": case "hover_tank": case "missile_launcher": case "flak": case "heavy_bot": case "heavy_artillery": case "asf": case "strat_bomber": case "spy_plane":
                 t = TechShape(bp, b, w, h, l, hasWeapon, pivots, ref mode, ref spin); // T2/T3 shapes: UnitModels.Tech.cs
                 break;
+            case "fa_broadsword": t = FaBroadsword(b, pivots, w, h, l); break; // (12b-1) shapes: UnitModels.Fa.cs, UnitModels.FaCybran.cs
+            case "fa_continental": FaContinental(b, w, h, l); break;
+            case "cy_fa_wailer": t = CyFaWailer(b, pivots, w, h, l); break;
+            case "cy_fa_hoplite": t = CyFaHoplite(b, pivots, w, h, l); break;
+            case "cy_fa_brick": t = CyFaBrick(b, pivots, w, h, l); break;
+            case "cy_fa_megalith": t = CyFaMegalith(b, pivots, w, h, l); break;
             case var cy when IsCybranShape(cy): t = CybranShape(bp, b, w, h, l, hasWeapon, pivots, ref mode, ref spin); break; // UnitModels.Cybran*.cs
             default:
                 b.BevelBox(V(0, h * 0.5f, 0), V(w, h, l), MathF.Min(w, h) * 0.15f, Hull, HullLight);
