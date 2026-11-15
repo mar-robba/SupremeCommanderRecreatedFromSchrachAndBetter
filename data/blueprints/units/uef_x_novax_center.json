@@ -1,0 +1,39 @@
+{
+  "Id": "uef_x_novax_center",
+  "Name": "Novax Center",
+  "Description": "Experimental satellite center: builds and launches one orbital Novax satellite, which no weapon can reach; when the satellite dies it builds the next one, when the center dies its satellite falls.",
+  "Tech": 4,
+  "Categories": [
+    "Structure",
+    "Experimental",
+    "Intel"
+  ],
+  "MaxHealth": 5000,
+  "Radius": 2.8,
+  "FootprintX": 6,
+  "FootprintZ": 6,
+  "Economy": {
+    "BuildCostMass": 5000,
+    "BuildCostEnergy": 75000,
+    "BuildTime": 15000,
+    "BuildRate": 30
+  },
+  "Satellite": {
+    "Unit": "uef_x_novax_satellite"
+  },
+  "Intel": {
+    "VisionRadius": 25
+  },
+  "Visual": {
+    "Shape": "fa_novax_center",
+    "Size": [
+      5.6,
+      4.5,
+      5.6
+    ],
+    "Icon": "experimental"
+  },
+  "BuiltBy": [
+    "uef_t3_engineer"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "Id": "cybran_t3_engineering_station",
+  "Name": "Hive (T3)",
+  "Description": "T3 engineering station: twice the T2 Hive's build power.",
+  "Tech": 3,
+  "Categories": [
+    "Structure",
+    "Economy",
+    "Tech3"
+  ],
+  "MaxHealth": 2800,
+  "Radius": 0.9,
+  "FootprintX": 2,
+  "FootprintZ": 2,
+  "Economy": {
+    "BuildCostMass": 900,
+    "BuildCostEnergy": 6000,
+    "BuildTime": 2500,
+    "BuildRate": 80
+  },
+  "Station": {
+    "Radius": 16
+  },
+  "Intel": {
+    "VisionRadius": 20
+  },
+  "Visual": {
+    "Shape": "cy_fa_hive3",
+    "Size": [
+      2.2,
+      2.9,
+      2.2
+    ],
+    "Icon": "land_engineer"
+  }
+}

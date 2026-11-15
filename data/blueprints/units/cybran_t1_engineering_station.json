@@ -1,0 +1,43 @@
+{
+  "Id": "cybran_t1_engineering_station",
+  "Name": "Hive",
+  "Description": "T1 engineering station: its build beams repair, assist and reclaim around it without orders. Upgrades to T2.",
+  "Tech": 1,
+  "UpgradesTo": "cybran_t2_engineering_station",
+  "Categories": [
+    "Structure",
+    "Economy",
+    "Tech1"
+  ],
+  "MaxHealth": 600,
+  "Radius": 0.9,
+  "FootprintX": 2,
+  "FootprintZ": 2,
+  "Economy": {
+    "BuildCostMass": 150,
+    "BuildCostEnergy": 900,
+    "BuildTime": 500,
+    "BuildRate": 16
+  },
+  "Station": {
+    "Radius": 11
+  },
+  "Intel": {
+    "VisionRadius": 20
+  },
+  "Visual": {
+    "Shape": "cy_fa_hive",
+    "Size": [
+      1.8,
+      1.6,
+      1.8
+    ],
+    "Icon": "land_engineer"
+  },
+  "BuiltBy": [
+    "cybran_commander",
+    "cybran_t1_engineer",
+    "cybran_t2_engineer",
+    "cybran_t3_engineer"
+  ]
+}

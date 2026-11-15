@@ -4,11 +4,12 @@ using System.Text.Json.Serialization;
 namespace Rts.Sim.Data;
 
 /// <summary>How a unit moves. Structures use None.</summary>
-public enum MotionLayer { None, Land, Hover, Amphibious, Water, Sub, Air }
+public enum MotionLayer { None, Land, Hover, Amphibious, Water, Sub, Air, Orbital }
 
 /// <summary>Layers a unit can currently occupy / a weapon can target.</summary>
 [Flags]
-public enum LayerMask : byte { None = 0, Land = 1, Water = 2, Sub = 4, Air = 8, All = 15 }
+/// <remarks><see cref="Orbital"/> (satellites) is NOT part of <see cref="All"/>: no weapon can target it.</remarks>
+public enum LayerMask : byte { None = 0, Land = 1, Water = 2, Sub = 4, Air = 8, All = 15, Orbital = 16 }
 
 /// <summary>
 /// Gameplay categories, used for targeting priorities, build lists, AI and UI.
