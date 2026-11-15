@@ -39,7 +39,15 @@ public sealed class HeadlessPeer : IDisposable
         Session = session;
         Game = session.Game ?? throw new InvalidOperationException("no game started");
         GameInfo info;
-        if (Game.Start.Lobby.IsLoad) // (10a-3) a loaded multiplayer save: this peer's copy (found or downloaded)
+        if (Game.Rejoin != null) // (12a-1) joined the running game: the host's captured state
+        {
+            if (!Game.WaitRejoinState(120_000)) throw new InvalidOperationException("the game state did not arrive");
+            var g = Game.LoadRejoin(db, session.MapDir);
+            Sim = g.Sim;
+            info = g.Info;
+            Recorder = new ReplayRecorder(g.Replay);
+        }
+        else if (Game.Start.Lobby.IsLoad) // (10a-3) a loaded multiplayer save: this peer's copy (found or downloaded)
         {
             var g = NetSession.LoadSavedGame(db, Game.Start, session.SavePath ?? throw new InvalidOperationException("the save is not here"), session.MapDir);
             Sim = g.Sim;

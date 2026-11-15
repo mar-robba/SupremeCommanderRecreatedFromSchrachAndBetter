@@ -74,12 +74,22 @@ public enum MsgType : byte
     SaveChunk = 32,
     /// <summary>(10a-3) C→H: u64 state hash, u8 state (0 receiving / checking, 1 have it, 2 failed), varu bytes received.</summary>
     SaveStatus = 33,
+    /// <summary>(12a-1) H→joiner of a running game: GameStart, varu capture tick T, u8 as player, RejoinTable,
+    /// varu delay, f32 speed, u8 paused. The state at T follows as RejoinChunk, then every turn after T (stateless payloads).</summary>
+    RejoinStart = 34,
+    /// <summary>(12a-1) H→joiner: u64 state hash, varu offset, varu total, block (the captured game, like SaveChunk).</summary>
+    RejoinChunk = 35,
+    /// <summary>(12a-1) joiner→H: u8 state (0 receiving, 1 loaded, 2 caught up, 3 failed), u64 hash, varu value
+    /// (bytes received / tick), str error.</summary>
+    RejoinStatus = 36,
+    /// <summary>(12a-1) H→all: u8 kind (1 player returns, 2 grace over: army defeated, 3 run to tick), varu turn, varu tick.</summary>
+    Rejoin = 37,
 }
 
 /// <summary>Builds message frames.</summary>
 public static class Msg
 {
-    public const uint ProtocolVersion = 6; // 2: LobbyOptions.Game (game options); 3 (8b-3): map files + biome, map transfer; 4 (10a-1): software DMath (other sim results); 5 (10a-2): observers, drop votes, lobby pings, resign; 6 (10a-3): multiplayer save/load (save orders, load lobby, save transfer)
+    public const uint ProtocolVersion = 7; // 2: LobbyOptions.Game (game options); 3 (8b-3): map files + biome, map transfer; 4 (10a-1): software DMath (other sim results); 5 (10a-2): observers, drop votes, lobby pings, resign; 6 (10a-3): multiplayer save/load (save orders, load lobby, save transfer); 7 (12a-1): reconnect and late join (Rejoin*, grace drops)
 
     [ThreadStatic] private static ByteWriter? _w;
 

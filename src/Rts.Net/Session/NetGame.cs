@@ -22,7 +22,6 @@ public sealed partial class NetGame
     private SimRunner? _runner;
     private volatile int[] _pings;
     /// <summary>(10a-2) Turns that reached an observer before its simulation was built.</summary>
-    private readonly List<(int turn, int tick, byte[] payload)> _earlyTurns = new();
     private volatile DropVoteTally? _votes;
 
     public readonly GameStart Start;
@@ -65,13 +64,12 @@ public sealed partial class NetGame
         lock (_lock)
         {
             if (Hooks != null) throw new InvalidOperationException("hooks already created");
-            if (startTick == 0) startTick = Start.StartTick; // (10a-3) a loaded game resumes at the saved tick
+            if (startTick == 0) startTick = Rejoin?.CaptureTick ?? Start.StartTick; // (10a-3) a loaded game resumes at the saved tick, (12a-1) a joiner at the capture
             var h = new LockstepHooks(Start.TurnArmies, LocalTurn, Start.Delay, _session.Sink, inner, startTick);
             SetupSaves(h, startTick); // (10a-3) NetGame.Saves.cs
-            foreach (var (t, last, action) in _pendingDrops) h.Drop(t, last, action);
+            SetupRejoin(h); // (12a-1) NetGame.Rejoin.cs: the lockstep state of the capture tick
+            ReplayBacklog(h); // drops and early turns in arrival order (10a-2 observer, 12a-1 joiner)
             _pendingDrops.Clear();
-            foreach (var (t, tick, payload) in _earlyTurns) h.AddTurn(t, tick, payload); // (10a-2) observer
-            _earlyTurns.Clear();
             Hooks = h;
             if (_goReceived) h.Start();
             return h;
@@ -128,12 +126,17 @@ public sealed partial class NetGame
         }
     }
 
-    internal void ApplyDrop(int turn, int lastTick, DropAction action)
+    /// <param name="command">(12a-1) false = a grace drop (no command until the grace ends or the player returns).</param>
+    internal void ApplyDrop(int turn, int lastTick, DropAction action, bool command = true)
     {
         lock (_lock)
         {
-            if (Hooks != null) Hooks.Drop(turn, lastTick, action);
-            else if (!_pendingDrops.Any(d => d.turn == turn)) _pendingDrops.Add((turn, lastTick, action));
+            if (Hooks != null) Hooks.Drop(turn, lastTick, action, command);
+            else
+            {
+                if (!_pendingDrops.Any(d => d.turn == turn)) _pendingDrops.Add((turn, lastTick, action));
+                _backlog.Add(new Backlog(BacklogKind.Drop, turn, lastTick, null, null, action, command));
+            }
         }
     }
 
@@ -150,9 +153,10 @@ public sealed partial class NetGame
 
     internal void AddTurn(int turn, int tick, byte[] payload)
     {
+        if (Rejoin != null) { AddRejoinTurn(turn, tick, payload); return; } // (12a-1) stateless turns from the host
         if (LocalTurn < 0)
             lock (_lock)
-                if (Hooks == null) { _earlyTurns.Add((turn, tick, payload)); return; } // (10a-2) observer still loading
+                if (Hooks == null) { _backlog.Add(new Backlog(BacklogKind.Turn, turn, tick, payload, null, default, false)); return; } // (10a-2) observer still loading
         var h = Hooks ?? throw new Wire.ProtocolException("turn before the game was loaded");
         h.AddTurn(turn, tick, payload);
     }

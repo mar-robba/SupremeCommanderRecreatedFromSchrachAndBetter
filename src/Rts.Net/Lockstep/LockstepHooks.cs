@@ -29,7 +29,9 @@ public interface ITurnSink
 ///   identical list.</item>
 /// <item>A dropped player (<see cref="Drop"/>): its turns after its last tick count as empty and a
 ///   <see cref="PlayerLeftCommand"/> is added at the tick after it, on every peer (the host decides the last tick and
-///   relays the turns up to it before the drop message, so no peer has simulated past it).</item>
+///   relays the turns up to it before the drop message, so no peer has simulated past it). (12a-1) A player who comes
+///   back (<see cref="Return"/>) is needed again from the tick the host announced, where a
+///   <see cref="PlayerReturnedCommand"/> is added; both commands go at that player's place in the tick's list.</item>
 /// <item>Every <see cref="HashInterval"/> ticks the StateHash goes to the sink (desync detection by the host).</item>
 /// </list>
 /// Threads: Hold/BeforeStep/AfterStep on the sim thread; AddTurn/Drop/Start on network threads (locked).
@@ -55,7 +57,7 @@ public sealed partial class LockstepHooks : ITickHooks
     private readonly TurnDecoder[] _decoders;
     private readonly List<Command> _pending = new();
     /// <summary>Local turns to send once the lock is released (the sink may take the session's lock: never call it under ours).</summary>
-    private readonly List<(int tick, byte[] payload)> _outbox = new();
+    private readonly List<(int tick, byte[] payload, Command[] cmds)> _outbox = new();
     private int _nextSend;
     private volatile bool _go;
     private volatile int _delay;
@@ -92,6 +94,7 @@ public sealed partial class LockstepHooks : ITickHooks
         _lastTick = new int[n];
         _dropAction = new DropAction[n];
         _decoders = new TurnDecoder[n];
+        _liveFrom = new int[n]; // (12a-1) LockstepHooks.Rejoin.cs
         for (int p = 0; p < n; p++)
         {
             _turns[p] = new Dictionary<int, Command[]>();
@@ -108,7 +111,7 @@ public sealed partial class LockstepHooks : ITickHooks
         lock (_lock)
         {
             if (_go) return;
-            if (LocalTurn >= 0)
+            if (LocalTurn >= 0 && _lastTick[LocalTurn] == int.MaxValue) // (12a-1) a rejoiner is not live yet
             {
                 int target = _nextSend - 1 + Delay;
                 while (_nextSend <= target) SendLocal(_nextSend++, TurnCodec.Empty);
@@ -124,6 +127,12 @@ public sealed partial class LockstepHooks : ITickHooks
         if ((uint)turnPlayer >= (uint)Players) throw new Wire.ProtocolException($"bad turn player {turnPlayer}");
         Command[] cmds;
         lock (_decoders[turnPlayer]) cmds = _decoders[turnPlayer].Decode(payload);
+        TurnDecoded?.Invoke(turnPlayer, tick, cmds); // (12a-1) the host re-sends it to joiners (stateless)
+        StoreTurn(turnPlayer, tick, cmds);
+    }
+
+    private void StoreTurn(int turnPlayer, int tick, Command[] cmds)
+    {
         lock (_lock)
         {
             if (_lastTick[turnPlayer] != int.MaxValue) return; // dropped: late turns are ignored
@@ -150,7 +159,9 @@ public sealed partial class LockstepHooks : ITickHooks
     /// <see cref="PlayerLeftCommand"/> at lastTick + 1. Must be called before the sim reaches lastTick + 1 (guaranteed
     /// when lastTick = the last turn received from that player, as the host does). Returns false if already dropped.
     /// </summary>
-    public bool Drop(int turnPlayer, int lastTick, DropAction action)
+    /// <param name="command">(12a-1) false = a grace drop: no command yet (a later <see cref="DefeatAt"/> or a
+    /// return decides).</param>
+    public bool Drop(int turnPlayer, int lastTick, DropAction action, bool command = true)
     {
         lock (_lock)
         {
@@ -158,6 +169,7 @@ public sealed partial class LockstepHooks : ITickHooks
             if (lastTick > _received[turnPlayer]) lastTick = _received[turnPlayer];
             _lastTick[turnPlayer] = lastTick;
             _dropAction[turnPlayer] = action;
+            if (command) AddEvent(lastTick + 1, turnPlayer, HookEventKind.Left, action);
             foreach (var t in _turns[turnPlayer].Keys.Where(t => t > lastTick).ToList()) _turns[turnPlayer].Remove(t);
             return true;
         }
@@ -178,6 +190,7 @@ public sealed partial class LockstepHooks : ITickHooks
         int last = _nextSend - 1;
         _lastTick[LocalTurn] = last;
         _dropAction[LocalTurn] = DropAction.Defeat;
+        AddEvent(last + 1, LocalTurn, HookEventKind.Left, DropAction.Defeat);
         _pending.Clear();
         ResignedAt = last;
         return last;
@@ -199,7 +212,7 @@ public sealed partial class LockstepHooks : ITickHooks
         {
             for (int p = 0; p < Players; p++)
             {
-                if (t > _lastTick[p]) continue;
+                if (!Needed(p, t)) continue;
                 if (_received[p] < t)
                 {
                     _waitingFor = p;
@@ -222,16 +235,14 @@ public sealed partial class LockstepHooks : ITickHooks
             if (LocalTurn >= 0 && _lastTick[LocalTurn] == int.MaxValue) SendLocalCommands(next, incoming);
             for (int p = 0; p < Players; p++)
             {
-                if (next > _lastTick[p])
-                {
-                    if (next == _lastTick[p] + 1) _tickCommands.Add(new PlayerLeftCommand(_turnArmies[p], _dropAction[p]));
-                    continue;
-                }
+                if (_events.Count > 0) AddEventCommands(next, p); // (12a-1) PlayerLeft / PlayerReturned at this player's place
+                if (!Needed(p, next)) continue;
                 if (!_turns[p].Remove(next, out var cmds))
                     throw new InvalidOperationException($"lockstep: turn {next} of player {p} missing (Hold was not checked)");
                 foreach (var c in cmds)
-                    if (c.Army == _turnArmies[p] && c is not PlayerLeftCommand) _tickCommands.Add(c);
+                    if (c.Army == _turnArmies[p] && c is not PlayerLeftCommand and not PlayerReturnedCommand) _tickCommands.Add(c);
             }
+            if (_events.Count > 0) _events.RemoveAll(e => e.Tick <= next);
         }
         FlushOutbox();
         if (resigned >= 0) _sink.SendResign(resigned);
@@ -250,6 +261,7 @@ public sealed partial class LockstepHooks : ITickHooks
         _inner?.AfterStep(sim);
         int t = sim.World.Tick;
         CheckSaves(sim, t); // (10a-3) LockstepHooks.Saves.cs
+        Stepped?.Invoke(sim); // (12a-1) catch-up speed, rejoin progress
         if (t % HashInterval != 0) return;
         ulong h = sim.StateHash();
         _sink.SendHash(t, h);
@@ -275,15 +287,20 @@ public sealed partial class LockstepHooks : ITickHooks
     private void SendLocal(int tick, byte[] payload)
     {
         // The local copy is decoded from the same bytes the peers get: every peer steps identical command objects.
-        _turns[LocalTurn][tick] = _decoders[LocalTurn].Decode(payload);
+        var cmds = _decoders[LocalTurn].Decode(payload);
+        _turns[LocalTurn][tick] = cmds;
         _received[LocalTurn] = tick;
-        _outbox.Add((tick, payload));
+        _outbox.Add((tick, payload, cmds));
     }
 
     /// <summary>Sends the queued local turns (outside the lock; only one thread at a time: Start before the sim runs, then the sim thread).</summary>
     private void FlushOutbox()
     {
-        foreach (var (tick, payload) in _outbox) _sink.SendTurn(LocalTurn, tick, payload);
+        foreach (var (tick, payload, cmds) in _outbox)
+        {
+            TurnDecoded?.Invoke(LocalTurn, tick, cmds); // (12a-1) the tick is ahead of the sim: nobody mutates cmds yet
+            _sink.SendTurn(LocalTurn, tick, payload);
+        }
         _outbox.Clear();
     }
 }
