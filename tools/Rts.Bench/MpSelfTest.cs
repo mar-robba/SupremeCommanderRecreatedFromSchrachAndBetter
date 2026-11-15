@@ -13,7 +13,7 @@ using Rts.Sim.Data;
 /// (10a-3) "save=TICK": the host orders a save at TICK (commands stop there), the run goes on to the end; then the session
 /// is torn down, the save is loaded in a new load lobby where the last client lacks the file (it is sent by the host),
 /// and the loaded game runs to the end: its hashes must equal the uninterrupted run's after the save tick.
-/// Usage: Rts.Bench mp [peers=4] [ticks=1200] [mapSize=256] [aiSlots=1] [threads=0] [drop] [map=ID] [biome=X] [obs=N] [save=TICK]
+/// Usage: Rts.Bench mp [peers=4] [ticks=1200] [mapSize=256] [aiSlots=1] [threads=0] [drop] [map=ID] [biome=X] [obs=N] [save=TICK] [rejoin=TICK] [late=N]
 /// </summary>
 static partial class MpSelfTest
 {
@@ -27,6 +27,9 @@ static partial class MpSelfTest
         // (10a-2) obs=N: N observers join (they get every turn, send none; their hashes must match too)
         int obsN = int.TryParse(args.FirstOrDefault(a => a.StartsWith("obs="))?[4..], out int on) ? Math.Clamp(on, 0, 16) : 0;
         int saveTick = int.TryParse(args.FirstOrDefault(a => a.StartsWith("save="))?[5..], out int st) ? Math.Max(0, st) : 0; // (10a-3)
+        // (12a-1) rejoin=TICK: the last client's connection dies at TICK and it rejoins; late=N: N observers join the running game
+        int rejoinTick = int.TryParse(args.FirstOrDefault(a => a.StartsWith("rejoin="))?[7..], out int rt) ? Math.Max(0, rt) : 0;
+        int lateN = int.TryParse(args.FirstOrDefault(a => a.StartsWith("late="))?[5..], out int ln) ? Math.Clamp(ln, 0, 8) : 0;
         args = args.Where(a => !a.Contains('=')).ToArray();
         int peersN = args.Length > 0 ? Math.Clamp(int.Parse(args[0]), 2, 8) : 4;
         int ticks = args.Length > 1 ? int.Parse(args[1]) : 1200;
@@ -86,6 +89,7 @@ static partial class MpSelfTest
             Wait(() => obsPeers.All(p => p.Hooks.Started));
             Console.WriteLine($"mp: {peersN} peers + {ais} AI, map {mapSize}, delay {host.Game!.Start.Delay}, setup {setup.ElapsedMilliseconds} ms (port {host.Port})");
 
+            if (rejoinTick > 0 && rejoinTick < ticks - 100 || lateN > 0) return RunJoiners(host, clients, peers, db, ticks, rejoinTick, lateN); // (12a-1)
             int dropId = clients.Count > 1 && drop ? clients[^1].PlayerId : -1;
             var run = Stopwatch.StartNew();
             if (saveTick > 0) RunToSave(host, peers, obsPeers, saveTick);
