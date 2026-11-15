@@ -92,6 +92,11 @@ build them. Tests: `MissingUnitsRosterTests` (roles, reachable from the commande
   none of these roles (it resolves `gunship_t3` / `exp_land_2` but never builds from them; the Brick is not
   `siege_t3`, which the AI builds). Their shapes: `fa_*` (UEF) and `cy_fa_*` (Cybran). Tests: `FaUnitsRosterTests`
   (roles, builders, stat ratios to their kin).
+  Duels (`Rts.Bench -- duel A B mass`, seed 1, margin for A; 2000 mass unless named): Broadsword vs UEF T2 flak
+  -0.50, Wailer vs Cybran T2 flak -0.70 (AA counters them); Broadsword vs 8 T2 gunships +1.00, vs T2 tanks +1.00, Wailer
+  vs Rhinos +1.00; Hoplite (rocket damage 70) vs UEF / Cybran T2 tanks -0.17 / -0.16, vs T1 tanks +0.18; Brick vs UEF T3
+  assault bot -0.03, vs Loyalist +0.13; Megalith (cannons 650) at 24000 vs Monkeylord +0.12, vs Fatboy +0.51, vs 20
+  Broadswords -0.99; 3 Continentals vs T1 interceptors -0.95.
 
 The other parts of that section are in their areas: strategic missile subs in [strategic.md](strategic.md), the Cybran
 carrier in [transport.md](transport.md), the Salem on land in [naval.md](naval.md), walls in [combat.md](combat.md),
