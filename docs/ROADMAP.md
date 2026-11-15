@@ -64,8 +64,16 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-15 14:25, orchestrator session f93d37c2 on **Opus 5.5**: the owner's Fable 5.2 usage ran out,
-"sei tu l'orchestratore: continua"):
+**ON RESUME** (2026-11-15 14:25 → 19:10, orchestrator session f93d37c2 on **Opus 5.5**: the owner's Fable 5.2 usage
+ran out, "sei tu l'orchestratore: continua"; the owner then asked for a /clear at 200k):
+- **For the next session (19:10): two module agents are running**, (12a-1) reconnect agent 4 and (12b-2) stations +
+  Novax agent 1; their ids, CTX-TAGs, worktrees and the merge commands are in `.claude/prompts/wave12-agents.md`
+  (transient, gitignored). When one finishes: WORKFLOW "Lifecycle of a wave" steps 6-7 as done for 12b-1 below
+  (`arch.py review`, `git merge --no-ff`, merge checks, HISTORY report, LESSONS, fragmentation row, `righe`,
+  worktree removal). When one stops at CHECKPOINT: a fresh agent in its worktree with its prompt file
+  (`.claude/prompts/12a-1.md` / `12b-2.md`) + "continue from the handoff note"; when only checks are left, a Sonnet
+  5.5 finishing agent (`12b-1-finish.md` is the model). After both: wave 12 is complete; ask the owner what next.
+  The machine is short of RAM (owner's IntelliJ + browser; 2-3 GB free): one dotnet run per worktree at a time.
 - **Wave 12 pair 1 resumed at 14:22**: one fresh module agent each (Opus 5.5, effort xhigh, cap 200k, CHECKPOINT
   170k) in the two existing worktrees, continuing from the handoff notes. Both were cut by the 5-hour limit at
   ~14:40 (reset 18:30), 12a-1 at 156k having only read, 12b-1 at 127k; told by message to write their notes and
