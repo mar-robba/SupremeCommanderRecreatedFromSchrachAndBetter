@@ -4,8 +4,9 @@ Documents found on the web (2026-11-14, session e4dd3c13) that can help the next
 determinism, skirmish AI, terrain rendering. Programs, reference source code (BAR, FAF, OpenRA...) and Claude Code skills
 are catalogued in [EXTERNAL.md](EXTERNAL.md).
 
-**How to use it.** Find the area in the tables below, read the one or two documents it points to *before* designing a
-change, and say in the brief which one you followed. A PDF is read with `pdftotext -layout FILE.pdf -` (poppler is
+**How to use it.** Agents start from [INDEX.md](INDEX.md): per topic, the exact pages to read and the BAR / Recoil files to
+open ([PAPERS_INDEX.md](PAPERS_INDEX.md) has every paper section by section). Otherwise find the area in the tables below, read
+the one or two documents it points to *before* designing a change, and say in the brief which one you followed. A PDF is read with `pdftotext -layout FILE.pdf -` (poppler is
 installed) or opened normally. Nothing here is binding: the project's decisions stay in ARCHITECTURE / WORKFLOW.
 
 **Honesty note.** The "why it matters here" column comes from titles, abstracts and the architecture as written in
@@ -114,6 +115,7 @@ the paper has no free copy.
 ## Adding to the library
 
 Put a free-to-distribute document in `papers/` named `<area>-<topic>-<author>-<year>.pdf` (Game AI Pro chapters keep their
-original names in `papers/game-ai-pro/`), add one row to the right table here with the source and *why it matters here*, and
+original names in `papers/game-ai-pro/`), add one row to the right table here with the source and *why it matters here*, an entry
+with its sections and pages to [PAPERS_INDEX.md](PAPERS_INDEX.md), its pages to the topic rows of [INDEX.md](INDEX.md), and
 link it from the ARCHITECTURE section it informs. Check that the file opens (`pdfinfo FILE`): some hosts answer a download
 with an HTML error page that has a `.pdf` name.

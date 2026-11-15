@@ -25,10 +25,15 @@ GPL code would force it).
 **BAR on the owner's disk.** The owner asked on 2026-11-14 for a local copy, and it is in `/run/media/marco/docs2RTS/BAR/`
 (shallow clones, `--depth 1`, outside this repo, never to be committed here): `Beyond-All-Reason/` (the game, commit e6a51022 of
 2026-11-14, 5.2 GB of which about 1 GB is sounds and music) and `RecoilEngine/` (the engine, commit 084d53c of 2026-11-13,
-126 MB). Where to look: game `units/` (Lua unit defs, 5 MB), `luaui/` (UI widgets), `gamedata/`, `luarules/` (gadgets,
+126 MB). On 2026-11-15 the owner asked for the separate sub-projects too: the git submodules that are BAR's own work were
+fetched at the pinned commits (about 35 MB): the C++ skirmish AI `RecoilEngine/AI/Skirmish/BARb` (Circuit AI by rlcevg, GPL
+v2) with its siblings `CampaignAI` and `CircuitAI` (Zero-K branch), the float library `RecoilEngine/rts/lib/streflop` (LGPL)
+and `Beyond-All-Reason/recoil-lua-library` (typed stubs of the Lua API); the outside libraries in `rts/lib/` were left out.
+The map of both, folder by folder with the files that matter: [BAR_INDEX.md](BAR_INDEX.md). Where to look: game `units/` (Lua unit defs, 5 MB), `luaui/` (UI widgets), `gamedata/`, `luarules/` (gadgets,
 balance rules); engine `rts/Sim/Path/QTPFS` and `rts/Sim/Path/HAPFS` (the two pathfinders), `rts/Sim/MoveTypes`, `AI/`. Update
-with `git -c safe.directory=<path> -C <repo> pull --depth 1` (the disk is a FUSE mount owned by root, so git refuses the repo
-without `safe.directory`).
+with `git -c safe.directory='*' -C <repo> pull --depth 1`, then `git -c safe.directory='*' -C <repo> submodule update --depth 1
+-- <paths>` with the paths in BAR_INDEX "Sub-projects" (the disk is a FUSE mount owned by root, so git refuses the repo without
+`safe.directory`).
 
 **Licences, exactly as the repo's `LICENSE.md` says.** Game *code*: GPL v2 (individual files may differ). Models, textures and
 animations: mostly **CC-BY-NC-ND 4.0** (no commercial use, **no derivatives**), a few by one author CC-BY-SA 4.0; sounds, music,

@@ -3,7 +3,8 @@
 The owner does not write code: AI agents build everything. Talk to the owner in **Italian**.
 Before changing code read `docs/ARCHITECTURE.md` (the map, one page) and the `docs/architecture/<area>.md` files of
 the code you change; `docs/ROADMAP.md` says what is done / in progress.
-Docs index: `docs/README.md` (orchestrators: `docs/WORKFLOW.md`). All durable knowledge (design, decisions, lessons,
+Docs index: `docs/README.md` (orchestrators: `docs/WORKFLOW.md`); technical documentation (papers, BAR / Recoil code) for
+something new: `docs/research/INDEX.md`. All durable knowledge (design, decisions, lessons,
 numbers, plans) goes in `docs/`, organized as that index says, never only in private agent memory or scratch files.
 
 ## Commands (run from repo root)
