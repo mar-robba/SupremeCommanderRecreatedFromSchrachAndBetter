@@ -248,6 +248,14 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   the failure becomes certain, and with the fixed order and the same sleep the test passes. Rule for `Rts.Net`
   sessions: queue the message the host needs **before** publishing the state that other threads act on (a client
   that shows "save present" must already have told the host), because requests such as Ready take no lock.
+- (12a-1) Reconnect / late join: `Rts.Bench -- mp 3 900 256 1 0 rejoin=300` (the last client's connection dies at 300,
+  it rejoins 50 ticks later, catches up, gets its army back; both replays are re-simulated) and `mp 3 600 256 0 0 late=1`;
+  the playing peers are throttled 3 ms/tick so a joiner can catch up. By hand with two windows: run the built client
+  directly (`dotnet src/Rts.Client/bin/Debug/net10.0/Rts.Client.dll ...`; `tools/agents/dn.sh` would run them one after
+  the other): host `--host 47700 --players 2 --autostart`, ~10 s later `--join 127.0.0.1:47700 --name Late --autostart`
+  (observer; the name of a dropped player rejoins as that player). Closing the host shows the client's "Connection lost".
+  In tests, `ClientSession.CutConnection()` / `HostSession.CutConnection(pid)` simulate a dead connection, and a test of
+  the old immediate Defeat sets `host.GraceSeconds = 0`.
 
 ## Perf check (before finishing a branch)
 

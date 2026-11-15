@@ -336,7 +336,7 @@ experience, 2 = part of SupCom1 but the game is playable without it, 3 = nice to
 | G34 | [x] 2026-11-12 (10a-1) Cross-OS determinism: software trig/exp (`DMath`) in all sim code + golden-value tests (Linux↔Windows games) | — | M | `Rts.Sim` wide (mechanical) | — | 2 (1 if Windows players) |
 | G35 | [x] 2026-11-12 (10a-2) Observers (lobby slot, no fog, sends nothing) | SC1 | S | `Rts.Net/Lobby`, Net menus | — | 2 |
 | G36 | [x] 2026-11-13 (10a-3) Multiplayer save/load (host saves, all reload with the same lobby) | SC1 | M | `Rts.Net`, Persistence, Net menus | — | 2 |
-| G37 | Reconnect to a running game (host streams a save + command tail): **yes** (owner 2026-11-14), planned, not started | FAF | M | `Rts.Net` | G36 | 3 |
+| G37 | Reconnect to a running game (host streams a save + command tail): [x] **done 2026-11-15** (12a-1: rejoin as the dropped player or late observer, Defeat-mode grace time, Connection lost + Reconnect) | FAF | M | `Rts.Net` | G36 | 3 |
 | G38 | cut 2026-11-13 (owner Q6: online only on the LAN; NAT traversal and relay server out of the plan) | SC1 | — | — | owner Q6 | — |
 | G39 | [x] 2026-11-12 (10a-2) Vote to drop, per-player lobby pings, chat sounds (host migration: later, below) | — | S-M | `Rts.Net`, Net menus | — | 3 |
 | G40 | [x] 2026-10-24 (7a) Autosave (every 5 min, rolling 3) | SC1 | S | client Persistence | — | 2 |
@@ -353,6 +353,8 @@ experience, 2 = part of SupCom1 but the game is playable without it, 3 = nice to
   shots of ENEMY armies and only up to their box height (arcing shells and tall far shots pass); the Salem's legs are
   client-only (no gait sound, far lower legs look like masts in steep top views); Shift-drag wall lines were checked
   in code, not by hand in a game window.
+- [ ] later (12a-1): the LAN beacon could list the dropped player names (the list shows "rejoin / observe" for any running
+  game; the host decides); the host cannot rejoin its own game; a second joiner waits for the first capture to finish.
 
 ### Proposed waves (2 agents each, disjoint files, one usage window each; start after (k) and (k-navy) merge)
 Free keys today: O, I, J, W, F2-F4, F11, F12 (`HotkeyTableTests`). Each agent: AGENT_RULES block, cap 150k.

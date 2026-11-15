@@ -33,7 +33,6 @@ src/Rts.Client/UI/TeleportButton.cs
 src/Rts.Client/UI/UiStartup.cs
 src/Rts.Client/UI/UnitIcons.cs
 src/Rts.Net/Lockstep/LockstepHooks.Saves.cs
-src/Rts.Net/Lockstep/TurnCodec.cs
 src/Rts.Net/Session/NetEvents.cs
 src/Rts.Net/Transport/LanDiscovery.cs
 src/Rts.Net/Transport/NetConnection.cs

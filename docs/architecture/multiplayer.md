@@ -10,6 +10,9 @@ client's multiplayer screens.
   to its own army.
 - A protocol change bumps `Msg.ProtocolVersion` and appends fields; joining needs the same sim build.
 - Speed, pause, delay and observers never affect determinism. An observer is not an army: the sim never waits for it.
+- A peer joining a running game gets the host's captured state and every turn after the capture; the host compares its
+  Loaded hash with the capture's state hash (a mismatch is refused, never a desynced player). A returning turn player is
+  live again only from a tick every peer agrees on (the Rejoin message), where `PlayerReturnedCommand` gives the army back.
 - Floats must be bit-identical on every machine: [core.md](core.md) "Deterministic math (cross-OS)".
 
 Files and top-level types of this area: [index/multiplayer.txt](index/multiplayer.txt) (generated).
@@ -50,7 +53,7 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
   relayed for that player, broadcasts Drop after those turns; every peer applies empty turns afterwards and a
   `PlayerLeftCommand(army, OnDrop)` at lastTick+1 (`Rts.Sim/Orders/MultiplayerCommands.cs`, `MultiplayerSystem`):
   AI takeover (`Army.IsAI`) or defeat. Host lost → a client continues offline (drops every other player after its
-  last received turn; `NetGame.Offline`). Reconnecting is not supported.
+  last received turn; `NetGame.Offline`). A dropped player may come back: "Reconnect and late join" below.
 - **Replays**: the MP game's `GameRecording` (`NetGameConfig.Recording`) is a normal skirmish replay of the merged
   command log (remote humans are non-AI armies whose commands come from the log): `Rts.Bench -- replay` verifies it.
 - **Client** (`Menus/MultiplayerScreen` → `LobbyScreen` → `NetLoadingScreen` → `NetInGameScreen`): the screen that
@@ -132,6 +135,47 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
   left / dropped = error. Lobby join/leave/ready come from diffs of `People` per frame.
 - Tests: `tests/Rts.Net.Tests/ObserverTests.cs` (codec, lobby moves, full game, pings, late observer in sync, resign,
   votes); `Rts.Bench -- mp ... obs=N`.
+
+## Reconnect and late join (12a-1: `Rts.Net/**/*Rejoin.cs`, `Menus/NetLoadingScreen.Rejoin.cs`, `Menus/NetInGameScreen.Rejoin.cs`, `tools/Rts.Bench/MpSelfTest.Rejoin.cs`)
+- Protocol 7 (`Wire/Messages.cs`): `MsgType` RejoinStart=34 (capture tick, as-player flag, `RejoinTable`), RejoinChunk=35,
+  RejoinStatus=36 (`RejoinStatusKind` Receiving / Loaded + hash / CaughtUp / Failed), Rejoin=37 (kind 1 Return, 2 DefeatAt,
+  3 RunTo; turn player, tick). A Drop with action byte 255 = a grace drop (no sim command).
+- **Who joins** (`HostSession.HelloInGame`): in game the host answers a Hello (same protocol + sim build, else Reject): a name
+  equal (case-insensitive) to a turn player who is dropped and not connected = that player (same player id); a name of a
+  connected player = Reject "still in the game"; any other name or `--observe` = a new observer (lobby observers list,
+  max 16). The joiner is parked (id -2) until it is in: only Leave, Chat, Hash and RejoinStatus are handled meanwhile.
+- **Capture** (`HostSession.PumpJoiners`, `NetGame.ScheduleCapture` / `CaptureForRejoin`): one joiner at a time and never
+  while a multiplayer save is pending (`OrderSave` is refused while somebody joins). The host picks T like a save tick
+  (`LockstepHooks.ScheduleCapture`: 1 + the highest turn held), captures on its own sim thread only (other peers write
+  nothing; a paused game runs to T via RunTo) with `GameRecording.CaptureForNet`, encodes on a worker and sends the bytes as
+  RejoinChunks (`MapUpload`, like a save file) with progress. The `RejoinTable` holds the lockstep state at T (per turn
+  player: received tick, dropped/live-from, pending events).
+- **Turns after T**: the host keeps relaying; a joiner past its capture gets every turn of every turn player re-encoded
+  stateless (`TurnCodec.Encode`, via the `LockstepHooks.TurnDecoded` tap on the host, ticks > T), because the relay's
+  `TurnEncoder`/`TurnDecoder` keep per-stream type tables. Early turns wait in `NetGame`'s arrival-ordered backlog.
+- **Load and catch-up** (`NetGame.LoadRejoin`, `OnStepped`): the joiner decodes the state like a multiplayer save (its replay
+  goes on from the host's captured one), reports Loaded + `StateHash()`; the host compares with the capture's hash
+  (mismatch → Reject) and sends Go. The joiner steps unthrottled (runner speed 1000) as an observer (sends nothing, nobody
+  waits for it) until it is within Delay + 3 ticks of the turns it holds, then reports CaughtUp. A late observer is in.
+- **Return** (`HostSession.TryReturn`): F = the host's highest held turn + 2 × Delay + 6. Rejoin(Return, turn, F) is
+  broadcast; every peer (`LockstepHooks.Return`) waits for that player's turns again from F, resets its turn decoder and
+  injects `PlayerReturnedCommand(army)` at F (`MultiplayerSystem`: AI off, " (AI)" removed; nothing for a defeated army,
+  then the joiner stays an observer). The command is recorded in replays and saves like `PlayerLeftCommand`.
+- **Grace time** (Defeat mode only): a lost connection (not a Leave, resign or vote) drops the turn player from lockstep at
+  once without a sim command (the army stands); the host's clock gives `HostSession.GraceSeconds` (120 s) for a rejoin, then
+  broadcasts Rejoin(DefeatAt, turn, tick past every held turn) and every peer defeats the army at that tick.
+- Chat lines (host, system): "X is reconnecting", "X is joining as an observer", "X is back and commands the army again",
+  "X lost the connection: 120 s to reconnect", "X did not come back in time: army defeated".
+- **Client**: `NetLoadingScreen.Rejoin.cs` (stages: waiting for the capture, "Downloading n %", checking, "Catching up: tick
+  a / b"; goes in game when `NetGame.CatchingUp` ends); `NetInGameScreen.Rejoin.cs`: a client that lost the host shows
+  "Connection lost" with Reconnect (joins the same address with the same name), Play offline, Leave (`--net-lost-demo`);
+  the LAN list lets a running game of the same build be joined ("in progress · rejoin / observe"; the host decides which).
+  `--join ip --name N --autostart` into a running game needs no click.
+- Tests: `tests/Rts.Net.Tests/RejoinTests.cs` (late observer; rejoin in AI-takeover mode + a save after it (load lobby
+  slots) + host's and joiner's replays re-simulated; Defeat grace inside / after; join while a save is pending; refusals).
+  Bench: `Rts.Bench -- mp 3 900 256 1 0 rejoin=300` (exit 1 on a desync, no return, or a replay out of sync), `late=N`.
+- Limits: the LAN beacon does not list the dropped names; one capture at a time (a second joiner waits); the host itself
+  cannot rejoin (host lost = the game ends for the others' lockstep, they continue offline).
 
 ## Multiplayer save/load (10a-3: `Rts.Net/Session/*Saves.cs`, `Rts.Net/Lobby/LoadLobby.cs`, `Rts.Sim/Persistence/MultiplayerSaveInfo.cs`, `Menus/*Saves.cs`, `Menus/LobbyScreen.Load.cs`, `Menus/NetLoadListScreen.cs`)
 
