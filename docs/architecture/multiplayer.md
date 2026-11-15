@@ -13,6 +13,8 @@ client's multiplayer screens.
 - A peer joining a running game gets the host's captured state and every turn after the capture; the host compares its
   Loaded hash with the capture's state hash (a mismatch is refused, never a desynced player). A returning turn player is
   live again only from a tick every peer agrees on (the Rejoin message), where `PlayerReturnedCommand` gives the army back.
+- Turn encoders and decoders keep a type table per stream: a peer that enters a stream in the middle gets stateless
+  turns (`TurnCodec.Encode`), and a stream that restarts resets its decoder on every peer (`LockstepHooks.Return`).
 - Floats must be bit-identical on every machine: [core.md](core.md) "Deterministic math (cross-OS)".
 
 Files and top-level types of this area: [index/multiplayer.txt](index/multiplayer.txt) (generated).

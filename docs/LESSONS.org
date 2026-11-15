@@ -392,6 +392,15 @@ e ogni scopo.
 - Soluzione: il gancio ora instrada anche le forme ~cy_fa_*~ come ~Build~ (171ade6, onda 12b-1). La copia dello
   smistamento resta: aperto (va fatta una sola funzione di smistamento usata da entrambi).
 
+** Codificatori dei turni con stato per flusso e un buffer che lasciava passare avanti le espulsioni
+- Errore: i codificatori e decodificatori dei turni del multigiocatore tengono una tabella dei tipi per ogni flusso,
+  quindi chi entra a partita iniziata non può decodificare i turni inoltrati così come sono. Inoltre il buffer dei
+  turni arrivati presto (10a-2) poteva far passare un'espulsione davanti ai turni arrivati prima di lei.
+- Soluzione: chi entra riceve turni senza stato (~TurnCodec.Encode~) e il ritorno di un giocatore azzera il suo
+  decodificatore su ogni peer; il buffer è sostituito da una coda in ordine di arrivo (e7e4622, onda 12a-1). Lezione:
+  uno stato nascosto in un flusso (tabelle, contatori) va scritto nel contratto dell'area, perché chi aggiunge un
+  ingresso a metà flusso lo scopre solo leggendo il codificatore.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

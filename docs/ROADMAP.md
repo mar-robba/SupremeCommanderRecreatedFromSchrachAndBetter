@@ -22,12 +22,12 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 9 | (9b-1) death animations + ACU warp-in, (9b-2) terrain self-shadows + unit LOD + minimap options; (9a) AI tuning removed by the owner 2026-11-11 | ✅ 2026-11-12 |
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
-| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) in progress; (12b-2) next |
+| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12b-2) in progress (agent 1 CHECKPOINT, WIP 97e63c1) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-15 14:25 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-15 19:20 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -38,9 +38,9 @@ biomes (all five merged 2026-11-12). **Waves 8 and 9 are complete** (9a was remo
 drop merged 2026-11-12, (10a-3) multiplayer save/load merged 2026-11-13: **wave 10 is complete**. Wave 11: (11b-1)
 voice announcer and (11a-1) pathing merged 2026-11-13, (11a-2) save migration merged 2026-11-14: **wave 11 is
 complete**, and with it the planned modules of the gap table G1-G45 (what was not cut or parked; the small sim
-leftovers of G11 remain as "later" lines). Wave 12: **(12b-1) FA combat units merged 2026-11-15 18:50** (ef2dfd7);
-(12a-1) reconnect in progress; (12b-2) engineering stations + Novax next.
-Tests: 671 sim + 372 client + 44 net.
+leftovers of G11 remain as "later" lines). Wave 12: **(12b-1) FA combat units merged 2026-11-15 18:50** (ef2dfd7),
+**(12a-1) reconnect merged 2026-11-15 19:09** (6eb4a07); (12b-2) engineering stations + Novax in progress.
+Tests: 671 sim + 372 client + 50 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **0100D364481BE53A** (same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -48,7 +48,7 @@ movement, it was "after 12:00", C87C46C4EA726A82; before 10a-1, which made the s
 "after 12:18", FB269C29202773C1; before 8b-1 "after 15:35", BBD1FF3C4E116A4A).
 Bench `2000 300` hash **18F72F22FAB98BBA** (2F09CD7D01AF287E before 12b-1; unchanged by 11a-1: only small units; 6A8312040EFA67F2 before 10a-1).
 `CrossOsDeterminismTests.GoldenStateHash` 0x96B4BCB79ECBD74E (0xED3AD081E0A9502E before 12b-1, 0xD273E007297C55F1 before 11a-1). Replays made before 10a-1 and saves on
-generated maps made before 10a-1 refuse to open with a clear message (`GameInfo.MathVersion`); `Msg.ProtocolVersion` 6 (10a-3; 5 = 10a-2).
+generated maps made before 10a-1 refuse to open with a clear message (`GameInfo.MathVersion`); `Msg.ProtocolVersion` 7 (12a-1; 6 = 10a-3).
 Each agent keeps `<worktree>/.claude/handoff.md` and
 writes `<worktree>/.claude/agent-report.md` when done (never `git add -f` them: `.claude/` is ignored on purpose).
 Briefs and reports: HISTORY "Wave 7", "Wave 8", "Wave 9", "Wave 10". Every prompt carries a `CTX-TAG:` line (AGENT_RULES).
@@ -63,6 +63,24 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-15 19:20, orchestrator session db86c7ec on Opus 5.5, after a /clear of f93d37c2):
+- **The owner stopped for the day** ("finisci il lavoro soltanto di questi due agenti e poi per oggi basta", 19:06):
+  no new agent until the owner says "continua". **Nothing is running.**
+- **(12a-1) is merged and verified** (6eb4a07; HISTORY report, LESSONS entry, a multiplayer.md contract line on
+  stateful turn codecs, fragmentation row, 1,536 lines in `purposes.json`, worktree and branch removed).
+- **(12b-2) next step:** agent 1 (CTX-TAG `w12b2-f93d-s3n8`) read until 147k without a note; told by message, it wrote
+  the note and CHECKPOINTed at about 160k with WIP 97e63c1 (7 blueprints: Kennel T2/T3, Hive T1/T2/T3, Novax center
+  + satellite; roles `eng_station_t1..t3`, `exp_satellite`, `orbital_satellite`; `MotionLayer.Orbital`,
+  `LayerMask.Orbital = 16`; `Data/UnitBlueprint.Station.cs`; **not built, no test run**; main with 12b-1 merged in,
+  12a-1 not). Resume = one fresh module agent (Opus 5.5, cap 200k, CHECKPOINT 170k, new CTX-TAG) in the same worktree
+  `.claude/worktrees/agent-a9d5b63dcbcb4db8a` (absolute path, no isolation flag) with `.claude/prompts/12b-2.md` +
+  `rules-wave12.md` + "continue from the handoff note, do not repeat the reading phase; read whole only the files the
+  note names". Note: worktree `.claude/handoff.md`, copy in `.claude/prompts/12b-2-handoff.md`. First thing it does:
+  the save made before any change (TODO 2, skipped by agent 1; the note says how: `git checkout d951c81` detached,
+  build, `--save-at 40`, keep the save in `.claude/`). Then it merges main (12a-1). The module changes the reference
+  hashes (new blueprints): its report gives old → new against the values in the header above.
+- When 12b-2 is merged: wave 12 is complete; ask the owner what next. LESSONS "Costi" is due after wave 13.
 
 **ON RESUME** (2026-11-15 14:25 → 19:10, orchestrator session f93d37c2 on **Opus 5.5**: the owner's Fable 5.2 usage
 ran out, "sei tu l'orchestratore: continua"; the owner then asked for a /clear at 200k):
@@ -375,7 +393,8 @@ experience, 2 = part of SupCom1 but the game is playable without it, 3 = nice to
   client-only (no gait sound, far lower legs look like masts in steep top views); Shift-drag wall lines were checked
   in code, not by hand in a game window.
 - [ ] later (12a-1): the LAN beacon could list the dropped player names (the list shows "rejoin / observe" for any running
-  game; the host decides); the host cannot rejoin its own game; a second joiner waits for the first capture to finish.
+  game; the host decides); the host cannot rejoin its own game; a second joiner waits for the first capture to finish;
+  chat lines that arrive during the catch-up are not shown; Reconnect is offered even when the host closed the game on purpose.
 
 ### Proposed waves (2 agents each, disjoint files, one usage window each; start after (k) and (k-navy) merge)
 Free keys today: O, I, J, W, F2-F4, F11, F12 (`HotkeyTableTests`). Each agent: AGENT_RULES block, cap 150k.
