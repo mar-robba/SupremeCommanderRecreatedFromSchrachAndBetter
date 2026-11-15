@@ -22,7 +22,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 9 | (9b-1) death animations + ACU warp-in, (9b-2) terrain self-shadows + unit LOD + minimap options; (9a) AI tuning removed by the owner 2026-11-11 | ✅ 2026-11-12 |
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
-| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15 (12a-1 + 12b-1: reading phase done, stopped by the owner; resumed 14:22, in progress) |
+| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) in progress; (12b-2) next |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
@@ -38,14 +38,16 @@ biomes (all five merged 2026-11-12). **Waves 8 and 9 are complete** (9a was remo
 drop merged 2026-11-12, (10a-3) multiplayer save/load merged 2026-11-13: **wave 10 is complete**. Wave 11: (11b-1)
 voice announcer and (11a-1) pathing merged 2026-11-13, (11a-2) save migration merged 2026-11-14: **wave 11 is
 complete**, and with it the planned modules of the gap table G1-G45 (what was not cut or parked; the small sim
-leftovers of G11 remain as "later" lines). No module is in progress, no worktree is open.
-Tests: 651 sim + 371 client + 43 net.
+leftovers of G11 remain as "later" lines). Wave 12: **(12b-1) FA combat units merged 2026-11-15 18:50** (ef2dfd7);
+(12a-1) reconnect in progress; (12b-2) engineering stations + Novax next.
+Tests: 671 sim + 372 client + 44 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
-**31A42EB6FA4BA170** (agents that must not change sim results compare against it; before 11a-1, which changed
+**0100D364481BE53A** (same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
+agents that must not change sim results compare against it; before 11a-1, which changed
 movement, it was "after 12:00", C87C46C4EA726A82; before 10a-1, which made the sim math software-deterministic,
 "after 12:18", FB269C29202773C1; before 8b-1 "after 15:35", BBD1FF3C4E116A4A).
-Bench `2000 300` hash **2F09CD7D01AF287E** (unchanged by 11a-1: only small units; 6A8312040EFA67F2 before 10a-1).
-`CrossOsDeterminismTests.GoldenStateHash` 0xED3AD081E0A9502E (0xD273E007297C55F1 before 11a-1). Replays made before 10a-1 and saves on
+Bench `2000 300` hash **18F72F22FAB98BBA** (2F09CD7D01AF287E before 12b-1; unchanged by 11a-1: only small units; 6A8312040EFA67F2 before 10a-1).
+`CrossOsDeterminismTests.GoldenStateHash` 0x96B4BCB79ECBD74E (0xED3AD081E0A9502E before 12b-1, 0xD273E007297C55F1 before 11a-1). Replays made before 10a-1 and saves on
 generated maps made before 10a-1 refuse to open with a clear message (`GameInfo.MathVersion`); `Msg.ProtocolVersion` 6 (10a-3; 5 = 10a-2).
 Each agent keeps `<worktree>/.claude/handoff.md` and
 writes `<worktree>/.claude/agent-report.md` when done (never `git add -f` them: `.claude/` is ignored on purpose).
@@ -69,7 +71,17 @@ of the system as it is.
   ~14:40 (reset 18:30), 12a-1 at 156k having only read, 12b-1 at 127k; told by message to write their notes and
   CHECKPOINT (12b-1: WIP 0700064, six blueprints, three roles, a roster test; 12a-1: no code, a note with the code
   map). Agents 3 started 18:35, CTX-TAGs `w12a1-f93d-v5n2` and `w12b1-f93d-k8p3`; note copies in
-  `.claude/prompts/12a-1-handoff.md` / `12b-1-handoff.md`. `.claude/prompts/rules-wave12.md` was brought up to the architecture docs on levels
+  `.claude/prompts/12a-1-handoff.md` / `12b-1-handoff.md`.
+- **(12b-1) is merged and verified** (ef2dfd7, 18:50; HISTORY report, LESSONS entry, fragmentation row, 767 lines in
+  `purposes.json`, worktree and branch removed): agent 3 finished the module at its checkpoint, a Sonnet 5.5 agent
+  ran the final checks from `.claude/prompts/12b-1-finish.md`. Merge checks: 671 + 372 + 44 green, AI match the
+  same game with the new hash, bench and golden hash as in the header above, `--scene fa` screenshot fine.
+- **(12a-1)**: agent 3 wrote the whole net layer (WIP e7e4622, 16 files, ~1,000 lines, untested) and stopped at
+  172k; agent 4 (CTX-TAG `w12a1-f93d-h6t4`, 18:50) builds, writes `RejoinTests`, then bench, screens, docs.
+- **(12b-2) engineering stations + Novax**: prompt re-cut after the 12b-1 merge in `.claude/prompts/12b-2.md`
+  (design guidance: stations reuse `EngineerPatrol`, drones/beams client-only; satellite on a new
+  `MotionLayer.Orbital` / `LayerMask.Orbital = 16` outside `All`); `rules-wave12.md` names its files. Start it as
+  the second agent beside 12a-1 (`isolation: "worktree"`, Opus 5.5, cap 200k), or after 12a-1 if RAM is short. `.claude/prompts/rules-wave12.md` was brought up to the architecture docs on levels
   (area files, `Arch:` lines, `arch.py review`; 12b-1 writes no "FA units" section). main 4ae5a0a = the research
   index of sessions 27adce04 / d0d0429a, committed by this session; then, at the owner's request ("fai tutti i commit
   che le altre sessioni non hanno fatto"), the `LESSONS.org` export line and the removal of the stale `LESSONS.pdf` /

@@ -1716,3 +1716,51 @@ files in `Rts.Sim/Economy` (stations) and `Rts.Sim/Experimental` (satellite), bl
 Tests: a station speeds a build in range and not out of range, respects the economy stall, upgrades; the satellite
 is not targeted by anti-air, obeys move and attack, dies with the center; saves; determinism. The brief is re-cut
 when 12b-1 is merged (its report will say what the unit pipeline costs today).
+
+### (12b-1) FA combat units: gunships, transport, bots, Megalith — report (merged 2026-11-15, ef2dfd7)
+Four working agents and one reading-only start, 767 lines (src, tests, tools, data). The first agent (session
+193800fc, 2026-11-15 01:55) did only the reading phase before the owner stopped the wave (116k, note with findings
+and plan). Agent 2 (14:22, Opus 5.5) wrote the six blueprints, the three roles and the roster test and was cut by
+the 5-hour limit at 127k; told by message, it committed them as WIP (0700064) and rewrote the note with files, line
+ranges and numbers. Agent 3 (18:35) did the rest of the module: the red Cybran roster test, the Megalith hook, five
+mechanic tests, the models, the scene, the docs, the duels and the balance, the new reference values (CHECKPOINT at
+166k after 14 minutes, 110 calls, all WIP). Agent 4 on **Sonnet 5.5** (effort high) ran the final checks from a
+prompt file with every expected value (`.claude/prompts/12b-1-finish.md`), fixed the only failure (two client tests),
+wrote the ROADMAP row and the report: 69k, 6 minutes, 28 calls.
+
+**What works.** Six new blueprints with faction roles: UEF Broadsword `uef_t3_heavy_gunship` (`gunship_t3`) and
+Continental `uef_t3_transport` (`transport_t3`: 28 slots, a personal shield that flies with it); Cybran Wailer
+`cybran_t3_heavy_gunship` (`gunship_t3`, radar stealth), Hoplite `cybran_t2_rocket_bot` (`rocket_bot_t2`), Brick
+`cybran_t3_armored_assault_bot` (`armored_assault_t3`, amphibious: laser on land, only torpedoes on the seabed) and
+Megalith `cybran_x_megalith` (`exp_land_2`, builds T3 land units; on the seabed it holds the construction of a
+land-only unit until it is ashore: `Experimental/MobileFactoryRelease.WaitsForLand`, one call in `FactorySystem`).
+Torpedoes on dry ground, radar stealth and the aircraft shield needed only blueprint data. New optional roles
+`TransportT3`, `RocketBotT2`, `ArmoredAssaultT3`: the AI reads none of them (the Brick is not `siege_t3`, which the
+AI builds). Models `UnitModels.Fa.cs`, `UnitModels.FaCybran.cs` (shapes `fa_*`, `cy_fa_*`); a shielded aircraft keeps
+its air icon label. Try: `dotnet run --project src/Rts.Client -- --scene fa[:air|:land|:megalith]`, or `spawn` in the
+sandbox. Balance after duels (table in architecture/factions.md): Hoplite rocket 45 → 70, Megalith cannons 450 → 650;
+no new unit beats its counter and none is useless.
+
+**Tests added.** `FaUnitsRosterTests.cs` (roles, builders, stat ratios to each unit's kin), `FaUnitsTests.cs` (5:
+Continental holds 28 and refuses a 29th, its shield is up in flight, Wailer hidden from radar, Brick weapons on land
+and seabed, Megalith production ashore and paused on the seabed). Shared-file edits: `FactionDb` roles, one call in
+`FactorySystem`, six `case` lines in `UnitModels.cs`, `UnitIcons.cs`, scene wiring in `GameApp.cs` / `GameSession.cs`,
+`Units8aScene` helpers made internal, the CLAUDE.md scene line, the ROADMAP G13 row (not ticked: 12b-2 follows).
+
+**Numbers (main → branch).** AI match `ai 30 256 42 hard,normal`: "WINNER: Player (Hard) after 16:01" both, hash
+31A42EB6FA4BA170 → **0100D364481BE53A** (same game: the new blueprints change the hash, not the play); bench
+`2000 300` hash 2F09CD7D01AF287E → **18F72F22FAB98BBA**, 2.16 ms/tick avg (p95 3.98); `GoldenStateHash`
+0xED3AD081E0A9502E → **0x96B4BCB79ECBD74E**; tests 652 → 671 sim, 372 client, 44 net, all green; `mp 3 600 256 1 0
+save=300` exit 0; a save made on main before the change (`pre12b1.rtssave`) loads and plays on (tick 17 → 74).
+
+**Known issues.** None open. The land scene (`--scene fa:land`) was not looked at; the air and Megalith scenes and
+the old save were.
+
+**Design errors found.** The client test hook `UnitModels.CybranMeshStats` kept its own copy of the shape dispatch
+of `Build`, so the new `cy_fa_*` shapes were invisible to two client tests until agent 4 routed them (171ade6); the
+duplicate dispatch remains (open).
+
+**Handoff review.** Agent 3: the note was accurate and enough without re-reading code; it lacked that the Cybran T1
+tank is `cybran_t1_assault_bot` (find it through the `TankT1` role) and that army resources are in `Army.Eco`.
+Agent 4: the note's numbers, commands and open points held; the only failure was in the client suite, which the
+note said had never run; the "tick 16 vs 17" doubt was a non-issue.
