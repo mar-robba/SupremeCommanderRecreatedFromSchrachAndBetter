@@ -68,8 +68,9 @@ of the system as it is.
   170k) in the two existing worktrees, continuing from the handoff notes; CTX-TAGs `w12a1-f93d-r2x7` (12a-1) and
   `w12b1-f93d-m4q9` (12b-1). `.claude/prompts/rules-wave12.md` was brought up to the architecture docs on levels
   (area files, `Arch:` lines, `arch.py review`; 12b-1 writes no "FA units" section). main 4ae5a0a = the research
-  index of sessions 27adce04 / d0d0429a, committed by this session. Left uncommitted on purpose: the owner's
-  `LESSONS.org` export line and the deleted `LESSONS.pdf` / `.tex`. If this session is gone: commit WIP in each
+  index of sessions 27adce04 / d0d0429a, committed by this session; then, at the owner's request ("fai tutti i commit
+  che le altre sessioni non hanno fatto"), the `LESSONS.org` export line and the removal of the stale `LESSONS.pdf` /
+  `.tex`. If this session is gone: commit WIP in each
   worktree, then a fresh agent per worktree with the same two prompt files + "continue from the handoff note".
 
 **ON RESUME** (2026-11-15 02:10, written by orchestrator session 193800fc on Fable 5.2; the bullets below the

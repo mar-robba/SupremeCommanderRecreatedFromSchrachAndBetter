@@ -1,6 +1,7 @@
 #+TITLE: Lezioni: errori di design e di architettura
 #+LANGUAGE: it
 #+STARTUP: showall
+#+export_on_save: nil
 
 Gli errori di design e di architettura fatti durante lo sviluppo del gioco, in ordine, ciascuno con la soluzione che
 ha funzionato. Prova: l'hash del commit, oppure il documento dove l'argomento è trattato per intero. Le lezioni di
