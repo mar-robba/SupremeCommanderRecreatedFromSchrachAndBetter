@@ -13,10 +13,14 @@ namespace Rts.Client.Sandbox;
 /// search box and count buttons. Clicking a unit arms the spawn tool; clicks on the map spawn at the cursor.
 /// Immediate-mode like the HUD: widgets are drawn and hit-tested in <see cref="Draw"/>.
 /// </summary>
-public sealed class SandboxPanel
+public enum SandboxPanelTab { Units, Groups, Tools }
+
+public sealed partial class SandboxPanel
 {
     private readonly SandboxController _c;
     public bool Visible = true;
+    /// <summary>The open tab (session state of the panel, never saved).</summary>
+    public SandboxPanelTab Tab = SandboxPanelTab.Units;
     public Rectangle Rect;
     private Rectangle _listRect, _searchRect;
     private readonly SandboxTextField _search = new() { MaxLength = 40 };
@@ -59,6 +63,12 @@ public sealed class SandboxPanel
     /// installations: listed together so the strategic toys are easy to find.</summary>
     public static bool IsStrategic(UnitBlueprint b) =>
         b.Shield != null || b.Silo != null || b.MissileDefense != null || (b.IsStructure && b.Has(UnitCategory.Artillery));
+
+    /// <summary>Opens a tab by name (console <c>panel units|groups|tools</c>).</summary>
+    public void SetTab(string name)
+    {
+        if (Enum.TryParse<SandboxPanelTab>(name, true, out var t)) { Tab = t; _scroll = 0; }
+    }
 
     public bool SearchFocused => Visible && _search.Focused;
     public void UnfocusSearch() => _search.Focused = false;
