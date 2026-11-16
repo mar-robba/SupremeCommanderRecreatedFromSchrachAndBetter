@@ -74,17 +74,19 @@ public class StationTests
         var sim = World();
         var w = sim.World;
         var st = Spawn(sim, Kennel, 64, 64);
-        var near = Spawn(sim, "uef_t1_tank", 70, 64);
-        var far = Spawn(sim, "uef_t1_tank", 64, 100);
+        // Unarmed units: a tank would shoot the enemy structure.
+        var near = Spawn(sim, "uef_t1_engineer", 70, 64);
+        var far = Spawn(sim, "uef_t1_engineer", 64, 100);
         var enemy = sim.World.SpawnUnit(Bp("uef_t1_mass_storage"), 1, new Vector2(60, 70), 0, complete: true);
-        w.Units.Health[near.Index] = 100;
-        w.Units.Health[far.Index] = 100;
+        w.Units.Health[near.Index] = 50;
+        w.Units.Health[far.Index] = 50;
         w.Units.Health[enemy.Index] = 100;
         Run(sim, 8);
         Assert.Equal(StationSystem.JobRepair, StationSystem.JobOf(w, st.Index));
+        Assert.Equal(near, w.Units.Builder[st.Index].Target);
         Run(sim, 100);
-        Assert.Equal(TestUtil.Db["uef_t1_tank"].MaxHealth, w.Units.Health[near.Index]);
-        Assert.Equal(100f, w.Units.Health[far.Index]);
+        Assert.Equal(TestUtil.Db["uef_t1_engineer"].MaxHealth, w.Units.Health[near.Index]);
+        Assert.Equal(50f, w.Units.Health[far.Index]);
         Assert.Equal(100f, w.Units.Health[enemy.Index]); // enemies are never repaired
         Assert.Equal(StationSystem.JobNone, StationSystem.JobOf(w, st.Index));
         Assert.Equal(BuilderMode.None, w.Units.Builder[st.Index].Mode);
@@ -188,25 +190,26 @@ public class StationTests
         Assert.Equal(BuilderMode.None, u.Builder[st.Index].Mode);
         Assert.Equal(100f, u.Health[c.Index]);
 
-        // Reclaim: the ordered prop (the farther of two in range) is drained first.
-        int p1 = w.Props.SpawnNature(PropKind.Rock, new Vector2(60, 64), 0, 1, 1.5f, 12f, 0);
-        int p2 = w.Props.SpawnNature(PropKind.Rock, new Vector2(64, 54), 0, 1, 1.5f, 12f, 0);
+        // Reclaim: the ordered prop (the farther of two in range) is drained first (400 mass at rate 40 = 5 s).
+        int p1 = w.Props.SpawnNature(PropKind.Rock, new Vector2(60, 64), 0, 1, 1.5f, 400f, 0);
+        int p2 = w.Props.SpawnNature(PropKind.Rock, new Vector2(64, 54), 0, 1, 1.5f, 400f, 0);
         w.Armies[0].Eco.Mass = 0;
         sim.Step([new IssueOrderCommand(0, [st], Order.ReclaimAt(UnitHandle.None, w.Props.Pos[p2]), false)]);
         CybranTestWorld.Run(sim, 4);
         Assert.Equal(BuilderMode.Reclaim, u.Builder[st.Index].Mode);
-        Assert.True(w.Props.Mass[p2] < 12f);
-        Assert.Equal(12f, w.Props.Mass[p1]);
+        Assert.InRange(w.Props.Mass[p2], 350f, 399f);
+        Assert.Equal(400f, w.Props.Mass[p1]);
 
         // Guard (assist) a factory in range: the station works on what the factory builds and keeps the order.
         var f = Spawn(sim, "uef_t1_land_factory", 76, 64);
-        Run(sim, 30, -1, new FactoryEnqueueCommand(0, [f], Bp("uef_t1_tank"), 5), new IssueOrderCommand(0, [st], Order.GuardUnit(f), false));
+        // (The order replaces the Reclaim; given once the factory has started, so no gap lets the automatic job in.)
+        Run(sim, 3, -1, new FactoryEnqueueCommand(0, [f], Bp("uef_t1_tank"), 5));
+        Run(sim, 12, -1, new IssueOrderCommand(0, [st], Order.GuardUnit(f), false));
         Assert.Equal(BuilderMode.Assist, u.Builder[st.Index].Mode);
         Assert.Equal(u.Factory[f.Index].Current, u.Builder[st.Index].Target);
         Assert.Equal(1, u.Orders[st.Index].Count);
         Assert.Equal(OrderType.Guard, u.Orders[st.Index].Current.Type);
-        Assert.True(w.Props.Alive[p1]); // the guard job comes before the automatic reclaim
-        Assert.Equal(12f, w.Props.Mass[p1]);
+        Assert.Equal(400f, w.Props.Mass[p1]); // the guard job comes before the automatic reclaim
     }
 
     [Fact]
@@ -222,16 +225,18 @@ public class StationTests
         Assert.True(u.Upgrade[st.Index].Active);
         float before = u.BuildFraction[near.Index];
         int ticks = 3;
-        for (; ticks < 900 && u.Upgrade[st.Index].Active; ticks += 10) Run(sim, 10);
+        for (; ticks < 900 && u.Upgrade[st.Index].Active; ticks++) Run(sim, 1);
         Assert.Equal("uef_t3_engineering_station", w.BpOf(st.Index).Id);
         Assert.InRange(ticks, 600, 680); // 2500 build time at its own build rate 40 = 62.5 s
         Assert.Equal(before, u.BuildFraction[near.Index]); // nothing built while it upgraded
         Assert.Equal(0f, u.BuildFraction[site.Index]);
 
         // T3: build rate 80, radius 16. It finishes the near site (nearest first), then reaches the far one.
+        Run(sim, 10); // the scan (every 5 ticks) and the pay-first tick
+        Assert.Equal(near, u.Builder[st.Index].Target);
         float f0 = u.BuildFraction[near.Index];
-        Run(sim, 60);
-        Assert.InRange((u.BuildFraction[near.Index] - f0) / 60, 0.9f * 80 * SimWorld.Dt / 2200, 1.01f * 80 * SimWorld.Dt / 2200);
+        Run(sim, 50);
+        Assert.InRange((u.BuildFraction[near.Index] - f0) / 50, 0.98f * 80 * SimWorld.Dt / 2200, 1.02f * 80 * SimWorld.Dt / 2200);
         Run(sim, 300);
         Assert.True(u.IsComplete(near.Index));
         Assert.True(u.BuildFraction[site.Index] > 0.01f, "the T3 radius reaches the far site");
