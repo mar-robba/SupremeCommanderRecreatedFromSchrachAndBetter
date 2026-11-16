@@ -230,13 +230,11 @@ public class NovaxTests
 
         var dest = new Vector2(140, 128);
         Run(sim, 130, new IssueOrderCommand(0, [sat], Order.MoveTo(dest), false));
-        // Like an aircraft it never stops: it circles its goal (orbit radius 5.7 for speed 6, turn rate 60).
-        float orbit = MovementSystem.OrbitRadius(Db[SatBp].Movement);
-        Assert.InRange(orbit, 5f, 6.5f);
+        // It hovers over its goal (no circling).
         for (int t = 0; t < 60; t++)
         {
             Run(sim, 1);
-            Assert.True(Vector2.Distance(u.Pos[sat.Index], dest) < orbit + 1.5f, $"satellite at {u.Pos[sat.Index]}, wanted {dest}");
+            Assert.True(Vector2.Distance(u.Pos[sat.Index], dest) < 1f, $"satellite at {u.Pos[sat.Index]}, wanted {dest}");
         }
         Assert.True(u.Orders[sat.Index].IsEmpty);
         Assert.True(u.IsActive(tank));
@@ -257,6 +255,33 @@ public class NovaxTests
         float hp = u.Health[store.Index];
         Run(sim, 40);
         Assert.True(!u.IsActive(store) || u.Health[store.Index] < hp, "the idle satellite fires at an enemy in range");
+    }
+
+    [Fact]
+    public void TheSatelliteHoldsPositionOverItsGoal()
+    {
+        var sim = World();
+        var u = sim.World.Units;
+        var sat = Spawn(sim, SatBp, 0, 60, 60);
+        var dest = new Vector2(150, 170);
+        Run(sim, 1, new IssueOrderCommand(0, [sat], Order.MoveTo(dest), false));
+        int ticks = 0;
+        for (; ticks < 400 && !u.Orders[sat.Index].IsEmpty; ticks++) Run(sim, 1);
+        Assert.True(u.Orders[sat.Index].IsEmpty, "the Move order is done");
+        Assert.InRange(ticks, 200, 330); // 141 away at 6 /s (3 /s² acceleration and braking): about 25 s
+
+        Run(sim, 20); // it settles over the goal
+        var held = u.Pos[sat.Index];
+        Assert.True(Vector2.Distance(held, dest) < 1f, $"satellite at {held}, wanted {dest}");
+        float heading = u.Heading[sat.Index];
+        for (int t = 0; t < 50; t++)
+        {
+            Run(sim, 1);
+            Assert.True(Vector2.Distance(u.Pos[sat.Index], held) < 0.5f, $"tick {t}: satellite at {u.Pos[sat.Index]}, held {held}");
+        }
+        Assert.Equal(heading, u.Heading[sat.Index]); // no target: it keeps its heading
+        Assert.InRange(u.Elevation[sat.Index], 59.9f, 60.1f);
+        Assert.Equal(0, (int)(u.Flags[sat.Index] & UnitFlags.Moving));
     }
 
     [Fact]

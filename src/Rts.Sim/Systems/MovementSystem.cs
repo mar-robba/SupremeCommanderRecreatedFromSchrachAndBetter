@@ -311,6 +311,7 @@ public static partial class MovementSystem
     private static void StepAir(SimWorld w, int i, UnitBlueprint bp, float dt)
     {
         if (bp.IsVtol) { StepVtol(w, i, bp, dt); return; } // transports hover/land (MovementSystem.Vtol.cs)
+        if (bp.Movement.Layer == MotionLayer.Orbital) { StepOrbital(w, i, bp, dt); return; } // satellites hover (MovementSystem.Orbital.cs)
         var u = w.Units;
         ref var mv = ref u.Move[i];
         var mb = bp.Movement;
@@ -358,9 +359,7 @@ public static partial class MovementSystem
         speed = speed < desiredSpeed ? MathF.Min(desiredSpeed, speed + dv) : MathF.Max(desiredSpeed, speed - dv);
         mv.Speed = speed;
 
-        bool orbital = mb.Layer == MotionLayer.Orbital; // satellites: no separation, a fixed altitude above the whole map
-        var vel = DMath.Dir(heading) * speed;
-        if (!orbital) vel += Separation(w, i, bp, pos, true) * MathF.Max(1f, mb.MaxSpeed * 0.25f);
+        var vel = DMath.Dir(heading) * speed + Separation(w, i, bp, pos, true) * MathF.Max(1f, mb.MaxSpeed * 0.25f);
         var newPos = w.Terrain.Clamp(pos + vel * dt);
         mv.Velocity = (newPos - pos) / dt;
         mv.StuckTime = 0;
@@ -368,9 +367,8 @@ public static partial class MovementSystem
         u.Heading[i] = heading;
         u.Flags[i] |= UnitFlags.Moving;
 
-        float surface = w.Terrain.GetSurfaceHeight(newPos);
-        float targetAlt = orbital ? MathF.Max(mb.Altitude, surface + OrbitalMinClearance) : surface + mb.Altitude;
-        float climb = (orbital ? OrbitalClimbRate : MathF.Max(4f, mb.Altitude * 0.5f)) * dt;
+        float targetAlt = w.Terrain.GetSurfaceHeight(newPos) + mb.Altitude;
+        float climb = MathF.Max(4f, mb.Altitude * 0.5f) * dt;
         u.Elevation[i] += Math.Clamp(targetAlt - u.Elevation[i], -climb, climb);
     }
 
