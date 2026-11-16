@@ -5,8 +5,8 @@ using Rts.Sim.Data;
 
 namespace Rts.Client.Sandbox;
 
-/// <summary>The Units tab of the sandbox panel: a catalog (<see cref="SandboxCatalog"/>) with faction, kind and tech
-/// chips and the search box, the spawn count chips (+ construction site), the results as a grid of icon cells
+/// <summary>The Units tab of the sandbox panel: a catalog (<see cref="SandboxCatalog"/>) with faction (default = the
+/// target army's; "All" tags each cell with its faction), kind and tech chips and the search box, the spawn count chips (+ construction site), the results as a grid of icon cells
 /// (tooltip with stats; click = pick and spawn on the map with left clicks) and a Recent strip of the last 8 picks.</summary>
 public sealed partial class SandboxPanel
 {
@@ -27,15 +27,19 @@ public sealed partial class SandboxPanel
     private List<UnitBlueprint> UnitResults()
     {
         string q = _search.Text.Trim();
-        string key = $"{_faction}|{_kind}|{_tier}|{q}";
+        string? faction = UnitFaction();
+        string key = $"{faction}|{_kind}|{_tier}|{q}";
         if (_results == null || key != _resultsKey)
         {
-            _results = Catalog.Query(_faction, _kind, _tier, q.Length > 0 ? q : null);
+            _results = Catalog.Query(faction, _kind, _tier, q.Length > 0 ? q : null);
             _resultsKey = key;
             _scroll = 0;
         }
         return _results;
     }
+
+    /// <summary>The faction the Units tab lists: the target army's ("Army's", default), a chosen one, or null = all.</summary>
+    private string? UnitFaction() => _faction == null ? TargetFaction() : _faction == AllFactions ? null : _faction;
 
     private void PickBlueprint(UnitBlueprint b)
     {
@@ -51,10 +55,13 @@ public sealed partial class SandboxPanel
         var db = _c.Ctx.Db;
         float gap = Ui.P(3), chipH = Ui.P(20);
 
-        // Faction chips (All + one per data/factions entry).
+        // Faction chips: the target army's faction (default), one per data/factions entry, all factions.
         var factions = db.Factions.All;
-        int nf = factions.Count + 1;
-        if (Btn(Cell(x, y, w, chipH, 0, nf, gap), "All factions", _faction == null, tip: "Blueprints of every faction")) _faction = null;
+        int nf = factions.Count + 2;
+        string armyFaction = TargetFaction();
+        if (Btn(Cell(x, y, w, chipH, 0, nf, gap), "Army's", _faction == null,
+                tip: $"Blueprints of the target army's faction ({_c.ArmyLabel(_c.TargetArmy)}: {db.Factions.Get(armyFaction)?.Name ?? armyFaction})"))
+            _faction = null;
         for (int i = 0; i < factions.Count; i++)
         {
             var f = factions[i];
@@ -62,6 +69,8 @@ public sealed partial class SandboxPanel
             if (Btn(Cell(x, y, w, chipH, i + 1, nf, gap), f.Name, string.Equals(_faction, f.Id, StringComparison.OrdinalIgnoreCase),
                     tint: tint, tip: $"Only {f.Name} blueprints")) _faction = f.Id;
         }
+        if (Btn(Cell(x, y, w, chipH, nf - 1, nf, gap), "All", _faction == AllFactions,
+                tip: "Blueprints of every faction (each cell shows its faction)")) _faction = AllFactions;
         y += chipH + gap;
 
         // Kind chips: All + every catalog kind, in two rows.
@@ -162,11 +171,16 @@ public sealed partial class SandboxPanel
         int fs = Ui.F(10);
         int tier = SandboxCatalog.TierOf(b);
         string tl = b.Has(UnitCategory.Commander) ? "ACU" : SandboxCatalog.TierLabel(tier);
-        Ui.Text(tl, tx, cell.Y + Ui.P(2), Ui.F(8.5f), tier switch { 1 => Ui.TextDim, 2 => Ui.Accent, 3 => Ui.Warn, _ => Ui.Bad }, true);
-        if (_faction == null) // every faction listed: tell same-named units apart
+        int ts = Ui.F(8.5f);
+        Ui.Text(tl, tx, cell.Y + Ui.P(2), ts, tier switch { 1 => Ui.TextDim, 2 => Ui.Accent, 3 => Ui.Warn, _ => Ui.Bad }, true);
+        if (_faction == AllFactions) // every faction listed: tell same-named units apart (faction stripe + name tag)
         {
-            string fn = (_c.Ctx.Db.Factions.Get(b.Faction)?.Name ?? b.Faction).ToUpperInvariant();
-            Ui.TextRight(fn.Length > 3 ? fn[..3] : fn, cell.X + cell.Width - Ui.P(4), cell.Y + Ui.P(2), Ui.F(8.5f), Ui.TextFaint);
+            var f = _c.Ctx.Db.Factions.Get(b.Faction);
+            var fc = f != null && f.ColorRgba != 0 ? ColorUtil.FromRgba(f.ColorRgba) : Ui.TextDim;
+            var tagC = ColorUtil.Lerp(fc, Color.White, 0.35f);
+            Raylib.DrawRectangle((int)(cell.X + cell.Width - 3), (int)cell.Y, 3, (int)cell.Height, ColorUtil.WithAlpha(fc, 220));
+            string fn = (f?.Name ?? b.Faction).ToUpperInvariant();
+            Ui.Text(fn, tx + Ui.Measure(tl, ts, true) + Ui.P(5), cell.Y + Ui.P(2), ts, tagC, true);
         }
         var lines = Ui.Wrap(ShortName(b), tw, fs);
         float ly = cell.Y + Ui.P(2) + Ui.F(8.5f) + Ui.P(1);
