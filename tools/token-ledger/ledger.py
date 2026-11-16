@@ -8,9 +8,11 @@
     ledger.py hello              SessionStart hook: tells the model its session id and how to tag it
 
 Sources (see docs/tokens/README.org):
-- transcripts in ~/.claude/projects/<project>/ : one usage record per model call. Input tokens are exact; the output
+- transcripts in <claude home>/projects/<project>/ (every home: ~/.claude, ~/.claude-*, $CLAUDE_CONFIG_DIR, see
+  `claude_homes`): one usage record per model call. Input tokens are exact; the output
   count is often only the partial value written when the stream starts, so it is estimated from the visible text;
-- ~/.claude.json projects[<repo>].last* : Claude Code's exact counter, kept for the LAST session only. `snapshot`
+- ~/.claude.json (and <home>/.claude.json of the other homes) projects[<repo>].last* : Claude Code's exact counter,
+  kept for the LAST session only. `snapshot`
   copies it into docs/tokens/counters.jsonl, and `update` uses it to calibrate that session's output estimate.
 The ledger keeps rows whose transcripts were deleted (Claude Code removes transcripts after cleanupPeriodDays).
 Standard library only. Purposes, their areas and waves, and the lines each module merged: tools/token-ledger/purposes.json.
@@ -34,6 +36,19 @@ SUMMARY = os.path.join(OUT_DIR, 'summary.org')
 PURPOSES = os.path.join(HERE, 'purposes.json')
 CLAUDE_HOME = os.path.expanduser('~/.claude')
 PROJECTS = os.path.join(CLAUDE_HOME, 'projects')
+
+
+def claude_homes():
+    """Every Claude Code home on this machine: ~/.claude, any ~/.claude-* and $CLAUDE_CONFIG_DIR (since 2026-11-16 the
+    owner also runs sessions of this project with another config dir, ~/.claude-nemcla)."""
+    homes = [CLAUDE_HOME] + sorted(glob.glob(os.path.expanduser('~/.claude-*')))
+    if os.environ.get('CLAUDE_CONFIG_DIR'):
+        homes.append(os.path.abspath(os.environ['CLAUDE_CONFIG_DIR']))
+    out = []
+    for h in homes:
+        if h not in out and os.path.isdir(h):
+            out.append(h)
+    return out
 CACHE_DIR = os.path.join(os.environ.get('XDG_CACHE_HOME', os.path.expanduser('~/.cache')), 'rts-token-ledger')
 CACHE = os.path.join(CACHE_DIR, 'cache.json')
 LOCK = os.path.join(CACHE_DIR, 'lock')
@@ -64,8 +79,9 @@ LEGACY_KEYS = ['-run-media-marco-Volume-D-RTS']
 
 def transcript_dirs():
     dirs = []
-    for prefix in [project_key(REPO)] + LEGACY_KEYS:
-        dirs += [d for d in glob.glob(os.path.join(PROJECTS, prefix + '*')) if os.path.isdir(d)]
+    for home in claude_homes():
+        for prefix in [project_key(REPO)] + LEGACY_KEYS:
+            dirs += [d for d in glob.glob(os.path.join(home, 'projects', prefix + '*')) if os.path.isdir(d)]
     return sorted(set(dirs))
 
 
@@ -176,9 +192,16 @@ def read_counters():
 
 
 def snapshot():
-    """Copy Claude Code's counter of the last session of this project into counters.jsonl (keeps the largest)."""
+    """Copy Claude Code's counter of the last session of this project into counters.jsonl (keeps the largest).
+    One config file per Claude home: ~/.claude.json for ~/.claude, <home>/.claude.json for the others."""
+    files = [os.path.expanduser('~/.claude.json')] + [os.path.join(h, '.claude.json') for h in claude_homes()
+                                                      if h != CLAUDE_HOME]
+    return any([snapshot_one(f) for f in files])
+
+
+def snapshot_one(cfg_path):
     try:
-        cfg = json.load(open(os.path.expanduser('~/.claude.json')))
+        cfg = json.load(open(cfg_path))
     except (OSError, ValueError):
         return False
     p = cfg.get('projects', {}).get(REPO) or {}
@@ -319,12 +342,12 @@ def price(model):
 
 
 def build_rows(parsed, counters, pur):
-    root_len = len(PROJECTS.rstrip('/').split('/'))
     meta, info = {}, {}
     for path in parsed:
         parts = path.split('/')
         sub = '/subagents/' in path
-        sid = parts[root_len + 1] if sub else os.path.basename(path)[:-6]
+        # <home>/projects/<project>/<session>/subagents/...: the session is the folder above the first "subagents"
+        sid = parts[parts.index('subagents') - 1] if sub else os.path.basename(path)[:-6]
         aid = os.path.basename(path)[6:-6] if sub else ''
         info[path] = (sid, aid)
         mf = path[:-6] + '.meta.json'

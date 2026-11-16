@@ -24,19 +24,31 @@ import sys
 import time
 
 
-def project_dir():
+def project_dirs():
+    """The project's transcript folder in every Claude Code home: ~/.claude, $CLAUDE_CONFIG_DIR and any
+    ~/.claude-* (the owner runs some sessions with another config dir, e.g. ~/.claude-nemcla since 2026-11-16)."""
     env = os.environ.get("RTS_CLAUDE_PROJECT")
     if env:
-        return env
+        return [env]
     here = os.path.dirname(os.path.abspath(__file__))
     common = subprocess.run(["git", "-C", here, "rev-parse", "--path-format=absolute", "--git-common-dir"],
                             capture_output=True, text=True, check=True).stdout.strip()
     main_checkout = os.path.dirname(common)
-    return os.path.expanduser("~/.claude/projects/" + "".join(c if c.isalnum() else "-" for c in main_checkout))
+    name = "".join(c if c.isalnum() else "-" for c in main_checkout)
+    homes = [os.path.expanduser("~/.claude")] + sorted(glob.glob(os.path.expanduser("~/.claude-*")))
+    cfg = os.environ.get("CLAUDE_CONFIG_DIR")
+    if cfg:
+        homes.append(cfg)
+    dirs = []
+    for h in homes:
+        d = os.path.join(os.path.abspath(h), "projects", name)
+        if d not in dirs and os.path.isdir(d):
+            dirs.append(d)
+    return dirs
 
 
 def transcripts(agent_id="*"):
-    return glob.glob(os.path.join(project_dir(), "*", "subagents", "agent-" + agent_id + ".jsonl"))
+    return [p for d in project_dirs() for p in glob.glob(os.path.join(d, "*", "subagents", "agent-" + agent_id + ".jsonl"))]
 
 
 def context(path):

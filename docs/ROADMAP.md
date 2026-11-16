@@ -27,7 +27,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-15 19:20 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-16 01:20 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -63,6 +63,26 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-16 01:20, orchestrator session dda3607a on Fable 5.2; the owner said "continua"; this block
+replaces the "(12b-2) next step" bullet of the block below):
+- **(12b-2) agent 2 is running** since 01:11 (id a09ad0ead6966492f, CTX-TAG `w12b2-dda3-r4q9`, same worktree
+  `.claude/worktrees/agent-a9d5b63dcbcb4db8a`, prompt `.claude/prompts/12b-2-resume.md` = `12b-2.md` +
+  `rules-wave12.md` + the note). **It runs on Fable 5.2 at xhigh, not Opus 5.5: owner, 2026-11-16, "solo per questa
+  volta per compiti tosti per i sotto agenti usa fable 5.2 xhigt"** (a one-time exception to WORKFLOW "Lifecycle of a
+  wave" step 3; a later agent goes back to `model: "opus"` unless the owner says otherwise). Cap 200k, CHECKPOINT
+  170k; watcher `agent_ctx.py --watch 170000`. If it CHECKPOINTs: a fresh agent in the same worktree with the same
+  resume prompt and a new CTX-TAG (ask the owner which model if the session is a new one).
+- The save made before the module (TODO 2) was written by the orchestrator from main 00e0114:
+  `<worktree>/.claude/pre-save/pre12b2.rtssave`.
+- **This session runs with another Claude home** (`CLAUDE_CONFIG_DIR=~/.claude-nemcla`): its transcripts are in
+  `~/.claude-nemcla/projects/-run-media-marco-RTS/`. `agent_ctx.py`, `handoffs.py` and `ledger.py` read every home
+  since 2026-11-16 (before the fix they saw only `~/.claude`: no context watcher, no ledger rows). The private memory
+  folder of that home is empty; the docs are the memory, as always.
+- When agent 2 finishes: WORKFLOW "Lifecycle of a wave" steps 6-7 as done for 12b-1 and 12a-1 (`arch.py review main
+  <branch>`, `git merge --no-ff`, `bash tools/agents/merge-check.sh` or the checks by hand, HISTORY report, LESSONS,
+  fragmentation row, `righe` in `purposes.json`, new reference values in the header above, worktree and branch
+  removed). Then wave 12 is complete: ask the owner what next.
 
 **ON RESUME** (2026-11-15 19:20, orchestrator session db86c7ec on Opus 5.5, after a /clear of f93d37c2):
 - **The owner stopped for the day** ("finisci il lavoro soltanto di questi due agenti e poi per oggi basta", 19:06):

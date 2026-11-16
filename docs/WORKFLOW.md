@@ -310,7 +310,9 @@ previous reset + 5 h, and the job's "one small call" check does not help while t
 1. Read ROADMAP "▶ NEXT STEPS", especially its "ON RESUME" list.
 2. Make sure no other orchestrator session is running. It happened on 2026-10-14: a second session found main
    moving under it. Check `ps -eo etime,args | grep claude`, `git log --oneline -5` and the times of the recent
-   session transcripts in `~/.claude/projects/-run-media-marco-RTS/` (before 2026-10-23: `-run-media-marco-Volume-D-RTS`).
+   session transcripts in `~/.claude/projects/-run-media-marco-RTS/` (before 2026-10-23: `-run-media-marco-Volume-D-RTS`;
+   sessions started with another config dir write to `$CLAUDE_CONFIG_DIR/projects/-run-media-marco-RTS/`, e.g.
+   `~/.claude-nemcla` since 2026-11-16: `agent_ctx.py`, `handoffs.py` and the token ledger read every such home).
 3. `git log --oneline -5`, `git worktree list`, `git branch`.
 4. For each worktree: is it finished (report written, clean tree, final commit) or does it need a fresh agent
    (read its `.claude/handoff.md`)?
@@ -406,7 +408,7 @@ order of effect:
 | Screenshots, saves, replays | `screenshots/`, `saves/`, `replays/` | local only (gitignored) |
 | AI matrix logs | `<worktree>/.claude/ai-lab/runs/<tag>/` | local only |
 | Token ledger (tokens per session/agent and purpose) | `docs/tokens/`, written by `tools/token-ledger/ledger.py` from the hooks in `.claude/settings.json` | yes, in git (the hooks file is local) |
-| Session transcripts, private memory | `~/.claude/projects/-run-media-marco-RTS/` (older sessions: `-run-media-marco-Volume-D-RTS/`) | private. Memory holds only pointers to these docs and how-to-work preferences. |
+| Session transcripts, private memory | `~/.claude/projects/-run-media-marco-RTS/` (older sessions: `-run-media-marco-Volume-D-RTS/`; sessions with another config dir: `~/.claude-nemcla/projects/-run-media-marco-RTS/`) | private. Memory holds only pointers to these docs and how-to-work preferences. |
 | Scratchpads | `/tmp/claude-1000/...` | **wiped on reboot**: never keep anything important there |
 
 ## Incidents worth remembering
