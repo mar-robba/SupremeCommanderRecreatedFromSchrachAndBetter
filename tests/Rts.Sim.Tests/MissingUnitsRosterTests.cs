@@ -41,6 +41,7 @@ public class MissingUnitsRosterTests
             var bp = Db[queue.Dequeue()];
             var next = new List<int>(bp.BuildIndices);
             if (bp.UpgradesToIndex >= 0) next.Add(bp.UpgradesToIndex);
+            if (bp.SatelliteIndex >= 0) next.Add(bp.SatelliteIndex); // a satellite center makes its satellite (12b-2)
             foreach (int v in bp.EnhancementVariants) next.AddRange(Db[v].BuildIndices);
             foreach (int n in next)
                 if (seen.Add(n)) queue.Enqueue(n);
