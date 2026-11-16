@@ -74,5 +74,5 @@ its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own 
 - **Altitude**: `Movement.Altitude` is ABSOLUTE (not above the ground): target height = max(Altitude, surface +
   `OrbitalMinClearance` 15), climb / descent `OrbitalClimbRate` 6 /s. `SimWorld.SpawnUnit` puts a complete one at
   that height at once; an unfinished one sits on its center's pad and climbs once complete.
-- Novax satellite: speed 6, acceleration 3, turn rate 60, altitude 60. Tests: `NovaxTests` (Move, Attack, idle
+- Novax satellite: speed 6, acceleration 3, turn rate 60, altitude 38. Tests: `NovaxTests` (Move, Attack, idle
   engage, climb, `TheSatelliteHoldsPositionOverItsGoal`: < 0.5 drift over 50 ticks), `StationNovaxStateTests`.

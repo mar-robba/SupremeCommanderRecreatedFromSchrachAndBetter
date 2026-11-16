@@ -34,7 +34,7 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   only with its center, on an army change ([commander.md](commander.md) "Satellite center") or by `KillUnit`. Its own
   weapon is an instant beam (MuzzleVelocity 0 = `Beam`, 25 damage × 2 /s, range 12, targets Land and Water): weapon
   range is measured on the ground plane, and instant beams have no line-of-fire test (only shield domes and walls on
-  the segment count), so from height 60 it kills a T1 tank (305 hp) in about 7 s. An idle satellite engages by itself
+  the segment count), so from height 38 it kills a T1 tank (305 hp) in about 7 s. An idle satellite engages by itself
   (`IdleAirEngage`, like aircraft).
 - **Veterancy** (`Combat/Veterancy.cs`, kills counted in `SimWorld` via `Veterancy.AddKill`): a level every
   3 × tech kills (commanders/experimentals 20), max 5. Each level: +10% max health (healed by that much on level-up)

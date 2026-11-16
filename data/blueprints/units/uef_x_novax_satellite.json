@@ -21,7 +21,7 @@
     "MaxSpeed": 6,
     "Acceleration": 3,
     "TurnRate": 60,
-    "Altitude": 60
+    "Altitude": 38
   },
   "Intel": {
     "VisionRadius": 30

@@ -23,6 +23,8 @@ public class NovaxTests
     }
     private static int CenterBp => Role(FactionRoles.ExpSatellite);
     private static int SatBp => Role(FactionRoles.OrbitalSatellite);
+    /// <summary>The satellite's orbit: <c>Movement.Altitude</c> is an absolute height (flat world, ground 10).</summary>
+    private static float Orbit => Db[SatBp].Movement.Altitude;
 
     /// <summary>Flat world, armies by team (default: 0 and 1 enemies), storage for every army at the map edge.</summary>
     internal static Simulation World(params int[] teams)
@@ -69,7 +71,7 @@ public class NovaxTests
         Assert.True(u.IsComplete(s.Index));
         u.Health[s.Index] = Db[SatBp].MaxHealth;
         Run(sim, 100); // the climb
-        Assert.InRange(u.Elevation[s.Index], 59.9f, 60.1f);
+        Assert.InRange(u.Elevation[s.Index], Orbit - 0.1f, Orbit + 0.1f);
         return (c, s);
     }
 
@@ -120,9 +122,9 @@ public class NovaxTests
         Assert.InRange(ticks, 985, 1010);
         Assert.Equal(Db[SatBp].MaxHealth, u.Health[s.Index]);
 
-        // It climbs to its orbit (absolute height 60, 6 per second) and the center idles: never a second one.
+        // It climbs to its orbit (absolute height Movement.Altitude, 6 per second) and the center idles: never a second one.
         Run(sim, 100);
-        Assert.InRange(u.Elevation[s.Index], 59.9f, 60.1f);
+        Assert.InRange(u.Elevation[s.Index], Orbit - 0.1f, Orbit + 0.1f);
         Run(sim, 300);
         Assert.Equal(1, Satellites(w));
         Assert.Equal(s, NovaxCenter.SatelliteOf(w, c.Index));
@@ -226,7 +228,7 @@ public class NovaxTests
         var sat = Spawn(sim, SatBp, 0, 100, 128);
         var tank = Spawn(sim, Role(FactionRoles.TankT1), 1, 165, 128);
         Run(sim, 2);
-        Assert.InRange(u.Elevation[sat.Index], 59.9f, 60.1f); // a finished satellite spawns in orbit
+        Assert.InRange(u.Elevation[sat.Index], Orbit - 0.1f, Orbit + 0.1f); // a finished satellite spawns in orbit
 
         var dest = new Vector2(140, 128);
         Run(sim, 130, new IssueOrderCommand(0, [sat], Order.MoveTo(dest), false));
@@ -246,7 +248,7 @@ public class NovaxTests
         for (; ticks < 300 && u.IsActive(tank); ticks++) Run(sim, 1);
         Assert.False(u.IsActive(tank), "the beam killed the tank");
         Assert.InRange(ticks, 60, 200);
-        Assert.InRange(u.Elevation[sat.Index], 59.9f, 60.1f);
+        Assert.InRange(u.Elevation[sat.Index], Orbit - 0.1f, Orbit + 0.1f);
         Assert.Equal(Db[SatBp].MaxHealth, u.Health[sat.Index]); // the tank could not answer
 
         // Idle: it engages what comes into range by itself.
@@ -280,7 +282,7 @@ public class NovaxTests
             Assert.True(Vector2.Distance(u.Pos[sat.Index], held) < 0.5f, $"tick {t}: satellite at {u.Pos[sat.Index]}, held {held}");
         }
         Assert.Equal(heading, u.Heading[sat.Index]); // no target: it keeps its heading
-        Assert.InRange(u.Elevation[sat.Index], 59.9f, 60.1f);
+        Assert.InRange(u.Elevation[sat.Index], Orbit - 0.1f, Orbit + 0.1f);
         Assert.Equal(0, (int)(u.Flags[sat.Index] & UnitFlags.Moving));
     }
 

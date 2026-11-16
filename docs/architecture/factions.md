@@ -119,7 +119,7 @@ build them. Tests: `MissingUnitsRosterTests` (roles, reachable from the commande
   | Hive T1 | BR 16, radius 11, hp 600, 150 M | Cybran T1 engineer BR 5 | BR 3.2×, radius 2.2× |
   | Hive T2 / T3 | BR 40 / 80, radius 13 / 16, hp 1400 / 2800, 360 / 900 M | Kennel T2 / T3 | same BR and mass |
   | Novax Center | 5000 M / 75000 E / 15000 T, hp 5000, BR 30 | strategic missile launcher 5000 M / 80000 E / 18000 T, hp 6000 | M 1.0, E 0.94, T 0.83, hp 0.83 |
-  | Satellite | hp 1000, 800 M / 16000 E / 3000 T, speed 6, altitude 60, beam 50 dps, range 12 | UEF T2 gunship 48 dps, range 14 | dps 1.04, range 0.86 |
+  | Satellite | hp 1000, 800 M / 16000 E / 3000 T, speed 6, altitude 38, beam 50 dps, range 12 | UEF T2 gunship 48 dps, range 14 | dps 1.04, range 0.86 |
 
 The other parts of that section are in their areas: strategic missile subs in [strategic.md](strategic.md), the Cybran
 carrier in [transport.md](transport.md), the Salem on land in [naval.md](naval.md), walls in [combat.md](combat.md),

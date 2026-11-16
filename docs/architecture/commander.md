@@ -57,7 +57,7 @@ Files and top-level types of this area: [index/commander.txt](index/commander.tx
   spawns the next one unfinished on its pad (same x,z, elevation = center + `PadHeight` 0.55 × visual height) if the
   unit cap has room, and builds it with its own BuildRate 30 through `ConstructionSystem.Work` (pays like a factory,
   stalls with the economy): 3000 / 30 = 100 s; a Kennel T2 in range assisting it: 42.9 s; engineers can assist too.
-  Never a second one. The finished satellite climbs 6 /s to its orbit (absolute height 60, [pathing.md](pathing.md)
+  Never a second one. The finished satellite climbs 6 /s to its orbit (absolute height 38, [pathing.md](pathing.md)
   "Orbital flight"); one spawned complete starts there. It takes Move / Attack orders and engages by itself like an
   aircraft. It dies at once when its center dies (death hook, also the unfinished one); when the center or the
   satellite changes army (gift, capture), `Run` kills the satellite within 3 ticks and the center builds a new one for
