@@ -1764,3 +1764,55 @@ duplicate dispatch remains (open).
 tank is `cybran_t1_assault_bot` (find it through the `TankT1` role) and that army resources are in `Army.Eco`.
 Agent 4: the note's numbers, commands and open points held; the only failure was in the client suite, which the
 note said had never run; the "tick 16 vs 17" doubt was a non-issue.
+
+### (12a-1) Reconnect to a running game — report (merged 2026-11-15, 6eb4a07)
+Two working agents and two reading-only starts, 1,536 lines (src, tests, tools, data). The first agent (session
+193800fc, 2026-11-15 01:55) did only the reading phase before the owner stopped the wave (142k, note with findings
+and plan). Agent 2 (14:22, Opus 5.5) read again and was cut by the 5-hour limit at 156k with no code; told by message,
+it wrote a note with the code map. Agent 3 (18:35) wrote the whole net layer untested (e7e4622, 16 files, about
+1,000 lines) and stopped at 172k. Agent 4 (18:50, 23 minutes, 103 calls, 174k; told at 166k to run only the final
+checks) built the solution, wrote `RejoinTests`, the bench step, the client screens and the docs, merged main (with
+12b-1) and ran the final checks. The untested net layer passed every new test the first time.
+
+**What works.** In game the host answers a Hello (protocol 7, `Msg.ProtocolVersion` 7): a name that matches a dropped
+player makes the joiner that player, the name of a player still connected is refused, any other name becomes a late
+observer. The host captures its state at a save-like tick, sends it in chunks with a progress, then the turns after
+that tick as stateless `TurnCodec` turns; the joiner loads, reports its state hash (a mismatch is refused), catches up
+at full speed as an observer, and from an announced tick every peer waits for that player again:
+`PlayerReturnedCommand` turns the AI off and removes " (AI)" from the army name; a defeated army stays defeated and
+its player observes. In Defeat mode a lost connection (not a Leave, a resign or a vote) gets 120 s of grace
+(`HostSession.GraceSeconds`) before every peer defeats the army at the same tick. A capture waits for a pending save
+and a save waits for a joiner. Client: the loading screen shows "Downloading n %" and "Catching up: tick a / b", a
+client that loses the host gets a "Connection lost" panel (Reconnect / Play offline / Leave), the LAN list offers a
+running game ("in progress · rejoin / observe"), chat lines announce joins and returns. Try: host `--host 47700
+--players 2 --autostart`, about 10 s later `--join 127.0.0.1:47700 --name Late --autostart`; `--net-lost-demo` shows
+the panel on a client only (add it to the `--join` run; on the host it shows nothing); bench `mp ... rejoin=TICK` and `late=N` (DEV_GUIDE "Multiplayer checks").
+
+**Tests added.** `tests/Rts.Net.Tests/RejoinTests.cs` (6: a late observer; a rejoin with AI takeover, a save made
+after it (load lobby slots) and the replays of host and joiner re-simulated; Defeat grace, return inside and after
+the time; a join while a save is pending; refusals: name still connected, wrong build). The Defeat drop test in
+`LoopbackMatchTests` sets `GraceSeconds = 0` (it tests the old immediate defeat). Shared-file edits: one `case` in
+`CommandSystem.cs`, `--net-lost-demo` (2 lines) in `GameApp.cs`, CLAUDE.md, the ROADMAP G37 row (ticked) and a
+"later (12a-1)" line, a DEV_GUIDE "Multiplayer checks" bullet; docs in architecture/multiplayer.md "Reconnect and late
+join" + contract lines.
+
+**Numbers (unchanged, as the module must).** AI match `ai 30 256 42 hard,normal` "WINNER: Player (Hard) after 16:01",
+hash 0100D364481BE53A; bench `2000 300` hash 18F72F22FAB98BBA; `mp 3 900 256 1 0 rejoin=300` in sync (state 679 KB,
+loaded in 904 ms, 55/55 hashes, both replays in sync), `mp 3 600 256 0 0 late=1` and `mp 3 600 256 1 0 save=300` exit
+0; tests 671 sim, 372 client, 44 → 50 net. Merge checks on main (orchestrator, 19:09-19:16) gave the same values,
+and `mp 3 600 256 0 0 obs=1 save=250` exit 0 too; the agent's screenshots `rj_lost.png` (the panel after the host
+closed the game) and `rj_late.png` (a late observer in game) are fine.
+
+**Known issues** (ROADMAP "later (12a-1)"): the LAN beacon does not list the dropped names ("rejoin / observe" for
+any running game, the host decides); the host cannot rejoin its own game; joiners are served one at a time; chat lines
+that arrive during the catch-up are not shown; Reconnect is offered even when the host closed the game on purpose.
+
+**Design errors found.** Turn encoders and decoders keep a type table per stream, so a joiner arriving mid-stream
+cannot use the raw relay: joiners get stateless `TurnCodec` turns and `Return` resets that player's decoder on every
+peer (e7e4622). The client's early-turn buffer (10a-2) could let a drop overtake turns that came before it: replaced
+by a backlog in arrival order (e7e4622).
+
+**Handoff review.** Agent 4: the note was accurate and enough; the previous agent's untested code needed no fix, only
+the old Defeat drop test changed because of the grace time. The cost of the module was in the reading: two full
+reading phases (142k and 156k) produced only notes, because the owner stopped the first and the 5-hour limit the
+second.

@@ -182,6 +182,7 @@ public sealed partial class HostSession : NetSession, ITurnSink
         lock (Gate)
         {
             if (c.IsClosed) return;
+            if (_joinerCount > 0 && OnJoinerMessage(c, type, r)) return; // (12a-1) HostSession.Rejoin.cs
             if (c.PlayerId < 0)
             {
                 if (type != MsgType.Hello) throw new ProtocolException("expected Hello");
@@ -247,14 +248,15 @@ public sealed partial class HostSession : NetSession, ITurnSink
         bool asObserver = observe || LobbyRef.FirstOpenSlot() < 0;
         string? refuse = protocol != Msg.ProtocolVersion ? $"Different network protocol version (host {Msg.ProtocolVersion}, yours {protocol}): both players need the same game version"
             : build != GameInfo.CurrentSimBuild ? "Different game build: both players need the same version"
-            : Phase != NetPhase.Lobby ? "The game has already started"
-            : asObserver && LobbyRef.Observers.Count >= LobbyState.MaxObservers ? "The game is full" : null;
+            : Phase != NetPhase.Lobby && (Phase != NetPhase.Playing || Game?.Hooks == null) ? "The game is starting: try again in a moment"
+            : Phase == NetPhase.Lobby && asObserver && LobbyRef.Observers.Count >= LobbyState.MaxObservers ? "The game is full" : null;
         if (refuse != null)
         {
             c.PlayerId = int.MaxValue; // not a player: ignore anything else it sends
             c.Close("refused: " + refuse, Msg.Text(MsgType.Reject, refuse));
             return;
         }
+        if (Phase == NetPhase.Playing) { HelloInGame(c, name, observe); return; } // (12a-1) reconnect / late observer
         if (name.Length == 0) name = "Player";
         string unique = name;
         for (int k = 2; LobbyRef.People.Any(s => s.Name == unique); k++) unique = $"{name} {k}";
@@ -332,6 +334,7 @@ public sealed partial class HostSession : NetSession, ITurnSink
         lock (Gate)
         {
             _conns.Remove(c);
+            if (_joinerCount > 0 && JoinerClosed(c, reason)) return; // (12a-1) a joiner that never got in
             if (c.PlayerId <= 0 || c.PlayerId == int.MaxValue || Phase == NetPhase.Closed) return;
             if (Phase == NetPhase.Lobby)
             {
@@ -341,12 +344,14 @@ public sealed partial class HostSession : NetSession, ITurnSink
             }
             if (Game != null && Game.Start.TurnIndexOf(c.PlayerId) < 0) SystemChatAll($"{c.Name} (observer) left"); // (10a-2) nobody waits for it
             else if (Game != null && Game.IsDropped(Game.Start.TurnIndexOf(c.PlayerId))) SystemChatAll($"{c.Name} left");
-            DropPlayer(c.PlayerId, c.Name, reason);
+            DropPlayer(c.PlayerId, c.Name, reason, lost: reason != "left the game"); // (12a-1) a lost connection may get a grace time
         }
     }
 
     /// <summary>Drops a player from the running/loading game (under Gate): last tick = the last turn relayed.</summary>
-    private void DropPlayer(int playerId, string name, string reason)
+    /// <param name="lost">(12a-1) the connection failed (not a Leave, vote or resign): in Defeat mode the player
+    /// gets <see cref="GraceSeconds"/> to come back before the defeat.</param>
+    private void DropPlayer(int playerId, string name, string reason, bool lost = false)
     {
         var g = Game;
         if (g == null) return;
@@ -354,10 +359,12 @@ public sealed partial class HostSession : NetSession, ITurnSink
         if (turn < 0 || g.IsDropped(turn)) return;
         int last = g.ReceivedOf(turn);
         var action = g.Start.Lobby.Options.OnDrop;
-        g.ApplyDrop(turn, last, action);
-        Broadcast(DropFrame(turn, last, action, reason));
+        bool grace = lost && action == DropAction.Defeat && GraceSeconds > 0 && Phase == NetPhase.Playing;
+        g.ApplyDrop(turn, last, action, !grace);
+        Broadcast(DropFrame(turn, last, grace ? (DropAction)GraceDropAction : action, reason));
         Raise(new PlayerDroppedEvent(name, g.Start.TurnArmies[turn], action, reason));
-        SystemChatAll($"{name} left the game ({reason}): {(action == DropAction.AiTakeover ? "the AI takes over" : "army defeated")}");
+        if (grace) StartGrace(turn, name); // (12a-1) HostSession.Rejoin.cs
+        else SystemChatAll($"{name} left the game ({reason}): {(action == DropAction.AiTakeover ? "the AI takes over" : "army defeated")}");
         if (Phase == NetPhase.Loading) CheckAllLoaded();
         else RecountVotes(g); // (10a-2)
     }
@@ -415,13 +422,15 @@ public sealed partial class HostSession : NetSession, ITurnSink
         TurnArrived(g, turn); // (10a-2) votes against it lapse
         var frame = TurnFrame(turn, tick, payload);
         foreach (var o in _conns)
-            if (o != c && o.PlayerId > 0) o.Send(frame);
+            if (o != c && o.PlayerId > 0 && !StatelessTurns(o)) o.Send(frame); // (12a-1) joiners get stateless turns
     }
 
     void ITurnSink.SendTurn(int turnPlayer, int tick, byte[] payload)
     {
         var frame = TurnFrame(turnPlayer, tick, payload);
-        lock (Gate) Broadcast(frame);
+        lock (Gate)
+            foreach (var c in _conns)
+                if (c.PlayerId > 0 && c.PlayerId != int.MaxValue && !StatelessTurns(c)) c.Send(frame);
     }
 
     void ITurnSink.SendHash(int tick, ulong hash)
@@ -491,6 +500,8 @@ public sealed partial class HostSession : NetSession, ITurnSink
             conns = _conns.ToList();
             PumpMapUploads(); // (8b-3) throttled uploads continue here
             PumpSaves(); // (10a-3) save timeouts, autosave, save uploads
+            PumpJoiners(); // (12a-1) captures, state uploads
+            PumpGraces();
         }
         bool second = ++_monitorTicks % 4 == 0;
         foreach (var c in conns)

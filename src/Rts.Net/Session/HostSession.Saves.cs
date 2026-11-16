@@ -65,6 +65,7 @@ public sealed partial class HostSession
             if (g == null || Phase != NetPhase.Playing || g.Hooks is not { } h) return "The game is not running";
             if (g.DesyncTick >= 0) return "The game is out of sync: it can't be saved";
             if (_saves.Count > 0) return "A save is already in progress";
+            if (_joiners.Any(j => j.Stage < JoinStage.In)) return "A player is joining: save again in a moment"; // (12a-1)
             bool hostPlays = g.HostTurn >= 0 && !g.IsDropped(g.HostTurn) && !g.Resigned;
             int live = Enumerable.Range(0, g.TurnPlayers).Count(t => t != g.HostTurn && !g.IsDropped(t));
             // A lone client is gated by nobody: it could step past the save tick before the order arrives.

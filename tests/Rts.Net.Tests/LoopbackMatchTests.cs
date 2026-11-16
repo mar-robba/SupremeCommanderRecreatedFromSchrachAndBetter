@@ -63,6 +63,7 @@ public class LoopbackMatchTests
     public void DroppedPlayerIsHandledIdenticallyByEveryPeer(DropAction action)
     {
         var (host, clients) = MakeLobby(3, 0, o => o.OnDrop = action);
+        host.GraceSeconds = 0; // (12a-1) a lost connection in Defeat mode is defeated at once (the grace time: RejoinTests)
         var peers = Start(host, clients);
         try
         {
