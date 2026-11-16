@@ -157,6 +157,8 @@ screen rows are track I's; the switches are ours). Low must stay at today's cost
   load-time generation ≤ 400 ms (print it).
 - Risks: texture fetch cost on the 780M (fade detail with distance as the current detail noise does); VRAM (≈ 45 MB);
   `BiomeVisualsTests` expectations; no sim effect unless the sun goes into the map file.
+- **Plan:** V2 shades from textures (height, normal, strata weights), not from vertex attributes, so that V14
+  (wave 18) can replace the terrain geometry for 40 and 81 km maps without touching the strata.
 
 ### V3 Unit materials: generated texture atlases, object-space triplanar, PBR-lite, baked AO (M, prio 1)
 - Goal: every one of the 173 models gains panel lines, rivets, grime, edge wear, team-colour panels and emissive
@@ -325,21 +327,30 @@ screen rows are track I's; the switches are ours). Low must stay at today's cost
 - Checks: the contact sheet itself; no GPU stage over the section-4 budget.
 - Risks: subjective: the owner reviews the sheet (section 6).
 
-### V14 The client at 40 km (S, prio 2)
-- **Plan:** added when the plan was assembled, from track E's scale table (the row "Client: terrain mesh ...").
-- Goal: a 2048 map is drawn inside the frame budget of this section, with no hitch when the camera crosses it.
-- Must-haves: the limits that E1's probe reports for `--map 2048`, fixed: terrain chunk meshes built on demand per LOD
-  (no stride-1 mesh of the whole map in memory), the terrain shadow bake in tiles and off the frame, fog texture and
-  minimap sized for 2048 (fog updated from E4's dirty rectangles when they exist), strategic zoom and camera limits
-  for 40 km, prop instancing for about 43k props; client memory and GPU stages printed beside the 1024 numbers.
-- Owns: `TerrainRenderer.Lod.cs`, `TerrainShadowBake.cs`, `FogRenderer.cs` (texture size), `UI/Minimap*.cs` (size),
-  camera limits.
-- Depends on: V2 and V9 (same files: after them, never beside them), E1 (the limits); E4 for the fog deltas (works
-  without). Research: INDEX "Terrain LOD" (`CDLOD-Strugar` p2-8, p9-13).
-- Checks: `--map 2048 --players 8` screenshots at three zooms; GPU stages at 1920×1080 with 5k units inside the
-  budget; client memory printed; terrain ready ≤ 3 s after the sim setup.
-- Risks: 4096 needs more than this (hundreds of MB of meshes): only report its numbers, for the decision at the
-  closing of the plan.
+### V14 The client at 40 and 81 km: streamed terrain (M, prio 1)
+- **Plan:** added when the plan was assembled, from track E's scale table (the row "Client: terrain mesh ..."), and
+  widened on 2026-11-16 after the owner's answer ("le mappe anche 80*80 devono essere"): 4096 maps are a full size.
+- Goal: 2048 and 4096 maps are drawn inside the frame budget of this section, with client memory that does not grow
+  with the map area and no hitch when the camera crosses the map.
+- Must-haves: terrain geometry in the CDLOD way: one grid patch mesh instanced per quadtree node, heights read from
+  a height texture in the vertex shader (4097² texels = 32-67 MB), morph between levels, nodes chosen by distance
+  and frustum; no CPU mesh per chunk kept (today's stride-1 meshes would be hundreds of MB at 4096). V2's strata
+  shading stays as it is. Terrain shadow bake in tiles, off the frame, with a coarser texel on big maps; fog texture
+  and minimap sized by the map (fog updated from E4's dirty rectangles); props drawn by chunk with culling (about
+  173k props at 4096, from E4's client mirror); water, sky, strategic zoom, camera limits and far plane for 81 km;
+  mouse picking on the height data gives the same result as today. Client memory and GPU stages printed at 1024,
+  2048 and 4096.
+- Owns: `TerrainRenderer.cs`, `TerrainRenderer.Lod.cs`, `TerrainShadowBake.cs`, `FogRenderer.cs`, `UI/Minimap*.cs`
+  (sizes), prop culling in `PropRenderer*.cs`, camera limits.
+- Depends on: V2 and V9 (same files: after them, never beside them), E1 (the limits it reports), E4 (prop mirror
+  and fog deltas). Research: INDEX "Terrain LOD" (`CDLOD-Strugar` p2-8 LOD function, morph, quadtree selection;
+  p9-13 settings, memory, timings).
+- Checks: `--map 2048` and `--map 4096 --players 8` screenshots at three zooms, and a camera sweep (frame sequence)
+  without seams or popping; GPU stages at 1920×1080 with 5k units inside the budget on both sizes; client memory at
+  4096 ≤ 1.5 GB (provisional: fixed from E1's table before the start); terrain ready ≤ 5 s after the sim setup; the
+  1024 pictures of V13's shot list unchanged.
+- Risks: the terrain is under every picture: regressions at 1024; the height fetch in the vertex shader on the
+  integrated GPU (measure it first, before the rest).
 
 **Plan:** the waves of the modules are in ROADMAP2 section 6 (V12 inside E9, V14 after V9).
 
@@ -375,5 +386,6 @@ V2) ∥ V10. V13 again at the end. Shared-file hot spots: `GameSession.cs` frame
    per wave (V13) and say "keep / redo"? Recommendation: yes; it is the only human check this track needs.
 
 **Plan:** question 1 is decided under the owner's rule (ROADMAP2 section 13, item 8); questions 2, 3 and 4 are the
-owner questions 1, 6 and 2 of ROADMAP2 section 14.
+owner questions 1, 6 and 2 of ROADMAP2 section 14
+(answered on 2026-11-16: the defaults stand).
 

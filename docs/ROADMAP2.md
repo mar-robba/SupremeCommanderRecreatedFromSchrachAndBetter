@@ -7,7 +7,8 @@ technical documentation in [research/](research/INDEX.md) each module builds on)
 file per track. [ROADMAP.md](ROADMAP.md) stays the status file: "▶ NEXT STEPS", the
 "Waves at a glance" table and the record of waves 1-12.
 
-State: **planned, not started.** Wave 13 starts when wave 12 is closed (module (12b-2) merged).
+State: **planned, not started.** Wave 13 starts when wave 12 is closed (module (12b-2) merged). The owner read the
+plan on 2026-11-16 and answered its questions (sections 13 and 14).
 
 ## 1. Goal and yardstick
 
@@ -76,14 +77,14 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 
 | Track | File | Modules | Lines (est.) | When it is done |
 |---|---|---|---|---|
-| V visuals | [track-V-visuals.md](roadmap2/track-V-visuals.md) | V1-V11, V13, V14 (V12 moved into E9) | 15,500 | HDR frame, textured terrain and units, animated parts, build beams, lit effects, scars, water and sky, shadows, 40 km terrain, one art pass |
+| V visuals | [track-V-visuals.md](roadmap2/track-V-visuals.md) | V1-V11, V13, V14 (V12 moved into E9) | 16,300 | HDR frame, textured terrain and units, animated parts, build beams, lit effects, scars, water and sky, shadows, terrain for 40 and 81 km maps, one art pass |
 | M mechanics | [track-M-mechanics.md](roadmap2/track-M-mechanics.md) | M1-M9 | 12,700 | Every SupCom rule of economy, weapons, wrecks, intel, orders, lobby; priorities, area commands and smart targeting on top |
 | U units | [track-U-units.md](roadmap2/track-U-units.md) | U1-U10 | 12,600 | Every SC1 + FA unit of the two factions, FAF numbers, abilities, enhancements, hull proportions |
 | I interface, audio | [track-I-interface-audio.md](roadmap2/track-I-interface-audio.md) | I1-I5, I6a, I6b, I7-I12 | 17,900 | SupCom's HUD and order feedback, unit database, map browser, replay timeline, faction sound, own mixer, adaptive music |
-| E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E15 | 19,300 | 40 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
+| E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E16 | 20,800 | 40 and 81 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
 | A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A7 (instruments), A8-A13 (opponent; A11 = A11a + A11b) | 19,400 | Coverage, fuzz, scenarios, tiers, perf history; an opponent that uses everything, with personalities, and an ally |
 
-74 modules: 57 of size M (about 1,500 lines) and 17 of size S (about 700), about 97,000 lines (section 10).
+75 modules: 59 of size M (about 1,500 lines) and 16 of size S (about 700), about 100,000 lines (section 10).
 
 ## 6. The waves
 
@@ -111,7 +112,7 @@ The owner sees: glowing fire and lasers, a designed HUD with faction colours, an
 |---|---|---|---|---|
 | E13 Durable saves, instant seek | M | S | Saves embed their terrain and survive generator changes; replay seek back ≤ 0.3 s, play at 64×; the migration report shown on load | — |
 | E12 Desync tooling, cross-OS proof | S | S | A desync names the system and the first differing field; the Windows golden run; an 8-player one-hour soak | — |
-| E1 Scale probe, 2048 maps | S | S | `Rts.Bench -- scale`: memory and time per structure at 1024 / 2048 / 4096; generator, map files and setup accept 2048 | — |
+| E1 Scale probe, 2048 maps | S | S | `Rts.Bench -- scale`: memory and time per structure at 1024 / 2048 / 4096; generator, map files and setup accept 2048 and 4096 | — |
 | M1 Economy rules completion | M | S | Assisting a silo speeds it up, the full adjacency table, energy from reclaimed units; launches carry their kind | A1 |
 | M3 Wrecks, volatile deaths, crashes | M | S | Power plants explode in chains, falling aircraft hurt what they hit, wrecks have health and give cover, rebuilding on a wreck refunds it | A1 |
 | V2 Terrain strata | M | C | Generated texture arrays for grass, dirt, rock, sand, snow, ash with relief; cliffs without stripes; a sun per map | V1 |
@@ -177,13 +178,14 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 | E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 (same wave) |
 | E4 Snapshot streams | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
 | V9 Water and sky | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |
-| V14 The client at 40 km | S | C | 2048 maps drawn inside the frame budget: terrain chunks, shadow bake, fog texture, minimap | V2, E1; after V9 (same wave) |
+| V14 The client at 40 and 81 km | M | C | Streamed terrain: 2048 and 4096 maps drawn inside the frame budget, with client memory that does not grow with the map; shadow bake, fog, minimap and props at those sizes | V2, E1; after V9 and E4 (same wave) |
 | I4 Unit card and database | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |
 | I6a Build input | M | C | Hotbuild key scheme, grid menu option, build grids, wall drag, saved templates | — |
 
 Pairs: M6 ∥ V9, E6 ∥ I4, E3 ∥ E4, I6a ∥ V14. Never together: E6 and E3 (group pace code); V9 and V14 (terrain
 renderer).
-The owner sees: formations, 40 km maps, water worth looking at, a base built from the keyboard.
+The owner sees: formations, 40 km maps and a first look at an 81 km one, water worth looking at, a base built from
+the keyboard.
 
 ### Wave 19 — Hulls and control surfaces
 | Module | Size | Lane | Delivers | Needs |
@@ -192,13 +194,15 @@ The owner sees: formations, 40 km maps, water worth looking at, a base built fro
 | U10 Hull shapes and scale | S | S | Ships, experimentals and big aircraft at SupCom's proportions (the data E7's capsules read) | E7 (same wave), U4 |
 | M9 Air logistics | S | S | Staging repair cost, refuel thresholds, a ferry that needs fewer clicks than SupCom's | M6 |
 | E10 Map scoring, metadata, pack | M | S | A fairness score per map with its reasons, map file v2 with expansion / choke / naval markers, a pack that rebuilds byte-equal | E13 |
+| E16 81 km maps in the sim | M | S | An 8-player game on a 4096 map (SupCom's largest) sets up, holds 10 ticks per second with 16k units, saves, loads, replays and runs on the LAN | E1, E2, E3, E4, E13; not beside E10 |
 | U9 Enhancement completion | S | S | SupCom's enhancement menus for ACUs and SCUs (drone, Billy, jammer) | M7, U2, (12b-2) |
 | V4 Model detail | M | C | Bevels, greebles, vents, antennae on every model; the 25 most-seen models redone | V3, V5 |
 | I2 Orders grid, construction bars | M | C | A button with state for every order and toggle, queue strips with completion times, greyed items that say why | M2, M5, M6, M8, I1 |
 | I8 Menus | M | C | Map browser with thumbnails, the new lobby rows, a loading screen with map and players, graphics presets | M8; the graphics switches merged so far (later V modules add theirs) |
 
-Pairs: E7 ∥ V4, E10 ∥ I2, M9 ∥ I8, U9 / U10 beside any client agent.
-The owner sees: detailed models, ships that handle like ships, the SupCom order grid, a real map browser.
+Pairs: E7 ∥ V4, E10 ∥ I2, E16 ∥ I8, M9 / U9 / U10 beside any client agent. Never together: E16 and E10 (map files).
+The owner sees: detailed models, ships that handle like ships, the SupCom order grid, a real map browser, and 81 km
+maps as a full size of the game.
 
 ### Wave 20 — New units, new maps
 | Module | Size | Lane | Delivers | Needs |
@@ -239,8 +243,7 @@ The owner sees: an opponent that retreats, sieges and uses everything; a game th
 | V13 Art direction, second pass | S | C | One coherent look across factions and biomes, judged on the fixed shot list | every V module |
 
 Closing of the plan (orchestrator): the nightly tier, both release packages, the fidelity, coverage and performance
-reports into `docs/`, section 9 filled with the measured numbers, the decision on 81 km maps from the numbers of
-E1 / E3 / V14, LESSONS "Costi".
+reports into `docs/`, section 9 filled with the measured numbers, LESSONS "Costi".
 
 ## 7. Dependency chains (what blocks what)
 
@@ -249,7 +252,8 @@ A1 ─► A3, A2 ─► A4 ─► A5, A7 ─► E5, E8          A2 ─► A6    
 M1 ─► M2 ─► M6 ─► M9        M3 ─► M4 ─► U1 ─► U4 ─► E7 ◄─► U10        M4, U1 ─► M5, U5        M7 ─► U5, U9
 U2 ─► U3 ─► U4, U8          U1, V4 ─► U6, U7 ─► A11a                  E8 ─► U4
 E1 ─► E2 ─► E3, E5 ─► E6 ─► E7        E1 ─► E4        E13 ─► E10 ─► E9 ─► A9        E12 ─► E15
-V1 ─► V2 ─► V8, V9, V14     V1 ─► V3 ─► V5 ─► V4, V6    V3 ─► V7    V4 ─► I12
+E2, E3, E4, E13 ─► E16      V2, V9, E1, E4 ─► V14       (81 km maps: E16 + V14)
+V1 ─► V2 ─► V8, V9          V1 ─► V3 ─► V5 ─► V4, V6    V3 ─► V7    V4 ─► I12
 I5 ─► I1, I3, I7, I12       I9 ─► I10        M2, M5, M6, M8 ─► I2        M6, V11, I6a ─► I6b        M8 ─► I8
 ```
 The longest chain is M3 → M4 → U1 → U4 → E7 / U10 (waves 14-19), then the units and the AI on top of it (20-22).
@@ -295,6 +299,7 @@ Where two tracks meet, one owns the work:
 | Rows for a new option in setup and lobby | the module that adds the option (M8, A12) | I8: the map browser and the layout |
 | Bench loads at 2048 / 16k units | E3 adds them to A5's set | — |
 | Cross-OS golden run | E12 (tool and instructions) | A4 (`check.py golden`), E15 (package smoke test) |
+| Maps of 40 and 81 km | sim: E1 (limits, probe), E2, E4, E16; client: V14 | A9 (AI maps at a reduced resolution), A5 (bench loads), I8 (the sizes in setup and lobby) |
 
 ## 9. Targets (today → end of the plan)
 
@@ -304,7 +309,7 @@ Where two tracks meet, one owns the work:
 | Look | flat-shaded primitives, noise terrain | the V13 shot list accepted by the owner | V13 |
 | Units at full speed | 4k units 1.7-2.1 ms; nothing above 6k | 16k units on 2048: avg ≤ 12 ms, p99 ≤ 30 ms | E3 |
 | Threads | 1 → 15 threads = 2.6× | 1 → 16 threads ≥ 5× | E3 |
-| Map size | 1024 (20 km) | 2048 (40 km) played; 4096 decided from numbers | E1, E2, E4, V14 |
+| Map size | 1024 (20 km) | 2048 (40 km) and 4096 (81 km, SupCom's largest) as full sizes: 8 players, 16k units, 10 ticks per second, sim and client together inside 8 GB | E1, E2, E4, E16, V14 |
 | Saves | 52 B per cell of nav data saved | nav data out of saves; save size −50 % on the standard case | E2 |
 | Chokepoint | no test | 200 tanks through a 6-cell gap at ≥ 80 % of free flow, none stuck > 3 s | E5 |
 | Roster | 2 SC1 structures, 13 FA units and the eggs missing | none missing | U6, U7 |
@@ -317,10 +322,11 @@ Where two tracks meet, one owns the work:
 
 ## 10. Size and cost
 
-- 74 modules, about 97,000 lines: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37 days).
+- 75 modules, about 100,000 lines: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37
+  days).
 - At the cost measured on waves 6-11 (6-9 $ per 1,000 lines at list price, [tokens/](tokens/README.org)): about
   **600-900 $ at list price**, on the subscription a matter of usage windows. One module takes 2-4 agents.
-- Waves are larger than before (7-8 modules) and fewer (10), because each closes with a full gate and a contact sheet.
+- Waves are larger than before (7-9 modules) and fewer (10), because each closes with a full gate and a contact sheet.
 - The audits themselves: six agents on Opus 5.5 (the owner allowed stronger ones; these sufficed), each inside the
   200k context cap; this document by the orchestrator.
 
@@ -334,7 +340,8 @@ Where two tracks meet, one owns the work:
   (I4); "why can't I build it" (I2); replay timeline with event markers and graphs, observer panels (I7).
 - **Movement**: anticipatory steering and lanes through chokes, formations that fold and unfold (E5, E6): SupCom
   shuffled and jammed here.
-- **Scale**: a parallel sim holding full speed at 16k units, where SupCom slowed down (E3).
+- **Scale**: a parallel sim holding full speed at 16k units, where SupCom slowed down, on maps up to SupCom's 81 km
+  (E3, E16, V14).
 - **Maps**: a generator scored for fairness by numbers, with team layouts (E9, E10).
 - **Reliability**: reconnect (done), host migration, desyncs that name their cause, saves that survive every
   change, one-click problem reports (E11, E12, E13, E15).
@@ -354,12 +361,12 @@ Where two tracks meet, one owns the work:
 | Flow-field tiles for every goal, ORCA avoidance | our region fields already share the route; ORCA is a cost and determinism risk at 16k units (E5 does anticipation instead) |
 | A unit cap above 16,384 | already above SupCom's; the effort goes to full speed at the cap |
 | Replays playable across builds | would need a copy of the old sim per build; saves do migrate |
-| 81 km maps as a promise | decided from measured numbers at the closing (wave 22) |
 | Ping wheel, freely draggable HUD | Alt-click pings are faster; three fixed layouts are testable, free dragging is not |
 
-## 13. Decided under the owner's rule (say so if you disagree)
+## 13. Decided under the owner's rule
 
-"As close as possible to Supreme Commander, better where we can" already answers these questions of the audits:
+"As close as possible to Supreme Commander, better where we can" already answers these questions of the audits.
+**The owner read them on 2026-11-16 and changed one (item 9): 81 km maps must exist.** The others stand.
 1. Numbers: FAF 3810 for every unit, with a short written list of exceptions. The game becomes slower and heavier,
    as SupCom is (experimental health ×2-4.6, nukes and T3 artillery ×3-12 dearer, aircraft cost energy).
 2. Veterancy by mass of what was damaged, shared by damage (FAF), not by last shot (SC1).
@@ -369,13 +376,16 @@ Where two tracks meet, one owns the work:
 6. AIx multipliers: resources and build rate only, labelled in the lobby, never map vision.
 7. The AI back in the program, under the rule of section 3.
 8. Look: realistic materials with a slightly stylised palette and strong team colours.
-9. Map sizes: 40 km now; unit cap unchanged; replays stay bound to their build.
+9. Map sizes: **40 km and 81 km, both full sizes of the game** (owner, 2026-11-16: "le mappe anche 80*80 devono
+   essere"; the draft had 81 km decided at the end from measured numbers): modules E1, E2, E4, E16 and V14. Unit
+   cap unchanged; replays stay bound to their build.
 10. Keys: today's SupCom-like keys stay the default; hotbuild and the grid menu are one-click options. Units answer
     orders with short sounds, as in SupCom (a setting turns them off).
 
 ## 14. Questions only the owner can answer
 
-Each has a recommendation and the default the plan takes until the answer comes.
+**Answered on 2026-11-16: "le scelte vanno bene quelle di default". The default of each question below is now the
+decision** (WORKFLOW "Owner decisions"); the questions stay here as the record of what was asked.
 1. **The 60 FPS rule at 1080p.** It was never measured at 1080p. Is it "60 FPS on the default preset, which may
    render at a lower internal resolution and sharpen" or "60 FPS at full 1080p on High"? Recommended and default:
    the first (default preset = render scale 0.75 on the Radeon 780M; High and Ultra may drop below 60 with 5k units).
@@ -409,3 +419,7 @@ Each has a recommendation and the default the plan takes until the answer comes.
 ### Changes to the plan
 - 2026-11-16: written. V12 (erosion) moved into E9; V14 (client at 40 km) added from track E's scale table; the
   sim multiplier of the AI homed in M8, the support-factory rule in U8, the Fire Beetle order in U7.
+- 2026-11-16, the owner's answers: the defaults of the seven questions of section 14 stand; **81 km maps must
+  exist**. So: E1 accepts 4096 in generator, map files and setup; new module E16 (81 km maps in the sim, wave 19);
+  V14 widened from S to M (streamed terrain for 2048 and 4096, wave 18); the row "81 km maps as a promise" left
+  section 12. 74 → 75 modules, about 97,000 → 100,000 lines.

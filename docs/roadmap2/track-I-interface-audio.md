@@ -485,4 +485,5 @@ Never in parallel: I1 with I2 (`Hud.cs`), I6a with I6b (`Hotkeys`, `KeyBindingsS
    the tests prove levels and spectra, not taste. Recommendation: yes, once per audio module.
 
 **Plan:** questions 2 and 3 are decided under the owner's rule (ROADMAP2 section 13, item 10); question 1 is owner
-question 7 and question 4 is part of owner question 2 of ROADMAP2 section 14.
+question 7 and question 4 is part of owner question 2 of ROADMAP2 section 14
+(answered on 2026-11-16: the defaults stand).

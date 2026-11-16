@@ -338,4 +338,5 @@ M7. U8 last (owner question 3). U10 with track E's movement work, after U4.
    how SupCom is played today); vanilla upgrades stay possible on the HQ line.
 
 **Plan:** questions 1 and 3 are decided under the owner's rule (ROADMAP2 section 13, items 1 and 5); question 2 is
-owner question 5 of ROADMAP2 section 14.
+owner question 5 of ROADMAP2 section 14
+(answered on 2026-11-16: the defaults stand).

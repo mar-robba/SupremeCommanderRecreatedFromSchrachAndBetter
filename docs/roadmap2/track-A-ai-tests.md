@@ -293,6 +293,7 @@ A module that misses its number after its budget is **reverted or merged off by 
   perception memory in `IAfterLoad`, or save at reduced resolution).
 - **Plan:** A9 reads the expansion, chokepoint, lane and naval markers of map file v2 (E10, wave 19) where a map has
   them, and the same `MapScore` code computes them at load for maps without; it runs after E9 (new layouts) in wave 20.
+  The think-cost budget is also checked on a 4096 map (E16), with the maps at a reduced resolution there.
 
 ### A10 AI decisions: engagement, retreat and siege (M, prio 1)
 - Goal: armies fight when the estimate says they win, pull back when they lose, and a side that leads breaks a
@@ -397,7 +398,8 @@ Track M modules each add their coverage events and one scenario (a rule for thos
 ## 6. Questions for the owner
 
 **Plan:** question 1 is answered by the owner's request itself (ROADMAP2 section 3); question 2 is decided under the
-owner's rule (section 13, item 6); questions 3 and 4 are the owner questions 3 and 4 of ROADMAP2 section 14.
+owner's rule (section 13, item 6); questions 3 and 4 are the owner questions 3 and 4 of ROADMAP2 section 14
+(answered on 2026-11-16: the defaults stand).
 
 1. **Put the AI back in the program?** The owner asked to judge whether the AI serves the tests: it serves as load,
    integration and determinism check (A4 soak, almost free), but not as coverage of new mechanics, which A1-A3 give

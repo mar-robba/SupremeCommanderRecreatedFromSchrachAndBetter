@@ -71,8 +71,9 @@ Total ≈ 64 B/cell, 52 of them saved.
 | Generator (< 0.5 s on 1024, mostly linear) | 0.5 s | ~2 s | ~8 s+ | fine at 2048; 4096 needs a progress bar |
 | Client: terrain mesh at stride 1 (4097² vertices), LOD chunks, shadow bake (~30 ms on 1025²), fog texture, minimap | — | ×4 | ×16 (~0.5 s bake, hundreds of MB of meshes) | **needs track V** (CDLOD / streamed chunks) |
 
-**Plan:** the client side of 2048 ("needs track V" in the table) is module V14 (track V, wave 18); 4096 is decided at
-the closing of the plan from the numbers of E1, E3 and V14 (ROADMAP2 sections 6 and 12).
+**Plan:** the owner decided on 2026-11-16 that 81 km maps must exist ("le mappe anche 80*80 devono essere"): 4096 is
+a full size of the game, not a probe. The client side ("needs track V" in the table) is module V14 (track V, wave 18);
+the sim side beyond E1, E2 and E4 is module E16 (wave 19). The verdict below is the audit's, before that answer.
 
 Verdict: 2048 (40 km, SupCom's largest commonly played size class) is worth planning now: nav data out of saves,
 graphs at load, props and fog as deltas, then measure. 4096 (81 km) only after E1 + E2 + E4 have measured 2048 and
@@ -164,6 +165,8 @@ Judged candidates (keep / change / reject) and our own additions:
 - Checks: `scale 1024 8 600`, `scale 2048 8 2000` print complete tables; `MapGeneratorTests` gets a 2048 case
   (connected starts, flat starts, < 3 s); `mapexport --scan 2048 8 plains 1 5` passes.
 - Risks: none for hashes (no sim change); RAM on the machine (run 4096 alone, never beside builds).
+- **Plan:** after the owner's answer of 2026-11-16 the limits are raised to 4096 as well (generator, map files, setup,
+  `--map 4096`), and the 4096 column of the probe is part of this module's table; the rendering limits go to V14.
 
 ### E2 Nav data for big maps: built at load, not saved, compact (M, prio 1)
 - Goal: no mid-game path-graph hitch, saves without nav data, nav memory at 2048 under 100 MB.
@@ -184,6 +187,8 @@ Judged candidates (keep / change / reject) and our own additions:
   bench `2000 300` within 10 %.
 - Risks: a path that differs after load if any graph state is not a pure function (the test catches it); merge
   conflicts with E5 (both in pathing: run E2 first).
+- **Plan:** every target of this module is also measured at 4096 (nav memory under 400 MB there); what is left
+  after it at that size is E16's.
 
 ### E3 Sim throughput at 16k units (M, prio 1)
 - Goal: 16k units fighting on 2048 at avg ≤ 12 ms, p99 ≤ 30 ms per tick on the reference laptop; 1 → 16 threads
@@ -421,8 +426,32 @@ Judged candidates (keep / change / reject) and our own additions:
 - Checks: a test writes and reads a bundle; the package smoke test runs in `package.sh linux`.
 - Risks: none for the sim.
 
+### E16 81 km maps in the sim (M, prio 1)
+- **Plan:** added on 2026-11-16 after the owner's answer: 4096 maps are a full size of the game.
+- Goal: an 8-player game on a 4096 map (81 km, SupCom's largest) sets up, plays at 10 ticks per second with 16k
+  units, saves, loads, replays and runs on the LAN.
+- Must-haves: whatever E1's 4096 table still shows after E2, E3 and E4, fixed. Expected from the scale table of
+  section 1: goal fields (a Dijkstra over about 80k regions per new goal: a second level of the hierarchy, or builds
+  sliced over ticks inside E2's cell budget, deterministic); intel grids (4.2 MB per team: bands updated on the
+  staggered schedule, compact storage of never-seen areas); about 173k props (fire, reclaim and wreck scans by
+  chunk); saves (the terrain E13 embeds is 11-14 MB at this size: pack maps stored by content hash, generated maps
+  as bytes, capture off the sim thread); setup with a progress report per stage, parallel where the stages allow;
+  the AI's perception and threat maps at a reduced resolution (track A's budget, A9); LAN transfer of a 14 MB map
+  file with progress; the `mp` self-test and one AI soak at 4096; one 81 km map in the pack; the bench loads `scale
+  4096 8 2000` and `ai 40 4096 42 hard 0 8` added to A5's set; `--map 4096` in CLAUDE.md.
+- Owns: `src/Rts.Sim/Pathfinding/*` (goal fields), `Map/` (progress, limits), `Intel/` (storage), `GameSetup`; shared:
+  `Persistence/` (terrain by content hash, small), `tools/maps/pack.txt`.
+- Depends on: E1, E2, E3, E4, E13; not beside E10 on the map files. Research: INDEX "Path search on a big grid"
+  (`Jansen-Buro` p1-3, `GAP1-17` p2-10), "Performance at scale" (`GAP3-34` p3-8).
+- Checks (provisional numbers: fixed from E1's measured table before the start): sim state ≤ 700 MB at 4096 with 8
+  armies; 16k units: tick avg ≤ 15 ms, p99 ≤ 40 ms; no tick above 100 ms from a path or graph build; setup ≤ 30 s;
+  save capture ≤ 0.3 s on the sim thread; a path across the whole map found inside the budget (test); `mp` at 4096
+  in sync; sim and client together (V14's numbers) inside 8 GB.
+- Risks: memory beside the client on a 16 GB machine (one table in DEV_GUIDE with both sides); long setups in the
+  test suites (4096 cases run in the nightly tier only).
+
 **Plan:** waves (ROADMAP2 section 6): E14 wave 13; E13, E12, E1 wave 14; E2 wave 15; E8 wave 16; E5 wave 17; E6, E3,
-E4 wave 18; E7, E10 wave 19; E9 wave 20; E11, E15 wave 21.
+E4 wave 18; E7, E10, E16 wave 19; E9 wave 20; E11, E15 wave 21.
 
 **Order inside the track.** E13's terrain embedding first (it unblocks E9 / V12 and costs little), with E1 and E12 in
 parallel (other files). Then E2 (needs E1's probe), then E4 and E3 (E3 after E2; E4 beside E3, different files). Movement:
@@ -484,5 +513,7 @@ track A's A7. Bench loads at 2048 / 16k units → track A's A5 adds them.
 5. **Movement feel changes the AI games.** E5-E8 change every game's outcome (hashes, fixed-seed AI tests). Accept a
    one-time re-baseline of the golden numbers per module? Recommendation: yes, each module says why in its commit.
 
-**Plan:** questions 1, 3, 4 and 5 are decided under the owner's rule (ROADMAP2 section 13, item 9, and section 4,
-principle 7); question 2 is owner question 4 of ROADMAP2 section 14.
+**Plan:** question 1 was answered by the owner on 2026-11-16: 40 km and 81 km are both full sizes (V14, E16);
+questions 3, 4 and 5 are decided under the owner's rule (ROADMAP2 section 13, item 9, and section 4, principle 7);
+question 2 is owner question 4 of ROADMAP2 section 14
+(answered on 2026-11-16: the defaults stand).
