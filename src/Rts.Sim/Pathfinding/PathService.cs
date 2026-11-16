@@ -202,7 +202,7 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     /// <summary>True if a unit of this layer may stand at p (terrain + structures). Air: always. Thread-safe.</summary>
     public bool CanStand(MotionLayer layer, Vector2 p)
     {
-        if (layer == MotionLayer.Air) return true;
+        if (layer is MotionLayer.Air or MotionLayer.Orbital) return true;
         var g = GridFor(layer);
         return g != null && g.CanStand(p);
     }
@@ -210,7 +210,7 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     /// <summary>True if a unit of this layer/radius can walk from 'from' to 'to'. SEQUENTIAL (may build a graph).</summary>
     public bool CanReach(MotionLayer layer, float radius, Vector2 from, Vector2 to)
     {
-        if (layer == MotionLayer.Air) return true;
+        if (layer is MotionLayer.Air or MotionLayer.Orbital) return true;
         var g = GraphFor(layer, NavGrid.ClearanceFor(radius));
         if (g == null) return false;
         int a = g.ComponentOfCell(g.Grid.CellOf(from)), b = g.ComponentOfCell(g.Grid.CellOf(to));

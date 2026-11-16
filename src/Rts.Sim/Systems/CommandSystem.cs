@@ -109,7 +109,8 @@ public static class CommandSystem
             bool launch = o.Type == OrderType.Launch;
             if (launch && !Strategic.SiloSystem.IsLauncher(bp)) continue;
             if (o.Type == OrderType.Teleport && bp.Teleport == null) continue; // personal teleporter only (Commander/TeleportSystem)
-            if (!launch && bp.IsStructure && !bp.Has(UnitCategory.Factory)) continue;
+            if (!launch && bp.IsStructure && !bp.Has(UnitCategory.Factory)
+                && !(bp.IsStation && o.Type is OrderType.Guard or OrderType.Repair or OrderType.Reclaim)) continue; // engineering stations: assist / repair / reclaim (Economy/StationSystem)
             if (o.Type == OrderType.Build && !Array.Exists(bp.BuildIndices, b => b == o.BlueprintIndex)) continue;
 
             if (!io.Queue)

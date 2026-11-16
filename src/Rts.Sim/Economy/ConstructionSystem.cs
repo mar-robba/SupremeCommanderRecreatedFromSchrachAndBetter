@@ -45,6 +45,7 @@ public static class ConstructionSystem
     public static void InitUnit(SimWorld w, int i, UnitBlueprint bp)
     {
         w.Units.Builder[i] = new BuilderState { Target = UnitHandle.None };
+        StationSystem.InitUnit(w, i, bp); // engineering stations register here (Economy/StationSystem)
     }
 
     /// <summary>Unit death hook: complete units leave a wreck worth BuildCostMass·WreckMassFraction.</summary>
@@ -71,6 +72,7 @@ public static class ConstructionSystem
     {
         ApplyPendingWork(w);
         ExecuteOrders(w);
+        StationSystem.Run(w); // engineering stations: orders and automatic jobs inside their radius
         UpgradeSystem.Run(w); // upgrading non-factory structures (mexes, radars) request their own upgrade work
     }
 
@@ -271,7 +273,7 @@ public static class ConstructionSystem
         Work(w, i, h, BuilderMode.Build);
     }
 
-    private static void ExecRepair(SimWorld w, int i, UnitBlueprint bp, OrderQueue q, ref Order o)
+    internal static void ExecRepair(SimWorld w, int i, UnitBlueprint bp, OrderQueue q, ref Order o)
     {
         var u = w.Units;
         var target = o.Target;
@@ -291,7 +293,7 @@ public static class ConstructionSystem
         Work(w, i, target, mode);
     }
 
-    private static void ExecReclaim(SimWorld w, int i, UnitBlueprint bp, OrderQueue q, ref Order o)
+    internal static void ExecReclaim(SimWorld w, int i, UnitBlueprint bp, OrderQueue q, ref Order o)
     {
         var u = w.Units;
         float dt = SimWorld.Dt;
@@ -372,7 +374,7 @@ public static class ConstructionSystem
 
     /// <summary>Reclaim range to a prop of radius <paramref name="propRadius"/> (like <see cref="BuildRange"/>).</summary>
     internal static float PropRange(UnitBlueprint builder, float propRadius) =>
-        BuildRangeBase + propRadius + (builder.Has(UnitCategory.Commander) ? CommanderRangeBonus : 0);
+        RangeBase(builder) + propRadius + (builder.Has(UnitCategory.Commander) ? CommanderRangeBonus : 0);
 
     /// <summary>Capture the enemy unit o.Target (see <see cref="CaptureSystem"/>): move into build range, then
     /// spend energy on capture progress; the order completes when the unit is ours (or can't be captured).</summary>
@@ -389,7 +391,7 @@ public static class ConstructionSystem
     /// Engineers guarding a unit assist it: help build what it is building (factory queue, engineer site),
     /// finish it if it is itself a site, or repair it when damaged. Following is done by OrderSystem.
     /// </summary>
-    private static void ExecGuardAssist(SimWorld w, int i, UnitBlueprint bp, ref Order o)
+    internal static void ExecGuardAssist(SimWorld w, int i, UnitBlueprint bp, ref Order o)
     {
         var u = w.Units;
         var g = o.Target;
@@ -517,6 +519,7 @@ public static class ConstructionSystem
             mv.HasGoal = false;
             return true;
         }
+        if (w.BpOf(i).IsStructure) return false; // an engineering station: in range or not at all
         OrderSystem.SetGoal(ref mv, w.Terrain.Clamp(point), MathF.Max(1f, range * 0.7f));
         return false;
     }
@@ -526,7 +529,11 @@ public static class ConstructionSystem
         bp.IsStructure ? MathF.Max(bp.FootprintX, bp.FootprintZ) * 0.5f : bp.Radius;
 
     public static float BuildRange(UnitBlueprint builder, UnitBlueprint target) =>
-        BuildRangeBase + HalfSize(target) + (builder.Has(UnitCategory.Commander) ? CommanderRangeBonus : 0);
+        RangeBase(builder) + HalfSize(target) + (builder.Has(UnitCategory.Commander) ? CommanderRangeBonus : 0);
+
+    /// <summary>Reach of a builder before the target's half size: <see cref="BuildRangeBase"/>, or the work radius
+    /// of an engineering station (<see cref="StationSystem"/>).</summary>
+    public static float RangeBase(UnitBlueprint builder) => builder.IsStation ? builder.Station!.Radius : BuildRangeBase;
 
     /// <summary>Final position of a structure ordered at pos: snapped to a nearby deposit if required, then to the grid.</summary>
     public static Vector2 ResolveSite(SimWorld w, UnitBlueprint sbp, Vector2 pos)
@@ -593,7 +600,7 @@ public static class ConstructionSystem
         var u = w.Units;
         if (!u.IsActive(j) || !u.IsComplete(j)) return false;
         var jbp = w.BpOf(j);
-        if (jbp.IsStructure || jbp.Movement.Layer == MotionLayer.Air) return false;
+        if (jbp.IsStructure || jbp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital) return false;
         float r = jbp.Radius;
         var p = u.Pos[j];
         return p.X > minX - r && p.X < maxX + r && p.Y > minZ - r && p.Y < maxZ + r;

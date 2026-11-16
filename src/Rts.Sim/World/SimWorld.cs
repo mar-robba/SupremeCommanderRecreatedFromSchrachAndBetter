@@ -87,7 +87,8 @@ public sealed class SimWorld
         Units.BuildFraction[i] = complete ? 1f : 0f;
         Units.Health[i] = complete ? bp.MaxHealth : 1f;
         if (!complete) Units.Flags[i] |= UnitFlags.UnderConstruction;
-        Units.Elevation[i] = bp.Movement.Layer == MotionLayer.Air && complete
+        Units.Elevation[i] = bp.Movement.Layer == MotionLayer.Orbital && complete ? MathF.Max(bp.Movement.Altitude, Terrain.GetSurfaceHeight(pos) + MovementSystem.OrbitalMinClearance)
+            : bp.Movement.Layer == MotionLayer.Air && complete
             ? Terrain.GetSurfaceHeight(pos) + bp.Movement.Altitude
             : bp.Movement.Layer is MotionLayer.Land or MotionLayer.Amphibious or MotionLayer.None && !bp.HasAny(UnitCategory.Naval)
                 ? Terrain.GetHeight(pos)

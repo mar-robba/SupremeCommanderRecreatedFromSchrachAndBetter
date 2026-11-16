@@ -114,7 +114,7 @@ public sealed class Terrain
         var p = Pass[cz * Width + cx];
         return layer switch
         {
-            MotionLayer.Air => true,
+            MotionLayer.Air or MotionLayer.Orbital => true,
             MotionLayer.Land => (p & PassFlags.Land) != 0,
             MotionLayer.Hover => (p & (PassFlags.Land | PassFlags.WaterSurface)) != 0,
             MotionLayer.Amphibious => (p & (PassFlags.Land | PassFlags.Seabed)) != 0,

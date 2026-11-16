@@ -202,6 +202,9 @@ public sealed class SimSnapshot
     /// <summary>Ferry routes of the view army's team (all armies without fog), [0..FerryCount).</summary>
     public FerryView[] Ferries = new FerryView[4];
     public int FerryCount;
+    /// <summary>Engineering stations among Units that work this tick, and where (Economy/StationViews.cs), [0..StationJobCount).</summary>
+    public StationJobView[] StationJobs = new StationJobView[4];
+    public int StationJobCount;
     /// <summary>Sandbox mode settings (cheat toggles, AI per army); null outside sandbox. Immutable, see SandboxSystem.</summary>
     public Systems.SandboxStatus? Sandbox;
 

@@ -23,7 +23,7 @@ public static class IdleAirEngage
     /// <summary>True if unit i is chasing (goal set); false = no chase, the caller lets it orbit.</summary>
     public static bool Update(SimWorld w, int i, UnitBlueprint bp, ref MoveState mv)
     {
-        if (bp.Movement.Layer != MotionLayer.Air || bp.Weapons.Length == 0) { mv.IdleChase = false; return false; }
+        if (bp.Movement.Layer is not (MotionLayer.Air or MotionLayer.Orbital) || bp.Weapons.Length == 0) { mv.IdleChase = false; return false; }
         var u = w.Units;
         var home = mv.IdleChase ? mv.IdleHome : mv.OrbitCenter;
         var ws = u.WeaponsOf(i);

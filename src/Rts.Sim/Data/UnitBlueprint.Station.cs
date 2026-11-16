@@ -10,6 +10,9 @@ public sealed partial class UnitBlueprint
     /// <summary>Satellite center (Novax): builds and keeps one orbital satellite. null = none.</summary>
     public SatelliteBlueprint? Satellite;
 
+    /// <summary>Blueprint index of <see cref="SatelliteBlueprint.Unit"/> (-1 = none), resolved by BlueprintDb.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public int SatelliteIndex = -1;
+
     /// <summary>True for engineering stations.</summary>
     public bool IsStation => Station != null && IsStructure && Economy.BuildRate > 0;
 }
