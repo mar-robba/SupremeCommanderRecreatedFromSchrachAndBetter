@@ -1,0 +1,411 @@
+# Roadmap 2 — toward Supreme Commander (waves 13-22)
+
+Written 2026-11-16 by the orchestrator at the owner's request, from six audits of `main` (one per track, each by its
+own agent, against the code, the data and the architecture docs). **This file is the map: goal, order, waves, rules,
+decisions, questions.** The module specifications (must-haves, files owned, checks, risks, and the pages of the
+technical documentation in [research/](research/INDEX.md) each module builds on) are in [roadmap2/](roadmap2/), one
+file per track. [ROADMAP.md](ROADMAP.md) stays the status file: "▶ NEXT STEPS", the
+"Waves at a glance" table and the record of waves 1-12.
+
+State: **planned, not started.** Wave 13 starts when wave 12 is closed (module (12b-2) merged).
+
+## 1. Goal and yardstick
+
+The owner, 2026-11-16: the first roadmap is finished; the next one is "un lavoro mastodontico" that brings the project
+"quanto più possibile alla tecnica e bellezza e compiutezza di Supreme Commander", inside the standing rules (two
+factions, no more). Where we can build something better than what Supreme Commander had, we build the better thing
+and do not copy the worse one.
+
+Three yardsticks, each with numbers measured today and the number the plan ends on (section 9):
+- **Technique**: scale (map size, unit count, tick cost, threads), movement, LAN, saves, tests.
+- **Beauty**: the picture and the sound: frame pipeline, terrain, unit models and animation, effects, water, HUD,
+  audio.
+- **Completeness**: every Supreme Commander 1 and Forged Alliance unit, ability, rule, order and lobby option of UEF
+  and Cybran, with Supreme Commander's numbers.
+
+The reference for rules and numbers is Forged Alliance as played today (FAF, balance 3810); "SupCom" below means that
+unless a row says SC1.
+
+## 2. Where the project stands (the audits in ten lines)
+
+| Track | Verdict of the audit (evidence in the track file, section 1-2) |
+|---|---|
+| V visuals | Frames go straight to an LDR backbuffer: no HDR, bloom or tone mapping. Units are flat-shaded untextured primitives with one turret yaw. Terrain is a colour mix of 12 noises. Beam weapons and build beams are not drawn. Every 60 FPS number was measured at 960×540; 1080p is unmeasured. |
+| M mechanics | The sim plays as SupCom on most rules. Missing: silo assist, full adjacency, volatile deaths, air-crash damage, wreck health, per-weapon target priorities, turret arcs, SupCom area damage, jamming, share conditions, unit restrictions, no-rush. |
+| U units | The SC1 roster is complete except the two T2 torpedo launchers; 13 Forged Alliance units and the Megalith eggs are missing. Economy numbers are SupCom's; combat numbers are invented (median drift from FAF: mass 22 %, health 26 %, range 18 %; Megalith 24k health against 110k). Abilities are flattened. |
+| I interface, audio | Order queues are 1 px lines without glyphs; no context cursors; developer text in the top bar, no game clock; one stats line per unit. Audio: no faction identity, no engine sounds, no unit responses, one music mood, and no objective test of any synthesized sound. |
+| E engine | 4k units cost 1.7-2.1 ms per tick, but 1 → 15 threads gives only 2.6×, and nothing is measured above 6k units or 1024 maps. 52 of 64 bytes of sim state per map cell are saved nav data (a 2048 save would be 218 MB raw). All aircraft orbit; formations hold shape only at the destination; a generator change kills old saves; the host is a single point of failure. |
+| A AI, tests | An AI match of 16 game minutes runs in 2.1 s and finds integration, determinism and load defects, but the AI issues 6 of 31 command types and ignores most mechanics added since wave 5. No tool says which mechanics a test run exercised. |
+
+## 3. The AI decision (the rule of 2026-11-11 is lifted)
+
+The owner asked to judge whether the AI serves the tests, and if so to put it back in the program and remove the rule
+that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Owner decisions", 2026-11-16).
+- **As a test instrument the AI is worth keeping and extending**: AI matches are an almost free soak, integration and
+  determinism check (A4). They do not cover new mechanics, because the AI does not use them. That coverage comes
+  cheaper from three instruments built first: a coverage report that names what a run exercised (A1), scripted
+  scenario players (A2) and a fuzz player with sim invariants (A3).
+- **As an opponent the AI returns** (A8-A13): a SupCom-like game needs an opponent that uses the roster, retreats,
+  breaks a fortified front and has personalities. It returns under a rule that cures what made the wave-5 tuning
+  expensive (LESSONS, the (k) agents): **each of A8-A13 has an acceptance number fixed before it starts, one agent,
+  at most 3 measuring rounds that read only the 10-line matrix summary; a module that misses its number is reverted
+  or merged switched off, never handed to a successor.** The wave-5 AI stays selectable as preset `Classic` and is
+  the baseline every new AI module must beat.
+- Order: the harness (A8) early, the opponent work late (waves 20-22), after the changes that move the balance
+  (weapon rules, SupCom numbers, movement, new maps), so the AI is tuned once.
+
+## 4. Principles of order
+
+1. **Instruments and foundations first** (wave 13): coverage, fuzz, scenarios, test tiers, the reference sheet of
+   SupCom numbers, the HDR frame, the interface style, the split of the hot shared files. Every later module is
+   measured by them.
+2. **Every wave mixes the three yardsticks**, so each wave ends with something the owner can see, hear or play.
+3. **Two lanes.** At most two agents run at a time (WORKFLOW): usually one module of the sim lane (sim, tools, data,
+   net) beside one of the client lane (rendering, interface, audio). Each wave lists its safe pairs and the modules
+   that must never run together.
+4. **Chains are kept**: M3 → M4 → U1 → U4 / U5; E1 → E2 → E5 → E6 → E7; V1 → V3 → V5 → V4 / V6; A1 → A8 → A9 →
+   A10 (section 6).
+5. **What moves the balance lands before what is tuned on it**: weapon rules (M4), numbers (U3, U4), flight and
+   movement (E5-E8), maps (E9) come before the AI opponent (A9-A13); aircraft flight (E8) before the air numbers (U4).
+6. **What breaks old data lands behind its guard**: saves embed their terrain (E13, wave 14) before the generator
+   changes (E9, wave 20); seed-robust AI tests (A7, wave 15) before the movement changes (E5, wave 17).
+7. Process rules unchanged (WORKFLOW): modules of about 1,500 lines, one agent per module with successors, context cap
+   200k, agents on Opus 5.5, one reference-hash re-baseline per merge with the reason in the commit.
+
+## 5. The tracks
+
+| Track | File | Modules | Lines (est.) | When it is done |
+|---|---|---|---|---|
+| V visuals | [track-V-visuals.md](roadmap2/track-V-visuals.md) | V1-V11, V13, V14 (V12 moved into E9) | 15,500 | HDR frame, textured terrain and units, animated parts, build beams, lit effects, scars, water and sky, shadows, 40 km terrain, one art pass |
+| M mechanics | [track-M-mechanics.md](roadmap2/track-M-mechanics.md) | M1-M9 | 12,700 | Every SupCom rule of economy, weapons, wrecks, intel, orders, lobby; priorities, area commands and smart targeting on top |
+| U units | [track-U-units.md](roadmap2/track-U-units.md) | U1-U10 | 12,600 | Every SC1 + FA unit of the two factions, FAF numbers, abilities, enhancements, hull proportions |
+| I interface, audio | [track-I-interface-audio.md](roadmap2/track-I-interface-audio.md) | I1-I5, I6a, I6b, I7-I12 | 17,900 | SupCom's HUD and order feedback, unit database, map browser, replay timeline, faction sound, own mixer, adaptive music |
+| E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E15 | 19,300 | 40 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
+| A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A7 (instruments), A8-A13 (opponent; A11 = A11a + A11b) | 19,400 | Coverage, fuzz, scenarios, tiers, perf history; an opponent that uses everything, with personalities, and an ally |
+
+74 modules: 57 of size M (about 1,500 lines) and 17 of size S (about 700), about 97,000 lines (section 10).
+
+## 6. The waves
+
+Lanes: **S** = sim lane (sim, tools, data, net), **C** = client lane. "Needs" = modules that must be merged before
+(from earlier waves unless marked "same wave"). The state of a module is marked after its name (▶ in progress,
+✅ date and commit); no mark = planned.
+
+### Wave 13 — Instruments and a new frame
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| E14 Docs and shared-file health | M | S | Engine docs by system, no undocumented file; `GameApp`, `GameSession`, `SnapshotWriter`, `SimSnapshot` split into partial files, so the 70 modules after it conflict less | a quiet window: first, nothing else open on those files |
+| U2 Reference sheet, fidelity tool | S | S | `docs/balance/` table of FAF 3810 numbers, `fidelity.py` drift per unit, `BalanceSheetTests` (cost bands, dominated units) | — |
+| A1 Mechanic coverage and gate | M | S | Every headless match prints which commands, orders, abilities and blueprints did real work; a gate fails when a required one never fires; `BlueprintFieldUseTests` | E14 |
+| V1 HDR frame pipeline | M | C | Render targets, tone mapping, bloom, grading, render scale; shader split; the first 1080p numbers | E14 |
+| A3 Fuzz player and invariants | M | S | A player sending random valid and invalid commands of every type; an invariant checker for fuzz, soak and AI matches | A1 |
+| A2 Scenario players | M | S | One scenario file = a sim regression test, a bench check and a screenshot scene | A1 |
+| A4 Test tiers | S | S | `tools/test/check.py fast | merge | nightly`: the merge checks done by hand today become one command | A1, A3 (placeholders allowed) |
+| I5 Look of the interface | M | C | One font, sharp text at every scale, one panel style, UEF and Cybran skins, colour-blind-safe team colours, layouts proven at four resolutions | V1 (shader files) |
+
+Pairs: E14 ∥ U2, then A1 ∥ V1, A3 ∥ I5, A2 ∥ A4. Never together: V1 and I5; anything with E14.
+The owner sees: glowing fire and lasers, a designed HUD with faction colours, and one command that says "green".
+
+### Wave 14 — Ground, materials, first rules
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| E13 Durable saves, instant seek | M | S | Saves embed their terrain and survive generator changes; replay seek back ≤ 0.3 s, play at 64×; the migration report shown on load | — |
+| E12 Desync tooling, cross-OS proof | S | S | A desync names the system and the first differing field; the Windows golden run; an 8-player one-hour soak | — |
+| E1 Scale probe, 2048 maps | S | S | `Rts.Bench -- scale`: memory and time per structure at 1024 / 2048 / 4096; generator, map files and setup accept 2048 | — |
+| M1 Economy rules completion | M | S | Assisting a silo speeds it up, the full adjacency table, energy from reclaimed units; launches carry their kind | A1 |
+| M3 Wrecks, volatile deaths, crashes | M | S | Power plants explode in chains, falling aircraft hurt what they hit, wrecks have health and give cover, rebuilding on a wreck refunds it | A1 |
+| V2 Terrain strata | M | C | Generated texture arrays for grass, dirt, rock, sand, snow, ash with relief; cliffs without stripes; a sun per map | V1 |
+| V3 Unit materials | M | C | Panel lines, rivets, grime, edge wear, team-colour panels, emissive lights and baked occlusion on all 173 models | V1 |
+
+Pairs: E13 ∥ V2, E12 ∥ V3, E1 ∥ M1, M3 beside any client agent. V2 ∥ V3 is safe (terrain / unit renderer).
+The owner sees: textured ground and hulls; bases that blow up in chains.
+
+### Wave 15 — Weapons from data, moving parts
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| M4 Weapon rules from blueprints | M | S | Target priorities, turret arcs, SupCom area damage, damage over time, friendly fire and missile behaviour as blueprint data | M3 |
+| M2 Economy priorities | M | S | A stall throttles Low-priority consumers first; the data of "who eats the economy" | M1 |
+| U3 Fidelity A: structures | M | S | Every structure at its FAF numbers, strategic weapons at their SupCom cost and reach, Cybran no longer a mirror of UEF | U2, M1; after M4 (same wave) |
+| E2 Nav data for big maps | M | S | Path graphs built at load in parallel, out of the saves, compact; no mid-game build; a path budget in cells | E1 |
+| A7 Test helpers, suite hygiene | M | S | A sim test in 10-20 lines; AI tests on thresholds over seeds, not on one lucky seed; the suite under 3 minutes | A1, A4 |
+| A5 Performance history | S | S | Every merge stores the tick cost per stage for standard loads and flags a stage that got 10 % slower | A4 |
+| V5 Parts and animation | M | C | Bots and experimentals walk, barrels elevate and recoil, treads roll, rotors spin, factory arms build | V3 |
+| I9 Sound identity, audio tests | M | C | Every synthesized sound measured by tests (level, spectrum, length), `--audio-dump`; UEF and Cybran sound different; engines; unit responses | — |
+
+Also here: the **first pass of V13** (the fixed shot list and the palettes), as the closing piece of V5's agent or a
+short agent of its own; from this wave on every wave ends with the contact sheet.
+Pairs: M4 ∥ V5, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5. Never together: M4 and U3 (weapon blueprints); V5 fixes the part names
+that U1 uses.
+The owner sees: walking bots, turrets that aim up and recoil, two factions that sound different.
+
+### Wave 16 — Schema, air war, lobby
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| U1 Blueprint schema v2 | M | S | Salvos, beams, muzzles and mounts, deploy, armour types, the derived abilities list | M4, V5 (part names) |
+| M7 Intel completion | M | S | Jammers make false blips, identified contacts stay identified, wrecks and deposits remembered in the fog (and no longer leaked in the snapshot) | A3 |
+| M8 Lobby rules | M | S | Share conditions, unit restrictions, no-rush, AI resource and build multipliers | A1 |
+| E8 Aircraft flight | M | S | Bombers fly runs, fighters fight in passes, gunships hover and circle, air groups fly together in altitude layers | A7; not beside U1 |
+| A8 AI intent log and harness | M | S | Each AI army records why it acts; an overlay shows it; `aimatrix` prints the 10-line summary that judges A9-A13 | A1 |
+| V7 Lit effects, damage states | M | C | Explosions light the ground and units, smoke with volume, damaged units smoke and burn, trails | V1, V3 |
+| I3 In-world feedback | M | C | Order lines with glyphs, build ghosts, context cursors, selection brackets, health bars by zoom | I5 |
+| V11 Camera | S | C | Free tilt, follow a unit, a cinematic director for replays and observers | — |
+
+Pairs: U1 ∥ V7, M7 ∥ I3, M8 ∥ V11, E8 ∥ A8 (after U1 is merged). Never together: U1 and E8 (`WeaponSystem`).
+The owner sees: bombing runs, explosions that light the battlefield, cursors and order lines as in SupCom.
+
+### Wave 17 — SupCom's numbers, armies that flow
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| U4 Fidelity B: mobile units | M | S | Land, air, naval units and experimentals at FAF numbers and weapon sets | U1, U3, M4, E8 |
+| U5 Abilities restored | M | S | Titan shield, Loyalist EMP and deflection, ships with their AA and missile defence, Cybran air stealth, deploying artillery | U1, M4, M7; after U4 or split by faction |
+| E5 Crowd movement | M | S | 200 tanks stream through a gap in lanes; jams clear; a second choke gets used; `movebench` | E2, A7 |
+| M5 Smart targeting, veterancy, ACU | M | S | Target presets, no overkill by slow weapons, mass-based shared veterancy, auto-Overcharge | M4, U1 |
+| A6 Replay corpus, contact sheet | M | S | When the reference hash moves, a corpus says which behaviours changed; a cheap image check catches black scenes and missing models | A2 |
+| V6 Build and beam visuals | M | C | Build beams and nanite sprays, reclaim and capture visuals, beam weapons drawn muzzle to target | V1, V5 |
+| I1 Top bar and avatars | M | C | Game clock, players and score strip, control-group bar, commander and idle avatars, the stall panel | I5, M2 |
+| I10 Mixer and adaptive music | M | C | Distant battles sound distant, the announcer is always heard, layered music that follows the battle, ambience per biome | I9 |
+
+Pairs: U4 ∥ V6, E5 ∥ I1, M5 ∥ I10, U5 ∥ A6. Never together: U4 and U5 on the same blueprint files; E5 with any
+other change of `MovementSystem`.
+The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not shuffle at a chokepoint.
+
+### Wave 18 — Command and scale
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| M6 Orders and automation | M | S | Every SupCom order, area commands, engineer attack-move, toggles, factory queue edits | M1, M2 |
+| E6 Formations that hold | M | S | Shape kept on the way, slowest speed, roles in the slots, a column through a choke, arrival together | E5 |
+| E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 (same wave) |
+| E4 Snapshot streams | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
+| V9 Water and sky | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |
+| V14 The client at 40 km | S | C | 2048 maps drawn inside the frame budget: terrain chunks, shadow bake, fog texture, minimap | V2, E1; after V9 (same wave) |
+| I4 Unit card and database | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |
+| I6a Build input | M | C | Hotbuild key scheme, grid menu option, build grids, wall drag, saved templates | — |
+
+Pairs: M6 ∥ V9, E6 ∥ I4, E3 ∥ E4, I6a ∥ V14. Never together: E6 and E3 (group pace code); V9 and V14 (terrain
+renderer).
+The owner sees: formations, 40 km maps, water worth looking at, a base built from the keyboard.
+
+### Wave 19 — Hulls and control surfaces
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| E7 Ground and naval handling | M | S | Ships turn in arcs and collide as hulls, big units shove small ones, hovers drift, slopes and shores slow units, short moves reverse | E6, U4 |
+| U10 Hull shapes and scale | S | S | Ships, experimentals and big aircraft at SupCom's proportions (the data E7's capsules read) | E7 (same wave), U4 |
+| M9 Air logistics | S | S | Staging repair cost, refuel thresholds, a ferry that needs fewer clicks than SupCom's | M6 |
+| E10 Map scoring, metadata, pack | M | S | A fairness score per map with its reasons, map file v2 with expansion / choke / naval markers, a pack that rebuilds byte-equal | E13 |
+| U9 Enhancement completion | S | S | SupCom's enhancement menus for ACUs and SCUs (drone, Billy, jammer) | M7, U2, (12b-2) |
+| V4 Model detail | M | C | Bevels, greebles, vents, antennae on every model; the 25 most-seen models redone | V3, V5 |
+| I2 Orders grid, construction bars | M | C | A button with state for every order and toggle, queue strips with completion times, greyed items that say why | M2, M5, M6, M8, I1 |
+| I8 Menus | M | C | Map browser with thumbnails, the new lobby rows, a loading screen with map and players, graphics presets | M8; the graphics switches merged so far (later V modules add theirs) |
+
+Pairs: E7 ∥ V4, E10 ∥ I2, M9 ∥ I8, U9 / U10 beside any client agent.
+The owner sees: detailed models, ships that handle like ships, the SupCom order grid, a real map browser.
+
+### Wave 20 — New units, new maps
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| U6 Missing naval units | M | S | Cooper, Bulwark, Neptune, Barracuda, Mermaid, HARMS and both T2 torpedo launchers, with models | U2, U1, V4 |
+| U7 Missing FA land and air units | M | S | Mongoose, Sparky, Spearhead, Jester, Corsair, Fire Beetle (with its detonate order), Soothsayer, the Megalith eggs, with models | U2, U1, M3, V4 |
+| U8 FAF additions | M | S | T3 mobile anti-air; HQ and support factories (the rule and the blueprints) | U3 |
+| E9 Generator: layouts and erosion | M | S | Mirror and team layouts, expansion sites, designed chokes and ramps, reclaim fields, eroded relief (V12) | E13, E10 |
+| A9 AI map knowledge | M | S | Zones and layered threat / influence maps from the map markers; expansion, defence and attack routes from one structure | A8, E10; after E9 (same wave) |
+| V8 Battle scars | S | C | Scorch, craters, glassed nuke ground, tread marks that stay | V2 |
+| I6b Selection and order input | M | C | Area command drag, smart box select, auto-groups per factory, camera keys, the keys-editor leftovers | M6, V11, I6a |
+| I12 Unit portraits | S | C | Build buttons, selection panel and database show a picture baked from each model | V4, I5 |
+
+Pairs: U6 ∥ I6b, U7 ∥ V8, U8 ∥ I12, E9 then A9 beside a client agent. U6 ∥ U7 is safe (new files only).
+The owner sees: the full Forged Alliance roster, mirrored team maps with eroded valleys, a battlefield that keeps
+its scars.
+
+### Wave 21 — The opponent
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| A10 AI engagement, retreat, siege | M | S | Armies fight when they would win, pull back when they would lose, break a fortified front: lopsided games end | A8, A9 |
+| A11a AI roster by niche | M | S | Every role of both factions is built and used | A8, A9, U6-U8 |
+| A11b AI abilities | M | S | The AI uses every ability and mechanic through small handlers | A11a, A10 (same wave), U5 |
+| E11 Host migration | M | S | The host can leave or crash and the game goes on; the reconnect and load-lobby leftovers | — |
+| E15 Packaging and crash reports | S | S | "Report a problem" writes one bundle an agent can replay; the package tests itself | E12 |
+| V10 Shadows and LOD crossfade | S | C | Crisp stable shadows, props cast and receive them, no LOD pop | V1 |
+| I7 Replays, observers, end screen | M | C | Replay timeline with event markers and graphs, observer panels, end-screen tabs | I5, A8, V11; not beside E11 |
+| I11 Announcer completion | S | C | Every SupCom announcement, in a radio voice | M1 |
+
+Pairs: A10 ∥ A11a, then A11b; E11 ∥ V10; E15 ∥ I7; I11 beside any sim agent.
+The owner sees: an opponent that retreats, sieges and uses everything; a game that survives the host.
+
+### Wave 22 — Personalities, allies, closing
+| Module | Size | Lane | Delivers | Needs |
+|---|---|---|---|---|
+| A12 Personalities and difficulty | M | S | Rush, Turtle, Tech, Balanced, Adaptive at Easy / Normal / Hard, optional labelled AIx multipliers, with their lobby rows | A8, A11a, M8 |
+| A13 The AI as an ally | M | S | An allied AI answers pings, shares overflow, joins attacks and says what it does | A8, A9 |
+| V13 Art direction, second pass | S | C | One coherent look across factions and biomes, judged on the fixed shot list | every V module |
+
+Closing of the plan (orchestrator): the nightly tier, both release packages, the fidelity, coverage and performance
+reports into `docs/`, section 9 filled with the measured numbers, the decision on 81 km maps from the numbers of
+E1 / E3 / V14, LESSONS "Costi".
+
+## 7. Dependency chains (what blocks what)
+
+```
+A1 ─► A3, A2 ─► A4 ─► A5, A7 ─► E5, E8          A2 ─► A6        A1 ─► A8 ─► A9 ─► A10 ∥ A11a ─► A11b ─► A12, A13
+M1 ─► M2 ─► M6 ─► M9        M3 ─► M4 ─► U1 ─► U4 ─► E7 ◄─► U10        M4, U1 ─► M5, U5        M7 ─► U5, U9
+U2 ─► U3 ─► U4, U8          U1, V4 ─► U6, U7 ─► A11a                  E8 ─► U4
+E1 ─► E2 ─► E3, E5 ─► E6 ─► E7        E1 ─► E4        E13 ─► E10 ─► E9 ─► A9        E12 ─► E15
+V1 ─► V2 ─► V8, V9, V14     V1 ─► V3 ─► V5 ─► V4, V6    V3 ─► V7    V4 ─► I12
+I5 ─► I1, I3, I7, I12       I9 ─► I10        M2, M5, M6, M8 ─► I2        M6, V11, I6a ─► I6b        M8 ─► I8
+```
+The longest chain is M3 → M4 → U1 → U4 → E7 / U10 (waves 14-19), then the units and the AI on top of it (20-22).
+A module that slips moves its chain, not the whole wave: the modules beside it have other needs.
+
+## 8. Rules every brief of this plan carries
+
+Besides AGENT_RULES and the track file section of the module:
+1. **Coverage and scenario** (from wave 14): a module that adds or changes a sim mechanic adds its `CoverageEvent`
+   ids and one A2 scenario that exercises it; the coverage gate then keeps it alive.
+2. **Reference hash**: one re-baseline per merge, the reason in the commit; from A6 on, the replay corpus says
+   which behaviours changed.
+3. **Performance**: sim modules print the standard bench before and after (budget ±10 % unless the module says
+   otherwise); client modules print the GPU stages at 1920×1080 with `--perf-log`; A5 stores both.
+4. **Client**: every new visual feature has a switch in `GraphicsSettings` and a place in the Low / Medium / High /
+   Ultra presets (Low stays at today's cost); every key goes in `Input/Hotkeys.cs`; layout and maths are pure
+   functions tested without raylib; screenshots at 1280×720 and 1920×1080.
+5. **Data**: roles, never unit ids, in code; a new blueprint field defaults to today's behaviour; a number comes from
+   the reference sheet or is listed in `docs/balance/` "Exceptions" with its reason.
+6. **AI**: only A8-A13 change how the AI plays, under the rule of section 3. Any other module keeps AI matches
+   running (no crash, no stuck game) and leaves "the AI should use X" to A11a / A11b through the coverage report.
+7. **Sound and picture are judged by instruments first** (audio metrics, image checks, the shot list), then by the
+   owner on the contact sheet of the wave.
+
+Where two tracks meet, one owns the work:
+
+| Meeting point | Owner | The other side |
+|---|---|---|
+| AI resource / build multipliers | M8 (the sim multiplier, the option) | A12: personalities, difficulty, the lobby label |
+| HQ and support-factory rule | U8 | — (no M module) |
+| Fire Beetle detonate order | U7 | I2 gives it a button |
+| Turret yaw and pitch per weapon, shot counter in the snapshot | V5 (additive snapshot fields) | U1 names the same parts in `Mount` / `Muzzles` |
+| Beam and build-beam events (`EffectEvent.Pos2`, `EffectKind.Beam`, the builder's target in `UnitView`) | V6 | — |
+| Models of the new units (8 naval, 11 land / air / eggs, support factories) | U6, U7, U8 (sub-agent pieces on the conventions of V3-V5) | V4's generator |
+| Capsule hulls: code / data | E7 / U10 | — |
+| Veterancy thresholds per unit | U1 (the field) | M5 (the rule) |
+| Snapshot leak of wrecks and deposits | M7 | A3 detects it |
+| Eroded terrain (was V12) | E9 | V2 reads the flow mask when it exists |
+| Map markers | E10 | A9 and I8 read them |
+| Launch kind in the snapshot | M1 | I11 uses it |
+| Migration report on load; load-lobby read-only panels; chat during catch-up | E13; E11; E11 | I8 only styles |
+| Lines of structures | done (`Input/PlacementLine.cs`) | grids, walls, templates: I6a |
+| Rows for a new option in setup and lobby | the module that adds the option (M8, A12) | I8: the map browser and the layout |
+| Bench loads at 2048 / 16k units | E3 adds them to A5's set | — |
+| Cross-OS golden run | E12 (tool and instructions) | A4 (`check.py golden`), E15 (package smoke test) |
+
+## 9. Targets (today → end of the plan)
+
+| Yardstick | Today (measured, 2026-11-16) | Target | Proved by |
+|---|---|---|---|
+| Frame | 60 FPS numbers only at 960×540 | GPU ≤ 13 ms at 1920×1080 on the Radeon 780M with 5k units (question 1 fixes the preset) | V1, every V module |
+| Look | flat-shaded primitives, noise terrain | the V13 shot list accepted by the owner | V13 |
+| Units at full speed | 4k units 1.7-2.1 ms; nothing above 6k | 16k units on 2048: avg ≤ 12 ms, p99 ≤ 30 ms | E3 |
+| Threads | 1 → 15 threads = 2.6× | 1 → 16 threads ≥ 5× | E3 |
+| Map size | 1024 (20 km) | 2048 (40 km) played; 4096 decided from numbers | E1, E2, E4, V14 |
+| Saves | 52 B per cell of nav data saved | nav data out of saves; save size −50 % on the standard case | E2 |
+| Chokepoint | no test | 200 tanks through a 6-cell gap at ≥ 80 % of free flow, none stuck > 3 s | E5 |
+| Roster | 2 SC1 structures, 13 FA units and the eggs missing | none missing | U6, U7 |
+| Numbers | median drift from FAF: mass 22 %, health 26 %, range 18 % | drift only in the listed exceptions | U3, U4 |
+| Mechanics exercised by tests | unknown (AI: 6 of 31 command types) | every command type, order and ability fires in the merge gate or in a scenario | A1, A2 |
+| Lopsided AI games that stall | 21 of 69 | ≤ 6 of 69; finished games ≥ 80 of 96 | A10 |
+| AI roster | most units since wave 5 unused | every role built, every ability fired ≥ 3 times in the soak; ≥ 50 % wins against `Classic` | A11a, A11b |
+| Sound | no test | every buffer inside its level, spectrum and length window | I9 |
+| LAN | the host's loss ends the game; mixed OS unverified | host migration; a desync names its field; the Windows run recorded | E11, E12 |
+
+## 10. Size and cost
+
+- 74 modules, about 97,000 lines: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37 days).
+- At the cost measured on waves 6-11 (6-9 $ per 1,000 lines at list price, [tokens/](tokens/README.org)): about
+  **600-900 $ at list price**, on the subscription a matter of usage windows. One module takes 2-4 agents.
+- Waves are larger than before (7-8 modules) and fewer (10), because each closes with a full gate and a contact sheet.
+- The audits themselves: six agents on Opus 5.5 (the owner allowed stronger ones; these sufficed), each inside the
+  200k context cap; this document by the orchestrator.
+
+## 11. Better than Supreme Commander (what the plan adds on purpose)
+
+- **Economy**: High / Normal / Low priorities and a "who consumes" breakdown (M2, I1); completion times on queues
+  (I2).
+- **Orders**: area reclaim / repair / capture / attack, engineer attack-move, ferry automation (M6, M9, I6b); target
+  presets, overkill avoidance, auto-Overcharge (M5); build grids, wall drag, templates, hotbuild (I6a).
+- **Information**: unit cards computed from the blueprints with damage per armour class, an in-game unit database
+  (I4); "why can't I build it" (I2); replay timeline with event markers and graphs, observer panels (I7).
+- **Movement**: anticipatory steering and lanes through chokes, formations that fold and unfold (E5, E6): SupCom
+  shuffled and jammed here.
+- **Scale**: a parallel sim holding full speed at 16k units, where SupCom slowed down (E3).
+- **Maps**: a generator scored for fairness by numbers, with team layouts (E9, E10).
+- **Reliability**: reconnect (done), host migration, desyncs that name their cause, saves that survive every
+  change, one-click problem reports (E11, E12, E13, E15).
+- **Sound and picture**: adaptive layered music instead of hard track switches, distance filtering (I10); persistent
+  battle scars, a cinematic replay camera (V8, V11).
+- **AI**: an intent overlay that shows why the AI acts, personalities, an ally that answers pings (A8, A12, A13).
+
+## 12. Not planned, and why
+
+| Item | Why not |
+|---|---|
+| More factions, campaign, tutorial, map editor, localization, online outside the LAN, mod support, split screen | owner decisions (WORKFLOW) |
+| Terrain deformation | not in SupCom; it would invalidate paths, saves and line of sight; craters are decals (V8) |
+| Moving sun, planar reflections, ray-marched smoke | cost on the integrated GPU for little gain (track V section 3) |
+| Shield overspill, emergency unload, units that dodge or kite by themselves | not SupCom rules; kept as SupCom |
+| Big wrecks that block movement | SupCom does not; every wreck would dirty the nav data; wrecks block shots (M3) |
+| Flow-field tiles for every goal, ORCA avoidance | our region fields already share the route; ORCA is a cost and determinism risk at 16k units (E5 does anticipation instead) |
+| A unit cap above 16,384 | already above SupCom's; the effort goes to full speed at the cap |
+| Replays playable across builds | would need a copy of the old sim per build; saves do migrate |
+| 81 km maps as a promise | decided from measured numbers at the closing (wave 22) |
+| Ping wheel, freely draggable HUD | Alt-click pings are faster; three fixed layouts are testable, free dragging is not |
+
+## 13. Decided under the owner's rule (say so if you disagree)
+
+"As close as possible to Supreme Commander, better where we can" already answers these questions of the audits:
+1. Numbers: FAF 3810 for every unit, with a short written list of exceptions. The game becomes slower and heavier,
+   as SupCom is (experimental health ×2-4.6, nukes and T3 artillery ×3-12 dearer, aircraft cost energy).
+2. Veterancy by mass of what was damaged, shared by damage (FAF), not by last shot (SC1).
+3. Area damage: SupCom's full damage inside the radius, as a per-weapon field.
+4. Teams locked for the whole game; share condition default Full Share, Share Until Death selectable.
+5. HQ and support factories (FAF) as the factory rule; the plain upgrade stays possible on the HQ.
+6. AIx multipliers: resources and build rate only, labelled in the lobby, never map vision.
+7. The AI back in the program, under the rule of section 3.
+8. Look: realistic materials with a slightly stylised palette and strong team colours.
+9. Map sizes: 40 km now; unit cap unchanged; replays stay bound to their build.
+10. Keys: today's SupCom-like keys stay the default; hotbuild and the grid menu are one-click options. Units answer
+    orders with short sounds, as in SupCom (a setting turns them off).
+
+## 14. Questions only the owner can answer
+
+Each has a recommendation and the default the plan takes until the answer comes.
+1. **The 60 FPS rule at 1080p.** It was never measured at 1080p. Is it "60 FPS on the default preset, which may
+   render at a lower internal resolution and sharpen" or "60 FPS at full 1080p on High"? Recommended and default:
+   the first (default preset = render scale 0.75 on the Radeon 780M; High and Ultra may drop below 60 with 5k units).
+2. **One look and one listen per wave.** Agents judge beauty only from their own screenshots and sound only from
+   measurements. Will the owner look at one contact sheet per wave (and listen once after I9 and I10, about ten
+   minutes) and say "keep" or "redo"? Recommended: yes. Default: the sheet is made every wave either way.
+3. **Nightly test runs.** May this machine run the 30-60 minute tier at night on a user-level timer (no system
+   package; it skips when a session is building)? Recommended: yes. Default: no timer; the orchestrator runs it at
+   every wave closing.
+4. **A Windows PC, ten minutes per release.** Mixed Linux / Windows LAN games are proven in sync only by one run of
+   the packaged Windows build. Recommended: yes, once per release. Default: mixed-OS play is marked "unverified".
+5. **The table of FAF numbers in `docs/balance/`.** Numbers only, with their source; FAF states no licence for its
+   unit database. Recommended and default: keep it (otherwise every fidelity check needs a download).
+6. **Generated maps change.** Erosion and the new layouts (E9, wave 20) change every generated map and the map
+   pack; old saves keep loading (E13). Recommended and default: accept.
+7. **A font file in the game.** Today the game uses whatever font the machine has. Shipping one free font (DejaVu
+   Sans or Noto Sans) is the first asset not made by code. Recommended and default: ship one.
+
+## 15. How this plan is kept
+
+- **Status**: the state of a module is marked after its name in its wave table here (▶ in progress, ✅ date and
+  commit) at every merge, together with the wave row in ROADMAP "Waves at a glance" and "▶ NEXT STEPS" as today
+  (WORKFLOW "Lifecycle of a wave" step 7). Briefs and reports go to HISTORY.
+- **Briefs** are written from the module's section in its track file plus section 8 here. A track file is edited
+  when a module's scope changes; a finished module keeps its section, marked done.
+- **Changes to the plan** (a module moved, cut, added, an answer of the owner) are a dated line below, never a
+  silent edit of a wave table.
+- **Closing of a wave**: `check.py merge` green (from wave 13), architecture check, the numbers of section 9 that
+  the wave moved, the contact sheet, the token ledger rows; LESSONS "Costi" after waves 13, 16, 19 and 22.
+
+### Changes to the plan
+- 2026-11-16: written. V12 (erosion) moved into E9; V14 (client at 40 km) added from track E's scale table; the
+  sim multiplier of the AI homed in M8, the support-factory rule in U8, the Fire Beetle order in U7.

@@ -113,8 +113,8 @@ Engine docs as Markdown: `engine/doc/site/content/` — `docs/weapondefs.md`, `d
 ## The skirmish AI (`engine/AI/Skirmish/BARb/`, C++ and AngelScript)
 
 **BARb** ("BARbarIAn") is the AI a BAR player picks in the lobby: **Circuit AI** by rlcevg, branch `barbarian` of
-https://github.com/rlcevg/CircuitAI. Our own code is in `src/Rts.Sim/AI/` ([ai](../architecture/ai.md)); improving the AI is
-not a goal of the project (INDEX), so this is for reading when one of our AI parts is redesigned or fixed.
+https://github.com/rlcevg/CircuitAI. Our own code is in `src/Rts.Sim/AI/` ([ai](../architecture/ai.md)); the AI is back
+in the plan since 2026-11-16 (ROADMAP2 track A, modules A8-A13), so this is the reference for those modules.
 
 How it fits together:
 

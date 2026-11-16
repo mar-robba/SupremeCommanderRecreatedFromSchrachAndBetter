@@ -10,6 +10,7 @@ orchestrator session), it belongs here.
 | File | Answers | Read it when |
 |---|---|---|
 | [ROADMAP.md](ROADMAP.md) | What is done, what is in progress, what comes next. The "▶ NEXT STEPS" section at the top is the current state. | Always first. |
+| [ROADMAP2.md](ROADMAP2.md) + [roadmap2/](roadmap2/) | The plan after wave 12 (owner, 2026-11-16): toward Supreme Commander in technique, beauty and completeness. The map: goal, the AI decision, 74 modules ordered in waves 13-22, who owns what where tracks meet, targets, decisions taken, questions for the owner. One file per track (visuals, mechanics, units, interface and audio, engine, AI and tests): the audit of `main` and the specification of each module. | Before planning or briefing a module of waves 13-22; when the owner asks what comes next and why in that order. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) + [architecture/](architecture/) | How the code works, on levels. The map (one page): projects, threads, tick pipeline, contracts between areas, which area file covers which code. One file per area: its contracts first, then each system. Generated indexes: every source file, its types, enum values and summary. Kept true by checks and a commit hook (ARCHITECTURE "Keeping these docs true"). | Read the map whole before changing code, then the area files of the code you touch. |
 | [HISTORY.md](HISTORY.md) | Each development wave: what each agent was asked to build (the briefs of the current wave) and what it delivered: features, how to try them, tests, measured numbers, known issues at merge time. | To see what is being built now, where a feature came from, or what was already tried. |
 | [WORKFLOW.md](WORKFLOW.md) | How the project is built by AI agents: owner decisions, orchestrator, waves, worktrees, merges, context limits, usage limits, how to resume. | If you orchestrate agents, or want to know how the work is organized. |
@@ -30,7 +31,7 @@ automatically into every agent session, so it stays short and points here.
   areas you change →
   DEV_GUIDE. AI agents also read AI_TUNING.
 - **Orchestrator (a new session)**: CLAUDE.md → ROADMAP "NEXT STEPS" → WORKFLOW (especially "Resuming") →
-  AGENT_RULES; when planning something new, research/INDEX.md.
+  AGENT_RULES; from wave 13 also ROADMAP2 (the wave in progress) and the track file of each module to brief; when planning something new, research/INDEX.md.
 
 ## Where new knowledge goes
 
@@ -39,6 +40,7 @@ Put each thing in exactly one place and link to it from elsewhere. Don't copy th
 | Kind of knowledge | Goes in |
 |---|---|
 | Current state, next steps, todo items, "later" follow-ups | ROADMAP.md |
+| The plan of waves 13-22: a module moved, cut or added, a change of scope, an answer of the owner to its questions | ROADMAP2.md ("Changes to the plan", the wave tables) and the module's section in `roadmap2/track-*.md` |
 | How a system works, its data, its contract with other modules | `architecture/<area>.md`: the section of that system, its contracts in the list at the top. The map ARCHITECTURE.md only for projects, threads, pipeline, contracts between areas and the areas table. Never a new section per wave. |
 | An agent's brief, what it delivered, numbers measured at merge time, known issues at merge time | HISTORY.md (one section per agent) |
 | A decision by the owner, a change to how agents work | WORKFLOW.md |

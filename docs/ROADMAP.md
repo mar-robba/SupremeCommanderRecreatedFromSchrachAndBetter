@@ -1,5 +1,8 @@
 # Roadmap
 
+**The plan after wave 12 is [ROADMAP2.md](ROADMAP2.md)** (owner, 2026-11-16: waves 13-22, 74 modules in six tracks,
+toward Supreme Commander). This file stays the status file: "▶ NEXT STEPS", the waves table, the record of waves 1-12.
+
 Legend: [x] done · [~] in progress (owner) · [ ] todo. Keep this file updated when you finish work.
 
 ## Waves at a glance
@@ -23,6 +26,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12b-2) in progress (sim side written, tests running); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd) |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 74 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | planned; wave 13 starts when wave 12 is closed |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
@@ -360,7 +364,9 @@ bullets below the first four are older, by sessions 5473885b and 84a8eb5c):
   plan). Answers and the open ones are there; recorded in WORKFLOW "Owner decisions". Voice (Q7): answered later the same day,
   Italian, made with `espeak`. Still open: split screen (Q9; explained to the owner on 2026-11-13, no answer yet),
   reconnect (G37, not answered).
-- **Improving the AI is no longer a goal of the project (owner, 2026-11-11):** the skirmish AI stays as merged in
+- **LIFTED 2026-11-16 (owner; ROADMAP2 section 3, WORKFLOW "Owner decisions"): the AI is back in the program from
+  wave 13, under the rule for modules A8-A13. Until wave 13 starts the text below still holds.** Improving the AI is
+  no longer a goal of the project (owner, 2026-11-11): the skirmish AI stays as merged in
   wave 5 ((k) + (k-navy)); its unmet goals (stalls, finished games, tech v T1-only) stay unmet. Removed from the
   plan: wave 9a, gap rows G30-G33 and every "later: AI ..." line below. The AI docs stay as they are (ARCHITECTURE
   "Skirmish AI", AI_TUNING). Plan no AI work and write no "later: AI uses X" lines for new features: new units and
