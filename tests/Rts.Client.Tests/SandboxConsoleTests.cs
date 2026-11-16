@@ -211,10 +211,10 @@ public class SandboxConsoleTests
                      "uef_t3_strategic_missile_defense", "uef_t2_artillery_installation", "uef_t3_heavy_artillery" })
         {
             Assert.True(RealDb.TryGet(id, out var bp), id);
-            Assert.Equal("Strategic & shields", SandboxPanel.GroupOf(bp).name);
+            Assert.Equal(CatalogKind.Strategic, SandboxCatalog.KindOf(bp));
         }
-        Assert.Equal("Land T1", SandboxPanel.GroupOf(RealDb["uef_t1_tank"]).name);
-        Assert.Equal("Land T1", SandboxPanel.GroupOf(RealDb["uef_t1_artillery"]).name); // mobile artillery stays with land
+        Assert.Equal(CatalogKind.Land, SandboxCatalog.KindOf(RealDb["uef_t1_tank"]));
+        Assert.Equal(CatalogKind.Land, SandboxCatalog.KindOf(RealDb["uef_t1_artillery"])); // mobile artillery stays with land
         Assert.Equal("uef_t3_strategic_missile_launcher", BlueprintMatcher.Find(RealDb, "strategic missile launcher")!.Id);
     }
 
