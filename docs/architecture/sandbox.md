@@ -7,6 +7,8 @@ Spawn anything, cheats, nukes, any-army control: the sim commands, the side pane
   replay-safe) and ignored in a normal game.
 - The sandbox nuke is a real strategic missile launched through `StrategicApi`.
 - `SandboxConsoleParser` and `BlueprintMatcher` are pure (no raylib) and unit-tested.
+- Unit groups are data: `data/sandbox/groups.json` (format in "Sandbox groups"), read by the client only; a group is
+  placed as ordinary 1-unit `SandboxSpawnCommand`s, so it needs no sim change and no save / replay / net format.
 
 Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (generated).
 
@@ -22,11 +24,37 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   strategic detonation right away (`StrategicApi.Detonate`, rings 30/70 000 + 40/500), no missile. Instant build also
   fills silo stockpiles (`SiloSystem.InstantStockpile`), so with money + instabuild a silo nuke is ready at once. Like every command
   they are applied at the start of a tick: deterministic and replay-safe. `SimSnapshot.Sandbox` = immutable `SandboxStatus`.
-- Client: `SandboxController` (owned by `GameSession`, null outside sandbox) = side panel (`SandboxPanel`, F9: army
-  selector, cheats, AI, speed, selection actions, NUKE (missile) / Blast (instant) / clear tools, spawn list of every
-  blueprint grouped by category/tech — shields, silos, missile defense and artillery installations in a "Strategic &
-  shields" group — with search) + console (`SandboxConsole`, F10 or the key left of 1) + map tools + `--exec` script.
-  Panel and console both produce `ConsoleAction`s (`ConsoleActions.cs`) run by `SandboxController.Execute`.
+- Client: `SandboxController` (owned by `GameSession`, null outside sandbox) = side panel (`SandboxPanel`, F9) +
+  console (`SandboxConsole`, F10 or the key left of 1) + map tools (`SandboxTool`: spawn, group, nuke, blast, clear…)
+  + `--exec` script. Panel and console both produce `ConsoleAction`s (`ConsoleActions.cs`) run by
+  `SandboxController.Execute`. The panel (`SandboxPanel.cs`: title row, ARMY row = target army of spawns, groups,
+  cheats and "Give", tab row `SandboxPanelTab` Units | Groups | Tools, layout) has one partial file per tab:
+  - Units (`SandboxPanel.Units.cs`): the catalog `SandboxCatalog.cs` (pure: every non-variant blueprint in exactly one
+    `CatalogKind` — Commanders (+ SCUs, engineers), Land (+ mobile shields), Air, Naval, Economy, Factories, Defense,
+    Strategic (shields, silos, missile defense, artillery installations), Experimental — and one tier 1-3 / 4 =
+    experimental, from blueprint data only; `Query(faction, kind, tier, search)`, every search word in name or id).
+    Chips: faction ("Army's" = the target army's faction, default; one per faction; "All" = every faction, then each
+    cell shows its faction name in the faction colour and a faction-colour stripe), kind (All + 9), tech (All, T1-T3,
+    EXP); search box (Enter = arm the first match); spawn count 1/5/10/25/50/100 + Site (unfinished). Results = a
+    2-column grid of cells (strategic icon, army-colour bar, tier, name without "T2 "); hover = the build tooltip + id,
+    faction, kind; click = arm the spawn tool. A Recent strip keeps the last 8 picks.
+  - Groups (`SandboxPanel.Groups.cs`): faction chips ("Army's" default, or a fixed faction), "Mirror for enemy" toggle,
+    section chips (All + each section), the list with section headers, one row per group (units, total mass; groups of
+    another faction dimmed); hover = description + composition by row; click = arm the Group tool (click again = off).
+  - Tools (`SandboxPanel.Tools.cs`): cheats per army, enemy AI + difficulty, game speed, actions on the selection,
+    NUKE (missile) / Blast (instant) / clear tools.
+  Layout: right side, from under the perf overlay row (F8); the Units and Groups tabs reach down to a margin above the
+  screen bottom when nothing is selected, else (and the Tools tab always) the panel ends above the HUD's 172 px
+  bottom row (whose build panel then reaches the bottom-right corner). Panel state (tab, filters, search, recent,
+  mirror, group faction) lives in the panel object for the session and is never saved.
+  Groups (`SandboxController.Groups.cs`): `LoadGroups` at start (a broken file = a console error line, no groups),
+  the Group tool (one left click places, Shift keeps the tool, right click / Esc stops) with a 3D outline that follows
+  the mouse (a circle per mobile unit, the footprint per structure, RED where the terrain cannot take the unit), and
+  `PlaceGroup`. The faction is the asked one, else the target army's, else the group's own. Mirror: a copy for the
+  enemy (the first other army; Local when the target is an enemy) in that army's own faction, ahead of the group
+  (`GroupLayout.MirrorOrigin`) and facing back; when under 95% of its units can stand there it tries 7 angles × 3
+  distances and keeps the best. Console (`SandboxConsoleParser.Groups.cs`): `group <id> [faction] [army] [at x,z]
+  [mirror]` (without `at` = arm the tool), `groups` (list ids), `panel units|groups|tools` (open a tab).
 - Any-army control: in sandbox the player can select and order units of every army (`Input/ArmyCommands.cs` splits
   each command into one per owning army, since the sim checks every unit against the command's Army). Panel
   actions work on enemy selections; `--select any:<id>` selects another army's unit at start. Change owner uses
@@ -43,3 +71,22 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   for far off-screen blasts): flash, draped shockwave/dust rings, fireball, mushroom cloud (private sorted smoke-puff
   pool), sparks/debris, scorch decal (90 s). Sound: ONE map-wide synthesized `SoundId.NukeExplosion`
   (`GameAudio.Strategic.cs` `PlayNuke`, ≈1/distance with a floor).
+
+## Sandbox groups (`data/sandbox/groups.json`, `Rts.Client/Sandbox/SandboxGroups.cs`, `GroupLayout.cs`)
+- File (`SandboxGroupFile`, JSON with comments and trailing commas allowed; `SandboxGroupFile.Load`, `DefaultPath`):
+  `{ "Version": 1, "Groups": [ { "Id", "Name", "Section", "Description", "Faction"?, "Packed"?, "Entries": [ { "Role"
+  | "Unit", "Count", "Row" } ] } ] }`. `SandboxGroup` / `SandboxGroupEntry`: `Role` = a faction role
+  (`FactionRoles`), resolved per faction and skipped when the faction has none; `Unit` = an exact blueprint id
+  (skipped when unknown); `Row` 0 = front line. `Faction` set = the group is offered for that faction only. `Packed` =
+  structures touch (adjacency bonuses). Sections show in the order they first appear. 24 groups in 6 sections
+  (Armies, Air, Navy, Economy, Base & defense, Test targets). Adding one: DEV_GUIDE "Adding a sandbox group".
+- Formation (`GroupLayout`, pure, deterministic, unit-tested): mobile units stand in lines by row (row 0 toward the
+  facing), side by side with a spacing from their radius (experimentals get more room), long rows wrapped; the block
+  is centred on the click. Structures form an axis-aligned block on whole build cells (the sim's snap keeps them in
+  place), one line per row with a one-cell lane between lines (none when `Packed`, or for walls), behind the mobile
+  units (`BlockGap` 6). `GroupLayout.Commands` = one finished 1-unit `SandboxSpawnCommand` per placement. The group
+  faces the map centre from the click (no drag to turn it).
+- Known limits: the sim's spawn turns every spawned unit toward the map centre (`SandboxSpawnCommand` has no heading),
+  so units match the formation's facing only by that rule; a unit or structure the terrain cannot take (water,
+  cliffs) is moved by the sim's spawn spiral or dropped, so a structure block next to a river can come out scattered
+  (the preview shows those red); groups hold no mass extractors (they need deposits).

@@ -700,6 +700,12 @@ Agents that change sim results document the new reference hash of `Rts.Bench -- 
       instant build fills silo stockpiles; "Strategic & shields" spawn group; one `EffectKind.Nuke` → `NukeFx` + one
       sound for every nuke; real nukes vaporize wrecks in the crater too. Tests: `SandboxNukeTests`.
       - [ ] later: select enemy units for the actions (box-select only picks own units)
+- [x] (12c-1) Sandbox: unit catalog and unit groups (2026-11-16): F9 panel tabs Units | Groups | Tools; Units = a
+      catalog by kind / tech / faction ("Army's" default, "All" tags each cell) + search, a 2-column icon grid, a
+      Recent strip; Groups = 24 ready-made groups of `data/sandbox/groups.json` (armies T1-T3 and with experimentals,
+      air, navy, economy blocks, bases, test targets; roles resolve per faction) placed in formation with one click,
+      optional mirrored copy for the enemy; console `group`, `groups`, `panel`. No sim change. Tests:
+      `SandboxCatalogTests`, `SandboxGroupConsoleTests`, `SandboxGroupSpawnTests`.
 
 ## Phase 3 — SupCom depth
 - [x] T2 and T3 tech (wave 3, agent a, 2026-10-12): in-place upgrades (`UpgradeSystem`: land/air factory, mex,

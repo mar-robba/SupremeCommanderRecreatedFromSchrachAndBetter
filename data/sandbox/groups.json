@@ -1,0 +1,127 @@
+{
+  // Sandbox unit groups (Groups tab of the sandbox panel, console `group <id>`): docs/architecture/sandbox.md
+  // "Sandbox groups", how-to in docs/DEV_GUIDE.md "Adding a sandbox group".
+  // Entry: "Role" = a faction role (src/Rts.Sim/Data/FactionDb.cs FactionRoles; skipped for a faction without it) or
+  // "Unit" = an exact blueprint id; "Count"; "Row" (0 = front line). "Faction" on a group = offered for that faction
+  // only. "Packed": structures touch each other (adjacency bonuses) instead of keeping a one-cell lane.
+  "Version": 1,
+  "Groups": [
+    { "Id": "t1_raid", "Name": "T1 raid", "Section": "Armies", "Description": "Fast light tanks and bots with scouts.",
+      "Entries": [
+        { "Role": "tank_t1", "Count": 6, "Row": 0 }, { "Role": "light_assault_t1", "Count": 4, "Row": 0 },
+        { "Role": "scout_t1", "Count": 2, "Row": 1 } ] },
+    { "Id": "t1_army", "Name": "T1 army", "Section": "Armies", "Description": "Tanks, bots, artillery, mobile AA and two engineers.",
+      "Entries": [
+        { "Role": "tank_t1", "Count": 12, "Row": 0 }, { "Role": "light_assault_t1", "Count": 6, "Row": 0 },
+        { "Role": "artillery_t1", "Count": 6, "Row": 1 }, { "Role": "mobile_aa_t1", "Count": 4, "Row": 2 },
+        { "Role": "engineer_t1", "Count": 2, "Row": 3 } ] },
+    { "Id": "t2_army", "Name": "T2 army", "Section": "Armies", "Description": "Heavy tanks, amphibious tanks, missile launchers, flak, mobile shields or stealth.",
+      "Entries": [
+        { "Role": "heavy_tank_t2", "Count": 12, "Row": 0 }, { "Role": "amphibious_t2", "Count": 4, "Row": 0 },
+        { "Role": "rocket_bot_t2", "Count": 4, "Row": 0 },
+        { "Role": "mobile_shield_t2", "Count": 3, "Row": 1 }, { "Role": "mobile_stealth_t2", "Count": 2, "Row": 1 },
+        { "Role": "mml_t2", "Count": 6, "Row": 2 }, { "Role": "mobile_aa_t2", "Count": 4, "Row": 2 },
+        { "Role": "engineer_t2", "Count": 2, "Row": 3 } ] },
+    { "Id": "t3_army", "Name": "T3 army", "Section": "Armies", "Description": "Assault and siege bots, snipers, mobile artillery, flak and shields.",
+      "Entries": [
+        { "Role": "assault_t3", "Count": 8, "Row": 0 }, { "Role": "armored_assault_t3", "Count": 4, "Row": 0 },
+        { "Role": "siege_t3", "Count": 4, "Row": 1 }, { "Role": "sniper_t3", "Count": 4, "Row": 1 },
+        { "Role": "artillery_t3", "Count": 4, "Row": 2 }, { "Role": "mobile_aa_t2", "Count": 4, "Row": 2 },
+        { "Role": "mobile_shield_t2", "Count": 3, "Row": 2 }, { "Role": "engineer_t3", "Count": 2, "Row": 3 } ] },
+    { "Id": "exp_assault_army", "Name": "Full army + assault experimental", "Section": "Armies",
+      "Description": "The assault experimental (Fatboy / Monkeylord) with a T3 escort, flak, shields or stealth and engineers.",
+      "Entries": [
+        { "Role": "exp_land", "Count": 1, "Row": 0 },
+        { "Role": "assault_t3", "Count": 6, "Row": 1 }, { "Role": "siege_t3", "Count": 4, "Row": 1 },
+        { "Role": "mobile_aa_t2", "Count": 4, "Row": 2 }, { "Role": "mobile_shield_t2", "Count": 3, "Row": 2 },
+        { "Role": "mobile_stealth_t2", "Count": 2, "Row": 2 }, { "Role": "engineer_t3", "Count": 3, "Row": 3 } ] },
+    { "Id": "experimentals", "Name": "Every experimental", "Section": "Armies",
+      "Description": "One of each land / air experimental and the experimental artillery (the naval one is in the T3 fleet).",
+      "Entries": [
+        { "Role": "exp_land", "Count": 1, "Row": 0 }, { "Role": "exp_land_2", "Count": 1, "Row": 0 },
+        { "Role": "exp_air", "Count": 1, "Row": 1 }, { "Role": "exp_artillery", "Count": 1, "Row": 2 } ] },
+
+    { "Id": "air_t1", "Name": "T1 air wing", "Section": "Air", "Description": "Interceptors, bombers and scouts.",
+      "Entries": [
+        { "Role": "interceptor_t1", "Count": 8, "Row": 0 }, { "Role": "bomber_t1", "Count": 6, "Row": 1 },
+        { "Role": "air_scout_t1", "Count": 2, "Row": 2 } ] },
+    { "Id": "air_t2_strike", "Name": "T2 strike", "Section": "Air", "Description": "Gunships and fighter-bombers with an interceptor screen.",
+      "Entries": [
+        { "Role": "gunship_t2", "Count": 8, "Row": 0 }, { "Role": "fighter_bomber_t2", "Count": 6, "Row": 1 },
+        { "Role": "interceptor_t1", "Count": 4, "Row": 2 } ] },
+    { "Id": "air_t3", "Name": "T3 air wing", "Section": "Air", "Description": "Air superiority fighters, heavy gunships, strategic bombers, a spy plane.",
+      "Entries": [
+        { "Role": "air_superiority_t3", "Count": 8, "Row": 0 }, { "Role": "gunship_t3", "Count": 6, "Row": 1 },
+        { "Role": "strat_bomber_t3", "Count": 4, "Row": 2 }, { "Role": "spy_plane_t3", "Count": 1, "Row": 3 } ] },
+    { "Id": "air_transports", "Name": "Transports + cargo", "Section": "Air", "Description": "T1-T3 transports with tanks to load.",
+      "Entries": [
+        { "Role": "transport_t1", "Count": 2, "Row": 0 }, { "Role": "transport_t2", "Count": 2, "Row": 0 },
+        { "Role": "transport_t3", "Count": 1, "Row": 0 }, { "Role": "tank_t1", "Count": 10, "Row": 1 } ] },
+
+    { "Id": "navy_t1", "Name": "T1 flotilla", "Section": "Navy", "Description": "Frigates and submarines (place it on water).",
+      "Entries": [ { "Role": "frigate_t1", "Count": 6, "Row": 0 }, { "Role": "sub_t1", "Count": 4, "Row": 1 } ] },
+    { "Id": "navy_t2", "Name": "T2 fleet", "Section": "Navy", "Description": "Destroyers, cruisers and submarines (place it on water).",
+      "Entries": [
+        { "Role": "destroyer_t2", "Count": 4, "Row": 0 }, { "Role": "cruiser_t2", "Count": 3, "Row": 1 },
+        { "Role": "sub_t1", "Count": 2, "Row": 2 } ] },
+    { "Id": "navy_t3", "Name": "T3 fleet", "Section": "Navy", "Description": "Battleships, a carrier, a missile submarine, escorts and the naval experimental (place it on water).",
+      "Entries": [
+        { "Role": "battleship_t3", "Count": 2, "Row": 0 }, { "Role": "destroyer_t2", "Count": 3, "Row": 0 },
+        { "Role": "cruiser_t2", "Count": 2, "Row": 1 }, { "Role": "carrier_t3", "Count": 1, "Row": 1 },
+        { "Role": "nuke_sub_t3", "Count": 1, "Row": 2 }, { "Role": "exp_naval", "Count": 1, "Row": 2 } ] },
+
+    { "Id": "eco_t1", "Name": "T1 economy block", "Section": "Economy", "Packed": true,
+      "Description": "Power generators with mass and energy storage around them (no extractors: they need deposits).",
+      "Entries": [
+        { "Role": "mass_storage", "Count": 4, "Row": 0 }, { "Role": "pgen_t1", "Count": 6, "Row": 1 },
+        { "Role": "energy_storage", "Count": 3, "Row": 2 } ] },
+    { "Id": "eco_t2", "Name": "T2 economy block", "Section": "Economy", "Packed": true,
+      "Description": "T2 power and mass fabricators side by side, storage around them.",
+      "Entries": [
+        { "Role": "mass_storage", "Count": 4, "Row": 0 }, { "Role": "mass_fab_t2", "Count": 4, "Row": 1 },
+        { "Role": "pgen_t2", "Count": 3, "Row": 2 }, { "Role": "energy_storage", "Count": 3, "Row": 3 } ] },
+    { "Id": "eco_t3", "Name": "T3 economy block", "Section": "Economy", "Packed": true,
+      "Description": "T3 power and T3 mass fabricators side by side, storage around them.",
+      "Entries": [
+        { "Role": "mass_storage", "Count": 4, "Row": 0 }, { "Role": "mass_fab_t3", "Count": 2, "Row": 1 },
+        { "Role": "pgen_t3", "Count": 3, "Row": 2 }, { "Role": "energy_storage", "Count": 4, "Row": 3 } ] },
+    { "Id": "engineers", "Name": "Engineers pack", "Section": "Economy", "Description": "T1-T3 engineers and support commanders.",
+      "Entries": [
+        { "Role": "engineer_t1", "Count": 6, "Row": 0 }, { "Role": "engineer_t2", "Count": 4, "Row": 1 },
+        { "Role": "engineer_t3", "Count": 3, "Row": 2 }, { "Role": "scu", "Count": 2, "Row": 3 } ] },
+
+    { "Id": "factories", "Name": "Factory row", "Section": "Base & defense", "Description": "Land and air factories T1-T3 and the quantum gateway (naval factories need water: catalog).",
+      "Entries": [
+        { "Role": "land_factory_t1", "Count": 1, "Row": 0 }, { "Role": "land_factory_t2", "Count": 1, "Row": 0 },
+        { "Role": "land_factory_t3", "Count": 1, "Row": 0 }, { "Role": "air_factory_t1", "Count": 1, "Row": 1 },
+        { "Role": "air_factory_t2", "Count": 1, "Row": 1 }, { "Role": "air_factory_t3", "Count": 1, "Row": 1 },
+        { "Role": "quantum_gateway", "Count": 1, "Row": 2 } ] },
+    { "Id": "defense_t2", "Name": "T2 defense line", "Section": "Base & defense", "Description": "A wall, point defense and flak behind it, shields and missile defense.",
+      "Entries": [
+        { "Role": "wall_t1", "Count": 16, "Row": 0 }, { "Role": "pd_t2", "Count": 4, "Row": 1 },
+        { "Role": "aa_t2", "Count": 3, "Row": 1 }, { "Role": "shield_t2", "Count": 2, "Row": 2 },
+        { "Role": "tmd", "Count": 1, "Row": 2 } ] },
+    { "Id": "fortress_t3", "Name": "T3 fortress", "Section": "Base & defense", "Description": "T3 point defense and AA, heavy shields, missile defense, omni and T2 artillery.",
+      "Entries": [
+        { "Role": "pd_t3", "Count": 4, "Row": 0 }, { "Role": "aa_t3", "Count": 4, "Row": 1 },
+        { "Role": "shield_t3", "Count": 2, "Row": 2 }, { "Role": "tmd", "Count": 2, "Row": 2 },
+        { "Role": "omni_t3", "Count": 1, "Row": 3 }, { "Role": "artillery_installation_t2", "Count": 2, "Row": 3 } ] },
+    { "Id": "artillery_position", "Name": "Artillery position", "Section": "Base & defense", "Description": "T2 and T3 artillery installations under shields, with power.",
+      "Entries": [
+        { "Role": "artillery_installation_t2", "Count": 3, "Row": 0 }, { "Role": "artillery_installation_t3", "Count": 1, "Row": 1 },
+        { "Role": "shield_t2", "Count": 2, "Row": 1 }, { "Role": "pgen_t2", "Count": 2, "Row": 2 } ] },
+    { "Id": "strategic_pack", "Name": "Strategic pack", "Section": "Base & defense", "Description": "Nuke silo, anti-nuke, tactical missile launchers, missile defense and heavy shields.",
+      "Entries": [
+        { "Role": "nuke_silo", "Count": 1, "Row": 0 }, { "Role": "anti_nuke", "Count": 1, "Row": 0 },
+        { "Role": "tml", "Count": 2, "Row": 0 }, { "Role": "tmd", "Count": 2, "Row": 1 },
+        { "Role": "shield_t3", "Count": 2, "Row": 1 } ] },
+
+    { "Id": "target_tanks", "Name": "25 T1 tanks", "Section": "Test targets", "Description": "A 5x5-ish block of T1 tanks to shoot at.",
+      "Entries": [ { "Role": "tank_t1", "Count": 25, "Row": 0 } ] },
+    { "Id": "target_structures", "Name": "Structure block", "Section": "Test targets", "Description": "Point defenses, power, storage, a radar and a factory: a small base to bomb.",
+      "Entries": [
+        { "Role": "pd_t1", "Count": 4, "Row": 0 }, { "Role": "pgen_t1", "Count": 4, "Row": 1 },
+        { "Role": "mass_storage", "Count": 4, "Row": 1 }, { "Role": "radar_t1", "Count": 1, "Row": 2 },
+        { "Role": "land_factory_t1", "Count": 1, "Row": 2 } ] }
+  ]
+}

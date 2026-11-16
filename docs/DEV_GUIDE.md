@@ -330,6 +330,20 @@ integrated GPU.
   `ESPEAK_VOICE` entry, generate (the game still speaks `VoiceLineTable.DefaultLanguage`; a language setting is a later item).
 - Needs `espeak` and `ffmpeg` only when generating (both on this machine); the game reads the files.
 
+## Adding a sandbox group (12c-1)
+
+- Add an object to `Groups` in `data/sandbox/groups.json` (format: architecture/sandbox.md "Sandbox groups"): a unique
+  `Id` (the console name, `group <id>`), `Name`, `Section` (an existing one, or a new one: it shows as a chip and a list
+  header, in the order of first appearance), `Description` (the hover text), `Entries`.
+- Entries: prefer `"Role"` (`FactionRoles` in `src/Rts.Sim/Data/FactionDb.cs`, defined per faction in
+  `data/factions/*.json`) so the group works for every faction; `"Unit"` (an exact blueprint id) only for a one-faction
+  group, and then set `"Faction"` on the group. `Row` 0 = front line; mobile units of the same row stand side by side.
+  Structures: `"Packed": true` for economy blocks (touching = adjacency), no mass extractors (they need deposits).
+- Check: `dotnet test tests/Rts.Client.Tests --filter FullyQualifiedName~SandboxGroup` (`SandboxGroupSpawnTests` places
+  every group for every faction it is offered to and asserts all its units exist), then look at it:
+  `dotnet run --project src/Rts.Client -- --exec "group <id> me at 128,128 mirror; wait 40" --nofog --screenshot
+  screenshots/g.png --frames 80` (the mirror is under fog without `--nofog`).
+
 ## Architecture docs gate
 
 The architecture docs (`docs/ARCHITECTURE.md` = the map, `docs/architecture/<area>.md` = one file per area) are kept

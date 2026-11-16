@@ -47,7 +47,9 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   `nuke x,z` fires a real strategic missile (anti-nukes can intercept it), `nuke instant x,z` = the blast at once;
   `overcharge [army|all] [on|off]` arms ACU Overcharge, `kill [radius] at x,z` kills an area, `teleport [army|all] x,z`
   jumps teleporter ACUs (spawn `uef_commander+PersonalTeleporter`); keys: O = Overcharge, J = teleport mode;
-  multi-word unit names use `_`, e.g. `spawn strategic_missile_launcher me at 100,128`)
+  multi-word unit names use `_`, e.g. `spawn strategic_missile_launcher me at 100,128`;
+  (12c-1) panel tabs Units | Groups | Tools; `group <id> [faction] [army] [at x,z] [mirror]` places a ready-made group
+  of `data/sandbox/groups.json` (no `at` = click to place), `groups` lists them, `panel units|groups|tools` opens a tab)
 - Multiplayer (lockstep, architecture/multiplayer.md): main menu → Multiplayer, or `dotnet run --project src/Rts.Client --
   --host [port] | --join ip[:port] [--name N] [--autostart] [--observe]` (default port 47624; (10a-2) `--observe` = join as an observer, `--net-vote-demo` = the in-game drop-vote banner for screenshots; (12a-1) `--join` also enters a running game: the name of a dropped player rejoins as that player, any other name observes; `--net-lost-demo` = the client's "Connection lost" panel; (10a-3) `--host [port] --load-mp FILE` = open the load lobby of a multiplayer save (path or name in saves/; F5 / Esc → Save Game in a net game save for everybody); `--autostart`: clients Ready, host
   starts with 2+ humans or with `--players N` AI slots). Headless self-test: `dotnet run -c Release --project

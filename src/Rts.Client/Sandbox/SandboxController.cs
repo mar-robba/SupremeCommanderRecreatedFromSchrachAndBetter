@@ -11,7 +11,7 @@ using Rts.Sim.Systems;
 namespace Rts.Client.Sandbox;
 
 /// <summary>Map tool armed by the panel or the console: the next left click on the map applies it.</summary>
-public enum SandboxTool { None, Spawn, Nuke, Clear }
+public enum SandboxTool { None, Spawn, Nuke, Clear, Group }
 
 /// <summary>
 /// Client side of the sandbox mode (owned by <see cref="GameSession"/>, null outside sandbox). Owns the side panel
@@ -70,6 +70,7 @@ public sealed partial class SandboxController : IDisposable
         ctx.ControlAnyArmy = true;
         TargetArmy = ctx.LocalArmy;
         ParseCtx = new ConsoleContext { Db = ctx.Db, LocalArmy = ctx.LocalArmy, ArmyCount = ctx.ArmyColors.Length };
+        LoadGroups(); // SandboxController.Groups.cs
         Panel = new SandboxPanel(this);
         // F9 / F10 belong to the sandbox here (outside sandbox they are effect debug keys).
         EffectsRenderer.DebugKeysEnabled = false;
@@ -316,6 +317,10 @@ public sealed partial class SandboxController : IDisposable
                 break;
             case PanelAction p:
                 Panel.Visible = p.On ?? !Panel.Visible;
+                if (p.Tab != null) Panel.SetTab(p.Tab);
+                break;
+            case GroupAction or GroupsListAction:
+                ExecuteGroups(action); // SandboxController.Groups.cs
                 break;
             case ShowConsoleAction sc:
                 if (sc.On ?? !ConsoleUi.Open) ConsoleUi.Show();
@@ -405,6 +410,7 @@ public sealed partial class SandboxController : IDisposable
                 Clear(p, _toolRadius);
                 if (!Ui.Shift) Tool = SandboxTool.None;
                 break;
+            case SandboxTool.Group: ApplyGroupTool(p); break;
         }
     }
 
@@ -515,6 +521,9 @@ public sealed partial class SandboxController : IDisposable
                 GroundCircle(p, _toolRadius, new Color(120, 220, 255, 220));
                 GroundCircle(p, _toolRadius * 0.96f, new Color(120, 220, 255, 90));
                 break;
+            case SandboxTool.Group:
+                DrawGroupTool3D(p);
+                break;
         }
         Raylib.EndMode3D();
     }
@@ -542,6 +551,7 @@ public sealed partial class SandboxController : IDisposable
             SandboxTool.Spawn => $"Spawn {_toolCount} × {Ctx.Db[_toolBp].Name}{(_toolSite ? " (site)" : "")} → {ArmyLabel(_toolArmy)}",
             SandboxTool.Nuke => _toolInstant ? "INSTANT NUKE: click the target (Shift: keep nuking)"
                 : "NUKE MISSILE: click the target (Shift: several)",
+            SandboxTool.Group => GroupToolHint(),
             _ => $"CLEAR radius {_toolRadius:0}: click the area",
         };
         var m = Ui.Mouse;
