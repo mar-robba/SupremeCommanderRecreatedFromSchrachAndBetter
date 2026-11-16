@@ -84,7 +84,7 @@
       "Description": "T3 power and T3 mass fabricators side by side, storage around them.",
       "Entries": [
         { "Role": "mass_storage", "Count": 4, "Row": 0 }, { "Role": "mass_fab_t3", "Count": 2, "Row": 1 },
-        { "Role": "pgen_t3", "Count": 2, "Row": 2 }, { "Role": "energy_storage", "Count": 4, "Row": 3 } ] },
+        { "Role": "pgen_t3", "Count": 3, "Row": 2 }, { "Role": "energy_storage", "Count": 4, "Row": 3 } ] },
     { "Id": "engineers", "Name": "Engineers pack", "Section": "Economy", "Description": "T1-T3 engineers and support commanders.",
       "Entries": [
         { "Role": "engineer_t1", "Count": 6, "Row": 0 }, { "Role": "engineer_t2", "Count": 4, "Row": 1 },

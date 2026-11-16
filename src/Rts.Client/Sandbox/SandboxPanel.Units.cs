@@ -163,6 +163,11 @@ public sealed partial class SandboxPanel
         int tier = SandboxCatalog.TierOf(b);
         string tl = b.Has(UnitCategory.Commander) ? "ACU" : SandboxCatalog.TierLabel(tier);
         Ui.Text(tl, tx, cell.Y + Ui.P(2), Ui.F(8.5f), tier switch { 1 => Ui.TextDim, 2 => Ui.Accent, 3 => Ui.Warn, _ => Ui.Bad }, true);
+        if (_faction == null) // every faction listed: tell same-named units apart
+        {
+            string fn = (_c.Ctx.Db.Factions.Get(b.Faction)?.Name ?? b.Faction).ToUpperInvariant();
+            Ui.TextRight(fn.Length > 3 ? fn[..3] : fn, cell.X + cell.Width - Ui.P(4), cell.Y + Ui.P(2), Ui.F(8.5f), Ui.TextFaint);
+        }
         var lines = Ui.Wrap(ShortName(b), tw, fs);
         float ly = cell.Y + Ui.P(2) + Ui.F(8.5f) + Ui.P(1);
         for (int k = 0; k < Math.Min(2, lines.Count); k++)

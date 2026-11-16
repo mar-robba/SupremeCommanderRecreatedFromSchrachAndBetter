@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Client.UI;
+using Rts.Sim.Data;
 
 namespace Rts.Client.Sandbox;
 
@@ -97,9 +98,49 @@ public sealed partial class SandboxController
         var main = GroupLayout.Place(group, Ctx.Db, GroupFaction(group, faction, army), at, facing);
         int enemy = mirror ? MirrorArmy(army) : -1;
         if (enemy < 0) return (main, null, -1);
-        var mo = Ctx.Terrain.Clamp(GroupLayout.MirrorOrigin(main, at, facing), 2f);
-        var other = GroupLayout.Place(group, Ctx.Db, GroupFaction(group, null, enemy), mo, -facing);
-        return (main, other, enemy);
+        // Ahead of the group, facing back; when the terrain there does not take the units (water for a land army,
+        // a cliff, the map edge), the nearest of a few other directions / distances that does.
+        string ef = GroupFaction(group, null, enemy);
+        float dist = Vector2.Distance(GroupLayout.MirrorOrigin(main, at, facing), at);
+        List<GroupPlacement>? best = null;
+        float bestFit = -1;
+        foreach (float deg in MirrorAngles)
+            foreach (float k in MirrorScales)
+            {
+                float a = deg * MathF.PI / 180f;
+                var dir = new Vector2(facing.X * MathF.Cos(a) - facing.Y * MathF.Sin(a), facing.X * MathF.Sin(a) + facing.Y * MathF.Cos(a));
+                var o = Ctx.Terrain.Clamp(at + dir * dist * k, 2f);
+                if (Vector2.DistanceSquared(o, at) < 1f) continue;
+                var list = GroupLayout.Place(group, Ctx.Db, ef, o, Vector2.Normalize(at - o));
+                float fit = StandFraction(list);
+                if (fit > bestFit + 0.05f) { best = list; bestFit = fit; }
+                if (fit >= 0.95f) return (main, best, enemy);
+            }
+        return (main, best, enemy);
+    }
+
+    private static readonly float[] MirrorAngles = [0, 30, -30, 60, -60, 90, -90];
+    private static readonly float[] MirrorScales = [1f, 0.7f, 1.4f];
+
+    /// <summary>Share of the placements whose cell the terrain lets them stand on (terrain only, not other units).</summary>
+    private float StandFraction(List<GroupPlacement> list)
+    {
+        if (list.Count == 0) return 0;
+        int ok = 0;
+        foreach (var pl in list)
+            if (CanStand(pl)) ok++;
+        return ok / (float)list.Count;
+    }
+
+    /// <summary>Can this unit stand at its placement as far as the terrain goes (air: in bounds; structures: land, or
+    /// water for naval ones)? The preview draws the others in red: the sim would move or drop them.</summary>
+    public bool CanStand(GroupPlacement pl)
+    {
+        var bp = Ctx.Db[pl.Blueprint];
+        var layer = bp.Movement.Layer;
+        if (layer == MotionLayer.Air) return Ctx.Terrain.InBounds(pl.Pos);
+        if (layer == MotionLayer.None) layer = bp.HasAny(UnitCategory.Naval) ? MotionLayer.Water : MotionLayer.Land;
+        return Ctx.Terrain.CanTraverse(layer, (int)MathF.Floor(pl.Pos.X), (int)MathF.Floor(pl.Pos.Y));
     }
 
     public void PlaceGroup(SandboxGroup group, string? faction, int army, Vector2 at, bool mirror)
@@ -155,10 +196,12 @@ public sealed partial class SandboxController
 
     private void DrawPlacements(List<GroupPlacement> list, Color col)
     {
-        var c = ColorUtil.WithAlpha(col, 220);
+        var ok = ColorUtil.WithAlpha(col, 220);
+        var bad = new Color(255, 60, 50, 230);
         foreach (var pl in list)
         {
             var bp = Ctx.Db[pl.Blueprint];
+            var c = CanStand(pl) ? ok : bad;
             if (bp.IsStructure) GroundRect(pl.Pos, bp.FootprintX * 0.5f, bp.FootprintZ * 0.5f, c);
             else GroundCircle(pl.Pos, MathF.Max(0.6f, bp.Radius), c);
         }
