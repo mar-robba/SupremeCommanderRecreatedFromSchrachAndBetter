@@ -20,6 +20,7 @@ public static unsafe class IconAtlas
         "land_direct", "land_artillery", "land_aa", "land_engineer", "commander", "air_fighter", "air_bomber",
         "air_gunship", "air_transport", "naval", "factory", "eco_mass", "eco_energy", "defense", "intel", "shield",
         "experimental", "unknown", "strategic", "artillery", "scu",
+        "eng_station", "air_satellite", // (12b-2) engineering stations (square + plus), orbital satellite (triangle + wings)
     ];
 
     private static readonly Dictionary<string, int> KindIndex = Kinds.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i);
@@ -121,6 +122,7 @@ public static unsafe class IconAtlas
             case "air_fighter":
                 return MathF.Min(Segment(p, new(-8, 4), new(0, -5), w), Segment(p, new(0, -5), new(8, 4), w));
             case "land_engineer":
+            case "eng_station":
             case "air_gunship":
                 return MathF.Min(Segment(p, new(-8, 0), new(8, 0), w), Segment(p, new(0, -8), new(0, 8), w));
             case "commander":
@@ -144,6 +146,8 @@ public static unsafe class IconAtlas
                     MathF.Min(Segment(p, new(-5, 9), new(0, 4), 2f), Segment(p, new(5, 9), new(0, 4), 2f)));
             case "experimental":
                 return MathF.Min(Segment(p, new(-9, -9), new(9, 9), 3.2f), Segment(p, new(-9, 9), new(9, -9), 3.2f));
+            case "air_satellite": // body dot between two wing bars
+                return MathF.Min(Circle(p, 3.6f), Segment(p, new(-10, 1), new(10, 1), 1.6f));
             case "scu": // support commander: dot over a bar
                 return MathF.Min(Circle(p - new Vector2(0, -3.5f), 4.2f), Segment(p, new(-7.5f, 5.5f), new(7.5f, 5.5f), 2.3f));
             default:
@@ -153,7 +157,7 @@ public static unsafe class IconAtlas
 
     private static void RasterCell(byte[] px, int x0, int y0, string kind, int tech, bool selected)
     {
-        bool hasPips = tech > 1 && kind != "experimental" && kind != "commander" && kind != "scu";
+        bool hasPips = tech > 1 && kind != "experimental" && kind != "commander" && kind != "scu" && kind != "air_satellite";
         float border = selected ? 3.6f : 2.4f;
         for (int y = 0; y < Cell; y++)
         for (int x = 0; x < Cell; x++)

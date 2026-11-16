@@ -89,7 +89,7 @@ public static partial class UnitToggles
     {
         var snap = ctx.Snapshots.Current;
         foreach (var h in selected)
-            if (snap.TryGetUnit(h.Index, h.Generation, out var v) && ctx.Controls(v.Army) && ContextOrders.IsBuilder(ctx.Db[v.Bp])
+            if (snap.TryGetUnit(h.Index, h.Generation, out var v) && ctx.Controls(v.Army) && ContextOrders.IsCapturer(ctx.Db[v.Bp])
                 && (v.Flags & UnitFlags.UnderConstruction) == 0)
                 return true;
         return false;
@@ -127,7 +127,7 @@ public static partial class UnitToggles
         foreach (var (army, units) in ArmyCommands.Groups(ctx, sel.Selected))
         {
             if (!ctx.AreEnemies(army, t.Army)) continue;
-            var builders = units.Where(h => snap.TryGetUnit(h.Index, h.Generation, out var v) && ContextOrders.IsBuilder(ctx.Db[v.Bp])
+            var builders = units.Where(h => snap.TryGetUnit(h.Index, h.Generation, out var v) && ContextOrders.IsCapturer(ctx.Db[v.Bp])
                                             && (v.Flags & UnitFlags.UnderConstruction) == 0).ToArray();
             if (builders.Length == 0) continue;
             ctx.Runner.Enqueue(new IssueOrderCommand(army, builders, Order.CaptureUnit(target), queue));

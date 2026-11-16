@@ -93,7 +93,7 @@ public sealed partial class EffectsRenderer : IDisposable
             case EffectKind.Explosion: _ps.Explosion(e.Pos, size, e.Pos.Y - _ps.GroundAt(e.Pos) < 1.5f); break;
             case EffectKind.UnitDeath:
             {
-                bool air = (uint)e.BlueprintIndex < (uint)_ctx.Db.All.Count && _ctx.Db[e.BlueprintIndex].Movement.Layer == MotionLayer.Air;
+                bool air = (uint)e.BlueprintIndex < (uint)_ctx.Db.All.Count && _ctx.Db[e.BlueprintIndex].Movement.Layer is MotionLayer.Air or MotionLayer.Orbital;
                 _ps.UnitDeath(e.Pos, size, air);
                 break;
             }

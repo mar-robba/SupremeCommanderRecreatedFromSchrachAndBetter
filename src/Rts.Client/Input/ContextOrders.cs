@@ -64,7 +64,7 @@ public static class ContextOrders
     public static ContextAction Evaluate(GameContext ctx, SelectionController sel, int army, IReadOnlyList<UnitHandle> units, Vector2 mouse)
     {
         var snap = ctx.Snapshots.Current;
-        bool builders = HasBuilders(snap, ctx, army, units, out bool onlyBuilders);
+        bool builders = HasBuilders(snap, ctx, army, units, out bool onlyBuilders, out bool capturers);
         var hover = sel.PickUnit(mouse);
         // Transport input works for the local army's units only (the sandbox's foreign selections skip it).
         bool transports = army == ctx.LocalArmy;
@@ -74,7 +74,7 @@ public static class ContextOrders
             var h = new UnitHandle(t.Index, t.Gen);
             var tbp = ctx.Db[t.Bp];
             if (ctx.AreEnemies(army, t.Army))
-                return new ContextAction(onlyBuilders && CanCapture(tbp, t) ? ContextKind.Capture : ContextKind.Attack, h, new Vector2(t.Pos.X, t.Pos.Z));
+                return new ContextAction(onlyBuilders && capturers && CanCapture(tbp, t) ? ContextKind.Capture : ContextKind.Attack, h, new Vector2(t.Pos.X, t.Pos.Z));
             if (transports && t.Army == army && (t.Flags & UnitFlags.UnderConstruction) == 0)
             {
                 var tk = TransportInput.TargetContext(cargo, tbp, TransportInput.UsedSlots(snap, t.Index, t.Gen), sel.Selected.Contains(h));
@@ -157,8 +157,12 @@ public static class ContextOrders
         return true;
     }
 
-    /// <summary>Mobile units with build power (engineers, commander).</summary>
-    public static bool IsBuilder(UnitBlueprint bp) => bp.IsMobile && bp.Economy.BuildRate > 0;
+    /// <summary>Mobile units with build power (engineers, commander) and (12b-2) engineering stations (right-click =
+    /// Repair / Reclaim / Assist; the sim keeps a station's Guard / Repair / Reclaim orders, CommandSystem).</summary>
+    public static bool IsBuilder(UnitBlueprint bp) => (bp.IsMobile || bp.IsStation) && bp.Economy.BuildRate > 0;
+
+    /// <summary>Builders that can capture: mobile ones only (a station cannot).</summary>
+    public static bool IsCapturer(UnitBlueprint bp) => bp.IsMobile && bp.Economy.BuildRate > 0;
 
     /// <summary>Can an engineer / commander capture this unit? (complete, actually seen, not a commander, has a build
     /// time: the sim's <c>CaptureSystem.CanCapture</c> rules seen from the client.)</summary>
@@ -167,13 +171,14 @@ public static class ContextOrders
         && bp.Economy.BuildTime > 0;
 
     /// <summary>Any complete builder of the army among the units; onlyBuilders = every unit of the army is one.</summary>
-    private static bool HasBuilders(SimSnapshot snap, GameContext ctx, int army, IReadOnlyList<UnitHandle> units, out bool onlyBuilders)
+    private static bool HasBuilders(SimSnapshot snap, GameContext ctx, int army, IReadOnlyList<UnitHandle> units, out bool onlyBuilders, out bool capturers)
     {
         bool any = false, other = false;
+        capturers = false;
         foreach (var h in units)
         {
             if (!snap.TryGetUnit(h.Index, h.Generation, out var v) || v.Army != army) continue;
-            if (IsBuilder(ctx.Db[v.Bp]) && (v.Flags & UnitFlags.UnderConstruction) == 0) any = true;
+            if (IsBuilder(ctx.Db[v.Bp]) && (v.Flags & UnitFlags.UnderConstruction) == 0) { any = true; capturers |= IsCapturer(ctx.Db[v.Bp]); }
             else other = true;
         }
         onlyBuilders = any && !other;

@@ -41,7 +41,7 @@ public static class UnitIcons
         if (bp.Has(UnitCategory.Factory)) return new Color(105, 135, 175, 255);
         if (bp.IsStructure && bp.HasAny(UnitCategory.Defense | UnitCategory.Shield | UnitCategory.Wall)) return new Color(200, 80, 70, 255);
         if (bp.HasAny(UnitCategory.Radar | UnitCategory.Sonar) || (bp.IsStructure && bp.Has(UnitCategory.Intel))) return new Color(70, 180, 200, 255);
-        if (bp.Has(UnitCategory.Engineer)) return new Color(215, 140, 60, 255);
+        if (bp.Has(UnitCategory.Engineer) || bp.IsStation) return new Color(215, 140, 60, 255);
         if (bp.Has(UnitCategory.Air)) return new Color(110, 150, 220, 255);
         if (bp.Has(UnitCategory.Naval)) return new Color(60, 110, 190, 255);
         return new Color(140, 160, 110, 255);
@@ -84,6 +84,7 @@ public static class UnitIcons
         {
             if (bp.Shield != null && !bp.Has(UnitCategory.Air)) return "M-SHLD"; // a shielded aircraft (Continental) keeps its air label
             if (bp.Has(UnitCategory.Engineer)) return "ENG";
+            if (bp.Movement.Layer == MotionLayer.Orbital) return "SAT"; // (12b-2) the Novax satellite
             if (bp.Has(UnitCategory.Air))
             {
                 if (bp.Has(UnitCategory.Scout)) return "SCOUT";

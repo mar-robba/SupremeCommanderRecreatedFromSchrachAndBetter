@@ -167,6 +167,13 @@ public static partial class UnitModels
             case "cy_fa_hoplite": t = CyFaHoplite(b, pivots, w, h, l); break;
             case "cy_fa_brick": t = CyFaBrick(b, pivots, w, h, l); break;
             case "cy_fa_megalith": t = CyFaMegalith(b, pivots, w, h, l); break;
+            case "fa_kennel": FaKennel(b, w, h, l, 2); break; // (12b-2) shapes: UnitModels.FaStations.cs
+            case "fa_kennel3": FaKennel(b, w, h, l, 3); break;
+            case "cy_fa_hive": t = CyFaHive(b, w, h, l, 1); break;
+            case "cy_fa_hive2": t = CyFaHive(b, w, h, l, 2); break;
+            case "cy_fa_hive3": t = CyFaHive(b, w, h, l, 3); break;
+            case "fa_novax_center": FaNovaxCenter(b, w, h, l); break;
+            case "fa_novax_satellite": FaNovaxSatellite(b, w, h, l); break;
             case var cy when IsCybranShape(cy): t = CybranShape(bp, b, w, h, l, hasWeapon, pivots, ref mode, ref spin); break; // UnitModels.Cybran*.cs
             default:
                 b.BevelBox(V(0, h * 0.5f, 0), V(w, h, l), MathF.Min(w, h) * 0.15f, Hull, HullLight);

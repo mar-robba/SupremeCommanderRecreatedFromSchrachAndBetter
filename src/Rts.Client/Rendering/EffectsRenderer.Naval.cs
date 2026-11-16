@@ -300,7 +300,7 @@ public sealed partial class EffectsRenderer
             Splash(e.Pos, size * 0.8f, 1.8f);
             return true;
         }
-        if (bp.Movement.Layer == MotionLayer.Air) Splash(e.Pos, size * 0.6f, 1.2f);
+        if (bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital) Splash(e.Pos, size * 0.6f, 1.2f);
         else
         {
             Splash(e.Pos, size * 0.7f, 1.5f);

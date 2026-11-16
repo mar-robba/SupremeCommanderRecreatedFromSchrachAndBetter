@@ -47,7 +47,7 @@ public static unsafe class IconRenderer
             _size[i] = s;
             _layer[i] = bp.Has(UnitCategory.Commander) || bp.Has(UnitCategory.Experimental) || bp.Visual.Icon == "scu" ? 3
                 : bp.IsStructure ? 0
-                : bp.Movement.Layer == MotionLayer.Air ? 2 : 1;
+                : bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital ? 2 : 1;
         }
     }
 
