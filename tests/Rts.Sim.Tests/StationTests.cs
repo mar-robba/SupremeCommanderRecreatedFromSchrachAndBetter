@@ -112,6 +112,31 @@ public class StationTests
         Assert.Equal(BuilderMode.None, w.Units.Builder[st.Index].Mode);
     }
 
+    [Fact]
+    public void TheAutomaticReclaimWaitsWhileTheStorageIsFull()
+    {
+        var sim = World();
+        var w = sim.World;
+        var st = Spawn(sim, Kennel, 64, 64);
+        int rock = w.Props.SpawnNature(PropKind.Rock, new Vector2(72, 64), 0, 1, 1.5f, 400f, 0);
+        Run(sim, 20); // full storage on every tick
+        Assert.Equal(400f, w.Props.Mass[rock]);
+        Assert.Equal(StationSystem.JobNone, StationSystem.JobOf(w, st.Index));
+        Assert.Equal(BuilderMode.None, w.Units.Builder[st.Index].Mode);
+        // A Reclaim order is obeyed all the same.
+        Run(sim, 4, -1, new IssueOrderCommand(0, [st], Order.ReclaimAt(UnitHandle.None, w.Props.Pos[rock]), false));
+        float left = w.Props.Mass[rock];
+        Assert.InRange(left, 300f, 399f);
+        Run(sim, 10, -1, new StopCommand(0, [st]));
+        Assert.Equal(left, w.Props.Mass[rock]);
+        // Room in the storage: the automatic job takes the rock and finishes it even if the storage fills meanwhile.
+        w.Armies[0].Eco.Mass = 0;
+        CybranTestWorld.Run(sim, 6);
+        Assert.Equal(StationSystem.JobReclaim, StationSystem.JobOf(w, st.Index));
+        Run(sim, 60);
+        Assert.False(w.Props.Alive[rock]);
+    }
+
     /// <summary>Build fraction a builder adds to a site in 100 ticks, with full storage or with half the energy it asks for.</summary>
     private static float Progress(bool station, bool stalled)
     {

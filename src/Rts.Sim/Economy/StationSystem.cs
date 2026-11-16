@@ -45,7 +45,8 @@ public sealed class StationState
 /// <item>Automatic job (empty order queue), picked by a scan every <see cref="ScanInterval"/> ticks (staggered by unit
 /// index) and kept while it is valid: repair the nearest damaged ally &gt; assist the nearest work (an unfinished allied
 /// structure, an upgrade or enhancement in progress, the unit a factory is building, the unit another structure is
-/// building) &gt; reclaim the nearest prop. Flying aircraft, satellites and carried units are never picked; paused or
+/// building) &gt; reclaim the nearest prop (started only while the army has room in storage for what the prop
+/// gives; once started it is finished). Flying aircraft, satellites and carried units are never picked; paused or
 /// stunned owners of work are left alone.</item>
 /// <item>Orders: Repair, Reclaim and Guard (assist), run by the engineer code. A Repair / Reclaim whose target is out of
 /// range is dropped; a Guard is kept and comes first whenever its target has work in range (the automatic job fills
@@ -266,6 +267,10 @@ public static class StationSystem
         }
         int p = w.Props.FindNearest(pos, radius);
         if (p < 0) return false;
+        // Nobody ordered this reclaim: a prop is never poured into full storage (a Reclaim order still does it).
+        var eco = w.Armies[u.Army[i]].Eco;
+        bool room = (w.Props.Mass[p] > 0 && eco.Mass < eco.MassMax) || (w.Props.Energy[p] > 0 && eco.Energy < eco.EnergyMax);
+        if (!room) return false;
         s.Job[i] = JobReclaim;
         s.Target[i] = w.Props.HandleOf(p);
         return true;
