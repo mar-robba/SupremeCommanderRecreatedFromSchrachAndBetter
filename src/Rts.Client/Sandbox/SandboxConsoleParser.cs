@@ -72,7 +72,10 @@ public static partial class SandboxConsoleParser
         new("camera", ["cam"], "camera x,z [dist]", "move the camera", [], ParseCamera),
         new("wait", [], "wait <frames>", "pause a script for some frames", [], ParseWait),
         new("help", ["?", "h"], "help", "list commands (armies: me, enemy, enemy2, p2, all)", [], (c, a, x) => ParseResult.Ok(new HelpAction())),
-        new("panel", [], "panel [on|off]", "sandbox panel", OnOff, (c, a, x) => ParseOptionalOnOff(c, a, on => new PanelAction(on))),
+        new("group", ["g"], "group <id> [faction] [army] [at x,z] [mirror]", "place a ready-made group (mirror: also for an enemy, facing it)",
+            ["mirror", "at", "me", "enemy", "uef", "cybran"], ParseGroup),
+        new("groups", [], "groups", "list the group ids by section", [], (c, a, x) => NoArgs(c, a, new GroupsListAction())),
+        new("panel", [], "panel [on|off|units|groups|tools]", "sandbox panel (a tab name opens that tab)", PanelWords, ParsePanel),
         new("console", [], "console [on|off]", "show / hide this console", OnOff, (c, a, x) => ParseOptionalOnOff(c, a, on => new ShowConsoleAction(on))),
         new("cls", [], "cls", "clear the console log", [], (c, a, x) => NoArgs(c, a, new ClearLogAction())),
     ];
@@ -605,6 +608,13 @@ public static partial class SandboxConsoleParser
         {
             var cands = BlueprintMatcher.Candidates(ctx.Db, last.Text, 1);
             return cands.Count == 0 ? null : prefix + cands[0].Id + " ";
+        }
+        if (cmd.Name == "group" && toks.Count == 2)
+        {
+            var ids = GroupCandidates(ctx, partial);
+            if (ids.Count == 1) return prefix + ids[0] + " ";
+            string lcp = ids.Count > 1 ? CommonPrefix(ids) : "";
+            return lcp.Length > partial.Length ? prefix + lcp : null;
         }
         if (partial.Length == 0) return null;
         var words = new List<string>();
