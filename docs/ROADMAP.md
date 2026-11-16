@@ -77,13 +77,17 @@ the owner asked for: "prepati per un clear"). The "(12b-2) next step" bullet of 
      `purposes.json`, worktree and branch removed). Open follow-up, not planned: a heading field in
      `SandboxSpawnCommand` so a placed group (and its mirror) faces where the formation faces.
   2. **(12b-2) FA stations + Novax**, worktree `.claude/worktrees/agent-a9d5b63dcbcb4db8a`, branch
-     `worktree-agent-a9d5b63dcbcb4db8a`, agent 6 = ad3fcdb9cfe191142 (CTX-TAG `w12b2-dda3-c6m4`, xhigh; resumed by
-     message at 12:13, it had been cut before its first step): the client models piece (7 shapes in
-     `UnitModels.FaStations.cs`, icons, scenes `fa:stations` / `fa:novax`, the orbital client decisions,
-     screenshots). **Done = the note's last lines say MODELS DONE** (the head stays WIP). Then, one fresh agent per
-     piece from **`.claude/prompts/12b-2-pieces.md`** (ready prompts: header + PIECE B beams / drones / client docs,
-     then PIECE F finish; PIECE M only if agent 6 stopped with CHECKPOINT). **Module done = `agent-report.md` + clean
-     tree + a head commit starting `(12b-2)`.** Then merge it.
+     `worktree-agent-a9d5b63dcbcb4db8a`. Agent 6 finished the models piece at 12:25 (MODELS DONE: 7 models in
+     `UnitModels.FaStations.cs`, two new icon types, the orbital layer treated like air in the client, right-click
+     orders on stations, scenes `fa:stations` / `fa:novax`; client suite green except `ArchitectureDocsTests`).
+     **Running since 12:27: agent 7** = a926fe3cd00053b77 (CTX-TAG `w12b2-dda3-b7k2`, Opus 5.5 xhigh) = PIECE B of
+     `.claude/prompts/12b-2-pieces.md` plus two things first: the satellite's altitude 60 → 38 (decided by the
+     orchestrator: at 60 it is never in view with its target at the default camera distance) and its selection at
+     that height; then station beams / Kennel drones, the satellite's beam, the client docs, client suite green.
+     **Done = the note's last lines say CLIENT DONE** (the head stays WIP; if it says CHECKPOINT, a fresh agent with
+     the header of the pieces file + what the note's TODO lists). Then **PIECE F** (finish, Opus 5.5 effort high)
+     from the pieces file. **Module done = `agent-report.md` + clean tree + a head commit starting `(12b-2)`.** Then
+     merge it.
   **The sim side of 12b-2 is finished, tested and documented**: sim suite 715 green (32 new tests: roster, stations,
   Novax, save + determinism), net 50 green, `arch.py check` ok. Its agents: 2 (sim code, Fable 5.2), 3 (cut by the
   01:33 limit), 4 (Fable 5.2: tests, no sim bug found; one change: a station starts an automatic reclaim only while
