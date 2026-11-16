@@ -401,6 +401,16 @@ e ogni scopo.
   uno stato nascosto in un flusso (tabelle, contatori) va scritto nel contratto dell'area, perché chi aggiunge un
   ingresso a metà flusso lo scopre solo leggendo il codificatore.
 
+** Lo spawn del sandbox non ha una direzione
+- Errore: ~SandboxSpawnCommand~ è nato per creare unità singole e non porta un orientamento: la simulazione gira ogni
+  unità creata verso il centro della mappa. Con i gruppi in formazione (12c-1) il fronte è giusto solo perché anche
+  il client orienta la formazione verso il centro; il gruppo nemico "specchiato" guarda dalla parte sbagliata finché
+  non riceve ordini.
+- Soluzione: aperto. Il modulo non poteva toccare la simulazione (salvataggi, replay e rete invariati); il limite è
+  scritto in sandbox.md e la correzione è un campo di orientamento aggiuntivo nel comando, con il comportamento di
+  oggi come valore predefinito (7fa0295, onda 12c-1). Lezione: un comando pensato per un caso singolo va riletto
+  quando un modulo comincia a usarlo a blocchi.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

@@ -128,6 +128,7 @@
     "Scala e prestazioni (5m)": "Infrastruttura tecnica",
     "Rilascio e impostazioni (7a)": "Infrastruttura tecnica",
     "Pianificazione wave 6": "Coordinamento",
+    "Nuova roadmap": "Coordinamento",
     "Documentazione": "Documentazione",
     "Documentazione e analisi costi": "Documentazione"
   },
@@ -225,6 +226,7 @@
     "Osservatori e voto di espulsione (10a-2)": 1035,
     "Migrazione dei salvataggi (11a-2)": 1946,
     "Unità FA: combattimento (12b-1)": 767,
-    "Riconnessione (12a-1)": 1536
+    "Riconnessione (12a-1)": 1536,
+    "Sandbox: catalogo unità e gruppi (12c-1)": 1665
   }
 }

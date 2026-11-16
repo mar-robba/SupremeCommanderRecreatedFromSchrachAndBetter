@@ -22,12 +22,12 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 9 | (9b-1) death animations + ACU warp-in, (9b-2) terrain self-shadows + unit LOD + minimap options; (9a) AI tuning removed by the owner 2026-11-11 | ✅ 2026-11-12 |
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
-| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12b-2) in progress (sim side written, tests running); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16, in progress |
+| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12b-2) in progress (sim side written, tests running); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-16 12:25 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-16 12:30 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -39,8 +39,9 @@ drop merged 2026-11-12, (10a-3) multiplayer save/load merged 2026-11-13: **wave 
 voice announcer and (11a-1) pathing merged 2026-11-13, (11a-2) save migration merged 2026-11-14: **wave 11 is
 complete**, and with it the planned modules of the gap table G1-G45 (what was not cut or parked; the small sim
 leftovers of G11 remain as "later" lines). Wave 12: **(12b-1) FA combat units merged 2026-11-15 18:50** (ef2dfd7),
-**(12a-1) reconnect merged 2026-11-15 19:09** (6eb4a07); (12b-2) engineering stations + Novax in progress.
-Tests: 671 sim + 372 client + 50 net.
+**(12a-1) reconnect merged 2026-11-15 19:09** (6eb4a07); **(12c-1) sandbox unit catalog + unit groups merged 2026-11-16 12:19** (5c190fd; asked by the owner the same
+night); (12b-2) engineering stations + Novax in progress.
+Tests: 671 sim + 384 client + 50 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **0100D364481BE53A** (same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -66,20 +67,15 @@ of the system as it is.
 
 **ON RESUME** (2026-11-16 12:25, written by orchestrator session dda3607a on Fable 5.2 at 270k, before the /clear
 the owner asked for: "prepati per un clear"). The "(12b-2) next step" bullet of the block below is superseded.
-- **Two agents are running, both on Opus 5.5, started by session dda3607a** (their notifications may reach the new
+- **One agent is running (item 2), on Opus 5.5, started by session dda3607a** (their notifications may reach the new
   session; if none comes, look at the worktrees: `git -C <worktree> log --oneline -3`, `git -C <worktree> status
   --short`, `ls <worktree>/.claude/`; contexts: `python3 -I tools/agents/agent_ctx.py <id> <id>`; ids and tags also in
   `.claude/prompts/wave12-agents.md`). Start a watcher: `python3 -I tools/agents/agent_ctx.py --watch 165000` in the
   background (old ones: `pgrep -af "agent_ctx.py --watch"`, kill by pid) and message CHECKPOINT at once when it fires.
-  1. **(12c-1) Sandbox: unit catalog and unit groups**, worktree `.claude/worktrees/agent-a51ddafd9646a7919`, branch
-     `worktree-agent-a51ddafd9646a7919`, agent 3 = a05c025d3113c8569 (CTX-TAG `w12c1-dda3-f6c1`, effort high; cut by
-     the 06:30 limit at 102k, resumed by message at 12:13). The module is **built and documented** (panel tabs
-     Units | Groups | Tools, catalog with filters and a grid, 24 groups in `data/sandbox/groups.json`, layout, Group
-     tool with outline, mirror, console `group` / `groups` / `panel <tab>`; main merged in, db35d40). The agent is on
-     its last steps: three suites, `arch.py review main`, Release values (no sim change: they must equal main's), the
-     final commit (not WIP), `<worktree>/.claude/agent-report.md`. **Done = that report exists + a clean tree + a
-     head commit starting `(12c-1)`.** Then merge it (below). If it stopped without the report: a fresh Opus 5.5
-     agent, effort high, with the last prompt's steps 3-5 (the note `<worktree>/.claude/handoff.md` has the state).
+  1. **(12c-1) Sandbox: unit catalog and unit groups is merged and verified** (5c190fd, 12:19; merge checks green
+     and the reference values unchanged; HISTORY report, LESSONS entry, fragmentation row, 1,665 lines in
+     `purposes.json`, worktree and branch removed). Open follow-up, not planned: a heading field in
+     `SandboxSpawnCommand` so a placed group (and its mirror) faces where the formation faces.
   2. **(12b-2) FA stations + Novax**, worktree `.claude/worktrees/agent-a9d5b63dcbcb4db8a`, branch
      `worktree-agent-a9d5b63dcbcb4db8a`, agent 6 = ad3fcdb9cfe191142 (CTX-TAG `w12b2-dda3-c6m4`, xhigh; resumed by
      message at 12:13, it had been cut before its first step): the client models piece (7 shapes in
