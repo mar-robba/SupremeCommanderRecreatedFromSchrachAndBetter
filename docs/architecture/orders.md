@@ -9,6 +9,10 @@ client side (selection, drags, markers, notifications) is in [input-ui.md](input
 - A new command type adds one `case` line in `CommandSystem` (a shared file: keep the edit minimal).
 - The sim checks every unit of a command against the command's army.
 - Enums (`OrderType` and the like) are append-only: saves, replays and the wire format store their values.
+- `CommandSystem` drops orders a unit cannot take: a structure takes none except Launch (silos) and its factory
+  orders, an engineering station takes only Guard, Repair and Reclaim ([economy.md](economy.md) "Engineering stations").
+- `OrderSystem.LayerOf` is the one answer to "on which layer is this unit" for targeting: Orbital units always
+  report `LayerMask.Orbital`, which no weapon targets ([combat.md](combat.md) "Orbital layer").
 
 Files and top-level types of this area: [index/orders.txt](index/orders.txt) (generated).
 
@@ -20,7 +24,7 @@ Files and top-level types of this area: [index/orders.txt](index/orders.txt) (ge
   front order re-paths). `DeleteWaypointCommand` removes the same matches. `FormationMoveCommand(..., From, To, Facing,
   Queue)` = line formation across a right-drag: `QueueEditSystem.LineOffsets` (spacing = largest radius × 2 + 1.2,
   rows ordered by side position so paths do not cross), `Aux` = facing, and a unit that arrives turns to it
-  (`StillTurning`, ≤ 60 ticks). The snapshot's `OrderView.Point` / `Aux` carry the raw group point for the markers.
+  (`StillTurning`, ≤ 60 ticks; aircraft and satellites do not turn to it). The snapshot's `OrderView.Point` / `Aux` carry the raw group point for the markers.
 - **Pings:** `MapPingCommand(Army, PingKind Alert|Move|Attack, Pos)` → `PingState` (per-world CWT, plain list, saved;
   not in StateHash), throttled 3 per army per 3 s, live 10 s, max 32. `SimSnapshot.Pings/PingCount/PingSerial` holds
   only the view army's non-enemies (observers / replays: all). Like every command they ride replays and lockstep

@@ -10,6 +10,8 @@ teleporter. Overcharge is in [combat.md](combat.md).
   fraction kept), so every system just reads the new blueprint; every module's `InitUnit` must be idempotent.
 - Death blasts are queued and fired later, never inside `OnUnitDeath`.
 - Assassination looks only at `Army.Commander` (an SCU is not a commander).
+- A satellite center has at most one satellite (`NovaxState.Links`); a linked satellite never outlives its center
+  nor stays with another army than its center's.
 
 Files and top-level types of this area: [index/commander.txt](index/commander.txt) (generated).
 
@@ -47,6 +49,22 @@ Files and top-level types of this area: [index/commander.txt](index/commander.tx
   Client: `UI/EnhancementPanel.cs`, model attachments in `Rendering/UnitModels.Experimental.cs` (from `Installed` + `Visual`).
 - **Quantum Gateway / SCU**: a T3 factory building `uef_scu` (engineer + cannon with its own enhancements). The SCU has no
   `Commander` category: assassination only looks at `Army.Commander`.
+- **Satellite center** (UEF Novax Center, role `ExpSatellite`; `Experimental/NovaxCenter.cs`, called from
+  `ExperimentalSystem` InitUnit / OnUnitDeath / Run, SEQUENTIAL): a structure whose blueprint block `Satellite { Unit }`
+  (`SatelliteBlueprint`; `BlueprintDb` resolves `UnitBlueprint.SatelliteIndex`) names the unit it keeps, one at a
+  time (role `OrbitalSatellite`). Per-world `NovaxState.Links` (`SatelliteLink { Center, Satellite }`, one per living
+  center in spawn order, saved by reflection). A complete center, not paused or stunned, with no living satellite
+  spawns the next one unfinished on its pad (same x,z, elevation = center + `PadHeight` 0.55 × visual height) if the
+  unit cap has room, and builds it with its own BuildRate 30 through `ConstructionSystem.Work` (pays like a factory,
+  stalls with the economy): 3000 / 30 = 100 s; a Kennel T2 in range assisting it: 42.9 s; engineers can assist too.
+  Never a second one. The finished satellite climbs 6 /s to its orbit (absolute height 60, [pathing.md](pathing.md)
+  "Orbital flight"); one spawned complete starts there. It takes Move / Attack orders and engages by itself like an
+  aircraft. It dies at once when its center dies (death hook, also the unfinished one); when the center or the
+  satellite changes army (gift, capture), `Run` kills the satellite within 3 ticks and the center builds a new one for
+  its owner; when the satellite dies, the center starts the next one. A satellite with no center (sandbox spawn,
+  scenes, tests) has no link and lives until `KillUnit` (army defeat, sandbox). `NovaxCenter.SatelliteOf` = the link
+  for tests and tools. Numbers: center 5000 M / 75000 E / 15000 T, hp 5000; satellite hp 1000, 800 M / 16000 E / 3000 T,
+  beam 25 × 2 /s = 50 dps, range 12 ([combat.md](combat.md) "Orbital layer"). Tests: `NovaxTests`, `StationNovaxStateTests`.
 - Client: `UI/ExperimentalAlert.cs` warns once per enemy experimental seen in the fog-filtered snapshot (banner + sound);
   `--scene experimental` shows them all. Sandbox lists hide variants (exact variant ids still spawn).
 

@@ -13,7 +13,7 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
 ## Sandbox mode (`Rts.Sim/Systems/SandboxSystem`, `Rts.Client/Sandbox`)
 - Sim: `SandboxSystem.Enable(world)` (called by `GameSession.CreateSimulation` when `GameConfig.Sandbox`) turns the
   `SandboxCommand`s on (`Orders/SandboxCommands.cs`; ignored in a normal game): batched spawns (250 units/tick, square
-  spiral, structures on free footprints), per-army toggles (infinite resources, instant build, build anywhere),
+  spiral, structures on free footprints, aircraft and satellites on any in-bounds cell), per-army toggles (infinite resources, instant build, build anywhere),
   AI on/off + difficulty at runtime, victory on/off (off = `WinningTeam` stays -1), unit actions (kill, delete, heal,
   damage, change owner, finish), clear area, nuke. `SandboxSystem.Nuke` launches a REAL strategic missile
   (`StrategicApi.LaunchNuke`, free) from the army's nearest strategic silo, else its commander, else the map edge

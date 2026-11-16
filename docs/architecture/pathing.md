@@ -11,6 +11,8 @@ How units find a route and move along it: clearance grids, slope classes, region
 - Grids and graphs are pure functions of terrain + occupancy, so building them early or lazily gives the same result.
 - The number of path solves per tick is capped deterministically.
 - Mobile `Radius` stays ≤ 3: it sizes every unit's separation query ([commander.md](commander.md)).
+- The Orbital layer (satellites) never paths and never separates: every cell is passable for it
+  (`Terrain.CanTraverse`, `PathService`, `PathSystem`), and its movement step is its own (`StepOrbital`).
 
 Files and top-level types of this area: [index/pathing.txt](index/pathing.txt) (generated).
 
@@ -52,3 +54,25 @@ Gap G12: units path and move by their real radius and their own slope limit; onc
 - Tests: `PathClearanceTests` (requirement values and cap, gaps, Fatboy/battleship not pushed into a cliff/shore,
   slope walker vs tank, slope classes, nav-format reset, save/load 1 + 4 threads), `NavalChannelTests` (5 channels).
   `AiTechTests.AiReachesTech2OnFixedSeed` moved to seed 4 (games diverge; measured: no builder stuck).
+
+## Orbital flight (`Systems/MovementSystem.Orbital.cs`)
+
+Satellites (`MotionLayer.Orbital`) move in `MovementSystem.StepOrbital` (PARALLEL like the other steps, writes only
+its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own code (they circle, satellites do not).
+- **No pathing, no separation**: every cell is passable (`Terrain.CanTraverse`, `PathService.Fits` / `CanStand` / `CanReach`,
+  `PathSystem` skips the layer), the separation table gives them `KindNone`, and they are not grouped into
+  formations (`Groupable`). Only `Terrain.Clamp` (the map edge) limits them.
+- **Hover**: the hold point is the goal while the unit has one, else `MoveState.OrbitCenter` (the last goal, or the
+  home an idle chase returns to, `IdleAirEngage`). It flies straight at it with a braking profile (desired speed
+  min(MaxSpeed, √(2·a·d), d / dt); the velocity changes by at most Acceleration × dt per tick) and stops over it: no
+  circling. It `Arrive`s when within the goal's arrive radius (at least 0.5) and then settles over the goal.
+- **Attack**: once an engaged weapon target (a unit, or an attack-ground point) is within `OrbitalHoldRangeFraction`
+  0.5 × that weapon's range on the ground plane, it stops where it is (hold point = its position; a chase goal on
+  that target counts as reached), so it hovers with the target well inside range (Novax beam: 6 of 12).
+- **Facing**: it turns (TurnRate) toward its weapon target, else toward its velocity while moving, else keeps its
+  heading. `UnitFlags.Moving` only while its speed is above 0.05.
+- **Altitude**: `Movement.Altitude` is ABSOLUTE (not above the ground): target height = max(Altitude, surface +
+  `OrbitalMinClearance` 15), climb / descent `OrbitalClimbRate` 6 /s. `SimWorld.SpawnUnit` puts a complete one at
+  that height at once; an unfinished one sits on its center's pad and climbs once complete.
+- Novax satellite: speed 6, acceleration 3, turn rate 60, altitude 60. Tests: `NovaxTests` (Move, Attack, idle
+  engage, climb, `TheSatelliteHoldsPositionOverItsGoal`: < 0.5 drift over 50 ticks), `StationNovaxStateTests`.

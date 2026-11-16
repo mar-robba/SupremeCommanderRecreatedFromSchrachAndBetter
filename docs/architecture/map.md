@@ -22,6 +22,8 @@ Files and top-level types of this area: [index/map.txt](index/map.txt) (generate
   validated on flat main-component land in every rotated copy), final flood-fill verification.
 - Guarantee (tests in `MapGeneratorTests`): on every preset except Archipelago all starts are connected over
   `Terrain.CanTraverse(Land)`; deposits are buildable; start areas are flat; deterministic per seed; 1024 < 0.5 s.
+  (`Terrain.CanTraverse(layer, cx, cz)` = static passability of a cell from its `PassFlags`; the Air and Orbital
+  layers pass every in-bounds cell.)
 - Archipelago instead gets sea lanes (`MapBuilder.Archipelago.cs`): `EnsureSeaLanes` labels the deep water eroded to
   battleship clearance (r=3) and digs symmetric channels (coarse Dijkstra; only the cheapest one per round, so few
   land bridges are cut) or inlets until every start has the same big sea within reach; `ShapeBeaches` cuts a

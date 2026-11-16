@@ -30,6 +30,12 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   structure upgrade (resolved to `UpgradesToIndex`, inverse `UpgradesFromIndex`; strict).
 - New per-unit state: add a field to the module struct in `World/Components.cs` and initialize it in your
   system's `InitUnit` (called from `UnitLifecycle.OnSpawn`).
+- `SimWorld.SpawnUnit` sets the elevation by layer: a complete Orbital unit (satellite) starts at its orbit height
+  (max(`Altitude`, surface + 15), [pathing.md](pathing.md) "Orbital flight"), an unfinished one where its builder puts it.
+- Snapshot (`Snapshot/SimSnapshot.cs`, `SnapshotWriter.cs`): besides `Units`, each module writes its own view arrays
+  after the units, so the fog filter applies to them: `Shields` / `Silos` (strategic), `CargoViews` (transport),
+  `StationJobs[0..StationJobCount)` (`StationJobView` per working engineering station, by `StationSnapshotWriter`,
+  [economy.md](economy.md) "Engineering stations").
 
 ## Performance & scale (wave 5m)
 
