@@ -27,7 +27,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-16 12:30 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-16 22:00 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -65,29 +65,31 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-16 12:25, written by orchestrator session dda3607a on Fable 5.2 at 270k, before the /clear
-the owner asked for: "prepati per un clear"). The "(12b-2) next step" bullet of the block below is superseded.
-- **One agent is running (item 2), on Opus 5.5, started by session dda3607a** (their notifications may reach the new
-  session; if none comes, look at the worktrees: `git -C <worktree> log --oneline -3`, `git -C <worktree> status
-  --short`, `ls <worktree>/.claude/`; contexts: `python3 -I tools/agents/agent_ctx.py <id> <id>`; ids and tags also in
-  `.claude/prompts/wave12-agents.md`). Start a watcher: `python3 -I tools/agents/agent_ctx.py --watch 165000` in the
-  background (old ones: `pgrep -af "agent_ctx.py --watch"`, kill by pid) and message CHECKPOINT at once when it fires.
+**ON RESUME** (2026-11-16 22:00, written by orchestrator session dda3607a on Fable 5.2 at 320k, before the /clear
+the owner asked for twice: "preparati per un clear"). The "(12b-2) next step" bullet of the block below is superseded.
+- **Nothing is running.** The third usage limit of the day cut the last agent at about 12:33 (reset 17:10); its work
+  was committed and its note is current. **Next action on "continua": start the next 12b-2 agent (item 2).** How to
+  look at a worktree: `git -C <worktree> log --oneline -3`, `git -C <worktree> status --short`, `ls
+  <worktree>/.claude/`; contexts: `python3 -I tools/agents/agent_ctx.py <id>`; a watcher for a running agent:
+  `python3 -I tools/agents/agent_ctx.py --watch 165000` in the background (it also fires on other active agents: read
+  its output before messaging CHECKPOINT; old ones: `pgrep -af "agent_ctx.py --watch"`, kill by pid).
   1. **(12c-1) Sandbox: unit catalog and unit groups is merged and verified** (5c190fd, 12:19; merge checks green
      and the reference values unchanged; HISTORY report, LESSONS entry, fragmentation row, 1,665 lines in
      `purposes.json`, worktree and branch removed). Open follow-up, not planned: a heading field in
      `SandboxSpawnCommand` so a placed group (and its mirror) faces where the formation faces.
   2. **(12b-2) FA stations + Novax**, worktree `.claude/worktrees/agent-a9d5b63dcbcb4db8a`, branch
-     `worktree-agent-a9d5b63dcbcb4db8a`. Agent 6 finished the models piece at 12:25 (MODELS DONE: 7 models in
-     `UnitModels.FaStations.cs`, two new icon types, the orbital layer treated like air in the client, right-click
-     orders on stations, scenes `fa:stations` / `fa:novax`; client suite green except `ArchitectureDocsTests`).
-     **Running since 12:27: agent 7** = a926fe3cd00053b77 (CTX-TAG `w12b2-dda3-b7k2`, Opus 5.5 xhigh) = PIECE B of
-     `.claude/prompts/12b-2-pieces.md` plus two things first: the satellite's altitude 60 → 38 (decided by the
-     orchestrator: at 60 it is never in view with its target at the default camera distance) and its selection at
-     that height; then station beams / Kennel drones, the satellite's beam, the client docs, client suite green.
-     **Done = the note's last lines say CLIENT DONE** (the head stays WIP; if it says CHECKPOINT, a fresh agent with
-     the header of the pieces file + what the note's TODO lists). Then **PIECE F** (finish, Opus 5.5 effort high)
-     from the pieces file. **Module done = `agent-report.md` + clean tree + a head commit starting `(12b-2)`.** Then
-     merge it.
+     `worktree-agent-a9d5b63dcbcb4db8a`, **head 3f621a9 (WIP), clean tree, note current (12:32)**. Done in the
+     client: 7 models (`UnitModels.FaStations.cs`), two icon types, the orbital layer treated like air, right-click
+     orders on stations, scenes `fa:stations` / `fa:novax` (agent 6); the satellite's altitude 60 → 38 with tests
+     and docs (decided by the orchestrator: at 60 it never shared the view with its target), its selection checked,
+     and a **researched design for the beams and drones written in the note** (agent 7 = a926fe3cd00053b77, cut by
+     the limit at 114k right after an early CHECKPOINT message: the watcher had fired on another transcript).
+     **Left, in order:** (a) one fresh agent, Opus 5.5 xhigh, with the HEADER + **PIECE B** of
+     `.claude/prompts/12b-2-pieces.md` (`<HEAD>` = 3f621a9): station beams and Kennel drones, the satellite's beam,
+     screenshots, the client docs, client suite green; ends "CLIENT DONE" in the note; (b) one agent, Opus 5.5
+     effort high, with HEADER + **PIECE F** (finish: merge main, three suites, Release values, the old save, ROADMAP
+     G13, final commit, report). **Module done = `agent-report.md` + clean tree + a head commit starting `(12b-2)`.**
+     Then merge it (below): that completes wave 12.
   **The sim side of 12b-2 is finished, tested and documented**: sim suite 715 green (32 new tests: roster, stations,
   Novax, save + determinism), net 50 green, `arch.py check` ok. Its agents: 2 (sim code, Fable 5.2), 3 (cut by the
   01:33 limit), 4 (Fable 5.2: tests, no sim bug found; one change: a station starts an automatic reclaim only while
@@ -368,6 +370,7 @@ bullets below the first four are older, by sessions 5473885b and 84a8eb5c):
   History of usage limits: weekly 2026-10-14 08:14 and 2026-11-12 ~21:05 (reset 2026-11-17 15:00, after ~17 min of pair 2); sessions
   2026-11-16 01:33 (reset 05:50; the account of `~/.claude-nemcla`; the window began about 01:05 and held 27 minutes: the orchestrator and two module agents, all on Fable 5.2 xhigh; both agents cut, one with nothing saved),
   2026-11-16 ~06:30 (reset 10:50; the window began 05:50 and held 40 minutes: the orchestrator on Fable 5.2 at 190-240k, one Fable 5.2 agent of 14 minutes, three Opus 5.5 agents of 9-15 minutes; two Opus agents cut, both resumed by message at 12:15),
+  2026-11-16 ~12:33 (reset 17:10; the window began 12:13 and held 20 minutes: the orchestrator on Fable 5.2 at 270-320k with about 25 calls and three Opus 5.5 agent runs of 5, 12 and 6 minutes: an orchestrator this big is most of the window, restart it at 200k),
   2026-11-13 ~10:50 (reset 14:50; the window began about 09:50 and held about 82 agent-minutes on Opus 5.5, five module agents two at a time, plus the orchestrator on Fable 5.2 at 60-190k),
   2026-11-12 22:01 (reset 02:00; the window began about 20:45 and held about 65 agent-minutes on Opus 5.5 plus two orchestrator sessions on Fable 5.2), 2026-10-15 11:21 and 15:09, 2026-10-16 11:43 and 16:26,
   2026-10-22 ~23:00, 2026-10-23 14:05 and 20:14, 2026-10-24 ~01:53 (reset 05:30) and ~06:30 (reset 10:30; 6b and 7a resumed by SendMessage).
