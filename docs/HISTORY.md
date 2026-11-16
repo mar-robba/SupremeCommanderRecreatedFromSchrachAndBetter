@@ -1717,6 +1717,25 @@ Tests: a station speeds a build in range and not out of range, respects the econ
 is not targeted by anti-air, obeys move and attack, dies with the center; saves; determinism. The brief is re-cut
 when 12b-1 is merged (its report will say what the unit pipeline costs today).
 
+*brief (12c-1) Sandbox: unit catalog and unit groups* (asked by the owner on 2026-11-16 while 12b-2 was running:
+"migliora il sandbox con un menù per l'accesso alle unità più efficace, e metti anche una sezione dove puoi
+scegliere gruppetti di unità organizzata tipo: esercito uef di t2, esercito completo con sperimetale dassalto,
+blocco d'economia etc ... per facilitare il testing manuale"; purpose "Sandbox: catalogo unità e gruppi (12c-1)";
+runs next to 12b-2, disjoint files; the full prompt is `.claude/prompts/12c-1.md`): the F9 panel gets tabs
+`Units | Groups | Tools` under the army selector. **Units** = a catalog with filters instead of one long list:
+faction, kind and tech chips, search, results as a grid of icon cells with a stats tooltip, count and target-army
+chips, a strip of recent units; a pure class classifies every blueprint from its data, so new units fall into
+place. **Groups** = ready-made sets from a data file `data/sandbox/groups.json` (entries by faction role or unit
+id, with a row in the formation), laid out by a pure function (rows for mobile units, a grid with adjacency for
+structures) and spawned through the existing sandbox spawn commands: no sim change, so saves, replays, multiplayer
+and the reference hashes stay as they are. Starter set: T1 raid, T1 / T2 / T3 armies, a full army with the
+assault experimental, the experimentals, air wings, fleets, T1-T3 economy blocks, engineers, factory row, defense
+lines, a strategic pack, test targets; a "Mirror for enemy" toggle places the same group for an enemy = a ready
+battle. Console: `group <id> [faction] [army] [at x,z] [mirror]`, `groups`, `panel units|groups|tools`. Tests in
+`Rts.Client.Tests`: catalog, groups file, layout, parser, every group spawned for both factions in a headless
+sandbox world. One module agent in its own worktree, on Fable 5.2 at xhigh (the owner's one-time order of
+2026-11-16 for the tough pieces; ROADMAP "NEXT STEPS").
+
 ### (12b-1) FA combat units: gunships, transport, bots, Megalith — report (merged 2026-11-15, ef2dfd7)
 Four working agents and one reading-only start, 767 lines (src, tests, tools, data). The first agent (session
 193800fc, 2026-11-15 01:55) did only the reading phase before the owner stopped the wave (116k, note with findings

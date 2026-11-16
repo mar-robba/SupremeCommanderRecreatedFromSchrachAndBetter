@@ -22,7 +22,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 9 | (9b-1) death animations + ACU warp-in, (9b-2) terrain self-shadows + unit LOD + minimap options; (9a) AI tuning removed by the owner 2026-11-11 | ✅ 2026-11-12 |
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
-| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12b-2) in progress (agent 1 CHECKPOINT, WIP 97e63c1) |
+| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12b-2) in progress (sim side written, tests running); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16, in progress |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
@@ -66,13 +66,25 @@ of the system as it is.
 
 **ON RESUME** (2026-11-16 01:20, orchestrator session dda3607a on Fable 5.2; the owner said "continua"; this block
 replaces the "(12b-2) next step" bullet of the block below):
-- **(12b-2) agent 2 is running** since 01:11 (id a09ad0ead6966492f, CTX-TAG `w12b2-dda3-r4q9`, same worktree
-  `.claude/worktrees/agent-a9d5b63dcbcb4db8a`, prompt `.claude/prompts/12b-2-resume.md` = `12b-2.md` +
-  `rules-wave12.md` + the note). **It runs on Fable 5.2 at xhigh, not Opus 5.5: owner, 2026-11-16, "solo per questa
-  volta per compiti tosti per i sotto agenti usa fable 5.2 xhigt"** (a one-time exception to WORKFLOW "Lifecycle of a
-  wave" step 3; a later agent goes back to `model: "opus"` unless the owner says otherwise). Cap 200k, CHECKPOINT
-  170k; watcher `agent_ctx.py --watch 170000`. If it CHECKPOINTs: a fresh agent in the same worktree with the same
-  resume prompt and a new CTX-TAG (ask the owner which model if the session is a new one).
+- **(12b-2) is cut into three pieces, one agent each, same worktree** `.claude/worktrees/agent-a9d5b63dcbcb4db8a`
+  (a module agent at xhigh fills 180k in 11-13 minutes: about 1,400 lines written, then the cap):
+  (1) done: agent 2 (a09ad0ead6966492f) wrote the sim side, WIP 401e46c, builds, nothing run, stopped by message at
+  180k; (2) **running since 01:25: agent 3** (a8fa0fcdfe4c5cde7, CTX-TAG `w12b2-dda3-t3m5`): sim tests, the sim bugs
+  they find, the sim docs, ends with "SIM DONE" (sim + net suites green, WIP commit, note rewritten); (3) next: one
+  agent for the client (right-click on stations, 7 models, station beams / drones, the satellite beam, scenes
+  `fa:stations` / `fa:novax`, rendering.md, screenshots), then a finish agent as for 12b-1 (numbers table, reference
+  values old → new, old save, `mp ... save=300`, ROADMAP G13, CLAUDE.md, final commit, report; model:
+  `.claude/prompts/12b-1-finish.md`). The note `<worktree>/.claude/handoff.md` is rewritten at every stop and is the
+  state. Prompt model for a resume: `.claude/prompts/12b-2-resume.md`.
+  **The agents run on Fable 5.2 at xhigh, not Opus 5.5: owner, 2026-11-16, "solo per questa volta per compiti tosti
+  per i sotto agenti usa fable 5.2 xhigt"** (a one-time exception to WORKFLOW "Lifecycle of a wave" step 3, read as:
+  this work session, the tough pieces; the finish agent is not tough: Opus 5.5 or Sonnet 5.5. In a new session ask
+  the owner). Watcher: `agent_ctx.py --watch 160000`; agents do not stop by themselves, message CHECKPOINT at once.
+- **(12c-1) Sandbox: unit catalog and unit groups** (owner, 2026-11-16 01:35: a better menu to reach the units and a
+  section of ready-made groups, for manual testing; brief in HISTORY "Wave 12", prompt `.claude/prompts/12c-1.md` +
+  `rules-wave12c.md`): one module agent in its own worktree (`isolation: "worktree"`), Fable 5.2 xhigh, CTX-TAG
+  `w12c1-dda3-k8p2`; its id and worktree are in `.claude/prompts/wave12-agents.md`. Client only, no sim change: the
+  reference hashes must stay. Merge it like any module (steps 6-7); it and 12b-2 touch disjoint files.
 - The save made before the module (TODO 2) was written by the orchestrator from main 00e0114:
   `<worktree>/.claude/pre-save/pre12b2.rtssave`.
 - **This session runs with another Claude home** (`CLAUDE_CONFIG_DIR=~/.claude-nemcla`): its transcripts are in
