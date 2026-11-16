@@ -3,6 +3,7 @@ using Rts.Client.Menus;
 using Rts.Sim;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
+using Rts.Sim.Experimental;
 using Rts.Sim.Map;
 using Rts.Sim.Orders;
 using Rts.Sim.Systems;
@@ -27,13 +28,13 @@ namespace Rts.Client;
 public static class FaScene
 {
     public const string Name = "fa";
-    private static readonly string[] Variants = ["", "air", "land", "megalith"];
+    private static readonly string[] Variants = ["", "air", "land", "megalith", "stations", "novax"];
 
     /// <summary>Scene defaults for options not given on the command line (call after parsing).</summary>
     public static void ApplyDefaults(ClientOptions o)
     {
         if (!Variants.Contains(Variant(o.Scene!)))
-            throw new ArgumentException("unknown scene " + o.Scene + " (fa[:air|:land|:megalith])");
+            throw new ArgumentException("unknown scene " + o.Scene + " (fa[:air|:land|:megalith|:stations|:novax])");
         if (!o.PresetGiven) o.Preset = MapPreset.Archipelago;
         if (!o.MapSizeGiven) o.MapSize = 512;
         o.Players = 2;
@@ -96,6 +97,36 @@ public static class FaScene
         Spawn("cybran_x_megalith", 1, mc + new Vector2(12f, -2f), face);
         cams.Add(("megalith", mc, 44f));
 
+        // (12b-2) Stations: Kennel T2 / T3 and Hive T1-T3 around an unfinished Novax center (a long build) and a
+        // damaged Megalith (repair), a few engineers for scale. The stations are not put on hold fire (no weapons).
+        var free = new List<UnitHandle>();
+        var gc = LandRect(new Vector2(18f, 13f));
+        UnitHandle SpawnAt(string id, int army, Vector2 p, float heading, bool complete = true)
+        {
+            if (!db.TryGet(id, out var bp)) { Console.WriteLine($"fa scene: no blueprint {id}"); return UnitHandle.None; }
+            var h = w.SpawnUnit(bp.Index, army, t.Clamp(p, 4f), heading, complete: complete);
+            if (!h.IsNone) free.Add(h);
+            return h;
+        }
+        SpawnAt("uef_x_novax_center", 0, gc + new Vector2(0, -5f), face, complete: false);
+        SpawnAt("uef_t2_engineering_station", 0, gc + new Vector2(-10f, -5f), face);
+        SpawnAt("uef_t3_engineering_station", 0, gc + new Vector2(10f, -5f), face);
+        SpawnAt("cybran_t1_engineering_station", 0, gc + new Vector2(-5f, 4f), face);
+        SpawnAt("cybran_t2_engineering_station", 0, gc + new Vector2(0, 5f), face);
+        SpawnAt("cybran_t3_engineering_station", 0, gc + new Vector2(5f, 4f), face);
+        var hurt = Spawn("cybran_x_megalith", 0, gc + new Vector2(-13f, 6f), face);
+        if (!hurt.IsNone) w.Units.Health[hurt.Index] *= 0.3f;
+        for (int k = 0; k < 3; k++) Spawn(k < 2 ? "uef_t2_engineer" : "uef_t3_engineer", 0, gc + new Vector2(13f + k * 1.6f, 6f), face);
+        cams.Add(("stations", gc, 44f));
+
+        // (12b-2) Novax: a finished center launches its satellite (finished at once, then the climb); enemy tanks on
+        // hold fire in the satellite's range, an enemy flak that cannot target it (free fire).
+        var nc = LandRect(new Vector2(18f, 13f));
+        var center = SpawnAt("uef_x_novax_center", 0, nc + new Vector2(-6f, 0), face);
+        for (int k = 0; k < 6; k++) Spawn("uef_t1_tank", 1, nc + new Vector2(2f + (k % 3) * 2.2f, -2f + (k / 3) * 2.5f), face + MathF.PI);
+        SpawnAt("uef_t2_aa_flak", 1, nc + new Vector2(4f, 4f), face + MathF.PI);
+        cams.Add(("novax", nc, 60f));
+
         // One tick so every unit is alive, then load the Continental and hold fire.
         sim.Step();
         int boarded = 0;
@@ -108,6 +139,14 @@ public static class FaScene
             if (all[a].Count > 0) cmds.Add(new SetFireStateCommand(a, all[a].ToArray(), FireState.HoldFire));
         sim.Step(cmds);
         for (int k = 0; k < 20; k++) sim.Step();
+        if (!center.IsNone && NovaxCenter.SatelliteOf(w, center.Index) is var sat && w.Units.IsActive(sat))
+        {
+            w.Units.BuildFraction[sat.Index] = 0.998f; // as NovaxTests.Launch: finish it, then let it climb
+            for (int k = 0; k < 50 && !w.Units.IsComplete(sat.Index); k++) sim.Step();
+            w.Units.Health[sat.Index] = db[w.Units.Bp[sat.Index]].MaxHealth;
+            for (int k = 0; k < 110; k++) sim.Step();
+            Console.WriteLine($"fa scene: novax satellite at height {w.Units.Elevation[sat.Index]:0.0}");
+        }
 
         var cam = new Vector3(ac.X, ac.Y + 2f, 34f);
         string want = variant == "" ? "air" : variant;
