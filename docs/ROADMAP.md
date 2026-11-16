@@ -27,7 +27,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-16 12:20 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-16 12:25 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -64,61 +64,73 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-16 01:20, orchestrator session dda3607a on Fable 5.2; the owner said "continua"; this block
-replaces the "(12b-2) next step" bullet of the block below):
-- **(12b-2), state 12:20** (worktree `.claude/worktrees/agent-a9d5b63dcbcb4db8a`, head d1b41eb WIP, clean; the note
-  `<worktree>/.claude/handoff.md` is rewritten at every stop and is the state; one agent at a time there):
-  **the sim side is finished, tested and documented**: sim suite 715 green (32 new tests: roster, stations, Novax,
-  save + determinism), net 50 green, `arch.py check` ok. Agents so far: 2 (sim code), 3 (cut by the 01:33 limit), 4
-  (Fable 5.2: tests green, no sim bug found; one change: a station starts an automatic reclaim only while storage
-  has room), 5 (Opus 5.5: the satellite hovers like FA's, `MovementSystem.Orbital.cs`, decided by the orchestrator;
-  the sim docs). Checked by the orchestrator at f6b2f60: the reference AI match is **the same game** ("Player (Hard)
-  after 16:01"), hash 0100D364481BE53A → 61AE673CA9D40932; bench `2000 300` 18F72F22FAB98BBA → 8D1F3FF9B803937D;
-  GoldenStateHash 0x96B4BCB79ECBD74E → 0x30904554394B084B (blueprint indices; re-run them at the end).
-  **Running since 12:15: agent 6** (ad3fcdb9cfe191142, CTX-TAG `w12b2-dda3-c6m4`, Opus 5.5 xhigh; cut by the 06:30
-  limit before its first step, resumed by message): client models (7 shapes in `UnitModels.FaStations.cs`), icons,
-  scenes `fa:stations` / `fa:novax`, the orbital client decisions, screenshots; ends "MODELS DONE".
-  **Then**, each a fresh Opus 5.5 agent: (a) station beams / Kennel drones from `SimSnapshot.StationJobs`, the
-  satellite's beam line (`EffectsRenderer.Beams.cs`), rendering.md + input-ui.md, the CLAUDE.md scene line,
-  `arch.py sync`, client suite green; (b) a finish agent as for 12b-1 (`.claude/prompts/12b-1-finish.md` is the
-  model: merge main, three suites, Release values old → new, the old save
-  `<worktree>/.claude/pre-save/pre12b2.rtssave`, `mp 3 600 256 1 0 save=300`, ROADMAP G13 → [x], final commit,
-  report). Then the merge (steps 6-7).
+**ON RESUME** (2026-11-16 12:25, written by orchestrator session dda3607a on Fable 5.2 at 270k, before the /clear
+the owner asked for: "prepati per un clear"). The "(12b-2) next step" bullet of the block below is superseded.
+- **Two agents are running, both on Opus 5.5, started by session dda3607a** (their notifications may reach the new
+  session; if none comes, look at the worktrees: `git -C <worktree> log --oneline -3`, `git -C <worktree> status
+  --short`, `ls <worktree>/.claude/`; contexts: `python3 -I tools/agents/agent_ctx.py <id> <id>`; ids and tags also in
+  `.claude/prompts/wave12-agents.md`). Start a watcher: `python3 -I tools/agents/agent_ctx.py --watch 165000` in the
+  background (old ones: `pgrep -af "agent_ctx.py --watch"`, kill by pid) and message CHECKPOINT at once when it fires.
+  1. **(12c-1) Sandbox: unit catalog and unit groups**, worktree `.claude/worktrees/agent-a51ddafd9646a7919`, branch
+     `worktree-agent-a51ddafd9646a7919`, agent 3 = a05c025d3113c8569 (CTX-TAG `w12c1-dda3-f6c1`, effort high; cut by
+     the 06:30 limit at 102k, resumed by message at 12:13). The module is **built and documented** (panel tabs
+     Units | Groups | Tools, catalog with filters and a grid, 24 groups in `data/sandbox/groups.json`, layout, Group
+     tool with outline, mirror, console `group` / `groups` / `panel <tab>`; main merged in, db35d40). The agent is on
+     its last steps: three suites, `arch.py review main`, Release values (no sim change: they must equal main's), the
+     final commit (not WIP), `<worktree>/.claude/agent-report.md`. **Done = that report exists + a clean tree + a
+     head commit starting `(12c-1)`.** Then merge it (below). If it stopped without the report: a fresh Opus 5.5
+     agent, effort high, with the last prompt's steps 3-5 (the note `<worktree>/.claude/handoff.md` has the state).
+  2. **(12b-2) FA stations + Novax**, worktree `.claude/worktrees/agent-a9d5b63dcbcb4db8a`, branch
+     `worktree-agent-a9d5b63dcbcb4db8a`, agent 6 = ad3fcdb9cfe191142 (CTX-TAG `w12b2-dda3-c6m4`, xhigh; resumed by
+     message at 12:13, it had been cut before its first step): the client models piece (7 shapes in
+     `UnitModels.FaStations.cs`, icons, scenes `fa:stations` / `fa:novax`, the orbital client decisions,
+     screenshots). **Done = the note's last lines say MODELS DONE** (the head stays WIP). Then, one fresh agent per
+     piece from **`.claude/prompts/12b-2-pieces.md`** (ready prompts: header + PIECE B beams / drones / client docs,
+     then PIECE F finish; PIECE M only if agent 6 stopped with CHECKPOINT). **Module done = `agent-report.md` + clean
+     tree + a head commit starting `(12b-2)`.** Then merge it.
+  **The sim side of 12b-2 is finished, tested and documented**: sim suite 715 green (32 new tests: roster, stations,
+  Novax, save + determinism), net 50 green, `arch.py check` ok. Its agents: 2 (sim code, Fable 5.2), 3 (cut by the
+  01:33 limit), 4 (Fable 5.2: tests, no sim bug found; one change: a station starts an automatic reclaim only while
+  storage has room), 5 (Opus 5.5: the satellite hovers like FA's instead of circling, `MovementSystem.Orbital.cs`,
+  decided by the orchestrator; the sim docs). Measured by the orchestrator at f6b2f60: the reference AI match is
+  **the same game** ("Player (Hard) after 16:01"), hash 0100D364481BE53A → 61AE673CA9D40932; bench `2000 300`
+  18F72F22FAB98BBA → 8D1F3FF9B803937D; GoldenStateHash 0x96B4BCB79ECBD74E → 0x30904554394B084B (blueprint indices).
+  The save made before the module, for the finish piece: `<worktree>/.claude/pre-save/pre12b2.rtssave`.
+- **Merging a finished module** (WORKFLOW "Lifecycle of a wave" steps 6-7, as done for 12b-1 and 12a-1; one branch
+  at a time; 12c-1 and 12b-2 touch disjoint files, but the second one merges main first, in its worktree, by an
+  agent): `python3 -I tools/arch/arch.py review main <branch>` and read the doc diffs; `git merge --no-ff <branch>`
+  with a message `Merge (12x-n) <title> [<purpose>]`; `bash tools/agents/merge-check.sh <log> <screenshot args>` in
+  the background (12c-1: `--sandbox --nofog --exec "panel groups; group t2_army uef me at 128,128 mirror; wait 60"
+  --screenshot screenshots/12c1-merge.png --frames 150 --size 1280x720`; 12b-2: `--scene fa:novax --screenshot ...`);
+  expected on main after 12c-1 alone: AI match 16:01 / 0100D364481BE53A and bench 18F72F22FAB98BBA unchanged; after
+  12b-2: the new values above. Then: the report into HISTORY "Wave 12" (its own `###` section), "Design errors
+  found" into LESSONS.org (Italian: Errore, Soluzione, commit), a fragmentation row in WORKFLOW (12c-1: 3 agents;
+  12b-2: 7-8 agents, see the lessons below), the module's lines into `tools/token-ledger/purposes.json` `righe`
+  (docs/tokens/README.org "Onde e righe") + `ledger.py update`, the header values above and the "Waves at a glance"
+  row, `git worktree unlock` + `git worktree remove` + `git branch -d`, commit. **When both are merged, wave 12 is
+  complete: ask the owner what next** (LESSONS "Costi" is due after wave 13).
 - **Models (owner, 2026-11-16 01:05: "solo per questa volta per compiti tosti per i sotto agenti usa fable 5.2
-  xhigt")**: a one-time exception to WORKFLOW "Lifecycle of a wave" step 3. The orchestrator's reading after the
-  01:33 limit: Fable 5.2 xhigh only for the piece that is hard (the never-run sim: tests, determinism, saves, bug
-  diagnosis); the client pieces, the docs and 12c-1 on Opus 5.5 xhigh, the finish agent on Opus 5.5 or Sonnet 5.5.
-  Reason: **the window of this account held 27 minutes of Fable 5.2 work** (01:07-01:33: the orchestrator's 45
-  calls at 100-180k = 5.2M cache reads, agent 2 13 minutes = 6.7M, agent 3 8 minutes = 3.9M; 0.64M cache writes
-  and 177k output in all), so two Fable agents side by side end a window in about 15 minutes. In a new session ask
-  the owner. Every orchestrator call re-reads its whole context: batch commands, few calls.
-- **Orchestrator context (owner, 2026-11-16 05:50: "ignora il fatto che la finestra crescerà anche più di 500k solo
-  per questa notte e mattina va bene così")**: no restart at 200k for this night and morning; the agents keep
-  their 200k cap.
+  xhigt")**: a one-time exception to WORKFLOW "Lifecycle of a wave" step 3, used for the hard piece of 12b-2 (the
+  never-run sim: agents 2-4). Everything left is Opus 5.5 (pieces xhigh, finish agents high). A new session does
+  not use Fable 5.2 for agents unless the owner says so again.
+- **This account's usage window is small** (the sessions of 2026-11-16 run with `CLAUDE_CONFIG_DIR=~/.claude-nemcla`;
+  transcripts in `~/.claude-nemcla/projects/-run-media-marco-RTS/`; `agent_ctx.py`, `handoffs.py` and `ledger.py`
+  read every Claude home since c8c6372): the window of 01:05 held 27 minutes (orchestrator + two Fable 5.2 agents),
+  the window of 05:50 held 40 minutes (orchestrator, one Fable 5.2 agent, four Opus 5.5 agent runs); a third window
+  began at 12:13. **The orchestrator on Fable 5.2 was about 45 % of the first window**: every call re-reads its whole
+  context, so few calls, batched commands, and a /clear at 200k as the owner's rule says. An agent cut before its
+  first step, or at about 100k with only mechanical steps left, was resumed by SendMessage without trouble.
+- **Lessons of this session to write into WORKFLOW / LESSONS at the merges** (a short version is already in
+  WORKFLOW "Incidents worth remembering", 2026-11-16): a module agent at xhigh fills 150-180k in 8-15 minutes
+  whatever the model (about 750-1,400 lines written), so a module of this size is 5-8 agent runs; what worked was to
+  cut it by milestone, one piece per agent with an end word (TESTS DONE, DOCS DONE, MODELS DONE, PANEL DONE), a
+  prompt that says "read only the note and the rules, no reading phase", a WIP commit + note lines after every
+  step, and the next piece's prompt written from the note; the orchestrator ran the cheap Release checks itself
+  between pieces (the AI match takes 2 seconds) and looked at the screenshots of the UI before the finish piece.
 - **Pitfall (2026-11-16):** a `cd` into a worktree in the orchestrator's shell makes Claude Code switch the
   session's primary working directory to that worktree (new agents would start there, and a new isolated worktree
   could branch from the module's branch). Use `git -C <worktree>` or `( cd <worktree> && ... )`; if it happens,
   `cd /run/media/marco/RTS` in a command of its own switches back.
-- **(12c-1) Sandbox: unit catalog and unit groups** (owner, 2026-11-16 01:35; brief in HISTORY "Wave 12", prompt
-  `.claude/prompts/12c-1.md` + `rules-wave12c.md`; worktree `.claude/worktrees/agent-a51ddafd9646a7919`, branch
-  `worktree-agent-a51ddafd9646a7919`, Opus 5.5): **built** (panel tabs Units | Groups | Tools, catalog with filters
-  and a grid, 24 groups in `data/sandbox/groups.json`, layout, Group tool with outline, mirror, console `group` /
-  `groups` / `panel <tab>`, docs), main merged in (db35d40). **Running since 12:15: agent 3** (a05c025d3113c8569,
-  CTX-TAG `w12c1-dda3-f6c1`, cut by the 06:30 limit at 102k and resumed by message): the final checks (three
-  suites, Release values unchanged: no sim change), the final commit, the report. Then the merge (steps 6-7): it
-  touches only `src/Rts.Client/Sandbox`, `data/sandbox`, client tests and docs. Known limits (in sandbox.md): spawned
-  units face the map centre; a structure block on water or cliffs is scattered by the sim's spawn (the preview
-  shows it in red).
-- The save made before the module (TODO 2) was written by the orchestrator from main 00e0114:
-  `<worktree>/.claude/pre-save/pre12b2.rtssave`.
-- **This session runs with another Claude home** (`CLAUDE_CONFIG_DIR=~/.claude-nemcla`): its transcripts are in
-  `~/.claude-nemcla/projects/-run-media-marco-RTS/`. `agent_ctx.py`, `handoffs.py` and `ledger.py` read every home
-  since 2026-11-16 (before the fix they saw only `~/.claude`: no context watcher, no ledger rows). The private memory
-  folder of that home is empty; the docs are the memory, as always.
-- When agent 2 finishes: WORKFLOW "Lifecycle of a wave" steps 6-7 as done for 12b-1 and 12a-1 (`arch.py review main
-  <branch>`, `git merge --no-ff`, `bash tools/agents/merge-check.sh` or the checks by hand, HISTORY report, LESSONS,
-  fragmentation row, `righe` in `purposes.json`, new reference values in the header above, worktree and branch
-  removed). Then wave 12 is complete: ask the owner what next.
 
 **ON RESUME** (2026-11-15 19:20, orchestrator session db86c7ec on Opus 5.5, after a /clear of f93d37c2):
 - **The owner stopped for the day** ("finisci il lavoro soltanto di questi due agenti e poi per oggi basta", 19:06):

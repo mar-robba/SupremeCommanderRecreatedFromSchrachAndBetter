@@ -431,3 +431,24 @@ order of effect:
   same ownership reason, before any agent could add its entry. Fixed for good with one prefix entry (git 2.46+):
   `git config --global --add safe.directory '/run/media/marco/RTS/.claude/worktrees/*'`. The two empty worktrees
   of the failed calls stay behind, locked: `git worktree unlock`, `git worktree remove`, `git branch -d`.
+
+- **A second Claude home (2026-11-16):** the owner ran the orchestrator with `CLAUDE_CONFIG_DIR=~/.claude-nemcla`
+  (another account). Its transcripts are under `~/.claude-nemcla/projects/`, so `agent_ctx.py` found no agent (no
+  watcher, no `--self`) and the token ledger had no rows for the session. Since c8c6372 `agent_ctx.py`, `handoffs.py`
+  and `ledger.py` read every home (`~/.claude`, `~/.claude-*`, `$CLAUDE_CONFIG_DIR`). The private memory folder of a
+  new home is empty: the docs are the memory.
+- **`cd` into a worktree (2026-11-16):** a `cd <worktree> && ...` in the orchestrator's own shell made Claude Code
+  switch the session's primary working directory to that worktree: new agents would have started there, and a new
+  isolated worktree could have branched from the module's branch. Use `git -C <worktree>` or a subshell
+  `( cd <worktree> && ... )`. A `cd /run/media/marco/RTS` in a command of its own switched it back.
+- **Small usage windows, and the orchestrator's share (2026-11-16, the second account):** a 5-hour window held 27
+  minutes of work with the orchestrator and two module agents on Fable 5.2 at xhigh, and 40 minutes with the agents
+  on Opus 5.5 (one on Fable 5.2). The orchestrator on Fable 5.2 with a context of 100-180k was about 45 % of the
+  first window (45 calls, 5.2M cache-read tokens): each call re-reads the whole context. Few orchestrator calls,
+  batched commands, a restart at 200k. Two agents were cut with a WIP commit minutes old and lost nothing; one was
+  cut after 8 minutes with nothing saved: every prompt now says "WIP commit + note lines after each step".
+- **A module in pieces (2026-11-16, 12b-2 and 12c-1):** a module agent at xhigh fills 150-180k in 8-15 minutes on
+  Fable 5.2 and on Opus 5.5 alike (750-1,400 lines written), and does not always stop by itself. What worked: cut
+  the module by milestone, one fresh agent per piece, each ending with a word (TESTS DONE, DOCS DONE, MODELS DONE);
+  the prompt names the two files to read (the note, the rules) and forbids a reading phase; the next piece's prompt
+  is written from the note; ready prompts for the pieces left are kept in `.claude/prompts/<module>-pieces.md`.
