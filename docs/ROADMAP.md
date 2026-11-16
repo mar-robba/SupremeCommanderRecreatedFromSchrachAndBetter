@@ -27,7 +27,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-16 01:20 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-16 06:00 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -66,25 +66,43 @@ of the system as it is.
 
 **ON RESUME** (2026-11-16 01:20, orchestrator session dda3607a on Fable 5.2; the owner said "continua"; this block
 replaces the "(12b-2) next step" bullet of the block below):
-- **(12b-2) is cut into three pieces, one agent each, same worktree** `.claude/worktrees/agent-a9d5b63dcbcb4db8a`
-  (a module agent at xhigh fills 180k in 11-13 minutes: about 1,400 lines written, then the cap):
-  (1) done: agent 2 (a09ad0ead6966492f) wrote the sim side, WIP 401e46c, builds, nothing run, stopped by message at
-  180k; (2) **running since 01:25: agent 3** (a8fa0fcdfe4c5cde7, CTX-TAG `w12b2-dda3-t3m5`): sim tests, the sim bugs
-  they find, the sim docs, ends with "SIM DONE" (sim + net suites green, WIP commit, note rewritten); (3) next: one
-  agent for the client (right-click on stations, 7 models, station beams / drones, the satellite beam, scenes
-  `fa:stations` / `fa:novax`, rendering.md, screenshots), then a finish agent as for 12b-1 (numbers table, reference
-  values old → new, old save, `mp ... save=300`, ROADMAP G13, CLAUDE.md, final commit, report; model:
-  `.claude/prompts/12b-1-finish.md`). The note `<worktree>/.claude/handoff.md` is rewritten at every stop and is the
-  state. Prompt model for a resume: `.claude/prompts/12b-2-resume.md`.
-  **The agents run on Fable 5.2 at xhigh, not Opus 5.5: owner, 2026-11-16, "solo per questa volta per compiti tosti
-  per i sotto agenti usa fable 5.2 xhigt"** (a one-time exception to WORKFLOW "Lifecycle of a wave" step 3, read as:
-  this work session, the tough pieces; the finish agent is not tough: Opus 5.5 or Sonnet 5.5. In a new session ask
-  the owner). Watcher: `agent_ctx.py --watch 160000`; agents do not stop by themselves, message CHECKPOINT at once.
+- **(12b-2) is cut into pieces, one agent each, same worktree** `.claude/worktrees/agent-a9d5b63dcbcb4db8a`
+  (a module agent at xhigh fills 150-180k in 8-13 minutes: about 1,400 lines written, then the cap):
+  (1) done: agent 2 wrote the sim side (WIP 401e46c, builds, nothing run), stopped by message at 180k;
+  (2) agent 3 (sim tests) was **cut by the usage limit at 01:33** after 8 minutes at 151k with no note: its two
+  unverified test files are WIP 93e1d0e, the note has an addendum by the orchestrator;
+  (3) **running since 05:57: agent 4** (abefda0fc481260e4, CTX-TAG `w12b2-dda3-u4n6`, Fable 5.2 xhigh): makes those
+  tests green, writes the Novax, save and determinism tests, fixes the sim bugs, ends with "TESTS DONE" (sim suite
+  green except `ArchitectureDocsTests`, WIP commit, note rewritten with a "For the docs" list);
+  (4) next, each one fresh agent on **Opus 5.5 xhigh**: the sim docs (economy, commander, combat, movement, intel,
+  snapshot, ai, factions + `arch.py sync`, sim suite fully green); the client (right-click on stations, 7 models,
+  station beams / drones, the satellite beam, scenes `fa:stations` / `fa:novax`, rendering.md, screenshots); a
+  finish agent as for 12b-1 (numbers table, reference values old → new, old save, `mp ... save=300`, ROADMAP G13,
+  CLAUDE.md, final commit, report; model: `.claude/prompts/12b-1-finish.md`). The note
+  `<worktree>/.claude/handoff.md` is rewritten at every stop and is the state. Prompt model for a resume:
+  `.claude/prompts/12b-2-resume.md`.
+- **Models (owner, 2026-11-16 01:05: "solo per questa volta per compiti tosti per i sotto agenti usa fable 5.2
+  xhigt")**: a one-time exception to WORKFLOW "Lifecycle of a wave" step 3. The orchestrator's reading after the
+  01:33 limit: Fable 5.2 xhigh only for the piece that is hard (the never-run sim: tests, determinism, saves, bug
+  diagnosis); the client pieces, the docs and 12c-1 on Opus 5.5 xhigh, the finish agent on Opus 5.5 or Sonnet 5.5.
+  Reason: **the window of this account held 27 minutes of Fable 5.2 work** (01:07-01:33: the orchestrator's 45
+  calls at 100-180k = 5.2M cache reads, agent 2 13 minutes = 6.7M, agent 3 8 minutes = 3.9M; 0.64M cache writes
+  and 177k output in all), so two Fable agents side by side end a window in about 15 minutes. In a new session ask
+  the owner. Every orchestrator call re-reads its whole context: batch commands, few calls.
+- **Orchestrator context (owner, 2026-11-16 05:50: "ignora il fatto che la finestra crescerà anche più di 500k solo
+  per questa notte e mattina va bene così")**: no restart at 200k for this night and morning; the agents keep
+  their 200k cap.
+- **Pitfall (2026-11-16):** a `cd` into a worktree in the orchestrator's shell makes Claude Code switch the
+  session's primary working directory to that worktree (new agents would start there, and a new isolated worktree
+  could branch from the module's branch). Use `git -C <worktree>` or `( cd <worktree> && ... )`; if it happens,
+  `cd /run/media/marco/RTS` in a command of its own switches back.
 - **(12c-1) Sandbox: unit catalog and unit groups** (owner, 2026-11-16 01:35: a better menu to reach the units and a
   section of ready-made groups, for manual testing; brief in HISTORY "Wave 12", prompt `.claude/prompts/12c-1.md` +
-  `rules-wave12c.md`): one module agent in its own worktree (`isolation: "worktree"`), Fable 5.2 xhigh, CTX-TAG
-  `w12c1-dda3-k8p2`; its id and worktree are in `.claude/prompts/wave12-agents.md`. Client only, no sim change: the
-  reference hashes must stay. Merge it like any module (steps 6-7); it and 12b-2 touch disjoint files.
+  `rules-wave12c.md`): one module agent in its own worktree (`isolation: "worktree"`), **Opus 5.5 xhigh, running
+  since 05:57** (a51ddafd9646a7919, CTX-TAG `w12c1-dda3-k8p2`; the first launch at 01:33 died at its first call on
+  the usage limit). Its worktree: `git worktree list`. Client only, no sim change: the reference hashes must stay.
+  Merge it like any module (steps 6-7); it and 12b-2 touch disjoint files. If it CHECKPOINTs: a fresh Opus 5.5
+  agent in its worktree with the same prompt + "continue from the note".
 - The save made before the module (TODO 2) was written by the orchestrator from main 00e0114:
   `<worktree>/.claude/pre-save/pre12b2.rtssave`.
 - **This session runs with another Claude home** (`CLAUDE_CONFIG_DIR=~/.claude-nemcla`): its transcripts are in
@@ -330,6 +348,7 @@ bullets below the first four are older, by sessions 5473885b and 84a8eb5c):
   `Rts.Bench -- ai 30 256 42 hard,normal` as the regression check of every merge).
 - Worktrees: git trusts every folder under `.claude/worktrees/` since 2026-11-12 (one `safe.directory` entry with `/*`, WORKFLOW "Incidents"); a worktree elsewhere still needs its own entry.
   History of usage limits: weekly 2026-10-14 08:14 and 2026-11-12 ~21:05 (reset 2026-11-17 15:00, after ~17 min of pair 2); sessions
+  2026-11-16 01:33 (reset 05:50; the account of `~/.claude-nemcla`; the window began about 01:05 and held 27 minutes: the orchestrator and two module agents, all on Fable 5.2 xhigh; both agents cut, one with nothing saved),
   2026-11-13 ~10:50 (reset 14:50; the window began about 09:50 and held about 82 agent-minutes on Opus 5.5, five module agents two at a time, plus the orchestrator on Fable 5.2 at 60-190k),
   2026-11-12 22:01 (reset 02:00; the window began about 20:45 and held about 65 agent-minutes on Opus 5.5 plus two orchestrator sessions on Fable 5.2), 2026-10-15 11:21 and 15:09, 2026-10-16 11:43 and 16:26,
   2026-10-22 ~23:00, 2026-10-23 14:05 and 20:14, 2026-10-24 ~01:53 (reset 05:30) and ~06:30 (reset 10:30; 6b and 7a resumed by SendMessage).
