@@ -7,7 +7,7 @@ technical documentation in [research/](research/INDEX.md) each module builds on)
 file per track. [ROADMAP.md](ROADMAP.md) stays the status file: "▶ NEXT STEPS", the
 "Waves at a glance" table and the record of waves 1-12.
 
-State: **planned, not started.** Wave 13 starts when wave 12 is closed (module (12b-2) merged). The owner read the
+State: **wave 13 started 2026-11-17** (wave 12 closed: (12b-2) merged at ed4545d). The owner read the
 plan on 2026-11-16 and answered its questions (sections 13 and 14).
 
 ## 1. Goal and yardstick
@@ -95,8 +95,8 @@ Lanes: **S** = sim lane (sim, tools, data, net), **C** = client lane. "Needs" = 
 ### Wave 13 — Instruments and a new frame
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
-| E14 Docs and shared-file health | M | S | Engine docs by system, no undocumented file; `GameApp`, `GameSession`, `SnapshotWriter`, `SimSnapshot` split into partial files, so the 70 modules after it conflict less | a quiet window: first, nothing else open on those files |
-| U2 Reference sheet, fidelity tool | S | S | `docs/balance/` table of FAF 3810 numbers, `fidelity.py` drift per unit, `BalanceSheetTests` (cost bands, dominated units) | — |
+| E14 Docs and shared-file health ▶ 2026-11-17 | M | S | Engine docs by system, no undocumented file; `GameApp`, `GameSession`, `SnapshotWriter`, `SimSnapshot` split into partial files, so the 70 modules after it conflict less | a quiet window: first, nothing else open on those files |
+| U2 Reference sheet, fidelity tool ▶ 2026-11-17 | S | S | `docs/balance/` table of FAF 3810 numbers, `fidelity.py` drift per unit, `BalanceSheetTests` (cost bands, dominated units) | — |
 | A1 Mechanic coverage and gate | M | S | Every headless match prints which commands, orders, abilities and blueprints did real work; a gate fails when a required one never fires; `BlueprintFieldUseTests` | E14 |
 | V1 HDR frame pipeline | M | C | Render targets, tone mapping, bloom, grading, render scale; shader split; the first 1080p numbers | E14 |
 | A3 Fuzz player and invariants | M | S | A player sending random valid and invalid commands of every type; an invariant checker for fuzz, soak and AI matches | A1 |

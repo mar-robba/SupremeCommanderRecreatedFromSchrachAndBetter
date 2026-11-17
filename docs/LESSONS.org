@@ -411,6 +411,32 @@ e ogni scopo.
   oggi come valore predefinito (7fa0295, onda 12c-1). Lezione: un comando pensato per un caso singolo va riletto
   quando un modulo comincia a usarlo a blocchi.
 
+** Il satellite copiato dagli aerei
+- Errore: il satellite del Novax è nato come un aereo: girava in cerchio attorno al bersaglio come i caccia e volava a
+  quota 60. Girando si allontanava dal bersaglio, e da quota 60 la telecamera di gioco non lo mostrava mai insieme a
+  ciò che colpiva.
+- Soluzione: uno strato di moto suo (~MovementSystem.Orbital.cs~): resta fermo sopra l'obiettivo e si ferma con il
+  bersaglio a metà gittata (5814811). La quota è scesa a 38, con i test legati al valore del blueprint (3f621a9, onda
+  12b-2). Lezione: un'unità nuova che somiglia a una vecchia va confrontata con l'originale (FA) nel comportamento,
+  non solo nei numeri, prima di riusarne il codice. E la quota si sceglie guardando la telecamera di gioco.
+
+** La vista dei lavori delle stazioni porta solo un punto
+- Errore: ~StationJobView.To~ è il centro del bersaglio. Il client non ha la superficie dell'unità colpita, così i
+  raggi delle Hive finiscono al centro e attraversano i modelli dei bersagli grandi. I fantasmi della nebbia non hanno
+  lo stato delle stazioni, quindi un Kennel visto solo come fantasma non mostra i suoi droni.
+- Soluzione: aperto, è solo un difetto visivo (righe "later (12b-2)" della ROADMAP). La correzione è nel client:
+  accorciare il raggio della metà della misura del bersaglio, presa dal blueprint (94db114, onda 12b-2). Lezione: quando si
+  disegna una vista per un effetto, va scritto nel brief da quale punto a quale punto va l'effetto.
+
+** Un modulo di 2.700 righe con un brief da 1.500
+- Errore: (12b-2) aveva un brief da circa 1.500 righe, ma ne ha fuse 2.742: uno strato di moto nuovo, due sistemi
+  nuovi (stazioni e centro Novax), sette modelli, droni e raggi. Il brief vedeva i blueprint e non il comportamento
+  delle unità. Ci sono voluti nove passaggi di agente in tre finestre d'uso.
+- Soluzione: il modulo è stato tagliato per traguardi, un agente nuovo per pezzo con una parola finale e un prompt
+  pronto per ogni pezzo in ~.claude/prompts/12b-2-pieces.md~ (WORKFLOW "Incidents worth remembering", 2026-11-16).
+  Nessun lavoro è stato rifatto (ed4545d). Lezione: un brief che aggiunge uno strato di moto o un sistema nuovo
+  conta quei sistemi come moduli a sé.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

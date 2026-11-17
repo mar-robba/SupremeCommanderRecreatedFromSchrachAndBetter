@@ -1891,3 +1891,51 @@ The final commit is 7fa0295 and the tree is clean.
 18F72F22FAB98BBA, both unchanged; screenshot `--sandbox --nofog --exec "panel groups; group t2_army uef me at 92,112
 mirror; wait 60"`: the Groups tab down to the screen bottom, the T2 army in rows, the mirrored enemy army on the
 minimap. `arch.py review`: one area (sandbox), its doc rewritten to describe the panel as it is.
+
+### (12b-2) FA engineering stations + Novax — report (merged 2026-11-17, ed4545d)
+Brief above. Nine agent runs in one worktree over three usage windows (2026-11-15 → 11-17): agent 1 (Opus 5.5) the
+blueprints and roles; agents 2-4 on Fable 5.2 at xhigh (the owner's one-time exception of 2026-11-16 01:05) the
+never-run sim and its tests (agent 3 cut by the 01:33 limit); agent 5 (Opus 5.5) the satellite's hover
+(`MovementSystem.Orbital.cs`; decided by the orchestrator: circling like an aircraft carried it off its target) and
+the sim docs; agent 6 the client models, icons and scenes; agent 7 the satellite's altitude 60 → 38 (decided by the
+orchestrator: at 60 it never shared the game camera's view with its target) and the design of the beams and drones;
+agent 8 the beams, drones, the satellite's beam and the client docs; agent 9 (Opus 5.5, effort high) the finish.
+2,742 lines merged (src, tests, tools, data) against a 1,500 target (LESSONS "Un modulo di 2.700 righe con un brief
+da 1.500").
+
+**What works.** 7 blueprints: UEF Kennel T2 / T3 and Cybran Hive T1 / T2 / T3, immobile builders that repair,
+assist and reclaim inside their radius with no orders (`Economy/StationSystem.cs`, `SimSnapshot.StationJobs`); the
+UEF Novax center, which builds and keeps one orbital satellite (`Experimental/NovaxCenter.cs`, `MotionLayer.Orbital`,
+`LayerMask.Orbital`: no weapon reaches it; it hovers at height 38 and fires an instant beam). Roles `EngStationT1..T3`,
+`ExpSatellite`, `OrbitalSatellite`. Client: 7 models (`UnitModels.FaStations.cs`), icons `eng_station` /
+`air_satellite` (label SAT), Hive work beams from the arm tips (one per tier), Kennel drones that fly from their pads
+to the job and back (`StationDrones.cs`, `UnitRenderer.Drones.cs`), the satellite's beam for 0.35 s
+(`EffectsRenderer.Beams.cs`). Beam colours: build / assist red (Hive) or gold (Kennel), repair green, reclaim violet.
+**Try it:** `--scene fa:stations --nofog --camera 371,418,22`, `--scene fa:novax --nofog --camera 424,401,80`.
+**Tests:** 44 sim (`StationTests`, `FaStationsRosterTests`, `NovaxTests`, `StationNovaxStateTests`: save round trip,
+thread determinism), 8 client (`StationDronesTests`). **Shared files:** `SimSnapshot` (StationJobs), the append-only
+enums in `UnitBlueprint.cs`, faction roles; one-line hooks in `EffectsRenderer`, `UnitRenderer`, `GameSession`;
+`ContextOrders`; the scene line of CLAUDE.md.
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 0100D364481BE53A | Player (Hard) 16:01, 61AE673CA9D40932 (same game; the hash follows the blueprint indices) |
+| Bench `2000 300` | 18F72F22FAB98BBA | 8D1F3FF9B803937D, 1.95 ms per tick (p95 3.05) |
+| GoldenStateHash | 0x96B4BCB79ECBD74E | 0x30904554394B084B |
+| Tests sim / client / net | 671 / 384 / 50 | 715 / 392 / 50 |
+| `mp 3 600 256 1 0 save=300`; save made before the module | exit 0 | exit 0; loads and plays on |
+
+**Known issues, follow-ups** (ROADMAP "later (12b-2)"): the skirmish AI builds none of the new units; Kennel drones
+are not drawn on fog ghosts; Hive beams end at the target's centre and pass through big meshes; not checked by
+hand: the sandbox `kill` on a satellite, capturing a Novax center, engineers assisting it. **Design errors found:**
+the work view carries a point, not a surface (beams to the centre); ghosts carry no station state (no drones). Both
+open, visual only (LESSONS "La vista dei lavori delle stazioni porta solo un punto"; also "Il satellite copiato dagli
+aerei"). **Handoff review** (agent 9): the note was complete; it did not say that main had gained (12c-1), hence the
+client count 380 → 392.
+
+**Merge checks on main (orchestrator, ed4545d):** build 0 errors; 715 sim + 392 client + 50 net tests green; AI match
+"WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, both the
+values measured in the branch; screenshot `--scene fa:novax --nofog --camera 424,401,80` (`screenshots/12b2-merge.png`).
+`arch.py review`: 16 areas, each with its docs changed (read: the stations in economy.md, the satellite center in
+commander.md, the Orbital layer in combat.md / pathing.md / orders.md, the models and beams in rendering.md).
+**Wave 12 is complete.**
