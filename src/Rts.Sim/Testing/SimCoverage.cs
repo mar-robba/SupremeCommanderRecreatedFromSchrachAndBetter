@@ -108,6 +108,18 @@ public sealed class SimCoverage
         }
     }
 
+    /// <summary>CleanupSystem: an army was defeated, by the victory rule of the game options (counted per mode).</summary>
+    public static void Defeated(SimWorld w)
+    {
+        Hit(w, CoverageEvent.ArmyDefeated);
+        switch (w.Options.Victory)
+        {
+            case VictoryCondition.Assassination: Hit(w, CoverageEvent.VictoryAssassination); break;
+            case VictoryCondition.Supremacy: Hit(w, CoverageEvent.VictorySupremacy); break;
+            case VictoryCondition.Annihilation: Hit(w, CoverageEvent.VictoryAnnihilation); break;
+        }
+    }
+
     /// <summary>ConstructionSystem.CompleteUnit: one unit of blueprint <paramref name="bp"/> finished.</summary>
     public static void Completed(SimWorld w, int bp)
     {

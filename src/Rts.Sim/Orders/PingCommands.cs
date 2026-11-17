@@ -58,6 +58,7 @@ public static class PingSystem
         foreach (var p in list)
             if (p.Army == c.Army && p.Tick > w.Tick - ThrottleTicks) recent++;
         if (recent >= ThrottleCount) return;
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.PingPlaced);
         list.Add(new MapPing { Id = ++st.Serial, Army = c.Army, Kind = c.Kind, Pos = w.Terrain.Clamp(c.Pos), Tick = w.Tick });
         while (list.Count > MaxPings) list.RemoveAt(0);
     }

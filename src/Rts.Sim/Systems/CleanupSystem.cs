@@ -27,6 +27,7 @@ public static class CleanupSystem
                 if (army.Defeated || army.Commander.IsNone) continue;
                 if (u.IsActive(army.Commander)) continue;
                 army.Defeated = true;
+                Testing.SimCoverage.Defeated(w);
                 for (int k = 0; k < u.AliveCount; k++)
                 {
                     int i = u.AliveList[k];
@@ -103,6 +104,7 @@ public static class CleanupSystem
     {
         if ((uint)army >= (uint)w.Armies.Length) return;
         w.Armies[army].Defeated = true;
+        Testing.SimCoverage.Defeated(w);
         var u = w.Units;
         for (int k = 0; k < u.Capacity; k++)
             if (u.Alive[k] && u.Army[k] == army) w.KillUnit(k, UnitHandle.None);

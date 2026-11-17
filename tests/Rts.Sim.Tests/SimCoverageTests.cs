@@ -95,6 +95,19 @@ public class SimCoverageTests
     }
 
     [Fact]
+    public void PingsAndDefeatsAreCounted()
+    {
+        var sim = TestUtil.NewSkirmish();
+        var w = sim.World;
+        sim.Step([new MapPingCommand(0, PingKind.Alert, new Vector2(50, 50))]);
+        Assert.Equal(1, Ev(w, CoverageEvent.PingPlaced));
+        sim.Step([new SelfDestructCommand(1, [w.Armies[1].Commander])]);
+        for (int t = 0; t < 5; t++) sim.Step();
+        Assert.Equal(1, Ev(w, CoverageEvent.ArmyDefeated));
+        Assert.Equal(1, Ev(w, CoverageEvent.VictoryAssassination)); // default rule
+    }
+
+    [Fact]
     public void CoverageIsNeitherSavedNorHashed()
     {
         var sim = TestUtil.NewSkirmish();
