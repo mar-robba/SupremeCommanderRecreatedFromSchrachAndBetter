@@ -46,6 +46,7 @@ src/Rts.Client/UI/OverchargeButton.cs: OverchargeButton -- Glyph and tooltip of 
 src/Rts.Client/UI/PingMarkers.cs: PingMarkers -- (7b) Draws the snapshot's map pings (already only the viewer's team, all of them for observers / replays) on the map (screen-space glyph at the ground point:
 src/Rts.Client/UI/ResourceBar.cs: ResourceBar -- Top resource bar (SupCom-style):
 src/Rts.Client/UI/StrategicHud.cs: StrategicHud -- Strategic HUD:
+src/Rts.Client/UI/TeamPalette.cs: DotMark{Circle Square Diamond Triangle}, TeamPalette -- (I5) Shape of a unit dot on the minimap with the colour-blind palette:
 src/Rts.Client/UI/TechDemo.cs: TechDemo -- --tech-demo:
 src/Rts.Client/UI/TeleportButton.cs: TeleportButton -- Glyph and tooltip of the Teleport order button (OrdersPanel, state from TeleportInput.State):
 src/Rts.Client/UI/TeleportHud.cs: TeleportHud -- Personal Teleporter overlay (TeleportInput):

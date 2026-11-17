@@ -129,7 +129,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   `--select everything` = units + structures. These run in `UI/UiStartup.cs` (built from `ClientOptions`, `Update`
   once per frame before input): `--select`, `--ui-demo` (a small base via `DebugSpawnCommand`), `--ui-place`, `--mouse`.
 
-## Interface look: font, HUD layout, frames, faction skins (I5, client only: `UI/Ui.cs`, `UI/Ui.Frame.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`, `UI/UiSkin.cs`)
+## Interface look: font, HUD layout, frames, faction skins (I5, client only: `UI/Ui.cs`, `UI/Ui.Frame.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`, `UI/UiSkin.cs`, `UI/TeamPalette.cs`)
 - `UI/Ui` is the immediate-mode toolkit every HUD panel and menu draws with: scale (`Ui.S` = `UiLayout.AutoScale`
   (min(w/1280, h/720) clamped 0.75..2.5) × `Ui.UserScale` (settings "UI scale" 0.8..1.5); `Ui.P(px)` / `Ui.F(px)` =
   scaled pixels / font size), colours, text, panels, buttons, bars, tooltips.
@@ -168,6 +168,11 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   Who calls `Use`: `GameSession` (the local army's `Army.Faction`; observers = default), `SkirmishSetupScreen.Frame`
   (the human slot's faction), `AppHost` (`--faction`, until a setup screen picks one). UEF = steel blue / white
   brackets, Cybran = red on black, angular.
+- Team colours: `UI/TeamPalette` (pure, `TeamPaletteTests`): `ArmyColor(palette, army, lobbyColour)` = the lobby colour
+  (`Lobby`) or army i's colour of an Okabe-Ito palette of 8 (`ColourBlind`, black → light grey); `MarkOf(army, team)` =
+  the minimap dot shape (`DotMark`: allies share one). The test asserts a minimum pairwise CIE Lab ΔE76 of 12 for normal
+  vision and under simulated deuteranopia / protanopia (Machado 2009, severity 1, linear sRGB): measured 26.4 / 14.6 /
+  20.7. Client only, never sent to the sim.
 - Settings (Gameplay tab): "HUD layout", "HUD centre band", "Shown panels" (`AppSettings.HudLayout`, `HudCentreBand`,
   `HudHide`); CLI `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=X`
   (`UiLayout.ApplySpec`, applied over the saved settings for that run by `GraphicsSettings.HudCli`).
