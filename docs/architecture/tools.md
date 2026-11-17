@@ -1,7 +1,7 @@
 # Tools: Rts.Bench
 
 `tools/Rts.Bench` is the headless console tool: benchmark, AI matches, unit duels, multiplayer self-test, replay
-check, save timings, map export. It references Rts.Sim and Rts.Net, never the client. Commands and their options are
+check, save timings, map export, mechanic coverage. It references Rts.Sim and Rts.Net, never the client. Commands and their options are
 in CLAUDE.md "Commands"; how to read the numbers is in [DEV_GUIDE.md](../DEV_GUIDE.md) and
 [AI_TUNING.md](../AI_TUNING.md).
 
