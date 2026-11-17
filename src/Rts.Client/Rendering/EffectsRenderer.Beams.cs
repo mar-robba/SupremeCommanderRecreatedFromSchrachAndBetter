@@ -97,7 +97,7 @@ public sealed partial class EffectsRenderer
             var col = WorkColor(d.Mode, false);
             float flick = 0.8f + 0.2f * MathF.Sin(t * 31f + i * 1.7f);
             _proj.Billboard(d.Pos - new Vector3(0, 0.02f, 0), 0.5f * zs, 0, fv.CamRight, fv.CamUp, ToColor(new Vector4(0.55f, 0.8f, 1f, 0.55f * flick)), PShape.Glow, 0);
-            if (d.Working) DrawWorkBeam(d.Pos + new Vector3(0, -0.01f, 0), d.Job, col, 0.07f * zs, t + i * 0.43f, fv);
+            if (d.Working) DrawWorkBeam(d.Pos + new Vector3(0, -0.01f, 0), d.Job, col, 0.09f * zs, t + i * 0.43f, fv);
         }
 
         for (int i = _shotBeams.Count - 1; i >= 0; i--)
@@ -159,7 +159,7 @@ public sealed partial class EffectsRenderer
         float len = d.Length();
         if (len < 0.05f || !fv.SphereVisible((a + b) * 0.5f, len * 0.5f + 2f)) return;
         var dir = d / len;
-        float f = fade * fade * (3 - 2 * fade), wide = 0.6f + 0.4f * fade;
+        float f = MathF.Min(1f, fade * 1.6f), wide = 0.6f + 0.4f * fade; // full for the first ~40%, then fading
         var glow = ToColor(ShotGlow with { W = 0.45f * f });
         var core = ToColor(new Vector4(0.92f, 0.98f, 1f, 0.95f * f));
         _proj.Streak(b, dir, len, 1.3f * zs * wide, fv.CamPos, glow, PShape.Streak, 0);

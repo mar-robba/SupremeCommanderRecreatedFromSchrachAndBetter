@@ -12,6 +12,8 @@ namespace Rts.Client.Rendering;
 public sealed unsafe partial class UnitRenderer
 {
     private UnitModel? _droneModel;
+    /// <summary>Drone mesh scale: the true size (0.56 wide, on 0.57 pads) reads as a speck from the game camera.</summary>
+    private const float DroneScale = 1.4f;
 
     /// <summary>Kennel drone flight state (set by GameSession from <see cref="EffectsRenderer.Drones"/>; null = no drones).</summary>
     public StationDrones? Drones;
@@ -30,8 +32,9 @@ public sealed unsafe partial class UnitRenderer
             var fwd = new Vector3(MathF.Cos(d.Heading), 0, MathF.Sin(d.Heading));
             var x = new Vector3(MathF.Sin(d.Heading), 0, -MathF.Cos(d.Heading)); // model +X (see AddUnit)
             float c = MathF.Cos(d.Tilt), s = MathF.Sin(d.Tilt);
-            var z = fwd * c - Vector3.UnitY * s; // nose down
-            var y = Vector3.UnitY * c + fwd * s;
+            var z = (fwd * c - Vector3.UnitY * s) * DroneScale; // nose down
+            var y = (Vector3.UnitY * c + fwd * s) * DroneScale;
+            x *= DroneScale;
             _droneModel.Body.Add(new Matrix4x4(x.X, x.Y, x.Z, 0, y.X, y.Y, y.Z, 0, z.X, z.Y, z.Z, 0, d.Pos.X, d.Pos.Y, d.Pos.Z, 1), col);
         }
     }
