@@ -2184,8 +2184,14 @@ uef_t2_heavy_tank --studio-views 120:62:7.5:0:-0.6`; in a battle: `--scene exper
 `MeshBuilderSkinTests` (skinned faces, edge distances, fan split).
 
 **Numbers:** 3,266 lines added in `src tests tools data` (876 of them the library catalogue and shortlist), the
-atlas 5.7 MB. No sim change: reference values unchanged (merge checks below). Cost: see the token ledger, purpose
-"Sessione straordinaria del proprietario: Fatboy estetico".
+atlas 5.7 MB. No sim change: reference values unchanged. Cost (token ledger, purpose "Sessione
+straordinaria del proprietario: Fatboy estetico"): about 51 $, 131 M tokens in 700 calls (four main sessions, two
+sub-agents), 15.7 $ per 1000 lines.
+
+**Merged 2026-11-17 20:44** (20a4668, closing commit 25967f2). Merge checks on main: build 0 errors; tests 736 sim +
+412 client (+5: `FatboyModelTests` 2, `MeshBuilderSkinTests` 3) + 50 net green; `ai 30 256 42 hard,normal` = "WINNER:
+Player (Hard) after 16:01", hash 61AE673CA9D40932; bench `2000 300` hash 8D1F3FF9B803937D (both unchanged); studio
+screenshot of the Fatboy correct.
 
 ## Engine area docs: history moved out by (E14)
 
