@@ -106,7 +106,7 @@ def lit(ch, alpha):
     n = np.dstack([-gx, -gy, np.ones_like(G)])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     sh = np.clip(n @ np.array([-0.5, -0.6, 0.62]) / 0.98, 0, 1) * 0.85 + 0.15
-    base = np.dstack([0.42, 0.46, 0.5] * np.ones((1, 1, 3)) + np.zeros_like(R)[..., None])
+    base = np.broadcast_to(np.array([0.42, 0.46, 0.5], np.float32), R.shape + (3,))
     col = base * (2 * R)[..., None]
     if alpha == "wear":
         col = col * (1 - A[..., None]) + np.array([0.7, 0.7, 0.72]) * (2 * R)[..., None] * A[..., None]
