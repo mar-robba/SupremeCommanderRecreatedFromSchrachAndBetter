@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-17 04:00 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-17 04:20 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -72,50 +72,32 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-17 03:40, orchestrator session 024aa435 on Opus 5.5). **Owner's rule of 2026-11-16 23:58**
-("poi non devi più riavviarti se finisce la sessione prossima"): the two timers covered only the usage window
-03:10 → about 08:10; when it ends, no timer, no restart: the work goes on only when the owner says "continua".
-- **Wave 12 is complete**: (12b-2) merged at ed4545d, merge checks green (values in the header), report in HISTORY
-  "Wave 12", three LESSONS entries, fragmentation row, 2,742 lines in `purposes.json`, worktree and branch removed.
-- **Wave 13 of [ROADMAP2.md](ROADMAP2.md) has started** (the plan starts it when wave 12 is closed; the owner read the
-  plan and answered its questions on 2026-11-16): the pair **E14 ∥ U2** (ROADMAP2 "Wave 13"). Ready prompts, in
-  `.claude/prompts/` (gitignored): `rules-wave13.md` (the rules block every wave 13 prompt points to),
-  `13-E14-pieces.md` (E14 in 4 pieces, one fresh agent each, Opus 5.5 effort high: split of the hot shared files →
-  SPLIT DONE, no undocumented file → INDEX DONE, pathing / map / multiplayer by system → DOCS 1 DONE, persistence /
-  core / tools + LESSONS → DEV_GUIDE + finish), `13-U2.md` (one module agent, Opus 5.5 xhigh; on CHECKPOINT a fresh
-  agent with the same prompt + "continue from the handoff note"). Agents, worktrees: the line below.
-- **Nothing is running** (04:00; the owner asked for a /clear at 217k: "fai finire questi due agenti poi prepara un
-  handoff"). **Next actions on "continua", both can run together (2 agents):**
-  1. **(E14) piece 2** (no undocumented file, 53 files left): worktree `.claude/worktrees/agent-ab5776592587107e0`
-     (branch `worktree-agent-ab5776592587107e0`, head 5284803, clean). Piece 1 = SPLIT DONE: SimSnapshot in 8
-     partials, SnapshotWriter in 4, GameApp → GameApp / .Demo / .Overlays + `ClientOptions.cs` / `.Parse` / `.Scenes`,
-     GameSession → .Scenes / .Input / .Frame; DEV_GUIDE "Where new code goes"; all values identical to main. Start a
-     fresh agent with HEADER + PIECE 2 of `.claude/prompts/13-E14-pieces.md` (`<WT>` = the absolute worktree path, NO
-     isolation flag, Opus 5.5 effort high, new CTX-TAG); then pieces 3 and 4 the same way.
-  2. **(U2) finish**: worktree `.claude/worktrees/agent-a1435683422f3c674` (branch
-     `worktree-agent-a1435683422f3c674`, clean, about 80 % done: CSV of 215 FAF rows, `SupComId` in 180 blueprints,
-     fidelity.py reproducing the audit, BalanceSheetTests green with 32 exceptions; left: factions.md / tools.md lines,
-     the suites, the Release values, final commit, report). Start a fresh agent with
-     `.claude/prompts/13-U2-finish.md` (fill `<TAG>`; NO isolation flag, Opus 5.5 effort high). When its report is in:
-     merge it (below).
-  Watcher: `python3 -I tools/agents/agent_ctx.py --watch 165000` in the background (U2 finish has a 150k cap: add
-  `<its id>=135000`).
-- **After the pair**: A1 ∥ V1 (both need E14), then A3 ∥ I5, then A2 ∥ A4; never V1 with I5, nothing with E14 open on
-  the split files. A brief = the module's section in its `docs/roadmap2/track-*.md` file + ROADMAP2 section 8 +
-  `rules-wave13.md`; a new purpose tag also needs its rows in `tools/token-ledger/purposes.json` (`aree`, `onde`).
+**ON RESUME** (2026-11-17 04:20, orchestrator session 80b23583 on Opus 5.5, after the owner's "continua"). **Owner's
+rule of 2026-11-16 23:58**: when a usage window ends, no timer, no restart: the work goes on only when the owner says
+"continua".
+- **First pair of wave 13 merged**: (U2) at 201ce68, (E14) at d2c6d68 (4 pieces, none CHECKPOINTed); merge checks
+  green, values unchanged (header); reports in HISTORY "Wave 13 of Roadmap 2", worktrees and branches removed. E14
+  already added `BlueprintFieldUseTests` (A1's "Also" bullet). Reports and notes kept in `.claude/prompts/13-*-report.md`.
+- **Running (04:18): the pair A1 ∥ V1**, one module agent each (Opus 5.5 xhigh, cap 200k, CHECKPOINT 165k), rules block
+  `.claude/prompts/rules-wave13b.md`, prompts `13-A1.md` / `13-V1.md` (placeholders `<TAG>`, `<WHO>`, `<WT>`):
+  (A1) worktree `.claude/worktrees/agent-a20d29e7dc73f5e90` (CTX-TAG `w13a1-80b2-k4d8`), (V1) worktree
+  `.claude/worktrees/agent-a44a3369d897d112a` (CTX-TAG `w13v1-80b2-m7q2`). On a CHECKPOINT or a cut: a fresh agent in
+  the same worktree (absolute path as `<WT>`, NO isolation flag, `<WHO>` = "You continue this module from the handoff
+  note in <WT>; start every Bash command with `cd <WT> && ...`"), new CTX-TAG, Opus 5.5 effort high or xhigh.
+- **After the pair**: A3 ∥ I5 (I5 needs V1's shader files), then A2 ∥ A4; never V1 with I5. A brief = the module's
+  section in its `docs/roadmap2/track-*.md` file + ROADMAP2 section 8 + the rules block; a new purpose tag also needs
+  its rows in `tools/token-ledger/purposes.json` (`aree`, `onde`).
 - **Merging a module** (WORKFLOW "Lifecycle of a wave" steps 6-7): `python3 -I tools/arch/arch.py review main
   <branch>` and the doc diffs; `git merge --no-ff <branch>` (`Merge (<module>) <title> [<purpose>]`); `bash
-  tools/agents/merge-check.sh <log> <screenshot args>` in the background; the report into HISTORY (a new "Wave 13"
-  section), LESSONS entries from "Design errors found", a fragmentation row in WORKFLOW, the lines into
-  `purposes.json` `righe` + `ledger.py update`, the module marked ✅ in its ROADMAP2 wave table and in "Waves at a
-  glance", the header values, `git worktree remove` + `git branch -d`, commit. E14 and U2 must leave every reference
-  value unchanged.
+  tools/agents/merge-check.sh <log> <screenshot args>` in the background; the report into HISTORY "Wave 13 of Roadmap
+  2" (before the last section "Engine area docs: history moved out by (E14)", which stays last), LESSONS entries from
+  "Design errors found", a fragmentation row in WORKFLOW, the lines into `purposes.json` `righe` + `ledger.py update`,
+  the module marked ✅ in its ROADMAP2 wave table and in "Waves at a glance", the header values, `git worktree remove`
+  + `git branch -d`, commit. A1 and V1 must leave every reference value unchanged.
 - **This account's usage window is small** (`CLAUDE_CONFIG_DIR=~/.claude-nemcla`; transcripts in
   `~/.claude-nemcla/projects/-run-media-marco-RTS/`): a window holds 30-40 minutes of two agents; an agent cut by the
-  limit at about 110k was resumed by one SendMessage and lost nothing (12b-2, twice). Every prompt says "WIP commit +
-  note lines after each step". Watcher: `python3 -I tools/agents/agent_ctx.py --watch 165000` in the background
-  (stop it with `pkill -f "^python3 -I tools/agents/agent_ctx.py --watch"`: an unanchored pattern also kills the
-  shell that starts the new one).
+  limit was resumed by one SendMessage and lost nothing (12b-2, twice). Watcher: `python3 -I tools/agents/agent_ctx.py
+  --watch 165000` in the background (stop it with `pkill -f "^python3 -I tools/agents/agent_ctx.py --watch"`).
 
 **ON RESUME** (2026-11-15 19:20, orchestrator session db86c7ec on Opus 5.5, after a /clear of f93d37c2):
 - **The owner stopped for the day** ("finisci il lavoro soltanto di questi due agenti e poi per oggi basta", 19:06):
