@@ -25,7 +25,7 @@ public enum CoverageEvent : ushort
     ReclaimedWreck,
     /// <summary>A reclaim finished on a tree / rock prop.</summary>
     ReclaimedProp,
-    /// <summary>An engineer added build progress to another builder's target (assist).</summary>
+    /// <summary>A builder spent a tick guard-assisting an ally (ConstructionSystem guard-assist; per tick).</summary>
     AssistedBuild,
 
     // ---- combat ----
@@ -49,7 +49,7 @@ public enum CoverageEvent : ushort
     EmpStun,
     /// <summary>A death blast went off (experimental / commander).</summary>
     DeathBlast,
-    /// <summary>An experimental crushed a unit under it.</summary>
+    /// <summary>An experimental crushed a unit under it (ExperimentalSystem; per victim per tick).</summary>
     Crush,
     /// <summary>A unit died (any cause; SimWorld.KillUnit).</summary>
     UnitDied,

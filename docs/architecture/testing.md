@@ -9,7 +9,9 @@ them ([tools.md](tools.md) "Mechanic coverage"); the scenario runner of Roadmap 
   not saved: the per-world table is `[NoSave]` (a loaded game or a replay counts from zero). A hook only increments.
 - **Order-free sums.** Every increment is an `Interlocked` add on a per-world `int` array, so a hook may sit in a
   `Par.For` body and the totals are the same with any thread count. Hooks fire at the moment an event happens
-  (a shot, a hit, a completed order), never per unit per tick (perf budget of the bench `2000 300`: < 1 %).
+  (a shot, a hit, a completed order), never per unit per tick in a parallel loop; per tick only for work that is
+  itself per tick in a sequential system (a builder assisting, an experimental crushing). Perf budget of the bench
+  `2000 300`: < 1 %.
 - **A new mechanic adds its event ids** (ROADMAP2 section 8 rule 1): append values to `CoverageEvent` (append-only:
   reports and the gate lists name them), hook each with one line where the mechanic does its work, add a test that
   spawns, acts and asserts the counter (`SimCoverageTests`), and list the new keys in exactly one of the gate lists.

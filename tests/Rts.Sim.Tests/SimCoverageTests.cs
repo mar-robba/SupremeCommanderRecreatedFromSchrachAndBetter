@@ -76,6 +76,25 @@ public class SimCoverageTests
     }
 
     [Fact]
+    public void CombatShotsHitsAndKillsAreCounted()
+    {
+        var sim = TestUtil.NewSkirmish();
+        var w = sim.World;
+        var cov = SimCoverage.Of(w);
+        var p = EconomyTestUtil.FindSite(w, "uef_t1_power_generator", EconomyTestUtil.CommanderPos(w), 30, 60);
+        var a = TestUtil.Spawn(sim, "uef_t1_tank", 0, p);
+        var b = TestUtil.Spawn(sim, "uef_t1_engineer", 1, p + new Vector2(8, 0));
+        sim.Step([new IssueOrderCommand(0, [a], Order.AttackUnit(b), false)]);
+        for (int t = 0; t < 600 && w.Units.IsActive(b); t++) sim.Step();
+        Assert.False(w.Units.IsActive(b));
+        int fired = Ev(w, CoverageEvent.FiredDirect) + Ev(w, CoverageEvent.FiredBallistic) + Ev(w, CoverageEvent.FiredBeam) + Ev(w, CoverageEvent.FiredHoming);
+        Assert.True(fired >= 1);
+        Assert.True(Ev(w, CoverageEvent.HitUnit) + Ev(w, CoverageEvent.HitGround) >= 1);
+        Assert.Equal(1, cov.Kills[w.Units.Bp[a.Index]]);
+        Assert.Equal(1, cov.OrdersIssued[(int)OrderType.Attack]);
+    }
+
+    [Fact]
     public void CoverageIsNeitherSavedNorHashed()
     {
         var sim = TestUtil.NewSkirmish();

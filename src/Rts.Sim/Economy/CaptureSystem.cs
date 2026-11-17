@@ -89,6 +89,7 @@ public static class CaptureSystem
     {
         var u = w.Units;
         if (!UnitTransfer.Transfer(w, t, army)) return;
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.UnitCaptured);
         var bp = w.BpOf(t);
         w.Events.Effects.Add(new EffectEvent
         {

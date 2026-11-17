@@ -83,6 +83,31 @@ public sealed class SimCoverage
         if (e != (CoverageEvent)ushort.MaxValue) Hit(w, e);
     }
 
+    /// <summary>WeaponSystem.Emit (sequential merge of the shots): the weapon kind fired, and an Overcharge shot.</summary>
+    internal static void Shot(SimWorld w, int bp, int weapon, bool overcharge)
+    {
+        var ws = CombatState.Of(w).Catalog.Units[bp].Weapons;
+        if ((uint)weapon < (uint)ws.Length) Fired(w, ws[weapon].Kind);
+        if (overcharge) Hit(w, CoverageEvent.OverchargeShot);
+    }
+
+    /// <summary>ProjectileSystem.Apply (sequential): how a projectile ended: unit, wall, ground, shield; torpedo hits.</summary>
+    internal static void Impact(SimWorld w, in ProjectileImpact imp)
+    {
+        var cat = CombatState.Of(w).Catalog;
+        switch (imp.Kind)
+        {
+            case ImpactKind.Shield: Hit(w, CoverageEvent.HitShield); break;
+            case ImpactKind.Ground: Hit(w, CoverageEvent.HitGround); break;
+            case ImpactKind.Unit when imp.Unit >= 0 && w.Units.IsActive(imp.Unit):
+                Hit(w, cat.Units[w.Units.Bp[imp.Unit]].IsWall ? CoverageEvent.HitWall : CoverageEvent.HitUnit);
+                var ws = cat.Units[w.Projectiles.SourceBp[imp.Projectile]].Weapons;
+                int wi = w.Projectiles.WeaponIndex[imp.Projectile];
+                if ((uint)wi < (uint)ws.Length && ws[wi].Kind == WeaponKind.Torpedo) Hit(w, CoverageEvent.TorpedoHit);
+                break;
+        }
+    }
+
     /// <summary>ConstructionSystem.CompleteUnit: one unit of blueprint <paramref name="bp"/> finished.</summary>
     public static void Completed(SimWorld w, int bp)
     {

@@ -230,6 +230,7 @@ public static class ProjectileSystem
     {
         var P = w.Projectiles;
         int p = imp.Projectile;
+        Testing.SimCoverage.Impact(w, imp);
         switch (imp.Kind)
         {
             case ImpactKind.Expire: return true;

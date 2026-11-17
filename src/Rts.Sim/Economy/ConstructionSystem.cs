@@ -318,6 +318,7 @@ public static class ConstructionSystem
             {
                 EmitReclaim(w, u.Pos[t], u.Elevation[t], HalfSize(tbp), u.Army[i], tbp.Index);
                 RemoveUnitSilently(w, t);
+                Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ReclaimedUnit);
                 Finish(w, i, q);
             }
             return;
@@ -335,7 +336,8 @@ public static class ConstructionSystem
             o.State = 1;
         }
         if (!props.IsActive(o.Spawned)) { Finish(w, i, q); return; }
-        if (ReclaimProp(w, i, bp, o.Spawned.Index) == PropReclaim.Done) Finish(w, i, q);
+        var reclaimKind = props.Kind[o.Spawned.Index];
+        if (ReclaimProp(w, i, bp, o.Spawned.Index) == PropReclaim.Done) { Testing.SimCoverage.Hit(w, reclaimKind == PropKind.Wreck ? Testing.CoverageEvent.ReclaimedWreck : Testing.CoverageEvent.ReclaimedProp); Finish(w, i, q); }
     }
 
     internal enum PropReclaim : byte { Moving, Draining, Done }
@@ -397,6 +399,7 @@ public static class ConstructionSystem
         var u = w.Units;
         var g = o.Target;
         if (!u.IsActive(g) || g.Index == i || !w.IsAlly(u.Army[i], u.Army[g.Index])) { Idle(w, i); return; }
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.AssistedBuild);
         g = AssistChain.Root(w, g, i); // assisting an assister = assisting the root of the chain
         int t = g.Index;
         var tbp = w.BpOf(t);

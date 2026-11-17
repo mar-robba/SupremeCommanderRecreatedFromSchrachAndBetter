@@ -345,6 +345,7 @@ public static class WeaponSystem
     /// <summary>Sequential: turns a shot request into a projectile (or instant beam damage) plus effects.</summary>
     private static void Emit(SimWorld w, in ShotRequest shot)
     {
+        Testing.SimCoverage.Shot(w, shot.Bp, shot.Weapon, shot.Flash && (shot.Flags & ProjectileFlags.Overcharge) != 0);
         if (shot.Flash)
             CombatFx.Add(w, EffectKind.MuzzleFlash, shot.FlashPos, 0.4f + MathF.Min(shot.Damage, 200f) / 250f, shot.Army, shot.Bp, shot.Weapon);
         if (shot.Flash && (shot.Flags & ProjectileFlags.Overcharge) != 0)
