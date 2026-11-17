@@ -19,7 +19,11 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   `UnitRenderer` (GPU-instanced procedural models from `UnitModels`/`MeshBuilder`, one draw per blueprint mesh,
   team color per instance, turrets, construction holograms, sun `ShadowMap`), `EffectsRenderer` (projectiles +
   pooled `ParticleSystem` for `EffectEvent`s, `QuadBatch` quads), `IconRenderer` + `IconAtlas` (procedural
-  strategic icons, crossfade with meshes), `Shaders` (GLSL 330 sources, `Atmosphere` lighting/haze),
+  strategic icons, crossfade with meshes), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
+  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`;
+  `ShaderSource.Assemble` puts `#version 330` first and resolves `#include common|shadow|fogofwar|terrainshadow` lines, each
+  chunk once; new shaders use it, older renderers still prepend `"#version 330\n" + Shaders.CommonFs`), `ShaderProgram`
+  (uniform cache), `Atmosphere` (lighting/haze, `Rendering/Shaders/Atmosphere.cs`),
   `FrameView` (per-frame matrices, frustum culling), `PerfOverlay` (frame time, F8).
   Unit model vertex colors: rgb = albedo, alpha = material tag (255 metal, 0 team color, 128 glow).
   Debug: `--gallery` (all shapes), `--fxtest`/F9 (fake battle effects), F10 (explosion), `--stress N`.
