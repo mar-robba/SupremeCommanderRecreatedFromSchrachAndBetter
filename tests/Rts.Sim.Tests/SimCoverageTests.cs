@@ -108,6 +108,43 @@ public class SimCoverageTests
     }
 
     [Fact]
+    public void StrategicMissilesAndShieldsAreCounted()
+    {
+        var sim = CombatWorld.Flat(size: 256);
+        var w = sim.World;
+        // Shield: a spawned (complete) generator is up; one big hit is absorbed and collapses it.
+        var gen = CombatWorld.Spawn(sim, "uef_t2_shield_generator", 0, 64, 200);
+        Assert.True(Strategic.ShieldSystem.Damage(w, gen.Index, TestUtil.Db["uef_t2_shield_generator"].Shield!.MaxHealth + 10, new Vector3(64, 20, 200), 0, 0));
+        Assert.Equal(1, Ev(w, CoverageEvent.ShieldAbsorbed));
+        Assert.Equal(1, Ev(w, CoverageEvent.ShieldCollapsed));
+        // Tactical missile launched and shot down by a TMD; the launcher then builds its next missile.
+        var tml = CombatWorld.Spawn(sim, "uef_t2_tactical_missile_launcher", 0, 40, 40);
+        var pd = CombatWorld.Spawn(sim, "uef_t1_point_defense", 1, 180, 120);
+        CombatWorld.Spawn(sim, "uef_t2_tactical_missile_defense", 1, 176, 116);
+        CombatWorld.Spawn(sim, "uef_t1_mass_storage", 0, 20, 100);
+        CombatWorld.Spawn(sim, "uef_t1_energy_storage", 0, 248, 6);
+        for (int k = 0; k < 4; k++) CombatWorld.Spawn(sim, "uef_t1_power_generator", 0, 6 + k * 2.5f, 6);
+        w.Armies[0].Eco.Mass = 500;
+        w.Armies[0].Eco.Energy = 5000;
+        sim.Step();
+        Strategic.SiloSystem.SetStock(w, tml.Index, 1);
+        sim.Step([new IssueOrderCommand(0, [tml], Order.LaunchAt(w.Units.Pos[pd.Index]), false)]);
+        for (int t = 0; t < 300; t++) sim.Step();
+        Assert.Equal(1, Ev(w, CoverageEvent.MissileLaunched));
+        Assert.Equal(1, Ev(w, CoverageEvent.MissileIntercepted));
+        Assert.True(Ev(w, CoverageEvent.SiloMissileBuilt) >= 1);
+        Assert.Equal(0, Ev(w, CoverageEvent.MissileDetonated));
+        // A strategic missile detonates.
+        var silo = CombatWorld.Spawn(sim, "uef_t3_strategic_missile_launcher", 0, 30, 220);
+        sim.Step();
+        Strategic.SiloSystem.SetStock(w, silo.Index, 1);
+        sim.Step([new IssueOrderCommand(0, [silo], Order.LaunchAt(new Vector2(200, 220)), false)]);
+        for (int t = 0; t < 900 && Ev(w, CoverageEvent.MissileDetonated) == 0; t++) sim.Step();
+        Assert.Equal(1, Ev(w, CoverageEvent.MissileDetonated));
+        Assert.Equal(2, Ev(w, CoverageEvent.MissileLaunched));
+    }
+
+    [Fact]
     public void CoverageIsNeitherSavedNorHashed()
     {
         var sim = TestUtil.NewSkirmish();

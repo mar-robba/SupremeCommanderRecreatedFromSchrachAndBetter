@@ -99,6 +99,7 @@ public sealed class SimCoverage
         {
             case ImpactKind.Shield: Hit(w, CoverageEvent.HitShield); break;
             case ImpactKind.Ground: Hit(w, CoverageEvent.HitGround); break;
+            case ImpactKind.Detonation: Hit(w, CoverageEvent.MissileDetonated); break;
             case ImpactKind.Unit when imp.Unit >= 0 && w.Units.IsActive(imp.Unit):
                 Hit(w, cat.Units[w.Units.Bp[imp.Unit]].IsWall ? CoverageEvent.HitWall : CoverageEvent.HitUnit);
                 var ws = cat.Units[w.Projectiles.SourceBp[imp.Projectile]].Weapons;

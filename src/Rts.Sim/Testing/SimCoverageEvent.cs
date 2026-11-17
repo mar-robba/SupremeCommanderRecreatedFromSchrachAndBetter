@@ -55,17 +55,17 @@ public enum CoverageEvent : ushort
     UnitDied,
 
     // ---- strategic ----
-    /// <summary>A silo finished a missile into its stockpile.</summary>
+    /// <summary>A silo finished a missile into its stockpile (SiloSystem.Update; not the sandbox's instant stockpile).</summary>
     SiloMissileBuilt,
-    /// <summary>A silo launched a missile.</summary>
+    /// <summary>A silo launched a missile (SiloSystem.Update, Launch order).</summary>
     MissileLaunched,
-    /// <summary>Missile defense shot a missile down.</summary>
+    /// <summary>Missile defense shot a missile down (MissileSystem.ApplyIntercept).</summary>
     MissileIntercepted,
-    /// <summary>A strategic missile detonated.</summary>
+    /// <summary>A strategic missile detonated (ProjectileSystem.Apply, impact kind Detonation).</summary>
     MissileDetonated,
-    /// <summary>A shield absorbed damage.</summary>
+    /// <summary>A shield absorbed damage (ShieldSystem.Damage: a projectile, a beam, a test).</summary>
     ShieldAbsorbed,
-    /// <summary>A shield collapsed (health 0).</summary>
+    /// <summary>A shield collapsed (ShieldSystem.Collapse: health 0, no power, a nuke).</summary>
     ShieldCollapsed,
 
     // ---- transport ----
