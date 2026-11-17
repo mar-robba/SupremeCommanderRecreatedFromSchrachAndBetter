@@ -2049,3 +2049,16 @@ The section headings carried the wave that built each part: "Maps in multiplayer
 - (Rejoin) Protocol 7 (`Wire/Messages.cs`): `MsgType` RejoinStart=34 (capture tick, as-player flag, `RejoinTable`), RejoinChunk=35,
   RejoinStatus=36 (`RejoinStatusKind` Receiving / Loaded + hash / CaughtUp / Failed), Rejoin=37 (kind 1 Return, 2 DefeatAt,
   3 RunTo; turn player, tick). A Drop with action byte 255 = a grace drop (no sim command).
+
+### persistence.md
+
+The section headings carried the wave that built each part: "Save/load & replays (`Rts.Sim/Persistence`)" and "Save
+migration (11a-2: files `Persistence/SaveLayout.cs`, `SaveMigrationCodecs.cs`, `SaveBlueprintIndices.cs`,
+`WorldState.cs`)"; the autosave bullet began "Autosave (wave 7a, `Rts.Client/Persistence/Autosave.cs`, ...)", the math
+version "(`GameInfo.MathVersion`, 10a-1)", the container paragraph ended "The payload's field layouts are migrated per
+type (11a-2, next section)", the fast path read "at today's speed" and the older saves "(state format 1, before
+11a-2)". The last bullet of "Save migration":
+- **Proof.** `SaveLayoutMigrationTests` (synthetic old/new types through a temporary rename), `SaveBlueprintMigrationTests`
+  (reordered / removed / changed blueprints on the rich scenario), `SaveFixtureTests` (a real save of 2026-11-13,
+  written before 11a-1, loads and plays 200 ticks after 11a-1 changed `Pathfinding` and 11 blueprints).
+  Its load needed an `ISaveMigrated` hook: a new version field takes its initializer's value on an old save (`PathService.NavFormat`).
