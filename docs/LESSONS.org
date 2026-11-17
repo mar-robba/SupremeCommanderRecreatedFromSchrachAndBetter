@@ -447,6 +447,55 @@ e ogni scopo.
   protocollo, cosa è permesso in rete) cerca il vecchio valore nei docs con ~grep~, perché il controllo non lo fa;
   le riscritture per sistema delle aree ancora scritte per onde trovano questi errori a basso costo.
 
+** Un tone map da film su colori tarati a schermo
+- Errore: (V1) ha messo il tone map ACES sulla scena HDR. Tutti i colori del gioco erano stati tarati a occhio in
+  LDR, senza tone map: ACES li ha ricolorati tutti, più chiari e più gialli, anche dove nulla brilla.
+- Soluzione: un tone map che è l'identità sotto un ginocchio e comprime solo le luci forti (405be26); la media RGB
+  della scena demo è rimasta quella di prima (76.4/91.8/54.6 → 76.0/91.3/54.1). Lezione: una pipeline nuova su
+  contenuti già tarati deve lasciare uguali i pixel che non cambiano; si confrontano le medie prima/dopo.
+
+** Gli overlay 3D dopo la composizione costano una copia della profondità
+- Errore: (V1) disegnava cerchi di selezione, anteprime e strumenti 3D dopo il composite HDR, sul framebuffer della
+  finestra: serviva la profondità della scena, quindi un blit della profondità MSAA (+0,5 ms a 1080p).
+- Soluzione: gli overlay 3D vanno nel passo della scena, prima della composizione (405be26). Lezione: in una
+  pipeline a passi, tutto ciò che usa la profondità della scena si disegna dentro il passo della scena.
+
+** La luce lineare solo nella composizione
+- Errore: (V1) i passi disegnati con lo shader di default di raylib (overlay, linee, particelle semplici) non
+  possono lavorare in luce lineare, quindi la scena resta in spazio sRGB e solo la composizione è lineare.
+- Soluzione: aperto, scritto in rendering.md "Frame pipeline"; un passo futuro (V3 / V5) che vuole luce lineare
+  vera deve prima togliere lo shader di default da quegli overlay.
+
+** Contare un ordine per comando e per unità
+- Errore: (A1) la copertura conta un ordine dato una volta per comando, e uno finito una volta per unità: dieci
+  carri con un ordine di movimento danno 1 "dato" e 10 "finiti". Prima ancora, "mai costruito" elencava ogni
+  struttura migliorata (fabbriche T2, estrattori), perché contava solo la costruzione finita, non l'upgrade.
+- Soluzione: l'upgrade conta il blueprint di arrivo come costruito (dcf2aec); la differenza tra le due unità di
+  conto è aperta, scritta in testing.md. Lezione: un contatore dice sempre per cosa conta (comando, unità, evento),
+  e due contatori che si confrontano contano la stessa cosa.
+
+** Un modello pieno di dettagli che da lontano è un mattone grigio
+- Errore: (sessione straordinaria del proprietario, Fatboy) sette passate di modellazione hanno aggiunto forme e
+  dettagli guardando i primi piani: da distanza di gioco il Fatboy restava un blocco grigio con due quadrati blu,
+  dettagli tutti della stessa scala (piastrelle, griglie, contenitori, decine di lucine), prua e poppa che si
+  leggevano come facce (griglia + denti a pettine + naso), canne a strisce come molle.
+- Soluzione: una critica da "direttore artistico" fatta da un sub-agente che guarda solo gli screenshot, poi una
+  passata di valori (scafo scuro, ponti medi, torri chiare come punto focale), colore squadra in forme grandi
+  (frecce sui tetti, una fascia sulle minigonne), luci per significato (ciano = armi/scudo/griglia, arancio =
+  calore, giallo = lavoro, solo quattro lampade), meno dettagli piccoli ripetuti; i triangoli sono scesi da 14.100
+  a 11.000 e il modello si legge meglio (branch owner/fatboy-art). Lezione: un modello si giudica prima alla
+  distanza di gioco, con una gerarchia di valori; si tolgono i dettagli ripetuti prima di aggiungerne altri; un
+  occhio esterno sugli screenshot costa poco e trova quello che chi modella non vede più.
+- Seguito: la versione 8 così corretta è stata giudicata dal proprietario "un completo fallimento, indicibilmente
+  brutta", e una versione bianca e liscia è stata scartata subito. La critica aveva migliorato la leggibilità, non il
+  gusto: il dettaglio fatto con tante piccole parti geometriche resta un giocattolo di blocchetti. Secondo tentativo
+  (8ea6819): forma originale a basso dettaglio (circa 1.900 triangoli), brutale e dieselpunk, con il dettaglio
+  stampato sulle superfici (atlante di texture CC0 + generatori nostri, smussi finti, rivetti, sporco, vernice di
+  pericolo nello shader). Il proprietario ha chiuso la sessione senza un giudizio su questo tentativo. Lezione: prima
+  di modellare si fissa con il proprietario la direzione artistica (riferimenti, parole chiave: qui "futuristico ma
+  brutale, dieselpunk") con una o due bozze veloci; il dettaglio fine viene dalle immagini sulle superfici, non da
+  centinaia di pezzi.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

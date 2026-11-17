@@ -31,7 +31,7 @@ public enum Axis { X, Y, Z }
 /// Face winding is fixed automatically using the part centroid, so mirrored/rotated parts are always outward.
 /// Coordinates: model forward +Z, up +Y.
 /// </summary>
-public sealed class MeshBuilder
+public sealed partial class MeshBuilder
 {
     private readonly List<Vector3> _pos = new();
     private readonly List<Vector3> _nrm = new();
@@ -42,6 +42,9 @@ public sealed class MeshBuilder
     public Matrix4x4 Transform = Matrix4x4.Identity;
 
     public int VertexCount => _pos.Count;
+    public int TriangleCount => _idx.Count / 3;
+    /// <summary>The vertices added so far (after <see cref="Transform"/>), e.g. for clearance tests.</summary>
+    public IReadOnlyList<Vector3> Positions => _pos;
 
     // ---------------------------------------------------------------- core
 
@@ -66,6 +69,8 @@ public sealed class MeshBuilder
         n /= len;
         bool flip = Vector3.Dot(n, center - centroid) < 0;
         if (flip) n = -n;
+        var skin = SkinFor(c);
+        if (skin.Layer > 0) { SkinnedFace(pts, c, n, flip, center, skin); return; } // MeshBuilder.Skin.cs
         if (_pos.Count + pts.Length > 65535) throw new InvalidOperationException("mesh too large for 16-bit indices");
         int baseIdx = _pos.Count;
         foreach (var p in pts)
@@ -73,6 +78,7 @@ public sealed class MeshBuilder
             _pos.Add(p);
             _nrm.Add(n);
             _col.Add(c);
+            AddNoSkin();
         }
         for (int i = 1; i + 1 < pts.Length; i++)
         {
@@ -134,6 +140,58 @@ public sealed class MeshBuilder
         var cc = cap ?? side;
         if (capStart) Face(rings[0], cc, centroid);
         if (capEnd) Face(rings[^1], cc, centroid);
+    }
+
+    /// <summary>
+    /// Lofts through arbitrary rings of points (every ring the same count, each a convex polygon, consecutive rings
+    /// joined point to point). <paramref name="sides"/> colours the band from point i to point i+1 of each ring (its
+    /// length is the ring's point count; a single entry colours every band). Faces are turned outward via the part
+    /// centroid, so the solid should be star-shaped round it. Ends are capped (capColor defaults to the first side).
+    /// </summary>
+    public void LoftRings(ReadOnlySpan<Vector3[]> rings, ReadOnlySpan<Color> sides, Color? cap = null, Matrix4x4? xf = null, bool capStart = true, bool capEnd = true)
+    {
+        var m = (xf ?? Matrix4x4.Identity) * Transform;
+        int n = rings[0].Length;
+        var tr = new Vector3[rings.Length][];
+        var centroid = Vector3.Zero;
+        for (int s = 0; s < rings.Length; s++)
+        {
+            if (rings[s].Length != n) throw new ArgumentException("rings differ in point count");
+            tr[s] = new Vector3[n];
+            for (int i = 0; i < n; i++) { tr[s][i] = Vector3.Transform(rings[s][i], m); centroid += tr[s][i]; }
+        }
+        centroid /= rings.Length * n;
+        Span<Vector3> quad = stackalloc Vector3[4];
+        for (int s = 0; s + 1 < rings.Length; s++)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                var col = sides[sides.Length == 1 ? 0 : i];
+                var a = tr[s][i]; var b = tr[s][j]; var c = tr[s + 1][j]; var d = tr[s + 1][i];
+                if (Vector3.DistanceSquared(a, b) < 1e-10f) { quad[0] = a; quad[1] = c; quad[2] = d; Face(quad[..3], col, centroid); }
+                else if (Vector3.DistanceSquared(c, d) < 1e-10f) { quad[0] = a; quad[1] = b; quad[2] = c; Face(quad[..3], col, centroid); }
+                else if (NonPlanar(a, b, c, d))
+                {
+                    // A twisted quad: two flat triangles (an honest facet crease) instead of one bent normal.
+                    quad[0] = a; quad[1] = b; quad[2] = c; Face(quad[..3], col, centroid);
+                    quad[0] = a; quad[1] = c; quad[2] = d; Face(quad[..3], col, centroid);
+                }
+                else { quad[0] = a; quad[1] = b; quad[2] = c; quad[3] = d; Face(quad, col, centroid); }
+            }
+        }
+        var cc = cap ?? sides[0];
+        if (capStart) Face(tr[0], cc, centroid);
+        if (capEnd) Face(tr[^1], cc, centroid);
+    }
+
+    private static bool NonPlanar(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    {
+        var n = Vector3.Cross(b - a, c - a);
+        float len = n.Length();
+        if (len < 1e-9f) return false;
+        float size = MathF.Max((c - a).Length(), (d - b).Length());
+        return MathF.Abs(Vector3.Dot(d - a, n / len)) > 0.004f * size;
     }
 
     // ---------------------------------------------------------------- primitives
@@ -258,6 +316,7 @@ public sealed class MeshBuilder
         var ix = mesh.IndicesAs<ushort>();
         for (int i = 0; i < _pos.Count; i++) { v[i] = _pos[i]; n[i] = _nrm[i]; c[i] = _col[i]; }
         for (int i = 0; i < _idx.Count; i++) ix[i] = _idx[i];
+        UploadSkin(ref mesh); // MeshBuilder.Skin.cs: detail UVs, skin and edge distances, only when a face has a skin
         Raylib.UploadMesh(ref mesh, false);
         return mesh;
     }

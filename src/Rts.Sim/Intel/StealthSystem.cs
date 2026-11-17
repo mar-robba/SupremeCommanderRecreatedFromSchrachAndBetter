@@ -51,6 +51,7 @@ public static class StealthSystem
         fields.Clear();
         var u = w.Units;
         int active = 0;
+        byte seen = 0; // coverage: the stealth kinds active this pass
         for (int k = 0; k < u.AliveCount; k++)
         {
             int i = u.AliveList[k];
@@ -58,6 +59,7 @@ public static class StealthSystem
             if (bits == 0 || !IsPowered(w, i)) continue;
             if (mask[i] == 0) active++;
             mask[i] |= bits;
+            seen |= bits;
             if ((bits & FieldBit) != 0) fields.Add(i);
         }
         if (fields.Count > 0)
@@ -75,6 +77,7 @@ public static class StealthSystem
             }
         }
         s.ActiveCount = active;
+        if (seen != 0) Testing.SimCoverage.Stealth(w, seen);
         intel.StealthMask = active > 0 ? mask : null;
     }
 

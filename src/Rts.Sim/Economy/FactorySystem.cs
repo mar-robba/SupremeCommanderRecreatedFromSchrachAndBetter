@@ -169,6 +169,7 @@ public static class FactorySystem
     /// <summary>Moves a finished unit to the factory exit and gives it the rally orders.</summary>
     private static void Release(SimWorld w, int f, UnitBlueprint fbp, int unit)
     {
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.FactoryReleased);
         var u = w.Units;
         var ubp = w.BpOf(unit);
         var layer = ubp.Movement.Layer;

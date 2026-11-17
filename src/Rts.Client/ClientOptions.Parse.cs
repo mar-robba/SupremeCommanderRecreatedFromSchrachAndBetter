@@ -29,7 +29,7 @@ public sealed partial class ClientOptions
             if (a is not ("--size" or "--novsync" or "--menu" or "--setup" or "--settings" or "--autostart" or "--flow-test"
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
-                or "--terrain-shadows" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud"
+                or "--terrain-shadows" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
                 or "--bind" or "--keys-capture")) gameArg = true;
             switch (a)
             {
@@ -81,6 +81,8 @@ public sealed partial class ClientOptions
                 case "--ui-demo": o.UiDemo = true; break;
                 case "--tech-demo": o.TechDemo = true; break;
                 case "--scene": o.Scene = Next().ToLowerInvariant(); break;
+                case "--studio-views": ModelStudio.ViewsCli = Next(); break; // (owner session) ModelStudio.cs
+                case "--studio-build": ModelStudio.BuildCli = Next().ToLowerInvariant(); break;
                 case "--ui-place": o.UiPlace = Next(); break;
                 case "--ui-formation": o.UiFormation = Next(); break;
                 case "--ui-waypoints": o.UiWaypoints = Next(); break;
@@ -98,6 +100,7 @@ public sealed partial class ClientOptions
                 case "--render-scale": Rendering.PostFx.RenderScaleCli = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break; // (V1)
                 case "--postfx": Rendering.PostFxMath.ParseSpec(Rendering.PostFx.SpecCli = Next(), default); break; // (V1) validated here, applied by GraphicsSettings
                 case "--terrain-shadows": Rendering.TerrainRenderer.SelfShadowsCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (9b-2)
+                case "--detail": Rendering.DetailTextures.Enabled = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (owner session) unit detail atlas
                 case "--unit-lod": Rendering.UnitRenderer.LodCli = Rendering.UnitLod.ParseCli(Next()); break; // on|off|PIXELS
                 case "--sun-elevation": Rendering.TerrainRenderer.SetSunElevation(float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture)); break;
                 case "--minimap": UI.MinimapView.ApplySpec(new AppSettings(), Menus.GraphicsSettings.MinimapCli = Next()); break; // validated here, applied at startup

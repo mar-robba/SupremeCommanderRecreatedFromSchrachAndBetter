@@ -15,6 +15,7 @@ public static class AiMatch
 {
     public static void Run(string[] args, bool passive)
     {
+        args = Coverage.StripFlag(args, out bool coverage, out string? coverageFile); // (A1) --coverage [file.json], Coverage.cs
         float maxMinutes = args.Length > 0 ? float.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture) : 30;
         int mapSize = args.Length > 1 ? int.Parse(args[1]) : 256;
         int seed = args.Length > 2 ? int.Parse(args[2]) : 42;
@@ -132,6 +133,7 @@ public static class AiMatch
         Console.WriteLine($"sim tick ms: avg {tickMs.Average():F2} p50 {tickMs[tickMs.Count / 2]:F2} p95 {tickMs[(int)(tickMs.Count * 0.95)]:F2} max {tickMs[^1]:F2}; " +
                           $"wall {total.Elapsed.TotalSeconds:F1}s ({w.Tick / total.Elapsed.TotalSeconds:F0} ticks/s), hash {sim.StateHash():X16}");
         Console.WriteLine($"  {stages.Format()}");
+        if (coverage) Coverage.Print(w, db, coverageFile);
     }
 
     /// <summary>AI_CFG="Field=value,..." (all AIs), AI_CFG0/AI_CFG1/... (one army), AI_CFG_Hard/_Normal/_Easy (one difficulty): override AiConfig fields for

@@ -7,7 +7,7 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
 - Renderers draw from snapshots, blueprints and the terrain only; none of this changes the sim.
 - raylib matrices are built with System.Numerics and transposed before `DrawMesh` (CLAUDE.md hard rule 5).
 - Units are GPU-instanced, one draw per blueprint mesh. Vertex colour alpha is a material tag (255 metal, 0 team
-  colour, 128 glow).
+  colour, 128 glow); skinned faces also carry detail-atlas data ("Unit detail textures").
 - A new unit model goes in a new partial file, with one `case` line in `UnitModels` (a shared file).
 - Effects and wreck animations run in game time (`EffectsRenderer.GameDt`): frozen while paused.
 
@@ -140,6 +140,57 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   projectile; `EffectsRenderer.NoteBeamShot` pairs the MuzzleFlash of an (army, blueprint, weapon) with its Impact /
   Explosion (ShieldHit: same blueprint and weapon, it carries the shield's army) and draws a white-core cyan beam for
   0.35 s.
+
+## Fatboy model and its effects (owner session 2026-11-17, outside the plan; client only)
+- `Rendering/UnitModels.Fatboy.cs` (`Fatboy`, one `case` line in `UnitModels.Build`): the UEF Fatboy as an original
+  low-detail "land dreadnought" (second attempt of the session: futuristic but brutal, dieselpunk, heavy metal; the
+  surface detail comes from the detail atlas below, not from small parts), built in design units for 6 × 4.2 × 8.5
+  (`FatboyDesignSize`) and scaled to the blueprint's Visual.Size. Its lines rise from bow to stern: a V ram with a
+  hazard-striped lip, four crawlers (the front ones reach past the low front haunches like paws), a waist amidships
+  carrying two raked slab funnels (team band, cyan shield-emitter collar, furnace glow, smoke) over the forge (the open
+  assembly bay, floor top at 0.22: the unit being built rides at the model origin), high rear haunches round the
+  stepped citadel; one casemate turret mesh (twin cannons, brass accelerator collars) drawn at two pivots: A on the
+  front deck, B on the citadel, firing over A. Built mostly with `MeshBuilder.LoftRings` (arbitrary convex rings).
+- Materials: `FbSkins` maps each palette colour to a detail layer and a tile size (`MeshBuilder.MapSkin`): armour =
+  `panels_large` (rivet rows), frames = `octa_panels`, tracks = `track_links`, team paint = `paint_wear`, barrels =
+  `metal_grain`, the prow lip = `hazard` in paint mode, recesses = `louvres`.
+- Clearance rule (turrets turn 360° with one shared yaw): inside the sweep circle of each turret's barrels (radius
+  `FbSweep` 2.7 round its pivot) everything stays below that turret's barrels (`FbBarrelBottom` above the pivot); the
+  funnels stand where neither circle reaches. `UnitModels.FatboyClearanceViolations` lists the offending vertices.
+- Budget: at most 16,000 triangles as drawn (body + turret × 2 pivots; about 1,900 now). `FatboyModelTests` (through
+  the upload-free `UnitModels.FatboyMeshStats`) checks vertices, triangles, pivots, ground contact, height and the
+  clearance rule.
+- `Rendering/EffectsRenderer.Fatboy.cs` (`FatboyFrame`, called after `BeamsFrame`): while the factory works
+  (`UnitView.WorkProgress` in [0, 1), `WorkMode` None or Build) three gold nanolathe beams (`DrawWorkBeam`) run from
+  `UnitModels.FatboyEmitters` (under the forge's gantry) to the unit being built, which rides at the model origin so
+  its construction hologram shows in the forge; the `FatboyStackTops` (funnel mouths) let out smoke every 0.11 s of
+  game time (half of it when idle, bigger and faster while moving). Points follow the land-unit terrain tilt of
+  `UnitRenderer`.
+- Photo studio for models: `--scene studio:ID` ([client.md](client.md)).
+
+## Unit detail textures (owner session 2026-11-17; client only)
+- Images and algorithms on model surfaces, opt-in per face: a unit model without skins is drawn exactly as before.
+- `Rendering/MeshBuilder.Skin.cs`: `Skin` (detail layer + 1, tile size in world units, rotation, anchored at the
+  face's corner, paint mode) and the skinned-face path of `MeshBuilder` (`Skin` = default skin, `MapSkin(colour, skin)`
+  = a palette becomes materials). A skinned face uploads per vertex `texcoord` = planar UV on the face (world units),
+  `texcoord2` = (layer + 1, ±1 / tile, negative = paint mode), `tangent` = distances to up to four edges of the face
+  polygon (linear on the face, so the interpolated value is exact). Bigger polygons are split into fan triangles that
+  each keep the four edges they can be near (`MeshBuilderSkinTests`). Meshes without skinned faces upload none of these arrays.
+- `Rendering/DetailTextures.cs`: `DetailLayers` (pure: the layers of `data/textures/units/detail.json`, `Index(name)`
+  for skins, shader mode of each layer's alpha, bump depth by class) and `DetailTextures` (the atlas
+  `data/textures/units/detail.png`, 512 × 512 layers stacked vertically, as one GL_TEXTURE_2D_ARRAY with mipmaps and
+  8x anisotropy on texture slot 8, by raw GL like `PostFx`; `Bind` sets `detailTex`, `detailOn`, `layerMode[]`,
+  `layerBump[]`, `layerRivet[]`, `wearLayer`, `grimeLayer`). CLI `--detail on|off`. The atlas and its tools:
+  DEV_GUIDE "Texture library and detail atlas".
+- Atlas channels: R = albedo detail (mean 0.5), G = height, B = cavity, A = a mask whose meaning is the layer's
+  `alpha`: wear (bare steel shows, strongest on team paint), emissive (on glow faces only the mask glows), decal (cut
+  out below 0.5), or, in paint mode, the face colour over near black (hazard stripes).
+- Unit shader (`Shaders.Units.cs`, `applyDetail`, only for faces with a skin while `detailOn`): albedo detail and
+  cavity; bump from the height channel and fake bevels from the edge distance, both through the surface gradient
+  (Mikkelsen 2010, screen derivatives: no tangents stored); rivet rows 0.1 inside the nearest edge of quad faces of
+  `panels_large` layers (the neighbouring edge's distance is the coordinate along it); worn bright edges and chipped
+  paint; grime streaks on walls and dirt toward the ground; a lower specular weight. Bevels and rivets fade out below
+  about a pixel, so far units do not shimmer.
 
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
 - No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and

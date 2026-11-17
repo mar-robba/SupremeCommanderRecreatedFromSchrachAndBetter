@@ -46,6 +46,7 @@ public static class Veterancy
         int before = Level(bp, u.Kills[killer]);
         u.Kills[killer]++;
         int after = Level(bp, u.Kills[killer]);
+        if (after > before) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.VeterancyLevelUp);
         if (after > before && u.IsComplete(killer))
             u.Health[killer] = MathF.Min(MaxHealth(bp, u.Kills[killer]), u.Health[killer] + bp.MaxHealth * HealthPerLevel * (after - before));
     }

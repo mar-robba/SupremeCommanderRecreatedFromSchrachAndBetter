@@ -26,12 +26,12 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline finished in its branch, not merged; (A1) mechanic coverage ▶ |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ▶ |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-17 12:35 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-17 13:10 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -47,8 +47,9 @@ leftovers of G11 remain as "later" lines). Wave 12: **(12b-1) FA combat units me
 night); **(12b-2) engineering stations + Novax merged 2026-11-17 03:20** (ed4545d): **wave 12 is complete**, and
 with it the first plan. The plan from wave 13 on is [ROADMAP2.md](ROADMAP2.md) (waves 13-22).
 Wave 13: **(U2) reference sheet + fidelity tool merged 2026-11-17 04:00** (201ce68), **(E14) docs and shared-file
-health merged 2026-11-17 04:15** (d2c6d68); neither changed a sim value.
-Tests: 719 sim + 392 client + 50 net.
+health merged 2026-11-17 04:15** (d2c6d68), **(V1) HDR frame pipeline merged 2026-11-17 12:36** (b15dc0f), **(A1) mechanic
+coverage and gate merged 2026-11-17 12:56** (9609a9e); none changed a sim value.
+Tests: 736 sim + 407 client + 50 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **61AE673CA9D40932** (same game as before 12b-2, whose new blueprints changed only the hash: 0100D364481BE53A; same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -72,46 +73,46 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-17 12:35, orchestrator session 80b23583 on Opus 5.5; the owner asked for a /clear when the two
-agents ended: "appena i due agenti finiscono preparati per un clear"). **Owner's rule of 2026-11-16 23:58**: when a
-usage window ends, no timer, no restart: the work goes on only when the owner says "continua".
-- **Wave 13 so far**: (U2) merged at 201ce68, (E14) at d2c6d68, both verified (values in the header, reports in
-  HISTORY "Wave 13 of Roadmap 2"). The pair **A1 ∥ V1** ran from 04:18; both were cut by the 5-hour limit at about
-  08:10 and resumed by one SendMessage at 12:19 with nothing lost. **Nothing is running now.**
+**ON RESUME** (2026-11-17 13:10, orchestrator session 4fd254ed on Opus 5.5). The owner said "continua" with the rule
+**leave at least 20 % of the current 5-hour window** ("conta che devi lasciare della sessione attuale da 5 ore almeno
+il 20%"); the window began about 12:15, so it ends about 17:15. At 13:05 it had used 20.6 $ (about 34 $ is a full
+window here, 29-34 $ measured), so no further agent was started. **Owner's rule of 2026-11-16 23:58**: when a usage
+window ends, no timer, no restart: the work goes on only when the owner says "continua". **Nothing is running now.**
+- **Wave 13 so far**: (U2) 201ce68, (E14) d2c6d68, (V1) b15dc0f, (A1) 9609a9e: all four merged and verified (values in
+  the header, reports in HISTORY "Wave 13 of Roadmap 2"). Left of wave 13: I5 (running), A3, A2, A4.
 - **Next actions on "continua", both can run together:**
-  1. **Merge (V1)** (finished, report in `.claude/prompts/13-V1-report.md`): worktree
-     `.claude/worktrees/agent-a44a3369d897d112a`, branch `worktree-agent-a44a3369d897d112a`, final commit b11de67,
-     clean. Its numbers: post-fx GPU 1.1 ms at 1080p scale 1 (budget 1.2), 0.41 ms at 0.67 (budget 0.5); tests 719 sim
-     + 407 client + 50 net; AI match and bench hashes unchanged. Default preset High (`AppSettings.PostFxQuality`); CLI
-     `--postfx low|medium|high|ultra[,...]`, `--render-scale X`. Screenshots in the worktree's `screenshots/` (`sbs-*.png`
-     side by side). Merge steps below; merge-check screenshot e.g. `--scene strategic --nofog` or `--demo`, and look at
-     a `--postfx low` shot too (Low = today's path). Design errors to LESSONS: linear light only in the composite
-     (raylib default-shader overlays; open), ACES re-grading LDR colours (replaced by a knee tone map, 405be26), 3D
-     overlays after the composite forcing a depth resolve (moved into the scene pass, 405be26). Follow-ups: resolve
-     inside the composite (sampler2DMS, about -0.3 ms); window MSAA follows the preset only at start-up; settings rows
-     (track I).
-  2. **(A1) agent 3** (CHECKPOINT of agent 2 at 155k): worktree `.claude/worktrees/agent-a20d29e7dc73f5e90`, branch
-     `worktree-agent-a20d29e7dc73f5e90`, last WIP f235276, clean; core + every hook group done, 732 sim tests green.
-     Prompt ready: `.claude/prompts/13-A1-agent3.md` (fill `<TAG>` twice with a new CTX-TAG; NO isolation flag; Opus 5.5
-     effort xhigh; description `[Copertura delle meccaniche (A1)] agent 3: bench mode, gate lists, finish`). Left: the
-     bench `--coverage` option and `coverage` matrix mode, the three gate lists from a real run, `CoverageListsTests`,
-     tools.md / CLAUDE.md lines, the finish. When its report is in: merge it.
-  Watcher: `python3 -I tools/agents/agent_ctx.py --watch 165000` in the background.
-- **After the pair**: A3 ∥ I5 (I5 needs V1's shader files: start it only after V1 is merged), then A2 ∥ A4; never V1
-  with I5. Rules block for the next pair: copy `.claude/prompts/rules-wave13b.md` and rewrite its "Two module agents"
-  bullet for the two new areas, and the test counts. Prompts: as `13-A1.md` / `13-V1.md` (placeholders `<TAG>`,
-  `<WHO>`, `<WT>`; the module's section in its `docs/roadmap2/track-*.md` + ROADMAP2 section 8 + the rules block); a
-  new purpose tag also needs its rows in `tools/token-ledger/purposes.json` (`aree`, `onde`).
+  1. **(I5) agent 3**: worktree `.claude/worktrees/agent-ae3a76bff20d15942`, branch
+     `worktree-agent-ae3a76bff20d15942` (an isolation worktree: `git worktree unlock` before removing it), last WIP
+     a2f51dd, clean. Done: step 1 (baseline), step 2 (DejaVu Sans in `data/fonts/` + licence, `UiFont`, SDF atlas for
+     text >= 20 px, `Rendering/Shaders/Shaders.Ui.cs`), step 3 (`UI/UiLayout.cs`, 3 layouts, 16:9 centre band, per-panel
+     hide, `--hud SPEC`, three Gameplay rows, `UiLayoutTests`; the sandbox panel height no longer moves). Not yet
+     verified: the three full suites since step 2, every screenshot of steps 2-3, the docs of steps 2-3. Prompt ready:
+     `.claude/prompts/13-I5-agent3.md` (fill `<TAG>` twice; NO isolation flag; Opus 5.5 effort xhigh; description
+     `[Aspetto dell'interfaccia (I5)] agent 3: screenshots, frames, skins, palette`). Left: 3b, steps 4-7. Probably a
+     fourth agent for the finish. A UI module needs the orchestrator's look at its screenshots before the finish agent
+     (12c-1 lesson).
+  2. **(A3) agent 1**: prompt ready `.claude/prompts/13-A3.md` (fill `<TAG>` twice and `<WHO>` as in
+     `13-I5-sent.md`; `isolation: "worktree"`; Opus 5.5 effort xhigh; description `[Fuzz player e invarianti (A3)]
+     module agent 1`); rules block `.claude/prompts/rules-wave13d.md` (A3 ∥ I5). Purpose rows of I5 and A3 are already
+     in `purposes.json`.
+  Watcher: it must be told this account's folder, or it sees nothing:
+  `RTS_CLAUDE_PROJECT=~/.claude-nemcla/projects/-run-media-marco-RTS python3 -I tools/agents/agent_ctx.py --watch 165000`
+  in the background. Window usage so far: `tools/token-ledger/windows.py` reads only `~/.claude/projects/`; a copy with
+  `~/.claude-nemcla/projects/` added to `BASES` gave the numbers above (a small fix to make in the tool).
+- **After A3 ∥ I5**: A2 ∥ A4 (both need A1, merged). Rules block: copy `rules-wave13d.md` and rewrite its "Two module
+  agents" bullet; prompts as `13-A3.md` / `13-I5.md`.
+- **Cost of this window** (for the "Costi" chapter): V1 merge + A1 agent 3 (160k) + I5 agents 1 (165k) and 2 (131k) +
+  two merges with their docs = about 12.5 $ of the 20.6 $.
 - **Merging a module** (WORKFLOW "Lifecycle of a wave" steps 6-7): `python3 -I tools/arch/arch.py review main
   <branch>` and the doc diffs; `git merge --no-ff <branch>` (`Merge (<module>) <title> [<purpose>]`); `bash
   tools/agents/merge-check.sh <log> <screenshot args>` in the background; the report into HISTORY "Wave 13 of Roadmap
   2" (before the last section "Engine area docs: history moved out by (E14)", which stays last), LESSONS entries from
   "Design errors found", a fragmentation row in WORKFLOW, the lines into `purposes.json` `righe` + `ledger.py update`,
   the module marked ✅ in its ROADMAP2 wave table and in "Waves at a glance", the header values, `git worktree remove`
-  (the harness locks isolation worktrees: `git worktree unlock` first) + `git branch -d`, commit. A1 and V1 must leave
-  every reference value unchanged. Fragmentation rows to write: V1 = 2 agents (agent 1 CHECKPOINT at 158k after 14
-  minutes, agent 2 finished at 162k after 12 minutes + one cut by the usage limit), A1 = 3 agents (agent 1 CHECKPOINT at
-  154k after 18 minutes, agent 2 CHECKPOINT at 155k after 9 minutes + one cut by the usage limit).
+  (the harness locks isolation worktrees: `git worktree unlock` first) + `git branch -d`, commit. I5 must leave every
+  reference value unchanged; A3 may re-baseline once for a command-validation fix, with the reason in the commit.
+  Fragmentation rows to write: I5 = agent 1 CHECKPOINT at 165k after 11 minutes (steps 1-2), agent 2 CHECKPOINT at
+  131k (lowered cap) after 12 minutes (step 3), then the next ones.
 - **This account's usage window is small** (`CLAUDE_CONFIG_DIR=~/.claude-nemcla`; transcripts in
   `~/.claude-nemcla/projects/-run-media-marco-RTS/`): a window holds 30-40 minutes of two agents; an agent cut by the
   limit is resumed by one SendMessage and loses nothing (12b-2 twice, A1 and V1 on 2026-11-17). Stop the watcher with

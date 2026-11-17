@@ -61,6 +61,7 @@ public static class SiloSystem
                 if (st.Progress >= 1f - CompleteEps)
                 {
                     st.Stock++;
+                    Testing.SimCoverage.Hit(w, Testing.CoverageEvent.SiloMissileBuilt);
                     st.Progress = 0;
                 }
             }
@@ -93,13 +94,14 @@ public static class SiloSystem
             if (!u.IsComplete(i)) continue;
             var q = u.Orders[i];
             if (q.IsEmpty || q.Current.Type != OrderType.Launch) continue;
-            if (!IsLauncher(bp)) { q.Pop(); continue; }
+            if (!IsLauncher(bp)) { Testing.SimCoverage.Pop(w, q); continue; }
             var target = w.Terrain.Clamp(q.Current.Pos);
-            if (!InRange(bp, u.Pos[i], target)) { q.Pop(); continue; }
+            if (!InRange(bp, u.Pos[i], target)) { Testing.SimCoverage.Pop(w, q); continue; }
             if (st.Stock <= 0) continue; // wait for the missile being built
             if (MissileSystem.Launch(s, w, i, target) < 0) continue; // projectile store full: retry next tick
             st.Stock--;
-            q.Pop();
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.MissileLaunched);
+            Testing.SimCoverage.Pop(w, q);
         }
     }
 

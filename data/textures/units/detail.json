@@ -1,0 +1,178 @@
+[
+ {
+  "index": 0,
+  "name": "panels_large",
+  "class": "panels_large",
+  "alpha": "wear",
+  "tileWorld": 4.0,
+  "sources": [
+   "procedural texgen.panels seed 11 (original, project licence)"
+  ],
+  "seam": 0.87
+ },
+ {
+  "index": 1,
+  "name": "panels_fine",
+  "class": "panels_fine",
+  "alpha": "wear",
+  "tileWorld": 1.6,
+  "sources": [
+   "procedural texgen.panels seed 23 (original, project licence)"
+  ],
+  "seam": 0.74
+ },
+ {
+  "index": 2,
+  "name": "plates_photo",
+  "class": "panels_large",
+  "alpha": "none",
+  "tileWorld": 3.0,
+  "sources": [
+   "ambientcg:MetalPlates006 https://ambientcg.com/view?id=MetalPlates006 CC0-1.0 (ambientcg.com/license)"
+  ],
+  "seam": 0.75
+ },
+ {
+  "index": 3,
+  "name": "octa_panels",
+  "class": "panels_fine",
+  "alpha": "none",
+  "tileWorld": 1.2,
+  "sources": [
+   "ambientcg:MetalPlates016A https://ambientcg.com/view?id=MetalPlates016A CC0-1.0 (ambientcg.com/license)"
+  ],
+  "seam": 0.15
+ },
+ {
+  "index": 4,
+  "name": "louvres",
+  "class": "vents_grilles",
+  "alpha": "none",
+  "tileWorld": 1.0,
+  "sources": [
+   "procedural texgen.louvres seed 5 (original, project licence)"
+  ],
+  "seam": 0.3
+ },
+ {
+  "index": 5,
+  "name": "perforated",
+  "class": "vents_grilles",
+  "alpha": "none",
+  "tileWorld": 0.6,
+  "sources": [
+   "ambientcg:SheetMetal002 https://ambientcg.com/view?id=SheetMetal002 CC0-1.0 (ambientcg.com/license)"
+  ],
+  "seam": 1.04
+ },
+ {
+  "index": 6,
+  "name": "deck_tread",
+  "class": "deck_tread",
+  "alpha": "none",
+  "tileWorld": 1.0,
+  "sources": [
+   "ambientcg:DiamondPlate004 https://ambientcg.com/view?id=DiamondPlate004 CC0-1.0 (ambientcg.com/license)"
+  ],
+  "seam": 0.8
+ },
+ {
+  "index": 7,
+  "name": "hex_cells",
+  "class": "hex_tech",
+  "alpha": "emissive",
+  "tileWorld": 1.5,
+  "sources": [
+   "procedural texgen.hexes seed 7 (original, project licence)"
+  ],
+  "seam": 0.54
+ },
+ {
+  "index": 8,
+  "name": "metal_grain",
+  "class": "metal_grain",
+  "alpha": "none",
+  "tileWorld": 2.0,
+  "sources": [
+   "ambientcg:Metal009 https://ambientcg.com/view?id=Metal009 CC0-1.0 (ambientcg.com/license)"
+  ],
+  "seam": 1.03
+ },
+ {
+  "index": 9,
+  "name": "paint_wear",
+  "class": "paint_wear",
+  "alpha": "wear",
+  "tileWorld": 2.5,
+  "sources": [
+   "ambientcg:PaintedMetal004 https://ambientcg.com/view?id=PaintedMetal004 CC0-1.0 (ambientcg.com/license)"
+  ],
+  "seam": 0.91
+ },
+ {
+  "index": 10,
+  "name": "grime_streaks",
+  "class": "grime_streaks",
+  "alpha": "none",
+  "tileWorld": 4.0,
+  "sources": [
+   "ambientcg:SurfaceImperfections010 https://ambientcg.com/view?id=SurfaceImperfections010 CC0-1.0 (ambientcg.com/license)"
+  ],
+  "seam": 1.11
+ },
+ {
+  "index": 11,
+  "name": "track_links",
+  "class": "track_links",
+  "alpha": "wear",
+  "tileWorld": 1.6,
+  "sources": [
+   "procedural texgen.tracks seed 3 (original, project licence)"
+  ],
+  "seam": 1.56
+ },
+ {
+  "index": 12,
+  "name": "circuit",
+  "class": "hex_tech",
+  "alpha": "emissive",
+  "tileWorld": 2.0,
+  "sources": [
+   "procedural texgen.circuit seed 9 (original, project licence)"
+  ],
+  "seam": 0.96
+ },
+ {
+  "index": 13,
+  "name": "hazard",
+  "class": "paint_wear",
+  "alpha": "decal",
+  "tileWorld": 1.0,
+  "sources": [
+   "procedural texgen.hazard seed 4 (original, project licence)"
+  ],
+  "seam": 1.0
+ },
+ {
+  "index": 14,
+  "name": "markings",
+  "class": "other",
+  "alpha": "decal",
+  "tileWorld": 2.0,
+  "sources": [
+   "procedural texgen.glyphs seed 17 (original, project licence)"
+  ],
+  "seam": 1.07
+ },
+ {
+  "index": 15,
+  "name": "brushed_proc",
+  "class": "metal_grain",
+  "alpha": "none",
+  "tileWorld": 1.5,
+  "sources": [
+   "procedural texgen.brushed seed 2 (original, project licence)"
+  ],
+  "seam": 0.96
+ }
+]

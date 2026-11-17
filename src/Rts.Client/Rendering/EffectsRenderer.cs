@@ -138,6 +138,7 @@ public sealed partial class EffectsRenderer : IDisposable
         foreach (var f in _fake) DrawProjectile(f.Id, f.Pos, f.Vel, f.Visual, f.Army, fv, dt);
         TeleportFrame(dt, cur, prev, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
         BeamsFrame(dt, cur, prev, alpha, fv); // (12b-2) station work beams, Kennel drones, weapon beams (EffectsRenderer.Beams.cs)
+        FatboyFrame(dt, cur, prev, alpha, fv); // (owner session) Fatboy build beams and stack smoke (EffectsRenderer.Fatboy.cs)
 
         // Forget trails of projectiles that disappeared.
         _stale.Clear();

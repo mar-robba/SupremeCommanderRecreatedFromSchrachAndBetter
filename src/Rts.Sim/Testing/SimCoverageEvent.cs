@@ -1,0 +1,124 @@
+namespace Rts.Sim.Testing;
+
+/// <summary>
+/// One mechanic event counted by <see cref="SimCoverage"/> (the mechanic coverage report and gate, architecture/testing.md).
+/// Append-only: the report, the gate lists in <c>tools/coverage/</c> and saved JSON reports name events by these names.
+/// A new mechanic appends its events here, hooks them with one line where the mechanic does its work, and lists them in
+/// one of the three gate lists (the test <c>CoverageListsTests</c> fails otherwise).
+/// </summary>
+public enum CoverageEvent : ushort
+{
+    // ---- construction (Economy) ----
+    /// <summary>A unit finished construction (engineer or factory; ConstructionSystem.CompleteUnit).</summary>
+    UnitCompleted,
+    /// <summary>A factory released a finished unit (FactorySystem.Release).</summary>
+    FactoryReleased,
+    /// <summary>A structure upgrade finished (UpgradeSystem.Complete, not an enhancement).</summary>
+    UpgradeCompleted,
+    /// <summary>A commander / SCU enhancement finished (UpgradeSystem.Complete on an enhanceable unit).</summary>
+    EnhancementCompleted,
+    /// <summary>A unit changed army by capture (CaptureSystem.Complete).</summary>
+    UnitCaptured,
+    /// <summary>A reclaim finished on a unit.</summary>
+    ReclaimedUnit,
+    /// <summary>A reclaim finished on a wreck.</summary>
+    ReclaimedWreck,
+    /// <summary>A reclaim finished on a tree / rock prop.</summary>
+    ReclaimedProp,
+    /// <summary>A builder spent a tick guard-assisting an ally (ConstructionSystem guard-assist; per tick).</summary>
+    AssistedBuild,
+
+    // ---- combat ----
+    /// <summary>A weapon of each <see cref="Combat.WeaponKind"/> fired (WeaponSystem.Emit).</summary>
+    FiredDirect,
+    FiredHoming,
+    FiredBallistic,
+    FiredBomb,
+    FiredBeam,
+    FiredTorpedo,
+    /// <summary>A projectile ended on each impact kind (ProjectileSystem.Apply).</summary>
+    HitUnit,
+    HitGround,
+    HitShield,
+    HitWall,
+    /// <summary>A unit reached a new veterancy level (Veterancy.AddKill).</summary>
+    VeterancyLevelUp,
+    /// <summary>An Overcharge shot was fired.</summary>
+    OverchargeShot,
+    /// <summary>An EMP weapon stunned at least one unit.</summary>
+    EmpStun,
+    /// <summary>A death blast went off (experimental / commander).</summary>
+    DeathBlast,
+    /// <summary>An experimental crushed a unit under it (ExperimentalSystem; per victim per tick).</summary>
+    Crush,
+    /// <summary>A unit died (any cause; SimWorld.KillUnit).</summary>
+    UnitDied,
+
+    // ---- strategic ----
+    /// <summary>A silo finished a missile into its stockpile (SiloSystem.Update; not the sandbox's instant stockpile).</summary>
+    SiloMissileBuilt,
+    /// <summary>A silo launched a missile (SiloSystem.Update, Launch order).</summary>
+    MissileLaunched,
+    /// <summary>Missile defense shot a missile down (MissileSystem.ApplyIntercept).</summary>
+    MissileIntercepted,
+    /// <summary>A strategic missile detonated (ProjectileSystem.Apply, impact kind Detonation).</summary>
+    MissileDetonated,
+    /// <summary>A shield absorbed damage (ShieldSystem.Damage: a projectile, a beam, a test).</summary>
+    ShieldAbsorbed,
+    /// <summary>A shield collapsed (ShieldSystem.Collapse: health 0, no power, a nuke).</summary>
+    ShieldCollapsed,
+
+    // ---- transport ----
+    /// <summary>A unit boarded a transport / land or naval carrier (TransportSystem.Board; Load, Ferry, pick-up).</summary>
+    TransportLoaded,
+    /// <summary>A transport set a land unit down (TransportSystem.ReleaseLand).</summary>
+    TransportUnloaded,
+    /// <summary>A ferry transport left its beacon with cargo (TransportSystem ferry route, state 0 -> 1).</summary>
+    FerryTrip,
+    /// <summary>An aircraft entered an air carrier / air staging (TransportSystem.Board on an air-layer hold).</summary>
+    AircraftDocked,
+    /// <summary>An air carrier / air staging released an aircraft (TransportSystem.Undock: serviced, or launch all).</summary>
+    CarrierLaunched,
+
+    // ---- naval ----
+    /// <summary>A submarine dived (Submarines.Apply of SetSubmergedCommand, surfaced -> submerged).</summary>
+    Submerged,
+    /// <summary>A submarine surfaced (Submarines.Apply, submerged -> surfaced).</summary>
+    Surfaced,
+    /// <summary>A torpedo hit a unit (ProjectileSystem.Apply, weapon kind Torpedo).</summary>
+    TorpedoHit,
+    /// <summary>A walking ship moved a tick on dry ground (MovementSystem, its speed cut by LandSpeedFactor; per
+    /// walker per tick, only ships that walk ashore, so a handful).</summary>
+    WalkingShipOnLand,
+
+    // ---- intel ----
+    /// <summary>A stealth pass (StealthSystem.Run, each intel update) in which a radar / sonar stealth or a stealth
+    /// field was active. (No jammer mechanic exists yet: M7 adds its events with it.)</summary>
+    StealthActive,
+    /// <summary>A stealth pass in which at least one cloak was active.</summary>
+    CloakActive,
+
+    // ---- commander ----
+    /// <summary>A teleporter jumped (TeleportSystem.Jump).</summary>
+    TeleportJump,
+
+    // ---- game options ----
+    VictoryAssassination,
+    VictorySupremacy,
+    VictoryAnnihilation,
+    /// <summary>A unit given to an ally (DiplomacySystem.Apply of GiveUnitsCommand; per unit moved).</summary>
+    UnitsGiven,
+    /// <summary>Mass or energy given to an ally (DiplomacySystem.Apply of GiveResourcesCommand, amount > 0).</summary>
+    ResourcesGiven,
+    /// <summary>An army was defeated.</summary>
+    ArmyDefeated,
+
+    // ---- pings ----
+    PingPlaced,
+
+    // ---- engineering stations / Novax (12b-2) ----
+    /// <summary>A station's drones took up a job found by their own scan (StationSystem.Step: assist, repair, reclaim).</summary>
+    StationDroneWork,
+    /// <summary>An orbital-layer unit (the Novax satellite) fired (WeaponSystem.Emit).</summary>
+    NovaxShot,
+}

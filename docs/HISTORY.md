@@ -2029,6 +2029,164 @@ orchestrator: the trimmed code lines of the split files are the same before and 
 headers and calls. `arch.py review`: 2 areas (client, core), docs changed in both, `Arch:` lines for the pure moves.
 **With U2 and E14, the first pair of wave 13 is merged; next A1 ∥ V1.**
 
+### (V1) HDR frame pipeline — report (merged 2026-11-17, b15dc0f)
+Two agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k): agent 1 the shader split and the HDR target with
+its passes, CHECKPOINT at 158k after 14 minutes; agent 2 the cost, the look, the docs and the finish, cut by the 08:10
+usage limit, resumed by one message at 12:19, finished at 162k. 1,547 lines added and 624 removed in src / tests (the
+shader split moved most of `Shaders.cs`).
+
+**What works.** The 3D pass, its 3D overlays included, draws into an HDR scene target (R11G11B10F, RGBA16F on
+Ultra; 4x MSAA resolved by a colour-only blit, FXAA without MSAA). One composite pass does upscale + RCAS-style
+sharpen when scaled, exposure per biome, bloom (5-mip dual filter from half resolution), a highlight tone map
+(identity below a knee), a generated 16³ LUT per biome and dither. Glows and particle cores use an `emissive` gain of
+1.6, so fire, nukes and glow strips look hot; where nothing glows the colours match the before shots (demo mean RGB
+76.4/91.8/54.6 → 76.0/91.3/54.1). UI, cursor and screenshots come after the composite; menus and the backdrop use the
+old path. `Shaders.cs` is now `Rendering/Shaders/*.cs` partials with an include assembly (`ShaderSource`). Presets
+(`PostFxMath.Preset`, `AppSettings.PostFxQuality`, default High): Low = off (the old path and cost, window MSAA);
+Medium = HDR + bloom + LUT, FXAA, scale 0.75; High = MSAA 4x, scale 1; Ultra = High + fp16 + sharpen 0.5. Area docs:
+rendering.md "Frame pipeline", client.md settings fields. **Try it:** `--postfx low|medium|high|ultra[,msaa=,fxaa=,
+bloom=,grading=,fp16=,scale=,sharpen=]`, `--render-scale 0.67`. **Tests:** `PostFxMathTests` (12: scale, sizes, mips,
+temperate LUT = identity, presets, the spec), `ShaderSourceTests`, the settings round trip. **Shared files:**
+`GameSession.Frame.cs` (Begin / End, 3D overlays), `Hud.cs` (`Draw3D` split), `SandboxController.cs` (`DrawTool3D`
+public), `AppSettings.cs`, `ClientOptions.Parse.cs`, CLAUDE.md.
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| Tests sim / client / net | 719 / 392 / 50 | 719 / 407 / 50 |
+| Big client scene 1080p, cam 110, frame / GPU ms | 4.99 / 4.01 | High 6.51 / 5.51 (post 1.1); Medium (scale 0.67) 3.68 GPU |
+| Big client scene 1080p, cam 700 | 5.55 / 4.54 | High 6.36 / 5.45 (post 1.0) |
+| `--demo` 1080p | 2.68 / 1.91 | High 3.79 / 2.99 (post 0.58-0.94); scale 0.67 2.05 / 1.24 (post 0.41) |
+
+Both budgets are met: post ≤ 1.2 ms at scale 1, ≤ 0.5 ms at 0.67. Screenshots (in the worktree, gone with it):
+`v1-after-{demo,deaths,nuke}.png`, side-by-side `sbs-{demo,deaths,nuke3}.png`.
+**Known issues, follow-ups:** High post is close to 1.2 ms in the big scene; doing the MSAA resolve inside the composite
+(`sampler2DMS`) would save about 0.3 ms. Window MSAA follows the preset only at start-up. No settings-screen rows for
+the presets (track I). **Design errors found:** (1) linear light only in the composite, because the raylib
+default-shader overlays cannot be linear: open, written in rendering.md (LESSONS "La luce lineare solo nella
+composizione"); (2) ACES re-graded every LDR-tuned colour brighter and yellower: replaced by the knee tone map
+(405be26; LESSONS "Un tone map da film su colori tarati a schermo"); (3) 3D overlays drawn after the composite forced
+a depth resolve (+0.5 ms): moved into the scene pass (405be26; LESSONS "Gli overlay 3D dopo la composizione costano
+una copia della profondità"). **Handoff review** (agent 2): the note was accurate and enough; its suspects (the depth
+blit and RGBA16F were most of the 0.89 ms resolve) were right. It missed that FXAA overrode the upscale when scaled
+without MSAA, and that the settings round-trip test needed the new fields.
+
+**Merge checks on main (orchestrator, b15dc0f):** build 0 errors; 719 sim + 407 client + 50 net tests green; AI
+match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
+reference values unchanged; screenshots `screenshots/merge-v1-nuke.png` (default preset High: GPU 3.64 ms, post-fx
+resolve 0.41 + composite 0.19 + bloom 0.22 at 1280×720) and `merge-v1-low.png` (`--demo --postfx low`, the old path),
+both as expected. `arch.py review`: 4 areas (client, input-ui, rendering, sandbox), docs changed in each.
+
+### (A1) Mechanic coverage report and gate — report (merged 2026-11-17, 9609a9e)
+Three agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k): agent 1 the core `SimCoverage`, the `testing`
+area and its tests, CHECKPOINT at 154k after 18 minutes; agent 2 every hook group, CHECKPOINT at 155k after 9 minutes
+plus one cut by the 08:10 usage limit; agent 3 the bench modes, the gate lists and the finish, 160k (105 calls, 21
+minutes). 1,144 lines added in src / tests / tools.
+
+**What works.** `SimCoverage` keeps per-world counters (`ConditionalWeakTable`, `[NoSave]`, `Interlocked` adds, not
+in `StateHash`, never read by the sim), fed by one-line hooks in about 25 sim files (commands applied / refused,
+orders issued / finished, weapons fired by kind, abilities, construction and upgrades, transports, strategic, intel,
+naval, stations, victory rules). `CoverageTotals` gives the table, the JSON and the gate. Bench `ai ... --coverage
+[f.json]` prints a 16-line table after the match; `coverage [standard|quick] [--require [FILE]] [--json FILE]
+[--threads N]` runs `Coverage.Matrix` (7 AI matches: the reference match, Cybran vs UEF, two archipelago games, one
+with high resources, a 4-army supremacy game, an annihilation game, a 1024 map; about 60 s of wall time) and exits 1
+when a required key never fired. Gate lists in `tools/coverage/`, filled from a real run: `required.txt` 61,
+`scenario-only.txt` 42 (A2 covers them), `ignored.txt` 12 (sandbox, debug and session commands, each with a reason).
+Area docs: testing.md (new area), tools.md "Mechanic coverage". **Try it:** `dotnet run -c Release --project
+tools/Rts.Bench -- coverage --require`. **Tests:** `SimCoverageTests` (14), `CoverageListsTests` (3: every
+`CoverageEvent` / command / order key in exactly one list). **Shared files:** one-line hooks in `CommandSystem`,
+`OrderSystem`, `SimWorld.KillUnit` and the hooked systems; `AiMatch.cs` 2 lines, the bench `Program.cs` dispatch;
+CLAUDE.md one command entry.
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| Bench `2000 300` avg tick, 6 interleaved runs each | median 2.44 ms, p50 1.98 | 2.23 ms, p50 1.84 (noise) |
+| Tests sim / client / net | 719 / 407 / 50 | 736 / 407 / 50 |
+
+**Reference match coverage** (fired / keys per group): combat 8/16, commander 0/1, commands 5/31, construction 6/9,
+game options 2/6, intel 0/2, naval 0/4, orders 8/16, orders done 6/16, pings 0/1, stations 0/2, strategic 1/6,
+transport 0/5; never built: cybran 80/80 (UEF vs UEF), uef 56/82.
+**Never fire anywhere in the matrix** (follow-ups for A2 scenarios, A11a / A11b and track M): events Crush, FiredBeam,
+HitWall, OverchargeShot, MissileDetonated, MissileIntercepted, Submerged, Surfaced, StealthActive, CloakActive,
+TeleportJump, UnitCaptured, ReclaimedUnit, UnitsGiven, ResourcesGiven, PingPlaced, StationDroneWork, NovaxShot; orders
+Capture, Load, Unload, TransportTo, Teleport. In up to 60 game minutes the AIs finish no experimental, nuke, SCU, T3
+artillery or stealth unit; never built over the whole matrix: cybran 28/80, uef 29/82 (among them
+`cybran_t1_light_bot`, `uef_t1_mech_marine`).
+**Known issues, follow-ups:** VictoryAnnihilation and VictorySupremacy are required but fire in one match each, so an
+AI change can move them: re-run `coverage --json` and re-sort the lists (tools.md). **Design errors found:** (1)
+"never built" listed every upgraded structure (T2 factories, mexes), because only finished construction counted as
+built: `SimCoverage.Upgraded` counts the upgrade target too (dcf2aec); (2) an issued order counts once per command, a
+finished one once per unit, so finished can exceed issued: open, documented in testing.md (LESSONS "Contare un ordine
+per comando e per unità"). **Handoff review** (agent 3): agent 2's note was accurate and enough; its suggested matrix
+of 3 short matches fired too little (no navy, transports or TML), so agent 3 measured candidate matches and widened
+it to 7.
+
+**Merge checks on main (orchestrator, 9609a9e):** build 0 errors; 736 sim + 407 client + 50 net tests green; AI
+match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
+reference values unchanged; `coverage --require` = "GATE OK: all 61 required keys fired"; no screenshot (no client
+change). `arch.py review`: 13 areas, docs changed or an `Arch:` line in each (the hooks only count).
+
+## Owner sessions (outside the plan)
+
+Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
+an agent report is.
+
+### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
+**Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of
+the roadmap, record it as an extraordinary owner session". A free hand to show aesthetic ability: make the Fatboy
+model as aggressive, detailed, complex and therefore beautiful as possible, staying within the rules of the model's
+size; any number of sub-agents, credits, documents and images. Token ledger tag: "Sessione straordinaria del
+proprietario: Fatboy estetico" (Esperienza client).
+
+**First attempt (v8, commits 5f04762..34fff2c), rejected.** Eight passes in the model studio built a detailed "land
+dreadnought" out of small parts: double-belt tracks under skirts, a concave ram with teeth, two twin gauss turrets
+with accelerator coils, an open assembly well with a gantry crane, quad flak mounts, four stacks, about 11,000
+triangles. An art-direction critique by a read-only sub-agent (pass 7: "a brick in plan and profile, one grey, detail
+at one scale everywhere") drove pass 8 (a value plan, team colour in big shapes, emissives by meaning). The owner's
+verdict on v8: "a complete failure, indescribably ugly". A white, sleek version tried next was rejected at once
+("it must be futuristic but brutal ... dieselpunk, heavy metal"). New brief: an original, LOW-DETAIL shape,
+futuristic but brutal (heavy human technology, dynamism and power), with the detail from IMAGES PRINTED ON THE
+SURFACES and graphic algorithms, from a large classified image sample.
+
+**Second attempt (commits 7c26d80, 750a01a, 8ea6819), merged as the session's result.**
+- A CC0 texture library outside git (`/run/media/marco/docs2RTS/art-library`: ambientCG + Poly Haven, 537 classified
+  candidates, 56 finalists with 1K maps), fetched and classified by one sub-agent, plus original generators
+  (`tools/art/texgen.py`: panels, hexes, louvres, tread, circuit, hazard, glyphs, tracks, brushed, grime) and an
+  offline atlas builder: `data/textures/units/detail.png`, 16 layers of 512 px (DEV_GUIDE "Texture library and detail
+  atlas"; research/EXTERNAL.md §5).
+- Unit detail textures, opt-in per face (rendering.md "Unit detail textures"): skinned faces in `MeshBuilder`
+  (planar UVs, layer, edge distances), the atlas as a GL texture array, and in the unit shader albedo detail, bump,
+  fake bevels from the edge distance, rivet rows, worn edges, grime and hazard paint. `--detail on|off`. Models
+  without skins draw exactly as before.
+- `UnitModels.Fatboy.cs`: a new low-detail Fatboy (rendering.md "Fatboy model and its effects"): a V ram with a
+  hazard lip, four crawlers, front and rear haunches, two raked slab funnels over the open forge, a stepped citadel,
+  one casemate turret with twin cannons drawn at two pivots (the rear one fires over the front one), about 1,900
+  triangles drawn; surface detail only from the skins. Smoke from the funnels and gold nanolathe beams in the forge
+  (`EffectsRenderer.Fatboy.cs`); the unit being built shows in the forge.
+- `ModelStudio.cs`: `--scene studio:ID`, a photo studio for any unit model (six views + a contact sheet, close-ups, a
+  factory at work; client.md, DEV_GUIDE).
+- The owner closed the session on 2026-11-17 at 20:43 ("giudica la sessione del fat boy come conclusa") without a
+  verdict on the second attempt; its renders are `screenshots/fatboy2/d1_sheet.png` and `confronto_v8_nuovo.png`
+  (v8 against the new model; not in git).
+
+**Left out:** soot on the funnel tops, decals as cut-out quads, an emissive circuit on the forge floor, roughness per
+layer; the wreck (`PropRenderer`), the build hologram and the unit LOD meshes ignore skins; no perf run with many
+Fatboys (only the Fatboy has skins, and faces without a skin skip the detail code).
+
+**Try it:** `dotnet run --project src/Rts.Client -- --scene studio:uef_x_fatboy --screenshot screenshots/fb.png`
+(six views + `fb_sheet.png`); without the detail textures: add `--detail off`; at work: `--studio-build
+uef_t2_heavy_tank --studio-views 120:62:7.5:0:-0.6`; in a battle: `--scene experimental`.
+
+**Tests:** `FatboyModelTests` (vertex limit, triangle budget, two pivots, ground contact, height, turret clearance),
+`MeshBuilderSkinTests` (skinned faces, edge distances, fan split).
+
+**Numbers:** 3,266 lines added in `src tests tools data` (876 of them the library catalogue and shortlist), the
+atlas 5.7 MB. No sim change: reference values unchanged (merge checks below). Cost: see the token ledger, purpose
+"Sessione straordinaria del proprietario: Fatboy estetico".
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

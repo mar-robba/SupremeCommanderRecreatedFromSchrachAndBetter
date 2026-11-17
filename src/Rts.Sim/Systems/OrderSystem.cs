@@ -63,7 +63,7 @@ public static class OrderSystem
                     || Vector2.DistanceSquared(u.Pos[i], dest) <= Sq(ArriveRadius(bp)) || MovementSystem.ArrivedAt(mv, dest))
                 {
                     if (o.Aux != Vector2.Zero && QueueEditSystem.StillTurning(w, i, bp, q, ref o)) { mv.HasGoal = false; return; }
-                    q.Pop();
+                    Testing.SimCoverage.Pop(w, q);
                     mv.HasGoal = false;
                     return;
                 }
@@ -86,7 +86,7 @@ public static class OrderSystem
                 if (Vector2.DistanceSquared(u.Pos[i], dest) <= Sq(ArriveRadius(bp) + 1f) || MovementSystem.ArrivedAt(mv, dest))
                 {
                     var again = o;
-                    q.Pop();
+                    Testing.SimCoverage.Pop(w, q);
                     q.Enqueue(again);
                     return;
                 }
@@ -95,11 +95,11 @@ public static class OrderSystem
             }
             case OrderType.Attack:
             {
-                if (bp.Weapons.Length == 0) { q.Pop(); return; }
+                if (bp.Weapons.Length == 0) { Testing.SimCoverage.Pop(w, q); return; }
                 Vector2 targetPos;
                 if (!o.Target.IsNone)
                 {
-                    if (!u.IsActive(o.Target)) { q.Pop(); mv.HasGoal = false; return; }
+                    if (!u.IsActive(o.Target)) { Testing.SimCoverage.Pop(w, q); mv.HasGoal = false; return; }
                     // Target lost in the fog (not seen, not on radar/sonar): go to its last known position (o.Pos,
                     // State 1 = recorded) and drop the order there if it is still not found (SupCom).
                     if (o.State == 0 || Combat.CombatState.CanSee(w, u.Army[i], o.Target.Index))
@@ -112,7 +112,7 @@ public static class OrderSystem
                         float near = MathF.Max(3f, bp.Radius * 2f);
                         bool there = Vector2.DistanceSquared(u.Pos[i], o.Pos) <= near * near
                                      || mv.Arrived && Vector2.DistanceSquared(mv.Goal, o.Pos) < 0.01f; // unreachable: nearest point
-                        if (there) { q.Pop(); mv.HasGoal = false; return; }
+                        if (there) { Testing.SimCoverage.Pop(w, q); mv.HasGoal = false; return; }
                         SetGoal(ref mv, o.Pos, near * 0.5f);
                         return;
                     }
@@ -136,7 +136,7 @@ public static class OrderSystem
             }
             case OrderType.Guard:
             {
-                if (!u.IsActive(o.Target)) { q.Pop(); mv.HasGoal = false; return; }
+                if (!u.IsActive(o.Target)) { Testing.SimCoverage.Pop(w, q); mv.HasGoal = false; return; }
                 var tp = u.Pos[o.Target.Index];
                 float follow = 4f + w.BpOf(o.Target.Index).Radius;
                 if (Vector2.DistanceSquared(u.Pos[i], tp) > Sq(follow * 1.5f)) SetGoal(ref mv, tp, follow);
@@ -145,7 +145,7 @@ public static class OrderSystem
             }
             case OrderType.Teleport: // stand still while Commander/TeleportSystem charges; no teleporter (removed): drop it
                 mv.HasGoal = false;
-                if (bp.Teleport == null) q.Pop();
+                if (bp.Teleport == null) Testing.SimCoverage.Pop(w, q);
                 return;
             default:
                 return; // Build / Repair / Reclaim / Capture: ConstructionSystem

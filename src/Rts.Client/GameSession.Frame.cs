@@ -26,6 +26,7 @@ public sealed partial class GameSession
         var ctx = Ctx;
         if (!_faultLogged && Runner.Fault is Exception fault) { _faultLogged = true; CrashLog.Record(fault, "sim thread", fatal: false); }
         _perf.BeginFrame();
+        if (_studio != null) interactive = _studio.Frame(_camera); // (owner session) model photo studio: no HUD
         _prof.Begin();
         _interp.Update();
         _prof.Lap("interp");
@@ -82,7 +83,7 @@ public sealed partial class GameSession
         if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.DrawStatus(cur, prev, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
         _prof.Lap("water+subs");
         _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
-        _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);
+        if (_studio == null) _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);
         Raylib.EndMode3D();
         _prof.Lap("effects");
         if (interactive) { _hud.Draw3D(); _sandbox?.DrawTool3D(); } // (V1) 3D overlays inside the scene target
@@ -124,5 +125,6 @@ public sealed partial class GameSession
         _perf.Draw(_unitR, _fx);
         _prof.End();
         PerfLog.Tick(_prof, _perf, cur);
+        _studio?.AfterFrame();
     }
 }

@@ -149,6 +149,7 @@ public static class UpgradeSystem
         ref var up = ref u.Upgrade[t];
         if (!up.Active) return;
         var obp = w.BpOf(t);
+        Testing.SimCoverage.Upgraded(w, obp.IsEnhanceable, up.TargetBp);
         var nbp = w.Blueprints[up.TargetBp];
         float oldMax = Combat.Veterancy.MaxHealth(obp, u.Kills[t]); // veterancy-effective max health
         float hpFrac = oldMax > 0 ? u.Health[t] / oldMax : 1f;

@@ -163,8 +163,8 @@ public static class TransportSystem
         for (int guard = 0; guard < 64 && !q.IsEmpty && q.Current.Type == OrderType.Load; guard++)
         {
             var x = q.Current.Target;
-            if (u.IsActive(x) && c.Carrier[x.Index] == i) { q.Pop(); continue; }
-            if (!u.IsActive(x) || (u.Flags[x.Index] & UnitFlags.Carried) != 0 || !CanCarry(w, i, x.Index)) { q.Pop(); continue; }
+            if (u.IsActive(x) && c.Carrier[x.Index] == i) { Testing.SimCoverage.Pop(w, q); continue; }
+            if (!u.IsActive(x) || (u.Flags[x.Index] & UnitFlags.Carried) != 0 || !CanCarry(w, i, x.Index)) { Testing.SimCoverage.Pop(w, q); continue; }
             break;
         }
         ref var mv = ref u.Move[i];
@@ -179,7 +179,7 @@ public static class TransportSystem
         if (d <= range && IsLow(w, i, bp))
         {
             Board(w, i, xi);
-            q.Pop();
+            Testing.SimCoverage.Pop(w, q);
         }
     }
 
@@ -246,6 +246,7 @@ public static class TransportSystem
         if (c.Count(i) > 0 && (!waiting || free <= 0) && w.Tick - c.LastBoardTick[i] >= FerryDepartDelay)
         {
             o.State = 1;
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.FerryTrip);
             c.AirMode[i] = AirModes.Fly;
             return;
         }
@@ -395,8 +396,9 @@ public static class TransportSystem
         var u = w.Units;
         var c = w.Cargo;
         var q = u.Orders[j];
-        if (!q.IsEmpty && q.Current.Type is OrderType.Load or OrderType.Ferry) q.Pop();
+        if (!q.IsEmpty && q.Current.Type is OrderType.Load or OrderType.Ferry) Testing.SimCoverage.Pop(w, q);
         else if (!q.IsEmpty && q.Current.Type != OrderType.Dock) q.Clear();
+        Testing.SimCoverage.Hit(w, w.BpOf(t).Cargo?.Layer == CargoLayer.Air ? Testing.CoverageEvent.AircraftDocked : Testing.CoverageEvent.TransportLoaded);
         ConstructionSystem.StopBuilder(w, j);
         u.Flags[j] = (u.Flags[j] | UnitFlags.Carried) & ~(UnitFlags.Moving | UnitFlags.Firing | UnitFlags.Building);
         c.Carrier[j] = t;
@@ -451,6 +453,7 @@ public static class TransportSystem
     {
         var u = w.Units;
         var c = w.Cargo;
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.TransportUnloaded);
         RemoveFromHold(c, carrier, j);
         c.Carrier[j] = -1;
         u.Flags[j] &= ~UnitFlags.Carried;
@@ -505,7 +508,8 @@ public static class TransportSystem
         var u = w.Units;
         var c = w.Cargo;
         var q = u.Orders[j];
-        if (!q.IsEmpty && q.Current.Type == OrderType.Dock) q.Pop();
+        if (!q.IsEmpty && q.Current.Type == OrderType.Dock) Testing.SimCoverage.Pop(w, q);
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.CarrierLaunched);
         RemoveFromHold(c, i, j);
         c.Carrier[j] = -1;
         u.Flags[j] &= ~UnitFlags.Carried;
@@ -559,7 +563,7 @@ public static class TransportSystem
             var q = u.Orders[i];
             if (!q.IsEmpty && q.Current.Type == OrderType.Attack && !q.Current.Target.IsNone && IsCarried(u, q.Current.Target))
             {
-                q.Pop();
+                Testing.SimCoverage.Pop(w, q);
                 u.Move[i].HasGoal = false;
             }
         }
@@ -628,7 +632,7 @@ public static class TransportSystem
 
     private static void PopStop(SimWorld w, int i, OrderQueue q)
     {
-        q.Pop();
+        Testing.SimCoverage.Pop(w, q);
         w.Units.Move[i].HasGoal = false;
     }
 

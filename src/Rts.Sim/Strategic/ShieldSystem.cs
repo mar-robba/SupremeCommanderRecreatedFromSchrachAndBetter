@@ -108,6 +108,7 @@ public static class ShieldSystem
         sh.Hp = 0;
         sh.RegenDelay = 0;
         sh.RechargeLeft = sb.RechargeTime;
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ShieldCollapsed);
         CombatFx.Add(w, EffectKind.ShieldDown, CenterOf(w, i, sb), sb.Radius, w.Units.Army[i], w.Units.Bp[i]);
     }
 
@@ -132,6 +133,7 @@ public static class ShieldSystem
         ref var sh = ref s.Shield[unit];
         if (sb == null || !sh.Up) return false;
         sh.Hp -= MathF.Max(0, amount);
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ShieldAbsorbed);
         sh.RegenDelay = sb.RegenDelay;
         sh.LastHitTick = w.Tick;
         w.Units.LastHitTick[unit] = w.Tick;

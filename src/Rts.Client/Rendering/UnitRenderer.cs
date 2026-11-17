@@ -179,6 +179,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         ShadowMap.Bind(sp);
         FogRenderer.Bind(sp);
         TerrainRenderer.BindSelfShadow(sp); // (9b-2) units in the shadow of hills
+        DetailTextures.Bind(sp); // (owner session) detail atlas of skinned models
         sp.Use();
         foreach (var m in _active)
         {

@@ -21,6 +21,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   (drift per unit / field, medians; `BalanceSheetTests` = cost bands, dominated units, the "Exceptions" list)
 - AI vs AI match (headless): `dotnet run -c Release --project tools/Rts.Bench -- ai [maxMinutes] [mapSize] [seed] [normal,hard] [threads] [players] [preset] [factions] [options]`
   (`options` = a game options spec as `--options` below, e.g. `victory=supremacy,prebuilt=on,cap=250`)
+- Mechanic coverage (architecture/testing.md): `... -- ai ... --coverage [file.json]` prints which events / orders / commands fired and which blueprints were never built;
+  gate: `... -- coverage [standard|quick] --require [--json FILE]` (fixed AI matrix, exit 1 = a key of `tools/coverage/required.txt` never fired)
 - Map files (architecture/map.md "Map files"): `dotnet run -c Release --project tools/Rts.Bench -- mapexport <out.rtsmap> <mapSize> <seed> <players> [preset] [name] [--water X] [--exact] [--desc T] [--biome B]`;
   the pack: `... -- mapexport --pack tools/maps/pack.txt data/maps`; which seeds pass the checks: `... -- mapexport --scan <size> <players> <preset> <seed0> <count>`
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
@@ -67,6 +69,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
 - Release package (DEV_GUIDE "Packaging"): `bash tools/package/package.sh [linux|win|all] [-o OUTDIR]` → `release/RtsGame-<ver>-linux-x64.tar.gz`
   (+ `-win-x64.zip`; self-contained, ~4 min; `release.txt` next to the exe = release mode: saves/replays in `~/.local/share/RtsGame`);
   `--export-icon FILE.png` writes the procedural game icon and exits; crashes are logged to `~/.local/share/RtsGame/crash.log`.
+- Model photo studio (owner session 2026-11-17, architecture/client.md): `dotnet run --project src/Rts.Client -- --scene studio:<bp id> --screenshot screenshots/<name>.png`
+  → `<name>_1..6.png` round the unit + `<name>_sheet.png`; `--studio-views yaw:pitch:dist[:fwd:up],...` (close-ups), `--studio-build <bp id>` (a factory at work)
 - **Visual check (agents must use this after client changes):**
   `dotnet run --project src/Rts.Client -- --demo --screenshot screenshots/<name>.png --frames 120 --size 1280x720 [--camera x,z,dist]`
   then Read the PNG to look at it. A display is available (X11/XWayland).

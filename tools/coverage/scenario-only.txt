@@ -1,0 +1,43 @@
+# Coverage keys that only a scripted scenario (Roadmap 2 A2) exercises: key  # why the AI matrix does not
+command:CancelUpgradeCommand  # a player (UI) command; the AI issued none in the matrix
+command:DeleteWaypointCommand  # a player (UI) command; the AI issued none in the matrix
+command:FactoryDequeueCommand  # a player (UI) command; the AI issued none in the matrix
+command:FactoryRepeatCommand  # a player (UI) command; the AI issued none in the matrix
+command:FormationMoveCommand  # a player (UI) command; the AI issued none in the matrix
+command:GiveResourcesCommand  # diplomacy, player only
+command:GiveUnitsCommand  # diplomacy, player only
+command:MapPingCommand  # pings are a player UI action
+command:MoveWaypointCommand  # a player (UI) command; the AI issued none in the matrix
+command:RemoveEnhancementCommand  # a player (UI) command; the AI issued none in the matrix
+command:SelfDestructCommand  # a player (UI) command; the AI issued none in the matrix
+command:SetFireStateCommand  # a player (UI) command; the AI issued none in the matrix
+command:SetOverchargeCommand  # a player (UI) command; the AI issued none in the matrix
+command:SetSubmergedCommand  # a player (UI) command; the AI issued none in the matrix
+event:CloakActive  # no cloak was active in the matrix: an intel scenario
+event:Crush  # needs a land experimental walking over units; the matrix AIs finish none
+event:FiredBeam  # beam weapons are on units the matrix AIs do not field: a weapons scenario
+event:HitWall  # the matrix AIs build no walls: a wall line under fire
+event:MissileDetonated  # needs a strategic missile hit: a strategic scenario
+event:MissileIntercepted  # needs a missile against missile defense: a strategic scenario
+event:NovaxShot  # the Novax satellite is a late experimental the matrix AIs never build
+event:OverchargeShot  # the AI armed no Overcharge (SetOvercharge) in the matrix: an Overcharge scenario
+event:PingPlaced  # pings are a player UI action (MapPing)
+event:ReclaimedUnit  # the matrix AIs reclaimed wrecks and props, never a unit: a reclaim scenario
+event:ResourcesGiven  # giving resources is a player diplomacy action; the AI gives none
+event:StationDroneWork  # the matrix AIs build no engineering station: a stations scenario
+event:StealthActive  # the matrix AIs field no stealth unit / field: an intel scenario
+event:Submerged  # the AI issued no SetSubmerged in the matrix: a naval scenario
+event:Surfaced  # the AI issued no SetSubmerged in the matrix: a naval scenario
+event:TeleportJump  # no teleporter enhancement in the matrix: a teleport scenario
+event:UnitCaptured  # no AI capture finished in the matrix: a capture scenario
+event:UnitsGiven  # giving units is a player diplomacy action; the AI gives none
+order:Capture  # no AI capture in the matrix: a capture scenario
+order:Capture:finished  # no AI capture in the matrix: a capture scenario
+order:Load  # the AI moves cargo with ferry routes, a player loads by hand: a transport scenario
+order:Load:finished  # the AI moves cargo with ferry routes: a transport scenario
+order:Teleport  # no teleporter enhancement in the matrix: a teleport scenario
+order:Teleport:finished  # no teleporter enhancement in the matrix: a teleport scenario
+order:TransportTo  # the AI moves cargo with ferry routes: a transport scenario
+order:TransportTo:finished  # the AI moves cargo with ferry routes: a transport scenario
+order:Unload  # the AI moves cargo with ferry routes: a transport scenario
+order:Unload:finished  # the AI moves cargo with ferry routes: a transport scenario

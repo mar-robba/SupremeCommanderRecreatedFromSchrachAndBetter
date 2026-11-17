@@ -3,21 +3,22 @@
 #+STARTUP: showall
 
 Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funziona: [[file:README.org][README.org]].
-Dati fino al 2026-11-17 11:32 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
+Dati fino al 2026-11-17 19:45 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-2.096,7 milioni di token, 1.179,4 $, 61 sessioni e 232 agenti.
-Output: 202 righe esatte, 0 calibrate sul contatore di Claude Code, 126 stimate (testo visibile / 4 × 3,42).
+2.262,1 milioni di token, 1.245,8 $, 67 sessioni e 237 agenti.
+Output: 213 righe esatte, 0 calibrate sul contatore di Claude Code, 126 stimate (testo visibile / 4 × 3,50).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
-| Gameplay SupCom        | 104    | 708,1     | 4.883      | 377,4 | 32,0    | 2026-11-17      |
-| Coordinamento          | 7      | 393,4     | 2.832      | 296,3 | 25,1    | 2026-11-17      |
-| Esperienza client      | 53     | 377,2     | 2.682      | 180,8 | 15,3    | 2026-11-17      |
-| Infrastruttura tecnica | 41     | 275,5     | 2.199      | 138,0 | 11,7    | 2026-11-17      |
-| Avversario IA          | 25     | 260,8     | 1.401      | 118,3 | 10,0    | 2026-10-24      |
-| Documentazione         | 2      | 81,6      | 859        | 68,5  | 5,8     | 2026-11-15      |
+| Gameplay SupCom        | 104    | 708,1     | 4.886      | 377,5 | 30,3    | 2026-11-17      |
+| Coordinamento          | 7      | 406,9     | 2.900      | 302,1 | 24,3    | 2026-11-17      |
+| Esperienza client      | 55     | 509,5     | 3.323      | 229,9 | 18,5    | 2026-11-17      |
+| Infrastruttura tecnica | 42     | 285,7     | 2.256      | 141,8 | 11,4    | 2026-11-17      |
+| Avversario IA          | 25     | 260,8     | 1.403      | 118,3 | 9,5     | 2026-10-24      |
+| Documentazione         | 2      | 81,6      | 859        | 68,5  | 5,5     | 2026-11-15      |
+| Da classificare        | 2      | 9,5       | 165        | 7,6   | 0,6     | 2026-11-17      |
 
 * Per onda
 Il lavoro degli agenti di ogni onda (coordinatori, sotto-agenti, riprese, merge). "Fuori onda": sessioni
@@ -30,100 +31,103 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda       | Moduli | Agenti | Chiamate | Token (M) | k token / chiamata | $ / chiamata | $     | % costo | Righe    | $ / 1000 righe | Chiamate / 1000 righe | Ultima attività |
 |------------+--------+--------+----------+-----------+--------------------+--------------+-------+---------+----------+----------------+-----------------------+-----------------|
 | Fondazione | 1      | 0      | 38       | 3,9       | 102                | 0,134        | 5,1   | 0,4     | 5.113    | 1,0            | 7                     | 2026-10-10      |
-| Onda 1     | 5      | 5      | 332      | 69,5      | 209                | 0,117        | 38,7  | 3,3     | 11.735   | 3,3            | 28                    | 2026-10-10      |
-| Onda 2     | 4      | 9      | 644      | 142,2     | 221                | 0,093        | 59,6  | 5,1     | 10.407   | 5,7            | 62                    | 2026-10-11      |
-| Onda 3     | 4      | 17     | 1.158    | 157,2     | 136                | 0,071        | 81,7  | 6,9     | 14.636   | 5,6            | 79                    | 2026-10-12      |
-| Onda 4     | 6      | 28     | 2.248    | 262,6     | 117                | 0,062        | 139,8 | 11,9    | 17.518   | 8,0            | 128                   | 2026-10-14      |
-| Onda 5     | 5      | 56     | 3.460    | 386,9     | 112                | 0,053        | 182,3 | 15,5    | 21.889   | 8,3            | 158                   | 2026-10-24      |
-| Onda 6     | 2      | 18     | 1.070    | 99,6      | 93                 | 0,049        | 52,1  | 4,4     | 6.041    | 8,6            | 177                   | 2026-10-24      |
-| Onda 7     | 2      | 13     | 554      | 49,4      | 89                 | 0,058        | 32,3  | 2,7     | 4.163    | 7,8            | 133                   | 2026-11-11      |
-| Onda 8     | 4      | 20     | 1.117    | 110,6     | 99                 | 0,050        | 56,3  | 4,8     | 6.243    | 9,0            | 179                   | 2026-11-12      |
-| Onda 9     | 2      | 6      | 397      | 44,7      | 113                | 0,049        | 19,6  | 1,7     | 2.639    | 7,4            | 150                   | 2026-11-12      |
-| Onda 10    | 5      | 14     | 778      | 82,7      | 106                | 0,049        | 38,2  | 3,2     | 6.053    | 6,3            | 129                   | 2026-11-13      |
-| Onda 11    | 3      | 7      | 421      | 47,5      | 113                | 0,051        | 21,3  | 1,8     | 3.576    | 6,0            | 118                   | 2026-11-14      |
-| Onda 12    | 4      | 20     | 1.053    | 109,9     | 104                | 0,058        | 60,6  | 5,1     | 6.710    | 9,0            | 157                   | 2026-11-17      |
-| Onda 13    | 4      | 10     | 604      | 60,0      | 99                 | 0,047        | 28,5  | 2,4     | in corso | —              | —                     | 2026-11-17      |
-| Fuori onda | —      | 9      | 3.264    | 470,0     | 144                | 0,111        | 363,2 | 30,8    | —        | —              | —                     | 2026-11-17      |
+| Onda 1     | 5      | 5      | 332      | 69,5      | 209                | 0,117        | 38,7  | 3,1     | 11.735   | 3,3            | 28                    | 2026-10-10      |
+| Onda 2     | 4      | 9      | 644      | 142,2     | 221                | 0,093        | 59,6  | 4,8     | 10.407   | 5,7            | 62                    | 2026-10-11      |
+| Onda 3     | 4      | 17     | 1.158    | 157,2     | 136                | 0,071        | 81,7  | 6,6     | 14.636   | 5,6            | 79                    | 2026-10-12      |
+| Onda 4     | 6      | 28     | 2.248    | 262,6     | 117                | 0,062        | 139,8 | 11,2    | 17.518   | 8,0            | 128                   | 2026-10-14      |
+| Onda 5     | 5      | 56     | 3.460    | 386,9     | 112                | 0,053        | 182,4 | 14,6    | 21.889   | 8,3            | 158                   | 2026-10-24      |
+| Onda 6     | 2      | 18     | 1.070    | 99,6      | 93                 | 0,049        | 52,1  | 4,2     | 6.041    | 8,6            | 177                   | 2026-10-24      |
+| Onda 7     | 2      | 13     | 554      | 49,4      | 89                 | 0,058        | 32,3  | 2,6     | 4.163    | 7,8            | 133                   | 2026-11-11      |
+| Onda 8     | 4      | 20     | 1.117    | 110,6     | 99                 | 0,050        | 56,3  | 4,5     | 6.243    | 9,0            | 179                   | 2026-11-12      |
+| Onda 9     | 2      | 6      | 397      | 44,7      | 113                | 0,049        | 19,6  | 1,6     | 2.639    | 7,4            | 150                   | 2026-11-12      |
+| Onda 10    | 5      | 14     | 778      | 82,7      | 106                | 0,049        | 38,2  | 3,1     | 6.053    | 6,3            | 129                   | 2026-11-13      |
+| Onda 11    | 3      | 7      | 421      | 47,5      | 113                | 0,051        | 21,3  | 1,7     | 3.576    | 6,0            | 118                   | 2026-11-14      |
+| Onda 12    | 4      | 20     | 1.053    | 109,9     | 104                | 0,058        | 60,6  | 4,9     | 6.710    | 9,0            | 157                   | 2026-11-17      |
+| Onda 13    | 5      | 13     | 802      | 80,9      | 101                | 0,047        | 37,7  | 3,0     | in corso | —              | —                     | 2026-11-17      |
+| Fuori onda | —      | 11     | 3.818    | 614,4     | 161                | 0,110        | 420,2 | 33,7    | —        | —              | —                     | 2026-11-17      |
 
 * Per scopo
 | Scopo                                                                                         | Agenti | Token (M) | Output (k) | $    | % costo | Onda | Righe | $ / 1000 righe | Ultima attività |
 |-----------------------------------------------------------------------------------------------+--------+-----------+------------+------+---------+------+-------+----------------+-----------------|
-| IA usa tutto (5k)                                                                             | 18     | 170,3     | 939        | 77,1 | 6,5     | 5    | 3.905 | 19,7           | 2026-10-24      |
-| Fazione Cybran (5l)                                                                           | 20     | 88,7      | 651        | 47,3 | 4,0     | 5    | 9.466 | 5,0            | 2026-10-23      |
-| Orchestrazione (sessioni principali)                                                          | 0      | 70,2      | 427        | 47,0 | 4,0     | —    | —     | —              | 2026-11-17      |
-| Rifinitura SupCom (4f)                                                                        | 9      | 79,6      | 503        | 43,3 | 3,7     | 4    | 3.793 | 11,4           | 2026-10-14      |
-| Comandante e ingegneri (6a)                                                                   | 13     | 65,9      | 470        | 34,3 | 2,9     | 6    | 3.576 | 9,6            | 2026-10-24      |
-| Navale (3c)                                                                                   | 4      | 61,1      | 272        | 32,4 | 2,7     | 3    | 3.143 | 10,3           | 2026-10-12      |
-| Unità FA: stazioni e Novax (12b-2)                                                            | 9      | 52,1      | 427        | 31,3 | 2,7     | 12   | 2.742 | 11,4           | 2026-11-17      |
-| IA schermaglie (3d-4d)                                                                        | 5      | 64,7      | 314        | 29,6 | 2,5     | 4    | 1.975 | 15,0           | 2026-10-14      |
-| Orchestrazione onda 12: ripresa (12b-2) stazioni di ingegneria + Novax                        | 0      | 18,1      | 160        | 25,2 | 2,1     | —    | —     | —              | 2026-11-16      |
-| Mappe, menu, flusso (onda 2)                                                                  | 3      | 64,8      | 259        | 25,1 | 2,1     | 2    | 3.807 | 6,6            | 2026-10-11      |
-| Stesura della nuova roadmap (dopo l'ondata 12): piano per avvicinarsi a Supreme Commander     | 0      | 15,2      | 198        | 24,8 | 2,1     | —    | —     | —              | 2026-11-16      |
-| Documentazione e analisi costi                                                                | 2      | 32,2      | 355        | 24,7 | 2,1     | —    | —     | —              | 2026-11-14      |
-| Unità mancanti e mura (8a)                                                                    | 10     | 41,1      | 334        | 24,6 | 2,1     | 8    | 2.250 | 10,9           | 2026-11-11      |
-| Armi strategiche (3b)                                                                         | 6      | 45,7      | 304        | 23,3 | 2,0     | 3    | 4.343 | 5,4            | 2026-10-12      |
-| Sperimentali e comandanti (4g)                                                                | 5      | 38,4      | 282        | 23,1 | 2,0     | 4    | 3.006 | 7,7            | 2026-10-13      |
-| Ordini e selezione (7b)                                                                       | 9      | 31,9      | 311        | 21,9 | 1,9     | 7    | 2.648 | 8,3            | 2026-11-11      |
-| Scala e prestazioni (5m)                                                                      | 6      | 50,0      | 268        | 21,8 | 1,9     | 5    | 1.657 | 13,2           | 2026-10-16      |
-| Trasporti (4h)                                                                                | 4      | 37,9      | 269        | 21,0 | 1,8     | 4    | 3.350 | 6,3            | 2026-10-14      |
-| Ragionamento: memoria tra sessioni e livelli di astrazione dei docs                           | 0      | 15,0      | 180        | 20,5 | 1,7     | —    | —     | —              | 2026-11-15      |
-| UX (5n)                                                                                       | 7      | 42,8      | 279        | 19,8 | 1,7     | 5    | 2.339 | 8,5            | 2026-10-16      |
-| Nuova roadmap                                                                                 | 6      | 34,2      | 291        | 18,7 | 1,6     | —    | —     | —              | 2026-11-16      |
-| Opzioni partita e squadra (6b)                                                                | 5      | 33,7      | 249        | 17,8 | 1,5     | 6    | 2.465 | 7,2            | 2026-10-24      |
-| Salvataggi e replay (4i)                                                                      | 3      | 31,0      | 243        | 17,5 | 1,5     | 4    | 4.473 | 3,9            | 2026-10-14      |
-| Mappe in rete e biomi (8b-3)                                                                  | 5      | 36,4      | 261        | 17,2 | 1,5     | 8    | 1.563 | 11,0           | 2026-11-12      |
-| Multigiocatore lockstep (5o)                                                                  | 5      | 35,2      | 236        | 16,3 | 1,4     | 5    | 4.522 | 3,6            | 2026-10-16      |
-| Sandbox (3e)                                                                                  | 5      | 28,2      | 255        | 15,3 | 1,3     | 3    | 4.025 | 3,8            | 2026-10-12      |
-| Orchestrazione onda 11 (11a-1, 11a-2)                                                         | 0      | 10,0      | 81         | 13,0 | 1,1     | —    | —     | —              | 2026-11-14      |
-| Orchestrazione onda 10                                                                        | 0      | 14,5      | 111        | 13,0 | 1,1     | —    | —     | —              | 2026-11-13      |
-| Nebbia di guerra e intel (onda 2)                                                             | 2      | 30,9      | 147        | 12,9 | 1,1     | 2    | 1.332 | 9,7            | 2026-10-11      |
-| Orchestrazione: avvio 8b-1 e 9b-1                                                             | 0      | 8,5       | 101        | 12,4 | 1,1     | —    | —     | —              | 2026-11-12      |
+| IA usa tutto (5k)                                                                             | 18     | 170,3     | 942        | 77,1 | 6,2     | 5    | 3.905 | 19,7           | 2026-10-24      |
+| Sessione straordinaria del proprietario: Fatboy estetico                                      | 2      | 130,9     | 700        | 51,2 | 4,1     | —    | —     | —              | 2026-11-17      |
+| Fazione Cybran (5l)                                                                           | 20     | 88,7      | 655        | 47,4 | 3,8     | 5    | 9.466 | 5,0            | 2026-10-23      |
+| Orchestrazione (sessioni principali)                                                          | 0      | 70,2      | 427        | 47,0 | 3,8     | —    | —     | —              | 2026-11-17      |
+| Rifinitura SupCom (4f)                                                                        | 9      | 79,6      | 503        | 43,3 | 3,5     | 4    | 3.793 | 11,4           | 2026-10-14      |
+| Comandante e ingegneri (6a)                                                                   | 13     | 65,9      | 470        | 34,3 | 2,8     | 6    | 3.576 | 9,6            | 2026-10-24      |
+| Navale (3c)                                                                                   | 4      | 61,1      | 272        | 32,4 | 2,6     | 3    | 3.143 | 10,3           | 2026-10-12      |
+| Unità FA: stazioni e Novax (12b-2)                                                            | 9      | 52,1      | 427        | 31,3 | 2,5     | 12   | 2.742 | 11,4           | 2026-11-17      |
+| IA schermaglie (3d-4d)                                                                        | 5      | 64,7      | 314        | 29,6 | 2,4     | 4    | 1.975 | 15,0           | 2026-10-14      |
+| Orchestrazione onda 12: ripresa (12b-2) stazioni di ingegneria + Novax                        | 0      | 18,1      | 160        | 25,2 | 2,0     | —    | —     | —              | 2026-11-16      |
+| Mappe, menu, flusso (onda 2)                                                                  | 3      | 64,8      | 259        | 25,1 | 2,0     | 2    | 3.807 | 6,6            | 2026-10-11      |
+| Stesura della nuova roadmap (dopo l'ondata 12): piano per avvicinarsi a Supreme Commander     | 0      | 15,2      | 198        | 24,8 | 2,0     | —    | —     | —              | 2026-11-16      |
+| Documentazione e analisi costi                                                                | 2      | 32,2      | 355        | 24,7 | 2,0     | —    | —     | —              | 2026-11-14      |
+| Unità mancanti e mura (8a)                                                                    | 10     | 41,1      | 334        | 24,6 | 2,0     | 8    | 2.250 | 10,9           | 2026-11-11      |
+| Armi strategiche (3b)                                                                         | 6      | 45,7      | 304        | 23,3 | 1,9     | 3    | 4.343 | 5,4            | 2026-10-12      |
+| Sperimentali e comandanti (4g)                                                                | 5      | 38,4      | 282        | 23,1 | 1,9     | 4    | 3.006 | 7,7            | 2026-10-13      |
+| Ordini e selezione (7b)                                                                       | 9      | 31,9      | 311        | 21,9 | 1,8     | 7    | 2.648 | 8,3            | 2026-11-11      |
+| Scala e prestazioni (5m)                                                                      | 6      | 50,0      | 268        | 21,8 | 1,8     | 5    | 1.657 | 13,2           | 2026-10-16      |
+| Trasporti (4h)                                                                                | 4      | 37,9      | 269        | 21,0 | 1,7     | 4    | 3.350 | 6,3            | 2026-10-14      |
+| Ragionamento: memoria tra sessioni e livelli di astrazione dei docs                           | 0      | 15,0      | 180        | 20,5 | 1,6     | —    | —     | —              | 2026-11-15      |
+| UX (5n)                                                                                       | 7      | 42,8      | 279        | 19,8 | 1,6     | 5    | 2.339 | 8,5            | 2026-10-16      |
+| Nuova roadmap                                                                                 | 6      | 34,2      | 291        | 18,7 | 1,5     | —    | —     | —              | 2026-11-16      |
+| Opzioni partita e squadra (6b)                                                                | 5      | 33,7      | 249        | 17,8 | 1,4     | 6    | 2.465 | 7,2            | 2026-10-24      |
+| Salvataggi e replay (4i)                                                                      | 3      | 31,0      | 243        | 17,5 | 1,4     | 4    | 4.473 | 3,9            | 2026-10-14      |
+| Mappe in rete e biomi (8b-3)                                                                  | 5      | 36,4      | 261        | 17,2 | 1,4     | 8    | 1.563 | 11,0           | 2026-11-12      |
+| Multigiocatore lockstep (5o)                                                                  | 5      | 35,2      | 236        | 16,3 | 1,3     | 5    | 4.522 | 3,6            | 2026-10-16      |
+| Sandbox (3e)                                                                                  | 5      | 28,2      | 255        | 15,3 | 1,2     | 3    | 4.025 | 3,8            | 2026-10-12      |
+| Orchestrazione onda 11 (11a-1, 11a-2)                                                         | 0      | 10,0      | 81         | 13,0 | 1,0     | —    | —     | —              | 2026-11-14      |
+| Orchestrazione onda 10                                                                        | 0      | 14,5      | 111        | 13,0 | 1,0     | —    | —     | —              | 2026-11-13      |
+| Nebbia di guerra e intel (onda 2)                                                             | 2      | 30,9      | 147        | 12,9 | 1,0     | 2    | 1.332 | 9,7            | 2026-10-11      |
+| Orchestrazione: avvio 8b-1 e 9b-1                                                             | 0      | 8,5       | 101        | 12,4 | 1,0     | —    | —     | —              | 2026-11-12      |
 | Riconnessione (12a-1)                                                                         | 4      | 20,9      | 208        | 12,0 | 1,0     | 12   | 1.536 | 7,8            | 2026-11-15      |
-| IA schermaglie (onda 2)                                                                       | 2      | 25,9      | 147        | 11,6 | 1,0     | 2    | 2.646 | 4,4            | 2026-10-11      |
-| Documentazione                                                                                | 0      | 15,2      | 156        | 11,4 | 1,0     | —    | —     | —              | 2026-10-15      |
+| Copertura delle meccaniche (A1)                                                               | 3      | 28,7      | 172        | 11,8 | 0,9     | 13   | 1.144 | 10,3           | 2026-11-17      |
+| IA schermaglie (onda 2)                                                                       | 2      | 25,9      | 147        | 11,6 | 0,9     | 2    | 2.646 | 4,4            | 2026-10-11      |
+| Documentazione                                                                                | 0      | 15,2      | 156        | 11,4 | 0,9     | —    | —     | —              | 2026-10-15      |
 | Salvataggi in multiplayer (10a-3)                                                             | 4      | 23,5      | 183        | 11,2 | 0,9     | 10   | 2.141 | 5,2            | 2026-11-13      |
 | Ombre terreno, LOD, minimappa (9b-2)                                                          | 4      | 26,0      | 179        | 11,2 | 0,9     | 9    | 1.082 | 10,3           | 2026-11-12      |
 | Tecnologia T2/T3 (3a)                                                                         | 2      | 22,2      | 139        | 10,8 | 0,9     | 3    | 3.125 | 3,5            | 2026-10-12      |
 | Migrazione dei salvataggi (11a-2)                                                             | 4      | 23,3      | 197        | 10,7 | 0,9     | 11   | 1.946 | 5,5            | 2026-11-14      |
-| Rilascio e impostazioni (7a)                                                                  | 4      | 17,5      | 169        | 10,4 | 0,9     | 7    | 1.515 | 6,9            | 2026-10-24      |
-| Orchestrazione onda 11                                                                        | 0      | 17,6      | 82         | 10,2 | 0,9     | —    | —     | —              | 2026-11-14      |
-| Orchestrazione: ripresa di 7b e 8a                                                            | 0      | 7,9       | 77         | 10,2 | 0,9     | —    | —     | —              | 2026-11-11      |
-| Grafica client (onda 1)                                                                       | 1      | 20,7      | 170        | 10,1 | 0,9     | 1    | 3.361 | 3,0            | 2026-10-10      |
+| Rilascio e impostazioni (7a)                                                                  | 4      | 17,5      | 169        | 10,4 | 0,8     | 7    | 1.515 | 6,9            | 2026-10-24      |
+| Orchestrazione onda 11                                                                        | 0      | 17,6      | 82         | 10,2 | 0,8     | —    | —     | —              | 2026-11-14      |
+| Orchestrazione: ripresa di 7b e 8a                                                            | 0      | 7,9       | 77         | 10,2 | 0,8     | —    | —     | —              | 2026-11-11      |
+| Grafica client (onda 1)                                                                       | 1      | 20,7      | 170        | 10,1 | 0,8     | 1    | 3.361 | 3,0            | 2026-10-10      |
 | Audio e rifinitura (onda 2)                                                                   | 2      | 20,6      | 115        | 9,9  | 0,8     | 2    | 2.622 | 3,8            | 2026-10-11      |
 | Orchestrazione wave 5 (ripresa 23/10)                                                         | 0      | 24,6      | 96         | 9,9  | 0,8     | —    | —     | —              | 2026-10-23      |
 | Orchestrazione wave 5k/6a                                                                     | 0      | 22,1      | 89         | 9,8  | 0,8     | —    | —     | —              | 2026-10-24      |
-| Orchestrazione wave 7b/8a (ripresa 10/11)                                                     | 0      | 4,4       | 56         | 9,1  | 0,8     | —    | —     | —              | 2026-11-10      |
-| Unità FA: combattimento (12b-1)                                                               | 4      | 20,9      | 122        | 9,0  | 0,8     | 12   | 767   | 11,8           | 2026-11-15      |
-| Pathfinding e movimento (onda 1)                                                              | 1      | 18,1      | 135        | 9,0  | 0,8     | 1    | 2.428 | 3,7            | 2026-10-10      |
+| Orchestrazione wave 7b/8a (ripresa 10/11)                                                     | 0      | 4,4       | 56         | 9,1  | 0,7     | —    | —     | —              | 2026-11-10      |
+| Unità FA: combattimento (12b-1)                                                               | 4      | 20,9      | 122        | 9,0  | 0,7     | 12   | 767   | 11,8           | 2026-11-15      |
+| Pathfinding e movimento (onda 1)                                                              | 1      | 18,1      | 135        | 9,0  | 0,7     | 1    | 2.428 | 3,7            | 2026-10-10      |
 | Salute di doc e file condivisi (E14)                                                          | 4      | 18,6      | 146        | 8,8  | 0,7     | 13   | 1.149 | 7,7            | 2026-11-17      |
 | Orchestrazione wave 5 (ripresa 16/10)                                                         | 0      | 19,1      | 93         | 8,7  | 0,7     | —    | —     | —              | 2026-10-16      |
 | Animazioni di morte e warp-in (9b-1)                                                          | 2      | 18,7      | 153        | 8,5  | 0,7     | 9    | 1.557 | 5,4            | 2026-11-12      |
 | Orchestrazione onda 12                                                                        | 0      | 18,0      | 86         | 8,3  | 0,7     | —    | —     | —              | 2026-11-15      |
 | Alberi e rocce (8b-1)                                                                         | 2      | 19,7      | 140        | 8,3  | 0,7     | 8    | 1.393 | 6,0            | 2026-11-12      |
 | Sandbox: catalogo unità e gruppi (12c-1)                                                      | 3      | 16,0      | 136        | 8,2  | 0,7     | 12   | 1.665 | 5,0            | 2026-11-16      |
-| Giudizio sulle regole di orchestrazione e uso token                                           | 0      | 2,3       | 61         | 8,0  | 0,7     | —    | —     | —              | 2026-11-11      |
-| Copertura delle meccaniche (A1)                                                               | 2      | 18,5      | 116        | 7,9  | 0,7     | 13   | —     | —              | 2026-11-17      |
-| Pipeline HDR del frame (V1)                                                                   | 2      | 14,7      | 135        | 7,7  | 0,6     | 13   | —     | —              | 2026-11-17      |
+| Giudizio sulle regole di orchestrazione e uso token                                           | 0      | 2,3       | 61         | 8,0  | 0,6     | —    | —     | —              | 2026-11-11      |
+| Pipeline HDR del frame (V1)                                                                   | 2      | 14,7      | 135        | 7,7  | 0,6     | 13   | 1.547 | 4,9            | 2026-11-17      |
 | Overlay di portata e rifiniture client (10b-2)                                                | 3      | 17,8      | 111        | 7,4  | 0,6     | 10   | 1.019 | 7,3            | 2026-11-12      |
 | Combattimento (onda 1)                                                                        | 1      | 12,0      | 72         | 7,4  | 0,6     | 1    | 1.628 | 4,5            | 2026-10-10      |
 | Osservatori e voto di espulsione (10a-2)                                                      | 3      | 15,9      | 118        | 7,3  | 0,6     | 10   | 1.035 | 7,1            | 2026-11-12      |
 | Pianificazione onda 10                                                                        | 0      | 13,8      | 84         | 7,3  | 0,6     | —    | —     | —              | 2026-11-12      |
 | Matematica deterministica (10a-1)                                                             | 2      | 15,0      | 137        | 7,1  | 0,6     | 10   | 1.104 | 6,5            | 2026-11-12      |
-| Orchestrazione onde 8b-9b                                                                     | 0      | 14,2      | 90         | 6,8  | 0,6     | —    | —     | —              | 2026-11-12      |
-| UI e HUD (onda 1)                                                                             | 1      | 12,0      | 103        | 6,7  | 0,6     | 1    | 2.674 | 2,5            | 2026-10-10      |
-| Orchestrazione onda 12: fine (12b-2)                                                          | 0      | 10,3      | 78         | 6,7  | 0,6     | —    | —     | —              | 2026-11-17      |
-| Orchestrazione onda 10 coppia 2                                                               | 0      | 7,2       | 65         | 6,6  | 0,6     | —    | —     | —              | 2026-11-12      |
-| Pathing preciso (11a-1)                                                                       | 2      | 14,3      | 115        | 6,6  | 0,6     | 11   | 638   | 10,3           | 2026-11-13      |
-| Orchestrazione onda 13: E14 e U2                                                              | 0      | 12,0      | 69         | 6,4  | 0,5     | —    | —     | —              | 2026-11-17      |
+| Orchestrazione onde 8b-9b                                                                     | 0      | 14,2      | 90         | 6,8  | 0,5     | —    | —     | —              | 2026-11-12      |
+| UI e HUD (onda 1)                                                                             | 1      | 12,0      | 103        | 6,7  | 0,5     | 1    | 2.674 | 2,5            | 2026-10-10      |
+| Orchestrazione onda 12: fine (12b-2)                                                          | 0      | 10,3      | 78         | 6,7  | 0,5     | —    | —     | —              | 2026-11-17      |
+| Orchestrazione onda 10 coppia 2                                                               | 0      | 7,2       | 65         | 6,6  | 0,5     | —    | —     | —              | 2026-11-12      |
+| Pathing preciso (11a-1)                                                                       | 2      | 14,3      | 115        | 6,6  | 0,5     | 11   | 638   | 10,3           | 2026-11-13      |
+| Orchestrazione onda 13: E14 e U2                                                              | 0      | 12,4      | 70         | 6,5  | 0,5     | —    | —     | —              | 2026-11-17      |
 | Indice per IA delle ricerche (paper in docs/research) e del codice BAR + regola orchestratore | 0      | 8,5       | 79         | 6,2  | 0,5     | —    | —     | —              | 2026-11-15      |
 | File mappa e scelta mappa (8b-2)                                                              | 3      | 13,4      | 98         | 6,1  | 0,5     | 8    | 1.037 | 5,8            | 2026-11-12      |
-| Economia e costruzione (onda 1)                                                               | 1      | 6,7       | 82         | 5,6  | 0,5     | 1    | 1.644 | 3,4            | 2026-10-10      |
-| Infrastruttura fazioni (j)                                                                    | 2      | 11,0      | 97         | 5,5  | 0,5     | 4    | 921   | 5,9            | 2026-10-14      |
+| Coordinamento onda 13                                                                         | 0      | 13,1      | 67         | 5,7  | 0,5     | —    | —     | —              | 2026-11-17      |
+| Economia e costruzione (onda 1)                                                               | 1      | 6,7       | 82         | 5,6  | 0,4     | 1    | 1.644 | 3,4            | 2026-10-10      |
+| Aspetto dell'interfaccia (I5)                                                                 | 2      | 10,8      | 105        | 5,5  | 0,4     | 13   | —     | —              | 2026-11-17      |
+| Infrastruttura fazioni (j)                                                                    | 2      | 11,0      | 97         | 5,5  | 0,4     | 4    | 921   | 5,9            | 2026-10-14      |
 | Editor dei tasti (10b-1)                                                                      | 2      | 10,5      | 93         | 5,1  | 0,4     | 10   | 754   | 6,8            | 2026-11-12      |
 | Fondazione (sessione principale)                                                              | 0      | 3,9       | 156        | 5,1  | 0,4     | 0    | 5.113 | 1,0            | 2026-10-10      |
 | Orchestratore: verifica merge 8a e contabilità                                                | 0      | 4,8       | 47         | 4,9  | 0,4     | —    | —     | —              | 2026-11-11      |
 | Orchestrazione onda 12 (riconnessione G37, unità FA G13)                                      | 0      | 4,5       | 41         | 4,7  | 0,4     | —    | —     | —              | 2026-11-15      |
-| Orchestrazione onda 10 coppia 2 (10a-2, 10b-2) e risposta su LESSONS                          | 0      | 9,4       | 64         | 4,4  | 0,4     | —    | —     | —              | 2026-11-12      |
+| Orchestrazione onda 10 coppia 2 (10a-2, 10b-2) e risposta su LESSONS                          | 0      | 9,4       | 64         | 4,4  | 0,3     | —    | —     | —              | 2026-11-12      |
 | Annunciatore vocale (11b-1)                                                                   | 1      | 9,9       | 69         | 4,1  | 0,3     | 11   | 992   | 4,1            | 2026-11-13      |
 | Scheda di riferimento FAF (U2)                                                                | 2      | 8,1       | 73         | 4,1  | 0,3     | 13   | 657   | 6,2            | 2026-11-17      |
 | Valutazione skill di risparmio token (ponytail e simili)                                      | 0      | 2,0       | 30         | 3,4  | 0,3     | —    | —     | —              | 2026-11-15      |
@@ -155,7 +159,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-10-14 | 91,8      | 47,5  | 14     |
 | 2026-10-15 | 115,5     | 63,1  | 18     |
 | 2026-10-16 | 138,6     | 59,2  | 14     |
-| 2026-10-22 | 54,8      | 26,7  | 8      |
+| 2026-10-22 | 54,8      | 26,8  | 8      |
 | 2026-10-23 | 134,8     | 62,0  | 14     |
 | 2026-10-24 | 174,9     | 91,7  | 27     |
 | 2026-11-10 | 33,2      | 44,4  | 8      |
@@ -165,28 +169,35 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-11-14 | 30,6      | 19,9  | 2      |
 | 2026-11-15 | 107,5     | 73,4  | 9      |
 | 2026-11-16 | 120,3     | 102,8 | 15     |
-| 2026-11-17 | 90,1      | 45,1  | 12     |
+| 2026-11-17 | 255,4     | 111,4 | 17     |
 
 * Ultime attività
-| Fine (UTC)       | Tipo     | Scopo                                                                                     | Descrizione                                        | Token (M) | $     | Output |
-|------------------+----------+-------------------------------------------------------------------------------------------+----------------------------------------------------+-----------+-------+--------|
-| 2026-11-17 11:32 | sessione | Orchestrazione onda 13: E14 e U2                                                          | continua                                           | 12,0      | 6.38  | esatto |
-| 2026-11-17 11:31 | ripresa  | Pipeline HDR del frame (V1)                                                               | [Pipeline HDR del frame (V1)] agent 2: cost, look, | 9,6       | 4.55  | esatto |
-| 2026-11-17 11:28 | ripresa  | Copertura delle meccaniche (A1)                                                           | [Copertura delle meccaniche (A1)] agent 2: hooks,  | 9,4       | 4.16  | esatto |
-| 2026-11-17 03:36 | agente   | Copertura delle meccaniche (A1)                                                           | [Copertura delle meccaniche (A1)] module agent     | 9,1       | 3.78  | esatto |
-| 2026-11-17 03:32 | agente   | Pipeline HDR del frame (V1)                                                               | [Pipeline HDR del frame (V1)] module agent         | 5,0       | 3.10  | esatto |
-| 2026-11-17 03:31 | sessione | Conteggio righe della codebase                                                            | quante righe fa la codebase ?                      | 0,1       | 0.25  | esatto |
-| 2026-11-17 03:13 | ripresa  | Salute di doc e file condivisi (E14)                                                      | [Salute di doc e file condivisi (E14)] piece 4: pe | 6,2       | 2.82  | esatto |
-| 2026-11-17 02:58 | agente   | Salute di doc e file condivisi (E14)                                                      | [Salute di doc e file condivisi (E14)] piece 3: pa | 2,1       | 1.57  | esatto |
-| 2026-11-17 02:52 | agente   | Salute di doc e file condivisi (E14)                                                      | [Salute di doc e file condivisi (E14)] piece 2: no | 4,8       | 2.00  | esatto |
-| 2026-11-17 02:52 | ripresa  | Scheda di riferimento FAF (U2)                                                            | [Scheda di riferimento FAF (U2)] finish: docs, che | 1,7       | 0.84  | esatto |
-| 2026-11-17 02:44 | sessione | Orchestrazione onda 12: fine (12b-2)                                                      | continua                                           | 9,0       | 4.54  | esatto |
-| 2026-11-17 02:43 | agente   | Salute di doc e file condivisi (E14)                                                      | [Salute di doc e file condivisi (E14)] piece 1: sp | 5,5       | 2.41  | esatto |
-| 2026-11-17 02:43 | agente   | Scheda di riferimento FAF (U2)                                                            | [Scheda di riferimento FAF (U2)] module agent      | 6,4       | 3.22  | esatto |
-| 2026-11-17 02:23 | ripresa  | Unità FA: stazioni e Novax (12b-2)                                                        | [Unità FA: stazioni e Novax (12b-2)] finish: check | 1,0       | 0.56  | esatto |
-| 2026-11-17 02:17 | agente   | Unità FA: stazioni e Novax (12b-2)                                                        | [Unità FA: stazioni e Novax (12b-2)] beams, drones | 7,5       | 3.94  | esatto |
-| 2026-11-17 00:19 | sessione | Orchestrazione (sessioni principali)                                                      | a livello globale qual è la proporzione di uomini  | 0,4       | 1.00  | esatto |
-| 2026-11-16 22:59 | sessione | Orchestrazione onda 12: fine (12b-2)                                                      | continua                                           | 1,3       | 2.13  | esatto |
-| 2026-11-16 22:01 | sessione | Timer ripresa 17 mattina                                                                  | metti un time che fa continua alle 8 e mezza del m | 0,3       | 0.47  | esatto |
-| 2026-11-16 21:40 | sessione | Stesura della nuova roadmap (dopo l'ondata 12): piano per avvicinarsi a Supreme Commander | non ti bastano i file md dell'architettura?        | 15,2      | 24.79 | esatto |
-| 2026-11-16 21:18 | agente   | Nuova roadmap                                                                             | [Nuova roadmap] audit motore, scala e movimento    | 6,6       | 3.89  | esatto |
+| Fine (UTC)       | Tipo     | Scopo                                                    | Descrizione                                        | Token (M) | $     | Output |
+|------------------+----------+----------------------------------------------------------+----------------------------------------------------+-----------+-------+--------|
+| 2026-11-17 19:45 | sessione | Coordinamento onda 13                                    | giudica la sessione del fat boy come conclusa, e c | 1,7       | 1.08  | esatto |
+| 2026-11-17 19:42 | sessione | Sessione straordinaria del proprietario: Fatboy estetico | continua                                           | 0,9       | 0.77  | esatto |
+| 2026-11-17 19:39 | sessione | Sessione straordinaria del proprietario: Fatboy estetico | la sessione straordiaria è stato un copleto fallim | 19,9      | 9.94  | esatto |
+| 2026-11-17 19:32 | agente   | Sessione straordinaria del proprietario: Fatboy estetico | [Sessione straordinaria del proprietario: Fatboy e | 4,2       | 2.87  | esatto |
+| 2026-11-17 15:20 | sessione | Sessione straordinaria del proprietario: Fatboy estetico | continua con la sessione straordinaria             | 1,7       | 1.64  | esatto |
+| 2026-11-17 15:12 | sessione | Sessione straordinaria del proprietario: Fatboy estetico | vorrei fare una cosa che si discosta dalla roadmap | 98,8      | 31.28 | esatto |
+| 2026-11-17 15:11 | agente   | Sessione straordinaria del proprietario: Fatboy estetico | [Sessione straordinaria del proprietario: Fatboy e | 5,3       | 4.71  | esatto |
+| 2026-11-17 12:04 | sessione | Coordinamento onda 13                                    | continua conta che devi lasciare della sessione at | 11,4      | 4.65  | esatto |
+| 2026-11-17 12:03 | ripresa  | Aspetto dell'interfaccia (I5)                            | [Aspetto dell'interfaccia (I5)] agent 2: layouts,  | 4,1       | 2.43  | esatto |
+| 2026-11-17 11:56 | ripresa  | Copertura delle meccaniche (A1)                          | [Copertura delle meccaniche (A1)] agent 3: bench m | 10,2      | 3.81  | esatto |
+| 2026-11-17 11:50 | agente   | Aspetto dell'interfaccia (I5)                            | [Aspetto dell'interfaccia (I5)] module agent 1     | 6,7       | 3.04  | esatto |
+| 2026-11-17 11:32 | sessione | Orchestrazione onda 13: E14 e U2                         | continua                                           | 12,4      | 6.49  | esatto |
+| 2026-11-17 11:31 | ripresa  | Pipeline HDR del frame (V1)                              | [Pipeline HDR del frame (V1)] agent 2: cost, look, | 9,6       | 4.55  | esatto |
+| 2026-11-17 11:28 | ripresa  | Copertura delle meccaniche (A1)                          | [Copertura delle meccaniche (A1)] agent 2: hooks,  | 9,4       | 4.16  | esatto |
+| 2026-11-17 03:36 | agente   | Copertura delle meccaniche (A1)                          | [Copertura delle meccaniche (A1)] module agent     | 9,1       | 3.78  | esatto |
+| 2026-11-17 03:32 | agente   | Pipeline HDR del frame (V1)                              | [Pipeline HDR del frame (V1)] module agent         | 5,0       | 3.10  | esatto |
+| 2026-11-17 03:31 | sessione | Conteggio righe della codebase                           | quante righe fa la codebase ?                      | 0,1       | 0.25  | esatto |
+| 2026-11-17 03:13 | ripresa  | Salute di doc e file condivisi (E14)                     | [Salute di doc e file condivisi (E14)] piece 4: pe | 6,2       | 2.82  | esatto |
+| 2026-11-17 02:58 | agente   | Salute di doc e file condivisi (E14)                     | [Salute di doc e file condivisi (E14)] piece 3: pa | 2,1       | 1.57  | esatto |
+| 2026-11-17 02:52 | agente   | Salute di doc e file condivisi (E14)                     | [Salute di doc e file condivisi (E14)] piece 2: no | 4,8       | 2.00  | esatto |
+
+* Da classificare
+Scopi senza area: aggiungerli alla tabella ~aree~ di ~tools/token-ledger/purposes.json~ (e a ~onde~; a
+~righe~ dopo il merge), poi ~ledger.py update~. Un agente senza scopo si etichetta con
+~ledger.py tag ID SCOPO --area AREA~; ai prossimi dare una descrizione che inizi con ~[scopo]~.
+
+- Sessione straordinaria del proprietario: Fatboy estetico: 2 agenti, 7,6 $
