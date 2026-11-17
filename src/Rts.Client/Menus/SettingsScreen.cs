@@ -209,8 +209,15 @@ public sealed partial class SettingsScreen : IScreen
         bool trees = ToggleControl(_s.MinimapTrees);
         if (trees != _s.MinimapTrees) { _s.MinimapTrees = trees; Changed(); }
         NextRow();
+
+        // (I5) UI/TeamPalette.cs
+        Row("Team colours", "Lobby: the colours picked in the lobby. Colour-blind: an Okabe-Ito\npalette, and minimap units drawn as one shape per team.");
+        int tp = MenuUi.Segmented(Ui.R(_cx, _ry, Ui.P(240), _rowH), TeamPaletteNames, _s.TeamPalette);
+        if (tp >= 0 && tp != _s.TeamPalette) { _s.TeamPalette = tp; Changed(); }
+        NextRow();
     }
 
+    private static readonly string[] TeamPaletteNames = ["Lobby", "Colour-blind"];
     private static readonly string[] FpsLabels = GraphicsSettings.FpsCaps.Select(c => c == 0 ? "Off" : c.ToString()).ToArray();
     private static readonly string[] ScaleLabels = GraphicsSettings.UiScales.Select(v => $"{v * 100:0}%").ToArray();
 

@@ -78,7 +78,7 @@ public static class UiLayout
     public static readonly string[] LayoutNames = ["SupCom", "Compact", "Minimap right"];
     private static readonly string[] LayoutKeys = ["supcom", "compact", "right"];
 
-    /// <summary>CLI <c>--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=X</c> → settings
+    /// <summary>CLI <c>--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=X,palette=lobby|cvd</c> → settings
     /// (any subset; scale snaps to <see cref="Menus.GraphicsSettings.UiScales"/>). Throws <see cref="ArgumentException"/>
     /// on unknown keys or values.</summary>
     public static void ApplySpec(Menus.AppSettings s, string spec)
@@ -129,7 +129,7 @@ public static class UiLayout
                     var scales = Menus.GraphicsSettings.UiScales;
                     s.UiScale = scales[Menus.AppSettings.NearestIndex(scales, f)];
                     break;
-                default: throw new ArgumentException("--hud: unknown key " + key + " (layout, band, hide, scale)");
+                default: throw new ArgumentException("--hud: unknown key " + key + " (layout, band, hide, scale, palette)");
             }
         }
     }

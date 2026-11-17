@@ -24,6 +24,7 @@ public sealed partial class GameSession
     public void Frame(float dt, bool interactive = true)
     {
         var ctx = Ctx;
+        ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette); // (I5) team colours option (also changed in game)
         if (!_faultLogged && Runner.Fault is Exception fault) { _faultLogged = true; CrashLog.Record(fault, "sim thread", fatal: false); }
         _perf.BeginFrame();
         if (_studio != null) interactive = _studio.Frame(_camera); // (owner session) model photo studio: no HUD
