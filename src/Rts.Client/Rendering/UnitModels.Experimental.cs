@@ -5,8 +5,9 @@ using Rts.Sim.Data;
 namespace Rts.Client.Rendering;
 
 /// <summary>
-/// Models of the experimental-tier units (Fatboy mobile factory, Mavor artillery), the quantum gateway, the support
-/// commander, and the commander enhancement attachments (one per installed slot, drawn on the torso).
+/// Models of the experimental-tier units (Mavor artillery; the Fatboy mobile factory is in UnitModels.Fatboy.cs), the
+/// quantum gateway, the support commander, and the commander enhancement attachments (one per installed slot, drawn on
+/// the torso).
 /// </summary>
 public static partial class UnitModels
 {
@@ -32,109 +33,6 @@ public static partial class UnitModels
         if (bp.Visual.Shape == "mavor") radius = MathF.Max(radius, 1.9f * l);
         radius = CybranCullRadius(bp.Visual.Shape, w, h, l, radius);
         if (bp.Installed.Length > 0) AddEnhancementAttachments(bp, b, t, w, h, l);
-    }
-
-    // ================================================================ Fatboy
-
-    /// <summary>Track pod at a corner: track slab, sloped armored housing, team stripe, road-wheel hubs on the outer face.</summary>
-    private static void TrackPod(MeshBuilder b, float cx, float cz, int side, float pw, float pl, float ph)
-    {
-        Vector2[] prof = [V2(cz - 0.5f * pl, 0.45f * ph), V2(cz - 0.4f * pl, 0), V2(cz + 0.4f * pl, 0), V2(cz + 0.5f * pl, 0.45f * ph), V2(cz + 0.45f * pl, 0.8f * ph), V2(cz - 0.45f * pl, 0.8f * ph)];
-        b.SideSlab(prof, cx - 0.5f * pw, cx + 0.5f * pw, Black);
-        b.Loft(MeshBuilder.Chamfered(1, 1, 0.2f),
-            [new Station(cz - 0.5f * pl, 0.94f * pw, 0.22f * ph, cx, 0.9f * ph), new Station(cz - 0.36f * pl, 1.08f * pw, 0.44f * ph, cx, 0.86f * ph),
-             new Station(cz + 0.36f * pl, 1.08f * pw, 0.44f * ph, cx, 0.86f * ph), new Station(cz + 0.5f * pl, 0.94f * pw, 0.22f * ph, cx, 0.9f * ph)],
-            Axis.Z, HullDark, Hull);
-        b.Box(V(cx + side * 0.545f * pw, 0.86f * ph, cz), V(0.02f * pw, 0.14f * ph, 0.62f * pl), Team);
-        b.Box(V(cx, 1.085f * ph, cz), V(0.5f * pw, 0.01f * ph, 0.5f * pl), Dark);
-        for (int i = -1; i <= 1; i++)
-            b.Cylinder(V(cx + side * 0.5f * pw - 0.03f * pw, 0.36f * ph, cz + i * 0.27f * pl), Axis.X, 0.06f * pw, 0.17f * ph, 0.17f * ph, 8, HullDark, Dark);
-    }
-
-    /// <summary>
-    /// UEF Fatboy: four corner track pods under a massive boxy hull, a factory bay with a lowered ramp at the REAR,
-    /// riot guns on the front sponsons, flak mounts on the rear deck, a shield emitter mast; turret = heavy gauss cannon (x2).
-    /// </summary>
-    private static MeshBuilder Fatboy(MeshBuilder b, List<Vector3> pivots, float w, float h, float l)
-    {
-        float pw = 0.25f * w, pl = 0.36f * l, ph = 0.36f * h;
-        foreach (int sx in (ReadOnlySpan<int>)[-1, 1])
-        foreach (int sz in (ReadOnlySpan<int>)[-1, 1])
-            TrackPod(b, sx * (0.5f * w - pw / 2), sz * 0.31f * l, sx, pw, pl, ph);
-
-        // Chassis between the pods + massive main hull with a sloped glacis.
-        b.Loft(MeshBuilder.Chamfered(1, 1, 0.15f), [new Station(-0.47f * l, 0.56f * w, 0.26f * h, 0, 0.3f * h), new Station(0.4f * l, 0.56f * w, 0.26f * h, 0, 0.3f * h), new Station(0.48f * l, 0.5f * w, 0.14f * h, 0, 0.32f * h)], Axis.Z, HullDark);
-        b.Loft(MeshBuilder.Chamfered(1, 1, 0.12f), [new Station(-0.48f * l, 0.7f * w, 0.26f * h, 0, 0.51f * h), new Station(0.3f * l, 0.72f * w, 0.26f * h, 0, 0.51f * h), new Station(0.47f * l, 0.64f * w, 0.12f * h, 0, 0.44f * h)], Axis.Z, Hull, HullLight);
-        foreach (int sx in (ReadOnlySpan<int>)[-1, 1])
-        {
-            // Side sponsons between front and rear pods, hull stripes, vents.
-            b.BevelBox(V(sx * 0.4f * w, 0.3f * h, 0), V(0.18f * w, 0.2f * h, 0.26f * l), 0.03f * w, HullDark, Hull);
-            b.Box(V(sx * 0.49f * w, 0.3f * h, 0), V(0.01f * w, 0.05f * h, 0.2f * l), GlowO);
-            b.Box(V(sx * 0.362f * w, 0.56f * h, -0.05f * l), V(0.012f * w, 0.06f * h, 0.72f * l), Team);
-            // Riot guns on the front sponsons (twin short barrels).
-            b.BevelBox(V(sx * 0.38f * w, 0.45f * h, 0.36f * l), V(0.12f * w, 0.12f * h, 0.12f * l), 0.02f * w, HullDark, Hull);
-            foreach (int sy in (ReadOnlySpan<int>)[-1, 1])
-                b.Cylinder(V(sx * 0.38f * w, 0.45f * h + sy * 0.025f * h, 0.42f * l), Axis.Z, 0.08f * l, 0.022f * w, 0.02f * w, 6, Dark, Black);
-            // Flak mounts on the rear deck: base, housing, twin barrels pitched up.
-            float fx = sx * 0.29f * w, fz = -0.36f * l;
-            b.Cylinder(V(fx, 0.63f * h, fz), Axis.Y, 0.04f * h, 0.07f * w, 0.065f * w, 8, Dark);
-            b.BevelBox(V(fx, 0.71f * h, fz), V(0.1f * w, 0.07f * h, 0.1f * w), 0.015f * w, HullLight, null);
-            var flak = PitchUp(1.0f) * T(fx, 0.72f * h, fz + 0.02f * l);
-            foreach (int k in (ReadOnlySpan<int>)[-1, 1])
-                b.Cylinder(V(k * 0.025f * w, 0, 0), Axis.Z, 0.11f * l, 0.012f * w, 0.012f * w, 5, Dark, null, flak);
-            // Headlights / rear warning lights.
-            b.Box(V(sx * 0.24f * w, 0.47f * h, 0.475f * l), V(0.07f * w, 0.03f * h, 0.01f * l), GlowC);
-            b.Box(V(sx * 0.33f * w, 0.62f * h, -0.482f * l), V(0.04f * w, 0.03f * h, 0.01f * l), GlowR);
-        }
-        b.Box(V(0, 0.645f * h, 0.12f * l), V(0.1f * w, 0.01f * h, 0.34f * l), Team);
-
-        // Raised factory roof / superstructure (rear-center) with roof grille and team chevrons.
-        b.Loft(MeshBuilder.Chamfered(1, 1, 0.18f), [new Station(-0.44f * l, 0.46f * w, 0.16f * h, 0, 0.7f * h), new Station(-0.05f * l, 0.46f * w, 0.16f * h, 0, 0.7f * h), new Station(0.03f * l, 0.4f * w, 0.08f * h, 0, 0.66f * h)], Axis.Z, Hull, HullLight);
-        b.Box(V(0, 0.785f * h, -0.32f * l), V(0.22f * w, 0.012f * h, 0.14f * l), Dark);
-        foreach (int sx in (ReadOnlySpan<int>)[-1, 1])
-            b.Box(V(sx * 0.17f * w, 0.785f * h, -0.2f * l), V(0.06f * w, 0.01f * h, 0.3f * l), Team);
-
-        // Shield generator emitter mast: collar, glowing orb, three prongs.
-        float ez = -0.14f * l;
-        b.Cylinder(V(0, 0.78f * h, ez), Axis.Y, 0.12f * h, 0.06f * w, 0.04f * w, 6, HullDark);
-        b.Cylinder(V(0, 0.86f * h, ez), Axis.Y, 0.03f * h, 0.1f * w, 0.09f * w, 8, Team);
-        b.Sphere(V(0, 0.95f * h, ez), V(0.065f * w, 0.065f * w, 0.065f * w), 5, 8, GlowC);
-        for (int k = 0; k < 3; k++)
-            b.Cylinder(V(0, 0.86f * h, 0.1f * w), Axis.Y, 0.15f * h, 0.016f * w, 0.012f * w, 5, HullLight, GlowC, RotY(k * MathF.Tau / 3f) * T(0, 0, ez));
-
-        // Rear factory bay: dark opening framed by hazard-striped posts, a lintel and work lights; lowered ramp.
-        b.Box(V(0, 0.4f * h, -0.483f * l), V(0.4f * w, 0.38f * h, 0.03f * l), Black);
-        foreach (int sx in (ReadOnlySpan<int>)[-1, 1])
-        {
-            b.Box(V(sx * 0.22f * w, 0.4f * h, -0.49f * l), V(0.04f * w, 0.4f * h, 0.04f * l), HullDark);
-            for (int k = 0; k < 4; k++)
-                b.Box(V(sx * 0.22f * w, 0.24f * h + k * 0.1f * h, -0.511f * l), V(0.042f * w, 0.04f * h, 0.004f * l), Hazard);
-            b.Box(V(sx * 0.17f * w, 0.56f * h, -0.5f * l), V(0.04f * w, 0.025f * h, 0.01f * l), GlowY);
-        }
-        b.Box(V(0, 0.6f * h, -0.49f * l), V(0.48f * w, 0.05f * h, 0.045f * l), HullDark);
-        float rdz = 0.15f * l, rdy = 0.21f * h, rl = MathF.Sqrt(rdz * rdz + rdy * rdy);
-        var ramp = PitchUp(MathF.Atan2(rdy, rdz)) * T(0, 0.5f * rdy, -0.475f * l - 0.5f * rdz);
-        b.Box(V(0, 0, 0), V(0.38f * w, 0.03f * h, rl), HullDark, Pad, ramp);
-        foreach (int sx in (ReadOnlySpan<int>)[-1, 1])
-            b.Box(V(sx * 0.175f * w, 0.02f * h, 0), V(0.03f * w, 0.02f * h, rl * 0.92f), Hazard, null, ramp);
-        b.Box(V(0, 0.018f * h, 0), V(0.02f * w, 0.01f * h, rl * 0.8f), GlowY, null, ramp);
-
-        // Turret: heavy gauss cannon house with a long coil-ringed barrel (two pivots, front deck).
-        var t = new MeshBuilder();
-        t.Cylinder(V(0, 0, 0), Axis.Y, 0.04f * h, 0.13f * w, 0.12f * w, 10, Dark);
-        t.Loft(MeshBuilder.Chamfered(1, 1, 0.25f), [new Station(-0.12f * l, 0.2f * w, 0.1f * h, 0, 0.1f * h), new Station(0.04f * l, 0.24f * w, 0.13f * h, 0, 0.1f * h), new Station(0.1f * l, 0.17f * w, 0.08f * h, 0, 0.095f * h)], Axis.Z, Hull, HullLight);
-        t.Box(V(0, 0.168f * h, -0.03f * l), V(0.1f * w, 0.008f * h, 0.12f * l), Team);
-        t.Box(V(0, 0.1f * h, -0.14f * l), V(0.15f * w, 0.07f * h, 0.05f * l), HullDark);
-        t.Box(V(0.08f * w, 0.15f * h, 0.07f * l), V(0.03f * w, 0.025f * h, 0.01f * l), GlowC);
-        t.Box(V(0, 0.1f * h, 0.1f * l), V(0.1f * w, 0.08f * h, 0.04f * l), HullDark);
-        t.Cylinder(V(0, 0.1f * h, 0.1f * l), Axis.Z, 0.1f * l, 0.045f * w, 0.04f * w, 8, HullDark);
-        t.Cylinder(V(0, 0.1f * h, 0.2f * l), Axis.Z, 0.24f * l, 0.03f * w, 0.027f * w, 8, HullLight);
-        foreach (float z in (ReadOnlySpan<float>)[0.24f, 0.3f, 0.36f])
-            t.Cylinder(V(0, 0.1f * h, z * l), Axis.Z, 0.02f * l, 0.042f * w, 0.042f * w, 8, GlowC);
-        t.Cylinder(V(0, 0.1f * h, 0.43f * l), Axis.Z, 0.045f * l, 0.042f * w, 0.04f * w, 8, Dark, Black);
-        foreach (int sx in (ReadOnlySpan<int>)[-1, 1])
-            pivots.Add(V(sx * 0.18f * w, 0.64f * h, 0.22f * l));
-        return t;
     }
 
     // ================================================================ Mavor

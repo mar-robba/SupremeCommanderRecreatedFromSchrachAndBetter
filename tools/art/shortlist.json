@@ -1,0 +1,338 @@
+[
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates001",
+  "class": "panels_large",
+  "why": "riveted plate rows: big seams + rivet lines read as armour at RTS zoom"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates003",
+  "class": "panels_large",
+  "why": "large riveted plates, clean seams, low noise: hero-shot armour"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates006",
+  "class": "panels_large",
+  "why": "big plates with diagonal seams: breaks the grid, dynamic on angled faces"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates007",
+  "class": "panels_large",
+  "why": "irregular plate sizes like a hull layout, crisp seams"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates008",
+  "class": "panels_large",
+  "why": "wide plates, few seams: suits the biggest faces (hull sides)"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates009",
+  "class": "panels_large",
+  "why": "staggered plates, bold seams that survive downscaling"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates013",
+  "class": "panels_large",
+  "why": "dark worn plates with weld lines: weathered variant"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates014",
+  "class": "panels_large",
+  "why": "scuffed bright plates: grain + seams in one map"
+ },
+ {
+  "source": "polyhaven",
+  "id": "metal_plate_02",
+  "class": "panels_large",
+  "why": "Poly Haven bolted plate with strong height: good bump at 100-300 px"
+ },
+ {
+  "source": "polyhaven",
+  "id": "rusty_metal_grid",
+  "class": "panels_large",
+  "why": "plate grid with raised frames: ship/tank deck look"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates015A",
+  "class": "panels_fine",
+  "why": "octagon + square inlay: reads as sci-fi fine panelling"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates016A",
+  "class": "panels_fine",
+  "why": "octagon panel grid, strong height: tech panel close up"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalPlates017A",
+  "class": "panels_fine",
+  "why": "rounded octagon grid: futuristic skin panels"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Tiles114",
+  "class": "panels_fine",
+  "why": "thin cross seams on large squares: fine seam grid for small faces"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Tiles071",
+  "class": "hex_tech",
+  "why": "clean hex grid with grooves: hex armour skin"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Tiles072",
+  "class": "hex_tech",
+  "why": "dark hex grid, deep grooves: hex tech at mid zoom"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Tiles070",
+  "class": "hex_tech",
+  "why": "small hex mosaic: fine hex detail for turrets"
+ },
+ {
+  "source": "ambientcg",
+  "id": "SolarPanel004",
+  "class": "hex_tech",
+  "why": "grid with nodes: circuit-like lines, emissive candidate"
+ },
+ {
+  "source": "ambientcg",
+  "id": "SolarPanel001",
+  "class": "hex_tech",
+  "why": "cell grid with busbars: tech surface for decks"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalWalkway010",
+  "class": "vents_grilles",
+  "why": "slot perforations in rows: reads as cooling vents"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalWalkway012",
+  "class": "vents_grilles",
+  "why": "slot grating variant, denser slots"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalWalkway004",
+  "class": "vents_grilles",
+  "why": "square grating: engine deck grille"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalWalkway006",
+  "class": "vents_grilles",
+  "why": "heavy bar grating: deep cavities, strong at distance"
+ },
+ {
+  "source": "ambientcg",
+  "id": "MetalWalkway014",
+  "class": "vents_grilles",
+  "why": "round perforation sheet: intake mesh"
+ },
+ {
+  "source": "ambientcg",
+  "id": "SheetMetal001",
+  "class": "vents_grilles",
+  "why": "dark perforated sheet: fine vent mesh"
+ },
+ {
+  "source": "ambientcg",
+  "id": "SheetMetal002",
+  "class": "vents_grilles",
+  "why": "perforated sheet, hex-packed holes: intake panels"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Fence008A",
+  "class": "vents_grilles",
+  "why": "square wire mesh: radiator grille"
+ },
+ {
+  "source": "ambientcg",
+  "id": "DiamondPlate001",
+  "class": "deck_tread",
+  "why": "classic diamond tread, shallow: walk decks"
+ },
+ {
+  "source": "ambientcg",
+  "id": "DiamondPlate004",
+  "class": "deck_tread",
+  "why": "diamond plate, clean, good height: rear deck"
+ },
+ {
+  "source": "ambientcg",
+  "id": "DiamondPlate005A",
+  "class": "deck_tread",
+  "why": "tread with paint (colour dropped): wear mask from metalness"
+ },
+ {
+  "source": "ambientcg",
+  "id": "DiamondPlate007A",
+  "class": "deck_tread",
+  "why": "bold tread pattern: reads at RTS zoom"
+ },
+ {
+  "source": "ambientcg",
+  "id": "DiamondPlate008A",
+  "class": "deck_tread",
+  "why": "dark worn tread: hero-shot deck"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Metal009",
+  "class": "metal_grain",
+  "why": "brushed steel streaks: bare metal grain"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Metal010",
+  "class": "metal_grain",
+  "why": "brushed variant, finer lines"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Metal011",
+  "class": "metal_grain",
+  "why": "soft brushed: low contrast base grain"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Scratches002",
+  "class": "metal_grain",
+  "why": "scattered scratches: edge-wear and grain mask"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Scratches004",
+  "class": "metal_grain",
+  "why": "directional scratches: barrels, rails"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Metal037",
+  "class": "metal_grain",
+  "why": "cast/grit metal: rough armour grain"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Metal038",
+  "class": "metal_grain",
+  "why": "darker grit metal: heavy armour"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Metal041A",
+  "class": "metal_grain",
+  "why": "bare metal with blotches: worn steel"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Metal054B",
+  "class": "metal_grain",
+  "why": "scratched dark metal: battle-worn grain"
+ },
+ {
+  "source": "ambientcg",
+  "id": "PaintedMetal004",
+  "class": "paint_wear",
+  "why": "chipped paint: metalness = clean wear mask"
+ },
+ {
+  "source": "ambientcg",
+  "id": "PaintedMetal006",
+  "class": "paint_wear",
+  "why": "paint worn to rust: heavy wear mask"
+ },
+ {
+  "source": "ambientcg",
+  "id": "PaintedMetal007",
+  "class": "paint_wear",
+  "why": "blue paint, rust chips: medium wear"
+ },
+ {
+  "source": "ambientcg",
+  "id": "PaintedMetal009",
+  "class": "paint_wear",
+  "why": "large peeled areas: strong wear mask"
+ },
+ {
+  "source": "ambientcg",
+  "id": "PaintedMetal010",
+  "class": "paint_wear",
+  "why": "white paint, rust patches: wear at mid scale"
+ },
+ {
+  "source": "ambientcg",
+  "id": "PaintedMetal012",
+  "class": "paint_wear",
+  "why": "fine chipping: subtle wear for team colour"
+ },
+ {
+  "source": "ambientcg",
+  "id": "PaintedMetal013",
+  "class": "paint_wear",
+  "why": "dense chipping: hero close-up wear"
+ },
+ {
+  "source": "ambientcg",
+  "id": "PaintedMetal016",
+  "class": "paint_wear",
+  "why": "worn yellow/black hazard stripes: CC0 hazard decal"
+ },
+ {
+  "source": "ambientcg",
+  "id": "SurfaceImperfections010",
+  "class": "grime_streaks",
+  "why": "vertical drips: rain/leak streak mask"
+ },
+ {
+  "source": "ambientcg",
+  "id": "SurfaceImperfections003",
+  "class": "grime_streaks",
+  "why": "soft grime blotches: dirt mask"
+ },
+ {
+  "source": "ambientcg",
+  "id": "SurfaceImperfections014",
+  "class": "grime_streaks",
+  "why": "grey grunge: cavity dirt"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Smear007",
+  "class": "grime_streaks",
+  "why": "streaky smears: directional grime"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Smear005",
+  "class": "grime_streaks",
+  "why": "smear strokes: dust wipes"
+ },
+ {
+  "source": "ambientcg",
+  "id": "Rust001",
+  "class": "grime_streaks",
+  "why": "rust run-offs: leak streak mask"
+ },
+ {
+  "source": "polyhaven",
+  "id": "rust_coarse_01",
+  "class": "grime_streaks",
+  "why": "coarse rust: heavy weathering"
+ }
+]
