@@ -55,6 +55,11 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   (`GroupLayout.MirrorOrigin`) and facing back; when under 95% of its units can stand there it tries 7 angles × 3
   distances and keeps the best. Console (`SandboxConsoleParser.Groups.cs`): `group <id> [faction] [army] [at x,z]
   [mirror]` (without `at` = arm the tool), `groups` (list ids), `panel units|groups|tools` (open a tab).
+  Commander tests: `SandboxConsoleParser.Commander.cs` parses `overcharge [army|all] [on|off]`, `teleport [army|all]
+  [at] x,z` and the area form `kill [radius] at x,z` (`DefaultKillRadius` 5) into `OverchargeAction`,
+  `TeleportAction`, `KillAreaAction`; `SandboxController.Commander.cs` (`ExecuteCommander`) runs them: Overcharge
+  on/off for every commander of an army, teleport orders for the ones with a teleporter, and kills every unit in the
+  area of the current snapshot (with wrecks and death effects).
 - Any-army control: in sandbox the player can select and order units of every army (`Input/ArmyCommands.cs` splits
   each command into one per owning army, since the sim checks every unit against the command's Army). Panel
   actions work on enemy selections; `--select any:<id>` selects another army's unit at start. Change owner uses

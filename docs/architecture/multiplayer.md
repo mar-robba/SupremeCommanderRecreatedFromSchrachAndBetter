@@ -26,10 +26,17 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
   Hash, Desync, Drop, Speed, Delay, Ping/Pong, Pings, Leave, Abort). Port 47624 TCP (game), 47625 UDP (LAN
   discovery: `LanAnnouncer` broadcasts once a second, `LanBrowser` lists the games; protocol + sim build compared).
   Joining needs the same `GameInfo.CurrentSimBuild` (the Rts.Sim assembly's MVID) and protocol version.
+  Sockets (`Transport/`): `NetListener.cs` (TCP accept loop on its own thread, port 0 = any free port for tests),
+  `NetConnection.cs` (one TCP connection: a receive thread delivering frames and a send thread draining a queue, so
+  the sim thread never blocks on a socket; answers Ping/Pong → `RttMs`; `onClosed` once), `LanDiscovery.cs`
+  (`LanDiscovery` datagram format "RTSLAN1" + protocol, host id, port, names, players, sim build, map; `LanAnnouncer`,
+  `LanBrowser`, `LanGame` rows).
 - **Lobby** (`Lobby/LobbyState.cs`): 8 slots (Open / Human / AI / Closed) with faction, team, color, AI difficulty,
   ready; `LobbyOptions` (map size, preset, water, seed, `OnDrop`). The host owns the state and applies requests
   (`HostSession.SetSlotKind/SetSlot/MoveHost/SetOptions/Kick`, clients send `LobbyRequest`); every change is broadcast
-  and published as an immutable copy (`NetSession.Lobby`, any thread). UI threads read events with `TryGetEvent`.
+  and published as an immutable copy (`NetSession.Lobby`, any thread). UI threads read events with `TryGetEvent`:
+  the `NetEvent` records of `Session/NetEvents.cs` (`LobbyChangedEvent`, `ChatEvent`, `GameStartingEvent`,
+  `GameGoEvent`, ...), queued by network threads and drained by the lobby / in-game screens.
   (6b) `LobbyOptions.Game` carries the game options (protocol version 2; host edits them in the lobby, clients read
   only); chat lines can be allies-only. See "Game options & team play".
 - **Start**: `HostSession.StartGame` (checks `LobbyState.Problem()` and `FactionKnown`) broadcasts `GameStart` (lobby
@@ -190,7 +197,9 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
   = `GameRecording.CaptureForNet`: replay so far + this peer's camera), writes `<SaveDir>/<name>.rtssave` on a worker
   and reports Hash64 of the state bytes (`SaveDone`); the host compares them and broadcasts `SaveResult` ("Game
   saved", or a system chat line naming who differs / failed, timeout 30 s). Identity = save id + state hash; headers
-  differ per peer (camera, `SavedBy`).
+  differ per peer (camera, `SavedBy`). The lockstep side is `Lockstep/LockstepHooks.Saves.cs`
+  (`ScheduleSaveAfterTurns`, the `SaveDue` callback on the sim thread right after the step to T, negative tick = T was
+  already passed; also the commands injected at the start of a loaded game, e.g. AI takeovers).
 - **Header**: `GameInfo.Multiplayer` (`MultiplayerSaveInfo`: SaveId, StateHash, Tick, the encoded lobby, SavedBy +
   SavedBySlot, Auto, Humans). Single-player saves keep it null; the save list tags these files MULTIPLAYER.
 - **Load lobby**: Multiplayer → Load Saved Game (`NetSession.ListMultiplayerSaves`) or `--host [port] --load-mp FILE`

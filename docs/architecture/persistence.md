@@ -24,6 +24,15 @@ Files and top-level types of this area: [index/persistence.txt](index/persistenc
   regenerated from `GameInfo.Map` (embedded in the file when there are no generator settings). `WorldState.Restore`
   rebuilds the identical graph: save → load → continue gives the same `StateHash` and the same bytes as the
   uninterrupted game (`PersistenceTests`, 1 and 4 threads).
+- Serializer foundations: `Persistence/Attributes.cs` (`NoSaveAttribute`: a field or type left out of saves and of
+  the state-equality checks, only for data that never changes future results; `IAfterLoad` rebuild hook;
+  `SaveFormatException` and its `IncompatibleSaveException`); `Persistence/ByteBuffers.cs` (`ByteWriter` /
+  `ByteReader`: little-endian primitives, LEB128 varints, UTF-8 strings, bounds-checked reads; `Hash64` for payload
+  corruption checks and content fingerprints); `Persistence/TypeLayout.cs` (`TypeNames`: stable assembly-version
+  independent type names, `Resolve` / `TryResolve` through `SaveRenames.Types`; `TypeLayout`: cached saved / skipped
+  fields, raw-copy eligibility, the field-layout `Signature` that drives migration). `Persistence/SaveCoverage.cs`
+  (run by `SaveCoverageTests`): walks every type reachable from the saved roots and every concrete `Command`, and
+  reports field types with no codec, mutable static fields in Rts.Sim and weak tables not keyed by `SimWorld`.
 - Compatibility: every type is written once with its name + field-layout signature; a different layout or changed
   blueprints are migrated field by field (section "Save migration (11a-2: files)"), a different terrain or a change
   that cannot be migrated → `IncompatibleSaveException` naming the type / field / blueprint id; damaged files → `SaveFormatException` (magic, version, payload length
@@ -54,7 +63,10 @@ Files and top-level types of this area: [index/persistence.txt](index/persistenc
   the reason; load errors in a message box). Replay viewer = `GameSession` over `ReplayPlayer.Sim` with
   `GameContext.ReadOnly` (no order/build/enhancement UI, commands ignored by the player anyway): play/pause, speed
   0.5×–16×, timeline seek (`ReplaySeeker`: runner job `SeekTo` + `ReplaceSimulation`), fog view per army or all,
-  DESYNC banner, other-build warning.
+  DESYNC banner, other-build warning. `Rts.Client/Persistence/SaveText.cs`: the pure texts of these menus (game
+  length, local file date, `DefaultSaveName`, `Overwrites`; unit-tested); `Rts.Client/Persistence/Toasts.cs`: the
+  short "Game saved" notices at the top (`Show` from any thread, the save writers run on workers; `Draw` on the
+  render thread).
 - Autosave (wave 7a, `Rts.Client/Persistence/Autosave.cs`, pure + `AutosaveTests`; wired in `InGameSaveUi.AutosaveStep`
   from `InGameScreen`'s Playing state): every 3000 ticks of GAME time (5 min; counted from the first snapshot tick seen,
   so a loaded game waits a full interval and a paused game never autosaves) the normal save path writes `autosave_N`
