@@ -36,6 +36,11 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   after the units, so the fog filter applies to them: `Shields` / `Silos` (strategic), `CargoViews` (transport),
   `StationJobs[0..StationJobCount)` (`StationJobView` per working engineering station, by `StationSnapshotWriter`,
   [economy.md](economy.md) "Engineering stations").
+- `SimSnapshot` is a partial class, one file per area: `SimSnapshot.cs` (header: tick, options, `Units`, `SlotToView`,
+  `TryGetUnit`, `UnitView`), `SimSnapshot.Orders.cs` (`OrderView`, orders, factory queues, pings),
+  `SimSnapshot.World.cs` (`ProjectileView`, `PropView`, projectiles, props, effects), `SimSnapshot.Armies.cs`
+  (`ArmyView`, armies, sandbox status), `SimSnapshot.Intel.cs` (fog, blips, ghosts), `SimSnapshot.Strategic.cs`
+  (shields, silos, launches), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs).
 
 ## Performance & scale (wave 5m)
 
