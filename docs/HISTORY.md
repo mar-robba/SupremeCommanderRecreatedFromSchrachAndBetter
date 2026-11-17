@@ -1986,6 +1986,49 @@ all the work is in the WIP commits.
 match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
 reference values unchanged; no screenshot (no client change). `arch.py review`: 1 area (factions), its docs changed.
 
+### (E14) Docs and shared-file health — report (merged 2026-11-17, d2c6d68)
+Four pieces in one worktree, one fresh agent each (Opus 5.5, effort high, cap 200k), none CHECKPOINTed: piece 1 the
+split (128k, 54 calls), piece 2 no undocumented file (125k, 57 calls, 6 minutes), piece 3 pathing / map / multiplayer
+(112k, 51 calls, 6 minutes), piece 4 persistence / core / tools, LESSONS and the finish (143k, 78 calls, 14
+minutes). 1,149 lines added and 808 removed in src / tests (the moves), plus the docs.
+
+**What works.** The hot shared files are partial files: `SimSnapshot.cs` in 7 partials, `SnapshotWriter.cs` in 4
+(its body calls `WriteUnits` / `WriteOrders` / `WriteFactoryQueue` / `WriteProjectiles` / `WriteEffects` /
+`WriteArmies` / `WriteProps` in the old order), `GameApp.cs` → GameApp / .Demo / .Overlays, `ClientOptions.cs` /
+.Parse / .Scenes, `GameSession.cs` → .Scenes / .Input / .Frame; no public member renamed; DEV_GUIDE "Where new code
+goes" says which partial takes a new snapshot field, screen, CLI option or scene. The 53 files of
+`docs/architecture/index/undocumented.txt` are described in their area docs (the list is empty). The six engine
+area docs (pathing, map, multiplayer, persistence, core, tools) read by system with their contracts on top; their
+wave labels, old values and stories moved word for word into the section below. Errors fixed on the way:
+multiplayer.md "No saving in MP", core.md `Msg.ProtocolVersion` 4 (it is 7), tools.md "the sim never reads the
+environment" (`UserDirs` does, for the save folders). LESSONS → DEV_GUIDE: 7 "Sim pitfalls" lines and 1 "Client
+pitfalls" line, each quoting its LESSONS title; lazy caches, ThreadStatic, stale dll, net-test ordering, DMath and -0
+were already there. **New test** `BlueprintFieldUseTests` (every blueprint field is read by code; fields read only
+outside C# are listed in `ReadElsewhere`, today only `SupComId`): the test ROADMAP2 lists under A1, so A1 starts
+with it done.
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| GoldenStateHash | 0x30904554394B084B | same |
+| Tests sim / client / net | 718 / 392 / 50 | 719 / 392 / 50 |
+
+**Known issues, follow-ups:** a test that `AppHost.MenuGameOptions` copies every `ClientOptions` field (or lists it
+as not carried); the area docs of the other tracks still read by wave. **Design errors found:**
+`AppHost.MenuGameOptions` copies `ClientOptions` one field at a time, so a new option is silently lost (it happened
+twice; open, a DEV_GUIDE pitfall added; LESSONS "Le opzioni copiate campo per campo perdono quelle nuove"; also "I fatti scritti nei docs invecchiano
+senza che il controllo se ne accorga"). **Handoff review**
+(pieces 2-4): every note was accurate and enough; the only stale fact was the sim test count (715 → 718 after U2);
+the HISTORY merge conflict was where the note and the prompt said.
+
+**Merge checks on main (orchestrator, d2c6d68):** build 0 errors; 719 sim + 392 client + 50 net tests green; AI
+match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
+reference values unchanged; screenshot `--demo` (`screenshots/e14-merge.png`) as before. The split checked by the
+orchestrator: the trimmed code lines of the split files are the same before and after, plus the `Write*` method
+headers and calls. `arch.py review`: 2 areas (client, core), docs changed in both, `Arch:` lines for the pure moves.
+**With U2 and E14, the first pair of wave 13 is merged; next A1 ∥ V1.**
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

@@ -437,6 +437,16 @@ e ogni scopo.
   Nessun lavoro è stato rifatto (ed4545d). Lezione: un brief che aggiunge uno strato di moto o un sistema nuovo
   conta quei sistemi come moduli a sé.
 
+* 2026-11-17
+** I fatti scritti nei docs invecchiano senza che il controllo se ne accorga
+- Errore: (E14), riscrivendo i docs di architettura per sistema, ha trovato tre frasi false da mesi: multiplayer.md
+  "No saving in MP" (falso da 10a-3), core.md ~Msg.ProtocolVersion~ 4 (è 7), tools.md "la simulazione non legge mai
+  l'ambiente" (~UserDirs~ lo legge per le cartelle dei salvataggi). ~arch.py check~ verifica che file, tipi e
+  identificatori nominati esistano, non che i valori e le affermazioni siano ancora veri.
+- Soluzione: le tre frasi corrette (d2c6d68). Lezione: un modulo che cambia un numero o una regola (versione del
+  protocollo, cosa è permesso in rete) cerca il vecchio valore nei docs con ~grep~, perché il controllo non lo fa;
+  le riscritture per sistema delle aree ancora scritte per onde trovano questi errori a basso costo.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
