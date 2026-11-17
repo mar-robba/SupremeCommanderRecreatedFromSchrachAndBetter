@@ -27,6 +27,8 @@ src/Rts.Client/Rendering/ParticleInstances.cs: ParticleInstance, ParticleInstanc
 src/Rts.Client/Rendering/Particles.cs: PShape, PMode{Billboard Flat Streak}, PBlend{Additive Alpha Decal}, Particle, ParticleSystem -- Particle shapes understood by the particle fragment shader.
 src/Rts.Client/Rendering/PerfLog.cs: PerfLog -- --perf-log:
 src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Frame-time statistics shown under the HUD top bar (frame time incl.
+src/Rts.Client/Rendering/PostFx.cs: PostFx -- (V1) HDR frame pipeline.
+src/Rts.Client/Rendering/PostFxMath.cs: PostFxMath -- (V1) Pure maths of the frame pipeline (no GL, tested headless):
 src/Rts.Client/Rendering/PropRenderer.Biome.cs: NatureLook, PropRenderer -- (8b-3) Per-biome look of the map props:
 src/Rts.Client/Rendering/PropRenderer.DeathFx.cs: PropRenderer -- (9b) A wreck stays hidden (falling aircraft, commanders, ships sinking in deep water) or fades in (collapsing structures, experimentals, ships in shallow water) while...
 src/Rts.Client/Rendering/PropRenderer.Nature.cs: PropRenderer -- Map props (8b):
@@ -35,7 +37,15 @@ src/Rts.Client/Rendering/PropRenderer.cs: PropRenderer -- Wrecks (SimSnapshot.Pr
 src/Rts.Client/Rendering/QuadBatch.cs: QuadBatch -- Dynamic quad buffer drawn with one DrawMesh per 16k-quad page.
 src/Rts.Client/Rendering/RangeRingSet.cs: RingKind{Weapon AntiAir MinRange Radar Sonar Omni Shield StealthField MissileDefense}, RangeRing, RangeRingSet -- (10b-2) What a range / intel ring shows.
 src/Rts.Client/Rendering/SelectionRangeOverlay.cs: SelectionRangeOverlay -- (10b-2, G20) Range and intel rings of the selected units and structures:
-src/Rts.Client/Rendering/Shaders.cs: ShaderProgram, Atmosphere, Shaders -- A loaded shader with cached uniform locations.
+src/Rts.Client/Rendering/Shaders/Atmosphere.cs: Atmosphere -- Global lighting / haze parameters shared by every world shader (SupCom-like warm sun, cool sky).
+src/Rts.Client/Rendering/Shaders/ShaderProgram.cs: ShaderProgram -- A loaded shader with cached uniform locations.
+src/Rts.Client/Rendering/Shaders/ShaderSource.cs: ShaderSource -- (V1) Tiny #include-style assembly of GLSL sources:
+src/Rts.Client/Rendering/Shaders/Shaders.Common.cs: Shaders -- GLSL 330 shader sources and lazy loaders (one partial file per area;
+src/Rts.Client/Rendering/Shaders/Shaders.Lit.cs: Shaders -- Simple directional-light shader for raylib DrawMesh.
+src/Rts.Client/Rendering/Shaders/Shaders.Particles.cs: Shaders -- Particle (quad batch and instanced) and strategic icon shaders.
+src/Rts.Client/Rendering/Shaders/Shaders.PostFx.cs: Shaders -- (V1) Frame pipeline passes of PostFx:
+src/Rts.Client/Rendering/Shaders/Shaders.Units.cs: Shaders -- Unit shaders (instanced lit, construction hologram, shadow depth).
+src/Rts.Client/Rendering/Shaders/Shaders.World.cs: Shaders -- Terrain, water and sky shaders.
 src/Rts.Client/Rendering/ShadowMap.cs: ShadowMap -- Directional sun shadow map (depth-only FBO) fitted to the ground area visible by the camera.
 src/Rts.Client/Rendering/ShieldRenderer.cs: ShieldRenderer -- Shield domes from SimSnapshot.Shields:
 src/Rts.Client/Rendering/StationDrones.cs: StationDrones -- (12b-2) The UEF Kennel's drones, client only (nothing saved, nothing sent to the sim).

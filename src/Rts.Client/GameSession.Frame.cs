@@ -59,6 +59,7 @@ public sealed partial class GameSession
         foreach (var h in _selection.Selected) _selectedSet.Add(((long)h.Index << 32) | (uint)h.Generation);
 
         Raylib.ClearBackground(new Color(118, 150, 185, 255));
+        PostFx.BeginScene(new Color(118, 150, 185, 255)); // (V1) HDR scene target (off = straight into the window)
         Raylib.BeginMode3D(_camera.Camera);
         _terrainR.Draw(_camera.Camera);
         _terrainR.DrawDeposits(_fog.Active ? _interp.Current : null); // (10b-2) unexplored deposits hidden
@@ -83,8 +84,12 @@ public sealed partial class GameSession
         _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
         _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);
         Raylib.EndMode3D();
-        _fx.DrawOverlay(); // nuke screen flash (NukeFx)
         _prof.Lap("effects");
+        if (interactive) { _hud.Draw3D(); _sandbox?.DrawTool3D(); } // (V1) 3D overlays inside the scene target
+        _prof.Lap("hud:placement");
+        PostFx.EndScene(); // (V1) resolve, bloom, tone map, grading, upscale into the window
+        _prof.Lap("postfx");
+        _fx.DrawOverlay(); // nuke screen flash (NukeFx), 2D in window pixels: after the composite
 
         _props.DrawStrategic(cur);
         IconRenderer.Draw(ctx, cur, prev, alpha, _selectedSet);

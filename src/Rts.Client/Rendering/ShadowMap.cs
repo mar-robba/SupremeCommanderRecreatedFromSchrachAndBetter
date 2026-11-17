@@ -88,8 +88,7 @@ public sealed class ShadowMap : IDisposable
 
     public void End()
     {
-        Rlgl.DisableFramebuffer();
-        Rlgl.Viewport(0, 0, Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
+        PostFx.RebindAfterOffscreen(); // (V1) back to the scene target, or the window
         Valid = Supported;
         _renderedFrame = Frame;
     }

@@ -19,7 +19,11 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   `UnitRenderer` (GPU-instanced procedural models from `UnitModels`/`MeshBuilder`, one draw per blueprint mesh,
   team color per instance, turrets, construction holograms, sun `ShadowMap`), `EffectsRenderer` (projectiles +
   pooled `ParticleSystem` for `EffectEvent`s, `QuadBatch` quads), `IconRenderer` + `IconAtlas` (procedural
-  strategic icons, crossfade with meshes), `Shaders` (GLSL 330 sources, `Atmosphere` lighting/haze),
+  strategic icons, crossfade with meshes), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
+  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`;
+  `ShaderSource.Assemble` puts `#version 330` first and resolves `#include common|shadow|fogofwar|terrainshadow` lines, each
+  chunk once; new shaders use it, older renderers still prepend `"#version 330\n" + Shaders.CommonFs`), `ShaderProgram`
+  (uniform cache), `Atmosphere` (lighting/haze, `Rendering/Shaders/Atmosphere.cs`),
   `FrameView` (per-frame matrices, frustum culling), `PerfOverlay` (frame time, F8).
   Unit model vertex colors: rgb = albedo, alpha = material tag (255 metal, 0 team color, 128 glow).
   Debug: `--gallery` (all shapes), `--fxtest`/F9 (fake battle effects), F10 (explosion), `--stress N`.
@@ -39,6 +43,42 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Profiling: `Rendering/GpuTimer.cs` (GL timer queries read `Frames` = 4 frames later, for the `FrameProfiler`
   stages; each mark flushes the 2D batch), `Rendering/PerfLog.cs` (`--perf-log`: once per second fps, stage
   breakdown, allocations, sim tick; `Tick` from `GameSession.Frame`).
+
+## Frame pipeline (V1: `Rendering/PostFx.cs`, `Rendering/PostFxMath.cs`, `Rendering/Shaders/Shaders.PostFx.cs`, client only)
+
+- Order in `GameSession.Frame`: `ClearBackground` → `PostFx.BeginScene` (binds the scene target and clears it) → the 3D
+  pass (terrain … effects, shields), then the 3D overlays `Hud.Draw3D` (placement + queued build ghosts) and
+  `SandboxController.DrawTool3D` still inside the target → `PostFx.EndScene` (stage `postfx`) → the 2D in window pixels:
+  `NukeFx` flash overlay, icons, health bars, HUD, cursor, `--screenshot`. Nothing 3D draws after the composite: the
+  window gets no scene depth. The shadow pass (`ShadowMap.End`) rebinds the target with `PostFx.RebindAfterOffscreen`.
+  Menus and `MenuBackdrop` draw straight into the window (old path).
+- Scene target (own FBOs by raw GL through raylib's glad pointers, like `GpuTimer`): colour R11G11B10F (RGBA16F with
+  `Fp16`) + 24-bit depth renderbuffer, at `RenderScale` of the window; with `Msaa` 4x multisampled renderbuffers,
+  resolved by a colour-only `glBlitFramebuffer`. No float MSAA → falls back to no MSAA (FXAA). The window is created
+  with `Msaa4xHint` only when post-fx is off at start-up (`GraphicsSettings.WindowMsaa`, a window flag, not live).
+- Colour convention: world shaders keep their LDR tuning and write display-encoded colour; values above 1 survive
+  (emissive). Linear light exists only inside the composite (decode pow 2.2). A limit, not a choice per shader: raylib
+  default-shader overlays (lines, circles, ghosts) cannot be converted, so a linear-light scene would need every
+  overlay rewritten. Emissive: common-include uniform `emissive` / `emis()` = `PostFx.EmissiveNow` (`Emissive` 1.6
+  while the target is bound, else 1, so Low looks as before), set by `Atmosphere.Apply`, `EffectsRenderer`,
+  `ParticleInstances`; used by the unit glow strips and the particle hot cores (shapes 0, 3, 6).
+- `EndScene`: resolve → bloom (prefilter: linear × exposure, soft threshold `BloomThreshold` 1, 4 bilinear taps into
+  mip 0 = half resolution; 4 more dual-filter down mips, then 8-tap up passes added onto the larger mip) → one composite
+  pass into the window: upscale (edge-aware bilinear + RCAS-style sharpen clamped to the neighbour min / max) when
+  scaled, else FXAA-lite when there is no MSAA, else one fetch; × exposure + bloom × `BloomStrength`; tone map =
+  identity up to knee 0.9 then a rational shoulder on the max channel (hue kept), mixing toward white far above 1
+  (ACES was tried and dropped: it re-grades every LDR-tuned colour brighter and yellower); 16³ RGB8 3D LUT; dither.
+- `PostFxMath` (pure, `PostFxMathTests`): `QuantizeScale` (0.5..1 in 0.05 steps), `SceneSize`, `BloomMipSizes`,
+  `GradeFor(biome)` (exposure + saturation / lift / gamma / gain; Temperate = exposure 1 and an identity LUT),
+  `BuildLut` (rebuilt when `Atmosphere.Biome` changes), `Switches`, `Preset(0..3)`, `ParseSpec`.
+- Switches (`PostFx` statics, live, written by `GraphicsSettings.Apply` from `PostFxSwitches(settings)` = preset
+  `AppSettings.PostFxQuality` (default 2), then `AppSettings.RenderScale` (0 = the preset's), then CLI):
+  Low = off (today's path and cost, window MSAA); Medium = HDR + bloom + LUT, no MSAA (FXAA), scale 0.75 + upscale /
+  sharpen; High = MSAA 4x, scale 1; Ultra = High + RGBA16F + sharpen 0.5. CLI `--postfx on|off|low|medium|high|ultra`
+  plus `msaa|fxaa|bloom|grading|fp16=on|off`, `scale=X`, `sharpen=X` items, `--render-scale X`. The settings screen
+  has no rows for them yet (track I).
+- GPU stages (`--perf-log`): `postfx:resolve`, `postfx:bloomdown`, `postfx:bloomup`, `postfx` (composite); numbers in
+  DEV_GUIDE "Reference numbers".
 
 ## Fog of war on the client (from "Client")
 

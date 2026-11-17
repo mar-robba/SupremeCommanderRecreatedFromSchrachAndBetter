@@ -134,6 +134,15 @@ public sealed class Hud : IDisposable
         _idle.Layout(snap, _mini, gap);
     }
 
+    /// <summary>(V1) 3D overlays (placement ghost, queued build ghosts of the selection): drawn in the scene pass,
+    /// before the post-fx composite, so the scene depth occludes them.</summary>
+    public void Draw3D()
+    {
+        Raylib.BeginMode3D(_ctx.Camera.Camera);
+        _sel.Placement.Draw3D(_sel.Selected);
+        Raylib.EndMode3D();
+    }
+
     public void Draw()
     {
         PreFrame();
@@ -141,10 +150,6 @@ public sealed class Hud : IDisposable
         Layout();
         var snap = _ctx.Snapshots.Current;
 
-        // 3D overlays: placement ghost, queued build ghosts of the selection.
-        Raylib.BeginMode3D(_ctx.Camera.Camera);
-        _sel.Placement.Draw3D(_sel.Selected);
-        Raylib.EndMode3D();
         _sel.Placement.DrawOverlay();
         FrameProfiler.Sub("hud:placement");
 

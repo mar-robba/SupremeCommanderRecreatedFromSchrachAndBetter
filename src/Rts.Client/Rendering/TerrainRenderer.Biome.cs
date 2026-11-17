@@ -111,6 +111,7 @@ public sealed partial class TerrainRenderer
         Atmosphere.FogColor = p.FogColor;
         Atmosphere.SkyTop = p.SkyTop;
         Atmosphere.Abyss = p.Abyss;
+        Atmosphere.Biome = Biome; // (V1) post-fx exposure + grading LUT
     }
 
     private void BindGroundPalette(ShaderProgram sp)
