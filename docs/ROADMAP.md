@@ -91,8 +91,11 @@ sessions", LESSONS follow-up, `purposes.json` area + 3,266 lines; merge checks g
   command types, `SimInvariants*.cs`, `ai ... --invariants` 0 failures on the reference match, a first `fuzz` mode;
   WIP 7a77225; first crash: `fuzz 1 3000` IndexOutOfRange in `CommandSystem.ApplyIssueOrder`). **(A3) agent 2**
   (`w13a3-307e-r2`, prompt `13-A3-agent2-sent.md`, since 21:25): hash checks, replay on failure, tests, campaign, finish.
-- After both merge: A2 ∥ A4 (prompts not written yet; rules block = `rules-wave13d.md` with the "Two module agents"
-  bullet rewritten). Then wave 13 is complete and LESSONS "Costi" is due.
+- **Owner, 21:27: "va bene finisci con questi 2 agenti poi per oggi basta così"**: merge I5 and A3 when these two
+  agents finish; no new agent today (an agent that CHECKPOINTs is left for the next session, its state written here).
+- After both merge: A2 ∥ A4 (prompts ready: `.claude/prompts/13-A2.md`, `13-A4.md`, rules `rules-wave13e.md`; fill
+  `<TAG>`, `<WHO>` and `<REF>` = the reference values of the header; purpose rows already in `purposes.json`). Then
+  wave 13 is complete: LESSONS "Costi" and the nightly tier (A4) at the wave closing are due.
 
 **ON RESUME** (2026-11-17 13:10, orchestrator session 4fd254ed on Opus 5.5). The owner said "continua" with the rule
 **leave at least 20 % of the current 5-hour window** ("conta che devi lasciare della sessione attuale da 5 ore almeno
