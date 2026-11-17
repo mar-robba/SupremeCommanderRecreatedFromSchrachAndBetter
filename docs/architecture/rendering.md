@@ -26,6 +26,19 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   `PropRenderer` (wrecks from `SimSnapshot.Props`: the unit's model with a burnt-metal shader, sunk/tilted, embers +
   smoke when fresh, sinking while reclaimed; gray dots in the strategic view). Effects/wreck animations run in game
   time (`EffectsRenderer.GameDt`: frozen while paused, faster at 2x).
+- Building blocks: `Rendering/InstancedMesh.cs` (a static mesh + a growable per-instance vertex buffer on its VAO:
+  `InstanceData` = model matrix + a free vec4; `Add` each frame, then `Draw` with an instancing shader), used by
+  `UnitRenderer` and `PropRenderer`. `Rendering/OrderMarkers.cs` (called by `GameSession` in the 3D and the 2D pass):
+  waypoint markers with hover / drag ghost and the right-drag formation preview of `WaypointEditor` / `FormationDrag`.
+- Model partials of `UnitModels` by family: `UnitModels.Tech.cs` (the T2/T3 shapes, more mass and detail per tier,
+  dispatched from `Build` by `Visual.Shape`), `UnitModels.Strategic.cs` (shield generators, mobile shield, missile
+  silos, TMD / anti-nuke, artillery installations), `UnitModels.Teleport.cs` (the Personal Teleporter back-pack part of
+  UEF and Cybran ACUs). `EffectsRenderer.Overcharge.cs`: the Overcharge muzzle burst, glowing shot
+  (`ProjectileFlags.Overcharge`) and impact ring, and the commander death blast (a nuke effect whose blueprint has a
+  `DeathBlast`) as a shorter `NukeFx` variant with a cyan burst.
+- Profiling: `Rendering/GpuTimer.cs` (GL timer queries read `Frames` = 4 frames later, for the `FrameProfiler`
+  stages; each mark flushes the 2D batch), `Rendering/PerfLog.cs` (`--perf-log`: once per second fps, stage
+  breakdown, allocations, sim tick; `Tick` from `GameSession.Frame`).
 
 ## Fog of war on the client (from "Client")
 
@@ -140,6 +153,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   drawn only up to camera 260) compared with the fragment height (`terrainShadowAt`), so a tank in a valley's shadow
   darkens and an aircraft above it stays lit. Toggle: uniform `terrainShadowOn` (`TerrainRenderer.SelfShadows`,
   setting "Terrain shadows", `--terrain-shadows on|off`), no rebuild. `--sun-elevation DEG` moves the sun (testing).
+  The renderer side (bake call, lit factor into the LOD meshes, the R32F texture) is `TerrainRenderer.Shadow.cs`.
 - Unit LOD: `MeshLod.Simplify` (vertex clustering: cells of extent/N, vertices split by cell + normal bucket +
   material tag so flat shading, team colour and glow tags survive) builds `UnitModel.LodBody/LodTurret` on first use;
   used only if it has at most a set fraction of the full triangles (tank 296 → 82). `UnitLod.UseLod`: projected

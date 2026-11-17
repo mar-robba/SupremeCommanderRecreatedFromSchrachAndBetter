@@ -1,59 +1,115 @@
 # Pathing and movement
 
 How units find a route and move along it: clearance grids, slope classes, region graphs and goal fields
-(`Pathfinding/`) and the per-tick movement step (`MovementSystem`). The map's pipeline rows for `PathSystem` and
-`MovementSystem` summarize the algorithms; the design notes are in `Pathfinding/PathService.cs`.
+(`Pathfinding/`), the per-tick path requests (`PathSystem`) and the movement step (`MovementSystem`). The map's
+pipeline rows for `PathSystem` and `MovementSystem` summarize the algorithms; the design notes are in
+`Pathfinding/PathService.cs`.
 
 **Contracts of this area**
 - One question, one function: whether a unit fits somewhere is `PathService.Fits` / `NavGrid.Fits`, for the path
   search, the movement step, `FindNearestPassable` and teleport landing alike.
 - A movement step never traps a unit: it is accepted iff `Clear(new) >= min(req, Clear(here))`.
-- Grids and graphs are pure functions of terrain + occupancy, so building them early or lazily gives the same result.
-- The number of path solves per tick is capped deterministically.
+- Grids, graphs and goal fields are pure functions of terrain + occupancy, so building them early or lazily (or
+  rebuilding them after a load) gives the same result.
+- The number of path solves per tick is capped deterministically (`MaxSolvesPerTick`).
 - Mobile `Radius` stays ≤ 3: it sizes every unit's separation query ([commander.md](commander.md)).
 - The Orbital layer (satellites) never paths and never separates: every cell is passable for it
   (`Terrain.CanTraverse`, `PathService`, `PathSystem`), and its movement step is its own (`StepOrbital`).
 
 Files and top-level types of this area: [index/pathing.txt](index/pathing.txt) (generated).
 
-## Pathing: clearance, slope classes, channels (11a-1: `Pathfinding/NavGrid.cs`, `Pathfinding/PathService.Classes.cs`, `PathService.cs`, `PathSystem.cs`, `Systems/MovementSystem.cs`, `Naval/NavalMotion.cs`)
+## The pipeline (`Pathfinding/PathService.cs`, `Pathfinding/PathService.Classes.cs`)
 
-Gap G12: units path and move by their real radius and their own slope limit; oncoming ships pass in channels.
+`PathService` (one per world) owns every piece below. Maps go up to 1024x1024 cells and most orders are formation
+moves where every unit has its own slot, so there is no full-map flow field per goal; instead four levels:
+a clearance grid per (layer, slope class), a region graph per (grid, clearance requirement), a goal field per (graph,
+goal region), and a per-unit A* inside a corridor of the route. Everything that mutates (nav updates, path
+assignment) runs in sequential phases; solves run in parallel on read-only data with thread-local scratch.
+
+## Clearance grids (`Pathfinding/NavGrid.cs`)
+
+- **One grid per surface layer** (Land, Hover, Amphibious, Water/Sub; Air needs none) and slope class, built on first
+  use (every layer at the default slope, plus the steeper classes some blueprint uses). Grid slot = layer * 3 + class
+  (`SlopeSlots` = 3), built only for slots a blueprint uses.
 - **Clearance field** (`NavGrid.Clear`): squared Euclidean distance in half cells from a cell center to the nearest
   blocked cell (terrain for the grid's layer + slope, structures, map border), `ax^2 + az^2` with `ax = max(0, 2|dx| - 1)`,
   capped at `MaxClearance` = 34. Computed separably (row distance, then column combine) inside a window of
-  `Reach` = 4 cells, the same window as the old Chebyshev classes, so the nav build and `RecomputeAround` cost the same.
-- **One question, one function**: `NavGrid.ClearanceFor(radius)` = the smallest value Clear can take that is
+  `Reach` = 4 cells.
+- **Requirement of a unit**: `NavGrid.ClearanceFor(radius)` = the smallest value Clear can take that is
   >= (2 (r - 0.25))^2 (the disc may overlap a blocked cell by at most 0.25; a W-cell gap admits r when W >= 2r + 0.5,
-  never when W < 2r - 0.5); r < 0.75 -> 1 = any free cell (unchanged for small units). Values: 0.8 -> 2, ACU 1.2 -> 9,
-  3.0 -> 34. `PathService.Fits(bp, p)` / `NavGrid.Fits(p, req)` is used by the path search (graph per requirement),
+  never when W < 2r - 0.5); r < 0.75 -> 1 = any free cell. Values: 0.8 -> 2, ACU 1.2 -> 9, 3.0 -> 34.
+  `PathService.Fits(bp, p)` / `NavGrid.Fits(p, req)` is used by the path search (graph per requirement),
   `MovementSystem` (after separation, before a position is accepted), `FindNearestPassable` and teleport landing.
-- **Never trapped**: the movement step is accepted iff `Clear(new) >= min(req, Clear(here))`: a unit that already
-  does not fit (left a factory, a structure built next to it, an old save) can always move to a cell that fits it at
-  least as well; on a blocked cell (Clear 0) it walks out freely as before. Idle units that do not fit walk to the
-  nearest fitting cell unless they are building from where they stand. Builder goals next to a structure resolve to
-  the nearest reachable fitting cell (`PathToNearest`) and the arrive radius shrinks by that gap (as ships near shores).
 - **Slope classes**: `Movement.MaxSlope` (default 0.75 = `Terrain.DefaultMaxSlope`) grouped into at most 3 classes
   (`BuildSlopeClasses`: the distinct values >= 0.75 of mobile Land/Hover/Amphibious blueprints; class 0 is always 0.75,
-  which the map generator guarantees connectivity for, so nothing is stricter: Fatboy/Scathis/Monkeylord's 0.6/0.7
-  were removed). Today: 0.75 and 1.2 (bots, both ACUs and SCUs, Monkeylord). Grid slot = layer * 3 + class, built only
-  for slots a blueprint uses; graphs per (slot, requirement) lazily as before. The three AI callers
-  `GraphFor(layer, ClearanceFor(r))` get slope class 0.
-- **Saved nav format**: `PathService.NavFormat` (saved int, `CurrentNavFormat` = 1). `AfterLoad` drops grids, graphs,
-  goal fields and unit paths (units re-path) when the format or array sizes differ, e.g. a save from before 11a-1
-  (format 0 by default once the save layout tolerates new fields).
+  which the map generator guarantees connectivity for, so nothing is stricter). Today: 0.75 and 1.2 (bots, both ACUs
+  and SCUs, Monkeylord). The three AI callers `GraphFor(layer, ClearanceFor(r))` get slope class 0.
+- **Structure changes**: each tick `PathSystem` first applies `OccupancyGrid.Version` changes: a diff against the last
+  occupancy snapshot, `RecomputeAround` the changed cells (the same `Reach` window as the build), then the affected
+  sectors of every graph are relabelled.
+
+## Region graphs (`Pathfinding/NavGraph.cs`)
+
+- **Region graph** (`Pathfinding/NavGraph.cs`, one per grid slot and clearance requirement, index = slot *
+  `GraphStride` + req): HPA*-style, the map cut into `S`×`S`-cell sectors (`S` = 16), the cells of a sector that fit
+  the requirement split into 4-connected regions, regions of touching sectors linked by portal edges; connected
+  components give O(1) reachability (`CanReach`). A structure relabels only the sectors it touches and bumps `Version`.
+  Mutated only in sequential phases, read concurrently by the solvers. Built on first use; several missing graphs are
+  built in parallel (each is a pure function of its grid).
+
+## Goal fields (`GoalField` in `Pathfinding/NavGraph.cs`)
+
+- A `GoalField` is a Dijkstra over the region graph from the goal region (`Dist`, `Next` per region): a region-level
+  flow field, cached and shared by every unit of the same graph heading to the same goal region. It records the
+  `GraphVersion` it was built from.
+- The cache (key = graph slot + goal region) is not saved: a field is a pure function of its graph version and goal
+  region. `TrimFields` evicts the least recently used fields (`LastUsedTick`) beyond `MaxGoalFields` = 1024, down to
+  three quarters; evicted arrays are recycled. Eviction only affects speed.
+
+## Path requests and solves (`Pathfinding/PathSystem.cs`, `Pathfinding/PathSolver.cs`)
+
+- **Requests** (`PathSystem`, each tick): (1) apply structure changes (sequential); (2) gather, in parallel per unit,
+  units with a goal and no path, a goal that drifted beyond tolerance, a repath request (blocked / stuck), a path
+  invalidated by structures, or a partial path within `PartialRefreshDistance` 14 of its end; (3) sort by
+  (first-request tick, unit index); (4) group: requests with the same graph, start block (`StartBlock` 32 cells) and
+  goal block (`GoalBlock` 48 cells) share one solve, the first is the leader (full solve), the others are followers
+  that splice the leader's path with line-of-sight checks (at most `MaxSplicesPerTick` 8192); failed splices are
+  solved individually (deduped by exact start / goal cell). At most `MaxSolvesPerTick` = 128 solves per tick: the rest
+  wait, oldest first, steering straight at their goal meanwhile; (5) solve leaders, then splice followers, in
+  parallel; (6) assign results sequentially in request order.
+- **Path solve** (`Pathfinding/PathSolver.cs`, one `PathSolver` per worker thread via `ForThread`, results never
+  depend on the thread): straight line when the goal is in sight; a blocked or unreachable goal becomes the nearest
+  reachable cell; the region route comes from the cached `GoalField` and its first `MaxRouteRegions` (40) regions
+  (dilated by one sector) form a corridor; octile A* inside the corridor with integer costs and deterministic
+  tie-breaks; then string pulling. Long routes are solved in such windows and extended as the unit nears the window's
+  end. Output `PathResult` (points, `Partial`, `ToNearest`, `Failed`), read by `PathSystem`.
+- Builder goals next to a structure resolve to the nearest reachable fitting cell (`PathToNearest`) and the arrive
+  radius shrinks by that gap (as ships near shores).
+
+## Movement step (`Systems/MovementSystem.cs`, `Naval/NavalMotion.cs`)
+
+`MovementSystem` is PARALLEL and double-buffered: new positions go to `UnitStore.ScratchPos`, then are committed, so
+every unit reads its neighbours' positions (and last tick's velocity / moving snapshot) from the same moment.
+- **Surface units** (land, hover, amphibious, naval) follow the `PathService` waypoints with speed-dependent corner
+  lookahead, brake along the remaining path length, turn-rate limited; they collide with impassable cells (axis
+  sliding); stuck / blocked detection requests a repath and gives up near a crowded destination.
+- **Never trapped**: the step is accepted iff `Clear(new) >= min(req, Clear(here))`: a unit that already does not fit
+  (left a factory, a structure built next to it, an old save) can always move to a cell that fits it at least as
+  well; on a blocked cell (Clear 0) it walks out freely. Idle units that do not fit walk to the nearest fitting cell
+  unless they are building from where they stand.
+- **Separation** with priorities: units with a goal push through idle friendly units, idle units yield sideways out
+  of the way of moving friends; air units only separate from air units. The query radius is bounded by the largest
+  mobile `Radius`.
+- **Formation pace**: a non-queued formation order to several surface units forms a group (CommandSystem calls
+  `MovementSystem`); every member moves at remaining / T, T = the time the slowest member needs, so the group arrives
+  together at the slowest member's speed. Other orders clear the group.
+- **Air** units never stop: they fly to the goal, then orbit it (radius from speed and turn rate); altitude eases
+  towards the blueprint flight altitude; no terrain collision.
 - **Channels** (`NavalMotion.HullVisitor.HeadOn`): a moving hull ahead, coming the other way (headings dot < -0.5)
   on a colliding line, makes the ship steer to its own right (both do: they pass port to port) and the higher unit
-  index also brakes, so in a one-lane channel it queues. Query radius + 6 cells. Before, oncoming hulls drove through
-  each other (closest centers 0.03-0.86 in `NavalChannelTests`); now 1.53-3.91, no deadlock.
-- Reference values (old -> new): GoldenStateHash 0xD273E007297C55F1 -> 0xED3AD081E0A9502E (GoldenTerrainHash unchanged);
-  AI match `ai 30 256 42 hard,normal` C87C46C4EA726A82 "WINNER: Player (Hard) after 12:00" -> 31A42EB6FA4BA170 "after
-  16:01"; bench `2000 300` hash 2F09CD7D01AF287E unchanged (only radius < 0.75 units: same cells as before), avg
-  2.16 -> 2.06 ms/tick; nav build 1024: setup 483 -> 518 ms, first tick 150.2 -> 150.6 ms (Path 51.3 -> 53.3);
-  savebench 8 256 2: file 714 -> 754 KB, load cold 522 -> 493 / warm 169 -> 127 ms. Map pack: 10 written, 0 refused.
-- Tests: `PathClearanceTests` (requirement values and cap, gaps, Fatboy/battleship not pushed into a cliff/shore,
-  slope walker vs tank, slope classes, nav-format reset, save/load 1 + 4 threads), `NavalChannelTests` (5 channels).
-  `AiTechTests.AiReachesTech2OnFixedSeed` moved to seed 4 (games diverge; measured: no builder stuck).
+  index also brakes, so in a one-lane channel it queues. Query radius + 6 cells. Closest centers 1.53-3.91 in
+  `NavalChannelTests`, no deadlock.
+- An arrival (also at the nearest reachable point of an unreachable goal) is what OrderSystem uses to complete orders.
 
 ## Orbital flight (`Systems/MovementSystem.Orbital.cs`)
 
@@ -74,5 +130,17 @@ its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own 
 - **Altitude**: `Movement.Altitude` is ABSOLUTE (not above the ground): target height = max(Altitude, surface +
   `OrbitalMinClearance` 15), climb / descent `OrbitalClimbRate` 6 /s. `SimWorld.SpawnUnit` puts a complete one at
   that height at once; an unfinished one sits on its center's pad and climbs once complete.
-- Novax satellite: speed 6, acceleration 3, turn rate 60, altitude 38. Tests: `NovaxTests` (Move, Attack, idle
-  engage, climb, `TheSatelliteHoldsPositionOverItsGoal`: < 0.5 drift over 50 ticks), `StationNovaxStateTests`.
+- Novax satellite: speed 6, acceleration 3, turn rate 60, altitude 38.
+
+## Saved state
+
+- Unit paths are saved; grids, graphs and goal fields are rebuilt lazily. `PathService.NavFormat` (saved int,
+  `CurrentNavFormat` = 1): `AfterLoad` drops grids, graphs, goal fields and unit paths (units re-path) when the
+  format or array sizes differ; a save without the field reads format 0.
+
+## Tests
+
+- `PathClearanceTests` (requirement values and cap, gaps, Fatboy/battleship not pushed into a cliff/shore,
+  slope walker vs tank, slope classes, nav-format reset, save/load 1 + 4 threads), `NavalChannelTests` (5 channels),
+  `NovaxTests` (Move, Attack, idle engage, climb, `TheSatelliteHoldsPositionOverItsGoal`: < 0.5 drift over 50 ticks),
+  `StationNovaxStateTests`.

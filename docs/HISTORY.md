@@ -1985,3 +1985,106 @@ all the work is in the WIP commits.
 **Merge checks on main (orchestrator, 201ce68):** build 0 errors; 718 sim + 392 client + 50 net tests green; AI
 match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
 reference values unchanged; no screenshot (no client change). `arch.py review`: 1 area (factions), its docs changed.
+
+## Engine area docs: history moved out by (E14)
+
+(E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
+part came to be were moved here word for word, one subsection per area file.
+
+### pathing.md
+
+From the section "Pathing: clearance, slope classes, channels (11a-1: `Pathfinding/NavGrid.cs`,
+`Pathfinding/PathService.Classes.cs`, `PathService.cs`, `PathSystem.cs`, `Systems/MovementSystem.cs`,
+`Naval/NavalMotion.cs`)":
+
+Gap G12: units path and move by their real radius and their own slope limit; oncoming ships pass in channels.
+- (clearance field) Computed separably (row distance, then column combine) inside a window of
+  `Reach` = 4 cells, the same window as the old Chebyshev classes, so the nav build and `RecomputeAround` cost the same.
+- (slope classes) class 0 is always 0.75,
+  which the map generator guarantees connectivity for, so nothing is stricter: Fatboy/Scathis/Monkeylord's 0.6/0.7
+  were removed).
+- **Saved nav format**: `PathService.NavFormat` (saved int, `CurrentNavFormat` = 1). `AfterLoad` drops grids, graphs,
+  goal fields and unit paths (units re-path) when the format or array sizes differ, e.g. a save from before 11a-1
+  (format 0 by default once the save layout tolerates new fields).
+- (channels) Before, oncoming hulls drove through
+  each other (closest centers 0.03-0.86 in `NavalChannelTests`); now 1.53-3.91, no deadlock.
+- Reference values (old -> new): GoldenStateHash 0xD273E007297C55F1 -> 0xED3AD081E0A9502E (GoldenTerrainHash unchanged);
+  AI match `ai 30 256 42 hard,normal` C87C46C4EA726A82 "WINNER: Player (Hard) after 12:00" -> 31A42EB6FA4BA170 "after
+  16:01"; bench `2000 300` hash 2F09CD7D01AF287E unchanged (only radius < 0.75 units: same cells as before), avg
+  2.16 -> 2.06 ms/tick; nav build 1024: setup 483 -> 518 ms, first tick 150.2 -> 150.6 ms (Path 51.3 -> 53.3);
+  savebench 8 256 2: file 714 -> 754 KB, load cold 522 -> 493 / warm 169 -> 127 ms. Map pack: 10 written, 0 refused.
+- (tests) `AiTechTests.AiReachesTech2OnFixedSeed` moved to seed 4 (games diverge; measured: no builder stuck).
+
+### map.md
+
+The section headings carried the wave that built each part: "Map props: trees and rocks (8b-1: ...)", "Map files
+(8b-2: ...)", "Maps in multiplayer and biomes (8b-3: `Rts.Net/Session/*Session.Maps.cs`, `Rts.Sim/Map/Biome.cs`,
+`Rts.Client/Menus/LobbyScreen.Maps.cs`, `Rendering/*.Biome.cs`)", the last one closing with "The other parts of that
+section: lobby, map transfer and game start in [multiplayer.md](multiplayer.md), biome visuals in
+[rendering.md](rendering.md)." From "Map files":
+- Rounded values must be normalized with `+ 0f` (a negative value that rounds to 0 gives -0,
+  whose bits differ, and the round trip broke on Archipelago).
+
+### multiplayer.md
+
+The section headings carried the wave that built each part: "Maps in multiplayer: lobby, transfer, game start (from
+"Maps in multiplayer and biomes", 8b-3)", "Observers, drop votes, lobby pings (10a-2: ...)", "Reconnect and late join
+(12a-1: ...)", "Multiplayer save/load (10a-3: ...)". The protocol version of each step is the comment of
+`Msg.ProtocolVersion` in `Wire/Messages.cs`. Moved out:
+- (Lobby) (6b) `LobbyOptions.Game` carries the game options (protocol version 2; host edits them in the lobby, clients read
+  only); chat lines can be allies-only. See "Game options & team play".
+- (Client) No saving and no Restart in MP; Esc menu doesn't pause; (true until 10a-3 added multiplayer saves)
+- **Float determinism review** (2026-10-16). Lockstep needs bit-identical floats on every machine:
+  - **Risk** (fixed 2026-11-12 by 10a-1, section "Deterministic math (cross-OS)"): transcendental functions (`MathF.Sin/Cos/Atan2/Pow/Log2`, ~40 calls in Rts.Sim: weapons, projectiles,
+    missiles, movement, AI memory decay, map generation) call the OS C runtime (glibc libm, Windows UCRT, macOS
+    libSystem), which may differ in the last bit → Linux vs Windows games can desync. Same OS + same build: identical.
+  - Done (10a-1): all sim trig goes through software `DMath`; still to do: verify Linux↔Windows↔ARM64 with the
+    golden test and `Rts.Bench -- replay` of the same file on each machine.
+- (Maps) Lobby (`Msg.ProtocolVersion` 3; a v2 peer is refused with both versions in the text): `LobbyOptions` += `MapFile`
+  (id, null = generated), ...; `NetSlot` += `MapReady`, `MapProgress`.
+- (Observers) Protocol 5 (`Wire/Messages.cs`): `MsgType` DropVote=24, LobbyPings=25, Resign=26; `Hello` has a trailing u8 observe
+  flag; `LobbyRequest.Observe` (-1 keep / 0 play / 1 observe, appended).
+- (Observers) A join to a full game lands among the
+  observers (before: refused).
+- (Rejoin) Protocol 7 (`Wire/Messages.cs`): `MsgType` RejoinStart=34 (capture tick, as-player flag, `RejoinTable`), RejoinChunk=35,
+  RejoinStatus=36 (`RejoinStatusKind` Receiving / Loaded + hash / CaughtUp / Failed), Rejoin=37 (kind 1 Return, 2 DefeatAt,
+  3 RunTo; turn player, tick). A Drop with action byte 255 = a grace drop (no sim command).
+
+### persistence.md
+
+The section headings carried the wave that built each part: "Save/load & replays (`Rts.Sim/Persistence`)" and "Save
+migration (11a-2: files `Persistence/SaveLayout.cs`, `SaveMigrationCodecs.cs`, `SaveBlueprintIndices.cs`,
+`WorldState.cs`)"; the autosave bullet began "Autosave (wave 7a, `Rts.Client/Persistence/Autosave.cs`, ...)", the math
+version "(`GameInfo.MathVersion`, 10a-1)", the container paragraph ended "The payload's field layouts are migrated per
+type (11a-2, next section)", the fast path read "at today's speed" and the older saves "(state format 1, before
+11a-2)". The last bullet of "Save migration":
+- **Proof.** `SaveLayoutMigrationTests` (synthetic old/new types through a temporary rename), `SaveBlueprintMigrationTests`
+  (reordered / removed / changed blueprints on the rich scenario), `SaveFixtureTests` (a real save of 2026-11-13,
+  written before 11a-1, loads and plays 200 ticks after 11a-1 changed `Pathfinding` and 11 blueprints).
+  Its load needed an `ISaveMigrated` hook: a new version field takes its initializer's value on an old save (`PathService.NavFormat`).
+
+### core.md
+
+The section headings carried the wave that built each part: "Performance & scale (wave 5m)" and "Deterministic math
+(cross-OS) (10a-1: `Rts.Sim/Core/DMath*.cs`)"; the snapshot, the worker pool and profiling were bullets of other
+sections ("Snapshot (...)" under "Data model", "**Worker pool**" and "**Profiling**" under "Performance & scale").
+The bullets also gave the earlier values: "AI games ~10 KB/tick on 1024 (was ~125)", "Intel: < 0.4 ms avg on 1024
+with 8 armies (was ~1.1)". From
+"Deterministic math (cross-OS)":
+- "Every transcendental the sim uses is now computed in software ..."; the cost: "Cost < 1 % of the tick (bench
+  `2000 300` interleaved: 1 thread 4.54 → 4.57 ms, 15 threads 1.76 → 1.78 ms)."
+- Audit (2026-11-12) beyond trig, all OK: no `HashCode`/`GetHashCode` in Sim/Net; sorts use ordinal or numeric keys;
+  `Codecs` sorts `ConcurrentDictionary` keys with `Comparer<K>.Default` (culture for strings) but no such dictionary
+  is sim state; AI `$"..."` floats only in trace strings; JSON parsing is invariant; float→int casts saturate alike
+  on .NET 9+; Rts.Net's port `int.TryParse` is UI only. Fixed: `MultiplayerSystem` `EndsWith` → Ordinal, `FactionDb`
+  hex `TryParse` → InvariantCulture, `MapSymmetry` double `Math.Cos/Sin` → DMath.
+- "`Msg.ProtocolVersion` 4 keeps old builds out of multiplayer." (the protocol is 7 since 12a-1).
+- Reference numbers changed with the math (2026-11-12): bench `2000 300` hash 6A8312040EFA67F2 → 2F09CD7D01AF287E;
+  `ai 30 256 42 hard,normal` "Player (Hard) after 12:18" (FB269C29202773C1) → "after 12:00" (C87C46C4EA726A82).
+
+### tools.md
+
+No history to move: the file had a "Files" table (file → the mode it runs) and the "Balance scripts" section of (U2).
+The table became one section per mode (dispatch, benchmark, AI matches, duels, multiplayer self-test, saves and
+replays, map export), `MpSelfTest.Rejoin.cs` (missing from the table) was added, and a table of the other `tools/`
+folders points to their docs.

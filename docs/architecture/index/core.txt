@@ -15,7 +15,18 @@ src/Rts.Sim/SimRunner.cs: SimRunner -- Runs a Simulation on a dedicated thread a
 src/Rts.Sim/SimWarmup.cs: SimWarmup -- JIT warm-up (wave 5m):
 src/Rts.Sim/Simulation.cs: Simulation -- The fixed-order tick pipeline.
 src/Rts.Sim/Snapshot/PingViews.cs: MapPingView -- (7b) A live map ping (SimSnapshot.Pings, written by Orders/PingSystem.WriteSnapshot).
-src/Rts.Sim/Snapshot/SimSnapshot.cs: UnitView, OrderView, ProjectileView, PropView, ArmyView, SimSnapshot
+src/Rts.Sim/Snapshot/SimSnapshot.Armies.cs: ArmyView, SimSnapshot
+src/Rts.Sim/Snapshot/SimSnapshot.Intel.cs: SimSnapshot -- Fog of war, radar blips and ghosts of the snapshot (Intel/IntelSnapshotWriter.cs).
+src/Rts.Sim/Snapshot/SimSnapshot.Orders.cs: OrderView, SimSnapshot
+src/Rts.Sim/Snapshot/SimSnapshot.Stations.cs: SimSnapshot -- Working engineering stations of the snapshot (Economy/StationSnapshotWriter).
+src/Rts.Sim/Snapshot/SimSnapshot.Strategic.cs: SimSnapshot -- Shields, missile silos and strategic launches of the snapshot (Strategic/StrategicSnapshotWriter.cs).
+src/Rts.Sim/Snapshot/SimSnapshot.Transport.cs: SimSnapshot -- Carriers, cargo and ferry routes of the snapshot (Transport/TransportSnapshotWriter.cs).
+src/Rts.Sim/Snapshot/SimSnapshot.World.cs: ProjectileView, PropView, SimSnapshot
+src/Rts.Sim/Snapshot/SimSnapshot.cs: UnitView, SimSnapshot
+src/Rts.Sim/Snapshot/SnapshotWriter.Armies.cs: SnapshotWriter
+src/Rts.Sim/Snapshot/SnapshotWriter.Orders.cs: SnapshotWriter
+src/Rts.Sim/Snapshot/SnapshotWriter.Units.cs: SnapshotWriter
+src/Rts.Sim/Snapshot/SnapshotWriter.World.cs: SnapshotWriter
 src/Rts.Sim/Snapshot/SnapshotWriter.cs: SnapshotWriter -- Copies the world into a snapshot (on the sim thread, between ticks).
 src/Rts.Sim/Snapshot/UnitStatus.cs: UnitStatus{None RadarStealth SonarStealth Cloaked Stunned StealthField} -- Live intel/combat status of a unit for the client (UnitView.Status):
 src/Rts.Sim/Systems/UnitLifecycle.cs: UnitLifecycle -- Hooks called when units spawn/die.

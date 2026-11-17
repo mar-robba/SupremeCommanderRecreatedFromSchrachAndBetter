@@ -22,8 +22,10 @@ namespace Rts.Client;
 /// update + draw between BeginDrawing/EndDrawing. Overlays (pause menu, end screen) are drawn by
 /// <see cref="Menus.InGameScreen"/> on top.
 /// To add a per-game client module: field + construct in the constructor + call in <see cref="Frame"/> + dispose.
+/// Partial: lifetime here (fields, constructor, Outcome, Dispose); GameSession.Scenes.cs (CreateSimulation),
+/// GameSession.Input.cs (Esc, cheat-tool keys), GameSession.Frame.cs (Frame).
 /// </summary>
-public sealed class GameSession : IDisposable
+public sealed partial class GameSession : IDisposable
 {
     public readonly BlueprintDb Db;
     public readonly Simulation Sim;
@@ -68,33 +70,6 @@ public sealed class GameSession : IDisposable
     private readonly HashSet<long> _selectedSet = new();
     private bool _disposed;
     private bool _faultLogged; // sim-thread fault written to the crash log once (CrashLog)
-
-    /// <summary>Builds the simulation for a config (pure sim work, safe on a background thread).</summary>
-    public static Simulation CreateSimulation(BlueprintDb db, GameConfig cfg, out int localArmy)
-    {
-        if (cfg.Scene != null) NavalScene.Configure(cfg);
-        var settings = cfg.ToSkirmish(out localArmy);
-        // AI slots: Army.IsAI + Army.AiDifficulty → driven by the in-sim skirmish AI (Rts.Sim/AI).
-        // Sandbox: the other armies are passive unless "Enemy AI" is on (the sandbox panel/console can switch it later).
-        if (cfg.Sandbox && !cfg.SandboxAi) settings.AiPlayers = new bool[settings.Players];
-        var sim = GameSetup.CreateSkirmish(db, settings);
-        if (cfg.Sandbox) SandboxSystem.Enable(sim.World);
-        if (cfg.Demo)
-        {
-            GameApp.SpawnDemo(sim, cfg.Stress);
-            FogRenderer.SpawnDemoRadars(sim);
-        }
-        if (cfg.Scene?.StartsWith("strategic") == true) cfg.SceneCamera = StrategicScene.Setup(sim, cfg.Scene);
-        else if (cfg.Scene == NavalScene.Name) NavalScene.Spawn(sim, cfg);
-        else if (cfg.Scene?.StartsWith(ExperimentalScene.Name) == true) ExperimentalScene.Setup(sim, cfg);
-        else if (cfg.Scene == TransportScene.Name) TransportScene.Spawn(sim, cfg);
-        else if (cfg.Scene?.StartsWith(CybranScene.Name) == true) CybranScene.Setup(sim, cfg);
-        else if (cfg.Scene?.StartsWith(Units8aScene.Name) == true) Units8aScene.Setup(sim, cfg);
-        else if (FaScene.Matches(cfg.Scene)) FaScene.Setup(sim, cfg); // (12b-1)
-        else if (cfg.Scene?.StartsWith(PropsScene.Name) == true) PropsScene.Setup(sim, cfg); // (8b) map props
-        else if (cfg.Scene?.StartsWith(DeathScene.Name) == true) DeathScene.Setup(sim, cfg); // (9b)
-        return sim;
-    }
 
     /// <param name="audio">App-wide audio (null = this game opens its own device from <c>opt.Audio</c>).</param>
     /// <param name="recording">Recording of a loaded game (null = a new recording of this game).</param>
@@ -159,163 +134,11 @@ public sealed class GameSession : IDisposable
         Runner.Start();
     }
 
-    /// <summary>
-    /// (6b) Cheat tools in a normal game: with the Cheats option on, F9 / F10 send <c>EnableCheatToolsCommand</c> and open
-    /// the sandbox panel / console once the snapshot shows the sandbox status; cheats off = a toast, nothing else.
-    /// </summary>
-    private void CheatToolKeys(bool interactive)
-    {
-        var snap = _interp.Current;
-        if (_cheatToolsPending != 0)
-        {
-            if (snap?.Sandbox == null) return;
-            _sandbox = new SandboxController(Ctx, _selection, _opt);
-            if (_cheatToolsPending == 1) _sandbox.TogglePanel();
-            else _sandbox.ToggleConsole();
-            _cheatToolsPending = 0;
-            return;
-        }
-        if (!interactive || Ctx.ReadOnly || KeyboardCaptured || EffectsRenderer.DebugKeysEnabled || snap == null) return;
-        bool panel = Hotkeys.SandboxPanel.Pressed(), console = Hotkeys.SandboxConsole.PressedIndex() == 0;
-        if (!panel && !console) return;
-        if (!snap.Options.Cheats && snap.Sandbox == null)
-        {
-            Toasts.Show("Cheats are off in this game");
-            return;
-        }
-        _cheatToolsPending = panel ? 1 : 2;
-        if (snap.Sandbox == null) Runner.Enqueue(new EnableCheatToolsCommand(LocalArmy));
-    }
-
     public SelectionController Selection => _selection;
     public SnapshotInterpolator Snapshots => _interp;
     public FogRenderer Fog => _fog;
     /// <summary>True in sandbox mode (snapshots carry <c>Sandbox</c> status).</summary>
     public bool IsSandbox => _sandbox != null;
-
-    /// <summary>
-    /// True if Esc should open the pause menu: no command mode, no placement, no dialog. With units selected Esc
-    /// first clears the selection (returns false then).
-    /// </summary>
-    public bool HandleEscapeForPause()
-    {
-        if (!MenuUi.Key(KeyboardKey.Escape)) return false;
-        if (_sandbox != null && _sandbox.WantsEscape) return false; // closes the console / cancels the sandbox tool
-        if (_hud.HelpOpen) return false; // Esc closes the F1 help (Hud)
-        if (_hud.DiplomacyOpen) { _hud.CloseDiplomacy(); return false; } // (6b) Esc closes the F4 diplomacy panel
-        var s = _selection;
-        if (s.Mode != SelectionController.CommandMode.Normal || s.Placement.Active || s.PendingSelfDestruct != null) return false;
-        if (s.Selected.Count > 0)
-        {
-            s.Selected.Clear();
-            return false;
-        }
-        return true;
-    }
-
-    /// <summary>
-    /// One frame (call between BeginDrawing/EndDrawing). interactive = false (pause menu / end screen open):
-    /// no camera/selection/HUD input and the HUD is hidden; the world keeps rendering.
-    /// </summary>
-    public void Frame(float dt, bool interactive = true)
-    {
-        var ctx = Ctx;
-        if (!_faultLogged && Runner.Fault is Exception fault) { _faultLogged = true; CrashLog.Record(fault, "sim thread", fatal: false); }
-        _perf.BeginFrame();
-        _prof.Begin();
-        _interp.Update();
-        _prof.Lap("interp");
-        _fog.Update(_interp, keys: interactive && _sandbox?.TextFocused != true && NetKeys == null && !KeyboardCaptured);
-        _prof.Lap("fog");
-        bool overUi = interactive && (_hud.MouseOverUi() | MouseOverExtraUi?.Invoke() == true);
-        if (_sandbox == null) CheatToolKeys(interactive);
-        if (_sandbox != null) overUi |= _sandbox.Update(dt, interactive, overUi);
-        if (KeyboardCaptured) _selection.InputBlocked = true;
-        if (interactive)
-        {
-            _camera.Update(dt, overUi, ctx.PickGround);
-            _ordersDemo?.Update();
-            _selection.Update(overUi);
-        }
-        _audio.Update(dt, _interp, _selection.Selected.Count, inputBlocked: !interactive || _selection.InputBlocked);
-        _alerts.Poll(_interp.Prev, _interp.Current, _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, Raylib.GetTime(), _audio.Notify);
-        if (interactive && _sandbox?.TextFocused != true && !ctx.ReadOnly && !KeyboardCaptured)
-        {
-            if (NetKeys != null) NetKeys();
-            else GameApp.DebugKeys(ctx);
-            if (Hotkeys.RangeRings.Pressed()) SelectionRangeOverlay.Enabled = !SelectionRangeOverlay.Enabled; // (10b-2)
-            Minimap.HandleZoomKeys(); // (10b-2) Ctrl+= / Ctrl+-
-        }
-        _prof.Lap("input+audio");
-
-        var cur = _interp.Current;
-        var prev = _interp.Prev;
-        float alpha = _interp.Alpha;
-        _selectedSet.Clear();
-        foreach (var h in _selection.Selected) _selectedSet.Add(((long)h.Index << 32) | (uint)h.Generation);
-
-        Raylib.ClearBackground(new Color(118, 150, 185, 255));
-        Raylib.BeginMode3D(_camera.Camera);
-        _terrainR.Draw(_camera.Camera);
-        _terrainR.DrawDeposits(_fog.Active ? _interp.Current : null); // (10b-2) unexplored deposits hidden
-        _prof.Lap("terrain");
-        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
-        _prof.Lap("units");
-        _props.Draw(cur, dt);
-        GameApp.DrawSelection3D(ctx, _selection, cur, prev, alpha);
-        _prof.Lap("props+sel3d");
-        _rangeRings.Draw(ctx, _selection, cur, prev, alpha, interactive && (Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift))); // (10b-2)
-        _prof.Lap("rings");
-        OrderMarkers.Draw3D(ctx, _selection); // (7b) waypoint markers, formation drag preview
-        TransportOverlay.Draw3D(ctx, _selectedSet, cur, prev, alpha); // ferry routes, cargo/dock lines
-        ctx.Feedback.Draw();
-        _stratHud.Draw3D(cur);
-        TeleportHud.Draw3D(ctx, _selection, cur);
-        _prof.Lap("props+sel3d");
-        _terrainR.DrawWater();
-        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.DrawSubmerged(); // subs seen through the water
-        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.DrawStatus(cur, prev, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
-        _prof.Lap("water+subs");
-        _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
-        _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);
-        Raylib.EndMode3D();
-        _fx.DrawOverlay(); // nuke screen flash (NukeFx)
-        _prof.Lap("effects");
-
-        _props.DrawStrategic(cur);
-        IconRenderer.Draw(ctx, cur, prev, alpha, _selectedSet);
-        _prof.Lap("icons");
-        _fog.DrawBlips(cur, alpha);
-        GameApp.DrawHealthBars(ctx, _selectedSet, cur, prev, alpha);
-        _shields.DrawBars(cur, prev, alpha, _selectedSet);
-        UpgradeOverlay.Draw(ctx, cur, prev, alpha);
-        PingMarkers.Draw2D(ctx, cur); // (7b) map pings
-        _prof.Lap("overlays2d");
-        if (interactive)
-        {
-            if (_selection.IsDragging)
-            {
-                var r = _selection.DragRect;
-                Raylib.DrawRectangleRec(r, new Color(80, 200, 80, 40));
-                Raylib.DrawRectangleLinesEx(r, 1, new Color(120, 255, 120, 220));
-            }
-            _hud.Draw();
-            _prof.Lap("hud");
-            _sandbox?.Draw();
-            CursorHint.Draw(ctx, _selection, overUi);
-            OrderMarkers.Draw2D(ctx, _selection, overUi);
-            TeleportHud.Draw2D(ctx, _selection, overUi);
-        }
-        _prof.Lap("cursor");
-        _stratHud.Draw2D(cur, dt);
-        _prof.Lap("strathud2d");
-        _expAlert.Draw2D(cur, dt);
-        _audio.DrawOverlay();
-        _prof.Lap("alerts");
-        _perf.Draw(_unitR, _fx);
-        _prof.End();
-        PerfLog.Tick(_prof, _perf, cur);
-    }
 
     /// <summary>Game over for the local player: (true, won) once the game has a winner or the local army is defeated.</summary>
     public (bool over, bool won) Outcome()

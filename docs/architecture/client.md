@@ -16,10 +16,22 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
 - `GameApp`: options + window + screen loop (`Menus/AppHost`, `IScreen`): `MainMenuScreen` → `SettingsScreen` /
   `SkirmishSetupScreen` (slots, map settings, live `MapPreview`) → `LoadingScreen` (sim built on a worker thread) →
   `InGameScreen` (pause menu on Esc, end screen with `ArmyStats`). CLI game arguments still start a game directly.
+  `Menus/EndScreen.cs` (opened by `InGameScreen` / `NetInGameScreen`, `--endscreen`): result title, game time, one row
+  per army with bars and the `ScoreGraph`; built only while the sim thread is stopped (copies from `SimWorld`);
+  `Action` = Continue / Restart (off in multiplayer) / MainMenu. `Menus/MenuBackdrop.cs` (owned by `AppHost`): the
+  animated menu background, a Highlands map generated on a worker thread under an orbiting camera.
+  Partial files: `GameApp.cs` (`Run`: settings, window, start screen, screen loop), `GameApp.Demo.cs` (`SpawnDemo`,
+  `--stress` units, `DebugKeys`), `GameApp.Overlays.cs` (`DrawSelection3D`, `DrawHealthBars`).
+- `ClientOptions` (command line, `StartScreen`) is partial too: `ClientOptions.cs` (the fields, `Copy`),
+  `ClientOptions.Parse.cs` (`Parse`: the switch over the arguments), `ClientOptions.Scenes.cs` (each `--scene`'s
+  `ApplyDefaults`).
 - `GameSession`: one running game (runner, camera, renderers incl. fog/wrecks, input, HUD, cursor hints,
   `GameAudio`); `Frame()` is the in-game frame. Add per-game client modules there (field + constructor + `Frame` +
   `Dispose`). `GameSession.CreateSimulation(cfg)`: `GameConfig` slots → `SkirmishSettings` (AI slots set
   `Army.IsAI` + `AiDifficulty`, so the in-sim skirmish AI drives them); fog `ViewArmy` = the human slot's army.
+  Partial files: `GameSession.cs` (fields, constructor, `Outcome`, `ScreenshotInfo`, `Dispose`), `GameSession.Scenes.cs`
+  (`CreateSimulation` with the demo and the `--scene` setups), `GameSession.Input.cs` (`HandleEscapeForPause`, the
+  cheat-tool keys F9 / F10), `GameSession.Frame.cs` (`Frame`: update and draw order of the in-game frame).
 - `RtsCamera` (zoom to cursor, strategic view) · `SnapshotInterpolator`
 
 - Pause menu "Load Game": `AppHost.Go(next, keepOld: true)` keeps the paused `InGameScreen` alive; `SaveListScreen`

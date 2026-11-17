@@ -4,14 +4,22 @@
 src/Rts.Client/AppIcon.cs: AppIcon -- The game icon, drawn procedurally (no asset file):
 src/Rts.Client/AppVersion.cs: AppVersion -- The client's version label, e.g.
 src/Rts.Client/CameraSettings.cs: CameraSettings -- User camera options (Settings → Gameplay, applied by Menus.GraphicsSettings), read by RtsCamera every frame.
+src/Rts.Client/ClientOptions.Parse.cs: ClientOptions
+src/Rts.Client/ClientOptions.Scenes.cs: ClientOptions
+src/Rts.Client/ClientOptions.cs: StartScreen{Game MainMenu Setup Settings Saves Replays LoadFile ReplayFile Multiplayer}, ClientOptions -- Which client state the app starts in.
 src/Rts.Client/ColorUtil.cs: ColorUtil
 src/Rts.Client/CrashLog.cs: CrashLog -- Crash log:
 src/Rts.Client/CybranScene.cs: CybranScene -- --scene cybran[:land|:air|:naval|:structures1|:structures2|:structures3|:experimental]:
 src/Rts.Client/DeathScene.cs: DeathScene -- --scene deaths[:air|:naval|:structures|:big|:acu|:warp][:N]:
 src/Rts.Client/ExperimentalScene.cs: ExperimentalScene -- --scene experimental[:mavor|:fog]:
 src/Rts.Client/FaScene.cs: FaScene -- --scene fa[:air|:land|:megalith]:
-src/Rts.Client/GameApp.cs: StartScreen{Game MainMenu Setup Settings Saves Replays LoadFile ReplayFile Multiplayer}, ClientOptions, GameApp -- Which client state the app starts in.
+src/Rts.Client/GameApp.Demo.cs: GameApp
+src/Rts.Client/GameApp.Overlays.cs: GameApp
+src/Rts.Client/GameApp.cs: GameApp -- Application shell:
 src/Rts.Client/GameContext.cs: GameContext, FeedbackMarkers -- Shared client-side services passed to UI/input/render modules.
+src/Rts.Client/GameSession.Frame.cs: GameSession
+src/Rts.Client/GameSession.Input.cs: GameSession
+src/Rts.Client/GameSession.Scenes.cs: GameSession
 src/Rts.Client/GameSession.cs: GameSession -- One running game:
 src/Rts.Client/Menus/AppHost.cs: IScreen, AppHost -- A client state (main menu, setup, loading, in-game).
 src/Rts.Client/Menus/AppSettings.cs: AppSettings -- User settings (persisted as JSON in the user's config folder):
