@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_strategic_bomber",
+  "SupComId": "uea0304",
   "Name": "Ambassador",
   "Description": "T3 strategic bomber: devastating bombs, heavily armored.",
   "Tech": 3,

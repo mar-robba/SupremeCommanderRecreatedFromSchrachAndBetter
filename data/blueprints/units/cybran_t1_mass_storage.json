@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_mass_storage",
+  "SupComId": "urb1106",
   "Name": "Mass Storage",
   "Description": "Stores 500 mass.",
   "Tech": 1,

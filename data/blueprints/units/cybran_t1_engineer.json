@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_engineer",
+  "SupComId": "url0105",
   "Name": "T1 Engineer",
   "Description": "Builds structures, repairs and reclaims. Amphibious.",
   "Tech": 1,

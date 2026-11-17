@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_air_factory",
+  "SupComId": "urb0102",
   "Name": "T1 Air Factory",
   "Description": "Builds T1 aircraft.",
   "Tech": 1,

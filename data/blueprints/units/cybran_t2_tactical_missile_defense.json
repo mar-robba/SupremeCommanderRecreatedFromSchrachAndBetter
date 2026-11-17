@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_tactical_missile_defense",
+  "SupComId": "urb4201",
   "Name": "Zapper",
   "Description": "T2 tactical missile defense: a fast laser that zaps enemy tactical missiles within 25 (one per second).",
   "Tech": 2,

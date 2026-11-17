@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_destroyer",
+  "SupComId": "urs0201",
   "Name": "Salem Destroyer",
   "Description": "T2 destroyer: twin proton cannons, nanite torpedoes, anti-torpedo zapper. Hunts submarines. Walks on land on its legs (slowly; guns only, no torpedoes there).",
   "Tech": 2,

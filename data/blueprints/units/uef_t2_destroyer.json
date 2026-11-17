@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_destroyer",
+  "SupComId": "ues0201",
   "Name": "Valiant Destroyer",
   "Description": "T2 destroyer: twin gauss cannons, torpedoes, anti-torpedo flares. Hunts submarines.",
   "Tech": 2,

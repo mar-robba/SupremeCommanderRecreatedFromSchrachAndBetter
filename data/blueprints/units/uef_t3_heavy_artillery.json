@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_heavy_artillery",
+  "SupComId": "ueb2302",
   "Name": "T3 Heavy Artillery",
   "Description": "Very long-range artillery (range 400). Slow, very inaccurate, devastating shells.",
   "Tech": 3,

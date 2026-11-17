@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_aa_turret",
+  "SupComId": "ueb2104",
   "Name": "T1 Anti-Air Turret",
   "Description": "Shoots down aircraft.",
   "Tech": 1,

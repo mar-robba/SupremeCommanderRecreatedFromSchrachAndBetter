@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_naval_factory",
+  "SupComId": "ueb0303",
   "Name": "T3 Naval Factory",
   "Description": "Builds every ship up to the T3 battleship. Upgrade of the T2 naval factory.",
   "Tech": 3,

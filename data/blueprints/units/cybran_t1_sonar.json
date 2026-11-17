@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_sonar",
+  "SupComId": "urb3102",
   "Name": "T1 Sonar",
   "Description": "Detects ships and submarines at long range. Must be built on water.",
   "Tech": 1,

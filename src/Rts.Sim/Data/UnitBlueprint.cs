@@ -69,6 +69,8 @@ public sealed partial class UnitBlueprint
     /// <summary>Runtime numeric index assigned by BlueprintDb (position in BlueprintDb.All).</summary>
     [JsonIgnore] public int Index;
 
+    /// <summary>Supreme Commander / FA / FAF blueprint id of the unit this one stands for (e.g. "uel0201"), a row of docs/balance/reference-faf3810.csv; null = our own design. Not read by the sim (BalanceSheetTests, tools/balance/fidelity.py).</summary>
+    public string? SupComId;
     public string Name = "";
     public string Description = "";
     /// <summary>Faction id (data/factions); "" in JSON = derived from the id prefix (<see cref="BlueprintDb.FactionOfId"/>).</summary>

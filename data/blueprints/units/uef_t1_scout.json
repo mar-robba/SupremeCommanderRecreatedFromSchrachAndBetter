@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_scout",
+  "SupComId": "uel0101",
   "Name": "Snoop",
   "Description": "Fast land scout with long vision.",
   "Tech": 1,

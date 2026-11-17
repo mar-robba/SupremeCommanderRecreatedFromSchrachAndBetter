@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_radar",
+  "SupComId": "ueb3201",
   "Name": "T2 Radar",
   "Description": "Detects units at very long range. Upgrade of the T1 radar.",
   "Tech": 2,

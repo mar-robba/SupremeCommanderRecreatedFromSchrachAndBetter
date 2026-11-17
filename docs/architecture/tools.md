@@ -24,3 +24,11 @@ in CLAUDE.md "Commands"; how to read the numbers is in [DEV_GUIDE.md](../DEV_GUI
 | `MapExport.cs` | `mapexport`: writes and checks map files. |
 
 Files and top-level types of this area: [index/tools.txt](index/tools.txt) (generated).
+
+## Balance scripts (`tools/balance/`)
+
+Python, run from the repo root with `python3 -I`, no build. `extract.py` (one-off): the FAF unit database JSON →
+`docs/balance/reference-faf3810.csv`. `fidelity.py [--unit TEXT] [--role ROLE|CLASS] [--field F] [--csv] [--top N]`:
+the drift of our blueprints from that sheet (via `SupComId`, faction roles and `docs/balance/role-classes.csv`).
+Details and the exceptions list: [docs/balance/README.md](../balance/README.md); the test: [factions.md](factions.md)
+"Reference sheet".

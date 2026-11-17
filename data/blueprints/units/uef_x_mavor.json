@@ -1,5 +1,6 @@
 {
   "Id": "uef_x_mavor",
+  "SupComId": "ueb2401",
   "Name": "Mavor",
   "Description": "Experimental strategic artillery: map-scale range (1500), very inaccurate, devastating shells. Each shot needs 20000 energy. Needs intel on targets.",
   "Tech": 4,

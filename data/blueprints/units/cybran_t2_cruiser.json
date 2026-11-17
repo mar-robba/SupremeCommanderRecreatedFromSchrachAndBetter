@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_cruiser",
+  "SupComId": "urs0202",
   "Name": "Siren Cruiser",
   "Description": "T2 cruiser: cruise missiles, strong nanodart anti-air, wide radar.",
   "Tech": 2,

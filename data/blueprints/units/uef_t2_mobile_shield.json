@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_mobile_shield",
+  "SupComId": "uel0307",
   "Name": "Parashield",
   "Description": "T2 mobile shield generator (hover). Protects nearby units. Needs 45 energy/s.",
   "Tech": 2,

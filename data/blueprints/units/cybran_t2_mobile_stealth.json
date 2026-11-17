@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_mobile_stealth",
+  "SupComId": "url0306",
   "Name": "Deceiver",
   "Description": "T2 mobile stealth field generator: hides allied units within 20 from enemy radar and sonar. Unarmed. Needs 30 energy/s.",
   "Tech": 2,

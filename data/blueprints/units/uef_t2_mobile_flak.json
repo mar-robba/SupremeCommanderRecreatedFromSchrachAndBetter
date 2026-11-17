@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_mobile_flak",
+  "SupComId": "uel0205",
   "Name": "Sky Boxer",
   "Description": "T2 mobile flak: area anti-air.",
   "Tech": 2,

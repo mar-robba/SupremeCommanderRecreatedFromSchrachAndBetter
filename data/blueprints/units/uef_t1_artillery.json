@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_artillery",
+  "SupComId": "uel0103",
   "Name": "Lobo",
   "Description": "T1 mobile light artillery.",
   "Tech": 1,

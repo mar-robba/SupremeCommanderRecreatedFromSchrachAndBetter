@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_sonar",
+  "SupComId": "urb3202",
   "Name": "T2 Sonar",
   "Description": "Twice the range of the T1 sonar. Upgrade of the T1 sonar.",
   "Tech": 2,

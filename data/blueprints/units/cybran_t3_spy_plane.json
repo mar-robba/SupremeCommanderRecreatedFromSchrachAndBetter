@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_spy_plane",
+  "SupComId": "ura0302",
   "Name": "Spook",
   "Description": "T3 spy plane: very fast, long vision, radar and omni.",
   "Tech": 3,

@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_frigate",
+  "SupComId": "ues0103",
   "Name": "Thunderhead Frigate",
   "Description": "T1 frigate: gauss cannon and light anti-air, radar and sonar. Can't hit submarines.",
   "Tech": 1,

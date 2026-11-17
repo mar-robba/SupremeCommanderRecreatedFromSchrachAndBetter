@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_engineering_station",
+  "SupComId": "xrb0104",
   "Name": "Hive",
   "Description": "T1 engineering station: its build beams repair, assist and reclaim around it without orders. Upgrades to T2.",
   "Tech": 1,

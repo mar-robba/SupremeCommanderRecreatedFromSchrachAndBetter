@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_amphibious_tank",
+  "SupComId": "url0203",
   "Name": "Wagner",
   "Description": "T2 amphibious walker: electron bolter on land; walks on the seabed, where it fires nanite torpedoes at ships and subs.",
   "Tech": 2,

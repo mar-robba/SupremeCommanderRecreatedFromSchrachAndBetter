@@ -1,5 +1,6 @@
 {
   "Id": "uef_scu",
+  "SupComId": "uel0301",
   "Name": "Support Armored Command Unit",
   "Description": "Support commander (SCU): T3 engineer with a heavy cannon and its own enhancements. Not an assassination target.",
   "Tech": 3,

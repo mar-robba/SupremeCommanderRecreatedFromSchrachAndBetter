@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_artillery_installation",
+  "SupComId": "ueb2303",
   "Name": "T2 Artillery Installation",
   "Description": "Long-range stationary artillery (range 128). Inaccurate, big area damage. Needs intel on its targets.",
   "Tech": 2,

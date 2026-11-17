@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_energy_storage",
+  "SupComId": "urb1105",
   "Name": "Energy Storage",
   "Description": "Stores 5000 energy.",
   "Tech": 1,

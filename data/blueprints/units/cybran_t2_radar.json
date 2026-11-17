@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_radar",
+  "SupComId": "urb3201",
   "Name": "T2 Radar",
   "Description": "Detects units at very long range. Upgrade of the T1 radar.",
   "Tech": 2,

@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_heavy_tank",
+  "SupComId": "url0202",
   "Name": "Rhino",
   "Description": "T2 heavy tank: twin electron bolters; faster and lighter than other heavy tanks.",
   "Tech": 2,

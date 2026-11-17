@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_mobile_artillery",
+  "SupComId": "uel0304",
   "Name": "Demolisher",
   "Description": "T3 mobile heavy artillery: very long range area bombardment.",
   "Tech": 3,

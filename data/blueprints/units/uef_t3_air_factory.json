@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_air_factory",
+  "SupComId": "ueb0302",
   "Name": "T3 Air Factory",
   "Description": "Builds T1, T2 and T3 aircraft. Upgrade of the T2 air factory.",
   "Tech": 3,

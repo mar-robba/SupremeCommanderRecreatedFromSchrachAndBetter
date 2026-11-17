@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_aa_flak",
+  "SupComId": "ueb2204",
   "Name": "Air Cleaner",
   "Description": "T2 anti-air flak cannon: area damage against aircraft.",
   "Tech": 2,

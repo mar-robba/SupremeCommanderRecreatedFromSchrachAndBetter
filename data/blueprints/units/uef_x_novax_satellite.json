@@ -1,5 +1,6 @@
 {
   "Id": "uef_x_novax_satellite",
+  "SupComId": "xea0002",
   "Name": "Novax Satellite",
   "Description": "Orbital satellite with a ground-attack beam. Out of reach of every weapon; it dies with its Novax Center.",
   "Tech": 4,

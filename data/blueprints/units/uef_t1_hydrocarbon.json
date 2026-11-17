@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_hydrocarbon",
+  "SupComId": "ueb1102",
   "Name": "Hydrocarbon Power Plant",
   "Description": "Produces energy; must be built on a hydrocarbon deposit.",
   "Tech": 1,

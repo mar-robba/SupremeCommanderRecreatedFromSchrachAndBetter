@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_tank",
+  "SupComId": "uel0201",
   "Name": "MA12 Striker",
   "Description": "T1 medium tank.",
   "Tech": 1,

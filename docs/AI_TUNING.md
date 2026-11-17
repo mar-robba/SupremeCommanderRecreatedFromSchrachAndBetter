@@ -300,6 +300,9 @@ wins after 12:00, hash C87C46C4EA726A82; bench `2000 300` hash 2F09CD7D01AF287E.
 
 ## Unit balance
 
+Numbers against SupCom: the balance sheet [docs/balance/README.md](balance/README.md) (FAF 3810 reference, drift tool
+`python3 -I tools/balance/fidelity.py`, `BalanceSheetTests` cost bands and dominated units, the "Exceptions" list).
+
 Tool: `Rts.Bench -- duel <unitA> <unitB> [mass] [seed] [mapSize]` and `duelmatrix <factionA> [factionB] [masses] [seeds]`
 (`tools/Rts.Bench/Duel.cs`, ~5 s per matrix on 16 threads, deterministic). Method: equal mass of each unit type
 (count = round(mass / mass cost), at least 1) in rows on flat ground, front rows just out of the longer weapon range,

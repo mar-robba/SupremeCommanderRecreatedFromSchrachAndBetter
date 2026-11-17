@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_omni_sensor",
+  "SupComId": "ueb3104",
   "Name": "T3 Omni Sensor",
   "Description": "Huge radar range plus omni sensor (reveals everything nearby). Upgrade of the T2 radar.",
   "Tech": 3,
