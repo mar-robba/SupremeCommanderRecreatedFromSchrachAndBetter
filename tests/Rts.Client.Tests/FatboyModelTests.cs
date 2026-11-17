@@ -5,10 +5,10 @@ using Xunit.Abstractions;
 namespace Rts.Client.Tests;
 
 /// <summary>
-/// (Owner session 2026-11-17) The Fatboy model: within the 16-bit vertex limit of a raylib mesh, within the
-/// experimental triangle budget of ROADMAP2 V4 (8,000-16,000 triangles for the model as drawn: body + turret at each
-/// pivot), two turret pivots, standing on the ground, and inside its Visual.Size box (only the barrels and the blade's
-/// prow and teeth may reach past the bow, the lowered ramp past the stern). Built without the GPU.
+/// (Owner session 2026-11-17) The Fatboy model: within the 16-bit vertex limit of a raylib mesh, a low-detail
+/// geometry (its surface detail comes from the detail textures: at most 16,000 triangles as drawn, body + turret at
+/// each pivot, the top of ROADMAP2 V4's experimental band), two turret pivots, standing on the ground, under its
+/// Visual.Size height, and no part of the hull in a turret's way when it turns. Built without the GPU.
 /// </summary>
 public class FatboyModelTests
 {
@@ -28,8 +28,16 @@ public class FatboyModelTests
         Assert.InRange(s.BodyVerts, 1, 65534);
         Assert.InRange(s.TurretVerts, 1, 65534);
         Assert.Equal(2, s.Pivots);
-        Assert.InRange(drawn, 8000, 16000);
-        Assert.InRange(s.MinY, -0.03f, 0.02f); // grousers on the track inclines dig in a little
+        Assert.InRange(drawn, 500, 16000);
+        Assert.InRange(s.MinY, -0.03f, 0.02f);
         Assert.True(s.MaxY <= size.Y + 0.01f, $"model top {s.MaxY} above Visual.Size.Y {size.Y}");
+    }
+
+    [Fact]
+    public void TurningTurretsNeverCutThroughTheHull()
+    {
+        var bad = UnitModels.FatboyClearanceViolations();
+        foreach (var p in bad.Take(10)) _out.WriteLine($"in a sweep above the barrels: {p.X:0.00}, {p.Y:0.00}, {p.Z:0.00}");
+        Assert.Empty(bad);
     }
 }

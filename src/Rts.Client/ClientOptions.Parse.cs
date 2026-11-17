@@ -29,7 +29,7 @@ public sealed partial class ClientOptions
             if (a is not ("--size" or "--novsync" or "--menu" or "--setup" or "--settings" or "--autostart" or "--flow-test"
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
-                or "--terrain-shadows" or "--unit-lod" or "--sun-elevation" or "--minimap"
+                or "--terrain-shadows" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--detail"
                 or "--bind" or "--keys-capture")) gameArg = true;
             switch (a)
             {
@@ -100,6 +100,7 @@ public sealed partial class ClientOptions
                 case "--render-scale": Rendering.PostFx.RenderScaleCli = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break; // (V1)
                 case "--postfx": Rendering.PostFxMath.ParseSpec(Rendering.PostFx.SpecCli = Next(), default); break; // (V1) validated here, applied by GraphicsSettings
                 case "--terrain-shadows": Rendering.TerrainRenderer.SelfShadowsCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (9b-2)
+                case "--detail": Rendering.DetailTextures.Enabled = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (owner session) unit detail atlas
                 case "--unit-lod": Rendering.UnitRenderer.LodCli = Rendering.UnitLod.ParseCli(Next()); break; // on|off|PIXELS
                 case "--sun-elevation": Rendering.TerrainRenderer.SetSunElevation(float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture)); break;
                 case "--minimap": UI.MinimapView.ApplySpec(new AppSettings(), Menus.GraphicsSettings.MinimapCli = Next()); break; // validated here, applied at startup
