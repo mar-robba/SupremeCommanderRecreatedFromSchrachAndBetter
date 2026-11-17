@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-17 03:40 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-17 04:00 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -82,10 +82,22 @@ of the system as it is.
   SPLIT DONE, no undocumented file → INDEX DONE, pathing / map / multiplayer by system → DOCS 1 DONE, persistence /
   core / tools + LESSONS → DEV_GUIDE + finish), `13-U2.md` (one module agent, Opus 5.5 xhigh; on CHECKPOINT a fresh
   agent with the same prompt + "continue from the handoff note"). Agents, worktrees: the line below.
-- **Running (started 03:42)**: (E14) piece 1, worktree `.claude/worktrees/agent-ab5776592587107e0` (branch
-  `worktree-agent-ab5776592587107e0`, CTX-TAG `w13-e14-p1-k2m`, ends with SPLIT DONE; then piece 2 of
-  `13-E14-pieces.md` in the same worktree, no isolation flag); (U2), worktree `.claude/worktrees/agent-a1435683422f3c674`
-  (branch `worktree-agent-a1435683422f3c674`, CTX-TAG `w13-u2-a1-r8d`). Their notes: `<worktree>/.claude/handoff.md`.
+- **Nothing is running** (04:00; the owner asked for a /clear at 217k: "fai finire questi due agenti poi prepara un
+  handoff"). **Next actions on "continua", both can run together (2 agents):**
+  1. **(E14) piece 2** (no undocumented file, 53 files left): worktree `.claude/worktrees/agent-ab5776592587107e0`
+     (branch `worktree-agent-ab5776592587107e0`, head 5284803, clean). Piece 1 = SPLIT DONE: SimSnapshot in 8
+     partials, SnapshotWriter in 4, GameApp → GameApp / .Demo / .Overlays + `ClientOptions.cs` / `.Parse` / `.Scenes`,
+     GameSession → .Scenes / .Input / .Frame; DEV_GUIDE "Where new code goes"; all values identical to main. Start a
+     fresh agent with HEADER + PIECE 2 of `.claude/prompts/13-E14-pieces.md` (`<WT>` = the absolute worktree path, NO
+     isolation flag, Opus 5.5 effort high, new CTX-TAG); then pieces 3 and 4 the same way.
+  2. **(U2) finish**: worktree `.claude/worktrees/agent-a1435683422f3c674` (branch
+     `worktree-agent-a1435683422f3c674`, clean, about 80 % done: CSV of 215 FAF rows, `SupComId` in 180 blueprints,
+     fidelity.py reproducing the audit, BalanceSheetTests green with 32 exceptions; left: factions.md / tools.md lines,
+     the suites, the Release values, final commit, report). Start a fresh agent with
+     `.claude/prompts/13-U2-finish.md` (fill `<TAG>`; NO isolation flag, Opus 5.5 effort high). When its report is in:
+     merge it (below).
+  Watcher: `python3 -I tools/agents/agent_ctx.py --watch 165000` in the background (U2 finish has a 150k cap: add
+  `<its id>=135000`).
 - **After the pair**: A1 ∥ V1 (both need E14), then A3 ∥ I5, then A2 ∥ A4; never V1 with I5, nothing with E14 open on
   the split files. A brief = the module's section in its `docs/roadmap2/track-*.md` file + ROADMAP2 section 8 +
   `rules-wave13.md`; a new purpose tag also needs its rows in `tools/token-ledger/purposes.json` (`aree`, `onde`).
