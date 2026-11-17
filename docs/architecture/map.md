@@ -19,7 +19,9 @@ Files and top-level types of this area: [index/map.txt](index/map.txt) (generate
   (`MapSymmetry`: N-fold rotation about the center, sector blending), preset relief, lakes (percentile of a lake
   field), flat start plateaus, connectivity repair (`MapConnectivity`: land components with clearance 2, coarse
   Dijkstra, slope-limited corridor carving in all N rotations), deposits (base / expansion clusters / scattered,
-  validated on flat main-component land in every rotated copy), final flood-fill verification.
+  validated on flat main-component land in every rotated copy), final flood-fill verification. Noise:
+  `Map/MapNoise.cs` (deterministic gradient noise, a pure function of seed and position so parallel loops may call
+  it; `Noise`, `Fbm` octaves, ridged noise for mountain tops), used by `MapBuilder` and `MapProps`.
 - Guarantee (tests in `MapGeneratorTests`): on every preset except Archipelago all starts are connected over
   `Terrain.CanTraverse(Land)`; deposits are buildable; start areas are flat; deterministic per seed; 1024 < 0.5 s.
   (`Terrain.CanTraverse(layer, cx, cz)` = static passability of a cell from its `PassFlags`; the Air and Orbital

@@ -54,6 +54,15 @@ Gap G12: units path and move by their real radius and their own slope limit; onc
 - Tests: `PathClearanceTests` (requirement values and cap, gaps, Fatboy/battleship not pushed into a cliff/shore,
   slope walker vs tank, slope classes, nav-format reset, save/load 1 + 4 threads), `NavalChannelTests` (5 channels).
   `AiTechTests.AiReachesTech2OnFixedSeed` moved to seed 4 (games diverge; measured: no builder stuck).
+- **Region graph** (`Pathfinding/NavGraph.cs`, one per grid slot and clearance requirement): HPA*-style, the map cut
+  into `S`×`S`-cell sectors, the cells of a sector that fit the requirement split into 4-connected regions, regions of
+  touching sectors linked by portal edges; connected components give O(1) reachability. A structure relabels only the
+  sectors it touches and bumps `Version`. Mutated only in sequential phases, read concurrently by the solvers.
+- **Path solve** (`Pathfinding/PathSolver.cs`, one `PathSolver` per worker thread via `ForThread`, results never
+  depend on the thread): straight line when the goal is in sight; a blocked or unreachable goal becomes the nearest
+  reachable cell; the region route comes from the cached `GoalField` and its first `MaxRouteRegions` regions (dilated
+  by one sector) form a corridor; octile A* inside the corridor with integer costs and deterministic tie-breaks; then
+  string pulling. Output `PathResult` (points, `Partial`, `ToNearest`, `Failed`), read by `PathSystem`.
 
 ## Orbital flight (`Systems/MovementSystem.Orbital.cs`)
 

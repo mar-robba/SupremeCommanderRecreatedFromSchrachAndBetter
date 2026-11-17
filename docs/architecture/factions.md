@@ -60,6 +60,15 @@ Files and top-level types of this area: [index/factions.txt](index/factions.txt)
   block the start via `GameConfig.Problem(factions)`), `--faction ID` (local player) / `--factions a,b,...` (slots in
   order), sandbox spawn panel FACTION filter (`SandboxPanel.MatchesFaction`), slot factions kept in `ClientGameData`
   and rebuilt from save headers.
+- Blueprint blocks of the commander and experimental mechanics (data only; behaviour in
+  [commander.md](commander.md)): `Data/UnitBlueprint.Experimental.cs` (`Experimental` = `ExperimentalBlueprint`
+  crush and death-blast numbers; `BuildListFrom` merged into the build list at load; `Enhancements` =
+  `EnhancementBlueprint` with `EnhancementSlot`, cost, `EnhancementEffects`, `WeaponModifier`),
+  `Data/UnitBlueprint.DeathBlast.cs` + `Data/DeathBlastBlueprint.cs` (the commander death explosion: delay, two
+  damage rings, run by `CommanderDeathBlast` through the strategic detonation queue), `Data/OverchargeBlueprint.cs`
+  (`WeaponBlueprint.Overcharge`: `MinEnergy`, `MaxEnergy`, `DamagePerEnergy`, `DamageRadius`, `Reload`, run by
+  `OverchargeSystem`), `Data/UnitBlueprint.Teleport.cs` (`Teleport` = `TeleportBlueprint`, run by `TeleportSystem`).
+  JSON `{}` for any of these blocks = the defaults; null = the unit lacks the ability.
 
 ## Cybran faction & stealth/EMP (wave 5l)
 

@@ -46,6 +46,8 @@ Files and top-level types of this area: [index/commander.txt](index/commander.tx
   `UpgradeSystem.Cost` returns the enhancement's cost/time, the unit works on itself with its BuildRate, engineers assist
   with Guard, `CancelUpgradeCommand` refunds, any new order or Stop cancels it (with refund); `RemoveEnhancementCommand` clears a slot at once
   (no refund). The snapshot's `UpgradeBp`/`UpgradeFrac` carry the progress (`EnhancementCatalog.Added` = which one).
+  These rules live in `Commander/EnhancementSystem.cs` (sequential, command phase: `Apply` for the two commands from
+  `CommandSystem`; `CanStart` / `Start` / `Remove`, also used by the AI's `AiEconomy.Tech`).
   Client: `UI/EnhancementPanel.cs`, model attachments in `Rendering/UnitModels.Experimental.cs` (from `Installed` + `Visual`).
 - **Quantum Gateway / SCU**: a T3 factory building `uef_scu` (engineer + cannon with its own enhancements). The SCU has no
   `Commander` category: assassination only looks at `Army.Commander`.

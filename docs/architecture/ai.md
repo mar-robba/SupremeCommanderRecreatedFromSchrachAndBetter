@@ -88,7 +88,9 @@ Files and top-level types of this area: [index/ai.txt](index/ai.txt) (generated)
   `PressureRatio` 0.8 x the enemy's estimate, or enemies at the base) the share is `PressureArmyShare` 0.85, so tech
   waits while the army is losing (tech vs a T1-only AI: 51 % -> 74 % of decided games). Unit choice by faction roles;
   caps `MaxTier` (structures/engineers), `MaxUnitTier` (combat units), `ArtilleryTier`. Off by default (AI_TUNING):
-  `StallTime` fall-back, `AdvanceInterval` creeping advance, `LeadArmyShare`. Since the 2026-10-23 unit balance Hard
+  `StallTime` fall-back, `AdvanceInterval` creeping advance (`AiMilitary.Advance.cs`: when the group dominates around
+  its objective, members stopped on attack-move step `AdvanceStep` closer, far indirect-fire members catch up behind
+  the front, then attack-move again), `LeadArmyShare`. Since the 2026-10-23 unit balance Hard
   no longer uses the 0.55 artillery share, focus fire or the unit pull-back (they lost to Normal); its edge is now 8
   land factories, raids, faster thinking, army share 0.6 and artillery 0.05 (about 2:1 vs Normal). Numbers and the
   open stall problem: AI_TUNING "New goals", "Hard's edge" and "Unit balance".

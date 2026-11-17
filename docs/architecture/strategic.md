@@ -41,6 +41,9 @@ Files and top-level types of this area: [index/strategic.txt](index/strategic.tx
 - **Snapshot** (`Snapshot/StrategicViews.cs`): `Shields` (HP fraction, up, recharge fraction, last hit tick), `Silos` (kind, stock, progress),
   `Launches` + `LaunchSerial` (nuke launches, GLOBAL: not fog-filtered, drive the "STRATEGIC LAUNCH DETECTED"
   banner/klaxon); `EffectKind.Nuke` effects are also global (IntelSnapshotWriter never fog-filters them). Enemy missiles otherwise follow projectile fog rules.
+  Written by `Strategic/StrategicSnapshotWriter.cs` (`Write`, called by `SnapshotWriter` after the units): shields of
+  units present in the snapshot (so fog applies), silos of the view army's team, the launches (enemy launch sites and
+  targets hidden under fog).
 - **Public entry point**: `StrategicApi.LaunchNuke(SimWorld w, int army, Vector2 from, Vector2 target,
   string siloBp = DefaultNukeSilo)` and `LaunchNuke(w, army, target)` (from the commander, else map center) launch
   a nuke without a silo (warning, interceptable, same blast); `StrategicApi.Detonate(w, army, center, rings…)` = the

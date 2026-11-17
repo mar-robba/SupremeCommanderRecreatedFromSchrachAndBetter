@@ -22,6 +22,9 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   `BuildFraction`. Module arrays of structs: `Move`, `Weapons` (unit × `MaxWeapons`), `Orders` (`OrderQueue`),
   `Builder`, `Factory` and `Econ`. `UnitHandle(Index, Generation)` detects recycled slots; use `IsActive(h)`.
 - `ProjectileStore`: SoA, free list.
+- `World/SimEvents.cs`: the per-tick event lists `SimEvents` (`DamageEvent`, `AreaDamageEvent`: parallel systems
+  write them into `ChunkedBuffer`s that drain here, `DamageSystem` applies them) and the cosmetic `EffectEvent`s
+  (`EffectKind`), cleared by the snapshot writer, never read by gameplay code and not saved.
 - `Terrain` (immutable): heightmap at the corners of 1×1 cells, water level, `PassFlags` per cell, deposits,
   start positions. `OccupancyGrid` (mutable) marks the cells covered by structures.
 - `BlueprintDb`: JSON blueprints. Categories become `UnitCategory` flags; `Builds` becomes `BuildIndices`.
@@ -37,7 +40,8 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   `StationJobs[0..StationJobCount)` (`StationJobView` per working engineering station, by `StationSnapshotWriter`,
   [economy.md](economy.md) "Engineering stations").
 - `SimSnapshot` is a partial class, one file per area: `SimSnapshot.cs` (header: tick, options, `Units`, `SlotToView`,
-  `TryGetUnit`, `UnitView`), `SimSnapshot.Orders.cs` (`OrderView`, orders, factory queues, pings),
+  `TryGetUnit`, `UnitView`), `SimSnapshot.Orders.cs` (`OrderView`, orders, factory queues, pings: `MapPingView` of
+  `Snapshot/PingViews.cs`, written by `PingSystem.WriteSnapshot`),
   `SimSnapshot.World.cs` (`ProjectileView`, `PropView`, projectiles, props, effects), `SimSnapshot.Armies.cs`
   (`ArmyView`, armies, sandbox status), `SimSnapshot.Intel.cs` (fog, blips, ghosts), `SimSnapshot.Strategic.cs`
   (shields, silos, launches), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs).
