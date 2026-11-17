@@ -40,11 +40,15 @@ public sealed class RtsCamera
     /// <summary>0 = fully zoomed in, 1 = fully zoomed out.</summary>
     public float ZoomT => (Distance - MinDistance) / (MaxDistance - MinDistance);
 
+    /// <summary>(Studio) Elevation angle used instead of the zoom-based one (null = from the distance).</summary>
+    public float? PitchOverride;
+
     /// <summary>Elevation angle: about 40 degrees when close, nearly top-down in the strategic view.</summary>
     public float Pitch
     {
         get
         {
+            if (PitchOverride is float po) return po;
             float t = Math.Clamp((MathF.Log(Distance) - MathF.Log(10f)) / (MathF.Log(260f) - MathF.Log(10f)), 0f, 1f);
             return float.Lerp(0.70f, 1.40f, MathF.Pow(t, 1.3f));
         }
@@ -54,6 +58,16 @@ public sealed class RtsCamera
     {
         Focus = new Vector3(x, _terrain.GetHeight(x, z), z);
         Distance = TargetDistance = Math.Clamp(distance, MinDistance, MaxDistance);
+        _zoomAnchor = null;
+        UpdateCamera();
+    }
+
+    /// <summary>(Studio) Looks at a 3D point (its height kept) from a distance and a rotation (radians).</summary>
+    public void LookAtPoint(Vector3 focus, float distance, float yaw)
+    {
+        Focus = focus;
+        Distance = TargetDistance = Math.Clamp(distance, 1f, MaxDistance); // close-ups may go under MinDistance
+        Yaw = _targetYaw = yaw;
         _zoomAnchor = null;
         UpdateCamera();
     }

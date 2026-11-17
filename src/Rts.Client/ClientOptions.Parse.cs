@@ -81,6 +81,8 @@ public sealed partial class ClientOptions
                 case "--ui-demo": o.UiDemo = true; break;
                 case "--tech-demo": o.TechDemo = true; break;
                 case "--scene": o.Scene = Next().ToLowerInvariant(); break;
+                case "--studio-views": ModelStudio.ViewsCli = Next(); break; // (owner session) ModelStudio.cs
+                case "--studio-build": ModelStudio.BuildCli = Next().ToLowerInvariant(); break;
                 case "--ui-place": o.UiPlace = Next(); break;
                 case "--ui-formation": o.UiFormation = Next(); break;
                 case "--ui-waypoints": o.UiWaypoints = Next(); break;

@@ -69,6 +69,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
 - Release package (DEV_GUIDE "Packaging"): `bash tools/package/package.sh [linux|win|all] [-o OUTDIR]` → `release/RtsGame-<ver>-linux-x64.tar.gz`
   (+ `-win-x64.zip`; self-contained, ~4 min; `release.txt` next to the exe = release mode: saves/replays in `~/.local/share/RtsGame`);
   `--export-icon FILE.png` writes the procedural game icon and exits; crashes are logged to `~/.local/share/RtsGame/crash.log`.
+- Model photo studio (owner session 2026-11-17, architecture/client.md): `dotnet run --project src/Rts.Client -- --scene studio:<bp id> --screenshot screenshots/<name>.png`
+  → `<name>_1..6.png` round the unit + `<name>_sheet.png`; `--studio-views yaw:pitch:dist[:fwd:up],...` (close-ups), `--studio-build <bp id>` (a factory at work)
 - **Visual check (agents must use this after client changes):**
   `dotnet run --project src/Rts.Client -- --demo --screenshot screenshots/<name>.png --frames 120 --size 1280x720 [--camera x,z,dist]`
   then Read the PNG to look at it. A display is available (X11/XWayland).

@@ -33,6 +33,14 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   (`CreateSimulation` with the demo and the `--scene` setups), `GameSession.Input.cs` (`HandleEscapeForPause`, the
   cheat-tool keys F9 / F10), `GameSession.Frame.cs` (`Frame`: update and draw order of the in-game frame).
 - `RtsCamera` (zoom to cursor, strategic view) · `SnapshotInterpolator`
+- (owner session 2026-11-17) `ModelStudio`: `--scene studio:ID [--studio-views yaw:pitch:dist[:fwd:up],...]
+  [--studio-build ID]`, a photo studio for one unit model. `Setup` spawns the unit (any blueprint id, variants with
+  '+') for army 0 on the flattest dry spot near the centre of a 256 plains map, away from deposits, props cleared,
+  facing 30° left of the sun's azimuth (three-quarter key light on the front-left); `--studio-build` makes a factory
+  unit build (infinite resources). In the session `Frame` turns input and HUD off and skips the shield bubbles; the
+  camera goes round the unit through the views (`RtsCamera.PitchOverride` and `LookAtPoint`, close-ups below
+  `MinDistance`) and `AfterFrame` saves each one, `OUT_1.png .. OUT_N.png`, and a contact sheet `OUT_sheet.png` next
+  to `--screenshot OUT.png` (default `screenshots/studio.png`; `OUT.png` itself = the last view).
 
 - Pause menu "Load Game": `AppHost.Go(next, keepOld: true)` keeps the paused `InGameScreen` alive; `SaveListScreen`
   (`returnTo`) owns it: Back returns to it, loading a save disposes it.

@@ -7,6 +7,7 @@ src/Rts.Client/Rendering/DeathAnimator.WarpIn.cs: DeathAnimator -- (9b) ACU warp
 src/Rts.Client/Rendering/DeathAnimator.cs: DeathAnimator -- (9b) Client-side death sequences and the ACU warp-in (DeathAnimator.WarpIn.cs).
 src/Rts.Client/Rendering/EffectsRenderer.Beams.cs: EffectsRenderer -- (12b-2) Work and weapon beams, quads into the additive projectile batch, no per-frame allocations.
 src/Rts.Client/Rendering/EffectsRenderer.Death.cs: EffectsRenderer -- (9b) Death sequences (DeathAnimator):
+src/Rts.Client/Rendering/EffectsRenderer.Fatboy.cs: EffectsRenderer -- (Owner session 2026-11-17) Fatboy effects, client only, from the snapshot:
 src/Rts.Client/Rendering/EffectsRenderer.Naval.cs: EffectsRenderer -- Naval effects:
 src/Rts.Client/Rendering/EffectsRenderer.Overcharge.cs: EffectsRenderer -- Commander visuals:
 src/Rts.Client/Rendering/EffectsRenderer.Strategic.cs: EffectsRenderer -- Strategic weapon visuals:
@@ -64,10 +65,11 @@ src/Rts.Client/Rendering/UnitModels.CybranExperimental.cs: UnitModels -- Cybran 
 src/Rts.Client/Rendering/UnitModels.CybranNaval.cs: UnitModels -- Cybran ships and water structures (shapes "cy_frigate" … "cy_torpedo_launcher", dispatched by CybranShape in UnitModels.Cybran.cs):
 src/Rts.Client/Rendering/UnitModels.CybranStructures.cs: UnitModels -- Cybran economy, factory and intel structures (shapes "cy_factory" … "cy_stealth_field", dispatched by CybranShape in UnitModels.Cybran.cs):
 src/Rts.Client/Rendering/UnitModels.CybranUnits8a.cs: UnitModels -- (8a) Cybran shapes:
-src/Rts.Client/Rendering/UnitModels.Experimental.cs: UnitModels -- Models of the experimental-tier units (Fatboy mobile factory, Mavor artillery), the quantum gateway, the support commander, and the commander enhancement attachments (...
+src/Rts.Client/Rendering/UnitModels.Experimental.cs: UnitModels -- Models of the experimental-tier units (Mavor artillery;
 src/Rts.Client/Rendering/UnitModels.Fa.cs: UnitModels -- (12b-1) Forged Alliance UEF shapes:
 src/Rts.Client/Rendering/UnitModels.FaCybran.cs: UnitModels -- (12b-1) Forged Alliance Cybran shapes:
 src/Rts.Client/Rendering/UnitModels.FaStations.cs: UnitModels -- (12b-2) Forged Alliance engineering stations and the Novax satellite center:
+src/Rts.Client/Rendering/UnitModels.Fatboy.cs: UnitModels -- (Owner session 2026-11-17, outside the roadmap) The UEF Fatboy as an original "land dreadnought" factory:
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
 src/Rts.Client/Rendering/UnitModels.Tech.cs: UnitModels -- T2/T3 shapes (wave 3, tech tiers).

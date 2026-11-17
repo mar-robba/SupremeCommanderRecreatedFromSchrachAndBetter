@@ -141,6 +141,27 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   Explosion (ShieldHit: same blueprint and weapon, it carries the shield's army) and draws a white-core cyan beam for
   0.35 s.
 
+## Fatboy model and its effects (owner session 2026-11-17, outside the plan; client only)
+- `Rendering/UnitModels.Fatboy.cs` (`Fatboy`, one `case` line in `UnitModels.Build`): the UEF Fatboy as an original
+  "land dreadnought" factory, built in design units for 6 × 4.2 × 8.5 (`FatboyDesignSize`) and scaled to the
+  blueprint's Visual.Size: a double-belt track assembly per side under armoured skirts, a toothed ram blade with a
+  central prow, two twin gauss turrets on the centre line (one turret mesh drawn at two pivots: A on the glacis, B
+  raised on the factory hall, firing over A), the open assembly well amidships (floor top at 0.22, so bumps of the ground
+  stay under it) with a gantry crane and two nanolathe arms, a drive-through bay to the rear ramp, flak mounts,
+  exhaust stacks and the shield emitter pylons at the rear corners.
+- Clearance rule (turrets turn 360° with one shared yaw): inside the sweep circle of each turret's barrels (radius
+  `FbSweep` 2.9 round its pivot) every fitting stays below that turret's barrels, and everything taller (stacks,
+  pylons, masts) stands outside both circles. A fitting added later must keep it.
+- Budget: 16,000 triangles as drawn (body + turret × 2 pivots), the experimental band of ROADMAP2 V4; only the
+  barrels, the blade's prow and teeth and the lowered ramp reach out of the Visual.Size box. `FatboyModelTests` (through
+  the upload-free `UnitModels.FatboyMeshStats`) checks vertices, triangles, pivots, ground contact and height.
+- `Rendering/EffectsRenderer.Fatboy.cs` (`FatboyFrame`, called after `BeamsFrame`): while the factory works
+  (`UnitView.WorkProgress` in [0, 1), `WorkMode` None or Build) three gold nanolathe beams (`DrawWorkBeam`) run from
+  `UnitModels.FatboyEmitters` (crane head, arm tips) to the unit being built, which rides at the model origin so its
+  construction hologram shows in the well; the four `FatboyStackTops` let out smoke every 0.11 s of game time (half of
+  it when idle, bigger and faster while moving). Points follow the land-unit terrain tilt of `UnitRenderer`.
+- Photo studio for models: `--scene studio:ID` ([client.md](client.md)).
+
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
 - No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and
   matches each one to the unit of the previous snapshot missing from the current one (same blueprint and army,

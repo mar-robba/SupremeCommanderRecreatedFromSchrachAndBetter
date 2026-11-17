@@ -42,6 +42,7 @@ public sealed class MeshBuilder
     public Matrix4x4 Transform = Matrix4x4.Identity;
 
     public int VertexCount => _pos.Count;
+    public int TriangleCount => _idx.Count / 3;
 
     // ---------------------------------------------------------------- core
 
