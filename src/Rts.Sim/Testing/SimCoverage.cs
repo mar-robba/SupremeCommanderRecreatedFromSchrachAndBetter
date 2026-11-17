@@ -53,6 +53,13 @@ public sealed class SimCoverage
         if (!q.IsEmpty) Interlocked.Increment(ref Of(w).OrdersFinished[(int)q.Current.Type]);
     }
 
+    /// <summary><see cref="OrderFinished"/> then <c>q.Pop()</c>: the hook replaces a <c>q.Pop()</c> one for one.</summary>
+    public static void Pop(SimWorld w, OrderQueue q)
+    {
+        OrderFinished(w, q);
+        q.Pop();
+    }
+
     /// <summary>CommandSystem: a command reached its handler (applied) or was refused by the gate in front of it.</summary>
     public static void Command(SimWorld w, Command c, bool applied)
     {

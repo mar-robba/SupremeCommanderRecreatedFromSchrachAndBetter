@@ -153,20 +153,20 @@ public static class StationSystem
                 else ConstructionSystem.ExecReclaim(w, i, bp, q, ref o);
                 if (u.Builder[i].Mode != BuilderMode.None) return true;
                 // A finished order popped itself. Still there and idle = out of range (a station cannot walk): drop it.
-                if (q.Count == count) q.Pop();
+                if (q.Count == count) Testing.SimCoverage.Pop(w, q);
                 return false;
             }
             case OrderType.Guard:
             {
                 var g = o.Target;
-                if (!u.IsActive(g) || g.Index == i || !w.IsAlly(u.Army[i], u.Army[g.Index])) { q.Pop(); return false; }
+                if (!u.IsActive(g) || g.Index == i || !w.IsAlly(u.Army[i], u.Army[g.Index])) { Testing.SimCoverage.Pop(w, q); return false; }
                 ConstructionSystem.ExecGuardAssist(w, i, bp, ref o);
                 if (u.Builder[i].Mode != BuilderMode.None) return true;
-                if (w.BpOf(g.Index).IsStructure && !InRange(w, i, bp, g.Index)) q.Pop(); // it will never be in range
+                if (w.BpOf(g.Index).IsStructure && !InRange(w, i, bp, g.Index)) Testing.SimCoverage.Pop(w, q); // it will never be in range
                 return false;
             }
             default:
-                q.Pop(); // nothing else is accepted by CommandSystem
+                Testing.SimCoverage.Pop(w, q); // nothing else is accepted by CommandSystem
                 return false;
         }
     }

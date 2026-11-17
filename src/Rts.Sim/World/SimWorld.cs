@@ -108,6 +108,7 @@ public sealed class SimWorld
         Units.Health[index] = 0;
         PendingDeaths.Add(index);
         var bp = BpOf(index);
+        Testing.SimCoverage.Killed(this, index, killer);
         if (Units.IsActive(killer)) Combat.Veterancy.AddKill(this, killer.Index); // kills + veterancy level-up heal
         Events.Effects.Add(new EffectEvent
         {

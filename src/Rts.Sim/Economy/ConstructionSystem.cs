@@ -137,6 +137,7 @@ public static class ConstructionSystem
         var bp = w.BpOf(t);
         u.BuildFraction[t] = 1f;
         u.Flags[t] &= ~UnitFlags.UnderConstruction;
+        Testing.SimCoverage.Completed(w, u.Bp[t]);
         var stats = w.Armies[u.Army[t]].Stats;
         if (bp.IsStructure) stats.StructuresBuilt++; else stats.UnitsBuilt++;
         w.Events.Effects.Add(new EffectEvent
@@ -172,7 +173,7 @@ public static class ConstructionSystem
             {
                 // Non-builders can't execute construction orders: drop them so the queue doesn't stall.
                 if (complete && !q.IsEmpty && q.Current.Type is OrderType.Build or OrderType.Repair or OrderType.Reclaim or OrderType.Capture)
-                    q.Pop();
+                    Testing.SimCoverage.Pop(w, q);
                 continue;
             }
 
@@ -505,7 +506,7 @@ public static class ConstructionSystem
 
     private static void Finish(SimWorld w, int i, OrderQueue q)
     {
-        q.Pop();
+        Testing.SimCoverage.Pop(w, q);
         Idle(w, i);
         w.Units.Move[i].HasGoal = false;
     }

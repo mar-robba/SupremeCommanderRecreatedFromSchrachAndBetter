@@ -161,7 +161,7 @@ public static class TeleportSystem
         var from = u.Pos[i];
         var p = Arrival(w, bp, Target(w, tp, from, q.Current.Pos));
         Reset(s, i);
-        q.Pop();
+        Testing.SimCoverage.Pop(w, q);
         CombatFx.Add(w, EffectKind.TeleportOut, DMath.To3(from, u.Elevation[i]), bp.Radius, u.Army[i], bp.Index);
         u.Pos[i] = p;
         u.Elevation[i] = bp.Movement.Layer is MotionLayer.Land or MotionLayer.Amphibious

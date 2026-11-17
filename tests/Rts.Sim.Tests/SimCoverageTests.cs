@@ -51,6 +51,31 @@ public class SimCoverageTests
     }
 
     [Fact]
+    public void CommandsOrdersConstructionAndDeathsAreCounted()
+    {
+        var sim = TestUtil.NewSkirmish();
+        var w = sim.World;
+        var cov = SimCoverage.Of(w);
+        var p = EconomyTestUtil.FindSite(w, "uef_t1_power_generator", EconomyTestUtil.CommanderPos(w), 15, 40);
+        var eng = TestUtil.Spawn(sim, "uef_t1_engineer", 0, p + new Vector2(0, 5));
+        int pg = w.Blueprints["uef_t1_power_generator"].Index;
+        sim.Step([new IssueOrderCommand(0, [eng], Order.BuildAt(pg, p), false), new StopCommand(99, [eng])]);
+        Assert.Equal(1, cov.CommandsApplied["IssueOrderCommand"]);
+        Assert.Equal(1, cov.CommandsRefused["StopCommand"]); // no army 99
+        Assert.Equal(1, cov.OrdersIssued[(int)OrderType.Build]);
+        for (int t = 0; t < 600 && cov.Built[pg] == 0; t++) { var e = w.Armies[0].Eco; e.Mass = e.MassMax; e.Energy = e.EnergyMax; sim.Step(); }
+        Assert.Equal(1, cov.Built[pg]);
+        Assert.True(Ev(w, CoverageEvent.UnitCompleted) >= 1);
+        for (int t = 0; t < 5; t++) sim.Step();
+        Assert.Equal(1, cov.OrdersFinished[(int)OrderType.Build]);
+
+        int engBp = w.Units.Bp[eng.Index];
+        sim.Step([new SelfDestructCommand(0, [eng])]);
+        Assert.Equal(1, cov.Died[engBp]);
+        Assert.Equal(1, Ev(w, CoverageEvent.UnitDied));
+    }
+
+    [Fact]
     public void CoverageIsNeitherSavedNorHashed()
     {
         var sim = TestUtil.NewSkirmish();
