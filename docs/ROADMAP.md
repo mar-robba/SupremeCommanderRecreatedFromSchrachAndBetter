@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-17 13:10 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-17 21:00 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -49,7 +49,9 @@ with it the first plan. The plan from wave 13 on is [ROADMAP2.md](ROADMAP2.md) (
 Wave 13: **(U2) reference sheet + fidelity tool merged 2026-11-17 04:00** (201ce68), **(E14) docs and shared-file
 health merged 2026-11-17 04:15** (d2c6d68), **(V1) HDR frame pipeline merged 2026-11-17 12:36** (b15dc0f), **(A1) mechanic
 coverage and gate merged 2026-11-17 12:56** (9609a9e); none changed a sim value.
-Tests: 736 sim + 407 client + 50 net.
+Outside the plan: the owner's session "the Fatboy as a piece of art" (HISTORY "Owner sessions") merged 2026-11-17
+20:44 (20a4668; client only: low-detail Fatboy, unit detail textures, model studio).
+Tests: 736 sim + 412 client + 50 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **61AE673CA9D40932** (same game as before 12b-2, whose new blueprints changed only the hash: 0100D364481BE53A; same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -72,6 +74,20 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-17 21:00, orchestrator session 307ece46 on Opus 5.5). The owner: "giudica la sessione del fat
+boy come conclusa, e continua con la roadmap". The Fatboy session is closed and merged (20a4668; HISTORY "Owner
+sessions", LESSONS follow-up, `purposes.json` area + 3,266 lines; merge checks green, reference values unchanged).
+**Running since 20:55**, both on Opus 5.5 effort xhigh, watcher `agent_ctx.py --watch 165000` (this session is on
+`~/.claude`: no `RTS_CLAUDE_PROJECT` needed):
+- **(I5) agent 3**, CTX-TAG `w13i5-307e-r3`, in the existing worktree `.claude/worktrees/agent-ae3a76bff20d15942`
+  (prompt `.claude/prompts/13-I5-agent3-sent.md`, with a note on the Fatboy merge: texture slot 8, conflicts in
+  `ClientOptions*` / `GameSession*` and docs). Next: 3b (screenshots + docs of steps 2-3), steps 4-7; a fourth agent
+  if it CHECKPOINTs.
+- **(A3) agent 1**, CTX-TAG `w13a3-307e-r1`, isolation worktree `.claude/worktrees/agent-a4f2b1c70a004026c`
+  (prompt `.claude/prompts/13-A3-sent.md`).
+- After both merge: A2 ∥ A4 (prompts not written yet; rules block = `rules-wave13d.md` with the "Two module agents"
+  bullet rewritten). Then wave 13 is complete and LESSONS "Costi" is due.
 
 **ON RESUME** (2026-11-17 13:10, orchestrator session 4fd254ed on Opus 5.5). The owner said "continua" with the rule
 **leave at least 20 % of the current 5-hour window** ("conta che devi lasciare della sessione attuale da 5 ore almeno
