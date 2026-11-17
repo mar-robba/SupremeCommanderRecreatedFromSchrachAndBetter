@@ -16,6 +16,11 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
 - `GameApp`: options + window + screen loop (`Menus/AppHost`, `IScreen`): `MainMenuScreen` → `SettingsScreen` /
   `SkirmishSetupScreen` (slots, map settings, live `MapPreview`) → `LoadingScreen` (sim built on a worker thread) →
   `InGameScreen` (pause menu on Esc, end screen with `ArmyStats`). CLI game arguments still start a game directly.
+  Partial files: `GameApp.cs` (`Run`: settings, window, start screen, screen loop), `GameApp.Demo.cs` (`SpawnDemo`,
+  `--stress` units, `DebugKeys`), `GameApp.Overlays.cs` (`DrawSelection3D`, `DrawHealthBars`).
+- `ClientOptions` (command line, `StartScreen`) is partial too: `ClientOptions.cs` (the fields, `Copy`),
+  `ClientOptions.Parse.cs` (`Parse`: the switch over the arguments), `ClientOptions.Scenes.cs` (each `--scene`'s
+  `ApplyDefaults`).
 - `GameSession`: one running game (runner, camera, renderers incl. fog/wrecks, input, HUD, cursor hints,
   `GameAudio`); `Frame()` is the in-game frame. Add per-game client modules there (field + constructor + `Frame` +
   `Dispose`). `GameSession.CreateSimulation(cfg)`: `GameConfig` slots → `SkirmishSettings` (AI slots set

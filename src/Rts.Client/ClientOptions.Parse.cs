@@ -1,0 +1,143 @@
+using System.Numerics;
+using Raylib_cs;
+using Rts.Client.Audio;
+using Rts.Client.Input;
+using Rts.Client.Menus;
+using Rts.Client.Rendering;
+using Rts.Client.UI;
+using Rts.Sim;
+using Rts.Sim.Core;
+using Rts.Sim.Data;
+using Rts.Sim.Map;
+using Rts.Sim.Orders;
+using Rts.Sim.World;
+
+namespace Rts.Client;
+
+public sealed partial class ClientOptions
+{
+    public static ClientOptions Parse(string[] args)
+    {
+        var o = new ClientOptions();
+        StartScreen? screen = null;
+        bool gameArg = false;
+        for (int i = 0; i < args.Length; i++)
+        {
+            string a = args[i];
+            string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException("missing value for " + a);
+            // Window/audio/fog flags don't force a direct game (they also apply to games started from the menus).
+            if (a is not ("--size" or "--novsync" or "--menu" or "--setup" or "--settings" or "--autostart" or "--flow-test"
+                or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
+                or "--perf-log" or "--terrain-lod" or "--settings-tab"
+                or "--terrain-shadows" or "--unit-lod" or "--sun-elevation" or "--minimap"
+                or "--bind" or "--keys-capture")) gameArg = true;
+            switch (a)
+            {
+                case "--seed": o.Seed = int.Parse(Next()); break;
+                case "--map": o.MapSize = int.Parse(Next()); o.MapSizeGiven = true; break;
+                case "--players": o.Players = int.Parse(Next()); o.PlayersGiven = true; break;
+                case "--faction": o.Faction = Next(); break;
+                case "--factions": o.Factions = Next().Split(','); break;
+                case "--options":
+                    o.GameOptions = Next();
+                    try { Rts.Sim.GameOptions.Parse(o.GameOptions); }
+                    catch (FormatException e) { throw new ArgumentException(e.Message); }
+                    break;
+                case "--preset":
+                    string pn = Next();
+                    if (!MapPresets.TryParse(pn, out o.Preset)) throw new ArgumentException("unknown preset " + pn + " (plains, lakes, highlands, canyon, archipelago)");
+                    o.PresetGiven = true;
+                    break;
+                case "--mapfile": o.MapFile = Next(); break;
+                case "--biome": // (8b-3)
+                    string bn = Next();
+                    if (!Rts.Sim.Map.Biomes.TryParse(bn, out var biome)) throw new ArgumentException("unknown biome " + bn + " (temperate, desert, tundra, lava, tropical)");
+                    o.Biome = biome;
+                    break;
+                case "--water": o.WaterAmount = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
+                case "--menu": screen = StartScreen.MainMenu; break;
+                case "--setup": screen = StartScreen.Setup; break;
+                case "--settings": screen = StartScreen.Settings; break;
+                case "--settings-tab": SettingsScreen.Tab = SettingsScreen.ParseTab(Next()); screen ??= StartScreen.Settings; break;
+                case "--bind": o.Bind = Next(); break; // (10b-1)
+                case "--keys-capture": KeyBindingsScreen.CaptureCli = Next(); SettingsScreen.Tab = SettingsScreen.ParseTab("keys"); screen ??= StartScreen.Settings; break;
+                case "--pause-menu": o.PauseMenu = true; break;
+                case "--autostart": o.AutoStart = true; break;
+                case "--flow-test": o.FlowTest = o.AutoStart = true; break;
+                case "--endscreen": o.EndScreen = true; break;
+                case "--demo": o.Demo = true; break;
+                case "--size":
+                    var wh = Next().Split('x');
+                    o.Width = int.Parse(wh[0]); o.Height = int.Parse(wh[1]);
+                    o.SizeGiven = true;
+                    break;
+                case "--screenshot": o.ScreenshotPath = Path.GetFullPath(Next()); break;
+                case "--frames": o.Frames = int.Parse(Next()); break;
+                case "--camera":
+                    var c = Next().Split(',').Select(float.Parse).ToArray();
+                    o.CameraXZD = new Vector3(c[0], c[1], c[2]);
+                    break;
+                case "--select": o.Select = Next().ToLowerInvariant(); break;
+                case "--ui-demo": o.UiDemo = true; break;
+                case "--tech-demo": o.TechDemo = true; break;
+                case "--scene": o.Scene = Next().ToLowerInvariant(); break;
+                case "--ui-place": o.UiPlace = Next(); break;
+                case "--ui-formation": o.UiFormation = Next(); break;
+                case "--ui-waypoints": o.UiWaypoints = Next(); break;
+                case "--ui-pings": o.UiPings = Next(); break;
+                case "--mouse":
+                    var mp = Next().Split(',').Select(float.Parse).ToArray();
+                    o.MousePos = new Vector2(mp[0], mp[1]);
+                    break;
+                case "--stress": o.Stress = int.Parse(Next()); o.Demo = true; break;
+                case "--fxtest": o.FxTest = true; break;
+                case "--gallery": o.Gallery = true; break;
+                case "--novsync": o.NoVsync = true; break;
+                case "--perf-log": Rendering.PerfLog.Enabled = true; break;
+                case "--terrain-lod": Rendering.TerrainRenderer.ForceLod = int.Parse(Next()); break;
+                case "--terrain-shadows": Rendering.TerrainRenderer.SelfShadowsCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (9b-2)
+                case "--unit-lod": Rendering.UnitRenderer.LodCli = Rendering.UnitLod.ParseCli(Next()); break; // on|off|PIXELS
+                case "--sun-elevation": Rendering.TerrainRenderer.SetSunElevation(float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture)); break;
+                case "--minimap": UI.MinimapView.ApplySpec(new AppSettings(), Menus.GraphicsSettings.MinimapCli = Next()); break; // validated here, applied at startup
+                case "--nofog": o.NoFog = true; break;
+                case "--sandbox": o.Sandbox = true; break;
+                case "--exec": o.Exec = Next(); o.Sandbox = true; break;
+                case "--debugwater": TerrainRenderer.DebugWaterLevel = float.Parse(Next()); break;
+                case "--saves": screen = StartScreen.Saves; break;
+                case "--replays": screen = StartScreen.Replays; break;
+                case "--load": o.LoadPath = Next(); screen = StartScreen.LoadFile; break;
+                case "--replay": o.ReplayPath = Next(); screen = StartScreen.ReplayFile; break;
+                case "--seek": o.SeekTick = int.Parse(Next()); break;
+                case "--save-at": o.SaveAt = int.Parse(Next()); break;
+                case "--save-dialog": o.SaveDialog = o.PauseMenu = true; break;
+                case "--write-replay": o.WriteReplay = true; break;
+                case "--autosave-every": o.AutosaveEvery = int.Parse(Next()); break;
+                case "--host":
+                    o.HostPort = i + 1 < args.Length && int.TryParse(args[i + 1], out int hp) ? hp : Rts.Net.Session.NetSession.DefaultPort;
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out _)) i++;
+                    screen = StartScreen.Multiplayer;
+                    break;
+                case "--join": o.JoinAddress = Next(); screen = StartScreen.Multiplayer; break;
+                case "--name": o.PlayerName = Next(); break;
+                case "--observe": o.Observe = true; break;
+                case "--net-vote-demo": o.NetVoteDemo = true; break;
+                case "--net-lost-demo": o.NetLostDemo = true; break; // (12a-1)
+                case "--load-mp": o.LoadMpSave = Next(); screen = StartScreen.Multiplayer; break; // (10a-3)
+                case "--multiplayer": screen = StartScreen.Multiplayer; break;
+                case "--help-overlay": o.HelpOverlay = true; gameArg = true; break;
+                case "--diplomacy": o.Diplomacy = true; gameArg = true; break;
+                case "--teams": o.Teams = Next().Split(',').Select(int.Parse).ToArray(); gameArg = true; break;
+                default:
+                    if (AudioSettings.ParseArg(a, Next, o.Audio))
+                    {
+                        if (a is "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic") o.VolumeGiven = true;
+                        break;
+                    }
+                    throw new ArgumentException("unknown argument " + a);
+            }
+        }
+        o.StartScreen = screen ?? (gameArg ? StartScreen.Game : StartScreen.MainMenu);
+        ApplySceneDefaults(o); // ClientOptions.Scenes.cs
+        return o;
+    }
+}
