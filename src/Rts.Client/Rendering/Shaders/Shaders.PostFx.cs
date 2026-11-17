@@ -98,7 +98,7 @@ public static partial class Shaders
             if (m <= k) return c;
             float t = (m - k) / (1.0 - k);
             float f = k + (1.0 - k) * t / (1.0 + t);
-            float hot = clamp((m - 1.0) * 0.25, 0.0, 1.0);
+            float hot = clamp((m - 1.0) * 0.125, 0.0, 1.0);
             return mix(c * (f / m), vec3(f), hot * hot);
         }
         vec3 fetch(vec2 p) { return texture(src, p).rgb; }
