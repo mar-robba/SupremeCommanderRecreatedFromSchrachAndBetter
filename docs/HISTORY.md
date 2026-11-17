@@ -2129,6 +2129,41 @@ match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `200
 reference values unchanged; `coverage --require` = "GATE OK: all 61 required keys fired"; no screenshot (no client
 change). `arch.py review`: 13 areas, docs changed or an `Arch:` line in each (the hooks only count).
 
+## Owner sessions (outside the plan)
+
+Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
+an agent report is.
+
+### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
+**Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of
+the roadmap, record it as an extraordinary owner session". A free hand to show aesthetic ability: make the Fatboy
+model as aggressive, detailed, complex and therefore beautiful as possible, staying within the rules of the model's
+size; any number of sub-agents, credits, documents and images. Token ledger tag: "Sessione straordinaria del
+proprietario: Fatboy estetico" (Esperienza client).
+
+**Delivered** (orchestrator session itself, Opus 5.5, effort max; one sub-agent for an art-direction critique):
+- `UnitModels.Fatboy.cs`: a new, original Fatboy, a "land dreadnought" factory (rendering.md "Fatboy model and its
+  effects"): double-belt tracks under armoured skirts, a toothed ram blade with a prow, two twin heavy gauss turrets
+  on the centre line with copper-and-cyan accelerator coils (the rear one raised on the factory hall), an open
+  assembly well amidships where the unit being built shows as a hologram under a gantry crane and two nanolathe arms,
+  a drive-through bay to the rear ramp, quad flak mounts, four exhaust stacks, the shield emitter pylons at the rear
+  corners. Not a copy of the original game's model: only its role (tracked mobile factory with guns and a shield)
+  is kept. The old model (four corner track pods, one gun pair) is gone.
+- `EffectsRenderer.Fatboy.cs`: gold nanolathe beams in the well while the Fatboy builds, smoke from the stacks.
+- `ModelStudio.cs`: `--scene studio:ID`, a photo studio for any unit model (views round it, close-ups, a contact
+  sheet; client.md), used for every iteration of this session.
+- Size rules kept: the body inside Visual.Size 6 x 4.2 x 8.5 (only the barrels, the blade's prow and teeth and the
+  lowered ramp reach past it, as the old barrels and ramp did); triangles within the experimental band of ROADMAP2
+  V4 (8,000-16,000 as drawn); a clearance rule so the turrets never cut through the hull when they turn.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --scene studio:uef_x_fatboy --screenshot screenshots/fb.png`
+(six views + `fb_sheet.png`); at work: add `--studio-build uef_t2_heavy_tank --studio-views 120:62:7.5:0:-0.6`; in a
+battle: `--scene experimental`; death and wreck: `--scene deaths:big`.
+
+**Tests:** `FatboyModelTests` (vertex limit, triangle budget, two pivots, ground contact, height).
+
+**Numbers:** see the merge line below.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

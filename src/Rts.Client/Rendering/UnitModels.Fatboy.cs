@@ -227,10 +227,12 @@ public static partial class UnitModels
 
         foreach (int s in (ReadOnlySpan<int>)[-1, 1])
         {
-            // Sponson over the track assembly: flat deck, long sloped front, chamfered rear.
+            // Sponson over the track assembly: flat deck, long sloped front whose outer corner also cuts back in plan
+            // (the outline points forward), chamfered rear.
             float dh = FbDeckY - 1.42f;
             b.Loft(FbSponsonProfile(s), [new Station(-3.98f, 1, 0.8f, s * 2.3f, 1.42f), new Station(-3.76f, 1, 1, s * 2.3f, 1.42f),
-                new Station(2.25f, 1, 1, s * 2.3f, 1.42f), new Station(3.98f, 1, 0.21f / dh, s * 2.3f, 1.42f)], Axis.Z, Hull, HullLight);
+                new Station(2.25f, 1, 1, s * 2.3f, 1.42f), new Station(3.1f, 1, 0.665f, s * 2.3f, 1.42f),
+                new Station(3.98f, 0.684f, 0.21f / dh, s * 2.085f, 1.42f)], Axis.Z, Hull, HullLight);
             // Well side wall below the sponson (hides the inner belt).
             b.Box(V(s * 1.6f, 0.77f, 0), V(0.08f, 1.3f, 2.9f), Dark);
             // Hall walls either side of the tunnel.
@@ -367,7 +369,7 @@ public static partial class UnitModels
             if (MathF.Abs(MathF.Abs(x) - 1.25f) < 0.14f) continue;
             float s0 = MathF.Abs(x) > 1.0f ? 0.25f : 1.22f; // under the barbette only the lower row
             for (float sl = s0; sl < 1.75f; sl += 0.38f)
-                b.Box(V(x, 0.035f, sl), V(0.4f, 0.06f, 0.33f), FbPlate, null, glacis);
+                b.Box(V(x, 0.035f, sl), V(0.4f, 0.06f, 0.33f), Hull, null, glacis);
         }
 
         foreach (int s in (ReadOnlySpan<int>)[-1, 1])
@@ -384,7 +386,7 @@ public static partial class UnitModels
             b.Cylinder(ball + V(0, 0, 0.52f), Axis.Z, 0.04f, 0.1f, 0.1f, 8, Dark);
             b.Cylinder(ball + V(0, 0, 0.72f), Axis.Z, 0.04f, 0.095f, 0.095f, 8, Dark);
             // Headlights in the sponson front.
-            foreach (float x in (ReadOnlySpan<float>)[2.76f, 1.86f])
+            foreach (float x in (ReadOnlySpan<float>)[2.44f, 1.84f])
             {
                 b.Box(V(s * x, 1.52f, 3.99f), V(0.2f, 0.08f, 0.03f), GlowW);
                 b.Box(V(s * x, 1.58f, 3.99f), V(0.24f, 0.03f, 0.07f), Dark);
@@ -407,6 +409,9 @@ public static partial class UnitModels
             b.Box(V(s * 0.6f, 1.25f, -4.27f), V(0.3f, 0.05f, 0.03f), FbGlowWork);
         }
         b.Box(V(0, 1.38f, -4.22f), V(2.36f, 0.18f, 0.18f), HullDark);
+        // Roll-up door, half raised: slats and a hazard edge.
+        for (int k = 0; k < 4; k++) b.Box(V(0, 0.93f + k * 0.1f, -4.12f - 0.012f * (k & 1)), V(1.98f, 0.095f, 0.05f), (k & 1) == 0 ? Hull : HullDark);
+        b.Box(V(0, 0.86f, -4.13f), V(1.98f, 0.05f, 0.06f), Hazard);
 
         // Ramp hinged at the bay sill, down to the ground; ridges, hazard rails, guide strip.
         var ramp = FbFrame(V(0, 0.1f, -4.18f), V(0, 0.02f, -4.92f), -Vector3.UnitX, out float rl); // frame +Y up
