@@ -53,6 +53,7 @@ src/Rts.Client/UI/TeleportHud.cs: TeleportHud -- Personal Teleporter overlay (Te
 src/Rts.Client/UI/Ui.Frame.cs: Ui -- (I5) The one procedural frame set of the interface:
 src/Rts.Client/UI/Ui.cs: TipLine, ButtonState, Ui -- One line of a tooltip.
 src/Rts.Client/UI/UiFont.cs: UiFont -- (I5) Pure rules of the interface font (no raylib, unit-tested):
+src/Rts.Client/UI/UiGallery.cs: UiGallery -- (I5) --ui-gallery FILE.png:
 src/Rts.Client/UI/UiLayout.cs: HudLayout{SupComBottom CompactFaf MinimapRight}, HudHide{None Minimap Info Idle}, HudLayoutInput, HudRects, UiLayout -- (I5) HUD arrangement (settings "HUD layout", --hud layout=).
 src/Rts.Client/UI/UiSkin.cs: FrameStyle{Bracket Angular}, UiSkin -- (I5) Shape family of the procedural panel frame (Ui.Panel).
 src/Rts.Client/UI/UiStartup.cs: UiStartup -- Command-line helpers for automated UI screenshots:

@@ -58,6 +58,12 @@ public static partial class GameApp
         // Saved volumes, unless given on the command line; one audio device for the whole app (menus + games).
         if (!opt.VolumeGiven) settings.ApplyVolume(opt.Audio);
         else settings.ApplyVoice(opt.Audio); // (11b-1)
+        if (opt.UiGallery != null) // (I5) interface contact sheet, then exit
+        {
+            UI.UiGallery.Render(opt.UiGallery, db.Factions.All.Select(f => f.Id).ToList());
+            Raylib.CloseWindow();
+            return;
+        }
         var audio = new AudioSystem(opt.Audio, automated: opt.ScreenshotPath != null);
 
         var app = new AppHost(db, opt, audio);

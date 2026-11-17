@@ -30,7 +30,7 @@ public sealed partial class ClientOptions
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
-                or "--bind" or "--keys-capture")) gameArg = true;
+                or "--bind" or "--keys-capture" or "--ui-gallery")) gameArg = true;
             switch (a)
             {
                 case "--seed": o.Seed = int.Parse(Next()); break;
@@ -65,6 +65,7 @@ public sealed partial class ClientOptions
                 case "--autostart": o.AutoStart = true; break;
                 case "--flow-test": o.FlowTest = o.AutoStart = true; break;
                 case "--endscreen": o.EndScreen = true; break;
+                case "--ui-gallery": o.UiGallery = Next(); break; // (I5)
                 case "--demo": o.Demo = true; break;
                 case "--size":
                     var wh = Next().Split('x');

@@ -129,7 +129,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   `--select everything` = units + structures. These run in `UI/UiStartup.cs` (built from `ClientOptions`, `Update`
   once per frame before input): `--select`, `--ui-demo` (a small base via `DebugSpawnCommand`), `--ui-place`, `--mouse`.
 
-## Interface look: font, HUD layout, frames, faction skins (I5, client only: `UI/Ui.cs`, `UI/Ui.Frame.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`, `UI/UiSkin.cs`, `UI/TeamPalette.cs`)
+## Interface look: font, HUD layout, frames, faction skins (I5, client only: `UI/Ui.cs`, `UI/Ui.Frame.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`, `UI/UiSkin.cs`, `UI/TeamPalette.cs`, `UI/UiGallery.cs`)
 - `UI/Ui` is the immediate-mode toolkit every HUD panel and menu draws with: scale (`Ui.S` = `UiLayout.AutoScale`
   (min(w/1280, h/720) clamped 0.75..2.5) × `Ui.UserScale` (settings "UI scale" 0.8..1.5); `Ui.P(px)` / `Ui.F(px)` =
   scaled pixels / font size), colours, text, panels, buttons, bars, tooltips.
@@ -158,7 +158,12 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   panel and menu panel: a chamfered convex body (`Ui.FrameNotches`: chamfer = skin `Notch` × `Ui.S`, at most a quarter of
   the shorter side), an inner glow under the top edge, a 1 px bevel (light top / left, dark bottom / right), chamfer
   edges and a header strip in the ornament colour, corner ornaments per `FrameStyle` (`Bracket`: L brackets on the square
-  corners; `Angular`: slanted teeth top-right, a filled wedge bottom-left). Spacing tokens `Ui.GapS/GapM/GapL` (4 / 8 /
+  corners, short caps along the edges at the chamfers; `Angular`: slanted teeth top-right, a filled wedge bottom-left).
+  `Ui.PanelTitle` draws `Ui.HeaderStrip` behind the title (a band in the skin's `Primary` fading right, a `Bracket` tick
+  or `Angular` wedge on its left end, a faint underline). `Ui.TopBar(r, skin, leftPlateEnd, rightPlateStart)` = the HUD
+  top bar (`Hud.DrawTopBar`): body gradient, `Primary`-tinted plates behind the resources + unit counter and behind the
+  diplomacy / help buttons, the `Edge` colour under them, plate ends slanted (`Angular`, slanted teeth after the left
+  plate) or square with a bracket (`Bracket`). Spacing tokens `Ui.GapS/GapM/GapL` (4 / 8 /
   14 base px); `Ui.TabActive` = the selected tab / tier pill tint.
 - Skins: `UI/UiSkin` (record; pure `Parse` / `FromFactionJson` / `TryHex`, `UiSkinTests`) reads the optional `Skin`
   object of `data/factions/<id>.json` (`Panel`, `PanelLight`, `Border`, `Edge`, `Accent`, `Glow`, `Button`, `Primary`
@@ -170,9 +175,17 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   brackets, Cybran = red on black, angular.
 - Team colours: `UI/TeamPalette` (pure, `TeamPaletteTests`): `ArmyColor(palette, army, lobby)` = the lobby colour
   (`Lobby`) or army i's colour of an Okabe-Ito palette of 8 (`ColourBlind`, black → light grey); `MarkOf(army, team)` =
-  the minimap dot shape (`DotMark`: allies share one). The test asserts a minimum pairwise CIE Lab ΔE76 of 12 for normal
+  the minimap dot shape (`DotMark`: allies share one). `GameContext.LobbyArmyColors` holds the lobby colours;
+  `GameContext.SyncTeamPalette(palette)` rebuilds `ArmyColors` in place (at session start and every frame when the
+  setting changed, so the option also works in game). With `ColourBlind` the minimap draws mobile units as their team's
+  shape (`Minimap.DrawMark`: all black outlines, then the fills; structures stay footprint squares). The test asserts a minimum pairwise CIE Lab ΔE76 of 12 for normal
   vision and under simulated deuteranopia / protanopia (Machado 2009, severity 1, linear sRGB): measured 26.4 / 14.6 /
   20.7. Client only, never sent to the sim.
 - Settings (Gameplay tab): "HUD layout", "HUD centre band", "Shown panels" (`AppSettings.HudLayout`, `HudCentreBand`,
-  `HudHide`); CLI `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=X`
+  `HudHide`); Minimap tab: "Team colours" Lobby / Colour-blind (`AppSettings.TeamPalette`); CLI
+  `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=X,palette=lobby|cvd`
+  The gallery `--ui-gallery FILE.png` (`UI/UiGallery.Render`, called by `GameApp.Run` right after the window opens,
+  then exit): one tile per layout (columns) × faction skin (rows, every faction of the `BlueprintDb`), each a mock
+  screen at the window size and UI scale with the real frame set in the `UiLayout.Compute` rectangles, drawn into a
+  render texture and pasted at half size on the sheet.
   (`UiLayout.ApplySpec`, applied over the saved settings for that run by `GraphicsSettings.HudCli`).

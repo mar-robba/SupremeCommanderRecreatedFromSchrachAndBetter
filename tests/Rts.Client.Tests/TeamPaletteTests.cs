@@ -85,4 +85,18 @@ public class TeamPaletteTests
         Assert.Equal(DotMark.Square, TeamPalette.MarkOf(1, 0));
         Assert.Equal(DotMark.Circle, TeamPalette.MarkOf(4, 0));
     }
+
+    [Fact]
+    public void HudPaletteAndUiGalleryOptionsParse()
+    {
+        var o = ClientOptions.Parse(["--ui-gallery", "x.png", "--hud", "palette=cvd"]);
+        Assert.Equal("x.png", o.UiGallery);
+        Assert.Equal(StartScreen.MainMenu, o.StartScreen); // the gallery never starts a game
+        var s = new Menus.AppSettings();
+        UiLayout.ApplySpec(s, "palette=cvd");
+        Assert.Equal(TeamPalette.ColourBlind, s.TeamPalette);
+        UiLayout.ApplySpec(s, "palette=lobby");
+        Assert.Equal(TeamPalette.Lobby, s.TeamPalette);
+        Assert.Throws<ArgumentException>(() => UiLayout.ApplySpec(s, "palette=pink"));
+    }
 }
