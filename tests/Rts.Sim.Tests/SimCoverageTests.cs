@@ -145,6 +145,42 @@ public class SimCoverageTests
     }
 
     [Fact]
+    public void TransportLoadUnloadFerryAndDockAreCounted()
+    {
+        var sim = TestUtil.NewSkirmish();
+        var w = sim.World;
+        var s = w.Units.Pos[w.Armies[0].Commander.Index] + new Vector2(8, 8);
+        var tr = TestUtil.Spawn(sim, "uef_t1_transport", 0, s);
+        UnitHandle[] tanks = [TestUtil.Spawn(sim, "uef_t1_tank", 0, s + new Vector2(10, 0)), TestUtil.Spawn(sim, "uef_t1_tank", 0, s + new Vector2(12.2f, 0))];
+        sim.Step([new IssueOrderCommand(0, tanks, Transport.TransportOrders.Load(tr), false)]);
+        for (int t = 0; t < 400 && Ev(w, CoverageEvent.TransportLoaded) < 2; t++) sim.Step();
+        Assert.Equal(2, Ev(w, CoverageEvent.TransportLoaded));
+        var drop = w.Terrain.Clamp(s + new Vector2(-30, 25));
+        sim.Step([new IssueOrderCommand(0, [tr], Transport.TransportOrders.Unload(drop), false)]);
+        for (int t = 0; t < 600 && Ev(w, CoverageEvent.TransportUnloaded) < 2; t++) sim.Step();
+        Assert.Equal(2, Ev(w, CoverageEvent.TransportUnloaded));
+        // Ferry: the transport picks the tanks up at a beacon next to them and leaves on a trip.
+        sim.Step();
+        var beacon = w.Units.Pos[tanks[0].Index];
+        sim.Step([
+            new IssueOrderCommand(0, [tr], Transport.TransportOrders.Ferry(beacon, w.Terrain.Clamp(s + new Vector2(20, 30))), false),
+            new IssueOrderCommand(0, tanks, Transport.TransportOrders.Ferry(beacon, beacon), false),
+        ]);
+        for (int t = 0; t < 1500 && Ev(w, CoverageEvent.FerryTrip) == 0; t++) sim.Step();
+        Assert.True(Ev(w, CoverageEvent.FerryTrip) >= 1);
+        // An aircraft docks at an air staging pad and is released when serviced.
+        var site = EconomyTestUtil.FindSite(w, "uef_t2_air_staging", s, 8, 40);
+        TestUtil.Spawn(sim, "uef_t2_air_staging", 0, site);
+        var fighter = TestUtil.Spawn(sim, "uef_t1_interceptor", 0, site + new Vector2(30, 0));
+        w.Units.Health[fighter.Index] *= 0.6f;
+        sim.Step();
+        sim.Step([new IssueOrderCommand(0, [fighter], Transport.TransportOrders.Dock(UnitHandle.None), false)]);
+        for (int t = 0; t < 800 && Ev(w, CoverageEvent.CarrierLaunched) == 0; t++) sim.Step();
+        Assert.Equal(1, Ev(w, CoverageEvent.AircraftDocked));
+        Assert.Equal(1, Ev(w, CoverageEvent.CarrierLaunched));
+    }
+
+    [Fact]
     public void CoverageIsNeitherSavedNorHashed()
     {
         var sim = TestUtil.NewSkirmish();

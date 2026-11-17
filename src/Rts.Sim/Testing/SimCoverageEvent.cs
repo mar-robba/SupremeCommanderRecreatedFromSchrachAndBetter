@@ -69,10 +69,15 @@ public enum CoverageEvent : ushort
     ShieldCollapsed,
 
     // ---- transport ----
+    /// <summary>A unit boarded a transport / land or naval carrier (TransportSystem.Board; Load, Ferry, pick-up).</summary>
     TransportLoaded,
+    /// <summary>A transport set a land unit down (TransportSystem.ReleaseLand).</summary>
     TransportUnloaded,
+    /// <summary>A ferry transport left its beacon with cargo (TransportSystem ferry route, state 0 -> 1).</summary>
     FerryTrip,
+    /// <summary>An aircraft entered an air carrier / air staging (TransportSystem.Board on an air-layer hold).</summary>
     AircraftDocked,
+    /// <summary>An air carrier / air staging released an aircraft (TransportSystem.Undock: serviced, or launch all).</summary>
     CarrierLaunched,
 
     // ---- naval ----

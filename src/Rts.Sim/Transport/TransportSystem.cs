@@ -246,6 +246,7 @@ public static class TransportSystem
         if (c.Count(i) > 0 && (!waiting || free <= 0) && w.Tick - c.LastBoardTick[i] >= FerryDepartDelay)
         {
             o.State = 1;
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.FerryTrip);
             c.AirMode[i] = AirModes.Fly;
             return;
         }
@@ -397,6 +398,7 @@ public static class TransportSystem
         var q = u.Orders[j];
         if (!q.IsEmpty && q.Current.Type is OrderType.Load or OrderType.Ferry) Testing.SimCoverage.Pop(w, q);
         else if (!q.IsEmpty && q.Current.Type != OrderType.Dock) q.Clear();
+        Testing.SimCoverage.Hit(w, w.BpOf(t).Cargo?.Layer == CargoLayer.Air ? Testing.CoverageEvent.AircraftDocked : Testing.CoverageEvent.TransportLoaded);
         ConstructionSystem.StopBuilder(w, j);
         u.Flags[j] = (u.Flags[j] | UnitFlags.Carried) & ~(UnitFlags.Moving | UnitFlags.Firing | UnitFlags.Building);
         c.Carrier[j] = t;
@@ -451,6 +453,7 @@ public static class TransportSystem
     {
         var u = w.Units;
         var c = w.Cargo;
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.TransportUnloaded);
         RemoveFromHold(c, carrier, j);
         c.Carrier[j] = -1;
         u.Flags[j] &= ~UnitFlags.Carried;
@@ -506,6 +509,7 @@ public static class TransportSystem
         var c = w.Cargo;
         var q = u.Orders[j];
         if (!q.IsEmpty && q.Current.Type == OrderType.Dock) Testing.SimCoverage.Pop(w, q);
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.CarrierLaunched);
         RemoveFromHold(c, i, j);
         c.Carrier[j] = -1;
         u.Flags[j] &= ~UnitFlags.Carried;
