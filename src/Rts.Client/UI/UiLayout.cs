@@ -102,6 +102,14 @@ public static class UiLayout
                         _ => throw new ArgumentException("--hud band: on or off, got " + val),
                     };
                     break;
+                case "palette":
+                    s.TeamPalette = val switch
+                    {
+                        "lobby" => TeamPalette.Lobby,
+                        "cvd" or "colourblind" or "colorblind" => TeamPalette.ColourBlind,
+                        _ => throw new ArgumentException("--hud palette: lobby or cvd, got " + val),
+                    };
+                    break;
                 case "hide":
                     var hide = HudHide.None;
                     foreach (var p in val.Split('+', StringSplitOptions.RemoveEmptyEntries))

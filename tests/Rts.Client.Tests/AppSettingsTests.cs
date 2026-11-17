@@ -34,7 +34,7 @@ public class AppSettingsTests
         RangeRings = false, // (10b-2)
         PostFxQuality = 1, RenderScale = 0.75f, // (V1)
         VoiceOn = false, VoiceVolume = 0.4f, // (11b-1)
-        HudLayout = 2, HudCentreBand = true, HudHide = 5, // (I5)
+        HudLayout = 2, HudCentreBand = true, HudHide = 5, TeamPalette = 1, // (I5)
     };
 
     [Fact]
@@ -113,9 +113,10 @@ public class AppSettingsTests
             Assert.Equal(1.2f, n.PanSpeed);
             Assert.Equal(1f, n.ZoomSpeed);
 
-            var hud = new AppSettings { HudLayout = 9, HudHide = 0xFF }.Normalize(); // (I5)
+            var hud = new AppSettings { HudLayout = 9, HudHide = 0xFF, TeamPalette = 5 }.Normalize(); // (I5)
             Assert.Equal(0, hud.HudLayout);
             Assert.Equal(7, hud.HudHide);
+            Assert.Equal(0, hud.TeamPalette);
         }
         finally { Cleanup(path); }
     }

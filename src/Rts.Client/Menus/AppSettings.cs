@@ -75,6 +75,8 @@ public sealed class AppSettings
     public bool HudCentreBand { get; set; }
     /// <summary>(I5) Hidden HUD panels, <see cref="UI.HudHide"/> flags.</summary>
     public int HudHide { get; set; }
+    /// <summary>(I5) Team colours: <see cref="UI.TeamPalette.Lobby"/> (0) or <see cref="UI.TeamPalette.ColourBlind"/> (1).</summary>
+    public int TeamPalette { get; set; }
 
     /// <summary>The settings in use (loaded at startup).</summary>
     public static AppSettings Current { get; private set; } = new();
@@ -146,6 +148,7 @@ public sealed class AppSettings
         MinimapZoom = UI.MinimapView.ClampZoom(Clamp(MinimapZoom, 1f, UI.MinimapView.MaxZoom, d.MinimapZoom));
         HudLayout = Enum.IsDefined((UI.HudLayout)HudLayout) ? HudLayout : d.HudLayout; // (I5)
         HudHide &= (int)(UI.HudHide.Minimap | UI.HudHide.Info | UI.HudHide.Idle);
+        TeamPalette = TeamPalette is UI.TeamPalette.Lobby or UI.TeamPalette.ColourBlind ? TeamPalette : d.TeamPalette;
         return this;
     }
 

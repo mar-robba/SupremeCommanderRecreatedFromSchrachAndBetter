@@ -99,7 +99,7 @@ public sealed partial class GameSession : IDisposable
         {
             Db = db, Terrain = terrain, Runner = Runner, Snapshots = _interp, Camera = _camera,
             TerrainRenderer = _terrainR, Feedback = new FeedbackMarkers(), LocalArmy = localArmy,
-            ArmyColors = sim.World.Armies.Select(a => ColorUtil.FromRgba(a.Color)).ToArray(),
+            ArmyColors = sim.World.Armies.Select((a, i) => UI.TeamPalette.ArmyColor(Menus.AppSettings.Current.TeamPalette, i, ColorUtil.FromRgba(a.Color))).ToArray(), // (I5)
             ReadOnly = replay != null,
         };
         UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin
