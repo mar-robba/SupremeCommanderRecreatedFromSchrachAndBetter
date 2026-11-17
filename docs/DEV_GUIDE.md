@@ -123,6 +123,32 @@ Things learned while building the project that are not about how a system works 
 - (11a-1) Changing pathing changes AI games: fixed-seed AI tests are knife-edge (one ACU step changes a T2 time by
   minutes). Measure stalls of builders before blaming the change; move to a seed that passes and say why in the test.
 
+Recurring kinds of bug from LESSONS.org (E14; the Italian title of each entry in brackets):
+- **One question, one function.** A rule asked by two systems lives in one function both call: whether a unit fits is
+  `PathService.Fits` for the path search, the movement step and teleport landing; whether a save's blueprints match is
+  `SaveGame.BlueprintMismatch` for the loader and the menus. A test hook with its own copy of a dispatch drifts too
+  (`UnitModels.CybranMeshStats` vs `UnitModels.Build`). ["L'ingombro era controllato con due regole diverse", "Il
+  client ripeteva la regola del caricatore sui blueprint", "Un aggancio di test con una sua copia dello smistamento
+  dei modelli"]
+- **A blueprint field must be read by code**: a field set in JSON that nothing reads looks like a working setting.
+  `BlueprintFieldUseTests` fails on one; a field read only outside C# goes in its `ReadElsewhere` list with the
+  reader. ["Un valore nei blueprint che nessun codice leggeva"]
+- **A name written as text needs a test that resolves it** (type / field names in tables, section names in docs): a
+  wrong name does nothing and nobody notices. `BlueprintDerivedStateNamesStillExist` and `arch.py check` do this.
+  ["Nomi di campi scritti a mano e mai controllati", "La descrizione dell'architettura si allontanava dal codice"]
+- **What is computed from blueprints is not game state**: a cache built from the db is rebuilt, never trusted from a
+  save; if it is saved, list it in `Derived` / `DerivedTables` / `PerBlueprint` (section "How to change a saved
+  type"). ["Dati calcolati dai blueprint salvati come stato della partita"]
+- **State hidden in a stream** (type tables, counters, sequence numbers) goes in the area's contract: whoever adds an
+  entry in the middle of the stream (a late joiner, a reload) only finds it by reading the encoder. ["Codificatori
+  dei turni con stato per flusso e un buffer che lasciava passare avanti le espulsioni"]
+- **A field-by-field copy forgets new fields**: a new `ClientOptions` field that games started from the menus or the
+  network need is copied in `AppHost.MenuGameOptions` too (it happened twice; no test catches it yet). ["Le opzioni
+  copiate campo per campo perdono quelle nuove"]
+- **The shipped map pack is not what `mapexport --pack` writes today** (the generator's math changed after it was
+  written): do not re-export `data/maps` without a reason, it changes the map hashes and refuses saves and replays
+  made on those maps. ["Il pacchetto di mappe non si rigenera più uguale"]
+
 ## Where new code goes (the hot shared files are split, E14)
 Add lines to the small partial file of your area, not to the main file, so two agents rarely touch the same file.
 - **A snapshot field** (architecture/core.md "Snapshot"): the field and its view struct go in the `SimSnapshot.<Area>.cs`
@@ -193,6 +219,9 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 - (9b-2) Unit meshes are not drawn beyond camera distance 260 (`IconRenderer.HideMeshDistance`; icons only), so the
   unit LOD changes nothing in a full-map view: measure it at cameras 110-200. Its switch is in pixels, so the switch
   distance grows with the window height (~106 u for a tank at 540p).
+- Measure client allocations with a big selection too (`--select "everything@500"`): the selection panel once
+  allocated ~180 KB per frame with 500 units selected, unseen because the checks ran with nothing selected. ["Il
+  pannello delle unità allocava memoria a ogni frame"]
 - `--frames N` ends a run only together with `--screenshot` (perf runs: `--perf-log --screenshot x.png --frames 900`).
 - Adding an `AppSettings` property breaks `AppSettingsTests` until its non-default test data gets a value for it.
 - Terrain self-shadow bake: the march's first sample must be about a cell away (`FirstStep` 0.75) and the soft edge

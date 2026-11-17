@@ -126,4 +126,5 @@ numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
 - Determinism: `SimulationIsDeterministicAcrossThreadCounts` (`CoreTests`), `CrossOsDeterminismTests`,
   `DeterministicMathTests`.
 - Scale: `ScalePerfTests` (warm-up isolation), `MapScaleTests` (fair big maps).
-- Data: `BlueprintLinkTests` (`BuiltBy` / `UpgradesTo` links); snapshot effects: `SnapshotFxTests`.
+- Data: `BlueprintLinkTests` (`BuiltBy` / `UpgradesTo` links), `BlueprintFieldUseTests` (every blueprint field is
+  read by some code); snapshot effects: `SnapshotFxTests`.
