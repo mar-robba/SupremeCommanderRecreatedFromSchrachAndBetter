@@ -29,7 +29,7 @@ public sealed partial class ClientOptions
             if (a is not ("--size" or "--novsync" or "--menu" or "--setup" or "--settings" or "--autostart" or "--flow-test"
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
-                or "--terrain-shadows" or "--unit-lod" or "--sun-elevation" or "--minimap"
+                or "--terrain-shadows" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud"
                 or "--bind" or "--keys-capture")) gameArg = true;
             switch (a)
             {
@@ -101,6 +101,7 @@ public sealed partial class ClientOptions
                 case "--unit-lod": Rendering.UnitRenderer.LodCli = Rendering.UnitLod.ParseCli(Next()); break; // on|off|PIXELS
                 case "--sun-elevation": Rendering.TerrainRenderer.SetSunElevation(float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture)); break;
                 case "--minimap": UI.MinimapView.ApplySpec(new AppSettings(), Menus.GraphicsSettings.MinimapCli = Next()); break; // validated here, applied at startup
+                case "--hud": UI.UiLayout.ApplySpec(new AppSettings(), Menus.GraphicsSettings.HudCli = Next()); break; // (I5) same
                 case "--nofog": o.NoFog = true; break;
                 case "--sandbox": o.Sandbox = true; break;
                 case "--exec": o.Exec = Next(); o.Sandbox = true; break;

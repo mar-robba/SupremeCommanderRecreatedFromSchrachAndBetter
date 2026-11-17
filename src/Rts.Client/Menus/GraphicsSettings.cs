@@ -35,10 +35,13 @@ public static class GraphicsSettings
     /// <summary>Startup: remembers the command-line overrides, then applies everything.</summary>
     /// <summary>(9b-2) CLI <c>--minimap SPEC</c> (<see cref="MinimapView.ApplySpec"/>), applied to the settings at startup.</summary>
     public static string? MinimapCli;
+    /// <summary>(I5) CLI <c>--hud SPEC</c> (<see cref="UiLayout.ApplySpec"/>), applied to the settings at startup.</summary>
+    public static string? HudCli;
 
     public static void Init(AppSettings s, ClientOptions opt)
     {
         if (MinimapCli != null) MinimapView.ApplySpec(s, MinimapCli);
+        if (HudCli != null) UiLayout.ApplySpec(s, HudCli);
         _cliLod = TerrainRenderer.ForceLod;
         _cliNoVsync = opt.NoVsync;
         _captured = true;

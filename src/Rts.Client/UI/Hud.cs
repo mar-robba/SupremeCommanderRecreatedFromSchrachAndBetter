@@ -37,6 +37,7 @@ public sealed class Hud : IDisposable
     private enum BuildKind { None, Engineer, Factory, Upgrade }
     private BuildKind _buildKind;
     private Rectangle _top, _mini, _infoR, _ordersR, _buildR, _dialogR, _helpR;
+    private HudRects _rects; // (I5) this frame's UiLayout
     private bool _showSelectionPanels;
     private int _frame, _preFrame = -1, _dialogFrames;
 
@@ -110,28 +111,33 @@ public sealed class Hud : IDisposable
     {
         Ui.BeginFrame();
         var snap = _ctx.Snapshots.Current;
-        float H = Ui.P(172), m = Ui.P(4), gap = Ui.P(5);
-        _top = new Rectangle(0, 0, Ui.Sw, Ui.P(30));
-        float y = Ui.Sh - H - m;
-        _mini = MinimapView.Panel(m, Ui.Sh - m, H, Menus.AppSettings.Current.MinimapSize); // (9b-2) resizable, grows upwards
-
         _showSelectionPanels = false;
         foreach (var h in _sel.Selected)
             if (snap.TryGetUnit(h.Index, h.Generation, out _)) { _showSelectionPanels = true; break; }
+        bool act = _showSelectionPanels && !_ctx.ReadOnly; // replays: info only, no orders / build / factory panels
 
-        _infoR = new Rectangle(_mini.X + _mini.Width + gap, y, Ui.P(272), H);
-        _ordersR = new Rectangle(_infoR.X + _infoR.Width + gap, y, _showSelectionPanels && !_ctx.ReadOnly ? _orders.Refresh(snap) : OrdersPanel.Width, H);
-        float bx = _ordersR.X + _ordersR.Width + gap;
-        float avail = Ui.Sw - m - bx;
+        // (I5) Every rectangle from the one pure layout (settings "HUD layout", centre band, hidden panels).
+        _rects = UiLayout.Compute(HudInput(_showSelectionPanels, act ? _orders.Refresh(snap) : OrdersPanel.Width, EnhancementPanel.Height));
+        (_top, _mini, _infoR, _ordersR) = (_rects.Top, _rects.Minimap, _rects.Info, _rects.Orders);
+        var slot = _rects.Build;
+        Rectangle Fit(float desired) => new(slot.X, slot.Y, MathF.Round(MathF.Min(slot.Width, desired)), slot.Height);
         _buildKind = BuildKind.None;
-        if (_showSelectionPanels && avail > Ui.P(120) && !_ctx.ReadOnly) // replays: no build/factory panels
+        if (act && slot.Width > 0)
         {
-            if (_build.Refresh(snap)) { _buildKind = BuildKind.Engineer; _buildR = new Rectangle(bx, y, MathF.Round(MathF.Min(avail, _build.DesiredWidth())), H); }
-            else if (_factory.Refresh(snap)) { _buildKind = BuildKind.Factory; _buildR = new Rectangle(bx, y, MathF.Round(MathF.Min(avail, _factory.DesiredWidth())), H); }
-            else if (_upgrade.Refresh(snap)) { _buildKind = BuildKind.Upgrade; _buildR = new Rectangle(bx, y, MathF.Round(MathF.Min(avail, _upgrade.DesiredWidth())), H); }
+            if (_build.Refresh(snap)) { _buildKind = BuildKind.Engineer; _buildR = Fit(_build.DesiredWidth()); }
+            else if (_factory.Refresh(snap)) { _buildKind = BuildKind.Factory; _buildR = Fit(_factory.DesiredWidth()); }
+            else if (_upgrade.Refresh(snap)) { _buildKind = BuildKind.Upgrade; _buildR = Fit(_upgrade.DesiredWidth()); }
         }
-        _enh.Layout(snap, _showSelectionPanels && !_ctx.ReadOnly, bx, y - gap, Ui.Sw - m); // enhancement strip above the build panel
-        _idle.Layout(snap, _mini, gap);
+        _enh.Layout(snap, act, _rects.Enh, _rects.EnhX); // enhancement strip above the build panel
+        _idle.Layout(snap, _rects.Idle);
+    }
+
+    /// <summary>(I5) The layout input of this frame (screen, scale, the player's HUD settings).</summary>
+    public static HudLayoutInput HudInput(bool selection, float ordersWidth, float enhHeight)
+    {
+        var st = Menus.AppSettings.Current;
+        return new HudLayoutInput(Ui.Sw, Ui.Sh, Ui.S, (HudLayout)st.HudLayout, st.HudCentreBand, (HudHide)st.HudHide,
+            st.MinimapSize, selection, ordersWidth, enhHeight);
     }
 
     /// <summary>(V1) 3D overlays (placement ghost, queued build ghosts of the selection): drawn in the scene pass,
@@ -166,13 +172,13 @@ public sealed class Hud : IDisposable
 
         DrawTopBar(snap);
         FrameProfiler.Sub("hud:topbar");
-        _minimap.Draw(_mini);
+        if (_mini.Width > 0) _minimap.Draw(_mini);
         FrameProfiler.Sub("hud:minimap");
         _idle.Draw(snap);
         FrameProfiler.Sub("hud:idle");
         if (_showSelectionPanels)
         {
-            _info.Draw(_infoR, snap);
+            if (_infoR.Width > 0) _info.Draw(_infoR, snap);
             FrameProfiler.Sub("hud:unitpanel");
             if (!_ctx.ReadOnly) _orders.Draw(_ordersR, snap);
             FrameProfiler.Sub("hud:orders");
@@ -197,7 +203,7 @@ public sealed class Hud : IDisposable
     {
         var r = _top;
         Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, new Color(26, 34, 46, 240), new Color(12, 16, 22, 235));
-        Raylib.DrawLineEx(new Vector2(0, r.Height - 1), new Vector2(r.Width, r.Height - 1), 1, Ui.PanelBorder);
+        Raylib.DrawLineEx(new Vector2(r.X, r.Height - 1), new Vector2(r.X + r.Width, r.Height - 1), 1, Ui.PanelBorder);
         if ((uint)_ctx.LocalArmy < (uint)snap.Armies.Length)
         {
             ResourceBar.Draw(r, snap.Armies[_ctx.LocalArmy]);
@@ -206,7 +212,7 @@ public sealed class Hud : IDisposable
 
         // Help button (far right) and stats.
         float hs = r.Height - Ui.P(8);
-        _helpR = new Rectangle(r.Width - hs - Ui.P(6), Ui.P(4), hs, hs);
+        _helpR = new Rectangle(r.X + r.Width - hs - Ui.P(6), Ui.P(4), hs, hs);
         var st = Ui.Button(_helpR, true, _help.Open);
         Ui.TextCentered("?", _helpR, Ui.F(13), Ui.TextColor, true);
         if (st.Left) _help.Toggle();

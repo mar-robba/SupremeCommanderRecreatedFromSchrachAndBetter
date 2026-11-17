@@ -28,12 +28,13 @@ public sealed class IdleButtons
     public bool Hit(System.Numerics.Vector2 m) =>
         (_engR.Width > 0 && Raylib.CheckCollisionPointRec(m, _engR)) || (_facR.Width > 0 && Raylib.CheckCollisionPointRec(m, _facR));
 
-    public void Layout(SimSnapshot snap, Rectangle mini, float gap)
+    /// <summary>(I5) <paramref name="slot"/> = the <see cref="UiLayout"/> slot of both buttons (empty = hidden).</summary>
+    public void Layout(SimSnapshot snap, Rectangle slot)
     {
         _eng.Clear();
         _fac.Clear();
         _engR = _facR = default;
-        if (_ctx.ReadOnly) return;
+        if (_ctx.ReadOnly || slot.Width <= 0) return;
         for (int k = 0; k < snap.UnitCount; k++)
         {
             ref var v = ref snap.Units[k];
@@ -42,7 +43,7 @@ public sealed class IdleButtons
             if (SelectionMath.IsIdleEngineer(bp, v)) _eng.Add(v);
             else if (SelectionMath.IsIdleFactory(bp, v)) _fac.Add(v);
         }
-        float s = Ui.P(38), x = mini.X, y = mini.Y - s - gap;
+        float s = slot.Height, gap = slot.Width - 2 * s, x = slot.X, y = slot.Y;
         if (_eng.Count > 0) { _engR = new Rectangle(x, y, s, s); x += s + gap; }
         if (_fac.Count > 0) _facR = new Rectangle(x, y, s, s);
     }

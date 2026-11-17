@@ -64,7 +64,7 @@ public sealed partial class SettingsScreen : IScreen
         _rowW = panel.Width - Ui.P(40);
         _rowH = Ui.P(30);
         _ry = panel.Y + Ui.P(20);
-        _gap = Ui.P(tab is 0 or 1 ? 9 : 14); // Graphics has 8 rows, Audio 7 (11b-1)
+        _gap = Ui.P(tab is 0 or 1 or 2 ? 9 : 14); // Graphics has 8 rows, Audio 7 (11b-1), Gameplay 8 (I5)
 
         switch (tab)
         {
@@ -240,6 +240,30 @@ public sealed partial class SettingsScreen : IScreen
         Row("Range rings", "Weapon, radar, sonar, omni, shield and stealth rings around the\nselected units (hold Shift: also allied structures). Key I toggles.");
         bool rr = ToggleControl(_s.RangeRings);
         if (rr != _s.RangeRings) { _s.RangeRings = rr; Changed(); }
+        NextRow();
+
+        // (I5) HUD layout (UI/UiLayout.cs)
+        Row("HUD layout", "SupCom: minimap bottom-left, panels along the bottom.\nCompact: minimap top-left. Minimap right: minimap bottom-right.");
+        int li = MenuUi.Segmented(Ui.R(_cx, _ry, _cw, _rowH), UI.UiLayout.LayoutNames, _s.HudLayout);
+        if (li >= 0 && li != _s.HudLayout) { _s.HudLayout = li; Changed(); }
+        NextRow();
+
+        Row("HUD centre band", "On screens wider than 16:9 keep the HUD panels in a\ncentred 16:9 band instead of the screen corners.");
+        bool band = ToggleControl(_s.HudCentreBand);
+        if (band != _s.HudCentreBand) { _s.HudCentreBand = band; Changed(); }
+        NextRow();
+
+        Row("Shown panels", "Click to hide or show the minimap, the unit info panel\nand the idle engineer / factory buttons.");
+        string[] names = ["Minimap", "Unit info", "Idle buttons"];
+        float bw = MathF.Round((_cw - 2 * Ui.P(6)) / 3f);
+        for (int k = 0; k < 3; k++)
+        {
+            var br = Ui.R(_cx + k * (bw + Ui.P(6)), _ry, bw, _rowH);
+            bool shown = (_s.HudHide & (1 << k)) == 0;
+            var st = Ui.Button(br, true, shown);
+            Ui.TextCentered(names[k], br, Ui.F(12), shown ? Ui.TextColor : Ui.TextFaint);
+            if (st.Clicked) { _s.HudHide ^= 1 << k; Changed(); }
+        }
         NextRow();
     }
 

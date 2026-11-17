@@ -58,7 +58,7 @@ public static class Ui
     {
         Sw = Raylib.GetScreenWidth();
         Sh = Raylib.GetScreenHeight();
-        S = Math.Clamp(MathF.Min(Sw / 1280f, Sh / 720f), 0.75f, 2.5f) * UserScale;
+        S = UiLayout.AutoScale(Sw, Sh, UserScale);
         Mouse = Raylib.GetMousePosition();
         Shift = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
         Ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
