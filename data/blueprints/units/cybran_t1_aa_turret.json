@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_aa_turret",
+  "SupComId": "urb2104",
   "Name": "T1 Anti-Air Turret",
   "Description": "Shoots down aircraft with an electron flak gun.",
   "Tech": 1,

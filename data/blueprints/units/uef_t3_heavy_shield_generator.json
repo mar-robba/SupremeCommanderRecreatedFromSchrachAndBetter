@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_heavy_shield_generator",
+  "SupComId": "ueb4301",
   "Name": "T3 Heavy Shield Generator",
   "Description": "Large, very strong shield dome. Needs 300 energy/s.",
   "Tech": 3,

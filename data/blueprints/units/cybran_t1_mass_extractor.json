@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_mass_extractor",
+  "SupComId": "urb1103",
   "Name": "T1 Mass Extractor",
   "Description": "Extracts mass from a mass deposit.",
   "Tech": 1,

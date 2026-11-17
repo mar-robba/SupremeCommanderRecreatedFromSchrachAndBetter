@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_sam",
+  "SupComId": "urb2304",
   "Name": "T3 SAM Launcher",
   "Description": "T3 surface-to-air missile launcher: long-range homing nanodart missiles.",
   "Tech": 3,

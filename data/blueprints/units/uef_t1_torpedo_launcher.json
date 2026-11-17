@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_torpedo_launcher",
+  "SupComId": "ueb2109",
   "Name": "Tsunami Torpedo Launcher",
   "Description": "Naval defense: fires torpedoes at ships and submarines. Must be built on water.",
   "Tech": 1,

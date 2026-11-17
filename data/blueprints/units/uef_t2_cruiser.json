@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_cruiser",
+  "SupComId": "ues0202",
   "Name": "Governor Cruiser",
   "Description": "T2 cruiser: long-range cruise missiles, strong anti-air missiles, wide radar.",
   "Tech": 2,

@@ -1,5 +1,6 @@
 {
   "Id": "cybran_commander",
+  "SupComId": "url0001",
   "Name": "Cybran Armored Command Unit",
   "Description": "Commander. Builds the base; if it dies you lose. Disintegrator laser; stealth and cloak enhancements.",
   "Tech": 1,

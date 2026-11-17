@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_engineer",
+  "SupComId": "uel0309",
   "Name": "T3 Engineer",
   "Description": "Builds T1, T2 and T3 structures. Heavy build power.",
   "Tech": 3,

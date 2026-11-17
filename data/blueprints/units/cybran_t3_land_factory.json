@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_land_factory",
+  "SupComId": "urb0301",
   "Name": "T3 Land Factory",
   "Description": "Builds T1, T2 and T3 land units. Upgrade of the T2 land factory.",
   "Tech": 3,

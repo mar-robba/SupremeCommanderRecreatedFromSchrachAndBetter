@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_heavy_gunship",
+  "SupComId": "uea0305",
   "Name": "Broadsword",
   "Description": "T3 heavy gunship (Forged Alliance): slow and tough, hovers over ground targets with a heavy plasma cannon; a light flak gun against aircraft.",
   "Tech": 3,

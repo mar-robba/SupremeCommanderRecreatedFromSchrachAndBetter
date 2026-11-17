@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_power_generator",
+  "SupComId": "ueb1201",
   "Name": "T2 Power Generator",
   "Description": "Produces 500 energy/s.",
   "Tech": 2,

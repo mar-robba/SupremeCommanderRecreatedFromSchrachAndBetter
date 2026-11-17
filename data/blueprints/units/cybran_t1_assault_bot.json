@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_assault_bot",
+  "SupComId": "url0107",
   "Name": "Mantis",
   "Description": "T1 assault bot: pulse laser, quicker than tanks.",
   "Tech": 1,

@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_frigate",
+  "SupComId": "urs0103",
   "Name": "Trident Frigate",
   "Description": "T1 frigate: proton cannon and nanodart anti-air, radar and sonar. Can't hit submarines.",
   "Tech": 1,

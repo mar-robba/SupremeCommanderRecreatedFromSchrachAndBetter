@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_artillery",
+  "SupComId": "url0103",
   "Name": "Medusa",
   "Description": "T1 mobile light artillery; its EMP shells stun T1 units for 1 s.",
   "Tech": 1,

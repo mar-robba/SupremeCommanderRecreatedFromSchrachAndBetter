@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_mobile_missile",
+  "SupComId": "uel0111",
   "Name": "Brimstone",
   "Description": "T2 mobile missile launcher: long-range homing missiles against structures.",
   "Tech": 2,

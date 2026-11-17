@@ -1,5 +1,6 @@
 {
   "Id": "cybran_x_soul_ripper",
+  "SupComId": "ura0401",
   "Name": "Soul Ripper",
   "Description": "Experimental gunship: hovers over its targets with heavy electron bolters and iridium rocket packs, plus anti-air. Crashes with a blast.",
   "Tech": 4,

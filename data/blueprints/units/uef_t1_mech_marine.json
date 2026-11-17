@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_mech_marine",
+  "SupComId": "uel0106",
   "Name": "Mech Marine",
   "Description": "T1 light assault bot: cheap, fast raider with a riot gun.",
   "Tech": 1,

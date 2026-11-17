@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_armored_assault_bot",
+  "SupComId": "xrl0305",
   "Name": "Brick",
   "Description": "T3 armored assault bot (Forged Alliance): slow and very tough, heavy pulse laser; amphibious, walks on the seabed, where it fires torpedoes instead.",
   "Tech": 3,

@@ -1,5 +1,6 @@
 {
   "Id": "cybran_x_scathis",
+  "SupComId": "url0401",
   "Name": "Scathis",
   "Description": "Experimental mobile rapid-fire artillery: very long range (750), inaccurate, devastating shells. Slow; needs intel on targets.",
   "Tech": 4,

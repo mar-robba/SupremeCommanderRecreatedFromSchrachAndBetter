@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_naval_factory",
+  "SupComId": "urb0203",
   "Name": "T2 Naval Factory",
   "Description": "Builds T1-T2 ships: destroyers and cruisers. Upgrade of the T1 naval factory.",
   "Tech": 2,

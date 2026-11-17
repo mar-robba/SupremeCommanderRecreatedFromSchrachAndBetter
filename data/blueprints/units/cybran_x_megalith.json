@@ -1,5 +1,6 @@
 {
   "Id": "cybran_x_megalith",
+  "SupComId": "xrl0403",
   "Name": "Megalith",
   "Description": "Experimental megabot (Forged Alliance): two long-range proton cannons, anti-air, torpedoes under water; walks on the seabed and builds land units while moving. Crushes small units.",
   "Tech": 4,

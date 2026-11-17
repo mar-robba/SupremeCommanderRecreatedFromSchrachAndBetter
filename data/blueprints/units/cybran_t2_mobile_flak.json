@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_mobile_flak",
+  "SupComId": "url0205",
   "Name": "Banger",
   "Description": "T2 mobile flak: area anti-air.",
   "Tech": 2,

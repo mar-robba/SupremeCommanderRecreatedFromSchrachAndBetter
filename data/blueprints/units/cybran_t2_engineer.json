@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_engineer",
+  "SupComId": "url0208",
   "Name": "T2 Engineer",
   "Description": "Builds T1 and T2 structures; faster and tougher than the T1 engineer.",
   "Tech": 2,

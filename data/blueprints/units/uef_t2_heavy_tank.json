@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_heavy_tank",
+  "SupComId": "uel0202",
   "Name": "Pillar",
   "Description": "T2 heavy tank: twin gauss cannons, heavy armor.",
   "Tech": 2,

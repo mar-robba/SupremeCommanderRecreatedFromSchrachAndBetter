@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_shield_ed3",
+  "SupComId": "urb4205",
   "Name": "ED3 Shield Generator",
   "Description": "Shield dome (radius 16, 6000 HP). Upgrade of the ED2; upgrades to ED4. Needs 200 energy/s.",
   "Tech": 2,

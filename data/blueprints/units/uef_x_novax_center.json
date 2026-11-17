@@ -1,5 +1,6 @@
 {
   "Id": "uef_x_novax_center",
+  "SupComId": "xeb2402",
   "Name": "Novax Center",
   "Description": "Experimental satellite center: builds and launches one orbital Novax satellite, which no weapon can reach; when the satellite dies it builds the next one, when the center dies its satellite falls.",
   "Tech": 4,

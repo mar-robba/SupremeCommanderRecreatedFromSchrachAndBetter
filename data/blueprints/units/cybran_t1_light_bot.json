@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_light_bot",
+  "SupComId": "url0106",
   "Name": "Hunter",
   "Description": "T1 light assault bot: cheap, fast raider with a pulse laser.",
   "Tech": 1,

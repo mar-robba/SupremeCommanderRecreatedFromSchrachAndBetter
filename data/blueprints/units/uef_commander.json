@@ -1,5 +1,6 @@
 {
   "Id": "uef_commander",
+  "SupComId": "uel0001",
   "Name": "Armored Command Unit",
   "Description": "Commander. Builds the base; if it dies you lose.",
   "Tech": 1,

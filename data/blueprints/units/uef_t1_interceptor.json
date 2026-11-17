@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_interceptor",
+  "SupComId": "uea0102",
   "Name": "Cyclone",
   "Description": "T1 interceptor (air superiority).",
   "Tech": 1,

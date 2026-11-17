@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_sub",
+  "SupComId": "ues0203",
   "Name": "Tigershark Attack Submarine",
   "Description": "T1 submarine: torpedoes against ships and subs. Submerged: only sonar can find it.",
   "Tech": 1,

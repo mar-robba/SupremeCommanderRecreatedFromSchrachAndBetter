@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_point_defense",
+  "SupComId": "urb2301",
   "Name": "Cerberus",
   "Description": "T2 point defense: triple electron bolter, outranges T1 units.",
   "Tech": 2,

@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_strategic_missile_launcher",
+  "SupComId": "urb2305",
   "Name": "Liberator",
   "Description": "Strategic missile launcher (nuke silo). Each missile takes 3 minutes and a huge amount of energy; it can strike anywhere on the map. Only anti-nukes stop it.",
   "Tech": 3,

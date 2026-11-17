@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_tactical_missile_defense",
+  "SupComId": "ueb4201",
   "Name": "T2 Tactical Missile Defense",
   "Description": "Shoots down enemy tactical missiles within 30 (one every 2 s).",
   "Tech": 2,

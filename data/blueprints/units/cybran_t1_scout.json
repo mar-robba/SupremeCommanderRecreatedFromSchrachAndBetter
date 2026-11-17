@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_scout",
+  "SupComId": "url0101",
   "Name": "Mole",
   "Description": "Fast land scout with long vision and a light laser.",
   "Tech": 1,

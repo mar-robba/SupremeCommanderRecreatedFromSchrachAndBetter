@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_mass_storage",
+  "SupComId": "ueb1106",
   "Name": "Mass Storage",
   "Description": "Stores 500 mass.",
   "Tech": 1,

@@ -1,5 +1,6 @@
 {
   "Id": "uef_x_fatboy",
+  "SupComId": "uel0401",
   "Name": "Fatboy",
   "Description": "Experimental mobile factory: builds T1-T3 land units while moving, personal bubble shield, heavy cannons and flak. Crushes small units.",
   "Tech": 4,

@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_mass_extractor",
+  "SupComId": "ueb1202",
   "Name": "T2 Mass Extractor",
   "Description": "Extracts 6 mass/s from a mass deposit. Upgrade of the T1 extractor.",
   "Tech": 2,

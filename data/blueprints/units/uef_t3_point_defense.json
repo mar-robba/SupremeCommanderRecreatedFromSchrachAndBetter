@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_point_defense",
+  "SupComId": "xeb2306",
   "Name": "Ravager",
   "Description": "T3 point defense: rapid-fire heavy gatling cannon.",
   "Tech": 3,

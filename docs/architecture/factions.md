@@ -124,3 +124,16 @@ build them. Tests: `MissingUnitsRosterTests` (roles, reachable from the commande
 The other parts of that section are in their areas: strategic missile subs in [strategic.md](strategic.md), the Cybran
 carrier in [transport.md](transport.md), the Salem on land in [naval.md](naval.md), walls in [combat.md](combat.md),
 models in [rendering.md](rendering.md).
+
+## Reference sheet (`UnitBlueprint.SupComId`, `docs/balance/`)
+
+Owner decision 2026-11-16: the FAF balance version 3810 is the baseline of every unit stat ([docs/balance/README.md](../balance/README.md)).
+- `UnitBlueprint.SupComId` (JSON `"SupComId"`, `string?`): the SupCom unit id of the counterpart (e.g. `"uel0201"`),
+  a row of `docs/balance/reference-faf3810.csv`; null = a unit of our own design. Data only: the sim, AI and client
+  never read it. Enhancement variants (ids with `+`, built at load) share the base unit's id.
+- `docs/balance/role-classes.csv` maps every faction role to a class (land_direct, air_ground, ...): a new role needs a
+  row there (a role without one is in no class, so the band and dominance checks skip it).
+- `tests/Rts.Sim.Tests/BalanceSheetTests.cs`: every blueprint has a `Description`; every `SupComId` is a row of the
+  sheet of the blueprint's own faction, unique per faction (variants aside); every armed unit's cost efficiency mass / (HP × DPS)^0.5 lies within ×/÷1.35 of the FAF
+  median of its (class, tech), and no unit is dominated in its class, except the rows of the README's "Exceptions"
+  table (a stale row fails too); the drift from FAF is printed. Tools: [tools.md](tools.md) "Balance scripts".

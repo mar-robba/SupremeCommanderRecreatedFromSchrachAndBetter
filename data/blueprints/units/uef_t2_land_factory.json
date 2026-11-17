@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_land_factory",
+  "SupComId": "ueb0201",
   "Name": "T2 Land Factory",
   "Description": "Builds T1 and T2 land units. Upgrade of the T1 land factory.",
   "Tech": 2,

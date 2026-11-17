@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_engineering_station",
+  "SupComId": "xeb0204",
   "Name": "Kennel (T3)",
   "Description": "T3 engineering station: twice the drone build power of the T2 Kennel, in a wider radius.",
   "Tech": 3,

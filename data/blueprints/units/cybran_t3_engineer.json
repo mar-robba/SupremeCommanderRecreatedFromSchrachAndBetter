@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_engineer",
+  "SupComId": "url0309",
   "Name": "T3 Engineer",
   "Description": "Builds T1, T2 and T3 structures and experimentals. Heavy build power.",
   "Tech": 3,
