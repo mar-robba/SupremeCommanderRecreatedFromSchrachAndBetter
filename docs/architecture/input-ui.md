@@ -168,7 +168,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   Who calls `Use`: `GameSession` (the local army's `Army.Faction`; observers = default), `SkirmishSetupScreen.Frame`
   (the human slot's faction), `AppHost` (`--faction`, until a setup screen picks one). UEF = steel blue / white
   brackets, Cybran = red on black, angular.
-- Team colours: `UI/TeamPalette` (pure, `TeamPaletteTests`): `ArmyColor(palette, army, lobbyColour)` = the lobby colour
+- Team colours: `UI/TeamPalette` (pure, `TeamPaletteTests`): `ArmyColor(palette, army, lobby)` = the lobby colour
   (`Lobby`) or army i's colour of an Okabe-Ito palette of 8 (`ColourBlind`, black → light grey); `MarkOf(army, team)` =
   the minimap dot shape (`DotMark`: allies share one). The test asserts a minimum pairwise CIE Lab ΔE76 of 12 for normal
   vision and under simulated deuteranopia / protanopia (Machado 2009, severity 1, linear sRGB): measured 26.4 / 14.6 /
