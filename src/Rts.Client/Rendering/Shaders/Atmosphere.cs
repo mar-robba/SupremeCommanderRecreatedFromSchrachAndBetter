@@ -40,5 +40,6 @@ public static class Atmosphere
         p.Set("fogRange", FogRange);
         p.Set("camPos", f.CamPos);
         p.Set("time", Time);
+        p.Set("emissive", PostFx.EmissiveNow);
     }
 }

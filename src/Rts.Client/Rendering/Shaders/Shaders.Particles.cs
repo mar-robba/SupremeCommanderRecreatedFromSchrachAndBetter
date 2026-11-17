@@ -88,7 +88,7 @@ public static unsafe partial class Shaders
             vec3 col = fragColor.rgb;
             if (shape == 0) {            // soft glow with hot core
                 a = max(0.0, 1.0 - r); a *= a;
-                col = mix(col, vec3(1.0), smoothstep(0.55, 0.0, r) * 0.6);
+                col = mix(col, vec3(emis()), smoothstep(0.55, 0.0, r) * 0.6);
             } else if (shape == 1) {     // smoke puff
                 float nz = vnoise(p * 2.3 + seed * 17.0) * 0.6 + vnoise(p * 5.0 - seed * 7.0) * 0.4;
                 a = smoothstep(1.0, 0.3, r + (nz - 0.5) * 0.55);
@@ -100,7 +100,7 @@ public static unsafe partial class Shaders
                 float body = (1.0 - smoothstep(0.0, 1.0, x)) * smoothstep(1.0, 0.55, abs(p.y));
                 float head = smoothstep(-0.2, 1.0, p.y);
                 a = body * (0.35 + 0.65 * head);
-                col = mix(col, vec3(1.0), (1.0 - smoothstep(0.0, 0.35, x)) * 0.6 * head);
+                col = mix(col, vec3(emis()), (1.0 - smoothstep(0.0, 0.35, x)) * 0.6 * head);
             } else if (shape == 4) {     // solid disk
                 a = smoothstep(1.0, 0.8, r);
             } else if (shape == 5) {     // scorch decal
@@ -110,7 +110,7 @@ public static unsafe partial class Shaders
             } else if (shape == 6) {     // fireball: noisy hot blob
                 float nz = vnoise(p * 3.0 + seed * 13.0 + time * 1.5);
                 a = smoothstep(1.0, 0.35, r + (nz - 0.5) * 0.5);
-                col = mix(col, vec3(1.0, 0.95, 0.8), smoothstep(0.6, 0.0, r + (nz - 0.5) * 0.3) * 0.8);
+                col = mix(col, vec3(1.0, 0.95, 0.8) * emis(), smoothstep(0.6, 0.0, r + (nz - 0.5) * 0.3) * 0.8);
             } else {                     // soft square (debris chunk)
                 vec2 q = abs(p);
                 a = smoothstep(1.0, 0.7, max(q.x, q.y));

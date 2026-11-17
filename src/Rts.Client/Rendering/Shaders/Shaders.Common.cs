@@ -17,6 +17,8 @@ public static unsafe partial class Shaders
         uniform vec2 fogRange;
         uniform vec3 camPos;
         uniform float time;
+        uniform float emissive; // (V1) PostFx.Emissive under the HDR pipeline, unset / off = 1
+        float emis() { return max(emissive, 1.0); }
 
         vec3 applyFog(vec3 c, vec3 wpos) {
             float d = length(wpos - camPos);

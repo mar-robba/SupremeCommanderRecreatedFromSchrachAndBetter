@@ -156,6 +156,7 @@ public sealed partial class EffectsRenderer : IDisposable
 
         var sp = Shaders.Particle;
         sp.Set("time", Atmosphere.Time);
+        sp.Set("emissive", PostFx.EmissiveNow);
         Rlgl.DrawRenderBatchActive();
         Rlgl.DisableBackfaceCulling();
         Rlgl.DisableDepthMask();

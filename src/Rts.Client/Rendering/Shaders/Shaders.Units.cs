@@ -65,7 +65,7 @@ public static unsafe partial class Shaders
             vec3 amb = mix(groundAmb, skyAmb, n.y * 0.5 + 0.5);
             float rim = pow(1.0 - max(dot(n, V), 0.0), 4.0) * 0.4;
             vec3 c = albedo * (amb * 0.95 + sunColor * ndl * mix(0.3, 0.95, sh)) + sunColor * spec + rim * skyAmb * 0.5;
-            c = mix(c, vColor.rgb * 1.6, glow);
+            c = mix(c, vColor.rgb * (1.6 * emis()), glow);
             c = applyFogOfWar(c, vWorld.xz);
             c = applyFog(c, vWorld);
             finalColor = vec4(c, 1.0);

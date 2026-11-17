@@ -21,6 +21,10 @@ public sealed unsafe class PostFx
     // Switches (GraphicsSettings, static, live). The CLI values win for the run (GraphicsSettings.Apply).
     public static bool Enabled = true, Bloom = true, Grading = true, Msaa = true, Fxaa = true, Fp16;
     public static float RenderScale = 1f, BloomStrength = 0.09f, BloomThreshold = 1.0f, Sharpen = 0.35f;
+    /// <summary>Gain on emissive colours (unit glow strips, particle hot cores) while the scene target is bound: they go
+    /// above 1 and feed the bloom. 1 on the old path, so Low looks exactly as before.</summary>
+    public static float Emissive = 1.6f;
+    public static float EmissiveNow => Active ? Emissive : 1f;
     /// <summary>CLI <c>--postfx SPEC</c> (<see cref="PostFxMath.ParseSpec"/>) and <c>--render-scale X</c>: win for the run.</summary>
     public static string? SpecCli;
     public static float RenderScaleCli;
