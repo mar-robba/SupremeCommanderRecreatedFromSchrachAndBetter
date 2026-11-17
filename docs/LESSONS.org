@@ -496,6 +496,15 @@ e ogni scopo.
   brutale, dieselpunk") con una o due bozze veloci; il dettaglio fine viene dalle immagini sulle superfici, non da
   centinaia di pezzi.
 
+** Colori fissati una volta che nessuna opzione può cambiare
+- Errore: (I5) i colori dell'interfaccia erano campi ~static readonly~ di ~Ui~, quindi nessuna skin di fazione poteva
+  cambiarli; e i colori delle armate venivano calcolati una volta all'avvio della partita, quindi l'opzione della
+  tavolozza per daltonici non poteva valere in partita.
+- Soluzione: i colori di ~Ui~ sono proprietà che leggono ~UiSkin.Current~ (b678eeb); ~LobbyArmyColors~ conserva i
+  colori della lobby e ~SyncTeamPalette~ ricostruisce quelli delle armate quando l'opzione cambia (bdaa0c6).
+  Lezione: un valore che un'opzione o un tema può cambiare non si congela in una costante né si calcola una volta
+  sola: si legge da una sorgente unica, e si tiene l'originale da cui ricalcolarlo.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
