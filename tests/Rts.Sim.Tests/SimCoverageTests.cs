@@ -218,6 +218,24 @@ public class SimCoverageTests
     }
 
     [Fact]
+    public void StructureUpgradeCountsItsTargetAsBuilt()
+    {
+        var sim = TestUtil.NewSkirmish();
+        var w = sim.World;
+        var p = EconomyTestUtil.FindSite(w, "uef_t1_land_factory", EconomyTestUtil.CommanderPos(w), 20, 60);
+        var fac = TestUtil.Spawn(sim, "uef_t1_land_factory", 0, p);
+        sim.Step();
+        int target = w.BpOf(fac.Index).UpgradesToIndex;
+        Assert.True(target >= 0);
+        w.Units.Upgrade[fac.Index] = new UpgradeState { Active = true, TargetBp = target };
+        Systems.UpgradeSystem.Complete(w, fac.Index);
+        Assert.Equal(1, Ev(w, CoverageEvent.UpgradeCompleted));
+        Assert.Equal(0, Ev(w, CoverageEvent.EnhancementCompleted));
+        Assert.Equal(1, SimCoverage.Of(w).Built[target]);
+        Assert.Equal(target, w.Units.Bp[fac.Index]);
+    }
+
+    [Fact]
     public void TeleportJumpIsCounted()
     {
         var sim = TestUtil.NewSkirmish();

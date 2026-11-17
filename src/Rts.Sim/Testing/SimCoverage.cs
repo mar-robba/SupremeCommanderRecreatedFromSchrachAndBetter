@@ -138,6 +138,15 @@ public sealed class SimCoverage
         if ((uint)bp < (uint)c.Built.Length) Interlocked.Increment(ref c.Built[bp]);
     }
 
+    /// <summary>UpgradeSystem.Complete: an enhancement or a structure upgrade finished; an upgrade also counts its target
+    /// blueprint as built (a T2 factory or mex is usually upgraded, not built).</summary>
+    public static void Upgraded(SimWorld w, bool enhancement, int targetBp)
+    {
+        var c = Of(w);
+        Interlocked.Increment(ref c.Events[(int)(enhancement ? CoverageEvent.EnhancementCompleted : CoverageEvent.UpgradeCompleted)]);
+        if (!enhancement && (uint)targetBp < (uint)c.Built.Length) Interlocked.Increment(ref c.Built[targetBp]);
+    }
+
     /// <summary>SimWorld.KillUnit: <paramref name="victim"/> died, killed by <paramref name="killer"/> (None = no unit).</summary>
     public static void Killed(SimWorld w, int victim, UnitHandle killer)
     {

@@ -25,10 +25,14 @@ Files and top-level types of this area: [index/testing.txt](index/testing.txt) (
 - `SimCoverage.Of(world)`: per-world counters in a `ConditionalWeakTable<SimWorld, SimCoverage>`, created on first
   use: `Events[CoverageEvent]`, `OrdersIssued[OrderType]` / `OrdersFinished[OrderType]`, `CommandsApplied` /
   `CommandsRefused` by command record name (CommandSystem is sequential, so these are plain dictionaries, never
-  iterated by the sim), and per blueprint index `Built` / `Kills` (the killer's blueprint) / `Died`.
+  iterated by the sim), and per blueprint index `Built` (construction finished, or a structure upgraded into it) /
+  `Kills` (the killer's blueprint) / `Died`. An issued order counts once per `IssueOrderCommand` (however many units
+  it names); a finished one counts per unit, for every order an executing system popped, also the ones the sim
+  queues itself (a released unit takes its factory's orders, a patrol leg), so finished can exceed issued.
 - Hook helpers (one line at the site): `Hit(w, event)`, `OrderIssued(w, type)`, `OrderFinished(w, queue)` (before
   the `Pop` of the system that executes the order: done or impossible; a Stop / replace is not counted),
-  `Command(w, command, applied)`, `Fired(w, WeaponKind)`, `Completed(w, bp)`, `Killed(w, victim, killer)`, and for
+  `Command(w, command, applied)`, `Fired(w, WeaponKind)`, `Completed(w, bp)`, `Upgraded(w, enhancement, targetBp)`,
+  `Killed(w, victim, killer)`, and for
   the sequential merges `Shot` (weapon kind, Overcharge, an orbital shooter = Novax), `Impact` (unit / wall / ground /
   shield / torpedo hit, nuke detonation), `Stealth(w, bits)`, `Defeated(w)` (army defeated + the victory rule).
 - `CoverageEvent` groups: construction, combat, strategic, transport, naval, intel, commander, game options, pings,

@@ -21,6 +21,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   (drift per unit / field, medians; `BalanceSheetTests` = cost bands, dominated units, the "Exceptions" list)
 - AI vs AI match (headless): `dotnet run -c Release --project tools/Rts.Bench -- ai [maxMinutes] [mapSize] [seed] [normal,hard] [threads] [players] [preset] [factions] [options]`
   (`options` = a game options spec as `--options` below, e.g. `victory=supremacy,prebuilt=on,cap=250`)
+- Mechanic coverage (architecture/testing.md): `... -- ai ... --coverage [file.json]` prints which events / orders / commands fired and which blueprints were never built;
+  gate: `... -- coverage [standard|quick] --require [--json FILE]` (fixed AI matrix, exit 1 = a key of `tools/coverage/required.txt` never fired)
 - Map files (architecture/map.md "Map files"): `dotnet run -c Release --project tools/Rts.Bench -- mapexport <out.rtsmap> <mapSize> <seed> <players> [preset] [name] [--water X] [--exact] [--desc T] [--biome B]`;
   the pack: `... -- mapexport --pack tools/maps/pack.txt data/maps`; which seeds pass the checks: `... -- mapexport --scan <size> <players> <preset> <seed0> <count>`
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
