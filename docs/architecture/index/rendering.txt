@@ -27,6 +27,8 @@ src/Rts.Client/Rendering/ParticleInstances.cs: ParticleInstance, ParticleInstanc
 src/Rts.Client/Rendering/Particles.cs: PShape, PMode{Billboard Flat Streak}, PBlend{Additive Alpha Decal}, Particle, ParticleSystem -- Particle shapes understood by the particle fragment shader.
 src/Rts.Client/Rendering/PerfLog.cs: PerfLog -- --perf-log:
 src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Frame-time statistics shown under the HUD top bar (frame time incl.
+src/Rts.Client/Rendering/PostFx.cs: PostFx -- (V1) HDR frame pipeline.
+src/Rts.Client/Rendering/PostFxMath.cs: PostFxMath -- (V1) Pure maths of the frame pipeline (no GL, tested headless):
 src/Rts.Client/Rendering/PropRenderer.Biome.cs: NatureLook, PropRenderer -- (8b-3) Per-biome look of the map props:
 src/Rts.Client/Rendering/PropRenderer.DeathFx.cs: PropRenderer -- (9b) A wreck stays hidden (falling aircraft, commanders, ships sinking in deep water) or fades in (collapsing structures, experimentals, ships in shallow water) while...
 src/Rts.Client/Rendering/PropRenderer.Nature.cs: PropRenderer -- Map props (8b):
@@ -41,6 +43,7 @@ src/Rts.Client/Rendering/Shaders/ShaderSource.cs: ShaderSource -- (V1) Tiny #inc
 src/Rts.Client/Rendering/Shaders/Shaders.Common.cs: Shaders -- GLSL 330 shader sources and lazy loaders (one partial file per area;
 src/Rts.Client/Rendering/Shaders/Shaders.Lit.cs: Shaders -- Simple directional-light shader for raylib DrawMesh.
 src/Rts.Client/Rendering/Shaders/Shaders.Particles.cs: Shaders -- Particle (quad batch and instanced) and strategic icon shaders.
+src/Rts.Client/Rendering/Shaders/Shaders.PostFx.cs: Shaders -- (V1) Frame pipeline passes of PostFx:
 src/Rts.Client/Rendering/Shaders/Shaders.Units.cs: Shaders -- Unit shaders (instanced lit, construction hologram, shadow depth).
 src/Rts.Client/Rendering/Shaders/Shaders.World.cs: Shaders -- Terrain, water and sky shaders.
 src/Rts.Client/Rendering/ShadowMap.cs: ShadowMap -- Directional sun shadow map (depth-only FBO) fitted to the ground area visible by the camera.
