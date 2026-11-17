@@ -1,8 +1,10 @@
-# Testing instruments: mechanic coverage
+# Testing instruments: mechanic coverage, fuzz player, sim invariants
 
 `src/Rts.Sim/Testing/` holds the instruments that tell whether the game's mechanics really happen in a match: the
-mechanic coverage counters (`SimCoverage`) and their report and gate (`CoverageTotals`). The bench prints and checks
-them ([tools.md](tools.md) "Mechanic coverage"); the scenario runner of Roadmap 2 A2 and the soak of A4 reuse them.
+mechanic coverage counters (`SimCoverage`) and their report and gate (`CoverageTotals`), and the robustness instruments:
+a fuzz player that sends random valid and invalid commands of every type (`FuzzPlayer`), a whole fuzz run with hash
+checks (`FuzzPlayer.Run`) and an invariant checker of a running world (`SimInvariants`). The bench prints and checks
+them ([tools.md](tools.md) "Mechanic coverage", "Fuzz"); the scenario runner of Roadmap 2 A2 and the soak of A4 reuse them.
 
 **Contracts of this area**
 - **Coverage never changes results.** The counters are never read by sim logic, are not part of `StateHash`, and are
@@ -18,6 +20,10 @@ them ([tools.md](tools.md) "Mechanic coverage"); the scenario runner of Roadmap 
   reports and the gate lists name them), hook each with one line where the mechanic does its work, add a test that
   spawns, acts and asserts the counter (`SimCoverageTests`), and list the new keys in exactly one of the gate lists.
   A new `OrderType` value or `Command` record becomes a key by itself and must be listed too.
+- **Fuzz and invariants never change results.** Nothing in the sim calls them: a run that does not use them is
+  unchanged. `SimInvariants.Check` is read-only (a fuzz run with checks every 50 ticks meets its replay's hashes).
+- **A new `Command` record gets a fuzz kind** (`FuzzPlayer.KindNames`, `Kinds`, a case in `FuzzPlayer.Commands.cs`)
+  and its shape rule in `CommandValidation` ([orders.md](orders.md) "Command validation").
 
 Files and top-level types of this area: [index/testing.txt](index/testing.txt) (generated).
 
@@ -52,6 +58,43 @@ Files and top-level types of this area: [index/testing.txt](index/testing.txt) (
   scripted scenario, A2) and `ignored.txt` (never gated, each with its reason). `CoverageListsTests` checks that
   every key of `AllKeys()` is in exactly one list and that no list names an unknown key.
 
+## Fuzz player (`FuzzPlayer.cs`, `FuzzPlayer.Commands.cs`)
+`new FuzzPlayer(army, seed, mode)`; `Next(w)` returns one command (or null), `Generate(w, n, list)` appends n. Only
+`DetRandom`, so a seed gives the same commands. Kinds 0..30 = the 31 command records (`KindNames`), weighted per mode:
+`Plausible` (own units, legal targets and blueprints, points on the map: a long game that keeps playing), `Invalid`
+(armies -1 / out of range, enemy / dead / stale (generation +-1) / free-slot / out-of-range / negative handles, empty
+or 200-long handle arrays, points NaN / Inf / off the map / 1e30, any order type for any unit (a teleport without a
+teleporter, a launch from a non-silo, an unbuildable blueprint), unknown or not installable enhancements, enum values
+out of range, waypoint edits at points no order has, counts 0 / negative / `int.MaxValue`, amounts NaN / Inf / negative), `Mixed`
+(`InvalidShare` = 30 % invalid). `ForeignArmy` = invalid commands may carry another valid army (lockstep peers only);
+`SpareCommander` keeps the commander alive (no self-destruct / give of it) so a run lasts. `PlayerLeft` only for
+armies that do not exist. `Generated[kind]` and `InvalidCount` count what was sent. The headless lockstep peer of
+the net suite sends its random commands through it (`HeadlessPeer.IssueRandom`, field `FuzzMode`, default Plausible).
+
+## Fuzz run (`FuzzPlayer.Run.cs`)
+`FuzzPlayer.Run(db, seed, ticks, players, map, mode, onCheck)`: a skirmish without AI, one fuzz player per army
+sending 2 commands a tick, recorded by a `ReplayRecorder` like a game. Every 50 ticks `SimInvariants.Check`; at two
+random ticks save → load → the same `StateHash`, and still the same 300 ticks later (the loaded copy gets the same
+commands); at the end the replay re-simulates the run and must meet every recorded hash and the final one. It stops
+at the first crash, broken check or mismatch; `RunResult.Replay` is the run so far (after a crash it ends at the
+crashing tick, so re-simulating it crashes there). Deterministic: the same arguments give the same run.
+
+## Sim invariants (`SimInvariants.cs`, `SimInvariants.Fog.cs`)
+`new SimInvariants(fogArmy).Check(w)` → `InvariantReport` {`Tick`, `Failures`, `Expected`, `Stuck`, `Ok`}, each
+`InvariantFailure(Name, Detail, Count)` names the first offender. Off by default: callers check every
+`DefaultInterval` = 50 ticks. Names: `unit.position.finite`, `unit.velocity.finite`, `unit.health.finite`,
+`unit.health.max` (≤ veterancy max health), `unit.inside.map` (air margin 40; carried units skipped),
+`unit.layer.cell` (a complete mobile surface unit has a cell its nav layer can traverse within 3x3), `handle.range`
+and `handle.generation` (stored order targets, Build's spawned unit, weapon / builder targets, factory current: None,
+or a slot in range whose generation is not in the future), `order.finite`, `queue.orders.bounded`,
+`queue.factory.bounded` (2000), `projectile.finite`, `army.resources.finite`, `army.storage.range`,
+`overlap.structures` / `overlap.ships` (centres closer than 0.5 x the sum of the radii), `fog.enemy.unit` (the
+snapshot written for `fogArmy` holds no enemy unit it cannot see; the check puts back the cosmetic effect list the
+writer drains). Expected failures (listed, never failing a run): `fog.wreck` (wrecks leak through fog until M7).
+`Stuck`: units with a Move order and no progress for 60 s (listed, not failed). The instance keeps the stuck tracking
+between checks (not saved: a test instrument).
+
 ## Tests
 `SimCoverageTests` (counters, totals, not saved / hashed, one test per hook group), `CoverageListsTests` (the gate
-lists).
+lists), `FuzzTests` (two short fuzz runs, every kind generated, the checker read-only and catching broken units, one
+regression test per command-validation fix the fuzz campaign made).
