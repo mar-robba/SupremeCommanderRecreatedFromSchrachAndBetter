@@ -486,6 +486,15 @@ e ogni scopo.
   a 11.000 e il modello si legge meglio (branch owner/fatboy-art). Lezione: un modello si giudica prima alla
   distanza di gioco, con una gerarchia di valori; si tolgono i dettagli ripetuti prima di aggiungerne altri; un
   occhio esterno sugli screenshot costa poco e trova quello che chi modella non vede più.
+- Seguito: la versione 8 così corretta è stata giudicata dal proprietario "un completo fallimento, indicibilmente
+  brutta", e una versione bianca e liscia è stata scartata subito. La critica aveva migliorato la leggibilità, non il
+  gusto: il dettaglio fatto con tante piccole parti geometriche resta un giocattolo di blocchetti. Secondo tentativo
+  (8ea6819): forma originale a basso dettaglio (circa 1.900 triangoli), brutale e dieselpunk, con il dettaglio
+  stampato sulle superfici (atlante di texture CC0 + generatori nostri, smussi finti, rivetti, sporco, vernice di
+  pericolo nello shader). Il proprietario ha chiuso la sessione senza un giudizio su questo tentativo. Lezione: prima
+  di modellare si fissa con il proprietario la direzione artistica (riferimenti, parole chiave: qui "futuristico ma
+  brutale, dieselpunk") con una o due bozze veloci; il dettaglio fine viene dalle immagini sulle superfici, non da
+  centinaia di pezzi.
 
 * Costi
 

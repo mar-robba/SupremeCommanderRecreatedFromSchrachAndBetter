@@ -2141,38 +2141,51 @@ model as aggressive, detailed, complex and therefore beautiful as possible, stay
 size; any number of sub-agents, credits, documents and images. Token ledger tag: "Sessione straordinaria del
 proprietario: Fatboy estetico" (Esperienza client).
 
-**Delivered** (orchestrator session itself, Opus 5.5, effort max; one sub-agent as art director, read-only):
-- `UnitModels.Fatboy.cs`: a new, original Fatboy, a "land dreadnought" factory (rendering.md "Fatboy model and its
-  effects"): double-belt tracks under skirt panels of unequal length, a concave ram blade with a knife cutwater and
-  six teeth, two twin heavy gauss turrets on the centre line with bronze-and-cyan accelerator coils (the rear one
-  raised on the factory hall, firing over the front one), an open assembly well amidships where the unit being built
-  shows as a hologram under a gantry crane and two nanolathe arms, a drive-through bay to the rear ramp, raised rear
-  decks with quad flak mounts and four exhaust stacks, the shield emitter crowns at the rear corners. Not a copy of
-  the original game's model: only its role (tracked mobile factory with guns and a shield) is kept. The old model
-  (four corner track pods, one gun pair) is gone.
-- `EffectsRenderer.Fatboy.cs`: gold nanolathe beams in the well while the Fatboy builds, smoke from the stacks.
-- `ModelStudio.cs`: `--scene studio:ID`, a photo studio for any unit model (views round it, close-ups, a factory at
-  work, a contact sheet; client.md), used for every iteration of this session.
-- Size rules kept: the body inside Visual.Size 6 x 4.2 x 8.5 (only the barrels, the blade's cutwater and teeth and the
-  lowered ramp reach past it, as the old barrels and ramp did); triangles within the experimental band of ROADMAP2
-  V4 (8,000-16,000 as drawn); a clearance rule so the turrets never cut through the hull when they turn.
+**First attempt (v8, commits 5f04762..34fff2c), rejected.** Eight passes in the model studio built a detailed "land
+dreadnought" out of small parts: double-belt tracks under skirts, a concave ram with teeth, two twin gauss turrets
+with accelerator coils, an open assembly well with a gantry crane, quad flak mounts, four stacks, about 11,000
+triangles. An art-direction critique by a read-only sub-agent (pass 7: "a brick in plan and profile, one grey, detail
+at one scale everywhere") drove pass 8 (a value plan, team colour in big shapes, emissives by meaning). The owner's
+verdict on v8: "a complete failure, indescribably ugly". A white, sleek version tried next was rejected at once
+("it must be futuristic but brutal ... dieselpunk, heavy metal"). New brief: an original, LOW-DETAIL shape,
+futuristic but brutal (heavy human technology, dynamism and power), with the detail from IMAGES PRINTED ON THE
+SURFACES and graphic algorithms, from a large classified image sample.
 
-**How it was made.** Eight passes in the studio (blockout, silhouette, turret shapes, details), then an
-art-direction critique by a sub-agent looking only at the screenshots. Its verdict on pass 7 ("a brick in plan and
-profile, one grey, detail at one scale everywhere, the bow and the stern read as faces, candy-striped barrels") drove
-pass 8: a value plan (dark hull, mid decks, light turrets as the focus), team colour in big shapes (roof arrowheads,
-one skirt band, the stern band), emissives by meaning (cyan = weapons, shield and the grid, orange = heat, yellow =
-work, only four plain lamps), a real ram, heavier and cheaper barrels, a deck line climbing to the hall. The lesson
-for future model work: judge at gameplay distance first, keep a value hierarchy, and cut repeated small detail before
-adding more.
+**Second attempt (commits 7c26d80, 750a01a, 8ea6819), merged as the session's result.**
+- A CC0 texture library outside git (`/run/media/marco/docs2RTS/art-library`: ambientCG + Poly Haven, 537 classified
+  candidates, 56 finalists with 1K maps), fetched and classified by one sub-agent, plus original generators
+  (`tools/art/texgen.py`: panels, hexes, louvres, tread, circuit, hazard, glyphs, tracks, brushed, grime) and an
+  offline atlas builder: `data/textures/units/detail.png`, 16 layers of 512 px (DEV_GUIDE "Texture library and detail
+  atlas"; research/EXTERNAL.md §5).
+- Unit detail textures, opt-in per face (rendering.md "Unit detail textures"): skinned faces in `MeshBuilder`
+  (planar UVs, layer, edge distances), the atlas as a GL texture array, and in the unit shader albedo detail, bump,
+  fake bevels from the edge distance, rivet rows, worn edges, grime and hazard paint. `--detail on|off`. Models
+  without skins draw exactly as before.
+- `UnitModels.Fatboy.cs`: a new low-detail Fatboy (rendering.md "Fatboy model and its effects"): a V ram with a
+  hazard lip, four crawlers, front and rear haunches, two raked slab funnels over the open forge, a stepped citadel,
+  one casemate turret with twin cannons drawn at two pivots (the rear one fires over the front one), about 1,900
+  triangles drawn; surface detail only from the skins. Smoke from the funnels and gold nanolathe beams in the forge
+  (`EffectsRenderer.Fatboy.cs`); the unit being built shows in the forge.
+- `ModelStudio.cs`: `--scene studio:ID`, a photo studio for any unit model (six views + a contact sheet, close-ups, a
+  factory at work; client.md, DEV_GUIDE).
+- The owner closed the session on 2026-11-17 at 20:43 ("giudica la sessione del fat boy come conclusa") without a
+  verdict on the second attempt; its renders are `screenshots/fatboy2/d1_sheet.png` and `confronto_v8_nuovo.png`
+  (v8 against the new model; not in git).
+
+**Left out:** soot on the funnel tops, decals as cut-out quads, an emissive circuit on the forge floor, roughness per
+layer; the wreck (`PropRenderer`), the build hologram and the unit LOD meshes ignore skins; no perf run with many
+Fatboys (only the Fatboy has skins, and faces without a skin skip the detail code).
 
 **Try it:** `dotnet run --project src/Rts.Client -- --scene studio:uef_x_fatboy --screenshot screenshots/fb.png`
-(six views + `fb_sheet.png`); at work: add `--studio-build uef_t2_heavy_tank --studio-views 120:62:7.5:0:-0.6`; in a
-battle: `--scene experimental`; death and wreck: `--scene deaths:big`.
+(six views + `fb_sheet.png`); without the detail textures: add `--detail off`; at work: `--studio-build
+uef_t2_heavy_tank --studio-views 120:62:7.5:0:-0.6`; in a battle: `--scene experimental`.
 
-**Tests:** `FatboyModelTests` (vertex limit, triangle budget, two pivots, ground contact, height).
+**Tests:** `FatboyModelTests` (vertex limit, triangle budget, two pivots, ground contact, height, turret clearance),
+`MeshBuilderSkinTests` (skinned faces, edge distances, fan split).
 
-**Numbers:** see the merge line below.
+**Numbers:** 3,266 lines added in `src tests tools data` (876 of them the library catalogue and shortlist), the
+atlas 5.7 MB. No sim change: reference values unchanged (merge checks below). Cost: see the token ledger, purpose
+"Sessione straordinaria del proprietario: Fatboy estetico".
 
 ## Engine area docs: history moved out by (E14)
 
