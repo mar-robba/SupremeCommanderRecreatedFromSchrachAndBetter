@@ -82,8 +82,10 @@ sessions", LESSONS follow-up, `purposes.json` area + 3,266 lines; merge checks g
 `~/.claude`: no `RTS_CLAUDE_PROJECT` needed):
 - **(I5) agent 3**, CTX-TAG `w13i5-307e-r3`, in the existing worktree `.claude/worktrees/agent-ae3a76bff20d15942`
   (prompt `.claude/prompts/13-I5-agent3-sent.md`, with a note on the Fatboy merge: texture slot 8, conflicts in
-  `ClientOptions*` / `GameSession*` and docs). Next: 3b (screenshots + docs of steps 2-3), steps 4-7; a fourth agent
-  if it CHECKPOINTs.
+  `ClientOptions*` / `GameSession*` and docs). It CHECKPOINTed at 158k after 14 minutes (merge of main, 3b, step 4
+  `Ui.Frame.cs` + `UiSkin.cs`, step 5a-b `TeamPalette.cs` + CVD test; WIP 1d92bab). **(I5) agent 4**
+  (`w13i5-307e-r4`, prompt `13-I5-agent4-sent.md`, since 21:12) = the finish: the orchestrator's look found the UEF
+  skin almost unchanged and the top bar not skinned (fix first), then 5c-f, 6, 7.
 - **(A3) agent 1**, CTX-TAG `w13a3-307e-r1`, isolation worktree `.claude/worktrees/agent-a4f2b1c70a004026c`
   (prompt `.claude/prompts/13-A3-sent.md`).
 - After both merge: A2 ∥ A4 (prompts not written yet; rules block = `rules-wave13d.md` with the "Two module agents"
