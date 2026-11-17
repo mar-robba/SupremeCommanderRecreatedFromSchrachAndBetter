@@ -161,7 +161,7 @@ public sealed class BuildMenu
         {
             int count = _byTab[t].Count;
             var tr = new Rectangle(MathF.Round(x), MathF.Round(y), MathF.Round(TabWidth(t)), th);
-            var st = Ui.Button(tr, count > 0, t == _tab, t == _tab ? new Color(58, 84, 116, 255) : null);
+            var st = Ui.Button(tr, count > 0, t == _tab, t == _tab ? Ui.TabActive : null);
             int fs = Ui.F(11.5f);
             string name = TabLabel(t);
             float w = Ui.Measure(name + " ", fs, true);

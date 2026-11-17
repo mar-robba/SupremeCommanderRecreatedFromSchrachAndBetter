@@ -102,6 +102,7 @@ public sealed partial class GameSession : IDisposable
             ArmyColors = sim.World.Armies.Select(a => ColorUtil.FromRgba(a.Color)).ToArray(),
             ReadOnly = replay != null,
         };
+        UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin
         // Fog of war: the runner filters snapshots for the local (human) army; --nofog / F7 reveal all.
         _fog = new FogRenderer(Ctx, !opt.NoFog && sim.World.Options.Fog != FogMode.None); // (6b) fog option None = no fog
         Ctx.Fog = _fog;

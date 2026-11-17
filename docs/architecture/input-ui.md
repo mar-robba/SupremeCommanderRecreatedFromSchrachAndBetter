@@ -129,7 +129,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   `--select everything` = units + structures. These run in `UI/UiStartup.cs` (built from `ClientOptions`, `Update`
   once per frame before input): `--select`, `--ui-demo` (a small base via `DebugSpawnCommand`), `--ui-place`, `--mouse`.
 
-## Interface look: font, HUD layout (I5, client only: `UI/Ui.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`)
+## Interface look: font, HUD layout, frames, faction skins (I5, client only: `UI/Ui.cs`, `UI/Ui.Frame.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`, `UI/UiSkin.cs`)
 - `UI/Ui` is the immediate-mode toolkit every HUD panel and menu draws with: scale (`Ui.S` = `UiLayout.AutoScale`
   (min(w/1280, h/720) clamped 0.75..2.5) × `Ui.UserScale` (settings "UI scale" 0.8..1.5); `Ui.P(px)` / `Ui.F(px)` =
   scaled pixels / font size), colours, text, panels, buttons, bars, tooltips.
@@ -154,6 +154,20 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   hide masks, band, order columns): every rectangle on screen, no overlap, build ≥ `P(120)`, sandbox ≥ `P(140)` and
   independent of the selection, the default equal to the pre-I5 rectangles. Narrow slots: the build menu shortens its
   tab labels ("Eco 5"), the top bar drops its stats before they reach the unit counter.
+- Frames: `Ui.Panel(r)` = `Ui.Frame(r, UiSkin.Current)` (`UI/Ui.Frame.cs`), the one procedural frame of every HUD
+  panel and menu panel: a chamfered convex body (`Ui.FrameNotches`: chamfer = skin `Notch` × `Ui.S`, at most a quarter of
+  the shorter side), an inner glow under the top edge, a 1 px bevel (light top / left, dark bottom / right), chamfer
+  edges and a header strip in the ornament colour, corner ornaments per `FrameStyle` (`Bracket`: L brackets on the square
+  corners; `Angular`: slanted teeth top-right, a filled wedge bottom-left). Spacing tokens `Ui.GapS/GapM/GapL` (4 / 8 /
+  14 base px); `Ui.TabActive` = the selected tab / tier pill tint.
+- Skins: `UI/UiSkin` (record; pure `Parse` / `FromFactionJson` / `TryHex`, `UiSkinTests`) reads the optional `Skin`
+  object of `data/factions/<id>.json` (`Panel`, `PanelLight`, `Border`, `Edge`, `Accent`, `Glow`, `Button`, `Primary`
+  as "#RRGGBB[AA]", `Style` bracket|angular, `Notch` base px 0..16; missing = `UiSkin.Default` = the pre-I5 look).
+  `UiSkin.Use(factionId)` (file read once per id) sets `UiSkin.Current`; `Ui.PanelBg/PanelBgLight/PanelBorder/
+  PanelEdge/Accent`, `Ui.Button`'s base and border, `MenuUi.PrimaryTint`, `MenuUi.MenuEntry` and the top bar read it.
+  Who calls `Use`: `GameSession` (the local army's `Army.Faction`; observers = default), `SkirmishSetupScreen.Frame`
+  (the human slot's faction), `AppHost` (`--faction`, until a setup screen picks one). UEF = steel blue / white
+  brackets, Cybran = red on black, angular.
 - Settings (Gameplay tab): "HUD layout", "HUD centre band", "Shown panels" (`AppSettings.HudLayout`, `HudCentreBand`,
   `HudHide`); CLI `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=X`
   (`UiLayout.ApplySpec`, applied over the saved settings for that run by `GraphicsSettings.HudCli`).

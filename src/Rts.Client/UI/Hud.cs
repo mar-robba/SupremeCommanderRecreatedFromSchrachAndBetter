@@ -202,7 +202,7 @@ public sealed class Hud : IDisposable
     private void DrawTopBar(SimSnapshot snap)
     {
         var r = _top;
-        Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, new Color(26, 34, 46, 240), new Color(12, 16, 22, 235));
+        Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, Ui.PanelBgLight, ColorUtil.Scale(Ui.PanelBg, 0.75f)); // (I5) skin
         Raylib.DrawLineEx(new Vector2(r.X, r.Height - 1), new Vector2(r.X + r.Width, r.Height - 1), 1, Ui.PanelBorder);
         float leftLimit = r.X + r.Width * 0.55f; // (I5) the stats never run into the resource bars / unit counter
         if ((uint)_ctx.LocalArmy < (uint)snap.Armies.Length)

@@ -18,7 +18,7 @@ public readonly record struct ButtonState(bool Hover, bool Left, bool Right)
 /// atlases for small text, SDF for large; <see cref="UiFont"/>), panels, buttons, bars, text wrapping and tooltips.
 /// All sizes passed to helpers are in "base pixels" designed for 1280x720 and multiplied by <see cref="S"/>.
 /// </summary>
-public static class Ui
+public static partial class Ui
 {
     /// <summary>UI scale: 1 at 1280x720, grows with the window.</summary>
     public static float S { get; private set; } = 1f;
@@ -32,11 +32,12 @@ public static class Ui
     public static bool Alt { get; private set; }
 
     // Palette (SupCom-like dark steel).
-    public static readonly Color PanelBg = new(16, 22, 30, 232);
-    public static readonly Color PanelBgLight = new(28, 37, 49, 240);
-    public static readonly Color PanelBorder = new(78, 98, 120, 255);
-    public static readonly Color PanelEdge = new(140, 170, 200, 255);
-    public static readonly Color Accent = new(110, 180, 245, 255);
+    // (I5) Frame colours follow the local faction's skin (UI/UiSkin.cs; the default = the pre-I5 look).
+    public static Color PanelBg => UiSkin.Current.Panel;
+    public static Color PanelBgLight => UiSkin.Current.PanelLight;
+    public static Color PanelBorder => UiSkin.Current.Border;
+    public static Color PanelEdge => UiSkin.Current.Edge;
+    public static Color Accent => UiSkin.Current.Accent;
     public static readonly Color TextColor = new(225, 232, 240, 255);
     public static readonly Color TextDim = new(150, 165, 182, 255);
     public static readonly Color TextFaint = new(110, 122, 138, 255);
@@ -256,21 +257,8 @@ public static class Ui
 
     public static Rectangle Inset(Rectangle r, float d) => new(r.X + d, r.Y + d, r.Width - 2 * d, r.Height - 2 * d);
 
-    /// <summary>Framed panel with a subtle top highlight (SupCom-like).</summary>
-    public static void Panel(Rectangle r)
-    {
-        Raylib.DrawRectangleRec(r, PanelBg);
-        Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)MathF.Min(r.Height, P(24)), new Color(50, 66, 86, 140), new Color(50, 66, 86, 0));
-        Raylib.DrawRectangleLinesEx(r, 1, PanelBorder);
-        Raylib.DrawLineEx(new Vector2(r.X + 1, r.Y + 1), new Vector2(r.X + r.Width - 1, r.Y + 1), 1, new Color(150, 180, 210, 90));
-        // Corner brackets.
-        float c = P(7);
-        var e = PanelEdge;
-        Raylib.DrawRectangle((int)r.X, (int)r.Y, (int)c, 2, e);
-        Raylib.DrawRectangle((int)r.X, (int)r.Y, 2, (int)c, e);
-        Raylib.DrawRectangle((int)(r.X + r.Width - c), (int)r.Y, (int)c, 2, e);
-        Raylib.DrawRectangle((int)(r.X + r.Width - 2), (int)r.Y, 2, (int)c, e);
-    }
+    /// <summary>Framed panel in the local faction's skin (procedural frame: UI/Ui.Frame.cs).</summary>
+    public static void Panel(Rectangle r) => Frame(r, UiSkin.Current);
 
     /// <summary>Panel title in the top-left; returns the y below it.</summary>
     public static float PanelTitle(Rectangle r, string title, Color? color = null)
@@ -284,12 +272,12 @@ public static class Ui
     {
         bool hover = enabled && Hover(r);
         bool down = hover && Raylib.IsMouseButtonDown(MouseButton.Left);
-        var baseCol = tint ?? new Color(44, 58, 76, 255);
+        var baseCol = tint ?? UiSkin.Current.Button;
         var top = enabled ? ColorUtil.Scale(baseCol, hover ? 1.35f : 1.1f) : new Color(32, 36, 42, 255);
         var bottom = enabled ? ColorUtil.Scale(baseCol, hover ? 0.85f : 0.65f) : new Color(24, 27, 32, 255);
         if (down) (top, bottom) = (bottom, top);
         Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, top, bottom);
-        var border = active ? Accent : hover ? new Color(170, 200, 230, 255) : new Color(90, 110, 132, 255);
+        var border = active ? Accent : hover ? ColorUtil.Lerp(PanelEdge, Color.White, 0.35f) : ColorUtil.Scale(PanelBorder, 1.15f);
         Raylib.DrawRectangleLinesEx(r, active ? 2 : 1, border);
         bool left = enabled && LeftClickIn(r);
         bool right = enabled && RightClickIn(r);
