@@ -23,6 +23,10 @@ src/Rts.Sim/Snapshot/SimSnapshot.Strategic.cs: SimSnapshot -- Shields, missile s
 src/Rts.Sim/Snapshot/SimSnapshot.Transport.cs: SimSnapshot -- Carriers, cargo and ferry routes of the snapshot (Transport/TransportSnapshotWriter.cs).
 src/Rts.Sim/Snapshot/SimSnapshot.World.cs: ProjectileView, PropView, SimSnapshot
 src/Rts.Sim/Snapshot/SimSnapshot.cs: UnitView, SimSnapshot
+src/Rts.Sim/Snapshot/SnapshotWriter.Armies.cs: SnapshotWriter
+src/Rts.Sim/Snapshot/SnapshotWriter.Orders.cs: SnapshotWriter
+src/Rts.Sim/Snapshot/SnapshotWriter.Units.cs: SnapshotWriter
+src/Rts.Sim/Snapshot/SnapshotWriter.World.cs: SnapshotWriter
 src/Rts.Sim/Snapshot/SnapshotWriter.cs: SnapshotWriter -- Copies the world into a snapshot (on the sim thread, between ticks).
 src/Rts.Sim/Snapshot/UnitStatus.cs: UnitStatus{None RadarStealth SonarStealth Cloaked Stunned StealthField} -- Live intel/combat status of a unit for the client (UnitView.Status):
 src/Rts.Sim/Systems/UnitLifecycle.cs: UnitLifecycle -- Hooks called when units spawn/die.

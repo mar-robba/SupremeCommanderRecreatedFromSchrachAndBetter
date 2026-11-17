@@ -41,6 +41,10 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   `SimSnapshot.World.cs` (`ProjectileView`, `PropView`, projectiles, props, effects), `SimSnapshot.Armies.cs`
   (`ArmyView`, armies, sandbox status), `SimSnapshot.Intel.cs` (fog, blips, ghosts), `SimSnapshot.Strategic.cs`
   (shields, silos, launches), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs).
+- `SnapshotWriter` is a static partial class: `SnapshotWriter.cs` holds `Write`, which calls the parts in a fixed
+  order (intel `Begin`, header, units, projectiles, props, armies, strategic, transport, stations, pings, effects);
+  `SnapshotWriter.Units.cs` (the unit loop), `SnapshotWriter.Orders.cs` (one unit's orders and factory queue),
+  `SnapshotWriter.World.cs` (projectiles, props, effects), `SnapshotWriter.Armies.cs` (armies).
 
 ## Performance & scale (wave 5m)
 
