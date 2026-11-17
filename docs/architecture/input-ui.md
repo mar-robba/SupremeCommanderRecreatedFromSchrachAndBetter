@@ -21,7 +21,9 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D snapshot
   position (`SelectionController.PickUnit` / `BoxSelect`, `GameApp.DrawSelection3D`), so no special case for height.
   `UI/UnitIcons` (strategic icon colour + label): stations take the engineer colour; an Orbital unit is labelled "SAT".
-- `UI/Hud`: resources, selection summary, help.
+- `UI/Hud`: resources, selection summary, help. `UI/ResourceBar.cs` (drawn by `Hud`): the top mass / energy bar
+  (stored/max, income, expense, net, flashing STALL below 100 % efficiency, hover tooltip; `RightEdge` = where the
+  unit cap counter goes).
 - **Hotkeys**: `Input/Hotkeys.cs` is THE key table (key(s), modifiers, scope, help group/text, `Share` tags for keys
   shared on purpose: D, E, U, M; `Pressed()`, `Label`, `Clashes()`, `Mouse` help lines). Input code reads keys from it
   (never a raw `KeyboardKey` for a game action). Rule: a new key goes in the table; `HotkeyTableTests` fails on clashes
@@ -44,13 +46,23 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   panel shows veterancy and adjacency bonuses and capture bars; `Input/AdjacencyPreview` draws lines to neighbours
   that would give/receive a bonus while placing a structure; `Input/PlacementLine`: Shift+drag lays a line of
   structures (`--ui-place id@x,z` for screenshots).
+- Commander toggles and their buttons: `Input/UnitToggles.Overcharge.cs` (O, `OverchargeSelection` of the selected
+  commanders: count, armed, ready = army stores ≥ MinEnergy; sends `SetOverchargeCommand`, armed =
+  `UnitFlags.Overcharge`; `OverchargeOf(bp)`); `UI/OverchargeButton.cs` and `UI/TeleportButton.cs` (glyph + tooltip of
+  the Overcharge and teleport buttons, drawn by `OrdersPanel`; the teleport one reads `TeleportInput.TeleportSelection`).
+  `UI/CargoPanel.cs` (called by `UnitPanel`): cargo bar with icons of the carried units and the aircraft fuel bar for
+  one unit (`DrawSingle`), summed cargo / lowest fuel for several (`DrawMulti`); also `TransportGlyphs`, the transport
+  order button glyphs of `OrdersPanel`.
 
 ## Order input and notifications (from "Orders & selection UX", wave 7b)
 
 - **Client input:** `SelectionFilters` (Ctrl+Z / Ctrl+Shift+Z same types, Ctrl+A combat, Ctrl+Shift+L/A/N/E, Ctrl+C
   commander), `CameraBookmarks` (Alt / Ctrl+Alt+1-5, per session), `FormationDrag` (right-drag), `WaypointEditor`
   (left-drag a marker, Del), `PingInput` (Alt+left / Alt+Shift+left / Alt+right on map and minimap, Y; Backspace =
-  `AlertLog.NextJump`). All keys are entries of `Hotkeys`.
+  `AlertLog.NextJump`). All keys are entries of `Hotkeys`. `Input/OrderEditMath.cs`: the raylib-free helpers of
+  `FormationDrag` and `WaypointEditor` (drag threshold, hover radius, facing from a drag, waypoint marker groups),
+  unit-tested by `OrderEditMathTests`. `Input/OrdersUiDemo.cs` (created by `GameSession` from `ClientOptions`): the
+  `--ui-formation` / `--ui-waypoints` / `--ui-pings` screenshot hooks (spawn tanks, freeze the preview, raise pings).
 - **Notifications:** `AlertMonitor.Poll` (GameSession, every frame, with or without an audio device) compares the
   previous and current snapshot + new effects: own / allied health drops, own complete structure `UnitDeath`, own
   structure `BuildComplete` (an upgrade keeps the unit handle, so "same handle, other blueprint in prev" = upgrade done),
@@ -114,4 +126,5 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   lost" toast skips units the player self-destructed (`AlertLog.NoteSelfDestruct`, matched by handle in the previous
   snapshot); `UnitPanel` groups the selection without LINQ (was ~180 KB/frame with 500 selected).
 - CLI for screenshots: `--select "<what>@N"` waits until N units match (sandbox `--exec` spawns arrive later),
-  `--select everything` = units + structures.
+  `--select everything` = units + structures. These run in `UI/UiStartup.cs` (built from `ClientOptions`, `Update`
+  once per frame before input): `--select`, `--ui-demo` (a small base via `DebugSpawnCommand`), `--ui-place`, `--mouse`.

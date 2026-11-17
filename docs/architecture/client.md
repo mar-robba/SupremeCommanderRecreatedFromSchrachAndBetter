@@ -16,6 +16,10 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
 - `GameApp`: options + window + screen loop (`Menus/AppHost`, `IScreen`): `MainMenuScreen` → `SettingsScreen` /
   `SkirmishSetupScreen` (slots, map settings, live `MapPreview`) → `LoadingScreen` (sim built on a worker thread) →
   `InGameScreen` (pause menu on Esc, end screen with `ArmyStats`). CLI game arguments still start a game directly.
+  `Menus/EndScreen.cs` (opened by `InGameScreen` / `NetInGameScreen`, `--endscreen`): result title, game time, one row
+  per army with bars and the `ScoreGraph`; built only while the sim thread is stopped (copies from `SimWorld`);
+  `Action` = Continue / Restart (off in multiplayer) / MainMenu. `Menus/MenuBackdrop.cs` (owned by `AppHost`): the
+  animated menu background, a Highlands map generated on a worker thread under an orbiting camera.
   Partial files: `GameApp.cs` (`Run`: settings, window, start screen, screen loop), `GameApp.Demo.cs` (`SpawnDemo`,
   `--stress` units, `DebugKeys`), `GameApp.Overlays.cs` (`DrawSelection3D`, `DrawHealthBars`).
 - `ClientOptions` (command line, `StartScreen`) is partial too: `ClientOptions.cs` (the fields, `Copy`),

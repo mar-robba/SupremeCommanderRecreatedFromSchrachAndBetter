@@ -20,6 +20,17 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   `AudioSystem` (app-wide, created once by `GameApp`): device + sound bank (synthesized once) + ambient stream +
   `AudioSettings` volumes; each game's `GameAudio` drives it, menus call `MenuUpdate` (clicks + music). Volumes
   come from `AppSettings` (settings screen, saved) unless `--volume/--sfx-volume/--music-volume` are given.
+- `GameAudio` partials by sound family: `GameAudio.Alerts.cs` (`Notify`: toast under the top bar + the kind's alert
+  sound, called by `AlertMonitor` and the map pings, callers rate-limit; `AlertSound(kind)`), `GameAudio.Commander.cs`
+  (Overcharge shot/impact layered on the regular sounds, the commander death blast as a positional `CommanderBlast`
+  instead of the map-wide nuke sound, Personal Teleporter charge / departure / arrival), `GameAudio.Experimental.cs`
+  (`PlayExperimentalAlert` klaxon requested by `ExperimentalAlert`, at most one per 4 s; `IsSuperHeavy` shells with
+  `SuperHeavyDamage` ≥ 3000 fire with `SuperHeavyFire`; explosions ≥ `HugeBlastSize` get `ExplosionHuge`).
+- `SoundBank` recipe partials (each has its `...Info` gains/limits and `Generate...` switch, called by the bank's
+  build loop): `SoundBank.Alerts.cs` (map ping, notice chime, structure lost), `SoundBank.Commander.cs` (Overcharge
+  shot and hit, commander death blast, teleporter hum / zaps), `SoundBank.Experimental.cs` (experimental klaxon,
+  super-heavy cannon, huge blast), `SoundBank.Strategic.cs` (shield hit / down / up, tactical and strategic launches,
+  intercepts, the nuke synthesized time-compressed and played at `NukePitch`, the strategic-launch klaxon).
 
 ## Voice announcer (11b-1: files)
 
