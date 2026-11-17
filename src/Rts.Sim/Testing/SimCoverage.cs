@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Rts.Sim.Combat;
 using Rts.Sim.Core;
+using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Persistence;
 using Rts.Sim.World;
@@ -89,6 +90,7 @@ public sealed class SimCoverage
         var ws = CombatState.Of(w).Catalog.Units[bp].Weapons;
         if ((uint)weapon < (uint)ws.Length) Fired(w, ws[weapon].Kind);
         if (overcharge) Hit(w, CoverageEvent.OverchargeShot);
+        if (w.Blueprints[bp].Movement.Layer == MotionLayer.Orbital) Hit(w, CoverageEvent.NovaxShot);
     }
 
     /// <summary>ProjectileSystem.Apply (sequential): how a projectile ended: unit, wall, ground, shield; torpedo hits.</summary>
@@ -107,6 +109,13 @@ public sealed class SimCoverage
                 if ((uint)wi < (uint)ws.Length && ws[wi].Kind == WeaponKind.Torpedo) Hit(w, CoverageEvent.TorpedoHit);
                 break;
         }
+    }
+
+    /// <summary>StealthSystem.Run: the OR of the stealth bits active this pass (radar / sonar stealth, field; cloak).</summary>
+    internal static void Stealth(SimWorld w, byte bits)
+    {
+        if ((bits & (Systems.StealthSystem.RadarBit | Systems.StealthSystem.SonarBit | Systems.StealthSystem.FieldBit)) != 0) Hit(w, CoverageEvent.StealthActive);
+        if ((bits & Systems.StealthSystem.CloakBit) != 0) Hit(w, CoverageEvent.CloakActive);
     }
 
     /// <summary>CleanupSystem: an army was defeated, by the victory rule of the game options (counted per mode).</summary>

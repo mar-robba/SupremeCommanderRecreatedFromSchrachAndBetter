@@ -72,6 +72,7 @@ public static class Submarines
         foreach (var h in c.Units)
         {
             if (!CommandSystem.Owns(w, c.Army, h) || !CanDive(w.BpOf(h.Index))) continue;
+            if (IsSurfaced(w, h.Index) == c.Submerged) Testing.SimCoverage.Hit(w, c.Submerged ? Testing.CoverageEvent.Submerged : Testing.CoverageEvent.Surfaced);
             if (c.Submerged) u.Flags[h.Index] &= ~UnitFlags.Surfaced;
             else u.Flags[h.Index] |= UnitFlags.Surfaced;
         }

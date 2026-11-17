@@ -32,7 +32,7 @@ public static class DiplomacySystem
             if (w.BpOf(i).Has(UnitCategory.Commander) || UnitTransfer.HoldsCommander(w, i)) continue;
             if (!u.IsComplete(i) || w.Cargo.Carrier[i] >= 0) continue;
             if (to.UnitCount + CountMoved(w, i) > to.UnitCap) continue;
-            UnitTransfer.Transfer(w, i, c.ToArmy);
+            if (UnitTransfer.Transfer(w, i, c.ToArmy)) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.UnitsGiven);
         }
     }
 
@@ -59,6 +59,7 @@ public static class DiplomacySystem
         var to = w.Armies[c.ToArmy];
         float m = Amount(c.Mass, from.Eco.Mass, to.Eco.MassMax - to.Eco.Mass);
         float e = Amount(c.Energy, from.Eco.Energy, to.Eco.EnergyMax - to.Eco.Energy);
+        if (m > 0 || e > 0) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ResourcesGiven);
         if (m > 0)
         {
             from.Eco.Mass = MathF.Max(from.Eco.Mass - m, 0);

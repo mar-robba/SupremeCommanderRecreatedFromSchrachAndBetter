@@ -157,6 +157,7 @@ public static class TeleportSystem
 
     private static void Jump(SimWorld w, TeleportState s, int i, UnitBlueprint bp, TeleportBlueprint tp, OrderQueue q)
     {
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.TeleportJump);
         var u = w.Units;
         var from = u.Pos[i];
         var p = Arrival(w, bp, Target(w, tp, from, q.Current.Pos));

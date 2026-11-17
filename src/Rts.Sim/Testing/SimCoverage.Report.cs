@@ -81,7 +81,7 @@ public sealed class CoverageTotals
             <= CoverageEvent.ShieldCollapsed => "strategic",
             <= CoverageEvent.CarrierLaunched => "transport",
             <= CoverageEvent.WalkingShipOnLand => "naval",
-            <= CoverageEvent.JammerBlip => "intel",
+            <= CoverageEvent.CloakActive => "intel",
             <= CoverageEvent.TeleportJump => "commander",
             <= CoverageEvent.ArmyDefeated => "game options",
             <= CoverageEvent.PingPlaced => "pings",

@@ -10,8 +10,10 @@ them ([tools.md](tools.md) "Mechanic coverage"); the scenario runner of Roadmap 
 - **Order-free sums.** Every increment is an `Interlocked` add on a per-world `int` array, so a hook may sit in a
   `Par.For` body and the totals are the same with any thread count. Hooks fire at the moment an event happens
   (a shot, a hit, a completed order), never per unit per tick in a parallel loop; per tick only for work that is
-  itself per tick in a sequential system (a builder assisting, an experimental crushing). Perf budget of the bench
-  `2000 300`: < 1 %.
+  itself per tick in a sequential system (a builder assisting, an experimental crushing), or once per pass with the
+  OR of what a sequential loop saw (stealth / cloak). One exception: `WalkingShipOnLand` counts in the parallel
+  movement loop, but only for a walking ship on dry ground (a float compare for every other unit). Perf budget of
+  the bench `2000 300`: < 1 % (measured A/B against main: below the run-to-run noise).
 - **A new mechanic adds its event ids** (ROADMAP2 section 8 rule 1): append values to `CoverageEvent` (append-only:
   reports and the gate lists name them), hook each with one line where the mechanic does its work, add a test that
   spawns, acts and asserts the counter (`SimCoverageTests`), and list the new keys in exactly one of the gate lists.
@@ -26,7 +28,9 @@ Files and top-level types of this area: [index/testing.txt](index/testing.txt) (
   iterated by the sim), and per blueprint index `Built` / `Kills` (the killer's blueprint) / `Died`.
 - Hook helpers (one line at the site): `Hit(w, event)`, `OrderIssued(w, type)`, `OrderFinished(w, queue)` (before
   the `Pop` of the system that executes the order: done or impossible; a Stop / replace is not counted),
-  `Command(w, command, applied)`, `Fired(w, WeaponKind)`, `Completed(w, bp)`, `Killed(w, victim, killer)`.
+  `Command(w, command, applied)`, `Fired(w, WeaponKind)`, `Completed(w, bp)`, `Killed(w, victim, killer)`, and for
+  the sequential merges `Shot` (weapon kind, Overcharge, an orbital shooter = Novax), `Impact` (unit / wall / ground /
+  shield / torpedo hit, nuke detonation), `Stealth(w, bits)`, `Defeated(w)` (army defeated + the victory rule).
 - `CoverageEvent` groups: construction, combat, strategic, transport, naval, intel, commander, game options, pings,
   stations. Each value's doc comment names its hook site.
 

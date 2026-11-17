@@ -181,6 +181,100 @@ public class SimCoverageTests
     }
 
     [Fact]
+    public void NavalDiveSurfaceAndWalkingAshoreAreCounted()
+    {
+        var sim = NavalWorld.Basin();
+        var w = sim.World;
+        var sub = NavalWorld.Spawn(sim, "uef_t1_sub", 0, 100, 60);
+        sim.Step([new SetSubmergedCommand(0, [sub], false)]);
+        sim.Step([new SetSubmergedCommand(0, [sub], false)]); // already surfaced: no transition
+        Assert.Equal(1, Ev(w, CoverageEvent.Surfaced));
+        Assert.Equal(0, Ev(w, CoverageEvent.Submerged));
+        sim.Step([new SetSubmergedCommand(0, [sub], true)]);
+        Assert.Equal(1, Ev(w, CoverageEvent.Submerged));
+        // A Salem on the dry land strip (x 60-68) moves along it.
+        var salem = NavalWorld.Spawn(sim, "cybran_t2_destroyer", 0, 64, 20);
+        Assert.Equal(0, Ev(w, CoverageEvent.WalkingShipOnLand));
+        sim.Step([new IssueOrderCommand(0, [salem], Order.MoveTo(new Vector2(64, 40)), false)]);
+        TestUtil.Run(sim, 20);
+        Assert.True(Ev(w, CoverageEvent.WalkingShipOnLand) >= 1);
+    }
+
+    [Fact]
+    public void StealthAndCloakPassesAreCounted()
+    {
+        var sim = CybranTestWorld.Flat(CybranTestWorld.StealthDb, 128);
+        var w = sim.World;
+        TestUtil.Run(sim, 3);
+        Assert.Equal(0, Ev(w, CoverageEvent.StealthActive) + Ev(w, CoverageEvent.CloakActive));
+        CybranTestWorld.Power(sim, 0, 3);
+        CybranTestWorld.Spawn(sim, "uef_t1_mobile_aa", 0, 50, 40); // radar stealth in this db
+        TestUtil.Run(sim, 3);
+        Assert.True(Ev(w, CoverageEvent.StealthActive) >= 1);
+        Assert.Equal(0, Ev(w, CoverageEvent.CloakActive));
+        CybranTestWorld.Spawn(sim, "uef_t1_engineer", 0, 40, 40); // cloak in this db
+        TestUtil.Run(sim, 3);
+        Assert.True(Ev(w, CoverageEvent.CloakActive) >= 1);
+    }
+
+    [Fact]
+    public void TeleportJumpIsCounted()
+    {
+        var sim = TestUtil.NewSkirmish();
+        var w = sim.World;
+        var acu = w.Armies[0].Commander;
+        sim.Step();
+        var bp = w.BpOf(acu.Index);
+        int e = Commander.EnhancementCatalog.Find(bp, "PersonalTeleporter");
+        w.Units.Upgrade[acu.Index] = new UpgradeState { Active = true, TargetBp = Commander.EnhancementCatalog.WithSlot(w.Blueprints, bp, bp.Enhancements[e].Slot, e) };
+        Systems.UpgradeSystem.Complete(w, acu.Index);
+        Assert.Equal(1, Ev(w, CoverageEvent.EnhancementCompleted));
+        var c = w.Units.Pos[acu.Index];
+        var dest = c + Vector2.Normalize(new Vector2(w.Terrain.Width, w.Terrain.Height) * 0.5f - c) * 40;
+        sim.Step([new IssueOrderCommand(0, [acu], Order.TeleportTo(dest), false)]);
+        for (int t = 0; t < 1200 && Ev(w, CoverageEvent.TeleportJump) == 0; t++)
+        {
+            w.Armies[0].Eco.Energy = w.Armies[0].Eco.EnergyMax;
+            sim.Step();
+        }
+        Assert.Equal(1, Ev(w, CoverageEvent.TeleportJump));
+    }
+
+    [Fact]
+    public void UnitsAndResourcesGivenAreCounted()
+    {
+        var sim = GameOptionsTests.Make(new GameOptions(), players: 3, teams: [0, 0, 1]);
+        var w = sim.World;
+        var tank = w.SpawnUnit(GameOptionsTests.Role(w, 0, Data.FactionRoles.TankT1), 0, EconomyTestUtil.CommanderPos(w, 0) + new Vector2(4, 6), 0, complete: true);
+        sim.Step([new GiveUnitsCommand(0, [tank, w.Armies[0].Commander], 1)]); // the commander is never given
+        Assert.Equal(1, Ev(w, CoverageEvent.UnitsGiven));
+        sim.Step([new GiveResourcesCommand(0, 1, 0, 0)]); // nothing to give
+        Assert.Equal(0, Ev(w, CoverageEvent.ResourcesGiven));
+        w.Armies[1].Eco.Mass = 0;
+        sim.Step([new GiveResourcesCommand(0, 1, 50, 0)]);
+        Assert.Equal(1, Ev(w, CoverageEvent.ResourcesGiven));
+    }
+
+    [Fact]
+    public void StationDronesAndNovaxShotsAreCounted()
+    {
+        var sim = NovaxTests.World();
+        var w = sim.World;
+        var st = w.SpawnUnit(TestUtil.Db.IndexOf("uef_t2_engineering_station"), 0, new Vector2(64, 64), 0, true);
+        var eng = w.SpawnUnit(TestUtil.Db.IndexOf("uef_t1_engineer"), 0, new Vector2(70, 64), 0, true);
+        w.Units.Health[eng.Index] = 50;
+        NovaxTests.Run(sim, 8);
+        Assert.True(Ev(w, CoverageEvent.StationDroneWork) >= 1);
+        Assert.Equal(0, Ev(w, CoverageEvent.NovaxShot));
+        var (_, sat) = NovaxTests.Launch(sim, 0, 180, 180);
+        var p = w.Units.Pos[sat.Index];
+        w.SpawnUnit(TestUtil.Db.IndexOf("uef_t1_mass_storage"), 1, new Vector2(p.X + 6, p.Y), 0, true);
+        NovaxTests.Run(sim, 40);
+        Assert.True(Ev(w, CoverageEvent.NovaxShot) >= 1);
+        Assert.True(st.Index >= 0);
+    }
+
+    [Fact]
     public void CoverageIsNeitherSavedNorHashed()
     {
         var sim = TestUtil.NewSkirmish();

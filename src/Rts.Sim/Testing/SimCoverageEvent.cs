@@ -81,29 +81,34 @@ public enum CoverageEvent : ushort
     CarrierLaunched,
 
     // ---- naval ----
+    /// <summary>A submarine dived (Submarines.Apply of SetSubmergedCommand, surfaced -> submerged).</summary>
     Submerged,
+    /// <summary>A submarine surfaced (Submarines.Apply, submerged -> surfaced).</summary>
     Surfaced,
+    /// <summary>A torpedo hit a unit (ProjectileSystem.Apply, weapon kind Torpedo).</summary>
     TorpedoHit,
+    /// <summary>A walking ship moved a tick on dry ground (MovementSystem, its speed cut by LandSpeedFactor; per
+    /// walker per tick, only ships that walk ashore, so a handful).</summary>
     WalkingShipOnLand,
 
     // ---- intel ----
-    /// <summary>A tick in which at least one stealth field / personal stealth mask was active.</summary>
+    /// <summary>A stealth pass (StealthSystem.Run, each intel update) in which a radar / sonar stealth or a stealth
+    /// field was active. (No jammer mechanic exists yet: M7 adds its events with it.)</summary>
     StealthActive,
-    /// <summary>A tick in which at least one cloak was active.</summary>
+    /// <summary>A stealth pass in which at least one cloak was active.</summary>
     CloakActive,
-    /// <summary>A jammer produced its false radar blips.</summary>
-    JammerBlip,
 
     // ---- commander ----
+    /// <summary>A teleporter jumped (TeleportSystem.Jump).</summary>
     TeleportJump,
 
     // ---- game options ----
     VictoryAssassination,
     VictorySupremacy,
     VictoryAnnihilation,
-    /// <summary>Units given to another army (GiveUnitsCommand applied with at least one unit).</summary>
+    /// <summary>A unit given to an ally (DiplomacySystem.Apply of GiveUnitsCommand; per unit moved).</summary>
     UnitsGiven,
-    /// <summary>Resources given to another army.</summary>
+    /// <summary>Mass or energy given to an ally (DiplomacySystem.Apply of GiveResourcesCommand, amount > 0).</summary>
     ResourcesGiven,
     /// <summary>An army was defeated.</summary>
     ArmyDefeated,
@@ -112,6 +117,8 @@ public enum CoverageEvent : ushort
     PingPlaced,
 
     // ---- engineering stations / Novax (12b-2) ----
+    /// <summary>A station's drones took up a job found by their own scan (StationSystem.Step: assist, repair, reclaim).</summary>
     StationDroneWork,
+    /// <summary>An orbital-layer unit (the Novax satellite) fired (WeaponSystem.Emit).</summary>
     NovaxShot,
 }

@@ -126,7 +126,7 @@ public static class StationSystem
 
         if (s.Job[i] != JobNone && !StepJob(w, s, i, bp)) ClearJob(s, i);
         if (s.Job[i] != JobNone) return;
-        if ((w.Tick + i) % ScanInterval == 0 && Scan(w, s, i, bp) && StepJob(w, s, i, bp)) return;
+        if ((w.Tick + i) % ScanInterval == 0 && Scan(w, s, i, bp) && StepJob(w, s, i, bp)) { Testing.SimCoverage.Hit(w, Testing.CoverageEvent.StationDroneWork); return; }
         ClearJob(s, i);
         ConstructionSystem.Idle(w, i);
     }
