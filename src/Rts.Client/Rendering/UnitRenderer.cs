@@ -133,6 +133,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         }
 
         AddCargo(cur, prev, alpha, teamCols, fv, time); // units inside transports / docked aircraft: UnitRenderer.Cargo.cs
+        AddDrones(cur, prev, alpha, teamCols, fv); // (12b-2) Kennel drones: UnitRenderer.Drones.cs
         AddDying(teamCols, fv); // (9b) death sequences: UnitRenderer.Death.cs
 
         // Fog of war: last-seen enemy structures ("ghosts"), greyed team color; the fog dims them further.

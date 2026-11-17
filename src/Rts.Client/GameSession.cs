@@ -142,6 +142,7 @@ public sealed class GameSession : IDisposable
         _expAlert = new ExperimentalAlert(Ctx, _audio.PlayExperimentalAlert);
         _alerts = new AlertMonitor(Ctx.Db, _selection.Alerts);
         _unitR.Fx = _props.DeathFx = _fx.Deaths; // (9b) death sequences + ACU warp-in: Rendering/DeathAnimator.cs
+        _unitR.Drones = _fx.Drones; // (12b-2) Kennel drones: Rendering/StationDrones.cs
 
         _opt = opt;
         if (cfg.Sandbox) _sandbox = new SandboxController(Ctx, _selection, opt);

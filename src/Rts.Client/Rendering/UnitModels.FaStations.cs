@@ -37,6 +37,27 @@ public static partial class UnitModels
             b.Box(V(x + sd * 0.92f * r, y + 0.05f * h, z + sd * 0.4f * r), V(0.1f * r, 0.05f * h, 0.1f * r), GlowO);
     }
 
+    /// <summary>The Kennel's drone (drawn by <c>UnitRenderer.Drones.cs</c>, not part of a unit): a small plated pod with a
+    /// team stripe on two cross arms carrying four ducted fans, a yellow work emitter under the nose (+Z). World size
+    /// (about 0.56 x 0.13 x 0.42, origin at its belly), it rests on a deck pad.</summary>
+    public static UnitModel KennelDrone()
+    {
+        var b = new MeshBuilder();
+        b.BevelBox(V(0, 0.06f, 0), V(0.2f, 0.1f, 0.3f), 0.03f, Hull, HullLight);
+        b.Box(V(0, 0.105f, 0), V(0.21f, 0.02f, 0.12f), Team);
+        foreach (int sz in (ReadOnlySpan<int>)[-1, 1])
+        {
+            b.Box(V(0, 0.07f, sz * 0.13f), V(0.4f, 0.025f, 0.035f), HullDark);
+            foreach (int sx in (ReadOnlySpan<int>)[-1, 1])
+            {
+                b.Cylinder(V(sx * 0.2f, 0.035f, sz * 0.13f), Axis.Y, 0.06f, 0.085f, 0.085f, 8, HullDark, Black);
+                b.Box(V(sx * 0.2f, 0.098f, sz * 0.13f), V(0.03f, 0.008f, 0.14f), HullLight); // fan blade
+            }
+        }
+        b.Box(V(0, 0.005f, 0.12f), V(0.06f, 0.03f, 0.06f), GlowY);
+        return new UnitModel { Body = new InstancedMesh(b.Upload()) };
+    }
+
     /// <summary>Kennel: a square plated pad with a hangar tower at the back (dark door with a yellow lintel facing +Z,
     /// team band, control cab, a roof drone pad and a red-lit mast) and round drone pads on the deck, linked to the
     /// tower by a gantry boom. T3: a taller two-block tower with glazed cab, four deck pads and two booms.</summary>
