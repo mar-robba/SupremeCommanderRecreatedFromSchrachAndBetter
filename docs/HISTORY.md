@@ -1717,6 +1717,25 @@ Tests: a station speeds a build in range and not out of range, respects the econ
 is not targeted by anti-air, obeys move and attack, dies with the center; saves; determinism. The brief is re-cut
 when 12b-1 is merged (its report will say what the unit pipeline costs today).
 
+*brief (12c-1) Sandbox: unit catalog and unit groups* (asked by the owner on 2026-11-16 while 12b-2 was running:
+"migliora il sandbox con un menù per l'accesso alle unità più efficace, e metti anche una sezione dove puoi
+scegliere gruppetti di unità organizzata tipo: esercito uef di t2, esercito completo con sperimetale dassalto,
+blocco d'economia etc ... per facilitare il testing manuale"; purpose "Sandbox: catalogo unità e gruppi (12c-1)";
+runs next to 12b-2, disjoint files; the full prompt is `.claude/prompts/12c-1.md`): the F9 panel gets tabs
+`Units | Groups | Tools` under the army selector. **Units** = a catalog with filters instead of one long list:
+faction, kind and tech chips, search, results as a grid of icon cells with a stats tooltip, count and target-army
+chips, a strip of recent units; a pure class classifies every blueprint from its data, so new units fall into
+place. **Groups** = ready-made sets from a data file `data/sandbox/groups.json` (entries by faction role or unit
+id, with a row in the formation), laid out by a pure function (rows for mobile units, a grid with adjacency for
+structures) and spawned through the existing sandbox spawn commands: no sim change, so saves, replays, multiplayer
+and the reference hashes stay as they are. Starter set: T1 raid, T1 / T2 / T3 armies, a full army with the
+assault experimental, the experimentals, air wings, fleets, T1-T3 economy blocks, engineers, factory row, defense
+lines, a strategic pack, test targets; a "Mirror for enemy" toggle places the same group for an enemy = a ready
+battle. Console: `group <id> [faction] [army] [at x,z] [mirror]`, `groups`, `panel units|groups|tools`. Tests in
+`Rts.Client.Tests`: catalog, groups file, layout, parser, every group spawned for both factions in a headless
+sandbox world. One module agent in its own worktree, on Fable 5.2 at xhigh (the owner's one-time order of
+2026-11-16 for the tough pieces; ROADMAP "NEXT STEPS").
+
 ### (12b-1) FA combat units: gunships, transport, bots, Megalith — report (merged 2026-11-15, ef2dfd7)
 Four working agents and one reading-only start, 767 lines (src, tests, tools, data). The first agent (session
 193800fc, 2026-11-15 01:55) did only the reading phase before the owner stopped the wave (116k, note with findings
@@ -1816,3 +1835,59 @@ by a backlog in arrival order (e7e4622).
 the old Defeat drop test changed because of the grace time. The cost of the module was in the reading: two full
 reading phases (142k and 156k) produced only notes, because the owner stopped the first and the 5-hour limit the
 second.
+
+### (12c-1) Sandbox: unit catalog and unit groups — report (merged 2026-11-16, 5c190fd)
+Asked by the owner on 2026-11-16 for manual testing (brief above). Three agents on Opus 5.5 in one worktree: agent 1
+the pure parts (catalog, groups file, layout, console parsing), agent 2 the controller and the three panel tabs,
+agent 3 two fixes the orchestrator asked for after looking at the screenshots (the panel uses the free height: about
+22 unit cells at 720p instead of 12; the faction of each cell), the docs and the final checks. 1,665 lines merged
+(src, tests, data). No sim change.
+
+**What works.** The F9 panel has tabs Units | Groups | Tools.
+- **Units:** a catalog in 9 kinds plus tiers. The faction chips are "Army's" (the default: the target army's faction), one per faction, and "All". With "All" on, every cell shows its faction name in the faction colour and a stripe of that colour, so the two "T1 Engineer" cells are told apart. There are kind and tech chips, a search box (Enter arms the first match), counts with a Site option, a 2-column icon grid with tooltips and a Recent strip.
+- **Groups:** 24 groups from `data/sandbox/groups.json` in 6 sections. They are placed in formation with one click, and an optional mirrored copy is placed for the enemy.
+- **Height:** with nothing selected, the Units and Groups tabs use the free height down to the screen bottom, which gives about 22 cells at 720p instead of 12. With a selection, and on the Tools tab, the panel stays above the HUD's bottom row, where the build panel then reaches the corner.
+
+**Try it.** `dotnet run --project src/Rts.Client -- --sandbox`, then F9. Console (F10):
+- `group <id> [faction] [army] [at x,z] [mirror]`
+- `groups`
+- `panel units|groups|tools`
+
+Group tool: a click places the group, Shift keeps the tool, right click or Esc stops it.
+
+**Tests added:** 12 client tests: SandboxCatalogTests 8, SandboxGroupConsoleTests 3, SandboxGroupSpawnTests 1 (end to end, every group for every faction).
+
+**Shared-file edits:** CLAUDE.md, with the sandbox line only. There are no edits to sim, HUD or GameApp files.
+
+**Measured (all match the expected values):**
+
+| Check | Result |
+|---|---|
+| Sim suite | 671/671 |
+| Client suite | 384/384 |
+| Net suite | 50/50 |
+| `arch.py check` | ok |
+| `arch.py review main` | sandbox area, docs changed |
+| AI match | "WINNER: Player (Hard) after 16:01", hash 0100D364481BE53A |
+| Bench `2000 300` | hash 18F72F22FAB98BBA |
+| `mp 3 600 256 1 0 save=300` | exit 0 |
+
+The final commit is 7fa0295 and the tree is clean.
+
+**Known issues and follow-ups**
+- Spawned units face the map centre, because `SandboxSpawnCommand` has no heading.
+- A structure block that hits water or cliffs gets scattered by the sim's spawn spiral. The red preview shows where this will happen.
+- Groups hold no mass extractors.
+- The panel's height changes when a selection appears or goes away.
+- The faction filter has no console command, and the Units tab with a filter on was only seen with "All".
+
+**Design errors found**
+- Spawns have no heading. `SandboxSpawnCommand` was built for single spawns, so a formation's facing is only right by the "face the map centre" rule. Status: open. Fixing it needs an additive heading field in the sim.
+
+**Handoff review.** The note was accurate and enough. It said the faction tag was already drawn, but in the screenshot it was invisible (faint text). I rebuilt it as a coloured tag plus a stripe. I took one screenshot, with a temporary "All" default that I reverted.
+
+**Merge checks on main (orchestrator, 5c190fd):** build 0 errors; 671 sim + 384 client + 50 net tests green; AI match
+`ai 30 256 42 hard,normal` = "WINNER: Player (Hard) after 16:01", hash 0100D364481BE53A and bench `2000 300` hash
+18F72F22FAB98BBA, both unchanged; screenshot `--sandbox --nofog --exec "panel groups; group t2_army uef me at 92,112
+mirror; wait 60"`: the Groups tab down to the screen bottom, the T2 army in rows, the mirrored enemy army on the
+minimap. `arch.py review`: one area (sandbox), its doc rewritten to describe the panel as it is.

@@ -29,7 +29,9 @@ I file cambiano quindi da soli: l'orchestratore li committa insieme agli aggiorn
 
 * Da dove vengono i numeri
 - Token di input (scritture in cache, letture dalla cache, input normale): esatti, dalle trascrizioni in
-  =~/.claude/projects/-run-media-marco-RTS/= (fino al 2026-10-22 in =-run-media-marco-Volume-D-RTS=).
+  =~/.claude/projects/-run-media-marco-RTS/= (fino al 2026-10-22 in =-run-media-marco-Volume-D-RTS=). Dal
+  2026-11-16 il registro legge la stessa cartella in ogni "casa" di Claude Code: =~/.claude=, ogni =~/.claude-*= e
+  =$CLAUDE_CONFIG_DIR= (alcune sessioni girano con =~/.claude-nemcla=; prima erano fuori dal registro).
 - Token di output: esatti quando la trascrizione ha il conteggio finale (~output_fonte~ = ~esatto~). Altrimenti
   stimati dal testo visibile (~stimato~), oppure stimati e poi corretti con il contatore esatto della sessione
   (~calibrato~). Il contatore di Claude Code conserva solo l'ultima sessione chiusa: con più sessioni in parallelo

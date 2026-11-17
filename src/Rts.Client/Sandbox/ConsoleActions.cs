@@ -14,6 +14,8 @@ public sealed class ConsoleContext
     public int ArmyCount;
     /// <summary>Team per army (may be null = free for all).</summary>
     public int[]? Teams;
+    /// <summary>The sandbox groups (data/sandbox/groups.json) for <c>group</c> and its completion; null = none.</summary>
+    public SandboxGroupFile? Groups;
 }
 
 /// <summary>A parsed sandbox console command. Pure data: the client turns it into sim commands / UI changes.</summary>
@@ -58,8 +60,8 @@ public sealed record WaitAction(int Frames) : ConsoleAction;
 
 public sealed record HelpAction : ConsoleAction;
 
-/// <summary>Sandbox panel visible on/off; null = flip.</summary>
-public sealed record PanelAction(bool? On) : ConsoleAction;
+/// <summary>Sandbox panel visible on/off; null = flip. Tab: "units" / "groups" / "tools" opens that tab.</summary>
+public sealed record PanelAction(bool? On, string? Tab = null) : ConsoleAction;
 /// <summary>Show / hide the console (null = toggle). Opened from a script it stays unfocused.</summary>
 public sealed record ShowConsoleAction(bool? On) : ConsoleAction;
 

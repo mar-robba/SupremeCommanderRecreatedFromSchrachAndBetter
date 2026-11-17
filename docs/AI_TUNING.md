@@ -3,8 +3,10 @@
 How the AI is measured, and every tuning result so far. How the AI works is in ARCHITECTURE "Skirmish AI". Read this
 before changing the AI or unit balance, so you don't repeat experiments that already failed.
 
-Status (owner decision, 2026-11-11): improving the AI is no longer a goal of the project. The AI stays as merged in
-wave 5; the unmet goals and "next step" notes below are a record, not a plan (WORKFLOW "Owner decisions").
+Status: from 2026-11-11 to 2026-11-16 improving the AI was not a goal of the project (owner decision), so the unmet
+goals and "next step" notes below are a record of wave 5. On 2026-11-16 the owner lifted that rule: the AI work is
+planned in [ROADMAP2.md](ROADMAP2.md) (section 3; modules A8-A13 in [roadmap2/track-A-ai-tests.md](roadmap2/track-A-ai-tests.md)),
+each module with an acceptance number fixed before it starts and at most 3 measuring rounds.
 
 ## Method: many games, never one
 

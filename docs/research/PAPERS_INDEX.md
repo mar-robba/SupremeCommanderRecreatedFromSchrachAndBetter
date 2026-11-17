@@ -182,7 +182,8 @@ little text
 
 ## Skirmish AI
 
-Improving the AI is not a goal of the project (WORKFLOW "Owner decisions", 2026-11-11): these are for reference only.
+The AI is back in the plan since 2026-11-16 (WORKFLOW "Owner decisions"; ROADMAP2 track A, modules A8-A13): these are
+the papers for those modules.
 
 **`game-ai-pro/GameAIPro3_Chapter25_Combat_Outcome_Prediction_for_Real-Time_Strategy_Games.pdf`** — Game AI Pro 3 ch. 25 · 8 p
 - Keys: engagement decision, scripted behaviour vs simulation, Lanchester attrition models (linear / square laws), strength

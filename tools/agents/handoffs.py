@@ -22,7 +22,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from agent_ctx import project_dir  # noqa: E402
+from agent_ctx import project_dirs  # noqa: E402
 
 WORK_TOOLS = {"Edit", "Write", "NotebookEdit", "Agent"}
 # Bash commands that change files, build or commit: agents often edit through the shell.
@@ -95,8 +95,8 @@ def main(args):
     rows = []
     # Also the transcripts of the old checkout path (disk mounted at "/run/media/marco/Volume D" until 2026-10-22).
     legacy = os.path.expanduser("~/.claude/projects/-run-media-marco-Volume-D-RTS")
-    for p in sorted(set(glob.glob(os.path.join(project_dir(), "*", "subagents", "agent-*.jsonl"))
-                        + glob.glob(os.path.join(legacy, "*", "subagents", "agent-*.jsonl")))):
+    for p in sorted(set(q for d in project_dirs() + [legacy]
+                        for q in glob.glob(os.path.join(d, "*", "subagents", "agent-*.jsonl")))):
         meta_path = p[:-len(".jsonl")] + ".meta.json"
         desc = ""
         if os.path.exists(meta_path):

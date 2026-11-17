@@ -113,6 +113,7 @@
     "Riconnessione (12a-1)": "Infrastruttura tecnica",
     "Unità FA: combattimento (12b-1)": "Gameplay SupCom",
     "Unità FA: stazioni e Novax (12b-2)": "Gameplay SupCom",
+    "Sandbox: catalogo unità e gruppi (12c-1)": "Esperienza client",
     "UI e HUD (onda 1)": "Esperienza client",
     "Audio e rifinitura (onda 2)": "Esperienza client",
     "Mappe, menu, flusso (onda 2)": "Esperienza client",
@@ -127,6 +128,7 @@
     "Scala e prestazioni (5m)": "Infrastruttura tecnica",
     "Rilascio e impostazioni (7a)": "Infrastruttura tecnica",
     "Pianificazione wave 6": "Coordinamento",
+    "Nuova roadmap": "Coordinamento",
     "Documentazione": "Documentazione",
     "Documentazione e analisi costi": "Documentazione"
   },
@@ -176,7 +178,8 @@
     "Migrazione dei salvataggi (11a-2)": "11",
     "Riconnessione (12a-1)": "12",
     "Unità FA: combattimento (12b-1)": "12",
-    "Unità FA: stazioni e Novax (12b-2)": "12"
+    "Unità FA: stazioni e Novax (12b-2)": "12",
+    "Sandbox: catalogo unità e gruppi (12c-1)": "12"
   },
   "righe": {
     "Fondazione (sessione principale)": 5113,
@@ -223,6 +226,7 @@
     "Osservatori e voto di espulsione (10a-2)": 1035,
     "Migrazione dei salvataggi (11a-2)": 1946,
     "Unità FA: combattimento (12b-1)": 767,
-    "Riconnessione (12a-1)": 1536
+    "Riconnessione (12a-1)": 1536,
+    "Sandbox: catalogo unità e gruppi (12c-1)": 1665
   }
 }

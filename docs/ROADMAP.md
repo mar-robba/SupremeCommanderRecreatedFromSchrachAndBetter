@@ -1,5 +1,8 @@
 # Roadmap
 
+**The plan after wave 12 is [ROADMAP2.md](ROADMAP2.md)** (owner, 2026-11-16: waves 13-22, 75 modules in six tracks,
+toward Supreme Commander). This file stays the status file: "▶ NEXT STEPS", the waves table, the record of waves 1-12.
+
 Legend: [x] done · [~] in progress (owner) · [ ] todo. Keep this file updated when you finish work.
 
 ## Waves at a glance
@@ -22,12 +25,13 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 9 | (9b-1) death animations + ACU warp-in, (9b-2) terrain self-shadows + unit LOD + minimap options; (9a) AI tuning removed by the owner 2026-11-11 | ✅ 2026-11-12 |
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
-| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12b-2) in progress (agent 1 CHECKPOINT, WIP 97e63c1) |
+| 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ▶ started 2026-11-15: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12b-2) in progress (sim side written, tests running); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd) |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | planned; wave 13 starts when wave 12 is closed |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-15 19:20 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-16 22:00 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -39,8 +43,9 @@ drop merged 2026-11-12, (10a-3) multiplayer save/load merged 2026-11-13: **wave 
 voice announcer and (11a-1) pathing merged 2026-11-13, (11a-2) save migration merged 2026-11-14: **wave 11 is
 complete**, and with it the planned modules of the gap table G1-G45 (what was not cut or parked; the small sim
 leftovers of G11 remain as "later" lines). Wave 12: **(12b-1) FA combat units merged 2026-11-15 18:50** (ef2dfd7),
-**(12a-1) reconnect merged 2026-11-15 19:09** (6eb4a07); (12b-2) engineering stations + Novax in progress.
-Tests: 671 sim + 372 client + 50 net.
+**(12a-1) reconnect merged 2026-11-15 19:09** (6eb4a07); **(12c-1) sandbox unit catalog + unit groups merged 2026-11-16 12:19** (5c190fd; asked by the owner the same
+night); (12b-2) engineering stations + Novax in progress.
+Tests: 671 sim + 384 client + 50 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **0100D364481BE53A** (same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -63,6 +68,75 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-16 22:00, written by orchestrator session dda3607a on Fable 5.2 at 320k, before the /clear
+the owner asked for twice: "preparati per un clear"). The "(12b-2) next step" bullet of the block below is superseded.
+- **Nothing is running.** The third usage limit of the day cut the last agent at about 12:33 (reset 17:10); its work
+  was committed and its note is current. **Next action on "continua": start the next 12b-2 agent (item 2).** How to
+  look at a worktree: `git -C <worktree> log --oneline -3`, `git -C <worktree> status --short`, `ls
+  <worktree>/.claude/`; contexts: `python3 -I tools/agents/agent_ctx.py <id>`; a watcher for a running agent:
+  `python3 -I tools/agents/agent_ctx.py --watch 165000` in the background (it also fires on other active agents: read
+  its output before messaging CHECKPOINT; old ones: `pgrep -af "agent_ctx.py --watch"`, kill by pid).
+  1. **(12c-1) Sandbox: unit catalog and unit groups is merged and verified** (5c190fd, 12:19; merge checks green
+     and the reference values unchanged; HISTORY report, LESSONS entry, fragmentation row, 1,665 lines in
+     `purposes.json`, worktree and branch removed). Open follow-up, not planned: a heading field in
+     `SandboxSpawnCommand` so a placed group (and its mirror) faces where the formation faces.
+  2. **(12b-2) FA stations + Novax**, worktree `.claude/worktrees/agent-a9d5b63dcbcb4db8a`, branch
+     `worktree-agent-a9d5b63dcbcb4db8a`, **head 3f621a9 (WIP), clean tree, note current (12:32)**. Done in the
+     client: 7 models (`UnitModels.FaStations.cs`), two icon types, the orbital layer treated like air, right-click
+     orders on stations, scenes `fa:stations` / `fa:novax` (agent 6); the satellite's altitude 60 → 38 with tests
+     and docs (decided by the orchestrator: at 60 it never shared the view with its target), its selection checked,
+     and a **researched design for the beams and drones written in the note** (agent 7 = a926fe3cd00053b77, cut by
+     the limit at 114k right after an early CHECKPOINT message: the watcher had fired on another transcript).
+     **Left, in order:** (a) one fresh agent, Opus 5.5 xhigh, with the HEADER + **PIECE B** of
+     `.claude/prompts/12b-2-pieces.md` (`<HEAD>` = 3f621a9): station beams and Kennel drones, the satellite's beam,
+     screenshots, the client docs, client suite green; ends "CLIENT DONE" in the note; (b) one agent, Opus 5.5
+     effort high, with HEADER + **PIECE F** (finish: merge main, three suites, Release values, the old save, ROADMAP
+     G13, final commit, report). **Module done = `agent-report.md` + clean tree + a head commit starting `(12b-2)`.**
+     Then merge it (below): that completes wave 12.
+  **The sim side of 12b-2 is finished, tested and documented**: sim suite 715 green (32 new tests: roster, stations,
+  Novax, save + determinism), net 50 green, `arch.py check` ok. Its agents: 2 (sim code, Fable 5.2), 3 (cut by the
+  01:33 limit), 4 (Fable 5.2: tests, no sim bug found; one change: a station starts an automatic reclaim only while
+  storage has room), 5 (Opus 5.5: the satellite hovers like FA's instead of circling, `MovementSystem.Orbital.cs`,
+  decided by the orchestrator; the sim docs). Measured by the orchestrator at f6b2f60: the reference AI match is
+  **the same game** ("Player (Hard) after 16:01"), hash 0100D364481BE53A → 61AE673CA9D40932; bench `2000 300`
+  18F72F22FAB98BBA → 8D1F3FF9B803937D; GoldenStateHash 0x96B4BCB79ECBD74E → 0x30904554394B084B (blueprint indices).
+  The save made before the module, for the finish piece: `<worktree>/.claude/pre-save/pre12b2.rtssave`.
+- **Merging a finished module** (WORKFLOW "Lifecycle of a wave" steps 6-7, as done for 12b-1 and 12a-1; one branch
+  at a time; 12c-1 and 12b-2 touch disjoint files, but the second one merges main first, in its worktree, by an
+  agent): `python3 -I tools/arch/arch.py review main <branch>` and read the doc diffs; `git merge --no-ff <branch>`
+  with a message `Merge (12x-n) <title> [<purpose>]`; `bash tools/agents/merge-check.sh <log> <screenshot args>` in
+  the background (12c-1: `--sandbox --nofog --exec "panel groups; group t2_army uef me at 128,128 mirror; wait 60"
+  --screenshot screenshots/12c1-merge.png --frames 150 --size 1280x720`; 12b-2: `--scene fa:novax --screenshot ...`);
+  expected on main after 12c-1 alone: AI match 16:01 / 0100D364481BE53A and bench 18F72F22FAB98BBA unchanged; after
+  12b-2: the new values above. Then: the report into HISTORY "Wave 12" (its own `###` section), "Design errors
+  found" into LESSONS.org (Italian: Errore, Soluzione, commit), a fragmentation row in WORKFLOW (12c-1: 3 agents;
+  12b-2: 7-8 agents, see the lessons below), the module's lines into `tools/token-ledger/purposes.json` `righe`
+  (docs/tokens/README.org "Onde e righe") + `ledger.py update`, the header values above and the "Waves at a glance"
+  row, `git worktree unlock` + `git worktree remove` + `git branch -d`, commit. **When both are merged, wave 12 is
+  complete: ask the owner what next** (LESSONS "Costi" is due after wave 13).
+- **Models (owner, 2026-11-16 01:05: "solo per questa volta per compiti tosti per i sotto agenti usa fable 5.2
+  xhigt")**: a one-time exception to WORKFLOW "Lifecycle of a wave" step 3, used for the hard piece of 12b-2 (the
+  never-run sim: agents 2-4). Everything left is Opus 5.5 (pieces xhigh, finish agents high). A new session does
+  not use Fable 5.2 for agents unless the owner says so again.
+- **This account's usage window is small** (the sessions of 2026-11-16 run with `CLAUDE_CONFIG_DIR=~/.claude-nemcla`;
+  transcripts in `~/.claude-nemcla/projects/-run-media-marco-RTS/`; `agent_ctx.py`, `handoffs.py` and `ledger.py`
+  read every Claude home since c8c6372): the window of 01:05 held 27 minutes (orchestrator + two Fable 5.2 agents),
+  the window of 05:50 held 40 minutes (orchestrator, one Fable 5.2 agent, four Opus 5.5 agent runs); a third window
+  began at 12:13. **The orchestrator on Fable 5.2 was about 45 % of the first window**: every call re-reads its whole
+  context, so few calls, batched commands, and a /clear at 200k as the owner's rule says. An agent cut before its
+  first step, or at about 100k with only mechanical steps left, was resumed by SendMessage without trouble.
+- **Lessons of this session to write into WORKFLOW / LESSONS at the merges** (a short version is already in
+  WORKFLOW "Incidents worth remembering", 2026-11-16): a module agent at xhigh fills 150-180k in 8-15 minutes
+  whatever the model (about 750-1,400 lines written), so a module of this size is 5-8 agent runs; what worked was to
+  cut it by milestone, one piece per agent with an end word (TESTS DONE, DOCS DONE, MODELS DONE, PANEL DONE), a
+  prompt that says "read only the note and the rules, no reading phase", a WIP commit + note lines after every
+  step, and the next piece's prompt written from the note; the orchestrator ran the cheap Release checks itself
+  between pieces (the AI match takes 2 seconds) and looked at the screenshots of the UI before the finish piece.
+- **Pitfall (2026-11-16):** a `cd` into a worktree in the orchestrator's shell makes Claude Code switch the
+  session's primary working directory to that worktree (new agents would start there, and a new isolated worktree
+  could branch from the module's branch). Use `git -C <worktree>` or `( cd <worktree> && ... )`; if it happens,
+  `cd /run/media/marco/RTS` in a command of its own switches back.
 
 **ON RESUME** (2026-11-15 19:20, orchestrator session db86c7ec on Opus 5.5, after a /clear of f93d37c2):
 - **The owner stopped for the day** ("finisci il lavoro soltanto di questi due agenti e poi per oggi basta", 19:06):
@@ -290,7 +364,9 @@ bullets below the first four are older, by sessions 5473885b and 84a8eb5c):
   plan). Answers and the open ones are there; recorded in WORKFLOW "Owner decisions". Voice (Q7): answered later the same day,
   Italian, made with `espeak`. Still open: split screen (Q9; explained to the owner on 2026-11-13, no answer yet),
   reconnect (G37, not answered).
-- **Improving the AI is no longer a goal of the project (owner, 2026-11-11):** the skirmish AI stays as merged in
+- **LIFTED 2026-11-16 (owner; ROADMAP2 section 3, WORKFLOW "Owner decisions"): the AI is back in the program from
+  wave 13, under the rule for modules A8-A13. Until wave 13 starts the text below still holds.** Improving the AI is
+  no longer a goal of the project (owner, 2026-11-11): the skirmish AI stays as merged in
   wave 5 ((k) + (k-navy)); its unmet goals (stalls, finished games, tech v T1-only) stay unmet. Removed from the
   plan: wave 9a, gap rows G30-G33 and every "later: AI ..." line below. The AI docs stay as they are (ARCHITECTURE
   "Skirmish AI", AI_TUNING). Plan no AI work and write no "later: AI uses X" lines for new features: new units and
@@ -298,6 +374,9 @@ bullets below the first four are older, by sessions 5473885b and 84a8eb5c):
   `Rts.Bench -- ai 30 256 42 hard,normal` as the regression check of every merge).
 - Worktrees: git trusts every folder under `.claude/worktrees/` since 2026-11-12 (one `safe.directory` entry with `/*`, WORKFLOW "Incidents"); a worktree elsewhere still needs its own entry.
   History of usage limits: weekly 2026-10-14 08:14 and 2026-11-12 ~21:05 (reset 2026-11-17 15:00, after ~17 min of pair 2); sessions
+  2026-11-16 01:33 (reset 05:50; the account of `~/.claude-nemcla`; the window began about 01:05 and held 27 minutes: the orchestrator and two module agents, all on Fable 5.2 xhigh; both agents cut, one with nothing saved),
+  2026-11-16 ~06:30 (reset 10:50; the window began 05:50 and held 40 minutes: the orchestrator on Fable 5.2 at 190-240k, one Fable 5.2 agent of 14 minutes, three Opus 5.5 agents of 9-15 minutes; two Opus agents cut, both resumed by message at 12:15),
+  2026-11-16 ~12:33 (reset 17:10; the window began 12:13 and held 20 minutes: the orchestrator on Fable 5.2 at 270-320k with about 25 calls and three Opus 5.5 agent runs of 5, 12 and 6 minutes: an orchestrator this big is most of the window, restart it at 200k),
   2026-11-13 ~10:50 (reset 14:50; the window began about 09:50 and held about 82 agent-minutes on Opus 5.5, five module agents two at a time, plus the orchestrator on Fable 5.2 at 60-190k),
   2026-11-12 22:01 (reset 02:00; the window began about 20:45 and held about 65 agent-minutes on Opus 5.5 plus two orchestrator sessions on Fable 5.2), 2026-10-15 11:21 and 15:09, 2026-10-16 11:43 and 16:26,
   2026-10-22 ~23:00, 2026-10-23 14:05 and 20:14, 2026-10-24 ~01:53 (reset 05:30) and ~06:30 (reset 10:30; 6b and 7a resumed by SendMessage).
@@ -630,6 +709,12 @@ Agents that change sim results document the new reference hash of `Rts.Bench -- 
       instant build fills silo stockpiles; "Strategic & shields" spawn group; one `EffectKind.Nuke` → `NukeFx` + one
       sound for every nuke; real nukes vaporize wrecks in the crater too. Tests: `SandboxNukeTests`.
       - [ ] later: select enemy units for the actions (box-select only picks own units)
+- [x] (12c-1) Sandbox: unit catalog and unit groups (2026-11-16): F9 panel tabs Units | Groups | Tools; Units = a
+      catalog by kind / tech / faction ("Army's" default, "All" tags each cell) + search, a 2-column icon grid, a
+      Recent strip; Groups = 24 ready-made groups of `data/sandbox/groups.json` (armies T1-T3 and with experimentals,
+      air, navy, economy blocks, bases, test targets; roles resolve per faction) placed in formation with one click,
+      optional mirrored copy for the enemy; console `group`, `groups`, `panel`. No sim change. Tests:
+      `SandboxCatalogTests`, `SandboxGroupConsoleTests`, `SandboxGroupSpawnTests`.
 
 ## Phase 3 — SupCom depth
 - [x] T2 and T3 tech (wave 3, agent a, 2026-10-12): in-place upgrades (`UpgradeSystem`: land/air factory, mex,

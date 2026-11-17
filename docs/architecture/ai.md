@@ -8,7 +8,8 @@ The in-sim skirmish opponent. Measurements, test matrices and every tuning resul
 - It asks faction roles, never unit ids.
 - All AI state is plain saveable fields (`AiSaveLoadTests`).
 - Owner decision 2026-11-11: improving the AI is no longer a goal of the project. It only has to keep working (AI
-  tests, the reference match at every merge).
+  tests, the reference match at every merge). Lifted on 2026-11-16: AI work returns from wave 13 under the rule of
+  ROADMAP2 section 3 (modules A8-A13); for every other module the sentence before still holds.
 
 Files and top-level types of this area: [index/ai.txt](index/ai.txt) (generated).
 
