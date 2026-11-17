@@ -90,7 +90,14 @@ sessions", LESSONS follow-up, `purposes.json` area + 3,266 lines; merge checks g
   (prompt `.claude/prompts/13-A3-sent.md`). It CHECKPOINTed at 155k after 15 minutes (steps 1-3: `FuzzPlayer*.cs` 31
   command types, `SimInvariants*.cs`, `ai ... --invariants` 0 failures on the reference match, a first `fuzz` mode;
   WIP 7a77225; first crash: `fuzz 1 3000` IndexOutOfRange in `CommandSystem.ApplyIssueOrder`). **(A3) agent 2**
-  (`w13a3-307e-r2`, prompt `13-A3-agent2-sent.md`, since 21:25): hash checks, replay on failure, tests, campaign, finish.
+  (`w13a3-307e-r2`, prompt `13-A3-agent2-sent.md`) CHECKPOINTed at 158k after 19 minutes (WIP 72e147f): crash 1
+  fixed by a new `Systems/CommandValidation.cs` (drops undefined enums, non-finite floats, null arrays, bad / future
+  handles; one line in `CommandSystem.Run`), DebugSpawn clamped and spaced, `FuzzPlayer.Run.cs` (invariants, save →
+  load and replay hash checks), bench `fuzz` + `fuzz replay`, `FuzzTests` (8), testing.md + orders.md sections;
+  campaign 1 of 20 seeds: 3 clean, 7 `overlap.ships`, 10 `unit.layer.cell`, no other crash, no hash mismatch. **Next
+  session: (A3) agent 3** = the finish, prompt ready `.claude/prompts/13-A3-agent3.md` (fill `<TAG>` twice; no
+  isolation flag; Opus 5.5 effort xhigh; description `[Fuzz player e invarianti (A3)] agent 3: campaign, fixes,
+  finish`). Not verified: client + net suites, the full sim suite since `CommandValidation`, the reference hashes.
 - **Owner, 21:27: "va bene finisci con questi 2 agenti poi per oggi basta così"**: merge I5 and A3 when these two
   agents finish; no new agent today (an agent that CHECKPOINTs is left for the next session, its state written here).
 - After both merge: A2 ∥ A4 (prompts ready: `.claude/prompts/13-A2.md`, `13-A4.md`, rules `rules-wave13e.md`; fill
