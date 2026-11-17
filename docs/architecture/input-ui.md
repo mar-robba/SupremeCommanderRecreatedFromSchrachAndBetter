@@ -16,6 +16,11 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 
 - `Input/SelectionController`: selection, control groups, right-click orders, attack-move and patrol modes;
   `Input/ContextOrders` (engineers: wreck → reclaim, damaged/unfinished → repair, factory → assist) + `UI/CursorHint`.
+  Builders for these context orders (`ContextOrders.IsBuilder`) = mobile units or engineering stations with build power;
+  capturers (`IsCapturer`, the context Capture and the E toggle in `UnitToggles`) = mobile builders only: a station
+  never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D snapshot
+  position (`SelectionController.PickUnit` / `BoxSelect`, `GameApp.DrawSelection3D`), so no special case for height.
+  `UI/UnitIcons` (strategic icon colour + label): stations take the engineer colour; an Orbital unit is labelled "SAT".
 - `UI/Hud`: resources, selection summary, help.
 - **Hotkeys**: `Input/Hotkeys.cs` is THE key table (key(s), modifiers, scope, help group/text, `Share` tags for keys
   shared on purpose: D, E, U, M; `Pressed()`, `Label`, `Clashes()`, `Mouse` help lines). Input code reads keys from it
@@ -34,7 +39,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   D and E are shared with the transport orders (`Input/SharedHotkeys.cs`, pure): E = transport-to when transports are
   selected, else capture; D = subs dive/surface AND aircraft dock (a mixed selection does both); the Capture button
   shows no key while E means transport-to. Right-click priority (`ContextOrders.Evaluate`): enemy → capture (only
-  engineers/commanders selected) or attack; own finished unit → Load / Pick up / Dock (transport rules, local army
+  engineers/commanders selected, at least one mobile) or attack; own finished unit → Load / Pick up / Dock (transport rules, local army
   only) before the builder actions; ground → reclaim a wreck, else Unload (loaded transports), else move. The unit
   panel shows veterancy and adjacency bonuses and capture bars; `Input/AdjacencyPreview` draws lines to neighbours
   that would give/receive a bonus while placing a structure; `Input/PlacementLine`: Shift+drag lays a line of
