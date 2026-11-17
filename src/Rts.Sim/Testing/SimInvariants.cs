@@ -143,7 +143,7 @@ public sealed partial class SimInvariants
     /// a later generation would become valid, for another unit, once the slot is reused).</summary>
     private static void CheckHandle(SimWorld w, Acc acc, int i, UnitHandle h, string where)
     {
-        if (h.IsNone && h.Index == -1) return;
+        if (h.IsNone) return; // any negative index is None for the sim (UnitHandle.IsNone)
         var u = w.Units;
         if ((uint)h.Index >= (uint)u.Capacity) acc.Fail("handle.range", $"{U(w, i)} {where} {h}");
         else if (h.Generation > u.Gen[h.Index]) acc.Fail("handle.generation", $"{U(w, i)} {where} {h} (slot gen {u.Gen[h.Index]})");
