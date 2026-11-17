@@ -26,7 +26,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (E14) docs and shared-file health, (U2) reference sheet and fidelity tool |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ▶ |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
@@ -46,7 +46,8 @@ leftovers of G11 remain as "later" lines). Wave 12: **(12b-1) FA combat units me
 **(12a-1) reconnect merged 2026-11-15 19:09** (6eb4a07); **(12c-1) sandbox unit catalog + unit groups merged 2026-11-16 12:19** (5c190fd; asked by the owner the same
 night); **(12b-2) engineering stations + Novax merged 2026-11-17 03:20** (ed4545d): **wave 12 is complete**, and
 with it the first plan. The plan from wave 13 on is [ROADMAP2.md](ROADMAP2.md) (waves 13-22).
-Tests: 715 sim + 392 client + 50 net.
+Wave 13: **(U2) reference sheet + fidelity tool merged 2026-11-17 04:00** (201ce68; changed no sim value).
+Tests: 718 sim + 392 client + 50 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **61AE673CA9D40932** (same game as before 12b-2, whose new blueprints changed only the hash: 0100D364481BE53A; same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed

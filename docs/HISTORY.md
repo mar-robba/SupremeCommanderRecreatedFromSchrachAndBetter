@@ -1939,3 +1939,49 @@ values measured in the branch; screenshot `--scene fa:novax --nofog --camera 424
 `arch.py review`: 16 areas, each with its docs changed (read: the stations in economy.md, the satellite center in
 commander.md, the Orbital layer in combat.md / pathing.md / orders.md, the models and beams in rendering.md).
 **Wave 12 is complete.**
+
+## Wave 13 of Roadmap 2: instruments and a new frame (started 2026-11-17)
+The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 13"; each module's brief is its section in `docs/roadmap2/track-*.md`
+(E14: track-E-engine.md "E14"; U2: track-U-units.md "U2") plus ROADMAP2 section 8, given to the agents with the
+rules block `.claude/prompts/rules-wave13.md`. Pairs: E14 ∥ U2, then A1 ∥ V1, A3 ∥ I5, A2 ∥ A4. E14 ran in four
+pieces, one fresh agent each (Opus 5.5, effort high): split of the hot shared files, no undocumented file, pathing /
+map / multiplayer by system, persistence / core / tools + LESSONS + finish.
+
+### (U2) Reference sheet, fidelity tool, balance tests — report (merged 2026-11-17, 201ce68)
+Two agent runs in one worktree: agent 1 (Opus 5.5, effort xhigh) built about 80 % and CHECKPOINTed at 155k (64
+calls); agent 2 (Opus 5.5, effort high) wrote the area docs, ran the checks and the report (68k, 30 calls, 7
+minutes). 657 lines merged (477 in tools and tests, 180 blueprint lines) for an S module.
+
+**What works.** `docs/balance/reference-faf3810.csv`: 215 UEF and Cybran rows of FAF 3810, written by
+`tools/balance/extract.py`. `UnitBlueprint.SupComId` set in all 180 blueprints (data only; the sim never reads it).
+`tools/balance/fidelity.py` shows the drift from FAF per unit, field, role or class; `docs/balance/role-classes.csv`
+maps each role to a class. Rules and the exceptions list: `docs/balance/README.md`. Area docs: factions.md
+"Reference sheet", tools.md "Balance scripts". **Try it:** `python3 -I tools/balance/fidelity.py [--unit TEXT]
+[--role ROLE|CLASS] [--field mass|health|max_range|dps] [--top N] [--csv]`. **Tests:** `BalanceSheetTests` (3
+facts: every `SupComId` is a sheet row, once per faction; cost bands ×/÷1.35 of the FAF median per class and tech and
+dominated units match the exceptions list, 32 band rows and 0 dominated, a stale row fails too; the drift printout).
+**Shared files:** `UnitBlueprint.cs` +1 field, one line in each blueprint, a CLAUDE.md command line, an AI_TUNING
+pointer.
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| GoldenStateHash | 0x30904554394B084B | same |
+| Tests sim / client / net | 715 / 392 / 50 | 718 / 392 / 50 |
+
+**Largest drifts** (ours / FAF): mass: both ACUs 18000 / 2000 (+800 %), Novax satellite 800 / 10000 and T3 heavy
+artillery about 6000 / 70000 (-92 %); health: radars and omni T1-T3 200-1200 against 10-100; max_range: missile subs
+5000 / 410, strategic bombers 5 / 90 and the Cybran T1 bomber 4 / 40; dps: UEF T1 scout +200 %, battleship +158 %, T2
+PD +146 %, T2 heavy tank +123 %, T1 artillery +108 %.
+**Known issues, follow-ups:** some drifts may come from the comparison, not the units; check these `extract.py`
+fields before U3 changes a number: bomber range (our drop distance against FAF's bomb range), the missile-sub row
+(probably a weapon that is not the nuke), ACU mass and radar HP. U3 / U4 first: the heavy artillery cost, then UEF
+DPS (several units about 2× FAF); delete exception rows as units come back inside the bands. DPS is the least precise
+column. **Design errors found:** none. **Handoff review** (agent 2): the note was accurate; only the area docs and
+the checks were left, every check passed on the first run. The final commit `09825b1` is empty (`--allow-empty`):
+all the work is in the WIP commits.
+
+**Merge checks on main (orchestrator, 201ce68):** build 0 errors; 718 sim + 392 client + 50 net tests green; AI
+match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
+reference values unchanged; no screenshot (no client change). `arch.py review`: 1 area (factions), its docs changed.
