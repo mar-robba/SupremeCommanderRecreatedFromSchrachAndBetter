@@ -82,6 +82,10 @@ of the system as it is.
   SPLIT DONE, no undocumented file → INDEX DONE, pathing / map / multiplayer by system → DOCS 1 DONE, persistence /
   core / tools + LESSONS → DEV_GUIDE + finish), `13-U2.md` (one module agent, Opus 5.5 xhigh; on CHECKPOINT a fresh
   agent with the same prompt + "continue from the handoff note"). Agents, worktrees: the line below.
+- **Running (started 03:42)**: (E14) piece 1, worktree `.claude/worktrees/agent-ab5776592587107e0` (branch
+  `worktree-agent-ab5776592587107e0`, CTX-TAG `w13-e14-p1-k2m`, ends with SPLIT DONE; then piece 2 of
+  `13-E14-pieces.md` in the same worktree, no isolation flag); (U2), worktree `.claude/worktrees/agent-a1435683422f3c674`
+  (branch `worktree-agent-a1435683422f3c674`, CTX-TAG `w13-u2-a1-r8d`). Their notes: `<worktree>/.claude/handoff.md`.
 - **After the pair**: A1 ∥ V1 (both need E14), then A3 ∥ I5, then A2 ∥ A4; never V1 with I5, nothing with E14 open on
   the split files. A brief = the module's section in its `docs/roadmap2/track-*.md` file + ROADMAP2 section 8 +
   `rules-wave13.md`; a new purpose tag also needs its rows in `tools/token-ledger/purposes.json` (`aree`, `onde`).
