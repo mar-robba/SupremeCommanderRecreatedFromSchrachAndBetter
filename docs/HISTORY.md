@@ -1968,3 +1968,13 @@ Gap G12: units path and move by their real radius and their own slope limit; onc
   2.16 -> 2.06 ms/tick; nav build 1024: setup 483 -> 518 ms, first tick 150.2 -> 150.6 ms (Path 51.3 -> 53.3);
   savebench 8 256 2: file 714 -> 754 KB, load cold 522 -> 493 / warm 169 -> 127 ms. Map pack: 10 written, 0 refused.
 - (tests) `AiTechTests.AiReachesTech2OnFixedSeed` moved to seed 4 (games diverge; measured: no builder stuck).
+
+### map.md
+
+The section headings carried the wave that built each part: "Map props: trees and rocks (8b-1: ...)", "Map files
+(8b-2: ...)", "Maps in multiplayer and biomes (8b-3: `Rts.Net/Session/*Session.Maps.cs`, `Rts.Sim/Map/Biome.cs`,
+`Rts.Client/Menus/LobbyScreen.Maps.cs`, `Rendering/*.Biome.cs`)", the last one closing with "The other parts of that
+section: lobby, map transfer and game start in [multiplayer.md](multiplayer.md), biome visuals in
+[rendering.md](rendering.md)." From "Map files":
+- Rounded values must be normalized with `+ 0f` (a negative value that rounds to 0 gives -0,
+  whose bits differ, and the round trip broke on Archipelago).
