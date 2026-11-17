@@ -128,3 +128,32 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 - CLI for screenshots: `--select "<what>@N"` waits until N units match (sandbox `--exec` spawns arrive later),
   `--select everything` = units + structures. These run in `UI/UiStartup.cs` (built from `ClientOptions`, `Update`
   once per frame before input): `--select`, `--ui-demo` (a small base via `DebugSpawnCommand`), `--ui-place`, `--mouse`.
+
+## Interface look: font, HUD layout (I5, client only: `UI/Ui.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`)
+- `UI/Ui` is the immediate-mode toolkit every HUD panel and menu draws with: scale (`Ui.S` = `UiLayout.AutoScale`
+  (min(w/1280, h/720) clamped 0.75..2.5) × `Ui.UserScale` (settings "UI scale" 0.8..1.5); `Ui.P(px)` / `Ui.F(px)` =
+  scaled pixels / font size), colours, text, panels, buttons, bars, tooltips.
+- Font: one family ships with the game, `data/fonts/DejaVuSans.ttf` + `DejaVuSans-Bold.ttf` (+ `LICENSE-DejaVu.txt`);
+  `UI/UiFont` (pure, `UiFontTests`) lists the files to try (the shipped ones, then system TrueType fonts as a fallback;
+  raylib's built-in font only if none loads) and the size rule: text `>= UiFont.SdfMinPx` (20 px) is drawn from one
+  signed-distance-field atlas per weight (`SdfBaseSize` 40, raylib `LoadFontData(FontType.Sdf)` + `GenImageFontAtlas`),
+  smaller text from a bitmap atlas rasterised at its exact size (cache of `MaxBitmapFonts`). All text goes through one
+  shader, `Shaders.UiTextFs` (rendering.md), a superset of raylib's default fragment shader: a texture whose size is the
+  SDF canvas (`UiFont.SdfCanvas`, the height made odd, no other texture matches) is read as a distance field.
+- `UI/UiLayout` (pure, `UiLayoutTests`): every HUD panel rectangle comes from `UiLayout.Compute(HudLayoutInput)` →
+  `HudRects` (`Band`, `Top`, `Minimap`, idle-button slot, `Info`, `Orders`, build slot, enhancement slot, `Sandbox`).
+  `HudLayout` = `SupComBottom` (the pre-I5 arrangement: minimap bottom-left, info, orders, build menu along the bottom),
+  `CompactFaf` (minimap top-left, the bottom row starts with the info panel), `MinimapRight` (minimap bottom-right);
+  `HudHide` flags hide the minimap / unit info / idle buttons (hidden minimap: the idle buttons take its corner).
+  `HudCentreBand` keeps the HUD inside a centred 16:9 band on ultrawide screens (the top bar follows the band).
+  Rules: the minimap shrinks (not below 0.75 of its size) to fit the height and to leave info + orders + a build slot of
+  `P(200)` on the row; the sandbox panel is a right column from `P(58)` down to the enhancement slot, reserved whether or
+  not a unit is selected (its height never jumps), and above the minimap in `MinimapRight`. `Hud.Layout` and
+  `SandboxPanel.Layout` call it with `Hud.HudInput`; `EnhancementPanel.Layout` / `IdleButtons.Layout` take their slot.
+  The test sweeps 1280×720, 1920×1080, 2560×1080, 3440×1440 × scales 0.8 / 1 / 1.5 × the 3 layouts (× minimap sizes,
+  hide masks, band, order columns): every rectangle on screen, no overlap, build ≥ `P(120)`, sandbox ≥ `P(140)` and
+  independent of the selection, the default equal to the pre-I5 rectangles. Narrow slots: the build menu shortens its
+  tab labels ("Eco 5"), the top bar drops its stats before they reach the unit counter.
+- Settings (Gameplay tab): "HUD layout", "HUD centre band", "Shown panels" (`AppSettings.HudLayout`, `HudCentreBand`,
+  `HudHide`); CLI `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=X`
+  (`UiLayout.ApplySpec`, applied over the saved settings for that run by `GraphicsSettings.HudCli`).

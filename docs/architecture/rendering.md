@@ -20,7 +20,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   team color per instance, turrets, construction holograms, sun `ShadowMap`), `EffectsRenderer` (projectiles +
   pooled `ParticleSystem` for `EffectEvent`s, `QuadBatch` quads), `IconRenderer` + `IconAtlas` (procedural
   strategic icons, crossfade with meshes), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
-  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`;
+  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`, `Shaders.Ui.cs` (I5: `UiTextFs`, the one text shader of `UI/Ui`: raylib's default
+  fragment shader plus a signed-distance-field branch for the SDF font atlas, input-ui.md "Interface look");
   `ShaderSource.Assemble` puts `#version 330` first and resolves `#include common|shadow|fogofwar|terrainshadow` lines, each
   chunk once; new shaders use it, older renderers still prepend `"#version 330\n" + Shaders.CommonFs`), `ShaderProgram`
   (uniform cache), `Atmosphere` (lighting/haze, `Rendering/Shaders/Atmosphere.cs`),

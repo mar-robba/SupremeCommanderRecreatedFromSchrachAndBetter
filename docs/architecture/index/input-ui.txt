@@ -50,6 +50,8 @@ src/Rts.Client/UI/TechDemo.cs: TechDemo -- --tech-demo:
 src/Rts.Client/UI/TeleportButton.cs: TeleportButton -- Glyph and tooltip of the Teleport order button (OrdersPanel, state from TeleportInput.State):
 src/Rts.Client/UI/TeleportHud.cs: TeleportHud -- Personal Teleporter overlay (TeleportInput):
 src/Rts.Client/UI/Ui.cs: TipLine, ButtonState, Ui -- One line of a tooltip.
+src/Rts.Client/UI/UiFont.cs: UiFont -- (I5) Pure rules of the interface font (no raylib, unit-tested):
+src/Rts.Client/UI/UiLayout.cs: HudLayout{SupComBottom CompactFaf MinimapRight}, HudHide{None Minimap Info Idle}, HudLayoutInput, HudRects, UiLayout -- (I5) HUD arrangement (settings "HUD layout", --hud layout=).
 src/Rts.Client/UI/UiStartup.cs: UiStartup -- Command-line helpers for automated UI screenshots:
 src/Rts.Client/UI/UnitCapCounter.cs: UnitCapCounter -- (6b) Top-bar unit counter "units 123/500" of the local army (game option GameOptions.UnitCap), right of the resource bar:
 src/Rts.Client/UI/UnitIcons.cs: BuildTab{Economy Factory Defense Intel Misc}, UnitIcons -- Build-menu category tabs for structures (SupCom-like grouping).

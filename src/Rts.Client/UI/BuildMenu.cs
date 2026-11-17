@@ -91,7 +91,9 @@ public sealed class BuildMenu
     private float Gap => Ui.P(5);
     private float Pad => Ui.P(8);
 
-    private float TabWidth(BuildTab t) => Ui.Measure($"{UnitIcons.TabName(t)} {_byTab[t].Count}", Ui.F(11.5f), true) + Ui.P(18);
+    private float TabWidth(BuildTab t) => Ui.Measure($"{TabLabel(t)} {_byTab[t].Count}", Ui.F(11.5f), true) + Ui.P(18);
+    private bool _shortTabs; // (I5) a narrow build slot (big UI scale, small screen) shows "Eco 5" instead of "Economy 5"
+    private string TabLabel(BuildTab t) { string n = UnitIcons.TabName(t); return _shortTabs && n.Length > 4 ? n[..3] : n; }
     private float PillWidth(int tier) => Ui.P(tier >= 4 ? 38 : 30);
     private float PillsWidth => _tiers.Count > 1 ? _tiers.Sum(t => PillWidth(t) + Ui.P(3)) + Ui.P(10) : 0;
     /// <summary>Tier pill label: T1..T3, EXP for experimentals (Tech 4).</summary>
@@ -115,6 +117,7 @@ public sealed class BuildMenu
     /// <summary>Width the panel wants (content-sized, clamped by the caller).</summary>
     public float DesiredWidth()
     {
+        _shortTabs = false;
         float tabs = Tabs().Sum(TabWidth) + Gap * 4 + PillsWidth;
         int maxItems = Tabs().Max(t => _byTab[t].Count);
         float items = Math.Max(5, maxItems) * (ButtonSize + Gap) - Gap;
@@ -149,6 +152,8 @@ public sealed class BuildMenu
     {
         Ui.Panel(r);
         // Tabs row.
+        _shortTabs = false;
+        _shortTabs = Tabs().Sum(TabWidth) + Gap * 4 + PillsWidth > r.Width - 2 * Pad;
         float x = r.X + Pad;
         float y = r.Y + Ui.P(6);
         float th = Ui.P(22);
@@ -158,7 +163,7 @@ public sealed class BuildMenu
             var tr = new Rectangle(MathF.Round(x), MathF.Round(y), MathF.Round(TabWidth(t)), th);
             var st = Ui.Button(tr, count > 0, t == _tab, t == _tab ? new Color(58, 84, 116, 255) : null);
             int fs = Ui.F(11.5f);
-            string name = UnitIcons.TabName(t);
+            string name = TabLabel(t);
             float w = Ui.Measure(name + " ", fs, true);
             float total = w + Ui.Measure(count.ToString(), fs, true);
             float tx = tr.X + (tr.Width - total) * 0.5f, ty = tr.Y + (tr.Height - fs) * 0.5f - 1;

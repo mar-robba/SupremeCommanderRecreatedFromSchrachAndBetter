@@ -40,6 +40,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   (V1) `--postfx on|off|low|medium|high|ultra[,msaa=on|off,fxaa=..,bloom=..,grading=..,fp16=..,scale=X,sharpen=X]` (HDR frame pipeline preset / switches; off = the old path), `--render-scale 0.5..1`;
   (9b-2) `--terrain-shadows on|off`, `--unit-lod on|off|PIXELS` (a number = LOD below that projected radius, shows LOD meshes up close), `--sun-elevation DEG` (testing),
   `--minimap size=1.5,zoom=3,resources=off,units=on,trees=on,buttons=on` (any subset; minimap wheel = zoom, hover buttons);
+  (I5) `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=0.8..1.5` (HUD layout, 16:9 centre band, hidden panels, UI scale for this run);
   (7b) order-UI hooks: `--ui-formation x1,z1:x2,z2`, `--ui-waypoints x,z`, `--ui-pings x,z` (pings + an off-screen attack toast);
   (10b-2) `--select commander|engineer|factory|army|everything|<bp id>[@N]` selects at start (`@N` waits for N matches,
   e.g. after `--exec` spawns; `everything` = units + structures); I = range/intel rings, Ctrl+= / Ctrl+- = minimap zoom;
