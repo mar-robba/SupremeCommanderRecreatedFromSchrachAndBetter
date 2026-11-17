@@ -87,7 +87,10 @@ sessions", LESSONS follow-up, `purposes.json` area + 3,266 lines; merge checks g
   (`w13i5-307e-r4`, prompt `13-I5-agent4-sent.md`, since 21:12) = the finish: the orchestrator's look found the UEF
   skin almost unchanged and the top bar not skinned (fix first), then 5c-f, 6, 7.
 - **(A3) agent 1**, CTX-TAG `w13a3-307e-r1`, isolation worktree `.claude/worktrees/agent-a4f2b1c70a004026c`
-  (prompt `.claude/prompts/13-A3-sent.md`).
+  (prompt `.claude/prompts/13-A3-sent.md`). It CHECKPOINTed at 155k after 15 minutes (steps 1-3: `FuzzPlayer*.cs` 31
+  command types, `SimInvariants*.cs`, `ai ... --invariants` 0 failures on the reference match, a first `fuzz` mode;
+  WIP 7a77225; first crash: `fuzz 1 3000` IndexOutOfRange in `CommandSystem.ApplyIssueOrder`). **(A3) agent 2**
+  (`w13a3-307e-r2`, prompt `13-A3-agent2-sent.md`, since 21:25): hash checks, replay on failure, tests, campaign, finish.
 - After both merge: A2 ∥ A4 (prompts not written yet; rules block = `rules-wave13d.md` with the "Two module agents"
   bullet rewritten). Then wave 13 is complete and LESSONS "Costi" is due.
 
