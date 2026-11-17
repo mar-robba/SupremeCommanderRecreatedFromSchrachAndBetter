@@ -2062,3 +2062,22 @@ type (11a-2, next section)", the fast path read "at today's speed" and the older
   (reordered / removed / changed blueprints on the rich scenario), `SaveFixtureTests` (a real save of 2026-11-13,
   written before 11a-1, loads and plays 200 ticks after 11a-1 changed `Pathfinding` and 11 blueprints).
   Its load needed an `ISaveMigrated` hook: a new version field takes its initializer's value on an old save (`PathService.NavFormat`).
+
+### core.md
+
+The section headings carried the wave that built each part: "Performance & scale (wave 5m)" and "Deterministic math
+(cross-OS) (10a-1: `Rts.Sim/Core/DMath*.cs`)"; the snapshot, the worker pool and profiling were bullets of other
+sections ("Snapshot (...)" under "Data model", "**Worker pool**" and "**Profiling**" under "Performance & scale").
+The bullets also gave the earlier values: "AI games ~10 KB/tick on 1024 (was ~125)", "Intel: < 0.4 ms avg on 1024
+with 8 armies (was ~1.1)". From
+"Deterministic math (cross-OS)":
+- "Every transcendental the sim uses is now computed in software ..."; the cost: "Cost < 1 % of the tick (bench
+  `2000 300` interleaved: 1 thread 4.54 → 4.57 ms, 15 threads 1.76 → 1.78 ms)."
+- Audit (2026-11-12) beyond trig, all OK: no `HashCode`/`GetHashCode` in Sim/Net; sorts use ordinal or numeric keys;
+  `Codecs` sorts `ConcurrentDictionary` keys with `Comparer<K>.Default` (culture for strings) but no such dictionary
+  is sim state; AI `$"..."` floats only in trace strings; JSON parsing is invariant; float→int casts saturate alike
+  on .NET 9+; Rts.Net's port `int.TryParse` is UI only. Fixed: `MultiplayerSystem` `EndsWith` → Ordinal, `FactionDb`
+  hex `TryParse` → InvariantCulture, `MapSymmetry` double `Math.Cos/Sin` → DMath.
+- "`Msg.ProtocolVersion` 4 keeps old builds out of multiplayer." (the protocol is 7 since 12a-1).
+- Reference numbers changed with the math (2026-11-12): bench `2000 300` hash 6A8312040EFA67F2 → 2F09CD7D01AF287E;
+  `ai 30 256 42 hard,normal` "Player (Hard) after 12:18" (FB269C29202773C1) → "after 12:00" (C87C46C4EA726A82).

@@ -35,10 +35,11 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   system's `InitUnit` (called from `UnitLifecycle.OnSpawn`).
 - `SimWorld.SpawnUnit` sets the elevation by layer: a complete Orbital unit (satellite) starts at its orbit height
   (max(`Altitude`, surface + 15), [pathing.md](pathing.md) "Orbital flight"), an unfinished one where its builder puts it.
-- Snapshot (`Snapshot/SimSnapshot.cs`, `SnapshotWriter.cs`): besides `Units`, each module writes its own view arrays
-  after the units, so the fog filter applies to them: `Shields` / `Silos` (strategic), `CargoViews` (transport),
-  `StationJobs[0..StationJobCount)` (`StationJobView` per working engineering station, by `StationSnapshotWriter`,
-  [economy.md](economy.md) "Engineering stations").
+
+## Snapshot (`Snapshot/SimSnapshot.cs`, `SnapshotWriter.cs`)
+- Besides `Units`, each module writes its own view arrays after the units, so the fog filter applies to them:
+  `Shields` / `Silos` (strategic), `CargoViews` (transport), `StationJobs[0..StationJobCount)` (`StationJobView` per
+  working engineering station, by `StationSnapshotWriter`, [economy.md](economy.md) "Engineering stations").
 - `SimSnapshot` is a partial class, one file per area: `SimSnapshot.cs` (header: tick, options, `Units`, `SlotToView`,
   `TryGetUnit`, `UnitView`), `SimSnapshot.Orders.cs` (`OrderView`, orders, factory queues, pings: `MapPingView` of
   `Snapshot/PingViews.cs`, written by `PingSystem.WriteSnapshot`),
@@ -49,15 +50,17 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   order (intel `Begin`, header, units, projectiles, props, armies, strategic, transport, stations, pings, effects);
   `SnapshotWriter.Units.cs` (the unit loop), `SnapshotWriter.Orders.cs` (one unit's orders and factory queue),
   `SnapshotWriter.World.cs` (projectiles, props, effects), `SnapshotWriter.Armies.cs` (armies).
+- Where a new snapshot field goes: DEV_GUIDE "Where new code goes".
 
-## Performance & scale (wave 5m)
+## Worker pool (`Core/ParPool.cs`, `Par.cs`)
+Persistent threads, the caller participates, no allocation per call. A call made while the pool is busy (nested, or
+from a second thread such as the warm-up or a loading thread) runs inline on the caller with the same chunks, so
+results never depend on it. Hot call sites pass static lambdas with the world as an argument
+(`Par.For(n, chunk, w, static (w, c, a, b) => ...)`): a capturing lambda allocates.
 
+## Performance & scale
 Goal: 1024 maps, 8 armies, 5k+ units at 60 FPS on the Radeon 780M, sim tick < 10 ms. Numbers: DEV_GUIDE "Reference
 numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
-- **Worker pool** (`Core/ParPool.cs`, `Par.cs`): persistent threads, the caller participates, no allocation per call.
-  A call made while the pool is busy (nested, or from a second thread such as the warm-up or a loading thread) runs
-  inline on the caller with the same chunks, so results never depend on it. Hot call sites pass static lambdas
-  with the world as an argument (`Par.For(n, chunk, w, static (w, c, a, b) => ...)`): a capturing lambda allocates.
 - **Profiling**: `Simulation.Profile` (`Core/SimProfile.cs`) times every tick stage (and, opt-in, its allocations);
   `Rts.Bench` prints stage avg/max, KB/tick, the first tick and the worst tick with their stage breakdown. Client:
   `FrameProfiler` (CPU laps per frame stage, `FrameProfiler.Sub("x")` splits a stage from inside a module; GPU timer
@@ -72,10 +75,10 @@ numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
   so building all 16 up front would bloat saves) and several missing graphs are built in parallel
   (`PathService.EnsureGraphs`). Early vs lazy building gives identical results: grids and graphs are pure functions
   of terrain + occupancy, and later structures update them incrementally with the same functions.
-- **Allocations**: ~0 per tick in combat; AI games ~10 KB/tick on 1024 (was ~125), mostly new goal fields. Goal
-  fields reuse the Dist/Next arrays of evicted fields (`PathService.RentFieldArray`/`RecycleField`, safe because
-  fields are read only during one tick's solves and evicted in sequential phases) and a per-thread Dijkstra heap.
-- **Intel**: < 0.4 ms avg on 1024 with 8 armies (was ~1.1).
+- **Allocations**: ~0 per tick in combat; AI games ~10 KB/tick on 1024, mostly new goal fields. Goal fields reuse the
+  Dist/Next arrays of evicted fields (`PathService.RentFieldArray`/`RecycleField`, safe because fields are read only
+  during one tick's solves and evicted in sequential phases) and a per-thread Dijkstra heap.
+- **Intel**: < 0.4 ms avg on 1024 with 8 armies.
 - **Client**: units are instanced (2 draw calls); particles are GPU-instanced (`ParticleInstances.cs`, one 52-byte
   instance per particle, the vertex shader builds billboard / ground quad / streak); terrain chunks (64×64) have
   LOD meshes at vertex strides 1/2/4/8 (`TerrainRenderer.Lod.cs`): a chunk uses the coarsest stride whose cell
@@ -86,9 +89,9 @@ numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
   corridor profile and rasterize every rotated copy with it) and fair: `MapScaleTests` checks plateau heights,
   terrain symmetry, the nearest deposits of each start and the ground distances between starts.
 
-## Deterministic math (cross-OS) (10a-1: `Rts.Sim/Core/DMath*.cs`)
+## Deterministic math (cross-OS) (`Rts.Sim/Core/DMath*.cs`)
 - Why: `MathF.Sin/Atan2/Pow/...` call the OS C runtime (glibc, Windows UCRT, macOS libSystem), which may differ in the
-  last bit, so Linux and Windows lockstep peers could desync. Every transcendental the sim uses is now computed in
+  last bit, so Linux and Windows lockstep peers could desync. Every transcendental the sim uses is computed in
   software from IEEE float `+ − × ÷` and bit casts only, bit-identical wherever .NET runs (x64 SSE2, ARM64 NEON; RyuJIT
   never contracts to FMA). `MathF.Sqrt` stays (IEEE correctly rounded everywhere).
 - Functions: `Sin`, `Cos`, `SinCos` (`DMath.Trig.cs`: Cody-Waite 4-part π/2 reduction for |x| < 6000, Payne-Hanek with
@@ -98,11 +101,15 @@ numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
   `MultiplyAddEstimate` (an FMA on some CPUs). NaN in → the constant `float.NaN` out (NaN payloads differ x86/ARM).
 - Accuracy vs double `Math` (sweeps in `DeterministicMathTests`, plus a golden-bits table and IEEE edge cases ±0, ±∞,
   NaN, subnormals): max ulp Sin 2, Cos 2, Atan 2, Asin 2, Acos 1, Atan2 2, Exp 1, Log 1, Log2 2, Pow 1 (4 when
-  |y·log2 x| > 16). Cost < 1 % of the tick (bench `2000 300` interleaved: 1 thread 4.54 → 4.57 ms, 15 threads
-  1.76 → 1.78 ms).
+  |y·log2 x| > 16). Cost < 1 % of the tick.
 - Guard: `DeterministicMathTests.SimSourceUsesNoMathFTranscendentals` greps `src/Rts.Sim` (DMath*.cs excepted) for
   `Math(F).Sin|Cos|Tan|SinCos|Atan|Atan2|Asin|Acos|Sinh|Cosh|Tanh|Exp|Log|Log2|Log10|Pow|Cbrt|FusedMultiplyAdd(`,
   `Vector2/3/4.Lerp(` and `MultiplyAddEstimate`. A function DMath lacks: add it there with golden-bit tests.
+- Other sources of cross-OS drift, and why they are safe: no `HashCode`/`GetHashCode` in Sim/Net; sorts use ordinal or
+  numeric keys; `Codecs` sorts `ConcurrentDictionary` keys with `Comparer<K>.Default` (culture for strings) but no
+  such dictionary is sim state; AI `$"..."` floats only in trace strings; JSON parsing is invariant; float→int casts
+  saturate alike on .NET 9+; Rts.Net's port `int.TryParse` is UI only. Rule: string comparisons in the sim use Ordinal
+  and number parsing InvariantCulture (a culture-dependent one is a cross-machine desync).
 - **Cross-OS check**: `CrossOsDeterminismTests.GoldenGameHashIsTheSameOnEveryMachine` (AI Hard UEF vs AI Normal
   Cybran, generated 256 map seed 20261112, a 60-unit brawl in the middle, 600 ticks, 2 threads): the terrain hash and
   `StateHash` literals were written on Linux x64. Red on another OS/CPU = a cross-OS desync; when the sim changes on
@@ -112,11 +119,11 @@ numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
   (`SaveGame.CheckReplayMath`, list tag "OLD VERSION", `Rts.Bench -- replay` exit 2). Old saves on generated maps:
   the generator uses DMath (MapSymmetry, noise), the regenerated terrain differs, the TerrainHash check refuses them
   with a clear message; old saves on map files or embedded terrain load and play on, but their replay log is dropped
-  (recording restarts at the loaded tick). `Msg.ProtocolVersion` 4 keeps old builds out of multiplayer.
-- Audit (2026-11-12) beyond trig, all OK: no `HashCode`/`GetHashCode` in Sim/Net; sorts use ordinal or numeric keys;
-  `Codecs` sorts `ConcurrentDictionary` keys with `Comparer<K>.Default` (culture for strings) but no such dictionary
-  is sim state; AI `$"..."` floats only in trace strings; JSON parsing is invariant; float→int casts saturate alike
-  on .NET 9+; Rts.Net's port `int.TryParse` is UI only. Fixed: `MultiplayerSystem` `EndsWith` → Ordinal, `FactionDb`
-  hex `TryParse` → InvariantCulture, `MapSymmetry` double `Math.Cos/Sin` → DMath.
-- Reference numbers changed with the math (2026-11-12): bench `2000 300` hash 6A8312040EFA67F2 → 2F09CD7D01AF287E;
-  `ai 30 256 42 hard,normal` "Player (Hard) after 12:18" (FB269C29202773C1) → "after 12:00" (C87C46C4EA726A82).
+  (recording restarts at the loaded tick). The multiplayer protocol version (`Msg.ProtocolVersion`) keeps builds
+  with other sim results out of a game ([multiplayer.md](multiplayer.md)).
+
+## Tests
+- Determinism: `SimulationIsDeterministicAcrossThreadCounts` (`CoreTests`), `CrossOsDeterminismTests`,
+  `DeterministicMathTests`.
+- Scale: `ScalePerfTests` (warm-up isolation), `MapScaleTests` (fair big maps).
+- Data: `BlueprintLinkTests` (`BuiltBy` / `UpgradesTo` links); snapshot effects: `SnapshotFxTests`.
