@@ -1978,3 +1978,28 @@ section: lobby, map transfer and game start in [multiplayer.md](multiplayer.md),
 [rendering.md](rendering.md)." From "Map files":
 - Rounded values must be normalized with `+ 0f` (a negative value that rounds to 0 gives -0,
   whose bits differ, and the round trip broke on Archipelago).
+
+### multiplayer.md
+
+The section headings carried the wave that built each part: "Maps in multiplayer: lobby, transfer, game start (from
+"Maps in multiplayer and biomes", 8b-3)", "Observers, drop votes, lobby pings (10a-2: ...)", "Reconnect and late join
+(12a-1: ...)", "Multiplayer save/load (10a-3: ...)". The protocol version of each step is the comment of
+`Msg.ProtocolVersion` in `Wire/Messages.cs`. Moved out:
+- (Lobby) (6b) `LobbyOptions.Game` carries the game options (protocol version 2; host edits them in the lobby, clients read
+  only); chat lines can be allies-only. See "Game options & team play".
+- (Client) No saving and no Restart in MP; Esc menu doesn't pause; (true until 10a-3 added multiplayer saves)
+- **Float determinism review** (2026-10-16). Lockstep needs bit-identical floats on every machine:
+  - **Risk** (fixed 2026-11-12 by 10a-1, section "Deterministic math (cross-OS)"): transcendental functions (`MathF.Sin/Cos/Atan2/Pow/Log2`, ~40 calls in Rts.Sim: weapons, projectiles,
+    missiles, movement, AI memory decay, map generation) call the OS C runtime (glibc libm, Windows UCRT, macOS
+    libSystem), which may differ in the last bit → Linux vs Windows games can desync. Same OS + same build: identical.
+  - Done (10a-1): all sim trig goes through software `DMath`; still to do: verify Linux↔Windows↔ARM64 with the
+    golden test and `Rts.Bench -- replay` of the same file on each machine.
+- (Maps) Lobby (`Msg.ProtocolVersion` 3; a v2 peer is refused with both versions in the text): `LobbyOptions` += `MapFile`
+  (id, null = generated), ...; `NetSlot` += `MapReady`, `MapProgress`.
+- (Observers) Protocol 5 (`Wire/Messages.cs`): `MsgType` DropVote=24, LobbyPings=25, Resign=26; `Hello` has a trailing u8 observe
+  flag; `LobbyRequest.Observe` (-1 keep / 0 play / 1 observe, appended).
+- (Observers) A join to a full game lands among the
+  observers (before: refused).
+- (Rejoin) Protocol 7 (`Wire/Messages.cs`): `MsgType` RejoinStart=34 (capture tick, as-player flag, `RejoinTable`), RejoinChunk=35,
+  RejoinStatus=36 (`RejoinStatusKind` Receiving / Loaded + hash / CaughtUp / Failed), Rejoin=37 (kind 1 Return, 2 DefeatAt,
+  3 RunTo; turn player, tick). A Drop with action byte 255 = a grace drop (no sim command).
