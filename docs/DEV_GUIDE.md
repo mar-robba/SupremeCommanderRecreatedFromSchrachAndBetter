@@ -123,6 +123,24 @@ Things learned while building the project that are not about how a system works 
 - (11a-1) Changing pathing changes AI games: fixed-seed AI tests are knife-edge (one ACU step changes a T2 time by
   minutes). Measure stalls of builders before blaming the change; move to a seed that passes and say why in the test.
 
+## Where new code goes (the hot shared files are split, E14)
+Add lines to the small partial file of your area, not to the main file, so two agents rarely touch the same file.
+- **A snapshot field** (architecture/core.md "Snapshot"): the field and its view struct go in the `SimSnapshot.<Area>.cs`
+  of its area (`Orders`, `World`, `Armies`, `Intel`, `Strategic`, `Transport`, `Stations`; a new area = a new
+  `SimSnapshot.<Area>.cs`). A per-unit value is a `UnitView` field (`SimSnapshot.cs`) set in `SnapshotWriter.Units.cs`.
+  A module with its own arrays writes them from its own `<Module>SnapshotWriter`, called from `SnapshotWriter.Write`;
+  append the call at the end of the module calls (before the effects), never reorder: the fog filter needs the
+  units written first and tests compare snapshots.
+- **A command-line option**: the field in `ClientOptions.cs`, the `case` in `ClientOptions.Parse.cs` (a window / audio
+  flag that must not force a direct game also joins the `gameArg` list there); add it to CLAUDE.md "Play".
+- **A visual test scene**: `XxxScene.cs` beside the others, its `ApplyDefaults` in `ClientOptions.Scenes.cs`, its
+  `Setup` in `GameSession.Scenes.cs` (`CreateSimulation`).
+- **A screen**: `Menus/XxxScreen.cs` (`IScreen`); a start screen from the command line = a `StartScreen` value
+  (append) in `ClientOptions.cs` and its case in `GameApp.Run` (`GameApp.cs`).
+- **A per-game client module** (renderer, HUD piece): a field + construction in `GameSession.cs`, its update / draw
+  call in `GameSession.Frame.cs` (the order there is the draw order), its disposal in `GameSession.Dispose`; a key
+  handled before the frame (Esc, cheat tools) goes in `GameSession.Input.cs`.
+
 ## How to change a saved type (11a-2, ARCHITECTURE "Save migration")
 Older saves keep loading if you follow this; `SaveFixtureTests` (an old real save) fails when you do not.
 - **Add a field:** just add it. An old save gives it the constructor's / initializer's value. If that value is wrong
