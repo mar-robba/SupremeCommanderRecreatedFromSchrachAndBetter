@@ -1939,3 +1939,32 @@ values measured in the branch; screenshot `--scene fa:novax --nofog --camera 424
 `arch.py review`: 16 areas, each with its docs changed (read: the stations in economy.md, the satellite center in
 commander.md, the Orbital layer in combat.md / pathing.md / orders.md, the models and beams in rendering.md).
 **Wave 12 is complete.**
+
+## Engine area docs: history moved out by (E14)
+
+(E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
+part came to be were moved here word for word, one subsection per area file.
+
+### pathing.md
+
+From the section "Pathing: clearance, slope classes, channels (11a-1: `Pathfinding/NavGrid.cs`,
+`Pathfinding/PathService.Classes.cs`, `PathService.cs`, `PathSystem.cs`, `Systems/MovementSystem.cs`,
+`Naval/NavalMotion.cs`)":
+
+Gap G12: units path and move by their real radius and their own slope limit; oncoming ships pass in channels.
+- (clearance field) Computed separably (row distance, then column combine) inside a window of
+  `Reach` = 4 cells, the same window as the old Chebyshev classes, so the nav build and `RecomputeAround` cost the same.
+- (slope classes) class 0 is always 0.75,
+  which the map generator guarantees connectivity for, so nothing is stricter: Fatboy/Scathis/Monkeylord's 0.6/0.7
+  were removed).
+- **Saved nav format**: `PathService.NavFormat` (saved int, `CurrentNavFormat` = 1). `AfterLoad` drops grids, graphs,
+  goal fields and unit paths (units re-path) when the format or array sizes differ, e.g. a save from before 11a-1
+  (format 0 by default once the save layout tolerates new fields).
+- (channels) Before, oncoming hulls drove through
+  each other (closest centers 0.03-0.86 in `NavalChannelTests`); now 1.53-3.91, no deadlock.
+- Reference values (old -> new): GoldenStateHash 0xD273E007297C55F1 -> 0xED3AD081E0A9502E (GoldenTerrainHash unchanged);
+  AI match `ai 30 256 42 hard,normal` C87C46C4EA726A82 "WINNER: Player (Hard) after 12:00" -> 31A42EB6FA4BA170 "after
+  16:01"; bench `2000 300` hash 2F09CD7D01AF287E unchanged (only radius < 0.75 units: same cells as before), avg
+  2.16 -> 2.06 ms/tick; nav build 1024: setup 483 -> 518 ms, first tick 150.2 -> 150.6 ms (Path 51.3 -> 53.3);
+  savebench 8 256 2: file 714 -> 754 KB, load cold 522 -> 493 / warm 169 -> 127 ms. Map pack: 10 written, 0 refused.
+- (tests) `AiTechTests.AiReachesTech2OnFixedSeed` moved to seed 4 (games diverge; measured: no builder stuck).
