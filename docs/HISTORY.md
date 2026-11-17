@@ -2078,6 +2078,57 @@ reference values unchanged; screenshots `screenshots/merge-v1-nuke.png` (default
 resolve 0.41 + composite 0.19 + bloom 0.22 at 1280×720) and `merge-v1-low.png` (`--demo --postfx low`, the old path),
 both as expected. `arch.py review`: 4 areas (client, input-ui, rendering, sandbox), docs changed in each.
 
+### (A1) Mechanic coverage report and gate — report (merged 2026-11-17, 9609a9e)
+Three agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k): agent 1 the core `SimCoverage`, the `testing`
+area and its tests, CHECKPOINT at 154k after 18 minutes; agent 2 every hook group, CHECKPOINT at 155k after 9 minutes
+plus one cut by the 08:10 usage limit; agent 3 the bench modes, the gate lists and the finish, 160k (105 calls, 21
+minutes). 1,144 lines added in src / tests / tools.
+
+**What works.** `SimCoverage` keeps per-world counters (`ConditionalWeakTable`, `[NoSave]`, `Interlocked` adds, not
+in `StateHash`, never read by the sim), fed by one-line hooks in about 25 sim files (commands applied / refused,
+orders issued / finished, weapons fired by kind, abilities, construction and upgrades, transports, strategic, intel,
+naval, stations, victory rules). `CoverageTotals` gives the table, the JSON and the gate. Bench `ai ... --coverage
+[f.json]` prints a 16-line table after the match; `coverage [standard|quick] [--require [FILE]] [--json FILE]
+[--threads N]` runs `Coverage.Matrix` (7 AI matches: the reference match, Cybran vs UEF, two archipelago games, one
+with high resources, a 4-army supremacy game, an annihilation game, a 1024 map; about 60 s of wall time) and exits 1
+when a required key never fired. Gate lists in `tools/coverage/`, filled from a real run: `required.txt` 61,
+`scenario-only.txt` 42 (A2 covers them), `ignored.txt` 12 (sandbox, debug and session commands, each with a reason).
+Area docs: testing.md (new area), tools.md "Mechanic coverage". **Try it:** `dotnet run -c Release --project
+tools/Rts.Bench -- coverage --require`. **Tests:** `SimCoverageTests` (14), `CoverageListsTests` (3: every
+`CoverageEvent` / command / order key in exactly one list). **Shared files:** one-line hooks in `CommandSystem`,
+`OrderSystem`, `SimWorld.KillUnit` and the hooked systems; `AiMatch.cs` 2 lines, the bench `Program.cs` dispatch;
+CLAUDE.md one command entry.
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| Bench `2000 300` avg tick, 6 interleaved runs each | median 2.44 ms, p50 1.98 | 2.23 ms, p50 1.84 (noise) |
+| Tests sim / client / net | 719 / 407 / 50 | 736 / 407 / 50 |
+
+**Reference match coverage** (fired / keys per group): combat 8/16, commander 0/1, commands 5/31, construction 6/9,
+game options 2/6, intel 0/2, naval 0/4, orders 8/16, orders done 6/16, pings 0/1, stations 0/2, strategic 1/6,
+transport 0/5; never built: cybran 80/80 (UEF vs UEF), uef 56/82.
+**Never fire anywhere in the matrix** (follow-ups for A2 scenarios, A11a / A11b and track M): events Crush, FiredBeam,
+HitWall, OverchargeShot, MissileDetonated, MissileIntercepted, Submerged, Surfaced, StealthActive, CloakActive,
+TeleportJump, UnitCaptured, ReclaimedUnit, UnitsGiven, ResourcesGiven, PingPlaced, StationDroneWork, NovaxShot; orders
+Capture, Load, Unload, TransportTo, Teleport. In up to 60 game minutes the AIs finish no experimental, nuke, SCU, T3
+artillery or stealth unit; never built over the whole matrix: cybran 28/80, uef 29/82 (among them
+`cybran_t1_light_bot`, `uef_t1_mech_marine`).
+**Known issues, follow-ups:** VictoryAnnihilation and VictorySupremacy are required but fire in one match each, so an
+AI change can move them: re-run `coverage --json` and re-sort the lists (tools.md). **Design errors found:** (1)
+"never built" listed every upgraded structure (T2 factories, mexes), because only finished construction counted as
+built: `SimCoverage.Upgraded` counts the upgrade target too (dcf2aec); (2) an issued order counts once per command, a
+finished one once per unit, so finished can exceed issued: open, documented in testing.md (LESSONS "Contare un ordine
+per comando e per unità"). **Handoff review** (agent 3): agent 2's note was accurate and enough; its suggested matrix
+of 3 short matches fired too little (no navy, transports or TML), so agent 3 measured candidate matches and widened
+it to 7.
+
+**Merge checks on main (orchestrator, 9609a9e):** build 0 errors; 736 sim + 407 client + 50 net tests green; AI
+match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
+reference values unchanged; `coverage --require` = "GATE OK: all 61 required keys fired"; no screenshot (no client
+change). `arch.py review`: 13 areas, docs changed or an `Arch:` line in each (the hooks only count).
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

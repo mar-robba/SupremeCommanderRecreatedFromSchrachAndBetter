@@ -466,6 +466,14 @@ e ogni scopo.
 - Soluzione: aperto, scritto in rendering.md "Frame pipeline"; un passo futuro (V3 / V5) che vuole luce lineare
   vera deve prima togliere lo shader di default da quegli overlay.
 
+** Contare un ordine per comando e per unità
+- Errore: (A1) la copertura conta un ordine dato una volta per comando, e uno finito una volta per unità: dieci
+  carri con un ordine di movimento danno 1 "dato" e 10 "finiti". Prima ancora, "mai costruito" elencava ogni
+  struttura migliorata (fabbriche T2, estrattori), perché contava solo la costruzione finita, non l'upgrade.
+- Soluzione: l'upgrade conta il blueprint di arrivo come costruito (dcf2aec); la differenza tra le due unità di
+  conto è aperta, scritta in testing.md. Lezione: un contatore dice sempre per cosa conta (comando, unità, evento),
+  e due contatori che si confrontano contano la stessa cosa.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

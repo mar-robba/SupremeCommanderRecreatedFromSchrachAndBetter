@@ -97,7 +97,7 @@ Lanes: **S** = sim lane (sim, tools, data, net), **C** = client lane. "Needs" = 
 |---|---|---|---|---|
 | E14 Docs and shared-file health ✅ 2026-11-17 (d2c6d68) | M | S | Engine docs by system, no undocumented file; `GameApp`, `GameSession`, `SnapshotWriter`, `SimSnapshot` split into partial files, so the 70 modules after it conflict less | a quiet window: first, nothing else open on those files |
 | U2 Reference sheet, fidelity tool ✅ 2026-11-17 (201ce68) | S | S | `docs/balance/` table of FAF 3810 numbers, `fidelity.py` drift per unit, `BalanceSheetTests` (cost bands, dominated units) | — |
-| A1 Mechanic coverage and gate ▶ 2026-11-17 | M | S | Every headless match prints which commands, orders, abilities and blueprints did real work; a gate fails when a required one never fires; `BlueprintFieldUseTests` (already added by E14, 2026-11-17) | E14 |
+| A1 Mechanic coverage and gate ✅ 2026-11-17 (9609a9e) | M | S | Every headless match prints which commands, orders, abilities and blueprints did real work; a gate fails when a required one never fires; `BlueprintFieldUseTests` (already added by E14, 2026-11-17) | E14 |
 | V1 HDR frame pipeline ✅ 2026-11-17 (b15dc0f) | M | C | Render targets, tone mapping, bloom, grading, render scale; shader split; the first 1080p numbers | E14 |
 | A3 Fuzz player and invariants | M | S | A player sending random valid and invalid commands of every type; an invariant checker for fuzz, soak and AI matches | A1 |
 | A2 Scenario players | M | S | One scenario file = a sim regression test, a bench check and a screenshot scene | A1 |
