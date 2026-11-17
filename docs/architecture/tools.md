@@ -6,29 +6,78 @@ in CLAUDE.md "Commands"; how to read the numbers is in [DEV_GUIDE.md](../DEV_GUI
 [AI_TUNING.md](../AI_TUNING.md).
 
 **Contracts of this area**
-- The sim never reads the environment: bench-only switches (`AI_CFG`, `AI_TRACE`, `BENCH_WARMUP`) are read here.
+- Sim results never depend on the environment: bench-only switches (`AI_CFG`, `AI_TRACE`, `BENCH_WARMUP`, ...) are
+  read here and passed in as settings (Rts.Sim reads the environment only in `UserDirs`, for the save folders).
 - A mode that checks something exits with a non-zero code on failure (desync, a refused map).
-
-## Files
-
-| File | What it runs |
-|---|---|
-| `Program.cs` | The entry point and the default benchmark: N units per side attack-move across the map. |
-| `StageStats.cs` | Per-stage tick cost and allocations for the bench output. |
-| `ParBench.cs` | `parbench`: the overhead of one `Par.For` call. |
-| `AiMatch.cs` | `ai` / `aipassive`: a headless AI match. |
-| `AiRoster.cs`, `KillTracker.cs`, `SpendTracker.cs` | AI match diagnostics: units fielded, kills per blueprint, mass spent by purpose. |
-| `Duel.cs` | `duel` / `duelmatrix`: unit duels for balance. |
-| `MpSelfTest.cs`, `MpSelfTest.Save.cs` | `mp`: the multiplayer self-test and its `save=TICK` step. |
-| `ReplayBench.cs` | `replay` and `savebench`. |
-| `MapExport.cs` | `mapexport`: writes and checks map files. |
+- Same arguments, same output: every mode runs the real deterministic sim (duels and matches print the same numbers
+  for the same seed), so a changed number means a changed sim.
 
 Files and top-level types of this area: [index/tools.txt](index/tools.txt) (generated).
 
-## Balance scripts (`tools/balance/`)
+## Dispatch (`Program.cs`)
+The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `duelmatrix`, `mapexport`, `mp`,
+`ai` / `aipassive`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
+`PAR_SPIN` (worker spin time), `PAR_TASKS=1` (the `Parallel.For` path instead of the pool).
 
+## Benchmark (`Program.cs`, `StageStats.cs`, `ParBench.cs`)
+- Default mode `<unitsPerSide> <ticks> [threads] [mapSize] [armies]`: N units per side attack-move across the map;
+  prints ms per tick, the final `StateHash` (the reference value of DEV_GUIDE "Reference numbers"), and per stage
+  (`StageStats`, from `Simulation.Profile`) the avg / max cost, KB allocated per tick (`BENCH_ALLOC=1`), the first
+  and the worst tick with their breakdown. `BENCH_WARMUP=1` runs `SimWarmup` first (JIT), `BENCH_VERBOSE=1` prints
+  every slow tick.
+- `parbench [threads] [calls]` (`ParBench`): the overhead of one `Par.For` call.
+
+## AI matches and their diagnostics (`AiMatch.cs`, `AiRoster.cs`, `KillTracker.cs`, `SpendTracker.cs`)
+- `ai` / `aipassive` (`AiMatch`): every army is an AI (with `aipassive` army 0 is passive); a status line per game
+  minute, then the winner, duration, end-screen statistics, per-AI cost (ms per tick) and the hash. Arguments and
+  game options: CLAUDE.md "Commands".
+- Tuning switches (AI_TUNING): `AI_CFG` / `AI_CFG0`... / `AI_CFG_Hard`... override `AiConfig` fields for sweeps and
+  head-to-head games; `AI_TRACE`, `AI_BASE`, `AI_DEPOSITS`, `AI_GROUPS`, `AI_DUMP`, `AI_OMNI`, `AI_STATUS_SECONDS`
+  add traces and dumps. The scripts of `tools/ai-lab/` run sweeps and A/B series over this mode.
+- Diagnostics: `AiRoster` (`AI_ROSTER=1`: the most units of each blueprint each army fielded), `KillTracker` (kills
+  per killer blueprint, printed at the end), `SpendTracker` (mass put into construction and upgrades by purpose, in
+  the status line).
+
+## Unit duels (`Duel.cs`)
+`duel <unitA> <unitB> [mass] [seed] [mapSize]`: equal mass of two unit types (blueprint id or `faction:role`) on flat
+ground, just beyond the longer weapon range, attack-move at each other in the real sim (no fog, no AI).
+`duelmatrix <factionA> [factionB] [masses] [seeds]`: every pair of land combat roles, one grid of mean share per mass.
+Each world steps single-threaded; duels run in parallel (`DUEL_THREADS`). Use: AI_TUNING "Unit balance".
+
+## Multiplayer self-test (`MpSelfTest.cs`, `MpSelfTest.Save.cs`, `MpSelfTest.Rejoin.cs`)
+`mp`: a host and N-1 clients over real TCP on 127.0.0.1 in one process, each peer's sim on its own thread, random
+commands; every peer must have the same `StateHash` every 10 ticks (exit 1 on a desync or fault). Steps: `drop` (the
+last client disconnects halfway, its army goes to the AI), `obs=N` (observers), `map=` / `biome=`, `save=TICK`
+(`MpSelfTest.Save.cs`: save on every peer, reload in a new load lobby where one client lacks the file, hashes after
+the save tick equal the uninterrupted run's), `rejoin=TICK` and `late=N` (`MpSelfTest.Rejoin.cs`: a dropped client
+rejoins, observers join the running game; their hashes and the replays must match the host's). Protocol and
+sessions: [multiplayer.md](multiplayer.md).
+
+## Saves and replays (`ReplayBench.cs`)
+`replay <file> [threads]` re-simulates a replay headless and checks every recorded hash (exit 0 in sync, 1 desync,
+2 cannot open, also for another math version). `savebench ...` records an AI match (optionally with a big spawned
+army), measures save / load (cold and warm), file sizes and the recording cost per tick, and writes the replay and
+save so `replay` can verify them. Formats: [persistence.md](persistence.md).
+
+## Map export (`MapExport.cs`)
+`mapexport`: writes generated maps as map files (`MapFile`), checked against the generator's guarantees
+(`MapChecks`); a map that fails is refused (no file, exit 1). `--pack <pack.txt> <outDir>` writes the shipped pack
+(`tools/maps/pack.txt` → `data/maps`), `--scan` lists which seeds pass. Formats: [map.md](map.md) "Map files".
+
+## Balance scripts (`tools/balance/`)
 Python, run from the repo root with `python3 -I`, no build. `extract.py` (one-off): the FAF unit database JSON →
 `docs/balance/reference-faf3810.csv`. `fidelity.py [--unit TEXT] [--role ROLE|CLASS] [--field F] [--csv] [--top N]`:
 the drift of our blueprints from that sheet (via `SupComId`, faction roles and `docs/balance/role-classes.csv`).
 Details and the exceptions list: [docs/balance/README.md](../balance/README.md); the test: [factions.md](factions.md)
 "Reference sheet".
+
+## Other tool folders (not C#, documented where they are used)
+| Folder | What | Docs |
+|---|---|---|
+| `tools/arch/` | the architecture docs gate (`arch.py check / sync / where / review`) | ARCHITECTURE "Keeping these docs true", DEV_GUIDE "Architecture docs gate" |
+| `tools/git-hooks/` | the commit-msg hook of that gate | DEV_GUIDE "Architecture docs gate" |
+| `tools/ai-lab/` | AI sweep and A/B scripts over `ai` | AI_TUNING, DEV_GUIDE |
+| `tools/maps/` | the map pack list for `mapexport --pack` | [map.md](map.md) "Map files" |
+| `tools/voice/` | the announcer line generator | [audio.md](audio.md), DEV_GUIDE "Voice announcer" |
+| `tools/package/` | the release packager | DEV_GUIDE "Packaging" |
+| `tools/agents/`, `tools/token-ledger/` | agent helpers (dotnet wrapper, context meter) and the token ledger | AGENT_RULES, WORKFLOW |

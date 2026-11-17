@@ -2081,3 +2081,10 @@ with 8 armies (was ~1.1)". From
 - "`Msg.ProtocolVersion` 4 keeps old builds out of multiplayer." (the protocol is 7 since 12a-1).
 - Reference numbers changed with the math (2026-11-12): bench `2000 300` hash 6A8312040EFA67F2 → 2F09CD7D01AF287E;
   `ai 30 256 42 hard,normal` "Player (Hard) after 12:18" (FB269C29202773C1) → "after 12:00" (C87C46C4EA726A82).
+
+### tools.md
+
+No history to move: the file had a "Files" table (file → the mode it runs) and the "Balance scripts" section of (U2).
+The table became one section per mode (dispatch, benchmark, AI matches, duels, multiplayer self-test, saves and
+replays, map export), `MpSelfTest.Rejoin.cs` (missing from the table) was added, and a table of the other `tools/`
+folders points to their docs.
