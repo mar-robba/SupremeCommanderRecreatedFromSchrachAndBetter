@@ -85,6 +85,8 @@ public sealed partial class GameSession
         _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);
         Raylib.EndMode3D();
         _prof.Lap("effects");
+        if (interactive) { _hud.Draw3D(); _sandbox?.DrawTool3D(); } // (V1) 3D overlays inside the scene target
+        _prof.Lap("hud:placement");
         PostFx.EndScene(); // (V1) resolve, bloom, tone map, grading, upscale into the window
         _prof.Lap("postfx");
         _fx.DrawOverlay(); // nuke screen flash (NukeFx), 2D in window pixels: after the composite

@@ -65,6 +65,10 @@ public sealed class AppSettings
     public bool RangeRings { get; set; } = true;
     /// <summary>(10b-1) Rebound keys, "v1;Id=Spec;..." (only non-default entries; Input/Hotkeys.Bindings.cs).</summary>
     public string KeyBindings { get; set; } = "";
+    /// <summary>(V1) Frame pipeline preset, 0 Low (no post-fx, today's path) .. 3 Ultra (<see cref="Rendering.PostFxMath.Preset"/>).</summary>
+    public int PostFxQuality { get; set; } = 2;
+    /// <summary>(V1) Render scale 0.5..1 of the 3D scene; 0 = the preset's.</summary>
+    public float RenderScale { get; set; }
 
     /// <summary>The settings in use (loaded at startup).</summary>
     public static AppSettings Current { get; private set; } = new();

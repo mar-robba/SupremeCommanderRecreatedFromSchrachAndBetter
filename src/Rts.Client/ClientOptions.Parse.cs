@@ -96,7 +96,7 @@ public sealed partial class ClientOptions
                 case "--perf-log": Rendering.PerfLog.Enabled = true; break;
                 case "--terrain-lod": Rendering.TerrainRenderer.ForceLod = int.Parse(Next()); break;
                 case "--render-scale": Rendering.PostFx.RenderScaleCli = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break; // (V1)
-                case "--postfx": Rendering.PostFx.EnabledCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V1)
+                case "--postfx": Rendering.PostFxMath.ParseSpec(Rendering.PostFx.SpecCli = Next(), default); break; // (V1) validated here, applied by GraphicsSettings
                 case "--terrain-shadows": Rendering.TerrainRenderer.SelfShadowsCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (9b-2)
                 case "--unit-lod": Rendering.UnitRenderer.LodCli = Rendering.UnitLod.ParseCli(Next()); break; // on|off|PIXELS
                 case "--sun-elevation": Rendering.TerrainRenderer.SetSunElevation(float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture)); break;

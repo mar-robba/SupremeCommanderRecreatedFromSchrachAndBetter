@@ -72,13 +72,12 @@ public static partial class Shaders
         """;
 
     /// <summary>Composite into the window: upscale (edge-aware, + RCAS-style sharpen when scaled) or FXAA (no MSAA),
-    /// decode → linear × exposure + bloom, ACES fit (Hill), grading LUT, encode, dither; writes the scene depth.</summary>
+    /// decode → linear × exposure + bloom, highlight tone map, grading LUT, encode, dither.</summary>
     private const string CompositeFs = """
         #version 330
         in vec2 uv;
         uniform sampler2D src;
         uniform sampler2D bloomTex;
-        uniform sampler2D depthTex;
         uniform sampler3D lut;
         uniform vec2 texel;
         uniform float exposure;
@@ -91,13 +90,16 @@ public static partial class Shaders
         out vec4 finalColor;
         vec3 dec(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
         float luma(vec3 c) { return dot(min(c, vec3(1.0)), vec3(0.299, 0.587, 0.114)); }
-        vec3 aces(vec3 v) {
-            const mat3 inM = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
-            const mat3 outM = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
-            v = inM * v;
-            vec3 a = v * (v + 0.0245786) - 0.000090537;
-            vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
-            return clamp(outM * (a / b), 0.0, 1.0);
+        // Highlight tone map (linear light): identity up to the knee, so colours tuned in LDR stay as tuned, then a
+        // rational shoulder on the max channel (hue kept) toward white; values far above 1 (emissive) turn white-hot.
+        vec3 tonemap(vec3 c) {
+            const float k = 0.9;
+            float m = max(c.r, max(c.g, c.b));
+            if (m <= k) return c;
+            float t = (m - k) / (1.0 - k);
+            float f = k + (1.0 - k) * t / (1.0 + t);
+            float hot = clamp((m - 1.0) * 0.25, 0.0, 1.0);
+            return mix(c * (f / m), vec3(f), hot * hot);
         }
         vec3 fetch(vec2 p) { return texture(src, p).rgb; }
         // Edge-aware upscale (FSR1-like in spirit): bilinear, pulled toward the nearest texel across strong edges,
@@ -139,13 +141,12 @@ public static partial class Shaders
         void main() {
             vec3 enc = useFxaa > 0.5 ? fxaa(uv) : (scaled > 0.5 ? upscale(uv) : fetch(uv));
             vec3 c = dec(enc) * exposure + texture(bloomTex, uv).rgb * bloomStrength;
-            c = pow(aces(c), vec3(1.0 / 2.2));
+            c = pow(tonemap(c), vec3(1.0 / 2.2));
             if (useLut > 0.5) c = texture(lut, c * (15.0 / 16.0) + 0.5 / 16.0).rgb;
             vec3 p3 = fract(vec3(gl_FragCoord.xyx) * 0.1031);
             p3 += dot(p3, p3.yzx + 33.33);
             c += (fract((p3.x + p3.y) * p3.z) - 0.5) / 255.0;
             finalColor = vec4(c, 1.0);
-            gl_FragDepth = texture(depthTex, uv).r;
         }
         """;
 

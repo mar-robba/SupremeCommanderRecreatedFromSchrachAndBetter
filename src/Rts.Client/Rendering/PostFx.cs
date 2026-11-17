@@ -6,11 +6,12 @@ using Rts.Sim.Map;
 namespace Rts.Client.Rendering;
 
 /// <summary>
-/// (V1) HDR frame pipeline. The 3D pass draws into a scene target (RGBA16F colour + 24-bit depth, 4x MSAA resolved by
-/// glBlitFramebuffer, at <see cref="RenderScale"/> of the window); <see cref="EndScene"/> then runs the bloom chain
-/// (threshold + 5-mip dual-filter down / up at half resolution) and the composite into the window: decode to linear
-/// light, exposure per biome, bloom, ACES fit, 16³ grading LUT, FXAA when there is no MSAA, edge-aware upscale +
-/// sharpen when scaled, and the scene depth into the window depth buffer (3D ghosts drawn after stay occluded).
+/// (V1) HDR frame pipeline. The 3D pass (3D overlays included) draws into a scene target (R11G11B10F colour, RGBA16F
+/// with <see cref="Fp16"/>, + 24-bit depth, 4x MSAA resolved by glBlitFramebuffer, at <see cref="RenderScale"/> of the
+/// window); <see cref="EndScene"/> then runs the bloom chain (threshold + 5-mip dual-filter down / up from half
+/// resolution) and one composite pass into the window: upscale + sharpen when scaled, else FXAA without MSAA; decode
+/// to linear light, exposure per biome, bloom, highlight tone map, 16³ grading LUT, dither. Nothing 3D draws after
+/// the composite (the window gets no scene depth).
 /// Colour convention: world shaders write display-encoded colour as they were tuned, and values above 1 are kept
 /// (emissive). Raw GL entry points come from raylib's glad pointers (as <see cref="GpuTimer"/>). Off (or no GL
 /// support) = the old path: everything draws straight into the window.
@@ -18,10 +19,19 @@ namespace Rts.Client.Rendering;
 public sealed unsafe class PostFx
 {
     // Switches (GraphicsSettings, static, live). The CLI values win for the run (GraphicsSettings.Apply).
-    public static bool Enabled = true, Bloom = true, Grading = true, Msaa = true, Fxaa = true;
+    public static bool Enabled = true, Bloom = true, Grading = true, Msaa = true, Fxaa = true, Fp16;
     public static float RenderScale = 1f, BloomStrength = 0.09f, BloomThreshold = 1.0f, Sharpen = 0.35f;
-    public static bool? EnabledCli;
+    /// <summary>CLI <c>--postfx SPEC</c> (<see cref="PostFxMath.ParseSpec"/>) and <c>--render-scale X</c>: win for the run.</summary>
+    public static string? SpecCli;
     public static float RenderScaleCli;
+
+    public static PostFxMath.Switches Current => new(Enabled, Msaa, Fxaa, Bloom, Grading, RenderScale, Sharpen, Fp16);
+
+    public static void Set(in PostFxMath.Switches s)
+    {
+        Enabled = s.Enabled; Msaa = s.Msaa; Fxaa = s.Fxaa; Bloom = s.Bloom; Grading = s.Grading;
+        RenderScale = PostFxMath.QuantizeScale(s.Scale); Sharpen = s.Sharpen; Fp16 = s.Fp16;
+    }
 
     private const uint Fb = 0x8D40, ReadFb = 0x8CA8, DrawFb = 0x8CA9, Rb = 0x8D41, Color0 = 0x8CE0, DepthAtt = 0x8D00;
     private const uint Tex2D = 0x0DE1, Tex3D = 0x806F, MinF = 0x2801, MagF = 0x2800, WrapS = 0x2802, WrapT = 0x2803, WrapR = 0x8072;
@@ -44,6 +54,7 @@ public sealed unsafe class PostFx
     private readonly int _maxSamples;
 
     private uint _msFbo, _msColor, _msDepth, _fbo, _color, _depth, _lut, _vao;
+    private bool _fp16;
     private readonly uint[] _mipFbo = new uint[PostFxMath.BloomMips], _mipTex = new uint[PostFxMath.BloomMips];
     private readonly (int W, int H)[] _mips = new (int, int)[PostFxMath.BloomMips];
     private int _w, _h, _samples = -1;
@@ -135,10 +146,10 @@ public sealed unsafe class PostFx
     {
         var (w, h) = PostFxMath.SceneSize(Raylib.GetRenderWidth(), Raylib.GetRenderHeight(), RenderScale);
         int samples = Msaa && _maxSamples >= 4 ? 4 : 0;
-        if (w != _w || h != _h || samples != _samples)
+        if (w != _w || h != _h || samples != _samples || Fp16 != _fp16)
         {
             Release();
-            _w = w; _h = h; _samples = samples;
+            _w = w; _h = h; _samples = samples; _fp16 = Fp16;
             bool ok = Build();
             if (!ok && samples > 0) { Release(); _samples = 0; ok = Build(); } // no MSAA float targets: FXAA
             if (!ok) { Release(); _w = _h = 0; return false; }
@@ -151,17 +162,23 @@ public sealed unsafe class PostFx
     private bool Build()
     {
         uint id;
-        _color = NewTex(_w, _h, Rgba16F, Rgba, FloatT, Linear);
-        _depth = NewTex(_w, _h, Depth24, DepthComp, UIntT, Nearest);
+        int fmt = _fp16 ? Rgba16F : R11G11B10F;
+        _color = NewTex(_w, _h, fmt, Rgba, FloatT, Linear);
         _genFb(1, &id); _fbo = id;
         _bindFb(Fb, _fbo);
         _fbTex(Fb, Color0, Tex2D, _color, 0);
-        _fbTex(Fb, DepthAtt, Tex2D, _depth, 0);
+        if (_samples == 0)
+        {
+            _genRb(1, &id); _depth = id; // the 3D pass draws here: it needs depth (the MSAA target has its own)
+            _bindRb(Rb, _depth); _rbMs(Rb, 0, Depth24, _w, _h);
+            _bindRb(Rb, 0);
+            _fbRb(Fb, DepthAtt, Rb, _depth);
+        }
         bool ok = _checkFb(Fb) == 0x8CD5;
         if (ok && _samples > 0)
         {
             _genRb(1, &id); _msColor = id;
-            _bindRb(Rb, _msColor); _rbMs(Rb, _samples, Rgba16F, _w, _h);
+            _bindRb(Rb, _msColor); _rbMs(Rb, _samples, (uint)fmt, _w, _h);
             _genRb(1, &id); _msDepth = id;
             _bindRb(Rb, _msDepth); _rbMs(Rb, _samples, Depth24, _w, _h);
             _bindRb(Rb, 0);
@@ -219,7 +236,7 @@ public sealed unsafe class PostFx
         void Fbo(ref uint v) { if (v != 0) { uint x = v; _delFb(1, &x); v = 0; } }
         void Tex(ref uint v) { if (v != 0) { uint x = v; _delTex(1, &x); v = 0; } }
         void Rbo(ref uint v) { if (v != 0) { uint x = v; _delRb(1, &x); v = 0; } }
-        Fbo(ref _msFbo); Fbo(ref _fbo); Rbo(ref _msColor); Rbo(ref _msDepth); Tex(ref _color); Tex(ref _depth);
+        Fbo(ref _msFbo); Fbo(ref _fbo); Rbo(ref _msColor); Rbo(ref _msDepth); Rbo(ref _depth); Tex(ref _color);
         for (int i = 0; i < _mipFbo.Length; i++) { Fbo(ref _mipFbo[i]); Tex(ref _mipTex[i]); }
         _ = z;
     }
@@ -230,8 +247,9 @@ public sealed unsafe class PostFx
         {
             _bindFb(ReadFb, _msFbo);
             _bindFb(DrawFb, _fbo);
-            _blit(0, 0, _w, _h, 0, 0, _w, _h, 0x4000 | 0x100, (uint)Nearest); // colour + depth
+            _blit(0, 0, _w, _h, 0, 0, _w, _h, 0x4000, (uint)Nearest); // colour only: nothing reads the depth
         }
+        FrameProfiler.Sub("postfx:resolve");
         Rlgl.DisableDepthTest();
         Rlgl.DisableBackfaceCulling();
         float exposure = _grade.Exposure;
@@ -245,32 +263,31 @@ public sealed unsafe class PostFx
             Draw();
             var down = Shaders.BloomDown;
             for (int i = 1; i < _mips.Length; i++) { Pass(_mipFbo[i], _mips[i], down, _mipTex[i - 1], _mips[i - 1].W, _mips[i - 1].H); Draw(); }
+            FrameProfiler.Sub("postfx:bloomdown");
             var up = Shaders.BloomUp;
             Raylib.BeginBlendMode(BlendMode.Additive);
             for (int i = _mips.Length - 2; i >= 0; i--) { Pass(_mipFbo[i], _mips[i], up, _mipTex[i + 1], _mips[i + 1].W, _mips[i + 1].H); Draw(); }
             Raylib.EndBlendMode();
+            FrameProfiler.Sub("postfx:bloomup");
         }
         int sw = Raylib.GetRenderWidth(), sh = Raylib.GetRenderHeight();
         var c = Shaders.Composite;
         Pass(0, (sw, sh), c, _color, _w, _h);
         Bind(1, _mipTex[0]);
-        Bind(2, _depth);
-        Rlgl.ActiveTextureSlot(3);
+        Rlgl.ActiveTextureSlot(2);
         _bindTex(Tex3D, _lut);
-        c.Set("bloomTex", 1); c.Set("depthTex", 2); c.Set("lut", 3);
+        c.Set("bloomTex", 1); c.Set("lut", 2);
         c.Set("exposure", exposure);
         c.Set("bloomStrength", bloom ? BloomStrength : 0f);
         c.Set("useLut", Grading ? 1f : 0f);
-        c.Set("useFxaa", Fxaa && _samples == 0 ? 1f : 0f);
-        c.Set("scaled", _w != sw || _h != sh ? 1f : 0f);
+        bool scaled = _w != sw || _h != sh;
+        c.Set("useFxaa", Fxaa && _samples == 0 && !scaled ? 1f : 0f);
+        c.Set("scaled", scaled ? 1f : 0f);
         c.Set("sharpen", Sharpen);
         c.Set("time", Atmosphere.Time);
-        Rlgl.EnableDepthTest();
-        Rlgl.EnableDepthMask();
         Draw();
-        Rlgl.DisableDepthTest();
         _bindTex(Tex3D, 0);
-        for (int s = 3; s >= 0; s--) { Rlgl.ActiveTextureSlot(s); _bindTex(Tex2D, 0); }
+        for (int s = 2; s >= 0; s--) { Rlgl.ActiveTextureSlot(s); _bindTex(Tex2D, 0); }
         Rlgl.DisableShader();
         Rlgl.EnableBackfaceCulling();
         Rlgl.DisableFramebuffer();

@@ -39,15 +39,15 @@ public static class PostFxMath
     /// <summary>A colour grade (applied after the tone map, display-encoded): saturation, then lift / gamma / gain.</summary>
     public readonly record struct Grade(float Exposure, float Saturation, Vector3 Lift, Vector3 Gamma, Vector3 Gain);
 
-    /// <summary>Exposure (linear multiplier before the tone map; ≈ 1.5 maps mid grey 0.18 back to itself through the
-    /// ACES fit) and the grade of each biome. Temperate is (almost) neutral.</summary>
+    /// <summary>Exposure (linear multiplier before the tone map, which is the identity below its knee: 1 = the colours
+    /// as the world shaders were tuned) and the grade of each biome. Temperate is exactly neutral (identity LUT).</summary>
     public static Grade GradeFor(Biome b) => b switch
     {
-        Biome.Desert => new(1.50f, 1.00f, new(0.010f, 0.004f, 0f), Vector3.One, new(1.04f, 1.00f, 0.93f)),
-        Biome.Tundra => new(1.60f, 0.90f, new(0f, 0.004f, 0.012f), Vector3.One, new(0.96f, 1.00f, 1.05f)),
-        Biome.Lava => new(1.45f, 1.10f, new(0.014f, 0.002f, 0f), new(1f, 1.02f, 1.04f), new(1.05f, 0.98f, 0.92f)),
-        Biome.Tropical => new(1.50f, 1.12f, Vector3.Zero, Vector3.One, new(1.00f, 1.02f, 0.98f)),
-        _ => new(1.55f, 1.06f, Vector3.Zero, Vector3.One, Vector3.One),
+        Biome.Desert => new(0.96f, 0.97f, new(0.006f, 0.003f, 0f), Vector3.One, new(1.02f, 1.00f, 0.96f)),
+        Biome.Tundra => new(0.97f, 0.94f, new(0f, 0.003f, 0.008f), Vector3.One, new(0.98f, 1.00f, 1.03f)),
+        Biome.Lava => new(1.04f, 1.05f, new(0.010f, 0.002f, 0f), new(1f, 1.01f, 1.02f), new(1.03f, 0.99f, 0.95f)),
+        Biome.Tropical => new(1.00f, 1.06f, Vector3.Zero, Vector3.One, new(1.00f, 1.01f, 0.99f)),
+        _ => new(1.00f, 1.00f, Vector3.Zero, Vector3.One, Vector3.One),
     };
 
     /// <summary>Applies a grade to one display-encoded colour in 0..1.</summary>
@@ -81,4 +81,61 @@ public static class PostFxMath
     }
 
     private static byte ToByte(float v) => (byte)Math.Clamp((int)MathF.Round(v * 255f), 0, 255);
+
+    /// <summary>The switches of the frame pipeline (<see cref="PostFx"/> statics). <paramref name="Enabled"/> false =
+    /// today's path (no scene target, window MSAA 4x); <paramref name="Fxaa"/> only acts without MSAA at scale 1;
+    /// <paramref name="Fp16"/> = RGBA16F scene colour instead of R11G11B10F (twice the bandwidth).</summary>
+    public readonly record struct Switches(bool Enabled, bool Msaa, bool Fxaa, bool Bloom, bool Grading, float Scale, float Sharpen, bool Fp16 = false);
+
+    public static readonly string[] PresetNames = ["Low", "Medium", "High", "Ultra"];
+
+    /// <summary>Low = today's path and cost (no post-fx, window MSAA); Medium = HDR + bloom + grading, no MSAA (FXAA),
+    /// render scale 0.75 with the upscale + sharpen; High = MSAA 4x at scale 1; Ultra = High with an RGBA16F scene
+    /// target and a stronger sharpen (when scaled).</summary>
+    public static Switches Preset(int level) => Math.Clamp(level, 0, 3) switch
+    {
+        0 => new(false, false, false, false, false, 1f, 0f),
+        1 => new(true, false, true, true, true, 0.75f, 0.35f),
+        2 => new(true, true, true, true, true, 1f, 0.35f),
+        _ => new(true, true, true, true, true, 1f, 0.5f, Fp16: true),
+    };
+
+    /// <summary>Parses a <c>--postfx</c> spec onto <paramref name="sw"/>: <c>on|off</c>, a preset name
+    /// (<c>low|medium|high|ultra</c>) and/or <c>key=value</c> items (<c>msaa|fxaa|bloom|grading|fp16=on|off</c>,
+    /// <c>scale=0.5..1</c>, <c>sharpen=0..1</c>), comma-separated, left to right. Throws on an unknown item.</summary>
+    public static Switches ParseSpec(string spec, Switches sw)
+    {
+        static bool OnOff(string v, string item) => v switch
+        {
+            "on" or "true" or "1" => true,
+            "off" or "false" or "0" => false,
+            _ => throw new ArgumentException($"--postfx: {item}: on or off"),
+        };
+        foreach (var raw in spec.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var item = raw.ToLowerInvariant();
+            int eq = item.IndexOf('=');
+            if (eq < 0)
+            {
+                int p = Array.FindIndex(PresetNames, n => n.Equals(item, StringComparison.OrdinalIgnoreCase));
+                if (p >= 0) sw = Preset(p);
+                else sw = sw with { Enabled = OnOff(item, item) };
+                continue;
+            }
+            string k = item[..eq], v = item[(eq + 1)..];
+            float F() => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
+            sw = k switch
+            {
+                "msaa" => sw with { Msaa = OnOff(v, item) },
+                "fxaa" => sw with { Fxaa = OnOff(v, item) },
+                "bloom" => sw with { Bloom = OnOff(v, item) },
+                "grading" => sw with { Grading = OnOff(v, item) },
+                "fp16" => sw with { Fp16 = OnOff(v, item) },
+                "scale" => sw with { Scale = QuantizeScale(F()) },
+                "sharpen" => sw with { Sharpen = Math.Clamp(F(), 0f, 1f) },
+                _ => throw new ArgumentException($"--postfx: unknown item {item}"),
+            };
+        }
+        return sw;
+    }
 }
