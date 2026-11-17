@@ -1,0 +1,98 @@
+using System.Runtime.CompilerServices;
+using Rts.Sim.Combat;
+using Rts.Sim.Core;
+using Rts.Sim.Orders;
+using Rts.Sim.Persistence;
+using Rts.Sim.World;
+
+namespace Rts.Sim.Testing;
+
+/// <summary>
+/// Per-world mechanic coverage counters (architecture/testing.md): how often each <see cref="CoverageEvent"/>, order
+/// type and command type happened, and per blueprint how many were built, killed something, died. Hooks are one line
+/// where a mechanic does its work. Contracts: the counters are never read by sim logic, never part of
+/// <c>StateHash</c> or of a save (the table is [NoSave]; a loaded game counts from zero), so coverage cannot change a
+/// result. Every increment is an <see cref="Interlocked"/> add on a per-world array: order-free sums, safe from
+/// <c>Par.For</c> bodies, the same totals with any thread count. Hooks fire at event moments, never per unit per tick.
+/// </summary>
+public sealed class SimCoverage
+{
+    [NoSave] private static readonly ConditionalWeakTable<SimWorld, SimCoverage> Table = new();
+
+    internal static readonly int OrderTypeCount = Enum.GetValues<OrderType>().Length;
+    internal static readonly int EventCount = Enum.GetValues<CoverageEvent>().Length;
+
+    public readonly int[] Events = new int[EventCount];
+    public readonly int[] OrdersIssued = new int[OrderTypeCount];
+    public readonly int[] OrdersFinished = new int[OrderTypeCount];
+    /// <summary>Commands applied / refused, by command record name (CommandSystem is sequential: plain dictionary).</summary>
+    public readonly Dictionary<string, int> CommandsApplied = new();
+    public readonly Dictionary<string, int> CommandsRefused = new();
+    /// <summary>Per blueprint index: finished construction, killed a unit, died.</summary>
+    public readonly int[] Built, Kills, Died;
+
+    private SimCoverage(SimWorld w)
+    {
+        int n = w.Blueprints.Count;
+        Built = new int[n];
+        Kills = new int[n];
+        Died = new int[n];
+    }
+
+    /// <summary>The coverage of a world (created on first use).</summary>
+    public static SimCoverage Of(SimWorld w) => Table.GetValue(w, static x => new SimCoverage(x));
+
+    /// <summary>Count one mechanic event. Safe from any thread.</summary>
+    public static void Hit(SimWorld w, CoverageEvent e) => Interlocked.Increment(ref Of(w).Events[(int)e]);
+
+    public static void OrderIssued(SimWorld w, OrderType t) => Interlocked.Increment(ref Of(w).OrdersIssued[(int)t]);
+
+    /// <summary>The executing system dropped the front order of a queue (done, or impossible); call before <c>Pop</c>.</summary>
+    public static void OrderFinished(SimWorld w, OrderQueue q)
+    {
+        if (!q.IsEmpty) Interlocked.Increment(ref Of(w).OrdersFinished[(int)q.Current.Type]);
+    }
+
+    /// <summary>CommandSystem: a command reached its handler (applied) or was refused by the gate in front of it.</summary>
+    public static void Command(SimWorld w, Command c, bool applied)
+    {
+        var d = applied ? Of(w).CommandsApplied : Of(w).CommandsRefused;
+        string k = c.GetType().Name;
+        d[k] = d.GetValueOrDefault(k) + 1;
+    }
+
+    public static void Fired(SimWorld w, WeaponKind k)
+    {
+        var e = k switch
+        {
+            WeaponKind.Direct => CoverageEvent.FiredDirect,
+            WeaponKind.Homing => CoverageEvent.FiredHoming,
+            WeaponKind.Ballistic => CoverageEvent.FiredBallistic,
+            WeaponKind.Bomb => CoverageEvent.FiredBomb,
+            WeaponKind.Beam => CoverageEvent.FiredBeam,
+            WeaponKind.Torpedo => CoverageEvent.FiredTorpedo,
+            _ => (CoverageEvent)ushort.MaxValue,
+        };
+        if (e != (CoverageEvent)ushort.MaxValue) Hit(w, e);
+    }
+
+    /// <summary>ConstructionSystem.CompleteUnit: one unit of blueprint <paramref name="bp"/> finished.</summary>
+    public static void Completed(SimWorld w, int bp)
+    {
+        var c = Of(w);
+        Interlocked.Increment(ref c.Events[(int)CoverageEvent.UnitCompleted]);
+        if ((uint)bp < (uint)c.Built.Length) Interlocked.Increment(ref c.Built[bp]);
+    }
+
+    /// <summary>SimWorld.KillUnit: <paramref name="victim"/> died, killed by <paramref name="killer"/> (None = no unit).</summary>
+    public static void Killed(SimWorld w, int victim, UnitHandle killer)
+    {
+        var c = Of(w);
+        Interlocked.Increment(ref c.Events[(int)CoverageEvent.UnitDied]);
+        int vb = w.Units.Bp[victim];
+        if ((uint)vb < (uint)c.Died.Length) Interlocked.Increment(ref c.Died[vb]);
+        if (!w.Units.IsActive(killer)) return;
+        int kb = w.Units.Bp[killer.Index];
+        if ((uint)kb < (uint)c.Kills.Length) Interlocked.Increment(ref c.Kills[kb]);
+    }
+}

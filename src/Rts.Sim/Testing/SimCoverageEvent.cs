@@ -1,0 +1,112 @@
+namespace Rts.Sim.Testing;
+
+/// <summary>
+/// One mechanic event counted by <see cref="SimCoverage"/> (the mechanic coverage report and gate, architecture/testing.md).
+/// Append-only: the report, the gate lists in <c>tools/coverage/</c> and saved JSON reports name events by these names.
+/// A new mechanic appends its events here, hooks them with one line where the mechanic does its work, and lists them in
+/// one of the three gate lists (the test <c>CoverageListsTests</c> fails otherwise).
+/// </summary>
+public enum CoverageEvent : ushort
+{
+    // ---- construction (Economy) ----
+    /// <summary>A unit finished construction (engineer or factory; ConstructionSystem.CompleteUnit).</summary>
+    UnitCompleted,
+    /// <summary>A factory released a finished unit (FactorySystem.Release).</summary>
+    FactoryReleased,
+    /// <summary>A structure upgrade finished (UpgradeSystem.Complete, not an enhancement).</summary>
+    UpgradeCompleted,
+    /// <summary>A commander / SCU enhancement finished (UpgradeSystem.Complete on an enhanceable unit).</summary>
+    EnhancementCompleted,
+    /// <summary>A unit changed army by capture (CaptureSystem.Complete).</summary>
+    UnitCaptured,
+    /// <summary>A reclaim finished on a unit.</summary>
+    ReclaimedUnit,
+    /// <summary>A reclaim finished on a wreck.</summary>
+    ReclaimedWreck,
+    /// <summary>A reclaim finished on a tree / rock prop.</summary>
+    ReclaimedProp,
+    /// <summary>An engineer added build progress to another builder's target (assist).</summary>
+    AssistedBuild,
+
+    // ---- combat ----
+    /// <summary>A weapon of each <see cref="Combat.WeaponKind"/> fired (WeaponSystem.Emit).</summary>
+    FiredDirect,
+    FiredHoming,
+    FiredBallistic,
+    FiredBomb,
+    FiredBeam,
+    FiredTorpedo,
+    /// <summary>A projectile ended on each impact kind (ProjectileSystem.Apply).</summary>
+    HitUnit,
+    HitGround,
+    HitShield,
+    HitWall,
+    /// <summary>A unit reached a new veterancy level (Veterancy.AddKill).</summary>
+    VeterancyLevelUp,
+    /// <summary>An Overcharge shot was fired.</summary>
+    OverchargeShot,
+    /// <summary>An EMP weapon stunned at least one unit.</summary>
+    EmpStun,
+    /// <summary>A death blast went off (experimental / commander).</summary>
+    DeathBlast,
+    /// <summary>An experimental crushed a unit under it.</summary>
+    Crush,
+    /// <summary>A unit died (any cause; SimWorld.KillUnit).</summary>
+    UnitDied,
+
+    // ---- strategic ----
+    /// <summary>A silo finished a missile into its stockpile.</summary>
+    SiloMissileBuilt,
+    /// <summary>A silo launched a missile.</summary>
+    MissileLaunched,
+    /// <summary>Missile defense shot a missile down.</summary>
+    MissileIntercepted,
+    /// <summary>A strategic missile detonated.</summary>
+    MissileDetonated,
+    /// <summary>A shield absorbed damage.</summary>
+    ShieldAbsorbed,
+    /// <summary>A shield collapsed (health 0).</summary>
+    ShieldCollapsed,
+
+    // ---- transport ----
+    TransportLoaded,
+    TransportUnloaded,
+    FerryTrip,
+    AircraftDocked,
+    CarrierLaunched,
+
+    // ---- naval ----
+    Submerged,
+    Surfaced,
+    TorpedoHit,
+    WalkingShipOnLand,
+
+    // ---- intel ----
+    /// <summary>A tick in which at least one stealth field / personal stealth mask was active.</summary>
+    StealthActive,
+    /// <summary>A tick in which at least one cloak was active.</summary>
+    CloakActive,
+    /// <summary>A jammer produced its false radar blips.</summary>
+    JammerBlip,
+
+    // ---- commander ----
+    TeleportJump,
+
+    // ---- game options ----
+    VictoryAssassination,
+    VictorySupremacy,
+    VictoryAnnihilation,
+    /// <summary>Units given to another army (GiveUnitsCommand applied with at least one unit).</summary>
+    UnitsGiven,
+    /// <summary>Resources given to another army.</summary>
+    ResourcesGiven,
+    /// <summary>An army was defeated.</summary>
+    ArmyDefeated,
+
+    // ---- pings ----
+    PingPlaced,
+
+    // ---- engineering stations / Novax (12b-2) ----
+    StationDroneWork,
+    NovaxShot,
+}
