@@ -102,7 +102,7 @@ public sealed partial class PathService
     /// </summary>
     public bool Fits(UnitBlueprint bp, Vector2 p)
     {
-        if (bp.Movement.Layer == MotionLayer.Air) return true;
+        if (bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital) return true;
         var g = GridFor(bp);
         return g != null && g.Fits(p, ClearanceOf(bp));
     }

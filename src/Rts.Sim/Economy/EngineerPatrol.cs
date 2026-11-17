@@ -130,7 +130,7 @@ public static class EngineerPatrol
             if (u.IsComplete(j))
             {
                 if (u.Health[j] >= Combat.Veterancy.MaxHealth(w, j) * RepairBelowFraction) continue;
-                if (OrderSystem.LayerOf(w, j) == LayerMask.Air) continue; // flying aircraft: not chased (air staging repairs them)
+                if ((OrderSystem.LayerOf(w, j) & (LayerMask.Air | LayerMask.Orbital)) != 0) continue; // flying aircraft: not chased (air staging repairs them); satellites: out of reach
                 if (d < dRepair || (d == dRepair && j < repair)) { dRepair = d; repair = j; }
             }
             else if (jbp.IsStructure && (d < dAssist || (d == dAssist && j < assist))) { dAssist = d; assist = j; }

@@ -8,4 +8,5 @@ src/Rts.Sim/Commander/TeleportSystem.cs: TeleportState, TeleportSystem -- Per-wo
 src/Rts.Sim/Experimental/ExperimentalState.cs: PendingBlast, ExperimentalState -- A delayed experimental death explosion (applied by ExperimentalSystem.Run at DueTick).
 src/Rts.Sim/Experimental/ExperimentalSystem.cs: ExperimentalSystem, WeaponEnergy -- Generic experimental mechanics (data:
 src/Rts.Sim/Experimental/MobileFactoryRelease.cs: MobileFactoryRelease -- Production of an amphibious mobile factory (Cybran Megalith:
+src/Rts.Sim/Experimental/NovaxCenter.cs: SatelliteLink, NovaxState, NovaxCenter -- A satellite center and the satellite it built (None while it has none).
 src/Rts.Sim/Orders/EnhancementCommands.cs: EnhanceCommand, RemoveEnhancementCommand -- Commander/SCU enhancement:

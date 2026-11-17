@@ -142,7 +142,7 @@ public sealed class IntelService
         if (StealthMask is { } sm && sm[unitIndex] != 0) StealthSystem.Jam(sm[unitIndex], ref radar, ref sonar);
         if (!radar && !sonar) return false;
         var layer = OrderSystem.LayerOf(_w, unitIndex);
-        return (radar && (layer & (LayerMask.Land | LayerMask.Air | LayerMask.Water)) != 0)
+        return (radar && (layer & (LayerMask.Land | LayerMask.Air | LayerMask.Water | LayerMask.Orbital)) != 0)
             || (sonar && (layer & (LayerMask.Water | LayerMask.Sub)) != 0);
     }
 

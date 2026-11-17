@@ -114,7 +114,7 @@ public static class EmpStun
         if (!u.IsActive(j) || !w.IsEnemy(army, u.Army[j]) || (u.Flags[j] & UnitFlags.Carried) != 0) return false;
         if (!CanBeStunned(w.BpOf(j), maxTech)) return false;
         var layer = OrderSystem.LayerOf(w, j);
-        if (layer == LayerMask.Air) return false; // aircraft can't stop in mid-air: immune
+        if ((layer & (LayerMask.Air | LayerMask.Orbital)) != 0) return false; // aircraft can't stop in mid-air, satellites are out of reach: immune
         if (layers != LayerMask.None && (layer & layers) == 0) return false;
         Stun(w, j, seconds);
         return true;

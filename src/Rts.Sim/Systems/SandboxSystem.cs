@@ -406,7 +406,7 @@ public static class SandboxSystem
     {
         int cx = (int)MathF.Floor(p.X), cz = (int)MathF.Floor(p.Y);
         var layer = bp.Movement.Layer;
-        if (layer == MotionLayer.Air) return w.Terrain.CellInBounds(cx, cz);
+        if (layer is MotionLayer.Air or MotionLayer.Orbital) return w.Terrain.CellInBounds(cx, cz);
         if (layer == MotionLayer.None) layer = MotionLayer.Land;
         return w.Terrain.CanTraverse(layer, cx, cz) && !w.Occupancy.IsBlocked(cx, cz);
     }

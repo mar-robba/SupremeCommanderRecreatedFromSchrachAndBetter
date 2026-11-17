@@ -343,6 +343,7 @@ public sealed class AiPerception
                 continue;
             }
             if (!complete || !IsKnown(i)) continue;
+            if (bp.Movement.Layer == MotionLayer.Orbital) continue; // a satellite: no weapon reaches it, so it is no target and no threat to answer
             v.EnemyMobile.Add(i);
             var p = u.Pos[i];
             int c = v.CellOf(p);

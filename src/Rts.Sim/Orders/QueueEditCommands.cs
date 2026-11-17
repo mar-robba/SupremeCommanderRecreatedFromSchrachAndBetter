@@ -266,7 +266,7 @@ public static class QueueEditSystem
     /// </summary>
     internal static bool StillTurning(SimWorld w, int i, Data.UnitBlueprint bp, OrderQueue q, ref Order o)
     {
-        if (q.Count != 1 || bp.Movement.Layer == Data.MotionLayer.Air || o.State >= MaxFacingTicks) return false;
+        if (q.Count != 1 || bp.Movement.Layer is Data.MotionLayer.Air or Data.MotionLayer.Orbital || o.State >= MaxFacingTicks) return false;
         if (MathF.Abs(DMath.AngleDiff(w.Units.Heading[i], DMath.HeadingOf(o.Aux))) < 0.03f) return false;
         o.State++;
         return true;

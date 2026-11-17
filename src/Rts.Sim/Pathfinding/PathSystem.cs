@@ -92,7 +92,7 @@ public static class PathSystem
                 int i = u.AliveList[k];
                 var bp = w.BpOf(i);
                 var layer = bp.Movement.Layer;
-                if (bp.IsStructure || layer is MotionLayer.Air or MotionLayer.None || !u.IsComplete(i)) continue;
+                if (bp.IsStructure || layer is MotionLayer.Air or MotionLayer.Orbital or MotionLayer.None || !u.IsComplete(i)) continue;
                 ref var mv = ref u.Move[i];
                 if (!mv.HasGoal) { mv.PathRequestTick = 0; continue; }
                 var grid = svc.GridFor(bp)!;

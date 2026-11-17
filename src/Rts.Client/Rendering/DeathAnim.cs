@@ -94,7 +94,7 @@ public static class DeathAnim
     public static DeathKind Choose(UnitBlueprint bp, float aboveSurface, float waterDepth, float belowWater)
     {
         if (bp.DeathBlast != null) return DeathKind.CommanderFall;
-        if (bp.Movement.Layer == MotionLayer.Air) return aboveSurface >= MinAirDrop ? DeathKind.AirCrash : DeathKind.None;
+        if (bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital) return aboveSurface >= MinAirDrop ? DeathKind.AirCrash : DeathKind.None; // (12b-2) a satellite falls like an aircraft
         if (bp.IsStructure) return DeathKind.Collapse;
         bool naval = bp.Has(UnitCategory.Naval) || bp.Movement.Layer is MotionLayer.Water or MotionLayer.Sub;
         if (naval && waterDepth > 0.3f) return belowWater > 0.6f ? DeathKind.None : DeathKind.ShipSink;
@@ -104,7 +104,7 @@ public static class DeathAnim
 
     /// <summary>Cheap pre-filter on the blueprint alone (false = never animated, whatever the position).</summary>
     public static bool MayAnimate(UnitBlueprint bp) =>
-        bp.DeathBlast != null || bp.IsStructure || bp.Movement.Layer is MotionLayer.Air or MotionLayer.Water or MotionLayer.Sub
+        bp.DeathBlast != null || bp.IsStructure || bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital or MotionLayer.Water or MotionLayer.Sub
         || bp.Has(UnitCategory.Naval) || bp.Has(UnitCategory.Experimental);
 
     public static DeathPlan Plan(in DeathStart s)

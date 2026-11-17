@@ -72,6 +72,7 @@ public sealed partial class EffectsRenderer : IDisposable
     /// <summary>Spawns the particle recipe for a sim effect event.</summary>
     public void Spawn(in EffectEvent e)
     {
+        NoteBeamShot(in e); // (12b-2) instant beam weapons: muzzle + hit = a beam (EffectsRenderer.Beams.cs)
         if (e.Kind == EffectKind.Nuke) { SpawnNuke(in e); return; } // NukeFx, commander blasts too (EffectsRenderer.Overcharge.cs)
         if (SpawnStrategic(in e)) return; // EffectsRenderer.Strategic.cs
         if (SpawnOvercharge(in e)) return; // EffectsRenderer.Overcharge.cs
@@ -86,14 +87,14 @@ public sealed partial class EffectsRenderer : IDisposable
             case EffectKind.MuzzleFlash:
             {
                 var vis = (uint)e.BlueprintIndex < (uint)_ctx.Db.All.Count && _ctx.Db[e.BlueprintIndex].Weapons.Length > 0 ? _ctx.Db[e.BlueprintIndex].Weapons[0].ProjectileVisual : "shell";
-                _ps.MuzzleFlash(e.Pos, MathF.Min(size, 2f), vis == "laser" ? ArmyTint(e.Army) : new Vector4(1f, 0.75f, 0.35f, 1));
+                _ps.MuzzleFlash(e.Pos, MathF.Min(size, 2f), vis is "laser" or "beam" ? ArmyTint(e.Army) : new Vector4(1f, 0.75f, 0.35f, 1));
                 break;
             }
             case EffectKind.Impact: _ps.Impact(e.Pos, MathF.Min(size, 3f), new Vector4(1f, 0.7f, 0.35f, 1)); break;
             case EffectKind.Explosion: _ps.Explosion(e.Pos, size, e.Pos.Y - _ps.GroundAt(e.Pos) < 1.5f); break;
             case EffectKind.UnitDeath:
             {
-                bool air = (uint)e.BlueprintIndex < (uint)_ctx.Db.All.Count && _ctx.Db[e.BlueprintIndex].Movement.Layer == MotionLayer.Air;
+                bool air = (uint)e.BlueprintIndex < (uint)_ctx.Db.All.Count && _ctx.Db[e.BlueprintIndex].Movement.Layer is MotionLayer.Air or MotionLayer.Orbital;
                 _ps.UnitDeath(e.Pos, size, air);
                 break;
             }
@@ -136,6 +137,7 @@ public sealed partial class EffectsRenderer : IDisposable
         // Client-side fake projectiles (debug).
         foreach (var f in _fake) DrawProjectile(f.Id, f.Pos, f.Vel, f.Visual, f.Army, fv, dt);
         TeleportFrame(dt, cur, prev, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
+        BeamsFrame(dt, cur, prev, alpha, fv); // (12b-2) station work beams, Kennel drones, weapon beams (EffectsRenderer.Beams.cs)
 
         // Forget trails of projectiles that disappeared.
         _stale.Clear();

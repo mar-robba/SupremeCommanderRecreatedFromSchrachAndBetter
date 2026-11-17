@@ -414,7 +414,7 @@ public static class MissileSystem
             foreach (int j in _tmp)
             {
                 if (!u.IsActive(j)) continue;
-                if (OrderSystem.LayerOf(w, j) == LayerMask.Sub) continue;
+                if ((OrderSystem.LayerOf(w, j) & (LayerMask.Sub | LayerMask.Orbital)) != 0) continue; // deep water and orbit are out of the blast
                 float r = w.BpOf(j).Radius;
                 float dist = Vector2.Distance(u.Pos[j], d.Center);
                 float dmg = 0;

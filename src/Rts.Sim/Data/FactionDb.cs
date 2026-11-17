@@ -62,6 +62,10 @@ public static class FactionRoles
     // Added by 12b-1 (FA combat units): T3 heavy air transport, T2 rocket bot, T3 armored assault bot (the heavy
     // gunships use gunship_t3, the Megalith exp_land_2). All optional: the AI does not build them.
     public const string TransportT3 = "transport_t3", RocketBotT2 = "rocket_bot_t2", ArmoredAssaultT3 = "armored_assault_t3";
+    // Added by 12b-2 (FA engineering stations, Novax): stations T1-T3 (Cybran Hive T1-T3, UEF Kennel T2-T3), the
+    // satellite center (experimental structure) and its orbital satellite. All optional: the AI does not build them.
+    public const string EngStationT1 = "eng_station_t1", EngStationT2 = "eng_station_t2", EngStationT3 = "eng_station_t3",
+        ExpSatellite = "exp_satellite", OrbitalSatellite = "orbital_satellite";
 
     /// <summary>Every known role, in the documented order.</summary>
     public static readonly string[] All =
@@ -82,6 +86,7 @@ public static class FactionRoles
         LightAssaultT1, ShieldEd2T2, ShieldEd3T2, ShieldEd4T3, ShieldEd5T3,
         NukeSubT3, SonarT3, WallT1,
         TransportT3, RocketBotT2, ArmoredAssaultT3,
+        EngStationT1, EngStationT2, EngStationT3, ExpSatellite, OrbitalSatellite,
     ];
 
     /// <summary>
@@ -95,6 +100,7 @@ public static class FactionRoles
         LightAssaultT1, ShieldEd2T2, ShieldEd3T2, ShieldEd4T3, ShieldEd5T3,
         NukeSubT3, SonarT3, WallT1,
         TransportT3, RocketBotT2, ArmoredAssaultT3,
+        EngStationT1, EngStationT2, EngStationT3, ExpSatellite, OrbitalSatellite,
     ];
 
     /// <summary>Roles every faction must fill (<see cref="All"/> minus <see cref="Optional"/>): AI/sim code may rely on them.</summary>

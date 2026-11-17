@@ -150,6 +150,7 @@ public static class SnapshotWriter
 
         Strategic.StrategicSnapshotWriter.Write(w, s, viewArmy);
         Transport.TransportSnapshotWriter.Write(w, s, viewArmy);
+        StationSnapshotWriter.Write(w, s); // engineering stations at work
         PingSystem.WriteSnapshot(w, s, viewArmy); // (7b) map pings
         s.Effects.Clear();
         if (view != null) IntelSnapshotWriter.AddVisibleEffects(w, s, viewArmy);

@@ -28,7 +28,8 @@ Files and top-level types of this area: [index/ai.txt](index/ai.txt) (generated)
 - `AiPerception` (fog-fair, `RespectIntel=true`): the only window on enemies. Enemy units count only while seen or on
   radar (radar blips = anonymous, assumed one tank), structures are remembered as ghosts until seen dead, threat maps
   = current threat + decaying memory, per-area staleness (when did we last look), enemy commander last seen (only
-  when actually visible). `AiScouting`: land/air scouts to stale areas, radar at base then expansions.
+  when actually visible). Enemy satellites (Orbital layer) are left out of `EnemyMobile` and the threat maps: no
+  weapon reaches them, so they are no target and no threat to answer. `AiScouting`: land/air scouts to stale areas, radar at base then expansions.
 - `AiEconomy`: commander opening (factory, mexes, pgens, hydro), engineer jobs (finish orphan sites, power when
   income < max(smoothed demand, projected spending), mexes nearest the base first + chains, hydro, factories when
   mass income/floating allows (more land factories while floating), air factory mid-game, PD/AA, storage/radar,

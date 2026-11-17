@@ -172,7 +172,7 @@ public static class OrderSystem
     /// <summary>Aircraft can't hold position while engaging: they fly at their target (bombing runs, dogfights).</summary>
     private static bool ChaseEngagedTarget(SimWorld w, int i, UnitBlueprint bp, ref MoveState mv)
     {
-        if (bp.Movement.Layer != MotionLayer.Air) return false;
+        if (bp.Movement.Layer is not (MotionLayer.Air or MotionLayer.Orbital)) return false;
         var ws = w.Units.WeaponsOf(i);
         for (int wi = 0; wi < bp.Weapons.Length && wi < UnitStore.MaxWeapons; wi++)
         {
@@ -201,6 +201,7 @@ public static class OrderSystem
         return bp.Movement.Layer switch
         {
             MotionLayer.Air => w.Units.IsComplete(i) && w.Units.Elevation[i] > w.Terrain.GetSurfaceHeight(w.Units.Pos[i]) + 1f ? LayerMask.Air : LayerMask.Land,
+            MotionLayer.Orbital => LayerMask.Orbital, // always, also while it is built on the ground: nothing targets it
             MotionLayer.Water => LayerMask.Water,
             MotionLayer.Sub => Naval.Submarines.LayerOf(w, i), // dive toggle (by depth: halfway up = surface layer)
             MotionLayer.Hover => w.Terrain.IsUnderwater(w.Units.Pos[i]) ? LayerMask.Water : LayerMask.Land,

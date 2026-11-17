@@ -115,6 +115,8 @@ public sealed class BlueprintDb
                         throw new InvalidDataException($"Blueprint '{bp.Id}' weapon '{w.Name}': unknown layer '{l}'");
                     w.TargetMask |= m;
                 }
+                if ((w.TargetMask & LayerMask.Orbital) != 0)
+                    throw new InvalidDataException($"Blueprint '{bp.Id}' weapon '{w.Name}': no weapon may target the Orbital layer");
             }
 
             var builds = new List<int>();
@@ -139,6 +141,14 @@ public sealed class BlueprintDb
                 if (!_byId.TryGetValue(id, out int builder)) continue;
                 var b = _all[builder];
                 if (Array.IndexOf(b.BuildIndices, bp.Index) < 0) b.BuildIndices = [.. b.BuildIndices, bp.Index];
+            }
+
+            bp.SatelliteIndex = -1;
+            if (bp.Satellite != null)
+            {
+                if (!_byId.TryGetValue(bp.Satellite.Unit, out int sat) || _all[sat].Movement.Layer != MotionLayer.Orbital)
+                    throw new InvalidDataException($"Blueprint '{bp.Id}': Satellite.Unit '{bp.Satellite.Unit}' is not a unit of the Orbital layer");
+                bp.SatelliteIndex = sat;
             }
 
             bp.UpgradesToIndex = -1;

@@ -1,0 +1,36 @@
+{
+  "Id": "uef_t3_engineering_station",
+  "Name": "Kennel (T3)",
+  "Description": "T3 engineering station: twice the drone build power of the T2 Kennel, in a wider radius.",
+  "Tech": 3,
+  "Categories": [
+    "Structure",
+    "Economy",
+    "Tech3"
+  ],
+  "MaxHealth": 3000,
+  "Radius": 1.35,
+  "FootprintX": 3,
+  "FootprintZ": 3,
+  "Economy": {
+    "BuildCostMass": 900,
+    "BuildCostEnergy": 6000,
+    "BuildTime": 2500,
+    "BuildRate": 80
+  },
+  "Station": {
+    "Radius": 16
+  },
+  "Intel": {
+    "VisionRadius": 20
+  },
+  "Visual": {
+    "Shape": "fa_kennel3",
+    "Size": [
+      2.8,
+      2.8,
+      2.8
+    ],
+    "Icon": "eng_station"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "Id": "uef_x_novax_satellite",
+  "Name": "Novax Satellite",
+  "Description": "Orbital satellite with a ground-attack beam. Out of reach of every weapon; it dies with its Novax Center.",
+  "Tech": 4,
+  "Categories": [
+    "Mobile",
+    "Air",
+    "Experimental",
+    "DirectFire"
+  ],
+  "MaxHealth": 1000,
+  "Radius": 1.2,
+  "Economy": {
+    "BuildCostMass": 800,
+    "BuildCostEnergy": 16000,
+    "BuildTime": 3000
+  },
+  "Movement": {
+    "Layer": "Orbital",
+    "MaxSpeed": 6,
+    "Acceleration": 3,
+    "TurnRate": 60,
+    "Altitude": 38
+  },
+  "Intel": {
+    "VisionRadius": 30
+  },
+  "Weapons": [
+    {
+      "Name": "Orbital beam",
+      "Range": 12,
+      "Damage": 25,
+      "RateOfFire": 2,
+      "MuzzleVelocity": 0,
+      "TargetLayers": [
+        "Land",
+        "Water"
+      ],
+      "TurretTurnRate": 360,
+      "FiringTolerance": 180,
+      "ProjectileVisual": "beam"
+    }
+  ],
+  "Visual": {
+    "Shape": "fa_novax_satellite",
+    "Size": [6.0, 1.0, 2.4],
+    "Icon": "air_satellite"
+  },
+  "WreckMassFraction": 0
+}

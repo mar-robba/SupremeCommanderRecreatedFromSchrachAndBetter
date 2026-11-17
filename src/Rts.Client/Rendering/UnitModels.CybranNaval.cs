@@ -30,6 +30,9 @@ public static partial class UnitModels
             "cy_fa_hoplite" => CyFaHoplite(b, pivots, w, h, l),
             "cy_fa_brick" => CyFaBrick(b, pivots, w, h, l),
             "cy_fa_megalith" => CyFaMegalith(b, pivots, w, h, l),
+            "cy_fa_hive" => CyFaHive(b, w, h, l, 1), // (12b-2)
+            "cy_fa_hive2" => CyFaHive(b, w, h, l, 2),
+            "cy_fa_hive3" => CyFaHive(b, w, h, l, 3),
             _ => CybranShape(bp, b, w, h, l, bp.Weapons.Length > 0, pivots, ref mode, ref spin),
         };
         return (b.VertexCount, t?.VertexCount ?? 0, pivots.Count, b.Bounds().minY);

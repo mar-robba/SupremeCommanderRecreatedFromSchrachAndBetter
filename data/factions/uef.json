@@ -97,6 +97,12 @@
 
     "exp_land": "uef_x_fatboy",
     "exp_naval": "uef_x_atlantis",
-    "exp_artillery": "uef_x_mavor"
+    "exp_artillery": "uef_x_mavor",
+
+    // FA engineering stations and the Novax (12b-2): optional, the AI does not build them.
+    "eng_station_t2": "uef_t2_engineering_station",
+    "eng_station_t3": "uef_t3_engineering_station",
+    "exp_satellite": "uef_x_novax_center",
+    "orbital_satellite": "uef_x_novax_satellite"
   }
 }

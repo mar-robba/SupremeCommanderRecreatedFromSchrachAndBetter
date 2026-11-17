@@ -1,0 +1,41 @@
+{
+  "Id": "uef_t2_engineering_station",
+  "Name": "Kennel",
+  "Description": "T2 engineering station: its drones repair, assist and reclaim around it without orders. Upgrades to T3.",
+  "Tech": 2,
+  "UpgradesTo": "uef_t3_engineering_station",
+  "Categories": [
+    "Structure",
+    "Economy",
+    "Tech2"
+  ],
+  "MaxHealth": 1500,
+  "Radius": 1.35,
+  "FootprintX": 3,
+  "FootprintZ": 3,
+  "Economy": {
+    "BuildCostMass": 360,
+    "BuildCostEnergy": 2400,
+    "BuildTime": 1200,
+    "BuildRate": 40
+  },
+  "Station": {
+    "Radius": 13
+  },
+  "Intel": {
+    "VisionRadius": 20
+  },
+  "Visual": {
+    "Shape": "fa_kennel",
+    "Size": [
+      2.6,
+      2.2,
+      2.6
+    ],
+    "Icon": "eng_station"
+  },
+  "BuiltBy": [
+    "uef_t2_engineer",
+    "uef_t3_engineer"
+  ]
+}

@@ -56,11 +56,15 @@ public static partial class MovementSystem
         foreach (int i in units) w.Units.Move[i].GroupId = Groupable(w.BpOf(i)) ? gid : 0;
     }
 
-    private static bool Groupable(UnitBlueprint bp) => bp.IsMobile && bp.Movement.Layer is not (MotionLayer.Air or MotionLayer.None);
+    private static bool Groupable(UnitBlueprint bp) => bp.IsMobile && bp.Movement.Layer is not (MotionLayer.Air or MotionLayer.None or MotionLayer.Orbital);
 
     /// <summary>True when the last movement step arrived at this goal (also when the goal was unreachable and the
     /// unit stopped at the nearest reachable point). OrderSystem uses it to complete orders.</summary>
     public static bool ArrivedAt(in MoveState mv, Vector2 dest) => mv.Arrived && mv.Goal == dest;
+
+    /// <summary>Orbital layer (satellites): <c>Movement.Altitude</c> is an absolute height, not a height above the
+    /// ground; over terrain higher than that the satellite keeps this clearance. Climb / descent in units per second.</summary>
+    public const float OrbitalMinClearance = 15f, OrbitalClimbRate = 6f;
 
     /// <summary>Idle orbit radius of an air unit (comfortably above its minimum turning radius).</summary>
     public static float OrbitRadius(MovementBlueprint mb)
@@ -89,7 +93,7 @@ public static partial class MovementSystem
             s.Vel = mv.Velocity;
             s.Radius = bp.Radius;
             s.Team = w.Armies[u.Army[i]].Team;
-            s.Kind = bp.IsStructure || !u.IsComplete(i) || bp.Movement.Layer == MotionLayer.None ? Naval.NavalMotion.KindNone
+            s.Kind = bp.IsStructure || !u.IsComplete(i) || bp.Movement.Layer is MotionLayer.None or MotionLayer.Orbital ? Naval.NavalMotion.KindNone // satellites: no separation
                 : Naval.NavalMotion.KindOf(u, i, bp);
             s.Moving = mv.HasGoal ? (byte)1 : (byte)0;
             if (s.Kind >= Naval.NavalMotion.KindShip) navHeading[i] = u.Heading[i];
@@ -110,7 +114,7 @@ public static partial class MovementSystem
                     u.ScratchPos[i] = u.Pos[i];
                     continue;
                 }
-                if (bp.Movement.Layer == MotionLayer.Air) StepAir(w, i, bp, dt);
+                if (bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital) StepAir(w, i, bp, dt);
                 else StepSurface(w, i, bp, dt);
             }
         });
@@ -307,6 +311,7 @@ public static partial class MovementSystem
     private static void StepAir(SimWorld w, int i, UnitBlueprint bp, float dt)
     {
         if (bp.IsVtol) { StepVtol(w, i, bp, dt); return; } // transports hover/land (MovementSystem.Vtol.cs)
+        if (bp.Movement.Layer == MotionLayer.Orbital) { StepOrbital(w, i, bp, dt); return; } // satellites hover (MovementSystem.Orbital.cs)
         var u = w.Units;
         ref var mv = ref u.Move[i];
         var mb = bp.Movement;

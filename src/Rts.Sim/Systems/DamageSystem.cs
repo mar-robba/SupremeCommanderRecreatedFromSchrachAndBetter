@@ -25,6 +25,7 @@ public static class DamageSystem
             {
                 if (!u.IsActive(j)) continue;
                 if (a.Layers != LayerMask.None && (OrderSystem.LayerOf(w, j) & a.Layers) == 0) continue;
+                if (w.BpOf(j).Movement.Layer == MotionLayer.Orbital) continue; // a satellite is above every blast
                 float r = a.Radius + w.BpOf(j).Radius;
                 float d = Vector2.Distance(u.Pos[j], a.Center);
                 if (d > r) continue;

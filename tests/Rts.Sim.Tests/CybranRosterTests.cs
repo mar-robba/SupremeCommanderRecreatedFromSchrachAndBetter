@@ -61,7 +61,7 @@ public class CybranRosterTests
     public void EveryCybranBlueprintLoadsWithACybranShape()
     {
         var all = Cybran.ToList();
-        Assert.Equal(88, all.Count); // 80 (wave 5l) + wall, T3 sonar, carrier, strategic missile sub (wave 8a) +4 FA (12b-1)
+        Assert.Equal(91, all.Count); // 80 (wave 5l) + wall, T3 sonar, carrier, strategic missile sub (wave 8a) +4 FA (12b-1) +3 Hives (12b-2)
         foreach (var b in all)
         {
             Assert.StartsWith("cybran_", b.Id);

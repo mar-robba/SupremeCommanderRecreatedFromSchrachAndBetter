@@ -9,6 +9,8 @@ Targeting, weapons, projectiles, damage, veterancy, fire states, line of fire, E
   `ExperimentalSystem` and `MissileSystem.QueueDetonation` do.
 - Area damage carries the weapon's target layers (`AreaDamageEvent.Layers`), so flak only hurts aircraft.
 - Weapon kinds come from blueprint data through `CombatCatalog`; no unit ids in code.
+- Nothing reaches the Orbital layer (satellites): no weapon may list `Orbital` in `TargetLayers` (`BlueprintDb`
+  refuses such a blueprint at load), and area damage, nukes and EMP skip Orbital units.
 
 Files and top-level types of this area: [index/combat.txt](index/combat.txt) (generated).
 
@@ -24,6 +26,16 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
 - Projectiles: straight shots hit the first enemy collision sphere on their path, shells/bombs explode on the
   ground, flak (`ProjectileFlags.ProximityFuse`) bursts near aircraft. Area damage uses
   `AreaDamageEvent.Layers` (= weapon TargetMask) so flak only hurts aircraft and bombs don't hit planes.
+- **Orbital layer** (satellites, `MotionLayer.Orbital`, `LayerMask.Orbital` = 16, not part of `LayerMask.All`):
+  `OrderSystem.LayerOf` reports `Orbital` for such a unit always (also while it is built on its pad), and no weapon can
+  target it: `BlueprintDb` throws on a weapon whose `TargetLayers` include `Orbital`, so no unit acquires a satellite,
+  not even with an Attack order. `DamageSystem`'s area loop skips Orbital units whatever `Layers` says (also
+  `Layers = None`), the nuke blast loop (`MissileSystem`) skips them, `EmpStun.TryStun` refuses them. A satellite dies
+  only with its center, on an army change ([commander.md](commander.md) "Satellite center") or by `KillUnit`. Its own
+  weapon is an instant beam (MuzzleVelocity 0 = `Beam`, 25 damage × 2 /s, range 12, targets Land and Water): weapon
+  range is measured on the ground plane, and instant beams have no line-of-fire test (only shield domes and walls on
+  the segment count), so from height 38 it kills a T1 tank (305 hp) in about 7 s. An idle satellite engages by itself
+  (`IdleAirEngage`, like aircraft).
 - **Veterancy** (`Combat/Veterancy.cs`, kills counted in `SimWorld` via `Veterancy.AddKill`): a level every
   3 × tech kills (commanders/experimentals 20), max 5. Each level: +10% max health (healed by that much on level-up)
   and regen +1/+3/+6 HP/s (T1/T2/T3; commander 10, experimental 25). Always read max health through
@@ -46,7 +58,7 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
 
 **EMP stun** (`Combat/EmpStun.cs`). Weapon `StunDuration` (s), `StunRadius` (0 = DamageRadius, else only the unit hit),
 `StunMaxTech` (default 3). Applied in the sequential impact phase (projectiles, beams) to enemy units on the weapon's
-target layers; commanders, aircraft and units above `StunMaxTech` are immune; a shield dome protects the units inside
+target layers; commanders, aircraft, satellites and units above `StunMaxTech` are immune; a shield dome protects the units inside
 from an area stun fired from outside. `UnitFlags.Stunned` (bit 11): no move, acquire, fire, missile defense, build /
 assist / repair / reclaim / upgrade / produce / stockpile; shields, intel, economy and stealth keep working.
 `EmpStun.Expire` clears it at tick start; `EmpStunState` (until-tick + generation per slot) exists only after the first

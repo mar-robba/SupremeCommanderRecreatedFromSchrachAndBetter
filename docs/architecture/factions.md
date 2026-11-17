@@ -46,7 +46,8 @@ Files and top-level types of this area: [index/factions.txt](index/factions.txt)
   - Optional: mobile_shield_t2, mobile_stealth_t2, siege_t3, sniper_t3, fighter_bomber_t2, gunship_t3, carrier_t3,
     pd_t3, torpedo_t2, shield_t3, stealth_field_t2, exp_land_2, exp_air, exp_naval, exp_artillery, light_assault_t1,
     shield_ed2_t2, shield_ed3_t2, shield_ed4_t3, shield_ed5_t3, nuke_sub_t3, sonar_t3, wall_t1, transport_t3,
-    rocket_bot_t2, armored_assault_t3.
+    rocket_bot_t2, armored_assault_t3, eng_station_t1, eng_station_t2, eng_station_t3, exp_satellite,
+    orbital_satellite.
 - **New faction** (e.g. Cybran): add `data/factions/cybran.json` + `cybran_*` blueprints in `data/blueprints/units`
   (build lists via `Builds`/`BuiltBy` inside the faction); fill every required role and the optional ones it has; a
   unit that fits no role gets a new (optional) role. Nothing else: the client lists it automatically (setup FACTION
@@ -97,6 +98,28 @@ build them. Tests: `MissingUnitsRosterTests` (roles, reachable from the commande
   vs Rhinos +1.00; Hoplite (rocket damage 70) vs UEF / Cybran T2 tanks -0.17 / -0.16, vs T1 tanks +0.18; Brick vs UEF T3
   assault bot -0.03, vs Loyalist +0.13; Megalith (cannons 650) at 24000 vs Monkeylord +0.12, vs Fatboy +0.51, vs 20
   Broadswords -0.99; 3 Continentals vs T1 interceptors -0.95.
+- **Forged Alliance engineering stations and satellite**: UEF Kennel `uef_t2_engineering_station` (`eng_station_t2`,
+  T2/T3 engineers) → upgrade `uef_t3_engineering_station` (`eng_station_t3`); Cybran Hive
+  `cybran_t1_engineering_station` (`eng_station_t1`, commander and engineers) → `cybran_t2_…` (`eng_station_t2`) →
+  `cybran_t3_…` (`eng_station_t3`), the higher tiers by upgrade only; UEF Novax Center `uef_x_novax_center`
+  (`exp_satellite`, T3 engineer, block `Satellite`) and its satellite `uef_x_novax_satellite` (`orbital_satellite`,
+  layer Orbital, built only by its center, `CargoSize` 0). Roles `EngStationT1..T3`, `ExpSatellite`,
+  `OrbitalSatellite`, all optional (UEF has no T1 station, Cybran no satellite); the AI reads none of them. Blueprint
+  blocks: `Data/UnitBlueprint.Station.cs` (`StationBlueprint { Radius }`, `SatelliteBlueprint { Unit }`,
+  `SatelliteIndex` resolved by `BlueprintDb`, `IsStation`); behaviour in [economy.md](economy.md) "Engineering
+  stations", [commander.md](commander.md) "Satellite center", [combat.md](combat.md) "Orbital layer". Shapes
+  `fa_kennel`, `fa_kennel3`, `cy_fa_hive`, `cy_fa_hive2`, `cy_fa_hive3`, `fa_novax_center`, `fa_novax_satellite`.
+  Tests: `FaStationsRosterTests` (roles, builders, upgrade chains, number ranges, ratios to their kin, no weapon
+  targets Orbital).
+
+  | Unit | Numbers | Kin | Ratio |
+  |---|---|---|---|
+  | Kennel T2 | BuildRate 40, radius 13, hp 1500, 360 M | UEF T2 engineer BR 12.5, 130 M; build range base 5 | BR 3.2×, radius 2.6×, M per BR 0.87× |
+  | Kennel T3 | BR 80, radius 16, hp 3000, 900 M, upgrade 2500 T | Kennel T2 | BR 2.0×, radius 1.23× |
+  | Hive T1 | BR 16, radius 11, hp 600, 150 M | Cybran T1 engineer BR 5 | BR 3.2×, radius 2.2× |
+  | Hive T2 / T3 | BR 40 / 80, radius 13 / 16, hp 1400 / 2800, 360 / 900 M | Kennel T2 / T3 | same BR and mass |
+  | Novax Center | 5000 M / 75000 E / 15000 T, hp 5000, BR 30 | strategic missile launcher 5000 M / 80000 E / 18000 T, hp 6000 | M 1.0, E 0.94, T 0.83, hp 0.83 |
+  | Satellite | hp 1000, 800 M / 16000 E / 3000 T, speed 6, altitude 38, beam 50 dps, range 12 | UEF T2 gunship 48 dps, range 14 | dps 1.04, range 0.86 |
 
 The other parts of that section are in their areas: strategic missile subs in [strategic.md](strategic.md), the Cybran
 carrier in [transport.md](transport.md), the Salem on land in [naval.md](naval.md), walls in [combat.md](combat.md),

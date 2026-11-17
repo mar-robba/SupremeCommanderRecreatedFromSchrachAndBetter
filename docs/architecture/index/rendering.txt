@@ -5,6 +5,7 @@ src/Rts.Client/Rendering/DeathAnim.cs: DeathKind{None AirCrash ShipSink Collapse
 src/Rts.Client/Rendering/DeathAnimator.Fx.cs: DeathAnimator -- (9b) Particles and sound cues of the death sequences:
 src/Rts.Client/Rendering/DeathAnimator.WarpIn.cs: DeathAnimator -- (9b) ACU warp-in at the start of a game:
 src/Rts.Client/Rendering/DeathAnimator.cs: DeathAnimator -- (9b) Client-side death sequences and the ACU warp-in (DeathAnimator.WarpIn.cs).
+src/Rts.Client/Rendering/EffectsRenderer.Beams.cs: EffectsRenderer -- (12b-2) Work and weapon beams, quads into the additive projectile batch, no per-frame allocations.
 src/Rts.Client/Rendering/EffectsRenderer.Death.cs: EffectsRenderer -- (9b) Death sequences (DeathAnimator):
 src/Rts.Client/Rendering/EffectsRenderer.Naval.cs: EffectsRenderer -- Naval effects:
 src/Rts.Client/Rendering/EffectsRenderer.Overcharge.cs: EffectsRenderer -- Commander visuals:
@@ -37,6 +38,7 @@ src/Rts.Client/Rendering/SelectionRangeOverlay.cs: SelectionRangeOverlay -- (10b
 src/Rts.Client/Rendering/Shaders.cs: ShaderProgram, Atmosphere, Shaders -- A loaded shader with cached uniform locations.
 src/Rts.Client/Rendering/ShadowMap.cs: ShadowMap -- Directional sun shadow map (depth-only FBO) fitted to the ground area visible by the camera.
 src/Rts.Client/Rendering/ShieldRenderer.cs: ShieldRenderer -- Shield domes from SimSnapshot.Shields:
+src/Rts.Client/Rendering/StationDrones.cs: StationDrones -- (12b-2) The UEF Kennel's drones, client only (nothing saved, nothing sent to the sim).
 src/Rts.Client/Rendering/StatusFx.cs: StatusVisual{None Cloak Stun Field}, StatusFx -- Which status visuals a unit gets this frame (see StatusFx.VisualsFor).
 src/Rts.Client/Rendering/TerrainRenderer.Biome.cs: BiomePalette, BiomePalettes, MinimapPalette, TerrainRenderer -- (8b-3) Look of one Biome (client only):
 src/Rts.Client/Rendering/TerrainRenderer.Lod.cs: TerrainRenderer -- Terrain chunk LOD (wave 5m):
@@ -55,6 +57,7 @@ src/Rts.Client/Rendering/UnitModels.CybranUnits8a.cs: UnitModels -- (8a) Cybran 
 src/Rts.Client/Rendering/UnitModels.Experimental.cs: UnitModels -- Models of the experimental-tier units (Fatboy mobile factory, Mavor artillery), the quantum gateway, the support commander, and the commander enhancement attachments (...
 src/Rts.Client/Rendering/UnitModels.Fa.cs: UnitModels -- (12b-1) Forged Alliance UEF shapes:
 src/Rts.Client/Rendering/UnitModels.FaCybran.cs: UnitModels -- (12b-1) Forged Alliance Cybran shapes:
+src/Rts.Client/Rendering/UnitModels.FaStations.cs: UnitModels -- (12b-2) Forged Alliance engineering stations and the Novax satellite center:
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
 src/Rts.Client/Rendering/UnitModels.Tech.cs: UnitModels -- T2/T3 shapes (wave 3, tech tiers).
@@ -64,6 +67,7 @@ src/Rts.Client/Rendering/UnitModels.Units8a.cs: UnitModels -- (8a) UEF shapes:
 src/Rts.Client/Rendering/UnitModels.cs: TurretMode{None Weapon Spin}, UnitModel, UnitModels
 src/Rts.Client/Rendering/UnitRenderer.Cargo.cs: UnitRenderer -- Carried units (SimSnapshot.CargoViews / SimSnapshot.CargoUnits):
 src/Rts.Client/Rendering/UnitRenderer.Death.cs: UnitRenderer -- (9b) Dying units (DeathAnimator):
+src/Rts.Client/Rendering/UnitRenderer.Drones.cs: UnitRenderer -- (12b-2) Kennel drone meshes:
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs: UnitRenderer -- (9b-2) Low-poly LOD for far units:
 src/Rts.Client/Rendering/UnitRenderer.Status.cs: UnitRenderer -- Stealth/cloak/EMP status visuals (UnitView.Status, logic in StatusFx), drawn by DrawStatus right after the water:
 src/Rts.Client/Rendering/UnitRenderer.Submerged.cs: UnitRenderer -- Submerged units (subs below the surface, amphibious units on the sea bed):

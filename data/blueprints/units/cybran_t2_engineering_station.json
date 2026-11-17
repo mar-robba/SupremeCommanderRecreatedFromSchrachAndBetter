@@ -1,0 +1,37 @@
+{
+  "Id": "cybran_t2_engineering_station",
+  "Name": "Hive (T2)",
+  "Description": "T2 engineering station: more build power in a wider radius. Upgrades to T3.",
+  "Tech": 2,
+  "UpgradesTo": "cybran_t3_engineering_station",
+  "Categories": [
+    "Structure",
+    "Economy",
+    "Tech2"
+  ],
+  "MaxHealth": 1400,
+  "Radius": 0.9,
+  "FootprintX": 2,
+  "FootprintZ": 2,
+  "Economy": {
+    "BuildCostMass": 360,
+    "BuildCostEnergy": 2400,
+    "BuildTime": 1200,
+    "BuildRate": 40
+  },
+  "Station": {
+    "Radius": 13
+  },
+  "Intel": {
+    "VisionRadius": 20
+  },
+  "Visual": {
+    "Shape": "cy_fa_hive2",
+    "Size": [
+      2.0,
+      2.2,
+      2.0
+    ],
+    "Icon": "eng_station"
+  }
+}

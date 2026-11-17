@@ -9,6 +9,11 @@ capture, wrecks and reclaim, engineer automation.
 - Every upkeep consumer (radar, shields, energy weapons) reads `Econ[i].Efficiency`.
 - Per-army sums are per-chunk partial sums merged in chunk order (determinism).
 - An in-place upgrade keeps the slot and the `UnitHandle`, so selections, AI references and queues survive.
+- An engineering station is a structure with a `Station` block and build power (`UnitBlueprint.IsStation`): it works
+  through the engineers' `ConstructionSystem.Work` / `ReclaimProp` (same pay-first path, same stall ratio), never moves,
+  and takes only Guard, Repair and Reclaim orders (CommandSystem drops every other order type for it).
+- "In range" of a station = the target's EDGE within `Station.Radius` of the station center
+  (`ConstructionSystem.RangeBase` returns the radius in place of the engineer base range 5).
 
 Files and top-level types of this area: [index/economy.txt](index/economy.txt) (generated).
 
@@ -87,9 +92,45 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
 
 - **Engineer patrol automation (G3)**: mobile builders on a Patrol order (`ConstructionSystem` case Patrol ->
   `EngineerPatrol.Exec`) scan every 5 ticks (staggered `(Tick + i) % 5`, radius `ScanRadius` 12 + half size) and do,
-  in priority: repair damaged allies (not flying aircraft, not carried) > assist unfinished allied structures >
+  in priority: repair damaged allies (not flying aircraft, not satellites, not carried) > assist unfinished allied structures >
   reclaim props (never units). The job is kept in the patrol Order itself (`State` 1 repair / 2 assist / 3 reclaim,
   `Target`, `Spawned` = prop, `BlueprintIndex` = no-scan-before tick after an unreachable job, 5 s); OrderSystem's
   Patrol case returns early while `State != 0` so the route does not advance. Leash 1.5 x scan range. Unreachable =
   the builder `ArrivedAt` its goal while still out of range (not checked on the job's first tick). Prop draining is the
   shared `ConstructionSystem.ReclaimProp` (same float ops as ExecReclaim).
+  Engineering stations (next section) run a scan of the same kind with their own priorities (they also assist upgrades
+  and factory builds, never move, and start an automatic reclaim only while storage has room; patrolling engineers
+  reclaim into full storage: the player ordered the patrol).
+
+## Engineering stations (`Economy/StationSystem.cs`, `Economy/StationViews.cs`, `Data/UnitBlueprint.Station.cs`)
+
+- **What**: an immobile builder that works inside its radius with no orders (UEF Kennel T2/T3, Cybran Hive T1-T3;
+  faction roles `EngStationT1..T3`). Blueprint block `Station { Radius }` (`StationBlueprint`, default 12) on a
+  structure with `BuildRate > 0` = `IsStation`. Numbers: Kennel T2 BuildRate 40 radius 13, T3 80 / 16; Hive T1 16 / 11,
+  T2 40 / 13, T3 80 / 16. Range: a unit is in range when its edge is within the radius (`BuildRange` = radius + half
+  the target's size), a prop when radius + prop radius reaches it. `StationSystem.InRange`.
+- **State**: per-world `StationState` (`ConditionalWeakTable`, saved by reflection): `Stations` (handles in spawn
+  order, dead ones pruned), `Job[]` (`JobNone` / `JobRepair` / `JobAssist` / `JobReclaim` per slot), `Target[]` (the
+  ally or prop). `StationSystem.InitUnit` (from `ConstructionSystem.InitUnit`, idempotent, re-run on blueprint swaps)
+  registers / unregisters.
+- **Each tick** (`StationSystem.Run`, SEQUENTIAL, called by `ConstructionSystem.Run` after the engineers' orders and
+  before `UpgradeSystem.Run`): a paused, stunned, unfinished or upgrading station does nothing (no job, no snapshot
+  entry). The front order comes first, run by the engineer code: Repair and Reclaim work only in range (an out-of-range
+  one is popped the same tick); a Guard is kept and wins whenever its target has work in range (a Guard on a structure
+  out of range or on a dead unit is dropped); Stop clears. Otherwise the automatic job: a scan every `ScanInterval` 5
+  ticks (staggered `(tick + unit index) % 5`) picks, nearest first in each class, repair a damaged ally (health below
+  99.9 %) > assist work (an unfinished allied structure, an upgrade or enhancement in progress, the unit a factory
+  builds, the unit another structure builds, e.g. the satellite on its center) > reclaim a prop. The job is kept until
+  it is done or invalid. Never picked: itself, enemies, carried units, units on the Air or Orbital layer, another
+  station's work, work whose owner is paused or stunned. An automatic reclaim STARTS only while the army has room for
+  what the prop gives (mass below max for a prop with mass, energy below max for one with energy); a started one is
+  finished; a Reclaim order always works.
+- **Economy**: the work goes through `ConstructionSystem.Work` / `ReclaimProp` like an engineer's: pay first, and under
+  a stall it slows by the same ratio (efficiency 0.5 → half speed). A factory assisted by a station builds faster
+  exactly as with an engineer.
+- **Upgrade** (Kennel T2 → T3, Hive T1 → T2 → T3, `UpgradesTo`): while upgrading the station does no other work, its
+  build power goes into its own upgrade (Kennel T2 → T3: 2500 / 40 = 62.5 s); after it the new radius and build rate apply.
+- **Snapshot**: `SimSnapshot.StationJobs[0..StationJobCount)` = one `StationJobView { Unit, Gen, To, Mode }` per
+  working station present in the (fog-filtered) snapshot: where its build power goes this tick (`To` = the target's
+  center or the prop) and the `BuilderMode`. Written by `StationSnapshotWriter` after the units.
+- Tests: `StationTests`, `FaStationsRosterTests`, `StationNovaxStateTests` (save round trip, thread determinism).

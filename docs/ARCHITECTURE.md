@@ -61,12 +61,12 @@ One row per call in `Simulation.Step`, in the code's order (a test compares the 
 | `AdjacencySystem.Run` | [economy](architecture/economy.md) | Adjacency bonuses, recomputed only when structures change. |
 | `EconomySystem.Run` | [economy](architecture/economy.md) | Sums the production and the requests of the previous tick, computes efficiency, updates storage. |
 | `OrderSystem.Run` | [orders](architecture/orders.md) | Parallel: the front order of each mobile unit becomes a movement goal and forced targets. |
-| `ConstructionSystem.Run` | [economy](architecture/economy.md) | Engineers build, repair, reclaim, assist, capture; patrol automation. |
+| `ConstructionSystem.Run` | [economy](architecture/economy.md) | Engineers build, repair, reclaim, assist, capture; patrol automation; engineering stations. |
 | `TeleportSystem.Run` | [commander](architecture/commander.md) | Personal teleporter: charge, then jump. |
 | `FactorySystem.Run` | [economy](architecture/economy.md) | Build queues, unit release, rally orders. |
 | `PathSystem.Run` | [pathing](architecture/pathing.md) | Resolves path requests: HPA*-style sector regions + cached region goal fields + corridor A* + string pulling; formation members splice a shared leader path; deterministic per-tick solve cap. Design notes in `Pathfinding/PathService.cs`. |
-| `MovementSystem.Run` | [pathing](architecture/pathing.md) | Parallel, double-buffered `ScratchPos`: waypoint following, turn rate, priority separation (movers push idle friends), formation pace, stuck → repath, air orbiting, terrain / structure collision. |
-| `ExperimentalSystem.Run` | [commander](architecture/commander.md) | Sequential: crush, delayed death blasts, mobile-factory carry, energy-per-shot charging. |
+| `MovementSystem.Run` | [pathing](architecture/pathing.md) | Parallel, double-buffered `ScratchPos`: waypoint following, turn rate, priority separation (movers push idle friends), formation pace, stuck → repath, air orbiting, satellite hover, terrain / structure collision. |
+| `ExperimentalSystem.Run` | [commander](architecture/commander.md) | Sequential: crush, delayed death blasts, mobile-factory carry, energy-per-shot charging, satellite centers. |
 | `PropSystem.Run` | [map](architecture/map.md) | Trees knocked over by ground units, burning and burnt trees. |
 | `CommanderDeathBlast.Run` | [commander](architecture/commander.md) | Fires queued commander death blasts into the strategic detonation queue. |
 | `StrategicSystem.Run` | [strategic](architecture/strategic.md) | Sequential: silos and launches, shields and the shield index, missile defense. |
@@ -115,7 +115,7 @@ what `tools/arch/arch.py` reads.
 | [factions](architecture/factions.md) | `src/Rts.Sim/Data/` | Blueprints, the faction and role contract, unit rosters. |
 | [economy](architecture/economy.md) | `src/Rts.Sim/Economy/` `src/Rts.Sim/World/UpgradeState.cs` `src/Rts.Sim/Orders/UpgradeCommands.cs` | Flow economy, construction, factories, upgrades, adjacency, capture, reclaim. |
 | [orders](architecture/orders.md) | `src/Rts.Sim/Orders/` `src/Rts.Sim/Systems/CommandSystem.cs` `src/Rts.Sim/Systems/OrderSystem.cs` | Commands, order queues, queue editing, pings. |
-| [pathing](architecture/pathing.md) | `src/Rts.Sim/Pathfinding/` `src/Rts.Sim/Systems/MovementSystem.cs` | Clearance, slope classes, path search, movement. |
+| [pathing](architecture/pathing.md) | `src/Rts.Sim/Pathfinding/` `src/Rts.Sim/Systems/MovementSystem.cs` `src/Rts.Sim/Systems/MovementSystem.Orbital.cs` | Clearance, slope classes, path search, movement. |
 | [combat](architecture/combat.md) | `src/Rts.Sim/Combat/` `src/Rts.Sim/Systems/DamageSystem.cs` `src/Rts.Sim/Systems/IdleAirEngage.cs` `src/Rts.Sim/World/ProjectileStore.cs` `src/Rts.Sim/Orders/FireStateCommands.cs` `src/Rts.Sim/Orders/OverchargeCommands.cs` | Targeting, weapons, projectiles, damage, veterancy, EMP, Overcharge, walls. |
 | [intel](architecture/intel.md) | `src/Rts.Sim/Intel/` | Fog of war, radar / sonar / omni, stealth, snapshot filter. |
 | [strategic](architecture/strategic.md) | `src/Rts.Sim/Strategic/` `src/Rts.Sim/Snapshot/StrategicViews.cs` | Shields, silos, missiles, missile defense. |

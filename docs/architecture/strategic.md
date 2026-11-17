@@ -34,7 +34,8 @@ Files and top-level types of this area: [index/strategic.txt](index/strategic.tx
   `SiloSystem.InstantStockpile` = sandbox instant build (a free missile per tick up to MaxStorage).
 - **Missiles** are ordinary projectiles registered in `StrategicState`: TML = scripted cruise path above the highest
   terrain, shield-stoppable; nuke = high arc anywhere, two-ring blast (`OuterDamage/OuterRadius`) queued by
-  `MissileSystem.QueueDetonation` (+ the one `EffectKind.Nuke` effect) and applied at the start of DamageSystem; the
+  `MissileSystem.QueueDetonation` (+ the one `EffectKind.Nuke` effect) and applied at the start of DamageSystem (the
+  blast skips submerged and Orbital units: deep water and orbit are out of it); the
   next tick `StrategicSystem.Run` vaporizes props/wrecks in the inner ring (clean crater). TMD / anti-nuke fire homing interceptors at the nearest unchased enemy missile in Radius (rate
   limited; anti-nuke spends a stockpiled missile per shot).
 - **Snapshot** (`Snapshot/StrategicViews.cs`): `Shields` (HP fraction, up, recharge fraction, last hit tick), `Silos` (kind, stock, progress),

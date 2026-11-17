@@ -220,7 +220,7 @@ public sealed partial class GameAudio : IDisposable
                 var bp = validBp ? db[e.BlueprintIndex] : null;
                 SoundId id = bp == null ? SoundId.ExplosionLarge
                     : bp.IsStructure ? SoundId.BuildingCollapse
-                    : bp.Movement.Layer == MotionLayer.Air ? SoundId.AirDeath
+                    : bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital ? SoundId.AirDeath
                     : e.Size >= 3f ? SoundId.ExplosionLarge : SoundId.UnitDeath;
                 float pitch = bp != null && !bp.IsStructure ? Math.Clamp(1.2f - e.Size * 0.12f, 0.75f, 1.15f) : 1f;
                 return At(id, e.Pos, 1f, pitch) ? 1 : 0;

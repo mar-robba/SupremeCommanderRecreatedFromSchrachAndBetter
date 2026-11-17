@@ -7,4 +7,5 @@ src/Rts.Sim/Pathfinding/PathService.Classes.cs: PathService -- (11a-1) Slope cla
 src/Rts.Sim/Pathfinding/PathService.cs: PathService, PathStats -- Pathfinding service (one per world).
 src/Rts.Sim/Pathfinding/PathSolver.cs: PathResult, PathSolver -- Output of one path solve (reused buffer).
 src/Rts.Sim/Pathfinding/PathSystem.cs: PathSystem -- Resolves path requests each tick:
+src/Rts.Sim/Systems/MovementSystem.Orbital.cs: MovementSystem -- Orbital flight (satellites, MotionLayer.Orbital):
 src/Rts.Sim/Systems/MovementSystem.cs: MovementSystem -- Moves mobile units.

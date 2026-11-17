@@ -20,7 +20,8 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
   item writes only its own rows (deterministic, no atomics). Coverage is padded by half a cell diagonal: a unit within
   VisionRadius of a viewer is always visible. Radar/sonar/omni with energy upkeep are off when paused or stalled.
 - Queries (thread-safe): `IsVisible(army, unit)` (vision; submerged units also need sonar/omni), `IsDetected`
-  (vision, or radar for land/air/surface, sonar for surface/sub, omni for all), `IsBlip`, `IsPositionVisible/
+  (vision, or radar for land/air/surface/orbital, sonar for surface/sub, omni for all: a satellite is a radar blip and
+  vision sees it like an aircraft), `IsBlip`, `IsPositionVisible/
   Explored/OnRadar`, `GetKnownStructures` (ghosts: last-seen enemy structures, forgotten when re-scouted dead).
   Own/allied units are always visible; `Intel.Enabled = false` reveals everything.
 - Targeting only acquires and keeps targets the army detects (`CombatState.CanSee`), forced Attack targets included.

@@ -63,8 +63,30 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   one `case` line each in `UnitModels.Build` before the generic Cybran dispatch; the Megalith's legs and cannons reach
   outside Visual.Size, so `CybranCullRadius` covers it like the Monkeylord. LOD, death sequences and the Continental's
   hanging cargo use the generic rules. A shielded aircraft keeps its air icon label (`UnitIcons`: "M-SHLD" only for
-  non-air units). Visual test scene `--scene fa[:air|:land|:megalith]` (`FaScene.cs`, placement helpers of
-  `Units8aScene`).
+  non-air units). Visual test scene `--scene fa[:air|:land|:megalith|:stations|:novax]` (`FaScene.cs`, placement
+  helpers of `Units8aScene`; `:stations` = the five engineering stations around a Novax center under construction, a
+  damaged Megalith and engineers, all at work; `:novax` = a Novax center with its satellite in orbit over enemy tanks
+  on hold fire and enemy flak).
+- **Engineering stations and the Novax (12b-2)**: models in `UnitModels.FaStations.cs`: `fa_kennel` / `fa_kennel3`
+  (UEF Kennel T2 / T3: plated deck, hangar tower, 2 / 4 round drone pads), `cy_fa_hive` / `cy_fa_hive2` /
+  `cy_fa_hive3` (Cybran Hive T1-T3: hex body, a column with one ring of three nanolathe arms per tier, red tips; also
+  in `UnitModels.CybranMeshStats`), `fa_novax_center` (pad on a pedestal at `NovaxCenter.PadHeight`, clamp arms),
+  `fa_novax_satellite` (Visual.Size X = wing span) and `KennelDrone()` (the drone mesh); one `case` line each in
+  `UnitModels.Build`. The satellite is an air model drawn at its orbital snapshot height (38); Orbital counts as Air
+  for the death animation (`DeathAnim`), the death particles and water splash (`EffectsRenderer`,
+  `EffectsRenderer.Naval.cs`), the death sound (`GameAudio`) and the icon layer (`IconRenderer`); icons
+  `eng_station` / `air_satellite` in `IconAtlas`.
+  Station work, from `SimSnapshot.StationJobs` (`StationJobView`: station, work point, `BuilderMode`), client only:
+  `EffectsRenderer.Beams.cs` draws a Hive's beams (one per tier, from the arm tips closest to the work point; tips
+  computed like the model's) and the Kennel drones' beams and thruster glows; `StationDrones.cs` keeps the drones'
+  flight (per Kennel: progress 0..1 pad → work point in 1.3 s game time, a smoothed hover point, drones circling above
+  the job, flying back when it ends; resting on the pads otherwise; idempotent `Update` per snapshot + alpha, owned
+  by `EffectsRenderer.Drones`, handed to `UnitRenderer.Drones` by `GameSession`); `UnitRenderer.Drones.cs` draws the
+  drone meshes (x1.4, team colour, pitched while flying). Beam colours: build / assist / upgrade = Hive red or Kennel
+  gold, repair green, reclaim violet. Instant beam weapons (`ProjectileVisual "beam"`, the satellite's): no
+  projectile; `EffectsRenderer.NoteBeamShot` pairs the MuzzleFlash of an (army, blueprint, weapon) with its Impact /
+  Explosion (ShieldHit: same blueprint and weapon, it carries the shield's army) and draws a white-core cyan beam for
+  0.35 s.
 
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
 - No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and

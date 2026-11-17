@@ -34,6 +34,7 @@ public static class ExperimentalSystem
     /// <summary>Spawn hook (UnitLifecycle.OnSpawn; re-run on in-place blueprint changes, so idempotent). Sequential.</summary>
     public static void InitUnit(SimWorld w, int i, UnitBlueprint bp)
     {
+        NovaxCenter.InitUnit(w, i, bp); // satellite centers keep their own list
         bool needs = Needs(bp);
         ExperimentalState? s;
         if (needs) s = ExperimentalState.Of(w);
@@ -54,6 +55,7 @@ public static class ExperimentalSystem
     /// <summary>Death hook (UnitLifecycle.OnDeath): schedules the death explosion of complete experimentals.</summary>
     public static void OnUnitDeath(SimWorld w, int i, UnitBlueprint bp)
     {
+        NovaxCenter.OnUnitDeath(w, i, bp); // the satellite dies with its center
         var x = bp.Experimental;
         if (x == null || x.DeathDamage <= 0 || x.DeathRadius <= 0 || !w.Units.IsComplete(i)) return;
         ExperimentalState.Of(w).Blasts.Add(new PendingBlast
@@ -70,6 +72,7 @@ public static class ExperimentalSystem
 
     public static void Run(SimWorld w)
     {
+        NovaxCenter.Run(w); // satellite centers build and keep their satellite
         if (!ExperimentalState.TryGet(w, out var s)) return;
         var u = w.Units;
         if (s.Blasts.Count > 0) ApplyBlasts(w, s);

@@ -25,9 +25,10 @@ public class CrossOsDeterminismTests
 
     // Written on Linux x64 (2026-11-12, DMath.Version 1). See the class summary before changing them.
     private const ulong GoldenTerrainHash = 0xC870F62B6FC7C28DUL;
-    // State: 2026-11-15 (12b-1: six FA blueprints shift the blueprint indices; was 0xED3AD081E0A9502E, before that
-    // 0xD273E007297C55F1 until 11a-1 pathing).
-    private const ulong GoldenStateHash = 0x96B4BCB79ECBD74EUL;
+    // State: 2026-11-16 (12b-2: seven blueprints, the stations and the Novax, shift the blueprint indices; was
+    // 0x96B4BCB79ECBD74E since 12b-1 (six FA blueprints), 0xED3AD081E0A9502E before that, 0xD273E007297C55F1 until
+    // 11a-1 pathing).
+    private const ulong GoldenStateHash = 0x30904554394B084BUL;
 
     /// <summary>AI (Hard, UEF) vs AI (Normal, Cybran) on a generated 256 map (the generator uses DMath trig and
     /// noise), plus a mixed brawl in the middle (tanks, artillery arcs, bombers, interceptors) so weapons, ballistics
