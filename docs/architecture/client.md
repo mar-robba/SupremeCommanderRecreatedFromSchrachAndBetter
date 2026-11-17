@@ -25,6 +25,9 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `GameAudio`); `Frame()` is the in-game frame. Add per-game client modules there (field + constructor + `Frame` +
   `Dispose`). `GameSession.CreateSimulation(cfg)`: `GameConfig` slots → `SkirmishSettings` (AI slots set
   `Army.IsAI` + `AiDifficulty`, so the in-sim skirmish AI drives them); fog `ViewArmy` = the human slot's army.
+  Partial files: `GameSession.cs` (fields, constructor, `Outcome`, `ScreenshotInfo`, `Dispose`), `GameSession.Scenes.cs`
+  (`CreateSimulation` with the demo and the `--scene` setups), `GameSession.Input.cs` (`HandleEscapeForPause`, the
+  cheat-tool keys F9 / F10), `GameSession.Frame.cs` (`Frame`: update and draw order of the in-game frame).
 - `RtsCamera` (zoom to cursor, strategic view) · `SnapshotInterpolator`
 
 - Pause menu "Load Game": `AppHost.Go(next, keepOld: true)` keeps the paused `InGameScreen` alive; `SaveListScreen`

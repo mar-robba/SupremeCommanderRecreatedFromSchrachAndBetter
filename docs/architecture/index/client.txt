@@ -17,6 +17,9 @@ src/Rts.Client/GameApp.Demo.cs: GameApp
 src/Rts.Client/GameApp.Overlays.cs: GameApp
 src/Rts.Client/GameApp.cs: GameApp -- Application shell:
 src/Rts.Client/GameContext.cs: GameContext, FeedbackMarkers -- Shared client-side services passed to UI/input/render modules.
+src/Rts.Client/GameSession.Frame.cs: GameSession
+src/Rts.Client/GameSession.Input.cs: GameSession
+src/Rts.Client/GameSession.Scenes.cs: GameSession
 src/Rts.Client/GameSession.cs: GameSession -- One running game:
 src/Rts.Client/Menus/AppHost.cs: IScreen, AppHost -- A client state (main menu, setup, loading, in-game).
 src/Rts.Client/Menus/AppSettings.cs: AppSettings -- User settings (persisted as JSON in the user's config folder):

@@ -1,0 +1,46 @@
+using System.Numerics;
+using Raylib_cs;
+using Rts.Client.Audio;
+using Rts.Client.Input;
+using Rts.Client.Menus;
+using Rts.Client.Persistence;
+using Rts.Client.Rendering;
+using Rts.Client.Sandbox;
+using Rts.Client.UI;
+using Rts.Sim;
+using Rts.Sim.Data;
+using Rts.Sim.Orders;
+using Rts.Sim.Persistence;
+using Rts.Sim.Systems;
+
+namespace Rts.Client;
+
+public sealed partial class GameSession
+{
+    /// <summary>Builds the simulation for a config (pure sim work, safe on a background thread).</summary>
+    public static Simulation CreateSimulation(BlueprintDb db, GameConfig cfg, out int localArmy)
+    {
+        if (cfg.Scene != null) NavalScene.Configure(cfg);
+        var settings = cfg.ToSkirmish(out localArmy);
+        // AI slots: Army.IsAI + Army.AiDifficulty → driven by the in-sim skirmish AI (Rts.Sim/AI).
+        // Sandbox: the other armies are passive unless "Enemy AI" is on (the sandbox panel/console can switch it later).
+        if (cfg.Sandbox && !cfg.SandboxAi) settings.AiPlayers = new bool[settings.Players];
+        var sim = GameSetup.CreateSkirmish(db, settings);
+        if (cfg.Sandbox) SandboxSystem.Enable(sim.World);
+        if (cfg.Demo)
+        {
+            GameApp.SpawnDemo(sim, cfg.Stress);
+            FogRenderer.SpawnDemoRadars(sim);
+        }
+        if (cfg.Scene?.StartsWith("strategic") == true) cfg.SceneCamera = StrategicScene.Setup(sim, cfg.Scene);
+        else if (cfg.Scene == NavalScene.Name) NavalScene.Spawn(sim, cfg);
+        else if (cfg.Scene?.StartsWith(ExperimentalScene.Name) == true) ExperimentalScene.Setup(sim, cfg);
+        else if (cfg.Scene == TransportScene.Name) TransportScene.Spawn(sim, cfg);
+        else if (cfg.Scene?.StartsWith(CybranScene.Name) == true) CybranScene.Setup(sim, cfg);
+        else if (cfg.Scene?.StartsWith(Units8aScene.Name) == true) Units8aScene.Setup(sim, cfg);
+        else if (FaScene.Matches(cfg.Scene)) FaScene.Setup(sim, cfg); // (12b-1)
+        else if (cfg.Scene?.StartsWith(PropsScene.Name) == true) PropsScene.Setup(sim, cfg); // (8b) map props
+        else if (cfg.Scene?.StartsWith(DeathScene.Name) == true) DeathScene.Setup(sim, cfg); // (9b)
+        return sim;
+    }
+}

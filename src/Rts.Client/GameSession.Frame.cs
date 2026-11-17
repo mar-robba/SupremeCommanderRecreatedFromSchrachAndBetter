@@ -1,0 +1,123 @@
+using System.Numerics;
+using Raylib_cs;
+using Rts.Client.Audio;
+using Rts.Client.Input;
+using Rts.Client.Menus;
+using Rts.Client.Persistence;
+using Rts.Client.Rendering;
+using Rts.Client.Sandbox;
+using Rts.Client.UI;
+using Rts.Sim;
+using Rts.Sim.Data;
+using Rts.Sim.Orders;
+using Rts.Sim.Persistence;
+using Rts.Sim.Systems;
+
+namespace Rts.Client;
+
+public sealed partial class GameSession
+{
+    /// <summary>
+    /// One frame (call between BeginDrawing/EndDrawing). interactive = false (pause menu / end screen open):
+    /// no camera/selection/HUD input and the HUD is hidden; the world keeps rendering.
+    /// </summary>
+    public void Frame(float dt, bool interactive = true)
+    {
+        var ctx = Ctx;
+        if (!_faultLogged && Runner.Fault is Exception fault) { _faultLogged = true; CrashLog.Record(fault, "sim thread", fatal: false); }
+        _perf.BeginFrame();
+        _prof.Begin();
+        _interp.Update();
+        _prof.Lap("interp");
+        _fog.Update(_interp, keys: interactive && _sandbox?.TextFocused != true && NetKeys == null && !KeyboardCaptured);
+        _prof.Lap("fog");
+        bool overUi = interactive && (_hud.MouseOverUi() | MouseOverExtraUi?.Invoke() == true);
+        if (_sandbox == null) CheatToolKeys(interactive);
+        if (_sandbox != null) overUi |= _sandbox.Update(dt, interactive, overUi);
+        if (KeyboardCaptured) _selection.InputBlocked = true;
+        if (interactive)
+        {
+            _camera.Update(dt, overUi, ctx.PickGround);
+            _ordersDemo?.Update();
+            _selection.Update(overUi);
+        }
+        _audio.Update(dt, _interp, _selection.Selected.Count, inputBlocked: !interactive || _selection.InputBlocked);
+        _alerts.Poll(_interp.Prev, _interp.Current, _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, Raylib.GetTime(), _audio.Notify);
+        if (interactive && _sandbox?.TextFocused != true && !ctx.ReadOnly && !KeyboardCaptured)
+        {
+            if (NetKeys != null) NetKeys();
+            else GameApp.DebugKeys(ctx);
+            if (Hotkeys.RangeRings.Pressed()) SelectionRangeOverlay.Enabled = !SelectionRangeOverlay.Enabled; // (10b-2)
+            Minimap.HandleZoomKeys(); // (10b-2) Ctrl+= / Ctrl+-
+        }
+        _prof.Lap("input+audio");
+
+        var cur = _interp.Current;
+        var prev = _interp.Prev;
+        float alpha = _interp.Alpha;
+        _selectedSet.Clear();
+        foreach (var h in _selection.Selected) _selectedSet.Add(((long)h.Index << 32) | (uint)h.Generation);
+
+        Raylib.ClearBackground(new Color(118, 150, 185, 255));
+        Raylib.BeginMode3D(_camera.Camera);
+        _terrainR.Draw(_camera.Camera);
+        _terrainR.DrawDeposits(_fog.Active ? _interp.Current : null); // (10b-2) unexplored deposits hidden
+        _prof.Lap("terrain");
+        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
+        _prof.Lap("units");
+        _props.Draw(cur, dt);
+        GameApp.DrawSelection3D(ctx, _selection, cur, prev, alpha);
+        _prof.Lap("props+sel3d");
+        _rangeRings.Draw(ctx, _selection, cur, prev, alpha, interactive && (Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift))); // (10b-2)
+        _prof.Lap("rings");
+        OrderMarkers.Draw3D(ctx, _selection); // (7b) waypoint markers, formation drag preview
+        TransportOverlay.Draw3D(ctx, _selectedSet, cur, prev, alpha); // ferry routes, cargo/dock lines
+        ctx.Feedback.Draw();
+        _stratHud.Draw3D(cur);
+        TeleportHud.Draw3D(ctx, _selection, cur);
+        _prof.Lap("props+sel3d");
+        _terrainR.DrawWater();
+        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.DrawSubmerged(); // subs seen through the water
+        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.DrawStatus(cur, prev, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
+        _prof.Lap("water+subs");
+        _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
+        _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);
+        Raylib.EndMode3D();
+        _fx.DrawOverlay(); // nuke screen flash (NukeFx)
+        _prof.Lap("effects");
+
+        _props.DrawStrategic(cur);
+        IconRenderer.Draw(ctx, cur, prev, alpha, _selectedSet);
+        _prof.Lap("icons");
+        _fog.DrawBlips(cur, alpha);
+        GameApp.DrawHealthBars(ctx, _selectedSet, cur, prev, alpha);
+        _shields.DrawBars(cur, prev, alpha, _selectedSet);
+        UpgradeOverlay.Draw(ctx, cur, prev, alpha);
+        PingMarkers.Draw2D(ctx, cur); // (7b) map pings
+        _prof.Lap("overlays2d");
+        if (interactive)
+        {
+            if (_selection.IsDragging)
+            {
+                var r = _selection.DragRect;
+                Raylib.DrawRectangleRec(r, new Color(80, 200, 80, 40));
+                Raylib.DrawRectangleLinesEx(r, 1, new Color(120, 255, 120, 220));
+            }
+            _hud.Draw();
+            _prof.Lap("hud");
+            _sandbox?.Draw();
+            CursorHint.Draw(ctx, _selection, overUi);
+            OrderMarkers.Draw2D(ctx, _selection, overUi);
+            TeleportHud.Draw2D(ctx, _selection, overUi);
+        }
+        _prof.Lap("cursor");
+        _stratHud.Draw2D(cur, dt);
+        _prof.Lap("strathud2d");
+        _expAlert.Draw2D(cur, dt);
+        _audio.DrawOverlay();
+        _prof.Lap("alerts");
+        _perf.Draw(_unitR, _fx);
+        _prof.End();
+        PerfLog.Tick(_prof, _perf, cur);
+    }
+}
