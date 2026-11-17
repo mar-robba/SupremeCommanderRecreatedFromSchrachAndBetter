@@ -447,6 +447,25 @@ e ogni scopo.
   protocollo, cosa è permesso in rete) cerca il vecchio valore nei docs con ~grep~, perché il controllo non lo fa;
   le riscritture per sistema delle aree ancora scritte per onde trovano questi errori a basso costo.
 
+** Un tone map da film su colori tarati a schermo
+- Errore: (V1) ha messo il tone map ACES sulla scena HDR. Tutti i colori del gioco erano stati tarati a occhio in
+  LDR, senza tone map: ACES li ha ricolorati tutti, più chiari e più gialli, anche dove nulla brilla.
+- Soluzione: un tone map che è l'identità sotto un ginocchio e comprime solo le luci forti (405be26); la media RGB
+  della scena demo è rimasta quella di prima (76.4/91.8/54.6 → 76.0/91.3/54.1). Lezione: una pipeline nuova su
+  contenuti già tarati deve lasciare uguali i pixel che non cambiano; si confrontano le medie prima/dopo.
+
+** Gli overlay 3D dopo la composizione costano una copia della profondità
+- Errore: (V1) disegnava cerchi di selezione, anteprime e strumenti 3D dopo il composite HDR, sul framebuffer della
+  finestra: serviva la profondità della scena, quindi un blit della profondità MSAA (+0,5 ms a 1080p).
+- Soluzione: gli overlay 3D vanno nel passo della scena, prima della composizione (405be26). Lezione: in una
+  pipeline a passi, tutto ciò che usa la profondità della scena si disegna dentro il passo della scena.
+
+** La luce lineare solo nella composizione
+- Errore: (V1) i passi disegnati con lo shader di default di raylib (overlay, linee, particelle semplici) non
+  possono lavorare in luce lineare, quindi la scena resta in spazio sRGB e solo la composizione è lineare.
+- Soluzione: aperto, scritto in rendering.md "Frame pipeline"; un passo futuro (V3 / V5) che vuole luce lineare
+  vera deve prima togliere lo shader di default da quegli overlay.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

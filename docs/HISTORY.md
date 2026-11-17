@@ -2029,6 +2029,55 @@ orchestrator: the trimmed code lines of the split files are the same before and 
 headers and calls. `arch.py review`: 2 areas (client, core), docs changed in both, `Arch:` lines for the pure moves.
 **With U2 and E14, the first pair of wave 13 is merged; next A1 ∥ V1.**
 
+### (V1) HDR frame pipeline — report (merged 2026-11-17, b15dc0f)
+Two agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k): agent 1 the shader split and the HDR target with
+its passes, CHECKPOINT at 158k after 14 minutes; agent 2 the cost, the look, the docs and the finish, cut by the 08:10
+usage limit, resumed by one message at 12:19, finished at 162k. 1,547 lines added and 624 removed in src / tests (the
+shader split moved most of `Shaders.cs`).
+
+**What works.** The 3D pass, its 3D overlays included, draws into an HDR scene target (R11G11B10F, RGBA16F on
+Ultra; 4x MSAA resolved by a colour-only blit, FXAA without MSAA). One composite pass does upscale + RCAS-style
+sharpen when scaled, exposure per biome, bloom (5-mip dual filter from half resolution), a highlight tone map
+(identity below a knee), a generated 16³ LUT per biome and dither. Glows and particle cores use an `emissive` gain of
+1.6, so fire, nukes and glow strips look hot; where nothing glows the colours match the before shots (demo mean RGB
+76.4/91.8/54.6 → 76.0/91.3/54.1). UI, cursor and screenshots come after the composite; menus and the backdrop use the
+old path. `Shaders.cs` is now `Rendering/Shaders/*.cs` partials with an include assembly (`ShaderSource`). Presets
+(`PostFxMath.Preset`, `AppSettings.PostFxQuality`, default High): Low = off (the old path and cost, window MSAA);
+Medium = HDR + bloom + LUT, FXAA, scale 0.75; High = MSAA 4x, scale 1; Ultra = High + fp16 + sharpen 0.5. Area docs:
+rendering.md "Frame pipeline", client.md settings fields. **Try it:** `--postfx low|medium|high|ultra[,msaa=,fxaa=,
+bloom=,grading=,fp16=,scale=,sharpen=]`, `--render-scale 0.67`. **Tests:** `PostFxMathTests` (12: scale, sizes, mips,
+temperate LUT = identity, presets, the spec), `ShaderSourceTests`, the settings round trip. **Shared files:**
+`GameSession.Frame.cs` (Begin / End, 3D overlays), `Hud.cs` (`Draw3D` split), `SandboxController.cs` (`DrawTool3D`
+public), `AppSettings.cs`, `ClientOptions.Parse.cs`, CLAUDE.md.
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| Tests sim / client / net | 719 / 392 / 50 | 719 / 407 / 50 |
+| Big client scene 1080p, cam 110, frame / GPU ms | 4.99 / 4.01 | High 6.51 / 5.51 (post 1.1); Medium (scale 0.67) 3.68 GPU |
+| Big client scene 1080p, cam 700 | 5.55 / 4.54 | High 6.36 / 5.45 (post 1.0) |
+| `--demo` 1080p | 2.68 / 1.91 | High 3.79 / 2.99 (post 0.58-0.94); scale 0.67 2.05 / 1.24 (post 0.41) |
+
+Both budgets are met: post ≤ 1.2 ms at scale 1, ≤ 0.5 ms at 0.67. Screenshots (in the worktree, gone with it):
+`v1-after-{demo,deaths,nuke}.png`, side-by-side `sbs-{demo,deaths,nuke3}.png`.
+**Known issues, follow-ups:** High post is close to 1.2 ms in the big scene; doing the MSAA resolve inside the composite
+(`sampler2DMS`) would save about 0.3 ms. Window MSAA follows the preset only at start-up. No settings-screen rows for
+the presets (track I). **Design errors found:** (1) linear light only in the composite, because the raylib
+default-shader overlays cannot be linear: open, written in rendering.md (LESSONS "La luce lineare solo nella
+composizione"); (2) ACES re-graded every LDR-tuned colour brighter and yellower: replaced by the knee tone map
+(405be26; LESSONS "Un tone map da film su colori tarati a schermo"); (3) 3D overlays drawn after the composite forced
+a depth resolve (+0.5 ms): moved into the scene pass (405be26; LESSONS "Gli overlay 3D dopo la composizione costano
+una copia della profondità"). **Handoff review** (agent 2): the note was accurate and enough; its suspects (the depth
+blit and RGBA16F were most of the 0.89 ms resolve) were right. It missed that FXAA overrode the upscale when scaled
+without MSAA, and that the settings round-trip test needed the new fields.
+
+**Merge checks on main (orchestrator, b15dc0f):** build 0 errors; 719 sim + 407 client + 50 net tests green; AI
+match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
+reference values unchanged; screenshots `screenshots/merge-v1-nuke.png` (default preset High: GPU 3.64 ms, post-fx
+resolve 0.41 + composite 0.19 + bloom 0.22 at 1280×720) and `merge-v1-low.png` (`--demo --postfx low`, the old path),
+both as expected. `arch.py review`: 4 areas (client, input-ui, rendering, sandbox), docs changed in each.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

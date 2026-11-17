@@ -118,6 +118,8 @@
     "Scheda di riferimento FAF (U2)": "Gameplay SupCom",
     "Copertura delle meccaniche (A1)": "Infrastruttura tecnica",
     "Pipeline HDR del frame (V1)": "Esperienza client",
+    "Aspetto dell'interfaccia (I5)": "Esperienza client",
+    "Fuzz player e invarianti (A3)": "Infrastruttura tecnica",
     "UI e HUD (onda 1)": "Esperienza client",
     "Audio e rifinitura (onda 2)": "Esperienza client",
     "Mappe, menu, flusso (onda 2)": "Esperienza client",
@@ -187,7 +189,9 @@
     "Salute di doc e file condivisi (E14)": "13",
     "Scheda di riferimento FAF (U2)": "13",
     "Copertura delle meccaniche (A1)": "13",
-    "Pipeline HDR del frame (V1)": "13"
+    "Pipeline HDR del frame (V1)": "13",
+    "Aspetto dell'interfaccia (I5)": "13",
+    "Fuzz player e invarianti (A3)": "13"
   },
   "righe": {
     "Fondazione (sessione principale)": 5113,
@@ -238,6 +242,7 @@
     "Sandbox: catalogo unità e gruppi (12c-1)": 1665,
     "Unità FA: stazioni e Novax (12b-2)": 2742,
     "Scheda di riferimento FAF (U2)": 657,
-    "Salute di doc e file condivisi (E14)": 1149
+    "Salute di doc e file condivisi (E14)": 1149,
+    "Pipeline HDR del frame (V1)": 1547
   }
 }
