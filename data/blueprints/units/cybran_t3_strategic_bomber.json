@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_strategic_bomber",
+  "SupComId": "ura0304",
   "Name": "Revenant",
   "Description": "T3 strategic bomber: devastating proton bombs.",
   "Tech": 3,

@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_engineering_station",
+  "SupComId": "xrb0204",
   "Name": "Hive (T2)",
   "Description": "T2 engineering station: more build power in a wider radius. Upgrades to T3.",
   "Tech": 2,

@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_assault_bot",
+  "SupComId": "url0303",
   "Name": "Loyalist",
   "Description": "T3 assault bot: fast front-line walker with a disintegrator pulse laser.",
   "Tech": 3,

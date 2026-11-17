@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_torpedo_launcher",
+  "SupComId": "urb2109",
   "Name": "T1 Torpedo Launcher",
   "Description": "Naval defense: fires nanite torpedoes at ships and submarines. Must be built on water.",
   "Tech": 1,

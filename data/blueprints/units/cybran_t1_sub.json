@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_sub",
+  "SupComId": "urs0203",
   "Name": "Sliver Attack Submarine",
   "Description": "T1 submarine: torpedoes against ships and subs. Submerged: only sonar can find it.",
   "Tech": 1,

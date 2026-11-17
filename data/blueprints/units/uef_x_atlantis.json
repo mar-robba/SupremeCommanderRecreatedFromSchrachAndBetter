@@ -1,5 +1,6 @@
 {
   "Id": "uef_x_atlantis",
+  "SupComId": "ues0401",
   "Name": "Atlantis",
   "Description": "Experimental aircraft carrier: builds aircraft like an air factory, carries and repairs up to 24 slots of aircraft (Dock) and launches them (Unload). Can dive (no docking, launching or SAM fire while submerged). Torpedoes and SAMs.",
   "Tech": 4,

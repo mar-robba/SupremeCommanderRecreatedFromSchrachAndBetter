@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_strategic_missile_sub",
+  "SupComId": "ues0304",
   "Name": "Ace",
   "Description": "T3 strategic missile submarine: builds one nuclear missile at a time (like the nuke silo) and launches it even while submerged; fires tactical cruise missiles on its own. No torpedoes. Submerged: only sonar can find it.",
   "Tech": 3,

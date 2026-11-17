@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_sam",
+  "SupComId": "ueb2304",
   "Name": "Flayer",
   "Description": "T3 surface-to-air missile launcher: long-range homing missiles.",
   "Tech": 3,

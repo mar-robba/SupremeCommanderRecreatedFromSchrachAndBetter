@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_aircraft_carrier",
+  "SupComId": "urs0303",
   "Name": "Command Aircraft Carrier",
   "Description": "T3 aircraft carrier: builds aircraft like an air factory, carries and repairs up to 16 slots of aircraft (Dock) and launches them (Unload). SAMs and anti-torpedo flares.",
   "Tech": 3,

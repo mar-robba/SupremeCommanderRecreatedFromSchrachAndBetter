@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_gunship",
+  "SupComId": "uea0203",
   "Name": "Stinger",
   "Description": "T2 gunship: hovers over ground targets with a riot gun.",
   "Tech": 2,

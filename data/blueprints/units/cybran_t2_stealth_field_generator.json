@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_stealth_field_generator",
+  "SupComId": "urb4203",
   "Name": "T2 Stealth Field Generator",
   "Description": "Hides allied units and structures within 30 from enemy radar and sonar (vision and omni still see them). Needs 100 energy/s.",
   "Tech": 2,

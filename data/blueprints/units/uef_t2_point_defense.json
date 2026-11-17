@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_point_defense",
+  "SupComId": "ueb2301",
   "Name": "Triad",
   "Description": "T2 point defense: triple gauss cannon, outranges T1 units.",
   "Tech": 2,

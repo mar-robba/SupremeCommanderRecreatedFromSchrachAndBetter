@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_battleship",
+  "SupComId": "urs0302",
   "Name": "Galaxy Battleship",
   "Description": "T3 battleship: long-range proton cannon batteries, nanite torpedoes, anti-air and anti-torpedo. Needs open water.",
   "Tech": 3,

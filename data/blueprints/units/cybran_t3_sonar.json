@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_sonar",
+  "SupComId": "urs0305",
   "Name": "T3 Sonar Platform",
   "Description": "T3 sonar platform: 1.5x the range of the T2 sonar, hidden from enemy radar and sonar. Upgrade of the T2 sonar.",
   "Tech": 3,

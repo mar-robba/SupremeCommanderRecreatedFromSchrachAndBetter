@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_wall",
+  "SupComId": "ueb5101",
   "Name": "Wall Section",
   "Description": "Cheap, sturdy wall segment: blocks movement and soaks up direct fire.",
   "Tech": 1,

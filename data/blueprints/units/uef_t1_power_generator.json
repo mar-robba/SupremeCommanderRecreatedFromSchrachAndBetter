@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_power_generator",
+  "SupComId": "ueb1101",
   "Name": "T1 Power Generator",
   "Description": "Produces energy.",
   "Tech": 1,

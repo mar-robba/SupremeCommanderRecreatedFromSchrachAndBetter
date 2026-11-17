@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_battleship",
+  "SupComId": "ues0302",
   "Name": "Summit Battleship",
   "Description": "T3 battleship: three long-range gauss artillery turrets, anti-air, anti-torpedo. Needs open water.",
   "Tech": 3,

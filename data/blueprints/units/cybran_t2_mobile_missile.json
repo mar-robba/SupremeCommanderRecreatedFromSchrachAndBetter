@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_mobile_missile",
+  "SupComId": "url0111",
   "Name": "Viper",
   "Description": "T2 mobile missile launcher: long-range homing missiles against structures.",
   "Tech": 2,

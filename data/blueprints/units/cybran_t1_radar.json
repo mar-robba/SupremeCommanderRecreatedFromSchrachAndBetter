@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_radar",
+  "SupComId": "urb3101",
   "Name": "T1 Radar",
   "Description": "Detects units at long range.",
   "Tech": 1,

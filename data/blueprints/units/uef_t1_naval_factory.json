@@ -1,5 +1,6 @@
 {
   "Id": "uef_t1_naval_factory",
+  "SupComId": "ueb0103",
   "Name": "T1 Naval Factory",
   "Description": "Builds T1 ships and submarines. Must be built on deep water.",
   "Tech": 1,

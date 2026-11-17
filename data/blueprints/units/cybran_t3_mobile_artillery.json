@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_mobile_artillery",
+  "SupComId": "url0304",
   "Name": "Trebuchet",
   "Description": "T3 mobile heavy artillery: very long range area bombardment.",
   "Tech": 3,

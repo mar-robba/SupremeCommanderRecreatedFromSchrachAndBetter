@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_amphibious_tank",
+  "SupComId": "uel0203",
   "Name": "Riptide",
   "Description": "T2 hover tank: fast, crosses water.",
   "Tech": 2,

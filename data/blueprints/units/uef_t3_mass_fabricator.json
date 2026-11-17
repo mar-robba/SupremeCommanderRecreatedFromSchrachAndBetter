@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_mass_fabricator",
+  "SupComId": "ueb1303",
   "Name": "T3 Mass Fabricator",
   "Description": "Converts 3500 energy/s into 12 mass/s.",
   "Tech": 3,

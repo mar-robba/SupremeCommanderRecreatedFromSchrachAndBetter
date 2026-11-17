@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_transport",
+  "SupComId": "uea0104",
   "Name": "C-14 Star Lifter",
   "Description": "T2 air transport: carries 12 small, 6 medium or 3 large land units. Light anti-air and ground guns.",
   "Tech": 2,

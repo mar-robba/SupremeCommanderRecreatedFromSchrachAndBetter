@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_rocket_bot",
+  "SupComId": "drl0204",
   "Name": "Hoplite",
   "Description": "T2 rocket bot (Forged Alliance): fast and fragile, fires rockets from farther away than the T2 tanks.",
   "Tech": 2,

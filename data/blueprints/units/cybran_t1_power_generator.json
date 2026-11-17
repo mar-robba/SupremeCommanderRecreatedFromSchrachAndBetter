@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t1_power_generator",
+  "SupComId": "urb1101",
   "Name": "T1 Power Generator",
   "Description": "Produces energy.",
   "Tech": 1,

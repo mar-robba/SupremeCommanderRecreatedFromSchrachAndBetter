@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t3_strategic_missile_defense",
+  "SupComId": "urb4302",
   "Name": "T3 Strategic Missile Defense",
   "Description": "Anti-nuke: builds interceptor missiles (up to 5) and destroys enemy nukes passing within 90.",
   "Tech": 3,

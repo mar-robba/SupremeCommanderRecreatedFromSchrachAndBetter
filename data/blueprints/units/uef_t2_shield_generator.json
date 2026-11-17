@@ -1,5 +1,6 @@
 {
   "Id": "uef_t2_shield_generator",
+  "SupComId": "ueb4202",
   "Name": "T2 Shield Generator",
   "Description": "Projects a shield dome that absorbs enemy fire from outside. Needs 150 energy/s.",
   "Tech": 2,

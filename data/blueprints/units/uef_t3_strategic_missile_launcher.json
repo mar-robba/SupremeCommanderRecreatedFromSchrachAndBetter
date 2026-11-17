@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_strategic_missile_launcher",
+  "SupComId": "ueb2305",
   "Name": "T3 Strategic Missile Launcher",
   "Description": "Nuclear missile silo. Each missile takes 3 minutes and a huge amount of energy; it can strike anywhere on the map. Only anti-nukes stop it.",
   "Tech": 3,

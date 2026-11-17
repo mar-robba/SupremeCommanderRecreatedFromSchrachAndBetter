@@ -1,5 +1,6 @@
 {
   "Id": "uef_t3_quantum_gateway",
+  "SupComId": "ueb0304",
   "Name": "Quantum Gateway",
   "Description": "T3 gateway that builds Support Commanders (SCU): engineer and combat units with their own enhancements.",
   "Tech": 3,

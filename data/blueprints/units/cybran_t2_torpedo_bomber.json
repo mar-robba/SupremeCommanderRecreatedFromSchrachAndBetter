@@ -1,5 +1,6 @@
 {
   "Id": "cybran_t2_torpedo_bomber",
+  "SupComId": "ura0204",
   "Name": "Cormorant",
   "Description": "T2 torpedo bomber: drops torpedoes on ships and submarines; carries a sonar.",
   "Tech": 2,
