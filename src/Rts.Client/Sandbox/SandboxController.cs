@@ -158,7 +158,6 @@ public sealed partial class SandboxController : IDisposable
     public void Draw()
     {
         Ui.BeginFrame();
-        DrawTool3D();
         Panel.Draw();
         DrawCornerButtons();
         ConsoleUi.Draw();
@@ -486,7 +485,8 @@ public sealed partial class SandboxController : IDisposable
 
     // ------------------------------------------------------------------ map tool visuals
 
-    private void DrawTool3D()
+    /// <summary>The tool preview in 3D (called by the session in the scene pass, before the post-fx composite).</summary>
+    public void DrawTool3D()
     {
         if (Tool == SandboxTool.None) return;
         if (Ctx.PickGround(Raylib.GetMousePosition()) is not Vector3 g) return;

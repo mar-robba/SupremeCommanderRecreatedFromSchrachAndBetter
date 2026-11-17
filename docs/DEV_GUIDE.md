@@ -361,6 +361,7 @@ integrated GPU.
 | Client, 4.8k units in battle, 1024, 960×540 | close: CPU 1.6 ms, GPU 4.2 ms (before CPU 3.2); whole map: CPU 2.2 ms, GPU 2.8 ms (before 2.8 / 8.2: terrain 7.4 → 2.0 with chunk LOD) | wave 5m |
 | Client, 4.8k tanks (scratch `perf.sh` scene: `--map 1024 --players 8 --nofog`, 4×`spawn tank 1200`, `--camera 500,510,D`), 960×540, Debug, main → 9b-2 | GPU / CPU ms: cam 110 4.39 → 3.47 / 4.77 → 5.08 (units GPU 1.74 → 1.11); cam 200 6.26 → 4.31 / 6.69 → 7.15 (Release CPU 4.37 → 4.22; units 2.13 → 0.85, 4794 LOD units = 393k tris instead of ~1.42M); cam 700 3.13 → 3.10 / 4.35 → 4.23 (terrain 2.13 → 2.10). Terrain shadow bake 1025²: ~30 ms Release | 9b-2 |
 | Map transfer, loopback, unthrottled (`MapTransferTests.BigMapTransfersInLoopback`) | 884 KB 1024/8p map: join + download + verify + store ≈ 120 ms | 8b-3 |
+| Client frame pipeline (V1), Big client scene 1920×1080 `--novsync --perf-log`, Release; "before" = main without post-fx (window MSAA 4x, its resolve at swap not timed) | frame / GPU ms, cam 110: 4.99 / 4.01 → High 6.51 / 5.51 (post 1.1: resolve 0.53, composite 0.34, bloom 0.25) → Medium scale 0.67 3.68 / –; cam 700: 5.55 / 4.54 → High 6.36 / 5.45 (post 1.0); `--demo`: 2.68 / 1.91 → High 3.79 / 2.99 (post 0.58–0.94 between runs) → Medium 0.67 2.05 / 1.24 (post 0.41); Low = `--postfx off` = the before path | V1
 
 ## Voice announcer: change a line or the voice (11b-1)
 

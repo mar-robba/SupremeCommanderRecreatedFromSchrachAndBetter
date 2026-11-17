@@ -106,6 +106,7 @@ public sealed unsafe class ParticleInstances : IDisposable
         sp.Set("camUp", fv.CamUp);
         sp.Set("camPos", fv.CamPos);
         sp.Set("time", Atmosphere.Time);
+        sp.Set("emissive", PostFx.EmissiveNow);
         sp.Use();
     }
 

@@ -45,8 +45,24 @@ public static class GraphicsSettings
         Apply(s);
     }
 
+    /// <summary>(V1) The window is created multisampled only for the no-post-fx path (Low preset or <c>--postfx off</c>):
+    /// the HDR scene target has its own MSAA. A window flag, so it is not live.</summary>
+    public static bool WindowMsaa(AppSettings s) => !PostFxSwitches(s).Enabled;
+
+    /// <summary>(V1) The frame pipeline switches: the preset (<see cref="AppSettings.PostFxQuality"/>), the saved render
+    /// scale, then the CLI <c>--postfx SPEC</c> and <c>--render-scale X</c>.</summary>
+    public static PostFxMath.Switches PostFxSwitches(AppSettings s)
+    {
+        var sw = PostFxMath.Preset(s.PostFxQuality);
+        if (s.RenderScale > 0) sw = sw with { Scale = PostFxMath.QuantizeScale(s.RenderScale) };
+        if (PostFx.SpecCli != null) sw = PostFxMath.ParseSpec(PostFx.SpecCli, sw);
+        if (PostFx.RenderScaleCli > 0) sw = sw with { Scale = PostFxMath.QuantizeScale(PostFx.RenderScaleCli) };
+        return sw;
+    }
+
     public static void Apply(AppSettings s)
     {
+        PostFx.Set(PostFxSwitches(s)); // (V1) preset + render scale, CLI --postfx / --render-scale win
         ShadowMap.Enabled = s.Shadows;
         ParticleSystem.Quality = ParticleScales[Math.Clamp(s.ParticleQuality, 0, ParticleScales.Length - 1)];
         if (!TerrainLodFromCli) TerrainRenderer.ForceLod = Math.Clamp(s.TerrainDetail, -1, 3);

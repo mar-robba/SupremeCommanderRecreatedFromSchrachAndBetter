@@ -65,6 +65,10 @@ public sealed class AppSettings
     public bool RangeRings { get; set; } = true;
     /// <summary>(10b-1) Rebound keys, "v1;Id=Spec;..." (only non-default entries; Input/Hotkeys.Bindings.cs).</summary>
     public string KeyBindings { get; set; } = "";
+    /// <summary>(V1) Frame pipeline preset, 0 Low (no post-fx, today's path) .. 3 Ultra (<see cref="Rendering.PostFxMath.Preset"/>).</summary>
+    public int PostFxQuality { get; set; } = 2;
+    /// <summary>(V1) Render scale 0.5..1 of the 3D scene; 0 = the preset's.</summary>
+    public float RenderScale { get; set; }
 
     /// <summary>The settings in use (loaded at startup).</summary>
     public static AppSettings Current { get; private set; } = new();
@@ -131,6 +135,8 @@ public sealed class AppSettings
         ZoomSpeed = MathF.Round(Clamp(ZoomSpeed, 0.5f, 2f, d.ZoomSpeed) * 10f) / 10f;
         MinimapSize = UI.MinimapView.Sizes[NearestIndex(UI.MinimapView.Sizes, Clamp(MinimapSize, 0f, 10f, d.MinimapSize))];
         KeyBindings ??= "";
+        PostFxQuality = Math.Clamp(PostFxQuality, 0, Rendering.PostFxMath.PresetNames.Length - 1); // (V1)
+        RenderScale = RenderScale > 0 && float.IsFinite(RenderScale) ? Rendering.PostFxMath.QuantizeScale(RenderScale) : 0f;
         MinimapZoom = UI.MinimapView.ClampZoom(Clamp(MinimapZoom, 1f, UI.MinimapView.MaxZoom, d.MinimapZoom));
         return this;
     }
