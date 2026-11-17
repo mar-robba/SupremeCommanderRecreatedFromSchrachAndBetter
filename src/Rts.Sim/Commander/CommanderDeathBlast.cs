@@ -67,6 +67,7 @@ public static class CommanderDeathBlast
             if (b.DueTick > w.Tick) { s.Pending[n++] = b; continue; }
             var x = w.Blueprints[b.Bp].DeathBlast;
             if (x == null) continue;
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.DeathBlast);
             Strategic.MissileSystem.QueueDetonation(w, b.Army, b.Source, b.Center,
                 x.InnerRadius, x.InnerDamage, x.OuterRadius, x.OuterDamage, b.Bp, 0);
         }

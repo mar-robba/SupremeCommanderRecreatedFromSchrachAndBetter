@@ -200,6 +200,7 @@ public static partial class MovementSystem
                 {
                     desiredHeading = DMath.HeadingOf(to);
                     float maxSpeed = Naval.WalkingShips.MaxSpeedAt(w, mb, pos); // slower on dry ground (LandSpeedFactor)
+                    if (maxSpeed != mb.MaxSpeed) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.WalkingShipOnLand); // walking ships only
                     float cap = maxSpeed;
                     if (mv.GroupId != 0 && paths.Groups.TryGetValue(mv.GroupId, out var gp) && gp.Time > 0.05f)
                     {

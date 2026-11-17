@@ -333,6 +333,7 @@ public static class MissileSystem
         var P = w.Projectiles;
         int t = s.TargetSlot[p];
         if (t < 0 || !P.Alive[t] || P.Id[t] != s.TargetId[p]) return;
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.MissileIntercepted);
         CombatFx.Add(w, EffectKind.MissileIntercepted, pos, s.Role[t] == MissileRole.Strategic ? 3f : 1.2f, P.Army[t], P.SourceBp[t], P.WeaponIndex[t]);
         P.Free(t);
         s.MissileId[t] = 0;

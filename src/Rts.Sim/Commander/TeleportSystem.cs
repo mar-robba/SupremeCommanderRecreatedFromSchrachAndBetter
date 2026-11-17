@@ -157,11 +157,12 @@ public static class TeleportSystem
 
     private static void Jump(SimWorld w, TeleportState s, int i, UnitBlueprint bp, TeleportBlueprint tp, OrderQueue q)
     {
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.TeleportJump);
         var u = w.Units;
         var from = u.Pos[i];
         var p = Arrival(w, bp, Target(w, tp, from, q.Current.Pos));
         Reset(s, i);
-        q.Pop();
+        Testing.SimCoverage.Pop(w, q);
         CombatFx.Add(w, EffectKind.TeleportOut, DMath.To3(from, u.Elevation[i]), bp.Radius, u.Army[i], bp.Index);
         u.Pos[i] = p;
         u.Elevation[i] = bp.Movement.Layer is MotionLayer.Land or MotionLayer.Amphibious

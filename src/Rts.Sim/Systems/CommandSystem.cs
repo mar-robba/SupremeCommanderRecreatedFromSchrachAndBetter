@@ -13,8 +13,9 @@ public static class CommandSystem
     {
         foreach (var c in commands)
         {
-            if (c is SandboxCommand sb) { SandboxSystem.Apply(w, sb); continue; } // ignored outside sandbox
-            if ((uint)c.Army >= (uint)w.Armies.Length || w.Armies[c.Army].Defeated) continue;
+            if (c is SandboxCommand sb) { Testing.SimCoverage.Command(w, c, true); SandboxSystem.Apply(w, sb); continue; } // ignored outside sandbox
+            if ((uint)c.Army >= (uint)w.Armies.Length || w.Armies[c.Army].Defeated) { Testing.SimCoverage.Command(w, c, false); continue; }
+            Testing.SimCoverage.Command(w, c, true);
             switch (c)
             {
                 case IssueOrderCommand io: ApplyIssueOrder(w, io); break;
@@ -88,6 +89,7 @@ public static class CommandSystem
         units.Sort();
 
         var order = io.Order;
+        Testing.SimCoverage.OrderIssued(w, order.Type);
         if (Transport.TransportOrders.Handles(order.Type)) { Transport.TransportOrders.Issue(w, io, units); return; }
         if (order.Type == OrderType.Build && !CanBuild(w, units, order.BlueprintIndex)) return;
 

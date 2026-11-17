@@ -137,6 +137,7 @@ public static class ConstructionSystem
         var bp = w.BpOf(t);
         u.BuildFraction[t] = 1f;
         u.Flags[t] &= ~UnitFlags.UnderConstruction;
+        Testing.SimCoverage.Completed(w, u.Bp[t]);
         var stats = w.Armies[u.Army[t]].Stats;
         if (bp.IsStructure) stats.StructuresBuilt++; else stats.UnitsBuilt++;
         w.Events.Effects.Add(new EffectEvent
@@ -172,7 +173,7 @@ public static class ConstructionSystem
             {
                 // Non-builders can't execute construction orders: drop them so the queue doesn't stall.
                 if (complete && !q.IsEmpty && q.Current.Type is OrderType.Build or OrderType.Repair or OrderType.Reclaim or OrderType.Capture)
-                    q.Pop();
+                    Testing.SimCoverage.Pop(w, q);
                 continue;
             }
 
@@ -317,6 +318,7 @@ public static class ConstructionSystem
             {
                 EmitReclaim(w, u.Pos[t], u.Elevation[t], HalfSize(tbp), u.Army[i], tbp.Index);
                 RemoveUnitSilently(w, t);
+                Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ReclaimedUnit);
                 Finish(w, i, q);
             }
             return;
@@ -334,7 +336,8 @@ public static class ConstructionSystem
             o.State = 1;
         }
         if (!props.IsActive(o.Spawned)) { Finish(w, i, q); return; }
-        if (ReclaimProp(w, i, bp, o.Spawned.Index) == PropReclaim.Done) Finish(w, i, q);
+        var reclaimKind = props.Kind[o.Spawned.Index];
+        if (ReclaimProp(w, i, bp, o.Spawned.Index) == PropReclaim.Done) { Testing.SimCoverage.Hit(w, reclaimKind == PropKind.Wreck ? Testing.CoverageEvent.ReclaimedWreck : Testing.CoverageEvent.ReclaimedProp); Finish(w, i, q); }
     }
 
     internal enum PropReclaim : byte { Moving, Draining, Done }
@@ -396,6 +399,7 @@ public static class ConstructionSystem
         var u = w.Units;
         var g = o.Target;
         if (!u.IsActive(g) || g.Index == i || !w.IsAlly(u.Army[i], u.Army[g.Index])) { Idle(w, i); return; }
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.AssistedBuild);
         g = AssistChain.Root(w, g, i); // assisting an assister = assisting the root of the chain
         int t = g.Index;
         var tbp = w.BpOf(t);
@@ -505,7 +509,7 @@ public static class ConstructionSystem
 
     private static void Finish(SimWorld w, int i, OrderQueue q)
     {
-        q.Pop();
+        Testing.SimCoverage.Pop(w, q);
         Idle(w, i);
         w.Units.Move[i].HasGoal = false;
     }

@@ -1,7 +1,7 @@
 # Tools: Rts.Bench
 
 `tools/Rts.Bench` is the headless console tool: benchmark, AI matches, unit duels, multiplayer self-test, replay
-check, save timings, map export. It references Rts.Sim and Rts.Net, never the client. Commands and their options are
+check, save timings, map export, mechanic coverage. It references Rts.Sim and Rts.Net, never the client. Commands and their options are
 in CLAUDE.md "Commands"; how to read the numbers is in [DEV_GUIDE.md](../DEV_GUIDE.md) and
 [AI_TUNING.md](../AI_TUNING.md).
 
@@ -16,7 +16,7 @@ Files and top-level types of this area: [index/tools.txt](index/tools.txt) (gene
 
 ## Dispatch (`Program.cs`)
 The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `duelmatrix`, `mapexport`, `mp`,
-`ai` / `aipassive`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
+`ai` / `aipassive`, `coverage`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
 `PAR_SPIN` (worker spin time), `PAR_TASKS=1` (the `Parallel.For` path instead of the pool).
 
 ## Benchmark (`Program.cs`, `StageStats.cs`, `ParBench.cs`)
@@ -37,6 +37,22 @@ The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `
 - Diagnostics: `AiRoster` (`AI_ROSTER=1`: the most units of each blueprint each army fielded), `KillTracker` (kills
   per killer blueprint, printed at the end), `SpendTracker` (mass put into construction and upgrades by purpose, in
   the status line).
+
+## Mechanic coverage (`Coverage.cs`)
+The bench side of [testing.md](testing.md) (counters `SimCoverage`, totals and gate `CoverageTotals`).
+- `ai ... --coverage [file.json]` (`Coverage.StripFlag` / `Print`): after the match, the ~15-line table (per group
+  fired / total and the keys that never fired; "never built" per faction) and, with a file, the same data as JSON.
+- `coverage [standard|quick] [--require [FILE]] [--json FILE] [--threads N]` (`Coverage.Run`): plays the fixed
+  matrix `Coverage.Matrix` (7 headless AI matches: the reference match, Cybran vs UEF, two archipelago games for
+  navy / transports / a TML, one with high resources, a 4-army supremacy game, an annihilation game, a 1024 map;
+  about a minute of wall time; `quick` = the reference match only), one line per match (winner, game time, wall,
+  hash: the same as `ai` with the same arguments), then the summed table. `--require` (default
+  `tools/coverage/required.txt`) exits 1 and names the required keys that never fired. Roadmap 2 A4's soak reuses
+  `Coverage.Matrix` / `RunMatch`.
+- Gate lists `tools/coverage/`: `required.txt` (fired in the matrix when it was filled), `scenario-only.txt` (needs
+  a scripted scenario, A2), `ignored.txt` (tools and session events, not mechanics); one reason per key.
+  Changing the matrix or the AI can move a key: re-run `coverage --json` and re-sort the lists (`CoverageListsTests`
+  checks each key is in exactly one).
 
 ## Unit duels (`Duel.cs`)
 `duel <unitA> <unitB> [mass] [seed] [mapSize]`: equal mass of two unit types (blueprint id or `faction:role`) on flat

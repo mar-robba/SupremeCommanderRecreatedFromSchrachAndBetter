@@ -54,6 +54,7 @@ public static class EmpStun
     {
         var u = w.Units;
         if (!u.IsActive(unit) || seconds <= 0) return;
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.EmpStun);
         var s = EmpStunState.Of(w);
         int until = w.Tick + Math.Max(1, (int)MathF.Round(seconds * SimWorld.TicksPerSecond));
         if ((u.Flags[unit] & UnitFlags.Stunned) != 0 && s.Gen[unit] == u.Gen[unit])

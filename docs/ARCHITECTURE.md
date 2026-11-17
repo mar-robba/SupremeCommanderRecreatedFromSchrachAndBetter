@@ -133,6 +133,7 @@ what `tools/arch/arch.py` reads.
 | [input-ui](architecture/input-ui.md) | `src/Rts.Client/Input/` `src/Rts.Client/UI/` | Selection, orders input, hotkeys, HUD, minimap, alerts. |
 | [audio](architecture/audio.md) | `src/Rts.Client/Audio/` | Sound synthesis, alerts, voice announcer. |
 | [tools](architecture/tools.md) | `tools/Rts.Bench/` | The headless bench tool. |
+| [testing](architecture/testing.md) | `src/Rts.Sim/Testing/` | Mechanic coverage counters, their report and gate. |
 <!-- /arch:areas -->
 
 A feature that spans sim and client is described where its sim part lives, and the client areas point to it. Tests are

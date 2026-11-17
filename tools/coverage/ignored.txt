@@ -1,0 +1,13 @@
+# Coverage keys never gated: key  # reason (required)
+command:DebugSpawnCommand  # debug tool, not a game mechanic
+command:EnableCheatToolsCommand  # sandbox switch, not a game mechanic (SandboxTests)
+command:PlayerLeftCommand  # multiplayer drop, a session event (Rts.Net tests, the mp self-test)
+command:PlayerReturnedCommand  # multiplayer rejoin, a session event (Rts.Net tests, mp rejoin=TICK)
+command:SandboxClearAreaCommand  # sandbox tool, not a game mechanic (SandboxTests)
+command:SandboxNukeCommand  # sandbox tool, not a game mechanic (SandboxNukeTests)
+command:SandboxSetAiCommand  # sandbox tool, not a game mechanic (SandboxTests)
+command:SandboxSetVictoryCommand  # sandbox tool, not a game mechanic (SandboxTests)
+command:SandboxSpawnCommand  # sandbox tool, not a game mechanic (SandboxTests)
+command:SandboxToggleCommand  # sandbox tool, not a game mechanic (SandboxTests)
+command:SandboxUnitActionCommand  # sandbox tool, not a game mechanic (SandboxTests)
+command:SetPausedCommand  # lockstep pause, a session control, not a mechanic (PauseTests)

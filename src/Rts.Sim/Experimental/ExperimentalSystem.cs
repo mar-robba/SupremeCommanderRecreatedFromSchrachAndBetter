@@ -100,6 +100,7 @@ public static class ExperimentalSystem
         {
             var b = s.Blasts[k];
             if (b.DueTick > w.Tick) { s.Blasts[n++] = b; continue; }
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.DeathBlast);
             w.Events.AreaDamage.Add(new AreaDamageEvent
             {
                 Center = b.Center, Radius = b.Radius, Amount = b.Damage,
@@ -147,6 +148,7 @@ public static class ExperimentalSystem
             if (!jbp.IsMobile || jbp.Tech > x.CrushMaxTech
                 || jbp.HasAny(UnitCategory.Experimental | UnitCategory.Commander)) continue;
             if (OrderSystem.LayerOf(w, j) != LayerMask.Land) continue;
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.Crush);
             w.Events.Damage.Add(new DamageEvent { Target = u.HandleOf(j), Source = self, SourceArmy = army, Amount = x.CrushDamage * SimWorld.Dt });
         }
     }
