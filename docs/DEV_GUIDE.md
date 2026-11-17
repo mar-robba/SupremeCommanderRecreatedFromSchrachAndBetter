@@ -439,6 +439,33 @@ docs true".
 - The identifier check looks a name up as a word anywhere in `src/`, `tools/`, `tests/` (.cs), `data/` (.json) and
   the project files, so a name that is gone from the sim but still used by a test is not caught.
 
+## Texture library and detail atlas (owner session 2026-11-17, Fatboy art)
+
+Unit surfaces get their detail from images: a GL texture array of "detail layers" sampled with planar UVs (renderer side:
+architecture/rendering.md). The images come from a CC0 library outside git and from original generators.
+- `python3 -I tools/art/fetch_library.py [meta] [thumbs] [full]` (the only network tool): metadata of all ambientCG and
+  Poly Haven materials, 256 px thumbnails + flat previews of the ~540 candidates (keyword filter, or the ids of
+  `tools/art/library_catalog.csv`), 1K maps of the finalists in `tools/art/shortlist.json` (~1 GB at most).
+  Library: `/run/media/marco/docs2RTS/art-library/` = `meta/`, `thumbs/`, `flat/`, `raw/<source>/<id>/` (untrusted
+  downloads: opened only as images), `sheets/<class>.png` (contact sheets), `catalog.csv`.
+- `python3 -I tools/art/classify_library.py`: tags + image metrics (contrast, saturation, edge share, axis alignment,
+  2/4/6-fold orientation harmonics, spectral peak) -> class, contact sheets, catalog (copy committed as
+  `tools/art/library_catalog.csv`: id, source, url, licence, class, tags, metrics, shortlisted, note).
+- `tools/art/texgen.py`: seamless helpers (periodic blur, spectral noise, normal -> height Poisson solve, cross-fade
+  tiling, seam score) and original seeded generators: panels, hexes, louvres, tread, circuit, hazard, glyphs (stroke
+  numerals of our own), tracks, brushed, grime.
+- `python3 -I tools/art/build_detail_atlas.py [--only a,b]` (offline, deterministic) reads `tools/art/detail_manifest.json`
+  and writes `data/textures/units/detail.png` (RGBA8, layers 512x512 stacked vertically, at most 16), `detail.json`
+  (index, name, class, alpha, tileWorld, sources, seam) and `detail_preview.png` (R G / B A + a lit 2x2 tiling per
+  layer; `--only` writes `detail_preview_partial.png` and leaves the atlas alone).
+- Channels: R = albedo detail (mean 0.5, mostly 0.3-0.7; the shader multiplies the colour by ~2R), G = height (mean 0.5),
+  B = cavity/AO (1 = open), A = mask by `alpha`: `wear` (bare metal), `emissive`, `decal`, `none` (A = 1).
+- Swap a layer: edit its entry in the manifest (a procedural `gen` + `seed` + `params`, or a `photo` with `source`/`id`
+  of a shortlisted asset, optional `crop`, `r_std`, `g_std`, `alpha_from`), run `fetch_library.py full` if the asset is
+  new, rebuild, look at the preview, commit the three files. The order is the layer index the renderer uses.
+  Photos are made tileable when cropped or when the seam score is > 1.6 (a printed seam ~1 = invisible).
+- No diffusion model: no torch/diffusers on this machine (AMD iGPU, 14 GB RAM, rule 8); new patterns = a generator.
+
 ## Tools
 
 | Tool | What for |

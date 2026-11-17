@@ -98,3 +98,15 @@ its figures come from a third-party summary; token figures in the transcripts ar
 2. Compare BAR's unit roles (`units/`) and Recoil's QTPFS/HAPFS pathfinders with ours, using the local copy.
 3. Pull the FAF unit database to check the "proportions" item of the owner's notes with data instead of by eye.
 4. Before the next pathing or AI wave, put the matching rows of [README.md](README.md) into the module briefs.
+
+## 5. CC0 texture sources (2026-11-17, owner session Fatboy art)
+
+Used for the unit detail atlas (DEV_GUIDE "Texture library and detail atlas"); library outside git in
+`docs2RTS/art-library/`, catalogue `tools/art/library_catalog.csv` (licence per row).
+| Source | Licence | Verdict |
+|---|---|---|
+| **ambientCG** (https://ambientcg.com, API `api/v2/full_json`, 2042 materials) | CC0 1.0, no attribution needed | Best source: MetalPlates, DiamondPlate, MetalWalkway, SheetMetal (perforated), PaintedMetal (Metalness map = ready wear mask), SurfaceImperfections/Smear (grime masks). Flat surface previews (`media/surface-preview/<id>/<id>_SQ_*.jpg`) are better for metrics than the sphere thumbnails. 1K-JPG zips ~10 MB. |
+| **Poly Haven** (https://polyhaven.com, API `api.polyhaven.com`, 870 textures) | CC0 1.0 | Few hard-surface textures (mostly rusty/corrugated real-world metal); useful as grime/rust and bolted plates. Maps per file at 1k via `files/<id>`. |
+Not found among them: real sci-fi panelling, tank track links, hex armour, circuit lines: those are drawn by our own
+generators (`tools/art/texgen.py`). No game art (SupCom/FAF/BAR) is used.
+
