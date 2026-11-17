@@ -2141,20 +2141,30 @@ model as aggressive, detailed, complex and therefore beautiful as possible, stay
 size; any number of sub-agents, credits, documents and images. Token ledger tag: "Sessione straordinaria del
 proprietario: Fatboy estetico" (Esperienza client).
 
-**Delivered** (orchestrator session itself, Opus 5.5, effort max; one sub-agent for an art-direction critique):
+**Delivered** (orchestrator session itself, Opus 5.5, effort max; one sub-agent as art director, read-only):
 - `UnitModels.Fatboy.cs`: a new, original Fatboy, a "land dreadnought" factory (rendering.md "Fatboy model and its
-  effects"): double-belt tracks under armoured skirts, a toothed ram blade with a prow, two twin heavy gauss turrets
-  on the centre line with copper-and-cyan accelerator coils (the rear one raised on the factory hall), an open
-  assembly well amidships where the unit being built shows as a hologram under a gantry crane and two nanolathe arms,
-  a drive-through bay to the rear ramp, quad flak mounts, four exhaust stacks, the shield emitter pylons at the rear
-  corners. Not a copy of the original game's model: only its role (tracked mobile factory with guns and a shield)
-  is kept. The old model (four corner track pods, one gun pair) is gone.
+  effects"): double-belt tracks under skirt panels of unequal length, a concave ram blade with a knife cutwater and
+  six teeth, two twin heavy gauss turrets on the centre line with bronze-and-cyan accelerator coils (the rear one
+  raised on the factory hall, firing over the front one), an open assembly well amidships where the unit being built
+  shows as a hologram under a gantry crane and two nanolathe arms, a drive-through bay to the rear ramp, raised rear
+  decks with quad flak mounts and four exhaust stacks, the shield emitter crowns at the rear corners. Not a copy of
+  the original game's model: only its role (tracked mobile factory with guns and a shield) is kept. The old model
+  (four corner track pods, one gun pair) is gone.
 - `EffectsRenderer.Fatboy.cs`: gold nanolathe beams in the well while the Fatboy builds, smoke from the stacks.
-- `ModelStudio.cs`: `--scene studio:ID`, a photo studio for any unit model (views round it, close-ups, a contact
-  sheet; client.md), used for every iteration of this session.
-- Size rules kept: the body inside Visual.Size 6 x 4.2 x 8.5 (only the barrels, the blade's prow and teeth and the
+- `ModelStudio.cs`: `--scene studio:ID`, a photo studio for any unit model (views round it, close-ups, a factory at
+  work, a contact sheet; client.md), used for every iteration of this session.
+- Size rules kept: the body inside Visual.Size 6 x 4.2 x 8.5 (only the barrels, the blade's cutwater and teeth and the
   lowered ramp reach past it, as the old barrels and ramp did); triangles within the experimental band of ROADMAP2
   V4 (8,000-16,000 as drawn); a clearance rule so the turrets never cut through the hull when they turn.
+
+**How it was made.** Eight passes in the studio (blockout, silhouette, turret shapes, details), then an
+art-direction critique by a sub-agent looking only at the screenshots. Its verdict on pass 7 ("a brick in plan and
+profile, one grey, detail at one scale everywhere, the bow and the stern read as faces, candy-striped barrels") drove
+pass 8: a value plan (dark hull, mid decks, light turrets as the focus), team colour in big shapes (roof arrowheads,
+one skirt band, the stern band), emissives by meaning (cyan = weapons, shield and the grid, orange = heat, yellow =
+work, only four plain lamps), a real ram, heavier and cheaper barrels, a deck line climbing to the hall. The lesson
+for future model work: judge at gameplay distance first, keep a value hierarchy, and cut repeated small detail before
+adding more.
 
 **Try it:** `dotnet run --project src/Rts.Client -- --scene studio:uef_x_fatboy --screenshot screenshots/fb.png`
 (six views + `fb_sheet.png`); at work: add `--studio-build uef_t2_heavy_tank --studio-views 120:62:7.5:0:-0.6`; in a

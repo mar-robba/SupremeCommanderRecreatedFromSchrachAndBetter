@@ -474,6 +474,19 @@ e ogni scopo.
   conto è aperta, scritta in testing.md. Lezione: un contatore dice sempre per cosa conta (comando, unità, evento),
   e due contatori che si confrontano contano la stessa cosa.
 
+** Un modello pieno di dettagli che da lontano è un mattone grigio
+- Errore: (sessione straordinaria del proprietario, Fatboy) sette passate di modellazione hanno aggiunto forme e
+  dettagli guardando i primi piani: da distanza di gioco il Fatboy restava un blocco grigio con due quadrati blu,
+  dettagli tutti della stessa scala (piastrelle, griglie, contenitori, decine di lucine), prua e poppa che si
+  leggevano come facce (griglia + denti a pettine + naso), canne a strisce come molle.
+- Soluzione: una critica da "direttore artistico" fatta da un sub-agente che guarda solo gli screenshot, poi una
+  passata di valori (scafo scuro, ponti medi, torri chiare come punto focale), colore squadra in forme grandi
+  (frecce sui tetti, una fascia sulle minigonne), luci per significato (ciano = armi/scudo/griglia, arancio =
+  calore, giallo = lavoro, solo quattro lampade), meno dettagli piccoli ripetuti; i triangoli sono scesi da 14.100
+  a 11.000 e il modello si legge meglio (branch owner/fatboy-art). Lezione: un modello si giudica prima alla
+  distanza di gioco, con una gerarchia di valori; si tolgono i dettagli ripetuti prima di aggiungerne altri; un
+  occhio esterno sugli screenshot costa poco e trova quello che chi modella non vede più.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

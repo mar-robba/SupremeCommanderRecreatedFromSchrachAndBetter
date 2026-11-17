@@ -144,17 +144,22 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 ## Fatboy model and its effects (owner session 2026-11-17, outside the plan; client only)
 - `Rendering/UnitModels.Fatboy.cs` (`Fatboy`, one `case` line in `UnitModels.Build`): the UEF Fatboy as an original
   "land dreadnought" factory, built in design units for 6 × 4.2 × 8.5 (`FatboyDesignSize`) and scaled to the
-  blueprint's Visual.Size: a double-belt track assembly per side under armoured skirts, a toothed ram blade with a
-  central prow, two twin gauss turrets on the centre line (one turret mesh drawn at two pivots: A on the glacis, B
-  raised on the factory hall, firing over A), the open assembly well amidships (floor top at 0.22, so bumps of the ground
-  stay under it) with a gantry crane and two nanolathe arms, a drive-through bay to the rear ramp, flak mounts,
-  exhaust stacks and the shield emitter pylons at the rear corners.
+  blueprint's Visual.Size: a double-belt track assembly per side under skirt panels of unequal length, a concave ram
+  blade with a knife cutwater and six teeth, two twin gauss turrets on the centre line (one turret mesh drawn at two
+  pivots: A on the glacis, B raised on the factory hall, firing over A), the open assembly well amidships (floor top at
+  0.22, so bumps of the ground stay under it) with a gantry crane and two nanolathe arms, a drive-through bay to the
+  rear ramp, raised rear decks on the sponsons (flak mount, two exhaust stacks each), the shield emitter crowns at the
+  rear corners.
+- Art direction (from a critique pass, HISTORY "Owner sessions"): dark hull and running gear, mid-tone decks, light
+  turrets as the focus; team colour in big shapes (roof arrowheads, one skirt band, the stern band); emissives by
+  meaning: cyan = weapons, shield and the assembly grid, orange = heat, yellow = work; only four plain lamps.
 - Clearance rule (turrets turn 360° with one shared yaw): inside the sweep circle of each turret's barrels (radius
-  `FbSweep` 2.9 round its pivot) every fitting stays below that turret's barrels, and everything taller (stacks,
-  pylons, masts) stands outside both circles. A fitting added later must keep it.
+  `FbSweep` 2.9 round its pivot, the muzzle brake's outer corner) every fitting stays below that turret's barrels
+  (A's lowest at y 2.43, B's at 3.06 in design units), and everything taller (stacks, emitter crowns) stands outside
+  both circles. A fitting added later must keep it.
 - Budget: 16,000 triangles as drawn (body + turret × 2 pivots), the experimental band of ROADMAP2 V4; only the
-  barrels, the blade's prow and teeth and the lowered ramp reach out of the Visual.Size box. `FatboyModelTests` (through
-  the upload-free `UnitModels.FatboyMeshStats`) checks vertices, triangles, pivots, ground contact and height.
+  barrels, the blade's cutwater and teeth and the lowered ramp reach out of the Visual.Size box. `FatboyModelTests`
+  (through the upload-free `UnitModels.FatboyMeshStats`) checks vertices, triangles, pivots, ground contact and height.
 - `Rendering/EffectsRenderer.Fatboy.cs` (`FatboyFrame`, called after `BeamsFrame`): while the factory works
   (`UnitView.WorkProgress` in [0, 1), `WorkMode` None or Build) three gold nanolathe beams (`DrawWorkBeam`) run from
   `UnitModels.FatboyEmitters` (crane head, arm tips) to the unit being built, which rides at the model origin so its

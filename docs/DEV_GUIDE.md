@@ -236,6 +236,11 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 - Test scenes put things where the camera can see them: `--scene strategic[:shields|:tml|:nuke]`, `--scene naval`,
   `--scene experimental[:mavor|:fog]`, `--scene transport`, `--scene cybran[:group]`, `--tech-demo`. They print
   positions; aim with `--camera x,z,dist`.
+- One model from every side (owner session 2026-11-17): `--scene studio:<bp id> --screenshot screenshots/x.png`
+  writes `x_1..6.png` (front-left hero, four quarters, left profile, gameplay distance) and `x_sheet.png` (all six,
+  half size: one Read for the whole model). Close-ups with `--studio-views yaw:pitch:dist:fwd:up,...`, a factory at
+  work with `--studio-build <bp id>`. Judge a model at the gameplay-distance view first (LESSONS "Un modello pieno di
+  dettagli").
 - Enhancement variants spawn by their exact id in the sandbox (`spawn cybran_commander+cloakinggenerator me at x,z`).
   For EMP sparks use the EMP SCU (`cybran_scu+empcharge`, 3 s stun every 5 s): Medusa stuns last 1 s and rarely land
   on the screenshot frame.
