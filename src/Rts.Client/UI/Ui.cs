@@ -263,7 +263,10 @@ public static partial class Ui
     /// <summary>Panel title in the top-left; returns the y below it.</summary>
     public static float PanelTitle(Rectangle r, string title, Color? color = null)
     {
-        Text(title.ToUpperInvariant(), r.X + P(8), r.Y + P(5), F(11), color ?? TextDim, true);
+        string t = title.ToUpperInvariant();
+        float tx = HeaderStrip(r, UiSkin.Current, Measure(t, F(11), true), P(3) + F(11) + P(2)); // (I5) the frame's header strip
+        Text(t, tx, r.Y + P(5), F(11),
+            color ?? ColorUtil.Lerp(TextDim, UiSkin.Current.Edge, 0.35f), true);
         return r.Y + P(5) + F(11) + P(4);
     }
 

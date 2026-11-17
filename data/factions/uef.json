@@ -6,7 +6,7 @@
   "Color": "#3C7DDC",
   // (I5) Interface skin of this faction (client only, UI/UiSkin.cs): frame colours "#RRGGBB[AA]", "Style" bracket|angular,
   // "Notch" = corner chamfer in base pixels. Missing fields keep the default look (= this UEF steel blue / white).
-  "Skin": { "Panel": "#10161EE8", "PanelLight": "#1C2531F0", "Border": "#4E6278", "Edge": "#C8D8E8", "Accent": "#6EB4F5",
+  "Skin": { "Panel": "#10161EE8", "PanelLight": "#1C2531F0", "Border": "#6A84A0", "Edge": "#C8D8E8", "Accent": "#6EB4F5",
             "Glow": "#96B4D2", "Button": "#2C3A4C", "Primary": "#265892", "Style": "bracket", "Notch": 6 },
   "Description": "United Earth Federation: heavy armor, shields and artillery. Durable, straightforward and well defended.",
   "Roles": {

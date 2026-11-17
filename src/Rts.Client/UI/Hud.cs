@@ -202,8 +202,10 @@ public sealed class Hud : IDisposable
     private void DrawTopBar(SimSnapshot snap)
     {
         var r = _top;
-        Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, Ui.PanelBgLight, ColorUtil.Scale(Ui.PanelBg, 0.75f)); // (I5) skin
-        Raylib.DrawLineEx(new Vector2(r.X, r.Height - 1), new Vector2(r.X + r.Width, r.Height - 1), 1, Ui.PanelBorder);
+        float plateEnd = (uint)_ctx.LocalArmy < (uint)snap.Armies.Length // (I5) the skin's top bar: plates behind resources / buttons
+            ? ResourceBar.RightEdge(r) + Ui.P(26) + Ui.Measure(UnitCapCounter.Format(snap.Armies[_ctx.LocalArmy].UnitCount, snap.Armies[_ctx.LocalArmy].UnitCap), Ui.F(12), true)
+            : r.X + r.Width * 0.3f;
+        Ui.TopBar(r, UiSkin.Current, plateEnd, r.X + r.Width - (r.Height - Ui.P(8)) - Ui.P(12) - (DiplomacyPanel.Available(_ctx, snap) ? Ui.P(90) : 0));
         float leftLimit = r.X + r.Width * 0.55f; // (I5) the stats never run into the resource bars / unit counter
         if ((uint)_ctx.LocalArmy < (uint)snap.Armies.Length)
         {
