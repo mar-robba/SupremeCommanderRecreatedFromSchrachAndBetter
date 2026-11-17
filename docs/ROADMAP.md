@@ -433,7 +433,7 @@ experience, 2 = part of SupCom1 but the game is playable without it, 3 = nice to
 | G10 | Map props: trees (energy) and rocks (mass) to reclaim; trees fall / burn | SC1 | M | PropStore kinds, `Map/` generator, PropRenderer | — | 2 |
 | G11 | Leftovers: swap an occupied enhancement slot in one click, mobile TML moves into range, shield HP kept on enhancement swap, Mavor arc/priority, crush animation, emergency drop, staging repair cost, fog wrecks/deposits, sandbox selects enemies | SC1 | M (many S) | various | — | 3 |
 | G12 | [x] 2026-11-13 (11a-1) Pathing: exact unit clearance, per-unit MaxSlope, ships steering in narrow channels | SC1 | M | Pathfinding, MovementSystem | — | 3 |
-| G13 | **yes** (owner 2026-11-14), planned, not started; FA-only units for UEF/Cybran (Broadsword, Wailer, Continental, Novax, Megalith, Brick, Hoplite, Kennel/Hive); some FA units exist (Percival, Janus, Ravager); 12b-1 delivered 2026-11-15: Broadsword, Continental, Wailer, Hoplite, Brick, Megalith (--scene fa). | FA | L | data + models | owner Q8 | 3 |
+| G13 | [x] 2026-11-17 (12b-1, 12b-2) **yes** (owner 2026-11-14); FA-only units for UEF/Cybran (Broadsword, Wailer, Continental, Novax, Megalith, Brick, Hoplite, Kennel/Hive); some FA units exist (Percival, Janus, Ravager); 12b-1 delivered 2026-11-15: Broadsword, Continental, Wailer, Hoplite, Brick, Megalith (--scene fa); 12b-2 delivered 2026-11-17: UEF Kennel T2/T3 and Cybran Hive T1-T3 engineering stations (immobile builders; Hive work beams from the arm tips, Kennel drones flying out with their beams), UEF Novax center + its orbital satellite (orbital layer, beam weapon) (--scene fa:stations|novax). | FA | L | data + models | owner Q8 | 3 |
 | G14 | [x] 2026-11-11 (7b) Selection/camera keys: all of a type on the map, all land / air / naval / engineers, ACU (select + center), camera bookmarks, jump to last alert | SC1 | S | Hotkeys (new entries), SelectionController, new `Input/SelectionFilters.cs` | — | 2 |
 | G15 | [x] 2026-11-11 (7b) Formation move with facing (right-drag), waypoint editing (drag / delete queued order markers), ferry route editing | SC1 | M | Input, new `Orders/QueueEditCommands.cs` (+ one CommandSystem line) | — | 2 |
 | G16 | [x] 2026-11-11 (7b) Notifications: minimap flash where attacked, structure lost, construction/upgrade done, unit cap reached, ally under attack | SC1 | S | GameAudio alerts, Minimap, Toasts | — | 2 |
@@ -474,6 +474,9 @@ experience, 2 = part of SupCom1 but the game is playable without it, 3 = nice to
 - [ ] later (12a-1): the LAN beacon could list the dropped player names (the list shows "rejoin / observe" for any running
   game; the host decides); the host cannot rejoin its own game; a second joiner waits for the first capture to finish;
   chat lines that arrive during the catch-up are not shown; Reconnect is offered even when the host closed the game on purpose.
+- [ ] later (12b-2): the skirmish AI builds none of the stations or the Novax; Kennel drones are not drawn on fog
+  ghosts; Hive beams end at the target's centre (they cross big meshes); not checked by hand: sandbox `kill` on a
+  satellite, capture of a Novax center, engineers assisting the center (Hives tested only by roster tests).
 
 ### Proposed waves (2 agents each, disjoint files, one usage window each; start after (k) and (k-navy) merge)
 Free keys today: O, I, J, W, F2-F4, F11, F12 (`HotkeyTableTests`). Each agent: AGENT_RULES block, cap 150k.
