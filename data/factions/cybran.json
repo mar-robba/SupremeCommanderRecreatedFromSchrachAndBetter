@@ -4,6 +4,9 @@
   "Name": "Cybran",
   "Commander": "cybran_commander",
   "Color": "#B42A22",
+  // (I5) Interface skin (client only, UI/UiSkin.cs; fields: data/factions/uef.json): red on black, angular.
+  "Skin": { "Panel": "#120A0CEB", "PanelLight": "#26121AF0", "Border": "#6E2A2C", "Edge": "#D8453A", "Accent": "#FF7058",
+            "Glow": "#C0605A", "Button": "#43202A", "Primary": "#8A2A24", "Style": "angular", "Notch": 11 },
   "Description": "Cybran Nation: fast, cheap units with lasers, stealth and cloaking, EMP and amphibious walkers. Agile and deceptive, but lightly armored.",
   "Roles": {
     "engineer_t1": "cybran_t1_engineer",

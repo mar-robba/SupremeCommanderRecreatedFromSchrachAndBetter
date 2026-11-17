@@ -47,6 +47,7 @@ src/Rts.Client/Rendering/Shaders/Shaders.Common.cs: Shaders -- GLSL 330 shader s
 src/Rts.Client/Rendering/Shaders/Shaders.Lit.cs: Shaders -- Simple directional-light shader for raylib DrawMesh.
 src/Rts.Client/Rendering/Shaders/Shaders.Particles.cs: Shaders -- Particle (quad batch and instanced) and strategic icon shaders.
 src/Rts.Client/Rendering/Shaders/Shaders.PostFx.cs: Shaders -- (V1) Frame pipeline passes of PostFx:
+src/Rts.Client/Rendering/Shaders/Shaders.Ui.cs: Shaders -- (I5) Interface text:
 src/Rts.Client/Rendering/Shaders/Shaders.Units.cs: Shaders -- Unit shaders (instanced lit, construction hologram, shadow depth).
 src/Rts.Client/Rendering/Shaders/Shaders.World.cs: Shaders -- Terrain, water and sky shaders.
 src/Rts.Client/Rendering/ShadowMap.cs: ShadowMap -- Directional sun shadow map (depth-only FBO) fitted to the ground area visible by the camera.

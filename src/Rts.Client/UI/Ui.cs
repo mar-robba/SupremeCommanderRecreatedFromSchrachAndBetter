@@ -14,11 +14,11 @@ public readonly record struct ButtonState(bool Hover, bool Left, bool Right)
 }
 
 /// <summary>
-/// Tiny immediate-mode UI toolkit drawn with raylib 2D: UI scale, fonts (a system TrueType font if available,
-/// raylib's default font otherwise), panels, buttons, bars, text wrapping and tooltips.
+/// Tiny immediate-mode UI toolkit drawn with raylib 2D: UI scale, the interface font (shipped DejaVu Sans, bitmap
+/// atlases for small text, SDF for large; <see cref="UiFont"/>), panels, buttons, bars, text wrapping and tooltips.
 /// All sizes passed to helpers are in "base pixels" designed for 1280x720 and multiplied by <see cref="S"/>.
 /// </summary>
-public static class Ui
+public static partial class Ui
 {
     /// <summary>UI scale: 1 at 1280x720, grows with the window.</summary>
     public static float S { get; private set; } = 1f;
@@ -32,11 +32,12 @@ public static class Ui
     public static bool Alt { get; private set; }
 
     // Palette (SupCom-like dark steel).
-    public static readonly Color PanelBg = new(16, 22, 30, 232);
-    public static readonly Color PanelBgLight = new(28, 37, 49, 240);
-    public static readonly Color PanelBorder = new(78, 98, 120, 255);
-    public static readonly Color PanelEdge = new(140, 170, 200, 255);
-    public static readonly Color Accent = new(110, 180, 245, 255);
+    // (I5) Frame colours follow the local faction's skin (UI/UiSkin.cs; the default = the pre-I5 look).
+    public static Color PanelBg => UiSkin.Current.Panel;
+    public static Color PanelBgLight => UiSkin.Current.PanelLight;
+    public static Color PanelBorder => UiSkin.Current.Border;
+    public static Color PanelEdge => UiSkin.Current.Edge;
+    public static Color Accent => UiSkin.Current.Accent;
     public static readonly Color TextColor = new(225, 232, 240, 255);
     public static readonly Color TextDim = new(150, 165, 182, 255);
     public static readonly Color TextFaint = new(110, 122, 138, 255);
@@ -58,7 +59,7 @@ public static class Ui
     {
         Sw = Raylib.GetScreenWidth();
         Sh = Raylib.GetScreenHeight();
-        S = Math.Clamp(MathF.Min(Sw / 1280f, Sh / 720f), 0.75f, 2.5f) * UserScale;
+        S = UiLayout.AutoScale(Sw, Sh, UserScale);
         Mouse = Raylib.GetMousePosition();
         Shift = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
         Ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
@@ -100,82 +101,102 @@ public static class Ui
 
     // ------------------------------------------------------------------ fonts / text
 
+    // (I5) One font everywhere: the DejaVu Sans of data/fonts (system TTFs only when the file is missing, UiFont).
+    // Text below UiFont.SdfMinPx px: a bitmap atlas per (size, weight), rasterised at that size. Larger text: one SDF
+    // atlas per weight drawn with Shaders.UiTextFs, which stays bound (it draws every other texture like the default).
     private static readonly Dictionary<(int, bool), Font> _fonts = new();
     private static string? _regularPath, _boldPath;
-    private static bool _searched;
+    private static bool _searched, _sdfTried;
+    private static Font _sdfRegular, _sdfBold;
+    private static Shader _sdfShader;
+    private static bool _sdfOk;
 
-    private static readonly string[] RegularCandidates =
-    [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/TTF/DejaVuSans.ttf",
-        "/usr/share/fonts/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-        "/usr/share/fonts/noto/NotoSans-Regular.ttf",
-        @"C:\Windows\Fonts\segoeui.ttf",
-        @"C:\Windows\Fonts\arial.ttf",
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/Library/Fonts/Arial.ttf",
-    ];
-
-    private static readonly string[] BoldCandidates =
-    [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-        "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-        "/usr/share/fonts/noto/NotoSans-Bold.ttf",
-        @"C:\Windows\Fonts\segoeuib.ttf",
-        @"C:\Windows\Fonts\arialbd.ttf",
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-        "/Library/Fonts/Arial Bold.ttf",
-    ];
-
-    /// <summary>ASCII + Latin-1 + a few typographic symbols used by the HUD (… — – ≈ → ×).</summary>
-    private static readonly int[] Codepoints = Enumerable.Range(32, 95).Concat(Enumerable.Range(160, 96))
-        .Concat([0x2026, 0x2014, 0x2013, 0x2248, 0x2192, 0x2022]).ToArray();
-
-    private static bool HasTtf
+    private static void FindFontFiles()
     {
-        get
-        {
-            if (!_searched)
-            {
-                _searched = true;
-                _regularPath = RegularCandidates.FirstOrDefault(File.Exists);
-                _boldPath = BoldCandidates.FirstOrDefault(File.Exists) ?? _regularPath;
-            }
-            return _regularPath != null;
-        }
+        if (_searched) return;
+        _searched = true;
+        string? root = null;
+        try { root = Rts.Sim.Data.DataPaths.FindDataRoot(); } catch (Exception) { }
+        _regularPath = UiFont.Candidates(root, false).FirstOrDefault(File.Exists);
+        _boldPath = UiFont.Candidates(root, true).FirstOrDefault(File.Exists) ?? _regularPath;
+        if (_regularPath == null) Console.Error.WriteLine("WARNING: no interface font found (data/fonts/" + UiFont.RegularFile + " is missing)");
     }
 
-    private static Font GetFont(int px, bool bold)
+    /// <summary>The font for a real pixel size; sdf = drawn with the SDF shader.</summary>
+    private static Font GetFont(int px, bool bold, out bool sdf)
     {
-        if (!HasTtf) return Raylib.GetFontDefault();
+        sdf = false;
+        FindFontFiles();
+        if (_regularPath == null) return Raylib.GetFontDefault(); // no TTF at all: last resort, same draw path
+        if (UiFont.UsesSdf(px) && LoadSdf()) { sdf = true; return bold ? _sdfBold : _sdfRegular; }
         if (_fonts.TryGetValue((px, bold), out var f)) return f;
-        if (_fonts.Count > 48)
+        if (_fonts.Count >= UiFont.MaxBitmapFonts)
         {
             foreach (var old in _fonts.Values) Raylib.UnloadFont(old);
             _fonts.Clear();
         }
-        f = Raylib.LoadFontEx(bold ? _boldPath! : _regularPath!, px, Codepoints, Codepoints.Length);
+        f = Raylib.LoadFontEx(bold ? _boldPath! : _regularPath, px, UiFont.Codepoints, UiFont.Codepoints.Length);
         if (!Raylib.IsFontValid(f)) { _regularPath = null; return Raylib.GetFontDefault(); }
         Raylib.SetTextureFilter(f.Texture, TextureFilter.Bilinear);
         _fonts[(px, bold)] = f;
         return f;
     }
 
+    /// <summary>Builds both SDF atlases and the text shader once; false (bitmap fonts at every size) if either fails.</summary>
+    private static unsafe bool LoadSdf()
+    {
+        if (_sdfTried) return _sdfOk;
+        _sdfTried = true;
+        var reg = LoadSdfImage(_regularPath!, out var regGlyphs, out var regRecs, out int regCount);
+        var bold = LoadSdfImage(_boldPath!, out var boldGlyphs, out var boldRecs, out int boldCount);
+        if (regGlyphs == null || boldGlyphs == null) return false;
+        var (w, h) = UiFont.SdfCanvas(reg.Width, reg.Height, bold.Width, bold.Height);
+        Raylib.ImageResizeCanvas(ref reg, w, h, 0, 0, new Color(255, 255, 255, 0));
+        Raylib.ImageResizeCanvas(ref bold, w, h, 0, 0, new Color(255, 255, 255, 0));
+        _sdfRegular = MakeSdfFont(reg, regGlyphs, regRecs, regCount);
+        _sdfBold = MakeSdfFont(bold, boldGlyphs, boldRecs, boldCount);
+        _sdfShader = Raylib.LoadShaderFromMemory(null, Rendering.Shaders.UiTextFs);
+        if (_sdfShader.Id == Rlgl.GetShaderIdDefault()) { Console.Error.WriteLine("WARNING: SDF text shader failed, bitmap text only"); return false; }
+        Raylib.SetShaderValue(_sdfShader, Raylib.GetShaderLocation(_sdfShader, "sdfAtlas"), new Vector2(w, h), ShaderUniformDataType.Vec2);
+        return _sdfOk = true;
+    }
+
+    private static unsafe Image LoadSdfImage(string path, out GlyphInfo* glyphs, out Rectangle* recs, out int count)
+    {
+        glyphs = null;
+        recs = null;
+        count = 0;
+        byte[] data;
+        try { data = File.ReadAllBytes(path); } catch (IOException) { return default; }
+        var cps = UiFont.Codepoints;
+        int n = 0;
+        fixed (byte* d = data)
+        fixed (int* cp = cps)
+            glyphs = Raylib.LoadFontData(d, data.Length, UiFont.SdfBaseSize, cp, cps.Length, FontType.Sdf, &n);
+        if (glyphs == null || n == 0) { glyphs = null; return default; }
+        count = n;
+        Rectangle* r = null;
+        var img = Raylib.GenImageFontAtlas(glyphs, &r, n, UiFont.SdfBaseSize, UiFont.SdfAtlasPadding, 1);
+        recs = r;
+        Raylib.ImageFormat(ref img, PixelFormat.UncompressedR8G8B8A8);
+        return img;
+    }
+
+    private static unsafe Font MakeSdfFont(Image atlas, GlyphInfo* glyphs, Rectangle* recs, int count)
+    {
+        var tex = Raylib.LoadTextureFromImage(atlas);
+        Raylib.UnloadImage(atlas);
+        Raylib.SetTextureFilter(tex, TextureFilter.Bilinear);
+        return new Font { BaseSize = UiFont.SdfBaseSize, GlyphCount = count, GlyphPadding = 0, Texture = tex, Recs = recs, Glyphs = glyphs };
+    }
+
     /// <summary>Draws text with its top-left at (x, y). size is in real pixels (use F()).</summary>
     public static void Text(string s, float x, float y, int size, Color c, bool bold = false)
     {
         if (string.IsNullOrEmpty(s)) return;
-        if (HasTtf) Raylib.DrawTextEx(GetFont(size, bold), s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c);
-        else Raylib.DrawText(s, (int)x, (int)y, size, c);
+        var f = GetFont(size, bold, out bool sdf);
+        if (sdf) Raylib.BeginShaderMode(_sdfShader); // no flush when already bound; never ended inside the 2D pass
+        Raylib.DrawTextEx(f, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c);
     }
 
     /// <summary>Text with a 1px dark shadow (for text over the 3D world).</summary>
@@ -188,8 +209,7 @@ public static class Ui
     public static float Measure(string s, int size, bool bold = false)
     {
         if (string.IsNullOrEmpty(s)) return 0;
-        if (HasTtf) return Raylib.MeasureTextEx(GetFont(size, bold), s, size, 0).X;
-        return Raylib.MeasureText(s, size);
+        return Raylib.MeasureTextEx(GetFont(size, bold, out _), s, size, 0).X;
     }
 
     public static void TextCentered(string s, Rectangle r, int size, Color c, bool bold = false)
@@ -237,26 +257,16 @@ public static class Ui
 
     public static Rectangle Inset(Rectangle r, float d) => new(r.X + d, r.Y + d, r.Width - 2 * d, r.Height - 2 * d);
 
-    /// <summary>Framed panel with a subtle top highlight (SupCom-like).</summary>
-    public static void Panel(Rectangle r)
-    {
-        Raylib.DrawRectangleRec(r, PanelBg);
-        Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)MathF.Min(r.Height, P(24)), new Color(50, 66, 86, 140), new Color(50, 66, 86, 0));
-        Raylib.DrawRectangleLinesEx(r, 1, PanelBorder);
-        Raylib.DrawLineEx(new Vector2(r.X + 1, r.Y + 1), new Vector2(r.X + r.Width - 1, r.Y + 1), 1, new Color(150, 180, 210, 90));
-        // Corner brackets.
-        float c = P(7);
-        var e = PanelEdge;
-        Raylib.DrawRectangle((int)r.X, (int)r.Y, (int)c, 2, e);
-        Raylib.DrawRectangle((int)r.X, (int)r.Y, 2, (int)c, e);
-        Raylib.DrawRectangle((int)(r.X + r.Width - c), (int)r.Y, (int)c, 2, e);
-        Raylib.DrawRectangle((int)(r.X + r.Width - 2), (int)r.Y, 2, (int)c, e);
-    }
+    /// <summary>Framed panel in the local faction's skin (procedural frame: UI/Ui.Frame.cs).</summary>
+    public static void Panel(Rectangle r) => Frame(r, UiSkin.Current);
 
     /// <summary>Panel title in the top-left; returns the y below it.</summary>
     public static float PanelTitle(Rectangle r, string title, Color? color = null)
     {
-        Text(title.ToUpperInvariant(), r.X + P(8), r.Y + P(5), F(11), color ?? TextDim, true);
+        string t = title.ToUpperInvariant();
+        float tx = HeaderStrip(r, UiSkin.Current, Measure(t, F(11), true), P(3) + F(11) + P(2)); // (I5) the frame's header strip
+        Text(t, tx, r.Y + P(5), F(11),
+            color ?? ColorUtil.Lerp(TextDim, UiSkin.Current.Edge, 0.35f), true);
         return r.Y + P(5) + F(11) + P(4);
     }
 
@@ -265,12 +275,12 @@ public static class Ui
     {
         bool hover = enabled && Hover(r);
         bool down = hover && Raylib.IsMouseButtonDown(MouseButton.Left);
-        var baseCol = tint ?? new Color(44, 58, 76, 255);
+        var baseCol = tint ?? UiSkin.Current.Button;
         var top = enabled ? ColorUtil.Scale(baseCol, hover ? 1.35f : 1.1f) : new Color(32, 36, 42, 255);
         var bottom = enabled ? ColorUtil.Scale(baseCol, hover ? 0.85f : 0.65f) : new Color(24, 27, 32, 255);
         if (down) (top, bottom) = (bottom, top);
         Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, top, bottom);
-        var border = active ? Accent : hover ? new Color(170, 200, 230, 255) : new Color(90, 110, 132, 255);
+        var border = active ? Accent : hover ? ColorUtil.Lerp(PanelEdge, Color.White, 0.35f) : ColorUtil.Scale(PanelBorder, 1.15f);
         Raylib.DrawRectangleLinesEx(r, active ? 2 : 1, border);
         bool left = enabled && LeftClickIn(r);
         bool right = enabled && RightClickIn(r);

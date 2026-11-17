@@ -83,6 +83,8 @@ public sealed partial class ClientOptions
     public bool FxTest;
     /// <summary>Debug: render one model of every unit shape near the player start.</summary>
     public bool Gallery;
+    /// <summary>(I5) <c>--ui-gallery FILE.png</c>: render the interface contact sheet (UI/UiGallery.cs) and exit.</summary>
+    public string? UiGallery;
     public bool NoVsync;
     /// <summary>Audio options: --nosound, --sound (keep audio in screenshot runs), --volume F, --sfx-volume F,
     /// --music-volume F, --nomusic (see Audio/GameAudio.cs).</summary>

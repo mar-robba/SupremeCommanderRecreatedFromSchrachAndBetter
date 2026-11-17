@@ -50,12 +50,13 @@ public sealed class EnhancementPanel
         _sel = sel;
     }
 
-    private float ButtonSize => Ui.P(40);
+    private static float ButtonSize => Ui.P(40);
     private float Gap => Ui.P(4);
     private float Pad => Ui.P(8);
     private float ColGap => Ui.P(14);
     private float StatusWidth => Ui.P(200);
-    private float Height => Ui.P(5) + Ui.F(11) + Ui.P(4) + Ui.F(10) + Ui.P(3) + ButtonSize + Ui.P(8);
+    /// <summary>Strip height (the layout reserves it above the bottom row).</summary>
+    public static float Height => Ui.P(5) + Ui.F(11) + Ui.P(4) + Ui.F(10) + Ui.P(3) + ButtonSize + Ui.P(8);
 
     /// <summary>Is the strip shown this frame, and where (valid after <see cref="Layout"/>).</summary>
     public bool Visible => _visible;
@@ -65,16 +66,18 @@ public sealed class EnhancementPanel
     public bool Hit(Vector2 m) => _visible && Raylib.CheckCollisionPointRec(m, _r);
 
     /// <summary>
-    /// Recomputes the selection and the strip rectangle: left edge <paramref name="x"/> (clamped so it fits before
-    /// <paramref name="right"/>), bottom edge <paramref name="bottom"/> (the top of the bottom panel row minus a gap).
+    /// Recomputes the selection and the strip rectangle inside the <see cref="UiLayout"/> slot: left edge
+    /// <paramref name="x"/>, slid left (not past the slot) so it fits; bottom edge = the slot's.
     /// </summary>
-    public void Layout(SimSnapshot snap, bool show, float x, float bottom, float right)
+    public void Layout(SimSnapshot snap, bool show, Rectangle slot, float x)
     {
+        show &= slot.Width > 0;
+        float bottom = slot.Y + slot.Height, right = slot.X + slot.Width;
         if (!_ctx.ReadOnly && _chain.Count > 0) { _lookupSnap = snap; _chain.Update(_lookup, _ctx.LocalArmy, snap.Tick, _send); }
         _visible = show && Refresh(snap);
         if (!_visible) return;
         float w = DesiredWidth();
-        x = MathF.Max(Ui.P(4), MathF.Min(x, right - w));
+        x = MathF.Max(slot.X, MathF.Min(x, right - w));
         _r = Ui.R(x, bottom - Height, MathF.Min(w, right - x), Height);
     }
 

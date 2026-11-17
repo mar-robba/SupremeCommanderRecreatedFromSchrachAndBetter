@@ -151,7 +151,7 @@ public sealed class FactoryPanel
             foreach (int t in _tiers)
             {
                 var pr = new Rectangle(MathF.Round(px), rr.Y, pw, rr.Height);
-                var ps = Ui.Button(pr, true, t == _tier, t == _tier ? new Color(58, 84, 116, 255) : null);
+                var ps = Ui.Button(pr, true, t == _tier, t == _tier ? Ui.TabActive : null);
                 Ui.TextCentered("T" + t, pr, Ui.F(11), t == _tier ? Color.White : Ui.TextDim, true);
                 if (ps.Left) _tier = t;
                 if (ps.Hover) Ui.Tooltip(pr, $"Tech {t} units", "T / Tab: next tier (Shift: previous)");

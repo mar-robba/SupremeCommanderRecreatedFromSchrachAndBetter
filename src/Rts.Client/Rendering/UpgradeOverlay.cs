@@ -32,7 +32,7 @@ public static class UpgradeOverlay
             var c = new Vector2(x - 7, y + 2);
             Raylib.DrawTriangle(c + new Vector2(0, -5), c + new Vector2(-4, 0), c + new Vector2(4, 0), Green);
             Raylib.DrawRectangle((int)c.X - 1, (int)c.Y, 3, 4, Green);
-            Raylib.DrawText($"T{to.Tech}", x + (int)w + 4, y - 3, 10, Green);
+            UI.Ui.Text($"T{to.Tech}", x + (int)w + 4, y - 3, 10, Green, true);
         }
     }
 }

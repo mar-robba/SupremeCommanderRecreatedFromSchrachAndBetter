@@ -49,6 +49,7 @@ public sealed class AppHost : IDisposable
         Db = db;
         Options = options;
         Audio = audio;
+        UI.UiSkin.Use(options.Faction); // (I5) `--faction` = the menus' skin until a setup screen picks one
         var s = AppSettings.Current;
         SetupConfig = new GameConfig
         {
