@@ -16,6 +16,7 @@ public static class AiMatch
     public static void Run(string[] args, bool passive)
     {
         args = Coverage.StripFlag(args, out bool coverage, out string? coverageFile); // (A1) --coverage [file.json], Coverage.cs
+        args = Fuzz.StripInvariants(args, out var invariants); // (A3) --invariants, Fuzz.cs
         float maxMinutes = args.Length > 0 ? float.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture) : 30;
         int mapSize = args.Length > 1 ? int.Parse(args[1]) : 256;
         int seed = args.Length > 2 ? int.Parse(args[2]) : 42;
@@ -63,6 +64,7 @@ public static class AiMatch
         for (int t = 0; t < maxTicks && w.WinningTeam < 0; t++)
         {
             sim.Step();
+            if (invariants != null && w.Tick % Rts.Sim.Testing.SimInvariants.DefaultInterval == 0) Fuzz.Report(invariants.Check(w));
             if (t == 0) { ApplyCfgOverrides(w, players); Console.WriteLine($"first tick {sim.LastTickMs:F1} ms: {StageStats.LastTick(sim)}"); stages.Start(sim); }
             else stages.Add(sim);
             if (t == 0 && Environment.GetEnvironmentVariable("AI_OMNI") == "1")
@@ -134,6 +136,7 @@ public static class AiMatch
                           $"wall {total.Elapsed.TotalSeconds:F1}s ({w.Tick / total.Elapsed.TotalSeconds:F0} ticks/s), hash {sim.StateHash():X16}");
         Console.WriteLine($"  {stages.Format()}");
         if (coverage) Coverage.Print(w, db, coverageFile);
+        if (invariants != null) Fuzz.PrintSummary();
     }
 
     /// <summary>AI_CFG="Field=value,..." (all AIs), AI_CFG0/AI_CFG1/... (one army), AI_CFG_Hard/_Normal/_Easy (one difficulty): override AiConfig fields for

@@ -155,7 +155,7 @@ public sealed partial class SimInvariants
         foreach (ref readonly var o in u.Orders[i].AsSpan())
         {
             CheckHandle(w, acc, i, o.Target, $"order {o.Type} target");
-            CheckHandle(w, acc, i, o.Spawned, $"order {o.Type} spawned");
+            if (o.Type == Orders.OrderType.Build) CheckHandle(w, acc, i, o.Spawned, "order Build spawned"); // Reclaim keeps a prop handle there
             if (!Finite(o.Pos) || !Finite(o.FormationOffset) || !Finite(o.Aux) || !Finite(o.Heading))
                 acc.Fail("order.finite", $"{U(w, i)} order {o.Type} pos {o.Pos}");
         }
