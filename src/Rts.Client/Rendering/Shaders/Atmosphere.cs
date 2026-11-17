@@ -16,6 +16,8 @@ public static class Atmosphere
     public static Vector3 Abyss = new(0.11f, 0.13f, 0.17f);
     public static Vector2 FogRange = new(300, 900);
     public static float Time;
+    /// <summary>(V1) Biome of the last <see cref="TerrainRenderer"/> drawn: picks the post-fx exposure and grading LUT.</summary>
+    public static Rts.Sim.Map.Biome Biome;
     public static float CameraDistance = 80;
 
     /// <summary>Called once per frame (inside the 3D pass) with the camera distance from its focus point.</summary>
