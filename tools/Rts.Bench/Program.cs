@@ -24,6 +24,7 @@ if (args.Length > 0 && args[0] is "duel" or "duelmatrix") { if (args[0] == "duel
 if (args.Length > 0 && args[0] == "mapexport") { Environment.ExitCode = MapExport.Run(args[1..]); return; }
 if (args.Length > 0 && args[0] == "mp") { Environment.ExitCode = MpSelfTest.Run(args[1..]); return; }
 if (args.Length > 0 && args[0] == "coverage") { Environment.ExitCode = Coverage.Run(args[1..]); return; }
+if (args.Length > 0 && args[0] == "fuzz") { Environment.ExitCode = Fuzz.Run(args[1..]); return; } // (A3) Fuzz.cs
 if (args.Length > 0 && args[0] is "ai" or "aipassive")
 {
     AiMatch.Run(args[1..], passive: args[0] == "aipassive");
