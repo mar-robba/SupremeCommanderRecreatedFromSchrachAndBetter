@@ -135,6 +135,8 @@ public sealed class AppSettings
         ZoomSpeed = MathF.Round(Clamp(ZoomSpeed, 0.5f, 2f, d.ZoomSpeed) * 10f) / 10f;
         MinimapSize = UI.MinimapView.Sizes[NearestIndex(UI.MinimapView.Sizes, Clamp(MinimapSize, 0f, 10f, d.MinimapSize))];
         KeyBindings ??= "";
+        PostFxQuality = Math.Clamp(PostFxQuality, 0, Rendering.PostFxMath.PresetNames.Length - 1); // (V1)
+        RenderScale = RenderScale > 0 && float.IsFinite(RenderScale) ? Rendering.PostFxMath.QuantizeScale(RenderScale) : 0f;
         MinimapZoom = UI.MinimapView.ClampZoom(Clamp(MinimapZoom, 1f, UI.MinimapView.MaxZoom, d.MinimapZoom));
         return this;
     }
