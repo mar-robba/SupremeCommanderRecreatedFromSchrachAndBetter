@@ -100,7 +100,7 @@ Lanes: **S** = sim lane (sim, tools, data, net), **C** = client lane. "Needs" = 
 | A1 Mechanic coverage and gate ✅ 2026-11-17 (9609a9e) | M | S | Every headless match prints which commands, orders, abilities and blueprints did real work; a gate fails when a required one never fires; `BlueprintFieldUseTests` (already added by E14, 2026-11-17) | E14 |
 | V1 HDR frame pipeline ✅ 2026-11-17 (b15dc0f) | M | C | Render targets, tone mapping, bloom, grading, render scale; shader split; the first 1080p numbers | E14 |
 | A3 Fuzz player and invariants ✅ 2026-11-18 (f47b74f) | M | S | A player sending random valid and invalid commands of every type; an invariant checker for fuzz, soak and AI matches | A1 |
-| A2 Scenario players | M | S | One scenario file = a sim regression test, a bench check and a screenshot scene | A1 |
+| A2 Scenario players ✅ 2026-11-18 (a2144b7) | M | S | One scenario file = a sim regression test, a bench check and a screenshot scene | A1 |
 | A4 Test tiers ✅ 2026-11-18 (659702f) | S | S | `tools/test/check.py fast | merge | nightly`: the merge checks done by hand today become one command | A1, A3 (placeholders allowed) |
 | I5 Look of the interface ✅ 2026-11-17 (abec97e) | M | C | One font, sharp text at every scale, one panel style, UEF and Cybran skins, colour-blind-safe team colours, layouts proven at four resolutions | V1 (shader files) |
 
@@ -319,6 +319,14 @@ Where two tracks meet, one owns the work:
 | AI roster | most units since wave 5 unused | every role built, every ability fired ≥ 3 times in the soak; ≥ 50 % wins against `Classic` | A11a, A11b |
 | Sound | no test | every buffer inside its level, spectrum and length window | I9 |
 | LAN | the host's loss ends the game; mixed OS unverified | host migration; a desync names its field; the Windows run recorded | E11, E12 |
+
+Measured at the closing of wave 13 (2026-11-18; HISTORY "Wave 13" reports): **Frame** (V1) the first 1080p numbers,
+High preset: `--demo` 3.79 ms frame / 2.99 ms GPU, the big client scene 6.51 / 5.51 ms; render scale 0.67 `--demo`
+2.05 / 1.24 ms. **Mechanics exercised by tests** (A1, A2): the merge gate requires 61 keys and all fire; the 17
+scenarios fire 31 of the 41 scenario-only keys; still never fired: the commands CancelUpgrade, DeleteWaypoint,
+FactoryDequeue, FactoryRepeat, RemoveEnhancement and the events CloakActive, Crush, FiredBeam, NovaxShot,
+StationDroneWork. **AI games** (A4's first nightly, NvN 96): 62 of 96 finished, lopsided games stalled 30 of 77 (a
+larger matrix than the 69 games of the "Today" column).
 
 ## 10. Size and cost
 

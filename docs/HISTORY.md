@@ -2284,6 +2284,59 @@ its guess about the arch review failure was right (the `AiMatch.cs` docs were mi
 
 **Merge checks on main (orchestrator, 659702f):** `merge-check.sh` (= `check.py merge`, its first use as the merge gate): 13 pass, 0 fail, 1 n/a (`scenario all`, until A2) in 2:46; 746 sim + 441 client + 50 net tests green; AI match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; soak 16×2 games, coverage gate all 61 required keys; no screenshot (no client change). `arch.py review`: 1 area (tools), its docs changed.
 
+### (A2) Scenario players — report (merged 2026-11-18, a2144b7)
+Five agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k), 2,376 lines added in src / tests / data / tools:
+agent 1 (02:12-02:19, 43 calls, 148k) the baseline and the plan; agent 2 (02:20-02:33, 79 calls) the grammar move,
+the scenario area doc, the file parser and the runner; agent 3 (02:34-02:45, 68 calls) the first scenario files,
+`ScenarioTests`, the bench mode and the client scene; agent 4 (03:09-03:22, 84 calls, 151k) twelve more scenarios,
+stopped by the orchestrator's CHECKPOINT for the owner's 10 % usage margin, not at its cap; agent 5 (13:12-13:21,
+52 calls, 103k, in the next window) the reclaim counter, the screenshots, the docs and the finish.
+
+**What works.** The sandbox console grammar lives in `src/Rts.Sim/Scenario/` (pure parse → actions; the client
+console calls it). `data/scenarios/*.txt` = a header + `at T:` lines (the console's sim verbs and every player
+command: orders, formation, fire state, submerge, give units / resources, ping...) + `expect` lines (dead / alive /
+count, coverage, resources, outside map, invariants, winner, defeated; `at` / `by` / `from`). `ScenarioRunner` runs a
+file deterministically, records a replay and re-simulates it to the same hash. The library has 17 files and fires
+31 of the 41 scenario-only coverage keys. Try it: `dotnet run -c Release --project tools/Rts.Bench -- scenario all`
+(or `scenario NAME [--notes]`); `dotnet run --project src/Rts.Client -- --scenario island_drop --at 500`.
+Screenshots looked at by the agent: island_drop at 500 (transports unloaded on the centre island),
+nuke_vs_antinuke at 520 (burnt forest where the column stood), carrier_dock at 200 (Cybran carrier, docked aircraft).
+Victory modes are one file each: acu_snipe (assassination), victory_supremacy, victory_annihilation; every other file
+runs in sandbox mode.
+
+| scenario | ticks | expect | ms | | scenario | ticks | expect | ms |
+|---|---|---|---|---|---|---|---|---|
+| acu_snipe | 1210 | 7/7 | 965 | | player_orders | 90 | 10/10 | 185 |
+| capture | 910 | 7/7 | 413 | | reclaim_forest | 1510 | 6/6 | 476 |
+| carrier_dock | 510 | 6/6 | 535 | | stealth_radar | 60 | 5/5 | 164 |
+| emp_stun | 1210 | 4/4 | 435 | | tank_skirmish | 610 | 6/6 | 261 |
+| give_to_ally | 110 | 12/12 | 357 | | teleport_assassination | 1210 | 9/9 | 327 |
+| island_drop | 910 | 10/10 | 368 | | victory_annihilation | 90 | 5/5 | 172 |
+| missile_sub | 910 | 8/8 | 466 | | victory_supremacy | 90 | 7/7 | 179 |
+| nuke_vs_antinuke | 910 | 7/7 | 364 | | wall_siege | 1210 | 5/5 | 340 |
+| overcharge_wave | 910 | 6/6 | 346 | | | | | |
+
+**Tests:** `ScenarioTests` 31 (the library `[Theory]`, marked `slow`, plus parser and runner tests): sim 746 → 777,
+client 441 (the console tests unchanged, none moved), net 50. **Shared files:** GameApp.cs (8 lines, `--scenario`),
+ClientOptions.Parse.cs (1), bench Program.cs (1), CLAUDE.md (2), ARCHITECTURE.md (1), ConstructionSystem.cs (the
+coverage hit moved into `ReclaimProp`), `tools/coverage/` (one key from scenario-only.txt to ignored.txt).
+
+**Known issues, follow-ups:** keys no scenario fires yet: the commands CancelUpgrade, DeleteWaypoint,
+FactoryDequeue, FactoryRepeat, RemoveEnhancement; the events CloakActive, Crush, FiredBeam, NovaxShot,
+StationDroneWork. Instabuild does not finish enhancements, so scripts spawn an enhanced commander
+(`faction:commander+Enh`). **Design errors found:** (1) prop and wreck reclaim counted for coverage only in the
+Reclaim order path; engineer patrol and Kennel / Hive drones reclaimed uncounted: the hit is now in
+`ConstructionSystem.ReclaimProp`, which all three paths use (coverage is neither hashed nor saved; 48ac659);
+(2) `order:TransportTo:finished` can never fire: TransportTo is issue-only (turned into Move / Load / Unload when
+issued, a queued one is dropped): moved to `ignored.txt` with that reason (48ac659). **Handoff review** (agent 5):
+agent 4's note was accurate, its diagnoses of the reclaim counter and of TransportTo held.
+
+**Merge checks on main (orchestrator, a2144b7):** `merge-check.sh` (= `check.py merge`): 14 pass, 0 fail, 0 n/a in
+2:36, `scenario all` running for the first time; 777 sim + 441 client + 50 net tests green; AI match "WINNER: Player
+(Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the reference values
+unchanged; soak 16×2 games; coverage gate all 61 required keys. `arch.py review`: 5 areas (client, economy, sandbox,
+scenario, tools), each with docs changed or an `Arch:` line.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

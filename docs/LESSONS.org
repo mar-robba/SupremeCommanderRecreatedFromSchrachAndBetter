@@ -538,6 +538,23 @@ e ogni scopo.
   in un insieme di lavori paralleli si avvia per primo quello che sblocca più lavori, non quello che viene prima
   nella lista.
 
+** Il contatore nel punto sbagliato
+- Errore: (A2) il recupero di alberi e relitti contava per la copertura delle meccaniche (~ReclaimedProp~) solo nel
+  percorso dell'ordine Reclaim; la pattuglia degli ingegneri e i droni di Kennel e Hive recuperavano senza contare,
+  quindi lo scenario ~reclaim_forest~ falliva anche se il bosco spariva davvero.
+- Soluzione: il conteggio sta in ~ConstructionSystem.ReclaimProp~, la funzione che tutti e tre i percorsi usano
+  (48ac659; la copertura non entra nell'hash né nei salvataggi, quindi nessun valore di riferimento è cambiato).
+  Lezione: un contatore va messo nella funzione che fa il lavoro, non in uno dei chiamanti; altrimenti misura un
+  percorso, non la meccanica.
+
+** La chiave che non può accadere
+- Errore: (A2) la lista delle chiavi di copertura chiedeva ~order:TransportTo:finished~, ma TransportTo esiste solo
+  al momento dell'invio: viene trasformato in ordini Move / Load / Unload e uno in coda viene scartato, quindi non
+  finisce mai come ordine. La lista era stata riempita da una corsa vera (A1) senza chiedersi se ogni chiave potesse
+  accadere.
+- Soluzione: la chiave passa in ~tools/coverage/ignored.txt~ con il motivo (48ac659). Lezione: una lista di cose
+  "che devono accadere" si controlla anche al contrario: per ogni voce, il codice che la produce esiste?
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
