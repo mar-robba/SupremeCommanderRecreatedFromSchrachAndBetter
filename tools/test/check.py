@@ -1,0 +1,605 @@
+"""Test tiers (Roadmap 2 A4): one command per tier, a 20-30 line summary, exit 1 when a line fails.
+
+  python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
+                                 [--list] [--no-build] [--log DIR] [--summary-file FILE]
+
+fast (~1 min): build, the sim tests not marked slow, the client suite, the reference match.
+merge (~5 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
+  scenario all (A2), coverage gate, architecture check (+ review against --base), bench hash, reference match.
+nightly (merge + ~10 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
+  detector), duelmatrix, map pack regenerated and compared, A5 perf (placeholder).
+Deltas: against the tier's rows of docs/test-runs/last.txt, which --record rewrites. Reference values (hashes, the
+reference winner): tools/test/reference.txt. Logs of every task: <log dir> (default .claude/test-runs/<tier>-<time>/).
+Docs: DEV_GUIDE "Tests" and "Tools", docs/architecture/tools.md "Test tiers".
+"""
+import fnmatch
+import importlib.util
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+BENCH = ["dotnet", os.path.join("tools", "Rts.Bench", "bin", "Release", "net10.0", "Rts.Bench.dll")]
+LAST = os.path.join(ROOT, "docs", "test-runs", "last.txt")
+REFERENCE = os.path.join(HERE, "reference.txt")
+# Invariant kinds filed as known bugs (docs/architecture/testing.md "Known issues"): counted, never a failure.
+KNOWN_INVARIANTS = ("overlap.ships", "unit.layer.cell")
+TIERS = ("fast", "merge", "nightly")
+
+
+# ---------------------------------------------------------------- pure parts (tests: tools/test/test_check.py)
+
+class Task:
+    """One process. deps = task names that must pass first; group = tasks of one group never run together;
+    weight = cores it keeps busy; est = expected seconds (the longest start first)."""
+
+    def __init__(self, name, cmd, deps=(), group=None, weight=1, est=10, timeout=1800, env=None, outfile=None):
+        self.name, self.cmd, self.deps, self.group = name, cmd, tuple(deps), group
+        self.weight, self.est, self.timeout, self.env, self.outfile = weight, est, timeout, env, outfile
+        self.code, self.out, self.wall, self.state = None, "", 0.0, "wait"
+
+
+class Line:
+    """One summary row: its tasks and evaluate(outputs) -> (status, detail, value). status: pass / fail / n/a.
+    value = the number compared with the last run (a count or a hash)."""
+
+    def __init__(self, name, tiers, tasks, evaluate):
+        self.name, self.tiers, self.tasks, self.evaluate = name, tiers, tasks, evaluate
+
+
+def select_lines(lines, tier, only=None):
+    """The lines of a tier; only = comma-separated names or fnmatch patterns (unknown names raise)."""
+    sel = [ln for ln in lines if tier in ln.tiers]
+    if not only:
+        return sel
+    pats = [p.strip() for p in only.split(",") if p.strip()]
+    for p in pats:
+        if not any(fnmatch.fnmatch(ln.name, p) for ln in sel):
+            raise SystemExit(f"--only: no line '{p}' in tier {tier}; lines: {', '.join(ln.name for ln in sel)}")
+    return [ln for ln in sel if ln.name == "build" or any(fnmatch.fnmatch(ln.name, p) for p in pats)]
+
+
+def parse_dotnet_test(out):
+    """(passed, failed, total, failed test names) from the Italian vstest summary; None when there is none."""
+    m = re.search(r"Non superati:\s+(\d+)\. Superati:\s+(\d+)\..*?Totale:\s+(\d+)", out)
+    if not m:
+        return None
+    names = re.findall(r"^\s+Non superato ([\w.]+)", out, re.M)
+    return int(m.group(2)), int(m.group(1)), int(m.group(3)), sorted(set(names))
+
+
+def parse_invariants(out):
+    """(checks, failed checks, failed names) of the bench 'invariants:' summary line; None when absent."""
+    m = re.search(r"^invariants: (\d+) checks, (\d+) failed(?: \(([^)]*)\))?", out, re.M)
+    if not m:
+        return None
+    names = [n.strip() for n in (m.group(3) or "").split(",") if n.strip()]
+    return int(m.group(1)), int(m.group(2)), names
+
+
+def known_kind(name, known=KNOWN_INVARIANTS):
+    return any(name == k or name.startswith(k + ".") for k in known)
+
+
+def classify_fuzz(code, out, known=KNOWN_INVARIANTS):
+    """One fuzz run: 'ok', 'known:<kind>' (an invariant of the known list), or 'fail:<reason>'."""
+    if code == 0 and "OK: no crash" in out:
+        return "ok"
+    m = re.search(r"^FAILED at tick (\d+): (.*)$", out, re.M)
+    if not m:
+        return "fail:exit %s, no FAILED line" % code
+    reason = m.group(2)
+    inv = re.match(r"invariant (.*)", reason)
+    if inv:
+        kinds = [p.strip().split(" ")[0] for p in inv.group(1).split(";")]
+        bad = [k for k in kinds if not known_kind(k, known)]
+        return "fail:invariant " + ",".join(bad) if bad else "known:" + ",".join(sorted(set(kinds)))
+    return "fail:" + reason.split(":")[0][:60]
+
+
+def bench_hash(out):
+    m = re.findall(r"hash[ =]([0-9A-F]{16})", out)
+    return m[-1] if m else None
+
+
+def winner_line(out):
+    m = re.search(r"^(WINNER: .*? after \d+:\d+|NO WINNER after \d+:\d+)", out, re.M)
+    return m.group(1) if m else None
+
+
+def shard_classes(classes, n):
+    """Greedy (longest first) split of {class: weight} into n lists of class names, deterministic."""
+    bins = [[0, i, []] for i in range(n)]
+    for c, w in sorted(classes.items(), key=lambda kv: (-kv[1], kv[0])):
+        b = min(bins, key=lambda x: (x[0], x[1]))
+        b[0] += w
+        b[2].append(c)
+    return [sorted(b[2]) for b in bins]
+
+
+def shard_filters(classes, n, base=None):
+    """n vstest filters that split the suite by class; the last one is the complement of the others, so a class
+    the source scan missed still runs. base = a filter every shard also needs (e.g. Category!=slow)."""
+    parts = shard_classes(classes, n)
+    pre = f"{base}&" if base else ""
+    out = [pre + "(" + "|".join(f"FullyQualifiedName~.{c}." for c in p) + ")" for p in parts[:-1] if p]
+    others = [c for p in parts[:-1] for c in p]
+    rest = "&".join(f"FullyQualifiedName!~.{c}." for c in others)
+    out.append(pre + rest if rest else (base or ""))
+    return out
+
+
+def parse_last(text):
+    """{(tier, line): (status, wall, value)} from docs/test-runs/last.txt (tab-separated, # comments)."""
+    rows = {}
+    for raw in text.splitlines():
+        if not raw.strip() or raw.startswith("#"):
+            continue
+        f = raw.split("\t")
+        if len(f) >= 5:
+            rows[(f[0], f[1])] = (f[2], float(f[3]), f[4])
+    return rows
+
+
+def format_last(rows, header):
+    lines = [header]
+    for (tier, line), (st, wall, val) in sorted(rows.items(), key=lambda kv: (TIERS.index(kv[0][0]) if kv[0][0] in TIERS else 9, kv[0][1])):
+        lines.append(f"{tier}\t{line}\t{st}\t{wall:.0f}\t{val}")
+    return "\n".join(lines) + "\n"
+
+
+def delta(now, last):
+    """The 'vs last' cell: status change first, then the value change, then the wall time change."""
+    st, wall, val = now
+    if last is None:
+        return "new"
+    lst, lwall, lval = last
+    if st != lst:
+        return f"{lst} -> {st}"
+    if val != lval:
+        return f"{lval} -> {val}"[:40]
+    d = wall - lwall
+    return f"{d:+.0f}s" if abs(d) >= max(5, 0.2 * lwall) else "="
+
+
+def fmt_wall(s):
+    return f"{int(s) // 60}:{int(s) % 60:02d}"
+
+
+def summarize(tier, results, last, head):
+    """results = [(name, status, wall, detail, value)]; last = parse_last rows. Returns the summary text."""
+    out = [head, f"{'LINE':16s} {'RESULT':6s} {'WALL':>6s}  {'DETAIL':54s} VS LAST"]
+    for name, st, wall, detail, val in results:
+        d = delta((st, wall, val), last.get((tier, name)))
+        out.append(f"{name:16s} {st.upper():6s} {fmt_wall(wall):>6s}  {detail[:54]:54s} {d}")
+    fails = [r[0] for r in results if r[1] == "fail"]
+    out.append(f"{tier}: {sum(r[1] == 'pass' for r in results)} pass, {len(fails)} fail, "
+               f"{sum(r[1] not in ('pass', 'fail') for r in results)} n/a" + (f" -- FAILED: {', '.join(fails)}" if fails else " -- OK"))
+    return "\n".join(out)
+
+
+def read_reference(path=REFERENCE):
+    ref = {}
+    for raw in open(path).read().splitlines():
+        if raw.strip() and not raw.startswith("#") and "=" in raw:
+            k, v = raw.split("=", 1)
+            ref[k.strip()] = v.strip()
+    return ref
+
+
+# ---------------------------------------------------------------- the lines of the tiers
+
+def sim_test_classes():
+    """{class: weight} of tests/Rts.Sim.Tests from the source: 1 per test, 30 per slow test (measured ~3 s vs 0.1 s)."""
+    classes = {}
+    for d, _, files in os.walk(os.path.join(ROOT, "tests", "Rts.Sim.Tests")):
+        if os.sep + "bin" in d or os.sep + "obj" in d:
+            continue
+        for f in files:
+            if not f.endswith(".cs"):
+                continue
+            src = open(os.path.join(d, f), encoding="utf-8").read()
+            for m in re.finditer(r"\bclass (\w+)", src):
+                body = src[m.end():]
+                nxt = re.search(r"\bclass \w+", body)
+                body = body[:nxt.start()] if nxt else body
+                n = len(re.findall(r"\[(?:Fact|Theory)", body))
+                if n:
+                    slow = body.count('Trait("Category", "slow")')
+                    classes[m.group(1)] = classes.get(m.group(1), 0) + n + 29 * slow
+    return classes
+
+
+def test_task(name, proj, flt=None, deps=("build",), group=None, est=60):
+    cmd = ["dotnet", "test", os.path.join("tests", proj), "--no-build"] + (["--filter", flt] if flt else [])
+    return Task(name, cmd, deps=deps, group=group, weight=2, est=est)
+
+
+def eval_tests(tasks):
+    passed = failed = total = 0
+    names = []
+    for t in tasks:
+        r = parse_dotnet_test(t.out)
+        if r is None:
+            return "fail", f"{t.name}: no test summary (exit {t.code})", "?"
+        passed, failed, total = passed + r[0], failed + r[1], total + r[2]
+        names += r[3]
+    if failed or any(t.code != 0 for t in tasks):
+        return "fail", f"{failed} failed: {' '.join(n.split('.')[-1] for n in names[:3])}", f"{passed}/{total}"
+    return "pass", f"{passed} passed" + (f" in {len(tasks)} shards" if len(tasks) > 1 else ""), f"{passed}"
+
+
+def bench(*args):
+    return BENCH + list(args)
+
+
+# The soak matrix: name, minutes, map size, seed, difficulties, players, preset, factions, options, extra named args.
+SOAK = [
+    ("plains-uc", 30, 256, 7, "normal,hard", 2, "plains", "uef,cybran", "", ""),
+    ("plains-cc", 30, 256, 11, "hard,hard", 2, "plains", "cybran,cybran", "", ""),
+    ("plains-fog", 30, 256, 19, "hard,normal", 2, "plains", "cybran,uef", "fog=none", ""),
+    ("lakes-cu", 30, 256, 5, "normal,normal", 2, "lakes", "cybran,uef", "", ""),
+    ("lakes-sup", 30, 256, 13, "hard,normal", 2, "lakes", "uef,uef", "victory=supremacy", ""),
+    ("highl-uc", 30, 256, 3, "hard,normal", 2, "highlands", "uef,cybran", "", ""),
+    ("highl-ann", 30, 256, 8, "normal,normal", 2, "highlands", "cybran,uef", "victory=annihilation", ""),
+    ("archi-cu", 30, 256, 9, "hard,hard", 2, "archipelago", "cybran,uef", "", ""),
+    ("archi-pre", 30, 256, 4, "hard,normal", 2, "archipelago", "uef,cybran", "prebuilt=on", ""),
+    ("canyon-pc", 30, 256, 23, "normal,hard", 2, "canyon", "uef,cybran", "prebuilt=on,cap=250", ""),
+    ("ffa4-plains", 30, 256, 21, "normal", 4, "plains", "uef,cybran,uef,cybran", "", ""),
+    ("ffa4-sup", 30, 256, 17, "hard,normal,normal,hard", 4, "highlands", "cybran,uef,cybran,uef", "victory=supremacy", ""),
+    ("2v2-lakes", 30, 256, 6, "normal", 4, "lakes", "uef,cybran,cybran,uef", "", "teams=1,2,1,2"),
+    ("2v2-cap", 30, 256, 15, "hard,hard,normal,normal", 4, "plains", "cybran,cybran,uef,uef", "cap=250", "teams=1,1,2,2"),
+    ("map-twin", 30, 256, 1, "hard,normal", 2, "plains", "uef,cybran", "", "map=twin_meadows"),
+    ("map-ponds", 30, 256, 2, "normal", 4, "lakes", "cybran,uef,uef,cybran", "fog=none", "map=four_ponds teams=1,2,2,1"),
+]
+SOAK_REPLAYS = ("2v2-lakes", "map-twin")  # recorded at 4 threads, then re-simulated by the replay line
+
+
+def soak_tasks(tmp):
+    tasks = []
+    for name, mins, size, seed, diffs, players, preset, fac, opts, extra in SOAK:
+        for th in (1, 4):
+            a = ["ai", str(mins), str(size), str(seed), diffs, str(th), str(players), preset, fac] + ([opts] if opts else [])
+            a += extra.split() + ["--invariants", "--coverage", os.path.join(tmp, f"cov_{name}_{th}.json")]
+            if th == 4 and name in SOAK_REPLAYS:
+                a += ["--replay", os.path.join(tmp, f"{name}.rtsreplay")]
+            tasks.append(Task(f"soak:{name}:{th}", bench(*a), deps=("build",), weight=th, est=8 if players == 2 else 14))
+    return tasks
+
+
+def eval_soak(tasks, tmp):
+    bad, known, fin, inv_checks = [], set(), 0, 0
+    by = {}
+    for t in tasks:
+        by.setdefault(t.name.split(":")[1], {})[t.name.split(":")[2]] = t
+    for name, pair in by.items():
+        h = {th: bench_hash(t.out) for th, t in pair.items()}
+        for th, t in pair.items():
+            if t.code != 0 or h[th] is None:
+                bad.append(f"{name}@{th} exit {t.code}")
+            inv = parse_invariants(t.out)
+            if inv is None:
+                bad.append(f"{name}@{th} no invariants line")
+                continue
+            inv_checks += inv[0]
+            for n in inv[2]:
+                (known.add(n) if known_kind(n) else bad.append(f"{name} {n}"))
+        if len(set(h.values())) != 1:
+            bad.append(f"{name} hash 1 != 4 threads")
+        if (winner_line(pair["4"].out) or "").startswith("WINNER"):
+            fin += 1
+    fired = set()
+    for f in os.listdir(tmp):
+        if f.startswith("cov_") and f.endswith(".json"):
+            import json
+            fired |= {k for k, v in json.load(open(os.path.join(tmp, f))).get("counts", {}).items() if v}
+    detail = f"{len(by)} games x2 thr, {fin} won, {inv_checks} inv checks, {len(fired)} cov keys"
+    if known:
+        detail += f", known: {','.join(sorted(known))}"
+    return ("fail", "; ".join(bad[:3]), f"{len(bad)} bad") if bad else ("pass", detail, f"{fin} won")
+
+
+def eval_exit(tasks, must=None, detail_re=None):
+    t = tasks[-1]
+    if any(x.code != 0 for x in tasks) or (must and not re.search(must, t.out, re.M)):
+        tail = [l for l in t.out.strip().splitlines() if l.strip()][-1:] or ["no output"]
+        return "fail", f"exit {t.code}: {tail[0].strip()}", "fail"
+    m = re.search(detail_re, t.out, re.M) if detail_re else None
+    return "pass", (m.group(0) if m else "exit 0"), "ok"
+
+
+def make_lines(tmp, base, ref):
+    L = []
+    build = [Task("build", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "Rts.slnx"], est=60, weight=8),
+             Task("build-rel", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "-c", "Release",
+                                os.path.join("tools", "Rts.Bench")], deps=("build",), est=20, weight=8)]
+    for t in build:
+        t.deps = tuple(d for d in t.deps if d != "build" or t.name != "build")
+
+    def eval_build(ts):
+        errs = sum(int(x) for t in ts for x in re.findall(r"Errori:\s+(\d+)", t.out))
+        st = "pass" if all(t.code == 0 for t in ts) and errs == 0 else "fail"
+        first = re.search(r"^.*: error \w+:.*$", "".join(t.out for t in ts), re.M)
+        return st, (first.group(0)[-54:] if first else f"{errs} errors"), str(errs)
+    L.append(Line("build", TIERS, build, eval_build))
+    for t in build[1:]:
+        t.deps = ("build",)
+    classes = sim_test_classes()
+    fast_sh = [test_task(f"sim-fast{i}", "Rts.Sim.Tests", f, est=30) for i, f in enumerate(shard_filters(classes, 3, "Category!=slow"))]
+    L.append(Line("sim tests fast", ("fast",), fast_sh, eval_tests))
+    full_sh = [test_task(f"sim{i}", "Rts.Sim.Tests", f, est=60) for i, f in enumerate(shard_filters(classes, 4))]
+    L.append(Line("sim tests", ("merge", "nightly"), full_sh, eval_tests))
+    L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", est=15)], eval_tests))
+    L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
+
+    def eval_ref(ts):
+        w, h = winner_line(ts[0].out), bench_hash(ts[0].out)
+        ok = ts[0].code == 0 and w == ref["ai_winner"] and h == ref["ai_hash"]
+        return ("pass" if ok else "fail"), f"{w} {h}" + ("" if ok else f" (ref {ref['ai_hash']})"), str(h)
+    L.append(Line("reference match", TIERS, [Task("ref", bench("ai", "30", "256", "42", "hard,normal"), deps=("build-rel",), weight=4, est=5)], eval_ref))
+
+    def eval_bench(ts):
+        h = bench_hash(ts[0].out)
+        ok = ts[0].code == 0 and h == ref["bench_hash"]
+        avg = re.search(r"sim tick ms: avg ([\d.]+)|avg[ =]([\d.]+)", ts[0].out)
+        return ("pass" if ok else "fail"), f"hash {h}" + ("" if ok else f" != ref {ref['bench_hash']}"), str(h)
+    L.append(Line("bench hash", ("merge", "nightly"), [Task("bench", bench("2000", "300"), deps=("build-rel",), weight=8, est=3)], eval_bench))
+    soak = soak_tasks(tmp)
+    L.append(Line("soak", ("merge", "nightly"), soak, lambda ts: eval_soak(ts, tmp)))
+    for name in SOAK_REPLAYS:
+        L.append(Line(f"replay {name}", ("merge", "nightly"),
+                      [Task(f"replay:{name}", bench("replay", os.path.join(tmp, f"{name}.rtsreplay"), "4"), deps=(f"soak:{name}:4",), weight=4, est=4)],
+                      lambda ts: eval_exit(ts, r"^OK: replay in sync", r"\d+ hashes verified|re-simulated \d+ ticks")))
+    L.append(Line("mp save", ("merge", "nightly"), [Task("mp-save", bench("mp", "3", "600", "256", "1", "0", "save=300"), deps=("build-rel",), group="net", weight=4, est=5)],
+                  lambda ts: eval_exit(ts, r"^mp: OK")))
+    if os.path.exists(os.path.join(ROOT, "tools", "Rts.Bench", "Scenario.cs")):
+        L.append(Line("scenario all", ("merge", "nightly"), [Task("scenario", bench("scenario", "all"), deps=("build-rel",), weight=4, est=30)], eval_exit))
+    else:
+        L.append(Line("scenario all", ("merge", "nightly"), [], lambda ts: ("n/a", "not available until (A2) is on main", "n/a")))
+    L.append(Line("coverage gate", ("merge", "nightly"), [Task("coverage", bench("coverage", "standard", "--require"), deps=("build-rel",), weight=8, est=70)],
+                  lambda ts: eval_exit(ts, r"^GATE OK", r"all \d+ required keys")))
+    arch = [Task("arch", ["python3", "-I", os.path.join("tools", "arch", "arch.py"), "check"], est=5)]
+    L.append(Line("arch check", ("merge", "nightly"), arch, lambda ts: eval_exit(ts, None, r"^.*\bOK\b.*$")))
+    if base:
+        L.append(Line("arch review", ("merge",), [Task("arch-review", ["python3", "-I", os.path.join("tools", "arch", "arch.py"), "review", base], est=5)], eval_review))
+    nightly_lines(L, tmp)
+    return L
+
+
+def eval_review(ts):
+    t = ts[0]
+    nothing = re.findall(r"^\s*(\S+).*\bNOTHING\b", t.out, re.M)
+    if t.code != 0:
+        return "fail", f"exit {t.code}", "fail"
+    return "pass", (f"NOTHING: {' '.join(nothing)}" if nothing else "every changed area has docs or Arch: lines"), str(len(nothing))
+
+
+def load_ailab():
+    spec = importlib.util.spec_from_file_location("ailab_run", os.path.join(ROOT, "tools", "ai-lab", "run.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def eval_nvn(ts):
+    lab = load_ailab()
+    fin = errors = 0
+    lop = {"stalled": 0, "ended": 0}
+    wins, times = {}, []
+    for t in ts:
+        m = re.search(r"^WINNER: (.*?) \(\w+\) after (\d+):(\d+)", t.out, re.M)
+        if m:
+            fin += 1
+            wins[m.group(1)] = wins.get(m.group(1), 0) + 1
+            times.append(int(m.group(2)) + int(m.group(3)) / 60)
+        elif t.code != 0 or not re.search(r"^NO WINNER", t.out, re.M):
+            errors += 1
+        ls = lab.lopsided(t.out)
+        if ls:
+            lop[ls] += 1
+    share = " ".join(f"{k} {100 * v // max(fin, 1)}%" for k, v in sorted(wins.items()))
+    detail = f"fin {fin}/{len(ts)}, lop stalled {lop['stalled']}/{lop['stalled'] + lop['ended']}, {share}"
+    if times:
+        detail += f", mean {sum(times) / len(times):.0f}m"
+    return ("fail" if errors else "pass"), (f"{errors} errors; " if errors else "") + detail, f"{fin}/{len(ts)} lop {lop['stalled']}"
+
+
+def eval_fuzz(ts):
+    kinds, fails = {}, []
+    for t in ts:
+        c = classify_fuzz(t.code, t.out)
+        if c.startswith("fail:"):
+            fails.append(f"{t.name.split(':')[1]} {c[5:]}")
+        elif c.startswith("known:"):
+            for k in c[6:].split(","):
+                kinds[k] = kinds.get(k, 0) + 1
+    known = " ".join(f"{k} x{v}" for k, v in sorted(kinds.items()))
+    if fails:
+        return "fail", "; ".join(fails[:2]), f"{len(fails)} fail"
+    return "pass", f"{len(ts)} seeds, {len(ts) - sum(kinds.values())} clean" + (f", known: {known}" if known else ""), f"{sum(kinds.values())} known"
+
+
+def eval_flaky(ts):
+    fails = {}
+    for t in ts:
+        r = parse_dotnet_test(t.out)
+        if r is None:
+            fails["(no summary, exit %s)" % t.code] = fails.get("(no summary, exit %s)" % t.code, 0) + 1
+            continue
+        for n in r[3]:
+            fails[n] = fails.get(n, 0) + 1
+    if fails:
+        return "fail", "flaky: " + ", ".join(f"{n.split('.')[-1]} {c}/{len(ts)}" for n, c in sorted(fails.items())), f"{len(fails)} flaky"
+    return "pass", f"{len(ts)} runs, no test failed", "0 flaky"
+
+
+def eval_pack(ts, outdir):
+    if ts[0].code != 0:
+        return eval_exit(ts)
+    shipped = sorted(f for f in os.listdir(os.path.join(ROOT, "data", "maps")) if f.endswith(".rtsmap"))
+    diff = [f for f in shipped if not os.path.exists(os.path.join(outdir, f)) or
+            open(os.path.join(outdir, f), "rb").read() != open(os.path.join(ROOT, "data", "maps", f), "rb").read()]
+    return "pass", f"{len(shipped) - len(diff)}/{len(shipped)} equal to data/maps (open item, report only)", f"{len(diff)} differ"
+
+
+def nightly_lines(L, tmp):
+    N = ("nightly",)
+    specs = open(os.path.join(ROOT, "tools", "ai-lab", "specs", "nvn.txt")).read().split()
+    nvn = []
+    for s in specs:
+        preset, seed, diffs, players, size = s.split(":")[:5]
+        nvn.append(Task(f"nvn:{preset}{seed}", bench("ai", "45", size, seed, diffs, "1", players, preset), deps=("build-rel",), est=12))
+    L.append(Line("nvn matrix", N, nvn, eval_nvn))
+    fuzz = [Task(f"fuzz:{s}", bench("fuzz", str(s), "3000"), deps=("build-rel",), weight=2, est=8) for s in range(1, 51)]
+    L.append(Line("fuzz 50", N, fuzz, eval_fuzz))
+    for name, extra in (("mp rejoin", ["900", "256", "1", "0", "rejoin=300"]), ("mp late", ["600", "256", "0", "0", "late=1"]),
+                        ("mp obs", ["600", "256", "0", "0", "obs=1"])):
+        L.append(Line(name, N, [Task(name.replace(" ", "-"), bench("mp", "3", *extra), deps=("build-rel",), group="net", weight=4, est=15)],
+                      lambda ts: eval_exit(ts, r"^mp: OK")))
+    L.append(Line("net tests x5", N, [test_task(f"net{i}", "Rts.Net.Tests", group="net", est=60) for i in range(5)], eval_flaky))
+    L.append(Line("duelmatrix", N, [Task("duelmatrix", bench("duelmatrix", "uef", "cybran"), deps=("build-rel",), weight=8, est=10)],
+                  lambda ts: eval_exit(ts, r"B avg")))
+    pack = os.path.join(tmp, "pack")
+    L.append(Line("map pack", N, [Task("pack", bench("mapexport", "--pack", os.path.join("tools", "maps", "pack.txt"), pack), deps=("build-rel",), est=5)],
+                  lambda ts: eval_pack(ts, pack)))
+    L.append(Line("perf (A5)", N, [], lambda ts: ("n/a", "placeholder until (A5) perf tracking is on main", "n/a")))
+
+
+# ---------------------------------------------------------------- runner
+
+def run_tasks(tasks, jobs, cores, logdir, quiet=False):
+    """Runs the tasks in parallel processes (at most jobs, at most cores of weight, the longest estimate first)."""
+    byname = {t.name: t for t in tasks}
+    for t in tasks:
+        t.deps = tuple(d for d in t.deps if d in byname)
+    running = {}
+    while True:
+        for t in tasks:
+            if t.state == "wait" and any(byname[d].state in ("fail", "skip") for d in t.deps):
+                t.state, t.out = "skip", "skipped: a dependency failed"
+        ready = sorted((t for t in tasks if t.state == "wait" and all(byname[d].state == "pass" for d in t.deps)),
+                       key=lambda t: -t.est)
+        busy = {t.group for t in running.values() if t.group}
+        load = sum(t.weight for t in running.values())
+        for t in ready:
+            if len(running) >= jobs or (running and load + t.weight > cores) or (t.group and t.group in busy):
+                continue
+            path = os.path.join(logdir, re.sub(r"[^\w.-]", "_", t.name) + ".log")
+            t.outfile = open(path, "w+")
+            env = dict(os.environ, **(t.env or {}))
+            t.start = time.time()
+            t.proc = subprocess.Popen(t.cmd, cwd=ROOT, stdout=t.outfile, stderr=subprocess.STDOUT, env=env)
+            t.state = "run"
+            running[t.name] = t
+            load += t.weight
+            if t.group:
+                busy.add(t.group)
+        if not running:
+            if any(t.state == "wait" for t in tasks):
+                for t in tasks:
+                    if t.state == "wait":
+                        t.state, t.out = "skip", "skipped: unmet dependency"
+            return
+        time.sleep(0.2)
+        for name, t in list(running.items()):
+            code = t.proc.poll()
+            if code is None and time.time() - t.start > t.timeout:
+                t.proc.kill()
+                code = t.proc.wait()
+                t.outfile.write(f"\nTIMEOUT after {t.timeout} s\n")
+            if code is None:
+                continue
+            t.wall, t.code = time.time() - t.start, code
+            t.outfile.flush()
+            t.outfile.seek(0)
+            t.out = t.outfile.read()
+            t.outfile.close()
+            t.state = "pass" if code == 0 else "fail"
+            del running[name]
+            if not quiet:
+                print(f"  [{time.strftime('%H:%M:%S')}] {t.name}: exit {code}, {t.wall:.0f} s", flush=True)
+
+
+def git(*args):
+    try:
+        return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return "?"
+
+
+def main(argv):
+    opts = {"--base": None, "--jobs": "6", "--only": None, "--log": None, "--summary-file": None, "--cores": str(os.cpu_count() or 8)}
+    flags = set()
+    pos = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in opts:
+            opts[a] = argv[i + 1]
+            i += 2
+            continue
+        if a in ("--record", "--list", "--no-build", "--quiet"):
+            flags.add(a)
+        elif a.startswith("-"):
+            raise SystemExit(__doc__)
+        else:
+            pos.append(a)
+        i += 1
+    if len(pos) != 1 or pos[0] not in TIERS:
+        raise SystemExit(__doc__)
+    tier = pos[0]
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    logdir = opts["--log"] or os.path.join(ROOT, ".claude", "test-runs", f"{tier}-{stamp}")
+    os.makedirs(logdir, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix=f"rts-check-{tier}-")
+    base = opts["--base"] or ("main" if tier == "merge" else None)
+    lines = select_lines(make_lines(tmp, base, read_reference()), tier, opts["--only"])
+    if "--no-build" in flags:
+        lines = [ln for ln in lines if ln.name != "build"]
+    if "--list" in flags:
+        for ln in lines:
+            print(f"{ln.name:16s} {len(ln.tasks):3d} tasks  e.g. {' '.join(ln.tasks[0].cmd)[:90] if ln.tasks else '-'}")
+        return 0
+    tasks = [t for ln in lines for t in ln.tasks]
+    if "--no-build" in flags:
+        for t in tasks:
+            t.deps = tuple(d for d in t.deps if d not in ("build", "build-rel"))
+    t0 = time.time()
+    head = (f"check.py {tier}  {time.strftime('%Y-%m-%d %H:%M')}  HEAD {git('rev-parse', '--short', 'HEAD')}"
+            + (f" ({git('rev-list', '--count', base + '..HEAD')} commits over {base})" if base else "")
+            + f"  jobs {opts['--jobs']}  logs {os.path.relpath(logdir, ROOT)}")
+    if "--quiet" not in flags:
+        print(head, flush=True)
+    run_tasks(tasks, int(opts["--jobs"]), int(opts["--cores"]), logdir, "--quiet" in flags)
+    results = []
+    for ln in lines:
+        if ln.tasks and any(t.state == "skip" for t in ln.tasks):
+            results.append((ln.name, "fail", 0.0, "skipped: " + next(t.name for t in ln.tasks if t.state == "skip") + " (dependency failed)", "skip"))
+            continue
+        try:
+            st, detail, val = ln.evaluate(ln.tasks)
+        except Exception as e:  # a broken evaluator is a failed line, never a crash of the summary
+            st, detail, val = "fail", f"evaluate: {type(e).__name__}: {e}", "error"
+        wall = (max(t.start + t.wall for t in ln.tasks) - min(t.start for t in ln.tasks)) if ln.tasks else 0.0
+        results.append((ln.name, st, wall, detail, val))
+    last = parse_last(open(LAST).read()) if os.path.exists(LAST) else {}
+    text = summarize(tier, results, last, head) + f"\nwall {fmt_wall(time.time() - t0)}"
+    print(text)
+    open(os.path.join(logdir, "summary.txt"), "w").write(text + "\n")
+    if opts["--summary-file"]:
+        open(opts["--summary-file"], "w").write(text + "\n")
+    if "--record" in flags:
+        for name, st, wall, _, val in results:
+            last[(tier, name)] = (st, wall, val)
+        os.makedirs(os.path.dirname(LAST), exist_ok=True)
+        open(LAST, "w").write(format_last(last, "# check.py: the last recorded run of each tier (tier, line, result, wall s, value); "
+                                                "rewritten by --record. Docs: DEV_GUIDE \"Tests\"."))
+    return 1 if any(r[1] == "fail" for r in results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

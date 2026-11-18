@@ -1,0 +1,95 @@
+"""Unit tests of the pure parts of check.py (summary, deltas, line selection, parsers, shards).
+Run: python3 -I -m unittest discover -s tools/test -p 'test_*.py' (also the [Fact] CheckPyTests of the sim suite)."""
+import importlib.util
+import os
+import unittest
+
+_spec = importlib.util.spec_from_file_location("check", os.path.join(os.path.dirname(os.path.abspath(__file__)), "check.py"))
+check = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check)
+
+
+class SelectTests(unittest.TestCase):
+    def lines(self):
+        return [check.Line("build", check.TIERS, [], None), check.Line("sim tests", ("merge",), [], None),
+                check.Line("soak", ("merge", "nightly"), [], None), check.Line("fuzz 50", ("nightly",), [], None)]
+
+    def test_tier_filters_lines(self):
+        self.assertEqual([l.name for l in check.select_lines(self.lines(), "merge")], ["build", "sim tests", "soak"])
+
+    def test_only_keeps_build_and_patterns(self):
+        self.assertEqual([l.name for l in check.select_lines(self.lines(), "nightly", "fu*")], ["build", "fuzz 50"])
+
+    def test_only_unknown_name_stops(self):
+        with self.assertRaises(SystemExit):
+            check.select_lines(self.lines(), "merge", "fuzz 50")
+
+
+class ParseTests(unittest.TestCase):
+    def test_dotnet_summary_and_failed_names(self):
+        out = ("  Non superato Rts.Sim.Tests.AiTests.Foo [12 ms]\n"
+               "Non superato! - Non superati:     1. Superati:   744. Ignorati:     0. Totale:   745. Durata: 3 m")
+        self.assertEqual(check.parse_dotnet_test(out), (744, 1, 745, ["Rts.Sim.Tests.AiTests.Foo"]))
+        self.assertIsNone(check.parse_dotnet_test("build failed"))
+
+    def test_invariants_line(self):
+        out = "invariants: 192 checks, 2 failed (overlap.ships, nan.pos); expected failures: x"
+        self.assertEqual(check.parse_invariants(out), (192, 2, ["overlap.ships", "nan.pos"]))
+        self.assertEqual(check.parse_invariants("invariants: 10 checks, 0 failed"), (10, 0, []))
+
+    def test_fuzz_classes(self):
+        self.assertEqual(check.classify_fuzz(0, "OK: no crash, invariant or hash failure"), "ok")
+        known = "FAILED at tick 900: invariant overlap.ships x2: a; unit.layer.cell x1: b"
+        self.assertEqual(check.classify_fuzz(1, known), "known:overlap.ships,unit.layer.cell")
+        self.assertEqual(check.classify_fuzz(1, "FAILED at tick 9: invariant unit.nan x1: c"), "fail:invariant unit.nan")
+        self.assertEqual(check.classify_fuzz(1, "FAILED at tick 9: crash NullReferenceException: x"), "fail:crash NullReferenceException")
+        self.assertTrue(check.classify_fuzz(1, "FAILED at tick 9: save/load: the loaded state has another hash").startswith("fail:save/load"))
+        self.assertTrue(check.classify_fuzz(134, "Unhandled exception").startswith("fail:"))
+
+    def test_hash_and_winner(self):
+        out = "WINNER: Player (Hard) after 16:01 game time\nsim tick ms: avg 1; wall 2s, hash 61AE673CA9D40932"
+        self.assertEqual(check.bench_hash(out), "61AE673CA9D40932")
+        self.assertEqual(check.bench_hash("total 0.9s, hash=8D1F3FF9B803937D"), "8D1F3FF9B803937D")
+        self.assertEqual(check.winner_line(out), "WINNER: Player (Hard) after 16:01")
+
+
+class ShardTests(unittest.TestCase):
+    def test_shards_cover_every_class_once_and_balance(self):
+        classes = {"A": 30, "B": 10, "C": 10, "D": 5, "E": 5, "F": 1}
+        parts = check.shard_classes(classes, 3)
+        self.assertEqual(sorted(c for p in parts for c in p), sorted(classes))
+        self.assertEqual(parts[0], ["A"])
+
+    def test_last_filter_is_the_complement(self):
+        f = check.shard_filters({"A": 3, "B": 2, "C": 1}, 2, "Category!=slow")
+        self.assertEqual(f[0], "Category!=slow&(FullyQualifiedName~.A.)")
+        self.assertEqual(f[1], "Category!=slow&FullyQualifiedName!~.A.")
+        self.assertEqual(check.shard_filters({"A": 1}, 1), [""])
+
+
+class SummaryTests(unittest.TestCase):
+    def test_last_round_trip(self):
+        rows = {("merge", "soak"): ("pass", 120.0, "9 won"), ("fast", "build"): ("pass", 16.0, "0")}
+        text = check.format_last(rows, "# head")
+        self.assertTrue(text.splitlines()[1].startswith("fast\tbuild"))
+        self.assertEqual(check.parse_last(text), rows)
+
+    def test_deltas(self):
+        self.assertEqual(check.delta(("pass", 10, "1"), None), "new")
+        self.assertEqual(check.delta(("fail", 10, "1"), ("pass", 10, "1")), "pass -> fail")
+        self.assertEqual(check.delta(("pass", 10, "746"), ("pass", 10, "745")), "745 -> 746")
+        self.assertEqual(check.delta(("pass", 100, "1"), ("pass", 60, "1")), "+40s")
+        self.assertEqual(check.delta(("pass", 62, "1"), ("pass", 60, "1")), "=")
+
+    def test_summary_shape(self):
+        res = [("build", "pass", 16, "0 errors", "0"), ("soak", "fail", 130, "x hash 1 != 4 threads", "1 bad"),
+               ("scenario all", "n/a", 0, "not available", "n/a")]
+        text = check.summarize("merge", res, {("merge", "build"): ("pass", 15.0, "0")}, "head")
+        lines = text.splitlines()
+        self.assertEqual(len(lines), 2 + len(res) + 1)
+        self.assertIn("FAIL", lines[3])
+        self.assertTrue(lines[-1].startswith("merge: 1 pass, 1 fail, 1 n/a -- FAILED: soak"))
+
+
+if __name__ == "__main__":
+    unittest.main()
