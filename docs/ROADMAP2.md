@@ -110,7 +110,7 @@ The owner sees: glowing fire and lasers, a designed HUD with faction colours, an
 ### Wave 14 — Ground, materials, first rules
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
-| E13 Durable saves, instant seek | M | S | Saves embed their terrain and survive generator changes; replay seek back ≤ 0.3 s, play at 64×; the migration report shown on load | — |
+| E13 Durable saves, instant seek ✅ 2026-11-18 (68dceb6) | M | S | Saves embed their terrain and survive generator changes; replay seek back ≤ 0.3 s, play at 64×; the migration report shown on load | — |
 | E12 Desync tooling, cross-OS proof | S | S | A desync names the system and the first differing field; the Windows golden run; an 8-player one-hour soak | — |
 | E1 Scale probe, 2048 maps | S | S | `Rts.Bench -- scale`: memory and time per structure at 1024 / 2048 / 4096; generator, map files and setup accept 2048 and 4096 | — |
 | M1 Economy rules completion | M | S | Assisting a silo speeds it up, the full adjacency table, energy from reclaimed units; launches carry their kind | A1 |

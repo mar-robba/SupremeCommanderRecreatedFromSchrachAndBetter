@@ -2345,6 +2345,55 @@ A2 scenario), given to the agents with the rules block `.claude/prompts/rules-wa
 Pairs: E13 ∥ V2, E12 ∥ V3, E1 ∥ M1, M3 beside any client agent. Module agents on Opus 5.5 effort xhigh, cap 200k
 (CHECKPOINT 165k), one module per chain of agents, at most 2 agents at a time.
 
+### (E13) Durable saves and instant seek — report (merged 2026-11-18, 68dceb6)
+Three agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k), 497 lines added in src / tests / tools: agent 1
+(13:39-13:47, 52 calls) the baseline, the plan and the core of the container v3, CHECKPOINT at 156k after a 146k
+reading phase; agent 2 (13:48-14:07, 81 calls) the rest of step 2, step 3 and the core of step 4, CHECKPOINT at 156k;
+agent 3 (14:08-14:21, 62 calls, 117k) the seek tests, the 64× screenshot, the docs and the finish.
+
+**What works.** Saves of generated maps (also multiplayer saves) carry the terrain as `MapFile` bytes, lossless
+(generated heights as exact float bits), and load it instead of regenerating, so a change of the generator no longer
+breaks saves; container v3 with a v2 → v3 migration step (v2 saves of generated maps still regenerate). Saves on map
+files keep naming the file and refuse a changed one (the map pack is fixed data with a content hash; map.md). A
+player rejoining a multiplayer game on a generated map rebuilds it (the host no longer sends the terrain).
+`SaveRenames.Blueprints` migrates a renamed blueprint id (variants `old+X` follow their base);
+`LoadedGame.ChangeReport()` lists renames and dropped / defaulted fields, and the client shows them in a "Loaded from
+another version" message box (Continue / Back). Replays: a shadow `ReplayPlayer` on a worker thread
+(`Persistence/ReplayCheckpoints.cs`) stores a checkpoint every 100 ticks within 256 MB (over it, every second one of
+the oldest is dropped); the viewed player never captures; a backward seek, or a forward one more than 200 ticks
+ahead, = the nearest checkpoint + ≤ 99 ticks; speeds 0.5× to 64×, the HUD shows the real rate. Try it:
+`dotnet run --project src/Rts.Client -- --replay FILE --replay-speed 64 [--seek TICK]` (new flag, in CLAUDE.md);
+screenshot `e13_replay64.png` (x64, "real x64.1").
+
+| savebench | main | E13 |
+|---|---|---|
+| 512 map: file size | 1,231 KB | 1,892 KB |
+| 512 map: load cold / warm | 557 / 170 ms | 379 / 116 ms |
+| 512 map: encode cold / warm | 87 / 70 ms | 140 / 75 ms |
+| 1024 map: file size | 2,308 KB | 4,314 KB |
+| 1024 map: load cold / warm | 840 / 250 ms | 520 / 185 ms |
+| 1024 map: encode cold / warm | 159 / 119 ms | 585 / 133 ms (off the sim thread, cached per terrain) |
+
+**Tests:** sim 777 → 783 (`Version2SavesLoadAndContinueIdentically`, `SavesOfGeneratedMapsSurviveAGeneratorChange`,
+the renamed-blueprint test, ring seek tests: 300 ticks in the default suite, 700 ticks on the rich world and the
+40-minute one marked `slow`: 10 random backward seeks, slowest 169-187 ms of the 300 ms budget, same hash as a straight
+run); client 441, net 50. **Shared files:** CLAUDE.md (1 line), `NetGame.Rejoin.cs` (1 line), `ClientOptions.cs` /
+`ClientOptions.Parse.cs` (the flag). No sim mechanic, so no coverage key (section 8). Recoil LoadSave not used.
+
+**Known issues, follow-ups:** the 40-minute seek test takes about 65 s (target 60) and the merge tier's sim line grew
+from 2:00 to 3:22 (A7 "suite under 3 minutes" should look at it); an open replay keeps one more core busy at low
+priority; the migration message box is restyled by track I (I8). **Design errors found:** (1) saves named a
+generated map only by its settings and regenerated it on load, so every generator change broke old saves: fixed by
+embedding the terrain (b6cc44d); (2) the replay viewer captured its checkpoints on the thread that steps the replay,
+and forward seeks never used them: fixed by the shadow player and the ring seeks (ec7899f, 71ba7b5). **Handoff
+review** (agent 3): agent 2's note was accurate; its open risk (the 40-minute test) was the way the test was written,
+solved with a light world.
+
+**Merge checks on main (orchestrator, 68dceb6):** `merge-check.sh` (= `check.py merge`): 14 pass, 0 fail, 0 n/a in
+3:29; 783 sim + 441 client + 50 net tests green; AI match "WINNER: Player (Hard) after 16:01", hash
+61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage gate all 61
+required keys. `arch.py review`: 3 areas (client, multiplayer, persistence), each with docs changed or an `Arch:` line.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

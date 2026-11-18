@@ -555,6 +555,23 @@ e ogni scopo.
 - Soluzione: la chiave passa in ~tools/coverage/ignored.txt~ con il motivo (48ac659). Lezione: una lista di cose
   "che devono accadere" si controlla anche al contrario: per ogni voce, il codice che la produce esiste?
 
+** Il salvataggio che dipende dal generatore
+- Errore: (E13) un salvataggio su una mappa generata conteneva solo le impostazioni della mappa (dimensione, seme,
+  preset) e al caricamento la rigenerava: bastava cambiare il generatore, come faranno i moduli delle mappe del
+  secondo piano, perché tutti i salvataggi vecchi si aprissero su un terreno diverso.
+- Soluzione: il salvataggio contiene il terreno stesso, nella codifica dei file di mappa e senza perdita (b6cc44d);
+  i salvataggi vecchi lo rigenerano ancora. Lezione: un salvataggio contiene i dati, non la ricetta per rifarli; una
+  ricetta vale solo finché il codice che la esegue non cambia.
+
+** Il lavoro pesante sul filo sbagliato
+- Errore: (E13) il visore dei replay salvava i suoi punti di ripresa sullo stesso filo di calcolo che fa avanzare il
+  replay, quindi ogni punto costava un'esitazione; e la ricerca in avanti non li usava mai, rifacendo ogni volta
+  tutti i tick.
+- Soluzione: un secondo giocatore di replay "ombra" corre avanti su un filo suo e salva i punti, il giocatore visto
+  non salva mai; la ricerca in avanti salta al punto più vicino quando è più di 200 tick avanti (ec7899f, 71ba7b5).
+  Lezione: un lavoro che si può fare in anticipo si fa su un filo a parte, e una cache si controlla da tutti i
+  percorsi che potrebbero usarla, non solo da quello per cui è nata.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

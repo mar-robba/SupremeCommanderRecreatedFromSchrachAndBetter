@@ -26,7 +26,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete** |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
@@ -53,9 +53,11 @@ coverage and gate merged 2026-11-17 12:56** (9609a9e), **(I5) look of the interf
 commands), **(A4) test tiers merged 2026-11-18 03:15** (659702f; `tools/test/check.py fast / merge / nightly`, now the
 merge gate), **(A2) scenario players merged 2026-11-18 13:25** (a2144b7; `data/scenarios/`, bench `scenario all`,
 client `--scenario`): **wave 13 is complete**; none changed a sim value or a reference hash.
+Wave 14: **(E13) durable saves and instant seek merged 2026-11-18 14:22** (68dceb6; terrain in saves, container v3,
+blueprint renames, migration report, replay checkpoint ring, `--replay-speed` up to 64x).
 Outside the plan: the owner's session "the Fatboy as a piece of art" (HISTORY "Owner sessions") merged 2026-11-17
 20:44 (20a4668; client only: low-detail Fatboy, unit detail textures, model studio).
-Tests: 777 sim + 441 client + 50 net.
+Tests: 783 sim + 441 client + 50 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **61AE673CA9D40932** (same game as before 12b-2, whose new blueprints changed only the hash: 0100D364481BE53A; same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -79,27 +81,31 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-18 13:20, orchestrator session af4bed77 on Opus 5.5, `~/.claude`). The owner: "continua".
-Window fresh (`windows.py 2026-11-18T06:40`: 1.3 $ at 13:11, no other session active since 03:50).
-- **(A2) agent 5** (`w13a2-af4b-r5`) finished 13:21 (103k, 9 minutes); **A2 merged 13:25 (a2144b7) and verified**:
-  `merge-check.sh` 14 pass, 0 fail, 0 n/a in 2:36 (`scenario all` on for the first time), 777 sim tests, reference
-  values unchanged; HISTORY report, two LESSONS entries, fragmentation row, `purposes.json` 2,376 lines, ROADMAP2
-  wave 13 row and a "measured at the closing of wave 13" note under section 9. Worktree and branch removed.
-- **Wave 13 is complete.** Its closing (ROADMAP2 section 15): `check.py merge` green (above), the first nightly tier
-  `check.py nightly --record`, LESSONS "Costi" brought up to date (due after wave 13). No contact sheet yet: it starts
-  with V13's first pass in wave 15.
-- **Nightly tier** 13:27 (`check.py nightly --record`, 8070f80): 20 pass, 0 fail, 1 n/a (perf until A5) in 8:01.
-- **LESSONS "Costi" up to date** (04ea062, photo 13:40): the first Costi agent read to 193k without writing and was
-  stopped (it left the numbers and part 1); a second agent wrote part 2 at 124k. Lesson for the next Costi brief:
-  give the agent a frozen ledger copy and the old chapter by ranges, and split numbers / text from the start.
-- **Running** (14:08): **(E13) agent 3** = the finish (`w14e13-af4b-r3`, prompt `.claude/prompts/14-E13-agent3-sent.md`,
-  in the worktree `.claude/worktrees/agent-a8a4a0a6bd976a98a`, branch `worktree-agent-a8a4a0a6bd976a98a`). Agent 1
-  CHECKPOINTed at 156k (146k of reading), agent 2 at 156k: steps 1-3 green, step 4 WIP ec7899f. Only one agent runs
-  because of the window margin (20,3 $ at 14:07 of about 31 $); **(V2) agent 1 waits for the next window** (from about
-  18:10; prompt `14-V2.md`, fill `<TAG>`, `<WHO>`, `<REF>` as in `14-E13-sent.md`). **Wave 14 started**: rules `rules-wave14.md` (pair E13 ∥ V2), prompts
-  `14-E13.md`, `14-V2.md` (fill `<TAG>`, `<WHO>`, `<REF>` as in `14-E13-sent.md`); purposes registered. **Next**: (V2)
-  agent 1 when the Costi agent is done (at most 2 agents); the owner's 10 % margin of the window (from the 03:05
-  instruction) is kept: window from about 13:10, 90 % ≈ 31 $ (`windows.py 2026-11-18T13:10`).
+**ON RESUME** (2026-11-18 14:35, orchestrator session af4bed77 on Opus 5.5, `~/.claude`; the owner then ran
+`/clear`). **Nothing is running.** The owner keeps a 10 % margin of each 5-hour window (instruction of 03:05, kept
+since): stop agents at about 31 $ of a window (`python3 -I tools/token-ledger/windows.py <window start ISO>`; this
+window started at about 13:10, so it resets at about 18:10; 23 $ used at 14:21).
+- Done in this session: **(A2) merged 13:25 (a2144b7)**, **wave 13 complete** (nightly tier 20 pass / 0 fail
+  recorded 8070f80; LESSONS "Costi" brought up to date 04ea062, next due after wave 16); **wave 14 started**:
+  **(E13) durable saves + instant seek merged 14:22 (68dceb6)**, merge gate 14 pass in 3:29, 783 sim tests, reference
+  values unchanged; HISTORY report, two LESSONS entries, fragmentation row, `purposes.json` 497 lines, ROADMAP2 row.
+- **Next: (V2) terrain strata, agent 1**, in a fresh window (or now if the window has room: one agent's run costs
+  about 5-8 $): prompt `.claude/prompts/14-V2.md`; fill `<TAG>` (e.g. `w14v2-<session>-r1`), `<WHO>` and `<REF>` as
+  in `.claude/prompts/14-E13-sent.md` (`<REF>`: the reference values below, tests **783 sim** + 441 client + 50 net,
+  wave 14 E13 merged 68dceb6); save it as `14-V2-sent.md`; Agent call `model: "opus"`, `effort: "xhigh"`,
+  `isolation: "worktree"`, description `[Strati del terreno (V2)] module agent 1`; tag it with `ledger.py tag`;
+  watcher `agent_ctx.py --watch 170000`. Its pair partner in `rules-wave14.md` is E13 (merged): a second agent may run
+  beside it: **(E12) desync tooling** (pair E12 ∥ V3 in ROADMAP2; E12 is sim lane, no file overlap with V2): its brief
+  is still to write (`docs/roadmap2/track-E-engine.md` lines 359-376, like `14-E13.md`), with `rules-wave14.md`'s pair
+  paragraph updated (V2 ∥ E12), purposes `aree` / `onde` registered first.
+- Wave 14 after that: E12 ∥ V3, E1 ∥ M1, M3 beside a client agent (ROADMAP2 "Wave 14"). From this wave, ROADMAP2
+  section 8 rule 1: a module that adds or changes a sim mechanic adds its coverage keys and one A2 scenario.
+- Brief lesson of this session: E13's agent 1 spent 146k on reading (whole `persistence.md` plus code); each
+  successor was told "read the note and only the ranges it names". New briefs: name line ranges, not whole area
+  files, and expect a module of about 500 lines to need one agent if its reading list is short.
+- Open follow-ups: the merge tier's sim line is now 3:22 (E13's 40-minute seek test, 65 s: for A7); map pack 0/10
+  regenerate equal; `KNOWN_INVARIANTS` (`overlap.ships`, `unit.layer.cell`) in `check.py`; `windows.py` does not read
+  `~/.claude-nemcla` (6 limits there were missed, LESSONS "Costi").
 
 **ON RESUME** (2026-11-18 03:25, orchestrator session aba7f8da on Opus 5.5, `~/.claude`). The owner said "continua"
 at 03:05 and then "leave only 10 % of the 5-hour window" (`/usage` 70 % at about 03:07, window reset 06:40; measured
