@@ -51,9 +51,9 @@ public sealed class PerfOverlay
         cpu /= _n;
         string s = $"frame {avg:F1} ms ({1000f / MathF.Max(0.01f, avg):F0} fps, max {max:F1})  cpu {cpu:F1} ms  |  units drawn {units.DrawnUnits}  draws {units.DrawCalls}  |  particles {fx.ParticleCount}  proj {fx.ProjectileCount}  terrain {TerrainRenderer.TrianglesDrawn / 1000}k tris";
         int sw = Raylib.GetScreenWidth();
-        int w = Raylib.MeasureText(s, 14);
+        int w = (int)MathF.Ceiling(UI.Ui.Measure(s, 13));
         Raylib.DrawRectangle(sw - w - 16, y, w + 12, 20, new Color(15, 20, 28, 170));
-        Raylib.DrawText(s, sw - w - 10, y + 3, 14, avg > 20f ? new Color(255, 170, 90, 255) : new Color(170, 230, 170, 255));
+        UI.Ui.Text(s, sw - w - 10, y + 3, 13, avg > 20f ? new Color(255, 170, 90, 255) : new Color(170, 230, 170, 255));
     }
 
     public string Summary() =>

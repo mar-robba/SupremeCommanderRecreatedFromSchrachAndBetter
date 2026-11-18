@@ -58,7 +58,8 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   multiplayer, where leaving `NetInGameScreen` would stall the lockstep turns). `AppSettings` fields: `Shadows`,
   `ParticleQuality` (0..2 → 0.35/0.65/1), `TerrainDetail` (-1 auto, 0..3 forced LOD), `VSync`, `FpsCap` (0/30/60/120/144),
   `UiScale` (0.8..1.5), `EdgeScroll`, `PanSpeed`/`ZoomSpeed` (0.5..2), `Autosave` (read by the autosave), (V1) `PostFxQuality` (0 Low ..
-  3 Ultra, default 2) and `RenderScale` (0 = the preset's), applied as `PostFx` switches (rendering.md "Frame pipeline"). `LoadFrom`
+  3 Ultra, default 2) and `RenderScale` (0 = the preset's), applied as `PostFx` switches (rendering.md "Frame pipeline"), (I5)
+  `HudLayout` / `HudCentreBand` / `HudHide` / `TeamPalette` (input-ui.md "Interface look"). `LoadFrom`
   clamps (`Normalize`); missing fields = defaults = the behavior before the settings existed. `Menus/GraphicsSettings`
   (`Init` after InitWindow, `Apply` on every change, all live) writes static switches read by the renderers:
   `ShadowMap.Enabled` (skips the unit depth pass, `shadowOn = 0`), `ParticleSystem.Quality` (folded into `Lod`),

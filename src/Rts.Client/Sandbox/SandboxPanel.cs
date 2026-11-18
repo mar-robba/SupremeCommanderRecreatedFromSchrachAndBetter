@@ -46,18 +46,10 @@ public sealed partial class SandboxPanel
     public bool SearchFocused => Visible && _search.Focused;
     public void UnfocusSearch() => _search.Focused = false;
 
-    /// <summary>Panel rectangle: right side, from under the perf overlay row (F8) down to a margin above the HUD's bottom
-    /// row (minimap, unit info, orders and build panels: 172 px + margins, only while a unit is selected does it reach the
-    /// bottom-right corner). The Units and Groups tabs use the free height down to the screen bottom when nothing is
-    /// selected; the Tools tab (fixed rows) and a selection keep the panel above the HUD row.</summary>
-    private void Layout()
-    {
-        float w = Ui.P(290);
-        float top = Ui.P(58);
-        bool tall = Tab != SandboxPanelTab.Tools && _c.SelectedCount() == 0;
-        float bottom = tall ? Ui.Sh - Ui.P(8) : Ui.Sh - Ui.P(184);
-        Rect = Ui.R(Ui.Sw - w - Ui.P(4), top, w, MathF.Max(Ui.P(200), bottom - top));
-    }
+    /// <summary>Panel rectangle from the HUD layout (<see cref="UiLayout"/>, I5): right side, from under the perf overlay
+    /// row (F8) down to above the HUD's bottom row and the enhancement strip slot, whether or not anything is selected,
+    /// so its height never changes with the selection.</summary>
+    private void Layout() => Rect = UiLayout.Compute(Hud.HudInput(false, 0, EnhancementPanel.Height)).Sandbox;
 
     public bool MouseOver()
     {

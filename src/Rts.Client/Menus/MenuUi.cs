@@ -11,7 +11,7 @@ namespace Rts.Client.Menus;
 /// </summary>
 public static class MenuUi
 {
-    public static readonly Color PrimaryTint = new(38, 88, 146, 255);
+    public static Color PrimaryTint => UiSkin.Current.Primary; // (I5) skin
     public static readonly Color DangerTint = new(110, 42, 38, 255);
     private static int _activeSlider = -1;
     private static int _focusedField = -1;
@@ -40,10 +40,14 @@ public static class MenuUi
     public static bool MenuEntry(Rectangle r, string label, string? hint = null, bool enabled = true)
     {
         bool hover = enabled && Ui.Hover(r);
-        var bg = hover ? new Color(40, 62, 88, 220) : new Color(14, 20, 28, 170);
+        // (I5) colours from the faction skin (UI/UiSkin.cs); a chamfered right end like the panel frames.
+        var bg = hover ? ColorUtil.WithAlpha(ColorUtil.Lerp(UiSkin.Current.Button, Ui.Accent, 0.18f), 220) : ColorUtil.WithAlpha(Ui.PanelBg, 170);
         Raylib.DrawRectangleRec(r, bg);
         Raylib.DrawRectangle((int)r.X, (int)r.Y, (int)Ui.P(hover ? 5 : 3), (int)r.Height, hover ? Ui.Accent : Ui.PanelBorder);
-        Raylib.DrawRectangleLinesEx(r, 1, hover ? new Color(120, 170, 220, 200) : new Color(60, 78, 98, 200));
+        Raylib.DrawRectangleLinesEx(r, 1, ColorUtil.WithAlpha(hover ? Ui.PanelEdge : Ui.PanelBorder, 200));
+        float n = Ui.P(8);
+        Raylib.DrawTriangle(new Vector2(r.X + r.Width - n, r.Y + r.Height), new Vector2(r.X + r.Width, r.Y + r.Height),
+            new Vector2(r.X + r.Width, r.Y + r.Height - n), hover ? Ui.Accent : Ui.PanelEdge);
         int fs = Ui.F(19);
         Ui.Text(label.ToUpperInvariant(), r.X + Ui.P(18), r.Y + (r.Height - fs) * 0.5f - (hint != null ? Ui.P(6) : 1), fs, enabled ? Ui.TextColor : Ui.TextFaint, true);
         if (hint != null) Ui.Text(hint, r.X + Ui.P(18), r.Y + r.Height * 0.5f + Ui.P(5), Ui.F(11), Ui.TextDim);

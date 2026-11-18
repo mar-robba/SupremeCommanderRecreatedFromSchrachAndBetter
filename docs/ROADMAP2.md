@@ -102,7 +102,7 @@ Lanes: **S** = sim lane (sim, tools, data, net), **C** = client lane. "Needs" = 
 | A3 Fuzz player and invariants | M | S | A player sending random valid and invalid commands of every type; an invariant checker for fuzz, soak and AI matches | A1 |
 | A2 Scenario players | M | S | One scenario file = a sim regression test, a bench check and a screenshot scene | A1 |
 | A4 Test tiers | S | S | `tools/test/check.py fast | merge | nightly`: the merge checks done by hand today become one command | A1, A3 (placeholders allowed) |
-| I5 Look of the interface ▶ 2026-11-17 | M | C | One font, sharp text at every scale, one panel style, UEF and Cybran skins, colour-blind-safe team colours, layouts proven at four resolutions | V1 (shader files) |
+| I5 Look of the interface ✅ 2026-11-17 (abec97e) | M | C | One font, sharp text at every scale, one panel style, UEF and Cybran skins, colour-blind-safe team colours, layouts proven at four resolutions | V1 (shader files) |
 
 Pairs: E14 ∥ U2, then A1 ∥ V1, A3 ∥ I5, A2 ∥ A4. Never together: V1 and I5; anything with E14.
 The owner sees: glowing fire and lasers, a designed HUD with faction colours, and one command that says "green".

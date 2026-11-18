@@ -99,9 +99,11 @@ public sealed partial class GameSession : IDisposable
         {
             Db = db, Terrain = terrain, Runner = Runner, Snapshots = _interp, Camera = _camera,
             TerrainRenderer = _terrainR, Feedback = new FeedbackMarkers(), LocalArmy = localArmy,
-            ArmyColors = sim.World.Armies.Select(a => ColorUtil.FromRgba(a.Color)).ToArray(),
+            LobbyArmyColors = sim.World.Armies.Select(a => ColorUtil.FromRgba(a.Color)).ToArray(), // (I5) ArmyColors via the team palette
             ReadOnly = replay != null,
         };
+        Ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette);
+        UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin
         // Fog of war: the runner filters snapshots for the local (human) army; --nofog / F7 reveal all.
         _fog = new FogRenderer(Ctx, !opt.NoFog && sim.World.Options.Fog != FogMode.None); // (6b) fog option None = no fog
         Ctx.Fog = _fog;

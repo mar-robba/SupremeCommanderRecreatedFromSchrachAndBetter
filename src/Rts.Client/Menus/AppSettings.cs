@@ -69,6 +69,14 @@ public sealed class AppSettings
     public int PostFxQuality { get; set; } = 2;
     /// <summary>(V1) Render scale 0.5..1 of the 3D scene; 0 = the preset's.</summary>
     public float RenderScale { get; set; }
+    /// <summary>(I5) HUD arrangement, a <see cref="UI.HudLayout"/> value (UI/UiLayout.cs).</summary>
+    public int HudLayout { get; set; }
+    /// <summary>(I5) On screens wider than 16:9 keep the HUD in a centred 16:9 band.</summary>
+    public bool HudCentreBand { get; set; }
+    /// <summary>(I5) Hidden HUD panels, <see cref="UI.HudHide"/> flags.</summary>
+    public int HudHide { get; set; }
+    /// <summary>(I5) Team colours: <see cref="UI.TeamPalette.Lobby"/> (0) or <see cref="UI.TeamPalette.ColourBlind"/> (1).</summary>
+    public int TeamPalette { get; set; }
 
     /// <summary>The settings in use (loaded at startup).</summary>
     public static AppSettings Current { get; private set; } = new();
@@ -138,6 +146,9 @@ public sealed class AppSettings
         PostFxQuality = Math.Clamp(PostFxQuality, 0, Rendering.PostFxMath.PresetNames.Length - 1); // (V1)
         RenderScale = RenderScale > 0 && float.IsFinite(RenderScale) ? Rendering.PostFxMath.QuantizeScale(RenderScale) : 0f;
         MinimapZoom = UI.MinimapView.ClampZoom(Clamp(MinimapZoom, 1f, UI.MinimapView.MaxZoom, d.MinimapZoom));
+        HudLayout = Enum.IsDefined((UI.HudLayout)HudLayout) ? HudLayout : d.HudLayout; // (I5)
+        HudHide &= (int)(UI.HudHide.Minimap | UI.HudHide.Info | UI.HudHide.Idle);
+        TeamPalette = TeamPalette is UI.TeamPalette.Lobby or UI.TeamPalette.ColourBlind ? TeamPalette : d.TeamPalette;
         return this;
     }
 

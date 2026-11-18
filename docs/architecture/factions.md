@@ -15,7 +15,8 @@ Files and top-level types of this area: [index/factions.txt](index/factions.txt)
 ## Factions (`Rts.Sim/Data/FactionDb.cs`, `data/factions/*.json`) — contract for faction/AI agents
 - A faction = `data/factions/<id>.json`: `Id` (lowercase, = file name = the blueprint id prefix of its units, e.g.
   `cybran` → `cybran_t1_tank`), `Name`, `Commander` (blueprint id of the starting commander), `Color` ("#RRGGBB" UI
-  accent), `Description`, `Roles` {role → blueprint id}. Loaded with the blueprints into `BlueprintDb.Factions`
+  accent), `Description`, `Roles` {role → blueprint id}, optional `Skin` (I5, client only, ignored by the sim: the
+  interface frame colours / shape of that faction, `UI/UiSkin`, input-ui.md "Interface look"). Loaded with the blueprints into `BlueprintDb.Factions`
   (`FactionDb`: file order = ordinal id order, ids case-insensitive, immutable, readable from any thread). Loading
   throws `InvalidDataException` for an unknown role name, a role/commander pointing to a missing blueprint, a bad
   color, duplicate ids or the reserved id `random`. `uef.json` is the reference file.

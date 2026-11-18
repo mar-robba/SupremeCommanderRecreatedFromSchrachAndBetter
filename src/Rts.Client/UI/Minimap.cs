@@ -145,6 +145,8 @@ public sealed partial class Minimap : IDisposable
         // Mobile units overlap a lot at minimap scale (thousands of units in a few pixels): one dot per pixel and
         // color is enough. Structures first, mobile units on top (second loop over the remembered indices).
         int stamp = ++_dotFrame;
+        bool marks = opt.TeamPalette == TeamPalette.ColourBlind; // (I5) colour-blind palette: the team shows by shape too
+        _marks.Clear();
         _mobile.Clear();
         for (int i = 0; i < (opt.MinimapUnits ? snap.UnitCount : 0); i++)
         {
@@ -176,8 +178,18 @@ public sealed partial class Minimap : IDisposable
             if (_dotStamp[cell] == stamp && _dotKey[cell] == key) continue;
             _dotStamp[cell] = stamp;
             _dotKey[cell] = key;
+            if (marks)
+            {
+                int team = (uint)v.Army < (uint)snap.Armies.Length ? snap.Armies[v.Army].Team : 0;
+                _marks.Add((p, TeamPalette.MarkOf(v.Army, team), col));
+                continue;
+            }
             Raylib.DrawRectangleV(p - new Vector2(dot * 0.5f, dot * 0.5f), new Vector2(dot, dot), col);
         }
+        // Marks: all black outlines first, then the fills (dense groups stay in their colour).
+        float mr = dot * 0.5f + MathF.Max(1f, Ui.P(1.5f));
+        for (int pass = 0; pass < 2; pass++)
+            foreach (var (mp, mk, mc) in _marks) DrawMark(mp, mr, mk, mc, pass == 0);
 
         _ctx.Fog?.DrawMinimapContacts(m, snap, dot); // fog of war: ghosts + radar blips
         PingMarkers.DrawMinimap(snap, _sel.Alerts, (x, z) => ToScreen(m, x, z)); // (7b) alert flashes + map pings
@@ -236,6 +248,23 @@ public sealed partial class Minimap : IDisposable
     }
 
     /// <summary>Projects the screen corners onto the ground plane through the camera focus.</summary>
+    private readonly List<(Vector2 P, DotMark Mark, Color Col)> _marks = new();
+
+    /// <summary>(I5) A unit dot as the team's shape (<see cref="DotMark"/>) of radius <paramref name="r"/>; the
+    /// <paramref name="outline"/> pass draws it one pixel larger in black.</summary>
+    private static void DrawMark(Vector2 p, float r, DotMark mark, Color c, bool outline)
+    {
+        float rr = outline ? r + 1 : r;
+        var cc = outline ? Color.Black : c;
+        switch (mark)
+        {
+            case DotMark.Circle: Raylib.DrawCircleV(p, rr, cc); break;
+            case DotMark.Square: Raylib.DrawRectangleV(p - new Vector2(rr * 0.85f, rr * 0.85f), new Vector2(rr * 1.7f, rr * 1.7f), cc); break;
+            case DotMark.Diamond: Raylib.DrawPoly(p, 4, rr * 1.2f, 0, cc); break;
+            default: Raylib.DrawPoly(p + new Vector2(0, rr * 0.2f), 3, rr * (outline ? 1.35f : 1.25f), -90, cc); break;
+        }
+    }
+
     private void DrawCameraView(Rectangle m)
     {
         var cam = _ctx.Camera;

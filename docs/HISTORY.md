@@ -2129,6 +2129,55 @@ match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `200
 reference values unchanged; `coverage --require` = "GATE OK: all 61 required keys fired"; no screenshot (no client
 change). `arch.py review`: 13 areas, docs changed or an `Arch:` line in each (the hooks only count).
 
+### (I5) Look of the interface — report (merged 2026-11-17, abec97e)
+Four agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k): agent 1 the baseline and the font (steps 1-2),
+CHECKPOINT at 165k after 11 minutes; agent 2 the layouts (step 3), CHECKPOINT at 131k after 12 minutes; agent 3 the
+screenshots and docs of steps 2-3, the frame set, the faction skins and the palette core, CHECKPOINT at 158k after 14
+minutes; agent 4 the orchestrator's skin fix, the minimap marks, the gallery and the finish, 163k (92 calls, 23
+minutes). 1,477 lines added in src / tests / tools / data (plus the two font files).
+
+**What works.** One shipped font: DejaVu Sans regular + bold with its licence in `data/fonts/`; text of 20 px and more
+from SDF atlases drawn by `Rendering/Shaders/Shaders.Ui.cs`; the bitmap fallback is gone. `UI/UiLayout.cs` (pure)
+gives every HUD panel rectangle: 3 layouts (SupCom bottom, compact, minimap right), per-panel hiding, the HUD inside a
+16:9 centre band on ultrawide screens. One procedural frame set (`UI/Ui.Frame.cs`: chamfered body, bevel, inner glow,
+header strip behind panel titles, corner brackets or teeth, spacing tokens, `Ui.TopBar`) used by every HUD and menu
+panel. Faction skins from an optional `Skin` object in `data/factions/*.json` (`UI/UiSkin.cs`; factions.md): UEF steel
+blue with white brackets, Cybran red on black and angular; the top bar wears the skin. A colour-blind-safe team
+palette (`UI/TeamPalette.cs`: 8 Okabe-Ito colours, one minimap shape per team, allies share it), switchable in game.
+`--ui-gallery FILE.png`: a contact sheet of the 3 layouts × the faction skins. **Try it:** `--demo --select commander
+[--faction cybran]`; `--hud layout=compact|right,band=on,palette=cvd`; `--ui-gallery screenshots/g.png --size
+1280x720`; Settings → Gameplay (HUD layout, centre band, shown panels), Minimap (Team colours). **Settings added:**
+`AppSettings.HudLayout`, `HudCentreBand`, `HudHide`, `TeamPalette` (clamped by `Normalize`, in the round-trip test).
+**Tests:** `UiLayoutTests` (4 resolutions × 3 UI scales × 3 layouts: no overlap, all on screen), `UiSkinTests`, the
+`UiFont` pure helpers, `TeamPaletteTests` (every pair of the 8 colours at CIE Lab ΔE76 ≥ 12 for normal vision and
+simulated deuteranopia / protanopia, Machado 2009: 26.4 / 14.6 / 20.7; option parsing). **Shared files:**
+`GameApp.cs` (the gallery exits after the window opens, 6 lines), `GameSession.cs` / `GameSession.Frame.cs` (1-2
+lines: skin, palette), `GameContext.cs` (`LobbyArmyColors`, `SyncTeamPalette`), CLAUDE.md (`--hud`, `--ui-gallery`).
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| HUD CPU, sum of the `hud:*` stages, 1920×1080 `--perf-log` (avg / max) | 0.67 / 0.80 ms | 0.87 / 0.89 ms |
+| HUD GPU | 0.11 ms | 0.12 ms |
+| Tests sim / client / net | 736 / 412 / 50 | 736 / 441 / 50 |
+
+**Orchestrator's look** (12c-1 lesson) after agent 3: the Cybran skin read at once, the UEF skin was almost the old
+look and the top bar ignored the faction; agent 4 fixed both first (header strip, lighter bevel, longer brackets, a
+skinned top bar). **Known issues, follow-ups:** the HUD costs 0.1-0.2 ms more CPU than before, above the ±0.1 ms
+target (frames, header strips, SDF shader switches: batch the frame lines); in dense groups the minimap team shapes
+merge into one blob; structures stay squares in the colour-blind mode. **Design errors found:** (1) the `Ui` colours
+were `static readonly`, so no skin could change them: now properties on `UiSkin.Current` (b678eeb); (2) army colours
+were built once at game start, so a palette option could not apply in game: `LobbyArmyColors` + `SyncTeamPalette`
+rebuild them (bdaa0c6); both in LESSONS "Colori fissati una volta che nessuna opzione può cambiare"; (3) the text
+shader tells an SDF atlas by its odd-height texture instead of a uniform (8d3d16a): open. **Handoff review** (agent 4):
+agent 3's note was accurate and enough; the three suites had not run since step 2, and were green.
+
+**Merge checks on main (orchestrator, abec97e):** build 0 errors; 736 sim + 441 client + 50 net tests green; AI
+match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
+reference values unchanged; screenshot `--demo --select commander --faction cybran` correct (Cybran skin, top bar,
+SDF text). `arch.py review`: client, input-ui, rendering, sandbox, docs changed in each.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
