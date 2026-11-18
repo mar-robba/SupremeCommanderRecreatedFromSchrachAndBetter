@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Rts.Sim.Data;
 
-namespace Rts.Client.Sandbox;
+namespace Rts.Sim.Scenario;
 
 /// <summary>One line of a sandbox group: a faction role (resolved per faction, skipped when the faction has none) or
 /// an exact blueprint id, how many, and the formation row (0 = front).</summary>
@@ -53,6 +53,7 @@ public sealed class SandboxGroupFile
     public int Version { get; set; } = 1;
     public List<SandboxGroup> Groups { get; set; } = [];
 
+    [Rts.Sim.Persistence.NoSave] // reader settings, never game state
     private static readonly JsonSerializerOptions Options = new()
     {
         ReadCommentHandling = JsonCommentHandling.Skip,

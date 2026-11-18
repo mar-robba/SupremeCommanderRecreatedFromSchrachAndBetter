@@ -36,7 +36,11 @@ public static partial class GameApp
         GameConfig? directCfg = null;
         Simulation? directSim = null;
         int directLocal = 0;
-        if (opt.StartScreen == StartScreen.Game)
+        Persistence.GameRecording? directRec = null; // (A2) --scenario: the scenario's recording and live hooks
+        Func<Rts.Sim.Persistence.ITickHooks, Rts.Sim.Persistence.ITickHooks>? directHooks = null;
+        if (opt.StartScreen == StartScreen.Game && opt.Scenario != null)
+            directSim = ScenarioScene.Start(db, opt, out directCfg, out directRec, out directHooks);
+        else if (opt.StartScreen == StartScreen.Game)
         {
             directCfg = GameConfig.FromOptions(opt);
             if (directCfg.FactionProblem(db.Factions) is string bad) throw new ArgumentException(bad);
@@ -69,7 +73,7 @@ public static partial class GameApp
         var app = new AppHost(db, opt, audio);
         app.Current = opt.StartScreen switch
         {
-            StartScreen.Game => new InGameScreen(app, new GameSession(db, directSim!, directCfg!, directLocal, opt, audio), opt),
+            StartScreen.Game => new InGameScreen(app, new GameSession(db, directSim!, directCfg!, directLocal, opt, audio, directRec, wrapHooks: directHooks), opt),
             StartScreen.Setup => new SkirmishSetupScreen(app, opt.Sandbox),
             StartScreen.Settings => new SettingsScreen(app),
             StartScreen.Saves => new SaveListScreen(app, replays: false),

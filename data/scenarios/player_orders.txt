@@ -1,0 +1,30 @@
+# A player's UI commands the AI never sends: formation move, fire state, map ping, queued moves, self-destruct.
+name: player_orders
+description: a UEF platoon forms up, holds fire, pings, queues moves and self-destructs a scout
+map: 256
+seed: 11
+armies: 2
+factions: uef,cybran
+camera: 128,128,50
+shot: 60
+
+at 0: spawn uef:tank_t1 6 army1 at 110,120
+at 0: spawn uef:scout_t1 1 army1 at 105,120
+at 3: formation army1 sel=tank_t1 move 125,120 125,136
+at 3: firestate army1 sel=tank_t1 hold-fire
+at 4: ping army1 attack 150,128
+at 40: order army1 sel=tank_t1 move 130,110
+at 40: order army1 sel=tank_t1 move 140,110 queue
+at 41: waypoint-move army1 sel=tank_t1 140,110 140,100
+at 50: selfdestruct army1 sel=scout_t1
+
+expect coverage FormationMove
+expect coverage SetFireState
+expect coverage MapPing
+expect coverage PingPlaced
+expect coverage MoveWaypoint
+expect coverage SelfDestruct
+expect by 40: count army1 tank_t1 near=125,128,16 == 6
+expect by 80: dead army1 scout_t1
+expect alive army1 tank_t1
+expect invariants

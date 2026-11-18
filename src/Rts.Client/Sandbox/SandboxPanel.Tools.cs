@@ -2,6 +2,7 @@ using Raylib_cs;
 using Rts.Client.UI;
 using Rts.Sim.Orders;
 using Rts.Sim.World;
+using Rts.Sim.Scenario;
 
 namespace Rts.Client.Sandbox;
 

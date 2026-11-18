@@ -135,6 +135,7 @@ public sealed partial class ClientOptions
                 case "--diplomacy": o.Diplomacy = true; gameArg = true; break;
                 case "--teams": o.Teams = Next().Split(',').Select(int.Parse).ToArray(); gameArg = true; break;
                 default:
+                    if (ParseScenarioArg(a, Next, o)) break; // (A2) ClientOptions.Scenario.cs
                     if (AudioSettings.ParseArg(a, Next, o.Audio))
                     {
                         if (a is "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic") o.VolumeGiven = true;

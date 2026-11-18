@@ -134,6 +134,7 @@ what `tools/arch/arch.py` reads.
 | [audio](architecture/audio.md) | `src/Rts.Client/Audio/` | Sound synthesis, alerts, voice announcer. |
 | [tools](architecture/tools.md) | `tools/Rts.Bench/` | The headless bench tool. |
 | [testing](architecture/testing.md) | `src/Rts.Sim/Testing/` | Mechanic coverage counters, their report and gate. |
+| [scenario](architecture/scenario.md) | `src/Rts.Sim/Scenario/` | Console grammar, scenario files, scenario runner. |
 <!-- /arch:areas -->
 
 A feature that spans sim and client is described where its sim part lives, and the client areas point to it. Tests are

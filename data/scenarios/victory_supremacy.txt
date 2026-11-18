@@ -1,0 +1,28 @@
+# Supremacy: an army loses when no finished structure, engineer or commander is left. The Cybran commander dies
+# first (its death blast
+# reaches 25 units), but the radar out of reach keeps the army in the game until it falls too; the scout left over does not count.
+name: victory_supremacy
+description: supremacy - killing the Cybran commander is not enough, its radar has to fall too
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+victory: on
+options: victory=supremacy
+camera: 150,150,50
+shot: 60
+
+at 0: spawn cybran:radar_t1 1 army2 at 150,150
+at 0: spawn cybran:scout_t1 1 army2 at 128,40
+at 10: select army2 sel=commander
+at 10: kill
+at 50: select army2 sel=radar_t1
+at 50: kill
+
+expect at 5: count army2 cybran:radar_t1 == 1
+expect at 40: dead army2 commander
+expect at 40: winner none
+expect by 80: winner army1
+expect by 80: defeated army2
+expect coverage VictorySupremacy
+expect invariants

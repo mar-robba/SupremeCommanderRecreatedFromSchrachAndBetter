@@ -1,0 +1,14 @@
+# Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
+# Area scenario: each source file, its top-level types (an enum with its values) and the first sentence
+# of its doc comment.
+src/Rts.Sim/Scenario/BlueprintMatcher.cs: BlueprintMatcher -- Fuzzy lookup of a unit blueprint from what the player typed (case-insensitive).
+src/Rts.Sim/Scenario/ConsoleActions.cs: ConsoleContext, ConsoleAction, SpawnAction, NukeAction, ToggleAction, AiAction, UnitActionAction, ClearAction, VictoryAction, WaitAction, ParseResult -- What the console grammar needs to know about the game (read-only;
+src/Rts.Sim/Scenario/ConsoleGrammar.Commander.cs: OverchargeAction, KillAreaAction, TeleportAction, ConsoleGrammar -- Arm / disarm the Overcharge of every commander of Army (-1 = all armies).
+src/Rts.Sim/Scenario/ConsoleGrammar.Groups.cs: GroupAction, ConsoleGrammar -- Place a ready-made group (data/sandbox/groups.json) for Army in Faction's units (null = the army's faction);
+src/Rts.Sim/Scenario/ConsoleGrammar.cs: ConsoleGrammar -- The console grammar shared by the sandbox console (client), the scenario runner and the bench (A2):
+src/Rts.Sim/Scenario/GroupLayout.cs: GroupPlacement, GroupLayout -- One unit of a placed group:
+src/Rts.Sim/Scenario/SandboxGroups.cs: SandboxGroupEntry, SandboxGroup, SandboxGroupFile -- One line of a sandbox group:
+src/Rts.Sim/Scenario/ScenarioFile.Body.cs: ScenarioFile -- The body of a scenario file:
+src/Rts.Sim/Scenario/ScenarioFile.cs: ScenarioParseException, SelectKind{All Commander Structures Mobile Blueprints Selection}, UnitSelector, ScenarioVerb{Select Order Stop Formation FireState Submerge Paused GiveUnits GiveResources Ping Enqueue Dequeue Repeat SelfDestruct Enhance Unenhance Upgrade CancelUpgrade WaypointMove WaypointDelete Cheats Leave Return DebugSpawn}, ScenarioStep, ScenarioLine, ExpectWhen{End At By From}, ExpectKind{Dead Alive Count Coverage Resources InsideMap Invariants Winner Defeated}, Expectation, ScenarioFile -- A scenario file that does not parse;
+src/Rts.Sim/Scenario/ScenarioRunner.Steps.cs: ScenarioRunner -- Scenario lines -> commands on the world, and the expectation checks.
+src/Rts.Sim/Scenario/ScenarioRunner.cs: ScenarioResult, ScenarioHooks, ScenarioRunner -- Outcome of ScenarioRunner.Run.

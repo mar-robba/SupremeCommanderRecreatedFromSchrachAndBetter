@@ -1,7 +1,7 @@
 using System.Numerics;
 using Rts.Sim.Orders;
 
-namespace Rts.Client.Sandbox;
+namespace Rts.Sim.Scenario;
 
 /// <summary>Arm / disarm the Overcharge of every commander of Army (-1 = all armies).</summary>
 public sealed record OverchargeAction(int Army, bool On) : ConsoleAction;
@@ -14,18 +14,18 @@ public sealed record TeleportAction(int Army, Vector2 At) : ConsoleAction;
 
 /// <summary>Console commands for commander tests: <c>overcharge [army|all] [on|off]</c>, <c>teleport [army|all] [at] x,z</c>
 /// and the area form of <c>kill [radius] at x,z</c> (plain <c>kill</c> = the selection).</summary>
-public static partial class SandboxConsoleParser
+public static partial class ConsoleGrammar
 {
     public const float DefaultKillRadius = 5f;
 
-    private static ParseResult ParseOvercharge(Cmd c, List<string> a, ConsoleContext ctx)
+    private static ParseResult ParseOvercharge(Verb c, List<string> a, ConsoleContext ctx)
     {
         var r = ParseToggle(c, a, ctx, default);
         return r.Action is ToggleAction t ? ParseResult.Ok(new OverchargeAction(t.Army, t.On ?? true)) : r;
     }
 
     /// <summary>teleport [army|all] [at] x,z (default army: me).</summary>
-    private static ParseResult ParseTeleport(Cmd c, List<string> a, ConsoleContext ctx)
+    private static ParseResult ParseTeleport(Verb c, List<string> a, ConsoleContext ctx)
     {
         int army = ctx.LocalArmy;
         bool armySet = false;
@@ -58,7 +58,7 @@ public static partial class SandboxConsoleParser
         return ParseResult.Ok(new TeleportAction(army, dest));
     }
 
-    private static ParseResult ParseKill(Cmd c, List<string> a, ConsoleContext ctx)
+    private static ParseResult ParseKill(Verb c, List<string> a, ConsoleContext ctx)
     {
         if (a.Count == 0) return ParseResult.Ok(new UnitActionAction(SandboxUnitAction.Kill));
         if (ParseArea(c, a, out float? radius, out Vector2? at) is { Error: not null } err) return err;

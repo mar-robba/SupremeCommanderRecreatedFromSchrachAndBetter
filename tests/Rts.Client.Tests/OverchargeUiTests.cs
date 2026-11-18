@@ -4,6 +4,7 @@ using Rts.Client.Rendering;
 using Rts.Client.Sandbox;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
+using Rts.Sim.Scenario;
 
 namespace Rts.Client.Tests;
 

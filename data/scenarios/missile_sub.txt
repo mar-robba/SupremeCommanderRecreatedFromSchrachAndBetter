@@ -1,0 +1,26 @@
+# A UEF strategic missile submarine surfaces (SetSubmerged; it spawns submerged), dives again and fires its nuke at
+# the Cybran commander. Instant build stocks the missile (one a tick); victory is off: the game goes on after the blast.
+name: missile_sub
+description: a UEF missile sub surfaces, dives and nukes the Cybran commander's island
+map: 256
+seed: 5
+preset: archipelago
+armies: 2
+factions: uef,cybran
+camera: 160,160,70
+shot: 60
+
+at 0: spawn uef:nuke_sub_t3 1 army1 at 160,160
+at 0: instabuild army1 on
+at 3: submerge army1 sel=nuke_sub_t3 off
+at 60: submerge army1 sel=nuke_sub_t3 on
+at 120: order army1 sel=nuke_sub_t3 launch 218,218
+
+expect coverage SetSubmergedCommand >= 2
+expect by 60: coverage Surfaced
+expect by 120: coverage Submerged
+expect by 130: coverage MissileLaunched
+expect coverage MissileDetonated
+expect by 900: dead army2 commander
+expect alive army1 nuke_sub_t3
+expect invariants

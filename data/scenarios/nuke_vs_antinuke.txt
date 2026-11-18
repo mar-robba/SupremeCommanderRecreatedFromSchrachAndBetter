@@ -1,0 +1,25 @@
+# A UEF nuke silo fires at the Cybran base: its anti-nuke shoots the missile down. The second missile goes to a
+# tank column the anti-nuke does not cover and wipes it out. Instant build stocks the silos (one missile a tick).
+name: nuke_vs_antinuke
+description: a strategic missile is intercepted over a defended base, the next one destroys an undefended column
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 70,190,90
+shot: 520
+
+at 0: spawn uef:nuke_silo 1 army1 at 60,60
+at 0: spawn cybran:anti_nuke 1 army2 at 200,200
+at 0: spawn cybran:tank_t1 6 army2 at 60,195
+at 0: instabuild all on
+at 5: order army1 sel=nuke_silo launch 212,212
+at 300: order army1 sel=nuke_silo launch 60,195
+
+expect coverage MissileLaunched >= 2
+expect by 300: coverage MissileIntercepted
+expect at 300: alive army2 commander
+expect by 900: dead army2 tank_t1 near=60,195,20
+expect coverage MissileDetonated
+expect alive army2 anti_nuke
+expect invariants

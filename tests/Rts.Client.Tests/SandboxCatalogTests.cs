@@ -2,6 +2,7 @@ using System.Numerics;
 using Rts.Client.Sandbox;
 using Rts.Sim.Data;
 using Xunit;
+using Rts.Sim.Scenario;
 
 namespace Rts.Client.Tests;
 

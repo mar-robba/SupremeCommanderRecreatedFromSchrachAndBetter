@@ -24,7 +24,11 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `--stress` units, `DebugKeys`), `GameApp.Overlays.cs` (`DrawSelection3D`, `DrawHealthBars`).
 - `ClientOptions` (command line, `StartScreen`) is partial too: `ClientOptions.cs` (the fields, `Copy`),
   `ClientOptions.Parse.cs` (`Parse`: the switch over the arguments), `ClientOptions.Scenes.cs` (each `--scene`'s
-  `ApplyDefaults`).
+  `ApplyDefaults`), `ClientOptions.Scenario.cs` ((A2) `--scenario NAME`, `--at TICK`).
+- `ScenarioScene` ((A2), [scenario.md](scenario.md) "Client scene"): `--scenario` plays the scenario file headless to
+  `LiveTicks` (10) before TICK (default the file's `shot`, else its end), then starts a sandbox session on that world
+  (the run's `GameRecording`, `ScenarioHooks` wrapping the session's tick hooks) that keeps playing the file live and
+  holds at TICK; camera from the file's `camera` unless `--camera`, no fog, sandbox panel hidden (F9).
 - `GameSession`: one running game (runner, camera, renderers incl. fog/wrecks, input, HUD, cursor hints,
   `GameAudio`); `Frame()` is the in-game frame. Add per-game client modules there (field + constructor + `Frame` +
   `Dispose`). `GameSession.CreateSimulation(cfg)`: `GameConfig` slots → `SkirmishSettings` (AI slots set

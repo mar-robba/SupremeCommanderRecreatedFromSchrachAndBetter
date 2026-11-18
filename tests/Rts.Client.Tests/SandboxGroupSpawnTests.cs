@@ -7,6 +7,7 @@ using Rts.Sim.Orders;
 using Rts.Sim.Systems;
 using Rts.Sim.World;
 using Xunit;
+using Rts.Sim.Scenario;
 
 namespace Rts.Client.Tests;
 

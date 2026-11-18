@@ -16,7 +16,7 @@ Files and top-level types of this area: [index/tools.txt](index/tools.txt) (gene
 
 ## Dispatch (`Program.cs`)
 The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `duelmatrix`, `mapexport`, `mp`,
-`ai` / `aipassive`, `coverage`, `fuzz`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
+`ai` / `aipassive`, `coverage`, `fuzz`, `scenario`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
 `PAR_SPIN` (worker spin time), `PAR_TASKS=1` (the `Parallel.For` path instead of the pool).
 
 ## Benchmark (`Program.cs`, `StageStats.cs`, `ParBench.cs`)
@@ -74,6 +74,15 @@ The bench side of [testing.md](testing.md) "Fuzz run" and "Sim invariants".
 - `ai ... --invariants` (`Fuzz.StripInvariants` / `Report`): the checker every 50 ticks of an AI match (army 0's fog);
   the summary line counts checks, failed checks, failed and expected names and the most stuck units. The checker is
   read-only, so the match ends with the same hash.
+
+## Scenario (`Scenario.cs`)
+`scenario <file|name|all> [threads] [--notes]` (`ScenarioBench`): runs scenario files with `ScenarioRunner`
+([scenario.md](scenario.md)): one line per file (ok / FAIL, name, ticks, expectations passed / total, wall ms, hash),
+each failure (`path:line: ...`), with `--notes` the lines that sent nothing, the start positions (`starts
+army1=x,z ...`) and the five densest 16x16 prop cells left at the end (`props N, densest cells: x,z=n`: where a
+reclaim line can go), to aim a new file's lines. `all` = the library `data/scenarios`,
+then how many keys of `tools/coverage/scenario-only.txt` the library fired and which never did. Exit 1 on a parse
+error or a failed expectation (also a replay desync).
 
 ## Unit duels (`Duel.cs`)
 `duel <unitA> <unitB> [mass] [seed] [mapSize]`: equal mass of two unit types (blueprint id or `faction:role`) on flat

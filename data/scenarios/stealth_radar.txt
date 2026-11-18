@@ -1,0 +1,21 @@
+# A Cybran stealth field generator and a mobile stealth unit hide a tank group from a UEF radar (StealthActive).
+name: stealth_radar
+description: Cybran stealth field and mobile stealth cover tanks parked inside UEF radar range
+map: 256
+seed: 7
+armies: 2
+factions: cybran,uef
+camera: 128,128,60
+shot: 60
+
+at 0: spawn uef:radar_t1 1 army2 at 150,128
+at 0: spawn cybran:stealth_field_t2 1 army1 at 120,128
+at 0: spawn cybran:mobile_stealth_t2 1 army1 at 124,140
+at 0: spawn cybran:tank_t1 4 army1 at 118,134
+at 3: order army1 sel=mobile_stealth_t2 move 128,140
+
+expect by 50: coverage StealthActive
+expect alive army2 radar_t1
+expect alive army1 stealth_field_t2
+expect count army1 tank_t1 == 4
+expect invariants

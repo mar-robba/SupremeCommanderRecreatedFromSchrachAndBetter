@@ -1,0 +1,30 @@
+# Archipelago: water separates the UEF start island from the centre island. Four tanks board a T2 transport by
+# hand (Load) and are dropped there (Unload); four mech marines ride the other transport with one order (TransportTo).
+name: island_drop
+description: two UEF T2 transports carry a tank platoon and a marine squad from the start island to the centre island
+map: 256
+seed: 5
+preset: archipelago
+armies: 2
+factions: uef,cybran
+camera: 128,128,60
+shot: 500
+
+at 0: spawn uef:tank_t1 4 army1 at 40,66
+at 0: spawn uef:transport_t2 1 army1 at 40,74
+at 0: spawn uef:light_assault_t1 4 army1 at 66,40
+at 0: spawn uef:transport_t2 1 army1 at 74,40
+at 3: order army1 sel=tank_t1 load army1/transport_t2
+at 3: order army1 sel=light_assault_t1,transport_t2 near=70,40,10 transport-to 132,122
+at 150: order army1 sel=transport_t2 near=40,70,30 unload 124,134
+
+expect at 2: count army1 transport_t2 == 2
+expect by 150: coverage order:Load:finished >= 4
+expect coverage TransportLoaded
+expect coverage order:Unload:finished
+expect coverage order:TransportTo
+expect coverage TransportUnloaded
+expect by 900: count army1 tank_t1 near=124,134,20 == 4
+expect by 900: count army1 light_assault_t1 near=132,122,20 == 4
+expect no unit of all outside map
+expect invariants

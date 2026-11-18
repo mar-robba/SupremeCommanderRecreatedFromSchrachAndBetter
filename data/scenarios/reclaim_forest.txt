@@ -1,0 +1,24 @@
+# UEF engineers patrol through the forest at 96,184 reclaiming its trees (ReclaimedProp); one engineer reclaims a
+# Cybran scout parked next to it (ReclaimedUnit). The army starts with an empty bank.
+name: reclaim_forest
+description: UEF engineers on patrol reclaim a forest; one eats an enemy scout
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+mass: 0
+energy: 1000
+camera: 90,180,50
+shot: 300
+
+at 0: spawn uef:engineer_t1 4 army1 at 70,172
+at 0: spawn cybran:scout_t1 1 army2 at 76,166
+at 3: order army1 sel=engineer_t1 n=3 patrol 112,188 80,192
+at 3: order army1 sel=engineer_t1 near=70,172,10 n=1 reclaim army2/scout_t1
+
+expect coverage order:Patrol
+expect by 1500: coverage ReclaimedProp >= 5
+expect by 600: coverage ReclaimedUnit
+expect by 600: dead army2 scout_t1
+expect by 1500: resources army1 mass >= 20
+expect invariants

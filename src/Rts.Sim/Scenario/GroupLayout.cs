@@ -2,7 +2,7 @@ using System.Numerics;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
 
-namespace Rts.Client.Sandbox;
+namespace Rts.Sim.Scenario;
 
 /// <summary>One unit of a placed group: blueprint index and ground position.</summary>
 public readonly record struct GroupPlacement(int Blueprint, Vector2 Pos);
