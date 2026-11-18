@@ -41,6 +41,13 @@ public static class ScenarioBench
                 var sp = GameSetup.TerrainFor(f.Settings).StartPositions;
                 Console.WriteLine("     starts " + string.Join(' ', Enumerable.Range(0, f.Settings.Players)
                     .Select(a => $"army{a + 1}={sp[a % sp.Length].X:0},{sp[a % sp.Length].Y:0}")));
+                // Densest 16x16 prop cells left at the end (trees / rocks to reclaim): where a reclaim line can go.
+                var props = r.Sim.World.Props;
+                var cells = new Dictionary<(int, int), int>();
+                for (int p = 0; p < props.Capacity; p++)
+                    if (props.Alive[p]) { var k = ((int)(props.Pos[p].X / 16), (int)(props.Pos[p].Y / 16)); cells[k] = cells.GetValueOrDefault(k) + 1; }
+                Console.WriteLine($"     props {props.Count}, densest cells: " + string.Join(' ', cells.OrderByDescending(c => c.Value)
+                    .ThenBy(c => c.Key).Take(5).Select(c => $"{c.Key.Item1 * 16 + 8},{c.Key.Item2 * 16 + 8}={c.Value}")));
             }
             if (!r.Ok) failed++;
         }

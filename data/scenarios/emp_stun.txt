@@ -1,0 +1,21 @@
+# Cybran T1 artillery fires EMP shells: the advancing UEF tanks are stunned (EmpStun) parked in range,
+# then they charge it.
+name: emp_stun
+description: Cybran EMP artillery stuns a UEF tank column that charges it
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 140,128,50
+shot: 120
+
+at 0: spawn cybran:artillery_t1 4 army2 at 160,128
+at 0: spawn uef:tank_t1 9 army1 at 146,128
+at 1: firestate army1 sel=tank_t1 hold-fire
+at 300: firestate army1 sel=tank_t1 fire-at-will
+at 300: order army1 sel=tank_t1 attack-move 165,128
+
+expect by 300: coverage EmpStun >= 2
+expect coverage FiredBallistic
+expect by 1200: dead army2 artillery_t1
+expect invariants

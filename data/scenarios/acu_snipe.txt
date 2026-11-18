@@ -1,0 +1,22 @@
+# Five UEF strategic bombers fly at the Cybran commander, which has no anti-air: assassination victory.
+name: acu_snipe
+description: a strategic bomber wing snipes the Cybran commander and wins the game
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+victory: on
+options: victory=assassination
+camera: 210,210,60
+shot: 150
+
+at 0: spawn uef:strat_bomber_t3 5 army1 at 60,60
+at 3: order army1 sel=strat_bomber_t3 attack army2/commander
+
+expect coverage FiredBomb
+expect by 1200: dead army2 commander
+expect by 1200: winner army1
+expect by 1200: defeated army2
+expect coverage VictoryAssassination
+expect alive army1 strat_bomber_t3
+expect invariants

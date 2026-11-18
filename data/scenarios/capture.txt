@@ -1,0 +1,21 @@
+# Three UEF engineers capture a Cybran radar (Capture): it changes hands and keeps standing.
+name: capture
+description: UEF engineers capture a Cybran radar
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 130,128,40
+shot: 100
+
+at 0: spawn cybran:radar_t1 1 army2 at 135,128
+at 0: spawn uef:engineer_t1 3 army1 at 122,128
+at 3: order army1 sel=engineer_t1 capture army2/radar_t1
+
+expect at 2: count army2 cybran:radar_t1 == 1
+expect by 900: count army1 cybran:radar_t1 == 1
+expect by 900: count army2 cybran:radar_t1 == 0
+expect coverage order:Capture
+expect coverage order:Capture:finished
+expect coverage UnitCaptured
+expect invariants

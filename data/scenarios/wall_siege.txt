@@ -1,0 +1,22 @@
+# A Cybran point defense behind a wall block; UEF tanks and artillery shell it, the wall soaks hits (HitWall).
+name: wall_siege
+description: UEF T1 artillery and tanks besiege a walled Cybran point defense
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 140,128,50
+shot: 200
+
+at 0: spawn cybran:wall_t1 8 army2 at 150,128
+at 0: spawn cybran:pd_t1 1 army2 at 158,128
+at 0: spawn uef:artillery_t1 4 army1 at 115,124
+at 0: spawn uef:tank_t1 6 army1 at 115,134
+at 3: order army1 sel=artillery_t1 attack army2/pd_t1
+at 3: order army1 sel=tank_t1 attack army2/pd_t1
+
+expect coverage FiredBallistic
+expect coverage HitWall >= 3
+expect by 1200: dead army2 pd_t1
+expect alive army1 artillery_t1
+expect invariants
