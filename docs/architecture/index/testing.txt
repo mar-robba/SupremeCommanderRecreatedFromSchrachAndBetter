@@ -1,6 +1,11 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area testing: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
+src/Rts.Sim/Testing/FuzzPlayer.Commands.cs: FuzzPlayer -- The command builders of FuzzPlayer, one per kind (order of FuzzPlayer.KindNames).
+src/Rts.Sim/Testing/FuzzPlayer.Run.cs: FuzzPlayer -- (A3) A whole fuzz run (docs/architecture/testing.md "Fuzz run"):
+src/Rts.Sim/Testing/FuzzPlayer.cs: FuzzMode{Plausible Invalid Mixed}, FuzzPlayer -- What a FuzzPlayer sends (docs/architecture/testing.md "Fuzz player").
 src/Rts.Sim/Testing/SimCoverage.Report.cs: CoverageTotals -- Coverage summed over one or more matches (architecture/testing.md "Report and gate"):
 src/Rts.Sim/Testing/SimCoverage.cs: SimCoverage -- Per-world mechanic coverage counters (architecture/testing.md):
 src/Rts.Sim/Testing/SimCoverageEvent.cs: CoverageEvent{UnitCompleted FactoryReleased UpgradeCompleted EnhancementCompleted UnitCaptured ReclaimedUnit ReclaimedWreck ReclaimedProp AssistedBuild FiredDirect FiredHoming FiredBallistic FiredBomb FiredBeam FiredTorpedo HitUnit HitGround HitShield HitWall VeterancyLevelUp OverchargeShot EmpStun DeathBlast Crush UnitDied SiloMissileBuilt MissileLaunched MissileIntercepted MissileDetonated ShieldAbsorbed ShieldCollapsed TransportLoaded TransportUnloaded FerryTrip AircraftDocked CarrierLaunched Submerged Surfaced TorpedoHit WalkingShipOnLand StealthActive CloakActive TeleportJump VictoryAssassination VictorySupremacy VictoryAnnihilation UnitsGiven ResourcesGiven ArmyDefeated PingPlaced StationDroneWork NovaxShot} -- One mechanic event counted by SimCoverage (the mechanic coverage report and gate, architecture/testing.md).
+src/Rts.Sim/Testing/SimInvariants.Fog.cs: SimInvariants -- Hull overlap and the fog check of SimInvariants.
+src/Rts.Sim/Testing/SimInvariants.cs: InvariantFailure, InvariantReport, SimInvariants -- One broken invariant (or an expected failure / a listed observation):

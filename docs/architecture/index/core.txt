@@ -29,6 +29,7 @@ src/Rts.Sim/Snapshot/SnapshotWriter.Units.cs: SnapshotWriter
 src/Rts.Sim/Snapshot/SnapshotWriter.World.cs: SnapshotWriter
 src/Rts.Sim/Snapshot/SnapshotWriter.cs: SnapshotWriter -- Copies the world into a snapshot (on the sim thread, between ticks).
 src/Rts.Sim/Snapshot/UnitStatus.cs: UnitStatus{None RadarStealth SonarStealth Cloaked Stunned StealthField} -- Live intel/combat status of a unit for the client (UnitView.Status):
+src/Rts.Sim/Systems/CommandValidation.cs: CommandValidation -- (A3) The shape check every command passes before CommandSystem applies it (docs/architecture/orders.md "Command validation"):
 src/Rts.Sim/Systems/UnitLifecycle.cs: UnitLifecycle -- Hooks called when units spawn/die.
 src/Rts.Sim/World/Army.cs: EconomyState, AiDifficulty{Easy Normal Hard}, Army -- Per-army resource state.
 src/Rts.Sim/World/Components.cs: UnitFlags{None Dead UnderConstruction Moving Firing Building Paused RadarOnly Surfaced Carried Stunned Overcharge}, MoveState, WeaponState, BuilderMode{None Build Repair Reclaim Assist Capture Upgrade}, BuilderState, FactoryState, EconState

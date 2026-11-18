@@ -1,7 +1,7 @@
 # Tools: Rts.Bench
 
 `tools/Rts.Bench` is the headless console tool: benchmark, AI matches, unit duels, multiplayer self-test, replay
-check, save timings, map export, mechanic coverage. It references Rts.Sim and Rts.Net, never the client. Commands and their options are
+check, save timings, map export, mechanic coverage, fuzz runs. It references Rts.Sim and Rts.Net, never the client. Commands and their options are
 in CLAUDE.md "Commands"; how to read the numbers is in [DEV_GUIDE.md](../DEV_GUIDE.md) and
 [AI_TUNING.md](../AI_TUNING.md).
 
@@ -16,7 +16,7 @@ Files and top-level types of this area: [index/tools.txt](index/tools.txt) (gene
 
 ## Dispatch (`Program.cs`)
 The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `duelmatrix`, `mapexport`, `mp`,
-`ai` / `aipassive`, `coverage`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
+`ai` / `aipassive`, `coverage`, `fuzz`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
 `PAR_SPIN` (worker spin time), `PAR_TASKS=1` (the `Parallel.For` path instead of the pool).
 
 ## Benchmark (`Program.cs`, `StageStats.cs`, `ParBench.cs`)
@@ -53,6 +53,21 @@ The bench side of [testing.md](testing.md) (counters `SimCoverage`, totals and g
   a scripted scenario, A2), `ignored.txt` (tools and session events, not mechanics); one reason per key.
   Changing the matrix or the AI can move a key: re-run `coverage --json` and re-sort the lists (`CoverageListsTests`
   checks each key is in exactly one).
+
+## Fuzz (`Fuzz.cs`)
+The bench side of [testing.md](testing.md) "Fuzz run" and "Sim invariants".
+- `fuzz <seed> <ticks> [players] [map] [threads] [mixed|plausible|invalid] [--coverage [file.json]]`: one
+  `FuzzPlayer.Run` (no AI; the players may turn the cheat tools on); one line per broken check, then seed, ticks, units, commands, save / load checks,
+  replay hashes, final hash and wall time. Exit 1 on a crash, a broken invariant or a save / load / replay mismatch,
+  with the tick, the reason and a replay that reproduces it, written to the temp folder (`/tmp/rts-fuzz/`, never the
+  machine's `replays/`). `--coverage` = the table of `Coverage` for the run.
+- `fuzz replay <file.rtsreplay> [threads] [--trace UNIT[@TICK]]`: re-simulates a replay with the invariants every 50
+  ticks (exit 1 = broken, desync or crash); `--trace` prints, every tick, slot UNIT's position, whether its layer may
+  use the cell, its order and flags, the commands naming it, and the units near it when a new unit takes the slot
+  (its factory or spawner). A replay of an older build desyncs once the sim changed: re-run `fuzz` with the seed.
+- `ai ... --invariants` (`Fuzz.StripInvariants` / `Report`): the checker every 50 ticks of an AI match (army 0's fog);
+  the summary line counts checks, failed checks, failed and expected names and the most stuck units. The checker is
+  read-only, so the match ends with the same hash.
 
 ## Unit duels (`Duel.cs`)
 `duel <unitA> <unitB> [mass] [seed] [mapSize]`: equal mass of two unit types (blueprint id or `faction:role`) on flat
