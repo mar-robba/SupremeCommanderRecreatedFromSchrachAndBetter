@@ -2238,6 +2238,52 @@ match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `200
 reference values unchanged; screenshot `--demo` correct (the demo armies spawned by DebugSpawn, evenly spaced).
 `arch.py review`: core, multiplayer, orders, testing, tools with docs changed, pathing with an `Arch:` line.
 
+### (A4) Test tiers — report (merged 2026-11-18, 659702f)
+Two agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k): agent 1 the baseline, the bench `ai` named
+arguments, the `slow` trait and `tools/test/check.py` with a first merge tier run (steps 1-2), CHECKPOINT at 165k
+after 21 minutes; agent 2 the review detail, `merge-check.sh` as a wrapper, the docs, a full nightly run, the NaN proof
+and the finish, 147k (88 calls, 30 minutes including its nightly run). 880 lines added in src / tests / tools (619 in `check.py`).
+
+**What works.** `python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE]
+[--record] [--list] [--no-build] [--keep]` builds once, runs up to 6 processes (core-weighted, net / mp one at a time,
+the Release build first), prints a 20-30 line summary with the deltas against `docs/test-runs/last.txt`, exit 1 on
+any failed line. `tools/agents/merge-check.sh <log> [screenshot args]` is now its wrapper. `tools/test/reference.txt`
+holds the reference hashes it compares. Bench `ai` takes named arguments anywhere after `ai` (`map=ID`,
+`teams=1,2,1,2`, `--replay FILE`) for the soak matrix; none changes the hash of a match that does not use them.
+
+| Tier | Lines | Wall (16 threads) | Catches |
+|---|---|---|---|
+| fast | build, 695 non-`slow` sim tests (3 shards), client, reference match | 0:51 | compile errors, most logic regressions, a changed reference hash |
+| merge | 14: build, 3 suites, reference match, bench hash, soak 16 games × 1/4 threads (+ invariants, coverage), 2 replays, mp save, scenario all (N/A until A2), coverage gate, arch check, arch review | 3:07 (3:45 with the test rebuild) | thread / replay / save desyncs, crashes, invariant failures, dead mechanics, stale docs |
+| nightly | the merge lines + NvN 96, fuzz 50, mp rejoin / late / obs, net × 5 (flaky), duelmatrix, map pack, perf (N/A until A5) | 11:23 | AI regressions, rare crashes, flaky tests, balance drift |
+
+**Numbers.** Nightly: NvN finished 62/96, lopsided stalled 30/77, seats 50/50; fuzz 18/50 clean, the known
+`overlap.ships` 22 and `unit.layer.cell` 7, 0 failures; net × 5 no flaky test; map pack 0/10 equal to `data/maps`
+(they differ from byte 9: open). **NaN proof** (a temporary patch in `Simulation.Step` put a NaN unit position at tick
+500, reverted, never committed): merge failed 6 lines in 2:31, the coverage gate first (26 s, crash exit -6), then
+the reference match, soak, a replay, sim (29 tests) and client (2); the bench `2000 300` passed (300 ticks < 500).
+**Tests:** `tools/test/test_check.py` (15 unittests of the pure parts), run by `CheckPyTests` in the sim suite; the
+`slow` trait on 36 sim tests of 1 s or more. **Shared files:** CLAUDE.md (1 line), WORKFLOW step 6, DEV_GUIDE "Tests"
+and "Tools", docs/README row, tools.md, `AiMatch.cs`.
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| Tests sim / client / net | 745 / 441 / 50 | 746 / 441 / 50 |
+
+**Known issues, follow-ups:** `coverage quick --require` exits 1 by design, so merge runs `coverage standard
+--require` (2 minutes, on the critical path); the nightly takes 11 minutes, not the 30-60 of the brief; A2's
+`scenario all` line turns on when `tools/Rts.Bench/Scenario.cs` exists; remove a kind from `KNOWN_INVARIANTS` in
+`check.py` when its bug is fixed; the map pack does not regenerate equal. **Design errors found:** (1) docs edited
+while a run's sim shards ran made `ArchitectureDocsTests` red (a doc cited a file that did not exist yet): the tests
+read the live tree, so nobody edits docs during a run (LESSONS "La prova legge l'albero vivo"); (2) agent 1's
+scheduler started the 4 sim shards before the Release build, which delayed every bench line by about 2 minutes:
+fixed with `Task.prio` (86c89d0). **Handoff review** (agent 2): agent 1's note was accurate and enough on its own;
+its guess about the arch review failure was right (the `AiMatch.cs` docs were missing).
+
+**Merge checks on main (orchestrator, 659702f):** `merge-check.sh` (= `check.py merge`, its first use as the merge gate): 13 pass, 0 fail, 1 n/a (`scenario all`, until A2) in 2:46; 746 sim + 441 client + 50 net tests green; AI match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; soak 16×2 games, coverage gate all 61 required keys; no screenshot (no client change). `arch.py review`: 1 area (tools), its docs changed.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

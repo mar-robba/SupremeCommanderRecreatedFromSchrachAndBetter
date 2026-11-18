@@ -26,12 +26,12 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f) |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-18 02:50 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-18 03:25 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -50,10 +50,11 @@ Wave 13: **(U2) reference sheet + fidelity tool merged 2026-11-17 04:00** (201ce
 health merged 2026-11-17 04:15** (d2c6d68), **(V1) HDR frame pipeline merged 2026-11-17 12:36** (b15dc0f), **(A1) mechanic
 coverage and gate merged 2026-11-17 12:56** (9609a9e), **(I5) look of the interface merged 2026-11-17 21:24** (abec97e),
 **(A3) fuzz player and sim invariants merged 2026-11-18 02:05** (f47b74f; `CommandValidation` drops only malformed
-commands); none changed a sim value or a reference hash.
+commands), **(A4) test tiers merged 2026-11-18 03:15** (659702f; `tools/test/check.py fast / merge / nightly`, now the
+merge gate); none changed a sim value or a reference hash.
 Outside the plan: the owner's session "the Fatboy as a piece of art" (HISTORY "Owner sessions") merged 2026-11-17
 20:44 (20a4668; client only: low-detail Fatboy, unit detail textures, model studio).
-Tests: 745 sim + 441 client + 50 net.
+Tests: 746 sim + 441 client + 50 net.
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **61AE673CA9D40932** (same game as before 12b-2, whose new blueprints changed only the hash: 0100D364481BE53A; same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -77,42 +78,24 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-18 02:50, orchestrator session af4ab02f on Opus 5.5, `~/.claude`; the owner asked for a
-handoff and a `/clear`: no new agent from this session). The owner said "continua" at 01:45 (a fresh window; by 02:46
-it had used 22.2 $, reset about 06:45).
-- **(A3) merged 02:05 (f47b74f) and verified** (80fdc0b: HISTORY report with the campaign table, two LESSONS entries,
-  fragmentation row, `purposes.json`). Tests on main 745 sim + 441 client + 50 net; reference values unchanged.
-- **(A2) scenario players, not finished**: isolation worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05` (branch
-  `worktree-agent-a2949cb5c8ae9ad05`, clean, WIP 228b458). Agent 1 (`w13a2-af4a-r1`) CHECKPOINT at 150k after 7
-  minutes (steps 1-2a; **its reading phase alone took 118k**); agent 2 (`-r2`) CHECKPOINT at 161k after 13 minutes
-  (2b docs, `[NoSave]` on the moved static tables, 3a format + runner); agent 3 (`-r3`) CHECKPOINT at 157k after 12
-  minutes (3b first scenarios + `ScenarioTests` 16, step 4 bench `scenario` + client `--scenario`, step 5 started: 3
-  of 14 scenarios). **Next: (A2) agent 4**, prompt ready `.claude/prompts/13-A2-agent4.md` (fill `<TAG>` twice, e.g.
-  `w13a2-<session>-r4`; NO isolation flag; Opus 5.5 effort xhigh; description `[Scenari scriptati (A2)] agent 4:
-  library, finish`): 11+ scenarios, screenshots, finish; a fifth agent is likely. Not run since db4b05f: the three
-  suites, the reference checks.
-- **(A4) test tiers**: isolation worktree `.claude/worktrees/agent-a46cde4e3b0464cbc` (branch
-  `worktree-agent-a46cde4e3b0464cbc`). Agent 1 (`w13a4-af4a-r1`) CHECKPOINT at 165k after 21 minutes (steps 1-2:
-  `tools/test/check.py` fast 57 s / merge 3:45, bench `ai` options `map=` / `teams=` / `--replay`, `slow` trait on 36
-  sim tests; WIP 7a1cdec). **Agent 2** (`w13a4-af4a-r2`, prompt `13-A4-agent2-sent.md`) **finished the module** at about
-  03:05 (147k, 88 calls, 30 minutes incl. its nightly run): **(A4) is ready to merge**, final commit 319260f, tree clean,
-  main merged in; report `<worktree>/.claude/agent-report.md` (tier table: fast 0:51, merge 3:07 with 14 lines, nightly
-  11:23; NaN proof caught by `merge` in 2:31; tests 746 sim (+`CheckPyTests`) + 441 + 50; reference values unchanged).
-  `merge-check.sh` is now a wrapper of `check.py merge`. **Merge A4 first** (next session, before A2 agent 4 starts, so
-  A2's finish runs on the new gate): `arch.py review main <branch>`, `git merge --no-ff`, `bash tools/agents/merge-check.sh
-  <log>` (= `check.py merge`), then the docs of step 7. For LESSONS from its "Design errors": a suite run reads the live
-  docs tree, so editing docs during a `check.py` run turns `ArchitectureDocsTests` red (open, no DEV_GUIDE rule yet: the
-  orchestrator must not edit docs on main while the merge gate runs); the scheduler started test shards before the
-  Release build (fixed 86c89d0). Follow-ups: `coverage quick --require` cannot pass by design (merge runs `standard`);
-  nightly takes 11 min, not 30-60; NvN 62/96 finished, 30/77 lopsided stalled; map pack 0/10 regenerate equal (open
-  item); `KNOWN_INVARIANTS` in check.py lists the filed fuzz invariants.
-- Prompts already sent: `13-A2-sent.md`, `13-A2-agent2-sent.md`, `13-A2-agent3-sent.md`, `13-A4-sent.md`,
-  `13-A4-agent2-sent.md` (models for the next ones: tag, WHO line for the existing worktree, orchestrator's notes).
-- **Merging** (WORKFLOW "Lifecycle of a wave" steps 6-7, and the 2026-11-17 13:10 block below): once A4 is on main the
-  merge gate is `check.py merge` (its docs); the second of A2 / A4 to merge runs `git merge main` in its worktree first
-  (A4's `scenario all` line is a placeholder until A2 is on main). Fragmentation rows to write: the agent lines above.
-  After both: wave 13 is complete: LESSONS "Costi" and the nightly tier (A4) at the wave closing.
-- Watcher: `agent_ctx.py --watch 165000` ran for this session's agents; stopped at the handoff. Nothing is running now.
+**ON RESUME** (2026-11-18 03:25, orchestrator session aba7f8da on Opus 5.5, `~/.claude`). The owner said "continua"
+at 03:05 and then "leave only 10 % of the 5-hour window" (`/usage` 70 % at about 03:07, window reset 06:40; measured
+with `windows.py 2026-11-18T01:40`: 25.5 $ at 70 %, so 90 % is about 31 $).
+- **(A4) merged 03:15 (659702f) and verified**: `merge-check.sh` (= `check.py merge`, its first use as the merge gate)
+  13 pass, 0 fail, 1 n/a (`scenario all`) in 2:46; reference values unchanged; HISTORY report, two LESSONS entries,
+  a DEV_GUIDE rule (no docs edits during a run), fragmentation row, `purposes.json` 880 lines. Worktree and branch
+  removed.
+- **(A2) agent 4** (`w13a2-aba7-r4`, prompt `.claude/prompts/13-A2-agent4-sent.md`, with a note on A4 being on main)
+  running since 03:14 in the existing worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05` (branch
+  `worktree-agent-a2949cb5c8ae9ad05`, WIP 228b458 when it started), Opus 5.5 effort xhigh. Watchers: `agent_ctx.py
+  --watch 165000` and a spend watcher (scratchpad `spend_watch.sh 2026-11-18T01:40 29.5`): at 29.5 $ the orchestrator
+  sends it "CHECKPOINT now" to leave the owner's 10 %. If it CHECKPOINTs: the next agent (agent 5) uses the same prompt
+  with a new tag after the 06:40 reset. After A2's finish: merge it (`arch.py review main <branch>`, `git merge
+  --no-ff`, `bash tools/agents/merge-check.sh <log>`: its `scenario all` line then runs), step 7 docs; then **wave 13
+  is complete**: LESSONS "Costi" brought up to date (due after wave 13) and the first nightly tier
+  (`check.py nightly --record`) at the wave closing.
+- Open from A4: map pack 0/10 regenerate equal (`mapexport --pack` vs `data/maps`, differ from byte 9);
+  `KNOWN_INVARIANTS` in `check.py` (`overlap.ships`, `unit.layer.cell`) until their bugs are fixed.
 
 **ON RESUME** (2026-11-17 21:00, orchestrator session 307ece46 on Opus 5.5). The owner: "giudica la sessione del fat
 boy come conclusa, e continua con la roadmap". The Fatboy session is closed and merged (20a4668; HISTORY "Owner

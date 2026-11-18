@@ -523,6 +523,21 @@ e ogni scopo.
   struttura che cresce "quando serve" si prova anche vuota; il fuzz trova i casi limite che le partite dell'IA non
   toccano mai.
 
+** La prova legge l'albero vivo
+- Errore: (A4) durante una corsa di ~check.py~ un agente ha modificato i documenti mentre giravano i test della
+  simulazione: un documento citava un file che non esisteva ancora e ~ArchitectureDocsTests~ è diventato rosso. I
+  test leggono i documenti dalla cartella di lavoro, non da una copia presa all'avvio.
+- Soluzione: regola, non codice (DEV_GUIDE "Tests"): nessuno modifica i documenti, né l'agente nella sua worktree né
+  l'orchestratore su ~main~, mentre una corsa dei test è in corso. Lezione: una prova che legge file vivi va
+  trattata come una lettura lunga: chi scrive aspetta che finisca.
+
+** L'ordine dei lavori in parallelo
+- Errore: (A4) il primo scheduler di ~check.py~ partiva con i 4 pezzi dei test della simulazione prima del build
+  Release, che occupa tutti i core: ogni riga del bench aspettava circa 2 minuti in più.
+- Soluzione: una priorità per compito (~Task.prio~, 86c89d0): prima il build da cui dipendono più righe. Lezione:
+  in un insieme di lavori paralleli si avvia per primo quello che sblocca più lavori, non quello che viene prima
+  nella lista.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
