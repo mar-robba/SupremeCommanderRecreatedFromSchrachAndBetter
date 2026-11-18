@@ -78,7 +78,9 @@ The bench side of [testing.md](testing.md) "Fuzz run" and "Sim invariants".
 ## Scenario (`Scenario.cs`)
 `scenario <file|name|all> [threads] [--notes]` (`ScenarioBench`): runs scenario files with `ScenarioRunner`
 ([scenario.md](scenario.md)): one line per file (ok / FAIL, name, ticks, expectations passed / total, wall ms, hash),
-each failure (`path:line: ...`), with `--notes` the lines that sent nothing. `all` = the library `data/scenarios`,
+each failure (`path:line: ...`), with `--notes` the lines that sent nothing, the start positions (`starts
+army1=x,z ...`) and the five densest 16x16 prop cells left at the end (`props N, densest cells: x,z=n`: where a
+reclaim line can go), to aim a new file's lines. `all` = the library `data/scenarios`,
 then how many keys of `tools/coverage/scenario-only.txt` the library fired and which never did. Exit 1 on a parse
 error or a failed expectation (also a replay desync).
 

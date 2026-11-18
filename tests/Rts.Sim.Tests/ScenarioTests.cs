@@ -16,6 +16,7 @@ public class ScenarioTests
 
     [Theory]
     [MemberData(nameof(Library))]
+    [Trait("Category", "slow")] // ~1-3 s per file: not in check.py fast
     public void LibraryScenarioPasses(string name)
     {
         var f = ScenarioFile.Load(name, TestUtil.Db);
