@@ -80,8 +80,8 @@ of the system as it is.
 **ON RESUME** (2026-11-18 01:50, orchestrator session af4ab02f on Opus 5.5, `~/.claude`). The owner said "continua"
 (fresh window from about 01:45). **(A3) agent 3 finished; A3 merged 02:05 (f47b74f) and verified** (80fdc0b).
 **Running since 02:15: (A2) agent 1** (CTX-TAG `w13a2-af4a-r1`, prompt `.claude/prompts/13-A2-sent.md`, isolation
-worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05`; CHECKPOINT at 150k after 7 minutes, steps 1-2a, WIP b7126b6: its reading phase alone took 118k; **(A2) agent 2** `w13a2-af4a-r2`, prompt `13-A2-agent2-sent.md`, since 02:22) **∥ (A4) agent 1** (`w13a4-af4a-r1`, `13-A4-sent.md`, with a note
-on the 11 filed fuzz seeds; worktree `.claude/worktrees/agent-a46cde4e3b0464cbc`); both Opus 5.5 effort xhigh, rules
+worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05`; CHECKPOINT at 150k after 7 minutes, steps 1-2a, WIP b7126b6: its reading phase alone took 118k; (A2) agent 2 `w13a2-af4a-r2` CHECKPOINT at 161k after 13 minutes (step 2b docs + `[NoSave]` on the moved tables, step 3a `ScenarioFile*` / `ScenarioRunner*` not run yet; WIP da11585); **(A2) agent 3** `w13a2-af4a-r3`, prompt `13-A2-agent3-sent.md`, since 02:35, from step 3b) ∥ (A4) agent 1 (`w13a4-af4a-r1`, `13-A4-sent.md`, with a note
+on the 11 filed fuzz seeds; worktree `.claude/worktrees/agent-a46cde4e3b0464cbc`; CHECKPOINT at 165k after 21 minutes, steps 1-2 mostly: `check.py` fast 57 s, merge 3:45, WIP 7a1cdec; **(A4) agent 2** `w13a4-af4a-r2`, prompt `13-A4-agent2-sent.md`, since 02:30: wrapper, nightly, NaN proof, docs, finish); both Opus 5.5 effort xhigh, rules
 `rules-wave13e.md`, watcher `agent_ctx.py --watch 165000`. If one CHECKPOINTs: a fresh agent in the same worktree
 with the same prompt, a new tag and the WHO line rewritten for that worktree (no isolation flag). After both merge:
 wave 13 is complete: LESSONS "Costi" and the nightly tier (A4) at the wave closing.
