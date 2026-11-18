@@ -106,8 +106,12 @@ Saves survive sim layout changes and blueprint edits; replays do not (they stay 
   (reported); a new key starts fresh.
 - **Blueprints.** Ids differ → every saved blueprint index is translated by id (`MigrationContext.SetBlueprintMap`).
   Chosen way: a central field table, not a typed wrapper: `BlueprintIndexFields.Indices` (34 fields incl.
-  `FactoryState.Queue`) + `IndexTypes` (every int field of `AiRoster`); `RemapPlan` translates them. A blueprint the
-  save uses that is gone → refused with its id; an unused gone id is fine. Any blueprint differs: `Derived` types
+  `FactoryState.Queue`) + `IndexTypes` (every int field of `AiRoster`); `RemapPlan` translates them. A renamed
+  blueprint (E13): `SaveRenames.Blueprints` (old id → current id; enhancement variants "old+X" follow their base;
+  `SaveRenames.Blueprint` / `BlueprintPath`) is applied to the saved id table (`WorldState.ReadBlueprintTable`) and to
+  the saved external paths "bp:ID/…" (`ReadExternalKeys`), and reported ("blueprints renamed (n): a -> b"). A blueprint
+  the save uses that is gone (and not in the table) → refused with its id; an unused gone id is fine
+  (`SaveBlueprintMigrationTests.RenamedBlueprintLoadsUnderItsNewIdAndTheReportSaysSo`). Any blueprint differs: `Derived` types
   (`CombatCatalog`) are rebuilt from the new db, `DerivedTables` (torpedo `DefenseTable`) dropped and rebuilt on use,
   `PerBlueprint` arrays (`AiView.Count/Complete/Queued`, `AiPlacement._failUntil`, `IntelService._canSubmerge`)
   reordered by id. Health above the new maximum (veterancy included) is clamped and reported. A weapon count change is
@@ -118,7 +122,10 @@ Saves survive sim layout changes and blueprint edits; replays do not (they stay 
   blueprints changed, rebuilt state, clamps. `Migrated` → the replay log restarts at the loaded tick (`Replay = null`),
   like an old-math save; replays stay strict (exact sim build and blueprints; `ReplayPlayer` refuses a migrated
   initial state, the replay menus keep the blueprint-hash check). Menus check a file header with
-  `SaveGame.BlueprintMismatch` (replays only), the loader decides for saves.
+  `SaveGame.BlueprintMismatch` (replays only), the loader decides for saves. For the player:
+  `LoadedGame.ChangeReport()` = the file format step (an older container version) + these lines + "replay dropped"
+  (at most 12 lines); `FileLoadingScreen` shows it in a `MessageBox` ("Loaded from another version", Continue / Back)
+  before a converted save starts.
 - **Older saves** (state format 1, without a blueprint table): field layouts migrate the same way, but any blueprint
   change refuses them ("older save without a blueprint table").
 

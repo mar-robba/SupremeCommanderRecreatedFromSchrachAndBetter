@@ -20,6 +20,32 @@ public static class SaveRenames
     public static readonly Dictionary<(string Type, string Field), string> Fields = new()
     {
     };
+
+    /// <summary>(E13) Old unit blueprint id → current id (a renamed blueprint file; name the current id directly, no
+    /// chains). Enhancement variants "old+X" follow their base. A save that uses an old id loads with the new one and
+    /// the migration report says so; without an entry it is refused naming the id.</summary>
+    public static readonly Dictionary<string, string> Blueprints = new(StringComparer.Ordinal)
+    {
+    };
+
+    /// <summary>(E13) The current id of a saved blueprint id (<see cref="Blueprints"/>; a variant by its base).</summary>
+    public static string Blueprint(string id)
+    {
+        if (Blueprints.Count == 0) return id;
+        if (Blueprints.TryGetValue(id, out var now)) return now;
+        int plus = id.IndexOf('+');
+        return plus > 0 && Blueprints.TryGetValue(id[..plus], out now) ? now + id[plus..] : id;
+    }
+
+    /// <summary>(E13) A saved external path ("bp:ID/…", <see cref="ExternalSet.PathOf"/>) with the blueprint renamed.</summary>
+    public static string BlueprintPath(string path)
+    {
+        if (Blueprints.Count == 0 || !path.StartsWith("bp:", StringComparison.Ordinal)) return path;
+        int end = path.IndexOf('/', 3);
+        if (end < 0) end = path.Length;
+        string id = path[3..end], now = Blueprint(id);
+        return now == id ? path : "bp:" + now + path[end..];
+    }
 }
 
 /// <summary>(11a-2) Optional hook of a saved class: called once per object read from a save whose layout of this class

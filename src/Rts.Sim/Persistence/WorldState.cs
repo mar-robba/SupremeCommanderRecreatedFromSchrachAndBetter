@@ -210,17 +210,22 @@ public static class WorldState
         for (int i = 0; sameIds && i < n; i++) sameIds = ids[i] == db.All[i].Id;
         var report = g.Migration.Report;
         var changed = new List<string>();
+        var renamed = new List<string>();
+        var now = new string[n]; // (E13) the saved ids under this build's names (SaveRenames.Blueprints)
         var map = new int[n];
         for (int i = 0; i < n; i++)
         {
-            map[i] = db.IndexOf(ids[i]);
-            if (map[i] >= 0 && cur[map[i]] != hashes[i]) changed.Add(ids[i]);
+            now[i] = SaveRenames.Blueprint(ids[i]);
+            if (now[i] != ids[i] && !ids[i].Contains('+')) renamed.Add($"{ids[i]} -> {now[i]}");
+            map[i] = db.IndexOf(now[i]);
+            if (map[i] >= 0 && cur[map[i]] != hashes[i] && now[i] == ids[i]) changed.Add(ids[i]);
         }
+        if (renamed.Count > 0) report.Add($"blueprints renamed ({renamed.Count}): {Few(renamed)}");
         if (!sameIds)
         {
             g.Migration.SetBlueprintMap(map, ids);
-            var gone = ids.Where(id => db.IndexOf(id) < 0).ToList();
-            var added = db.All.Select(b => b.Id).Except(ids, StringComparer.Ordinal).ToList();
+            var gone = ids.Where((id, i) => map[i] < 0).ToList();
+            var added = db.All.Select(b => b.Id).Except(now, StringComparer.Ordinal).ToList();
             report.Add($"blueprint list changed: {n} saved, {db.All.Count} now; indices translated by id" +
                        (added.Count > 0 ? $"; new: {Few(added)}" : "") + (gone.Count > 0 ? $"; gone (unused by this game): {Few(gone)}" : ""));
         }
@@ -247,7 +252,7 @@ public static class WorldState
         }
         var map = new object?[max + 1];
         var keys = new string?[max + 1];
-        for (int i = 0; i < n; i++) { map[ids[i]] = ext.Resolve(paths[i]); keys[ids[i]] = paths[i]; }
+        for (int i = 0; i < n; i++) { map[ids[i]] = ext.Resolve(SaveRenames.BlueprintPath(paths[i])); keys[ids[i]] = paths[i]; }
         g.ExternalMap = map;
         g.ExternalPaths = keys;
     }

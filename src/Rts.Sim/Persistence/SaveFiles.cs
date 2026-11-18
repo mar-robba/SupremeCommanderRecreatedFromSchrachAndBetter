@@ -119,6 +119,20 @@ public sealed class LoadedGame
     /// <summary>(11a-2) What the load had to translate (another sim layout or other blueprints); when
     /// <c>Migrated</c>, <see cref="Replay"/> is null: the recording restarts at the loaded tick.</summary>
     public SaveMigrationReport Migration = new();
+
+    /// <summary>(E13) What a load from another game version changed, for the player (the client shows it after the
+    /// load): the file format step (<see cref="SaveMigrations.Steps"/>) and the <see cref="Migration"/> lines (renamed
+    /// blueprints, dropped / defaulted fields, clamps), at most <paramref name="max"/> lines. Empty = an exact load.</summary>
+    public List<string> ChangeReport(int max = 12)
+    {
+        var lines = new List<string>();
+        if (Info.FileVersion > 0 && Info.FileVersion < SaveContainer.Version)
+            lines.Add($"file format {Info.FileVersion} upgraded to {SaveContainer.Version} (saved by an older version)");
+        lines.AddRange(Migration.Lines);
+        if (Migration.Migrated) lines.Add("the replay recorded so far was dropped (recording restarts here)");
+        if (lines.Count > max) lines = [.. lines.Take(max - 1), $"and {lines.Count - max + 1} more changes"];
+        return lines;
+    }
 }
 
 /// <summary>
