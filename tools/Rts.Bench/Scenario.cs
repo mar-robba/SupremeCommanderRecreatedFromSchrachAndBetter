@@ -36,6 +36,12 @@ public static class ScenarioBench
             Console.WriteLine($"{(r.Ok ? "ok  " : "FAIL")} {r.Name,-28} ticks {r.Ticks,5}  expect {r.Passed,2}/{r.Total,-2}  {r.WallMs,6} ms  hash {r.Hash:X16}");
             foreach (var x in r.Failures) Console.WriteLine("     " + x);
             if (notes) foreach (var x in r.Notes) Console.WriteLine("     note " + x);
+            if (notes)
+            {
+                var sp = GameSetup.TerrainFor(f.Settings).StartPositions;
+                Console.WriteLine("     starts " + string.Join(' ', Enumerable.Range(0, f.Settings.Players)
+                    .Select(a => $"army{a + 1}={sp[a % sp.Length].X:0},{sp[a % sp.Length].Y:0}")));
+            }
             if (!r.Ok) failed++;
         }
         if (files.Length > 1)

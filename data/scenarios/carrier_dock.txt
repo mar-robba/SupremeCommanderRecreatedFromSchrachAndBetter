@@ -1,0 +1,23 @@
+# A Cybran T3 carrier at sea takes four interceptors aboard (Dock), sails and launches them again (Unload).
+name: carrier_dock
+description: a Cybran aircraft carrier docks four interceptors, then launches them over the water
+map: 256
+seed: 5
+preset: archipelago
+armies: 2
+factions: cybran,uef
+camera: 160,160,60
+shot: 200
+
+at 0: spawn cybran:carrier_t3 1 army1 at 160,160
+at 0: spawn cybran:interceptor_t1 4 army1 at 140,150
+at 3: order army1 sel=interceptor_t1 dock army1/carrier_t3
+at 200: order army1 sel=carrier_t3 move 128,200
+at 350: order army1 sel=carrier_t3 unload 128,200
+
+expect by 200: coverage AircraftDocked >= 4
+expect at 300: count army1 interceptor_t1 == 4
+expect coverage CarrierLaunched
+expect alive army1 carrier_t3
+expect by 500: count army1 interceptor_t1 near=128,200,40 == 4
+expect invariants

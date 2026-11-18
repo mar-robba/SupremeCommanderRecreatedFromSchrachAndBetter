@@ -21,7 +21,10 @@ public static class BlueprintMatcher
         if (colon > 0)
         {
             // faction:role (hard rule 10: scripts bind to roles, never ids), e.g. "uef:tank_t1".
-            int bi = db.Factions.RoleBlueprint(q[..colon], q[(colon + 1)..]);
+            string role = q[(colon + 1)..];
+            if (role == Commander || role.StartsWith(Commander + "+", StringComparison.Ordinal))
+                return FindCommander(db, q[..colon], role[Commander.Length..]);
+            int bi = db.Factions.RoleBlueprint(q[..colon], role);
             return bi >= 0 ? db[bi] : null;
         }
         UnitBlueprint? best = null;
@@ -56,6 +59,23 @@ public static class BlueprintMatcher
         });
         for (int i = 0; i < ranked.Count && result.Count < max; i++) result.Add(ranked[i].Bp);
         return result;
+    }
+
+    private const string Commander = "commander";
+
+    /// <summary>
+    /// <c>faction:commander</c> = the faction's commander; <c>faction:commander+Enh[+Enh2]</c> = its enhancement variant
+    /// (e.g. <c>uef:commander+PersonalTeleporter</c>), so a script names an enhanced ACU without its id.
+    /// </summary>
+    private static UnitBlueprint? FindCommander(BlueprintDb db, string faction, string enhancements)
+    {
+        int ci = db.Factions.CommanderOf(faction);
+        if (ci < 0) return null;
+        if (enhancements.Length == 0) return db[ci];
+        string want = (db[ci].Id + enhancements).ToLowerInvariant();
+        foreach (var bp in db.All)
+            if (bp.Id.ToLowerInvariant() == want) return bp;
+        return null;
     }
 
     private static bool Better(int rank, UnitBlueprint bp, int bestRank, UnitBlueprint best)

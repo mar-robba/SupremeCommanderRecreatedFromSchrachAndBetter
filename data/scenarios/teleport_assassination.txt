@@ -1,0 +1,29 @@
+# A second UEF commander with the Personal Teleporter (an enhancement variant, named by role) jumps next to the
+# wounded Cybran commander and kills it with Overcharge armed: assassination victory (the commander's death ends the game).
+name: teleport_assassination
+description: a teleporter ACU teleports into the enemy base and assassinates the wounded Cybran commander
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+victory: on
+options: victory=assassination
+camera: 205,205,45
+shot: 160
+
+at 0: money army1 on
+at 0: spawn uef:commander+PersonalTeleporter 1 army1 at 60,44
+at 1: select army2 sel=commander
+at 1: damage 75
+at 3: overcharge army1 on
+at 3: teleport army1 at 200,205
+
+expect at 2: count army1 uef:commander+PersonalTeleporter near=60,44,5 == 1
+expect by 200: count army1 uef:commander+PersonalTeleporter near=200,205,15 == 1
+expect at 200: count army1 commander near=38,38,5 == 1
+expect coverage TeleportJump
+expect coverage order:Teleport:finished
+expect by 1200: dead army2 commander
+expect by 1200: winner army1
+expect coverage VictoryAssassination
+expect invariants
