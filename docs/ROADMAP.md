@@ -78,6 +78,12 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
+**ON RESUME** (2026-11-18 13:20, orchestrator session af4bed77 on Opus 5.5, `~/.claude`). The owner: "continua".
+Window fresh (`windows.py 2026-11-18T06:40`: 1.3 $ at 13:11, no other session active since 03:50). **(A2) agent 5**
+(`w13a2-af4b-r5`, prompt `.claude/prompts/13-A2-agent5-sent.md`, Opus 5.5 xhigh, no isolation, in the existing
+worktree `agent-a2949cb5c8ae9ad05`) **running since 13:17**; watcher `agent_ctx.py --watch 170000`. When it finishes:
+the merge steps of the 03:25 list below.
+
 **ON RESUME** (2026-11-18 03:25, orchestrator session aba7f8da on Opus 5.5, `~/.claude`). The owner said "continua"
 at 03:05 and then "leave only 10 % of the 5-hour window" (`/usage` 70 % at about 03:07, window reset 06:40; measured
 with `windows.py 2026-11-18T01:40`: 25.5 $ at 70 %, so 90 % is about 31 $).
