@@ -41,6 +41,7 @@ public static partial class ConsoleGrammar
     private static readonly string[] InstantWords = ["instant", "now", "blast", "-i"];
 
     /// <summary>The verbs that act on the game (sim commands or script timing), in help order.</summary>
+    [Rts.Sim.Persistence.NoSave] // a constant table, never game state
     public static readonly Verb[] SimVerbs =
     [
         new("spawn", ["s", "sp"], "spawn <unit> [count] [army] [at x,z] [site]", "spawn units",
@@ -76,6 +77,7 @@ public static partial class ConsoleGrammar
     ];
 
     /// <summary>The sim verbs alone (the scenario runner and the bench).</summary>
+    [Rts.Sim.Persistence.NoSave]
     public static readonly Table Sim = new(SimVerbs);
 
     /// <summary>The sim verb of that name (the client picks them for its own table).</summary>

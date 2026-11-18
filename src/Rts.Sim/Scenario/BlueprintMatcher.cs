@@ -17,6 +17,13 @@ public static class BlueprintMatcher
     {
         string q = Normalize(query);
         if (q.Length == 0) return null;
+        int colon = q.IndexOf(':');
+        if (colon > 0)
+        {
+            // faction:role (hard rule 10: scripts bind to roles, never ids), e.g. "uef:tank_t1".
+            int bi = db.Factions.RoleBlueprint(q[..colon], q[(colon + 1)..]);
+            return bi >= 0 ? db[bi] : null;
+        }
         UnitBlueprint? best = null;
         int bestRank = NoMatch;
         foreach (var bp in db.All)

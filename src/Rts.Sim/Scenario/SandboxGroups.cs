@@ -53,6 +53,7 @@ public sealed class SandboxGroupFile
     public int Version { get; set; } = 1;
     public List<SandboxGroup> Groups { get; set; } = [];
 
+    [Rts.Sim.Persistence.NoSave] // reader settings, never game state
     private static readonly JsonSerializerOptions Options = new()
     {
         ReadCommentHandling = JsonCommentHandling.Skip,

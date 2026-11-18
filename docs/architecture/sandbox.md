@@ -6,7 +6,8 @@ Spawn anything, cheats, nukes, any-army control: the sim commands, the side pane
 - Sandbox actions are `SandboxCommand`s, applied at the start of a tick like every command (deterministic,
   replay-safe) and ignored in a normal game.
 - The sandbox nuke is a real strategic missile launched through `StrategicApi`.
-- `SandboxConsoleParser` and `BlueprintMatcher` are pure (no raylib) and unit-tested.
+- The console grammar is the sim's `ConsoleGrammar` ([scenario.md](scenario.md)); `SandboxConsoleParser` (client) is
+  a facade that adds the client-only verbs. Both are pure (no raylib) and unit-tested.
 - Unit groups are data: `data/sandbox/groups.json` (format in "Sandbox groups"), read by the client only; a group is
   placed as ordinary 1-unit `SandboxSpawnCommand`s, so it needs no sim change and no save / replay / net format.
 
@@ -53,9 +54,9 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   `PlaceGroup`. The faction is the asked one, else the target army's, else the group's own. Mirror: a copy for the
   enemy (the first other army; Local when the target is an enemy) in that army's own faction, ahead of the group
   (`GroupLayout.MirrorOrigin`) and facing back; when under 95% of its units can stand there it tries 7 angles × 3
-  distances and keeps the best. Console (`SandboxConsoleParser.Groups.cs`): `group <id> [faction] [army] [at x,z]
+  distances and keeps the best. Console (`ConsoleGrammar.Groups.cs`, [scenario.md](scenario.md)): `group <id> [faction] [army] [at x,z]
   [mirror]` (without `at` = arm the tool), `groups` (list ids), `panel units|groups|tools` (open a tab).
-  Commander tests: `SandboxConsoleParser.Commander.cs` parses `overcharge [army|all] [on|off]`, `teleport [army|all]
+  Commander tests: `ConsoleGrammar.Commander.cs` (sim, [scenario.md](scenario.md)) parses `overcharge [army|all] [on|off]`, `teleport [army|all]
   [at] x,z` and the area form `kill [radius] at x,z` (`DefaultKillRadius` 5) into `OverchargeAction`,
   `TeleportAction`, `KillAreaAction`; `SandboxController.Commander.cs` (`ExecuteCommander`) runs them: Overcharge
   on/off for every commander of an army, teleport orders for the ones with a teleporter, and kills every unit in the
@@ -64,7 +65,8 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   each command into one per owning army, since the sim checks every unit against the command's Army). Panel
   actions work on enemy selections; `--select any:<id>` selects another army's unit at start. Change owner uses
   `UnitTransfer` (same as capture).
-  `SandboxConsoleParser` / `BlueprintMatcher` are pure (no raylib) and unit-tested in `Rts.Client.Tests`.
+  `SandboxConsoleParser` (the client verbs fog reveal speed pause camera help groups panel console cls, plus the sim
+  verbs of `ConsoleGrammar`) and `BlueprintMatcher` are pure (no raylib) and unit-tested in `Rts.Client.Tests`.
   While a sandbox text field has focus: `SelectionController.InputBlocked`, camera input off, debug/fog/build hotkeys
   skipped; F9/F10 effect debug keys are disabled in sandbox (`EffectsRenderer.DebugKeysEnabled`).
   `PlacementGrid.IgnoreDeposits` mirrors the local army's build-anywhere. `InGameScreen` skips the end of game unless
@@ -77,7 +79,7 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   pool), sparks/debris, scorch decal (90 s). Sound: ONE map-wide synthesized `SoundId.NukeExplosion`
   (`GameAudio.Strategic.cs` `PlayNuke`, ≈1/distance with a floor).
 
-## Sandbox groups (`data/sandbox/groups.json`, `Rts.Client/Sandbox/SandboxGroups.cs`, `GroupLayout.cs`)
+## Sandbox groups (`data/sandbox/groups.json`, `Rts.Sim/Scenario/SandboxGroups.cs`, `GroupLayout.cs`)
 - File (`SandboxGroupFile`, JSON with comments and trailing commas allowed; `SandboxGroupFile.Load`, `DefaultPath`):
   `{ "Version": 1, "Groups": [ { "Id", "Name", "Section", "Description", "Faction"?, "Packed"?, "Entries": [ { "Role"
   | "Unit", "Count", "Row" } ] } ] }`. `SandboxGroup` / `SandboxGroupEntry`: `Role` = a faction role
