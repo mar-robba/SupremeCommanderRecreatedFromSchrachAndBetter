@@ -558,15 +558,17 @@ e ogni scopo.
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
-insegnano questi numeri. Dati dal 2026-10-10 al 2026-11-14 alle 21:10 (dal 24 ottobre al 10 novembre non si è
-lavorato). Tutti i moduli lanciati fin qui sono fusi in ~main~, fino a 11a-2 (2026-11-14): le onde 8, 10 e 11 sono
-complete e non c'è niente in corso. La taratura dell'IA (9a) è stata tolta dal programma il 2026-11-11.
+insegnano questi numeri. Dati dal 2026-10-10 al 2026-11-18 alle 13:40 (dal 24 ottobre al 10 novembre non si è
+lavorato). Tutti i moduli lanciati fin qui sono fusi in ~main~: il primo piano (ROADMAP) fino all'onda 12, chiusa il
+2026-11-17 con 12b-2, e l'onda 13, la prima del secondo piano ([[file:ROADMAP2.md][ROADMAP2]]), completa il 2026-11-18 con A2. Fuori dal
+piano c'è una sessione del proprietario, il Fatboy come opera d'arte (2026-11-17). Alle 13:39 del 18 è partito il
+primo agente dell'onda 14 (E13): i suoi 0,5 $ sono nel totale, non nelle righe delle onde. La taratura dell'IA (9a)
+è stata tolta dal programma il 2026-11-11.
 
 Le tabelle di questo capitolo sono una fotografia. Quelle sempre aggiornate (per area, per onda, per modulo, per
-giorno) le genera il registro dei token in [[file:tokens/summary.org][tokens/summary.org]]. Questo capitolo va riallineato ogni 2-3 onde, o
-quando il proprietario lo chiede (decisione del 2026-11-10; prima era dopo ogni onda: WORKFLOW "Lifecycle of a
-wave", punto 7). Prossimo riallineamento: dopo l'onda 13, o quando il proprietario lo chiede (l'onda 12 non è
-ancora pianificata: che cosa viene dopo lo decide il proprietario).
+giorno) le genera il registro dei token in [[file:tokens/summary.org][tokens/summary.org]]. Dal secondo piano questo capitolo va riallineato
+dopo le onde 13, 16, 19 e 22 (ROADMAP2 "How this plan is kept"), o quando il proprietario lo chiede. Prossimo
+riallineamento: dopo l'onda 16, o quando il proprietario lo chiede.
 
 ** Cos'è la cache
 - Il modello non ricorda niente tra una chiamata e l'altra. A ogni passo (leggere un file, lanciare un build,
@@ -582,49 +584,61 @@ ancora pianificata: che cosa viene dopo lo decide il proprietario).
   (circa 4 $).
 - Se un agente resta fermo più a lungo della durata della cache (per esempio per un limite di sessione), la cache
   scade e al passo successivo tutto il contesto va riscritto a prezzo di scrittura. Lo stesso vale per un agente di
-  ripresa, che riparte da zero.
+  ripresa, che riparte da zero, e per l'orchestratore quando riprende dopo una pausa ([[*Coordinamento][Coordinamento]]).
 - Non c'entra con le cache nel codice del gioco (i campi ~[NoSave]~): è un meccanismo del servizio che fa girare il
   modello.
 
 ** Come sono stati misurati
 - Fonte: il registro dei token ([[file:tokens/README.org][tokens/README.org]]), che legge le trascrizioni di Claude Code di questo progetto:
-  40 sessioni principali (orchestratore, documentazione) e 196 agenti (sub-agenti e sub-sub-agenti),
-  14.356 chiamate al modello. Ogni chiamata è contata una volta sola. Ogni agente è assegnato a un modulo
-  dall'etichetta ~[scopo]~ all'inizio della sua descrizione (dal 2026-10-16) o da una regola sulla descrizione
+  70 sessioni principali (orchestratore, documentazione, sessioni del proprietario) e 251 agenti (sub-agenti e
+  sub-sub-agenti), 19.136 chiamate al modello. Ogni chiamata è contata una volta sola. Ogni agente è assegnato a un
+  modulo dall'etichetta ~[scopo]~ all'inizio della sua descrizione (dal 2026-10-16) o da una regola sulla descrizione
   (prima). La sessione principale conta come "Fondazione" fino al lancio dei primi agenti (2026-10-10 19:24), poi
   come orchestrazione. Un'eccezione: il primo agente di 8b-3 l'ha avviato un lavoro programmato in una sessione
   sua, che il registro conta nel modulo (3,4 $).
+- Dal 2026-11-16 alcune sessioni girano da un secondo ambiente di Claude Code, cioè un'altra cartella di
+  configurazione (~~/.claude-nemcla~, accanto a ~~/.claude~): dal 16 novembre al 17 a mezzogiorno vi hanno girato
+  l'orchestratore, la stesura del secondo piano e gli agenti di 12b-2, 12c-1 e dell'inizio dell'onda 13 (162 $). Il
+  registro legge tutti e due. ~tools/token-ledger/windows.py~ (le finestre d'uso) legge solo ~~/.claude~: i sei
+  limiti d'uso di quell'ambiente (16 e 17 novembre) qui sono contati dalle sue trascrizioni.
 - Claude Code cancella le trascrizioni dopo 30 giorni: quelle della prima sessione (fondazione, onde 1 e 2) non ci
   sono più. Le loro righe restano nel registro con token e dollari; su quei giorni non si possono più fare analisi
   chiamata per chiamata.
 - Token di input (scritture in cache, letture dalla cache, input normale): esatti.
-- Token di output: esatti per gli agenti dal 2026-10-23 (fine dell'onda 5, onde da 6 a 11) e per quasi tutte le
+- Token di output: esatti per gli agenti dal 2026-10-23 (fine dell'onda 5, onde da 6 a 13) e per quasi tutte le
   sessioni principali; *stimati* per gli agenti fino al 2026-10-22, perché lì la trascrizione registra solo il
   conteggio parziale dell'inizio dello stream. La stima è (caratteri del testo e delle chiamate agli strumenti / 4)
-  × 3,18, il rapporto misurato sulle chiamate con il conteggio completo (comprende il ragionamento nascosto; il
-  rapporto si ricalcola a ogni aggiornamento, quindi i numeri delle prime onde cambiano di qualche decimo). In
-  tutto 141 righe del registro su 267 sono esatte. Errore plausibile: ±30 % sull'output, circa ±7 % sul costo
-  delle onde da 1 a 5.
+  × 3,45, il rapporto misurato sulle chiamate con il conteggio completo (comprende il ragionamento nascosto). Il
+  rapporto si ricalcola a ogni aggiornamento: era 3,18 il 14 novembre, e per questo i numeri delle onde 3, 4 e 5 sono
+  saliti di qualche decimo (l'onda 5 da 181,4 a 182,3 $). In tutto 230 righe del registro su 356 sono esatte.
+  Errore plausibile: ±30 % sull'output, circa ±7 % sul costo delle onde da 1 a 5.
 - Dollari: equivalente a listino API. Fino al 2026-10-24 tutto ha girato su Claude Opus 5.5 (per milione di token:
   input 4 $, scrittura in cache 5 $ (5 minuti) o 8 $ (1 ora), lettura dalla cache 0,20 $, output 20 $). Dal
-  2026-11-10 l'orchestratore gira su Claude Fable 5.2, che costa il doppio (input 8 $, scrittura in cache 10 $
-  o 16 $, output 40 $; la lettura dalla cache resta 0,20 $), come ha deciso il proprietario; il 12 novembre, dalla
-  mattina alle 21:10, ha girato su Opus 5.5 (il suo uso di Fable 5.2 era finito), poi di nuovo su Fable 5.2. Gli
-  agenti hanno girato su Fable 5.2 solo il 10 novembre (18 $), poi su Opus 5.5. In tutto Fable 5.2 pesa 124 $
-  (13 % del totale). Claude Sonnet 5.5 (input 2 $, scrittura in cache 2,5 $ o 4 $, lettura 0,10 $, output 10 $: la
-  metà di Opus 5.5) ha fatto un solo agente, quello che ha finito 11a-2 il 14 novembre (0,34 $); poche sessioni
-  brevi di domande sono su Claude Haiku 5.5 (1,5 $). Il proprietario usa un abbonamento e non paga questa cifra: i
-  dollari servono a confrontare moduli e onde tra loro. Il vincolo reale dell'abbonamento sono i limiti di sessione
-  (vedi [[*Costo del processo][Costo del processo]]).
+  2026-11-10 al 2026-11-16 l'orchestratore ha girato su Claude Fable 5.2, che costa il doppio (input 8 $, scrittura
+  in cache 10 $ o 16 $, output 40 $; la lettura dalla cache resta 0,20 $), come aveva deciso il proprietario, salvo
+  due tratti su Opus 5.5 quando il suo uso di Fable 5.2 era finito (il 12 novembre dalla mattina alle 21:10, il 15
+  dalle 14:15 alle 19:20); su Fable 5.2 è anche la stesura del secondo piano (16 novembre). Dal 17 novembre
+  l'orchestratore gira su Opus 5.5. Gli agenti hanno girato su Fable 5.2 il 10 novembre (18 $) e il 16 (gli agenti
+  2-4 di 12b-2, un'eccezione del proprietario: 15 $), per il resto su Opus 5.5; dal 16 novembre quasi tutti con
+  effort xhigh (quanto il modello ragiona a ogni passo: il secondo livello più alto), tetto 200k e CHECKPOINT a 165k.
+  In tutto Fable 5.2 pesa 211 $ (16 % del totale): 178 $ di sessioni principali e 33 $ di agenti. Claude Sonnet 5.5
+  (input 2 $, scrittura in cache 2,5 $ o 4 $, lettura 0,10 $, output 10 $: la metà di Opus 5.5) ha fatto due agenti
+  di chiusura, l'ultimo di 11a-2 e quello di 12b-1 (0,34 e 0,39 $), e una sessione di ricerca sul web (2,2 $);
+  poche sessioni brevi di domande sono su Claude Haiku 5.5 (pochi centesimi). Il proprietario usa un abbonamento e
+  non paga questa cifra: i dollari servono a confrontare moduli e onde tra loro. Il vincolo reale dell'abbonamento
+  sono i limiti di sessione (vedi [[*Costo del processo][Costo del processo]]).
 - Righe: righe aggiunte in ~src/~, ~tests/~, ~tools/~, ~data/~ dal merge del modulo in ~main~ (diff rispetto al
   primo genitore; tabella ~righe~ di ~tools/token-ledger/purposes.json~).
 - Onde: i moduli sono raggruppati come in HISTORY. L'IA "d", lanciata con l'onda 3 e finita e fusa con la 4, è
   contata nell'onda 4, come l'infrastruttura delle fazioni (j, "pre-onda 5"). 7b e 8a, cominciati il 24 ottobre
   sotto coordinatori e finiti l'11 novembre da agenti di modulo, sono nelle onde 7 e 8. L'onda 9 ha solo 9b (9a è
-  stata tolta).
-- Riprese: dall'11 novembre un modulo passa per una catena di 1-4 agenti di modulo (ognuno dopo il primo continua
-  da una nota di handoff quando il precedente arriva al tetto). Il registro conta i successori come riprese, come
-  faceva con i coordinatori successivi.
+  stata tolta). L'onda 12 è l'ultima del primo piano (12a-1, 12b-1, 12b-2 e 12c-1, chiesto dal proprietario il 16
+  novembre); l'onda 13 ha otto moduli del secondo piano (U2, E14, V1, A1, I5, A3, A4, A2), quasi tutti strumenti di
+  prova. La sessione del Fatboy non è in nessuna onda.
+- Riprese: dall'11 novembre un modulo passa per una catena di agenti di modulo (da 1 a 9): ognuno dopo il primo
+  continua da una nota di handoff quando il precedente arriva al suo CHECKPOINT, la soglia sotto il tetto di contesto
+  a cui deve fermarsi e scrivere la nota. Il registro conta i successori come riprese, come faceva con i
+  coordinatori successivi.
 - Correzioni al registro del 2026-11-10, che cambiano alcuni numeri rispetto alle versioni precedenti di questo
   capitolo: (1) il lavoro del 10 novembre su Fable 5.2 era contato al prezzo di Opus 5.5, cioè la metà; (2) gli
   scopi delle onde 6, 7 e 8 non avevano un'area e nel riepilogo comparivano come "Da classificare" (37 agenti,
@@ -634,42 +648,51 @@ ancora pianificata: che cosa viene dopo lo decide il proprietario).
   è divisa in due moduli, quello dell'onda 2 e quello "3d-4d".
 
 ** Totale
-In 15 giorni di lavoro: *1.770 milioni di token, circa 950 $* (in media 63 $ al giorno), per 110.013 righe fuse in
-~main~.
+In 19 giorni di lavoro: *2.397 milioni di token, circa 1.304 $* (in media 69 $ al giorno), per 130.509 righe fuse
+in ~main~.
 
 | Componente          | Token (M) | % token | $   | % costo |
 |---------------------+-----------+---------+-----+---------|
-| Lettura dalla cache | 1.698,5   | 96,0    | 339 | 36      |
-| Scrittura in cache  | 59,0      | 3,3     | 353 | 37      |
-| Output              | 12,0      | 0,7     | 261 | 27      |
+| Lettura dalla cache | 2.305,4   | 96,2    | 460 | 35      |
+| Scrittura in cache  | 75,0      | 3,1     | 478 | 37      |
+| Output              | 16,6      | 0,7     | 366 | 28      |
 
-L'input fuori cache è trascurabile (29.000 token).
+L'input fuori cache è trascurabile (39.000 token).
 
 | Giorno        | Token (M) | $   | Chiamate | Agenti attivi |
 |---------------+-----------+-----+----------+---------------|
 | 10-10         | 89,9      | 53  | 483      | 9             |
 | 10-11         | 192,1     | 85  | 875      | 9             |
-| 10-12         | 204,5     | 109 | 1.673    | 29            |
-| 10-13         | 142,6     | 85  | 1.184    | 20            |
-| 10-14         | 91,8      | 47  | 843      | 14            |
+| 10-12         | 204,6     | 109 | 1.673    | 29            |
+| 10-13         | 142,6     | 86  | 1.184    | 20            |
+| 10-14         | 91,8      | 48  | 843      | 14            |
 | 10-15         | 115,5     | 63  | 1.003    | 18            |
 | 10-16         | 138,6     | 59  | 1.124    | 14            |
-| 10-22         | 54,8      | 26  | 501      | 8             |
+| 10-22         | 54,8      | 27  | 501      | 8             |
 | 10-23         | 134,8     | 62  | 1.153    | 14            |
 | 10-24         | 174,9     | 92  | 1.775    | 27            |
 | 11-10         | 33,2      | 44  | 317      | 8             |
 | 11-11         | 53,3      | 41  | 499      | 5             |
 | 11-12         | 238,4     | 123 | 2.110    | 29            |
 | 11-13         | 84,0      | 46  | 664      | 8             |
-| 11-14 (21:10) | 21,4      | 16  | 152      | 2             |
+| 11-14         | 30,6      | 20  | 231      | 2             |
+| 11-15         | 107,5     | 73  | 868      | 9             |
+| 11-16         | 120,3     | 103 | 980      | 15            |
+| 11-17         | 303,6     | 131 | 2.023    | 21            |
+| 11-18 (13:40) | 86,8      | 39  | 830      | 10            |
 
 Il picco del 12 ottobre è l'onda 3: cinque agenti in parallelo, ciascuno con i propri sub-agenti, più le loro
 riprese. Il 24 ottobre sono finiti l'IA dell'onda 5, l'onda 6 e 7a, e sono partiti 7b e 8a. Il 10 e l'11
 novembre hanno pochi token e molti dollari: l'orchestratore su Fable 5.2 e pochi agenti, che hanno finito 7b e 8a
-([[*Fable 5.2 costa il doppio per passo][Fable 5.2 costa il doppio per passo]]). Il 12 novembre è il giorno più caro (123 $): nove moduli fusi
-(8b-1, 9b-1, 8b-2, 9b-2, 8b-3, 10b-1, 10a-1, 10b-2, 10a-2), 10.544 righe, sempre due agenti alla volta. Il 13
-novembre sono stati fusi 10a-3, 11b-1 e 11a-1 e scritto quasi tutto 11a-2; il 14 l'agente su Sonnet 5.5 ha finito
-11a-2 e il resto è l'orchestratore (merge, docs) e questo capitolo.
+([[*Fable 5.2 costa il doppio per passo][Fable 5.2 costa il doppio per passo]]). Il 12 novembre ha il record di moduli fusi: nove (8b-1, 9b-1, 8b-2, 9b-2,
+8b-3, 10b-1, 10a-1, 10b-2, 10a-2), 10.544 righe, sempre due agenti alla volta. Il 13 novembre sono stati fusi 10a-3,
+11b-1 e 11a-1 e scritto quasi tutto 11a-2; il 14 l'agente su Sonnet 5.5 ha finito 11a-2, il resto è
+l'orchestratore (merge, docs), il capitolo precedente e, la sera, tre sessioni brevi del proprietario. Il 15 sono
+stati fusi 12a-1 e 12b-1, e quasi metà della spesa (35 $) sono sessioni di ricerca del proprietario (memoria tra
+sessioni, indice dei paper e del codice di BAR). Il 16 ha di nuovo pochi token e molti dollari: orchestratore,
+stesura del secondo piano e tre agenti di 12b-2 su Fable 5.2, più 12c-1. Il 17 è il giorno più caro (131 $):
+la fine di 12b-2, cinque moduli dell'onda 13 fusi (U2, E14, V1, A1, I5) e la sessione del Fatboy (51 $). Il 18,
+fino alle 13:40, sono stati fusi A3, A4 e A2 e chiusa l'onda 13.
 
 ** Per onda
 Risponde alla domanda "il costo aumenta man mano che si va avanti?". Ogni riga è il lavoro degli agenti dei moduli
@@ -682,351 +705,431 @@ contesto medio riletto a ogni passo.
 | Fondazione | 1      | —      | 5,1   | 5.113  | 1,0            | 7                     | 102                | 0,134        | —                    |
 | Onda 1     | 5      | 5      | 38,7  | 11.735 | 3,3            | 28                    | 209                | 0,117        | —                    |
 | Onda 2     | 4      | 9      | 59,6  | 10.407 | 5,7            | 62                    | 221                | 0,093        | —                    |
-| Onda 3     | 4      | 17     | 81,4  | 14.636 | 5,6            | 79                    | 136                | 0,070        | 35                   |
-| Onda 4     | 6      | 28     | 139,2 | 17.518 | 7,9            | 128                   | 117                | 0,062        | 33                   |
-| Onda 5     | 5      | 56     | 181,4 | 21.889 | 8,3            | 158                   | 112                | 0,052        | 57                   |
+| Onda 3     | 4      | 17     | 81,7  | 14.636 | 5,6            | 79                    | 136                | 0,071        | 35                   |
+| Onda 4     | 6      | 28     | 139,8 | 17.518 | 8,0            | 128                   | 117                | 0,062        | 33                   |
+| Onda 5     | 5      | 56     | 182,3 | 21.889 | 8,3            | 158                   | 112                | 0,053        | 57                   |
 | Onda 6     | 2      | 18     | 52,1  | 6.041  | 8,6            | 177                   | 93                 | 0,049        | 28                   |
 | Onda 7     | 2      | 13     | 32,3  | 4.163  | 7,8            | 133                   | 89                 | 0,058        | 14                   |
 | Onda 8     | 4      | 20     | 56,3  | 6.243  | 9,0            | 179                   | 99                 | 0,050        | 32                   |
 | Onda 9     | 2      | 6      | 19,6  | 2.639  | 7,4            | 150                   | 113                | 0,049        | 59                   |
 | Onda 10    | 5      | 14     | 38,2  | 6.053  | 6,3            | 129                   | 106                | 0,049        | 51                   |
 | Onda 11    | 3      | 7      | 21,3  | 3.576  | 6,0            | 118                   | 113                | 0,051        | 54                   |
+| Onda 12    | 4      | 20     | 60,6  | 6.710  | 9,0            | 157                   | 104                | 0,058        | 78                   |
+| Onda 13    | 8      | 25     | 78,3  | 10.520 | 7,4            | 164                   | 103                | 0,045        | 64                   |
 
-- *Per riga il costo è salito per quattro onde, poi si è fermato, e nelle onde 10 e 11 è sceso.* 3,3 $ ogni 1000
-  righe nell'onda 1, 5,7 e 5,6 nelle onde 2 e 3, 7,9 nella 4, tra 7,4 e 9,0 nelle onde dalla 5 alla 9, poi 6,3 e
-  6,0 nelle onde 10 e 11, il valore più basso dall'onda 3.
+- *Per riga il costo è salito per quattro onde, poi si è fermato; nelle onde 10 e 11 è sceso, nelle 12 e 13 è
+  risalito.* 3,3 $ ogni 1000 righe nell'onda 1, 5,7 e 5,6 nelle onde 2 e 3, 8,0 nella 4, tra 7,4 e 9,0 nelle onde
+  dalla 5 alla 9, 6,3 e 6,0 nelle onde 10 e 11, poi 9,0 nella 12 e 7,4 nella 13: di nuovo dentro la fascia delle
+  onde dalla 5 alla 9.
 - *Non è salito il prezzo di un passo: è salito il numero di passi.* Una chiamata costava 0,117 $ nell'onda 1 e
-  0,049-0,051 $ dalla 6 alla 11, perché il contesto riletto a ogni passo si è dimezzato (da 209k a 89-113k token,
+  0,045-0,058 $ dalla 6 alla 13, perché il contesto riletto a ogni passo si è dimezzato (da 209k a 89-113k token,
   con i tetti di contesto del 12 e del 16 ottobre e poi gli agenti di modulo a 200k). Ma per 1000 righe servivano
-  28 chiamate nell'onda 1 e 150-179 nelle onde dalla 6 alla 9. Nelle onde 10 e 11 ne sono servite 129 e 118: il
-  calo del costo per riga viene tutto da qui, perché il prezzo di un passo non è cambiato.
+  28 chiamate nell'onda 1, 150-179 nelle onde dalla 6 alla 9, 118-129 nelle onde 10 e 11 e di nuovo 157-164 nelle
+  12 e 13: tanto il calo quanto la risalita vengono da qui. L'onda 13 ha il passo più economico di sempre (0,045 $,
+  tutti gli agenti su Opus 5.5); la 12 il più caro dall'onda 4 (0,058 $), per i tre agenti di 12b-2 su Fable 5.2
+  (148 chiamate, 15 $, 0,10 $ a passo).
 - Perché servono più passi (spiegazione probabile, non misurata causa per causa): c'è più codice esistente da
   leggere prima di toccarlo; le verifiche sono cresciute con il progetto (test, partita di riferimento, screenshot,
-  salvataggi); il lavoro di un modulo passa per più mani (1 agente per modulo nell'onda 1, 4-5 nelle onde 3 e 4,
-  9-11 nelle onde 5 e 6, 1-4 nelle onde dalla 9 alla 11) e ogni agente in più rilegge prima di scrivere. Anche
-  l'output per riga è cresciuto: da 48k token ogni 1000 righe (onda 1) a 119k (onda 6) e 134k (onda 8), cioè note
-  di handoff, rapporti e messaggi oltre al codice; nelle onde 10 e 11 è tornato a 106k.
-- *Il costo totale di un'onda segue la sua dimensione.* 39, 60, 81, 139 e 181 $ dalle onde 1 alla 5, perché ogni
-  onda era più grande (da 5 a 56 agenti, da 12.000 a 22.000 righe). Dalla 6 le onde sono piccole per scelta (2-5
-  moduli): 52 $ l'onda 6, 32 $ la 7, 56 $ la 8 (con 8b-3), 20 $ la 9, 38 $ la 10, 21 $ la 11.
-- *La parte che continua a salire è l'IA*: 4,4 $ ogni 1000 righe nell'onda 2, 14,9 $ nel modulo 3d-4d, 19,7 $ in
-  5k. Senza l'IA le onde 2, 4 e 5 costano 6,2, 7,0 e 5,8 $ ogni 1000 righe: l'onda 5 senza IA costa meno della 4,
-  grazie a Cybran (5,0 $) e multigiocatore (3,6 $). Dopo l'onda 5 non c'è stato altro lavoro sull'IA.
+  salvataggi, e dall'onda 13 i livelli di test e le campagne degli strumenti); il lavoro di un modulo passa per più
+  mani (1 agente per modulo nell'onda 1, 4-5 nelle onde 3 e 4, 9-11 nelle onde 5 e 6, 1-4 nelle onde dalla 9 alla
+  11, 2-9 nelle 12 e 13) e ogni agente in più rilegge prima di scrivere. Nell'onda 12, poi, 6,3 $ (il 10 %) sono
+  letture senza codice: il proprietario ha fermato l'onda il 15 novembre dopo la lettura dei primi agenti di 12a-1 e
+  12b-1, e un limite d'uso ha tagliato il secondo agente di 12a-1 prima che scrivesse. Anche l'output per riga è
+  cresciuto: da 48k token ogni 1000 righe (onda 1) a 119k (onda 6) e 134k (onda 8), cioè note di handoff, rapporti
+  e messaggi oltre al codice; 106k nelle onde 10 e 11, 133k nella 12 e 120k nella 13.
+- *Il costo totale di un'onda segue la sua dimensione.* 39, 60, 82, 140 e 182 $ dalle onde 1 alla 5, perché ogni
+  onda era più grande (da 5 a 56 agenti, da 12.000 a 22.000 righe). Dalla 6 alla 12 le onde sono piccole per scelta
+  (2-5 moduli): 52 $ l'onda 6, 32 $ la 7, 56 $ la 8 (con 8b-3), 20 $ la 9, 38 $ la 10, 21 $ la 11, 61 $ la 12. La
+  13, con otto moduli e 10.520 righe, è la più grande dall'onda 5: 78 $.
+- *La parte che continua a salire è l'IA*: 4,4 $ ogni 1000 righe nell'onda 2, 15,0 $ nel modulo 3d-4d, 19,7 $ in
+  5k. Senza l'IA le onde 2, 4 e 5 costano 6,2, 7,1 e 5,8 $ ogni 1000 righe: l'onda 5 senza IA costa meno della 4,
+  grazie a Cybran (5,0 $) e multigiocatore (3,6 $). Dopo l'onda 5 non c'è stato altro lavoro sull'IA (gli strumenti
+  dell'onda 13 la fanno giocare, non la cambiano).
 - *Le riprese pesano*: un terzo del costo delle onde 3 e 4, il 57 % dell'onda 5 (limiti d'uso e 11 coordinatori
-  uno dopo l'altro in 5k), il 28 % dell'onda 6. Nelle onde 9, 10 e 11 sono il 51-59 %, ma con un significato
-  diverso: sono i successori previsti della catena di agenti di modulo, non interruzioni ([[*Le riprese costano più di un quarto del totale][Le riprese costano più di un quarto del totale]]).
+  uno dopo l'altro in 5k), il 28 % dell'onda 6. Dalla 9 alla 13 sono il 51-78 %, ma con un significato diverso:
+  sono i successori previsti della catena di agenti di modulo, non interruzioni ([[*Le riprese costano più di un quarto del totale][Le riprese costano più di un quarto del totale]]).
 - *7b e 8a sono costati 8,3 e 10,9 $ ogni 1000 righe*, sopra la media delle onde 7 e 8: il 39 % della loro spesa
   (18 $ su 46) è del 10 novembre, su Fable 5.2 e in due finestre d'uso finite dopo 8-10 minuti. Li hanno finiti
   l'11 novembre gli agenti di modulo su Opus 5.5 (4 $ per 7b, 12 $ per 8a).
-- *8b-3 è costato 11,0 $ ogni 1000 righe*, il modulo più caro per riga dopo l'onda 5: cinque agenti (tre di
-  modulo e due sub-agenti per l'aspetto dei biomi) più la sessione del lavoro programmato, e il primo agente
-  tagliato da un limite d'uso a 162k, perché il lavoro programmato era partito nella coda della finestra
-  precedente. Tocca protocollo di rete, lobby e renderer.
+- *8b-3 è costato 11,0 $ ogni 1000 righe*: cinque agenti (tre di modulo e due sub-agenti per l'aspetto dei biomi)
+  più la sessione del lavoro programmato, e il primo agente tagliato da un limite d'uso a 162k, perché il lavoro
+  programmato era partito nella coda della finestra precedente. Tocca protocollo di rete, lobby e renderer.
+- *Le unità FA sono i moduli più cari per riga dopo l'onda 5*: 12b-1 11,8 $ ogni 1000 righe (767 righe per quattro
+  agenti, il primo di sola lettura, il secondo tagliato da un limite; blueprint, modelli, ganci nella simulazione e
+  duelli di bilanciamento), 12b-2 11,4 $ (2.742 righe, nove agenti in tre finestre, tre di loro su Fable 5.2: a
+  prezzo di Opus 5.5 sarebbe stato circa 8,6 $, stima).
 
 ** Per modulo
-Ordinati per costo. "$ / 1000 righe" confronta l'impegno con il risultato.
+Ordinati per costo; le sessioni di orchestrazione e di documentazione sono in fondo. "$ / 1000 righe" confronta
+l'impegno con il risultato. Tutte le righe delle onde dalla 1 alla 5 sono cambiate di qualche decimo rispetto al
+capitolo precedente, per il nuovo rapporto della stima dell'output (3,45 invece di 3,18, [[*Come sono stati misurati][Come sono stati misurati]]).
 
-| Modulo                                                | Onda | Agenti | Token (M) | Output (k) | $     | % costo | Righe   | $ / 1000 righe |
-|-------------------------------------------------------+------+--------+-----------+------------+-------+---------+---------+----------------|
-| IA usa tutto (5k)                                     | 5    | 18     | 170,2     | 928        | 76,8  | 8,1     | 3.905   | 19,7           |
-| Fazione Cybran (5l)                                   | 5    | 20     | 88,7      | 633        | 47,0  | 4,9     | 9.466   | 5,0            |
-| Rifinitura SupCom (4f)                                | 4    | 9      | 79,6      | 492        | 43,1  | 4,5     | 3.793   | 11,4           |
-| Comandante e ingegneri (6a)                           | 6    | 13     | 65,9      | 470        | 34,3  | 3,6     | 3.576   | 9,6            |
-| Navale (3c)                                           | 3    | 4      | 61,1      | 268        | 32,3  | 3,4     | 3.143   | 10,3           |
-| IA schermaglie (3d-4d)                                | 4    | 5      | 64,7      | 307        | 29,4  | 3,1     | 1.975   | 14,9           |
-| Mappe, menu, flusso (onda 2)                          | 2    | 3      | 64,8      | 258        | 25,1  | 2,6     | 3.807   | 6,6            |
-| Unità mancanti e mura (8a)                            | 8    | 10     | 41,1      | 334        | 24,6  | 2,6     | 2.250   | 10,9           |
-| Armi strategiche (3b)                                 | 3    | 6      | 45,7      | 299        | 23,2  | 2,4     | 4.343   | 5,3            |
-| Sperimentali e comandanti (4g)                        | 4    | 5      | 38,4      | 276        | 22,9  | 2,4     | 3.006   | 7,6            |
-| Ordini e selezione (7b)                               | 7    | 9      | 31,9      | 311        | 21,9  | 2,3     | 2.648   | 8,3            |
-| Scala e prestazioni (5m)                              | 5    | 6      | 50,0      | 262        | 21,7  | 2,3     | 1.657   | 13,1           |
-| Trasporti (4h)                                        | 4    | 4      | 37,9      | 264        | 20,9  | 2,2     | 3.350   | 6,2            |
-| UX (5n)                                               | 5    | 7      | 42,8      | 273        | 19,7  | 2,1     | 2.339   | 8,4            |
-| Opzioni partita e squadra (6b)                        | 6    | 5      | 33,7      | 249        | 17,8  | 1,9     | 2.465   | 7,2            |
-| Salvataggi e replay (4i)                              | 4    | 3      | 31,0      | 240        | 17,4  | 1,8     | 4.473   | 3,9            |
-| Mappe in rete e biomi (8b-3)                          | 8    | 5      | 36,4      | 261        | 17,2  | 1,8     | 1.563   | 11,0           |
-| Multigiocatore lockstep (5o)                          | 5    | 5      | 35,2      | 232        | 16,2  | 1,7     | 4.522   | 3,6            |
-| Sandbox (3e)                                          | 3    | 5      | 28,2      | 250        | 15,2  | 1,6     | 4.025   | 3,8            |
-| Nebbia di guerra e intel (onda 2)                     | 2    | 2      | 30,9      | 147        | 12,9  | 1,4     | 1.332   | 9,7            |
-| IA schermaglie (onda 2)                               | 2    | 2      | 25,9      | 147        | 11,6  | 1,2     | 2.646   | 4,4            |
-| Salvataggi in multiplayer (10a-3)                     | 10   | 4      | 23,5      | 183        | 11,2  | 1,2     | 2.141   | 5,2            |
-| Ombre terreno, LOD, minimappa (9b-2)                  | 9    | 4      | 26,0      | 179        | 11,2  | 1,2     | 1.082   | 10,3           |
-| Tecnologia T2/T3 (3a)                                 | 3    | 2      | 22,2      | 137        | 10,8  | 1,1     | 3.125   | 3,5            |
-| Migrazione dei salvataggi (11a-2)                     | 11   | 4      | 23,3      | 197        | 10,7  | 1,1     | 1.946   | 5,5            |
-| Rilascio e impostazioni (7a)                          | 7    | 4      | 17,5      | 169        | 10,4  | 1,1     | 1.515   | 6,9            |
-| Grafica client (onda 1)                               | 1    | 1      | 20,7      | 170        | 10,1  | 1,1     | 3.361   | 3,0            |
-| Audio e rifinitura (onda 2)                           | 2    | 2      | 20,6      | 115        | 9,9   | 1,0     | 2.622   | 3,8            |
-| Pathfinding e movimento (onda 1)                      | 1    | 1      | 18,1      | 135        | 9,0   | 0,9     | 2.428   | 3,7            |
-| Animazioni di morte e warp-in (9b-1)                  | 9    | 2      | 18,7      | 153        | 8,5   | 0,9     | 1.557   | 5,4            |
-| Alberi e rocce (8b-1)                                 | 8    | 2      | 19,7      | 140        | 8,3   | 0,9     | 1.393   | 6,0            |
-| Overlay di portata e rifiniture client (10b-2)        | 10   | 3      | 17,8      | 111        | 7,4   | 0,8     | 1.019   | 7,3            |
-| Combattimento (onda 1)                                | 1    | 1      | 12,0      | 72         | 7,4   | 0,8     | 1.628   | 4,5            |
-| Osservatori e voto di espulsione (10a-2)              | 10   | 3      | 15,9      | 118        | 7,3   | 0,8     | 1.035   | 7,1            |
-| Matematica deterministica (10a-1)                     | 10   | 2      | 15,0      | 137        | 7,1   | 0,7     | 1.104   | 6,5            |
-| UI e HUD (onda 1)                                     | 1    | 1      | 12,0      | 103        | 6,7   | 0,7     | 2.674   | 2,5            |
-| Pathing preciso (11a-1)                               | 11   | 2      | 14,3      | 115        | 6,6   | 0,7     | 638     | 10,3           |
-| File mappa e scelta mappa (8b-2)                      | 8    | 3      | 13,4      | 98         | 6,1   | 0,6     | 1.037   | 5,8            |
-| Economia e costruzione (onda 1)                       | 1    | 1      | 6,7       | 82         | 5,6   | 0,6     | 1.644   | 3,4            |
-| Infrastruttura fazioni (j)                            | 4    | 2      | 11,0      | 95         | 5,4   | 0,6     | 921     | 5,9            |
-| Editor dei tasti (10b-1)                              | 10   | 2      | 10,5      | 93         | 5,1   | 0,5     | 754     | 6,8            |
-| Fondazione (sessione principale)                      | —    | —      | 3,9       | 156        | 5,1   | 0,5     | 5.113   | 1,0            |
-| Annunciatore vocale (11b-1)                           | 11   | 1      | 9,9       | 69         | 4,1   | 0,4     | 992     | 4,1            |
-| Orchestrazione e pianificazione (sessioni principali) | —    | 1      | 263,8     | 1.728      | 190,1 | 20,0    | —       | —              |
-| Documentazione e analisi dei costi (sessioni)         | —    | 2      | 49,0      | 538        | 37,2  | 3,9     | —       | —              |
-|-------------------------------------------------------+------+--------+-----------+------------+-------+---------+---------+----------------|
-| *Totale*                                              | —    | 196    | 1.769,6   | 11.994     | 952,5 | 100,0   | 110.013 | —              |
+| Modulo                                                | Onda | Agenti | Token (M) | Output (k) | $       | % costo | Righe   | $ / 1000 righe |
+|-------------------------------------------------------+------+--------+-----------+------------+---------+---------+---------+----------------|
+| IA usa tutto (5k)                                     | 5    | 18     | 170,3     | 940        | 77,1    | 5,9     | 3.905   | 19,7           |
+| Fatboy come opera d'arte (sessione del proprietario)  | —    | 2      | 130,9     | 700        | 51,2    | 3,9     | 3.266   | 15,7           |
+| Fazione Cybran (5l)                                   | 5    | 20     | 88,7      | 653        | 47,3    | 3,6     | 9.466   | 5,0            |
+| Rifinitura SupCom (4f)                                | 4    | 9      | 79,6      | 503        | 43,3    | 3,3     | 3.793   | 11,4           |
+| Comandante e ingegneri (6a)                           | 6    | 13     | 65,9      | 470        | 34,3    | 2,6     | 3.576   | 9,6            |
+| Navale (3c)                                           | 3    | 4      | 61,1      | 272        | 32,4    | 2,5     | 3.143   | 10,3           |
+| Unità FA: stazioni e Novax (12b-2)                    | 12   | 9      | 52,1      | 427        | 31,3    | 2,4     | 2.742   | 11,4           |
+| IA schermaglie (3d-4d)                                | 4    | 5      | 64,7      | 314        | 29,6    | 2,3     | 1.975   | 15,0           |
+| Mappe, menu, flusso (onda 2)                          | 2    | 3      | 64,8      | 259        | 25,1    | 1,9     | 3.807   | 6,6            |
+| Unità mancanti e mura (8a)                            | 8    | 10     | 41,1      | 334        | 24,6    | 1,9     | 2.250   | 10,9           |
+| Armi strategiche (3b)                                 | 3    | 6      | 45,7      | 304        | 23,3    | 1,8     | 4.343   | 5,4            |
+| Sperimentali e comandanti (4g)                        | 4    | 5      | 38,4      | 282        | 23,1    | 1,8     | 3.006   | 7,7            |
+| Ordini e selezione (7b)                               | 7    | 9      | 31,9      | 311        | 21,9    | 1,7     | 2.648   | 8,3            |
+| Scala e prestazioni (5m)                              | 5    | 6      | 50,0      | 268        | 21,8    | 1,7     | 1.657   | 13,2           |
+| Trasporti (4h)                                        | 4    | 4      | 37,9      | 269        | 21,0    | 1,6     | 3.350   | 6,3            |
+| UX (5n)                                               | 5    | 7      | 42,8      | 279        | 19,8    | 1,5     | 2.339   | 8,5            |
+| Opzioni partita e squadra (6b)                        | 6    | 5      | 33,7      | 249        | 17,8    | 1,4     | 2.465   | 7,2            |
+| Salvataggi e replay (4i)                              | 4    | 3      | 31,0      | 243        | 17,5    | 1,3     | 4.473   | 3,9            |
+| Mappe in rete e biomi (8b-3)                          | 8    | 5      | 36,4      | 261        | 17,2    | 1,3     | 1.563   | 11,0           |
+| Multigiocatore lockstep (5o)                          | 5    | 5      | 35,2      | 236        | 16,3    | 1,3     | 4.522   | 3,6            |
+| Sandbox (3e)                                          | 3    | 5      | 28,2      | 255        | 15,3    | 1,2     | 4.025   | 3,8            |
+| Scenari scriptati (A2)                                | 13   | 5      | 32,7      | 228        | 14,3    | 1,1     | 2.376   | 6,0            |
+| Aspetto dell'interfaccia (I5)                         | 13   | 4      | 30,6      | 231        | 13,4    | 1,0     | 1.477   | 9,1            |
+| Nebbia di guerra e intel (onda 2)                     | 2    | 2      | 30,9      | 147        | 12,9    | 1,0     | 1.332   | 9,7            |
+| Riconnessione (12a-1)                                 | 12   | 4      | 20,9      | 208        | 12,0    | 0,9     | 1.536   | 7,8            |
+| Copertura delle meccaniche (A1)                       | 13   | 3      | 28,7      | 172        | 11,8    | 0,9     | 1.144   | 10,3           |
+| IA schermaglie (onda 2)                               | 2    | 2      | 25,9      | 147        | 11,6    | 0,9     | 2.646   | 4,4            |
+| Salvataggi in multiplayer (10a-3)                     | 10   | 4      | 23,5      | 183        | 11,2    | 0,9     | 2.141   | 5,2            |
+| Ombre terreno, LOD, minimappa (9b-2)                  | 9    | 4      | 26,0      | 179        | 11,2    | 0,9     | 1.082   | 10,3           |
+| Fuzz player e invarianti (A3)                         | 13   | 3      | 27,9      | 171        | 11,1    | 0,9     | 1.290   | 8,6            |
+| Tecnologia T2/T3 (3a)                                 | 3    | 2      | 22,2      | 139        | 10,8    | 0,8     | 3.125   | 3,5            |
+| Migrazione dei salvataggi (11a-2)                     | 11   | 4      | 23,3      | 197        | 10,7    | 0,8     | 1.946   | 5,5            |
+| Rilascio e impostazioni (7a)                          | 7    | 4      | 17,5      | 169        | 10,4    | 0,8     | 1.515   | 6,9            |
+| Grafica client (onda 1)                               | 1    | 1      | 20,7      | 170        | 10,1    | 0,8     | 3.361   | 3,0            |
+| Audio e rifinitura (onda 2)                           | 2    | 2      | 20,6      | 115        | 9,9     | 0,8     | 2.622   | 3,8            |
+| Unità FA: combattimento (12b-1)                       | 12   | 4      | 20,9      | 122        | 9,0     | 0,7     | 767     | 11,8           |
+| Pathfinding e movimento (onda 1)                      | 1    | 1      | 18,1      | 135        | 9,0     | 0,7     | 2.428   | 3,7            |
+| Salute di doc e file condivisi (E14)                  | 13   | 4      | 18,6      | 146        | 8,8     | 0,7     | 1.149   | 7,7            |
+| Animazioni di morte e warp-in (9b-1)                  | 9    | 2      | 18,7      | 153        | 8,5     | 0,7     | 1.557   | 5,4            |
+| Alberi e rocce (8b-1)                                 | 8    | 2      | 19,7      | 140        | 8,3     | 0,6     | 1.393   | 6,0            |
+| Sandbox: catalogo unità e gruppi (12c-1)              | 12   | 3      | 16,0      | 136        | 8,2     | 0,6     | 1.665   | 5,0            |
+| Pipeline HDR del frame (V1)                           | 13   | 2      | 14,7      | 135        | 7,7     | 0,6     | 1.547   | 4,9            |
+| Overlay di portata e rifiniture client (10b-2)        | 10   | 3      | 17,8      | 111        | 7,4     | 0,6     | 1.019   | 7,3            |
+| Combattimento (onda 1)                                | 1    | 1      | 12,0      | 72         | 7,4     | 0,6     | 1.628   | 4,5            |
+| Osservatori e voto di espulsione (10a-2)              | 10   | 3      | 15,9      | 118        | 7,3     | 0,6     | 1.035   | 7,1            |
+| Livelli di test (A4)                                  | 13   | 2      | 16,2      | 106        | 7,2     | 0,6     | 880     | 8,2            |
+| Matematica deterministica (10a-1)                     | 10   | 2      | 15,0      | 137        | 7,1     | 0,5     | 1.104   | 6,5            |
+| UI e HUD (onda 1)                                     | 1    | 1      | 12,0      | 103        | 6,7     | 0,5     | 2.674   | 2,5            |
+| Pathing preciso (11a-1)                               | 11   | 2      | 14,3      | 115        | 6,6     | 0,5     | 638     | 10,3           |
+| File mappa e scelta mappa (8b-2)                      | 8    | 3      | 13,4      | 98         | 6,1     | 0,5     | 1.037   | 5,8            |
+| Economia e costruzione (onda 1)                       | 1    | 1      | 6,7       | 82         | 5,6     | 0,4     | 1.644   | 3,4            |
+| Infrastruttura fazioni (j)                            | 4    | 2      | 11,0      | 97         | 5,5     | 0,4     | 921     | 5,9            |
+| Editor dei tasti (10b-1)                              | 10   | 2      | 10,5      | 93         | 5,1     | 0,4     | 754     | 6,8            |
+| Fondazione (sessione principale)                      | —    | —      | 3,9       | 156        | 5,1     | 0,4     | 5.113   | 1,0            |
+| Annunciatore vocale (11b-1)                           | 11   | 1      | 9,9       | 69         | 4,1     | 0,3     | 992     | 4,1            |
+| Scheda di riferimento FAF (U2)                        | 13   | 2      | 8,1       | 73         | 4,1     | 0,3     | 657     | 6,2            |
+| Salvataggi durevoli e ricerca istantanea (E13)        | 14   | 1      | 0,8       | 3          | 0,5     | 0,0     | —       | —              |
+| Orchestrazione e pianificazione (sessioni principali) | —    | 7      | 436,8     | 3.065      | 316,1   | 24,2    | —       | —              |
+| Documentazione e analisi dei costi (sessioni)         | —    | 3      | 84,4      | 881        | 70,2    | 5,4     | —       | —              |
+|-------------------------------------------------------+------+--------+-----------+------------+---------+---------+---------+----------------|
+| *Totale*                                              | —    | 251    | 2.397,1   | 16.632     | 1.304,0 | 100,0   | 130.509 | —              |
 
 Gli agenti di 8b-2 e 9b-2 comprendono un avvio morto alla prima chiamata per un errore di rete (0,20 $ ciascuno).
 Quelli di 10b-2, 10a-2 e 10a-3 comprendono un agente tagliato da un limite d'uso dopo uno o due minuti, senza
-modifiche (0,11 $, 0,65 $ e 0,74 $).
+modifiche (0,11 $, 0,65 $ e 0,74 $). 12a-1 e 12b-1 comprendono un primo agente che ha solo letto, perché il
+proprietario ha fermato l'onda il 15 novembre (1,6 $ ciascuno); 12b-1 anche l'agente di chiusura su Sonnet 5.5.
+Tre dei nove agenti di 12b-2 hanno girato su Fable 5.2. La riga del Fatboy sono quattro sessioni del proprietario e
+due agenti; quella di E13 è il primo agente dell'onda 14, appena partita, senza righe fuse. La riga
+dell'orchestrazione è l'area Coordinamento del registro senza la sessione del lavoro programmato di 8b-3 (3,4 $,
+contata nel modulo), più due sessioni senza modulo (l'installazione di OmniRoute e la prova di Blender per i
+modelli, 1,7 $).
+
+- Il Fatboy, una sessione del proprietario fuori dal piano, è la seconda voce dopo 5k: 51,2 $, quanto l'onda 6
+  intera ([[*Una sessione senza tetto costa tre volte per passo][Una sessione senza tetto costa tre volte per passo]]).
+- Dei moduli delle onde 12 e 13 il più caro è 12b-2 (31,3 $, 2.742 righe), il più economico per riga V1 (4,9 $
+  ogni 1000 righe), seguito da 12c-1 (5,0 $). Sopra i 10 $ ogni 1000 righe ci sono 12b-1, 12b-2 e A1
+  ([[*Il codice nuovo costa meno del codice che tocca sistemi esistenti][Il codice nuovo costa meno del codice che tocca sistemi esistenti]]).
+- L'orchestrazione è salita dal 20,0 al 24,2 % del totale: il secondo piano, l'onda 12 con l'orchestratore quasi
+  sempre su Fable 5.2 e l'onda 13 ([[*Coordinamento][Coordinamento]]).
 
 ** Per scopo
 Gli stessi moduli raggruppati per lo scopo che servono.
 
-| Scopo                                                                        | Token (M) | $   | % costo | Righe fuse | $ / 1000 righe |
-|------------------------------------------------------------------------------+-----------+-----+---------+------------+----------------|
-| Gameplay SupCom (unità e sistemi)                                            | 627       | 332 | 35      | 48.501     | 6,8            |
-| Coordinamento (orchestratore, pianificazione)                                | 264       | 190 | 20      | —          | —              |
-| Esperienza client (grafica, UI, audio, menu, sandbox)                        | 354       | 168 | 18      | 29.480     | 5,7            |
-| Avversario IA                                                                | 261       | 118 | 12      | 8.526      | 13,8           |
-| Infrastruttura tecnica (fondazione, salvataggi, rete, prestazioni, rilascio) | 215       | 107 | 11      | 23.506     | 4,6            |
-| Documentazione e analisi dei costi                                           | 49        | 37  | 4       | —          | —              |
+| Scopo                                                                                            | Token (M) | $   | % costo | Righe fuse | $ / 1000 righe |
+|--------------------------------------------------------------------------------------------------+-----------+-----+---------+------------+----------------|
+| Gameplay SupCom (unità e sistemi)                                                                | 708       | 377 | 29      | 52.667     | 7,2            |
+| Coordinamento (orchestratore, pianificazione)                                                    | 437       | 316 | 24      | —          | —              |
+| Esperienza client (grafica, UI, audio, menu, sandbox)                                            | 546       | 249 | 19      | 37.435     | 6,6            |
+| Infrastruttura tecnica (fondazione, salvataggi, rete, prestazioni, rilascio, strumenti di prova) | 361       | 173 | 13      | 31.881     | 5,4            |
+| Avversario IA                                                                                    | 261       | 118 | 9       | 8.526      | 13,9           |
+| Documentazione e analisi dei costi                                                               | 84        | 70  | 5       | —          | —              |
 
 Gameplay: economia, combattimento, pathfinding, nebbia, T2/T3, strategiche, navale, sperimentali, trasporti,
 rifinitura 4f, fazioni, Cybran, comandante e ingegneri (6a), opzioni partita e squadra (6b), unità mancanti e mura
-(8a), alberi e rocce (8b-1), pathing preciso (11a-1). Client: grafica, UI e HUD, audio, sandbox, UX, mappe e menu,
-ordini e selezione (7b), file mappa (8b-2), mappe in rete e biomi (8b-3), animazioni di morte (9b-1), ombre del
-terreno, LOD e minimappa (9b-2), editor dei tasti (10b-1), overlay di selezione (10b-2), annunciatore vocale
-(11b-1). Infrastruttura: fondazione, salvataggi e replay, multigiocatore, scala e prestazioni, rilascio e
-impostazioni (7a), matematica deterministica (10a-1), osservatori e voto di espulsione (10a-2), salvataggi in
-multigiocatore (10a-3), migrazione dei salvataggi (11a-2). La sessione del lavoro programmato di 8b-3 (3,4 $) è
-contata nel client, con il suo modulo.
+(8a), alberi e rocce (8b-1), pathing preciso (11a-1), le unità FA (12b-1 e 12b-2) e la scheda di riferimento FAF
+(U2). Client: grafica, UI e HUD, audio, sandbox, UX, mappe e menu, ordini e selezione (7b), file mappa (8b-2),
+mappe in rete e biomi (8b-3), animazioni di morte (9b-1), ombre del terreno, LOD e minimappa (9b-2), editor dei
+tasti (10b-1), overlay di selezione (10b-2), annunciatore vocale (11b-1), catalogo della sandbox (12c-1), pipeline
+HDR del frame (V1), aspetto dell'interfaccia (I5) e il Fatboy. Infrastruttura: fondazione, salvataggi e replay,
+multigiocatore, scala e prestazioni, rilascio e impostazioni (7a), matematica deterministica (10a-1), osservatori e
+voto di espulsione (10a-2), salvataggi in multigiocatore (10a-3), migrazione dei salvataggi (11a-2), riconnessione
+(12a-1), salute dei docs (E14) e gli strumenti di prova dell'onda 13: copertura delle meccaniche (A1), fuzz (A3),
+livelli di test (A4) e scenari (A2); E13 dell'onda 14. Qui la sessione del lavoro programmato di 8b-3 (3,4 $) è
+contata nel client, con il suo modulo; la tabella per area di [[file:tokens/summary.org][tokens/summary.org]] la mette nel Coordinamento, e la
+riga di 8b-3 della tabella per modulo la conta di nuovo: in quelle due tabelle i 3,4 $ compaiono due volte.
+L'installazione di OmniRoute e la prova di Blender (1,7 $, nessun modulo) sono qui nel coordinamento.
 
-Il 35 % della spesa è andato al gameplay. L'avversario IA è lo scopo più caro per riga (13,8 $ ogni 1000 righe),
-l'infrastruttura il più economico (4,6 $): è quasi tutto codice nuovo e separato dal resto, e le onde 10 e 11 sono
-state soprattutto infrastruttura di rete e di salvataggio (6.226 righe a 5,8 $). Il coordinamento è passato dal 13 %
-del totale (fino all'onda 6) al 17 % (12 novembre) e al 20 % di oggi: dal 10 novembre l'orchestratore fa il lavoro
-che prima facevano i coordinatori di modulo, e quasi sempre su Fable 5.2.
+- Il gameplay resta lo scopo con più spesa, ma scende dal 35 al 29 %: delle righe delle onde 12 e 13 e del Fatboy
+  l'80 % è client e infrastruttura.
+- L'avversario IA resta lo scopo più caro per riga (13,9 $ ogni 1000 righe) e non è cambiato: dall'onda 5 non c'è
+  stato altro lavoro sull'IA. L'infrastruttura resta il più economico (5,4 $), ma sale da 4,6: i suoi moduli
+  nuovi (12a-1, E14 e i quattro strumenti di prova, 8.375 righe) costano 7,8 $ ogni 1000 righe, come il resto del
+  gioco. Il client sale da 5,7 a 6,6 $ per il Fatboy: senza, 5,8 $.
+- Il coordinamento è passato dal 20 al 24 % del totale (+126 $): la stesura del secondo piano 43,5 $ (una sessione
+  su Fable 5.2, 24,8 $, e sei agenti, 18,7 $), l'orchestrazione dell'onda 12 44,9 $, quella dell'onda 13 circa
+  27,9 $. La documentazione è salita di 33 $, quasi tutti (31 $) sessioni di ricerca del proprietario del 15
+  novembre: memoria tra sessioni 20,5 $, indice dei paper e del codice di BAR 6,2 $, codice C++ dell'IA di BAR
+  3,3 $, il metodo proto_doc 1,0 $.
 
 ** Costo del processo
 Quanto è costato il lavoro per tipo di agente.
 
-| Voce                                                                                      | Quanti      | Token (M) | $   | % costo |
-|-------------------------------------------------------------------------------------------+-------------+-----------+-----+---------|
-| Agenti al primo lancio                                                                    | 126 agenti  | 869,7     | 453 | 47,5    |
-| Riprese e successori (fresh, resume, finish, part 2-4, coordinator 2-11, module agent 2-4) | 67 agenti   | 552,2     | 258 | 27,0    |
-| Sessioni principali (orchestratore, fondazione, documentazione)                           | 40 sessioni | 313,5     | 228 | 24,0    |
-| Agenti di solo merge                                                                      | 3 agenti    | 34,3      | 14  | 1,5     |
+| Voce                                                                                           | Quanti      | Token (M) | $   | % costo |
+|------------------------------------------------------------------------------------------------+-------------+-----------+-----+---------|
+| Agenti al primo lancio                                                                         | 151 agenti  | 1.003,7   | 524 | 40,2    |
+| Riprese e successori (fresh, resume, finish, part 2-4, coordinator 2-11, agente di modulo 2-9) | 97 agenti   | 753,9     | 356 | 27,3    |
+| Sessioni principali (orchestratore, fondazione, documentazione, sessioni del proprietario)     | 70 sessioni | 605,2     | 410 | 31,5    |
+| Agenti di solo merge                                                                           | 3 agenti    | 34,3      | 14  | 1,1     |
 
 - Riprese e successori: agenti ripartiti dopo un limite d'uso e agenti nuovi che continuano il lavoro di un altro da
-  una nota di handoff (al tetto di contesto). Ognuno riparte da zero e rilegge nota, docs e codice. Dei 67, 20 sono
-  i successori delle catene di agenti di modulo dalle onde 8b alla 11 (56 $, in media 2,8 $ l'uno, lavoro
-  compreso).
+  una nota di handoff (al tetto di contesto). Ognuno riparte da zero e rilegge nota, docs e codice. Dei 97, 50 sono
+  i successori delle catene di agenti di modulo dall'onda 8b alla 13 (153 $, in media 3,1 $ l'uno, lavoro
+  compreso): 20 nelle onde dalla 8b alla 11 (56 $), 30 nelle onde 12 e 13 (97,3 $, 3,2 $ l'uno).
 - Avvio di un agente (misura del 2026-10-15 sulle prime onde, non ripetibile: mancano le trascrizioni dei primi
   giorni): in mediana 24 chiamate, circa 1 $, prima della prima modifica a un file (lettura di CLAUDE.md, dei docs
   e del codice). Gli agenti di modulo del 12 novembre partono da 37k token di contesto e arrivano a circa 124k dopo
-  6 minuti di lettura (WORKFLOW "How fast a module agent fills its cap").
-- Sub-sub-agenti (lanciati da un agente): 73 agenti, 193 $, il 20 % del totale. Dall'11 novembre solo i due
-  sub-agenti client di 8a e quello dei biomi di 8b-3.
+  6 minuti di lettura (WORKFLOW "How fast a module agent fills its cap"). Nell'onda 13 le prime 20 chiamate di un
+  agente di A2 sono costate 0,93 $ (il primo) e 0,72 $ (il quinto, un successore).
+- Sub-sub-agenti (lanciati da un agente): 73 agenti, 194 $, il 14,9 % del totale. Dall'11 novembre solo i due
+  sub-agenti client di 8a e quello dei biomi di 8b-3; nelle onde 12 e 13 nessuno.
 - Coordinatori di modulo: dall'onda 5 al 10 novembre l'agente di un modulo lanciava sotto-agenti con contesti
-  piccoli e ne integrava i pezzi. Sono 22 agenti, 82 $ (9 % del totale). Nei moduli 6a, 6b e 7a il coordinatore è
+  piccoli e ne integrava i pezzi. Sono 22 agenti, 82 $ (6 % del totale). Nei moduli 6a, 6b e 7a il coordinatore è
   un terzo del costo del modulo (35, 33 e 38 %). Dall'11 novembre non ce ne sono più (decisione del proprietario
   del 2026-11-10).
-- Limiti dell'abbonamento: almeno 33 limiti di sessione e 2 limiti settimanali (2026-10-14 e 2026-11-12 alle 21:02;
+- Limiti dell'abbonamento: almeno 41 limiti di sessione e 2 limiti settimanali (2026-10-14 e 2026-11-12 alle 21:02;
   elenco in ROADMAP "NEXT STEPS"), più la fine dell'uso di Fable 5.2 il 12 novembre mattina, che ha fatto perdere
   un avvio programmato alle 06:07. Il limite vale per tutto l'account, quindi tutti gli agenti in parallelo si
-  fermano insieme. Dal 12 novembre i limiti hanno tagliato cinque agenti di modulo (il primo di 8b-3, il secondo
-  di 10b-2, 10a-2 e 10a-3, il terzo di 11a-2), ma sono costati poco: i tre fermati dopo un minuto o due 1,5 $ in
-  tutto, e il lavoro degli altri due era già in un commit WIP. Dopo il limite settimanale del 12 novembre le chiamate sono tornate
-  a funzionare dopo 6 minuti.
+  fermano insieme. Dal 14 novembre i limiti sono 8: due nel primo ambiente (15 novembre alle 02:34 e alle 14:25) e
+  sei nel secondo, ~~/.claude-nemcla~ (16 novembre alle 01:32, 06:25, 12:32 e 22:03, 17 novembre alle 02:57 e alle
+  04:43; l'ultimo, ripartito alle 08:10, ha tagliato il secondo agente di V1 e quello di A1). Quei sei
+  ~tools/token-ledger/windows.py~ non li vede, perché legge solo ~~/.claude~: è una lacuna dello strumento, e qui
+  sono contati a mano dalle trascrizioni. Dal 12 novembre i limiti hanno tagliato almeno nove agenti di modulo:
+  cinque fino all'onda 11 (i tre fermati dopo un minuto o due 1,5 $ in tutto, gli altri due con il lavoro già in un
+  commit WIP), il secondo di 12a-1 e di 12b-1 nell'onda 12, il secondo di V1 e di A1 nell'onda 13.
+  Dopo il limite settimanale del 12 novembre le chiamate sono tornate a funzionare dopo 6 minuti.
+- Una fermata scelta: il 18 novembre alle 03:22 l'orchestratore ha fatto fermare il quarto agente di A2 al suo
+  CHECKPOINT, per lasciare al proprietario il 10 % della finestra. È costata una rilettura in più: le prime 20
+  chiamate del successore 0,72 $ (tutto l'agente 5, 52 chiamate, 1,79 $) più la ripresa dell'orchestratore,
+  0,85 $ alla prima chiamata (131k di contesto da riscrivere). In tutto 1,6-2,6 $, non i circa 4 $ stimati allora.
 - Errori di rete: il 12 novembre due avvii sono morti alla prima chiamata (0,20 $ ciascuno) e due agenti di 8b-3
   hanno perso la connessione e sono ripresi; il costo è nullo, il tempo perso è di qualche minuto.
 
 ** Cosa insegnano i numeri
 
 *** Il contesto costa più del codice
-- Dato: il 96,0 % dei token sono riletture dalla cache; l'output, cioè il codice e il testo scritti, è il 27 % del
+- Dato: il 96,2 % dei token sono riletture dalla cache; l'output, cioè il codice e il testo scritti, è il 28 % del
   costo. Ogni chiamata rilegge tutto il contesto dell'agente, quindi il costo segue la dimensione del contesto per il
   numero di turni, non le righe scritte.
-- Lezione: contesti piccoli e pochi turni costano meno. I tetti di contesto (300k dal 12 ottobre, 150k di base dal
-  16; WORKFLOW) hanno portato il contesto medio riletto a ogni passo da 209k token (onda 1) a 93k (onda 6) e il
-  costo di un passo da 0,117 a 0,049 $. Con il tetto a 200k e un solo agente per volta su ogni modulo (onde dalla
-  9 alla 11) il contesto medio è 106-113k e il passo costa ancora 0,049-0,051 $. Confermata: nelle onde 10 e 11 il
-  costo per riga è sceso perché sono calati i passi, non il loro prezzo.
+- Dato: i tetti di contesto (300k dal 12 ottobre, 150k di base dal 16; WORKFLOW) hanno portato il contesto medio
+  riletto a ogni passo da 209k token (onda 1) a 89-113k (onde dalla 6 alla 13) e il costo di un passo da 0,117 a
+  0,045-0,058 $. Il caso opposto è la sessione del Fatboy, senza tetto: 423k di contesto medio, 0,134 $ a passo.
+- Lezione: contesti piccoli e pochi turni costano meno. Confermata.
 
-*** Il costo per riga è salito fino all'onda 4, poi si è fermato, e nelle onde 10 e 11 è sceso
-- Dato: 3,3, 5,7, 5,6 e 7,9 $ ogni 1000 righe dalle onde 1 alla 4, poi tra 7,4 e 9,0 $ nelle onde dalla 5 alla 9,
-  6,3 e 6,0 nelle onde 10 e 11 ([[*Per onda][Per onda]]). I passi per 1000 righe sono passati da 28 a 150-179 mentre il costo
-  di un passo si dimezzava, e nelle onde 10 e 11 sono scesi a 118-129.
-- Lezione: il costo per riga non cresce da solo con l'età del progetto: in sette onde, con il progetto passato da
-  60.000 a 110.000 righe, non è cresciuto, e nelle ultime due è sceso. Cresce con i passi che ogni riga richiede:
-  codice da leggere, verifiche, passaggi di mano tra agenti. Le leve sono brief che indicano già file, contratti e
-  verifiche con i valori attesi, meno agenti per modulo, meno riprese: è quello che è cambiato nelle onde 10 e 11.
+*** Il costo per riga è salito fino all'onda 4, poi è rimasto tra 6 e 9 $
+- Dato: 3,3, 5,7, 5,6 e 8,0 $ ogni 1000 righe dalle onde 1 alla 4, poi tra 7,4 e 9,0 $ nelle onde dalla 5 alla 9,
+  6,3 e 6,0 nelle onde 10 e 11, 9,0 e 7,4 nelle onde 12 e 13 ([[*Per onda][Per onda]]). Il prezzo di un passo è rimasto lo
+  stesso (0,045-0,058 $); i passi per 1000 righe sono scesi a 118-129 nelle onde 10 e 11 e risaliti a 157-164
+  nelle 12 e 13.
+- Lezione: il calo delle onde 10 e 11 non è durato. Il costo per riga non cresce da solo con l'età del progetto (in
+  nove onde, con il progetto passato da 60.000 a 130.000 righe, è rimasto tra 6 e 9 $), ma oscilla con i passi
+  che ogni riga richiede: codice da leggere, verifiche, passaggi di mano tra agenti. Per pianificare un'onda: 7-9 $
+  ogni 1000 righe per i moduli, orchestratore escluso.
 
 *** Il codice nuovo costa meno del codice che tocca sistemi esistenti
 - Dato: fondazione 1,0 $ ogni 1000 righe, onda 1 da 2,5 a 4,5 $. Funzioni che toccano molti sistemi esistenti
   costano da 2 a 4 volte tanto: rifinitura 4f 11,4 $, navale 10,3 $, nebbia 9,7 $. Vale anche a progetto avanzato:
-  nell'onda 5 i Cybran (80 blueprint e modelli, pezzi separabili con un contratto scritto) costano 5,0 $ con 20
-  agenti, il multigiocatore (codice nuovo in un progetto suo) 3,6 $; nell'onda 4 salvataggi e replay 3,9 $.
-  Nell'onda 9, con lo stesso modo di lavorare, le animazioni di morte (per lo più file nuovi) costano 5,4 $, le
-  ombre del terreno, il LOD e la minimappa (renderer e minimappa esistenti, misure di prestazioni) 10,3 $. Nelle
-  onde 10 e 11 l'annunciatore vocale (file nuovi, un generatore) costa 4,1 $, i salvataggi in multigiocatore e la
-  migrazione dei salvataggi 5,2 e 5,5 $; il pathing preciso (dentro il movimento, che tutto il gioco usa, con una
-  partita di riferimento da diagnosticare) 10,3 $, mappe in rete e biomi (protocollo, lobby e renderer) 11,0 $.
+  i Cybran (80 blueprint e modelli, pezzi separabili con un contratto scritto) 5,0 $, il multigiocatore 3,6 $,
+  salvataggi e replay 3,9 $; le animazioni di morte (per lo più file nuovi) 5,4 $ contro ombre, LOD e minimappa
+  10,3 $; l'annunciatore vocale 4,1 $ contro il pathing preciso 10,3 $ e mappe in rete e biomi 11,0 $.
+- Dato dalle onde 12 e 13: la pipeline HDR (V1, un percorso di disegno nuovo accanto al vecchio) 4,9 $, il catalogo
+  della sandbox (12c-1) 5,0 $, gli scenari (A2) 6,0 $, la scheda FAF (U2) 6,2 $; contro la copertura delle
+  meccaniche (A1, ganci in circa 25 file della simulazione) 10,3 $, l'aspetto dell'interfaccia (I5) 9,1 $, le unità
+  FA 11,8 $ (12b-1) e 11,4 $ (12b-2).
 - Lezione: ogni agente deve prima leggere i sistemi che tocca. Un brief che indica già i file e i contratti
-  (ARCHITECTURE) fa risparmiare lettura. Il contenuto nuovo e separabile regge bene molti agenti piccoli.
-  Confermata dalle onde 10 e 11.
+  (ARCHITECTURE) fa risparmiare lettura. Confermata: per stimare un modulo conta quanti sistemi esistenti tocca.
 
-*** Ogni agente in più ha un costo fisso
-- Dato: circa 1 $ di avvio per agente nelle prime onde. La rifinitura 4f ha usato 9 agenti (sub-agenti, ripresa
-  f2, merge) per 3.793 righe: 11,4 $ ogni 1000 righe. Nelle onde 6 e 7: 6a 13 agenti per 3.576 righe (9,6 $), 6b 5
-  agenti per 2.465 righe (7,2 $), 7a 4 agenti per 1.515 righe (6,9 $). Un agente di modulo del 12 novembre spende
-  in lettura quasi metà del suo tetto (da 37k a 124k in 6 minuti) e lo riempie in 15-20 minuti.
-- Dato: nelle catene di agenti di modulo (onde dalla 8b alla 11, senza 8b-3) un modulo fatto da un solo agente
-  (11b-1, 992 righe) costa 4,1 $ ogni 1000 righe con 87 chiamate; i cinque moduli fatti da due agenti 6,5 $ (129
-  chiamate); i tre fatti da tre 6,7 $ (147); i tre fatti da quattro 6,4 $ (127), perché due sono i più grandi
-  (agenti contati come nella tabella, avvii morti compresi) ([[*Un modulo che supera il brief costa in agenti, non per riga][Un modulo che supera il brief costa in agenti, non per riga]]).
-- Lezione: spezzare un lavoro in sub-agenti conviene solo se ogni pezzo è grande e indipendente. I lavori piccoli
-  conviene farli fare all'agente che ha già il contesto. Meno agenti per modulo resta la scelta più economica: a
-  parità di dimensione, ogni passaggio di mano costa la rilettura del successore. Un modulo piccolo con un brief
-  che dà file, strumenti e verifiche con i numeri attesi sta in un agente solo (11b-1, 4 $).
+*** Ogni agente in più ha un costo
+- Dato: circa 1 $ di avvio per agente nelle prime onde. La rifinitura 4f ha usato 9 agenti per 3.793 righe:
+  11,4 $ ogni 1000 righe; 6a 13 agenti per 3.576 righe (9,6 $), 7a 4 agenti per 1.515 righe (6,9 $). Un agente di
+  modulo del 12 novembre spende in lettura quasi metà del suo tetto (da 37k a 124k in 6 minuti).
+- Dato: nelle onde dalla 8b alla 11 il numero di agenti per modulo non contava: 6,5 $ ogni 1000 righe con due
+  agenti, 6,7 con tre, 6,4 con quattro. Nelle onde 12 e 13 conta: i tre moduli fatti da due agenti (V1, A4, U2,
+  3.084 righe) costano 6,2 $ con 122 chiamate ogni 1000 righe; i tre da tre (12c-1, A1, A3, 4.099 righe) 7,6 $ con
+  170; i quattro da quattro (12a-1, 12b-1, E14, I5, 4.929 righe) 8,8 $ con 182. Le tre fasce hanno moduli di
+  grandezza simile (1.000-1.400 righe in media). Le eccezioni sono i due moduli usciti più grandi del brief: A2
+  (cinque agenti, 2.376 righe) 6,0 $, 12b-2 (nove agenti, tre su Fable 5.2) 11,4 $.
+- Lezione: cambiata. A parità di grandezza del modulo, ogni agente in più fa salire il costo per riga, perché ognuno
+  rilegge prima di scrivere; nelle onde 12 e 13 gli agenti in più sono venuti da agenti di sola lettura, limiti
+  d'uso e moduli più grandi del previsto. Per pianificare: un modulo da 1.000-1.500 righe con un brief che dà file
+  e verifiche dovrebbe stare in due agenti; ogni agente in più costa circa 1 $ di rilettura.
 
 *** Le riprese costano più di un quarto del totale
-- Dato: 67 agenti di ripresa e successori, 258 $ (27 %). Nell'onda 5 sono il 57 % del costo dell'onda. Ogni ripresa
-  riparte da zero e rilegge handoff, docs e codice.
-- Dato: nelle onde dalla 9 alla 11 i successori sono il 51-59 % della spesa, ma sono previsti: con il tetto a 200k
-  un modulo di circa 1.000-1.500 righe passa per 2 agenti, uno da 2.000 righe per 4 (20 successori, 56 $). Il
-  danno al risultato è nullo, basso o piccolo in tutti i moduli (WORKFLOW "Fragmentation"). Prima dell'onda 11
-  nessun agente si era fermato da solo al suo checkpoint (li fermava il messaggio dell'orchestratore, e uno era
-  arrivato a 213k); in 11a-1 e 11a-2 tre agenti si sono fermati da soli a 161-170k.
-- Dato: le riprese non previste costano ora poco. Dal 12 novembre i limiti d'uso hanno tagliato cinque agenti di
-  modulo: i tre fermati dopo un minuto o due sono costati 1,5 $ in tutto, gli altri due avevano il lavoro in un
-  commit WIP e il successore ha continuato senza rifare niente.
-- Lezione: brief dimensionati per finire dentro una finestra di sessione; handoff scritti prima del limite (regola
-  già in WORKFLOW); non lanciare un'onda intera poco prima di un limite di sessione. Una catena prevista costa la
-  rilettura di ogni successore (in media 2,8 $ per successore dall'onda 8b alla 11, lavoro compreso); le riprese
-  care erano quelle non previste con agenti lunghi e il lavoro a metà, e con agenti di 10-23 minuti non lo sono più.
+- Dato: 97 agenti di ripresa e successori, 356 $ (27,3 %). Nell'onda 5 sono il 57 % del costo dell'onda, nelle
+  onde dalla 9 alla 11 il 51-59 %, nella 12 il 78 % e nella 13 il 64 %. Dalla 9 in poi sono quasi tutti successori
+  previsti della catena (30 nelle onde 12 e 13, in media 3,2 $ l'uno, lavoro compreso); il danno al risultato è
+  seguito in WORKFLOW "Fragmentation".
+- Dato: le riprese non previste costano poco. Dei cinque agenti di modulo tagliati da un limite fino all'onda 11,
+  i tre fermati dopo un minuto o due sono costati 1,5 $ in tutto, gli altri due avevano il lavoro in un commit WIP
+  (altri quattro tagliati nelle onde 12 e 13, [[*Costo del processo][Costo del processo]]). Costano di più
+  le letture senza codice: nell'onda 12 6,3 $ (il 10 %), quando il proprietario ha fermato l'onda dopo la lettura
+  dei primi agenti di 12a-1 e 12b-1 e un limite ha tagliato il secondo agente di 12a-1 prima che scrivesse.
+- Dato: una fermata scelta al CHECKPOINT, per lasciare margine al proprietario, è costata 1,6-2,6 $ (il quarto
+  agente di A2, [[*Costo del processo][Costo del processo]]).
+- Lezione: confermata. Brief dimensionati per finire dentro una finestra di sessione; handoff scritti prima del
+  limite (regola già in WORKFLOW); non lanciare un'onda intera poco prima di un limite. Fermare un agente al suo
+  CHECKPOINT costa una rilettura, 1-3 $: si può fare quando serve. Da evitare sono gli agenti lanciati solo per
+  leggere: se l'onda può fermarsi, meglio decidere prima del lancio.
 
 *** L'IA costa in turni, non in righe
-- Dato: l'IA è costata 118 $ per 8.526 righe (13,8 $ ogni 1000 righe) e sale a ogni giro: 4,4 $ nell'onda 2, 14,9 $
-  nel modulo 3d-4d, 19,7 $ in 5k, il modulo più caro di sempre (18 agenti, 11 coordinatori uno dopo l'altro), che ha
+- Dato: l'IA è costata 118 $ per 8.526 righe (13,9 $ ogni 1000 righe) e sale a ogni giro: 4,4 $ nell'onda 2, 15,0 $
+  nel modulo 3d-4d, 19,7 $ in 5k, il modulo più caro per riga (18 agenti, 11 coordinatori uno dopo l'altro), che ha
   lasciato obiettivi non raggiunti (AI_TUNING "Final numbers of agent (k)"). La taratura gioca centinaia di partite
   headless e ogni giro misura → modifica → misura rilegge il contesto. Anche scala e prestazioni (5m) costa molto
-  per riga (13,1 $): è lavoro di misura e diagnosi, non di scrittura.
+  per riga (13,2 $): è lavoro di misura e diagnosi, non di scrittura.
 - Lezione: per taratura e diagnosi il costo si prevede dal numero di giri di misura, non dalle righe. Conta tenere
   corto quello che ogni giro rilegge: dagli strumenti di misura basta il riassunto (vittorie, sconfitte, durata,
   costo per tick), non i log. Prima di un altro giro di taratura servirebbe una modifica di progetto dell'IA (era
-  l'onda 9a, tolta dal programma dal proprietario il 2026-11-11: migliorare l'IA non è più un obiettivo), perché
-  altri giri con le stesse regole non hanno chiuso gli stalli.
+  l'onda 9a, tolta dal programma dal proprietario il 2026-11-11). Invariata: dopo l'onda 5 non c'è stato altro
+  lavoro sull'IA.
 
 *** Coordinamento
-- Dato: orchestratore e pianificazione 190 $ (20,0 %), agenti di solo merge 14 $ (1,5 %): il 21,5 % del totale per
-  coordinare 196 agenti. Documentazione e analisi dei costi: 37 $ (4 %). Sulla spesa di un giorno per
-  orchestratore e moduli, l'orchestratore pesa dal 6 al 16 % nei giorni normali di ottobre, il 20-22 % nei giorni
-  con molte riprese (16 e 23 ottobre), il 45 % il 10 novembre, il 60 % l'11, il 32 % il 12 e il 39 % il 13 (il 14 è
-  quasi solo orchestratore: merge e docs di 11a-2).
-- Dato: per 8b-1, 8b-2, 9b-1 e 9b-2 l'orchestratore ha speso 20 $, i moduli 34 $: il 37 % del totale. Per l'onda 10
-  ha speso circa 31 $ (7 $ di pianificazione compresi) contro 38 $ dei moduli, il 45 %; per l'onda 11 circa 22 $
-  contro 21 $, il 51 % (avvio, sorveglianza dei contesti, WIP dopo i limiti, verifica dei merge, HISTORY,
-  LESSONS, registro). Di quei 54 $, 42 $ sono su Fable 5.2; su Opus 5.5 sarebbero stati circa 26 $ (stima), e la
-  quota dell'orchestratore sarebbe rimasta intorno al 38 %, come in 8b e 9b.
-- Lezione: è un costo fisso del lavoro a onde. Senza coordinatori di modulo il lavoro di integrazione passa
-  all'orchestratore, che quindi pesa di più: conviene che giri sullo stesso modello degli agenti e che i report
-  degli agenti restino brevi, con docs che l'orchestratore non deve rileggere ogni volta. Una finestra d'uso troppo
-  corta lo fa salire: l'orchestratore spende comunque per fermare, annotare e far ripartire gli agenti. Anche una
-  pausa lunga lo fa salire: il 14 novembre, dopo 34 ore di fermo, la cache dell'orchestratore era scaduta e 5
-  chiamate sono costate 3,9 $ per riscrivere il suo contesto a prezzo di Fable 5.2.
+- Dato: orchestratore e pianificazione 316 $ (24,2 %), agenti di solo merge 14 $ (1,1 %): il 25 % del totale per
+  coordinare 251 agenti. Documentazione e analisi dei costi: 70 $ (5,4 %).
+- Dato: sulla spesa di orchestratore e moduli di un'onda, l'orchestratore pesava il 37 % in 8b e 9b, il 45 %
+  nell'onda 10 e il 51 % nell'onda 11 (quasi sempre su Fable 5.2). Nell'onda 12 ha speso 44,9 $ (circa 32 su
+  Fable 5.2) contro 60,6 $ dei moduli: il 43 %. Nell'onda 13, tutta su Opus 5.5 e con otto moduli, 27,9 $ contro
+  78,3 $: il 26 %. Il capitolo precedente stimava circa il 38 % con l'orchestratore su Opus 5.5: con Opus 5.5 e
+  otto moduli nell'onda è sceso al 26 %. Tutto compreso (moduli, successori e orchestratore) l'onda 12 è costata
+  15,7 $ ogni 1000 righe, la 13 10,1 $ (8b e 9b 10,7 $, onde 10 e 11 11,8 $).
+- Dato: un passo dell'orchestratore costa 0,051-0,066 $ su Opus 5.5 (onda 13) e 0,135-0,27 $ nelle sessioni su
+  Fable 5.2 dell'onda 12. La più cara (93 chiamate, 25,2 $, di cui 15,4 $ di scritture in cache) è ripartita tre
+  volte dopo un limite con il contesto scaduto, riscrivendo 183k, 256k e 321k token: 11,1 $ solo per le riprese.
+  Su Opus 5.5, dopo la pausa di A2, la ripresa dell'orchestratore con 131k di contesto è costata 0,85 $.
+- Lezione: confermata e più netta. È un costo fisso del lavoro a onde, che pesa meno con l'orchestratore sullo
+  stesso modello degli agenti e con più moduli per onda. Un orchestratore che si porta 300k di contesto attraverso
+  i limiti paga ogni volta la riscrittura: dopo un limite o una pausa lunga conviene una sessione nuova che riparta
+  da una nota breve. Le altre leve restano: report degli agenti brevi, docs che l'orchestratore non deve rileggere.
 
 *** Il tetto di contesto più basso non ha fatto salire il costo per riga
 - Dato: con il tetto a 150-200k l'onda 6 costa per riga quasi quanto l'onda 5 (8,6 contro 8,3 $) e 7a meno (6,9 $).
 - Dato: non l'ha nemmeno fatto scendere. Un passo costa 2,4 volte meno che nell'onda 1 (0,049 contro 0,117 $), ma
   per 1000 righe servono 6 volte i passi (177 contro 28). Il risparmio del tetto è stato rispeso nella staffetta
-  che il tetto richiede: più agenti per modulo (da 1 a 9-11), un coordinatore che pesa un terzo del modulo,
-  riprese e successori al 27 % del totale. Quanti di quei passi in più vengano dalla staffetta e quanti dal
-  progetto che cresce non è misurato.
-- Dato: ridurre le mani lo ha fatto scendere. Con un agente di modulo alla volta, senza coordinatore (decisione del
-  2026-11-10), i moduli costano da un quinto a un quarto in meno per riga:
+  che il tetto richiede: più agenti per modulo, coordinatori, riprese e successori al 27 % del totale. Quanti di
+  quei passi in più vengano dalla staffetta e quanti dal progetto che cresce non è misurato.
+- Dato: il numero di mani conta. Con un agente di modulo alla volta, senza coordinatore (decisione del
+  2026-11-10), i moduli delle onde dalla 8b alla 11 costavano da un quinto a un quarto in meno per riga; nelle onde
+  12 e 13, con più agenti per modulo, il costo per riga è risalito:
 
-  | Modo di lavorare (Opus 5.5)                               | Moduli | $    | Righe | $ / 1000 righe | Chiamate / 1000 righe | k token / chiamata | $ / chiamata |
-  |-----------------------------------------------------------+--------+------+-------+----------------+-----------------------+--------------------+--------------|
-  | Coordinatore e sub-agenti, tetto 150-200k (6a, 6b, 7a)    | 3      | 62,5 | 7.556 | 8,3            | 169                   | 92                 | 0,049        |
-  | Catena di 2-3 agenti di modulo, tetto 200k (8b, 9b)       | 4      | 34,0 | 5.069 | 6,7            | 138                   | 111                | 0,049        |
-  | Catena di 1-4 agenti di modulo, tetto 200k (onde 10, 11)  | 8      | 59,5 | 9.629 | 6,2            | 125                   | 109                | 0,050        |
+  | Modo di lavorare (Opus 5.5)                                        | Moduli | $    | Righe  | $ / 1000 righe | Chiamate / 1000 righe | k token / chiamata | $ / chiamata |
+  |--------------------------------------------------------------------+--------+------+--------+----------------+-----------------------+--------------------+--------------|
+  | Coordinatore e sub-agenti, tetto 150-200k (6a, 6b, 7a)             | 3      | 62,5 | 7.556  | 8,3            | 169                   | 92                 | 0,049        |
+  | Catena di 2-3 agenti di modulo, tetto 200k (8b, 9b)                | 4      | 34,0 | 5.069  | 6,7            | 138                   | 111                | 0,049        |
+  | Catena di 1-4 agenti di modulo, tetto 200k (onde 10, 11)           | 8      | 59,5 | 9.629  | 6,2            | 125                   | 109                | 0,050        |
+  | Catena di 3-4 agenti di modulo, tetto 200k (12a-1, 12b-1, 12c-1)   | 3      | 29,2 | 3.968  | 7,4            | 143                   | 102                | 0,051        |
+  | Catena di 2-5 agenti di modulo, effort xhigh, tetto 200k (onda 13) | 8      | 78,3 | 10.520 | 7,4            | 164                   | 103                | 0,045        |
 
-  8b-3 (con due sub-agenti) non è nella tabella: 11,0 $ ogni 1000 righe. Tutto compreso (orchestratore e
-  successori) 8b e 9b costano 10,7 $ ogni 1000 righe, le onde 10 e 11 11,8 $; con l'orchestratore su Opus 5.5
-  sarebbero stati circa 9 e 10 $ (stima).
+  8b-3 (con due sub-agenti, 11,0 $) e 12b-2 (in parte su Fable 5.2, 11,4 $) non sono nella tabella.
 - Lezione: il tetto si giustifica con la qualità del risultato e con interruzioni meno care, non con un risparmio.
-  Per spendere meno bisogna ridurre le mani per modulo, e i numeri delle onde dalla 8b alla 11 lo confermano. Il
-  danno al risultato è seguito a parte (WORKFLOW "Fragmentation"). Il giudizio complessivo sulle regole di lavoro e
-  le modifiche che il proprietario ha approvato il 2026-11-10 sono in WORKFLOW "Review of the process rules
-  (2026-11-10)".
+  Per spendere meno bisogna ridurre le mani per modulo: le onde dalla 8b alla 11 lo hanno mostrato in un senso, le
+  12 e 13 nell'altro. Il danno al risultato è seguito a parte (WORKFLOW "Fragmentation"); il giudizio sulle regole
+  di lavoro approvate il 2026-11-10 è in WORKFLOW "Review of the process rules (2026-11-10)".
 
-*** Due agenti alla volta: due o tre moduli per finestra d'uso
-- Dato (misurato con ~tools/token-ledger/windows.py~; righe = righe fuse dei moduli fatti nella finestra): le
-  finestre su Opus 5.5 di ottobre (23 e 24 ottobre) sono arrivate al limite dopo 480-670 chiamate, circa 30 $ di
-  listino e da 800 a 4.000 righe ciascuna (2.500 in media). Il 12 novembre, con due catene di agenti di modulo e
-  l'orchestratore, la finestra delle 00:00 ha fatto 8b-1 e 9b-1 (369 chiamate, 26 $, 2.950 righe, circa 45 minuti
-  di lavoro degli agenti) senza arrivare al limite.
-- Dato: le finestre del 12 e del 13 novembre arrivate al limite. Quella delle 10:40 (563 chiamate, 29,6 $) ha fatto
-  8b-2 e 9b-2 (2.119 righe) e l'inizio di 8b-3; quella delle 15:40 (627 chiamate, 31,5 $, orchestratore su Opus 5.5)
-  il resto di 8b-3 e la coppia 10b-1 e 10a-1, cioè 3.421 righe; le tre con l'orchestratore su Fable 5.2 (21:00 del
-  12, 03:30 e 09:50 del 13) si sono chiuse dopo 44-60 minuti a 22-24 $, con 300-360 chiamate e circa due moduli
-  ciascuna (10b-2 e 10a-2; la fine di 10a-3 e 11b-1; 11a-1 e quasi tutto 11a-2), e l'orchestratore ne ha spesi
-  7-11.
-- Dato: nelle finestre miste dell'11 novembre (orchestratore su Fable 5.2, agenti su Opus 5.5) il limite è
-  arrivato a 20-21 $, e l'orchestratore ne aveva spesi 10,6 e 13,9. Il limite non corrisponde a una cifra fissa di
-  dollari di listino: conta anche il modello, e lo condividono gli altri progetti del proprietario.
-- Lezione: con 2 agenti alla volta su Opus 5.5 una finestra porta a termine due moduli da 1.000-1.500 righe, tre
-  quando anche l'orchestratore gira su Opus 5.5: una seconda coppia ci sta solo se l'orchestratore non consuma un
-  terzo della finestra. Per pianificare un'onda: circa 2.000-3.400 righe per finestra.
+*** Due agenti alla volta: 2.000-3.400 righe per finestra d'uso
+- Dato (misurato con ~tools/token-ledger/windows.py~ e, per il secondo ambiente, dalle trascrizioni; righe = righe
+  fuse dei moduli fatti nella finestra): le finestre su Opus 5.5 di ottobre sono arrivate al limite dopo 480-670
+  chiamate, circa 30 $ di listino e da 800 a 4.000 righe ciascuna (2.500 in media). Il 12 novembre, con due catene
+  di agenti di modulo, le finestre hanno fatto da 2.100 a 3.400 righe; quelle con l'orchestratore su Fable 5.2 si
+  sono chiuse dopo 44-60 minuti a 22-24 $, con circa due moduli ciascuna.
+- Dato dalle onde 12 e 13: le finestre del 15 novembre (orchestratore su Fable 5.2 e sessioni di ricerca del
+  proprietario) si sono chiuse a 20,4 e 28,9 $; quelle del 16 (secondo ambiente, orchestratore su Fable 5.2 e
+  stesura del secondo piano) a 15-25 $ dopo 133-293 chiamate. Tutte su Opus 5.5: la finestra del 17 novembre dalle
+  03:10 alle 04:43 (limite) ha fatto 705 chiamate e 34,0 $, l'orchestratore 8,1 $ (24 %), cioè E14 e U2 interi
+  (1.806 righe), la fine di 12b-2 e i primi agenti di A1 e V1 in 93 minuti; quella del 18 dalle 01:00 alle 03:24
+  (fermata a circa il 90 %) 651 chiamate e 30,2 $, l'orchestratore 6,6 $ (22 %): A4, i primi quattro agenti di A2
+  e la fine di A3. La finestra del Fatboy (17 novembre, dalle 15 alle 20) ha retto 38 $ senza arrivare al limite.
+- Dato: l'onda 13 ha usato circa cinque finestre (due condivise con altro lavoro) per 10.520 righe: circa 2.100
+  righe e 1,6 moduli per finestra.
+- Lezione: confermata. Con 2 agenti alla volta su Opus 5.5 una finestra porta circa 2.000-3.400 righe, 1,6 moduli
+  dell'onda 13 (in media 1.300 righe l'uno). Il limite non è una cifra fissa di dollari di listino: 38 $ senza
+  limite contro 30-34 $ nelle finestre arrivate al limite; conta il modello, e lo condividono gli altri progetti
+  del proprietario.
 
 *** Fable 5.2 costa il doppio per passo
 - Dato: il 10 novembre orchestratore e agenti hanno girato su Fable 5.2 (la scelta ~/model~ del proprietario, che
   gli agenti ereditano). Sugli stessi due moduli, 7b e 8a, una chiamata è costata 0,047 $ il 24 ottobre con Opus 5.5
-  e 0,093 $ il 10 novembre con Fable 5.2, con contesti simili (83k e 75k token). Per riga: circa 2.060 righe per
-  12 $ il 24 ottobre (5,9 $ ogni 1000 righe), circa 1.000 righe per 18 $ il 10 novembre (18 $ ogni 1000 righe).
-  Il confronto per riga è solo indicativo: poche righe, lavoro diverso (test e correzioni invece di prime stesure)
-  e tre interruzioni per limite d'uso.
-- Dato per finestra d'uso (misurato il 2026-11-10): le ultime cinque finestre su Opus 5.5 (23 e 24 ottobre) hanno
-  fatto 480-670 chiamate in 50-130 minuti di lavoro degli agenti, circa 30 $ di listino e 2.500 righe in media; le
-  due finestre su Fable 5.2 del 10 novembre 95-128 chiamate in 8-11 minuti, circa 12 $ e 200 e 830 righe. Una
-  finestra di Fable 5.2 contiene circa metà dei dollari di listino di una di Opus 5.5 e, a prezzo doppio, un quinto
-  delle chiamate e delle righe. Tutto compreso (orchestratore e riprese) sono 12 $ ogni 1000 righe su Opus 5.5 e 26 $
-  su Fable 5.2.
-- Dato al merge di 7b e 8a (2026-11-11): il lavoro fatto su Fable 5.2 non è risultato migliore. In 7b il pezzo
-  dei ping scritto su Fable 5.2 è andato perso (sub-agente fermato senza commit né nota) ed è stato rifatto da zero;
-  l'agente di modulo su Opus 5.5 ha finito 7b in 19 minuti con 4 $, e 8a con 12 $ (WORKFLOW
-  "Fragmentation"). L'orchestratore su Fable 5.2 ha speso 0,10-0,25 $ a passo, su Opus 5.5 0,07 $.
-- Dato dal 12 novembre sera: l'orchestratore è tornato su Fable 5.2 alle 21:10 e da allora ha speso 42 $ (da 0,09
-  a 0,17 $ a passo, contro 0,06-0,08 $ delle sue sessioni su Opus 5.5 dello stesso giorno), cioè il 30-46 % delle
-  finestre in cui ha girato ([[*Due agenti alla volta: due o tre moduli per finestra d'uso][Due agenti alla volta: due o tre moduli per finestra d'uso]]).
-- Lezione: il modello pesa sul costo più di ogni altra scelta misurata qui, e con l'abbonamento ancora di più del
-  prezzo: a parità di finestre il lavoro avanza circa 5 volte più piano su Fable 5.2. Le finestre corte peggiorano
-  anche il resto: ogni ripresa rilegge i contesti degli agenti, e in 8-11 minuti quella rilettura è una parte grande
-  della finestra (le riprese sono il 46 % della spesa di 7b e 8a del 10 novembre). Il proprietario ha deciso il
-  2026-11-10: agenti su Opus 5.5, Fable 5.2 per l'orchestratore (WORKFLOW "Owner decisions"). I numeri dall'11 al
-  14 novembre confermano la scelta per gli agenti e indicano Opus 5.5 anche per l'orchestratore: su Fable 5.2 costa
-  circa il 65 % in più a parità di lavoro, e le finestre in cui gira si sono chiuse con circa un modulo in meno
-  (due invece di tre). La scelta resta del proprietario.
+  e 0,093 $ il 10 novembre con Fable 5.2, con contesti simili (83k e 75k token). Le due finestre su Fable 5.2 del 10
+  novembre hanno fatto 95-128 chiamate in 8-11 minuti, circa 12 $ e 200 e 830 righe, contro 480-670 chiamate e
+  2.500 righe di una finestra su Opus 5.5. Al merge il lavoro fatto su Fable 5.2 non è risultato migliore
+  (WORKFLOW "Fragmentation").
+- Dato dalle onde 12 e 13: in 12b-2 i tre agenti su Fable 5.2 hanno speso 0,102 $ a passo (148 chiamate, 15,1 $),
+  i sei su Opus 5.5 0,048 $ (337 chiamate, 16,2 $): 2,1 volte. L'orchestratore su Fable 5.2 0,135-0,27 $ a passo,
+  su Opus 5.5 0,05-0,07 $. In tutto Fable 5.2 pesa 211 $, il 16 % del totale.
+- Lezione: confermata. Il modello pesa sul costo più di ogni altra scelta misurata qui, e con l'abbonamento ancora
+  di più del prezzo: a parità di finestre il lavoro avanza molto più piano su Fable 5.2. Il proprietario ha deciso
+  agenti su Opus 5.5 il 2026-11-10 (WORKFLOW "Owner decisions"); dal 17 novembre anche l'orchestratore gira su
+  Opus 5.5. La scelta resta del proprietario.
 
 *** Un modulo che supera il brief costa in agenti, non per riga
-- Dato: 10a-3 (2.141 righe) e 11a-2 (1.946 righe) sono usciti il 30-40 % sopra le 1.500 righe del brief. Hanno
-  usato quattro agenti ciascuno (tre di lavoro più uno tagliato o di chiusura), 11,2 e 10,7 $, ma per riga sono
-  costati 5,2 e 5,5 $ ogni 1000 righe, meno dei moduli da 1.000 righe fatti da due agenti (6,5 $). Entrambi hanno
-  attraversato un limite di 5 ore, e il danno al risultato è piccolo o basso (WORKFLOW "Fragmentation").
-- Dato: il brief di 11a-2 vedeva i campi da salvare ma non il lato dei blueprint (indici, dati derivati, oggetti
-  condivisi): è da lì che sono venute le righe e l'agente in più.
-- Lezione: per la spesa le 1.500 righe non sono un limite: il costo fisso di ogni agente si spalma su più righe.
-  Lo sono per il tempo e per il rischio: un agente in più per ogni 500 righe oltre il brief, e più probabilità di
-  attraversare un limite d'uso. Sono solo due moduli: abbastanza per pianificare un agente in più quando un brief
-  tocca un sistema che non ha visto per intero, non per allungare i moduli.
+- Dato: 10a-3 (2.141 righe) e 11a-2 (1.946 righe) sono usciti il 30-40 % sopra le 1.500 righe del brief, con
+  quattro agenti ciascuno, ma per riga sono costati 5,2 e 5,5 $, meno dei moduli da 1.000 righe fatti da due
+  agenti. Il brief di 11a-2 non vedeva il lato dei blueprint del salvataggio: è da lì che sono venute le righe in
+  più.
+- Dato dall'onda 13: A2 (2.376 righe, il 58 % sopra il brief) ha usato cinque agenti, ha attraversato una finestra
+  ed è costato 6,0 $ ogni 1000 righe, sotto la media dell'onda (7,4 $). 12b-2 (2.742 righe, l'83 % sopra il brief)
+  invece no: nove agenti in tre finestre, 11,4 $ ogni 1000 righe, per i tre agenti su Fable 5.2 e per i sistemi
+  nuovi che ha dovuto aggiungere (stazioni di ingegneria, satellite).
+- Lezione: confermata in tre casi su quattro. Per la spesa le 1.500 righe non sono un limite: il costo fisso di
+  ogni agente si spalma su più righe. Lo sono per il tempo e per il rischio: nei quattro casi un agente in più ogni
+  250-440 righe oltre il brief, e più finestre attraversate. Quando un brief tocca un sistema che non ha visto per
+  intero conviene pianificare un agente in più.
 
-*** Un modello più economico per i compiti di chiusura
-- Dato: l'ultimo agente di 11a-2 (merge di ~main~, verifiche finali, revisione dei docs, rapporto) ha girato su
-  Sonnet 5.5: 18 chiamate, 1,0 milioni di token, 55k di contesto medio, 5 minuti, 0,34 $. Il lavoro più simile su
-  Opus 5.5, il secondo agente di 10b-1 (verifiche e rapporto), ha fatto 45 chiamate, 3,1 milioni di token, 68k di
-  contesto medio, 6 minuti, 1,30 $: quasi 4 volte tanto. Metà della differenza è il prezzo, il resto sono le
-  chiamate in meno, perché l'agente su Sonnet 5.5 aveva un file di istruzioni con il valore atteso di ogni verifica.
-- Lezione: un compito di chiusura scritto come lista di verifiche con i risultati attesi sta su Sonnet 5.5 e costa
-  un quarto. È un solo caso: il numero dice che conviene, non quanto regge su compiti meno meccanici.
+*** Per chiudere un modulo conta la lista di verifiche più del modello
+- Dato: gli agenti di chiusura su Sonnet 5.5, con un file di istruzioni che dà il valore atteso di ogni verifica:
+  l'ultimo di 11a-2, 18 chiamate e 0,34 $; quello di 12b-1, 25 chiamate, 1,4 milioni di token e 0,39 $. Su Opus 5.5
+  con la stessa lista: l'ultimo agente di 12b-2 (effort high) 20 chiamate, 1,0 milioni di token, 0,56 $; il secondo
+  di U2 30 chiamate, 1,7 milioni, 0,84 $. Senza lista, il secondo agente di 10b-1 su Opus 5.5 aveva fatto 45
+  chiamate per 1,30 $.
+- Lezione: cambiata. Il capitolo precedente diceva che Sonnet 5.5 costava un quarto; con la lista anche Opus 5.5
+  chiude un modulo con 0,56-0,84 $, 1,4-2,2 volte Sonnet 5.5. Il grosso del risparmio era la lista di verifiche
+  con i risultati attesi; Sonnet 5.5 toglie ancora il 30-50 %, circa 0,2-0,4 $ a modulo.
+
+*** Gli strumenti di prova costano come il gioco
+- Dato: i cinque strumenti dell'onda 13 (copertura A1, fuzz A3, livelli di test A4, scenari A2, scheda FAF U2) sono
+  costati 48,5 $ per 6.347 righe: 7,6 $ ogni 1000 righe, con 175 chiamate ogni 1000 righe ma il passo più economico
+  misurato (0,044 $). E14 (salute dei docs) 7,7 $; V1 e I5, i due moduli client dell'onda, 7,0 $ con 138 chiamate;
+  l'onda 12, tutta gioco, 9,0 $.
+- Lezione: nuova. Un modulo di strumenti di prova si pianifica allo stesso prezzo per riga di un modulo di gioco,
+  7-8 $ ogni 1000 righe: fa più passi (campagne, partite, rilanci) ma ognuno costa meno.
+
+*** Una sessione senza tetto costa tre volte per passo
+- Dato: il Fatboy come opera d'arte, una sessione del proprietario del 17 novembre, è costato 51,2 $, quanto l'onda
+  6, e 15,7 $ ogni 1000 righe, il terzo valore dopo 5k e 3d-4d. La sessione principale ha fatto 233 chiamate per
+  31,3 $, con 423k token di contesto medio: 0,134 $ a passo, tre volte un passo di un agente di modulo (0,045 $
+  nell'onda 13). Il primo tentativo, che il proprietario ha giudicato "un completo fallimento", è costato circa
+  38 $, il secondo circa 13 $.
+- Lezione: nuova, su un caso solo. Una sessione lunga senza tetto rilegge a ogni passo un contesto quattro volte
+  quello di un agente di modulo. Per un lavoro di questa grandezza conviene un brief e un agente con il tetto, e un
+  giudizio del proprietario sul primo risultato visibile, prima che il tentativo sbagliato cresca.
+
+*** La stima di ROADMAP2 regge per i moduli, non per il totale
+- Dato: ROADMAP2 (sezione 10) stima 6-9 $ ogni 1000 righe, cioè 600-900 $ per 100.000 righe, contando solo i
+  moduli. L'onda 13 è costata 7,4 $, la 12 9,0 $: dentro. Tutto compreso (orchestratore e successori) 10,1 e
+  15,7 $, cioè circa 1.000-1.600 $ per 100.000 righe. L'onda 13 prevedeva sei moduli medi (1.500 righe) e due
+  piccoli (700), circa 10.400 righe: ne ha fatte 10.520.
+- Lezione: nuova. Per i moduli la stima di ROADMAP2 regge, e la grandezza prevista delle onde anche; per il totale
+  va aggiunto l'orchestratore, circa 10 $ ogni 1000 righe con l'orchestratore su Opus 5.5. Per il tempo contano le
+  finestre: a 1,6 moduli per finestra i 75 moduli del secondo piano sono circa 47 finestre.
