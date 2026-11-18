@@ -1,0 +1,21 @@
+# Scenario file (docs/architecture/scenario.md "Scenario files"): header, then timed lines and expectations.
+# A UEF tank platoon attack-moves into a smaller Cybran one and wipes it out.
+name: tank_skirmish
+description: ten UEF T1 tanks attack-move into four Cybran T1 tanks
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 128,128,90
+shot: 150
+
+at 0: spawn uef:tank_t1 10 army1 at 100,128
+at 0: spawn cybran:tank_t1 4 army2 at 160,128
+at 5: order army1 sel=tank_t1 attack-move 165,128
+
+expect at 1: count army1 tank_t1 == 10
+expect by 600: dead army2 tank_t1
+expect alive army1 tank_t1
+expect coverage AttackMove >= 1
+expect no unit of all outside map
+expect invariants

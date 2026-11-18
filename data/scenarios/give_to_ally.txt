@@ -1,0 +1,23 @@
+# Allies share: army 1 gives a tank platoon and resources to its teammate army 2 (GiveUnits, GiveResources).
+name: give_to_ally
+description: army 1 gives five tanks, 500 mass and 2000 energy to its ally army 2
+map: 256
+seed: 3
+armies: 3
+factions: uef,uef,cybran
+teams: 1,1,2
+camera: 100,128,80
+shot: 30
+
+at 0: spawn uef:tank_t1 5 army1 at 100,128
+at 3: giveunits army1 sel=tank_t1 army2
+at 3: giveres army1 army2 500 2000
+at 10: order army2 sel=tank_t1 move 120,140
+
+expect at 2: count army2 tank_t1 == 0
+expect by 20: count army1 tank_t1 == 0
+expect by 20: count army2 tank_t1 == 5
+expect coverage GiveUnits >= 1
+expect coverage GiveResources >= 1
+expect by 100: count army2 tank_t1 near=120,140,15 == 5
+expect invariants

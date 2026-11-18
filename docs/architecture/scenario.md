@@ -3,13 +3,18 @@
 `src/Rts.Sim/Scenario/` holds the text grammar shared by the sandbox console, the scenario runner and the bench: one
 line -> one action (spawn, nuke, kill, overcharge, teleport, group...), plus the sandbox group file and its formation
 layout. The client console ([sandbox.md](sandbox.md)) adds its client-only verbs (camera, panel, fog...) and runs the
-actions on the snapshot; the scenario runner runs them on the world.
+actions on the snapshot; the scenario runner runs them on the world. A scenario file (`data/scenarios/*.txt`) says
+"set up this, do exactly this, expect that"; the same file runs as a sim test (`ScenarioTests`), a bench check
+(`scenario <file|all>`) and a client screenshot scene (`--scenario NAME [--at TICK]`).
 
 **Contracts of this area**
 - **Pure grammar.** `ConsoleGrammar` parses text into `ConsoleAction` records: no client types, no sim access, no
   randomness, invariant-culture numbers. The same line gives the same action in the console and in a scenario.
 - **Roles, never ids** (hard rule 10): a unit name is matched by `BlueprintMatcher` (`faction:role`, a role, an id
   or a display name), so a blueprint rename does not break a script.
+- **Scenarios only drive and read the sim.** The runner turns lines into ordinary `Command`s (sandbox commands for
+  the setup verbs) sent through `Simulation.Step`, and reads the world only to pick units and judge expectations; a
+  run is deterministic (same file -> same state hash) and recorded as a replay that re-simulates to the same hash.
 
 Files and top-level types of this area: [index/scenario.txt](index/scenario.txt) (generated).
 
@@ -32,11 +37,53 @@ Files and top-level types of this area: [index/scenario.txt](index/scenario.txt)
 - `BlueprintMatcher.cs`: name -> blueprint (exact id, `faction:role`, role of the context faction, display name,
   then prefix / substring), plus the completion candidates.
 
+## Scenario files (`ScenarioFile.cs`, `ScenarioFile.Body.cs`)
+`ScenarioFile.Load(nameOrPath, db)` / `Parse(text, path, db)` -> the model: `Settings` (a `SkirmishSettings`),
+`Victory`, `Ticks`, `Camera`, `Shot`, `Lines` (`ScenarioLine` = line number, tick, text, parsed `ScenarioStep`) and
+`Expectations` (`Expectation`). A bad line throws `ScenarioParseException` whose message starts `path:line:`.
+`LibraryFiles()` = `data/scenarios/*.txt` sorted; `Resolve` takes a library name, a file name or a path. Names resolve
+at parse time (a unit name of an army = a role of that army's faction, else `BlueprintMatcher`), so files bind to
+roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a comment.
+- **Header** (`key: value`, before the body): `name`, `description`, `map` (a size, or `file NAME` = a map file of the `data/maps` folder),
+  `seed`, `armies` (1..16), `factions` (one per army, no `random`), `teams`, `options` (`GameOptions.Parse` spec),
+  `preset`, `water`, `mass`, `energy` (start resources), `ai` (`2=hard,3` = AI armies), `victory` (on|off; sandbox
+  default off), `ticks` (run length, default = the last line / expectation tick + 10), `camera` (x,z,dist) and `shot`
+  (tick) for the client scene.
+- **Lines** `at T: <line>` (T in ticks, or seconds `30s` = 300): the commands go into the step from T to T+1 (units
+  spawned at T are active from T+1). A line is a console sim verb (`ConsoleGrammar.Sim`, local army = army 1; it must
+  name a position, `wait` is refused) or a scenario verb `<verb> <army> [sel=WHAT] [near=x,z,r] [n=N] [queue] args`
+  (`ScenarioVerb`): `select` (the selection that `kill`/`delete`/`heal`/`damage`/`give`/`complete` act on), `order`
+  (move attack-move patrol launch teleport unload transport-to ferry `x,z [x,z]`; attack guard repair capture load
+  dock reclaim `armyN/WHAT`; reclaim `x,z`; build `UNIT x,z [heading]`), `stop`, `formation move|attack-move from to
+  [facing x,z]`, `firestate fire-at-will|return-fire|hold-fire`, `submerge`/`paused`/`repeat on|off`, `giveunits
+  ARMY`, `giveres ARMY mass energy`, `ping alert|move|attack x,z`, `enqueue`/`dequeue UNIT [n]`, `selfdestruct`,
+  `enhance NAME`, `unenhance left|right|back`, `upgrade`, `cancelupgrade`, `waypoint-move from to`, `waypoint-delete
+  at`, `cheats`, `leave ai|defeat`, `return`, `debugspawn UNIT x,z [n]`. WHAT (`UnitSelector`) = `all`, `commander`,
+  `structures`, `mobile` or unit names (comma list); no `sel=` = the last `select`.
+- **Expectations** `expect [at T|by T|from T]: <check>` (no time = at the end): `dead`/`alive ARMY WHAT`, `count ARMY
+  WHAT op N`, `coverage KEY [op N]` (A1's keys, [testing.md](testing.md); a bare name = `event:`, `order:` or
+  `command:...Command`; default `>= 1`), `resources ARMY mass|energy op N`, `no unit of ARMY|all outside map`,
+  `invariants` (A3's `SimInvariants` clean), `winner ARMY|none`, `defeated ARMY`; `near=x,z,r` narrows a selector.
+  At most one verdict each: `at` = on that tick, `by` = passes the first tick it holds, fails at T, `from` = must hold
+  every tick from T, plain = at the end; plain `invariants` is checked every `SimInvariants.DefaultInterval` ticks.
+
+## Runner (`ScenarioRunner.cs`, `ScenarioRunner.Steps.cs`)
+`ScenarioRunner.Run(file, db, stopAt = -1, checkReplay = true)` -> `ScenarioResult` (Name, Ticks, Passed / Total,
+WallMs, Hash, `Failures` = `path:line: expect ...: seen at tick T` or a crash / desync, `Notes` = lines that sent
+nothing, and the `Simulation`, `GameInfo` and `ReplayLog` for the client scene). Steps: `GameSetup.CreateSkirmish`,
+`SandboxSystem.Enable` (victory from the header) before the first step, then per tick the due lines -> commands
+(`RunState.Execute`: console actions as the client sandbox controller sends them, scenario verbs as a player's
+commands, units picked in store order, a target = the nearest of its set), `ReplayRecorder.BeforeStep` -> `Step` ->
+`AfterStep`, expectations judged (`RunState.Check` / `Holds`). At the end the replay is decoded and re-simulated: a
+hash mismatch is a failure. `stopAt` stops early (open expectations are not judged).
+
 ## Sandbox groups (`SandboxGroups.cs`, `GroupLayout.cs`)
 The group file format and the formation rules are in [sandbox.md](sandbox.md) "Sandbox groups": `SandboxGroupFile`
 loads `data/sandbox/groups.json`; `GroupLayout` (pure, deterministic) places a group's units and turns them into
 1-unit `SandboxSpawnCommand`s.
 
 ## Tests
+`Rts.Sim.Tests`: `ScenarioTests` = one `[Theory]` over the library (each file green: expectations, invariants, replay)
+plus parser and runner unit tests (file:line errors, selectors, ticks, a failed expectation, determinism).
 `Rts.Client.Tests`: `SandboxConsoleTests`, `SandboxGroupConsoleTests`, `OverchargeUiTests`, `TeleportUiTests` parse
 through the client facade (sim and client verbs); `SandboxGroupSpawnTests` the file and the layout.
