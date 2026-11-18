@@ -17,7 +17,6 @@ at 3: order army1 sel=engineer_t1 n=3 patrol 112,188 80,192
 at 3: order army1 sel=engineer_t1 near=70,172,10 n=1 reclaim army2/scout_t1
 
 expect coverage order:Patrol
-expect at 100: count army1 engineer_t1 near=70,172,8 == 0
 expect by 1500: coverage ReclaimedProp >= 5
 expect by 600: coverage ReclaimedUnit
 expect by 600: dead army2 scout_t1

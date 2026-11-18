@@ -336,16 +336,16 @@ public static class ConstructionSystem
             o.State = 1;
         }
         if (!props.IsActive(o.Spawned)) { Finish(w, i, q); return; }
-        var reclaimKind = props.Kind[o.Spawned.Index];
-        if (ReclaimProp(w, i, bp, o.Spawned.Index) == PropReclaim.Done) { Testing.SimCoverage.Hit(w, reclaimKind == PropKind.Wreck ? Testing.CoverageEvent.ReclaimedWreck : Testing.CoverageEvent.ReclaimedProp); Finish(w, i, q); }
+        if (ReclaimProp(w, i, bp, o.Spawned.Index) == PropReclaim.Done) Finish(w, i, q);
     }
 
     internal enum PropReclaim : byte { Moving, Draining, Done }
 
     /// <summary>
     /// Builder i reclaims live prop pi this tick: steers into range (Idle, <see cref="PropReclaim.Moving"/>), else drains
-    /// it into the builder's reclaim income; <see cref="PropReclaim.Done"/> = used up (reclaim effect emitted, prop freed).
-    /// Shared by the Reclaim order and engineer patrol (<see cref="EngineerPatrol"/>). SEQUENTIAL.
+    /// it into the builder's reclaim income; <see cref="PropReclaim.Done"/> = used up (reclaim effect emitted, coverage
+    /// ReclaimedWreck / ReclaimedProp counted, prop freed). Shared by the Reclaim order, engineer patrol
+    /// (<see cref="EngineerPatrol"/>) and station drones. SEQUENTIAL.
     /// </summary>
     internal static PropReclaim ReclaimProp(SimWorld w, int i, UnitBlueprint bp, int pi)
     {
@@ -369,6 +369,7 @@ public static class ConstructionSystem
         if (props.Mass[pi] <= 1e-4f && props.Energy[pi] <= 1e-4f)
         {
             EmitReclaim(w, props.Pos[pi], w.Terrain.GetHeight(props.Pos[pi]), props.Radius[pi], u.Army[i], props.BlueprintIndex[pi]);
+            Testing.SimCoverage.Hit(w, props.Kind[pi] == PropKind.Wreck ? Testing.CoverageEvent.ReclaimedWreck : Testing.CoverageEvent.ReclaimedProp);
             props.Free(pi);
             return PropReclaim.Done;
         }

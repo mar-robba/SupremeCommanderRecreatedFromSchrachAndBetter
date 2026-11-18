@@ -38,6 +38,5 @@ order:Load:finished  # the AI moves cargo with ferry routes: a transport scenari
 order:Teleport  # no teleporter enhancement in the matrix: a teleport scenario
 order:Teleport:finished  # no teleporter enhancement in the matrix: a teleport scenario
 order:TransportTo  # the AI moves cargo with ferry routes: a transport scenario
-order:TransportTo:finished  # the AI moves cargo with ferry routes: a transport scenario
 order:Unload  # the AI moves cargo with ferry routes: a transport scenario
 order:Unload:finished  # the AI moves cargo with ferry routes: a transport scenario
