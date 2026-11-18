@@ -175,10 +175,10 @@ def fmt_wall(s):
 
 def summarize(tier, results, last, head):
     """results = [(name, status, wall, detail, value)]; last = parse_last rows. Returns the summary text."""
-    out = [head, f"{'LINE':16s} {'RESULT':6s} {'WALL':>6s}  {'DETAIL':54s} VS LAST"]
+    out = [head, f"{'LINE':16s} {'RESULT':6s} {'WALL':>6s}  {'DETAIL':58s} VS LAST"]
     for name, st, wall, detail, val in results:
         d = delta((st, wall, val), last.get((tier, name)))
-        out.append(f"{name:16s} {st.upper():6s} {fmt_wall(wall):>6s}  {detail[:54]:54s} {d}")
+        out.append(f"{name:16s} {st.upper():6s} {fmt_wall(wall):>6s}  {detail[:58]:58s} {d}")
     fails = [r[0] for r in results if r[1] == "fail"]
     out.append(f"{tier}: {sum(r[1] == 'pass' for r in results)} pass, {len(fails)} fail, "
                f"{sum(r[1] not in ('pass', 'fail') for r in results)} n/a" + (f" -- FAILED: {', '.join(fails)}" if fails else " -- OK"))
@@ -299,9 +299,9 @@ def eval_soak(tasks, tmp):
     for f in (os.listdir(tmp) if os.path.isdir(tmp) else []):
         if f.startswith("cov_") and f.endswith(".json"):
             fired |= {k for k, v in json.load(open(os.path.join(tmp, f))).get("counts", {}).items() if v}
-    detail = f"{len(by)} games x2 thr, {fin} won, {inv_checks} inv checks, {len(fired)} cov keys"
+    detail = f"{len(by)}x2 games, {fin} won, {inv_checks} inv, {len(fired)} cov keys"
     if known:
-        detail += f", known: {','.join(sorted(known))}"
+        detail += f", known {','.join(sorted(known))}"
     return ("fail", "; ".join(bad[:3]), f"{len(bad)} bad") if bad else ("pass", detail, f"{fin} won")
 
 
@@ -399,9 +399,8 @@ def eval_nvn(ts):
         if ls:
             lop[ls] += 1
     share = " ".join(f"{k} {100 * v // max(fin, 1)}%" for k, v in sorted(wins.items()))
-    detail = f"fin {fin}/{len(ts)}, lop stalled {lop['stalled']}/{lop['stalled'] + lop['ended']}, {share}"
-    if times:
-        detail += f", mean {sum(times) / len(times):.0f}m"
+    detail = f"fin {fin}/{len(ts)}" + (f" mean {sum(times) / len(times):.0f}m" if times else "")
+    detail += f", stalled {lop['stalled']}/{lop['stalled'] + lop['ended']}, win {share}"
     return ("fail" if errors else "pass"), (f"{errors} errors; " if errors else "") + detail, f"{fin}/{len(ts)} lop {lop['stalled']}"
 
 
@@ -414,10 +413,10 @@ def eval_fuzz(ts):
         elif c.startswith("known:"):
             for k in c[6:].split(","):
                 kinds[k] = kinds.get(k, 0) + 1
-    known = " ".join(f"{k} x{v}" for k, v in sorted(kinds.items()))
+    known = ", ".join(f"{k} {v}" for k, v in sorted(kinds.items()))
     if fails:
         return "fail", "; ".join(fails[:2]), f"{len(fails)} fail"
-    return "pass", f"{len(ts)} seeds, {len(ts) - sum(kinds.values())} clean" + (f", known: {known}" if known else ""), f"{sum(kinds.values())} known"
+    return "pass", f"{len(ts) - sum(kinds.values())}/{len(ts)} clean" + (f"; known {known}" if known else ""), f"{sum(kinds.values())} known"
 
 
 def eval_flaky(ts):
@@ -438,9 +437,15 @@ def eval_pack(ts, outdir):
     if ts[0].code != 0:
         return eval_exit(ts)
     shipped = sorted(f for f in os.listdir(os.path.join(ROOT, "data", "maps")) if f.endswith(".rtsmap"))
-    diff = [f for f in shipped if not os.path.exists(os.path.join(outdir, f)) or
-            open(os.path.join(outdir, f), "rb").read() != open(os.path.join(ROOT, "data", "maps", f), "rb").read()]
-    return "pass", f"{len(shipped) - len(diff)}/{len(shipped)} equal to data/maps (open item, report only)", f"{len(diff)} differ"
+    first = []  # the first differing byte of each map that differs (-1 = not written)
+    for f in shipped:
+        new = os.path.join(outdir, f)
+        a = open(new, "rb").read() if os.path.exists(new) else None
+        b = open(os.path.join(ROOT, "data", "maps", f), "rb").read()
+        if a != b:
+            first.append(-1 if a is None else next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b))))
+    where = f", from byte {min(first)}" if first else ""
+    return "pass", f"{len(shipped) - len(first)}/{len(shipped)} equal to data/maps{where} (open item, report)", f"{len(first)} differ"
 
 
 def nightly_lines(L, tmp):

@@ -121,7 +121,7 @@ class EvalTests(unittest.TestCase):
         ts = [self.task("soak:a:1", 0, ok), self.task("soak:a:4", 0, ok)]
         st, detail, _ = check.eval_soak(ts, os.path.dirname(os.path.abspath(__file__)))
         self.assertEqual(st, "pass", detail)
-        self.assertIn("known: overlap.ships", detail)
+        self.assertIn("known overlap.ships", detail)
         bad = ok.replace("overlap.ships", "unit.hp.range").replace("0123", "FFFF")
         st, detail, _ = check.eval_soak([self.task("soak:a:1", 0, ok), self.task("soak:a:4", 0, bad)], "/nonexistent-dir")
         self.assertEqual(st, "fail")
