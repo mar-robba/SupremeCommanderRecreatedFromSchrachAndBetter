@@ -2337,6 +2337,14 @@ agent 4's note was accurate, its diagnoses of the reclaim counter and of Transpo
 unchanged; soak 16×2 games; coverage gate all 61 required keys. `arch.py review`: 5 areas (client, economy, sandbox,
 scenario, tools), each with docs changed or an `Arch:` line.
 
+## Wave 14 of Roadmap 2: ground, materials, first rules (started 2026-11-18)
+The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 14"; each module's brief is its section in `docs/roadmap2/track-*.md`
+plus ROADMAP2 section 8 (from this wave: a module that adds or changes a sim mechanic adds its coverage keys and one
+A2 scenario), given to the agents with the rules block `.claude/prompts/rules-wave14.md` and a prompt per module
+(`.claude/prompts/14-<module>.md`: reading list, steps with a WIP commit each, the merge gate `check.py merge`).
+Pairs: E13 ∥ V2, E12 ∥ V3, E1 ∥ M1, M3 beside any client agent. Module agents on Opus 5.5 effort xhigh, cap 200k
+(CHECKPOINT 165k), one module per chain of agents, at most 2 agents at a time.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

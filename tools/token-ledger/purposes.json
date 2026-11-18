@@ -122,6 +122,8 @@
     "Fuzz player e invarianti (A3)": "Infrastruttura tecnica",
     "Scenari scriptati (A2)": "Infrastruttura tecnica",
     "Livelli di test (A4)": "Infrastruttura tecnica",
+    "Salvataggi durevoli e ricerca istantanea (E13)": "Infrastruttura tecnica",
+    "Strati del terreno (V2)": "Esperienza client",
     "UI e HUD (onda 1)": "Esperienza client",
     "Audio e rifinitura (onda 2)": "Esperienza client",
     "Mappe, menu, flusso (onda 2)": "Esperienza client",
@@ -196,7 +198,9 @@
     "Aspetto dell'interfaccia (I5)": "13",
     "Fuzz player e invarianti (A3)": "13",
     "Scenari scriptati (A2)": "13",
-    "Livelli di test (A4)": "13"
+    "Livelli di test (A4)": "13",
+    "Salvataggi durevoli e ricerca istantanea (E13)": "14",
+    "Strati del terreno (V2)": "14"
   },
   "righe": {
     "Fondazione (sessione principale)": 5113,
