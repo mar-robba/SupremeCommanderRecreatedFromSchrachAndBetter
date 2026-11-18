@@ -94,15 +94,25 @@ it had used 22.2 $, reset about 06:45).
 - **(A4) test tiers**: isolation worktree `.claude/worktrees/agent-a46cde4e3b0464cbc` (branch
   `worktree-agent-a46cde4e3b0464cbc`). Agent 1 (`w13a4-af4a-r1`) CHECKPOINT at 165k after 21 minutes (steps 1-2:
   `tools/test/check.py` fast 57 s / merge 3:45, bench `ai` options `map=` / `teams=` / `--replay`, `slow` trait on 36
-  sim tests; WIP 7a1cdec). **Agent 2** (`w13a4-af4a-r2`, prompt `13-A4-agent2-sent.md`) running since 02:30 (wrapper,
-  nightly run, NaN proof, docs, finish); at 02:46 it was waiting on its own nightly run.
+  sim tests; WIP 7a1cdec). **Agent 2** (`w13a4-af4a-r2`, prompt `13-A4-agent2-sent.md`) **finished the module** at about
+  03:05 (147k, 88 calls, 30 minutes incl. its nightly run): **(A4) is ready to merge**, final commit 319260f, tree clean,
+  main merged in; report `<worktree>/.claude/agent-report.md` (tier table: fast 0:51, merge 3:07 with 14 lines, nightly
+  11:23; NaN proof caught by `merge` in 2:31; tests 746 sim (+`CheckPyTests`) + 441 + 50; reference values unchanged).
+  `merge-check.sh` is now a wrapper of `check.py merge`. **Merge A4 first** (next session, before A2 agent 4 starts, so
+  A2's finish runs on the new gate): `arch.py review main <branch>`, `git merge --no-ff`, `bash tools/agents/merge-check.sh
+  <log>` (= `check.py merge`), then the docs of step 7. For LESSONS from its "Design errors": a suite run reads the live
+  docs tree, so editing docs during a `check.py` run turns `ArchitectureDocsTests` red (open, no DEV_GUIDE rule yet: the
+  orchestrator must not edit docs on main while the merge gate runs); the scheduler started test shards before the
+  Release build (fixed 86c89d0). Follow-ups: `coverage quick --require` cannot pass by design (merge runs `standard`);
+  nightly takes 11 min, not 30-60; NvN 62/96 finished, 30/77 lopsided stalled; map pack 0/10 regenerate equal (open
+  item); `KNOWN_INVARIANTS` in check.py lists the filed fuzz invariants.
 - Prompts already sent: `13-A2-sent.md`, `13-A2-agent2-sent.md`, `13-A2-agent3-sent.md`, `13-A4-sent.md`,
   `13-A4-agent2-sent.md` (models for the next ones: tag, WHO line for the existing worktree, orchestrator's notes).
 - **Merging** (WORKFLOW "Lifecycle of a wave" steps 6-7, and the 2026-11-17 13:10 block below): once A4 is on main the
   merge gate is `check.py merge` (its docs); the second of A2 / A4 to merge runs `git merge main` in its worktree first
   (A4's `scenario all` line is a placeholder until A2 is on main). Fragmentation rows to write: the agent lines above.
   After both: wave 13 is complete: LESSONS "Costi" and the nightly tier (A4) at the wave closing.
-- Watcher: `agent_ctx.py --watch 165000` was running for this session's agents; stopped at the handoff.
+- Watcher: `agent_ctx.py --watch 165000` ran for this session's agents; stopped at the handoff. Nothing is running now.
 
 **ON RESUME** (2026-11-17 21:00, orchestrator session 307ece46 on Opus 5.5). The owner: "giudica la sessione del fat
 boy come conclusa, e continua con la roadmap". The Fatboy session is closed and merged (20a4668; HISTORY "Owner
