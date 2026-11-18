@@ -352,6 +352,7 @@ public class SandboxTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void SandboxIsDeterministicAcrossThreadCounts()
     {
         ulong RunWith(int threads)

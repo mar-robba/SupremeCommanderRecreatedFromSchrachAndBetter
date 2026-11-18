@@ -26,6 +26,7 @@ public class ReplayTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void RecordedReplayResimulatesToIdenticalHashes()
     {
         var (runner, rec, info) = RecordRich(1400);
@@ -85,6 +86,7 @@ public class ReplayTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void SaveGameKeepsTheFullReplayAndContinuesIt()
     {
         var (runner, rec, info) = RecordRich(700);
@@ -122,6 +124,7 @@ public class ReplayTests
     private static bool SandboxSystemEnabled(Simulation sim) => Rts.Sim.Systems.SandboxSystem.IsEnabled(sim.World);
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void DamagedAndIncompatibleFilesFailCleanly()
     {
         var sim = TestUtil.NewSkirmish(seed: 5);

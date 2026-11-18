@@ -128,6 +128,7 @@ public class GameOptionsTests
     // ------------------------------------------------------------------ unit cap, resources, fog, cheats
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void FactoryWaitsAtTheOptionsUnitCapAndResumesAfterADeath()
     {
         var sim = Make(new GameOptions { UnitCap = 5 });
@@ -403,6 +404,7 @@ public class GameOptionsTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void SaveLoadContinueKeepsOptionsAndBank()
     {
         var o = new GameOptions { Victory = VictoryCondition.Supremacy, Resources = StartResources.High, Prebuilt = true, UnitCap = 300 };

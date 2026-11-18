@@ -131,6 +131,7 @@ public class NavalTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void T3NavalFactoryReleasesABattleshipThatReachesTheEnemyCoast()
     {
         var sim = NavalWorld.Archipelago(seed: 7);

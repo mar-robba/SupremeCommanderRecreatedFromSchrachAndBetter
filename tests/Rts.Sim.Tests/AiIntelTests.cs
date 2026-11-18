@@ -30,6 +30,7 @@ public class AiIntelTests
         (List<Command>)typeof(Simulation).GetField("_aiCommands", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(sim)!;
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiWithFogOfWarOnlyAttacksUnitsItCanSee()
     {
         var sim = NewAiGame(42, 256, [true, true], AiDifficulty.Hard, AiDifficulty.Normal);
@@ -61,6 +62,7 @@ public class AiIntelTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiScoutsTheEnemyAndBuildsRadar()
     {
         var sim = NewAiGame(7, 256, [false, true]);
@@ -94,6 +96,7 @@ public class AiIntelTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiHandlesHigherTechEnemiesWithoutCrashing()
     {
         // An AI that only builds T1 meets T2/T3 units and structures near its base: it must see them as threats

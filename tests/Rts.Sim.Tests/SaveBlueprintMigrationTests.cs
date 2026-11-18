@@ -146,6 +146,7 @@ public class SaveBlueprintMigrationTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void ReorderedBlueprintsLoadWithTheSameBlueprintEverywhere()
     {
         var s = Rich();

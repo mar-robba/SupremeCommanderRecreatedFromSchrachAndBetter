@@ -18,6 +18,7 @@ public class FuzzTests
     private static UnitHandle Commander(SimWorld w, int army = 0) => w.Armies[army].Commander;
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void ShortMixedFuzzRunIsClean()
     {
         var r = FuzzPlayer.Run(TestUtil.Db, seed: 3, ticks: 400, mode: FuzzMode.Mixed);
@@ -27,6 +28,7 @@ public class FuzzTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void ShortInvalidFuzzRunIsCleanAndDeterministic()
     {
         var a = FuzzPlayer.Run(TestUtil.Db, seed: 5, ticks: 250, mode: FuzzMode.Invalid);
@@ -109,6 +111,7 @@ public class FuzzTests
     // Campaign 3, seed 8: a path request on a layer / size with no region at all (a nav graph of 0 regions) threw in
     // NavGraph.Rebuild (EdgeStart was never allocated).
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void PathOnALayerWithNoRegionDoesNotCrash()
     {
         var r = FuzzPlayer.Run(TestUtil.Db, seed: 8, ticks: 700, mode: FuzzMode.Mixed);

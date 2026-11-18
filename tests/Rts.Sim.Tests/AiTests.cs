@@ -37,6 +37,7 @@ public class AiTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiAgainstPassiveArmyBuildsEconomyAndArmy()
     {
         var sim = NewAiGame(42, 256, [false, true]);
@@ -70,6 +71,7 @@ public class AiTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiGameIsDeterministicAcrossThreadCounts()
     {
         (ulong hash, int units) RunWith(int threads)
@@ -92,6 +94,7 @@ public class AiTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiVersusAiReachesCombat()
     {
         var sim = NewAiGame(42, 256, [true, true]);

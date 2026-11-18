@@ -72,6 +72,7 @@ public class AiTechTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiReachesTech2OnFixedSeed()
     {
         // Seed 6, two Normal AIs: the first complete T2 land factory and T2 mass extractor of each army must exist by
@@ -106,6 +107,7 @@ public class AiTechTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiBuildsAntiNukeAfterSeeingEnemySml()
     {
         // Seed 2 (2026-10-23): launcher spawned unseen at 6:00, revealed by the scout at 6:46, anti-nuke ordered
@@ -170,6 +172,7 @@ public class AiTechTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiTechGameContinuesIdenticallyAfterSaveLoad()
     {
         // Seed 2 at minute 12: both AIs are in the T2 phase (factory/extractor upgrades running, engineers assisting).

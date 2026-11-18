@@ -43,6 +43,7 @@ public class ScoreHistoryTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void HistorySurvivesSaveLoadAndStaysDeterministic()
     {
         var a = MakeAi(11);

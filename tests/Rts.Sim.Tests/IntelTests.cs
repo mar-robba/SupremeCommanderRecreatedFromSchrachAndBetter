@@ -280,6 +280,7 @@ public class IntelTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void IntelIsDeterministicAcrossThreadCounts()
     {
         (ulong hash, ulong fog) RunWith(int threads)

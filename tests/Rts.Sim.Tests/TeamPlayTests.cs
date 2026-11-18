@@ -204,6 +204,7 @@ public class TeamPlayTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void TwoVersusTwoWithOverflowIsDeterministicAcrossThreadCounts()
     {
         (ulong Hash, float Shared) RunWith(int threads) => PersistenceTestUtil.WithThreads(threads, () =>
