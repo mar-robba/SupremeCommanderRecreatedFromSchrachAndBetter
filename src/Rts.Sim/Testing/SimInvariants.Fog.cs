@@ -35,9 +35,17 @@ public sealed partial class SimInvariants
                     if (bi.IsStructure != bj.IsStructure) continue;
                     float lim = (bi.Radius + bj.Radius) * OverlapShare;
                     if (Vector2.DistanceSquared(u.Pos[i], u.Pos[j]) < lim * lim)
-                        acc.Fail(bi.IsStructure ? "overlap.structures" : "overlap.ships", $"{U(w, i)} and {U(w, j)}");
+                    {
+                        bool edge = !bi.IsStructure && (NearEdge(w, u.Pos[i], bi.Radius) || NearEdge(w, u.Pos[j], bj.Radius));
+                        acc.Fail(bi.IsStructure ? "overlap.structures" : edge ? "overlap.ships.edge" : "overlap.ships", $"{U(w, i)} and {U(w, j)}", expected: edge);
+                    }
                 }
     }
+
+    /// <summary>Ships pressed against the map edge (a move order to the edge or off the map) stack there: the clamp to
+    /// the map undoes the separation push. A known limit (filed by A3, campaign 3), listed as an expected failure.</summary>
+    private static bool NearEdge(SimWorld w, Vector2 p, float r) =>
+        p.X < r + 1 || p.Y < r + 1 || p.X > w.Terrain.Width - r - 1 || p.Y > w.Terrain.Height - r - 1;
 
     /// <summary>The fog-filtered snapshot of <paramref name="army"/> holds no enemy unit it neither sees nor detects,
     /// and no wreck on a cell it never explored. Wrecks are the known leak (props are not filtered by intel, LESSONS

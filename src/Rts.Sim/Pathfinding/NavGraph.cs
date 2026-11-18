@@ -217,7 +217,7 @@ public sealed class NavGraph
         for (int s = 0; s < SectorCount; s++) { SectorBase[s] = n; n += _sectorRegionCount[s]; }
         SectorBase[SectorCount] = n;
         RegionCount = n;
-        if (RegSector.Length < n)
+        if (RegSector.Length < n || EdgeStart.Length < n + 1) // (A3) n = 0 (no cell fits this layer and size) needs EdgeStart[0]
         {
             int cap = Math.Max(n, RegSector.Length * 3 / 2);
             RegSector = new int[cap];

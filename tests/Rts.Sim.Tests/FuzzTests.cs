@@ -106,6 +106,15 @@ public class FuzzTests
         Assert.True(w.Units.Orders[Commander(w).Index].IsEmpty);
     }
 
+    // Campaign 3, seed 8: a path request on a layer / size with no region at all (a nav graph of 0 regions) threw in
+    // NavGraph.Rebuild (EdgeStart was never allocated).
+    [Fact]
+    public void PathOnALayerWithNoRegionDoesNotCrash()
+    {
+        var r = FuzzPlayer.Run(TestUtil.Db, seed: 8, ticks: 700, mode: FuzzMode.Mixed);
+        Assert.False(r.Failure?.Contains("crash") ?? false, r.Failure);
+    }
+
     // DebugSpawn (cheat tool) put units off the map, ships on land and structures on top of each other.
     [Fact]
     public void DebugSpawnStaysOnTheMapAndOnSpotsTheUnitCanTake()

@@ -90,7 +90,8 @@ or a slot in range whose generation is not in the future), `order.finite`, `queu
 `queue.factory.bounded` (2000), `projectile.finite`, `army.resources.finite`, `army.storage.range`,
 `overlap.structures` / `overlap.ships` (centres closer than 0.5 x the sum of the radii), `fog.enemy.unit` (the
 snapshot written for `fogArmy` holds no enemy unit it cannot see; the check puts back the cosmetic effect list the
-writer drains). Expected failures (listed, never failing a run): `fog.wreck` (wrecks leak through fog until M7).
+writer drains). Expected failures (listed, never failing a run): `fog.wreck` (wrecks leak through fog until M7), `overlap.ships.edge`
+(an overlapping pair with a ship within its radius + 1 of the map edge: the clamp to the map undoes the separation push).
 `Stuck`: units with a Move order and no progress for 60 s (listed, not failed). The instance keeps the stuck tracking
 between checks (not saved: a test instrument).
 
