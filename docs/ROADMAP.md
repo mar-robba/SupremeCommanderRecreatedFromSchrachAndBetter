@@ -88,8 +88,14 @@ Window fresh (`windows.py 2026-11-18T06:40`: 1.3 $ at 13:11, no other session ac
 - **Wave 13 is complete.** Its closing (ROADMAP2 section 15): `check.py merge` green (above), the first nightly tier
   `check.py nightly --record`, LESSONS "Costi" brought up to date (due after wave 13). No contact sheet yet: it starts
   with V13's first pass in wave 15.
-- **Next: wave 14** (ROADMAP2 "Wave 14"): briefs to write from the track files and section 8, a rules file
-  `rules-wave14.md` from `rules-wave13e.md`, at most 2 agents at a time.
+- **Nightly tier** 13:27 (`check.py nightly --record`, 8070f80): 20 pass, 0 fail, 1 n/a (perf until A5) in 8:01.
+- **Running** (13:40): the "Costi" agent (`costi13-af4b`, prompt `.claude/prompts/costi-onda13.md`, edits only
+  `docs/LESSONS.org` from `* Costi` on, no commit: review its diff and commit it) and **(E13) agent 1**
+  (`w14e13-af4b-r1`, prompt `.claude/prompts/14-E13-sent.md`, Opus 5.5 xhigh, isolation worktree); watcher
+  `agent_ctx.py --watch 135000 <E13 id>=170000`. **Wave 14 started**: rules `rules-wave14.md` (pair E13 ∥ V2), prompts
+  `14-E13.md`, `14-V2.md` (fill `<TAG>`, `<WHO>`, `<REF>` as in `14-E13-sent.md`); purposes registered. **Next**: (V2)
+  agent 1 when the Costi agent is done (at most 2 agents); the owner's 10 % margin of the window (from the 03:05
+  instruction) is kept: window from about 13:10, 90 % ≈ 31 $ (`windows.py 2026-11-18T13:10`).
 
 **ON RESUME** (2026-11-18 03:25, orchestrator session aba7f8da on Opus 5.5, `~/.claude`). The owner said "continua"
 at 03:05 and then "leave only 10 % of the 5-hour window" (`/usage` 70 % at about 03:07, window reset 06:40; measured
