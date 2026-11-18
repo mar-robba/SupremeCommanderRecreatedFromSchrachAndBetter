@@ -78,10 +78,13 @@ still read as wave sections glued together (rendering, input-ui, multiplayer, ma
 of the system as it is.
 
 **ON RESUME** (2026-11-18 01:50, orchestrator session af4ab02f on Opus 5.5, `~/.claude`). The owner said "continua"
-(fresh window from about 01:45). **Running: (A3) agent 3**, CTX-TAG `w13a3-af4a-r3`, prompt
-`.claude/prompts/13-A3-agent3-sent.md`, in the worktree `.claude/worktrees/agent-a4f2b1c70a004026c` (from WIP 72e147f),
-watcher `agent_ctx.py --watch 165000`. If it CHECKPOINTs: a fresh agent with the same prompt and a new tag. When A3
-merges: A2 ∥ A4 (A2 needs A3's `SimInvariants`; prompts and rules as below).
+(fresh window from about 01:45). **(A3) agent 3 finished; A3 merged 02:05 (f47b74f) and verified** (80fdc0b).
+**Running since 02:15: (A2) agent 1** (CTX-TAG `w13a2-af4a-r1`, prompt `.claude/prompts/13-A2-sent.md`, isolation
+worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05`) **∥ (A4) agent 1** (`w13a4-af4a-r1`, `13-A4-sent.md`, with a note
+on the 11 filed fuzz seeds; worktree `.claude/worktrees/agent-a46cde4e3b0464cbc`); both Opus 5.5 effort xhigh, rules
+`rules-wave13e.md`, watcher `agent_ctx.py --watch 165000`. If one CHECKPOINTs: a fresh agent in the same worktree
+with the same prompt, a new tag and the WHO line rewritten for that worktree (no isolation flag). After both merge:
+wave 13 is complete: LESSONS "Costi" and the nightly tier (A4) at the wave closing.
 
 **ON RESUME** (2026-11-17 21:00, orchestrator session 307ece46 on Opus 5.5). The owner: "giudica la sessione del fat
 boy come conclusa, e continua con la roadmap". The Fatboy session is closed and merged (20a4668; HISTORY "Owner
