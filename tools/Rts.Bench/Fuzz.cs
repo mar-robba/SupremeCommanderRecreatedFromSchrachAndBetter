@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using Rts.Sim;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
@@ -53,10 +54,48 @@ public static class Fuzz
         return 1;
     }
 
+    /// <summary><c>--trace UNIT</c>: one line per tick for unit slot UNIT (position, layer cell legal, current order,
+    /// flags) and every command of that tick that names the slot (to see how a unit reached a broken state).</summary>
+    private static void Trace(ReplayPlayer p, int unit)
+    {
+        var w = p.Sim.World;
+        var u = w.Units;
+        foreach (var c in p.CommandsFor(p.Tick))
+            foreach (var prop in c.GetType().GetProperties())
+                if (prop.GetValue(c) is UnitHandle[] hs && hs.Any(h => h.Index == unit)) { Console.WriteLine($"  t{p.Tick} CMD {c}"); break; }
+                else if (prop.GetValue(c) is UnitHandle h1 && h1.Index == unit) { Console.WriteLine($"  t{p.Tick} CMD {c}"); break; }
+        if (unit >= u.Capacity || !u.IsActive(unit)) return;
+        var bp = w.BpOf(unit);
+        var pos = u.Pos[unit];
+        int cx = (int)MathF.Floor(pos.X), cz = (int)MathF.Floor(pos.Y);
+        bool legal = w.Terrain.CanTraverse(bp.Movement.Layer, cx, cz);
+        string ord = u.Orders[unit].IsEmpty ? "-" : $"{u.Orders[unit].Current.Type}->{u.Orders[unit].Current.Pos}";
+        Console.WriteLine($"  t{p.Tick} {bp.Id} gen {u.Gen[unit]} pos {pos} cell {(legal ? "ok" : "ILLEGAL")} order {ord} n{u.Orders[unit].Count} flags {u.Flags[unit]} speed {u.Move[unit].Speed:F2}");
+        if (_traceGen == u.Gen[unit]) return;
+        _traceGen = u.Gen[unit];
+        for (int k = 0; k < u.AliveCount; k++) // a new unit in the slot: who is near (its builder)
+        {
+            int j = u.AliveList[k];
+            if (j == unit || Vector2.Distance(u.Pos[j], pos) > 12) continue;
+            string o = u.Orders[j].IsEmpty ? "-" : $"{u.Orders[j].Current.Type}->{u.Orders[j].Current.Pos} bp {u.Orders[j].Current.BlueprintIndex}";
+            Console.WriteLine($"    near: unit {j} {w.BpOf(j).Id} at {u.Pos[j]} order {o} building {u.Factory[j].Current}");
+        }
+    }
+    private static int _traceGen = -1;
+
     /// <summary><c>fuzz replay FILE [threads]</c>: a replay re-simulated with the invariants on.</summary>
     private static int RunReplay(string[] args)
     {
-        if (args.Length == 0) { Console.WriteLine("usage: Rts.Bench fuzz replay <file.rtsreplay> [threads]"); return 2; }
+        if (args.Length == 0) { Console.WriteLine("usage: Rts.Bench fuzz replay <file.rtsreplay> [threads] [--trace UNIT[@FROMTICK]]"); return 2; }
+        int traceUnit = -1, traceFrom = 0;
+        int ti = Array.IndexOf(args, "--trace");
+        if (ti >= 0 && ti + 1 < args.Length)
+        {
+            var s = args[ti + 1].Split('@');
+            traceUnit = int.Parse(s[0]);
+            if (s.Length > 1) traceFrom = int.Parse(s[1]);
+            args = args[..ti].Concat(args[(ti + 2)..]).ToArray();
+        }
         if (args.Length > 1 && int.Parse(args[1]) > 0) Par.MaxThreads = int.Parse(args[1]);
         var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
         var p = SaveGame.OpenReplay(args[0], db);
@@ -68,6 +107,7 @@ public static class Fuzz
             try { p.StepOne(); }
             catch (Exception e) { Console.WriteLine($"CRASH at tick {p.Tick + 1}: {e.GetType().Name}: {e.Message}\n{e.StackTrace}"); return 1; }
             p.Sim.World.Events.Effects.Clear();
+            if (traceUnit >= 0 && p.Tick >= traceFrom) Trace(p, traceUnit);
             if (p.Tick % SimInvariants.DefaultInterval == 0) Report(inv.Check(p.Sim.World));
         }
         PrintSummary();

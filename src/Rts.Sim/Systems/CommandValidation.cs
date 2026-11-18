@@ -61,7 +61,8 @@ public static class CommandValidation
         h.IsNone || (uint)h.Index < (uint)w.Units.Capacity && h.Generation <= w.Units.Gen[h.Index];
 
     /// <summary>Where <see cref="DebugSpawnCommand"/> may put a unit (the point is already clamped to the map): a mobile
-    /// unit on a cell its layer can traverse, a structure on a free footprint. The command places units on a raw grid
+    /// unit on a cell its layer can traverse, a structure on a free footprint of terrain it could be built on (land, or
+    /// water deep enough: <see cref="Naval.NavalRules.CellBuildable"/>; the deposit rule is waived). The command places units on a raw grid
     /// (no search), so a spot that fails is skipped.</summary>
     public static bool DebugSpawnSpot(SimWorld w, UnitBlueprint bp, Vector2 p)
     {
@@ -70,7 +71,7 @@ public static class CommandValidation
             var (x0, z0, x1, z1) = OccupancyGrid.Footprint(bp, OccupancyGrid.SnapStructure(bp, p));
             for (int z = z0; z <= z1; z++)
                 for (int x = x0; x <= x1; x++)
-                    if (w.Occupancy.IsBlocked(x, z)) return false;
+                    if (w.Occupancy.IsBlocked(x, z) || !w.Terrain.CellInBounds(x, z) || !Naval.NavalRules.CellBuildable(w.Terrain, bp, x, z)) return false;
             return true;
         }
         var layer = bp.Movement.Layer;

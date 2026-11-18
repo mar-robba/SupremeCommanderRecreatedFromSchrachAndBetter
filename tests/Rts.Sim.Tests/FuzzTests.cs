@@ -122,6 +122,10 @@ public class FuzzTests
         Assert.True(afterTank <= units + 1);
         sim.Step([new DebugSpawnCommand(0, ship, EconomyTestUtil.CommanderPos(w, 0) + new Vector2(6, 6), 3)]); // on land: skipped
         Assert.Equal(afterTank, w.Units.AliveCount);
+        // campaign 2: a naval factory spawned on land / shallow water built subs on cells subs cannot use
+        int naval = Enumerable.Range(0, w.Blueprints.Count).First(b => w.Blueprints[b].IsStructure && w.Blueprints[b].HasAny(UnitCategory.Naval));
+        sim.Step([new DebugSpawnCommand(0, naval, EconomyTestUtil.CommanderPos(w, 0) + new Vector2(-8, 8), 2)]); // on land: skipped
+        Assert.Equal(afterTank, w.Units.AliveCount);
         var report = new SimInvariants(0).Check(w);
         Assert.True(report.Ok, report.ToString());
     }
