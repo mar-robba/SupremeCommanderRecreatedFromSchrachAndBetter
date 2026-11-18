@@ -13,6 +13,7 @@ public static class CommandSystem
     {
         foreach (var c in commands)
         {
+            if (!CommandValidation.IsWellFormed(w, c)) { Testing.SimCoverage.Command(w, c, false); continue; } // (A3) malformed
             if (c is SandboxCommand sb) { Testing.SimCoverage.Command(w, c, true); SandboxSystem.Apply(w, sb); continue; } // ignored outside sandbox
             if ((uint)c.Army >= (uint)w.Armies.Length || w.Armies[c.Army].Defeated) { Testing.SimCoverage.Command(w, c, false); continue; }
             Testing.SimCoverage.Command(w, c, true);
@@ -57,10 +58,11 @@ public static class CommandSystem
                     break;
                 case DebugSpawnCommand ds:
                     if (!w.CheatsEnabled || (uint)ds.BlueprintIndex >= (uint)w.Blueprints.Count) break;
+                    float step = MathF.Max(2f, w.Blueprints[ds.BlueprintIndex].Radius * 2f + 0.6f); // (A3) no hull overlap
                     for (int k = 0; k < Math.Min(ds.Count, 500); k++)
                     {
-                        var off = new Vector2(k % 10, k / 10) * 2f;
-                        w.SpawnUnit(ds.BlueprintIndex, ds.Army, ds.Pos + off, 0, complete: true);
+                        var p = w.Terrain.Clamp(w.Terrain.Clamp(ds.Pos, 1f) + new Vector2(k % 10, k / 10) * step, 1f); // (A3) on the map, a spot the unit can take
+                        if (CommandValidation.DebugSpawnSpot(w, w.Blueprints[ds.BlueprintIndex], p)) w.SpawnUnit(ds.BlueprintIndex, ds.Army, p, 0, complete: true);
                     }
                     break;
             }

@@ -295,6 +295,20 @@ public class UpgradeTests
         }
     }
 
+    private static bool NearestCellOf(SimWorld w, MotionLayer layer, Vector2 from, out Vector2 pos)
+    {
+        for (int r = 0; r < Math.Max(w.Terrain.Width, w.Terrain.Height); r++)
+            for (int dz = -r; dz <= r; dz++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != r) continue;
+                    int x = (int)from.X + dx, z = (int)from.Y + dz;
+                    if (w.Terrain.CanTraverse(layer, x, z)) { pos = new Vector2(x + 0.5f, z + 0.5f); return true; }
+                }
+        pos = default;
+        return false;
+    }
+
     /// <summary>Sandbox contract: every T2/T3 blueprint spawns fully built through the debug spawn command and survives
     /// a few ticks of the full sim (modules, weapons, intel, economy initialised).</summary>
     [Fact]
@@ -313,6 +327,11 @@ public class UpgradeTests
             {
                 // Water structures: nearest water site (the map may have no sea at all; NavalTests cover them).
                 if (!Rts.Sim.Naval.NavalRules.FindSite(w.Occupancy, w.Terrain, bp, CommanderPos(w), 400f, out pos)) continue;
+            }
+            else if (bp.IsMobile && bp.Movement.Layer is MotionLayer.Water or MotionLayer.Sub)
+            {
+                // (A3) DebugSpawn skips cells the unit's layer cannot use: ships go to the nearest deep-water cell.
+                if (!NearestCellOf(w, bp.Movement.Layer, CommanderPos(w), out pos)) continue;
             }
             else pos = bp.Economy.RequiresMassDeposit
                 ? NearestDeposit(w, CommanderPos(w), DepositType.Mass)

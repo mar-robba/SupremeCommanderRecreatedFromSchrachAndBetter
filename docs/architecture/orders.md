@@ -8,6 +8,8 @@ client side (selection, drags, markers, notifications) is in [input-ui.md](input
   makes replays and lockstep work: they record and send command lists, nothing else.
 - A new command type adds one `case` line in `CommandSystem` (a shared file: keep the edit minimal).
 - The sim checks every unit of a command against the command's army.
+- Every command first passes `CommandValidation.IsWellFormed` (see "Command validation"); a new command record adds
+  its shape rule there.
 - Enums (`OrderType` and the like) are append-only: saves, replays and the wire format store their values.
 - `CommandSystem` drops orders a unit cannot take: a structure takes none except Launch (silos) and its factory
   orders, an engineering station takes only Guard, Repair and Reclaim ([economy.md](economy.md) "Engineering stations").
@@ -15,6 +17,19 @@ client side (selection, drags, markers, notifications) is in [input-ui.md](input
   report `LayerMask.Orbital`, which no weapon targets ([combat.md](combat.md) "Orbital layer").
 
 Files and top-level types of this area: [index/orders.txt](index/orders.txt) (generated).
+
+## Command validation (`Rts.Sim/Systems/CommandValidation.cs`)
+`CommandSystem.Run` drops a command whole (counted as refused by the coverage) unless `IsWellFormed(w, c)`: handle
+arrays and strings present, every float finite, every enum a defined value, and the handles an `IssueOrderCommand`'s
+order stores (`Target`, `Spawned`) either None (any negative index) or a slot in range whose generation is not in
+the future (such a handle would alias another unit once the slot is reused; no client or AI sees a unit before it
+exists, so a stale handle of a dead unit stays legal). The UI and the AI never send such commands, so no normal game
+changes; the rule keeps a bad peer, a damaged replay or the fuzz player ([testing.md](testing.md)) from crashing or
+poisoning the sim. What a well-formed command may still ask for (a foreign unit, an off-map point, an unbuildable
+blueprint) stays each system's own check. `DebugSpawnCommand` (cheat tool, raw grid) clamps its points to the map,
+spaces units by their radius (`max(2, 2r + 0.6)`) and skips a point the unit cannot take (`DebugSpawnSpot`: a cell
+its layer cannot traverse, a structure footprint that is occupied or on terrain the structure could not be built on,
+`NavalRules.CellBuildable`; the deposit rule is waived).
 
 ## Unit toggle commands (`Rts.Sim/Orders/GameplayCommands.cs`)
 

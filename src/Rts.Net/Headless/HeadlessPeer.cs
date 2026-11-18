@@ -7,13 +7,14 @@ using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Persistence;
+using Rts.Sim.Testing;
 
 namespace Rts.Net.Headless;
 
 /// <summary>
 /// A multiplayer peer without a client (tests, <c>Rts.Bench -- mp</c>): builds the game's simulation, records a replay,
-/// runs the lockstep on its own thread as fast as the turns allow and issues random commands for its army (moves,
-/// structures for the builders, factory queues). <see cref="Hashes"/> = its StateHash every 10 ticks.
+/// runs the lockstep on its own thread as fast as the turns allow and issues random commands for its army (the shared
+/// <see cref="FuzzPlayer"/>, A3). <see cref="Hashes"/> = its StateHash every 10 ticks.
 /// </summary>
 public sealed class HeadlessPeer : IDisposable
 {
@@ -102,33 +103,16 @@ public sealed class HeadlessPeer : IDisposable
 
     public bool Wait(int timeoutMs) => _thread == null || _thread.Join(timeoutMs);
 
-    /// <summary>Random command for a random own unit (sim thread = this peer's thread).</summary>
+    /// <summary>(A3) What <see cref="IssueRandom"/> sends: <see cref="FuzzMode.Plausible"/> by default; Mixed / Invalid
+    /// also send broken commands (commands of other armies are dropped by the lockstep).</summary>
+    public FuzzMode FuzzMode = FuzzMode.Plausible;
+    private FuzzPlayer? _fuzz;
+
+    /// <summary>One random command of the shared <see cref="FuzzPlayer"/> (sim thread = this peer's thread).</summary>
     private void IssueRandom()
     {
-        var w = Sim.World;
-        var u = w.Units;
-        int army = Game.LocalArmy;
-        var mine = new List<int>();
-        foreach (int i in u.AliveList)
-            if (u.Army[i] == army) mine.Add(i);
-        if (mine.Count == 0) return;
-        int k = mine[_rng.Next(mine.Count)];
-        var h = u.HandleOf(k);
-        var bp = w.Blueprints[u.Bp[k]];
-        var pos = u.Pos[k];
-        var near = pos + new Vector2(_rng.Next(-30, 31), _rng.Next(-30, 31));
-        near = Vector2.Clamp(near, new Vector2(4), new Vector2(w.Terrain.Width - 4, w.Terrain.Height - 4));
-        Command c;
-        if (bp.IsStructure && bp.BuildIndices.Length > 0)
-            c = new FactoryEnqueueCommand(army, [h], bp.BuildIndices[_rng.Next(bp.BuildIndices.Length)], 1 + _rng.Next(3));
-        else if (bp.BuildIndices.Length > 0 && _rng.Next(3) > 0)
-        {
-            var site = new Vector2(MathF.Round(near.X) + 0.5f, MathF.Round(near.Y) + 0.5f);
-            c = new IssueOrderCommand(army, [h], Order.BuildAt(bp.BuildIndices[_rng.Next(bp.BuildIndices.Length)], site), _rng.Next(2) == 0);
-        }
-        else if (bp.IsMobile)
-            c = new IssueOrderCommand(army, [h], _rng.Next(2) == 0 ? Order.MoveTo(near) : Order.AttackMoveTo(near), _rng.Next(3) == 0);
-        else return;
+        _fuzz ??= new FuzzPlayer(Game.LocalArmy, (ulong)_rng.Next(), FuzzMode) { ForeignArmy = true };
+        if (_fuzz.Next(Sim.World) is not { } c) return;
         Runner.Enqueue(c);
         CommandsIssued++;
     }
