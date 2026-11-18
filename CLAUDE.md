@@ -10,7 +10,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
 ## Commands (run from repo root)
 - Build all: `dotnet build Rts.slnx`
 - Tests: `dotnet test tests/Rts.Sim.Tests`, `dotnet test tests/Rts.Client.Tests` and `dotnet test tests/Rts.Net.Tests` (headless, must stay green)
-- Test tiers (DEV_GUIDE "Tests"): `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~5 / 30-60 min, a 20-30 line summary, exit 1 = a line failed; `merge` = the merge gate, `tools/agents/merge-check.sh <log>` wraps it)
+- Test tiers (DEV_GUIDE "Tests"): `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~3-4 / ~12 min on 16 threads, a 20-30 line summary, exit 1 = a line failed; `merge` = the merge gate, `tools/agents/merge-check.sh <log>` wraps it)
 - Architecture docs (hard rule 11, DEV_GUIDE "Architecture docs gate"): `python3 -I tools/arch/arch.py check` (also a
   test in every suite) | `sync` (regenerate the indexes after adding/renaming files, types, enum values) | `where FILE`
   (which doc describes it) | `review [main] [branch]` (a branch against its docs, before a merge)

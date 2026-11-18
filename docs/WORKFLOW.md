@@ -112,8 +112,8 @@ state: ROADMAP "NEXT STEPS".
    `git merge --no-ff <branch>`, then run `python3 -I tools/test/check.py merge` (or `bash tools/agents/merge-check.sh
    <log> [screenshot args]`, its wrapper: build, the three suites including `SimulationIsDeterministicAcrossThreadCounts`,
    `SaveCoverageTests`, `PersistenceTests`, the soak matrix, replays, mp save, the coverage gate, `arch.py check`, the
-   reference hashes; ~5 min, a 20-30 line summary; DEV_GUIDE "Tests") and take a screenshot of the feature. At each
-   wave closing it also runs `check.py nightly --record` (30-60 min; a command, never a timer on the machine: owner
+   reference hashes; 3-4 min, a 20-30 line summary; DEV_GUIDE "Tests") and take a screenshot of the feature. At each
+   wave closing it also runs `check.py nightly --record` (~12 min; a command, never a timer on the machine: owner
    decision 2026-11-16). If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
    branch's worktree. It merges main into the branch there and resolves the conflicts. Then main merges the
    branch with no conflicts.

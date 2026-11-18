@@ -4,9 +4,9 @@
                                  [--list] [--no-build] [--keep] [--log DIR] [--summary-file FILE]
 
 fast (~1 min): build, the sim tests not marked slow, the client suite, the reference match.
-merge (~5 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
+merge (~3-4 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
   scenario all (A2), coverage gate, architecture check (+ review against --base), bench hash, reference match.
-nightly (merge + ~10 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
+nightly (~12 min, the merge lines + ~8 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
   detector), duelmatrix, map pack regenerated and compared, A5 perf (placeholder).
 Deltas: against the tier's rows of docs/test-runs/last.txt, which --record rewrites. Reference values (hashes, the
 reference winner): tools/test/reference.txt. Logs of every task: <log dir> (default .claude/test-runs/<tier>-<time>/).
