@@ -124,6 +124,7 @@
     "Livelli di test (A4)": "Infrastruttura tecnica",
     "Salvataggi durevoli e ricerca istantanea (E13)": "Infrastruttura tecnica",
     "Strati del terreno (V2)": "Esperienza client",
+    "Strumenti desync e prova multi-OS (E12)": "Infrastruttura tecnica",
     "UI e HUD (onda 1)": "Esperienza client",
     "Audio e rifinitura (onda 2)": "Esperienza client",
     "Mappe, menu, flusso (onda 2)": "Esperienza client",
@@ -200,7 +201,8 @@
     "Scenari scriptati (A2)": "13",
     "Livelli di test (A4)": "13",
     "Salvataggi durevoli e ricerca istantanea (E13)": "14",
-    "Strati del terreno (V2)": "14"
+    "Strati del terreno (V2)": "14",
+    "Strumenti desync e prova multi-OS (E12)": "14"
   },
   "righe": {
     "Fondazione (sessione principale)": 5113,
