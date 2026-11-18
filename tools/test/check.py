@@ -1,7 +1,7 @@
 """Test tiers (Roadmap 2 A4): one command per tier, a 20-30 line summary, exit 1 when a line fails.
 
   python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
-                                 [--list] [--no-build] [--log DIR] [--summary-file FILE]
+                                 [--list] [--no-build] [--keep] [--log DIR] [--summary-file FILE]
 
 fast (~1 min): build, the sim tests not marked slow, the client suite, the reference match.
 merge (~5 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
@@ -14,8 +14,10 @@ Docs: DEV_GUIDE "Tests" and "Tools", docs/architecture/tools.md "Test tiers".
 """
 import fnmatch
 import importlib.util
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -293,9 +295,8 @@ def eval_soak(tasks, tmp):
         if (winner_line(pair["4"].out) or "").startswith("WINNER"):
             fin += 1
     fired = set()
-    for f in os.listdir(tmp):
+    for f in (os.listdir(tmp) if os.path.isdir(tmp) else []):
         if f.startswith("cov_") and f.endswith(".json"):
-            import json
             fired |= {k for k, v in json.load(open(os.path.join(tmp, f))).get("counts", {}).items() if v}
     detail = f"{len(by)} games x2 thr, {fin} won, {inv_checks} inv checks, {len(fired)} cov keys"
     if known:
@@ -316,9 +317,7 @@ def make_lines(tmp, base, ref):
     L = []
     build = [Task("build", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "Rts.slnx"], est=60, weight=8),
              Task("build-rel", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "-c", "Release",
-                                os.path.join("tools", "Rts.Bench")], deps=("build",), est=20, weight=8)]
-    for t in build:
-        t.deps = tuple(d for d in t.deps if d != "build" or t.name != "build")
+                                os.path.join("tools", "Rts.Bench")], deps=("build",), est=20, weight=8)]  # one build at a time
 
     def eval_build(ts):
         errs = sum(int(x) for t in ts for x in re.findall(r"Errori:\s+(\d+)", t.out))
@@ -326,8 +325,6 @@ def make_lines(tmp, base, ref):
         first = re.search(r"^.*: error \w+:.*$", "".join(t.out for t in ts), re.M)
         return st, (first.group(0)[-54:] if first else f"{errs} errors"), str(errs)
     L.append(Line("build", TIERS, build, eval_build))
-    for t in build[1:]:
-        t.deps = ("build",)
     classes = sim_test_classes()
     fast_sh = [test_task(f"sim-fast{i}", "Rts.Sim.Tests", f, est=30) for i, f in enumerate(shard_filters(classes, 3, "Category!=slow"))]
     L.append(Line("sim tests fast", ("fast",), fast_sh, eval_tests))
@@ -345,7 +342,6 @@ def make_lines(tmp, base, ref):
     def eval_bench(ts):
         h = bench_hash(ts[0].out)
         ok = ts[0].code == 0 and h == ref["bench_hash"]
-        avg = re.search(r"sim tick ms: avg ([\d.]+)|avg[ =]([\d.]+)", ts[0].out)
         return ("pass" if ok else "fail"), f"hash {h}" + ("" if ok else f" != ref {ref['bench_hash']}"), str(h)
     L.append(Line("bench hash", ("merge", "nightly"), [Task("bench", bench("2000", "300"), deps=("build-rel",), weight=8, est=3)], eval_bench))
     soak = soak_tasks(tmp)
@@ -374,7 +370,7 @@ def eval_review(ts):
     t = ts[0]
     nothing = re.findall(r"^\s*(\S+).*\bNOTHING\b", t.out, re.M)
     if t.code != 0:
-        return "fail", f"exit {t.code}", "fail"
+        return "fail", f"exit {t.code}" + (f": area(s) without docs or Arch: line: {' '.join(nothing)}" if nothing else ""), "fail"
     return "pass", (f"NOTHING: {' '.join(nothing)}" if nothing else "every changed area has docs or Arch: lines"), str(len(nothing))
 
 
@@ -542,7 +538,7 @@ def main(argv):
             opts[a] = argv[i + 1]
             i += 2
             continue
-        if a in ("--record", "--list", "--no-build", "--quiet"):
+        if a in ("--record", "--list", "--no-build", "--quiet", "--keep"):
             flags.add(a)
         elif a.startswith("-"):
             raise SystemExit(__doc__)
@@ -561,6 +557,7 @@ def main(argv):
     if "--no-build" in flags:
         lines = [ln for ln in lines if ln.name != "build"]
     if "--list" in flags:
+        shutil.rmtree(tmp, ignore_errors=True)
         for ln in lines:
             print(f"{ln.name:16s} {len(ln.tasks):3d} tasks  e.g. {' '.join(ln.tasks[0].cmd)[:90] if ln.tasks else '-'}")
         return 0
@@ -598,7 +595,12 @@ def main(argv):
         os.makedirs(os.path.dirname(LAST), exist_ok=True)
         open(LAST, "w").write(format_last(last, "# check.py: the last recorded run of each tier (tier, line, result, wall s, value); "
                                                 "rewritten by --record. Docs: DEV_GUIDE \"Tests\"."))
-    return 1 if any(r[1] == "fail" for r in results) else 0
+    failed = any(r[1] == "fail" for r in results)
+    if failed or "--keep" in flags:
+        print(f"temp files (replays, coverage json, map pack) kept in {tmp}")
+    else:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

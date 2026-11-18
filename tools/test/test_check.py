@@ -91,5 +91,30 @@ class SummaryTests(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("merge: 1 pass, 1 fail, 1 n/a -- FAILED: soak"))
 
 
+class EvalTests(unittest.TestCase):
+    @staticmethod
+    def task(name, code, out):
+        t = check.Task(name, [])
+        t.code, t.out = code, out
+        return t
+
+    def test_review_names_the_areas_without_docs(self):
+        out = "arch review: code changed without its architecture docs.\n  tools          1 file(s)  NOTHING\n"
+        st, detail, _ = check.eval_review([self.task("arch-review", 1, out)])
+        self.assertEqual(st, "fail")
+        self.assertIn("tools", detail)
+
+    def test_soak_known_invariant_passes_unknown_and_hash_split_fail(self):
+        ok = "WINNER: Player (Hard) after 12:00\ninvariants: 300 checks, 5 failed (overlap.ships)\nhash=0123456789ABCDEF\n"
+        ts = [self.task("soak:a:1", 0, ok), self.task("soak:a:4", 0, ok)]
+        st, detail, _ = check.eval_soak(ts, os.path.dirname(os.path.abspath(__file__)))
+        self.assertEqual(st, "pass", detail)
+        self.assertIn("known: overlap.ships", detail)
+        bad = ok.replace("overlap.ships", "unit.hp.range").replace("0123", "FFFF")
+        st, detail, _ = check.eval_soak([self.task("soak:a:1", 0, ok), self.task("soak:a:4", 0, bad)], "/nonexistent-dir")
+        self.assertEqual(st, "fail")
+        self.assertIn("unit.hp.range", detail)
+
+
 if __name__ == "__main__":
     unittest.main()
