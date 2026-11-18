@@ -10,6 +10,7 @@ namespace Rts.Sim.Tests;
 public class AiTransportTests
 {
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void IslandAiDropsLandUnitsOnEnemyIsland()
     {
         var sim = NewGame(MapPreset.Archipelago, 1);
@@ -27,6 +28,7 @@ public class AiTransportTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void DropGameContinuesIdenticallyAfterSaveLoad()
     {
         var a = NewGame(MapPreset.Archipelago, 1);

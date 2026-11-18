@@ -146,6 +146,7 @@ public class CrossOsDeterminismTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void OldSavesOnGeneratedMapsAreRefusedClearlyAndOthersLoadWithoutTheirReplay()
     {
         // Generated map: the old generator's terrain hash no longer matches = a clear message, not a crash or a desync.

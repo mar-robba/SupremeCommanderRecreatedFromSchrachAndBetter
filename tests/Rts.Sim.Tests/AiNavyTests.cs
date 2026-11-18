@@ -28,6 +28,7 @@ public class AiNavyTests
     internal static AiBrain Brain(Simulation sim, int army) => AiSystem.StateOf(sim.World)!.Brain(army);
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void ArchipelagoAiBuildsNavalFactoryAndShips()
     {
         var sim = NewGame(MapPreset.Archipelago, 1);
@@ -42,6 +43,7 @@ public class AiNavyTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void PlainsAiBuildsNothingNaval()
     {
         var sim = NewGame(MapPreset.Plains, 3);

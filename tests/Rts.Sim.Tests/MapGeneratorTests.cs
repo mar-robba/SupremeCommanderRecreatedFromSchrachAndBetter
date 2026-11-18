@@ -176,6 +176,7 @@ public class MapGeneratorTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void LargeMapGeneratesQuickly()
     {
         Gen(MapPreset.Canyon, 256, 2, 1); // JIT warm-up
