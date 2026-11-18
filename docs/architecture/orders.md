@@ -28,7 +28,8 @@ changes; the rule keeps a bad peer, a damaged replay or the fuzz player ([testin
 poisoning the sim. What a well-formed command may still ask for (a foreign unit, an off-map point, an unbuildable
 blueprint) stays each system's own check. `DebugSpawnCommand` (cheat tool, raw grid) clamps its points to the map,
 spaces units by their radius (`max(2, 2r + 0.6)`) and skips a point the unit cannot take (`DebugSpawnSpot`: a cell
-its layer cannot traverse, an occupied structure footprint).
+its layer cannot traverse, a structure footprint that is occupied or on terrain the structure could not be built on,
+`NavalRules.CellBuildable`; the deposit rule is waived).
 
 ## Unit toggle commands (`Rts.Sim/Orders/GameplayCommands.cs`)
 
