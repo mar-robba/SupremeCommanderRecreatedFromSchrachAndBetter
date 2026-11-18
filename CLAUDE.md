@@ -26,6 +26,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
 - Fuzz (A3, architecture/testing.md "Fuzz run"): `dotnet run -c Release --project tools/Rts.Bench -- fuzz <seed> <ticks> [players] [map] [threads] [mixed|plausible|invalid] [--coverage]`
   (random valid and invalid commands of every type, invariants every 50 ticks, save/load and replay hash checks; exit 1 = crash / broken invariant / mismatch, with a replay in `/tmp/rts-fuzz/`);
   `... -- fuzz replay FILE [threads] [--trace UNIT[@TICK]]` re-simulates it with the invariants; `ai ... --invariants` checks them in an AI match
+- Scenarios (A2, architecture/scenario.md; files `data/scenarios/*.txt` = header, `at T: ...` lines, `expect ...`): `dotnet run -c Release --project tools/Rts.Bench -- scenario <name|file|all> [--notes]` (exit 1 = a failed expectation);
+  client scene `dotnet run --project src/Rts.Client -- --scenario NAME [--at TICK] --screenshot screenshots/<name>.png` (plays the file to TICK and holds there)
 - Map files (architecture/map.md "Map files"): `dotnet run -c Release --project tools/Rts.Bench -- mapexport <out.rtsmap> <mapSize> <seed> <players> [preset] [name] [--water X] [--exact] [--desc T] [--biome B]`;
   the pack: `... -- mapexport --pack tools/maps/pack.txt data/maps`; which seeds pass the checks: `... -- mapexport --scan <size> <players> <preset> <seed0> <count>`
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:

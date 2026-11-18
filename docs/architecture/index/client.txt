@@ -5,6 +5,7 @@ src/Rts.Client/AppIcon.cs: AppIcon -- The game icon, drawn procedurally (no asse
 src/Rts.Client/AppVersion.cs: AppVersion -- The client's version label, e.g.
 src/Rts.Client/CameraSettings.cs: CameraSettings -- User camera options (Settings → Gameplay, applied by Menus.GraphicsSettings), read by RtsCamera every frame.
 src/Rts.Client/ClientOptions.Parse.cs: ClientOptions
+src/Rts.Client/ClientOptions.Scenario.cs: ClientOptions
 src/Rts.Client/ClientOptions.Scenes.cs: ClientOptions
 src/Rts.Client/ClientOptions.cs: StartScreen{Game MainMenu Setup Settings Saves Replays LoadFile ReplayFile Multiplayer}, ClientOptions -- Which client state the app starts in.
 src/Rts.Client/ColorUtil.cs: ColorUtil
@@ -49,6 +50,7 @@ src/Rts.Client/NavalScene.cs: NavalScene -- --scene naval:
 src/Rts.Client/Program.cs: 
 src/Rts.Client/PropsScene.cs: PropsScene -- --scene props[:fire|:rocks] (8b map props):
 src/Rts.Client/RtsCamera.cs: RtsCamera -- SupCom-style camera:
+src/Rts.Client/ScenarioScene.cs: ScenarioScene -- (A2) --scenario NAME [--at TICK] (docs/architecture/scenario.md "Client scene"):
 src/Rts.Client/SnapshotInterpolator.cs: SnapshotInterpolator -- Holds the previous and current sim snapshots and computes the interpolation factor so units move smoothly at any framerate even though the sim ticks at 10 Hz (renderin...
 src/Rts.Client/StrategicScene.cs: StrategicScene -- --scene strategic[:shields|:tml|:nuke]:
 src/Rts.Client/TransportScene.cs: TransportScene -- --scene transport:

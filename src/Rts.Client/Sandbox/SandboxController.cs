@@ -73,6 +73,7 @@ public sealed partial class SandboxController : IDisposable
         ParseCtx = new ConsoleContext { Db = ctx.Db, LocalArmy = ctx.LocalArmy, ArmyCount = ctx.ArmyColors.Length };
         LoadGroups(); // SandboxController.Groups.cs
         Panel = new SandboxPanel(this);
+        if (opt.Scenario != null) Panel.Visible = false; // (A2) the --scenario scene starts with the panel hidden (F9)
         // F9 / F10 belong to the sandbox here (outside sandbox they are effect debug keys).
         EffectsRenderer.DebugKeysEnabled = false;
         if (opt.Exec != null)

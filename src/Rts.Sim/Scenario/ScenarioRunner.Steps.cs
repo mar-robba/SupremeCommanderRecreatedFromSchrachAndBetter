@@ -11,10 +11,10 @@ namespace Rts.Sim.Scenario;
 /// <summary>Scenario lines -> commands on the world, and the expectation checks.</summary>
 public static partial class ScenarioRunner
 {
-    private sealed partial class RunState
+    public sealed partial class RunState
     {
         /// <summary>Active units a selector picks right now (store order, so deterministic).</summary>
-        public List<UnitHandle> Pick(UnitSelector s)
+        internal List<UnitHandle> Pick(UnitSelector s)
         {
             var u = w.Units;
             var list = new List<UnitHandle>();
@@ -52,7 +52,7 @@ public static partial class ScenarioRunner
             return c.OrderBy(h => Vector2.DistanceSquared(w.Units.Pos[h.Index], from)).ThenBy(h => h.Index).First();
         }
 
-        public void Execute(ScenarioLine line, List<Command> cmds)
+        internal void Execute(ScenarioLine line, List<Command> cmds)
         {
             int before = cmds.Count;
             var s = line.Step;
@@ -196,7 +196,7 @@ public static partial class ScenarioRunner
         }
 
         /// <summary>Whether an expectation holds now; <paramref name="seen"/> = what was measured.</summary>
-        public bool Holds(Expectation e, out string seen)
+        internal bool Holds(Expectation e, out string seen)
         {
             double v;
             switch (e.Kind)

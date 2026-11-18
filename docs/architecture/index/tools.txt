@@ -14,5 +14,6 @@ tools/Rts.Bench/MpSelfTest.cs: MpSelfTest -- Multiplayer self-test:
 tools/Rts.Bench/ParBench.cs: ParBench -- Rts.Bench parbench [threads] [calls]:
 tools/Rts.Bench/Program.cs: 
 tools/Rts.Bench/ReplayBench.cs: ReplayBench -- Save/replay tools:
+tools/Rts.Bench/Scenario.cs: ScenarioBench -- (A2) Scenario players in the bench (docs/architecture/tools.md "Scenario"):
 tools/Rts.Bench/SpendTracker.cs: SpendTracker -- Diagnostics for AI matches:
 tools/Rts.Bench/StageStats.cs: StageStats -- Per-stage tick cost (from Simulation.Profile) and managed allocations per tick, for the bench output.

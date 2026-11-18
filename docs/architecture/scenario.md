@@ -77,6 +77,12 @@ commands, units picked in store order, a target = the nearest of its set), `Repl
 `AfterStep`, expectations judged (`RunState.Check` / `Holds`). At the end the replay is decoded and re-simulated: a
 hash mismatch is a failure. `stopAt` stops early (open expectations are not judged).
 
+## Client scene and bench
+`ScenarioHooks` (in `ScenarioRunner.cs`) is an `ITickHooks` wrapper that keeps a run going in a live session: before
+each step `RunState.Due` adds the due lines' commands, after it `Check` judges the expectations, and `Hold` stops the
+runner at `HoldAt`. The client `--scenario NAME [--at TICK]` ([client.md](client.md) `ScenarioScene`) uses it after a
+headless run to TICK - 10; the bench `scenario <file|all>` ([tools.md](tools.md) "Scenario") runs files headless.
+
 ## Sandbox groups (`SandboxGroups.cs`, `GroupLayout.cs`)
 The group file format and the formation rules are in [sandbox.md](sandbox.md) "Sandbox groups": `SandboxGroupFile`
 loads `data/sandbox/groups.json`; `GroupLayout` (pure, deterministic) places a group's units and turns them into

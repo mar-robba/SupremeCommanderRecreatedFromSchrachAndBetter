@@ -11,4 +11,4 @@ src/Rts.Sim/Scenario/SandboxGroups.cs: SandboxGroupEntry, SandboxGroup, SandboxG
 src/Rts.Sim/Scenario/ScenarioFile.Body.cs: ScenarioFile -- The body of a scenario file:
 src/Rts.Sim/Scenario/ScenarioFile.cs: ScenarioParseException, SelectKind{All Commander Structures Mobile Blueprints Selection}, UnitSelector, ScenarioVerb{Select Order Stop Formation FireState Submerge Paused GiveUnits GiveResources Ping Enqueue Dequeue Repeat SelfDestruct Enhance Unenhance Upgrade CancelUpgrade WaypointMove WaypointDelete Cheats Leave Return DebugSpawn}, ScenarioStep, ScenarioLine, ExpectWhen{End At By From}, ExpectKind{Dead Alive Count Coverage Resources InsideMap Invariants Winner Defeated}, Expectation, ScenarioFile -- A scenario file that does not parse;
 src/Rts.Sim/Scenario/ScenarioRunner.Steps.cs: ScenarioRunner -- Scenario lines -> commands on the world, and the expectation checks.
-src/Rts.Sim/Scenario/ScenarioRunner.cs: ScenarioResult, ScenarioRunner -- Outcome of ScenarioRunner.Run.
+src/Rts.Sim/Scenario/ScenarioRunner.cs: ScenarioResult, ScenarioHooks, ScenarioRunner -- Outcome of ScenarioRunner.Run.

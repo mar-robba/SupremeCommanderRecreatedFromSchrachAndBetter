@@ -24,6 +24,32 @@ public sealed class ScenarioResult
     public Simulation Sim = null!;
     public GameInfo Info = null!;
     public ReplayLog Log = null!;
+    /// <summary>The run's state (the next line, the selection, the open expectations): the client scene continues it
+    /// live through <see cref="ScenarioHooks"/>.</summary>
+    public ScenarioRunner.RunState State = null!;
+}
+
+/// <summary>Tick hooks that keep playing a scenario in a live session (the client <c>--scenario</c> scene): before each
+/// step the due lines add their commands, after it the expectations are judged; the runner holds at
+/// <see cref="HoldAt"/> (-1 = never). Runs on the sim thread, like every tick hook.</summary>
+public sealed class ScenarioHooks(ScenarioRunner.RunState run, ITickHooks inner, int holdAt) : ITickHooks
+{
+    public int HoldAt = holdAt;
+
+    public IReadOnlyList<Command> BeforeStep(Simulation sim, List<Command> incoming)
+    {
+        var cmds = new List<Command>(incoming);
+        run.Due(cmds);
+        return inner.BeforeStep(sim, cmds);
+    }
+
+    public void AfterStep(Simulation sim)
+    {
+        inner.AfterStep(sim);
+        run.Check(final: false);
+    }
+
+    public bool Hold(Simulation sim) => (HoldAt >= 0 && sim.World.Tick >= HoldAt) || inner.Hold(sim);
 }
 
 /// <summary>
@@ -48,18 +74,17 @@ public static partial class ScenarioRunner
         info.Name = "scenario " + f.Name;
         var res = new ScenarioResult { Name = f.Name, Sim = sim, Info = info, Total = f.Expectations.Count };
         var run = new RunState(f, db, w, res);
+        res.State = run;
         var recorder = new ReplayRecorder();
         var cmds = new List<Command>();
         int end = stopAt >= 0 ? Math.Min(stopAt, f.Ticks) : f.Ticks;
-        int next = 0;
-        var lines = f.Lines.OrderBy(l => l.Tick).ThenBy(l => l.Line).ToList();
         try
         {
             run.Check(final: false);
             while (w.Tick < end)
             {
                 cmds.Clear();
-                while (next < lines.Count && lines[next].Tick <= w.Tick) run.Execute(lines[next++], cmds);
+                run.Due(cmds);
                 var sent = recorder.BeforeStep(sim, cmds);
                 sim.Step(sent);
                 recorder.AfterStep(sim);
@@ -87,13 +112,21 @@ public static partial class ScenarioRunner
         return res;
     }
 
-    /// <summary>The state of one run: the selection, the expectation verdicts, the invariant checker.</summary>
-    private sealed partial class RunState(ScenarioFile f, BlueprintDb db, SimWorld w, ScenarioResult res)
+    /// <summary>The state of one run: the next line, the selection, the expectation verdicts, the invariant checker.</summary>
+    public sealed partial class RunState(ScenarioFile f, BlueprintDb db, SimWorld w, ScenarioResult res)
     {
+        private readonly List<ScenarioLine> _lines = f.Lines.OrderBy(l => l.Tick).ThenBy(l => l.Line).ToList();
+        private int _next;
         private UnitHandle[] _selection = [];
         private readonly bool?[] _verdict = new bool?[f.Expectations.Count];
         private readonly SimInvariants _inv = new(0);
         public int Passed;
+
+        /// <summary>Adds the commands of the lines due at the current tick.</summary>
+        public void Due(List<Command> cmds)
+        {
+            while (_next < _lines.Count && _lines[_next].Tick <= w.Tick) Execute(_lines[_next++], cmds);
+        }
 
         /// <summary>Judges the expectations due at the current tick (final = the end of the run).</summary>
         public void Check(bool final)
