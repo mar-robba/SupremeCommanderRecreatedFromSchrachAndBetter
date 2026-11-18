@@ -89,10 +89,13 @@ Window fresh (`windows.py 2026-11-18T06:40`: 1.3 $ at 13:11, no other session ac
   `check.py nightly --record`, LESSONS "Costi" brought up to date (due after wave 13). No contact sheet yet: it starts
   with V13's first pass in wave 15.
 - **Nightly tier** 13:27 (`check.py nightly --record`, 8070f80): 20 pass, 0 fail, 1 n/a (perf until A5) in 8:01.
-- **Running** (13:40): the "Costi" agent (`costi13-af4b`, prompt `.claude/prompts/costi-onda13.md`, edits only
-  `docs/LESSONS.org` from `* Costi` on, no commit: review its diff and commit it) and **(E13) agent 1**
-  (`w14e13-af4b-r1`, prompt `.claude/prompts/14-E13-sent.md`, Opus 5.5 xhigh, isolation worktree); watcher
-  `agent_ctx.py --watch 135000 <E13 id>=170000`. **Wave 14 started**: rules `rules-wave14.md` (pair E13 ∥ V2), prompts
+- **Running** (13:55): **"Costi" part 2** (`costi13b-af4b`, prompt `.claude/prompts/costi-onda13-part2.md`, edits only
+  `docs/LESSONS.org` from `* Costi` on, no commit: review its diff, commit it, then delete the scratch files
+  `.claude/prompts/costi-onda13-{numbers.md,draft-part1.org,ledger-frozen.csv}`); the first Costi agent
+  (`costi13-af4b`) read to 193k without writing (cap raised to 200k) and was stopped: it left the numbers and part 1.
+  **(E13) agent 2** (`w14e13-af4b-r2`, prompt `.claude/prompts/14-E13-agent2-sent.md`, in the worktree
+  `.claude/worktrees/agent-a8a4a0a6bd976a98a`, branch `worktree-agent-a8a4a0a6bd976a98a`); agent 1 CHECKPOINTed at
+  156k after 8 minutes (146k of reading; step 1 + step 2 core, WIP b6cc44d, tests not run). **Wave 14 started**: rules `rules-wave14.md` (pair E13 ∥ V2), prompts
   `14-E13.md`, `14-V2.md` (fill `<TAG>`, `<WHO>`, `<REF>` as in `14-E13-sent.md`); purposes registered. **Next**: (V2)
   agent 1 when the Costi agent is done (at most 2 agents); the owner's 10 % margin of the window (from the 03:05
   instruction) is kept: window from about 13:10, 90 % ≈ 31 $ (`windows.py 2026-11-18T13:10`).
