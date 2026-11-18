@@ -151,6 +151,7 @@ public sealed partial class NetGame
         try
         {
             c = CaptureSave?.Invoke(sim, "Rejoin") ?? SaveGame.Capture(sim, new GameInfo(), null, "Rejoin");
+            if (c.Info.Map != null) c.Terrain = null; // (E13) the joiner runs this build: it regenerates (smaller transfer)
             hash = sim.StateHash();
         }
         catch (Exception e)

@@ -83,7 +83,9 @@ Files and top-level types of this area: [index/map.txt](index/map.txt) (generate
   `StartPositions[army]` is the army's start everywhere. More players than starts throws. Props come from the file.
   A file exported with `--exact` gives the same `StateHash` as the generated map (`MapFileTests`).
 - **Saves and replays**: `GameInfo.MapFile` (id) + `MapFileHash` + `MapName`, `Map` (generator settings) = null and no
-  embedded terrain. Loading (`SaveGame.MapFileTerrain`) refuses with `IncompatibleSaveException` a map that is not
+  embedded terrain (decision E13: the pack is immutable data with a content hash, a changed map gets a new id; saves of
+  generated maps embed their terrain in this encoding instead, [persistence.md](persistence.md) "Files and the
+  container"). Loading (`SaveGame.MapFileTerrain`) refuses with `IncompatibleSaveException` a map that is not
   installed or whose header hash differs, then rebuilds `TerrainFor(info.Players.Count)`; the usual terrain hash check
   follows. Fields are optional in the JSON: older saves of generated maps load unchanged. Replay file names use the
   map id (`SaveStore`).
