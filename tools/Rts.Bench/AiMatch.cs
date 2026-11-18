@@ -17,6 +17,7 @@ public static class AiMatch
     {
         args = Coverage.StripFlag(args, out bool coverage, out string? coverageFile); // (A1) --coverage [file.json], Coverage.cs
         args = Fuzz.StripInvariants(args, out var invariants); // (A3) --invariants, Fuzz.cs
+        args = StripSoakArgs(args, out string? mapArg, out int[]? teams, out string? replayFile); // (A4) map= teams= --replay FILE
         float maxMinutes = args.Length > 0 ? float.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture) : 30;
         int mapSize = args.Length > 1 ? int.Parse(args[1]) : 256;
         int seed = args.Length > 2 ? int.Parse(args[2]) : 42;
@@ -33,14 +34,22 @@ public static class AiMatch
         var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
         if (Environment.GetEnvironmentVariable("BENCH_WARMUP") == "1") SimWarmup.Run(db); // JIT warm-up as the client does
         var ai = Enumerable.Range(0, players).Select(i => !passive || i > 0).ToArray();
-        var sim = GameSetup.CreateSkirmish(db, new SkirmishSettings
+        var settings = new SkirmishSettings
         {
             MapSize = mapSize, Seed = seed, Players = players, AiPlayers = ai, MapPreset = preset,
+            Teams = teams, MapFile = mapArg == null ? null : MapLibrary.Load(mapArg),
             Factions = factions == null ? null : Enumerable.Range(0, players).Select(a => factions[Math.Min(a, factions.Length - 1)]).ToArray(),
             AiDifficulties = Enumerable.Range(0, players).Select(a => Enum.Parse<AiDifficulty>(diffs[Math.Min(a, diffs.Length - 1)], ignoreCase: true)).ToArray(),
             Options = options,
-        });
+        };
+        var sim = GameSetup.CreateSkirmish(db, settings);
         var w = sim.World;
+        if (mapArg != null) Console.WriteLine($"Map file {mapArg}");
+        if (teams != null) Console.WriteLine($"Teams {string.Join(",", teams)}");
+        // (A4) --replay FILE: record the match (AI commands are sim-side, so the replay is the initial state + hashes).
+        var recorder = replayFile != null ? new Rts.Sim.Persistence.ReplayRecorder() : null;
+        var replayInfo = recorder != null ? Rts.Sim.Persistence.GameInfo.ForSkirmish(settings, sim, localArmy: 0, sandbox: false) : null;
+        var noCommands = new List<Rts.Sim.Orders.Command>();
         Console.WriteLine($"AI match: map {mapSize} {MapPresets.Name(preset)}, seed {seed}, players {players} ({string.Join(" vs ", w.Armies.Select(a => (a.IsAI ? a.AiDifficulty.ToString() : "passive") + " " + a.Faction))}), threads {Par.MaxThreads}");
         if (!options.SameAs(new GameOptions())) Console.WriteLine($"Options: {options.ToSpec()}");
 
@@ -63,7 +72,8 @@ public static class AiMatch
         int firstDeathTick = -1;
         for (int t = 0; t < maxTicks && w.WinningTeam < 0; t++)
         {
-            sim.Step();
+            if (recorder != null) { sim.Step(recorder.BeforeStep(sim, noCommands)); recorder.AfterStep(sim); }
+            else sim.Step();
             if (invariants != null && w.Tick % Rts.Sim.Testing.SimInvariants.DefaultInterval == 0) Fuzz.Report(invariants.Check(w));
             if (t == 0) { ApplyCfgOverrides(w, players); Console.WriteLine($"first tick {sim.LastTickMs:F1} ms: {StageStats.LastTick(sim)}"); stages.Start(sim); }
             else stages.Add(sim);
@@ -137,6 +147,30 @@ public static class AiMatch
         Console.WriteLine($"  {stages.Format()}");
         if (coverage) Coverage.Print(w, db, coverageFile);
         if (invariants != null) Fuzz.PrintSummary();
+        if (recorder != null)
+        {
+            File.WriteAllBytes(replayFile!, Rts.Sim.Persistence.SaveGame.EncodeReplay(replayInfo!.Clone(), recorder.Snapshot()));
+            Console.WriteLine($"replay written -> {replayFile}");
+        }
+    }
+
+    /// <summary>(A4) Named options of <c>ai</c>, anywhere in the line (the soak matrix of <c>tools/test/check.py</c>):
+    /// <c>map=ID</c> = a map file (<see cref="MapLibrary.Load"/>: an id of data/maps or a path) instead of a generated
+    /// map, <c>teams=1,1,2,2</c> = team per army (equal numbers are allies), <c>--replay FILE</c> = record the match.</summary>
+    public static string[] StripSoakArgs(string[] args, out string? map, out int[]? teams, out string? replayFile)
+    {
+        map = null;
+        teams = null;
+        replayFile = null;
+        var rest = new List<string>(args.Length);
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i].StartsWith("map=")) map = args[i][4..];
+            else if (args[i].StartsWith("teams=")) teams = args[i][6..].Split(',').Select(int.Parse).ToArray();
+            else if (args[i] == "--replay" && i + 1 < args.Length) replayFile = args[++i];
+            else rest.Add(args[i]);
+        }
+        return rest.ToArray();
     }
 
     /// <summary>AI_CFG="Field=value,..." (all AIs), AI_CFG0/AI_CFG1/... (one army), AI_CFG_Hard/_Normal/_Easy (one difficulty): override AiConfig fields for

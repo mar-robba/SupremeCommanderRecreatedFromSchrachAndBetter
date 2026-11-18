@@ -42,6 +42,7 @@ public class CoreTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void SimulationIsDeterministicAcrossThreadCounts()
     {
         ulong RunWith(int threads)

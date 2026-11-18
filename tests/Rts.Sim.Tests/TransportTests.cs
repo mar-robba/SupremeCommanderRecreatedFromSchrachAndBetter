@@ -320,6 +320,7 @@ public class TransportTests
 
     /// <summary>Save while units are carried, docked and ferried; load; both games continue identically.</summary>
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void SaveLoadWithCargoContinuesIdentically()
     {
         var sim = TestUtil.NewSkirmish();

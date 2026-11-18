@@ -30,6 +30,7 @@ public class PersistenceTests
     /// spawn of every blueprint (strategic, naval, shields, silos, upgrades), launches and a nuke after the load.
     /// </summary>
     [Theory]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     [InlineData(1)]
     [InlineData(4)]
     public void SaveLoadContinueMatchesUninterruptedGame(int threads)

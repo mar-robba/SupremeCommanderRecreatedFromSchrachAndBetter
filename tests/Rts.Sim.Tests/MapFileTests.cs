@@ -115,6 +115,7 @@ public class MapFileTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void GameOnAMapFileSavesLoadsAndReplays()
     {
         var map = MapLibrary.Load("four_ponds"); // 4 starts, played by 2

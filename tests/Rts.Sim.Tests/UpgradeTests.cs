@@ -312,6 +312,7 @@ public class UpgradeTests
     /// <summary>Sandbox contract: every T2/T3 blueprint spawns fully built through the debug spawn command and survives
     /// a few ticks of the full sim (modules, weapons, intel, economy initialised).</summary>
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void EveryTechBlueprintSpawnsCompleteThroughDebugSpawn()
     {
         var db = TestUtil.Db;

@@ -18,6 +18,7 @@ public class AiSaveLoadTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void AiBattleContinuesIdenticallyAfterSaveLoad()
     {
         var a = GameSetup.CreateSkirmish(TestUtil.Db, new SkirmishSettings { Seed = 4, MapSize = 256, Players = 2, AiPlayers = [true, true] });

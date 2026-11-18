@@ -31,6 +31,12 @@ The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `
 - `ai` / `aipassive` (`AiMatch`): every army is an AI (with `aipassive` army 0 is passive); a status line per game
   minute, then the winner, duration, end-screen statistics, per-AI cost (ms per tick) and the hash. Arguments and
   game options: CLAUDE.md "Commands".
+- Named arguments anywhere after `ai` (`AiMatch.StripSoakArgs`, for the soak matrix of `tools/test/check.py`):
+  `map=ID` plays a map file of `data/maps` (`MapLibrary.Load`; the terrain comes from the file, the size / preset arguments
+  then only fill the positions; players <= its start positions),
+  `teams=1,2,1,2` = team per slot (0 = none), `--replay FILE` records the match as a replay (initial state + the
+  per-tick hashes; AI commands are sim-side, so `replay FILE` re-simulates and compares). None of them changes the
+  hash of a match that does not use them.
 - Tuning switches (AI_TUNING): `AI_CFG` / `AI_CFG0`... / `AI_CFG_Hard`... override `AiConfig` fields for sweeps and
   head-to-head games; `AI_TRACE`, `AI_BASE`, `AI_DEPOSITS`, `AI_GROUPS`, `AI_DUMP`, `AI_OMNI`, `AI_STATUS_SECONDS`
   add traces and dumps. The scripts of `tools/ai-lab/` run sweeps and A/B series over this mode.
@@ -118,4 +124,5 @@ Details and the exceptions list: [docs/balance/README.md](../balance/README.md);
 | `tools/maps/` | the map pack list for `mapexport --pack` | [map.md](map.md) "Map files" |
 | `tools/voice/` | the announcer line generator | [audio.md](audio.md), DEV_GUIDE "Voice announcer" |
 | `tools/package/` | the release packager | DEV_GUIDE "Packaging" |
-| `tools/agents/`, `tools/token-ledger/` | agent helpers (dotnet wrapper, context meter) and the token ledger | AGENT_RULES, WORKFLOW |
+| `tools/test/` | the test tiers: `check.py fast / merge / nightly` (one command per tier over the suites and the bench modes above, a 20-30 line summary, deltas vs `docs/test-runs/last.txt`), `reference.txt` (the reference hashes it compares), `test_check.py` (unittest of its pure parts, run by the sim suite's `CheckPyTests`) | DEV_GUIDE "Tests", WORKFLOW "Lifecycle of a wave" step 6 |
+| `tools/agents/`, `tools/token-ledger/` | agent helpers (dotnet wrapper, context meter, `merge-check.sh` = a wrapper of `check.py merge`) and the token ledger | AGENT_RULES, WORKFLOW |

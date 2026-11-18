@@ -24,6 +24,7 @@ public class MapScaleTests
     }
 
     [Theory]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     [MemberData(nameof(Cases))]
     public void ManyPlayerMapsAreFair(MapPreset preset, int size, int players, int seed)
     {
