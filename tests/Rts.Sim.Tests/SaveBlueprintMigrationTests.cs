@@ -13,8 +13,10 @@ namespace Rts.Sim.Tests;
 public class SaveBlueprintMigrationTests
 {
     /// <summary>The unit blueprint files loaded like <see cref="BlueprintDb.LoadDirectory"/>, but in the given order,
-    /// without the ids <paramref name="drop"/> rejects, and with <paramref name="edit"/> applied before finalizing.</summary>
-    private static BlueprintDb Db(bool reverse = false, Func<string, bool>? drop = null, Action<UnitBlueprint>? edit = null)
+    /// without the ids <paramref name="drop"/> rejects, and with <paramref name="edit"/> applied before finalizing;
+    /// <paramref name="rename"/> renames one blueprint everywhere (its file, every reference, the faction files).</summary>
+    private static BlueprintDb Db(bool reverse = false, Func<string, bool>? drop = null, Action<UnitBlueprint>? edit = null,
+        (string From, string To)? rename = null)
     {
         var files = Directory.EnumerateFiles(DataPaths.UnitBlueprintDir, "*.json", SearchOption.AllDirectories)
             .Order(StringComparer.Ordinal).ToList();
@@ -23,8 +25,11 @@ public class SaveBlueprintMigrationTests
         var dropped = new List<string>();
         foreach (var file in files)
         {
-            var bp = JsonSerializer.Deserialize<UnitBlueprint>(File.ReadAllText(file), BlueprintDb.JsonOptions)!;
+            var json = File.ReadAllText(file);
+            if (rename is var (from, to)) json = json.Replace('"' + from + '"', '"' + to + '"');
+            var bp = JsonSerializer.Deserialize<UnitBlueprint>(json, BlueprintDb.JsonOptions)!;
             if (string.IsNullOrEmpty(bp.Id)) bp.Id = Path.GetFileNameWithoutExtension(file);
+            if (rename is var (f0, t0) && bp.Id == f0) bp.Id = t0;
             if (drop != null && drop(bp.Id)) { dropped.Add(bp.Id); continue; }
             if (drop != null)
             {
@@ -35,7 +40,7 @@ public class SaveBlueprintMigrationTests
             db.Add(bp);
         }
         db.FinalizeDb();
-        if (dropped.Count == 0)
+        if (dropped.Count == 0 && rename == null)
         {
             db.Factions = FactionDb.LoadDirectory(DataPaths.FactionDir, db);
             return db;
@@ -50,6 +55,7 @@ public class SaveBlueprintMigrationTests
                 var text = File.ReadAllText(f);
                 var cmd = System.Text.RegularExpressions.Regex.Match(text, "\"Commander\":\\s*\"([^\"]+)\"").Groups[1].Value;
                 foreach (var id in dropped) text = text.Replace('"' + id + '"', '"' + cmd + '"');
+                if (rename is var (rf, rt)) text = text.Replace('"' + rf + '"', '"' + rt + '"');
                 File.WriteAllText(Path.Combine(dir, Path.GetFileName(f)), text);
             }
             db.Factions = FactionDb.LoadDirectory(dir, db);
@@ -210,6 +216,33 @@ public class SaveBlueprintMigrationTests
         Assert.True(g.Migration.Migrated);
         AssertSameBlueprints(s, g.Sim);
         TestUtil.Run(g.Sim, 30);
+    }
+
+    [Fact]
+    [Trait("Category", "slow")]
+    public void RenamedBlueprintLoadsUnderItsNewIdAndTheReportSaysSo()
+    {
+        var s = Rich();
+        // (E13) A unit on the map whose blueprint file was renamed: refused naming the id, unless SaveRenames maps it.
+        string id = s.UnitIds.Values.Distinct().Order(StringComparer.Ordinal)
+            .First(x => !x.Contains('+') && !x.Contains("commander"));
+        string to = id + "_renamed";
+        var db = Db(rename: (id, to));
+        var e = Assert.Throws<IncompatibleSaveException>(() => SaveGame.Decode(s.File, db));
+        Assert.Contains(id, e.Message);
+        SaveRenames.Blueprints[id] = to;
+        try
+        {
+            var g = SaveGame.Decode(s.File, db);
+            Assert.Contains(g.Migration.Lines, l => l.Contains("blueprints renamed") && l.Contains($"{id} -> {to}"));
+            Assert.Contains(g.ChangeReport(), l => l.Contains($"{id} -> {to}"));
+            Assert.Equal(s.UnitIds.ToDictionary(kv => kv.Key, kv => SaveRenames.Blueprint(kv.Value)), Units(g.Sim));
+            var q = Queues(g.Sim);
+            foreach (var (k, ids) in s.QueueIds) Assert.Equal(ids.Select(SaveRenames.Blueprint), q[k]);
+            Assert.Contains(Units(g.Sim).Values, x => x == to);
+            TestUtil.Run(g.Sim, 30);
+        }
+        finally { SaveRenames.Blueprints.Remove(id); }
     }
 
     [Fact]

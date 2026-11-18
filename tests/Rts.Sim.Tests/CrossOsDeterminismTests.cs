@@ -108,7 +108,7 @@ public class CrossOsDeterminismTests
         var json = JsonNode.Parse(info.ToJson())!.AsObject();
         Assert.True(json.Remove(nameof(GameInfo.MathVersion)));
         if (terrainHash is ulong h) json[nameof(GameInfo.TerrainHash)] = h;
-        return SaveContainer.EncodeRaw(kind, SaveContainer.Version, json.ToJsonString(), payload);
+        return SaveContainer.EncodeRaw(kind, 2, json.ToJsonString(), SaveMigrationTests.V2Payload(payload, kind, info)); // a v2 build
     }
 
     [Fact]

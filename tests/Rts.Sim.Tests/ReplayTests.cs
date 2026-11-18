@@ -55,6 +55,88 @@ public class ReplayTests
         Assert.True(player.DesyncTick < 0);
     }
 
+    /// <summary>(E13) Records a light game up to <paramref name="ticks"/>: two Normal AIs on a 256 map, unit cap 150,
+    /// nobody defeated (a long replay that stays cheap to simulate three times).</summary>
+    private static (ReplayRecorder rec, GameInfo info) RecordLightAi(int ticks)
+    {
+        var s = new SkirmishSettings
+        {
+            Seed = 4, MapSize = 256, Players = 2, AiPlayers = [true, true],
+            AiDifficulties = [AiDifficulty.Normal, AiDifficulty.Normal],
+            Options = new GameOptions { Victory = VictoryCondition.Sandbox, UnitCap = 150 },
+        };
+        var sim = GameSetup.CreateSkirmish(TestUtil.Db, s);
+        var info = GameInfo.ForSkirmish(s, sim, localArmy: 0, sandbox: false);
+        var rec = new ReplayRecorder();
+        var runner = new SimRunner(sim) { Hooks = rec };
+        while (sim.World.Tick < ticks) runner.RunOneTick();
+        return (rec, info);
+    }
+
+    /// <summary>(E13) Seeks a checkpoint-ring player of a recorded replay back 10 times (random targets) and compares
+    /// each state with a straight run; returns the slowest seek in ms.</summary>
+    private double SeekBackThroughTheRing(ReplayRecorder rec, GameInfo info, int ticks)
+    {
+        var file = SaveGame.EncodeReplay(info, rec.Snapshot());
+        var rng = new Rts.Sim.Core.DetRandom(1234);
+        var targets = Enumerable.Range(0, 10).Select(_ => rng.Range(1, ticks)).ToArray();
+        var player = SaveGame.OpenReplay(file, TestUtil.Db);
+        using var ring = player.StartCheckpoints(); // the shadow runs while the straight run below does
+        var straight = SaveGame.OpenReplay(file, TestUtil.Db);
+        straight.CheckpointInterval = 0; // it only goes forward
+        var expected = new Dictionary<int, ulong>();
+        foreach (int t in targets.Order()) { straight.SeekTo(t); expected[t] = straight.Sim.StateHash(); }
+        Assert.True(straight.DesyncTick < 0);
+        Assert.True(ring.WaitDone(600_000));
+        Assert.Null(ring.Error);
+        bool full = ring.Count == (ticks - 1) / ReplayCheckpoints.DefaultInterval; // else thinned by the budget
+        Assert.True(ring.Count > 0 && ring.Count <= (ticks - 1) / ReplayCheckpoints.DefaultInterval);
+        _out.WriteLine($"ring: {ring.Count} checkpoints, {ring.Bytes / 1024} KB");
+        player.SeekTo(player.EndTick);
+        double worst = 0;
+        foreach (int t in targets)
+        {
+            if (t >= player.Tick) player.SeekTo(player.EndTick); // every seek goes backward
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            player.SeekTo(t);
+            worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds);
+            Assert.Equal(t, player.Tick);
+            if (full) Assert.True(t - ring.Nearest(t).Tick < ReplayCheckpoints.DefaultInterval);
+            Assert.Equal(expected[t], player.Sim.StateHash());
+        }
+        _out.WriteLine($"slowest backward seek {worst:F0} ms ({ticks} ticks)");
+        player.SeekTo(player.EndTick); // the ring's newest checkpoint + the last ticks, hashes checked on the way
+        Assert.Equal(player.EndTick, player.Tick);
+        Assert.True(player.DesyncTick < 0, $"desync at tick {player.DesyncTick}");
+        return worst;
+    }
+
+    [Fact]
+    public void CheckpointRingSeeksBackToTheSameStateAsAStraightRun()
+    {
+        var (rec, info) = RecordLightAi(300);
+        SeekBackThroughTheRing(rec, info, 300);
+    }
+
+    [Fact]
+    [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
+    public void CheckpointRingSeeksBackOnARichWorld()
+    {
+        var (_, rec, info) = RecordRich(700);
+        SeekBackThroughTheRing(rec, info, 700);
+    }
+
+    [Fact]
+    [Trait("Category", "slow")]
+    public void BackwardSeeksOnAFortyMinuteReplayAreInstant()
+    {
+        const int ticks = 40 * 60 * SimWorld.TicksPerSecond;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var (rec, info) = RecordLightAi(ticks);
+        _out.WriteLine($"recorded {ticks} ticks in {sw.ElapsedMilliseconds} ms");
+        Assert.True(SeekBackThroughTheRing(rec, info, ticks) <= 300);
+    }
+
     [Fact]
     public void TamperedCommandIsReportedAsDesync()
     {

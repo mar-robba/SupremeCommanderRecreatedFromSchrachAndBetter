@@ -27,6 +27,33 @@ public class SaveMigrationTests
         return old.ToJson();
     }
 
+    /// <summary>A current payload as a version 2 (and 1) build wrote it: the terrain block empty for generated maps and
+    /// map files (they regenerate / name the file), a serializer graph of the terrain for custom terrain.</summary>
+    internal static byte[] V2Payload(byte[] payload, SaveFileKind kind, GameInfo info)
+    {
+        var r = new ByteReader(payload);
+        if (kind == SaveFileKind.Save)
+        {
+            r.Block();
+            if (r.U8() != 0) ReplayLog.Read(r);
+        }
+        else ReplayLog.Read(r);
+        int at = r.Position;
+        var block = r.Block();
+        var o = new ByteWriter(payload.Length);
+        o.Bytes(payload.AsSpan(0, at));
+        o.Block(block.Length == 0 || info.Map != null || info.MapFile != null ? [] : SaveGame.TerrainBytes(SaveGame.EmbeddedTerrain(block)));
+        o.Bytes(payload.AsSpan(r.Position));
+        return o.ToArray();
+    }
+
+    /// <summary>The file as a version <paramref name="version"/> build wrote it (header and payload).</summary>
+    internal static byte[] AsVersion(byte[] file, SaveFileKind kind, ushort version, string? header = null)
+    {
+        var (info, payload) = SaveContainer.Decode(file, kind);
+        return SaveContainer.EncodeRaw(kind, version, header ?? info.ToJson(), V2Payload(payload, kind, info));
+    }
+
     [Fact]
     public void EveryOlderVersionHasAStep()
     {
@@ -40,8 +67,7 @@ public class SaveMigrationTests
     {
         var (sim, info) = Game();
         var file = SaveGame.Encode(SaveGame.Capture(sim, info, null, "old"));
-        var (_, payload) = SaveContainer.Decode(file, SaveFileKind.Save);
-        var v1 = SaveContainer.EncodeRaw(SaveFileKind.Save, 1, V1Header(info), payload);
+        var v1 = AsVersion(file, SaveFileKind.Save, 1, V1Header(info));
 
         var loaded = SaveGame.Decode(v1, TestUtil.Db);
         Assert.Equal(1, loaded.Info.FileVersion);
@@ -73,12 +99,53 @@ public class SaveMigrationTests
         var runner = new SimRunner(sim) { Hooks = rec };
         for (int t = 0; t < 60; t++) runner.RunOneTick();
         var file = SaveGame.EncodeReplay(info, rec.Snapshot());
-        var (_, payload) = SaveContainer.Decode(file, SaveFileKind.Replay);
-        var v1 = SaveContainer.EncodeRaw(SaveFileKind.Replay, 1, V1Header(info), payload);
+        var v1 = AsVersion(file, SaveFileKind.Replay, 1, V1Header(info));
 
         var player = SaveGame.OpenReplay(v1, TestUtil.Db);
         Assert.Equal(1, player.Info.FileVersion);
         Assert.True(player.RunToEnd(), $"desync at tick {player.DesyncTick}");
+    }
+
+    [Fact]
+    public void Version2SavesLoadAndContinueIdentically()
+    {
+        // Generated map: the v2 file has no terrain and regenerates it; custom terrain: the graph block is converted.
+        foreach (bool generated in new[] { true, false })
+        {
+            var (sim, info) = Game();
+            if (!generated) info.Map = null;
+            var v2 = AsVersion(SaveGame.Encode(SaveGame.Capture(sim, info, null, "v2")), SaveFileKind.Save, 2);
+            var loaded = SaveGame.Decode(v2, TestUtil.Db);
+            Assert.Equal(2, loaded.Info.FileVersion);
+            Assert.Equal(sim.StateHash(), loaded.Sim.StateHash());
+            Assert.Equal(SaveGame.TerrainBytes(sim.World.Terrain), SaveGame.TerrainBytes(loaded.Sim.World.Terrain));
+            TestUtil.Run(sim, 40);
+            TestUtil.Run(loaded.Sim, 40);
+            Assert.Equal(sim.StateHash(), loaded.Sim.StateHash());
+        }
+    }
+
+    [Fact]
+    public void SavesOfGeneratedMapsSurviveAGeneratorChange()
+    {
+        // (E13) A changed generator = the stored settings give another terrain (here: another seed). The save embeds
+        // its terrain, so it still loads bit-identical; a version 2 file (no terrain) is refused with a clear message.
+        var (sim, info) = Game();
+        var file = SaveGame.Encode(SaveGame.Capture(sim, info, null, "gen"));
+        var (head, payload) = SaveContainer.Decode(file, SaveFileKind.Save);
+        head.Map!.Seed += 1;
+        Assert.NotEqual(info.TerrainHash, GameInfo.TerrainHashOf(Rts.Sim.Map.MapGenerator.Generate(head.Map)));
+        var changed = SaveContainer.EncodeRaw(SaveFileKind.Save, SaveContainer.Version, head.ToJson(), payload);
+
+        var loaded = SaveGame.Decode(changed, TestUtil.Db);
+        Assert.Equal(SaveGame.TerrainBytes(sim.World.Terrain), SaveGame.TerrainBytes(loaded.Sim.World.Terrain));
+        Assert.Equal(sim.StateHash(), loaded.Sim.StateHash());
+        TestUtil.Run(sim, 40);
+        TestUtil.Run(loaded.Sim, 40);
+        Assert.Equal(sim.StateHash(), loaded.Sim.StateHash());
+
+        var v2 = SaveContainer.EncodeRaw(SaveFileKind.Save, 2, head.ToJson(), V2Payload(payload, SaveFileKind.Save, head));
+        Assert.Throws<IncompatibleSaveException>(() => SaveGame.Decode(v2, TestUtil.Db));
     }
 
     [Fact]

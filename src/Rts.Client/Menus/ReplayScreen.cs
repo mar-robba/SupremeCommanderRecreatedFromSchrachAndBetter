@@ -17,7 +17,10 @@ namespace Rts.Client.Menus;
 /// </summary>
 public sealed class ReplayScreen : IScreen
 {
-    private static readonly float[] Speeds = [0.5f, 1f, 2f, 4f, 8f, 16f];
+    private static readonly float[] Speeds = [0.5f, 1f, 2f, 4f, 8f, 16f, 32f, 64f]; // (E13) up to 64x: unthrottled as far as the sim allows
+    private double _rateClock;  // (E13) real playback rate shown in the HUD: ticks per wall second / 10
+    private int _rateTick = -1;
+    private float _rate;
 
     private readonly AppHost _app;
     private readonly GameSession _s;
@@ -41,6 +44,8 @@ public sealed class ReplayScreen : IScreen
         _player = player;
         _opt = opt;
         _seeker = new ReplaySeeker(player, session.Runner);
+        player.StartCheckpoints(); // (E13) the shadow player fills the seek checkpoint ring on a worker
+        if (opt.ReplaySpeed > 0) _speed = Math.Max(0, Array.FindLastIndex(Speeds, x => x <= opt.ReplaySpeed));
         _s.Runner.Speed = Speeds[_speed];
         _s.MouseOverExtraUi = () => !_menu && (Ui.Hover(_panel) || _dragging);
         SetView(-1);
@@ -171,7 +176,7 @@ public sealed class ReplayScreen : IScreen
             status = "END OF REPLAY";
             col = Ui.Accent;
         }
-        else status = _s.Runner.Paused ? "PAUSED" : $"tick {snap.Tick}";
+        else status = _s.Runner.Paused ? "PAUSED" : $"tick {snap.Tick}  real x{RealRate(snap.Tick):0.#}";
         int sf = Ui.F(11.5f);
         Ui.TextRight(status, _panel.X + _panel.Width - Ui.P(12), y2 + (rh - sf) * 0.5f - 1, sf, col, true);
         if (IsSeeking(out _)) MenuUi.Spinner(new Vector2(_panel.X + _panel.Width - Ui.P(22) - Ui.Measure(status, sf, true), y2 + rh * 0.5f), Ui.P(6), Ui.Warn);
@@ -278,5 +283,23 @@ public sealed class ReplayScreen : IScreen
         Ui.Text("Esc: resume", p.X, p.Y + p.Height + Ui.P(8), Ui.F(10.5f), Ui.TextFaint);
     }
 
-    public void Dispose() => _s.Dispose();
+    public void Dispose()
+    {
+        _player.StopCheckpoints();
+        _s.Dispose();
+    }
+
+    /// <summary>(E13) Game seconds per wall second over the last ~0.5 s (the HUD's real rate at high speeds).</summary>
+    private float RealRate(int tick)
+    {
+        double now = Raylib.GetTime();
+        if (_rateTick < 0 || tick < _rateTick) { _rateTick = tick; _rateClock = now; return _rate; }
+        if (now - _rateClock >= 0.5)
+        {
+            _rate = (float)((tick - _rateTick) / 10.0 / (now - _rateClock));
+            _rateTick = tick;
+            _rateClock = now;
+        }
+        return _rate;
+    }
 }

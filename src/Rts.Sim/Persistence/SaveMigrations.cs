@@ -20,6 +20,8 @@ public static class SaveMigrations
     public static readonly (ushort From, string What)[] Steps =
     [
         (1, "v2: every player in the header has a faction id (v1 files from before factions have \"\": they were UEF)"),
+        (2, "v3: the payload's terrain block holds map-file bytes (saves embed every terrain not from a map file); a v2 " +
+            "block (a serializer graph of a custom terrain) is converted, an empty one stays (generated maps regenerate)"),
     ];
 
     /// <summary>Upgrades the header JSON of a version <paramref name="from"/> file to the current version.</summary>
@@ -39,7 +41,7 @@ public static class SaveMigrations
         return head.ToJsonString();
     }
 
-    /// <summary>Upgrades the decompressed payload of a version <paramref name="from"/> file (no step changes it yet).</summary>
+    /// <summary>Upgrades the decompressed payload of a version <paramref name="from"/> file.</summary>
     internal static byte[] MigratePayload(ushort from, byte[] payload, SaveFileKind kind)
     {
         for (int v = from; v < SaveContainer.Version; v++)
@@ -47,9 +49,36 @@ public static class SaveMigrations
             switch (v)
             {
                 case 1: break; // v1 → v2: header only
+                case 2: payload = V2TerrainBlock(payload, kind); break;
             }
         }
         return payload;
+    }
+
+    /// <summary>(E13) v2 → v3: a non-empty terrain block (the serializer graph of a <see cref="Map.Terrain"/>) becomes
+    /// map-file bytes (<see cref="SaveGame.EmbeddedTerrainBytes"/>); an empty block (generated map: regenerated from
+    /// <see cref="GameInfo.Map"/>; map file: named in the header) is kept. Save payload: state block, replay flag +
+    /// log, terrain block; replay payload: log, terrain block.</summary>
+    private static byte[] V2TerrainBlock(byte[] payload, SaveFileKind kind)
+    {
+        var r = new ByteReader(payload);
+        if (kind == SaveFileKind.Save)
+        {
+            r.Block();
+            if (r.U8() != 0) ReplayLog.Read(r);
+        }
+        else ReplayLog.Read(r);
+        int at = r.Position;
+        var legacy = r.Block();
+        if (legacy.Length == 0) return payload;
+        var g = new GraphReader(new ByteReader(legacy));
+        var terrain = g.ReadRef() as Map.Terrain ?? throw ByteReader.Corrupt("terrain");
+        g.Complete();
+        var o = new ByteWriter(payload.Length + 4096);
+        o.Bytes(payload.AsSpan(0, at));
+        o.Block(SaveGame.EmbeddedTerrainBytes(terrain));
+        o.Bytes(payload.AsSpan(r.Position));
+        return o.ToArray();
     }
 
     private static void V1PlayerFactions(JsonObject head)

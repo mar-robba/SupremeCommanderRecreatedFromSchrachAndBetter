@@ -16,7 +16,7 @@ public enum SaveFileKind { Save, Replay }
 public static class SaveContainer
 {
     /// <summary>Version written by this build (history: <see cref="SaveMigrations.Steps"/>).</summary>
-    public const ushort Version = 2;
+    public const ushort Version = 3;
     /// <summary>Oldest version this build still reads (migrated on load).</summary>
     public const ushort MinVersion = 1;
     private static readonly byte[] SaveMagic = "RTSSAVE\x1A"u8.ToArray();
@@ -119,6 +119,20 @@ public sealed class LoadedGame
     /// <summary>(11a-2) What the load had to translate (another sim layout or other blueprints); when
     /// <c>Migrated</c>, <see cref="Replay"/> is null: the recording restarts at the loaded tick.</summary>
     public SaveMigrationReport Migration = new();
+
+    /// <summary>(E13) What a load from another game version changed, for the player (the client shows it after the
+    /// load): the file format step (<see cref="SaveMigrations.Steps"/>) and the <see cref="Migration"/> lines (renamed
+    /// blueprints, dropped / defaulted fields, clamps), at most <paramref name="max"/> lines. Empty = an exact load.</summary>
+    public List<string> ChangeReport(int max = 12)
+    {
+        var lines = new List<string>();
+        if (Info.FileVersion > 0 && Info.FileVersion < SaveContainer.Version)
+            lines.Add($"file format {Info.FileVersion} upgraded to {SaveContainer.Version} (saved by an older version)");
+        lines.AddRange(Migration.Lines);
+        if (Migration.Migrated) lines.Add("the replay recorded so far was dropped (recording restarts here)");
+        if (lines.Count > max) lines = [.. lines.Take(max - 1), $"and {lines.Count - max + 1} more changes"];
+        return lines;
+    }
 }
 
 /// <summary>
@@ -133,7 +147,9 @@ public static class SaveGame
         public required GameInfo Info;
         public required byte[] State;
         public ReplayLog? Replay;
-        public byte[]? Terrain;
+        /// <summary>(E13) The terrain to embed (map-file bytes, written by <see cref="Encode"/> off the sim thread): every
+        /// terrain not from a map file (generated or custom); null = a map-file game (the file is named instead).</summary>
+        public Terrain? Terrain;
     }
 
     /// <summary>SEQUENTIAL: snapshot of the game for saving. <paramref name="info"/> is copied and updated.</summary>
@@ -146,7 +162,7 @@ public static class SaveGame
         return new Captured
         {
             Info = i, State = WorldState.Capture(sim), Replay = recorder?.Snapshot(),
-            Terrain = i.Map == null && i.MapFile == null ? TerrainBytes(sim.World.Terrain) : null,
+            Terrain = i.MapFile == null ? sim.World.Terrain : null,
         };
     }
 
@@ -156,7 +172,7 @@ public static class SaveGame
         o.Block(c.State);
         o.U8(c.Replay != null ? (byte)1 : (byte)0);
         c.Replay?.Write(o);
-        o.Block(c.Terrain ?? []);
+        o.Block(c.Terrain != null ? EmbeddedTerrainBytes(c.Terrain) : []);
         return SaveContainer.Encode(SaveFileKind.Save, c.Info, o.Span);
     }
 
@@ -260,6 +276,23 @@ public static class SaveGame
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new SaveFormatException($"Cannot read {Path.GetFileName(path)}: {e.Message}", e); }
     }
 
+    [NoSave] private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Terrain, byte[]> MapBytes = new();
+
+    /// <summary>(E13) The terrain as embedded in saves (and replays of custom terrain): <see cref="MapFile"/> bytes,
+    /// lossless (heights as exact float bits unless every one is a multiple of 1/256), cached per terrain object
+    /// (immutable). Any thread.</summary>
+    public static byte[] EmbeddedTerrainBytes(Terrain t) =>
+        MapBytes.GetValue(t, static t => MapFile.Encode(t, new MapFileInfo { Name = "embedded", HeightBits = 8 }));
+
+    /// <summary>(E13) Reads <see cref="EmbeddedTerrainBytes"/>.</summary>
+    public static Terrain EmbeddedTerrain(byte[] bytes)
+    {
+        try { return MapFile.Decode(bytes).Terrain; }
+        catch (MapFileException e) { throw new SaveFormatException("Damaged file (embedded terrain: " + e.Message + ")", e); }
+    }
+
+    /// <summary>The terrain as a serializer graph (the embedding of container version 2 and older; also a bit-exact
+    /// equality check of two terrains).</summary>
     public static byte[] TerrainBytes(Terrain t)
     {
         var o = new ByteWriter(t.Heights.Length * 5 + 4096);
@@ -269,24 +302,22 @@ public static class SaveGame
         return o.ToArray();
     }
 
-    /// <summary>The terrain of a file: regenerated from the stored map settings, or the embedded one. Also checks that
-    /// the blueprints match (block indices and stats are part of the saved state).</summary>
+    /// <summary>The terrain of a file: the embedded one (map-file bytes, E13: saves of every terrain not from a map
+    /// file, replays of custom terrain), else regenerated from the stored map settings (replays and older saves of
+    /// generated maps), else the named map file. Also checks that the blueprints match (block indices and stats are
+    /// part of the saved state).</summary>
     public static Terrain TerrainFor(GameInfo info, BlueprintDb db, byte[] embedded, bool blueprintsMayDiffer = false)
     {
         if (!blueprintsMayDiffer && info.BlueprintHash != GameInfo.BlueprintHashOf(db))
             throw new IncompatibleSaveException("The unit blueprints changed since this file was made (different game version)");
         Terrain terrain;
-        if (info.Map != null) terrain = MapGenerator.Generate(info.Map);
+        if (embedded.Length > 0) terrain = EmbeddedTerrain(embedded);
+        else if (info.Map != null) terrain = MapGenerator.Generate(info.Map);
         else if (info.MapFile != null) terrain = MapFileTerrain(info);
-        else
-        {
-            if (embedded.Length == 0) throw ByteReader.Corrupt("missing terrain");
-            var g = new GraphReader(new ByteReader(embedded));
-            terrain = g.ReadRef() as Terrain ?? throw ByteReader.Corrupt("terrain");
-            g.Complete();
-        }
+        else throw ByteReader.Corrupt("missing terrain");
         if (GameInfo.TerrainHashOf(terrain) != info.TerrainHash)
-            throw new IncompatibleSaveException(info.MapFile != null
+            throw new IncompatibleSaveException(embedded.Length > 0 ? "Damaged file (the stored terrain does not match its hash)"
+                : info.MapFile != null
                 ? $"The map '{info.MapFile}' does not give the terrain this file was made on"
                 : info.Map != null && info.MathVersion != Core.DMath.Version // (10a-1) the generator uses DMath
                     ? "This file was made on a generated map by an older game version (before the cross-platform math): " +

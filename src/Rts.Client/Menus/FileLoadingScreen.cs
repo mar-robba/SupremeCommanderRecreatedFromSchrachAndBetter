@@ -10,7 +10,9 @@ namespace Rts.Client.Menus;
 /// Opens a save game or a replay file on a worker thread (decode, terrain regeneration, world restore), then creates
 /// the <see cref="GameSession"/> on the main thread: a loaded game continues in <see cref="InGameScreen"/> (its replay
 /// recording continues too), a replay plays in <see cref="ReplayScreen"/>. Errors (damaged / incompatible files) are
-/// shown in a message box; Back returns to the list (or the main menu).
+/// shown in a message box; Back returns to the list (or the main menu). (E13) A save converted from another game version
+/// (<see cref="LoadedGame.ChangeReport"/>: file format, renamed blueprints, dropped / defaulted fields, clamps) says
+/// what changed in a message box first: Continue starts it, Back returns.
 /// </summary>
 public sealed class FileLoadingScreen : IScreen
 {
@@ -24,6 +26,8 @@ public sealed class FileLoadingScreen : IScreen
     private int _frames;
     private bool _shownFinal, _done;
     private string? _error;
+    private List<string>? _report;
+    private bool _reportAccepted;
 
     public FileLoadingScreen(AppHost app, string path, bool replay, ClientOptions opt, bool fromList = false)
     {
@@ -64,6 +68,15 @@ public sealed class FileLoadingScreen : IScreen
 
         // Switch after the "Preparing graphics" frame was presented (session creation blocks a moment).
         if (!_task.IsCompletedSuccessfully || _time < 0.2f || _done) return;
+        if (!_reportAccepted && _task.Result is LoadedGame lg && (_report ??= lg.ChangeReport()).Count > 0)
+        {
+            string text = "This game was saved by another version of RTS and was converted:\n" +
+                          string.Join("\n", _report.Select(l => "- " + l));
+            int b = MessageBox.Draw("Loaded from another version", text, ["Continue", "Back"]);
+            if (b == 0) _reportAccepted = true;
+            else if (b == 1) Back();
+            return;
+        }
         if (!_shownFinal) { _shownFinal = true; return; }
         _done = true;
         try { Start(_task.Result); }

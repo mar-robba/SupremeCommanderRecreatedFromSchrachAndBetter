@@ -98,10 +98,12 @@ public sealed partial class ClientOptions
     /// <summary>--exec "cmd; cmd": sandbox console script run at the start of the game (implies --sandbox).</summary>
     public string? Exec;
     /// <summary>Save/load and replays (Rts.Client/Persistence): --saves / --replays open the lists, --load FILE / --replay FILE
-    /// open a file (--seek TICK: replay start), --save-at N quicksaves at frame N, --save-dialog opens the pause menu's
-    /// save dialog (screenshots), --write-replay keeps the replay of a --screenshot run.</summary>
+    /// open a file (--seek TICK: replay start, (E13) --replay-speed X: replay speed 0.5..64), --save-at N quicksaves at
+    /// frame N, --save-dialog opens the pause menu's save dialog (screenshots), --write-replay keeps the replay of a
+    /// --screenshot run.</summary>
     public string? LoadPath, ReplayPath;
     public int SeekTick = -1, SaveAt = -1;
+    public float ReplaySpeed;
     public bool SaveDialog, WriteReplay;
     /// <summary>--autosave-every TICKS: autosave interval for tests/screenshots (forces autosave on, also in --screenshot runs).</summary>
     public int AutosaveEvery = -1;

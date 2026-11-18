@@ -164,7 +164,7 @@ public sealed class GameRecording : ITickHooks
         {
             try
             {
-                var file = SaveGame.EncodeReplay(info, log, terrain != null ? SaveGame.TerrainBytes(terrain) : null);
+                var file = SaveGame.EncodeReplay(info, log, terrain != null ? SaveGame.EmbeddedTerrainBytes(terrain) : null);
                 if (_replayPath == null) Volatile.Write(ref _replayPath, SaveStore.WriteReplay(file, info));
                 else SaveStore.WriteAtomic(_replayPath, file);
             }

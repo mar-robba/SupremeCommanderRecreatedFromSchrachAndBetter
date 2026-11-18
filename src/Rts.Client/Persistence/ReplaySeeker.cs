@@ -5,9 +5,11 @@ namespace Rts.Client.Persistence;
 
 /// <summary>
 /// Seeking in a replay played by a <see cref="SimRunner"/>: a runner job (sim thread, also while paused) moves the
-/// <see cref="ReplayPlayer"/> to the target and swaps its simulation into the runner. Forward seeks go in chunks of
-/// <see cref="Chunk"/> ticks, each publishing a snapshot so the view follows; backward seeks restore the nearest
-/// checkpoint and re-simulate. A new target given while seeking is picked up by the running job.
+/// <see cref="ReplayPlayer"/> to the target and swaps its simulation into the runner. Backward seeks, and forward
+/// seeks past a checkpoint of the ring (<see cref="ReplayCheckpoints"/>) more than <see cref="ReplayPlayer.RestoreAhead"/>
+/// ticks ahead, restore the nearest checkpoint and re-simulate (under 100 ticks with the ring); other forward seeks go
+/// in chunks of <see cref="Chunk"/> ticks, each publishing a snapshot so the view follows. A new target given while
+/// seeking is picked up by the running job. Nothing here captures a state: the ring's shadow player does that.
 /// </summary>
 public sealed class ReplaySeeker
 {
@@ -57,7 +59,14 @@ public sealed class ReplaySeeker
             int target;
             lock (_lock) target = _target;
             int cur = _player.Tick;
-            _player.SeekTo(target < cur ? target : Math.Min(target, cur + Chunk));
+            int step = target;
+            if (target > cur)
+            {
+                // (E13) a ring checkpoint far enough ahead: one jump (restore + < 100 ticks), else chunks the view follows
+                int ct = _player.Checkpoints?.Nearest(target).Tick ?? -1;
+                if (ct <= cur + ReplayPlayer.RestoreAhead) step = Math.Min(target, cur + Chunk);
+            }
+            _player.SeekTo(step);
             r.ReplaceSimulation(_player.Sim);
             lock (_lock)
             {

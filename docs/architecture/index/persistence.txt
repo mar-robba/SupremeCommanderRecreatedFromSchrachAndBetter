@@ -14,6 +14,7 @@ src/Rts.Sim/Persistence/ExternalSet.cs: ExternalSet -- Immutable shared objects 
 src/Rts.Sim/Persistence/GameInfo.cs: PlayerInfo, GameInfo
 src/Rts.Sim/Persistence/GraphIO.cs: Tag, GraphWriter, GraphReader
 src/Rts.Sim/Persistence/Replay.cs: ITickHooks, ReplayLog, ReplayRecorder -- Hooks the SimRunner calls around every tick (sim thread).
+src/Rts.Sim/Persistence/ReplayCheckpoints.cs: ReplayCheckpoints -- (E13) The checkpoint ring of a replay:
 src/Rts.Sim/Persistence/ReplayPlayer.cs: ReplayPlayer -- Re-simulates a replay:
 src/Rts.Sim/Persistence/SaveBlueprintIndices.cs: BlueprintIndexFields -- (11a-2) Every saved field that holds a unit blueprint INDEX (position in BlueprintDb.All).
 src/Rts.Sim/Persistence/SaveCoverage.cs: SaveCoverage -- Static guard for the save system (run by the test SaveCoverageTests):
