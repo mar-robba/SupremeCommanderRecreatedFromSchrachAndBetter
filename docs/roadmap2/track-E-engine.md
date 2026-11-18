@@ -503,8 +503,8 @@ track A's A7. Bench loads at 2048 / 16k units → track A's A5 adds them.
 2. **A Windows machine for the cross-OS proof.** Mixed Linux / Windows LAN games are only proven in sync if someone
    runs the packaged Windows build once (a golden test and one replay check, ~10 minutes, instructions written by
    E12). Is there a Windows PC (or a friend's) for that, once per wave that changes the sim? Recommendation: yes;
-   without it, say in the release notes that mixed-OS LAN games are unverified. (Wine would be a system package:
-   hard rule 8.)
+   without it, say in the release notes that mixed-OS LAN games are unverified. (Wine was ruled out by the old hard
+   rule 8 on installs, lifted on 2026-11-18.)
 3. **Unit count target.** Keep the cap at 16,384 units per game (8 armies × 2,000) and spend the effort on holding full
    speed there, rather than raising the cap? Recommendation: yes; SupCom's cap was lower and the client draws 4.8k
    units today.

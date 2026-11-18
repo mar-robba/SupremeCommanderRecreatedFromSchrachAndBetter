@@ -45,7 +45,7 @@ ships).
 
 ## 2. Programs for development (candidates, none installed)
 
-Rule 8 of CLAUDE.md: no system packages or toolchains; NuGet packages and .NET local tools are fine.
+Rule 8 of CLAUDE.md (since 2026-11-18): agents may install what a task needs and write it in DEV_GUIDE "Tools".
 
 | Tool | What it does | Fit | Verdict |
 |---|---|---|---|
@@ -91,6 +91,25 @@ and the number of agents per module. Re-check this verdict only if the cost stru
 rises), or if a skill is measured on a session with tests and shell in the loop, which none of the public numbers are.
 Limits of this verdict: ponytail was read from its source, not run on the project; the JetBrains article returned 403, so
 its figures come from a third-party summary; token figures in the transcripts are estimates from characters.
+
+### 3c. 3D modelling skills (verdict 2026-11-18, nothing installed)
+
+Question asked by the owner: are these skills good for the game's 3D drawing? The game's models are procedural C#
+(`UnitModels.*.cs` on `MeshBuilder`, about 6,600 lines, vertex colour = albedo + material tag, GPU instancing), with
+fine detail from the CC0 atlas and the shader (rendering.md "Unit detail textures"); no model files are loaded.
+Repos checked through the GitHub API (existence, stars, licence), not cloned.
+
+| Repo | Licence | What it is | Verdict |
+|---|---|---|---|
+| **wolffe/three.js-skills** | MIT, 5 stars | 29 Three.js skills: procedural geometry, shaders, terrain, water, WebGPU / TSL | **No.** Another engine (JavaScript in a browser); the techniques are already done here in C# and GLSL 330. |
+| **rawwerks/VibeCAD** (the list the owner found gave `raymondweitekamp/VibeCAD`, which does not exist) | MIT, 128 stars | build123d (Python CAD on OpenCascade), STEP / STL / GLB, GLB renders | **No.** Precise mechanical parts with many triangles, no team colour or material tags; would need a model importer. |
+| **Rwijngaarden/blender_skills** | MIT, 0 stars, first pushed 5 days before | 28 Blender 5.3 skills: modelling, UV, PBR, baking, rigging, export | The only one that could raise model quality (high-poly → low-poly with baked normal / occlusion maps), but only with a new pipeline: Blender, a GLB importer with normal maps and team-colour masks, 173 models redone. **Not adopted**: the owner's goal is the game system, not perfect models (WORKFLOW, 2026-11-18). |
+| **freshtechbro/claudedesignskills** | MIT, 1,391 stars | Web 3D: React Three Fiber, Babylon.js, GSAP, Spline | **No.** For web sites. |
+| **czlonkowski/blender-web-3d-skill** | MIT, 10 stars | Headless Blender → GLB for Three.js | **No.** The Blender dependency of the row above, aimed at the web. |
+| **kevinbadi/blender-skills** | none stated, 340 stars | Blender driven live through MCP, product renders, camera moves | **No.** Same Blender dependency. |
+
+What limited the models so far was art direction and method, not a tool (LESSONS "Un modello pieno di dettagli che
+da lontano è un mattone grigio"): no skill fixes taste.
 
 ## 4. What to do next (proposal, nothing started)
 

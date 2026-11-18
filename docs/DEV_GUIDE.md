@@ -497,7 +497,7 @@ architecture/rendering.md). The images come from a CC0 library outside git and f
   of a shortlisted asset, optional `crop`, `r_std`, `g_std`, `alpha_from`), run `fetch_library.py full` if the asset is
   new, rebuild, look at the preview, commit the three files. The order is the layer index the renderer uses.
   Photos are made tileable when cropped or when the seam score is > 1.6 (a printed seam ~1 = invisible).
-- No diffusion model: no torch/diffusers on this machine (AMD iGPU, 14 GB RAM, rule 8); new patterns = a generator.
+- No diffusion model: no torch/diffusers on this machine (AMD iGPU, 14 GB RAM: too slow and too small); new patterns = a generator.
 
 ## Tools
 

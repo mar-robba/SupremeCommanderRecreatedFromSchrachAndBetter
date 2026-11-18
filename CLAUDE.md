@@ -106,7 +106,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
    and keep edits to shared files (`GameApp.cs`, `SimWorld.cs`, `UnitStore.cs`, `Components.cs`,
    `SimSnapshot.cs`, `Simulation.cs`) minimal and additive.
 7. Every feature: build, run tests, add tests for sim logic, screenshot for visuals. Update `docs/ROADMAP.md`.
-8. Don't install system packages/toolchains (the owner refused a rustup install). NuGet packages are fine.
+8. **Installing software** (owner, 2026-11-18): agents may decide themselves to install packages, tools or
+   toolchains a task needs (NuGet, pip, a portable program, ...). Write what was installed and why in DEV_GUIDE "Tools".
 9. **Saveable state** (save/load + replays, see architecture/persistence.md): sim state = plain fields, arrays,
    List/Dictionary/HashSet, per-world `ConditionalWeakTable<SimWorld,T>`; no static mutable state, no stored lambdas/delegates.
    Caches/timings get `[NoSave]` (rebuild lazily or in `IAfterLoad`). `SaveCoverageTests` + `PersistenceTests` must pass.

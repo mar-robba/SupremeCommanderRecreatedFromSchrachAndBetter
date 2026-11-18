@@ -76,7 +76,7 @@ agents run.
   - the client reads only snapshots;
   - Transpose raylib matrices;
   - saveable sim state;
-  - no system package installs (NuGet is fine).
+  - installing software a task needs is allowed (rule 8: write it in DEV_GUIDE "Tools").
 - FIRST STEP: your worktree may have been created from `origin/main`, which is stale. Run `git merge main` (the
   LOCAL main branch) before anything else, and again before finishing. main moves while you work; resolve
   conflicts keeping both sides (a conflict in a generated `docs/architecture/index/*.txt`: run
