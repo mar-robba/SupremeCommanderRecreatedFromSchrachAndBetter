@@ -58,6 +58,9 @@ coverage json) is removed unless `--keep` or a line failed.
   full matrix), so `merge` runs `coverage standard --require` (~70 s).
 - **Reference values** (`tools/test/reference.txt`): the reference match winner and hash and the bench hash. A module
   that changes them on purpose re-baselines that file once, with the reason in its commit (ROADMAP2 section 8).
+- **Don't edit docs while a run is going** (A4): the suites read the live docs tree, so a doc that names a file
+  not written yet turns `ArchitectureDocsTests` red in the middle of a run; this holds for an agent in its worktree and
+  for the orchestrator on main while the merge gate runs (LESSONS "La prova legge l'albero vivo").
 - The pure parts (summary, deltas, line selection, parsers, shards) have unittests in `tools/test/test_check.py`
   (`python3 -I -m unittest discover -s tools/test`), run by `CheckPyTests` in the sim suite.
 
