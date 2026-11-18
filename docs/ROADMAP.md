@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-18 03:25 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-18 03:30 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -85,15 +85,21 @@ with `windows.py 2026-11-18T01:40`: 25.5 $ at 70 %, so 90 % is about 31 $).
   13 pass, 0 fail, 1 n/a (`scenario all`) in 2:46; reference values unchanged; HISTORY report, two LESSONS entries,
   a DEV_GUIDE rule (no docs edits during a run), fragmentation row, `purposes.json` 880 lines. Worktree and branch
   removed.
-- **(A2) agent 4** (`w13a2-aba7-r4`, prompt `.claude/prompts/13-A2-agent4-sent.md`, with a note on A4 being on main)
-  running since 03:14 in the existing worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05` (branch
-  `worktree-agent-a2949cb5c8ae9ad05`, WIP 228b458 when it started), Opus 5.5 effort xhigh. Watchers: `agent_ctx.py
-  --watch 165000` and a spend watcher (scratchpad `spend_watch.sh 2026-11-18T01:40 29.5`): at 29.5 $ the orchestrator
-  sends it "CHECKPOINT now" to leave the owner's 10 %. If it CHECKPOINTs: the next agent (agent 5) uses the same prompt
-  with a new tag after the 06:40 reset. After A2's finish: merge it (`arch.py review main <branch>`, `git merge
-  --no-ff`, `bash tools/agents/merge-check.sh <log>`: its `scenario all` line then runs), step 7 docs; then **wave 13
-  is complete**: LESSONS "Costi" brought up to date (due after wave 13) and the first nightly tier
-  (`check.py nightly --record`) at the wave closing.
+- **(A2) agent 4** (`w13a2-aba7-r4`, prompt `13-A2-agent4-sent.md`) ran 03:14-03:27 in the worktree
+  `.claude/worktrees/agent-a2949cb5c8ae9ad05` (branch `worktree-agent-a2949cb5c8ae9ad05`) and was stopped by the
+  orchestrator's "CHECKPOINT now" at 29.7 $ of the window (the owner's 10 %), at 151k (93 calls). Clean tree, **WIP
+  4f13ce5**, builds, main merged in (A4 is in the branch). Library 17 files, 16 green one by one; `reclaim_forest` red
+  (patrol reclaim never counts `ReclaimedProp`); `BlueprintMatcher` knows `faction:commander[+Enhancement]`. **Nothing
+  is running now. Next, after the 06:40 reset: (A2) agent 5** = the finish, prompt ready `.claude/prompts/13-A2-agent5.md`
+  (fill `<TAG>` twice, e.g. `w13a2-<session>-r5`; NO isolation flag; Opus 5.5 effort xhigh; description `[Scenari
+  scriptati (A2)] agent 5: finish`). Not run since db4b05f: the three suites, the reference checks, `scenario all`.
+  Open design errors for its report: patrol reclaim not counted; `order:TransportTo:finished` never fires. After A2's
+  finish: merge it (`arch.py review main <branch>`, `git merge --no-ff`, `bash tools/agents/merge-check.sh <log>`:
+  its `scenario all` line then runs), step 7 docs (fragmentation row: agents 1-5); then **wave 13 is complete**:
+  LESSONS "Costi" brought up to date (due after wave 13) and the first nightly tier (`check.py nightly --record`).
+- Usage measure for a limit like the owner's: `python3 -I tools/token-ledger/windows.py <window start ISO>` prints the
+  window's list-price dollars; this window 70 % = 25.5 $. An agent's start-up reading costs about 4 $ of a window
+  here (25.5 → 29.7 $ in 11 minutes, mostly agent 4's first 7 minutes).
 - Open from A4: map pack 0/10 regenerate equal (`mapexport --pack` vs `data/maps`, differ from byte 9);
   `KNOWN_INVARIANTS` in `check.py` (`overlap.ships`, `unit.layer.cell`) until their bugs are fixed.
 
