@@ -80,7 +80,7 @@ of the system as it is.
 **ON RESUME** (2026-11-18 01:50, orchestrator session af4ab02f on Opus 5.5, `~/.claude`). The owner said "continua"
 (fresh window from about 01:45). **(A3) agent 3 finished; A3 merged 02:05 (f47b74f) and verified** (80fdc0b).
 **Running since 02:15: (A2) agent 1** (CTX-TAG `w13a2-af4a-r1`, prompt `.claude/prompts/13-A2-sent.md`, isolation
-worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05`) **∥ (A4) agent 1** (`w13a4-af4a-r1`, `13-A4-sent.md`, with a note
+worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05`; CHECKPOINT at 150k after 7 minutes, steps 1-2a, WIP b7126b6: its reading phase alone took 118k; **(A2) agent 2** `w13a2-af4a-r2`, prompt `13-A2-agent2-sent.md`, since 02:22) **∥ (A4) agent 1** (`w13a4-af4a-r1`, `13-A4-sent.md`, with a note
 on the 11 filed fuzz seeds; worktree `.claude/worktrees/agent-a46cde4e3b0464cbc`); both Opus 5.5 effort xhigh, rules
 `rules-wave13e.md`, watcher `agent_ctx.py --watch 165000`. If one CHECKPOINTs: a fresh agent in the same worktree
 with the same prompt, a new tag and the WHO line rewritten for that worktree (no isolation flag). After both merge:
