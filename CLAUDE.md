@@ -68,7 +68,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   tools/Rts.Bench -- mp [peers] [ticks] [mapSize] [aiSlots] [threads] [drop] [map=ID] [biome=X] [obs=N]` (exit 1 = desync; `obs=N` = N observers; (12a-1) `rejoin=TICK` = a client drops at TICK and rejoins, `late=N` = N observers join the running game;
   `map=` = on a map file; (10a-3) `save=TICK` = save at TICK, reload in a new session, compare). Map transfer by hand (env `RTS_MAP_UPLOAD_KBPS`): DEV_GUIDE "Multiplayer checks".
 - Saves & replays (folders `saves/`, `replays/`; every game is recorded; F5 quicksave, F6 quickload, Esc → Save Game):
-  `dotnet run --project src/Rts.Client -- --saves | --replays | --load FILE | --replay FILE [--seek TICK]`
+  `dotnet run --project src/Rts.Client -- --saves | --replays | --load FILE | --replay FILE [--seek TICK] [--replay-speed 0.5..64]`
   (`--save-at N` quicksaves at frame N, `--save-dialog` opens the save dialog; `--screenshot` runs write no replay unless `--write-replay`;
   autosave = `autosave_1..3` every 5 min of game time, `--autosave-every TICKS` forces/shortens it for tests).
   Headless replay check (exit 1 = desync): `dotnet run -c Release --project tools/Rts.Bench -- replay <file>`;

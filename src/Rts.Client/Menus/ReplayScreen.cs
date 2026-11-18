@@ -45,6 +45,7 @@ public sealed class ReplayScreen : IScreen
         _opt = opt;
         _seeker = new ReplaySeeker(player, session.Runner);
         player.StartCheckpoints(); // (E13) the shadow player fills the seek checkpoint ring on a worker
+        if (opt.ReplaySpeed > 0) _speed = Math.Max(0, Array.FindLastIndex(Speeds, x => x <= opt.ReplaySpeed));
         _s.Runner.Speed = Speeds[_speed];
         _s.MouseOverExtraUi = () => !_menu && (Ui.Hover(_panel) || _dragging);
         SetView(-1);

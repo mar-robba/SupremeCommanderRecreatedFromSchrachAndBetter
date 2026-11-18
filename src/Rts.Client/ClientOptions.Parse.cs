@@ -115,6 +115,7 @@ public sealed partial class ClientOptions
                 case "--load": o.LoadPath = Next(); screen = StartScreen.LoadFile; break;
                 case "--replay": o.ReplayPath = Next(); screen = StartScreen.ReplayFile; break;
                 case "--seek": o.SeekTick = int.Parse(Next()); break;
+                case "--replay-speed": o.ReplaySpeed = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--save-at": o.SaveAt = int.Parse(Next()); break;
                 case "--save-dialog": o.SaveDialog = o.PauseMenu = true; break;
                 case "--write-replay": o.WriteReplay = true; break;

@@ -129,13 +129,26 @@ Saves survive sim layout changes and blueprint edits; replays do not (they stay 
 - **Older saves** (state format 1, without a blueprint table): field layouts migrate the same way, but any blueprint
   change refuses them ("older save without a blueprint table").
 
-## Replays (`Replay.cs`, `ReplayPlayer.cs`)
+## Replays (`Replay.cs`, `ReplayPlayer.cs`, `ReplayCheckpoints.cs`)
 `SimRunner.Hooks = ReplayRecorder` stores the initial state (first tick), each tick's command list and a `StateHash`
 every 10 ticks (≈0.02 ms/tick). `ReplayPlayer` (as the runner's hooks or headless) re-simulates from the initial state
-with the recorded commands (incoming ones are ignored) and compares the hashes → `DesyncTick`; `SeekTo` backwards
-restores a compressed checkpoint (every 600 ticks) and re-simulates. A loaded save keeps recording into its replay, so
-a replay always covers the whole game. Headless check: `Rts.Bench -- replay <file>`; timings/sizes:
-`Rts.Bench -- savebench`.
+with the recorded commands (incoming ones are ignored) and compares the hashes → `DesyncTick`. A loaded save keeps
+recording into its replay, so a replay always covers the whole game. Headless check: `Rts.Bench -- replay <file>`;
+timings/sizes: `Rts.Bench -- savebench`.
+- **Seek checkpoints.** Without a ring (headless, bench) the player itself captures a compressed (Brotli fastest)
+  state every `CheckpointInterval` = 600 ticks while it plays, and `SeekTo` backwards restores the nearest one (or the
+  initial state) and re-simulates.
+- **The checkpoint ring (E13).** `ReplayPlayer.StartCheckpoints()` (the replay viewer calls it; `StopCheckpoints` /
+  `Dispose` ends it) starts `ReplayCheckpoints`: a shadow `ReplayPlayer` built from the same file data (its own world,
+  no shared mutable state; its `Par` calls run inline while the pool is busy, same chunks → same results) runs to the
+  end on a below-normal background thread and stores a compressed state every 100 ticks; the viewed player stops
+  capturing (`CheckpointInterval = 0`), so the thread that steps the viewed replay never captures. Memory budget
+  256 MB: over it every second checkpoint is dropped, oldest first, never the first or the newest (old parts get a
+  coarser spacing; a 40-minute 2-AI replay keeps all 239 in ~120 MB). `SeekTo` restores `Nearest(tick)` of the ring
+  when the target is behind, or more than `RestoreAhead` = 200 ticks ahead of, the current tick, then re-simulates
+  ≤ 99 ticks once the shadow has passed the target (before that: from the ring's newest checkpoint, or from the
+  player's own checkpoints / the initial state while the ring is empty).
+  Measured (Debug test build): backward seeks ≤ ~0.2 s on a 40-minute replay and on the rich sandbox world.
 
 ## Threading
 `SaveGame.Capture` only on the sim thread (a `SimRunner.Post` job; jobs also run while paused) or with the runner
@@ -152,8 +165,12 @@ stopped; `SaveGame.Encode` (compression) and file writes run on a background tas
   `DefaultSaveName`, `Overwrites`; unit-tested); `Rts.Client/Persistence/Toasts.cs`: the short "Game saved" notices
   at the top (`Show` from any thread, the save writers run on workers; `Draw` on the render thread).
 - **Replay viewer.** `GameSession` over `ReplayPlayer.Sim` with `GameContext.ReadOnly` (no order/build/enhancement UI,
-  commands ignored by the player anyway): play/pause, speed 0.5×–16×, timeline seek (`ReplaySeeker`: runner job
-  `SeekTo` + `ReplaceSimulation`), fog view per army or all, DESYNC banner, other-build warning.
+  commands ignored by the player anyway): play/pause, speed 0.5×–64× (`SimRunner` steps back to back when a tick
+  takes longer than the interval, so 32× / 64× run as fast as the sim allows; the status line shows the measured
+  `real ×R` = game seconds per wall second over ~0.5 s), timeline seek (`ReplaySeeker`: a runner job on the sim thread,
+  `SeekTo` + `ReplaceSimulation`; backward, or forward past a ring checkpoint more than 200 ticks ahead = one jump,
+  other forward seeks in 50-tick chunks the view follows), fog view per army or all, DESYNC banner, other-build
+  warning. The viewer starts the checkpoint ring when it opens. `--replay FILE [--seek TICK] [--replay-speed X]`.
 
 ## Autosave (`Rts.Client/Persistence/Autosave.cs`)
 Pure + `AutosaveTests`; wired in `InGameSaveUi.AutosaveStep` from `InGameScreen`'s Playing state. Every 3000 ticks of
@@ -170,4 +187,7 @@ interval, forces it on).
 - Migration: `SaveMigrationTests` (container versions), `SaveLayoutMigrationTests` (synthetic old/new types through a
   temporary rename), `SaveBlueprintMigrationTests` (reordered / removed / changed blueprints on the rich scenario),
   `SaveFixtureTests` (a real save written before a `Pathfinding` and blueprint change loads and plays 200 ticks).
+- Replays: `ReplayTests` (re-simulation to identical hashes, tampered command → desync, damaged files, a save keeps
+  its replay; (E13) the checkpoint ring: 10 random backward seeks equal a straight run, on a 300-tick 2-AI replay
+  (fast), the rich world (slow) and a 40-minute replay (slow, each seek ≤ 0.3 s)).
 - Client: `AutosaveTests`, the `SaveText` tests.
