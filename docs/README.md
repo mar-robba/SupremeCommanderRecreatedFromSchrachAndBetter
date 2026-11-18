@@ -49,6 +49,7 @@ Put each thing in exactly one place and link to it from elsewhere. Don't copy th
 | AI/balance experiments and their results | AI_TUNING.md |
 | A paper, talk, article, reference game/engine, tool or skill found outside the project (and the verdict on it) | `research/` (README.md for documents, EXTERNAL.md for code, tools, skills; its pages and files also into INDEX.md, PAPERS_INDEX.md or BAR_INDEX.md) |
 | Token cost of sessions and agents (automatic), purpose tags | `tokens/` (`ledger.py tag`, see tokens/README.org) |
+| The last recorded run of each test tier (result, wall time, value per line) | `test-runs/last.txt` (written by `tools/test/check.py --record`, DEV_GUIDE "Tests") |
 | A command or a hard rule every agent needs at all times | CLAUDE.md (keep it short) |
 
 What stays out of `docs/`: transient working notes, such as an agent's handoff note

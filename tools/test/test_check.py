@@ -91,6 +91,18 @@ class SummaryTests(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("merge: 1 pass, 1 fail, 1 n/a -- FAILED: soak"))
 
 
+class RunTests(unittest.TestCase):
+    def test_prio_first_and_failed_dependency_skips(self):
+        import tempfile
+        ts = [check.Task("big", ["true"], est=100), check.Task("rel", ["false"], prio=1, est=1),
+              check.Task("after", ["true"], deps=("rel",))]
+        with tempfile.TemporaryDirectory() as d:
+            check.run_tasks(ts, 1, 8, d, quiet=True)
+        big, rel, after = ts
+        self.assertLess(rel.start, big.start)
+        self.assertEqual((big.state, rel.state, after.state), ("pass", "fail", "skip"))
+
+
 class EvalTests(unittest.TestCase):
     @staticmethod
     def task(name, code, out):

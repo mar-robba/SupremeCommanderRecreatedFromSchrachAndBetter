@@ -37,10 +37,11 @@ TIERS = ("fast", "merge", "nightly")
 
 class Task:
     """One process. deps = task names that must pass first; group = tasks of one group never run together;
-    weight = cores it keeps busy; est = expected seconds (the longest start first)."""
+    weight = cores it keeps busy; est = expected seconds (the longest start first); prio = starts before any task of a
+    lower prio (the Release build that every bench line waits for)."""
 
-    def __init__(self, name, cmd, deps=(), group=None, weight=1, est=10, timeout=1800, env=None, outfile=None):
-        self.name, self.cmd, self.deps, self.group = name, cmd, tuple(deps), group
+    def __init__(self, name, cmd, deps=(), group=None, weight=1, est=10, timeout=1800, env=None, outfile=None, prio=0):
+        self.name, self.cmd, self.deps, self.group, self.prio = name, cmd, tuple(deps), group, prio
         self.weight, self.est, self.timeout, self.env, self.outfile = weight, est, timeout, env, outfile
         self.code, self.out, self.wall, self.state = None, "", 0.0, "wait"
 
@@ -317,7 +318,7 @@ def make_lines(tmp, base, ref):
     L = []
     build = [Task("build", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "Rts.slnx"], est=60, weight=8),
              Task("build-rel", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "-c", "Release",
-                                os.path.join("tools", "Rts.Bench")], deps=("build",), est=20, weight=8)]  # one build at a time
+                                os.path.join("tools", "Rts.Bench")], deps=("build",), est=20, weight=8, prio=1)]  # one build at a time
 
     def eval_build(ts):
         errs = sum(int(x) for t in ts for x in re.findall(r"Errori:\s+(\d+)", t.out))
@@ -478,11 +479,15 @@ def run_tasks(tasks, jobs, cores, logdir, quiet=False):
             if t.state == "wait" and any(byname[d].state in ("fail", "skip") for d in t.deps):
                 t.state, t.out = "skip", "skipped: a dependency failed"
         ready = sorted((t for t in tasks if t.state == "wait" and all(byname[d].state == "pass" for d in t.deps)),
-                       key=lambda t: -t.est)
+                       key=lambda t: (-t.prio, -t.est))
         busy = {t.group for t in running.values() if t.group}
         load = sum(t.weight for t in running.values())
+        held = 0  # the prio of a ready task that could not start: no lower-prio task overtakes it
         for t in ready:
+            if t.prio < held:
+                break
             if len(running) >= jobs or (running and load + t.weight > cores) or (t.group and t.group in busy):
+                held = max(held, t.prio)
                 continue
             path = os.path.join(logdir, re.sub(r"[^\w.-]", "_", t.name) + ".log")
             t.outfile = open(path, "w+")

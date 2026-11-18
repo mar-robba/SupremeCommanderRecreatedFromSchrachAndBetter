@@ -109,9 +109,12 @@ state: ROADMAP "NEXT STEPS".
    each reason and the doc diffs (`git diff main...<branch> -- docs/ARCHITECTURE.md docs/architecture`), and send the
    branch back when a doc no longer says what the code does or an `Arch:` reason hides a change the docs describe
    (owner, 2026-11-15). The merge commit runs the same check through the git hook, plus `arch.py check`. Then
-   `git merge --no-ff <branch>`, then build, both test projects (including
-   `SimulationIsDeterministicAcrossThreadCounts`, `SaveCoverageTests`, `PersistenceTests`) and a screenshot of the
-   feature. If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
+   `git merge --no-ff <branch>`, then run `python3 -I tools/test/check.py merge` (or `bash tools/agents/merge-check.sh
+   <log> [screenshot args]`, its wrapper: build, the three suites including `SimulationIsDeterministicAcrossThreadCounts`,
+   `SaveCoverageTests`, `PersistenceTests`, the soak matrix, replays, mp save, the coverage gate, `arch.py check`, the
+   reference hashes; ~5 min, a 20-30 line summary; DEV_GUIDE "Tests") and take a screenshot of the feature. At each
+   wave closing it also runs `check.py nightly --record` (30-60 min; a command, never a timer on the machine: owner
+   decision 2026-11-16). If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
    branch's worktree. It merges main into the branch there and resolves the conflicts. Then main merges the
    branch with no conflicts.
 7. **After the merge.** Copy the agent's report into [HISTORY.md](HISTORY.md) (its own section) and update ROADMAP

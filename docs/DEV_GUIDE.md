@@ -31,6 +31,36 @@ Things learned while building the project that are not about how a system works 
 - Run one class: `--filter "FullyQualifiedName~TransportTests"`. Several: `"FullyQualifiedName~A|FullyQualifiedName~B"`.
 - Test parallelization is off in the sim tests, because `Par.MaxThreads` is global.
 
+### Test tiers: `tools/test/check.py` (A4)
+`python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
+[--list] [--no-build] [--keep]` runs one tier and prints a 20-30 line summary: one row per line (PASS / FAIL / N/A,
+wall time, detail, the change against that tier's row of `docs/test-runs/last.txt`), exit 1 when a line fails.
+Logs of every process: `.claude/test-runs/<tier>-<time>/` (`--log DIR`); `--summary-file F` also writes the summary
+to F; `--record` rewrites the tier's rows of `last.txt` (commit it with the change that moved a number); `--only`
+takes line names or globs (`--only "soak,replay*"`; `build` always runs unless `--no-build`); `--list` prints the
+lines and their commands. It builds once (Debug + Release bench) and then runs up to `--jobs` (6) processes, never
+more cores of weight than the machine has, the net suite and the `mp` lines one at a time; the temp folder (replays,
+coverage json) is removed unless `--keep` or a line failed.
+
+| Tier | Lines | Wall (16 threads) | What it catches |
+|---|---|---|---|
+| `fast` | build, sim tests not marked `slow` (3 shards), client suite, reference match | ~1 min | compile errors, most logic regressions, a changed reference hash |
+| `merge` | build, sim suite (4 shards), client and net suites, reference match, bench `2000 300` hash, soak (16 AI matches × 1 and 4 threads: generated plains / lakes / highlands / archipelago / canyon 256 and 2 pack map files, UEF / Cybran mixes, 2p, 4p FFA, 2v2 with `teams=`, supremacy, annihilation, prebuilt, cap 250, fog none; `--invariants` and `--coverage`), replay of 2 soak games, `mp 3 600 256 1 0 save=300`, `scenario all` (N/A until (A2) is on main), `coverage standard --require`, `arch.py check`, `arch.py review <base>` | ~4-6 min | thread-count desyncs (1 vs 4 thread hashes), replay and save/load desyncs, crashes and invariant failures in varied games, a mechanic that stopped firing, stale docs, everything `fast` catches |
+| `nightly` | the merge lines (no net single run, no review) + the 96-game NvN matrix (AI_TUNING "Standard matrices": finished, lopsided stalled, win share per seat, mean end), fuzz 50 seeds, `mp` with `rejoin=` / `late=1` / `obs=1`, the net suite × 5 (a test that fails in any run is named "flaky"), `duelmatrix uef cybran`, `mapexport --pack` into a temp folder compared with `data/maps` (report only: the open "pack does not regenerate equal" item), perf (N/A until (A5)) | see `last.txt` | AI regressions (fewer finished games, stalls), rare crashes, flaky net tests, balance drift |
+
+- **The `slow` trait**: sim test methods that take >= 1 s carry `[Trait("Category", "slow")]`; `fast` runs
+  `--filter "Category!=slow"`. Mark a new test slow when it takes more than about a second.
+- **Known invariant failures** (testing.md "Known issues", list `KNOWN_INVARIANTS` in check.py: `overlap.ships`,
+  `unit.layer.cell`) are counted in the soak and fuzz details and never fail a line; fuzz fails only on a crash, a
+  save/load or replay hash mismatch or an invariant kind not in that list. Remove a kind from the list when its bug
+  is fixed.
+- **`coverage quick --require` cannot pass by design** (quick = the reference match only; many required keys need the
+  full matrix), so `merge` runs `coverage standard --require` (~70 s).
+- **Reference values** (`tools/test/reference.txt`): the reference match winner and hash and the bench hash. A module
+  that changes them on purpose re-baselines that file once, with the reason in its commit (ROADMAP2 section 8).
+- The pure parts (summary, deltas, line selection, parsers, shards) have unittests in `tools/test/test_check.py`
+  (`python3 -I -m unittest discover -s tools/test`), run by `CheckPyTests` in the sim suite.
+
 ## Shell quirks (zsh on this machine)
 
 - **Paths may contain spaces** (the repo was at `/run/media/marco/Volume D/RTS` until 2026-10-22, now `/run/media/marco/RTS`): always quote paths. With `xargs` use `-d '\n'`.
@@ -475,7 +505,8 @@ architecture/rendering.md). The images come from a CC0 library outside git and f
 | `Rts.Bench -- duel` / `duelmatrix` | Unit balance: equal-mass duels of two unit types on flat ground (real sim), and role x role grids of the surviving-mass share per faction pair, ~5 s per matrix on 16 threads (`Duel.cs`; method and BEFORE grids in [AI_TUNING.md](AI_TUNING.md) "Unit balance"). |
 | `Rts.Bench -- mp` | Headless lockstep self-test: host + clients over TCP loopback in one process (DEV_GUIDE "Multiplayer checks"). |
 | `tools/agents/dn.sh` | dotnet with the per-worktree build lock (above). |
-| `tools/agents/merge-check.sh` | Merge checks on main in one run: `bash tools/agents/merge-check.sh <log> [client screenshot args...]` = build, the three test suites, the reference AI match, the bench `2000 300` hash, one screenshot; read the short log after (WORKFLOW "Lifecycle of a wave" step 6). |
+| `tools/test/check.py` | The test tiers `fast` / `merge` / `nightly`: one command, a 20-30 line summary, exit 1 on a failed line ("Tests" above). |
+| `tools/agents/merge-check.sh` | Merge checks in one run, a wrapper of `check.py merge` in the checkout it lives in: `bash tools/agents/merge-check.sh <log> [client screenshot args...]` writes the merge summary to `<log>` and appends the screenshot's last lines; env `CHECK_ARGS` passes more `check.py` arguments (WORKFLOW "Lifecycle of a wave" step 6). |
 | `tools/agents/agent_ctx.py` | Exact context size of sub-agents, and a background alert with per-agent thresholds (WORKFLOW "Context limits and handoffs"). |
 | `tools/agents/handoffs.py` | Per purpose: attempts, CHECKPOINT hand-overs and "dead" attempts (read until the cap, no work) of agents and sub-agents (WORKFLOW "Fragmentation: does a small cap hurt the result?"). |
 | `tools/ai-lab/` | Hundreds of headless AI games in parallel, config sweeps, head-to-head stats ([AI_TUNING.md](AI_TUNING.md)). |
