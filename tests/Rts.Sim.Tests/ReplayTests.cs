@@ -55,6 +55,49 @@ public class ReplayTests
         Assert.True(player.DesyncTick < 0);
     }
 
+    /// <summary>(E13) Records <paramref name="ticks"/>, then seeks a checkpoint-ring player back 10 times (random targets)
+    /// and compares each state with a straight run; returns the slowest seek in ms.</summary>
+    private double SeekBackThroughTheRing(int ticks)
+    {
+        var (_, rec, info) = RecordRich(ticks);
+        var file = SaveGame.EncodeReplay(info, rec.Snapshot());
+        var rng = new Rts.Sim.Core.DetRandom(1234);
+        var targets = Enumerable.Range(0, 10).Select(_ => rng.Range(1, ticks)).ToArray();
+        var straight = SaveGame.OpenReplay(file, TestUtil.Db);
+        var expected = new Dictionary<int, ulong>();
+        foreach (int t in targets.Order()) { straight.SeekTo(t); expected[t] = straight.Sim.StateHash(); }
+
+        var player = SaveGame.OpenReplay(file, TestUtil.Db);
+        using var ring = player.StartCheckpoints();
+        Assert.True(ring.WaitDone(600_000));
+        Assert.Null(ring.Error);
+        bool full = ring.Count == (ticks - 1) / ReplayCheckpoints.DefaultInterval; // else thinned by the budget
+        Assert.True(ring.Count > 0 && ring.Count <= (ticks - 1) / ReplayCheckpoints.DefaultInterval);
+        _out.WriteLine($"ring: {ring.Count} checkpoints, {ring.Bytes / 1024} KB");
+        player.SeekTo(player.EndTick);
+        double worst = 0;
+        foreach (int t in targets)
+        {
+            if (t >= player.Tick) player.SeekTo(player.EndTick); // every seek goes backward
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            player.SeekTo(t);
+            worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds);
+            Assert.Equal(t, player.Tick);
+            if (full) Assert.True(t - ring.Nearest(t).Tick < ReplayCheckpoints.DefaultInterval);
+            Assert.Equal(expected[t], player.Sim.StateHash());
+        }
+        _out.WriteLine($"slowest backward seek {worst:F0} ms ({ticks} ticks)");
+        Assert.True(player.RunToEnd(), $"desync at tick {player.DesyncTick}");
+        return worst;
+    }
+
+    [Fact]
+    public void CheckpointRingSeeksBackToTheSameStateAsAStraightRun() => SeekBackThroughTheRing(700);
+
+    [Fact]
+    [Trait("Category", "slow")]
+    public void BackwardSeeksOnAFortyMinuteReplayAreInstant() => Assert.True(SeekBackThroughTheRing(24_000) <= 300);
+
     [Fact]
     public void TamperedCommandIsReportedAsDesync()
     {
