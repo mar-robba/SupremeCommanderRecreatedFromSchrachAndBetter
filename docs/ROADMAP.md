@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-17 21:00 — read this first in a new session)
+## ▶ NEXT STEPS (updated 2026-11-18 02:50 — read this first in a new session)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -77,14 +77,32 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-18 01:50, orchestrator session af4ab02f on Opus 5.5, `~/.claude`). The owner said "continua"
-(fresh window from about 01:45). **(A3) agent 3 finished; A3 merged 02:05 (f47b74f) and verified** (80fdc0b).
-**Running since 02:15: (A2) agent 1** (CTX-TAG `w13a2-af4a-r1`, prompt `.claude/prompts/13-A2-sent.md`, isolation
-worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05`; CHECKPOINT at 150k after 7 minutes, steps 1-2a, WIP b7126b6: its reading phase alone took 118k; **(A2) agent 2** `w13a2-af4a-r2`, prompt `13-A2-agent2-sent.md`, since 02:22) **∥ (A4) agent 1** (`w13a4-af4a-r1`, `13-A4-sent.md`, with a note
-on the 11 filed fuzz seeds; worktree `.claude/worktrees/agent-a46cde4e3b0464cbc`); both Opus 5.5 effort xhigh, rules
-`rules-wave13e.md`, watcher `agent_ctx.py --watch 165000`. If one CHECKPOINTs: a fresh agent in the same worktree
-with the same prompt, a new tag and the WHO line rewritten for that worktree (no isolation flag). After both merge:
-wave 13 is complete: LESSONS "Costi" and the nightly tier (A4) at the wave closing.
+**ON RESUME** (2026-11-18 02:50, orchestrator session af4ab02f on Opus 5.5, `~/.claude`; the owner asked for a
+handoff and a `/clear`: no new agent from this session). The owner said "continua" at 01:45 (a fresh window; by 02:46
+it had used 22.2 $, reset about 06:45).
+- **(A3) merged 02:05 (f47b74f) and verified** (80fdc0b: HISTORY report with the campaign table, two LESSONS entries,
+  fragmentation row, `purposes.json`). Tests on main 745 sim + 441 client + 50 net; reference values unchanged.
+- **(A2) scenario players, not finished**: isolation worktree `.claude/worktrees/agent-a2949cb5c8ae9ad05` (branch
+  `worktree-agent-a2949cb5c8ae9ad05`, clean, WIP 228b458). Agent 1 (`w13a2-af4a-r1`) CHECKPOINT at 150k after 7
+  minutes (steps 1-2a; **its reading phase alone took 118k**); agent 2 (`-r2`) CHECKPOINT at 161k after 13 minutes
+  (2b docs, `[NoSave]` on the moved static tables, 3a format + runner); agent 3 (`-r3`) CHECKPOINT at 157k after 12
+  minutes (3b first scenarios + `ScenarioTests` 16, step 4 bench `scenario` + client `--scenario`, step 5 started: 3
+  of 14 scenarios). **Next: (A2) agent 4**, prompt ready `.claude/prompts/13-A2-agent4.md` (fill `<TAG>` twice, e.g.
+  `w13a2-<session>-r4`; NO isolation flag; Opus 5.5 effort xhigh; description `[Scenari scriptati (A2)] agent 4:
+  library, finish`): 11+ scenarios, screenshots, finish; a fifth agent is likely. Not run since db4b05f: the three
+  suites, the reference checks.
+- **(A4) test tiers**: isolation worktree `.claude/worktrees/agent-a46cde4e3b0464cbc` (branch
+  `worktree-agent-a46cde4e3b0464cbc`). Agent 1 (`w13a4-af4a-r1`) CHECKPOINT at 165k after 21 minutes (steps 1-2:
+  `tools/test/check.py` fast 57 s / merge 3:45, bench `ai` options `map=` / `teams=` / `--replay`, `slow` trait on 36
+  sim tests; WIP 7a1cdec). **Agent 2** (`w13a4-af4a-r2`, prompt `13-A4-agent2-sent.md`) running since 02:30 (wrapper,
+  nightly run, NaN proof, docs, finish); at 02:46 it was waiting on its own nightly run.
+- Prompts already sent: `13-A2-sent.md`, `13-A2-agent2-sent.md`, `13-A2-agent3-sent.md`, `13-A4-sent.md`,
+  `13-A4-agent2-sent.md` (models for the next ones: tag, WHO line for the existing worktree, orchestrator's notes).
+- **Merging** (WORKFLOW "Lifecycle of a wave" steps 6-7, and the 2026-11-17 13:10 block below): once A4 is on main the
+  merge gate is `check.py merge` (its docs); the second of A2 / A4 to merge runs `git merge main` in its worktree first
+  (A4's `scenario all` line is a placeholder until A2 is on main). Fragmentation rows to write: the agent lines above.
+  After both: wave 13 is complete: LESSONS "Costi" and the nightly tier (A4) at the wave closing.
+- Watcher: `agent_ctx.py --watch 165000` was running for this session's agents; stopped at the handoff.
 
 **ON RESUME** (2026-11-17 21:00, orchestrator session 307ece46 on Opus 5.5). The owner: "giudica la sessione del fat
 boy come conclusa, e continua con la roadmap". The Fatboy session is closed and merged (20a4668; HISTORY "Owner
