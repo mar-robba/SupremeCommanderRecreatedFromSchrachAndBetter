@@ -337,6 +337,8 @@ def make_lines(tmp, base, ref):
     def eval_ref(ts):
         w, h = winner_line(ts[0].out), bench_hash(ts[0].out)
         ok = ts[0].code == 0 and w == ref["ai_winner"] and h == ref["ai_hash"]
+        if w is None or h is None:
+            return "fail", f"exit {ts[0].code}, no " + ("WINNER line" if w is None else "hash"), str(h)
         return ("pass" if ok else "fail"), f"{w} {h}" + ("" if ok else f" (ref {ref['ai_hash']})"), str(h)
     L.append(Line("reference match", TIERS, [Task("ref", bench("ai", "30", "256", "42", "hard,normal"), deps=("build-rel",), weight=4, est=5)], eval_ref))
 
