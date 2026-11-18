@@ -505,6 +505,24 @@ e ogni scopo.
   Lezione: un valore che un'opzione o un tema può cambiare non si congela in una costante né si calcola una volta
   sola: si legge da una sorgente unica, e si tiene l'originale da cui ricalcolarlo.
 
+** Lo strumento di prova con regole sue
+- Errore: (A3) ~DebugSpawn~ (il comando del sandbox e dei test) metteva le strutture dove le celle erano libere, non
+  dove si potevano costruire: una fabbrica navale su acqua bassa costruiva sottomarini su celle che i sottomarini non
+  possono usare, e il fuzz lo segnalava come un errore della simulazione. Lo stesso doppione resta in
+  ~SandboxSystem~: ~CanPlaceIgnoringDeposits~ guarda solo se c'è acqua, ~CanPlace~ guarda la profondità.
+- Soluzione: ~DebugSpawn~ usa la regola di costruzione vera (~NavalRules.CellBuildable~, senza quella dei giacimenti)
+  e salta i punti che l'unità non può occupare (f52c8f6); il doppione del sandbox è aperto. Lezione: uno strumento
+  che crea stato "a mano" usa le stesse regole del gioco, tolta solo quella che deve togliere; se ne ha di sue,
+  produce stati che il gioco non può raggiungere e i controlli trovano falsi errori.
+
+** Il caso zero
+- Errore: (A3) ~NavGraph.Rebuild~ allocava i suoi array solo quando il numero di regioni cresceva, quindi un grafo
+  con zero regioni (nessuna cella adatta a quello strato e a quella taglia) lanciava un'eccezione: nessuna partita
+  normale ci arrivava, il fuzz sì (seme 8).
+- Soluzione: una guardia di una riga e il test ~PathOnALayerWithNoRegionDoesNotCrash~ (a0c9eaf). Lezione: una
+  struttura che cresce "quando serve" si prova anche vuota; il fuzz trova i casi limite che le partite dell'IA non
+  toccano mai.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

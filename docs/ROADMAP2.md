@@ -99,7 +99,7 @@ Lanes: **S** = sim lane (sim, tools, data, net), **C** = client lane. "Needs" = 
 | U2 Reference sheet, fidelity tool ✅ 2026-11-17 (201ce68) | S | S | `docs/balance/` table of FAF 3810 numbers, `fidelity.py` drift per unit, `BalanceSheetTests` (cost bands, dominated units) | — |
 | A1 Mechanic coverage and gate ✅ 2026-11-17 (9609a9e) | M | S | Every headless match prints which commands, orders, abilities and blueprints did real work; a gate fails when a required one never fires; `BlueprintFieldUseTests` (already added by E14, 2026-11-17) | E14 |
 | V1 HDR frame pipeline ✅ 2026-11-17 (b15dc0f) | M | C | Render targets, tone mapping, bloom, grading, render scale; shader split; the first 1080p numbers | E14 |
-| A3 Fuzz player and invariants | M | S | A player sending random valid and invalid commands of every type; an invariant checker for fuzz, soak and AI matches | A1 |
+| A3 Fuzz player and invariants ✅ 2026-11-18 (f47b74f) | M | S | A player sending random valid and invalid commands of every type; an invariant checker for fuzz, soak and AI matches | A1 |
 | A2 Scenario players | M | S | One scenario file = a sim regression test, a bench check and a screenshot scene | A1 |
 | A4 Test tiers | S | S | `tools/test/check.py fast | merge | nightly`: the merge checks done by hand today become one command | A1, A3 (placeholders allowed) |
 | I5 Look of the interface ✅ 2026-11-17 (abec97e) | M | C | One font, sharp text at every scale, one panel style, UEF and Cybran skins, colour-blind-safe team colours, layouts proven at four resolutions | V1 (shader files) |

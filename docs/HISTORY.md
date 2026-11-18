@@ -2178,6 +2178,66 @@ match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `200
 reference values unchanged; screenshot `--demo --select commander --faction cybran` correct (Cybran skin, top bar,
 SDF text). `arch.py review`: client, input-ui, rendering, sandbox, docs changed in each.
 
+### (A3) Fuzz player and sim invariants — report (merged 2026-11-18, f47b74f)
+Three agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k): agent 1 `FuzzPlayer`, `SimInvariants` and a
+first `fuzz` mode (steps 1-3), CHECKPOINT at 155k after 15 minutes; agent 2 the first crash fixed by
+`CommandValidation`, the hash checks, the bench modes, `FuzzTests` and campaign 1, CHECKPOINT at 158k after 19
+minutes; agent 3 campaigns 2-4, two fixes and the finish, 156k (109 calls, 18 minutes). 1,290 lines added in src /
+tests / tools.
+
+**What works.** `Testing/FuzzPlayer*.cs` (`DetRandom` only) sends the 31 command kinds in three modes: plausible
+(own units, legal targets, for long games), invalid (wrong army, dead / stale / future handles, off-map points,
+orders a unit cannot do, unbuildable blueprints, queue indices out of range) and mixed; `HeadlessPeer.IssueRandom`
+uses it. `Testing/SimInvariants*.cs`: `Check` is read-only and off by default: finite numbers (positions,
+velocities, health, resources, projectiles), units inside the map and on a cell their layer allows (or airborne /
+carried), health and storage in range, no handle pointing at a reused slot, bounded queues, hull overlap of ships and
+structures, the fog snapshot leaking nothing an army never saw, stuck movers listed (not failed); two expected
+failures that never fail a run: `fog.wreck` (the known leak, until M7) and `overlap.ships.edge`. `FuzzPlayer.Run`:
+invariants every 50 ticks, two save → load hash checks (equal, and still equal 300 ticks later), the replay
+re-simulated to the same hash at the end. `Systems/CommandValidation.cs`: `CommandSystem.Run` drops a malformed
+command whole (undefined enums, non-finite floats, null arrays, future handles; orders.md "Command validation"); the
+UI and AI never send one, so no normal game changes. `DebugSpawn` (cheat tool) clamps to the map, spaces units by
+radius and skips spots the unit could not take or be built on. **Try it:** `dotnet run -c Release --project
+tools/Rts.Bench -- fuzz 3 3000` (exit 1 = crash, broken invariant or hash mismatch, with a replay in
+`/tmp/rts-fuzz/`); `... -- fuzz replay FILE [--trace UNIT[@TICK]]`; `... -- ai 30 256 42 hard,normal --invariants`.
+**Tests:** `FuzzTests` (9, of which 5 regressions: undefined enum, non-finite numbers, future handle, DebugSpawn
+spots, NavGraph with 0 regions); `UpgradeTests.EveryTechBlueprintSpawnsCompleteThroughDebugSpawn` now spawns ships on
+deep water. **Shared files:** `CommandSystem.cs` (the validation line, DebugSpawn), `NavGraph.cs` (a one-line
+guard), `HeadlessPeer.cs`, `AiMatch.cs` (3 lines), the bench `Program.cs` dispatch, CLAUDE.md (the fuzz entry).
+
+| Check | Before (main) | After |
+|---|---|---|
+| AI match `ai 30 256 42 hard,normal` | Player (Hard) 16:01, 61AE673CA9D40932 | same game, same hash; `--invariants`: 192 checks, 0 failed |
+| Bench `2000 300` | 8D1F3FF9B803937D | same |
+| Bench `2000 300` avg tick, mean of 6 runs (invariants off) | 2.29 ms | 2.25 ms (noise about ±10 %) |
+| Tests sim / client / net | 736 / 441 / 50 | 745 / 441 / 50 |
+
+**Fuzz campaigns** (20 seeds × 3000 ticks, mixed mode; no save/load or replay mismatch in any):
+
+| Run | Clean | Crash | Stopped on an invariant | Fixed after it |
+|---|---|---|---|---|
+| 1 (agent 2) | 3 | 0 | 17 | DebugSpawn stacking and off-map spawns |
+| 2 | 4 | 0 | 16 | naval structures spawned on shallow water (f52c8f6) |
+| 3 | 8 | 1 | 11 | NavGraph crash (a0c9eaf); ships stacked at the map edge made the expected failure `overlap.ships.edge` |
+| 4 | 9 | 0 | 11 | none: all 11 filed below |
+
+**Known issues, follow-ups** (filed; reproduce with `fuzz <seed> 3000`, the replays in `/tmp/rts-fuzz/` do not
+survive a reboot): `overlap.ships` on seeds 1, 4, 6, 7, 13, 16, 17, 19 (ship separation does not part ships blocked
+by the shore or by each other); `unit.layer.cell` on seeds 8 and 15 (a ship on a cell that is not deep water) and 20
+(an amphibious UEF commander on a steep cell). The 1 % perf budget is "no difference measurable": run-to-run noise
+is about ±10 %. **Design errors found:** (1) `NavGraph.Rebuild` allocated its arrays only when the region count grew,
+so a graph of 0 regions threw (fuzz seed 8; a0c9eaf; LESSONS "Il caso zero"); (2) `DebugSpawn` placed structures by
+occupancy, not by the build rule (f52c8f6); the same split stays open in `SandboxSystem`: `CanPlaceIgnoringDeposits`
+checks for a water surface, `CanPlace` checks depth (LESSONS "Lo strumento di prova con regole sue"); (3) ship
+separation fights the clamp to the map and blocked cells, so ships stack: open. **Handoff review** (agent 3): agent
+2's note was accurate and enough; its guess that the overlaps came from DebugSpawn stacking was half right: those
+went, the stacking at the shore and the map edge stayed.
+
+**Merge checks on main (orchestrator, f47b74f):** build 0 errors; 745 sim + 441 client + 50 net tests green; AI
+match "WINNER: Player (Hard) after 16:01", hash 61AE673CA9D40932, and bench `2000 300` hash 8D1F3FF9B803937D, the
+reference values unchanged; screenshot `--demo` correct (the demo armies spawned by DebugSpawn, evenly spaced).
+`arch.py review`: core, multiplayer, orders, testing, tools with docs changed, pathing with an `Arch:` line.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
