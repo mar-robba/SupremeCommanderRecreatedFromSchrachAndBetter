@@ -7,6 +7,7 @@ using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Strategic;
 using Rts.Sim.Systems;
+using Rts.Sim.Scenario;
 
 namespace Rts.Client.Sandbox;
 

@@ -3,9 +3,10 @@ using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.World;
 
-namespace Rts.Client.Sandbox;
+namespace Rts.Sim.Scenario;
 
-/// <summary>What the console parser needs to know about the game (read-only, filled by the client).</summary>
+/// <summary>What the console grammar needs to know about the game (read-only; filled by the client console or the
+/// scenario runner).</summary>
 public sealed class ConsoleContext
 {
     public required BlueprintDb Db;
@@ -18,7 +19,8 @@ public sealed class ConsoleContext
     public SandboxGroupFile? Groups;
 }
 
-/// <summary>A parsed sandbox console command. Pure data: the client turns it into sim commands / UI changes.</summary>
+/// <summary>A parsed console / scenario line. Pure data: the client console or the scenario runner turns it into sim
+/// commands (client-only actions such as the camera are defined in the client).</summary>
 public abstract record ConsoleAction;
 
 /// <summary>Spawn Count units of a blueprint for Army. At null = at the next map click. Site = construction sites.</summary>
@@ -31,9 +33,6 @@ public sealed record NukeAction(Vector2? At, bool Instant = false) : ConsoleActi
 /// <summary>Cheat switch for Army (-1 = all armies). On null = flip.</summary>
 public sealed record ToggleAction(SandboxToggle Toggle, int Army, bool? On) : ConsoleAction;
 
-/// <summary>Fog of war on/off (On = fog enabled); null = flip.</summary>
-public sealed record FogAction(bool? On) : ConsoleAction;
-
 /// <summary>AI control of Army (-1 = every army except the local one); Difficulty null = keep.</summary>
 public sealed record AiAction(int Army, bool On, AiDifficulty? Difficulty) : ConsoleAction;
 
@@ -43,30 +42,11 @@ public sealed record UnitActionAction(SandboxUnitAction Action, float Amount = 0
 /// <summary>Remove every unit within Radius of At; null = the next click.</summary>
 public sealed record ClearAction(float Radius, Vector2? At) : ConsoleAction;
 
-/// <summary>Game speed multiplier (0.125..8).</summary>
-public sealed record SpeedAction(float Speed) : ConsoleAction;
-
-/// <summary>Pause on/off; null = flip.</summary>
-public sealed record PauseAction(bool? On) : ConsoleAction;
-
 /// <summary>Victory/defeat end of the game on/off.</summary>
 public sealed record VictoryAction(bool On) : ConsoleAction;
 
-/// <summary>Move the camera to a ground point, optionally setting its distance.</summary>
-public sealed record CameraAction(Vector2 At, float? Distance) : ConsoleAction;
-
 /// <summary>Scripts: wait this many frames before the next line.</summary>
 public sealed record WaitAction(int Frames) : ConsoleAction;
-
-public sealed record HelpAction : ConsoleAction;
-
-/// <summary>Sandbox panel visible on/off; null = flip. Tab: "units" / "groups" / "tools" opens that tab.</summary>
-public sealed record PanelAction(bool? On, string? Tab = null) : ConsoleAction;
-/// <summary>Show / hide the console (null = toggle). Opened from a script it stays unfocused.</summary>
-public sealed record ShowConsoleAction(bool? On) : ConsoleAction;
-
-/// <summary>Clear the console log.</summary>
-public sealed record ClearLogAction : ConsoleAction;
 
 /// <summary>Result of parsing one console line: exactly one of Action/Error is non-null, except for an empty
 /// (or comment) line where both are null.</summary>

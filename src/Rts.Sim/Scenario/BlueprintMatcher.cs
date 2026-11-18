@@ -1,6 +1,6 @@
 using Rts.Sim.Data;
 
-namespace Rts.Client.Sandbox;
+namespace Rts.Sim.Scenario;
 
 /// <summary>
 /// Fuzzy lookup of a unit blueprint from what the player typed (case-insensitive). Rank, best first:

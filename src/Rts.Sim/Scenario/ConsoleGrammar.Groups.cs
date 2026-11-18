@@ -1,17 +1,15 @@
 using System.Numerics;
 
-namespace Rts.Client.Sandbox;
+namespace Rts.Sim.Scenario;
 
 /// <summary>Place a ready-made group (data/sandbox/groups.json) for Army in Faction's units (null = the army's
 /// faction); At null = the next map click; Mirror = the same group for an enemy army ahead, facing back.</summary>
 public sealed record GroupAction(string GroupId, string? Faction, int Army, Vector2? At, bool Mirror) : ConsoleAction;
 
-/// <summary>Print the group ids by section.</summary>
-public sealed record GroupsListAction : ConsoleAction;
 
-public static partial class SandboxConsoleParser
+public static partial class ConsoleGrammar
 {
-    private static ParseResult ParseGroup(Cmd c, List<string> a, ConsoleContext ctx)
+    private static ParseResult ParseGroup(Verb c, List<string> a, ConsoleContext ctx)
     {
         if (a.Count == 0) return Fail("group: missing group id (type groups for the list)");
         var g = ctx.Groups?.Find(a[0]);
@@ -53,14 +51,6 @@ public static partial class SandboxConsoleParser
             }
         }
         return ParseResult.Ok(new GroupAction(g.Id, faction, army, at, mirror));
-    }
-
-    private static readonly string[] PanelWords = ["on", "off", "units", "groups", "tools"];
-
-    private static ParseResult ParsePanel(Cmd c, List<string> a, ConsoleContext ctx)
-    {
-        if (a.Count == 1 && a[0] is "units" or "groups" or "tools") return ParseResult.Ok(new PanelAction(true, a[0]));
-        return ParseOptionalOnOff(c, a, on => new PanelAction(on));
     }
 
     /// <summary>Group ids starting with the typed text (completion of <c>group</c>'s first word).</summary>
