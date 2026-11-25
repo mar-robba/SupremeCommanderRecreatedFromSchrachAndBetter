@@ -57,7 +57,7 @@ public sealed partial class AiTransport
         {
             if (!W.IsEnemy(_b.Army, a) || W.Armies[a].Defeated || starts.Length == 0) continue;
             var p = starts[a % starts.Length];
-            float d = Vector2.DistanceSquared(p, _b.BasePos);
+            float d = DMath.DistanceSquared(p, _b.BasePos);
             if (d >= best || !EnemyIslandHasStructures(p, a)) continue;
             int cc = LandComp(p, 8);
             if (cc < 0 || cc == _homeComp) continue;
@@ -69,14 +69,14 @@ public sealed partial class AiTransport
             for (int k = 0; k < structs.Count; k++)
             {
                 var ks = structs[k];
-                float d = Vector2.DistanceSquared(ks.Pos, _b.BasePos);
+                float d = DMath.DistanceSquared(ks.Pos, _b.BasePos);
                 if (d >= best) continue;
                 int cc = LandComp(ks.Pos, 6);
                 if (cc < 0 || cc == _homeComp) continue;
                 best = d; pos = ks.Pos; comp = cc;
             }
         }
-        bool changed = comp != _targetComp || Vector2.DistanceSquared(pos, TargetPos) > 100f;
+        bool changed = comp != _targetComp || DMath.DistanceSquared(pos, TargetPos) > 100f;
         _hasTarget = comp >= 0;
         _targetComp = comp;
         TargetPos = pos;
@@ -93,7 +93,7 @@ public sealed partial class AiTransport
         if (_b.Perception.Staleness(V, start) > 3000) return true;
         var structs = _b.Perception.Structures;
         for (int k = 0; k < structs.Count; k++)
-            if (structs[k].Army == army && Vector2.DistanceSquared(structs[k].Pos, start) < 80f * 80f) return true;
+            if (structs[k].Army == army && DMath.DistanceSquared(structs[k].Pos, start) < 80f * 80f) return true;
         return false;
     }
 
@@ -121,44 +121,44 @@ public sealed partial class AiTransport
             {
                 var p = W.Terrain.Clamp(TargetPos + DMath.Dir(d * DMath.TwoPi / 16) * r, 4f);
                 var q = _b.FindStandable(p, MotionLayer.Land);
-                if (Vector2.DistanceSquared(p, q) > 12f * 12f || LandComp(q, 2) != _targetComp) continue;
+                if (DMath.DistanceSquared(p, q) > 12f * 12f || LandComp(q, 2) != _targetComp) continue;
                 float score = V.ThreatAt(q, 20f) * 2f + V.AirThreatAt(q, 24f) * 1.5f + RouteAirThreat(_b.Rally, q)
-                    + Vector2.Distance(q, _b.BasePos) * 0.2f + r * 0.3f;
-                float dt = Vector2.Distance(q, TargetPos);
+                    + DMath.Distance(q, _b.BasePos) * 0.2f + r * 0.3f;
+                float dt = DMath.Distance(q, TargetPos);
                 if (dt < defR) score += 150f + (defR - dt) * 4f;
                 float near2 = 35f * 35f;
                 for (int k = 0; k < structs.Count; k++)
                 {
-                    float d2 = Vector2.DistanceSquared(structs[k].Pos, q);
+                    float d2 = DMath.DistanceSquared(structs[k].Pos, q);
                     if (d2 < near2) near2 = d2;
                 }
                 score += (35f - MathF.Sqrt(near2)) * 6f;
-                score += Cfg.DropCommanderAvoid * MathF.Max(0, 60f * s - Vector2.Distance(q, cmd));
+                score += Cfg.DropCommanderAvoid * MathF.Max(0, 60f * s - DMath.Distance(q, cmd));
                 foreach (var bad in _badLz)
-                    if (Vector2.DistanceSquared(bad.pos, q) < 25f * 25f) score += 2000f;
+                    if (DMath.DistanceSquared(bad.pos, q) < 25f * 25f) score += 2000f;
                 if (score >= best) continue;
                 best = score;
                 bestP = q;
             }
         }
         if (best == float.MaxValue) { _hasLz = false; return; }
-        bool moved = !_hasLz || Vector2.DistanceSquared(bestP, Lz) > 10f * 10f;
+        bool moved = !_hasLz || DMath.DistanceSquared(bestP, Lz) > 10f * 10f;
         _hasLz = true;
         if (moved)
         {
             Lz = bestP;
             var toLz = Lz - _b.Rally;
-            var dir = toLz.LengthSquared() > 1f ? Vector2.Normalize(toLz) : _b.EnemyDir;
+            var dir = DMath.LengthSquared(toLz) > 1f ? DMath.Normalize(toLz) : _b.EnemyDir;
             var bc = _b.FindStandable(_b.Rally + dir * 8f, MotionLayer.Land);
             Beacon = LandComp(bc, 2) == _homeComp ? bc : _b.Rally;
-            if (_b.Tracing) _b.Trace($"drop: LZ ({Lz.X:F0},{Lz.Y:F0}) score {best:F0} commander {Vector2.Distance(Lz, cmd):F0} away, beacon ({Beacon.X:F0},{Beacon.Y:F0})");
+            if (_b.Tracing) _b.Trace($"drop: LZ ({Lz.X:F0},{Lz.Y:F0}) score {best:F0} commander {DMath.Distance(Lz, cmd):F0} away, beacon ({Beacon.X:F0},{Beacon.Y:F0})");
         }
     }
 
     /// <summary>Known anti-air (ships, AA, fighters) along the straight flight from a to b.</summary>
     private float RouteAirThreat(Vector2 a, Vector2 b)
     {
-        float len = Vector2.Distance(a, b);
+        float len = DMath.Distance(a, b);
         int n = Math.Clamp((int)(len / 24f), 1, 16);
         float t = 0;
         for (int k = 1; k < n; k++) t += V.AirThreatAt(DMath.Lerp(a, b, k / (float)n), 12f);
@@ -227,7 +227,7 @@ public sealed partial class AiTransport
         {
             _nextObjectiveTick = W.Tick + 100;
             var obj = ChooseLandedObjective(centroid);
-            if (Vector2.DistanceSquared(obj, Objective) > 8f * 8f) { Objective = obj; newObjective = true; }
+            if (DMath.DistanceSquared(obj, Objective) > 8f * 8f) { Objective = obj; newObjective = true; }
         }
         _tmp2.Clear();
         foreach (int i in Landed)
@@ -256,8 +256,8 @@ public sealed partial class AiTransport
             var bp = db[ks.Bp];
             float value = bp.Has(UnitCategory.Factory) ? 60f : bp.Has(UnitCategory.MassExtractor) ? mexValue
                 : bp.Has(UnitCategory.PowerGenerator) ? 30f : bp.Weapons.Length > 0 ? 25f : 10f;
-            float score = value - Vector2.Distance(from, ks.Pos) * 0.25f
-                - Cfg.DropCommanderAvoid * MathF.Max(0, 40f - Vector2.Distance(ks.Pos, cmd));
+            float score = value - DMath.Distance(from, ks.Pos) * 0.25f
+                - Cfg.DropCommanderAvoid * MathF.Max(0, 40f - DMath.Distance(ks.Pos, cmd));
             if (score <= best) continue;
             int half = (int)MathF.Ceiling(MathF.Max(bp.FootprintX, bp.FootprintZ) * 0.5f) + 3;
             if (LandComp(ks.Pos, half) != _targetComp) continue;

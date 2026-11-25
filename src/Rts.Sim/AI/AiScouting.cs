@@ -37,10 +37,10 @@ public sealed class AiScouting
         foreach (var es in _b.EnemyStarts) _points.Add((es, 4f));
         foreach (var d in W.Terrain.Deposits)
         {
-            if (Vector2.Distance(d.Pos, _b.BasePos) < 40f) continue;
+            if (DMath.Distance(d.Pos, _b.BasePos) < 40f) continue;
             bool merged = false;
             for (int k = 0; k < _points.Count; k++)
-                if (Vector2.DistanceSquared(_points[k].pos, d.Pos) < 20f * 20f) { merged = true; break; }
+                if (DMath.DistanceSquared(_points[k].pos, d.Pos) < 20f * 20f) { merged = true; break; }
             if (!merged) _points.Add((d.Pos, 1.5f));
         }
         _points.Add((new Vector2(W.Terrain.Width * 0.5f, W.Terrain.Height * 0.5f), 1f));
@@ -107,7 +107,7 @@ public sealed class AiScouting
             if (stale < 300) continue; // seen in the last 30 s
             float danger = air ? V.AirThreatAt(p, 20f) : V.ThreatAt(p, 12f);
             if (danger > (air ? 150f : 400f)) continue;
-            float score = weight * stale / (1f + Vector2.Distance(pos, p) / 80f);
+            float score = weight * stale / (1f + DMath.Distance(pos, p) / 80f);
             if (score <= bestScore) continue;
             if (!air && !_b.CanReachNear(bp.Movement.Layer, bp.Radius, pos, p, 2f)) continue;
             best = k;
@@ -117,7 +117,7 @@ public sealed class AiScouting
         {
             // Everything is fresh: circle near the enemy side (air) / wait at the rally (land).
             if (air) _b.Cmd.Order(i, Order.PatrolTo(W.Terrain.Clamp(_b.EnemyStarts.Count > 0 ? _b.EnemyStarts[0] : _b.Rally, 4f)));
-            else if (Vector2.Distance(pos, _b.Rally) > 12f) _b.Cmd.Order(i, Order.MoveTo(_b.Rally));
+            else if (DMath.Distance(pos, _b.Rally) > 12f) _b.Cmd.Order(i, Order.MoveTo(_b.Rally));
             info.HoldUntil = W.Tick + 100;
             return;
         }

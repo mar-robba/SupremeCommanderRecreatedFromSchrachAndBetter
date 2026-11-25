@@ -24,7 +24,7 @@ public sealed partial class HostSession : NetSession, ITurnSink
     private int _monitorTicks;
     private readonly Dictionary<int, ulong> _loaded = new();
     private readonly Dictionary<int, ulong> _hostHashes = new();
-    private readonly Dictionary<int, List<(int turn, ulong hash)>> _peerHashes = new();
+    private readonly Dictionary<int, List<(int turn, ulong hash, ulong[]? parts)>> _peerHashes = new();
     /// <summary>Game name shown in LAN listings.</summary>
     public string GameName;
 
@@ -146,6 +146,7 @@ public sealed partial class HostSession : NetSession, ITurnSink
             _loaded.Clear();
             _hostHashes.Clear();
             _peerHashes.Clear();
+            _hostParts.Clear(); // (E12) HostSession.Desync.cs
             Phase = NetPhase.Loading;
             Broadcast(start.ToFrame());
             Raise(new GameStartingEvent(Game));
@@ -211,8 +212,9 @@ public sealed partial class HostSession : NetSession, ITurnSink
                 case MsgType.Hash:
                     if (Game != null && Game.Start.TurnIndexOf(c.PlayerId) is int ht)
                     {
-                        if (ht >= 0) OnPeerHash(ht, r.Count(int.MaxValue), r.Raw<ulong>());
-                        else CheckObserverHash(c, r.Count(int.MaxValue), r.Raw<ulong>()); // (10a-2)
+                        var (tick, hash, parts) = ReadHash(r); // (E12) parts = sub-hashes of a desync dump tick
+                        if (ht >= 0) OnPeerHash(ht, tick, hash, parts);
+                        else CheckObserverHash(c, tick, hash, parts); // (10a-2)
                     }
                     break;
                 case MsgType.DropVote: // (10a-2) HostSession.Observers.cs
@@ -433,38 +435,41 @@ public sealed partial class HostSession : NetSession, ITurnSink
                 if (c.PlayerId > 0 && c.PlayerId != int.MaxValue && !StatelessTurns(c)) c.Send(frame);
     }
 
-    void ITurnSink.SendHash(int tick, ulong hash)
+    void ITurnSink.SendHash(int tick, ulong hash, ulong[]? parts)
     {
         lock (Gate)
         {
             _hostHashes[tick] = hash;
+            if (parts != null) _hostParts[tick] = parts;
             if (_peerHashes.Remove(tick, out var list))
-                foreach (var (turn, h) in list) Compare(turn, tick, h, hash);
+                foreach (var (turn, h, p) in list) Compare(turn, tick, h, hash, p, parts);
             // Keep ~2 minutes of history (late peers report old ticks).
             if (_hostHashes.Count > 1200) _hostHashes.Remove(_hostHashes.Keys.Min());
         }
     }
 
-    private void OnPeerHash(int turn, int tick, ulong hash)
+    private void OnPeerHash(int turn, int tick, ulong hash, ulong[]? parts)
     {
         if (turn < 0) return;
-        if (_hostHashes.TryGetValue(tick, out var mine)) Compare(turn, tick, hash, mine);
+        if (_hostHashes.TryGetValue(tick, out var mine)) Compare(turn, tick, hash, mine, parts, _hostParts.GetValueOrDefault(tick));
         else
         {
             if (!_peerHashes.TryGetValue(tick, out var list)) _peerHashes[tick] = list = new();
-            list.Add((turn, hash));
+            list.Add((turn, hash, parts));
         }
     }
 
-    private void Compare(int turn, int tick, ulong theirs, ulong mine)
+    private void Compare(int turn, int tick, ulong theirs, ulong mine, ulong[]? theirParts, ulong[]? myParts)
     {
-        if (theirs == mine) return;
         var g = Game!;
+        if (theirParts != null && myParts != null) ReportSystems(g, turn, tick, theirs != mine, theirParts, myParts); // (E12)
+        if (theirs == mine) return;
         string detail = $"{g.NameOfTurn(turn)} differs from the host at tick {tick}";
         if (!g.MarkDesync(tick, detail)) return;
-        Broadcast(Msg.Build(MsgType.Desync, w => { w.VarU((ulong)tick); w.Str(detail); }));
+        int dump = ScheduleHostDump(g); // (E12) every peer dumps its state there (HostSession.Desync.cs)
+        Broadcast(DesyncFrame(tick, detail, dump, ""));
         Raise(new DesyncEvent(tick, detail));
-        SystemChatAll($"DESYNC at tick {tick}: {detail}. The replays were saved.");
+        SystemChatAll($"DESYNC at tick {tick}: {detail}. The replays were saved; state dumps at tick {dump}.");
     }
 
     internal override void RequestSpeed(NetGame game, float speed, bool paused)

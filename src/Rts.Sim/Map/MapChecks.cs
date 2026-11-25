@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Sim.Data;
 using Rts.Sim.World;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Map;
 
@@ -55,10 +56,10 @@ public static class MapChecks
             int bad = 0;
             for (int z = (int)(sp.Y - StartAreaRadius); z <= (int)(sp.Y + StartAreaRadius); z++)
             for (int x = (int)(sp.X - StartAreaRadius); x <= (int)(sp.X + StartAreaRadius); x++)
-                if (Vector2.Distance(new Vector2(x + 0.5f, z + 0.5f), sp) <= StartAreaRadius && (t.PassAt(x, z) & PassFlags.Land) == 0) bad++;
+                if (DMath.Distance(new Vector2(x + 0.5f, z + 0.5f), sp) <= StartAreaRadius && (t.PassAt(x, z) & PassFlags.Land) == 0) bad++;
             if (bad > 0) errors.Add($"start {sp.X:0},{sp.Y:0}: {bad} cells of the start area are not buildable land");
-            int mass = t.Deposits.Count(d => d.Type == DepositType.Mass && Vector2.Distance(d.Pos, sp) < 20f);
-            int hyd = t.Deposits.Count(d => d.Type == DepositType.Hydrocarbon && Vector2.Distance(d.Pos, sp) < 25f);
+            int mass = t.Deposits.Count(d => d.Type == DepositType.Mass && DMath.Distance(d.Pos, sp) < 20f);
+            int hyd = t.Deposits.Count(d => d.Type == DepositType.Hydrocarbon && DMath.Distance(d.Pos, sp) < 25f);
             if (mass < 4) errors.Add($"start {sp.X:0},{sp.Y:0}: {mass} base mass deposits (needs 4)");
             if (hyd < 1) errors.Add($"start {sp.X:0},{sp.Y:0}: no hydrocarbon near the base");
         }

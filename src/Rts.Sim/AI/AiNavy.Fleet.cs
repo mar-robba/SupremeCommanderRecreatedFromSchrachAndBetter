@@ -84,7 +84,7 @@ public sealed partial class AiNavy
             case AiGroupState.Assemble: Assemble(homeThreat); break;
             case AiGroupState.Attack: Attack(homeThreat); break;
             case AiGroupState.Retreat:
-                if (Fleet.Count == 0 || Vector2.Distance(_fleetCentroid, Home) < 25f || W.Tick - _fleetStateTick > 900) Disband();
+                if (Fleet.Count == 0 || DMath.Distance(_fleetCentroid, Home) < 25f || W.Tick - _fleetStateTick > 900) Disband();
                 break;
         }
     }
@@ -112,7 +112,7 @@ public sealed partial class AiNavy
                 st = 50f;
             }
             if (!naval || st <= 0) continue;
-            if (Vector2.DistanceSquared(p, Home) > r2 && Vector2.DistanceSquared(p, _b.BasePos) > r2) continue;
+            if (DMath.DistanceSquared(p, Home) > r2 && DMath.DistanceSquared(p, _b.BasePos) > r2) continue;
             total += st;
             sum += p * st;
         }
@@ -130,7 +130,7 @@ public sealed partial class AiNavy
         foreach (int i in _reserve)
         {
             ref var info = ref _b.Info(i);
-            if (u.Orders[i].IsEmpty && info.HoldUntil <= W.Tick && Vector2.DistanceSquared(u.Pos[i], Home) > 18f * 18f)
+            if (u.Orders[i].IsEmpty && info.HoldUntil <= W.Tick && DMath.DistanceSquared(u.Pos[i], Home) > 18f * 18f)
             {
                 _tmpN.Add(i);
                 info.HoldUntil = W.Tick + 100;
@@ -172,7 +172,7 @@ public sealed partial class AiNavy
         var u = W.Units;
         if (Fleet.Count == 0) { SetState(AiGroupState.Assemble); return; }
         // Home coast attacked and the reserve can't hold it: come back.
-        if (homeThreat > _reserveStrength + 50f && Vector2.Distance(_fleetCentroid, Home) > 60f) { Retreat("recalled"); return; }
+        if (homeThreat > _reserveStrength + 50f && DMath.Distance(_fleetCentroid, Home) > 60f) { Retreat("recalled"); return; }
         if (_fleetStrength < Cfg.FleetRetreatShare * _fleetInitial && V.ThreatAt(_fleetCentroid, 30f) > _fleetStrength) { Retreat("beaten"); return; }
         // Reinforcements in batches of 3.
         if (_reserve.Count >= 3 && homeThreat <= 0)
@@ -188,7 +188,7 @@ public sealed partial class AiNavy
             _nextObjectiveTick = W.Tick + 100;
             if (!ChooseObjective(_fleetCentroid, _fleetStrength, out var goal, out var th, out _goalThreat)) { Retreat("no objective"); return; }
             FleetTarget = th;
-            if (Vector2.Distance(goal, FleetGoal) > 10f)
+            if (DMath.Distance(goal, FleetGoal) > 10f)
             {
                 FleetGoal = goal;
                 _b.Cmd.Order(Fleet, Order.AttackMoveTo(FleetGoal));
@@ -200,7 +200,7 @@ public sealed partial class AiNavy
         // Stuck (blocked channel, unreachable goal): give the goal up for a while.
         if (W.Tick - _checkTick > 600)
         {
-            if (Vector2.Distance(_fleetCentroid, _checkPos) < 10f && Vector2.Distance(_fleetCentroid, FleetGoal) > 30f)
+            if (DMath.Distance(_fleetCentroid, _checkPos) < 10f && DMath.Distance(_fleetCentroid, FleetGoal) > 30f)
             {
                 _badGoals.Add((FleetGoal, W.Tick + 1500));
                 _nextObjectiveTick = W.Tick;
@@ -249,7 +249,7 @@ public sealed partial class AiNavy
         for (int k = _badGoals.Count - 1; k >= 0; k--)
         {
             if (_badGoals[k].until <= W.Tick) { _badGoals.RemoveAt(k); continue; }
-            if (Vector2.DistanceSquared(_badGoals[k].pos, p) < 20f * 20f) return true;
+            if (DMath.DistanceSquared(_badGoals[k].pos, p) < 20f * 20f) return true;
         }
         return false;
     }
@@ -302,7 +302,7 @@ public sealed partial class AiNavy
             var bp = W.BpOf(e);
             if (!Naval.NavalMotion.IsNaval(bp)) continue;
             var p = u.Pos[e];
-            float d = Vector2.DistanceSquared(p, from);
+            float d = DMath.DistanceSquared(p, from);
             if (d >= best || g.ComponentOfCell(grid.CellOf(p)) != comp || BadGoal(p)) continue;
             best = d;
             goal = p;
@@ -325,7 +325,7 @@ public sealed partial class AiNavy
             float value = bp.Has(UnitCategory.Factory) ? (bp.Has(UnitCategory.Naval) ? 200f : 60f)
                 : bp.Has(UnitCategory.MassExtractor) ? 50f : bp.Has(UnitCategory.PowerGenerator) ? 30f
                 : bp.Weapons.Length > 0 ? 25f : 10f;
-            float score = value - Vector2.Distance(from, ks.Pos) * 0.25f;
+            float score = value - DMath.Distance(from, ks.Pos) * 0.25f;
             // Insert into the fixed-size top list (sorted by score, descending).
             int at = nc;
             while (at > 0 && _candScore[at - 1] < score) at--;
@@ -344,7 +344,7 @@ public sealed partial class AiNavy
             if (cell < 0) continue;
             var wp = grid.CenterOf(cell);
             float reach = bp.Has(UnitCategory.Naval) ? MathF.Max(sbpHalf(bp) + 12f, shore) : shore + sbpHalf(bp);
-            if (Vector2.DistanceSquared(wp, ks.Pos) > reach * reach || BadGoal(wp)) continue;
+            if (DMath.DistanceSquared(wp, ks.Pos) > reach * reach || BadGoal(wp)) continue;
             float t = V.ThreatAt(wp, 20f);
             if (t > strength * 1.5f + 1f) continue;
             goal = wp;
@@ -361,7 +361,7 @@ public sealed partial class AiNavy
             int cell = g.NearestCellInComponent(es, comp);
             if (cell < 0) continue;
             var wp = grid.CenterOf(cell);
-            if (Vector2.Distance(wp, es) > shore + 40f || BadGoal(wp)) continue;
+            if (DMath.Distance(wp, es) > shore + 40f || BadGoal(wp)) continue;
             goal = wp;
             threat = V.ThreatAt(wp, 20f);
             return true;

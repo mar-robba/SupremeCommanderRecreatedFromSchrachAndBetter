@@ -170,7 +170,7 @@ public sealed partial class SimInvariants
         var q = u.Orders[i];
         bool moving = !q.IsEmpty && q.Current.Type is Orders.OrderType.Move && w.BpOf(i).IsMobile;
         if (!moving) { _progress.Remove(i); return; }
-        if (!_progress.TryGetValue(i, out var pr) || pr.gen != u.Gen[i] || Vector2.DistanceSquared(pr.pos, u.Pos[i]) > 4f)
+        if (!_progress.TryGetValue(i, out var pr) || pr.gen != u.Gen[i] || DMath.DistanceSquared(pr.pos, u.Pos[i]) > 4f)
         {
             _progress[i] = (u.Gen[i], u.Pos[i], w.Tick);
             return;

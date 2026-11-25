@@ -101,7 +101,7 @@ public static class MapProps
             {
                 var c = copies[k] = k == 0 ? p : sym.Rotate(p, k);
                 ok = Fits(t, c, kind, radius, clear) && Spaced(hash, hw, result, c, kind, radius);
-                for (int j = 0; j < k && ok; j++) ok = Vector2.DistanceSquared(copies[j], c) > 4f * radius * radius + 1f;
+                for (int j = 0; j < k && ok; j++) ok = DMath.DistanceSquared(copies[j], c) > 4f * radius * radius + 1f;
             }
             if (!ok) continue;
             for (int k = 0; k < N; k++)
@@ -130,11 +130,11 @@ public static class MapProps
             if (t.GetHeight(q) < t.WaterLevel + 0.4f) return false;
         }
         foreach (var sp in t.StartPositions)
-            if (Vector2.DistanceSquared(sp, c) < clear * clear) return false;
+            if (DMath.DistanceSquared(sp, c) < clear * clear) return false;
         foreach (var d in t.Deposits)
         {
             float keep = (d.Type == DepositType.Mass ? 3.5f : 5f) + radius;
-            if (Vector2.DistanceSquared(d.Pos, c) < keep * keep) return false;
+            if (DMath.DistanceSquared(d.Pos, c) < keep * keep) return false;
         }
         return true;
     }
@@ -152,7 +152,7 @@ public static class MapProps
             {
                 var o = placed[idx];
                 float min = kind == PropKind.Tree && o.Kind == PropKind.Tree ? TreeSpacing : radius + o.Radius + 0.3f;
-                if (Vector2.DistanceSquared(o.Pos, c) < min * min) return false;
+                if (DMath.DistanceSquared(o.Pos, c) < min * min) return false;
             }
         }
         return true;

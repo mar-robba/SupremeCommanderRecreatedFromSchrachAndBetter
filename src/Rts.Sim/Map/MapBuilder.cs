@@ -111,7 +111,7 @@ internal sealed partial class MapBuilder
     private float DistToNearestStart(Vector2 p)
     {
         float best = float.MaxValue;
-        foreach (var sp in _starts) best = MathF.Min(best, Vector2.DistanceSquared(sp, p));
+        foreach (var sp in _starts) best = MathF.Min(best, DMath.DistanceSquared(sp, p));
         return MathF.Sqrt(best);
     }
 

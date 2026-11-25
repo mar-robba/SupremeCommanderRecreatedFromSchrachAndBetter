@@ -149,9 +149,9 @@ internal sealed class CombatState
             if (_prevGen[i] == u.Gen[i])
             {
                 var pv = _prevVel[i];
-                if (pv.LengthSquared() > 0.25f && v.LengthSquared() > 0.25f)
+                if (DMath.LengthSquared(pv) > 0.25f && DMath.LengthSquared(v) > 0.25f)
                 {
-                    float raw = DMath.Atan2(pv.X * v.Y - pv.Y * v.X, Vector2.Dot(pv, v)) / SimWorld.Dt;
+                    float raw = DMath.Atan2(pv.X * v.Y - pv.Y * v.X, DMath.Dot(pv, v)) / SimWorld.Dt;
                     float max = MathF.Max(0.1f, w.Blueprints[u.Bp[i]].Movement.TurnRate * DMath.Deg2Rad * 1.25f);
                     omega = Math.Clamp(0.5f * (raw + Omega[i]), -max, max);
                 }

@@ -28,7 +28,7 @@ public static partial class MovementSystem
         if (mv.HasGoal)
         {
             var to = mv.Goal - pos;
-            float d = to.Length();
+            float d = DMath.Length(to);
             float arrive = MathF.Max(mv.ArriveRadius, 0.5f);
             if (d <= arrive) Arrive(ref mv);
             else
@@ -37,11 +37,11 @@ public static partial class MovementSystem
                 // Brake so that we stop at the goal (v² = 2·a·d), and fly nose first: slow while turning.
                 desired = MathF.Min(maxSpeed, MathF.Sqrt(2f * mb.Acceleration * MathF.Max(0f, d - arrive * 0.5f)) + 0.5f);
                 heading = DMath.RotateTowards(heading, DMath.HeadingOf(to), mb.TurnRate * DMath.Deg2Rad * dt);
-                float align = Vector2.Dot(DMath.Dir(heading), dir);
+                float align = DMath.Dot(DMath.Dir(heading), dir);
                 desired *= Math.Clamp(0.3f + 0.7f * align, 0.3f, 1f);
             }
         }
-        else if (mv.Velocity.LengthSquared() > 1e-4f) dir = Vector2.Normalize(mv.Velocity);
+        else if (DMath.LengthSquared(mv.Velocity) > 1e-4f) dir = DMath.Normalize(mv.Velocity);
 
         float speed = mv.Speed;
         float dv = mb.Acceleration * dt;

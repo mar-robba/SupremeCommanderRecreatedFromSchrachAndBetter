@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.World;
 
@@ -102,7 +103,7 @@ public sealed class SpatialGrid
             for (int e = _cellStart[c]; e < _cellStart[c + 1]; e++)
             {
                 int i = _entries[e];
-                if (Vector2.DistanceSquared(units.Pos[i], center) <= r2) results.Add(i);
+                if (DMath.DistanceSquared(units.Pos[i], center) <= r2) results.Add(i);
             }
         }
     }

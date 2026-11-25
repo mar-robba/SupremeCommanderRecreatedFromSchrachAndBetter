@@ -26,9 +26,11 @@ public enum MsgType : byte
     Go = 9,
     /// <summary>Both: varu turn player, varu tick, block commands (<see cref="Lockstep.TurnCodec"/>).</summary>
     Turn = 10,
-    /// <summary>C→H: varu tick, u64 StateHash.</summary>
+    /// <summary>C→H: varu tick, u64 StateHash, varu n, n × u64 per-system sub-hashes (E12: n = 0 except at a desync
+    /// dump tick, <see cref="Rts.Sim.Core.StateHashParts"/>).</summary>
     Hash = 11,
-    /// <summary>H→C: varu tick, str detail.</summary>
+    /// <summary>H→C: varu desync tick, str detail, varu dump tick (E12: every peer dumps its state there), str differing
+    /// systems ("" until the host compared the dump tick's sub-hashes; sent again then).</summary>
     Desync = 12,
     /// <summary>H→C: varu turn player, varu last tick, u8 <see cref="Rts.Sim.Orders.DropAction"/>, str reason.</summary>
     Drop = 13,
@@ -89,7 +91,7 @@ public enum MsgType : byte
 /// <summary>Builds message frames.</summary>
 public static class Msg
 {
-    public const uint ProtocolVersion = 7; // 2: LobbyOptions.Game (game options); 3 (8b-3): map files + biome, map transfer; 4 (10a-1): software DMath (other sim results); 5 (10a-2): observers, drop votes, lobby pings, resign; 6 (10a-3): multiplayer save/load (save orders, load lobby, save transfer); 7 (12a-1): reconnect and late join (Rejoin*, grace drops)
+    public const uint ProtocolVersion = 8; // 2: LobbyOptions.Game (game options); 3 (8b-3): map files + biome, map transfer; 4 (10a-1): software DMath (other sim results); 5 (10a-2): observers, drop votes, lobby pings, resign; 6 (10a-3): multiplayer save/load (save orders, load lobby, save transfer); 7 (12a-1): reconnect and late join (Rejoin*, grace drops); 8 (E12): sub-hashes in Hash, dump tick + systems in Desync
 
     [ThreadStatic] private static ByteWriter? _w;
 

@@ -318,14 +318,14 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     // ------------------------------------------------------------------ per-unit paths
 
     /// <summary>Goal drift tolerated before a path is recomputed (lets units follow slowly moving goals).</summary>
-    public static float GoalTolerance(Vector2 pos, Vector2 goal) => MathF.Max(1.5f, 0.2f * Vector2.Distance(pos, goal));
+    public static float GoalTolerance(Vector2 pos, Vector2 goal) => MathF.Max(1.5f, 0.2f * DMath.Distance(pos, goal));
 
     /// <summary>True if the unit's stored path was computed for (approximately) its current goal.</summary>
     public bool HasValidPath(in MoveState mv, Vector2 pos)
     {
         if (mv.PathId < 0) return false;
         float tol = GoalTolerance(pos, mv.Goal);
-        return Vector2.DistanceSquared(mv.Goal, mv.PathGoal) <= tol * tol;
+        return DMath.DistanceSquared(mv.Goal, mv.PathGoal) <= tol * tol;
     }
 
     /// <summary>The unit's current path points (empty if none). Valid until the next PathSystem run.</summary>
@@ -344,7 +344,7 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
         int n = _count[unit];
         int k = Math.Min(mv.PathIndex, n - 1);
         float adv = MathF.Max(1.0f, mv.Speed * 0.6f);
-        while (k < n - 1 && Vector2.DistanceSquared(pos, pts[k]) <= adv * adv) k++;
+        while (k < n - 1 && DMath.DistanceSquared(pos, pts[k]) <= adv * adv) k++;
         if (k < n - 1 && ((_w.Tick + unit) & 3) == 0)
         {
             var bp = _w.BpOf(unit);
@@ -359,11 +359,11 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     /// <summary>Remaining travel distance along the path (straight distance to the goal without a path).</summary>
     public float RemainingDistance(int unit, in MoveState mv, Vector2 pos)
     {
-        if (!HasValidPath(mv, pos)) return Vector2.Distance(pos, mv.Goal);
+        if (!HasValidPath(mv, pos)) return DMath.Distance(pos, mv.Goal);
         int n = _count[unit];
         int k = Math.Min(mv.PathIndex, n - 1);
-        float d = Vector2.Distance(pos, _pts[unit][k]) + _suffix[unit][k];
-        if (mv.PathPartial) d += Vector2.Distance(_pts[unit][n - 1], mv.Goal);
+        float d = DMath.Distance(pos, _pts[unit][k]) + _suffix[unit][k];
+        if (mv.PathPartial) d += DMath.Distance(_pts[unit][n - 1], mv.Goal);
         return d;
     }
 
@@ -385,9 +385,9 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
         else Array.Copy(res.Points, pts, n);
         var suf = _suffix[unit];
         suf[n - 1] = 0;
-        for (int k = n - 2; k >= 0; k--) suf[k] = suf[k + 1] + Vector2.Distance(pts[k], pts[k + 1]);
+        for (int k = n - 2; k >= 0; k--) suf[k] = suf[k + 1] + DMath.Distance(pts[k], pts[k + 1]);
         _count[unit] = n;
-        if (Vector2.DistanceSquared(mv.PathGoal, goal) > 1f) mv.StuckRepaths = 0;
+        if (DMath.DistanceSquared(mv.PathGoal, goal) > 1f) mv.StuckRepaths = 0;
         mv.PathId = unit;
         mv.PathIndex = 0;
         mv.PathGoal = goal;

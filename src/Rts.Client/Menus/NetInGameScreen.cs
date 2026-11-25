@@ -153,6 +153,13 @@ public sealed partial class NetInGameScreen : IScreen
                     _banner = $"DESYNC at tick {d.Tick}: the replay was saved in replays/ ({d.Detail})";
                     Toasts.Show($"Desync at tick {d.Tick}", error: true);
                     break;
+                case DesyncSystemsEvent ds: // (E12) the host compared the sub-hashes of the dump tick
+                    _banner = $"{_banner} | differing at tick {ds.Tick}: {ds.Systems}";
+                    break;
+                case DesyncDumpEvent dd: // (E12) the state dump for Rts.Bench -- desync a b
+                    _banner = $"{_banner} | state dump: {Path.GetFileName(dd.Path)}";
+                    Console.WriteLine($"desync state dump written: {dd.Path}");
+                    break;
                 case SpeedChangedEvent sc:
                     string who = string.IsNullOrEmpty(sc.By) ? "" : sc.By + ": ";
                     if (sc.Paused != _lastPaused) Toasts.Show(sc.Paused ? $"{who}game paused" : $"{who}game resumed");

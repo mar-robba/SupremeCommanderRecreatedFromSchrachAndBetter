@@ -31,7 +31,7 @@ public sealed partial class AiMilitary
             var bp = W.BpOf(i);
             if (bp.Weapons.Length == 0 || bp.HasAny(UnitCategory.IndirectFire | UnitCategory.Artillery)) continue;
             if ((AiPerception.TargetsOf(bp) & LayerMask.Land) == 0) continue;
-            float d = Vector2.Distance(u.Pos[i], g.Target);
+            float d = DMath.Distance(u.Pos[i], g.Target);
             if (d < dFront) { dFront = d; front = i; }
         }
         if (front < 0) return;
@@ -48,7 +48,7 @@ public sealed partial class AiMilitary
             var q = u.Orders[i];
             bool holding = q.IsEmpty || (q.Current.Type == OrderType.AttackMove && !u.Move[i].HasGoal);
             if (!holding) continue;
-            float d = Vector2.Distance(u.Pos[i], g.Target);
+            float d = DMath.Distance(u.Pos[i], g.Target);
             // Long-range members stopped far behind the front come up; AdvanceStep 0 = only that (front stays).
             if (d > dFront + 25f) { if (W.BpOf(i).HasAny(UnitCategory.IndirectFire | UnitCategory.Artillery)) _tmp2.Add(i); }
             else if (Cfg.AdvanceStep > 0) _tmp.Add(i);

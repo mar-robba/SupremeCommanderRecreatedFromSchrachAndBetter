@@ -75,14 +75,14 @@ public static class Ballistics
     /// </summary>
     public static Vector3 LeadStraight(Vector3 muzzle, Vector3 target, Vector2 targetVel, float omega, float speed, out float time)
     {
-        float t = Vector3.Distance(target, muzzle) / speed;
+        float t = DMath.Distance(target, muzzle) / speed;
         var aim = target;
         var p0 = new Vector2(target.X, target.Z);
         for (int it = 0; it < 3; it++)
         {
             var p = PredictPosition(p0, targetVel, omega, MathF.Min(t, 6f));
             aim = new Vector3(p.X, target.Y, p.Y);
-            t = Vector3.Distance(aim, muzzle) / speed;
+            t = DMath.Distance(aim, muzzle) / speed;
         }
         time = t;
         return aim;
@@ -95,11 +95,11 @@ public static class Ballistics
     {
         var d = b - a;
         var f = a - c;
-        float cc = Vector3.Dot(f, f) - r * r;
+        float cc = DMath.Dot(f, f) - r * r;
         if (cc <= 0) return 0;
-        float aa = Vector3.Dot(d, d);
+        float aa = DMath.Dot(d, d);
         if (aa < 1e-9f) return -1;
-        float bb = 2f * Vector3.Dot(f, d);
+        float bb = 2f * DMath.Dot(f, d);
         float disc = bb * bb - 4f * aa * cc;
         if (disc < 0) return -1;
         float t = (-bb - MathF.Sqrt(disc)) / (2f * aa);
@@ -110,29 +110,29 @@ public static class Ballistics
     public static float ClosestParam(Vector3 a, Vector3 b, Vector3 c)
     {
         var d = b - a;
-        float aa = Vector3.Dot(d, d);
+        float aa = DMath.Dot(d, d);
         if (aa < 1e-9f) return 0;
-        float t = Vector3.Dot(c - a, d) / aa;
+        float t = DMath.Dot(c - a, d) / aa;
         return t < 0 ? 0 : t > 1 ? 1 : t;
     }
 
     /// <summary>Rotates velocity toward the direction <paramref name="toTarget"/> by at most maxAngle radians, keeping speed.</summary>
     public static Vector3 Steer(Vector3 vel, Vector3 toTarget, float cosMax, float sinMax)
     {
-        float speed = vel.Length();
-        float dl = toTarget.Length();
+        float speed = DMath.Length(vel);
+        float dl = DMath.Length(toTarget);
         if (speed < 1e-4f || dl < 1e-4f) return vel;
         var cur = vel / speed;
         var des = toTarget / dl;
-        float cos = Vector3.Dot(cur, des);
+        float cos = DMath.Dot(cur, des);
         if (cos >= cosMax) return des * speed;
         var perp = des - cur * cos;
-        float pl = perp.Length();
+        float pl = DMath.Length(perp);
         if (pl < 1e-5f)
         {
             // Target exactly behind: turn upward (deterministic choice).
             perp = Vector3.UnitY - cur * cur.Y;
-            pl = perp.Length();
+            pl = DMath.Length(perp);
             if (pl < 1e-5f) { perp = Vector3.UnitX; pl = 1f; }
         }
         perp /= pl;

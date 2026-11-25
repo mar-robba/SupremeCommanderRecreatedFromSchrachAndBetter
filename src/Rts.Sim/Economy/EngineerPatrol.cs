@@ -79,7 +79,7 @@ public static class EngineerPatrol
             var props = w.Props;
             if (!props.IsActive(o.Spawned)) return false;
             int p = o.Spawned.Index;
-            if (Vector2.Distance(u.Pos[i], props.Pos[p]) - props.Radius[p] > leash) return false;
+            if (DMath.Distance(u.Pos[i], props.Pos[p]) - props.Radius[p] > leash) return false;
             var r = ConstructionSystem.ReclaimProp(w, i, bp, p);
             if (r == ConstructionSystem.PropReclaim.Done) return false;
             if (r == ConstructionSystem.PropReclaim.Moving && !fresh && Unreachable(w, i, props.Pos[p])) { o.BlueprintIndex = w.Tick + UnreachableCooldownTicks; return false; }
@@ -93,7 +93,7 @@ public static class EngineerPatrol
         var tbp = w.BpOf(ti);
         var mode = u.IsComplete(ti) ? BuilderMode.Repair : BuilderMode.Build; // repairing a site finishes it
         if (mode == BuilderMode.Repair && u.Health[ti] >= Combat.Veterancy.MaxHealth(w, ti)) return false;
-        if (Vector2.Distance(u.Pos[i], u.Pos[ti]) - ConstructionSystem.HalfSize(tbp) > leash) return false;
+        if (DMath.Distance(u.Pos[i], u.Pos[ti]) - ConstructionSystem.HalfSize(tbp) > leash) return false;
         if (!ConstructionSystem.MoveIntoRange(w, i, ConstructionSystem.BuildRange(bp, tbp), u.Pos[ti]))
         {
             if (!fresh && Unreachable(w, i, u.Pos[ti])) { o.BlueprintIndex = w.Tick + UnreachableCooldownTicks; return false; }
@@ -125,7 +125,7 @@ public static class EngineerPatrol
         {
             if (j == i || !u.IsActive(j) || (u.Flags[j] & UnitFlags.Carried) != 0 || !w.IsAlly(army, u.Army[j])) continue;
             var jbp = w.BpOf(j);
-            float d = Vector2.Distance(pos, u.Pos[j]) - ConstructionSystem.HalfSize(jbp);
+            float d = DMath.Distance(pos, u.Pos[j]) - ConstructionSystem.HalfSize(jbp);
             if (d > scan) continue;
             if (u.IsComplete(j))
             {

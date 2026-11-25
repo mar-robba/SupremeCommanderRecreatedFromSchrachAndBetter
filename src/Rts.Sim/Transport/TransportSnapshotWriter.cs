@@ -72,7 +72,7 @@ internal static class TransportSnapshotWriter
             for (int f = 0; f < s.FerryCount; f++)
             {
                 ref var fv = ref s.Ferries[f];
-                if (fv.Army != army || Vector3.DistanceSquared(fv.Pickup, pick) > 1f || Vector3.DistanceSquared(fv.Drop, drop) > 1f) continue;
+                if (fv.Army != army || DMath.DistanceSquared(fv.Pickup, pick) > 1f || DMath.DistanceSquared(fv.Drop, drop) > 1f) continue;
                 fv.Transports++;
                 merged = true;
                 break;

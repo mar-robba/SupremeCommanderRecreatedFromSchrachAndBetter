@@ -10,6 +10,7 @@ src/Rts.Client/ClientOptions.Scenes.cs: ClientOptions
 src/Rts.Client/ClientOptions.cs: StartScreen{Game MainMenu Setup Settings Saves Replays LoadFile ReplayFile Multiplayer}, ClientOptions -- Which client state the app starts in.
 src/Rts.Client/ColorUtil.cs: ColorUtil
 src/Rts.Client/CrashLog.cs: CrashLog -- Crash log:
+src/Rts.Client/CrossOsVerify.cs: CrossOsVerify -- (E12) Headless cross-OS checks from the packaged game, no window and no raylib call (so they run on a machine or under Wine without a GPU):
 src/Rts.Client/CybranScene.cs: CybranScene -- --scene cybran[:land|:air|:naval|:structures1|:structures2|:structures3|:experimental]:
 src/Rts.Client/DeathScene.cs: DeathScene -- --scene deaths[:air|:naval|:structures|:big|:acu|:warp][:N]:
 src/Rts.Client/ExperimentalScene.cs: ExperimentalScene -- --scene experimental[:mavor|:fog]:

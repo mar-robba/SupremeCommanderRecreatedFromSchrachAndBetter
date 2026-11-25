@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Sim.Data;
 using Rts.Sim.World;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Systems;
 
@@ -33,7 +34,7 @@ public static class IdleAirEngage
             if (!u.IsActive(t)) continue;
             var tp = u.Pos[t.Index];
             float leash = Leash(w, u.Bp[i], wi);
-            if (Vector2.DistanceSquared(home, tp) > leash * leash) continue;
+            if (DMath.DistanceSquared(home, tp) > leash * leash) continue;
             if (!mv.IdleChase) { mv.IdleChase = true; mv.IdleHome = home; }
             OrderSystem.SetGoal(ref mv, tp, OrderSystem.ArriveRadius(bp));
             return true;

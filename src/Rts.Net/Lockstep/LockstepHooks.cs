@@ -9,8 +9,9 @@ public interface ITurnSink
 {
     /// <summary>The local player's turn for <paramref name="tick"/> (sim thread; must not block).</summary>
     void SendTurn(int turnPlayer, int tick, byte[] payload);
-    /// <summary>The local StateHash after <paramref name="tick"/> (sim thread; must not block).</summary>
-    void SendHash(int tick, ulong hash);
+    /// <summary>The local StateHash after <paramref name="tick"/> (sim thread; must not block). (E12) <paramref name="parts"/> =
+    /// the per-system sub-hashes (<see cref="Rts.Sim.Core.StateHashParts"/>), only at a desync dump tick, else null.</summary>
+    void SendHash(int tick, ulong hash, ulong[]? parts);
     /// <summary>(10a-2) The local player stopped playing after <paramref name="lastTick"/> (sim thread, after its turns up to it were sent).</summary>
     void SendResign(int lastTick) { }
 }
@@ -32,7 +33,8 @@ public interface ITurnSink
 ///   relays the turns up to it before the drop message, so no peer has simulated past it). (12a-1) A player who comes
 ///   back (<see cref="Return"/>) is needed again from the tick the host announced, where a
 ///   <see cref="PlayerReturnedCommand"/> is added; both commands go at that player's place in the tick's list.</item>
-/// <item>Every <see cref="HashInterval"/> ticks the StateHash goes to the sink (desync detection by the host).</item>
+/// <item>Every <see cref="HashInterval"/> ticks the StateHash goes to the sink (desync detection by the host); (E12) at a
+///   scheduled desync dump tick also the per-system sub-hashes, after <see cref="DumpDue"/> (LockstepHooks.Desync.cs).</item>
 /// </list>
 /// Threads: Hold/BeforeStep/AfterStep on the sim thread; AddTurn/Drop/Start on network threads (locked).
 /// </summary>
@@ -264,7 +266,9 @@ public sealed partial class LockstepHooks : ITickHooks
         Stepped?.Invoke(sim); // (12a-1) catch-up speed, rejoin progress
         if (t % HashInterval != 0) return;
         ulong h = sim.StateHash();
-        _sink.SendHash(t, h);
+        ulong[]? parts = TakeDump(t) ? Rts.Sim.Core.StateHashParts.Compute(sim) : null; // (E12) LockstepHooks.Desync.cs
+        if (parts != null) DumpDue?.Invoke(sim, t, parts);
+        _sink.SendHash(t, h, parts);
         HashComputed?.Invoke(t, h);
     }
 

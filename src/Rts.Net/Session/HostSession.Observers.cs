@@ -122,16 +122,19 @@ public sealed partial class HostSession
         _lastTurnAt = Enumerable.Repeat(Stopwatch.GetTimestamp(), g.TurnPlayers).ToArray();
     }
 
-    private void CheckObserverHash(NetConnection c, int tick, ulong hash)
+    private void CheckObserverHash(NetConnection c, int tick, ulong hash, ulong[]? parts)
     {
-        if (_hostHashes.TryGetValue(tick, out ulong mine) && mine != hash) ObserverDesync(c, tick);
+        if (!_hostHashes.TryGetValue(tick, out ulong mine)) return;
+        if (parts != null && _hostParts.TryGetValue(tick, out var myParts)) ObserverSystems(c, tick, mine != hash, parts, myParts); // (E12)
+        if (mine != hash) ObserverDesync(c, tick);
     }
 
     private void ObserverDesync(NetConnection c, int tick)
     {
         if (!_observerDesync.Add(c.PlayerId)) return;
         string detail = $"{c.Name} (observer) differs from the host at tick {tick}";
-        c.Send(Msg.Build(MsgType.Desync, w => { w.VarU((ulong)tick); w.Str(detail); }));
+        int dump = Game is { } g && tick > 0 ? ScheduleHostDump(g) : 0; // (E12) the observer and the host dump their state
+        c.Send(DesyncFrame(tick, detail, dump, ""));
     }
 
     // ------------------------------------------------------------------ resign (a defeated player keeps watching)

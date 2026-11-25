@@ -164,7 +164,7 @@ public sealed partial class AiEconomy
             var bp = W.BpOf(f);
             if (bp.Tech != fromTier || bp.UpgradesToIndex < 0 || !UpgradeSystem.CanStart(W, f)) continue;
             if (V.ThreatAt(u.Pos[f], 25f) > 0) continue;
-            float d = Vector2.DistanceSquared(u.Pos[f], _b.BasePos);
+            float d = DMath.DistanceSquared(u.Pos[f], _b.BasePos);
             if (d < bd) { bd = d; best = f; }
         }
         if (best < 0) return false;
@@ -192,7 +192,7 @@ public sealed partial class AiEconomy
             if (bp.Tech + 1 > MaxTier || (bp.Tech >= 2 && t < Cfg.MexT3Time)) continue;
             if (!u.IsComplete(s) || u.Upgrade[s].Active) continue;
             var p = u.Pos[s];
-            float dBase = Vector2.Distance(p, _b.BasePos);
+            float dBase = DMath.Distance(p, _b.BasePos);
             // Safe extractors near home first; lower tiers first.
             float score = dBase + bp.Tech * 120f;
             if (score >= bestScore) continue;
@@ -224,7 +224,7 @@ public sealed partial class AiEconomy
         ref var info = ref _b.Info(c);
         if (info.HoldUntil > W.Tick) return;
         var pos = u.Pos[c];
-        if (Vector2.DistanceSquared(pos, _b.BasePos) > 28f * 28f || V.ThreatAt(pos, 30f) > 0) return;
+        if (DMath.DistanceSquared(pos, _b.BasePos) > 28f * 28f || V.ThreatAt(pos, 30f) > 0) return;
         var bp = W.BpOf(c);
         if (!bp.IsEnhanceable || bp.Enhancements.Length == 0) return;
         int pick = -1, bestRank = int.MaxValue;
@@ -340,9 +340,9 @@ public sealed partial class AiEconomy
         if (V.EnemyNukes > 0 && AiRoster.CanBuild(ubp, Ro.AntiNuke) && CountBp(Ro.AntiNuke) < 1)
             if (TryBuildAt(unit, Ro.AntiNuke, CoreCenter(), 2, maxR)) return true;
         // Tactical missile defense when a known enemy TML can reach the base.
-        if (V.EnemyTml > 0 && AiRoster.CanBuild(ubp, Ro.Tmd) && Vector2.Distance(V.EnemyTmlPos, _b.BasePos) < 300f
+        if (V.EnemyTml > 0 && AiRoster.CanBuild(ubp, Ro.Tmd) && DMath.Distance(V.EnemyTmlPos, _b.BasePos) < 300f
             && CountBp(Ro.Tmd) < Math.Min(3, 1 + V.EnemyTml))
-            if (TryBuildAt(unit, Ro.Tmd, CoreCenter() + Vector2.Normalize(V.EnemyTmlPos - _b.BasePos + new Vector2(0.01f, 0)) * 8f, 2, maxR)) return true;
+            if (TryBuildAt(unit, Ro.Tmd, CoreCenter() + DMath.Normalize(V.EnemyTmlPos - _b.BasePos + new Vector2(0.01f, 0)) * 8f, 2, maxR)) return true;
         if (TryMassStorageAdjacent(unit, ubp)) return true;
         if (MassRatio < 0.05f || EcoRoom <= 0) return false;
         // Shields over the base core.
@@ -404,7 +404,7 @@ public sealed partial class AiEconomy
         if (r <= 0) return 0;
         int n = 0;
         foreach (var k in _b.Perception.Structures)
-            if (Vector2.DistanceSquared(k.Pos, p) <= r * r) n++;
+            if (DMath.DistanceSquared(k.Pos, p) <= r * r) n++;
         return n;
     }
 
@@ -432,7 +432,7 @@ public sealed partial class AiEconomy
             // T2+ extractors (or one upgrading to T2) are worth surrounding.
             if (bp.Tech < 2 && !u.Upgrade[s].Active) continue;
             var p = u.Pos[s];
-            float d = Vector2.DistanceSquared(p, u.Pos[unit]) + Vector2.DistanceSquared(p, _b.BasePos);
+            float d = DMath.DistanceSquared(p, u.Pos[unit]) + DMath.DistanceSquared(p, _b.BasePos);
             if (d >= bd) continue;
             if (V.ThreatAt(p, 24f) > 0) continue;
             if (!_b.Placement.FindAdjacentSite(st, s, default, out _)) continue;
@@ -457,7 +457,7 @@ public sealed partial class AiEconomy
             if (!u.Upgrade[s].Active) continue;
             var p = u.Pos[s];
             if (!InBuilderRange(isCommander, p)) continue;
-            float d = Vector2.DistanceSquared(p, u.Pos[unit]);
+            float d = DMath.DistanceSquared(p, u.Pos[unit]);
             if (d > 60f * 60f || V.ThreatAt(p, 20f) > 0) continue;
             if (W.BpOf(s).Has(UnitCategory.MassExtractor)) d *= 0.5f;
             if (d >= bd || Helpers(s) >= (Cfg.Difficulty == AiDifficulty.Hard ? 3 : 2)) continue;
@@ -484,7 +484,7 @@ public sealed partial class AiEconomy
         var u = W.Units;
         foreach (int f in V.LandFactories)
         {
-            if (!InBuilderRange(isCommander, u.Pos[f]) || Vector2.DistanceSquared(u.Pos[f], _b.BasePos) > 45f * 45f) continue;
+            if (!InBuilderRange(isCommander, u.Pos[f]) || DMath.DistanceSquared(u.Pos[f], _b.BasePos) > 45f * 45f) continue;
             if (!_b.Placement.FindAdjacentSite(pg, f, _b.EnemyDir, out var site)) continue;
             IssueBuild(unit, pg, site, -1, false);
             return true;
@@ -503,8 +503,8 @@ public sealed partial class AiEconomy
         foreach (int s in V.EnemyStructures)
         {
             var p = u.Pos[s];
-            float d = Vector2.DistanceSquared(p, pos);
-            if (d >= bd || Vector2.DistanceSquared(p, _b.BasePos) > 70f * 70f) continue;
+            float d = DMath.DistanceSquared(p, pos);
+            if (d >= bd || DMath.DistanceSquared(p, _b.BasePos) > 70f * 70f) continue;
             if (!u.IsComplete(s) || !_b.Perception.IsIdentified(s)) continue;
             var bp = W.BpOf(s);
             if (bp.HasAny(UnitCategory.Commander | UnitCategory.Wall) || bp.Economy.BuildCostMass < 30f) continue;

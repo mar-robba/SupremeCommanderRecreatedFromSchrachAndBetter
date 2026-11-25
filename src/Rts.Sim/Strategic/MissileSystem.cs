@@ -70,7 +70,7 @@ public static class MissileSystem
         var terrain = w.Terrain;
         var start = new Vector3(from.X, startY, from.Y);
         var end = new Vector3(target.X, terrain.GetSurfaceHeight(target), target.Y);
-        float dist = Vector2.Distance(from, target);
+        float dist = DMath.Distance(from, target);
 
         // Highest terrain along the way, so cruise missiles clear hills.
         float top = MathF.Max(start.Y, end.Y);
@@ -191,7 +191,7 @@ public static class MissileSystem
             foreach (int p in s.Missiles)
             {
                 if (s.Role[p] != want || s.Engaged[p] > 0 || !P.Alive[p] || !s.IsEnemy(army, P.Army[p])) continue;
-                float d2 = Vector2.DistanceSquared(pos, new Vector2(P.Pos[p].X, P.Pos[p].Z));
+                float d2 = DMath.DistanceSquared(pos, new Vector2(P.Pos[p].X, P.Pos[p].Z));
                 if (d2 > bestD2 || (d2 == bestD2 && best >= 0 && P.Id[p] > P.Id[best])) continue;
                 best = p;
                 bestD2 = d2;
@@ -213,12 +213,12 @@ public static class MissileSystem
         var muzzle = new Vector3(u.Pos[unit].X, u.Elevation[unit] + bp.Visual.Size.Y * 0.9f + 0.3f, u.Pos[unit].Y);
         var tp = P.Pos[target];
         var tv = P.Vel[target];
-        float tLead = Vector3.Distance(tp, muzzle) / speed;
+        float tLead = DMath.Distance(tp, muzzle) / speed;
         var aim = tp + tv * tLead;
         var dir = aim - muzzle;
-        dir = dir.LengthSquared() > 1e-6f ? Vector3.Normalize(dir) : Vector3.UnitY;
+        dir = DMath.LengthSquared(dir) > 1e-6f ? DMath.Normalize(dir) : Vector3.UnitY;
         // Launched upward first (silo / vertical launcher), then turns toward the target.
-        var vel = Vector3.Normalize(dir + new Vector3(0, 0.6f, 0)) * speed;
+        var vel = DMath.Normalize(dir + new Vector3(0, 0.6f, 0)) * speed;
         float life = md.Radius * 2.5f / speed + 3f;
         int p = P.Spawn(muzzle, vel, u.Army[unit], u.HandleOf(unit), bp.Index, Math.Max(0, md.WeaponIndex),
             UnitHandle.None, tp, 0f, 0f, life, 0f);
@@ -306,8 +306,8 @@ public static class MissileSystem
         var tp0 = s.AimPos[p];
         var tv = s.AimVel[p];
         var tp1 = tp0 + tv * dt;
-        float speed = MathF.Max(1f, vel.Length());
-        float tLead = MathF.Min(3f, Vector3.Distance(tp1, pos0) / speed);
+        float speed = MathF.Max(1f, DMath.Length(vel));
+        float tLead = MathF.Min(3f, DMath.Distance(tp1, pos0) / speed);
         vel = Ballistics.Steer(vel, tp1 + tv * tLead - pos0, TurnCos, TurnSin);
         var pos1 = pos0 + vel * dt;
         P.Pos[p] = pos1;
@@ -316,7 +316,7 @@ public static class MissileSystem
         var r0 = pos0 - tp0;
         var r1 = pos1 - tp1;
         float t = Ballistics.ClosestParam(r0, r1, Vector3.Zero);
-        if (DMath.Lerp(r0, r1, t).LengthSquared() <= InterceptRadius * InterceptRadius)
+        if (DMath.LengthSquared(DMath.Lerp(r0, r1, t)) <= InterceptRadius * InterceptRadius)
         {
             impacts.Add(new ProjectileImpact { Projectile = p, Kind = ImpactKind.Intercept, Unit = -1, Pos = DMath.Lerp(pos0, pos1, t) });
             return;
@@ -388,7 +388,7 @@ public static class MissileSystem
             props.EnsureGrid();
             props.QueryRadius(center, radius + props.MaxRadius, _tmp); // ascending, like the old AliveList scan
             foreach (int i in _tmp)
-                if (Vector2.Distance(props.Pos[i], center) <= radius + props.Radius[i]) props.Free(i);
+                if (DMath.Distance(props.Pos[i], center) <= radius + props.Radius[i]) props.Free(i);
         }
     }
 
@@ -408,7 +408,7 @@ public static class MissileSystem
             {
                 if (!u.IsActive(h)) continue;
                 var sb = w.BpOf(h.Index).Shield;
-                if (sb != null && Vector2.Distance(u.Pos[h.Index], d.Center) <= d.OuterRadius + sb.Radius) ShieldSystem.KnockDown(w, h.Index);
+                if (sb != null && DMath.Distance(u.Pos[h.Index], d.Center) <= d.OuterRadius + sb.Radius) ShieldSystem.KnockDown(w, h.Index);
             }
             _tmp.Clear();
             w.Grid.QueryRadius(u, d.Center, d.OuterRadius + 10f, _tmp);
@@ -417,7 +417,7 @@ public static class MissileSystem
                 if (!u.IsActive(j)) continue;
                 if ((OrderSystem.LayerOf(w, j) & (LayerMask.Sub | LayerMask.Orbital)) != 0) continue; // deep water and orbit are out of the blast
                 float r = w.BpOf(j).Radius;
-                float dist = Vector2.Distance(u.Pos[j], d.Center);
+                float dist = DMath.Distance(u.Pos[j], d.Center);
                 float dmg = 0;
                 if (dist <= d.InnerRadius + r) dmg += d.InnerDamage;
                 if (dist <= d.OuterRadius + r) dmg += d.OuterDamage;

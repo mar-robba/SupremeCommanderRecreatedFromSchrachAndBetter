@@ -136,12 +136,12 @@ public sealed class AiBrain
             var h = W.Armies[a].Commander;
             var p = u.IsActive(h) ? u.Pos[h.Index] : W.Terrain.StartPositions[a % W.Terrain.StartPositions.Length];
             EnemyStarts.Add(p);
-            float d = Vector2.DistanceSquared(p, BasePos);
+            float d = DMath.DistanceSquared(p, BasePos);
             if (d < best) { best = d; nearestEnemy = p; }
         }
         var toEnemy = nearestEnemy - BasePos;
-        if (toEnemy.LengthSquared() < 1) toEnemy = center - BasePos;
-        EnemyDir = toEnemy.LengthSquared() > 1e-3f ? Vector2.Normalize(toEnemy) : new Vector2(1, 0);
+        if (DMath.LengthSquared(toEnemy) < 1) toEnemy = center - BasePos;
+        EnemyDir = DMath.LengthSquared(toEnemy) > 1e-3f ? DMath.Normalize(toEnemy) : new Vector2(1, 0);
 
         W.Paths.EnsureGrids();
         Rally = FindStandable(BasePos + EnemyDir * 24f, MotionLayer.Land);
@@ -198,7 +198,7 @@ public sealed class AiBrain
         if (g == null) return false;
         PathSolver.ForThread().Solve(W.Paths, g, from, to, _route);
         if (_route.Failed || _route.Partial || _route.Count == 0) { _route.Reset(); return false; }
-        for (int k = 0; k < _route.Count; k++) length += Vector2.Distance(k == 0 ? from : _route.Points[k - 1], _route.Points[k]);
+        for (int k = 0; k < _route.Count; k++) length += DMath.Distance(k == 0 ? from : _route.Points[k - 1], _route.Points[k]);
         return true;
     }
 
@@ -212,7 +212,7 @@ public sealed class AiBrain
         {
             var a = k == 0 ? _routeFrom : _route.Points[k - 1];
             var b = _route.Points[k];
-            float seg = Vector2.Distance(a, b);
+            float seg = DMath.Distance(a, b);
             if (seg >= left) return seg > 1e-4f ? b + (a - b) * (left / seg) : b;
             left -= seg;
         }

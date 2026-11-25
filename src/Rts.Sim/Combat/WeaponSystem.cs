@@ -174,13 +174,13 @@ public static class WeaponSystem
             }
 
             var toAim = new Vector2(aim.X - pos.X, aim.Z - pos.Y);
-            float desiredYaw = toAim.LengthSquared() > 1e-6f ? DMath.HeadingOf(toAim) : ws.TurretHeading;
+            float desiredYaw = DMath.LengthSquared(toAim) > 1e-6f ? DMath.HeadingOf(toAim) : ws.TurretHeading;
             ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, desiredYaw, winfo.TurnRate * dt);
             ws.TurretPitch = winfo.Kind == WeaponKind.Ballistic
-                ? DMath.Atan2(launch.Y, new Vector2(launch.X, launch.Z).Length())
-                : DMath.Atan2(aim.Y - muzzle.Y, MathF.Max(1e-3f, toAim.Length()));
+                ? DMath.Atan2(launch.Y, DMath.Length(new Vector2(launch.X, launch.Z)))
+                : DMath.Atan2(aim.Y - muzzle.Y, MathF.Max(1e-3f, DMath.Length(toAim)));
 
-            float d2 = Vector2.DistanceSquared(pos, new Vector2(tc.X, tc.Z));
+            float d2 = DMath.DistanceSquared(pos, new Vector2(tc.X, tc.Z));
             float maxR = wbp.Range + tr;
             if (d2 > maxR * maxR || d2 < wbp.MinRange * wbp.MinRange) continue;
             engaged = true;
@@ -281,7 +281,7 @@ public static class WeaponSystem
 
         var tpos = new Vector2(tc.X, tc.Z);
         float acq = winfo.AcquireRange + tr;
-        bool engaged = Vector2.DistanceSquared(pos, tpos) <= acq * acq;
+        bool engaged = DMath.DistanceSquared(pos, tpos) <= acq * acq;
         if (elev - w.Terrain.GetSurfaceHeight(pos) < 1.5f) return engaged; // landed aircraft can't bomb
 
         var release = new Vector3(pos.X, elev - 0.3f, pos.Y);
@@ -295,9 +295,9 @@ public static class WeaponSystem
         // position, at the best moment: while the target is still ahead by more than one tick of flight, wait.
         float tol = MathF.Min(wbp.Range, MathF.Max(wbp.DamageRadius, 0.5f)) + tr;
         var miss = predicted - impact;
-        if (miss.LengthSquared() > tol * tol) return engaged;
-        float speed = v.Length();
-        if (speed > 0.5f && Vector2.Dot(miss, v) / speed > speed * SimWorld.Dt) return engaged;
+        if (DMath.LengthSquared(miss) > tol * tol) return engaged;
+        float speed = DMath.Length(v);
+        if (speed > 0.5f && DMath.Dot(miss, v) / speed > speed * SimWorld.Dt) return engaged;
         if (ws.Cooldown > CooldownEps) return engaged;
 
         ws.Cooldown += winfo.Period;
@@ -338,7 +338,7 @@ public static class WeaponSystem
 
     private static Vector3 SafeDir(Vector3 v, float fallbackYaw)
     {
-        float l = v.Length();
+        float l = DMath.Length(v);
         return l > 1e-4f ? v / l : new Vector3(DMath.Cos(fallbackYaw), 0, DMath.Sin(fallbackYaw));
     }
 

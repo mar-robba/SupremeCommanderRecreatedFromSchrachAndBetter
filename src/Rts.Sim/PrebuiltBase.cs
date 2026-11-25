@@ -27,7 +27,7 @@ public static class PrebuiltBase
             if (!w.Units.IsActive(army.Commander)) continue;
             var sp = w.Units.Pos[army.Commander.Index];
             var toCenter = center - sp;
-            toCenter = toCenter.LengthSquared() > 1e-6f ? Vector2.Normalize(toCenter) : new Vector2(1, 0);
+            toCenter = DMath.LengthSquared(toCenter) > 1e-6f ? DMath.Normalize(toCenter) : new Vector2(1, 0);
             float heading = DMath.HeadingOf(toCenter);
             var f = w.Blueprints.Factions;
 
@@ -53,7 +53,7 @@ public static class PrebuiltBase
         for (int d = 0; d < deps.Length; d++)
         {
             if (deps[d].Type != Map.DepositType.Mass) continue;
-            float d2 = Vector2.DistanceSquared(deps[d].Pos, sp);
+            float d2 = DMath.DistanceSquared(deps[d].Pos, sp);
             if (d2 <= MexRange * MexRange) cand.Add((d2, d));
         }
         cand.Sort((a, b) => a.D2 != b.D2 ? a.D2.CompareTo(b.D2) : a.Index.CompareTo(b.Index));

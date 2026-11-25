@@ -23,12 +23,19 @@ public sealed class HeadlessPeer : IDisposable
     public readonly Simulation Sim;
     public readonly SimRunner Runner;
     public readonly ReplayRecorder Recorder;
+    /// <summary>The game's header (as a replay or save of this peer would carry it).</summary>
+    public readonly GameInfo Info;
     public readonly LockstepHooks Hooks;
     /// <summary>(tick, StateHash) every <see cref="LockstepHooks.HashInterval"/> ticks (sim thread writes; read after <see cref="Wait"/>).</summary>
     public readonly List<(int tick, ulong hash)> Hashes = new();
     public long CommandsIssued;
     /// <summary>Wall-clock ms spent waiting for turns.</summary>
     public double HeldMs;
+    /// <summary>(E12 soak) Waits for turns: how many separate waits, the longest one (ms), and how many lasted at least
+    /// <see cref="StallMs"/> (a stall a player would see); the input delay range seen (ticks, host Delay messages).</summary>
+    public int HoldEpisodes, Stalls, DelayMin = int.MaxValue, DelayMax;
+    public double LongestHoldMs;
+    public const double StallMs = 100;
     public Exception? Fault { get; private set; }
     private Thread? _thread;
     private volatile bool _stop;
@@ -63,6 +70,7 @@ public sealed class HeadlessPeer : IDisposable
             Recorder = new ReplayRecorder();
         }
         info.Multiplayer = null;
+        Info = info;
         Game.CaptureSave = (sim, name) => SaveGame.Capture(sim, info, Recorder.Started ? Recorder : null, name); // (10a-3)
         ulong hash = Sim.StateHash();
         Runner = new SimRunner(Sim);
@@ -79,26 +87,41 @@ public sealed class HeadlessPeer : IDisposable
         _thread = new Thread(() =>
         {
             var held = new Stopwatch();
+            var episode = new Stopwatch();
             try
             {
                 while (!_stop && Sim.World.Tick < ticks)
                 {
                     if (Hooks.Hold(Sim) || Game.HoldForPause) // (10a-3) a pending save runs a paused game up to its tick
                     {
+                        if (!episode.IsRunning) { HoldEpisodes++; episode.Restart(); }
                         held.Start();
                         Thread.Sleep(1);
                         held.Stop();
                         continue;
                     }
+                    if (episode.IsRunning) EndHold(episode);
+                    int delay = Hooks.Delay;
+                    if (delay < DelayMin) DelayMin = delay;
+                    if (delay > DelayMax) DelayMax = delay;
                     if (Game.LocalArmy >= 0 && _rng.NextDouble() < commandsPerTick) IssueRandom();
                     Runner.RunOneTick();
                     perTick?.Invoke(this, Sim.World.Tick);
                 }
             }
             catch (Exception e) { Fault = e; }
+            if (episode.IsRunning) EndHold(episode);
             HeldMs = held.Elapsed.TotalMilliseconds;
         }) { Name = "Peer " + Session.LocalName, IsBackground = true };
         _thread.Start();
+    }
+
+    private void EndHold(Stopwatch episode)
+    {
+        episode.Stop();
+        double ms = episode.Elapsed.TotalMilliseconds;
+        if (ms > LongestHoldMs) LongestHoldMs = ms;
+        if (ms >= StallMs) Stalls++;
     }
 
     public bool Wait(int timeoutMs) => _thread == null || _thread.Join(timeoutMs);

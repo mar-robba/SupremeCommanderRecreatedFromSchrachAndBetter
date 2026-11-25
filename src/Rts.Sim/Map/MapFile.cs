@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Numerics;
 using Rts.Sim.Persistence;
 using Rts.Sim.World;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Map;
 
@@ -358,7 +359,7 @@ public sealed class MapFile
                 for (int i = 0; i < count; i++)
                 for (int j = i + 1; j < count; j++)
                 {
-                    float d = Vector2.Distance(starts[cur[i]], starts[cur[j]]);
+                    float d = DMath.Distance(starts[cur[i]], starts[cur[j]]);
                     mn = MathF.Min(mn, d);
                     sum += d;
                 }

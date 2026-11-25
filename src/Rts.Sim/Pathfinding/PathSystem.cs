@@ -254,7 +254,7 @@ public static class PathSystem
         if (mv.PathPartial)
         {
             var end = svc.PathPoint(i, svc.PathCount(i) - 1);
-            if (Vector2.DistanceSquared(pos, end) < PartialRefreshDistance * PartialRefreshDistance) return true;
+            if (DMath.DistanceSquared(pos, end) < PartialRefreshDistance * PartialRefreshDistance) return true;
         }
         return false;
     }

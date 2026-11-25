@@ -89,7 +89,7 @@ public static class StationSystem
     public static bool InRange(SimWorld w, int i, UnitBlueprint bp, int j)
     {
         float r = ConstructionSystem.BuildRange(bp, w.BpOf(j));
-        return Vector2.DistanceSquared(w.Units.Pos[i], w.Units.Pos[j]) <= r * r;
+        return DMath.DistanceSquared(w.Units.Pos[i], w.Units.Pos[j]) <= r * r;
     }
 
     internal static void Run(SimWorld w)
@@ -249,7 +249,7 @@ public static class StationSystem
         {
             byte job = JobFor(w, i, j, scan: true, out _, out _);
             if (job == JobNone) continue;
-            float d = Vector2.Distance(pos, u.Pos[j]) - ConstructionSystem.HalfSize(w.BpOf(j));
+            float d = DMath.Distance(pos, u.Pos[j]) - ConstructionSystem.HalfSize(w.BpOf(j));
             if (d > radius) continue;
             if (best < 0 || job < bestJob || (job == bestJob && (d < bestD || (d == bestD && j < best))))
             {

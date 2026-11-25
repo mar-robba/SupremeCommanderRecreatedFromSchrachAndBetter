@@ -27,6 +27,12 @@ public sealed record PlayerDroppedEvent(string Name, int Army, DropAction Action
 /// <summary>The state hashes differ: the game is out of sync. Write the replay (both sides do) and tell the player.</summary>
 public sealed record DesyncEvent(int Tick, string Detail) : NetEvent;
 
+/// <summary>(E12) This peer wrote its desync dump (the state at <paramref name="Tick"/>) to <paramref name="Path"/>.</summary>
+public sealed record DesyncDumpEvent(int Tick, string Path) : NetEvent;
+
+/// <summary>(E12) The host compared the sub-hashes of the dump tick: the differing systems per peer ("Bob: props").</summary>
+public sealed record DesyncSystemsEvent(int Tick, string Systems) : NetEvent;
+
 /// <summary>Game speed / pause changed (by the player named, "" = host decision).</summary>
 public sealed record SpeedChangedEvent(float Speed, bool Paused, string By) : NetEvent;
 

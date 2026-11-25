@@ -1,6 +1,7 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area testing: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
+src/Rts.Sim/Testing/CrossOsCheck.cs: CrossOsCheck -- (E12) The cross-OS proof without a test runner:
 src/Rts.Sim/Testing/FuzzPlayer.Commands.cs: FuzzPlayer -- The command builders of FuzzPlayer, one per kind (order of FuzzPlayer.KindNames).
 src/Rts.Sim/Testing/FuzzPlayer.Run.cs: FuzzPlayer -- (A3) A whole fuzz run (docs/architecture/testing.md "Fuzz run"):
 src/Rts.Sim/Testing/FuzzPlayer.cs: FuzzMode{Plausible Invalid Mixed}, FuzzPlayer -- What a FuzzPlayer sends (docs/architecture/testing.md "Fuzz player").

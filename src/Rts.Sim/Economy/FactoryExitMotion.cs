@@ -29,13 +29,13 @@ public static class FactoryExitMotion
         mv.LeaveTime -= dt;
         var to = mv.FactoryExit - pos;
         float done = 0.5f + 0.5f * bp.Radius;
-        if (mv.LeaveTime <= 0 || (!onBlocked && to.LengthSquared() <= done * done))
+        if (mv.LeaveTime <= 0 || (!onBlocked && DMath.LengthSquared(to) <= done * done))
         {
             mv.LeaveTime = 0;
             if (mv.HasGoal) mv.RepathRequested = true; // the path was planned from inside the factory
             return;
         }
-        if (to.LengthSquared() < 1e-6f) return;
+        if (DMath.LengthSquared(to) < 1e-6f) return;
         desiredHeading = DMath.HeadingOf(to);
         desiredSpeed = bp.Movement.MaxSpeed * 0.75f;
         wantsMove = true;
