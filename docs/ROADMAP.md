@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-25 20:15 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-25 20:40 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -82,6 +82,31 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-25 20:40, orchestrator session d3d4e519; the owner: "finisci con questi due agenti e poi chiudi
+la sessione"; window at 99 %, 46.9 $ at 20:39). **Nothing is running** except possibly the merge gate below.
+1. **(E1) merged 20:37 (5f86252)**, branch `worktree-agent-a45edc71dea4bbc29` (final 5364163, worktree
+   `.claude/worktrees/agent-a45edc71dea4bbc29`, report `<worktree>/.claude/agent-report.md`). `arch.py review` clean.
+   **Merge gate on main started 20:37**: `.claude/test-runs/merge-e1.log` — read its summary (green = 14 pass,
+   reference values unchanged, tests 790 sim + 450 client + 51 net); if incomplete, run
+   `bash tools/agents/merge-check.sh .claude/test-runs/merge-e1.log` again. **Step 7 left**: HISTORY "Wave 14"
+   `(E1) Scale probe and 2048 / 4096 maps — report (merged 2026-11-25, 5f86252)` from the report (agent 1 20:10-20:22,
+   72 calls, CHECKPOINT 152k; agent 2 20:22-20:37, 102 calls, 157k; beside V3 agents 2-3); LESSONS 2026-11-25 three
+   entries: the first save of a 4096 game takes 27 s (E13's lazy Brotli q9 over float heights, sized for ≤ 1024:
+   open, E2 / E16), the snapshot copies every prop every tick (7.8 of 11.9 MB at 4096: open, E4), the probe read its
+   per-tick figure after the walk / save (fixed bf0cb24); WORKFLOW fragmentation row; `righe` 463 in `purposes.json`
+   + `ledger.py update`; ROADMAP2 wave 14 E1 row ✅ and the waves table; follow-ups into track E / V: deposits per
+   player capped above 1024 (`MapBuilder.Deposits.cs:59-61`, needs a size > 1024 guard), client load 19 s / 4.5 GB at
+   4096 (V14), the setup preview takes seconds at 2048 / 4096; the 4096 probe needs `DOTNET_GCHeapHardLimit=0x160000000`
+   (peak 5.3 GB), alone. Then `git worktree remove` + `git branch -d`.
+2. **(V3) agent 4**: prompt ready `.claude/prompts/14-V3-agent4.md` (fill the tag `w14v3-<SESSION>-r4`, save as
+   `-agent4-sent.md`), NO isolation, worktree `.claude/worktrees/agent-afb4fe719401c03bb` (WIP 1798bca, clean).
+   Agents 2 (20:10-20:20, CHECKPOINT 155k: step 2b) and 3 (20:20-20:33, CHECKPOINT 156k: steps 3-4 in code) done.
+   First for agent 4: the AO bake is over budget (349 models 5050 ms vs 759 ms, ≤ 2 ms per model asked), the AO /
+   PBR look never looked at (`screenshots/c_rocket_sheet.png`), then steps 5-6.
+3. Then M1 (brief `14-M1.md`, re-baselines the hashes) and M3 (brief `14-M3.md` written 20:15, purpose registered;
+   also re-baselines: after M1, never beside it); fill `<REF>` with main's values; update `rules-wave14.md`'s pair
+   paragraph (now V3 ∥ E1) to the next pair.
 
 **ON RESUME** (2026-11-25 20:15, orchestrator session d3d4e519 on Opus 5.5, `~/.claude`; the owner: "continua e ignora la
 regola del 10 % per questa sessione, concludi quando te lo dico io"). The 10 % margin is **off for this session only**
