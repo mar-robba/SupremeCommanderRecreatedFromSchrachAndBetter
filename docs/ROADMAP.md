@@ -92,8 +92,13 @@ used at 19:25). **Two agents running**, pair E12 ∥ V3 (`rules-wave14.md` pair 
   worktree `.claude/worktrees/agent-a536254ad927aea00`; agent 2 CHECKPOINTed at 160k with steps 2-3 done (WIP 9725c4e).
   Agent 3 re-measured the bench on a quiet machine: 1.96 ms/tick against 1.94 (+1 %), hash unchanged. Left: verify
   (`check.py fast`, one `desync a b` run), steps 4 (wine proxy + owner's Windows block), 5 (8-player soak), 6 (finish).
-- **(V3) unit materials agent 1 running** (tag `w14v3-4b39-r1`, prompt `.claude/prompts/14-V3-sent.md`, template
-  `14-V3.md`, started 19:36, `isolation: worktree` → `.claude/worktrees/agent-afb4fe719401c03bb`). **Orchestrator's
+- **(V3) unit materials: agent 1 CHECKPOINTed at 152k at 19:45** (tag `w14v3-4b39-r1`, prompt
+  `.claude/prompts/14-V3-sent.md`, template `14-V3.md`; worktree `.claude/worktrees/agent-afb4fe719401c03bb`, branch
+  `worktree-agent-afb4fe719401c03bb`, WIP f2a2425 = step 1 + step 2a: `UnitMaterials.cs` table, tags 200/210/220; its
+  reading phase took 104k). **Agent 2 is NOT started: the window was at 27.5 $ at 19:46** (fast: about 0.5 $/min with
+  two agents). Start it in the next window (after about 23:40) with the ready prompt
+  `.claude/prompts/14-V3-agent2-sent.md` (tag `w14v3-4b39-r2`; Agent call `model: "opus"`, `effort: "xhigh"`, NO
+  isolation, description `[Materiali delle unità (V3)] module agent 2`, then `ledger.py tag`). **Orchestrator's
   decision in the brief**: V3 extends the owner's detail-texture system of the Fatboy session (one atlas
   `data/textures/units/detail.png`, `DetailTextures`, `applyDetail`) with faction layers and an automatic
   object-space triplanar skin for every face without a hand skin, instead of the spec's second "generated material
