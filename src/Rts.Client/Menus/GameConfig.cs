@@ -29,7 +29,9 @@ public sealed class PlayerSlot
 public sealed class GameConfig
 {
     public const int MaxSlots = 8;
-    public static readonly int[] MapSizes = [256, 512, 1024];
+    public static readonly int[] MapSizes = [256, 512, 1024, 2048, 4096];
+    /// <summary>(E1) Button labels of <see cref="MapSizes"/> (setup and lobby).</summary>
+    public static readonly string[] MapSizeLabels = ["5 km · 256", "10 km · 512", "20 km · 1024", "40 km · 2048", "81 km · 4096"];
 
     public int MapSize = 256;
     public MapPreset Preset = MapPreset.Plains;

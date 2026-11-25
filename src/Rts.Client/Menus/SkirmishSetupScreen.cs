@@ -204,7 +204,7 @@ public sealed class SkirmishSetupScreen : IScreen
 
         MenuUi.Label("Size", lx, y, rowH);
         int si = Array.IndexOf(GameConfig.MapSizes, _cfg.MapSize);
-        int nsi = MenuUi.Segmented(Ui.R(cx, y, cw, rowH), ["5 km · 256", "10 km · 512", "20 km · 1024"], si, true, 11.5f);
+        int nsi = MenuUi.Segmented(Ui.R(cx, y, cw, rowH), GameConfig.MapSizeLabels, si, true, 11.5f);
         if (nsi != si && nsi >= 0) _cfg.MapSize = GameConfig.MapSizes[nsi];
         y += rowH + gap;
 
