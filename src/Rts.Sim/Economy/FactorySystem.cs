@@ -271,7 +271,7 @@ public static class FactorySystem
                 var jbp = w.BpOf(j);
                 if (!jbp.IsMobile || jbp.Movement.Layer == MotionLayer.Air) continue;
                 float r = ubp.Radius + jbp.Radius + 0.3f;
-                if (Vector2.DistanceSquared(u.Pos[j], c) < r * r) return true;
+                if (DMath.DistanceSquared(u.Pos[j], c) < r * r) return true;
             }
         }
         return false;

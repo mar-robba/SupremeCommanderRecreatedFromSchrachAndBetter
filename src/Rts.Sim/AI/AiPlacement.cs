@@ -61,7 +61,7 @@ public sealed class AiPlacement
     private bool HasBuildOrder(int unit, int bp, Vector2 pos)
     {
         foreach (var o in _b.W.Units.Orders[unit].AsSpan())
-            if (o.Type == Orders.OrderType.Build && o.BlueprintIndex == bp && Vector2.DistanceSquared(o.Pos, pos) < 1.0f
+            if (o.Type == Orders.OrderType.Build && o.BlueprintIndex == bp && DMath.DistanceSquared(o.Pos, pos) < 1.0f
                 && (o.Spawned.IsNone || !_b.W.Units.IsActive(o.Spawned) || !_b.W.Units.IsComplete(o.Spawned.Index)))
                 return true;
         return false;
@@ -94,7 +94,7 @@ public sealed class AiPlacement
         if (cooldownTicks > 0 && _failUntil[bp] > w.Tick) return false;
         var sbp = w.Blueprints[bp];
         int margin = MarginFor(sbp);
-        float a0 = preferDir.LengthSquared() > 1e-4f ? DMath.HeadingOf(preferDir) : 0;
+        float a0 = DMath.LengthSquared(preferDir) > 1e-4f ? DMath.HeadingOf(preferDir) : 0;
         _b.Stats.SiteSearches++;
         for (int pass = 0; pass < 2; pass++)
         {
@@ -182,11 +182,11 @@ public sealed class AiPlacement
         foreach (var d in w.Terrain.Deposits)
         {
             float clear = half + (d.Type == DepositType.Hydrocarbon ? 3.5f : 2.5f) + margin * 0.5f;
-            if (Vector2.DistanceSquared(d.Pos, p) < clear * clear) return false;
+            if (DMath.DistanceSquared(d.Pos, p) < clear * clear) return false;
         }
         // Keep the rally point (where new units gather) open.
         float rr = half + margin + 5f;
-        if (Vector2.DistanceSquared(_b.Rally, p) < rr * rr) return false;
+        if (DMath.DistanceSquared(_b.Rally, p) < rr * rr) return false;
         // Must be connected to the base by land (engineers are amphibious, but units must get out of factories).
         var exit = p + DMath.Dir(DMath.HeadingOf(_b.EnemyDir)) * (half + 1.5f);
         if (sbp.Has(UnitCategory.Factory) && !_b.CanReachNear(MotionLayer.Land, 0.6f, _b.BasePos, exit, 1f)) return false;
@@ -205,12 +205,12 @@ public sealed class AiPlacement
         var sbp = w.Blueprints[bp];
         var (ax0, az0, ax1, az1) = OccupancyGrid.Footprint(w.BpOf(anchor), w.Units.Pos[anchor]);
         int fx = sbp.FootprintX, fz = sbp.FootprintZ;
-        bool avoid = avoidDir.LengthSquared() > 1e-4f;
-        var ad = avoid ? Vector2.Normalize(avoidDir) : default;
+        bool avoid = DMath.LengthSquared(avoidDir) > 1e-4f;
+        var ad = avoid ? DMath.Normalize(avoidDir) : default;
         for (int side = 0; side < 4; side++)
         {
             var n = side switch { 0 => new Vector2(1, 0), 1 => new Vector2(-1, 0), 2 => new Vector2(0, 1), _ => new Vector2(0, -1) };
-            if (avoid && Vector2.Dot(n, ad) > 0.5f) continue;
+            if (avoid && DMath.Dot(n, ad) > 0.5f) continue;
             int len = side < 2 ? az1 - az0 + 1 : ax1 - ax0 + 1;
             int flen = side < 2 ? fz : fx;
             int lo = Math.Min(0, len - flen), hi = Math.Max(0, len - flen);
@@ -250,7 +250,7 @@ public sealed class AiPlacement
         }
         float half = MathF.Max(sbp.FootprintX, sbp.FootprintZ) * 0.5f;
         float rr = half + 5f;
-        return Vector2.DistanceSquared(_b.Rally, p) >= rr * rr;
+        return DMath.DistanceSquared(_b.Rally, p) >= rr * rr;
     }
 
     /// <summary>Snapped extractor site of a deposit and whether it is free as far as the AI knows (no own/allied or

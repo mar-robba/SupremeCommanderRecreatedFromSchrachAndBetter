@@ -31,7 +31,7 @@ public static partial class MovementSystem
         bool engaged = OrbitalAim(w, i, bp, pos, out var aim, out bool inside);
         if (mv.HasGoal)
         {
-            if (inside && Vector2.DistanceSquared(mv.Goal, aim) <= 1f)
+            if (inside && DMath.DistanceSquared(mv.Goal, aim) <= 1f)
             {
                 Arrive(ref mv); // a chase / attack goal is the target itself: in range is there
                 mv.OrbitCenter = pos;
@@ -40,13 +40,13 @@ public static partial class MovementSystem
             {
                 mv.OrbitCenter = mv.Goal;
                 float arrive = MathF.Max(mv.ArriveRadius, 0.5f);
-                if (Vector2.DistanceSquared(pos, mv.Goal) <= arrive * arrive) Arrive(ref mv); // then it settles over the goal
+                if (DMath.DistanceSquared(pos, mv.Goal) <= arrive * arrive) Arrive(ref mv); // then it settles over the goal
             }
         }
         else if (inside) mv.OrbitCenter = pos;
 
         var to = mv.OrbitCenter - pos;
-        float d = to.Length();
+        float d = DMath.Length(to);
         var desired = Vector2.Zero;
         if (d > 0.01f)
         {
@@ -55,17 +55,17 @@ public static partial class MovementSystem
         }
         var vel = mv.Velocity;
         var dv = desired - vel;
-        float maxDv = mb.Acceleration * dt, dvLen = dv.Length();
+        float maxDv = mb.Acceleration * dt, dvLen = DMath.Length(dv);
         if (dvLen > maxDv) dv *= maxDv / dvLen;
         vel += dv;
 
         var face = engaged ? aim - pos : vel;
-        if (face.LengthSquared() > (engaged ? 1e-6f : 0.25f))
+        if (DMath.LengthSquared(face) > (engaged ? 1e-6f : 0.25f))
             heading = DMath.RotateTowards(heading, DMath.HeadingOf(face), mb.TurnRate * DMath.Deg2Rad * dt);
 
         var newPos = w.Terrain.Clamp(pos + vel * dt);
         mv.Velocity = (newPos - pos) / dt;
-        mv.Speed = mv.Velocity.Length();
+        mv.Speed = DMath.Length(mv.Velocity);
         mv.StuckTime = 0;
         u.ScratchPos[i] = newPos;
         u.Heading[i] = heading;
@@ -88,7 +88,7 @@ public static partial class MovementSystem
             if (!unit && !ws[wi].HasGroundTarget) continue;
             aim = unit ? u.Pos[ws[wi].Target.Index] : ws[wi].GroundTarget;
             float hold = bp.Weapons[wi].Range * OrbitalHoldRangeFraction;
-            inside = Vector2.DistanceSquared(pos, aim) <= hold * hold;
+            inside = DMath.DistanceSquared(pos, aim) <= hold * hold;
             return true;
         }
         aim = pos;

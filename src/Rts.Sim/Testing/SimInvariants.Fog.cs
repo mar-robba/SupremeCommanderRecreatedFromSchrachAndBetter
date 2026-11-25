@@ -2,6 +2,7 @@ using System.Numerics;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Testing;
 
@@ -34,7 +35,7 @@ public sealed partial class SimInvariants
                     var bj = w.BpOf(j);
                     if (bi.IsStructure != bj.IsStructure) continue;
                     float lim = (bi.Radius + bj.Radius) * OverlapShare;
-                    if (Vector2.DistanceSquared(u.Pos[i], u.Pos[j]) < lim * lim)
+                    if (DMath.DistanceSquared(u.Pos[i], u.Pos[j]) < lim * lim)
                     {
                         bool edge = !bi.IsStructure && (NearEdge(w, u.Pos[i], bi.Radius) || NearEdge(w, u.Pos[j], bj.Radius));
                         acc.Fail(bi.IsStructure ? "overlap.structures" : edge ? "overlap.ships.edge" : "overlap.ships", $"{U(w, i)} and {U(w, j)}", expected: edge);

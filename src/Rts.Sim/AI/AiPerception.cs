@@ -406,7 +406,7 @@ public sealed class AiPerception
                 else if (silo.Kind == SiloKind.Tactical)
                 {
                     v.EnemyTml++;
-                    float d = Vector2.DistanceSquared(ks.Pos, home);
+                    float d = DMath.DistanceSquared(ks.Pos, home);
                     if (d < tmlBest) { tmlBest = d; v.EnemyTmlPos = ks.Pos; }
                 }
             }

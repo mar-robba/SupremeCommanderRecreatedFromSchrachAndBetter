@@ -267,7 +267,7 @@ public sealed class NavGraph
                 int ra = SectorBase[s] + p.A, rb = SectorBase[t] + p.B;
                 var pa = new Vector2(RegRep[ra] % w + 0.5f, RegRep[ra] / w + 0.5f);
                 var pb = new Vector2(RegRep[rb] % w + 0.5f, RegRep[rb] / w + 0.5f);
-                int cost = (int)((Vector2.Distance(pa, p.Mid) + Vector2.Distance(p.Mid, pb)) * 10f) + 1;
+                int cost = (int)((DMath.Distance(pa, p.Mid) + DMath.Distance(p.Mid, pb)) * 10f) + 1;
                 EdgeTo[cursor[ra]] = rb; EdgeCost[cursor[ra]++] = cost;
                 EdgeTo[cursor[rb]] = ra; EdgeCost[cursor[rb]++] = cost;
             }

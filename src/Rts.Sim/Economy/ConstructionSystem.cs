@@ -236,7 +236,7 @@ public static class ConstructionSystem
             {
                 // Same unfinished structure of an ally exactly here: assist it. Anything else: give up.
                 if (u.IsActive(occ) && u.Bp[occ] == o.BlueprintIndex && !u.IsComplete(occ)
-                    && w.IsAlly(army, u.Army[occ]) && Vector2.DistanceSquared(u.Pos[occ], site) < 0.01f)
+                    && w.IsAlly(army, u.Army[occ]) && DMath.DistanceSquared(u.Pos[occ], site) < 0.01f)
                 {
                     o.Spawned = u.HandleOf(occ);
                     Work(w, i, o.Spawned, BuilderMode.Build);
@@ -519,7 +519,7 @@ public static class ConstructionSystem
     internal static bool MoveIntoRange(SimWorld w, int i, float range, Vector2 point)
     {
         ref var mv = ref w.Units.Move[i];
-        if (Vector2.DistanceSquared(w.Units.Pos[i], point) <= range * range)
+        if (DMath.DistanceSquared(w.Units.Pos[i], point) <= range * range)
         {
             mv.HasGoal = false;
             return true;
@@ -551,7 +551,7 @@ public static class ConstructionSystem
             for (int d = 0; d < deps.Length; d++)
             {
                 if (deps[d].Type != type) continue;
-                float d2 = Vector2.DistanceSquared(deps[d].Pos, pos);
+                float d2 = DMath.DistanceSquared(deps[d].Pos, pos);
                 if (d2 < best) { best = d2; pos = deps[d].Pos; }
             }
         }

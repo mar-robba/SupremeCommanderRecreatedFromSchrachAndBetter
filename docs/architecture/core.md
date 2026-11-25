@@ -99,12 +99,19 @@ numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
   `Pow` (`DMath.ExpLog.cs`; pow keeps y·log2 x exact with Fast2Sum/TwoProduct). `Dir`/`HeadingOf` use SinCos/Atan2.
   `DMath.Lerp` (float, Vector2, Vector3) = `a + (b − a)·t` written out: `Vector2/3.Lerp` may use
   `MultiplyAddEstimate` (an FMA on some CPUs). NaN in → the constant `float.NaN` out (NaN payloads differ x86/ARM).
+- (E12) Vector maths written out (`DMath.Vector.cs`): `DMath.Dot`, `Length`, `LengthSquared`, `Distance`,
+  `DistanceSquared`, `Normalize` for Vector2 and Vector3, plain left-to-right float maths (+ IEEE-exact `MathF.Sqrt`), so
+  no SIMD dot-product or FMA path chosen by the JIT per CPU. Bit-identical to System.Numerics on x64 (200 000 random
+  inputs in `VectorMathTests`), so replacing every sim use (382 calls in 65 files) moved no hash; a zero vector
+  normalizes to NaN as before (callers guard it).
 - Accuracy vs double `Math` (sweeps in `DeterministicMathTests`, plus a golden-bits table and IEEE edge cases ±0, ±∞,
   NaN, subnormals): max ulp Sin 2, Cos 2, Atan 2, Asin 2, Acos 1, Atan2 2, Exp 1, Log 1, Log2 2, Pow 1 (4 when
   |y·log2 x| > 16). Cost < 1 % of the tick.
 - Guard: `DeterministicMathTests.SimSourceUsesNoMathFTranscendentals` greps `src/Rts.Sim` (DMath*.cs excepted) for
   `Math(F).Sin|Cos|Tan|SinCos|Atan|Atan2|Asin|Acos|Sinh|Cosh|Tanh|Exp|Log|Log2|Log10|Pow|Cbrt|FusedMultiplyAdd(`,
-  `Vector2/3/4.Lerp(` and `MultiplyAddEstimate`. A function DMath lacks: add it there with golden-bit tests.
+  `Vector2/3/4.Lerp(` and `MultiplyAddEstimate`; `VectorMathTests.SimSourceUsesNoNumericsVectorMaths` greps it for
+  `Vector2/3/4.Dot|Distance|DistanceSquared|Normalize(` and `.Length()` / `.LengthSquared()`. A function DMath lacks:
+  add it there with golden-bit tests.
 - Other sources of cross-OS drift, and why they are safe: no `HashCode`/`GetHashCode` in Sim/Net; sorts use ordinal or
   numeric keys; `Codecs` sorts `ConcurrentDictionary` keys with `Comparer<K>.Default` (culture for strings) but no
   such dictionary is sim state; AI `$"..."` floats only in trace strings; JSON parsing is invariant; float→int casts

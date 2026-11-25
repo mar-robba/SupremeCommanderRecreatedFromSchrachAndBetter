@@ -388,7 +388,7 @@ public sealed partial class AiEconomy
             if (info.HoldUntil > W.Tick) continue;
             // Safety: engineers away from home flee from enemy firepower (and avoid that deposit for a while).
             var epos = u.Pos[e];
-            if (Vector2.DistanceSquared(epos, _b.BasePos) > 30f * 30f && V.ThreatAt(epos, 12f) > 0)
+            if (DMath.DistanceSquared(epos, _b.BasePos) > 30f * 30f && V.ThreatAt(epos, 12f) > 0)
             {
                 if (info.Deposit >= 0) _depositBlockedUntil[info.Deposit] = W.Tick + 900;
                 info.Role = AiRole.Builder;
@@ -426,7 +426,7 @@ public sealed partial class AiEconomy
     {
         ref var info = ref _b.Info(unit);
         var u = W.Units;
-        if (Vector2.Distance(u.Pos[unit], _b.BasePos) <= radius + 4f)
+        if (DMath.Distance(u.Pos[unit], _b.BasePos) <= radius + 4f)
         {
             if (info.Task == AiTask.Assist || info.Task == AiTask.Return) return;
             if (!u.Orders[unit].IsEmpty) _b.Cmd.Stop(unit);
@@ -445,7 +445,7 @@ public sealed partial class AiEconomy
         var u = W.Units;
         var bp = W.BpOf(unit);
         float speed = MathF.Max(0.5f, bp.Movement.MaxSpeed);
-        float travel = Vector2.Distance(u.Pos[unit], at) / speed;
+        float travel = DMath.Distance(u.Pos[unit], at) / speed;
         int ticks = (int)((travel * 1.8f + workTime * 1.5f) * SimWorld.TicksPerSecond) + 200;
         info.Task = task;
         info.TaskTick = W.Tick;
@@ -502,7 +502,7 @@ public sealed partial class AiEconomy
     }
 
     private bool InBuilderRange(bool isCommander, Vector2 p) =>
-        !isCommander || Vector2.DistanceSquared(p, _b.BasePos) <= Cfg.CommanderRadius * Cfg.CommanderRadius;
+        !isCommander || DMath.DistanceSquared(p, _b.BasePos) <= Cfg.CommanderRadius * Cfg.CommanderRadius;
 
     /// <summary>Own construction sites nobody is working on (builder died, order dropped): finish them.</summary>
     private bool TryFinishOrphan(int unit, bool isCommander)
@@ -515,7 +515,7 @@ public sealed partial class AiEconomy
             if (_workedStamp[s] == _stamp) continue;
             if (!InBuilderRange(isCommander, u.Pos[s])) continue;
             if (V.ThreatAt(u.Pos[s], 20f) > 0) continue;
-            float d = Vector2.DistanceSquared(u.Pos[s], u.Pos[unit]);
+            float d = DMath.DistanceSquared(u.Pos[s], u.Pos[unit]);
             if (d < bd) { bd = d; best = s; }
         }
         if (best < 0) return false;
@@ -538,7 +538,7 @@ public sealed partial class AiEconomy
             bool power = sbp.Has(UnitCategory.PowerGenerator);
             if (powerOnly ? !power : sbp.Economy.BuildTime < 250 && !power) continue;
             if (!InBuilderRange(isCommander, u.Pos[s])) continue;
-            float d = Vector2.DistanceSquared(u.Pos[s], u.Pos[unit]);
+            float d = DMath.DistanceSquared(u.Pos[s], u.Pos[unit]);
             if (d > 45f * 45f) continue;
             if (d < bd) { bd = d; best = s; }
         }
@@ -599,13 +599,13 @@ public sealed partial class AiEconomy
             var p = deps[d].Pos;
             if (_depositBlockedUntil[d] > W.Tick) continue;
             if (!InBuilderRange(isCommander, p)) continue;
-            float dBase = Vector2.Distance(p, _b.BasePos);
-            float dFrom = Vector2.Distance(p, from);
+            float dBase = DMath.Distance(p, _b.BasePos);
+            float dFrom = DMath.Distance(p, from);
             if (maxFromAnchor > 0 && dFrom > maxFromAnchor) continue;
             float score = dBase + 0.5f * dFrom;
             // Deposits closer to an enemy base than to ours are expensive to hold: only when nothing better is left.
             float dEnemy = float.MaxValue;
-            foreach (var es in _b.EnemyStarts) dEnemy = MathF.Min(dEnemy, Vector2.Distance(es, p));
+            foreach (var es in _b.EnemyStarts) dEnemy = MathF.Min(dEnemy, DMath.Distance(es, p));
             if (dEnemy < 45f && dEnemy < dBase) continue;
             if (dEnemy < dBase) score += (dBase - dEnemy) * 1.5f + 40f;
             if (score >= bestScore) continue;
@@ -634,7 +634,7 @@ public sealed partial class AiEconomy
             int bpx = deps[d].Type == DepositType.Mass ? _b.BpMex : _b.BpHydro;
             bool looksFree = bpx >= 0 && _b.Placement.DepositFree(d, bpx, out _);
             bool reach = _b.CanReachNear(MotionLayer.Amphibious, 0.5f, _b.BasePos, p, 1.5f);
-            sb.Append($"    dep{d} {deps[d].Type} ({p.X:F0},{p.Y:F0}) dBase={Vector2.Distance(p, _b.BasePos):F0} {who} looksFree={looksFree} " +
+            sb.Append($"    dep{d} {deps[d].Type} ({p.X:F0},{p.Y:F0}) dBase={DMath.Distance(p, _b.BasePos):F0} {who} looksFree={looksFree} " +
                       $"blocked={Math.Max(0, _depositBlockedUntil.Length > d ? _depositBlockedUntil[d] - W.Tick : 0) / 10}s threat={V.ThreatAt(p, 24f):F0} reserved={_b.Placement.IsDepositReserved(d)} reach={reach}\n");
         }
         return sb.ToString();
@@ -674,7 +674,7 @@ public sealed partial class AiEconomy
         if (_b.GameTime > 300 && MassRatio > 0.3f && CountNearCat(PdCat, _b.BasePos, 35f) + ReservedCat(PdCat) < Cfg.BasePointDefense + extra)
         {
             var side = Perp(_b.EnemyDir) * (_b.Rng(0xBD).Chance(0.5f) ? 1 : -1);
-            if (TryBuildInBase(unit, pdBp, Vector2.Normalize(_b.EnemyDir * 2f + side), 22, isCommander ? Cfg.CommanderRadius : 32, false)) return true;
+            if (TryBuildInBase(unit, pdBp, DMath.Normalize(_b.EnemyDir * 2f + side), 22, isCommander ? Cfg.CommanderRadius : 32, false)) return true;
         }
         // Point defense next to outlying mass extractors.
         if (isCommander || _b.GameTime < 420 || MassRatio < 0.4f || Cfg.ExpansionPointDefense <= 0) return false;
@@ -687,10 +687,10 @@ public sealed partial class AiEconomy
         {
             if (!W.BpOf(s).Has(UnitCategory.MassExtractor) || !u.IsComplete(s)) continue;
             var p = u.Pos[s];
-            float dBase = Vector2.Distance(p, _b.BasePos);
+            float dBase = DMath.Distance(p, _b.BasePos);
             if (dBase < 45f) continue;
             if (CountNearCat(PdCat, p, 16f) > 0) continue;
-            float d = Vector2.DistanceSquared(p, u.Pos[unit]);
+            float d = DMath.DistanceSquared(p, u.Pos[unit]);
             if (d < bd) { bd = d; bestMex = s; }
         }
         if (bestMex < 0) return false;
@@ -705,7 +705,7 @@ public sealed partial class AiEconomy
         var u = W.Units;
         int n = 0;
         foreach (int s in V.Structures)
-            if (W.BpOf(s).Has(cat) && Vector2.DistanceSquared(u.Pos[s], p) <= r * r) n++;
+            if (W.BpOf(s).Has(cat) && DMath.DistanceSquared(u.Pos[s], p) <= r * r) n++;
         return n;
     }
 
@@ -729,7 +729,7 @@ public sealed partial class AiEconomy
         var u = W.Units;
         int n = 0;
         foreach (int s in V.Structures)
-            if (u.Bp[s] == bp && Vector2.DistanceSquared(u.Pos[s], p) <= r * r) n++;
+            if (u.Bp[s] == bp && DMath.DistanceSquared(u.Pos[s], p) <= r * r) n++;
         return n;
     }
 
@@ -761,7 +761,7 @@ public sealed partial class AiEconomy
             var p = u.Pos[s];
             if (Covered(p, cover)) continue;
             if (V.ThreatAt(p, 20f) > 0) continue;
-            float d = Vector2.DistanceSquared(p, u.Pos[unit]);
+            float d = DMath.DistanceSquared(p, u.Pos[unit]);
             if (d < bd) { bd = d; best = s; }
         }
         if (best < 0) return false;
@@ -775,9 +775,9 @@ public sealed partial class AiEconomy
     {
         var u = W.Units;
         foreach (int s in V.Structures)
-            if (u.Bp[s] == _b.BpRadar && Vector2.DistanceSquared(u.Pos[s], p) < cover * cover) return true;
+            if (u.Bp[s] == _b.BpRadar && DMath.DistanceSquared(u.Pos[s], p) < cover * cover) return true;
         foreach (var r in _b.Placement.Reserved)
-            if (r.Bp == _b.BpRadar && Vector2.DistanceSquared(r.Pos, p) < cover * cover) return true;
+            if (r.Bp == _b.BpRadar && DMath.DistanceSquared(r.Pos, p) < cover * cover) return true;
         return false;
     }
 
@@ -793,10 +793,10 @@ public sealed partial class AiEconomy
             var bp = W.BpOf(s);
             if (u.Health[s] > bp.MaxHealth * 0.75f) return;
             var p = u.Pos[s];
-            if (!InBuilderRange(isCommander, p) || Vector2.DistanceSquared(p, _b.BasePos) > 50f * 50f) return;
+            if (!InBuilderRange(isCommander, p) || DMath.DistanceSquared(p, _b.BasePos) > 50f * 50f) return;
             if (_workedStamp[s] == _stamp) return;
             if (V.ThreatAt(p, 18f) > 0 && !bp.Has(UnitCategory.Commander)) return;
-            float d = Vector2.DistanceSquared(p, u.Pos[unit]);
+            float d = DMath.DistanceSquared(p, u.Pos[unit]);
             if (bp.Has(UnitCategory.Commander)) d *= 0.25f;
             if (d < bd) { bd = d; best = s; }
         }
@@ -829,9 +829,9 @@ public sealed partial class AiEconomy
             float m = props.Mass[p];
             if (m < minMass) continue;
             var pp = props.Pos[p];
-            if (isCommander ? Vector2.DistanceSquared(pp, _b.BasePos) > radius * radius : Vector2.DistanceSquared(pp, pos) > radius * radius) continue;
+            if (isCommander ? DMath.DistanceSquared(pp, _b.BasePos) > radius * radius : DMath.DistanceSquared(pp, pos) > radius * radius) continue;
             if (!_b.Perception.CanSeeProp(p)) continue;
-            float score = m / (8f + Vector2.Distance(pp, pos));
+            float score = m / (8f + DMath.Distance(pp, pos));
             if (score <= bestScore) continue;
             if (ClaimedProp(p, unit)) continue;
             if (V.ThreatAt(pp, 20f) > 0) continue;
@@ -848,7 +848,7 @@ public sealed partial class AiEconomy
         {
             if (queued >= 3) break;
             if (p == best || props.Mass[p] < minMass) continue;
-            if (Vector2.DistanceSquared(props.Pos[p], props.Pos[best]) > 12f * 12f) continue;
+            if (DMath.DistanceSquared(props.Pos[p], props.Pos[best]) > 12f * 12f) continue;
             _b.Cmd.Order(unit, Order.ReclaimAt(UnitHandle.None, props.Pos[p]), queue: true);
             queued++;
         }
@@ -867,7 +867,7 @@ public sealed partial class AiEconomy
             if (e == self) continue;
             var q = u.Orders[e];
             if (q.IsEmpty || q.Current.Type != OrderType.Reclaim) continue;
-            if (Vector2.DistanceSquared(q.Current.Pos, pp) < 1f) return true;
+            if (DMath.DistanceSquared(q.Current.Pos, pp) < 1f) return true;
         }
         return false;
     }
@@ -898,7 +898,7 @@ public sealed partial class AiEconomy
                 var cq = u.Orders[V.Commander];
                 if (!cq.IsEmpty && cq.Current.Type == OrderType.Guard && cq.Current.Target.Index == f) helpers++;
             }
-            float s = helpers * 40f + Vector2.Distance(u.Pos[f], u.Pos[unit]);
+            float s = helpers * 40f + DMath.Distance(u.Pos[f], u.Pos[unit]);
             if (s < bestScore) { bestScore = s; best = f; }
         }
         if (best < 0) return false;

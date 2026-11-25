@@ -4,6 +4,7 @@
 src/Rts.Sim/Core/DMath.ExpLog.cs: DMath
 src/Rts.Sim/Core/DMath.Inverse.cs: DMath
 src/Rts.Sim/Core/DMath.Trig.cs: DMath
+src/Rts.Sim/Core/DMath.Vector.cs: DMath -- (E12) Vector dot / length / distance / normalize written out in scalar float maths, left to right, like Lerp(float, float, float):
 src/Rts.Sim/Core/DMath.cs: DMath -- Math helpers used by the simulation.
 src/Rts.Sim/Core/DetRandom.cs: DetRandom -- Deterministic RNG (SplitMix64).
 src/Rts.Sim/Core/Par.cs: Par, ParBody, ChunkedBuffer -- Deterministic data-parallel helpers for simulation systems.

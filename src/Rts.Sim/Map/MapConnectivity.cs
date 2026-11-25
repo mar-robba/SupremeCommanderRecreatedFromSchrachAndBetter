@@ -230,7 +230,7 @@ internal static class MapConnectivity
         {
             if (labels[z * n + x] != label) continue;
             var p = new Vector2(x + 0.5f, z + 0.5f);
-            float d = Vector2.DistanceSquared(p, fallback);
+            float d = DMath.DistanceSquared(p, fallback);
             if (d < bestD) { bestD = d; best = p; }
         }
         return best;
@@ -272,17 +272,17 @@ internal static class MapConnectivity
     {
         var dA = p[0] - p[1];
         var dB = p[^1] - p[^2];
-        if (dA.LengthSquared() < 1e-6f) dA = new Vector2(1, 0);
-        if (dB.LengthSquared() < 1e-6f) dB = new Vector2(1, 0);
+        if (DMath.LengthSquared(dA) < 1e-6f) dA = new Vector2(1, 0);
+        if (DMath.LengthSquared(dB) < 1e-6f) dB = new Vector2(1, 0);
         var lo = new Vector2(1.5f);
         var hi = new Vector2(n - 1.5f);
-        var pts = new List<Vector2>(p.Count + 2) { Vector2.Clamp(p[0] + Vector2.Normalize(dA) * extA, lo, hi) };
+        var pts = new List<Vector2>(p.Count + 2) { Vector2.Clamp(p[0] + DMath.Normalize(dA) * extA, lo, hi) };
         pts.AddRange(p);
-        pts.Add(Vector2.Clamp(p[^1] + Vector2.Normalize(dB) * extB, lo, hi));
+        pts.Add(Vector2.Clamp(p[^1] + DMath.Normalize(dB) * extB, lo, hi));
         var s = new List<Vector2>();
         for (int i = 0; i < pts.Count - 1; i++)
         {
-            float len = Vector2.Distance(pts[i], pts[i + 1]);
+            float len = DMath.Distance(pts[i], pts[i + 1]);
             int steps = Math.Max(1, (int)MathF.Ceiling(len));
             for (int k = 0; k < steps; k++) s.Add(DMath.Lerp(pts[i], pts[i + 1], k / (float)steps));
         }
@@ -336,13 +336,13 @@ internal static class MapConnectivity
             var hi = (float[])baseH.Clone();
             for (int j = 1; j < m; j++)
             {
-                float st = slope * Vector2.Distance(s[j], s[j - 1]);
+                float st = slope * DMath.Distance(s[j], s[j - 1]);
                 lo[j] = MathF.Min(lo[j], lo[j - 1] + st);
                 hi[j] = MathF.Max(hi[j], hi[j - 1] - st);
             }
             for (int j = m - 2; j >= 0; j--)
             {
-                float st = slope * Vector2.Distance(s[j], s[j + 1]);
+                float st = slope * DMath.Distance(s[j], s[j + 1]);
                 lo[j] = MathF.Min(lo[j], lo[j + 1] + st);
                 hi[j] = MathF.Max(hi[j], hi[j + 1] - st);
             }
@@ -375,7 +375,7 @@ internal static class MapConnectivity
             for (int z = z0; z <= z1; z++)
             for (int x = x0; x <= x1; x++)
             {
-                float d = Vector2.Distance(new Vector2(x, z), c);
+                float d = DMath.Distance(new Vector2(x, z), c);
                 if (d > blendR) continue;
                 int v = z * stride + x;
                 if (dist[v] == float.MaxValue) touched.Add(v);

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Rts.Sim.Data;
 using Rts.Sim.Systems;
 using Rts.Sim.World;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Combat;
 
@@ -99,7 +100,7 @@ public static class EmpStun
         {
             if (!u.IsActive(j)) continue;
             float r = radius + w.BpOf(j).Radius;
-            if (Vector2.DistanceSquared(u.Pos[j], center) > r * r) continue;
+            if (DMath.DistanceSquared(u.Pos[j], center) > r * r) continue;
             if (Strategic.ShieldSystem.ProtectsFromArea(w, army, center, j)) continue; // stun outside an enemy dome
             TryStun(w, army, j, seconds, maxTech, layers);
         }

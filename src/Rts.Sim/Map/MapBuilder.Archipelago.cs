@@ -49,14 +49,14 @@ internal sealed partial class MapBuilder
             // Inlet towards start 0 if its sea is too far (symmetric copies serve the other starts).
             if (comp[0] >= 0 && dist[0] > CoastMax)
             {
-                var dir = Vector2.Normalize(near[0] - _starts[0]);
+                var dir = DMath.Normalize(near[0] - _starts[0]);
                 CarveChannelSymmetric([near[0], _starts[0] + dir * (_flatR + 12f)]);
                 continue;
             }
             if (comp[0] < 0)
             {
                 // No big sea at all near start 0 (extreme settings): dig towards the map center.
-                CarveChannelSymmetric([_starts[0] + Vector2.Normalize(_center - _starts[0]) * (_flatR + 12f), _center]);
+                CarveChannelSymmetric([_starts[0] + DMath.Normalize(_center - _starts[0]) * (_flatR + 12f), _center]);
                 continue;
             }
 
@@ -139,8 +139,8 @@ internal sealed partial class MapBuilder
         var (comp, _, harbor) = NearestSea(labels, sizes, Math.Max(400, cells / 100), _starts[0]);
         if (comp < 0) return;
         var dir = harbor - _starts[0];
-        if (dir.LengthSquared() < 1f) return;
-        dir = Vector2.Normalize(dir);
+        if (DMath.LengthSquared(dir) < 1f) return;
+        dir = DMath.Normalize(dir);
         float k = MathF.Sqrt(_sc);
         var a0 = _starts[0] + dir * (_flatR * 0.5f);
         var b0 = harbor + dir * (8f * k);
@@ -166,7 +166,7 @@ internal sealed partial class MapBuilder
                 if (wgt <= 0) continue;
                 float cone = float.MinValue;
                 for (int i = 0; i < _starts.Length; i++)
-                    cone = MathF.Max(cone, plateau[i] - a * MathF.Max(0f, Vector2.Distance(p, _starts[i]) - keepR));
+                    cone = MathF.Max(cone, plateau[i] - a * MathF.Max(0f, DMath.Distance(p, _starts[i]) - keepR));
                 _h[v] = MathF.Max(_h[v] - (_h[v] - e[v]) * wgt, MathF.Min(_h[v], cone));
             }
         });
@@ -175,8 +175,8 @@ internal sealed partial class MapBuilder
     private static float DistToSegment(Vector2 p, Vector2 a, Vector2 b)
     {
         var ab = b - a;
-        float t = Math.Clamp(Vector2.Dot(p - a, ab) / MathF.Max(1e-6f, ab.LengthSquared()), 0f, 1f);
-        return Vector2.Distance(p, a + ab * t);
+        float t = Math.Clamp(DMath.Dot(p - a, ab) / MathF.Max(1e-6f, DMath.LengthSquared(ab)), 0f, 1f);
+        return DMath.Distance(p, a + ab * t);
     }
 
     /// <summary>1 where ships can sail (deepest-corner rule of <see cref="PassFlags.DeepWater"/>, small margin).</summary>
@@ -206,7 +206,7 @@ internal sealed partial class MapBuilder
             int l = labels[z * _n + x];
             if (l < 0 || sizes[l] < minSize) continue;
             var c = new Vector2(x + 0.5f, z + 0.5f);
-            float d = Vector2.DistanceSquared(c, p);
+            float d = DMath.DistanceSquared(c, p);
             if (d < bestD) { bestD = d; best = l; at = c; }
         }
         return (best, best >= 0 ? MathF.Sqrt(bestD) : float.MaxValue, at);
@@ -314,7 +314,7 @@ internal sealed partial class MapBuilder
         var smooth = MapConnectivity.Smooth(poly);
         for (int i = 0; i < smooth.Count - 1; i++)
         {
-            float len = Vector2.Distance(smooth[i], smooth[i + 1]);
+            float len = DMath.Distance(smooth[i], smooth[i + 1]);
             int steps = Math.Max(1, (int)MathF.Ceiling(len));
             for (int j = 0; j < steps; j++) s.Add(DMath.Lerp(smooth[i], smooth[i + 1], j / (float)steps));
         }
@@ -331,7 +331,7 @@ internal sealed partial class MapBuilder
             for (int z = z0; z <= z1; z++)
             for (int x = x0; x <= x1; x++)
             {
-                float d = Vector2.Distance(new Vector2(x, z), c);
+                float d = DMath.Distance(new Vector2(x, z), c);
                 if (d > blendR) continue;
                 int v = V(x, z);
                 if (dist[v] == float.MaxValue) touched.Add(v);

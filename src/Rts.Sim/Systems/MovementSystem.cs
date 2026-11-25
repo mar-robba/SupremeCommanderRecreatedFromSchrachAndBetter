@@ -187,8 +187,8 @@ public static partial class MovementSystem
             // Unreachable goal (e.g. a builder walking to a water site): the arrive radius is meant around the goal,
             // so get as close as it allows instead of stopping a full radius short of the nearest reachable point.
             float arrive = mv.ArriveRadius;
-            if (mv.PathToNearest && end != mv.Goal) arrive = MathF.Max(MathF.Min(arrive, 1f), arrive - Vector2.Distance(end, mv.Goal));
-            if (!mv.PathPartial && Vector2.DistanceSquared(pos, end) <= arrive * arrive)
+            if (mv.PathToNearest && end != mv.Goal) arrive = MathF.Max(MathF.Min(arrive, 1f), arrive - DMath.Distance(end, mv.Goal));
+            if (!mv.PathPartial && DMath.DistanceSquared(pos, end) <= arrive * arrive)
             {
                 Arrive(ref mv);
             }
@@ -196,7 +196,7 @@ public static partial class MovementSystem
             {
                 var wp = paths.CurrentWaypoint(i, ref mv, pos);
                 var to = wp - pos;
-                if (to.LengthSquared() > 1e-6f)
+                if (DMath.LengthSquared(to) > 1e-6f)
                 {
                     desiredHeading = DMath.HeadingOf(to);
                     float maxSpeed = Naval.WalkingShips.MaxSpeedAt(w, mb, pos); // slower on dry ground (LandSpeedFactor)
@@ -224,7 +224,7 @@ public static partial class MovementSystem
             if (grid.FindNearestPassable(cx, cz, req, 8, out int ex, out int ez) || grid.FindNearestPassable(cx, cz, 1, 8, out ex, out ez))
             {
                 var to = new Vector2(ex + 0.5f, ez + 0.5f) - pos;
-                if (to.LengthSquared() > 1e-6f)
+                if (DMath.LengthSquared(to) > 1e-6f)
                 {
                     desiredHeading = DMath.HeadingOf(to);
                     desiredSpeed = mb.MaxSpeed * 0.6f;
@@ -279,7 +279,7 @@ public static partial class MovementSystem
                 if (mv.StuckRepaths < 8) { mv.RepathRequested = true; mv.StuckRepaths++; }
                 mv.BlockedTime = 0;
             }
-            float moved = Vector2.Distance(newPos, pos);
+            float moved = DMath.Distance(newPos, pos);
             if (moved < 0.15f * Naval.WalkingShips.MaxSpeedAt(w, mb, pos) * dt) mv.StuckTime += dt;
             else mv.StuckTime = MathF.Max(0, mv.StuckTime - 0.5f * dt);
             if (mv.StuckTime > 3f)
@@ -327,7 +327,7 @@ public static partial class MovementSystem
         {
             mv.OrbitCenter = mv.Goal;
             float arrive = MathF.Max(mv.ArriveRadius, 0.35f * orbitR);
-            if (Vector2.DistanceSquared(pos, mv.Goal) <= arrive * arrive)
+            if (DMath.DistanceSquared(pos, mv.Goal) <= arrive * arrive)
             {
                 Arrive(ref mv);
             }
@@ -341,7 +341,7 @@ public static partial class MovementSystem
         {
             // Orbit: steer at a point on the circle a bit ahead of our angular position.
             var rel = pos - mv.OrbitCenter;
-            float d = rel.Length();
+            float d = DMath.Length(rel);
             if (d > orbitR * 3f) target = mv.OrbitCenter;
             else
             {
@@ -351,7 +351,7 @@ public static partial class MovementSystem
         }
 
         var to = target - pos;
-        float desiredHeading = to.LengthSquared() > 1e-6f ? DMath.HeadingOf(to) : heading;
+        float desiredHeading = DMath.LengthSquared(to) > 1e-6f ? DMath.HeadingOf(to) : heading;
         heading = DMath.RotateTowards(heading, desiredHeading, mb.TurnRate * DMath.Deg2Rad * dt);
 
         desiredSpeed *= Transport.TransportSystem.AirSpeedFactor(w, i, bp); // out of fuel = slow
@@ -392,7 +392,7 @@ public static partial class MovementSystem
         {
             ref var o = ref Sep[j];
             var d = Pos - o.Pos;
-            float d2 = d.LengthSquared();
+            float d2 = DMath.LengthSquared(d);
             if (d2 >= MaxReach2 || j == Self) return true; // cheap rejects first
             // Land-kind units also collide with ships (circle model); ships/subs use NavalMotion.Separation.
             if (o.Kind != Kind && !(Kind == Naval.NavalMotion.KindSurface && o.Kind == Naval.NavalMotion.KindShip)) return true;
@@ -439,11 +439,11 @@ public static partial class MovementSystem
             else if (!selfMoving && jMoving)
             {
                 weight = 1.6f;
-                float vl = jVel.Length();
+                float vl = DMath.Length(jVel);
                 if (vl > 0.1f)
                 {
                     var side = new Vector2(-jVel.Y, jVel.X) / vl;
-                    if (Vector2.Dot(side, d) < 0) side = -side;
+                    if (DMath.Dot(side, d) < 0) side = -side;
                     push += side * (overlap * 1.2f);
                 }
             }

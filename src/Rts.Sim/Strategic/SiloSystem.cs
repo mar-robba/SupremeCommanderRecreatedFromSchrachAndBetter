@@ -33,7 +33,7 @@ public static class SiloSystem
     {
         if (!IsLauncher(bp)) return false;
         var wb = bp.Weapons[bp.Silo!.WeaponIndex];
-        float d2 = Vector2.DistanceSquared(from, target);
+        float d2 = DMath.DistanceSquared(from, target);
         return d2 <= wb.Range * wb.Range && d2 >= wb.MinRange * wb.MinRange;
     }
 

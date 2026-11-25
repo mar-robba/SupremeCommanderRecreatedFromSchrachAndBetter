@@ -114,7 +114,7 @@ public static class TargetingSystem
         if ((s.Layer[j] & mask) == 0) return false;
         if (s.Catalog.Units[u.Bp[j]].IsWall) return false; // walls are never automatic targets (Combat/Walls)
         if (FireStates.CapturedByFriend(w, army, j)) return false; // we are capturing it: hold fire
-        float d2 = Vector2.DistanceSquared(pos, u.Pos[j]);
+        float d2 = DMath.DistanceSquared(pos, u.Pos[j]);
         float r = range + s.Catalog.Units[u.Bp[j]].TargetRadius;
         if (d2 > r * r || d2 < minRange * minRange) return false;
         return CombatState.CanSee(w, army, j);
@@ -195,7 +195,7 @@ public static class TargetingSystem
             if ((S.Layer[j] & Mask) == 0) return true;
             if (!u.IsActive(j) || (u.Flags[j] & UnitFlags.Carried) != 0) return true; // boarded this tick: off the map
             if (S.Catalog.Units[u.Bp[j]].IsWall) return true; // never auto-acquired (Combat/Walls); an Attack order still works
-            float d2 = Vector2.DistanceSquared(u.Pos[j], Pos);
+            float d2 = DMath.DistanceSquared(u.Pos[j], Pos);
             float r = Range + S.Catalog.Units[u.Bp[j]].TargetRadius;
             if (d2 > r * r || d2 < MinRange2) return true;
             int tier = Tier(S, Shooter, ShooterLayer, j, u);

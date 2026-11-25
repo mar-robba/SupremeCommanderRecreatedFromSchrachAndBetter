@@ -100,7 +100,7 @@ public static class TeleportSystem
         if (tp.MaxRange > 0)
         {
             var d = p - from;
-            float len = d.Length();
+            float len = DMath.Length(d);
             if (len > tp.MaxRange) p = w.Terrain.Clamp(from + d * (tp.MaxRange / len), 1f);
         }
         return p;
@@ -132,7 +132,7 @@ public static class TeleportSystem
                 // A new jump: price it from here.
                 Reset(s, i);
                 var dest = Target(w, tp, u.Pos[i], o.Pos);
-                s.Cost[i] = MathF.Max(1f, tp.Cost(Vector2.Distance(u.Pos[i], dest)));
+                s.Cost[i] = MathF.Max(1f, tp.Cost(DMath.Distance(u.Pos[i], dest)));
                 s.Dest[i] = o.Pos;
                 o.State = 1;
                 CombatFx.Add(w, EffectKind.TeleportCharge, DMath.To3(u.Pos[i], u.Elevation[i]), bp.Radius, u.Army[i], bp.Index);

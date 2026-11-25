@@ -2,6 +2,7 @@ using System.Numerics;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Systems;
 
@@ -151,7 +152,7 @@ public static class StealthSystem
 
         public bool Visit(int j)
         {
-            if (Vector2.DistanceSquared(Units.Pos[j], Center) > R2) return true;
+            if (DMath.DistanceSquared(Units.Pos[j], Center) > R2) return true;
             if ((Units.Flags[j] & UnitFlags.Dead) != 0 || Intel.TeamOf(Units.Army[j]) != Team) return true;
             if (Mask[j] == 0) Added++;
             Mask[j] |= RadarBit | SonarBit;

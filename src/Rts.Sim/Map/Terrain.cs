@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Sim.Data;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Map;
 
@@ -91,7 +92,7 @@ public sealed class Terrain
         const float e = 0.5f;
         float hl = GetHeight(x - e, z), hr = GetHeight(x + e, z);
         float hd = GetHeight(x, z - e), hu = GetHeight(x, z + e);
-        return Vector3.Normalize(new Vector3(hl - hr, 2 * e, hd - hu));
+        return DMath.Normalize(new Vector3(hl - hr, 2 * e, hd - hu));
     }
 
     public bool IsUnderwater(Vector2 p) => GetHeight(p.X, p.Y) < WaterLevel;

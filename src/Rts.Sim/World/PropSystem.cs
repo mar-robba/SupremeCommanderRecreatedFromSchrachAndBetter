@@ -76,7 +76,7 @@ public static class PropSystem
                     {
                         if (props.Kind[p] != PropKind.Tree || (props.Flags[p] & PropFlags.Fallen) != 0) continue;
                         float r = reach + props.Radius[p];
-                        if (Vector2.DistanceSquared(props.Pos[p], pos) <= r * r) outList.Add((p, u.Heading[i]));
+                        if (DMath.DistanceSquared(props.Pos[p], pos) <= r * r) outList.Add((p, u.Heading[i]));
                     }
             }
         });
@@ -178,7 +178,7 @@ public static class PropSystem
         if (knock)
         {
             var away = props.Pos[p] - center;
-            Fell(w, p, away.LengthSquared() > 1e-6f ? DMath.HeadingOf(away) : props.Heading[p]);
+            Fell(w, p, DMath.LengthSquared(away) > 1e-6f ? DMath.HeadingOf(away) : props.Heading[p]);
         }
         Ignite(w, p);
     }
