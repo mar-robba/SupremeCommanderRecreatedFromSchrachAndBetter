@@ -36,7 +36,7 @@ public static class QueueEditSystem
     public static bool IsWaypointType(OrderType t) =>
         t is OrderType.Move or OrderType.AttackMove or OrderType.Patrol or OrderType.Ferry or OrderType.Unload;
 
-    private static bool Near(Vector2 a, Vector2 b) => Vector2.DistanceSquared(a, b) <= MatchEpsilon * MatchEpsilon;
+    private static bool Near(Vector2 a, Vector2 b) => DMath.DistanceSquared(a, b) <= MatchEpsilon * MatchEpsilon;
     private static bool Finite(Vector2 v) => float.IsFinite(v.X) && float.IsFinite(v.Y);
 
     /// <summary>Owned units of the command, deduplicated, sorted by slot index (deterministic).</summary>
@@ -142,7 +142,7 @@ public static class QueueEditSystem
         var from = w.Terrain.Clamp(c.From);
         var to = w.Terrain.Clamp(c.To);
         var center = (from + to) * 0.5f;
-        var facing = Finite(c.Facing) && c.Facing.LengthSquared() > 1e-6f ? Vector2.Normalize(c.Facing) : Vector2.Zero;
+        var facing = Finite(c.Facing) && DMath.LengthSquared(c.Facing) > 1e-6f ? DMath.Normalize(c.Facing) : Vector2.Zero;
         var offsets = LineOffsets(w, units, from, to, facing, center);
         var order = c.Type == OrderType.Move ? Order.MoveTo(center) : Order.AttackMoveTo(center);
         order.Aux = facing;
@@ -200,18 +200,18 @@ public static class QueueEditSystem
         bool hasFacing = facing != Vector2.Zero;
 
         var seg = to - from;
-        float len = seg.Length();
+        float len = DMath.Length(seg);
         Vector2 dir, back;
         if (len > 1e-3f)
         {
             dir = seg / len;
             var perp = new Vector2(-dir.Y, dir.X);
-            back = hasFacing ? -facing : Vector2.Dot(centroid - center, perp) >= 0 ? perp : -perp;
+            back = hasFacing ? -facing : DMath.Dot(centroid - center, perp) >= 0 ? perp : -perp;
         }
         else
         {
             var fwd = hasFacing ? facing : center - centroid;
-            fwd = fwd.LengthSquared() > 1e-4f ? Vector2.Normalize(fwd) : new Vector2(1, 0);
+            fwd = DMath.LengthSquared(fwd) > 1e-4f ? DMath.Normalize(fwd) : new Vector2(1, 0);
             dir = new Vector2(fwd.Y, -fwd.X);
             back = -fwd;
             len = 0;
@@ -221,12 +221,12 @@ public static class QueueEditSystem
         // travels along the line, and a tie-break otherwise).
         var side = dir;
         var travel = center - centroid;
-        if (travel.LengthSquared() > 1f)
+        if (DMath.LengthSquared(travel) > 1f)
         {
-            travel = Vector2.Normalize(travel);
+            travel = DMath.Normalize(travel);
             var across = new Vector2(-travel.Y, travel.X);
-            if (Vector2.Dot(across, dir) < 0) across = -across;
-            side = Vector2.Normalize(across + dir * 0.25f);
+            if (DMath.Dot(across, dir) < 0) across = -across;
+            side = DMath.Normalize(across + dir * 0.25f);
         }
 
         int cols = Math.Clamp((int)MathF.Floor(len / spacing) + 1, 1, m);
@@ -236,7 +236,7 @@ public static class QueueEditSystem
         // Front-most first (along -back), ties by id; then each row left to right.
         mobile.Sort((a, b) =>
         {
-            int cmp = Vector2.Dot(pos[b], -back).CompareTo(Vector2.Dot(pos[a], -back));
+            int cmp = DMath.Dot(pos[b], -back).CompareTo(DMath.Dot(pos[a], -back));
             return cmp != 0 ? cmp : ids[a].CompareTo(ids[b]);
         });
         for (int r = 0; r < rows; r++)
@@ -245,7 +245,7 @@ public static class QueueEditSystem
             var row = mobile.GetRange(start, inRow);
             row.Sort((a, b) =>
             {
-                int cmp = Vector2.Dot(pos[a], side).CompareTo(Vector2.Dot(pos[b], side));
+                int cmp = DMath.Dot(pos[a], side).CompareTo(DMath.Dot(pos[b], side));
                 return cmp != 0 ? cmp : ids[a].CompareTo(ids[b]);
             });
             for (int c = 0; c < inRow; c++)

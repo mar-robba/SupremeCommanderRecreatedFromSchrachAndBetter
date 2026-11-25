@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Sim.Data;
 using Rts.Sim.Map;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.World;
 
@@ -78,7 +79,7 @@ public sealed class OccupancyGrid
             var type = bp.Economy.RequiresMassDeposit ? DepositType.Mass : DepositType.Hydrocarbon;
             bool found = false;
             foreach (var d in terrain.Deposits)
-                if (d.Type == type && Vector2.DistanceSquared(d.Pos, pos) < 1.0f) { found = true; break; }
+                if (d.Type == type && DMath.DistanceSquared(d.Pos, pos) < 1.0f) { found = true; break; }
             if (!found) return false;
         }
         return true;

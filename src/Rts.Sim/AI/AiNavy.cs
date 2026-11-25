@@ -101,7 +101,7 @@ public sealed partial class AiNavy
         foreach (var es in _b.EnemyStarts)
         {
             int c = g.NearestCellInComponent(es, comp);
-            if (c >= 0 && Vector2.DistanceSquared(g.Grid.CenterOf(c), es) <= reach * reach) return true;
+            if (c >= 0 && DMath.DistanceSquared(g.Grid.CenterOf(c), es) <= reach * reach) return true;
         }
         return false;
     }
@@ -110,7 +110,7 @@ public sealed partial class AiNavy
     private Vector2 HomeFor(NavGraph g, int comp, Vector2 site)
     {
         var away = site - _b.BasePos;
-        away = away.LengthSquared() > 1e-3f ? Vector2.Normalize(away) : _b.EnemyDir;
+        away = DMath.LengthSquared(away) > 1e-3f ? DMath.Normalize(away) : _b.EnemyDir;
         int c = comp < 0 ? -1 : g.NearestCellInComponent(W.Terrain.Clamp(site + away * 16f, 2f), comp);
         return c >= 0 ? g.Grid.CenterOf(c) : site;
     }
@@ -149,7 +149,7 @@ public sealed partial class AiNavy
                 int x = cx + dx, z = cz + dz;
                 if (!t.CellInBounds(x, z) || !NavalRules.CellBuildable(t, sbp, x, z)) continue;
                 var p = OccupancyGrid.SnapStructure(sbp, new Vector2(x + 0.5f, z + 0.5f));
-                if (Vector2.DistanceSquared(p, center) > maxR * maxR || !occ.CanPlace(sbp, p, t)) continue;
+                if (DMath.DistanceSquared(p, center) > maxR * maxR || !occ.CanPlace(sbp, p, t)) continue;
                 var (x0, z0, x1, z1) = OccupancyGrid.Footprint(sbp, p);
                 x0 -= margin; z0 -= margin; x1 += margin; z1 += margin;
                 if (x0 < 1 || z0 < 1 || x1 >= t.Width - 1 || z1 >= t.Height - 1) continue;
@@ -202,7 +202,7 @@ public sealed partial class AiNavy
     {
         Decide();
         if (!Active) return false;
-        if (isCommander && !(Priority && Vector2.Distance(Site, _b.BasePos) <= MathF.Max(Cfg.CommanderRadius, 55f))) return false;
+        if (isCommander && !(Priority && DMath.Distance(Site, _b.BasePos) <= MathF.Max(Cfg.CommanderRadius, 55f))) return false;
         var ubp = W.BpOf(unit);
         if (TryNavalFactory(unit, ubp)) return true;
         if (isCommander) return false;
@@ -240,7 +240,7 @@ public sealed partial class AiNavy
         }
         var g = W.Paths.GraphFor(MotionLayer.Water, FleetReq)!;
         var exit = HomeFor(g, WaterComp(g, site, 13), site) - site;
-        float heading = exit.LengthSquared() > 1e-3f ? DMath.HeadingOf(exit) : DMath.HeadingOf(_b.EnemyDir);
+        float heading = DMath.LengthSquared(exit) > 1e-3f ? DMath.HeadingOf(exit) : DMath.HeadingOf(_b.EnemyDir);
         Issue(unit, ubp, bp, site, heading);
         FactoriesOrdered++;
         if (_b.Tracing) _b.Trace($"navy: naval factory #{n + 1} at ({site.X:F0},{site.Y:F0})");

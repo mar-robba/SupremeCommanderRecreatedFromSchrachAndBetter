@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Scenario;
 
@@ -26,7 +27,7 @@ public static class GroupLayout
     public static List<GroupPlacement> Place(List<(int Blueprint, int Count, int Row)> entries, bool packed, BlueprintDb db,
         Vector2 origin, Vector2 facing)
     {
-        facing = facing.LengthSquared() > 1e-6f ? Vector2.Normalize(facing) : new Vector2(1, 0);
+        facing = DMath.LengthSquared(facing) > 1e-6f ? DMath.Normalize(facing) : new Vector2(1, 0);
         var mobile = entries.Where(e => !db[e.Blueprint].IsStructure).ToList();
         var structs = entries.Where(e => db[e.Blueprint].IsStructure).ToList();
         var res = new List<GroupPlacement>();
@@ -140,9 +141,9 @@ public static class GroupLayout
     /// <summary>The mirrored copy's origin: ahead of the group by its depth plus <see cref="MirrorGap"/>.</summary>
     public static Vector2 MirrorOrigin(List<GroupPlacement> placements, Vector2 origin, Vector2 facing)
     {
-        facing = facing.LengthSquared() > 1e-6f ? Vector2.Normalize(facing) : new Vector2(1, 0);
+        facing = DMath.LengthSquared(facing) > 1e-6f ? DMath.Normalize(facing) : new Vector2(1, 0);
         float depth = 0;
-        foreach (var p in placements) depth = MathF.Max(depth, MathF.Abs(Vector2.Dot(p.Pos - origin, facing)));
+        foreach (var p in placements) depth = MathF.Max(depth, MathF.Abs(DMath.Dot(p.Pos - origin, facing)));
         return origin + facing * (depth * 2f + MirrorGap);
     }
 }

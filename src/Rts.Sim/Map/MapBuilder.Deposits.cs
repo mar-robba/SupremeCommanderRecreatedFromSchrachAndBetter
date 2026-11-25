@@ -115,15 +115,15 @@ internal sealed partial class MapBuilder
             var c = _sym.Rotate(q, k);
             if (DistToNearestStart(c) < minStartDist) return false;
             foreach (var d in deps)
-                if (Vector2.DistanceSquared(d.Pos, c) < minDepositDist * minDepositDist) return false;
+                if (DMath.DistanceSquared(d.Pos, c) < minDepositDist * minDepositDist) return false;
             for (int j = 0; j < k; j++)
-                if (Vector2.DistanceSquared(_sym.Rotate(q, j), c) < copySpacing * copySpacing) return false;
+                if (DMath.DistanceSquared(_sym.Rotate(q, j), c) < copySpacing * copySpacing) return false;
             foreach (var (off, type) in offs)
             {
                 var p = Round(_sym.Rotate(q + off, k));
                 if (!SpotOk(p, type == DepositType.Mass ? 2 : 3)) return false;
                 foreach (var d in add)
-                    if (Vector2.DistanceSquared(d.Pos, p) < 6.5f * 6.5f) return false;
+                    if (DMath.DistanceSquared(d.Pos, p) < 6.5f * 6.5f) return false;
                 add.Add(new Deposit(p, type));
             }
         }
@@ -177,7 +177,7 @@ internal sealed partial class MapBuilder
             for (int z = z0; z <= z1; z++)
             for (int x = x0; x <= x1; x++)
             {
-                float dist = Vector2.Distance(new Vector2(x, z), d.Pos);
+                float dist = DMath.Distance(new Vector2(x, z), d.Pos);
                 if (dist >= R) continue;
                 float t = dist <= r ? 1f : 1f - MapMath.SmoothStep((dist - r) / (R - r));
                 int v = V(x, z);

@@ -188,7 +188,7 @@ public static class ExperimentalSystem
         {
             int j = u.AliveList[k];
             if (u.Bp[j] != bpIndex || !u.IsActive(j) || u.IsComplete(j) || !w.IsAlly(army, u.Army[j])) continue;
-            if (System.Numerics.Vector2.DistanceSquared(u.Pos[j], site) < 1f) return j;
+            if (DMath.DistanceSquared(u.Pos[j], site) < 1f) return j;
         }
         return -1;
     }

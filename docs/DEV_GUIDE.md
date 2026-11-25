@@ -319,7 +319,35 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   player needs the same build anyway (`GameInfo.CurrentSimBuild`).
 - Internet play: the host forwards TCP port 47624 (or the `--host` port) on the router to its machine and tells the
   others its public IP; LAN games appear by themselves (UDP 47625, same subnet). Firewalls must allow both.
-- Cross-OS games can desync until the sim trig is software (ARCHITECTURE "Multiplayer", float determinism review).
+- (E12) Cross-OS proof (multiplayer.md "Float determinism across machines"). The packaged game has two headless
+  checks, no window: `Rts.Client --verify-golden` (the golden game, expected hashes built in) and
+  `Rts.Client --verify-replay FILE [--threads N]` (re-simulates a replay against its hashes); `VERIFY: in sync` and
+  exit 0 = in sync, 1 = differs, 2 = could not run. **Owner, on a Windows PC** (same commit as the Linux side):
+  1. Linux: `bash tools/package/package.sh win` and a replay with every player's commands:
+     `dotnet run -c Release --project tools/Rts.Bench -- mp 8 3000 512 1 0 replay=release/linux_mp.rtsreplay`.
+  2. Copy `release/RtsGame-<ver>-win-x64.zip` and `linux_mp.rtsreplay` to the PC, unzip, open a terminal in
+     `RtsGame\` and run `Rts.Client.exe --verify-golden --verify-replay C:\path\linux_mp.rtsreplay`.
+  3. In sync = the last line `VERIFY: in sync` (`GOLDEN: in sync`, `REPLAY: in sync`, `3000/3000`-style "N/N hashes
+     verified"). `GOLDEN: DIFFERS` or `REPLAY: DESYNC at tick T` = a cross-OS desync: send the whole output. The
+     "recorded by a different build" warning is normal (the two packages are separate builds).
+  Wine proxy on this machine (2026-11-25, wine 10.0 already installed; same CPU and JIT, Wine's C runtime, so it
+  proves the packaging and the Windows runtime path, not Microsoft's UCRT): unzip the package into the scratchpad,
+  `WINEPREFIX=<scratch>/wineprefix WINEDEBUG=-all WINEDLLOVERRIDES="mshtml=;winedbg.exe=d" wine Rts.Client.exe
+  --verify-golden --verify-replay FILE` → golden in sync ("Microsoft Windows 10.0.19043 X64, .NET 10.0.15"), a
+  Linux AI replay (`ai 5 256 42 hard,normal --replay`) 300/300 and the Linux 8-player soak replay (`mp 8 36000 1024 0 0 obs=4 replay=...`: 36000 ticks, 106951 commands)
+  3600/3600 in sync (10 s under Wine).
+  Pitfall: never disable `mscoree` under Wine (`WINEDLLOVERRIDES=mscoree=`): Wine's loader needs it for .NET's IL-only
+  facade assemblies and the run dies with "Could not load file or assembly ...System.Runtime.dll".
+- (E12) 8-player soak: `Rts.Bench -- mp 8 36000 1024 0 0 obs=4` (8 players with random commands, 4 observers, one hour
+  of game time; the self-test is unpaced, so it runs faster than real time and its waits are an upper bound). It
+  prints per peer the input delay range, waits for a turn, the longest wait, stalls ≥ 100 ms and KB/s up / down per
+  second of game time, then an `mp soak:` line. Measured 2026-11-25 (16 threads, a client agent running beside it):
+  3600 ticks: 12.9 s wall (28x real time), delay 1 tick, 0 stalls, longest wait 12 ms, host up 28.95 KB/s (to 11
+  peers) down 2.68, each player up 0.39 down 2.5, each observer down 2.86 KB/s, RSS 2.8 GB; 36000 ticks (60 game
+  minutes, 106951 commands): 2.4 min wall (25x real time, load average up to 37), 3600 hash checks in sync, delay 1
+  tick, 0 stalls, longest wait 37 ms, host up 25.5 KB/s down 2.4, each player up ≤ 0.35 down ≤ 2.5, each observer
+  down 2.5 KB/s, RSS 3.0 GB. Real-time pacing and real LAN latency are not simulated: the owner's 8-PC LAN hour is
+  still to do.
 - (10a-3) Save/load: `Rts.Bench -- mp 3 600 256 1 0 save=300` orders a save at tick 300 (random commands stop there),
   runs on, tears the session down, opens a load lobby on the host's copy, rejoins the clients by name (the last one with
   an empty save folder: the host sends the file) and compares the loaded game's hashes with the uninterrupted run (exit 1

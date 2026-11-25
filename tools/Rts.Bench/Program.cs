@@ -8,6 +8,7 @@ using Rts.Sim.Orders;
 // Headless benchmark: N units per side attack-move across the map.
 // Usage: Rts.Bench [unitsPerSide] [ticks] [threads (0 = default)] [mapSize = 512] [armies = 2]
 //        (armies > 2: each army starts at its start position and attack-moves to the opposite one)
+//        Rts.Bench desync <a.rtssave> <b.rtssave> [maxLines] [perArray]  (E12, DesyncDiff.cs: first differing field paths of two state dumps)
 //        Rts.Bench replay <file> [threads] | savebench [minutes] [mapSize] [players] [preset] [seed] [extraUnits] [threads]  (ReplayBench.cs)
 //        Rts.Bench parbench [threads] [calls]  (Par.For overhead per call, ParBench.cs)
 //        env BENCH_WARMUP=1: run SimWarmup first (JIT warm-up, as the client does at startup); BENCH_ALLOC=1: allocations per stage
@@ -18,6 +19,7 @@ using Rts.Sim.Orders;
 if (int.TryParse(Environment.GetEnvironmentVariable("PAR_SPIN"), out int parSpin)) Par.WorkerSpinMicroseconds = parSpin; // pool worker spin (µs) experiments
 if (Environment.GetEnvironmentVariable("PAR_TASKS") == "1") Par.UseTaskParallel = true; // A/B: the old Parallel.For path
 if (args.Length > 0 && args[0] == "replay") { Environment.ExitCode = ReplayBench.Verify(args[1..]); return; }
+if (args.Length > 0 && args[0] == "desync") { Environment.ExitCode = DesyncDiff.Run(args[1..]); return; } // (E12) DesyncDiff.cs
 if (args.Length > 0 && args[0] == "savebench") { ReplayBench.SaveBench(args[1..]); return; }
 if (args.Length > 0 && args[0] == "parbench") { ParBench.Run(args[1..]); return; }
 if (args.Length > 0 && args[0] is "duel" or "duelmatrix") { if (args[0] == "duel") Duel.Run(args[1..]); else Duel.Matrix(args[1..]); return; }
@@ -112,3 +114,8 @@ Console.WriteLine($"  snapshot ms (view army 0, not in tick): {Summ(snapMs)}");
 long solves = stats.TotalSolves - solves0;
 Console.WriteLine($"  path solves={solves} splices={stats.TotalSplices} avgExpanded={(solves > 0 ? (double)(stats.TotalExpanded - exp0) / solves : 0):F0} goalFields={w.Paths.CachedGoalFields}");
 Console.WriteLine($"total {total.Elapsed.TotalSeconds:F1}s, hash={sim.StateHash():X16}");
+{   // (E12) cost of the multiplayer hash tick: StateHash + the per-system sub-hashes (StateHashParts), not in the tick times
+    var hw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 5; i++) sim.StateHash(); double hMs = hw.Elapsed.TotalMilliseconds / 5;
+    Rts.Sim.Core.StateHashParts.Compute(sim); hw.Restart(); for (int i = 0; i < 5; i++) Rts.Sim.Core.StateHashParts.Compute(sim);
+    Console.WriteLine($"  hash ms: StateHash {hMs:F2}, sub-hashes {hw.Elapsed.TotalMilliseconds / 5:F2} (every 10 ticks in multiplayer)");
+}

@@ -54,7 +54,7 @@ public static partial class DMath
 
     public static Vector2 ClampLength(Vector2 v, float max)
     {
-        float l2 = v.LengthSquared();
+        float l2 = LengthSquared(v);
         return l2 > max * max ? v * (max / MathF.Sqrt(l2)) : v;
     }
 

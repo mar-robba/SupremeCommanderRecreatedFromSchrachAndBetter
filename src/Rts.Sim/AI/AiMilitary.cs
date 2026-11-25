@@ -190,7 +190,7 @@ public sealed partial class AiMilitary
             if (st <= 0) st = bp.Has(UnitCategory.Engineer) ? 15f : 0f;
             if (st <= 0) continue;
             var p = u.Pos[e];
-            if (Vector2.DistanceSquared(p, _b.BasePos) < r2)
+            if (DMath.DistanceSquared(p, _b.BasePos) < r2)
             {
                 _baseThreat += st;
                 baseSum += p * st;
@@ -207,7 +207,7 @@ public sealed partial class AiMilitary
                 if (x >= 0 && z >= 0 && x < cols && z < rows && _ownCells[z * cols + x]) near = true;
             }
             if (!near) continue;
-            float d = Vector2.Distance(p, _b.BasePos);
+            float d = DMath.Distance(p, _b.BasePos);
             if (d < bestExpDist) { bestExpDist = d; _expThreatPos = p; }
         }
         if (_baseThreat > 0) _baseThreatPos = baseSum / _baseThreat;
@@ -228,10 +228,10 @@ public sealed partial class AiMilitary
         if (!danger) return;
         // Retreat behind the base, away from the threat.
         var away = _baseThreat > 0 ? _b.BasePos - _baseThreatPos : -_b.EnemyDir;
-        away = away.LengthSquared() > 1e-3f ? Vector2.Normalize(away) : -_b.EnemyDir;
+        away = DMath.LengthSquared(away) > 1e-3f ? DMath.Normalize(away) : -_b.EnemyDir;
         var dest = _b.FindStandable(_b.BasePos + away * 12f, MotionLayer.Amphibious);
-        if (info.HoldUntil > W.Tick && Vector2.DistanceSquared(pos, dest) < 25f) return;
-        if (Vector2.DistanceSquared(pos, dest) > 16f)
+        if (info.HoldUntil > W.Tick && DMath.DistanceSquared(pos, dest) < 25f) return;
+        if (DMath.DistanceSquared(pos, dest) > 16f)
         {
             _b.Cmd.Order(c, Order.MoveTo(dest));
             info.Task = AiTask.Return;
@@ -272,12 +272,12 @@ public sealed partial class AiMilitary
             float best = float.MaxValue;
             foreach (int i in g.Members)
             {
-                float d = Vector2.DistanceSquared(u.Pos[i], g.Centroid);
+                float d = DMath.DistanceSquared(u.Pos[i], g.Centroid);
                 if (d < best) { best = d; g.Anchor = u.Pos[i]; }
             }
             g.Spread = 0;
             foreach (int i in g.Members)
-                if (Vector2.DistanceSquared(u.Pos[i], g.Anchor) > 40f * 40f) g.Spread++;
+                if (DMath.DistanceSquared(u.Pos[i], g.Anchor) > 40f * 40f) g.Spread++;
         }
     }
 
@@ -327,7 +327,7 @@ public sealed partial class AiMilitary
     {
         var u = W.Units;
         bool baseAttack = _baseThreat > 0;
-        bool expAttack = !baseAttack && _expThreat > 0 && Vector2.Distance(_expThreatPos, _b.Rally) < 110f;
+        bool expAttack = !baseAttack && _expThreat > 0 && DMath.Distance(_expThreatPos, _b.Rally) < 110f;
         if (!baseAttack && !expAttack)
         {
             // Threat gone: defenders go back to the pool.
@@ -365,8 +365,8 @@ public sealed partial class AiMilitary
             _cands.Clear();
             foreach (int i in army.Members)
             {
-                float d2 = Vector2.DistanceSquared(u.Pos[i], target);
-                if (Vector2.DistanceSquared(u.Pos[i], _b.BasePos) < near2) _cands.Add((d2, i));
+                float d2 = DMath.DistanceSquared(u.Pos[i], target);
+                if (DMath.DistanceSquared(u.Pos[i], _b.BasePos) < near2) _cands.Add((d2, i));
             }
             _cands.Sort((a, b) => a.score != b.score ? a.score.CompareTo(b.score) : a.idx.CompareTo(b.idx));
             float have = strength;
@@ -389,7 +389,7 @@ public sealed partial class AiMilitary
         // Expansions: only fight when we clearly win (the base is what matters).
         if (expAttack && strength < threat * 1.2f) return;
 
-        bool reissue = Vector2.Distance(target, _defendPos) > 10f || W.Tick - _defendTick > 80;
+        bool reissue = DMath.Distance(target, _defendPos) > 10f || W.Tick - _defendTick > 80;
         _tmp2.Clear();
         foreach (int i in _tmp)
         {
@@ -414,10 +414,10 @@ public sealed partial class AiMilitary
         if (g.State != AiGroupState.Attack) return false;
         var p = _b.Perception;
         for (int a = 0; a < p.EnemyCommanderPos.Length; a++)
-            if (p.EnemyCommanderPos[a] is Vector2 cp && p.CommanderAge(a) < 100 && Vector2.Distance(cp, g.Anchor) < 45f) return true;
+            if (p.EnemyCommanderPos[a] is Vector2 cp && p.CommanderAge(a) < 100 && DMath.Distance(cp, g.Anchor) < 45f) return true;
         if (!LateGame) return false;
         foreach (var es in _b.EnemyStarts)
-            if (Vector2.Distance(es, g.Anchor) < 55f) return true;
+            if (DMath.Distance(es, g.Anchor) < 55f) return true;
         return false;
     }
 
@@ -455,7 +455,7 @@ public sealed partial class AiMilitary
                     if (g.Regroup) { /* keep the objective while regrouping */ }
                     else if (ChooseObjective(g.Anchor, g.Strength, g, out var tpos, out var th))
                     {
-                        bool moved = Vector2.Distance(tpos, g.Target) > 8f;
+                        bool moved = DMath.Distance(tpos, g.Target) > 8f;
                         g.Target = tpos;
                         g.TargetUnit = th;
                         if (moved || g.Staging == default) SetStaging(g, StagingFor(tpos, g.Anchor, g.Strength));
@@ -463,7 +463,7 @@ public sealed partial class AiMilitary
                     else if (g.Staging == default) SetStaging(g, _b.Rally);
                 }
                 // Expansion under attack and the army can take it: sortie.
-                if (_expThreat > 0 && Vector2.Distance(g.Centroid, _expThreatPos) < 90f && g.Strength > _expThreat * 1.3f)
+                if (_expThreat > 0 && DMath.Distance(g.Centroid, _expThreatPos) < 90f && g.Strength > _expThreat * 1.3f)
                 {
                     StartAttack(g, _expThreatPos, UnitHandle.None, "sortie", countWave: false);
                     break;
@@ -473,7 +473,7 @@ public sealed partial class AiMilitary
                 int gathered = 0;
                 foreach (int i in g.Members)
                 {
-                    float d = Vector2.Distance(u.Pos[i], g.Staging);
+                    float d = DMath.Distance(u.Pos[i], g.Staging);
                     if (d < 20f) gathered++;
                     else if (u.Orders[i].IsEmpty) _tmp.Add(i);
                 }
@@ -502,7 +502,7 @@ public sealed partial class AiMilitary
                 UpdateAttackingGroup(g);
                 break;
             case AiGroupState.Retreat:
-                if (g.Idle >= n * 3 / 4 || Vector2.Distance(g.Centroid, _b.Rally) < 18f)
+                if (g.Idle >= n * 3 / 4 || DMath.Distance(g.Centroid, _b.Rally) < 18f)
                 {
                     g.State = AiGroupState.Assemble;
                     g.StateTick = W.Tick;
@@ -560,7 +560,7 @@ public sealed partial class AiMilitary
             return _b.FindStandable(_b.RoutePointBack(MathF.Min(len * 0.5f, Cfg.StageDistance * 3f)), MotionLayer.Land);
         }
         var dir = from - target;
-        float dist = dir.Length();
+        float dist = DMath.Length(dir);
         if (dist < 1f) return from;
         dir /= dist;
         for (int k = 0; k < 5; k++)
@@ -623,7 +623,7 @@ public sealed partial class AiMilitary
             float bestFront = float.MaxValue;
             foreach (int i in g.Members)
             {
-                float d = Vector2.DistanceSquared(u.Pos[i], g.Target);
+                float d = DMath.DistanceSquared(u.Pos[i], g.Target);
                 if (d < bestFront) { bestFront = d; front = u.Pos[i]; }
             }
             if (V.ThreatNowAt(front, 30f) <= 0)
@@ -653,7 +653,7 @@ public sealed partial class AiMilitary
         bool stuck = false;
         if (W.Tick - g.OrderTick > 300 && W.Tick - g.CheckTick >= 100)
         {
-            if (Vector2.Distance(g.Centroid, g.LastCentroid) < 5f && local <= 0) g.StuckThinks++;
+            if (DMath.Distance(g.Centroid, g.LastCentroid) < 5f && local <= 0) g.StuckThinks++;
             else g.StuckThinks = 0;
             g.LastCentroid = g.Centroid;
             g.CheckTick = W.Tick;
@@ -685,7 +685,7 @@ public sealed partial class AiMilitary
             return;
         }
         if (_b.Tracing) _b.Trace($"next g{g.Id} {(targetGone ? "gone" : "stuck")} at ({g.Centroid.X:F0},{g.Centroid.Y:F0}) -> ({tpos.X:F0},{tpos.Y:F0})");
-        float dist = Vector2.Distance(g.Centroid, tpos);
+        float dist = DMath.Distance(g.Centroid, tpos);
         // Close by, or clearly stronger and not too far: go on. Otherwise stage again near the next objective (also in
         // the late game: a long march straight into the enemy base strings the army out and loses it).
         bool keepGoing = g.Kind != AiGroupKind.Army || dist < 70f || Cfg.StageDistance <= 0
@@ -718,7 +718,7 @@ public sealed partial class AiMilitary
     private bool FallBack(AiGroup g)
     {
         if (Cfg.StallTime <= 0 || g.Kind != AiGroupKind.Army || Cfg.StageDistance <= 0) return false;
-        float d = Vector2.Distance(g.Centroid, g.Target);
+        float d = DMath.Distance(g.Centroid, g.Target);
         if (g.ProgressTarget != g.Target || d < g.BestDist - 4f)
         {
             g.ProgressTarget = g.Target;
@@ -773,7 +773,7 @@ public sealed partial class AiMilitary
         {
             if (!_b.Perception.IsIdentified(e)) continue;
             if (W.BpOf(e).Movement.Layer == MotionLayer.Air || Naval.WalkingShips.AtSea(W, e, W.BpOf(e))) continue;
-            if (Vector2.DistanceSquared(u.Pos[e], g.Anchor) < near * near) _focusEnemies.Add(e);
+            if (DMath.DistanceSquared(u.Pos[e], g.Anchor) < near * near) _focusEnemies.Add(e);
         }
         if (_focusEnemies.Count == 0) return;
         if (_focusLeft.Length < _focusEnemies.Count)
@@ -822,7 +822,7 @@ public sealed partial class AiMilitary
         float bestLeft = float.MaxValue, bestD = float.MaxValue, r2 = range * range;
         for (int k = 0; k < enemyPos.Length; k++)
         {
-            float d = Vector2.DistanceSquared(shooter, enemyPos[k]);
+            float d = DMath.DistanceSquared(shooter, enemyPos[k]);
             if (d > r2) continue;
             float left = healthLeft[k] > 0 ? healthLeft[k] : 1e6f + healthLeft[k];
             if (left < bestLeft || (left == bestLeft && d < bestD)) { best = k; bestLeft = left; bestD = d; }
@@ -841,13 +841,13 @@ public sealed partial class AiMilitary
         {
             var layer = W.BpOf(e).Movement.Layer;
             if (layer == MotionLayer.Air || Naval.WalkingShips.AtSea(W, e, W.BpOf(e))) continue;
-            float d = Vector2.DistanceSquared(u.Pos[e], p);
+            float d = DMath.DistanceSquared(u.Pos[e], p);
             if (d < best) { best = d; pos = u.Pos[e]; }
         }
         foreach (int e in V.EnemyStructures)
         {
             if (W.BpOf(e).HasAny(UnitCategory.Naval)) continue;
-            float d = Vector2.DistanceSquared(u.Pos[e], p);
+            float d = DMath.DistanceSquared(u.Pos[e], p);
             if (d < best) { best = d; pos = u.Pos[e]; }
         }
         if (pos == default) return false;
@@ -867,7 +867,7 @@ public sealed partial class AiMilitary
             if (p.CommanderAge(a) > 0 || p.EnemyCommanderPos[a] is not Vector2 cp) continue;
             var h = p.EnemyCommanderHandle[a];
             if (!u.IsActive(h)) continue;
-            if (Vector2.Distance(cp, g.Anchor) > Cfg.SnipeRadius) continue;
+            if (DMath.Distance(cp, g.Anchor) > Cfg.SnipeRadius) continue;
             float hp = u.Health[h.Index] / MathF.Max(1f, W.BpOf(h.Index).MaxHealth);
             float defense = V.ThreatNowAt(cp, 20f);
             if (g.Strength < defense * 0.7f && hp > 0.5f) continue;
@@ -878,7 +878,7 @@ public sealed partial class AiMilitary
                 if (bp.Weapons.Length == 0 || bp.Has(UnitCategory.AntiAir)) continue;
                 bool indirect = bp.Has(UnitCategory.IndirectFire);
                 if (indirect && !Cfg.SnipeIndirect) continue;
-                if (Vector2.Distance(u.Pos[i], cp) < Cfg.SnipeRadius + (indirect ? 30f : 5f)) _tmp.Add(i);
+                if (DMath.Distance(u.Pos[i], cp) < Cfg.SnipeRadius + (indirect ? 30f : 5f)) _tmp.Add(i);
             }
             if (_tmp.Count < 3) continue;
             g.SnipeTick = W.Tick;
@@ -916,7 +916,7 @@ public sealed partial class AiMilitary
                 : bp.HasAny(UnitCategory.PowerGenerator | UnitCategory.MassFabricator) ? 20f
                 : bp.Has(UnitCategory.Defense) ? 5f : 10f;
             if (bp.HasAny(UnitCategory.Factory | UnitCategory.MassExtractor)) value += Cfg.TierValue * (bp.Tech - 1);
-            float d = Vector2.Distance(from, ks.Pos);
+            float d = DMath.Distance(from, ks.Pos);
             float score = value - d * 0.25f;
             float defense = V.ThreatAt(ks.Pos, 24f);
             if (defense > strength * 0.8f && !push) score -= 40f + defense / 50f;
@@ -924,15 +924,15 @@ public sealed partial class AiMilitary
             {
                 // Before the push the enemy base (commander, fresh units, defenses) is a bad trade: take the map.
                 foreach (var es in _b.EnemyStarts)
-                    if (Vector2.DistanceSquared(es, ks.Pos) < 50f * 50f) { score -= 30f; break; }
+                    if (DMath.DistanceSquared(es, ks.Pos) < 50f * 50f) { score -= 30f; break; }
             }
             else
             {
                 foreach (var es in _b.EnemyStarts)
-                    if (Vector2.DistanceSquared(es, ks.Pos) < 45f * 45f) { score += 60f; break; }
+                    if (DMath.DistanceSquared(es, ks.Pos) < 45f * 45f) { score += 60f; break; }
                 int cluster = 0;
                 for (int j = 0; j < known.Count && cluster < 10; j++)
-                    if (j != k && Vector2.DistanceSquared(known[j].Pos, ks.Pos) < 25f * 25f) cluster++;
+                    if (j != k && DMath.DistanceSquared(known[j].Pos, ks.Pos) < 25f * 25f) cluster++;
                 score += cluster * 4f;
             }
             if (g != null && !g.TargetUnit.IsNone && ks.Army == ArmyOf(g.TargetUnit)) score += 10f;
@@ -965,7 +965,7 @@ public sealed partial class AiMilitary
         {
             if (!EnemyAliveNear(es) || IsBadTarget(es)) continue;
             if (_b.Perception.Staleness(V, es) < 600) continue; // seen recently and nothing there
-            float d = Vector2.DistanceSquared(es, from);
+            float d = DMath.DistanceSquared(es, from);
             if (d >= best) continue;
             if (!_b.CanReachNear(MotionLayer.Land, 0.6f, from, es, 2f)) continue;
             best = d;
@@ -978,7 +978,7 @@ public sealed partial class AiMilitary
     private bool IsBadTarget(Vector2 p)
     {
         foreach (var (bp, _) in _badTargets)
-            if (Vector2.DistanceSquared(bp, p) < 12f * 12f) return true;
+            if (DMath.DistanceSquared(bp, p) < 12f * 12f) return true;
         return false;
     }
 
@@ -989,7 +989,7 @@ public sealed partial class AiMilitary
         for (int a = 0; a < W.Armies.Length; a++)
         {
             if (!W.IsEnemy(_b.Army, a) || W.Armies[a].Defeated) continue;
-            if (starts.Length > 0 && Vector2.DistanceSquared(starts[a % starts.Length], start) < 4f) return true;
+            if (starts.Length > 0 && DMath.DistanceSquared(starts[a % starts.Length], start) < 4f) return true;
         }
         return false;
     }
@@ -1017,10 +1017,10 @@ public sealed partial class AiMilitary
             if (!bp.HasAny(UnitCategory.MassExtractor | UnitCategory.PowerGenerator) || bp.HasAny(UnitCategory.Naval)) continue;
             bool nearBase = false;
             foreach (var es in _b.EnemyStarts)
-                if (Vector2.DistanceSquared(es, ks.Pos) < 50f * 50f) { nearBase = true; break; }
+                if (DMath.DistanceSquared(es, ks.Pos) < 50f * 50f) { nearBase = true; break; }
             if (nearBase) continue;
             if (V.ThreatAt(ks.Pos, 20f) > strength * 0.4f) continue;
-            float score = Vector2.Distance(from, ks.Pos) - (bp.Has(UnitCategory.MassExtractor) ? 20f : 0f);
+            float score = DMath.Distance(from, ks.Pos) - (bp.Has(UnitCategory.MassExtractor) ? 20f : 0f);
             if (score >= bestScore) continue;
             if (!_b.CanReachNear(MotionLayer.Land, 0.6f, from, ks.Pos, ConstructionHalf(bp))) continue;
             best = k;
@@ -1051,7 +1051,7 @@ public sealed partial class AiMilitary
             if (g.Kind == AiGroupKind.Reinforce) { UpdateReinforcements(g); continue; }
             if (g.State == AiGroupState.Retreat)
             {
-                if (g.Idle >= g.Members.Count * 3 / 4 || Vector2.Distance(g.Centroid, _b.Rally) < 16f) Release(g, goHome: false);
+                if (g.Idle >= g.Members.Count * 3 / 4 || DMath.Distance(g.Centroid, _b.Rally) < 16f) Release(g, goHome: false);
                 continue;
             }
             // Raids run from anything that outguns them.
@@ -1077,7 +1077,7 @@ public sealed partial class AiMilitary
         }
         var target = army.Target != default ? army.Target : army.Anchor;
         bool viaStaging = army.Staging != default
-                          && Vector2.Distance(army.Staging, target) < Vector2.Distance(_b.Rally, target) - 10f;
+                          && DMath.Distance(army.Staging, target) < DMath.Distance(_b.Rally, target) - 10f;
         if (viaStaging)
         {
             _b.Cmd.Order(units, Order.AttackMoveTo(army.Staging));
@@ -1095,7 +1095,7 @@ public sealed partial class AiMilitary
         var army = Army;
         if (army == null || army.State == AiGroupState.Retreat) { Release(g, goHome: true); return; }
         bool arrived = g.Idle * 2 >= g.Members.Count && W.Tick - g.OrderTick > 30;
-        if (Vector2.Distance(g.Anchor, army.Anchor) < 35f || arrived)
+        if (DMath.Distance(g.Anchor, army.Anchor) < 35f || arrived)
         {
             foreach (int i in g.Members)
             {
@@ -1109,7 +1109,7 @@ public sealed partial class AiMilitary
             return;
         }
         var goal = ReinforceGoal(army);
-        if (W.Tick - g.OrderTick >= 50 && Vector2.Distance(goal, g.Target) > 15f)
+        if (W.Tick - g.OrderTick >= 50 && DMath.Distance(goal, g.Target) > 15f)
         {
             g.Target = goal;
             g.OrderTick = W.Tick;
@@ -1131,7 +1131,7 @@ public sealed partial class AiMilitary
             ref var info = ref _b.Info(i);
             if (info.Role != AiRole.Pool) continue;
             _pool.Add(i);
-            if (u.Orders[i].IsEmpty && Vector2.DistanceSquared(u.Pos[i], _b.Rally) > 14f * 14f && info.HoldUntil <= W.Tick) _tmp.Add(i);
+            if (u.Orders[i].IsEmpty && DMath.DistanceSquared(u.Pos[i], _b.Rally) > 14f * 14f && info.HoldUntil <= W.Tick) _tmp.Add(i);
         }
         if (_tmp.Count > 0)
         {
@@ -1147,7 +1147,7 @@ public sealed partial class AiMilitary
         float gatheredStrength = 0;
         foreach (int i in _pool)
         {
-            if (Vector2.DistanceSquared(u.Pos[i], _b.Rally) > 30f * 30f) continue;
+            if (DMath.DistanceSquared(u.Pos[i], _b.Rally) > 30f * 30f) continue;
             _tmp.Add(i);
             gatheredStrength += StrengthOf(i);
         }
@@ -1177,7 +1177,7 @@ public sealed partial class AiMilitary
         if (_tmp.Count == 0) return;
         if (army.State == AiGroupState.Retreat) return;
         if (army.State == AiGroupState.Attack && !Cfg.Reinforce) return;
-        if (army.State == AiGroupState.Assemble && Vector2.Distance(army.Anchor, _b.Rally) < 40f)
+        if (army.State == AiGroupState.Assemble && DMath.Distance(army.Anchor, _b.Rally) < 40f)
         {
             // The army is at home: join right away.
             foreach (int i in _tmp) Join(army, i);
@@ -1192,7 +1192,7 @@ public sealed partial class AiMilitary
         // A batch that has only just left takes the newcomers along; otherwise a new batch leaves.
         AiGroup? rgrp = null;
         foreach (var rg in Groups)
-            if (rg.Kind == AiGroupKind.Reinforce && Vector2.Distance(rg.Anchor, _b.Rally) < 30f) { rgrp = rg; break; }
+            if (rg.Kind == AiGroupKind.Reinforce && DMath.Distance(rg.Anchor, _b.Rally) < 30f) { rgrp = rg; break; }
         if (rgrp != null) foreach (int i in _tmp) Join(rgrp, i);
         else
         {
@@ -1246,11 +1246,11 @@ public sealed partial class AiMilitary
         for (int d = 0; d < deps.Length; d++)
         {
             var p = deps[d].Pos;
-            float dHome = Vector2.Distance(p, _b.BasePos);
+            float dHome = DMath.Distance(p, _b.BasePos);
             if (dHome >= bestD) continue;
             bool ourSide = true;
             foreach (var es in _b.EnemyStarts)
-                if (Vector2.Distance(p, es) * 0.75f < dHome) { ourSide = false; break; } // clearly closer to us
+                if (DMath.Distance(p, es) * 0.75f < dHome) { ourSide = false; break; } // clearly closer to us
             if (!ourSide) continue;
             int occ = W.Occupancy.At((int)MathF.Floor(p.X), (int)MathF.Floor(p.Y));
             if (occ >= 0 && u.Army[occ] == _b.Army) continue; // ours already
@@ -1288,7 +1288,7 @@ public sealed partial class AiMilitary
                     break;
                 case AiRole.Bomber:
                     if (!q.IsEmpty) break;
-                    if (Vector2.Distance(u.Pos[i], _b.BasePos) < 40f) _tmp.Add(i);
+                    if (DMath.Distance(u.Pos[i], _b.BasePos) < 40f) _tmp.Add(i);
                     else _b.Cmd.Order(i, Order.MoveTo(_b.AirRally));
                     break;
             }
@@ -1327,7 +1327,7 @@ public sealed partial class AiMilitary
             var bp = W.Blueprints[ks.Bp];
             float bonus = bp.Has(UnitCategory.MassExtractor) ? 40f : bp.Has(UnitCategory.PowerGenerator) ? 20f : -1f;
             if (bonus < 0) continue;
-            float score = Vector2.Distance(from, ks.Pos) + V.AirThreatAt(ks.Pos, 30f) * 2f - bonus;
+            float score = DMath.Distance(from, ks.Pos) + V.AirThreatAt(ks.Pos, 30f) * 2f - bonus;
             if (score < bestScore) { bestScore = score; pos = ks.Pos; handle = ks.Handle; found = true; }
         }
         foreach (int e in V.EnemyMobile)
@@ -1336,7 +1336,7 @@ public sealed partial class AiMilitary
             var bp = W.BpOf(e);
             if (!bp.Has(UnitCategory.Engineer) || bp.Has(UnitCategory.Commander)) continue;
             var p = u.Pos[e];
-            float score = Vector2.Distance(from, p) + V.AirThreatAt(p, 30f) * 2f - 30f;
+            float score = DMath.Distance(from, p) + V.AirThreatAt(p, 30f) * 2f - 30f;
             if (score < bestScore) { bestScore = score; pos = p; handle = u.HandleOf(e); found = true; }
         }
         return found;

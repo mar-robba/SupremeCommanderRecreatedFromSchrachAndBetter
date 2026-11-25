@@ -160,7 +160,7 @@ public static class NavalMotion
         {
             ref var o = ref Sep[j];
             var d = Pos - o.Pos;
-            float d2 = d.LengthSquared();
+            float d2 = DMath.LengthSquared(d);
             if (d2 >= MaxReach2 || j == Self) return true;
             Vector2 diff;
             float reach;
@@ -182,7 +182,7 @@ public static class NavalMotion
                 reach = Radius + o.Radius;
             }
             else return true;
-            float dist2 = diff.LengthSquared();
+            float dist2 = DMath.LengthSquared(diff);
             if (dist2 >= reach * reach) return true;
             Vector2 n;
             float dist;
@@ -211,13 +211,13 @@ public static class NavalMotion
         private void HeadOn(int j, Vector2 oPos, float segJ, float reach)
         {
             var fj = DMath.Dir(S.Heading[j]);
-            if (Vector2.Dot(Fwd, fj) > -0.5f) return; // not oncoming
+            if (DMath.Dot(Fwd, fj) > -0.5f) return; // not oncoming
             var rel = oPos - Pos;
-            float ahead = Vector2.Dot(rel, Fwd);
+            float ahead = DMath.Dot(rel, Fwd);
             float look = Seg + segJ + 2f * reach + 4f;
             if (ahead <= 0 || ahead >= look) return;
             var right = new Vector2(Fwd.Y, -Fwd.X);
-            float lat = Vector2.Dot(rel, right);
+            float lat = DMath.Dot(rel, right);
             if (MathF.Abs(lat) >= reach) return; // lines already clear of each other
             float close = 1f - ahead / look;
             Push += right * (HeadOnSteer * close);
@@ -232,17 +232,17 @@ public static class NavalMotion
         var d1 = q1 - p1;
         var d2 = q2 - p2;
         var r = p1 - p2;
-        float a = Vector2.Dot(d1, d1), e = Vector2.Dot(d2, d2), f = Vector2.Dot(d2, r);
+        float a = DMath.Dot(d1, d1), e = DMath.Dot(d2, d2), f = DMath.Dot(d2, r);
         float s, t;
         if (a <= eps && e <= eps) { s = 0; t = 0; }
         else if (a <= eps) { s = 0; t = DMath.Clamp01(f / e); }
         else
         {
-            float c = Vector2.Dot(d1, r);
+            float c = DMath.Dot(d1, r);
             if (e <= eps) { t = 0; s = DMath.Clamp01(-c / a); }
             else
             {
-                float b = Vector2.Dot(d1, d2);
+                float b = DMath.Dot(d1, d2);
                 float denom = a * e - b * b;
                 s = denom > eps ? DMath.Clamp01((b * f - c * e) / denom) : 0;
                 t = (b * s + f) / e;

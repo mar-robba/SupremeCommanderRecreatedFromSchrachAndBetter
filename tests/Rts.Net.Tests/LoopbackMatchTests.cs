@@ -94,6 +94,8 @@ public class LoopbackMatchTests
     public void DesyncIsDetectedAndReported()
     {
         var (host, clients) = MakeLobby(2, 0);
+        string dir = Path.Combine(Path.GetTempPath(), "rts-desync-test2-" + Environment.ProcessId); // (E12) the state dumps
+        host.DesyncDir = clients[0].DesyncDir = dir;
         var peers = Start(host, clients);
         try
         {
@@ -104,8 +106,56 @@ public class LoopbackMatchTests
             WaitFor(() => host.Game!.DesyncTick >= 0 && clients[0].Game!.DesyncTick >= 0, "desync report");
             Assert.Equal(60, host.Game!.DesyncTick);
             Assert.Contains(Drain(clients[0]), e => e is DesyncEvent { Tick: 60 });
+            WaitFor(() => host.Game.DesyncSystems.Contains("P1: units"), "systems named");
         }
-        finally { Close(host, clients, peers); }
+        finally
+        {
+            Close(host, clients, peers);
+            try { Directory.Delete(dir, true); } catch (IOException) { } // a dump may still be written: the folder is in temp anyway
+        }
+    }
+
+    /// <summary>(E12) One field changed in one peer (the headless test hook, never in a real game): the host's sub-hash
+    /// comparison names the system, both peers dump their state at the same tick, and the dump diff names the field.</summary>
+    [Fact]
+    public void DesyncNamesTheSystemAndDumpsTheDifferingField()
+    {
+        var (host, clients) = MakeLobby(2, 0);
+        string dir = Path.Combine(Path.GetTempPath(), "rts-desync-test-" + Environment.ProcessId);
+        host.DesyncDir = clients[0].DesyncDir = dir;
+        var peers = Start(host, clients);
+        int prop = -1;
+        try
+        {
+            RunAll(peers, 200, 0.2, (p, tick) =>
+            {
+                if (p != peers[1] || tick != 55) return;
+                var alive = p.Sim.World.Props.AliveList;
+                prop = alive[alive.Length - 1];
+                p.Sim.World.Props.Mass[prop] += 1f; // a prop nobody reclaims: only "props" differs
+            });
+            WaitFor(() => host.Game!.DesyncSystems.Length > 0 && clients[0].Game!.DesyncSystems.Length > 0
+                          && host.Game.DesyncDumpPath != null && clients[0].Game!.DesyncDumpPath != null, "desync systems and dumps");
+            Assert.Equal(60, host.Game!.DesyncTick);
+            int dump = host.Game.DesyncDumpTick;
+            Assert.True(dump > 60 && dump % 10 == 0, $"dump tick {dump}");
+            Assert.Equal(dump, clients[0].Game!.DesyncDumpTick);
+            Assert.Equal("P1: props", host.Game.DesyncSystems);
+            Assert.Equal("P1: props", clients[0].Game!.DesyncSystems);
+            Assert.Contains(Drain(clients[0]), e => e is DesyncSystemsEvent { Systems: "P1: props" });
+            var a = SaveGame.Load(host.Game.DesyncDumpPath!, Db).Sim;
+            var b = SaveGame.Load(clients[0].Game!.DesyncDumpPath!, Db).Sim;
+            Assert.Equal(dump, a.World.Tick);
+            Assert.Equal(dump, b.World.Tick);
+            var r = Rts.Sim.Core.StateDiff.Compare(a, b);
+            Assert.Equal(1, r.Differences);
+            Assert.Contains(r.Lines, l => l.Contains($"Props.Mass[{prop}]"));
+        }
+        finally
+        {
+            Close(host, clients, peers);
+            try { Directory.Delete(dir, true); } catch (IOException) { }
+        }
     }
 
     [Fact]

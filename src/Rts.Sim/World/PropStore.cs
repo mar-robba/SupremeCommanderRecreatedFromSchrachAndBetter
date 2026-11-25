@@ -180,7 +180,7 @@ public sealed class PropStore
             for (int k = 0; k < n; k++)
             {
                 int i = items[k];
-                float d = Vector2.Distance(Pos[i], pos) - Radius[i];
+                float d = DMath.Distance(Pos[i], pos) - Radius[i];
                 if (d <= maxDist && (d < bestD || (d == bestD && i < best))) { bestD = d; best = i; }
             }
         }
@@ -204,7 +204,7 @@ public sealed class PropStore
             for (int k = 0; k < n; k++)
             {
                 int i = items[k];
-                if (Vector2.DistanceSquared(Pos[i], pos) <= r2) result.Add(i);
+                if (DMath.DistanceSquared(Pos[i], pos) <= r2) result.Add(i);
             }
         }
         if (result.Count - start > 1) result.Sort(start, result.Count - start, null);

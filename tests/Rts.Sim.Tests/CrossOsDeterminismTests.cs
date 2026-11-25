@@ -5,6 +5,7 @@ using Rts.Sim.Core;
 using Rts.Sim.Map;
 using Rts.Sim.Orders;
 using Rts.Sim.Persistence;
+using Rts.Sim.Testing;
 using Rts.Sim.World;
 using Xunit.Abstractions;
 
@@ -23,49 +24,10 @@ public class CrossOsDeterminismTests
     private readonly ITestOutputHelper _out;
     public CrossOsDeterminismTests(ITestOutputHelper output) => _out = output;
 
-    // Written on Linux x64 (2026-11-12, DMath.Version 1). See the class summary before changing them.
-    private const ulong GoldenTerrainHash = 0xC870F62B6FC7C28DUL;
-    // State: 2026-11-16 (12b-2: seven blueprints, the stations and the Novax, shift the blueprint indices; was
-    // 0x96B4BCB79ECBD74E since 12b-1 (six FA blueprints), 0xED3AD081E0A9502E before that, 0xD273E007297C55F1 until
-    // 11a-1 pathing).
-    private const ulong GoldenStateHash = 0x30904554394B084BUL;
-
-    /// <summary>AI (Hard, UEF) vs AI (Normal, Cybran) on a generated 256 map (the generator uses DMath trig and
-    /// noise), plus a mixed brawl in the middle (tanks, artillery arcs, bombers, interceptors) so weapons, ballistics
-    /// and flight math all run; 600 ticks = one minute of game time.</summary>
-    private static (Simulation sim, List<UnitHandle>[] brawlers) GoldenGame()
-    {
-        var sim = GameSetup.CreateSkirmish(TestUtil.Db, new SkirmishSettings
-        {
-            Seed = 20261112, MapSize = 256, Players = 2, MapPreset = MapPreset.Plains,
-            AiPlayers = [true, true], AiDifficulties = [AiDifficulty.Hard, AiDifficulty.Normal], Factions = ["uef", "cybran"],
-        });
-        var w = sim.World;
-        string[][] brawl =
-        [
-            ["uef_t1_tank", "uef_t1_artillery", "uef_t1_bomber", "uef_t1_interceptor", "uef_t1_mobile_aa"],
-            ["cybran_t1_assault_bot", "cybran_t1_artillery", "cybran_t1_bomber", "cybran_t1_interceptor", "cybran_t1_mobile_aa"],
-        ];
-        var cmds = new List<Command>();
-        var brawlers = new List<UnitHandle>[2];
-        for (int a = 0; a < 2; a++)
-        {
-            var units = brawlers[a] = new List<UnitHandle>();
-            float side = a == 0 ? -1 : 1;
-            for (int kind = 0; kind < brawl[a].Length; kind++)
-                for (int k = 0; k < 6; k++)
-                    units.Add(TestUtil.Spawn(sim, brawl[a][kind], a, new Vector2(128 + side * (14 + kind * 3), 116 + k * 4), a == 0 ? 0 : MathF.PI));
-            cmds.Add(new IssueOrderCommand(a, units.ToArray(), Order.AttackMoveTo(new Vector2(128 - side * 30, 128)), false));
-        }
-        sim.Step(cmds.ToArray());
-        w.Events.Effects.Clear();
-        for (int t = 1; t < 600; t++)
-        {
-            sim.Step();
-            w.Events.Effects.Clear();
-        }
-        return (sim, brawlers);
-    }
+    // The golden values and the golden game live in Rts.Sim.Testing.CrossOsCheck (E12: the packaged build runs the
+    // same check with --verify-golden).
+    private const ulong GoldenTerrainHash = CrossOsCheck.GoldenTerrainHash;
+    private const ulong GoldenStateHash = CrossOsCheck.GoldenStateHash;
 
     [Fact]
     public void GoldenGameHashIsTheSameOnEveryMachine()
@@ -73,10 +35,10 @@ public class CrossOsDeterminismTests
         // A fixed thread count, so a failure on a machine with another core count can only be the math
         // (thread-count independence has its own test, CoreTests.SimulationIsDeterministicAcrossThreadCounts).
         int oldThreads = Par.MaxThreads;
-        Par.MaxThreads = 2;
+        Par.MaxThreads = CrossOsCheck.GoldenThreads;
         Simulation sim;
         List<UnitHandle>[] brawlers;
-        try { (sim, brawlers) = GoldenGame(); }
+        try { (sim, brawlers) = CrossOsCheck.GoldenGame(TestUtil.Db); }
         finally { Par.MaxThreads = oldThreads; }
         int[] lost = brawlers.Select(b => b.Count(h => !sim.World.Units.IsActive(h))).ToArray();
         ulong terrain = GameInfo.TerrainHashOf(sim.World.Terrain), state = sim.StateHash();

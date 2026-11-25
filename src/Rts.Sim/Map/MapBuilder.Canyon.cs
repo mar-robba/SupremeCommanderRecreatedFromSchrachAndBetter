@@ -33,7 +33,7 @@ internal sealed partial class MapBuilder
         AddPath(caps, spoke, t => t < 0.2f ? wide : t > 0.38f && t < 0.56f ? choke : t > 0.85f ? wide : mid);
 
         // Ring: start -> next start, bowed outwards through M; chokepoint where neighbors meet.
-        float R = Vector2.Distance(s0, _center);
+        float R = DMath.Distance(s0, _center);
         float rMid = N == 2 ? 0.38f * _n : MathF.Min(0.36f * _n, R * (1f + DMath.Cos(DMath.Pi / N)) * 0.5f);
         var M = _center + DMath.Dir(_sym.Phi0 + DMath.Pi / N) * rMid;
         var ctrl = 2f * M - (s0 + s1) * 0.5f;
@@ -50,11 +50,11 @@ internal sealed partial class MapBuilder
 
         // Side pockets (expansions): off the spoke towards the ring, and off the ring towards the center.
         var b1 = PointAlong(spoke, 0.62f);
-        var toRing = Vector2.Normalize(M - b1);
+        var toRing = DMath.Normalize(M - b1);
         var e1 = b1 + toRing * (0.10f * _n);
         caps.Add(new Capsule(b1, e1, mid, 11f * k));
         var b2 = PointAlong(ring, 0.28f);
-        var e2 = b2 + Vector2.Normalize(_center - b2) * (0.09f * _n);
+        var e2 = b2 + DMath.Normalize(_center - b2) * (0.09f * _n);
         caps.Add(new Capsule(b2, e2, mid, 10f * k));
 
         RasterValleys(caps);
@@ -67,7 +67,7 @@ internal sealed partial class MapBuilder
     private List<Vector2> Wiggle(Vector2 a, Vector2 b, int segs, float amp, ref DetRandom rng)
     {
         var d = b - a;
-        float len = d.Length();
+        float len = DMath.Length(d);
         var perp = new Vector2(-d.Y, d.X) / MathF.Max(1e-3f, len);
         var pts = new List<Vector2>();
         for (int i = 0; i <= segs; i++)
@@ -111,7 +111,7 @@ internal sealed partial class MapBuilder
             int z0 = Math.Max(0, (int)(MathF.Min(a.Y, b.Y) - R)), z1 = Math.Min(_n, (int)(MathF.Max(a.Y, b.Y) + R) + 1);
             if (x1 < x0 || z1 < z0) continue;
             var ab = cap.B - cap.A;
-            float ab2 = ab.LengthSquared();
+            float ab2 = DMath.LengthSquared(ab);
             int kk = k;
             Parallel.For(z0, z1 + 1, z =>
             {
@@ -119,8 +119,8 @@ internal sealed partial class MapBuilder
                 {
                     // Evaluate in template space so every copy is identical.
                     var q = _sym.Rotate(new Vector2(x, z), -kk);
-                    float t = ab2 > 1e-6f ? Math.Clamp(Vector2.Dot(q - cap.A, ab) / ab2, 0f, 1f) : 0f;
-                    float d = Vector2.Distance(q, cap.A + ab * t);
+                    float t = ab2 > 1e-6f ? Math.Clamp(DMath.Dot(q - cap.A, ab) / ab2, 0f, 1f) : 0f;
+                    float d = DMath.Distance(q, cap.A + ab * t);
                     float r0 = cap.RA + (cap.RB - cap.RA) * t;
                     // Edge noise: small wiggles everywhere, big bays on wide valleys and plazas.
                     float r = r0 + edgeAmp * 2.4f * _nEdge.Fbm(q.X / 16f, q.Y / 16f, 2)

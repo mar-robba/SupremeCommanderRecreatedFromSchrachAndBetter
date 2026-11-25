@@ -146,7 +146,7 @@ public static class TransportSystem
         int ti = t.Index;
         var tbp = w.BpOf(ti);
         float range = BoardRange(tbp, bp);
-        float d2 = Vector2.DistanceSquared(u.Pos[i], u.Pos[ti]);
+        float d2 = DMath.DistanceSquared(u.Pos[i], u.Pos[ti]);
         if (d2 <= range * range && IsLow(w, ti, tbp)) { Board(w, ti, i); return; }
         if (d2 <= Sq(range + 14f)) w.Cargo.WantLandTick[ti] = w.Tick;
         ref var mv = ref u.Move[i];
@@ -172,7 +172,7 @@ public static class TransportSystem
         int xi = q.Current.Target.Index;
         var xbp = w.BpOf(xi);
         float range = BoardRange(bp, xbp);
-        float d = Vector2.Distance(u.Pos[i], u.Pos[xi]);
+        float d = DMath.Distance(u.Pos[i], u.Pos[xi]);
         if (d > range * 0.4f) OrderSystem.SetGoal(ref mv, w.Terrain.Clamp(u.Pos[xi]), MathF.Max(0.8f, range * 0.3f));
         else mv.HasGoal = false;
         c.AirMode[i] = d < range + 8f ? AirModes.Land : AirModes.Fly;
@@ -191,7 +191,7 @@ public static class TransportSystem
         ref var o = ref q.Current;
         if (c.Count(i) == 0) { PopStop(w, i, q); c.AirMode[i] = AirModes.Fly; return; }
         var dest = w.Terrain.Clamp(o.Destination);
-        float d = Vector2.Distance(u.Pos[i], dest);
+        float d = DMath.Distance(u.Pos[i], dest);
         if (bp.Cargo!.Layer == CargoLayer.Air)
         {
             // Aircraft carrier: sail to the point first (structures launch where they are).
@@ -233,7 +233,7 @@ public static class TransportSystem
         {
             if (c.Count(i) == 0) { o.State = 0; return; }
             var drop = w.Terrain.Clamp(o.Aux);
-            if (!AtDropPoint(w, i, bp, drop, Vector2.Distance(u.Pos[i], drop))) return;
+            if (!AtDropPoint(w, i, bp, drop, DMath.Distance(u.Pos[i], drop))) return;
             DropAll(w, i, bp);
             if (c.Count(i) == 0) o.State = 0; // could not drop everything: try again next tick
             c.AirMode[i] = AirModes.Fly;
@@ -250,7 +250,7 @@ public static class TransportSystem
             c.AirMode[i] = AirModes.Fly;
             return;
         }
-        float d = Vector2.Distance(u.Pos[i], beacon);
+        float d = DMath.Distance(u.Pos[i], beacon);
         if (d > 1.5f)
         {
             OrderSystem.SetGoal(ref mv, beacon, 1f);
@@ -267,7 +267,7 @@ public static class TransportSystem
             if (!IsFerryWaiter(w, j, i, beacon)) continue;
             var jbp = w.BpOf(j);
             if (jbp.CargoSize > free) continue;
-            if (Vector2.DistanceSquared(u.Pos[j], u.Pos[i]) > Sq(BoardRange(bp, jbp) + 5f)) continue;
+            if (DMath.DistanceSquared(u.Pos[j], u.Pos[i]) > Sq(BoardRange(bp, jbp) + 5f)) continue;
             Board(w, i, j);
             free -= jbp.CargoSize;
         }
@@ -281,8 +281,8 @@ public static class TransportSystem
         if (q.IsEmpty || q.Current.Type != OrderType.Ferry) return false;
         var jbp = w.BpOf(j);
         if (jbp.CargoKind != CargoLayer.Land || jbp.CargoSize <= 0 || jbp.Cargo != null) return false;
-        if (Vector2.DistanceSquared(q.Current.Pos, beacon) > FerryBeaconMatch * FerryBeaconMatch) return false;
-        return Vector2.DistanceSquared(u.Pos[j], beacon) <= FerryGatherRadius * FerryGatherRadius;
+        if (DMath.DistanceSquared(q.Current.Pos, beacon) > FerryBeaconMatch * FerryBeaconMatch) return false;
+        return DMath.DistanceSquared(u.Pos[j], beacon) <= FerryGatherRadius * FerryGatherRadius;
     }
 
     private static bool AnyFerryWaiting(SimWorld w, int transport, Vector2 beacon, int free, out int count)
@@ -305,7 +305,7 @@ public static class TransportSystem
         var u = w.Units;
         var beacon = w.Terrain.Clamp(q.Current.Pos);
         ref var mv = ref u.Move[i];
-        if (Vector2.DistanceSquared(u.Pos[i], beacon) > 3.5f * 3.5f) OrderSystem.SetGoal(ref mv, beacon, 3f);
+        if (DMath.DistanceSquared(u.Pos[i], beacon) > 3.5f * 3.5f) OrderSystem.SetGoal(ref mv, beacon, 3f);
         else mv.HasGoal = false;
     }
 
@@ -325,7 +325,7 @@ public static class TransportSystem
                       + (bp.IsVtol ? 1f : MovementSystem.OrbitRadius(bp.Movement) * 1.2f);
         bool room = w.Cargo.UsedSlots(w, ti) + bp.CargoSize <= tbp.Cargo.Capacity
                     && !Naval.Submarines.IsSubmerged(w, ti); // a dived Atlantis: wait above it until it surfaces
-        if (room && Vector2.DistanceSquared(u.Pos[i], u.Pos[ti]) <= dockR * dockR) { Board(w, ti, i); return; }
+        if (room && DMath.DistanceSquared(u.Pos[i], u.Pos[ti]) <= dockR * dockR) { Board(w, ti, i); return; }
         OrderSystem.SetGoal(ref u.Move[i], w.Terrain.Clamp(u.Pos[ti]), MathF.Max(1f, ConstructionSystem.HalfSize(tbp)));
         if (bp.IsVtol) w.Cargo.AirMode[i] = AirModes.Fly;
     }
@@ -624,7 +624,7 @@ public static class TransportSystem
             if (!IsAirCarrierFor(w, u.HandleOf(t), i)) continue;
             if (Naval.Submarines.IsSubmerged(w, t)) continue; // dived Atlantis: deck closed
             if (needRoom && w.Cargo.UsedSlots(w, t) + bp.CargoSize > tbp.Cargo.Capacity) continue;
-            float d = Vector2.DistanceSquared(u.Pos[i], u.Pos[t]);
+            float d = DMath.DistanceSquared(u.Pos[i], u.Pos[t]);
             if (d < bestD) { bestD = d; best = t; }
         }
         return best < 0 ? UnitHandle.None : u.HandleOf(best);

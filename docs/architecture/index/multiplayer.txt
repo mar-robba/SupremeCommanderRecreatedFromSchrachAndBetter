@@ -20,6 +20,7 @@ src/Rts.Client/Menus/NetTextField.cs: NetTextField -- Single-line text input for
 src/Rts.Net/Headless/HeadlessPeer.cs: HeadlessPeer -- A multiplayer peer without a client (tests, Rts.Bench -- mp):
 src/Rts.Net/Lobby/LoadLobby.cs: LoadInfo, LobbySave, LobbyState, GameStart -- (10a-3) The multiplayer save a load lobby resumes (LobbyState.Load, on the wire since protocol 6).
 src/Rts.Net/Lobby/LobbyState.cs: NetSlotKind{Open Human AI Closed Observer}, NetSlot, LobbyOptions, LobbyState, LobbyRequest, GameStart -- Lobby slot state.
+src/Rts.Net/Lockstep/LockstepHooks.Desync.cs: LockstepHooks -- (E12) The desync dump tick:
 src/Rts.Net/Lockstep/LockstepHooks.Rejoin.cs: HookEventKind{Left Returned}, HookEvent, RejoinTable, LockstepHooks -- (12a-1) What the lockstep adds to a tick for a turn player besides its turn.
 src/Rts.Net/Lockstep/LockstepHooks.Saves.cs: LockstepHooks -- (10a-3) Saves at the same tick on every peer, and commands injected by the game start (AI takeovers of a loaded game).
 src/Rts.Net/Lockstep/LockstepHooks.cs: ITurnSink, LockstepHooks -- Where the local player's turns and hashes go (the host broadcasts them, a client sends them to the host).
@@ -28,12 +29,14 @@ src/Rts.Net/Session/ClientSession.Maps.cs: ClientSession -- (8b-3) The client's 
 src/Rts.Net/Session/ClientSession.Rejoin.cs: ClientSession -- (12a-1) Joiner side of reconnect and late join (architecture/multiplayer.md "Reconnect and late join"):
 src/Rts.Net/Session/ClientSession.Saves.cs: ClientSession -- (10a-3) The client's side of multiplayer save/load.
 src/Rts.Net/Session/ClientSession.cs: ClientSession -- A joined player:
+src/Rts.Net/Session/HostSession.Desync.cs: HostSession -- (E12) The host's side of a desync:
 src/Rts.Net/Session/HostSession.Maps.cs: HostSession -- (8b-3) The host's side of map files in the lobby:
 src/Rts.Net/Session/HostSession.Observers.cs: HostSession -- (10a-2) Host side of observers (lobby moves, joins, loading and hash checks), resigning players, drop votes and the ping list.
 src/Rts.Net/Session/HostSession.Rejoin.cs: HostSession, PlayerJoinedEvent -- (12a-1) Host side of reconnect and late join (architecture/multiplayer.md "Reconnect and late join"):
 src/Rts.Net/Session/HostSession.Saves.cs: HostSession -- (10a-3) The host's side of multiplayer save/load.
 src/Rts.Net/Session/HostSession.cs: HostSession -- The host:
-src/Rts.Net/Session/NetEvents.cs: NetEvent, LobbyChangedEvent, ChatEvent, GameStartingEvent, GameGoEvent, StartAbortedEvent, PlayerDroppedEvent, DesyncEvent, SpeedChangedEvent, DisconnectedEvent, ChatLine, NetPhase{Lobby Loading Playing Closed}, NetPlayerStatus, LobbyExtensions -- What a session tells its UI (queued by network threads, drained by the UI:
+src/Rts.Net/Session/NetEvents.cs: NetEvent, LobbyChangedEvent, ChatEvent, GameStartingEvent, GameGoEvent, StartAbortedEvent, PlayerDroppedEvent, DesyncEvent, DesyncDumpEvent, DesyncSystemsEvent, SpeedChangedEvent, DisconnectedEvent, ChatLine, NetPhase{Lobby Loading Playing Closed}, NetPlayerStatus, LobbyExtensions -- What a session tells its UI (queued by network threads, drained by the UI:
+src/Rts.Net/Session/NetGame.Desync.cs: NetGame, NetSession -- (E12) What a peer does after a desync:
 src/Rts.Net/Session/NetGame.Rejoin.cs: RejoinState, NetGame, RejoinStatusKind{Receiving Loaded CaughtUp Failed} -- (12a-1) A joiner's download of the running game (architecture/multiplayer.md "Reconnect and late join").
 src/Rts.Net/Session/NetGame.Saves.cs: NetSaveOrder, NetGame -- (10a-3) A save the host ordered:
 src/Rts.Net/Session/NetGame.cs: NetGame, DropVoteTally -- One multiplayer game of a session (created when the host starts).

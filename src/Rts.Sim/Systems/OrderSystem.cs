@@ -60,7 +60,7 @@ public static class OrderSystem
                 var dest = w.Terrain.Clamp(o.Destination);
                 // ArrivedAt: also true at the nearest reachable point of an unreachable destination (and for air units).
                 if (o.Aux != Vector2.Zero && o.State > 0 // (7b) FormationMove: arrived, turning to face Aux
-                    || Vector2.DistanceSquared(u.Pos[i], dest) <= Sq(ArriveRadius(bp)) || MovementSystem.ArrivedAt(mv, dest))
+                    || DMath.DistanceSquared(u.Pos[i], dest) <= Sq(ArriveRadius(bp)) || MovementSystem.ArrivedAt(mv, dest))
                 {
                     if (o.Aux != Vector2.Zero && QueueEditSystem.StillTurning(w, i, bp, q, ref o)) { mv.HasGoal = false; return; }
                     Testing.SimCoverage.Pop(w, q);
@@ -83,7 +83,7 @@ public static class OrderSystem
                 if (o.State != 0) return;
                 var dest = w.Terrain.Clamp(o.Destination);
                 if (AnyWeaponEngaged(u, i, bp)) { if (!ChaseEngagedTarget(w, i, bp, ref mv)) mv.HasGoal = false; return; }
-                if (Vector2.DistanceSquared(u.Pos[i], dest) <= Sq(ArriveRadius(bp) + 1f) || MovementSystem.ArrivedAt(mv, dest))
+                if (DMath.DistanceSquared(u.Pos[i], dest) <= Sq(ArriveRadius(bp) + 1f) || MovementSystem.ArrivedAt(mv, dest))
                 {
                     var again = o;
                     Testing.SimCoverage.Pop(w, q);
@@ -110,8 +110,8 @@ public static class OrderSystem
                     else
                     {
                         float near = MathF.Max(3f, bp.Radius * 2f);
-                        bool there = Vector2.DistanceSquared(u.Pos[i], o.Pos) <= near * near
-                                     || mv.Arrived && Vector2.DistanceSquared(mv.Goal, o.Pos) < 0.01f; // unreachable: nearest point
+                        bool there = DMath.DistanceSquared(u.Pos[i], o.Pos) <= near * near
+                                     || mv.Arrived && DMath.DistanceSquared(mv.Goal, o.Pos) < 0.01f; // unreachable: nearest point
                         if (there) { Testing.SimCoverage.Pop(w, q); mv.HasGoal = false; return; }
                         SetGoal(ref mv, o.Pos, near * 0.5f);
                         return;
@@ -130,7 +130,7 @@ public static class OrderSystem
                     }
                 }
                 float range = MinWeaponRange(bp) * 0.9f;
-                if (Vector2.DistanceSquared(u.Pos[i], targetPos) <= range * range) mv.HasGoal = false;
+                if (DMath.DistanceSquared(u.Pos[i], targetPos) <= range * range) mv.HasGoal = false;
                 else SetGoal(ref mv, targetPos, range * 0.8f);
                 return;
             }
@@ -139,7 +139,7 @@ public static class OrderSystem
                 if (!u.IsActive(o.Target)) { Testing.SimCoverage.Pop(w, q); mv.HasGoal = false; return; }
                 var tp = u.Pos[o.Target.Index];
                 float follow = 4f + w.BpOf(o.Target.Index).Radius;
-                if (Vector2.DistanceSquared(u.Pos[i], tp) > Sq(follow * 1.5f)) SetGoal(ref mv, tp, follow);
+                if (DMath.DistanceSquared(u.Pos[i], tp) > Sq(follow * 1.5f)) SetGoal(ref mv, tp, follow);
                 else if (!bp.Has(UnitCategory.Engineer) && !bp.Has(UnitCategory.Commander)) mv.HasGoal = false;
                 return; // engineers additionally assist via ConstructionSystem
             }

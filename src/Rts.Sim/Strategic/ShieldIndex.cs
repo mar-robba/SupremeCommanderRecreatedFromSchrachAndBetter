@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Sim.World;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Strategic;
 
@@ -105,12 +106,12 @@ public sealed class ShieldIndex
         pa.Y *= e.InvHeightScale;
         pb.Y *= e.InvHeightScale;
         float r2 = e.Radius * e.Radius;
-        float cc = pa.LengthSquared() - r2;
+        float cc = DMath.LengthSquared(pa) - r2;
         if (cc <= 0) return -1;
         var d = pb - pa;
-        float aa = d.LengthSquared();
+        float aa = DMath.LengthSquared(d);
         if (aa < 1e-9f) return -1;
-        float bb = 2f * Vector3.Dot(pa, d);
+        float bb = 2f * DMath.Dot(pa, d);
         if (bb >= 0) return -1; // moving away from the center
         float disc = bb * bb - 4f * aa * cc;
         if (disc < 0) return -1;
@@ -123,7 +124,7 @@ public sealed class ShieldIndex
     {
         var d = p - e.Center;
         d.Y *= e.InvHeightScale;
-        return d.LengthSquared() < e.Radius * e.Radius;
+        return DMath.LengthSquared(d) < e.Radius * e.Radius;
     }
 
     /// <summary>

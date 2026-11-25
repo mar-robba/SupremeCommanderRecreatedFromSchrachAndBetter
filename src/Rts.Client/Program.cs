@@ -30,11 +30,14 @@ using Rts.Client;
 //        Rts.Client --export-icon FILE.png                  -> writes the game icon (256x256 PNG) and exits, no window
 //        Rts.Client --voice-test [--voice-only id,id] [--voice-lang it] [--volume F] [--nosound]
 //                   -> (11b-1) plays every voice announcer line (id, text, length printed) and exits, no window
+//        Rts.Client --verify-golden | --verify-replay FILE [--threads N]
+//                   -> (E12) cross-OS check: golden game / replay re-simulation, prints "in sync", exit 0/1/2, no window
 // Packaged builds (release.txt next to the exe) keep saves/replays in ~/.local/share/RtsGame; crashes are logged to
 // ~/.local/share/RtsGame/crash.log in every mode (docs/DEV_GUIDE.md "Packaging").
 Rts.Sim.Persistence.UserDirs.Apply();
 if (AppIcon.TryExport(args)) return;
 if (Rts.Client.Audio.VoiceTest.TryRun(args, out int voiceExit)) { Environment.ExitCode = voiceExit; return; }
+if (Rts.Client.CrossOsVerify.TryRun(args, out int verifyExit)) { Environment.ExitCode = verifyExit; return; }
 CrashLog.Install(interactive: !args.Contains("--screenshot"));
 try
 {

@@ -91,7 +91,7 @@ public static class ProjectileSystem
         if ((flags & ProjectileFlags.Homing) != 0 && tj >= 0)
         {
             // Lead pursuit: steer at the predicted intercept point (handles circling aircraft).
-            var aim = Ballistics.LeadStraight(pos0, s.Center(u, tj), u.Move[tj].Velocity, s.Omega[tj], MathF.Max(1f, vel.Length()), out _);
+            var aim = Ballistics.LeadStraight(pos0, s.Center(u, tj), u.Move[tj].Velocity, s.Omega[tj], MathF.Max(1f, DMath.Length(vel)), out _);
             vel = Ballistics.Steer(vel, aim - pos0, HomingCos, HomingSin);
         }
         float g = P.Gravity[p];
@@ -141,7 +141,7 @@ public static class ProjectileSystem
             {
                 float t = Ballistics.ClosestParam(pos0, pos1, c);
                 var pt = DMath.Lerp(pos0, pos1, t);
-                float d2 = Vector3.DistanceSquared(pt, c);
+                float d2 = DMath.DistanceSquared(pt, c);
                 var ti = s.Catalog.Units[u.Bp[tj]];
                 float lethal = P.DamageRadius[p] + ti.TargetRadius;
                 if (t <= groundT && (t < 1f || d2 <= ti.HitRadius * ti.HitRadius) && d2 <= lethal * lethal)
@@ -153,7 +153,7 @@ public static class ProjectileSystem
             if (ta < 1f && ta <= groundT)
             {
                 var pa = DMath.Lerp(pos0, pos1, ta);
-                float d2 = Vector3.DistanceSquared(pa, c);
+                float d2 = DMath.DistanceSquared(pa, c);
                 if (!burst || d2 < best) { burst = true; at = pa; }
             }
             if (burst && (shieldEntry < 0 || Ballistics.ClosestParam(pos0, pos1, at) <= shieldT))
@@ -174,7 +174,7 @@ public static class ProjectileSystem
                 W = w, S = s, Army = P.Army[p], Mask = mask, A = pos0, B = pos1, BestT = 2f, Best = -1,
             };
             var mid = new Vector2(pos0.X + pos1.X, pos0.Z + pos1.Z) * 0.5f;
-            float half = new Vector2(pos1.X - pos0.X, pos1.Z - pos0.Z).Length() * 0.5f;
+            float half = DMath.Length(new Vector2(pos1.X - pos0.X, pos1.Z - pos0.Z)) * 0.5f;
             s.ForEachInRadius(w, mid, half + s.Catalog.MaxRadius + CombatState.GridSlack, s.EnemyArmies[P.Army[p]], ref v);
             hit = v.Best;
             hitT = v.BestT;
@@ -321,7 +321,7 @@ public static class ProjectileSystem
             if (!S.IsEnemyArmy(Army, u.Army[j])) return true;
             if ((S.Layer[j] & Mask) == 0) return true;
             if (!u.IsActive(j)) return true;
-            float d2 = Vector2.DistanceSquared(u.Pos[j], Pos);
+            float d2 = DMath.DistanceSquared(u.Pos[j], Pos);
             float r = S.Catalog.Units[u.Bp[j]].TargetRadius + 0.5f;
             if (d2 > r * r || d2 > BestD2 || (d2 == BestD2 && j > Best)) return true;
             Best = j;

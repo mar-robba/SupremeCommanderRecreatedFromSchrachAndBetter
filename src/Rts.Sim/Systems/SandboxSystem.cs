@@ -146,14 +146,14 @@ public static class SandboxSystem
         {
             if (!u.IsActive(i)) continue;
             if (onlyArmy >= 0 && u.Army[i] != onlyArmy) continue;
-            if (Vector2.DistanceSquared(u.Pos[i], center) > r2) continue;
+            if (DMath.DistanceSquared(u.Pos[i], center) > r2) continue;
             if (!includeCommanders && w.BpOf(i).Has(UnitCategory.Commander)) continue;
             ConstructionSystem.RemoveUnitSilently(w, i);
             n++;
         }
         if (onlyArmy < 0)
             foreach (int p in w.Props.AliveList)
-                if (Vector2.DistanceSquared(w.Props.Pos[p], center) <= r2) w.Props.Free(p);
+                if (DMath.DistanceSquared(w.Props.Pos[p], center) <= r2) w.Props.Free(p);
         return n;
     }
 
@@ -191,7 +191,7 @@ public static class SandboxSystem
             if (u.Army[i] != army || !u.IsComplete(i)) continue;
             var bp = w.BpOf(i);
             if (bp.Silo is not { Kind: SiloKind.Strategic } || !SiloSystem.InRange(bp, u.Pos[i], target)) continue;
-            float d = Vector2.DistanceSquared(u.Pos[i], target);
+            float d = DMath.DistanceSquared(u.Pos[i], target);
             if (d < bestD) { bestD = d; best = i; }
         }
         if (best >= 0) return (u.Pos[best], w.BpOf(best).Id);
@@ -309,7 +309,7 @@ public static class SandboxSystem
         var job = new SpawnJob
         {
             Army = c.TargetArmy, Blueprint = c.BlueprintIndex, Center = center, Complete = c.Complete,
-            Heading = bp.IsStructure || Vector2.DistanceSquared(mapCenter, center) < 1f ? 0f : DMath.HeadingOf(mapCenter - center),
+            Heading = bp.IsStructure || DMath.DistanceSquared(mapCenter, center) < 1f ? 0f : DMath.HeadingOf(mapCenter - center),
             Remaining = count,
             MaxCandidates = 4096 + count * 16,
         };
@@ -329,7 +329,7 @@ public static class SandboxSystem
         // Stable: by distance, then deposit index.
         list.Sort((a, b) =>
         {
-            int c = Vector2.DistanceSquared(deps[a].Pos, center).CompareTo(Vector2.DistanceSquared(deps[b].Pos, center));
+            int c = DMath.DistanceSquared(deps[a].Pos, center).CompareTo(DMath.DistanceSquared(deps[b].Pos, center));
             return c != 0 ? c : a.CompareTo(b);
         });
         return list.ToArray();

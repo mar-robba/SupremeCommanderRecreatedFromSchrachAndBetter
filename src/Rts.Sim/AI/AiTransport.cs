@@ -236,7 +236,7 @@ public sealed partial class AiTransport
                 continue;
             }
             bool ok = !q.IsEmpty && q.Current.Type == OrderType.Ferry
-                && Vector2.DistanceSquared(q.Current.Pos, Beacon) < 4f && Vector2.DistanceSquared(q.Current.Aux, Lz) < 4f;
+                && DMath.DistanceSquared(q.Current.Pos, Beacon) < 4f && DMath.DistanceSquared(q.Current.Aux, Lz) < 4f;
             if (!ok) _tmp.Add(i);
         }
         if (_tmp.Count > 0) _b.Cmd.Order(_tmp, TransportOrders.Ferry(Beacon, Lz));
@@ -275,7 +275,7 @@ public sealed partial class AiTransport
             if ((u.Flags[i] & UnitFlags.Carried) != 0) continue;
             waiting += Math.Max(1, W.BpOf(i).CargoSize);
             var q = u.Orders[i];
-            bool ok = !q.IsEmpty && q.Current.Type == OrderType.Ferry && Vector2.DistanceSquared(q.Current.Pos, Beacon) < 4f;
+            bool ok = !q.IsEmpty && q.Current.Type == OrderType.Ferry && DMath.DistanceSquared(q.Current.Pos, Beacon) < 4f;
             if (!ok) _tmp.Add(i);
         }
         if (_tmp.Count > 0) _b.Cmd.Order(_tmp, TransportOrders.Ferry(Beacon, Lz));

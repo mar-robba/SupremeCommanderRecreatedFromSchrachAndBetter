@@ -2435,6 +2435,54 @@ them or move them into the macro mask. **Handoff review** (agent 2): agent 1's n
 61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage gate all 61
 required keys. `arch.py review`: 2 areas (client, rendering), each with docs changed.
 
+### (E12) Desync tooling, cross-OS proof, 8-player soak — report (merged 2026-11-25, a374adf)
+Three agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k), 1,595 lines added and 429 removed in src / tests
+/ tools (the removals are the vector-maths rewrite): agent 1 (18:47-19:00, 46 calls) step 1 and half of step 2,
+CHECKPOINT at 154k after a reading phase of about 110k; agent 2 (19:05-19:27, 89 calls) step 2 (sub-hashes, dumps,
+`desync`) and step 3 (vector maths), CHECKPOINT at 160k; agent 3 (19:27-19:55, 111 calls, 166k) steps 4-6 (cross-OS
+check, Wine proxy, soak, docs, finish). Beside V3 agent 1 (pair E12 ∥ V3), sessions bec22593 and 4b39ae3f.
+
+**What works.** On a hash mismatch both sides dump the state at the next 10-tick boundary and send per-system
+sub-hashes (units, projectiles, economy, intel, paths, AI, props; `Msg.ProtocolVersion` 8); the banner and the chat
+name the system and the dump file, and `Rts.Bench -- desync a b` prints the first differing field paths.
+`Vector2/3` dot / length / distance / normalize are written out (`DMath.Vector.cs`, 382 call sites rewritten) with a
+grep test that refuses new intrinsic calls in the sim. The golden game moved from the test project into the sim
+(`Rts.Sim/Testing/CrossOsCheck.cs`), so a shipped build runs it: `Rts.Client --verify-golden` and
+`--verify-replay FILE`. Under Wine 10 (a proxy for Windows: Windows 10.0.19043 X64, .NET 10.0.15) the packaged
+win-x64 build is in sync on the golden game, on a Linux AI replay (300/300 hashes) and on a one-hour 8-player replay
+(106,951 commands, 3600/3600). The `mp` self-test prints soak stats (input delay, stalls ≥ 100 ms, longest wait, KB/s
+per peer up and down) and writes a replay with `replay=FILE`. Try it: `dotnet run --project src/Rts.Client --
+--verify-golden`; `Rts.Bench -- mp 8 36000 1024 0 0 obs=4`; `Rts.Bench -- desync a.rtssave b.rtssave`; the owner's
+Windows command block is in DEV_GUIDE "Multiplayer checks".
+
+| Soak `mp 8 36000 1024 0 0 obs=4` (1 hour of game) | value |
+|---|---|
+| wall time | 2.4 min (unpaced), RSS 3.0 GB |
+| input delay / stalls / longest wait | 1 tick / 0 / 37 ms |
+| host up / down | 25.5 / 2.4 KB/s |
+| players up / down | ≤ 0.35 / ≤ 2.5 KB/s |
+
+**Tests:** sim 783 → 789 (`DesyncToolTests`, `VectorMathTests`, `CrossOsCheckTests`), net 50 → 51
+(`LoopbackMatchTests.DesyncNamesTheSystemAndDumpsTheDifferingField`: one peer's field changed, the tool names it);
+client 450. **Shared files:** `Program.cs` 1 line, CLAUDE.md 2 lines, `HeadlessPeer.cs` additive, `Messages.cs`
+(protocol 8). **Numbers:** bench `2000 300` 1.94 → 1.96 ms/tick (+1 %, on a quiet machine), hashes unchanged. No sim
+mechanic, so no coverage key and no scenario.
+
+**Follow-ups:** a run on a real Windows PC with the DEV_GUIDE block (parked by the owner on 2026-11-25), ARM64 and macOS, one hour on
+a real 8-PC LAN, an `mp` mode paced at game speed. Under Wine never disable `mscoree` (the IL-only facades then fail
+with "Could not load System.Runtime.dll"). **Design errors found:** (1) the sub-hash walk costs about 41 ms, too slow
+for every hash tick → computed on demand at the dump tick (b0c5601); (2) the golden game lived only in a test project,
+so no shipped build could run it → `CrossOsCheck` in the sim (4e6f213); (3) open: the `mp` self-test runs as fast as it
+can, so its waits measure CPU contention, not LAN stalls. **Handoff review** (agent 3): agent 2's note was accurate
+and enough; its "not verified" list was right (client, reference and net checks after step 3 had not run; all pass).
+
+**Merge checks:** in the worktree `check.py merge --base main` 14/14 at 79bc978 (the first run had E13's 40-minute
+seek timing test red under load 37 from V3 beside it; green alone and on the re-run). On main (orchestrator, a374adf):
+`merge-check.sh` 14 pass, 0 fail, 0 n/a in 3:27; 789 sim + 450 client + 51 net tests green; AI match "WINNER: Player
+(Hard) after 16:01", hash 61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged;
+coverage gate all 61 required keys. `arch.py review`: 19 areas, each with docs changed or an `Arch:` line (the vector
+maths rewrite).
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

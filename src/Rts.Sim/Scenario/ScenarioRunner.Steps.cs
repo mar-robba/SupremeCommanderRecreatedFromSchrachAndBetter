@@ -36,7 +36,7 @@ public static partial class ScenarioRunner
                     SelectKind.Mobile => bp.IsMobile,
                     _ => Array.IndexOf(s.Blueprints, u.Bp[i]) >= 0,
                 };
-                if (!ok || (s.Near is Vector2 c && Vector2.DistanceSquared(u.Pos[i], c) > s.Radius * s.Radius)) continue;
+                if (!ok || (s.Near is Vector2 c && DMath.DistanceSquared(u.Pos[i], c) > s.Radius * s.Radius)) continue;
                 list.Add(u.HandleOf(i));
                 if (s.Max > 0 && list.Count >= s.Max) break;
             }
@@ -49,7 +49,7 @@ public static partial class ScenarioRunner
             var c = Pick(t);
             if (c.Count == 0) return UnitHandle.None;
             var from = units.Count > 0 ? w.Units.Pos[units[0].Index] : w.Units.Pos[c[0].Index];
-            return c.OrderBy(h => Vector2.DistanceSquared(w.Units.Pos[h.Index], from)).ThenBy(h => h.Index).First();
+            return c.OrderBy(h => DMath.DistanceSquared(w.Units.Pos[h.Index], from)).ThenBy(h => h.Index).First();
         }
 
         internal void Execute(ScenarioLine line, List<Command> cmds)
@@ -107,7 +107,7 @@ public static partial class ScenarioRunner
                 {
                     var units = new List<UnitHandle>();
                     for (int i = 0; i < w.Units.Alive.Length; i++)
-                        if (w.Units.IsActive(i) && Vector2.DistanceSquared(w.Units.Pos[i], ka.At) <= ka.Radius * ka.Radius) units.Add(w.Units.HandleOf(i));
+                        if (w.Units.IsActive(i) && DMath.DistanceSquared(w.Units.Pos[i], ka.At) <= ka.Radius * ka.Radius) units.Add(w.Units.HandleOf(i));
                     if (units.Count > 0) cmds.Add(new SandboxUnitActionCommand(0, units.ToArray(), SandboxUnitAction.Kill, 0, -1));
                     break;
                 }
@@ -124,7 +124,7 @@ public static partial class ScenarioRunner
                 asked != null && group.OfferedFor(asked) ? asked : group.OfferedFor(w.Armies[army].Faction) ? w.Armies[army].Faction : group.Faction ?? db.Factions.All[0].Id;
             var at = w.Terrain.Clamp(g.At!.Value, 2f);
             var d = new Vector2(w.Terrain.Width * 0.5f, w.Terrain.Height * 0.5f) - at;
-            var facing = d.LengthSquared() > 1f ? Vector2.Normalize(d) : new Vector2(1, 0);
+            var facing = DMath.LengthSquared(d) > 1f ? DMath.Normalize(d) : new Vector2(1, 0);
             var main = GroupLayout.Place(group, db, Faction(g.Army, g.Faction), at, facing);
             cmds.AddRange(GroupLayout.Commands(main, 0, g.Army));
             if (!g.Mirror) return;
@@ -174,7 +174,7 @@ public static partial class ScenarioRunner
                 case ScenarioVerb.Formation:
                 {
                     var facing = new Vector2(s.Mass, s.Energy);
-                    if (facing.LengthSquared() < 1e-6f) { var d = s.P2 - s.P1; facing = d.LengthSquared() > 1e-6f ? Vector2.Normalize(new Vector2(-d.Y, d.X)) : new Vector2(1, 0); }
+                    if (DMath.LengthSquared(facing) < 1e-6f) { var d = s.P2 - s.P1; facing = DMath.LengthSquared(d) > 1e-6f ? DMath.Normalize(new Vector2(-d.Y, d.X)) : new Vector2(1, 0); }
                     cmds.Add(new FormationMoveCommand(a, arr, s.Order, s.P1, s.P2, facing, s.Flag));
                     break;
                 }

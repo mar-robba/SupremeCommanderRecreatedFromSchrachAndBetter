@@ -55,7 +55,7 @@ public static class Torpedoes
     public static Vector3 LaunchVelocity(Vector3 muzzle, Vector3 aim, float speed, float fallbackYaw)
     {
         var d = new Vector2(aim.X - muzzle.X, aim.Z - muzzle.Z);
-        float l = d.Length();
+        float l = DMath.Length(d);
         var dir = l > 1e-4f ? d / l : DMath.Dir(fallbackYaw);
         return new Vector3(dir.X * speed, 0, dir.Y * speed);
     }
@@ -114,16 +114,16 @@ public static class Torpedoes
         else
         {
             var flat = new Vector2(vel.X, vel.Z);
-            float speed = flat.Length();
+            float speed = DMath.Length(flat);
             var here = new Vector2(pos0.X, pos0.Z);
             var dir = speed > 1e-4f ? flat / speed : Vector2.UnitX;
             var th = P.Target[p];
             if (u.IsActive(th) && (s.Layer[th.Index] & (LayerMask.Water | LayerMask.Sub)) != 0)
             {
                 // Lead pursuit on the ground plane.
-                float tGo = Vector2.Distance(here, u.Pos[th.Index]) / MathF.Max(1f, speed);
+                float tGo = DMath.Distance(here, u.Pos[th.Index]) / MathF.Max(1f, speed);
                 var to = s.Predict(u, th.Index, tGo) - here;
-                if (to.LengthSquared() > 1e-6f)
+                if (DMath.LengthSquared(to) > 1e-6f)
                     dir = DMath.Dir(DMath.RotateTowards(DMath.HeadingOf(dir), DMath.HeadingOf(to), TurnRate * dt));
             }
             float y = pos0.Y + Math.Clamp(runY - pos0.Y, -DiveSpeed * dt, DiveSpeed * dt);
@@ -142,7 +142,7 @@ public static class Torpedoes
                 A = new Vector2(pos0.X, pos0.Z), B = new Vector2(pos1.X, pos1.Z), BestT = 2f, Best = -1,
             };
             var mid = (v.A + v.B) * 0.5f;
-            s.ForEachInRadius(w, mid, Vector2.Distance(v.A, v.B) * 0.5f + s.Catalog.MaxRadius + CombatState.GridSlack, s.EnemyArmies[P.Army[p]], ref v);
+            s.ForEachInRadius(w, mid, DMath.Distance(v.A, v.B) * 0.5f + s.Catalog.MaxRadius + CombatState.GridSlack, s.EnemyArmies[P.Army[p]], ref v);
             if (v.Best >= 0)
             {
                 impacts.Add(new ProjectileImpact { Projectile = p, Kind = ImpactKind.Unit, Unit = v.Best, Pos = DMath.Lerp(pos0, pos1, v.BestT) });
@@ -173,11 +173,11 @@ public static class Torpedoes
     {
         var d = b - a;
         var f = a - c;
-        float cc = Vector2.Dot(f, f) - r * r;
+        float cc = DMath.Dot(f, f) - r * r;
         if (cc <= 0) return 0f;
-        float aa = Vector2.Dot(d, d);
+        float aa = DMath.Dot(d, d);
         if (aa < 1e-10f) return -1f;
-        float bb = 2f * Vector2.Dot(f, d);
+        float bb = 2f * DMath.Dot(f, d);
         float disc = bb * bb - 4f * aa * cc;
         if (disc < 0) return -1f;
         float t = (-bb - MathF.Sqrt(disc)) / (2f * aa);
@@ -286,7 +286,7 @@ public static class Torpedoes
             if (list.Length == 0 || !S.IsEnemyArmy(Army, u.Army[j]) || !u.IsActive(j) || !u.IsComplete(j)) return true;
             var bp = W.Blueprints[u.Bp[j]];
             if (WalkingShips.TorpedoesHeld(W, j, bp, WeaponKind.AntiTorpedo)) return true; // walked ashore: no torpedo defense
-            float d2 = Vector2.DistanceSquared(u.Pos[j], Pos);
+            float d2 = DMath.DistanceSquared(u.Pos[j], Pos);
             foreach (int wi in list)
             {
                 float r = bp.Weapons[wi].Range;

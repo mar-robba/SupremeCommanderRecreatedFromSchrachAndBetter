@@ -96,12 +96,21 @@ commands; every peer must have the same `StateHash` every 10 ticks (exit 1 on a 
 last client disconnects halfway, its army goes to the AI), `obs=N` (observers), `map=` / `biome=`, `save=TICK`
 (`MpSelfTest.Save.cs`: save on every peer, reload in a new load lobby where one client lacks the file, hashes after
 the save tick equal the uninterrupted run's), `rejoin=TICK` and `late=N` (`MpSelfTest.Rejoin.cs`: a dropped client
-rejoins, observers join the running game; their hashes and the replays must match the host's). Protocol and
+rejoins, observers join the running game; their hashes and the replays must match the host's). (E12) Every run ends
+with soak stats (`SoakStats`: per peer input delay range, waits for a turn, the longest, stalls ≥ 100 ms, KB/s up /
+down per second of game time; an `mp soak:` summary) and `replay=FILE` writes the host's replay. Protocol and
 sessions: [multiplayer.md](multiplayer.md).
+
+## Desync diff (`DesyncDiff.cs`)
+(E12) `desync <a.rtssave> <b.rtssave> [maxLines=30] [perArray=3]` loads two state dumps (the `desync_*_t<D>_*.rtssave`
+files both sides write at the dump tick, or any two saves), prints both `StateHash`es, the systems whose sub-hash
+differs (`StateHashParts`) and the first differing field paths (`StateDiff`: a reflection walk that skips `[NoSave]`,
+bounded output, e.g. `sim.World.Units.Pos[2].X: 58.94 vs 58.79`); exit 0 identical, 1 different, 2 cannot load.
 
 ## Saves and replays (`ReplayBench.cs`)
 `replay <file> [threads]` re-simulates a replay headless and checks every recorded hash (exit 0 in sync, 1 desync,
-2 cannot open, also for another math version). `savebench ...` records an AI match (optionally with a big spawned
+2 cannot open, also for another math version); the packaged game does the same with `--verify-replay FILE`
+(`Rts.Sim/Testing/CrossOsCheck.cs`, multiplayer.md "Float determinism across machines"). `savebench ...` records an AI match (optionally with a big spawned
 army), measures save / load (cold and warm), file sizes and the recording cost per tick, and writes the replay and
 save so `replay` can verify them. Formats: [persistence.md](persistence.md).
 

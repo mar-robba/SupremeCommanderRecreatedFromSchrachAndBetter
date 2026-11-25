@@ -3,6 +3,7 @@ using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Strategic;
 using Rts.Sim.World;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.AI;
 
@@ -67,7 +68,7 @@ public sealed class AiStrategic
             if (kb.MissileDefense == null) continue;
             bool isAntiNuke = kb.Silo is { Kind: SiloKind.AntiNuke };
             if (isAntiNuke != antiNuke) continue;
-            if (Vector2.DistanceSquared(k.Pos, p) <= r * r) n++;
+            if (DMath.DistanceSquared(k.Pos, p) <= r * r) n++;
         }
         return n;
     }
@@ -110,12 +111,12 @@ public sealed class AiStrategic
             if (!w.IsEnemy(_b.Army, known[i].Army)) continue;
             float sum = 0;
             for (int j = 0; j < known.Count; j++)
-                if (Vector2.DistanceSquared(known[j].Pos, c) <= r2) sum += Value(db[known[j].Bp]);
+                if (DMath.DistanceSquared(known[j].Pos, c) <= r2) sum += Value(db[known[j].Bp]);
             for (int a = 0; a < w.Armies.Length; a++)
             {
                 if (!w.IsEnemy(_b.Army, a) || _b.Perception.CommanderAge(a) > 300) continue;
                 var cp = _b.Perception.EnemyCommanderPos[a]!.Value;
-                if (Vector2.DistanceSquared(cp, c) <= MathF.Max(inner, outer * 0.6f) * MathF.Max(inner, outer * 0.6f)) sum += 20000f;
+                if (DMath.DistanceSquared(cp, c) <= MathF.Max(inner, outer * 0.6f) * MathF.Max(inner, outer * 0.6f)) sum += 20000f;
             }
             if (sum <= best || sum < 4000f) continue;
             if (DefensesNear(c, 95f, antiNuke: true) > 0) continue;

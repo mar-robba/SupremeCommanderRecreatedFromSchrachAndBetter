@@ -167,7 +167,7 @@ public static class CommandSystem
         }
         centroid /= n;
         var fwd = target - centroid;
-        fwd = fwd.LengthSquared() > 1e-4f ? Vector2.Normalize(fwd) : new Vector2(1, 0);
+        fwd = DMath.LengthSquared(fwd) > 1e-4f ? DMath.Normalize(fwd) : new Vector2(1, 0);
         var right = new Vector2(-fwd.Y, fwd.X);
         float spacing = maxR * 2f + 1.2f;
         int cols = (int)MathF.Ceiling(MathF.Sqrt(n * 2f));
@@ -186,7 +186,7 @@ public static class CommandSystem
         }
 
         // Sort units: front-most first, then left to right (stable by index for ties).
-        var order = units.Select((u, k) => (k, f: Vector2.Dot(w.Units.Pos[u], fwd), r: Vector2.Dot(w.Units.Pos[u], right), u))
+        var order = units.Select((u, k) => (k, f: DMath.Dot(w.Units.Pos[u], fwd), r: DMath.Dot(w.Units.Pos[u], right), u))
             .OrderByDescending(t => MathF.Round(t.f / spacing)).ThenBy(t => t.r).ThenBy(t => t.u).ToList();
         var result = new Vector2[n];
         for (int s = 0; s < n; s++) result[order[s].k] = slots[s];

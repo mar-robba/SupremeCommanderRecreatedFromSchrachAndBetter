@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Sim.Data;
 using Rts.Sim.Map;
+using Rts.Sim.Core;
 
 namespace Rts.Sim.Naval;
 
@@ -67,7 +68,7 @@ public static class NavalRules
                 int x = cx + dx, z = cz + dz;
                 if (!t.CellInBounds(x, z) || !CellBuildable(t, bp, x, z)) continue; // cheap reject first
                 var p = World.OccupancyGrid.SnapStructure(bp, new Vector2(x + 0.5f, z + 0.5f));
-                float d = Vector2.DistanceSquared(p, near);
+                float d = DMath.DistanceSquared(p, near);
                 if (d >= best || d > maxRadius * maxRadius || !occ.CanPlace(bp, p, t)) continue;
                 best = d;
                 site = p;
