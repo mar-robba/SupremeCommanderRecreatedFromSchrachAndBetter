@@ -36,9 +36,18 @@ public sealed unsafe partial class TerrainRenderer
     /// unit shadow map and the terrain shadows. Call before the renderers are built (visual testing only).</summary>
     public static void SetSunElevation(float degrees)
     {
-        var d = SunDir;
+        SunElevationCli = degrees;
+        SunDir = WithElevation(SunDir, degrees);
+    }
+
+    /// <summary>CLI <c>--sun-elevation</c>: kept so the biome sun (TerrainRenderer.Biome.cs) keeps its azimuth only.</summary>
+    private static float? SunElevationCli;
+
+    /// <summary>The direction <paramref name="d"/> at <paramref name="degrees"/> of elevation (same azimuth).</summary>
+    public static Vector3 WithElevation(Vector3 d, float degrees)
+    {
         float az = MathF.Atan2(d.Z, d.X), el = Math.Clamp(degrees, 3f, 89f) * MathF.PI / 180f;
-        SunDir = Vector3.Normalize(new Vector3(MathF.Cos(az) * MathF.Cos(el), MathF.Sin(el), MathF.Sin(az) * MathF.Cos(el)));
+        return Vector3.Normalize(new Vector3(MathF.Cos(az) * MathF.Cos(el), MathF.Sin(el), MathF.Sin(az) * MathF.Cos(el)));
     }
 
     /// <summary>GLSL: terrain shadow lookups. Requires the uniforms set by <see cref="BindSelfShadow"/>.</summary>

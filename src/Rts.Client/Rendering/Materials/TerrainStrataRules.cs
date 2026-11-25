@@ -20,6 +20,20 @@ public static class TerrainStrataRules
     /// <summary>Height strength and transition half-width of <see cref="HeightAlpha"/> (the shader uses the same).</summary>
     public const float HeightStrength = 1.0f, BlendDepth = 0.22f;
 
+    /// <summary>Strata level of a graphics preset (<c>PostFxMath.PresetNames</c>): Low 0 = off (the pre-V2 terrain shader
+    /// and cost), Medium 1 = no triplanar cliffs and a shorter near range, High / Ultra 2 = full. A <c>--postfx</c> spec
+    /// naming a preset (or <c>off</c> = Low) wins over the saved one.</summary>
+    public static int PresetLevel(int quality, string? postFxSpec = null)
+    {
+        foreach (var raw in (postFxSpec ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (raw.Equals("off", StringComparison.OrdinalIgnoreCase)) quality = 0;
+            int i = Array.FindIndex(PostFxMath.PresetNames, n => n.Equals(raw, StringComparison.OrdinalIgnoreCase));
+            if (i >= 0) quality = i;
+        }
+        return quality <= 0 ? 0 : quality == 1 ? 1 : 2;
+    }
+
     private static float Ss(float e0, float e1, float x) => TerrainNoise.SmoothStep(e0, e1, x);
 
     /// <summary>The 7 masks (0..1, <see cref="Order"/>) of a ground point: height above the water <paramref name="h"/>,

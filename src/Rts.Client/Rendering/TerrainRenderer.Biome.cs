@@ -7,13 +7,22 @@ namespace Rts.Client.Rendering;
 /// (8b-3) Look of one <see cref="Biome"/> (client only): the 8 ground colours of the terrain shader (grass1, grass2,
 /// dry, dirt, rock1, rock2, sand, wet), an emissive glow near the water line (lava shores), the water tint (shallow,
 /// deep, foam, <see cref="WaterGlow"/>: 0 = water, 1 = glowing flowing lava with little sky reflection) and the
-/// atmosphere (<see cref="Atmosphere"/> sun, ambient, haze, sky gradient).
+/// atmosphere (<see cref="Atmosphere"/> sun, ambient, haze, sky gradient). (V2) <see cref="Sun"/> = the direction towards
+/// the sun of the biome (every light, the unit shadow map, the terrain self-shadow bake); zero = the Temperate sun.
 /// </summary>
 public sealed record BiomePalette(
     Vector3 Grass1, Vector3 Grass2, Vector3 Dry, Vector3 Dirt, Vector3 Rock1, Vector3 Rock2, Vector3 Sand, Vector3 Wet,
     Vector3 ShoreGlow,
     Vector3 Shallow, Vector3 Deep, Vector3 Foam, float WaterGlow,
-    Vector3 SunColor, Vector3 SkyAmbient, Vector3 GroundAmbient, Vector3 FogColor, Vector3 SkyTop, Vector3 Abyss);
+    Vector3 SunColor, Vector3 SkyAmbient, Vector3 GroundAmbient, Vector3 FogColor, Vector3 SkyTop, Vector3 Abyss,
+    Vector3 Sun = default)
+{
+    /// <summary>Today's (pre-V2) sun: the Temperate one.</summary>
+    public static readonly Vector3 DefaultSun = Vector3.Normalize(new Vector3(-0.45f, 0.8f, -0.35f));
+
+    /// <summary>The normalized direction towards the sun.</summary>
+    public Vector3 SunDirection => Sun == default ? DefaultSun : Vector3.Normalize(Sun);
+}
 
 /// <summary>(8b-3) The palette table: one entry per <see cref="Biome"/>. Temperate = the pre-8b-3 shader constants.</summary>
 public static class BiomePalettes
@@ -26,7 +35,8 @@ public static class BiomePalettes
         ShoreGlow: Vector3.Zero,
         Shallow: V(0.17f, 0.52f, 0.54f), Deep: V(0.03f, 0.13f, 0.25f), Foam: V(0.93f, 0.97f, 1.0f), WaterGlow: 0f,
         SunColor: V(1.05f, 0.98f, 0.88f), SkyAmbient: V(0.40f, 0.46f, 0.56f), GroundAmbient: V(0.26f, 0.24f, 0.21f),
-        FogColor: V(0.63f, 0.71f, 0.79f), SkyTop: V(0.27f, 0.45f, 0.74f), Abyss: V(0.11f, 0.13f, 0.17f));
+        FogColor: V(0.63f, 0.71f, 0.79f), SkyTop: V(0.27f, 0.45f, 0.74f), Abyss: V(0.11f, 0.13f, 0.17f),
+        Sun: V(-0.45f, 0.8f, -0.35f)); // ~55° up, from the north-west (pre-V2)
 
     /// <summary>Sand plains, red sandstone highlands, turquoise oasis water, warm sun, dusty haze.</summary>
     public static readonly BiomePalette Desert = new(
@@ -35,7 +45,8 @@ public static class BiomePalettes
         ShoreGlow: Vector3.Zero,
         Shallow: V(0.20f, 0.56f, 0.52f), Deep: V(0.04f, 0.20f, 0.28f), Foam: V(0.95f, 0.95f, 0.90f), WaterGlow: 0f,
         SunColor: V(1.10f, 0.97f, 0.80f), SkyAmbient: V(0.44f, 0.45f, 0.50f), GroundAmbient: V(0.33f, 0.26f, 0.19f),
-        FogColor: V(0.80f, 0.73f, 0.62f), SkyTop: V(0.34f, 0.51f, 0.74f), Abyss: V(0.16f, 0.12f, 0.09f));
+        FogColor: V(0.80f, 0.73f, 0.62f), SkyTop: V(0.34f, 0.51f, 0.74f), Abyss: V(0.16f, 0.12f, 0.09f),
+        Sun: V(-0.30f, 0.90f, -0.22f)); // (V2) high noon sun ~68°: short hard shadows
 
     /// <summary>Snow fields with grey tundra patches, blue-grey rock, cold steel water, pale cool sun.</summary>
     public static readonly BiomePalette Tundra = new(
@@ -44,7 +55,8 @@ public static class BiomePalettes
         ShoreGlow: Vector3.Zero,
         Shallow: V(0.22f, 0.44f, 0.52f), Deep: V(0.04f, 0.12f, 0.22f), Foam: V(0.92f, 0.96f, 1.0f), WaterGlow: 0f,
         SunColor: V(0.95f, 0.96f, 1.0f), SkyAmbient: V(0.45f, 0.51f, 0.61f), GroundAmbient: V(0.30f, 0.31f, 0.34f),
-        FogColor: V(0.73f, 0.78f, 0.85f), SkyTop: V(0.38f, 0.52f, 0.72f), Abyss: V(0.13f, 0.15f, 0.19f));
+        FogColor: V(0.73f, 0.78f, 0.85f), SkyTop: V(0.38f, 0.52f, 0.72f), Abyss: V(0.13f, 0.15f, 0.19f),
+        Sun: V(-0.72f, 0.50f, -0.48f)); // (V2) low polar sun ~30°: long shadows across the snow
 
     /// <summary>Black basalt and ash, glowing lava instead of water (hot shores), smoky red sky.</summary>
     public static readonly BiomePalette Lava = new(
@@ -54,7 +66,8 @@ public static class BiomePalettes
         Shallow: V(1.0f, 0.60f, 0.16f), Deep: V(0.88f, 0.22f, 0.04f), Foam: V(1.0f, 0.82f, 0.42f), WaterGlow: 1f,
         // Sun/sky keep some blue so army colours stay readable on units; the red comes from the ground bounce.
         SunColor: V(1.05f, 0.88f, 0.78f), SkyAmbient: V(0.40f, 0.34f, 0.38f), GroundAmbient: V(0.36f, 0.22f, 0.15f),
-        FogColor: V(0.38f, 0.27f, 0.23f), SkyTop: V(0.22f, 0.16f, 0.16f), Abyss: V(0.10f, 0.04f, 0.03f));
+        FogColor: V(0.38f, 0.27f, 0.23f), SkyTop: V(0.22f, 0.16f, 0.16f), Abyss: V(0.10f, 0.04f, 0.03f),
+        Sun: V(0.45f, 0.70f, -0.55f)); // (V2) ~44° from the north-east, through the ash haze
 
     /// <summary>Lush green, red laterite, white beaches, turquoise lagoons, bright humid sky.</summary>
     public static readonly BiomePalette Tropical = new(
@@ -63,7 +76,8 @@ public static class BiomePalettes
         ShoreGlow: Vector3.Zero,
         Shallow: V(0.10f, 0.66f, 0.62f), Deep: V(0.02f, 0.16f, 0.32f), Foam: V(0.95f, 0.98f, 1.0f), WaterGlow: 0f,
         SunColor: V(1.08f, 1.00f, 0.88f), SkyAmbient: V(0.40f, 0.50f, 0.58f), GroundAmbient: V(0.24f, 0.27f, 0.18f),
-        FogColor: V(0.66f, 0.78f, 0.82f), SkyTop: V(0.20f, 0.48f, 0.80f), Abyss: V(0.08f, 0.13f, 0.16f));
+        FogColor: V(0.66f, 0.78f, 0.82f), SkyTop: V(0.20f, 0.48f, 0.80f), Abyss: V(0.08f, 0.13f, 0.16f),
+        Sun: V(-0.32f, 0.88f, -0.30f)); // (V2) high tropical sun ~65°
 
     public static BiomePalette For(Biome b) => b switch
     {
@@ -105,6 +119,7 @@ public sealed partial class TerrainRenderer
     private void ApplyBiome()
     {
         var p = Palette;
+        SunDir = SunElevationCli is float el ? WithElevation(p.SunDirection, el) : p.SunDirection; // (V2) per-biome sun
         Atmosphere.SunColor = p.SunColor;
         Atmosphere.SkyAmbient = p.SkyAmbient;
         Atmosphere.GroundAmbient = p.GroundAmbient;

@@ -65,4 +65,88 @@ public class TerrainStrataTests
             Assert.True(Vector3.Distance(a.Mean[l], want) < 0.2f, $"layer {l}: mean {a.Mean[l]} vs palette {want}");
         }
     }
+
+    [Fact]
+    public void HeightAlphaIsZeroAtNoMaskFullAtFullMaskAndTheHigherTexelWins()
+    {
+        for (float hb = 0; hb <= 1f; hb += 0.25f)
+        for (float ht = 0; ht <= 1f; ht += 0.25f)
+        {
+            Assert.Equal(0f, TerrainStrataRules.HeightAlpha(0f, hb, ht), 3);
+            Assert.Equal(1f, TerrainStrataRules.HeightAlpha(1f, hb, ht), 3);
+            float prev = -1f;
+            for (float m = 0; m <= 1f; m += 0.05f)
+            {
+                float a = TerrainStrataRules.HeightAlpha(m, hb, ht);
+                Assert.InRange(a, 0f, 1f);
+                Assert.True(a >= prev - 1e-6f, $"monotone in m (hb {hb}, ht {ht}, m {m})");
+                prev = a;
+            }
+        }
+        Assert.True(TerrainStrataRules.HeightAlpha(0.5f, 0.2f, 0.8f) > 0.9f);
+        Assert.True(TerrainStrataRules.HeightAlpha(0.5f, 0.8f, 0.2f) < 0.1f);
+    }
+
+    [Fact]
+    public void MasksFollowHeightSlopeAndWater()
+    {
+        Span<float> m = stackalloc float[TerrainStrataRules.MaskCount];
+        // Flat meadow well above the water: no sand, wet ground or rock.
+        TerrainStrataRules.Masks(5f, 0f, 0f, 0.5f, 0.5f, 0.5f, m);
+        Assert.Equal(0f, m[3]); Assert.Equal(0f, m[4]); Assert.Equal(0f, m[5]); Assert.Equal(0f, m[6]);
+        // Under the water line: wet ground and sand.
+        TerrainStrataRules.Masks(-1f, 0f, 0f, 0.5f, 0.5f, 0.5f, m);
+        Assert.Equal(1f, m[4]); Assert.Equal(1f, m[3]);
+        // A cliff: rock, rock1 on the steepest part.
+        TerrainStrataRules.Masks(5f, 0.7f, 0f, 0.5f, 0.5f, 0f, m);
+        Assert.Equal(1f, m[5]); Assert.True(m[6] > 0.8f);
+        // A high plateau dries out; every mask stays in 0..1.
+        TerrainStrataRules.Masks(30f, 0f, 0f, 0.5f, 0.5f, 0.5f, m);
+        Assert.Equal(0.75f, m[1], 3);
+        for (float h = -3; h < 40; h += 3.7f)
+        for (float sl = 0; sl < 1; sl += 0.11f)
+        {
+            TerrainStrataRules.Masks(h, sl, (sl - 0.5f) * 2f, sl, 1f - sl, 0.3f, m);
+            foreach (var v in m) Assert.InRange(v, 0f, 1f);
+        }
+    }
+
+    [Fact]
+    public void WeightTexturesAreDeterministicAndCarryTheSlope()
+    {
+        const int vw = 33, vh = 33;
+        var hs = new float[vw * vh];
+        for (int z = 0; z < vh; z++)
+        for (int x = 0; x < vw; x++) hs[z * vw + x] = x < 16 ? 4f : 4f + (x - 16) * 1.5f; // flat, then a steep ramp
+        var (a1, b1) = TerrainStrataRules.Weights(hs, vw, vh, 0f, 5);
+        var (a2, b2) = TerrainStrataRules.Weights(hs, vw, vh, 0f, 5);
+        Assert.Equal(a1, a2); Assert.Equal(b1, b2);
+        int flat = (16 * vw + 5) * 4, ramp = (16 * vw + 25) * 4;
+        Assert.Equal(0, b1[flat + 3]);
+        Assert.True(b1[ramp + 3] > 100, $"slope byte {b1[ramp + 3]}");
+        Assert.Equal(255, b1[ramp + 1]); // rock2 covers the ramp
+        Assert.Equal(0, b1[flat + 1]);
+    }
+
+    [Fact]
+    public void FarBakeLayersTheStrataAndIsDeterministic()
+    {
+        var set = TerrainTextures.Generate(Biome.Temperate, BiomePalettes.Temperate, 64);
+        var small = TerrainStrataRules.Downsample(set, 16);
+        Assert.Equal(16 * 16 * 4, small[0].Length);
+        const int vw = 17, vh = 17;
+        var hs = new float[vw * vh];
+        for (int i = 0; i < hs.Length; i++) hs[i] = 5f;
+        var (a, b) = TerrainStrataRules.Weights(hs, vw, vh, 0f, 3);
+        var macro = TerrainStrataRules.Macro(33, 16, 16, 3);
+        var f1 = TerrainStrataRules.FarBake(a, b, vw, vh, macro, 33, small, 16, 2, out int fw, out int fh);
+        var f2 = TerrainStrataRules.FarBake(a, b, vw, vh, macro, 33, small, 16, 2, out _, out _);
+        Assert.Equal(32, fw); Assert.Equal(32, fh);
+        Assert.Equal(f1, f2);
+        // Flat meadow: the far colour stays near the grass strata (palette grass1 / grass2), not rock or sand.
+        Vector3 sum = default;
+        for (int i = 0; i < fw * fh; i++) sum += new Vector3(f1[i * 4], f1[i * 4 + 1], f1[i * 4 + 2]) / 255f;
+        var mean = sum / (fw * fh);
+        Assert.True(mean.Y > mean.X && mean.Y > mean.Z, $"far meadow colour {mean} is green");
+    }
 }
