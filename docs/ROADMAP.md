@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-25 19:40 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-25 19:57 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -81,17 +81,47 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-25 19:40, orchestrator session 4b39ae3f on Opus 5.5, `~/.claude`, after a `/clear`; the
-owner: "continua"). Same window as below (started about 18:40, resets about 23:40, stop agents at about 31 $; 16.4 $
-used at 19:25). **Two agents running**, pair E12 ∥ V3 (`rules-wave14.md` pair paragraph updated):
+**ON RESUME** (2026-11-25 19:57, orchestrator session 4b39ae3f on Opus 5.5, `~/.claude`; the owner: "continua",
+then "sei a 200k fai finire i sotto agenti e preparati per un clear"). **Nothing is running.** Window started about
+18:40, resets about 23:40; **28.6 $ used at 19:55** (`python3 -I tools/token-ledger/windows.py 2026-11-25T18:40`):
+the owner's 10 % margin (stop at about 31 $) leaves no room for another agent in this window. Pair E12 ∥ V3
+(`rules-wave14.md` pair paragraph says so). **First, in the next window (after about 23:40), in this order:**
+1. **Merge (E12)**: branch `worktree-agent-a536254ad927aea00` (worktree `.claude/worktrees/agent-a536254ad927aea00`,
+   final commit 79bc978, main merged in d4986e6, tree clean; report `<worktree>/.claude/agent-report.md`). Its gate in
+   the worktree: `check.py merge --base main` 14/14 (sim 789, client 450, net 51; reference values unchanged; the
+   first run had E13's 40-minute seek timing test red under load 37 from V3, green alone and on re-run). Do:
+   `python3 -I tools/arch/arch.py review main worktree-agent-a536254ad927aea00`, `git merge --no-ff`, then
+   `bash tools/agents/merge-check.sh .claude/test-runs/merge-e12.log` in the background (nobody else on the machine),
+   then step 7: HISTORY "Wave 14" section `(E12) Desync tooling, cross-OS proof, 8-player soak — report (merged ...)`
+   from the report (three agents: 1 18:47-19:00 CHECKPOINT 154k, 2 19:05-19:27 CHECKPOINT 160k, 3 19:27-19:55 166k,
+   112 calls); LESSONS two errors (sub-hash walk 41 ms → on demand at the dump tick, b0c5601; the golden game lived
+   only in a test project → `src/Rts.Sim/Testing/CrossOsCheck.cs`, 4e6f213) and the open one (`mp` runs as fast as it
+   can, so its waits measure CPU contention, not LAN stalls); WORKFLOW fragmentation row; `righe` in `purposes.json`
+   (`git diff --numstat <merge>^1 <merge> -- src tests tools data`) + `ledger.py update`; ROADMAP2 wave 14 E12 row ✅
+   and the waves table; follow-ups into ROADMAP2 / track E: a real Windows PC run with the DEV_GUIDE "Multiplayer
+   checks" block (the owner's: tell him), ARM64 / macOS, one hour on a real 8-PC LAN, an `mp` mode at game speed.
+   New reference facts: `Msg.ProtocolVersion` 8; client flags `--verify-golden` / `--verify-replay FILE`; bench
+   `desync a b`; tests 789 sim + 450 client + 51 net (update the "Tests:" line above). Then `git worktree remove` +
+   `git branch -d`.
+2. **(V3) agent 2**: prompt ready, `.claude/prompts/14-V3-agent2-sent.md` (tag `w14v3-4b39-r2`), after the E12 merge
+   (its note says the E12 agent may be beside it: harmless). Agent call `model: "opus"`, `effort: "xhigh"`, NO
+   isolation, description `[Materiali delle unità (V3)] module agent 2`, then `ledger.py tag <id> "Materiali delle
+   unità (V3)" --area "Esperienza client"`; watcher `agent_ctx.py --watch 175000` in the background. Beside it: E1
+   (sim lane, no file overlap with V3) from `.claude/prompts/14-E1.md` (fill `<TAG>` / `<WHO>` / `<REF>` like
+   `14-V3-sent.md`, `<REF>` = main's values after the E12 merge; `isolation: "worktree"`; first update
+   `rules-wave14.md`'s pair paragraph: E12 merged, E1's area from its brief). M1 after E1 (it re-baselines the hashes).
+3. Spend: two agents cost about 0.5 $/min together (V3 agent 1 + E12 agent 3: 16.4 $ at 19:25 → 27.5 $ at 19:46);
+   check the window total every few notifications, stop agents at about 31 $ of a window.
+
 - **(V2) closed**: merge gate on main 14 pass in 4:01 (cfd7c3b; 783 sim + 450 client + 50 net, reference values
   unchanged); step 7 done in c46c215 (HISTORY report, two open LESSONS, fragmentation row, V14 brief carries V2's
   vertex-colour AO and its 382 ms build, `righe` 1065, roadmap rows); worktree and branch removed; its screenshots kept
   in `screenshots/v2/`, its report and note in `.claude/prompts/14-V2-report.md` / `14-V2-handoff.md`.
-- **(E12) agent 3 running** (tag `w14e12-4b39-r3`, prompt `.claude/prompts/14-E12-agent3-sent.md`, started 19:27) in
-  worktree `.claude/worktrees/agent-a536254ad927aea00`; agent 2 CHECKPOINTed at 160k with steps 2-3 done (WIP 9725c4e).
-  Agent 3 re-measured the bench on a quiet machine: 1.96 ms/tick against 1.94 (+1 %), hash unchanged. Left: verify
-  (`check.py fast`, one `desync a b` run), steps 4 (wine proxy + owner's Windows block), 5 (8-player soak), 6 (finish).
+- **(E12) finished by agent 3 at 19:55** (see item 1 above): desync naming (sub-hashes at the dump tick, protocol 8,
+  `desync a b`), written-out vector maths (bench 1.96 ms/tick vs 1.94, +1 %, hashes unchanged), `--verify-golden` /
+  `--verify-replay`, Wine 10.0 proxy of the win-x64 package in sync on the golden game, an AI replay (300/300 hashes)
+  and a 1-hour 8-player replay (3600/3600); soak `mp 8 36000 1024 0 0 obs=4`: 0 stalls, input delay 1 tick, longest
+  wait 37 ms, host 25.5 KB/s up, players ≤ 0.35 up / ≤ 2.5 KB/s down.
 - **(V3) unit materials: agent 1 CHECKPOINTed at 152k at 19:45** (tag `w14v3-4b39-r1`, prompt
   `.claude/prompts/14-V3-sent.md`, template `14-V3.md`; worktree `.claude/worktrees/agent-afb4fe719401c03bb`, branch
   `worktree-agent-afb4fe719401c03bb`, WIP f2a2425 = step 1 + step 2a: `UnitMaterials.cs` table, tags 200/210/220; its
@@ -103,7 +133,7 @@ used at 19:25). **Two agents running**, pair E12 ∥ V3 (`rules-wave14.md` pair 
   `data/textures/units/detail.png`, `DetailTextures`, `applyDetail`) with faction layers and an automatic
   object-space triplanar skin for every face without a hand skin, instead of the spec's second "generated material
   array"; the look target is the owner's Fatboy brief (futuristic but brutal, detail printed on the surfaces).
-- A context watcher runs (`agent_ctx.py --watch 175000`). If an agent CHECKPOINTs: copy its sent prompt to
+- If an agent CHECKPOINTs: copy its sent prompt to
   `-agent<N+1>-sent.md` with a new tag, "You continue this module (agent N+1)" and the note's orchestrator lines, NO
   isolation (the worktree exists), `model: "opus"`, `effort: "xhigh"`, then `ledger.py tag`. Merge each like V2
   (`arch.py review main <branch>`, `git merge --no-ff`, `merge-check.sh`, step 7).
