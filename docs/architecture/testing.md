@@ -95,7 +95,16 @@ writer drains). Expected failures (listed, never failing a run): `fog.wreck` (wr
 `Stuck`: units with a Move order and no progress for 60 s (listed, not failed). The instance keeps the stuck tracking
 between checks (not saved: a test instrument).
 
+## Cross-OS check (`CrossOsCheck.cs`)
+(E12) The cross-OS proof without a test runner, so a packaged build can run it (client `--verify-golden`,
+`--verify-replay FILE`): `GoldenGame` is the fixed golden game (AI Hard UEF vs Normal Cybran on a generated 256 map
+plus a mixed brawl, 600 ticks, fixed blueprint ids on purpose so a faction role change cannot move it) with the golden
+terrain / state hashes as constants; `RunGolden` runs it on `GoldenThreads` (2) threads and prints `GOLDEN: in sync`;
+`VerifyReplay` re-simulates a replay against its recorded hashes (`REPLAY: in sync` / `DESYNC at tick T`). Exit codes
+0 / 1 differs / 2 cannot run. `CrossOsDeterminismTests` asserts the same game; the desync naming for a live game
+(sub-hashes, dumps, `Rts.Bench -- desync a b`) is in [multiplayer.md](multiplayer.md) "Desync naming".
+
 ## Tests
-`SimCoverageTests` (counters, totals, not saved / hashed, one test per hook group), `CoverageListsTests` (the gate
+`CrossOsCheckTests` (a recorded replay verifies in sync, a missing file cannot run), `SimCoverageTests` (counters, totals, not saved / hashed, one test per hook group), `CoverageListsTests` (the gate
 lists), `FuzzTests` (two short fuzz runs, every kind generated, the checker read-only and catching broken units, one
 regression test per command-validation fix the fuzz campaign made).

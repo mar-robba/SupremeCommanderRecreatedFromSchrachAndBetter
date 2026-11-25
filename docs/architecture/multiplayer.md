@@ -241,11 +241,19 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
 - Basic IEEE ops (+ − × ÷, sqrt, float↔int casts) are deterministic: RyuJIT uses scalar SSE2 on x64 and NEON on
   ARM64, no x87 and no implicit FMA contraction; .NET 9+ float→int casts saturate the same on x64 and ARM64. No
   `MathF.FusedMultiplyAdd`, no explicit SIMD, no `GetHashCode` in Rts.Sim (checked).
-- `System.Numerics.Vector2/3` (≈200 uses): same results on the same .NET + ISA; their intrinsic code paths could in
-  principle round differently between x64 and ARM64 (dot products) — unverified.
+- `System.Numerics.Vector2/3` dot / length / distance / normalize are written out in `DMath.Vector.cs` (E12; a fixed
+  operation order, no intrinsic dot product that could round differently on ARM64); a grep test forbids the intrinsic
+  forms in `src/Rts.Sim` ([core.md](core.md) "Deterministic math (cross-OS)"). Element-wise `+ − ×` and `Clamp` stay.
 - Transcendental functions of the OS C runtime (glibc libm, Windows UCRT, macOS libSystem) may differ in the last bit,
-  so all sim trig goes through software `DMath` ([core.md](core.md) "Deterministic math (cross-OS)"). Still to do:
-  verify Linux↔Windows↔ARM64 with the golden test and `Rts.Bench -- replay` of the same file on each machine.
+  so all sim trig goes through software `DMath` ([core.md](core.md) "Deterministic math (cross-OS)").
+- The cross-OS check runs from a packaged build: `Rts.Client --verify-golden` (the golden game of
+  `CrossOsDeterminismTests`, code in `Rts.Sim/Testing/CrossOsCheck.cs`) and `--verify-replay FILE` (re-simulates a
+  replay against its recorded hashes); no window, prints `VERIFY: in sync`, exit 0 / 1 differs / 2 cannot run.
+  Proven (2026-11-25): Linux x64 (tests, bench reference hashes) and the win-x64 package under Wine 10.0 on the same
+  machine (golden in sync; a Linux AI replay and a Linux 8-player `mp ... replay=FILE` replay verify in sync). Wine is
+  a proxy: same CPU and JIT, Wine's C runtime; since `DMath` avoids libm it proves the packaging and the Windows
+  runtime path, not Microsoft's UCRT. Still waiting: a real Windows machine (DEV_GUIDE "Multiplayer checks" has the
+  owner's command block), ARM64 and macOS.
 - Safety net: `Loaded` hashes at start, `StateHash` every 10 ticks, desync banner + replay dump, (E12) sub-hashes and
   state dumps at the dump tick (`Rts.Bench -- desync a b` names the first differing field).
 
@@ -254,7 +262,9 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
 - `tests/Rts.Net.Tests` (framing, codecs, lobby round trip, factions, loopback TCP matches of 2–4 peers with
   random commands → identical hashes + MP replay re-simulates, drops, desync, speed, LAN discovery);
   `Rts.Bench -- mp [peers] [ticks] [mapSize] [aiSlots] [threads] [drop]` (headless self-test, exit 1 on desync;
-  named args anywhere).
+  named args anywhere). (E12) It ends with soak stats per peer from `HeadlessPeer` (input delay range, waits for a
+  turn, the longest, stalls ≥ 100 ms, KB/s up / down per second of game time) and an `mp soak:` summary line;
+  `replay=FILE` writes the host's replay (every player's commands) for `--verify-replay` on another machine.
 - Maps: `MapTransferTests` (codec, pack map on both sides, missing map downloaded + used in sync, corrupted upload
   refused, old protocol refused, big map timing), `BiomeMapTests`; `Rts.Bench -- mp ... map=ID biome=X` runs the
   self-test on a file map (peers wait for the transfer).
