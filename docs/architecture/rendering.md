@@ -231,7 +231,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   dead and ash trees, tropical palms / jungle trees; meshes rebuild when the biome changes. Temperate = the pre-8b-3
   constants (`BiomeVisualsTests`). Each palette also names its sun (`BiomePalette.Sun`, `SunDirection`; zero = the
   Temperate sun): `ApplyBiome()` sets `TerrainRenderer.SunDir` before the self-shadow bake, so lights, the unit shadow
-  map and the terrain shadows follow the biome (Temperate ~55° as before, desert ~61°, tundra ~30°, lava ~44° from the
+  map and the terrain shadows follow the biome (Temperate ~55° as before, desert ~60° from the west, tundra ~30°, lava ~44° from the
   north-east, tropical ~65°); `--sun-elevation` keeps the biome's azimuth (`WithElevation`). No map-file field.
 
 ## Terrain strata (client only: `Rendering/Materials/TerrainTextures.cs`, `TerrainNoise.cs`, `TerrainStrataGpu.cs`, `TerrainStrataRules.cs`, `TerrainRenderer.Strata.cs`, `Shaders/Shaders.Strata.cs`)
