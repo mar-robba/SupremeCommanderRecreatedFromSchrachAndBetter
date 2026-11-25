@@ -15,12 +15,12 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 
 ## Renderers (from "Client")
 
-- `Rendering/`: `TerrainRenderer` (chunk meshes + per-pixel terrain shader, sky, animated water, picking),
+- `Rendering/`: `TerrainRenderer` (chunk meshes + per-pixel terrain shader (the strata, "Terrain strata" below), sky, animated water, picking),
   `UnitRenderer` (GPU-instanced procedural models from `UnitModels`/`MeshBuilder`, one draw per blueprint mesh,
   team color per instance, turrets, construction holograms, sun `ShadowMap`), `EffectsRenderer` (projectiles +
   pooled `ParticleSystem` for `EffectEvent`s, `QuadBatch` quads), `IconRenderer` + `IconAtlas` (procedural
   strategic icons, crossfade with meshes), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
-  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`, `Shaders.Ui.cs` (I5: `UiTextFs`, the one text shader of `UI/Ui`: raylib's default
+  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Strata.cs` (the terrain strata shader), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`, `Shaders.Ui.cs` (I5: `UiTextFs`, the one text shader of `UI/Ui`: raylib's default
   fragment shader plus a signed-distance-field branch for the SDF font atlas, input-ui.md "Interface look");
   `ShaderSource.Assemble` puts `#version 330` first and resolves `#include common|shadow|fogofwar|terrainshadow` lines, each
   chunk once; new shaders use it, older renderers still prepend `"#version 330\n" + Shaders.CommonFs`), `ShaderProgram`
@@ -229,7 +229,37 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   for the minimap and previews. Props (`PropRenderer.Biome.cs`): `NatureLook` (rock colours, moss, crack glow) and
   `BuildBiomeTree`: desert saguaros / dry shrubs / dead trees, tundra snowy conifers / birches, lava charred conifers /
   dead and ash trees, tropical palms / jungle trees; meshes rebuild when the biome changes. Temperate = the pre-8b-3
-  constants (`BiomeVisualsTests`).
+  constants (`BiomeVisualsTests`). Each palette also names its sun (`BiomePalette.Sun`, `SunDirection`; zero = the
+  Temperate sun): `ApplyBiome()` sets `TerrainRenderer.SunDir` before the self-shadow bake, so lights, the unit shadow
+  map and the terrain shadows follow the biome (Temperate ~55° as before, desert ~61°, tundra ~30°, lava ~44° from the
+  north-east, tropical ~65°); `--sun-elevation` keeps the biome's azimuth (`WithElevation`). No map-file field.
+
+## Terrain strata (client only: `Rendering/Materials/TerrainTextures.cs`, `TerrainNoise.cs`, `TerrainStrataGpu.cs`, `TerrainStrataRules.cs`, `TerrainRenderer.Strata.cs`, `Shaders/Shaders.Strata.cs`)
+
+- Strata textures: `TerrainTextures.Generate(biome, palette)` (pure) makes 8 strata of 512² per biome in palette
+  order (grass1, grass2, dry, dirt, rock1, rock2, sand, wet), each a `StrataKind` pattern (grass, snow, ash, sand
+  ripples, gravel, dirt, cracked plates, mud, layered rock with horizontal sediment bands, rough rock) from the
+  periodic value / fBm / ridged / Worley noise of `TerrainNoise` (tileable, deterministic seed per biome and layer):
+  albedo + height and tangent normal + roughness. One tile = 8 world units (64 texels per unit). `TerrainStrataGpu`
+  uploads them as two `GL_TEXTURE_2D_ARRAY`s with mipmaps (raw GL, texture slots 9 / 10), once per biome.
+- Where each stratum lies (`TerrainStrataRules`, pure): 7 masks over the base stratum (grass2 by noise, dry by
+  height, dirt by noise and concave ground, sand at the beach, wet at the water line, rock2 / rock1 by slope and
+  convexity) computed once per map at the height vertices into two map-wide RGBA8 weight textures (slots 11 / 12,
+  B.a = slope); a 1025² macro breakup mask (slot 13: brightness patches, tint, grain) and the far LOD colour of the
+  whole map (slot 14, 1-4 texels per unit, mipmapped: the strata layered with the same masks, box-filtered to the
+  far texel density). The strata live in textures, not in vertex attributes: the chunk meshes carry only AO (R) and
+  the self-shadow lit factor (G), so another terrain geometry can reuse the strata as they are.
+- Shader (`TerrainStrataFs`): near the camera (< 320 units High, 220 Medium) the strata layered in mask order with
+  `HeightAlpha` (the higher texel of a pair shows first; C# twin tested), only layers with a mask > 0.01 fetched
+  (`textureGrad`, derivatives taken outside the branches); rock on slopes > ~0.4 also projected on the two vertical
+  planes (triplanar, High only: cliffs show horizontal rock bands, not stretched stripes); the strata normals perturb
+  the ground normal; roughness gives a mild sun highlight. Farther: one fetch of the far colour (faded in over the
+  last 40 % of the near range). Shadows, terrain self-shadows, fog of war, lava shores, the outside-map darkening and
+  the haze are those of the pre-strata shader `Shaders.Terrain`.
+- Switch: `TerrainRenderer.StrataLevel` from the graphics preset (`TerrainStrataRules.PresetLevel`: Low 0 = the
+  pre-strata shader and cost, nothing built; Medium 1 = no triplanar, shorter near range; High / Ultra 2 = full; a
+  `--postfx` preset name or `off` wins over the saved one), CLI `--strata on|off` wins over both. Built lazily on the
+  first strata draw (printed: ~230 ms on a 256 map, ~380 ms on a 1024 map; budget 400 ms, no disk cache).
 
 ## Terrain self-shadows, unit LOD, minimap options (9b-2, client only)
 - Terrain self-shadows: `TerrainShadowBake` (pure, tests in `TerrainShadowLodMinimapTests`) marches each height
