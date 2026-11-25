@@ -13,7 +13,7 @@ using Rts.Sim.Data;
 /// (10a-3) "save=TICK": the host orders a save at TICK (commands stop there), the run goes on to the end; then the session
 /// is torn down, the save is loaded in a new load lobby where the last client lacks the file (it is sent by the host),
 /// and the loaded game runs to the end: its hashes must equal the uninterrupted run's after the save tick.
-/// Usage: Rts.Bench mp [peers=4] [ticks=1200] [mapSize=256] [aiSlots=1] [threads=0] [drop] [map=ID] [biome=X] [obs=N] [save=TICK] [rejoin=TICK] [late=N]
+/// Usage: Rts.Bench mp [peers=4] [ticks=1200] [mapSize=256] [aiSlots=1] [threads=0] [drop] [map=ID] [biome=X] [obs=N] [save=TICK] [rejoin=TICK] [late=N] [replay=FILE]
 /// </summary>
 static partial class MpSelfTest
 {
@@ -26,6 +26,8 @@ static partial class MpSelfTest
         string? biomeArg = args.FirstOrDefault(a => a.StartsWith("biome="))?[6..];
         // (10a-2) obs=N: N observers join (they get every turn, send none; their hashes must match too)
         int obsN = int.TryParse(args.FirstOrDefault(a => a.StartsWith("obs="))?[4..], out int on) ? Math.Clamp(on, 0, 16) : 0;
+        // (E12) replay=FILE: writes the host's replay (every player's commands + hashes), e.g. for --verify-replay on another OS
+        string? replayOut = args.FirstOrDefault(a => a.StartsWith("replay="))?[7..];
         int saveTick = int.TryParse(args.FirstOrDefault(a => a.StartsWith("save="))?[5..], out int st) ? Math.Max(0, st) : 0; // (10a-3)
         // (12a-1) rejoin=TICK: the last client's connection dies at TICK and it rejoins; late=N: N observers join the running game
         int rejoinTick = int.TryParse(args.FirstOrDefault(a => a.StartsWith("rejoin="))?[7..], out int rt) ? Math.Max(0, rt) : 0;
@@ -126,6 +128,12 @@ static partial class MpSelfTest
             int desync = host.Game.DesyncTick;
             Console.WriteLine($"mp: {ticks} ticks in {sec:F2} s ({ticks / sec:F0} ticks/s = {ticks / sec / 10:F1}x real time), " +
                 $"{reference.Count} hash checks, desync {(desync < 0 ? "none" : "at tick " + desync)}, replay commands {peers[0].Replay().CommandCount}");
+            SoakStats(peers, obsPeers, ticks, sec);
+            if (replayOut != null)
+            {
+                File.WriteAllBytes(replayOut, Rts.Sim.Persistence.SaveGame.EncodeReplay(peers[0].Info.Clone(), peers[0].Replay()));
+                Console.WriteLine($"mp: replay written -> {replayOut} ({peers[0].Replay().CommandCount} commands)");
+            }
             if (dropId >= 0)
             {
                 int army = peers[^1].Game.LocalArmy;
@@ -150,6 +158,29 @@ static partial class MpSelfTest
             foreach (var d in saveDirs)
                 try { Directory.Delete(d, true); } catch (IOException) { }
         }
+    }
+
+    /// <summary>(E12 soak) Input delay, stalls (waits for a turn of at least <see cref="HeadlessPeer.StallMs"/>) and
+    /// bandwidth per peer. KB/s are per second of GAME time (ticks / 10): what a real-time LAN game would send; the
+    /// self-test itself runs faster than real time, so its waits are an upper bound of what pacing would leave.</summary>
+    private static void SoakStats(List<HeadlessPeer> peers, List<HeadlessPeer> obsPeers, int ticks, double wallSec)
+    {
+        double gameSec = Math.Max(ticks / 10.0, 1e-9);
+        var all = peers.Concat(obsPeers).ToList();
+        foreach (var p in all)
+        {
+            var (sent, received) = p.Session.Traffic;
+            Console.WriteLine($"  {p.Session.LocalName,-6} delay {(p.DelayMin == int.MaxValue ? 0 : p.DelayMin)}-{p.DelayMax} ticks  waits {p.HoldEpisodes,6}  " +
+                $"longest {p.LongestHoldMs,6:F0} ms  stalls>={HeadlessPeer.StallMs:F0}ms {p.Stalls,3}  " +
+                $"up {sent / 1024.0 / gameSec,6:F2} KB/s  down {received / 1024.0 / gameSec,6:F2} KB/s (game time)");
+        }
+        var worst = all.MaxBy(p => p.LongestHoldMs)!;
+        double up = all.Skip(1).Select(p => p.Session.Traffic.sent).DefaultIfEmpty().Max() / 1024.0 / gameSec, down = all.Skip(1).Select(p => p.Session.Traffic.received).DefaultIfEmpty().Max() / 1024.0 / gameSec;
+        Console.WriteLine($"mp soak: {peers.Count} players + {obsPeers.Count} observers, {ticks} ticks ({ticks / 600.0:F1} game min) in {wallSec / 60:F1} wall min; " +
+            $"input delay {all.Min(p => p.DelayMin == int.MaxValue ? 0 : p.DelayMin)}-{all.Max(p => p.DelayMax)} ticks; " +
+            $"stalls>={HeadlessPeer.StallMs:F0}ms {all.Sum(p => p.Stalls)}, longest wait {worst.LongestHoldMs:F0} ms ({worst.Session.LocalName}); " +
+            $"host up {peers[0].Session.Traffic.sent / 1024.0 / gameSec:F2} KB/s down {peers[0].Session.Traffic.received / 1024.0 / gameSec:F2} KB/s, " +
+            $"other peers max up {up:F2} down {down:F2} KB/s (game time)");
     }
 
     private static void Wait(Func<bool> cond)
