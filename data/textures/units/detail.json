@@ -174,5 +174,38 @@
    "procedural texgen.brushed seed 2 (original, project licence)"
   ],
   "seam": 0.96
+ },
+ {
+  "index": 16,
+  "name": "angular_plates",
+  "class": "panels_angular",
+  "alpha": "wear",
+  "tileWorld": 3.0,
+  "sources": [
+   "procedural texgen.angular seed 31 (original, project licence)"
+  ],
+  "seam": 0.87
+ },
+ {
+  "index": 17,
+  "name": "ribbed",
+  "class": "vents_grilles",
+  "alpha": "wear",
+  "tileWorld": 1.0,
+  "sources": [
+   "procedural texgen.ribbed seed 13 (original, project licence)"
+  ],
+  "seam": 0.89
+ },
+ {
+  "index": 18,
+  "name": "heavy_plates",
+  "class": "panels_large",
+  "alpha": "wear",
+  "tileWorld": 4.0,
+  "sources": [
+   "procedural texgen.panels seed 41 (original, project licence)"
+  ],
+  "seam": 0.81
  }
 ]

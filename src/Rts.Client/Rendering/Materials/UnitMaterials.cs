@@ -32,6 +32,13 @@ public static class UnitMaterials
     public const int ClassesPerStyle = 6;
     public const int ClassCount = 2 * ClassesPerStyle;
 
+    /// <summary>The graphics presets: unit materials from Medium up (Low keeps the pre-V3 path).</summary>
+    public static bool PresetOn(int quality, string? postFxSpec = null) => TerrainStrataRules.PresetLevel(quality, postFxSpec) >= 1;
+
+    /// <summary>Scale of the automatic skins' bevel width and rivet pitch for a model whose longest side is
+    /// <paramref name="maxDim"/> (1 at the Fatboy's size, where the hand-skin values were tuned).</summary>
+    public static float DetailScale(float maxDim) => Math.Clamp(maxDim / 8.5f, 0.3f, 1f);
+
     public static MaterialStyle StyleOf(string faction, string shape) =>
         faction.Equals("cybran", StringComparison.OrdinalIgnoreCase) || shape.StartsWith("cy_", StringComparison.Ordinal)
             ? MaterialStyle.Cybran : MaterialStyle.Uef;
@@ -51,26 +58,29 @@ public static class UnitMaterials
 
     public static Facing FacingOf(Vector3 n) => n.Y > 0.75f ? Facing.Top : n.Y < -0.75f ? Facing.Bottom : Facing.Side;
 
-    /// <summary>Tile of the big panels for a model whose longest side is <paramref name="maxDim"/> world units.</summary>
+    /// <summary>Tile of the fine panels for a model whose longest side is <paramref name="maxDim"/> world units.</summary>
     public static float PanelTile(float maxDim) => Math.Clamp(maxDim * 0.55f, 0.6f, 4.5f);
+
+    /// <summary>Tile of the big plates (heavy_plates, angular_plates: three to five plates per tile): two to three
+    /// plates along the model's longest side.</summary>
+    public static float PlateTile(float maxDim) => Math.Clamp(maxDim * 0.95f, 0.9f, 8f);
 
     /// <summary>The automatic skin of a face of <paramref name="area"/> (world units²) on a model of longest side
     /// <paramref name="maxDim"/>. A face is "large" from 4 % of maxDim².</summary>
     public static AutoSkin For(MaterialStyle s, MaterialKind k, Facing f, float area, float maxDim)
     {
         int cls = (int)s * ClassesPerStyle + (int)k;
-        float pt = PanelTile(maxDim);
+        float pt = PanelTile(maxDim), big = PlateTile(maxDim);
         bool large = area >= 0.04f * maxDim * maxDim;
         bool cy = s == MaterialStyle.Cybran;
         if (f == Facing.Bottom && k != MaterialKind.Glow) return new("metal_grain", "", 1.5f, cls);
         return k switch
         {
-            MaterialKind.Team => large ? new(cy ? "angular_plates" : "panels_large", "panels_large", pt, cls)
-                                       : new("paint_wear", "", 1.2f, cls),
-            MaterialKind.Metal when cy => large ? new("angular_plates", "octa_panels", pt, cls)
+            // Team colour in big clean shapes: chipped paint, no seams.
+            MaterialKind.Team => new("paint_wear", "", Math.Clamp(maxDim * 0.8f, 1f, 3f), cls),
+            MaterialKind.Metal when cy => large ? new("angular_plates", "octa_panels", big, cls)
                                                 : new("octa_panels", "panels_fine", pt * 0.5f, cls),
-            MaterialKind.Metal => f == Facing.Top && large ? new("plates_photo", "panels_large", pt * 1.2f, cls)
-                                : large ? new("panels_large", "", pt, cls) : new("panels_fine", "", pt * 0.45f, cls),
+            MaterialKind.Metal => large ? new("heavy_plates", "panels_large", big, cls) : new("panels_fine", "", pt * 0.45f, cls),
             MaterialKind.DarkMetal => cy ? new("ribbed", "louvres", pt * 0.4f, cls)
                                     : large ? new("louvres", "", pt * 0.35f, cls) : new("metal_grain", "", 1.5f, cls),
             MaterialKind.Tread => new("track_links", "deck_tread", MathF.Max(0.3f, pt * 0.4f), cls),

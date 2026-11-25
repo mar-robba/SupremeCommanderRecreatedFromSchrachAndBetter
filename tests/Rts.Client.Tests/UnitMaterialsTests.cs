@@ -37,7 +37,7 @@ public class UnitMaterialsTests
     {
         var tank = UnitMaterials.For(MaterialStyle.Uef, MaterialKind.Metal, Facing.Side, 0.5f, 1.4f);
         var factory = UnitMaterials.For(MaterialStyle.Uef, MaterialKind.Metal, Facing.Side, 10f, 6f);
-        Assert.Equal("panels_large", tank.Layer);
+        Assert.Equal("heavy_plates", tank.Layer);
         Assert.True(factory.Tile > tank.Tile * 2f);
         var small = UnitMaterials.For(MaterialStyle.Uef, MaterialKind.Metal, Facing.Side, 0.01f, 1.4f);
         Assert.Equal("panels_fine", small.Layer);

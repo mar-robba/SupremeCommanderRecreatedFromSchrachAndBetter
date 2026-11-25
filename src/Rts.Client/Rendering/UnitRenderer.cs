@@ -101,6 +101,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
     public void Draw(SimSnapshot cur, SimSnapshot? prev, float alpha, Color[] armyColors)
     {
+        SyncMaterialModels(); // (V3) UnitRenderer.Materials.cs
         var fv = FrameView.Capture();
         float fade = MeshFade(Atmosphere.CameraDistance);
         DrawnUnits = 0;
@@ -200,9 +201,11 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         FogRenderer.Bind(sp);
         TerrainRenderer.BindSelfShadow(sp); // (9b-2) units in the shadow of hills
         DetailTextures.Bind(sp); // (owner session) detail atlas of skinned models
+        BindMaterials(sp); // (V3) UnitRenderer.Materials.cs
         sp.Use();
         foreach (var m in _active)
         {
+            BindModelMaterial(sp, m);
             if (shadowPass) { m.Body.DrawAgain(); m.Turret?.DrawAgain(); m.LodBody?.DrawAgain(); m.LodTurret?.DrawAgain(); }
             else { m.Body.Draw(); m.Turret?.Draw(); m.LodBody?.Draw(); m.LodTurret?.Draw(); }
             DrawCalls += (m.Body.Count > 0 ? 1 : 0) + (m.Turret?.Count > 0 ? 1 : 0) + (m.LodBody?.Count > 0 ? 1 : 0) + (m.LodTurret?.Count > 0 ? 1 : 0);

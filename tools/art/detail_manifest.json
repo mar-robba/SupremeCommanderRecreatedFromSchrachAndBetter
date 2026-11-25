@@ -25,6 +25,12 @@
   {"name": "markings", "class": "other", "alpha": "decal", "tileWorld": 2.0, "kind": "procedural", "gen": "glyphs", "seed": 17,
    "params": {"cells": 4, "stroke": 0.11, "chips": 0.35}},
   {"name": "brushed_proc", "class": "metal_grain", "alpha": "none", "tileWorld": 1.5, "kind": "procedural", "gen": "brushed", "seed": 2,
-   "params": {"stretch": 40.0, "scratches": 900}}
+   "params": {"stretch": 40.0, "scratches": 900}},
+  {"name": "angular_plates", "class": "panels_angular", "alpha": "wear", "tileWorld": 3.0, "kind": "procedural", "gen": "angular", "seed": 31,
+   "params": {"depth": 5, "min_size": 80, "snap": 16, "seam": 2.5, "bevel": 6, "chamfer": 0.45, "diag": 0.35, "groove": 0.3}},
+  {"name": "ribbed", "class": "vents_grilles", "alpha": "wear", "tileWorld": 1.0, "kind": "procedural", "gen": "ribbed", "seed": 13,
+   "params": {"pitch": 64, "band": 4, "bolt_pitch": 64}},
+  {"name": "heavy_plates", "class": "panels_large", "alpha": "wear", "tileWorld": 4.0, "kind": "procedural", "gen": "panels", "seed": 41,
+   "params": {"depth": 4, "min_size": 150, "snap": 16, "seam": 3.5, "bevel": 9, "inset": 0.5, "rivets": 0.85, "vents": 0.08, "stop": 0.05}}
  ]
 }
