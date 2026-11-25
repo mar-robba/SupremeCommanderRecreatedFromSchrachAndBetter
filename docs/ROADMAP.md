@@ -102,8 +102,12 @@ used at 19:25). **Two agents running**, pair E12 ∥ V3 (`rules-wave14.md` pair 
   `-agent<N+1>-sent.md` with a new tag, "You continue this module (agent N+1)" and the note's orchestrator lines, NO
   isolation (the worktree exists), `model: "opus"`, `effort: "xhigh"`, then `ledger.py tag`. Merge each like V2
   (`arch.py review main <branch>`, `git merge --no-ff`, `merge-check.sh`, step 7).
-- **Next in wave 14** after these two: E1 ∥ M1, then M3 beside a client agent (ROADMAP2 "Wave 14"); briefs to write
-  with line ranges for every file (the lesson below).
+- **Next in wave 14** after these two: E1 ∥ M1, then M3 beside a client agent (ROADMAP2 "Wave 14"). **Briefs written
+  (19:55)**: `.claude/prompts/14-E1.md` and `14-M1.md` (templates with `<TAG>` / `<WHO>` / `<REF>`, line ranges for
+  every file; purposes "Sonda di scala e mappe 2048 (E1)" and "Regole dell'economia (M1)" registered); before starting
+  them, replace `rules-wave14.md`'s pair paragraph (E12 / V3 → E1 / M1 areas, from each brief's "Owns") and fill
+  `<REF>` with main's values after E12 and V3 merge. M1 re-baselines the hashes (`tools/test/reference.txt` +
+  `GoldenStateHash`): run it when no other module needs the old values as proof, or after E1's gate.
 
 **ON RESUME** (2026-11-25 19:25, orchestrator session bec22593 on Opus 5.5, `~/.claude`; the owner: "continua", then
 "preparati per un clear"). Window started about 18:40, resets about 23:40; 15.5 $ used at 19:23 (`python3 -I
