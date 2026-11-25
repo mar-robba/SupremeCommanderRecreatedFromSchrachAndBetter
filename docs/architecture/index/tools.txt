@@ -4,6 +4,7 @@
 tools/Rts.Bench/AiMatch.cs: AiMatch -- Headless skirmish AI match:
 tools/Rts.Bench/AiRoster.cs: AiRoster -- AI match diagnostics (env AI_ROSTER=1):
 tools/Rts.Bench/Coverage.cs: Coverage -- Mechanic coverage in the bench (architecture/tools.md "Mechanic coverage", testing.md "Report and gate").
+tools/Rts.Bench/DesyncDiff.cs: DesyncDiff -- (E12) Rts.Bench -- desync a.rtssave b.rtssave [maxLines] [perArray]:
 tools/Rts.Bench/Duel.cs: Duel -- Headless unit duels for balance work (docs/AI_TUNING.md "Unit balance").
 tools/Rts.Bench/Fuzz.cs: Fuzz -- (A3) Fuzz tools of the bench (docs/architecture/tools.md "Fuzz"):
 tools/Rts.Bench/KillTracker.cs: KillTracker -- Diagnostics for AI matches:

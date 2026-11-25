@@ -88,7 +88,7 @@ public static class StateDiff
             else if (t.Namespace?.StartsWith("System", StringComparison.Ordinal) == true && a is IEnumerable ea)
                 Sequence(ea.Cast<object>().ToList(), ((IEnumerable)b).Cast<object>().ToList(), path);
             else
-                foreach (var f in TypeLayout.SavedFields(t)) Value(f.GetValue(a), f.GetValue(b), path + "." + f.Name);
+                foreach (var f in TypeLayout.SavedFields(t)) Value(f.GetValue(a), f.GetValue(b), path + "." + (f.Name.StartsWith('<') ? f.Name[1..f.Name.IndexOf('>')] : f.Name)); // auto-property: its name
             return R.Differences == before;
         }
 

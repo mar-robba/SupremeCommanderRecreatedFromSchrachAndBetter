@@ -68,6 +68,7 @@ public sealed partial class NetGame
             var h = new LockstepHooks(Start.TurnArmies, LocalTurn, Start.Delay, _session.Sink, inner, startTick);
             SetupSaves(h, startTick); // (10a-3) NetGame.Saves.cs
             SetupRejoin(h); // (12a-1) NetGame.Rejoin.cs: the lockstep state of the capture tick
+            SetupDesync(h); // (E12) NetGame.Desync.cs: the desync dump
             ReplayBacklog(h); // drops and early turns in arrival order (10a-2 observer, 12a-1 joiner)
             _pendingDrops.Clear();
             Hooks = h;

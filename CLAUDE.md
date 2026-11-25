@@ -72,6 +72,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   (`--save-at N` quicksaves at frame N, `--save-dialog` opens the save dialog; `--screenshot` runs write no replay unless `--write-replay`;
   autosave = `autosave_1..3` every 5 min of game time, `--autosave-every TICKS` forces/shortens it for tests).
   Headless replay check (exit 1 = desync): `dotnet run -c Release --project tools/Rts.Bench -- replay <file>`;
+  (E12) desync dumps (`desync_*_t<tick>_<name>.rtssave`, written by every peer after a multiplayer desync, next to the replays):
+  `... -- desync <a.rtssave> <b.rtssave> [maxLines] [perArray]` prints the differing systems and the first differing field paths (exit 1 = different);
   save/load timings: `... -- savebench [minutes] [mapSize] [players] [preset] [seed] [extraUnitsPerArmy] [threads]`
 - Release package (DEV_GUIDE "Packaging"): `bash tools/package/package.sh [linux|win|all] [-o OUTDIR]` → `release/RtsGame-<ver>-linux-x64.tar.gz`
   (+ `-win-x64.zip`; self-contained, ~4 min; `release.txt` next to the exe = release mode: saves/replays in `~/.local/share/RtsGame`);

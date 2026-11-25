@@ -113,11 +113,7 @@ public sealed partial class ClientSession : NetSession, ITurnSink
 
     void ITurnSink.SendTurn(int turnPlayer, int tick, byte[] payload) => _conn.Send(TurnFrame(turnPlayer, tick, payload));
 
-    void ITurnSink.SendHash(int tick, ulong hash) => _conn.Send(Msg.Build(MsgType.Hash, w =>
-    {
-        w.VarU((ulong)tick);
-        w.Raw(hash);
-    }));
+    void ITurnSink.SendHash(int tick, ulong hash, ulong[]? parts) => _conn.Send(Msg.Build(MsgType.Hash, w => WriteHash(w, tick, hash, parts)));
 
     // ------------------------------------------------------------------ messages from the host (receive thread)
 
@@ -205,7 +201,12 @@ public sealed partial class ClientSession : NetSession, ITurnSink
                 {
                     int tick = r.Count(int.MaxValue);
                     string detail = r.Str() ?? "";
-                    if (Game != null && Game.MarkDesync(tick, detail)) Raise(new DesyncEvent(tick, detail));
+                    int dumpTick = r.Count(int.MaxValue); // (E12) NetGame.Desync.cs
+                    string systems = r.Str() ?? "";
+                    if (Game == null) break;
+                    if (Game.MarkDesync(tick, detail)) Raise(new DesyncEvent(tick, detail));
+                    if (dumpTick > 0 && !Game.ScheduleDesyncDump(dumpTick)) Console.Error.WriteLine($"desync dump tick {dumpTick} already passed");
+                    if (Game.SetDesyncSystems(systems)) Raise(new DesyncSystemsEvent(dumpTick, systems));
                     break;
                 }
                 case MsgType.Speed:

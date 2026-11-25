@@ -135,8 +135,11 @@ public sealed partial class HostSession
                 break;
             }
             case MsgType.Hash:
-                CheckObserverHash(c, r.Count(int.MaxValue), r.Raw<ulong>());
+            {
+                var (tick, hash, parts) = ReadHash(r);
+                CheckObserverHash(c, tick, hash, parts);
                 break;
+            }
             case MsgType.RejoinStatus:
                 OnRejoinStatus(j, (RejoinStatusKind)r.U8(), r.Raw<ulong>(), (long)r.VarU(), r.Str() ?? "");
                 break;

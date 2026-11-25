@@ -9,6 +9,8 @@ src/Rts.Sim/Core/DetRandom.cs: DetRandom -- Deterministic RNG (SplitMix64).
 src/Rts.Sim/Core/Par.cs: Par, ParBody, ChunkedBuffer -- Deterministic data-parallel helpers for simulation systems.
 src/Rts.Sim/Core/ParPool.cs: ParPool -- The worker pool behind Par:
 src/Rts.Sim/Core/SimProfile.cs: SimProfile -- Wall-clock milliseconds of each stage of the last Simulation.Step (diagnostics only, never read by the simulation, not saved).
+src/Rts.Sim/Core/StateDiff.cs: StateDiff -- (E12) Field-by-field comparison of two simulations' saved state (the reflection walk of DEV_GUIDE "Sim pitfalls", made a tool:
+src/Rts.Sim/Core/StateHashParts.cs: StateHashParts -- (E12) Per-system sub-hashes of the saved sim state, for naming the system of a multiplayer desync.
 src/Rts.Sim/Core/UnitHandle.cs: UnitHandle -- Stable reference to a unit slot.
 src/Rts.Sim/GameSetup.cs: SkirmishSettings, GameSetup
 src/Rts.Sim/SimRunner.cs: SimRunner -- Runs a Simulation on a dedicated thread at SimWorld.TicksPerSecond * Speed.

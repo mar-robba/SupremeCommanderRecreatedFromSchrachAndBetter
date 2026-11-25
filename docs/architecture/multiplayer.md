@@ -87,6 +87,20 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
 - **Desync detection**: every 10 ticks each client sends `StateHash` to the host; the host compares with its own →
   Desync broadcast (game continues; the client shows a banner and writes the replay so far: `GameRecording.WriteReplayNow`).
   With the `Loaded` hashes at start this is the safety net for float differences between machines.
+- **Desync naming (E12)** (`Lockstep/LockstepHooks.Desync.cs`, `Session/HostSession.Desync.cs`, `Session/NetGame.Desync.cs`,
+  `Rts.Sim/Core/StateHashParts.cs`, `Rts.Sim/Core/StateDiff.cs`, `tools/Rts.Bench/DesyncDiff.cs`): on the first mismatch the
+  host picks a **dump tick** (`LockstepHooks.ScheduleDumpAfterTurns`: the first multiple of 10 past every turn it holds, so
+  no peer has stepped to it) and sends it in the Desync message (varu tick, str detail, varu dump tick, str systems). At
+  that tick every peer (observers too) computes the **per-system sub-hashes** (`StateHashParts.Compute`: 14 parts, units,
+  projectiles, economy, intel, paths, ai, props, the six system `Hash(w)` helpers, other; a walk of the saved fields only,
+  integer mixing, dictionaries/sets order-independent) and writes its whole state as a save
+  (`desync_<time>_t<tick>_<name>.rtssave` in `NetSession.DesyncDir`, default the replays folder; `DesyncDumpEvent`).
+  The parts are computed only then (about 43 ms on the 2000/side bench world, against 0.08 ms for `StateHash`), and ride
+  that tick's Hash message (varu n, n × u64; n = 0 on every other tick). The host compares them with its own and sends
+  Desync again with the differing systems per peer ("P1: props"; `NetGame.DesyncSystems`, `DesyncSystemsEvent`, system
+  chat); the banner names the systems and the dump file. `Rts.Bench -- desync a b` loads two dumps and prints the
+  differing sub-hashes and the first differing field paths (`StateDiff.Compare`: saved fields, no `[NoSave]`, bounded,
+  e.g. `sim.World.Props.Mass[812]: 3.5 vs 4.5`). Protocol 8.
 - **Replays**: the MP game's `GameRecording` (`NetGameConfig.Recording`) is a normal skirmish replay of the merged
   command log (remote humans are non-AI armies whose commands come from the log): `Rts.Bench -- replay` verifies it.
 
@@ -232,7 +246,8 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
 - Transcendental functions of the OS C runtime (glibc libm, Windows UCRT, macOS libSystem) may differ in the last bit,
   so all sim trig goes through software `DMath` ([core.md](core.md) "Deterministic math (cross-OS)"). Still to do:
   verify Linux↔Windows↔ARM64 with the golden test and `Rts.Bench -- replay` of the same file on each machine.
-- Safety net: `Loaded` hashes at start, `StateHash` every 10 ticks, desync banner + replay dump.
+- Safety net: `Loaded` hashes at start, `StateHash` every 10 ticks, desync banner + replay dump, (E12) sub-hashes and
+  state dumps at the dump tick (`Rts.Bench -- desync a b` names the first differing field).
 
 ## Tests and self-tests
 
