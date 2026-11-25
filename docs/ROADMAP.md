@@ -81,6 +81,17 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
+**ON RESUME** (2026-11-25 18:55, orchestrator session bec22593 on Opus 5.5, `~/.claude`; the owner: "continua").
+The prompts of 2026-11-18 (session fe9a064d, which waited for a window reset and ended before starting them) were
+sent unchanged but for the tags and, in E12, the install line (hard rule 8 lifted). **Running since 18:50, pair V2 ∥
+E12**, both Opus 5.5 effort xhigh, own worktrees under `.claude/worktrees/`: **(V2) agent 1** (`w14v2-bec2-r1`, prompt
+`.claude/prompts/14-V2-sent.md`) and **(E12) agent 1** (`w14e12-bec2-r1`, prompt `14-E12-sent.md`); watcher
+`agent_ctx.py --watch 170000`. Both agents 1 CHECKPOINTed at about 19:00 (V2 after step 2, WIP 9e68030; E12 in
+step 2, WIP 1d3c300); **agents 2 running since 19:05** (tags `-r2`, prompts `14-V2-agent2-sent.md`,
+`14-E12-agent2-sent.md`, same worktrees). Window started about 18:40 (`windows.py 2026-11-25T18:40`; the owner's 10 % margin =
+stop at about 31 $). A successor continues from the agent's `.claude/handoff.md` with the same prompt (description
+`... agent 2`, tag `-r2`). After both merge: wave 14 goes on with V3 and E1 ∥ M1 (ROADMAP2 "Wave 14").
+
 **ON RESUME** (2026-11-18 14:35, orchestrator session af4bed77 on Opus 5.5, `~/.claude`; the owner then ran
 `/clear`). **Nothing is running.** The owner keeps a 10 % margin of each 5-hour window (instruction of 03:05, kept
 since): stop agents at about 31 $ of a window (`python3 -I tools/token-ledger/windows.py <window start ISO>`; this
