@@ -99,7 +99,7 @@ the owner's 10 % margin (stop at about 31 $) leaves no room for another agent in
    can, so its waits measure CPU contention, not LAN stalls); WORKFLOW fragmentation row; `righe` in `purposes.json`
    (`git diff --numstat <merge>^1 <merge> -- src tests tools data`) + `ledger.py update`; ROADMAP2 wave 14 E12 row ✅
    and the waves table; follow-ups into ROADMAP2 / track E: a real Windows PC run with the DEV_GUIDE "Multiplayer
-   checks" block (the owner's: tell him), ARM64 / macOS, one hour on a real 8-PC LAN, an `mp` mode at game speed.
+   checks" block (the owner runs it: say so in the report to the owner), ARM64 / macOS, one hour on a real 8-PC LAN, an `mp` mode at game speed.
    New reference facts: `Msg.ProtocolVersion` 8; client flags `--verify-golden` / `--verify-replay FILE`; bench
    `desync a b`; tests 789 sim + 450 client + 51 net (update the "Tests:" line above). Then `git worktree remove` +
    `git branch -d`.
