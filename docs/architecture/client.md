@@ -14,7 +14,7 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
 
 ## Client (`Rts.Client`)
 - `GameApp`: options + window + screen loop (`Menus/AppHost`, `IScreen`): `MainMenuScreen` → `SettingsScreen` /
-  `SkirmishSetupScreen` (slots, map settings, live `MapPreview`) → `LoadingScreen` (sim built on a worker thread) →
+  `SkirmishSetupScreen` (slots, map settings: size 256…4096 from `GameConfig.MapSizes`, live `MapPreview`) → `LoadingScreen` (sim built on a worker thread) →
   `InGameScreen` (pause menu on Esc, end screen with `ArmyStats`). CLI game arguments still start a game directly.
   `Menus/EndScreen.cs` (opened by `InGameScreen` / `NetInGameScreen`, `--endscreen`): result title, game time, one row
   per army with bars and the `ScoreGraph`; built only while the sim thread is stopped (copies from `SimWorld`);
