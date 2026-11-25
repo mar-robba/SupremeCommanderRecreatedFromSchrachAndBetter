@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-25 19:25 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-25 19:40 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -80,6 +80,30 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-25 19:40, orchestrator session 4b39ae3f on Opus 5.5, `~/.claude`, after a `/clear`; the
+owner: "continua"). Same window as below (started about 18:40, resets about 23:40, stop agents at about 31 $; 16.4 $
+used at 19:25). **Two agents running**, pair E12 ∥ V3 (`rules-wave14.md` pair paragraph updated):
+- **(V2) closed**: merge gate on main 14 pass in 4:01 (cfd7c3b; 783 sim + 450 client + 50 net, reference values
+  unchanged); step 7 done in c46c215 (HISTORY report, two open LESSONS, fragmentation row, V14 brief carries V2's
+  vertex-colour AO and its 382 ms build, `righe` 1065, roadmap rows); worktree and branch removed; its screenshots kept
+  in `screenshots/v2/`, its report and note in `.claude/prompts/14-V2-report.md` / `14-V2-handoff.md`.
+- **(E12) agent 3 running** (tag `w14e12-4b39-r3`, prompt `.claude/prompts/14-E12-agent3-sent.md`, started 19:27) in
+  worktree `.claude/worktrees/agent-a536254ad927aea00`; agent 2 CHECKPOINTed at 160k with steps 2-3 done (WIP 9725c4e).
+  Agent 3 re-measured the bench on a quiet machine: 1.96 ms/tick against 1.94 (+1 %), hash unchanged. Left: verify
+  (`check.py fast`, one `desync a b` run), steps 4 (wine proxy + owner's Windows block), 5 (8-player soak), 6 (finish).
+- **(V3) unit materials agent 1 running** (tag `w14v3-4b39-r1`, prompt `.claude/prompts/14-V3-sent.md`, template
+  `14-V3.md`, started 19:36, `isolation: worktree` → `.claude/worktrees/agent-afb4fe719401c03bb`). **Orchestrator's
+  decision in the brief**: V3 extends the owner's detail-texture system of the Fatboy session (one atlas
+  `data/textures/units/detail.png`, `DetailTextures`, `applyDetail`) with faction layers and an automatic
+  object-space triplanar skin for every face without a hand skin, instead of the spec's second "generated material
+  array"; the look target is the owner's Fatboy brief (futuristic but brutal, detail printed on the surfaces).
+- A context watcher runs (`agent_ctx.py --watch 175000`). If an agent CHECKPOINTs: copy its sent prompt to
+  `-agent<N+1>-sent.md` with a new tag, "You continue this module (agent N+1)" and the note's orchestrator lines, NO
+  isolation (the worktree exists), `model: "opus"`, `effort: "xhigh"`, then `ledger.py tag`. Merge each like V2
+  (`arch.py review main <branch>`, `git merge --no-ff`, `merge-check.sh`, step 7).
+- **Next in wave 14** after these two: E1 ∥ M1, then M3 beside a client agent (ROADMAP2 "Wave 14"); briefs to write
+  with line ranges for every file (the lesson below).
 
 **ON RESUME** (2026-11-25 19:25, orchestrator session bec22593 on Opus 5.5, `~/.claude`; the owner: "continua", then
 "preparati per un clear"). Window started about 18:40, resets about 23:40; 15.5 $ used at 19:23 (`python3 -I
