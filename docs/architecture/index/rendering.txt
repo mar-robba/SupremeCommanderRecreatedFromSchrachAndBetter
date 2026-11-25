@@ -21,6 +21,10 @@ src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_q
 src/Rts.Client/Rendering/IconAtlas.cs: IconAtlas -- Procedural strategic-icon atlas rasterized on the CPU from signed distance functions (anti-aliased, mipmapped).
 src/Rts.Client/Rendering/IconRenderer.cs: IconRenderer -- SupCom strategic zoom:
 src/Rts.Client/Rendering/InstancedMesh.cs: InstanceData, InstancedMesh -- Per-instance vertex data:
+src/Rts.Client/Rendering/Materials/TerrainNoise.cs: TerrainNoise -- (V2) Periodic noise for the generated terrain strata textures (pure, no raylib, deterministic for a seed):
+src/Rts.Client/Rendering/Materials/TerrainStrataGpu.cs: TerrainStrataGpu -- (V2) The generated strata of TerrainTextures on the GPU:
+src/Rts.Client/Rendering/Materials/TerrainStrataRules.cs: TerrainStrataRules -- (V2) Where each stratum lies and how two strata meet (pure, no raylib;
+src/Rts.Client/Rendering/Materials/TerrainTextures.cs: StrataKind{Grass Snow Ash Sand Gravel Dirt Cracked Mud RockLayered RockRough}, StrataSet, TerrainTextures -- (V2) Surface pattern of one terrain stratum (what the generator draws;
 src/Rts.Client/Rendering/MeshBuilder.Skin.cs: Skin, MeshBuilder -- (Owner session 2026-11-17) A detail-texture skin for the faces of a unit mesh:
 src/Rts.Client/Rendering/MeshBuilder.cs: Mat, Station, Axis{X Y Z}, MeshBuilder -- Material tags stored in the vertex color ALPHA channel of unit meshes;
 src/Rts.Client/Rendering/MeshLod.cs: LodMeshData, MeshLod -- Simplified mesh arrays (16-bit indices, the vertex layout of MeshBuilder).
@@ -47,6 +51,7 @@ src/Rts.Client/Rendering/Shaders/Shaders.Common.cs: Shaders -- GLSL 330 shader s
 src/Rts.Client/Rendering/Shaders/Shaders.Lit.cs: Shaders -- Simple directional-light shader for raylib DrawMesh.
 src/Rts.Client/Rendering/Shaders/Shaders.Particles.cs: Shaders -- Particle (quad batch and instanced) and strategic icon shaders.
 src/Rts.Client/Rendering/Shaders/Shaders.PostFx.cs: Shaders -- (V1) Frame pipeline passes of PostFx:
+src/Rts.Client/Rendering/Shaders/Shaders.Strata.cs: Shaders -- (V2) The terrain strata shader (Medium / High / Ultra;
 src/Rts.Client/Rendering/Shaders/Shaders.Ui.cs: Shaders -- (I5) Interface text:
 src/Rts.Client/Rendering/Shaders/Shaders.Units.cs: Shaders -- Unit shaders (instanced lit, construction hologram, shadow depth).
 src/Rts.Client/Rendering/Shaders/Shaders.World.cs: Shaders -- Terrain, water and sky shaders.
@@ -57,6 +62,7 @@ src/Rts.Client/Rendering/StatusFx.cs: StatusVisual{None Cloak Stun Field}, Statu
 src/Rts.Client/Rendering/TerrainRenderer.Biome.cs: BiomePalette, BiomePalettes, MinimapPalette, TerrainRenderer -- (8b-3) Look of one Biome (client only):
 src/Rts.Client/Rendering/TerrainRenderer.Lod.cs: TerrainRenderer -- Terrain chunk LOD (wave 5m):
 src/Rts.Client/Rendering/TerrainRenderer.Shadow.cs: TerrainRenderer -- (9b-2) Terrain self-shadows:
+src/Rts.Client/Rendering/TerrainRenderer.Strata.cs: TerrainRenderer -- (V2) Terrain strata:
 src/Rts.Client/Rendering/TerrainRenderer.cs: TerrainRenderer -- Terrain as 64x64-cell chunk meshes (16-bit indices) shaded per pixel (height/slope/noise material blend, baked cavity AO in vertex colors, sun + sky lighting, unit sha...
 src/Rts.Client/Rendering/TerrainShadowBake.cs: TerrainShadowBake -- (9b-2) Terrain self-shadows baked from the heightmap (pure, no GL;
 src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside BeginMode3D):

@@ -335,7 +335,9 @@ screen rows are track I's; the switches are ours). Low must stay at today's cost
 - Must-haves: terrain geometry in the CDLOD way: one grid patch mesh instanced per quadtree node, heights read from
   a height texture in the vertex shader (4097² texels = 32-67 MB), morph between levels, nodes chosen by distance
   and frustum; no CPU mesh per chunk kept (today's stride-1 meshes would be hundreds of MB at 4096). V2's strata
-  shading stays as it is. Terrain shadow bake in tiles, off the frame, with a coarser texel on big maps; fog texture
+  shading stays as it is, but terrain AO and the self-shadow lit factor still live in the vertex colours (V2 report,
+  HISTORY "Wave 14"): carry them into the height-texture path or move them into V2's macro mask, never drop them;
+  V2's strata build takes 382 ms of 400 at 1024, so at 2048 / 4096 it must be tiled or cheaper. Terrain shadow bake in tiles, off the frame, with a coarser texel on big maps; fog texture
   and minimap sized by the map (fog updated from E4's dirty rectangles); props drawn by chunk with culling (about
   173k props at 4096, from E4's client mirror); water, sky, strategic zoom, camera limits and far plane for 81 km;
   mouse picking on the height data gives the same result as today. Client memory and GPU stages printed at 1024,
