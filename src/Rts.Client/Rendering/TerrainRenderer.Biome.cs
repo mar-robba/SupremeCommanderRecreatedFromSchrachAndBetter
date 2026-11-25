@@ -46,7 +46,7 @@ public static class BiomePalettes
         Shallow: V(0.20f, 0.56f, 0.52f), Deep: V(0.04f, 0.20f, 0.28f), Foam: V(0.95f, 0.95f, 0.90f), WaterGlow: 0f,
         SunColor: V(1.10f, 0.97f, 0.80f), SkyAmbient: V(0.44f, 0.45f, 0.50f), GroundAmbient: V(0.33f, 0.26f, 0.19f),
         FogColor: V(0.80f, 0.73f, 0.62f), SkyTop: V(0.34f, 0.51f, 0.74f), Abyss: V(0.16f, 0.12f, 0.09f),
-        Sun: V(-0.30f, 0.90f, -0.22f)); // (V2) high noon sun ~68°: short hard shadows
+        Sun: V(-0.35f, 0.85f, -0.30f)); // (V2) high sun ~61°: short hard shadows
 
     /// <summary>Snow fields with grey tundra patches, blue-grey rock, cold steel water, pale cool sun.</summary>
     public static readonly BiomePalette Tundra = new(
