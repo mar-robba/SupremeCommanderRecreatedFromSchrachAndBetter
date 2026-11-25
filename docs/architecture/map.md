@@ -24,7 +24,14 @@ Files and top-level types of this area: [index/map.txt](index/map.txt) (generate
   `Map/MapNoise.cs` (deterministic gradient noise, a pure function of seed and position so parallel loops may call
   it; `Noise`, `Fbm` octaves, ridged noise for mountain tops), used by `MapBuilder` and `MapProps`.
 - **Guarantees** (tests in `MapGeneratorTests`): on every preset except Archipelago all starts are connected over
-  `Terrain.CanTraverse(Land)`; deposits are buildable; start areas are flat; deterministic per seed; 1024 < 0.5 s.
+  `Terrain.CanTraverse(Land)`; deposits are buildable; start areas are flat; deterministic per seed; 1024 < 0.5 s;
+  2048 (Plains, 8 players) passes `MapChecks` in ~0.65 s (`HugeMapGeneratesAndPassesTheChecks`, slow tier).
+- **Sizes** (E1): any size from 32 cells generates; the game offers 256 / 512 / 1024 / 2048 / 4096 (5 / 10 / 20 / 40 /
+  81 km: `GameConfig.MapSizes` + `MapSizeLabels`, the size buttons of skirmish setup and lobby, `--map N` unchecked);
+  map files take 8..8192 cells per side, the net lobby clamps 128..4096. Above 512 the noise fields are computed
+  on a half-resolution grid and interpolated (`MapBuilder.ComputeFields`). Deposits per player stop growing above ~1024 (the auto counts clamp at 7 expansion
+  clusters and 8 single mass per player, `MapBuilder.Deposits.cs`): 8 players get 240 deposits on 1024 and ~272-304 on
+  2048 and 4096. What a size costs: track E's scale table (measured with `Rts.Bench -- scale`, tools.md).
   (`Terrain.CanTraverse(layer, cx, cz)` = static passability of a cell from its `PassFlags`; the Air and Orbital
   layers pass every in-bounds cell.)
 - **Sea lanes**: Archipelago instead gets sea lanes (`MapBuilder.Archipelago.cs`): `EnsureSeaLanes` labels the deep water eroded to

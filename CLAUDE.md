@@ -16,6 +16,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   (which doc describes it) | `review [main] [branch]` (a branch against its docs, before a merge)
 - Benchmark (headless sim, Release): `dotnet run -c Release --project tools/Rts.Bench -- <unitsPerSide> <ticks> [threads] [mapSize] [armies]`
   (env `BENCH_WARMUP=1` = JIT warm-up first, `BENCH_ALLOC=1` = allocations per stage; DEV_GUIDE "Profiling")
+- Scale probe (E1, architecture/tools.md): `dotnet run -c Release --project tools/Rts.Bench -- scale <mapSize> [players=8] [unitsPerArmy=600] [ticks=300]` (bytes per structure, setup stages, ticks, snapshot bytes, save / load of one game at that size; 4096 needs ~5.5 GB: run it alone)
 - Unit duels (balance, AI_TUNING "Unit balance"): `dotnet run -c Release --project tools/Rts.Bench -- duel <unitA> <unitB> [mass=2000] [seed] [mapSize]`
   (unit = blueprint id or `faction:role`, e.g. `uef:tank_t1`); grids: `... -- duelmatrix <factionA> [factionB] [masses=600,2000,6000] [seeds=3]`
 - Unit numbers vs FAF 3810 (docs/balance/README.md): `python3 -I tools/balance/fidelity.py [--unit X] [--role R|CLASS] [--field F] [--csv]`
@@ -32,7 +33,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
 - Map files (architecture/map.md "Map files"): `dotnet run -c Release --project tools/Rts.Bench -- mapexport <out.rtsmap> <mapSize> <seed> <players> [preset] [name] [--water X] [--exact] [--desc T] [--biome B]`;
   the pack: `... -- mapexport --pack tools/maps/pack.txt data/maps`; which seeds pass the checks: `... -- mapexport --scan <size> <players> <preset> <seed0> <count>`
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
-  `dotnet run --project src/Rts.Client -- [--demo] [--map 256|512|1024] [--seed N] [--players N] [--preset plains|lakes|highlands|canyon|archipelago] [--water 0..1]`
+  `dotnet run --project src/Rts.Client -- [--demo] [--map 256|512|1024|2048|4096] [--seed N] [--players N] [--preset plains|lakes|highlands|canyon|archipelago] [--water 0..1]`
   (`--mapfile NAME` = play on the map file `data/maps/NAME.rtsmap` (or a path) instead of a generated map; also presets `--setup`)
   (`--biome temperate|desert|tundra|lava|tropical` = visual biome (terrain/water/sky/trees, no sim effect; default = the map file's or temperate); also presets `--setup`)
   (`--faction ID` = local player's faction, `--factions a,b,...` = per slot in order, `random` allowed; ids = `data/factions/*.json`;

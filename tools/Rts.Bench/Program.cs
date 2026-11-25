@@ -26,6 +26,7 @@ if (args.Length > 0 && args[0] is "duel" or "duelmatrix") { if (args[0] == "duel
 if (args.Length > 0 && args[0] == "mapexport") { Environment.ExitCode = MapExport.Run(args[1..]); return; }
 if (args.Length > 0 && args[0] == "mp") { Environment.ExitCode = MpSelfTest.Run(args[1..]); return; }
 if (args.Length > 0 && args[0] == "coverage") { Environment.ExitCode = Coverage.Run(args[1..]); return; }
+if (args.Length > 0 && args[0] == "scale") { Environment.ExitCode = ScaleProbe.Run(args[1..]); return; } // (E1) ScaleProbe.cs: bytes and times per structure
 if (args.Length > 0 && args[0] == "fuzz") { Environment.ExitCode = Fuzz.Run(args[1..]); return; } // (A3) Fuzz.cs
 if (args.Length > 0 && args[0] == "scenario") { Environment.ExitCode = ScenarioBench.Run(args[1..]); return; } // (A2) Scenario.cs
 if (args.Length > 0 && args[0] is "ai" or "aipassive")

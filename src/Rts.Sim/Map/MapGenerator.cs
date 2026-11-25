@@ -68,7 +68,8 @@ public static class MapPresets
 
 public sealed class MapGenSettings
 {
-    /// <summary>Map size in world units (SupCom: 256 = 5 km, 512 = 10 km, 1024 = 20 km).</summary>
+    /// <summary>Map size in world units (SupCom: 256 = 5 km, 512 = 10 km, 1024 = 20 km, 2048 = 40 km, 4096 = 81 km; E1:
+    /// any size works, the menus offer these five).</summary>
     public int Size = 256;
     /// <summary>Number of start positions (2..8). The terrain is N-fold rotationally symmetric.</summary>
     public int Players = 2;

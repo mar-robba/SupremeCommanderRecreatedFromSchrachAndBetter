@@ -192,6 +192,23 @@ public class MapGeneratorTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (E1) the 40 km size: generates in time and passes the map checks
+    public void HugeMapGeneratesAndPassesTheChecks()
+    {
+        Gen(MapPreset.Plains, 256, 2, 1); // JIT warm-up
+        var sw = Stopwatch.StartNew();
+        var t = Gen(MapPreset.Plains, 2048, 8, 1);
+        sw.Stop();
+        Assert.Equal(2048, t.Width);
+        Assert.Equal(8, t.StartPositions.Length);
+        // Target < 3 s (E1); generous bound for slow/shared CI machines.
+        Assert.True(sw.Elapsed.TotalSeconds < 6, $"Plains 2048: {sw.Elapsed.TotalMilliseconds:F0} ms");
+        // Connected starts and flat, buildable start areas (MapChecks = the map-file / mapexport checks).
+        var errors = MapChecks.Check(t, TestUtil.Db, naval: false);
+        Assert.True(errors.Count == 0, "Plains 2048 p8: " + string.Join("; ", errors));
+    }
+
+    [Fact]
     public void SkirmishUsesThePreset()
     {
         var sim = GameSetup.CreateSkirmish(TestUtil.Db, new SkirmishSettings { Seed = 3, MapSize = 256, Players = 4, MapPreset = MapPreset.Canyon });
