@@ -2468,7 +2468,7 @@ client 450. **Shared files:** `Program.cs` 1 line, CLAUDE.md 2 lines, `HeadlessP
 (protocol 8). **Numbers:** bench `2000 300` 1.94 → 1.96 ms/tick (+1 %, on a quiet machine), hashes unchanged. No sim
 mechanic, so no coverage key and no scenario.
 
-**Follow-ups:** a run on a real Windows PC with the DEV_GUIDE block (the owner runs it), ARM64 and macOS, one hour on
+**Follow-ups:** a run on a real Windows PC with the DEV_GUIDE block (parked by the owner on 2026-11-25), ARM64 and macOS, one hour on
 a real 8-PC LAN, an `mp` mode paced at game speed. Under Wine never disable `mscoree` (the IL-only facades then fail
 with "Could not load System.Runtime.dll"). **Design errors found:** (1) the sub-hash walk costs about 41 ms, too slow
 for every hash tick → computed on demand at the dump tick (b0c5601); (2) the golden game lived only in a test project,

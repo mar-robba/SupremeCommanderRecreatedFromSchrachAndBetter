@@ -89,9 +89,8 @@ of the system as it is.
 main 14 pass / 0 fail in 3:27 (789 sim + 450 client + 51 net, reference values unchanged); step 7 done (HISTORY "Wave 14" E12 report, three LESSONS of 2026-11-25, WORKFLOW fragmentation row,
 `righe` 1595, ROADMAP2 row ✅, track E leftover row and E12 follow-ups, the reference facts above). The E12 worktree
 and branch are removed. **Next, after about 23:40:** items 2 and 3 of the 19:57 block below (V3 agent 2 with its ready
-prompt, E1 beside it; `<REF>` for E1 = the values above, unchanged by E12), then M1 after E1. Tell the owner: the real
-Windows PC run is theirs (DEV_GUIDE "Multiplayer checks" block, `--verify-golden` / `--verify-replay` on the win-x64
-package).
+prompt, E1 beside it; `<REF>` for E1 = the values above, unchanged by E12), then M1 after E1. The real Windows PC run is
+**parked by the owner** ("per ora ingnoreremo l'esecuzione su windows", WORKFLOW "Owner decisions" 2026-11-25).
 
 **ON RESUME** (2026-11-25 19:57, orchestrator session 4b39ae3f on Opus 5.5, `~/.claude`; the owner: "continua",
 then "sei a 200k fai finire i sotto agenti e preparati per un clear"). **Nothing is running.** Window started about
