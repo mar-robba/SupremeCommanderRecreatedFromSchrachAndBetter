@@ -2394,6 +2394,47 @@ solved with a light world.
 61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage gate all 61
 required keys. `arch.py review`: 3 areas (client, multiplayer, persistence), each with docs changed or an `Arch:` line.
 
+### (V2) Terrain strata — report (merged 2026-11-25, cfd7c3b)
+Two agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k), 1,065 lines added in src / tests / tools: agent 1
+(18:47-19:00, 58 calls) steps 1-2 (baseline, the strata texture generators and the GPU texture arrays), CHECKPOINT at
+158k after a reading phase of about 110k; agent 2 (19:05-19:23, 66 calls, 164k) steps 3-6 (the shading, per-biome
+sun, preset levels, GPU A/B, docs, finish). The prompts were prepared on 2026-11-18 (session fe9a064d) and ran a week
+later (session bec22593).
+
+**What works.** Each biome gets 8 generated strata (periodic noise, Worley, ridged; 64 texels per world unit, mips,
+anisotropic filtering) in two `GL_TEXTURE_2D_ARRAY`s. Seven masks live in map-wide weight textures instead of vertex
+data, with a 1025² macro mask on top. Strata meet by height blend; rock is triplanar on cliffs (horizontal bands, no
+stretched stripes); far away one fetch of a baked whole-map colour. Each biome has its own sun (Temperate unchanged,
+desert about 61°). Build time 233 ms on a 256 map, 382 ms on a 1024 map (budget 400). Try it: `--strata on|off`, or
+the graphics preset: Low = the pre-V2 shader and cost, Medium = no triplanar, High / Ultra = full; e.g.
+`dotnet run --project src/Rts.Client -- --demo --preset canyon`.
+
+| GPU at 1080p, terrain / total ms | pre-V2 | V2 |
+|---|---|---|
+| camera 110 | 3.1-3.4 / 6.3-7.0 | 2.25 / 5.5 |
+| camera 700 | 4.8-5.1 / 6.4-6.6 | 1.9-2.7 / 3.4-4.8 |
+| demo | 2.32 / 3.21 | 1.81 / 2.69 |
+
+Screenshots (`v2b_*` against `base_*`, looked at by the orchestrator too): temperate grass grain and crisp dirt where
+it was flat colour; desert ripples and gravel; tundra snow, gravel and low-sun relief; lava ash and cracked plates
+(dark); canyon banded cliffs, no stripes; archipelago sandy beaches; `v2_1080_pair` the 1080p views.
+
+**Tests:** client 441 → 450 (7 `TerrainStrataTests`, 2 more `BiomeVisualsTests`: sun per biome, preset levels); sim
+783 and net 50 unchanged. **Shared files:** one line each in CLAUDE.md (`--strata`), `GraphicsSettings.Apply`,
+`ClientOptions.Parse`. Client only: no sim mechanic, so no coverage key and no scenario (section 8).
+
+**Known issues, follow-ups:** tropical too saturated; lava low contrast close up; a faint 8-unit tiling on flat grass
+and patchy grass borders far away; the desert sun moved after its screenshot (not re-shot); the 1024-map strata build
+at 382 ms of a 400 ms budget (V14 at 2048 / 4096 needs another way). **Design errors found (both open):**
+(1) `Shaders.Lit.LoadLit` sets the sun direction once and has no caller, so a per-biome sun would miss the lit
+shader; (2) terrain AO and the self-shadow lit factor still live in vertex colours: V14 (streamed terrain) must carry
+them or move them into the macro mask. **Handoff review** (agent 2): agent 1's note was accurate, nothing re-read.
+
+**Merge checks on main (orchestrator, cfd7c3b):** `merge-check.sh` (= `check.py merge`): 14 pass, 0 fail, 0 n/a in
+4:01; 783 sim + 450 client + 50 net tests green; AI match "WINNER: Player (Hard) after 16:01", hash
+61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage gate all 61
+required keys. `arch.py review`: 2 areas (client, rendering), each with docs changed.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

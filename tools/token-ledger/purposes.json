@@ -126,6 +126,7 @@
     "Salvataggi durevoli e ricerca istantanea (E13)": "Infrastruttura tecnica",
     "Strati del terreno (V2)": "Esperienza client",
     "Strumenti desync e prova multi-OS (E12)": "Infrastruttura tecnica",
+    "Materiali delle unità (V3)": "Esperienza client",
     "UI e HUD (onda 1)": "Esperienza client",
     "Audio e rifinitura (onda 2)": "Esperienza client",
     "Mappe, menu, flusso (onda 2)": "Esperienza client",
@@ -203,7 +204,8 @@
     "Livelli di test (A4)": "13",
     "Salvataggi durevoli e ricerca istantanea (E13)": "14",
     "Strati del terreno (V2)": "14",
-    "Strumenti desync e prova multi-OS (E12)": "14"
+    "Strumenti desync e prova multi-OS (E12)": "14",
+    "Materiali delle unità (V3)": "14"
   },
   "righe": {
     "Fondazione (sessione principale)": 5113,
@@ -262,6 +264,7 @@
     "Fuzz player e invarianti (A3)": 1290,
     "Livelli di test (A4)": 880,
     "Scenari scriptati (A2)": 2376,
-    "Salvataggi durevoli e ricerca istantanea (E13)": 497
+    "Salvataggi durevoli e ricerca istantanea (E13)": 497,
+    "Strati del terreno (V2)": 1065
   }
 }

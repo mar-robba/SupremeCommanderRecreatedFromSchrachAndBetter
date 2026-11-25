@@ -572,6 +572,23 @@ e ogni scopo.
   Lezione: un lavoro che si può fare in anticipo si fa su un filo a parte, e una cache si controlla da tutti i
   percorsi che potrebbero usarla, non solo da quello per cui è nata.
 
+* 2026-11-25
+
+** Una funzione che nessuno chiama
+- Errore: (V2) ~Shaders.Lit.LoadLit~ imposta la direzione del sole una sola volta, al caricamento, e non ha nessun
+  chiamante: con un sole per bioma lo shader delle unità resta col sole di prima. Il modulo l'ha trovata solo perché
+  il sole del deserto non tornava nelle schermate.
+- Soluzione: aperta (V3, i materiali delle unità, tocca lo stesso shader e la deve chiudere: il sole va letto da un
+  solo posto per frame). Lezione: un valore che ora cambia per mappa va cercato in tutti i posti che lo leggono, e una
+  funzione senza chiamanti è un sintomo, non un dettaglio.
+
+** Dati del terreno in due posti
+- Errore: (V2) gli strati vivono ora in texture della mappa intera, ma l'occlusione ambientale e il fattore delle
+  ombre proprie del terreno stanno ancora nei colori dei vertici. Il terreno a blocchi di V14 (mappe da 2048 e 4096)
+  rifà i vertici e perderebbe quei due valori senza accorgersene.
+- Soluzione: aperta, scritta nel brief di V14: portarli con sé o spostarli nella maschera macro. Lezione: quando un
+  dato cambia casa a metà, si scrive dove sta il resto, perché chi rifà la casa vecchia non sa cosa c'è dentro.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
