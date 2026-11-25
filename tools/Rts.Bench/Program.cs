@@ -112,3 +112,8 @@ Console.WriteLine($"  snapshot ms (view army 0, not in tick): {Summ(snapMs)}");
 long solves = stats.TotalSolves - solves0;
 Console.WriteLine($"  path solves={solves} splices={stats.TotalSplices} avgExpanded={(solves > 0 ? (double)(stats.TotalExpanded - exp0) / solves : 0):F0} goalFields={w.Paths.CachedGoalFields}");
 Console.WriteLine($"total {total.Elapsed.TotalSeconds:F1}s, hash={sim.StateHash():X16}");
+{   // (E12) cost of the multiplayer hash tick: StateHash + the per-system sub-hashes (StateHashParts), not in the tick times
+    var hw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 5; i++) sim.StateHash(); double hMs = hw.Elapsed.TotalMilliseconds / 5;
+    Rts.Sim.Core.StateHashParts.Compute(sim); hw.Restart(); for (int i = 0; i < 5; i++) Rts.Sim.Core.StateHashParts.Compute(sim);
+    Console.WriteLine($"  hash ms: StateHash {hMs:F2}, sub-hashes {hw.Elapsed.TotalMilliseconds / 5:F2} (every 10 ticks in multiplayer)");
+}
