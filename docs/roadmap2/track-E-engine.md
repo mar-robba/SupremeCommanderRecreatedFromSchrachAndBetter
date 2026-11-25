@@ -49,27 +49,37 @@ number below is computed from the code's constants and the measured numbers in D
   MovementSystem 15. 55 files still undocumented (`architecture/index/undocumented.txt`, docs). pathing.md, map.md,
   multiplayer.md and persistence.md are still wave sections ("11a-1", "8b-1/2/3", "10a-2", "12a-1") glued together.
 
-### Scale against the original: what 2048 and 4096 cost (computed from the code, not measured)
+### Scale against the original: what 2048 and 4096 cost (computed from the code, then measured by E1)
 SupCom's 81 km map is 4096 ogrids = 4096 of our cells (16.8M cells; 2048 = 4.2M; 1024 = 1.05M). Bytes per cell of
 sim state today (code): heights 4 (float per corner, not saved), `PassFlags` 1, `OccupancyGrid.Cells` 4 (int, saved),
 `PathService._occSnapshot` 4 (int, saved), 6 `NavGrid`s × 2 (Clear + `_terrainOk`, saved) = 12, up to 18 `NavGraph`s
 × 2 (`Local` ushort, saved) = 36, intel at 2-unit cells: 4 bitsets + fog byte = 0.375 per team, × 8 teams = 3.
-Total ≈ 64 B/cell, 52 of them saved.
+Total ≈ 64 B/cell, 52 of them saved. The last column is **measured 2026-11-25** (E1) with
+`Rts.Bench -- scale <size> 8 2000` (Plains, seed 42, 8 armies × 2,000 land T1 units attack-moving, 300 ticks, 15
+threads; values 1024 / 2048 / 4096; the client values from `--map N --demo` screenshots, Debug, 1280×720).
 
-| Structure | 1024 | 2048 | 4096 | Breaks? |
-|---|---|---|---|---|
-| Sim per-cell state (≈ 64 B/cell) | 67 MB | 268 MB | 1.07 GB | 4096: memory beside the client on a 16 GB laptop |
-| Saved per-cell part (≈ 52 B/cell, before Brotli) | 55 MB raw | 218 MB raw | 870 MB raw | **first to break**: capture on the sim thread (86 ms at 29.5 MB raw today) → ~0.6 s / ~2.5 s per autosave or MP save |
-| Region graph built mid-game (14 ms on 1024, linear in cells) | 14 ms | ~56 ms | ~225 ms | a lockstep hitch for every peer at 2048 |
-| Nav setup at load (518 ms on 1024) | 0.5 s | ~2 s | ~8 s | acceptable at 2048 |
-| Goal field (Dist + Next ints per region; regions ≈ sectors × 1.2) | ~40 KB | ~160 KB | ~640 KB | cache capped by count (1,024): up to 650 MB at 4096 |
-| Goal field build (Dijkstra over the whole component) | < 1 ms | ~2 ms | ~5-10 ms | many new goals in one tick at 4096 |
-| Spatial grid (8-unit cells) | 16k cells | 66k | 262k (1 MB) | fine |
-| Props (density × area) | 10.8k | ~43k | ~173k | **snapshot sends every prop every tick** (~1.4 / 5.5 MB per tick at ~32 B per view) |
-| Intel fog per team for the client (2-unit cells) | 262 KB | 1 MB | 4.2 MB | per-tick copy to the snapshot / fog texture (needs track V) |
-| Map file (heights dominate) | 0.7 MB | ~3 MB | ~11-14 MB | fine (64 MB cap); LAN transfer of 14 MB ≈ 1-2 s at 100 Mbit |
-| Generator (< 0.5 s on 1024, mostly linear) | 0.5 s | ~2 s | ~8 s+ | fine at 2048; 4096 needs a progress bar |
-| Client: terrain mesh at stride 1 (4097² vertices), LOD chunks, shadow bake (~30 ms on 1025²), fog texture, minimap | — | ×4 | ×16 (~0.5 s bake, hundreds of MB of meshes) | **needs track V** (CDLOD / streamed chunks) |
+| Structure | 1024 | 2048 | 4096 | Breaks? | Measured 2026-11-25: 1024 / 2048 / 4096 |
+|---|---|---|---|---|---|
+| Sim per-cell state (≈ 64 B/cell) | 67 MB | 268 MB | 1.07 GB | 4096: memory beside the client on a 16 GB laptop | whole sim walked 82 / 208 / 709 MB (52 / 44 B/cell at 2048 / 4096: 6 nav grids only 12 B, 1 region graph 3.6 B, intel 3.3-4.2 B); peak RSS of the probe 0.85 / 2.9 / 5.3 GB |
+| Saved per-cell part (≈ 52 B/cell, before Brotli) | 55 MB raw | 218 MB raw | 870 MB raw | **first to break**: capture on the sim thread (86 ms at 29.5 MB raw today) → ~0.6 s / ~2.5 s per autosave or MP save | raw 56.7 / 136 / 453 MB, file 4.4 / 11.0 / 35.7 MB; capture cold / warm 322 / 86, 521 / 235, 1,753 / 476 ms (sim thread); later encodes 82 / 220 / 653 ms, but the **first encode 0.5 / 3.7 / 27 s** (it encodes the embedded map, Brotli q9); load 0.3 / 0.6 / 1.8 s |
+| Region graph built mid-game (14 ms on 1024, linear in cells) | 14 ms | ~56 ms | ~225 ms | a lockstep hitch for every peer at 2048 | 2 / 15 / 58 ms (Land, requirement 2) |
+| Nav setup at load (518 ms on 1024) | 0.5 s | ~2 s | ~8 s | acceptable at 2048 | clearance grids 50 / 162 / 478 ms (cold); whole `CreateSkirmish` 55 / 180 / 451 ms (warm); first tick 160 / 196 / 298 ms (Path 52 / 73 / 148) |
+| Goal field (Dist + Next ints per region; regions ≈ sectors × 1.2) | ~40 KB | ~160 KB | ~640 KB | cache capped by count (1,024): up to 650 MB at 4096 | 39 / 133 / 500 KB per field (cache 10 / 35 / 134 MB for ~260 fields, not saved) |
+| Goal field build (Dijkstra over the whole component) | < 1 ms | ~2 ms | ~5-10 ms | many new goals in one tick at 4096 | Path stage avg 0.20 / 0.34 / 0.83 ms, max 9.7 / 20.9 / 71.5 (first ticks); tick avg / p95 / max 4.5 / 7.0 / 16, 5.0 / 7.3 / 39, 8.5 / 12.9 / 90 ms (Intel 0.60 / 0.84 / 2.22 avg) |
+| Spatial grid (8-unit cells) | 16k cells | 66k | 262k (1 MB) | fine | 0.20 / 0.39 / 1.14 MB |
+| Props (density × area) | 10.8k | ~43k | ~173k | **snapshot sends every prop every tick** (~1.4 / 5.5 MB per tick at ~32 B per view) | 7.8k / 32k / 132k props (prop store 2.7 / 7.2 / 25 MB); snapshot Props 456 KB / 1.9 MB / 7.8 MB per tick (60 B per view) |
+| Intel fog per team for the client (2-unit cells) | 262 KB | 1 MB | 4.2 MB | per-tick copy to the snapshot / fog texture (needs track V) | snapshot Fog 256 KB / 1 MB / 4 MB per tick; whole snapshot 1.06 / 3.2 / 11.9 MB per tick, write 1.0 / 2.6 / 9.0 ms avg (client side) |
+| Map file (heights dominate) | 0.7 MB | ~3 MB | ~11-14 MB | fine (64 MB cap); LAN transfer of 14 MB ≈ 1-2 s at 100 Mbit | 2.0 / 7.3 / 28.7 MB (exact float heights), encode 0.4 / 3.3 / 28 s |
+| Generator (< 0.5 s on 1024, mostly linear) | 0.5 s | ~2 s | ~8 s+ | fine at 2048; 4096 needs a progress bar | 0.21 / 0.65 / 1.8 s (`mapexport --scan 2048 8 plains 1 5`: 5 / 5 pass) |
+| Client: terrain mesh at stride 1 (4097² vertices), LOD chunks, shadow bake (~30 ms on 1025²), fog texture, minimap | — | ×4 | ×16 (~0.5 s bake, hundreds of MB of meshes) | **needs track V** (CDLOD / streamed chunks) | starts and plays at 60 fps (63 units); shadow bake 0.27 / 1.14 s, strata weights 0.8 / 2.5 s, first frame 5.5 / 19 s, RSS 1.4 / 4.5 GB (2048 / 4096) |
+
+**Measured (E1):** memory is below the estimate (only the region graphs in use are built: 44-52 B/cell, 709 MB
+walked at 4096) and the sim tick follows the units more than the cells (16k units: 4.5 → 5.0 → 8.5 ms avg). What
+breaks first at 4096: (1) the **first save encode** (27 s: the embedded map, Brotli quality 9 over exact float
+heights; 3.7 s at 2048) and the map file encode (28 s): encode the map once at game start in the background or at a
+lower quality (E2 / E16); (2) the **snapshot**: 11.9 MB and 9 ms per tick on the client side, 7.8 MB of it props
+(every prop every tick) and 4 MB fog (E4); (3) the first-tick Path spike (71 ms) and a 58 ms region graph mid-game
+(E2); (4) the client: 19 s to the first frame, 4.5 GB RSS (V14). 2048 is playable as measured.
 
 **Plan:** the owner decided on 2026-11-16 that 81 km maps must exist ("le mappe anche 80*80 devono essere"): 4096 is
 a full size of the game, not a probe. The client side ("needs track V" in the table) is module V14 (track V, wave 18);

@@ -46,12 +46,14 @@ public static class ScaleProbe
         Console.WriteLine($"scale probe: map {size} ({cells / 1e6:F2}M cells, {size / 51.2:F0} km), {players} armies x {perArmy} units, {ticks} ticks, threads {Par.MaxThreads}, seed {seed}, Plains");
 
         // 1. Generator (once: the game below reuses this terrain through a MapFile wrapper, same object = same game).
+        Progress("1");
         sw.Restart();
         var terrain = MapGenerator.Generate(GameSetup.MapSettingsFor(s));
         stages.Add(("generator", sw.Elapsed.TotalMilliseconds, $"{terrain.Props.Length} props, {terrain.Deposits.Length} deposits"));
         long memTerrain = GC.GetTotalMemory(true) - mem0;
 
         // 2. Setup stages on a throwaway world built from the same public pieces as CreateSkirmish (timings only).
+        Progress("2");
         {
             var factions = GameSetup.ResolveFactions(db, s);
             var armies = Enumerable.Range(0, players).Select(a => new Army { Index = a, Name = $"A{a}", Team = a, Faction = factions[a] }).ToArray();
@@ -68,6 +70,7 @@ public static class ScaleProbe
         GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
 
         // 3. The real game: GameSetup.CreateSkirmish on the generated terrain.
+        Progress("3");
         s.MapFile = new MapFile { Info = new MapFileInfo { Name = "scale", Players = terrain.StartPositions.Length, Width = size, Height = size }, Terrain = terrain };
         sw.Restart();
         var sim = GameSetup.CreateSkirmish(db, s);
@@ -76,6 +79,7 @@ public static class ScaleProbe
         var w = sim.World;
 
         // 4. Armies: land T1 by faction role, a blob behind each start, attack-move to the opposite start.
+        Progress("4");
         string[] roles = [FactionRoles.TankT1, FactionRoles.ArtilleryT1, FactionRoles.MobileAaT1, FactionRoles.TankT1];
         var center = new Vector2(size * 0.5f);
         var cmds = new List<Command>();
@@ -106,8 +110,10 @@ public static class ScaleProbe
         stages.Add(("first tick", sim.LastTickMs, StageStats.LastTick(sim)));
 
         // 5. Ticks, each followed by the client's snapshot of army 0.
+        Progress("5");
         var times = new List<double>();
         var snapMs = new List<double>();
+        long snapAlloc = 0;
         var snap = new SimSnapshot();
         var snapBytes = new Dictionary<string, long>();
         long snapTotalSum = 0, snapTotalMax = 0;
@@ -119,21 +125,26 @@ public static class ScaleProbe
             sim.Step();
             st.Add(sim);
             times.Add(sim.LastTickMs);
+            long a0 = GC.GetTotalAllocatedBytes(precise: true);
             sw.Restart();
             sim.WriteSnapshot(snap, 0);
             snapMs.Add(sw.Elapsed.TotalMilliseconds);
+            snapAlloc += GC.GetTotalAllocatedBytes(precise: true) - a0;
             long sb = SnapshotBytes(snap, t == ticks - 1 ? snapBytes : null);
             snapTotalSum += sb;
             snapTotalMax = Math.Max(snapTotalMax, sb);
         }
         double runS = total.Elapsed.TotalSeconds;
+        string stageLine = st.Format(); // now: its KB/tick must not count the walk / save / load below
         ulong hash = sim.StateHash();
         long memGame = GC.GetTotalMemory(true) - mem0;
 
         // 6. Bytes per structure (all fields / the saved part), first reach wins, BlueprintDb never walked.
+        Progress("6");
         var rows = Structures(sim);
 
         // 7. Save and load (as savebench): capture on the sim thread, encode off it, decode.
+        Progress("7");
         var info = GameInfo.ForSkirmish(s, sim, localArmy: 0, sandbox: false);
         info.Name = "scale";
         SaveGame.Captured cap = null!;
@@ -157,6 +168,7 @@ public static class ScaleProbe
         bool same = loaded.Sim.StateHash() == hash;
         loaded = null!;
         sw.Restart();
+        Progress("map file, region graph");
         var mapInfo = new MapFileInfo { Name = "scale", Players = terrain.StartPositions.Length };
         byte[] mapBytes = MapFile.Encode(terrain, mapInfo);
         double mapMs = sw.Elapsed.TotalMilliseconds;
@@ -183,12 +195,16 @@ public static class ScaleProbe
         Console.WriteLine("|---|---|---|");
         foreach (var (name, ms, note) in stages) Console.WriteLine($"| {name} | {ms:F0} | {note} |");
         Console.WriteLine($"| tick avg / p95 / max | {Pct(times)} | {ticks} ticks, {runS:F1} s; units {w.Units.AliveCount}, projectiles {w.Projectiles.AliveCount} |");
-        Console.WriteLine($"| snapshot write avg / p95 / max | {Pct(snapMs)} | not in the tick |");
+        Console.WriteLine($"| snapshot write avg / p95 / max | {Pct(snapMs)} | not in the tick; allocates {snapAlloc / 1024.0 / Math.Max(1, ticks):F0} KB per call |");
         Console.WriteLine($"| region graph built mid-game | {graphMs:F0} | {graphName} |");
-        Console.WriteLine($"  {st.Format()}");
+        Console.WriteLine($"  {stageLine}");
         Console.WriteLine($"hash={hash:X16} goalFields={w.Paths.CachedGoalFields}");
         return same ? 0 : 1;
     }
+
+    /// <summary>A progress line on stderr (the tables come at the end): names the step an out-of-memory stops in.</summary>
+    private static void Progress(string step) => Console.Error.WriteLine(
+        $"  [scale] step {step}: GC heap {GC.GetTotalMemory(false) / 1048576} MB, working set {Environment.WorkingSet / 1048576} MB");
 
     private static string Pct(List<double> l)
     {

@@ -79,6 +79,11 @@ numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
   Dist/Next arrays of evicted fields (`PathService.RentFieldArray`/`RecycleField`, safe because fields are read only
   during one tick's solves and evicted in sequential phases) and a per-thread Dijkstra heap.
 - **Intel**: < 0.4 ms avg on 1024 with 8 armies.
+- **Map size** (E1): `Rts.Bench -- scale <mapSize> [players] [unitsPerArmy] [ticks]` (tools.md "Scale probe") prints
+  what one game of a size costs: bytes per structure (all / saved), setup stages, ticks, snapshot bytes per tick,
+  save and load. Measured table for 1024 / 2048 / 4096: track E (`docs/roadmap2/track-E-engine.md`, "Scale against
+  the original"); its rows: DEV_GUIDE "Reference numbers". The sim holds ~45-50 B per cell (~30-35 B saved), so memory and
+  save size grow with the area, while the tick cost follows units and goal fields more than cells.
 - **Client**: units are instanced (2 draw calls); particles are GPU-instanced (`ParticleInstances.cs`, one 52-byte
   instance per particle, the vertex shader builds billboard / ground quad / streak); terrain chunks (64×64) have
   LOD meshes at vertex strides 1/2/4/8 (`TerrainRenderer.Lod.cs`): a chunk uses the coarsest stride whose cell
