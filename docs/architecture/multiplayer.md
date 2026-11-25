@@ -246,7 +246,8 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
   forms in `src/Rts.Sim` ([core.md](core.md) "Deterministic math (cross-OS)"). Element-wise `+ − ×` and `Clamp` stay.
 - Transcendental functions of the OS C runtime (glibc libm, Windows UCRT, macOS libSystem) may differ in the last bit,
   so all sim trig goes through software `DMath` ([core.md](core.md) "Deterministic math (cross-OS)").
-- The cross-OS check runs from a packaged build: `Rts.Client --verify-golden` (the golden game of
+- The cross-OS check runs from a packaged build (`src/Rts.Client/CrossOsVerify.cs`, before any window or raylib
+  call): `Rts.Client --verify-golden` (the golden game of
   `CrossOsDeterminismTests`, code in `Rts.Sim/Testing/CrossOsCheck.cs`) and `--verify-replay FILE` (re-simulates a
   replay against its recorded hashes); no window, prints `VERIFY: in sync`, exit 0 / 1 differs / 2 cannot run.
   Proven (2026-11-25): Linux x64 (tests, bench reference hashes) and the win-x64 package under Wine 10.0 on the same
