@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-25 20:10 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-25 20:15 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -82,6 +82,17 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-25 20:15, orchestrator session d3d4e519 on Opus 5.5, `~/.claude`; the owner: "continua e ignora la
+regola del 10 % per questa sessione, concludi quando te lo dico io"). The 10 % margin is **off for this session only**
+(window from 18:40 at 30.8 $ at 20:08). **Running since 20:12** (pair V3 ∥ E1, `rules-wave14.md` pair paragraph updated):
+- **(V3) agent 2**: prompt `.claude/prompts/14-V3-agent2-sent.md` (tag `w14v3-4b39-r2`, notes updated: E12 merged, E1
+  beside it, tests 789/450/51), NO isolation, worktree `.claude/worktrees/agent-afb4fe719401c03bb`; ledger-tagged.
+- **(E1) agent 1**: prompt `.claude/prompts/14-E1-sent.md` (tag `w14e1-d3d4-r1`, `<REF>` = main after E12), own worktree
+  (`isolation: "worktree"`, path in its first commits / `git worktree list`); ledger-tagged.
+- Watcher `agent_ctx.py --watch 175000` in the background. If an agent CHECKPOINTs: `-agent<N+1>-sent.md` as the
+  20:05 block says. If the usage window ends under them, their WIP commits and `.claude/handoff.md` carry on.
+  Next after these: M1 after E1's merge (re-baselines the hashes), M3 beside a client agent.
 
 **ON RESUME** (2026-11-25 20:05, orchestrator session f0ee5e35 on Opus 5.5, `~/.claude`; the owner: "continua").
 **Nothing is running.** Window 18:40-23:40 at **30.0 $ at 20:00**: no agent before the reset. Done in this session:
