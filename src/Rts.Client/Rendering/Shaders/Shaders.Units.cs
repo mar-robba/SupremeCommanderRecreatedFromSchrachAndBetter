@@ -50,6 +50,7 @@ public static unsafe partial class Shaders
         #include shadow
         #include fogofwar
         #include terrainshadow
+        #include skylight
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -76,6 +77,7 @@ public static unsafe partial class Shaders
         uniform float matRough[12];  // per surface class (style * 6 + kind): GGX roughness
         uniform float matMetal[12];  //   and metalness
         out vec4 finalColor;
+        float gBare = 0.0;           // (V3) share of worn paint / bare steel (applyDetail): more metal, smoother
 
         // (V3) Automatic skin: object-space triplanar projection of a layer (weights |n|^4, axes under 2 % skipped;
         // explicit gradients, so a skipped axis costs no fetch and the derivatives stay defined). wuv = the dominant
@@ -134,7 +136,11 @@ public static unsafe partial class Shaders
             // Paint wear on team colour (and the wear layers' own mask): bare steel shows.
             float wearN = wearLayer >= 0.0 ? texture(detailTex, vec3(wuv * 0.45, wearLayer)).a : 0.5;
             vec3 bare = vec3(0.42, 0.41, 0.39) * (0.8 + 0.4 * d.r);
-            if (mode > 0.5 && mode < 1.5) albedo = mix(albedo, bare, clamp(d.a * (team > 0.5 ? 1.0 : 0.5), 0.0, 1.0));
+            if (mode > 0.5 && mode < 1.5) {
+                float wa = clamp(d.a * (team > 0.5 ? 1.0 : 0.5), 0.0, 1.0);
+                albedo = mix(albedo, bare, wa);
+                gBare = max(gBare, wa);
+            }
             // Fake bevel: the last bw world units before an edge turn toward the edge (and catch the light).
             float bw = 0.045 * s;
             float px = fwidth(ed);
@@ -146,9 +152,13 @@ public static unsafe partial class Shaders
                     float t = (1.0 - ed / bw) * smoothstep(0.5, 1.5, bw / max(px, 1e-6));
                     n = normalize(n - (g / gl) * t * 1.1);
                     albedo = mix(albedo, bare * 1.35, t * smoothstep(0.3, 0.7, wearN) * 0.6);
+                    gBare = max(gBare, t * smoothstep(0.3, 0.7, wearN) * 0.6);
                     specK += t * 0.25;
                 }
             }
+            // (V3) automatic skins: a crease just inside the bevel (edge darkening: the plates read as separate parts).
+            if (autoSkin > 0.5) albedo *= 1.0 - 0.22 * smoothstep(0.55 * bw, bw, ed) * (1.0 - smoothstep(bw, 1.6 * bw, ed))
+                                           * smoothstep(0.5, 1.5, bw / max(px, 1e-6));
             // Albedo detail (the layers keep R near 0.5: stretch it), cavity, a darker ring round each rivet.
             albedo *= clamp(1.0 + (d.r - 0.5) * 2.0, 0.62, 1.4);
             albedo *= mix(1.0, d.b, 0.42);
@@ -176,7 +186,9 @@ public static unsafe partial class Shaders
             float glow = 0.0;
             if (m < 0.25) albedo = vInst.rgb * (vColor.r * 1.08);
             else if (m < 0.75) glow = 1.0;
-            float specK = 0.28;
+            float specK = 0.28, specBase = 0.28;
+            // (V3) far path: past ~110 u (dithered 100-120) automatic skins take one fetch (dominant axis), no bevels.
+            bool far = length(camPos - vWorld) > 100.0 + 20.0 * bayer4(gl_FragCoord.xy + vec2(1.0, 3.0));
             // texcoord2.x = ±(layer + 1 + baked data in the fraction): > 0.9 hand skin, < -0.9 automatic skin.
             if (detailOn > 0.5 && vSkin.x > 0.9) {
                 // Hand skin (MeshBuilder.Skin.cs): planar UV in world units.
@@ -184,27 +196,54 @@ public static unsafe partial class Shaders
                 vec2 uv = vUv * abs(vSkin.y);
                 uv.y = -uv.y; // atlas rows run top-down
                 vec4 d = texture(detailTex, vec3(uv, layer));
-                specK = 0.16;
+                specK = 0.16; specBase = 0.16;
                 // Skin.Paint (texcoord2.y < 0): alpha paints the face's colour over near black.
                 applyDetail(n, albedo, glow, specK, m < 0.25 ? 1.0 : 0.0, d, layer, vSkin.y < 0.0, vUv, 1.0, 0.0);
             } else if (detailOn > 0.5 && materialsOn > 0.5 && vSkin.x < -0.9) {
                 // (V3) automatic skin: object-space triplanar.
                 float layer = floor(0.1 - vSkin.x) - 1.0;
-                vec2 wuv;
-                vec4 d = triplanar(layer, vSkin.y, wuv);
-                specK = 0.16;
-                applyDetail(n, albedo, glow, specK, m < 0.25 ? 1.0 : 0.0, d, layer, false, wuv, autoScale, 1.0);
+                specK = 0.16; specBase = 0.16;
+                if (far) {
+                    vec3 an = abs(vObjN);
+                    vec2 p = an.y >= max(an.x, an.z) ? vObj.xz : an.x >= an.z ? vec2(vObj.z, -vObj.y) : vec2(vObj.x, -vObj.y);
+                    vec4 d = texture(detailTex, vec3(p * vSkin.y, layer));
+                    albedo *= clamp(1.0 + (d.r - 0.5) * 2.0, 0.62, 1.4) * mix(1.0, d.b, 0.42);
+                    specK *= mix(0.45, 1.0, d.b);
+                } else {
+                    vec2 wuv;
+                    vec4 d = triplanar(layer, vSkin.y, wuv);
+                    applyDetail(n, albedo, glow, specK, m < 0.25 ? 1.0 : 0.0, d, layer, false, wuv, autoScale, 1.0);
+                }
             }
             albedo = mix(albedo, vec3(0.075, 0.068, 0.06), charF * 0.8);
             glow *= 1.0 - charF;
             vec3 V = normalize(camPos - vWorld);
             float ndl = max(dot(n, sunDir), 0.0);
             float sh = min(shadowFactor(vWorld, n), terrainShadowAt(vWorld)); // (9b-2) terrain self-shadows
-            vec3 H = normalize(sunDir + V);
-            float spec = pow(max(dot(n, H), 0.0), 48.0) * specK * ndl * sh;
-            vec3 amb = mix(groundAmb, skyAmb, n.y * 0.5 + 0.5);
             float rim = pow(1.0 - max(dot(n, V), 0.0), 4.0) * 0.4;
-            vec3 c = albedo * (amb * 0.95 + sunColor * ndl * mix(0.3, 0.95, sh)) + sunColor * spec + rim * skyAmb * 0.5;
+            vec3 c;
+            if (materialsOn > 0.5) {
+                // (V3) PBR-lite: roughness / metalness of the surface class, baked AO (texcoord2.x fraction,
+                // UnitAo.Pack), the biome's sky light (SH9 diffuse, prefiltered cube specular; SH only on the far path).
+                float ax = abs(vSkin.x), fr = ax - floor(ax + 0.1);
+                float occl = fr < 0.2 ? 0.0 : clamp((fr - 0.25) * 2.6, 0.0, 0.85);
+                int cls = int(matStyle + 0.5) * 6 + materialKind(vColor);
+                float rough = mix(matRough[cls], 0.32, gBare), metal = mix(matMetal[cls], 0.85, gBare);
+                float specW = clamp(specK / specBase, 0.0, 2.0) * (1.0 - occl);
+                vec3 F0 = mix(vec3(0.04), albedo, metal);
+                vec3 diffC = albedo * (1.0 - metal * 0.75);
+                float ndv = max(dot(n, V), 1e-3);
+                vec3 Fe = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - ndv, 5.0);
+                vec3 R = reflect(-V, n);
+                vec3 env = far ? skyIrradiance(R) : skySpecular(R, rough);
+                c = diffC * (skyIrradiance(n) * 0.95 * (1.0 - occl) + sunColor * ndl * mix(0.3, 0.95, sh) * (1.0 - 0.35 * occl))
+                  + ggxSun(n, V, sunDir, F0, rough) * sunColor * sh * specW + env * Fe * specW + rim * skyAmb * 0.25;
+            } else {
+                vec3 H = normalize(sunDir + V);
+                float spec = pow(max(dot(n, H), 0.0), 48.0) * specK * ndl * sh;
+                vec3 amb = mix(groundAmb, skyAmb, n.y * 0.5 + 0.5);
+                c = albedo * (amb * 0.95 + sunColor * ndl * mix(0.3, 0.95, sh)) + sunColor * spec + rim * skyAmb * 0.5;
+            }
             c = mix(c, vColor.rgb * (1.6 * emis()), glow);
             c = applyFogOfWar(c, vWorld.xz);
             c = applyFog(c, vWorld);

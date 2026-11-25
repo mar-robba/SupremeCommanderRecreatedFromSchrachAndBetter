@@ -98,12 +98,12 @@ public static class UnitMaterials
         bool cy = s == MaterialStyle.Cybran;
         return k switch
         {
-            MaterialKind.Metal => cy ? (0.38f, 0.75f) : (0.48f, 0.25f),
-            MaterialKind.DarkMetal => cy ? (0.32f, 0.85f) : (0.42f, 0.7f),
-            MaterialKind.Team => cy ? (0.40f, 0.15f) : (0.45f, 0.1f),
+            MaterialKind.Metal => cy ? (0.38f, 0.45f) : (0.5f, 0.2f),
+            MaterialKind.DarkMetal => cy ? (0.34f, 0.6f) : (0.42f, 0.5f),
+            MaterialKind.Team => cy ? (0.40f, 0.1f) : (0.45f, 0.05f),
             MaterialKind.Glow => (0.6f, 0f),
             MaterialKind.Glass => (0.08f, 0f),
-            _ => (0.75f, 0.6f), // tread
+            _ => (0.8f, 0.4f), // tread
         };
     }
 }

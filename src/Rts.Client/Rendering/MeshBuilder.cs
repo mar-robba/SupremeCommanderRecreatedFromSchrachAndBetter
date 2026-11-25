@@ -317,6 +317,7 @@ public sealed partial class MeshBuilder
         var ix = mesh.IndicesAs<ushort>();
         for (int i = 0; i < _pos.Count; i++) { v[i] = _pos[i]; n[i] = _nrm[i]; c[i] = _col[i]; }
         for (int i = 0; i < _idx.Count; i++) ix[i] = _idx[i];
+        BakeAo(); // (V3) baked AO, unit materials on only (MeshBuilder.Skin.cs)
         UploadSkin(ref mesh); // MeshBuilder.Skin.cs: detail UVs, skin and edge distances, only when a face has a skin
         Raylib.UploadMesh(ref mesh, false);
         return mesh;

@@ -253,7 +253,7 @@ public sealed partial class PropRenderer : IDisposable
         """;
 
     // vInst: x = per-wreck random, y = ember glow 0..1, z = mass left 0..1, w = visibility (sinking wrecks dither out).
-    private static readonly string FragmentShader = "#version 330\n" + Shaders.CommonFs + Shaders.ShadowFs + Shaders.FogOfWarFs + """
+    private static readonly string FragmentShader = "#version 330\n" + Shaders.CommonFs + Shaders.SkyLightFs + Shaders.ShadowFs + Shaders.FogOfWarFs + """
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -283,7 +283,7 @@ public sealed partial class PropRenderer : IDisposable
             float sh = shadowFactor(vWorld, n);
             vec3 H = normalize(sunDir + V);
             float spec = pow(max(dot(n, H), 0.0), 24.0) * 0.1 * ndl * sh * (1.0 - smoothstep(0.45, 0.66, burn));
-            vec3 amb = mix(groundAmb, skyAmb, n.y * 0.5 + 0.5);
+            vec3 amb = skyAmbient(n); // (V3) the sky light with unit materials on, the old hemisphere off
             vec3 c = albedo * (amb * 0.95 + sunColor * ndl * mix(0.3, 0.95, sh)) + sunColor * spec;
 
             float ember = vInst.y;

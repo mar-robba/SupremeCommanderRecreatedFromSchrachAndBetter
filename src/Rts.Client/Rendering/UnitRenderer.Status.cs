@@ -229,7 +229,7 @@ public sealed unsafe partial class UnitRenderer
 
     // Translucent shimmer: a faint lit ghost of the model, a strong fresnel rim (team-tinted pale blue), ripples
     // drifting over the hull and a scan band sliding up; emissive parts (vertex alpha 0.25..0.75) stay a little lit.
-    private static readonly string CloakFs = "#version 330\n" + Shaders.CommonFs + """
+    private static readonly string CloakFs = "#version 330\n" + Shaders.CommonFs + Shaders.SkyLightFs + """
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -248,7 +248,7 @@ public sealed unsafe partial class UnitRenderer
             vec3 albedo = m < 0.25 ? vInst.rgb * vColor.r : vColor.rgb;
             float glow = (m >= 0.25 && m < 0.75) ? 1.0 : 0.0;
             float ndl = max(dot(n, sunDir), 0.0);
-            vec3 ghost = albedo * (0.35 + 0.5 * ndl);
+            vec3 ghost = albedo * (skyLightOn > 0.5 ? skyAmbient(n) * 0.8 + sunColor * (0.5 * ndl) : vec3(0.35 + 0.5 * ndl)); // (V3) sky light
             vec3 tint = mix(vec3(0.62, 0.84, 1.0), vInst.rgb, 0.3);
             vec3 c = ghost * 0.4 + tint * (fres * 1.1 + rip * 0.6 + band * 0.3) + vColor.rgb * glow * 0.6;
             c = applyFog(c, vWorld);

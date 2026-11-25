@@ -43,6 +43,7 @@ public sealed partial class MeshBuilder
     private readonly List<Vector2> _sk = new();
     private readonly List<Vector4> _edge = new();
     private bool _hasSkin;
+    private bool _aoBaked;
     private Dictionary<uint, Skin>? _skinByColor;
 
     /// <summary>(V3) Narrowest face (world units) that gets edge distances for bevels under an automatic skin.</summary>
@@ -206,6 +207,20 @@ public sealed partial class MeshBuilder
                 _idx.Add((ushort)(baseIdx + t));
             }
         }
+    }
+
+    /// <summary>(V3) Bakes <see cref="UnitAo"/> into the fraction of texcoord2.x of every vertex (<see cref="UnitAo.Pack"/>),
+    /// only inside <see cref="BeginAuto"/> (unit materials on: hand-skinned builders get it too); once per builder,
+    /// <see cref="Upload"/> calls it.</summary>
+    public void BakeAo()
+    {
+        if (_auto == null || _aoBaked || _pos.Count == 0) return;
+        _aoBaked = true;
+        var occl = UnitAo.Bake(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_pos),
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_nrm),
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_idx), UnitAo.RadiusFor(_auto.Value.MaxDim));
+        for (int i = 0; i < _pos.Count; i++) { var s = _sk[i]; _sk[i] = new Vector2(UnitAo.Pack(s.X, occl[i]), s.Y); }
+        _hasSkin = true;
     }
 
     private unsafe void UploadSkin(ref Mesh mesh)

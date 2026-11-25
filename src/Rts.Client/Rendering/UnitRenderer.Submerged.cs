@@ -90,7 +90,7 @@ public sealed unsafe partial class UnitRenderer
         }
         """;
 
-    private static readonly string SubFs = "#version 330\n" + Shaders.CommonFs + Shaders.FogOfWarFs + """
+    private static readonly string SubFs = "#version 330\n" + Shaders.CommonFs + Shaders.SkyLightFs + Shaders.FogOfWarFs + """
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -107,7 +107,7 @@ public sealed unsafe partial class UnitRenderer
             if (m < 0.25) albedo = vInst.rgb * (vColor.r * 1.08);
             else if (m < 0.75) glow = 1.0;
             float ndl = max(dot(n, sunDir), 0.0);
-            vec3 c = albedo * (0.5 + 0.6 * ndl);
+            vec3 c = albedo * (skyLightOn > 0.5 ? skyAmbient(n) * 1.1 + sunColor * (0.6 * ndl) : vec3(0.5 + 0.6 * ndl)); // (V3) sky light
             float depth = max(waterLevel - vWorld.y, 0.0);
             // Light shafts / caustics flickering over the hull.
             float caust = vnoise(vWorld.xz * 1.4 + vec2(time * 0.5, time * 0.37)) * vnoise(vWorld.xz * 2.3 - vec2(time * 0.41, -time * 0.3));
