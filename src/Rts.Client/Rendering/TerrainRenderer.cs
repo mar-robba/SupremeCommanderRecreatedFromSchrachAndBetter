@@ -128,14 +128,18 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         Rlgl.EnableBackfaceCulling();
         Rlgl.EnableDepthMask();
 
-        var sp = Shaders.Terrain;
+        int strata = StrataActiveLevel; // (V2) TerrainRenderer.Strata.cs; 0 = the pre-V2 shader (Low)
+        if (strata > 0 && !StrataReady()) strata = 0;
+        var sp = strata > 0 ? Shaders.TerrainStrata : Shaders.Terrain;
+        _material.Shader = sp.Shader;
         Atmosphere.Apply(sp, fv);
         sp.Set("waterLevel", _waterLevel);
         sp.Set("mapSize", new Vector2(_t.Width, _t.Height));
         ShadowMap.Bind(sp);
         FogRenderer.Bind(sp);
         BindSelfShadow(sp); // (9b-2) terrain self-shadows
-        BindGroundPalette(sp); // (8b-3)
+        if (strata > 0) BindStrata(sp, strata);
+        else BindGroundPalette(sp); // (8b-3)
         DrawLodChunks(fv);
         FrameProfiler.Sub("terrain:chunks");
     }
@@ -240,6 +244,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
     {
         DisposeLodChunks();
         DisposeSelfShadow();
+        DisposeStrata();
         Raylib.UnloadMesh(_water);
         Raylib.UnloadMesh(_sky);
         Raylib.UnloadTexture(_heightTex);

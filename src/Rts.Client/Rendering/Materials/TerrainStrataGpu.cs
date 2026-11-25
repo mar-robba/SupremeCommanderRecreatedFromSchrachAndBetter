@@ -28,6 +28,7 @@ public sealed unsafe class TerrainStrataGpu
 
     public Biome Biome { get; }
     public System.Numerics.Vector3[] Mean { get; }
+    private readonly float[][][] _small = new float[3][][];
     public static double LastGenerateMs { get; private set; }
     private uint _texA, _texB;
 
@@ -35,6 +36,7 @@ public sealed unsafe class TerrainStrataGpu
     {
         Biome = biome;
         Mean = set.Mean;
+        for (int i = 0; i < _small.Length; i++) _small[i] = TerrainStrataRules.Downsample(set, 8 << i);
         _texA = Upload(set.AlbedoHeight, set.Size, set.Layers);
         _texB = Upload(set.NormalRough, set.Size, set.Layers);
     }
@@ -92,6 +94,9 @@ public sealed unsafe class TerrainStrataGpu
         Console.WriteLine($"terrain strata: {biome} {set.Layers}x{set.Size}² generated in {gen:F0} ms, uploaded at {LastGenerateMs:F0} ms");
         return _inst;
     }
+
+    /// <summary>The strata box-filtered to n² (8, 16 or 32) per layer, for the far colour bake.</summary>
+    public float[][] Small(int n) => _small[n >= 32 ? 2 : n >= 16 ? 1 : 0];
 
     /// <summary>Binds both arrays on <see cref="SlotA"/> / <see cref="SlotB"/> and sets the samplers strataA / strataB.</summary>
     public void Bind(ShaderProgram p)
