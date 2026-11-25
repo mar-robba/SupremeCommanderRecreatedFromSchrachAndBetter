@@ -26,7 +26,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6); (V2) terrain strata ✅ 2026-11-25 (cfd7c3b) |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6); (V2) terrain strata ✅ 2026-11-25 (cfd7c3b); (E12) desync tooling + cross-OS proof ✅ 2026-11-25 (a374adf) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
@@ -54,10 +54,12 @@ commands), **(A4) test tiers merged 2026-11-18 03:15** (659702f; `tools/test/che
 merge gate), **(A2) scenario players merged 2026-11-18 13:25** (a2144b7; `data/scenarios/`, bench `scenario all`,
 client `--scenario`): **wave 13 is complete**; none changed a sim value or a reference hash.
 Wave 14: **(E13) durable saves and instant seek merged 2026-11-18 14:22** (68dceb6; terrain in saves, container v3,
-blueprint renames, migration report, replay checkpoint ring, `--replay-speed` up to 64x).
+blueprint renames, migration report, replay checkpoint ring, `--replay-speed` up to 64x); **(V2) terrain strata merged
+2026-11-25 19:21** (cfd7c3b); **(E12) desync tooling and cross-OS proof merged 2026-11-25 20:00** (a374adf; protocol 8,
+`desync a b`, written-out vector maths, `--verify-golden`, Wine proxy in sync, 8-player soak stats).
 Outside the plan: the owner's session "the Fatboy as a piece of art" (HISTORY "Owner sessions") merged 2026-11-17
 20:44 (20a4668; client only: low-detail Fatboy, unit detail textures, model studio).
-Tests: 783 sim + 441 client + 50 net.
+Tests: 789 sim + 450 client + 51 net (after E12, 2026-11-25).
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **61AE673CA9D40932** (same game as before 12b-2, whose new blueprints changed only the hash: 0100D364481BE53A; same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -65,7 +67,7 @@ movement, it was "after 12:00", C87C46C4EA726A82; before 10a-1, which made the s
 "after 12:18", FB269C29202773C1; before 8b-1 "after 15:35", BBD1FF3C4E116A4A).
 Bench `2000 300` hash **8D1F3FF9B803937D** (18F72F22FAB98BBA before 12b-2; 2F09CD7D01AF287E before 12b-1; unchanged by 11a-1: only small units; 6A8312040EFA67F2 before 10a-1).
 `CrossOsDeterminismTests.GoldenStateHash` 0x30904554394B084B (0x96B4BCB79ECBD74E before 12b-2, 0xED3AD081E0A9502E before 12b-1, 0xD273E007297C55F1 before 11a-1). Replays made before 10a-1 and saves on
-generated maps made before 10a-1 refuse to open with a clear message (`GameInfo.MathVersion`); `Msg.ProtocolVersion` 7 (12a-1; 6 = 10a-3).
+generated maps made before 10a-1 refuse to open with a clear message (`GameInfo.MathVersion`); `Msg.ProtocolVersion` 8 (E12: per-system sub-hashes; 7 = 12a-1, 6 = 10a-3). Cross-OS: `Rts.Client --verify-golden` / `--verify-replay FILE`, `Rts.Bench -- desync a b` (E12).
 Each agent keeps `<worktree>/.claude/handoff.md` and
 writes `<worktree>/.claude/agent-report.md` when done (never `git add -f` them: `.claude/` is ignored on purpose).
 Briefs and reports: HISTORY "Wave 7", "Wave 8", "Wave 9", "Wave 10". Every prompt carries a `CTX-TAG:` line (AGENT_RULES).
@@ -80,6 +82,16 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-25 20:05, orchestrator session f0ee5e35 on Opus 5.5, `~/.claude`; the owner: "continua").
+**Nothing is running.** Window 18:40-23:40 at **30.0 $ at 20:00**: no agent before the reset. Done in this session:
+**(E12) merged 20:00 (a374adf)**, `arch.py review` clean (every area docs changed or an `Arch:` line), merge gate on
+main 14 pass / 0 fail in 3:27 (789 sim + 450 client + 51 net, reference values unchanged); step 7 done (HISTORY "Wave 14" E12 report, three LESSONS of 2026-11-25, WORKFLOW fragmentation row,
+`righe` 1595, ROADMAP2 row ✅, track E leftover row and E12 follow-ups, the reference facts above). The E12 worktree
+and branch are removed. **Next, after about 23:40:** items 2 and 3 of the 19:57 block below (V3 agent 2 with its ready
+prompt, E1 beside it; `<REF>` for E1 = the values above, unchanged by E12), then M1 after E1. Tell the owner: the real
+Windows PC run is theirs (DEV_GUIDE "Multiplayer checks" block, `--verify-golden` / `--verify-replay` on the win-x64
+package).
 
 **ON RESUME** (2026-11-25 19:57, orchestrator session 4b39ae3f on Opus 5.5, `~/.claude`; the owner: "continua",
 then "sei a 200k fai finire i sotto agenti e preparati per un clear"). **Nothing is running.** Window started about

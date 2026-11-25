@@ -589,6 +589,28 @@ e ogni scopo.
 - Soluzione: aperta, scritta nel brief di V14: portarli con sé o spostarli nella maschera macro. Lezione: quando un
   dato cambia casa a metà, si scrive dove sta il resto, perché chi rifà la casa vecchia non sa cosa c'è dentro.
 
+** Un controllo troppo caro per farlo sempre
+- Errore: (E12) gli hash per sistema (unità, proiettili, economia, ...) dovevano viaggiare in ogni messaggio di hash,
+  ma calcolarli tutti costa circa 41 ms, metà del tempo di un tick: ogni partita in rete sarebbe rallentata per un
+  controllo che serve solo quando qualcosa è già andato storto.
+- Soluzione: si calcolano solo quando gli hash non coincidono, al tick in cui entrambi i lati salvano lo stato
+  (b0c5601). Lezione: un controllo diagnostico si misura prima di metterlo nel percorso di ogni tick; se serve solo
+  dopo un errore, si fa dopo l'errore.
+
+** La prova che vive solo nei test
+- Errore: (E12) la partita "d'oro" che prova che due sistemi operativi calcolano lo stesso risultato stava in un
+  progetto di test: un gioco impacchettato per Windows non poteva eseguirla, quindi la prova su un'altra macchina
+  richiedeva l'intero sorgente e il compilatore.
+- Soluzione: la partita sta nella simulazione (~Rts.Sim/Testing/CrossOsCheck.cs~) e il client la esegue con
+  ~--verify-golden~ / ~--verify-replay~ (4e6f213). Lezione: una prova che deve girare dove gira il gioco va spedita
+  con il gioco.
+
+** Un collaudo di rete che misura la CPU
+- Errore: (E12) il collaudo ~mp~ con 8 giocatori fa correre la partita più veloce che può (un'ora in 2,4 minuti):
+  le sue attese misurano quanto i processi si contendono la CPU, non i blocchi che una vera rete locale darebbe.
+- Soluzione: aperta (un modo ~mp~ al ritmo del gioco, e un'ora vera su 8 PC in rete). Lezione: un collaudo che
+  accelera il tempo prova la correttezza, non i tempi; per i tempi serve il ritmo reale.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

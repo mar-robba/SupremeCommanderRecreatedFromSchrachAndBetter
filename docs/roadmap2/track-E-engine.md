@@ -373,6 +373,9 @@ Judged candidates (keep / change / reject) and our own additions:
   recorded in DEV_GUIDE; soak numbers in DEV_GUIDE "Multiplayer checks".
 - Risks: `Vector2` rewrite changes nothing if done right (golden hashes must not move); the Windows run needs a
   machine the agents cannot reach.
+- **Done 2026-11-25 (a374adf)**, report HISTORY "Wave 14". Follow-ups: the run on a real Windows PC with the DEV_GUIDE
+  "Multiplayer checks" block (the owner runs it), ARM64 and macOS runs, one hour on a real 8-PC LAN, an `mp` mode
+  paced at game speed (today's soak is unpaced, so its waits measure CPU contention, not LAN stalls).
 
 ### E13 Saves and replays: durable saves, instant seek (M, prio 2; the terrain part prio 1)
 - Goal: a save never dies because the generator changed; the replay viewer seeks back instantly with no hitch and
@@ -472,7 +475,7 @@ track A's A7. Bench loads at 2048 / 16k units → track A's A5 adds them.
 | Region graph built mid-game costs ~14 ms on 1024 (ROADMAP 852, HISTORY 508) | open: graphs built lazily in `PathService.GraphFor` / `EnsureGraphs` (code) | E2 |
 | Async nav build, first tick ~180 ms on 1024 (ROADMAP 649) | partly done: grids at load (5m); graphs still lazy (code) | E2 |
 | Snapshot build ~0.3 ms avg (ROADMAP 852) | open at scale: every prop every tick (map.md) | E4 |
-| Golden test and `replay` on Windows / ARM64; `Vector2/3` intrinsics unverified (ROADMAP 541, HISTORY 1306) | open (docs; golden literals Linux-only) | E12 |
+| Golden test and `replay` on Windows / ARM64; `Vector2/3` intrinsics unverified (ROADMAP 541, HISTORY 1306) | partly done in E12: vector maths written out, golden and replays in sync under Wine; a real Windows PC (the owner, DEV_GUIDE "Multiplayer checks"), ARM64 and macOS open | E12 follow-up (below) |
 | Old saves on generated maps cannot load after a generator change (ROADMAP 541, core.md) | open (docs) | E13 |
 | Host migration; the host cannot be voted out (ROADMAP 550, multiplayer.md "Limits") | open (docs) | E11 |
 | Observers joining a running game; late observer catch-up at normal speed (ROADMAP 550) | done in 12a-1 (`late=N`, runner speed 1000; multiplayer.md) | drop: done |
