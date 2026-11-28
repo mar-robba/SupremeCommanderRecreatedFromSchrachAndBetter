@@ -90,10 +90,13 @@ of the system as it is.
 
 **ON RESUME** (2026-11-28 22:50, orchestrator session 81fbe9e0 on Opus 5.5, after a `/clear`; the owner: "continua";
 the window from 22:00 was half used, 15.6 $ by 22:35). **Running: (M3) agent 1** since 22:48, alone (one agent makes
-the half window last; no client agent of wave 15 yet, I9 has no brief): prompt `.claude/prompts/14-M3-sent.md` (tag
-`w14m3-81fb-r1`, rules `rules-wave14-m3.md`), worktree `.claude/worktrees/agent-ad9a62f86873d3201`. If it CHECKPOINTs
-or the window cuts it: WIP commit in the worktree, then `14-M3-agent2-sent.md` (a copy with "You are agent 2: read
-`.claude/handoff.md` first", tag `-r2`), NO isolation, in the same worktree. After M3 merges: `check.py nightly --record`
+the half window last; no client agent of wave 15 yet, I9 has no brief). Agent 1 CHECKPOINTed at 173k after 11 min
+(WIP 61fbc7e: death weapons from data, FAF values in 37 blueprints, chain queue, air crash bodies; steps 1-2 + part of 3).
+**Running since 22:50: (M3) agent 2**, prompt `14-M3-agent2-sent.md`, tag `w14m3-81fb-r2`, NO isolation, same worktree;
+next one: `-agent3-sent.md`, tag `-r3`. Agent 1's first prompt: `.claude/prompts/14-M3-sent.md` (tag
+`w14m3-81fb-r1`, rules `rules-wave14-m3.md`), worktree `.claude/worktrees/agent-ad9a62f86873d3201`. If agent 2
+CHECKPOINTs or the window cuts it: WIP commit in the worktree, then agent 3 as above (copy `-agent2-sent.md`, change
+"agent 2" / the WIP commit / the tag). After M3 merges: `check.py nightly --record`
 and the contact sheet close wave 14; then wave 15 (I9 beside M4 or M2, briefs not written yet).
 
 **ON RESUME** (2026-11-28 22:45, orchestrator session d5eb40b7). **Nothing is running; the owner's "finish M1 and V5,
