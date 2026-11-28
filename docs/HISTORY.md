@@ -2579,6 +2579,19 @@ parallel jobs; nothing else ran); 790 sim + 461 client + 51 net tests; AI match 
 hash 61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage gate all 61
 required keys. `arch.py review`: every changed area has docs or an `Arch:` line.
 
+## Wave 15 of Roadmap 2: weapons from data, moving parts (started 2026-11-28)
+The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 15"; each module's brief is its section in `docs/roadmap2/track-*.md`
+plus ROADMAP2 section 8, given with the rules block `.claude/prompts/rules-wave14.md` (until wave 14 closes) and a
+prompt per module (`.claude/prompts/15-<module>.md`). Planned pairs: M4 ∥ V5, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5.
+
+**(V5) Part hierarchy and code-driven animation, started 2026-11-28 20:27 beside M1** (wave 14's last sim modules M1
+and M3 have no client module left to pair with). Brief: track V "V5" plus the orchestrator's scope decisions in
+`15-V5-sent.md`: no V13 (art direction) inside it; rigs by families of shapes (tanks and turrets: yaw, barrel pitch,
+recoil; walkers with ground IK, generalising the Salem; aircraft pitch, hover tilt, rotors; tread scroll; factory
+arms and build lights; mex pistons), a model without a rig keeps its look and cost; the part names are a contract
+for U1 (wave 16); parts only near the camera; `--anim on|off`, Low = today; snapshot-only fields (per-weapon turret
+yaw / pitch, shot counter), no sim or reference value change.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
