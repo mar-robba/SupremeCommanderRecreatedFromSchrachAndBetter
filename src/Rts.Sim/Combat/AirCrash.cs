@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
+using Rts.Sim.Map;
 using Rts.Sim.World;
 
 namespace Rts.Sim.Combat;
@@ -91,21 +92,46 @@ public static class AirCrash
     public static void Run(SimWorld w)
     {
         if (!TryGet(w, out var s) || s.Falling.Count == 0) return;
-        const float dt = SimWorld.Dt;
         var t = w.Terrain;
         int n = 0;
         for (int k = 0; k < s.Falling.Count; k++)
         {
             var c = s.Falling[k];
-            c.Vel = new Vector3(c.Vel.X * DragPerTick, c.Vel.Y - Ballistics.Gravity * GravityFactor * dt, c.Vel.Z * DragPerTick);
-            var ground = t.Clamp(new Vector2(c.Pos.X + c.Vel.X * dt, c.Pos.Z + c.Vel.Z * dt));
-            float y = c.Pos.Y + c.Vel.Y * dt;
-            float surface = t.GetSurfaceHeight(ground);
-            c.Pos = new Vector3(ground.X, MathF.Max(y, surface), ground.Y);
-            if (y > surface && w.Tick - c.StartTick < MaxFallTicks) { s.Falling[n++] = c; continue; }
-            Impact(w, c, ground, surface);
+            bool hit = Step(t, ref c.Pos, ref c.Vel, out float surface);
+            if (!hit && w.Tick - c.StartTick < MaxFallTicks) { s.Falling[n++] = c; continue; }
+            Impact(w, c, new Vector2(c.Pos.X, c.Pos.Z), surface);
         }
         s.Falling.RemoveRange(n, s.Falling.Count - n);
+    }
+
+    /// <summary>One tick of a fall (pure: <see cref="Run"/> and the client's crash animation use the same steps):
+    /// horizontal drag, gravity × <see cref="GravityFactor"/>, kept on the map and never under the land / water
+    /// surface. True when the body reached the surface (pos = the impact point).</summary>
+    public static bool Step(Terrain t, ref Vector3 pos, ref Vector3 vel, out float surface)
+    {
+        const float dt = SimWorld.Dt;
+        vel = new Vector3(vel.X * DragPerTick, vel.Y - Ballistics.Gravity * GravityFactor * dt, vel.Z * DragPerTick);
+        var ground = t.Clamp(new Vector2(pos.X + vel.X * dt, pos.Z + vel.Z * dt));
+        float y = pos.Y + vel.Y * dt;
+        surface = t.GetSurfaceHeight(ground);
+        pos = new Vector3(ground.X, MathF.Max(y, surface), ground.Y);
+        return y <= surface;
+    }
+
+    /// <summary>Ticks until a body at pos / vel lands (at most <paramref name="maxTicks"/>, at least 1) and where:
+    /// the same steps as <see cref="Run"/>, so a client that starts from a snapshot's <c>CrashView</c> lands exactly
+    /// where the sim puts the wreck.</summary>
+    public static int FallTicks(Terrain t, Vector3 pos, Vector3 vel, int maxTicks, out Vector3 impact)
+    {
+        int k = 0;
+        while (true)
+        {
+            k++;
+            bool hit = Step(t, ref pos, ref vel, out _);
+            if (hit || k >= maxTicks) break;
+        }
+        impact = pos;
+        return k;
     }
 
     private static void Impact(SimWorld w, in CrashingUnit c, Vector2 at, float surface)

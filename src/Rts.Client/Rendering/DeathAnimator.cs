@@ -154,14 +154,36 @@ public sealed partial class DeathAnimator
             Seed = Hash(v.Index * 7919 + v.Gen, tick), Huge = huge,
             BlastDelay = bp.DeathBlast?.Delay ?? (huge ? bp.Experimental?.DeathDelay ?? 1f : 0f),
         };
+        if (kind == DeathKind.AirCrash) FollowCrash(ref start, in v, tick);
         ref var a = ref _anims[_count++];
         a = new Anim
         {
             Plan = DeathAnim.Plan(in start), Bp = bp.Index, Army = v.Army, Serial = ++_serial, WreckId = -1,
-            TurretRel = Rts.Sim.Core.DMath.AngleDiff(v.Heading, v.TurretHeading), DeathXZ = new Vector2(e.Pos.X, e.Pos.Z),
+            TurretRel = Rts.Sim.Core.DMath.AngleDiff(v.Heading, v.TurretHeading),
+            DeathXZ = start.Follow ? new Vector2(start.CrashAt.X, start.CrashAt.Z) : new Vector2(e.Pos.X, e.Pos.Z),
         };
         _claimed.Add((e.Pos, e.BlueprintIndex, kind));
         OnStart(ref a); // DeathAnimator.Fx.cs
+    }
+
+    /// <summary>(M3) An aircraft whose crash body is in the current snapshot falls on the sim's path: the same steps
+    /// (<see cref="Rts.Sim.Combat.AirCrash.FallTicks"/>) from the body's state give the impact tick and point, where
+    /// the sim's impact blast and the wreck appear (the wreck stays hidden until then: DeathXZ = the impact point).</summary>
+    private void FollowCrash(ref DeathStart s, in UnitView v, int tick)
+    {
+        var cur = _ctx.Snapshots.Current;
+        for (int k = 0; k < cur.CrashCount; k++)
+        {
+            ref var c = ref cur.Crashes[k];
+            if (c.Index != v.Index || c.Gen != v.Gen) continue;
+            int left = Math.Max(1, Rts.Sim.Combat.AirCrash.MaxFallTicks - (tick - c.StartTick));
+            s.CrashTicks = Rts.Sim.Combat.AirCrash.FallTicks(_ctx.Terrain, c.Pos, c.Vel, left, out s.CrashAt);
+            s.Follow = true;
+            s.End = c.Pos;
+            s.CrashVel = c.Vel;
+            s.Floor = _ctx.Terrain.GetHeight(s.CrashAt.X, s.CrashAt.Z);
+            return;
+        }
     }
 
     /// <summary>The sequence kind started for this death event of the current snapshot (None = not animated).</summary>

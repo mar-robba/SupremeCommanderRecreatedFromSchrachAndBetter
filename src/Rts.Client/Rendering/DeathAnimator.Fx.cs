@@ -184,10 +184,10 @@ public sealed partial class DeathAnimator
     private void Crash(in DeathPlan p)
     {
         ref readonly var s = ref p.S;
-        var at = new Vector3(s.End.X, p.CrashY, s.End.Z);
+        var at = s.Follow ? s.CrashAt : new Vector3(s.End.X, p.CrashY, s.End.Z);
         float r = MathF.Max(0.6f, s.Radius * (s.Huge ? 0.7f : 0.9f));
         bool water = s.Water > s.Floor + 0.3f;
-        _ps.Explosion(at + new Vector3(0, 0.3f, 0), r, !water);
+        if (!s.Follow) _ps.Explosion(at + new Vector3(0, 0.3f, 0), r, !water); // following: the sim's impact Explosion
         if (water)
         {
             for (int i = 0; i < 14 + (int)(r * 6); i++)

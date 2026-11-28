@@ -43,6 +43,23 @@ public static partial class SnapshotWriter
         }
     }
 
+    /// <summary>(M3) Falling aircraft (<see cref="Combat.AirCrash"/>); fog: as projectiles.</summary>
+    private static void WriteCrashes(SimWorld w, SimSnapshot s, byte[]? view, int viewArmy)
+    {
+        s.CrashCount = 0;
+        if (!Combat.AirCrashState.TryGet(w, out var st) || st.Falling.Count == 0) return;
+        Ensure(ref s.Crashes, st.Falling.Count);
+        foreach (var c in st.Falling)
+        {
+            if (view != null && !IntelSnapshotWriter.ProjectileVisible(w, viewArmy, c.Army, c.Pos)) continue;
+            s.Crashes[s.CrashCount++] = new CrashView
+            {
+                Index = c.Unit.Index, Gen = c.Unit.Generation, Bp = c.Bp, Army = c.Army, StartTick = c.StartTick,
+                Pos = c.Pos, Vel = c.Vel, Heading = c.Heading,
+            };
+        }
+    }
+
     /// <summary>The effect events of the tick (fog: only the visible ones); clears the world's list.</summary>
     private static void WriteEffects(SimWorld w, SimSnapshot s, byte[]? view, int viewArmy)
     {

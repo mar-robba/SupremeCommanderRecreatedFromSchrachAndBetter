@@ -49,7 +49,22 @@ public struct PropView
     public int BurnEnd;
 }
 
-/// <summary>Projectiles, props / wrecks and the effect events of the snapshot (SnapshotWriter.World.cs).</summary>
+/// <summary>(M3) A killed aircraft falling to the ground (sim <c>Combat.AirCrash</c>): the unit is already gone from
+/// <c>Units</c>; this body lands <c>AirCrash.FallTicks</c> ticks later, where its wreck appears and its impact blasts.</summary>
+public struct CrashView
+{
+    /// <summary>Slot and generation of the dead unit (the client matches its death to this body).</summary>
+    public int Index, Gen;
+    public int Bp;
+    public int Army;
+    /// <summary>Sim tick of the death (a fall lasts at most <c>AirCrash.MaxFallTicks</c>).</summary>
+    public int StartTick;
+    /// <summary>World position (x, y up, z) and velocity per second at this snapshot's tick.</summary>
+    public Vector3 Pos, Vel;
+    public float Heading;
+}
+
+/// <summary>Projectiles, props / wrecks, falling aircraft and the effect events of the snapshot (SnapshotWriter.World.cs).</summary>
 public sealed partial class SimSnapshot
 {
     public ProjectileView[] Projectiles = new ProjectileView[256];
@@ -58,6 +73,10 @@ public sealed partial class SimSnapshot
     /// <summary>Reclaimable props / wrecks, [0..PropCount).</summary>
     public PropView[] Props = new PropView[64];
     public int PropCount;
+
+    /// <summary>(M3) Falling aircraft, [0..CrashCount) (fog: only those over visible ground).</summary>
+    public CrashView[] Crashes = new CrashView[8];
+    public int CrashCount;
 
     public readonly List<EffectEvent> Effects = new();
 }

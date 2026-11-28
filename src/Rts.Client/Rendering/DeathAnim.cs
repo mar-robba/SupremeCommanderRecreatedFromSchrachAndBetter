@@ -8,7 +8,8 @@ public enum DeathKind : byte
 {
     /// <summary>No sequence: the regular explosion and the wreck at once (land units, subs under water, unknown).</summary>
     None,
-    /// <summary>Aircraft: spirals down (a descending loop that ends over the death point) and crashes on the ground/water.</summary>
+    /// <summary>Aircraft: falls along the sim's crash path (<see cref="DeathStart.Follow"/>; else a descending loop that
+    /// ends over the death point) and crashes on the ground/water.</summary>
     AirCrash,
     /// <summary>Surface ship: lists to one side, then sinks (bow up) and dithers out under the water.</summary>
     ShipSink,
@@ -43,6 +44,12 @@ public struct DeathStart
     public bool Huge;
     /// <summary>Seconds until the sim's death blast: commander DeathBlast.Delay, experimental DeathDelay (0 = none).</summary>
     public float BlastDelay;
+    /// <summary>(M3) Aircraft with a sim crash body (snapshot <c>CrashView</c>): the fall starts at <see cref="End"/>
+    /// with <see cref="CrashVel"/> and follows the sim's steps (<c>AirCrash.Step</c>) to <see cref="CrashAt"/>,
+    /// reached <see cref="CrashTicks"/> ticks after End (where the sim's impact blast and the wreck appear).</summary>
+    public bool Follow;
+    public Vector3 CrashVel, CrashAt;
+    public int CrashTicks;
 }
 
 /// <summary>Model transform of a dying unit at one moment: position, Euler angles (yaw in sim heading convention,
@@ -87,6 +94,7 @@ public static class DeathAnim
     public const float DeepWater = 1f;
     /// <summary>Longest sequence (s): the wreck check skips older props.</summary>
     public const float MaxDuration = 15f;
+    private const float TickSeconds = Rts.Sim.World.SimWorld.Dt;
 
     /// <summary>The sequence for a unit kind. <paramref name="aboveSurface"/> = unit height over max(terrain, water);
     /// <paramref name="waterDepth"/> = water level - terrain height at the unit; <paramref name="belowWater"/> = how
@@ -113,6 +121,11 @@ public static class DeathAnim
         float surface = MathF.Max(s.Floor, s.Water);
         switch (s.Kind)
         {
+            case DeathKind.AirCrash when s.Follow:
+                p.CrashY = s.CrashAt.Y;
+                p.Drop = MathF.Max(0f, s.Pos.Y - p.CrashY);
+                p.Duration = p.ImpactTime = s.EndTime + s.CrashTicks * TickSeconds;
+                break;
             case DeathKind.AirCrash:
             {
                 p.CrashY = surface;
@@ -169,7 +182,7 @@ public static class DeathAnim
         switch (s.Kind)
         {
             case DeathKind.AirCrash:
-                pose = AirPose(in p, t);
+                pose = s.Follow ? FollowPose(in p, t) : AirPose(in p, t);
                 break;
             case DeathKind.ShipSink:
             {
@@ -251,6 +264,38 @@ public static class DeathAnim
             Yaw = s.Heading + p.Side * theta,
             Pitch = 0.12f + 0.75f * u * u,
             Roll = p.Side * (0.8f * MathF.Min(1f, u / 0.25f) + 3f * MathF.PI * u * u * u),
+            Squash = 1f,
+            Char = 0.2f + 0.5f * u,
+            Visible = t < p.Duration ? 1f : 0f,
+        };
+    }
+
+    /// <summary>(M3) Aircraft on the sim's crash path: from the last drawn position to the crash body's start (one
+    /// snapshot), then the closed form of <c>AirCrash.Step</c> (velocity × drag per tick, gravity × GravityFactor;
+    /// the map-edge clamp aside) down to <see cref="DeathStart.CrashAt"/> at the impact time; banking, nose dropping
+    /// and spinning out as it falls.</summary>
+    public static DeathPose FollowPose(in DeathPlan p, float t)
+    {
+        ref readonly var s = ref p.S;
+        float u = p.Duration > 0 ? Math.Clamp(t / p.Duration, 0f, 1f) : 1f;
+        Vector3 pos;
+        if (t < s.EndTime) pos = Vector3.Lerp(s.Pos, s.End, t / s.EndTime);
+        else if (t >= p.ImpactTime) pos = s.CrashAt;
+        else
+        {
+            float k = (t - s.EndTime) / TickSeconds;
+            const float d = Rts.Sim.Combat.AirCrash.DragPerTick;
+            float g = Rts.Sim.Combat.Ballistics.Gravity * Rts.Sim.Combat.AirCrash.GravityFactor * TickSeconds;
+            float h = TickSeconds * d * (1f - MathF.Pow(d, k)) / (1f - d);
+            pos = new Vector3(s.End.X + s.CrashVel.X * h, s.End.Y + TickSeconds * (k * s.CrashVel.Y - g * k * (k + 1f) * 0.5f), s.End.Z + s.CrashVel.Z * h);
+            pos.Y = MathF.Max(pos.Y, p.CrashY);
+        }
+        return new DeathPose
+        {
+            Pos = pos,
+            Yaw = s.Heading + p.Side * 1.6f * u * u,
+            Pitch = 0.12f + 0.8f * u * u,
+            Roll = p.Side * (0.8f * MathF.Min(1f, u / 0.25f) + 2f * MathF.PI * u * u * u),
             Squash = 1f,
             Char = 0.2f + 0.5f * u,
             Visible = t < p.Duration ? 1f : 0f,
