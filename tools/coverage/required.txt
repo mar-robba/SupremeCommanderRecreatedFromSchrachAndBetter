@@ -6,10 +6,12 @@ command:IssueOrderCommand
 command:StopCommand
 command:UpgradeCommand
 event:AircraftDocked
+event:AirCrashImpact
 event:ArmyDefeated
 event:AssistedBuild
 event:CarrierLaunched
 event:DeathBlast
+event:DeathWeaponChain
 event:EmpStun
 event:EnhancementCompleted
 event:FactoryReleased
@@ -22,7 +24,9 @@ event:FiredTorpedo
 event:HitGround
 event:HitShield
 event:HitUnit
+event:ImpactWreck
 event:MissileLaunched
+event:RebuildCredit
 event:ReclaimedProp
 event:ReclaimedWreck
 event:ShieldAbsorbed
@@ -39,6 +43,7 @@ event:VictoryAnnihilation
 event:VictoryAssassination
 event:VictorySupremacy
 event:WalkingShipOnLand
+event:WreckDestroyed
 order:Attack
 order:Attack:finished
 order:AttackMove
