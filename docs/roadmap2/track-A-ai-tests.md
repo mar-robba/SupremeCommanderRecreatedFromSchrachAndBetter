@@ -251,7 +251,11 @@ A module that misses its number after its budget is **reverted or merged off by 
   `[Trait("tier","slow")]` on tests over 5 s, a duration report (trx logger, top 20) in `check.py`; fixed-seed AI
   tests (`AiReachesTech2OnFixedSeed`, `AiVersusAiReachesCombat`, navy / transport ones) replaced by **threshold over
   seeds** checks in the soak tier (for example "land T2 by minute 17 in >= 4 of 8 seeds"), each sim test keeping one
-  short smoke version; a save/replay round-trip helper any test can call at its end.
+  short smoke version; a save/replay round-trip helper any test can call at its end. **Wall-clock asserts** (added
+  2026-11-28): E13's `ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant` (slowest backward seek ≤ 300 ms) failed
+  the merge gate three times in a row under its six parallel jobs (E12, E1 319 ms, V3 323 ms) and passes alone
+  (179-229 ms): timing tests run in a tier or a lane without parallel load, or assert a ratio against a measured
+  baseline of the same run, never an absolute wall time in a shared gate.
 - Owns: `tests/Rts.Sim.Tests/*TestUtil*.cs`, new `TestWorld.cs`, AI test files, DEV_GUIDE "Tests".
 - Depends on: A1 (event asserts), A4 (soak tier for the moved AI checks). Research: none.
 - Checks: suite time before/after; 20 existing tests rewritten on the helper with identical assertions; no test count

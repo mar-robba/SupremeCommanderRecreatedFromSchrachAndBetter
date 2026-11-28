@@ -116,7 +116,7 @@ The owner sees: glowing fire and lasers, a designed HUD with faction colours, an
 | M1 Economy rules completion | M | S | Assisting a silo speeds it up, the full adjacency table, energy from reclaimed units; launches carry their kind | A1 |
 | M3 Wrecks, volatile deaths, crashes | M | S | Power plants explode in chains, falling aircraft hurt what they hit, wrecks have health and give cover, rebuilding on a wreck refunds it | A1 |
 | V2 Terrain strata ✅ 2026-11-25 (cfd7c3b) | M | C | Generated texture arrays for grass, dirt, rock, sand, snow, ash with relief; cliffs without stripes; a sun per map | V1 |
-| V3 Unit materials | M | C | Panel lines, rivets, grime, edge wear, team-colour panels, emissive lights and baked occlusion on all 173 models | V1 |
+| V3 Unit materials ✅ 2026-11-28 (6889ac0) | M | C | Panel lines, rivets, grime, edge wear, team-colour panels, emissive lights and baked occlusion on all 173 models | V1 |
 
 Pairs: E13 ∥ V2, E12 ∥ V3, E1 ∥ M1, M3 beside any client agent. V2 ∥ V3 is safe (terrain / unit renderer).
 The owner sees: textured ground and hulls; bases that blow up in chains.
