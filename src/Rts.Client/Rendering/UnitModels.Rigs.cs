@@ -30,6 +30,11 @@ public static partial class UnitModels
     /// meshes. The AO was baked on the whole mesh, so the near and far looks match. No mark = no rig (unchanged).</summary>
     private static void Rig(UnitModel model, MeshBuilder b, MeshBuilder? t)
     {
+        if (model.Structure || model.Naval) // legs of a structure or a ship never walk: they stay in the body mesh
+        {
+            b.Parts?.RemoveAll(mk => mk.Channel == RigChannel.Leg);
+            if (b.Parts?.Count == 0) b.Parts = null;
+        }
         if (b.Parts == null && t?.Parts == null) return;
         var parts = new List<UnitPart>();
         if (b.Parts != null) { SplitParts(b, false, parts); model.BodyNear = new InstancedMesh(b.Upload()); }
@@ -89,6 +94,7 @@ public static partial class UnitModels
                 side[i].Name = (sd < 0 ? "leg_r" : "leg_l") + i; // model +X = the unit's left (forward +Z, up +Y)
                 side[i].Amount = ((i + (sd > 0 ? 1 : 0)) % 2) * 0.5f;
                 reach += side[i].UpperLen + side[i].LowerLen;
+                model.FootSpan = MathF.Max(model.FootSpan, new Vector2(side[i].Foot.X, side[i].Foot.Z).Length());
                 n++;
             }
         }

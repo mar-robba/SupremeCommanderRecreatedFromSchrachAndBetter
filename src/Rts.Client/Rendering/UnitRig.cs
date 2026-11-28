@@ -126,6 +126,20 @@ public static class UnitRig
         return (Bone(hip, knee0, hip, knee), Bone(knee0, foot0, knee, foot));
     }
 
+    /// <summary>Ground plane under a walker's footprint: the height at (<paramref name="x"/>, <paramref name="z"/>) and the
+    /// normal from four samples <paramref name="span"/> away (a big walker stands on the ground under its feet, not on
+    /// the bump under its centre).</summary>
+    public static (float Height, Vector3 Normal) GroundPlane(Func<float, float, float> ground, float x, float z, float span)
+    {
+        float e = ground(x + span, z), w = ground(x - span, z), n = ground(x, z + span), s = ground(x, z - span);
+        var nrm = Vector3.Normalize(new Vector3((w - e) / (2 * span), 1f, (s - n) / (2 * span)));
+        return (0.25f * (e + w + n + s), nrm);
+    }
+
+    /// <summary>Ground under a foot relative to the body's plane, limited so a bump never folds the leg past
+    /// its hip (<paramref name="hipY"/> = the hip's height above the body plane).</summary>
+    public static float FootGround(float residual, float hipY) => Math.Clamp(residual, -0.6f * hipY, 0.45f * hipY);
+
     /// <summary>Pitch of an aircraft from its climb: atan of vertical over horizontal speed, limited to ±0.5 rad.</summary>
     public static float ClimbPitch(float vy, float vh) =>
         Math.Clamp(MathF.Atan2(vy, MathF.Max(1f, vh)), -0.5f, 0.5f);

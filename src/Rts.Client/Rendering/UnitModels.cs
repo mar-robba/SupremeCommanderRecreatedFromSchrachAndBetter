@@ -32,6 +32,9 @@ public sealed class UnitModel
     public UnitPart[] Parts = [];
     /// <summary>(V5) Walkers: distance walked per gait cycle (world units at size 1).</summary>
     public float LegCycle;
+    /// <summary>(V5) Walkers: largest ground distance of a rest foot from the model origin (the footprint the body
+    /// plane is fitted over).</summary>
+    public float FootSpan;
 }
 
 /// <summary>

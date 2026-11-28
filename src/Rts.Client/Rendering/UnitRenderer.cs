@@ -267,6 +267,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         {
             var n = _terrain.GetNormal(pos.X, pos.Z);
             if (pos.Y > _terrain.WaterLevel + 0.05f || model.Hover == false) up = Vector3.Normalize(Vector3.Lerp(Vector3.UnitY, n, 0.85f));
+            if (near && model.LegCycle > 0) FitWalker(model, ref pos, ref up); // (V5) UnitRenderer.Parts.cs
         }
         var z = Vector3.Normalize(fwd - up * Vector3.Dot(fwd, up));
         var x = Vector3.Cross(up, z);

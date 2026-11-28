@@ -130,11 +130,24 @@ public sealed unsafe partial class UnitRenderer
         float phase = UnitRig.GaitPhase(dist, cycle, p.Amount);
         _gm = m;
         _groundFn ??= GroundInModel;
+        _hipY = p.Pivot.Y;
         var foot = UnitRig.Foot(p.Foot, Vector3.UnitZ, 0.5f * cycle, 0.35f * p.Pivot.Y, amp, phase, _terrain != null ? _groundFn : static (_, _) => 0f);
         var (upper, lower) = UnitRig.LegPose(p.Pivot, p.Knee, p.Foot, p.Bend, p.UpperLen, p.LowerLen, ref foot);
         p.Mesh.Add(upper * m, col);
         p.Lower?.Add(lower * m, col);
     }
+
+    /// <summary>A near walker stands on the ground plane under its footprint (<see cref="UnitRig.GroundPlane"/>): its
+    /// height and 85 % of its tilt, like the terrain normal of the rigid path; the feet then reach the residual.</summary>
+    private void FitWalker(UnitModel model, ref Vector3 pos, ref Vector3 up)
+    {
+        if (_terrain == null || model.FootSpan < 0.8f || pos.Y < _terrain.WaterLevel) return;
+        _hFn ??= _terrain.GetHeight;
+        var (h, n) = UnitRig.GroundPlane(_hFn, pos.X, pos.Z, model.FootSpan);
+        pos.Y += h - _terrain.GetHeight(pos.X, pos.Z);
+        up = Vector3.Normalize(Vector3.Lerp(Vector3.UnitY, n, 0.85f));
+    }
+    private Func<float, float, float>? _hFn;
 
     /// <summary>Ground height under a model-space point of the unit drawn with matrix <see cref="_gm"/>, in its model
     /// space (the body is tilted to the terrain normal, so this is the residual of the slope under each foot).</summary>
@@ -142,8 +155,9 @@ public sealed unsafe partial class UnitRenderer
     {
         var w = Vector3.Transform(new Vector3(x, 0, z), _gm);
         float upY = MathF.Max(0.3f, _gm.M22);
-        return (_terrain!.GetHeight(w.X, w.Z) - w.Y) / upY;
+        return UnitRig.FootGround((_terrain!.GetHeight(w.X, w.Z) - w.Y) / upY, _hipY);
     }
+    private float _hipY;
 
     /// <summary>Turret parts of a near unit at turret pivot <paramref name="n"/> (barrels: pitch + recoil of weapon n).</summary>
     private void AddTurretParts(UnitModel model, int index, int n, in Matrix4x4 tm, Vector4 col, float time)

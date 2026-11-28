@@ -148,4 +148,19 @@ public class UnitRigTests
         Assert.True(Vector3.Distance(Vector3.Transform(a, UnitRig.FromTo(a, b)), b) < 1e-4f);
         Assert.True(Vector3.Distance(Vector3.Transform(a, UnitRig.FromTo(a, -a)), -a) < 1e-4f);
     }
+
+    [Fact]
+    public void WalkerStandsOnThePlaneUnderItsFeet()
+    {
+        // A slope of 0.2 along x with a bump under the centre: the plane ignores the bump and keeps the slope.
+        static float Ground(float x, float z) => 0.2f * x + (x * x + z * z < 1f ? 1.5f : 0f);
+        var (h, n) = UnitRig.GroundPlane(Ground, 0, 0, 4f);
+        Assert.Equal(0f, h, 4);
+        Assert.Equal(-0.2f / MathF.Sqrt(1.04f), n.X, 4);
+        Assert.Equal(0f, n.Z, 4);
+        // A foot on a high bump stays below its hip, a foot in a hole does not hang the leg straight down.
+        Assert.Equal(0.45f, UnitRig.FootGround(3f, 1f), 4);
+        Assert.Equal(-0.6f, UnitRig.FootGround(-3f, 1f), 4);
+        Assert.Equal(0.2f, UnitRig.FootGround(0.2f, 1f), 4);
+    }
 }
