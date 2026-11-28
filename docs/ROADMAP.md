@@ -93,10 +93,9 @@ of the system as it is.
 
 **ON RESUME** (2026-11-28 23:35, orchestrator session 81fbe9e0). **(M3) merged 23:29 (2ec1484)** after four agent runs
 (22:37-23:29, 14.7 $, 1,099 lines): HISTORY report, two LESSONS entries, fragmentation row, `righe` 1099, ROADMAP2 ✅,
-the new reference values above (a305296). Nothing is running. Left: the merge gate on main (log in the session's
-scratchpad; if this entry still says "Left", rerun `python3 -I tools/test/check.py merge`), a screenshot, removing the
-worktree `.claude/worktrees/agent-ad9a62f86873d3201` and its branch; then **wave 14 closes**: `check.py nightly --record`
-and the contact sheet. Then wave 15 needs briefs (M4 ∥ V-free client module, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5; ROADMAP2
+the new reference values above (a305296). Merge gate on main 14 pass in 3:39; screenshot `merge-m3-pgen-chain.png`
+looked at; worktree and branch removed; report copy `.claude/prompts/14-M3-report.md`. **Closing wave 14 (23:40):**
+`check.py nightly --record` running (if this line still says running, rerun it), then the contact sheet of the wave. Then wave 15 needs briefs (M4 ∥ V-free client module, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5; ROADMAP2
 "Wave 15"). A CronCreate job of this session fires at 03:47 to resume M3: M3 is merged, so it only reads this entry.
 
 **ON RESUME** (2026-11-28 22:50, orchestrator session 81fbe9e0 on Opus 5.5, after a `/clear`; the owner: "continua";

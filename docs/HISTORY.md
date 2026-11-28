@@ -2673,7 +2673,9 @@ exact, and the proof toggles brought the old hashes back on the first try; it di
 the arch review (core, persistence) failing, both fixed in bdb3d14.
 
 **Merge checks:** in the worktree (agent 4) `check.py merge --base main` 14 pass. On main (orchestrator, 2ec1484):
-the merge gate was running when this was written (ROADMAP ON RESUME). `arch.py review`: every changed area has docs (combat, commander, core, economy, factions, map,
+`check.py merge` 14 pass, 0 fail in 3:39: 813 sim + 475 client + 51 net tests, the new reference values, the soak,
+the coverage gate all 65 required keys, `scenario all` pass; screenshot `merge-m3-pgen-chain.png` (tick 7: two links
+gone, two waiting) looked at. `arch.py review`: every changed area has docs (combat, commander, core, economy, factions, map,
 persistence, rendering, tools); testing has `Arch:` (reference values only).
 
 ## Wave 15 of Roadmap 2: weapons from data, moving parts (started 2026-11-28)
