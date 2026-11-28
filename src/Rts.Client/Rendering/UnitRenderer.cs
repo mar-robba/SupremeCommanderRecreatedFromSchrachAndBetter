@@ -91,7 +91,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
             total += ms; n++;
             if (ms > max) { max = ms; slowest = bp.Id; }
         }
-        Console.WriteLine($"model build: {n} models, total {total:F0} ms, mean {total / Math.Max(1, n):F2} ms, slowest {max:F1} ms ({slowest})");
+        Console.WriteLine($"model build: {n} models, total {total:F0} ms, mean {total / Math.Max(1, n):F2} ms, slowest {max:F1} ms ({slowest}); ao raster {Materials.UnitAo.RasterTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms, march {Materials.UnitAo.MarchTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms");
     }
 
     private void Use(UnitModel m)
