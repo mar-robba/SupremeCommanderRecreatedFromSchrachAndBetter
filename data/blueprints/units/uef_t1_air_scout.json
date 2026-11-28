@@ -1,6 +1,7 @@
 {
   "Id": "uef_t1_air_scout",
   "SupComId": "uea0101",
+  "DeathImpact": { "Damage": 10, "Radius": 1 },
   "Name": "Air Scout",
   "Description": "Fast scout plane.",
   "Tech": 1,

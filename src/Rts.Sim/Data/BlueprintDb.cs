@@ -119,6 +119,21 @@ public sealed class BlueprintDb
                     throw new InvalidDataException($"Blueprint '{bp.Id}' weapon '{w.Name}': no weapon may target the Orbital layer");
             }
 
+            // Death weapons (Combat/DeathWeapons): the old Experimental block's DeathDamage/Radius/Delay are one.
+            if (bp.DeathWeapon == null && bp.Experimental is { DeathDamage: > 0, DeathRadius: > 0 } xd)
+                bp.DeathWeapon = new DeathWeaponBlueprint { Damage = xd.DeathDamage, Radius = xd.DeathRadius, Delay = xd.DeathDelay };
+            foreach (var dw in new[] { bp.DeathWeapon, bp.DeathImpact })
+            {
+                if (dw == null) continue;
+                dw.Mask = LayerMask.None;
+                foreach (var l in dw.Layers)
+                {
+                    if (!Enum.TryParse<LayerMask>(l, true, out var m) || (m & LayerMask.Orbital) != 0)
+                        throw new InvalidDataException($"Blueprint '{bp.Id}' death weapon: unknown layer '{l}'");
+                    dw.Mask |= m;
+                }
+            }
+
             var builds = new List<int>();
             foreach (var id in bp.Builds)
             {

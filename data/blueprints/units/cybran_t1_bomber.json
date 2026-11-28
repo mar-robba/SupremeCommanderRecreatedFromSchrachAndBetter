@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t1_bomber",
   "SupComId": "ura0103",
+  "DeathImpact": { "Damage": 100, "Radius": 1 },
   "Name": "Zeus",
   "Description": "T1 bomber: drops neutron cluster bombs on ground targets.",
   "Tech": 1,

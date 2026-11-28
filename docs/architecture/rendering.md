@@ -275,14 +275,20 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   materials); off (Low) = the rigid path at today's cost.
 
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
-- No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and
+- The client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, except a crashing aircraft's wreck,
+  which lands at the sim's impact point, see AirCrash below; Army, BlueprintIndex) and
   matches each one to the unit of the previous snapshot missing from the current one (same blueprint and army,
   nearest, < 6 u; `DeathAnimator.Sync`, idempotent per snapshot, called by every renderer that needs it because the
   frame order is audio → units → props → effects). Reclaimed / cancelled units (`RemoveUnitSilently`) raise no event,
   so they never animate. A replay seek (tick backwards or > 50 ticks ahead) clears everything.
-- `DeathAnim` (pure, `DeathAnimTests`): `Choose` picks the kind per unit: AirCrash (aircraft ≥ 1.5 u over the
-  surface: one descending loop of shrinking radius, lerped from the last drawn position to the death point so it ends
-  ON its wreck, 1.5-3.2 s, ×1.6 for experimentals), ShipSink (surface ships/surfaced subs over water: lists, then sinks
+- `DeathAnim` (pure, `DeathAnimTests`): `Choose` picks the kind per unit: AirCrash (aircraft ≥ `MinAirDrop` 1.5 u
+  over the surface; (M3) when the current snapshot has its crash body (`SimSnapshot.Crashes`, `CrashView`, matched
+  by index + generation in `DeathAnimator.FollowCrash`), the fall follows the sim: the same pure steps
+  (`Combat/AirCrash.FallTicks` from the body's position and velocity) give the impact tick and point, the plan
+  (`DeathStart.Follow`, `CrashVel`, `CrashAt`, `CrashTicks`) ends there and the hidden wreck (`DeathXZ`) appears there
+  with the sim's impact blast; without a body (an old replay, a unit under `AirCrash.MinDrop`) the old spiral: one
+  descending loop of shrinking radius, lerped from the last drawn position to the death point so it ends ON its
+  wreck, 1.5-3.2 s, ×1.6 for experimentals), ShipSink (surface ships/surfaced subs over water: lists, then sinks
   bow up, char + dither fade; deep water (≥ 1 u) as long as the wreck's own sinking in `PropRenderer.Naval`),
   Collapse (structures: shake, squash, sink into the wreck), BigFall (land experimentals: stagger until the death
   blast after `Experimental.DeathDelay`, then topple), CommanderFall (kneel with an overloading core until the

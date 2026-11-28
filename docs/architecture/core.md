@@ -23,7 +23,8 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   `Builder`, `Factory` and `Econ`. `UnitHandle(Index, Generation)` detects recycled slots; use `IsActive(h)`.
 - `ProjectileStore`: SoA, free list.
 - `World/SimEvents.cs`: the per-tick event lists `SimEvents` (`DamageEvent`, `AreaDamageEvent`: parallel systems
-  write them into `ChunkedBuffer`s that drain here, `DamageSystem` applies them) and the cosmetic `EffectEvent`s
+  write them into `ChunkedBuffer`s that drain here, `DamageSystem` applies them; (M3) `AreaDamageEvent.DeathBlast`
+  marks a death weapon, which spares the wreck at its own centre, combat.md "Death weapons") and the cosmetic `EffectEvent`s
   (`EffectKind`), cleared by the snapshot writer, never read by gameplay code and not saved.
 - `Terrain` (immutable): heightmap at the corners of 1×1 cells, water level, `PassFlags` per cell, deposits,
   start positions. `OccupancyGrid` (mutable) marks the cells covered by structures.
@@ -43,7 +44,9 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
 - `SimSnapshot` is a partial class, one file per area: `SimSnapshot.cs` (header: tick, options, `Units`, `SlotToView`,
   `TryGetUnit`, `UnitView`), `SimSnapshot.Orders.cs` (`OrderView`, orders, factory queues, pings: `MapPingView` of
   `Snapshot/PingViews.cs`, written by `PingSystem.WriteSnapshot`),
-  `SimSnapshot.World.cs` (`ProjectileView`, `PropView`, projectiles, props, effects), `SimSnapshot.Armies.cs`
+  `SimSnapshot.World.cs` (`ProjectileView`, `PropView` with the wreck `Health`, projectiles, props, effects; (M3)
+  `CrashView` / `Crashes[0..CrashCount)`: the falling bodies of killed aircraft, by `SnapshotWriter.World.cs`
+  `WriteCrashes`, combat.md "Air crash"), `SimSnapshot.Armies.cs`
   (`ArmyView`, armies, sandbox status), `SimSnapshot.Intel.cs` (fog, blips, ghosts), `SimSnapshot.Strategic.cs`
   (shields, silos, launches with their `LaunchView.Kind`; strategic ones global, tactical ones to the launcher's team
   and to whoever sees the site), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs),
@@ -129,7 +132,9 @@ numbers"; how to measure: DEV_GUIDE "Perf check" and "Profiling".
 - **Cross-OS check**: `CrossOsDeterminismTests.GoldenGameHashIsTheSameOnEveryMachine` (AI Hard UEF vs AI Normal
   Cybran, generated 256 map seed 20261112, a 60-unit brawl in the middle, 600 ticks, 2 threads): the terrain hash and
   `StateHash` literals were written on Linux x64. Red on another OS/CPU = a cross-OS desync; when the sim changes on
-  purpose, update the literals (the message prints them) and say why in the commit.
+  purpose, update the literals (the message prints them) and say why in the commit. `StateHash` (Simulation.cs)
+  mixes the module hashes; (M3) `AirCrash.Hash` (the falling aircraft bodies) only once one exists, so games
+  without a crash keep their hash.
 - Versioning: `DMath.Version` (now 1; bump when any DMath result changes) is written in every save/replay header as
   `GameInfo.MathVersion` (no field = 0 = the old MathF sim). Replays of another version are refused on open
   (`SaveGame.CheckReplayMath`, list tag "OLD VERSION", `Rts.Bench -- replay` exit 2). Old saves on generated maps:

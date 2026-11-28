@@ -47,6 +47,8 @@ internal enum ImpactKind : byte
     Intercept,
     /// <summary>Strategic missile reached the ground (two-ring blast). Strategic module.</summary>
     Detonation,
+    /// <summary>(M3) A straight shot entered a wreck's dome (Prop = the wreck; Combat/WreckCover).</summary>
+    Wreck,
 }
 
 /// <summary>Projectile end-of-life decided in parallel by ProjectileSystem, applied sequentially in chunk order.</summary>
@@ -57,6 +59,8 @@ internal struct ProjectileImpact
     /// <summary>Unit receiving direct damage (-1 = none).</summary>
     public int Unit;
     public Vector3 Pos;
+    /// <summary>(M3) Wreck hit by an <see cref="ImpactKind.Wreck"/> impact (prop slot).</summary>
+    public int Prop;
 }
 
 /// <summary>
@@ -88,6 +92,10 @@ internal sealed class CombatState
     public readonly ulong[] EnemyArmies;
     public readonly ChunkedBuffer<ShotRequest> Shots = new();
     public readonly ChunkedBuffer<ProjectileImpact> Impacts = new();
+    /// <summary>(M3) Wrecks that stop straight shots (refreshed by ProjectileSystem.Run). [NoSave] scratch, created
+    /// lazily (a loaded CombatState has no field initialisers run).</summary>
+    [Persistence.NoSave] private WreckCover? _cover;
+    public WreckCover Cover => _cover ??= new();
     private int _preparedTick = int.MinValue;
     [Persistence.NoSave] private Action<int, int, int>? _layerBody; // cached delegate, recreated lazily after a load
     private SimWorld _w;

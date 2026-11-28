@@ -45,7 +45,15 @@ Files and top-level types of this area: [index/map.txt](index/map.txt) (generate
 - **Store**: `PropStore` holds wrecks, trees and rocks (`PropKind`, `PropFlags` Fallen/Burning/Burnt, `Variant`, `FallHeading`,
   `StateTick` = tick of the last flag change, `BurnEnd`; `Burning` list saved). Spatial grid (cell 4) is `[NoSave]`,
   built lazily, kept by Spawn/Free; `FindNearest` / `QueryRadius` return the same picks as a full scan (ascending
-  index). Use `QueryRadius` instead of scanning `AliveList` (maps have up to ~11k props).
+  index). Use `QueryRadius` instead of scanning `AliveList` (maps have up to ~11k props). `Version` ([NoSave]) is
+  bumped by every Spawn / Free (caches over the props, e.g. Combat/WreckCover, rebuild when it moves).
+- **Wreck health** (M3): `Health` / `HealthMax` (saved; 0 = indestructible: trees, rocks, generic props). A unit
+  wreck (ConstructionSystem.SpawnWreck) gets `WreckHealthFraction` (0.9, FAF Wreckage.HealthMult) × the unit's
+  MaxHealth. `PropSystem.OnDamage` (start of DamageSystem) queries every area-damage event out to radius + the
+  largest prop radius: wrecks take the falloff damage of units (100 % at the centre, 50 % at blast + wreck radius),
+  trees ignite / fall as before (centre within radius + 0.5). `PropSystem.HurtWreck` (area damage, direct shots
+  stopped by the wreck: combat.md "wrecks as cover") lowers Health; the mass / energy left shrink to the health
+  fraction (FA Prop.lua); at 0 HP the wreck is freed (`WreckDestroyed`). Snapshot `PropView.Health / HealthMax`.
 - **Placement** (`MapProps.Place`, called by `MapBuilder.Build` into `Terrain.Props`, spawned by `GameSetup`): jittered
   grid in sector 0 of `MapSymmetry`, forest/rock noise densities with preset factors, copied in all N rotations and
   kept only if every copy fits (land above water + 0.4, not steep, off start plateaus and deposits, spacing).

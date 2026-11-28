@@ -73,7 +73,10 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
   (`ExecReclaim`) drains its health at `rate × UnitReclaimSpeed / BuildTime` and returns `BuildCostMass` and
   `BuildCostEnergy × UnitReclaimEnergyFraction` (= 1: Recoil refunds the whole cost pack; FA's own ratio unverified)
   times the drained fraction. New structures absorb
-  props under their footprint. The client sees them as `SimSnapshot.Props` (`PropView`); to reclaim one, send
+  props under their footprint; (M3, FAF rebuild bonus) a wreck of the same blueprint on the same spot (within
+  `RebuildSnap` 0.5) is consumed instead and its mass becomes the new site's build progress and health
+  (`AddBuildProgress(mass / BuildCostMass)`, at most `MaxRebuildCredit` 0.99; `RebuildCredit`). A wreck's mass / energy
+  left shrink with its health fraction (World/PropSystem.HurtWreck, map.md "Wreck health"). The client sees them as `SimSnapshot.Props` (`PropView`); to reclaim one, send
   `Order.ReclaimAt(UnitHandle.None, pos)`.
 
 ## Tech tiers & upgrades — `Rts.Sim/Economy/UpgradeSystem.cs`

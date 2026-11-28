@@ -72,6 +72,44 @@ public class DeathAnimTests
         Assert.True(AirPlan(20f, huge: true).Duration > p.Duration);
     }
 
+    /// <summary>(M3) An aircraft with a sim crash body follows the sim's steps (Combat.AirCrash.Step: drag per tick,
+    /// gravity × GravityFactor) from the body's start to the impact point, tick by tick, and ends there.</summary>
+    [Fact]
+    public void AircraftFollowsTheSimCrashPath()
+    {
+        var end = new Vector3(11, 20, 20);
+        var vel = new Vector3(15, 0, -4);
+        const float floor = 2f, dt = 0.1f;
+        // the sim's steps over flat ground at y = floor
+        var pos = end;
+        var v = vel;
+        var path = new List<Vector3> { pos };
+        while (true)
+        {
+            v = new Vector3(v.X * Rts.Sim.Combat.AirCrash.DragPerTick, v.Y - Rts.Sim.Combat.Ballistics.Gravity * Rts.Sim.Combat.AirCrash.GravityFactor * dt, v.Z * Rts.Sim.Combat.AirCrash.DragPerTick);
+            pos += v * dt;
+            if (pos.Y <= floor) { pos.Y = floor; path.Add(pos); break; }
+            path.Add(pos);
+        }
+        int ticks = path.Count - 1;
+        var p = DeathAnim.Plan(new DeathStart
+        {
+            Kind = DeathKind.AirCrash, Pos = new Vector3(10, 20, 20), End = end, EndTime = 0.1f, Heading = 0, Height = 1, Radius = 1,
+            Floor = floor, Seed = 0.7f, Follow = true, CrashVel = vel, CrashAt = pos, CrashTicks = ticks,
+        });
+        Assert.Equal(0.1f + ticks * dt, p.ImpactTime, 4);
+        Assert.Equal(p.ImpactTime, p.Duration);
+        Assert.Equal(floor, p.CrashY);
+        Assert.True(Vector3.Distance(DeathAnim.Pose(in p, 0f).Pos, new Vector3(10, 20, 20)) < 1e-3f);
+        for (int k = 0; k <= ticks; k++)
+        {
+            var q = DeathAnim.Pose(in p, 0.1f + k * dt);
+            Assert.True(Vector3.Distance(q.Pos, path[k]) < 0.02f, $"tick {k}: {q.Pos} vs sim {path[k]}");
+        }
+        Assert.Equal(0f, DeathAnim.Pose(in p, p.Duration + 0.01f).Visible);
+        Assert.Equal(0f, DeathAnim.WreckVisibility(in p, p.Duration * 0.9f)); // the wreck shows when it lands
+    }
+
     private static DeathPlan ShipPlan(float floor, float h = 2f) => DeathAnim.Plan(new DeathStart
     {
         Kind = DeathKind.ShipSink, Pos = new Vector3(0, 0, 0), End = new Vector3(0, 0, 0), Vel = new Vector3(3, 0, 0),

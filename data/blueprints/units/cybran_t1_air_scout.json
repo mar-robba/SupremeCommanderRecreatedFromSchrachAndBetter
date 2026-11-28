@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t1_air_scout",
   "SupComId": "ura0101",
+  "DeathImpact": { "Damage": 10, "Radius": 1 },
   "Name": "Hummingbird",
   "Description": "Fast scout plane.",
   "Tech": 1,

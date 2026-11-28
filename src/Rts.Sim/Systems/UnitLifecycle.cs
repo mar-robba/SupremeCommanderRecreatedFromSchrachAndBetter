@@ -25,6 +25,7 @@ public static class UnitLifecycle
 
     public static void OnDeath(SimWorld w, int i, UnitBlueprint bp)
     {
+        Combat.AirCrash.OnUnitDeath(w, i, bp); // first: a falling aircraft leaves its wreck where it lands
         ConstructionSystem.OnUnitDeath(w, i, bp);
         FactorySystem.OnUnitDeath(w, i, bp);
         Transport.TransportSystem.OnUnitDeath(w, i, bp); // cargo dies with its carrier

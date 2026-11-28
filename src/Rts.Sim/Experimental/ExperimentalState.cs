@@ -6,7 +6,8 @@ using Rts.Sim.World;
 
 namespace Rts.Sim.Experimental;
 
-/// <summary>A delayed experimental death explosion (applied by <see cref="ExperimentalSystem.Run"/> at DueTick).</summary>
+/// <summary>A delayed death explosion (a <see cref="Data.UnitBlueprint.DeathWeapon"/>: Combat/DeathWeapons applies it at
+/// DueTick).</summary>
 public struct PendingBlast
 {
     public Vector2 Center;
@@ -17,6 +18,10 @@ public struct PendingBlast
     public int DueTick;
     /// <summary>Blueprint of the unit that died (for effects).</summary>
     public int Bp;
+    /// <summary>Slot of the unit that died (blasts due on the same tick fire in unit index order).</summary>
+    public int Unit;
+    /// <summary>Layers the blast hurts (LayerMask.None = all).</summary>
+    public Data.LayerMask Layers;
 }
 
 /// <summary>
@@ -39,6 +44,9 @@ public sealed class ExperimentalState
     public readonly float[] Charge;
     /// <summary>Energy/s requested last tick for each weapon's charge (paid by EconomySystem this tick).</summary>
     public readonly float[] ChargeRequest;
+
+    /// <summary>Tick of the last death blasts fired (coverage of chains only, not state).</summary>
+    [Persistence.NoSave] internal int LastBlastTick = -1;
 
     /// <summary>Scratch buffer for spatial queries (not state).</summary>
     internal readonly List<int> Query = new();

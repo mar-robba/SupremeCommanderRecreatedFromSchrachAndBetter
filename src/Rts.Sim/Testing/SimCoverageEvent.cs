@@ -131,4 +131,16 @@ public enum CoverageEvent : ushort
     AdjacencyFabricatorBonus,
     /// <summary>Reclaiming a unit returned energy too (ConstructionSystem.ExecReclaim, a unit with an energy cost).</summary>
     ReclaimedUnitEnergy,
+
+    // ---- wrecks, volatile deaths and crashes (M3) ----
+    /// <summary>A unit with a death weapon died on a tick when death blasts went off (Combat/DeathWeapons.OnUnitDeath).</summary>
+    DeathWeaponChain,
+    /// <summary>A crashing aircraft hit the ground (Combat/AirCrash.Impact).</summary>
+    AirCrashImpact,
+    /// <summary>A wreck was shot or blasted apart (World/PropSystem.HurtWreck).</summary>
+    WreckDestroyed,
+    /// <summary>A structure was started on its own wreck and got the wreck's mass as build progress (ConstructionSystem.ExecBuild).</summary>
+    RebuildCredit,
+    /// <summary>A direct shot was stopped by a wreck (ProjectileSystem.Apply).</summary>
+    ImpactWreck,
 }

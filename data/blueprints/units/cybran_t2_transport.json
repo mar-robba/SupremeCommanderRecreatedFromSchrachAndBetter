@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t2_transport",
   "SupComId": "ura0104",
+  "DeathImpact": { "Damage": 250, "Radius": 1 },
   "Name": "Dragon Fly",
   "Description": "T2 air transport: carries 10 small, 5 medium or 2 large land units. Light anti-air and ground guns.",
   "Tech": 2,

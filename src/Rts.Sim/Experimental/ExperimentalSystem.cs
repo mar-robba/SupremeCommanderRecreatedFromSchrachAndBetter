@@ -11,8 +11,9 @@ namespace Rts.Sim.Experimental;
 /// <list type="bullet">
 /// <item>Crushing: a moving unit with <c>CrushRadius</c> deals <c>CrushDamage</c>/s to small (Tech ≤ CrushMaxTech,
 ///   not commander/experimental) complete land units of enemy armies whose centre is within the radius.</item>
-/// <item>Death explosion: a complete unit with <c>DeathDamage</c> explodes <c>DeathDelay</c> s after it dies
-///   (area damage + big Explosion effect). The wreck comes from ConstructionSystem (BuildCostMass × WreckMassFraction).</item>
+/// <item>Death explosion: <c>DeathDamage</c> / <c>DeathRadius</c> / <c>DeathDelay</c> are read into the unit's
+///   <see cref="UnitBlueprint.DeathWeapon"/> at load; Combat/DeathWeapons queues and fires it (from <see cref="Run"/>).
+///   The wreck comes from ConstructionSystem (BuildCostMass × WreckMassFraction).</item>
 /// <item>Mobile factories (Fatboy): the unit being built rides inside the factory (FactorySystem.Release lets it
 ///   out behind).</item>
 /// <item>Energy per shot (Mavor): weapons with <c>EnergyPerShot</c> charge from the economy (pay first, through the
@@ -52,30 +53,21 @@ public static class ExperimentalSystem
         for (int k = 0; k < UnitStore.MaxWeapons; k++) { s.Charge[b + k] = 0; s.ChargeRequest[b + k] = 0; }
     }
 
-    /// <summary>Death hook (UnitLifecycle.OnDeath): schedules the death explosion of complete experimentals.</summary>
+    /// <summary>Death hook (UnitLifecycle.OnDeath): the satellite dies with its center; death weapons queue their
+    /// blast (Combat/DeathWeapons, any unit with a DeathWeapon block).</summary>
     public static void OnUnitDeath(SimWorld w, int i, UnitBlueprint bp)
     {
         NovaxCenter.OnUnitDeath(w, i, bp); // the satellite dies with its center
-        var x = bp.Experimental;
-        if (x == null || x.DeathDamage <= 0 || x.DeathRadius <= 0 || !w.Units.IsComplete(i)) return;
-        ExperimentalState.Of(w).Blasts.Add(new PendingBlast
-        {
-            Center = w.Units.Pos[i],
-            Elevation = w.Units.Elevation[i],
-            Radius = x.DeathRadius,
-            Damage = x.DeathDamage,
-            Army = w.Units.Army[i],
-            DueTick = w.Tick + Math.Max(1, (int)MathF.Round(x.DeathDelay / SimWorld.Dt)),
-            Bp = bp.Index,
-        });
+        Combat.DeathWeapons.OnUnitDeath(w, i, bp);
     }
 
     public static void Run(SimWorld w)
     {
         NovaxCenter.Run(w); // satellite centers build and keep their satellite
+        Combat.DeathWeapons.Run(w); // due death blasts (chains: one link per tick)
+        Combat.AirCrash.Run(w); // falling aircraft: impact blast + wreck where they land
         if (!ExperimentalState.TryGet(w, out var s)) return;
         var u = w.Units;
-        if (s.Blasts.Count > 0) ApplyBlasts(w, s);
         if (s.Units.Count == 0) return;
         int n = 0;
         for (int k = 0; k < s.Units.Count; k++)
@@ -91,31 +83,6 @@ public static class ExperimentalSystem
             if (complete && bp.Experimental is { CrushRadius: > 0 } x && u.Move[i].Speed > CrushMinSpeed) Crush(w, s, i, x);
             ChargeWeapons(w, s, i, bp, complete);
         }
-    }
-
-    private static void ApplyBlasts(SimWorld w, ExperimentalState s)
-    {
-        int n = 0;
-        for (int k = 0; k < s.Blasts.Count; k++)
-        {
-            var b = s.Blasts[k];
-            if (b.DueTick > w.Tick) { s.Blasts[n++] = b; continue; }
-            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.DeathBlast);
-            w.Events.AreaDamage.Add(new AreaDamageEvent
-            {
-                Center = b.Center, Radius = b.Radius, Amount = b.Damage,
-                Source = UnitHandle.None, SourceArmy = b.Army, Layers = LayerMask.None,
-            });
-            w.Events.Effects.Add(new EffectEvent
-            {
-                Kind = EffectKind.Explosion,
-                Pos = DMath.To3(b.Center, b.Elevation),
-                Size = b.Radius,
-                Army = b.Army,
-                BlueprintIndex = b.Bp,
-            });
-        }
-        s.Blasts.RemoveRange(n, s.Blasts.Count - n);
     }
 
     /// <summary>The unit under construction inside a mobile factory moves with it.</summary>

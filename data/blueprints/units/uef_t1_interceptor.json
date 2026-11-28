@@ -1,6 +1,7 @@
 {
   "Id": "uef_t1_interceptor",
   "SupComId": "uea0102",
+  "DeathImpact": { "Damage": 25, "Radius": 1 },
   "Name": "Cyclone",
   "Description": "T1 interceptor (air superiority).",
   "Tech": 1,

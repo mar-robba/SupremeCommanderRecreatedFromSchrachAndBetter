@@ -1,6 +1,7 @@
 {
   "Id": "uef_t2_fighter_bomber",
   "SupComId": "dea0202",
+  "DeathImpact": { "Damage": 200, "Radius": 1 },
   "Name": "Janus",
   "Description": "T2 fighter-bomber: air cannon plus bombs.",
   "Tech": 2,

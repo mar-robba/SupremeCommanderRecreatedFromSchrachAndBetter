@@ -148,7 +148,8 @@ public static class PropSystem
         tmp.Clear();
     }
 
-    /// <summary>Area damage and nuke blasts of this tick ignite / knock over trees. Call at the start of DamageSystem.</summary>
+    /// <summary>Area damage and nuke blasts of this tick ignite / knock over trees and (M3) hurt wrecks (linear
+    /// falloff to 50 % at the edge, as units: <see cref="HurtWreck"/>). Call at the start of DamageSystem.</summary>
     public static void OnDamage(SimWorld w)
     {
         var props = w.Props;
@@ -156,11 +157,22 @@ public static class PropSystem
         var tmp = _tmp;
         foreach (var a in w.Events.AreaDamage)
         {
-            if (a.Amount < IgniteMinDamage) continue;
+            if (a.Amount <= 0) continue;
             if (a.Layers != LayerMask.None && (a.Layers & LayerMask.Land) == 0) continue; // flak etc.
             tmp.Clear();
-            props.QueryRadius(a.Center, a.Radius + 0.5f, tmp);
-            foreach (int p in tmp) Blast(w, p, a.Center, a.Amount >= KnockDownDamage);
+            props.QueryRadius(a.Center, a.Radius + MathF.Max(0.5f, props.MaxRadius), tmp); // ascending index
+            float treeR2 = (a.Radius + 0.5f) * (a.Radius + 0.5f);
+            bool trees = a.Amount >= IgniteMinDamage;
+            foreach (int p in tmp)
+            {
+                if (props.Kind[p] == PropKind.Wreck)
+                {
+                    float r = a.Radius + props.Radius[p], d = DMath.Distance(props.Pos[p], a.Center);
+                    if (a.DeathBlast && d < 0.01f) continue; // the exploding unit's own wreck
+                    if (d <= r) HurtWreck(w, p, a.Amount * (1f - 0.5f * (d / MathF.Max(r, 0.01f))));
+                }
+                else if (trees && DMath.DistanceSquared(props.Pos[p], a.Center) <= treeR2) Blast(w, p, a.Center, a.Amount >= KnockDownDamage);
+            }
         }
         foreach (var d in Strategic.StrategicState.Of(w).Detonations)
         {
@@ -169,6 +181,24 @@ public static class PropSystem
             foreach (int p in tmp) Blast(w, p, d.Center, true);
         }
         tmp.Clear();
+    }
+
+    /// <summary>(M3) Damage to a wreck with hit points (FA: wrecks take damage; Prop.lua UpdateReclaimLeft: the mass /
+    /// energy left shrink with the health fraction); at 0 HP the wreck is gone. Sequential.</summary>
+    public static void HurtWreck(SimWorld w, int p, float amount)
+    {
+        var props = w.Props;
+        if (!props.Alive[p] || props.HealthMax[p] <= 0 || amount <= 0) return;
+        props.Health[p] -= amount;
+        if (props.Health[p] <= 0)
+        {
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.WreckDestroyed);
+            props.Free(p);
+            return;
+        }
+        float f = props.Health[p] / props.HealthMax[p];
+        props.Mass[p] = MathF.Min(props.Mass[p], props.MassMax[p] * f);
+        props.Energy[p] = MathF.Min(props.Energy[p], props.EnergyMax[p] * f);
     }
 
     private static void Blast(SimWorld w, int p, Vector2 center, bool knock)

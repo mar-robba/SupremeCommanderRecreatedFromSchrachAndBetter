@@ -28,6 +28,9 @@ public struct AreaDamageEvent
     public bool Overcharge;
     public float OcStructureMult;
     public float OcCommanderCap;
+    /// <summary>(M3) A death weapon (Combat/DeathWeapons.Fire): it spares the wreck at its own centre (FA creates the
+    /// wreck after the death weapon fired), see PropSystem.OnDamage.</summary>
+    public bool DeathBlast;
 }
 
 public enum EffectKind : byte

@@ -39,6 +39,24 @@ public static partial class SnapshotWriter
                 Mass = props.Mass[i], MassMax = props.MassMax[i], Energy = props.Energy[i], EnergyMax = props.EnergyMax[i],
                 Kind = props.Kind[i], Flags = props.Flags[i], Variant = props.Variant[i], FallHeading = props.FallHeading[i],
                 StateTick = props.StateTick[i], BurnEnd = props.BurnEnd[i],
+                Health = props.Health[i], HealthMax = props.HealthMax[i],
+            };
+        }
+    }
+
+    /// <summary>(M3) Falling aircraft (<see cref="Combat.AirCrash"/>); fog: as projectiles.</summary>
+    private static void WriteCrashes(SimWorld w, SimSnapshot s, byte[]? view, int viewArmy)
+    {
+        s.CrashCount = 0;
+        if (!Combat.AirCrashState.TryGet(w, out var st) || st.Falling.Count == 0) return;
+        Ensure(ref s.Crashes, st.Falling.Count);
+        foreach (var c in st.Falling)
+        {
+            if (view != null && !IntelSnapshotWriter.ProjectileVisible(w, viewArmy, c.Army, c.Pos)) continue;
+            s.Crashes[s.CrashCount++] = new CrashView
+            {
+                Index = c.Unit.Index, Gen = c.Unit.Generation, Bp = c.Bp, Army = c.Army, StartTick = c.StartTick,
+                Pos = c.Pos, Vel = c.Vel, Heading = c.Heading,
             };
         }
     }

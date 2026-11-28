@@ -1,6 +1,7 @@
 {
   "Id": "uef_t1_bomber",
   "SupComId": "uea0103",
+  "DeathImpact": { "Damage": 100, "Radius": 1 },
   "Name": "Scorcher",
   "Description": "T1 bomber; drops bombs on ground targets.",
   "Tech": 1,

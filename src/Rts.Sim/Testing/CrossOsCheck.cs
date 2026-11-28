@@ -19,10 +19,11 @@ public static class CrossOsCheck
 {
     // Written on Linux x64 (2026-11-12, DMath.Version 1). See CrossOsDeterminismTests' summary before changing them.
     public const ulong GoldenTerrainHash = 0xC870F62B6FC7C28DUL;
-    // State: 2026-11-16 (12b-2: seven blueprints, the stations and the Novax, shift the blueprint indices; was
-    // 0x96B4BCB79ECBD74E since 12b-1 (six FA blueprints), 0xED3AD081E0A9502E before that, 0xD273E007297C55F1 until
-    // 11a-1 pathing).
-    public const ulong GoldenStateHash = 0x30904554394B084BUL;
+    // State: 2026-11-28 (M3: death weapons from data on every volatile unit, air crash impacts, wreck health and
+    // wrecks as cover, rebuild credit; was 0x30904554394B084B since 12b-2 (seven blueprints shift the blueprint
+    // indices), 0x96B4BCB79ECBD74E since 12b-1 (six FA blueprints), 0xED3AD081E0A9502E before that,
+    // 0xD273E007297C55F1 until 11a-1 pathing).
+    public const ulong GoldenStateHash = 0xD644503640BAC645UL;
     /// <summary>The golden game runs on this many threads (a failure elsewhere can then only be the math).</summary>
     public const int GoldenThreads = 2;
 

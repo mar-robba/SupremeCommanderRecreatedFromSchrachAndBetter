@@ -41,6 +41,7 @@ public static class ProjectileSystem
     {
         var s = CombatState.Of(w);
         s.Prepare(w);
+        s.Cover.Refresh(w); // (M3) wrecks as cover
         var P = w.Projectiles;
         var strat = StrategicState.Of(w);
         Naval.Torpedoes.Intercept(w, s); // sequential: torpedo defense shoots down torpedoes before they move
@@ -184,6 +185,17 @@ public static class ProjectileSystem
             float t = Ballistics.SegmentSphere(pos0, pos1, s.Center(u, tj), s.Catalog.Units[u.Bp[tj]].HitRadius);
             if (t >= 0) { hit = tj; hitT = t; }
         }
+        // (M3) Wrecks give cover (Combat/WreckCover): a straight shot that enters a wreck dome before the unit, the
+        // ground and a shield stops on the wreck, whoever fired it.
+        if (!ballistic && s.Cover.Count > 0)
+        {
+            int wreck = s.Cover.FirstHit(w.Props, pos0, pos1, out float wreckT);
+            if (wreck >= 0 && wreckT < hitT && wreckT <= groundT && wreckT <= shieldT)
+            {
+                impacts.Add(new ProjectileImpact { Projectile = p, Kind = ImpactKind.Wreck, Unit = -1, Prop = wreck, Pos = DMath.Lerp(pos0, pos1, wreckT) });
+                return;
+            }
+        }
         if (hit >= 0 && hitT <= groundT && hitT <= shieldT)
         {
             impacts.Add(new ProjectileImpact { Projectile = p, Kind = ImpactKind.Unit, Unit = hit, Pos = DMath.Lerp(pos0, pos1, hitT) });
@@ -257,7 +269,8 @@ public static class ProjectileSystem
             CombatFx.Add(w, EffectKind.Explosion, imp.Pos, radius, army, bp, P.WeaponIndex[p]);
             return true;
         }
-        if (imp.Unit >= 0 && w.Units.IsActive(imp.Unit))
+        if (imp.Kind == ImpactKind.Wreck) PropSystem.HurtWreck(w, imp.Prop, P.Damage[p]); // (M3) splash shots: the area event above
+        else if (imp.Unit >= 0 && w.Units.IsActive(imp.Unit))
         {
             w.Events.Damage.Add(new DamageEvent
             {

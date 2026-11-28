@@ -1,0 +1,26 @@
+# (M3) A row of wounded UEF T3 power generators: one is killed, its death weapon (FAF 3810: 5500 damage, radius 10)
+# kills the next a tick later, and so on down the row: a chain over several ticks. The blasts also shoot apart the
+# wrecks of the earlier links.
+name: pgen_chain
+description: a row of wounded T3 power generators explodes in a chain
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 124,128,60
+shot: 30
+
+at 0: spawn uef:pgen_t3 1 army1 at 112,128
+at 0: spawn uef:pgen_t3 1 army1 at 120,128
+at 0: spawn uef:pgen_t3 1 army1 at 128,128
+at 0: spawn uef:pgen_t3 1 army1 at 136,128
+at 2: select army1 sel=pgen_t3
+at 2: damage 60
+at 5: select army1 sel=pgen_t3 near=112,128,3
+at 5: kill
+
+expect at 4: count army1 pgen_t3 == 4
+expect coverage DeathWeaponChain >= 3
+expect coverage DeathBlast >= 4
+expect by 60: dead army1 pgen_t3
+expect invariants

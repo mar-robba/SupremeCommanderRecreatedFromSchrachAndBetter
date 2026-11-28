@@ -22,7 +22,10 @@ Files and top-level types of this area: [index/commander.txt](index/commander.tx
   units in `UnitLifecycle.OnSpawn` (idempotent) and:
   - crush: a moving crusher damages complete enemy land units (Tech ≤ CrushMaxTech, not commander/experimental) within the
     radius (`DamageEvent`s, grid query sorted by index);
-  - death blast: `OnUnitDeath` queues a `PendingBlast`; after DeathDelay it becomes an `AreaDamageEvent` + big `Explosion`
+  - death blast: (M3) the `DeathDamage/Radius/Delay` fields are read into the unit's generic `DeathWeapon`
+    (BlueprintDb.FinalizeDb; combat.md "Death weapons"): `Combat/DeathWeapons.OnUnitDeath` queues a `PendingBlast`
+    (in `ExperimentalState.Blasts`, fired by ExperimentalSystem.Run in (due tick, unit) order, sparing its own wreck);
+    after DeathDelay it becomes an `AreaDamageEvent` + big `Explosion`
     effect (can't add area damage inside OnDeath: DamageSystem is iterating it). The wreck is the normal one
     (BuildCostMass × WreckMassFraction);
   - mobile factories (Fatboy: a mobile unit with the `Factory` category; FactorySystem handles it): the unit under

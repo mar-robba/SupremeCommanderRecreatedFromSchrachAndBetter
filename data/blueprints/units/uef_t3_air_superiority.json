@@ -1,6 +1,7 @@
 {
   "Id": "uef_t3_air_superiority",
   "SupComId": "uea0303",
+  "DeathImpact": { "Damage": 200, "Radius": 2 },
   "Name": "Wasp",
   "Description": "T3 air-superiority fighter: fast, deadly against aircraft.",
   "Tech": 3,

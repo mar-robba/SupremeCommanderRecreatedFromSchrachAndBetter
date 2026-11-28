@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t3_heavy_gunship",
   "SupComId": "xra0305",
+  "DeathImpact": { "Damage": 300, "Radius": 2 },
   "Name": "Wailer",
   "Description": "T3 heavy gunship (Forged Alliance): hovers over ground targets with a pulse laser and rocket pods; light anti-air; hidden from radar.",
   "Tech": 3,

@@ -123,6 +123,7 @@ public sealed class Simulation
         Mix(Commander.CommanderDeathBlast.Hash(w));
         Mix(Combat.OverchargeSystem.Hash(w));
         Mix(Commander.TeleportSystem.Hash(w));
+        if (Combat.AirCrash.Hash(w) is var crashes and not 0) Mix(crashes); // (M3) only once an aircraft has crashed
         return h;
     }
 }

@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t3_power_generator",
   "SupComId": "urb1301",
+  "DeathWeapon": { "Damage": 5500, "Radius": 10 },
   "Name": "T3 Power Generator",
   "Description": "Produces 2500 energy/s.",
   "Tech": 3,

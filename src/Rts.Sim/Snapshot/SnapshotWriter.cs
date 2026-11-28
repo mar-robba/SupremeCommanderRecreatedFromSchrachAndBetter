@@ -22,6 +22,7 @@ public static partial class SnapshotWriter
         WriteUnits(w, s, view, viewArmy); // SnapshotWriter.Units.cs (orders, factory queues: SnapshotWriter.Orders.cs)
         WriteProjectiles(w, s, view, viewArmy); // SnapshotWriter.World.cs
         WriteProps(w, s);
+        WriteCrashes(w, s, view, viewArmy); // (M3) SnapshotWriter.World.cs
         WriteArmies(w, s); // SnapshotWriter.Armies.cs
         Strategic.StrategicSnapshotWriter.Write(w, s, viewArmy);
         Transport.TransportSnapshotWriter.Write(w, s, viewArmy);

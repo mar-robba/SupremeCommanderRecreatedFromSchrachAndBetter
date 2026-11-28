@@ -86,3 +86,28 @@ The three ACU abilities are blueprint data; the shared introduction is in [comma
   walls stop shots (own and allied walls let them through); ballistic (arcing) shots fly over; the box is
   `Visual.Size.Y` high, so a tall muzzle firing far past a wall can clear it. Walls are never auto-targeted
   (TargetingSystem ScanVisitor + CanEngage skip them) but a forced Attack order works. `WallTests`.
+
+## Death weapons, air crashes and wrecks as cover (M3)
+
+- **Death weapons** (`Combat/DeathWeapons.cs`, data `Data/DeathWeaponBlueprint.cs`, `UnitBlueprint.DeathWeapon.cs`):
+  any blueprint may carry `DeathWeapon {Damage, Radius, Delay, Layers}` (Delay in s, 0 = the next tick; Layers →
+  a `LayerMask`); the old `Experimental.DeathDamage / DeathRadius / DeathDelay` fields still read into it
+  (BlueprintDb.FinalizeDb). Values are FAF 3810's death weapons (T1 pgen 250 r2, T1 energy storage 1000 r5, T2 pgen
+  1500 r5, T2 fabricator 370 r5, T3 pgen 5500 r10, T3 fabricator 5000 r14, the experimentals). A death hook queues a
+  `PendingBlast` (in `ExperimentalState.Blasts`, saved) for a complete unit; ExperimentalSystem.Run fires the due ones
+  at its start sorted by (due tick, unit index), so a blast never hits on the death tick and a chain (a pgen row)
+  resolves one link per tick in a fixed order; a death on a tick when blasts went off counts `DeathWeaponChain`.
+- **Air crash** (`Combat/AirCrash.cs`): a complete aircraft killed at least `MinDrop` over its surface dies as always
+  (kill credit, death hooks; it takes no orders, is never targeted, victory / caps / invariants do not count it) and
+  leaves a `CrashingUnit` body (`AirCrashState.Falling`, saved) that falls along its velocity (drag per tick, gravity
+  × `GravityFactor`, at most `MaxFallTicks`; pure `Step` / `FallTicks` shared with the client). At the surface it
+  fires `DeathImpact` (FAF air units' crash weapon; else its DeathWeapon) on land, water and sub layers, raises an
+  Explosion and spawns the wreck there (`AirCrashImpact`). Snapshot `SimSnapshot.Crashes` (`CrashView`).
+- **Wrecks as cover** (`Combat/WreckCover.cs`): a wreck with hit points and a footprint radius ≥ `MinRadius` (1) is a
+  hemisphere of that radius on the ground; a straight (non-ballistic) shot that enters it from outside before the
+  unit it would hit, the ground and a shield stops there (`ImpactKind.Wreck`, `ProjectileImpact.Prop`), own and enemy
+  shots alike (walls stop enemy shots only); a segment that starts inside passes out; artillery arcs over and its
+  splash hurts wrecks as area damage (World/PropSystem.OnDamage). Apply: `PropSystem.HurtWreck` with the shot's damage
+  (`ImpactWreck`). The index is per-world scratch in `CombatState.Cover`: sorted `(cell << 32) | prop` keys over 8 u
+  cells, rebuilt in the sequential start of ProjectileSystem.Run when `PropStore.Version` moved, read-only in the
+  parallel steps, earliest entry wins (ties: lowest prop index); trees and rocks are never looked at. `WreckHealthTests`.

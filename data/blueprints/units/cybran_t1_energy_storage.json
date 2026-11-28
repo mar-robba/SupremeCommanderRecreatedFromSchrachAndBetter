@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t1_energy_storage",
   "SupComId": "urb1105",
+  "DeathWeapon": { "Damage": 1000, "Radius": 5 },
   "Name": "Energy Storage",
   "Description": "Stores 5000 energy.",
   "Tech": 1,
