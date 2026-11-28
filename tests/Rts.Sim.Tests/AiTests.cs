@@ -143,6 +143,26 @@ public class AiTests
     }
 
     [Fact]
+    public void AiTacticalLauncherFiresAtAVisibleCostlyUnitWhenNoStructureIsInRange()
+    {
+        // (M1) The passive army owns no structure, so the only target in range is its commander.
+        var sim = NewAiGame(42, 256, [false, true]);
+        var w = sim.World;
+        w.Intel.Enabled = false; // the commander is identified (intel tested elsewhere)
+        Step(sim);
+        var db = TestUtil.Db;
+        var brain = AiSystem.StateOf(w)!.Brain(1);
+        var cdr = w.Units.Pos[w.Armies[0].Commander.Index];
+        int tml = db.Factions.RoleBlueprint(w.Armies[1].Faction, FactionRoles.Tml);
+        Assert.True(tml >= 0);
+        var site = cdr + DMath.Normalize(w.Units.Pos[w.Armies[1].Commander.Index] - cdr) * 120f;
+        var h = w.SpawnUnit(tml, 1, OccupancyGrid.SnapStructure(db[tml], site), 0, complete: true);
+        Rts.Sim.Strategic.SiloSystem.SetStock(w, h.Index, 1);
+        for (int t = 0; t < 200 && brain.Stats.Tml == 0; t++) Step(sim);
+        Assert.True(brain.Stats.Tml > 0, "the TML should fire at the enemy commander");
+    }
+
+    [Fact]
     public void AiOnlyActsForAiArmiesAndStopsWhenDefeated()
     {
         var sim = NewAiGame(5, 256, [false, true]);

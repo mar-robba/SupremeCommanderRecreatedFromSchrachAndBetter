@@ -52,8 +52,9 @@ language Italian, every on-screen text stays English. Client only: no sim change
   (no table). `GameAudio.Dispose` calls `Voice.Reset()` (nothing from the old game is said later).
 - Sources (`Audio/GameAudio.Voice.cs`): `Notify` (AlertMonitor alerts → `VoiceFor`: commander / units / base (toast text
   `AlertMonitor.StructuresUnderAttackText`) / ally under attack, structure lost, upgrade done, unit cap), the mass / energy
-  stall warnings, `PlayExperimentalAlert` (enemy experimental), and `VoiceFrame` per new snapshot: new `Launches`
-  (enemy = "nuclear launch detected", own / allied = "strategic missile launched"; the first snapshot only sets the
+  stall warnings, `PlayExperimentalAlert` (enemy experimental), and `VoiceFrame` per new snapshot: new `Launches` of
+  `Kind` Strategic (tactical ones are voiced from their effect below; `GameAudio.Strategic.cs` sounds the klaxon only for
+  a new strategic one) (enemy = "nuclear launch detected", own / allied = "strategic missile launched"; the first snapshot only sets the
   baseline), visible effects (enemy `MissileLaunch` of Size < 2 = tactical; `UnitDeath` of a Commander-category unit =
   enemy / allied commander destroyed; own `BuildComplete`: same handle with another blueprint in the previous snapshot +
   Commander = enhancement complete, Experimental and not swapped = experimental complete) and `ArmyView.Defeated`

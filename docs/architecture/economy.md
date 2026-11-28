@@ -30,7 +30,8 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
   reserve work on the target (`Builder[target].ReservedWork`) so they never overshoot. Any upkeep consumer
   (radar, shields, energy weapons) should read `Econ[i].Efficiency`.
 - **Construction** (`ConstructionSystem`, sequential): front Build/Repair/Reclaim order of engineers/commander, and
-  Guard = assist (factory's current unit, an engineer's site, finish a site, or repair). Build range = 5 + target
+  Guard = assist (factory's current unit, an engineer's site, finish a site, repair, or a missile silo's stockpile,
+  `BuilderMode.Stockpile`, [strategic.md](strategic.md)). Build range = 5 + target
   half size (+2 commander). Mex/hydro sites snap to the nearest deposit within 4. Same unfinished allied structure
   already at the site → assist; otherwise invalid placement → order dropped. Own units are pushed out of a new
   footprint. `Order.State/Spawned` hold the site handle (Build) or the prop handle (Reclaim of a prop).
@@ -42,10 +43,20 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
   — no move goal — on its exit lane is used only if every open side has one)
   across the factory's own blocked footprint; then it repaths to its rally. Aircraft take off from the pad (spawned
   at ground height, they climb). Mobile factories (Fatboy) drop units straight at their back (no drive-out, no rally).
-- **Adjacency** (`AdjacencyRules` values, `AdjacencySystem`, sequential, right before EconomySystem): writes
-  `Econ[i].AdjMassProd/AdjEnergyProd/AdjEnergyUse` per structure. Power generators cut the energy use of touching
-  structures (T1 pgen 10% / hydro 12.5% / T2 15% / T3 20% per full side, total cap 75%); mass storage → extractors
-  +12.5% mass, energy storage → pgens +12.5% energy per side; all scaled by shared edge / receiver side length. Recompute
+- **Adjacency** (`AdjacencyRules` = FA's table, FAF `lua/sim/AdjacencyBuffs.lua` @3810; `AdjacencySystem`, sequential,
+  right before EconomySystem): writes `Econ[i].AdjMassProd/AdjEnergyProd/AdjEnergyUse/AdjMassUse` per structure. Each
+  complete same-army structure sharing a footprint edge is one giver, counted whole; its value depends on the
+  receiver's FA size class (`SizeClass`: footprint side 2 → SIZE4, 3 → SIZE8, 4-5 → SIZE12, 6-7 → SIZE16, ≥ 8 →
+  SIZE20); givers add up, each use reduction capped at `MaxEnergyUseReduction` = 1 (FA floors the cost at 0). Pairs
+  (values SIZE4/8/12/16/20): power generators → energy use of "active" receivers (`IsActiveUser`: builders, silos,
+  upgradable structures; T1 .0625/.03125/.0208/.01563/.0025, T2 and hydrocarbon .125, T3 .1875/.1875/.1875/.1562/.05)
+  or of upkeep users (T1 .0625/.03125/.0208/.01563/.0125, T2 .125, T3 .1875); mass extractors and fabricators → mass
+  use of active receivers (T1 mex .1/.05/.0333/.075/.075, T2 .15/.075/.05/.1/.1, T3 .2/.1/.0667/.125/.125, T2 fab =
+  FA's T1MassFab .025/.0125/.008333/.0125/.0075, T3 fab .2/.2/.125/.2/.0375); mass storage → mass production of
+  extractors and fabricators (.125/.0625/.03/.03125/.025); energy storage → energy production of power generators
+  (.25/.125/.083334/.0625/.05). EconomySystem scales the receiver's energy / mass requests by `1 - AdjEnergyUse` /
+  `1 - AdjMassUse` (snapshot `UnitView.AdjMassUse` beside the others). FA's weapon buffs (energy per shot, rate of
+  fire) are not modelled. Recompute
   only on change: candidate list rebuilt when `OccupancyGrid.Version` changes, a hash of (index, gen, bp, army, active,
   complete) decides a full recompute (build complete, death, capture, upgrade swap). The per-world state is a pure cache.
 - **Pause** (`SetPausedCommand` → `PauseSystem`, `UnitFlags.Paused`): factories, engineers/ACU (incl. enhancements),
@@ -58,7 +69,10 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
   also used by the sandbox "give") and emits `EffectKind.Captured`. Targets: complete, visible enemy non-commanders.
 - **Wrecks/props** (`World/PropStore`, `SimWorld.Props`): complete units leave a wreck worth
   `BuildCostMass × WreckMassFraction` (unfinished or reclaimed units leave none). Reclaim speed = 2 mass/s per point
-  of BuildRate; reclaimed resources arrive as income next tick (`Econ[i].ReclaimMass/Energy`). New structures absorb
+  of BuildRate; reclaimed resources arrive as income next tick (`Econ[i].ReclaimMass/Energy`). Reclaiming a unit
+  (`ExecReclaim`) drains its health at `rate × UnitReclaimSpeed / BuildTime` and returns `BuildCostMass` and
+  `BuildCostEnergy × UnitReclaimEnergyFraction` (= 1: Recoil refunds the whole cost pack; FA's own ratio unverified)
+  times the drained fraction. New structures absorb
   props under their footprint. The client sees them as `SimSnapshot.Props` (`PropView`); to reclaim one, send
   `Order.ReclaimAt(UnitHandle.None, pos)`.
 

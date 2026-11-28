@@ -60,7 +60,7 @@ Files and top-level types of this area: [index/testing.txt](index/testing.txt) (
 
 ## Fuzz player (`FuzzPlayer.cs`, `FuzzPlayer.Commands.cs`)
 `new FuzzPlayer(army, seed, mode)`; `Next(w)` returns one command (or null), `Generate(w, n, list)` appends n. Only
-`DetRandom`, so a seed gives the same commands. Kinds 0..30 = the 31 command records (`KindNames`), weighted per mode:
+`DetRandom`, so a seed gives the same commands. Kinds 0..31 = the 32 command records (`KindNames`), weighted per mode:
 `Plausible` (own units, legal targets and blueprints, points on the map: a long game that keeps playing), `Invalid`
 (armies -1 / out of range, enemy / dead / stale (generation +-1) / free-slot / out-of-range / negative handles, empty
 or 200-long handle arrays, points NaN / Inf / off the map / 1e30, any order type for any unit (a teleport without a

@@ -1,0 +1,34 @@
+# Ten T3 engineers Guard (assist) a UEF nuke silo: their build power (10 x 30) adds to the silo's own 1500 (FA
+# ueb2305 Economy.BuildRate), so the first missile is stocked in 180 / (1 + 300 / 1500) = 150 s, not 180 s (M1,
+# SiloSystem stockpile by build power). The same base shows the other economy rules of M1: a mass fabricator beside
+# the land factory cuts the factory's mass use, a mass storage beside the fabricator raises its production (FA
+# adjacency table), and an engineer that reclaims a tank gets its energy back as well as its mass.
+name: silo_assist_nuke
+description: engineers assisting a nuke silo stock the missile early; mass adjacency pairs; energy from a reclaimed unit
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 70,70,90
+shot: 1400
+
+at 0: money army1 on
+at 0: spawn uef:nuke_silo 1 army1 at 60,60
+at 0: spawn uef:engineer_t3 10 army1 at 70,60
+at 0: spawn uef:land_factory_t1 1 army1 at 100,100
+at 0: spawn uef:mass_fab_t2 1 army1 at 104,100
+at 0: spawn uef:mass_storage 1 army1 at 106,100
+at 0: spawn uef:tank_t1 1 army1 at 80,84
+at 0: spawn uef:engineer_t1 1 army1 at 84,84
+at 2: order army1 sel=engineer_t3 guard army1/nuke_silo
+at 2: order army1 sel=engineer_t1 reclaim army1/tank_t1
+
+expect coverage SiloAssisted
+expect coverage AdjacencyMassUse
+expect coverage AdjacencyFabricatorBonus
+expect coverage ReclaimedUnitEnergy
+expect by 300: dead army1 tank_t1
+# unassisted the missile would arrive at tick 1801; assisted at about 1500 plus the engineers' walk
+expect at 1400: coverage SiloMissileBuilt == 0
+expect by 1560: coverage SiloMissileBuilt
+expect invariants

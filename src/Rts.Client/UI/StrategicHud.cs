@@ -38,7 +38,7 @@ public sealed class StrategicHud
         {
             foreach (var l in snap.Launches)
             {
-                if (l.Serial <= _lastSerial) continue;
+                if (l.Serial <= _lastSerial || l.Kind != SiloKind.Strategic) continue;
                 _banner = 0;
                 _bannerOwn = !_ctx.IsEnemy(l.Army);
                 if (!float.IsNaN(l.Target.X)) _markers.Add((l.Target, 0));

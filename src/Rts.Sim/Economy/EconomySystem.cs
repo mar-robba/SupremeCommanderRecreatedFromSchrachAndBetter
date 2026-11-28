@@ -120,7 +120,7 @@ public static class EconomySystem
             e.MassProduction = prodMass; // upkeep-dependent production is added in pass 2
             e.EnergyProduction = prodEnergy;
 
-            float reqM = e.MassRequest;
+            float reqM = e.MassRequest * (1f - e.AdjMassUse); // adjacency: mexes / fabricators cut mass use
             float reqE = e.EnergyRequest * (1f - e.AdjEnergyUse) + upkeep; // adjacency: pgens cut energy use
             sum.DemandMass += reqM;
             sum.DemandEnergy += reqE;

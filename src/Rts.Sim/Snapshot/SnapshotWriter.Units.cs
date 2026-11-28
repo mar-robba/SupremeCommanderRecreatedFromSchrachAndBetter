@@ -45,6 +45,7 @@ public static partial class SnapshotWriter
             v.AdjMassProd = econ.AdjMassProd;
             v.AdjEnergyProd = econ.AdjEnergyProd;
             v.AdjEnergyUse = econ.AdjEnergyUse;
+            v.AdjMassUse = econ.AdjMassUse;
             ref readonly var bs = ref u.Builder[i];
             v.WorkMode = bs.Mode;
             v.CaptureFrac = Systems.CaptureSystem.Progress(w, i); // an enemy is capturing this unit
@@ -60,6 +61,8 @@ public static partial class SnapshotWriter
                 v.WorkProgress = u.Upgrade[building.Index].Fraction; // engineer assisting an upgrade
             else if (bs.Mode == BuilderMode.Capture && u.IsActive(building))
                 v.WorkProgress = Systems.CaptureSystem.Progress(w, building.Index); // captor: the target's capture progress
+            else if (bs.Mode == BuilderMode.Stockpile && u.IsActive(building))
+                v.WorkProgress = Strategic.SiloSystem.Progress(w, building.Index); // engineer assisting a silo: its missile progress
 
             WriteOrders(w, s, ref v, i, view, viewArmy);
             WriteFactoryQueue(w, s, ref v, i, view, viewArmy);

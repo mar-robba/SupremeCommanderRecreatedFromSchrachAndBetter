@@ -92,12 +92,11 @@ public static class MissileSystem
         s.Elapsed[p] = 0;
         s.Apex[p] = apex;
         CombatFx.Add(w, EffectKind.MissileLaunch, start, strategic ? 3f : 1.2f, army, bp.Index, sb.WeaponIndex);
-        if (strategic)
-        {
-            s.LaunchSerial++;
-            s.Launches.Add(new LaunchRecord { Serial = s.LaunchSerial, Tick = w.Tick, Army = army, Kind = sb.Kind, From = from, Target = target });
-            if (s.Launches.Count > StrategicState.MaxLaunchRecords) s.Launches.RemoveAt(0);
-        }
+        // Every launch (tactical and strategic) is recorded with its kind (M1): the snapshot sends strategic ones to
+        // everybody, tactical ones to the launcher's team and to whoever sees the launch site.
+        s.LaunchSerial++;
+        s.Launches.Add(new LaunchRecord { Serial = s.LaunchSerial, Tick = w.Tick, Army = army, Kind = sb.Kind, From = from, Target = target });
+        if (s.Launches.Count > StrategicState.MaxLaunchRecords) s.Launches.RemoveAt(0);
         return p;
     }
 

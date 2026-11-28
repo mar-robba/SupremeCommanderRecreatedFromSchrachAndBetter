@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Sim.Core;
+using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Strategic;
 using Rts.Sim.World;
@@ -416,6 +417,38 @@ public class StrategicTests
         Assert.True(float.IsNaN(enemy.Launches[0].Target.X), "enemy launch target hidden");
         Assert.Equal(new Vector2(200, 200), own.Launches[0].Target);
         Assert.Equal(1, enemy.LaunchSerial);
+        Assert.Equal(SiloKind.Strategic, enemy.Launches[0].Kind);
+        Assert.Equal(SiloKind.Strategic, own.Launches[0].Kind);
+    }
+
+    /// <summary>(M1) Launches carry their kind: a tactical launch reaches the launcher's team with site and target, an
+    /// enemy only while it sees the launch site (site only), never as a global warning.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TacticalLaunchCarriesItsKindAndIsSeenOnlyAtTheSite(bool enemyWatches)
+    {
+        var sim = BigFlat();
+        Power(sim, 0, 200);
+        var silo = CombatWorld.Spawn(sim, "uef_t2_tactical_missile_launcher", 0, 30, 30);
+        CombatWorld.Spawn(sim, "uef_t1_mass_storage", 1, 200, 200);
+        if (enemyWatches) CombatWorld.Spawn(sim, "uef_t1_radar", 1, 36, 30);
+        for (int t = 0; t < 20; t++) sim.Step();
+        SiloSystem.SetStock(sim.World, silo.Index, 1);
+        sim.Step([new IssueOrderCommand(0, [silo], Order.LaunchAt(new Vector2(120, 30)), false)]);
+        var own = new Snapshot.SimSnapshot();
+        var enemy = new Snapshot.SimSnapshot();
+        sim.WriteSnapshot(own, 0);
+        sim.WriteSnapshot(enemy, 1);
+        Assert.Single(own.Launches);
+        Assert.Equal(SiloKind.Tactical, own.Launches[0].Kind);
+        Assert.False(float.IsNaN(own.Launches[0].Target.X), "own tactical target known");
+        Assert.Equal(1, enemy.LaunchSerial);
+        if (!enemyWatches) { Assert.Empty(enemy.Launches); return; }
+        Assert.Single(enemy.Launches);
+        Assert.Equal(SiloKind.Tactical, enemy.Launches[0].Kind);
+        Assert.False(float.IsNaN(enemy.Launches[0].From.X), "seen launch site");
+        Assert.True(float.IsNaN(enemy.Launches[0].Target.X), "enemy tactical target hidden");
     }
 
     [Fact]

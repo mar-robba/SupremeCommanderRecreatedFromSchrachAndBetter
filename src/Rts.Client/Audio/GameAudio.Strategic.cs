@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -79,7 +80,10 @@ public sealed partial class GameAudio
     {
         if (_lastLaunchSerial == int.MinValue) { _lastLaunchSerial = cur.LaunchSerial; return; }
         if (cur.LaunchSerial <= _lastLaunchSerial) return;
+        bool strategic = false;
+        foreach (var l in cur.Launches) strategic |= l.Serial > _lastLaunchSerial && l.Kind == SiloKind.Strategic;
         _lastLaunchSerial = cur.LaunchSerial;
+        if (!strategic) return;
         double now = Raylib.GetTime();
         if (now - _lastLaunchAlert < 2.0) return;
         _lastLaunchAlert = now;

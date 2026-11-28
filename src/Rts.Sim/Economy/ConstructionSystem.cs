@@ -30,6 +30,10 @@ public static class ConstructionSystem
     public const float RepairCostFraction = 0.5f;
     /// <summary>Reclaiming a living unit drains its health at this multiple of build speed (BuildRate/BuildTime).</summary>
     public const float UnitReclaimSpeed = 1f;
+    /// <summary>(M1) Share of a reclaimed unit's energy cost given back, with the same drained fraction as its mass
+    /// (Recoil Unit.cpp: the whole cost pack × drained fraction × reclaimUnitEfficiency, BAR = 1; FA's engine ratio: verify).
+    /// 0 = mass only.</summary>
+    public const float UnitReclaimEnergyFraction = 1f;
     /// <summary>Prop reclaim speed: mass (and energy) per second per point of BuildRate.</summary>
     public const float PropReclaimMassPerRate = 2f;
     public const float PropReclaimEnergyPerRate = 20f;
@@ -114,6 +118,10 @@ public static class ConstructionSystem
             else if (b.Mode == BuilderMode.Capture)
             {
                 CaptureSystem.AddProgress(w, i, t, delta);
+            }
+            else if (b.Mode == BuilderMode.Stockpile)
+            {
+                Strategic.SiloSystem.AddAssistProgress(w, t, delta);
             }
             else if (!u.IsComplete(t))
             {
@@ -313,6 +321,9 @@ public static class ConstructionSystem
             float hp = MathF.Min(u.Health[t], rate * UnitReclaimSpeed / tbp.Economy.BuildTime * dt * maxHp);
             u.Health[t] -= hp;
             e.ReclaimMass += tbp.Economy.BuildCostMass * (hp / maxHp) / dt;
+            float reclaimEnergy = tbp.Economy.BuildCostEnergy * UnitReclaimEnergyFraction * (hp / maxHp) / dt;
+            e.ReclaimEnergy += reclaimEnergy;
+            if (reclaimEnergy > 0) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ReclaimedUnitEnergy);
             SetReclaiming(w, i, o.Target, rate);
             if (u.Health[t] <= 1e-3f)
             {
@@ -422,6 +433,10 @@ public static class ConstructionSystem
             if (!paused) { work = g; mode = BuilderMode.Upgrade; } // assist an in-place upgrade (factory production is paused meanwhile)
         }
         else if (paused) { } // nothing to assist (repair below)
+        else if (Strategic.SiloSystem.CanAssist(w, t))
+        {
+            work = g; mode = BuilderMode.Stockpile; // a missile silo building its stockpile (SiloBlueprint.BuildRate > 0)
+        }
         else if (tbp.Has(UnitCategory.Factory) && u.IsActive(u.Factory[t].Current) && !u.IsComplete(u.Factory[t].Current.Index))
         {
             work = u.Factory[t].Current; mode = BuilderMode.Assist; // the unit is inside the factory: range to the factory
@@ -462,6 +477,7 @@ public static class ConstructionSystem
         int t = target.Index;
         if (mode == BuilderMode.Upgrade) { UpgradeSystem.RequestWork(w, i, t, ref b); return; }
         if (mode == BuilderMode.Capture) { CaptureSystem.RequestWork(w, i, t, ref b); return; }
+        if (mode == BuilderMode.Stockpile) { Strategic.SiloSystem.RequestAssistWork(w, i, t, ref b); return; }
         var tbp = w.BpOf(t);
         float step = w.BpOf(i).Economy.BuildRate / tbp.Economy.BuildTime * SimWorld.Dt;
         ref var tb = ref u.Builder[t];
