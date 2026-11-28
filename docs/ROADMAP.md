@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-25 20:40 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 20:15 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -82,6 +82,20 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-28 20:15, orchestrator session 6e41e31b on Opus 5.5, `~/.claude`; the owner: "continua"; a fresh
+window, 0.7 $ used at 19:58 by this session). **Running since 20:12** (pair V3 ∥ M1, `rules-wave14.md` pair paragraph
+updated; watcher `agent_ctx.py --watch 170000` in the background):
+- **(V3) agent 4**: prompt `.claude/prompts/14-V3-agent4-sent.md` (tag `w14v3-6e41-r4`), no isolation, worktree
+  `.claude/worktrees/agent-afb4fe719401c03bb` (WIP 1798bca at start). First the AO bake budget, then the c_rocket sheet,
+  steps 5-6. If it CHECKPOINTs: agent 5 with the same prompt, tag `-r5`.
+- **(M1) agent 1**: prompt `.claude/prompts/14-M1-sent.md` (tag `w14m1-6e41-r1`), `isolation: "worktree"` (path in
+  `git worktree list`). M1 re-baselines the reference values once (its report gives the new ones).
+- Done in this session: **(E1) closed** (8efb8c9: HISTORY report, three LESSONS entries, fragmentation row, `righe` 463,
+  ROADMAP2 row, follow-ups into track E / V14; worktree and branch removed). E1's merge gate on main had one red line:
+  E13's 40-minute seek timing test (319 ms against 300, under load); alone on a quiet machine 229 ms, green.
+- Next: merge whichever finishes first (V3 and M1 share no file but CLAUDE.md / DEV_GUIDE rows); then M3 (brief
+  `14-M3.md`, after M1: both re-baseline) beside a client agent; fill `<REF>` with main's values after M1.
 
 **ON RESUME** (2026-11-25 20:40, orchestrator session d3d4e519; the owner: "finisci con questi due agenti e poi chiudi
 la sessione"; window at 99 %, 46.9 $ at 20:39). **Nothing is running** except possibly the merge gate below.
