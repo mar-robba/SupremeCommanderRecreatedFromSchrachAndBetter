@@ -46,6 +46,7 @@
     "MaxStorage": 4,
     "MissileCostMass": 60,
     "MissileCostEnergy": 900,
+    "BuildRate": 80,
     "MissileBuildTime": 15
   },
   "Visual": {

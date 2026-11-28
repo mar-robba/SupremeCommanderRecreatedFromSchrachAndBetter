@@ -86,6 +86,7 @@
     "MaxStorage": 1,
     "MissileCostMass": 6000,
     "MissileCostEnergy": 180000,
+    "BuildRate": 1080,
     "MissileBuildTime": 180,
     "OuterDamage": 3000,
     "OuterRadius": 38

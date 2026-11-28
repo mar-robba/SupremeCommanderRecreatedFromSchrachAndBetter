@@ -75,6 +75,7 @@ public static class GraphicsSettings
         CameraSettings.ZoomSpeed = Math.Clamp(s.ZoomSpeed, 0.5f, 2f);
         TerrainRenderer.StrataLevel = Rendering.Materials.TerrainStrataRules.PresetLevel(s.PostFxQuality, PostFx.SpecCli); // (V2) CLI --strata wins
         UnitRenderer.MaterialsPreset = Rendering.Materials.UnitMaterials.PresetOn(s.PostFxQuality, PostFx.SpecCli); // (V3) CLI --materials wins
+        UnitRenderer.AnimPreset = UnitRenderer.AnimPresetOn(s.PostFxQuality, PostFx.SpecCli); // (V5) CLI --anim wins
         TerrainRenderer.SelfShadows = s.TerrainShadows; // (9b-2) CLI --terrain-shadows / --unit-lod win (…Cli fields)
         UnitRenderer.LodEnabled = s.UnitLod;
         SelectionRangeOverlay.Enabled = s.RangeRings; // (10b-2)
