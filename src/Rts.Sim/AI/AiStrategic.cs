@@ -9,7 +9,8 @@ namespace Rts.Sim.AI;
 
 /// <summary>
 /// Missile launchers of a brain (military think): tactical launchers fire at the most valuable known enemy structure
-/// in range (defenses and economy first, TMD-covered ones last); strategic launchers fire at the known cluster with
+/// in range (defenses and economy first, TMD-covered ones last), else at a costly slow enemy surface unit it sees in
+/// range; strategic launchers fire at the known cluster with
 /// the most mass inside the blast (plus an exposed enemy commander), skipping targets a known anti-nuke covers.
 /// Fog-fair: targets come from the perception's known structures (ghosts) and last seen commander positions.
 /// Silos stockpile by themselves; anti-nukes and TMD defend automatically.
@@ -37,9 +38,7 @@ public sealed class AiStrategic
             var q = u.Orders[s];
             if (!q.IsEmpty && q.Current.Type == OrderType.Launch) continue;
             bool nuke = bp.Silo!.Kind == SiloKind.Strategic;
-            bool found = nuke ? NukeTarget(s, bp, out var target) : TacticalTarget(s, bp, out target);
-            if (w.Tick % 600 < 50) System.Console.Error.WriteLine($"DBG t={w.Tick} army={_b.Army} silo={s} bp={bp.Id} stock={ss.StockOf(w, s)} found={found} known={_b.Perception.Structures.Count}");
-            if (!found)
+            if (!(nuke ? NukeTarget(s, bp, out var target) : TacticalTarget(s, bp, out target)))
             {
                 info.HoldUntil = w.Tick + 50;
                 continue;
@@ -94,8 +93,26 @@ public sealed class AiStrategic
             best = val;
             target = k.Pos;
         }
-        return best >= 60f;
+        if (best >= 60f) return true;
+        // No structure in range (a TML at the back of a big base, the enemy's outposts just beyond 256): a valuable,
+        // slow enemy surface unit the army identifies now (destroyers and bigger ships, T3 land units, SCUs, experimentals).
+        best = 0;
+        foreach (int e in _b.View.EnemyMobile)
+        {
+            var eb = w.BpOf(e);
+            if (eb.Movement.Layer is MotionLayer.Air or MotionLayer.Sub or MotionLayer.Orbital || eb.Movement.MaxSpeed > SlowTargetSpeed) continue;
+            if (!_b.Perception.IsIdentified(e) || !SiloSystem.InRange(bp, from, w.Units.Pos[e])) continue;
+            float val = eb.Economy.BuildCostMass;
+            if (val < MinUnitTargetMass || val <= best) continue;
+            if (DefensesNear(w.Units.Pos[e], 32f, antiNuke: false) > 0) continue;
+            best = val;
+            target = w.Units.Pos[e];
+        }
+        return best > 0;
     }
+
+    /// <summary>Fallback TML targets: enemy surface units at least this costly (mass) and at most this fast.</summary>
+    private const float MinUnitTargetMass = 250f, SlowTargetSpeed = 4.8f;
 
     private bool NukeTarget(int silo, UnitBlueprint bp, out Vector2 target)
     {
