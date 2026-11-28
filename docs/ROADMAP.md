@@ -26,12 +26,12 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6); (V2) terrain strata ✅ 2026-11-25 (cfd7c3b); (E12) desync tooling + cross-OS proof ✅ 2026-11-25 (a374adf) |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6); (V2) terrain strata ✅ 2026-11-25 (cfd7c3b); (E12) desync tooling + cross-OS proof ✅ 2026-11-25 (a374adf); (E1) scale probe + 2048 / 4096 maps ✅ 2026-11-25 (5f86252) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-25 20:10 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-25 20:40 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -82,6 +82,42 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-25 20:40, orchestrator session d3d4e519; the owner: "finisci con questi due agenti e poi chiudi
+la sessione"; window at 99 %, 46.9 $ at 20:39). **Nothing is running** except possibly the merge gate below.
+1. **(E1) merged 20:37 (5f86252)**, branch `worktree-agent-a45edc71dea4bbc29` (final 5364163, worktree
+   `.claude/worktrees/agent-a45edc71dea4bbc29`, report `<worktree>/.claude/agent-report.md`). `arch.py review` clean.
+   **Merge gate on main started 20:37**: `.claude/test-runs/merge-e1.log` — read its summary (green = 14 pass,
+   reference values unchanged, tests 790 sim + 450 client + 51 net); if incomplete, run
+   `bash tools/agents/merge-check.sh .claude/test-runs/merge-e1.log` again. **Step 7 left**: HISTORY "Wave 14"
+   `(E1) Scale probe and 2048 / 4096 maps — report (merged 2026-11-25, 5f86252)` from the report (agent 1 20:10-20:22,
+   72 calls, CHECKPOINT 152k; agent 2 20:22-20:37, 102 calls, 157k; beside V3 agents 2-3); LESSONS 2026-11-25 three
+   entries: the first save of a 4096 game takes 27 s (E13's lazy Brotli q9 over float heights, sized for ≤ 1024:
+   open, E2 / E16), the snapshot copies every prop every tick (7.8 of 11.9 MB at 4096: open, E4), the probe read its
+   per-tick figure after the walk / save (fixed bf0cb24); WORKFLOW fragmentation row; `righe` 463 in `purposes.json`
+   + `ledger.py update`; ROADMAP2 wave 14 E1 row ✅ and the waves table; follow-ups into track E / V: deposits per
+   player capped above 1024 (`MapBuilder.Deposits.cs:59-61`, needs a size > 1024 guard), client load 19 s / 4.5 GB at
+   4096 (V14), the setup preview takes seconds at 2048 / 4096; the 4096 probe needs `DOTNET_GCHeapHardLimit=0x160000000`
+   (peak 5.3 GB), alone. Then `git worktree remove` + `git branch -d`.
+2. **(V3) agent 4**: prompt ready `.claude/prompts/14-V3-agent4.md` (fill the tag `w14v3-<SESSION>-r4`, save as
+   `-agent4-sent.md`), NO isolation, worktree `.claude/worktrees/agent-afb4fe719401c03bb` (WIP 1798bca, clean).
+   Agents 2 (20:10-20:20, CHECKPOINT 155k: step 2b) and 3 (20:20-20:33, CHECKPOINT 156k: steps 3-4 in code) done.
+   First for agent 4: the AO bake is over budget (349 models 5050 ms vs 759 ms, ≤ 2 ms per model asked), the AO /
+   PBR look never looked at (`screenshots/c_rocket_sheet.png`), then steps 5-6.
+3. Then M1 (brief `14-M1.md`, re-baselines the hashes) and M3 (brief `14-M3.md` written 20:15, purpose registered;
+   also re-baselines: after M1, never beside it); fill `<REF>` with main's values; update `rules-wave14.md`'s pair
+   paragraph (now V3 ∥ E1) to the next pair.
+
+**ON RESUME** (2026-11-25 20:15, orchestrator session d3d4e519 on Opus 5.5, `~/.claude`; the owner: "continua e ignora la
+regola del 10 % per questa sessione, concludi quando te lo dico io"). The 10 % margin is **off for this session only**
+(window from 18:40 at 30.8 $ at 20:08). **Running since 20:12** (pair V3 ∥ E1, `rules-wave14.md` pair paragraph updated):
+- **(V3) agent 2**: prompt `.claude/prompts/14-V3-agent2-sent.md` (tag `w14v3-4b39-r2`, notes updated: E12 merged, E1
+  beside it, tests 789/450/51), NO isolation, worktree `.claude/worktrees/agent-afb4fe719401c03bb`; ledger-tagged.
+- **(E1) agent 1**: prompt `.claude/prompts/14-E1-sent.md` (tag `w14e1-d3d4-r1`, `<REF>` = main after E12), own worktree
+  (`isolation: "worktree"`, path in its first commits / `git worktree list`); ledger-tagged.
+- Watcher `agent_ctx.py --watch 175000` in the background. If an agent CHECKPOINTs: `-agent<N+1>-sent.md` as the
+  20:05 block says. If the usage window ends under them, their WIP commits and `.claude/handoff.md` carry on.
+  Next after these: M1 after E1's merge (re-baselines the hashes), M3 beside a client agent.
 
 **ON RESUME** (2026-11-25 20:05, orchestrator session f0ee5e35 on Opus 5.5, `~/.claude`; the owner: "continua").
 **Nothing is running.** Window 18:40-23:40 at **30.0 $ at 20:00**: no agent before the reset. Done in this session:

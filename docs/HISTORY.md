@@ -2483,6 +2483,56 @@ seek timing test red under load 37 from V3 beside it; green alone and on the re-
 coverage gate all 61 required keys. `arch.py review`: 19 areas, each with docs changed or an `Arch:` line (the vector
 maths rewrite).
 
+### (E1) Scale probe and 2048 / 4096 maps — report (merged 2026-11-25, 5f86252)
+Two agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k), 463 lines added in src / tests / tools (437 of
+them `ScaleProbe.cs`): agent 1 (20:10-20:22, 72 calls) the probe and the size lists, CHECKPOINT at 152k; agent 2
+(20:22-20:37, 102 calls, 157k) the 2048 map test, the measured table at 1024 / 2048 / 4096, the docs and the finish.
+Beside V3 agents 2-3 (pair V3 ∥ E1), orchestrator session d3d4e519.
+
+**What works.** `Rts.Bench -- scale <mapSize> [players=8] [unitsPerArmy=600] [ticks=300] [threads] [seed]`
+(`ScaleProbe.cs`, `MemWalker`) prints bytes per structure (all / saved), the setup stages, the first tick, tick avg /
+p95 / max, snapshot bytes and write time per tick, save / load and the map-file size, with one progress line per step
+(an out-of-memory names its step). 2048 ("40 km · 2048") and 4096 ("81 km · 4096") are in `GameConfig.MapSizes` and in
+both size buttons (all five fit). The generator, `MapChecks`, map files (8..8192), the net lobby (128..4096) and
+`--map` already took these sizes, so nothing else needed lifting. Try it: `dotnet run -c Release --project
+tools/Rts.Bench -- scale 2048 8 2000`; 4096 alone (peak 5.3 GB); in the client `--map 4096 --demo`.
+
+| Measured, 8 armies × 2,000 units, Plains seed 42 | 1024 | 2048 | 4096 |
+|---|---|---|---|
+| sim state walked | 82 MB | 208 MB | 709 MB |
+| save raw / file | 57 / 4.4 MB | 136 / 11 MB | 453 / 36 MB |
+| first save encode (embedded map, Brotli q9) | 0.5 s | 3.7 s | 27 s |
+| tick avg (16k units) | 4.5 ms | 5.0 ms | 8.5 ms |
+| snapshot per tick | 1.06 MB | 3.2 MB | 11.9 MB |
+| generator | 0.21 s | 0.65 s | 1.8 s |
+| client first frame / RSS (Debug) | — | 5.5 s / 1.4 GB | 19 s / 4.5 GB |
+
+The whole table, structure by structure, is in `docs/roadmap2/track-E-engine.md` "Scale against the original"
+(estimate and measurement side by side). 2048 is playable as measured; both client sizes run at about 60 fps.
+
+**Tests:** sim 789 → 790 (`MapGeneratorTests.HugeMapGeneratesAndPassesTheChecks`, slow tier: Plains 2048, 8 players,
+no `MapChecks` problem); `mapexport --scan 2048 8 plains 1 5`: 5 / 5 pass; client 450, net 51. **Shared files:**
+CLAUDE.md (one `scale` line, the `--map` list), one DEV_GUIDE reference row, one case line in `Rts.Bench/Program.cs`,
+the usage comment of the client's `Program.cs`. **Numbers:** bench `2000 300` 1.87 → 1.84-2.07 ms/tick (noise: only a
+comment changed in the sim), hashes unchanged. No sim mechanic, so no coverage key and no scenario.
+
+**Follow-ups** (written into track E / V): the first save of a 4096 game takes 27 s (E2 / E16); the snapshot is
+11.9 MB per tick at 4096, 7.8 MB of it props (E4); deposits per player stop growing above 1024
+(`MapBuilder.Deposits.cs:59-61`, needs a size > 1024 guard: E16); the client's load time and memory at 4096 and the
+setup preview that takes seconds at 2048 / 4096 (V14); the 4096 probe needs about 5.3 GB, run alone
+(`DOTNET_GCHeapHardLimit=0x160000000` if the GC caps it lower). **Design errors found:** (1) open: a save embeds the
+map, encoded lazily at the first save with Brotli q9 over exact float heights (E13's design, sized for ≤ 1024): 27 s
+at 4096; (2) open: the snapshot copies every prop every tick (E4); (3) the probe read its per-tick snapshot figure
+after the walk / save (14 MB shown, 116 KB real) → fixed in bf0cb24. **Handoff review** (agent 2): agent 1's note was
+accurate (size limits with file:line, the probe plan) and spared the reading phase; it lacked the RAM 4096 needs.
+
+**Merge checks:** in the worktree `check.py merge` 13 pass (arch review red only for a missing `Arch:` line, added
+by the final commit 5364163). On main (orchestrator, 5f86252): `merge-check.sh` 13 pass, 1 fail in 3:16; the fail was
+E13's 40-minute seek timing test (319 ms against 300, under the load of V3 agent 3 beside it, as in E12's gate),
+green alone on a quiet machine on 2026-11-28 (229 ms); 790 sim + 450 client + 51 net tests; AI match "WINNER: Player (Hard)
+after 16:01", hash 61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage
+gate all 61 required keys. `arch.py review`: every changed area has docs or an `Arch:` line.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

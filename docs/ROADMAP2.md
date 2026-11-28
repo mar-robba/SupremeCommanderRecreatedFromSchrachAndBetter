@@ -112,7 +112,7 @@ The owner sees: glowing fire and lasers, a designed HUD with faction colours, an
 |---|---|---|---|---|
 | E13 Durable saves, instant seek ✅ 2026-11-18 (68dceb6) | M | S | Saves embed their terrain and survive generator changes; replay seek back ≤ 0.3 s, play at 64×; the migration report shown on load | — |
 | E12 Desync tooling, cross-OS proof ✅ 2026-11-25 (a374adf) | S | S | A desync names the system and the first differing field; the Windows golden run; an 8-player one-hour soak | — |
-| E1 Scale probe, 2048 maps | S | S | `Rts.Bench -- scale`: memory and time per structure at 1024 / 2048 / 4096; generator, map files and setup accept 2048 and 4096 | — |
+| E1 Scale probe, 2048 maps ✅ 2026-11-25 (5f86252) | S | S | `Rts.Bench -- scale`: memory and time per structure at 1024 / 2048 / 4096; generator, map files and setup accept 2048 and 4096 | — |
 | M1 Economy rules completion | M | S | Assisting a silo speeds it up, the full adjacency table, energy from reclaimed units; launches carry their kind | A1 |
 | M3 Wrecks, volatile deaths, crashes | M | S | Power plants explode in chains, falling aircraft hurt what they hit, wrecks have health and give cover, rebuilding on a wreck refunds it | A1 |
 | V2 Terrain strata ✅ 2026-11-25 (cfd7c3b) | M | C | Generated texture arrays for grass, dirt, rock, sand, snow, ash with relief; cliffs without stripes; a sun per map | V1 |

@@ -16,7 +16,7 @@ Files and top-level types of this area: [index/tools.txt](index/tools.txt) (gene
 
 ## Dispatch (`Program.cs`)
 The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `duelmatrix`, `mapexport`, `mp`,
-`ai` / `aipassive`, `coverage`, `fuzz`, `scenario`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
+`ai` / `aipassive`, `coverage`, `fuzz`, `scenario`, `scale`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
 `PAR_SPIN` (worker spin time), `PAR_TASKS=1` (the `Parallel.For` path instead of the pool).
 
 ## Benchmark (`Program.cs`, `StageStats.cs`, `ParBench.cs`)
@@ -113,6 +113,25 @@ bounded output, e.g. `sim.World.Units.Pos[2].X: 58.94 vs 58.79`); exit 0 identic
 (`Rts.Sim/Testing/CrossOsCheck.cs`, multiplayer.md "Float determinism across machines"). `savebench ...` records an AI match (optionally with a big spawned
 army), measures save / load (cold and warm), file sizes and the recording cost per tick, and writes the replay and
 save so `replay` can verify them. Formats: [persistence.md](persistence.md).
+
+## Scale probe (`ScaleProbe.cs`)
+`scale <mapSize> [players=8] [unitsPerArmy=600] [ticks=300] [threads] [seed=42]` (E1) prints what one game of a map
+size costs, as markdown tables (track E's scale table, DEV_GUIDE "Reference numbers"). It generates a Plains map,
+times the setup stages on a throwaway world (new `SimWorld`, `MapProps.SpawnInto`, `Paths.EnsureGrids`: cold JIT),
+then sets up the real game with `GameSetup.CreateSkirmish` on that terrain (warm, no second generation), spawns
+N units per army by faction roles and attack-moves each army to the opposite start, runs the ticks with the
+client's snapshot of army 0 after each, then saves, encodes, decodes and compares the hash (exit 1 if it differs).
+- **Bytes per structure**: `MemWalker` walks the object graph from one root per structure in a fixed order (first
+  reach wins; `BlueprintDb` is a barrier, delegates and reflection objects are skipped): arrays exactly
+  (24 + length × element size), other objects 16 B + their fields. A second walk skips `[NoSave]` fields = the saved
+  part. Rows: terrain, occupancy, spatial grid, each `NavGrid` and built `NavGraph`, the path occupancy snapshot,
+  the goal-field cache, intel per team, props, unit and projectile stores, per-world tables, the rest; `GC.GetTotalMemory`
+  deltas and the peak working set only as a cross-check.
+- **Per tick**: snapshot bytes (each `SimSnapshot` array × its `...Count` field, else its length), snapshot write
+  ms and KB allocated per call, tick avg / p95 / max, first tick and stage stats (`StageStats`; its KB/tick is taken
+  right after the loop), one region graph built mid-game.
+- **Save**: `SaveGame.Capture` (sim thread) / `Encode` / `Decode`, cold and warm, raw and file size; the map file size
+  and encode time (`MapFile`).
 
 ## Map export (`MapExport.cs`)
 `mapexport`: writes generated maps as map files (`MapFile`), checked against the generator's guarantees
