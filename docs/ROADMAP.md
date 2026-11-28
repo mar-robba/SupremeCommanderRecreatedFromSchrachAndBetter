@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 23:55 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 23:45 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -61,7 +61,7 @@ blueprint renames, migration report, replay checkpoint ring, `--replay-speed` up
 detail layers, baked AO, PBR-lite with sky light, `--materials`); **(M1) economy rules merged 2026-11-28 22:16** (3decd3c; silo
 assist by build power, FA adjacency table, reclaim energy, launch kind; reference values unchanged); **(M3) wrecks, volatile deaths and crashes merged 2026-11-28 23:29** (2ec1484; death weapons
 from data with chains, air crash impacts, wreck health and cover, rebuild credit; **re-baselined** the reference values
-below). **Wave 14 is complete** (closed 23:55: nightly 20 pass / 0 fail recorded, contact sheet
+below). **Wave 14 is complete** (closed 23:43: nightly 20 pass / 0 fail recorded, contact sheet
 `screenshots/wave14_sheet.png`; HISTORY "Closing of wave 14").
 Wave 15: **(V5) unit parts and animation merged 2026-11-28 22:30** (4102244; part rigs by family, walking legs
 with ground IK, barrel pitch and recoil, rotors, tread scroll, factory arms, mex pistons, `--anim`).
@@ -95,7 +95,7 @@ of the system as it is.
 **ON RESUME** (2026-11-28 23:35, orchestrator session 81fbe9e0). **(M3) merged 23:29 (2ec1484)** after four agent runs
 (22:37-23:29, 14.7 $, 1,099 lines): HISTORY report, two LESSONS entries, fragmentation row, `righe` 1099, ROADMAP2 ✅,
 the new reference values above (a305296). Merge gate on main 14 pass in 3:39; screenshot `merge-m3-pgen-chain.png`
-looked at; worktree and branch removed; report copy `.claude/prompts/14-M3-report.md`. **Wave 14 closed (23:55):**
+looked at; worktree and branch removed; report copy `.claude/prompts/14-M3-report.md`. **Wave 14 closed (23:43):**
 nightly 20 pass / 0 fail recorded, contact sheet `screenshots/wave14_sheet.png` (one follow-up for V13: the desert
 cracked-mud stratum reads as tiles, HISTORY "Closing of wave 14"). The 03:47 CronCreate job was cancelled. **Nothing
 is running.** Next, when the owner says so: wave 15 needs its briefs (ROADMAP2 "Wave 15": M4 ∥ a client module, M2 ∥ E2,

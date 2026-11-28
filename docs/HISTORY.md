@@ -2678,7 +2678,7 @@ the coverage gate all 65 required keys, `scenario all` pass; screenshot `merge-m
 gone, two waiting) looked at. `arch.py review`: every changed area has docs (combat, commander, core, economy, factions, map,
 persistence, rendering, tools); testing has `Arch:` (reference values only).
 
-### Closing of wave 14 (2026-11-28 23:55, orchestrator session 81fbe9e0)
+### Closing of wave 14 (2026-11-28 23:43, orchestrator session 81fbe9e0)
 All seven modules merged (E13, V2, E12, E1, V3, M1, M3). `check.py nightly --record` on main 6acf158: **20 pass, 0 fail,
 1 n/a** (perf, until A5) in 8:23: 813 sim + 475 client tests, net tests ×5, the new reference values (M3), the nvn
 matrix 70/96 games finished (62/96 before M3: wrecks and chains end games sooner), fuzz 50 seeds with 33 known
