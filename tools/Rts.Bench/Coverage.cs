@@ -32,7 +32,8 @@ public static class Coverage
         new("archipelago", 45, 512, 9, "hard,hard", 2, MapPreset.Archipelago, "cybran,uef", ""),
         // High resources and a long game: the only entry where the AIs reach experimentals and a TML.
         new("archipelago-high", 60, 512, 9, "hard,hard", 2, MapPreset.Archipelago, "uef,cybran", "resources=high"),
-        new("ffa-supremacy", 25, 512, 11, "hard,normal,hard,normal", 4, MapPreset.Highlands, "cybran,uef,uef,cybran", "victory=supremacy"),
+        // (M3) 40 min: wrecks as cover and death weapons slow the FFA; the first army falls at 32:00 (VictorySupremacy).
+        new("ffa-supremacy", 40, 512, 11, "hard,normal,hard,normal", 4, MapPreset.Highlands, "cybran,uef,uef,cybran", "victory=supremacy"),
         new("annihilation", 40, 512, 21, "hard,hard", 2, MapPreset.Lakes, "uef,cybran", "victory=annihilation"),
         new("big-map", 45, 1024, 5, "hard,hard", 2, MapPreset.Plains, "uef,cybran", ""),
     ];

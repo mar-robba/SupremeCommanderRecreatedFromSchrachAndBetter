@@ -105,8 +105,8 @@ Saves survive sim layout changes and blueprint edits; replays do not (they stay 
 - **Per-world state** (`WorldState.Tables`): a saved key this build lacks is read with `Skipping` and dropped
   (reported); a new key starts fresh.
 - **Blueprints.** Ids differ → every saved blueprint index is translated by id (`MigrationContext.SetBlueprintMap`).
-  Chosen way: a central field table, not a typed wrapper: `BlueprintIndexFields.Indices` (34 fields incl.
-  `FactoryState.Queue`) + `IndexTypes` (every int field of `AiRoster`); `RemapPlan` translates them. A renamed
+  Chosen way: a central field table, not a typed wrapper: `BlueprintIndexFields.Indices` (36 fields incl.
+  `FactoryState.Queue` and (M3) `CrashingUnit.Bp`) + `IndexTypes` (every int field of `AiRoster`); `RemapPlan` translates them. A renamed
   blueprint (E13): `SaveRenames.Blueprints` (old id → current id; enhancement variants "old+X" follow their base;
   `SaveRenames.Blueprint` / `BlueprintPath`) is applied to the saved id table (`WorldState.ReadBlueprintTable`) and to
   the saved external paths "bp:ID/…" (`ReadExternalKeys`), and reported ("blueprints renamed (n): a -> b"). A blueprint
