@@ -58,10 +58,15 @@ public static class ConstructionSystem
         var u = w.Units;
         // Unfinished sites (and reclaimed units, which get BuildFraction 0) leave nothing.
         if (!u.IsComplete(i) || u.BuildFraction[i] <= 0) return;
+        if (Combat.AirCrash.IsCrashing(w, i)) return; // the wreck lands with it (Combat/AirCrash)
         float mass = bp.Economy.BuildCostMass * bp.WreckMassFraction;
         if (mass <= 0.01f) return;
-        w.Props.Spawn(u.Pos[i], u.Heading[i], bp.Index, HalfSize(bp), mass, 0);
+        SpawnWreck(w, bp, u.Pos[i], u.Heading[i], mass);
     }
+
+    /// <summary>A wreck of a unit of blueprint bp (sequential).</summary>
+    public static int SpawnWreck(SimWorld w, UnitBlueprint bp, Vector2 pos, float heading, float mass) =>
+        w.Props.Spawn(pos, heading, bp.Index, HalfSize(bp), mass, 0);
 
     /// <summary>Stops any build/repair/reclaim activity of unit i (called on Stop / order replace).</summary>
     public static void StopBuilder(SimWorld w, int i)

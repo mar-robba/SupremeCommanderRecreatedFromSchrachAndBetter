@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t2_gunship",
   "SupComId": "ura0203",
+  "DeathImpact": { "Damage": 100, "Radius": 1 },
   "Name": "Renegade",
   "Description": "T2 gunship: hovers over ground targets firing iridium rockets.",
   "Tech": 2,

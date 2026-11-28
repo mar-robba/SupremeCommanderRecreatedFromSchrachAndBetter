@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t2_mass_fabricator",
   "SupComId": "urb1104",
+  "DeathWeapon": { "Damage": 370, "Radius": 5 },
   "Name": "T2 Mass Fabricator",
   "Description": "Converts 150 energy/s into 1 mass/s.",
   "Tech": 2,

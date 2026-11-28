@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t1_interceptor",
   "SupComId": "ura0102",
+  "DeathImpact": { "Damage": 25, "Radius": 1 },
   "Name": "Prowler",
   "Description": "T1 interceptor (air superiority): electron autocannon.",
   "Tech": 1,

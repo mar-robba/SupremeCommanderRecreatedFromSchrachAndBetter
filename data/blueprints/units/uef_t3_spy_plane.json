@@ -1,6 +1,7 @@
 {
   "Id": "uef_t3_spy_plane",
   "SupComId": "uea0302",
+  "DeathImpact": { "Damage": 150, "Radius": 2 },
   "Name": "SR90 Blackbird",
   "Description": "T3 spy plane: very fast, long vision, radar and omni.",
   "Tech": 3,

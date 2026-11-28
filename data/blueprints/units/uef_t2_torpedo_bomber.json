@@ -1,6 +1,7 @@
 {
   "Id": "uef_t2_torpedo_bomber",
   "SupComId": "uea0204",
+  "DeathImpact": { "Damage": 150, "Radius": 1 },
   "Name": "Stingray Torpedo Bomber",
   "Description": "T2 torpedo bomber: drops torpedoes on ships and submarines; carries a sonar.",
   "Tech": 2,

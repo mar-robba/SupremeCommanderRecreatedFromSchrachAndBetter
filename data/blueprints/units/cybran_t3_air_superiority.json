@@ -1,6 +1,7 @@
 {
   "Id": "cybran_t3_air_superiority",
   "SupComId": "ura0303",
+  "DeathImpact": { "Damage": 200, "Radius": 2 },
   "Name": "Gemini",
   "Description": "T3 air-superiority fighter: fast, deadly against aircraft.",
   "Tech": 3,

@@ -1,6 +1,7 @@
 {
   "Id": "uef_t1_transport",
   "SupComId": "uea0107",
+  "DeathImpact": { "Damage": 100, "Radius": 1 },
   "Name": "C-6 Courier",
   "Description": "T1 air transport: carries 6 small (T1) land units, 3 medium (T2) or 1 large (T3 / commander). Unarmed.",
   "Tech": 1,
