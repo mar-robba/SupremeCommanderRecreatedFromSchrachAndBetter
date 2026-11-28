@@ -96,8 +96,13 @@ after a `/clear`; the owner: "continua"; window from about 19:58, 13.1 $ at 20:2
   isolation, worktree `.claude/worktrees/agent-a1312ddc96685f918` (agent 1 CHECKPOINTed at 163k after the reading
   phase alone, no code; its note holds the FA facts and the plan). If it CHECKPOINTs: agent 3 with the same prompt
   file, tag `-r3` (edit the tag and the "second agent" sentence). Watcher `agent_ctx.py --watch 170000` still runs.
-- Next: after M1's merge (it re-baselines the reference values: fill `<REF>` of `14-M3.md` with them), M3. Beside
-  M1 / M3 one client agent of wave 15 (V5 parts and animation, needs V3 ✅; or I9 sound identity).
+- **Running: (V5) agent 1** since 20:27 (wave 15, started early beside M1; pair M1 ∥ V5 in `rules-wave14.md`):
+  prompt `.claude/prompts/15-V5-sent.md` (tag `w15v5-49cc-r1`), `isolation: "worktree"` (path in `git worktree list`),
+  purpose "Parti e animazione (V5)" registered (Esperienza client, wave 15). Orchestrator scope decisions in the prompt:
+  no V13 in it, rig by shape families, part names = contract for U1, `--anim on|off`. If it CHECKPOINTs: a copy of the
+  prompt as `15-V5-agent2-sent.md` (tag `-r2`, "You continue this module (agent 2)", its worktree path, NO isolation).
+- Next: after M1's merge (it re-baselines the reference values: fill `<REF>` of `14-M3.md` with them), M3 beside V5.
+  Wave 14 closes after M3: `check.py nightly --record` and the contact sheet (ROADMAP2 section 6).
 
 **ON RESUME** (2026-11-28 20:15, orchestrator session 6e41e31b on Opus 5.5, `~/.claude`; the owner: "continua"; a fresh
 window, 0.7 $ used at 19:58 by this session). **Running since 20:12** (pair V3 ∥ M1, `rules-wave14.md` pair paragraph
