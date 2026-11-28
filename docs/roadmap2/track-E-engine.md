@@ -80,6 +80,7 @@ heights; 3.7 s at 2048) and the map file encode (28 s): encode the map once at g
 lower quality (E2 / E16); (2) the **snapshot**: 11.9 MB and 9 ms per tick on the client side, 7.8 MB of it props
 (every prop every tick) and 4 MB fog (E4); (3) the first-tick Path spike (71 ms) and a 58 ms region graph mid-game
 (E2); (4) the client: 19 s to the first frame, 4.5 GB RSS (V14). 2048 is playable as measured.
+Follow-ups of E1 (report, HISTORY "Wave 14"): deposits per player stop growing above 1024 (`MapBuilder.Deposits.cs:59-61` caps each player at 7 clusters and 8 single deposits; raising it changes 1024 2-player maps, so it needs a size > 1024 guard: E16); the setup screen's map preview takes seconds at 2048 / 4096 (V14); the 4096 probe needs about 5.3 GB: run it alone, with `DOTNET_GCHeapHardLimit=0x160000000` when the GC would cap it lower.
 
 **Plan:** the owner decided on 2026-11-16 that 81 km maps must exist ("le mappe anche 80*80 devono essere"): 4096 is
 a full size of the game, not a probe. The client side ("needs track V" in the table) is module V14 (track V, wave 18);

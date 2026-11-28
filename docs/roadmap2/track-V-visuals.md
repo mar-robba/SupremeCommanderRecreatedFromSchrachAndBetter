@@ -341,7 +341,9 @@ screen rows are track I's; the switches are ours). Low must stay at today's cost
   and minimap sized by the map (fog updated from E4's dirty rectangles); props drawn by chunk with culling (about
   173k props at 4096, from E4's client mirror); water, sky, strategic zoom, camera limits and far plane for 81 km;
   mouse picking on the height data gives the same result as today. Client memory and GPU stages printed at 1024,
-  2048 and 4096.
+  2048 and 4096. Measured by E1 (2026-11-25, Debug, `--map N --demo`): first frame 5.5 / 19 s and RSS 1.4 /
+  4.5 GB at 2048 / 4096 (shadow bake 0.27 / 1.14 s, strata weights 0.8 / 2.5 s); the setup screen's map preview
+  takes seconds at these sizes: build it from a coarser height sample.
 - Owns: `TerrainRenderer.cs`, `TerrainRenderer.Lod.cs`, `TerrainShadowBake.cs`, `FogRenderer.cs`, `UI/Minimap*.cs`
   (sizes), prop culling in `PropRenderer*.cs`, camera limits.
 - Depends on: V2 and V9 (same files: after them, never beside them), E1 (the limits it reports), E4 (prop mirror

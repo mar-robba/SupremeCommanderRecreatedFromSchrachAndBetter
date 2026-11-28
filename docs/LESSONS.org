@@ -611,6 +611,26 @@ e ogni scopo.
 - Soluzione: aperta (un modo ~mp~ al ritmo del gioco, e un'ora vera su 8 PC in rete). Lezione: un collaudo che
   accelera il tempo prova la correttezza, non i tempi; per i tempi serve il ritmo reale.
 
+** Una scelta giusta per le mappe piccole
+- Errore: (E1) un salvataggio contiene la mappa (E13), codificata la prima volta che si salva con Brotli alla
+  qualità 9 sulle altezze in virgola mobile esatte. Su 1024 costa mezzo secondo; su 4096 il primo salvataggio dura
+  27 s, e il file della mappa 28 s. E13 era stato misurato solo fino a 1024.
+- Soluzione: aperta (E2 / E16: codificare la mappa una volta all'avvio, su un filo a parte, o a qualità più bassa).
+  Lezione: un formato che cresce con l'area si misura anche alla taglia più grande che il gioco promette, non solo a
+  quella che si gioca oggi.
+
+** Tutti gli oggetti della mappa a ogni tick
+- Errore: (E1) l'istantanea che la simulazione passa al client copia ogni albero e roccia a ogni tick: su 4096 sono
+  7,8 dei suoi 11,9 MB per tick, quasi tutti uguali al tick prima.
+- Soluzione: aperta (E4: oggetti e nebbia come differenze). Lezione: un dato che quasi non cambia si manda quando
+  cambia, non a ogni passo.
+
+** Una misura letta nel momento sbagliato
+- Errore: (E1) la sonda leggeva i byte per tick dell'istantanea dopo il giro della memoria e il salvataggio, che
+  allocano molto: mostrava 14 MB per tick invece di 116 KB.
+- Soluzione: la misura per tick si legge subito dopo i tick, prima delle altre misure (bf0cb24). Lezione: in uno
+  strumento che misura più cose, ogni misura si prende lontano da quelle che la sporcano.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
