@@ -67,6 +67,17 @@ public static partial class UnitModels
         b.Part("rotor" + n, r0, RigChannel.Spin, hub, speed);
     }
 
+    /// <summary>(V5) Family rule of factories and mass extractors: marks the faces added since <paramref name="v0"/> as
+    /// the part <c>&lt;prefix&gt;&lt;n&gt;</c> (n = parts of that prefix so far) on <paramref name="channel"/>: factory
+    /// <c>arm</c> (Work: slides ±amount along z while building), <c>light</c> (Blink: flashes while building), extractor
+    /// <c>piston</c> (Pump: lifts by up to amount while running; the pivot's bearing sets the phase).</summary>
+    private static void FamilyPart(MeshBuilder b, string prefix, int v0, RigChannel channel, Vector3 pivot, float amount = 0)
+    {
+        int n = 0;
+        if (b.Parts != null) foreach (var mk in b.Parts) if (mk.Name.StartsWith(prefix)) n++;
+        b.Part(prefix + n, v0, channel, pivot, amount);
+    }
+
     /// <summary>(V5) Marks the track faces added since <paramref name="t0"/> as the tread part <c>tread_r</c> (side
     /// <paramref name="sd"/> &lt; 0) or <c>tread_l</c>: pivot = (centre x, half the track height = the split between the
     /// upper and lower runs, 0); the shader scrolls the track's detail texture by the distance travelled.</summary>

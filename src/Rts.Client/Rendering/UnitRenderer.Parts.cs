@@ -120,12 +120,32 @@ public sealed unsafe partial class UnitRenderer
                 case RigChannel.Tread: // the shader scrolls the links (Shaders.Units.cs, instData2)
                     p.Mesh.Add(m, col, new Vector4(UnitRig.TreadPhase(dist), 1, p.Pivot.Y, 0));
                     break;
+                case RigChannel.Work:
+                    p.Mesh.Add(Matrix4x4.CreateTranslation(0, 0, UnitRig.WorkSlide(time, p.Amount, index, Working())) * m, col);
+                    break;
+                case RigChannel.Blink:
+                    if (UnitRig.LightOn(time, index, UnitRig.PartPhase(p.Pivot), Working())) p.Mesh.Add(m, col);
+                    break;
+                case RigChannel.Pump:
+                    p.Mesh.Add(Matrix4x4.CreateTranslation(0, UnitRig.PumpLift(time, p.Amount, index, UnitRig.PartPhase(p.Pivot), Running()), 0) * m, col);
+                    break;
                 default:
                     p.Mesh.Add(m, col);
                     break;
             }
         }
     }
+
+    /// <summary>The near unit being drawn builds (factory arms, build lights): WorkMode Build with a target, not paused.</summary>
+    private bool Working()
+    {
+        if (_rigK < 0 || _rigCur == null) return false;
+        ref var v = ref _rigCur.Units[_rigK];
+        return v.WorkMode == BuilderMode.Build && v.WorkProgress >= 0 && (v.Flags & UnitFlags.Paused) == 0;
+    }
+
+    /// <summary>The near structure being drawn runs (mex pistons): not paused.</summary>
+    private bool Running() => _rigK < 0 || _rigCur == null || (_rigCur.Units[_rigK].Flags & UnitFlags.Paused) == 0;
 
     private void AddLeg(UnitModel model, UnitPart p, in Matrix4x4 m, Vector4 col, float dist, float amp)
     {

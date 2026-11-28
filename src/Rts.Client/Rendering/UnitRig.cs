@@ -17,6 +17,12 @@ public enum RigChannel : byte
     Leg,
     /// <summary>Tread faces: a texture phase in the unit shader from the distance travelled.</summary>
     Tread,
+    /// <summary>Factory arm: slides back and forth along the model's z while the factory builds, at rest otherwise.</summary>
+    Work,
+    /// <summary>Build light: flashes while the factory builds, steady otherwise.</summary>
+    Blink,
+    /// <summary>Mass extractor piston: pumps up and down while the extractor runs (not paused).</summary>
+    Pump,
 }
 
 /// <summary>
@@ -159,6 +165,21 @@ public static class UnitRig
 
     /// <summary>Part matrix (row-vector): rotate <paramref name="local"/> about <paramref name="pivot"/> (model space of the
     /// parent), then the parent's matrix.</summary>
+    /// <summary>Phase offset of a structure part from its pivot's bearing (pistons and lights of one model out of step).</summary>
+    public static float PartPhase(Vector3 pivot) => pivot.X == 0 && pivot.Z == 0 ? 0 : MathF.Atan2(pivot.Z, pivot.X);
+
+    /// <summary>Factory arm slide along z (±<paramref name="amount"/>, period ~4 s) while working, 0 at rest.</summary>
+    public static float WorkSlide(float time, float amount, int unitIndex, bool working) =>
+        working ? amount * MathF.Sin(time * 1.6f + unitIndex * 0.7f) : 0;
+
+    /// <summary>Build light state: on half of a 0.8 s cycle while working (phase from <paramref name="phase"/>), always on at rest.</summary>
+    public static bool LightOn(float time, int unitIndex, float phase, bool working) =>
+        !working || MathF.Sin(time * 7.85f + unitIndex * 0.7f + phase) >= 0;
+
+    /// <summary>Piston lift (0..<paramref name="stroke"/>, period 1.6 s) while running, 0 when stopped.</summary>
+    public static float PumpLift(float time, float stroke, int unitIndex, float phase, bool running) =>
+        running ? stroke * 0.5f * (1 - MathF.Cos(time * 3.93f + unitIndex * 0.7f + phase)) : 0;
+
     public static Matrix4x4 About(Vector3 pivot, in Matrix4x4 local, in Matrix4x4 parent) =>
         Matrix4x4.CreateTranslation(-pivot) * local * Matrix4x4.CreateTranslation(pivot) * parent;
 }

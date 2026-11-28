@@ -163,4 +163,32 @@ public class UnitRigTests
         Assert.Equal(-0.6f, UnitRig.FootGround(-3f, 1f), 4);
         Assert.Equal(0.2f, UnitRig.FootGround(0.2f, 1f), 4);
     }
+
+    [Fact]
+    public void TreadPhaseFollowsTheDistanceAndWraps()
+    {
+        Assert.Equal(0f, UnitRig.TreadPhase(0f), 4);
+        Assert.Equal(3.5f, UnitRig.TreadPhase(3.5f), 4);
+        Assert.Equal(1f, UnitRig.TreadPhase(UnitRig.TreadWrap + 1f), 3);
+        Assert.InRange(UnitRig.TreadPhase(-1f), 0f, UnitRig.TreadWrap);
+    }
+
+    [Fact]
+    public void StructurePartsMoveOnlyWhileWorking()
+    {
+        // Factory arm: rest when idle, within ±amount while building.
+        Assert.Equal(0f, UnitRig.WorkSlide(3.3f, 0.5f, 7, false));
+        for (float t = 0; t < 5; t += 0.37f) Assert.InRange(UnitRig.WorkSlide(t, 0.5f, 7, true), -0.5f, 0.5f);
+        Assert.NotEqual(UnitRig.WorkSlide(0.2f, 0.5f, 7, true), UnitRig.WorkSlide(1.2f, 0.5f, 7, true));
+        // Build light: steady when idle, off part of the time while building.
+        int on = 0;
+        for (int i = 0; i < 100; i++) { Assert.True(UnitRig.LightOn(i * 0.037f, 3, 0, false)); if (UnitRig.LightOn(i * 0.037f, 3, 0, true)) on++; }
+        Assert.InRange(on, 30, 70);
+        // Mex piston: never below its rest pose, up to the stroke while running, still when paused.
+        float max = 0;
+        for (float t = 0; t < 3; t += 0.05f) { float y = UnitRig.PumpLift(t, 0.2f, 1, UnitRig.PartPhase(new Vector3(1, 0, 1)), true); Assert.InRange(y, 0f, 0.2f); max = MathF.Max(max, y); }
+        Assert.True(max > 0.19f);
+        Assert.Equal(0f, UnitRig.PumpLift(1.3f, 0.2f, 1, 0, false));
+        Assert.NotEqual(UnitRig.PartPhase(new Vector3(1, 0, 1)), UnitRig.PartPhase(new Vector3(-1, 0, 1)));
+    }
 }

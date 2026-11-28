@@ -224,6 +224,11 @@ public static unsafe partial class Shaders
                     applyDetail(n, albedo, glow, specK, m < 0.25 ? 1.0 : 0.0, d, layer, false, wuv, autoScale, 1.0);
                 }
             }
+            // (V5) near tread faces: link grooves (pitch ~ 0.9 x half the track height) that scroll with gObj.z.
+            if (vTread.y > 0.0 && gTreadFace) {
+                float lk = fract(gObj.z / max(vTread.z * 0.9, 0.01));
+                albedo *= mix(0.45, 1.3, smoothstep(0.08, 0.22, lk) * (1.0 - smoothstep(0.7, 0.86, lk)));
+            }
             albedo = mix(albedo, vec3(0.075, 0.068, 0.06), charF * 0.8);
             glow *= 1.0 - charF;
             vec3 V = normalize(camPos - vWorld);

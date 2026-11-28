@@ -447,14 +447,18 @@ public static partial class UnitModels
             // Corner towers with lights.
             b.Frustum(V(sd * 0.38f * w, y0, -0.36f * l), 0.16f * w, 0.16f * l, 0.12f * w, 0.12f * l, 0.92f * h, Hull, HullDark, null, 0.15f);
             b.Box(V(sd * 0.38f * w, y0 + 0.7f * h, -0.36f * l), V(0.14f * w, 0.09f * h, 0.14f * l), Team);
+            int g0 = b.VertexCount;
             b.Box(V(sd * 0.38f * w, y0 + 0.95f * h, -0.36f * l), V(0.035f * w, 0.05f * h, 0.035f * l), GlowR);
+            FamilyPart(b, "light", g0, RigChannel.Blink, V(sd * 0.38f * w, y0 + 0.95f * h, -0.36f * l));
             // Door posts.
             b.Box(V(sd * 0.27f * w, y0 + 0.24f * h, 0.185f * l), V(0.04f * w, 0.48f * h, 0.04f * l), HullLight);
         }
-        // Gantry crane across the roof.
+        // Gantry crane across the roof (V5: the factory arm, runs along the roof while building).
+        int c0 = b.VertexCount;
         b.Box(V(0, y0 + 0.86f * h, -0.02f * l), V(0.84f * w, 0.05f * h, 0.05f * l), HullDark);
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
             b.Box(V(sd * 0.41f * w, y0 + 0.6f * h, -0.02f * l), V(0.03f * w, 0.5f * h, 0.04f * l), HullDark);
+        FamilyPart(b, "arm", c0, RigChannel.Work, V(0, y0 + 0.86f * h, -0.02f * l), 0.16f * l);
         // Roof vents.
         for (int i = -1; i <= 1; i++)
             b.Cylinder(V(i * 0.16f * w, y0 + 0.72f * h, -0.24f * l), Axis.Y, 0.1f * h, 0.035f * w, 0.03f * w, 6, Dark);
@@ -492,7 +496,9 @@ public static partial class UnitModels
         b.Frustum(V(0, -0.3f, 0), 0.96f * w, 0.96f * l, 0.8f * w, 0.8f * l, 0.3f + 0.22f * h, HullDark, Hull, null, 0.25f);
         foreach (var (sx, sz) in (ReadOnlySpan<(int, int)>)[(-1, -1), (1, -1), (-1, 1), (1, 1)])
         {
+            int p0 = b.VertexCount;
             b.Cylinder(V(sx * 0.27f * w, 0.2f * h, sz * 0.27f * l), Axis.Y, 0.42f * h, 0.07f * w, 0.05f * w, 6, Hull);
+            FamilyPart(b, "piston", p0, RigChannel.Pump, V(sx * 0.27f * w, 0.2f * h, sz * 0.27f * l), 0.14f * h);
             b.Box(V(sx * 0.3f * w, 0.23f * h, sz * 0.3f * l), V(0.12f * w, 0.03f * h, 0.12f * l), Team);
         }
         b.Cylinder(V(0, 0.2f * h, 0), Axis.Y, 0.6f * h, 0.25f * w, 0.18f * w, 8, Hull, HullDark);
