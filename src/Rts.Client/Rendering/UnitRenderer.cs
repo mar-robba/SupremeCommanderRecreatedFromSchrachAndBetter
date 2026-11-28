@@ -96,7 +96,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
     private void Use(UnitModel m)
     {
-        if (m.Body.Count == 0 && (m.Turret == null || m.Turret.Count == 0) && LodCount(m) == 0) _active.Add(m);
+        if (m.Body.Count == 0 && (m.Turret == null || m.Turret.Count == 0) && LodCount(m) == 0 && NearCount(m) == 0) _active.Add(m);
     }
 
     public void Draw(SimSnapshot cur, SimSnapshot? prev, float alpha, Color[] armyColors)
@@ -110,9 +110,10 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         if (fade <= 0.001f) return;
         float time = Atmosphere.Time;
 
-        foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); m.LodBody?.Clear(); m.LodTurret?.Clear(); }
+        foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); m.LodBody?.Clear(); m.LodTurret?.Clear(); ClearNear(m); }
         _active.Clear();
         BeginLod(fv); // (9b-2) far units use the low-poly meshes: UnitRenderer.Lod.cs
+        BeginParts(fv, cur, prev, alpha); // (V5) part rigs of near units: UnitRenderer.Parts.cs
         _holo.Clear();
 
         Span<Vector4> teamCols = stackalloc Vector4[Math.Max(1, armyColors.Length)];
@@ -148,7 +149,9 @@ public sealed unsafe partial class UnitRenderer : IDisposable
             if (!building && IsSubmerged(model, pos)) { _submerged.Add((model, v.Index, pos, heading, turret, col)); continue; } // UnitRenderer.Submerged.cs
             if (!building && (v.Status & UnitStatus.Cloaked) != 0) continue; // translucent shimmer in DrawStatus (UnitRenderer.Status.cs)
             if (!building) pos = WalkingShip(model, in v, prev, pos, heading, col, time); // Salem ashore: UnitRenderer.WalkingShip.cs
+            _rigK = k; // (V5) the view the part rigs read
             AddUnit(model, v.Index, pos, heading, turret, turn, col, building, buildFrac, time);
+            _rigK = -1;
             // In-place upgrade: the target model grows around the structure as a construction hologram.
             if (v.UpgradeBp >= 0) AddUnit(Model(v.UpgradeBp), v.Index, pos, heading, turret, turn, col, true, MathF.Max(0.02f, v.UpgradeFrac), time);
         }
@@ -186,6 +189,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
                 m.Turret?.Draw();
                 m.LodBody?.Draw();
                 m.LodTurret?.Draw();
+                DrawNear(m, false);
             }
             _shadow.End();
         }
@@ -209,6 +213,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
             if (shadowPass) { m.Body.DrawAgain(); m.Turret?.DrawAgain(); m.LodBody?.DrawAgain(); m.LodTurret?.DrawAgain(); }
             else { m.Body.Draw(); m.Turret?.Draw(); m.LodBody?.Draw(); m.LodTurret?.Draw(); }
             DrawCalls += (m.Body.Count > 0 ? 1 : 0) + (m.Turret?.Count > 0 ? 1 : 0) + (m.LodBody?.Count > 0 ? 1 : 0) + (m.LodTurret?.Count > 0 ? 1 : 0);
+            DrawCalls += DrawNear(m, shadowPass); // (V5) near meshes and parts
         }
         EndLod();
 
@@ -241,6 +246,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
                          Vector4 teamCol, bool building, float buildFrac, float time)
     {
         bool lod = !building && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
+        bool near = !building && !lod && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
         var fwd = new Vector3(MathF.Cos(heading), 0, MathF.Sin(heading));
         var up = Vector3.UnitY;
         if (model.Air)
@@ -272,7 +278,8 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         else
         {
             Use(model);
-            (lod ? model.LodBody! : model.Body).Add(m, teamCol);
+            (lod ? model.LodBody! : near ? model.BodyNear ?? model.Body : model.Body).Add(m, teamCol);
+            if (near) AddBodyParts(model, index, m, teamCol, time);
         }
 
         if (model.Turret == null) return;
@@ -281,11 +288,13 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         var tz = tf - up * Vector3.Dot(tf, up);
         tz = tz.LengthSquared() > 1e-6f ? Vector3.Normalize(tz) : z;
         var tx = Vector3.Cross(up, tz);
-        foreach (var pivot in model.TurretPivots)
+        for (int pi = 0; pi < model.TurretPivots.Length; pi++)
         {
+            var pivot = model.TurretPivots[pi];
             var wp = Vector3.Transform(pivot, m);
             var tm = new Matrix4x4(tx.X, tx.Y, tx.Z, 0, up.X, up.Y, up.Z, 0, tz.X, tz.Y, tz.Z, 0, wp.X, wp.Y, wp.Z, 1);
             if (building) _holo.Add((model, true, tm, new Vector4(teamCol.X, teamCol.Y, teamCol.Z, cut - pivot.Y)));
+            else if (near) { (model.TurretNear ?? model.Turret).Add(tm, teamCol); AddTurretParts(model, index, pi, tm, teamCol, time); }
             else (lod ? model.LodTurret! : model.Turret).Add(tm, teamCol);
         }
     }

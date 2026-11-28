@@ -96,6 +96,36 @@ public static class UnitRig
         return hip + dir * a + perp * hgt;
     }
 
+    /// <summary>Shortest rotation turning unit direction <paramref name="a"/> into <paramref name="b"/>.</summary>
+    public static Quaternion FromTo(Vector3 a, Vector3 b)
+    {
+        float d = Vector3.Dot(a, b);
+        if (d > 0.999999f) return Quaternion.Identity;
+        if (d < -0.999999f)
+        {
+            var ax = Vector3.Cross(Vector3.UnitX, a);
+            if (ax.LengthSquared() < 1e-6f) ax = Vector3.Cross(Vector3.UnitY, a);
+            return Quaternion.CreateFromAxisAngle(Vector3.Normalize(ax), MathF.PI);
+        }
+        return Quaternion.Normalize(new Quaternion(Vector3.Cross(a, b), 1 + d));
+    }
+
+    /// <summary>Rigid bone matrix (row-vector, model space): the rest bone <paramref name="from"/> → <paramref name="restEnd"/>
+    /// turned and moved onto <paramref name="to"/> → <paramref name="newEnd"/> (same length: the IK keeps it).</summary>
+    public static Matrix4x4 Bone(Vector3 from, Vector3 restEnd, Vector3 to, Vector3 newEnd) =>
+        Matrix4x4.CreateTranslation(-from)
+        * Matrix4x4.CreateFromQuaternion(FromTo(Vector3.Normalize(restEnd - from), Vector3.Normalize(newEnd - to)))
+        * Matrix4x4.CreateTranslation(to);
+
+    /// <summary>Pose of a two-bone leg (rest hip, knee, foot) reaching for <paramref name="foot"/> (model space; pulled
+    /// in when out of reach): the upper and lower bone matrices, to be followed by the unit's matrix.</summary>
+    public static (Matrix4x4 Upper, Matrix4x4 Lower) LegPose(Vector3 hip, Vector3 knee0, Vector3 foot0, Vector3 bend,
+                                                             float upperLen, float lowerLen, ref Vector3 foot)
+    {
+        var knee = Knee(hip, ref foot, upperLen, lowerLen, bend);
+        return (Bone(hip, knee0, hip, knee), Bone(knee0, foot0, knee, foot));
+    }
+
     /// <summary>Pitch of an aircraft from its climb: atan of vertical over horizontal speed, limited to ±0.5 rad.</summary>
     public static float ClimbPitch(float vy, float vh) =>
         Math.Clamp(MathF.Atan2(vy, MathF.Max(1f, vh)), -0.5f, 0.5f);

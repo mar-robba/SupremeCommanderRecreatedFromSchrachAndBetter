@@ -92,4 +92,60 @@ public class UnitRigTests
         Assert.Equal(0.5f, UnitRig.ClimbPitch(30, 1), 4);
         Assert.Equal(0.11f, UnitRig.HoverTilt(2, 4), 4);
     }
+
+    [Fact]
+    public void LegPoseKeepsBonesRigidAndPutsTheFootOnASlope()
+    {
+        var hip = new Vector3(0.3f, 1.0f, 0);
+        var knee0 = new Vector3(0.3f, 0.55f, 0.15f);
+        var foot0 = new Vector3(0.3f, 0, 0.05f);
+        float up = Vector3.Distance(hip, knee0), lo = Vector3.Distance(knee0, foot0);
+        var bend = Vector3.UnitZ;
+        // Rest: both bones keep the rest pose.
+        var f = foot0;
+        var (u, l) = UnitRig.LegPose(hip, knee0, foot0, bend, up, lo, ref f);
+        Assert.True(Vector3.Distance(Vector3.Transform(knee0, u), knee0) < 1e-3f);
+        Assert.True(Vector3.Distance(Vector3.Transform(foot0, l), foot0) < 1e-3f);
+        // On a slope (ground = 0.2 x), mid-stance and mid-swing: the lower bone's rest foot lands on the target,
+        // the knee of both bones meets, bone lengths hold.
+        Func<float, float, float> ground = (x, z) => 0.2f * x + 0.05f * z;
+        foreach (float phase in (ReadOnlySpan<float>)[0.3f, 1.5f, 4.0f])
+        {
+            var t = UnitRig.Foot(foot0, Vector3.UnitZ, 0.3f, 0.2f, 1f, phase, ground);
+            var target = t;
+            (u, l) = UnitRig.LegPose(hip, knee0, foot0, bend, up, lo, ref t);
+            var kneeU = Vector3.Transform(knee0, u);
+            var kneeL = Vector3.Transform(knee0, l);
+            var footL = Vector3.Transform(foot0, l);
+            Assert.True(Vector3.Distance(kneeU, kneeL) < 1e-3f, $"knee joint at phase {phase}");
+            Assert.True(Vector3.Distance(footL, t) < 1e-3f, $"foot at phase {phase}");
+            Assert.Equal(up, Vector3.Distance(Vector3.Transform(hip, u), kneeU), 3);
+            if (phase < MathF.PI) Assert.Equal(ground(footL.X, footL.Z), footL.Y, 2); // stance: on the ground
+            Assert.True(Vector3.Distance(target, t) < 0.02f, $"reachable target kept at phase {phase}");
+        }
+    }
+
+    [Fact]
+    public void SplitOffMovesOnlyTheMarkedFaces()
+    {
+        var b = new MeshBuilder();
+        b.Box(Vector3.Zero, Vector3.One, Mat.M(100, 100, 100));
+        int v0 = b.VertexCount;
+        b.Box(new Vector3(2, 0, 0), Vector3.One, Mat.M(100, 100, 100));
+        b.Part("barrel0", v0, RigChannel.Pitch, Vector3.Zero);
+        int tris = b.TriangleCount;
+        var p = b.SplitOff(b.Parts![0].V0, b.Parts[0].V1);
+        Assert.Equal(tris, b.TriangleCount + p.TriangleCount);
+        Assert.Equal(tris / 2, p.TriangleCount);
+        Assert.All(p.Positions, q => Assert.True(q.X > 1.4f));
+    }
+
+    [Fact]
+    public void FromToTurnsOneDirectionOntoAnother()
+    {
+        var a = Vector3.Normalize(new Vector3(0, -1, 0.2f));
+        var b = Vector3.Normalize(new Vector3(0.3f, -0.8f, -0.4f));
+        Assert.True(Vector3.Distance(Vector3.Transform(a, UnitRig.FromTo(a, b)), b) < 1e-4f);
+        Assert.True(Vector3.Distance(Vector3.Transform(a, UnitRig.FromTo(a, -a)), -a) < 1e-4f);
+    }
 }

@@ -192,11 +192,14 @@ public static partial class UnitModels
     /// <summary>Two-segment leg hip → knee → foot with a joint block and a claw tip on the ground.</summary>
     private static void CyLeg(MeshBuilder b, Vector3 hip, Vector3 knee, Vector3 foot, float r, Color upper, Color lower, Color joint)
     {
+        int u0 = b.VertexCount; // (V5) upper bone (limb + joint), then lower bone (limb + claw): a walking leg
         Limb(b, hip, knee, r, upper);
+        b.Box(knee, new Vector3(r * 2.3f, r * 2.1f, r * 2.3f), joint);
+        int l0 = b.VertexCount;
         var mid = knee + (foot - knee) * 0.82f;
         Limb(b, knee, mid, r * 0.78f, lower);
         Spike(b, mid, foot, r * 0.62f, CyBlack);
-        b.Box(knee, new Vector3(r * 2.3f, r * 2.1f, r * 2.3f), joint);
+        MarkLeg(b, u0, l0, hip, knee, foot);
     }
 
     /// <summary>

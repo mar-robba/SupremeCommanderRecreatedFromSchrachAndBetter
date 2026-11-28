@@ -1,0 +1,98 @@
+using System.Numerics;
+
+namespace Rts.Client.Rendering;
+
+/// <summary>(V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").</summary>
+public sealed class UnitPart
+{
+    /// <summary>Contract name (rendering.md "Contracts of this area"): <c>barrel0</c>, <c>leg_l0</c>, <c>rotor0</c>, ...
+    /// A part of the turret mesh is drawn once per turret pivot n (its weapon = n).</summary>
+    public required string Name;
+    public required InstancedMesh Mesh;
+    /// <summary>The lower bone of a leg (knee → foot); null for every other part.</summary>
+    public InstancedMesh? Lower;
+    /// <summary>Child of the turret (turret space, per pivot) instead of the body.</summary>
+    public bool OnTurret;
+    public RigChannel Channel;
+    /// <summary>Pivot in the parent's model space (a leg: the hip).</summary>
+    public Vector3 Pivot;
+    /// <summary>Recoil distance (Pitch / Recoil), turn speed rad/s (Spin), cycle share 0..1 (Leg).</summary>
+    public float Amount;
+    /// <summary>Legs: rest knee, rest foot on the ground (model space), bone lengths and the knee's bend direction.</summary>
+    public Vector3 Knee, Foot, Bend;
+    public float UpperLen, LowerLen;
+}
+
+public static partial class UnitModels
+{
+    /// <summary>(V5) Splits the marked parts (<see cref="MeshBuilder.Part"/>) off the builders after the full meshes are
+    /// uploaded: <see cref="UnitModel.BodyNear"/> / <see cref="UnitModel.TurretNear"/> = the rest, the parts their own
+    /// meshes. The AO was baked on the whole mesh, so the near and far looks match. No mark = no rig (unchanged).</summary>
+    private static void Rig(UnitModel model, MeshBuilder b, MeshBuilder? t)
+    {
+        if (b.Parts == null && t?.Parts == null) return;
+        var parts = new List<UnitPart>();
+        if (b.Parts != null) { SplitParts(b, false, parts); model.BodyNear = new InstancedMesh(b.Upload()); }
+        if (t?.Parts != null) { SplitParts(t, true, parts); model.TurretNear = new InstancedMesh(t.Upload()); }
+        NameLegs(parts, model);
+        model.Parts = parts.ToArray();
+    }
+
+    /// <summary>Marks a two-bone leg: upper bone = vertices [<paramref name="u0"/>, <paramref name="l0"/>), lower bone =
+    /// [<paramref name="l0"/>, VertexCount) or, when <paramref name="lower0"/> ≥ 0, [<paramref name="lower0"/>, <paramref name="u0"/>)
+    /// (a leg built foot first). <paramref name="foot"/> = the ground contact at rest.</summary>
+    private static void MarkLeg(MeshBuilder b, int u0, int l0, Vector3 hip, Vector3 knee, Vector3 foot, int lower0 = -1)
+    {
+        b.Parts ??= new();
+        int end = b.VertexCount;
+        b.Parts.Add(new PartMark("leg", u0, l0, RigChannel.Leg, hip, 0, knee, foot));
+        b.Parts.Add(lower0 >= 0 ? new PartMark("leg.lower", lower0, u0, RigChannel.Leg, hip, 0, knee, foot)
+                                : new PartMark("leg.lower", l0, end, RigChannel.Leg, hip, 0, knee, foot));
+    }
+
+    private static void SplitParts(MeshBuilder src, bool onTurret, List<UnitPart> parts)
+    {
+        UnitPart? leg = null;
+        foreach (var mk in src.Parts!)
+        {
+            var piece = src.SplitOff(mk.V0, mk.V1);
+            if (piece.TriangleCount == 0) continue;
+            var mesh = new InstancedMesh(piece.Upload());
+            if (mk.Channel == RigChannel.Leg && mk.Name.EndsWith(".lower") && leg != null) { leg.Lower = mesh; leg = null; continue; }
+            var p = new UnitPart { Name = mk.Name, Mesh = mesh, OnTurret = onTurret, Channel = mk.Channel, Pivot = mk.Pivot, Amount = mk.Amount };
+            if (mk.Channel == RigChannel.Leg)
+            {
+                p.Knee = mk.Knee; p.Foot = mk.Foot;
+                p.UpperLen = Vector3.Distance(mk.Pivot, mk.Knee);
+                p.LowerLen = Vector3.Distance(mk.Knee, mk.Foot);
+                var d = Vector3.Normalize(mk.Foot - mk.Pivot);
+                var bend = mk.Knee - mk.Pivot - d * Vector3.Dot(mk.Knee - mk.Pivot, d);
+                p.Bend = bend.LengthSquared() > 1e-6f * p.UpperLen * p.UpperLen ? Vector3.Normalize(bend) : Vector3.UnitZ; // straight leg: knee forward
+                leg = p;
+            }
+            parts.Add(p);
+        }
+    }
+
+    /// <summary>Legs get their contract names (<c>leg_l0</c> front-left ...) and gait shares: per side front to back,
+    /// alternate legs half a cycle apart and the two sides opposite (a biped alternates, a spider walks in tetrapods).</summary>
+    private static void NameLegs(List<UnitPart> parts, UnitModel model)
+    {
+        float reach = 0;
+        int n = 0;
+        foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
+        {
+            var side = parts.Where(p => p.Channel == RigChannel.Leg && p.Lower != null && (p.Pivot.X < 0 ? -1 : 1) == sd)
+                            .OrderByDescending(p => p.Foot.Z).ToList();
+            for (int i = 0; i < side.Count; i++)
+            {
+                side[i].Name = (sd < 0 ? "leg_r" : "leg_l") + i; // model +X = the unit's left (forward +Z, up +Y)
+                side[i].Amount = ((i + (sd > 0 ? 1 : 0)) % 2) * 0.5f;
+                reach += side[i].UpperLen + side[i].LowerLen;
+                n++;
+            }
+        }
+        parts.RemoveAll(p => p.Channel == RigChannel.Leg && p.Lower == null);
+        if (n > 0) model.LegCycle = 0.9f * reach / n;
+    }
+}

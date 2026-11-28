@@ -26,6 +26,12 @@ public sealed class UnitModel
     public Materials.MaterialStyle Style;
     /// <summary>(V3) Longest side in world units (scales the automatic skins' bevels and rivets).</summary>
     public float MaxDim = 1f;
+    /// <summary>(V5) Rigged models: the meshes without their parts (near units, <c>--anim on</c>) and the parts
+    /// (UnitModels.Rigs.cs); null / empty = no rig, the model is drawn rigid.</summary>
+    public InstancedMesh? BodyNear, TurretNear;
+    public UnitPart[] Parts = [];
+    /// <summary>(V5) Walkers: distance walked per gait cycle (world units at size 1).</summary>
+    public float LegCycle;
 }
 
 /// <summary>
@@ -209,6 +215,7 @@ public static partial class UnitModels
             Style = style,
             MaxDim = maxDim,
         };
+        Rig(model, b, t); // (V5) moving parts: UnitModels.Rigs.cs
         return model;
     }
 
@@ -246,9 +253,11 @@ public static partial class UnitModels
         t.Loft(prof, [new Station(-0.24f * l, 0.9f, 0.9f, 0, 0.12f * h), new Station(0.08f * l, 1, 1, 0, 0.12f * h), new Station(0.19f * l, 0.78f, 0.7f, 0, 0.11f * h)], Axis.Z, Hull);
         t.Box(V(0, 0.245f * h, -0.04f * l), V(0.30f * w, 0.01f * h, 0.22f * l), Team);
         t.Cylinder(V(-0.12f * w, 0.24f * h, -0.12f * l), Axis.Y, 0.035f * h, 0.07f * w, 0.06f * w, 6, HullDark);
+        int v0 = t.VertexCount;
         t.Box(V(0, 0.12f * h, 0.20f * l), V(0.18f * w, 0.13f * h, 0.06f * l), HullDark);
         t.Cylinder(V(0, 0.12f * h, 0.21f * l), Axis.Z, 0.46f * l, 0.045f * w, 0.038f * w, 6, HullDark);
         t.Cylinder(V(0, 0.12f * h, 0.62f * l), Axis.Z, 0.08f * l, 0.06f * w, 0.06f * w, 6, Dark);
+        t.Part("barrel0", v0, RigChannel.Pitch, V(0, 0.12f * h, 0.20f * l), 0.07f * l); // (V5) pitch + recoil
     }
 
     private static void Artillery(MeshBuilder b, float w, float h, float l)
@@ -357,11 +366,14 @@ public static partial class UnitModels
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
         {
             float x = sd * 0.2f * w;
+            int l0 = b.VertexCount; // (V5) lower bone: foot + shin; upper: knee + thigh (UnitModels.Rigs.cs)
             b.BevelBox(V(x, 0.04f * h, 0.05f * l), V(0.22f * w, 0.08f * h, 0.46f * l), 0.03f * w, HullDark);
             b.Box(V(x, 0.082f * h, 0.22f * l), V(0.16f * w, 0.012f * h, 0.1f * l), Team);
             b.Frustum(V(x, 0.08f * h, -0.02f * l), 0.13f * w, 0.17f * l, 0.17f * w, 0.22f * l, 0.2f * h, Hull, null, null, 0.2f);
+            int u0 = b.VertexCount;
             b.BevelBox(V(x, 0.31f * h, 0.03f * l), V(0.18f * w, 0.08f * h, 0.22f * l), 0.03f * w, HullLight);
             b.Frustum(V(x, 0.33f * h, -0.03f * l), 0.15f * w, 0.18f * l, 0.17f * w, 0.2f * l, (hip - 0.36f) * h, Hull, null, null, 0.2f);
+            MarkLeg(b, u0, b.VertexCount, V(x, hip * h - 0.03f * h, -0.03f * l), V(x, 0.31f * h, 0.03f * l), V(x, 0, 0.05f * l), l0);
         }
         b.BevelBox(V(0, hip * h - 0.03f * h, 0), V(0.46f * w, 0.09f * h, 0.27f * l), 0.03f * w, HullDark);
     }
