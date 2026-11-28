@@ -12,15 +12,26 @@ public struct InstanceData
     public Vector4 Data;
 }
 
+/// <summary>(V5) Per-instance data of a wide mesh (<see cref="InstancedMesh.Wide"/>): + a second vec4 (tread phase).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct InstanceDataWide
+{
+    public Matrix4x4 Model;
+    public Vector4 Data;
+    public Vector4 Data2;
+}
+
 /// <summary>
 /// A static mesh plus a persistent, growable per-instance vertex buffer attached to the mesh VAO
-/// (locations <see cref="LocTransform"/>..+3 = mat4, <see cref="LocData"/> = vec4, divisor 1).
+/// (locations <see cref="LocTransform"/>..+3 = mat4, <see cref="LocData"/> = vec4, divisor 1; a <see cref="Wide"/> mesh
+/// adds <see cref="LocData2"/> = a second vec4, the others leave it disabled: the shader reads (0, 0, 0, 1)).
 /// Fill <see cref="Add"/> each frame, then <see cref="Draw"/> with an instancing shader bound.
 /// </summary>
 public sealed unsafe class InstancedMesh : IDisposable
 {
     public const uint LocTransform = 10;
     public const uint LocData = 14;
+    public const uint LocData2 = 15;
     private const int GlFloat = 0x1406;
 
     public Mesh Mesh;
@@ -28,17 +39,36 @@ public sealed unsafe class InstancedMesh : IDisposable
     private int _capacity;
     private InstanceData[] _items = new InstanceData[16];
     public int Count;
+    /// <summary>(V5) Instances carry <see cref="InstanceDataWide.Data2"/> (96-byte stride; tread parts only).</summary>
+    public readonly bool Wide;
+    private InstanceDataWide[]? _wide;
 
-    public InstancedMesh(Mesh mesh) => Mesh = mesh;
+    public InstancedMesh(Mesh mesh, bool wide = false)
+    {
+        Mesh = mesh;
+        Wide = wide;
+        if (wide) { _wide = new InstanceDataWide[16]; _items = []; }
+    }
 
     public void Clear() => Count = 0;
 
     public void Add(in Matrix4x4 model, Vector4 data)
     {
+        if (_wide != null) { Add(model, data, default); return; }
         if (Count == _items.Length) Array.Resize(ref _items, _items.Length * 2);
         ref var it = ref _items[Count++];
         it.Model = model;
         it.Data = data;
+    }
+
+    /// <summary>(V5) Adds an instance of a <see cref="Wide"/> mesh with its second vec4.</summary>
+    public void Add(in Matrix4x4 model, Vector4 data, Vector4 data2)
+    {
+        if (Count == _wide!.Length) Array.Resize(ref _wide, _wide.Length * 2);
+        ref var it = ref _wide[Count++];
+        it.Model = model;
+        it.Data = data;
+        it.Data2 = data2;
     }
 
     private void EnsureBuffer(int count)
@@ -48,7 +78,7 @@ public sealed unsafe class InstancedMesh : IDisposable
         while (cap < count) cap *= 2;
         if (_vbo != 0) Rlgl.UnloadVertexBuffer(_vbo);
         _capacity = cap;
-        int stride = sizeof(InstanceData);
+        int stride = Wide ? sizeof(InstanceDataWide) : sizeof(InstanceData);
         Rlgl.EnableVertexArray(Mesh.VaoId);
         _vbo = Rlgl.LoadVertexBuffer(null, cap * stride, true);
         Rlgl.EnableVertexBuffer(_vbo);
@@ -61,6 +91,12 @@ public sealed unsafe class InstancedMesh : IDisposable
         Rlgl.EnableVertexAttribute(LocData);
         Rlgl.SetVertexAttribute(LocData, 4, GlFloat, false, stride, 64);
         Rlgl.SetVertexAttributeDivisor(LocData, 1);
+        if (Wide)
+        {
+            Rlgl.EnableVertexAttribute(LocData2);
+            Rlgl.SetVertexAttribute(LocData2, 4, GlFloat, false, stride, 80);
+            Rlgl.SetVertexAttributeDivisor(LocData2, 1);
+        }
         Rlgl.DisableVertexBuffer();
         Rlgl.DisableVertexArray();
     }
@@ -70,8 +106,12 @@ public sealed unsafe class InstancedMesh : IDisposable
     {
         if (Count == 0) return;
         EnsureBuffer(Count);
-        fixed (InstanceData* p = _items)
-            Rlgl.UpdateVertexBuffer(_vbo, p, Count * sizeof(InstanceData), 0);
+        if (_wide != null)
+            fixed (InstanceDataWide* p = _wide)
+                Rlgl.UpdateVertexBuffer(_vbo, p, Count * sizeof(InstanceDataWide), 0);
+        else
+            fixed (InstanceData* p = _items)
+                Rlgl.UpdateVertexBuffer(_vbo, p, Count * sizeof(InstanceData), 0);
         Rlgl.EnableVertexArray(Mesh.VaoId);
         Rlgl.DrawVertexArrayElementsInstanced(0, Mesh.TriangleCount * 3, null, Count);
         Rlgl.DisableVertexArray();

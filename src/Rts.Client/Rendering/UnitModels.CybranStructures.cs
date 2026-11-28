@@ -90,6 +90,7 @@ public static partial class UnitModels
                 var sh = V(ax, eY, front - 0.03f * l);
                 var el = V(ax * 0.95f, eY + (0.16f - 0.04f * k) * h, front + 0.09f * l);
                 var wr = V(ax * 0.55f, y0 + 0.5f * h, front + (0.2f + 0.04f * k) * l);
+                int a0 = b.VertexCount;
                 b.BevelBox(sh, V(0.07f * w, 0.06f * h, 0.07f * l), 0.012f * w, CyHullDark, CyTeam);
                 Limb(b, sh, el, 0.016f * w, CyHull);
                 Limb(b, el, wr, 0.012f * w, CyHullDark);
@@ -97,6 +98,7 @@ public static partial class UnitModels
                 foreach (int c in (ReadOnlySpan<int>)[-1, 1])
                     Spike(b, wr, wr + V(-sd * 0.015f * w, -0.12f * h, c * 0.018f * l), 0.01f * w, CyBlack);
                 b.Box(wr + V(0, -0.015f * h, 0), V(0.022f * w, 0.022f * w, 0.022f * w), CyRed);
+                FamilyPart(b, "arm", a0, RigChannel.Work, sh, (0.04f + 0.02f * k) * l * sd);
             }
         if (air)
         {
@@ -208,10 +210,12 @@ public static partial class UnitModels
                   CyRot(V(0, 0, 0.5f * w), a), 0.035f * w, CyHull, CyHullDark, CyTeam);
         }
         float colH = (0.36f + 0.06f * tier) * h;
+        int p0 = b.VertexCount;
         b.Frustum(V(0, top, 0), 0.4f * w, 0.4f * l, 0.24f * w, 0.24f * l, colH, CyHull, CyHullLight, null, 0.3f);
         b.Frustum(V(0, top + 0.1f * h, 0), 0.37f * w, 0.37f * l, 0.355f * w, 0.355f * l, 0.05f * h, CyTeam, null, null, 0.3f);
         for (int i = 0; i < 4; i++)
             b.Box(V(0, top + 0.26f * h, 0.165f * w), V(0.06f * w, 0.08f * h, 0.008f * w), CyRed, null, RotY(i * MathF.PI / 2));
+        FamilyPart(b, "piston", p0, RigChannel.Pump, V(0, top, 0), 0.05f * h);
         if (tier >= 2)
             foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
             {

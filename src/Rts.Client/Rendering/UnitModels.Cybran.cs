@@ -17,6 +17,7 @@ public static partial class UnitModels
     private static readonly Color CyHullLight = Mat.M(110, 104, 116);
     private static readonly Color CyHullDark = Mat.M(52, 49, 57);
     private static readonly Color CyBlack = Mat.M(27, 25, 30);
+    private static readonly Color CyTrackLinks = new((byte)27, (byte)25, (byte)30, Materials.UnitMaterials.TagTread); // (V5) link layer
     private static readonly Color CyTrim = Mat.M(146, 132, 132);
     private static readonly Color CyPad = Mat.M(66, 63, 70);
     private static readonly Color CyTeam = Mat.T(205);
@@ -192,11 +193,14 @@ public static partial class UnitModels
     /// <summary>Two-segment leg hip → knee → foot with a joint block and a claw tip on the ground.</summary>
     private static void CyLeg(MeshBuilder b, Vector3 hip, Vector3 knee, Vector3 foot, float r, Color upper, Color lower, Color joint)
     {
+        int u0 = b.VertexCount; // (V5) upper bone (limb + joint), then lower bone (limb + claw): a walking leg
         Limb(b, hip, knee, r, upper);
+        b.Box(knee, new Vector3(r * 2.3f, r * 2.1f, r * 2.3f), joint);
+        int l0 = b.VertexCount;
         var mid = knee + (foot - knee) * 0.82f;
         Limb(b, knee, mid, r * 0.78f, lower);
         Spike(b, mid, foot, r * 0.62f, CyBlack);
-        b.Box(knee, new Vector3(r * 2.3f, r * 2.1f, r * 2.3f), joint);
+        MarkLeg(b, u0, l0, hip, knee, foot);
     }
 
     /// <summary>
@@ -243,7 +247,9 @@ public static partial class UnitModels
         Vector2[] prof = [V2(-0.5f * l, th * 0.5f), V2(-0.4f * l, 0), V2(0.4f * l, 0), V2(0.5f * l, th * 0.55f), V2(0.44f * l, th), V2(-0.46f * l, th)];
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
         {
-            b.SideSlab(prof, sd * (w / 2 - tw), sd * w / 2, CyBlack);
+            int t0 = b.VertexCount;
+            b.SideSlab(prof, sd * (w / 2 - tw), sd * w / 2, CyTrackLinks);
+            Tread(b, t0, sd, sd * (w / 2 - tw / 2), th);
             Vector2[] skirt = [V2(-0.47f * l, th * 0.55f), V2(0.47f * l, th * 0.55f), V2(0.42f * l, th * 1.12f), V2(-0.44f * l, th * 1.12f)];
             b.SideSlab(skirt, sd * (w / 2 + 0.01f * w), sd * (w / 2 - tw * 0.4f), CyHullDark);
             b.Box(V(sd * (w / 2 + 0.012f * w), th * 0.85f, 0.36f * l), V(0.01f * w, 0.05f * h, 0.06f * l), CyRedDim);

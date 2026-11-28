@@ -26,6 +26,15 @@ public sealed class UnitModel
     public Materials.MaterialStyle Style;
     /// <summary>(V3) Longest side in world units (scales the automatic skins' bevels and rivets).</summary>
     public float MaxDim = 1f;
+    /// <summary>(V5) Rigged models: the meshes without their parts (near units, <c>--anim on</c>) and the parts
+    /// (UnitModels.Rigs.cs); null / empty = no rig, the model is drawn rigid.</summary>
+    public InstancedMesh? BodyNear, TurretNear;
+    public UnitPart[] Parts = [];
+    /// <summary>(V5) Walkers: distance walked per gait cycle (world units at size 1).</summary>
+    public float LegCycle;
+    /// <summary>(V5) Walkers: largest ground distance of a rest foot from the model origin (the footprint the body
+    /// plane is fitted over).</summary>
+    public float FootSpan;
 }
 
 /// <summary>
@@ -41,6 +50,7 @@ public static partial class UnitModels
     private static readonly Color Dark = Mat.M(46, 49, 54);
     private static readonly Color Black = Mat.M(32, 33, 36);
     private static readonly Color Glass = new((byte)40, (byte)62, (byte)84, Materials.UnitMaterials.TagGlass); // (V3) appended tag: smooth glass
+    private static readonly Color TrackLinks = new((byte)32, (byte)33, (byte)36, Materials.UnitMaterials.TagTread); // (V5) track faces: link layer, scrolled
     private static readonly Color Pad = Mat.M(92, 96, 104);
     private static readonly Color Team = Mat.T(215);
     private static readonly Color TeamDim = Mat.T(175);
@@ -209,6 +219,7 @@ public static partial class UnitModels
             Style = style,
             MaxDim = maxDim,
         };
+        Rig(model, b, t); // (V5) moving parts: UnitModels.Rigs.cs
         return model;
     }
 
@@ -220,7 +231,9 @@ public static partial class UnitModels
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
         {
             float x0 = sd * (w / 2 - tw), x1 = sd * w / 2;
-            b.SideSlab(prof, x0, x1, Black);
+            int t0 = b.VertexCount;
+            b.SideSlab(prof, x0, x1, TrackLinks);
+            Tread(b, t0, sd, (x0 + x1) / 2, th);
             // Fender on top of the track.
             b.Box(V(sd * (w / 2 - tw / 2), th + 0.012f * h, 0), V(tw * 1.04f, 0.03f * h, l * 0.9f), HullDark);
         }
@@ -246,9 +259,11 @@ public static partial class UnitModels
         t.Loft(prof, [new Station(-0.24f * l, 0.9f, 0.9f, 0, 0.12f * h), new Station(0.08f * l, 1, 1, 0, 0.12f * h), new Station(0.19f * l, 0.78f, 0.7f, 0, 0.11f * h)], Axis.Z, Hull);
         t.Box(V(0, 0.245f * h, -0.04f * l), V(0.30f * w, 0.01f * h, 0.22f * l), Team);
         t.Cylinder(V(-0.12f * w, 0.24f * h, -0.12f * l), Axis.Y, 0.035f * h, 0.07f * w, 0.06f * w, 6, HullDark);
+        int v0 = t.VertexCount;
         t.Box(V(0, 0.12f * h, 0.20f * l), V(0.18f * w, 0.13f * h, 0.06f * l), HullDark);
         t.Cylinder(V(0, 0.12f * h, 0.21f * l), Axis.Z, 0.46f * l, 0.045f * w, 0.038f * w, 6, HullDark);
         t.Cylinder(V(0, 0.12f * h, 0.62f * l), Axis.Z, 0.08f * l, 0.06f * w, 0.06f * w, 6, Dark);
+        t.Part("barrel0", v0, RigChannel.Pitch, V(0, 0.12f * h, 0.20f * l), 0.07f * l); // (V5) pitch + recoil
     }
 
     private static void Artillery(MeshBuilder b, float w, float h, float l)
@@ -357,11 +372,14 @@ public static partial class UnitModels
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
         {
             float x = sd * 0.2f * w;
+            int l0 = b.VertexCount; // (V5) lower bone: foot + shin; upper: knee + thigh (UnitModels.Rigs.cs)
             b.BevelBox(V(x, 0.04f * h, 0.05f * l), V(0.22f * w, 0.08f * h, 0.46f * l), 0.03f * w, HullDark);
             b.Box(V(x, 0.082f * h, 0.22f * l), V(0.16f * w, 0.012f * h, 0.1f * l), Team);
             b.Frustum(V(x, 0.08f * h, -0.02f * l), 0.13f * w, 0.17f * l, 0.17f * w, 0.22f * l, 0.2f * h, Hull, null, null, 0.2f);
+            int u0 = b.VertexCount;
             b.BevelBox(V(x, 0.31f * h, 0.03f * l), V(0.18f * w, 0.08f * h, 0.22f * l), 0.03f * w, HullLight);
             b.Frustum(V(x, 0.33f * h, -0.03f * l), 0.15f * w, 0.18f * l, 0.17f * w, 0.2f * l, (hip - 0.36f) * h, Hull, null, null, 0.2f);
+            MarkLeg(b, u0, b.VertexCount, V(x, hip * h - 0.03f * h, -0.03f * l), V(x, 0.31f * h, 0.03f * l), V(x, 0, 0.05f * l), l0);
         }
         b.BevelBox(V(0, hip * h - 0.03f * h, 0), V(0.46f * w, 0.09f * h, 0.27f * l), 0.03f * w, HullDark);
     }
@@ -429,14 +447,18 @@ public static partial class UnitModels
             // Corner towers with lights.
             b.Frustum(V(sd * 0.38f * w, y0, -0.36f * l), 0.16f * w, 0.16f * l, 0.12f * w, 0.12f * l, 0.92f * h, Hull, HullDark, null, 0.15f);
             b.Box(V(sd * 0.38f * w, y0 + 0.7f * h, -0.36f * l), V(0.14f * w, 0.09f * h, 0.14f * l), Team);
+            int g0 = b.VertexCount;
             b.Box(V(sd * 0.38f * w, y0 + 0.95f * h, -0.36f * l), V(0.035f * w, 0.05f * h, 0.035f * l), GlowR);
+            FamilyPart(b, "light", g0, RigChannel.Blink, V(sd * 0.38f * w, y0 + 0.95f * h, -0.36f * l));
             // Door posts.
             b.Box(V(sd * 0.27f * w, y0 + 0.24f * h, 0.185f * l), V(0.04f * w, 0.48f * h, 0.04f * l), HullLight);
         }
-        // Gantry crane across the roof.
+        // Gantry crane across the roof (V5: the factory arm, runs along the roof while building).
+        int c0 = b.VertexCount;
         b.Box(V(0, y0 + 0.86f * h, -0.02f * l), V(0.84f * w, 0.05f * h, 0.05f * l), HullDark);
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
             b.Box(V(sd * 0.41f * w, y0 + 0.6f * h, -0.02f * l), V(0.03f * w, 0.5f * h, 0.04f * l), HullDark);
+        FamilyPart(b, "arm", c0, RigChannel.Work, V(0, y0 + 0.86f * h, -0.02f * l), 0.16f * l);
         // Roof vents.
         for (int i = -1; i <= 1; i++)
             b.Cylinder(V(i * 0.16f * w, y0 + 0.72f * h, -0.24f * l), Axis.Y, 0.1f * h, 0.035f * w, 0.03f * w, 6, Dark);
@@ -474,7 +496,9 @@ public static partial class UnitModels
         b.Frustum(V(0, -0.3f, 0), 0.96f * w, 0.96f * l, 0.8f * w, 0.8f * l, 0.3f + 0.22f * h, HullDark, Hull, null, 0.25f);
         foreach (var (sx, sz) in (ReadOnlySpan<(int, int)>)[(-1, -1), (1, -1), (-1, 1), (1, 1)])
         {
+            int p0 = b.VertexCount;
             b.Cylinder(V(sx * 0.27f * w, 0.2f * h, sz * 0.27f * l), Axis.Y, 0.42f * h, 0.07f * w, 0.05f * w, 6, Hull);
+            FamilyPart(b, "piston", p0, RigChannel.Pump, V(sx * 0.27f * w, 0.2f * h, sz * 0.27f * l), 0.14f * h);
             b.Box(V(sx * 0.3f * w, 0.23f * h, sz * 0.3f * l), V(0.12f * w, 0.03f * h, 0.12f * l), Team);
         }
         b.Cylinder(V(0, 0.2f * h, 0), Axis.Y, 0.6f * h, 0.25f * w, 0.18f * w, 8, Hull, HullDark);
@@ -658,6 +682,7 @@ public static partial class UnitModels
             b.Cylinder(V(sd * 0.36f * w, 0.42f * h, 0), Axis.Y, 0.2f * h, 0.15f * w, 0.15f * w, 10, Hull, Black);
             b.Cylinder(V(sd * 0.36f * w, 0.48f * h, 0), Axis.Y, 0.08f * h, 0.155f * w, 0.155f * w, 10, Team);
             b.Cylinder(V(sd * 0.18f * w, 0.36f * h, 0.12f * l), Axis.Z, 0.25f * l, 0.04f * w, 0.04f * w, 6, Dark);
+            Rotor(b, V(sd * 0.36f * w, 0.635f * h, 0), 0.27f * w, 0.02f * h, sd * 16f); // (V5) above the duct (top 0.62 h)
         }
         b.Box(V(0, 0.55f * h, -0.47f * l), V(0.2f * w, 0.12f * h, 0.03f * l), Team);
     }

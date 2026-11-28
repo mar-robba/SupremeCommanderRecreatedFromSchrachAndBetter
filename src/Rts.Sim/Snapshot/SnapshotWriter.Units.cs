@@ -66,6 +66,7 @@ public static partial class SnapshotWriter
 
             WriteOrders(w, s, ref v, i, view, viewArmy);
             WriteFactoryQueue(w, s, ref v, i, view, viewArmy);
+            WriteWeapons(w, s, s.UnitCount, i, bp); // (V5) per-weapon yaw / pitch / shot tick: SnapshotWriter.Weapons.cs
 
             s.SlotToView[i] = s.UnitCount;
             s.UnitCount++;

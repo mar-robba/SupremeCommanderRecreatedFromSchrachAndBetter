@@ -26,16 +26,19 @@ public static partial class UnitModels
         var ankle = At(0.45f, 0.3f);
         var foot = At(0.52f, 0);
         b.BevelBox(hip, V(r * 2.6f, r * 2.4f, r * 2.6f), r * 0.5f, CyHullDark);
+        int u0 = b.VertexCount; // (V5) upper bone: thigh, plate, seam, knee; lower bone: shin, claw, ankle
         Limb(b, hip, knee, r, CyHull);
         // Armor plate on top of the upper segment and a red seam along it.
         Limb(b, Vector3.Lerp(hip, knee, 0.2f) + V(0, r * 0.9f, 0), Vector3.Lerp(hip, knee, 0.8f) + V(0, r * 0.9f, 0), r * 0.55f, CyHullLight);
         Limb(b, Vector3.Lerp(hip, knee, 0.3f) + V(0, r * 1.25f, 0), Vector3.Lerp(hip, knee, 0.7f) + V(0, r * 1.25f, 0), r * 0.18f, CyRedDim);
-        Limb(b, knee, ankle, r * 0.75f, CyHullDark);
-        Spike(b, ankle, foot, r * 0.6f, CyBlack);
         b.BevelBox(knee, V(r * 2.4f, r * 2.2f, r * 2.4f), r * 0.4f, CyTeam);
         Spike(b, knee + V(0, r, 0), At(0.3f, 1.16f), r * 0.45f, CyHullLight);
+        int l0 = b.VertexCount;
+        Limb(b, knee, ankle, r * 0.75f, CyHullDark);
+        Spike(b, ankle, foot, r * 0.6f, CyBlack);
         b.Box(Vector3.Lerp(knee, ankle, 0.08f) + V(0, -r * 0.9f, 0), V(r * 0.9f, r * 0.5f, r * 0.9f), CyRed);
         b.Box(ankle, V(r * 1.7f, r * 1.4f, r * 1.7f), CyHullDark);
+        MarkLeg(b, u0, l0, hip, knee, foot);
     }
 
     /// <summary>
