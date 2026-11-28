@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 22:35 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 22:45 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -60,9 +60,11 @@ blueprint renames, migration report, replay checkpoint ring, `--replay-speed` up
 2048 / 4096 maps merged 2026-11-25 20:37** (5f86252); **(V3) unit materials merged 2026-11-28 20:17** (6889ac0; automatic
 detail layers, baked AO, PBR-lite with sky light, `--materials`); **(M1) economy rules merged 2026-11-28 22:16** (3decd3c; silo
 assist by build power, FA adjacency table, reclaim energy, launch kind; reference values unchanged). Left in wave 14: M3.
+Wave 15: **(V5) unit parts and animation merged 2026-11-28 22:30** (4102244; part rigs by family, walking legs
+with ground IK, barrel pitch and recoil, rotors, tread scroll, factory arms, mex pistons, `--anim`).
 Outside the plan: the owner's session "the Fatboy as a piece of art" (HISTORY "Owner sessions") merged 2026-11-17
 20:44 (20a4668; client only: low-detail Fatboy, unit detail textures, model studio).
-Tests: 801 sim + 461 client + 51 net (after M1, 2026-11-28).
+Tests: 802 sim + 474 client + 51 net (after V5, 2026-11-28).
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **61AE673CA9D40932** (same game as before 12b-2, whose new blueprints changed only the hash: 0100D364481BE53A; same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -85,6 +87,14 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-28 22:45, orchestrator session d5eb40b7). **Nothing is running; the owner's "finish M1 and V5,
+then stop" is done.** (V5) closed: merged 22:30 (4102244), merge gate on main 14 pass in 3:28, reference values
+unchanged, screenshot `merge-v5-cybran.png` looked at; HISTORY report, two LESSONS entries (both open), fragmentation
+row, `righe` 1029, ROADMAP2 ✅; worktree and branch removed. **Next, when the owner says so:** M3 (brief
+`.claude/prompts/14-M3.md`, `<REF>` = the reference values above, unchanged by M1) beside a client agent of wave 15;
+wave 14 closes after M3 (`check.py nightly --record` and the contact sheet). Model look work follows the owner's
+decision of 2026-11-28 (one generic rule per family).
 
 **ON RESUME** (2026-11-28 22:35, orchestrator session d5eb40b7; window from 22:00).
 - **(M1) closed**: merged 22:16 (3decd3c), merge gate on main 14 pass in 3:30, reference values unchanged (no

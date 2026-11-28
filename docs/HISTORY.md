@@ -2637,6 +2637,59 @@ arms and build lights; mex pistons), a model without a rig keeps its look and co
 for U1 (wave 16); parts only near the camera; `--anim on|off`, Low = today; snapshot-only fields (per-weapon turret
 yaw / pitch, shot counter), no sim or reference value change.
 
+### (V5) Unit parts and animation — report (merged 2026-11-28, 4102244)
+Five agent runs in one worktree (Opus 5.5, cap 200k, CHECKPOINT 165k), 1,029 lines added in src / tests / tools:
+agent 1 (2026-11-28 20:26-20:37, 156 calls, CHECKPOINT 157k) steps 1, 2, 3a and `--anim`; agent 2 (20:37-20:49, 73
+calls, CHECKPOINT 161k) step 3b, the part system; agent 3 (20:49-20:57, 63 calls) the walkers on the ground plane, cut
+by the 5-hour limit in the aircraft; agent 4 (22:02-22:15, 145 calls, CHECKPOINT 152k) aircraft and treads; agent 5
+(22:16-22:29, 91 calls, 154k) factories, mex pistons, the A/B numbers and the finish, told the owner's decision of
+22:25 (one generic rule per family, WORKFLOW "Owner decisions" 2026-11-28) while it ran. All beside M1. Sessions
+49cc5f4c, d5eb40b7.
+
+**What works.** Units near the camera (anim on, within 110 u, not LOD or hologram) move their parts, each family
+marked once in its shared builder (`MarkLeg`, `Rotor`, `Tread`, `FamilyPart`), no model by hand: tank barrels pitch and
+recoil from the new snapshot `WeaponView` (yaw, pitch, `ShotTick`; snapshot only); Cybran and UEF bots, the Monkeylord
+and the Megalith walk with a gait from the distance walked, two-bone IK and their feet on the ground plane; aircraft
+pitch with the climb, gunships tilt when they hover, gunship and transport rotors spin; treads scroll (wide instance
+data at location 15, link grooves in the shader; checked on screen: 928 pixels of the tank change between two frames,
+the grass 0); factory arms move (UEF roof crane, Cybran nanolathe arms) and UEF build lights flash while building; mex
+pistons pump unless paused. `--anim on|off`, on from the Medium preset, off = Low's rigid path. Try it: `--scene
+cybran:land`, `--scene fa:megalith`, `--scene studio:uef_t1_land_factory --studio-build uef_t1_tank`, `--demo`, each
+with `--anim off` to compare.
+
+| Big client scene, 4800 tanks, 1080p, cam 110 | anim off (pass 1 / 2) | on (pass 1 / 2) |
+|---|---|---|
+| GPU `units` | 3.36 / 3.68 ms | 3.62 / 3.65 ms |
+| `units:shadow` | 0.27-0.29 ms | 0.27-0.29 ms |
+| CPU `units:gather` | 1.02 / 1.71 ms | 1.89 / 1.86 ms |
+| unit draw calls | 2 | 7 |
+
+At cam 200 nothing changes (no unit within 110 u). The numbers are noisy: M1's benches ran beside it.
+
+**Tests:** client 461 → 474 (`UnitRigTests` 19 in all: recoil, angles, gait, IK, ground plane, SplitOff, tread phase,
+factory and mex parts); sim 801 → 802 (`WeaponViewTests`); net 51. Reference values unchanged. **Shared files:**
+additive hooks in `SnapshotWriter.Units.cs` and `SimSnapshot.cs` (new code in the `*.Weapons.cs` partials),
+`PerfOverlay.cs` (unit draw calls in the `--perf-log` summary), CLAUDE.md one line, DEV_GUIDE one row, `rendering.md`
+section "Unit parts and animation" and the part-name contract (`light<n>` added), `core.md` (merge with M1, both kept).
+Client only: no sim mechanic, so no coverage key and no scenario.
+
+**Follow-ups:** draw calls 3.5× in this one-model scene against the 3× budget (one mesh for both treads would make it
+3×); `units:gather` +0.15 to +0.87 ms (noisy); no build lights on Cybran factories (inside the arm part); the Cybran
+mex core column drifts a little off its rotor while it pumps; barrel pitch only on the `TankTurret` family (turret
+structures turn but do not elevate); no muzzle points yet (U1); the final per-family screenshots were skipped (treads
+and the factory were looked at). **Design errors found:** (1) parts are marked as vertex ranges while the model is
+built, so geometry built out of order (legs built foot first) needs special cases (`lower0`): open; (2) the client
+`--scenario` scene holds after 10 live ticks with no motion history, so tread and gait motion cannot be checked in
+scenario shots: open. **Handoff review** (agent 5): the note was exact and short; its tread check through a live
+scenario did not work for that reason.
+
+**Merge checks:** in the worktree (agent 5) 13 of 14 (arch review wanted the `--anim` case of `ClientOptions.Parse.cs`
+named: an `Arch: client` line in the final commit 8dee913). On main (orchestrator, 4102244): `merge-check.sh` 14 pass,
+0 fail in 3:28: 802 sim + 474 client + 51 net tests, AI match "WINNER: Player (Hard) after 16:01", hash
+61AE673CA9D40932, bench hash 8D1F3FF9B803937D, coverage gate all 61 required keys. Screenshot
+`screenshots/merge-v5-cybran.png` (`--scene cybran:land`, looked at): the Monkeylord and the bots stand with their
+feet on the ground, 187 draws. `arch.py review`: client, core, rendering have docs or an `Arch:` line.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

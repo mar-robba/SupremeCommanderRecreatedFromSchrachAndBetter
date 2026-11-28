@@ -130,7 +130,7 @@ The owner sees: textured ground and hulls; bases that blow up in chains.
 | E2 Nav data for big maps | M | S | Path graphs built at load in parallel, out of the saves, compact; no mid-game build; a path budget in cells | E1 |
 | A7 Test helpers, suite hygiene | M | S | A sim test in 10-20 lines; AI tests on thresholds over seeds, not on one lucky seed; the suite under 3 minutes | A1, A4 |
 | A5 Performance history | S | S | Every merge stores the tick cost per stage for standard loads and flags a stage that got 10 % slower | A4 |
-| V5 Parts and animation | M | C | Bots and experimentals walk, barrels elevate and recoil, treads roll, rotors spin, factory arms build | V3 |
+| V5 Parts and animation ✅ 2026-11-28 (4102244) | M | C | Bots and experimentals walk, barrels elevate and recoil, treads roll, rotors spin, factory arms build | V3 |
 | I9 Sound identity, audio tests | M | C | Every synthesized sound measured by tests (level, spectrum, length), `--audio-dump`; UEF and Cybran sound different; engines; unit responses | — |
 
 Also here: the **first pass of V13** (the fixed shot list and the palettes), as the closing piece of V5's agent or a

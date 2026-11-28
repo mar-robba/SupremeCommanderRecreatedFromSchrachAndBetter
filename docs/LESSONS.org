@@ -669,6 +669,20 @@ e ogni scopo.
   sparisce, si confronta subito la stessa partita su ~main~ e sul ramo; e una chiave che dipende da una sola partita
   della matrice è fragile.
 
+** Parti mobili segnate come intervalli di vertici
+- Errore: (V5) le parti mobili di un modello (gambe, canne, rotori) si segnano come l'intervallo di vertici aggiunti
+  dal costruttore tra due punti del codice. Una geometria costruita fuori ordine (le gambe Cybran, piede prima della
+  coscia) non è un intervallo unico e ha richiesto casi speciali (~lower0~).
+- Soluzione: aperta. Lezione: una parte va nominata quando la si costruisce (un costruttore per parte), non
+  ricavata dopo dall'ordine dei vertici.
+
+** Una scena di prova che non si muove
+- Errore: (V5) la scena ~--scenario NOME --at TICK~ del client si ferma dopo 10 tick dal vivo, senza la storia del
+  movimento: lo scorrimento dei cingoli e il passo delle gambe non si vedono negli screenshot degli scenari, e due
+  agenti ci hanno perso tempo.
+- Soluzione: aperta (il controllo è stato fatto confrontando due fotogrammi di una partita vera). Lezione: uno
+  strumento di prova visiva deve dire quello che non può mostrare.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
