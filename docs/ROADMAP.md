@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 20:30 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 20:40 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -85,24 +85,25 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-11-28 20:30, orchestrator session 49cc5f4c on Opus 5.5, `~/.claude`, the same process as 6e41e31b
-after a `/clear`; the owner: "continua"; window from about 19:58, 13.1 $ at 20:23, stop agents at about 31 $).
-- **(V3) closed**: merged 20:17 (6889ac0) by 6e41e31b; merge gate on main 13 pass, 1 fail in 3:17 (`.claude/test-runs/merge-v3.log`):
-  the fail was E13's 40-minute seek timing test again (323 ms against 300 under the gate's own load; alone 179 ms,
-  green), now an A7 must-have and a LESSONS entry. Step 7 done: HISTORY "Wave 14" V3 report, LESSONS 2026-11-28 (AO
-  bake O(edge²), the timing test; the V2 `LoadLit` entry closed), WORKFLOW fragmentation row, `righe` 1182, ROADMAP2
-  row ✅, waves table; worktree and branch removed.
-- **Running: (M1) agent 2** since 20:21: prompt `.claude/prompts/14-M1-agent2-sent.md` (tag `w14m1-49cc-r2`), NO
-  isolation, worktree `.claude/worktrees/agent-a1312ddc96685f918` (agent 1 CHECKPOINTed at 163k after the reading
-  phase alone, no code; its note holds the FA facts and the plan). If it CHECKPOINTs: agent 3 with the same prompt
-  file, tag `-r3` (edit the tag and the "second agent" sentence). Watcher `agent_ctx.py --watch 170000` still runs.
-- **Running: (V5) agent 1** since 20:27 (wave 15, started early beside M1; pair M1 ∥ V5 in `rules-wave14.md`):
-  prompt `.claude/prompts/15-V5-sent.md` (tag `w15v5-49cc-r1`), `isolation: "worktree"` (path in `git worktree list`),
-  purpose "Parti e animazione (V5)" registered (Esperienza client, wave 15). Orchestrator scope decisions in the prompt:
-  no V13 in it, rig by shape families, part names = contract for U1, `--anim on|off`. If it CHECKPOINTs: a copy of the
-  prompt as `15-V5-agent2-sent.md` (tag `-r2`, "You continue this module (agent 2)", its worktree path, NO isolation).
-- Next: after M1's merge (it re-baselines the reference values: fill `<REF>` of `14-M3.md` with them), M3 beside V5.
-  Wave 14 closes after M3: `check.py nightly --record` and the contact sheet (ROADMAP2 section 6).
+**ON RESUME** (2026-11-28 20:40, orchestrator session 49cc5f4c on Opus 5.5, `~/.claude`, the same process as 6e41e31b
+after a `/clear`; the owner: "continua"; window from about 19:58, 21.4 $ at 20:37). **Usage margin:** the owner keeps
+10 % of each window; on 2026-11-25 a window showed 99 % at 46.9 $, so the old "stop at about 31 $" is stale: stop
+starting agents at about 40 $ (`python3 -I tools/token-ledger/windows.py 2026-11-28T19:30`).
+- **(V3) closed** (563c184): merge gate 13 pass + the flaky seek timing test (323 ms under load, 179 ms alone: now an
+  A7 must-have and a LESSONS entry); HISTORY report, LESSONS 2026-11-28, fragmentation row, `righe` 1182, ROADMAP2 ✅.
+- **Running: (M1) agent 3** since 20:38: prompt `.claude/prompts/14-M1-agent3-sent.md` (tag `w14m1-49cc-r3`), NO
+  isolation, worktree `.claude/worktrees/agent-a1312ddc96685f918`. Agents 1-2 CHECKPOINTed: steps 1-3 done (WIP
+  d9abfcb silo assist by build power + `SetSiloAutoCommand`, d7954fb FA adjacency table + reclaim energy). Left: step 4
+  (launch kind, coverage keys, scenario `silo_assist_nuke`, the one re-baseline commit) and step 5 (docs, merge gate,
+  report). If it CHECKPOINTs: `-agent4-sent.md` from the agent 3 file (tag `-r4`, "fourth").
+- **Running: (V5) agent 2** since 20:40 (wave 15, beside M1): prompt `.claude/prompts/15-V5-agent2-sent.md` (tag
+  `w15v5-49cc-r2`), NO isolation, worktree `.claude/worktrees/agent-abee7fe25cff3b923`. Agent 1 CHECKPOINTed after
+  steps 1, 2 (snapshot `WeaponView`, reference values unchanged), 3a (`UnitRig` maths + part-name contract) and the
+  `--anim` switch. Left: 3b parts, 4 walkers / aircraft, 5 treads / structures, 6 finish. If it CHECKPOINTs:
+  `-agent3-sent.md` from the agent 2 file (tag `-r3`, "agent 3").
+- Agents start at about 39k of context (measured; M1 agent 2's note claimed 110k: wrong).
+- Next: merge M1 (it re-baselines; fill `<REF>` of `14-M3.md` with main's new values), then M3 beside V5. Wave 14
+  closes after M3: `check.py nightly --record` and the contact sheet.
 
 **ON RESUME** (2026-11-28 20:15, orchestrator session 6e41e31b on Opus 5.5, `~/.claude`; the owner: "continua"; a fresh
 window, 0.7 $ used at 19:58 by this session). **Running since 20:12** (pair V3 ∥ M1, `rules-wave14.md` pair paragraph
