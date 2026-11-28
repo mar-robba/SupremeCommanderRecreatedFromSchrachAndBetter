@@ -13,7 +13,7 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
 - (V5) Unit part names are a contract (U1's `Mount` / `Muzzles` use them): lowercase `<role><n>`, n from 0 in the
   order of the model's turret pivots / weapons (left before right, front before back): `turret<n>` (yaw of weapon n),
   `barrel<n>` (child of `turret<n>`: pitch and recoil of weapon n), `muzzle<n>` (the tip point of `barrel<n>`),
-  `leg_l<n>` / `leg_r<n>` (front to back, segments `.upper` / `.lower`), `rotor<n>`, `arm<n>`, `piston<n>`,
+  `leg_l<n>` / `leg_r<n>` (front to back, segments `.upper` / `.lower`), `rotor<n>`, `arm<n>`, `light<n>`, `piston<n>`,
   `tread_l` / `tread_r`. Channels and the rig: "Unit parts and animation".
 
 Files and top-level types of this area: [index/rendering.txt](index/rendering.txt) (generated).
@@ -233,18 +233,46 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - Far path: beyond ~110 u (dithered 100-120) automatic skins take one fetch on the dominant axis (no bevels) and
   reflections come from the SH only; LOD meshes (no texcoord2) take the PBR lighting without detail or AO.
 
-## Unit parts and animation (V5, client only: `Rendering/UnitRig.cs`)
-- Channels (`RigChannel`): Yaw (turret yaw of a weapon), Pitch (barrel elevation), Recoil (slide back after a shot),
-  Spin (rotors, dishes), Leg (gait + ground IK), Tread (a shader phase from the distance travelled). Every channel
-  is driven from snapshot data only: `SimSnapshot.Weapons` (core.md "Snapshot": yaw, pitch, `ShotTick`), positions
-  and headings of two snapshots, `WorkMode` / `WorkProgress`, the terrain height.
-- `UnitRig` (pure, `UnitRigTests`): `SinceShot` (seconds since the shot tick at the render tick), `Recoil` (kick back
-  in `RecoilKick` 0.05 s, eased return in `RecoilReturn` 0.45 s), `LerpAngle`, `Spin`, `GaitPhase` (one cycle per
-  stride of distance walked, so feet do not slide), `Foot` (stance on the ground height, swing lifted), `Knee`
-  (two-bone IK, a foot out of reach is pulled in), `ClimbPitch` / `HoverTilt` (aircraft), `About` (a part matrix
-  about its pivot, then the parent's).
-- Switch: `UnitRenderer.AnimOn` (`UnitRenderer.Parts.cs`): CLI `--anim on|off` wins over the preset
-  (`AnimPresetOn`: Medium and up on, as the materials); off (Low) = the rigid path at today's cost.
+## Unit parts and animation (V5, client only: `Rendering/UnitRig.cs`, `MeshBuilder.Parts.cs`, `UnitModels.Rigs.cs`, `UnitRenderer.Parts.cs`)
+- Parts: a model builder marks the faces of a moving piece with `MeshBuilder.Part(name, v0, channel, pivot, amount)`
+  (`MeshBuilder.Parts.cs`: `PartMark` = the vertex range [v0, VertexCount) + channel, pivot, amount, knee / foot of a
+  leg). At the end of `UnitModels.Build`, after the full meshes are uploaded (the far and LOD path, AO baked on the
+  whole model), `UnitModels.Rig` (`UnitModels.Rigs.cs`) splits the marked triangles off (`SplitOff`) into one
+  `InstancedMesh` per `UnitPart` (`UnitModel.Parts`: name, mesh, channel, pivot, amount, `OnTurret`, leg bones) and
+  uploads the rest as `UnitModel.BodyNear` / `TurretNear`: near and far looks match at rest. A model without marks has
+  no rig and keeps its meshes and cost. Legs and treads of structures and ships are not split (they never move).
+- Families (marked once in the shared builders, never model by model): tank turrets (`TankTurret`: `barrel0`
+  Pitch, recoil 0.07 l), legged units (`MechLegs`, `CyLeg`, `CyMonkeyLeg` via `MarkLeg` / `NameLegs`: `leg_l<n>` /
+  `leg_r<n>`, gait shares, `UnitModel.LegCycle`), aircraft rotors (`UnitModels.Rotor`: gunship, transports),
+  tracked units (`UnitModels.Tread` on `Tracks` / `CyTracks`: `tread_l` / `tread_r`, faces of tag
+  `UnitMaterials.TagTread` 220 = the `track_links` layer), factories (`FamilyPart`: `arm<n>` = the UEF roof crane or
+  the Cybran nanolathe arms, `light<n>` = the UEF tower lights) and mass extractors (`FamilyPart`: `piston<n>` = the
+  UEF corner pistons, the Cybran core column).
+- Channels (`RigChannel`, append only): Yaw (turret yaw of a weapon), Pitch (barrel elevation), Recoil (slide back
+  after a shot), Spin (rotors), Leg (gait + ground IK), Tread (a shader phase from the distance travelled), Work
+  (factory arm: slides ±amount along z while the factory builds), Blink (build light: flashes while it builds), Pump
+  (mex piston: lifts by up to amount while not paused; the pivot's bearing sets each piston's phase). Every channel is
+  driven from snapshot data only: `SimSnapshot.Weapons` (core.md "Snapshot": yaw, pitch, `ShotTick`), positions and
+  headings of two snapshots, `WorkMode` / `WorkProgress` / `UnitFlags.Paused`, the terrain height, the game time.
+- `UnitRig` (pure, `UnitRigTests`): `SinceShot`, `Recoil` (kick back in `RecoilKick` 0.05 s, eased return in
+  `RecoilReturn` 0.45 s), `LerpAngle`, `Spin`, `GaitPhase` (one cycle per stride of distance walked, so feet do not
+  slide), `Foot` / `FootGround` (stance on the ground, a foot on a bump stays below its hip), `Knee` / `LegPose`
+  (two-bone IK, bones rigid), `GroundPlane` (a walker stands on the plane of 4 samples a foot span away, not on bumps
+  under its body), `ClimbPitch` / `HoverTilt` (aircraft), `TreadPhase` (distance wrapped at `TreadWrap`),
+  `WorkSlide` / `LightOn` / `PumpLift` / `PartPhase` (structures), `About` (a part matrix about its pivot, then the
+  parent's).
+- Drawing (`UnitRenderer.Parts.cs`): a unit is near when anim is on, its model has parts, it is not a hologram / LOD
+  and the camera is within `AnimNearDistance` 110 u; a near unit draws `BodyNear` / `TurretNear` + each part's
+  instance (per-slot `Motion` keeps the distance travelled for the gait and the treads; `FitWalker` tilts a walker
+  onto `GroundPlane`); everything else takes the rigid path unchanged (the LOD path included). Draw calls grow by
+  the part meshes in use (one per part per model, instanced); `--perf-log` prints the average unit draw calls.
+- Tread scroll: tread parts are wide meshes (`InstancedMesh(mesh, wide: true)`, `InstanceDataWide`: + `Data2` at
+  attribute location 15, stride 96 bytes; other meshes leave location 15 disabled = (0,0,0,1)). `Data2` = (phase,
+  1, half track height, 0); the unit vertex shader passes it as `vTread`, the fragment shader shifts the object
+  position along z (upper run +, lower run -) for the detail texture (`gTreadFace`: a side projection turned along
+  the track) and draws link grooves (pitch 0.9 × half the track height) that scroll with it. Low = no wide data.
+- Switch: `UnitRenderer.AnimOn`: CLI `--anim on|off` wins over the preset (`AnimPresetOn`: Medium and up on, as the
+  materials); off (Low) = the rigid path at today's cost.
 
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
 - No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and

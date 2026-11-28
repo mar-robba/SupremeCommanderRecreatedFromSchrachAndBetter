@@ -20,7 +20,7 @@ src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the curre
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
 src/Rts.Client/Rendering/IconAtlas.cs: IconAtlas -- Procedural strategic-icon atlas rasterized on the CPU from signed distance functions (anti-aliased, mipmapped).
 src/Rts.Client/Rendering/IconRenderer.cs: IconRenderer -- SupCom strategic zoom:
-src/Rts.Client/Rendering/InstancedMesh.cs: InstanceData, InstancedMesh -- Per-instance vertex data:
+src/Rts.Client/Rendering/InstancedMesh.cs: InstanceData, InstanceDataWide, InstancedMesh -- Per-instance vertex data:
 src/Rts.Client/Rendering/Materials/SkyLight.cs: SkyParams, SkyLight -- (V3) The lighting inputs of a biome's sky (Atmosphere:
 src/Rts.Client/Rendering/Materials/SkyLightGpu.cs: SkyLightGpu -- (V3) GL side of SkyLight:
 src/Rts.Client/Rendering/Materials/TerrainNoise.cs: TerrainNoise -- (V2) Periodic noise for the generated terrain strata textures (pure, no raylib, deterministic for a seed):
@@ -29,6 +29,7 @@ src/Rts.Client/Rendering/Materials/TerrainStrataRules.cs: TerrainStrataRules -- 
 src/Rts.Client/Rendering/Materials/TerrainTextures.cs: StrataKind{Grass Snow Ash Sand Gravel Dirt Cracked Mud RockLayered RockRough}, StrataSet, TerrainTextures -- (V2) Surface pattern of one terrain stratum (what the generator draws;
 src/Rts.Client/Rendering/Materials/UnitAo.cs: UnitAo -- (V3) Baked ambient occlusion of a unit mesh, pure (no GL):
 src/Rts.Client/Rendering/Materials/UnitMaterials.cs: MaterialStyle{Uef Cybran}, MaterialKind{Metal DarkMetal Team Glow Glass Tread}, Facing{Top Side Bottom}, AutoSkin, UnitMaterials -- (V3) Look family of a unit model:
+src/Rts.Client/Rendering/MeshBuilder.Parts.cs: PartMark, MeshBuilder -- (V5) A part marked while a model is built:
 src/Rts.Client/Rendering/MeshBuilder.Skin.cs: Skin, MeshBuilder -- (Owner session 2026-11-17) A detail-texture skin for the faces of a unit mesh:
 src/Rts.Client/Rendering/MeshBuilder.cs: Mat, Station, Axis{X Y Z}, MeshBuilder -- Material tags stored in the vertex color ALPHA channel of unit meshes;
 src/Rts.Client/Rendering/MeshLod.cs: LodMeshData, MeshLod -- Simplified mesh arrays (16-bit indices, the vertex layout of MeshBuilder).
@@ -84,6 +85,7 @@ src/Rts.Client/Rendering/UnitModels.FaCybran.cs: UnitModels -- (12b-1) Forged Al
 src/Rts.Client/Rendering/UnitModels.FaStations.cs: UnitModels -- (12b-2) Forged Alliance engineering stations and the Novax satellite center:
 src/Rts.Client/Rendering/UnitModels.Fatboy.cs: UnitModels -- (Owner session 2026-11-17, outside the roadmap;
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
+src/Rts.Client/Rendering/UnitModels.Rigs.cs: UnitPart, UnitModels -- (V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
 src/Rts.Client/Rendering/UnitModels.Tech.cs: UnitModels -- T2/T3 shapes (wave 3, tech tiers).
 src/Rts.Client/Rendering/UnitModels.Teleport.cs: UnitModels
@@ -100,6 +102,6 @@ src/Rts.Client/Rendering/UnitRenderer.Status.cs: UnitRenderer -- Stealth/cloak/E
 src/Rts.Client/Rendering/UnitRenderer.Submerged.cs: UnitRenderer -- Submerged units (subs below the surface, amphibious units on the sea bed):
 src/Rts.Client/Rendering/UnitRenderer.WalkingShip.cs: UnitRenderer -- Ships that walk ashore (the Cybran Salem, Rts.Sim.Naval.WalkingShips.IsWalkingShip).
 src/Rts.Client/Rendering/UnitRenderer.cs: UnitRenderer -- Draws units from interpolated snapshots with GPU instancing:
-src/Rts.Client/Rendering/UnitRig.cs: RigChannel{Yaw Pitch Recoil Spin Leg Tread}, UnitRig -- (V5) What drives a part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
+src/Rts.Client/Rendering/UnitRig.cs: RigChannel{Yaw Pitch Recoil Spin Leg Tread Work Blink Pump}, UnitRig -- (V5) What drives a part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UpgradeOverlay.cs: UpgradeOverlay -- Screen-space cue for structures upgrading in place (UnitView.UpgradeBp >= 0):
 src/Rts.Client/Rendering/WreckFogMemory.cs: WreckFogMemory -- (10b-2, G11) Fog memory of wrecks (pure, no raylib;

@@ -44,6 +44,7 @@ public sealed class PerfOverlay
     public void Draw(UnitRenderer units, EffectsRenderer fx, int y = 34)
     {
         MarkCpu();
+        if (_measured > 0) { _sumDraws += units.DrawCalls; _sumDrawn += units.DrawnUnits; _drawFrames++; } // (V5) --perf-log summary
         if (!Visible || _n == 0) return;
         float avg = 0, max = 0, cpu = 0;
         for (int k = 0; k < _n; k++) { avg += _frame[k]; max = MathF.Max(max, _frame[k]); cpu += _cpu[k]; }
@@ -56,7 +57,11 @@ public sealed class PerfOverlay
         UI.Ui.Text(s, sw - w - 10, y + 3, 13, avg > 20f ? new Color(255, 170, 90, 255) : new Color(170, 230, 170, 255));
     }
 
+    private long _sumDraws, _sumDrawn;
+    private int _drawFrames;
+
     public string Summary() =>
         _measured == 0 ? "perf: not enough frames"
-            : $"perf: avg frame {_sumFrame / _measured:F2} ms ({1000.0 / (_sumFrame / _measured):F1} fps), max {_maxFrame:F1} ms, avg cpu {_sumCpu / _measured:F2} ms over {_measured} frames";
+            : $"perf: avg frame {_sumFrame / _measured:F2} ms ({1000.0 / (_sumFrame / _measured):F1} fps), max {_maxFrame:F1} ms, avg cpu {_sumCpu / _measured:F2} ms over {_measured} frames" +
+              (_drawFrames > 0 ? $", units drawn {(double)_sumDrawn / _drawFrames:F0}, unit draw calls {(double)_sumDraws / _drawFrames:F0}" : "");
 }
