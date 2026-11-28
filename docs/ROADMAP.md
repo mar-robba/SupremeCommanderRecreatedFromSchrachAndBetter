@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 20:40 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 22:10 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -84,6 +84,27 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-28 22:10, orchestrator session d5eb40b7 on Opus 5.5, after a `/clear`; the owner: "continua";
+a fresh window from 22:00, 33.0 $ used by the window that ended at 20:57). The owner's instruction stands: finish M1 and
+V5, merge, then stop. **Running since 22:08** (both NO isolation, in their existing worktrees):
+- **(M1) agent 5**: prompt `.claude/prompts/14-M1-agent5-sent.md` (tag `w14m1-d5eb-r5`), worktree
+  `.claude/worktrees/agent-a1312ddc96685f918` (WIP 5cb70dc = agent 4's temporary DBG line). Agent 4 found the match that
+  shows the missing launches (archipelago-high: main fires `MissileLaunched`, M1 not; the note's section "Agent 4").
+  If it CHECKPOINTs: `-agent6-sent.md`, tag `-r6`.
+- **(V5) agent 4**: prompt `.claude/prompts/15-V5-agent4-sent.md` (tag `w15v5-d5eb-r4`), worktree
+  `.claude/worktrees/agent-abee7fe25cff3b923` (WIP d5316ee = agent 3's unbuilt aircraft work). Left: TODO 2 aircraft,
+  3 treads / structures, 4 PerfLog draws, 5 finish. If it CHECKPOINTs: `-agent5-sent.md`, tag `-r5`.
+- Then: merge M1 first (it may re-baseline; fill `<REF>` of `14-M3.md` with main's new values), then V5; M3 not started.
+
+**ON RESUME** (2026-11-28 20:58, session 49cc5f4c; the owner: **window at 99 %**, "salva la sessione in fretta").
+The window ends now; the two agents below are cut. After the reset (about 00:58): commit each dirty worktree as WIP
+(WORKFLOW "Usage limits"), then a fresh agent per module from its last prompt file with the tag bumped and the
+`CTX-TAG: <tag>` line in the Agent call's prompt: **M1** worktree `.claude/worktrees/agent-a1312ddc96685f918`, last
+prompt `14-M1-agent4-sent.md` (→ `-agent5-sent.md`, "fifth", tag `w14m1-<SESSION>-r5`; left: coverage gate red, no AI
+missile launches since M1; arch review; finish); **V5** worktree `.claude/worktrees/agent-abee7fe25cff3b923`, last
+prompt `15-V5-agent3-sent.md` (→ `-agent4-sent.md`, tag `-r4`; left from step 4: walkers / aircraft, 5 treads /
+structures, 6 finish; read its `.claude/handoff.md`). Owner's instruction stands: finish M1 and V5, merge, then stop.
 
 **ON RESUME** (2026-11-28 20:40, orchestrator session 49cc5f4c on Opus 5.5, `~/.claude`, the same process as 6e41e31b
 after a `/clear`; the owner: "continua"; window from about 19:58, 21.4 $ at 20:37, 28.2 $ at 20:49, 30.6 $ at 20:54). **Usage margin:** the owner keeps
