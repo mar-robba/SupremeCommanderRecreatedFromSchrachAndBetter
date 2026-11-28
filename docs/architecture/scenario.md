@@ -72,14 +72,15 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   every tick from T, plain = at the end; plain `invariants` is checked every `SimInvariants.DefaultInterval` ticks.
 
 ## Library (`data/scenarios/`)
-17 files, all green headless and as `ScenarioTests` cases (`scenario all` about 6 s on 16 threads): tank_skirmish,
+18 files, all green headless and as `ScenarioTests` cases (`scenario all` about 7 s on 16 threads): tank_skirmish,
 player_orders (formation, fire state, pings, queued moves, self-destruct), give_to_ally (give units / resources), island_drop (transport drop on an
 island), acu_snipe (bombers kill the ACU: assassination victory), overcharge_wave, teleport_assassination,
 nuke_vs_antinuke, carrier_dock (launch and dock), missile_sub, wall_siege (artillery vs walls), emp_stun,
-stealth_radar, capture, reclaim_forest (engineer patrol), victory_supremacy, victory_annihilation. Victory modes: one
+stealth_radar, capture, reclaim_forest (engineer patrol), victory_supremacy, victory_annihilation, silo_assist_nuke
+(M1: engineers assisting a nuke silo stock the missile early, the mass adjacency pairs, energy from a reclaimed unit). Victory modes: one
 file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
-fires 31 of the 41 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
-FactoryDequeue, FactoryRepeat, RemoveEnhancement and the events CloakActive, Crush, FiredBeam, NovaxShot,
+fires 35 of the 46 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
+FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, Crush, FiredBeam, NovaxShot,
 StationDroneWork (`scenario all` prints the current list). A new file: `scenario NAME --notes` for start positions and
 prop spots, `faction:role` names, a `camera` / `shot` for its client scene.
 

@@ -28,7 +28,17 @@ Files and top-level types of this area: [index/strategic.txt](index/strategic.tx
   Collapsed or paused shields pay no upkeep (EconomySystem); recharge only starts while the army's energy efficiency
   is >= 0.95.
 - **Silos** (TML, nuke, anti-nuke): stockpile built pay-first like construction (MissileCost × dt/BuildTime per tick,
-  scaled by efficiency, up to MaxStorage). `OrderType.Launch` (`Order.LaunchAt(pos)`) at the queue front fires one
+  scaled by efficiency, up to MaxStorage). **Stockpile by build power** (M1): `SiloBlueprint.BuildRate` = the silo's
+  own rate (FA `Economy.BuildRate`: TML 80, nuke 1500, anti-nuke 1080, nuke subs 1080; 0 = no assist) and engineers
+  that Guard the silo (assist chains included, `BuilderMode.Stockpile`) add theirs: an assister's step is
+  rate / (MissileBuildTime × silo rate) × dt of a missile, paid first through the flow economy like an upgrade assist
+  (`SiloSystem.CanAssist` / `RequestAssistWork` reserve work on `SiloState.ReservedWork` / `ReservedTick`, capped by
+  the missile's remaining progress; `AddAssistProgress` applies it at T+1 scaled by efficiency, completion in
+  `SiloSystem.AddProgress`), so N assisters stock a missile in MissileBuildTime / (1 + Σrate / silo rate) and the
+  silo's own step is unchanged (bit-identical when unassisted). Assisters show the missile progress as
+  `UnitView.WorkProgress`. **Auto build** (`SetSiloAutoCommand(Army, Units, Auto)`, `SiloSystem.SetAuto`, FA's per-silo InitialAutoMode /
+  SetAutoMode): `SiloState.AutoOff` stops a new missile from starting (a stocked one still launches); default on for
+  every silo (FA starts its nuke sub UES0304 off). `OrderType.Launch` (`Order.LaunchAt(pos)`) at the queue front fires one
   missile when stocked (TML: only within [MinRange, Range], else dropped); with an empty stockpile it waits.
   Silo/defense weapons are `WeaponKind.Manual`: never auto-fire. `SiloSystem.SetStock` for scenes/tests;
   `SiloSystem.InstantStockpile` = sandbox instant build (a free missile per tick up to MaxStorage).
@@ -39,8 +49,11 @@ Files and top-level types of this area: [index/strategic.txt](index/strategic.tx
   next tick `StrategicSystem.Run` vaporizes props/wrecks in the inner ring (clean crater). TMD / anti-nuke fire homing interceptors at the nearest unchased enemy missile in Radius (rate
   limited; anti-nuke spends a stockpiled missile per shot).
 - **Snapshot** (`Snapshot/StrategicViews.cs`): `Shields` (HP fraction, up, recharge fraction, last hit tick), `Silos` (kind, stock, progress),
-  `Launches` + `LaunchSerial` (nuke launches, GLOBAL: not fog-filtered, drive the "STRATEGIC LAUNCH DETECTED"
-  banner/klaxon); `EffectKind.Nuke` effects are also global (IntelSnapshotWriter never fog-filters them). Enemy missiles otherwise follow projectile fog rules.
+  `Launches` + `LaunchSerial` (every missile launch, `LaunchView.Kind` = Tactical / Strategic: strategic ones are
+  GLOBAL, not fog-filtered, and drive the "STRATEGIC LAUNCH DETECTED" banner/klaxon, which skip tactical ones;
+  tactical ones reach the launcher's team and, under fog, an enemy only while it sees the launch site
+  (`Intel.IsPositionVisible`, site only); `MissileSystem.Spawn` records each in `StrategicState.Launches`, at most
+  `MaxLaunchRecords` = 32); `EffectKind.Nuke` effects are also global (IntelSnapshotWriter never fog-filters them). Enemy missiles otherwise follow projectile fog rules.
   Written by `Strategic/StrategicSnapshotWriter.cs` (`Write`, called by `SnapshotWriter` after the units): shields of
   units present in the snapshot (so fog applies), silos of the view army's team, the launches (enemy launch sites and
   targets hidden under fog).

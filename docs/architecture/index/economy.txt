@@ -1,7 +1,7 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area economy: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
-src/Rts.Sim/Economy/AdjacencyRules.cs: AdjacencyEffect, AdjacencyRules -- Bonus one structure gives another (fractions, see EconState.AdjMassProd).
+src/Rts.Sim/Economy/AdjacencyRules.cs: AdjacencyEffect, AdjacencyRules -- Adjacency bonus one structure (the giver) grants another (the receiver):
 src/Rts.Sim/Economy/AdjacencySystem.cs: AdjacencySystem -- SupCom adjacency bonus (rules in AdjacencyRules):
 src/Rts.Sim/Economy/AssistChain.cs: AssistChain -- Engineer assist chains (SupCom):
 src/Rts.Sim/Economy/CaptureSystem.cs: CaptureSystem -- SupCom capture:
