@@ -683,6 +683,22 @@ e ogni scopo.
 - Soluzione: aperta (il controllo è stato fatto confrontando due fotogrammi di una partita vera). Lezione: uno
   strumento di prova visiva deve dire quello che non può mostrare.
 
+** Un indice di lavoro che finisce nei salvataggi
+- Errore: (M3) l'indice dei relitti che fermano i colpi era tenuto per mondo in una ~ConditionalWeakTable~. Il
+  salvataggio e il confronto dello stato passano per riflessione su tutti questi oggetti, quindi l'indice veniva
+  salvato e confrontato: i salvataggi differivano e il controllo "stato dopo salva / carica uguale" era rosso. In più,
+  al caricamento gli inizializzatori dei campi non girano, quindi l'indice ricaricato era vuoto in modo diverso.
+- Soluzione: l'indice è ~[NoSave]~ e viene creato al primo uso (2a05b87). Lezione: tutto ciò che è legato al mondo è
+  stato salvato, salvo dichiarazione contraria; una cache si marca ~[NoSave]~ quando la si scrive, non quando un test
+  la trova.
+
+** Un campo nuovo in un oggetto senza costruttore vuoto rompe i salvataggi vecchi
+- Errore: (M3) la salute dei relitti è un nuovo array ~readonly~ di ~PropStore~, che non ha un costruttore senza
+  argomenti. Un salvataggio fatto prima di M3 non ha quell'array, e al caricamento il gioco si bloccava.
+- Soluzione: ~PropStore~ implementa ~ISaveMigrated~ e riempie l'array mancante (0 = relitto indistruttibile, come
+  prima) (2a05b87). Lezione: un array aggiunto a un archivio salvato ha bisogno, nello stesso commit, del suo valore
+  per i salvataggi vecchi e di un test che carica un salvataggio vecchio.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

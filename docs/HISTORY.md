@@ -2624,6 +2624,58 @@ lost its only TML launches (ae51a7c: the unit fallback; TML placement toward tar
 values above, the coverage gate all 61 required keys, `scenario all` pass. `arch.py review`: every changed area has
 docs (ai, audio, core, economy, orders, strategic, testing).
 
+### (M3) Wrecks, volatile deaths and crashes — report (merged 2026-11-28, 2ec1484)
+Four agent runs in one worktree (Opus 5.5, cap 200k, CHECKPOINT 165k), alone (no client agent beside it), 1,099 lines
+added in src / tests / tools / data: agent 1 (2026-11-28 22:37-22:48, 125 calls, CHECKPOINT at 173k: the orchestrator
+told it) step 1, the plan and step 2 (death weapons, FAF values, the chain queue, the crash body); agent 2 (22:48-23:01,
+121 calls, 155k) the crash in the snapshot and the client, tests, wreck health; agent 3 (23:01-23:13, 168 calls, 158k)
+shots stopped by wrecks, the rebuild credit, coverage keys, scenario, most docs; agent 4 (23:14-23:29, 176 calls, 150k)
+the proof run, the re-baseline, screenshots, the merge gate and the report. Session 81fbe9e0; about 14.7 $ of agent
+work (13.4 $ per 1000 lines).
+
+**What works.** Any blueprint can carry a `DeathWeapon {Damage, Radius, Delay, Layers}` and a `DeathImpact`
+(`Combat/DeathWeapons.cs`, `Data/DeathWeaponBlueprint.cs`); the old `Experimental.DeathDamage / DeathRadius /
+DeathDelay` fields are read into it at load. FAF 3810 values in 37 blueprints: T1 power generator 250 r2, T1 energy
+storage 1000 r5, T2 mass fabricator 370 r5, T2 power generator 1500 r5, T3 mass fabricator 5000 r14, T3 power
+generator 5500 r10, crash impacts on 25 aircraft (Soul Ripper 5000 r8). Blasts are queued and fire in (due tick, unit
+index) order, never on the death tick: a row of power generators chain-explodes one link per tick. A killed aircraft
+becomes a saved falling body (`Combat/AirCrash.cs`, drag and gravity from BAR's `unit_crashing_aircraft` gadget): the
+unit is dead, so it takes no orders, cannot be targeted and is not counted; `DeathImpact` hurts the landing point and
+the wreck lands there; the client `AirCrash` animation follows the sim through `CrashView`. Wrecks have health
+(0.9 × MaxHealth, FAF `Wreckage.HealthMult`), take area damage, give less reclaim as they lose health, are freed at
+0 HP, and wrecks of radius ≥ 1 stop straight shots from both sides (`Combat/WreckCover.cs`, a sorted cell index rebuilt
+when `PropStore.Version` changes; trees and rocks never checked). Building a structure on its own wreck credits the
+wreck's mass as progress (at most 99 %). Try it: `Rts.Bench -- scenario pgen_chain`; client `--scene deaths:air`,
+`--scene deaths:structures`, `--scenario pgen_chain --at 7`.
+
+**Numbers.** One re-baseline commit (a305296); with every M3 rule switched off in code the old bench and AI hashes came
+back, so the new rules are the only cause. AI match `ai 30 256 42 hard,normal`: "after 16:01" 61AE673CA9D40932 →
+"WINNER: Player (Hard) after 14:40" **C66744913CE66DA0**; bench `2000 300` hash 8D1F3FF9B803937D → **C10EAB4A3178289A**;
+`GoldenStateHash` 0x30904554394B084B → **0xD644503640BAC645**. Second seed: Hard wins at 19:55 (seed 7). Bench tick
+(back to back, `BENCH_ALLOC=1`) main 2.36 / 2.07 → M3 2.05 / 1.98 ms; projectile stage 0.26 / 0.24 → 0.36 / 0.25 ms,
+allocations unchanged at 0.3 KB per tick. Duel cells that moved by more than 10 %, all at mass 6000 against T3 mobile
+artillery (wrecks soak its splash): tank1 vs art3 1.00 → 0.83, sieg3 vs art3 0.67 → 0.50, art3 vs tank1 0.00 → 0.17.
+
+**Tests:** sim 802 → 813 (`DeathWeaponTests`, `AirCrashTests`, `WreckHealthTests`), client 474 → 475
+(`DeathAnimTests.AircraftFollowsTheSimCrashPath`), net 51; scenario `pgen_chain`; coverage keys `AirCrashImpact`,
+`WreckDestroyed`, `RebuildCredit`, `ImpactWreck` required, `DeathWeaponChain` scenario-only (the AI matrix fired it 0-3
+times). The coverage matrix's ffa-supremacy match now runs 40 min instead of 25 (with M3 the first army falls at
+32:00). **Shared files** (additive): Simulation.cs, UnitLifecycle.cs (one line each), the snapshot World partial
+files, one DEV_GUIDE "Reference numbers" row.
+
+**Verify** (no FA source confirmed): `WreckCover.MinRadius` 1, FAF's rule for the rebuild credit, reclaim proportional
+to wreck health, a death blast sparing its own wreck. `WreckHealthFraction` defaults to 0.9 (FAF), not to the old
+behaviour (indestructible wrecks); old saves load their wrecks as indestructible. **Design errors found:** (1) per-world
+`ConditionalWeakTable` scratch is saved and compared by reflection unless marked `[NoSave]`, and on load its field
+initialisers do not run: the cover index broke save equality (2a05b87); (2) new `readonly` arrays in `PropStore`
+broke old saves, which have no such field (2a05b87, `ISaveMigrated`). **Handoff review** (agent 4): the note was
+exact, and the proof toggles brought the old hashes back on the first try; it did not foresee the coverage gate and
+the arch review (core, persistence) failing, both fixed in bdb3d14.
+
+**Merge checks:** in the worktree (agent 4) `check.py merge --base main` 14 pass. On main (orchestrator, 2ec1484):
+the merge gate was running when this was written (ROADMAP ON RESUME). `arch.py review`: every changed area has docs (combat, commander, core, economy, factions, map,
+persistence, rendering, tools); testing has `Arch:` (reference values only).
+
 ## Wave 15 of Roadmap 2: weapons from data, moving parts (started 2026-11-28)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 15"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, given with the rules block `.claude/prompts/rules-wave14.md` (until wave 14 closes) and a
