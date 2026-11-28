@@ -517,9 +517,10 @@ architecture/rendering.md). The images come from a CC0 library outside git and f
   `tools/art/library_catalog.csv`: id, source, url, licence, class, tags, metrics, shortlisted, note).
 - `tools/art/texgen.py`: seamless helpers (periodic blur, spectral noise, normal -> height Poisson solve, cross-fade
   tiling, seam score) and original seeded generators: panels, hexes, louvres, tread, circuit, hazard, glyphs (stroke
-  numerals of our own), tracks, brushed, grime.
+  numerals of our own), tracks, brushed, grime; (V3) angular plates (Cybran), ribbed pipes, heavy plates (UEF): layers
+  16-18 `angular_plates`, `ribbed`, `heavy_plates`, used by the automatic skins (architecture/rendering.md).
 - `python3 -I tools/art/build_detail_atlas.py [--only a,b]` (offline, deterministic) reads `tools/art/detail_manifest.json`
-  and writes `data/textures/units/detail.png` (RGBA8, layers 512x512 stacked vertically, at most 16), `detail.json`
+  and writes `data/textures/units/detail.png` (RGBA8, layers 512x512 stacked vertically, at most 32 = the shader's `layerMode[32]`), `detail.json`
   (index, name, class, alpha, tileWorld, sources, seam) and `detail_preview.png` (R G / B A + a lit 2x2 tiling per
   layer; `--only` writes `detail_preview_partial.png` and leaves the atlas alone).
 - Channels: R = albedo detail (mean 0.5, mostly 0.3-0.7; the shader multiplies the colour by ~2R), G = height (mean 0.5),
