@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -51,10 +52,18 @@ internal static class StrategicSnapshotWriter
         foreach (var l in s.Launches)
         {
             bool known = !fog || !w.IsEnemy(viewArmy, l.Army);
+            // Strategic launches reach everybody (site and target only for the own team); an enemy's tactical
+            // launch only while its launch site is seen, and then the site only.
+            bool siteKnown = known;
+            if (!known && l.Kind != SiloKind.Strategic)
+            {
+                if (!w.Intel.IsPositionVisible(viewArmy, l.From)) continue;
+                siteKnown = true;
+            }
             snap.Launches.Add(new LaunchView
             {
-                Serial = l.Serial, Tick = l.Tick, Army = l.Army,
-                From = known ? l.From : new Vector2(float.NaN), Target = known ? l.Target : new Vector2(float.NaN),
+                Serial = l.Serial, Tick = l.Tick, Army = l.Army, Kind = l.Kind,
+                From = siteKnown ? l.From : new Vector2(float.NaN), Target = known ? l.Target : new Vector2(float.NaN),
             });
         }
     }

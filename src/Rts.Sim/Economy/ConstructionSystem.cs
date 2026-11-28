@@ -321,7 +321,9 @@ public static class ConstructionSystem
             float hp = MathF.Min(u.Health[t], rate * UnitReclaimSpeed / tbp.Economy.BuildTime * dt * maxHp);
             u.Health[t] -= hp;
             e.ReclaimMass += tbp.Economy.BuildCostMass * (hp / maxHp) / dt;
-            e.ReclaimEnergy += tbp.Economy.BuildCostEnergy * UnitReclaimEnergyFraction * (hp / maxHp) / dt;
+            float reclaimEnergy = tbp.Economy.BuildCostEnergy * UnitReclaimEnergyFraction * (hp / maxHp) / dt;
+            e.ReclaimEnergy += reclaimEnergy;
+            if (reclaimEnergy > 0) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ReclaimedUnitEnergy);
             SetReclaiming(w, i, o.Target, rate);
             if (u.Health[t] <= 1e-3f)
             {

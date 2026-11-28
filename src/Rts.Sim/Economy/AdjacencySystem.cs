@@ -101,6 +101,8 @@ public static class AdjacencySystem
             e.AdjEnergyProd = energy;
             e.AdjEnergyUse = MathF.Min(use, AdjacencyRules.MaxEnergyUseReduction);
             e.AdjMassUse = MathF.Min(massUse, AdjacencyRules.MaxEnergyUseReduction);
+            if (massUse > 0) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.AdjacencyMassUse);
+            if (mass > 0 && rbp.Has(UnitCategory.MassFabricator)) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.AdjacencyFabricatorBonus);
         }
     }
 

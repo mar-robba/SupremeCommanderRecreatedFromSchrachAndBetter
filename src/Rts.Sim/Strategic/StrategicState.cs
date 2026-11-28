@@ -47,7 +47,8 @@ public struct DefenseState
 /// <summary>What a projectile slot registered in <see cref="StrategicState"/> is.</summary>
 public enum MissileRole : byte { None, Tactical, Strategic, Interceptor }
 
-/// <summary>A strategic launch (nuke) for the global HUD warning ("Strategic launch detected").</summary>
+/// <summary>A missile launch (tactical or strategic, <see cref="Kind"/>): strategic ones feed the global HUD warning
+/// ("Strategic launch detected"), both the announcer.</summary>
 public struct LaunchRecord
 {
     /// <summary>1, 2, 3, ... in launch order (the client shows each serial once).</summary>
@@ -107,9 +108,9 @@ public sealed class StrategicState
     internal readonly List<PendingDetonation> Detonations = new();
     /// <summary>Inner rings of applied blasts (tick applied, center, radius): props inside are removed next tick.</summary>
     internal readonly List<(int Tick, Vector2 Center, float Radius)> Craters = new();
-    /// <summary>Recent strategic launches (newest last, at most <see cref="MaxLaunchRecords"/>).</summary>
+    /// <summary>Recent missile launches, tactical and strategic (newest last, at most <see cref="MaxLaunchRecords"/>).</summary>
     public readonly List<LaunchRecord> Launches = new();
-    public const int MaxLaunchRecords = 16;
+    public const int MaxLaunchRecords = 32;
     public int LaunchSerial;
 
     private StrategicState(SimWorld w)

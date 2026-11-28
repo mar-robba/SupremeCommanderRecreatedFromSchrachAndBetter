@@ -28,13 +28,16 @@ public struct SiloView
     public float Progress;
 }
 
-/// <summary>A strategic (nuclear) launch, sent to every player for the "Strategic launch detected" warning.</summary>
+/// <summary>A missile launch. Strategic (nuclear) ones are sent to every player for the "Strategic launch detected"
+/// warning; tactical ones to the launcher's team and, under fog, to enemies that see the launch site.</summary>
 public struct LaunchView
 {
     /// <summary>Increasing launch number: show each serial once.</summary>
     public int Serial;
     public int Tick;
     public int Army;
+    /// <summary>Tactical or strategic (M1; the announcer and the HUD tell them apart by this, not by the effect size).</summary>
+    public SiloKind Kind;
     /// <summary>Launch site and target: only for the view army's team (NaN for enemy launches under fog).</summary>
     public Vector2 From, Target;
 }
