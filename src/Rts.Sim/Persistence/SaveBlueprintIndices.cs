@@ -31,6 +31,7 @@ public static class BlueprintIndexFields
         ("Rts.Sim:Rts.Sim.Combat.ShotRequest", "Bp"),
         ("Rts.Sim:Rts.Sim.Commander.PendingDeathBlast", "Bp"),
         ("Rts.Sim:Rts.Sim.Experimental.PendingBlast", "Bp"),
+        ("Rts.Sim:Rts.Sim.Combat.CrashingUnit", "Bp"),
         ("Rts.Sim:Rts.Sim.Systems.GhostInfo", "Bp"),
         ("Rts.Sim:Rts.Sim.Systems.SpawnJob", "Blueprint"),
         ("Rts.Sim:Rts.Sim.AI.KnownStructure", "Bp"),

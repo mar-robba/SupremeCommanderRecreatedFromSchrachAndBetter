@@ -39,6 +39,7 @@ public static partial class SnapshotWriter
                 Mass = props.Mass[i], MassMax = props.MassMax[i], Energy = props.Energy[i], EnergyMax = props.EnergyMax[i],
                 Kind = props.Kind[i], Flags = props.Flags[i], Variant = props.Variant[i], FallHeading = props.FallHeading[i],
                 StateTick = props.StateTick[i], BurnEnd = props.BurnEnd[i],
+                Health = props.Health[i], HealthMax = props.HealthMax[i],
             };
         }
     }

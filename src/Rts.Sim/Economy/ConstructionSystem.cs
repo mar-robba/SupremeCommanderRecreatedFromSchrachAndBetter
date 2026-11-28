@@ -65,8 +65,12 @@ public static class ConstructionSystem
     }
 
     /// <summary>A wreck of a unit of blueprint bp (sequential).</summary>
-    public static int SpawnWreck(SimWorld w, UnitBlueprint bp, Vector2 pos, float heading, float mass) =>
-        w.Props.Spawn(pos, heading, bp.Index, HalfSize(bp), mass, 0);
+    public static int SpawnWreck(SimWorld w, UnitBlueprint bp, Vector2 pos, float heading, float mass)
+    {
+        int p = w.Props.Spawn(pos, heading, bp.Index, HalfSize(bp), mass, 0);
+        if (p >= 0) w.Props.Health[p] = w.Props.HealthMax[p] = MathF.Max(0, bp.MaxHealth * bp.WreckHealthFraction); // (M3) FAF HealthMult
+        return p;
+    }
 
     /// <summary>Stops any build/repair/reclaim activity of unit i (called on Stop / order replace).</summary>
     public static void StopBuilder(SimWorld w, int i)

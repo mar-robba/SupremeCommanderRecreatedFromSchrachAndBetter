@@ -47,6 +47,8 @@ public struct PropView
     public int StateTick;
     /// <summary>Sim tick when a burning tree burns out.</summary>
     public int BurnEnd;
+    /// <summary>(M3) Wreck hit points left and at the start (0 = indestructible: trees, rocks).</summary>
+    public float Health, HealthMax;
 }
 
 /// <summary>(M3) A killed aircraft falling to the ground (sim <c>Combat.AirCrash</c>): the unit is already gone from

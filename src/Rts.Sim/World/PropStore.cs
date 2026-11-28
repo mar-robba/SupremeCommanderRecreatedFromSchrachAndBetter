@@ -36,6 +36,10 @@ public sealed class PropStore
     /// <summary>Initial mass / energy (reclaim time and "how much is left" visuals).</summary>
     public readonly float[] MassMax;
     public readonly float[] EnergyMax;
+    /// <summary>(M3) Wreck hit points and their start value (FA: Wreckage.HealthMult × the unit's MaxHealth, set by
+    /// ConstructionSystem.SpawnWreck); 0 = indestructible (trees, rocks, wrecks of units without health).</summary>
+    public readonly float[] Health;
+    public readonly float[] HealthMax;
     /// <summary>Blueprint of the unit this wreck came from (visuals), -1 for generic props.</summary>
     public readonly int[] BlueprintIndex;
     // ---- wave 8b: trees and rocks (additive)
@@ -82,6 +86,8 @@ public sealed class PropStore
         Mass = new float[capacity];
         Energy = new float[capacity];
         MassMax = new float[capacity];
+        Health = new float[capacity];
+        HealthMax = new float[capacity];
         EnergyMax = new float[capacity];
         BlueprintIndex = new int[capacity];
         Kind = new PropKind[capacity];
@@ -130,6 +136,7 @@ public sealed class PropStore
         Radius[i] = radius;
         Mass[i] = MassMax[i] = MathF.Max(0, mass);
         Energy[i] = EnergyMax[i] = MathF.Max(0, energy);
+        Health[i] = HealthMax[i] = 0;
         BlueprintIndex[i] = blueprintIndex;
         Kind[i] = PropKind.Wreck;
         Flags[i] = PropFlags.None;
