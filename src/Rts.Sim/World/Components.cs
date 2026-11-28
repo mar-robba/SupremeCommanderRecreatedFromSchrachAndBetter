@@ -172,4 +172,7 @@ public struct EconState
     public float AdjMassProd;
     public float AdjEnergyProd;
     public float AdjEnergyUse;
+    /// <summary>Mass-use reduction from adjacent mass extractors / fabricators (FA MassActive; 0.1 = -10% on every
+    /// mass request of this unit).</summary>
+    public float AdjMassUse;
 }

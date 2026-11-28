@@ -30,6 +30,10 @@ public static class ConstructionSystem
     public const float RepairCostFraction = 0.5f;
     /// <summary>Reclaiming a living unit drains its health at this multiple of build speed (BuildRate/BuildTime).</summary>
     public const float UnitReclaimSpeed = 1f;
+    /// <summary>(M1) Share of a reclaimed unit's energy cost given back, with the same drained fraction as its mass
+    /// (Recoil Unit.cpp: the whole cost pack × drained fraction × reclaimUnitEfficiency, BAR = 1; FA's engine ratio: verify).
+    /// 0 = mass only.</summary>
+    public const float UnitReclaimEnergyFraction = 1f;
     /// <summary>Prop reclaim speed: mass (and energy) per second per point of BuildRate.</summary>
     public const float PropReclaimMassPerRate = 2f;
     public const float PropReclaimEnergyPerRate = 20f;
@@ -317,6 +321,7 @@ public static class ConstructionSystem
             float hp = MathF.Min(u.Health[t], rate * UnitReclaimSpeed / tbp.Economy.BuildTime * dt * maxHp);
             u.Health[t] -= hp;
             e.ReclaimMass += tbp.Economy.BuildCostMass * (hp / maxHp) / dt;
+            e.ReclaimEnergy += tbp.Economy.BuildCostEnergy * UnitReclaimEnergyFraction * (hp / maxHp) / dt;
             SetReclaiming(w, i, o.Target, rate);
             if (u.Health[t] <= 1e-3f)
             {

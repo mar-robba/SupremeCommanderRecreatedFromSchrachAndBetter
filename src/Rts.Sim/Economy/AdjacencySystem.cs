@@ -74,7 +74,7 @@ public static class AdjacencySystem
         foreach (int i in s.Candidates)
         {
             ref var e = ref u.Econ[i];
-            e.AdjMassProd = e.AdjEnergyProd = e.AdjEnergyUse = 0;
+            e.AdjMassProd = e.AdjEnergyProd = e.AdjEnergyUse = e.AdjMassUse = 0;
         }
         foreach (int r in s.Candidates)
         {
@@ -87,18 +87,20 @@ public static class AdjacencySystem
             for (int x = x0; x <= x1; x++) { Consider(w, r, army, x, z0 - 1, nb); Consider(w, r, army, x, z1 + 1, nb); }
             for (int z = z0; z <= z1; z++) { Consider(w, r, army, x0 - 1, z, nb); Consider(w, r, army, x1 + 1, z, nb); }
             if (nb.Count == 0) continue;
-            float mass = 0, energy = 0, use = 0;
+            float mass = 0, energy = 0, use = 0, massUse = 0;
             foreach (int g in nb)
             {
                 var fx = AdjacencyRules.Effect(w.BpOf(g), u.Pos[g], rbp, u.Pos[r]);
                 mass += fx.MassProd;
                 energy += fx.EnergyProd;
                 use += fx.EnergyUse;
+                massUse += fx.MassUse;
             }
             ref var e = ref u.Econ[r];
             e.AdjMassProd = mass;
             e.AdjEnergyProd = energy;
             e.AdjEnergyUse = MathF.Min(use, AdjacencyRules.MaxEnergyUseReduction);
+            e.AdjMassUse = MathF.Min(massUse, AdjacencyRules.MaxEnergyUseReduction);
         }
     }
 

@@ -45,6 +45,7 @@ public static partial class SnapshotWriter
             v.AdjMassProd = econ.AdjMassProd;
             v.AdjEnergyProd = econ.AdjEnergyProd;
             v.AdjEnergyUse = econ.AdjEnergyUse;
+            v.AdjMassUse = econ.AdjMassUse;
             ref readonly var bs = ref u.Builder[i];
             v.WorkMode = bs.Mode;
             v.CaptureFrac = Systems.CaptureSystem.Progress(w, i); // an enemy is capturing this unit
