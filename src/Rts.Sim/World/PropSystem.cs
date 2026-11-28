@@ -168,6 +168,7 @@ public static class PropSystem
                 if (props.Kind[p] == PropKind.Wreck)
                 {
                     float r = a.Radius + props.Radius[p], d = DMath.Distance(props.Pos[p], a.Center);
+                    if (a.DeathBlast && d < 0.01f) continue; // the exploding unit's own wreck
                     if (d <= r) HurtWreck(w, p, a.Amount * (1f - 0.5f * (d / MathF.Max(r, 0.01f))));
                 }
                 else if (trees && DMath.DistanceSquared(props.Pos[p], a.Center) <= treeR2) Blast(w, p, a.Center, a.Amount >= KnockDownDamage);

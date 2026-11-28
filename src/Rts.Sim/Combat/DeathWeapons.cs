@@ -71,7 +71,7 @@ public static class DeathWeapons
         w.Events.AreaDamage.Add(new AreaDamageEvent
         {
             Center = center, Radius = radius, Amount = damage,
-            Source = UnitHandle.None, SourceArmy = army, Layers = layers,
+            Source = UnitHandle.None, SourceArmy = army, Layers = layers, DeathBlast = true,
         });
         w.Events.Effects.Add(new EffectEvent
         {

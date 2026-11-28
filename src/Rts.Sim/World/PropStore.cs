@@ -19,7 +19,7 @@ public enum PropFlags : byte { None = 0, Fallen = 1, Burning = 2, Burnt = 4 }
 /// Spatial queries (<see cref="FindNearest"/>, <see cref="QueryRadius"/>) use a lazy [NoSave] grid whose results do not
 /// depend on when it was built (sorted by index / ties by lowest index), so they equal a linear scan.
 /// </summary>
-public sealed class PropStore
+public sealed class PropStore : Persistence.ISaveMigrated
 {
     public readonly int Capacity;
     public readonly bool[] Alive;
@@ -38,8 +38,8 @@ public sealed class PropStore
     public readonly float[] EnergyMax;
     /// <summary>(M3) Wreck hit points and their start value (FA: Wreckage.HealthMult × the unit's MaxHealth, set by
     /// ConstructionSystem.SpawnWreck); 0 = indestructible (trees, rocks, wrecks of units without health).</summary>
-    public readonly float[] Health;
-    public readonly float[] HealthMax;
+    public float[] Health;
+    public float[] HealthMax;
     /// <summary>Blueprint of the unit this wreck came from (visuals), -1 for generic props.</summary>
     public readonly int[] BlueprintIndex;
     // ---- wave 8b: trees and rocks (additive)
@@ -101,6 +101,13 @@ public sealed class PropStore
     }
 
     public int Count => Capacity - _free.Count;
+
+    /// <summary>A save from before M3 has no wreck health: its wrecks stay indestructible (0 = none).</summary>
+    public void OnMigrated(Persistence.SaveMigrationInfo info)
+    {
+        Health ??= new float[Capacity];
+        HealthMax ??= new float[Capacity];
+    }
 
     /// <summary>(M3) Bumped by every Spawn / Free: caches built from the live props (Combat/WreckCover) rebuild when it
     /// moves. [NoSave]: a loaded world starts with fresh caches.</summary>

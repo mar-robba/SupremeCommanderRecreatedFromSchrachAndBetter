@@ -92,8 +92,10 @@ internal sealed class CombatState
     public readonly ulong[] EnemyArmies;
     public readonly ChunkedBuffer<ShotRequest> Shots = new();
     public readonly ChunkedBuffer<ProjectileImpact> Impacts = new();
-    /// <summary>(M3) Wrecks that stop straight shots (refreshed by ProjectileSystem.Run).</summary>
-    public readonly WreckCover Cover = new();
+    /// <summary>(M3) Wrecks that stop straight shots (refreshed by ProjectileSystem.Run). [NoSave] scratch, created
+    /// lazily (a loaded CombatState has no field initialisers run).</summary>
+    [Persistence.NoSave] private WreckCover? _cover;
+    public WreckCover Cover => _cover ??= new();
     private int _preparedTick = int.MinValue;
     [Persistence.NoSave] private Action<int, int, int>? _layerBody; // cached delegate, recreated lazily after a load
     private SimWorld _w;
