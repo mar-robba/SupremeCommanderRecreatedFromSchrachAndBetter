@@ -37,7 +37,9 @@ public sealed class AiStrategic
             var q = u.Orders[s];
             if (!q.IsEmpty && q.Current.Type == OrderType.Launch) continue;
             bool nuke = bp.Silo!.Kind == SiloKind.Strategic;
-            if (!(nuke ? NukeTarget(s, bp, out var target) : TacticalTarget(s, bp, out target)))
+            bool found = nuke ? NukeTarget(s, bp, out var target) : TacticalTarget(s, bp, out target);
+            if (w.Tick % 600 < 50) System.Console.Error.WriteLine($"DBG t={w.Tick} army={_b.Army} silo={s} bp={bp.Id} stock={ss.StockOf(w, s)} found={found} known={_b.Perception.Structures.Count}");
+            if (!found)
             {
                 info.HoldUntil = w.Tick + 50;
                 continue;
