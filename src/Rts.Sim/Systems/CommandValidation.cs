@@ -33,6 +33,7 @@ public static class CommandValidation
         RemoveEnhancementCommand re => re.Units != null && Enum.IsDefined(re.Slot),
         SetFireStateCommand fs => fs.Units != null && Enum.IsDefined(fs.State),
         SetPausedCommand sp => sp.Units != null,
+        SetSiloAutoCommand sa => sa.Units != null,
         SetSubmergedCommand ss => ss.Units != null,
         PlayerLeftCommand pl => Enum.IsDefined(pl.Action),
         SetOverchargeCommand oc => oc.Units != null,

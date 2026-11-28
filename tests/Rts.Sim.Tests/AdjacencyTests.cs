@@ -57,9 +57,9 @@ public class AdjacencyTests
         float without = Demand(false, out float fracA, out float adjA);
         float with = Demand(true, out float fracB, out float adjB);
         Assert.Equal(0f, adjA);
-        Assert.Equal(0.1f, adjB, 4); // 3 × 10% × (2/6 of a side)
-        // Tank: 280 E over 280 s of BuildTime at BuildRate 20 => 20 E/s; 10% less.
-        Assert.Equal(without - 2f, with, 3);
+        Assert.Equal(3 * 0.01563f, adjB, 4); // FA: 3 T1 pgens × EnergyActive SIZE16 (a 6×6 factory), each counted whole
+        // Tank: 280 E over 280 s of BuildTime at BuildRate 20 => 20 E/s; 3 × 1.563% less.
+        Assert.Equal(without - 20f * 3 * 0.01563f, with, 3);
         Assert.Equal(fracA, fracB, 5); // same build speed, just cheaper
     }
 
@@ -100,8 +100,8 @@ public class AdjacencyTests
         var pg = TestUtil.Spawn(sim, "uef_t1_power_generator", 0, site);
         var es = TestUtil.Spawn(sim, "uef_t1_energy_storage", 0, w.Units.Pos[pg.Index] + new Vector2(0, 2));
         StepRich(sim, 2);
-        Assert.Equal(0.125f, w.Units.Econ[pg.Index].AdjEnergyProd, 5);
-        Assert.Equal(20f * 1.125f, w.Units.Econ[pg.Index].EnergyProduction, 4);
+        Assert.Equal(0.25f, w.Units.Econ[pg.Index].AdjEnergyProd, 5); // FA T1EnergyStorage, SIZE4 receiver
+        Assert.Equal(20f * 1.25f, w.Units.Econ[pg.Index].EnergyProduction, 4);
         Assert.Equal(0f, w.Units.Econ[es.Index].AdjEnergyProd);
     }
 
@@ -121,9 +121,9 @@ public class AdjacencyTests
         float without = Demand(false, out _, out _, out _);
         float with = Demand(true, out var sim, out var fab, out var pg);
         var w = sim.World;
-        Assert.Equal(0.1f, w.Units.Econ[fab.Index].AdjEnergyUse, 5);
-        Assert.Equal(135f, EconomySystem.Upkeep(w, Strategic.StrategicState.Of(w), fab.Index, w.BpOf(fab.Index)), 3);
-        Assert.Equal(without - 15f, with, 3);
+        Assert.Equal(0.0625f, w.Units.Econ[fab.Index].AdjEnergyUse, 5); // FA T1 pgen EnergyMaint, SIZE4
+        Assert.Equal(150f * (1f - 0.0625f), EconomySystem.Upkeep(w, Strategic.StrategicState.Of(w), fab.Index, w.BpOf(fab.Index)), 3);
+        Assert.Equal(without - 150f * 0.0625f, with, 3);
 
         w.KillUnit(pg.Index, UnitHandle.None);
         StepRich(sim, 2);
@@ -149,7 +149,7 @@ public class AdjacencyTests
         // Finishing the site turns its bonus on.
         ConstructionSystem.CompleteUnit(w, site2.Index);
         StepRich(sim, 1);
-        Assert.Equal(0.1f, w.Units.Econ[fab.Index].AdjEnergyUse, 5);
+        Assert.Equal(0.0625f, w.Units.Econ[fab.Index].AdjEnergyUse, 5); // FA T1 pgen EnergyMaint, SIZE4
     }
 
     [Fact]
@@ -160,11 +160,12 @@ public class AdjacencyTests
         var site = FactorySite(w);
         var fab = TestUtil.Spawn(sim, "uef_t2_mass_fabricator", 0, site);
         var p = w.Units.Pos[fab.Index];
-        // Four T3 power generators (6×6, 20% per full 2-cell side each) in a pinwheel would give 80%: capped at 75%.
+        // Four T3 power generators in a pinwheel: 4 × FA T3 EnergyMaint SIZE4 (18.75%) = 75%, summed (cap 100%, FA floor 0).
         foreach (var d in new[] { new Vector2(4, -2), new Vector2(2, 4), new Vector2(-4, 2), new Vector2(-2, -4) })
             TestUtil.Spawn(sim, "uef_t3_power_generator", 0, p + d);
         StepRich(sim, 2);
-        Assert.Equal(AdjacencyRules.MaxEnergyUseReduction, w.Units.Econ[fab.Index].AdjEnergyUse, 5);
+        Assert.Equal(4 * 0.1875f, w.Units.Econ[fab.Index].AdjEnergyUse, 5);
+        Assert.True(AdjacencyRules.MaxEnergyUseReduction >= 1f);
         int before = AdjacencySystem.RecomputeCount(w);
         StepRich(sim, 20);
         Assert.Equal(before, AdjacencySystem.RecomputeCount(w));

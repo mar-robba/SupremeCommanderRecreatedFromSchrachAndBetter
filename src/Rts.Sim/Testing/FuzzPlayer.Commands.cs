@@ -73,7 +73,8 @@ public sealed partial class FuzzPlayer
                 return new SandboxNukeCommand(a, Pos(w), _rng.Chance(0.5f), _rng.Chance(0.5f) ? 0 : Amount(1, 10),
                     _rng.Chance(0.5f) ? 0 : Amount(5, 20), _rng.Chance(0.5f) ? 0 : Amount(10, 500), _rng.Chance(0.5f) ? 0 : Amount(10, 200));
             case 29: return new UpgradeCommand(a, HandlesWhere(w, i => w.BpOf(i).UpgradesToIndex >= 0, 2));
-            default: return new CancelUpgradeCommand(a, Handles(w, 2));
+            case 30: return new CancelUpgradeCommand(a, Handles(w, 2));
+            default: return new SetSiloAutoCommand(a, HandlesWhere(w, i => w.BpOf(i).Silo != null), _rng.Chance(0.5f));
         }
     }
 

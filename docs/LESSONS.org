@@ -650,6 +650,25 @@ e ogni scopo.
   carico parallelo, o confronta un rapporto con una misura dello stesso giro. Lezione: un collaudo condiviso misura
   la correttezza; un tempo assoluto in un collaudo carico misura il carico.
 
+** Un evento registrato solo per metà dei casi
+- Errore: (M1) i lanci di missili finivano nell'elenco ~Launches~ dello stato strategico solo quando erano nucleari,
+  quindi il client non poteva distinguere un lancio tattico da uno strategico, e l'annunciatore (I11) non aveva il
+  dato che gli serviva.
+- Soluzione: ogni lancio viene registrato con il suo tipo (~LaunchView.Kind~); quelli strategici restano visibili a
+  tutti, quelli tattici solo alla squadra di chi lancia e a chi vede il sito (6dd0b41). Lezione: un evento si registra
+  sempre, con un campo che dice di che tipo è; il filtro si fa dove si legge.
+
+** Una regola nuova cambia la partita, e un test di copertura perde il suo unico caso
+- Errore: (M1) la tabella di adiacenza di FA ha cambiato l'economia della partita "archipelago-high" della matrice di
+  copertura. La struttura nemica più vicina finiva a 269 di distanza, oltre la portata di 256 del lanciamissili
+  tattico, e l'IA sparava solo a strutture note in portata: la matrice ha perso gli unici lanci tattici, e il
+  controllo di copertura è diventato rosso. Ci sono voluti tre agenti per trovare la causa (il quarto l'ha trovata in
+  una partita sola, confrontandola con la stessa partita su ~main~).
+- Soluzione: l'IA tattica spara anche a un'unità di superficie costosa e lenta che vede in portata (ae51a7c); resta
+  da fare il piazzamento dei lanciamissili verso i bersagli (traccia A). Lezione: quando una chiave di copertura
+  sparisce, si confronta subito la stessa partita su ~main~ e sul ramo; e una chiave che dipende da una sola partita
+  della matrice è fragile.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

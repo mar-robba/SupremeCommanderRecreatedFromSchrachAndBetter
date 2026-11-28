@@ -35,7 +35,8 @@ its layer cannot traverse, a structure footprint that is occupied or on terrain 
 
 - `SetPausedCommand(Army, Units, Paused)`: the SupCom pause button, run by `PauseSystem`: factories, engineers,
   upgrades, silos and mass fabricators stop consuming and progressing, upkeep users (shields, radar) switch off; a
-  structure upgrading in place pauses only the upgrade. `SetSubmergedCommand(Army, Units, Submerged)`: dive / surface,
+  structure upgrading in place pauses only the upgrade. `SetSiloAutoCommand(Army, Units, Auto)`: a missile silo's
+  auto build on / off (`SiloSystem.SetAuto`, [strategic.md](strategic.md)). `SetSubmergedCommand(Army, Units, Submerged)`: dive / surface,
   run by `Submarines` (other units ignore it). Client side: the H and D toggles of [input-ui.md](input-ui.md).
 
 ## Orders & selection UX (wave 7b: `Rts.Sim/Orders/QueueEditCommands.cs` + `PingCommands.cs`, `Rts.Client/Input`, `UI/Alert*`, `UI/PingMarkers.cs`)

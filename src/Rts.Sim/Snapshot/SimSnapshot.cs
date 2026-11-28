@@ -37,6 +37,8 @@ public struct UnitView
     public float CaptureFrac;
     /// <summary>Adjacency bonuses (fractions, see EconState): +mass production, +energy production, -energy use.</summary>
     public float AdjMassProd, AdjEnergyProd, AdjEnergyUse;
+    /// <summary>(M1) Adjacency mass-use reduction (adjacent mass extractors / fabricators), 0.1 = -10%.</summary>
+    public float AdjMassUse;
     /// <summary>Aircraft flight fuel 0..1 (-1 = the unit uses no fuel). See Transport/TransportSystem.</summary>
     public float Fuel;
     /// <summary>Active stealth/cloak/stealth-field and EMP stun state (see <see cref="UnitStatus"/>).</summary>

@@ -37,7 +37,7 @@ src/Rts.Sim/Snapshot/UnitStatus.cs: UnitStatus{None RadarStealth SonarStealth Cl
 src/Rts.Sim/Systems/CommandValidation.cs: CommandValidation -- (A3) The shape check every command passes before CommandSystem applies it (docs/architecture/orders.md "Command validation"):
 src/Rts.Sim/Systems/UnitLifecycle.cs: UnitLifecycle -- Hooks called when units spawn/die.
 src/Rts.Sim/World/Army.cs: EconomyState, AiDifficulty{Easy Normal Hard}, Army -- Per-army resource state.
-src/Rts.Sim/World/Components.cs: UnitFlags{None Dead UnderConstruction Moving Firing Building Paused RadarOnly Surfaced Carried Stunned Overcharge}, MoveState, WeaponState, BuilderMode{None Build Repair Reclaim Assist Capture Upgrade}, BuilderState, FactoryState, EconState
+src/Rts.Sim/World/Components.cs: UnitFlags{None Dead UnderConstruction Moving Firing Building Paused RadarOnly Surfaced Carried Stunned Overcharge}, MoveState, WeaponState, BuilderMode{None Build Repair Reclaim Assist Capture Upgrade Stockpile}, BuilderState, FactoryState, EconState
 src/Rts.Sim/World/OccupancyGrid.cs: OccupancyGrid -- Which structure occupies each terrain cell (-1 = free).
 src/Rts.Sim/World/SimEvents.cs: DamageEvent, AreaDamageEvent, EffectKind{MuzzleFlash Impact Explosion UnitDeath BuildStarted BuildComplete Reclaim ShieldHit ShieldDown ShieldUp MissileLaunch MissileIntercepted Nuke Captured Overcharge OverchargeHit TeleportCharge TeleportOut TeleportIn}, EffectEvent, SimEvents
 src/Rts.Sim/World/SimWorld.cs: SimWorld -- The complete simulation state.

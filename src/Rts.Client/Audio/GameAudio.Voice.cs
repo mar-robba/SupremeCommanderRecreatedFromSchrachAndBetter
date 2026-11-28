@@ -72,7 +72,7 @@ public sealed partial class GameAudio
         if (cur.LaunchSerial == _voiceLaunchSerial) return;
         foreach (var l in cur.Launches)
         {
-            if (l.Serial <= _voiceLaunchSerial) continue;
+            if (l.Serial <= _voiceLaunchSerial || l.Kind != SiloKind.Strategic) continue; // tactical: VoiceEffect
             Say(l.Army != me && _ctx.IsEnemy(l.Army) ? VoiceIds.NukeLaunchDetected : VoiceIds.StrategicMissileLaunched);
         }
         _voiceLaunchSerial = cur.LaunchSerial;

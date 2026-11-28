@@ -83,7 +83,8 @@ Files and top-level types of this area: [index/ai.txt](index/ai.txt) (generated)
   defenses, pauses mass fabricators when energy runs short, runs the quantum gateway (`MaxScus`) and the big projects
   (`ShieldTime`: base shields, TMD, artillery installations, storages; `TmlTime`; `StrategicTime`: nukes,
   experimentals; an anti-nuke as soon as an enemy launcher is seen). `AiStrategic.cs` aims the tactical/strategic
-  launchers. `AiEconomy.Budget.cs`: the factories get at least `ArmyShare` (0.5) of the mass income and eco/tech
+  launchers (a TML at the best known enemy structure in range, else at a costly slow surface unit it sees in range:
+  >= 250 mass, <= 4.8 speed, not air / sub / orbital; a nuke at the richest known cluster). `AiEconomy.Budget.cs`: the factories get at least `ArmyShare` (0.5) of the mass income and eco/tech
   commitments start only while the rest leaves room; **pressured** (after 5 min, own land strength below
   `PressureRatio` 0.8 x the enemy's estimate, or enemies at the base) the share is `PressureArmyShare` 0.85, so tech
   waits while the army is losing (tech vs a T1-only AI: 51 % -> 74 % of decided games). Unit choice by faction roles;

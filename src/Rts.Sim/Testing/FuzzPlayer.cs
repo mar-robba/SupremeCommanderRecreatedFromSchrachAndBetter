@@ -30,7 +30,7 @@ public enum FuzzMode : byte
 public sealed partial class FuzzPlayer
 {
     /// <summary>Number of command kinds (= concrete <see cref="Command"/> records of the sim, see <see cref="KindNames"/>).</summary>
-    public const int Kinds = 31;
+    public const int Kinds = 32;
 
     public readonly int Army;
     public FuzzMode Mode;
@@ -70,13 +70,14 @@ public sealed partial class FuzzPlayer
         nameof(DeleteWaypointCommand), nameof(FormationMoveCommand), nameof(SandboxSpawnCommand), nameof(SandboxToggleCommand),
         nameof(SandboxSetAiCommand), nameof(SandboxSetVictoryCommand), nameof(SandboxUnitActionCommand),
         nameof(SandboxClearAreaCommand), nameof(SandboxNukeCommand), nameof(UpgradeCommand), nameof(CancelUpgradeCommand),
+        nameof(SetSiloAutoCommand),
     ];
 
     // Relative weights per kind (same order as KindNames): plausible play is mostly orders and factory queues.
     private static readonly int[] PlausibleWeights =
-        [40, 4, 14, 3, 2, 1, 1, 1, 1, 1, 3, 1, 3, 2, 2, 0, 1, 2, 2, 2, 2, 4, 1, 1, 0, 0, 1, 0, 0, 3, 1];
+        [40, 4, 14, 3, 2, 1, 1, 1, 1, 1, 3, 1, 3, 2, 2, 0, 1, 2, 2, 2, 2, 4, 1, 1, 0, 0, 1, 0, 0, 3, 1, 1];
     private static readonly int[] InvalidWeights =
-        [20, 3, 6, 4, 2, 3, 2, 3, 3, 2, 5, 3, 3, 3, 3, 2, 2, 3, 3, 3, 3, 5, 2, 2, 1, 1, 2, 1, 1, 3, 2];
+        [20, 3, 6, 4, 2, 3, 2, 3, 3, 2, 5, 3, 3, 3, 3, 2, 2, 3, 3, 3, 3, 5, 2, 2, 1, 1, 2, 1, 1, 3, 2, 2];
 
     /// <summary>One random command, or null when there is nothing to send (the army has no unit left).</summary>
     public Command? Next(SimWorld w)

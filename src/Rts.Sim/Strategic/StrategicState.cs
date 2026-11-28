@@ -28,6 +28,13 @@ public struct SiloState
     public float Progress;
     /// <summary>Fraction of a missile requested last tick; paid by EconomySystem this tick, then applied × efficiency.</summary>
     public float PendingWork;
+    /// <summary>Missile work reserved this tick by assisting engineers (valid while <see cref="ReservedTick"/> is the
+    /// current tick), so the silo and its assisters never request more than the missile has left.</summary>
+    public float ReservedWork;
+    public int ReservedTick;
+    /// <summary>Auto-build off (<see cref="Orders.SetSiloAutoCommand"/>): the silo finishes the missile in progress and
+    /// starts no new one; launches still work. false = auto on (FA <c>InitialAutoMode = true</c>).</summary>
+    public bool AutoOff;
 }
 
 /// <summary>Runtime state of a missile defense (see <see cref="MissileSystem"/>).</summary>
@@ -40,7 +47,8 @@ public struct DefenseState
 /// <summary>What a projectile slot registered in <see cref="StrategicState"/> is.</summary>
 public enum MissileRole : byte { None, Tactical, Strategic, Interceptor }
 
-/// <summary>A strategic launch (nuke) for the global HUD warning ("Strategic launch detected").</summary>
+/// <summary>A missile launch (tactical or strategic, <see cref="Kind"/>): strategic ones feed the global HUD warning
+/// ("Strategic launch detected"), both the announcer.</summary>
 public struct LaunchRecord
 {
     /// <summary>1, 2, 3, ... in launch order (the client shows each serial once).</summary>
@@ -100,9 +108,9 @@ public sealed class StrategicState
     internal readonly List<PendingDetonation> Detonations = new();
     /// <summary>Inner rings of applied blasts (tick applied, center, radius): props inside are removed next tick.</summary>
     internal readonly List<(int Tick, Vector2 Center, float Radius)> Craters = new();
-    /// <summary>Recent strategic launches (newest last, at most <see cref="MaxLaunchRecords"/>).</summary>
+    /// <summary>Recent missile launches, tactical and strategic (newest last, at most <see cref="MaxLaunchRecords"/>).</summary>
     public readonly List<LaunchRecord> Launches = new();
-    public const int MaxLaunchRecords = 16;
+    public const int MaxLaunchRecords = 32;
     public int LaunchSerial;
 
     private StrategicState(SimWorld w)

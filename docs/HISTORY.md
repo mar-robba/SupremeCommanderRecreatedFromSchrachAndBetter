@@ -2579,6 +2579,51 @@ parallel jobs; nothing else ran); 790 sim + 461 client + 51 net tests; AI match 
 hash 61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage gate all 61
 required keys. `arch.py review`: every changed area has docs or an `Arch:` line.
 
+### (M1) Economy rules completion — report (merged 2026-11-28, 3decd3c)
+Five agent runs in one worktree (Opus 5.5, cap 200k, CHECKPOINT 165k), 583 lines added in src / tests / tools / data:
+agent 1 (2026-11-28 20:00-20:10, 102 calls, CHECKPOINT 167k) step 1 and the plan, beside V3 agent 4; agent 2
+(20:21-20:36, 104 calls, CHECKPOINT 161k) steps 2-3; agent 3 (20:37-20:54, 99 calls, CHECKPOINT) step 4 and most of
+step 5, beside V5; agent 4 (20:55-20:57, 19 calls) cut by the 5-hour limit after it found the one match that showed
+the missing launches; agent 5 (22:02-22:15, 104 calls, 157k) the cause, the fix and the finish. Sessions 6e41e31b,
+49cc5f4c, d5eb40b7; about 15.5 $ of agent work (26.5 $ per 1000 lines).
+
+**What works.** Silo stockpile by build power: `SiloBlueprint.BuildRate` at FA's values (TML 80, nuke 1500, anti-nuke
+and nuke subs 1080) plus the build power of engineers that Guard the silo (`BuilderMode.Stockpile`, assist chains
+included), paid first through the flow economy; unassisted times unchanged (bit-identical). Per-silo auto build
+(`SetSiloAutoCommand`, default on, as FA's InitialAutoMode). FA's adjacency table (FAF `AdjacencyBuffs.lua` @3810) by
+receiver size class, with the new `AdjMassUse` (mexes and fabricators cut the mass use of active neighbours), each
+reduction capped at 100 %. Reclaiming a unit returns the drained fraction of its energy cost too (Recoil's ratio, FA's:
+verify). `LaunchView.Kind`: every missile launch is recorded; strategic ones stay global, tactical ones reach the
+launcher's team and enemies who see the site; the klaxon, the banner and the voice react to strategic ones only. The
+AI's TML also fires at a costly slow surface unit it sees in range (≥ 250 mass, speed ≤ 4.8; AI values, not FA) when no
+known structure is in range. Try it: `Rts.Bench -- scenario silo_assist_nuke` (10 T3 engineers: the nuke is ready at
+about 150 s instead of 180 s).
+
+**Numbers.** Reference values **unchanged** (no re-baseline was needed): AI match "WINNER: Player (Hard) after 16:01",
+hash 61AE673CA9D40932; bench `2000 300` hash 8D1F3FF9B803937D; `GoldenStateHash` 0x30904554394B084B; second seed
+`ai 30 512 7` won by Player (Hard) at 22:14. Bench tick average main 2.03 / 2.08 / 2.08 ms → M1 2.06 / 1.87 / 2.11.
+Cybran TML launches in the archipelago-high coverage match: main 5 → M1 34.
+
+**Tests:** sim 790 → 801 (`SiloAssistTests` 4, `EconomyRulesTests` 3, adjacency, launch kind 2, AI TML fallback);
+client 461 and net 51 unchanged; scenario `silo_assist_nuke` (8 expects); coverage events `AdjacencyMassUse`,
+`AdjacencyFabricatorBonus`, `ReclaimedUnitEnergy` (scenario-only). **Shared files** (additive): Components.cs,
+SimSnapshot.cs, SnapshotWriter.Units.cs, CommandSystem.cs; on the client one `Kind` filter each in StrategicHud,
+GameAudio.Strategic and GameAudio.Voice.
+
+**Follow-ups:** the client shows neither `AdjMassUse` nor a silo auto toggle; FA's adjacency weapon buffs are not
+modelled; FA's nuke sub starts with auto off, ours on; the AI never Guards silos and places TMLs without checking for
+targets in range (track A); the coverage matrix has only one match with a TML. **Design errors found:** (1) launches
+were recorded only when strategic, so the client could not tell tactical from strategic (6dd0b41: every launch
+recorded with its kind); (2) the AI TML fired only at known structures in range: FA's adjacency table changed how the
+archipelago-high match played, its nearest enemy structure ended at 269 against the TML's 256, and the coverage gate
+lost its only TML launches (ae51a7c: the unit fallback; TML placement toward targets still open). **Handoff review**
+(agent 5): the notes were accurate; agent 4's DBG line and its reproducing match found the cause in one run.
+
+**Merge checks:** in the worktree (agent 5) `check.py merge --base main` 14 pass. On main (orchestrator, 3decd3c):
+`merge-check.sh` 14 pass, 0 fail in 3:30 (beside V5 agent 5): 801 sim + 461 client + 51 net tests, the reference
+values above, the coverage gate all 61 required keys, `scenario all` pass. `arch.py review`: every changed area has
+docs (ai, audio, core, economy, orders, strategic, testing).
+
 ## Wave 15 of Roadmap 2: weapons from data, moving parts (started 2026-11-28)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 15"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, given with the rules block `.claude/prompts/rules-wave14.md` (until wave 14 closes) and a

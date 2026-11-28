@@ -14,7 +14,8 @@ public sealed partial class SimSnapshot
     /// <summary>Missile silos of the view army's team, [0..SiloCount).</summary>
     public SiloView[] Silos = new SiloView[8];
     public int SiloCount;
-    /// <summary>Recent strategic launches (global, newest last) and the total launch count.</summary>
+    /// <summary>Recent missile launches (strategic: global; tactical: own team and seen ones; newest last,
+    /// <see cref="LaunchView.Kind"/>) and the total launch count (serials are not contiguous per viewer).</summary>
     public readonly List<LaunchView> Launches = new();
     public int LaunchSerial;
 }
