@@ -55,6 +55,18 @@ public static partial class UnitModels
                                 : new PartMark("leg.lower", l0, end, RigChannel.Leg, hip, 0, knee, foot));
     }
 
+    /// <summary>(V5) Two crossed rotor blades of <paramref name="span"/> centred on <paramref name="hub"/> (just above a
+    /// duct's top), marked as the Spin part <c>rotor&lt;n&gt;</c> (n = rotors of this model so far) turning at
+    /// <paramref name="speed"/> rad/s (the sign = the direction).</summary>
+    private static void Rotor(MeshBuilder b, Vector3 hub, float span, float thick, float speed)
+    {
+        int r0 = b.VertexCount, n = 0;
+        if (b.Parts != null) foreach (var mk in b.Parts) if (mk.Name.StartsWith("rotor")) n++;
+        b.Box(hub, new Vector3(span, thick, 0.15f * span), HullDark);
+        b.Box(hub, new Vector3(0.15f * span, thick, span), HullDark);
+        b.Part("rotor" + n, r0, RigChannel.Spin, hub, speed);
+    }
+
     private static void SplitParts(MeshBuilder src, bool onTurret, List<UnitPart> parts)
     {
         UnitPart? leg = null;

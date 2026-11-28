@@ -51,6 +51,7 @@ public static partial class UnitModels
             b.Cylinder(V(px, 0.58f * h, z * l), Axis.Y, 0.06f * h, 0.134f * w, 0.134f * w, 10, Team);
             b.Cylinder(V(px, 0.72f * h, z * l), Axis.Y, 0.02f * h, 0.03f * w, 0.03f * w, 6, Dark);
             b.Cylinder(V(px, 0.47f * h, z * l), Axis.Y, 0.01f * h, 0.09f * w, 0.09f * w, 10, GlowC);
+            Rotor(b, V(px, 0.73f * h, z * l), 0.23f * w, 0.015f * h, sd * 14f); // (V5) fan blades above the duct
         }
         b.Box(V(-0.5f * w + 0.02f * w, 0.6f * h, -0.32f * l), V(0.03f * w, 0.04f * h, 0.03f * w), GlowR);
         b.Box(V(0.5f * w - 0.02f * w, 0.6f * h, -0.32f * l), V(0.03f * w, 0.04f * h, 0.03f * w), GlowG);
@@ -105,6 +106,7 @@ public static partial class UnitModels
             b.Cylinder(V(px, 0.62f * h, z * l), Axis.Y, 0.07f * h, 0.109f * w, 0.109f * w, 12, Team);
             b.Cylinder(V(px, 0.82f * h, z * l), Axis.Y, 0.02f * h, 0.025f * w, 0.025f * w, 6, Dark);
             b.Cylinder(V(px, 0.49f * h, z * l), Axis.Y, 0.01f * h, 0.075f * w, 0.075f * w, 10, GlowC);
+            Rotor(b, V(px, 0.83f * h, z * l), 0.19f * w, 0.015f * h, sd * 12f); // (V5) fan blades above the duct
         }
         b.Box(V(-0.495f * w, 0.62f * h, -0.33f * l), V(0.02f * w, 0.03f * h, 0.02f * w), GlowR);
         b.Box(V(0.495f * w, 0.62f * h, -0.33f * l), V(0.02f * w, 0.03f * h, 0.02f * w), GlowG);
