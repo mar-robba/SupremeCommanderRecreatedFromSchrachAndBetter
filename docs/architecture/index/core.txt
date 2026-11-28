@@ -25,7 +25,7 @@ src/Rts.Sim/Snapshot/SimSnapshot.Stations.cs: SimSnapshot -- Working engineering
 src/Rts.Sim/Snapshot/SimSnapshot.Strategic.cs: SimSnapshot -- Shields, missile silos and strategic launches of the snapshot (Strategic/StrategicSnapshotWriter.cs).
 src/Rts.Sim/Snapshot/SimSnapshot.Transport.cs: SimSnapshot -- Carriers, cargo and ferry routes of the snapshot (Transport/TransportSnapshotWriter.cs).
 src/Rts.Sim/Snapshot/SimSnapshot.Weapons.cs: WeaponView, SimSnapshot -- (V5) One weapon of a unit view:
-src/Rts.Sim/Snapshot/SimSnapshot.World.cs: ProjectileView, PropView, SimSnapshot
+src/Rts.Sim/Snapshot/SimSnapshot.World.cs: ProjectileView, PropView, CrashView, SimSnapshot
 src/Rts.Sim/Snapshot/SimSnapshot.cs: UnitView, SimSnapshot
 src/Rts.Sim/Snapshot/SnapshotWriter.Armies.cs: SnapshotWriter
 src/Rts.Sim/Snapshot/SnapshotWriter.Orders.cs: SnapshotWriter
