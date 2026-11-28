@@ -56,6 +56,15 @@ public static class UnitRig
     /// <summary>Spin angle of a rotor at <paramref name="time"/> s, offset per unit so a group does not turn in step.</summary>
     public static float Spin(float time, float speed, int unitIndex) => time * speed + unitIndex * 0.7f;
 
+    /// <summary>Tread scroll in world units: the distance travelled, wrapped every <see cref="TreadWrap"/> units (a multiple
+    /// of every detail tile, so the texture does not jump; small numbers keep the shader's float precise).</summary>
+    public static float TreadPhase(float distance)
+    {
+        float r = distance % TreadWrap;
+        return r < 0 ? r + TreadWrap : r;
+    }
+    public const float TreadWrap = 256f;
+
     /// <summary>Gait phase (radians, 0..2π) from the distance walked: one full cycle per <paramref name="stride"/>,
     /// so the feet do not slide whatever the speed. <paramref name="offset"/> = the leg's share of the cycle (0..1).</summary>
     public static float GaitPhase(float distance, float stride, float offset)

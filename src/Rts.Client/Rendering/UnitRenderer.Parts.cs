@@ -97,13 +97,13 @@ public sealed unsafe partial class UnitRenderer
     private void AddBodyParts(UnitModel model, int index, in Matrix4x4 m, Vector4 col, float time)
     {
         float dist = 0, amp = 0;
-        bool legs = false;
-        foreach (var p in model.Parts) legs |= p.Channel == RigChannel.Leg;
-        if (legs && _rigK >= 0 && _rigCur != null)
+        bool legs = false, moves = false;
+        foreach (var p in model.Parts) { legs |= p.Channel == RigChannel.Leg; moves |= p.Channel is RigChannel.Leg or RigChannel.Tread; }
+        if (moves && _rigK >= 0 && _rigCur != null)
         {
             ref var v = ref _rigCur.Units[_rigK];
             dist = Travelled(v.Index, v.Gen, new Vector3(m.M41, m.M42, m.M43));
-            if (_rigPrev != null && _rigPrev.TryGetUnit(v.Index, v.Gen, out var pv))
+            if (legs && _rigPrev != null && _rigPrev.TryGetUnit(v.Index, v.Gen, out var pv))
                 amp = WalkAmplitude(new Vector2(v.Pos.X - pv.Pos.X, v.Pos.Z - pv.Pos.Z).Length() / UnitRig.TickSeconds, _db[v.Bp].Movement.MaxSpeed);
         }
         foreach (var p in model.Parts)
@@ -116,6 +116,9 @@ public sealed unsafe partial class UnitRenderer
                     break;
                 case RigChannel.Spin:
                     p.Mesh.Add(UnitRig.About(p.Pivot, Matrix4x4.CreateRotationY(UnitRig.Spin(time, p.Amount, index)), m), col);
+                    break;
+                case RigChannel.Tread: // the shader scrolls the links (Shaders.Units.cs, instData2)
+                    p.Mesh.Add(m, col, new Vector4(UnitRig.TreadPhase(dist), 1, p.Pivot.Y, 0));
                     break;
                 default:
                     p.Mesh.Add(m, col);

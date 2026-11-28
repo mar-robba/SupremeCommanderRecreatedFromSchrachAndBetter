@@ -50,6 +50,7 @@ public static partial class UnitModels
     private static readonly Color Dark = Mat.M(46, 49, 54);
     private static readonly Color Black = Mat.M(32, 33, 36);
     private static readonly Color Glass = new((byte)40, (byte)62, (byte)84, Materials.UnitMaterials.TagGlass); // (V3) appended tag: smooth glass
+    private static readonly Color TrackLinks = new((byte)32, (byte)33, (byte)36, Materials.UnitMaterials.TagTread); // (V5) track faces: link layer, scrolled
     private static readonly Color Pad = Mat.M(92, 96, 104);
     private static readonly Color Team = Mat.T(215);
     private static readonly Color TeamDim = Mat.T(175);
@@ -230,7 +231,9 @@ public static partial class UnitModels
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
         {
             float x0 = sd * (w / 2 - tw), x1 = sd * w / 2;
-            b.SideSlab(prof, x0, x1, Black);
+            int t0 = b.VertexCount;
+            b.SideSlab(prof, x0, x1, TrackLinks);
+            Tread(b, t0, sd, (x0 + x1) / 2, th);
             // Fender on top of the track.
             b.Box(V(sd * (w / 2 - tw / 2), th + 0.012f * h, 0), V(tw * 1.04f, 0.03f * h, l * 0.9f), HullDark);
         }

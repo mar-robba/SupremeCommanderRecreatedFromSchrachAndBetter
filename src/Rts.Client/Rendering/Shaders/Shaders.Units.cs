@@ -18,6 +18,7 @@ public static unsafe partial class Shaders
         in vec4 vertexTangent;    // distances to up to four edges of the face
         layout(location = 10) in mat4 instTransform;
         layout(location = 14) in vec4 instData;
+        layout(location = 15) in vec4 instData2; // (V5) tread parts: (scroll, 1, run split height, 0); else (0, 0, 0, 1)
         uniform mat4 viewProj;
         out vec3 vWorld;
         out vec3 vNormal;
@@ -29,6 +30,7 @@ public static unsafe partial class Shaders
         out vec4 vEdge;
         out vec3 vObj;   // (V3) model-space position and normal: automatic skins project triplanar in model space
         out vec3 vObjN;
+        out vec3 vTread;
         void main() {
             vec4 wp = instTransform * vec4(vertexPosition, 1.0);
             vWorld = wp.xyz;
@@ -41,6 +43,7 @@ public static unsafe partial class Shaders
             vEdge = vertexTangent;
             vObj = vertexPosition;
             vObjN = vertexNormal;
+            vTread = instData2.xyz;
             gl_Position = viewProj * wp;
         }
         """;
@@ -61,6 +64,9 @@ public static unsafe partial class Shaders
         in vec4 vEdge;
         in vec3 vObj;
         in vec3 vObjN;
+        in vec3 vTread;
+        vec3 gObj; // vObj, its z scrolled on a tread part (V5): the upper run moves forward, the lower run back
+        bool gTreadFace; // (V5) a track face (tag 220): its side projection turns so the links run along the track (z)
         uniform float fade;
         // (owner session 2026-11-17) unit detail atlas (DetailTextures.cs): RGBA = albedo detail, height, cavity, mask.
         uniform sampler2DArray detailTex;
@@ -85,7 +91,7 @@ public static unsafe partial class Shaders
         vec4 triplanar(float layer, float invTile, out vec2 wuv) {
             vec3 an = abs(normalize(vObjN));
             vec3 w = an * an; w *= w; w /= dot(w, vec3(1.0));
-            vec2 px = vec2(vObj.z, -vObj.y), py = vObj.xz, pz = vec2(vObj.x, -vObj.y);
+            vec2 px = gTreadFace ? vec2(-gObj.y, gObj.z) : vec2(gObj.z, -gObj.y), py = gObj.xz, pz = vec2(gObj.x, -gObj.y);
             vec2 gxX = dFdx(px) * invTile, gyX = dFdy(px) * invTile;
             vec2 gxY = dFdx(py) * invTile, gyY = dFdy(py) * invTile;
             vec2 gxZ = dFdx(pz) * invTile, gyZ = dFdy(pz) * invTile;
@@ -176,6 +182,9 @@ public static unsafe partial class Shaders
 
         void main() {
             if (fade < 0.999 && bayer4(gl_FragCoord.xy) >= fade) discard;
+            gObj = vObj;
+            gTreadFace = abs(vColor.a * 255.0 - 220.0) < 4.0;
+            if (vTread.y > 0.0) gObj.z -= vObj.y > vTread.z ? vTread.x : -vTread.x;
             // (9b) dying units (DeathAnim.PackShaderW): w = fade-out level (integer, /16) + char (fraction); 0 = alive.
             float fadeQ = floor(vInst.w);
             if (fadeQ > 0.5 && bayer4(gl_FragCoord.xy + vec2(2.0, 1.0)) >= 1.0 - fadeQ / 16.0) discard;
@@ -205,7 +214,7 @@ public static unsafe partial class Shaders
                 specK = 0.16; specBase = 0.16;
                 if (far) {
                     vec3 an = abs(vObjN);
-                    vec2 p = an.y >= max(an.x, an.z) ? vObj.xz : an.x >= an.z ? vec2(vObj.z, -vObj.y) : vec2(vObj.x, -vObj.y);
+                    vec2 p = an.y >= max(an.x, an.z) ? gObj.xz : an.x >= an.z ? (gTreadFace ? vec2(-gObj.y, gObj.z) : vec2(gObj.z, -gObj.y)) : vec2(gObj.x, -gObj.y);
                     vec4 d = texture(detailTex, vec3(p * vSkin.y, layer));
                     albedo *= clamp(1.0 + (d.r - 0.5) * 2.0, 0.62, 1.4) * mix(1.0, d.b, 0.42);
                     specK *= mix(0.45, 1.0, d.b);

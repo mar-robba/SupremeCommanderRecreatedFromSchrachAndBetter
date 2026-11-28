@@ -30,9 +30,9 @@ public static partial class UnitModels
     /// meshes. The AO was baked on the whole mesh, so the near and far looks match. No mark = no rig (unchanged).</summary>
     private static void Rig(UnitModel model, MeshBuilder b, MeshBuilder? t)
     {
-        if (model.Structure || model.Naval) // legs of a structure or a ship never walk: they stay in the body mesh
+        if (model.Structure || model.Naval) // legs and treads of a structure or a ship never move: they stay in the body
         {
-            b.Parts?.RemoveAll(mk => mk.Channel == RigChannel.Leg);
+            b.Parts?.RemoveAll(mk => mk.Channel is RigChannel.Leg or RigChannel.Tread);
             if (b.Parts?.Count == 0) b.Parts = null;
         }
         if (b.Parts == null && t?.Parts == null) return;
@@ -67,6 +67,12 @@ public static partial class UnitModels
         b.Part("rotor" + n, r0, RigChannel.Spin, hub, speed);
     }
 
+    /// <summary>(V5) Marks the track faces added since <paramref name="t0"/> as the tread part <c>tread_r</c> (side
+    /// <paramref name="sd"/> &lt; 0) or <c>tread_l</c>: pivot = (centre x, half the track height = the split between the
+    /// upper and lower runs, 0); the shader scrolls the track's detail texture by the distance travelled.</summary>
+    private static void Tread(MeshBuilder b, int t0, int sd, float x, float th) =>
+        b.Part(sd < 0 ? "tread_r" : "tread_l", t0, RigChannel.Tread, new Vector3(x, th / 2, 0));
+
     private static void SplitParts(MeshBuilder src, bool onTurret, List<UnitPart> parts)
     {
         UnitPart? leg = null;
@@ -74,7 +80,7 @@ public static partial class UnitModels
         {
             var piece = src.SplitOff(mk.V0, mk.V1);
             if (piece.TriangleCount == 0) continue;
-            var mesh = new InstancedMesh(piece.Upload());
+            var mesh = new InstancedMesh(piece.Upload(), wide: mk.Channel == RigChannel.Tread);
             if (mk.Channel == RigChannel.Leg && mk.Name.EndsWith(".lower") && leg != null) { leg.Lower = mesh; leg = null; continue; }
             var p = new UnitPart { Name = mk.Name, Mesh = mesh, OnTurret = onTurret, Channel = mk.Channel, Pivot = mk.Pivot, Amount = mk.Amount };
             if (mk.Channel == RigChannel.Leg)
