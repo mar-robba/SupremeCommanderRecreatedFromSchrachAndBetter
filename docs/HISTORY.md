@@ -2678,6 +2678,17 @@ the coverage gate all 65 required keys, `scenario all` pass; screenshot `merge-m
 gone, two waiting) looked at. `arch.py review`: every changed area has docs (combat, commander, core, economy, factions, map,
 persistence, rendering, tools); testing has `Arch:` (reference values only).
 
+### Closing of wave 14 (2026-11-28 23:55, orchestrator session 81fbe9e0)
+All seven modules merged (E13, V2, E12, E1, V3, M1, M3). `check.py nightly --record` on main 6acf158: **20 pass, 0 fail,
+1 n/a** (perf, until A5) in 8:23: 813 sim + 475 client tests, net tests ×5, the new reference values (M3), the nvn
+matrix 70/96 games finished (62/96 before M3: wrecks and chains end games sooner), fuzz 50 seeds with 33 known
+overlaps (32 before), `duelmatrix`, mp rejoin / late / obs; the map pack still differs from `data/maps` from byte 8
+(open item since E13). Contact sheet `screenshots/wave14_sheet.png` (not in git): demo on temperate, desert
+highlands and tundra lakes (V2), the V3 tank studio sheet, a Soul Ripper crash and burning structures (M3), the
+power generator chain at tick 7 (M3), the Cybran army with V5 parts. **Seen on the sheet, a follow-up for V13 (art
+direction):** the desert ground shows its cracked-mud cells as large as a tank and in strong contrast, so from the
+default camera height it reads as a tiled floor; the scale and contrast of that stratum, not a renderer bug.
+
 ## Wave 15 of Roadmap 2: weapons from data, moving parts (started 2026-11-28)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 15"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, given with the rules block `.claude/prompts/rules-wave14.md` (until wave 14 closes) and a

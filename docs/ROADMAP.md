@@ -26,12 +26,12 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6); (V2) terrain strata ✅ 2026-11-25 (cfd7c3b); (E12) desync tooling + cross-OS proof ✅ 2026-11-25 (a374adf); (E1) scale probe + 2048 / 4096 maps ✅ 2026-11-25 (5f86252); (V3) unit materials ✅ 2026-11-28 (6889ac0); (M1) economy rules ✅ 2026-11-28 (3decd3c); (M3) wrecks, volatile deaths, crashes ✅ 2026-11-28 (2ec1484): all seven modules of wave 14 merged, closing (nightly + contact sheet) open; wave 15 started 2026-11-28: (V5) parts and animation ✅ 2026-11-28 (4102244) |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6); (V2) terrain strata ✅ 2026-11-25 (cfd7c3b); (E12) desync tooling + cross-OS proof ✅ 2026-11-25 (a374adf); (E1) scale probe + 2048 / 4096 maps ✅ 2026-11-25 (5f86252); (V3) unit materials ✅ 2026-11-28 (6889ac0); (M1) economy rules ✅ 2026-11-28 (3decd3c); (M3) wrecks, volatile deaths, crashes ✅ 2026-11-28 (2ec1484): **wave 14 complete** (nightly 20 pass, contact sheet 2026-11-28); wave 15 started 2026-11-28: (V5) parts and animation ✅ 2026-11-28 (4102244) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 23:35 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 23:55 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -61,7 +61,8 @@ blueprint renames, migration report, replay checkpoint ring, `--replay-speed` up
 detail layers, baked AO, PBR-lite with sky light, `--materials`); **(M1) economy rules merged 2026-11-28 22:16** (3decd3c; silo
 assist by build power, FA adjacency table, reclaim energy, launch kind; reference values unchanged); **(M3) wrecks, volatile deaths and crashes merged 2026-11-28 23:29** (2ec1484; death weapons
 from data with chains, air crash impacts, wreck health and cover, rebuild credit; **re-baselined** the reference values
-below). Wave 14 closes with `check.py nightly --record` and the contact sheet.
+below). **Wave 14 is complete** (closed 23:55: nightly 20 pass / 0 fail recorded, contact sheet
+`screenshots/wave14_sheet.png`; HISTORY "Closing of wave 14").
 Wave 15: **(V5) unit parts and animation merged 2026-11-28 22:30** (4102244; part rigs by family, walking legs
 with ground IK, barrel pitch and recoil, rotors, tread scroll, factory arms, mex pistons, `--anim`).
 Outside the plan: the owner's session "the Fatboy as a piece of art" (HISTORY "Owner sessions") merged 2026-11-17
@@ -94,9 +95,12 @@ of the system as it is.
 **ON RESUME** (2026-11-28 23:35, orchestrator session 81fbe9e0). **(M3) merged 23:29 (2ec1484)** after four agent runs
 (22:37-23:29, 14.7 $, 1,099 lines): HISTORY report, two LESSONS entries, fragmentation row, `righe` 1099, ROADMAP2 ✅,
 the new reference values above (a305296). Merge gate on main 14 pass in 3:39; screenshot `merge-m3-pgen-chain.png`
-looked at; worktree and branch removed; report copy `.claude/prompts/14-M3-report.md`. **Closing wave 14 (23:40):**
-`check.py nightly --record` running (if this line still says running, rerun it), then the contact sheet of the wave. Then wave 15 needs briefs (M4 ∥ V-free client module, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5; ROADMAP2
-"Wave 15"). A CronCreate job of this session fires at 03:47 to resume M3: M3 is merged, so it only reads this entry.
+looked at; worktree and branch removed; report copy `.claude/prompts/14-M3-report.md`. **Wave 14 closed (23:55):**
+nightly 20 pass / 0 fail recorded, contact sheet `screenshots/wave14_sheet.png` (one follow-up for V13: the desert
+cracked-mud stratum reads as tiles, HISTORY "Closing of wave 14"). The 03:47 CronCreate job was cancelled. **Nothing
+is running.** Next, when the owner says so: wave 15 needs its briefs (ROADMAP2 "Wave 15": M4 ∥ a client module, M2 ∥ E2,
+U3 ∥ I9, A7 ∥ A5, plus the first pass of V13), in a fresh window. Then wave 15 needs briefs (M4 ∥ V-free client module, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5; ROADMAP2
+"Wave 15"). 
 
 **ON RESUME** (2026-11-28 22:50, orchestrator session 81fbe9e0 on Opus 5.5, after a `/clear`; the owner: "continua";
 the window from 22:00 was half used, 15.6 $ by 22:35). **Running: (M3) agent 1** since 22:48, alone (one agent makes
