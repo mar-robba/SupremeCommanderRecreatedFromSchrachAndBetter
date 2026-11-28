@@ -278,7 +278,7 @@ public static class ConstructionSystem
         if (sbp.IsStructure && !ClearFootprint(w, sbp, site, army)) { Idle(w, i); return; } // enemy in the way: wait
         var h = w.SpawnUnit(o.BlueprintIndex, army, site, o.Heading, complete: false);
         if (h.IsNone) { Idle(w, i); return; }
-        if (sbp.IsStructure) AbsorbProps(w, sbp, u.Pos[h.Index], army);
+        if (sbp.IsStructure) AbsorbProps(w, sbp, u.Pos[h.Index], army, h.Index);
         o.Spawned = h;
         w.Events.Effects.Add(new EffectEvent
         {
@@ -636,8 +636,15 @@ public static class ConstructionSystem
         return p.X > minX - r && p.X < maxX + r && p.Y > minZ - r && p.Y < maxZ + r;
     }
 
-    /// <summary>A new structure absorbs (auto-reclaims) props under its footprint; their value goes to storage.</summary>
-    private static void AbsorbProps(SimWorld w, UnitBlueprint sbp, Vector2 site, int army)
+    /// <summary>A new structure absorbs (auto-reclaims) props under its footprint; their value goes to storage.
+    /// (M3) FAF rebuild bonus: a wreck of the same blueprint on the same spot is consumed and its mass becomes build
+    /// progress of the new site t (wreck mass / build cost, health alike) instead of going to storage.</summary>
+    /// <summary>(M3) Rebuild credit: the wreck must lie within this distance of the new site's centre; the credit never
+    /// completes the structure by itself.</summary>
+    public const float RebuildSnap = 0.5f;
+    public const float MaxRebuildCredit = 0.99f;
+
+    private static void AbsorbProps(SimWorld w, UnitBlueprint sbp, Vector2 site, int army, int t)
     {
         var props = w.Props;
         if (props.Count == 0) return;
@@ -649,6 +656,15 @@ public static class ConstructionSystem
         {
             var pp = props.Pos[p];
             if (pp.X < x0 || pp.X > x1 + 1 || pp.Y < z0 || pp.Y > z1 + 1) continue;
+            if (t >= 0 && props.Kind[p] == PropKind.Wreck && props.BlueprintIndex[p] == sbp.Index && sbp.Economy.BuildCostMass > 0
+                && w.Units.BuildFraction[t] <= 0 && DMath.DistanceSquared(pp, site) < RebuildSnap * RebuildSnap)
+            {
+                AddBuildProgress(w, t, sbp, MathF.Min(MaxRebuildCredit, props.Mass[p] / sbp.Economy.BuildCostMass));
+                eco.Energy = MathF.Min(eco.EnergyMax, eco.Energy + props.Energy[p]);
+                Testing.SimCoverage.Hit(w, Testing.CoverageEvent.RebuildCredit);
+                props.Free(p);
+                continue;
+            }
             eco.Mass = MathF.Min(eco.MassMax, eco.Mass + props.Mass[p]);
             eco.Energy = MathF.Min(eco.EnergyMax, eco.Energy + props.Energy[p]);
             props.Free(p);

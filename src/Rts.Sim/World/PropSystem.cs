@@ -160,8 +160,8 @@ public static class PropSystem
             if (a.Amount <= 0) continue;
             if (a.Layers != LayerMask.None && (a.Layers & LayerMask.Land) == 0) continue; // flak etc.
             tmp.Clear();
-            props.QueryRadius(a.Center, a.Radius + 0.5f, tmp);
-            if (tmp.Count > 1) tmp.Sort(); // grid cells are unordered (and rebuilt after a load): frees in index order
+            props.QueryRadius(a.Center, a.Radius + MathF.Max(0.5f, props.MaxRadius), tmp); // ascending index
+            float treeR2 = (a.Radius + 0.5f) * (a.Radius + 0.5f);
             bool trees = a.Amount >= IgniteMinDamage;
             foreach (int p in tmp)
             {
@@ -170,7 +170,7 @@ public static class PropSystem
                     float r = a.Radius + props.Radius[p], d = DMath.Distance(props.Pos[p], a.Center);
                     if (d <= r) HurtWreck(w, p, a.Amount * (1f - 0.5f * (d / MathF.Max(r, 0.01f))));
                 }
-                else if (trees) Blast(w, p, a.Center, a.Amount >= KnockDownDamage);
+                else if (trees && DMath.DistanceSquared(props.Pos[p], a.Center) <= treeR2) Blast(w, p, a.Center, a.Amount >= KnockDownDamage);
             }
         }
         foreach (var d in Strategic.StrategicState.Of(w).Detonations)

@@ -137,7 +137,7 @@ public enum CoverageEvent : ushort
     DeathWeaponChain,
     /// <summary>A crashing aircraft hit the ground (Combat/AirCrash.Impact).</summary>
     AirCrashImpact,
-    /// <summary>A wreck was shot or blasted apart (World/PropSystem.DamageWreck).</summary>
+    /// <summary>A wreck was shot or blasted apart (World/PropSystem.HurtWreck).</summary>
     WreckDestroyed,
     /// <summary>A structure was started on its own wreck and got the wreck's mass as build progress (ConstructionSystem.ExecBuild).</summary>
     RebuildCredit,

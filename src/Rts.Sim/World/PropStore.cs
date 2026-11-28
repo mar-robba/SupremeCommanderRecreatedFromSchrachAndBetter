@@ -102,6 +102,10 @@ public sealed class PropStore
 
     public int Count => Capacity - _free.Count;
 
+    /// <summary>(M3) Bumped by every Spawn / Free: caches built from the live props (Combat/WreckCover) rebuild when it
+    /// moves. [NoSave]: a loaded world starts with fresh caches.</summary>
+    [Persistence.NoSave] public int Version;
+
     /// <summary>Live prop slots in ascending index order (deterministic). Rebuilt lazily after spawns/frees.</summary>
     public ReadOnlySpan<int> AliveList
     {
@@ -145,6 +149,7 @@ public sealed class PropStore
         StateTick[i] = 0;
         BurnEnd[i] = 0;
         _aliveValid = false;
+        Version++;
         GridAdd(i);
         return i;
     }
@@ -165,6 +170,7 @@ public sealed class PropStore
         Alive[i] = false;
         _free.Push(i);
         _aliveValid = false;
+        Version++;
         GridRemove(i);
     }
 
