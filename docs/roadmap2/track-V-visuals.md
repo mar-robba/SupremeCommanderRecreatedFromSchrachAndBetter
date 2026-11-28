@@ -118,6 +118,9 @@ scars 0.4, UI 0.6. Each module measures before and after with the DEV_GUIDE "Big
 --novsync --perf-log` (GPU timer stages) and writes the numbers to DEV_GUIDE "Reference numbers". Every new feature
 gets a switch in `GraphicsSettings` (static, live) and a place in a Low / Medium / High / Ultra preset (the settings
 screen rows are track I's; the switches are ours). Low must stay at today's cost.
+**Owner, 2026-11-28** (WORKFLOW "Owner decisions"): model look modules (V5, V13, ...) use one generic rule per
+family of shapes, never model-by-model work, with the effort of any other module; what a family rule does not cover
+is a follow-up.
 
 ### V1 HDR frame pipeline: render targets, tone mapping, bloom, render scale (M, prio 1)
 - Goal: every frame is rendered to an HDR target and composed with tone mapping, bloom and grading; glows and fire
