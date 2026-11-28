@@ -2533,6 +2533,65 @@ green alone on a quiet machine on 2026-11-28 (229 ms); 790 sim + 450 client + 51
 after 16:01", hash 61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage
 gate all 61 required keys. `arch.py review`: every changed area has docs or an `Arch:` line.
 
+### (V3) Unit materials — report (merged 2026-11-28, 6889ac0)
+Four agent runs in one worktree (Opus 5.5, effort xhigh, cap 200k), 1,149 lines added and 88 removed in src / tests /
+tools: agent 1 (2026-11-25 19:35-19:46, 46 calls) step 1 and the material table (step 2a), beside E12; agent 2
+(20:09-20:20, 54 calls, CHECKPOINT 155k) step 2b; agent 3 (20:21-20:33, 44 calls, CHECKPOINT 156k) steps 3-4 in code,
+beside E1; agent 4 (2026-11-28 20:00-20:17, 72 calls) the AO bake within budget, the look checked, the GPU A/B, docs
+and finish, beside M1 agent 1. Sessions 4b39ae3f, d3d4e519, 6e41e31b; about 12 $ of agent work in all.
+
+**What works.** Every unit model gets automatic surface detail from the unit atlas (19 layers, cap 32; new
+`angular_plates`, `ribbed`, `heavy_plates`), chosen by a pure table (style, material kind, facing, face size →
+layer; `UnitMaterials.cs`) and projected in object space (triplanar), so no model needed hand work; hand skins (the
+Fatboy) keep priority. Baked ambient occlusion per vertex (`UnitAo.cs`), crease lines, PBR-lite shading (GGX +
+Schlick) with a per-biome sky light (SH9 + a prefiltered cube, `SkyLight*.cs`) and one sun from `Atmosphere` (the
+dead `LoadLit` deleted); the far path costs one fetch. Team colour sits on panels; emissive lights glow. Try it:
+`--scene studio:uef_t1_tank --screenshot screenshots/t.png`, A/B with `--materials off`; graphics presets Medium and up
+are on, Low = the old path; `--gallery --perf-log` prints the model build time.
+
+| 1080p Release, GPU `units` ms | materials off | on |
+|---|---|---|
+| camera 110 | 2.08 / 1.93 | 3.72 / 3.53 |
+| camera 200 | 1.33 | 1.72 |
+| demo | 0.07 | 0.14 |
+
+Whole frame on the GPU 7.2 ms (budget 13). Model build (349 models) 389 → 666 ms; AO 0.85 ms per model (was 14.5 ms
+in Debug before agent 4). Screenshots (`v3f_*`, and `merge-v3-tank_sheet.png` looked at by the orchestrator): the tank
+plated with team panels and headlights, good; the rocket bot's ribbed dark launcher, red emissives (could be
+lighter); factory panels, a hangar roof near white; the Fatboy unchanged; the Cybran, FA and wave-8a scenes good; at
+1080p camera 110 small tanks look a bit busy.
+
+**Tests:** client 450 → 461 (`UnitMaterialsTests`, `UnitLightTests`); sim 790 and net 51 unchanged. **Shared
+files:** CLAUDE.md one line (`--materials`), DEV_GUIDE one reference row and the atlas lines, one line each in
+`ClientOptions.Parse.cs` and `GraphicsSettings.cs`. Client only: no sim mechanic, so no coverage key and no scenario.
+
+**Follow-ups:** units + shadows 3.8-4.0 ms at camera 110 against the track's indicative 3.0; the studio cannot frame
+air units (the gunship looks good in `--scene cybran:air`); the hangar highlight. **Design errors found:** (1) the AO
+bake cost grew with the square of each triangle's longest edge and ran sequentially (5 s for 349 models): rows along
+the longest edge and a parallel march, cbae446; (2) `Shaders.Lit.LoadLit` set the sun once and had no caller (open
+since V2): deleted, one sky / sun chunk for every lit shader, be614a4. **Handoff review** (agent 4): the note was
+accurate and lean; the triangle raster, not only the march, was the AO hot spot.
+
+**Merge checks:** in the worktree (12649a2) 13 of 14 (arch review wanted an `Arch: client` line for `--materials` in
+`ClientOptions.Parse.cs`, added by the final commit dd05e34). On main (orchestrator, 6889ac0): `merge-check.sh` 13 pass,
+1 fail in 3:17; the fail was again E13's 40-minute seek timing test (323 ms against 300, under the gate's own six
+parallel jobs; nothing else ran); 790 sim + 461 client + 51 net tests; AI match "WINNER: Player (Hard) after 16:01",
+hash 61AE673CA9D40932, bench `2000 300` hash 8D1F3FF9B803937D, the reference values unchanged; coverage gate all 61
+required keys. `arch.py review`: every changed area has docs or an `Arch:` line.
+
+## Wave 15 of Roadmap 2: weapons from data, moving parts (started 2026-11-28)
+The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 15"; each module's brief is its section in `docs/roadmap2/track-*.md`
+plus ROADMAP2 section 8, given with the rules block `.claude/prompts/rules-wave14.md` (until wave 14 closes) and a
+prompt per module (`.claude/prompts/15-<module>.md`). Planned pairs: M4 ∥ V5, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5.
+
+**(V5) Part hierarchy and code-driven animation, started 2026-11-28 20:27 beside M1** (wave 14's last sim modules M1
+and M3 have no client module left to pair with). Brief: track V "V5" plus the orchestrator's scope decisions in
+`15-V5-sent.md`: no V13 (art direction) inside it; rigs by families of shapes (tanks and turrets: yaw, barrel pitch,
+recoil; walkers with ground IK, generalising the Salem; aircraft pitch, hover tilt, rotors; tread scroll; factory
+arms and build lights; mex pistons), a model without a rig keeps its look and cost; the part names are a contract
+for U1 (wave 16); parts only near the camera; `--anim on|off`, Low = today; snapshot-only fields (per-weapon turret
+yaw / pitch, shot counter), no sim or reference value change.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

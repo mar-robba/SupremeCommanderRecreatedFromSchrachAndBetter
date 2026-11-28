@@ -26,12 +26,12 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6); (V2) terrain strata ✅ 2026-11-25 (cfd7c3b); (E12) desync tooling + cross-OS proof ✅ 2026-11-25 (a374adf); (E1) scale probe + 2048 / 4096 maps ✅ 2026-11-25 (5f86252) |
+| 13-22 | The second plan (owner, 2026-11-16): [ROADMAP2.md](ROADMAP2.md), 75 modules in six tracks (visuals, mechanics, units, interface and audio, engine, AI and tests), each wave table there carries the state of its modules | ▶ wave 13 started 2026-11-17: (U2) reference sheet and fidelity tool ✅ 2026-11-17 (201ce68); (E14) docs and shared-file health ✅ 2026-11-17 (d2c6d68); (V1) HDR frame pipeline ✅ 2026-11-17 (b15dc0f); (A1) mechanic coverage ✅ 2026-11-17 (9609a9e); (I5) look of the interface ✅ 2026-11-17 (abec97e); (A3) fuzz player and invariants ✅ 2026-11-18 (f47b74f); (A4) test tiers ✅ 2026-11-18 (659702f); (A2) scenario players ✅ 2026-11-18 (a2144b7): **wave 13 complete**; wave 14 started 2026-11-18: (E13) durable saves ✅ 2026-11-18 (68dceb6); (V2) terrain strata ✅ 2026-11-25 (cfd7c3b); (E12) desync tooling + cross-OS proof ✅ 2026-11-25 (a374adf); (E1) scale probe + 2048 / 4096 maps ✅ 2026-11-25 (5f86252); (V3) unit materials ✅ 2026-11-28 (6889ac0) |
 
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 20:15 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 20:30 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -56,10 +56,12 @@ client `--scenario`): **wave 13 is complete**; none changed a sim value or a ref
 Wave 14: **(E13) durable saves and instant seek merged 2026-11-18 14:22** (68dceb6; terrain in saves, container v3,
 blueprint renames, migration report, replay checkpoint ring, `--replay-speed` up to 64x); **(V2) terrain strata merged
 2026-11-25 19:21** (cfd7c3b); **(E12) desync tooling and cross-OS proof merged 2026-11-25 20:00** (a374adf; protocol 8,
-`desync a b`, written-out vector maths, `--verify-golden`, Wine proxy in sync, 8-player soak stats).
+`desync a b`, written-out vector maths, `--verify-golden`, Wine proxy in sync, 8-player soak stats); **(E1) scale probe and
+2048 / 4096 maps merged 2026-11-25 20:37** (5f86252); **(V3) unit materials merged 2026-11-28 20:17** (6889ac0; automatic
+detail layers, baked AO, PBR-lite with sky light, `--materials`). Left in wave 14: M1 (running), M3.
 Outside the plan: the owner's session "the Fatboy as a piece of art" (HISTORY "Owner sessions") merged 2026-11-17
 20:44 (20a4668; client only: low-detail Fatboy, unit detail textures, model studio).
-Tests: 789 sim + 450 client + 51 net (after E12, 2026-11-25).
+Tests: 790 sim + 461 client + 51 net (after V3, 2026-11-28).
 Reference match `Rts.Bench -- ai 30 256 42 hard,normal` on main = "WINNER: Player (Hard) after 16:01", hash
 **61AE673CA9D40932** (same game as before 12b-2, whose new blueprints changed only the hash: 0100D364481BE53A; same game as before 12b-1, whose new blueprints changed only the hash: 31A42EB6FA4BA170;
 agents that must not change sim results compare against it; before 11a-1, which changed
@@ -82,6 +84,25 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-28 20:30, orchestrator session 49cc5f4c on Opus 5.5, `~/.claude`, the same process as 6e41e31b
+after a `/clear`; the owner: "continua"; window from about 19:58, 13.1 $ at 20:23, stop agents at about 31 $).
+- **(V3) closed**: merged 20:17 (6889ac0) by 6e41e31b; merge gate on main 13 pass, 1 fail in 3:17 (`.claude/test-runs/merge-v3.log`):
+  the fail was E13's 40-minute seek timing test again (323 ms against 300 under the gate's own load; alone 179 ms,
+  green), now an A7 must-have and a LESSONS entry. Step 7 done: HISTORY "Wave 14" V3 report, LESSONS 2026-11-28 (AO
+  bake O(edge²), the timing test; the V2 `LoadLit` entry closed), WORKFLOW fragmentation row, `righe` 1182, ROADMAP2
+  row ✅, waves table; worktree and branch removed.
+- **Running: (M1) agent 2** since 20:21: prompt `.claude/prompts/14-M1-agent2-sent.md` (tag `w14m1-49cc-r2`), NO
+  isolation, worktree `.claude/worktrees/agent-a1312ddc96685f918` (agent 1 CHECKPOINTed at 163k after the reading
+  phase alone, no code; its note holds the FA facts and the plan). If it CHECKPOINTs: agent 3 with the same prompt
+  file, tag `-r3` (edit the tag and the "second agent" sentence). Watcher `agent_ctx.py --watch 170000` still runs.
+- **Running: (V5) agent 1** since 20:27 (wave 15, started early beside M1; pair M1 ∥ V5 in `rules-wave14.md`):
+  prompt `.claude/prompts/15-V5-sent.md` (tag `w15v5-49cc-r1`), `isolation: "worktree"` (path in `git worktree list`),
+  purpose "Parti e animazione (V5)" registered (Esperienza client, wave 15). Orchestrator scope decisions in the prompt:
+  no V13 in it, rig by shape families, part names = contract for U1, `--anim on|off`. If it CHECKPOINTs: a copy of the
+  prompt as `15-V5-agent2-sent.md` (tag `-r2`, "You continue this module (agent 2)", its worktree path, NO isolation).
+- Next: after M1's merge (it re-baselines the reference values: fill `<REF>` of `14-M3.md` with them), M3 beside V5.
+  Wave 14 closes after M3: `check.py nightly --record` and the contact sheet (ROADMAP2 section 6).
 
 **ON RESUME** (2026-11-28 20:15, orchestrator session 6e41e31b on Opus 5.5, `~/.claude`; the owner: "continua"; a fresh
 window, 0.7 $ used at 19:58 by this session). **Running since 20:12** (pair V3 ∥ M1, `rules-wave14.md` pair paragraph

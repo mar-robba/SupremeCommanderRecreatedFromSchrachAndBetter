@@ -578,8 +578,8 @@ e ogni scopo.
 - Errore: (V2) ~Shaders.Lit.LoadLit~ imposta la direzione del sole una sola volta, al caricamento, e non ha nessun
   chiamante: con un sole per bioma lo shader delle unità resta col sole di prima. Il modulo l'ha trovata solo perché
   il sole del deserto non tornava nelle schermate.
-- Soluzione: aperta (V3, i materiali delle unità, tocca lo stesso shader e la deve chiudere: il sole va letto da un
-  solo posto per frame). Lezione: un valore che ora cambia per mappa va cercato in tutti i posti che lo leggono, e una
+- Soluzione: chiusa da V3 il 2026-11-28: ~LoadLit~ cancellata, un solo blocco cielo / sole per tutti gli shader
+  illuminati, letto da ~Atmosphere~ a ogni frame (be614a4). Lezione: un valore che ora cambia per mappa va cercato in tutti i posti che lo leggono, e una
   funzione senza chiamanti è un sintomo, non un dettaglio.
 
 ** Dati del terreno in due posti
@@ -630,6 +630,25 @@ e ogni scopo.
   allocano molto: mostrava 14 MB per tick invece di 116 KB.
 - Soluzione: la misura per tick si legge subito dopo i tick, prima delle altre misure (bf0cb24). Lezione: in uno
   strumento che misura più cose, ogni misura si prende lontano da quelle che la sporcano.
+
+* 2026-11-28
+
+** Un costo che cresce col quadrato del lato
+- Errore: (V3) l'occlusione ambientale dei modelli si calcolava rasterizzando ogni triangolo in passi fissi lungo
+  entrambi i lati, quindi il costo cresceva col quadrato del lato più lungo, e su un solo filo: 5 s per i 349 modelli
+  all'avvio, contro un budget di 2 ms per modello. L'agente che l'ha scritta aveva misurato solo i modelli piccoli.
+- Soluzione: righe lungo il lato più lungo in proporzione all'area, celle già viste saltate, e i raggi lanciati in
+  parallelo dai soli vertici unici: 0,85 ms per modello (cbae446). Lezione: un calcolo fatto per ogni modello si
+  misura sul modello più grande e su tutti insieme, non su quello che si sta guardando.
+
+** Un test a cronometro nel collaudo che corre in parallelo
+- Errore: (E13, visto ai merge di E12, E1 e V3) un test controlla che tornare indietro in un replay di 40 minuti
+  costi al più 300 ms di orologio vero. Il collaudo di merge esegue sei lavori in parallelo, e tre volte di fila il
+  test ha misurato 319-323 ms ed è stato rosso; da solo misura 179-229 ms. Ogni volta l'orchestratore l'ha dovuto
+  rilanciare a mano per dire che non era un errore del modulo.
+- Soluzione: aperta, scritta nel brief di A7 (igiene della suite, onda 15): un test a tempo gira in un livello senza
+  carico parallelo, o confronta un rapporto con una misura dello stesso giro. Lezione: un collaudo condiviso misura
+  la correttezza; un tempo assoluto in un collaudo carico misura il carico.
 
 * Costi
 

@@ -130,6 +130,7 @@
     "Sonda di scala e mappe 2048 (E1)": "Infrastruttura tecnica",
     "Regole dell'economia (M1)": "Gameplay SupCom",
     "Relitti ed esplosioni a catena (M3)": "Gameplay SupCom",
+    "Parti e animazione (V5)": "Esperienza client",
     "UI e HUD (onda 1)": "Esperienza client",
     "Audio e rifinitura (onda 2)": "Esperienza client",
     "Mappe, menu, flusso (onda 2)": "Esperienza client",
@@ -211,7 +212,8 @@
     "Materiali delle unità (V3)": "14",
     "Sonda di scala e mappe 2048 (E1)": "14",
     "Regole dell'economia (M1)": "14",
-    "Relitti ed esplosioni a catena (M3)": "14"
+    "Relitti ed esplosioni a catena (M3)": "14",
+    "Parti e animazione (V5)": "15"
   },
   "righe": {
     "Fondazione (sessione principale)": 5113,
@@ -273,6 +275,7 @@
     "Salvataggi durevoli e ricerca istantanea (E13)": 497,
     "Strati del terreno (V2)": 1065,
     "Strumenti desync e prova multi-OS (E12)": 1595,
-    "Sonda di scala e mappe 2048 (E1)": 463
+    "Sonda di scala e mappe 2048 (E1)": 463,
+    "Materiali delle unità (V3)": 1182
   }
 }
