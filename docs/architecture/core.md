@@ -45,7 +45,10 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   `Snapshot/PingViews.cs`, written by `PingSystem.WriteSnapshot`),
   `SimSnapshot.World.cs` (`ProjectileView`, `PropView`, projectiles, props, effects), `SimSnapshot.Armies.cs`
   (`ArmyView`, armies, sandbox status), `SimSnapshot.Intel.cs` (fog, blips, ghosts), `SimSnapshot.Strategic.cs`
-  (shields, silos, launches), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs).
+  (shields, silos, launches), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs),
+  `SimSnapshot.Weapons.cs` (V5: `WeaponView` per weapon in a fixed block of `UnitStore.MaxWeapons` per unit view,
+  `Weapons[k * MaxWeapons + wi]`: turret yaw, barrel pitch and `ShotTick`, the shot counter = the tick of the latest
+  shot derived from the cooldown (`SnapshotWriter.Weapons.cs`; no sim state, no save field), for the client's part rigs).
 - `SnapshotWriter` is a static partial class: `SnapshotWriter.cs` holds `Write`, which calls the parts in a fixed
   order (intel `Begin`, header, units, projectiles, props, armies, strategic, transport, stations, pings, effects);
   `SnapshotWriter.Units.cs` (the unit loop), `SnapshotWriter.Orders.cs` (one unit's orders and factory queue),
