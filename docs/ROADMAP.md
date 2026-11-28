@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 22:50 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 23:15 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -93,11 +93,15 @@ the window from 22:00 was half used, 15.6 $ by 22:35). **Running: (M3) agent 1**
 the half window last; no client agent of wave 15 yet, I9 has no brief). Agent 1 CHECKPOINTed at 173k after 11 min
 (WIP 61fbc7e: death weapons from data, FAF values in 37 blueprints, chain queue, air crash bodies; steps 1-2 + part of 3).
 Agent 2 (22:50-23:01) CHECKPOINTed at 155k: WIP cac6b1b (crash in the snapshot, client follows it, tests) and 3b56c0e
-(wreck health, area damage on wrecks, reclaim by health). **Running since 23:03: (M3) agent 3**, prompt
-`14-M3-agent3-sent.md`, tag `w14m3-81fb-r3`, NO isolation, same worktree; next one: `-agent4-sent.md`, tag `-r4`. Agent 1's first prompt: `.claude/prompts/14-M3-sent.md` (tag
-`w14m3-81fb-r1`, rules `rules-wave14-m3.md`), worktree `.claude/worktrees/agent-ad9a62f86873d3201`. If agent 3
-CHECKPOINTs or the window cuts it: WIP commit in the worktree, then agent 4 as above (copy `-agent3-sent.md`, change
-"agent 3" / the WIP commits / the tag). After M3 merges: `check.py nightly --record`
+(wreck health, area damage on wrecks, reclaim by health). Agent 3 (23:03-23:13) CHECKPOINTed at 158k: WIP b4f3aaf..09fd997
+(shots stopped by wrecks `WreckCover.cs`, rebuild credit, 5 coverage keys required, scenario `pgen_chain`, docs but
+rendering.md; check.py fast red only on the expected docs gate / golden / AI reference). **Running since 23:15: (M3)
+agent 4**, prompt `14-M3-agent4-sent.md`, tag `w14m3-81fb-r4`, NO isolation, same worktree (left: proof run, the one
+re-baseline, 2nd AI seed, duelmatrix after, screenshots, rendering.md + `arch.py sync`, merge gate, report); next one:
+`-agent5-sent.md`, tag `-r5`. The window was at 28.8 $ at 23:13: agent 4 is likely cut; resume after the reset (~03:00). Agent 1's first prompt: `.claude/prompts/14-M3-sent.md` (tag
+`w14m3-81fb-r1`, rules `rules-wave14-m3.md`), worktree `.claude/worktrees/agent-ad9a62f86873d3201`. If agent 4
+CHECKPOINTs or the window cuts it: WIP commit in the worktree, then agent 5 as above (copy `-agent4-sent.md`, change
+"agent 4" / the WIP commits / the tag). After M3 merges: `check.py nightly --record`
 and the contact sheet close wave 14; then wave 15 (I9 beside M4 or M2, briefs not written yet).
 
 **ON RESUME** (2026-11-28 22:45, orchestrator session d5eb40b7). **Nothing is running; the owner's "finish M1 and V5,
