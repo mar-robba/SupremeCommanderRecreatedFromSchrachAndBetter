@@ -99,5 +99,6 @@ src/Rts.Client/Rendering/UnitRenderer.Status.cs: UnitRenderer -- Stealth/cloak/E
 src/Rts.Client/Rendering/UnitRenderer.Submerged.cs: UnitRenderer -- Submerged units (subs below the surface, amphibious units on the sea bed):
 src/Rts.Client/Rendering/UnitRenderer.WalkingShip.cs: UnitRenderer -- Ships that walk ashore (the Cybran Salem, Rts.Sim.Naval.WalkingShips.IsWalkingShip).
 src/Rts.Client/Rendering/UnitRenderer.cs: UnitRenderer -- Draws units from interpolated snapshots with GPU instancing:
+src/Rts.Client/Rendering/UnitRig.cs: RigChannel{Yaw Pitch Recoil Spin Leg Tread}, UnitRig -- (V5) What drives a part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UpgradeOverlay.cs: UpgradeOverlay -- Screen-space cue for structures upgrading in place (UnitView.UpgradeBp >= 0):
 src/Rts.Client/Rendering/WreckFogMemory.cs: WreckFogMemory -- (10b-2, G11) Fog memory of wrecks (pure, no raylib;

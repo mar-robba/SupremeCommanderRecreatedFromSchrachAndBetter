@@ -1,0 +1,95 @@
+using System.Numerics;
+using Rts.Client.Rendering;
+
+namespace Rts.Client.Tests;
+
+/// <summary>(V5) Rig maths of the unit parts: recoil curve, angle interpolation, gait phase, foot placement, leg IK.</summary>
+public class UnitRigTests
+{
+    [Fact]
+    public void RecoilKicksBackThenReturns()
+    {
+        Assert.Equal(0f, UnitRig.Recoil(-0.01f, 0.3f));
+        Assert.Equal(0f, UnitRig.Recoil(float.PositiveInfinity, 0.3f));
+        Assert.Equal(0f, UnitRig.Recoil(float.NaN, 0.3f));
+        Assert.Equal(0.3f, UnitRig.Recoil(UnitRig.RecoilKick, 0.3f), 4);
+        Assert.Equal(0f, UnitRig.Recoil(UnitRig.RecoilKick + UnitRig.RecoilReturn + 0.01f, 0.3f));
+        float last = 0.3f;
+        for (float t = UnitRig.RecoilKick; t < 0.6f; t += 0.02f)
+        {
+            float r = UnitRig.Recoil(t, 0.3f);
+            Assert.True(r <= last + 1e-5f && r >= 0, $"return not monotonic at {t}");
+            last = r;
+        }
+    }
+
+    [Fact]
+    public void SinceShotUsesTheRenderTick()
+    {
+        Assert.True(float.IsPositiveInfinity(UnitRig.SinceShot(-1, 100)));
+        Assert.Equal(0.25f, UnitRig.SinceShot(98, 100.5f), 4);
+        Assert.True(UnitRig.SinceShot(101, 100.5f) < 0); // shot in the next snapshot: no recoil yet
+    }
+
+    [Fact]
+    public void AnglesInterpolateTheShortWay()
+    {
+        Assert.Equal(MathF.PI, UnitRig.LerpAngle(3f, -3f, 0.5f) % MathF.Tau, 2);
+        Assert.Equal(0.5f, UnitRig.LerpAngle(0f, 1f, 0.5f), 4);
+    }
+
+    [Fact]
+    public void GaitPhaseFollowsTheDistanceWalked()
+    {
+        Assert.Equal(0f, UnitRig.GaitPhase(0, 2, 0), 4);
+        Assert.Equal(MathF.PI, UnitRig.GaitPhase(1, 2, 0), 4);
+        Assert.Equal(UnitRig.GaitPhase(1, 2, 0.5f), UnitRig.GaitPhase(2, 2, 0), 3); // half a cycle offset
+        float p = UnitRig.GaitPhase(1234.5f, 2, 0.25f);
+        Assert.InRange(p, 0f, MathF.Tau);
+    }
+
+    [Fact]
+    public void FootStandsOnTheGroundOnASlope()
+    {
+        static float Slope(float x, float z) => 10 + 0.5f * x + 0.25f * z;
+        var rest = new Vector3(4, 0, 2);
+        var fwd = Vector3.UnitZ;
+        for (float ph = 0; ph < MathF.PI; ph += 0.3f) // stance: on the ground
+        {
+            var f = UnitRig.Foot(rest, fwd, 1.2f, 0.4f, 1, ph, Slope);
+            Assert.Equal(Slope(f.X, f.Z), f.Y, 4);
+        }
+        var swing = UnitRig.Foot(rest, fwd, 1.2f, 0.4f, 1, 1.5f * MathF.PI, Slope);
+        Assert.Equal(Slope(swing.X, swing.Z) + 0.4f, swing.Y, 4); // mid-swing: lifted
+        var still = UnitRig.Foot(rest, fwd, 1.2f, 0.4f, 0, 1.5f * MathF.PI, Slope);
+        Assert.Equal(Slope(rest.X, rest.Z), still.Y, 4); // standing: at rest on the ground
+        Assert.Equal(rest.Z, still.Z, 4);
+        // Stance moves the foot back (the body walks over it), swing forward.
+        Assert.True(UnitRig.Foot(rest, fwd, 1.2f, 0.4f, 1, 0.1f, Slope).Z > UnitRig.Foot(rest, fwd, 1.2f, 0.4f, 1, 3.0f, Slope).Z);
+    }
+
+    [Fact]
+    public void KneeKeepsTheBoneLengths()
+    {
+        var hip = new Vector3(0, 3, 0);
+        var foot = new Vector3(0.5f, 0.2f, 1.0f);
+        var knee = UnitRig.Knee(hip, ref foot, 2f, 1.8f, Vector3.UnitZ);
+        Assert.Equal(2f, Vector3.Distance(hip, knee), 3);
+        Assert.Equal(1.8f, Vector3.Distance(knee, foot), 3);
+        Assert.True(Vector3.Dot(knee - (hip + foot) * 0.5f, Vector3.UnitZ) > 0, "bends forward");
+        var far = new Vector3(0, -10, 0); // out of reach: pulled in, bones straight
+        UnitRig.Knee(hip, ref far, 2f, 1.8f, Vector3.UnitZ);
+        Assert.InRange(Vector3.Distance(hip, far), 3.7f, 3.8f);
+    }
+
+    [Fact]
+    public void AboutRotatesAroundThePivot()
+    {
+        var pivot = new Vector3(0, 1, 0.5f);
+        var m = UnitRig.About(pivot, Matrix4x4.CreateRotationX(-0.4f), Matrix4x4.CreateTranslation(10, 0, 0));
+        Assert.True(Vector3.Distance(pivot + new Vector3(10, 0, 0), Vector3.Transform(pivot, m)) < 1e-4f);
+        Assert.Equal(0.3f, UnitRig.ClimbPitch(3, 10), 1);
+        Assert.Equal(0.5f, UnitRig.ClimbPitch(30, 1), 4);
+        Assert.Equal(0.11f, UnitRig.HoverTilt(2, 4), 4);
+    }
+}

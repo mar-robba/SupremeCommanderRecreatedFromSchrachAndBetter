@@ -10,6 +10,11 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
   colour, 128 glow); skinned faces also carry detail-atlas data ("Unit detail textures").
 - A new unit model goes in a new partial file, with one `case` line in `UnitModels` (a shared file).
 - Effects and wreck animations run in game time (`EffectsRenderer.GameDt`): frozen while paused.
+- (V5) Unit part names are a contract (U1's `Mount` / `Muzzles` use them): lowercase `<role><n>`, n from 0 in the
+  order of the model's turret pivots / weapons (left before right, front before back): `turret<n>` (yaw of weapon n),
+  `barrel<n>` (child of `turret<n>`: pitch and recoil of weapon n), `muzzle<n>` (the tip point of `barrel<n>`),
+  `leg_l<n>` / `leg_r<n>` (front to back, segments `.upper` / `.lower`), `rotor<n>`, `arm<n>`, `piston<n>`,
+  `tread_l` / `tread_r`. Channels and the rig: "Unit parts and animation".
 
 Files and top-level types of this area: [index/rendering.txt](index/rendering.txt) (generated).
 
@@ -227,6 +232,17 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   surface reads one per-biome sun and sky. Glow faces feed the frame pipeline's bloom.
 - Far path: beyond ~110 u (dithered 100-120) automatic skins take one fetch on the dominant axis (no bevels) and
   reflections come from the SH only; LOD meshes (no texcoord2) take the PBR lighting without detail or AO.
+
+## Unit parts and animation (V5, client only: `Rendering/UnitRig.cs`)
+- Channels (`RigChannel`): Yaw (turret yaw of a weapon), Pitch (barrel elevation), Recoil (slide back after a shot),
+  Spin (rotors, dishes), Leg (gait + ground IK), Tread (a shader phase from the distance travelled). Every channel
+  is driven from snapshot data only: `SimSnapshot.Weapons` (core.md "Snapshot": yaw, pitch, `ShotTick`), positions
+  and headings of two snapshots, `WorkMode` / `WorkProgress`, the terrain height.
+- `UnitRig` (pure, `UnitRigTests`): `SinceShot` (seconds since the shot tick at the render tick), `Recoil` (kick back
+  in `RecoilKick` 0.05 s, eased return in `RecoilReturn` 0.45 s), `LerpAngle`, `Spin`, `GaitPhase` (one cycle per
+  stride of distance walked, so feet do not slide), `Foot` (stance on the ground height, swing lifted), `Knee`
+  (two-bone IK, a foot out of reach is pulled in), `ClimbPitch` / `HoverTilt` (aircraft), `About` (a part matrix
+  about its pivot, then the parent's).
 
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
 - No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and
