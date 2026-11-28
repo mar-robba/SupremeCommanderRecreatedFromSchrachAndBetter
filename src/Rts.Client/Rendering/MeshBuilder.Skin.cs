@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Client.Rendering.Materials;
 
 namespace Rts.Client.Rendering;
 
@@ -28,6 +29,12 @@ public readonly record struct Skin(int Layer, float Tile = 2f, float Rot = 0f, b
 /// for fake bevels and edge wear. Quads and triangles keep shared corners; bigger polygons are split into separate
 /// fan triangles, each with the four polygon edges it can be near. Meshes without skinned faces upload none of these
 /// arrays.
+/// (V3) Automatic skins: a builder created inside <see cref="BeginAuto"/> (UnitModels.Build with unit materials on)
+/// and given no hand skin (<see cref="MapSkin"/>, <see cref="Skin"/>) skins every face from the pure table
+/// <see cref="UnitMaterials.For"/>: <c>texcoord2</c> = (−(layer + 1), 1 / tile), projected object-space triplanar in
+/// the shader (no planar UV, <c>texcoord</c> = 0); faces the table leaves bare get (0, 0). Edge distances as above for
+/// triangles and quads at least <see cref="AutoEdgeMinWidth"/> wide (narrow facets of round parts get none, so they
+/// do not turn into one bevel); bigger polygons keep shared fan corners and no edges.
 /// </summary>
 public sealed partial class MeshBuilder
 {
@@ -36,7 +43,32 @@ public sealed partial class MeshBuilder
     private readonly List<Vector2> _sk = new();
     private readonly List<Vector4> _edge = new();
     private bool _hasSkin;
+    private bool _aoBaked;
     private Dictionary<uint, Skin>? _skinByColor;
+
+    /// <summary>(V3) Narrowest face (world units) that gets edge distances for bevels under an automatic skin.</summary>
+    public const float AutoEdgeMinWidth = 0.12f;
+
+    private readonly record struct AutoCtx(MaterialStyle Style, float MaxDim);
+    [ThreadStatic] private static AutoCtx? _autoScope;
+    private readonly AutoCtx? _auto = _autoScope;
+
+    private sealed class AutoScope(AutoCtx? prev) : IDisposable
+    {
+        public void Dispose() => _autoScope = prev;
+    }
+
+    /// <summary>(V3) Builders created on this thread until the result is disposed skin their faces automatically
+    /// (style of the model, its longest side in world units).</summary>
+    public static IDisposable BeginAuto(MaterialStyle style, float maxDim)
+    {
+        var prev = _autoScope;
+        _autoScope = new AutoCtx(style, MathF.Max(0.1f, maxDim));
+        return new AutoScope(prev);
+    }
+
+    /// <summary>(V3) True when faces without a hand skin get an automatic one.</summary>
+    public bool AutoSkins => _auto != null && _skinByColor == null && Skin.Layer <= 0;
 
     /// <summary>Skin of the faces whose colour has no entry in <see cref="MapSkin"/>.</summary>
     public Skin Skin;
@@ -59,10 +91,47 @@ public sealed partial class MeshBuilder
         _edge.Add(new Vector4(NoEdge));
     }
 
+    /// <summary>(V3) A face under an automatic skin (see the type summary); <paramref name="area"/> in world units².</summary>
+    private void AutoFace(ReadOnlySpan<Vector3> pts, Color c, Vector3 n, bool flip, Vector3 center, float area)
+    {
+        var a = _auto!.Value;
+        var auto = UnitMaterials.For(a.Style, UnitMaterials.KindOf(c.R, c.G, c.B, c.A), UnitMaterials.FacingOf(n), area, a.MaxDim);
+        int layer = auto.Layer.Length == 0 ? 0 : DetailLayers.Index(auto.Layer);
+        if (layer == 0 && auto.Fallback.Length > 0) layer = DetailLayers.Index(auto.Fallback);
+        var sk = layer > 0 ? new Vector2(-layer, 1f / MathF.Max(1e-3f, auto.Tile)) : Vector2.Zero;
+        bool edges = pts.Length <= 4 && MinWidth(pts) >= AutoEdgeMinWidth;
+        SkinnedFace(pts, c, n, flip, center, new Skin(0, auto.Tile, 0, false), sk, edges);
+    }
+
+    /// <summary>Smallest extent of a polygon across one of its edges (its narrowest width), world units.</summary>
+    public static float MinWidth(ReadOnlySpan<Vector3> pts)
+    {
+        int k = pts.Length;
+        float best = float.MaxValue;
+        for (int j = 0; j < k; j++)
+        {
+            var e = pts[(j + 1) % k] - pts[j];
+            float el = e.Length();
+            if (el < 1e-6f) continue;
+            e /= el;
+            float w = 0;
+            foreach (var p in pts) { var d = p - pts[j]; w = MathF.Max(w, (d - Vector3.Dot(d, e) * e).Length()); }
+            best = MathF.Min(best, w);
+        }
+        return best == float.MaxValue ? 0 : best;
+    }
+
     private void SkinnedFace(ReadOnlySpan<Vector3> pts, Color c, Vector3 n, bool flip, Vector3 center, Skin skin)
+        => SkinnedFace(pts, c, n, flip, center, skin, new Vector2(skin.Layer, (skin.Paint ? -1f : 1f) / MathF.Max(1e-3f, skin.Tile)), true); // sign = paint mode
+
+    /// <summary>Writes a skinned face: <paramref name="sk"/> = its texcoord2, <paramref name="edges"/> = edge
+    /// distances (false: polygons of any size keep shared fan corners and get <see cref="NoEdge"/>). Planar UVs only
+    /// for hand skins (skin.Layer &gt; 0).</summary>
+    private void SkinnedFace(ReadOnlySpan<Vector3> pts, Color c, Vector3 n, bool flip, Vector3 center, Skin skin, Vector2 sk, bool edges)
     {
         _hasSkin = true;
         int k = pts.Length;
+        bool planar = skin.Layer > 0;
         Vector3 ua, va;
         if (MathF.Abs(n.Y) > 0.75f) { ua = Vector3.UnitX; va = Vector3.UnitZ; }
         else { ua = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, n)); va = Vector3.Cross(n, ua); }
@@ -88,12 +157,11 @@ public sealed partial class MeshBuilder
             if (Vector3.Dot(mj, center - pts[j]) < 0) mj = -mj;
             m[j] = mj;
         }
-        var sk = new Vector2(skin.Layer, (skin.Paint ? -1f : 1f) / MathF.Max(1e-3f, skin.Tile)); // sign = paint mode
-        Vector2 Uv(Vector3 p) => new(Vector3.Dot(p, ua) - u0, Vector3.Dot(p, va) - v0);
+        Vector2 Uv(Vector3 p) => planar ? new(Vector3.Dot(p, ua) - u0, Vector3.Dot(p, va) - v0) : Vector2.Zero;
         float Dist(Vector3 p, int j, ReadOnlySpan<Vector3> pp, ReadOnlySpan<Vector3> mm) =>
             mm[j] == Vector3.Zero ? NoEdge : MathF.Max(0f, Vector3.Dot(p - pp[j], mm[j]));
 
-        if (k <= 4)
+        if (k <= 4 || !edges)
         {
             if (_pos.Count + k > 65535) throw new InvalidOperationException("mesh too large for 16-bit indices");
             int baseIdx = _pos.Count;
@@ -101,7 +169,8 @@ public sealed partial class MeshBuilder
             {
                 _pos.Add(p); _nrm.Add(n); _col.Add(c);
                 _uv.Add(Uv(p)); _sk.Add(sk);
-                _edge.Add(new Vector4(Dist(p, 0, pts, m), Dist(p, 1, pts, m), Dist(p, 2, pts, m), k > 3 ? Dist(p, 3, pts, m) : NoEdge));
+                _edge.Add(!edges ? new Vector4(NoEdge)
+                    : new Vector4(Dist(p, 0, pts, m), Dist(p, 1, pts, m), Dist(p, 2, pts, m), k > 3 ? Dist(p, 3, pts, m) : NoEdge));
             }
             for (int i = 1; i + 1 < k; i++)
             {
@@ -138,6 +207,20 @@ public sealed partial class MeshBuilder
                 _idx.Add((ushort)(baseIdx + t));
             }
         }
+    }
+
+    /// <summary>(V3) Bakes <see cref="UnitAo"/> into the fraction of texcoord2.x of every vertex (<see cref="UnitAo.Pack"/>),
+    /// only inside <see cref="BeginAuto"/> (unit materials on: hand-skinned builders get it too); once per builder,
+    /// <see cref="Upload"/> calls it.</summary>
+    public void BakeAo()
+    {
+        if (_auto == null || _aoBaked || _pos.Count == 0) return;
+        _aoBaked = true;
+        var occl = UnitAo.Bake(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_pos),
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_nrm),
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_idx), UnitAo.RadiusFor(_auto.Value.MaxDim));
+        for (int i = 0; i < _pos.Count; i++) { var s = _sk[i]; _sk[i] = new Vector2(UnitAo.Pack(s.X, occl[i]), s.Y); }
+        _hasSkin = true;
     }
 
     private unsafe void UploadSkin(ref Mesh mesh)

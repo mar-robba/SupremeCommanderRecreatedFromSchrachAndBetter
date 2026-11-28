@@ -4,7 +4,7 @@ and detail atlas").
 
   python3 -I tools/art/build_detail_atlas.py [--lib DIR] [--only name,name]
 
-Output: data/textures/units/detail.png (RGBA8, layers of 512x512 stacked vertically, N <= 16), detail.json (per layer:
+Output: data/textures/units/detail.png (RGBA8, layers of 512x512 stacked vertically, N <= 32), detail.json (per layer:
 index, name, class, alpha, tileWorld, sources, seam) and detail_preview.png (per layer: R G / B A, and a lit 2x2 tiling).
 Channels: R = albedo detail (mean 0.5, shader multiplies colour by ~2R), G = height (mean 0.5), B = cavity/AO (1 = open),
 A = mask by "alpha": wear (bare metal shows), emissive, decal, none (= 1).
@@ -142,7 +142,7 @@ def main():
     only = set(a[a.index("--only") + 1].split(",")) if "--only" in a else None
     man = json.load(open(os.path.join(HERE, "detail_manifest.json")))
     layers, meta = [], []
-    assert len(man["layers"]) <= 16
+    assert len(man["layers"]) <= 32  # shader / DetailTextures arrays hold 32
     for i, L in enumerate(man["layers"]):
         if only and L["name"] not in only:
             continue

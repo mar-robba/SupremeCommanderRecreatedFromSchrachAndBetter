@@ -169,8 +169,10 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `UnitRenderer`.
 - Photo studio for models: `--scene studio:ID` ([client.md](client.md)).
 
-## Unit detail textures (owner session 2026-11-17; client only)
-- Images and algorithms on model surfaces, opt-in per face: a unit model without skins is drawn exactly as before.
+## Unit detail textures and materials (owner session 2026-11-17, V3; client only)
+- Images and algorithms on model surfaces: hand skins, opt-in per face (the Fatboy), and with unit materials on an
+  automatic skin on every other face, baked AO and PBR-lite lighting with the biome's sky light. With `--detail off`
+  and `--materials off` a unit model is drawn exactly as before both.
 - `Rendering/MeshBuilder.Skin.cs`: `Skin` (detail layer + 1, tile size in world units, rotation, anchored at the
   face's corner, paint mode) and the skinned-face path of `MeshBuilder` (`Skin` = default skin, `MapSkin(colour, skin)`
   = a palette becomes materials). A skinned face uploads per vertex `texcoord` = planar UV on the face (world units),
@@ -192,6 +194,39 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `panels_large` layers (the neighbouring edge's distance is the coordinate along it); worn bright edges and chipped
   paint; grime streaks on walls and dirt toward the ground; a lower specular weight. Bevels and rivets fade out below
   about a pixel, so far units do not shimmer.
+- Unit materials switch: `UnitRenderer.MaterialsOn` (`UnitRenderer.Materials.cs`): CLI `--materials on|off` wins over the
+  preset (`UnitMaterials.PresetOn`: Medium and up on; Low = the pre-materials path at today's cost); a change drops the
+  built models, they rebuild lazily. The file also sets the material uniforms (`matRough[]`, `matMetal[]`, `matStyle`,
+  `autoScale`).
+- `Rendering/Materials/UnitMaterials.cs` (pure, `UnitMaterialsTests`): `MaterialStyle` (Uef, Cybran) of a model,
+  `MaterialKind` of a vertex colour (Metal, DarkMetal, Team, Glow, Glass, Tread: the material tag in alpha, with the
+  appended tags `TagDark` 200, `TagGlass` 210, `TagTread` 220, then the colour value), `Facing` (top / side / bottom)
+  and `For(style, kind, facing, area, maxDim)` = the face's `AutoSkin` (layer, fallback layer, tile in world units,
+  surface class): big metal faces `heavy_plates` (UEF) / `angular_plates` (Cybran), small ones `panels_fine` /
+  `octa_panels`, team colour `paint_wear` in big clean shapes, dark metal `louvres` / `ribbed`, treads `track_links`,
+  Cybran glow `circuit`, bottoms `metal_grain`, glass none; tiles scale with the model's longest side (`PanelTile`,
+  `PlateTile`, `DetailScale`). `Surface(class)` = roughness and metalness of the class.
+- Automatic skins (`MeshBuilder.Skin.cs`): builders created inside `BeginAuto(style, maxDim)` (`UnitModels.Build` with
+  materials on) give every face without a hand skin texcoord2 = (-(layer + 1), 1 / tile) and, when wider than
+  `AutoEdgeMinWidth`, edge distances. The shader projects them in object space (`vObj` / `vObjN`: triplanar, three
+  `textureGrad` fetches, weights under 0.02 skipped) and runs `applyDetail` with the model's `autoScale`, plus a
+  crease line inside the fake bevel (edge darkening). Hand skins keep priority and their planar path.
+- Baked AO (`Rendering/Materials/UnitAo.cs`, pure, `UnitLightTests`): `MeshBuilder.BakeAo` (called by `Upload`,
+  materials on only) rasterises the builder's triangles into a voxel grid (32 cells along the longest side) and marches
+  32 fixed cosine rays per unique (half-cell position, normal) vertex up to `RadiusFor(maxDim)`, in parallel chunks;
+  the occlusion rides in the fraction of texcoord2.x (`Pack` / `Unpack`: |x| = code + 0.25 + 0.5 × occlusion, a
+  fraction under 0.2 = none). Cached with the model (349 models: 0.85 ms each in Release).
+- PBR-lite (materials on; off runs the old lighting code verbatim): diffuse albedo × (1 - 0.75 metal), GGX sun with
+  Schlick Fresnel from the class's roughness / metalness, worn edges turn to bare steel (metal 0.85, rough 0.32), AO on
+  ambient and specular; ambient = the biome sky's SH9 irradiance, reflections = a 6 × 32² prefiltered sky cube
+  (6 mips, roughness = mip / 5). `Rendering/Materials/SkyLight.cs` (pure: analytic sky radiance from the biome's sun
+  and ambients, `Project` to SH9, `ToIrradiance`, `Prefiltered`, `BuildCube`); `SkyLightGpu.cs` rebuilds the SH and
+  the RGBA16F cube when the `Atmosphere` sun or ambients change and binds them on texture slot 11 in
+  `Atmosphere.Apply`. The `skylight` chunk (`Shaders.Lit.cs`: `skyIrradiance`, `skySpecular`, `skyAmbient`, `ggxSun`,
+  `materialKind`) is included by the unit, wreck (`PropRenderer`), cloak and submerged shaders, so every lit unit
+  surface reads one per-biome sun and sky. Glow faces feed the frame pipeline's bloom.
+- Far path: beyond ~110 u (dithered 100-120) automatic skins take one fetch on the dominant axis (no bevels) and
+  reflections come from the SH only; LOD meshes (no texcoord2) take the PBR lighting without detail or AO.
 
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
 - No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and

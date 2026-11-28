@@ -20,6 +20,7 @@ public static class ShaderSource
         ["shadow"] = Shaders.ShadowFs,
         ["fogofwar"] = Shaders.FogOfWarFs,
         ["terrainshadow"] = TerrainRenderer.SelfShadowFs,
+        ["skylight"] = Shaders.SkyLightFs, // (V3) Shaders.Lit.cs
     };
 
     public static IEnumerable<string> ChunkNames => Chunks.Keys.Order(StringComparer.Ordinal);

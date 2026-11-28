@@ -71,6 +71,7 @@ public sealed partial class MeshBuilder
         if (flip) n = -n;
         var skin = SkinFor(c);
         if (skin.Layer > 0) { SkinnedFace(pts, c, n, flip, center, skin); return; } // MeshBuilder.Skin.cs
+        if (AutoSkins) { AutoFace(pts, c, n, flip, center, 0.5f * len); return; } // (V3) automatic skin, MeshBuilder.Skin.cs
         if (_pos.Count + pts.Length > 65535) throw new InvalidOperationException("mesh too large for 16-bit indices");
         int baseIdx = _pos.Count;
         foreach (var p in pts)
@@ -316,6 +317,7 @@ public sealed partial class MeshBuilder
         var ix = mesh.IndicesAs<ushort>();
         for (int i = 0; i < _pos.Count; i++) { v[i] = _pos[i]; n[i] = _nrm[i]; c[i] = _col[i]; }
         for (int i = 0; i < _idx.Count; i++) ix[i] = _idx[i];
+        BakeAo(); // (V3) baked AO, unit materials on only (MeshBuilder.Skin.cs)
         UploadSkin(ref mesh); // MeshBuilder.Skin.cs: detail UVs, skin and edge distances, only when a face has a skin
         Raylib.UploadMesh(ref mesh, false);
         return mesh;

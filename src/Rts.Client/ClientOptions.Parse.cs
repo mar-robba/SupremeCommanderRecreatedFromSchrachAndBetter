@@ -30,6 +30,7 @@ public sealed partial class ClientOptions
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
+                or "--materials"
                 or "--bind" or "--keys-capture" or "--ui-gallery")) gameArg = true;
             switch (a)
             {
@@ -103,6 +104,7 @@ public sealed partial class ClientOptions
                 case "--strata": Rendering.TerrainRenderer.StrataCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V2) terrain strata on|off
                 case "--terrain-shadows": Rendering.TerrainRenderer.SelfShadowsCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (9b-2)
                 case "--detail": Rendering.DetailTextures.Enabled = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (owner session) unit detail atlas
+                case "--materials": Rendering.UnitRenderer.MaterialsCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V3) unit materials on|off
                 case "--unit-lod": Rendering.UnitRenderer.LodCli = Rendering.UnitLod.ParseCli(Next()); break; // on|off|PIXELS
                 case "--sun-elevation": Rendering.TerrainRenderer.SetSunElevation(float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture)); break;
                 case "--minimap": UI.MinimapView.ApplySpec(new AppSettings(), Menus.GraphicsSettings.MinimapCli = Next()); break; // validated here, applied at startup

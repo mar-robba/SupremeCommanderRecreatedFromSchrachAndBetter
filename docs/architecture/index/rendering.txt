@@ -21,10 +21,14 @@ src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_q
 src/Rts.Client/Rendering/IconAtlas.cs: IconAtlas -- Procedural strategic-icon atlas rasterized on the CPU from signed distance functions (anti-aliased, mipmapped).
 src/Rts.Client/Rendering/IconRenderer.cs: IconRenderer -- SupCom strategic zoom:
 src/Rts.Client/Rendering/InstancedMesh.cs: InstanceData, InstancedMesh -- Per-instance vertex data:
+src/Rts.Client/Rendering/Materials/SkyLight.cs: SkyParams, SkyLight -- (V3) The lighting inputs of a biome's sky (Atmosphere:
+src/Rts.Client/Rendering/Materials/SkyLightGpu.cs: SkyLightGpu -- (V3) GL side of SkyLight:
 src/Rts.Client/Rendering/Materials/TerrainNoise.cs: TerrainNoise -- (V2) Periodic noise for the generated terrain strata textures (pure, no raylib, deterministic for a seed):
 src/Rts.Client/Rendering/Materials/TerrainStrataGpu.cs: TerrainStrataGpu -- (V2) The generated strata of TerrainTextures on the GPU:
 src/Rts.Client/Rendering/Materials/TerrainStrataRules.cs: TerrainStrataRules -- (V2) Where each stratum lies and how two strata meet (pure, no raylib;
 src/Rts.Client/Rendering/Materials/TerrainTextures.cs: StrataKind{Grass Snow Ash Sand Gravel Dirt Cracked Mud RockLayered RockRough}, StrataSet, TerrainTextures -- (V2) Surface pattern of one terrain stratum (what the generator draws;
+src/Rts.Client/Rendering/Materials/UnitAo.cs: UnitAo -- (V3) Baked ambient occlusion of a unit mesh, pure (no GL):
+src/Rts.Client/Rendering/Materials/UnitMaterials.cs: MaterialStyle{Uef Cybran}, MaterialKind{Metal DarkMetal Team Glow Glass Tread}, Facing{Top Side Bottom}, AutoSkin, UnitMaterials -- (V3) Look family of a unit model:
 src/Rts.Client/Rendering/MeshBuilder.Skin.cs: Skin, MeshBuilder -- (Owner session 2026-11-17) A detail-texture skin for the faces of a unit mesh:
 src/Rts.Client/Rendering/MeshBuilder.cs: Mat, Station, Axis{X Y Z}, MeshBuilder -- Material tags stored in the vertex color ALPHA channel of unit meshes;
 src/Rts.Client/Rendering/MeshLod.cs: LodMeshData, MeshLod -- Simplified mesh arrays (16-bit indices, the vertex layout of MeshBuilder).
@@ -48,7 +52,7 @@ src/Rts.Client/Rendering/Shaders/Atmosphere.cs: Atmosphere -- Global lighting / 
 src/Rts.Client/Rendering/Shaders/ShaderProgram.cs: ShaderProgram -- A loaded shader with cached uniform locations.
 src/Rts.Client/Rendering/Shaders/ShaderSource.cs: ShaderSource -- (V1) Tiny #include-style assembly of GLSL sources:
 src/Rts.Client/Rendering/Shaders/Shaders.Common.cs: Shaders -- GLSL 330 shader sources and lazy loaders (one partial file per area;
-src/Rts.Client/Rendering/Shaders/Shaders.Lit.cs: Shaders -- Simple directional-light shader for raylib DrawMesh.
+src/Rts.Client/Rendering/Shaders/Shaders.Lit.cs: Shaders -- (V3) The shared lighting chunk of the lit unit, wreck, status and submerged shaders (include skylight, after common):
 src/Rts.Client/Rendering/Shaders/Shaders.Particles.cs: Shaders -- Particle (quad batch and instanced) and strategic icon shaders.
 src/Rts.Client/Rendering/Shaders/Shaders.PostFx.cs: Shaders -- (V1) Frame pipeline passes of PostFx:
 src/Rts.Client/Rendering/Shaders/Shaders.Strata.cs: Shaders -- (V2) The terrain strata shader (Medium / High / Ultra;
@@ -90,6 +94,7 @@ src/Rts.Client/Rendering/UnitRenderer.Cargo.cs: UnitRenderer -- Carried units (S
 src/Rts.Client/Rendering/UnitRenderer.Death.cs: UnitRenderer -- (9b) Dying units (DeathAnimator):
 src/Rts.Client/Rendering/UnitRenderer.Drones.cs: UnitRenderer -- (12b-2) Kennel drone meshes:
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs: UnitRenderer -- (9b-2) Low-poly LOD for far units:
+src/Rts.Client/Rendering/UnitRenderer.Materials.cs: UnitRenderer -- (V3) Unit materials:
 src/Rts.Client/Rendering/UnitRenderer.Status.cs: UnitRenderer -- Stealth/cloak/EMP status visuals (UnitView.Status, logic in StatusFx), drawn by DrawStatus right after the water:
 src/Rts.Client/Rendering/UnitRenderer.Submerged.cs: UnitRenderer -- Submerged units (subs below the surface, amphibious units on the sea bed):
 src/Rts.Client/Rendering/UnitRenderer.WalkingShip.cs: UnitRenderer -- Ships that walk ashore (the Cybran Salem, Rts.Sim.Naval.WalkingShips.IsWalkingShip).

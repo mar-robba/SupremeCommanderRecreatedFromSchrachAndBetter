@@ -41,5 +41,6 @@ public static class Atmosphere
         p.Set("camPos", f.CamPos);
         p.Set("time", Time);
         p.Set("emissive", PostFx.EmissiveNow);
+        Materials.SkyLightGpu.Apply(p); // (V3) sky light of the shaders with the skylight chunk (no-op for the others)
     }
 }

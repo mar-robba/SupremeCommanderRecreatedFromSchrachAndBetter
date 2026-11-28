@@ -26,16 +26,18 @@ public static class DetailLayers
     /// <summary>Layer index + 1 of the named layer (the value a <see cref="Skin"/> stores), 0 when absent.</summary>
     public static int Index(string name)
     {
-        foreach (var l in All) if (l.Name == name) return l.Index + 1;
-        return 0;
+        var map = _byName ??= All.GroupBy(l => l.Name).ToDictionary(g => g.Key, g => g.First().Index + 1);
+        return map.TryGetValue(name, out int i) ? i : 0;
     }
+
+    private static Dictionary<string, int>? _byName;
 
     /// <summary>Bump depth of a layer (world units for the full height range) by its class: deep for panels, grilles,
     /// tread, hex cells and tracks, shallow for grain, grime and paint, none for decals and circuit traces (their
     /// height channel is nearly flat; the library agent measured the spread per layer).</summary>
     public static float BumpDepth(Layer l) => l.Alpha == "decal" ? 0f : l.Class switch
     {
-        "panels_large" or "panels_fine" or "vents_grilles" or "deck_tread" or "track_links" => 0.03f,
+        "panels_large" or "panels_angular" or "panels_fine" or "vents_grilles" or "deck_tread" or "track_links" => 0.03f,
         "hex_tech" => l.Alpha == "emissive" && l.Name.Contains("circuit") ? 0.004f : 0.025f,
         "paint_wear" => 0.012f,
         _ => 0.006f,
@@ -93,7 +95,10 @@ public sealed unsafe class DetailTextures
     private readonly delegate* unmanaged<uint, uint, float, void> _texParamF;
     private readonly delegate* unmanaged<uint, void> _genMipmap;
     private uint _tex;
-    private readonly float[] _modes = new float[16], _bump = new float[16], _rivet = new float[16];
+    /// <summary>Layers the shader's per-layer uniform arrays hold (the atlas builder's cap).</summary>
+    public const int MaxLayers = 32;
+
+    private readonly float[] _modes = new float[MaxLayers], _bump = new float[MaxLayers], _rivet = new float[MaxLayers];
     private float _wearLayer = -1, _grimeLayer = -1;
 
     public int Layers { get; private set; }
@@ -140,7 +145,7 @@ public sealed unsafe class DetailTextures
         Layers = n;
         foreach (var l in layers)
         {
-            if ((uint)l.Index >= 16) continue;
+            if ((uint)l.Index >= MaxLayers) continue;
             _modes[l.Index] = DetailLayers.Mode(l);
             _bump[l.Index] = DetailLayers.BumpDepth(l);
             _rivet[l.Index] = l.Class == "panels_large" ? 1f : 0f;

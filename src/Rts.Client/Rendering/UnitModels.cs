@@ -22,6 +22,10 @@ public sealed class UnitModel
     public InstancedMesh? LodBody, LodTurret;
     /// <summary>(9b-2) 0 = LOD not built yet, 1 = built, 2 = not worth it (the model is already simple).</summary>
     public byte LodState;
+    /// <summary>(V3) Look family of the model's materials (the unit shader's surface classes).</summary>
+    public Materials.MaterialStyle Style;
+    /// <summary>(V3) Longest side in world units (scales the automatic skins' bevels and rivets).</summary>
+    public float MaxDim = 1f;
 }
 
 /// <summary>
@@ -36,7 +40,7 @@ public static partial class UnitModels
     private static readonly Color HullDark = Mat.M(78, 83, 92);
     private static readonly Color Dark = Mat.M(46, 49, 54);
     private static readonly Color Black = Mat.M(32, 33, 36);
-    private static readonly Color Glass = Mat.M(40, 62, 84);
+    private static readonly Color Glass = new((byte)40, (byte)62, (byte)84, Materials.UnitMaterials.TagGlass); // (V3) appended tag: smooth glass
     private static readonly Color Pad = Mat.M(92, 96, 104);
     private static readonly Color Team = Mat.T(215);
     private static readonly Color TeamDim = Mat.T(175);
@@ -54,6 +58,9 @@ public static partial class UnitModels
     {
         var s = bp.Visual.Size;
         float w = MathF.Max(0.1f, s.X), h = MathF.Max(0.1f, s.Y), l = MathF.Max(0.1f, s.Z);
+        var style = Materials.UnitMaterials.StyleOf(bp.Faction, bp.Visual.Shape);
+        float maxDim = MathF.Max(w, MathF.Max(h, l));
+        using var auto = UnitRenderer.MaterialsOn ? MeshBuilder.BeginAuto(style, maxDim) : null; // (V3) automatic skins
         var b = new MeshBuilder();
         MeshBuilder? t = null;
         var pivots = new List<Vector3>();
@@ -199,6 +206,8 @@ public static partial class UnitModels
             Naval = bp.Movement.Layer is MotionLayer.Water or MotionLayer.Sub || BaseShape(bp.Visual.Shape) is "frigate" or "destroyer" or "cruiser" or "sub",
             Structure = bp.IsStructure,
             Hover = bp.Movement.Layer == MotionLayer.Hover,
+            Style = style,
+            MaxDim = maxDim,
         };
         return model;
     }

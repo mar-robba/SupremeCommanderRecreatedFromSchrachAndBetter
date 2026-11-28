@@ -413,5 +413,83 @@ def grime(seed, drips=700):
     return dict(R=0.55 - 0.3 * s, G=0.5 - 0.02 * s, B=1 - 0.4 * s, A=np.ones_like(s))
 
 
+def _rects(rng, depth, min_size, snap, stop):
+    """Recursive rectangle subdivision of the whole tile (covers [0,N)^2 exactly, so the layout tiles)."""
+    rects = []
+
+    def split(x0, y0, x1, y1, d):
+        w, h = x1 - x0, y1 - y0
+        can_v, can_h = w >= 2 * min_size, h >= 2 * min_size
+        if d >= depth or not (can_v or can_h) or (d > 1 and rng.random() < stop):
+            rects.append((x0, y0, x1, y1))
+            return
+        vert = can_v and (not can_h or (w > h * 1.3) or (h <= w * 1.3 and rng.random() < 0.5))
+        lo, hi = (x0, x1) if vert else (y0, y1)
+        s = int(snap * round(rng.uniform(lo + min_size, hi - min_size) / snap))
+        if vert:
+            split(x0, y0, s, y1, d + 1), split(s, y0, x1, y1, d + 1)
+        else:
+            split(x0, y0, x1, s, d + 1), split(x0, s, x1, y1, d + 1)
+    split(0, 0, N, N, 0)
+    return rects
+
+
+def angular(seed, depth=5, min_size=80, snap=16, seam=2.5, bevel=6, chamfer=0.45, diag=0.35, groove=0.3, wear=0.5):
+    """(V3) Cybran angular armour: rectangle plates with 45-degree chamfered corners (the corner becomes its own wedge
+    plate), some plates cut by a diagonal seam into two levels, engraved chevron grooves. Heights only, no rivets."""
+    rng = np.random.default_rng(seed)
+    H = np.zeros((N, N), np.float32)
+    T = np.zeros((N, N), np.float32)
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    r2 = np.float32(np.sqrt(2))
+    for (x0, y0, x1, y1) in _rects(rng, depth, min_size, snap, 0.1):
+        X, Y = xx[y0:y1, x0:x1], yy[y0:y1, x0:x1]
+        w, hh = x1 - x0, y1 - y0
+        dist = np.minimum.reduce([X - x0, x1 - 1 - X, Y - y0, y1 - 1 - Y])
+        lvl = 0.6 + rng.uniform(-0.05, 0.05)
+        level = np.full(X.shape, lvl, np.float32)
+        for cx, cy, sx, sy in ((x0, y0, 1, 1), (x1 - 1, y0, -1, 1), (x0, y1 - 1, 1, -1), (x1 - 1, y1 - 1, -1, -1)):
+            if rng.random() < chamfer:
+                c = rng.uniform(0.18, 0.42) * min(w, hh)
+                u = sx * (X - cx) + sy * (Y - cy) - c
+                dist = np.minimum(dist, np.abs(u) / r2)
+                level = np.where(u < 0, lvl + rng.choice([-0.12, 0.09]), level)
+        if rng.random() < diag and min(w, hh) > 2 * min_size * 0.8:
+            s = rng.choice([-1.0, 1.0])
+            u = (X - (x0 + x1) / 2) + s * (Y - (y0 + y1) / 2) - rng.uniform(-0.2, 0.2) * min(w, hh)
+            dist = np.minimum(dist, np.abs(u) / r2)
+            level = np.where(u > 0, level + 0.07, level - 0.04)
+        h = level * smooth(seam, seam + bevel, dist)
+        if rng.random() < groove and w > 120 and hh > 120:  # engraved chevron: two 45-degree strokes
+            m, cxm = rng.uniform(0.25, 0.4) * hh, (x0 + x1) / 2
+            cym = y0 + rng.uniform(0.35, 0.65) * hh
+            v = np.abs(np.abs(X - cxm) - (Y - cym + m) * 0.9)
+            g = (1 - smooth(1.2, 2.6, v)) * (np.abs(X - cxm) < 0.35 * w) * (Y > cym - m) * (Y < cym + m * 0.3)
+            h = h - 0.06 * g
+        H[y0:y1, x0:x1] = h
+        T[y0:y1, x0:x1] = rng.uniform(-0.03, 0.03)
+    sh = tuple(int(v) for v in rng.integers(0, N, 2))
+    H, T = np.roll(H, sh, (0, 1)), np.roll(T, sh, (0, 1))
+    return _finish(H + 0.004 * noise(seed + 3, 2.5), seed, T, wear)
+
+
+def ribbed(seed, pitch=32, band=8, bolt_pitch=64, wear=0.4):
+    """(V3) Ribbed pipes / conduits: rounded ribs along y (pitch px, divides N), every `band`-th rib a flat clamp
+    with bolts; faint seam along x every quarter tile."""
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    ys = yy + pitch / 2  # the wrap edge falls mid-rib
+    t = (ys % pitch) / pitch
+    rib = 0.3 + 0.38 * np.sin(np.pi * t) ** 0.6
+    clamp = (np.floor(ys / pitch) % band) == 0
+    ct = smooth(0.0, 0.12, t) * (1 - smooth(0.88, 1.0, t))
+    bx = (xx % bolt_pitch) - bolt_pitch / 2
+    bolt = np.clip(1 - ((bx / 6.0) ** 2 + ((t - 0.5) * pitch / 6.0) ** 2), 0, 1) ** 0.5
+    h = np.where(clamp, 0.3 + 0.42 * ct + 0.12 * bolt, rib)
+    q = (xx + N / 8) % (N / 4)
+    seamx = 1 - smooth(1.0, 3.0, np.minimum(q, N / 4 - q))
+    h = h - 0.05 * seamx + 0.006 * noise(seed, 2.4)
+    return _finish(h.astype(np.float32), seed, None, wear, cav_r=4)
+
+
 GENERATORS = dict(panels=panels, hexes=hexes, louvres=louvres, tread=tread, circuit=circuit, hazard=hazard,
-                  glyphs=glyphs, tracks=tracks, brushed=brushed, grime=grime)
+                  glyphs=glyphs, tracks=tracks, brushed=brushed, grime=grime, angular=angular, ribbed=ribbed)

@@ -74,6 +74,26 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
     private UnitModel Model(int bpIndex) => ModelFor(_db[bpIndex]);
 
+    /// <summary>(V3) Builds the model of every blueprint and prints the build times (<c>model build:</c> total, mean,
+    /// slowest), the number the unit materials (baked AO) are checked against.</summary>
+    private void PrintModelBuildTimes()
+    {
+        var sw = new System.Diagnostics.Stopwatch();
+        double total = 0, max = 0;
+        string slowest = "";
+        int n = 0;
+        foreach (var bp in _db.All)
+        {
+            if (_models.ContainsKey(bp.Index)) continue;
+            sw.Restart();
+            ModelFor(bp);
+            double ms = sw.Elapsed.TotalMilliseconds;
+            total += ms; n++;
+            if (ms > max) { max = ms; slowest = bp.Id; }
+        }
+        Console.WriteLine($"model build: {n} models, total {total:F0} ms, mean {total / Math.Max(1, n):F2} ms, slowest {max:F1} ms ({slowest}); ao raster {Materials.UnitAo.RasterTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms, march {Materials.UnitAo.MarchTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms");
+    }
+
     private void Use(UnitModel m)
     {
         if (m.Body.Count == 0 && (m.Turret == null || m.Turret.Count == 0) && LodCount(m) == 0) _active.Add(m);
@@ -81,6 +101,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
     public void Draw(SimSnapshot cur, SimSnapshot? prev, float alpha, Color[] armyColors)
     {
+        SyncMaterialModels(); // (V3) UnitRenderer.Materials.cs
         var fv = FrameView.Capture();
         float fade = MeshFade(Atmosphere.CameraDistance);
         DrawnUnits = 0;
@@ -180,9 +201,11 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         FogRenderer.Bind(sp);
         TerrainRenderer.BindSelfShadow(sp); // (9b-2) units in the shadow of hills
         DetailTextures.Bind(sp); // (owner session) detail atlas of skinned models
+        BindMaterials(sp); // (V3) UnitRenderer.Materials.cs
         sp.Use();
         foreach (var m in _active)
         {
+            BindModelMaterial(sp, m);
             if (shadowPass) { m.Body.DrawAgain(); m.Turret?.DrawAgain(); m.LodBody?.DrawAgain(); m.LodTurret?.DrawAgain(); }
             else { m.Body.Draw(); m.Turret?.Draw(); m.LodBody?.Draw(); m.LodTurret?.Draw(); }
             DrawCalls += (m.Body.Count > 0 ? 1 : 0) + (m.Turret?.Count > 0 ? 1 : 0) + (m.LodBody?.Count > 0 ? 1 : 0) + (m.LodTurret?.Count > 0 ? 1 : 0);
@@ -272,6 +295,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         if (_terrain == null) return;
         if (_gallery == null)
         {
+            if (PerfLog.Enabled) PrintModelBuildTimes(); // (V3) --gallery --perf-log: build every blueprint's model once
             _gallery = new();
             var shapes = new (string shape, Vector3 size, UnitCategory cats)[]
             {
