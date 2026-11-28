@@ -115,6 +115,10 @@ public static class ConstructionSystem
             {
                 CaptureSystem.AddProgress(w, i, t, delta);
             }
+            else if (b.Mode == BuilderMode.Stockpile)
+            {
+                Strategic.SiloSystem.AddAssistProgress(w, t, delta);
+            }
             else if (!u.IsComplete(t))
             {
                 AddBuildProgress(w, t, tbp, delta);
@@ -422,6 +426,10 @@ public static class ConstructionSystem
             if (!paused) { work = g; mode = BuilderMode.Upgrade; } // assist an in-place upgrade (factory production is paused meanwhile)
         }
         else if (paused) { } // nothing to assist (repair below)
+        else if (Strategic.SiloSystem.CanAssist(w, t))
+        {
+            work = g; mode = BuilderMode.Stockpile; // a missile silo building its stockpile (SiloBlueprint.BuildRate > 0)
+        }
         else if (tbp.Has(UnitCategory.Factory) && u.IsActive(u.Factory[t].Current) && !u.IsComplete(u.Factory[t].Current.Index))
         {
             work = u.Factory[t].Current; mode = BuilderMode.Assist; // the unit is inside the factory: range to the factory
@@ -462,6 +470,7 @@ public static class ConstructionSystem
         int t = target.Index;
         if (mode == BuilderMode.Upgrade) { UpgradeSystem.RequestWork(w, i, t, ref b); return; }
         if (mode == BuilderMode.Capture) { CaptureSystem.RequestWork(w, i, t, ref b); return; }
+        if (mode == BuilderMode.Stockpile) { Strategic.SiloSystem.RequestAssistWork(w, i, t, ref b); return; }
         var tbp = w.BpOf(t);
         float step = w.BpOf(i).Economy.BuildRate / tbp.Economy.BuildTime * SimWorld.Dt;
         ref var tb = ref u.Builder[t];

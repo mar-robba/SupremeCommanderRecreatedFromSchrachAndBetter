@@ -56,8 +56,14 @@ public sealed class SiloBlueprint
     public int MaxStorage = 1;
     public float MissileCostMass;
     public float MissileCostEnergy;
-    /// <summary>Seconds to build one missile at full economy.</summary>
+    /// <summary>Seconds to build one missile at full economy (the silo alone, unassisted).</summary>
     public float MissileBuildTime = 30;
+    /// <summary>
+    /// The silo's own build power (FA <c>Economy.BuildRate</c> of the silo blueprint). Engineers that Guard the silo add
+    /// their BuildRate: the stockpile then advances at (1 + ΣassistRate / BuildRate) / MissileBuildTime per second and
+    /// costs the same per missile. 0 = the silo cannot be assisted (today's behaviour).
+    /// </summary>
+    public float BuildRate;
     /// <summary>Apex/cruise altitude above the launch/target terrain (0 = derived from the distance).</summary>
     public float CruiseAltitude;
     /// <summary>Strategic missiles: outer blast ring (the weapon's Damage/DamageRadius is the inner ring).</summary>

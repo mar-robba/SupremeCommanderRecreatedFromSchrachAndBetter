@@ -56,22 +56,15 @@ public static class SiloSystem
 
             // 1) Apply the work paid this tick (requests may have been cleared by a Stop: then nothing was paid).
             if (st.PendingWork > 0 && (builder || e.MassRequest > 0 || e.EnergyRequest > 0 || (sb.MissileCostMass <= 0 && sb.MissileCostEnergy <= 0)))
-            {
-                st.Progress += st.PendingWork * e.Efficiency;
-                if (st.Progress >= 1f - CompleteEps)
-                {
-                    st.Stock++;
-                    Testing.SimCoverage.Hit(w, Testing.CoverageEvent.SiloMissileBuilt);
-                    st.Progress = 0;
-                }
-            }
+                AddProgress(w, ref st, st.PendingWork * e.Efficiency);
             st.PendingWork = 0;
 
-            // 2) Request this tick's work.
-            bool canBuild = u.IsComplete(i) && (u.Flags[i] & (UnitFlags.Paused | UnitFlags.Stunned)) == 0 && st.Stock < sb.MaxStorage;
+            // 2) Request this tick's work (minus what assisting engineers reserved this tick).
+            bool canBuild = CanStockpile(w, i, sb, in st);
             if (canBuild)
             {
-                float work = MathF.Min(dt / MathF.Max(0.1f, sb.MissileBuildTime), 1f - st.Progress);
+                float reserved = st.ReservedTick == w.Tick ? st.ReservedWork : 0f;
+                float work = MathF.Max(0f, MathF.Min(dt / MathF.Max(0.1f, sb.MissileBuildTime), 1f - st.Progress - reserved));
                 st.PendingWork = work;
                 if (builder)
                 {
@@ -102,6 +95,79 @@ public static class SiloSystem
             st.Stock--;
             Testing.SimCoverage.Hit(w, Testing.CoverageEvent.MissileLaunched);
             Testing.SimCoverage.Pop(w, q);
+        }
+    }
+
+    /// <summary>Is the silo building its stockpile now? Complete, not paused / stunned, below MaxStorage, and auto-build
+    /// on (with auto off only the missile already started is finished).</summary>
+    private static bool CanStockpile(SimWorld w, int i, SiloBlueprint sb, in SiloState st) =>
+        w.Units.IsComplete(i) && (w.Units.Flags[i] & (UnitFlags.Paused | UnitFlags.Stunned)) == 0 && st.Stock < sb.MaxStorage
+        && (!st.AutoOff || st.Progress > 0);
+
+    /// <summary>Paid missile work arrives (the silo's own or an assister's); a finished missile goes into the stock.</summary>
+    private static void AddProgress(SimWorld w, ref SiloState st, float delta)
+    {
+        st.Progress += delta;
+        if (st.Progress >= 1f - CompleteEps)
+        {
+            st.Stock++;
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.SiloMissileBuilt);
+            st.Progress = 0;
+        }
+    }
+
+    /// <summary>Can engineers assist this unit's stockpile now (a silo with <see cref="SiloBlueprint.BuildRate"/> &gt; 0
+    /// that is building missiles)? Used by ConstructionSystem's Guard / assist.</summary>
+    public static bool CanAssist(SimWorld w, int t)
+    {
+        var sb = w.BpOf(t).Silo;
+        if (sb == null || sb.BuildRate <= 0) return false;
+        return CanStockpile(w, t, sb, in StrategicState.Of(w).Silo[t]);
+    }
+
+    /// <summary>
+    /// Assisting builder i requests stockpile work on silo t for this tick (from ConstructionSystem.Work, mode
+    /// <see cref="BuilderMode.Stockpile"/>): its share of a missile is BuildRate / (MissileBuildTime × silo BuildRate) × dt,
+    /// capped by what the missile has left minus the silo's own unapplied work and what other assisters reserved this
+    /// tick; it costs the missile's cost × that share, paid by the builder (pay first, applied next tick).
+    /// </summary>
+    internal static void RequestAssistWork(SimWorld w, int i, int t, ref BuilderState b)
+    {
+        if (!CanAssist(w, t)) return;
+        var sb = w.BpOf(t).Silo!;
+        ref var st = ref StrategicState.Of(w).Silo[t];
+        float step = w.BpOf(i).Economy.BuildRate / (MathF.Max(0.1f, sb.MissileBuildTime) * sb.BuildRate) * SimWorld.Dt;
+        float reserved = st.ReservedTick == w.Tick ? st.ReservedWork : 0f;
+        float work = MathF.Min(step, 1f - st.Progress - st.PendingWork - reserved);
+        if (work <= 0) return;
+        b.PendingWork = work;
+        st.ReservedWork = reserved + work;
+        st.ReservedTick = w.Tick;
+        ref var e = ref w.Units.Econ[i];
+        e.MassRequest += sb.MissileCostMass * work / SimWorld.Dt;
+        e.EnergyRequest += sb.MissileCostEnergy * work / SimWorld.Dt;
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.SiloAssisted);
+    }
+
+    /// <summary>Paid assist work arrives (ConstructionSystem's apply phase, already × the builder's efficiency).</summary>
+    internal static void AddAssistProgress(SimWorld w, int t, float delta)
+    {
+        if (w.BpOf(t).Silo == null) return;
+        AddProgress(w, ref StrategicState.Of(w).Silo[t], delta);
+    }
+
+    /// <summary>0..1 progress of the missile silo t is building, -1 = not a silo (snapshot: assisters' WorkProgress).</summary>
+    public static float Progress(SimWorld w, int t) => w.BpOf(t).Silo == null ? -1f : StrategicState.Of(w).Silo[t].Progress;
+
+    /// <summary><see cref="SetSiloAutoCommand"/>: auto-build on / off for the army's own silos. Sequential.</summary>
+    public static void SetAuto(SimWorld w, SetSiloAutoCommand c)
+    {
+        if (c.Units == null) return;
+        var s = StrategicState.Of(w);
+        foreach (var h in c.Units)
+        {
+            if (!w.Units.IsActive(h) || w.Units.Army[h.Index] != c.Army || w.BpOf(h.Index).Silo == null) continue;
+            s.Silo[h.Index].AutoOff = !c.Auto;
         }
     }
 

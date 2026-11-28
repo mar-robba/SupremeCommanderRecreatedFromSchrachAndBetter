@@ -121,4 +121,8 @@ public enum CoverageEvent : ushort
     StationDroneWork,
     /// <summary>An orbital-layer unit (the Novax satellite) fired (WeaponSystem.Emit).</summary>
     NovaxShot,
+
+    // ---- economy rules (M1) ----
+    /// <summary>An engineer requested stockpile work on a missile silo it assists (SiloSystem.RequestAssistWork).</summary>
+    SiloAssisted,
 }

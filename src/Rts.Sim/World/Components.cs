@@ -100,8 +100,9 @@ public struct WeaponState
     public int RetargetTimer;
 }
 
-/// <summary>Upgrade: in-place structure upgrade, the target is the upgrading structure (see UpgradeSystem).</summary>
-public enum BuilderMode : byte { None, Build, Repair, Reclaim, Assist, Capture, Upgrade }
+/// <summary>Upgrade: in-place structure upgrade, the target is the upgrading structure (see UpgradeSystem).
+/// Stockpile: an engineer assisting a missile silo's stockpile, the target is the silo (see SiloSystem).</summary>
+public enum BuilderMode : byte { None, Build, Repair, Reclaim, Assist, Capture, Upgrade, Stockpile }
 
 /// <summary>Engineer/commander/factory build-power state (owned by ConstructionSystem).</summary>
 public struct BuilderState

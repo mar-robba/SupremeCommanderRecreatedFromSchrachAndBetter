@@ -13,6 +13,7 @@ command:SelfDestructCommand  # a player (UI) command; the AI issued none in the 
 command:SetFireStateCommand  # a player (UI) command; the AI issued none in the matrix
 command:SetOverchargeCommand  # a player (UI) command; the AI issued none in the matrix
 command:SetSubmergedCommand  # a player (UI) command; the AI issued none in the matrix
+command:SetSiloAutoCommand  # a player (UI) command (silo auto-build toggle); the AI issued none in the matrix (SiloAssistTests)
 event:CloakActive  # no cloak was active in the matrix: an intel scenario
 event:Crush  # needs a land experimental walking over units; the matrix AIs finish none
 event:FiredBeam  # beam weapons are on units the matrix AIs do not field: a weapons scenario
@@ -24,6 +25,7 @@ event:OverchargeShot  # the AI armed no Overcharge (SetOvercharge) in the matrix
 event:PingPlaced  # pings are a player UI action (MapPing)
 event:ReclaimedUnit  # the matrix AIs reclaimed wrecks and props, never a unit: a reclaim scenario
 event:ResourcesGiven  # giving resources is a player diplomacy action; the AI gives none
+event:SiloAssisted  # the matrix AIs never Guard a silo with engineers: the silo-assist scenario (silo_assist_nuke)
 event:StationDroneWork  # the matrix AIs build no engineering station: a stations scenario
 event:StealthActive  # the matrix AIs field no stealth unit / field: an intel scenario
 event:Submerged  # the AI issued no SetSubmerged in the matrix: a naval scenario

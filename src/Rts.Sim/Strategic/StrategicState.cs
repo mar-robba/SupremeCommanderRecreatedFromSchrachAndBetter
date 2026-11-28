@@ -28,6 +28,13 @@ public struct SiloState
     public float Progress;
     /// <summary>Fraction of a missile requested last tick; paid by EconomySystem this tick, then applied × efficiency.</summary>
     public float PendingWork;
+    /// <summary>Missile work reserved this tick by assisting engineers (valid while <see cref="ReservedTick"/> is the
+    /// current tick), so the silo and its assisters never request more than the missile has left.</summary>
+    public float ReservedWork;
+    public int ReservedTick;
+    /// <summary>Auto-build off (<see cref="Orders.SetSiloAutoCommand"/>): the silo finishes the missile in progress and
+    /// starts no new one; launches still work. false = auto on (FA <c>InitialAutoMode = true</c>).</summary>
+    public bool AutoOff;
 }
 
 /// <summary>Runtime state of a missile defense (see <see cref="MissileSystem"/>).</summary>
