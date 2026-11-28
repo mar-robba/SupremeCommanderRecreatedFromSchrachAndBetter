@@ -255,6 +255,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
             float bank = Math.Clamp(turnPerTick * 4.5f, -0.75f, 0.75f);
             var side0 = Vector3.Cross(up, fwd);
             up = Vector3.Normalize(up * MathF.Cos(bank) - side0 * MathF.Sin(bank));
+            if (_animFrame) FlightPitch(ref up, fwd); // (V5) climb pitch / hover tilt: UnitRenderer.Parts.cs
         }
         else if (model.Naval)
         {

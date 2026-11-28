@@ -673,6 +673,11 @@ public static partial class UnitModels
             b.Cylinder(V(sd * 0.36f * w, 0.42f * h, 0), Axis.Y, 0.2f * h, 0.15f * w, 0.15f * w, 10, Hull, Black);
             b.Cylinder(V(sd * 0.36f * w, 0.48f * h, 0), Axis.Y, 0.08f * h, 0.155f * w, 0.155f * w, 10, Team);
             b.Cylinder(V(sd * 0.18f * w, 0.36f * h, 0.12f * l), Axis.Z, 0.25f * l, 0.04f * w, 0.04f * w, 6, Dark);
+            int r0 = b.VertexCount; // (V5) rotor blades in the duct: rotor0 (right), rotor1 (left), spinning
+            var hub = V(sd * 0.36f * w, 0.6f * h, 0);
+            b.Box(hub, V(0.27f * w, 0.012f * h, 0.035f * w), Black);
+            b.Box(hub, V(0.035f * w, 0.012f * h, 0.27f * w), Black);
+            b.Part(sd < 0 ? "rotor0" : "rotor1", r0, RigChannel.Spin, hub, sd * 16f);
         }
         b.Box(V(0, 0.55f * h, -0.47f * l), V(0.2f * w, 0.12f * h, 0.03f * l), Team);
     }
