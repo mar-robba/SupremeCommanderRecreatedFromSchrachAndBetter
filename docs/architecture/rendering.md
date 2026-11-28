@@ -243,6 +243,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   stride of distance walked, so feet do not slide), `Foot` (stance on the ground height, swing lifted), `Knee`
   (two-bone IK, a foot out of reach is pulled in), `ClimbPitch` / `HoverTilt` (aircraft), `About` (a part matrix
   about its pivot, then the parent's).
+- Switch: `UnitRenderer.AnimOn` (`UnitRenderer.Parts.cs`): CLI `--anim on|off` wins over the preset
+  (`AnimPresetOn`: Medium and up on, as the materials); off (Low) = the rigid path at today's cost.
 
 ## Death animations & ACU warp-in (9b-1: `Rts.Client/Rendering/DeathAnim.cs`, `DeathAnimator*.cs`, client only)
 - No sim change: the client reads `EffectKind.UnitDeath` (Pos = death point = wreck point, Army, BlueprintIndex) and
