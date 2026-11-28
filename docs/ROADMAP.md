@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 22:45 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-28 22:50 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -87,6 +87,14 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-28 22:50, orchestrator session 81fbe9e0 on Opus 5.5, after a `/clear`; the owner: "continua";
+the window from 22:00 was half used, 15.6 $ by 22:35). **Running: (M3) agent 1** since 22:48, alone (one agent makes
+the half window last; no client agent of wave 15 yet, I9 has no brief): prompt `.claude/prompts/14-M3-sent.md` (tag
+`w14m3-81fb-r1`, rules `rules-wave14-m3.md`), worktree `.claude/worktrees/agent-ad9a62f86873d3201`. If it CHECKPOINTs
+or the window cuts it: WIP commit in the worktree, then `14-M3-agent2-sent.md` (a copy with "You are agent 2: read
+`.claude/handoff.md` first", tag `-r2`), NO isolation, in the same worktree. After M3 merges: `check.py nightly --record`
+and the contact sheet close wave 14; then wave 15 (I9 beside M4 or M2, briefs not written yet).
 
 **ON RESUME** (2026-11-28 22:45, orchestrator session d5eb40b7). **Nothing is running; the owner's "finish M1 and V5,
 then stop" is done.** (V5) closed: merged 22:30 (4102244), merge gate on main 14 pass in 3:28, reference values
