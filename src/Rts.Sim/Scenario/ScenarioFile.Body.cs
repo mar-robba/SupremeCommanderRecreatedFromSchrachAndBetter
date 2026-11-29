@@ -20,6 +20,7 @@ public sealed partial class ScenarioFile
         "waypoint-move" => ScenarioVerb.WaypointMove, "waypoint-delete" => ScenarioVerb.WaypointDelete,
         "cheats" => ScenarioVerb.Cheats, "leave" => ScenarioVerb.Leave, "return" => ScenarioVerb.Return,
         "debugspawn" => ScenarioVerb.DebugSpawn,
+        "priority" => ScenarioVerb.Priority, "fabpolicy" => ScenarioVerb.FabPolicy,
         _ => null,
     };
 
@@ -55,7 +56,7 @@ public sealed partial class ScenarioFile
         {
             ScenarioVerb.Order or ScenarioVerb.FireState or ScenarioVerb.Submerge or ScenarioVerb.Paused or ScenarioVerb.GiveUnits
                 or ScenarioVerb.Enqueue or ScenarioVerb.Dequeue or ScenarioVerb.Repeat or ScenarioVerb.Enhance or ScenarioVerb.Unenhance
-                or ScenarioVerb.WaypointDelete or ScenarioVerb.Leave => 1,
+                or ScenarioVerb.WaypointDelete or ScenarioVerb.Leave or ScenarioVerb.Priority or ScenarioVerb.FabPolicy => 1,
             ScenarioVerb.Ping or ScenarioVerb.WaypointMove or ScenarioVerb.DebugSpawn => 2,
             ScenarioVerb.Formation or ScenarioVerb.GiveResources => 3,
             _ => 0,
@@ -86,6 +87,13 @@ public sealed partial class ScenarioFile
             case ScenarioVerb.Submerge: case ScenarioVerb.Paused: case ScenarioVerb.Repeat:
                 return ConsoleGrammar.TryOnOff(A(0), out bool on) ? s with { Flag = on } : throw new ScenarioParseException(err($"{tok[0]}: on|off"));
             case ScenarioVerb.GiveUnits: return s with { ToArmy = Army(A(0), ctx, err) };
+            case ScenarioVerb.Priority:
+                return s with { Value = A(0).ToLowerInvariant() switch
+                {
+                    "high" => (int)Systems.EcoPriority.High, "normal" => (int)Systems.EcoPriority.Normal,
+                    "low" => (int)Systems.EcoPriority.Low, _ => throw new ScenarioParseException(err("priority: high|normal|low")),
+                } };
+            case ScenarioVerb.FabPolicy: return s with { Mass = Float(A(0), err) };
             case ScenarioVerb.GiveResources:
                 return s with { ToArmy = Army(A(0), ctx, err), Mass = Float(A(1), err), Energy = Float(A(2), err) };
             case ScenarioVerb.Ping:

@@ -2,6 +2,7 @@ using System.Numerics;
 using Rts.Sim.Combat;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
+using Rts.Sim.Systems;
 using Rts.Sim.World;
 
 namespace Rts.Sim.Strategic;
@@ -60,7 +61,8 @@ public static class ShieldSystem
             // Econ.Efficiency is a meaningless 1), so its recharge reads the army's energy health instead.
             bool powered = active && (bp.Economy.MaintenanceEnergy <= 0
                 || (sh.Up ? u.Econ[i].Efficiency >= MinPowerEfficiency
-                          : ArmyCanPower(w, u.Army[i], bp.Economy.MaintenanceEnergy * (1f - u.Econ[i].AdjEnergyUse))));
+                          : ArmyCanPower(w, u.Army[i], bp.Economy.MaintenanceEnergy * (1f - u.Econ[i].AdjEnergyUse),
+                                         u.Econ[i].Priority)));
             if (sh.Up)
             {
                 if (!powered) Collapse(w, i, sb, ref sh);
@@ -94,12 +96,14 @@ public static class ShieldSystem
     /// (<see cref="Army"/> EnergyEfficiency ≥ <see cref="MinPowerEfficiency"/>) and the stored energy plus this tick's
     /// net income would still cover one tick of the shield's own upkeep (else it would come up and collapse at once,
     /// e.g. an army with no power at all has no demand and so an efficiency of 1).
+    /// (M2) Both read the shield's priority class: its class's efficiency, and the demand of the classes served
+    /// before and with it (a High shield does not wait for the Normal / Low consumers; all Normal = the army values).
     /// </summary>
-    public static bool ArmyCanPower(SimWorld w, int army, float upkeep)
+    public static bool ArmyCanPower(SimWorld w, int army, float upkeep, EcoPriority priority = EcoPriority.Normal)
     {
         var eco = w.Armies[army].Eco;
-        if (eco.EnergyEfficiency < MinPowerEfficiency) return false;
-        return eco.Energy + (eco.EnergyIncome - eco.EnergyDemand - upkeep) * SimWorld.Dt >= 0;
+        if (EconomySystem.EnergyEfficiencyFor(w, army, priority) < MinPowerEfficiency) return false;
+        return eco.Energy + (eco.EnergyIncome - EconomySystem.EnergyDemandThrough(w, army, priority) - upkeep) * SimWorld.Dt >= 0;
     }
 
     private static void Collapse(SimWorld w, int i, ShieldBlueprint sb, ref ShieldState sh)

@@ -148,6 +148,7 @@ public static partial class ScenarioRunner
                 case ScenarioVerb.Leave: cmds.Add(new PlayerLeftCommand(a, (DropAction)s.Value)); return;
                 case ScenarioVerb.Return: cmds.Add(new PlayerReturnedCommand(a)); return;
                 case ScenarioVerb.DebugSpawn: cmds.Add(new DebugSpawnCommand(a, s.Bp, s.P1, s.Value)); return;
+                case ScenarioVerb.FabPolicy: cmds.Add(new SetFabricatorPolicyCommand(a, s.Mass)); return;
             }
             if (arr.Length == 0) return;
             switch (s.Verb)
@@ -181,6 +182,7 @@ public static partial class ScenarioRunner
                 case ScenarioVerb.FireState: cmds.Add(new SetFireStateCommand(a, arr, (FireState)s.Value)); break;
                 case ScenarioVerb.Submerge: cmds.Add(new SetSubmergedCommand(a, arr, s.Flag)); break;
                 case ScenarioVerb.Paused: cmds.Add(new SetPausedCommand(a, arr, s.Flag)); break;
+                case ScenarioVerb.Priority: cmds.Add(new SetEcoPriorityCommand(a, arr, (Systems.EcoPriority)s.Value)); break;
                 case ScenarioVerb.GiveUnits: cmds.Add(new GiveUnitsCommand(a, arr, s.ToArmy)); break;
                 case ScenarioVerb.Enqueue: cmds.Add(new FactoryEnqueueCommand(a, arr, s.Bp, s.Value)); break;
                 case ScenarioVerb.Dequeue: cmds.Add(new FactoryDequeueCommand(a, arr, s.Bp, s.Value)); break;

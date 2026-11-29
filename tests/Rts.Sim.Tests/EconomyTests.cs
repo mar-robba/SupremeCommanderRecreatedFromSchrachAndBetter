@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Sim.Map;
 using Rts.Sim.Orders;
+using Rts.Sim.Systems;
 using Rts.Sim.World;
 using static Rts.Sim.Tests.EconomyTestUtil;
 
@@ -133,7 +134,11 @@ public class EconomyTests
         TestUtil.Spawn(sim, "uef_t1_mass_extractor", 0, dep);
         // 12 radars (5 E/s upkeep each) + mex (2) = 62 E/s demand vs 20 E/s from the commander, no storage left.
         var c = CommanderPos(w);
-        for (int k = 0; k < 12; k++) TestUtil.Spawn(sim, "uef_t1_radar", 0, c + new Vector2(-14 + k % 4 * 3, -14 + k / 4 * 3));
+        for (int k = 0; k < 12; k++)
+        {
+            var r = TestUtil.Spawn(sim, "uef_t1_radar", 0, c + new Vector2(-14 + k % 4 * 3, -14 + k / 4 * 3));
+            w.Units.Econ[r.Index].Priority = EcoPriority.Normal; // (M2) one class: radars default to High
+        }
         w.Armies[0].Eco.Energy = 0;
         sim.Step();
         var e = w.Armies[0].Eco;

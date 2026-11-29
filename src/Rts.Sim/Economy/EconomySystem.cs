@@ -58,11 +58,13 @@ public static class EconomySystem
     private sealed class Scratch
     {
         public Sums[] Partial = [];
-        /// <summary>Efficiency per army and priority class: index army * <see cref="EcoPriorities.Count"/> + class.</summary>
-        public float[] EffMass = [];
-        public float[] EffEnergy = [];
+        /// <summary>Efficiency per army and priority class: index army * <see cref="EcoPriorities.Count"/> + class.
+        /// (New names in M2: a pre-M2 save loads them empty, so the getters fall back to the army values until the
+        /// next step instead of reading the old per-army layout.)</summary>
+        public float[] ClassEffMass = [];
+        public float[] ClassEffEnergy = [];
         /// <summary>Energy demand of the classes served up to and including this one (same index).</summary>
-        public float[] EnergyDemandThrough = [];
+        public float[] ClassEnergyDemand = [];
         /// <summary>Units that requested something (need a per-unit efficiency), per chunk.</summary>
         public readonly ChunkedBuffer<int> Consumers = new();
         // Pass 1 inputs of the current Run (set each tick) and its cached delegate (no closure per tick).
@@ -109,7 +111,7 @@ public static class EconomySystem
     {
         if (!_scratch.TryGetValue(w, out var s) || (uint)p >= EcoPriorities.Count) return w.Armies[army].Eco.EnergyEfficiency;
         int k = army * EcoPriorities.Count + (int)p;
-        return k < s.EffEnergy.Length ? s.EffEnergy[k] : w.Armies[army].Eco.EnergyEfficiency;
+        return k < s.ClassEffEnergy.Length ? s.ClassEffEnergy[k] : w.Armies[army].Eco.EnergyEfficiency;
     }
 
     /// <summary>(M2) Mass efficiency of the priority class of an army in the last economy step (see
@@ -118,7 +120,7 @@ public static class EconomySystem
     {
         if (!_scratch.TryGetValue(w, out var s) || (uint)p >= EcoPriorities.Count) return w.Armies[army].Eco.MassEfficiency;
         int k = army * EcoPriorities.Count + (int)p;
-        return k < s.EffMass.Length ? s.EffMass[k] : w.Armies[army].Eco.MassEfficiency;
+        return k < s.ClassEffMass.Length ? s.ClassEffMass[k] : w.Armies[army].Eco.MassEfficiency;
     }
 
     /// <summary>(M2) Energy demand (per second) of the classes the economy serves before and with class
@@ -128,7 +130,7 @@ public static class EconomySystem
     {
         if (!_scratch.TryGetValue(w, out var s) || (uint)p >= EcoPriorities.Count) return w.Armies[army].Eco.EnergyDemand;
         int k = army * EcoPriorities.Count + (int)p;
-        return k < s.EnergyDemandThrough.Length ? s.EnergyDemandThrough[k] : w.Armies[army].Eco.EnergyDemand;
+        return k < s.ClassEnergyDemand.Length ? s.ClassEnergyDemand[k] : w.Armies[army].Eco.EnergyDemand;
     }
 
     /// <summary>Pass 1 of one chunk of the AliveList (see <see cref="Run"/>).</summary>
@@ -194,11 +196,11 @@ public static class EconomySystem
         int need = Math.Max(1, chunks) * armies;
         if (s.Partial.Length < need) s.Partial = new Sums[need];
         int perClass = armies * EcoPriorities.Count;
-        if (s.EffMass.Length < perClass || s.EnergyDemandThrough.Length < perClass)
+        if (s.ClassEffMass.Length < perClass || s.ClassEnergyDemand.Length < perClass)
         {
-            s.EffMass = new float[perClass];
-            s.EffEnergy = new float[perClass];
-            s.EnergyDemandThrough = new float[perClass];
+            s.ClassEffMass = new float[perClass];
+            s.ClassEffEnergy = new float[perClass];
+            s.ClassEnergyDemand = new float[perClass];
         }
         var partial = s.Partial;
         Array.Clear(partial, 0, need);
@@ -248,11 +250,11 @@ public static class EconomySystem
             // The army's efficiency = the worst class that asked for the resource (all Normal: the one-class value).
             eco.EnergyEfficiency = Worst(effEH, t.High.DemandEnergy, effEN, t.Normal.DemandEnergy, effEL, t.Low.DemandEnergy);
             eco.MassEfficiency = Worst(effMH, t.High.DemandMass, effMN, t.Normal.DemandMass, effML, t.Low.DemandMass);
-            s.EffMass[kh] = effMH; s.EffMass[kn] = effMN; s.EffMass[kl] = effML;
-            s.EffEnergy[kh] = effEH; s.EffEnergy[kn] = effEN; s.EffEnergy[kl] = effEL;
-            s.EnergyDemandThrough[kh] = t.High.DemandEnergy;
-            s.EnergyDemandThrough[kn] = demandEnergyHN;
-            s.EnergyDemandThrough[kl] = eco.EnergyDemand;
+            s.ClassEffMass[kh] = effMH; s.ClassEffMass[kn] = effMN; s.ClassEffMass[kl] = effML;
+            s.ClassEffEnergy[kh] = effEH; s.ClassEffEnergy[kn] = effEN; s.ClassEffEnergy[kl] = effEL;
+            s.ClassEnergyDemand[kh] = t.High.DemandEnergy;
+            s.ClassEnergyDemand[kn] = demandEnergyHN;
+            s.ClassEnergyDemand[kl] = eco.EnergyDemand;
             float consumedMass = Consumed(t.High.MassOnly, t.High.BothMass, effMH, effEH)
                                  + Consumed(t.Normal.MassOnly, t.Normal.BothMass, effMN, effEN)
                                  + Consumed(t.Low.MassOnly, t.Low.BothMass, effML, effEL);
@@ -281,13 +283,13 @@ public static class EconomySystem
                 ref var e = ref u.Econ[i];
                 int k = u.Army[i] * EcoPriorities.Count + ClassIndex(e.Priority);
                 float eff = 1;
-                if (e.MassRequest > 0) eff = s.EffMass[k];
+                if (e.MassRequest > 0) eff = s.ClassEffMass[k];
                 var eco = w.BpOf(i).Economy;
                 bool active = eco.MaintenanceEnergy > 0 && IsActiveProducer(u, i);
                 bool upkeep = active && Upkeep(w, strat, i, w.BpOf(i)) > 0;
-                if (e.EnergyRequest > 0 || upkeep) eff = MathF.Min(eff, s.EffEnergy[k]);
+                if (e.EnergyRequest > 0 || upkeep) eff = MathF.Min(eff, s.ClassEffEnergy[k]);
                 e.Efficiency = eff;
-                if (active) e.MassProduction += eco.ProductionMass * (1f + e.AdjMassProd) * s.EffEnergy[k];
+                if (active) e.MassProduction += eco.ProductionMass * (1f + e.AdjMassProd) * s.ClassEffEnergy[k];
             }
         }
     }
