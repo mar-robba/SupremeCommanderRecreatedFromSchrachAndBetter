@@ -18,3 +18,13 @@ public sealed record SetSiloAutoCommand(int Army, UnitHandle[] Units, bool Auto)
 /// <summary>Submarines: Submerged=true dives, false surfaces (SupCom dive toggle). Executed by
 /// <see cref="Naval.Submarines"/>; other units ignore it.</summary>
 public sealed record SetSubmergedCommand(int Army, UnitHandle[] Units, bool Submerged) : Command(Army);
+
+/// <summary>(M2) Economy priority of the army's own consumers (High / Normal / Low): in a stall the economy serves
+/// High first, then Normal, then Low (<see cref="Systems.EconomySystem"/>). Units that cannot pause ignore it.
+/// Executed by <see cref="Systems.EcoPriorities.Apply"/>.</summary>
+public sealed record SetEcoPriorityCommand(int Army, UnitHandle[] Units, Systems.EcoPriority Priority) : Command(Army);
+
+/// <summary>(M2) Mass fabricator auto-toggle of the army: Threshold (0..1 of energy storage) &gt; 0 pauses the army's
+/// fabricators when stored energy falls below it and resumes them above it plus a hysteresis band; 0 = off (the
+/// default: fabricators run until paused by hand). Executed by <see cref="Systems.FabricatorPolicy.Set"/>.</summary>
+public sealed record SetFabricatorPolicyCommand(int Army, float Threshold) : Command(Army);
