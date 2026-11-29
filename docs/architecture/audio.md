@@ -29,8 +29,53 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 - `SoundBank` recipe partials (each has its `...Info` gains/limits and `Generate...` switch, called by the bank's
   build loop): `SoundBank.Alerts.cs` (map ping, notice chime, structure lost), `SoundBank.Commander.cs` (Overcharge
   shot and hit, commander death blast, teleporter hum / zaps), `SoundBank.Experimental.cs` (experimental klaxon,
-  super-heavy cannon, huge blast), `SoundBank.Strategic.cs` (shield hit / down / up, tactical and strategic launches,
+  super-heavy cannon, huge blast), `SoundBank.Faction.cs` / `SoundBank.Acks.cs` (next section), `SoundBank.Strategic.cs` (shield hit / down / up, tactical and strategic launches,
   intercepts, the nuke synthesized time-compressed and played at `NukePitch`, the strategic-launch klaxon).
+
+## Sound identity, motion loops, unit responses and the audio tests
+
+Every buffer is measured, so sound work is checked by instruments first (ROADMAP2 section 8 rule 7).
+- Measuring (pure, no raylib): `Audio/AudioMetrics.cs` (`Measure` → `AudioStats`: peak, RMS, K-weighted LUFS-like loudness
+  (two biquads, no gating) and its loudest 400 ms, DC, duration, tail = last 50 ms re peak, magnitude-weighted spectral
+  centroid, power in 5 bands sub < 80 / low < 250 / low-mid < 1 k / mid < 4 k / high). `Audio/SoundChecks.cs`: `SoundClass`
+  of every `SoundId` and its window (loudness as played = buffer × `SoundInfo.Gain`, duration); every buffer: peak ≤ -1 dBFS,
+  finite, |DC| < 0.01, tail ≤ -40 dB. `SoundBank.Finish` (DC filter, tail trim, release, 4 ms edges, peak 0.88) makes the
+  recipes pass. The music / ambience streams are rendered 60 s headless (no clipping, loudness windows in `AudioDump`).
+- `--audio-dump DIR [--audio-only id,id|loops|music]` (`Audio/AudioDump.cs`, no window): the startup synthesis time on one
+  thread, a table (class, seconds, peak, loudness, tail, centroid, bands, ok / FAIL) and `metrics.csv`, a WAV per sound ×
+  variant and per loop, `music_60s.wav` / `ambience_60s.wav`, one spectrogram sheet `spectrograms.png` (log frequency);
+  exit 1 when a buffer breaks a rule. In game `AudioSystem` prints "N sounds + M motion loops synthesized in X ms".
+- Faction sound (`Audio/SoundRecipes.cs`, recipes `SoundBank.Faction.cs`): `SoundStyle` Classic (no key = the pre-faction
+  sounds) / Industrial (UEF) / Electronic (Cybran) comes from the `"SoundStyle"` key of `data/factions/<id>.json` of the
+  firing unit's blueprint faction (never a unit id). Fire sound by (style, weapon data): projectile visual, `Ballistic`,
+  `StunDuration`, damage (`LightDamage` 8, `MidLaserDamage` 20, `HeavyDamage` 60): industrial = gauss cannon / heavy gauss /
+  railgun / missile / flak / artillery / torpedo, electronic = pulse laser / electron bolter / heavy laser / EMP / proton
+  cannon / proton artillery / nanodart / electron flak / torpedo; classic = `GameAudio.FireSound`. Impacts and explosions
+  by size and target (`TargetOf`: > 0.4 above the surface = unit → `ImpactMetal`, water → `ImpactWater` / `SplashLarge`
+  from size 1.5, else ground). Tests: the UEF and Cybran sound of a class differ (centroid or band energies).
+- Motion loops (`Audio/MotionSounds.cs`, `Audio/LoopMixer.cs`, driver `GameAudio.Motion.cs`): `LoopKind` by blueprint
+  (structures none; Air = aircraft engine, Hover = hum, Water / surfaced Sub = wake, Land / Amphibious experimental =
+  footsteps). 10 buffers (industrial and electronic sets; classic uses industrial) synthesized with the bank on the worker
+  thread: 2 s seamless loops (tones in whole cycles, noise crossfaded, mean DC removal; rule: seam no steeper than the
+  steepest step inside, loudness -34..-12) and a 0.5 s step thump. Per frame every audible unit becomes a `LoopCandidate`
+  (velocity from the previous snapshot): aircraft pitch doppler-like vs the camera focus (c = 90 u/s, 0.8..1.25) and up
+  with speed, size lowers it; walkers step at `StepRate` (two per stride, stride 1.6 × footprint, ≤ 1.8 / s); wakes and
+  hums swell with speed; per-unit detune. `LoopSelector` (pure): the 8 nearest the camera focus own a voice (ties by key),
+  fade in 0.3 s / out 0.5 s, a new unit waits for a free voice. `LoopMixer` renders the voices into the `AmbientSynth`
+  stream (`AmbientSynth.Loops`, main thread): linear-interpolated reads, gain / pan / pitch ramped per block, a voice
+  changes buffer only when silent; silenced in the menus and when a game ends. Cost: `--perf-log` stages `audio:motion`
+  (selection) and `audio:stream` (stream render incl. the mixer). Footsteps are speed-based for every land experimental
+  (tracked ones too: the walk phase is renderer-internal).
+- Unit responses (`Audio/UnitAcks.cs`, recipes `SoundBank.Acks.cs`, driver `GameAudio.Acks.cs`): a chirp per style ×
+  `AckClass` (Land, Air, Naval, Engineer, Commander, Experimental; a mixed selection uses the highest) when the selection
+  grows or changes (`GameSession` hands over `Selection`), pitch `OrderPitch` when an order is confirmed with units
+  selected; `AckLimiter` (0.3 s between chirps, the same key not within 1.2 s). Setting "Unit responses"
+  (`AppSettings.UnitResponses` → `AudioSettings.UnitResponses`, default on, row in `Menus/SettingsScreen.Voice.cs`).
+  `UiSounds.Chat` / `Joined` / `Left` (`UiChat`, `UiPlayerJoined`, `UiPlayerLeft`) from the lobby and the net game.
+- Tests (`tests/Rts.Client.Tests`): `AudioMetricsTests` (sine, noise, silence, DC), `SoundBankTests` (every `SoundId` ×
+  variant passes its class rules, laser > cannon > explosion brightness, louder by size, the 60 s streams, WAV / PNG
+  headers), `SoundRecipeTests`, `AudioAckTests`, `AudioMotionTests` (loop rules, kinds of the real blueprints, doppler,
+  step rate, the 8-voice selection and fades, the mixer without clicks).
 
 ## Voice announcer (11b-1: files)
 
