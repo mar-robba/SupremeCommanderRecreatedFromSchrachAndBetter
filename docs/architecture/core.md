@@ -24,7 +24,9 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
 - `ProjectileStore`: SoA, free list.
 - `World/SimEvents.cs`: the per-tick event lists `SimEvents` (`DamageEvent`, `AreaDamageEvent`: parallel systems
   write them into `ChunkedBuffer`s that drain here, `DamageSystem` applies them; (M3) `AreaDamageEvent.DeathBlast`
-  marks a death weapon, which spares the wreck at its own centre, combat.md "Death weapons") and the cosmetic `EffectEvent`s
+  marks a death weapon, which spares the wreck at its own centre, combat.md "Death weapons"; (M4) `Falloff` = the edge
+  factor, 0.5 unless a weapon sets it, so build one with `new AreaDamageEvent { ... }`, never `default`, and
+  `SparesFriends` = a DamageFriendly = false splash, combat.md "Combat model") and the cosmetic `EffectEvent`s
   (`EffectKind`), cleared by the snapshot writer, never read by gameplay code and not saved.
 - `Terrain` (immutable): heightmap at the corners of 1×1 cells, water level, `PassFlags` per cell, deposits,
   start positions. `OccupancyGrid` (mutable) marks the cells covered by structures.
