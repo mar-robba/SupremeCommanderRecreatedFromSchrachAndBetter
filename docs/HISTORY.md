@@ -2691,8 +2691,9 @@ default camera height it reads as a tiled floor; the scale and contrast of that 
 
 ## Wave 15 of Roadmap 2: weapons from data, moving parts (started 2026-11-28)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 15"; each module's brief is its section in `docs/roadmap2/track-*.md`
-plus ROADMAP2 section 8, given with the rules block `.claude/prompts/rules-wave14.md` (until wave 14 closes) and a
-prompt per module (`.claude/prompts/15-<module>.md`). Planned pairs: M4 ∥ V5, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5.
+plus ROADMAP2 section 8, given with the rules block `.claude/prompts/rules-wave14.md` (V5, before wave 14 closed) or
+`.claude/prompts/rules-wave15.md` (every other module) and a prompt per module (`.claude/prompts/15-<module>.md`).
+Planned pairs: M4 ∥ V5, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5; changed when the briefs were written (below), because V5 ran first.
 
 **(V5) Part hierarchy and code-driven animation, started 2026-11-28 20:27 beside M1** (wave 14's last sim modules M1
 and M3 have no client module left to pair with). Brief: track V "V5" plus the orchestrator's scope decisions in
@@ -2701,6 +2702,33 @@ recoil; walkers with ground IK, generalising the Salem; aircraft pitch, hover ti
 arms and build lights; mex pistons), a model without a rig keeps its look and cost; the part names are a contract
 for U1 (wave 16); parts only near the camera; `--anim on|off`, Low = today; snapshot-only fields (per-weapon turret
 yaw / pitch, shot counter), no sim or reference value change.
+
+**Briefs of the other seven modules and of the V13 first pass, written 2026-11-29 (orchestrator session 73dacba5;
+no agent started: the owner starts them in another session).** Rules block `rules-wave15.md` (the merged modules up to
+M3 and V5, the four pairs with the files each owns, the LESSONS of 2026-11-28 as pitfalls, the wall-clock note of the
+merge gate); prompts `15-M4.md`, `15-I9.md`, `15-M2.md`, `15-E2.md`, `15-U3.md`, `15-V13.md`, `15-A7.md`, `15-A5.md`
+with the placeholders `<TAG>`, `<WHO>` and `<REF>` (the reference values on main when the agent starts). Pairs, in
+this order: (1) **M4 ∥ I9** (M4 had V5 as partner, merged already; I9 touches no sim file, and U3 must follow M4);
+(2) **M2 ∥ E2** as planned (economy vs pathing, two sim agents: bench pairs run back to back, neither expected to
+re-baseline); (3) **U3 ∥ V13 first pass** (U3 is data only and needs M4's weapon fields; V13 is the short client
+agent ROADMAP2 asks for); (4) **A7 ∥ A5** last, because A7 rewrites tests that every other module touches ("land it
+between waves"). The orchestrator's scope decisions on top of the track sections:
+- (M4) every new weapon field defaults to today (falloff 0.5 at the edge, friendly damage on, no priorities, 360°
+  turrets, homing 5 rad/s, no fuel) and the code commit proves the reference values unchanged; one data step then sets
+  the FA values and makes the one re-baseline; priorities are per-blueprint masks in `CombatCatalog`.
+- (I9) client only, no snapshot field; a `SoundStyle` key per faction in `data/factions/*.json`; the report lists
+  10-15 sounds for the owner's one listening pass (track I section 6 Q4).
+- (M2) all-Normal = today's numbers bit for bit; the breakdown in a `SimSnapshot` partial file, own army and allies
+  only; track I draws the stall panel later (I1).
+- (E2) the same paths as today (reference values unchanged); a path that differs after a load is a high-class
+  diagnosis: the agent CHECKPOINTs with the evidence and the next agent gets a larger cap.
+- (U3) data only, after M4; display names in `Name`, ids unchanged; one re-baseline at the end; the AI is re-run,
+  not tuned (games end, the minute of the first nuke reported).
+- (V13) a `--shotlist` command and a shot list as a data file (A6 adds its thumbnail compare to the same shots; the
+  wave closings use it for the contact sheet); palettes and biome presets as rules per family (owner decision
+  2026-11-28); the desert stratum follow-up of wave 14.
+- (A7) no absolute wall-clock asserts in a shared gate (the 2026-11-28 note in track A); A7 owns `check.py`.
+- (A5) class low (cap 150k): one script and its CSV; in `check.py` it changes only the `perf (A5)` placeholder line.
 
 ### (V5) Unit parts and animation — report (merged 2026-11-28, 4102244)
 Five agent runs in one worktree (Opus 5.5, cap 200k, CHECKPOINT 165k), 1,029 lines added in src / tests / tools:

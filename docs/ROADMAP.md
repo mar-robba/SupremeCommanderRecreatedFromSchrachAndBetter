@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-28 23:45 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-29 14:05 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -92,6 +92,20 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
+**ON RESUME** (2026-11-29 14:05, orchestrator session 73dacba5; the owner: "fai solo le cose dell'orchestratore poi
+fermati, non spawnare gli agenti, li spawniamo un'altra volta"). **Nothing is running; no agent was started.** The
+briefs of wave 15 are written (HISTORY "Wave 15", the paragraph "Briefs of the other seven modules"): rules block
+`.claude/prompts/rules-wave15.md`, prompts `.claude/prompts/15-M4.md`, `15-I9.md`, `15-M2.md`, `15-E2.md`, `15-U3.md`,
+`15-V13.md`, `15-A7.md`, `15-A5.md`; purposes and wave 15 rows in `purposes.json`. **Next, when the owner says so**, in
+this order, two agents at a time: (1) **M4 ∥ I9**, (2) **M2 ∥ E2**, (3) **U3 ∥ V13** (U3 only after M4 is merged),
+(4) **A7 ∥ A5** (last: A7 rewrites tests every module touches). To start one: copy `15-<X>.md` to `15-<X>-sent.md`
+and fill `<TAG>` (e.g. `w15m4-<session>-r1`, also in the `agent_ctx.py --self` line), `<WHO>` (the first-agent
+paragraph of `14-M3-sent.md`, naming the pair partner) and `<REF>` (the reference values at the top of these NEXT
+STEPS at that moment: after M4 or U3 they change); Agent call with `isolation: "worktree"`, `model: "opus"`,
+description `[<purpose> (<X>)] ...` (the purpose names are the `[...]` tags in each prompt's commit lines); context
+watcher `agent_ctx.py --watch 135000 <id>=170000` (A5: cap 150k, `<id>=135000`). Wave 15 closes after the last merge
+with `check.py nightly --record` and the contact sheet (from V13 on: `--shotlist`).
+
 **ON RESUME** (2026-11-28 23:35, orchestrator session 81fbe9e0). **(M3) merged 23:29 (2ec1484)** after four agent runs
 (22:37-23:29, 14.7 $, 1,099 lines): HISTORY report, two LESSONS entries, fragmentation row, `righe` 1099, ROADMAP2 ✅,
 the new reference values above (a305296). Merge gate on main 14 pass in 3:39; screenshot `merge-m3-pgen-chain.png`
@@ -99,8 +113,7 @@ looked at; worktree and branch removed; report copy `.claude/prompts/14-M3-repor
 nightly 20 pass / 0 fail recorded, contact sheet `screenshots/wave14_sheet.png` (one follow-up for V13: the desert
 cracked-mud stratum reads as tiles, HISTORY "Closing of wave 14"). The 03:47 CronCreate job was cancelled. **Nothing
 is running.** Next, when the owner says so: wave 15 needs its briefs (ROADMAP2 "Wave 15": M4 ∥ a client module, M2 ∥ E2,
-U3 ∥ I9, A7 ∥ A5, plus the first pass of V13), in a fresh window. Then wave 15 needs briefs (M4 ∥ V-free client module, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5; ROADMAP2
-"Wave 15"). 
+U3 ∥ I9, A7 ∥ A5, plus the first pass of V13), in a fresh window (done 2026-11-29: the ON RESUME above).
 
 **ON RESUME** (2026-11-28 22:50, orchestrator session 81fbe9e0 on Opus 5.5, after a `/clear`; the owner: "continua";
 the window from 22:00 was half used, 15.6 $ by 22:35). **Running: (M3) agent 1** since 22:48, alone (one agent makes
