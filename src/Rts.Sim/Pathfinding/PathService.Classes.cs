@@ -141,6 +141,7 @@ public sealed partial class PathService
         _w.Occupancy.ChangeOld?.Clear();
         _slopeClasses = null; _slopeGridsUsed = null; _bpSlope = null;
         _fields.Clear();
+        _fieldBytes = 0;
         var u = _w.Units;
         for (int i = 0; i < u.Capacity; i++)
         {

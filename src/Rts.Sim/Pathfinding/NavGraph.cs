@@ -10,46 +10,55 @@ namespace Rts.Sim.Pathfinding;
 /// by portal edges (cost = rep -> portal midpoint -> rep). Connected components over that graph give O(1)
 /// reachability tests. Structures change only the sectors they touch: those are relabelled and the global arrays
 /// are rebuilt (cheap: a few thousand regions), bumping <see cref="Version"/>.
+/// <para>(E2) Compact layout: a sector with no passable cell or with every cell passable (one region) stores no
+/// labels; a mixed sector stores a byte per cell (its local region id, at most 128 regions in 16x16 cells) in a
+/// pooled block. Regions, their bounding boxes (sector-local, 4 bits per coordinate) and the portals (3 bytes:
+/// both local regions and the doubled midpoint offset) live in flat arrays in sector / border order.</para>
 /// Mutated only in sequential phases; read concurrently by path solvers.
 /// </summary>
 public sealed class NavGraph
 {
     public const int S = 16;
-    public const ushort NoRegion = 0xFFFF;
+    /// <summary>Cells per sector.</summary>
+    public const int SC = S * S;
+    private const byte NoLabel = 0xFF;
+    /// <summary>Sector kinds in <see cref="_secLabel"/> (a value >= 0 is the sector's label block).</summary>
+    private const int KindNone = -1, KindFull = -2;
 
     public readonly NavGrid Grid;
     public readonly int Req;
     /// <summary>(11a-1) Index in PathService's graph table (grid slot * stride + Req): the goal-field cache key.</summary>
     public int Slot;
     public readonly int SX, SY, SectorCount;
-    /// <summary>Local region id of each cell inside its sector (NoRegion = not passable for Req).</summary>
-    public readonly ushort[] Local;
     public int Version;
 
-    private struct RegionInfo
-    {
-        public int Rep;       // representative cell (member cell closest to the region centroid)
-        public int Cells;
-        public int MinX, MinZ, MaxX, MaxZ; // bounding box in cells
-    }
+    /// <summary>(E2) Per sector: <see cref="KindNone"/> (no passable cell), <see cref="KindFull"/> (every cell
+    /// passable: one region, local id 0), else the index of its block of <see cref="SC"/> bytes in
+    /// <see cref="_labels"/> (local region id per cell, row-major in the sector, <see cref="NoLabel"/> = not
+    /// passable). Blocks of sectors that became uniform go to a free list.</summary>
+    private readonly int[] _secLabel;
+    private byte[] _labels;
+    private int _blocks;
+    private readonly List<int> _freeBlocks = new();
 
     private struct Portal
     {
-        public ushort A, B;   // local region in the west/north sector, local region in the east/south sector
-        public Vector2 Mid;   // portal midpoint (on the shared border)
+        public byte A, B;   // local region in the west/north sector, local region in the east/south sector
+        public byte Mid2;   // twice the portal midpoint's offset along the border (the midpoint lies on the border)
     }
 
-    private readonly RegionInfo[][] _sectorRegions;
-    private readonly int[] _sectorRegionCount;
-    /// <summary>Portals per border: index sector*2 + 0 (east border) / + 1 (south border).</summary>
-    private readonly List<Portal>[] _borders;
+    /// <summary>Portals of border b (sector*2 + 0 = east border, + 1 = south border): _ports[_portStart[b] .. _portStart[b + 1]).</summary>
+    private int[] _portStart;
+    private Portal[] _ports;
 
-    // Global arrays (rebuilt by Finalize).
+    // Global arrays: regions in sector order (SectorBase[s] + local id).
     public int RegionCount { get; private set; }
-    public int[] SectorBase = [];
+    public int[] SectorBase;
     public int[] RegSector = [];
     public int[] RegRep = [];
     public int[] RegComp = [];
+    /// <summary>Bounding box of each region in sector-local cells: minX | minZ &lt;&lt; 4 | maxX &lt;&lt; 8 | maxZ &lt;&lt; 12.</summary>
+    private ushort[] _regBox = [];
     public int[] EdgeStart = [];
     public int[] EdgeTo = [];
     public int[] EdgeCost = [];
@@ -61,29 +70,116 @@ public sealed class NavGraph
         SX = (grid.Width + S - 1) / S;
         SY = (grid.Height + S - 1) / S;
         SectorCount = SX * SY;
-        Local = new ushort[grid.Width * grid.Height];
-        _sectorRegions = new RegionInfo[SectorCount][];
-        _sectorRegionCount = new int[SectorCount];
-        _borders = new List<Portal>[SectorCount * 2];
-        for (int i = 0; i < _borders.Length; i++) _borders[i] = new List<Portal>();
-        Par.For(SectorCount, 16, (_, a, b) => { for (int s = a; s < b; s++) LabelSector(s); });
-        Par.For(SectorCount, 16, (_, a, b) => { for (int s = a; s < b; s++) { ScanBorder(s, 0); ScanBorder(s, 1); } });
-        Rebuild();
+        _secLabel = new int[SectorCount];
+        SectorBase = new int[SectorCount + 1];
+        // Each pass writes only the data of its own sector (or border); the blocks are numbered in sector order.
+        Par.For(SectorCount, 64, (_, a, b) => { for (int s = a; s < b; s++) _secLabel[s] = Classify(s); });
+        int blocks = 0;
+        for (int s = 0; s < SectorCount; s++) if (_secLabel[s] >= 0) _secLabel[s] = blocks++;
+        _blocks = blocks;
+        _labels = new byte[blocks * SC];
+        Par.For(SectorCount, 16, (_, a, b) =>
+        {
+            for (int s = a; s < b; s++)
+            {
+                int k = _secLabel[s];
+                SectorBase[s + 1] = k == KindNone ? 0 : k == KindFull ? 1 : LabelSector(s, _labels.AsSpan(k * SC, SC));
+            }
+        });
+        for (int s = 0; s < SectorCount; s++) SectorBase[s + 1] += SectorBase[s];
+        int n = RegionCount = SectorBase[SectorCount];
+        RegSector = new int[n];
+        RegRep = new int[n];
+        RegComp = new int[n];
+        _regBox = new ushort[n];
+        Par.For(SectorCount, 16, (_, a, b) => { for (int s = a; s < b; s++) RegionInfos(s); });
+        _portStart = new int[SectorCount * 2 + 1];
+        Par.For(SectorCount, 32, (_, a, b) =>
+        {
+            for (int s = a; s < b; s++)
+            {
+                _portStart[s * 2 + 1] = ScanBorder(s, 0, default);
+                _portStart[s * 2 + 2] = ScanBorder(s, 1, default);
+            }
+        });
+        for (int b = 0; b < SectorCount * 2; b++) _portStart[b + 1] += _portStart[b];
+        _ports = new Portal[_portStart[SectorCount * 2]];
+        Par.For(SectorCount, 32, (_, a, b) =>
+        {
+            for (int s = a; s < b; s++)
+            for (int dir = 0; dir < 2; dir++)
+            {
+                int bi = s * 2 + dir;
+                if (_portStart[bi + 1] > _portStart[bi]) ScanBorder(s, dir, _ports.AsSpan(_portStart[bi], _portStart[bi + 1] - _portStart[bi]));
+            }
+        });
+        RebuildEdges();
     }
 
     public int SectorOfCell(int cell) => (cell % Grid.Width) / S + (cell / Grid.Width) / S * SX;
 
+    /// <summary>Local region id of a cell inside its sector, or -1 if the cell is not passable for this clearance class.</summary>
+    public int LabelOf(int cell)
+    {
+        int w = Grid.Width;
+        int x = cell % w, z = cell / w;
+        return Label(_secLabel[x / S + z / S * SX], (z % S) * S + x % S);
+    }
+
     /// <summary>Global region of a cell, or -1 if the cell is not passable for this clearance class.</summary>
     public int RegionOfCell(int cell)
     {
-        ushort l = Local[cell];
-        return l == NoRegion ? -1 : SectorBase[SectorOfCell(cell)] + l;
+        int w = Grid.Width;
+        int x = cell % w, z = cell / w;
+        int s = x / S + z / S * SX;
+        int l = Label(_secLabel[s], (z % S) * S + x % S);
+        return l < 0 ? -1 : SectorBase[s] + l;
     }
 
     public int ComponentOfCell(int cell)
     {
         int r = RegionOfCell(cell);
         return r < 0 ? -1 : RegComp[r];
+    }
+
+    /// <summary>(E2) Label bytes (mixed sectors only) and sectors stored without labels, for the scale probe.</summary>
+    public (int mixedSectors, int uniformSectors, long labelBytes) LabelStats()
+    {
+        int mixed = 0;
+        foreach (int k in _secLabel) if (k >= 0) mixed++;
+        return (mixed, SectorCount - mixed, _labels.LongLength);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private int Label(int kind, int local)
+    {
+        if (kind == KindNone) return -1;
+        if (kind == KindFull) return 0;
+        byte b = _labels[kind * SC + local];
+        return b == NoLabel ? -1 : b;
+    }
+
+    private void SectorRect(int s, out int cx0, out int cz0, out int cw, out int ch)
+    {
+        cx0 = s % SX * S;
+        cz0 = s / SX * S;
+        cw = Math.Min(Grid.Width, cx0 + S) - cx0;
+        ch = Math.Min(Grid.Height, cz0 + S) - cz0;
+    }
+
+    /// <summary>KindNone, KindFull, or 0 for a mixed sector (some cells passable, some not).</summary>
+    private int Classify(int s)
+    {
+        SectorRect(s, out int cx0, out int cz0, out int cw, out int ch);
+        int w = Grid.Width, req = Req, pass = 0;
+        var clear = Grid.Clear;
+        for (int lz = 0; lz < ch; lz++)
+        {
+            int row = (cz0 + lz) * w + cx0;
+            for (int lx = 0; lx < cw; lx++)
+                if (clear[row + lx] >= req) pass++;
+        }
+        return pass == 0 ? KindNone : pass == cw * ch ? KindFull : 0;
     }
 
     /// <summary>Marks the sectors overlapping the (inclusive) cell rectangle for relabelling. SEQUENTIAL.</summary>
@@ -103,178 +199,311 @@ public sealed class NavGraph
     {
         if (!_anyDirty || _dirty == null) return;
         _anyDirty = false;
-        for (int s = 0; s < SectorCount; s++)
-            if (_dirty[s]) LabelSector(s);
+        Span<byte> scratch = stackalloc byte[SC];
+        _dirtyList.Clear();
+        _dirtyCount.Clear();
+        bool countsChanged = false;
         for (int s = 0; s < SectorCount; s++)
         {
-            int sx = s % SX, sz = s / SX;
-            bool self = _dirty[s];
-            // East border touches s and s+1, south border touches s and s+SX.
-            if (self || (sx + 1 < SX && _dirty[s + 1])) ScanBorder(s, 0);
-            if (self || (sz + 1 < SY && _dirty[s + SX])) ScanBorder(s, 1);
+            if (!_dirty[s]) continue;
+            int count = LabelSector(s, scratch);
+            StoreLabels(s, scratch, count);
+            _dirtyList.Add(s);
+            _dirtyCount.Add(count);
+            if (count != SectorBase[s + 1] - SectorBase[s]) countsChanged = true;
         }
+        if (countsChanged) Relayout();
+        foreach (int s in _dirtyList) RegionInfos(s);
+        RescanBorders();
         Array.Clear(_dirty);
-        Rebuild();
+        RebuildEdges();
     }
 
     private bool[]? _dirty;
     private bool _anyDirty;
+    private readonly List<int> _dirtyList = new();
+    private readonly List<int> _dirtyCount = new();
 
+    /// <summary>Flood-fills the passable cells of sector s into 4-connected regions: lab gets the local id per cell
+    /// (row-major in the sector, ids in order of each region's first cell), returns the region count.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
-    private void LabelSector(int s)
+    private int LabelSector(int s, Span<byte> lab)
     {
-        int w = Grid.Width;
-        int sx = s % SX, sz = s / SX;
-        int cx0 = sx * S, cz0 = sz * S;
-        int cx1 = Math.Min(Grid.Width, cx0 + S) - 1, cz1 = Math.Min(Grid.Height, cz0 + S) - 1;
-        for (int z = cz0; z <= cz1; z++) Local.AsSpan(z * w + cx0, cx1 - cx0 + 1).Fill(NoRegion);
-        Span<int> stack = stackalloc int[S * S];
-        var regions = _sectorRegions[s] ??= new RegionInfo[4];
+        SectorRect(s, out int cx0, out int cz0, out int cw, out int ch);
+        int w = Grid.Width, req = Req;
+        var clear = Grid.Clear;
+        lab.Fill(NoLabel);
+        Span<byte> stack = stackalloc byte[SC]; // a cell is pushed once (labelled when pushed)
         int count = 0;
-        for (int z = cz0; z <= cz1; z++)
-        for (int x = cx0; x <= cx1; x++)
+        for (int lz = 0; lz < ch; lz++)
+        for (int lx = 0; lx < cw; lx++)
         {
-            int c = z * w + x;
-            if (Local[c] != NoRegion || Grid.Clear[c] < Req) continue;
-            ushort id = (ushort)count;
-            int sp = 0, n = 0;
-            long sumX = 0, sumZ = 0;
-            var info = new RegionInfo { MinX = x, MinZ = z, MaxX = x, MaxZ = z };
-            Local[c] = id;
-            stack[sp++] = c;
+            int li = lz * S + lx;
+            if (lab[li] != NoLabel || clear[(cz0 + lz) * w + cx0 + lx] < req) continue;
+            byte id = (byte)count++;
+            int sp = 0;
+            lab[li] = id;
+            stack[sp++] = (byte)li;
             while (sp > 0)
             {
                 int cur = stack[--sp];
-                int px = cur % w, pz = cur / w;
-                n++; sumX += px; sumZ += pz;
-                if (px < info.MinX) info.MinX = px;
-                if (px > info.MaxX) info.MaxX = px;
-                if (pz < info.MinZ) info.MinZ = pz;
-                if (pz > info.MaxZ) info.MaxZ = pz;
-                if (px > cx0 && Local[cur - 1] == NoRegion && Grid.Clear[cur - 1] >= Req) { Local[cur - 1] = id; stack[sp++] = cur - 1; }
-                if (px < cx1 && Local[cur + 1] == NoRegion && Grid.Clear[cur + 1] >= Req) { Local[cur + 1] = id; stack[sp++] = cur + 1; }
-                if (pz > cz0 && Local[cur - w] == NoRegion && Grid.Clear[cur - w] >= Req) { Local[cur - w] = id; stack[sp++] = cur - w; }
-                if (pz < cz1 && Local[cur + w] == NoRegion && Grid.Clear[cur + w] >= Req) { Local[cur + w] = id; stack[sp++] = cur + w; }
+                int px = cur % S, pz = cur / S;
+                int c = (cz0 + pz) * w + cx0 + px;
+                if (px > 0 && lab[cur - 1] == NoLabel && clear[c - 1] >= req) { lab[cur - 1] = id; stack[sp++] = (byte)(cur - 1); }
+                if (px < cw - 1 && lab[cur + 1] == NoLabel && clear[c + 1] >= req) { lab[cur + 1] = id; stack[sp++] = (byte)(cur + 1); }
+                if (pz > 0 && lab[cur - S] == NoLabel && clear[c - w] >= req) { lab[cur - S] = id; stack[sp++] = (byte)(cur - S); }
+                if (pz < ch - 1 && lab[cur + S] == NoLabel && clear[c + w] >= req) { lab[cur + S] = id; stack[sp++] = (byte)(cur + S); }
             }
-            info.Cells = n;
-            // Representative: member cell closest to the centroid (ties: first in row-major order).
-            float mx = (float)sumX / n, mz = (float)sumZ / n;
-            float best = float.MaxValue;
-            for (int rz = info.MinZ; rz <= info.MaxZ; rz++)
-            for (int rx = info.MinX; rx <= info.MaxX; rx++)
-            {
-                int rc = rz * w + rx;
-                if (Local[rc] != id) continue;
-                float d = (rx - mx) * (rx - mx) + (rz - mz) * (rz - mz);
-                if (d < best) { best = d; info.Rep = rc; }
-            }
-            if (count == regions.Length) Array.Resize(ref regions, count * 2);
-            regions[count++] = info;
         }
-        _sectorRegions[s] = regions;
-        _sectorRegionCount[s] = count;
+        return count;
     }
 
-    /// <summary>Finds portals (runs of touching cell pairs between the same two regions) on a sector border.</summary>
-    private void ScanBorder(int s, int dir)
+    /// <summary>Stores freshly computed labels of sector s: uniform sectors drop their block, mixed ones keep or get one.</summary>
+    private void StoreLabels(int s, ReadOnlySpan<byte> lab, int count)
     {
-        var list = _borders[s * 2 + dir];
-        list.Clear();
-        int w = Grid.Width;
+        int old = _secLabel[s];
+        int kind = count == 0 ? KindNone : Classify(s) == KindFull ? KindFull : old >= 0 ? old : NewBlock();
+        if (old >= 0 && kind < 0) _freeBlocks.Add(old);
+        if (kind >= 0) lab.CopyTo(_labels.AsSpan(kind * SC, SC));
+        _secLabel[s] = kind;
+    }
+
+    private int NewBlock()
+    {
+        if (_freeBlocks.Count > 0)
+        {
+            int b = _freeBlocks[^1];
+            _freeBlocks.RemoveAt(_freeBlocks.Count - 1);
+            return b;
+        }
+        if ((_blocks + 1) * SC > _labels.Length) Array.Resize(ref _labels, (_blocks + 4 + _blocks / 8) * SC);
+        return _blocks++;
+    }
+
+    /// <summary>Representative (member cell closest to the region centroid, ties: first in row-major order) and
+    /// bounding box of every region of sector s, written at SectorBase[s].</summary>
+    private void RegionInfos(int s)
+    {
+        int b0 = SectorBase[s], count = SectorBase[s + 1] - b0;
+        if (count == 0) return;
+        SectorRect(s, out int cx0, out int cz0, out int cw, out int ch);
+        int w = Grid.Width, kind = _secLabel[s];
+        Span<int> num = stackalloc int[count];
+        Span<long> sumX = stackalloc long[count], sumZ = stackalloc long[count];
+        Span<int> box = stackalloc int[count * 4]; // minX, minZ, maxX, maxZ (local)
+        for (int l = 0; l < count; l++) { box[l * 4] = box[l * 4 + 1] = S; box[l * 4 + 2] = box[l * 4 + 3] = -1; }
+        for (int lz = 0; lz < ch; lz++)
+        for (int lx = 0; lx < cw; lx++)
+        {
+            int l = Label(kind, lz * S + lx);
+            if (l < 0) continue;
+            num[l]++;
+            sumX[l] += cx0 + lx;
+            sumZ[l] += cz0 + lz;
+            if (lx < box[l * 4]) box[l * 4] = lx;
+            if (lz < box[l * 4 + 1]) box[l * 4 + 1] = lz;
+            if (lx > box[l * 4 + 2]) box[l * 4 + 2] = lx;
+            if (lz > box[l * 4 + 3]) box[l * 4 + 3] = lz;
+        }
+        for (int l = 0; l < count; l++)
+        {
+            float mx = (float)sumX[l] / num[l], mz = (float)sumZ[l] / num[l];
+            float best = float.MaxValue;
+            int rep = 0;
+            int x0 = box[l * 4], z0 = box[l * 4 + 1], x1 = box[l * 4 + 2], z1 = box[l * 4 + 3];
+            for (int lz = z0; lz <= z1; lz++)
+            for (int lx = x0; lx <= x1; lx++)
+            {
+                if (Label(kind, lz * S + lx) != l) continue;
+                int rx = cx0 + lx, rz = cz0 + lz;
+                float d = (rx - mx) * (rx - mx) + (rz - mz) * (rz - mz);
+                if (d < best) { best = d; rep = rz * w + rx; }
+            }
+            RegRep[b0 + l] = rep;
+            RegSector[b0 + l] = s;
+            _regBox[b0 + l] = (ushort)(x0 | z0 << 4 | x1 << 8 | z1 << 12);
+        }
+    }
+
+    /// <summary>New region layout after dirty sectors changed their region counts: the regions of the other sectors
+    /// move with their runs (Array.Copy between dirty sectors); the dirty ones are filled by RegionInfos after.</summary>
+    private void Relayout()
+    {
+        var oldBase = SectorBase;
+        var nb = new int[SectorCount + 1];
+        for (int s = 0, di = 0; s < SectorCount; s++)
+        {
+            int c = di < _dirtyList.Count && _dirtyList[di] == s ? _dirtyCount[di++] : oldBase[s + 1] - oldBase[s];
+            nb[s + 1] = nb[s] + c;
+        }
+        int n = nb[SectorCount];
+        var sec = new int[n];
+        var rep = new int[n];
+        var bx = new ushort[n];
+        for (int s = 0, di = 0; ;)
+        {
+            int e = di < _dirtyList.Count ? _dirtyList[di] : SectorCount; // the run [s, e) is unchanged
+            int o0 = oldBase[s], len = oldBase[e] - o0;
+            if (len > 0)
+            {
+                Array.Copy(RegSector, o0, sec, nb[s], len);
+                Array.Copy(RegRep, o0, rep, nb[s], len);
+                Array.Copy(_regBox, o0, bx, nb[s], len);
+            }
+            if (e >= SectorCount) break;
+            s = e + 1;
+            di++;
+        }
+        SectorBase = nb;
+        RegSector = sec;
+        RegRep = rep;
+        _regBox = bx;
+        RegComp = new int[n];
+        RegionCount = n;
+    }
+
+    private bool BorderDirty(int s, int dir)
+    {
+        if (_dirty![s]) return true;
+        return dir == 0 ? s % SX + 1 < SX && _dirty[s + 1] : s / SX + 1 < SY && _dirty[s + SX];
+    }
+
+    /// <summary>Rescans the borders touching a dirty sector (east border: s and s+1, south border: s and s+SX): in
+    /// place when every rescanned border keeps its portal count, else into new portal arrays.</summary>
+    private void RescanBorders()
+    {
+        Span<Portal> tmp = stackalloc Portal[S + 1];
+        bool same = true;
+        for (int s = 0; s < SectorCount && same; s++)
+        for (int dir = 0; dir < 2; dir++)
+        {
+            if (!BorderDirty(s, dir)) continue;
+            int b = s * 2 + dir;
+            if (ScanBorder(s, dir, tmp) != _portStart[b + 1] - _portStart[b]) { same = false; break; }
+        }
+        if (same)
+        {
+            for (int s = 0; s < SectorCount; s++)
+            for (int dir = 0; dir < 2; dir++)
+            {
+                int b = s * 2 + dir;
+                if (BorderDirty(s, dir)) ScanBorder(s, dir, _ports.AsSpan(_portStart[b], _portStart[b + 1] - _portStart[b]));
+            }
+            return;
+        }
+        var ns = new int[_portStart.Length];
+        for (int s = 0; s < SectorCount; s++)
+        for (int dir = 0; dir < 2; dir++)
+        {
+            int b = s * 2 + dir;
+            ns[b + 1] = ns[b] + (BorderDirty(s, dir) ? ScanBorder(s, dir, tmp) : _portStart[b + 1] - _portStart[b]);
+        }
+        var np = new Portal[ns[^1]];
+        for (int s = 0; s < SectorCount; s++)
+        for (int dir = 0; dir < 2; dir++)
+        {
+            int b = s * 2 + dir, len = ns[b + 1] - ns[b];
+            if (len == 0) continue;
+            if (BorderDirty(s, dir)) ScanBorder(s, dir, np.AsSpan(ns[b], len));
+            else Array.Copy(_ports, _portStart[b], np, ns[b], len);
+        }
+        _portStart = ns;
+        _ports = np;
+    }
+
+    /// <summary>Finds portals (runs of touching cell pairs between the same two regions) on a sector border; writes
+    /// them into dst (as many as fit) and returns their count.</summary>
+    private int ScanBorder(int s, int dir, Span<Portal> dst)
+    {
         int sx = s % SX, sz = s / SX;
-        if (dir == 0 && sx + 1 >= SX) return;
-        if (dir == 1 && sz + 1 >= SY) return;
+        if (dir == 0 && sx + 1 >= SX) return 0;
+        if (dir == 1 && sz + 1 >= SY) return 0;
+        int ka = _secLabel[s], kb = _secLabel[dir == 0 ? s + 1 : s + SX];
+        if (ka == KindNone || kb == KindNone) return 0;
         int len = dir == 0 ? Math.Min(Grid.Height, sz * S + S) - sz * S : Math.Min(Grid.Width, sx * S + S) - sx * S;
-        int runA = -1, runB = -1, runStart = 0;
+        int runA = -1, runB = -1, runStart = 0, count = 0;
         for (int k = 0; k <= len; k++)
         {
             int a = -1, b = -1;
             if (k < len)
             {
-                int ca, cb;
-                if (dir == 0) { int x = sx * S + S - 1, z = sz * S + k; ca = z * w + x; cb = ca + 1; }
-                else { int x = sx * S + k, z = sz * S + S - 1; ca = z * w + x; cb = ca + w; }
-                if (Local[ca] != NoRegion && Local[cb] != NoRegion) { a = Local[ca]; b = Local[cb]; }
+                // East border: last column of s, first column of s+1; south border: last row of s, first row of s+SX.
+                int la = dir == 0 ? k * S + S - 1 : (S - 1) * S + k;
+                int lb = dir == 0 ? k * S : k;
+                int va = Label(ka, la), vb = Label(kb, lb);
+                if (va >= 0 && vb >= 0) { a = va; b = vb; }
             }
             if (a == runA && b == runB && a >= 0) continue;
             if (runA >= 0)
             {
-                float mid = (runStart + k - 1) * 0.5f + 0.5f;
-                var p = dir == 0
-                    ? new Vector2(sx * S + S, sz * S + mid)
-                    : new Vector2(sx * S + mid, sz * S + S);
-                list.Add(new Portal { A = (ushort)runA, B = (ushort)runB, Mid = p });
+                if (count < dst.Length) dst[count] = new Portal { A = (byte)runA, B = (byte)runB, Mid2 = (byte)(runStart + k) };
+                count++;
             }
             runA = a; runB = b; runStart = k;
         }
+        return count;
     }
 
-    /// <summary>Rebuilds global region ids, CSR adjacency and connected components.</summary>
-    private void Rebuild()
+    private Vector2 PortalMid(int s, int dir, in Portal p)
     {
-        if (SectorBase.Length != SectorCount + 1) SectorBase = new int[SectorCount + 1];
-        int n = 0;
-        for (int s = 0; s < SectorCount; s++) { SectorBase[s] = n; n += _sectorRegionCount[s]; }
-        SectorBase[SectorCount] = n;
-        RegionCount = n;
-        if (RegSector.Length < n || EdgeStart.Length < n + 1) // (A3) n = 0 (no cell fits this layer and size) needs EdgeStart[0]
-        {
-            int cap = Math.Max(n, RegSector.Length * 3 / 2);
-            RegSector = new int[cap];
-            RegRep = new int[cap];
-            RegComp = new int[cap];
-            EdgeStart = new int[cap + 1];
-        }
-        for (int s = 0; s < SectorCount; s++)
-        {
-            var regs = _sectorRegions[s];
-            for (int l = 0; l < _sectorRegionCount[s]; l++)
-            {
-                RegSector[SectorBase[s] + l] = s;
-                RegRep[SectorBase[s] + l] = regs[l].Rep;
-            }
-        }
+        float mid = p.Mid2 * 0.5f; // (runStart + runEnd - 1) / 2 + 0.5, exact in floats
+        int sx = s % SX, sz = s / SX;
+        return dir == 0 ? new Vector2(sx * S + S, sz * S + mid) : new Vector2(sx * S + mid, sz * S + S);
+    }
 
+    /// <summary>Rebuilds the CSR adjacency and the connected components from the regions and portals.</summary>
+    private void RebuildEdges()
+    {
+        int n = RegionCount;
+        if (EdgeStart.Length < n + 1) EdgeStart = new int[n + 1]; // (A3) n = 0 (no cell fits this layer and size) needs EdgeStart[0]
         // Degree count, then fill (each portal yields two directed edges).
         Array.Clear(EdgeStart, 0, n + 1);
         int edges = 0;
         for (int s = 0; s < SectorCount; s++)
         for (int dir = 0; dir < 2; dir++)
         {
+            int b = s * 2 + dir;
+            if (_portStart[b + 1] == _portStart[b]) continue;
             int t = dir == 0 ? s + 1 : s + SX;
-            foreach (var p in _borders[s * 2 + dir])
+            for (int p = _portStart[b]; p < _portStart[b + 1]; p++)
             {
-                EdgeStart[SectorBase[s] + p.A + 1]++;
-                EdgeStart[SectorBase[t] + p.B + 1]++;
+                EdgeStart[SectorBase[s] + _ports[p].A + 1]++;
+                EdgeStart[SectorBase[t] + _ports[p].B + 1]++;
                 edges += 2;
             }
         }
         for (int r = 0; r < n; r++) EdgeStart[r + 1] += EdgeStart[r];
         if (EdgeTo.Length < edges)
         {
-            EdgeTo = new int[Math.Max(edges, EdgeTo.Length * 3 / 2)];
-            EdgeCost = new int[EdgeTo.Length];
+            int cap = EdgeTo.Length == 0 ? edges : edges + edges / 16 + 16;
+            EdgeTo = new int[cap];
+            EdgeCost = new int[cap];
         }
-        var cursor = new int[n];
-        for (int r = 0; r < n; r++) cursor[r] = EdgeStart[r];
+        // EdgeStart[r] serves as region r's write cursor (it ends at the start of r + 1), then shifts back.
         int w = Grid.Width;
         for (int s = 0; s < SectorCount; s++)
         for (int dir = 0; dir < 2; dir++)
         {
+            int b = s * 2 + dir;
+            if (_portStart[b + 1] == _portStart[b]) continue;
             int t = dir == 0 ? s + 1 : s + SX;
-            foreach (var p in _borders[s * 2 + dir])
+            for (int p = _portStart[b]; p < _portStart[b + 1]; p++)
             {
-                int ra = SectorBase[s] + p.A, rb = SectorBase[t] + p.B;
+                ref var pt = ref _ports[p];
+                int ra = SectorBase[s] + pt.A, rb = SectorBase[t] + pt.B;
+                var mid = PortalMid(s, dir, pt);
                 var pa = new Vector2(RegRep[ra] % w + 0.5f, RegRep[ra] / w + 0.5f);
                 var pb = new Vector2(RegRep[rb] % w + 0.5f, RegRep[rb] / w + 0.5f);
-                int cost = (int)((DMath.Distance(pa, p.Mid) + DMath.Distance(p.Mid, pb)) * 10f) + 1;
-                EdgeTo[cursor[ra]] = rb; EdgeCost[cursor[ra]++] = cost;
-                EdgeTo[cursor[rb]] = ra; EdgeCost[cursor[rb]++] = cost;
+                int cost = (int)((DMath.Distance(pa, mid) + DMath.Distance(mid, pb)) * 10f) + 1;
+                EdgeTo[EdgeStart[ra]] = rb; EdgeCost[EdgeStart[ra]++] = cost;
+                EdgeTo[EdgeStart[rb]] = ra; EdgeCost[EdgeStart[rb]++] = cost;
             }
         }
+        for (int r = n; r > 0; r--) EdgeStart[r] = EdgeStart[r - 1];
+        EdgeStart[0] = 0;
 
-        // Components (union-find); component id = smallest region index in it (deterministic).
-        var parent = new int[n];
+        // Components (union-find in RegComp); component id = smallest region index in it (deterministic).
+        var parent = RegComp;
         for (int r = 0; r < n; r++) parent[r] = r;
         int Find(int x)
         {
@@ -288,7 +517,7 @@ public sealed class NavGraph
             if (a == b) continue;
             if (a < b) parent[b] = a; else parent[a] = b;
         }
-        for (int r = 0; r < n; r++) RegComp[r] = Find(r);
+        for (int r = 0; r < n; r++) parent[r] = Find(r);
         Version++;
     }
 
@@ -315,22 +544,24 @@ public sealed class NavGraph
                     if (sx < 0 || sx >= SX) continue;
                     if (Math.Max(Math.Abs(sx - psx), Math.Abs(sz - psz)) != ring) continue;
                     int s = sz * SX + sx;
-                    var regs = _sectorRegions[s];
-                    for (int l = 0; l < _sectorRegionCount[s]; l++)
+                    int b0 = SectorBase[s], cnt = SectorBase[s + 1] - b0;
+                    if (cnt == 0) continue;
+                    int kind = _secLabel[s], cx0 = sx * S, cz0 = sz * S;
+                    for (int l = 0; l < cnt; l++)
                     {
-                        if (RegComp[SectorBase[s] + l] != comp) continue;
-                        ref var ri = ref regs[l];
-                        float bx = Math.Clamp(p.X, ri.MinX + 0.5f, ri.MaxX + 0.5f) - p.X;
-                        float bz = Math.Clamp(p.Y, ri.MinZ + 0.5f, ri.MaxZ + 0.5f) - p.Y;
+                        if (RegComp[b0 + l] != comp) continue;
+                        int box = _regBox[b0 + l];
+                        int minX = cx0 + (box & 15), minZ = cz0 + (box >> 4 & 15), maxX = cx0 + (box >> 8 & 15), maxZ = cz0 + (box >> 12);
+                        float bx = Math.Clamp(p.X, minX + 0.5f, maxX + 0.5f) - p.X;
+                        float bz = Math.Clamp(p.Y, minZ + 0.5f, maxZ + 0.5f) - p.Y;
                         if (bx * bx + bz * bz >= best) continue;
-                        for (int z = ri.MinZ; z <= ri.MaxZ; z++)
-                        for (int x = ri.MinX; x <= ri.MaxX; x++)
+                        for (int z = minZ; z <= maxZ; z++)
+                        for (int x = minX; x <= maxX; x++)
                         {
-                            int c = z * w + x;
-                            if (Local[c] != l) continue;
+                            if (Label(kind, (z - cz0) * S + (x - cx0)) != l) continue;
                             float dx = x + 0.5f - p.X, dz = z + 0.5f - p.Y;
                             float d = dx * dx + dz * dz;
-                            if (d < best) { best = d; bestCell = c; }
+                            if (d < best) { best = d; bestCell = z * w + x; }
                         }
                     }
                 }
@@ -352,6 +583,8 @@ public sealed class GoalField
     public readonly int[] Dist;
     public readonly int[] Next;
     public int LastUsedTick;
+    /// <summary>(E2) Bytes of the field's arrays (what the cache bound counts).</summary>
+    public long Bytes => 4L * (Dist.Length + Next.Length);
 
     [ThreadStatic, Persistence.NoSave] private static PriorityQueue<int, long>? t_heap;
 
@@ -386,5 +619,6 @@ public sealed class GoalField
                 heap.Enqueue(t, ((long)nd << 24) | (uint)t);
             }
         }
+        svc?.CountField(this);
     }
 }

@@ -162,7 +162,11 @@ public class PathfindingTests
         {
             var fresh = new NavGraph(g.Grid, g.Req);
             Assert.Equal(fresh.RegionCount, g.RegionCount);
-            Assert.Equal(fresh.Local, g.Local);
+            var cells = g.Grid.Width * g.Grid.Height;
+            Assert.Equal(Enumerable.Range(0, cells).Select(fresh.LabelOf).ToArray(), Enumerable.Range(0, cells).Select(g.LabelOf).ToArray());
+            Assert.Equal(fresh.RegRep.AsSpan(0, fresh.RegionCount).ToArray(), g.RegRep.AsSpan(0, g.RegionCount).ToArray());
+            Assert.Equal(fresh.EdgeTo.AsSpan(0, fresh.EdgeStart[fresh.RegionCount]).ToArray(), g.EdgeTo.AsSpan(0, g.EdgeStart[g.RegionCount]).ToArray());
+            Assert.Equal(fresh.EdgeCost.AsSpan(0, fresh.EdgeStart[fresh.RegionCount]).ToArray(), g.EdgeCost.AsSpan(0, g.EdgeStart[g.RegionCount]).ToArray());
             Assert.Equal(fresh.RegComp.AsSpan(0, fresh.RegionCount).ToArray(), g.RegComp.AsSpan(0, g.RegionCount).ToArray());
             Assert.Equal(fresh.EdgeStart.AsSpan(0, fresh.RegionCount + 1).ToArray(), g.EdgeStart.AsSpan(0, g.RegionCount + 1).ToArray());
         }

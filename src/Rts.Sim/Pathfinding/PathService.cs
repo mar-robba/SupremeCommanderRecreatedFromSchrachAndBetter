@@ -88,8 +88,21 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
 
     /// <summary>Max unique path solves per tick (deterministic cap; remaining requests wait, oldest first).</summary>
     public int MaxSolvesPerTick = 128;
+    /// <summary>(E2) Cell budget: no new batch of solves (<see cref="PathSystem.SolveBatch"/>) starts in a tick once
+    /// its solves expanded this many cells (a solve expands at most 512 sectors = 131,072 cells; the standard bench
+    /// peaks at ~250,000 per tick). The 128-solve cap stays as a second bound.</summary>
+    [Persistence.NoSave] public long MaxExpandedPerTick = 1_000_000;
     /// <summary>Max cached goal fields.</summary>
     public int MaxGoalFields = 1024;
+    /// <summary>(E2) Max bytes of cached goal fields (their Dist + Next arrays); 0 = 4 bytes per map cell, clamped to
+    /// 16..64 MB (a field holds 8 bytes per region: ~240 KB on a 2048 map, so 1024 fields would be 245 MB).</summary>
+    [Persistence.NoSave] public long MaxGoalFieldBytes;
+    public long GoalFieldByteCap => MaxGoalFieldBytes > 0 ? MaxGoalFieldBytes
+        : Math.Clamp((long)_w.Terrain.Width * _w.Terrain.Height * 4, 16L << 20, 64L << 20);
+    /// <summary>(E2) Bytes of the cached goal fields (added by new fields in parallel solves, removed in sequential phases).</summary>
+    [Persistence.NoSave] private long _fieldBytes;
+    /// <summary>(E2) Bytes of the pooled field arrays (bounded by a quarter of <see cref="GoalFieldByteCap"/>).</summary>
+    [Persistence.NoSave] private long _pooledBytes;
 
     public readonly PathStats Stats = new();
 
@@ -378,13 +391,27 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     internal int[] RentFieldArray(int n)
     {
         int cap = (n + 1023) & ~1023;
-        return _fieldArrays.TryGetValue(cap, out var st) && st.TryPop(out var a) ? a : new int[Math.Max(cap, 1024)];
+        if (_fieldArrays.TryGetValue(cap, out var st) && st.TryPop(out var a))
+        {
+            Interlocked.Add(ref _pooledBytes, -4L * a.Length);
+            return a;
+        }
+        return new int[Math.Max(cap, 1024)];
     }
 
+    /// <summary>(E2) A new field's bytes (called by its constructor, possibly in parallel).</summary>
+    internal void CountField(GoalField f) => Interlocked.Add(ref _fieldBytes, f.Bytes);
+
+    /// <summary>(E2) Bytes of the cached goal fields.</summary>
+    public long GoalFieldBytes => Interlocked.Read(ref _fieldBytes);
+
+    /// <summary>A field left the cache: its arrays go to the pool unless the pool is full. SEQUENTIAL.</summary>
     private void RecycleField(GoalField f)
     {
+        _fieldBytes -= f.Bytes;
         var st = _fieldArrays.GetOrAdd(f.Dist.Length, static _ => new ConcurrentStack<int[]>());
-        if (st.Count >= MaxPooledFieldArrays) return;
+        if (st.Count >= MaxPooledFieldArrays || _pooledBytes + f.Bytes > GoalFieldByteCap / 4) return;
+        _pooledBytes += f.Bytes;
         st.Push(f.Dist);
         st.Push(f.Next);
     }
@@ -398,14 +425,21 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
         return f;
     }
 
-    /// <summary>Evicts least recently used goal fields beyond MaxGoalFields. SEQUENTIAL. Cache-only: no effect on results.</summary>
+    /// <summary>(E2) True when the cached fields exceed <see cref="GoalFieldByteCap"/> (PathSystem then trims at once).</summary>
+    internal bool FieldBytesOver => _fieldBytes > GoalFieldByteCap;
+
+    /// <summary>Evicts least recently used goal fields (order (last used tick, key), oldest first) beyond MaxGoalFields
+    /// or <see cref="GoalFieldByteCap"/>, down to 3/4 of both. SEQUENTIAL. Cache-only: no effect on results.</summary>
     internal void TrimFields()
     {
-        if (_fields.Count <= MaxGoalFields) return;
+        long cap = GoalFieldByteCap;
+        if (_fields.Count <= MaxGoalFields && _fieldBytes <= cap) return;
         var all = new List<(int tick, long key)>();
         foreach (var kv in _fields) all.Add((kv.Value.Value.LastUsedTick, kv.Key));
         all.Sort();
-        for (int k = 0; k < all.Count - MaxGoalFields * 3 / 4; k++)
+        int keep = MaxGoalFields * 3 / 4;
+        long keepBytes = cap * 3 / 4;
+        for (int k = 0; k < all.Count && (all.Count - k > keep || _fieldBytes > keepBytes); k++)
             if (_fields.TryRemove(all[k].key, out var lazy)) RecycleField(lazy.Value);
     }
 
@@ -537,4 +571,6 @@ public sealed class PathStats
     [Persistence.NoSave] public long PeakExpanded;
     [Persistence.NoSave] public int BudgetTicks;
     [Persistence.NoSave] public int MidGameGraphBuilds;
+    /// <summary>(E2) Ticks whose solves stopped at the cell budget (<see cref="PathService.MaxExpandedPerTick"/>).</summary>
+    [Persistence.NoSave] public int CellBudgetTicks;
 }

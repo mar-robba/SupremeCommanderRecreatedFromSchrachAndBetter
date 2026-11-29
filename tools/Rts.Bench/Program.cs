@@ -114,7 +114,7 @@ Console.WriteLine($"  intel ms: {Summ(intelMs)} (fog grid {w.Intel.Cols}x{w.Inte
 Console.WriteLine($"  snapshot ms (view army 0, not in tick): {Summ(snapMs)}");
 long solves = stats.TotalSolves - solves0;
 Console.WriteLine($"  path solves={solves} splices={stats.TotalSplices} avgExpanded={(solves > 0 ? (double)(stats.TotalExpanded - exp0) / solves : 0):F0} goalFields={w.Paths.CachedGoalFields}" +
-                  $" peak/tick: solves={stats.PeakSolves} expanded={stats.PeakExpanded}, ticks with waiting requests={stats.BudgetTicks}, mid-game graph builds={stats.MidGameGraphBuilds}");
+                  $" peak/tick: solves={stats.PeakSolves} expanded={stats.PeakExpanded}, ticks with waiting requests={stats.BudgetTicks}, mid-game graph builds={stats.MidGameGraphBuilds}, cell-budget ticks={stats.CellBudgetTicks}");
 Console.WriteLine($"total {total.Elapsed.TotalSeconds:F1}s, hash={sim.StateHash():X16}");
 {   // (E12) cost of the multiplayer hash tick: StateHash + the per-system sub-hashes (StateHashParts), not in the tick times
     var hw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 5; i++) sim.StateHash(); double hMs = hw.Elapsed.TotalMilliseconds / 5;
