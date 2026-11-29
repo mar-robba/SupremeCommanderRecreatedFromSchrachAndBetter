@@ -148,4 +148,32 @@ public class WeaponRulesTests
         Assert.True(SimCoverage.Of(w).Events[(int)CoverageEvent.FriendlySplashSpared] >= spared0 + 3);
         Assert.True(SimCoverage.Of(w).Events[(int)CoverageEvent.DotPulse] >= 3);
     }
+
+    [Fact]
+    public void ArtilleryPrefersADefenseOverANearerTank()
+    {
+        // FA T1 mobile artillery TargetPriorities: "Structure Defense" before mobile units (data/blueprints, step 3).
+        var (sim, c) = NewGame();
+        var w = sim.World;
+        var arty = TestUtil.Spawn(sim, "uef_t1_artillery", 0, c);
+        TestUtil.Spawn(sim, "uef_t1_tank", 1, c + new Vector2(9, 0));
+        var pd = TestUtil.Spawn(sim, "uef_t1_point_defense", 1, c + new Vector2(17, 0)); // both in vision and range
+        TestUtil.Run(sim, 5);
+        Assert.Equal(pd, w.Units.Weapons[arty.Index * UnitStore.MaxWeapons].Target);
+        Assert.True(SimCoverage.Of(w).Events[(int)CoverageEvent.TargetPriorityChosen] >= 1);
+    }
+
+    [Fact]
+    public void HullAimedRiotgunTurnsItsHullToTheTarget()
+    {
+        // FA Riotgun01 (UEF T2 amphibious tank): TurretYawRange 10, SlavedToBody: the hull turns to a target off the arc.
+        var (sim, c) = NewGame();
+        var w = sim.World;
+        var tank = TestUtil.Spawn(sim, "uef_t2_amphibious_tank", 0, c, heading: 0f);
+        TestUtil.Spawn(sim, "uef_t1_engineer", 1, c + new Vector2(0, 14));
+        TestUtil.Run(sim, 40);
+        float h = w.Units.Heading[tank.Index];
+        Assert.True(MathF.Abs(MathF.Cos(h)) < 0.2f && MathF.Sin(h) > 0.95f, $"heading {h} should face +z");
+        Assert.True(SimCoverage.Of(w).Events[(int)CoverageEvent.HullTurnToTarget] >= 1);
+    }
 }

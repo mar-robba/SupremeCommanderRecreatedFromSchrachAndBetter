@@ -17,11 +17,7 @@ command:SetSiloAutoCommand  # a player (UI) command (silo auto-build toggle); th
 event:AdjacencyFabricatorBonus  # the matrix AIs place no mass storage beside a mass fabricator: silo_assist_nuke
 event:AdjacencyMassUse  # the matrix AIs place no mass extractor / fabricator beside a factory or silo: silo_assist_nuke
 event:DeathWeaponChain  # (M3) needs two volatile structures within one death blast; the matrix AIs lose them apart (0-3 chains per run, too fragile to gate): pgen_chain (DeathWeaponTests)
-event:TargetPriorityChosen  # (M4) PLACEHOLDER: no blueprint uses the rule yet (step 3 data, step 4 decides the list)
-event:HullTurnToTarget  # (M4) PLACEHOLDER: no blueprint uses the rule yet (step 3 data, step 4 decides the list)
-event:DotPulse  # (M4) PLACEHOLDER: no blueprint uses the rule yet (step 3 data, step 4 decides the list)
-event:FriendlySplashSpared  # (M4) PLACEHOLDER: no blueprint uses the rule yet (step 3 data, step 4 decides the list)
-event:MissileOutOfFuel  # (M4) PLACEHOLDER: no blueprint uses the rule yet (step 3 data, step 4 decides the list)
+event:HullTurnToTarget  # (M4) the only hull-aimed weapon (UEF T2 amphibious tank Riotgun) is never built by the AI matrix: the M4 scenario covers it
 event:CloakActive  # no cloak was active in the matrix: an intel scenario
 event:Crush  # needs a land experimental walking over units; the matrix AIs finish none
 event:FiredBeam  # beam weapons are on units the matrix AIs do not field: a weapons scenario
