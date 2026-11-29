@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-29 15:10 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-29 19:40 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -95,6 +95,8 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-29 19:40, orchestrator session 9857cca8; the owner: "continua"). **Pair 2 of wave 15 is running**: **(M2)** economy priorities (prompt `.claude/prompts/15-M2-sent.md`, CTX-TAG `w15m2-9857-r1`) and **(E2)** nav data for big maps (`15-E2-sent.md`, `w15e2-9857-r1`), both first agents, Opus 5.5, cap 200k, each in its own worktree under `.claude/worktrees/`. A new session without their ids: read each worktree's `.claude/handoff.md` and start a fresh agent there with the same prompt (WORKFLOW "Usage limits"). After both merge: U3 ∥ V13, then A7 ∥ A5.
 
 **ON RESUME** (2026-11-29 15:10, orchestrator session f27341c9; the owner: "finisci con questi due agenti poi per oggi basta", meaning the agents running at 14:40). **Nothing is running; the day is closed.** Pair 1 of wave 15 is merged: **(I9)** at 14:46 (37ab118, 3 agent runs) and **(M4)** at 14:57 (6e5bc3a, 4 agent runs, re-baselined: the reference values above); merge gate on main after both: 14 pass, 0 fail in 3:54; HISTORY reports, LESSONS 2026-11-29 (three entries), fragmentation rows, `righe` (I9 2265, M4 795), ROADMAP2 ✅; worktrees and branches removed; report copies `.claude/prompts/15-I9-report.md` / `15-M4-report.md`; M4's FAF data script kept as `tools/balance/m4_weapon_data.py`, its duel diff as `docs/balance/duels-m4.txt`. Cost: M4 12.3 $ (15.4 $ / 1000 lines), I9 9.8 $ (4.3 $ / 1000 lines), this session about 5 $; the window from 13:56 was not cut. Open follow-ups: I9's in-game synthesis time on an idle machine (one thread 1696 ms on idle, budget 1689 ms: at the edge); track U fills the target priorities M4 left (list in HISTORY "(M4)"); missile `TurnRate` is "verify"; T1 artillery now beats T1 tanks in the duel matrix (full splash + friendly damage off, FA rules; balance is track U / A). **Next, when the owner says so:** pair 2 **M2 ∥ E2** (prompts `15-M2.md`, `15-E2.md`; `<REF>` = the reference values at the top of these NEXT STEPS, now M4's), then U3 ∥ V13 (U3 may start: M4 is merged), then A7 ∥ A5.
 
