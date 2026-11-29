@@ -33,13 +33,22 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
 {
     private readonly SimWorld _w;
     /// <summary>(11a-1) Grid per (layer grid index 0..4, slope class 0..SlopeSlots-1): slot = gi * SlopeSlots + si.</summary>
-    private NavGrid?[] _grids = new NavGrid?[GridSlots];
+    /// <summary>(E2) Grids and graphs are not saved: pure functions of terrain + occupancy, rebuilt by
+    /// <see cref="AfterLoad"/> (null right after a load).</summary>
+    [Persistence.NoSave] private NavGrid?[] _grids = new NavGrid?[GridSlots];
     /// <summary>Graph per (grid slot, requirement): index = slot * GraphStride + req.</summary>
-    private NavGraph?[] _graphs = new NavGraph?[GridSlots * GraphStride];
-    private int[]? _occSnapshot;
+    [Persistence.NoSave] private NavGraph?[] _graphs = new NavGraph?[GridSlots * GraphStride];
+    /// <summary>(E2) Saved: the nav data was built (EnsureGrids ran) and occupancy changes are logged since.</summary>
+    private bool _navBuilt;
+    /// <summary>(E2) Saved: <see cref="NavGrid.Version"/> per grid slot (units compare MoveState.PathNavVersion with
+    /// it), written back onto the grids rebuilt after a load.</summary>
+    private int[]? _gridVersion;
+    [Persistence.NoSave] private bool _navReady;
     /// <summary>Scratch of the occupancy diff (cleared before each use).</summary>
     [Persistence.NoSave] private readonly Dictionary<int, (int x0, int z0, int x1, int z1)> _diffBoxes = new();
     [Persistence.NoSave] private readonly List<int> _diffOrder = new();
+    [Persistence.NoSave] private readonly Dictionary<int, int> _firstOld = new();
+    [Persistence.NoSave] private readonly List<int> _touched = new();
     private int _occVersion;
     /// <summary>Goal-field cache: not saved (a field is a pure function of its graph version + goal region, so the
     /// recomputed cache gives identical results; eviction only affects speed).</summary>
@@ -111,7 +120,42 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     /// blueprint uses) on first use. SEQUENTIAL.</summary>
     public void EnsureGrids()
     {
-        if (_occSnapshot != null) return;
+        if (_navReady) return;
+        _grids ??= new NavGrid?[GridSlots];
+        _graphs ??= new NavGraph?[GridSlots * GraphStride];
+        var occ = _w.Occupancy;
+        // (E2) After a load: build from the cells as the nav data last saw them (the pending log undone), so the
+        // next UpdateNav applies the pending changes exactly as the uninterrupted game does.
+        int[]? current = null;
+        if (_navBuilt && occ.TrackChanges && occ.HasPendingChanges)
+        {
+            current = (int[])occ.Cells.Clone();
+            occ.UndoPendingChanges();
+        }
+        BuildNav();
+        if (current != null) Array.Copy(current, occ.Cells, current.Length);
+        if (_navBuilt && occ.TrackChanges && _gridVersion is { Length: GridSlots })
+        {
+            for (int s = 0; s < GridSlots; s++) if (_grids[s] != null) _grids[s]!.Version = _gridVersion[s];
+        }
+        else
+        {
+            occ.StartTracking();
+            _occVersion = occ.Version;
+        }
+        _navBuilt = true;
+        _navReady = true;
+        SaveGridVersions();
+    }
+
+    private void SaveGridVersions()
+    {
+        if (_gridVersion is not { Length: GridSlots }) _gridVersion = new int[GridSlots];
+        for (int s = 0; s < GridSlots; s++) _gridVersion[s] = _grids[s]?.Version ?? 0;
+    }
+
+    private void BuildNav()
+    {
         var t = _w.Terrain;
         var classes = SlopeClasses;
         var used = SlopeGridsUsed;
@@ -125,8 +169,6 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
         // (E2) Every region graph the game can ask for, now (in parallel, each its own output): none is built
         // mid-game, so no tick pays a whole-map labelling.
         BuildGraphs(NeededGraphs(), setup: true);
-        _occSnapshot = (int[])_w.Occupancy.Cells.Clone();
-        _occVersion = _w.Occupancy.Version;
     }
 
     /// <summary>(E2) The (grid slot, requirement) graphs a game can ask for: for every mobile surface blueprint of a
@@ -262,28 +304,46 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
         var occ = _w.Occupancy;
         if (occ.Version == _occVersion) return;
         _occVersion = occ.Version;
-        int w = occ.Width, h = occ.Height;
-        var snap = _occSnapshot!;
+        int w = occ.Width;
         const int B = NavGraph.S;
         int bx = (w + B - 1) / B;
         var boxes = _diffBoxes;
         var order = _diffOrder;
         boxes.Clear();
         order.Clear();
-        for (int z = 0; z < h; z++)
+        // (E2) The changed cells from the dirty-rectangle log: a cell changed iff its value now differs from its
+        // value before the first logged write since the last update (exactly the cells a full-map diff against a
+        // snapshot finds), so the per-sector boxes and the Version bumps are the same as before E2.
+        var first = _firstOld;
+        var touched = _touched;
+        first.Clear();
+        touched.Clear();
+        var rects = occ.ChangeRects;
+        var olds = occ.ChangeOld;
+        if (rects != null && olds != null)
         {
-            var cur = occ.Cells.AsSpan(z * w, w);
-            var old = snap.AsSpan(z * w, w);
-            if (cur.SequenceEqual(old)) continue;
-            for (int x = 0; x < w; x++)
+            int o = 0;
+            for (int q = 0; q < rects.Count; q += 4)
             {
-                if (cur[x] == old[x]) continue;
-                int b = (z / B) * bx + x / B;
-                if (boxes.TryGetValue(b, out var r)) boxes[b] = (Math.Min(r.x0, x), Math.Min(r.z0, z), Math.Max(r.x1, x), Math.Max(r.z1, z));
-                else { boxes[b] = (x, z, x, z); order.Add(b); }
+                int x0 = rects[q], z0 = rects[q + 1], x1 = rects[q + 2], z1 = rects[q + 3];
+                for (int z = z0; z <= z1; z++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = z * w + x;
+                    if (first.TryAdd(c, olds[o])) touched.Add(c);
+                    o++;
+                }
             }
-            cur.CopyTo(old);
         }
+        foreach (int c in touched)
+        {
+            if (occ.Cells[c] == first[c]) continue;
+            int x = c % w, z = c / w;
+            int b = (z / B) * bx + x / B;
+            if (boxes.TryGetValue(b, out var r)) boxes[b] = (Math.Min(r.x0, x), Math.Min(r.z0, z), Math.Max(r.x1, x), Math.Max(r.z1, z));
+            else { boxes[b] = (x, z, x, z); order.Add(b); }
+        }
+        occ.StartTracking();
         order.Sort();
         foreach (int b in order)
         {
@@ -299,6 +359,7 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
             }
         }
         foreach (var g in _graphs) g?.CommitDirty();
+        SaveGridVersions();
         // Drop goal fields of graphs that changed (results stay deterministic: fields are pure functions of the graph).
         foreach (var kv in _fields)
         {

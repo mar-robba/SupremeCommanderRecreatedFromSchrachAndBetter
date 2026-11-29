@@ -260,7 +260,7 @@ public static class ScaleProbe
             rows.Add(new Row($"nav graph {g?.Layer} slope {g?.MaxSlope:0.##} req {k % stride}", a, sv, ""));
         }
         if (built > 0) rows[^1] = rows[^1] with { Note = $"{built} graphs built of {graphs.Length} slots, largest {graphMax / 1048576.0:F2} MB" };
-        Add("path occupancy snapshot", Field(paths, "_occSnapshot"), false, isSaved: SavedField(paths, "_occSnapshot"));
+        Add("occupancy change log (E2, replaces the snapshot)", w.Occupancy.ChangeOld, false, $"{w.Occupancy.ChangeOld?.Count ?? 0} logged cells");
         Add("goal-field cache", Field(paths, "_fields"), false, $"{paths.CachedGoalFields} fields (cap {paths.MaxGoalFields})", isSaved: SavedField(paths, "_fields"));
         Add("path service rest (per-unit paths, scratch)", paths, true);
         long tAll = 0, tSaved = 0;
