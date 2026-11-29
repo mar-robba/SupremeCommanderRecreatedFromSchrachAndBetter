@@ -3,17 +3,17 @@
 #+STARTUP: showall
 
 Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funziona: [[file:README.org][README.org]].
-Dati fino al 2026-11-29 19:04 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
+Dati fino al 2026-11-29 19:05 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-2.830,4 milioni di token, 1.491,5 $, 86 sessioni e 290 agenti.
-Output: 287 righe esatte, 0 calibrate sul contatore di Claude Code, 126 stimate (testo visibile / 4 × 3,46).
+2.831,5 milioni di token, 1.492,4 $, 87 sessioni e 290 agenti.
+Output: 288 righe esatte, 0 calibrate sul contatore di Claude Code, 126 stimate (testo visibile / 4 × 3,46).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
 | Gameplay SupCom        | 119    | 830,3     | 5.620      | 426,6 | 28,6    | 2026-11-29      |
-| Coordinamento          | 7      | 568,4     | 3.687      | 372,4 | 25,0    | 2026-11-29      |
+| Coordinamento          | 7      | 569,6     | 3.691      | 373,3 | 25,0    | 2026-11-29      |
 | Esperienza client      | 73     | 637,8     | 4.383      | 290,8 | 19,5    | 2026-11-29      |
 | Infrastruttura tecnica | 62     | 442,1     | 3.303      | 208,8 | 14,0    | 2026-11-29      |
 | Avversario IA          | 25     | 260,8     | 1.402      | 118,3 | 7,9     | 2026-10-24      |
@@ -44,7 +44,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 12    | 4      | 20     | 1.053    | 109,9     | 104                | 0,058        | 60,6  | 4,1     | 6.710    | 9,0            | 157                   | 2026-11-17      |
 | Onda 13    | 8      | 25     | 1.728    | 177,5     | 103                | 0,045        | 78,3  | 5,2     | 10.520   | 7,4            | 164                   | 2026-11-18      |
 | Onda 14    | 7      | 23     | 1.632    | 178,4     | 109                | 0,046        | 75,7  | 5,1     | 6.484    | 11,7           | 252                   | 2026-11-28      |
-| Onda 15    | 6      | 16     | 1.297    | 152,4     | 117                | 0,052        | 67,7  | 4,5     | in corso | —              | —                     | 2026-11-29      |
+| Onda 15    | 6      | 16     | 1.310    | 153,6     | 117                | 0,052        | 68,5  | 4,6     | in corso | —              | —                     | 2026-11-29      |
 | Fuori onda | —      | 13     | 4.919    | 755,3     | 154                | 0,098        | 482,2 | 32,3    | —        | —              | —                     | 2026-11-29      |
 
 * Per scopo
@@ -77,8 +77,8 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Salvataggi e replay (4i)                                                                      | 3      | 31,0      | 243        | 17,5 | 1,2     | 4    | 4.473 | 3,9            | 2026-10-14      |
 | Mappe in rete e biomi (8b-3)                                                                  | 5      | 36,4      | 261        | 17,2 | 1,2     | 8    | 1.563 | 11,0           | 2026-11-12      |
 | Coordinamento onda 13                                                                         | 0      | 43,4      | 200        | 16,9 | 1,1     | —    | —     | —              | 2026-11-18      |
+| Coordinamento wave 15                                                                         | 0      | 33,1      | 166        | 16,9 | 1,1     | 15   | —     | —              | 2026-11-29      |
 | Multigiocatore lockstep (5o)                                                                  | 5      | 35,2      | 236        | 16,3 | 1,1     | 5    | 4.522 | 3,6            | 2026-10-16      |
-| Coordinamento wave 15                                                                         | 0      | 31,9      | 161        | 16,0 | 1,1     | 15   | —     | —              | 2026-11-29      |
 | Parti e animazione (V5)                                                                       | 5      | 39,3      | 246        | 16,0 | 1,1     | 15   | 1.029 | 15,5           | 2026-11-28      |
 | Regole dell'economia (M1)                                                                     | 5      | 39,0      | 226        | 15,5 | 1,0     | 14   | 583   | 26,5           | 2026-11-28      |
 | Sandbox (3e)                                                                                  | 5      | 28,2      | 255        | 15,3 | 1,0     | 3    | 4.025 | 3,8            | 2026-10-12      |
@@ -95,7 +95,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Copertura delle meccaniche (A1)                                                               | 3      | 28,7      | 172        | 11,8 | 0,8     | 13   | 1.144 | 10,3           | 2026-11-17      |
 | IA schermaglie (onda 2)                                                                       | 2      | 25,9      | 147        | 11,6 | 0,8     | 2    | 2.646 | 4,4            | 2026-10-11      |
 | Documentazione                                                                                | 0      | 15,2      | 156        | 11,4 | 0,8     | —    | —     | —              | 2026-10-15      |
-| Strumenti desync e prova multi-OS (E12)                                                       | 3      | 26,6      | 189        | 11,2 | 0,8     | 14   | 1.595 | 7,0            | 2026-11-25      |
+| Strumenti desync e prova multi-OS (E12)                                                       | 3      | 26,6      | 189        | 11,2 | 0,7     | 14   | 1.595 | 7,0            | 2026-11-25      |
 | Salvataggi in multiplayer (10a-3)                                                             | 4      | 23,5      | 183        | 11,2 | 0,7     | 10   | 2.141 | 5,2            | 2026-11-13      |
 | Ombre terreno, LOD, minimappa (9b-2)                                                          | 4      | 26,0      | 179        | 11,2 | 0,7     | 9    | 1.082 | 10,3           | 2026-11-12      |
 | Fuzz player e invarianti (A3)                                                                 | 3      | 27,9      | 171        | 11,1 | 0,7     | 13   | 1.290 | 8,6            | 2026-11-18      |
@@ -197,12 +197,13 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-11-18 | 127,3     | 59,1  | 13     |
 | 2026-11-25 | 107,7     | 47,4  | 10     |
 | 2026-11-28 | 175,2     | 70,0  | 15     |
-| 2026-11-29 | 109,9     | 50,0  | 11     |
+| 2026-11-29 | 111,1     | 50,8  | 11     |
 
 * Ultime attività
 | Fine (UTC)       | Tipo     | Scopo                                     | Descrizione                                        | Token (M) | $    | Output |
 |------------------+----------+-------------------------------------------+----------------------------------------------------+-----------+------+--------|
-| 2026-11-29 19:04 | sessione | Coordinamento wave 15                     | continua                                           | 6,9       | 3.46 | esatto |
+| 2026-11-29 19:05 | sessione | Coordinamento wave 15                     | continua                                           | 0,8       | 0.72 | esatto |
+| 2026-11-29 19:04 | sessione | Coordinamento wave 15                     | continua                                           | 7,3       | 3.60 | esatto |
 | 2026-11-29 19:03 | ripresa  | Dati di navigazione per mappe grandi (E2) | [Dati di navigazione per mappe grandi (E2)] module | 7,0       | 2.98 | esatto |
 | 2026-11-29 19:02 | ripresa  | Priorità dell'economia (M2)               | [Priorità dell'economia (M2)] module agent 2       | 7,2       | 3.15 | esatto |
 | 2026-11-29 18:49 | agente   | Priorità dell'economia (M2)               | [Priorità dell'economia (M2)] module agent 1       | 7,7       | 3.57 | esatto |
@@ -221,4 +222,3 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-11-28 22:44 | sessione | Coordinamento wave 14-15 (M3)             | continua                                           | 15,4      | 5.50 | esatto |
 | 2026-11-28 22:29 | ripresa  | Relitti ed esplosioni a catena (M3)       | [Relitti ed esplosioni a catena (M3)] module agent | 9,4       | 3.29 | esatto |
 | 2026-11-28 22:13 | ripresa  | Relitti ed esplosioni a catena (M3)       | [Relitti ed esplosioni a catena (M3)] module agent | 12,2      | 4.28 | esatto |
-| 2026-11-28 22:01 | ripresa  | Relitti ed esplosioni a catena (M3)       | [Relitti ed esplosioni a catena (M3)] module agent | 7,7       | 3.35 | esatto |
