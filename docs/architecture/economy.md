@@ -61,7 +61,40 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
   complete) decides a full recompute (build complete, death, capture, upgrade swap). The per-world state is a pure cache.
 - **Pause** (`SetPausedCommand` → `PauseSystem`, `UnitFlags.Paused`): factories, engineers/ACU (incl. enhancements),
   upgrades, silos, mass fabricators, shields and radar/sonar stop and request nothing; paused units still move and
-  fight. A paused upgrading structure keeps its old production.
+  fight. A paused upgrading structure keeps its old production. A hand pause of a fabricator the policy holds
+  (below) takes it out of the policy's list, so the policy never resumes it.
+- **Priorities** (M2, `Economy/EcoPriority.cs`, `EconState.Priority`, `SetEcoPriorityCommand`): every consumer is
+  High, Normal (= 0, old saves) or Low. Pass 1 sums the requests per army and class (`ClassSums` inside the chunk
+  sums: demand, mass-only / energy-only / both, upkeep-scaled mass production); `Run` serves energy High → Normal →
+  Low, each class `min(1, left / (demand·dt))` of what the classes before it left (one efficiency per class and
+  resource, uniform inside the class), then mass the same way with the income of upkeep producers scaled by their
+  class's energy efficiency; a unit's `Econ[i].Efficiency` = the min over the resources it asked for of its class's
+  values. One class only (every unit Normal, or all High / all Low) = the pre-M2 economy bit for bit
+  (`EcoPriorityTests`). Army values: demand = the sum, efficiency = the worst class that asked. Defaults
+  (`EcoPriorities.DefaultFor`, at `InitUnit`): pure upkeep consumers High (shields, radar / sonar / omni, stealth
+  fields, jammers, cloak: energy upkeep, no build power, not a mex / fabricator), everything else Normal; FAF has no
+  consumer priority (the FA engine scales every consumer alike), so the rule is ours (BAR's builder priority gadget
+  gives Low builders what High ones left: the same idea). Per-class results stay in the scratch
+  (`ClassEffMass/ClassEffEnergy/ClassEnergyDemand`, an empty array after a load = the army values):
+  `EnergyEfficiencyFor`, `MassEfficiencyFor`, `EnergyDemandThrough` (what `StealthSystem.IsPowered` and
+  `ShieldSystem.ArmyCanPower` read, so a High shield stays up in a Low stall). Coverage: `EcoLowThrottled`,
+  `EcoHighProtected`.
+- **Fabricator policy** (M2, `Economy/FabricatorPolicy.cs`, `SetFabricatorPolicyCommand(army, T)`; off by default):
+  per army, sequential, first in `EconomySystem.Run`: when stored energy < T × storage the policy pauses every
+  complete running mass fabricator in unit index order (`UnitFlags.Paused`, the list `Held`), sweeps new ones every
+  `SweepTicks` 10 while off, and resumes only the ones it holds once stored energy ≥ (T + `Band` 0.1) × storage (no
+  flapping at the threshold). State `FabricatorPolicyState` (per world, saved: `Threshold[]`, `Off[]`, `Held`,
+  `HeldArmy`; absent = no policy). T is clamped to 0..`MaxThreshold` 0.9; T = 0 turns it off and resumes. FAF's
+  fabricator toggle is a UI mod (verify), BAR's `game_energy_conversion` switches converters by a storage fraction.
+  Coverage: `FabricatorAutoPaused`, `FabricatorAutoResumed`.
+- **Breakdown in the snapshot** (M2, `Snapshot/SimSnapshot.Economy.cs`, `SnapshotWriter.Economy.cs`):
+  `ArmyView.EconBreakdown` for the viewing army and its allies (every army without fog; null for an enemy): the
+  requests (`EconomySystem.RequestOf`, the ones the next step pays) by `EconCategory` (Factories, Engineers,
+  Upgrades, Shields, Intel, Silos, Fabricators, Other: `SnapshotWriter.CategoryOf`, from the builder mode first,
+  then the blueprint) and by class, the top 5 consumers per resource (`EconConsumerView`: handle, blueprint,
+  request, category, priority; largest first, ties by unit index), each class's last efficiencies and the
+  fabricator policy. One sequential pass over the alive units per snapshot into per-army objects the snapshot
+  keeps (no allocation per tick). `UnitView.EcoPriority` (Normal for an enemy's unit under fog).
 - **Capture** (`Order.CaptureUnit`, `CaptureSystem`, `UnitTransfer`): an engineer/ACU in build range works for
   `BuildTime / BuildRate / 2` seconds paying the target's `BuildCostEnergy` (flow economy, `BuilderMode.Capture`).
   Progress lives on the target (`Builder.CaptureProgress`, several captors add up with a per-tick reservation; reset

@@ -23,6 +23,9 @@ public enum ScenarioVerb : byte
     Select, Order, Stop, Formation, FireState, Submerge, Paused, GiveUnits, GiveResources, Ping, Enqueue, Dequeue,
     Repeat, SelfDestruct, Enhance, Unenhance, Upgrade, CancelUpgrade, WaypointMove, WaypointDelete, Cheats, Leave,
     Return, DebugSpawn,
+    /// <summary>(M2) `priority ARMY high|normal|low [sel=WHAT]` (Value = <see cref="Systems.EcoPriority"/>) and
+    /// `fabpolicy ARMY T` (Mass = threshold, 0 = off).</summary>
+    Priority, FabPolicy,
 }
 
 /// <summary>One parsed body step: a console action, or a scenario verb with its values (fields unused by a verb stay

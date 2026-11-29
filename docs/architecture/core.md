@@ -49,7 +49,8 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   `SimSnapshot.World.cs` (`ProjectileView`, `PropView` with the wreck `Health`, projectiles, props, effects; (M3)
   `CrashView` / `Crashes[0..CrashCount)`: the falling bodies of killed aircraft, by `SnapshotWriter.World.cs`
   `WriteCrashes`, combat.md "Air crash"), `SimSnapshot.Armies.cs`
-  (`ArmyView`, armies, sandbox status), `SimSnapshot.Intel.cs` (fog, blips, ghosts), `SimSnapshot.Strategic.cs`
+  (`ArmyView`, armies, sandbox status), `SimSnapshot.Economy.cs` (M2: `ArmyView.EconBreakdown`, who eats the economy,
+  own army and allies only, [economy.md](economy.md) "Priorities"), `SimSnapshot.Intel.cs` (fog, blips, ghosts), `SimSnapshot.Strategic.cs`
   (shields, silos, launches with their `LaunchView.Kind`; strategic ones global, tactical ones to the launcher's team
   and to whoever sees the site), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs),
   `SimSnapshot.Weapons.cs` (V5: `WeaponView` per weapon in a fixed block of `UnitStore.MaxWeapons` per unit view,

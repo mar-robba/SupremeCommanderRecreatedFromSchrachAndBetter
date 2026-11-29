@@ -5,13 +5,14 @@ command:FactoryEnqueueCommand
 command:IssueOrderCommand
 command:StopCommand
 command:UpgradeCommand
-event:AircraftDocked
 event:AirCrashImpact
+event:AircraftDocked
 event:ArmyDefeated
 event:AssistedBuild
 event:CarrierLaunched
 event:DeathBlast
 event:DotPulse
+event:EcoHighProtected
 event:EmpStun
 event:EnhancementCompleted
 event:FactoryReleased

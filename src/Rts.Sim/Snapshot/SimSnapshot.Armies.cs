@@ -21,6 +21,8 @@ public struct ArmyView
     public int Score;
     public float Mass, MassMax, MassIncome, MassDemand, MassEfficiency;
     public float Energy, EnergyMax, EnergyIncome, EnergyDemand, EnergyEfficiency;
+    /// <summary>(M2) Who eats the economy (SimSnapshot.Economy.cs); null for an enemy of the viewing army.</summary>
+    public EconBreakdown? EconBreakdown;
 }
 
 /// <summary>Per-army state (economy, score, cap) and the sandbox status of the snapshot (SnapshotWriter.Armies.cs).</summary>

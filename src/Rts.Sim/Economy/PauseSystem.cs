@@ -25,7 +25,11 @@ public static class PauseSystem
         foreach (var h in c.Units)
         {
             if (!CommandSystem.Owns(w, c.Army, h) || !CanPause(w.BpOf(h.Index))) continue;
-            if (c.Paused) u.Flags[h.Index] |= UnitFlags.Paused;
+            if (c.Paused)
+            {
+                u.Flags[h.Index] |= UnitFlags.Paused;
+                FabricatorPolicy.Forget(w, h); // (M2) paused by hand: the fabricator policy no longer resumes it
+            }
             else u.Flags[h.Index] &= ~UnitFlags.Paused;
         }
     }

@@ -2,6 +2,7 @@ using System.Numerics;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
+using Rts.Sim.Systems;
 using Rts.Sim.World;
 
 namespace Rts.Sim.Testing;
@@ -74,7 +75,9 @@ public sealed partial class FuzzPlayer
                     _rng.Chance(0.5f) ? 0 : Amount(5, 20), _rng.Chance(0.5f) ? 0 : Amount(10, 500), _rng.Chance(0.5f) ? 0 : Amount(10, 200));
             case 29: return new UpgradeCommand(a, HandlesWhere(w, i => w.BpOf(i).UpgradesToIndex >= 0, 2));
             case 30: return new CancelUpgradeCommand(a, Handles(w, 2));
-            default: return new SetSiloAutoCommand(a, HandlesWhere(w, i => w.BpOf(i).Silo != null), _rng.Chance(0.5f));
+            case 31: return new SetSiloAutoCommand(a, HandlesWhere(w, i => w.BpOf(i).Silo != null), _rng.Chance(0.5f));
+            case 32: return new SetEcoPriorityCommand(a, Handles(w), Enum<EcoPriority>(EcoPriorities.Count)); // (M2)
+            default: return new SetFabricatorPolicyCommand(a, Amount(0, 0.6f)); // (M2)
         }
     }
 

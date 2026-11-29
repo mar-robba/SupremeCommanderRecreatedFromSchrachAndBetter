@@ -10,18 +10,23 @@ command:MapPingCommand  # pings are a player UI action
 command:MoveWaypointCommand  # a player (UI) command; the AI issued none in the matrix
 command:RemoveEnhancementCommand  # a player (UI) command; the AI issued none in the matrix
 command:SelfDestructCommand  # a player (UI) command; the AI issued none in the matrix
+command:SetEcoPriorityCommand  # a player (UI) command (economy priority button); the AI keeps the category defaults
+command:SetFabricatorPolicyCommand  # a player (UI) command (fabricator auto-toggle); the AI switches its fabricators itself (AiEconomy ManageFabs)
 command:SetFireStateCommand  # a player (UI) command; the AI issued none in the matrix
 command:SetOverchargeCommand  # a player (UI) command; the AI issued none in the matrix
-command:SetSubmergedCommand  # a player (UI) command; the AI issued none in the matrix
 command:SetSiloAutoCommand  # a player (UI) command (silo auto-build toggle); the AI issued none in the matrix (SiloAssistTests)
+command:SetSubmergedCommand  # a player (UI) command; the AI issued none in the matrix
 event:AdjacencyFabricatorBonus  # the matrix AIs place no mass storage beside a mass fabricator: silo_assist_nuke
 event:AdjacencyMassUse  # the matrix AIs place no mass extractor / fabricator beside a factory or silo: silo_assist_nuke
-event:DeathWeaponChain  # (M3) needs two volatile structures within one death blast; the matrix AIs lose them apart (0-3 chains per run, too fragile to gate): pgen_chain (DeathWeaponTests)
-event:HullTurnToTarget  # (M4) the only hull-aimed weapon (UEF T2 amphibious tank Riotgun) is never built by the AI matrix: the M4 scenario covers it
 event:CloakActive  # no cloak was active in the matrix: an intel scenario
 event:Crush  # needs a land experimental walking over units; the matrix AIs finish none
+event:DeathWeaponChain  # (M3) needs two volatile structures within one death blast; the matrix AIs lose them apart (0-3 chains per run, too fragile to gate): pgen_chain (DeathWeaponTests)
+event:EcoLowThrottled  # only a player sets Low; the AI keeps the category defaults (scenario eco_priority)
+event:FabricatorAutoPaused  # the fabricator policy is a player setting; the AI switches its fabricators itself (scenario eco_priority)
+event:FabricatorAutoResumed  # the fabricator policy is a player setting; the AI switches its fabricators itself (scenario eco_priority)
 event:FiredBeam  # beam weapons are on units the matrix AIs do not field: a weapons scenario
 event:HitWall  # the matrix AIs build no walls: a wall line under fire
+event:HullTurnToTarget  # (M4) the only hull-aimed weapon (UEF T2 amphibious tank Riotgun) is never built by the AI matrix: the M4 scenario covers it
 event:MissileDetonated  # needs a strategic missile hit: a strategic scenario
 event:MissileIntercepted  # needs a missile against missile defense: a strategic scenario
 event:NovaxShot  # the Novax satellite is a late experimental the matrix AIs never build
