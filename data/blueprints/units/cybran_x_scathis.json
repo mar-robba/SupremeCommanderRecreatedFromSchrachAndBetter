@@ -26,6 +26,8 @@
   "Weapons": [
     {
       "Name": "Proton Artillery",
+      "TargetPriorities": ["Experimental Strategic", "Experimental Artillery", "Tech3 Strategic Structure", "Tech3 Artillery Structure", "Tech3 PowerGenerator", "Experimental Mobile", "Tech3 Structure", "Tech3 Mobile", "Structure"],
+      "DamageFalloff": 0,
       "Range": 750,
       "MinRange": 60,
       "Damage": 1100,

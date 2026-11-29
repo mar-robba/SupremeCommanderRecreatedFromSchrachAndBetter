@@ -41,6 +41,7 @@
   "Weapons": [
     {
       "Name": "Nanodart SAM Launcher",
+      "DamageFalloff": 0,
       "Range": 48,
       "Damage": 45,
       "DamageRadius": 1.2,

@@ -25,6 +25,8 @@
   "Weapons": [
     {
       "Name": "SAM",
+      "TargetPriorities": ["Experimental", "Tech3 Bomber", "Tech3 Gunship", "Transport", "Tech2 Bomber", "Tech2 Gunship", "Tech3 AntiAir", "Tech1 Bomber", "Air"],
+      "FuelTime": 6,
       "Range": 60,
       "Damage": 110,
       "RateOfFire": 1,

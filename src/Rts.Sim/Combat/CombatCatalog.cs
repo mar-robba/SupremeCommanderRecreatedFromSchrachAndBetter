@@ -49,6 +49,22 @@ public readonly struct WeaponInfo
         Kind = kind; HighArc = highArc; ProximityFuse = proximityFuse; AcquireRange = acquireRange;
         Period = period; TurnRate = turnRate; Tolerance = tolerance;
     }
+
+    /// <summary>(M4) Compiled TargetPriorities (Combat/TargetPriorities): per entry the categories a target must have /
+    /// must not have. null = no list (every target rank 0).</summary>
+    public ulong[]? PrioRequire { get; init; }
+    public ulong[]? PrioExclude { get; init; }
+    /// <summary>(M4) Turret arc narrower than all round (Combat/WeaponArcs); ArcMin / ArcMax in radians relative to the hull.</summary>
+    public bool HasArc { get; init; }
+    public float ArcMin { get; init; }
+    public float ArcMax { get; init; }
+    /// <summary>(M4) No turret: the hull turns toward the target (WeaponBlueprint.HullAimed).</summary>
+    public bool HullAimed { get; init; }
+    /// <summary>(M4) Missile steering per tick (cos / sin of TurnRate × Dt; ProjectileSystem.Step).</summary>
+    public float HomingCos { get; init; }
+    public float HomingSin { get; init; }
+    /// <summary>(M4) WeaponBlueprint.FuelTime &gt; 0: the missile runs out of fuel (ProjectileSystem.FuelFallTime).</summary>
+    public bool FuelLimited { get; init; }
 }
 
 /// <summary>Precomputed per-blueprint combat data (immutable, thread-safe).</summary>
@@ -59,6 +75,8 @@ public sealed class UnitCombatInfo
     public LayerMask ThreatMask;
     public bool Armed;
     public bool IsStructure;
+    /// <summary>(M4) The blueprint's categories (UnitCategory bits), matched by other weapons' TargetPriorities.</summary>
+    public ulong Categories;
     /// <summary>Wall section (Combat/Walls): box hits, never auto-targeted.</summary>
     public bool IsWall;
     /// <summary>Indirect-fire units (artillery) prefer armed structures over mobile units.</summary>
@@ -93,6 +111,7 @@ public sealed class CombatCatalog
                 Weapons = new WeaponInfo[nw],
                 Armed = nw > 0,
                 IsStructure = bp.IsStructure,
+                Categories = (ulong)bp.CategoryFlags,
                 IsWall = Walls.IsWall(bp),
                 PrefersStructures = bp.HasAny(UnitCategory.IndirectFire | UnitCategory.Artillery),
                 TargetRadius = bp.Radius,
@@ -118,6 +137,8 @@ public sealed class CombatCatalog
                     float alt = MathF.Max(1f, bp.Movement.Altitude);
                     acquire += bp.Movement.MaxSpeed * MathF.Sqrt(2f * alt / Ballistics.Gravity);
                 }
+                var prio = TargetPriorities.Compile(bp.Id, wb.TargetPriorities); // (M4)
+                float homing = wb.TurnRate > 0 ? wb.TurnRate * DMath.Deg2Rad : Systems.ProjectileSystem.HomingTurnRate; // (M4) rad/s
                 if (kind != WeaponKind.Manual || wb.Damage > 0) info.ThreatMask |= wb.TargetMask; // interceptors threaten no unit
                 info.Weapons[k] = new WeaponInfo(
                     kind,
@@ -126,7 +147,18 @@ public sealed class CombatCatalog
                     acquireRange: acquire,
                     period: wb.RateOfFire > 0 ? 1f / wb.RateOfFire : 1e6f,
                     turnRate: MathF.Max(1f, wb.TurretTurnRate) * DMath.Deg2Rad,
-                    tolerance: MathF.Max(0.1f, wb.FiringTolerance) * DMath.Deg2Rad);
+                    tolerance: MathF.Max(0.1f, wb.FiringTolerance) * DMath.Deg2Rad)
+                {
+                    PrioRequire = prio?.Require,
+                    PrioExclude = prio?.Exclude,
+                    HasArc = wb.YawMax - wb.YawMin < 360f,
+                    ArcMin = Math.Max(-180f, wb.YawMin) * DMath.Deg2Rad,
+                    ArcMax = Math.Min(180f, wb.YawMax) * DMath.Deg2Rad,
+                    HullAimed = wb.HullAimed,
+                    HomingCos = DMath.Cos(homing * SimWorld.Dt),
+                    HomingSin = DMath.Sin(homing * SimWorld.Dt),
+                    FuelLimited = wb.FuelTime > 0 && kind == WeaponKind.Homing,
+                };
             }
             maxR = MathF.Max(maxR, info.HitRadius);
             Units[b] = info;

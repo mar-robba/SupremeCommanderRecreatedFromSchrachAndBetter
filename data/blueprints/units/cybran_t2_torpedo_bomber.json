@@ -33,8 +33,10 @@
   "Weapons": [
     {
       "Name": "Nanite Torpedo Rack",
+      "TargetPriorities": ["Tech2 Naval AntiAir", "Structure Defense AntiAir", "Tech3 Naval Factory", "Mobile Naval AntiNaval -DirectFire", "Tech2 Naval", "Tech3 Naval", "Mobile", "Structure Defense"],
+      "DoT": {"Pulses": 5, "Interval": 0.2},
       "Range": 22,
-      "Damage": 230,
+      "Damage": 46,
       "RateOfFire": 0.2,
       "ProjectilesPerShot": 2,
       "Spread": 1.5,

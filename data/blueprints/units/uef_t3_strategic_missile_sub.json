@@ -47,6 +47,9 @@
     },
     {
       "Name": "Cruise Missile Launcher",
+      "TargetPriorities": ["Tech3 Structure", "Tech2 Structure", "Tech1 Structure", "Naval Mobile"],
+      "FuelTime": 50,
+      "DamageFalloff": 0,
       "Range": 200,
       "MinRange": 15,
       "Damage": 400,
@@ -64,6 +67,9 @@
     },
     {
       "Name": "Cruise Missile Launcher (aft)",
+      "TargetPriorities": ["Tech3 Structure", "Tech2 Structure", "Tech1 Structure", "Naval Mobile"],
+      "FuelTime": 50,
+      "DamageFalloff": 0,
       "Range": 200,
       "MinRange": 15,
       "Damage": 400,

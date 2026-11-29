@@ -29,6 +29,9 @@
   "Weapons": [
     {
       "Name": "Riot Gun",
+      "YawMin": -10,
+      "YawMax": 10,
+      "HullAimed": true,
       "Range": 20,
       "Damage": 9,
       "RateOfFire": 5,

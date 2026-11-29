@@ -65,6 +65,7 @@
     },
     {
       "Name": "Nanodart Launcher",
+      "FuelTime": 7,
       "Range": 30,
       "Damage": 30,
       "RateOfFire": 2,

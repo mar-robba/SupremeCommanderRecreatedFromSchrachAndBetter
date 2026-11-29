@@ -33,6 +33,7 @@
   "Weapons": [
     {
       "Name": "Torpedo Rack",
+      "TargetPriorities": ["Tech2 Naval AntiAir", "Structure Defense AntiAir", "Tech3 Naval Factory", "Mobile Naval AntiNaval -DirectFire", "Tech2 Naval", "Tech3 Naval", "Mobile", "Structure Defense"],
       "Range": 22,
       "Damage": 250,
       "RateOfFire": 0.2,

@@ -25,6 +25,8 @@
   "Weapons": [
     {
       "Name": "Flak",
+      "TargetPriorities": ["Experimental", "Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
+      "DamageFalloff": 0,
       "Range": 32,
       "Damage": 12,
       "RateOfFire": 2,

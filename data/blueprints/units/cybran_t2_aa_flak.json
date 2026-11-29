@@ -25,6 +25,9 @@
   "Weapons": [
     {
       "Name": "Flak Cannon",
+      "TargetPriorities": ["Experimental -Bomber", "Gunship", "Tech2 Bomber", "Tech1 Bomber", "Transport", "Bomber", "Air"],
+      "DamageFriendly": false,
+      "DamageFalloff": 0,
       "Range": 44,
       "Damage": 30,
       "RateOfFire": 2,

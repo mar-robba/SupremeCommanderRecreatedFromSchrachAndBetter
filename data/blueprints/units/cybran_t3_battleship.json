@@ -31,6 +31,9 @@
   "Weapons": [
     {
       "Name": "Proton Cannon Battery",
+      "YawMin": -145,
+      "YawMax": 145,
+      "DamageFalloff": 0,
       "Range": 100,
       "MinRange": 8,
       "Damage": 280,
@@ -48,6 +51,7 @@
     },
     {
       "Name": "Nanodart Launcher",
+      "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "Range": 35,
       "Damage": 14,
       "RateOfFire": 3,
@@ -61,8 +65,10 @@
     },
     {
       "Name": "Nanite Torpedo",
+      "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Mobile", "Structure Defense"],
+      "DoT": {"Pulses": 5, "Interval": 0.1},
       "Range": 40,
-      "Damage": 200,
+      "Damage": 40,
       "RateOfFire": 0.25,
       "MuzzleVelocity": 10,
       "TurretTurnRate": 720,

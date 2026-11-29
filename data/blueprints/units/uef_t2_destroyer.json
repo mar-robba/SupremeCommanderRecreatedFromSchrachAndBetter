@@ -32,6 +32,8 @@
   "Weapons": [
     {
       "Name": "Gauss Cannon",
+      "YawMin": -140,
+      "YawMax": 140,
       "Range": 45,
       "Damage": 100,
       "RateOfFire": 0.6,
@@ -46,6 +48,7 @@
     },
     {
       "Name": "Torpedo Launcher",
+      "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Mobile", "Structure Defense"],
       "Range": 38,
       "Damage": 200,
       "RateOfFire": 0.3,

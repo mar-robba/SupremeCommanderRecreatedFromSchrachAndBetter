@@ -29,6 +29,8 @@
   "Weapons": [
     {
       "Name": "Nanodart Launcher",
+      "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
+      "FuelTime": 4.5,
       "Range": 30,
       "Damage": 10,
       "RateOfFire": 2,

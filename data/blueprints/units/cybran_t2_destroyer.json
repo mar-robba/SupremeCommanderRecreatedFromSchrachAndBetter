@@ -33,6 +33,8 @@
   "Weapons": [
     {
       "Name": "Proton Cannon",
+      "YawMin": -145,
+      "YawMax": 145,
       "Range": 42,
       "Damage": 95,
       "RateOfFire": 0.6,
@@ -47,8 +49,10 @@
     },
     {
       "Name": "Nanite Torpedo",
+      "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Mobile", "Structure Defense"],
+      "DoT": {"Pulses": 5, "Interval": 0.1},
       "Range": 38,
-      "Damage": 190,
+      "Damage": 38,
       "RateOfFire": 0.3,
       "MuzzleVelocity": 10,
       "TurretTurnRate": 720,

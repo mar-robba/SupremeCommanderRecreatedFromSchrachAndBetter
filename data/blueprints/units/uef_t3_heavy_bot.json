@@ -30,6 +30,7 @@
   "Weapons": [
     {
       "Name": "Heavy Gauss Cannon",
+      "DamageFalloff": 0,
       "Range": 30,
       "Damage": 600,
       "RateOfFire": 0.4,

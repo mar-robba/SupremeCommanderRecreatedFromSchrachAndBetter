@@ -31,6 +31,7 @@
   "Weapons": [
     {
       "Name": "Neutron Cluster Bomb",
+      "DamageFalloff": 0,
       "Range": 4,
       "Damage": 110,
       "ProjectilesPerShot": 3,

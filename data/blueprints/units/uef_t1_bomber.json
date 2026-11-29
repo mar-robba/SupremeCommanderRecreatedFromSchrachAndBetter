@@ -31,8 +31,11 @@
   "Weapons": [
     {
       "Name": "Bomb",
+      "TargetPriorities": ["Structure"],
+      "DamageFalloff": 0,
+      "DoT": {"Pulses": 10, "Interval": 0.42},
       "Range": 4,
-      "Damage": 300,
+      "Damage": 30,
       "RateOfFire": 0.25,
       "MuzzleVelocity": 0,
       "TargetLayers": [

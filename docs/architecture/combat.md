@@ -18,9 +18,46 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
 - `CombatState.Of(world)` (attached via ConditionalWeakTable): per-tick cache of each unit's layer and a per-grid-cell
   army bitmask, so scans/collisions skip cells without enemies. `CombatCatalog`: per-blueprint weapon kinds
   (Direct, Homing = "missile", Ballistic, Bomb = ballistic + MuzzleVelocity 0, Beam = MuzzleVelocity 0).
-- Targeting priority: units that can shoot back at the shooter's layer, then other armed units, unarmed mobile,
-  armed structures, other structures; then distance, then index. Attack orders force targets; attack-ground
-  uses `WeaponState.HasGroundTarget`. Aircraft on attack-move/patrol chase their engaged target (OrderSystem).
+- Targeting priority: first the weapon's FA `TargetPriorities` rank (`WeaponBlueprint.TargetPriorities`, ordered
+  entries of space-separated `UnitCategory` names, `-Name` = must not have, `All` = any; `Combat/TargetPriorities.cs`
+  compiles them once into per-entry require / exclude masks in `WeaponInfo.PrioRequire` / `PrioExclude`, matched
+  against `UnitCombatInfo.Categories`; a target matching no entry ranks last; no list = rank 0 for all), then the tier:
+  units that can shoot back at the shooter's layer, then other armed units, unarmed mobile, armed structures, other
+  structures; then distance, then index (key = rank × `TargetPriorities.TierSpan` + tier, also on the engaged
+  re-scan). Attack orders force targets; attack-ground uses `WeaponState.HasGroundTarget`. Aircraft on
+  attack-move/patrol chase their engaged target (OrderSystem).
+- Turret arcs and hull aim (`Combat/WeaponArcs.cs`): `WeaponBlueprint.YawMin` / `YawMax` (degrees relative to the
+  hull, FA TurretYaw ± TurretYawRange; -180..180 = all round) give `WeaponInfo.HasArc`. TargetingSystem acquires and
+  keeps automatic targets only inside the arc (± firing tolerance), WeaponSystem slews the turret in relative angles
+  clamped to the arc (never through the dead zone), so a target outside it is never fired at. `HullAimed` weapons
+  (FA Turreted = false / SlavedToBody) acquire all round and their unit turns instead: `WeaponArcs.SteerHull` is a
+  facing request in `MovementSystem.StepSurface` for a unit without a move goal (idle, attack-move while engaged,
+  Attack order in range), aiming the arc centre at the target of the first hull-aimed weapon that has one.
+- Area damage (`DamageSystem`): factor `1 - AreaDamageEvent.Falloff × d / r` (r = blast radius + target radius);
+  weapons set `Falloff` from `WeaponBlueprint.DamageFalloff` (0 = FA full damage inside the radius, 0.5 = half at
+  the edge), every other site (death weapons, crashes, nukes) keeps the constructor default 0.5.
+  `WeaponBlueprint.DamageFriendly = false` sets `AreaDamageEvent.SparesFriends`: the splash skips the shooter's own and
+  allied armies (coverage `FriendlySplashSpared`).
+- Damage over time (`Combat/DamageOverTime.cs`, FA DoTPulses / DoTTime): `WeaponBlueprint.DoT {Pulses, Interval}`;
+  the hit is the first pulse, `DamageOverTime.Queue` (sequential: ProjectileSystem.Apply, WeaponSystem.Emit) stores
+  the rest as one `DotPulse` in the per-world saved list `DotState.Pending` (a `ConditionalWeakTable`, hit order);
+  `DamageOverTime.Run` (start of DamageSystem.Run) turns due pulses into this tick's area / single-target events in
+  list order. An area pulse hits whatever stands in the circle then; a single-target pulse dies with its target.
+- Missiles (`WeaponKind.Homing`): steer by `WeaponInfo.HomingCos` / `HomingSin` from `WeaponBlueprint.TurnRate`
+  (deg/s; 0 = `ProjectileSystem.HomingTurnRate` 5 rad/s). `FuelTime` > 0 (`WeaponInfo.FuelLimited`): the missile
+  lives FuelTime + `ProjectileSystem.FuelFallTime`; in that last part it stops steering, gets gravity and the flag
+  `ProjectileFlags.OutOfFuel` (coverage `MissileOutOfFuel`) and explodes where it falls.
+- Weapon data (FAF 3810 blueprints, M4): `TargetPriorities` on AA (mobile, structures, ships, flak, SAMs), artillery
+  (structures first), bombers (structures), torpedo bombers, MMLs, cruise missiles and torpedo weapons, mapped to our
+  `UnitCategory` names (FA SUBMERSIBLE = "Mobile Naval AntiNaval -DirectFire", CRUISER = "Tech2 Naval AntiAir",
+  CARRIER = "Tech3 Naval Factory"; ANTISHIELD / SNIPER / NUKE / ANTIMISSILE dropped); land direct fire, PDs,
+  gunships, ship main guns, commanders, fighters and experimental main guns have none yet (= the tier rule).
+  `DamageFalloff` 0 on every weapon with a radius except nukes (0.5); `DamageFriendly` false on T1 artillery, T2
+  flak, TMLs and the Atlantis SAM; arcs on frigates, destroyers, cruisers, battleships and the Megalith cannons; the
+  UEF T2 amphibious tank's Riot Gun is ±10° and `HullAimed`. DoT: the blueprint `Damage` is per pulse (FA total /
+  Pulses), so a DoT weapon's DPS counts `Damage × Pulses` (Scorcher, Janus bomb, Cybran torpedoes). `FuelTime` = FA
+  ProjectileLifetime on the missile weapons; `TurnRate` is not set yet (all missiles 5 rad/s).
+  Scenario `weapon_rules` (hull aim, artillery splash sparing own engineers).
 - Weapons lead moving targets (`MoveState.Velocity`); artillery (IndirectFire) uses the high ballistic arc;
   bombs are released when the free-fall impact point lands on the predicted target position.
 - Projectiles: straight shots hit the first enemy collision sphere on their path, shells/bombs explode on the

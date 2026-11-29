@@ -12,7 +12,7 @@
   "Intel": { "VisionRadius": 28, "SonarRadius": 32 },
   "Weapons": [
     { "Name": "Heavy Pulse Laser", "Range": 28, "Damage": 90, "RateOfFire": 1.5, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 120, "ProjectileVisual": "laser" },
-    { "Name": "Nanite Torpedo", "Range": 26, "Damage": 120, "RateOfFire": 0.25, "MuzzleVelocity": 9, "TurretTurnRate": 720, "FiringTolerance": 45, "TargetLayers": ["Water", "Sub"], "ProjectileVisual": "torpedo" }
+    { "Name": "Nanite Torpedo", "TargetPriorities": ["Mobile", "Structure Defense"], "DoT": {"Pulses": 5, "Interval": 0.1}, "Range": 26, "Damage": 24, "RateOfFire": 0.25, "MuzzleVelocity": 9, "TurretTurnRate": 720, "FiringTolerance": 45, "TargetLayers": ["Water", "Sub"], "ProjectileVisual": "torpedo" }
   ],
   "Visual": { "Shape": "cy_fa_brick", "Size": [1.9, 2.2, 1.6], "Icon": "land_direct" },
   "BuiltBy": ["cybran_t3_land_factory"]

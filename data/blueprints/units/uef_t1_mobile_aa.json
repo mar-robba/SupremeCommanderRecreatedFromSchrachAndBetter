@@ -29,6 +29,7 @@
   "Weapons": [
     {
       "Name": "AA Missile",
+      "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "Range": 30,
       "Damage": 10,
       "RateOfFire": 2,

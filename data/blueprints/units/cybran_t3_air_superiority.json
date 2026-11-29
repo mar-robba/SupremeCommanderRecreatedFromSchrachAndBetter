@@ -32,6 +32,7 @@
   "Weapons": [
     {
       "Name": "Nanodart Missiles",
+      "FuelTime": 3,
       "Range": 30,
       "Damage": 40,
       "RateOfFire": 2.5,

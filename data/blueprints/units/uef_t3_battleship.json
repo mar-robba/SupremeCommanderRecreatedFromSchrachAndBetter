@@ -31,6 +31,9 @@
   "Weapons": [
     {
       "Name": "Gauss Artillery",
+      "YawMin": -140,
+      "YawMax": 140,
+      "DamageFalloff": 0,
       "Range": 110,
       "MinRange": 8,
       "Damage": 300,
@@ -48,6 +51,7 @@
     },
     {
       "Name": "AA Railgun",
+      "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "Range": 35,
       "Damage": 15,
       "RateOfFire": 3,

@@ -14,10 +14,10 @@
   "Movement": { "Layer": "Land", "MaxSpeed": 1.6, "Acceleration": 0.8, "TurnRate": 30 },
   "Intel": { "VisionRadius": 40, "RadarRadius": 70 },
   "Weapons": [
-    { "Name": "Heavy Gauss Cannon (L)", "Range": 70, "Damage": 500, "DamageRadius": 2, "RateOfFire": 0.5, "MuzzleVelocity": 45, "TargetLayers": [ "Land", "Water" ], "TurretTurnRate": 45 },
-    { "Name": "Heavy Gauss Cannon (R)", "Range": 70, "Damage": 500, "DamageRadius": 2, "RateOfFire": 0.5, "MuzzleVelocity": 45, "TargetLayers": [ "Land", "Water" ], "TurretTurnRate": 45 },
+    { "Name": "Heavy Gauss Cannon (L)", "DamageFalloff": 0, "Range": 70, "Damage": 500, "DamageRadius": 2, "RateOfFire": 0.5, "MuzzleVelocity": 45, "TargetLayers": [ "Land", "Water" ], "TurretTurnRate": 45 },
+    { "Name": "Heavy Gauss Cannon (R)", "DamageFalloff": 0, "Range": 70, "Damage": 500, "DamageRadius": 2, "RateOfFire": 0.5, "MuzzleVelocity": 45, "TargetLayers": [ "Land", "Water" ], "TurretTurnRate": 45 },
     { "Name": "Riot Gun", "Range": 32, "Damage": 60, "RateOfFire": 3, "MuzzleVelocity": 40, "TargetLayers": [ "Land", "Water" ], "TurretTurnRate": 120 },
-    { "Name": "Flak Cannon", "Range": 40, "Damage": 40, "DamageRadius": 3, "RateOfFire": 2, "MuzzleVelocity": 50, "TargetLayers": [ "Air" ], "ProjectileVisual": "flak", "TurretTurnRate": 180 }
+    { "Name": "Flak Cannon", "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"], "DamageFalloff": 0, "Range": 40, "Damage": 40, "DamageRadius": 3, "RateOfFire": 2, "MuzzleVelocity": 50, "TargetLayers": [ "Air" ], "ProjectileVisual": "flak", "TurretTurnRate": 180 }
   ],
   "Shield": { "Radius": 13, "HeightScale": 0.7, "MaxHealth": 7000, "RegenRate": 60, "RegenDelay": 2, "RechargeTime": 40 },
   "Experimental": { "CrushRadius": 3.6, "CrushDamage": 5000, "DeathDamage": 2500, "DeathRadius": 10, "DeathDelay": 1.5 },

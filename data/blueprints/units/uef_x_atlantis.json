@@ -14,8 +14,8 @@
   "Experimental": { "DeathDamage": 2000, "DeathRadius": 10, "DeathDelay": 1.5 },
   "Cargo": { "Layer": "Air", "Capacity": 24, "LoadRange": 4, "RepairRate": 0.02, "RefuelRate": 0.2, "KeepDocked": true },
   "Weapons": [
-    { "Name": "SAM Launcher", "Range": 48, "Damage": 45, "DamageRadius": 1.2, "RateOfFire": 1.2, "MuzzleVelocity": 30, "TurretTurnRate": 240, "FiringTolerance": 30, "TargetLayers": ["Air"], "ProjectileVisual": "missile" },
-    { "Name": "Torpedo Launcher", "Range": 40, "Damage": 250, "RateOfFire": 0.3, "MuzzleVelocity": 10, "TurretTurnRate": 720, "FiringTolerance": 60, "TargetLayers": ["Water", "Sub"], "ProjectileVisual": "torpedo" },
+    { "Name": "SAM Launcher", "TargetPriorities": ["Experimental", "Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"], "DamageFriendly": false, "FuelTime": 6, "DamageFalloff": 0, "Range": 48, "Damage": 45, "DamageRadius": 1.2, "RateOfFire": 1.2, "MuzzleVelocity": 30, "TurretTurnRate": 240, "FiringTolerance": 30, "TargetLayers": ["Air"], "ProjectileVisual": "missile" },
+    { "Name": "Torpedo Launcher", "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Structure Defense -AntiAir", "Tech2 Mobile Naval -AntiAir", "AntiNaval", "Mobile"], "Range": 40, "Damage": 250, "RateOfFire": 0.3, "MuzzleVelocity": 10, "TurretTurnRate": 720, "FiringTolerance": 60, "TargetLayers": ["Water", "Sub"], "ProjectileVisual": "torpedo" },
     { "Name": "Anti-Torpedo Flares", "Range": 10, "RateOfFire": 0.6, "Damage": 0, "TargetLayers": ["Water", "Sub"], "ProjectileVisual": "antitorpedo" }
   ],
   "Visual": { "Shape": "atlantis", "Size": [7, 4, 22], "Icon": "experimental" },

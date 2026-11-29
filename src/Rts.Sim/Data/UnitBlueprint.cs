@@ -219,6 +219,39 @@ public sealed class WeaponBlueprint
     public bool FiresSubmerged;
     /// <summary>ACU Overcharge mode of this weapon (Combat/OverchargeSystem). null = none.</summary>
     public OverchargeBlueprint? Overcharge;
+    /// <summary>(M4) FA <c>TargetPriorities</c>: ordered entries, each = space-separated <see cref="UnitCategory"/>
+    /// names a target must all have (<c>-Name</c> = must not have, <c>All</c> = any unit), e.g.
+    /// <c>["Tech3 Bomber", "Bomber", "Air", "All"]</c>. The first entry a target matches is its priority, read before
+    /// the tier rule (Combat/TargetPriorities). Empty = every target has the same priority (the tier rule alone).</summary>
+    public string[] TargetPriorities = [];
+    /// <summary>(M4) Turret arc in degrees relative to the hull heading (FA TurretYaw ± TurretYawRange):
+    /// -180..180 = all round. Targets outside the arc are not acquired unless <see cref="HullAimed"/>.</summary>
+    public float YawMin = -180;
+    public float YawMax = 180;
+    /// <summary>(M4) No turret (FA Turreted = false / SlavedToBody): the unit turns its hull toward the target
+    /// while it has no move goal (MovementSystem facing request, Combat/HullAim).</summary>
+    public bool HullAimed;
+    /// <summary>(M4) Area damage lost at the blast edge (fraction): 0 = FA full damage inside the radius,
+    /// 0.5 = half damage at the edge (the old rule).</summary>
+    public float DamageFalloff = 0.5f;
+    /// <summary>(M4) FA DamageFriendly: false = the splash spares the shooter's own and allied armies.</summary>
+    public bool DamageFriendly = true;
+    /// <summary>(M4) FA DoTPulses / DoTTime: the hit repeats <c>Pulses</c> times (each the full Damage, the first on
+    /// impact) every <c>Interval</c> seconds (Combat/DamageOverTime). null = one hit.</summary>
+    public DotBlueprint? DoT;
+    /// <summary>(M4) Missile turn rate in degrees per second (homing weapons). 0 = the old 5 rad/s.</summary>
+    public float TurnRate;
+    /// <summary>(M4) Missile fuel in seconds: after it the missile stops steering and falls ballistic. 0 = no fuel limit
+    /// (the old lifetime).</summary>
+    public float FuelTime;
+}
+
+/// <summary>(M4) Damage over time of a weapon (FA DoTPulses, DoTTime / DoTPulses).</summary>
+public sealed class DotBlueprint
+{
+    public int Pulses = 1;
+    /// <summary>Seconds between pulses.</summary>
+    public float Interval = 0.5f;
 }
 
 public sealed class VisualBlueprint

@@ -15,6 +15,7 @@ public static class DamageSystem
     public static void Run(SimWorld w)
     {
         var u = w.Units;
+        Combat.DamageOverTime.Run(w); // (M4) due DoT pulses become this tick's events (hit order)
         PropSystem.OnDamage(w); // area damage and nukes ignite / knock over trees (before the events are consumed)
         Strategic.MissileSystem.ApplyDetonations(w); // nuke blasts (ignore shields)
         foreach (var a in w.Events.AreaDamage)
@@ -29,9 +30,10 @@ public static class DamageSystem
                 float r = a.Radius + w.BpOf(j).Radius;
                 float d = DMath.Distance(u.Pos[j], a.Center);
                 if (d > r) continue;
+                if (a.SparesFriends && !w.IsEnemy(a.SourceArmy, u.Army[j])) { Combat.DamageOverTime.Spared(w); continue; } // (M4) DamageFriendly = false
                 if (Strategic.ShieldSystem.ProtectsFromArea(w, a.SourceArmy, a.Center, j)) continue; // blast outside an enemy dome
-                // Linear falloff to 50% at the edge.
-                float f = 1f - 0.5f * (d / MathF.Max(r, 0.01f));
+                // (M4) Linear falloff: Falloff lost at the edge (0 = FA full damage, 0.5 = the old rule).
+                float f = 1f - a.Falloff * (d / MathF.Max(r, 0.01f));
                 Apply(w, j, a.Overcharge ? Combat.OverchargeSystem.Scale(w, j, a, a.Amount * f) : a.Amount * f, a.Source);
             }
         }

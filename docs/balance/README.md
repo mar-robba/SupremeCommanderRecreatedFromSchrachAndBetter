@@ -25,8 +25,8 @@ versions: a new baseline = fetch it, rerun `extract.py`, rename the CSV, update 
 DPS is an estimate with the same rules for every unit (`extract.py` `dps()`): damage per shot (× DoT pulses, + initial
 damage; nukes: both rings) × shots per cycle (muzzle salvo × racks firing together; beam pulses) / cycle (1 / rate of
 fire on the 0.1 s tick + rack salvo charge and reload; continuous beams: one pulse per 0.1 s + collision delay). Death,
-teleport, anti-missile, dummy, Overcharge and enhancement weapons are left out. Ours: Σ Damage × ProjectilesPerShot ×
-RateOfFire over the weapons with damage. FAF salvos, racks and beams make the DPS column the roughest one.
+teleport, anti-missile, dummy, Overcharge and enhancement weapons are left out. Ours: Σ Damage × DoT Pulses (M4: our `Damage` is
+per pulse) × ProjectilesPerShot × RateOfFire over the weapons with damage. FAF salvos, racks and beams make the DPS column the roughest one.
 
 ## Commands
 - `python3 -I tools/balance/fidelity.py` — every unit (mass, health, max range, DPS, speed: ours / FAF and drift %),

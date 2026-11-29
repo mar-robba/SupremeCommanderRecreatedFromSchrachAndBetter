@@ -20,6 +20,8 @@ public enum ProjectileFlags : byte
     Torpedo = 16,
     /// <summary>ACU Overcharge shot (Combat/OverchargeSystem): bigger visual, structure/commander damage rule.</summary>
     Overcharge = 32,
+    /// <summary>(M4) A missile whose fuel ran out (WeaponBlueprint.FuelTime): no longer homing, falls under gravity.</summary>
+    OutOfFuel = 64,
 }
 
 /// <summary>SoA storage for projectiles in flight. Spawn/free only in sequential phases.</summary>

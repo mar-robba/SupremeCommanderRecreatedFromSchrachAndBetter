@@ -25,7 +25,7 @@ public sealed class BalanceSheetTests
         public double Hp => Bp.MaxHealth;
         public double Speed => Bp.Movement.MaxSpeed;
         public double Range => Bp.Weapons.Where(w => w.Damage > 0).Select(w => (double)w.Range).DefaultIfEmpty(0).Max();
-        public double Dps => Bp.Weapons.Where(w => w.Damage > 0).Sum(w => (double)w.Damage * w.ProjectilesPerShot * w.RateOfFire);
+        public double Dps => Bp.Weapons.Where(w => w.Damage > 0).Sum(w => (double)w.Damage * w.ProjectilesPerShot * w.RateOfFire * (w.DoT?.Pulses ?? 1)); // (M4) a DoT hit repeats Pulses times
         public string Layer => Bp.IsStructure ? "Structure" : Bp.Movement.Layer.ToString();
     }
 
