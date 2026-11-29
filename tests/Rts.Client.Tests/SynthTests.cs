@@ -17,7 +17,7 @@ public class SynthTests
         Assert.True(b.Length > Synth.SampleRate / 50, $"{id}: too short ({b.Length} samples)");
         Assert.True(b.Length <= Synth.SampleRate * 4, $"{id}: too long ({b.Length / (float)Synth.SampleRate:F2} s)");
         Assert.All(b, x => Assert.True(float.IsFinite(x)));
-        Assert.InRange(Synth.Peak(b), 0.89f, 0.9001f);
+        Assert.InRange(Synth.Peak(b), SoundBank.NormalizePeak - 0.01f, SoundBank.NormalizePeak + 0.0001f);
         // Starts and ends silently (no clicks), and carries real signal.
         Assert.True(MathF.Abs(b[0]) < 0.05f && MathF.Abs(b[^1]) < 0.05f, $"{id}: clicks at the edges");
         double rms = Math.Sqrt(b.Average(x => (double)x * x));

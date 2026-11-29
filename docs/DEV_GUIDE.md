@@ -264,6 +264,8 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 
 ## Visual checks
 
+- Sound (I9): judge by instruments first: `--audio-dump DIR` (CLAUDE.md "Audio checks") prints every buffer's
+  metrics and rule result and writes one spectrogram sheet PNG; the rules are `SoundBankTests` / `AudioMotionTests`.
 - Command: CLAUDE.md "Visual check". Use `--size 960x540` to save context. Every screenshot you Read costs context,
   so take a few good ones (an agent's whole run: at most ~6).
 - Test scenes put things where the camera can see them: `--scene strategic[:shields|:tml|:nuke]`, `--scene naval`,

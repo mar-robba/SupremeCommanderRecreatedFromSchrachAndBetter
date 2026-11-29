@@ -24,6 +24,8 @@ public sealed class AudioSettings
     /// <summary>(11b-1) Voice announcer on/off and its volume (VoiceAnnouncer; saved in AppSettings).</summary>
     public bool VoiceOn = true;
     public float Voice = 0.9f;
+    /// <summary>(I9) Unit responses: selection / order chirps (UnitAcks; saved in AppSettings, default on).</summary>
+    public bool UnitResponses = true;
 
     /// <summary>Parses one audio CLI option (--nosound, --sound, --volume F, --sfx-volume F, --music-volume F,
     /// --nomusic). Returns false if the argument is not an audio option.</summary>
@@ -66,6 +68,7 @@ public sealed partial class GameAudio : IDisposable
     private readonly AmbientSynth _ambient;
     private readonly SoundId[][] _fire;
     private readonly string[][] _visual;
+    private readonly SoundStyle[] _style; // (I9) per blueprint: its faction's SoundStyle
     private readonly float[][] _damageGain;
     private readonly Random _rand = new();
 
@@ -109,10 +112,12 @@ public sealed partial class GameAudio : IDisposable
         _fire = new SoundId[db.Count][];
         _visual = new string[db.Count][];
         _damageGain = new float[db.Count][];
+        _style = new SoundStyle[db.Count];
         for (int b = 0; b < db.Count; b++)
         {
             var ws = db[b].Weapons;
-            _fire[b] = ws.Select(FireSound).ToArray();
+            var style = _style[b] = SoundRecipes.StyleOf(db[b].Faction);
+            _fire[b] = ws.Select(w => SoundRecipes.Fire(style, w)).ToArray();
             _visual[b] = ws.Select(w => w.ProjectileVisual).ToArray();
             _damageGain[b] = ws.Select(w => Math.Clamp(0.75f + MathF.Sqrt(MathF.Max(0, w.Damage)) / 25f, 0.75f, 1.15f)).ToArray();
         }
@@ -140,6 +145,8 @@ public sealed partial class GameAudio : IDisposable
         _startFade = MathF.Min(1f, _startFade + dt / 2.5f);
 
         var cur = interp.Current;
+        UpdateAcks(dt, cur, ui.confirm); // (I9) GameAudio.Acks.cs
+        foreach (var x in UiSounds.DrainExtra()) PlayUi(x); // (I9) chat / joined / left
         bool paused = _ctx.Runner.Paused;
         int combat = 0;
         foreach (var e in interp.NewEffects) combat += HandleEffect(e);
@@ -161,11 +168,15 @@ public sealed partial class GameAudio : IDisposable
         Flush();
 
         UpdateLoops(cur, paused);
+        Rendering.FrameProfiler.Sub("input+audio");
+        UpdateMotion(dt, interp, paused); // (I9) GameAudio.Motion.cs
+        Rendering.FrameProfiler.Sub("audio:motion");
         float zoomOut = SmoothStep(40f, 420f, _ctx.Camera.Distance);
         _ambient.WindGain = Settings.Ambient * (0.12f + 0.3f * zoomOut) * _startFade;
         _ambient.MusicGain = Settings.MusicOn ? Settings.Music * _sys.MusicFade : 0f;
         _ambient.Tension = Math.Clamp(_combatRate / 25f, 0f, 1f);
         _engine.PumpStream(_ambient);
+        Rendering.FrameProfiler.Sub("audio:stream");
     }
 
     private void HandleKeys(int selectedCount, bool inputBlocked)
@@ -208,10 +219,10 @@ public sealed partial class GameAudio : IDisposable
                 return At(id, e.Pos, _damageGain[e.BlueprintIndex][e.WeaponIndex]) ? 1 : 0;
             }
             case EffectKind.Impact:
-                return At(vis == "laser" ? SoundId.ImpactLaser : SoundId.Impact, e.Pos, 1f) ? 1 : 0;
+                return At(SoundRecipes.Impact(StyleOf(e), vis, Target(e.Pos)), e.Pos, 1f) ? 1 : 0;
             case EffectKind.Explosion:
             {
-                var id = vis switch { "flak" => SoundId.FlakBurst, "bomb" => SoundId.ExplosionLarge, _ => e.Size >= 2.5f ? SoundId.ExplosionLarge : SoundId.ExplosionSmall };
+                var id = SoundRecipes.Explosion(StyleOf(e), vis, e.Size, Target(e.Pos));
                 float pitch = id == SoundId.ExplosionSmall ? Math.Clamp(1.25f - e.Size * 0.15f, 0.8f, 1.2f) : 1f;
                 return At(id, e.Pos, 1f, pitch) ? 1 : 0;
             }
@@ -341,6 +352,15 @@ public sealed partial class GameAudio : IDisposable
     }
 
     /// <summary>Ground-distance attenuation around the camera focus, zoom ducking and stereo pan.</summary>
+    private SoundStyle StyleOf(in EffectEvent e) => (uint)e.BlueprintIndex < (uint)_style.Length ? _style[e.BlueprintIndex] : SoundStyle.Classic;
+
+    /// <summary>(I9) What a hit at <paramref name="p"/> struck (unit above the surface, water, ground).</summary>
+    private ImpactTarget Target(Vector3 p)
+    {
+        var t = _ctx.Terrain;
+        return SoundRecipes.TargetOf(p.Y, t.GetHeight(p.X, p.Z), t.WaterLevel);
+    }
+
     private bool Spatial(Vector3 pos, float range, out float gain, out float pan)
     {
         var cam = _ctx.Camera;
@@ -436,6 +456,7 @@ public sealed partial class GameAudio : IDisposable
         if (_engine.Ready) Console.WriteLine($"Audio: {PlayedCount} one-shots played");
         // Shared system: silence this game's hums (the menus keep the stream going with music only).
         _ambient.ReclaimGain = _ambient.BuildGain = 0;
+        _ambient.Loops?.Silence(); // (I9)
         _sys.Voice.Reset(); // (11b-1) no announcements of the old game in the menus or the next game
         if (_ownsSystem) _sys.Dispose();
     }

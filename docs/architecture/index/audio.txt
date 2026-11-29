@@ -2,23 +2,34 @@
 # Area audio: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
 src/Rts.Client/Audio/AmbientSynth.cs: AmbientSynth -- Real-time generator for the continuous layers (pure C#, rendered in blocks into a raylib AudioStream):
+src/Rts.Client/Audio/AudioDump.cs: AudioDump -- --audio-dump DIR [--audio-only id,id] (no window, no device):
 src/Rts.Client/Audio/AudioEngine.cs: AudioEngine -- Thin raylib audio layer:
+src/Rts.Client/Audio/AudioMetrics.cs: AudioStats, AudioMetrics -- Measured properties of one mono buffer (AudioMetrics.Measure).
 src/Rts.Client/Audio/AudioSystem.cs: AudioSystem -- App-wide audio:
+src/Rts.Client/Audio/GameAudio.Acks.cs: GameAudio -- (I9) Unit responses (UnitAcks):
 src/Rts.Client/Audio/GameAudio.Alerts.cs: GameAudio -- (7b) Notification sounds + toasts raised by AlertMonitor and the map pings.
 src/Rts.Client/Audio/GameAudio.Commander.cs: GameAudio -- Commander sounds:
 src/Rts.Client/Audio/GameAudio.Death.cs: GameAudio -- (9b) Plays the sounds the client-side death sequences and the ACU warp-in queue in UnitFxSounds (Rendering.DeathAnimator);
 src/Rts.Client/Audio/GameAudio.Experimental.cs: GameAudio -- Experimental-scale sounds:
+src/Rts.Client/Audio/GameAudio.Motion.cs: GameAudio -- (I9) Motion loops (MotionSounds):
 src/Rts.Client/Audio/GameAudio.Strategic.cs: GameAudio -- Strategic sounds:
 src/Rts.Client/Audio/GameAudio.Voice.cs: GameAudio -- (11b-1) The game events that the voice announcer speaks (VoiceAnnouncer, lines in data/audio/voice/lines.json).
 src/Rts.Client/Audio/GameAudio.cs: AudioSettings, GameAudio -- Volume settings and audio command-line options.
+src/Rts.Client/Audio/LoopMixer.cs: LoopCandidate, LoopSelector, LoopMixer -- (I9) One unit that could play a motion loop this frame:
+src/Rts.Client/Audio/MotionSounds.cs: LoopKind{None Aircraft Footsteps Hover Wake}, MotionSounds -- (I9) Motion loop of a unit:
+src/Rts.Client/Audio/SoundBank.Acks.cs: SoundBank -- (I9) Unit acknowledgement chirps (style × AckClass, UnitAcks) and the multiplayer interface sounds (chat line, player joined, player left).
 src/Rts.Client/Audio/SoundBank.Alerts.cs: SoundBank -- (7b) Notification sounds:
 src/Rts.Client/Audio/SoundBank.Commander.cs: SoundBank -- Commander sound recipes:
 src/Rts.Client/Audio/SoundBank.Death.cs: SoundBank -- (9b) Death sequence and ACU warp-in recipes (Rendering.DeathAnimator):
 src/Rts.Client/Audio/SoundBank.Experimental.cs: SoundBank -- Experimental-scale sound recipes:
+src/Rts.Client/Audio/SoundBank.Faction.cs: SoundBank -- (I9) Faction weapon voices and impacts by target.
 src/Rts.Client/Audio/SoundBank.Strategic.cs: SoundBank -- Strategic sound recipes:
-src/Rts.Client/Audio/SoundBank.cs: SoundId{GunLight Cannon CannonHeavy Artillery MissileLaunch FlakFire Laser BombWhistle Impact ImpactLaser FlakBurst ExplosionSmall ExplosionLarge UnitDeath AirDeath BuildingCollapse BuildStart BuildComplete UnitReady ReclaimDone UiClick UiConfirm UiError WarnMass WarnEnergy UnderAttack CommanderAlert ShieldHit ShieldDown ShieldUp TacticalLaunch NukeLaunch NukeExplosion Intercept StrategicAlert ExperimentalAlert SuperHeavyFire ExplosionHuge OverchargeFire OverchargeHit CommanderBlast TeleportCharge TeleportOut TeleportIn AlertPing AlertNotice AlertStructureLost AircraftFall AircraftCrash ShipSink StructureCrumble WarpIn}, SoundInfo, SoundBank -- Every procedurally generated one-shot sound.
+src/Rts.Client/Audio/SoundBank.cs: SoundId{GunLight Cannon CannonHeavy Artillery MissileLaunch FlakFire Laser BombWhistle Impact ImpactLaser FlakBurst ExplosionSmall ExplosionLarge UnitDeath AirDeath BuildingCollapse BuildStart BuildComplete UnitReady ReclaimDone UiClick UiConfirm UiError WarnMass WarnEnergy UnderAttack CommanderAlert ShieldHit ShieldDown ShieldUp TacticalLaunch NukeLaunch NukeExplosion Intercept StrategicAlert ExperimentalAlert SuperHeavyFire ExplosionHuge OverchargeFire OverchargeHit CommanderBlast TeleportCharge TeleportOut TeleportIn AlertPing AlertNotice AlertStructureLost AircraftFall AircraftCrash ShipSink StructureCrumble WarpIn GaussCannon GaussHeavy Railgun UefMissile UefFlak UefArtillery UefTorpedo PulseLaser ElectronBolter HeavyLaser EmpCannon ProtonCannon ProtonArtillery Nanodart ElectronFlak CybranTorpedo ImpactMetal ImpactWater SplashLarge AckIndustrialLand AckIndustrialAir AckIndustrialNaval AckIndustrialEngineer AckIndustrialCommander AckIndustrialExperimental AckElectronicLand AckElectronicAir AckElectronicNaval AckElectronicEngineer AckElectronicCommander AckElectronicExperimental UiChat UiPlayerJoined UiPlayerLeft}, SoundInfo, SoundBank -- Every procedurally generated one-shot sound.
+src/Rts.Client/Audio/SoundChecks.cs: SoundClass{WeaponFire WeaponHeavy Impact ExplosionSmall ExplosionLarge ExplosionHuge Build Ui Alert Fx Ack}, SoundWindow, SoundChecks -- Mixing class of a sound:
+src/Rts.Client/Audio/SoundRecipes.cs: SoundStyle{Classic Industrial Electronic}, ImpactTarget{Ground Unit Water}, SoundRecipes -- (I9) Sound family of a faction:
 src/Rts.Client/Audio/Synth.cs: SynthRng, Svf, OnePole, Synth -- Small xorshift RNG for sound synthesis (client-side, deterministic per seed so tests are stable).
 src/Rts.Client/Audio/UiSounds.cs: UiSounds -- Fire-and-forget UI sound requests from widgets and input code (main thread).
+src/Rts.Client/Audio/UnitAcks.cs: AckClass{Land Air Naval Engineer Commander Experimental}, UnitAcks, AckLimiter -- (I9) Acknowledgement class of a unit (its chirp family);
 src/Rts.Client/Audio/UnitFxSounds.cs: UnitFxSounds -- (9b) Positional sound requests raised by client-side sequences that have no sim event of their own (aircraft crash, ship sinking, structure collapse, ACU warp-in:
 src/Rts.Client/Audio/VoiceAnnouncer.cs: VoiceAnnouncer -- (11b-1) The voice announcer:
 src/Rts.Client/Audio/VoiceLines.cs: VoiceLine, VoiceIds, VoiceLineTable -- One spoken line of data/audio/voice/lines.json (the generator tools/voice/generate.py reads the same file).

@@ -142,10 +142,10 @@ public sealed partial class NetInGameScreen : IScreen
                 case ChatEvent c:
                     _feed.Add((c.Line, Raylib.GetTime()));
                     if (_feed.Count > 50) _feed.RemoveAt(0);
-                    if (c.Line.PlayerId != _net.PlayerId) UiSounds.Click(); // (10a-2) chat sound
+                    if (c.Line.PlayerId != _net.PlayerId) UiSounds.Chat(); // (10a-2, I9) chat sound
                     break;
                 case PlayerDroppedEvent:
-                    UiSounds.Error(); // (10a-2) player left sound
+                    UiSounds.Left(); // (10a-2, I9) player left sound
                     break; // the host (or this peer, offline) posts a system chat line
                 case DesyncEvent d:
                     // The game goes on, but the peers no longer agree: dump the replay so far for the bug report.
