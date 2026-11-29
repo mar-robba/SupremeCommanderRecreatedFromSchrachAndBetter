@@ -181,12 +181,13 @@ public static class Synth
     }
 
     /// <summary>Sparse random clicks (crackling fire / debris), each a tiny filtered impulse.</summary>
-    public static void Crackle(float[] buf, ref SynthRng rng, float start, float length, float perSecond, float amp, float decay)
+    public static void Crackle(float[] buf, ref SynthRng rng, float start, float length, float perSecond, float amp, float decay,
+                               float center = 3200f)
     {
         int i0 = Index(start);
         int n = Index(length);
         var f = new Svf();
-        f.Set(3200f, 1.2f);
+        f.Set(center, 1.2f);
         float level = 0;
         for (int k = 0; k < n && i0 + k < buf.Length; k++)
         {
@@ -270,6 +271,16 @@ public static class Synth
         var h = new OnePole();
         float a = OnePole.Coef(15f);
         for (int i = 0; i < buf.Length; i++) buf[i] = h.Hp(buf[i], a);
+    }
+
+    /// <summary>(I9) Exponential release over the last <paramref name="seconds"/> (1 → -60 dB at the last sample): a
+    /// recipe whose layer is cut while still loud ends without a click and the last 50 ms are quiet (tail rule).</summary>
+    public static void Release(float[] buf, float seconds)
+    {
+        int n = Math.Min(buf.Length, Math.Max(1, Index(seconds)));
+        int i0 = buf.Length - n;
+        float k = -6.9f / n;
+        for (int i = 0; i < n; i++) buf[i0 + i] *= MathF.Exp(k * i);
     }
 
     /// <summary>Short fade-in/out so sounds never start or end with a click.</summary>

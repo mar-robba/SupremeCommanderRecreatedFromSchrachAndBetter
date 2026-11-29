@@ -89,9 +89,9 @@ public static partial class SoundBank
         SoundId.FlakFire => new(0.38f, 5, 1.1f, 3),
         SoundId.Laser => new(0.3f, 6, 0.9f, 3),
         SoundId.BombWhistle => new(0.32f, 3, 1.2f, 2),
-        SoundId.Impact => new(0.22f, 6, 0.7f, 4),
-        SoundId.ImpactLaser => new(0.2f, 4, 0.7f, 2),
-        SoundId.FlakBurst => new(0.3f, 5, 1.2f, 3),
+        SoundId.Impact => new(0.35f, 6, 0.7f, 4), // (I9) 0.22 read 10 dB under the guns
+        SoundId.ImpactLaser => new(0.26f, 4, 0.7f, 2),
+        SoundId.FlakBurst => new(0.36f, 5, 1.2f, 3),
         SoundId.ExplosionSmall => new(0.5f, 6, 1.2f, 3),
         SoundId.ExplosionLarge => new(0.7f, 4, 1.6f, 2),
         SoundId.UnitDeath => new(0.62f, 6, 1.3f, 3),
@@ -175,10 +175,21 @@ public static partial class SoundBank
             SoundId.StrategicAlert => StrategicAlert(),
             _ => GenerateExperimental(id, ref rng), // SoundBank.Experimental.cs
         };
+        return Finish(b);
+    }
+
+    /// <summary>Peak after <see cref="Finish"/>: -1.1 dBFS (the tests require ≤ -1 dBFS).</summary>
+    public const float NormalizePeak = 0.88f;
+
+    /// <summary>Post-processing of every recipe: DC removed, silent tail trimmed, (I9) an exponential release over the
+    /// last quarter (10-150 ms) so nothing ends cut off, edge fades, peak normalized to <see cref="NormalizePeak"/>.</summary>
+    public static float[] Finish(float[] b)
+    {
         Synth.RemoveDc(b);
         b = Synth.TrimTail(b);
-        Synth.FadeEdges(b);
-        Synth.Normalize(b, 0.9f);
+        Synth.Release(b, Math.Clamp(b.Length / (float)Synth.SampleRate * 0.25f, 0.01f, 0.15f));
+        Synth.FadeEdges(b, fadeOut: 0.004f);
+        Synth.Normalize(b, NormalizePeak);
         return b;
     }
 
@@ -201,7 +212,7 @@ public static partial class SoundBank
         Synth.Noise(b, ref r, 0, 0.0005f, 0.008f, 1.0f, 12000, 5000, 0.01f, hp: 1500);
         Synth.Noise(b, ref r, 0.001f, 0.002f, 0.085f, 0.8f, 3800, 700, 0.06f);
         Synth.Thump(b, 0, r.Range(150, 170), 48, 0.03f, 0.002f, 0.11f, 1.1f);
-        Synth.Sweep(b, 0, 0.12f, r.Range(2600, 3000), 1500, 0.04f, t => Synth.AD(t, 0.001f, 0.035f), 0.12f);
+        Synth.Sweep(b, 0, 0.12f, r.Range(2600, 3000), 1500, 0.04f, t => Synth.AD(t, 0.001f, 0.035f), 0.2f); // (I9) 0.12: brighter than the explosions
         Synth.Rumble(b, ref r, 0.01f, 0.01f, 0.15f, 0.5f, 400);
         Synth.Saturate(b, 1.8f);
         return b;
@@ -305,7 +316,7 @@ public static partial class SoundBank
         Synth.Thump(b, 0, 95f / MathF.Sqrt(scale), 24, 0.06f * scale, 0.003f, 0.16f * scale, 1.3f);
         Synth.Noise(b, ref r, 0.002f, 0.006f, 0.18f * scale, 1f, 2400f / scale, 220, 0.18f * scale);
         Synth.Rumble(b, ref r, 0.02f, 0.04f, 0.35f * scale, 0.9f, 160);
-        Synth.Crackle(b, ref r, 0.05f, 0.6f * scale, 70, 0.35f, 0.25f * scale);
+        Synth.Crackle(b, ref r, 0.05f, 0.6f * scale, 70, 0.35f, 0.25f * scale, center: 1500f); // (I9) darker than the cannons
         Synth.Saturate(b, 2.2f);
         return b;
     }
