@@ -34,6 +34,7 @@ public class AppSettingsTests
         RangeRings = false, // (10b-2)
         PostFxQuality = 1, RenderScale = 0.75f, // (V1)
         VoiceOn = false, VoiceVolume = 0.4f, // (11b-1)
+        UnitResponses = false, // (I9)
         HudLayout = 2, HudCentreBand = true, HudHide = 5, TeamPalette = 1, // (I5)
     };
 

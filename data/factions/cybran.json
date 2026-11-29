@@ -4,6 +4,8 @@
   "Name": "Cybran",
   "Commander": "cybran_commander",
   "Color": "#B42A22",
+  // (I9) Sound family of the faction (client only, Audio/SoundRecipes.cs): industrial | electronic | classic (= missing).
+  "SoundStyle": "electronic",
   // (I5) Interface skin (client only, UI/UiSkin.cs; fields: data/factions/uef.json): red on black, angular.
   "Skin": { "Panel": "#120A0CEB", "PanelLight": "#26121AF0", "Border": "#6E2A2C", "Edge": "#D8453A", "Accent": "#FF7058",
             "Glow": "#C0605A", "Button": "#43202A", "Primary": "#8A2A24", "Style": "angular", "Notch": 11 },

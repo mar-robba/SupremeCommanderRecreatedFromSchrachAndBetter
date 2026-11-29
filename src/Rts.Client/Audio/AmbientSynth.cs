@@ -20,6 +20,9 @@ public sealed class AmbientSynth
     public float WindGain, MusicGain, ReclaimGain, ReclaimPan, BuildGain, BuildPan;
     /// <summary>0..1 battle intensity: brightens the pad and adds bells.</summary>
     public float Tension;
+    /// <summary>(I9) Motion loop voices (aircraft, footsteps, hover, wakes) mixed into this stream; null until the loop
+    /// buffers are synthesized.</summary>
+    public LoopMixer? Loops;
 
     // Smoothed values.
     private float _wind, _music, _recl, _reclPan, _build, _buildPan, _tension;
@@ -39,6 +42,7 @@ public sealed class AmbientSynth
     public void Render(Span<float> stereo, int frames)
     {
         float sm = 1f - MathF.Exp(-Dt / 0.06f); // ~60 ms parameter smoothing
+        var loops = Loops?.Render(frames); // (I9) LoopMixer
         for (int k = 0; k < frames; k++)
         {
             _wind += sm * (WindGain - _wind);
@@ -54,6 +58,7 @@ public sealed class AmbientSynth
             if (_music > 1e-4f) Music(ref l, ref r, _music);
             if (_recl > 1e-4f) ReclaimHum(ref l, ref r, _recl, _reclPan);
             if (_build > 1e-4f) BuildHum(ref l, ref r, _build, _buildPan);
+            if (loops != null) { l += loops[2 * k]; r += loops[2 * k + 1]; }
 
             if (!float.IsFinite(l) || !float.IsFinite(r)) { l = r = 0; ResetFilters(); }
             stereo[2 * k] = SoftClip(l);

@@ -118,6 +118,7 @@ public sealed partial class GameSession : IDisposable
         _shields = new ShieldRenderer(Ctx);
         UiSounds.Drain(); // drop clicks queued by the menus
         _audio = audio != null ? new GameAudio(Ctx, audio) : new GameAudio(Ctx, opt.Audio, automated: opt.ScreenshotPath != null);
+        _audio.Selection = _selection.Selected; // (I9) unit responses
         _expAlert = new ExperimentalAlert(Ctx, _audio.PlayExperimentalAlert);
         _alerts = new AlertMonitor(Ctx.Db, _selection.Alerts);
         _unitR.Fx = _props.DeathFx = _fx.Deaths; // (9b) death sequences + ACU warp-in: Rendering/DeathAnimator.cs

@@ -12,7 +12,7 @@ public static partial class SoundBank
         SoundId.ShipSink => new(0.7f, 2, 2f, 1),
         SoundId.StructureCrumble => new(0.75f, 3, 2f, 2),
         SoundId.WarpIn => new(0.9f, 2, 3f, 1),
-        _ => new(0.4f, 2, 1f, 1),
+        _ => FactionInfo(id), // SoundBank.Faction.cs
     };
 
     private static float[] GenerateDeath(SoundId id, ref SynthRng rng) => id switch
@@ -22,7 +22,7 @@ public static partial class SoundBank
         SoundId.ShipSink => ShipSink(ref rng),
         SoundId.StructureCrumble => StructureCrumble(ref rng),
         SoundId.WarpIn => WarpIn(ref rng),
-        _ => Synth.Alloc(0.05f),
+        _ => GenerateFaction(id, ref rng), // SoundBank.Faction.cs
     };
 
     /// <summary>Dying engine: a sputtering saw whine falling an octave and a half, with rushing wind rising (≈2.4 s).</summary>

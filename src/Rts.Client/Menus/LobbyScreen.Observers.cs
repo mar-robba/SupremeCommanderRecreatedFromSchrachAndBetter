@@ -37,8 +37,9 @@ public sealed partial class LobbyScreen
                 else if (r && !was) ready = true;
             }
             foreach (var pid in _lastPeople.Keys) if (!now.ContainsKey(pid)) left = true;
-            if (joined || ready) UiSounds.Confirm();
-            if (left) UiSounds.Error();
+            if (joined) UiSounds.Joined(); // (I9) dedicated sounds
+            else if (ready) UiSounds.Confirm();
+            if (left) UiSounds.Left();
         }
         _lastPeople = now;
     }

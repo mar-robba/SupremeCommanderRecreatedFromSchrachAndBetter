@@ -124,7 +124,7 @@ public sealed partial class LobbyScreen : IScreen
                     _status = "Start aborted: " + a.Reason;
                     break;
                 case ChatEvent c when c.Line.PlayerId != _s.PlayerId:
-                    UiSounds.Click(); // (10a-2) chat sound
+                    UiSounds.Chat(); // (10a-2, I9) chat sound
                     break;
             }
         }

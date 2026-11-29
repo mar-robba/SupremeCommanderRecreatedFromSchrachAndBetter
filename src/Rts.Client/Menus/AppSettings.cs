@@ -18,6 +18,8 @@ public sealed class AppSettings
     public float MusicVolume { get; set; } = 0.45f;
     /// <summary>(11b-1) Voice announcer on/off and its volume (AudioSettings.VoiceOn / Voice).</summary>
     public bool VoiceOn { get; set; } = true;
+    /// <summary>(I9) Unit responses (selection / order chirps; AudioSettings.UnitResponses).</summary>
+    public bool UnitResponses { get; set; } = true;
     public float VoiceVolume { get; set; } = 0.9f;
     public bool Fullscreen { get; set; }
     public int Width { get; set; } = 1600;
@@ -180,6 +182,7 @@ public sealed class AppSettings
     public void ApplyVoice(AudioSettings audio)
     {
         audio.VoiceOn = VoiceOn;
+        audio.UnitResponses = UnitResponses;
         audio.Voice = Math.Clamp(VoiceVolume, 0f, 1f);
     }
 
