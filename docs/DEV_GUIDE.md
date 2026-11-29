@@ -291,7 +291,8 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 - `git worktree add` of main for the perf check: `dn.sh` calls git, which refuses a new worktree path ("dubious
   ownership") until it is a `safe.directory`. Without touching the global config: prefix the command with
   `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=<worktree path>` (6b). Put that worktree on
-  the RTS volume, not in /tmp.
+  the RTS volume, not in /tmp. A `git archive main | tar -x` copy is not a git tree at all, so `dn.sh` fails there:
+  build it with plain `dotnet build -c Release` (M2, 2026-11-29).
 
 ## Multiplayer checks
 
