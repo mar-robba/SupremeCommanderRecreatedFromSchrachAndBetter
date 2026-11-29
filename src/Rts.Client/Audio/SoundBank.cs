@@ -86,6 +86,22 @@ public enum SoundId
     ImpactMetal,
     ImpactWater,
     SplashLarge,
+    // (I9) Unit acknowledgements (style x AckClass, UnitAcks) and multiplayer UI sounds: SoundBank.Acks.cs
+    AckIndustrialLand,
+    AckIndustrialAir,
+    AckIndustrialNaval,
+    AckIndustrialEngineer,
+    AckIndustrialCommander,
+    AckIndustrialExperimental,
+    AckElectronicLand,
+    AckElectronicAir,
+    AckElectronicNaval,
+    AckElectronicEngineer,
+    AckElectronicCommander,
+    AckElectronicExperimental,
+    UiChat,
+    UiPlayerJoined,
+    UiPlayerLeft,
 }
 
 /// <summary>Mixing info for a sound: playback gain, max simultaneous voices, hearing range multiplier.</summary>

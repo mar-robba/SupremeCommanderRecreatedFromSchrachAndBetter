@@ -17,6 +17,15 @@ public sealed partial class SettingsScreen
             _s.ApplyVoice(_app.Audio.Settings);
             _dirty = true;
         }
+        Row("Unit responses", "A short chirp when you select units or give them an order\n(per faction and unit class: land, air, naval, engineer, commander, experimental).");
+        bool acks = ToggleControl(_s.UnitResponses);
+        NextRow();
+        if (acks != _s.UnitResponses)
+        {
+            _s.UnitResponses = acks;
+            _s.ApplyVoice(_app.Audio.Settings);
+            _dirty = true;
+        }
     }
 
     /// <summary>The volume row greyed out (voice off): shows the value, takes no input.</summary>

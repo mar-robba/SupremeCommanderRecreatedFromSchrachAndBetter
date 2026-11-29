@@ -24,6 +24,8 @@ public sealed class AudioSettings
     /// <summary>(11b-1) Voice announcer on/off and its volume (VoiceAnnouncer; saved in AppSettings).</summary>
     public bool VoiceOn = true;
     public float Voice = 0.9f;
+    /// <summary>(I9) Unit responses: selection / order chirps (UnitAcks; saved in AppSettings, default on).</summary>
+    public bool UnitResponses = true;
 
     /// <summary>Parses one audio CLI option (--nosound, --sound, --volume F, --sfx-volume F, --music-volume F,
     /// --nomusic). Returns false if the argument is not an audio option.</summary>
@@ -143,6 +145,8 @@ public sealed partial class GameAudio : IDisposable
         _startFade = MathF.Min(1f, _startFade + dt / 2.5f);
 
         var cur = interp.Current;
+        UpdateAcks(dt, cur, ui.confirm); // (I9) GameAudio.Acks.cs
+        foreach (var x in UiSounds.DrainExtra()) PlayUi(x); // (I9) chat / joined / left
         bool paused = _ctx.Runner.Paused;
         int combat = 0;
         foreach (var e in interp.NewEffects) combat += HandleEffect(e);

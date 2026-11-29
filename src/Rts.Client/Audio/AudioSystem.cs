@@ -73,6 +73,7 @@ public sealed class AudioSystem : IDisposable
         if (ui.click > 0) PlayUi(SoundId.UiClick);
         if (ui.confirm > 0) PlayUi(SoundId.UiConfirm);
         if (ui.error > 0) PlayUi(SoundId.UiError);
+        foreach (var x in UiSounds.DrainExtra()) PlayUi(x); // (I9) chat / joined / left
         float k = MathF.Min(1f, dt * 2f);
         Ambient.WindGain += (0f - Ambient.WindGain) * k;
         Ambient.ReclaimGain = 0;

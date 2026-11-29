@@ -28,6 +28,8 @@ public static class SoundChecks
             or SoundId.CybranTorpedo => SoundClass.WeaponFire,
         SoundId.ImpactMetal or SoundId.ImpactWater => SoundClass.Impact,
         SoundId.SplashLarge => SoundClass.ExplosionSmall,
+        >= SoundId.AckIndustrialLand and <= SoundId.AckElectronicExperimental => SoundClass.Ack,
+        SoundId.UiChat or SoundId.UiPlayerJoined or SoundId.UiPlayerLeft => SoundClass.Ui,
         SoundId.Impact or SoundId.ImpactLaser or SoundId.ShieldHit or SoundId.FlakBurst => SoundClass.Impact,
         SoundId.ExplosionSmall or SoundId.Intercept => SoundClass.ExplosionSmall,
         SoundId.ExplosionLarge or SoundId.OverchargeHit or SoundId.UnitDeath or SoundId.AirDeath or SoundId.BuildingCollapse or SoundId.AircraftCrash

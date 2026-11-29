@@ -31,7 +31,7 @@ public static partial class SoundBank
         SoundId.ImpactMetal => new(0.33f, 6, 0.7f, 3),
         SoundId.ImpactWater => new(0.34f, 5, 0.8f, 3),
         SoundId.SplashLarge => new(0.5f, 4, 1.2f, 2),
-        _ => new(0.4f, 2, 1f, 1),
+        _ => AckInfo(id), // SoundBank.Acks.cs
     };
 
     private static float[] GenerateFaction(SoundId id, ref SynthRng r) => id switch
@@ -55,7 +55,7 @@ public static partial class SoundBank
         SoundId.ImpactMetal => ImpactMetal(ref r),
         SoundId.ImpactWater => ImpactWater(ref r),
         SoundId.SplashLarge => SplashLarge(ref r),
-        _ => Synth.Alloc(0.05f),
+        _ => GenerateAck(id, ref r), // SoundBank.Acks.cs
     };
 
     // ------------------------------------------------------------------ UEF (industrial)
