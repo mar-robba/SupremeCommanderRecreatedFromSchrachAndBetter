@@ -143,4 +143,16 @@ public enum CoverageEvent : ushort
     RebuildCredit,
     /// <summary>A direct shot was stopped by a wreck (ProjectileSystem.Apply).</summary>
     ImpactWreck,
+
+    // ---- weapon rules from blueprints (M4) ----
+    /// <summary>A weapon's TargetPriorities picked a target over a nearer one of a lower priority (TargetingSystem, on acquisition).</summary>
+    TargetPriorityChosen,
+    /// <summary>A HullAimed weapon turned its unit's hull toward its target (Combat/HullAim.Steer, MovementSystem).</summary>
+    HullTurnToTarget,
+    /// <summary>A damage-over-time pulse after the first hit went off (Combat/DamageOverTime.Run).</summary>
+    DotPulse,
+    /// <summary>A DamageFriendly = false splash spared an own or allied unit (DamageSystem).</summary>
+    FriendlySplashSpared,
+    /// <summary>A missile ran out of fuel and fell ballistic (ProjectileSystem.Step).</summary>
+    MissileOutOfFuel,
 }

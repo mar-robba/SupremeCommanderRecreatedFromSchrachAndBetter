@@ -374,6 +374,8 @@ public static class WeaponSystem
                 {
                     Center = new Vector2(hitPos.X, hitPos.Z), Radius = shot.DamageRadius, Amount = shot.Damage,
                     Source = shot.Source, SourceArmy = shot.Army, Layers = mask,
+                    Falloff = w.Blueprints[shot.Bp].Weapons[shot.Weapon].DamageFalloff, // (M4)
+                    SparesFriends = !w.Blueprints[shot.Bp].Weapons[shot.Weapon].DamageFriendly,
                 });
                 if ((shot.Flags & ProjectileFlags.Overcharge) != 0) OverchargeSystem.TagLastAreaDamage(w, shot.Bp, shot.Weapon, hitPos, shot.DamageRadius, shot.Army);
                 CombatFx.Add(w, EffectKind.Explosion, hitPos, shot.DamageRadius, shot.Army, shot.Bp, shot.Weapon);

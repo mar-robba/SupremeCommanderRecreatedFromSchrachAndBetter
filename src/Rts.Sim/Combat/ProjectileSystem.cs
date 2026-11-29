@@ -254,9 +254,11 @@ public static class ProjectileSystem
         int army = P.Army[p];
         int bp = P.SourceBp[p];
         EmpStun.OnImpact(w, bp, P.WeaponIndex[p], army, new Vector2(imp.Pos.X, imp.Pos.Z), imp.Unit); // EMP weapons
+        var wbs = w.Blueprints[bp].Weapons;
+        var wb = (uint)P.WeaponIndex[p] < (uint)wbs.Length ? wbs[P.WeaponIndex[p]] : null;
         if (radius > 0)
         {
-            w.Events.AreaDamage.Add(new AreaDamageEvent
+            var ev = new AreaDamageEvent
             {
                 Center = new Vector2(imp.Pos.X, imp.Pos.Z),
                 Radius = radius,
@@ -264,7 +266,11 @@ public static class ProjectileSystem
                 Source = P.Source[p],
                 SourceArmy = army,
                 Layers = WeaponMask(w, p),
-            });
+                Falloff = wb?.DamageFalloff ?? 0.5f, // (M4)
+                SparesFriends = wb != null && !wb.DamageFriendly,
+            };
+            w.Events.AreaDamage.Add(ev);
+            if (wb?.DoT != null) DamageOverTime.Queue(w, wb, ev, true, UnitHandle.None, ev.Amount, ev.Source, army); // (M4)
             if ((P.Flags[p] & ProjectileFlags.Overcharge) != 0) OverchargeSystem.TagLastAreaDamage(w, bp, P.WeaponIndex[p], imp.Pos, radius, army);
             CombatFx.Add(w, EffectKind.Explosion, imp.Pos, radius, army, bp, P.WeaponIndex[p]);
             return true;
@@ -279,6 +285,7 @@ public static class ProjectileSystem
                 SourceArmy = army,
                 Amount = P.Damage[p],
             });
+            if (wb?.DoT != null) DamageOverTime.Queue(w, wb, default, false, w.Units.HandleOf(imp.Unit), P.Damage[p], P.Source[p], army); // (M4)
         }
         CombatFx.Add(w, EffectKind.Impact, imp.Pos, 0.5f, army, bp, P.WeaponIndex[p]);
         return true;

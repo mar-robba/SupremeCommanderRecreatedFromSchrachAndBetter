@@ -31,6 +31,13 @@ public struct AreaDamageEvent
     /// <summary>(M3) A death weapon (Combat/DeathWeapons.Fire): it spares the wreck at its own centre (FA creates the
     /// wreck after the death weapon fired), see PropSystem.OnDamage.</summary>
     public bool DeathBlast;
+    /// <summary>(M4) Damage lost at the edge (WeaponBlueprint.DamageFalloff): f = 1 - Falloff × d / r. Every site
+    /// that is not a weapon keeps the old 0.5 (the constructor default).</summary>
+    public float Falloff = 0.5f;
+    /// <summary>(M4) WeaponBlueprint.DamageFriendly = false: own and allied units of SourceArmy are not hurt.</summary>
+    public bool SparesFriends;
+
+    public AreaDamageEvent() { }
 }
 
 public enum EffectKind : byte
