@@ -65,7 +65,7 @@ public static class ScaleProbe
             stages.Add(("props into the world", sw.Elapsed.TotalMilliseconds, $"{props} props"));
             sw.Restart();
             staged.Paths.EnsureGrids();
-            stages.Add(("nav clearance grids (EnsureGrids)", sw.Elapsed.TotalMilliseconds, ""));
+            stages.Add(("nav grids + setup graphs (EnsureGrids)", sw.Elapsed.TotalMilliseconds, ""));
         }
         GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
 
@@ -187,6 +187,8 @@ public static class ScaleProbe
             Console.WriteLine($"| {r.Name} | {MB(r.All):F2} | {Bpc(r.All)} | {MB(r.Saved):F2} | {r.Note} |");
         }
         Console.WriteLine($"| **sim total** (walk) | {MB(sumAll):F1} | {Bpc(sumAll)} | {MB(sumSaved):F1} | GC heap cross-check: terrain {MB(memTerrain):F0} MB, game {MB(memGame):F0} MB; peak working set {MB(peak):F0} MB |");
+        var nav = rows.Where(r => r.Name.StartsWith("nav ") || r.Name.StartsWith("occupancy change log") || r.Name.StartsWith("goal-field")).ToList();
+        Console.WriteLine($"| nav total (grids, graphs, change log, goal fields; in the sim total) | {MB(nav.Sum(r => r.All)):F1} | {Bpc(nav.Sum(r => r.All))} | {MB(nav.Sum(r => r.Saved)):F1} | E2 targets: < 100 MB at 2048, < 400 MB at 4096 |");
         Console.WriteLine($"| snapshot bytes per tick (army 0, used parts) | {MB(snapTotalSum / Math.Max(1, ticks)):F3} avg, {MB(snapTotalMax):F3} max | | | {string.Join(", ", snapBytes.OrderByDescending(kv => kv.Value).Where(kv => kv.Value >= 1024).Select(kv => $"{kv.Key} {kv.Value / 1024.0:F0} KB"))} |");
         Console.WriteLine($"| save state raw / file | {MB(rawState):F1} / {MB(file.Length):F2} | {Bpc(rawState)} | | capture {capMs[0]:F0} ms cold, {capMs.Skip(1).Average():F0} warm (sim thread); encode {encMs[0]:F0} / {encMs.Skip(1).Average():F0} ms; load {loadMs:F0} ms, hash {(same ? "identical" : "DIFFERENT")} |");
         Console.WriteLine($"| map file | {MB(mapBytes.Length):F2} | | | encode {mapMs:F0} ms (exact float heights) |");
@@ -243,25 +245,31 @@ public static class ScaleProbe
             rows.Add(new Row(name, a, isSaved ? sv : 0, note));
         }
         bool SavedField(object owner, string field) => !TypeLayout.IsNoSave(owner.GetType().GetField(field, Inst)!);
+        // (E2) grids and graphs are [NoSave] (rebuilt at load): their "saved MB" is 0 unless a field says otherwise
+        bool gridsSaved = SavedField(paths, "_grids"), graphsSaved = SavedField(paths, "_graphs");
         Add("terrain prop list (map data)", w.Terrain.Props, false, $"{w.Terrain.Props.Length} props", isSaved: false);
         Add("terrain (heights, pass flags, deposits)", w.Terrain, true, "not in the state: saves embed the map encoding (row map file)", isSaved: false);
         Add("occupancy grid", w.Occupancy, true);
         Add("spatial grid", w.Grid, true);
         for (int i = 0; i < grids.Length; i++)
-            if (grids.GetValue(i) is NavGrid g) Add($"nav grid {g.Layer} slope {g.MaxSlope:0.##}", g, false);
+            if (grids.GetValue(i) is NavGrid g) Add($"nav grid {g.Layer} slope {g.MaxSlope:0.##}", g, false, isSaved: gridsSaved);
         int stride = graphs.Length / grids.Length, built = 0;
-        long graphAll = 0, graphSaved = 0, graphMax = 0;
+        long graphAll = 0, graphSaved = 0, graphMax = 0, labelBytes = 0;
+        int mixed = 0, uniform = 0;
         for (int k = 0; k < graphs.Length; k++)
         {
             if (graphs.GetValue(k) is not { } gr) continue;
-            long a = all.Measure(gr, false), sv = saved.Measure(gr, false);
+            long a = all.Measure(gr, false), sv = graphsSaved ? saved.Measure(gr, false) : 0;
             graphAll += a; graphSaved += sv; graphMax = Math.Max(graphMax, a); built++;
+            var (mx, un, lb) = ((NavGraph)gr).LabelStats();
+            mixed += mx; uniform += un; labelBytes += lb;
             var g = grids.GetValue(k / stride) as NavGrid;
             rows.Add(new Row($"nav graph {g?.Layer} slope {g?.MaxSlope:0.##} req {k % stride}", a, sv, ""));
         }
-        if (built > 0) rows[^1] = rows[^1] with { Note = $"{built} graphs built of {graphs.Length} slots, largest {graphMax / 1048576.0:F2} MB" };
+        if (built > 0) rows[^1] = rows[^1] with { Note = $"{built} graphs built of {graphs.Length} slots, largest {graphMax / 1048576.0:F2} MB; " +
+            $"sector labels: {mixed} mixed / {uniform} uniform sectors, {labelBytes / 1048576.0:F2} MB" };
         Add("occupancy change log (E2, replaces the snapshot)", w.Occupancy.ChangeOld, false, $"{w.Occupancy.ChangeOld?.Count ?? 0} logged cells");
-        Add("goal-field cache", Field(paths, "_fields"), false, $"{paths.CachedGoalFields} fields (cap {paths.MaxGoalFields})", isSaved: SavedField(paths, "_fields"));
+        Add("goal-field cache", Field(paths, "_fields"), false, $"{paths.CachedGoalFields} fields (cap {paths.MaxGoalFields}), {paths.GoalFieldBytes / 1048576.0:F2} MB (cap {paths.GoalFieldByteCap / 1048576.0:F0} MB)", isSaved: SavedField(paths, "_fields"));
         Add("path service rest (per-unit paths, scratch)", paths, true);
         long tAll = 0, tSaved = 0;
         foreach (var t in teams) { tAll += all.Measure(t, false); tSaved += saved.Measure(t, false); }

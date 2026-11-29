@@ -28,8 +28,10 @@ public static class PathSystem
     public const int StartBlock = 32;
     /// <summary>Requests whose goal lies in the same block of this many cells may share a leader path.</summary>
     public const int GoalBlock = 48;
-    /// <summary>(E2) Solves started together (parallel) before the cell budget is checked again.</summary>
-    public const int SolveBatch = 16;
+    /// <summary>(E2) Solves started together (parallel) before the cell budget is checked again. 64: bench 2000 300
+    /// worst path tick 7.2-7.4 ms (16: 8.9-10.8, 32: 7.7-9.9, one batch of 128: 6.8); a tick expands at most the
+    /// budget plus one batch.</summary>
+    public const int SolveBatch = 64;
     /// <summary>Max followers spliced per tick.</summary>
     public const int MaxSplicesPerTick = 8192;
     /// <summary>Distance to the end of a partial path at which its continuation is requested.</summary>
@@ -173,7 +175,7 @@ public static class PathSystem
         var results = st.Results;
         int solves = 0;
         long expanded = 0;
-        while (solves < planned && expanded < svc.MaxExpandedPerTick)
+        while (solves < planned && expanded < svc.ExpandedBudget)
         {
             int n = Math.Min(SolveBatch, planned - solves);
             st.BatchStart = solves;

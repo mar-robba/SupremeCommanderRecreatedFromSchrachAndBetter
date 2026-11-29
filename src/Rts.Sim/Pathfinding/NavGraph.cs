@@ -41,7 +41,9 @@ public sealed class NavGraph
     private int _blocks;
     private readonly List<int> _freeBlocks = new();
 
-    private struct Portal
+    /// <summary>A portal (3 bytes). Named Port, not Portal: saves before E2 hold a NavGraph+Portal struct of ushorts,
+    /// which old saves now read as a type that no longer exists (dropped with the [NoSave] graphs).</summary>
+    private struct Port
     {
         public byte A, B;   // local region in the west/north sector, local region in the east/south sector
         public byte Mid2;   // twice the portal midpoint's offset along the border (the midpoint lies on the border)
@@ -49,7 +51,7 @@ public sealed class NavGraph
 
     /// <summary>Portals of border b (sector*2 + 0 = east border, + 1 = south border): _ports[_portStart[b] .. _portStart[b + 1]).</summary>
     private int[] _portStart;
-    private Portal[] _ports;
+    private Port[] _ports;
 
     // Global arrays: regions in sector order (SectorBase[s] + local id).
     public int RegionCount { get; private set; }
@@ -103,7 +105,7 @@ public sealed class NavGraph
             }
         });
         for (int b = 0; b < SectorCount * 2; b++) _portStart[b + 1] += _portStart[b];
-        _ports = new Portal[_portStart[SectorCount * 2]];
+        _ports = new Port[_portStart[SectorCount * 2]];
         Par.For(SectorCount, 32, (_, a, b) =>
         {
             for (int s = a; s < b; s++)
@@ -372,7 +374,7 @@ public sealed class NavGraph
     /// place when every rescanned border keeps its portal count, else into new portal arrays.</summary>
     private void RescanBorders()
     {
-        Span<Portal> tmp = stackalloc Portal[S + 1];
+        Span<Port> tmp = stackalloc Port[S + 1];
         bool same = true;
         for (int s = 0; s < SectorCount && same; s++)
         for (int dir = 0; dir < 2; dir++)
@@ -398,7 +400,7 @@ public sealed class NavGraph
             int b = s * 2 + dir;
             ns[b + 1] = ns[b] + (BorderDirty(s, dir) ? ScanBorder(s, dir, tmp) : _portStart[b + 1] - _portStart[b]);
         }
-        var np = new Portal[ns[^1]];
+        var np = new Port[ns[^1]];
         for (int s = 0; s < SectorCount; s++)
         for (int dir = 0; dir < 2; dir++)
         {
@@ -413,7 +415,7 @@ public sealed class NavGraph
 
     /// <summary>Finds portals (runs of touching cell pairs between the same two regions) on a sector border; writes
     /// them into dst (as many as fit) and returns their count.</summary>
-    private int ScanBorder(int s, int dir, Span<Portal> dst)
+    private int ScanBorder(int s, int dir, Span<Port> dst)
     {
         int sx = s % SX, sz = s / SX;
         if (dir == 0 && sx + 1 >= SX) return 0;
@@ -436,7 +438,7 @@ public sealed class NavGraph
             if (a == runA && b == runB && a >= 0) continue;
             if (runA >= 0)
             {
-                if (count < dst.Length) dst[count] = new Portal { A = (byte)runA, B = (byte)runB, Mid2 = (byte)(runStart + k) };
+                if (count < dst.Length) dst[count] = new Port { A = (byte)runA, B = (byte)runB, Mid2 = (byte)(runStart + k) };
                 count++;
             }
             runA = a; runB = b; runStart = k;
@@ -444,7 +446,7 @@ public sealed class NavGraph
         return count;
     }
 
-    private Vector2 PortalMid(int s, int dir, in Portal p)
+    private Vector2 PortalMid(int s, int dir, in Port p)
     {
         float mid = p.Mid2 * 0.5f; // (runStart + runEnd - 1) / 2 + 0.5, exact in floats
         int sx = s % SX, sz = s / SX;

@@ -90,8 +90,11 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     public int MaxSolvesPerTick = 128;
     /// <summary>(E2) Cell budget: no new batch of solves (<see cref="PathSystem.SolveBatch"/>) starts in a tick once
     /// its solves expanded this many cells (a solve expands at most 512 sectors = 131,072 cells; the standard bench
-    /// peaks at ~250,000 per tick). The 128-solve cap stays as a second bound.</summary>
-    [Persistence.NoSave] public long MaxExpandedPerTick = 1_000_000;
+    /// peaks at ~250,000 per tick). The 128-solve cap stays as a second bound. 0 = <see cref="DefaultExpandedPerTick"/>:
+    /// a [NoSave] field is not initialised by a load (it reads 0), so its default lives in <see cref="ExpandedBudget"/>.</summary>
+    [Persistence.NoSave] public long MaxExpandedPerTick;
+    public const long DefaultExpandedPerTick = 1_000_000;
+    public long ExpandedBudget => MaxExpandedPerTick > 0 ? MaxExpandedPerTick : DefaultExpandedPerTick;
     /// <summary>Max cached goal fields.</summary>
     public int MaxGoalFields = 1024;
     /// <summary>(E2) Max bytes of cached goal fields (their Dist + Next arrays); 0 = 4 bytes per map cell, clamped to
