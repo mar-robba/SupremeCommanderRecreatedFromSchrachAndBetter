@@ -38,6 +38,10 @@ its layer cannot traverse, a structure footprint that is occupied or on terrain 
   structure upgrading in place pauses only the upgrade. `SetSiloAutoCommand(Army, Units, Auto)`: a missile silo's
   auto build on / off (`SiloSystem.SetAuto`, [strategic.md](strategic.md)). `SetSubmergedCommand(Army, Units, Submerged)`: dive / surface,
   run by `Submarines` (other units ignore it). Client side: the H and D toggles of [input-ui.md](input-ui.md).
+  (M2) `SetEcoPriorityCommand(Army, Units, Priority)`: the economy priority (High / Normal / Low) of the army's own
+  consumers (the pausable set, `EcoPriorities.Apply`); `SetFabricatorPolicyCommand(Army, Threshold)`: the army's
+  fabricator auto-toggle (`FabricatorPolicy.Set`, threshold clamped to 0..0.9, 0 = off). Both: [economy.md](economy.md)
+  "Priorities"; no client button yet (track I).
 
 ## Orders & selection UX (wave 7b: `Rts.Sim/Orders/QueueEditCommands.cs` + `PingCommands.cs`, `Rts.Client/Input`, `UI/Alert*`, `UI/PingMarkers.cs`)
 
