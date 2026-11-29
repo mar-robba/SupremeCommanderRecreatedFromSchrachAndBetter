@@ -178,6 +178,10 @@ To keep conflicts small:
 - **Self-measure** (2026-10-24): every prompt carries a unique `CTX-TAG: <tag>` line and the agent runs
   `agent_ctx.py --self <tag>` itself (AGENT_RULES), because agents can't feel their own context: on 2026-10-24 all five
   wave 6 sub-agents ran 10-45k past their CHECKPOINT until the orchestrator messaged them.
+  `--self` searches the agent's **first message** for the tag, so the tag must be in the Agent call's prompt text: on
+  2026-11-29 the orchestrator started M2 and E2 with "read the file `15-X-sent.md` and follow it", `--self` found
+  neither, and E2 reached 190k unaware of it (the watcher caught it). Paste the whole prompt into the call, never a
+  pointer to the file.
 - **How fast a module agent fills its cap** (2026-11-12, 8b-1 and 9b-1 on Opus 5.5): 37k at its first call, 124k
   after 6 minutes of reading, 180-200k after 19 minutes; neither stopped by itself at its 180k checkpoint. A message
   is read only at the agent's next tool round, and the watcher polls once a minute, so for a 200k cap start the
