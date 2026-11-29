@@ -122,8 +122,38 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
             var layer = gi switch { 1 => MotionLayer.Land, 2 => MotionLayer.Hover, 3 => MotionLayer.Amphibious, _ => MotionLayer.Water };
             _grids[gi * SlopeSlots + si] = new NavGrid(t, _w.Occupancy, layer, classes[si], NavGrid.MaxClearance);
         }
+        // (E2) Every region graph the game can ask for, now (in parallel, each its own output): none is built
+        // mid-game, so no tick pays a whole-map labelling.
+        BuildGraphs(NeededGraphs(), setup: true);
         _occSnapshot = (int[])_w.Occupancy.Cells.Clone();
         _occVersion = _w.Occupancy.Version;
+    }
+
+    /// <summary>(E2) The (grid slot, requirement) graphs a game can ask for: for every mobile surface blueprint of a
+    /// faction in play (every blueprint when no army has a faction; blueprints without a faction always) its own
+    /// (slot, requirement) and the same requirement at its layer's default slope (the AI asks by layer + radius),
+    /// plus the AI's fixed questions: Land radius 0.6 (AiBrain / AiTransport), Amphibious radius 0.5 (AiEconomy),
+    /// Water requirement 2 (AiNavy.FleetReq). A graph outside this set is still built on demand (counted in
+    /// <see cref="PathStats.MidGameGraphBuilds"/>). Membership only: the order of the set never matters.</summary>
+    internal bool[] NeededGraphs()
+    {
+        var needed = new bool[GridSlots * GraphStride];
+        var factions = new HashSet<string>();
+        foreach (var a in _w.Armies) if (!string.IsNullOrEmpty(a.Faction)) factions.Add(a.Faction);
+        foreach (var bp in _w.Blueprints.All)
+        {
+            if (!bp.IsMobile) continue;
+            if (factions.Count > 0 && bp.Faction.Length > 0 && !factions.Contains(bp.Faction)) continue;
+            int slot = GridSlotOf(bp);
+            if (slot < 0) continue;
+            int req = ClearanceOf(bp);
+            needed[slot * GraphStride + req] = true;
+            needed[GraphIndex(bp.Movement.Layer, req)] = true;
+        }
+        needed[GraphIndex(MotionLayer.Land, NavGrid.ClearanceFor(0.6f))] = true;
+        needed[GraphIndex(MotionLayer.Amphibious, NavGrid.ClearanceFor(0.5f))] = true;
+        needed[GraphIndex(MotionLayer.Water, 2)] = true;
+        return needed;
     }
 
     /// <summary>Clearance grid of a surface layer at the default slope (null for Air/None). Grids exist after the
@@ -171,13 +201,17 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
 
     /// <summary>Builds the missing graphs among the needed ones; several at once are built in parallel (each is a
     /// pure function of its grid, so the result does not depend on the order). SEQUENTIAL caller.</summary>
-    internal void EnsureGraphs(bool[] needed)
+    internal void EnsureGraphs(bool[] needed) => BuildGraphs(needed, setup: false);
+
+    /// <summary>Builds the missing graphs among the needed ones; after setup each one counts as a mid-game build.</summary>
+    private void BuildGraphs(bool[] needed, bool setup)
     {
         int missing = 0, last = -1;
         for (int g = 0; g < needed.Length; g++)
             if (needed[g] && _graphs[g] == null) { missing++; last = g; }
         if (missing == 0) return;
-        if (missing == 1) { EnsureGraph(last); return; } // one graph: its own build is parallel inside
+        if (!setup) Stats.MidGameGraphBuilds += missing;
+        if (missing == 1) { _graphs[last] = new NavGraph(_grids[last / GraphStride]!, last % GraphStride) { Slot = last }; return; } // one graph: its own build is parallel inside
         var todo = new int[missing];
         for (int g = 0, n = 0; g < needed.Length; g++)
             if (needed[g] && _graphs[g] == null) todo[n++] = g;
@@ -193,6 +227,7 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     internal void EnsureGraph(int k)
     {
         if (_graphs[k] != null) return;
+        Stats.MidGameGraphBuilds++; // (E2) outside NeededGraphs (setup builds those)
         _graphs[k] = new NavGraph(_grids[k / GraphStride]!, k % GraphStride) { Slot = k };
     }
 
