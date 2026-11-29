@@ -35,6 +35,8 @@ public static class CommandValidation
         SetPausedCommand sp => sp.Units != null,
         SetSiloAutoCommand sa => sa.Units != null,
         SetSubmergedCommand ss => ss.Units != null,
+        SetEcoPriorityCommand ep => ep.Units != null && Enum.IsDefined(ep.Priority),
+        SetFabricatorPolicyCommand fp => float.IsFinite(fp.Threshold),
         PlayerLeftCommand pl => Enum.IsDefined(pl.Action),
         SetOverchargeCommand oc => oc.Units != null,
         MapPingCommand mp => Enum.IsDefined(mp.Kind) && Finite(mp.Pos),

@@ -40,6 +40,8 @@ public static class CommandSystem
                 case SetPausedCommand sp: PauseSystem.Apply(w, sp); break;
                 case SetSiloAutoCommand sa: Strategic.SiloSystem.SetAuto(w, sa); break;
                 case SetSubmergedCommand ss: Naval.Submarines.Apply(w, ss); break;
+                case SetEcoPriorityCommand ep: EcoPriorities.Apply(w, ep); break; // (M2)
+                case SetFabricatorPolicyCommand fp: FabricatorPolicy.Set(w, fp); break; // (M2)
                 case SetOverchargeCommand oc: Combat.OverchargeSystem.Apply(w, oc); break;
                 case SetFireStateCommand fs: Combat.FireStates.Apply(w, fs); break;
                 case EnhanceCommand en: Commander.EnhancementSystem.Apply(w, en); break;

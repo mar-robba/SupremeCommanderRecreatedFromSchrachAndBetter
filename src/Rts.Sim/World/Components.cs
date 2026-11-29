@@ -175,4 +175,7 @@ public struct EconState
     /// <summary>Mass-use reduction from adjacent mass extractors / fabricators (FA MassActive; 0.1 = -10% on every
     /// mass request of this unit).</summary>
     public float AdjMassUse;
+    /// <summary>(M2) Economy priority class (Economy/EcoPriority.cs): set to the category default at spawn, changed by
+    /// SetEcoPriorityCommand; in a stall High is served first, then Normal, then Low.</summary>
+    public Systems.EcoPriority Priority;
 }

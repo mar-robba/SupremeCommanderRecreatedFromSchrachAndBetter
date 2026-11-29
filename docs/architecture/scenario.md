@@ -57,7 +57,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   (`ScenarioVerb`): `select` (the selection that `kill`/`delete`/`heal`/`damage`/`give`/`complete` act on), `order`
   (move attack-move patrol launch teleport unload transport-to ferry `x,z [x,z]`; attack guard repair capture load
   dock reclaim `armyN/WHAT`; reclaim `x,z`; build `UNIT x,z [heading]`), `stop`, `formation move|attack-move from to
-  [facing x,z]`, `firestate fire-at-will|return-fire|hold-fire`, `submerge`/`paused`/`repeat on|off`, `giveunits
+  [facing x,z]`, `firestate fire-at-will|return-fire|hold-fire`, `submerge`/`paused`/`repeat on|off`, (M2) `priority high|normal|low`, `fabpolicy T` (threshold, 0 = off), `giveunits
   ARMY`, `giveres ARMY mass energy`, `ping alert|move|attack x,z`, `enqueue`/`dequeue UNIT [n]`, `selfdestruct`,
   `enhance NAME`, `unenhance left|right|back`, `upgrade`, `cancelupgrade`, `waypoint-move from to`, `waypoint-delete
   at`, `cheats`, `leave ai|defeat`, `return`, `debugspawn UNIT x,z [n]`. WHAT (`UnitSelector`) = `all`, `commander`
@@ -79,7 +79,8 @@ nuke_vs_antinuke, carrier_dock (launch and dock), missile_sub, wall_siege (artil
 stealth_radar, capture, reclaim_forest (engineer patrol), victory_supremacy, victory_annihilation, silo_assist_nuke
 (M1: engineers assisting a nuke silo stock the missile early, the mass adjacency pairs, energy from a reclaimed unit),
 pgen_chain (M3: death weapons in a chain), weapon_rules (M4: a hull-aimed gun turns its hull to a target behind it,
-DamageFriendly = false artillery splash spares own engineers). Victory modes: one
+DamageFriendly = false artillery splash spares own engineers), eco_priority (M2: a High shield keeps its power in an
+energy stall while Normal factories slow and Low ones stop; the fabricator policy pauses and resumes a fabricator). Victory modes: one
 file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
 fires 37 of the 48 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
 FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, Crush, FiredBeam, NovaxShot,

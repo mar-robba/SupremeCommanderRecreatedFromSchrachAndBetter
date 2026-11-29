@@ -87,7 +87,8 @@ public static class StealthSystem
     {
         var u = w.Units;
         if ((u.Flags[i] & (UnitFlags.Dead | UnitFlags.UnderConstruction | UnitFlags.Paused | UnitFlags.Carried)) != 0) return false;
-        return w.BpOf(i).Economy.MaintenanceEnergy <= 0 || w.Armies[u.Army[i]].Eco.EnergyEfficiency >= MinPowerEfficiency;
+        return w.BpOf(i).Economy.MaintenanceEnergy <= 0
+            || EconomySystem.EnergyEfficiencyFor(w, u.Army[i], u.Econ[i].Priority) >= MinPowerEfficiency; // (M2) its priority class
     }
 
     /// <summary>Does any unit have an active stealth/cloak/field effect this tick? (False = the intel queries pay nothing.)</summary>

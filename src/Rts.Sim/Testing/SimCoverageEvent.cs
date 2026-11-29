@@ -155,4 +155,14 @@ public enum CoverageEvent : ushort
     FriendlySplashSpared,
     /// <summary>A missile ran out of fuel and fell ballistic (ProjectileSystem.Step).</summary>
     MissileOutOfFuel,
+
+    // ---- economy priorities (M2) ----
+    /// <summary>A Low-priority class that asked for a resource got less than all of it (EconomySystem.Run).</summary>
+    EcoLowThrottled,
+    /// <summary>A High-priority class got more of a resource than the Normal class that also asked for it (EconomySystem.Run).</summary>
+    EcoHighProtected,
+    /// <summary>An army's fabricator policy paused its mass fabricators below the energy threshold (FabricatorPolicy.Run).</summary>
+    FabricatorAutoPaused,
+    /// <summary>An army's fabricator policy resumed the fabricators it had paused (FabricatorPolicy.Run).</summary>
+    FabricatorAutoResumed,
 }

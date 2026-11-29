@@ -2,6 +2,7 @@ using System.Numerics;
 using Rts.Sim.Core;
 using Rts.Sim.Orders;
 using Rts.Sim.Strategic;
+using Rts.Sim.Systems;
 using Rts.Sim.World;
 
 namespace Rts.Sim.Tests;
@@ -77,6 +78,7 @@ public class ShieldPolishTests
         var sim = CombatWorld.Flat();
         Power(sim, 0, 200);
         var gen = CombatWorld.Spawn(sim, Gen, 0, 64, 64);
+        sim.World.Units.Econ[gen.Index].Priority = EcoPriority.Normal; // (M2) same class as the fabricator (a High shield recharges first)
         var sb = TestUtil.Db[Gen].Shield!;
         sim.Step();
         Collapse(sim, gen);

@@ -6,8 +6,10 @@ src/Rts.Sim/Economy/AdjacencySystem.cs: AdjacencySystem -- SupCom adjacency bonu
 src/Rts.Sim/Economy/AssistChain.cs: AssistChain -- Engineer assist chains (SupCom):
 src/Rts.Sim/Economy/CaptureSystem.cs: CaptureSystem -- SupCom capture:
 src/Rts.Sim/Economy/ConstructionSystem.cs: ConstructionSystem -- Engineers/commanders:
+src/Rts.Sim/Economy/EcoPriority.cs: EcoPriority{Normal High Low}, EcoPriorities -- (M2) Economy priority of a consumer (EconState.Priority).
 src/Rts.Sim/Economy/EconomySystem.cs: EconomySystem -- Mass/energy flow economy (SupCom style).
 src/Rts.Sim/Economy/EngineerPatrol.cs: EngineerPatrol -- Engineer patrol automation (SupCom):
+src/Rts.Sim/Economy/FabricatorPolicy.cs: FabricatorPolicyState, FabricatorPolicy -- (M2) Per-world state of FabricatorPolicy (saved like every per-world table;
 src/Rts.Sim/Economy/FactoryExitMotion.cs: FactoryExitMotion -- Units leaving their factory (SupCom roll-off):
 src/Rts.Sim/Economy/FactorySystem.cs: FactorySystem -- Factory build queues (SEQUENTIAL, runs right after ConstructionSystem).
 src/Rts.Sim/Economy/PauseSystem.cs: PauseSystem -- SupCom pause toggle (SetPausedCommand):
