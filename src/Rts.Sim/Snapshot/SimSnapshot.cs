@@ -48,6 +48,8 @@ public struct UnitView
     /// <summary>Personal teleporter charge 0..1 of the current jump (Commander/TeleportSystem), -1 = not charging.
     /// Visible for enemy units too (orders are not).</summary>
     public float TeleportFrac;
+    /// <summary>(M2) Economy priority of the unit (EconState.Priority); Normal for an enemy's unit under fog.</summary>
+    public Systems.EcoPriority EcoPriority;
 }
 
 /// <summary>

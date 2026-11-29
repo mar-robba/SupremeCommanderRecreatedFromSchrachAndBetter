@@ -105,6 +105,18 @@ public static class EconomySystem
         return upkeep * (1f - w.Units.Econ[i].AdjEnergyUse);
     }
 
+    /// <summary>(M2) What unit <paramref name="i"/> asks of the economy per second, as pass 1 sums it: mass and
+    /// energy requests after adjacency, energy with the upkeep of a complete active producer. Read by the snapshot's
+    /// <see cref="Snapshot.EconBreakdown"/> (the requests the next economy step pays); not used by the step itself.</summary>
+    public static void RequestOf(SimWorld w, Strategic.StrategicState strat, int i, out float mass, out float energy)
+    {
+        var u = w.Units;
+        ref readonly var e = ref u.Econ[i];
+        float upkeep = (u.Flags[i] & UnitFlags.UnderConstruction) == 0 && IsActiveProducer(u, i) ? Upkeep(w, strat, i, w.BpOf(i)) : 0;
+        mass = e.MassRequest * (1f - e.AdjMassUse);
+        energy = e.EnergyRequest * (1f - e.AdjEnergyUse) + upkeep;
+    }
+
     /// <summary>(M2) Energy efficiency the last economy step granted the priority class of an army (1 before the
     /// first step). With every unit at Normal it equals the army's <see cref="ArmyEconomy.EnergyEfficiency"/>.</summary>
     public static float EnergyEfficiencyFor(SimWorld w, int army, EcoPriority p)

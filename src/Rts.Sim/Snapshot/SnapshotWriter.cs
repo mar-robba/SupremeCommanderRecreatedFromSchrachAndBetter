@@ -24,6 +24,7 @@ public static partial class SnapshotWriter
         WriteProps(w, s);
         WriteCrashes(w, s, view, viewArmy); // (M3) SnapshotWriter.World.cs
         WriteArmies(w, s); // SnapshotWriter.Armies.cs
+        WriteEconBreakdown(w, s, viewArmy); // (M2) SnapshotWriter.Economy.cs
         Strategic.StrategicSnapshotWriter.Write(w, s, viewArmy);
         Transport.TransportSnapshotWriter.Write(w, s, viewArmy);
         StationSnapshotWriter.Write(w, s); // engineering stations at work
