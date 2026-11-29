@@ -47,6 +47,17 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   (deg/s; 0 = `ProjectileSystem.HomingTurnRate` 5 rad/s). `FuelTime` > 0 (`WeaponInfo.FuelLimited`): the missile
   lives FuelTime + `ProjectileSystem.FuelFallTime`; in that last part it stops steering, gets gravity and the flag
   `ProjectileFlags.OutOfFuel` (coverage `MissileOutOfFuel`) and explodes where it falls.
+- Weapon data (FAF 3810 blueprints, M4): `TargetPriorities` on AA (mobile, structures, ships, flak, SAMs), artillery
+  (structures first), bombers (structures), torpedo bombers, MMLs, cruise missiles and torpedo weapons, mapped to our
+  `UnitCategory` names (FA SUBMERSIBLE = "Mobile Naval AntiNaval -DirectFire", CRUISER = "Tech2 Naval AntiAir",
+  CARRIER = "Tech3 Naval Factory"; ANTISHIELD / SNIPER / NUKE / ANTIMISSILE dropped); land direct fire, PDs,
+  gunships, ship main guns, commanders, fighters and experimental main guns have none yet (= the tier rule).
+  `DamageFalloff` 0 on every weapon with a radius except nukes (0.5); `DamageFriendly` false on T1 artillery, T2
+  flak, TMLs and the Atlantis SAM; arcs on frigates, destroyers, cruisers, battleships and the Megalith cannons; the
+  UEF T2 amphibious tank's Riot Gun is ±10° and `HullAimed`. DoT: the blueprint `Damage` is per pulse (FA total /
+  Pulses), so a DoT weapon's DPS counts `Damage × Pulses` (Scorcher, Janus bomb, Cybran torpedoes). `FuelTime` = FA
+  ProjectileLifetime on the missile weapons; `TurnRate` is not set yet (all missiles 5 rad/s).
+  Scenario `weapon_rules` (hull aim, artillery splash sparing own engineers).
 - Weapons lead moving targets (`MoveState.Velocity`); artillery (IndirectFire) uses the high ballistic arc;
   bombs are released when the free-fall impact point lands on the predicted target position.
 - Projectiles: straight shots hit the first enemy collision sphere on their path, shells/bombs explode on the
