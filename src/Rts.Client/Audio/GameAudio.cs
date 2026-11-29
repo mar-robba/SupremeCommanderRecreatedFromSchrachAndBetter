@@ -168,11 +168,15 @@ public sealed partial class GameAudio : IDisposable
         Flush();
 
         UpdateLoops(cur, paused);
+        Rendering.FrameProfiler.Sub("input+audio");
+        UpdateMotion(dt, interp, paused); // (I9) GameAudio.Motion.cs
+        Rendering.FrameProfiler.Sub("audio:motion");
         float zoomOut = SmoothStep(40f, 420f, _ctx.Camera.Distance);
         _ambient.WindGain = Settings.Ambient * (0.12f + 0.3f * zoomOut) * _startFade;
         _ambient.MusicGain = Settings.MusicOn ? Settings.Music * _sys.MusicFade : 0f;
         _ambient.Tension = Math.Clamp(_combatRate / 25f, 0f, 1f);
         _engine.PumpStream(_ambient);
+        Rendering.FrameProfiler.Sub("audio:stream");
     }
 
     private void HandleKeys(int selectedCount, bool inputBlocked)
@@ -452,6 +456,7 @@ public sealed partial class GameAudio : IDisposable
         if (_engine.Ready) Console.WriteLine($"Audio: {PlayedCount} one-shots played");
         // Shared system: silence this game's hums (the menus keep the stream going with music only).
         _ambient.ReclaimGain = _ambient.BuildGain = 0;
+        _ambient.Loops?.Silence(); // (I9)
         _sys.Voice.Reset(); // (11b-1) no announcements of the old game in the menus or the next game
         if (_ownsSystem) _sys.Dispose();
     }

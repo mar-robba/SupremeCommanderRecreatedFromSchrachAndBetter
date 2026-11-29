@@ -15,6 +15,7 @@ public sealed class AudioSystem : IDisposable
     public readonly AmbientSynth Ambient = new(7);
     private Task<float[][][]>? _bank;
     private double _synthMs;
+    private float[][]? _loops; // (I9) MotionSounds buffers, synthesized with the bank
 
     /// <summary>Music fade-in after startup (0..1).</summary>
     public float MusicFade { get; private set; }
@@ -36,6 +37,7 @@ public sealed class AudioSystem : IDisposable
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var all = SoundBank.GenerateAll();
+            _loops = MotionSounds.Generate();
             _synthMs = sw.Elapsed.TotalMilliseconds;
             return all;
         });
@@ -51,7 +53,8 @@ public sealed class AudioSystem : IDisposable
             if (task.IsCompletedSuccessfully)
             {
                 Engine.LoadBank(task.Result);
-                Console.WriteLine($"Audio: {task.Result.Sum(v => v.Length)} sounds synthesized in {_synthMs:F0} ms");
+                if (_loops != null) Ambient.Loops = new LoopMixer(_loops);
+                Console.WriteLine($"Audio: {task.Result.Sum(v => v.Length)} sounds + {_loops?.Length ?? 0} motion loops synthesized in {_synthMs:F0} ms");
             }
             else Console.Error.WriteLine("Sound synthesis failed: " + task.Exception?.GetBaseException().Message);
             _bank = null;
@@ -78,6 +81,7 @@ public sealed class AudioSystem : IDisposable
         Ambient.WindGain += (0f - Ambient.WindGain) * k;
         Ambient.ReclaimGain = 0;
         Ambient.BuildGain = 0;
+        Ambient.Loops?.Silence(); // (I9) no engine loops in the menus
         Ambient.Tension += (0f - Ambient.Tension) * k;
         Ambient.MusicGain = Settings.MusicOn ? Settings.Music * MusicFade : 0f;
         Engine.PumpStream(Ambient);

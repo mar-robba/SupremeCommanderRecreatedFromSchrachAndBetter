@@ -32,8 +32,9 @@ public static class AudioDump
         Directory.CreateDirectory(dir);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var bank = SoundBank.GenerateAll();
+        var loops = MotionSounds.Generate(); // (I9) motion loops, synthesized with the bank in game too
         double ms = sw.Elapsed.TotalMilliseconds;
-        Console.WriteLine($"Audio dump: {bank.Sum(v => v.Length)} buffers of {SoundBank.Count} sounds synthesized in {ms:F0} ms (one thread)");
+        Console.WriteLine($"Audio dump: {bank.Sum(v => v.Length)} buffers of {SoundBank.Count} sounds + {loops.Length} motion loop buffers synthesized in {ms:F0} ms (one thread)");
         var csv = new StringBuilder("id,variant,class,gain,seconds,peak_db,rms_db,lufs,lufs_max_played,dc,tail_db,centroid_hz,sub,low,lowmid,mid,high,failures\n");
         var cells = new List<(string label, float[] pcm)>();
         int failed = 0;
@@ -58,6 +59,23 @@ public static class AudioDump
                 WriteWav(Path.Combine(dir, $"{sid}_{v}.wav"), pcm, 1);
                 if (v == 0) cells.Add(($"{sid} {s.Duration:F2}S", pcm));
             }
+        }
+        for (int b = 0; b < loops.Length; b++) // (I9) motion loops: their own rules (MotionSounds.Failures)
+        {
+            var kind = (LoopKind)(b % MotionSounds.Kinds);
+            string name = MotionSounds.Name(b);
+            if (kind == LoopKind.None || (only != null && !only.Contains(name) && !only.Contains("loops"))) continue;
+            var pcm = loops[b];
+            var s = AudioMetrics.Measure(pcm);
+            string fail = MotionSounds.Failures(b, pcm);
+            if (fail.Length > 0) failed++;
+            float played = s.Loudness + AudioMetrics.Db(MotionSounds.Gain(kind));
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                $"{name,-22} - {"loop",-14} {s.Duration,5:F2} {s.PeakDb,6:F1} {played,6:F1} {MotionSounds.SeamRatio(pcm),6:F2} {s.Centroid,6:F0} {s.Low,5:F2} {s.Bright,5:F2}  {(fail.Length == 0 ? "ok" : "FAIL " + fail)}"));
+            csv.Append(string.Create(CultureInfo.InvariantCulture,
+                $"{name},0,loop,{MotionSounds.Gain(kind)},{s.Duration:F3},{s.PeakDb:F2},{s.RmsDb:F2},{s.Loudness:F2},{played:F2},{s.Dc:F5},{s.TailDb:F1},{s.Centroid:F0},{string.Join(",", s.Bands.Select(x => x.ToString("F3", CultureInfo.InvariantCulture)))},\"{fail}\"\n"));
+            WriteWav(Path.Combine(dir, $"{name}.wav"), pcm, 1);
+            cells.Add(($"{name.ToUpperInvariant()} {s.Duration:F2}S", pcm));
         }
         if (only == null || only.Contains("music") || only.Contains("ambience"))
             foreach (var (name, l, r) in RenderStreams(60f))
