@@ -699,6 +699,23 @@ e ogni scopo.
   prima) (2a05b87). Lezione: un array aggiunto a un archivio salvato ha bisogno, nello stesso commit, del suo valore
   per i salvataggi vecchi e di un test che carica un salvataggio vecchio.
 
+* 2026-11-29
+
+** Un filtro che parte da zero rompe la cucitura di un suono in loop
+- Errore: (I9) ~Synth.RemoveDc~ toglie la componente continua con un filtro a un polo, che all'inizio del buffer
+  parte da zero e impiega qualche millisecondo ad assestarsi. Per un suono che si ripete in loop (motori, passi,
+  scie) l'inizio e la fine del buffer non combaciavano più, e la cucitura si sentiva come un clic a ogni giro.
+- Soluzione: i loop tolgono la media del buffer invece di filtrarlo (d2e29c1). Lezione: un filtro con memoria
+  cambia l'inizio di un buffer; un suono che deve ripetersi si tratta con operazioni senza stato.
+
+** Il suono deve ricavare dal disegno quello che la simulazione non dice
+- Errore: (I9) l'istantanea non porta la velocità delle unità, e la fase del passo delle gambe vive nel disegno
+  (~UnitModel.LegCycle~ di V5), non in un dato condiviso. L'audio ricava la velocità da due istantanee di fila e non sa
+  distinguere le gambe dai cingoli: anche il Fatboy, che ha i cingoli, fa i passi.
+- Soluzione: aperta (U1 nomina le parti nei blueprint; un campo "si muove su gambe" o la fase del passo vanno dati a
+  disegno e audio dalla stessa fonte). Lezione: un dato che serve a due parti del client (disegno e suono) si mette
+  dove entrambe lo leggono, non dentro una delle due.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

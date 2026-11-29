@@ -2783,6 +2783,50 @@ named: an `Arch: client` line in the final commit 8dee913). On main (orchestrato
 `screenshots/merge-v5-cybran.png` (`--scene cybran:land`, looked at): the Monkeylord and the bots stand with their
 feet on the ground, 187 draws. `arch.py review`: client, core, rendering have docs or an `Arch:` line.
 
+### (I9) Sound identity, acknowledgements, audio test harness — report (merged 2026-11-29, 37ab118)
+Three agent runs in one worktree (Opus 5.5, cap 200k, CHECKPOINT 165k), 2,261 lines added in src / tests / tools,
+all beside M4: agent 1 (14:05-14:16, 65 calls) the baseline and the harness, past its 165k CHECKPOINT without noticing:
+at 174k the orchestrator's watcher stopped it by message (WIP a728a5d at about 176k, its only commit); agent 2
+(14:18-14:29, 58 calls, CHECKPOINT 152k) the harness tests, the faction recipes and the unit responses; agent 3
+(14:31-14:46, 66 calls, about 160k) the motion loops, the docs and the finish. Session f27341c9.
+
+**What works.** Every synthesized buffer is measured (`AudioMetrics`: peak, LUFS-like loudness, DC, tail, centroid,
+bands) and checked against its class window (`SoundChecks`). UEF (`industrial`) and Cybran (`electronic`) weapon / impact
+sounds by weapon class and size, from the `SoundStyle` key of `data/factions/*.json` and weapon data (no unit ids; no key =
+old sounds). Motion loops: aircraft (doppler-like pitch), experimental footsteps, hover hum, ship wakes; 8 voices nearest
+the camera, faded. Unit responses per faction × class, rate-limited, setting "Unit responses" (default on). Chat /
+joined / left sounds.
+
+**Try it.** `dotnet run --project src/Rts.Client -- --audio-dump DIR` (table, WAVs, `metrics.csv`, `DIR/spectrograms.png`).
+Owner listening pass: GaussCannon_0, ProtonCannon_0, Railgun_0, PulseLaser_0, ElectronBolter_0, HeavyLaser_0,
+EmpCannon_0, UefArtillery_0, ProtonArtillery_0, UefMissile_0, ImpactMetal_0, SplashLarge_0, AckIndustrialLand_0,
+AckElectronicAir_0, loop_industrial_Aircraft, loop_electronic_Footsteps (`.wav` in DIR).
+
+**Tests.** AudioMetricsTests, SoundBankTests, SoundRecipeTests, AudioAckTests, AudioMotionTests; client 475 → 586
+(sim 813, net 51 unchanged).
+
+**Shared-file edits (additive).** Program.cs one flag; GameSession.cs one line; AppSettings `UnitResponses`;
+SettingsScreen.Voice.cs one row; UiSounds; call sites NetInGameScreen / LobbyScreen(.Observers); faction json one key;
+CLAUDE.md, DEV_GUIDE one line each.
+
+**Numbers.** Synthesis on one thread 1299 ms / 95 buffers → 1635 ms / 173 + 10 loops (+26 %, budget +30 %); in game
+2.0-2.9 s under load average 24 (M4 running; not clean). 0 buffers break a rule. Merge gate in the worktree: 13 of 14 lines green, reference values unchanged;
+`arch review` red for a missing `Arch: multiplayer` line, added in the final commit (`arch.py review main` exit 0), gate not rerun. `--perf-log` stages `audio:motion` / `audio:stream`;
+demo screenshot unchanged (`screenshots/i9_demo.png`).
+
+**Follow-ups.** Re-measure in-game synthesis on an idle machine. Footsteps also play for tracked experimentals (Fatboy).
+U1's `Sounds` hooks should override the recipes.
+
+**Design errors found.** (1) `Synth.RemoveDc` is a one-pole filter whose start-up breaks a loop seam; loops subtract the
+mean (fixed, d2e29c1). (2) No unit velocity in the snapshot and the walk phase lives in the renderer: audio derives speed
+from two snapshots and cannot tell legs from treads (open).
+
+**Handoff review.** The note was exact and sufficient; no re-reading needed; its context warning held.
+
+On main (orchestrator): merged with `--no-ff` at 14:46 (37ab118); `arch.py review main <branch>`: audio and client
+with their docs, multiplayer with an `Arch:` line (the lobby screens only request the new chat / joined / left
+sounds). The merge gate on main runs once after M4, whose agent merged this main and runs the gate over both.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
