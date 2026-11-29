@@ -11,7 +11,7 @@
   "Movement": { "MaxSlope": 1.2, "Layer": "Land", "MaxSpeed": 3.6, "Acceleration": 3.5, "TurnRate": 120 },
   "Intel": { "VisionRadius": 30 },
   "Weapons": [
-    { "Name": "Rocket Pack", "Range": 30, "Damage": 70, "RateOfFire": 1, "MuzzleVelocity": 30, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 180, "FiringTolerance": 20, "ProjectileVisual": "missile" }
+    { "Name": "Rocket Pack", "FuelTime": 5, "Range": 30, "Damage": 70, "RateOfFire": 1, "MuzzleVelocity": 30, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 180, "FiringTolerance": 20, "ProjectileVisual": "missile" }
   ],
   "Visual": { "Shape": "cy_fa_hoplite", "Size": [1.0, 1.5, 0.9], "Icon": "land_direct" },
   "BuiltBy": ["cybran_t2_land_factory", "cybran_t3_land_factory"]

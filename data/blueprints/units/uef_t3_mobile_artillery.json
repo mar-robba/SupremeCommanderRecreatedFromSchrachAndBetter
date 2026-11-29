@@ -30,6 +30,8 @@
   "Weapons": [
     {
       "Name": "Heavy Artillery",
+      "TargetPriorities": ["Artillery -Tech1", "Shield", "Structure Defense", "Tech3 Mobile", "Tech2 Mobile", "Tech1 Mobile"],
+      "DamageFalloff": 0,
       "Range": 80,
       "Damage": 700,
       "RateOfFire": 0.125,

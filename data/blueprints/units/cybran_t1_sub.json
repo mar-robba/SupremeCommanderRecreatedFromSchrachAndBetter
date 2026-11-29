@@ -30,8 +30,10 @@
   "Weapons": [
     {
       "Name": "Nanite Torpedo",
+      "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Structure Defense -AntiAir", "Tech2 Mobile Naval -AntiAir", "AntiNaval", "Mobile"],
+      "DoT": {"Pulses": 5, "Interval": 0.2},
       "Range": 30,
-      "Damage": 140,
+      "Damage": 28,
       "RateOfFire": 0.25,
       "MuzzleVelocity": 9,
       "TurretTurnRate": 720,

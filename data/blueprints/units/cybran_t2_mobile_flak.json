@@ -29,6 +29,9 @@
   "Weapons": [
     {
       "Name": "Electron Flak",
+      "TargetPriorities": ["Experimental -Bomber", "Gunship", "Tech2 Bomber", "Tech1 Bomber", "Transport", "Bomber", "Air"],
+      "DamageFriendly": false,
+      "DamageFalloff": 0,
       "Range": 36,
       "Damage": 22,
       "RateOfFire": 2,

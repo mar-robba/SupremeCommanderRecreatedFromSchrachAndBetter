@@ -32,6 +32,8 @@
   "Weapons": [
     {
       "Name": "Gauss Cannon",
+      "YawMin": -160,
+      "YawMax": 160,
       "Range": 32,
       "Damage": 75,
       "RateOfFire": 0.5,
@@ -44,6 +46,7 @@
     },
     {
       "Name": "Linked Railgun",
+      "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "Range": 26,
       "Damage": 8,
       "RateOfFire": 2,

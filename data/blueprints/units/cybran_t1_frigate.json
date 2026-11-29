@@ -32,6 +32,8 @@
   "Weapons": [
     {
       "Name": "Proton Cannon",
+      "YawMin": -160,
+      "YawMax": 160,
       "Range": 30,
       "Damage": 70,
       "RateOfFire": 0.5,
@@ -44,6 +46,7 @@
     },
     {
       "Name": "Nanodart Launcher",
+      "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "Range": 26,
       "Damage": 8,
       "RateOfFire": 2,

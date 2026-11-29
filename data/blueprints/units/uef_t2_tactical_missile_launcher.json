@@ -24,6 +24,8 @@
   "Weapons": [
     {
       "Name": "Tactical Cruise Missile",
+      "DamageFriendly": false,
+      "DamageFalloff": 0,
       "Range": 256,
       "MinRange": 15,
       "Damage": 2000,

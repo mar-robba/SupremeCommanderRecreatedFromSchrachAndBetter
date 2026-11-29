@@ -32,6 +32,8 @@
   "Weapons": [
     {
       "Name": "Cruise Missile Launcher",
+      "TargetPriorities": ["Naval Mobile", "Tech3 Structure", "Tech2 Structure", "Tech1 Structure"],
+      "FuelTime": 20,
       "Range": 70,
       "Damage": 140,
       "RateOfFire": 0.3,
@@ -46,6 +48,9 @@
     },
     {
       "Name": "SAM Launcher",
+      "TargetPriorities": ["Experimental", "Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
+      "FuelTime": 4,
+      "DamageFalloff": 0,
       "Range": 48,
       "Damage": 45,
       "DamageRadius": 1.2,
@@ -60,6 +65,8 @@
     },
     {
       "Name": "Gauss Cannon",
+      "YawMin": -120,
+      "YawMax": 120,
       "Range": 30,
       "Damage": 30,
       "RateOfFire": 1,

@@ -29,6 +29,9 @@
   "Weapons": [
     {
       "Name": "Tactical Missile",
+      "TargetPriorities": ["Structure Defense", "Shield", "Structure"],
+      "FuelTime": 20,
+      "DamageFalloff": 0,
       "Range": 60,
       "Damage": 220,
       "RateOfFire": 0.15,

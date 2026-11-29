@@ -26,6 +26,8 @@
   "Weapons": [
     {
       "Name": "Heavy Artillery Shell",
+      "TargetPriorities": ["Artillery -Tech1", "Shield Structure", "Experimental Mobile", "Tech3 PowerGenerator", "Tech2 PowerGenerator", "Tech3 MassExtractor", "Tech2 MassExtractor", "Tech3 Mobile", "Tech2 Mobile", "Structure Defense", "Commander", "Tech1 Mobile"],
+      "DamageFalloff": 0,
       "Range": 128,
       "MinRange": 18,
       "Damage": 400,

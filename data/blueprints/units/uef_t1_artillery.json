@@ -30,6 +30,9 @@
   "Weapons": [
     {
       "Name": "Artillery Shell",
+      "TargetPriorities": ["Structure Experimental", "Tech3 Strategic Structure", "Tech3 Artillery Structure", "Tech3 PowerGenerator", "Tech3 MassFabricator", "Tech3 MassExtractor", "Tech2 PowerGenerator", "Tech2 MassExtractor", "Structure Defense", "Mobile Experimental", "Mobile Tech3", "Mobile Tech2"],
+      "DamageFriendly": false,
+      "DamageFalloff": 0,
       "Range": 30,
       "Damage": 100,
       "RateOfFire": 0.25,

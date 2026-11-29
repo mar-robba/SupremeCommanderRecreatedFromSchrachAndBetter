@@ -43,6 +43,7 @@
     },
     {
       "Name": "Nanite Torpedo",
+      "TargetPriorities": ["Mobile", "Structure Defense"],
       "Range": 26,
       "Damage": 80,
       "RateOfFire": 0.25,

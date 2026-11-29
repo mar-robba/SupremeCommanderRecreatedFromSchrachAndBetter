@@ -30,6 +30,7 @@
   "Weapons": [
     {
       "Name": "Torpedo Launcher",
+      "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Structure Defense -AntiAir", "Tech2 Mobile Naval -AntiAir", "AntiNaval", "Mobile"],
       "Range": 30,
       "Damage": 150,
       "RateOfFire": 0.25,

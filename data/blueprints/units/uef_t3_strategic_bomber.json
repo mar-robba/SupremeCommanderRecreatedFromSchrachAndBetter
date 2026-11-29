@@ -31,6 +31,8 @@
   "Weapons": [
     {
       "Name": "Strategic Bomb",
+      "TargetPriorities": ["Experimental", "Tech3 Structure", "Tech2 Structure", "Tech1 Structure"],
+      "DamageFalloff": 0,
       "Range": 5,
       "Damage": 2500,
       "RateOfFire": 0.16,

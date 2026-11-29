@@ -14,7 +14,7 @@
   "Weapons": [
     { "Name": "Heavy Pulse Laser", "Range": 16, "Damage": 60, "RateOfFire": 2, "MuzzleVelocity": 45, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 300, "FiringTolerance": 40, "ProjectileVisual": "laser" },
     { "Name": "Iridium Rocket Pods", "Range": 18, "Damage": 40, "RateOfFire": 2, "MuzzleVelocity": 35, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 360, "FiringTolerance": 40, "ProjectileVisual": "missile" },
-    { "Name": "Nanodart Launcher", "Range": 16, "Damage": 10, "RateOfFire": 2, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 300, "FiringTolerance": 30, "ProjectileVisual": "missile" }
+    { "Name": "Nanodart Launcher", "FuelTime": 2.4, "Range": 16, "Damage": 10, "RateOfFire": 2, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 300, "FiringTolerance": 30, "ProjectileVisual": "missile" }
   ],
   "Visual": { "Shape": "cy_fa_wailer", "Size": [2.6, 0.9, 3.4], "Icon": "air_gunship" },
   "BuiltBy": ["cybran_t3_air_factory"]
