@@ -1,0 +1,29 @@
+# Scenario file (docs/architecture/scenario.md "Scenario files"): header, then timed lines and expectations.
+# (M4) weapon rules from blueprints (combat.md "Combat model"):
+# - hull aim: the UEF T2 amphibious tank's Riot Gun has a ±10° arc and HullAimed; a Cybran bot stands behind it, so the
+#   idle tank turns its hull to bring the gun round (HullTurnToTarget) and kills it;
+# - friendly damage: UEF T1 artillery (DamageFriendly = false, FA) shells a Cybran power generator with UEF engineers
+#   standing beside it; the splash spares them (FriendlySplashSpared) and they live.
+name: weapon_rules
+description: an amphibious tank turns its hull to a target behind it; artillery splash spares own engineers
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 140,160,60
+shot: 150
+
+at 0: spawn uef:amphibious_t2 1 army1 at 100,100
+at 0: spawn cybran:tank_t1 1 army2 at 86,100
+at 0: spawn cybran:pgen_t1 1 army2 at 150,160
+at 0: spawn uef:engineer_t1 3 army1 at 152,161
+at 0: spawn uef:artillery_t1 3 army1 at 126,160
+at 3: order army1 sel=artillery_t1 attack army2/pgen_t1
+
+expect coverage HullTurnToTarget
+expect by 300: dead army2 tank_t1
+expect alive army1 amphibious_t2
+expect coverage FriendlySplashSpared >= 2
+expect by 900: dead army2 pgen_t1
+expect count army1 engineer_t1 == 3
+expect invariants

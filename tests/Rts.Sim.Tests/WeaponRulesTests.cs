@@ -176,4 +176,35 @@ public class WeaponRulesTests
         Assert.True(MathF.Abs(MathF.Cos(h)) < 0.2f && MathF.Sin(h) > 0.95f, $"heading {h} should face +z");
         Assert.True(SimCoverage.Of(w).Events[(int)CoverageEvent.HullTurnToTarget] >= 1);
     }
+
+    [Fact]
+    public void MissileOutOfFuelStopsSteeringAndFalls()
+    {
+        // FA ProjectileLifetime of the UEF T2 MML rocket = FuelTime 20 s (data/blueprints, step 3): a missile lives
+        // FuelTime + FuelFallTime; in the last FuelFallTime seconds it no longer homes and falls under gravity.
+        var (sim, c) = NewGame();
+        var w = sim.World;
+        int bp = w.Blueprints.IndexOf("uef_t2_mobile_missile");
+        Assert.True(w.Blueprints[bp].Weapons[0].FuelTime > 0);
+        var target = TestUtil.Spawn(sim, "uef_t1_tank", 1, c + new Vector2(60, 0));
+        float h = w.Terrain.GetHeight(c.X, c.Y) + 20f;
+        int Fire(float timeLeft)
+        {
+            int p = w.Projectiles.Spawn(new Vector3(c.X, h, c.Y), new Vector3(0, 0, 10f), 0, UnitHandle.None, bp, 0,
+                target, new Vector3(c.X + 60, h, c.Y), 10f, 0f, timeLeft, 0f);
+            w.Projectiles.Flags[p] = ProjectileFlags.Homing;
+            return p;
+        }
+        int fresh = Fire(20f + Systems.ProjectileSystem.FuelFallTime);
+        int spent = Fire(Systems.ProjectileSystem.FuelFallTime - 0.05f); // out of fuel from its first step
+        TestUtil.Run(sim, 5);
+        var P = w.Projectiles;
+        Assert.True(P.Alive[fresh] && P.Alive[spent]);
+        Assert.Equal(ProjectileFlags.Homing, P.Flags[fresh] & (ProjectileFlags.Homing | ProjectileFlags.OutOfFuel));
+        Assert.True(P.Vel[fresh].X > 1f, "the fueled missile turns toward its target (+x)");
+        Assert.Equal(ProjectileFlags.OutOfFuel, P.Flags[spent] & (ProjectileFlags.Homing | ProjectileFlags.OutOfFuel));
+        Assert.True(P.Gravity[spent] > 0f && P.Vel[spent].Y < 0f, "out of fuel it falls");
+        Assert.True(MathF.Abs(P.Vel[spent].X) < 0.5f, "and no longer steers");
+        Assert.True(SimCoverage.Of(w).Events[(int)CoverageEvent.MissileOutOfFuel] >= 1);
+    }
 }
