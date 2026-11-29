@@ -65,6 +65,27 @@ public enum SoundId
     ShipSink,
     StructureCrumble,
     WarpIn,
+    // (I9) Faction weapon voices (SoundRecipes picks them by the faction's SoundStyle): SoundBank.Faction.cs
+    GaussCannon,
+    GaussHeavy,
+    Railgun,
+    UefMissile,
+    UefFlak,
+    UefArtillery,
+    UefTorpedo,
+    PulseLaser,
+    ElectronBolter,
+    HeavyLaser,
+    EmpCannon,
+    ProtonCannon,
+    ProtonArtillery,
+    Nanodart,
+    ElectronFlak,
+    CybranTorpedo,
+    // (I9) Impacts by target: SoundBank.Faction.cs
+    ImpactMetal,
+    ImpactWater,
+    SplashLarge,
 }
 
 /// <summary>Mixing info for a sound: playback gain, max simultaneous voices, hearing range multiplier.</summary>

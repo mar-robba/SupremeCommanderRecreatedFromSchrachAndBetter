@@ -21,7 +21,13 @@ public static class SoundChecks
         SoundId.GunLight or SoundId.Cannon or SoundId.MissileLaunch or SoundId.FlakFire or SoundId.Laser
             or SoundId.BombWhistle or SoundId.OverchargeFire => SoundClass.WeaponFire,
         SoundId.CannonHeavy or SoundId.Artillery or SoundId.SuperHeavyFire or SoundId.TacticalLaunch
-            or SoundId.NukeLaunch => SoundClass.WeaponHeavy,
+            or SoundId.NukeLaunch or SoundId.UefArtillery or SoundId.ProtonArtillery or SoundId.GaussHeavy or SoundId.HeavyLaser
+            => SoundClass.WeaponHeavy,
+        SoundId.GaussCannon or SoundId.Railgun or SoundId.UefMissile or SoundId.UefFlak or SoundId.UefTorpedo or SoundId.PulseLaser
+            or SoundId.ElectronBolter or SoundId.EmpCannon or SoundId.ProtonCannon or SoundId.Nanodart or SoundId.ElectronFlak
+            or SoundId.CybranTorpedo => SoundClass.WeaponFire,
+        SoundId.ImpactMetal or SoundId.ImpactWater => SoundClass.Impact,
+        SoundId.SplashLarge => SoundClass.ExplosionSmall,
         SoundId.Impact or SoundId.ImpactLaser or SoundId.ShieldHit or SoundId.FlakBurst => SoundClass.Impact,
         SoundId.ExplosionSmall or SoundId.Intercept => SoundClass.ExplosionSmall,
         SoundId.ExplosionLarge or SoundId.OverchargeHit or SoundId.UnitDeath or SoundId.AirDeath or SoundId.BuildingCollapse or SoundId.AircraftCrash

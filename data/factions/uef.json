@@ -4,6 +4,8 @@
   "Name": "UEF",
   "Commander": "uef_commander",
   "Color": "#3C7DDC",
+  // (I9) Sound family of the faction (client only, Audio/SoundRecipes.cs): industrial | electronic | classic (= missing).
+  "SoundStyle": "industrial",
   // (I5) Interface skin of this faction (client only, UI/UiSkin.cs): frame colours "#RRGGBB[AA]", "Style" bracket|angular,
   // "Notch" = corner chamfer in base pixels. Missing fields keep the default look (= this UEF steel blue / white).
   "Skin": { "Panel": "#10161EE8", "PanelLight": "#1C2531F0", "Border": "#6A84A0", "Edge": "#C8D8E8", "Accent": "#6EB4F5",
