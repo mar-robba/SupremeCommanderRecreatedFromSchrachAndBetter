@@ -210,6 +210,9 @@ public static class PathSystem
         }
         long expanded = 0;
         for (int s = 0; s < solves; s++) expanded += results[s].Expanded;
+        if (solves > svc.Stats.PeakSolves) svc.Stats.PeakSolves = solves;
+        if (expanded > svc.Stats.PeakExpanded) svc.Stats.PeakExpanded = expanded;
+        for (int r = 0; r < reqs.Count; r++) if (st.AssignOf[r] == -1) { svc.Stats.BudgetTicks++; break; }
         svc.Stats.LastSolves = solves;
         svc.Stats.LastSplices = followers;
         svc.Stats.TotalSolves += solves;

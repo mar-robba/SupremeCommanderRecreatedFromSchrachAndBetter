@@ -435,4 +435,10 @@ public sealed class PathStats
     public long TotalSplices;
     public long TotalExpanded;
     public int Ticks;
+    /// <summary>(E2) Diagnostics (not saved): most solves / expanded cells in one tick, ticks where the budget left
+    /// requests waiting, region graphs built after setup (0 in a normal game: every graph is built by EnsureGrids).</summary>
+    [Persistence.NoSave] public int PeakSolves;
+    [Persistence.NoSave] public long PeakExpanded;
+    [Persistence.NoSave] public int BudgetTicks;
+    [Persistence.NoSave] public int MidGameGraphBuilds;
 }
