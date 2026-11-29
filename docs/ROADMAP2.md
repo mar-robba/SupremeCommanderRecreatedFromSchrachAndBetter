@@ -124,7 +124,7 @@ The owner sees: textured ground and hulls; bases that blow up in chains.
 ### Wave 15 — Weapons from data, moving parts
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
-| M4 Weapon rules from blueprints | M | S | Target priorities, turret arcs, SupCom area damage, damage over time, friendly fire and missile behaviour as blueprint data | M3 |
+| M4 Weapon rules from blueprints ✅ 2026-11-29 (6e5bc3a) | M | S | Target priorities, turret arcs, SupCom area damage, damage over time, friendly fire and missile behaviour as blueprint data | M3 |
 | M2 Economy priorities | M | S | A stall throttles Low-priority consumers first; the data of "who eats the economy" | M1 |
 | U3 Fidelity A: structures | M | S | Every structure at its FAF numbers, strategic weapons at their SupCom cost and reach, Cybran no longer a mirror of UEF | U2, M1; after M4 (same wave) |
 | E2 Nav data for big maps | M | S | Path graphs built at load in parallel, out of the saves, compact; no mid-game build; a path budget in cells | E1 |

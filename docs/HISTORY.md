@@ -2827,6 +2827,57 @@ On main (orchestrator): merged with `--no-ff` at 14:46 (37ab118); `arch.py revie
 with their docs, multiplayer with an `Arch:` line (the lobby screens only request the new chat / joined / left
 sounds). The merge gate on main runs once after M4, whose agent merged this main and runs the gate over both.
 
+### (M4) Weapon rules from blueprints — report (merged 2026-11-29, 6e5bc3a)
+Four agent runs in one worktree (Opus 5.5, cap 200k, CHECKPOINT 165k), 795 lines added in src / tests / tools / data
+(618 of code and tests, the rest weapon data in 59 blueprints), all beside I9: agent 1 (14:05-14:13, 64 calls,
+CHECKPOINT 156k) the baseline, the FA rules from the FAF 3810 database and step 2a; agent 2 (14:15-14:24, 70 calls,
+CHECKPOINT about 150k) the rest of step 2 with defaults = today proven; agent 3 (14:26-14:36, 65 calls, CHECKPOINT about
+157k) the FA data and the data tests; agent 4 (14:38-14:57, 94 calls, about 151k) the scenario, the re-baseline and the
+finish. Session f27341c9. The data script with the FAF field of each value is kept as
+`tools/balance/m4_weapon_data.py`, the duel cells that moved as `docs/balance/duels-m4.txt` (balance README "Files").
+
+**Works**: per-weapon `TargetPriorities` (category masks in `CombatCatalog`, ranked before the tier rule), arcs
+`YawMin`/`YawMax` and `HullAimed` (facing request in `MovementSystem`), `DamageFalloff` (0 = FA full damage),
+`DamageFriendly`, DoT pulses (per-world saved list, applied by `DamageSystem`), missile `TurnRate` / `FuelTime`.
+Defaults = old behaviour (proven), then data at FAF 3810 values (`.claude/faf/m4data.py`).
+
+**Try**: `Rts.Bench -- scenario weapon_rules`; client `--scenario weapon_rules`.
+
+**Tests**: WeaponRulesTests (8; agent 4: missile out of fuel); scenario `weapon_rules` (hull aim; T1 artillery
+splash spares 3 own engineers, fails with DamageFriendly true); coverage TargetPriorityChosen, DotPulse,
+FriendlySplashSpared, MissileOutOfFuel required, HullTurnToTarget scenario-only.
+
+**Shared files**: MovementSystem (1 line), SimEvents (2 fields + ctor), ProjectileStore (1 flag), DEV_GUIDE (1 row).
+
+**Numbers** (re-baseline 7fce846): ai 42 "after 14:40" C66744913CE66DA0 → "after 19:04" CD52065C4911E8AF (seed 7:
+"AI 1 after 22:28"); GoldenStateHash 0xD644503640BAC645 → 0x89B7DAE12F5392C8; bench hash unchanged. Moved by full
+splash (falloff 0), DamageFriendly false (artillery / flak / TMLs), priorities, DoT, fuel. Bench 3 pairs: main
+2.39/2.44/2.48 ms → 2.38/2.41/2.53, same allocations. Duelmatrix: 58 of 216 share cells moved > 0.10
+(`.claude/faf/dueldiff.txt`), all in rows/columns of area weapons (art1, art3, mml2, sieg3; e.g. art1 vs tank1/lgt1
+0 → 0.67-1.0, sieg3 vs art1 1.0 → 0) or the UEF amph2 (hull aim: vs hvy2 at 6000 0.50 → 0.17).
+
+**Merge gate**: `check.py merge --base main` green (sim 822 rerun alone with `--only`: the first run failed only the
+wall-clock `BackwardSeeksOnAFortyMinuteReplayAreInstant`), 586 client, 51 net. Final commit a7b06f6, tree clean.
+
+**Follow-ups (track U)**: priorities for land direct fire, PDs, gunships, ship guns, ACUs/SCUs, fighters,
+experimentals, Novax; asymmetric arcs (Fatboy, Monkeylord, battleship AA); missile `TurnRate` (not in the sheet:
+verify); the bench armies use none of the new rules.
+
+**Design errors found**: `AreaDamageEvent` is a struct whose `Falloff` default (0.5) exists only through its
+constructor; `default(AreaDamageEvent)` silently means full damage. Open (documented in core.md).
+
+**Handoff review**: the note was accurate; numbers matched on rerun. Its "153 of 486 cells" counted the margin
+tables too; share cells alone: 58 of 216.
+
+On main (orchestrator, 6e5bc3a, after I9): `merge-check.sh` 14 pass, 0 fail in 3:54: 822 sim + 586 client + 51 net
+tests, AI match "WINNER: Player (Hard) after 19:04" CD52065C4911E8AF, bench hash C10EAB4A3178289A, scenario all, coverage
+gate all 69 required keys, arch check / review. Screenshot `screenshots/merge-m4-weapon-rules.png` (`--scenario
+weapon_rules`, tick 150, looked at: the artillery group and the target group, nothing broken). `arch.py review`: combat,
+core, factions, pathing with their docs, testing with an `Arch:` line (reference values only). On the idle machine after
+the merge: `--audio-dump` synthesis 1696 ms on one thread (I9's budget: 1299 ms + 30 % = 1689 ms: at the edge), 0 buffers
+out of their rules, the spectrogram sheet looked at; the in-game synthesis time is still to be measured (a `--screenshot`
+run does not synthesize).
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

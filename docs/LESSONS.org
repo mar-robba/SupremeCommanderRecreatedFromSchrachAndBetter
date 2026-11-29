@@ -716,6 +716,13 @@ e ogni scopo.
   disegno e audio dalla stessa fonte). Lezione: un dato che serve a due parti del client (disegno e suono) si mette
   dove entrambe lo leggono, non dentro una delle due.
 
+** Un valore predefinito che vive solo nel costruttore di una struct
+- Errore: (M4) ~AreaDamageEvent~ è una struct. Il nuovo campo ~Falloff~ vale 0,5 (metà danno al bordo, la regola di
+  prima) solo se l'evento passa dal costruttore; ~default(AreaDamageEvent)~ o un inizializzatore senza costruttore lo
+  lasciano a 0, cioè danno pieno in tutto il raggio, senza nessun errore.
+- Soluzione: aperta (core.md lo avverte). Lezione: in C# una struct non ha un valore predefinito diverso da zero; un
+  campo nuovo di una struct va scelto in modo che zero voglia dire "il comportamento di prima".
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

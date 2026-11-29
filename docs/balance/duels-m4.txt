@@ -1,0 +1,35 @@
+58 of 216 cells moved > 0.10
+uef>cybran amph2 vs amph2 2000:0.00->0.17 600:0.33->0.17
+uef>cybran amph2 vs art3 2000:1.00->0.67 600:1.00->0.83 6000:1.00->0.83
+uef>cybran amph2 vs asl3 6000:0.33->0.00
+uef>cybran amph2 vs hvy2 6000:0.50->0.17
+uef>cybran art1 vs amph2 6000:0.00->0.17
+uef>cybran art1 vs art1 2000:0.33->0.50
+uef>cybran art1 vs art3 600:0.50->0.67
+uef>cybran art1 vs asl3 6000:0.00->0.17
+uef>cybran art1 vs lgt1 2000:0.00->1.00 6000:0.00->1.00
+uef>cybran art1 vs mml2 600:1.00->0.33
+uef>cybran art1 vs tank1 2000:0.00->0.67 6000:0.00->1.00
+uef>cybran art3 vs amph2 2000:0.17->0.83 600:0.00->0.17 6000:0.50->0.83
+uef>cybran art3 vs art1 600:0.50->0.33
+uef>cybran art3 vs asl3 6000:0.33->0.83
+uef>cybran art3 vs hvy2 2000:0.33->0.50 6000:0.17->0.67
+uef>cybran asl3 vs art3 6000:1.00->0.50
+uef>cybran asl3 vs mml2 600:1.00->0.00
+uef>cybran hvy2 vs art1 6000:1.00->0.83
+uef>cybran hvy2 vs art3 2000:0.33->0.17 600:1.00->0.50 6000:0.50->0.00
+uef>cybran lgt1 vs art1 2000:1.00->0.83 6000:1.00->0.00
+uef>cybran lgt1 vs mml2 2000:1.00->0.50 600:0.67->0.17 6000:0.83->0.00
+uef>cybran mml2 vs amph2 6000:0.00->0.17
+uef>cybran mml2 vs art1 600:0.50->0.33
+uef>cybran mml2 vs art3 2000:0.33->0.00 600:0.33->0.17
+uef>cybran mml2 vs hvy2 2000:0.00->0.17 6000:0.00->0.67
+uef>cybran mml2 vs lgt1 600:0.17->0.33 6000:0.50->1.00
+uef>cybran mml2 vs mml2 2000:0.33->0.83 600:0.00->0.17 6000:0.17->0.33
+uef>cybran mml2 vs tank1 2000:0.00->0.17
+uef>cybran sieg3 vs amph2 2000:0.67->1.00
+uef>cybran sieg3 vs art1 2000:0.67->0.00 6000:1.00->0.00
+uef>cybran sieg3 vs art3 6000:0.50->0.17
+uef>cybran sieg3 vs asl3 2000:0.67->1.00 6000:0.17->1.00
+uef>cybran tank1 vs art1 2000:1.00->0.67 600:1.00->0.83 6000:0.83->0.00
+uef>cybran tank1 vs mml2 2000:1.00->0.33 600:1.00->0.67 6000:1.00->0.50

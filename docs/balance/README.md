@@ -10,6 +10,8 @@ U3 / U4 move the numbers). Duels and matrices for the fights themselves: [AI_TUN
 | `reference-faf3810.csv` | FAF numbers only, one row per UEF / Cybran unit (SC1 + FA + DL + FAF, 215 rows): SupCom id, name, faction, tech, kind, product, mass, energy, build time, health, regen, speed, max range, combat weapon count, total DPS, main weapon (name, damage, rate, shots per cycle, DPS), vision / radar / sonar / omni radius, shield HP and size (diameter), footprint and size. |
 | `role-classes.csv` | Faction role → class (land_direct, air_ground, defense_aa, ...): the groups of the band and dominance checks. A new role needs a row. |
 | `../../tools/balance/extract.py` | One-off: the FAF JSON → `reference-faf3810.csv`. |
+| `../../tools/balance/m4_weapon_data.py` | One-off record (M4, 2026-11-29): the script that wrote the weapon rules at FAF 3810 values into the blueprints (`TargetPriorities` mapped to our categories, `DamageFalloff`, `DamageFriendly`, arcs, `HullAimed`, `DoT`, `FuelTime`); its comments name the FAF field of each value. Rerun only on a fresh copy of the blueprints. |
+| `duels-m4.txt` | `duelmatrix uef cybran` share cells that moved by more than 0.10 with M4's weapon rules (58 of 216; before = `duels-before-m4.log`), all area weapons or the hull-aimed amphibious tank. |
 | `../../tools/balance/fidelity.py` | Drift table: ours / FAF and the drift in % per unit, field, role or class; medians. |
 | `../../tests/Rts.Sim.Tests/BalanceSheetTests.cs` | The checks below, in the sim test suite. |
 
