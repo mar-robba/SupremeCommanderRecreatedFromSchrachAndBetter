@@ -3,21 +3,21 @@
 #+STARTUP: showall
 
 Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funziona: [[file:README.org][README.org]].
-Dati fino al 2026-11-29 13:01 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
+Dati fino al 2026-11-29 13:13 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-2.724,7 milioni di token, 1.444,2 $, 83 sessioni e 279 agenti.
-Output: 273 righe esatte, 0 calibrate sul contatore di Claude Code, 126 stimate (testo visibile / 4 × 3,47).
+2.738,0 milioni di token, 1.450,6 $, 84 sessioni e 281 agenti.
+Output: 276 righe esatte, 0 calibrate sul contatore di Claude Code, 126 stimate (testo visibile / 4 × 3,47).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
-| Gameplay SupCom        | 113    | 785,3     | 5.327      | 407,6 | 28,2    | 2026-11-28      |
-| Coordinamento          | 7      | 544,1     | 3.580      | 361,2 | 25,0    | 2026-11-29      |
-| Esperienza client      | 70     | 616,9     | 4.211      | 281,0 | 19,5    | 2026-11-28      |
-| Infrastruttura tecnica | 60     | 426,5     | 3.186      | 201,6 | 14,0    | 2026-11-25      |
+| Gameplay SupCom        | 114    | 790,9     | 5.362      | 410,2 | 28,3    | 2026-11-29      |
+| Coordinamento          | 7      | 546,9     | 3.595      | 362,7 | 25,0    | 2026-11-29      |
+| Esperienza client      | 71     | 621,8     | 4.241      | 283,2 | 19,5    | 2026-11-29      |
+| Infrastruttura tecnica | 60     | 426,5     | 3.186      | 201,6 | 13,9    | 2026-11-25      |
 | Avversario IA          | 25     | 260,8     | 1.402      | 118,3 | 8,2     | 2026-10-24      |
-| Documentazione         | 4      | 91,0      | 988        | 74,6  | 5,2     | 2026-11-18      |
+| Documentazione         | 4      | 91,0      | 988        | 74,6  | 5,1     | 2026-11-18      |
 
 * Per onda
 Il lavoro degli agenti di ogni onda (coordinatori, sotto-agenti, riprese, merge). "Fuori onda": sessioni
@@ -32,8 +32,8 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Fondazione | 1      | 0      | 38       | 3,9       | 102                | 0,134        | 5,1   | 0,4     | 5.113    | 1,0            | 7                     | 2026-10-10      |
 | Onda 1     | 5      | 5      | 332      | 69,5      | 209                | 0,117        | 38,7  | 2,7     | 11.735   | 3,3            | 28                    | 2026-10-10      |
 | Onda 2     | 4      | 9      | 644      | 142,2     | 221                | 0,093        | 59,6  | 4,1     | 10.407   | 5,7            | 62                    | 2026-10-11      |
-| Onda 3     | 4      | 17     | 1.158    | 157,2     | 136                | 0,071        | 81,7  | 5,7     | 14.636   | 5,6            | 79                    | 2026-10-12      |
-| Onda 4     | 6      | 28     | 2.248    | 262,6     | 117                | 0,062        | 139,8 | 9,7     | 17.518   | 8,0            | 128                   | 2026-10-14      |
+| Onda 3     | 4      | 17     | 1.158    | 157,2     | 136                | 0,071        | 81,7  | 5,6     | 14.636   | 5,6            | 79                    | 2026-10-12      |
+| Onda 4     | 6      | 28     | 2.248    | 262,6     | 117                | 0,062        | 139,8 | 9,6     | 17.518   | 8,0            | 128                   | 2026-10-14      |
 | Onda 5     | 5      | 56     | 3.460    | 386,9     | 112                | 0,053        | 182,3 | 12,6    | 21.889   | 8,3            | 158                   | 2026-10-24      |
 | Onda 6     | 2      | 18     | 1.070    | 99,6      | 93                 | 0,049        | 52,1  | 3,6     | 6.041    | 8,6            | 177                   | 2026-10-24      |
 | Onda 7     | 2      | 13     | 554      | 49,4      | 89                 | 0,058        | 32,3  | 2,2     | 4.163    | 7,8            | 133                   | 2026-11-11      |
@@ -44,8 +44,8 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 12    | 4      | 20     | 1.053    | 109,9     | 104                | 0,058        | 60,6  | 4,2     | 6.710    | 9,0            | 157                   | 2026-11-17      |
 | Onda 13    | 8      | 25     | 1.728    | 177,5     | 103                | 0,045        | 78,3  | 5,4     | 10.520   | 7,4            | 164                   | 2026-11-18      |
 | Onda 14    | 7      | 23     | 1.632    | 178,4     | 109                | 0,046        | 75,7  | 5,2     | 6.484    | 11,7           | 252                   | 2026-11-28      |
-| Onda 15    | 2      | 5      | 423      | 46,9      | 111                | 0,049        | 20,7  | 1,4     | in corso | —              | —                     | 2026-11-29      |
-| Fuori onda | —      | 13     | 4.915    | 755,1     | 154                | 0,098        | 481,8 | 33,4    | —        | —              | —                     | 2026-11-28      |
+| Onda 15    | 4      | 7      | 549      | 60,2      | 110                | 0,049        | 27,1  | 1,9     | in corso | —              | —                     | 2026-11-29      |
+| Fuori onda | —      | 13     | 4.915    | 755,1     | 154                | 0,098        | 481,8 | 33,2    | —        | —              | —                     | 2026-11-28      |
 
 * Per scopo
 | Scopo                                                                                         | Agenti | Token (M) | Output (k) | $    | % costo | Onda | Righe | $ / 1000 righe | Ultima attività |
@@ -69,7 +69,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Ordini e selezione (7b)                                                                       | 9      | 31,9      | 311        | 21,9 | 1,5     | 7    | 2.648 | 8,3            | 2026-11-11      |
 | Scala e prestazioni (5m)                                                                      | 6      | 50,0      | 268        | 21,8 | 1,5     | 5    | 1.657 | 13,2           | 2026-10-16      |
 | Coordinamento onda 14                                                                         | 0      | 50,1      | 245        | 21,1 | 1,5     | —    | —     | —              | 2026-11-28      |
-| Trasporti (4h)                                                                                | 4      | 37,9      | 269        | 21,0 | 1,5     | 4    | 3.350 | 6,3            | 2026-10-14      |
+| Trasporti (4h)                                                                                | 4      | 37,9      | 269        | 21,0 | 1,4     | 4    | 3.350 | 6,3            | 2026-10-14      |
 | Ragionamento: memoria tra sessioni e livelli di astrazione dei docs                           | 0      | 15,0      | 180        | 20,5 | 1,4     | —    | —     | —              | 2026-11-15      |
 | UX (5n)                                                                                       | 7      | 42,8      | 279        | 19,8 | 1,4     | 5    | 2.339 | 8,5            | 2026-10-16      |
 | Nuova roadmap                                                                                 | 6      | 34,2      | 291        | 18,7 | 1,3     | —    | —     | —              | 2026-11-16      |
@@ -132,6 +132,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Pathing preciso (11a-1)                                                                       | 2      | 14,3      | 115        | 6,6  | 0,5     | 11   | 638   | 10,3           | 2026-11-13      |
 | Orchestrazione onda 13: E14 e U2                                                              | 0      | 12,4      | 70         | 6,5  | 0,4     | —    | —     | —              | 2026-11-17      |
 | Strati del terreno (V2)                                                                       | 2      | 13,2      | 115        | 6,4  | 0,4     | 14   | 1.065 | 6,0            | 2026-11-25      |
+| Coordinamento wave 15                                                                         | 0      | 10,4      | 69         | 6,3  | 0,4     | 15   | —     | —              | 2026-11-29      |
 | Indice per IA delle ricerche (paper in docs/research) e del codice BAR + regola orchestratore | 0      | 8,5       | 79         | 6,2  | 0,4     | —    | —     | —              | 2026-11-15      |
 | File mappa e scelta mappa (8b-2)                                                              | 3      | 13,4      | 98         | 6,1  | 0,4     | 8    | 1.037 | 5,8            | 2026-11-12      |
 | Economia e costruzione (onda 1)                                                               | 1      | 6,7       | 82         | 5,6  | 0,4     | 1    | 1.644 | 3,4            | 2026-10-10      |
@@ -140,7 +141,6 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Editor dei tasti (10b-1)                                                                      | 2      | 10,5      | 93         | 5,1  | 0,4     | 10   | 754   | 6,8            | 2026-11-12      |
 | Fondazione (sessione principale)                                                              | 0      | 3,9       | 156        | 5,1  | 0,4     | 0    | 5.113 | 1,0            | 2026-10-10      |
 | Orchestratore: verifica merge 8a e contabilità                                                | 0      | 4,8       | 47         | 4,9  | 0,3     | —    | —     | —              | 2026-11-11      |
-| Coordinamento wave 15                                                                         | 0      | 7,6       | 54         | 4,8  | 0,3     | 15   | —     | —              | 2026-11-29      |
 | Orchestrazione onda 12 (riconnessione G37, unità FA G13)                                      | 0      | 4,5       | 41         | 4,7  | 0,3     | —    | —     | —              | 2026-11-15      |
 | Orchestrazione onda 10 coppia 2 (10a-2, 10b-2) e risposta su LESSONS                          | 0      | 9,4       | 64         | 4,4  | 0,3     | —    | —     | —              | 2026-11-12      |
 | Coordinamento wave 14-15 (M1, V5)                                                             | 0      | 10,5      | 40         | 4,1  | 0,3     | —    | —     | —              | 2026-11-28      |
@@ -150,7 +150,9 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Ricerca: codice IA C++ di BAR (sottomoduli Recoil) scaricato e indicizzato                    | 0      | 7,2       | 44         | 3,3  | 0,2     | —    | —     | —              | 2026-11-15      |
 | Coordinamento onda 13 (merge A4, A2 agente 4)                                                 | 0      | 5,2       | 28         | 3,2  | 0,2     | —    | —     | —              | 2026-11-18      |
 | Pianificazione wave 6                                                                         | 1      | 4,9       | 57         | 2,7  | 0,2     | —    | —     | —              | 2026-10-23      |
+| Regole delle armi dai blueprint (M4)                                                          | 1      | 5,6       | 35         | 2,6  | 0,2     | 15   | —     | —              | 2026-11-29      |
 | Orchestrazione wave 5 (ripresa l Cybran + k IA)                                               | 0      | 5,5       | 30         | 2,6  | 0,2     | —    | —     | —              | 2026-10-22      |
+| Identità sonora e test audio (I9)                                                             | 1      | 4,9       | 30         | 2,2  | 0,2     | 15   | —     | —              | 2026-11-29      |
 | Ricerca web: paper, documenti, programmi e skill utili al progetto; riferimento sorgente BAR  | 0      | 5,4       | 59         | 2,2  | 0,2     | —    | —     | —              | 2026-11-15      |
 | Orchestrazione onde 8b e 9b                                                                   | 0      | 1,3       | 18         | 2,1  | 0,1     | —    | —     | —              | 2026-11-11      |
 | Analisi costo/progresso Fable 5.2 vs Opus 5.5                                                 | 0      | 2,8       | 26         | 2,1  | 0,1     | —    | —     | —              | 2026-11-10      |
@@ -192,12 +194,15 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-11-18 | 127,3     | 59,1  | 13     |
 | 2026-11-25 | 107,7     | 47,4  | 10     |
 | 2026-11-28 | 175,2     | 70,0  | 15     |
-| 2026-11-29 | 4,2       | 2,7   | 0      |
+| 2026-11-29 | 17,5      | 9,0   | 2      |
 
 * Ultime attività
 | Fine (UTC)       | Tipo     | Scopo                                | Descrizione                                        | Token (M) | $    | Output |
 |------------------+----------+--------------------------------------+----------------------------------------------------+-----------+------+--------|
-| 2026-11-29 13:01 | sessione | Coordinamento wave 15                | continua, fai solo le cose del'orchestratore poi f | 4,2       | 2.66 | esatto |
+| 2026-11-29 13:13 | agente   | Regole delle armi dai blueprint (M4) | [Regole delle armi dai blueprint (M4)] agent 1     | 5,6       | 2.57 | esatto |
+| 2026-11-29 13:12 | agente   | Identità sonora e test audio (I9)    | [Identità sonora e test audio (I9)] agent 1        | 4,9       | 2.24 | esatto |
+| 2026-11-29 13:06 | sessione | Coordinamento wave 15                | continua                                           | 2,0       | 1.29 | esatto |
+| 2026-11-29 13:02 | sessione | Coordinamento wave 15                | continua, fai solo le cose del'orchestratore poi f | 4,9       | 2.91 | esatto |
 | 2026-11-28 22:49 | sessione | Coordinamento wave 15                | continua, fai solo le cose del'orchestratore poi f | 3,5       | 2.09 | esatto |
 | 2026-11-28 22:44 | sessione | Coordinamento wave 14-15 (M3)        | continua                                           | 15,4      | 5.50 | esatto |
 | 2026-11-28 22:29 | ripresa  | Relitti ed esplosioni a catena (M3)  | [Relitti ed esplosioni a catena (M3)] module agent | 9,4       | 3.29 | esatto |
@@ -214,6 +219,3 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-11-28 19:54 | ripresa  | Regole dell'economia (M1)            | [Regole dell'economia (M1)] module agent 3         | 10,7      | 3.97 | esatto |
 | 2026-11-28 19:49 | ripresa  | Parti e animazione (V5)              | [Parti e animazione (V5)] module agent 2           | 7,1       | 3.26 | esatto |
 | 2026-11-28 19:37 | agente   | Parti e animazione (V5)              | [Parti e animazione (V5)] module agent 1           | 8,6       | 3.37 | esatto |
-| 2026-11-28 19:36 | ripresa  | Regole dell'economia (M1)            | [Regole dell'economia (M1)] module agent 2         | 9,8       | 3.79 | esatto |
-| 2026-11-28 19:18 | sessione | Orchestrazione (sessioni principali) | continua                                           | 6,6       | 3.00 | esatto |
-| 2026-11-28 19:17 | ripresa  | Materiali delle unità (V3)           | [Materiali delle unità (V3)] module agent 4        | 7,9       | 3.53 | esatto |

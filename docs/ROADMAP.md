@@ -31,7 +31,7 @@ step 7). Briefs and reports of every module: [HISTORY.md](HISTORY.md).
 Where each wave is written: waves 6-11 with their gaps and "later" items in "Wave 6+ plan" → "Proposed waves" below;
 what waves 1-5 delivered, feature by feature, in the Phase sections.
 
-## ▶ NEXT STEPS (updated 2026-11-29 14:05 — read this first in a new session; the newest ON RESUME is first)
+## ▶ NEXT STEPS (updated 2026-11-29 14:08 — read this first in a new session; the newest ON RESUME is first)
 main has waves 1-9: (j) factions, (l) Cybran, (m) scale/perf, (n) UX polish, (o) lockstep MP, (k) AI
 uses everything + (k-navy), (6a) commander & engineers, (6b) game options & team play, (7a) release + settings +
 autosave (all merged by 2026-10-24), (7b) orders & selection UX and (8a) missing units & walls (both merged
@@ -91,6 +91,8 @@ current AGENT_RULES block (new "Architecture docs" bullet). Left to do, by whoev
 files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that may only shrink), and area files that
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
+
+**ON RESUME** (2026-11-29 14:08, orchestrator session f27341c9 on Opus 5.5, after a `/clear`; the owner: "continua"; the window was almost unused: first call of the day 13:56). **Running since 14:05: pair 1 of wave 15, (M4) agent 1 ∥ (I9) agent 1**, prompts `.claude/prompts/15-M4-sent.md` (tag `w15m4-f273-r1`) and `15-I9-sent.md` (tag `w15i9-f273-r1`), each in its own worktree `.claude/worktrees/agent-<id>` (branches `worktree-agent-<id>`, created from a stale origin 6ac16e5: step 1 merges local main); the Agent call passes only the CTX-TAG line and "read the sent file whole". Watcher `agent_ctx.py --watch 135000 <m4>=170000 <i9>=170000`. If one CHECKPOINTs or a limit cuts it: WIP commit in its worktree, then a fresh agent in the same worktree (no isolation). **(M4) agent 1 CHECKPOINTed at 156k at 14:13** (WIP 6b2817e step 1, e63a79e step 2a: fields with defaults = today, falloff / friendly spare, `Combat/DamageOverTime.cs`; untested since 2a); **(M4) agent 2 running since 14:15**, prompt `15-M4-agent2-sent.md`, tag `w15m4-f273-r2`, same worktree `agent-af25959f5c42e5285`; next one: `-agent3-sent.md`, tag `-r3`. After both merge: pair 2 (M2 ∥ E2) with `<REF>` refreshed (M4 re-baselines).
 
 **ON RESUME** (2026-11-29 14:05, orchestrator session 73dacba5; the owner: "fai solo le cose dell'orchestratore poi
 fermati, non spawnare gli agenti, li spawniamo un'altra volta"). **Nothing is running; no agent was started.** The
