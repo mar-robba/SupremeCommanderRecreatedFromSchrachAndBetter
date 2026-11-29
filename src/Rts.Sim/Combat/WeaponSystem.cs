@@ -175,7 +175,9 @@ public static class WeaponSystem
 
             var toAim = new Vector2(aim.X - pos.X, aim.Z - pos.Y);
             float desiredYaw = DMath.LengthSquared(toAim) > 1e-6f ? DMath.HeadingOf(toAim) : ws.TurretHeading;
-            ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, desiredYaw, winfo.TurnRate * dt);
+            ws.TurretHeading = winfo.HasArc
+                ? WeaponArcs.Slew(winfo, ws.TurretHeading, desiredYaw, u.Heading[i], winfo.TurnRate * dt) // (M4) turret arc
+                : DMath.RotateTowards(ws.TurretHeading, desiredYaw, winfo.TurnRate * dt);
             ws.TurretPitch = winfo.Kind == WeaponKind.Ballistic
                 ? DMath.Atan2(launch.Y, DMath.Length(new Vector2(launch.X, launch.Z)))
                 : DMath.Atan2(aim.Y - muzzle.Y, MathF.Max(1e-3f, DMath.Length(toAim)));
@@ -224,7 +226,7 @@ public static class WeaponSystem
                         break;
                     case WeaponKind.Homing:
                         flags |= ProjectileFlags.Homing;
-                        life = flight * 2f + 1.5f;
+                        life = winfo.FuelLimited ? wbp.FuelTime + ProjectileSystem.FuelFallTime : flight * 2f + 1.5f; // (M4) missile fuel
                         break;
                     case WeaponKind.Torpedo:
                         flags |= ProjectileFlags.Torpedo;

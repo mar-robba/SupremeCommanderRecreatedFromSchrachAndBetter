@@ -93,6 +93,10 @@ every unit reads its neighbours' positions (and last tick's velocity / moving sn
 - **Surface units** (land, hover, amphibious, naval) follow the `PathService` waypoints with speed-dependent corner
   lookahead, brake along the remaining path length, turn-rate limited; they collide with impassable cells (axis
   sliding); stuck / blocked detection requests a repath and gives up near a crowded destination.
+- **Facing requests** (a unit without a move goal, in this order, the last one wins): the FormationMove arrival
+  facing (`QueueEditSystem.SteerFacing`), then a hull-aimed weapon's target (`Combat/WeaponArcs.SteerHull`, M4: the
+  unit turns in place so the weapon's arc centre points at the target; it reads only its own weapon slots and the
+  target's committed position).
 - **Never trapped**: the step is accepted iff `Clear(new) >= min(req, Clear(here))`: a unit that already does not fit
   (left a factory, a structure built next to it, an old save) can always move to a cell that fits it at least as
   well; on a blocked cell (Clear 0) it walks out freely. Idle units that do not fit walk to the nearest fitting cell

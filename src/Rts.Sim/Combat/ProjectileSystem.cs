@@ -34,6 +34,9 @@ public static class ProjectileSystem
     /// <summary>Straight shots only collide with terrain this far below the surface (grazing shots fly on).</summary>
     public const float StraightGroundTolerance = 0.3f;
     private const int Chunk = 256;
+    /// <summary>(M4) A missile with a fuel limit (WeaponBlueprint.FuelTime) lives FuelTime + this: the last seconds it
+    /// falls ballistic without steering (ProjectileFlags.OutOfFuel), then expires.</summary>
+    public const float FuelFallTime = 5f;
     private static readonly float HomingCos = DMath.Cos(HomingTurnRate * SimWorld.Dt);
     private static readonly float HomingSin = DMath.Sin(HomingTurnRate * SimWorld.Dt);
 
@@ -89,11 +92,34 @@ public static class ProjectileSystem
         var th = P.Target[p];
         int tj = u.IsActive(th) ? th.Index : -1;
 
-        if ((flags & ProjectileFlags.Homing) != 0 && tj >= 0)
+        if ((flags & ProjectileFlags.Homing) != 0)
         {
-            // Lead pursuit: steer at the predicted intercept point (handles circling aircraft).
-            var aim = Ballistics.LeadStraight(pos0, s.Center(u, tj), u.Move[tj].Velocity, s.Omega[tj], MathF.Max(1f, DMath.Length(vel)), out _);
-            vel = Ballistics.Steer(vel, aim - pos0, HomingCos, HomingSin);
+            // (M4) per-weapon turn rate and fuel (WeaponBlueprint.TurnRate / FuelTime)
+            float hc = HomingCos, hs = HomingSin;
+            bool fuel = false;
+            var cu = s.Catalog.Units;
+            int sb = P.SourceBp[p], swi = P.WeaponIndex[p];
+            if ((uint)sb < (uint)cu.Length && (uint)swi < (uint)cu[sb].Weapons.Length)
+            {
+                ref readonly var hw = ref cu[sb].Weapons[swi];
+                hc = hw.HomingCos;
+                hs = hw.HomingSin;
+                fuel = hw.FuelLimited;
+            }
+            if (fuel && P.TimeLeft[p] <= FuelFallTime)
+            {
+                // out of fuel: no more steering, it falls (own slot: parallel-safe)
+                flags = (flags & ~ProjectileFlags.Homing) | ProjectileFlags.OutOfFuel;
+                P.Flags[p] = flags;
+                P.Gravity[p] = Ballistics.Gravity;
+                Testing.SimCoverage.Hit(w, Testing.CoverageEvent.MissileOutOfFuel);
+            }
+            else if (tj >= 0)
+            {
+                // Lead pursuit: steer at the predicted intercept point (handles circling aircraft).
+                var aim = Ballistics.LeadStraight(pos0, s.Center(u, tj), u.Move[tj].Velocity, s.Omega[tj], MathF.Max(1f, DMath.Length(vel)), out _);
+                vel = Ballistics.Steer(vel, aim - pos0, hc, hs);
+            }
         }
         float g = P.Gravity[p];
         if (g != 0) vel.Y -= g * dt;
