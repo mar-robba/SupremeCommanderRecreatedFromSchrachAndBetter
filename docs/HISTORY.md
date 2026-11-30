@@ -2878,6 +2878,35 @@ the merge: `--audio-dump` synthesis 1696 ms on one thread (I9's budget: 1299 ms 
 out of their rules, the spectrogram sheet looked at; the in-game synthesis time is still to be measured (a `--screenshot`
 run does not synthesize).
 
+### (M2) Economy priorities and stall breakdown — report (merged 2026-11-29, c0be18f)
+Three agent runs in one worktree (Opus 5.5, cap 200k, CHECKPOINT 165k), 1,057 lines added in src / tests / tools / data,
+beside E2: agent 1 (19:36-19:47, 65 calls, CHECKPOINT at about 170k) the baseline, the plan and half of step 2 (not
+building); agent 2 (19:52-20:10, 64 calls, CHECKPOINT 158k) steps 2-3 and the coverage keys, the re-baseline proven;
+agent 3 (20:07-20:24, 89 calls, about 165k) the snapshot breakdown, the scenario, the docs, the re-baseline commit and the
+finish. Sessions 9857cca8 and c4026182. Cost 10.6 $ (10.0 $ / 1000 lines).
+
+**Works.** Every consumer has a priority High / Normal / Low (`EconState.Priority`, `Economy/EcoPriority.cs`). In a stall `EconomySystem` serves energy, then mass, class by class (High → Normal → Low), one efficiency per class. Pure upkeep consumers (shields, radar / sonar / omni, stealth, jammers) start at High, everything else at Normal. With one class only, the economy is the pre-M2 one bit for bit. The fabricator policy (`Economy/FabricatorPolicy.cs`, off by default) pauses the fabricators below T × energy storage and resumes them at T + 0.1. Only the fabricators it paused itself come back; a hand pause stays. The snapshot carries `ArmyView.EconBreakdown` (`Snapshot/SimSnapshot.Economy.cs`): requests in 8 categories and in 3 classes, the top 5 consumers per resource (ties by unit index), the efficiency of each class and the policy. Own army and allies only; null for enemies. Also `UnitView.EcoPriority`.
+
+**Try it.** `Rts.Bench -- scenario eco_priority` (11/11). The scenario verbs are `priority ARMY high|normal|low` and `fabpolicy ARMY T`.
+
+**Tests.** `EcoPriorityTests` (7) and `EconBreakdownTests` (3). Two old tests set their units to Normal explicitly. Fuzz kinds 32/33. Four coverage events; `EcoHighProtected` fires in the AI matrix (coverage gate OK).
+
+**Shared-file edits.** `Components.cs`: 1 field. `CommandSystem`: 2 cases. `SnapshotWriter.cs`: 1 call. `SimSnapshot.cs` / `SimSnapshot.Armies.cs`: 1 field each. Also `StealthSystem.IsPowered`, a parameter on `ShieldSystem.ArmyCanPower`, and `PauseSystem` calling `FabricatorPolicy.Forget`.
+
+**Numbers.** One re-baseline (67e1425): the AI match goes from 19:04 CD52065C4911E8AF to 19:05 174D7B99374A87B7, because of the High defaults. With every unit at Normal the match gives the old value exactly. The bench hash and GoldenStateHash do not change. Bench, main → M2 (3 pairs): tick 2.69/2.10/2.30 → 2.26/2.23/2.20 ms; Economy stage 0.06-0.07 → 0.05-0.07 ms; allocations 9.3 → 9.3 KB/tick (Economy 0.1 → 0.1); snapshot write 0.48-0.50 → 0.46-0.57 ms. Snapshot size: about +330 B per shown army, allocated once per pooled snapshot, plus 1 B per UnitView.
+
+**For track I (stall panel, priority button).** Send `SetEcoPriorityCommand(army, units, p)` and `SetFabricatorPolicyCommand(army, T)` (T = 0 turns it off). Read `ArmyView.EconBreakdown` (`MassByCategory` / `EnergyByCategory`, `TopMass` / `TopEnergy` with the counts, `*Efficiency[class]`, `FabricatorThreshold` / `FabricatorsOff`) and `UnitView.EcoPriority`. Neither has a button or hotkey yet.
+
+**Follow-ups.** The AI does not use the priorities (track A).
+
+**Design errors found.** None in this module's scope. One limit: breakdown requests are what the next economy step pays, so their sum can differ by one tick from `ArmyView.MassDemand`, the last step's demand. It is documented; open.
+
+**Research.** FAF has no consumer priority. FAF's fabricator toggle rule is marked "verify". BAR's `unit_builder_priority` (Low builders get what High ones left) and `game_energy_conversion` (converters switched by storage fraction) were read for the rules; nothing was copied.
+
+**Handoff review.** The note was accurate: the build was green, the proof log was present, the TODO order worked. Its only gap was the bench "before" build: `dn.sh` needs git, so `git archive main` has to be built with plain `dotnet`.
+
+**Merge gate on main** (c0be18f, `check.py merge`, beside E2 agent 4): 13 pass, 1 fail in 4:00; the first run died at build with "Internal CLR error" (rerun); the one red line was the wall-clock `ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant` under the other agent's load, green when run alone (1 m 20 s). Sim 834 + client 586 + net 51; reference match 19:05 174D7B99374A87B7 (the re-baseline), bench C10EAB4A3178289A, `scenario all`, coverage gate (70 keys) green. Design errors: none (LESSONS: nothing to add).
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
