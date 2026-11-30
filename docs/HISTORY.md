@@ -2907,6 +2907,61 @@ finish. Sessions 9857cca8 and c4026182. Cost 10.6 $ (10.0 $ / 1000 lines).
 
 **Merge gate on main** (c0be18f, `check.py merge`, beside E2 agent 4): 13 pass, 1 fail in 4:00; the first run died at build with "Internal CLR error" (rerun); the one red line was the wall-clock `ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant` under the other agent's load, green when run alone (1 m 20 s). Sim 834 + client 586 + net 51; reference match 19:05 174D7B99374A87B7 (the re-baseline), bench C10EAB4A3178289A, `scenario all`, coverage gate (70 keys) green. Design errors: none (LESSONS: nothing to add).
 
+### (E2) Nav data for big maps — report (merged 2026-11-30, c6a5c96)
+Five agent runs in one worktree, 760 lines added in src / tests / tools / data, beside M2: agents 1-4 on Opus 5.5
+(cap 200k, CHECKPOINT 165k): agent 1 the baseline, the plan and step 1 (CHECKPOINT at about 190k: started with a
+pointer to its prompt file, `--self` could not find its tag, the watcher caught it); agent 2 steps 2-3 and the
+occupancy log (157k); agent 3 step 4 part 1, sector labels and portals (158k); agent 4 the load fix, `SolveBatch`, the
+scale-probe rows and the docs (157k); agent 5 on Sonnet 5.5, effort high (cap 150k), the savebench pairs, the merge
+gate, the final commit and the report (72k, 17 calls, 7 minutes). Sessions 9857cca8, c4026182, 2cb4ee13. Cost 13.4 $
+(17.6 $ / 1000 lines).
+
+**Works.** Every (grid slot, requirement) graph a game can ask for is built at setup (`PathService.NeededGraphs()` /
+`BuildNav()`: every mobile surface blueprint of the factions in play plus the AI's fixed questions, 14 graphs,
+`Par.ForEach`, fixed order, each its own output); `GraphFor` no longer builds mid-game (`PathStats.MidGameGraphBuilds`
+= 0 over AI matches and teleport spawns). Grids, graphs, goal fields and the diff scratch are `[NoSave]` and rebuilt
+in `AfterLoad` from terrain + occupancy (`NavFormat` 2; old saves read their graphs and drop them). The occupancy diff
+is a dirty-rectangle log written by `OccupancyGrid` instead of an int copy of every cell. `NavGraph` stores labels per
+sector (uniform sectors nothing, mixed ones a byte per cell in 256-byte blocks), regions as flat arrays, portals 3
+bytes (`Port`); `_terrainOk` is gone. The goal-field cache is bounded by bytes (4 bytes per map cell, 16-64 MB),
+eviction order unchanged. Path solves stop at an expanded-cell budget (1,000,000 per tick, batches of 64, oldest
+request first) under the old 128-solve cap.
+
+**Try it.** `Rts.Bench -- scale 1024|2048|4096` (nav rows, "nav total"), `-- savebench 8 256 2`; tests
+`NavSetupTests` (setup build, zero mid-game builds, save mid-game / load / next ticks in sync).
+
+**Shared-file edits.** `World/OccupancyGrid.cs` (the change log), the `GameSetup` nav call, `tools/Rts.Bench/ScaleProbe.cs`
+and `AiMatch.cs` (nav rows, mid-game build count).
+
+**Numbers (before E2 → after).** Nav memory at 1024 / 2048 / 4096: 23 / 90 / 353 → 15.2 / 56.0 / 202.4 MB (targets
+< 100 MB at 2048, < 400 MB at 4096: met). Save file 3.20 / 9.83 / 34.6 → 2.83 / 8.59 / 31.50 MB. `savebench`, main vs
+branch back to back: `8 256 2` file 944 → 755 KB (−20 %), raw state 24.4 → 22.6 MB; `8 1024 2` file 4274 → 3124 KB
+(−27 %), raw 57.8 → 28.1 MB; replays 210 → 170 KB and 624 → 405 KB. The track's −50 % on the save is not reachable by
+nav alone: the rest is terrain, units and other systems. `EnsureGrids` (now grids and every graph) 75 / 199 / 628 ms
+at 1024 / 2048 / 4096 (before: 48 / 185 / 705 ms for the grids alone, the graphs then came mid-game). Worst bench
+path tick 7.2-7.4 ms (old 7.8). No reference value changed: AI match "after 19:05" 174D7B99374A87B7, bench
+C10EAB4A3178289A, golden 0x89B7DAE12F5392C8: the same paths. Tests 837 sim + 586 client + 51 net.
+
+**Left for E16 (4096).** The six nav grids are 96 MB of the 202 MB (16 MB each, a byte per cell): share one array
+per layer or pack the slope classes. Labels 14 MB (57,592 mixed sectors), each graph about 5.8 MB, the goal-field
+cache up to 64 MB. The save at 4096 is dominated by other systems.
+
+**Design errors found** (LESSONS 2026-11-30). (1) Before E2 the path graphs and a full int occupancy snapshot were
+saved: derived data in saves, growing with the map (fixed f6a7b8c). (2) A `[NoSave]` field initialiser does not run
+after a load: the cell budget read 0 and no path was solved after a load, 15 tests red (fixed d894682 with a getter;
+rule: a non-zero `[NoSave]` default lives in a getter). (3) A saved type's name is part of the format: the portal
+struct was renamed `Port` so old saves drop the old `NavGraph+Portal`. (4) Not an error, measured: a nested `Par`
+runs inline, so a parallel build inside a graph helps only with fewer graphs than threads; 14 graphs fill 16 threads,
+`Par.ForEach` over the graphs kept.
+
+**Research.** Ideas only, no code: dirty-rectangle invalidation from Recoil QTPFS `PathManager::TerrainChange` and
+DHPA-Kring; per-sector hierarchy labels from GAP1-18 and Jansen-Buro.
+
+**Handoff review.** Each successor found the note accurate; agent 5 redid nothing and its savebench pairs and merge
+gate agreed with agent 4's numbers. One gap at agent 1: the prompt must be pasted whole (WORKFLOW "Usage limits").
+
+**Merge gate on main** (c6a5c96, `check.py merge`, beside V13 agent 1): 14 pass, 0 fail in 4:02 (837 sim, 586 client, 51 net; reference match, bench hash, soak, replays, mp save, scenario all, coverage gate 70 keys, arch check / review); screenshot `merge-e2-2048.png` (the demo on a 2048 map: setup build, units moving, sim 3.1 ms) looked at. Report copy `.claude/prompts/15-E2-report.md`.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
