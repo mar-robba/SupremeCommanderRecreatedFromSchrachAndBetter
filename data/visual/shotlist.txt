@@ -1,0 +1,15 @@
+# (V13) Visual regression shot list: `Rts.Client --shotlist [this file] [--shot-size WxH] [--out DIR]`
+# (docs/architecture/rendering.md "Art direction"). One scene per line:
+#   name | client arguments | sim tick to freeze at (- = none) | zoom=x,z,dist | zoom=dist ...
+# zoom=dist looks at the scene's own camera target (its --scene camera, else the start camera) from dist.
+# Fixed seeds, ticks and cameras: every wave closing runs the same list; A6 (wave 17) compares thumbnails of it.
+temperate_battle  | --demo --seed 42 --biome temperate                        | 300 | close=35 | mid=90 | far=260
+desert_highlands  | --demo --seed 42 --preset highlands --biome desert       | 300 | close=35 | mid=90 | far=260
+tundra_lakes      | --demo --seed 42 --preset lakes --biome tundra           | 300 | close=35 | mid=90 | far=260
+lava_plains       | --demo --seed 42 --biome lava                            | 300 | close=35 | mid=90 | far=260
+tropical_islands  | --demo --seed 42 --preset archipelago --biome tropical   | 300 | close=35 | mid=90 | far=260
+cybran_lineup     | --scene cybran:land                                      | 40  | close=30 | mid=70 | far=180
+naval_fight       | --scene naval                                            | 120 | close=35 | mid=80 | far=200
+experimentals     | --scene experimental                                     | 60  | close=40 | mid=90 | far=220
+burning_base      | --scene deaths:structures                                | 60  | close=30 | mid=70 | far=180
+strategic_nuke    | --scene strategic:nuke                                   | 120 | close=40 | mid=110 | far=300
