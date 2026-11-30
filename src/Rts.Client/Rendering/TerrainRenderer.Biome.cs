@@ -44,7 +44,7 @@ public static class BiomePalettes
         Rock1: V(0.64f, 0.47f, 0.34f), Rock2: V(0.47f, 0.33f, 0.24f), Sand: V(0.82f, 0.74f, 0.55f), Wet: V(0.52f, 0.43f, 0.31f),
         ShoreGlow: Vector3.Zero,
         Shallow: V(0.20f, 0.56f, 0.52f), Deep: V(0.04f, 0.20f, 0.28f), Foam: V(0.95f, 0.95f, 0.90f), WaterGlow: 0f,
-        SunColor: V(1.10f, 0.97f, 0.80f), SkyAmbient: V(0.44f, 0.45f, 0.50f), GroundAmbient: V(0.33f, 0.26f, 0.19f),
+        SunColor: V(1.08f, 0.99f, 0.86f), SkyAmbient: V(0.44f, 0.45f, 0.50f), GroundAmbient: V(0.31f, 0.26f, 0.21f), // (V13) less orange
         FogColor: V(0.80f, 0.73f, 0.62f), SkyTop: V(0.34f, 0.51f, 0.74f), Abyss: V(0.16f, 0.12f, 0.09f),
         Sun: V(-0.48f, 0.85f, 0.05f)); // (V2) high sun ~60° from the west: short hard shadows
 
@@ -65,7 +65,7 @@ public static class BiomePalettes
         ShoreGlow: V(1.15f, 0.40f, 0.10f),
         Shallow: V(1.0f, 0.60f, 0.16f), Deep: V(0.88f, 0.22f, 0.04f), Foam: V(1.0f, 0.82f, 0.42f), WaterGlow: 1f,
         // Sun/sky keep some blue so army colours stay readable on units; the red comes from the ground bounce.
-        SunColor: V(1.05f, 0.88f, 0.78f), SkyAmbient: V(0.40f, 0.34f, 0.38f), GroundAmbient: V(0.36f, 0.22f, 0.15f),
+        SunColor: V(1.05f, 0.88f, 0.78f), SkyAmbient: V(0.45f, 0.39f, 0.43f), GroundAmbient: V(0.36f, 0.22f, 0.15f), // (V13) brighter shade
         FogColor: V(0.38f, 0.27f, 0.23f), SkyTop: V(0.22f, 0.16f, 0.16f), Abyss: V(0.10f, 0.04f, 0.03f),
         Sun: V(0.45f, 0.70f, -0.55f)); // (V2) ~44° from the north-east, through the ash haze
 

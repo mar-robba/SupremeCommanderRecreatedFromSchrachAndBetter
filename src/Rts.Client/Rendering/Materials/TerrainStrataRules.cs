@@ -18,7 +18,7 @@ public static class TerrainStrataRules
     /// <summary>(V13) The cracked-ground look per biome (art direction): the desert's dried mud read as a tiled floor
     /// from the default camera (cells as large as a tank, strong per-cell contrast), so its cells are smaller and its
     /// cracks and per-cell brightness / tint softer; lava keeps the pre-V13 look (<see cref="CrackLook.Default"/>).</summary>
-    public static CrackLook Crack(Biome b) => b == Biome.Desert ? new CrackLook(13, 0.08f, 0.22f, 0.32f, 0.06f, 0.3f) : CrackLook.Default;
+    public static CrackLook Crack(Biome b) => b == Biome.Desert ? new CrackLook(16, 0.06f, 0.16f, 0.26f, 0.04f, 0.2f) : CrackLook.Default;
 
     public const int MaskCount = 7;
     /// <summary>Array layer (palette order) of mask i: grass2, dry, dirt, sand, wet, rock2, rock1.</summary>

@@ -45,6 +45,20 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   camera goes round the unit through the views (`RtsCamera.PitchOverride` and `LookAtPoint`, close-ups below
   `MinDistance`) and `AfterFrame` saves each one, `OUT_1.png .. OUT_N.png`, and a contact sheet `OUT_sheet.png` next
   to `--screenshot OUT.png` (default `screenshots/studio.png`; `OUT.png` itself = the last view).
+- (V13) Shot list, the visual regression set (rendering.md "Art direction"): `--shotlist [FILE] [--shot-size WxH]
+  [--out DIR] [--only a,b] [--tile W]` (defaults `data/visual/shotlist.txt`, 1920x1080, `screenshots/shotlist`, tile
+  640). `ShotList` (`ShotList.cs`, pure, tested: the file format `name | client arguments | tick | zoom=x,z,dist |
+  zoom=dist ...`, the hidden child argument `--shot-views`, the `SHOT` result line, the sheet layout and labels;
+  types `ShotScene`, `ShotView`, `ShotResult`) and its driver `ShotList.Run.cs` (`TryRun`, called by `Program` after
+  the cross-OS verify): one child client per scene (`Environment.ProcessPath`, plus the entry dll under `dotnet`)
+  with the scene's arguments and `--screenshot OUT/scene.png --size --nosound --novsync --shot-tick T --shot-views`,
+  then `OUT/sheet.png` (one row per scene, one column per view, label = name, zoom, GPU ms) through a hidden raylib
+  window and `OUT/shots.txt` (the `SHOT` lines, per-stage GPU ms, the scenes' printed positions); exit 1 = a view
+  gave no image. `ShotCapture` (child side; `GameSession._shot`, hooks in `GameSession.Frame.cs`, the loop of
+  `GameApp` ends on `ShotCapture.Finished`): the sim runs at 8x to the tick and freezes there exactly
+  (`SimRunner.BeforeTick`), per view the camera looks at the point (or the scene's own target) from its distance,
+  20 frames settle, 30 are measured (`FrameProfiler.GpuWindowMs`), the PNG `NAME_zoom.png` is saved; no HUD, no
+  input, the strategic / experimental banners skipped. 30 shots take about 2 minutes.
 
 - Pause menu "Load Game": `AppHost.Go(next, keepOld: true)` keeps the paused `InGameScreen` alive; `SaveListScreen`
   (`returnTo`) owns it: Back returns to it, loading a save disposes it.
