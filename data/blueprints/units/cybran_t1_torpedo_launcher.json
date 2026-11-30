@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t1_torpedo_launcher",
   "SupComId": "urb2109",
-  "Name": "T1 Torpedo Launcher",
+  "Name": "Scuttle",
   "Description": "Naval defense: fires nanite torpedoes at ships and submarines. Must be built on water.",
   "Tech": 1,
   "Categories": [
@@ -11,28 +11,39 @@
     "AntiNaval",
     "Tech1"
   ],
-  "MaxHealth": 1400,
+  "MaxHealth": 1600,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "MinWaterDepth": 0.5,
   "Economy": {
-    "BuildCostMass": 200,
-    "BuildCostEnergy": 1000,
-    "BuildTime": 250
+    "BuildCostMass": 450,
+    "BuildCostEnergy": 3600,
+    "BuildTime": 450
   },
   "Intel": {
-    "VisionRadius": 26,
-    "SonarRadius": 42
+    "VisionRadius": 12,
+    "SonarRadius": 36
   },
   "Weapons": [
     {
       "Name": "Torpedo Launcher",
-      "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Mobile DirectFire", "Mobile AntiNaval", "Structure Defense -AntiAir", "Mobile Tech3", "Mobile Tech2", "Mobile Tech1"],
-      "DoT": {"Pulses": 5, "Interval": 0.2},
-      "Range": 40,
-      "Damage": 24,
-      "RateOfFire": 0.33,
+      "TargetPriorities": [
+        "Mobile Naval AntiNaval -DirectFire",
+        "Mobile DirectFire",
+        "Mobile AntiNaval",
+        "Structure Defense -AntiAir",
+        "Mobile Tech3",
+        "Mobile Tech2",
+        "Mobile Tech1"
+      ],
+      "DoT": {
+        "Pulses": 5,
+        "Interval": 0.2
+      },
+      "Range": 50,
+      "Damage": 30,
+      "RateOfFire": 0.25,
       "MuzzleVelocity": 9,
       "TurretTurnRate": 180,
       "FiringTolerance": 30,
@@ -40,7 +51,8 @@
         "Water",
         "Sub"
       ],
-      "ProjectileVisual": "torpedo"
+      "ProjectileVisual": "torpedo",
+      "ProjectilesPerShot": 3
     }
   ],
   "Visual": {

@@ -1,7 +1,7 @@
 {
   "Id": "uef_t2_tactical_missile_defense",
   "SupComId": "ueb4201",
-  "Name": "T2 Tactical Missile Defense",
+  "Name": "Buzzkill",
   "Description": "Shoots down enemy tactical missiles within 30 (one every 2 s).",
   "Tech": 2,
   "Categories": [
@@ -9,26 +9,28 @@
     "Defense",
     "Tech2"
   ],
-  "MaxHealth": 1300,
+  "MaxHealth": 1000,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 220,
-    "BuildCostEnergy": 2200,
-    "BuildTime": 700
+    "BuildCostMass": 280,
+    "BuildCostEnergy": 3200,
+    "BuildTime": 400
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 20
   },
   "Weapons": [
     {
       "Name": "Anti-Missile Interceptor",
-      "Range": 30,
+      "Range": 31,
       "Damage": 0,
       "RateOfFire": 0.5,
       "MuzzleVelocity": 55,
-      "TargetLayers": ["Air"],
+      "TargetLayers": [
+        "Air"
+      ],
       "ProjectileVisual": "interceptor",
       "TurretTurnRate": 0,
       "FiringTolerance": 180
@@ -36,8 +38,8 @@
   ],
   "MissileDefense": {
     "Intercepts": "Tactical",
-    "Radius": 30,
-    "RateOfFire": 0.5,
+    "Radius": 31,
+    "RateOfFire": 0.56,
     "WeaponIndex": 0
   },
   "Visual": {

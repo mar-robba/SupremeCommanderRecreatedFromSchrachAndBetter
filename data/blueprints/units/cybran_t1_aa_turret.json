@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t1_aa_turret",
   "SupComId": "urb2104",
-  "Name": "T1 Anti-Air Turret",
+  "Name": "Tracer",
   "Description": "Shoots down aircraft with an electron flak gun.",
   "Tech": 1,
   "Categories": [
@@ -10,32 +10,40 @@
     "AntiAir",
     "Tech1"
   ],
-  "MaxHealth": 850,
+  "MaxHealth": 800,
   "Radius": 0.8,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 80,
-    "BuildCostEnergy": 600,
-    "BuildTime": 150
+    "BuildCostMass": 150,
+    "BuildCostEnergy": 1500,
+    "BuildTime": 188
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 24
   },
   "Weapons": [
     {
       "Name": "Electron Flak",
-      "TargetPriorities": ["Experimental", "Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
+      "TargetPriorities": [
+        "Experimental",
+        "Tech3 Bomber",
+        "Bomber",
+        "Gunship",
+        "Transport",
+        "Air"
+      ],
       "DamageFalloff": 0,
-      "Range": 32,
-      "Damage": 12,
-      "RateOfFire": 2,
+      "Range": 44,
+      "Damage": 14,
+      "RateOfFire": 2.5,
       "MuzzleVelocity": 50,
       "TargetLayers": [
         "Air"
       ],
-      "DamageRadius": 1.5,
-      "ProjectileVisual": "flak"
+      "DamageRadius": 0,
+      "ProjectileVisual": "flak",
+      "ProjectilesPerShot": 2
     }
   ],
   "Visual": {

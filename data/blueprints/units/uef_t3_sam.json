@@ -10,34 +10,45 @@
     "AntiAir",
     "Tech3"
   ],
-  "MaxHealth": 6000,
+  "MaxHealth": 5000,
   "Radius": 1.3,
   "FootprintX": 3,
   "FootprintZ": 3,
   "Economy": {
     "BuildCostMass": 800,
-    "BuildCostEnergy": 9000,
-    "BuildTime": 1000
+    "BuildCostEnergy": 8000,
+    "BuildTime": 1400
   },
   "Intel": {
-    "VisionRadius": 50
+    "VisionRadius": 28
   },
   "Weapons": [
     {
       "Name": "SAM",
-      "TargetPriorities": ["Experimental", "Tech3 Bomber", "Tech3 Gunship", "Transport", "Tech2 Bomber", "Tech2 Gunship", "Tech3 AntiAir", "Tech1 Bomber", "Air"],
+      "TargetPriorities": [
+        "Experimental",
+        "Tech3 Bomber",
+        "Tech3 Gunship",
+        "Transport",
+        "Tech2 Bomber",
+        "Tech2 Gunship",
+        "Tech3 AntiAir",
+        "Tech1 Bomber",
+        "Air"
+      ],
       "FuelTime": 6,
       "Range": 60,
-      "Damage": 110,
-      "RateOfFire": 1,
+      "Damage": 200,
+      "RateOfFire": 0.2778,
       "MuzzleVelocity": 45,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectilesPerShot": 2,
+      "ProjectilesPerShot": 6,
       "ProjectileVisual": "missile",
       "FiringTolerance": 20,
-      "TurretTurnRate": 150
+      "TurretTurnRate": 150,
+      "DamageRadius": 1.5
     }
   ],
   "Visual": {

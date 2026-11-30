@@ -10,30 +10,30 @@
     "DirectFire",
     "Tech2"
   ],
-  "MaxHealth": 3300,
+  "MaxHealth": 2000,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
     "BuildCostMass": 480,
-    "BuildCostEnergy": 3900,
-    "BuildTime": 560
+    "BuildCostEnergy": 3360,
+    "BuildTime": 600
   },
   "Intel": {
-    "VisionRadius": 40
+    "VisionRadius": 28
   },
   "Weapons": [
     {
       "Name": "Triple Electron Bolter",
-      "Range": 44,
-      "Damage": 36,
-      "RateOfFire": 1,
+      "Range": 50,
+      "Damage": 10,
+      "RateOfFire": 3.3334,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "ProjectilesPerShot": 3,
+      "ProjectilesPerShot": 2,
       "Spread": 0.5,
       "TurretTurnRate": 130,
       "ProjectileVisual": "laser"

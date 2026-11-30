@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t1_point_defense",
   "SupComId": "urb2101",
-  "Name": "T1 Point Defense",
+  "Name": "Auto Gun",
   "Description": "Direct-fire defensive turret: rapid pulse laser.",
   "Tech": 1,
   "Categories": [
@@ -10,24 +10,24 @@
     "DirectFire",
     "Tech1"
   ],
-  "MaxHealth": 1200,
+  "MaxHealth": 1300,
   "Radius": 0.8,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 170,
-    "BuildCostEnergy": 1000,
-    "BuildTime": 240
+    "BuildCostMass": 250,
+    "BuildCostEnergy": 2000,
+    "BuildTime": 250
   },
   "Intel": {
-    "VisionRadius": 28
+    "VisionRadius": 24
   },
   "Weapons": [
     {
       "Name": "Pulse Laser",
       "Range": 26,
-      "Damage": 14,
-      "RateOfFire": 3,
+      "Damage": 50,
+      "RateOfFire": 3.3333,
       "MuzzleVelocity": 45,
       "TargetLayers": [
         "Land",
