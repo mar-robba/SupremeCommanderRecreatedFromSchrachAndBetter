@@ -24,7 +24,7 @@
   },
   "Weapons": [
     {
-      "Name": "Flak",
+      "Name": "Linked Railgun",
       "TargetPriorities": [
         "Experimental",
         "Tech3 Bomber",
@@ -42,7 +42,7 @@
         "Air"
       ],
       "DamageRadius": 0,
-      "ProjectileVisual": "flak"
+      "ProjectileVisual": "shell"
     }
   ],
   "Visual": {

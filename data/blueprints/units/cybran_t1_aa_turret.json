@@ -2,7 +2,7 @@
   "Id": "cybran_t1_aa_turret",
   "SupComId": "urb2104",
   "Name": "Tracer",
-  "Description": "Shoots down aircraft with an electron flak gun.",
+  "Description": "Shoots down aircraft with a twin electron autocannon.",
   "Tech": 1,
   "Categories": [
     "Structure",
@@ -24,7 +24,7 @@
   },
   "Weapons": [
     {
-      "Name": "Electron Flak",
+      "Name": "Electron Autocannon",
       "TargetPriorities": [
         "Experimental",
         "Tech3 Bomber",
@@ -42,7 +42,7 @@
         "Air"
       ],
       "DamageRadius": 0,
-      "ProjectileVisual": "flak",
+      "ProjectileVisual": "laser",
       "ProjectilesPerShot": 2
     }
   ],

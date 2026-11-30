@@ -1,7 +1,7 @@
 {
   "Id": "uef_t3_heavy_shield_generator",
   "SupComId": "ueb4301",
-  "Name": "T3 Heavy Shield Generator",
+  "Name": "HSD Pulse",
   "Description": "Large, very strong shield dome. Needs 300 energy/s.",
   "Tech": 3,
   "Categories": [
@@ -10,26 +10,26 @@
     "Shield",
     "Tech3"
   ],
-  "MaxHealth": 3000,
+  "MaxHealth": 500,
   "Radius": 1.5,
   "FootprintX": 3,
   "FootprintZ": 3,
   "Economy": {
-    "BuildCostMass": 1300,
-    "BuildCostEnergy": 14000,
-    "BuildTime": 4800,
-    "MaintenanceEnergy": 300
+    "BuildCostMass": 3300,
+    "BuildCostEnergy": 55000,
+    "BuildTime": 5000,
+    "MaintenanceEnergy": 400
   },
   "Intel": {
-    "VisionRadius": 24
+    "VisionRadius": 20
   },
   "Shield": {
-    "Radius": 23,
+    "Radius": 22,
     "HeightScale": 0.7,
-    "MaxHealth": 12000,
-    "RegenRate": 70,
-    "RegenDelay": 2,
-    "RechargeTime": 35
+    "MaxHealth": 17000,
+    "RegenRate": 131,
+    "RegenDelay": 1,
+    "RechargeTime": 23
   },
   "Visual": {
     "Shape": "shield_gen",

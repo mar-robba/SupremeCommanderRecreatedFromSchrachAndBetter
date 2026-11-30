@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t2_shield_ed3",
   "SupComId": "urb4205",
-  "Name": "ED3 Shield Generator",
+  "Name": "ED3",
   "Description": "Shield dome (radius 16, 6000 HP). Upgrade of the ED2; upgrades to ED4. Needs 200 energy/s.",
   "Tech": 2,
   "Categories": [
@@ -10,26 +10,26 @@
     "Shield",
     "Tech2"
   ],
-  "MaxHealth": 2000,
+  "MaxHealth": 500,
   "Radius": 1.0,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 230,
-    "BuildCostEnergy": 3000,
-    "BuildTime": 1100,
-    "MaintenanceEnergy": 200
+    "BuildCostMass": 1260,
+    "BuildCostEnergy": 17000,
+    "BuildTime": 2200,
+    "MaintenanceEnergy": 300
   },
   "Intel": {
     "VisionRadius": 20
   },
   "Shield": {
-    "Radius": 16,
+    "Radius": 14,
     "HeightScale": 0.7,
-    "MaxHealth": 6000,
-    "RegenRate": 42,
-    "RegenDelay": 2,
-    "RechargeTime": 28
+    "MaxHealth": 10000,
+    "RegenRate": 112,
+    "RegenDelay": 3,
+    "RechargeTime": 25
   },
   "Visual": {
     "Shape": "cy_shield",

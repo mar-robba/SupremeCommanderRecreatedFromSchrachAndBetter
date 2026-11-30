@@ -1,7 +1,7 @@
 {
   "Id": "uef_t2_shield_generator",
   "SupComId": "ueb4202",
-  "Name": "T2 Shield Generator",
+  "Name": "SD - Pulse",
   "Description": "Projects a shield dome that absorbs enemy fire from outside. Needs 150 energy/s.",
   "Tech": 2,
   "Categories": [
@@ -10,15 +10,15 @@
     "Shield",
     "Tech2"
   ],
-  "MaxHealth": 1600,
+  "MaxHealth": 250,
   "Radius": 1.0,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 280,
-    "BuildCostEnergy": 3200,
-    "BuildTime": 1300,
-    "MaintenanceEnergy": 150
+    "BuildCostMass": 600,
+    "BuildCostEnergy": 6000,
+    "BuildTime": 1150,
+    "MaintenanceEnergy": 200
   },
   "Intel": {
     "VisionRadius": 20
@@ -26,10 +26,10 @@
   "Shield": {
     "Radius": 13,
     "HeightScale": 0.7,
-    "MaxHealth": 4000,
-    "RegenRate": 30,
-    "RegenDelay": 2,
-    "RechargeTime": 25
+    "MaxHealth": 9000,
+    "RegenRate": 120,
+    "RegenDelay": 3,
+    "RechargeTime": 23
   },
   "Visual": {
     "Shape": "shield_gen",

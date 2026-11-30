@@ -136,7 +136,8 @@ public class CombatTests
     {
         var sim = CombatWorld.Flat();
         var aa = CombatWorld.Spawn(sim, "uef_t1_mobile_aa", 0, 64, 64);
-        var turret = CombatWorld.Spawn(sim, "uef_t1_aa_turret", 0, 64, 52);
+        // (U3) the flak structure: FAF's T1 AA (DA1 Railgun) has no area damage, the T2 Air Cleaner is flak.
+        var turret = CombatWorld.Spawn(sim, "uef_t2_aa_flak", 0, 64, 52);
         // Enemy tank inside AA range but outside its own range (it can't shoot back), and an enemy bomber.
         var tank = CombatWorld.Spawn(sim, "uef_t1_tank", 1, 85, 64);
         var bomber = CombatWorld.Spawn(sim, "uef_t1_bomber", 1, 64, 80);
