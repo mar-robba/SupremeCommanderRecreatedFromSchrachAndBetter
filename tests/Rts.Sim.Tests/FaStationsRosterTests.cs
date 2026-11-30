@@ -136,13 +136,13 @@ public class FaStationsRosterTests
         float perPower = k2.Economy.BuildCostMass / k2.Economy.BuildRate, engineerPerPower = e2u.Economy.BuildCostMass / e2u.Economy.BuildRate;
         Assert.InRange(perPower / engineerPerPower, 0.5f, 1.5f);
 
-        // Novax center: the cost class of the T3 strategic missile launcher.
+        // Novax center (U3, FAF 3810 xeb2402 vs ueb2305): about twice the T3 strategic missile launcher (36000 / 16500 mass).
         var silo = Role("uef", FactionRoles.NukeSilo);
         var center = Role("uef", FactionRoles.ExpSatellite);
-        Assert.InRange(center.Economy.BuildCostMass / silo.Economy.BuildCostMass, 0.8f, 1.25f);
-        Assert.InRange(center.Economy.BuildCostEnergy / silo.Economy.BuildCostEnergy, 0.8f, 1.25f);
-        Assert.InRange(center.Economy.BuildTime / silo.Economy.BuildTime, 0.7f, 1.25f);
-        Assert.InRange(center.MaxHealth / silo.MaxHealth, 0.7f, 1.3f);
+        Assert.InRange(center.Economy.BuildCostMass / silo.Economy.BuildCostMass, 1.8f, 2.6f);
+        Assert.InRange(center.Economy.BuildCostEnergy / silo.Economy.BuildCostEnergy, 1.0f, 1.5f);
+        Assert.InRange(center.Economy.BuildTime / silo.Economy.BuildTime, 1.5f, 2.1f);
+        Assert.InRange(center.MaxHealth / silo.MaxHealth, 1.8f, 2.7f);
 
         // Satellite: about a T2 gunship's ground damage per second, modest health (it is unreachable), a slow orbit.
         var gun = Role("uef", FactionRoles.GunshipT2);

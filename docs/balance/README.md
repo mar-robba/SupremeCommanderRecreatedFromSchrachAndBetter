@@ -56,41 +56,57 @@ per pulse) × ProjectilesPerShot × RateOfFire over the weapons with damage. FAF
 A failure that is a known outlier is a row of "Exceptions"; a listed row that no longer fails makes the test red too,
 so the list only shrinks (U3 / U4).
 
+## Structures at FAF 3810 (U3, 2026-11-30)
+Every UEF and Cybran structure takes the FAF row of its `SupComId` (cost, build time, health, vision, ranges, DPS
+through the weapon fields, shield dome health / size / regen / upkeep, radar / sonar / omni radii and upkeep, stealth
+fields, storages, fabricator upkeep and output, factory build rates, upgrade steps = the next tier's cost) and its
+SupCom name in `Name` (ids stay). `fidelity.py` medians over all 180 units, before → after: mass 22.2 → 0.0 %, energy
+33.0 → 0.0, build time 25.0 → 0.0, health 26.5 → 0.0, max range 12.0 → 7.7, DPS 45.5 → 35.0, vision 12.5 → 0.0,
+radar 9.1 → 6.2, omni 33.9 → 21.4, shield HP 38.8 → 0.0 (the rest is mobile units: U4); every structure class has a median
+drift of 0 % on mass and health. Where the data cannot copy FAF:
+- **Ballistic muzzle velocity × √2**: our gravity is 9.8, SupCom's 4.9, so the Duke / Disruptor (70 → 106) and the
+  Mavor (125 → 226) fire at FAF velocity × √2, else the FAF ranges are out of ballistic reach.
+- **Stockpiled weapons**: the DPS column of nuke silos and TMLs is not comparable (ours = damage × our `RateOfFire`,
+  FAF's = its fire cycle; both are bounded by the silo's missile build time). Damage, reach and missile costs follow FAF.
+- **T3 sonars** are mobile naval units in FAF (UEF with a torpedo and a jammer); here they stay structures with the
+  FAF intel numbers (U4 decides).
+- **Upgrade rates of radar and mass extractors** are code (`SelfRate` = 10 × tech, economy.md) against FAF's
+  BuildRate 13 / 20: those upgrades take about 30 % longer. Factories upgrade with their own FAF `BuildRate`.
+- **Novax Center** BuildRate 30 (FAF 300): its satellite builds 10 × slower than in FAF (U4, with the satellite).
+- Not added: FAF's UEF T2 → T3 shield upgrade (an `UpgradesTo` chain). The nuke missile costs 12000 M / 1.5M E (about
+  3 × the old price): the skirmish AI may build fewer nukes (track A).
+- **Scenarios and coverage follow these numbers**: `eco_priority` has 10 pgens (the UEF T2 shield's upkeep is 200,
+  was 150), `silo_assist_nuke` waits for the 300 s missile (assisted about 250 s), `wall_siege` sends 8 Lobos and 12
+  Strikers against the Auto Gun (167 DPS, was 42). `order:Guard:finished` is a scenario key (a Guard ends only when
+  the guarded unit is gone: on main it fired once in the whole AI matrix, after U3 never; `silo_assist_nuke` fires it).
+
 ## Exceptions
 Where our numbers do not follow FAF 3810 and the checks know it. "U3 / U4 will fix" = an outlier of today's data
 (first run, 2026-11-17), to be moved to the FAF numbers; any other reason = a choice we keep.
 
 | Unit | Check | Ours | FAF | Reason |
 |---|---|---|---|---|
-| `cybran_t1_aa_turret` | band | mass/strength 0.56 (x0.72 of defense_aa T1 0.78) | 0.63 | U3 / U4 will fix |
 | `cybran_t1_mobile_aa` | band | mass/strength 0.44 (x0.66 of land_aa T1 0.67) | 0.48 | U3 / U4 will fix |
-| `cybran_t1_point_defense` | band | mass/strength 0.76 (x1.41 of defense_direct T1 0.54) | 0.54 | U3 / U4 will fix |
-| `cybran_t2_aa_flak` | band | mass/strength 0.89 (x1.37 of defense_aa T2 0.65) | 0.67 | U3 / U4 will fix |
 | `cybran_t2_amphibious_tank` | band | mass/strength 0.61 (x0.59 of land_direct T2 1.03) | 0.90 | U3 / U4 will fix |
 | `cybran_t2_cruiser` | band | mass/strength 2.45 (x1.60 of naval_surface T2 1.53) | 1.34 | U3 / U4 will fix |
 | `cybran_t2_heavy_tank` | band | mass/strength 0.74 (x0.72 of land_direct T2 1.03) | 1.03 | U3 / U4 will fix |
 | `cybran_t2_mobile_flak` | band | mass/strength 0.65 (x1.56 of land_aa T2 0.42) | 0.41 | U3 / U4 will fix |
 | `cybran_t2_mobile_missile` | band | mass/strength 1.55 (x1.84 of land_indirect T2 0.84) | 0.87 | U3 / U4 will fix |
-| `cybran_t2_point_defense` | band | mass/strength 0.80 (x0.52 of defense_direct T2 1.54) | 1.31 | U3 / U4 will fix |
 | `cybran_t3_air_superiority` | band | mass/strength 0.79 (x1.87 of air_fighter T3 0.42) | 0.43 | U3 / U4 will fix |
 | `cybran_t3_battleship` | band | mass/strength 2.26 (x0.64 of naval_surface T3 3.53) | 2.39 | U3 / U4 will fix |
 | `cybran_t3_mobile_artillery` | band | mass/strength 2.28 (x0.72 of land_indirect T3 3.17) | 3.35 | U3 / U4 will fix |
 | `cybran_t3_strategic_bomber` | band | mass/strength 0.84 (x0.65 of air_ground T3 1.30) | 1.54 | U3 / U4 will fix |
 | `cybran_x_scathis` | band | mass/strength 15.08 (x3.49 of experimental T4 4.32) | 57.98 | U3 / U4 will fix |
-| `uef_t1_aa_turret` | band | mass/strength 0.54 (x0.70 of defense_aa T1 0.78) | 0.93 | U3 / U4 will fix |
 | `uef_t1_mobile_aa` | band | mass/strength 0.44 (x0.66 of land_aa T1 0.67) | 0.87 | U3 / U4 will fix |
-| `uef_t1_point_defense` | band | mass/strength 0.79 (x1.47 of defense_direct T1 0.54) | 0.54 | U3 / U4 will fix |
 | `uef_t2_amphibious_tank` | band | mass/strength 0.72 (x0.70 of land_direct T2 1.03) | 1.12 | U3 / U4 will fix |
 | `uef_t2_cruiser` | band | mass/strength 2.47 (x1.61 of naval_surface T2 1.53) | 1.55 | U3 / U4 will fix |
 | `uef_t2_fighter_bomber` | band | mass/strength 0.67 (x0.63 of air_ground T2 1.06) | 0.68 | U3 / U4 will fix |
 | `uef_t2_heavy_tank` | band | mass/strength 0.72 (x0.70 of land_direct T2 1.03) | 0.99 | U3 / U4 will fix |
 | `uef_t2_mobile_flak` | band | mass/strength 0.68 (x1.64 of land_aa T2 0.42) | 0.42 | U3 / U4 will fix |
 | `uef_t2_mobile_missile` | band | mass/strength 1.48 (x1.76 of land_indirect T2 0.84) | 0.81 | U3 / U4 will fix |
-| `uef_t2_point_defense` | band | mass/strength 0.86 (x0.56 of defense_direct T2 1.54) | 1.77 | U3 / U4 will fix |
 | `uef_t3_air_superiority` | band | mass/strength 0.78 (x1.85 of air_fighter T3 0.42) | 0.42 | U3 / U4 will fix |
 | `uef_t3_battleship` | band | mass/strength 2.36 (x0.67 of naval_surface T3 3.53) | 3.53 | U3 / U4 will fix |
-| `uef_t3_point_defense` | band | mass/strength 1.64 (x1.38 of defense_direct T3 1.19) | 1.19 | U3 / U4 will fix |
 | `uef_t3_strategic_bomber` | band | mass/strength 0.83 (x0.64 of air_ground T3 1.30) | 1.37 | U3 / U4 will fix |
 | `uef_x_atlantis` | band | mass/strength 6.55 (x1.52 of experimental T4 4.32) | 1.96 | U3 / U4 will fix |
 | `uef_x_fatboy` | band | mass/strength 9.08 (x2.10 of experimental T4 4.32) | 6.95 | U3 / U4 will fix |
-| `uef_x_mavor` | band | mass/strength 25.00 (x5.78 of experimental T4 4.32) | 56.19 | U3 / U4 will fix |
+| `uef_x_mavor` | band | mass/strength 56.19 (x13.0 of experimental T4 4.32) | 56.19 | FAF numbers since U3: a strategic artillery structure in the experimental class, whose worth is its 4000 reach, not HP × DPS |

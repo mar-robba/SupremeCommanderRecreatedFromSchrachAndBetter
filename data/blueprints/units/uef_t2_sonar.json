@@ -1,8 +1,8 @@
 {
   "Id": "uef_t2_sonar",
   "SupComId": "ueb3202",
-  "Name": "T2 Sonar",
-  "Description": "Twice the range of the T1 sonar. Upgrade of the T1 sonar.",
+  "Name": "SP2 - 2000",
+  "Description": "1.8x the range of the T1 sonar. Upgrade of the T1 sonar.",
   "Tech": 2,
   "Categories": [
     "Structure",
@@ -11,20 +11,20 @@
     "Sonar",
     "Tech2"
   ],
-  "MaxHealth": 600,
+  "MaxHealth": 800,
   "Radius": 0.8,
   "FootprintX": 2,
   "FootprintZ": 2,
   "MinWaterDepth": 0.3,
   "Economy": {
-    "BuildCostMass": 180,
-    "BuildCostEnergy": 2200,
-    "BuildTime": 400,
-    "MaintenanceEnergy": 20
+    "BuildCostMass": 300,
+    "BuildCostEnergy": 7200,
+    "BuildTime": 780,
+    "MaintenanceEnergy": 100
   },
   "Intel": {
-    "VisionRadius": 25,
-    "SonarRadius": 230
+    "VisionRadius": 24,
+    "SonarRadius": 288
   },
   "Visual": {
     "Shape": "sonar",

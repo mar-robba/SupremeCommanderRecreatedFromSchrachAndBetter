@@ -10,20 +10,21 @@
     "Factory",
     "Tech2"
   ],
-  "MaxHealth": 9000,
+  "MaxHealth": 16000,
   "Radius": 4.5,
   "FootprintX": 10,
   "FootprintZ": 10,
   "MinWaterDepth": 1.0,
   "Economy": {
-    "BuildCostMass": 950,
-    "BuildCostEnergy": 5800,
-    "BuildTime": 1400,
-    "BuildRate": 40
+    "BuildCostMass": 2000,
+    "BuildCostEnergy": 10000,
+    "BuildTime": 3200,
+    "BuildRate": 90,
+    "StorageMass": 160
   },
   "Intel": {
-    "VisionRadius": 24,
-    "SonarRadius": 40
+    "VisionRadius": 20,
+    "SonarRadius": 0
   },
   "Visual": {
     "Shape": "naval_factory",

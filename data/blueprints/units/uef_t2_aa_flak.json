@@ -10,32 +10,40 @@
     "AntiAir",
     "Tech2"
   ],
-  "MaxHealth": 2000,
+  "MaxHealth": 2590,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 300,
-    "BuildCostEnergy": 2400,
-    "BuildTime": 400
+    "BuildCostMass": 400,
+    "BuildCostEnergy": 4000,
+    "BuildTime": 540
   },
   "Intel": {
-    "VisionRadius": 40
+    "VisionRadius": 24
   },
   "Weapons": [
     {
       "Name": "Flak Cannon",
-      "TargetPriorities": ["Experimental -Bomber", "Gunship", "Tech2 Bomber", "Tech1 Bomber", "Transport", "Bomber", "Air"],
+      "TargetPriorities": [
+        "Experimental -Bomber",
+        "Gunship",
+        "Tech2 Bomber",
+        "Tech1 Bomber",
+        "Transport",
+        "Bomber",
+        "Air"
+      ],
       "DamageFriendly": false,
       "DamageFalloff": 0,
-      "Range": 44,
-      "Damage": 30,
-      "RateOfFire": 2,
+      "Range": 50,
+      "Damage": 125,
+      "RateOfFire": 1.25,
       "MuzzleVelocity": 55,
       "TargetLayers": [
         "Air"
       ],
-      "DamageRadius": 3,
+      "DamageRadius": 3.5,
       "ProjectileVisual": "flak",
       "TurretTurnRate": 180
     }

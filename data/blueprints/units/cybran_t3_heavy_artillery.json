@@ -2,7 +2,7 @@
   "Id": "cybran_t3_heavy_artillery",
   "SupComId": "urb2302",
   "Name": "Disruptor",
-  "Description": "T3 heavy artillery installation (range 400): slow, very inaccurate, devastating proton shells.",
+  "Description": "T3 heavy artillery installation (range 825): slow, very inaccurate, devastating proton shells.",
   "Tech": 3,
   "Categories": [
     "Structure",
@@ -11,29 +11,39 @@
     "Artillery",
     "Tech3"
   ],
-  "MaxHealth": 8500,
+  "MaxHealth": 10500,
   "Radius": 2.0,
   "FootprintX": 4,
   "FootprintZ": 4,
   "Economy": {
-    "BuildCostMass": 5800,
-    "BuildCostEnergy": 78000,
-    "BuildTime": 14500
+    "BuildCostMass": 69600,
+    "BuildCostEnergy": 1305000,
+    "BuildTime": 105000
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 28
   },
   "Weapons": [
     {
       "Name": "Strategic Artillery Shell",
-      "TargetPriorities": ["Experimental Strategic", "Experimental Artillery", "Tech3 Strategic Structure", "Tech3 Artillery Structure", "Tech3 PowerGenerator", "Experimental Mobile", "Tech3 Structure", "Tech3 Mobile", "Structure"],
+      "TargetPriorities": [
+        "Experimental Strategic",
+        "Experimental Artillery",
+        "Tech3 Strategic Structure",
+        "Tech3 Artillery Structure",
+        "Tech3 PowerGenerator",
+        "Experimental Mobile",
+        "Tech3 Structure",
+        "Tech3 Mobile",
+        "Structure"
+      ],
       "DamageFalloff": 0,
-      "Range": 400,
-      "MinRange": 40,
-      "Damage": 3000,
-      "DamageRadius": 5,
-      "RateOfFire": 0.1,
-      "MuzzleVelocity": 70,
+      "Range": 825,
+      "MinRange": 150,
+      "Damage": 3700,
+      "DamageRadius": 9,
+      "RateOfFire": 0.1299,
+      "MuzzleVelocity": 106,
       "Spread": 12,
       "Ballistic": true,
       "TargetLayers": [

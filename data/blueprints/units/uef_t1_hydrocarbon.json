@@ -1,7 +1,7 @@
 {
   "Id": "uef_t1_hydrocarbon",
   "SupComId": "ueb1102",
-  "Name": "Hydrocarbon Power Plant",
+  "Name": "HCPP - X1000",
   "Description": "Produces energy; must be built on a hydrocarbon deposit.",
   "Tech": 1,
   "Categories": [
@@ -11,7 +11,7 @@
     "HydroCarbon",
     "Tech1"
   ],
-  "MaxHealth": 1200,
+  "MaxHealth": 1800,
   "Radius": 2.0,
   "FootprintX": 4,
   "FootprintZ": 4,

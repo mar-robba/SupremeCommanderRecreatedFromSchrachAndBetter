@@ -1,7 +1,7 @@
 {
   "Id": "uef_t1_point_defense",
   "SupComId": "ueb2101",
-  "Name": "T1 Point Defense",
+  "Name": "DM1 Plasma Cannon",
   "Description": "Direct-fire defensive turret.",
   "Tech": 1,
   "Categories": [
@@ -15,19 +15,19 @@
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 180,
-    "BuildCostEnergy": 1100,
+    "BuildCostMass": 250,
+    "BuildCostEnergy": 2000,
     "BuildTime": 250
   },
   "Intel": {
-    "VisionRadius": 28
+    "VisionRadius": 24
   },
   "Weapons": [
     {
       "Name": "Gauss Cannon",
       "Range": 26,
-      "Damage": 40,
-      "RateOfFire": 1,
+      "Damage": 50,
+      "RateOfFire": 3.3333,
       "MuzzleVelocity": 35,
       "TargetLayers": [
         "Land",

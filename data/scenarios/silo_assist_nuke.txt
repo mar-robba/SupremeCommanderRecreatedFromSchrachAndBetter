@@ -1,8 +1,10 @@
 # Ten T3 engineers Guard (assist) a UEF nuke silo: their build power (10 x 30) adds to the silo's own 1500 (FA
-# ueb2305 Economy.BuildRate), so the first missile is stocked in 180 / (1 + 300 / 1500) = 150 s, not 180 s (M1,
-# SiloSystem stockpile by build power). The same base shows the other economy rules of M1: a mass fabricator beside
-# the land factory cuts the factory's mass use, a mass storage beside the fabricator raises its production (FA
-# adjacency table), and an engineer that reclaims a tank gets its energy back as well as its mass.
+# ueb2305 Economy.BuildRate), so the first missile (300 s, U3: FAF 3810 numbers) is stocked in 300 / (1 + 300 / 1500)
+# = 250 s, not 300 s (M1, SiloSystem stockpile by build power). The same base shows the other economy rules of M1: a
+# mass fabricator beside the land factory cuts the factory's mass use, a mass storage beside the fabricator raises its
+# production (FA adjacency table), and an engineer that reclaims a tank gets its energy back as well as its mass; a
+# Lobo that Guards the tank finishes its Guard order when the tank is gone (order:Guard:finished, U3: the AI matrix
+# no longer fires it).
 name: silo_assist_nuke
 description: engineers assisting a nuke silo stock the missile early; mass adjacency pairs; energy from a reclaimed unit
 map: 256
@@ -10,7 +12,7 @@ seed: 7
 armies: 2
 factions: uef,cybran
 camera: 70,70,90
-shot: 1400
+shot: 2400
 
 at 0: money army1 on
 at 0: spawn uef:nuke_silo 1 army1 at 60,60
@@ -20,15 +22,19 @@ at 0: spawn uef:mass_fab_t2 1 army1 at 104,100
 at 0: spawn uef:mass_storage 1 army1 at 106,100
 at 0: spawn uef:tank_t1 1 army1 at 80,84
 at 0: spawn uef:engineer_t1 1 army1 at 84,84
+at 0: spawn uef:artillery_t1 1 army1 at 78,88
 at 2: order army1 sel=engineer_t3 guard army1/nuke_silo
 at 2: order army1 sel=engineer_t1 reclaim army1/tank_t1
+at 2: order army1 sel=artillery_t1 guard army1/tank_t1
 
 expect coverage SiloAssisted
 expect coverage AdjacencyMassUse
 expect coverage AdjacencyFabricatorBonus
 expect coverage ReclaimedUnitEnergy
-expect by 300: dead army1 tank_t1
-# unassisted the missile would arrive at tick 1801; assisted at about 1500 plus the engineers' walk
-expect at 1400: coverage SiloMissileBuilt == 0
-expect by 1560: coverage SiloMissileBuilt
+# 'at', not 'by': a 'by' check of a unit spawned on tick 0 holds before the spawn job has placed it (reclaimed at ~550)
+expect at 600: dead army1 tank_t1
+expect coverage order:Guard:finished
+# unassisted the missile would arrive at tick 3001; assisted at about 2500 plus the engineers' walk
+expect at 2400: coverage SiloMissileBuilt == 0
+expect by 2600: coverage SiloMissileBuilt
 expect invariants

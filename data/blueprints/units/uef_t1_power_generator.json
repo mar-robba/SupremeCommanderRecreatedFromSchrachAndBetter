@@ -1,7 +1,10 @@
 {
   "Id": "uef_t1_power_generator",
   "SupComId": "ueb1101",
-  "DeathWeapon": { "Damage": 250, "Radius": 2 },
+  "DeathWeapon": {
+    "Damage": 250,
+    "Radius": 2
+  },
   "Name": "T1 Power Generator",
   "Description": "Produces energy.",
   "Tech": 1,
@@ -11,7 +14,7 @@
     "PowerGenerator",
     "Tech1"
   ],
-  "MaxHealth": 380,
+  "MaxHealth": 600,
   "Radius": 1.0,
   "FootprintX": 2,
   "FootprintZ": 2,

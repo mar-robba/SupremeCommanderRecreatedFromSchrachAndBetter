@@ -1,8 +1,8 @@
 {
   "Id": "uef_t3_heavy_artillery",
   "SupComId": "ueb2302",
-  "Name": "T3 Heavy Artillery",
-  "Description": "Very long-range artillery (range 400). Slow, very inaccurate, devastating shells.",
+  "Name": "Duke",
+  "Description": "Very long-range artillery (range 825). Slow, very inaccurate, devastating shells.",
   "Tech": 3,
   "Categories": [
     "Structure",
@@ -11,29 +11,39 @@
     "Artillery",
     "Tech3"
   ],
-  "MaxHealth": 9000,
+  "MaxHealth": 15000,
   "Radius": 2.0,
   "FootprintX": 4,
   "FootprintZ": 4,
   "Economy": {
-    "BuildCostMass": 6000,
-    "BuildCostEnergy": 80000,
-    "BuildTime": 15000
+    "BuildCostMass": 72000,
+    "BuildCostEnergy": 1350000,
+    "BuildTime": 115000
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 28
   },
   "Weapons": [
     {
       "Name": "Strategic Artillery Shell",
-      "TargetPriorities": ["Experimental Strategic", "Experimental Artillery", "Tech3 Strategic Structure", "Tech3 Artillery Structure", "Tech3 PowerGenerator", "Experimental Mobile", "Tech3 Structure", "Tech3 Mobile", "Structure"],
+      "TargetPriorities": [
+        "Experimental Strategic",
+        "Experimental Artillery",
+        "Tech3 Strategic Structure",
+        "Tech3 Artillery Structure",
+        "Tech3 PowerGenerator",
+        "Experimental Mobile",
+        "Tech3 Structure",
+        "Tech3 Mobile",
+        "Structure"
+      ],
       "DamageFalloff": 0,
-      "Range": 400,
-      "MinRange": 40,
-      "Damage": 3000,
-      "DamageRadius": 5,
+      "Range": 825,
+      "MinRange": 150,
+      "Damage": 5500,
+      "DamageRadius": 6,
       "RateOfFire": 0.1,
-      "MuzzleVelocity": 70,
+      "MuzzleVelocity": 106,
       "Spread": 12,
       "Ballistic": true,
       "TargetLayers": [

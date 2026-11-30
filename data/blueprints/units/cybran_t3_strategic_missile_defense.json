@@ -1,8 +1,8 @@
 {
   "Id": "cybran_t3_strategic_missile_defense",
   "SupComId": "urb4302",
-  "Name": "T3 Strategic Missile Defense",
-  "Description": "Anti-nuke: builds interceptor missiles (up to 5) and destroys enemy nukes passing within 90.",
+  "Name": "Guardian",
+  "Description": "Anti-nuke: builds interceptor missiles (up to 7) and destroys enemy nukes passing within 90.",
   "Tech": 3,
   "Categories": [
     "Structure",
@@ -10,17 +10,17 @@
     "Strategic",
     "Tech3"
   ],
-  "MaxHealth": 4000,
+  "MaxHealth": 3800,
   "Radius": 1.5,
   "FootprintX": 3,
   "FootprintZ": 3,
   "Economy": {
-    "BuildCostMass": 2800,
-    "BuildCostEnergy": 60000,
-    "BuildTime": 9000
+    "BuildCostMass": 7500,
+    "BuildCostEnergy": 105000,
+    "BuildTime": 5841
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 20
   },
   "Weapons": [
     {
@@ -40,16 +40,16 @@
   "Silo": {
     "Kind": "AntiNuke",
     "WeaponIndex": 0,
-    "MaxStorage": 5,
-    "MissileCostMass": 1500,
-    "MissileCostEnergy": 30000,
+    "MaxStorage": 7,
+    "MissileCostMass": 3600,
+    "MissileCostEnergy": 360000,
     "BuildRate": 1080,
-    "MissileBuildTime": 60
+    "MissileBuildTime": 240
   },
   "MissileDefense": {
     "Intercepts": "Strategic",
     "Radius": 90,
-    "RateOfFire": 0.5,
+    "RateOfFire": 0.6,
     "WeaponIndex": 0,
     "UsesStockpile": true
   },

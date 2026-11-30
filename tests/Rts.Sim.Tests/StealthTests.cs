@@ -107,6 +107,7 @@ public class StealthTests
         var sim = CybranTestWorld.Flat(Db, 256);
         var w = sim.World;
         CybranTestWorld.Power(sim, 1, 8);
+        Spawn(sim, "uef_t3_power_generator", 1, 30, 220); // the omni's 2000 E/s upkeep (FAF 3810)
         Spawn(sim, "uef_t1_radar", 1, 40, 128);
         var watcher = Spawn(sim, "uef_t1_tank", 1, 110, 128);
         var eng = Spawn(sim, "uef_t1_engineer", 0, 120, 128);
@@ -122,7 +123,7 @@ public class StealthTests
         Assert.DoesNotContain(known, g => g.Slot == storage.Index);
         Assert.True((StealthSystem.StatusOf(w, eng.Index, 0) & UnitStatus.Cloaked) != 0);
 
-        Spawn(sim, "uef_t3_omni_sensor", 1, 60, 128); // omni 150
+        Spawn(sim, "uef_t3_omni_sensor", 1, 60, 128); // omni 200
         CybranTestWorld.Run(sim, 3);
         Assert.True(w.Intel.IsVisible(1, eng.Index), "omni + vision reveal a cloaked unit");
         Assert.True(w.Intel.IsBlip(1, far.Index), "omni without vision: a blip");

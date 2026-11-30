@@ -10,32 +10,33 @@
     "DirectFire",
     "Tech2"
   ],
-  "MaxHealth": 3600,
+  "MaxHealth": 2250,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 520,
-    "BuildCostEnergy": 4200,
-    "BuildTime": 600
+    "BuildCostMass": 540,
+    "BuildCostEnergy": 3780,
+    "BuildTime": 675
   },
   "Intel": {
-    "VisionRadius": 40
+    "VisionRadius": 28
   },
   "Weapons": [
     {
       "Name": "Triad Gauss Cannon",
-      "Range": 44,
-      "Damage": 45,
-      "RateOfFire": 0.75,
+      "Range": 50,
+      "Damage": 70,
+      "RateOfFire": 0.5882,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "ProjectilesPerShot": 3,
+      "ProjectilesPerShot": 1,
       "Spread": 0.5,
-      "TurretTurnRate": 120
+      "TurretTurnRate": 120,
+      "DamageRadius": 2
     }
   ],
   "Visual": {

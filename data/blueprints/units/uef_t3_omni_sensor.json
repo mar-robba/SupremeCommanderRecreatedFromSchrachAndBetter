@@ -1,7 +1,7 @@
 {
   "Id": "uef_t3_omni_sensor",
   "SupComId": "ueb3104",
-  "Name": "T3 Omni Sensor",
+  "Name": "SA3 - Omni",
   "Description": "Huge radar range plus omni sensor (reveals everything nearby). Upgrade of the T2 radar.",
   "Tech": 3,
   "Categories": [
@@ -10,20 +10,20 @@
     "Radar",
     "Tech3"
   ],
-  "MaxHealth": 1200,
+  "MaxHealth": 100,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 1200,
-    "BuildCostEnergy": 20000,
-    "BuildTime": 1800,
-    "MaintenanceEnergy": 100
+    "BuildCostMass": 2400,
+    "BuildCostEnergy": 30000,
+    "BuildTime": 2400,
+    "MaintenanceEnergy": 2000
   },
   "Intel": {
     "VisionRadius": 30,
-    "RadarRadius": 400,
-    "OmniRadius": 150
+    "RadarRadius": 600,
+    "OmniRadius": 200
   },
   "Visual": {
     "Shape": "omni",

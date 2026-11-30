@@ -371,7 +371,10 @@ public class NavalTests
         {
             sim.Step([new UpgradeCommand(0, [f])]);
             Assert.True(u.Upgrade[f.Index].Active, $"upgrade to {next} not started");
-            for (int k = 0; k < 2000 && u.Bp[f.Index] != Bp(next); k++)
+            // Ticks = BuildTime / the factory's own BuildRate (FAF 3810: T2 3200 / 20, T3 21600 / 90), with a margin.
+            var cur = w.BpOf(f.Index);
+            int limit = (int)(db[next].Economy.BuildTime / cur.Economy.BuildRate * SimWorld.TicksPerSecond) + 100;
+            for (int k = 0; k < limit && u.Bp[f.Index] != Bp(next); k++)
             {
                 var e = w.Armies[0].Eco;
                 e.Mass = e.MassMax;

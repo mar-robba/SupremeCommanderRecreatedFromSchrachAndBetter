@@ -11,15 +11,16 @@
     "Factory",
     "Tech1"
   ],
-  "MaxHealth": 2280,
+  "MaxHealth": 2750,
   "Radius": 3.5,
   "FootprintX": 6,
   "FootprintZ": 6,
   "Economy": {
     "BuildCostMass": 210,
-    "BuildCostEnergy": 1700,
+    "BuildCostEnergy": 2400,
     "BuildTime": 300,
-    "BuildRate": 20
+    "BuildRate": 20,
+    "StorageMass": 80
   },
   "Intel": {
     "VisionRadius": 20

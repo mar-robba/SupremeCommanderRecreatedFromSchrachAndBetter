@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t2_aa_flak",
   "SupComId": "urb2204",
-  "Name": "T2 Anti-Air Flak Artillery",
+  "Name": "Burst Master",
   "Description": "T2 anti-air flak cannon: area damage against aircraft.",
   "Tech": 2,
   "Categories": [
@@ -10,34 +10,43 @@
     "AntiAir",
     "Tech2"
   ],
-  "MaxHealth": 1900,
+  "MaxHealth": 2380,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 300,
-    "BuildCostEnergy": 2400,
-    "BuildTime": 400
+    "BuildCostMass": 400,
+    "BuildCostEnergy": 4000,
+    "BuildTime": 540
   },
   "Intel": {
-    "VisionRadius": 40
+    "VisionRadius": 24
   },
   "Weapons": [
     {
       "Name": "Flak Cannon",
-      "TargetPriorities": ["Experimental -Bomber", "Gunship", "Tech2 Bomber", "Tech1 Bomber", "Transport", "Bomber", "Air"],
+      "TargetPriorities": [
+        "Experimental -Bomber",
+        "Gunship",
+        "Tech2 Bomber",
+        "Tech1 Bomber",
+        "Transport",
+        "Bomber",
+        "Air"
+      ],
       "DamageFriendly": false,
       "DamageFalloff": 0,
       "Range": 44,
-      "Damage": 30,
+      "Damage": 38,
       "RateOfFire": 2,
       "MuzzleVelocity": 55,
       "TargetLayers": [
         "Air"
       ],
-      "DamageRadius": 3,
+      "DamageRadius": 5,
       "ProjectileVisual": "flak",
-      "TurretTurnRate": 180
+      "TurretTurnRate": 180,
+      "ProjectilesPerShot": 2
     }
   ],
   "Visual": {

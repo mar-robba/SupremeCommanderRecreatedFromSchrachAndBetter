@@ -137,11 +137,12 @@ public class PauseTests
         var fab = TestUtil.Spawn(sim, "uef_t2_mass_fabricator", 0, Site(w, "uef_t2_mass_fabricator"));
         StepRich(sim, 3);
         Assert.Equal(1f, w.Units.Econ[fab.Index].MassProduction, 4);
+        float upkeep = w.BpOf(fab.Index).Economy.MaintenanceEnergy; // (U3) FAF 3810: 100
         float demand = w.Armies[0].Eco.EnergyDemand;
-        Assert.True(demand >= 150f);
+        Assert.True(demand >= upkeep);
         StepRich(sim, 2, Pause(fab, true));
         Assert.Equal(0f, w.Units.Econ[fab.Index].MassProduction);
-        Assert.Equal(demand - 150f, w.Armies[0].Eco.EnergyDemand, 3);
+        Assert.Equal(demand - upkeep, w.Armies[0].Eco.EnergyDemand, 3);
         StepRich(sim, 2, Pause(fab, false));
         Assert.Equal(1f, w.Units.Econ[fab.Index].MassProduction, 4);
     }

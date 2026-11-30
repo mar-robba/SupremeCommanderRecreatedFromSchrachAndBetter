@@ -68,7 +68,7 @@ Files and top-level types of this area: [index/commander.txt](index/commander.tx
   satellite changes army (gift, capture), `Run` kills the satellite within 3 ticks and the center builds a new one for
   its owner; when the satellite dies, the center starts the next one. A satellite with no center (sandbox spawn,
   scenes, tests) has no link and lives until `KillUnit` (army defeat, sandbox). `NovaxCenter.SatelliteOf` = the link
-  for tests and tools. Numbers: center 5000 M / 75000 E / 15000 T, hp 5000; satellite hp 1000, 800 M / 16000 E / 3000 T,
+  for tests and tools. Numbers: center 36000 M / 512000 E / 44800 T, hp 9000 (FAF 3810, U3); satellite hp 1000, 800 M / 16000 E / 3000 T,
   beam 25 × 2 /s = 50 dps, range 12 ([combat.md](combat.md) "Orbital layer"). Tests: `NovaxTests`, `StationNovaxStateTests`.
 - Client: `UI/ExperimentalAlert.cs` warns once per enemy experimental seen in the fog-filtered snapshot (banner + sound);
   `--scene experimental` shows them all. Sandbox lists hide variants (exact variant ids still spawn).

@@ -1,7 +1,7 @@
 {
   "Id": "uef_t2_artillery_installation",
   "SupComId": "ueb2303",
-  "Name": "T2 Artillery Installation",
+  "Name": "Klink Hammer",
   "Description": "Long-range stationary artillery (range 128). Inaccurate, big area damage. Needs intel on its targets.",
   "Tech": 2,
   "Categories": [
@@ -11,28 +11,41 @@
     "Artillery",
     "Tech2"
   ],
-  "MaxHealth": 3200,
+  "MaxHealth": 3600,
   "Radius": 1.4,
   "FootprintX": 3,
   "FootprintZ": 3,
   "Economy": {
-    "BuildCostMass": 900,
-    "BuildCostEnergy": 9000,
-    "BuildTime": 3600
+    "BuildCostMass": 1900,
+    "BuildCostEnergy": 13585,
+    "BuildTime": 1600
   },
   "Intel": {
-    "VisionRadius": 24
+    "VisionRadius": 28
   },
   "Weapons": [
     {
       "Name": "Heavy Artillery Shell",
-      "TargetPriorities": ["Artillery -Tech1", "Shield Structure", "Experimental Mobile", "Tech3 PowerGenerator", "Tech2 PowerGenerator", "Tech3 MassExtractor", "Tech2 MassExtractor", "Tech3 Mobile", "Tech2 Mobile", "Structure Defense", "Commander", "Tech1 Mobile"],
+      "TargetPriorities": [
+        "Artillery -Tech1",
+        "Shield Structure",
+        "Experimental Mobile",
+        "Tech3 PowerGenerator",
+        "Tech2 PowerGenerator",
+        "Tech3 MassExtractor",
+        "Tech2 MassExtractor",
+        "Tech3 Mobile",
+        "Tech2 Mobile",
+        "Structure Defense",
+        "Commander",
+        "Tech1 Mobile"
+      ],
       "DamageFalloff": 0,
-      "Range": 128,
-      "MinRange": 18,
-      "Damage": 400,
-      "DamageRadius": 2.5,
-      "RateOfFire": 0.2,
+      "Range": 115,
+      "MinRange": 50,
+      "Damage": 2000,
+      "DamageRadius": 3,
+      "RateOfFire": 0.05,
       "MuzzleVelocity": 40,
       "Spread": 5,
       "Ballistic": true,

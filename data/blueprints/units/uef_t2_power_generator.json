@@ -1,8 +1,11 @@
 {
   "Id": "uef_t2_power_generator",
   "SupComId": "ueb1201",
-  "DeathWeapon": { "Damage": 1500, "Radius": 5 },
-  "Name": "T2 Power Generator",
+  "DeathWeapon": {
+    "Damage": 1500,
+    "Radius": 5
+  },
+  "Name": "EG - 200 Fusion Reactor",
   "Description": "Produces 500 energy/s.",
   "Tech": 2,
   "Categories": [
@@ -11,18 +14,18 @@
     "PowerGenerator",
     "Tech2"
   ],
-  "MaxHealth": 2000,
+  "MaxHealth": 2500,
   "Radius": 2.0,
   "FootprintX": 4,
   "FootprintZ": 4,
   "Economy": {
     "BuildCostMass": 1200,
     "BuildCostEnergy": 12000,
-    "BuildTime": 2200,
+    "BuildTime": 2198,
     "ProductionEnergy": 500
   },
   "Intel": {
-    "VisionRadius": 10
+    "VisionRadius": 20
   },
   "Visual": {
     "Shape": "pgen2",

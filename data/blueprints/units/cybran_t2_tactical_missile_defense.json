@@ -9,22 +9,22 @@
     "Defense",
     "Tech2"
   ],
-  "MaxHealth": 1200,
+  "MaxHealth": 950,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 200,
-    "BuildCostEnergy": 2000,
-    "BuildTime": 650
+    "BuildCostMass": 280,
+    "BuildCostEnergy": 3200,
+    "BuildTime": 400
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 20
   },
   "Weapons": [
     {
       "Name": "Zapper Anti-Missile Laser",
-      "Range": 25,
+      "Range": 31,
       "Damage": 0,
       "RateOfFire": 1,
       "MuzzleVelocity": 80,
@@ -38,8 +38,8 @@
   ],
   "MissileDefense": {
     "Intercepts": "Tactical",
-    "Radius": 25,
-    "RateOfFire": 1,
+    "Radius": 31,
+    "RateOfFire": 0.56,
     "WeaponIndex": 0
   },
   "Visual": {

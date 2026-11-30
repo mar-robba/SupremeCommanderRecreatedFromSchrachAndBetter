@@ -1,23 +1,23 @@
 {
   "Id": "uef_t2_stealth_field_generator",
   "SupComId": "ueb4203",
-  "Name": "T2 Stealth Field Generator",
-  "Description": "Hides allied units and structures within 30 from enemy radar and sonar (vision and omni still see them). Needs 100 energy/s.",
+  "Name": "Scattershield",
+  "Description": "Hides allied units and structures within 24 from enemy radar and sonar (vision and omni still see them). Needs 125 energy/s.",
   "Tech": 2,
   "Categories": [
     "Structure",
     "Intel",
     "Tech2"
   ],
-  "MaxHealth": 750,
+  "MaxHealth": 225,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 200,
-    "BuildCostEnergy": 2500,
-    "BuildTime": 550,
-    "MaintenanceEnergy": 100
+    "BuildCostMass": 360,
+    "BuildCostEnergy": 5400,
+    "BuildTime": 664,
+    "MaintenanceEnergy": 125
   },
   "Visual": {
     "Shape": "stealth_field",
@@ -30,7 +30,7 @@
   },
   "Intel": {
     "VisionRadius": 20,
-    "StealthFieldRadius": 30
+    "StealthFieldRadius": 24
   },
   "BuiltBy": [
     "uef_t2_engineer",

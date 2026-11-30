@@ -10,14 +10,14 @@
     "MassStorage",
     "Tech1"
   ],
-  "MaxHealth": 1000,
+  "MaxHealth": 800,
   "Radius": 1.0,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 100,
-    "BuildCostEnergy": 600,
-    "BuildTime": 200,
+    "BuildCostMass": 200,
+    "BuildCostEnergy": 1500,
+    "BuildTime": 250,
     "StorageMass": 500
   },
   "Visual": {
@@ -28,5 +28,6 @@
       1.8
     ],
     "Icon": "eco_mass"
-  }
+  },
+  "Intel": {}
 }
