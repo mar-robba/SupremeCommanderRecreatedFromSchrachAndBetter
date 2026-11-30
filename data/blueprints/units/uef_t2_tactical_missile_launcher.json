@@ -2,7 +2,7 @@
   "Id": "uef_t2_tactical_missile_launcher",
   "SupComId": "ueb2108",
   "Name": "Aloha",
-  "Description": "Builds tactical cruise missiles (up to 4) and launches them at a ground target within 256. Missiles can be shot down by TMD.",
+  "Description": "Builds tactical cruise missiles (up to 6) and launches them at a ground target within 256. Missiles can be shot down by TMD.",
   "Tech": 2,
   "Categories": [
     "Structure",

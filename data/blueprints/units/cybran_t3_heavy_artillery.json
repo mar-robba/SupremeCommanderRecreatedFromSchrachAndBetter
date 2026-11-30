@@ -2,7 +2,7 @@
   "Id": "cybran_t3_heavy_artillery",
   "SupComId": "urb2302",
   "Name": "Disruptor",
-  "Description": "T3 heavy artillery installation (range 400): slow, very inaccurate, devastating proton shells.",
+  "Description": "Very long-range artillery (range 825). Slow, very inaccurate, devastating shells.",
   "Tech": 3,
   "Categories": [
     "Structure",

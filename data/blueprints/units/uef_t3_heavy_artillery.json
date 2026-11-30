@@ -2,7 +2,7 @@
   "Id": "uef_t3_heavy_artillery",
   "SupComId": "ueb2302",
   "Name": "Duke",
-  "Description": "Very long-range artillery (range 400). Slow, very inaccurate, devastating shells.",
+  "Description": "T3 heavy artillery installation (range 825): slow, very inaccurate, devastating proton shells.",
   "Tech": 3,
   "Categories": [
     "Structure",

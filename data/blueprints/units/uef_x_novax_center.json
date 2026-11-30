@@ -9,14 +9,14 @@
     "Experimental",
     "Intel"
   ],
-  "MaxHealth": 5000,
+  "MaxHealth": 9000,
   "Radius": 2.8,
   "FootprintX": 6,
   "FootprintZ": 6,
   "Economy": {
-    "BuildCostMass": 5000,
-    "BuildCostEnergy": 75000,
-    "BuildTime": 15000,
+    "BuildCostMass": 36000,
+    "BuildCostEnergy": 512000,
+    "BuildTime": 44800,
     "BuildRate": 30
   },
   "Satellite": {
