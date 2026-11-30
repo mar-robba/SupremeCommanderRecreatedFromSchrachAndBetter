@@ -75,6 +75,10 @@ drift of 0 % on mass and health. Where the data cannot copy FAF:
 - **Novax Center** BuildRate 30 (FAF 300): its satellite builds 10 × slower than in FAF (U4, with the satellite).
 - Not added: FAF's UEF T2 → T3 shield upgrade (an `UpgradesTo` chain). The nuke missile costs 12000 M / 1.5M E (about
   3 × the old price): the skirmish AI may build fewer nukes (track A).
+- **Scenarios and coverage follow these numbers**: `eco_priority` has 10 pgens (the UEF T2 shield's upkeep is 200,
+  was 150), `silo_assist_nuke` waits for the 300 s missile (assisted about 250 s), `wall_siege` sends 8 Lobos and 12
+  Strikers against the Auto Gun (167 DPS, was 42). `order:Guard:finished` is a scenario key (a Guard ends only when
+  the guarded unit is gone: on main it fired once in the whole AI matrix, after U3 never; `silo_assist_nuke` fires it).
 
 ## Exceptions
 Where our numbers do not follow FAF 3810 and the checks know it. "U3 / U4 will fix" = an outlier of today's data

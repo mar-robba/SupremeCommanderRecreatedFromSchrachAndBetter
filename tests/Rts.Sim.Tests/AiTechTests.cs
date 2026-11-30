@@ -82,7 +82,10 @@ public class AiTechTests(ITestOutputHelper output)
         // 2026-11-13 (11a-1, exact clearance changes the ACU's micro-positions, the games diverge): seeds 1, 2, 4, 5, 9
         // pass, seed 6 no longer (army 1 idles its engineers; no builder stuck: measured stall < 1.1 % of builder time
         // on both armies) -> seed 4: land T2 12.7 / 12.8 min.
-        const int LimitMinute = 17;
+        // 2026-11-30 (U3, FAF 3810 factory step 2300 BT, was 1800): seed 4 land T2 18.3 / 14.7 min, mex T2 10.7 / 10.7;
+        // of seeds 1-12 (limit 25) only 1 (18.5 / 17.0), 4, 7 (15.3 / 14.2, army 0 mex T2 22.2) and 12 (18.7 / 17.0) have
+        // both armies alive with land T2 -> seed 4 kept, LimitMinute 17 -> 22 (slower army 18.3 + 3 min, 17 x 2300 / 1800 = 21.7).
+        const int LimitMinute = 22;
         var sim = NewAiGame(4);
         var w = sim.World;
         var fac = new float[] { -1, -1 };
