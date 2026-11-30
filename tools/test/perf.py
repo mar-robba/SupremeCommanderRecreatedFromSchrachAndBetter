@@ -383,9 +383,14 @@ def plot(rows, path, last=20):
 
 # ---------------------------------------------------------------- main
 
+def _rel(p):
+    r = os.path.relpath(p, ROOT)
+    return p if r.startswith('..') else r
+
+
 def fmt_row(name, r, h, kb=False):
     d = f"{(h / r - 1) * 100:+6.1f}" if r else "   new"
-    return f"  {name:<14}{r:9.{1 if kb else 3}f}{h:9.{1 if kb else 3}f} {d} %"
+    return f"  {name:<22}{r:9.{1 if kb else 3}f}{h:9.{1 if kb else 3}f} {d} %"
 
 
 def main(argv):
@@ -486,7 +491,7 @@ def main(argv):
     for l in loads:
         ref, h = refs[l], med["head"][l]
         hashes = {res[s][l][0].get("hash", "-") for s in order} if l != "client" else set()
-        print(f"{l}" + (f" (hash {'/'.join(sorted(hashes))})" if hashes else "") + f"   {'ref':>9}{'head':>9}   delta")
+        print(f"  {l + (f' (hash {chr(47).join(sorted(hashes))})' if hashes else ''):<22}{'ref':>9}{'head':>9}   delta")
         if not ref:
             print("  (no reference: empty history)")
         keys = ["gpu_ms", "cpu_ms"] if l == "client" else ["tick_avg"]
@@ -511,12 +516,15 @@ def main(argv):
                 row.update({k: round(v, 4) for k, v in med["head"][l].items()})
                 rows.append(row)
             append_history(opts["--history"], rows)
-            print(f"perf: recorded {len(rows)} rows in {os.path.relpath(opts['--history'], ROOT)}")
+            print(f"perf: recorded {len(rows)} rows in {_rel(opts['--history'])}")
     if "--plot" in on:
         plot(read_history(opts["--history"])[1], opts["--plot-file"])
-        print(f"perf: chart {os.path.relpath(opts['--plot-file'], ROOT)}")
+        print(f"perf: chart {_rel(opts['--plot-file'])}")
     if allflags:
         print("PERF: " + f"{len(allflags)} flagged: " + ", ".join(f"{l} {k.replace('_avg', '')} {p:+.0f}%" for l, k, _, _, p in allflags[:4]))
+    elif not any(refs.values()) and "--record" not in on:
+        print(f"PERF: n/a, nothing to compare with: no rows of these loads in {_rel(opts['--history'])} (use --base main)")
+        return 2
     else:
         print(f"PERF: ok, {len(loads)} loads x {runs} runs, no stage > +{float(opts['--threshold']):g} % vs "
               + (f"base {base}" if base else "history") + (" (NOISY)" if noisy else ""))

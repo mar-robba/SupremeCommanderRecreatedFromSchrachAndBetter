@@ -22,10 +22,25 @@ The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `
 ## Benchmark (`Program.cs`, `StageStats.cs`, `ParBench.cs`)
 - Default mode `<unitsPerSide> <ticks> [threads] [mapSize] [armies]`: N units per side attack-move across the map;
   prints ms per tick, the final `StateHash` (the reference value of DEV_GUIDE "Reference numbers"), and per stage
-  (`StageStats`, from `Simulation.Profile`) the avg / max cost, KB allocated per tick (`BENCH_ALLOC=1`), the first
-  and the worst tick with their breakdown. `BENCH_WARMUP=1` runs `SimWarmup` first (JIT), `BENCH_VERBOSE=1` prints
+  (`StageStats`, from `Simulation.Profile`) the avg / max cost, the line `stages avg/p50/p95 ms:` (per-stage log
+  histograms with 1 % bins, allocated before the measured ticks, read by `tools/test/perf.py`), KB allocated per tick
+  (`BENCH_ALLOC=1`), the first and the worst tick with their breakdown. `BENCH_WARMUP=1` runs `SimWarmup` first (JIT), `BENCH_VERBOSE=1` prints
   every slow tick.
 - `parbench [threads] [calls]` (`ParBench`): the overhead of one `Par.For` call.
+
+## Perf history (`tools/test/perf.py`, `docs/perf/`)
+A Python script (stdlib only), not a bench mode: it builds Release, runs three standard bench loads (`units2000` =
+`2000 300`, `armies8` = `700 400 0 1024 8`, `ai8` = `ai 40 1024 42 hard 0 8 plains`, all with `BENCH_WARMUP=1`, plus
+one `BENCH_ALLOC=1` run each for the KB / tick) and with `--client` the client demo at 1920×1080 (`--perf-log`
+summary), parses the existing output lines (the bench's `stages avg/p50/p95 ms:` / `alloc KB/tick by stage:` / `AI
+cost avg`, the client's final `perf:` / `stages ms:` / `gpu ms:`), and takes the median of `--runs` per metric. The
+reference is a `git archive` copy of `--base` (built in `<work>/base-<sha>`, run ABBA-interleaved with the branch
+from the same filesystem) or the median of the last 3 rows of the load in `docs/perf/history.csv`. Flag = more than
+10 % and more than a per-kind floor slower; exit 0 / 1 flagged / 2 cannot measure, last line `PERF: ...`. A load check
+(cores used by other processes = `/proc/stat` busy minus our children's rusage) gates the start and every run.
+`--record` appends one row per load to `history.csv` (the header is the union of the columns), `--plot` draws
+`history.png` with its own PNG writer. `tools/test/test_perf.py` tests the pure parts (run by `CheckPyTests`);
+`check.py nightly` line `perf (A5)` calls it against the history. Columns and the post-merge routine: `docs/perf/README.md`.
 
 ## AI matches and their diagnostics (`AiMatch.cs`, `AiRoster.cs`, `KillTracker.cs`, `SpendTracker.cs`)
 - `ai` / `aipassive` (`AiMatch`): every army is an AI (with `aipassive` army 0 is passive); a status line per game
