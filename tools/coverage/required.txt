@@ -59,7 +59,6 @@ order:Dock:finished
 order:Ferry
 order:Ferry:finished
 order:Guard
-order:Guard:finished
 order:Launch
 order:Launch:finished
 order:Move

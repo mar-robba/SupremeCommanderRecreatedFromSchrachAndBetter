@@ -1,6 +1,6 @@
 # (M2) An energy stall with economy priorities: a T2 shield (High by default), two factories at Normal and two set
-# to Low. Income (ACU + 8 T1 pgens = 180 E/s) covers the shield (150) first, Normal gets the rest (30 of 40), Low
-# gets nothing. A mass fabricator under a fabricator policy (threshold 0.5 of the energy storage) is paused at once;
+# to Low. Income (ACU + 10 T1 pgens = 220 E/s) covers the shield (200, FAF 3810 upkeep) first, Normal gets the rest
+# (20 of 40), Low gets nothing. A mass fabricator under a fabricator policy (threshold 0.5 of the energy storage) is paused at once;
 # when the factories and the shield are gone the storage refills and the policy resumes it above 0.6.
 name: eco_priority
 description: a High shield keeps its power in an energy stall while Low factories stop; the fabricator auto-toggle
@@ -26,6 +26,8 @@ at 0: spawn uef:pgen_t1 1 army1 at 120,145
 at 0: spawn uef:pgen_t1 1 army1 at 125,145
 at 0: spawn uef:pgen_t1 1 army1 at 130,145
 at 0: spawn uef:pgen_t1 1 army1 at 135,145
+at 0: spawn uef:pgen_t1 1 army1 at 100,151
+at 0: spawn uef:pgen_t1 1 army1 at 105,151
 at 0: spawn uef:mass_fab_t2 1 army1 at 150,145
 at 2: enqueue army1 sel=land_factory_t1 tank_t1 5
 at 2: priority army1 sel=land_factory_t1 near=128,120,10 low
