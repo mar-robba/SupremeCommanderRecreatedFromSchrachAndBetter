@@ -65,6 +65,10 @@ public sealed partial class ClientOptions
     /// <summary>If set: run Frames frames, save a PNG screenshot here and exit (for automated visual checks).</summary>
     public string? ScreenshotPath;
     public int Frames = 120;
+    /// <summary>(V13) Child of <c>--shotlist</c> (ShotCapture.cs): <c>--shot-views zoom=spec;...</c> and
+    /// <c>--shot-tick T</c> (-1 = no freeze).</summary>
+    public string? ShotViews;
+    public int ShotTick = -1;
     /// <summary>Optional camera override: x, z, distance.</summary>
     public Vector3? CameraXZD;
     /// <summary>UI test helpers (see UI/UiStartup.cs): --select commander|engineer|factory|army, --ui-demo,

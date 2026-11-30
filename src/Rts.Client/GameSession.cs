@@ -60,6 +60,8 @@ public sealed partial class GameSession : IDisposable
     private readonly PerfOverlay _perf;
     /// <summary>(Owner session) <c>--scene studio:ID</c>: scripted camera and captures (ModelStudio.cs), else null.</summary>
     private readonly ModelStudio? _studio;
+    /// <summary>(V13) Child of <c>--shotlist</c>: frozen tick and scripted cameras (ShotCapture.cs), else null.</summary>
+    private readonly ShotCapture? _shot;
     private readonly FrameProfiler _prof = new(); // per-stage CPU ms (screenshot perf line, --perf-log)
     private readonly SelectionController _selection;
     private readonly Hud _hud;
@@ -136,6 +138,7 @@ public sealed partial class GameSession : IDisposable
         else if (cfg.SceneCamera is Vector3 sc) _camera.LookAt(sc.X, sc.Y, sc.Z);
         else _camera.LookAt(start.X, start.Y, 70);
         if (ModelStudio.Matches(cfg.Scene) && opt.ScreenshotPath != null) { _studio = new ModelStudio(db, cfg, terrain, opt.ScreenshotPath); _perf.Visible = false; }
+        if (opt.ShotViews != null && opt.ScreenshotPath != null) { _shot = new ShotCapture(opt, new Vector2(_camera.Focus.X, _camera.Focus.Z)); _perf.Visible = false; } // (V13)
 
         Runner.Start();
     }
