@@ -204,6 +204,25 @@ public sealed class TestWorld
         return this;
     }
 
+    /// <summary>Steps until the world's tick reaches <paramref name="tick"/>, draining the cosmetic effect list each tick
+    /// (long AI games: the snapshot writer does it in a game).</summary>
+    public TestWorld RunTo(int tick)
+    {
+        while (W.Tick < tick)
+        {
+            Sim.Step();
+            W.Events.Effects.Clear();
+        }
+        return this;
+    }
+
+    /// <summary>Sets the AI difficulty of an army (an AI slot of a skirmish).</summary>
+    public TestWorld Ai(int army, AiDifficulty difficulty)
+    {
+        W.Armies[army].AiDifficulty = difficulty;
+        return this;
+    }
+
     /// <summary>Steps until <paramref name="until"/> holds (checked before each tick); returns the ticks it took, -1 when it
     /// did not hold within <paramref name="maxTicks"/>.</summary>
     public int RunUntil(Func<SimWorld, bool> until, int maxTicks)
@@ -264,13 +283,21 @@ public sealed class TestWorld
     }
 
     /// <summary>Steps this world and <paramref name="copy"/> <paramref name="ticks"/> ticks without input, comparing
-    /// StateHash every <paramref name="every"/> ticks and at the end, then the serialized state.</summary>
-    public TestWorld ContinueBoth(Simulation copy, int ticks, int every = 25)
+    /// StateHash every <paramref name="every"/> ticks and at the end, then the serialized state. <paramref name="step"/>
+    /// (sim, t = 1..ticks) replaces the plain Step of both copies (a test that tops up energy each tick);
+    /// <paramref name="eachTick"/> (this world, the copy) runs a test's own comparison after every tick. The cosmetic
+    /// effect list is drained each tick (the snapshot writer does it in a game).</summary>
+    public TestWorld ContinueBoth(Simulation copy, int ticks, int every = 25, Action<Simulation, int>? step = null,
+        Action<SimWorld, SimWorld>? eachTick = null)
     {
         for (int t = 1; t <= ticks; t++)
         {
-            Sim.Step();
-            copy.Step();
+            foreach (var s in (ReadOnlySpan<Simulation>)[Sim, copy])
+            {
+                if (step != null) step(s, t); else s.Step();
+                s.World.Events.Effects.Clear();
+            }
+            eachTick?.Invoke(W, copy.World);
             if (t % every == 0 || t == ticks)
                 Assert.True(Sim.StateHash() == copy.StateHash(), $"StateHash differs {t} ticks after the save at tick {W.Tick - t}");
         }

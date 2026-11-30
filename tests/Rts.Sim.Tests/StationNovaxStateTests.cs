@@ -80,20 +80,12 @@ public class StationNovaxStateTests
         PersistenceTestUtil.WithThreads(threads, () =>
         {
             var sc = Busy();
-            var a = sc.Sim;
-            var saved = WorldState.Capture(a);
-            var b = WorldState.Restore(saved, a.World.Blueprints, a.World.Terrain);
-            Assert.True(saved.AsSpan().SequenceEqual(WorldState.Capture(b)), "the reloaded world serializes to the same bytes");
+            var tw = TestWorld.Of(sc.Sim);
+            var b = tw.SaveAndLoad(); // "the reloaded world serializes to the same bytes"
             Assert.Equal(sc.Sat, NovaxCenter.SatelliteOf(b.World, sc.Center.Index));
             Assert.Equal(StationSystem.JobRepair, StationSystem.JobOf(b.World, sc.Kennel.Index));
             Assert.Equal(StationSystem.JobRepair, StationSystem.JobOf(b.World, sc.Hive.Index));
-            for (int t = 1; t <= 200; t++)
-            {
-                a.Step();
-                b.Step();
-                if (t % 20 == 0) Assert.True(a.StateHash() == b.StateHash(), $"StateHash differs {t} ticks after the load");
-            }
-            Assert.True(WorldState.Capture(a).AsSpan().SequenceEqual(WorldState.Capture(b)), "serialized state differs 200 ticks after the load");
+            tw.ContinueBoth(b, 200, every: 20); // StateHash every 20 ticks, the serialized state 200 ticks after the load
             // The loaded link still binds the two: the center dies, the satellite falls.
             Assert.True(b.World.Units.IsActive(sc.Sat));
             b.World.KillUnit(sc.Center.Index, UnitHandle.None);

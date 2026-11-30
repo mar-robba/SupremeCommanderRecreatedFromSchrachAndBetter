@@ -253,17 +253,11 @@ public class OverchargeTests
         sim.Step([new SetOverchargeCommand(0, [Acu(sim)], true)]);
         Assert.True(StepToCharge(sim, Acu(sim), 40) > 0);
 
-        var saved = WorldState.Capture(sim);
-        var b = WorldState.Restore(saved, w.Blueprints, w.Terrain);
-        Assert.True(saved.AsSpan().SequenceEqual(WorldState.Capture(b)), "reload is not byte-identical");
+        var tw = TestWorld.Of(sim);
+        var b = tw.SaveAndLoad(); // "reload is not byte-identical"
         Assert.Equal(OverchargeSystem.ChargeOf(w, Acu(sim).Index), OverchargeSystem.ChargeOf(b.World, Acu(sim).Index));
         Assert.True((b.World.Units.Flags[Acu(sim).Index] & UnitFlags.Overcharge) != 0);
-        for (int t = 0; t < 120; t += 10)
-        {
-            TestUtil.Run(sim, 10);
-            TestUtil.Run(b, 10);
-            Assert.Equal(sim.StateHash(), b.StateHash());
-        }
+        tw.ContinueBoth(b, 120, every: 10);
         Assert.True(w.Units.Health[bot.Index] < 6500 - 1000 || !w.Units.IsActive(bot), "the held charge was never fired");
     }
 }

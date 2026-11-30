@@ -179,24 +179,16 @@ public class AiTechTests(ITestOutputHelper output)
     public void AiTechGameContinuesIdenticallyAfterSaveLoad()
     {
         // Seed 2 at minute 12: both AIs are in the T2 phase (factory/extractor upgrades running, engineers assisting).
-        var a = NewAiGame(2);
+        var tw = TestWorld.Of(NewAiGame(2));
         const int saveAt = 12 * Minute, endAt = 14 * Minute;
-        RunTo(a, saveAt);
-        var u = a.World.Units;
+        var u = tw.RunTo(saveAt).W.Units;
         int upgrading = 0;
         for (int i = 0; i < u.Capacity; i++)
             if (u.IsActive(i) && u.Upgrade[i].Active) upgrading++;
         Assert.True(upgrading > 0, "no upgrade in progress at the save point (pick another save minute)");
 
-        var saved = WorldState.Capture(a);
-        var b = WorldState.Restore(saved, a.World.Blueprints, a.World.Terrain);
-        Assert.True(a.StateHash() == b.StateHash(), "StateHash differs right after restore");
-        for (int t = saveAt + 30 * SimWorld.TicksPerSecond; t <= endAt; t += 30 * SimWorld.TicksPerSecond)
-        {
-            RunTo(a, t);
-            RunTo(b, t);
-            Assert.True(a.StateHash() == b.StateHash(), $"StateHash differs at tick {t}");
-        }
-        Assert.True(WorldState.Capture(a).AsSpan().SequenceEqual(WorldState.Capture(b)), "serialized state differs at the end");
+        var b = tw.SaveAndLoad();
+        Assert.True(tw.Sim.StateHash() == b.StateHash(), "StateHash differs right after restore");
+        tw.ContinueBoth(b, endAt - saveAt, every: 30 * SimWorld.TicksPerSecond); // hash every 30 s, bytes at the end
     }
 }

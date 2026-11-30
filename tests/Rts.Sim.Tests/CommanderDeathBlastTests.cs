@@ -258,25 +258,18 @@ public class CommanderDeathBlastTests
     public void SaveLoadWithPendingBlastContinuesIdentically()
     {
         var s = Build("cybran");
-        var sim = s.Sim;
-        var w = sim.World;
+        var tw = TestWorld.Of(s.Sim);
+        var w = tw.W;
         w.KillUnit(s.Commander.Index, UnitHandle.None);
-        TestUtil.Run(sim, 6);
+        tw.Run(6);
         Assert.Single(CommanderDeathBlastState.Of(w).Pending);
 
-        var saved = WorldState.Capture(sim);
-        var b = WorldState.Restore(saved, w.Blueprints, w.Terrain);
-        Assert.True(saved.AsSpan().SequenceEqual(WorldState.Capture(b)), "reload is not byte-identical");
-        Assert.Equal(sim.StateHash(), b.StateHash());
+        var b = tw.SaveAndLoad(); // "reload is not byte-identical"
+        Assert.Equal(tw.Sim.StateHash(), b.StateHash());
         Assert.Single(CommanderDeathBlastState.Of(b.World).Pending);
         Assert.Equal(CommanderDeathBlastState.Of(w).Pending[0].DueTick, CommanderDeathBlastState.Of(b.World).Pending[0].DueTick);
 
-        for (int t = 0; t < 30; t += 5)
-        {
-            TestUtil.Run(sim, 5);
-            TestUtil.Run(b, 5);
-            Assert.Equal(sim.StateHash(), b.StateHash());
-        }
+        tw.ContinueBoth(b, 30, every: 5);
         foreach (var t in s.InnerTanks)
         {
             Assert.False(w.Units.IsActive(t), "the blast never went off");

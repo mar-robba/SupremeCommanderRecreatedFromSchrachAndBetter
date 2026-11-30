@@ -345,16 +345,10 @@ public class TransportTests
         TestUtil.Run(sim, 40);
         Assert.Contains(tanks, t => Carried(w, t));
 
-        var bytes = Rts.Sim.Persistence.WorldState.Capture(sim);
-        var b = Rts.Sim.Persistence.WorldState.Restore(bytes, w.Blueprints, w.Terrain);
+        var tw = TestWorld.Of(sim);
+        var b = tw.SaveAndLoad();
         Assert.Equal(sim.StateHash(), b.StateHash());
-        for (int k = 0; k < 6; k++)
-        {
-            TestUtil.Run(sim, 50);
-            TestUtil.Run(b, 50);
-            Assert.True(sim.StateHash() == b.StateHash(), $"StateHash differs after {(k + 1) * 50} ticks");
-        }
-        Assert.True(Rts.Sim.Persistence.WorldState.Capture(sim).AsSpan().SequenceEqual(Rts.Sim.Persistence.WorldState.Capture(b)));
+        tw.ContinueBoth(b, 300, every: 50); // StateHash every 50 ticks, bytes at the end
     }
 
     [Fact]

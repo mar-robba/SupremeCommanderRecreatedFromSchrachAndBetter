@@ -146,23 +146,19 @@ public class EcoPriorityTests
     public void SaveLoadKeepsPrioritiesAndPolicy()
     {
         var (a, shield, fs) = Stall();
-        var fab = TestUtil.Spawn(a, "uef_t2_mass_fabricator", 0, FindSite(a.World, "uef_t2_mass_fabricator", CommanderPos(a.World), 15, 60));
-        a.Step([new SetEcoPriorityCommand(0, fs, EcoPriority.Low), new SetFabricatorPolicyCommand(0, 0.5f)]);
-        for (int t = 0; t < 20; t++) a.Step();
+        var tw = TestWorld.Of(a);
+        var fab = tw.Unit("uef_t2_mass_fabricator", FindSite(a.World, "uef_t2_mass_fabricator", CommanderPos(a.World), 15, 60));
+        tw.Run(21, new SetEcoPriorityCommand(0, fs, EcoPriority.Low), new SetFabricatorPolicyCommand(0, 0.5f));
         Assert.True(FabricatorPolicy.Of(a.World, 0).Off, "the policy holds the fabricator paused");
-        var b = WorldState.Restore(WorldState.Capture(a), a.World.Blueprints, a.World.Terrain);
+        var b = tw.SaveAndLoad();
         Assert.Equal(EcoPriority.Low, b.World.Units.Econ[fs[0].Index].Priority);
         Assert.Equal(EcoPriority.High, b.World.Units.Econ[shield.Index].Priority);
         Assert.Equal((0.5f, true), FabricatorPolicy.Of(b.World, 0));
-        for (int t = 0; t < 60; t++)
-        {
-            if (t == 30) { a.World.Armies[0].Eco.Energy = a.World.Armies[0].Eco.EnergyMax; b.World.Armies[0].Eco.Energy = b.World.Armies[0].Eco.EnergyMax; }
-            a.Step();
-            b.Step();
-            Assert.Equal(EcoHash(a.World, 0), EcoHash(b.World, 0));
-        }
+        // Energy topped up before the 31st tick in both copies; EcoHash compared every tick, bytes at the end.
+        tw.ContinueBoth(b, 60, every: 60,
+            step: (s, t) => { if (t == 31) s.World.Armies[0].Eco.Energy = s.World.Armies[0].Eco.EnergyMax; s.Step(); },
+            eachTick: (x, y) => Assert.Equal(EcoHash(x, 0), EcoHash(y, 0)));
         Assert.True((b.World.Units.Flags[fab.Index] & UnitFlags.Paused) == 0, "resumed after load");
-        Assert.True(WorldState.Capture(a).AsSpan().SequenceEqual(WorldState.Capture(b)), "serialized state differs at the end");
     }
 
     /// <summary>Two fabricators, threshold 0.5, band 0.1: pause below 0.5, no flapping between 0.5 and 0.6 for 50 ticks,

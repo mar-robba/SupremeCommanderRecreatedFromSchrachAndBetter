@@ -353,6 +353,7 @@ public class NavalTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void NavalFactoryUpgradesToT3InPlaceAndTechBuildersHaveNavalEntries()
     {
         var db = TestUtil.Db;
@@ -390,6 +391,7 @@ public class NavalTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void NavalCombatIsDeterministicAcrossThreadCounts()
     {
         ulong RunWith(int threads)

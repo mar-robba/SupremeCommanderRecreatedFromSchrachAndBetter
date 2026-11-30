@@ -74,8 +74,10 @@ public class ReplayTests
     }
 
     /// <summary>(E13) Seeks a checkpoint-ring player of a recorded replay back 10 times (random targets) and compares
-    /// each state with a straight run; returns the slowest seek in ms.</summary>
-    private double SeekBackThroughTheRing(ReplayRecorder rec, GameInfo info, int ticks)
+    /// each state with a straight run; returns the slowest seek in ms, the most ticks a seek re-simulated after the
+    /// checkpoint it restored, and (A7) the baseline of the same work on the same machine under the same load, measured
+    /// right after the seeks: a restore of the replay's initial state plus stepping that many ticks forward (medians of 3).</summary>
+    private (double WorstMs, int MaxResim, double BaselineMs) SeekBackThroughTheRing(ReplayRecorder rec, GameInfo info, int ticks)
     {
         var file = SaveGame.EncodeReplay(info, rec.Snapshot());
         var rng = new Rts.Sim.Core.DetRandom(1234);
@@ -94,6 +96,7 @@ public class ReplayTests
         _out.WriteLine($"ring: {ring.Count} checkpoints, {ring.Bytes / 1024} KB");
         player.SeekTo(player.EndTick);
         double worst = 0;
+        int maxResim = 0;
         foreach (int t in targets)
         {
             if (t >= player.Tick) player.SeekTo(player.EndTick); // every seek goes backward
@@ -101,17 +104,41 @@ public class ReplayTests
             player.SeekTo(t);
             worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds);
             Assert.Equal(t, player.Tick);
-            if (full) Assert.True(t - ring.Nearest(t).Tick < ReplayCheckpoints.DefaultInterval);
+            int resim = t - Math.Max(0, ring.Nearest(t).Tick); // the ticks this seek stepped after its restore
+            maxResim = Math.Max(maxResim, resim);
+            if (full) Assert.True(resim < ReplayCheckpoints.DefaultInterval);
             Assert.Equal(expected[t], player.Sim.StateHash());
         }
-        _out.WriteLine($"slowest backward seek {worst:F0} ms ({ticks} ticks)");
+        // (A7) The baseline: a restore of the initial state (a seek to the start: no checkpoint, no stepping) and maxResim
+        // ticks stepped forward near the end (below RestoreAhead: no restore), 3 times each.
+        int steps = Math.Clamp(maxResim, 1, ReplayPlayer.RestoreAhead);
+        var restore = new double[3];
+        var fwd = new double[3];
+        for (int k = 0; k < fwd.Length; k++)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            player.SeekTo(player.StartTick);
+            restore[k] = sw.Elapsed.TotalMilliseconds;
+            int from = Math.Max(player.StartTick, player.EndTick - (k + 1) * (steps + 1));
+            player.SeekTo(from);
+            sw.Restart();
+            player.SeekTo(from + steps);
+            fwd[k] = sw.Elapsed.TotalMilliseconds * maxResim / steps;
+            Assert.Equal(from + steps, player.Tick);
+        }
+        Array.Sort(restore);
+        Array.Sort(fwd);
+        double baseline = restore[1] + fwd[1];
+        _out.WriteLine($"slowest backward seek {worst:F0} ms ({ticks} ticks); at most {maxResim} ticks re-simulated; baseline "
+            + $"{baseline:F0} ms = initial-state restore {restore[1]:F0} + stepping {fwd[1]:F0}; ratio {worst / Math.Max(baseline, 0.001):F2}");
         player.SeekTo(player.EndTick); // the ring's newest checkpoint + the last ticks, hashes checked on the way
         Assert.Equal(player.EndTick, player.Tick);
         Assert.True(player.DesyncTick < 0, $"desync at tick {player.DesyncTick}");
-        return worst;
+        return (worst, maxResim, baseline);
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void CheckpointRingSeeksBackToTheSameStateAsAStraightRun()
     {
         var (rec, info) = RecordLightAi(300);
@@ -134,10 +161,20 @@ public class ReplayTests
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var (rec, info) = RecordLightAi(ticks);
         _out.WriteLine($"recorded {ticks} ticks in {sw.ElapsedMilliseconds} ms");
-        Assert.True(SeekBackThroughTheRing(rec, info, ticks) <= 300);
+        var (worst, maxResim, baseline) = SeekBackThroughTheRing(rec, info, ticks);
+        // (A7) No absolute wall time (it failed merge gates under a parallel agent's load at 300-451 ms against <= 300):
+        // "instant" = a seek re-simulates at most the ring's spacing (deterministic: the ring is not thinned away on a long
+        // game) and costs at most SeekCostRatio times the same work at the start of this replay (a restore of the initial
+        // state + stepping as many ticks), measured in the same run: a seek that grows with the game's length fails.
+        Assert.True(maxResim < ReplayCheckpoints.DefaultInterval * 2, $"a seek re-simulated {maxResim} ticks");
+        Assert.True(worst <= SeekCostRatio * baseline, $"slowest seek {worst:F0} ms > {SeekCostRatio} x the {baseline:F0} ms baseline");
     }
 
+    /// <summary>(A7) Slowest backward seek / its baseline: measured X alone, Y under check.py merge.</summary>
+    private const double SeekCostRatio = 3.0;
+
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void TamperedCommandIsReportedAsDesync()
     {
         var (_, rec, info) = RecordRich(300);
