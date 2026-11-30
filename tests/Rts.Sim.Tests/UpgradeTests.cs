@@ -54,6 +54,11 @@ public class UpgradeTests
         return -1;
     }
 
+    /// <summary>Ticks of an upgrade from <paramref name="from"/> to <paramref name="to"/> built by the structure's
+    /// own BuildRate plus <paramref name="assist"/> build power (the numbers follow the blueprints: FAF 3810 since U3).</summary>
+    private static int UpgradeTicks(UnitBlueprint from, UnitBlueprint to, float assist) =>
+        (int)MathF.Round(to.Economy.BuildTime / (from.Economy.BuildRate + assist) * SimWorld.TicksPerSecond);
+
     [Fact]
     public void UpgradeCompletesInPlaceWithCorrectCostKeepingHandleAndHealthFraction()
     {
@@ -72,9 +77,10 @@ public class UpgradeTests
         StepRich(sim, 1, new UpgradeCommand(0, [f]));
         Assert.True(u.Upgrade[f.Index].Active);
         Assert.Equal(t2.Index, u.Upgrade[f.Index].TargetBp);
-        // Own build power 20 on the T2 BuildTime 1800 = 90 s (+1 tick: pay first, then progress).
-        int ticks = StepUntilBp(sim, f, "uef_t2_land_factory", 1000);
-        Assert.InRange(ticks + 1, 895, 905);
+        // Own build power (T1 BuildRate) on the T2 BuildTime (+1 tick: pay first, then progress).
+        int expect = UpgradeTicks(t1, t2, 0);
+        int ticks = StepUntilBp(sim, f, "uef_t2_land_factory", expect + 100);
+        Assert.InRange(ticks + 1, expect - 5, expect + 5);
 
         Assert.True(u.IsActive(f), "same handle after the upgrade");
         Assert.False(u.Upgrade[f.Index].Active);
@@ -125,7 +131,8 @@ public class UpgradeTests
         Assert.Equal(2, u.Factory[f.Index].Queue!.Count);
         Assert.Equal(tank, u.Factory[f.Index].Current);
 
-        Assert.True(StepUntilBp(sim, f, "uef_t2_land_factory", 600) > 0);
+        Assert.True(StepUntilBp(sim, f, "uef_t2_land_factory",
+            UpgradeTicks(TestUtil.Db["uef_t1_land_factory"], TestUtil.Db["uef_t2_land_factory"], 0)) > 0);
         // T2 build power 40: the other half of the tank takes 3.5 s.
         StepRich(sim, 40);
         Assert.True(u.IsActive(tank) && u.IsComplete(tank.Index), "the paused tank is finished after the upgrade");
@@ -141,7 +148,8 @@ public class UpgradeTests
         var u = w.Units;
         StepRich(sim, 300, new UpgradeCommand(0, [f]));
         float frac = u.Upgrade[f.Index].Fraction;
-        Assert.InRange(frac, 0.3f, 0.36f);
+        float expect = 300f / UpgradeTicks(TestUtil.Db["uef_t1_land_factory"], TestUtil.Db["uef_t2_land_factory"], 0);
+        Assert.InRange(frac, expect - 0.03f, expect + 0.03f);
         var eco = w.Armies[0].Eco;
         eco.Mass = 100;
         eco.Energy = 100;
@@ -169,9 +177,11 @@ public class UpgradeTests
         var e2 = TestUtil.Spawn(sim, "uef_t1_engineer", 0, fp + new Vector2(0, -5.5f));
         sim.Step();
         StepRich(sim, 1, new UpgradeCommand(0, [f]), new IssueOrderCommand(0, [e1, e2], Order.GuardUnit(f), false));
-        // 20 + 2 × 5 = 30 build power on 1800 = 60 s.
-        int ticks = StepUntilBp(sim, f, "uef_t2_land_factory", 1000);
-        Assert.InRange(ticks, 590, 640);
+        // Own BuildRate + 2 T1 engineers on the T2 BuildTime (FAF 3810: 20 + 2 × 5 = 30 on 2300 = 77 s).
+        var t1 = TestUtil.Db["uef_t1_land_factory"];
+        int expect = UpgradeTicks(t1, TestUtil.Db["uef_t2_land_factory"], 2 * TestUtil.Db["uef_t1_engineer"].Economy.BuildRate);
+        int ticks = StepUntilBp(sim, f, "uef_t2_land_factory", expect + 200);
+        Assert.InRange(ticks, expect - 10, expect + 40);
         Assert.True(w.Units.IsActive(e1) && w.Units.Orders[e1.Index].Count == 1, "engineers keep guarding");
     }
 

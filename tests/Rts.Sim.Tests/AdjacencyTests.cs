@@ -121,9 +121,10 @@ public class AdjacencyTests
         float without = Demand(false, out _, out _, out _);
         float with = Demand(true, out var sim, out var fab, out var pg);
         var w = sim.World;
+        float upkeep = w.BpOf(fab.Index).Economy.MaintenanceEnergy; // (U3) FAF 3810: 100
         Assert.Equal(0.0625f, w.Units.Econ[fab.Index].AdjEnergyUse, 5); // FA T1 pgen EnergyMaint, SIZE4
-        Assert.Equal(150f * (1f - 0.0625f), EconomySystem.Upkeep(w, Strategic.StrategicState.Of(w), fab.Index, w.BpOf(fab.Index)), 3);
-        Assert.Equal(without - 150f * 0.0625f, with, 3);
+        Assert.Equal(upkeep * (1f - 0.0625f), EconomySystem.Upkeep(w, Strategic.StrategicState.Of(w), fab.Index, w.BpOf(fab.Index)), 3);
+        Assert.Equal(without - upkeep * 0.0625f, with, 3);
 
         w.KillUnit(pg.Index, UnitHandle.None);
         StepRich(sim, 2);

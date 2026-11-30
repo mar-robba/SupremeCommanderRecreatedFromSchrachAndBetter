@@ -82,10 +82,12 @@ public class ShieldPolishTests
         var sb = TestUtil.Db[Gen].Shield!;
         sim.Step();
         Collapse(sim, gen);
-        // A T3 mass fabricator (3500 E/s upkeep) drains the storage in ~1.5 s, then the army stalls on energy.
+        // A T3 mass fabricator (FAF 3810: 1500 E/s upkeep) drains the stored 5000 E in a few seconds, then the army
+        // stalls on energy.
         var fab = CombatWorld.Spawn(sim, "uef_t3_mass_fabricator", 0, 100, 100);
         int ticks = (int)(sb.RechargeTime * SimWorld.TicksPerSecond);
-        for (int t = 0; t < 30; t++) sim.Step();
+        for (int t = 0; t < 200 && sim.World.Armies[0].Eco.EnergyEfficiency >= ShieldSystem.MinPowerEfficiency; t++) sim.Step();
+        for (int t = 0; t < 5; t++) sim.Step();
         Assert.True(sim.World.Armies[0].Eco.EnergyEfficiency < ShieldSystem.MinPowerEfficiency, "army should be stalling");
         float left = ShieldOf(sim, gen).RechargeLeft;
         for (int t = 0; t < ticks + 20; t++) sim.Step();
