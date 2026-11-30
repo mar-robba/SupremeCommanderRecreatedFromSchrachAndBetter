@@ -135,7 +135,7 @@ public class AiSeedMatrixTests(ITestOutputHelper output)
                       $"ACUs alive {acus}, waves {waves}, dry {isDry}: {(ok ? "pass" : "fail")}");
         }
         Check("combat by minute 8 (games)", passed, Seeds.Length, MinGames, games);
-        Check("plains dry at minute 8 (games)", dry, Seeds.Length, MinDry, []);
+        Check("dry plains at minute 8 (games)", dry, Seeds.Length, MinDry, []);
     }
 
     /// <summary>Archipelago: the armies (of 16) with an active navy, a naval factory ordered and ships queued by minute 6
@@ -178,7 +178,7 @@ public class AiSeedMatrixTests(ITestOutputHelper output)
             games.Add($"seed {seed}: navy {navyOk}/2 at minute 6; island {island}, drops {dropped}, landed {landed} at minute 9: " +
                       $"{(dropOk ? "pass" : "fail")}");
         }
-        Check("island navy by minute 6 (armies)", navy, 2 * Seeds.Length, MinNavyArmies, games);
-        Check("island drops by minute 9 (games)", drops, Seeds.Length, MinDropGames, []);
+        Check("navy on islands by minute 6 (armies)", navy, 2 * Seeds.Length, MinNavyArmies, games);
+        Check("drops on islands by minute 9 (games)", drops, Seeds.Length, MinDropGames, []);
     }
 }

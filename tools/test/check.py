@@ -491,12 +491,14 @@ def eval_flaky(ts):
     return "pass", f"{len(ts)} runs, no test failed", "0 flaky"
 
 
-def eval_seeds(ts):
-    """(A7) The AI checks over seeds: the test result, and the "SEEDS <check>: k/n" lines the tests print."""
+def eval_seeds(ts, trx=None):
+    """(A7) The AI checks over seeds: the test result, and the "SEEDS <check>: k/n" lines the tests print (in the
+    trx file's StdOut: a detailed console logger would hide the summary line eval_tests reads)."""
     st, detail, value = eval_tests(ts)
-    seeds = list(dict.fromkeys(re.findall(r"SEEDS ([^:\n]+): (\d+/\d+)", "".join(t.out for t in ts))))
+    text = "".join(t.out for t in ts) + (open(trx, encoding="utf-8").read() if trx and os.path.exists(trx) else "")
+    seeds = list(dict.fromkeys(re.findall(r"SEEDS ([^:\n]+): (\d+/\d+)", text)))
     if seeds:
-        detail += "; " + ", ".join(f"{n.split(' (')[0]} {k}" for n, k in seeds)
+        detail += ": " + ", ".join(f"{n.split(' ')[0]} {k}" for n, k in seeds)
     return st, detail, value
 
 
@@ -534,10 +536,10 @@ def nightly_lines(L, tmp):
                   lambda ts: eval_exit(ts, r"B avg")))
     pack = os.path.join(tmp, "pack")
     # (A7) the AI checks over seeds (Category=soak, run only with RTS_SOAK=1): thresholds in AiSeedMatrixTests.
-    seeds = test_task("ai-seeds", "Rts.Sim.Tests", "Category=soak", est=240)
-    seeds.cmd += ["--logger", "console;verbosity=detailed"]
+    seeds_trx = os.path.join(tmp, "aiseeds.trx")  # not sim*.trx: outside the duration report
+    seeds = test_task("ai-seeds", "Rts.Sim.Tests", "Category=soak", est=240, trx=seeds_trx)
     seeds.env = {"RTS_SOAK": "1"}
-    L.append(Line("ai seeds", N, [seeds], eval_seeds))
+    L.append(Line("ai seeds", N, [seeds], lambda ts: eval_seeds(ts, seeds_trx)))
     L.append(Line("map pack", N, [Task("pack", bench("mapexport", "--pack", os.path.join("tools", "maps", "pack.txt"), pack), deps=("build-rel",), est=5)],
                   lambda ts: eval_pack(ts, pack)))
     L.append(Line("perf (A5)", N, [], lambda ts: ("n/a", "placeholder until (A5) perf tracking is on main", "n/a")))

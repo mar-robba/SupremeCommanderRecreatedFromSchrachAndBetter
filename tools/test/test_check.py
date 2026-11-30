@@ -134,7 +134,7 @@ class EvalTests(unittest.TestCase):
             "Superato! - Non superati:     0. Superati:     3. Ignorati:     0. Totale:     3. Durata: 3 m"
         st, detail, value = check.eval_seeds([self.task("ai-seeds", 0, ok)])
         self.assertEqual((st, value), ("pass", "3"))
-        self.assertTrue(detail.endswith("; combat by minute 8 7/8, tech2 by minute 22 12/16"), detail)
+        self.assertEqual(detail, "3 passed: combat 7/8, tech2 12/16")
         bad = "  Non superato Rts.Sim.Tests.AiSeedMatrixTests.AiReachesCombatOverSeeds [1 m]\n" + \
             ok.replace("Superato! - Non superati:     0. Superati:     3", "Non superato! - Non superati:     1. Superati:     2")
         st, detail, _ = check.eval_seeds([self.task("ai-seeds", 1, bad)])
