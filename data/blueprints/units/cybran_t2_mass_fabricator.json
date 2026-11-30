@@ -1,9 +1,12 @@
 {
   "Id": "cybran_t2_mass_fabricator",
   "SupComId": "urb1104",
-  "DeathWeapon": { "Damage": 370, "Radius": 5 },
+  "DeathWeapon": {
+    "Damage": 370,
+    "Radius": 5
+  },
   "Name": "T2 Mass Fabricator",
-  "Description": "Converts 150 energy/s into 1 mass/s.",
+  "Description": "Converts 100 energy/s into 1 mass/s.",
   "Tech": 2,
   "Categories": [
     "Structure",
@@ -11,16 +14,16 @@
     "MassFabricator",
     "Tech2"
   ],
-  "MaxHealth": 1000,
+  "MaxHealth": 360,
   "Radius": 1.0,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
     "BuildCostMass": 200,
-    "BuildCostEnergy": 3000,
+    "BuildCostEnergy": 4000,
     "BuildTime": 500,
     "ProductionMass": 1,
-    "MaintenanceEnergy": 150
+    "MaintenanceEnergy": 100
   },
   "Intel": {
     "VisionRadius": 8

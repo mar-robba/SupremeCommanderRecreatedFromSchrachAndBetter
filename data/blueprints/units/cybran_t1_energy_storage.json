@@ -1,9 +1,12 @@
 {
   "Id": "cybran_t1_energy_storage",
   "SupComId": "urb1105",
-  "DeathWeapon": { "Damage": 1000, "Radius": 5 },
+  "DeathWeapon": {
+    "Damage": 1000,
+    "Radius": 5
+  },
   "Name": "Energy Storage",
-  "Description": "Stores 5000 energy.",
+  "Description": "Stores 10000 energy.",
   "Tech": 1,
   "Categories": [
     "Structure",
@@ -11,15 +14,15 @@
     "EnergyStorage",
     "Tech1"
   ],
-  "MaxHealth": 1000,
+  "MaxHealth": 500,
   "Radius": 1.0,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 120,
+    "BuildCostMass": 250,
     "BuildCostEnergy": 1200,
-    "BuildTime": 250,
-    "StorageEnergy": 5000
+    "BuildTime": 200,
+    "StorageEnergy": 10000
   },
   "Visual": {
     "Shape": "cy_storage",
@@ -29,5 +32,6 @@
       1.8
     ],
     "Icon": "eco_energy"
-  }
+  },
+  "Intel": {}
 }

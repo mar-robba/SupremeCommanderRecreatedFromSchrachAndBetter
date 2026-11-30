@@ -1,7 +1,7 @@
 {
   "Id": "uef_t1_mass_extractor",
   "SupComId": "ueb1103",
-  "Name": "T1 Mass Extractor",
+  "Name": "Mass Pump 1",
   "Description": "Extracts mass from a mass deposit.",
   "Tech": 1,
   "UpgradesTo": "uef_t2_mass_extractor",
@@ -11,7 +11,7 @@
     "MassExtractor",
     "Tech1"
   ],
-  "MaxHealth": 600,
+  "MaxHealth": 400,
   "Radius": 1.0,
   "FootprintX": 2,
   "FootprintZ": 2,

@@ -2,21 +2,21 @@
   "Id": "cybran_t2_air_staging",
   "SupComId": "urb5202",
   "Name": "Air Staging Facility",
-  "Description": "T2 air staging: up to 4 aircraft dock to be repaired and refuelled, then take off again.",
-  "Tech": 2,
+  "Description": "Air staging (T1, as in FAF): up to 4 aircraft dock to be repaired and refuelled, then take off again.",
+  "Tech": 1,
   "Categories": [
     "Structure",
     "Air",
-    "Tech2"
+    "Tech1"
   ],
-  "MaxHealth": 2200,
+  "MaxHealth": 500,
   "Radius": 3,
   "FootprintX": 6,
   "FootprintZ": 6,
   "Economy": {
-    "BuildCostMass": 240,
-    "BuildCostEnergy": 2400,
-    "BuildTime": 500
+    "BuildCostMass": 175,
+    "BuildCostEnergy": 2100,
+    "BuildTime": 350
   },
   "Intel": {
     "VisionRadius": 20
@@ -38,6 +38,8 @@
     "Icon": "factory"
   },
   "BuiltBy": [
+    "cybran_commander",
+    "cybran_t1_engineer",
     "cybran_t2_engineer",
     "cybran_t3_engineer"
   ]

@@ -1,8 +1,11 @@
 {
   "Id": "uef_t3_power_generator",
   "SupComId": "ueb1301",
-  "DeathWeapon": { "Damage": 5500, "Radius": 10 },
-  "Name": "T3 Power Generator",
+  "DeathWeapon": {
+    "Damage": 5500,
+    "Radius": 10
+  },
+  "Name": "EG 900 Fusion Reactor",
   "Description": "Produces 2500 energy/s.",
   "Tech": 3,
   "Categories": [
@@ -11,18 +14,18 @@
     "PowerGenerator",
     "Tech3"
   ],
-  "MaxHealth": 6000,
+  "MaxHealth": 9000,
   "Radius": 3.0,
   "FootprintX": 6,
   "FootprintZ": 6,
   "Economy": {
     "BuildCostMass": 3240,
     "BuildCostEnergy": 57600,
-    "BuildTime": 6800,
+    "BuildTime": 6824,
     "ProductionEnergy": 2500
   },
   "Intel": {
-    "VisionRadius": 12
+    "VisionRadius": 20
   },
   "Visual": {
     "Shape": "pgen3",

@@ -10,18 +10,19 @@
     "Factory",
     "Tech3"
   ],
-  "MaxHealth": 7000,
+  "MaxHealth": 16000,
   "Radius": 3.5,
   "FootprintX": 6,
   "FootprintZ": 6,
   "Economy": {
-    "BuildCostMass": 3000,
-    "BuildCostEnergy": 26000,
-    "BuildTime": 4400,
-    "BuildRate": 90
+    "BuildCostMass": 4090,
+    "BuildCostEnergy": 99400,
+    "BuildTime": 12000,
+    "BuildRate": 120,
+    "StorageMass": 320
   },
   "Intel": {
-    "VisionRadius": 24
+    "VisionRadius": 20
   },
   "Visual": {
     "Shape": "factory3",

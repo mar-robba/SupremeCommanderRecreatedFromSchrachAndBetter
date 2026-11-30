@@ -11,7 +11,7 @@
     "MassExtractor",
     "Tech1"
   ],
-  "MaxHealth": 600,
+  "MaxHealth": 360,
   "Radius": 1.0,
   "FootprintX": 2,
   "FootprintZ": 2,

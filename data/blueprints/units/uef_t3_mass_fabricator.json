@@ -1,9 +1,12 @@
 {
   "Id": "uef_t3_mass_fabricator",
   "SupComId": "ueb1303",
-  "DeathWeapon": { "Damage": 5000, "Radius": 14 },
+  "DeathWeapon": {
+    "Damage": 5000,
+    "Radius": 14
+  },
   "Name": "T3 Mass Fabricator",
-  "Description": "Converts 3500 energy/s into 12 mass/s.",
+  "Description": "Converts 1500 energy/s into 16 mass/s.",
   "Tech": 3,
   "Categories": [
     "Structure",
@@ -11,19 +14,19 @@
     "MassFabricator",
     "Tech3"
   ],
-  "MaxHealth": 5000,
+  "MaxHealth": 6000,
   "Radius": 2.0,
   "FootprintX": 4,
   "FootprintZ": 4,
   "Economy": {
-    "BuildCostMass": 3000,
-    "BuildCostEnergy": 65000,
-    "BuildTime": 4500,
-    "ProductionMass": 12,
-    "MaintenanceEnergy": 3500
+    "BuildCostMass": 4000,
+    "BuildCostEnergy": 120000,
+    "BuildTime": 5000,
+    "ProductionMass": 16,
+    "MaintenanceEnergy": 1500
   },
   "Intel": {
-    "VisionRadius": 10
+    "VisionRadius": 20
   },
   "Visual": {
     "Shape": "massfab",
