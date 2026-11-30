@@ -104,11 +104,5 @@ public static class PersistenceTestUtil
         }
     }
 
-    public static T WithThreads<T>(int threads, Func<T> f)
-    {
-        int old = Par.MaxThreads;
-        Par.MaxThreads = threads;
-        try { return f(); }
-        finally { Par.MaxThreads = old; }
-    }
+    public static T WithThreads<T>(int threads, Func<T> f) => TestWorld.WithThreads(threads, f);
 }

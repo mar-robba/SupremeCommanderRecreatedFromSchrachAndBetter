@@ -119,6 +119,7 @@ public static partial class ScenarioRunner
         private int _next;
         private UnitHandle[] _selection = [];
         private readonly bool?[] _verdict = new bool?[f.Expectations.Count];
+        private readonly bool[] _existed = new bool[f.Expectations.Count]; // (A7) a Dead selection matched a unit once
         private readonly SimInvariants _inv = new(0);
         public int Passed;
 
@@ -138,6 +139,7 @@ public static partial class ScenarioRunner
                 if (_verdict[k] != null) continue;
                 var e = f.Expectations[k];
                 bool? v = null;
+                if (e.Kind == ExpectKind.Dead && !_existed[k] && Pick(e.Sel!).Count > 0) _existed[k] = true; // every tick, any When
                 switch (e.When)
                 {
                     case ExpectWhen.End when e.Kind == ExpectKind.Invariants:

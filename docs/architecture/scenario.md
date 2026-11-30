@@ -70,6 +70,8 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   `invariants` (A3's `SimInvariants` clean), `winner ARMY|none`, `defeated ARMY`; `near=x,z,r` narrows a selector.
   At most one verdict each: `at` = on that tick, `by` = passes the first tick it holds, fails at T, `from` = must hold
   every tick from T, plain = at the end; plain `invariants` is checked every `SimInvariants.DefaultInterval` ticks.
+  `dead` needs its selection to have matched a unit on some earlier tick (the runner notes it every tick): an absence
+  before the spawn job placed the units is "never existed", not a pass (A7).
 
 ## Library (`data/scenarios/`)
 21 files, all green headless and as `ScenarioTests` cases (`scenario all` about 8 s on 16 threads): tank_skirmish,
