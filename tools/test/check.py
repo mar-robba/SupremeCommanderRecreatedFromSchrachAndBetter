@@ -15,6 +15,7 @@ Docs: DEV_GUIDE "Tests" and "Tools", docs/architecture/tools.md "Test tiers".
 import fnmatch
 import importlib.util
 import json
+import glob
 import os
 import re
 import shutil
@@ -217,9 +218,38 @@ def sim_test_classes():
     return classes
 
 
-def test_task(name, proj, flt=None, deps=("build",), group=None, est=60):
+def test_task(name, proj, flt=None, deps=("build",), group=None, est=60, trx=None):
     cmd = ["dotnet", "test", os.path.join("tests", proj), "--no-build"] + (["--filter", flt] if flt else [])
+    if trx:  # (A7) per-test durations for the duration report
+        cmd += ["--logger", f"trx;LogFileName={trx}"]
     return Task(name, cmd, deps=deps, group=group, weight=2, est=est)
+
+
+TRX_NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
+
+
+def parse_trx(text):
+    """(A7) [(test name, seconds)] of a trx file's results (a theory's cases are separate rows)."""
+    import xml.etree.ElementTree as ET
+    rows = []
+    for r in ET.fromstring(text).iter(TRX_NS + "UnitTestResult"):
+        h, m, sec = (r.get("duration") or "0:0:0").split(":")
+        rows.append((r.get("testName", "?"), int(h) * 3600 + int(m) * 60 + float(sec)))
+    return rows
+
+
+def duration_report(paths, top=20):
+    """(A7) The slowest tests of the sim suite from its shards' trx files: a short text, '' when none was written."""
+    rows = []
+    for p in paths:
+        if os.path.exists(p):
+            rows += parse_trx(open(p, encoding="utf-8").read())
+    if not rows:
+        return ""
+    rows.sort(key=lambda r: -r[1])
+    out = [f"slowest sim tests ({len(rows)} tests, {sum(r[1] for r in rows):.0f} s in all):"]
+    out += [f"  {sec:6.1f} s  {name.replace('Rts.Sim.Tests.', '')[:100]}" for name, sec in rows[:top]]
+    return "\n".join(out)
 
 
 def eval_tests(tasks):
@@ -327,9 +357,12 @@ def make_lines(tmp, base, ref):
         return st, (first.group(0)[-54:] if first else f"{errs} errors"), str(errs)
     L.append(Line("build", TIERS, build, eval_build))
     classes = sim_test_classes()
-    fast_sh = [test_task(f"sim-fast{i}", "Rts.Sim.Tests", f, est=30) for i, f in enumerate(shard_filters(classes, 3, "Category!=slow"))]
+    # (A7) Category=soak = the AI checks over seeds: only the nightly line "ai seeds" runs them.
+    fast_sh = [test_task(f"sim-fast{i}", "Rts.Sim.Tests", f, est=30)
+               for i, f in enumerate(shard_filters(classes, 3, "Category!=slow&Category!=soak"))]
     L.append(Line("sim tests fast", ("fast",), fast_sh, eval_tests))
-    full_sh = [test_task(f"sim{i}", "Rts.Sim.Tests", f, est=60) for i, f in enumerate(shard_filters(classes, 4))]
+    full_sh = [test_task(f"sim{i}", "Rts.Sim.Tests", f, est=60, trx=os.path.join(tmp, f"sim{i}.trx"))
+               for i, f in enumerate(shard_filters(classes, 4, "Category!=soak"))]
     L.append(Line("sim tests", ("merge", "nightly"), full_sh, eval_tests))
     L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", est=15)], eval_tests))
     L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
@@ -597,6 +630,9 @@ def main(argv):
         results.append((ln.name, st, wall, detail, val))
     last = parse_last(open(LAST).read()) if os.path.exists(LAST) else {}
     text = summarize(tier, results, last, head) + f"\nwall {fmt_wall(time.time() - t0)}"
+    report = duration_report(sorted(glob.glob(os.path.join(tmp, "sim*.trx"))))
+    if report:
+        text += "\n" + report
     print(text)
     open(os.path.join(logdir, "summary.txt"), "w").write(text + "\n")
     if opts["--summary-file"]:

@@ -128,5 +128,31 @@ class EvalTests(unittest.TestCase):
         self.assertIn("unit.hp.range", detail)
 
 
+
+class TrxTests(unittest.TestCase):
+    TRX = ('<?xml version="1.0" encoding="utf-8"?><TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">'
+           '<Results><UnitTestResult testName="Rts.Sim.Tests.A.Fast" duration="00:00:00.1250000" outcome="Passed" />'
+           '<UnitTestResult testName="Rts.Sim.Tests.B.Slow(threads: 4)" duration="00:01:02.5000000" outcome="Passed" />'
+           '<UnitTestResult testName="Rts.Sim.Tests.C.Mid" duration="00:00:03.0000000" outcome="Failed" /></Results></TestRun>')
+
+    def test_parse_trx_reads_names_and_seconds(self):
+        rows = check.parse_trx(self.TRX)
+        self.assertEqual([r[0] for r in rows], ["Rts.Sim.Tests.A.Fast", "Rts.Sim.Tests.B.Slow(threads: 4)", "Rts.Sim.Tests.C.Mid"])
+        self.assertAlmostEqual(rows[1][1], 62.5)
+        self.assertAlmostEqual(rows[0][1], 0.125)
+
+    def test_duration_report_lists_the_slowest_first_and_skips_missing_files(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "sim0.trx")
+            open(p, "w").write(self.TRX)
+            text = check.duration_report([p, os.path.join(d, "missing.trx")], top=2)
+            self.assertEqual(check.duration_report([os.path.join(d, "missing.trx")]), "")
+        lines = text.split("\n")
+        self.assertIn("3 tests, 66 s", lines[0])
+        self.assertEqual(len(lines), 3)
+        self.assertIn("B.Slow(threads: 4)", lines[1])
+        self.assertIn("C.Mid", lines[2])
+
 if __name__ == "__main__":
     unittest.main()
