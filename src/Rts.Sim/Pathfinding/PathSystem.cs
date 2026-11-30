@@ -28,6 +28,10 @@ public static class PathSystem
     public const int StartBlock = 32;
     /// <summary>Requests whose goal lies in the same block of this many cells may share a leader path.</summary>
     public const int GoalBlock = 48;
+    /// <summary>(E2) Solves started together (parallel) before the cell budget is checked again. 64: bench 2000 300
+    /// worst path tick 7.2-7.4 ms (16: 8.9-10.8, 32: 7.7-9.9, one batch of 128: 6.8); a tick expands at most the
+    /// budget plus one batch.</summary>
+    public const int SolveBatch = 64;
     /// <summary>Max followers spliced per tick.</summary>
     public const int MaxSplicesPerTick = 8192;
     /// <summary>Distance to the end of a partial path at which its continuation is requested.</summary>
@@ -63,6 +67,8 @@ public static class PathSystem
         public PathResult[] Results = [];
         public PathResult[] FollowerResults = [];
         public bool[] FollowerOk = [];
+        /// <summary>(E2) First solve of the running batch; solves done this tick (the rest wait).</summary>
+        [Persistence.NoSave] public int BatchStart, Solved;
         public bool[] GraphNeeded = new bool[PathService.GridSlots * PathService.GraphStride];
     }
 
@@ -76,7 +82,7 @@ public static class PathSystem
         var svc = w.Paths;
         var st = States.GetValue(w, static _ => new State());
         svc.UpdateNav();
-        if ((w.Tick & 63) == 0) svc.TrimFields();
+        if ((w.Tick & 63) == 0 || svc.FieldBytesOver) svc.TrimFields();
 
         // ---- gather (parallel; each unit writes only its own MoveState)
         var u = w.Units;
@@ -161,17 +167,39 @@ public static class PathSystem
         }
         svc.EnsureGraphs(st.GraphNeeded);
 
-        // ---- A* solves (parallel)
-        int solves = st.SolveRequest.Count;
-        Grow(ref st.Results, solves);
+        // ---- A* solves (parallel, in batches of SolveBatch in request order). (E2) Cell budget: no new batch starts
+        // once the tick's solves expanded MaxExpandedPerTick cells; the later solves (and their followers) wait, so
+        // they are among the oldest next tick. Expanded counts are per solve, so the cut is deterministic.
+        int planned = st.SolveRequest.Count;
+        Grow(ref st.Results, planned);
         var results = st.Results;
-        Par.ForEach(solves, w, static (w, s) =>
+        int solves = 0;
+        long expanded = 0;
+        while (solves < planned && expanded < svc.ExpandedBudget)
         {
-            var st = States.GetValue(w, static _ => new State());
-            var svc = w.Paths;
-            var q = st.Requests[st.SolveRequest[s]];
-            PathSolver.ForThread().Solve(svc, svc.GraphByIndex(q.Graph), q.Start, q.Goal, st.Results[s]);
-        });
+            int n = Math.Min(SolveBatch, planned - solves);
+            st.BatchStart = solves;
+            Par.ForEach(n, w, static (w, k) =>
+            {
+                var st = States.GetValue(w, static _ => new State());
+                var svc = w.Paths;
+                int s = st.BatchStart + k;
+                var q = st.Requests[st.SolveRequest[s]];
+                PathSolver.ForThread().Solve(svc, svc.GraphByIndex(q.Graph), q.Start, q.Goal, st.Results[s]);
+            });
+            for (int s = solves; s < solves + n; s++) expanded += results[s].Expanded;
+            solves += n;
+        }
+        st.Solved = solves;
+        if (solves < planned)
+        {
+            svc.Stats.CellBudgetTicks++;
+            for (int r = 0; r < reqs.Count; r++)
+            {
+                int a = st.AssignOf[r];
+                if (a >= solves || a <= -2 && st.Followers[-a - 2].solve >= solves) st.AssignOf[r] = -1;
+            }
+        }
 
         // ---- follower splices (parallel)
         int followers = st.Followers.Count;
@@ -187,6 +215,7 @@ public static class PathSystem
             for (int f = a; f < b; f++)
             {
                 var (r, s) = st.Followers[f];
+                if (s >= st.Solved) { st.FollowerOk[f] = false; continue; } // (E2) its leader waits for the next tick
                 var q = reqs[r];
                 var leaderStart = reqs[st.SolveRequest[s]].Start;
                 st.FollowerOk[f] = PathSolver.Splice(svc.GraphByIndex(q.Graph), st.Results[s], leaderStart, q.Start, q.Goal, st.FollowerResults[f]);
@@ -208,8 +237,9 @@ public static class PathSystem
                 else mv.PathNoShare = true; // stays pending: solved on its own next tick (it is among the oldest)
             }
         }
-        long expanded = 0;
-        for (int s = 0; s < solves; s++) expanded += results[s].Expanded;
+        if (solves > svc.Stats.PeakSolves) svc.Stats.PeakSolves = solves;
+        if (expanded > svc.Stats.PeakExpanded) svc.Stats.PeakExpanded = expanded;
+        for (int r = 0; r < reqs.Count; r++) if (st.AssignOf[r] == -1) { svc.Stats.BudgetTicks++; break; }
         svc.Stats.LastSolves = solves;
         svc.Stats.LastSplices = followers;
         svc.Stats.TotalSolves += solves;

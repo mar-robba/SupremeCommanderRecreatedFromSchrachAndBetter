@@ -46,9 +46,56 @@ public sealed class OccupancyGrid
         return new Vector2(x0 + bp.FootprintX * 0.5f, z0 + bp.FootprintZ * 0.5f);
     }
 
+    /// <summary>(E2) True once the nav data reads changes from the log (PathService.EnsureGrids turns it on).</summary>
+    public bool TrackChanges;
+    /// <summary>(E2) Dirty-rectangle log since the nav data last read it: per Stamp/Clear the clipped footprint
+    /// (x0, z0, x1, z1) in <see cref="ChangeRects"/> and the cell values before the write, row-major, in
+    /// <see cref="ChangeOld"/>. Saved (a tick's worth at most); null in saves from before E2.</summary>
+    public List<int>? ChangeRects;
+    public List<int>? ChangeOld;
+    public bool HasPendingChanges => ChangeRects is { Count: > 0 };
+
+    private void LogRect(int x0, int z0, int x1, int z1)
+    {
+        if (!TrackChanges) return;
+        x0 = Math.Max(0, x0); z0 = Math.Max(0, z0); x1 = Math.Min(Width - 1, x1); z1 = Math.Min(Height - 1, z1);
+        if (x0 > x1 || z0 > z1) return;
+        (ChangeRects ??= new()).Add(x0); ChangeRects.Add(z0); ChangeRects.Add(x1); ChangeRects.Add(z1);
+        ChangeOld ??= new();
+        for (int z = z0; z <= z1; z++)
+        for (int x = x0; x <= x1; x++)
+            ChangeOld.Add(Cells[z * Width + x]);
+    }
+
+    /// <summary>(E2) Starts a fresh log (the nav data was just built from <see cref="Cells"/>).</summary>
+    public void StartTracking()
+    {
+        TrackChanges = true;
+        ChangeRects?.Clear();
+        ChangeOld?.Clear();
+    }
+
+    /// <summary>(E2) Writes the logged old values back, newest first: <see cref="Cells"/> as the nav data last saw
+    /// it. The log is kept (the caller restores the current cells after building from these).</summary>
+    public void UndoPendingChanges()
+    {
+        if (ChangeRects == null || ChangeOld == null) return;
+        int o = ChangeOld.Count;
+        for (int r = ChangeRects.Count - 4; r >= 0; r -= 4)
+        {
+            int x0 = ChangeRects[r], z0 = ChangeRects[r + 1], x1 = ChangeRects[r + 2], z1 = ChangeRects[r + 3];
+            o -= (x1 - x0 + 1) * (z1 - z0 + 1);
+            int k = o;
+            for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++)
+                Cells[z * Width + x] = ChangeOld[k++];
+        }
+    }
+
     public void Stamp(UnitBlueprint bp, Vector2 pos, int unitIndex)
     {
         var (x0, z0, x1, z1) = Footprint(bp, pos);
+        LogRect(x0, z0, x1, z1);
         for (int z = z0; z <= z1; z++)
         for (int x = x0; x <= x1; x++)
             if (x >= 0 && z >= 0 && x < Width && z < Height) Cells[z * Width + x] = unitIndex;
@@ -58,6 +105,7 @@ public sealed class OccupancyGrid
     public void Clear(UnitBlueprint bp, Vector2 pos, int unitIndex)
     {
         var (x0, z0, x1, z1) = Footprint(bp, pos);
+        LogRect(x0, z0, x1, z1);
         for (int z = z0; z <= z1; z++)
         for (int x = x0; x <= x1; x++)
             if (x >= 0 && z >= 0 && x < Width && z < Height && Cells[z * Width + x] == unitIndex) Cells[z * Width + x] = -1;

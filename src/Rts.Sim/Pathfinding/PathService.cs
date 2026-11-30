@@ -33,13 +33,22 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
 {
     private readonly SimWorld _w;
     /// <summary>(11a-1) Grid per (layer grid index 0..4, slope class 0..SlopeSlots-1): slot = gi * SlopeSlots + si.</summary>
-    private NavGrid?[] _grids = new NavGrid?[GridSlots];
+    /// <summary>(E2) Grids and graphs are not saved: pure functions of terrain + occupancy, rebuilt by
+    /// <see cref="AfterLoad"/> (null right after a load).</summary>
+    [Persistence.NoSave] private NavGrid?[] _grids = new NavGrid?[GridSlots];
     /// <summary>Graph per (grid slot, requirement): index = slot * GraphStride + req.</summary>
-    private NavGraph?[] _graphs = new NavGraph?[GridSlots * GraphStride];
-    private int[]? _occSnapshot;
+    [Persistence.NoSave] private NavGraph?[] _graphs = new NavGraph?[GridSlots * GraphStride];
+    /// <summary>(E2) Saved: the nav data was built (EnsureGrids ran) and occupancy changes are logged since.</summary>
+    private bool _navBuilt;
+    /// <summary>(E2) Saved: <see cref="NavGrid.Version"/> per grid slot (units compare MoveState.PathNavVersion with
+    /// it), written back onto the grids rebuilt after a load.</summary>
+    private int[]? _gridVersion;
+    [Persistence.NoSave] private bool _navReady;
     /// <summary>Scratch of the occupancy diff (cleared before each use).</summary>
     [Persistence.NoSave] private readonly Dictionary<int, (int x0, int z0, int x1, int z1)> _diffBoxes = new();
     [Persistence.NoSave] private readonly List<int> _diffOrder = new();
+    [Persistence.NoSave] private readonly Dictionary<int, int> _firstOld = new();
+    [Persistence.NoSave] private readonly List<int> _touched = new();
     private int _occVersion;
     /// <summary>Goal-field cache: not saved (a field is a pure function of its graph version + goal region, so the
     /// recomputed cache gives identical results; eviction only affects speed).</summary>
@@ -79,8 +88,24 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
 
     /// <summary>Max unique path solves per tick (deterministic cap; remaining requests wait, oldest first).</summary>
     public int MaxSolvesPerTick = 128;
+    /// <summary>(E2) Cell budget: no new batch of solves (<see cref="PathSystem.SolveBatch"/>) starts in a tick once
+    /// its solves expanded this many cells (a solve expands at most 512 sectors = 131,072 cells; the standard bench
+    /// peaks at ~250,000 per tick). The 128-solve cap stays as a second bound. 0 = <see cref="DefaultExpandedPerTick"/>:
+    /// a [NoSave] field is not initialised by a load (it reads 0), so its default lives in <see cref="ExpandedBudget"/>.</summary>
+    [Persistence.NoSave] public long MaxExpandedPerTick;
+    public const long DefaultExpandedPerTick = 1_000_000;
+    public long ExpandedBudget => MaxExpandedPerTick > 0 ? MaxExpandedPerTick : DefaultExpandedPerTick;
     /// <summary>Max cached goal fields.</summary>
     public int MaxGoalFields = 1024;
+    /// <summary>(E2) Max bytes of cached goal fields (their Dist + Next arrays); 0 = 4 bytes per map cell, clamped to
+    /// 16..64 MB (a field holds 8 bytes per region: ~240 KB on a 2048 map, so 1024 fields would be 245 MB).</summary>
+    [Persistence.NoSave] public long MaxGoalFieldBytes;
+    public long GoalFieldByteCap => MaxGoalFieldBytes > 0 ? MaxGoalFieldBytes
+        : Math.Clamp((long)_w.Terrain.Width * _w.Terrain.Height * 4, 16L << 20, 64L << 20);
+    /// <summary>(E2) Bytes of the cached goal fields (added by new fields in parallel solves, removed in sequential phases).</summary>
+    [Persistence.NoSave] private long _fieldBytes;
+    /// <summary>(E2) Bytes of the pooled field arrays (bounded by a quarter of <see cref="GoalFieldByteCap"/>).</summary>
+    [Persistence.NoSave] private long _pooledBytes;
 
     public readonly PathStats Stats = new();
 
@@ -111,7 +136,42 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     /// blueprint uses) on first use. SEQUENTIAL.</summary>
     public void EnsureGrids()
     {
-        if (_occSnapshot != null) return;
+        if (_navReady) return;
+        _grids ??= new NavGrid?[GridSlots];
+        _graphs ??= new NavGraph?[GridSlots * GraphStride];
+        var occ = _w.Occupancy;
+        // (E2) After a load: build from the cells as the nav data last saw them (the pending log undone), so the
+        // next UpdateNav applies the pending changes exactly as the uninterrupted game does.
+        int[]? current = null;
+        if (_navBuilt && occ.TrackChanges && occ.HasPendingChanges)
+        {
+            current = (int[])occ.Cells.Clone();
+            occ.UndoPendingChanges();
+        }
+        BuildNav();
+        if (current != null) Array.Copy(current, occ.Cells, current.Length);
+        if (_navBuilt && occ.TrackChanges && _gridVersion is { Length: GridSlots })
+        {
+            for (int s = 0; s < GridSlots; s++) if (_grids[s] != null) _grids[s]!.Version = _gridVersion[s];
+        }
+        else
+        {
+            occ.StartTracking();
+            _occVersion = occ.Version;
+        }
+        _navBuilt = true;
+        _navReady = true;
+        SaveGridVersions();
+    }
+
+    private void SaveGridVersions()
+    {
+        if (_gridVersion is not { Length: GridSlots }) _gridVersion = new int[GridSlots];
+        for (int s = 0; s < GridSlots; s++) _gridVersion[s] = _grids[s]?.Version ?? 0;
+    }
+
+    private void BuildNav()
+    {
         var t = _w.Terrain;
         var classes = SlopeClasses;
         var used = SlopeGridsUsed;
@@ -122,8 +182,36 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
             var layer = gi switch { 1 => MotionLayer.Land, 2 => MotionLayer.Hover, 3 => MotionLayer.Amphibious, _ => MotionLayer.Water };
             _grids[gi * SlopeSlots + si] = new NavGrid(t, _w.Occupancy, layer, classes[si], NavGrid.MaxClearance);
         }
-        _occSnapshot = (int[])_w.Occupancy.Cells.Clone();
-        _occVersion = _w.Occupancy.Version;
+        // (E2) Every region graph the game can ask for, now (in parallel, each its own output): none is built
+        // mid-game, so no tick pays a whole-map labelling.
+        BuildGraphs(NeededGraphs(), setup: true);
+    }
+
+    /// <summary>(E2) The (grid slot, requirement) graphs a game can ask for: for every mobile surface blueprint of a
+    /// faction in play (every blueprint when no army has a faction; blueprints without a faction always) its own
+    /// (slot, requirement) and the same requirement at its layer's default slope (the AI asks by layer + radius),
+    /// plus the AI's fixed questions: Land radius 0.6 (AiBrain / AiTransport), Amphibious radius 0.5 (AiEconomy),
+    /// Water requirement 2 (AiNavy.FleetReq). A graph outside this set is still built on demand (counted in
+    /// <see cref="PathStats.MidGameGraphBuilds"/>). Membership only: the order of the set never matters.</summary>
+    internal bool[] NeededGraphs()
+    {
+        var needed = new bool[GridSlots * GraphStride];
+        var factions = new HashSet<string>();
+        foreach (var a in _w.Armies) if (!string.IsNullOrEmpty(a.Faction)) factions.Add(a.Faction);
+        foreach (var bp in _w.Blueprints.All)
+        {
+            if (!bp.IsMobile) continue;
+            if (factions.Count > 0 && bp.Faction.Length > 0 && !factions.Contains(bp.Faction)) continue;
+            int slot = GridSlotOf(bp);
+            if (slot < 0) continue;
+            int req = ClearanceOf(bp);
+            needed[slot * GraphStride + req] = true;
+            needed[GraphIndex(bp.Movement.Layer, req)] = true;
+        }
+        needed[GraphIndex(MotionLayer.Land, NavGrid.ClearanceFor(0.6f))] = true;
+        needed[GraphIndex(MotionLayer.Amphibious, NavGrid.ClearanceFor(0.5f))] = true;
+        needed[GraphIndex(MotionLayer.Water, 2)] = true;
+        return needed;
     }
 
     /// <summary>Clearance grid of a surface layer at the default slope (null for Air/None). Grids exist after the
@@ -171,13 +259,17 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
 
     /// <summary>Builds the missing graphs among the needed ones; several at once are built in parallel (each is a
     /// pure function of its grid, so the result does not depend on the order). SEQUENTIAL caller.</summary>
-    internal void EnsureGraphs(bool[] needed)
+    internal void EnsureGraphs(bool[] needed) => BuildGraphs(needed, setup: false);
+
+    /// <summary>Builds the missing graphs among the needed ones; after setup each one counts as a mid-game build.</summary>
+    private void BuildGraphs(bool[] needed, bool setup)
     {
         int missing = 0, last = -1;
         for (int g = 0; g < needed.Length; g++)
             if (needed[g] && _graphs[g] == null) { missing++; last = g; }
         if (missing == 0) return;
-        if (missing == 1) { EnsureGraph(last); return; } // one graph: its own build is parallel inside
+        if (!setup) Stats.MidGameGraphBuilds += missing;
+        if (missing == 1) { _graphs[last] = new NavGraph(_grids[last / GraphStride]!, last % GraphStride) { Slot = last }; return; } // one graph: its own build is parallel inside
         var todo = new int[missing];
         for (int g = 0, n = 0; g < needed.Length; g++)
             if (needed[g] && _graphs[g] == null) todo[n++] = g;
@@ -193,6 +285,7 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     internal void EnsureGraph(int k)
     {
         if (_graphs[k] != null) return;
+        Stats.MidGameGraphBuilds++; // (E2) outside NeededGraphs (setup builds those)
         _graphs[k] = new NavGraph(_grids[k / GraphStride]!, k % GraphStride) { Slot = k };
     }
 
@@ -227,28 +320,46 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
         var occ = _w.Occupancy;
         if (occ.Version == _occVersion) return;
         _occVersion = occ.Version;
-        int w = occ.Width, h = occ.Height;
-        var snap = _occSnapshot!;
+        int w = occ.Width;
         const int B = NavGraph.S;
         int bx = (w + B - 1) / B;
         var boxes = _diffBoxes;
         var order = _diffOrder;
         boxes.Clear();
         order.Clear();
-        for (int z = 0; z < h; z++)
+        // (E2) The changed cells from the dirty-rectangle log: a cell changed iff its value now differs from its
+        // value before the first logged write since the last update (exactly the cells a full-map diff against a
+        // snapshot finds), so the per-sector boxes and the Version bumps are the same as before E2.
+        var first = _firstOld;
+        var touched = _touched;
+        first.Clear();
+        touched.Clear();
+        var rects = occ.ChangeRects;
+        var olds = occ.ChangeOld;
+        if (rects != null && olds != null)
         {
-            var cur = occ.Cells.AsSpan(z * w, w);
-            var old = snap.AsSpan(z * w, w);
-            if (cur.SequenceEqual(old)) continue;
-            for (int x = 0; x < w; x++)
+            int o = 0;
+            for (int q = 0; q < rects.Count; q += 4)
             {
-                if (cur[x] == old[x]) continue;
-                int b = (z / B) * bx + x / B;
-                if (boxes.TryGetValue(b, out var r)) boxes[b] = (Math.Min(r.x0, x), Math.Min(r.z0, z), Math.Max(r.x1, x), Math.Max(r.z1, z));
-                else { boxes[b] = (x, z, x, z); order.Add(b); }
+                int x0 = rects[q], z0 = rects[q + 1], x1 = rects[q + 2], z1 = rects[q + 3];
+                for (int z = z0; z <= z1; z++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int c = z * w + x;
+                    if (first.TryAdd(c, olds[o])) touched.Add(c);
+                    o++;
+                }
             }
-            cur.CopyTo(old);
         }
+        foreach (int c in touched)
+        {
+            if (occ.Cells[c] == first[c]) continue;
+            int x = c % w, z = c / w;
+            int b = (z / B) * bx + x / B;
+            if (boxes.TryGetValue(b, out var r)) boxes[b] = (Math.Min(r.x0, x), Math.Min(r.z0, z), Math.Max(r.x1, x), Math.Max(r.z1, z));
+            else { boxes[b] = (x, z, x, z); order.Add(b); }
+        }
+        occ.StartTracking();
         order.Sort();
         foreach (int b in order)
         {
@@ -264,6 +375,7 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
             }
         }
         foreach (var g in _graphs) g?.CommitDirty();
+        SaveGridVersions();
         // Drop goal fields of graphs that changed (results stay deterministic: fields are pure functions of the graph).
         foreach (var kv in _fields)
         {
@@ -282,13 +394,27 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     internal int[] RentFieldArray(int n)
     {
         int cap = (n + 1023) & ~1023;
-        return _fieldArrays.TryGetValue(cap, out var st) && st.TryPop(out var a) ? a : new int[Math.Max(cap, 1024)];
+        if (_fieldArrays.TryGetValue(cap, out var st) && st.TryPop(out var a))
+        {
+            Interlocked.Add(ref _pooledBytes, -4L * a.Length);
+            return a;
+        }
+        return new int[Math.Max(cap, 1024)];
     }
 
+    /// <summary>(E2) A new field's bytes (called by its constructor, possibly in parallel).</summary>
+    internal void CountField(GoalField f) => Interlocked.Add(ref _fieldBytes, f.Bytes);
+
+    /// <summary>(E2) Bytes of the cached goal fields.</summary>
+    public long GoalFieldBytes => Interlocked.Read(ref _fieldBytes);
+
+    /// <summary>A field left the cache: its arrays go to the pool unless the pool is full. SEQUENTIAL.</summary>
     private void RecycleField(GoalField f)
     {
+        _fieldBytes -= f.Bytes;
         var st = _fieldArrays.GetOrAdd(f.Dist.Length, static _ => new ConcurrentStack<int[]>());
-        if (st.Count >= MaxPooledFieldArrays) return;
+        if (st.Count >= MaxPooledFieldArrays || _pooledBytes + f.Bytes > GoalFieldByteCap / 4) return;
+        _pooledBytes += f.Bytes;
         st.Push(f.Dist);
         st.Push(f.Next);
     }
@@ -302,14 +428,21 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
         return f;
     }
 
-    /// <summary>Evicts least recently used goal fields beyond MaxGoalFields. SEQUENTIAL. Cache-only: no effect on results.</summary>
+    /// <summary>(E2) True when the cached fields exceed <see cref="GoalFieldByteCap"/> (PathSystem then trims at once).</summary>
+    internal bool FieldBytesOver => _fieldBytes > GoalFieldByteCap;
+
+    /// <summary>Evicts least recently used goal fields (order (last used tick, key), oldest first) beyond MaxGoalFields
+    /// or <see cref="GoalFieldByteCap"/>, down to 3/4 of both. SEQUENTIAL. Cache-only: no effect on results.</summary>
     internal void TrimFields()
     {
-        if (_fields.Count <= MaxGoalFields) return;
+        long cap = GoalFieldByteCap;
+        if (_fields.Count <= MaxGoalFields && _fieldBytes <= cap) return;
         var all = new List<(int tick, long key)>();
         foreach (var kv in _fields) all.Add((kv.Value.Value.LastUsedTick, kv.Key));
         all.Sort();
-        for (int k = 0; k < all.Count - MaxGoalFields * 3 / 4; k++)
+        int keep = MaxGoalFields * 3 / 4;
+        long keepBytes = cap * 3 / 4;
+        for (int k = 0; k < all.Count && (all.Count - k > keep || _fieldBytes > keepBytes); k++)
             if (_fields.TryRemove(all[k].key, out var lazy)) RecycleField(lazy.Value);
     }
 
@@ -435,4 +568,12 @@ public sealed class PathStats
     public long TotalSplices;
     public long TotalExpanded;
     public int Ticks;
+    /// <summary>(E2) Diagnostics (not saved): most solves / expanded cells in one tick, ticks where the budget left
+    /// requests waiting, region graphs built after setup (0 in a normal game: every graph is built by EnsureGrids).</summary>
+    [Persistence.NoSave] public int PeakSolves;
+    [Persistence.NoSave] public long PeakExpanded;
+    [Persistence.NoSave] public int BudgetTicks;
+    [Persistence.NoSave] public int MidGameGraphBuilds;
+    /// <summary>(E2) Ticks whose solves stopped at the cell budget (<see cref="PathService.MaxExpandedPerTick"/>).</summary>
+    [Persistence.NoSave] public int CellBudgetTicks;
 }
