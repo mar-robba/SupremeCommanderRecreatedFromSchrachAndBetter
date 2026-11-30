@@ -200,6 +200,16 @@ def sample_others(secs=3.0):
     return m.stop()
 
 
+def wait_quiet(max_busy, wait_s):
+    """Samples the other processes' load until it is at most max_busy or wait_s passed: (others, seconds waited)."""
+    waited, others = 0.0, sample_others()
+    while others > max_busy and waited < wait_s:
+        time.sleep(10)
+        waited += 13
+        others = sample_others()
+    return others, waited
+
+
 # ---------------------------------------------------------------- copies, builds, runs
 
 def sh(cmd, cwd, env=None, timeout=3600):
@@ -394,6 +404,7 @@ def fmt_row(name, r, h, kb=False):
 
 
 def main(argv):
+    sys.stdout.reconfigure(line_buffering=True)  # progress lines reach a log file at once
     opts = {"--base": None, "--runs": "3", "--loads": ",".join(LOADS), "--tree": ROOT, "--max-busy": "1.5",
             "--wait": "60", "--work": os.path.join(tempfile.gettempdir(), "rts-perf"), "--history": HISTORY,
             "--threshold": str(THRESHOLD), "--plot-file": PLOT}
@@ -424,11 +435,7 @@ def main(argv):
     client = "client" in loads
 
     # load check before anything (a build would disturb the other agent's timings as theirs disturb ours)
-    waited, others = 0.0, sample_others()
-    while others > max_busy and waited < float(opts["--wait"]) and "--force" not in on:
-        time.sleep(10)
-        waited += 13
-        others = sample_others()
+    others, waited = wait_quiet(max_busy, 0 if "--force" in on else float(opts["--wait"]))
     ok, text = busy_check(others, max_busy)
     with open("/proc/loadavg") as f:
         la = f.read().split()[0]
@@ -456,6 +463,8 @@ def main(argv):
             for r in range(runs):
                 for s in (order if r % 2 == 0 else order[::-1]):
                     for attempt in range(3):
+                        if attempt:  # the run was noisy: wait for a quiet machine before the next try
+                            wait_quiet(max_busy, float(opts["--wait"]))
                         m, o = run_once(sides[s], load, work)
                         if o <= max_busy or "--force" in on:
                             break
@@ -520,6 +529,10 @@ def main(argv):
     if "--plot" in on:
         plot(read_history(opts["--history"])[1], opts["--plot-file"])
         print(f"perf: chart {_rel(opts['--plot-file'])}")
+    if noisy and "--force" not in on:
+        print(f"PERF: n/a, machine busy during {len(noisy)} runs (others up to {worst:.1f} cores): "
+              + (f"{len(allflags)} flags not trusted" if allflags else "numbers not trusted") + "; retry later or --force")
+        return 2
     if allflags:
         print("PERF: " + f"{len(allflags)} flagged: " + ", ".join(f"{l} {k.replace('_avg', '')} {p:+.0f}%" for l, k, _, _, p in allflags[:4]))
     elif not any(refs.values()) and "--record" not in on:
