@@ -119,9 +119,9 @@ public sealed partial class GameSession
             TeleportHud.Draw2D(ctx, _selection, overUi);
         }
         _prof.Lap("cursor");
-        _stratHud.Draw2D(cur, dt);
+        if (_shot == null) _stratHud.Draw2D(cur, dt); // (V13) shot-list frames: no banners
         _prof.Lap("strathud2d");
-        _expAlert.Draw2D(cur, dt);
+        if (_shot == null) _expAlert.Draw2D(cur, dt);
         _audio.DrawOverlay();
         _prof.Lap("alerts");
         _perf.Draw(_unitR, _fx);

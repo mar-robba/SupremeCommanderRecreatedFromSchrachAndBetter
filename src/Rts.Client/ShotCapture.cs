@@ -5,7 +5,7 @@ namespace Rts.Client;
 
 /// <summary>
 /// (V13) The capture of one shot-list scene inside a child client (<c>--shot-views</c>, written by the
-/// <c>--shotlist</c> driver, ShotList.Run.cs): the sim runs at 4x speed to <c>--shot-tick</c> and freezes there exactly
+/// <c>--shotlist</c> driver, ShotList.Run.cs): the sim runs at 8x speed to <c>--shot-tick</c> and freezes there exactly
 /// (<see cref="SimRunner.BeforeTick"/> pauses before the tick that would pass it); then for each view the camera looks
 /// at the view's point (or the scene's own target) from its distance, <see cref="Settle"/> frames pass, the GPU timer
 /// window is reset and <see cref="Measure"/> frames are measured; the PNG is saved next to <c>--screenshot</c>
@@ -44,7 +44,7 @@ public sealed class ShotCapture
             if (_tick < 0 || runner.Tick >= _tick) runner.Paused = _tick >= 0;
             else
             {
-                runner.Speed = 4f;
+                runner.Speed = 8f;
                 var prev = runner.BeforeTick;
                 runner.BeforeTick = s => { prev?.Invoke(s); if (s.World.Tick + 1 >= _tick) runner.Paused = true; };
             }
