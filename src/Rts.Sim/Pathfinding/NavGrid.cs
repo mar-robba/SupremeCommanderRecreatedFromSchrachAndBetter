@@ -37,8 +37,6 @@ public sealed class NavGrid
 
     private readonly Terrain _terrain;
     private readonly OccupancyGrid _occ;
-    /// <summary>Static terrain traversability for this layer and slope (1 = traversable).</summary>
-    private readonly byte[] _terrainOk;
 
     public NavGrid(Terrain terrain, OccupancyGrid occ, MotionLayer layer)
         : this(terrain, occ, layer, Terrain.DefaultMaxSlope, MaxClearance) { }
@@ -54,15 +52,6 @@ public sealed class NavGrid
         Width = terrain.Width;
         Height = terrain.Height;
         Clear = new byte[Width * Height];
-        _terrainOk = new byte[Width * Height];
-        int w = Width;
-        var ok = _terrainOk;
-        Par.For(Height, 32, (_, z0, z1) =>
-        {
-            for (int z = z0; z < z1; z++)
-            for (int x = 0; x < w; x++)
-                ok[z * w + x] = Traversable(terrain, layer, maxSlope, x, z) ? (byte)1 : (byte)0;
-        });
         RecomputeAll();
     }
 
@@ -128,8 +117,10 @@ public sealed class NavGrid
         };
     }
 
+    /// <summary>(E2) Blocked for this grid: outside the map, under a structure, or terrain not traversable (read from
+    /// the terrain each time: no per-cell terrain copy is kept, the clearance rows need it once per cell).</summary>
     private bool BlockedRaw(int x, int z) =>
-        (uint)x >= (uint)Width || (uint)z >= (uint)Height || _terrainOk[z * Width + x] == 0 || _occ.Cells[z * Width + x] >= 0;
+        (uint)x >= (uint)Width || (uint)z >= (uint)Height || _occ.Cells[z * Width + x] >= 0 || !Traversable(_terrain, Layer, MaxSlope, x, z);
 
     public bool Passable(int cx, int cz, int req) =>
         (uint)cx < (uint)Width && (uint)cz < (uint)Height && Clear[cz * Width + cx] >= req;
@@ -215,16 +206,19 @@ public sealed class NavGrid
     {
         int C = Reach;
         int lo = xa - C, hi = xb + C;
+        int len = hi - lo + 1;
+        Span<bool> blocked = len <= 8192 ? stackalloc bool[len] : new bool[len];
+        for (int x = lo; x <= hi; x++) blocked[x - lo] = BlockedRaw(x, z);
         int last = lo - C;
         for (int x = lo; x <= hi; x++)
         {
-            if (BlockedRaw(x, z)) last = x;
+            if (blocked[x - lo]) last = x;
             if (x >= xa && x <= xb) outD[x - xa] = (byte)Math.Min(C, x - last);
         }
         int next = hi + C;
         for (int x = hi; x >= lo; x--)
         {
-            if (BlockedRaw(x, z)) next = x;
+            if (blocked[x - lo]) next = x;
             if (x >= xa && x <= xb)
             {
                 int d = next - x;

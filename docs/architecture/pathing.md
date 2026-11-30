@@ -11,7 +11,10 @@ pipeline rows for `PathSystem` and `MovementSystem` summarize the algorithms; th
 - A movement step never traps a unit: it is accepted iff `Clear(new) >= min(req, Clear(here))`.
 - Grids, graphs and goal fields are pure functions of terrain + occupancy, so building them early or lazily (or
   rebuilding them after a load) gives the same result.
-- The number of path solves per tick is capped deterministically (`MaxSolvesPerTick`).
+- Path solves per tick are capped deterministically: at most `MaxSolvesPerTick`, and no new batch once the tick's
+  solves expanded `ExpandedBudget` cells (counted per solve, in request order).
+- Nav data is built at setup and never saved: every graph a game can ask for exists before tick 0
+  (`NeededGraphs`), and a load rebuilds grids and graphs from terrain + occupancy.
 - Mobile `Radius` stays ≤ 3: it sizes every unit's separation query ([commander.md](commander.md)).
 - The Orbital layer (satellites) never paths and never separates: every cell is passable for it
   (`Terrain.CanTraverse`, `PathService`, `PathSystem`), and its movement step is its own (`StepOrbital`).
@@ -20,7 +23,7 @@ Files and top-level types of this area: [index/pathing.txt](index/pathing.txt) (
 
 ## The pipeline (`Pathfinding/PathService.cs`, `Pathfinding/PathService.Classes.cs`)
 
-`PathService` (one per world) owns every piece below. Maps go up to 1024x1024 cells and most orders are formation
+`PathService` (one per world) owns every piece below. Maps go up to 4096x4096 cells and most orders are formation
 moves where every unit has its own slot, so there is no full-map flow field per goal; instead four levels:
 a clearance grid per (layer, slope class), a region graph per (grid, clearance requirement), a goal field per (graph,
 goal region), and a per-unit A* inside a corridor of the route. Everything that mutates (nav updates, path
@@ -28,13 +31,14 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
 
 ## Clearance grids (`Pathfinding/NavGrid.cs`)
 
-- **One grid per surface layer** (Land, Hover, Amphibious, Water/Sub; Air needs none) and slope class, built on first
-  use (every layer at the default slope, plus the steeper classes some blueprint uses). Grid slot = layer * 3 + class
+- **One grid per surface layer** (Land, Hover, Amphibious, Water/Sub; Air needs none) and slope class, built at setup
+  by `EnsureGrids` (every layer at the default slope, plus the steeper classes some blueprint uses). Grid slot = layer * 3 + class
   (`SlopeSlots` = 3), built only for slots a blueprint uses.
 - **Clearance field** (`NavGrid.Clear`): squared Euclidean distance in half cells from a cell center to the nearest
   blocked cell (terrain for the grid's layer + slope, structures, map border), `ax^2 + az^2` with `ax = max(0, 2|dx| - 1)`,
   capped at `MaxClearance` = 34. Computed separably (row distance, then column combine) inside a window of
-  `Reach` = 4 cells.
+  `Reach` = 4 cells. The terrain test (`Traversable`) is read once per cell into a row buffer while a row is
+  computed: no per-cell terrain copy is kept, a grid is its `Clear` byte per cell.
 - **Requirement of a unit**: `NavGrid.ClearanceFor(radius)` = the smallest value Clear can take that is
   >= (2 (r - 0.25))^2 (the disc may overlap a blocked cell by at most 0.25; a W-cell gap admits r when W >= 2r + 0.5,
   never when W < 2r - 0.5); r < 0.75 -> 1 = any free cell. Values: 0.8 -> 2, ACU 1.2 -> 9, 3.0 -> 34.
@@ -44,8 +48,10 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
   (`BuildSlopeClasses`: the distinct values >= 0.75 of mobile Land/Hover/Amphibious blueprints; class 0 is always 0.75,
   which the map generator guarantees connectivity for, so nothing is stricter). Today: 0.75 and 1.2 (bots, both ACUs
   and SCUs, Monkeylord). The three AI callers `GraphFor(layer, ClearanceFor(r))` get slope class 0.
-- **Structure changes**: each tick `PathSystem` first applies `OccupancyGrid.Version` changes: a diff against the last
-  occupancy snapshot, `RecomputeAround` the changed cells (the same `Reach` window as the build), then the affected
+- **Structure changes**: each tick `PathSystem` first applies `OccupancyGrid.Version` changes: the cells of the occupancy
+  change log (`OccupancyGrid.LogRect`: every rectangle `Stamp` / `Clear` writes, with its old values; a cell changed
+  iff its value differs from the first old value logged since the last update; no copy of the occupancy is kept),
+  `RecomputeAround` the changed cells (the same `Reach` window as the build), then the affected
   sectors of every graph are relabelled.
 
 ## Region graphs (`Pathfinding/NavGraph.cs`)
@@ -53,9 +59,21 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
 - **Region graph** (`Pathfinding/NavGraph.cs`, one per grid slot and clearance requirement, index = slot *
   `GraphStride` + req): HPA*-style, the map cut into `S`×`S`-cell sectors (`S` = 16), the cells of a sector that fit
   the requirement split into 4-connected regions, regions of touching sectors linked by portal edges; connected
-  components give O(1) reachability (`CanReach`). A structure relabels only the sectors it touches and bumps `Version`.
-  Mutated only in sequential phases, read concurrently by the solvers. Built on first use; several missing graphs are
-  built in parallel (each is a pure function of its grid).
+  components give O(1) reachability (`CanReach`). Mutated only in sequential phases, read concurrently by the solvers.
+- **Storage**: labels per sector (`_secLabel`): a sector with no fitting cell (-1) or only fitting cells (-2, one
+  region) stores nothing, a mixed one a byte per cell in a shared pool of 256-byte blocks (`_labels`, free list).
+  Regions are flat arrays in sector order (`SectorBase`, `RegSector`, `RegRep`, `RegComp`, a 2-byte local bounding box),
+  portals 3 bytes (`Port`: the local region on each side, the midpoint) per border (`_portStart`), edges CSR.
+  `LabelOf(cell)` reads a label; `LabelStats()` counts mixed / uniform sectors and label bytes (scale probe).
+- **Built at setup**: `NeededGraphs` = for every mobile surface blueprint of a faction in play (every blueprint when no
+  army has a faction) its (slot, requirement) and the same requirement at its layer's default slope, plus the AI's
+  fixed questions (Land radius 0.6, Amphibious radius 0.5, Water requirement 2). A graph outside the set is still
+  built on demand and counted in `PathStats.MidGameGraphBuilds` (0 in AI matches, `NavSetupTests`). The constructor
+  runs parallel passes over sectors (classify, labels, region infos, borders), each writing only its own sectors.
+- **Structure changes**: the dirty sectors are relabelled in place; regions move (`Relayout`) only when a sector's
+  region count changes, borders are rescanned in place when their portal counts hold; edges and components are
+  rebuilt and `Version` bumps. Region, portal and edge order equal a full build's
+  (`IncrementalNavUpdateMatchesFullRebuild`), so a graph rebuilt after a load gives the same paths.
 
 ## Goal fields (`GoalField` in `Pathfinding/NavGraph.cs`)
 
@@ -63,8 +81,10 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
   flow field, cached and shared by every unit of the same graph heading to the same goal region. It records the
   `GraphVersion` it was built from.
 - The cache (key = graph slot + goal region) is not saved: a field is a pure function of its graph version and goal
-  region. `TrimFields` evicts the least recently used fields (`LastUsedTick`) beyond `MaxGoalFields` = 1024, down to
-  three quarters; evicted arrays are recycled. Eviction only affects speed.
+  region. `TrimFields` evicts the least recently used fields (`LastUsedTick`) beyond `MaxGoalFields` = 1024 or beyond
+  `GoalFieldByteCap` (4 bytes per map cell, clamped to 16-64 MB; `FieldBytesOver` trims in the same tick), down to
+  three quarters of both; evicted arrays are recycled into a pool bounded to a quarter of the byte cap. Eviction only
+  affects speed.
 
 ## Path requests and solves (`Pathfinding/PathSystem.cs`, `Pathfinding/PathSolver.cs`)
 
@@ -74,8 +94,10 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
   (first-request tick, unit index); (4) group: requests with the same graph, start block (`StartBlock` 32 cells) and
   goal block (`GoalBlock` 48 cells) share one solve, the first is the leader (full solve), the others are followers
   that splice the leader's path with line-of-sight checks (at most `MaxSplicesPerTick` 8192); failed splices are
-  solved individually (deduped by exact start / goal cell). At most `MaxSolvesPerTick` = 128 solves per tick: the rest
-  wait, oldest first, steering straight at their goal meanwhile; (5) solve leaders, then splice followers, in
+  solved individually (deduped by exact start / goal cell). At most `MaxSolvesPerTick` = 128 solves per tick, run in
+  request order in parallel batches of `SolveBatch` 64 (a tick expands at most the budget plus one batch); no new batch starts once the tick's solves expanded
+  `ExpandedBudget` (`DefaultExpandedPerTick` 1,000,000) cells (`PathStats.CellBudgetTicks`). The rest (and the
+  followers of a cut leader) wait, oldest first, steering straight at their goal meanwhile; (5) solve leaders, then splice followers, in
   parallel; (6) assign results sequentially in request order.
 - **Path solve** (`Pathfinding/PathSolver.cs`, one `PathSolver` per worker thread via `ForThread`, results never
   depend on the thread): straight line when the goal is in sight; a blocked or unreachable goal becomes the nearest
@@ -138,9 +160,17 @@ its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own 
 
 ## Saved state
 
-- Unit paths are saved; grids, graphs and goal fields are rebuilt lazily. `PathService.NavFormat` (saved int,
-  `CurrentNavFormat` = 1): `AfterLoad` drops grids, graphs, goal fields and unit paths (units re-path) when the
-  format or array sizes differ; a save without the field reads format 0.
+- Unit paths are saved; grids, graphs, goal fields and the diff scratch are `[NoSave]`: `AfterLoad` always calls
+  `EnsureGrids`, which rebuilds them from terrain + occupancy. Saved nav state: `_navBuilt`, `_gridVersion` (each
+  grid slot's `NavGrid.Version`, restored after the rebuild: units compare `MoveState.PathNavVersion` with it) and the
+  occupancy change log (`OccupancyGrid.TrackChanges`, `ChangeRects`, `ChangeOld`). A load with pending log entries
+  undoes them, builds from the cells as the nav data last saw them and puts the cells back, so the next `UpdateNav`
+  applies them as the uninterrupted game does (`NavSetupTests.SaveMidGameLoadsWithRebuiltNavAndStaysInSync`).
+- `PathService.NavFormat` (saved int, `CurrentNavFormat` = 2; a save without the field reads 0): another format
+  resets the nav state and the unit paths (units re-path). Saves before E2 still hold their graphs: they are read and
+  dropped (the portal struct is now `Port`, so the old `NavGraph+Portal` reads as a type that no longer exists).
+- A `[NoSave]` tunable with a non-zero default keeps the default in a getter (`ExpandedBudget`): a load does not run
+  field initialisers, the field reads 0.
 
 ## Tests
 

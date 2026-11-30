@@ -14,7 +14,8 @@ namespace Rts.Sim.Systems;
 ///   fall back to the steepest class below their value). Class 0 is always the default 0.75, which the map
 ///   generator guarantees connectivity for; nothing is stricter. Water/Sub ignore slope (class 0).</item>
 /// <item>Grids exist per (layer, slope class) only where a blueprint uses the class (<see cref="EnsureGrids"/>);
-///   graphs per (grid, requirement) only when a unit needs them (lazy, saved).</item>
+///   graphs per (grid, requirement) for the set <see cref="NeededGraphs"/> names, built with the grids (E2: never
+///   saved, rebuilt after a load).</item>
 /// </list>
 /// </summary>
 public sealed partial class PathService
@@ -24,8 +25,9 @@ public sealed partial class PathService
     internal const int GraphStride = NavGrid.MaxClearance + 1;
     /// <summary>Format of the saved nav state (grids, graphs, paths). A save whose format or array sizes differ is
     /// dropped after load and rebuilt (grids and graphs are pure functions of terrain + occupancy).
-    /// 0 = before 11a-1 (Chebyshev classes), 1 = 11a-1 (Euclidean field, slope classes).</summary>
-    public const int CurrentNavFormat = 1;
+    /// 0 = before 11a-1 (Chebyshev classes), 1 = 11a-1 (Euclidean field, slope classes), 2 = E2 (grids and graphs
+    /// not saved: rebuilt after the load from terrain + occupancy; occupancy changes in a dirty-rectangle log).</summary>
+    public const int CurrentNavFormat = 2;
 
     /// <summary>Saved: format of this nav state (see <see cref="CurrentNavFormat"/>).</summary>
     public int NavFormat = CurrentNavFormat;
@@ -114,13 +116,15 @@ public sealed partial class PathService
         if (!info.Has(nameof(NavFormat))) NavFormat = 0;
     }
 
-    /// <summary>Drops a nav state of another format (an old save) so it is rebuilt lazily; units re-path.</summary>
+    /// <summary>(E2) Rebuilds the grids and graphs (not saved) from terrain + occupancy, with the saved grid
+    /// versions; a nav state of another format (an old save) is dropped first and units re-path.</summary>
     public void AfterLoad()
     {
-        if (NavFormat == CurrentNavFormat && _grids.Length == GridSlots && _graphs.Length == GridSlots * GraphStride
-            && (_occSnapshot == null || Array.TrueForAll(_grids, g => g == null || g.MaxReq == NavGrid.MaxClearance)))
-            return;
-        ResetNav();
+        _grids ??= new NavGrid?[GridSlots];
+        _graphs ??= new NavGraph?[GridSlots * GraphStride];
+        _navReady = false;
+        if (NavFormat != CurrentNavFormat) ResetNav();
+        EnsureGrids();
     }
 
     /// <summary>Forgets every grid, graph and path (rebuilt on the next PathSystem run). SEQUENTIAL.</summary>
@@ -129,9 +133,15 @@ public sealed partial class PathService
         NavFormat = CurrentNavFormat;
         _grids = new NavGrid?[GridSlots];
         _graphs = new NavGraph?[GridSlots * GraphStride];
-        _occSnapshot = null;
+        _navBuilt = false;
+        _navReady = false;
+        _gridVersion = null;
+        _w.Occupancy.TrackChanges = false;
+        _w.Occupancy.ChangeRects?.Clear();
+        _w.Occupancy.ChangeOld?.Clear();
         _slopeClasses = null; _slopeGridsUsed = null; _bpSlope = null;
         _fields.Clear();
+        _fieldBytes = 0;
         var u = _w.Units;
         for (int i = 0; i < u.Capacity; i++)
         {

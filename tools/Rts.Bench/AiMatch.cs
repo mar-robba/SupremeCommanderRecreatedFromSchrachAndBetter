@@ -119,6 +119,9 @@ public static class AiMatch
             Console.WriteLine($"WINNER: {string.Join(", ", winners)} after {Fmt(w.GameTime)} game time");
         }
         else Console.WriteLine($"NO WINNER after {Fmt(w.GameTime)} game time (limit)");
+        var ps = w.Paths.Stats;
+        Console.WriteLine($"paths: solves {ps.TotalSolves}, splices {ps.TotalSplices}, peak/tick solves {ps.PeakSolves} expanded {ps.PeakExpanded}, " +
+                          $"ticks with waiting requests {ps.BudgetTicks}, mid-game graph builds {ps.MidGameGraphBuilds}, cell-budget ticks {ps.CellBudgetTicks}");
         Console.WriteLine($"first unit death at {(firstDeathTick < 0 ? "never" : Fmt(firstDeathTick * SimWorld.Dt))}; deaths per army: {string.Join(", ", deaths)}");
         for (int a = 0; a < players; a++)
             Console.WriteLine($"  {w.Armies[a].Name} deaths by zone (own base / enemy base / field): mobile {deathZoneMobile[a, 0]}/{deathZoneMobile[a, 1]}/{deathZoneMobile[a, 2]}, " +

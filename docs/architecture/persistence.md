@@ -98,7 +98,9 @@ Saves survive sim layout changes and blueprint edits; replays do not (they stay 
   dictionary values are read element by element. Type renames: `SaveRenames.Types` (old stable name → new), also
   inside generic arguments. After loading, `ISaveMigrated.OnMigrated(info)` runs on every migrated object
   (`info.Defaulted` / `Dropped`), before `IAfterLoad`; e.g. a new version field takes its initializer's value on an
-  old save (`PathService.NavFormat`).
+  old save (`PathService.NavFormat`). Derived data stays out of the saves when a load can rebuild it from saved
+  state: the nav grids and graphs are `[NoSave]` and rebuilt in `PathService.AfterLoad` (format 2, pathing.md
+  "Saved state"); a `[NoSave]` field reads 0 / null after a load (initializers do not run).
 - **Gone types.** An object of a type that no longer exists may only land where a plan drops it (a dropped field, or a
   reference field read by a plan → null, reported); anywhere else (inside an unchanged container) the load is refused
   naming the type (`GraphReader.ReadRef` + `AcceptDropped`).

@@ -723,6 +723,31 @@ e ogni scopo.
 - Soluzione: aperta (core.md lo avverte). Lezione: in C# una struct non ha un valore predefinito diverso da zero; un
   campo nuovo di una struct va scelto in modo che zero voglia dire "il comportamento di prima".
 
+* 2026-11-30
+
+** Dati che si possono ricostruire finiti nei salvataggi
+- Errore: (E2) prima di E2 i grafi dei percorsi e una copia intera (un int per cella) della griglia di occupazione
+  stavano nei salvataggi. Sono dati derivati da terreno e occupazione, già salvati, e crescono con la mappa: a 1024 il
+  salvataggio grezzo pesava 57,8 MB, di cui metà dati di navigazione.
+- Soluzione: griglie, grafi e differenze ~[NoSave]~, ricostruiti in ~PathService.AfterLoad~; al posto della copia, un
+  registro dei rettangoli che ~OccupancyGrid~ cambia (f6a7b8c, ~NavFormat~ 2). Salvataggio a 1024 da 4274 a 3124 KB.
+  Lezione: la regola del 2026-11-12 ("ciò che si ricostruisce alla lettura è ~[NoSave]~") vale anche per le strutture
+  grandi scritte prima che la regola esistesse: un modulo che le tocca controlla cosa salvano.
+
+** Un campo ~[NoSave]~ legge zero dopo un caricamento
+- Errore: (E2) il limite di celle per tick era ~[NoSave] int MaxExpandedPerTick = 1_000_000~. Il caricamento crea
+  l'oggetto senza far girare gli inizializzatori dei campi, quindi dopo un load il limite valeva 0 e nessun percorso
+  veniva più risolto: 15 test rossi.
+- Soluzione: un getter in cui 0 vuol dire "il valore predefinito" (~ExpandedBudget~, d894682). Lezione: è lo stesso
+  errore della struct di M4 (2026-11-29): un valore predefinito che non è zero va letto in un getter, non scritto in
+  un inizializzatore, in ogni campo ~[NoSave]~ (persistence.md lo dice).
+
+** Il nome di un tipo salvato fa parte del formato
+- Errore: (E2) i salvataggi vecchi contengono la struct annidata ~NavGraph+Portal~ con i campi di prima; cambiando i
+  campi e tenendo il nome, il lettore avrebbe provato a leggere il tipo vecchio con la forma nuova.
+- Soluzione: la struct si chiama ora ~Port~, così il tipo vecchio risulta sparito e viene scartato insieme ai grafi.
+  Aperta come regola generale: chi cambia la forma di un tipo salvato ne cambia il nome o ne aumenta il formato.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
