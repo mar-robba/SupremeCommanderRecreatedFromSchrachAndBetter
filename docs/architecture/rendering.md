@@ -75,8 +75,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   identity up to knee 0.9 then a rational shoulder on the max channel (hue kept), mixing toward white far above 1
   (ACES was tried and dropped: it re-grades every LDR-tuned colour brighter and yellower); 16³ RGB8 3D LUT; dither.
 - `PostFxMath` (pure, `PostFxMathTests`): `QuantizeScale` (0.5..1 in 0.05 steps), `SceneSize`, `BloomMipSizes`,
-  `GradeFor(biome)` (exposure + saturation / lift / gamma / gain; Temperate = exposure 1 and an identity LUT),
-  `BuildLut` (rebuilt when `Atmosphere.Biome` changes), `Switches`, `Preset(0..3)`, `ParseSpec`.
+  `GradeFor(biome)` (exposure + saturation / lift / gamma / gain; Temperate = exposure 1 and an identity LUT; the other
+  biomes' values: "Art direction"), `BuildLut` (rebuilt when `Atmosphere.Biome` changes), `Switches`, `Preset(0..3)`, `ParseSpec`.
 - Switches (`PostFx` statics, live, written by `GraphicsSettings.Apply` from `PostFxSwitches(settings)` = preset
   `AppSettings.PostFxQuality` (default 2), then `AppSettings.RenderScale` (0 = the preset's), then CLI):
   Low = off (today's path and cost, window MSAA); Medium = HDR + bloom + LUT, no MSAA (FXAA), scale 0.75 + upscale /
@@ -347,6 +347,37 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   pre-strata shader and cost, nothing built; Medium 1 = no triplanar, shorter near range; High / Ultra 2 = full; a
   `--postfx` preset name or `off` wins over the saved one), CLI `--strata on|off` wins over both. Built lazily on the
   first strata draw (printed: ~230 ms on a 256 map, ~380 ms on a 1024 map; budget 400 ms, no disk cache).
+- Cracked ground per biome: `TerrainStrataRules.Crack(biome)` → record `CrackLook` (Worley cells per tile, crack
+  width, crack contrast and depth, per-cell brightness and tint spread), passed to `TerrainTextures.Sample`; the
+  desert's dried mud has 16 cells, thin soft cracks (contrast 0.16) and little per-cell variation (it read as a tiled
+  floor from the default camera); every other biome uses `CrackLook.Default` = the pre-V13 look (lava).
+
+## Art direction (V13, client only: rules, not per-model or per-map tuning; owner decision 2026-11-28)
+
+- One look across factions and biomes, judged on the shot-list contact sheet. Every look change is a rule for a
+  family (a faction, a biome, a stratum), never one model or one map; a member of a family that does not fit is a
+  follow-up for the next V13 pass, not an exception in code.
+- Faction palettes: `UnitMaterials.Tone(style, r, g, b, a)` (pure, `UnitMaterialsTests`) recolours every vertex
+  colour of a model when `MeshBuilder.BakeAo` runs on the materials-on path (Low keeps its colours and cost). By the
+  tone's luminance, part of its chroma kept: UEF metal = navy-grey hulls, its light metal tones (luminance from
+  `UefPanelLum` 142) white panels; Cybran metal = gunmetal; Cybran glows = the red emissive family at their own
+  brightness; UEF glows, glass, treads and the team faces are kept. The team colour stays where V3 puts it: only on
+  the faces tagged by the alpha mask (the unit shader's `vColor.a < 0.25` branch). Strategic icons and the minimap
+  colours are untouched.
+- Biome presets, set together: exposure and grade (`PostFxMath.GradeFor(biome)`, frame pipeline on; Low has no
+  grading), the sun direction, sun colour and ambients (`BiomePalettes`, every preset). Temperate = identity grade.
+  Desert: saturation 0.80, neutral gain, exposure 0.94, a less orange sun (1.08, 0.99, 0.86) and ground bounce.
+  Tundra: exposure 0.87 and mid gamma 0.96 (the snow washed units out). Lava: exposure 1.14 and a brighter sky
+  ambient (army colours read on the basalt). Tropical: saturation 0.95 (less acid green). Sun elevations stay V2's
+  (desert ~60°, tundra ~30°, lava ~44°, tropical ~65°). `PostFxMathTests.BiomeGradesFollowTheArtDirection` pins the
+  rules (ranges, desert least saturated, tundra snow under white, lava exposed up).
+- Shot list (the visual regression set; client.md "Shot list"): `data/visual/shotlist.txt` = 10 scenes × close /
+  mid / far at fixed seeds, ticks and cameras: the same demo battle (seed 42, tick 500, map centre) on the five
+  biomes, the Cybran land line-up, a naval fight, the experimentals, a burning base (structure deaths) and a
+  strategic nuke, all `--nofog`. `--shotlist` renders it into `screenshots/shotlist/sheet.png` (labels: name, zoom,
+  GPU ms at 1920x1080) and `shots.txt` (per-stage GPU ms). Every wave closing runs the same command and compares the
+  sheet with the previous one (looks, and no shot over the track V frame budget); A6 (wave 17) adds a thumbnail
+  compare on the same shots. A new scene is a line in the file, never code.
 
 ## Terrain self-shadows, unit LOD, minimap options (9b-2, client only)
 - Terrain self-shadows: `TerrainShadowBake` (pure, tests in `TerrainShadowLodMinimapTests`) marches each height

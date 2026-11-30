@@ -87,6 +87,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   `--export-icon FILE.png` writes the procedural game icon and exits; crashes are logged to `~/.local/share/RtsGame/crash.log`.
 - Model photo studio (owner session 2026-11-17, architecture/client.md): `dotnet run --project src/Rts.Client -- --scene studio:<bp id> --screenshot screenshots/<name>.png`
   → `<name>_1..6.png` round the unit + `<name>_sheet.png`; `--studio-views yaw:pitch:dist[:fwd:up],...` (close-ups), `--studio-build <bp id>` (a factory at work)
+- Shot list (V13, visual regression set, architecture/rendering.md "Art direction"): `dotnet build -c Release src/Rts.Client` then `dotnet run -c Release --no-build --project src/Rts.Client -- --shotlist [data/visual/shotlist.txt] [--shot-size 1920x1080] [--out screenshots/shotlist] [--only a,b] [--tile 640]` (~2 min: every scene × close / mid / far at fixed seeds, ticks, cameras → `OUT/sheet.png` labelled with GPU ms + `OUT/shots.txt`; Read only the sheet; every wave closing runs it)
 - **Visual check (agents must use this after client changes):**
   `dotnet run --project src/Rts.Client -- --demo --screenshot screenshots/<name>.png --frames 120 --size 1280x720 [--camera x,z,dist]`
   then Read the PNG to look at it. A display is available (X11/XWayland).

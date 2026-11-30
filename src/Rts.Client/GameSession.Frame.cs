@@ -28,6 +28,7 @@ public sealed partial class GameSession
         if (!_faultLogged && Runner.Fault is Exception fault) { _faultLogged = true; CrashLog.Record(fault, "sim thread", fatal: false); }
         _perf.BeginFrame();
         if (_studio != null) interactive = _studio.Frame(_camera); // (owner session) model photo studio: no HUD
+        if (_shot != null) interactive = _shot.Frame(Runner, _camera, _prof); // (V13) shot list child: no HUD
         _prof.Begin();
         _interp.Update();
         _prof.Lap("interp");
@@ -118,14 +119,15 @@ public sealed partial class GameSession
             TeleportHud.Draw2D(ctx, _selection, overUi);
         }
         _prof.Lap("cursor");
-        _stratHud.Draw2D(cur, dt);
+        if (_shot == null) _stratHud.Draw2D(cur, dt); // (V13) shot-list frames: no banners
         _prof.Lap("strathud2d");
-        _expAlert.Draw2D(cur, dt);
+        if (_shot == null) _expAlert.Draw2D(cur, dt);
         _audio.DrawOverlay();
         _prof.Lap("alerts");
         _perf.Draw(_unitR, _fx);
         _prof.End();
         PerfLog.Tick(_prof, _perf, cur);
         _studio?.AfterFrame();
+        _shot?.AfterFrame(_prof);
     }
 }

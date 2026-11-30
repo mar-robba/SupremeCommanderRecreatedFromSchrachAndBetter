@@ -43,10 +43,14 @@ public static class PostFxMath
     /// as the world shaders were tuned) and the grade of each biome. Temperate is exactly neutral (identity LUT).</summary>
     public static Grade GradeFor(Biome b) => b switch
     {
-        Biome.Desert => new(0.96f, 0.97f, new(0.006f, 0.003f, 0f), Vector3.One, new(1.02f, 1.00f, 0.96f)),
-        Biome.Tundra => new(0.97f, 0.94f, new(0f, 0.003f, 0.008f), Vector3.One, new(0.98f, 1.00f, 1.03f)),
-        Biome.Lava => new(1.04f, 1.05f, new(0.010f, 0.002f, 0f), new(1f, 1.01f, 1.02f), new(1.03f, 0.99f, 0.95f)),
-        Biome.Tropical => new(1.00f, 1.06f, Vector3.Zero, Vector3.One, new(1.00f, 1.01f, 0.99f)),
+        // (V13) art direction presets, judged on the shot-list sheet (rendering.md "Art direction"): desert less
+        // orange (saturation down, neutral gain), tundra darker with more mid contrast (the snow washed units out),
+        // lava brighter (army colours read on the
+        // basalt), tropical less acid green.
+        Biome.Desert => new(0.94f, 0.80f, new(0.004f, 0.003f, 0.002f), Vector3.One, new(1.00f, 1.00f, 0.98f)),
+        Biome.Tundra => new(0.87f, 1.00f, new(0f, 0.002f, 0.004f), new(0.96f, 0.96f, 0.96f), new(1.00f, 1.00f, 1.01f)),
+        Biome.Lava => new(1.14f, 1.05f, new(0.010f, 0.002f, 0f), new(1f, 1.01f, 1.02f), new(1.03f, 0.99f, 0.95f)),
+        Biome.Tropical => new(1.00f, 0.95f, Vector3.Zero, Vector3.One, new(1.00f, 0.99f, 1.00f)),
         _ => new(1.00f, 1.00f, Vector3.Zero, Vector3.One, Vector3.One),
     };
 

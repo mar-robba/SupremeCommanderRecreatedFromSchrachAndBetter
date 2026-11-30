@@ -64,4 +64,25 @@ public class UnitMaterialsTests
         Assert.Equal("", UnitMaterials.For(MaterialStyle.Uef, MaterialKind.Glass, Facing.Side, 1f, 2f).Layer);
         Assert.Equal("circuit", UnitMaterials.For(MaterialStyle.Cybran, MaterialKind.Glow, Facing.Side, 1f, 2f).Layer);
     }
+
+    /// <summary>(V13) The faction palette rule: UEF hull grey turns navy-grey (blue above red), its light tone a near
+    /// white panel; Cybran metal is gunmetal (no violet cast); Cybran glows join the red family at their own
+    /// brightness; team faces, UEF glows, glass and treads and every material tag are kept.</summary>
+    [Fact]
+    public void FactionPaletteRuleIsGenericPerKind()
+    {
+        var hull = UnitMaterials.Tone(MaterialStyle.Uef, 116, 122, 131, 255);
+        Assert.True(hull.B > hull.R + 20 && hull.B < 160, $"navy-grey hull {hull}");
+        var panel = UnitMaterials.Tone(MaterialStyle.Uef, 146, 152, 160, 255);
+        Assert.True(panel.R > 180 && panel.G > 185 && panel.B > 190, $"white panel {panel}");
+        var cy = UnitMaterials.Tone(MaterialStyle.Cybran, 76, 72, 82, 255);
+        Assert.True(cy.B >= cy.R && cy.G >= cy.R - 1 && cy.R < 90, $"gunmetal {cy}");
+        var green = UnitMaterials.Tone(MaterialStyle.Cybran, 120, 255, 110, 128);
+        Assert.True(green.R > 200 && green.G < 100, $"red emissive {green}");
+        Assert.Equal(((byte)215, (byte)215, (byte)215), UnitMaterials.Tone(MaterialStyle.Uef, 215, 215, 215, 0));
+        Assert.Equal(((byte)205, (byte)205, (byte)205), UnitMaterials.Tone(MaterialStyle.Cybran, 205, 205, 205, 0));
+        Assert.Equal(((byte)120, (byte)220, (byte)255), UnitMaterials.Tone(MaterialStyle.Uef, 120, 220, 255, 128));
+        Assert.Equal(((byte)40, (byte)62, (byte)84), UnitMaterials.Tone(MaterialStyle.Uef, 40, 62, 84, UnitMaterials.TagGlass));
+        Assert.Equal(((byte)32, (byte)33, (byte)36), UnitMaterials.Tone(MaterialStyle.Uef, 32, 33, 36, UnitMaterials.TagTread));
+    }
 }

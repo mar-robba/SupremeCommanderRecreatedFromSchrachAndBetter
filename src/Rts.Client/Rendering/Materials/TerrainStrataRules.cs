@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Sim.Map;
 
 namespace Rts.Client.Rendering.Materials;
 
@@ -14,6 +15,11 @@ namespace Rts.Client.Rendering.Materials;
 /// </summary>
 public static class TerrainStrataRules
 {
+    /// <summary>(V13) The cracked-ground look per biome (art direction): the desert's dried mud read as a tiled floor
+    /// from the default camera (cells as large as a tank, strong per-cell contrast), so its cells are smaller and its
+    /// cracks and per-cell brightness / tint softer; lava keeps the pre-V13 look (<see cref="CrackLook.Default"/>).</summary>
+    public static CrackLook Crack(Biome b) => b == Biome.Desert ? new CrackLook(16, 0.06f, 0.16f, 0.26f, 0.04f, 0.2f) : CrackLook.Default;
+
     public const int MaskCount = 7;
     /// <summary>Array layer (palette order) of mask i: grass2, dry, dirt, sand, wet, rock2, rock1.</summary>
     public static readonly int[] Order = [1, 2, 3, 6, 7, 5, 4];
@@ -212,4 +218,12 @@ public static class TerrainStrataRules
         }
         return res;
     }
+}
+
+/// <summary>(V13) Cracked stratum parameters: Worley cells per 8-unit tile, crack width (cell units), brightness drop
+/// and height depth in the cracks, per-cell brightness spread and per-cell warm/cool tint spread (−1..1 scale).</summary>
+public readonly record struct CrackLook(int Cells, float Width, float Contrast, float Depth, float CellBright, float CellTint)
+{
+    /// <summary>The pre-V13 look (7 cells, contrast 0.42, per-cell brightness 0.1 and full tint): lava.</summary>
+    public static readonly CrackLook Default = new(7, 0.09f, 0.42f, 0.6f, 0.1f, 1f);
 }

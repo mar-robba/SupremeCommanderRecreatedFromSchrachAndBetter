@@ -211,7 +211,8 @@ public sealed partial class MeshBuilder
 
     /// <summary>(V3) Bakes <see cref="UnitAo"/> into the fraction of texcoord2.x of every vertex (<see cref="UnitAo.Pack"/>),
     /// only inside <see cref="BeginAuto"/> (unit materials on: hand-skinned builders get it too); once per builder,
-    /// <see cref="Upload"/> calls it.</summary>
+    /// <see cref="Upload"/> calls it. (V13) It also applies the faction palette rule <see cref="UnitMaterials.Tone"/>
+    /// to every vertex colour (rgb only, the material tag is kept).</summary>
     public void BakeAo()
     {
         if (_auto == null || _aoBaked || _pos.Count == 0) return;
@@ -220,6 +221,13 @@ public sealed partial class MeshBuilder
             System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_nrm),
             System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_idx), UnitAo.RadiusFor(_auto.Value.MaxDim));
         for (int i = 0; i < _pos.Count; i++) { var s = _sk[i]; _sk[i] = new Vector2(UnitAo.Pack(s.X, occl[i]), s.Y); }
+        var style = _auto.Value.Style; // (V13) faction palette rule, materials-on path only (UnitMaterials.Tone)
+        for (int i = 0; i < _col.Count; i++)
+        {
+            var c = _col[i];
+            var (r, g, b) = UnitMaterials.Tone(style, c.R, c.G, c.B, c.A);
+            _col[i] = new Color(r, g, b, c.A);
+        }
         _hasSkin = true;
     }
 
