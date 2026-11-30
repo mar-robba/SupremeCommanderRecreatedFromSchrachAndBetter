@@ -127,6 +127,20 @@ class EvalTests(unittest.TestCase):
         self.assertEqual(st, "fail")
         self.assertIn("unit.hp.range", detail)
 
+    def test_ai_seeds_lists_each_check_once_and_fails_with_the_tests(self):
+        # (A7) the console logger can print a test's output twice: every "SEEDS" check is listed once
+        line = "SEEDS combat by minute 8 (games): 7/8 (need >= 5)\n"
+        ok = line + line + "SEEDS tech2 by minute 22 (armies): 12/16 (need >= 8)\n" + \
+            "Superato! - Non superati:     0. Superati:     3. Ignorati:     0. Totale:     3. Durata: 3 m"
+        st, detail, value = check.eval_seeds([self.task("ai-seeds", 0, ok)])
+        self.assertEqual((st, value), ("pass", "3"))
+        self.assertTrue(detail.endswith("; combat by minute 8 7/8, tech2 by minute 22 12/16"), detail)
+        bad = "  Non superato Rts.Sim.Tests.AiSeedMatrixTests.AiReachesCombatOverSeeds [1 m]\n" + \
+            ok.replace("Superato! - Non superati:     0. Superati:     3", "Non superato! - Non superati:     1. Superati:     2")
+        st, detail, _ = check.eval_seeds([self.task("ai-seeds", 1, bad)])
+        self.assertEqual(st, "fail")
+        self.assertIn("AiReachesCombatOverSeeds", detail)
+
 
 
 class TrxTests(unittest.TestCase):
@@ -153,6 +167,17 @@ class TrxTests(unittest.TestCase):
         self.assertEqual(len(lines), 3)
         self.assertIn("B.Slow(threads: 4)", lines[1])
         self.assertIn("C.Mid", lines[2])
+
+    def test_measured_class_seconds_become_shard_weights(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "sim0.trx")
+            open(p, "w").write(self.TRX)
+            self.assertEqual(check.class_seconds([p]), {"A": 0.12, "B": 62.5, "C": 3.0})
+        src = check.sim_test_classes()
+        w = check.sim_test_classes({"ReplayTests": 100.0})
+        self.assertEqual(w["ReplayTests"], 1000)
+        self.assertEqual(w["TestWorldTests"], src["TestWorldTests"])
 
 if __name__ == "__main__":
     unittest.main()

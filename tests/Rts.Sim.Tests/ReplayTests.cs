@@ -170,8 +170,11 @@ public class ReplayTests
         Assert.True(worst <= SeekCostRatio * baseline, $"slowest seek {worst:F0} ms > {SeekCostRatio} x the {baseline:F0} ms baseline");
     }
 
-    /// <summary>(A7) Slowest backward seek / its baseline: measured X alone, Y under check.py merge.</summary>
-    private const double SeekCostRatio = 3.0;
+    /// <summary>(A7) Slowest backward seek / its baseline. Measured 2026-11-30 (40-minute / 700-tick rich / 300-tick
+    /// replays): alone 1.18 / 1.11 / 1.31 (40 min: 218 ms vs 184), under check.py merge 1.26 / 1.36 / 1.08 (40 min: 422 ms
+    /// vs 334, the old absolute limit was 300 ms); 2.5 = ~1.8 x the highest. A seek that restores far more than the
+    /// initial state or re-simulates from the start costs several times (from the start: ~60 x) the baseline.</summary>
+    private const double SeekCostRatio = 2.5;
 
     [Fact]
     [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast

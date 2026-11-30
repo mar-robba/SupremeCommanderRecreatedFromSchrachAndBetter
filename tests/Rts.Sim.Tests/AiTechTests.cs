@@ -85,12 +85,15 @@ public class AiTechTests(ITestOutputHelper output)
         // 2026-11-30 (U3, FAF 3810 factory step 2300 BT, was 1800): seed 4 land T2 18.3 / 14.7 min, mex T2 10.7 / 10.7;
         // of seeds 1-12 (limit 25) only 1 (18.5 / 17.0), 4, 7 (15.3 / 14.2, army 0 mex T2 22.2) and 12 (18.7 / 17.0) have
         // both armies alive with land T2 -> seed 4 kept, LimitMinute 17 -> 22 (slower army 18.3 + 3 min, 17 x 2300 / 1800 = 21.7).
-        const int LimitMinute = 22;
+        // 2026-11-30 (A7): a smoke test now; the check per army over seeds 1-8 (land and mex T2 by minute 22) is
+        // AiSeedMatrixTests.AiReachesTech2OverSeeds (nightly). Here: both armies alive, each with a T2 mass extractor by
+        // MexMinute (10.7 / 10.7) and the faster army with a T2 land factory by LimitMinute (14.7); stops at ~14.7 min.
+        const int LimitMinute = 18, MexMinute = 14;
         var sim = NewAiGame(4);
         var w = sim.World;
         var fac = new float[] { -1, -1 };
         var mex = new float[] { -1, -1 };
-        while (w.Tick < LimitMinute * Minute && (fac[0] < 0 || fac[1] < 0 || mex[0] < 0 || mex[1] < 0))
+        while (w.Tick < LimitMinute * Minute && ((fac[0] < 0 && fac[1] < 0) || mex[0] < 0 || mex[1] < 0))
         {
             RunTo(sim, w.Tick + 10 * SimWorld.TicksPerSecond);
             for (int a = 0; a < 2; a++)
@@ -104,9 +107,9 @@ public class AiTechTests(ITestOutputHelper output)
         for (int a = 0; a < 2; a++)
         {
             Assert.False(w.Armies[a].Defeated, $"army {a} defeated");
-            Assert.True(fac[a] >= 0, $"army {a} has no complete T2+ land factory by minute {LimitMinute}: {times}");
-            Assert.True(mex[a] >= 0, $"army {a} has no complete T2+ mass extractor by minute {LimitMinute}: {times}");
+            Assert.True(mex[a] >= 0 && mex[a] <= MexMinute, $"army {a} has no complete T2+ mass extractor by minute {MexMinute}: {times}");
         }
+        Assert.True(fac[0] >= 0 || fac[1] >= 0, $"no army has a complete T2+ land factory by minute {LimitMinute}: {times}");
     }
 
     [Fact]

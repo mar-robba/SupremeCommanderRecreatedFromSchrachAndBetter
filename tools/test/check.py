@@ -7,7 +7,8 @@ fast (~1 min): build, the sim tests not marked slow, the client suite, the refer
 merge (~3-4 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
   scenario all (A2), coverage gate, architecture check (+ review against --base), bench hash, reference match.
 nightly (~12 min, the merge lines + ~8 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
-  detector), duelmatrix, map pack regenerated and compared, A5 perf (placeholder).
+  detector), duelmatrix, map pack regenerated and compared, the AI checks over seeds (A7, AiSeedMatrixTests), A5 perf
+  (placeholder).
 Deltas: against the tier's rows of docs/test-runs/last.txt, which --record rewrites. Reference values (hashes, the
 reference winner): tools/test/reference.txt. Logs of every task: <log dir> (default .claude/test-runs/<tier>-<time>/).
 Docs: DEV_GUIDE "Tests" and "Tools", docs/architecture/tools.md "Test tiers".
@@ -28,6 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BENCH = ["dotnet", os.path.join("tools", "Rts.Bench", "bin", "Release", "net10.0", "Rts.Bench.dll")]
 LAST = os.path.join(ROOT, "docs", "test-runs", "last.txt")
+DURATIONS = os.path.join(ROOT, ".claude", "test-runs", "sim-durations.json")  # (A7) local (not in git): shard weights
 REFERENCE = os.path.join(HERE, "reference.txt")
 # Invariant kinds filed as known bugs (docs/architecture/testing.md "Known issues"): counted, never a failure.
 KNOWN_INVARIANTS = ("overlap.ships", "unit.layer.cell")
@@ -197,8 +199,9 @@ def read_reference(path=REFERENCE):
 
 # ---------------------------------------------------------------- the lines of the tiers
 
-def sim_test_classes():
-    """{class: weight} of tests/Rts.Sim.Tests from the source: 1 per test, 30 per slow test (measured ~3 s vs 0.1 s)."""
+def sim_test_classes(measured=None):
+    """{class: weight} of tests/Rts.Sim.Tests from the source: 1 per test, 30 per slow test (measured ~3 s vs 0.1 s);
+    (A7) a class in measured ({class: seconds} of the last full run) weighs 10 per second instead."""
     classes = {}
     for d, _, files in os.walk(os.path.join(ROOT, "tests", "Rts.Sim.Tests")):
         if os.sep + "bin" in d or os.sep + "obj" in d:
@@ -215,7 +218,27 @@ def sim_test_classes():
                 if n:
                     slow = body.count('Trait("Category", "slow")')
                     classes[m.group(1)] = classes.get(m.group(1), 0) + n + 29 * slow
-    return classes
+    measured = measured or {}
+    return {c: max(1, round(measured[c] * 10)) if c in measured else w for c, w in classes.items()}
+
+
+def class_seconds(paths):
+    """(A7) {test class: seconds} summed over the trx files' results (the next run's shard weights)."""
+    out = {}
+    for p in paths:
+        if os.path.exists(p):
+            for name, sec in parse_trx(open(p, encoding="utf-8").read()):
+                parts = name.split("(")[0].split(".")
+                if len(parts) >= 2:
+                    out[parts[-2]] = round(out.get(parts[-2], 0.0) + sec, 2)
+    return out
+
+
+def load_durations(path=DURATIONS):
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def test_task(name, proj, flt=None, deps=("build",), group=None, est=60, trx=None):
@@ -362,7 +385,7 @@ def make_lines(tmp, base, ref):
                for i, f in enumerate(shard_filters(classes, 3, "Category!=slow&Category!=soak"))]
     L.append(Line("sim tests fast", ("fast",), fast_sh, eval_tests))
     full_sh = [test_task(f"sim{i}", "Rts.Sim.Tests", f, est=60, trx=os.path.join(tmp, f"sim{i}.trx"))
-               for i, f in enumerate(shard_filters(classes, 4, "Category!=soak"))]
+               for i, f in enumerate(shard_filters(sim_test_classes(load_durations()), 4, "Category!=soak"))]
     L.append(Line("sim tests", ("merge", "nightly"), full_sh, eval_tests))
     L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", est=15)], eval_tests))
     L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
@@ -468,6 +491,15 @@ def eval_flaky(ts):
     return "pass", f"{len(ts)} runs, no test failed", "0 flaky"
 
 
+def eval_seeds(ts):
+    """(A7) The AI checks over seeds: the test result, and the "SEEDS <check>: k/n" lines the tests print."""
+    st, detail, value = eval_tests(ts)
+    seeds = list(dict.fromkeys(re.findall(r"SEEDS ([^:\n]+): (\d+/\d+)", "".join(t.out for t in ts))))
+    if seeds:
+        detail += "; " + ", ".join(f"{n.split(' (')[0]} {k}" for n, k in seeds)
+    return st, detail, value
+
+
 def eval_pack(ts, outdir):
     if ts[0].code != 0:
         return eval_exit(ts)
@@ -501,6 +533,11 @@ def nightly_lines(L, tmp):
     L.append(Line("duelmatrix", N, [Task("duelmatrix", bench("duelmatrix", "uef", "cybran"), deps=("build-rel",), weight=8, est=10)],
                   lambda ts: eval_exit(ts, r"B avg")))
     pack = os.path.join(tmp, "pack")
+    # (A7) the AI checks over seeds (Category=soak, run only with RTS_SOAK=1): thresholds in AiSeedMatrixTests.
+    seeds = test_task("ai-seeds", "Rts.Sim.Tests", "Category=soak", est=240)
+    seeds.cmd += ["--logger", "console;verbosity=detailed"]
+    seeds.env = {"RTS_SOAK": "1"}
+    L.append(Line("ai seeds", N, [seeds], eval_seeds))
     L.append(Line("map pack", N, [Task("pack", bench("mapexport", "--pack", os.path.join("tools", "maps", "pack.txt"), pack), deps=("build-rel",), est=5)],
                   lambda ts: eval_pack(ts, pack)))
     L.append(Line("perf (A5)", N, [], lambda ts: ("n/a", "placeholder until (A5) perf tracking is on main", "n/a")))
@@ -630,9 +667,12 @@ def main(argv):
         results.append((ln.name, st, wall, detail, val))
     last = parse_last(open(LAST).read()) if os.path.exists(LAST) else {}
     text = summarize(tier, results, last, head) + f"\nwall {fmt_wall(time.time() - t0)}"
-    report = duration_report(sorted(glob.glob(os.path.join(tmp, "sim*.trx"))))
+    trx = sorted(glob.glob(os.path.join(tmp, "sim*.trx")))
+    report = duration_report(trx)
     if report:
         text += "\n" + report
+        os.makedirs(os.path.dirname(DURATIONS), exist_ok=True)
+        json.dump(class_seconds(trx), open(DURATIONS, "w", encoding="utf-8"), indent=0, sort_keys=True)
     print(text)
     open(os.path.join(logdir, "summary.txt"), "w").write(text + "\n")
     if opts["--summary-file"]:
