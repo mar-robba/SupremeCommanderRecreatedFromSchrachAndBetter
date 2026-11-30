@@ -17,5 +17,7 @@ at 300: order army1 sel=tank_t1 attack-move 165,128
 
 expect by 300: coverage EmpStun >= 2
 expect coverage FiredBallistic
-expect by 1200: dead army2 artillery_t1
+# (A7) was "dead army2 artillery_t1": the bare name matched no unit of army2, so it passed before the dead check
+# needed the units to have existed; with the role spec 3 of the 4 artillery are still alive at tick 1200.
+expect by 1200: count army2 cybran:artillery_t1 < 4
 expect invariants

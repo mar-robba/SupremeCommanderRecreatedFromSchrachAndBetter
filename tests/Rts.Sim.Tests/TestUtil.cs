@@ -8,26 +8,22 @@ using Rts.Sim.Orders;
 
 namespace Rts.Sim.Tests;
 
+/// <summary>The first test helpers (125+ call sites), now thin forwards to <see cref="TestWorld"/> (A7): new tests use
+/// TestWorld directly.</summary>
 public static class TestUtil
 {
-    private static BlueprintDb? _db;
-
     /// <summary>Blueprints from the repository data folder (loaded once).</summary>
-    public static BlueprintDb Db => _db ??= BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+    public static BlueprintDb Db => TestWorld.Db;
 
     /// <summary>Skirmish without AI players (tests drive every army themselves; AI tests opt in explicitly).</summary>
     public static Simulation NewSkirmish(int seed = 42, int mapSize = 256, int players = 2) =>
-        GameSetup.CreateSkirmish(Db, new SkirmishSettings { Seed = seed, MapSize = mapSize, Players = players, AiPlayers = new bool[players] });
+        TestWorld.Skirmish(seed, mapSize, players).Sim;
 
     public static UnitHandle Spawn(Simulation sim, string bp, int army, Vector2 pos, float heading = 0) =>
         sim.World.SpawnUnit(Db.IndexOf(bp), army, pos, heading, complete: true);
 
     /// <summary>Removes the generator's trees and rocks (tests that count wrecks).</summary>
-    public static void ClearMapProps(Rts.Sim.World.SimWorld w)
-    {
-        foreach (int p in w.Props.AliveList.ToArray())
-            if (w.Props.Kind[p] != Rts.Sim.World.PropKind.Wreck) w.Props.Free(p);
-    }
+    public static void ClearMapProps(Rts.Sim.World.SimWorld w) => TestWorld.ClearMapProps(w);
 
     public static void Run(Simulation sim, int ticks, params Command[] firstTickCommands)
     {

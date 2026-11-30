@@ -31,16 +31,8 @@ public class AiTransportTests
     [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void DropGameContinuesIdenticallyAfterSaveLoad()
     {
-        var a = NewGame(MapPreset.Archipelago, 1);
+        var tw = TestWorld.Of(NewGame(MapPreset.Archipelago, 1));
         const int saveAt = 6 * 60 * SimWorld.TicksPerSecond + 300, endAt = 8 * 60 * SimWorld.TicksPerSecond;
-        RunTo(a, saveAt);
-        var b = WorldState.Restore(WorldState.Capture(a), a.World.Blueprints, a.World.Terrain);
-        for (int t = saveAt + 300; t <= endAt; t += 300)
-        {
-            RunTo(a, t);
-            RunTo(b, t);
-            Assert.True(a.StateHash() == b.StateHash(), $"StateHash differs at tick {t}");
-        }
-        Assert.True(WorldState.Capture(a).AsSpan().SequenceEqual(WorldState.Capture(b)), "serialized state differs at the end");
+        tw.RunTo(saveAt).ContinueBoth(tw.SaveAndLoad(), endAt - saveAt, every: 300); // hash every 300 ticks, bytes at the end
     }
 }

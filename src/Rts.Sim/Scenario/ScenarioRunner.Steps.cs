@@ -203,7 +203,12 @@ public static partial class ScenarioRunner
             double v;
             switch (e.Kind)
             {
-                case ExpectKind.Dead: v = Pick(e.Sel!).Count; seen = $"{v} alive"; return v == 0;
+                case ExpectKind.Dead:
+                    // (A7) an absence needs the thing to have existed: "dead X" before a spawn job placed X is not a pass
+                    v = Pick(e.Sel!).Count;
+                    if (v > 0) _existed[f.Expectations.IndexOf(e)] = true;
+                    seen = v == 0 && !_existed[f.Expectations.IndexOf(e)] ? "never existed" : $"{v} alive";
+                    return v == 0 && _existed[f.Expectations.IndexOf(e)];
                 case ExpectKind.Alive: v = Pick(e.Sel!).Count; seen = $"{v} alive"; return v > 0;
                 case ExpectKind.Count: v = Pick(e.Sel!).Count; break;
                 case ExpectKind.Coverage:

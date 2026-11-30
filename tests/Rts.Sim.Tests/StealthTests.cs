@@ -231,8 +231,8 @@ public class StealthTests
     {
         var a = Scenario();
         CybranTestWorld.Run(a, 60);
-        var saved = WorldState.Capture(a);
-        var b = WorldState.Restore(saved, a.World.Blueprints, a.World.Terrain);
+        var tw = TestWorld.Of(a);
+        var b = tw.SaveAndLoad(); // "reload is not byte-identical"
         Assert.True(StealthSystem.AnyActive(b.World));
         for (int i = 0; i < a.World.Units.Capacity; i++)
         {
@@ -240,14 +240,7 @@ public class StealthTests
             Assert.Equal(a.World.Intel.IsDetected(1, i), b.World.Intel.IsDetected(1, i));
             Assert.Equal(StealthSystem.BitsOf(a.World, i), StealthSystem.BitsOf(b.World, i));
         }
-        Assert.True(saved.AsSpan().SequenceEqual(WorldState.Capture(b)), "reload is not byte-identical");
-        for (int t = 0; t < 60; t++)
-        {
-            a.Step();
-            b.Step();
-            Assert.Equal(a.StateHash(), b.StateHash());
-        }
-        Assert.True(WorldState.Capture(a).AsSpan().SequenceEqual(WorldState.Capture(b)), "state differs after continuing");
+        tw.ContinueBoth(b, 60, every: 1); // StateHash every tick, "state differs after continuing" at the end
     }
 
     [Fact]

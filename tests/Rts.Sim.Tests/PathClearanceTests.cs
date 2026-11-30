@@ -196,14 +196,8 @@ public class PathClearanceTests
                 PathTestUtil.Spawn(a, "uef_commander", 0, new Vector2(20.5f, 40.5f)),
             };
             Order(a, units, new Vector2(76.5f, 30.5f));
-            TestUtil.Run(a, 60);
-            var b = WorldState.Restore(WorldState.Capture(a), a.World.Blueprints, a.World.Terrain);
-            for (int t = 0; t < 4; t++)
-            {
-                TestUtil.Run(a, 100);
-                TestUtil.Run(b, 100);
-                Assert.True(a.StateHash() == b.StateHash(), $"StateHash differs {100 * (t + 1)} ticks after the load");
-            }
+            var tw = TestWorld.Of(a).Run(60);
+            tw.ContinueBoth(tw.SaveAndLoad(), 400, every: 100); // StateHash every 100 ticks after the load
             return 0;
         });
     }

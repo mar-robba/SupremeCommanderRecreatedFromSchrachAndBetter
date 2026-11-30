@@ -18,6 +18,7 @@ public class DesyncToolTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void TwoDumpsOfOneTickAreIdentical()
     {
         var sim = Played(300);
@@ -32,6 +33,7 @@ public class DesyncToolTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void OneChangedFieldIsNamedBySystemAndPath()
     {
         var sim = Played(120);

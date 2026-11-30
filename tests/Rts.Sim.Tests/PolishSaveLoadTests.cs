@@ -49,18 +49,12 @@ public class PolishSaveLoadTests
         Assert.InRange(p, 0.05f, 0.95f);
         Assert.True(u.Move[tank.Index].LeaveTime > 0 || Vector2.Distance(u.Pos[tank.Index], fsite) > 3f);
 
-        var saved = WorldState.Capture(sim);
-        var b = WorldState.Restore(saved, w.Blueprints, w.Terrain);
-        Assert.True(saved.AsSpan().SequenceEqual(WorldState.Capture(b)), "reload is not byte-identical");
+        var tw = TestWorld.Of(sim);
+        var b = tw.SaveAndLoad(); // "reload is not byte-identical"
         Assert.Equal(p, CaptureSystem.Progress(b.World, pgen.Index));
         Assert.True((b.World.Units.Flags[f.Index] & UnitFlags.Paused) != 0);
 
-        for (int t = 0; t < 200; t += 20)
-        {
-            TestUtil.Run(sim, 20);
-            TestUtil.Run(b, 20);
-            Assert.Equal(sim.StateHash(), b.StateHash());
-        }
+        tw.ContinueBoth(b, 200, every: 20);
         var bu = b.World.Units;
         Assert.True(bu.Army[pgen.Index] == 0, $"not captured: army {bu.Army[pgen.Index]}, active {bu.IsActive(pgen)}, progress {CaptureSystem.Progress(b.World, pgen.Index)}, saved at {p}, energy {b.World.Armies[0].Eco.Energy}, cmd order {(bu.Orders[b.World.Armies[0].Commander.Index].IsEmpty ? "none" : bu.Orders[b.World.Armies[0].Commander.Index].Current.Type.ToString())}");
         Assert.Equal(1, Veterancy.Level(b.World.BpOf(tank.Index), b.World.Units.Kills[tank.Index]));

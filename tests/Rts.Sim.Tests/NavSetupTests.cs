@@ -41,28 +41,25 @@ public class NavSetupTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void SaveMidGameLoadsWithRebuiltNavAndStaysInSync()
     {
         // An AI game with bases going up; a structure placed just before the save leaves a pending occupancy change
         // (the rebuilt nav data must apply it in the next tick exactly like the uninterrupted game).
-        var a = GameSetup.CreateSkirmish(TestUtil.Db, new SkirmishSettings { Seed = 5, MapSize = 256, Players = 2, AiPlayers = [true, true] });
-        TestUtil.Run(a, 1200);
-        TestUtil.Spawn(a, "uef_t1_power_generator", 0, new Vector2(128.5f, 128.5f));
-        Assert.True(a.World.Occupancy.HasPendingChanges);
-        var b = WorldState.Restore(WorldState.Capture(a), a.World.Blueprints, a.World.Terrain);
-        var bp = a.World.Blueprints["uef_t1_tank"];
-        Assert.Equal(a.World.Paths.GridFor(bp)!.Version, b.World.Paths.GridFor(bp)!.Version);
-        for (int t = 0; t < 6; t++)
-        {
-            TestUtil.Run(a, 100);
-            TestUtil.Run(b, 100);
-            Assert.True(a.StateHash() == b.StateHash(), $"StateHash differs {100 * (t + 1)} ticks after the load");
-        }
-        Assert.Equal(a.World.Paths.GridFor(bp)!.Clear, b.World.Paths.GridFor(bp)!.Clear);
+        var tw = TestWorld.Skirmish(new SkirmishSettings { Seed = 5, MapSize = 256, Players = 2, AiPlayers = [true, true] });
+        tw.Run(1200).Unit("uef_t1_power_generator", new Vector2(128.5f, 128.5f));
+        var a = tw.W;
+        Assert.True(a.Occupancy.HasPendingChanges);
+        var b = tw.SaveAndLoad();
+        var bp = a.Blueprints["uef_t1_tank"];
+        Assert.Equal(a.Paths.GridFor(bp)!.Version, b.World.Paths.GridFor(bp)!.Version);
+        tw.ContinueBoth(b, 600, every: 100); // StateHash every 100 ticks after the load
+        Assert.Equal(a.Paths.GridFor(bp)!.Clear, b.World.Paths.GridFor(bp)!.Clear);
         Assert.Equal(0, b.World.Paths.Stats.MidGameGraphBuilds);
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void AiMatchOn512BuildsNoGraphMidGame()
     {
         var sim = GameSetup.CreateSkirmish(TestUtil.Db, new SkirmishSettings { Seed = 11, MapSize = 512, Players = 2, AiPlayers = [true, true] });

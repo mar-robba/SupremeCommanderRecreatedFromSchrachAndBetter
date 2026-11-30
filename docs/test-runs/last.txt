@@ -5,36 +5,37 @@ fast	reference match	pass	7	61AE673CA9D40932
 fast	sim tests fast	pass	49	695
 merge	arch check	pass	1	ok
 merge	arch review	pass	0	0
-merge	bench hash	pass	2	8D1F3FF9B803937D
-merge	build	pass	15	0
-merge	client tests	pass	15	441
-merge	coverage gate	pass	126	ok
-merge	mp save	pass	6	ok
-merge	net tests	pass	80	50
-merge	reference match	pass	4	61AE673CA9D40932
+merge	bench hash	pass	3	C10EAB4A3178289A
+merge	build	pass	21	0
+merge	client tests	pass	27	594
+merge	coverage gate	pass	184	ok
+merge	mp save	pass	5	ok
+merge	net tests	pass	82	51
+merge	reference match	pass	5	41B477ED7B90694F
 merge	replay 2v2-lakes	pass	6	ok
-merge	replay map-twin	pass	5	ok
-merge	scenario all	n/a	0	n/a
-merge	sim tests	pass	126	746
-merge	soak	pass	67	12 won
+merge	replay map-twin	pass	6	ok
+merge	scenario all	pass	22	ok
+merge	sim tests	pass	266	841
+merge	soak	pass	69	12 won
+nightly	ai seeds	pass	127	3
 nightly	arch check	pass	1	ok
 nightly	bench hash	pass	3	C10EAB4A3178289A
-nightly	build	pass	9	0
-nightly	client tests	pass	11	475
-nightly	coverage gate	pass	115	ok
-nightly	duelmatrix	pass	14	ok
-nightly	fuzz 50	pass	154	33 known
-nightly	map pack	pass	3	10 differ
-nightly	mp late	pass	5	ok
-nightly	mp obs	pass	4	ok
-nightly	mp rejoin	pass	7	ok
+nightly	build	pass	5	0
+nightly	client tests	pass	27	594
+nightly	coverage gate	pass	157	ok
+nightly	duelmatrix	pass	22	ok
+nightly	fuzz 50	pass	163	41 known
+nightly	map pack	pass	4	10 differ
+nightly	mp late	pass	8	ok
+nightly	mp obs	pass	5	ok
+nightly	mp rejoin	pass	10	ok
 nightly	mp save	pass	7	ok
-nightly	net tests x5	pass	332	0 flaky
-nightly	nvn matrix	pass	177	70/96 lop 32
+nightly	net tests x5	pass	410	0 flaky
+nightly	nvn matrix	pass	221	75/96 lop 18
 nightly	perf (A5)	n/a	0	n/a
-nightly	reference match	pass	5	C66744913CE66DA0
-nightly	replay 2v2-lakes	pass	6	ok
-nightly	replay map-twin	pass	4	ok
-nightly	scenario all	pass	14	ok
-nightly	sim tests	pass	238	813
-nightly	soak	pass	246	12 won
+nightly	reference match	pass	7	41B477ED7B90694F
+nightly	replay 2v2-lakes	pass	7	ok
+nightly	replay map-twin	pass	7	ok
+nightly	scenario all	pass	22	ok
+nightly	sim tests	pass	338	841
+nightly	soak	pass	330	12 won
