@@ -758,6 +758,28 @@ e ogni scopo.
   (decisione del proprietario del 2026-11-28) va decisa per la famiglia giusta: qui la famiglia è "strato × bioma",
   non lo strato da solo; il foglio di confronto (~--shotlist~) serve a vederlo prima del merge.
 
+** Un'attesa "entro il tick T" che passa prima che la cosa esista
+- Errore: (A2, trovato da U3) nel runner degli scenari ~expect by T: dead X~ è vera già prima che il lavoro di spawn
+  abbia piazzato X: in ~wall_siege~ il controllo "la torretta è morta" passava con la torretta ancora viva. Lo usano
+  17 righe della libreria di scenari.
+- Soluzione: aperta (area del runner di A2). Gli scenari toccati da U3 usano ~at T~ (c5fe9a8). Lezione: un'asserzione
+  di assenza ("morto", "nessuno") deve prima sapere che la cosa è esistita, altrimenti un errore di setup la fa
+  passare.
+
+** Una chiave di copertura appesa a un evento raro
+- Errore: (U3) ~order:Guard:finished~ era "richiesta" nella matrice IA, ma un ordine Guard finisce solo quando l'unità
+  protetta sparisce: su main scattava una volta su 438 guardie. Con i numeri FAF delle strutture muoiono metà delle
+  unità e non è più scattata, senza alcun errore nel codice.
+- Soluzione: la chiave è passata in ~scenario-only.txt~ con uno scenario che la fa scattare di sicuro (una guardia su
+  un carro che viene recuperato, ~silo_assist_nuke~). Lezione: nella lista "richiesta" vanno solo eventi che la
+  matrice produce molte volte; uno che scatta una volta per caso va in uno scenario.
+
+** Avvicinamento a 0,9 × gittata contro una difesa con gittata simile
+- Errore: (U3) un ordine di attacco ferma l'unità a 0,9 × la sua gittata: un Lobo (gittata 30) si ferma dentro la
+  portata dell'Auto Gun (26 più il raggio del Lobo) e la subisce.
+- Soluzione: aperta (traccia M o U4); in ~wall_siege~ la forza è stata raddoppiata. Lezione: una regola di
+  avvicinamento in frazione della gittata va controllata contro le gittate dei bersagli, non solo contro la propria.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

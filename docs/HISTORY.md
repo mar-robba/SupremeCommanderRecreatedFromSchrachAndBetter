@@ -3004,6 +3004,60 @@ the earlier sheet (tundra washed out, desert over-saturated) held up. Nothing re
 
 **Merge gate on main** (41bb80f, `check.py merge`, beside U3 agent 3): 13 pass, 1 fail in 8:30 under U3 agent 3's load (load average 22): the wall-clock `BackwardSeeksOnAFortyMinuteReplayAreInstant` (sim 837, client 594, net 51; reference match "after 19:05" 174D7B99374A87B7, bench C10EAB4A3178289A, soak, replays, mp save, scenario all, coverage gate 70 keys, arch check / review green). Alone: 302 ms with the load still high, then 300 ms at load 7 (the limit is <= 300 ms): green, but at the edge on a quiet machine too, a follow-up for A7 (suite hygiene). V13 changes no sim file. Sheet `screenshots/v13_sheet.png` looked at: 30 shots, desert tan, tundra no longer washed out; the `burning_base` mid and far shots show smoke over open ground, not the base (the camera points, a line of the shot list), and `experimentals` far is mostly empty ground: for the next V13 pass.
 
+### (U3) Fidelity pass A: structures, strategic weapons, shields and intel — report (merged 2026-11-30, c5fe9a8)
+Five agent runs in one worktree, 1082 lines added in src / tests / tools / data (mostly blueprint JSON), beside V13:
+agents 1-4 on Opus 5.5 xhigh (cap 200k, CHECKPOINT 165k): agent 1 the baseline, defences, strategic and shields
+(CHECKPOINT at about 174k, past its cap: the watcher caught it); agent 2 intel, economy edges and factories (147k);
+agent 3 the 8 tests on old numbers, the docs, the step-6 checks (151k); agent 4 the scenarios, the Guard key, the
+re-baseline and a merge of main (160k); agent 5 on Sonnet 5.5, effort high (cap 150k), the AiTech test, a README
+bullet, the merge tier and the report (79k; cut by the 5-hour limit at 04:00 at 41k with nothing committed, resumed
+by SendMessage at 15:10). Sessions 2cb4ee13, fdf56e82. Cost 14.8 $ (13.7 $ / 1000 lines). Report copy
+`.claude/prompts/15-U3-report.md`.
+
+**Works.** Every UEF and Cybran structure carries its FAF 3810 numbers (cost, build time, HP, ranges, weapon fields,
+shield HP / size / regen / upkeep, intel radii, upkeep, upgrade-step costs) and its SupCom name in `Name` (DM1, Triad,
+Auto Gun, Stonager, Nuke Eliminator, Klink Hammer, Duke, ED1-ED5, SA1-3, Magno, Olympus, ...); blueprint ids
+unchanged. Strategic: nuke silo 16500 M, missile 12000 M / 1.5M E / 300 s (about 3× dearer), blast 70000 r30 + 500
+r40; anti-nukes 7500 M; Mavor 224775 M range 4000; Novax centre at FAF costs. Shields: radius = FAF ShieldSize / 2
+(ED1 9 → ED5 20, UEF 13 / 22), ED step costs 460 → 4260 M. Factories at FAF cost / BT / HP and build rates; air
+staging T1; gateway 3000 M; mass fabricators T2 100 E → 1 M, T3 1500 E → 16 M. Duke / Disruptor / Mavor muzzle
+velocity × √2 (our gravity 9.8, SupCom's 4.9, else the FAF ranges are out of ballistic reach). Tests read the numbers
+from the blueprints; `docs/balance/README.md` "Structures at FAF 3810 (U3)" lists the rules that do not copy FAF.
+
+**Numbers.** Fidelity medians (all 180 units) mass 22.2 → 0.0 %, energy 33.0 → 0.0, build time 25.0 → 0.0, health
+26.5 → 0.0, shield health 38.8 → 0.0, range 12.0 → 7.7, DPS 45.5 → 35.0 (the rest is mobile units: U4);
+`BalanceSheetTests` outliers 32 → 24 (8 "Exceptions" rows removed). `duelmatrix uef cybran`: 0 cells moved (no
+structures in it). `ai 30 512` normal vs hard: seed 42 Hard 12:07 → no winner at 30:00, seed 7 none → Hard 16:07,
+seed 3 Hard 15:21 → 21:12; no nuke before or after. **Re-baselined** (one commit, 0de0688): reference match "after
+19:05" 174D7B99374A87B7 → "after 17:14" 41B477ED7B90694F, `GoldenStateHash` 0x89B7DAE12F5392C8 → 0x1699CEDB9C2144A7;
+bench hash C10EAB4A3178289A unchanged (the bench armies hold no structure). Tests 837 sim + 594 client + 51 net.
+
+**Scenarios and coverage.** `eco_priority` +2 pgens (UEF T2 shield upkeep 150 → 200); `silo_assist_nuke` checks at
+2400 / 2600 (the 300 s missile; assisted about 2500, alone 3001); `wall_siege` 8 Lobos + 12 Strikers (Auto Gun 42 →
+167 DPS). `order:Guard:finished` moved from `required.txt` to `scenario-only.txt`, fired by a Lobo guarding the
+reclaimed tank in `silo_assist_nuke`: on main it fired once in the whole AI matrix (1 of 438 guards), with U3 0 of
+500 (half as many units die in that game). `AiReachesTech2OnFixedSeed`: the T2 land factory step is FAF's 1410 M /
+11200 E / 2300 BT (was 1100 / 6500 / 1800); seed 4 kept, `LimitMinute` 17 → 22 (land T2 18.3 / 14.7 min; of seeds
+1-12 only 1, 4, 7, 12 have both armies alive with land T2): A7 turns it into a threshold over seeds.
+
+**Follow-ups.** Track A: no Guard finishes in the AI matrix; seed 42 of `ai 30 512` has no winner at 30:00; the
+1.5M-energy missile against the AI economy; no AI built a nuke. U4: the mobile units' drift; T3 sonars (ships in FAF,
+structures here); FAF's UEF T2 → T3 shield upgrade; Novax build rate 30 (FAF 300); radar and mex upgrades build at
+10 × tech in code against FAF's 13 / 20 (about 30 % slower).
+
+**Design errors found** (LESSONS 2026-11-30). (1) In the scenario runner `expect by T: dead X` passes before the spawn
+job has placed X: `wall_siege`'s PD check passed with the PD alive; 17 library lines use the form (U3's files now use
+`at`); open, A2's runner. (2) A Guard order ends only when the guarded unit is gone, so its coverage key rested on one
+chance death; open, track A. (3) An attack order stops at 0.9 × range, so a Lobo (range 30) parks inside the Auto
+Gun's reach (26 + its radius); open, track M / U4.
+
+**Handoff review.** Every successor found the note accurate; nothing was redone. Agent 1 passed its cap unnoticed
+(174k against 165k); from agent 2 on the prompt said "measure every 8 calls" in its first paragraph and each stopped
+in time. The empty final commit carried `Arch: balance` (not an area): the orchestrator amended it to `testing`
+before the merge.
+
+**Merge gate on main** (c5fe9a8, `check.py merge`): 14 pass, 0 fail in 3:44 (837 sim, 594 client, 51 net; reference match "after 17:14" 41B477ED7B90694F, bench C10EAB4A3178289A, soak 69 coverage keys, replays, mp save, scenario all, coverage gate 69 keys, arch check / review); the wall-clock seek test green this time. Data only: no screenshot (no client change).
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
