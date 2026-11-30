@@ -100,7 +100,7 @@ public class SynthTests
         SoundId Fire(string id) => GameAudio.FireSound(db[id].Weapons[0]);
         Assert.Equal(SoundId.Artillery, Fire("uef_t1_artillery"));
         Assert.Equal(SoundId.MissileLaunch, Fire("uef_t1_mobile_aa"));
-        Assert.Equal(SoundId.FlakFire, Fire("uef_t1_aa_turret"));
+        Assert.Equal(SoundId.FlakFire, Fire("uef_t2_aa_flak")); // FAF T1 AA is a railgun, T2 the flak
         Assert.Equal(SoundId.BombWhistle, Fire("uef_t1_bomber"));
         Assert.Equal(SoundId.Cannon, Fire("uef_t1_tank"));
         Assert.Equal(SoundId.CannonHeavy, Fire("uef_commander"));

@@ -205,7 +205,7 @@ public class UpgradeTests
         StepRich(sim, 3);
         Assert.False(w.Intel.IsPositionOnRadar(0, probe));
         StepRich(sim, 1, new UpgradeCommand(0, [r]));
-        Assert.True(StepUntilBp(sim, r, "uef_t2_radar", 700) > 0); // 500 / 10 = 50 s
+        Assert.True(StepUntilBp(sim, r, "uef_t2_radar", 1000) > 0); // FAF BuildTime 780 / SelfRate 10 = 78 s
         StepRich(sim, 3);
         Assert.True(w.Intel.IsPositionOnRadar(0, probe));
         Assert.Equal(TestUtil.Db.IndexOf("uef_t3_omni_sensor"), w.BpOf(r.Index).UpgradesToIndex);

@@ -43,7 +43,7 @@
       "Damage": 5500,
       "DamageRadius": 6,
       "RateOfFire": 0.1,
-      "MuzzleVelocity": 70,
+      "MuzzleVelocity": 106,
       "Spread": 12,
       "Ballistic": true,
       "TargetLayers": [

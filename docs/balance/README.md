@@ -62,34 +62,26 @@ Where our numbers do not follow FAF 3810 and the checks know it. "U3 / U4 will f
 
 | Unit | Check | Ours | FAF | Reason |
 |---|---|---|---|---|
-| `cybran_t1_aa_turret` | band | mass/strength 0.56 (x0.72 of defense_aa T1 0.78) | 0.63 | U3 / U4 will fix |
 | `cybran_t1_mobile_aa` | band | mass/strength 0.44 (x0.66 of land_aa T1 0.67) | 0.48 | U3 / U4 will fix |
-| `cybran_t1_point_defense` | band | mass/strength 0.76 (x1.41 of defense_direct T1 0.54) | 0.54 | U3 / U4 will fix |
-| `cybran_t2_aa_flak` | band | mass/strength 0.89 (x1.37 of defense_aa T2 0.65) | 0.67 | U3 / U4 will fix |
 | `cybran_t2_amphibious_tank` | band | mass/strength 0.61 (x0.59 of land_direct T2 1.03) | 0.90 | U3 / U4 will fix |
 | `cybran_t2_cruiser` | band | mass/strength 2.45 (x1.60 of naval_surface T2 1.53) | 1.34 | U3 / U4 will fix |
 | `cybran_t2_heavy_tank` | band | mass/strength 0.74 (x0.72 of land_direct T2 1.03) | 1.03 | U3 / U4 will fix |
 | `cybran_t2_mobile_flak` | band | mass/strength 0.65 (x1.56 of land_aa T2 0.42) | 0.41 | U3 / U4 will fix |
 | `cybran_t2_mobile_missile` | band | mass/strength 1.55 (x1.84 of land_indirect T2 0.84) | 0.87 | U3 / U4 will fix |
-| `cybran_t2_point_defense` | band | mass/strength 0.80 (x0.52 of defense_direct T2 1.54) | 1.31 | U3 / U4 will fix |
 | `cybran_t3_air_superiority` | band | mass/strength 0.79 (x1.87 of air_fighter T3 0.42) | 0.43 | U3 / U4 will fix |
 | `cybran_t3_battleship` | band | mass/strength 2.26 (x0.64 of naval_surface T3 3.53) | 2.39 | U3 / U4 will fix |
 | `cybran_t3_mobile_artillery` | band | mass/strength 2.28 (x0.72 of land_indirect T3 3.17) | 3.35 | U3 / U4 will fix |
 | `cybran_t3_strategic_bomber` | band | mass/strength 0.84 (x0.65 of air_ground T3 1.30) | 1.54 | U3 / U4 will fix |
 | `cybran_x_scathis` | band | mass/strength 15.08 (x3.49 of experimental T4 4.32) | 57.98 | U3 / U4 will fix |
-| `uef_t1_aa_turret` | band | mass/strength 0.54 (x0.70 of defense_aa T1 0.78) | 0.93 | U3 / U4 will fix |
 | `uef_t1_mobile_aa` | band | mass/strength 0.44 (x0.66 of land_aa T1 0.67) | 0.87 | U3 / U4 will fix |
-| `uef_t1_point_defense` | band | mass/strength 0.79 (x1.47 of defense_direct T1 0.54) | 0.54 | U3 / U4 will fix |
 | `uef_t2_amphibious_tank` | band | mass/strength 0.72 (x0.70 of land_direct T2 1.03) | 1.12 | U3 / U4 will fix |
 | `uef_t2_cruiser` | band | mass/strength 2.47 (x1.61 of naval_surface T2 1.53) | 1.55 | U3 / U4 will fix |
 | `uef_t2_fighter_bomber` | band | mass/strength 0.67 (x0.63 of air_ground T2 1.06) | 0.68 | U3 / U4 will fix |
 | `uef_t2_heavy_tank` | band | mass/strength 0.72 (x0.70 of land_direct T2 1.03) | 0.99 | U3 / U4 will fix |
 | `uef_t2_mobile_flak` | band | mass/strength 0.68 (x1.64 of land_aa T2 0.42) | 0.42 | U3 / U4 will fix |
 | `uef_t2_mobile_missile` | band | mass/strength 1.48 (x1.76 of land_indirect T2 0.84) | 0.81 | U3 / U4 will fix |
-| `uef_t2_point_defense` | band | mass/strength 0.86 (x0.56 of defense_direct T2 1.54) | 1.77 | U3 / U4 will fix |
 | `uef_t3_air_superiority` | band | mass/strength 0.78 (x1.85 of air_fighter T3 0.42) | 0.42 | U3 / U4 will fix |
 | `uef_t3_battleship` | band | mass/strength 2.36 (x0.67 of naval_surface T3 3.53) | 3.53 | U3 / U4 will fix |
-| `uef_t3_point_defense` | band | mass/strength 1.64 (x1.38 of defense_direct T3 1.19) | 1.19 | U3 / U4 will fix |
 | `uef_t3_strategic_bomber` | band | mass/strength 0.83 (x0.64 of air_ground T3 1.30) | 1.37 | U3 / U4 will fix |
 | `uef_x_atlantis` | band | mass/strength 6.55 (x1.52 of experimental T4 4.32) | 1.96 | U3 / U4 will fix |
 | `uef_x_fatboy` | band | mass/strength 9.08 (x2.10 of experimental T4 4.32) | 6.95 | U3 / U4 will fix |

@@ -41,7 +41,7 @@
       "Damage": 16000,
       "DamageRadius": 7,
       "RateOfFire": 0.125,
-      "MuzzleVelocity": 125,
+      "MuzzleVelocity": 226,
       "Spread": 25,
       "Ballistic": true,
       "HighArcWhenBlocked": true,

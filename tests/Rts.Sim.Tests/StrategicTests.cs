@@ -99,7 +99,8 @@ public class StrategicTests
         // Regeneration after damage (after RegenDelay).
         ShieldSystem.Damage(sim.World, gen.Index, 1000, new Vector3(64, 20, 64), 0, 0);
         float hp = ShieldOf(sim, gen).Hp;
-        for (int t = 0; t < 50; t++) sim.Step();
+        int regenTicks = (int)((sb.RegenDelay + 3f) * SimWorld.TicksPerSecond); // FAF delays: 1-3 s
+        for (int t = 0; t < regenTicks; t++) sim.Step();
         Assert.True(ShieldOf(sim, gen).Hp > hp + sb.RegenRate * 2.5f, $"regen: {hp} -> {ShieldOf(sim, gen).Hp}");
     }
 
@@ -312,8 +313,9 @@ public class StrategicTests
         var gen = CombatWorld.Spawn(sim, "uef_t3_heavy_shield_generator", 1, 176, 176);
         var center = CombatWorld.Spawn(sim, "uef_t1_point_defense", 1, target.X, target.Y + 4);
         var inner = CombatWorld.Spawn(sim, "uef_t2_artillery_installation", 1, target.X + 16, target.Y);
-        var outer = CombatWorld.Spawn(sim, "uef_t2_artillery_installation", 1, target.X - 30, target.Y);
-        var outerTank = CombatWorld.Spawn(sim, "uef_t1_tank", 1, target.X, target.Y - 32);
+        // FAF 3810 blast: inner 70000 within 30, outer 500 within 40 (the silo blueprint); outer units sit between them
+        var outer = CombatWorld.Spawn(sim, "uef_t2_artillery_installation", 1, target.X - 35, target.Y);
+        var outerTank = CombatWorld.Spawn(sim, "uef_t1_tank", 1, target.X, target.Y - 37);
         var far = CombatWorld.Spawn(sim, "uef_t1_tank", 1, target.X, target.Y + 60);
         sim.Step();
         Assert.True(ShieldSystem.IsUp(sim.World, gen.Index));
@@ -334,10 +336,11 @@ public class StrategicTests
         Assert.True(detonated);
         Assert.True(maxY > 60f, $"nuke should fly a high arc (max y {maxY})");
         Assert.False(CombatWorld.Alive(sim, center));
-        Assert.False(CombatWorld.Alive(sim, inner), "inner ring: 40000 damage");
+        Assert.False(CombatWorld.Alive(sim, inner), "inner ring: 70000 damage");
         float artyMax = TestUtil.Db["uef_t2_artillery_installation"].MaxHealth;
         float outerHp = CombatWorld.Health(sim, outer);
-        Assert.InRange(outerHp, artyMax - 3000 - 1, artyMax - 3000 + 50); // outer ring: 3000
+        float outerDmg = TestUtil.Db["uef_t3_strategic_missile_launcher"].Silo!.OuterDamage;
+        Assert.InRange(outerHp, artyMax - outerDmg - 1, artyMax - outerDmg + 50); // outer ring
         Assert.False(CombatWorld.Alive(sim, outerTank));
         Assert.Equal(TestUtil.Db["uef_t1_tank"].MaxHealth, CombatWorld.Health(sim, far));
         Assert.False(ShieldSystem.IsUp(sim.World, gen.Index), "nukes knock shields down");

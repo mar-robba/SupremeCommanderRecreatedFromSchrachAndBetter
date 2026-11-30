@@ -132,9 +132,10 @@ public class EconomyTests
         var w = sim.World;
         var dep = NearestDeposit(w, CommanderPos(w), DepositType.Mass);
         TestUtil.Spawn(sim, "uef_t1_mass_extractor", 0, dep);
-        // 12 radars (5 E/s upkeep each) + mex (2) = 62 E/s demand vs 20 E/s from the commander, no storage left.
+        // 3 radars (20 E/s upkeep each, FAF 3810) + mex (2) = 62 E/s demand vs 20 E/s from the commander, no storage left.
+        Assert.Equal(20f, TestUtil.Db["uef_t1_radar"].Economy.MaintenanceEnergy);
         var c = CommanderPos(w);
-        for (int k = 0; k < 12; k++)
+        for (int k = 0; k < 3; k++)
         {
             var r = TestUtil.Spawn(sim, "uef_t1_radar", 0, c + new Vector2(-14 + k % 4 * 3, -14 + k / 4 * 3));
             w.Units.Econ[r.Index].Priority = EcoPriority.Normal; // (M2) one class: radars default to High

@@ -182,6 +182,7 @@ public class ShieldPolishTests
         var sim = CombatWorld.Flat();
         Power(sim, 0, 400);
         var g = CombatWorld.Spawn(sim, "uef_t3_heavy_shield_generator", 0, 64, 64);
+        var dome = TestUtil.Db["uef_t3_heavy_shield_generator"].Shield!;
         var target = CombatWorld.Spawn(sim, "uef_t1_power_generator", 0, 70, 64);
         var b = CombatWorld.Spawn(sim, "uef_t1_bomber", 1, 20, 64);
         sim.Step([new IssueOrderCommand(1, [b], Order.AttackUnit(target), false)]);
@@ -199,7 +200,7 @@ public class ShieldPolishTests
                 hits++;
                 // The hit shows on the dome surface above the bomber, not at the release point inside.
                 var c = new Vector2(e.Pos.X - 64, e.Pos.Z - 64);
-                float top = 10f + 0.7f * MathF.Sqrt(MathF.Max(0, 23f * 23f - c.LengthSquared()));
+                float top = 10f + dome.HeightScale * MathF.Sqrt(MathF.Max(0, dome.Radius * dome.Radius - c.LengthSquared()));
                 Assert.True(MathF.Abs(e.Pos.Y - top) < 0.6f, $"hit at y={e.Pos.Y}, dome surface {top}");
             }
             sim.World.Events.Effects.Clear();

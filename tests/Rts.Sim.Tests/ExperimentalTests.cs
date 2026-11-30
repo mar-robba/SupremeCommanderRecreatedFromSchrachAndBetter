@@ -165,7 +165,8 @@ public class ExperimentalTests
         var site = FindSite(w, "uef_x_mavor", CommanderPos(w), 15, 60);
         var mavor = TestUtil.Spawn(sim, "uef_x_mavor", 0, site);
         var dir = TowardCenter(w, site);
-        var tsite = FindSite(w, "uef_t1_power_generator", site + dir * 260f, 0, 30);
+        // FAF muzzle velocity (x sqrt 2 for our gravity): a near target gets a 1-2 degree shot that grazes the hills
+        var tsite = FindSite(w, "uef_t1_power_generator", site + dir * 450f, 0, 30);
         var target = TestUtil.Spawn(sim, "uef_t1_power_generator", 1, tsite);
         TestUtil.Spawn(sim, "uef_t3_omni_sensor", 0, FindSite(w, "uef_t3_omni_sensor", tsite, 8, 40)); // intel on the target
         u.Heading[mavor.Index] = MathF.Atan2(dir.Y, dir.X);

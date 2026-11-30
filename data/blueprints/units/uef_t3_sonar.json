@@ -1,7 +1,7 @@
 {
   "Id": "uef_t3_sonar",
   "SupComId": "ues0305",
-  "Name": "T3 Sonar Platform",
+  "Name": "SP3 - 3000",
   "Description": "T3 sonar platform: 1.5x the range of the T2 sonar. Upgrade of the T2 sonar.",
   "Tech": 3,
   "Categories": [
@@ -11,20 +11,20 @@
     "Sonar",
     "Tech3"
   ],
-  "MaxHealth": 1500,
+  "MaxHealth": 2000,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "MinWaterDepth": 0.3,
   "Economy": {
-    "BuildCostMass": 600,
-    "BuildCostEnergy": 7000,
+    "BuildCostMass": 1000,
+    "BuildCostEnergy": 12000,
     "BuildTime": 1200,
-    "MaintenanceEnergy": 60
+    "MaintenanceEnergy": 500
   },
   "Intel": {
-    "VisionRadius": 30,
-    "SonarRadius": 345
+    "VisionRadius": 32,
+    "SonarRadius": 448
   },
   "Visual": {
     "Shape": "sonar",

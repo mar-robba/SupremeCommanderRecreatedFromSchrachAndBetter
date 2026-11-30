@@ -1,8 +1,8 @@
 {
   "Id": "cybran_t3_sonar",
   "SupComId": "urs0305",
-  "Name": "T3 Sonar Platform",
-  "Description": "T3 sonar platform: 1.5x the range of the T2 sonar, hidden from enemy radar and sonar. Upgrade of the T2 sonar.",
+  "Name": "Flood XR",
+  "Description": "T3 sonar platform: 1.5x the range of the T2 sonar, hides itself and allied units within 40 from enemy radar and sonar. Upgrade of the T2 sonar.",
   "Tech": 3,
   "Categories": [
     "Structure",
@@ -11,22 +11,23 @@
     "Sonar",
     "Tech3"
   ],
-  "MaxHealth": 1400,
+  "MaxHealth": 1200,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "MinWaterDepth": 0.3,
   "Economy": {
-    "BuildCostMass": 600,
-    "BuildCostEnergy": 7000,
-    "BuildTime": 1200,
-    "MaintenanceEnergy": 90
+    "BuildCostMass": 1200,
+    "BuildCostEnergy": 14400,
+    "BuildTime": 1400,
+    "MaintenanceEnergy": 600
   },
   "Intel": {
-    "VisionRadius": 30,
-    "SonarRadius": 345,
+    "VisionRadius": 32,
+    "SonarRadius": 448,
     "RadarStealth": true,
-    "SonarStealth": true
+    "SonarStealth": true,
+    "StealthFieldRadius": 40
   },
   "Visual": {
     "Shape": "cy_sonar2",

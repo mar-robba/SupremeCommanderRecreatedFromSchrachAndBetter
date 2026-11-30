@@ -1,22 +1,22 @@
 {
   "Id": "cybran_t2_stealth_field_generator",
   "SupComId": "urb4203",
-  "Name": "T2 Stealth Field Generator",
-  "Description": "Hides allied units and structures within 30 from enemy radar and sonar (vision and omni still see them). Needs 100 energy/s.",
+  "Name": "Twilight",
+  "Description": "Hides allied units and structures within 32 from enemy radar and sonar (vision and omni still see them). Needs 100 energy/s.",
   "Tech": 2,
   "Categories": [
     "Structure",
     "Intel",
     "Tech2"
   ],
-  "MaxHealth": 700,
+  "MaxHealth": 150,
   "Radius": 0.9,
   "FootprintX": 2,
   "FootprintZ": 2,
   "Economy": {
-    "BuildCostMass": 200,
-    "BuildCostEnergy": 2500,
-    "BuildTime": 550,
+    "BuildCostMass": 320,
+    "BuildCostEnergy": 4000,
+    "BuildTime": 400,
     "MaintenanceEnergy": 100
   },
   "Visual": {
@@ -30,7 +30,7 @@
   },
   "Intel": {
     "VisionRadius": 20,
-    "StealthFieldRadius": 30
+    "StealthFieldRadius": 32
   },
   "BuiltBy": [
     "cybran_t2_engineer",

@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t1_sonar",
   "SupComId": "urb3102",
-  "Name": "T1 Sonar",
+  "Name": "Noah",
   "Description": "Detects ships and submarines at long range. Must be built on water.",
   "Tech": 1,
   "Categories": [
@@ -11,20 +11,20 @@
     "Sonar",
     "Tech1"
   ],
-  "MaxHealth": 250,
+  "MaxHealth": 400,
   "Radius": 0.8,
   "FootprintX": 2,
   "FootprintZ": 2,
   "MinWaterDepth": 0.3,
   "Economy": {
-    "BuildCostMass": 60,
-    "BuildCostEnergy": 400,
-    "BuildTime": 120,
-    "MaintenanceEnergy": 4
+    "BuildCostMass": 150,
+    "BuildCostEnergy": 1250,
+    "BuildTime": 125,
+    "MaintenanceEnergy": 20
   },
   "Intel": {
     "VisionRadius": 20,
-    "SonarRadius": 115
+    "SonarRadius": 160
   },
   "Visual": {
     "Shape": "cy_sonar",
