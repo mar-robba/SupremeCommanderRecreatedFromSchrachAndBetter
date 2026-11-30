@@ -108,3 +108,15 @@ terrain / state hashes as constants; `RunGolden` runs it on `GoldenThreads` (2) 
 `CrossOsCheckTests` (a recorded replay verifies in sync, a missing file cannot run), `SimCoverageTests` (counters, totals, not saved / hashed, one test per hook group), `CoverageListsTests` (the gate
 lists), `FuzzTests` (two short fuzz runs, every kind generated, the checker read-only and catching broken units, one
 regression test per command-validation fix the fuzz campaign made).
+
+Helpers (A7): `TestWorld` (`tests/Rts.Sim.Tests/TestWorld.cs`) is the one fluent builder of a test world: flat or
+height-function terrain with water / cliff stamps (`Flat`, `Heights`, `Water`, `Cliff`) or a generated skirmish
+(`Skirmish`), armies by faction, spawns by `faction:role` spec (`Bp` resolves roles through `FactionRoles`, never a
+hard-coded id) or blueprint id, `Run` / `RunTo` / `RunUntil`, event asserts through the coverage counters
+(`AssertFired` / `AssertNotFired` read `SimCoverage.Of(w).Events`), `ClearProps`, and the round trip any test can end
+with (`SaveAndLoad`, `ContinueBoth`, `AssertSaveRoundTrip`: save, load, continue both copies, compare bytes and state
+hashes). `TestUtil`, `EconomyTestUtil`, `PathTestUtil` and `PersistenceTestUtil` are thin forwards to it.
+`TestWorldTests` tests the helper. Timing tests assert ratios against a baseline of the same run, never absolute wall
+times (DEV_GUIDE "Tests"). `AiSeedMatrixTests` (`Category=soak`, `[SoakFact]` = skipped unless `RTS_SOAK=1`; check.py
+nightly line `ai seeds`) plays seeds 1-8 per AI check (tech 2, combat and dry plains, island navy and drops) and asserts
+a measured threshold; the single-seed AI tests stay in the suite as smoke tests.

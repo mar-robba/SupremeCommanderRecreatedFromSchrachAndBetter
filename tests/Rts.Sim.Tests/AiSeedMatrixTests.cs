@@ -58,7 +58,9 @@ public class AiSeedMatrixTests(ITestOutputHelper output)
     [SoakFact]
     public void AiReachesTech2OverSeeds()
     {
-        const int LimitMinute = 22, MinArmies = 0;
+        // Measured 2026-11-30 (main 080fa2c): 9 of 16 (seeds 1 and 4 both armies; 2, 3, 6 one army, the other defeated;
+        // 7 army 0 mex T2 after 22; 8 army 0 no land T2; 5 army 0 defeated at 14.2) -> at least 6.
+        const int LimitMinute = 22, MinArmies = 6;
         var games = new List<string>();
         int passed = 0;
         foreach (int seed in Seeds)
@@ -93,7 +95,9 @@ public class AiSeedMatrixTests(ITestOutputHelper output)
     [SoakFact]
     public void AiReachesCombatOverSeeds()
     {
-        const int MinGames = 0, MinDry = 0;
+        // Measured 2026-11-30 (main 080fa2c): combat 6 of 8 (10th death at minute 5.0-6.3 in all 8; seeds 3 and 6 no wave
+        // launched by minute 8) -> at least 4; dry 8 of 8 -> all (an AI never goes naval on a dry map).
+        const int MinGames = 4, MinDry = 8;
         var games = new List<string>();
         int passed = 0, dry = 0;
         foreach (int seed in Seeds)
@@ -141,7 +145,9 @@ public class AiSeedMatrixTests(ITestOutputHelper output)
     [SoakFact]
     public void IslandAiNavyAndDropsOverSeeds()
     {
-        const int MinNavyArmies = 0, MinDropGames = 0;
+        // Measured 2026-11-30 (main 080fa2c): navy 9 of 16 armies by minute 6 (seeds 1, 2, 6, 7 both, 8 one; 3, 4, 5 none
+        // yet, they drop instead: 5-9 drops), drops 8 of 8 games -> at least 6 armies, at least 6 games.
+        const int MinNavyArmies = 6, MinDropGames = 6;
         var games = new List<string>();
         int navy = 0, drops = 0;
         foreach (int seed in Seeds)
