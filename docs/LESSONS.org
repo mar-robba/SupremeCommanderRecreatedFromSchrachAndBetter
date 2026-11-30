@@ -762,9 +762,12 @@ e ogni scopo.
 - Errore: (A2, trovato da U3) nel runner degli scenari ~expect by T: dead X~ è vera già prima che il lavoro di spawn
   abbia piazzato X: in ~wall_siege~ il controllo "la torretta è morta" passava con la torretta ancora viva. Lo usano
   17 righe della libreria di scenari.
-- Soluzione: aperta (area del runner di A2). Gli scenari toccati da U3 usano ~at T~ (c5fe9a8). Lezione: un'asserzione
-  di assenza ("morto", "nessuno") deve prima sapere che la cosa è esistita, altrimenti un errore di setup la fa
-  passare.
+- Soluzione: gli scenari toccati da U3 usano ~at T~ (c5fe9a8); poi (A7, 8381e49) il runner annota ogni tick se la
+  selezione ha trovato un'unità, e ~dead X~ senza una X mai esistita dà "never existed", non un successo. La correzione
+  ha scoperto ~emp_stun.txt~: ~dead army2 artillery_t1~ non trovava nessuna unità dell'armata 2 col nome nudo, e con
+  il ruolo 3 artiglierie su 4 sono ancora vive al tick 1200; la riga ora è ~count army2 cybran:artillery_t1 < 4~.
+  Lezione: un'asserzione di assenza ("morto", "nessuno") deve prima sapere che la cosa è esistita, altrimenti un
+  errore di setup la fa passare; quella riga non aveva mai controllato niente.
 
 ** Una chiave di copertura appesa a un evento raro
 - Errore: (U3) ~order:Guard:finished~ era "richiesta" nella matrice IA, ma un ordine Guard finisce solo quando l'unità
@@ -779,6 +782,14 @@ e ogni scopo.
   portata dell'Auto Gun (26 più il raggio del Lobo) e la subisce.
 - Soluzione: aperta (traccia M o U4); in ~wall_siege~ la forza è stata raddoppiata. Lezione: una regola di
   avvicinamento in frazione della gittata va controllata contro le gittate dei bersagli, non solo contro la propria.
+
+** Shard di test pesati contando i test, non misurandoli
+- Errore: (A4, trovato da A7) ~check.py~ divideva la suite sim in 4 shard pesando le classi con un conteggio nel
+  sorgente (30 per un test ~slow~). Un solo test (~BackwardSeeksOnAFortyMinuteReplayAreInstant~) dura 100-190 s, così
+  uno shard girava circa 5 minuti mentre gli altri finivano prima: il tempo del gate era quello dello shard lento.
+- Soluzione: pesi dai secondi per classe misurati nell'ultima esecuzione (file trx dei shard, 15e7503); ~ReplayTests~
+  ora è uno shard da solo. Merge da 5:16 a 4:58 sotto carico simile. Lezione: un bilanciamento va fatto sui tempi
+  misurati, e la misura (il trx) va tenuta dove il gate la rilegge.
 
 * Costi
 

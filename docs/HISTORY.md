@@ -3058,6 +3058,50 @@ before the merge.
 
 **Merge gate on main** (c5fe9a8, `check.py merge`): 14 pass, 0 fail in 3:44 (837 sim, 594 client, 51 net; reference match "after 17:14" 41B477ED7B90694F, bench C10EAB4A3178289A, soak 69 coverage keys, replays, mp save, scenario all, coverage gate 69 keys, arch check / review); the wall-clock seek test green this time. Data only: no screenshot (no client change).
 
+### (A7) Test helpers and suite hygiene — report (merged 2026-11-30, 0f1cc07)
+Three agent runs in one worktree, 950 lines added in src / tests / tools / data, beside A5, all on Opus 5.5 xhigh (cap
+200k, CHECKPOINT 165k): agent 1 the baseline, `TestWorld` and the scenario `dead` fix (CHECKPOINT at about 157k);
+agent 2 the 20 rewrites, `slow` traits, the timing ratios and the trx duration report (157k; its measuring run was
+stopped by message); agent 3 the AI checks over seeds, the seek-ratio calibration, the measured shard weights, docs,
+gates and the report (finished at about 157k). Session e5779552. Cost 10.2 $ (10.7 $ / 1000 lines). Report copy
+`.claude/prompts/15-A7-report.md`.
+
+**Works.** `TestWorld` (`tests/Rts.Sim.Tests/TestWorld.cs`): flat / height-function / skirmish worlds, water and cliff
+stamps, armies by faction, spawns by `faction:role` spec (roles, never ids), `Run` / `RunTo` / `RunUntil`, event
+asserts through the coverage counters, `ClearProps`, the save round trip any test can end with (`AssertSaveRoundTrip`,
+`ContinueBoth`); `TestUtil`, `EconomyTestUtil`, `PathTestUtil`, `PersistenceTestUtil` forward to it. 20 tests
+rewritten on it with the same assertions (19 files 3959 → 3843 lines; none removed or renamed). AI checks over seeds
+1-8: `AiSeedMatrixTests` (`[SoakFact]`, `Category=soak`, skipped unless `RTS_SOAK=1`) in a new nightly line `ai seeds`
+(about 2 min); `AiReachesTech2OnFixedSeed` keeps its name as a smoke test (T2 mex both armies by minute 14, land T2 one
+army by 18; "both by 22" moved to `AiReachesTech2OverSeeds`). No absolute wall-clock assert left: replay seeks and map
+generation are ratios against a baseline of the same run, and a seek also re-simulates fewer than 200 ticks. `merge`
+and `nightly` print the 20 slowest sim tests after the summary; the 4 sim shards are weighted by the last run's
+seconds per class (`ReplayTests` is a shard alone). Scenario `expect ... dead X` needs X to have existed
+(`emp_stun.txt` had never checked its line: now `count army2 cybran:artillery_t1 < 4`).
+
+**Numbers.** Thresholds (measured on main's sim): tech 2 by minute 22 9/16 armies (needs 6), combat by 8 6/8 games
+(4), plains stays dry 8/8 (8), island navy by 6 9/16 armies (6), island drops by 9 8/8 (6). Seek ratio (seek / restore
++ stepping, same run) alone 1.18 / 1.11 / 1.31, under `check.py merge` 1.26 / 1.36 / 1.08 (the 40-minute seek 422 ms,
+which the old 300 ms limit failed): limit 2.5; a seek from the start costs about 60 × the baseline. Map generation
+against a 256 map: 1024 5.9-13.5 (limit 32), 2048 42.8 (110). `check.py merge` 4:05 / sim 3:54 on main, quiet; 5:16 /
+5:06 with A5 benchmarking beside; 4:58 / 4:26 with the weighted shards under similar load. Tests 837 → 841 sim (+3 soak
+skipped outside nightly), 594 client, 51 net; reference values unchanged.
+
+**Follow-ups.** `ReplayTests.BackwardSeeksOnAFortyMinuteReplayAreInstant` takes 99 s quiet, 190 s loaded: split the
+class or shorten the 40-minute recording to bring sim tests under 4 min; a `ScenarioTests` unit test that `dead X`
+fails when X was never spawned. The `perf (A5)` line stays a placeholder here (A5's branch replaces it).
+
+**Design errors found** (LESSONS 2026-11-30). (1) `expect dead X` counted an absence as a death before the spawn job
+placed X (A2's runner; fixed 8381e49; it hid `emp_stun`). (2) The sim shards were weighted by a source count (30 per
+slow test) while one test takes 100-190 s, so one shard ran about 5 min (A4's `check.py`; fixed 15e7503).
+
+**Handoff review.** Every note was accurate and nothing was redone. Agents 1 and 2 believed an agent starts at about
+105k; the transcripts say 43-57k at the first call, the rest is the reading phase. One gap: a detailed console logger
+hides the test summary `check.py` reads, so the first `nightly` failed the new `ai seeds` line on parsing (fixed: counts
+from the trx; the line passed alone in 2:07).
+
+**Merge gate on main** (0f1cc07, `check.py merge`): 14 pass, 0 fail in 5:17 (841 sim, 594 client, 51 net; reference match "after 17:14" 41B477ED7B90694F, bench C10EAB4A3178289A, soak 69 coverage keys, replays, mp save, scenario all, coverage gate 69 keys, arch). Sim tests took 5:06 because main had no `.claude/test-runs/sim-durations.json` yet (local, not in git), so the shards fell back to the source count: one shard 5:04, the others 1:58-2:39. Rerun with the weights the first run wrote (`--only "sim tests"`): 3:01, the `ReplayTests` shard alone 3:00 (8 tests), the others 2:19-2:29: the 40-minute seek test now bounds the suite (follow-up above). A fresh checkout pays the slow first run once.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
