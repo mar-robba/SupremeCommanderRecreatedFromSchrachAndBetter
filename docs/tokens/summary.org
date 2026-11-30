@@ -3,19 +3,19 @@
 #+STARTUP: showall
 
 Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funziona: [[file:README.org][README.org]].
-Dati fino al 2026-11-30 01:37 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
+Dati fino al 2026-11-30 01:39 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-2.896,4 milioni di token, 1.521,0 $, 89 sessioni e 297 agenti.
-Output: 298 righe esatte, 0 calibrate sul contatore di Claude Code, 126 stimate (testo visibile / 4 × 3,46).
+2.899,3 milioni di token, 1.522,0 $, 89 sessioni e 297 agenti.
+Output: 298 righe esatte, 0 calibrate sul contatore di Claude Code, 126 stimate (testo visibile / 4 × 3,45).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
-| Gameplay SupCom        | 121    | 848,0     | 5.723      | 433,6 | 28,5    | 2026-11-30      |
-| Coordinamento          | 7      | 587,8     | 3.789      | 382,0 | 25,1    | 2026-11-30      |
+| Gameplay SupCom        | 121    | 849,6     | 5.731      | 434,1 | 28,5    | 2026-11-30      |
+| Coordinamento          | 7      | 589,2     | 3.795      | 382,5 | 25,1    | 2026-11-30      |
 | Esperienza client      | 75     | 652,0     | 4.463      | 296,6 | 19,5    | 2026-11-30      |
-| Infrastruttura tecnica | 65     | 456,0     | 3.424      | 215,3 | 14,2    | 2026-11-30      |
+| Infrastruttura tecnica | 65     | 456,0     | 3.424      | 215,3 | 14,1    | 2026-11-30      |
 | Avversario IA          | 25     | 260,8     | 1.402      | 118,3 | 7,8     | 2026-10-24      |
 | Documentazione         | 4      | 91,7      | 995        | 75,2  | 4,9     | 2026-11-30      |
 
@@ -44,7 +44,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 12    | 4      | 20     | 1.053    | 109,9     | 104                | 0,058        | 60,6  | 4,0     | 6.710    | 9,0            | 157                   | 2026-11-17      |
 | Onda 13    | 8      | 25     | 1.728    | 177,5     | 103                | 0,045        | 78,3  | 5,1     | 10.520   | 7,4            | 164                   | 2026-11-18      |
 | Onda 14    | 7      | 23     | 1.632    | 178,4     | 109                | 0,046        | 75,7  | 5,0     | 6.484    | 11,7           | 252                   | 2026-11-28      |
-| Onda 15    | 8      | 23     | 1.853    | 217,7     | 117                | 0,052        | 96,5  | 6,3     | in corso | —              | —                     | 2026-11-30      |
+| Onda 15    | 8      | 23     | 1.869    | 220,6     | 118                | 0,052        | 97,5  | 6,4     | in corso | —              | —                     | 2026-11-30      |
 | Fuori onda | —      | 13     | 4.930    | 756,0     | 153                | 0,098        | 482,9 | 31,7    | —        | —              | —                     | 2026-11-30      |
 
 * Per scopo
@@ -60,7 +60,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Unità FA: stazioni e Novax (12b-2)                                                            | 9      | 52,1      | 427        | 31,3 | 2,1     | 12   | 2.742 | 11,4           | 2026-11-17      |
 | Documentazione e analisi costi                                                                | 4      | 41,6      | 484        | 30,7 | 2,0     | —    | —     | —              | 2026-11-18      |
 | IA schermaglie (3d-4d)                                                                        | 5      | 64,7      | 314        | 29,6 | 1,9     | 4    | 1.975 | 15,0           | 2026-10-14      |
-| Coordinamento wave 15                                                                         | 0      | 51,4      | 264        | 25,6 | 1,7     | 15   | —     | —              | 2026-11-30      |
+| Coordinamento wave 15                                                                         | 0      | 52,7      | 269        | 26,1 | 1,7     | 15   | —     | —              | 2026-11-30      |
 | Orchestrazione onda 12: ripresa (12b-2) stazioni di ingegneria + Novax                        | 0      | 18,1      | 160        | 25,2 | 1,7     | —    | —     | —              | 2026-11-16      |
 | Mappe, menu, flusso (onda 2)                                                                  | 3      | 64,8      | 259        | 25,1 | 1,7     | 2    | 3.807 | 6,6            | 2026-10-11      |
 | Stesura della nuova roadmap (dopo l'ondata 12): piano per avvicinarsi a Supreme Commander     | 0      | 15,2      | 198        | 24,8 | 1,6     | —    | —     | —              | 2026-11-16      |
@@ -107,8 +107,8 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Orchestrazione onda 11                                                                        | 0      | 17,6      | 82         | 10,2 | 0,7     | —    | —     | —              | 2026-11-14      |
 | Orchestrazione: ripresa di 7b e 8a                                                            | 0      | 7,9       | 77         | 10,2 | 0,7     | —    | —     | —              | 2026-11-11      |
 | Grafica client (onda 1)                                                                       | 1      | 20,7      | 170        | 10,1 | 0,7     | 1    | 3.361 | 3,0            | 2026-10-10      |
-| Audio e rifinitura (onda 2)                                                                   | 2      | 20,6      | 115        | 9,9  | 0,7     | 2    | 2.622 | 3,8            | 2026-10-11      |
-| Orchestrazione wave 5 (ripresa 23/10)                                                         | 0      | 24,6      | 96         | 9,9  | 0,7     | —    | —     | —              | 2026-10-23      |
+| Audio e rifinitura (onda 2)                                                                   | 2      | 20,6      | 115        | 9,9  | 0,6     | 2    | 2.622 | 3,8            | 2026-10-11      |
+| Orchestrazione wave 5 (ripresa 23/10)                                                         | 0      | 24,6      | 96         | 9,9  | 0,6     | —    | —     | —              | 2026-10-23      |
 | Orchestrazione wave 5k/6a                                                                     | 0      | 22,1      | 89         | 9,8  | 0,6     | —    | —     | —              | 2026-10-24      |
 | Identità sonora e test audio (I9)                                                             | 3      | 20,8      | 172        | 9,8  | 0,6     | 15   | 2.265 | 4,3            | 2026-11-29      |
 | Orchestrazione wave 7b/8a (ripresa 10/11)                                                     | 0      | 4,4       | 56         | 9,1  | 0,6     | —    | —     | —              | 2026-11-10      |
@@ -151,10 +151,10 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Coordinamento wave 14-15 (M1, V5)                                                             | 0      | 10,5      | 40         | 4,1  | 0,3     | —    | —     | —              | 2026-11-28      |
 | Annunciatore vocale (11b-1)                                                                   | 1      | 9,9       | 69         | 4,1  | 0,3     | 11   | 992   | 4,1            | 2026-11-13      |
 | Scheda di riferimento FAF (U2)                                                                | 2      | 8,1       | 73         | 4,1  | 0,3     | 13   | 657   | 6,2            | 2026-11-17      |
+| Fedeltà A: strutture (U3)                                                                     | 1      | 9,2       | 52         | 3,6  | 0,2     | 15   | —     | —              | 2026-11-30      |
 | Valutazione skill di risparmio token (ponytail e simili)                                      | 0      | 2,0       | 30         | 3,4  | 0,2     | —    | —     | —              | 2026-11-15      |
 | Ricerca: codice IA C++ di BAR (sottomoduli Recoil) scaricato e indicizzato                    | 0      | 7,2       | 44         | 3,3  | 0,2     | —    | —     | —              | 2026-11-15      |
 | Coordinamento onda 13 (merge A4, A2 agente 4)                                                 | 0      | 5,2       | 28         | 3,2  | 0,2     | —    | —     | —              | 2026-11-18      |
-| Fedeltà A: strutture (U3)                                                                     | 1      | 7,6       | 44         | 3,1  | 0,2     | 15   | —     | —              | 2026-11-30      |
 | Pianificazione wave 6                                                                         | 1      | 4,9       | 57         | 2,7  | 0,2     | —    | —     | —              | 2026-10-23      |
 | Orchestrazione wave 5 (ripresa l Cybran + k IA)                                               | 0      | 5,5       | 30         | 2,6  | 0,2     | —    | —     | —              | 2026-10-22      |
 | Ricerca web: paper, documenti, programmi e skill utili al progetto; riferimento sorgente BAR  | 0      | 5,4       | 59         | 2,2  | 0,1     | —    | —     | —              | 2026-11-15      |
@@ -201,14 +201,14 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-11-25 | 107,7     | 47,4  | 10     |
 | 2026-11-28 | 175,2     | 70,0  | 15     |
 | 2026-11-29 | 142,4     | 64,1  | 14     |
-| 2026-11-30 | 33,5      | 15,4  | 4      |
+| 2026-11-30 | 36,5      | 16,4  | 4      |
 
 * Ultime attività
 | Fine (UTC)       | Tipo     | Scopo                                      | Descrizione                                        | Token (M) | $    | Output |
 |------------------+----------+--------------------------------------------+----------------------------------------------------+-----------+------+--------|
-| 2026-11-30 01:37 | agente   | Fedeltà A: strutture (U3)                  | [Fedeltà A: strutture (U3)] agent 1                | 7,6       | 3.12 | esatto |
+| 2026-11-30 01:39 | sessione | Coordinamento wave 15                      | continua                                           | 10,9      | 4.66 | esatto |
+| 2026-11-30 01:39 | agente   | Fedeltà A: strutture (U3)                  | [Fedeltà A: strutture (U3)] agent 1                | 9,2       | 3.64 | esatto |
 | 2026-11-30 01:37 | ripresa  | Direzione artistica, primo passaggio (V13) | [Direzione artistica, primo passaggio (V13)] agent | 6,7       | 2.80 | esatto |
-| 2026-11-30 01:32 | sessione | Coordinamento wave 15                      | continua                                           | 9,6       | 4.19 | esatto |
 | 2026-11-30 01:29 | sessione | Domanda: LESSONS vs HISTORY                | qul è la differenza di lezioni e hystory ? ha sens | 0,7       | 0.63 | esatto |
 | 2026-11-30 01:25 | agente   | Direzione artistica, primo passaggio (V13) | [Direzione artistica, primo passaggio (V13)] agent | 7,5       | 3.01 | esatto |
 | 2026-11-30 01:21 | ripresa  | Dati di navigazione per mappe grandi (E2)  | [Dati di navigazione per mappe grandi (E2)] agent  | 1,1       | 0.35 | esatto |
