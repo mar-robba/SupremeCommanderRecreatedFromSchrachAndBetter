@@ -56,6 +56,26 @@ per pulse) × ProjectilesPerShot × RateOfFire over the weapons with damage. FAF
 A failure that is a known outlier is a row of "Exceptions"; a listed row that no longer fails makes the test red too,
 so the list only shrinks (U3 / U4).
 
+## Structures at FAF 3810 (U3, 2026-11-30)
+Every UEF and Cybran structure takes the FAF row of its `SupComId` (cost, build time, health, vision, ranges, DPS
+through the weapon fields, shield dome health / size / regen / upkeep, radar / sonar / omni radii and upkeep, stealth
+fields, storages, fabricator upkeep and output, factory build rates, upgrade steps = the next tier's cost) and its
+SupCom name in `Name` (ids stay). `fidelity.py` medians over all 180 units, before → after: mass 22.2 → 0.0 %, energy
+33.0 → 0.0, build time 25.0 → 0.0, health 26.5 → 0.0, max range 12.0 → 7.7, DPS 45.5 → 35.0, vision 12.5 → 0.0,
+radar 9.1 → 6.2, omni 33.9 → 21.4, shield HP 38.8 → 0.0 (the rest is mobile units: U4); every structure class has a median
+drift of 0 % on mass and health. Where the data cannot copy FAF:
+- **Ballistic muzzle velocity × √2**: our gravity is 9.8, SupCom's 4.9, so the Duke / Disruptor (70 → 106) and the
+  Mavor (125 → 226) fire at FAF velocity × √2, else the FAF ranges are out of ballistic reach.
+- **Stockpiled weapons**: the DPS column of nuke silos and TMLs is not comparable (ours = damage × our `RateOfFire`,
+  FAF's = its fire cycle; both are bounded by the silo's missile build time). Damage, reach and missile costs follow FAF.
+- **T3 sonars** are mobile naval units in FAF (UEF with a torpedo and a jammer); here they stay structures with the
+  FAF intel numbers (U4 decides).
+- **Upgrade rates of radar and mass extractors** are code (`SelfRate` = 10 × tech, economy.md) against FAF's
+  BuildRate 13 / 20: those upgrades take about 30 % longer. Factories upgrade with their own FAF `BuildRate`.
+- **Novax Center** BuildRate 30 (FAF 300): its satellite builds 10 × slower than in FAF (U4, with the satellite).
+- Not added: FAF's UEF T2 → T3 shield upgrade (an `UpgradesTo` chain). The nuke missile costs 12000 M / 1.5M E (about
+  3 × the old price): the skirmish AI may build fewer nukes (track A).
+
 ## Exceptions
 Where our numbers do not follow FAF 3810 and the checks know it. "U3 / U4 will fix" = an outlier of today's data
 (first run, 2026-11-17), to be moved to the FAF numbers; any other reason = a choice we keep.
@@ -85,4 +105,4 @@ Where our numbers do not follow FAF 3810 and the checks know it. "U3 / U4 will f
 | `uef_t3_strategic_bomber` | band | mass/strength 0.83 (x0.64 of air_ground T3 1.30) | 1.37 | U3 / U4 will fix |
 | `uef_x_atlantis` | band | mass/strength 6.55 (x1.52 of experimental T4 4.32) | 1.96 | U3 / U4 will fix |
 | `uef_x_fatboy` | band | mass/strength 9.08 (x2.10 of experimental T4 4.32) | 6.95 | U3 / U4 will fix |
-| `uef_x_mavor` | band | mass/strength 25.00 (x5.78 of experimental T4 4.32) | 56.19 | U3 / U4 will fix |
+| `uef_x_mavor` | band | mass/strength 56.19 (x13.0 of experimental T4 4.32) | 56.19 | FAF numbers since U3: a strategic artillery structure in the experimental class, whose worth is its 4000 reach, not HP × DPS |
