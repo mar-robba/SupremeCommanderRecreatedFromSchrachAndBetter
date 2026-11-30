@@ -75,6 +75,8 @@ public sealed partial class ClientOptions
                     break;
                 case "--screenshot": o.ScreenshotPath = Path.GetFullPath(Next()); break;
                 case "--frames": o.Frames = int.Parse(Next()); break;
+                case "--shot-views": o.ShotViews = Next(); break; // (V13) child of --shotlist (ShotCapture.cs)
+                case "--shot-tick": o.ShotTick = int.Parse(Next()); break;
                 case "--camera":
                     var c = Next().Split(',').Select(float.Parse).ToArray();
                     o.CameraXZD = new Vector3(c[0], c[1], c[2]);
@@ -151,6 +153,7 @@ public sealed partial class ClientOptions
         }
         o.StartScreen = screen ?? (gameArg ? StartScreen.Game : StartScreen.MainMenu);
         ApplySceneDefaults(o); // ClientOptions.Scenes.cs
+        if (o.ShotViews != null) o.Frames = 20000; // (V13) the capture ends the run (ShotCapture.Finished)
         return o;
     }
 }

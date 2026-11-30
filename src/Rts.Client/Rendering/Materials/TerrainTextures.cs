@@ -54,7 +54,7 @@ public static class TerrainTextures
 
     /// <summary>One texel of a pattern at (u, v) in [0, 1) of the tile: height 0..1, brightness factor, warm/cool
     /// tint −1..1, roughness 0..1. Periodic in u and v.</summary>
-    public static (float H, float Bright, float Tint, float Rough) Sample(StrataKind k, float u, float v, uint s)
+    public static (float H, float Bright, float Tint, float Rough) Sample(StrataKind k, float u, float v, uint s, CrackLook? crackLook = null)
     {
         switch (k)
         {
@@ -99,10 +99,12 @@ public static class TerrainTextures
             }
             case StrataKind.Cracked:
             {
-                var w = Worley(u, v, 7, s);
-                float crack = 1f - SmoothStep(0.0f, 0.09f, w.F2 - w.F1);
-                float h = 0.72f - crack * 0.6f + Fbm(u, v, 16, 3, s + 1) * 0.22f;
-                return (Math.Clamp(h, 0f, 1f), 0.95f - 0.42f * crack + 0.1f * w.Id, w.Id * 2f - 1f, 0.9f);
+                var c = crackLook ?? CrackLook.Default; // (V13) per-biome look, TerrainStrataRules.Crack
+                var w = Worley(u, v, c.Cells, s);
+                float cr = 1f - SmoothStep(0.0f, c.Width, w.F2 - w.F1);
+                float h = 0.72f - cr * c.Depth + Fbm(u, v, 16, 3, s + 1) * 0.22f;
+                return (Math.Clamp(h, 0f, 1f), 0.95f - c.Contrast * cr + c.CellBright * (w.Id - 0.5f) + 0.05f,
+                    (w.Id * 2f - 1f) * c.CellTint, 0.9f);
             }
             case StrataKind.Mud:
             {
@@ -152,7 +154,7 @@ public static class TerrainTextures
             var tint = new Vector3(0.07f, 0.03f, -0.06f);
             for (int x = 0; x < size; x++)
             {
-                var t = Sample(k, (x + 0.5f) / size, (y + 0.5f) / size, seed);
+                var t = Sample(k, (x + 0.5f) / size, (y + 0.5f) / size, seed, TerrainStrataRules.Crack(biome));
                 var rgb = Vector3.Clamp(c * t.Bright * (Vector3.One + tint * t.Tint), Vector3.Zero, Vector3.One);
                 int i = l * n + y * size + x;
                 heights[i] = Math.Clamp(t.H, 0f, 1f);

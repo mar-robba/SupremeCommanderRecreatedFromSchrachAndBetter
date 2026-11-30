@@ -25,7 +25,7 @@ src/Rts.Client/Rendering/Materials/SkyLight.cs: SkyParams, SkyLight -- (V3) The 
 src/Rts.Client/Rendering/Materials/SkyLightGpu.cs: SkyLightGpu -- (V3) GL side of SkyLight:
 src/Rts.Client/Rendering/Materials/TerrainNoise.cs: TerrainNoise -- (V2) Periodic noise for the generated terrain strata textures (pure, no raylib, deterministic for a seed):
 src/Rts.Client/Rendering/Materials/TerrainStrataGpu.cs: TerrainStrataGpu -- (V2) The generated strata of TerrainTextures on the GPU:
-src/Rts.Client/Rendering/Materials/TerrainStrataRules.cs: TerrainStrataRules -- (V2) Where each stratum lies and how two strata meet (pure, no raylib;
+src/Rts.Client/Rendering/Materials/TerrainStrataRules.cs: TerrainStrataRules, CrackLook -- (V2) Where each stratum lies and how two strata meet (pure, no raylib;
 src/Rts.Client/Rendering/Materials/TerrainTextures.cs: StrataKind{Grass Snow Ash Sand Gravel Dirt Cracked Mud RockLayered RockRough}, StrataSet, TerrainTextures -- (V2) Surface pattern of one terrain stratum (what the generator draws;
 src/Rts.Client/Rendering/Materials/UnitAo.cs: UnitAo -- (V3) Baked ambient occlusion of a unit mesh, pure (no GL):
 src/Rts.Client/Rendering/Materials/UnitMaterials.cs: MaterialStyle{Uef Cybran}, MaterialKind{Metal DarkMetal Team Glow Glass Tread}, Facing{Top Side Bottom}, AutoSkin, UnitMaterials -- (V3) Look family of a unit model:

@@ -149,4 +149,23 @@ public class TerrainStrataTests
         var mean = sum / (fw * fh);
         Assert.True(mean.Y > mean.X && mean.Y > mean.Z, $"far meadow colour {mean} is green");
     }
+
+    /// <summary>(V13) The desert's cracked mud: smaller cells and softer contrast than lava (which keeps the pre-V13
+    /// look); the pattern stays periodic.</summary>
+    [Fact]
+    public void DesertCracksAreSmallerAndSofterThanLava()
+    {
+        var d = TerrainStrataRules.Crack(Rts.Sim.Map.Biome.Desert);
+        var l = TerrainStrataRules.Crack(Rts.Sim.Map.Biome.Lava);
+        Assert.Equal(CrackLook.Default, l);
+        Assert.True(d.Cells >= 12 && d.Contrast <= 0.25f && d.CellBright < l.CellBright && d.CellTint < l.CellTint);
+        float lo = 9, hi = -9;
+        for (int i = 0; i < 64; i++)
+        {
+            var t = TerrainTextures.Sample(StrataKind.Cracked, i / 64f, 0.37f, 5, d);
+            lo = MathF.Min(lo, t.Bright); hi = MathF.Max(hi, t.Bright);
+        }
+        Assert.True(hi - lo < 0.32f, $"desert crack brightness range {hi - lo}");
+        Assert.Equal(TerrainTextures.Sample(StrataKind.Cracked, 0f, 0.37f, 5, d).H, TerrainTextures.Sample(StrataKind.Cracked, 1f, 0.37f, 5, d).H, 3);
+    }
 }

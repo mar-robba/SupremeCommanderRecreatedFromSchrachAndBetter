@@ -108,6 +108,10 @@ public sealed class FrameProfiler
     /// <summary>Average ms per stage over the whole run (largest first) and allocations per frame.</summary>
     public string Summary() => Format(_sum, Measured, _allocSum, withMax: true) + FormatGpu(_gpuSum, _gpuFrames);
 
+    /// <summary>(V13) Mean GPU ms per frame of the current window (since the last <see cref="TakeWindow"/>); -1 = no
+    /// GPU timer or no frame measured yet.</summary>
+    public double GpuWindowMs => _gpu == null || !_gpu.Ok || _gpuWindowFrames == 0 ? -1 : _gpuWindow.Sum() / _gpuWindowFrames;
+
     /// <summary>Averages since the previous call (for --perf-log), then resets the window.</summary>
     public string TakeWindow()
     {

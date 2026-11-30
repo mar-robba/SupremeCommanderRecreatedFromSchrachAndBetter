@@ -41,6 +41,7 @@ if (AppIcon.TryExport(args)) return;
 if (Rts.Client.Audio.VoiceTest.TryRun(args, out int voiceExit)) { Environment.ExitCode = voiceExit; return; }
 if (Rts.Client.Audio.AudioDump.TryRun(args, out int dumpExit)) { Environment.ExitCode = dumpExit; return; }
 if (Rts.Client.CrossOsVerify.TryRun(args, out int verifyExit)) { Environment.ExitCode = verifyExit; return; }
+if (Rts.Client.ShotList.TryRun(args, out int shotExit)) { Environment.ExitCode = shotExit; return; } // (V13)
 CrashLog.Install(interactive: !args.Contains("--screenshot"));
 try
 {

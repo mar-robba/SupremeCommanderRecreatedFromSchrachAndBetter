@@ -94,7 +94,7 @@ public static partial class GameApp
             if (app.Current is not (InGameScreen or NetInGameScreen)) audio.MenuUpdate(dt); // in game GameAudio drives the device
 
             frame++;
-            if (opt.ScreenshotPath != null && frame >= opt.Frames)
+            if (opt.ScreenshotPath != null && (frame >= opt.Frames || ShotCapture.Finished)) // (V13) shot list child ends itself
             {
                 var img = Raylib.LoadImageFromScreen();
                 Raylib.ExportImage(img, opt.ScreenshotPath);

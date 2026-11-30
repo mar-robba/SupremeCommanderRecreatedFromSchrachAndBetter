@@ -89,6 +89,46 @@ public static class UnitMaterials
         };
     }
 
+    /// <summary>(V13) Luminance at or above which a UEF metal tone is a white panel (HullLight 151 and up; the hull
+    /// grey 121 and the darker tones stay navy-grey). The blend runs over <see cref="UefPanelBlend"/>.</summary>
+    public const float UefPanelLum = 142f, UefPanelBlend = 14f;
+
+    /// <summary>
+    /// (V13) The faction palette rule (art direction, rendering.md "Art direction"): the rgb of one vertex colour of a
+    /// model of style <paramref name="s"/>, applied to every face of the materials-on path (<see cref="MeshBuilder.BakeAo"/>
+    /// time, once per builder), so Low keeps today's colours. By luminance L of the source tone, its chroma partly kept:
+    /// UEF metal = navy-grey (L × (0.80, 0.90, 1.16)) and, from <see cref="UefPanelLum"/>, white panels (1.3 L, cool);
+    /// Cybran metal = gunmetal (L × (0.94, 0.99, 1.07), the violet cast reduced); Cybran glow = the red emissive
+    /// family at the glow's own brightness; UEF glows, team faces (the army colour, masked by the alpha tag), glass
+    /// and treads are kept. The alpha tag never changes.
+    /// </summary>
+    public static (byte R, byte G, byte B) Tone(MaterialStyle s, byte r, byte g, byte b, byte a)
+    {
+        var k = KindOf(r, g, b, a);
+        var c = new Vector3(r, g, b);
+        float lum = 0.3f * r + 0.59f * g + 0.11f * b;
+        var chroma = c - new Vector3(lum);
+        Vector3 o;
+        if (s == MaterialStyle.Uef)
+        {
+            if (k is not (MaterialKind.Metal or MaterialKind.DarkMetal)) return (r, g, b);
+            var navy = lum * new Vector3(0.80f, 0.90f, 1.16f) + 0.5f * chroma;
+            var white = MathF.Min(1.3f * lum, 236f) * new Vector3(0.98f, 1.0f, 1.03f) + 0.3f * chroma;
+            float w = k == MaterialKind.Metal ? Math.Clamp((lum - UefPanelLum) / UefPanelBlend + 0.5f, 0f, 1f) : 0f;
+            o = Vector3.Lerp(navy, white, w);
+        }
+        else if (k is MaterialKind.Metal or MaterialKind.DarkMetal)
+            o = lum * new Vector3(0.94f, 0.99f, 1.07f) + 0.35f * chroma;
+        else if (k == MaterialKind.Glow)
+        {
+            float v = MathF.Max(r, MathF.Max(g, b));
+            o = Vector3.Lerp(c, v * new Vector3(1f, 0.16f, 0.11f), 0.85f);
+        }
+        else return (r, g, b);
+        o = Vector3.Clamp(o, Vector3.Zero, new Vector3(255f));
+        return ((byte)MathF.Round(o.X), (byte)MathF.Round(o.Y), (byte)MathF.Round(o.Z));
+    }
+
     /// <summary>Roughness and metalness of a surface class (the GGX lobe; bare steel where paint wears off is
     /// metal 1 in the shader). UEF hulls are painted (low metal), Cybran gunmetal is bare (high metal).</summary>
     public static (float Rough, float Metal) Surface(int cls)

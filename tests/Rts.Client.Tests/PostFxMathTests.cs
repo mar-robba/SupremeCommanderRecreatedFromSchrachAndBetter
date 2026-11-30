@@ -1,3 +1,4 @@
+using System.Numerics;
 using Rts.Client.Rendering;
 using Rts.Sim.Map;
 using Xunit;
@@ -54,6 +55,26 @@ public class PostFxMathTests
             Assert.Equal(gr * 17, lut[k++]);
             Assert.Equal(b * 17, lut[k++]);
         }
+    }
+
+    [Fact]
+    public void BiomeGradesFollowTheArtDirection()
+    {
+        // (V13) rendering.md "Art direction": every biome stays near neutral; the desert is the least saturated (it
+        // read as orange), the snow of the tundra is exposed down (it washed units out), the dark lava is exposed up.
+        static float Lum(Vector3 c) => Vector3.Dot(c, new Vector3(0.2126f, 0.7152f, 0.0722f));
+        foreach (var b in Enum.GetValues<Biome>())
+        {
+            var g = PostFxMath.GradeFor(b);
+            Assert.InRange(g.Exposure, 0.85f, 1.2f);
+            Assert.InRange(g.Saturation, 0.75f, 1.1f);
+            Assert.True(g.Saturation >= PostFxMath.GradeFor(Biome.Desert).Saturation, $"{b}");
+        }
+        Assert.True(PostFxMath.GradeFor(Biome.Tundra).Exposure < 0.9f);
+        Assert.True(PostFxMath.GradeFor(Biome.Lava).Exposure > 1.1f);
+        // A bright snow texel stays well under white after the tundra exposure and grade.
+        var t = PostFxMath.GradeFor(Biome.Tundra);
+        Assert.True(Lum(PostFxMath.ApplyGrade(new Vector3(0.9f, 0.92f, 0.95f) * t.Exposure, t)) < 0.82f);
     }
 
     [Fact]
