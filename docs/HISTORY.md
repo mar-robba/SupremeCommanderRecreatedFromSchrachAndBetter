@@ -2962,6 +2962,48 @@ gate agreed with agent 4's numbers. One gap at agent 1: the prompt must be paste
 
 **Merge gate on main** (c6a5c96, `check.py merge`, beside V13 agent 1): 14 pass, 0 fail in 4:02 (837 sim, 586 client, 51 net; reference match, bench hash, soak, replays, mp save, scenario all, coverage gate 70 keys, arch check / review); screenshot `merge-e2-2048.png` (the demo on a 2048 map: setup build, units moving, sim 3.1 ms) looked at. Report copy `.claude/prompts/15-E2-report.md`.
 
+### (V13) Art direction, first pass — report (merged 2026-11-30, 41bb80f)
+Three agent runs in one worktree, 572 lines added in src / tests / tools / data, beside U3, Opus 5.5 xhigh, cap 200k
+(CHECKPOINT 165k): agent 1 the baseline, the shot-list file, the parser, the sheet layout and the per-shot capture in a
+child client (CHECKPOINT at about 155k; its reading phase cost 114k); agent 2 the `--shotlist` driver, the final shot
+list, the faction palette rule and the desert crack rule (about 155k); agent 3 the biome presets, the docs, the merge
+gate and the report (about 164k). Sessions 2cb4ee13, fdf56e82. Cost 10.9 $ (19.1 $ / 1000 lines). Report copy `.claude/prompts/15-V13-report.md`.
+
+**Works.** `--shotlist [FILE] [--shot-size WxH] [--out DIR] [--only a,b] [--tile W]` renders `data/visual/shotlist.txt`
+(10 scenes × close / mid / far at fixed seeds, ticks and cameras: the same demo battle, seed 42 tick 500, on the five
+biomes; the Cybran land line-up, a naval fight, the experimentals, a burning base, a strategic nuke; all `--nofog`)
+into `OUT/sheet.png` (label per shot: name, zoom, GPU ms) and `OUT/shots.txt` (GPU stages); one child client per
+scene (`ShotList.Run.cs`), the child freezes the sim at the tick and measures 30 frames per view (`ShotCapture`); 30
+shots in about 2 minutes. Faction palettes as one rule, `UnitMaterials.Tone`, baked into the vertex colours on the
+materials-on path (Low unchanged): UEF navy-grey hulls with white panels, Cybran gunmetal with red glows; team colour
+still only on the masked faces. Biome presets (`PostFxMath.GradeFor`, frame pipeline on; `BiomePalettes`, every
+preset): desert saturation 0.80 and a less orange sun, tundra exposure 0.87 + mid gamma 0.96, lava exposure 1.14 and
+a lighter shade, tropical saturation 0.95; sun elevations stay V2's. Desert cracked mud `TerrainStrataRules.Crack`
+(`CrackLook`: 16 cells per tile, thin soft cracks, little per-cell variation; every other biome keeps the old look).
+Docs: rendering.md "Art direction", client.md "Shot list", CLAUDE.md line, DEV_GUIDE reference row. Tests 594 client
+(+8: ShotListTests 5, the palette rule, the desert crack, `BiomeGradesFollowTheArtDirection`).
+
+**Numbers** (1920×1080, main vs branch, two pairs back to back): demo GPU total 3.00-3.01 → 3.01-3.03 ms,
+`--scene naval` 6.54 / 6.55 → 6.66 / 6.57 ms; densest shot `naval_fight` close 8.92 ms (budget 13 ms); no render
+pass added. Reference values unchanged (AI match "after 19:05" 174D7B99374A87B7, bench C10EAB4A3178289A).
+
+**For the owner to judge on the sheet** (track V section 6): the desert tan rather than orange, and whether its
+reddish cracked patches still look like brick close up; the tundra still bluish-white; the lava bright enough; UEF
+navy against Cybran gunmetal in the naval row; the tropical green. Sheet: `screenshots/shotlist/sheet.png` of the V13
+worktree, copied to `screenshots/v13_sheet.png` in the main checkout (not in git).
+
+**Follow-ups by family** (next V13 pass): the desert dirt stratum still reads as terracotta patches (its palette
+colour); the tundra sky ambient is still blue; the sun and ambient changes also reach Low (a few percent of the light
+colour, no cost); no air battle in the shot list (one line in the file).
+
+**Design errors found** (LESSONS 2026-11-30): the cracked stratum had one look for every biome, so desert and lava
+shared cell size and contrast; the per-biome `CrackLook` rule fixed it (7449f34).
+
+**Handoff review.** Agent 3 read only the note, the rules file and the code ranges it named; the note's judgement of
+the earlier sheet (tundra washed out, desert over-saturated) held up. Nothing redone.
+
+**Merge gate on main** (41bb80f, `check.py merge`, beside U3 agent 3): 13 pass, 1 fail in 8:30 under U3 agent 3's load (load average 22): the wall-clock `BackwardSeeksOnAFortyMinuteReplayAreInstant` (sim 837, client 594, net 51; reference match "after 19:05" 174D7B99374A87B7, bench C10EAB4A3178289A, soak, replays, mp save, scenario all, coverage gate 70 keys, arch check / review green). Alone: 302 ms with the load still high, then 300 ms at load 7 (the limit is <= 300 ms): green, but at the edge on a quiet machine too, a follow-up for A7 (suite hygiene). V13 changes no sim file. Sheet `screenshots/v13_sheet.png` looked at: 30 shots, desert tan, tundra no longer washed out; the `burning_base` mid and far shots show smoke over open ground, not the base (the camera points, a line of the shot list), and `experimentals` far is mostly empty ground: for the next V13 pass.
+
 ## Owner sessions (outside the plan)
 
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as

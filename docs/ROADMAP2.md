@@ -133,7 +133,7 @@ The owner sees: textured ground and hulls; bases that blow up in chains.
 | V5 Parts and animation ✅ 2026-11-28 (4102244) | M | C | Bots and experimentals walk, barrels elevate and recoil, treads roll, rotors spin, factory arms build | V3 |
 | I9 Sound identity, audio tests ✅ 2026-11-29 (37ab118) | M | C | Every synthesized sound measured by tests (level, spectrum, length), `--audio-dump`; UEF and Cybran sound different; engines; unit responses | — |
 
-Also here: the **first pass of V13** (the fixed shot list and the palettes), as the closing piece of V5's agent or a
+Also here: the **first pass of V13** (the fixed shot list and the palettes) ✅ 2026-11-30 (41bb80f), as the closing piece of V5's agent or a
 short agent of its own; from this wave on every wave ends with the contact sheet.
 Pairs: M4 ∥ V5, M2 ∥ E2, U3 ∥ I9, A7 ∥ A5. Never together: M4 and U3 (weapon blueprints); V5 fixes the part names
 that U1 uses.
