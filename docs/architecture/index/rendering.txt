@@ -3,6 +3,7 @@
 # of its doc comment.
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
+src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):
 src/Rts.Client/Rendering/DeathAnim.cs: DeathKind{None AirCrash ShipSink Collapse BigFall CommanderFall}, DeathStart, DeathPose, DeathPlan, DeathAnim -- Death sequence of a unit that left the snapshot (DeathAnimator).
 src/Rts.Client/Rendering/DeathAnimator.Fx.cs: DeathAnimator -- (9b) Particles and sound cues of the death sequences:
 src/Rts.Client/Rendering/DeathAnimator.WarpIn.cs: DeathAnimator -- (9b) ACU warp-in at the start of a game:
@@ -23,6 +24,8 @@ src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_q
 src/Rts.Client/Rendering/IconAtlas.cs: IconAtlas -- Procedural strategic-icon atlas rasterized on the CPU from signed distance functions (anti-aliased, mipmapped).
 src/Rts.Client/Rendering/IconRenderer.cs: IconRenderer -- SupCom strategic zoom:
 src/Rts.Client/Rendering/InstancedMesh.cs: InstanceData, InstanceDataWide, InstancedMesh -- Per-instance vertex data:
+src/Rts.Client/Rendering/LightGrid.cs: PointLight, LightGrid -- (V7) A point light of the dynamic light grid:
+src/Rts.Client/Rendering/Lights.cs: Lights -- (V7) Dynamic point lights of explosions, muzzle flashes, glowing projectiles, burning wrecks / trees / damaged units and nukes.
 src/Rts.Client/Rendering/Materials/SkyLight.cs: SkyParams, SkyLight -- (V3) The lighting inputs of a biome's sky (Atmosphere:
 src/Rts.Client/Rendering/Materials/SkyLightGpu.cs: SkyLightGpu -- (V3) GL side of SkyLight:
 src/Rts.Client/Rendering/Materials/TerrainNoise.cs: TerrainNoise -- (V2) Periodic noise for the generated terrain strata textures (pure, no raylib, deterministic for a seed):
@@ -56,6 +59,7 @@ src/Rts.Client/Rendering/Shaders/Atmosphere.cs: Atmosphere -- Global lighting / 
 src/Rts.Client/Rendering/Shaders/ShaderProgram.cs: ShaderProgram -- A loaded shader with cached uniform locations.
 src/Rts.Client/Rendering/Shaders/ShaderSource.cs: ShaderSource -- (V1) Tiny #include-style assembly of GLSL sources:
 src/Rts.Client/Rendering/Shaders/Shaders.Common.cs: Shaders -- GLSL 330 shader sources and lazy loaders (one partial file per area;
+src/Rts.Client/Rendering/Shaders/Shaders.Lights.cs: Shaders -- (V7) The dynamic light chunk (include lights, after common):
 src/Rts.Client/Rendering/Shaders/Shaders.Lit.cs: Shaders -- (V3) The shared lighting chunk of the lit unit, wreck, status and submerged shaders (include skylight, after common):
 src/Rts.Client/Rendering/Shaders/Shaders.Particles.cs: Shaders -- Particle (quad batch and instanced) and strategic icon shaders.
 src/Rts.Client/Rendering/Shaders/Shaders.PostFx.cs: Shaders -- (V1) Frame pipeline passes of PostFx:

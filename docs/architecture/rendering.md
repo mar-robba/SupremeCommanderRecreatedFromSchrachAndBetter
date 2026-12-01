@@ -27,9 +27,9 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   strategic icons, crossfade with meshes; owner session 2026-12-01: F2 = `Hotkeys.StrategicIcons` / `--icons on|off`
   toggles `IconRenderer.Enabled`: off = no icons nor wreck dots, unit meshes at any distance (`MeshesVisible`,
   `UnitRenderer.UnitMeshFade`), props keep `MeshFade`), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
-  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Strata.cs` (the terrain strata shader), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`, `Shaders.Ui.cs` (I5: `UiTextFs`, the one text shader of `UI/Ui`: raylib's default
+  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Strata.cs` (the terrain strata shader), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`, `Shaders.Lights.cs` (V7: the `lights` chunk, "Lights, smoke and damage states" below), `Shaders.Ui.cs` (I5: `UiTextFs`, the one text shader of `UI/Ui`: raylib's default
   fragment shader plus a signed-distance-field branch for the SDF font atlas, input-ui.md "Interface look");
-  `ShaderSource.Assemble` puts `#version 330` first and resolves `#include common|shadow|fogofwar|terrainshadow` lines, each
+  `ShaderSource.Assemble` puts `#version 330` first and resolves `#include common|shadow|fogofwar|terrainshadow|skylight|lights` lines, each
   chunk once; new shaders use it, older renderers still prepend `"#version 330\n" + Shaders.CommonFs`), `ShaderProgram`
   (uniform cache), `Atmosphere` (lighting/haze, `Rendering/Shaders/Atmosphere.cs`),
   `FrameView` (per-frame matrices, frustum culling), `PerfOverlay` (frame time, F8).
@@ -306,6 +306,41 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   rises bottom-up as a hologram (`WarpFrac` read by `UnitRenderer`) over 0.35 + 1.5 s.
 - Test scene `--scene deaths[:air|:naval|:structures|:big|:acu|:warp][:N]` (`DeathScene.cs`): army 1 groups killed
   together by a sandbox Kill 1.2 s after start, the run pauses N ticks later (defaults per group) for screenshots.
+
+## Lights, smoke and damage states (V7, client only: `Rendering/LightGrid.cs`, `Rendering/Lights.cs`, `Rendering/DamageFx.cs`, `Shaders/Shaders.Lights.cs`)
+- **Dynamic point lights.** `LightGrid` is the pure maths (`LightGridTests`): struct `PointLight` (position, radius
+  where the light reaches 0, colour premultiplied by intensity), `Fade` (fast rise over 8 % of the life, quadratic fall),
+  `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target,
+  clamped to the map + 40 u), `Select` (the `MaxLights` = 256 strongest touching it, strength = luminance × radius,
+  ties in input order) and `Bin` (32 × 32 world-XZ cells over the rectangle, at most `PerCell` = 8 lights per cell,
+  strongest first). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in
+  `Update(dt)` (frozen while paused) and fade with `Fade`; frame lights `AddFrame` (projectiles, fires) live one built
+  frame and are re-added by their source. The first `Atmosphere.Apply` of a frame (stamp `ShadowMap.Frame`) builds the
+  grid and uploads two RGBA32F textures through raylib's glad pointers: `lightData` 256 × 2 (row 0 position + radius,
+  row 1 colour) on texture slot 12, `lightIndex` 64 × 32 (8 indices per cell, -1 = none) on slot 13. Lights added
+  while effects draw light the next frame. Sources: muzzle flashes, impacts, explosions (a white flash light + a
+  longer orange fireball light), flak, build completion (`Particles.cs`); laser / missile / shell projectiles, nukes and
+  ACU blasts (`EffectsRenderer.cs`); ember wrecks (`PropRenderer.cs`), burning trees (`PropRenderer.Nature.cs`),
+  burning units (`DamageFx`). `--light-stress N` adds N flickering lights over the view (perf check).
+- **The `lights` chunk** (`Shaders.LightsFs`, `#include lights`): `dynLights(wpos, n)` walks the fragment's cell
+  (≤ 8 `texelFetch` pairs, stops at the first -1), window falloff (1 - d²/r²)² and a wrapped Lambert term;
+  `dynLightsFlat(wpos)` has no normal term. It returns light to multiply by the albedo, added after the sun / sky
+  terms by the terrain, strata, unit (both lit branches), wreck, nature and water shaders (water: × (0.22 + 0.5
+  Fresnel)). Uniform `lightsOn` 0 = the shaders add nothing.
+- **Damage states.** `DamageRules` (pure, `DamageFxTests`): one generic rule by size, never per model (owner decision
+  2026-11-28). Below 50 % health a unit smokes and its panels char; below 25 % it also burns, throws sparks and
+  carries a flickering frame light. 1 / 2 / 3 emitter spots for footprints < 5 / < 12 / larger, at a hash of the unit
+  index on the upper part of its `Visual.Size` box (always the same spots); smoke rate grows with damage and size;
+  aircraft leave thinner, shorter-lived smoke (a trail as they fly). `DamageFx.Update` (called by
+  `EffectsRenderer.Draw`) is stateless: a Poisson draw per frame from the rates, scaled by the particle LOD (capacity
+  unchanged); skips units under construction, cloaked, submerged or past 320 u. The char is the unit shader's: the
+  team colour's instance w carries `DamageRules.ShaderW` = -damage (0 at half health, -1 dead), **negative** so it
+  never collides with the death sequence's packed w (`DeathAnim.PackShaderW`, ≥ 0); the shader reads
+  `dmgW = max(-w, 0)` and darkens object-space noise patches that spread with it (less glow and specular there).
+- **Switches.** `Lights.On` = `--lights on|off` or the preset (Medium and up, like strata / materials); `DamageFx.On`
+  = `--damage on|off` or the same preset. Low = both off = no light texture bound, no damage smoke, w = 0: Low draws
+  as before V7. Cost (1920 × 1080, `--demo --fxtest`, Release): GPU total +0.25-0.3 ms with lights, +0.33 ms with 256
+  stress lights (budget 0.5).
 
 ## Biome visuals (from "Maps in multiplayer and biomes", 8b-3)
 
