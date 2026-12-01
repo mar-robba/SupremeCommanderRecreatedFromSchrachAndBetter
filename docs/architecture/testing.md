@@ -57,6 +57,8 @@ Files and top-level types of this area: [index/testing.txt](index/testing.txt) (
 - The gate lists are `tools/coverage/required.txt` (must fire in the coverage matrix), `scenario-only.txt` (needs a
   scripted scenario, A2) and `ignored.txt` (never gated, each with its reason). `CoverageListsTests` checks that
   every key of `AllKeys()` is in exactly one list and that no list names an unknown key.
+  Keys of lobby options the default-option matrix never sets (M8: `FullShareTransfer`, `NoRushHeld`,
+  `RestrictedBuildRefused`) are scenario-only (full_share, no_rush, restrictions); `NoRushTargetDropped` is ignored (unit-tested).
 
 ## Fuzz player (`FuzzPlayer.cs`, `FuzzPlayer.Commands.cs`)
 `new FuzzPlayer(army, seed, mode)`; `Next(w)` returns one command (or null), `Generate(w, n, list)` appends n. Only
