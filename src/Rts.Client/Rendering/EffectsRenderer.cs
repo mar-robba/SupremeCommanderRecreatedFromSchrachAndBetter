@@ -19,6 +19,7 @@ public sealed partial class EffectsRenderer : IDisposable
     private readonly GameContext _ctx;
     private readonly ParticleSystem _ps;
     private readonly DamageFx _damage;
+    private readonly Ribbons _ribbons; // (V7) missile ribbons, aircraft contrails
     private readonly NukeFx _nuke;
     private readonly QuadBatch _proj;
     private readonly Dictionary<int, (Vector3 pos, int frame)> _trails = new();
@@ -50,6 +51,7 @@ public sealed partial class EffectsRenderer : IDisposable
         _ctx = ctx;
         _ps = new ParticleSystem(ctx.Terrain);
         _damage = new DamageFx(_ps, ctx.Db); // (V7) damage states
+        _ribbons = new Ribbons(_ps, ctx.Db);
         _nuke = new NukeFx(_ps, ctx.Terrain);
         _proj = new QuadBatch(Shaders.Particle.Shader);
         FakeBattle = fakeBattle;
@@ -157,6 +159,7 @@ public sealed partial class EffectsRenderer : IDisposable
         _ps.Alpha.Begin();
         _ps.Decals.Begin();
         _ps.Build(fv);
+        _ribbons.Frame(dt, cur, prev, alpha, fv); // (V7) ribbon trails into the alpha batch
         FrameProfiler.Sub("fx:build");
         NavalFrame(dt, cur, prev, alpha, fv); // wakes + underwater particles (EffectsRenderer.Naval.cs)
         _nuke.Build(fv);
@@ -216,6 +219,7 @@ public sealed partial class EffectsRenderer : IDisposable
                 _proj.Billboard(pos, 0.7f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 220, 150, 255), PShape.Glow, 0);
                 _proj.Streak(pos, dir, 0.6f * zs, 0.12f * zs, cam, new Color(200, 200, 210, 200), PShape.Streak, 0);
                 Trail(id, pos, 0.3f, new Vector4(0.72f, 0.72f, 0.72f, 0.3f), 0.2f, 0.75f);
+                _ribbons.Missile(id, pos); // (V7) ribbon trail
                 Lights.AddFrame(pos, 4f, new Vector3(1.2f, 0.8f, 0.45f)); // (V7) the motor
                 break;
             }

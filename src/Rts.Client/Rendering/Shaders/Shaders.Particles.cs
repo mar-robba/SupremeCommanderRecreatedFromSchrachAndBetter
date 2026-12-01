@@ -132,6 +132,9 @@ public static unsafe partial class Shaders
                 float nz = vnoise(p * 3.0 + seed * 13.0 + time * 1.5);
                 a = smoothstep(1.0, 0.35, r + (nz - 0.5) * 0.5);
                 col = mix(col, vec3(1.0, 0.95, 0.8) * emis(), smoothstep(0.6, 0.0, r + (nz - 0.5) * 0.3) * 0.8);
+            } else if (shape == 8) {     // (V7) ribbon segment: soft across (u), even along (v)
+                a = 1.0 - smoothstep(0.2, 1.0, abs(p.x));
+                if (smokeLit > 0.5) col *= mix(0.8, 1.1, clamp(sunDir.y, 0.0, 1.0));
             } else {                     // soft square (debris chunk)
                 vec2 q = abs(p);
                 a = smoothstep(1.0, 0.7, max(q.x, q.y));
