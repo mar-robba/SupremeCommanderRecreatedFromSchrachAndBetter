@@ -11,6 +11,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
 - Build all: `dotnet build Rts.slnx`
 - Tests: `dotnet test tests/Rts.Sim.Tests`, `dotnet test tests/Rts.Client.Tests` and `dotnet test tests/Rts.Net.Tests` (headless, must stay green)
 - Test tiers (DEV_GUIDE "Tests"): `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~3-4 / ~12 min on 16 threads, a 20-30 line summary, exit 1 = a line failed; `merge` = the merge gate, `tools/agents/merge-check.sh <log>` wraps it)
+- Perf history (A5, DEV_GUIDE "Perf check", `docs/perf/README.md`): `python3 -I tools/test/perf.py [--base main] [--runs 3] [--loads units2000,armies8,ai8] [--client] [--record] [--plot]`
+  (~4 min with `--base`: three bench loads interleaved with a main copy, median per stage, flagged stages first (> +10 % and > a floor); exit 1 = flagged, 2 = machine busy / nothing to compare; orchestrator after each merge: `--record --plot`)
 - Architecture docs (hard rule 11, DEV_GUIDE "Architecture docs gate"): `python3 -I tools/arch/arch.py check` (also a
   test in every suite) | `sync` (regenerate the indexes after adding/renaming files, types, enum values) | `where FILE`
   (which doc describes it) | `review [main] [branch]` (a branch against its docs, before a merge)
