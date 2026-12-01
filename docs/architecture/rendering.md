@@ -349,7 +349,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   completeness; made lazily, freed with the targets) and binds the scene target again. `ApplyParticles` binds it on
   texture slot 14 (`sceneDepth`, `softParams` = 1 / size, near, far) with `softOn`; the particle shader linearises
   both depths and fades smoke (shape 1) over 1.5 u and fire (shape 6) over 0.8 u before they meet terrain, hulls or
-  water. Off with the lights or the frame pipeline (no copy, `softOn` 0).
+  water. Switch `Lights.Soft` = `--soft on|off` or the preset (High and up: the MSAA depth blit costs ~0.4 ms GPU at
+  1080p, the fetch ~0.04); off with it, the lights or the frame pipeline (no copy, `softOn` 0).
 - **Ribbon trails.** `Ribbons` (one per `EffectsRenderer`): a thin smoke ribbon behind missiles (`Missile(id, pos)` from
   the projectile pass, life 0.9 s) and two white wingtip contrails behind aircraft (`Movement.Layer` Air, not cloaked,
   within 420 u) with strength `RibbonRules.ContrailStrength` (height above ground / water 15 → 21 u, speed 3 → 8 u/s

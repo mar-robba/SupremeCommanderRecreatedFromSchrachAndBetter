@@ -30,7 +30,7 @@ public sealed partial class ClientOptions
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
-                or "--materials" or "--anim" or "--icons" or "--lights" or "--damage" or "--trails"
+                or "--materials" or "--anim" or "--icons" or "--lights" or "--damage" or "--trails" or "--soft"
                 or "--bind" or "--keys-capture" or "--ui-gallery")) gameArg = true;
             switch (a)
             {
@@ -110,6 +110,7 @@ public sealed partial class ClientOptions
                 case "--anim": Rendering.UnitRenderer.AnimCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V5) unit parts and animation on|off
                 case "--lights": Rendering.Lights.Cli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V7) dynamic lights on|off
                 case "--damage": Rendering.DamageFx.Cli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V7) damage smoke / fire / char on|off
+                case "--soft": Rendering.Lights.SoftCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V7) soft particles on|off
                 case "--trails": Rendering.Ribbons.Cli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V7) ribbon trails, contrails on|off
                 case "--light-stress": Rendering.Lights.Stress = int.Parse(Next()); break; // (V7) N extra lights over the view (perf)
                 case "--unit-lod": Rendering.UnitRenderer.LodCli = Rendering.UnitLod.ParseCli(Next()); break; // on|off|PIXELS

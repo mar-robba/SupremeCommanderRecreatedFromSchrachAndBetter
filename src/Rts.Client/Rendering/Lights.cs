@@ -103,6 +103,13 @@ public static unsafe class Lights
     }
 
     public const int DepthSlot = 14;
+    /// <summary>Soft particles (the scene depth copy, ~0.4 ms at 1080p with 4x MSAA): the preset's value (High and up,
+    /// <see cref="SoftPresetOn"/>); <c>--soft on|off</c> wins. Needs <see cref="On"/>.</summary>
+    public static bool SoftPreset = true;
+    public static bool? SoftCli;
+    public static bool Soft => SoftCli ?? SoftPreset;
+    public static bool SoftPresetOn(int quality, string? postFxSpec = null) =>
+        Materials.TerrainStrataRules.PresetLevel(quality, postFxSpec) >= 2;
     private static uint _depthTex;
     private static int _depthFrame = -1;
 
@@ -110,7 +117,7 @@ public static unsafe class Lights
     /// before the particles (<see cref="PostFx.CopyDepth"/>; nothing when the lights are off or the pipeline is).</summary>
     public static void CaptureDepth()
     {
-        _depthTex = On && EnsureGl() ? PostFx.CopyDepth() : 0;
+        _depthTex = On && Soft && EnsureGl() ? PostFx.CopyDepth() : 0;
         _depthFrame = ShadowMap.Frame;
     }
 
