@@ -363,8 +363,10 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `RibbonTests` cover the rules and the ring. The smoke puffs of missile trails stay (Low draws them alone).
 - **Switches.** `Lights.On` = `--lights on|off` or the preset (Medium and up, like strata / materials; also lit smoke
   and soft particles); `DamageFx.On` = `--damage on|off` and `Ribbons.On` = `--trails on|off`, or the same preset.
-  Low = all off = no light texture bound, no depth copy, no damage smoke, no ribbons, w = 0: Low draws as before V7. Cost (1920 × 1080, `--demo --fxtest`, Release): GPU total +0.25-0.3 ms with lights, +0.33 ms with 256
-  stress lights (budget 0.5).
+  Low = all off = no light texture bound, no depth copy, no damage smoke, no ribbons, w = 0: Low draws as before V7. Cost (1920 × 1080, `--demo --fxtest`, Release, all V7 off → on back to back, 2026-12-02): GPU total
+  5.3 → 6.5 ms = lights + lit smoke +0.68, soft particles +0.5 (the MSAA depth blit 0.4), damage + trails ≈ 0;
+  `--demo` 5.05 → 5.5-5.7. Agent 1 measured the lights alone at +0.33 with 256 stress lights on a faster GPU state
+  (budget 0.5).
 
 ## Biome visuals (from "Maps in multiplayer and biomes", 8b-3)
 
