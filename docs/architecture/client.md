@@ -54,7 +54,15 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
     11/s), the point ends at the centre; wheel-out keeps the centre; any pan cancels the recentre.
   - **KeepUnderCursor**: pre-V11 (the point under the cursor stays under it).
   In Recentre / KeepUnderCursor the pitch follows the distance (about 40° close, nearly top-down in the strategic
-  view). Tests: `CameraZoomMathTests`, `CameraBarZoomTests`. `GameSession.Camera.cs` (`CameraFrame`) runs, each
+  view).
+  - **Free look** (owner session 2026-12-01, Supreme Commander's Space + mouse; Space stays the pause): hold
+    `Hotkeys.FreeLook` (W) and move the mouse: right / left turns like Alt + middle drag (0.006 rad/px), up lowers
+    the camera down to ground level (`MinTilt` 5°, the horizon and the sky in view), down raises it to top-down
+    (0.005 rad/px, `CameraZoomMath.FreeLook`); in Bar mode it moves the same `Tilt` as Ctrl + wheel, in the other
+    two modes it only rotates. The cursor is hidden and moves freely (no warp per frame: under XWayland a warp drops
+    the motion events that follow it); within 40 px of the window edge (`CameraZoomMath.NearEdge`) and on release
+    it goes back where the look started; the view stays (Home / End reset). The wheel keeps zooming, aimed at that
+    point. Off while typing (`KeysEnabled`, set by `CameraFrame`) and under the cinematic camera (`EndFreeLook`). Tests: `CameraZoomMathTests`, `CameraBarZoomTests`. `GameSession.Camera.cs` (`CameraFrame`) runs, each
   frame, the cinematic camera when on ([rendering.md](rendering.md) "Cinematic camera"), else `CameraFollow`
   (Ctrl+F, [input-ui.md](input-ui.md)) and `RtsCamera.Update`.
 - (owner session 2026-11-17) `ModelStudio`: `--scene studio:ID [--studio-views yaw:pitch:dist[:fwd:up],...]

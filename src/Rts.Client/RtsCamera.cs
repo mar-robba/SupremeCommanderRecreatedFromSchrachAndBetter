@@ -12,7 +12,10 @@ namespace Rts.Client;
 /// keeps the centre; KeepUnderCursor = the point stays under the cursor. In the last two the tilt follows the
 /// distance, from an oblique close-up to a top-down strategic view.
 /// Pan: arrow keys, screen edges, middle-mouse drag. Rotate: Alt + middle-mouse drag or PageUp/PageDown,
-/// Home resets the rotation.
+/// Home resets the rotation. Free look (owner session 2026-12-01, Supreme Commander's Space + mouse): hold
+/// <see cref="Input.Hotkeys.FreeLook"/> (W) and move the mouse: left / right rotates, up / down tilts down to ground
+/// level (Bar mode; the other modes only rotate); the cursor is hidden and comes back where it was on release, the
+/// view stays.
 /// </summary>
 public sealed class RtsCamera
 {
@@ -43,6 +46,13 @@ public sealed class RtsCamera
     /// onto it, the wheel zooms about the centre; any pan turns it off.</summary>
     public bool Following;
     public Vector2 FollowPoint;
+    /// <summary>(Owner session 2026-12-01) The game's keys may drive the camera this frame (false while chat or a
+    /// text field has the keyboard); only the free look reads it.</summary>
+    public bool KeysEnabled = true;
+    /// <summary>Free look is held: the cursor is hidden; it goes back to <see cref="_freeLookMouse"/> near the window
+    /// edge and on release.</summary>
+    public bool FreeLooking { get; private set; }
+    private Vector2 _freeLookMouse, _freeLookLast;
 
     public RtsCamera(Terrain terrain)
     {
@@ -107,6 +117,7 @@ public sealed class RtsCamera
         dt = MathF.Min(dt, 0.1f);
         if (!InputEnabled)
         {
+            EndFreeLook();
             ClampFocus(dt);
             UpdateCamera();
             return;
@@ -115,6 +126,27 @@ public sealed class RtsCamera
         bool alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);
         bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
         var focusBeforePan = Focus;
+        bool bar = CameraSettings.ZoomToCursor == ZoomToCursorMode.Bar;
+
+        // Free look (Supreme Commander's Space + mouse, here W): the mouse rotates and tilts round the focus.
+        if (KeysEnabled && Input.Hotkeys.FreeLook.Down(0))
+        {
+            if (!FreeLooking) { FreeLooking = true; _freeLookMouse = _freeLookLast = mouse; Raylib.HideCursor(); }
+            else
+            {
+                CameraZoomMath.FreeLook(ref _targetYaw, ref _targetTilt, mouse - _freeLookLast, bar);
+                _freeLookLast = mouse;
+                // The hidden cursor moves freely (no warp per frame: some systems drop motion after a warp); near
+                // the window edge it goes back to where the look started, so the motion never stops.
+                if (CameraZoomMath.NearEdge(mouse, Raylib.GetScreenWidth(), Raylib.GetScreenHeight()))
+                {
+                    Raylib.SetMousePosition((int)_freeLookMouse.X, (int)_freeLookMouse.Y);
+                    _freeLookLast = _freeLookMouse;
+                }
+            }
+            mouse = _freeLookMouse; // the wheel zoom aims where the look started
+        }
+        else EndFreeLook();
 
         // Rotation.
         if (Input.Hotkeys.Rotate.Down(0)) _targetYaw += 1.6f * dt;
@@ -132,7 +164,7 @@ public sealed class RtsCamera
         if (Input.Hotkeys.Pan.Down(1)) move += fwd;
         if (Input.Hotkeys.Pan.Down(2)) move += right;
         if (Input.Hotkeys.Pan.Down(3)) move -= right;
-        if (CameraSettings.EdgeScroll && Raylib.IsWindowFocused() && Raylib.IsCursorOnScreen() && !mouseOverUi)
+        if (CameraSettings.EdgeScroll && !FreeLooking && Raylib.IsWindowFocused() && Raylib.IsCursorOnScreen() && !mouseOverUi)
         {
             int sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
             const int edge = 3;
@@ -163,7 +195,7 @@ public sealed class RtsCamera
         }
 
         float wheel = mouseOverUi ? 0 : Raylib.GetMouseWheelMove();
-        if (CameraSettings.ZoomToCursor == ZoomToCursorMode.Bar)
+        if (bar)
         {
             // A pan during a zoom step carries the step along (the homothety moves with the view).
             var panned = Focus - focusBeforePan;
@@ -244,6 +276,15 @@ public sealed class RtsCamera
         if (MathF.Abs(TargetDistance - Distance) < 0.01f) _zoomAnchor = null;
     }
 
+    /// <summary>Ends a free look (key released, cinematic camera, input off): shows the cursor again.</summary>
+    public void EndFreeLook()
+    {
+        if (!FreeLooking) return;
+        FreeLooking = false;
+        Raylib.SetMousePosition((int)_freeLookMouse.X, (int)_freeLookMouse.Y);
+        Raylib.ShowCursor();
+    }
+
     /// <summary>Cancels a wheel-in recentre (any pan does it).</summary>
     public void CancelRecentre() { _recentre = null; _barActive = false; }
 
@@ -279,6 +320,26 @@ public static class CameraZoomMath
     public const float MinTilt = 5f * MathF.PI / 180f, MaxTilt = 89f * MathF.PI / 180f, TiltStep = 5f * MathF.PI / 180f, DefaultTilt = 1.09f;
 
     public static float ClampTilt(float tilt) => Math.Clamp(tilt, MinTilt, MaxTilt);
+
+    /// <summary>(Free look) Radians per pixel of mouse motion: rotation (as Alt + middle drag) and tilt.</summary>
+    public const float FreeLookYawPerPixel = 0.006f, FreeLookTiltPerPixel = 0.005f;
+
+    /// <summary>(Free look, owner session 2026-12-01) One frame of mouse motion <paramref name="delta"/> (pixels)
+    /// while the free-look key is held: right turns the view the way Alt + middle drag does, up lowers the camera
+    /// towards ground level (down = towards top-down), clamped to <see cref="MinTilt"/>..<see cref="MaxTilt"/>.
+    /// Without <paramref name="tilt"/> (Recentre / KeepUnderCursor, whose pitch follows the zoom) it only rotates.</summary>
+    public static void FreeLook(ref float yaw, ref float targetTilt, Vector2 delta, bool tilt)
+    {
+        yaw += delta.X * FreeLookYawPerPixel;
+        if (tilt) targetTilt = ClampTilt(targetTilt + delta.Y * FreeLookTiltPerPixel);
+    }
+
+    /// <summary>(Free look) The hidden cursor is within <see cref="FreeLookEdge"/> pixels of the window edge: time to put
+    /// it back where the look started.</summary>
+    public static bool NearEdge(Vector2 mouse, int width, int height) =>
+        mouse.X < FreeLookEdge || mouse.Y < FreeLookEdge || mouse.X > width - FreeLookEdge || mouse.Y > height - FreeLookEdge;
+
+    public const float FreeLookEdge = 40f;
 
     /// <summary>(Bar mode) Starts a wheel step of factor <paramref name="step"/> (&lt;1 = in) on the target distance
     /// (clamped to min / max) and returns the focus the step ends on: the homothety about <paramref name="anchor"/>
