@@ -28,6 +28,19 @@ public enum UnitFlags : ushort
     Stunned = 1 << 11,
     /// <summary>ACU Overcharge armed (toggled by <see cref="Orders.SetOverchargeCommand"/>; Combat/OverchargeSystem).</summary>
     Overcharge = 1 << 12,
+    /// <summary>(U1) Deployed (Combat/Deploy): set up, its RequiresDeploy weapons may fire. Units without a Deploy block never set it.</summary>
+    Deployed = 1 << 13,
+}
+
+/// <summary>(U1) Phase of a deploying unit (UnitBlueprint.Deploy, Combat/Deploy).</summary>
+public enum DeployPhase : byte { Packed, Deploying, Deployed, Packing }
+
+/// <summary>(U1) Deploy state of a unit (owned by Combat/Deploy; written only for the unit's own slot).</summary>
+public struct DeployState
+{
+    public DeployPhase Phase;
+    /// <summary>Seconds left in Deploying / Packing.</summary>
+    public float Timer;
 }
 
 /// <summary>Movement module state (owned by MovementSystem / PathSystem).</summary>
@@ -98,6 +111,12 @@ public struct WeaponState
     public bool HasGroundTarget;
     /// <summary>Ticks until next target re-acquisition scan (staggered to spread cost).</summary>
     public int RetargetTimer;
+    /// <summary>(U1) Shots left in the current salvo / beam pulses (WeaponInfo.SalvoCount); 0 = none pending.</summary>
+    public int SalvoLeft;
+    /// <summary>(U1) Seconds until the next shot of the salvo.</summary>
+    public float SalvoTimer;
+    /// <summary>(U1) Next barrel of WeaponBlueprint.Muzzles (fired in turn).</summary>
+    public int NextMuzzle;
 }
 
 /// <summary>Upgrade: in-place structure upgrade, the target is the upgrading structure (see UpgradeSystem).
