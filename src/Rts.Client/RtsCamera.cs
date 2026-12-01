@@ -6,7 +6,9 @@ namespace Rts.Client;
 
 /// <summary>
 /// SupCom-style camera: looks at a ground focus point; the mouse wheel zooms smoothly towards the cursor
-/// (the ground point under the cursor stays under it) from an oblique close-up to a top-down strategic view.
+/// (wheel in: the focus eases onto the ground point under the cursor, which ends at the centre of the view;
+/// wheel out: the centre stays; <see cref="CameraSettings.ZoomToCursor"/> = KeepUnderCursor keeps the old
+/// behaviour, the point under the cursor stays under it) from an oblique close-up to a top-down strategic view.
 /// Pan: arrow keys, screen edges, middle-mouse drag. Rotate: Alt + middle-mouse drag or PageUp/PageDown,
 /// Home resets the rotation.
 /// </summary>
@@ -27,6 +29,8 @@ public sealed class RtsCamera
     private readonly Terrain _terrain;
     private Vector3? _zoomAnchor;
     private Vector2 _anchorMouse;
+    /// <summary>Ground point (x, z) the focus eases onto during a wheel-in recentre (null = none).</summary>
+    private Vector2? _recentre;
 
     public RtsCamera(Terrain terrain)
     {
@@ -59,6 +63,7 @@ public sealed class RtsCamera
         Focus = new Vector3(x, _terrain.GetHeight(x, z), z);
         Distance = TargetDistance = Math.Clamp(distance, MinDistance, MaxDistance);
         _zoomAnchor = null;
+        _recentre = null;
         UpdateCamera();
     }
 
@@ -69,6 +74,7 @@ public sealed class RtsCamera
         Distance = TargetDistance = Math.Clamp(distance, 1f, MaxDistance); // close-ups may go under MinDistance
         Yaw = _targetYaw = yaw;
         _zoomAnchor = null;
+        _recentre = null;
         UpdateCamera();
     }
 
@@ -116,7 +122,7 @@ public sealed class RtsCamera
             if (mouse.Y <= edge) move -= fwd;
             if (mouse.Y >= sh - edge - 1) move += fwd;
         }
-        if (move != Vector3.Zero) { Focus += Vector3.Normalize(move) * pan; _zoomAnchor = null; }
+        if (move != Vector3.Zero) { Focus += Vector3.Normalize(move) * pan; _zoomAnchor = null; _recentre = null; }
 
         // Middle mouse drag pans the map.
         if (!alt && Raylib.IsMouseButtonDown(MouseButton.Middle))
@@ -125,10 +131,37 @@ public sealed class RtsCamera
             float k = Distance / Raylib.GetScreenHeight() * 0.9f;
             Focus += right * d.X * k + fwd * d.Y * k;
             _zoomAnchor = null;
+            _recentre = null;
         }
 
-        // Zoom to cursor: remember the ground point under the cursor and keep it there while easing.
         float wheel = mouseOverUi ? 0 : Raylib.GetMouseWheelMove();
+        if (CameraSettings.ZoomToCursor == ZoomToCursorMode.Recentre)
+        {
+            // Zoom to cursor (owner, 2026-12-01): wheel in = the focus eases onto the ground point under the
+            // cursor while the distance eases, so the point ends at the centre; wheel out keeps the centre.
+            if (wheel != 0)
+            {
+                TargetDistance = Math.Clamp(TargetDistance * MathF.Pow(0.82f, wheel * CameraSettings.ZoomSpeed), MinDistance, MaxDistance);
+                if (wheel > 0)
+                {
+                    if (_recentre == null || Vector2.Distance(mouse, _anchorMouse) > 3f)
+                    {
+                        if (pickGround(mouse) is Vector3 g)
+                            _recentre = new Vector2(Math.Clamp(g.X, 0, _terrain.Width), Math.Clamp(g.Z, 0, _terrain.Height));
+                        _anchorMouse = mouse;
+                    }
+                }
+                else _recentre = null;
+            }
+            var f2 = new Vector2(Focus.X, Focus.Z);
+            CameraZoomMath.Step(ref f2, ref Distance, TargetDistance, ref _recentre, dt);
+            Focus.X = f2.X; Focus.Z = f2.Y;
+            ClampFocus(dt);
+            UpdateCamera();
+            return;
+        }
+
+        // KeepUnderCursor: remember the ground point under the cursor and keep it there while easing.
         if (wheel != 0)
         {
             TargetDistance = Math.Clamp(TargetDistance * MathF.Pow(0.82f, wheel * CameraSettings.ZoomSpeed), MinDistance, MaxDistance);
@@ -159,6 +192,9 @@ public sealed class RtsCamera
         if (MathF.Abs(TargetDistance - Distance) < 0.01f) _zoomAnchor = null;
     }
 
+    /// <summary>Cancels a wheel-in recentre (any pan does it).</summary>
+    public void CancelRecentre() => _recentre = null;
+
     private void ClampFocus(float dt)
     {
         Focus.X = Math.Clamp(Focus.X, 0, _terrain.Width);
@@ -176,5 +212,28 @@ public sealed class RtsCamera
         // Never go below the terrain when very close on hills.
         float minY = MathF.Max(_terrain.GetHeight(Camera.Position.X, Camera.Position.Z), _terrain.WaterLevel) + 2f;
         if (Camera.Position.Y < minY) Camera.Position.Y = minY;
+    }
+}
+
+/// <summary>(V11) Pure maths of the wheel zoom (no raylib, tested in CameraZoomMathTests).</summary>
+public static class CameraZoomMath
+{
+    /// <summary>Easing rate (1/s) shared by the distance and the recentring focus.</summary>
+    public const float Rate = 11f;
+
+    /// <summary>One frame: eases the distance towards <paramref name="targetDistance"/> and, while a recentre target
+    /// is set, the focus (x, z) towards it with the same easing, so both arrive together. The target is cleared once
+    /// both have arrived.</summary>
+    public static void Step(ref Vector2 focus, ref float distance, float targetDistance, ref Vector2? recentre, float dt)
+    {
+        float k = 1f - MathF.Exp(-dt * Rate);
+        distance += (targetDistance - distance) * k;
+        if (MathF.Abs(targetDistance - distance) < 0.01f) distance = targetDistance;
+        if (recentre is Vector2 t)
+        {
+            focus += (t - focus) * k;
+            if (Vector2.Distance(focus, t) < 0.01f) focus = t;
+            if (focus == t && distance == targetDistance) recentre = null;
+        }
     }
 }
