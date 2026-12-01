@@ -74,6 +74,17 @@ public static unsafe partial class Shaders
 
     private static readonly string ParticleFs = ShaderSource.Assemble("""
         #include common
+        #include lights
+        uniform vec3 camRight;
+        uniform vec3 camUp;
+        uniform float smokeLit; // (V7) 1 = smoke takes a sun term and the dynamic lights (Lights.ApplyParticles)
+        uniform float softOn;   // (V7) 1 = smoke / fire fade where they meet the scene depth (PostFx.CopyDepth)
+        uniform sampler2D sceneDepth;
+        uniform vec4 softParams; // 1 / width, 1 / height, near, far of the depth copy
+        float linDepth(float d) {
+            float n = softParams.z, f = softParams.w;
+            return 2.0 * n * f / (f + n - (d * 2.0 - 1.0) * (f - n));
+        }
         in vec2 fragTexCoord;
         in vec2 fragParams;
         in vec4 fragColor;
@@ -93,6 +104,16 @@ public static unsafe partial class Shaders
                 float nz = vnoise(p * 2.3 + seed * 17.0) * 0.6 + vnoise(p * 5.0 - seed * 7.0) * 0.4;
                 a = smoothstep(1.0, 0.3, r + (nz - 0.5) * 0.55);
                 col *= 0.8 + 0.4 * nz;
+                if (smokeLit > 0.5) {
+                    // (V7) volume: a puff normal from the quad position + noise (a ball facing the camera), a wrapped
+                    // sun term (lit side brighter, the far side in its own shade) and the glow of fires / blasts nearby.
+                    vec2 q = p + (vec2(nz, vnoise(p * 4.1 + seed * 3.0)) - 0.5) * 0.7;
+                    vec3 toCam = normalize(camPos - fragWorld);
+                    vec3 nrm = normalize(camRight * q.x + camUp * q.y + toCam * sqrt(max(0.2, 1.0 - dot(q, q))));
+                    float sunW = clamp(dot(nrm, sunDir) * 0.6 + 0.4, 0.0, 1.0);
+                    col *= mix(0.58, 1.18, sunW);
+                    col += dynLightsFlat(fragWorld) * (0.12 + 0.5 * dot(col, vec3(0.333))) * (0.6 + 0.4 * nz);
+                }
             } else if (shape == 2) {     // shockwave ring
                 a = smoothstep(0.14, 0.0, abs(r - 0.82)) + 0.15 * smoothstep(0.82, 0.3, r);
             } else if (shape == 3) {     // streak (u across, v along)
@@ -111,9 +132,17 @@ public static unsafe partial class Shaders
                 float nz = vnoise(p * 3.0 + seed * 13.0 + time * 1.5);
                 a = smoothstep(1.0, 0.35, r + (nz - 0.5) * 0.5);
                 col = mix(col, vec3(1.0, 0.95, 0.8) * emis(), smoothstep(0.6, 0.0, r + (nz - 0.5) * 0.3) * 0.8);
+            } else if (shape == 8) {     // (V7) ribbon segment: soft across (u), even along (v)
+                a = 1.0 - smoothstep(0.2, 1.0, abs(p.x));
+                if (smokeLit > 0.5) col *= mix(0.8, 1.1, clamp(sunDir.y, 0.0, 1.0));
             } else {                     // soft square (debris chunk)
                 vec2 q = abs(p);
                 a = smoothstep(1.0, 0.7, max(q.x, q.y));
+            }
+            if (softOn > 0.5 && (shape == 1 || shape == 6)) {
+                // (V7) soft edges: fade over the last metres before the puff meets terrain, a hull or the water
+                float gap = linDepth(texture(sceneDepth, gl_FragCoord.xy * softParams.xy).r) - linDepth(gl_FragCoord.z);
+                a *= clamp(gap / (shape == 1 ? 1.5 : 0.8), 0.0, 1.0);
             }
             finalColor = vec4(col, fragColor.a * a);
         }

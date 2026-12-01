@@ -154,6 +154,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
             if (!building && (v.Status & UnitStatus.Cloaked) != 0) continue; // translucent shimmer in DrawStatus (UnitRenderer.Status.cs)
             if (!building) pos = WalkingShip(model, in v, prev, pos, heading, col, time); // Salem ashore: UnitRenderer.WalkingShip.cs
             _rigK = k; // (V5) the view the part rigs read
+            if (!building && DamageFx.On) col.W = DamageRules.ShaderW(v.HealthFrac); // (V7) panel char: DamageFx.cs
             AddUnit(model, v.Index, pos, heading, turret, turn, col, building, buildFrac, time);
             _rigK = -1;
             // In-place upgrade: the target model grows around the structure as a construction hologram.

@@ -107,6 +107,7 @@ public sealed unsafe class ParticleInstances : IDisposable
         sp.Set("camPos", fv.CamPos);
         sp.Set("time", Atmosphere.Time);
         sp.Set("emissive", PostFx.EmissiveNow);
+        Lights.ApplyParticles(sp, fv); // (V7) lit smoke
         sp.Use();
     }
 

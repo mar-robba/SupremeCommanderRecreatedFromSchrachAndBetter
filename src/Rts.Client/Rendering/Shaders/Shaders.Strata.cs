@@ -19,6 +19,7 @@ public static partial class Shaders
         #include shadow
         #include fogofwar
         #include terrainshadow
+        #include lights
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -101,6 +102,7 @@ public static partial class Shaders
             float sh = min(shadowFactor(vWorld, n), terrainShadowGround(vColor.g)); // (9b-2) terrain self-shadows
             vec3 amb = mix(groundAmb, skyAmb, nn.y * 0.5 + 0.5);
             vec3 col = c * (amb * 1.05 + sunColor * ndl * mix(0.45, 1.0, sh));
+            col += c * dynLights(vWorld, nn); // (V7) dynamic lights
             vec3 hv = normalize(sunDir + normalize(camPos - vWorld));
             float gloss = 1.0 - rough;
             col += sunColor * (gloss * gloss * 0.35 * sh) * pow(max(dot(nn, hv), 0.0), mix(8.0, 60.0, gloss));
