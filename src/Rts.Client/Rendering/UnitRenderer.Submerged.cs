@@ -29,7 +29,7 @@ public sealed unsafe partial class UnitRenderer
     public void DrawSubmerged()
     {
         if (_submerged.Count == 0 || _terrain == null) return;
-        float fade = MeshFade(Atmosphere.CameraDistance);
+        float fade = UnitMeshFade(Atmosphere.CameraDistance);
         if (fade <= 0.001f) return;
         var fv = FrameView.Current;
         float time = Atmosphere.Time;

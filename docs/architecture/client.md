@@ -24,7 +24,9 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `--stress` units, `DebugKeys`), `GameApp.Overlays.cs` (`DrawSelection3D`, `DrawHealthBars`).
 - `ClientOptions` (command line, `StartScreen`) is partial too: `ClientOptions.cs` (the fields, `Copy`),
   `ClientOptions.Parse.cs` (`Parse`: the switch over the arguments), `ClientOptions.Scenes.cs` (each `--scene`'s
-  `ApplyDefaults`), `ClientOptions.Scenario.cs` ((A2) `--scenario NAME`, `--at TICK`).
+  `ApplyDefaults`), `ClientOptions.Scenario.cs` ((A2) `--scenario NAME`, `--at TICK`). Render switches that are not game
+  options set their renderer's static directly in `Parse` (e.g. `--strata`, owner session 2026-12-01 `--icons on|off`
+  = `IconRenderer.Enabled`, rendering.md).
 - `ScenarioScene` ((A2), [scenario.md](scenario.md) "Client scene"): `--scenario` plays the scenario file headless to
   `LiveTicks` (10) before TICK (default the file's `shot`, else its end), then starts a sandbox session on that world
   (the run's `GameRecording`, `ScenarioHooks` wrapping the session's tick hooks) that keeps playing the file live and

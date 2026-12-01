@@ -3172,10 +3172,11 @@ sub-agents), 15.7 $ per 1000 lines.
 Player (Hard) after 16:01", hash 61AE673CA9D40932; bench `2000 300` hash 8D1F3FF9B803937D (both unchanged); studio
 screenshot of the Fatboy correct.
 
-### Sessione straordinaria del proprietario, 2026-12-01: ground-level free look as in Supreme Commander (branch `owner/camera-rasoterra`)
+### Sessione straordinaria del proprietario, 2026-12-01: ground-level free look as in Supreme Commander, strategic icons toggle (branches `owner/camera-rasoterra`, `owner/icone-strategiche`)
 **Asked** (owner, in Italian): Supreme Commander's ground-level camera (there Space + mouse) on another key, recorded as
-an extraordinary owner session and built into the BAR camera mode (V11). Session a27a7a9b, token ledger tag
-"Sessione straordinaria del proprietario: camera rasoterra SupCom" (Esperienza client).
+an extraordinary owner session and built into the BAR camera mode (V11); then, in the same session, a hotkey to
+turn the units' strategic icons off in game. Session a27a7a9b, token ledger tag "Sessione straordinaria del
+proprietario: camera rasoterra e icone strategiche" (Esperienza client; first tagged "... camera rasoterra SupCom").
 
 **Done** (client only; client.md "RtsCamera", input-ui.md): hold **W** (`Hotkeys.FreeLook`, Camera group, rebindable;
 Space stays the pause) and move the mouse: right / left rotates, up lowers the camera down to ground level (5°, the
@@ -3195,6 +3196,13 @@ level and top-down, rotation only without tilt, the edge test); client tests 607
 tier was not run (stopped by the owner). No sim change: reference values unchanged.
 
 **Try it:** `dotnet run --project src/Rts.Client -- --demo`, then hold W and move the mouse up.
+
+**Strategic icons toggle** (rendering.md `IconRenderer`): **F2** (`Hotkeys.StrategicIcons`, Game group, rebindable;
+also in replays; not while typing) or `--icons on|off` toggles `IconRenderer.Enabled` for the run. Off = no strategic
+icons nor wreck dots, and the units stay 3D models at any zoom (`MeshesVisible`, `UnitRenderer.UnitMeshFade`);
+trees and rocks keep their distance fade. Test `StrategicIconsToggleTests`; client tests 608 green. Not looked at in
+a screenshot and no test tier run (the owner: "non fare test"). With many units zoomed out the models cost more GPU
+time than the icons (not measured).
 
 ## Engine area docs: history moved out by (E14)
 

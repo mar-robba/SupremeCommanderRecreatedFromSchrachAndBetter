@@ -62,6 +62,10 @@ public sealed unsafe partial class UnitRenderer : IDisposable
     public static float MeshFade(float camDistance) =>
         1f - Math.Clamp((camDistance - (IconRenderer.HideMeshDistance - 70f)) / 70f, 0f, 1f);
 
+    /// <summary>Unit meshes: <see cref="MeshFade"/>, or 1 at any distance when the strategic icons are off (F2).
+    /// Props keep <see cref="MeshFade"/>.</summary>
+    public static float UnitMeshFade(float camDistance) => IconRenderer.Enabled ? MeshFade(camDistance) : 1f;
+
     public UnitModel ModelFor(UnitBlueprint bp)
     {
         if (!_models.TryGetValue(bp.Index, out var m))
@@ -103,7 +107,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
     {
         SyncMaterialModels(); // (V3) UnitRenderer.Materials.cs
         var fv = FrameView.Capture();
-        float fade = MeshFade(Atmosphere.CameraDistance);
+        float fade = UnitMeshFade(Atmosphere.CameraDistance);
         DrawnUnits = 0;
         DrawCalls = 0;
         _submerged.Clear();

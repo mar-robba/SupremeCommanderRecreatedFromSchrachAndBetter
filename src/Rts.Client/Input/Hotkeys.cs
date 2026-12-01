@@ -227,6 +227,7 @@ public static partial class Hotkeys
     public static readonly Hotkey QuickLoad = new(KeyboardKey.F6, N, Pl, "Game", "Quickload");
     public static readonly Hotkey Diplomacy = new(KeyboardKey.F4, N, Pl, "Game", "Diplomacy: players, teams; give units / resources to allies");
     public static readonly Hotkey Chat = new([KeyboardKey.Enter, KeyboardKey.KpEnter], N, Pl, "Game", "Multiplayer: chat (Shift+Enter: to allies; Enter sends, Esc cancels)", label: "Enter", alt: true);
+    public static readonly Hotkey StrategicIcons = new(KeyboardKey.F2, N, G, "Game", "Strategic icons on / off (off: units stay 3D models at any zoom)");
     public static readonly Hotkey Fog = new(KeyboardKey.F7, N, G, "Game", "Fog of war on / off (reveal all)");
     public static readonly Hotkey Perf = new(KeyboardKey.F8, N, G, "Game", "Performance overlay");
     public static readonly Hotkey RangeRings = new(KeyboardKey.I, N, Pl, "Game", "Range / intel rings of the selection on / off (hold Shift: also allied structures)"); // (10b-2)
@@ -260,7 +261,7 @@ public static partial class Hotkeys
         Unload, TransportTo, Ferry, Dock,
         BuildSlots, BuildCategory, BuildTier, Rotate90, Upgrade,
         FactorySlots, FactoryRepeat, FactoryTier,
-        Help, PauseGame, SpeedUp, SpeedDown, Menu, QuickSave, QuickLoad, Diplomacy, Chat, Fog, Perf, RangeRings, MinimapZoomIn, MinimapZoomOut, Mute, MuteCtrl, Music,
+        Help, PauseGame, SpeedUp, SpeedDown, Menu, QuickSave, QuickLoad, Diplomacy, Chat, StrategicIcons, Fog, Perf, RangeRings, MinimapZoomIn, MinimapZoomOut, Mute, MuteCtrl, Music,
         DialogConfirm, DialogCancel, ReplayPause, ReplaySpeedUp, ReplaySpeedDown,
         SandboxPanel, SandboxConsole, DebugSpawnOwn, DebugSpawnEnemy, DebugFakeBattle, DebugExplosion,
     ];
@@ -278,7 +279,7 @@ public static partial class Hotkeys
         new("Orders", "Drag a waypoint", "Left-drag a selected unit's waypoint marker to move it (Del over it: delete it)"),
         new("Orders", "Alt + click", "Map ping (map or minimap; allies see it): Alt+left = alert, Alt+Shift+left = attack, Alt+right = move"),
         new("Orders", "Minimap", "Left: camera; in an order mode: give it there · right: move"),
-        new("Camera", "Wheel", "Zoom to the cursor (zoomed out: strategic icons)"),
+        new("Camera", "Wheel", "Zoom to the cursor (zoomed out: strategic icons, F2 turns them off)"),
         new("Camera", "Ctrl + wheel", "Tilt the camera, ground level to top-down (BAR wheel zoom, the default; End resets)"),
         new("Factory", "Right-click", "On a unit button: remove one from the queue (Shift: 5)"),
     ];
