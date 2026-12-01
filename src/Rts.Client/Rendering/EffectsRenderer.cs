@@ -51,6 +51,9 @@ public sealed partial class EffectsRenderer : IDisposable
         _nuke = new NukeFx(_ps, ctx.Terrain);
         _proj = new QuadBatch(Shaders.Particle.Shader);
         FakeBattle = fakeBattle;
+        Lights.Clear(); // (V7) a new session starts without lights
+        Lights.Terrain = ctx.Terrain;
+        Lights.MapSize = new Vector2(ctx.Terrain.Width, ctx.Terrain.Height);
     }
 
     /// <summary>Frame time scaled by the game speed (0 while paused) for game-time animations.</summary>
@@ -73,7 +76,7 @@ public sealed partial class EffectsRenderer : IDisposable
     public void Spawn(in EffectEvent e)
     {
         NoteBeamShot(in e); // (12b-2) instant beam weapons: muzzle + hit = a beam (EffectsRenderer.Beams.cs)
-        if (e.Kind == EffectKind.Nuke) { SpawnNuke(in e); return; } // NukeFx, commander blasts too (EffectsRenderer.Overcharge.cs)
+        if (e.Kind == EffectKind.Nuke) { NukeLight(in e); SpawnNuke(in e); return; } // NukeFx, commander blasts too (EffectsRenderer.Overcharge.cs)
         if (SpawnStrategic(in e)) return; // EffectsRenderer.Strategic.cs
         if (SpawnOvercharge(in e)) return; // EffectsRenderer.Overcharge.cs
         if (SpawnTeleport(in e)) return; // EffectsRenderer.Teleport.cs
@@ -121,6 +124,7 @@ public sealed partial class EffectsRenderer : IDisposable
         FrameProfiler.Sub("fx:spawn");
         _ps.Update(dt);
         _nuke.Update(dt);
+        Lights.Update(dt); // (V7) timed lights fade in game time
         FrameProfiler.Sub("fx:update");
         _proj.Begin();
         BeginNaval(dt);
@@ -199,6 +203,7 @@ public sealed partial class EffectsRenderer : IDisposable
                 var col = new Color((byte)(tint.X * 255), (byte)(tint.Y * 255), (byte)(tint.Z * 255), (byte)255);
                 _proj.Streak(pos, dir, 2.6f * zs, 0.32f * zs, cam, col, PShape.Streak, 0);
                 _proj.Streak(pos, dir, 2.2f * zs, 0.1f * zs, cam, new Color(255, 255, 255, 230), PShape.Streak, 0);
+                Lights.AddFrame(pos, 4f, new Vector3(tint.X, tint.Y, tint.Z) * 0.9f); // (V7)
                 break;
             }
             case "missile":
@@ -206,6 +211,7 @@ public sealed partial class EffectsRenderer : IDisposable
                 _proj.Billboard(pos, 0.7f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 220, 150, 255), PShape.Glow, 0);
                 _proj.Streak(pos, dir, 0.6f * zs, 0.12f * zs, cam, new Color(200, 200, 210, 200), PShape.Streak, 0);
                 Trail(id, pos, 0.3f, new Vector4(0.72f, 0.72f, 0.72f, 0.3f), 0.2f, 0.75f);
+                Lights.AddFrame(pos, 4f, new Vector3(1.2f, 0.8f, 0.45f)); // (V7) the motor
                 break;
             }
             case "flak":
@@ -223,6 +229,7 @@ public sealed partial class EffectsRenderer : IDisposable
             {
                 _proj.Streak(pos, dir, 1.3f * zs, 0.26f * zs, cam, new Color(255, 205, 120, 255), PShape.Streak, 0);
                 _proj.Billboard(pos, 0.55f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 180, 90, 200), PShape.Glow, 0);
+                Lights.AddFrame(pos, 2.6f, new Vector3(0.9f, 0.6f, 0.3f)); // (V7) hot shell / plasma bolt
                 if (MathF.Abs(dir.Y) > 0.35f) Trail(id, pos, 0.7f, new Vector4(0.6f, 0.58f, 0.55f, 0.12f), 0.18f, 0.45f);
                 break;
             }
@@ -250,6 +257,14 @@ public sealed partial class EffectsRenderer : IDisposable
             _trails[id] = (pos, _frame);
         }
         else _trails[id] = (pos, _frame);
+    }
+
+    /// <summary>(V7) The light of a nuke (or a commander's death blast): a blinding flash, then the fireball's glow.</summary>
+    private static void NukeLight(in EffectEvent e)
+    {
+        float r = MathF.Max(8f, e.Size);
+        Lights.Add(e.Pos + new Vector3(0, r * 0.3f, 0), r * 2.6f, new Vector3(2.4f, 2.1f, 1.7f), 1.2f);
+        Lights.Add(e.Pos + new Vector3(0, r * 0.5f, 0), r * 2.2f, new Vector3(1.6f, 0.7f, 0.25f), 7f);
     }
 
     /// <summary>2D screen flash of nuke detonations: call after EndMode3D, before the HUD.</summary>

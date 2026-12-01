@@ -156,6 +156,9 @@ public sealed partial class PropRenderer
                         data.W = 1f - t;
                     }
                     else m = YawScale(p.Heading, s, s, p.Pos);
+                    if (fire && data.Y > 0.15f) // (V7) a burning tree lights its surroundings (flicker per tree)
+                        Lights.AddFrame(Vector3.Transform(new Vector3(0, _natHeight[mi] * 0.5f, 0), m), 5f + 3f * s,
+                            new Vector3(1.4f, 0.6f, 0.18f) * (data.Y * (0.8f + 0.2f * MathF.Sin(Atmosphere.Time * 13f + p.Id))));
                     if (fire && data.Y > 0.15f && fireBudget > 0 && ((p.Id + _fireRound) & 1) == 0)
                     {
                         fireBudget--;
@@ -315,7 +318,7 @@ public sealed partial class PropRenderer
         }
         """;
 
-    private static readonly string NatureFs = "#version 330\n" + Shaders.CommonFs + Shaders.ShadowFs + Shaders.FogOfWarFs + """
+    private static readonly string NatureFs = "#version 330\n" + Shaders.CommonFs + Shaders.ShadowFs + Shaders.FogOfWarFs + Shaders.LightsFs + """
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -350,6 +353,7 @@ public sealed partial class PropRenderer
             vec3 amb = mix(groundAmb, skyAmb, n.y * 0.5 + 0.5);
             float ao = leaf ? 0.7 + 0.3 * clamp(vLocalY / 2.4, 0.0, 1.0) : 1.0;
             vec3 c = base * (amb * 0.9 * ao + sunColor * diff * mix(0.35, 1.0, sh));
+            c += base * dynLights(vWorld, n); // (V7) dynamic lights
             if (rock) {
                 vec3 H = normalize(sunDir + V);
                 c += sunColor * pow(max(dot(n, H), 0.0), 18.0) * 0.06 * sh;

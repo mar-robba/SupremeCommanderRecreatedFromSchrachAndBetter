@@ -54,6 +54,7 @@ public static unsafe partial class Shaders
         #include fogofwar
         #include terrainshadow
         #include skylight
+        #include lights
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -252,11 +253,13 @@ public static unsafe partial class Shaders
                 vec3 env = far ? skyIrradiance(R) : skySpecular(R, rough);
                 c = diffC * (skyIrradiance(n) * 0.95 * (1.0 - occl) + sunColor * ndl * mix(0.3, 0.95, sh) * (1.0 - 0.35 * occl))
                   + ggxSun(n, V, sunDir, F0, rough) * sunColor * sh * specW + env * Fe * specW + rim * skyAmb * 0.25;
+                c += diffC * dynLights(vWorld, n); // (V7) dynamic lights
             } else {
                 vec3 H = normalize(sunDir + V);
                 float spec = pow(max(dot(n, H), 0.0), 48.0) * specK * ndl * sh;
                 vec3 amb = mix(groundAmb, skyAmb, n.y * 0.5 + 0.5);
                 c = albedo * (amb * 0.95 + sunColor * ndl * mix(0.3, 0.95, sh)) + sunColor * spec + rim * skyAmb * 0.5;
+                c += albedo * dynLights(vWorld, n); // (V7) dynamic lights
             }
             c = mix(c, vColor.rgb * (1.6 * emis()), glow);
             c = applyFogOfWar(c, vWorld.xz);

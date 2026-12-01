@@ -188,12 +188,14 @@ public sealed class ParticleSystem : IDisposable
     {
         Flash(pos, 0.9f * size, tint, 0.09f);
         Flash(pos, 0.45f * size, C(1, 1, 0.9f, 1), 0.06f);
+        Lights.Add(pos, 2.5f + 2.5f * size, new Vector3(tint.X, tint.Y, tint.Z) * 1.6f, 0.11f); // (V7)
         Sparks(pos, Num(3), 6f * size, tint, 0.15f, 0.06f, 0);
     }
 
     public void Impact(Vector3 pos, float size, Vector4 tint)
     {
         Flash(pos, 1.3f * size, tint, 0.12f);
+        Lights.Add(pos + new Vector3(0, 0.3f, 0), 2.5f + 2f * size, new Vector3(tint.X, tint.Y, tint.Z) * 1.3f, 0.16f); // (V7)
         Sparks(pos, Num(7), 7f * MathF.Sqrt(size), C(1, 0.75f, 0.35f), 0.4f, 0.08f * size);
         Smoke(pos, 0.45f * size, 0.9f, C(0.32f, 0.3f, 0.28f, 0.55f));
         if (pos.Y - GroundAt(pos) < 0.6f && Rand() < Lod)
@@ -204,6 +206,9 @@ public sealed class ParticleSystem : IDisposable
     {
         radius = MathF.Max(0.4f, radius);
         Flash(pos + new Vector3(0, 0.3f, 0), radius * 4.5f, C(1, 0.8f, 0.5f, 0.9f), 0.18f);
+        // (V7) the blast lights the ground and the units around it: a white-hot flash, then the fireball's orange glow
+        Lights.Add(pos + new Vector3(0, 0.6f + radius * 0.5f, 0), 5f + radius * 5f, new Vector3(1.6f, 1.25f, 0.85f), 0.2f);
+        Lights.Add(pos + new Vector3(0, 0.6f + radius * 0.6f, 0), 4f + radius * 4f, new Vector3(1.3f, 0.6f, 0.2f), 0.7f + radius * 0.12f);
         int nf = Num(4 + radius * 3);
         for (int i = 0; i < nf; i++) Fireball(pos + RandDir() * radius * 0.4f, radius * 1.1f, 0.55f + radius * 0.06f);
         Sparks(pos, Num(10 + radius * 6), 9f * MathF.Sqrt(radius), C(1, 0.7f, 0.3f), 0.7f, 0.1f);
@@ -250,6 +255,7 @@ public sealed class ParticleSystem : IDisposable
     public void BuildComplete(Vector3 pos, float size)
     {
         Flash(pos + new Vector3(0, size * 0.4f, 0), size * 2.5f, C(0.6f, 0.9f, 1f, 0.9f), 0.35f);
+        Lights.Add(pos + new Vector3(0, size * 0.6f, 0), 3f + size * 2.5f, new Vector3(0.5f, 0.85f, 1.2f), 0.45f); // (V7)
         Ring(new Vector3(pos.X, GroundAt(pos), pos.Z), size * 0.5f, size * 3.5f, 0.6f, C(0.6f, 0.95f, 1f, 0.9f));
         for (int i = 0; i < Num(16); i++)
         {
@@ -276,6 +282,7 @@ public sealed class ParticleSystem : IDisposable
     public void FlakBurst(Vector3 pos)
     {
         Flash(pos, 1.6f, C(1f, 0.6f, 0.25f, 0.9f), 0.1f);
+        Lights.Add(pos, 7f, new Vector3(1.3f, 0.75f, 0.3f), 0.14f); // (V7)
         Smoke(pos, 0.7f, 1.4f, C(0.12f, 0.12f, 0.12f, 0.75f), default, 2.0f);
         Sparks(pos, Num(5), 5f, C(1f, 0.7f, 0.3f), 0.3f, 0.06f, 2f);
     }
