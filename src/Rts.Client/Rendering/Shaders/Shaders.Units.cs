@@ -187,9 +187,11 @@ public static unsafe partial class Shaders
             gTreadFace = abs(vColor.a * 255.0 - 220.0) < 4.0;
             if (vTread.y > 0.0) gObj.z -= vObj.y > vTread.z ? vTread.x : -vTread.x;
             // (9b) dying units (DeathAnim.PackShaderW): w = fade-out level (integer, /16) + char (fraction); 0 = alive.
-            float fadeQ = floor(vInst.w);
+            // (V7) w < 0 = the damage state (DamageRules.ShaderW): -damage, 0 at half health, 1 dead.
+            float wPos = max(vInst.w, 0.0), dmgW = max(-vInst.w, 0.0);
+            float fadeQ = floor(wPos);
             if (fadeQ > 0.5 && bayer4(gl_FragCoord.xy + vec2(2.0, 1.0)) >= 1.0 - fadeQ / 16.0) discard;
-            float charF = vInst.w - fadeQ;
+            float charF = wPos - fadeQ;
             vec3 n = normalize(vNormal);
             float m = vColor.a;
             vec3 albedo = vColor.rgb;
@@ -232,6 +234,14 @@ public static unsafe partial class Shaders
             }
             albedo = mix(albedo, vec3(0.075, 0.068, 0.06), charF * 0.8);
             glow *= 1.0 - charF;
+            if (dmgW > 0.0) {
+                // (V7) scorched panels: object-space noise patches that spread as the damage grows; soot streaks above.
+                float pn = vnoise(gObj.xz * 1.4 + vec2(gObj.y * 0.8, 3.1)) * 0.6 + vnoise(gObj.zy * 3.3 + vec2(7.0, 1.0)) * 0.4;
+                float burnt = smoothstep(1.02 - dmgW * 0.62, 1.12 - dmgW * 0.62, pn + 0.12 * vnoise(gObj.xz * 9.0));
+                albedo = mix(albedo, vec3(0.055, 0.05, 0.045), burnt * 0.88);
+                glow *= 1.0 - burnt;
+                specK *= 1.0 - 0.7 * burnt;
+            }
             vec3 V = normalize(camPos - vWorld);
             float ndl = max(dot(n, sunDir), 0.0);
             float sh = min(shadowFactor(vWorld, n), terrainShadowAt(vWorld)); // (9b-2) terrain self-shadows

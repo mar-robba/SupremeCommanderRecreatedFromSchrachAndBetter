@@ -18,6 +18,7 @@ public sealed partial class EffectsRenderer : IDisposable
     private const float TickSeconds = 1f / SimWorld.TicksPerSecond;
     private readonly GameContext _ctx;
     private readonly ParticleSystem _ps;
+    private readonly DamageFx _damage;
     private readonly NukeFx _nuke;
     private readonly QuadBatch _proj;
     private readonly Dictionary<int, (Vector3 pos, int frame)> _trails = new();
@@ -48,6 +49,7 @@ public sealed partial class EffectsRenderer : IDisposable
     {
         _ctx = ctx;
         _ps = new ParticleSystem(ctx.Terrain);
+        _damage = new DamageFx(_ps, ctx.Db); // (V7) damage states
         _nuke = new NukeFx(_ps, ctx.Terrain);
         _proj = new QuadBatch(Shaders.Particle.Shader);
         FakeBattle = fakeBattle;
@@ -120,6 +122,7 @@ public sealed partial class EffectsRenderer : IDisposable
         foreach (var e in newEffects) Spawn(e);
         UpdateDeaths(dt);
         if (FakeBattle) UpdateFakeBattle(dt, cur);
+        _damage.Update(dt, cur, prev, alpha, fv); // (V7) smoke / fire of damaged units
 
         FrameProfiler.Sub("fx:spawn");
         _ps.Update(dt);
