@@ -7,6 +7,7 @@ src/Rts.Sim/Combat/CombatCatalog.cs: WeaponKind{Direct Homing Ballistic Bomb Bea
 src/Rts.Sim/Combat/CombatState.cs: ShotRequest, ImpactKind{Expire Unit Ground Burst Shield Intercept Detonation Wreck}, ProjectileImpact, CombatState, CombatFx -- A shot decided in parallel by WeaponSystem, executed sequentially in chunk order.
 src/Rts.Sim/Combat/DamageOverTime.cs: DotPulse, DotState, DamageOverTime -- (M4) One pending damage-over-time pulse (saved):
 src/Rts.Sim/Combat/DeathWeapons.cs: DeathWeapons -- Death weapons (FA DeathWeapon, data UnitBlueprint.DeathWeapon, also the old Experimental.DeathDamage block):
+src/Rts.Sim/Combat/Deploy.cs: Deploy -- (U1) Deploying units (UnitBlueprint.Deploy:
 src/Rts.Sim/Combat/EmpStun.cs: EmpStun, EmpStunState -- EMP stun (SupCom 1 Cybran), data-driven from WeaponBlueprint:
 src/Rts.Sim/Combat/FireStates.cs: FireStates -- Fire states (Fire at will / Return fire / Hold fire, SetFireStateCommand) and the "don't shoot what we are capturing" rule, both read by TargetingSystem (parallel, rea...
 src/Rts.Sim/Combat/LineOfFire.cs: LineOfFire -- Terrain line-of-fire checks used by target acquisition (Systems.TargetingSystem):
