@@ -102,11 +102,34 @@ public static unsafe class Lights
         Rlgl.ActiveTextureSlot(0);
     }
 
+    public const int DepthSlot = 14;
+    private static uint _depthTex;
+    private static int _depthFrame = -1;
+
+    /// <summary>(V7) Soft particles: copies the scene depth once a frame, after the opaque geometry and the water and
+    /// before the particles (<see cref="PostFx.CopyDepth"/>; nothing when the lights are off or the pipeline is).</summary>
+    public static void CaptureDepth()
+    {
+        _depthTex = On && EnsureGl() ? PostFx.CopyDepth() : 0;
+        _depthFrame = ShadowMap.Frame;
+    }
+
     /// <summary>(V7) Lit smoke: the particle shaders' camera basis, sun direction, the switch <c>smokeLit</c>
-    /// (= <see cref="On"/>; 0 = smoke drawn as before) and the light textures.</summary>
+    /// (= <see cref="On"/>; 0 = smoke drawn as before), the soft-edge depth copy and the light textures.</summary>
     public static void ApplyParticles(ShaderProgram sp, FrameView fv)
     {
         sp.Set("smokeLit", On ? 1f : 0f);
+        bool soft = On && _depthTex != 0 && _depthFrame == ShadowMap.Frame;
+        sp.Set("softOn", soft ? 1f : 0f);
+        if (soft)
+        {
+            var (w, h) = PostFx.SceneSize;
+            sp.Set("softParams", new Vector4(1f / w, 1f / h, (float)Rlgl.GetCullDistanceNear(), (float)Rlgl.GetCullDistanceFar()));
+            sp.Set("sceneDepth", DepthSlot);
+            Rlgl.ActiveTextureSlot(DepthSlot);
+            _bindTex(Tex2D, _depthTex);
+            Rlgl.ActiveTextureSlot(0);
+        }
         if (!On) { sp.Set("lightsOn", 0f); return; }
         sp.Set("camRight", fv.CamRight);
         sp.Set("camUp", fv.CamUp);
@@ -188,6 +211,14 @@ public static unsafe class Lights
 
     private static void Upload()
     {
+        if (!EnsureGl()) return;
+        fixed (float* d = _data) Tex(ref _dataTex, DataSlot, LightGrid.MaxLights, 2, d);
+        fixed (float* d = _index) Tex(ref _indexTex, IndexSlot, LightGrid.Cells * LightGrid.PerCell / 4, LightGrid.Cells, d);
+    }
+
+    /// <summary>Loads the few GL entry points (raylib's glad table) once; false = unavailable (no lights drawn).</summary>
+    private static bool EnsureGl()
+    {
         if (!_glTried)
         {
             _glTried = true;
@@ -206,9 +237,7 @@ public static unsafe class Lights
                 }
             }
         }
-        if (!_glOk) return;
-        fixed (float* d = _data) Tex(ref _dataTex, DataSlot, LightGrid.MaxLights, 2, d);
-        fixed (float* d = _index) Tex(ref _indexTex, IndexSlot, LightGrid.Cells * LightGrid.PerCell / 4, LightGrid.Cells, d);
+        return _glOk;
     }
 
     private static void Tex(ref uint tex, int slot, int w, int h, float* data)

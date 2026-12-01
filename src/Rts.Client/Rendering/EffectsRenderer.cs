@@ -162,10 +162,11 @@ public sealed partial class EffectsRenderer : IDisposable
         _nuke.Build(fv);
         FrameProfiler.Sub("fx:naval");
 
+        Lights.CaptureDepth(); // (V7) soft particles: the scene depth so far, readable by the particle shader
         var sp = Shaders.Particle;
         sp.Set("time", Atmosphere.Time);
         sp.Set("emissive", PostFx.EmissiveNow);
-        Lights.ApplyParticles(sp, fv); // (V7) lit smoke
+        Lights.ApplyParticles(sp, fv); // (V7) lit smoke, soft edges
         Rlgl.DrawRenderBatchActive();
         Rlgl.DisableBackfaceCulling();
         Rlgl.DisableDepthMask();

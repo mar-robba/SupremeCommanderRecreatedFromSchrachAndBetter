@@ -78,6 +78,13 @@ public static unsafe partial class Shaders
         uniform vec3 camRight;
         uniform vec3 camUp;
         uniform float smokeLit; // (V7) 1 = smoke takes a sun term and the dynamic lights (Lights.ApplyParticles)
+        uniform float softOn;   // (V7) 1 = smoke / fire fade where they meet the scene depth (PostFx.CopyDepth)
+        uniform sampler2D sceneDepth;
+        uniform vec4 softParams; // 1 / width, 1 / height, near, far of the depth copy
+        float linDepth(float d) {
+            float n = softParams.z, f = softParams.w;
+            return 2.0 * n * f / (f + n - (d * 2.0 - 1.0) * (f - n));
+        }
         in vec2 fragTexCoord;
         in vec2 fragParams;
         in vec4 fragColor;
@@ -128,6 +135,11 @@ public static unsafe partial class Shaders
             } else {                     // soft square (debris chunk)
                 vec2 q = abs(p);
                 a = smoothstep(1.0, 0.7, max(q.x, q.y));
+            }
+            if (softOn > 0.5 && (shape == 1 || shape == 6)) {
+                // (V7) soft edges: fade over the last metres before the puff meets terrain, a hull or the water
+                float gap = linDepth(texture(sceneDepth, gl_FragCoord.xy * softParams.xy).r) - linDepth(gl_FragCoord.z);
+                a *= clamp(gap / (shape == 1 ? 1.5 : 0.8), 0.0, 1.0);
             }
             finalColor = vec4(col, fragColor.a * a);
         }
