@@ -8,13 +8,14 @@
 
 | load | command (Release, `BENCH_WARMUP=1`) | what it stresses |
 |---|---|---|
-| `units2000` | `Rts.Bench 2000 300` | 2 × 2000 units in combat on 512: Movement, Projectiles, Intel, Targeting |
-| `armies8` | `Rts.Bench 700 400 0 1024 8` | 8 armies × 700 units on 1024: the same stages spread over many armies |
-| `ai8` | `Rts.Bench ai 40 1024 42 hard 0 8 plains` | an 8-player Hard AI game, 40 min: Path, Ai, Economy, construction |
+| `units2000` | `Rts.Bench 2000 300 4` | 2 × 2000 units in combat on 512: Movement, Projectiles, Intel, Targeting |
+| `armies8` | `Rts.Bench 700 400 4 1024 8` | 8 armies × 700 units on 1024: the same stages spread over many armies |
+| `ai8` | `Rts.Bench ai 40 1024 42 hard 4 8 plains` | an 8-player Hard AI game, 40 min: Path, Ai, Economy, construction |
 | `client` (`--client`) | `Rts.Client --demo --perf-log --frames 600 --size 1920x1080 --nosound` | the client's CPU and GPU frame stages |
 
 Each bench load also runs once with `BENCH_ALLOC=1` for the allocations (that run is ~2× slower, so only its KB / tick
-is kept). The bench's `stages avg/p50/p95 ms:` line (tools/Rts.Bench/StageStats.cs) gives the per-stage numbers.
+is kept). Every load runs on **4 sim threads**: with all 16 (threads 0) six runs of one binary gave armies8 tick
+p50 1.86-2.48 ms (the Par.For workers fight the desktop and SMT siblings); with 4 they were within 1 %. The bench's `stages avg/p50/p95 ms:` line (tools/Rts.Bench/StageStats.cs) gives the per-stage numbers.
 
 ## Columns of history.csv
 

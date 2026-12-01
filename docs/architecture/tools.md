@@ -30,7 +30,8 @@ The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `
 
 ## Perf history (`tools/test/perf.py`, `docs/perf/`)
 A Python script (stdlib only), not a bench mode: it builds Release, runs three standard bench loads (`units2000` =
-`2000 300`, `armies8` = `700 400 0 1024 8`, `ai8` = `ai 40 1024 42 hard 0 8 plains`, all with `BENCH_WARMUP=1`, plus
+`2000 300 4`, `armies8` = `700 400 4 1024 8`, `ai8` = `ai 40 1024 42 hard 4 8 plains` (4 sim threads: all 16
+threads made one binary's tick p50 swing by 30 %), all with `BENCH_WARMUP=1`, plus
 one `BENCH_ALLOC=1` run each for the KB / tick) and with `--client` the client demo at 1920×1080 (`--perf-log`
 summary), parses the existing output lines (the bench's `stages avg/p50/p95 ms:` / `alloc KB/tick by stage:` / `AI
 cost avg`, the client's final `perf:` / `stages ms:` / `gpu ms:`), and takes the median of `--runs` per metric. The

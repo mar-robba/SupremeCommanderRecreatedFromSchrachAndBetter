@@ -3,8 +3,9 @@
   python3 -I tools/test/perf.py [--base REF] [--runs 3] [--loads units2000,armies8,ai8] [--client] [--record] [--plot]
                                 [--no-build] [--tree DIR] [--work DIR] [--max-busy CORES] [--wait SECONDS] [--force]
 
-Loads (Rts.Bench, Release, BENCH_WARMUP=1): units2000 = `2000 300`, armies8 = `700 400 0 1024 8`,
-ai8 = `ai 40 1024 42 hard 0 8 plains`; one more BENCH_ALLOC=1 run per load and side gives KB/tick (total, per stage).
+Loads (Rts.Bench, Release, BENCH_WARMUP=1): units2000 = `2000 300 4`, armies8 = `700 400 4 1024 8`,
+ai8 = `ai 40 1024 42 hard 4 8 plains` (4 sim threads: with all 16 the p50 of one binary swung
+1.86-2.48 ms over six runs, with 4 within 1 %); one more BENCH_ALLOC=1 run per load and side gives KB/tick (total, per stage).
 --client adds the client's CPU / GPU stage ms of the fixed demo scene at 1920x1080.
 --base REF: a copy of REF (git archive) and the branch's build both run from one folder (--work, default
 <tmp>/rts-perf: the repo volume is FUSE, DEV_GUIDE "Perf check"), interleaved (ABBA), --runs times each; the median
@@ -36,8 +37,8 @@ HISTORY = os.path.join(ROOT, "docs", "perf", "history.csv")
 PLOT = os.path.join(ROOT, "docs", "perf", "history.png")
 BENCH_BIN = os.path.join("tools", "Rts.Bench", "bin", "Release", "net10.0")
 CLIENT_BIN = os.path.join("src", "Rts.Client", "bin", "Release", "net10.0")
-LOADS = {"units2000": ["2000", "300"], "armies8": ["700", "400", "0", "1024", "8"],
-         "ai8": ["ai", "40", "1024", "42", "hard", "0", "8", "plains"]}
+LOADS = {"units2000": ["2000", "300", "4"], "armies8": ["700", "400", "4", "1024", "8"],
+         "ai8": ["ai", "40", "1024", "42", "hard", "4", "8", "plains"]}
 CLIENT_ARGS = ["--demo", "--perf-log", "--frames", "600", "--size", "1920x1080", "--nosound"]
 THRESHOLD = 10.0  # percent
 # floor (absolute rise that must also be passed) per metric kind; None = stored, never flagged
