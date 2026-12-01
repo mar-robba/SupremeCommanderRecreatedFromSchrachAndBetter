@@ -161,6 +161,7 @@ public static partial class Hotkeys
     public static readonly Hotkey Pan = new([KeyboardKey.Up, KeyboardKey.Down, KeyboardKey.Left, KeyboardKey.Right], N, G, "Camera", "Pan the camera (also screen edge / middle drag)", label: "Arrows");
     public static readonly Hotkey Rotate = new([KeyboardKey.PageUp, KeyboardKey.PageDown], N, G, "Camera", "Rotate the camera (also Alt + middle drag)", label: "PgUp / PgDn");
     public static readonly Hotkey ResetRotation = new(KeyboardKey.Home, N, G, "Camera", "Reset the camera rotation");
+    public static readonly Hotkey ResetTilt = new(KeyboardKey.End, N, G, "Camera", "Reset the camera tilt (BAR wheel zoom; Ctrl + wheel tilts)");
     public static readonly Hotkey BookmarkRecall = new(Digits(1, 5), Al, G, "Camera", "Go to a camera bookmark (position, zoom, rotation)", label: "Alt+1-5");
     public static readonly Hotkey BookmarkSave = new(Digits(1, 5), C | Al, G, "Camera", "Save the view as a camera bookmark", label: "Ctrl+Alt+1-5");
     public static readonly Hotkey JumpToAlert = new(KeyboardKey.Backspace, N, G, "Camera", "Jump to the last alert (again: the one before; also pings)");
@@ -248,7 +249,7 @@ public static partial class Hotkeys
     /// <summary>Every hotkey, in help order.</summary>
     public static readonly Hotkey[] All =
     [
-        Pan, Rotate, ResetRotation, BookmarkRecall, BookmarkSave, JumpToAlert,
+        Pan, Rotate, ResetRotation, ResetTilt, BookmarkRecall, BookmarkSave, JumpToAlert,
         GroupRecall, GroupSet, IdleEngineer, IdleFactory,
         SelectSameTypes, SelectSameTypesMap, SelectCombat, SelectDomain, SelectCommander,
         Stop, Move, AttackMove, Patrol, Guard, Launch, Teleport, SelfDestruct, DeleteWaypoint, PingAlert,
@@ -275,6 +276,7 @@ public static partial class Hotkeys
         new("Orders", "Alt + click", "Map ping (map or minimap; allies see it): Alt+left = alert, Alt+Shift+left = attack, Alt+right = move"),
         new("Orders", "Minimap", "Left: camera; in an order mode: give it there · right: move"),
         new("Camera", "Wheel", "Zoom to the cursor (zoomed out: strategic icons)"),
+        new("Camera", "Ctrl + wheel", "Tilt the camera, ground level to top-down (BAR wheel zoom, the default; End resets)"),
         new("Factory", "Right-click", "On a unit button: remove one from the queue (Shift: 5)"),
     ];
 

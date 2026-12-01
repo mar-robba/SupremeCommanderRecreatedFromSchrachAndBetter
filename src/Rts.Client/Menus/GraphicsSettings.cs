@@ -73,6 +73,7 @@ public static class GraphicsSettings
         CameraSettings.EdgeScroll = s.EdgeScroll;
         CameraSettings.PanSpeed = Math.Clamp(s.PanSpeed, 0.5f, 2f);
         CameraSettings.ZoomSpeed = Math.Clamp(s.ZoomSpeed, 0.5f, 2f);
+        CameraSettings.ZoomToCursor = Enum.IsDefined((ZoomToCursorMode)s.ZoomMode) ? (ZoomToCursorMode)s.ZoomMode : ZoomToCursorMode.Bar; // (V11)
         TerrainRenderer.StrataLevel = Rendering.Materials.TerrainStrataRules.PresetLevel(s.PostFxQuality, PostFx.SpecCli); // (V2) CLI --strata wins
         UnitRenderer.MaterialsPreset = Rendering.Materials.UnitMaterials.PresetOn(s.PostFxQuality, PostFx.SpecCli); // (V3) CLI --materials wins
         UnitRenderer.AnimPreset = UnitRenderer.AnimPresetOn(s.PostFxQuality, PostFx.SpecCli); // (V5) CLI --anim wins

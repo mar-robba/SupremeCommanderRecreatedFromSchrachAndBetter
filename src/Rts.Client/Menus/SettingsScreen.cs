@@ -217,6 +217,8 @@ public sealed partial class SettingsScreen : IScreen
         NextRow();
     }
 
+    private static readonly string[] ZoomModeNames = ["BAR", "Recentre", "Keep under cursor"];
+    private static readonly ZoomToCursorMode[] ZoomModeValues = [ZoomToCursorMode.Bar, ZoomToCursorMode.Recentre, ZoomToCursorMode.KeepUnderCursor];
     private static readonly string[] TeamPaletteNames = ["Lobby", "Colour-blind"];
     private static readonly string[] FpsLabels = GraphicsSettings.FpsCaps.Select(c => c == 0 ? "Off" : c.ToString()).ToArray();
     private static readonly string[] ScaleLabels = GraphicsSettings.UiScales.Select(v => $"{v * 100:0}%").ToArray();
@@ -236,6 +238,13 @@ public sealed partial class SettingsScreen : IScreen
         Row("Zoom speed", "Mouse-wheel zoom step (100% = default).");
         float zoom = SpeedSlider(5, _s.ZoomSpeed);
         if (zoom != _s.ZoomSpeed) { _s.ZoomSpeed = zoom; Changed(); }
+        NextRow();
+
+        // (V11) RtsCamera / CameraSettings.ZoomToCursor
+        Row("Wheel zoom", "BAR: zooming in moves towards the cursor (the point stays under it),\nzooming out from the centre; Ctrl + wheel tilts, End resets the tilt.\nRecentre: the point under the cursor slides to the centre.\nKeep under cursor: the point stays under the cursor, tilt follows the zoom.");
+        int zi = Array.IndexOf(ZoomModeValues, (ZoomToCursorMode)_s.ZoomMode);
+        int zm = MenuUi.Segmented(Ui.R(_cx, _ry, _cw, _rowH), ZoomModeNames, zi);
+        if (zm >= 0 && zm != zi) { _s.ZoomMode = (int)ZoomModeValues[zm]; Changed(); }
         NextRow();
 
         Row("Autosave", "Every 5 minutes of game time, 3 rolling slots.");
