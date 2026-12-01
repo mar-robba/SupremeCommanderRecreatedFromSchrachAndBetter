@@ -1,0 +1,22 @@
+# Scenario file (docs/architecture/scenario.md "Scenario files"): header, then timed lines and expectations.
+# (U1) armour table (combat.md "Armour and damage types"): a UEF commander with Overcharge armed attacks a Cybran
+# power generator; its Overcharge shots are the "Overcharge" damage type of data/armor.json, so the structure takes
+# half damage (ArmorMultiplied) and still dies.
+name: armor_overcharge
+description: an armed commander overcharges a power generator; the armour table halves the damage on the structure
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 50,50,45
+shot: 120
+
+at 0: spawn cybran:pgen_t1 1 army2 at 62,62
+at 1: overcharge army1 on
+at 2: order army1 sel=commander attack army2/pgen_t1
+
+expect coverage OverchargeShot >= 1
+expect coverage ArmorMultiplied >= 1
+expect by 900: dead army2 pgen_t1
+expect alive army1 commander
+expect invariants

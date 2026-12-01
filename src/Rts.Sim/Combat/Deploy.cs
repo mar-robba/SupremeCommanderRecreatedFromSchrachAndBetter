@@ -49,7 +49,7 @@ public static class Deploy
             if (d.Timer <= 1e-4f)
             {
                 d.Timer = 0;
-                if (d.Phase == DeployPhase.Deploying) { d.Phase = DeployPhase.Deployed; u.Flags[i] |= UnitFlags.Deployed; }
+                if (d.Phase == DeployPhase.Deploying) { d.Phase = DeployPhase.Deployed; u.Flags[i] |= UnitFlags.Deployed; Testing.SimCoverage.Hit(w, Testing.CoverageEvent.UnitDeployed); }
                 else { d.Phase = DeployPhase.Packed; return false; }
             }
         }

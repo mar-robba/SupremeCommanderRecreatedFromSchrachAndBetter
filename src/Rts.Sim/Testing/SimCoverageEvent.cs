@@ -175,4 +175,14 @@ public enum CoverageEvent : ushort
     NoRushHeld,
     /// <summary>No-rush: a weapon target inside another army's zone was dropped (Rules/NoRush).</summary>
     NoRushTargetDropped,
+
+    // ---- blueprint schema v2 (U1) ----
+    /// <summary>A salvo shot after the first of its trigger pull fired (WeaponBlueprint.Salvo, WeaponSystem).</summary>
+    SalvoShot,
+    /// <summary>A beam pulse after the first hit of a running beam (WeaponBlueprint.Beam, WeaponSystem).</summary>
+    BeamPulse,
+    /// <summary>A deploying unit finished setting up (UnitBlueprint.Deploy, Combat/Deploy).</summary>
+    UnitDeployed,
+    /// <summary>A damage type × armour multiplier other than 1 applied to a hit (data/armor.json, DamageSystem).</summary>
+    ArmorMultiplied,
 }

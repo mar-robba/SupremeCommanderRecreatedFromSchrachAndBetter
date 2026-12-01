@@ -220,6 +220,7 @@ public static class WeaponSystem
                 ws.NextMuzzle = (ws.NextMuzzle + 1) % wbp.Muzzles.Length;
             }
             bool beamPulse = salvoShot && wbp.Beam != null; // a running beam: no new muzzle flash
+            if (salvoShot) Testing.SimCoverage.Hit(w, beamPulse ? Testing.CoverageEvent.BeamPulse : Testing.CoverageEvent.SalvoShot);
             int count = oc ? 1 : Math.Max(1, wbp.ProjectilesPerShot);
             for (int p = 0; p < count; p++)
             {

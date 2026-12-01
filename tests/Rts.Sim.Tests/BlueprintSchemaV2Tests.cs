@@ -70,6 +70,7 @@ public class BlueprintSchemaV2Tests
         var (tw, _, dummy) = Duel(GunDb(20f, (_, w) => w.Salvo = new SalvoBlueprint { Count = 3, Delay = 0.1f }));
         tw.Run(40); // one trigger pull (the reload is 20 s)
         Assert.Equal(3f, Taken(tw, dummy));
+        tw.AssertFired(Testing.CoverageEvent.SalvoShot, 2);
         var (tw1, _, dummy1) = Duel(GunDb(20f));
         tw1.Run(40);
         Assert.Equal(1f, Taken(tw1, dummy1));
@@ -92,6 +93,7 @@ public class BlueprintSchemaV2Tests
         var (tw, _, dummy) = Duel(GunDb(20f, (_, w) => w.Beam = new BeamBlueprint { Duration = 1f, TickInterval = 0.2f }));
         tw.Run(40);
         Assert.Equal(5f, Taken(tw, dummy)); // 1 s / 0.2 s = 5 pulses
+        tw.AssertFired(Testing.CoverageEvent.BeamPulse, 4);
         var info = new CombatCatalog(tw.W.Blueprints).Units[tw.W.Blueprints.IndexOf(Gun)].Weapons[0];
         Assert.Equal(5, info.SalvoCount);
         Assert.Equal(0.2f, info.SalvoDelay);
@@ -125,6 +127,7 @@ public class BlueprintSchemaV2Tests
         tw.Run(10);
         Assert.Equal(DeployPhase.Deployed, u.Deploy[gun.Index].Phase);
         Assert.True((u.Flags[gun.Index] & UnitFlags.Deployed) != 0);
+        tw.AssertFired(Testing.CoverageEvent.UnitDeployed);
         tw.Run(10);
         float before = Taken(tw, dummy);
         Assert.True(before > 0);
