@@ -56,3 +56,4 @@ order:Unload:finished  # the AI moves cargo with ferry routes: a transport scena
 event:FullShareTransfer  # (M8) lobby option share=full; the default-option AI matrix never uses it: full_share
 event:NoRushHeld  # (M8) lobby option norush; the default-option AI matrix never uses it: no_rush
 event:RestrictedBuildRefused  # (M8) lobby option restrict; the default-option AI matrix never uses it: restrictions
+event:ArmorMultiplied  # (U1) Overcharge on a structure; scenario armor_overcharge (the AI rarely overcharges a structure)
