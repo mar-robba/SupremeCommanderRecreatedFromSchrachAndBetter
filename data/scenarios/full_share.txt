@@ -1,0 +1,24 @@
+# (M8) Full share: army 2's commander dies; its tanks and stored mass go to its living ally army 3 (not to the enemy).
+name: full_share
+description: full share - the dead Cybran commander's bots go to its ally, the game goes on
+map: 256
+seed: 3
+armies: 3
+factions: uef,cybran,uef
+teams: 1,2,2
+victory: on
+options: share=full
+camera: 222,103,60
+shot: 40
+
+at 0: spawn cybran:tank_t1 4 army2 at 200,110
+at 10: select army2 sel=commander
+at 10: kill
+
+expect at 5: count army2 tank_t1 == 4
+expect by 30: defeated army2
+expect by 30: count army3 cybran:tank_t1 == 4
+expect at 30: count army2 all == 0
+expect at 30: winner none
+expect coverage FullShareTransfer
+expect invariants

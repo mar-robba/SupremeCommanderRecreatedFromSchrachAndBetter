@@ -1,0 +1,7 @@
+{
+  "Armor": ["Normal", "Commander", "Experimental", "Structure"],
+  "DamageTypes": {
+    "Normal": {},
+    "Overcharge": { "Structure": 0.5 }
+  }
+}

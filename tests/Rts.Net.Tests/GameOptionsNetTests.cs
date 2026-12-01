@@ -14,6 +14,9 @@ public class GameOptionsNetTests
     {
         Victory = VictoryCondition.Annihilation, UnitCap = 250, Resources = StartResources.High, Fog = FogMode.Explored,
         Speed = GameSpeedMode.Fast, Cheats = true, Prebuilt = true,
+        // (M8) protocol 9
+        Share = ShareCondition.FullShare, Restrictions = Rts.Sim.Rules.UnitRestrictions.NoAir | Rts.Sim.Rules.UnitRestrictions.NoT3,
+        AiResourceMult = 1.5f, AiBuildMult = 2f, NoRushMinutes = 10, NoRushRadius = 80,
     };
 
     [Fact]

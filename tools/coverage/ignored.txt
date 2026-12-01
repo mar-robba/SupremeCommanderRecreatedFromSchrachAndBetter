@@ -12,3 +12,7 @@ command:SandboxToggleCommand  # sandbox tool, not a game mechanic (SandboxTests)
 command:SandboxUnitActionCommand  # sandbox tool, not a game mechanic (SandboxTests)
 command:SetPausedCommand  # lockstep pause, a session control, not a mechanic (PauseTests)
 order:TransportTo:finished  # issue-only order: TransportOrders.IssueTransportTo turns it into Move / Load / Unload orders at issue, a queued one is dropped (TransportSystem), so it never finishes
+event:NoRushTargetDropped  # (M8) no-rush weapon rule: zones rarely in weapon reach; LobbyRulesTests.NoRushDropsWeaponTargetsInForeignZones
+event:SalvoShot  # (U1) no unit has a Salvo until U4 copies FAF numbers (BlueprintSchemaV2Tests)
+event:BeamPulse  # (U1) no unit has a Beam block until U4 copies FAF numbers (BlueprintSchemaV2Tests)
+event:UnitDeployed  # (U1) no unit has a Deploy block until U4 copies FAF numbers (BlueprintSchemaV2Tests)

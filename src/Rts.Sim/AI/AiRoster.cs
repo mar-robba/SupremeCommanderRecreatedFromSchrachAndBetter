@@ -43,10 +43,11 @@ public sealed class AiRoster
     // Experimentals
     public readonly int ExpLand, ExpLand2, ExpAir, ExpNaval, ExpArtillery;
 
-    public AiRoster(BlueprintDb db, string faction)
+    public AiRoster(BlueprintDb db, string faction, bool[]? restricted = null)
     {
         var f = db.Factions;
-        int R(string role) => f.RoleBlueprint(faction, role);
+        // (M8) A role whose blueprint the lobby restrictions ban reads -1 (= the faction has none).
+        int R(string role) { int b = f.RoleBlueprint(faction, role); return b >= 0 && restricted != null && b < restricted.Length && restricted[b] ? -1 : b; }
         Engineer[1] = R(FactionRoles.EngineerT1); Engineer[2] = R(FactionRoles.EngineerT2); Engineer[3] = R(FactionRoles.EngineerT3);
         Scu = R(FactionRoles.Scu);
         Scout = R(FactionRoles.ScoutT1); Tank1 = R(FactionRoles.TankT1); Artillery1 = R(FactionRoles.ArtilleryT1); MobileAa1 = R(FactionRoles.MobileAaT1);

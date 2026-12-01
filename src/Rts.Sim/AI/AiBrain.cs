@@ -54,7 +54,7 @@ public sealed class AiBrain
         Cfg = AiConfig.For(W.Armies[army].AiDifficulty);
         Perception = new AiPerception(W, army);
         Cmd = new AiCommands(W, army, Stats);
-        R = new AiRoster(W.Blueprints, W.Armies[army].Faction);
+        R = new AiRoster(W.Blueprints, W.Armies[army].Faction, Rules.Restrictions.MaskOrNull(W.Blueprints, W.Options));
         Placement = new AiPlacement(this);
         Economy = new AiEconomy(this);
         Military = new AiMilitary(this);

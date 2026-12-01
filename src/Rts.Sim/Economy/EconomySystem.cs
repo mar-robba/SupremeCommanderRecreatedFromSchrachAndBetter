@@ -231,6 +231,8 @@ public static class EconomySystem
         {
             var t = Merge(partial, chunks, armies, a);
             var eco = w.Armies[a].Eco;
+            float im = w.Armies[a].IncomeMult; // (M8) AI cheat: resource income x M (1 = untouched)
+            if (im != 1f) { t.ProdMass *= im; t.ProdEnergy *= im; t.High.ProdMassUpkeep *= im; t.Normal.ProdMassUpkeep *= im; t.Low.ProdMassUpkeep *= im; }
             eco.MassMax = t.StorageMass;
             eco.EnergyMax = t.StorageEnergy;
             int k0 = a * EcoPriorities.Count;

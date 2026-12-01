@@ -88,10 +88,12 @@ public static class WeaponSystem
             if (winfo.Kind == WeaponKind.Manual) continue; // silo / missile defense (Strategic module)
             ws.Cooldown -= dt;
             if (ws.Cooldown < -dt) ws.Cooldown = -dt; // no burst after idling
+            if (ws.SalvoLeft > 0) ws.SalvoTimer -= dt; // (U1) salvo / beam pulses pending
             if (winfo.Kind == WeaponKind.AntiTorpedo) continue; // torpedo defense: fired by Naval/Torpedoes.Intercept
             if ((submerged && !Naval.Submarines.FiresSubmerged(winfo.Kind, wbp)) || Naval.WalkingShips.TorpedoesHeld(w, i, bp, winfo.Kind))
             {
                 ws.Target = UnitHandle.None; // own slot (parallel-safe); re-acquired after surfacing
+                ws.SalvoLeft = 0;
                 ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
                 ws.TurretPitch = 0;
                 continue;
@@ -117,7 +119,8 @@ public static class WeaponSystem
             }
             else
             {
-                // Idle: turret returns to the hull heading.
+                // Idle: turret returns to the hull heading; a pending salvo / beam ends.
+                ws.SalvoLeft = 0;
                 ws.TurretHeading = DMath.RotateTowards(ws.TurretHeading, u.Heading[i], winfo.TurnRate * dt);
                 ws.TurretPitch = 0;
                 continue;
@@ -186,14 +189,38 @@ public static class WeaponSystem
             float maxR = wbp.Range + tr;
             if (d2 > maxR * maxR || d2 < wbp.MinRange * wbp.MinRange) continue;
             engaged = true;
-            if (ws.Cooldown > CooldownEps || !solution) continue;
+            if (winfo.RequiresDeploy && !Deploy.IsDeployed(u, i)) continue; // (U1) fires only while deployed
+            bool salvoShot = ws.SalvoLeft > 0; // (U1) the next shot of a salvo / beam pulse
+            if ((salvoShot ? ws.SalvoTimer : ws.Cooldown) > CooldownEps || !solution) continue;
             if (MathF.Abs(DMath.AngleDiff(ws.TurretHeading, desiredYaw)) > winfo.Tolerance) continue;
             if (wbp.EnergyPerShot > 0 && !Experimental.WeaponEnergy.TryConsume(w, i, wi, wbp.EnergyPerShot)) continue; // Mavor: charge first
             float ocDamage = 0; // ACU Overcharge: this shot spends the held charge (Combat/OverchargeSystem)
-            bool oc = wbp.Overcharge != null && (u.Flags[i] & UnitFlags.Overcharge) != 0 && OverchargeSystem.TryShot(w, i, wbp.Overcharge, out ocDamage);
+            bool oc = !salvoShot && wbp.Overcharge != null && (u.Flags[i] & UnitFlags.Overcharge) != 0 && OverchargeSystem.TryShot(w, i, wbp.Overcharge, out ocDamage);
 
-            ws.Cooldown += winfo.Period;
+            if (salvoShot)
+            {
+                ws.SalvoLeft--;
+                ws.SalvoTimer += winfo.SalvoDelay;
+            }
+            else
+            {
+                ws.Cooldown += winfo.Reload; // Period + RackReload
+                if (winfo.SalvoCount > 1)
+                {
+                    ws.SalvoLeft = winfo.SalvoCount - 1;
+                    ws.SalvoTimer = winfo.SalvoDelay;
+                }
+            }
             var flashPos = muzzle + new Vector3(DMath.Cos(ws.TurretHeading), 0, DMath.Sin(ws.TurretHeading)) * (bp.Radius * 0.6f);
+            if (wbp.Muzzles.Length > 0) // (U1) barrels fire in turn: the shot leaves from this one
+            {
+                if (ws.NextMuzzle >= wbp.Muzzles.Length) ws.NextMuzzle = 0;
+                muzzle = MuzzleWorld(pos, elev, ws.TurretHeading, wbp.Muzzles[ws.NextMuzzle]);
+                flashPos = muzzle;
+                ws.NextMuzzle = (ws.NextMuzzle + 1) % wbp.Muzzles.Length;
+            }
+            bool beamPulse = salvoShot && wbp.Beam != null; // a running beam: no new muzzle flash
+            if (salvoShot) Testing.SimCoverage.Hit(w, beamPulse ? Testing.CoverageEvent.BeamPulse : Testing.CoverageEvent.SalvoShot);
             int count = oc ? 1 : Math.Max(1, wbp.ProjectilesPerShot);
             for (int p = 0; p < count; p++)
             {
@@ -262,7 +289,7 @@ public static class WeaponSystem
                     DamageRadius = oc ? MathF.Max(0.5f, wbp.Overcharge!.DamageRadius) : wbp.DamageRadius,
                     Flags = flags,
                     Instant = winfo.Kind == WeaponKind.Beam,
-                    Flash = p == 0,
+                    Flash = p == 0 && !beamPulse,
                     FlashPos = flashPos,
                 });
             }
@@ -338,6 +365,14 @@ public static class WeaponSystem
         return true;
     }
 
+    /// <summary>(U1) World position of a barrel: offset in turret space (X along (-sin h, cos h), Y up, Z along the
+    /// turret heading (cos h, sin h)) from the unit at ground position pos and elevation elev.</summary>
+    public static Vector3 MuzzleWorld(Vector2 pos, float elev, float turretHeading, Vector3 offset)
+    {
+        float c = DMath.Cos(turretHeading), sn = DMath.Sin(turretHeading);
+        return new Vector3(pos.X + c * offset.Z - sn * offset.X, elev + offset.Y, pos.Y + sn * offset.Z + c * offset.X);
+    }
+
     private static Vector3 SafeDir(Vector3 v, float fallbackYaw)
     {
         float l = DMath.Length(v);
@@ -378,6 +413,7 @@ public static class WeaponSystem
                     Source = shot.Source, SourceArmy = shot.Army, Layers = mask,
                     Falloff = w.Blueprints[shot.Bp].Weapons[shot.Weapon].DamageFalloff, // (M4)
                     SparesFriends = !w.Blueprints[shot.Bp].Weapons[shot.Weapon].DamageFriendly,
+                    DamageType = w.Blueprints[shot.Bp].Weapons[shot.Weapon].DamageTypeIndex, // (U1)
                 });
                 if ((shot.Flags & ProjectileFlags.Overcharge) != 0) OverchargeSystem.TagLastAreaDamage(w, shot.Bp, shot.Weapon, hitPos, shot.DamageRadius, shot.Army);
                 CombatFx.Add(w, EffectKind.Explosion, hitPos, shot.DamageRadius, shot.Army, shot.Bp, shot.Weapon);
@@ -385,7 +421,8 @@ public static class WeaponSystem
             else
             {
                 if (u.IsActive(target))
-                    w.Events.Damage.Add(new DamageEvent { Target = target, Source = shot.Source, SourceArmy = shot.Army, Amount = shot.Damage });
+                    w.Events.Damage.Add(new DamageEvent { Target = target, Source = shot.Source, SourceArmy = shot.Army, Amount = shot.Damage,
+                        DamageType = w.Blueprints[shot.Bp].Weapons[shot.Weapon].DamageTypeIndex }); // (U1)
                 CombatFx.Add(w, EffectKind.Impact, hitPos, 0.5f, shot.Army, shot.Bp, shot.Weapon);
             }
             return;

@@ -68,6 +68,7 @@ public sealed class Simulation
         pf.Lap(SimProfile.Stage.Special);
         Combat.OverchargeSystem.Run(w); // ACU Overcharge: arm the next shot from army energy storage
         TargetingSystem.Run(w);
+        Rules.NoRush.Run(w); // (M8) no-rush timer: hold units in their zone, drop targets in foreign zones (off = one compare)
         pf.Lap(SimProfile.Stage.Targeting);
         WeaponSystem.Run(w);
         pf.Lap(SimProfile.Stage.Weapons);

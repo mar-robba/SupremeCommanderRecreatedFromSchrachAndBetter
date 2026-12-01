@@ -117,6 +117,7 @@ public static class GameSetup
         foreach (var army in armies)
         {
             army.UnitCap = o.UnitCap;
+            if (army.IsAI) { army.IncomeMult = o.AiResourceMult; army.BuildMult = o.AiBuildMult; } // (M8) AI cheats
             int cmd = commanders[army.Index] = db.Factions.CommanderOf(army.Faction);
             var cmdEco = db[cmd].Economy;
             army.Eco.MassMax = cmdEco.StorageMass;
@@ -135,6 +136,7 @@ public static class GameSetup
             var sp = terrain.StartPositions[a % terrain.StartPositions.Length];
             var h = world.SpawnUnit(commanders[a], a, sp, DMath.HeadingOf(center - sp), complete: true);
             armies[a].Commander = h;
+            armies[a].StartPos = sp; // (M8) no-rush zone centre
         }
         if (o.Prebuilt) PrebuiltBase.Place(world);
         // Nav clearance grids now (loading) instead of in the first tick (~50 ms on 1024): a pure function of terrain

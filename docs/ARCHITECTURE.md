@@ -72,6 +72,7 @@ One row per call in `Simulation.Step`, in the code's order (a test compares the 
 | `StrategicSystem.Run` | [strategic](architecture/strategic.md) | Sequential: silos and launches, shields and the shield index, missile defense. |
 | `OverchargeSystem.Run` | [combat](architecture/combat.md) | Arms the next ACU shot from stored energy. |
 | `TargetingSystem.Run` | [combat](architecture/combat.md) | Each weapon acquires or keeps a target its army detects. |
+| `NoRush.Run` | [game-options](architecture/game-options.md) | (M8) No-rush timer: holds units in their start zone, drops targets in foreign zones (off = one compare). |
 | `WeaponSystem.Run` | [combat](architecture/combat.md) | Aiming, firing, beams. |
 | `ProjectileSystem.Run` | [combat](architecture/combat.md) | Projectile flight and hits (shields, walls, units, ground). |
 | `DamageSystem.Run` | [combat](architecture/combat.md) | Applies the damage events in order and kills units. |
@@ -125,7 +126,7 @@ what `tools/arch/arch.py` reads.
 | [ai](architecture/ai.md) | `src/Rts.Sim/AI/` | The skirmish AI. |
 | [map](architecture/map.md) | `src/Rts.Sim/Map/` `src/Rts.Sim/World/PropStore.cs` `src/Rts.Sim/World/PropSystem.cs` | Generator, map files, props, biomes. |
 | [persistence](architecture/persistence.md) | `src/Rts.Sim/Persistence/` `src/Rts.Client/Persistence/` | Saves, replays, migration, recording. |
-| [game-options](architecture/game-options.md) | `src/Rts.Sim/GameOptions.cs` `src/Rts.Sim/PrebuiltBase.cs` `src/Rts.Sim/Economy/DiplomacySystem.cs` `src/Rts.Sim/Economy/EconomyShare.cs` `src/Rts.Sim/Orders/DiplomacyCommands.cs` `src/Rts.Sim/World/ArmyStats.cs` `src/Rts.Sim/Systems/CleanupSystem.cs` | Game options, victory, teams, score. |
+| [game-options](architecture/game-options.md) | `src/Rts.Sim/GameOptions.cs` `src/Rts.Sim/PrebuiltBase.cs` `src/Rts.Sim/Economy/DiplomacySystem.cs` `src/Rts.Sim/Economy/EconomyShare.cs` `src/Rts.Sim/Orders/DiplomacyCommands.cs` `src/Rts.Sim/World/ArmyStats.cs` `src/Rts.Sim/Systems/CleanupSystem.cs` `src/Rts.Sim/Rules/*` | Game options, victory, teams, lobby rules, score. |
 | [sandbox](architecture/sandbox.md) | `src/Rts.Sim/Systems/Sandbox*.cs` `src/Rts.Sim/Orders/SandboxCommands.cs` `src/Rts.Client/Sandbox/` | Sandbox commands, panel, console. |
 | [multiplayer](architecture/multiplayer.md) | `src/Rts.Net/` `src/Rts.Sim/Orders/MultiplayerCommands.cs` `src/Rts.Sim/Systems/MultiplayerSystem.cs` `src/Rts.Sim/Persistence/MultiplayerSaveInfo.cs` `src/Rts.Client/Menus/Lobby*.cs` `src/Rts.Client/Menus/Net*.cs` `src/Rts.Client/Menus/Multiplayer*.cs` | Lobby, lockstep, transfers, observers, net screens. |
 | [client](architecture/client.md) | `src/Rts.Client/*.cs` `src/Rts.Client/Menus/` `src/Rts.Sim/Persistence/UserDirs.cs` | App, session, camera, screens, settings, scenes. |

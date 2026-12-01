@@ -76,12 +76,13 @@ public static partial class UnitToggles
     }
 
     /// <summary>Tooltip body of the Overcharge button: the rule, then the current state.</summary>
-    public static string OverchargeTooltip(in OverchargeSelection s)
+    public static string OverchargeTooltip(in OverchargeSelection s, ArmorTable? armor = null)
     {
+        float structMult = (armor ?? ArmorTable.Default).Mult(ArmorTable.OverchargeName, "Structure"); // (U1) data/armor.json
         var oc = s.Rule ?? new OverchargeBlueprint();
         string rule = $"Commander shots spend stored energy: at least {oc.MinEnergy:0}, up to {oc.MaxEnergy:0} per shot; damage = "
                       + $"energy{(oc.DamagePerEnergy == 1 ? "" : $" × {oc.DamagePerEnergy:0.##}")} in a {oc.DamageRadius:0.#} radius "
-                      + $"(structures × {oc.StructureDamageMult:0.##}, commanders at most {oc.CommanderMaxDamage:0}), every {oc.Reload:0.#} s. "
+                      + $"(structures × {structMult:0.##}, commanders at most {oc.CommanderMaxDamage:0}), every {oc.Reload:0.#} s. "
                       + "Stays on (fires by itself) until turned off.";
         string state = !s.Ready ? $"Not ready: needs {oc.MinEnergy:0} energy (stored {s.Stored:0})."
             : s.AllOn ? $"Armed: next shot {MathF.Min(s.Stored, oc.MaxEnergy) * oc.DamagePerEnergy:0} damage."

@@ -294,6 +294,7 @@ public static class ProjectileSystem
                 Layers = WeaponMask(w, p),
                 Falloff = wb?.DamageFalloff ?? 0.5f, // (M4)
                 SparesFriends = wb != null && !wb.DamageFriendly,
+                DamageType = wb?.DamageTypeIndex ?? 0, // (U1)
             };
             w.Events.AreaDamage.Add(ev);
             if (wb?.DoT != null) DamageOverTime.Queue(w, wb, ev, true, UnitHandle.None, ev.Amount, ev.Source, army); // (M4)
@@ -310,6 +311,7 @@ public static class ProjectileSystem
                 Source = P.Source[p],
                 SourceArmy = army,
                 Amount = P.Damage[p],
+                DamageType = wb?.DamageTypeIndex ?? 0, // (U1)
             });
             if (wb?.DoT != null) DamageOverTime.Queue(w, wb, default, false, w.Units.HandleOf(imp.Unit), P.Damage[p], P.Source[p], army); // (M4)
         }

@@ -98,7 +98,7 @@ files no doc names yet (`docs/architecture/index/undocumented.txt`, a list that 
 still read as wave sections glued together (rendering, input-ui, multiplayer, map): rewrite each into one description
 of the system as it is.
 
-**ON RESUME** (2026-12-01, session fbdfc896). **Wave 16 started**: pair 1 **M8 ∥ V11** running (prompts `.claude/prompts/16-M8.md`, `16-V11.md`, rules `rules-wave16.md`; V11 commits the owner's wheel-zoom recentre first). Next pairs: U1 ∥ V7, M7 ∥ I3, E8 ∥ A8. If the agents died, resume each from its worktree `.claude/handoff.md` with the same prompt.
+**ON RESUME** (2026-12-01, session fbdfc896). **Wave 16**: merged (V11 step 1) recentre zoom b38b04c and **(M8) lobby rules fd8e57b** (follow-ups: spawn options not done, AI retries restricted builds, track I greys restricted units / no-rush HUD; FAF rules marked verify). Running: **V11b** (owner 2026-12-01: BAR-style zoom default, recentre as a setting; prompt `16-V11b.md`) ∥ **U1** (`16-U1.md`). Then V7, M7 ∥ I3, E8 ∥ A8. If agents died, resume from their worktree `.claude/handoff.md` with the same prompt.
 
 **ON RESUME** (2026-12-01 17:00, session 8c012465). **Wave 15 is complete.** The perf false flags were fixed (dbeac65, Sonnet agent): a stage flags only at >= 5 % of the tick, > +10 % and > 0.05 ms; the nightly line runs `perf.py --base last` (the commit of the newest history row, interleaved); proof: two runs of the same code clean, a +20 % Movement spin flagged by name. Nightly 21 pass + `perf (A5)` now PASS on main. Contact sheet `screenshots/wave15_sheet.png`. **Next: wave 16** (ROADMAP2), V11 starting with the owner's wheel-zoom fix.
 

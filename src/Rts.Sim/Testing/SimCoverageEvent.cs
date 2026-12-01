@@ -165,4 +165,24 @@ public enum CoverageEvent : ushort
     FabricatorAutoPaused,
     /// <summary>An army's fabricator policy resumed the fabricators it had paused (FabricatorPolicy.Run).</summary>
     FabricatorAutoResumed,
+
+    // ---- lobby rules (M8) ----
+    /// <summary>Full share: a dead commander's units went to the strongest living ally (Rules/FullShare).</summary>
+    FullShareTransfer,
+    /// <summary>A build, enqueue, upgrade or spawn of a restricted blueprint was refused (Rules/Restrictions).</summary>
+    RestrictedBuildRefused,
+    /// <summary>No-rush: a unit was held inside its army's zone (Rules/NoRush).</summary>
+    NoRushHeld,
+    /// <summary>No-rush: a weapon target inside another army's zone was dropped (Rules/NoRush).</summary>
+    NoRushTargetDropped,
+
+    // ---- blueprint schema v2 (U1) ----
+    /// <summary>A salvo shot after the first of its trigger pull fired (WeaponBlueprint.Salvo, WeaponSystem).</summary>
+    SalvoShot,
+    /// <summary>A beam pulse after the first hit of a running beam (WeaponBlueprint.Beam, WeaponSystem).</summary>
+    BeamPulse,
+    /// <summary>A deploying unit finished setting up (UnitBlueprint.Deploy, Combat/Deploy).</summary>
+    UnitDeployed,
+    /// <summary>A damage type × armour multiplier other than 1 applied to a hit (data/armor.json, DamageSystem).</summary>
+    ArmorMultiplied,
 }

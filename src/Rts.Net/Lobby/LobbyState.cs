@@ -137,7 +137,16 @@ public sealed class LobbyOptions
         w.VarU((ulong)Math.Max(0, MapBytes));
         w.U8(MapBiome);
         w.U8(Biome);
+        // (M8) protocol 9: lobby rules
+        w.U8((byte)Game.Share);
+        w.VarU((ulong)Game.Restrictions);
+        w.Raw(Game.AiResourceMult);
+        w.Raw(Game.AiBuildMult);
+        w.VarU((ulong)Math.Clamp(Game.NoRushMinutes, 0, GameOptions.MaxNoRushMinutes));
+        w.Raw(Game.NoRushRadius);
     }
+
+    private static float Mult(float v) => float.IsFinite(v) ? Math.Clamp(v, 0.1f, GameOptions.MaxAiMult) : 1f;
 
     public static LobbyOptions Read(ByteReader r)
     {
@@ -165,6 +174,13 @@ public sealed class LobbyOptions
         o.MapBytes = (long)Math.Min(r.VarU(), 1UL << 30);
         o.MapBiome = r.U8();
         o.Biome = r.U8();
+        g.Share = (ShareCondition)Math.Min(r.U8(), (byte)ShareCondition.FullShare);
+        g.Restrictions = (Rts.Sim.Rules.UnitRestrictions)(uint)Math.Min(r.VarU(), uint.MaxValue);
+        g.AiResourceMult = Mult(r.Raw<float>());
+        g.AiBuildMult = Mult(r.Raw<float>());
+        g.NoRushMinutes = (int)Math.Min(r.VarU(), (ulong)GameOptions.MaxNoRushMinutes);
+        float rad = r.Raw<float>();
+        g.NoRushRadius = float.IsFinite(rad) ? Math.Clamp(rad, 10f, 2048f) : GameOptions.DefaultNoRushRadius;
         return o;
     }
 }

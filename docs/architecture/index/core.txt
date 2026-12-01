@@ -22,6 +22,7 @@ src/Rts.Sim/Snapshot/SimSnapshot.Armies.cs: ArmyView, SimSnapshot
 src/Rts.Sim/Snapshot/SimSnapshot.Economy.cs: EconCategory{Factories Engineers Upgrades Shields Intel Silos Fabricators Other}, EconConsumerView, EconBreakdown, SimSnapshot -- (M2) What a consumer's request is for:
 src/Rts.Sim/Snapshot/SimSnapshot.Intel.cs: SimSnapshot -- Fog of war, radar blips and ghosts of the snapshot (Intel/IntelSnapshotWriter.cs).
 src/Rts.Sim/Snapshot/SimSnapshot.Orders.cs: OrderView, SimSnapshot
+src/Rts.Sim/Snapshot/SimSnapshot.Rules.cs: SimSnapshot -- (M8) Lobby rules for the client, computed from Options and Tick (no copied state).
 src/Rts.Sim/Snapshot/SimSnapshot.Stations.cs: SimSnapshot -- Working engineering stations of the snapshot (Economy/StationSnapshotWriter).
 src/Rts.Sim/Snapshot/SimSnapshot.Strategic.cs: SimSnapshot -- Shields, missile silos and strategic launches of the snapshot (Strategic/StrategicSnapshotWriter.cs).
 src/Rts.Sim/Snapshot/SimSnapshot.Transport.cs: SimSnapshot -- Carriers, cargo and ferry routes of the snapshot (Transport/TransportSnapshotWriter.cs).
@@ -39,7 +40,7 @@ src/Rts.Sim/Snapshot/UnitStatus.cs: UnitStatus{None RadarStealth SonarStealth Cl
 src/Rts.Sim/Systems/CommandValidation.cs: CommandValidation -- (A3) The shape check every command passes before CommandSystem applies it (docs/architecture/orders.md "Command validation"):
 src/Rts.Sim/Systems/UnitLifecycle.cs: UnitLifecycle -- Hooks called when units spawn/die.
 src/Rts.Sim/World/Army.cs: EconomyState, AiDifficulty{Easy Normal Hard}, Army -- Per-army resource state.
-src/Rts.Sim/World/Components.cs: UnitFlags{None Dead UnderConstruction Moving Firing Building Paused RadarOnly Surfaced Carried Stunned Overcharge}, MoveState, WeaponState, BuilderMode{None Build Repair Reclaim Assist Capture Upgrade Stockpile}, BuilderState, FactoryState, EconState
+src/Rts.Sim/World/Components.cs: UnitFlags{None Dead UnderConstruction Moving Firing Building Paused RadarOnly Surfaced Carried Stunned Overcharge Deployed}, DeployPhase{Packed Deploying Deployed Packing}, DeployState, MoveState, WeaponState, BuilderMode{None Build Repair Reclaim Assist Capture Upgrade Stockpile}, BuilderState, FactoryState, EconState
 src/Rts.Sim/World/OccupancyGrid.cs: OccupancyGrid -- Which structure occupies each terrain cell (-1 = free).
 src/Rts.Sim/World/SimEvents.cs: DamageEvent, AreaDamageEvent, EffectKind{MuzzleFlash Impact Explosion UnitDeath BuildStarted BuildComplete Reclaim ShieldHit ShieldDown ShieldUp MissileLaunch MissileIntercepted Nuke Captured Overcharge OverchargeHit TeleportCharge TeleportOut TeleportIn}, EffectEvent, SimEvents
 src/Rts.Sim/World/SimWorld.cs: SimWorld -- The complete simulation state.
