@@ -6,15 +6,15 @@ Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funzion
 Dati fino al 2026-12-01 23:32 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-3.140,3 milioni di token, 1.625,6 $, 101 sessioni e 317 agenti.
-Output: 330 righe esatte, 0 calibrate sul contatore di Claude Code, 127 stimate (testo visibile / 4 × 3,42).
+3.142,4 milioni di token, 1.626,5 $, 101 sessioni e 318 agenti.
+Output: 331 righe esatte, 0 calibrate sul contatore di Claude Code, 127 stimate (testo visibile / 4 × 3,42).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
-| Gameplay SupCom        | 129    | 925,6     | 6.149      | 463,0 | 28,5    | 2026-12-02      |
-| Coordinamento          | 7      | 653,9     | 4.086      | 412,0 | 25,3    | 2026-12-02      |
-| Esperienza client      | 80     | 710,5     | 4.762      | 321,3 | 19,8    | 2026-12-02      |
+| Gameplay SupCom        | 129    | 926,4     | 6.153      | 463,3 | 28,5    | 2026-12-02      |
+| Coordinamento          | 7      | 654,9     | 4.092      | 412,4 | 25,4    | 2026-12-02      |
+| Esperienza client      | 81     | 710,7     | 4.763      | 321,5 | 19,8    | 2026-12-02      |
 | Infrastruttura tecnica | 72     | 497,8     | 3.723      | 235,7 | 14,5    | 2026-12-01      |
 | Avversario IA          | 25     | 260,8     | 1.402      | 118,3 | 7,3     | 2026-10-24      |
 | Documentazione         | 4      | 91,7      | 995        | 75,2  | 4,6     | 2026-11-30      |
@@ -45,15 +45,15 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 13    | 8      | 25     | 1.728    | 177,5     | 103                | 0,045        | 78,3  | 4,8     | 10.520   | 7,4            | 164                   | 2026-11-18      |
 | Onda 14    | 7      | 23     | 1.632    | 178,4     | 109                | 0,046        | 75,7  | 4,7     | 6.484    | 11,7           | 252                   | 2026-11-28      |
 | Onda 15    | 10     | 35     | 2.930    | 342,5     | 117                | 0,051        | 149,8 | 9,2     | in corso | —              | —                     | 2026-12-01      |
-| Onda 16    | 5      | 8      | 599      | 73,6      | 123                | 0,051        | 30,4  | 1,9     | in corso | —              | —                     | 2026-12-02      |
-| Fuori onda | —      | 13     | 5.320    | 801,5     | 151                | 0,095        | 503,7 | 31,0    | —        | —              | —                     | 2026-12-02      |
+| Onda 16    | 5      | 9      | 608      | 74,6      | 123                | 0,051        | 30,9  | 1,9     | in corso | —              | —                     | 2026-12-02      |
+| Fuori onda | —      | 13     | 5.325    | 802,5     | 151                | 0,095        | 504,1 | 31,0    | —        | —              | —                     | 2026-12-02      |
 
 * Per scopo
 | Scopo                                                                                         | Agenti | Token (M) | Output (k) | $    | % costo | Onda | Righe | $ / 1000 righe | Ultima attività |
 |-----------------------------------------------------------------------------------------------+--------+-----------+------------+------+---------+------+-------+----------------+-----------------|
 | IA usa tutto (5k)                                                                             | 18     | 170,3     | 941        | 77,1 | 4,7     | 5    | 3.905 | 19,7           | 2026-10-24      |
 | Orchestrazione (sessioni principali)                                                          | 0      | 98,1      | 564        | 61,4 | 3,8     | —    | —     | —              | 2026-12-01      |
-| Sessione straordinaria del proprietario: Fatboy estetico                                      | 2      | 130,9     | 700        | 51,2 | 3,2     | —    | 3.266 | 15,7           | 2026-11-17      |
+| Sessione straordinaria del proprietario: Fatboy estetico                                      | 2      | 130,9     | 700        | 51,2 | 3,1     | —    | 3.266 | 15,7           | 2026-11-17      |
 | Fazione Cybran (5l)                                                                           | 20     | 88,7      | 653        | 47,3 | 2,9     | 5    | 9.466 | 5,0            | 2026-10-23      |
 | Rifinitura SupCom (4f)                                                                        | 9      | 79,6      | 503        | 43,3 | 2,7     | 4    | 3.793 | 11,4           | 2026-10-14      |
 | Coordinamento wave 15                                                                         | 0      | 88,4      | 438        | 41,7 | 2,6     | 15   | —     | —              | 2026-12-01      |
@@ -127,17 +127,17 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Alberi e rocce (8b-1)                                                                         | 2      | 19,7      | 140        | 8,3  | 0,5     | 8    | 1.393 | 6,0            | 2026-11-12      |
 | Sandbox: catalogo unità e gruppi (12c-1)                                                      | 3      | 16,0      | 136        | 8,2  | 0,5     | 12   | 1.665 | 5,0            | 2026-11-16      |
 | Giudizio sulle regole di orchestrazione e uso token                                           | 0      | 2,3       | 61         | 8,0  | 0,5     | —    | —     | —              | 2026-11-11      |
+| Coordinamento wave 16                                                                         | 0      | 18,5      | 95         | 7,9  | 0,5     | —    | —     | —              | 2026-12-02      |
 | Pipeline HDR del frame (V1)                                                                   | 2      | 14,7      | 135        | 7,7  | 0,5     | 13   | 1.547 | 4,9            | 2026-11-17      |
-| Coordinamento wave 16                                                                         | 0      | 17,5      | 89         | 7,5  | 0,5     | —    | —     | —              | 2026-12-02      |
 | Overlay di portata e rifiniture client (10b-2)                                                | 3      | 17,8      | 111        | 7,4  | 0,5     | 10   | 1.019 | 7,3            | 2026-11-12      |
 | Combattimento (onda 1)                                                                        | 1      | 12,0      | 72         | 7,4  | 0,5     | 1    | 1.628 | 4,5            | 2026-10-10      |
 | Osservatori e voto di espulsione (10a-2)                                                      | 3      | 15,9      | 118        | 7,3  | 0,5     | 10   | 1.035 | 7,1            | 2026-11-12      |
 | Pianificazione onda 10                                                                        | 0      | 13,8      | 84         | 7,3  | 0,4     | —    | —     | —              | 2026-11-12      |
 | Livelli di test (A4)                                                                          | 2      | 16,2      | 106        | 7,2  | 0,4     | 13   | 880   | 8,2            | 2026-11-18      |
+| Completamento dell'intel (M7)                                                                 | 2      | 15,5      | 124        | 7,2  | 0,4     | 16   | —     | —              | 2026-12-02      |
 | Matematica deterministica (10a-1)                                                             | 2      | 15,0      | 137        | 7,1  | 0,4     | 10   | 1.104 | 6,5            | 2026-11-12      |
 | Sonda di scala e mappe 2048 (E1)                                                              | 2      | 18,2      | 105        | 7,1  | 0,4     | 14   | 463   | 15,4           | 2026-11-25      |
-| Completamento dell'intel (M7)                                                                 | 2      | 14,7      | 119        | 6,9  | 0,4     | 16   | —     | —              | 2026-12-02      |
-| Effetti illuminati (V7)                                                                       | 2      | 16,3      | 101        | 6,8  | 0,4     | 16   | —     | —              | 2026-12-02      |
+| Effetti illuminati (V7)                                                                       | 3      | 16,5      | 102        | 7,0  | 0,4     | 16   | —     | —              | 2026-12-02      |
 | Orchestrazione onde 8b-9b                                                                     | 0      | 14,2      | 90         | 6,8  | 0,4     | —    | —     | —              | 2026-11-12      |
 | UI e HUD (onda 1)                                                                             | 1      | 12,0      | 103        | 6,7  | 0,4     | 1    | 2.674 | 2,5            | 2026-10-10      |
 | Orchestrazione onda 12: fine (12b-2)                                                          | 0      | 10,3      | 78         | 6,7  | 0,4     | —    | —     | —              | 2026-11-17      |
@@ -214,14 +214,15 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-11-29 | 142,4     | 64,1  | 14     |
 | 2026-11-30 | 149,0     | 64,1  | 14     |
 | 2026-12-01 | 82,4      | 35,9  | 6      |
-| 2026-12-02 | 46,1      | 19,9  | 4      |
+| 2026-12-02 | 48,2      | 20,8  | 5      |
 
 * Ultime attività
 | Fine (UTC)       | Tipo     | Scopo                                                                         | Descrizione                                        | Token (M) | $    | Output  |
 |------------------+----------+-------------------------------------------------------------------------------+----------------------------------------------------+-----------+------+---------|
-| 2026-12-01 23:32 | ripresa  | Completamento dell'intel (M7)                                                 | [Completamento dell'intel (M7)] intel agent 2      | 7,1       | 3.20 | esatto  |
+| 2026-12-01 23:32 | sessione | Coordinamento wave 16                                                         | continua                                           | 13,3      | 5.50 | esatto  |
+| 2026-12-01 23:32 | ripresa  | Effetti illuminati (V7)                                                       | [Effetti illuminati (V7)] lit effects agent 3      | 0,2       | 0.23 | esatto  |
+| 2026-12-01 23:32 | ripresa  | Completamento dell'intel (M7)                                                 | [Completamento dell'intel (M7)] intel agent 2      | 7,9       | 3.49 | esatto  |
 | 2026-12-01 23:31 | ripresa  | Effetti illuminati (V7)                                                       | [Effetti illuminati (V7)] lit effects agent 2      | 8,7       | 3.45 | esatto  |
-| 2026-12-01 23:23 | sessione | Coordinamento wave 16                                                         | continua                                           | 12,3      | 5.11 | esatto  |
 | 2026-12-01 23:22 | agente   | Completamento dell'intel (M7)                                                 | [Completamento dell'intel (M7)] intel completion   | 7,7       | 3.69 | esatto  |
 | 2026-12-01 23:19 | agente   | Effetti illuminati (V7)                                                       | [Effetti illuminati (V7)] lit effects              | 7,7       | 3.34 | esatto  |
 | 2026-12-01 23:03 | sessione | Sessione straordinaria del proprietario: modello Fatboy da STL                | /home/marco/Scaricati/UEFEXFB_FullModel.stl sessio | 2,8       | 1.13 | esatto  |
@@ -238,4 +239,3 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-12-01 16:09 | agente   | Regole della lobby (M8)                                                       | [Regole della lobby (M8)] lobby rules              | 19,3      | 6.47 | esatto  |
 | 2026-12-01 15:41 | sessione | Coordinamento wave 15                                                         | ls                                                 | 2,8       | 1.37 | esatto  |
 | 2026-12-01 15:36 | agente   | Storico delle prestazioni (A5)                                                | [Storico delle prestazioni (A5)] fix false flags   | 3,2       | 0.79 | esatto  |
-| 2026-12-01 14:41 | ripresa  | Storico delle prestazioni (A5)                                                | [Storico delle prestazioni (A5)] agent 3           | 3,7       | 2.84 | esatto  |
