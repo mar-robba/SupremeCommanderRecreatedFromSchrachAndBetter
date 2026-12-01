@@ -3,18 +3,18 @@
 #+STARTUP: showall
 
 Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funziona: [[file:README.org][README.org]].
-Dati fino al 2026-12-01 23:35 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
+Dati fino al 2026-12-01 23:42 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-3.147,1 milioni di token, 1.628,3 $, 101 sessioni e 318 agenti.
+3.156,4 milioni di token, 1.631,3 $, 101 sessioni e 318 agenti.
 Output: 331 righe esatte, 0 calibrate sul contatore di Claude Code, 127 stimate (testo visibile / 4 × 3,42).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
-| Gameplay SupCom        | 129    | 929,5     | 6.167      | 464,3 | 28,5    | 2026-12-02      |
-| Coordinamento          | 7      | 655,4     | 4.093      | 412,5 | 25,3    | 2026-12-02      |
-| Esperienza client      | 81     | 712,0     | 4.778      | 322,2 | 19,8    | 2026-12-02      |
+| Gameplay SupCom        | 129    | 933,2     | 6.179      | 465,4 | 28,5    | 2026-12-02      |
+| Coordinamento          | 7      | 656,0     | 4.094      | 412,7 | 25,3    | 2026-12-02      |
+| Esperienza client      | 81     | 716,9     | 4.809      | 324,1 | 19,9    | 2026-12-02      |
 | Infrastruttura tecnica | 72     | 497,8     | 3.723      | 235,7 | 14,5    | 2026-12-01      |
 | Avversario IA          | 25     | 260,8     | 1.402      | 118,3 | 7,3     | 2026-10-24      |
 | Documentazione         | 4      | 91,7      | 995        | 75,2  | 4,6     | 2026-11-30      |
@@ -37,7 +37,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 5     | 5      | 56     | 3.460    | 386,9     | 112                | 0,053        | 182,3 | 11,2    | 21.889   | 8,3            | 158                   | 2026-10-24      |
 | Onda 6     | 2      | 18     | 1.070    | 99,6      | 93                 | 0,049        | 52,1  | 3,2     | 6.041    | 8,6            | 177                   | 2026-10-24      |
 | Onda 7     | 2      | 13     | 554      | 49,4      | 89                 | 0,058        | 32,3  | 2,0     | 4.163    | 7,8            | 133                   | 2026-11-11      |
-| Onda 8     | 4      | 20     | 1.117    | 110,6     | 99                 | 0,050        | 56,3  | 3,5     | 6.243    | 9,0            | 179                   | 2026-11-12      |
+| Onda 8     | 4      | 20     | 1.117    | 110,6     | 99                 | 0,050        | 56,3  | 3,4     | 6.243    | 9,0            | 179                   | 2026-11-12      |
 | Onda 9     | 2      | 6      | 397      | 44,7      | 113                | 0,049        | 19,6  | 1,2     | 2.639    | 7,4            | 150                   | 2026-11-12      |
 | Onda 10    | 5      | 14     | 778      | 82,7      | 106                | 0,049        | 38,2  | 2,3     | 6.053    | 6,3            | 129                   | 2026-11-13      |
 | Onda 11    | 3      | 7      | 421      | 47,5      | 113                | 0,051        | 21,3  | 1,3     | 3.576    | 6,0            | 118                   | 2026-11-14      |
@@ -45,8 +45,8 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 13    | 8      | 25     | 1.728    | 177,5     | 103                | 0,045        | 78,3  | 4,8     | 10.520   | 7,4            | 164                   | 2026-11-18      |
 | Onda 14    | 7      | 23     | 1.632    | 178,4     | 109                | 0,046        | 75,7  | 4,6     | 6.484    | 11,7           | 252                   | 2026-11-28      |
 | Onda 15    | 10     | 35     | 2.930    | 342,5     | 117                | 0,051        | 149,8 | 9,2     | in corso | —              | —                     | 2026-12-01      |
-| Onda 16    | 5      | 9      | 643      | 78,9      | 123                | 0,051        | 32,6  | 2,0     | in corso | —              | —                     | 2026-12-02      |
-| Fuori onda | —      | 13     | 5.327    | 803,0     | 151                | 0,095        | 504,2 | 31,0    | —        | —              | —                     | 2026-12-02      |
+| Onda 16    | 5      | 9      | 705      | 87,6      | 124                | 0,050        | 35,5  | 2,2     | in corso | —              | —                     | 2026-12-02      |
+| Fuori onda | —      | 13     | 5.330    | 803,6     | 151                | 0,095        | 504,3 | 30,9    | —        | —              | —                     | 2026-12-02      |
 
 * Per scopo
 | Scopo                                                                                         | Agenti | Token (M) | Output (k) | $    | % costo | Onda | Righe | $ / 1000 righe | Ultima attività |
@@ -81,7 +81,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Coordinamento onda 13                                                                         | 0      | 43,4      | 200        | 16,9 | 1,0     | —    | —     | —              | 2026-11-18      |
 | Multigiocatore lockstep (5o)                                                                  | 5      | 35,2      | 236        | 16,3 | 1,0     | 5    | 4.522 | 3,6            | 2026-10-16      |
 | Parti e animazione (V5)                                                                       | 5      | 39,3      | 246        | 16,0 | 1,0     | 15   | 1.029 | 15,5           | 2026-11-28      |
-| Regole dell'economia (M1)                                                                     | 5      | 39,0      | 226        | 15,5 | 1,0     | 14   | 583   | 26,5           | 2026-11-28      |
+| Regole dell'economia (M1)                                                                     | 5      | 39,0      | 226        | 15,5 | 0,9     | 14   | 583   | 26,5           | 2026-11-28      |
 | Sandbox (3e)                                                                                  | 5      | 28,2      | 255        | 15,3 | 0,9     | 3    | 4.025 | 3,8            | 2026-10-12      |
 | Fedeltà A: strutture (U3)                                                                     | 5      | 39,6      | 210        | 14,8 | 0,9     | 15   | 1.082 | 13,7           | 2026-11-30      |
 | Relitti ed esplosioni a catena (M3)                                                           | 4      | 38,1      | 217        | 14,7 | 0,9     | 14   | 1.099 | 13,4           | 2026-11-28      |
@@ -105,7 +105,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Direzione artistica, primo passaggio (V13)                                                    | 3      | 28,2      | 128        | 10,9 | 0,7     | 15   | 572   | 19,1           | 2026-11-30      |
 | Tecnologia T2/T3 (3a)                                                                         | 2      | 22,2      | 139        | 10,8 | 0,7     | 3    | 3.125 | 3,5            | 2026-10-12      |
 | Migrazione dei salvataggi (11a-2)                                                             | 4      | 23,3      | 197        | 10,7 | 0,7     | 11   | 1.946 | 5,5            | 2026-11-14      |
-| Priorità dell'economia (M2)                                                                   | 3      | 25,0      | 171        | 10,6 | 0,7     | 15   | 1.057 | 10,0           | 2026-11-29      |
+| Priorità dell'economia (M2)                                                                   | 3      | 25,0      | 171        | 10,6 | 0,6     | 15   | 1.057 | 10,0           | 2026-11-29      |
 | Rilascio e impostazioni (7a)                                                                  | 4      | 17,5      | 169        | 10,4 | 0,6     | 7    | 1.515 | 6,9            | 2026-10-24      |
 | Storico delle prestazioni (A5)                                                                | 4      | 17,5      | 136        | 10,2 | 0,6     | 15   | —     | —              | 2026-12-01      |
 | Orchestrazione onda 11                                                                        | 0      | 17,6      | 82         | 10,2 | 0,6     | —    | —     | —              | 2026-11-14      |
@@ -116,6 +116,8 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Orchestrazione wave 5 (ripresa 23/10)                                                         | 0      | 24,6      | 96         | 9,9  | 0,6     | —    | —     | —              | 2026-10-23      |
 | Orchestrazione wave 5k/6a                                                                     | 0      | 22,1      | 89         | 9,8  | 0,6     | —    | —     | —              | 2026-10-24      |
 | Identità sonora e test audio (I9)                                                             | 3      | 20,8      | 172        | 9,8  | 0,6     | 15   | 2.265 | 4,3            | 2026-11-29      |
+| Effetti illuminati (V7)                                                                       | 3      | 22,7      | 148        | 9,6  | 0,6     | 16   | —     | —              | 2026-12-02      |
+| Completamento dell'intel (M7)                                                                 | 2      | 22,3      | 149        | 9,2  | 0,6     | 16   | —     | —              | 2026-12-02      |
 | Orchestrazione wave 7b/8a (ripresa 10/11)                                                     | 0      | 4,4       | 56         | 9,1  | 0,6     | —    | —     | —              | 2026-11-10      |
 | Unità FA: combattimento (12b-1)                                                               | 4      | 20,9      | 122        | 9,0  | 0,6     | 12   | 767   | 11,8           | 2026-11-15      |
 | Pathfinding e movimento (onda 1)                                                              | 1      | 18,1      | 135        | 9,0  | 0,6     | 1    | 2.428 | 3,7            | 2026-10-10      |
@@ -126,14 +128,12 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Orchestrazione onda 12                                                                        | 0      | 18,0      | 86         | 8,3  | 0,5     | —    | —     | —              | 2026-11-15      |
 | Alberi e rocce (8b-1)                                                                         | 2      | 19,7      | 140        | 8,3  | 0,5     | 8    | 1.393 | 6,0            | 2026-11-12      |
 | Sandbox: catalogo unità e gruppi (12c-1)                                                      | 3      | 16,0      | 136        | 8,2  | 0,5     | 12   | 1.665 | 5,0            | 2026-11-16      |
-| Completamento dell'intel (M7)                                                                 | 2      | 18,6      | 138        | 8,2  | 0,5     | 16   | —     | —              | 2026-12-02      |
+| Coordinamento wave 16                                                                         | 0      | 19,6      | 97         | 8,2  | 0,5     | —    | —     | —              | 2026-12-02      |
 | Giudizio sulle regole di orchestrazione e uso token                                           | 0      | 2,3       | 61         | 8,0  | 0,5     | —    | —     | —              | 2026-11-11      |
-| Coordinamento wave 16                                                                         | 0      | 19,0      | 96         | 8,0  | 0,5     | —    | —     | —              | 2026-12-02      |
-| Effetti illuminati (V7)                                                                       | 3      | 17,8      | 117        | 7,7  | 0,5     | 16   | —     | —              | 2026-12-02      |
 | Pipeline HDR del frame (V1)                                                                   | 2      | 14,7      | 135        | 7,7  | 0,5     | 13   | 1.547 | 4,9            | 2026-11-17      |
 | Overlay di portata e rifiniture client (10b-2)                                                | 3      | 17,8      | 111        | 7,4  | 0,5     | 10   | 1.019 | 7,3            | 2026-11-12      |
 | Combattimento (onda 1)                                                                        | 1      | 12,0      | 72         | 7,4  | 0,5     | 1    | 1.628 | 4,5            | 2026-10-10      |
-| Osservatori e voto di espulsione (10a-2)                                                      | 3      | 15,9      | 118        | 7,3  | 0,5     | 10   | 1.035 | 7,1            | 2026-11-12      |
+| Osservatori e voto di espulsione (10a-2)                                                      | 3      | 15,9      | 118        | 7,3  | 0,4     | 10   | 1.035 | 7,1            | 2026-11-12      |
 | Pianificazione onda 10                                                                        | 0      | 13,8      | 84         | 7,3  | 0,4     | —    | —     | —              | 2026-11-12      |
 | Livelli di test (A4)                                                                          | 2      | 16,2      | 106        | 7,2  | 0,4     | 13   | 880   | 8,2            | 2026-11-18      |
 | Matematica deterministica (10a-1)                                                             | 2      | 15,0      | 137        | 7,1  | 0,4     | 10   | 1.104 | 6,5            | 2026-11-12      |
@@ -214,14 +214,14 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-11-29 | 142,4     | 64,1  | 14     |
 | 2026-11-30 | 149,0     | 64,1  | 14     |
 | 2026-12-01 | 82,4      | 35,9  | 6      |
-| 2026-12-02 | 52,9      | 22,6  | 5      |
+| 2026-12-02 | 62,2      | 25,7  | 5      |
 
 * Ultime attività
 | Fine (UTC)       | Tipo     | Scopo                                                                         | Descrizione                                        | Token (M) | $    | Output  |
 |------------------+----------+-------------------------------------------------------------------------------+----------------------------------------------------+-----------+------+---------|
-| 2026-12-01 23:35 | sessione | Coordinamento wave 16                                                         | continua                                           | 13,8      | 5.61 | esatto  |
-| 2026-12-01 23:35 | ripresa  | Effetti illuminati (V7)                                                       | [Effetti illuminati (V7)] lit effects agent 3      | 1,5       | 0.94 | esatto  |
-| 2026-12-01 23:35 | ripresa  | Completamento dell'intel (M7)                                                 | [Completamento dell'intel (M7)] intel agent 2      | 10,9      | 4.48 | esatto  |
+| 2026-12-01 23:42 | ripresa  | Completamento dell'intel (M7)                                                 | [Completamento dell'intel (M7)] intel agent 2      | 14,6      | 5.53 | esatto  |
+| 2026-12-01 23:41 | sessione | Coordinamento wave 16                                                         | continua                                           | 14,4      | 5.77 | esatto  |
+| 2026-12-01 23:41 | ripresa  | Effetti illuminati (V7)                                                       | [Effetti illuminati (V7)] lit effects agent 3      | 6,4       | 2.79 | esatto  |
 | 2026-12-01 23:31 | ripresa  | Effetti illuminati (V7)                                                       | [Effetti illuminati (V7)] lit effects agent 2      | 8,7       | 3.45 | esatto  |
 | 2026-12-01 23:22 | agente   | Completamento dell'intel (M7)                                                 | [Completamento dell'intel (M7)] intel completion   | 7,7       | 3.69 | esatto  |
 | 2026-12-01 23:19 | agente   | Effetti illuminati (V7)                                                       | [Effetti illuminati (V7)] lit effects              | 7,7       | 3.34 | esatto  |
