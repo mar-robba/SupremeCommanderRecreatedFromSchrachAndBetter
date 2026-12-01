@@ -3172,6 +3172,30 @@ sub-agents), 15.7 $ per 1000 lines.
 Player (Hard) after 16:01", hash 61AE673CA9D40932; bench `2000 300` hash 8D1F3FF9B803937D (both unchanged); studio
 screenshot of the Fatboy correct.
 
+### Sessione straordinaria del proprietario, 2026-12-01: the Fatboy from the owner's STL mesh (branch `owner/fatboy-stl`)
+**Asked** (owner, in Italian): "sessione straordinaria: dobbiamo sostituire l'attuale modello del fatboy con questo",
+with a mesh file `UEFEXFB_FullModel.stl` (binary, Meshmixer, 18,584 triangles, Z-up, 32.8 × 38.3 × 8.8, one welded
+piece, no colours). Session 188324fd, token ledger tag "Sessione straordinaria del proprietario: modello Fatboy da
+STL" (Esperienza client).
+
+**Done** (client only; rendering.md "Fatboy model and its effects"): the file is `data/models/fatboy.stl`, read by
+the new `StlMesh` and added triangle by triangle (`MeshBuilder.Triangle`, the file's own winding) in place of the
+procedural model of 2026-11-17, which is deleted. Front = the file's +Y end (checked in the studio top view: the
+narrow ramp-like end is the stern, where the built units come out). Uniform scale to the design length 8.5: the
+model is about 7.3 wide and 1.94 high (Visual.Size and the sim's footprint unchanged). Materials from the faces'
+facing and height; the team colour is on the tops of the four side crawler pods. Since the mesh is one welded piece,
+the guns do not turn (no turret pivots), and the build beams and funnel smoke of `EffectsRenderer.Fatboy.cs` have no
+points (empty lists) until someone marks them on the mesh.
+
+**Tests:** `FatboyModelTests` rewritten (vertex limit, triangles kept, ground contact, height, truncated STL refused),
+green; `arch.py check` ok. The tiers were not run. No sim change: reference values unchanged.
+
+**Open, if the owner wants it:** turning turrets need the guns as separate pieces (a second STL per turret, or cut
+out by region); the team-colour areas and the scale (fit to length vs to width) are one-line choices in
+`UnitModels.Fatboy.cs`.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --scene studio:uef_x_fatboy --screenshot screenshots/fatboy.png`.
+
 ### Sessione straordinaria del proprietario, 2026-12-01: ground-level free look as in Supreme Commander, strategic icons toggle (branches `owner/camera-rasoterra`, `owner/icone-strategiche`)
 **Asked** (owner, in Italian): Supreme Commander's ground-level camera (there Space + mouse) on another key, recorded as
 an extraordinary owner session and built into the BAR camera mode (V11); then, in the same session, a hotkey to
