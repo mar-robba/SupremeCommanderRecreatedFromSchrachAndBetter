@@ -1,15 +1,18 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area factions: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
+src/Rts.Sim/Data/ArmorTable.cs: ArmorTable -- (U1) Damage type × armour class → damage multiplier (SupCom armour definitions), loaded from data/armor.json by BlueprintDb.LoadDirectory (a db built in code gets Defa...
 src/Rts.Sim/Data/BlueprintDb.cs: BlueprintDb, Vector3ArrayConverter, DataPaths -- All unit blueprints, indexed by runtime index and by string id.
 src/Rts.Sim/Data/DeathBlastBlueprint.cs: DeathBlastBlueprint -- SupCom commander death explosion (UnitBlueprint.DeathBlast;
 src/Rts.Sim/Data/DeathWeaponBlueprint.cs: DeathWeaponBlueprint -- SupCom / FA death weapon (FA blueprint weapons labelled DeathWeapon and, for aircraft, DeathImpact):
 src/Rts.Sim/Data/FactionDb.cs: FactionRoles, FactionBlueprint, FactionDb -- The role names a faction file (data/factions/<id>.json, "Roles") may map to blueprint ids.
 src/Rts.Sim/Data/OverchargeBlueprint.cs: OverchargeBlueprint -- SupCom ACU Overcharge mode of a weapon (WeaponBlueprint.Overcharge;
 src/Rts.Sim/Data/TeleportBlueprint.cs: TeleportBlueprint -- SupCom ACU Personal Teleporter (UnitBlueprint.Teleport, granted by an enhancement:
+src/Rts.Sim/Data/UnitAbilities.cs: UnitAbilities, BlueprintSchemaV2 -- (U1) The SupCom "Abilities" lines of a unit (HUD / tooltips), derived from its blueprint at load by BlueprintSchemaV2.Resolve into UnitBlueprint.Abilities (immutable,...
 src/Rts.Sim/Data/UnitBlueprint.DeathBlast.cs: UnitBlueprint
 src/Rts.Sim/Data/UnitBlueprint.DeathWeapon.cs: UnitBlueprint
 src/Rts.Sim/Data/UnitBlueprint.Experimental.cs: UnitBlueprint, ExperimentalBlueprint, EnhancementSlot{LeftArm RightArm Back}, EnhancementSlots, EnhancementBlueprint, EnhancementEffects, WeaponModifier -- Experimental-scale mechanics and commander enhancements (see Rts.Sim/Experimental, Rts.Sim/Commander).
+src/Rts.Sim/Data/UnitBlueprint.Mounts.cs: SalvoBlueprint, BeamBlueprint, DeployBlueprint, WeaponBlueprint, UnitBlueprint -- (U1) Muzzle salvo (FA MuzzleSalvoSize / MuzzleSalvoDelay):
 src/Rts.Sim/Data/UnitBlueprint.Station.cs: UnitBlueprint, StationBlueprint, SatelliteBlueprint -- Engineering stations and satellite centers (Rts.Sim/Economy/StationSystem, Rts.Sim/Experimental/NovaxCenter).
 src/Rts.Sim/Data/UnitBlueprint.Strategic.cs: UnitBlueprint, ShieldBlueprint, SiloKind{Tactical Strategic AntiNuke}, SiloBlueprint, InterceptKind{Tactical Strategic}, MissileDefenseBlueprint -- Strategic / defensive modules of a blueprint (shields, missile silos, missile defense).
 src/Rts.Sim/Data/UnitBlueprint.Teleport.cs: UnitBlueprint

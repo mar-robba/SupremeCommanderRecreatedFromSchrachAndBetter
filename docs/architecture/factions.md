@@ -140,6 +140,15 @@ models in [rendering.md](rendering.md).
 ## Reference sheet (`UnitBlueprint.SupComId`, `docs/balance/`)
 
 Owner decision 2026-11-16: the FAF balance version 3810 is the baseline of every unit stat ([docs/balance/README.md](../balance/README.md)).
+- Schema v2 (U1): `Data/UnitBlueprint.Mounts.cs` holds the weapon blocks `SalvoBlueprint`, `BeamBlueprint` and the
+  weapon fields `RackReload`, `Muzzles`, `Mount`, `RequiresDeploy`, `DamageType` (combat.md "Weapon timing", "Deploy",
+  "Armour and damage types"), the unit fields `Deploy` (`DeployBlueprint`), `ArmorType`, and descriptive fields no sim
+  code reads yet: `VeteranMass` (mass killed per veteran level, for M5), `StrategicIcon` (FA icon name), `Sounds`
+  (event → sound id, track I). `Data/ArmorTable.cs` = the `data/armor.json` table (`BlueprintDb.Armor`, loaded before
+  `FinalizeDb`). `Data/UnitAbilities.cs`: `UnitAbilities.Derive(bp)` → `UnitBlueprint.Abilities` (HUD lines such as
+  "Amphibious", "Radar", "Overcharge", one source field each, fixed order) and `BlueprintSchemaV2.Resolve` (end of
+  `FinalizeDb`: armour / damage-type indices, salvo / beam / deploy checks, abilities). Every field defaults to the
+  behaviour before U1; `BlueprintFieldUseTests.ReadElsewhere` lists the descriptive ones.
 - `UnitBlueprint.SupComId` (JSON `"SupComId"`, `string?`): the SupCom unit id of the counterpart (e.g. `"uel0201"`),
   a row of `docs/balance/reference-faf3810.csv`; null = a unit of our own design. Data only: the sim, AI and client
   never read it. Enhancement variants (ids with `+`, built at load) share the base unit's id.

@@ -10,6 +10,8 @@ public struct DamageEvent
     public UnitHandle Source;
     public int SourceArmy;
     public float Amount;
+    /// <summary>(U1) Damage type (index into BlueprintDb.Armor, 0 = Normal): DamageSystem multiplies by the target's armour.</summary>
+    public byte DamageType;
 }
 
 /// <summary>Area damage applied by DamageSystem to all units in Radius (linear falloff optional).</summary>
@@ -23,11 +25,12 @@ public struct AreaDamageEvent
     /// <summary>Only units currently on these layers are damaged (None = all layers). E.g. flak bursts only
     /// hurt aircraft, bombs exploding on the ground don't hurt planes flying overhead.</summary>
     public LayerMask Layers;
-    /// <summary>ACU Overcharge shot (Combat/OverchargeSystem.Scale): damage vs structures × OcStructureMult, vs
-    /// commanders capped at OcCommanderCap.</summary>
+    /// <summary>ACU Overcharge shot (Combat/OverchargeSystem.Scale): damage vs commanders capped at OcCommanderCap
+    /// (its structure multiplier is the "Overcharge" damage type of data/armor.json, see DamageType).</summary>
     public bool Overcharge;
-    public float OcStructureMult;
     public float OcCommanderCap;
+    /// <summary>(U1) Damage type (index into BlueprintDb.Armor, 0 = Normal): DamageSystem multiplies by the target's armour.</summary>
+    public byte DamageType;
     /// <summary>(M3) A death weapon (Combat/DeathWeapons.Fire): it spares the wreck at its own centre (FA creates the
     /// wreck after the death weapon fired), see PropSystem.OnDamage.</summary>
     public bool DeathBlast;

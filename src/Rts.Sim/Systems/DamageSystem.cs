@@ -18,6 +18,7 @@ public static class DamageSystem
         Combat.DamageOverTime.Run(w); // (M4) due DoT pulses become this tick's events (hit order)
         PropSystem.OnDamage(w); // area damage and nukes ignite / knock over trees (before the events are consumed)
         Strategic.MissileSystem.ApplyDetonations(w); // nuke blasts (ignore shields)
+        var armor = w.Blueprints.Armor;
         foreach (var a in w.Events.AreaDamage)
         {
             _tmp.Clear();
@@ -34,12 +35,15 @@ public static class DamageSystem
                 if (Strategic.ShieldSystem.ProtectsFromArea(w, a.SourceArmy, a.Center, j)) continue; // blast outside an enemy dome
                 // (M4) Linear falloff: Falloff lost at the edge (0 = FA full damage, 0.5 = the old rule).
                 float f = 1f - a.Falloff * (d / MathF.Max(r, 0.01f));
+                if (!armor.IsIdentity(a.DamageType)) f *= ArmorMult(w, armor, a.DamageType, j); // (U1) data/armor.json
                 Apply(w, j, a.Overcharge ? Combat.OverchargeSystem.Scale(w, j, a, a.Amount * f) : a.Amount * f, a.Source);
             }
         }
         foreach (var d in w.Events.Damage)
         {
-            if (u.IsActive(d.Target)) Apply(w, d.Target.Index, d.Amount, d.Source);
+            if (!u.IsActive(d.Target)) continue;
+            float m = armor.IsIdentity(d.DamageType) ? 1f : ArmorMult(w, armor, d.DamageType, d.Target.Index); // (U1)
+            Apply(w, d.Target.Index, d.Amount * m, d.Source);
         }
         w.Events.Damage.Clear();
         w.Events.AreaDamage.Clear();
@@ -57,6 +61,14 @@ public static class DamageSystem
             float max = Combat.Veterancy.MaxHealth(bp, kills);
             if (u.Health[i] < max) u.Health[i] = MathF.Min(max, u.Health[i] + regen * SimWorld.Dt);
         }
+    }
+
+    /// <summary>(U1) Damage type × the armour of unit j (data/armor.json); counts ArmorMultiplied when it is not 1.</summary>
+    private static float ArmorMult(SimWorld w, ArmorTable armor, byte damageType, int j)
+    {
+        float m = armor.Mult(damageType, w.BpOf(j).ArmorIndex);
+        if (m != 1f) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ArmorMultiplied);
+        return m;
     }
 
     public static void Apply(SimWorld w, int target, float amount, UnitHandle source)

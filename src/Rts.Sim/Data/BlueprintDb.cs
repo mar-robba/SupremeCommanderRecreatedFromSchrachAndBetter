@@ -30,6 +30,9 @@ public sealed class BlueprintDb
     /// </summary>
     public FactionDb Factions { get; set; } = FactionDb.Empty;
 
+    /// <summary>(U1) Damage type × armour multipliers (<c>data/armor.json</c>); set before <see cref="FinalizeDb"/>.</summary>
+    public ArmorTable Armor { get; set; } = ArmorTable.Default;
+
     public static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
 
     private static JsonSerializerOptions CreateJsonOptions()
@@ -63,7 +66,7 @@ public sealed class BlueprintDb
     /// </summary>
     public static BlueprintDb LoadDirectory(string dir, string? factionDir = null)
     {
-        var db = new BlueprintDb();
+        var db = new BlueprintDb { Armor = ArmorTable.LoadFor(dir) };
         foreach (var file in Directory.EnumerateFiles(dir, "*.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             try
@@ -185,6 +188,7 @@ public sealed class BlueprintDb
             to.UpgradesFromIndex = bp.Index;
         }
         Commander.EnhancementCatalog.ResolveBuildLists(this); // BuildListFrom + enhancement build lists (after BuiltBy)
+        BlueprintSchemaV2.Resolve(this); // (U1) armour / damage type indices, abilities
     }
 }
 

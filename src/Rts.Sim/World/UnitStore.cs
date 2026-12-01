@@ -9,7 +9,7 @@ namespace Rts.Sim.World;
 /// Iterate live units via <see cref="AliveList"/>[0..AliveCount) (sorted ascending, rebuilt each tick).
 /// Spawning/freeing is only allowed in SEQUENTIAL phases (SimWorld.SpawnUnit / CleanupSystem).
 /// </summary>
-public sealed class UnitStore
+public sealed class UnitStore : Persistence.IAfterLoad
 {
     public const int MaxWeapons = 4;
 
@@ -38,6 +38,12 @@ public sealed class UnitStore
     // Modules
     public readonly MoveState[] Move;
     public readonly WeaponState[] Weapons;
+    /// <summary>(U1) Deploy state per unit slot (Combat/Deploy). Not readonly: a save older than U1 lacks it and
+    /// <see cref="AfterLoad"/> allocates it (every unit Packed).</summary>
+    public DeployState[] Deploy;
+
+    /// <summary>Arrays added after a save format: defaults for an old save.</summary>
+    public void AfterLoad() => Deploy ??= new DeployState[Capacity];
     public readonly OrderQueue[] Orders;
     public readonly BuilderState[] Builder;
     public readonly FactoryState[] Factory;
@@ -71,6 +77,7 @@ public sealed class UnitStore
         FireStates = new FireState[capacity];
         Move = new MoveState[capacity];
         Weapons = new WeaponState[capacity * MaxWeapons];
+        Deploy = new DeployState[capacity];
         Orders = new OrderQueue[capacity];
         for (int i = 0; i < capacity; i++) Orders[i] = new OrderQueue();
         Builder = new BuilderState[capacity];
@@ -111,6 +118,7 @@ public sealed class UnitStore
         FireStates[i] = FireState.FireAtWill;
         Move[i] = default;
         Move[i].PathId = -1;
+        Deploy[i] = default;
         WeaponsOf(i).Clear();
         for (int w = 0; w < MaxWeapons; w++) Weapons[i * MaxWeapons + w].Target = UnitHandle.None;
         Orders[i].Clear();

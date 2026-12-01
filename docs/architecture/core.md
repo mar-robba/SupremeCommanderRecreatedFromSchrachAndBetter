@@ -20,13 +20,14 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
 ## Data model (`Rts.Sim/World`)
 - `UnitStore`: fixed-capacity SoA. The core arrays are `Pos`, `Heading`, `Health`, `Bp`, `Army`, `Flags` and
   `BuildFraction`. Module arrays of structs: `Move`, `Weapons` (unit × `MaxWeapons`), `Orders` (`OrderQueue`),
-  `Builder`, `Factory` and `Econ`. `UnitHandle(Index, Generation)` detects recycled slots; use `IsActive(h)`.
+  `Builder`, `Factory`, `Econ` and (U1) `Deploy` (allocated by `AfterLoad` for a save older than it). `UnitHandle(Index, Generation)` detects recycled slots; use `IsActive(h)`.
 - `ProjectileStore`: SoA, free list.
 - `World/SimEvents.cs`: the per-tick event lists `SimEvents` (`DamageEvent`, `AreaDamageEvent`: parallel systems
   write them into `ChunkedBuffer`s that drain here, `DamageSystem` applies them; (M3) `AreaDamageEvent.DeathBlast`
   marks a death weapon, which spares the wreck at its own centre, combat.md "Death weapons"; (M4) `Falloff` = the edge
   factor, 0.5 unless a weapon sets it, so build one with `new AreaDamageEvent { ... }`, never `default`, and
-  `SparesFriends` = a DamageFriendly = false splash, combat.md "Combat model") and the cosmetic `EffectEvent`s
+  `SparesFriends` = a DamageFriendly = false splash, combat.md "Combat model"; (U1) `DamageType` on both = the
+  armour-table row, combat.md "Armour and damage types") and the cosmetic `EffectEvent`s
   (`EffectKind`), cleared by the snapshot writer, never read by gameplay code and not saved.
 - `Terrain` (immutable): heightmap at the corners of 1×1 cells, water level, `PassFlags` per cell, deposits,
   start positions. `OccupancyGrid` (mutable) marks the cells covered by structures.

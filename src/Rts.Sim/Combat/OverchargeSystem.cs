@@ -162,16 +162,15 @@ public static class OverchargeSystem
         if (list.Length == 0) return;
         ref var e = ref list[^1];
         e.Overcharge = true;
-        e.OcStructureMult = oc.StructureDamageMult;
+        e.DamageType = w.Blueprints.Armor.OverchargeType; // (U1) structure multiplier: data/armor.json
         e.OcCommanderCap = oc.CommanderMaxDamage;
         CombatFx.Add(w, EffectKind.OverchargeHit, pos, radius, army, bp, weapon);
     }
 
-    /// <summary>DamageSystem: the Overcharge damage rule for unit j.</summary>
+    /// <summary>DamageSystem: the Overcharge damage rule for unit j, after the armour multiplier (data/armor.json).</summary>
     public static float Scale(SimWorld w, int j, in AreaDamageEvent a, float amount)
     {
         var bp = w.BpOf(j);
-        if (bp.IsStructure) amount *= a.OcStructureMult;
         if (bp.Has(UnitCategory.Commander)) amount = MathF.Min(amount, a.OcCommanderCap);
         return amount;
     }

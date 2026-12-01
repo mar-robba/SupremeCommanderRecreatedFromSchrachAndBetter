@@ -65,6 +65,14 @@ public readonly struct WeaponInfo
     public float HomingSin { get; init; }
     /// <summary>(M4) WeaponBlueprint.FuelTime &gt; 0: the missile runs out of fuel (ProjectileSystem.FuelFallTime).</summary>
     public bool FuelLimited { get; init; }
+    /// <summary>(U1) Shots per trigger pull (WeaponBlueprint.Salvo.Count, or the pulses of a Beam); 1 = one shot.</summary>
+    public int SalvoCount { get; init; }
+    /// <summary>(U1) Seconds between the shots of a salvo (Salvo.Delay or Beam.TickInterval).</summary>
+    public float SalvoDelay { get; init; }
+    /// <summary>(U1) Seconds from a salvo's first shot to the next salvo: Period + RackReload.</summary>
+    public float Reload { get; init; }
+    /// <summary>(U1) WeaponBlueprint.RequiresDeploy on a unit with a Deploy block: fires only while deployed.</summary>
+    public bool RequiresDeploy { get; init; }
 }
 
 /// <summary>Precomputed per-blueprint combat data (immutable, thread-safe).</summary>
@@ -149,6 +157,10 @@ public sealed class CombatCatalog
                     turnRate: MathF.Max(1f, wb.TurretTurnRate) * DMath.Deg2Rad,
                     tolerance: MathF.Max(0.1f, wb.FiringTolerance) * DMath.Deg2Rad)
                 {
+                    SalvoCount = wb.Beam is { } bm ? Math.Max(1, (int)MathF.Round(bm.Duration / bm.TickInterval)) : Math.Max(1, wb.Salvo?.Count ?? 1), // (U1)
+                    SalvoDelay = wb.Beam?.TickInterval ?? wb.Salvo?.Delay ?? 0f,
+                    Reload = (wb.RateOfFire > 0 ? 1f / wb.RateOfFire : 1e6f) + wb.RackReload,
+                    RequiresDeploy = wb.RequiresDeploy && bp.Deploy != null,
                     PrioRequire = prio?.Require,
                     PrioExclude = prio?.Exclude,
                     HasArc = wb.YawMax - wb.YawMin < 360f,

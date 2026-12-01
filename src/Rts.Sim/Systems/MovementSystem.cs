@@ -109,7 +109,8 @@ public static partial class MovementSystem
                 int i = u.AliveList[k];
                 var bp = w.BpOf(i);
                 if (bp.IsStructure || !u.IsComplete(i) || bp.Movement.Layer == MotionLayer.None
-                    || (u.Flags[i] & UnitFlags.Stunned) != 0 && Combat.EmpStun.HoldStill(u, i)) // EMP stun: stands still
+                    || (u.Flags[i] & UnitFlags.Stunned) != 0 && Combat.EmpStun.HoldStill(u, i) // EMP stun: stands still
+                    || bp.Deploy != null && Combat.Deploy.Step(w, i, bp)) // (U1) deploying / packing / deployed: stands still
                 {
                     u.ScratchPos[i] = u.Pos[i];
                     continue;

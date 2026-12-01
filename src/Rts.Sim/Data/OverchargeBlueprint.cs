@@ -19,8 +19,6 @@ public sealed class OverchargeBlueprint
     public float DamageRadius = 2.5f;
     /// <summary>Seconds between two Overcharge shots.</summary>
     public float Reload = 5f;
-    /// <summary>Damage multiplier against structures.</summary>
-    public float StructureDamageMult = 0.5f;
     /// <summary>Most damage one shot deals to a commander.</summary>
     public float CommanderMaxDamage = 400f;
 }

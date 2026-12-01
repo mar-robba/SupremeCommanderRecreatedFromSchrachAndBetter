@@ -178,7 +178,7 @@ public sealed class IntelBlueprint
     // not stalled; their upkeep is Economy.MaintenanceEnergy (or the enhancement's MaintenanceEnergyAdd).
 }
 
-public sealed class WeaponBlueprint
+public sealed partial class WeaponBlueprint
 {
     public string Name = "Weapon";
     public float Range = 10;

@@ -58,6 +58,30 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   Pulses), so a DoT weapon's DPS counts `Damage × Pulses` (Scorcher, Janus bomb, Cybran torpedoes). `FuelTime` = FA
   ProjectileLifetime on the missile weapons; `TurnRate` is not set yet (all missiles 5 rad/s).
   Scenario `weapon_rules` (hull aim, artillery splash sparing own engineers).
+- Weapon timing (U1, `WeaponSystem`, data `Data/UnitBlueprint.Mounts.cs`): a trigger pull costs `WeaponInfo.Reload` =
+  1 / RateOfFire + `WeaponBlueprint.RackReload` (FA RackSalvoReloadTime) on `WeaponState.Cooldown`. `Salvo {Count,
+  Delay}` (FA MuzzleSalvoSize / Delay) and `Beam {Duration, TickInterval}` (pulses = round(Duration / TickInterval),
+  one every TickInterval; no new muzzle flash) both become `WeaponInfo.SalvoCount` / `SalvoDelay`: the first shot
+  arms `WeaponState.SalvoLeft` / `SalvoTimer`, each later shot waits for the timer (not the cooldown) and still needs
+  range, solution and turret tolerance; no target ends the salvo. Overcharge only on the first shot. `Muzzles`
+  (model-space offsets of the turret: X along (-sin h, cos h), Y up, Z along the turret heading; pure
+  `WeaponSystem.MuzzleWorld`) are fired in turn (`WeaponState.NextMuzzle`): the shot and its flash leave from that
+  barrel (the aim solution is the centre muzzle's). `Mount` = a V5 rig part name, read by the client only.
+  All state is in the unit's own weapon slots (parallel pass). Defaults (no Salvo / Beam / Muzzles, RackReload 0) =
+  the old timing exactly. Coverage `SalvoShot`, `BeamPulse` (ignored in the gate until U4 gives units these blocks).
+- Deploy (U1, `Combat/Deploy.cs`): `UnitBlueprint.Deploy {Time}` units set up when they have no move goal and pack
+  before they move; `Deploy.Step` runs in the parallel MovementSystem pass (own slot: `UnitStore.Deploy[]` =
+  `DeployState {Phase, Timer}`, `DeployPhase` Packed / Deploying / Deployed / Packing) and holds the unit still
+  unless Packed; a reversal mid-way keeps the progress. Deployed sets `UnitFlags.Deployed` (the snapshot flag).
+  `WeaponBlueprint.RequiresDeploy` (`WeaponInfo.RequiresDeploy`, only on a unit with a Deploy block) fires only while
+  Deployed. Coverage `UnitDeployed`.
+- Armour and damage types (U1, `Data/ArmorTable.cs`, `data/armor.json`): damage type × armour class → multiplier
+  (missing cell = 1; classes Normal, Commander, Experimental, Structure; types Normal, Overcharge {Structure 0.5}).
+  `UnitBlueprint.ArmorType` ("" = derived: Structure / Commander / Experimental by category, else Normal) and
+  `WeaponBlueprint.DamageType` ("Normal") are resolved at load to `ArmorIndex` / `DamageTypeIndex`
+  (`BlueprintSchemaV2.Resolve`, unknown names = load error). `DamageEvent` / `AreaDamageEvent.DamageType` (byte, 0 =
+  Normal) is set by projectiles, beams and Overcharge shots; `DamageSystem` multiplies unless the type's row is all 1
+  (coverage `ArmorMultiplied`, scenario `armor_overcharge`). A db built in code gets `ArmorTable.Default` (= the file).
 - Weapons lead moving targets (`MoveState.Velocity`); artillery (IndirectFire) uses the high ballistic arc;
   bombs are released when the free-fall impact point lands on the predicted target position.
 - Projectiles: straight shots hit the first enemy collision sphere on their path, shells/bombs explode on the
@@ -109,7 +133,8 @@ The three ACU abilities are blueprint data; the shared introduction is in [comma
   (`OverchargeSystem.WeaponIndex(bp)`). `OverchargeSystem` runs before TargetingSystem: while armed and the reload
   (`Reload` 5 s) is ready it reserves stored energy (`MinEnergy` 1000 .. `MaxEnergy` 5000); `WeaponSystem.TryShot`
   turns the next shot into an OC shot: damage = energy x `DamagePerEnergy`, splash `DamageRadius` 2.5, structures x
-  `StructureDamageMult` 0.5, commanders capped at `CommanderMaxDamage` 400 (AreaDamageEvent fields). Refund to storage
+  0.5 (the "Overcharge" damage type of `data/armor.json`, "Armour and damage types" above), commanders capped at
+  `CommanderMaxDamage` 400 (`AreaDamageEvent.OcCommanderCap`). Refund to storage
   on disarm / stun / no target for > 3 s; lost if the ACU dies. Snapshot: `ProjectileFlags.Overcharge`,
   `EffectKind.Overcharge` (muzzle) + `OverchargeHit` (impact), both in addition to the normal fx. The client's "ready"
   = army stored energy >= MinEnergy (reload is not in the snapshot).

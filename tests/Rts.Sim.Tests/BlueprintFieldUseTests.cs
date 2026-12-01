@@ -12,7 +12,9 @@ namespace Rts.Sim.Tests;
 public class BlueprintFieldUseTests
 {
     // Read outside C#: SupComId by tools/balance/fidelity.py and BalanceSheetTests (the reference sheet's key).
-    private static readonly HashSet<string> ReadElsewhere = ["SupComId"];
+    private static readonly HashSet<string> ReadElsewhere = ["SupComId",
+        // (U1) descriptive fields for later modules: M5 veterancy, track I audio / HUD, track V rig mounts (V7)
+        "VeteranMass", "StrategicIcon", "Sounds", "Mount"];
 
     [Fact]
     public void EveryBlueprintFieldIsReadByCode()
