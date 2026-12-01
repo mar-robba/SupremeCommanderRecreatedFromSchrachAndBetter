@@ -57,7 +57,9 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 ## Order input and notifications (from "Orders & selection UX", wave 7b)
 
 - **Client input:** `SelectionFilters` (Ctrl+Z / Ctrl+Shift+Z same types, Ctrl+A combat, Ctrl+Shift+L/A/N/E, Ctrl+C
-  commander), `CameraBookmarks` (Alt / Ctrl+Alt+1-5, per session), `FormationDrag` (right-drag), `WaypointEditor`
+  commander), `CameraBookmarks` (Alt / Ctrl+Alt+1-5, per session), `CameraFollow` (V11, Ctrl+F: the camera follows the
+  centroid of the units selected at the press in the latest snapshot; again, any pan or the last death ends it;
+  `RtsCamera.Following` / `FollowPoint`, the wheel then zooms about the centre), `FormationDrag` (right-drag), `WaypointEditor`
   (left-drag a marker, Del), `PingInput` (Alt+left / Alt+Shift+left / Alt+right on map and minimap, Y; Backspace =
   `AlertLog.NextJump`). All keys are entries of `Hotkeys`. `Input/OrderEditMath.cs`: the raylib-free helpers of
   `FormationDrag` and `WaypointEditor` (drag threshold, hover radius, facing from a drag, waypoint marker groups),

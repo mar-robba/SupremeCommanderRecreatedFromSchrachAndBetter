@@ -54,7 +54,9 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
     11/s), the point ends at the centre; wheel-out keeps the centre; any pan cancels the recentre.
   - **KeepUnderCursor**: pre-V11 (the point under the cursor stays under it).
   In Recentre / KeepUnderCursor the pitch follows the distance (about 40° close, nearly top-down in the strategic
-  view). Tests: `CameraZoomMathTests`, `CameraBarZoomTests`.
+  view). Tests: `CameraZoomMathTests`, `CameraBarZoomTests`. `GameSession.Camera.cs` (`CameraFrame`) runs, each
+  frame, the cinematic camera when on ([rendering.md](rendering.md) "Cinematic camera"), else `CameraFollow`
+  (Ctrl+F, [input-ui.md](input-ui.md)) and `RtsCamera.Update`.
 - (owner session 2026-11-17) `ModelStudio`: `--scene studio:ID [--studio-views yaw:pitch:dist[:fwd:up],...]
   [--studio-build ID]`, a photo studio for one unit model. `Setup` spawns the unit (any blueprint id, variants with
   '+') for army 0 on the flattest dry spot near the centre of a 256 plains map, away from deposits, props cleared,

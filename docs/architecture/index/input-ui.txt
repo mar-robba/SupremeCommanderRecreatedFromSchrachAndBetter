@@ -5,6 +5,7 @@ src/Rts.Client/Input/AdjacencyPreview.cs: AdjacencyLink, AdjacencyPreviewResult,
 src/Rts.Client/Input/ArmyCommands.cs: ArmyCommands -- Sends unit commands for a selection.
 src/Rts.Client/Input/BuildPlacement.cs: BuildPlacement -- Structure placement mode (SupCom-like):
 src/Rts.Client/Input/CameraBookmarks.cs: CameraView, CameraBookmarks -- A saved camera view:
+src/Rts.Client/Input/CameraFollow.cs: CameraFollow -- (V11) Follow the selected units (key Hotkeys.FollowUnit, again = stop):
 src/Rts.Client/Input/ContextOrders.cs: ContextKind{None Move Attack Guard Assist Repair Finish Reclaim Capture Load PickUp Dock Unload}, ContextAction, ContextOrders
 src/Rts.Client/Input/FireStateToggle.cs: UnitToggles -- Fire state toggle (SupCom):
 src/Rts.Client/Input/FormationDrag.cs: FormationDrag -- (7b) Right-drag line formation (SupCom):

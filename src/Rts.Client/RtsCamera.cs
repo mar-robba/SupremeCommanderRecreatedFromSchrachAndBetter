@@ -39,6 +39,10 @@ public sealed class RtsCamera
     /// <summary>(Bar mode) A zoom step is easing: the focus moves on the homothety about <see cref="_barAnchor"/>.</summary>
     private bool _barActive;
     private Vector3 _barAnchor, _barTargetFocus;
+    /// <summary>(V11) Following units (Input/CameraFollow sets <see cref="FollowPoint"/> every frame): the focus eases
+    /// onto it, the wheel zooms about the centre; any pan turns it off.</summary>
+    public bool Following;
+    public Vector2 FollowPoint;
 
     public RtsCamera(Terrain terrain)
     {
@@ -149,6 +153,15 @@ public sealed class RtsCamera
             _recentre = null;
         }
 
+        // (V11) A pan ends a follow; otherwise the focus eases onto the followed units.
+        if (Focus != focusBeforePan) Following = false;
+        else if (Following)
+        {
+            float kf = 1f - MathF.Exp(-dt * 8f);
+            Focus.X += (FollowPoint.X - Focus.X) * kf;
+            Focus.Z += (FollowPoint.Y - Focus.Z) * kf;
+        }
+
         float wheel = mouseOverUi ? 0 : Raylib.GetMouseWheelMove();
         if (CameraSettings.ZoomToCursor == ZoomToCursorMode.Bar)
         {
@@ -163,7 +176,7 @@ public sealed class RtsCamera
             {
                 // BAR spring camera: wheel in along the ray through the cursor, wheel out from the screen centre.
                 var barAnchor = Focus;
-                if (wheel > 0 && pickGround(mouse) is Vector3 g) barAnchor = g;
+                if (wheel > 0 && !Following && pickGround(mouse) is Vector3 g) barAnchor = g;
                 float step = MathF.Pow(0.82f, wheel * CameraSettings.ZoomSpeed);
                 _barTargetFocus = CameraZoomMath.BarBegin(Focus, Distance, ref TargetDistance, barAnchor, step, MinDistance, MaxDistance);
                 _barAnchor = barAnchor;
@@ -181,7 +194,7 @@ public sealed class RtsCamera
             if (wheel != 0)
             {
                 TargetDistance = Math.Clamp(TargetDistance * MathF.Pow(0.82f, wheel * CameraSettings.ZoomSpeed), MinDistance, MaxDistance);
-                if (wheel > 0)
+                if (wheel > 0 && !Following)
                 {
                     if (_recentre == null || Vector2.Distance(mouse, _anchorMouse) > 3f)
                     {
@@ -206,7 +219,7 @@ public sealed class RtsCamera
             TargetDistance = Math.Clamp(TargetDistance * MathF.Pow(0.82f, wheel * CameraSettings.ZoomSpeed), MinDistance, MaxDistance);
             if (_zoomAnchor == null || Vector2.Distance(mouse, _anchorMouse) > 3f)
             {
-                _zoomAnchor = pickGround(mouse);
+                _zoomAnchor = Following ? null : pickGround(mouse);
                 _anchorMouse = mouse;
             }
         }

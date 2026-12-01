@@ -19,6 +19,7 @@ src/Rts.Client/GameApp.Demo.cs: GameApp
 src/Rts.Client/GameApp.Overlays.cs: GameApp
 src/Rts.Client/GameApp.cs: GameApp -- Application shell:
 src/Rts.Client/GameContext.cs: GameContext, FeedbackMarkers -- Shared client-side services passed to UI/input/render modules.
+src/Rts.Client/GameSession.Camera.cs: GameSession -- (V11) Camera input of a frame:
 src/Rts.Client/GameSession.Frame.cs: GameSession
 src/Rts.Client/GameSession.Input.cs: GameSession
 src/Rts.Client/GameSession.Scenes.cs: GameSession
