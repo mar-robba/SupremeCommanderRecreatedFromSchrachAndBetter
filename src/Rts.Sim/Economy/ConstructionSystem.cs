@@ -489,6 +489,8 @@ public static class ConstructionSystem
         if (mode == BuilderMode.Stockpile) { Strategic.SiloSystem.RequestAssistWork(w, i, t, ref b); return; }
         var tbp = w.BpOf(t);
         float step = w.BpOf(i).Economy.BuildRate / tbp.Economy.BuildTime * SimWorld.Dt;
+        float bm = w.Armies[u.Army[i]].BuildMult; // (M8) AI cheat: build rate x B (1 = untouched)
+        if (bm != 1f) step *= bm;
         ref var tb = ref u.Builder[t];
         float reserved = tb.ReservedTick == w.Tick ? tb.ReservedWork : 0;
         float remaining, costScale;

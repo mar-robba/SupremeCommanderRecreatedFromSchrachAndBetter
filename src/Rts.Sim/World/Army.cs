@@ -48,4 +48,9 @@ public sealed class Army
     /// <summary>(6b) Start bank of <see cref="StartResources.High"/>: released into the storage as it frees up
     /// (EconomyShare.Distribute, each tick). 0 = none.</summary>
     public float StartBankMass, StartBankEnergy;
+    /// <summary>(M8) AI cheat multipliers (<see cref="GameOptions.AiResourceMult"/> / <c>AiBuildMult</c>, AI armies only):
+    /// resource income (EconomySystem) and build rate (ConstructionSystem). 1 = none.</summary>
+    public float IncomeMult = 1f, BuildMult = 1f;
+    /// <summary>(M8) The commander's start position (GameSetup): centre of the no-rush zone (Rules/NoRush).</summary>
+    public System.Numerics.Vector2 StartPos;
 }

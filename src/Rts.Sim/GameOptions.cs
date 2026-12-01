@@ -48,6 +48,15 @@ public enum GameSpeedMode : byte
     Fast,
 }
 
+/// <summary>(M8) What happens to the units of a player whose commander dies (FAF lobby "Share Conditions"). Append-only.</summary>
+public enum ShareCondition : byte
+{
+    /// <summary>The army's units self-destruct with its commander (SupCom; today's behavior).</summary>
+    ShareUntilDeath,
+    /// <summary>The units and stored resources go to the strongest living ally (highest score); none = they die.</summary>
+    FullShare,
+}
+
 /// <summary>
 /// Game options chosen in the skirmish setup screen or by the multiplayer host (lobby codec in Rts.Net
 /// <c>LobbyOptions</c>), applied by <see cref="GameSetup.CreateSkirmish"/> and kept in <c>SimWorld.Options</c>
@@ -74,11 +83,35 @@ public sealed class GameOptions
     public bool Cheats = true;
     /// <summary>Each army starts with a small base (a few mex + pgens + a land factory, from faction roles).</summary>
     public bool Prebuilt;
+    /// <summary>(M8) Share condition on a commander death (assassination). Default = today (units die).</summary>
+    public ShareCondition Share = ShareCondition.ShareUntilDeath;
+    /// <summary>(M8) Banned unit groups (<see cref="Rules.Restrictions"/>). Default none.</summary>
+    public Rules.UnitRestrictions Restrictions;
+    /// <summary>(M8) AI cheat multipliers (FAF AIx "CheatMult" / "BuildMult"): every AI army's resource income and
+    /// build rate are multiplied (<c>Army.IncomeMult</c> / <c>BuildMult</c>). 1 = no cheat (today).</summary>
+    public float AiResourceMult = 1f, AiBuildMult = 1f;
+    /// <summary>(M8) No-rush timer in minutes (<see cref="Rules.NoRush"/>; 0 = off) and its radius around each start.</summary>
+    public int NoRushMinutes;
+    public float NoRushRadius = DefaultNoRushRadius;
+
+    public const float DefaultNoRushRadius = 100f, MaxAiMult = 10f;
+    public const int MaxNoRushMinutes = 60;
+    /// <summary>Setup choices of the menus.</summary>
+    public static readonly float[] AiMults = [1f, 1.2f, 1.5f, 2f, 3f];
+    public static readonly int[] NoRushChoices = [0, 5, 10, 15, 20];
+
+    /// <summary>Restricted-blueprint cache of <see cref="Rules.Restrictions"/> (derived, rebuilt lazily).</summary>
+    [JsonIgnore, Persistence.NoSave] internal bool[]? RestrictedCache;
 
     /// <summary>Defaults of the setup screen and the multiplayer lobby (as SupCom: cheats off).</summary>
-    public static GameOptions SetupDefaults() => new() { Cheats = false };
+    public static GameOptions SetupDefaults() => new() { Cheats = false, Share = ShareCondition.FullShare };
 
-    public GameOptions Clone() => (GameOptions)MemberwiseClone();
+    public GameOptions Clone()
+    {
+        var c = (GameOptions)MemberwiseClone();
+        c.RestrictedCache = null;
+        return c;
+    }
 
     /// <summary>The locked speed multiplier of <see cref="Speed"/> (null = adjustable).</summary>
     [JsonIgnore] public float? LockedSpeed => Speed switch { GameSpeedMode.Normal => 1f, GameSpeedMode.Fast => 2f, _ => null };
@@ -87,6 +120,7 @@ public sealed class GameOptions
     public static string Name(StartResources r) => r.ToString();
     public static string Name(FogMode f) => f switch { FogMode.Explored => "Explored", FogMode.None => "None", _ => "Normal" };
     public static string Name(GameSpeedMode s) => s.ToString();
+    public static string Name(ShareCondition s) => s == ShareCondition.FullShare ? "Full share" : "Share until death";
 
     /// <summary>One-line summary for menus and headers, e.g. "Assassination, cap 500, fog Normal".</summary>
     public string Describe()
@@ -96,13 +130,19 @@ public sealed class GameOptions
         if (Fog != FogMode.Normal) parts.Add($"fog {Name(Fog)}");
         if (Speed != GameSpeedMode.Adjustable) parts.Add($"speed {Name(Speed)}");
         if (Prebuilt) parts.Add("prebuilt");
+        if (Share != ShareCondition.ShareUntilDeath) parts.Add("full share");
+        if (Restrictions != Rules.UnitRestrictions.None) parts.Add($"restrict {Rules.Restrictions.ToSpec(Restrictions)}");
+        if (AiResourceMult != 1f || AiBuildMult != 1f) parts.Add($"AI x{Fmt(AiResourceMult)}/x{Fmt(AiBuildMult)}");
+        if (NoRushMinutes > 0) parts.Add($"no rush {NoRushMinutes} min");
         if (Cheats) parts.Add("cheats");
         return string.Join(", ", parts);
     }
 
     /// <summary>Same values (codec round-trip tests; no Equals/GetHashCode override: Rts.Sim avoids GetHashCode).</summary>
     public bool SameAs(GameOptions o) => o.Victory == Victory && o.UnitCap == UnitCap && o.Resources == Resources &&
-        o.Fog == Fog && o.Speed == Speed && o.Cheats == Cheats && o.Prebuilt == Prebuilt;
+        o.Fog == Fog && o.Speed == Speed && o.Cheats == Cheats && o.Prebuilt == Prebuilt && o.Share == Share &&
+        o.Restrictions == Restrictions && o.AiResourceMult == AiResourceMult && o.AiBuildMult == AiBuildMult &&
+        o.NoRushMinutes == NoRushMinutes && o.NoRushRadius == NoRushRadius;
 
     /// <summary>Max unit cap accepted by <see cref="Parse"/> (the unit store capacity of a skirmish).</summary>
     public const int MaxUnitCap = 16384;
@@ -136,6 +176,17 @@ public sealed class GameOptions
                 case "speed": o.Speed = ParseEnum<GameSpeedMode>(key, val); break;
                 case "cheats": o.Cheats = ParseBool(key, val); break;
                 case "prebuilt": o.Prebuilt = ParseBool(key, val); break;
+                case "share": o.Share = val.ToLowerInvariant() switch
+                {
+                    "full" or "fullshare" => ShareCondition.FullShare,
+                    "death" or "untildeath" or "shareuntildeath" => ShareCondition.ShareUntilDeath,
+                    _ => throw new FormatException($"Bad share '{val}' (choices: full, untildeath)"),
+                }; break;
+                case "restrict": o.Restrictions = Rules.Restrictions.Parse(val); break;
+                case "aires": o.AiResourceMult = ParseFloat(key, val, 0.1f, MaxAiMult); break;
+                case "aibuild": o.AiBuildMult = ParseFloat(key, val, 0.1f, MaxAiMult); break;
+                case "norush": o.NoRushMinutes = (int)ParseFloat(key, val, 0, MaxNoRushMinutes); break;
+                case "norushradius": o.NoRushRadius = ParseFloat(key, val, 10, 2048); break;
                 default: throw new FormatException($"Unknown game option '{key}' (keys: {SpecKeys})");
             }
         }
@@ -145,9 +196,21 @@ public sealed class GameOptions
     /// <summary>The spec of these options for <see cref="Parse"/> (every key, lowercase), e.g. for logs and the CLI.</summary>
     public string ToSpec() =>
         $"victory={Victory.ToString().ToLowerInvariant()},cap={UnitCap},resources={Resources.ToString().ToLowerInvariant()}," +
-        $"fog={Fog.ToString().ToLowerInvariant()},speed={Speed.ToString().ToLowerInvariant()},cheats={(Cheats ? "on" : "off")},prebuilt={(Prebuilt ? "on" : "off")}";
+        $"fog={Fog.ToString().ToLowerInvariant()},speed={Speed.ToString().ToLowerInvariant()},cheats={(Cheats ? "on" : "off")},prebuilt={(Prebuilt ? "on" : "off")}," +
+        $"share={(Share == ShareCondition.FullShare ? "full" : "untildeath")},restrict={Rules.Restrictions.ToSpec(Restrictions)}," +
+        $"aires={Fmt(AiResourceMult)},aibuild={Fmt(AiBuildMult)},norush={NoRushMinutes},norushradius={Fmt(NoRushRadius)}";
 
-    private const string SpecKeys = "victory, cap, resources, fog, speed, cheats, prebuilt";
+    private static string Fmt(float v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static float ParseFloat(string key, string val, float min, float max)
+    {
+        if (!float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) ||
+            !(v >= min && v <= max))
+            throw new FormatException($"Bad {key} '{val}': expected {Fmt(min)}..{Fmt(max)}");
+        return v;
+    }
+
+    private const string SpecKeys = "victory, cap, resources, fog, speed, cheats, prebuilt, share, restrict, aires, aibuild, norush, norushradius";
 
     private static T ParseEnum<T>(string key, string val) where T : struct, Enum
     {

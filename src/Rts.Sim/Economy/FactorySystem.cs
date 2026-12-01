@@ -39,7 +39,7 @@ public static class FactorySystem
 
     public static void Enqueue(SimWorld w, FactoryEnqueueCommand c)
     {
-        if ((uint)c.BlueprintIndex >= (uint)w.Blueprints.Count || c.Count <= 0) return;
+        if ((uint)c.BlueprintIndex >= (uint)w.Blueprints.Count || c.Count <= 0 || !Rules.Restrictions.Check(w, c.BlueprintIndex)) return;
         int count = Math.Min(c.Count, MaxQueueLength);
         foreach (var h in c.Factories)
         {
@@ -144,7 +144,7 @@ public static class FactorySystem
     {
         var u = w.Units;
         int b = f.Queue![0];
-        if ((uint)b >= (uint)w.Blueprints.Count || Array.IndexOf(bp.BuildIndices, b) < 0)
+        if ((uint)b >= (uint)w.Blueprints.Count || Array.IndexOf(bp.BuildIndices, b) < 0 || !Rules.Restrictions.Check(w, b))
         {
             f.Queue.RemoveAt(0);
             return;
