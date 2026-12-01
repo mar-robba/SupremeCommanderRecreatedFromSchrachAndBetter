@@ -142,14 +142,14 @@ The owner sees: walking bots, turrets that aim up and recoil, two factions that 
 ### Wave 16 — Schema, air war, lobby
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
-| U1 Blueprint schema v2 | M | S | Salvos, beams, muzzles and mounts, deploy, armour types, the derived abilities list | M4, V5 (part names) |
+| U1 Blueprint schema v2 ✅ 2026-12-01 (fafd82d) | M | S | Salvos, beams, muzzles and mounts, deploy, armour types, the derived abilities list | M4, V5 (part names) |
 | M7 Intel completion | M | S | Jammers make false blips, identified contacts stay identified, wrecks and deposits remembered in the fog (and no longer leaked in the snapshot) | A3 |
-| M8 Lobby rules | M | S | Share conditions, unit restrictions, no-rush, AI resource and build multipliers | A1 |
+| M8 Lobby rules ✅ 2026-12-01 (fd8e57b) | M | S | Share conditions, unit restrictions, no-rush, AI resource and build multipliers | A1 |
 | E8 Aircraft flight | M | S | Bombers fly runs, fighters fight in passes, gunships hover and circle, air groups fly together in altitude layers | A7; not beside U1 |
 | A8 AI intent log and harness | M | S | Each AI army records why it acts; an overlay shows it; `aimatrix` prints the 10-line summary that judges A9-A13 | A1 |
 | V7 Lit effects, damage states | M | C | Explosions light the ground and units, smoke with volume, damaged units smoke and burn, trails | V1, V3 |
 | I3 In-world feedback | M | C | Order lines with glyphs, build ghosts, context cursors, selection brackets, health bars by zoom | I5 |
-| V11 Camera | S | C | **First (owner 2026-12-01, "lo zoom rende il gioco inutilizzabile"): the wheel zoom recentres on the cursor** — zooming in on a point at the side of the screen moves the camera towards that point so it ends at the centre of the view (today `RtsCamera` keeps the point under the cursor, so the view stays on the same side); zooming out keeps the current centre; a client test on the focus after N wheel steps. Then free tilt, follow a unit, a cinematic director for replays and observers | — |
+| V11 Camera ✅ 2026-12-01 (b38b04c, 7855068) | S | C | **First (owner 2026-12-01, "lo zoom rende il gioco inutilizzabile"): the wheel zoom recentres on the cursor** — zooming in on a point at the side of the screen moves the camera towards that point so it ends at the centre of the view (today `RtsCamera` keeps the point under the cursor, so the view stays on the same side); zooming out keeps the current centre; a client test on the focus after N wheel steps. Then free tilt, follow a unit, a cinematic director for replays and observers | — |
 
 Pairs: U1 ∥ V7, M7 ∥ I3, M8 ∥ V11, E8 ∥ A8 (after U1 is merged). Never together: U1 and E8 (`WeaponSystem`).
 The owner sees: bombing runs, explosions that light the battlefield, cursors and order lines as in SupCom.

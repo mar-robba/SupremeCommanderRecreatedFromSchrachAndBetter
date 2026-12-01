@@ -3111,7 +3111,82 @@ an agent report is.
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 16"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave16.md` and a prompt per module
 (`.claude/prompts/16-<module>.md`). Order of the pairs: **M8 ∥ V11** first (V11 starts with the owner's wheel-zoom fix,
-committed on its own), then U1 ∥ V7, M7 ∥ I3, E8 ∥ A8 (after U1). Orchestrator session fbdfc896.
+committed on its own), then U1 ∥ V7, M7 ∥ I3, E8 ∥ A8 (after U1). Orchestrator session fbdfc896. U1 ran alone after M8 (V7 was not started beside it); on 2026-12-02 the orchestrator (session 19598556) re-paired the rest as **V7 ∥ M7**, then I3 ∥ E8, then A8, so the two client modules V7 and I3 never run together (prompts `16-V7.md`, `16-M7.md`).
+
+### (M8) Lobby rules — report (merged 2026-12-01, fd8e57b)
+One agent run, 836 lines added in src / tests / tools / data, beside V11, Opus 5.5 xhigh. Session fbdfc896. Cost
+6.5 $ (7.7 $ / 1000 lines). Report copy `.claude/prompts/16-M8-report.md`.
+
+**Works** (all off in `new GameOptions()`; reference values unchanged). Share condition `GameOptions.Share`
+(`Rules/FullShare.cs`): Full Share gives a dead commander's units and stored resources to the living ally with the
+highest score, with no ally the units die; Share Until Death is the old behaviour; `SetupDefaults` = Full Share.
+Restrictions `GameOptions.Restrictions` (`Rules/Restrictions.cs`): 10 flags mapped to categories, silo kind and role
+`Scu`, a factory whose whole mobile list is banned goes too; checked by build orders, factory enqueue and start,
+upgrades, debug and sandbox spawns and the AI roster (a banned role reads -1); `SimSnapshot.IsRestricted(db, bp)` for
+the client. AI multipliers `aires` / `aibuild` (global, as FAF CheatMult / BuildMult) on `Army.IncomeMult` /
+`BuildMult` of AI armies. No-rush (`Rules/NoRush.cs`, after TargetingSystem): units held inside a radius round
+`Army.StartPos`, targets inside non-allied zones dropped, `SimSnapshot.NoRushTicksLeft` for a countdown. Codec
+protocol 9; 5 new option cells in setup and lobby; spec keys `share`, `restrict`, `aires`, `aibuild`, `norush`,
+`norushradius`.
+
+**Numbers.** A 4-player match with `restrict=noair+not3+nonukes+noartillery,share=full,aires=1.5,aibuild=1.5,norush=3`:
+team 2 won at 19:40, no banned unit built, `FullShareTransfer` fired twice. `perf.py --base main`: no stage over
++10 %. Tests `LobbyRulesTests` (10), the options codec test, scenarios `full_share`, `restrictions`, `no_rush`.
+
+**Follow-ups.** Unverified against FAF: the share default, the heir rule (score or rating), the no-rush radius (100),
+the weapon rule inside no-rush zones. The AI keeps asking for restricted builds (`RestrictedBuildRefused` about 2,300
+times in 20 minutes; harmless, track A). Track I: grey restricted units in the build menus, a no-rush countdown in the
+HUD, a full restriction dialog (I8); the "RESOURCES" label is clipped in the lobby's 3-column layout. Multipliers are
+global, `Army` fields allow per-slot values later (A12). Spawn options were not part of the module.
+
+### (U1) Blueprint schema v2 — report (merged 2026-12-01, fafd82d)
+One agent run, 731 lines added, Opus 5.5 xhigh, after M8. Session fbdfc896. Cost 4.4 $ (6.0 $ / 1000 lines). Report
+copy `.claude/prompts/16-U1-report.md`.
+
+**Works.** Weapon fields (`Data/UnitBlueprint.Mounts.cs`): `Salvo {Count, Delay}`, `RackReload`, `Beam {Duration,
+TickInterval}` (run as a salvo of pulses), `Muzzles` (barrels fire in turn, `WeaponSystem.MuzzleWorld`), `Mount` (a
+V5 part name, client only), `RequiresDeploy`, `DamageType`; the timing state is in the unit's own `WeaponState`. Unit
+`Deploy {Time}` (`Combat/Deploy.cs`, in the parallel movement pass): deploys when it stops, packs before it moves;
+`UnitStore.Deploy[]`, snapshot flag `UnitFlags.Deployed`. `data/armor.json` + `Data/ArmorTable.cs` (damage type ×
+armour class): the Overcharge ×0.5 on structures moved there with the same number. Descriptive fields `VeteranMass`,
+`StrategicIcon`, `Sounds`; `UnitAbilities.Derive` fills `UnitBlueprint.Abilities` at load. No unit uses the new
+fields yet (U4 sets them from FAF): coverage keys `SalvoShot`, `BeamPulse`, `UnitDeployed` are in `ignored.txt`;
+`ArmorMultiplied` is checked by the new scenario `armor_overcharge`. Tests `BlueprintSchemaV2Tests` (11).
+
+**Numbers.** Golden hash, reference match and bench hash unchanged; `perf.py --base main`: no stage over +10 %.
+
+**For later modules.** U4: set `Salvo` / `RackReload` / `Beam` / `Deploy` + `RequiresDeploy` from FAF, then move the
+three keys to `required.txt`, armour rows in `data/armor.json`. V7: `WeaponBlueprint.Mount` / `Muzzles` (turret
+space X = (-sin h, cos h), Y up, Z = heading), beam pulses after the first carry `Flash = false`, `UnitFlags.Deployed`
+for a deploy animation; no `EffectKind.Beam` is raised yet. M5: `VeteranMass`. Known issues: a muzzle offset moves
+only the spawn point (the aim still comes from the centre muzzle); a unit deploys whenever it has no move goal, even
+with no target. Design errors: LESSONS 2026-12-01.
+
+### (V11) Camera — report (merged 2026-12-01, b38b04c + 7855068)
+Two agent runs, 717 lines added, Opus 5.5 xhigh, beside M8 then U1. Session fbdfc896. Cost 5.9 $ (8.2 $ / 1000
+lines). Report copies `.claude/prompts/16-V11a-report.md` (step 1) and `16-V11-report.md`.
+
+**Agent 1 (merged b38b04c): the owner's zoom fix.** The wheel zoom in moved the view centre onto the ground point
+under the cursor, easing distance and focus together; wheel out kept the centre; any pan cancelled it
+(`CameraZoomMathTests`, 4). The owner then tried it and asked for BAR's zoom ("guarda come è fatto quello di BAR e
+prendi spunto"; choice "Scelta nelle Impostazioni", WORKFLOW "Owner decisions" 2026-12-01), which replaced the free
+tilt step of the brief.
+
+**Agent 2 (merged 7855068).** BAR wheel zoom as the default (`ZoomToCursorMode.Bar`): zoom in flies along the cursor
+ray so the ground point stays under the cursor, zoom out from the screen centre, about 0.25 s per step, steps add up,
+clean stops at the limits. Free tilt: Ctrl + wheel 5-89°, End resets; in Bar mode the tilt does not follow the zoom.
+Settings → Gameplay "Wheel zoom": BAR / Recentre / Keep under cursor (`AppSettings.ZoomMode`). Ctrl+F follows the
+centroid of the selection (from the snapshot). Cinematic camera, F3 or `--cinematic`: a director scores map cells by
+the snapshot's effect events, cuts with an arc flight, orbits, tours the camera bookmarks with no action; letterbox,
+no HUD. Screenshot runs keep the old zoom-based pitch, so `--camera` and the shot list look as before. Tests
+`CameraBarZoomTests` (4), `CinematicMathTests` (4). Demo GPU 2.73 → 2.71 ms.
+
+**Follow-ups.** No 1920×1080 screenshot was taken; no CLAUDE.md line for `--cinematic` (added by the orchestrator on
+2026-12-02); no depth of field; the cinematic camera does not follow moving units within a shot; when a test fails
+inside `KeyBindingTests.Clean` the client run hangs (open). Design errors: LESSONS 2026-12-01.
+
+**Merge gate on main after the three** (2026-12-01 17:40): `check.py merge` 14 pass, 0 fail; tests 866 sim + 606
+client + 51 net; reference values unchanged.
 
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of

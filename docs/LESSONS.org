@@ -791,6 +791,33 @@ e ogni scopo.
   ora è uno shard da solo. Merge da 5:16 a 4:58 sotto carico simile. Lezione: un bilanciamento va fatto sui tempi
   misurati, e la misura (il trx) va tenuta dove il gate la rilegge.
 
+* 2026-12-01
+
+** Un moltiplicatore per tipo di bersaglio scritto in ogni arma
+- Errore: (U1) il ×0,5 dell'Overcharge sulle strutture stava nel blueprint di ogni arma (~OverchargeBlueprint.StructureDamageMult~)
+  e veniva ricopiato in ogni evento di danno ad area (~AreaDamageEvent.OcStructureMult~): una regola "tipo di danno
+  contro tipo di bersaglio" sparsa in due posti, che ogni nuova arma avrebbe dovuto ripetere.
+- Soluzione: una tabella delle armature (~data/armor.json~, ~Data/ArmorTable.cs~: tipo di danno × classe di armatura),
+  con lo stesso numero; i due campi sono spariti (ecbd8a3). Lezione: un effetto che dipende dalla coppia arma-bersaglio
+  va in una tabella condivisa, non nei dati di una delle due parti.
+
+** Un array nuovo di ~UnitStore~ è null nei salvataggi vecchi
+- Errore: (U1) l'array ~Deploy[]~ aggiunto a ~UnitStore~ è null quando si carica un salvataggio scritto prima: il
+  caricamento non fa girare il costruttore, che è l'unico posto dove l'array viene creato.
+- Soluzione: un valore predefinito in ~UnitStore.AfterLoad~ (~IAfterLoad~) per questo array (ecbd8a3). Aperta come
+  regola: non c'è un modo generale per dare un valore predefinito agli array aggiunti dopo un formato, e ogni modulo
+  che ne aggiunge uno deve ricordarselo. Lezione: è il terzo caso della stessa famiglia (la struct di M4 il
+  2026-11-29, il campo ~[NoSave]~ di E2 il 2026-11-30): ciò che il costruttore o un inizializzatore prepara non esiste
+  dopo un caricamento; un test di salvataggio con un formato vecchio lo trova, uno con il formato corrente no.
+
+** Un tasto già preso in un altro ambito
+- Errore: (V11) per la camera cinematica era stato scelto Ctrl+K, che è già l'autodistruzione: gli ambiti dei tasti si
+  sovrappongono. ~HotkeyTableTests~ non ha visto il conflitto, ~KeyBindingTests~ sì, e il suo fallimento dentro
+  ~KeyBindingTests.Clean~ ha bloccato tutta la suite client invece di finire in rosso.
+- Soluzione: la camera cinematica è passata a F3 (e6dd4ce). Aperti: ~HotkeyTableTests~ che controlli i conflitti tra
+  ambiti sovrapposti, e un fallimento in ~KeyBindingTests.Clean~ che non blocchi la suite. Lezione: un controllo di
+  conflitti deve conoscere quali ambiti sono attivi insieme, non solo confrontare i tasti dentro lo stesso ambito.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

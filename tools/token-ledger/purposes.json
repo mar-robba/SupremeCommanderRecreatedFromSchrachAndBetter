@@ -158,7 +158,13 @@
     "Documentazione": "Documentazione",
     "Documentazione e analisi costi": "Documentazione",
     "Sessione straordinaria del proprietario: Fatboy estetico": "Esperienza client",
-    "Sessione straordinaria del proprietario: camera rasoterra e icone strategiche": "Esperienza client"
+    "Sessione straordinaria del proprietario: camera rasoterra e icone strategiche": "Esperienza client",
+    "Sessione straordinaria del proprietario: modello Fatboy da STL": "Esperienza client",
+    "Regole della lobby (M8)": "Gameplay SupCom",
+    "Schema dei blueprint v2 (U1)": "Gameplay SupCom",
+    "Camera (V11)": "Esperienza client",
+    "Effetti illuminati (V7)": "Esperienza client",
+    "Completamento dell'intel (M7)": "Gameplay SupCom"
   },
   "onde": {
     "Fondazione (sessione principale)": "0",
@@ -231,6 +237,11 @@
     "Fedeltà A: strutture (U3)": "15",
     "Direzione artistica, primo passaggio (V13)": "15",
     "Helper di test e igiene della suite (A7)": "15",
+    "Regole della lobby (M8)": "16",
+    "Schema dei blueprint v2 (U1)": "16",
+    "Camera (V11)": "16",
+    "Effetti illuminati (V7)": "16",
+    "Completamento dell'intel (M7)": "16",
     "Storico delle prestazioni (A5)": "15",
     "Coordinamento wave 15": "15"
   },
@@ -306,6 +317,10 @@
     "Dati di navigazione per mappe grandi (E2)": 760,
     "Direzione artistica, primo passaggio (V13)": 572,
     "Fedeltà A: strutture (U3)": 1082,
-    "Helper di test e igiene della suite (A7)": 950
+    "Helper di test e igiene della suite (A7)": 950,
+    "Sessione straordinaria del proprietario: modello Fatboy da STL": 132,
+    "Regole della lobby (M8)": 836,
+    "Schema dei blueprint v2 (U1)": 731,
+    "Camera (V11)": 717
   }
 }
