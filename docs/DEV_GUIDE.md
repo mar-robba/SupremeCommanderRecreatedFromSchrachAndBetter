@@ -398,9 +398,12 @@ copy of main in `<tmp>/rts-perf`), copies both builds into that folder (same fil
 three standard loads `units2000`, `armies8`, `ai8` interleaved base / branch (ABBA, `--runs 3`), takes the median per
 stage (`stages avg/p50/p95 ms:` of the bench) plus KB / tick from one `BENCH_ALLOC=1` run, and prints a short table
 with the **flagged stages first**: a stage is flagged when its median tick cost (p50) is more than 10 % slower **and**
-more than a small floor (0.02 ms) slower (the mean of a short load is too noisy; an old base without p50 = means). Exit 0 = nothing flagged, 1 = flagged (explain or fix it; the budget is 10 %), 2 = could not
-measure; the last line is `PERF: ...`. Without `--base` it compares with the median of the last 3 rows of
-`docs/perf/history.csv` (the orchestrator records a row per load after every merge: `perf.py --record --plot`).
+more than a floor (0.05 ms) slower **and** its reference is at least 5 % of the reference tick (small stages swing +60-110 % with
+no change; the tick, which stays flaggable, catches what they add up to) (the mean of a short load is too noisy; an old base without p50 = means). Exit 0 = nothing flagged, 1 = flagged (explain or fix it; the budget is 10 %), 2 = could not
+measure; the last line is `PERF: ...`. `--base last` uses the commit of the newest row of `docs/perf/history.csv` as the
+base (the nightly form: drift-proof, "since the last recorded merge"). Without `--base` it compares with the median of the
+last 3 rows of that file (the orchestrator records a row per load after every merge: `perf.py --record --plot`), measured
+at another time, so it only compares shares of the tick (the machine drifts between sessions) and is a fallback; use `--base`.
 
 The machine is noisy when other agents run builds, tests or benchmarks, so `perf.py` measures the cores used by other
 processes before (waits up to `--wait 60` s for them to drop under `--max-busy 1.5`, then exits 2 "machine busy") and

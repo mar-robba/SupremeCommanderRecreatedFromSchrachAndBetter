@@ -9,9 +9,15 @@ ai8 = `ai 40 1024 42 hard 4 8 plains` (4 sim threads: with all 16 the p50 of one
 --client adds the client's CPU / GPU stage ms of the fixed demo scene at 1920x1080.
 --base REF: a copy of REF (git archive) and the branch's build both run from one folder (--work, default
 <tmp>/rts-perf: the repo volume is FUSE, DEV_GUIDE "Perf check"), interleaved (ABBA), --runs times each; the median
-per metric is compared. Without --base the reference is the median of the last 3 rows of docs/perf/history.csv.
-Flag: a stage's median (p50) ms per tick (mean when the reference has no p50 line: a bench before A5) (or the tick, KB/tick, AI ms per army, client ms) more than 10 % AND more than a
-floor above the reference (FLOORS). Load check: the CPU used by OTHER processes (/proc/stat minus our children) before
+per metric is compared. --base last = the commit of the newest row of docs/perf/history.csv, run interleaved the same way
+(the nightly form: drift-proof, and on main "what changed since the last recorded merge"). Without --base the reference
+is the median of the last 3 rows of docs/perf/history.csv, recorded at another time: the machine drifts between sessions
+(big stages 6-20 % faster, small ones swinging), so that comparison scales the reference by head tick p50 / reference tick
+p50 first (only the shares of the tick are compared; the tick itself never flags) and is the fallback, not the check.
+Flag: a stage's median (p50) ms per tick (mean when the reference has no p50 line: a bench before A5) more than 10 % AND
+more than 0.05 ms above the reference AND with a reference of at least STAGE_SHARE % of the reference tick p50 (small
+stages are noise: a 0.05 ms stage swung +60-110 % with no change), or the tick p50, KB/tick, AI ms per army, client ms
+more than 10 % AND more than a floor above the reference (FLOORS). Load check: the CPU used by OTHER processes (/proc/stat minus our children) before
 the start (waits --wait s, then refuses) and during each run (a noisy run is repeated twice, then kept and marked).
 --record appends one row per load to docs/perf/history.csv (refused when a run was noisy, unless --force);
 --plot writes docs/perf/history.png (the last 20 rows per load). Exit 0 = no flag, 1 = flags, 2 = cannot measure.
@@ -41,9 +47,10 @@ LOADS = {"units2000": ["2000", "300", "4"], "armies8": ["700", "400", "4", "1024
          "ai8": ["ai", "40", "1024", "42", "hard", "4", "8", "plains"]}
 CLIENT_ARGS = ["--demo", "--perf-log", "--frames", "600", "--size", "1920x1080", "--nosound"]
 THRESHOLD = 10.0  # percent
+STAGE_SHARE = 5.0  # percent: a sim stage flags only when its reference is at least this share of the reference tick p50
 # floor (absolute rise that must also be passed) per metric kind; None = stored, never flagged
 FLOORS = (("tick_p50", 0.02), ("alloc_kb", 1.0), ("ai_ms", 0.005), ("cpu_ms", 0.05), ("gpu_ms", 0.05),
-          ("alloc_", 0.5), ("cpu:", 0.05), ("gpu:", 0.05), ("_p50", 0.02))
+          ("alloc_", 0.5), ("cpu:", 0.05), ("gpu:", 0.05), ("_p50", 0.05))
 FIRST_COLS = ["commit", "date", "load", "runs", "noisy", "busy", "hash", "tick_avg", "tick_p50", "tick_p95",
               "alloc_kb", "ai_ms", "ai_max_ms", "frame_ms", "cpu_ms", "gpu_ms"]
 
@@ -131,12 +138,34 @@ def stage_stat(ref):
     return "_p50" if any(k.endswith("_p50") and k != "tick_p50" for k in ref) else "_avg"
 
 
-def flags(ref, head, threshold=THRESHOLD):
+def is_stage(key):
+    """A per-stage sim time (<Stage>_p50 / <Stage>_avg), not the tick."""
+    return key.endswith(("_p50", "_avg")) and not key.startswith("tick_")
+
+
+def drift_scaled(ref, head):
+    """The reference of a history comparison scaled to the head's machine speed: every time in it multiplied by head tick
+    p50 / reference tick p50 (allocations are not times). What is left to compare is the shares of the tick: the machine
+    drifting between two sessions (6-20 % on the big stages) moves the whole tick, a regressed stage moves its share."""
+    rt, ht = ref.get("tick_p50", 0.0), head.get("tick_p50", 0.0)
+    if rt <= 0 or ht <= 0:
+        return dict(ref)
+    f = ht / rt
+    return {k: (v if k.startswith("alloc_") else v * f) for k, v in ref.items()}
+
+
+def flags(ref, head, threshold=THRESHOLD, share=STAGE_SHARE, normalise=False):
     """[(key, ref, head, pct)] of the flagged metrics, the worst first: head > ref by more than threshold % and more
-    than the key's floor. Keys only in head are compared with 0 (a new stage that costs more than its floor).
-    Stages compare their p50, or their mean on both sides when the reference has no p50 (stage_stat)."""
+    than the key's floor. A sim stage also needs a reference of at least `share` % of the reference tick (a key only in
+    head counts its share of the head tick: a new stage that costs that much). Stages compare their p50, or their mean
+    on both sides when the reference has no p50 (stage_stat). normalise = a reference recorded at another time: see
+    drift_scaled (the tick then equals the reference by construction and never flags)."""
+    if normalise:
+        ref = drift_scaled(ref, head)
     out = []
     avg = stage_stat(ref) == "_avg"
+    tk_ref = ref.get("tick_avg" if avg else "tick_p50", 0.0)
+    tk_head = head.get("tick_avg" if avg else "tick_p50", 0.0)
     for k, h in head.items():
         fl = floor_of(k)
         if avg and k != "tick_avg" and k.endswith("_avg"):
@@ -146,6 +175,10 @@ def flags(ref, head, threshold=THRESHOLD):
         if fl is None:
             continue
         r = ref.get(k, 0.0)
+        if is_stage(k):
+            base_v, base_t = (r, tk_ref) if k in ref else (h, tk_head)
+            if base_t <= 0 or base_v < base_t * share / 100.0:
+                continue
         if h - r > fl and h > r * (1 + threshold / 100.0):
             out.append((k, r, h, (h / r - 1) * 100 if r > 0 else float("inf")))
     return sorted(out, key=lambda f: -f[3])
@@ -164,6 +197,18 @@ def history_ref(rows, load, last=3):
             except ValueError:
                 pass
     return {k: statistics.median(v) for k, v in vals.items()}
+
+
+def last_history_commit(rows, exists=None):
+    """The commit of the newest history row, '+dirty' removed, when `exists(sha)` (default: git knows it) else None."""
+    def known(sha):
+        return subprocess.run(["git", "rev-parse", "--verify", "-q", sha + "^{commit}"], cwd=ROOT,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    for r in reversed(rows):
+        sha = (r.get("commit") or "").replace("+dirty", "")
+        if sha and sha != "nogit":
+            return sha if (exists or known)(sha) else None
+    return None
 
 
 def busy_check(others, max_busy):
@@ -444,6 +489,11 @@ def main(argv):
         print(f"PERF: n/a, unknown load {bad[0]} (loads: {', '.join(LOADS)}, client)")
         return 2
     runs, max_busy, base = int(opts["--runs"]), float(opts["--max-busy"]), opts["--base"]
+    header, hist = read_history(opts["--history"])
+    if base == "last":  # the commit of the newest history row, run interleaved; none usable = the history numbers
+        base = last_history_commit(hist)
+        if not base:
+            print("perf: --base last: no commit of the history is known to git, comparing with the history numbers")
     tree, work = os.path.abspath(opts["--tree"]), os.path.abspath(opts["--work"])
     client = "client" in loads
 
@@ -497,17 +547,16 @@ def main(argv):
     for s in order:
         for l, a in allocs[s].items():
             med[s][l].update({k: v for k, v in a.items() if k.startswith("alloc") and isinstance(v, float)})
-    header, hist = read_history(opts["--history"])
     if base:
         refs, against = {l: med["base"][l] for l in loads}, f"base {base} {base_sha}"
     else:
-        refs, against = {l: history_ref(hist, l) for l in loads}, "the median of the last 3 history rows"
-    allflags = [(l, *f) for l in loads if refs[l] for f in flags(refs[l], med["head"][l], float(opts["--threshold"]))]
+        refs, against = {l: history_ref(hist, l) for l in loads}, "the median of the last 3 history rows (shares of the tick)"
+    allflags = [(l, *f) for l in loads if refs[l] for f in flags(refs[l], med["head"][l], float(opts["--threshold"]), normalise=not base)]
 
     print(f"perf: head {head_commit} vs {against}; {runs} runs per side, {time.time() - t0:.0f} s; "
           f"others used up to {worst:.1f} cores" + (f"; NOISY runs kept: {', '.join(noisy)}" if noisy else ""))
     if allflags:
-        print(f"FLAGGED (> +{float(opts['--threshold']):g} % and > the floor):")
+        print(f"FLAGGED (> +{float(opts['--threshold']):g} % and > the floor; stages: reference >= {STAGE_SHARE:g} % of the tick):")
         for l, k, r, h, pct in allflags:
             print(f"  {l} {k}: {r:.3f} -> {h:.3f} ({pct:+.1f} %)")
     for l in loads:

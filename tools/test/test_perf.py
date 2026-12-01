@@ -63,7 +63,7 @@ class RuleTests(unittest.TestCase):
 
     def test_floors(self):
         self.assertEqual(perf.floor_of("tick_p50"), 0.02)
-        self.assertEqual(perf.floor_of("Movement_p50"), 0.02)
+        self.assertEqual(perf.floor_of("Movement_p50"), 0.05)
         self.assertIsNone(perf.floor_of("Movement_avg"))
         self.assertEqual(perf.floor_of("alloc_kb"), 1.0)
         self.assertEqual(perf.floor_of("alloc_Path"), 0.5)
@@ -72,15 +72,52 @@ class RuleTests(unittest.TestCase):
         self.assertIsNone(perf.floor_of("ai_max_ms"))
 
     def test_flag_rule(self):
-        ref = {"Movement_p50": 1.0, "Orders_p50": 0.01, "Path_p50": 0.5, "tick_p50": 2.0, "Movement_p95": 1.0,
-               "Path_avg": 0.5}
-        head = {"Movement_p50": 1.2, "Orders_p50": 0.02, "Path_p50": 0.54, "tick_p50": 2.1, "Movement_p95": 9.0,
-                "New_p50": 0.05, "Path_avg": 0.9}
+        ref = {"Movement_p50": 1.0, "Orders_p50": 0.01, "Path_p50": 0.5, "Weapons_p50": 0.3, "tick_p50": 2.0,
+               "Movement_p95": 1.0, "Path_avg": 0.5}
+        head = {"Movement_p50": 1.2, "Orders_p50": 0.02, "Path_p50": 0.54, "Weapons_p50": 0.3, "tick_p50": 2.1,
+                "Movement_p95": 9.0, "New_p50": 0.3, "Path_avg": 0.9}
         got = {k: round(p, 1) for k, _, _, p in perf.flags(ref, head)}
-        # Movement +20 %: flagged; Orders +100 % but +0.01 ms (under the floor); Path +8 %; tick +5 %; p95 and
-        # the mean (Path_avg +80 %) never when both sides have the p50
+        # Movement +20 %: flagged; Orders +100 % but tiny; Path +8 %; tick +5 %; p95 and the mean (Path_avg +80 %)
+        # never when both sides have the p50; New: absent in the reference, 14 % of the head tick = flagged
         self.assertEqual(got, {"Movement_p50": 20.0, "New_p50": float("inf")})
         self.assertEqual(perf.flags(ref, ref), [])
+
+    def test_small_stage_doubling_does_not_flag(self):
+        # a stage under 5 % of the reference tick (0.05 ms of 2.0 = 2.5 %) swung +60-110 % on a quiet machine
+        ref = {"Transport_p50": 0.059, "Projectiles_p50": 0.054, "Movement_p50": 1.0, "tick_p50": 2.5}
+        head = {"Transport_p50": 0.125, "Projectiles_p50": 0.098, "Movement_p50": 1.0, "tick_p50": 2.5}
+        self.assertEqual(perf.flags(ref, head), [])
+        # a 0.05 ms stage that is a big share of a tiny tick still needs more than the 0.05 ms floor to flag
+        self.assertEqual(perf.flags({"A_p50": 0.05, "tick_p50": 0.5}, {"A_p50": 0.10, "tick_p50": 0.55}), [])
+        # and a stage over the share flags once it is over the floor too
+        got = perf.flags({"Intel_p50": 0.3, "tick_p50": 2.5}, {"Intel_p50": 0.36, "tick_p50": 2.56})
+        self.assertEqual([k for k, *_ in got], ["Intel_p50"])
+
+    def test_big_stage_plus_20_percent_flags_by_name(self):
+        ref = {"Movement_p50": 1.1, "Intel_p50": 0.3, "Targeting_p50": 0.2, "Rest_p50": 0.9, "tick_p50": 2.5}
+        head = dict(ref, Movement_p50=1.32, tick_p50=2.72)
+        for normalise in (False, True):
+            got = perf.flags(ref, head, normalise=normalise)
+            self.assertEqual([k for k, *_ in got], ["Movement_p50"], normalise)
+
+    def test_uniform_machine_drift_does_not_flag(self):
+        ref = {"Movement_p50": 1.1, "Intel_p50": 0.3, "Targeting_p50": 0.2, "Small_p50": 0.06, "tick_p50": 2.5,
+               "alloc_kb": 9.0}
+        for f in (0.85, 1.3):  # a machine 15 % faster / 30 % slower than at the recording: tick included
+            head = {k: (v if k == "alloc_kb" else v * f) for k, v in ref.items()}
+            self.assertEqual(perf.flags(ref, head, normalise=True), [], f)
+        # without the normalisation (a base measured interleaved has no drift) the same numbers do flag
+        self.assertTrue(perf.flags(ref, {k: v * 1.3 for k, v in ref.items()}))
+        # a real regression is still named when the machine also drifted (-10 %)
+        head = {k: v * 0.9 for k, v in ref.items()}
+        head["Movement_p50"] = 1.1 * 1.2
+        self.assertEqual([k for k, *_ in perf.flags(ref, head, normalise=True)], ["Movement_p50"])
+
+    def test_last_history_commit(self):
+        rows = [{"commit": "aaa"}, {"commit": "bbb+dirty"}]
+        self.assertEqual(perf.last_history_commit(rows, exists=lambda s: s == "bbb"), "bbb")
+        self.assertIsNone(perf.last_history_commit(rows, exists=lambda s: False))
+        self.assertIsNone(perf.last_history_commit([]))
 
     def test_flag_falls_back_to_the_mean(self):
         # a base built before A5 has no per-stage p50: the stages compare their mean, the tick its p50
