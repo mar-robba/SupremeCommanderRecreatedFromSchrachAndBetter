@@ -62,7 +62,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   Menus and `MenuBackdrop` draw straight into the window (old path).
 - Scene target (own FBOs by raw GL through raylib's glad pointers, like `GpuTimer`): colour R11G11B10F (RGBA16F with
   `Fp16`) + 24-bit depth renderbuffer, at `RenderScale` of the window; with `Msaa` 4x multisampled renderbuffers,
-  resolved by a colour-only `glBlitFramebuffer`. No float MSAA → falls back to no MSAA (FXAA). The window is created
+  resolved by a colour-only `glBlitFramebuffer`. Shaders cannot read that depth: `PostFx.CopyDepth` (V7, soft
+  particles) blits it into a depth texture on demand ("Lights, smoke and damage states"). No float MSAA → falls back to no MSAA (FXAA). The window is created
   with `Msaa4xHint` only when post-fx is off at start-up (`GraphicsSettings.WindowMsaa`, a window flag, not live).
 - Colour convention: world shaders keep their LDR tuning and write display-encoded colour; values above 1 survive
   (emissive). Linear light exists only inside the composite (decode pow 2.2). A limit, not a choice per shader: raylib
@@ -307,7 +308,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - Test scene `--scene deaths[:air|:naval|:structures|:big|:acu|:warp][:N]` (`DeathScene.cs`): army 1 groups killed
   together by a sandbox Kill 1.2 s after start, the run pauses N ticks later (defaults per group) for screenshots.
 
-## Lights, smoke and damage states (V7, client only: `Rendering/LightGrid.cs`, `Rendering/Lights.cs`, `Rendering/DamageFx.cs`, `Shaders/Shaders.Lights.cs`)
+## Lights, smoke and damage states (V7, client only: `Rendering/LightGrid.cs`, `Rendering/Lights.cs`, `Rendering/DamageFx.cs`, `Rendering/Ribbons.cs`, `Shaders/Shaders.Lights.cs`)
 - **Dynamic point lights.** `LightGrid` is the pure maths (`LightGridTests`): struct `PointLight` (position, radius
   where the light reaches 0, colour premultiplied by intensity), `Fade` (fast rise over 8 % of the life, quadratic fall),
   `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target,
@@ -341,11 +342,27 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `lights`; with `smokeLit` 1 the smoke puff (shape 1) gets a normal from its quad position + noise (a ball facing the
   camera), a wrapped sun term (× 0.58 .. 1.18) and the dynamic lights scaled by the smoke's own brightness (dark smoke
   only tints near fires). `Lights.ApplyParticles` sets the camera basis, `sunDir`, `smokeLit` (= `Lights.On`) and the
-  light textures for both programs. Soft particles against the depth buffer are not done yet (PostFx keeps depth in a
-  renderbuffer, no depth texture).
-- **Switches.** `Lights.On` = `--lights on|off` or the preset (Medium and up, like strata / materials); `DamageFx.On`
-  = `--damage on|off` or the same preset. Low = both off = no light texture bound, no damage smoke, w = 0: Low draws
-  as before V7. Cost (1920 × 1080, `--demo --fxtest`, Release): GPU total +0.25-0.3 ms with lights, +0.33 ms with 256
+  light textures for both programs.
+- **Soft particles.** `EffectsRenderer.Draw` calls `Lights.CaptureDepth` once a frame after the opaque pass and the
+  water, before the particles: `PostFx.CopyDepth` blits the scene depth (a renderbuffer, MSAA or not) into a
+  DEPTH_COMPONENT24 texture of the scene size (its own FBO, `_color` as a never-written colour attachment for GL 3.3
+  completeness; made lazily, freed with the targets) and binds the scene target again. `ApplyParticles` binds it on
+  texture slot 14 (`sceneDepth`, `softParams` = 1 / size, near, far) with `softOn`; the particle shader linearises
+  both depths and fades smoke (shape 1) over 1.5 u and fire (shape 6) over 0.8 u before they meet terrain, hulls or
+  water. Off with the lights or the frame pipeline (no copy, `softOn` 0).
+- **Ribbon trails.** `Ribbons` (one per `EffectsRenderer`): a thin smoke ribbon behind missiles (`Missile(id, pos)` from
+  the projectile pass, life 0.9 s) and two white wingtip contrails behind aircraft (`Movement.Layer` Air, not cloaked,
+  within 420 u) with strength `RibbonRules.ContrailStrength` (height above ground / water 15 → 21 u, speed 3 → 8 u/s
+  from the two snapshots; fighters and bombers cruise at 18-38, gunships and transports at 12-14 draw none; life
+  2.6 s). `RibbonTrail` (pure) is a ring of 24 points with their game time: the head point follows the object until it
+  is `spacing` from the previous one, then a new point is fixed; points older than the life expire; a jump > 40 u
+  restarts it. `Frame` (after `ParticleSystem.Build`) ages every trail and adds one camera-facing streak per segment
+  to the alpha batch (shape 8 `PShape.Ribbon`: soft across, even along), opacity `RibbonRules.Fade` (quadratic) and
+  width × 1 → 3.5 with age; a trail whose object is gone fades out, an empty one returns to the pool (cap 768 trails).
+  `RibbonTests` cover the rules and the ring. The smoke puffs of missile trails stay (Low draws them alone).
+- **Switches.** `Lights.On` = `--lights on|off` or the preset (Medium and up, like strata / materials; also lit smoke
+  and soft particles); `DamageFx.On` = `--damage on|off` and `Ribbons.On` = `--trails on|off`, or the same preset.
+  Low = all off = no light texture bound, no depth copy, no damage smoke, no ribbons, w = 0: Low draws as before V7. Cost (1920 × 1080, `--demo --fxtest`, Release): GPU total +0.25-0.3 ms with lights, +0.33 ms with 256
   stress lights (budget 0.5).
 
 ## Biome visuals (from "Maps in multiplayer and biomes", 8b-3)

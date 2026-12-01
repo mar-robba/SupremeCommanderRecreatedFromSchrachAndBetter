@@ -54,6 +54,7 @@ src/Rts.Client/Rendering/PropRenderer.Naval.cs: PropRenderer -- Wrecks over deep
 src/Rts.Client/Rendering/PropRenderer.cs: PropRenderer -- Wrecks (SimSnapshot.Props):
 src/Rts.Client/Rendering/QuadBatch.cs: QuadBatch -- Dynamic quad buffer drawn with one DrawMesh per 16k-quad page.
 src/Rts.Client/Rendering/RangeRingSet.cs: RingKind{Weapon AntiAir MinRange Radar Sonar Omni Shield StealthField MissileDefense}, RangeRing, RangeRingSet -- (10b-2) What a range / intel ring shows.
+src/Rts.Client/Rendering/Ribbons.cs: RibbonRules, RibbonTrail, Ribbons -- (V7) Pure rules of the ribbon trails (no raylib, RibbonTests):
 src/Rts.Client/Rendering/SelectionRangeOverlay.cs: SelectionRangeOverlay -- (10b-2, G20) Range and intel rings of the selected units and structures:
 src/Rts.Client/Rendering/Shaders/Atmosphere.cs: Atmosphere -- Global lighting / haze parameters shared by every world shader (SupCom-like warm sun, cool sky).
 src/Rts.Client/Rendering/Shaders/ShaderProgram.cs: ShaderProgram -- A loaded shader with cached uniform locations.
