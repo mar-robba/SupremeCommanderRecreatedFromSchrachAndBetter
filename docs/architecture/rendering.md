@@ -337,6 +337,12 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   team colour's instance w carries `DamageRules.ShaderW` = -damage (0 at half health, -1 dead), **negative** so it
   never collides with the death sequence's packed w (`DeathAnim.PackShaderW`, ≥ 0); the shader reads
   `dmgW = max(-w, 0)` and darkens object-space noise patches that spread with it (less glow and specular there).
+- **Lit smoke.** The particle shader (`Shaders.Particles.cs`, both the quad batch and the instanced program) includes
+  `lights`; with `smokeLit` 1 the smoke puff (shape 1) gets a normal from its quad position + noise (a ball facing the
+  camera), a wrapped sun term (× 0.58 .. 1.18) and the dynamic lights scaled by the smoke's own brightness (dark smoke
+  only tints near fires). `Lights.ApplyParticles` sets the camera basis, `sunDir`, `smokeLit` (= `Lights.On`) and the
+  light textures for both programs. Soft particles against the depth buffer are not done yet (PostFx keeps depth in a
+  renderbuffer, no depth texture).
 - **Switches.** `Lights.On` = `--lights on|off` or the preset (Medium and up, like strata / materials); `DamageFx.On`
   = `--damage on|off` or the same preset. Low = both off = no light texture bound, no damage smoke, w = 0: Low draws
   as before V7. Cost (1920 × 1080, `--demo --fxtest`, Release): GPU total +0.25-0.3 ms with lights, +0.33 ms with 256
