@@ -32,11 +32,13 @@ the bench's print threshold then. New stages add columns (the header is the unio
 
 ## The flag rule
 
-A metric is flagged when its median is more than 10 % above the reference **and** more than an absolute floor above
+A metric is flagged when its median over the runs is more than 10 % above the reference **and** more than an absolute floor above
 it (0.02 ms for a sim stage or the tick, 1 KB for `alloc_kb`, 0.5 KB for a stage's allocations, 0.005 ms for `ai_ms`,
 0.05 ms for a client stage), so a 0.01 ms stage cannot flag. The flagged ones are printed first, by name
-(`units2000 Movement: 0.731 -> 0.881 (+20.5 %)`), and the exit code is 1. p50 / p95 are stored, not flagged (the
-means are the stable numbers). The reference is the `--base` copy run interleaved with the branch (ABBA), or without
+(`units2000 Movement: 0.731 -> 0.881 (+20.5 %)`), and the exit code is 1. For the tick and every sim stage the
+flagged statistic is the **p50** (median tick) of each run: the mean of a 300-400-tick load swung 13-19 % between two
+runs of identical binaries (a few preempted `Par.For` ticks), the p50 does not. A reference without per-stage p50 (a
+base built before A5) compares the stage means on both sides. Means and p95 are stored, not flagged. The reference is the `--base` copy run interleaved with the branch (ABBA), or without
 `--base` the median of the last 3 rows of the load in this file.
 
 ## How a row gets here

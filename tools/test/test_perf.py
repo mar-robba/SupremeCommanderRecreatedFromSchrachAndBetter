@@ -62,8 +62,9 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(med, {"a": 2.0, "b": 0.0})
 
     def test_floors(self):
-        self.assertEqual(perf.floor_of("tick_avg"), 0.02)
-        self.assertEqual(perf.floor_of("Movement_avg"), 0.02)
+        self.assertEqual(perf.floor_of("tick_p50"), 0.02)
+        self.assertEqual(perf.floor_of("Movement_p50"), 0.02)
+        self.assertIsNone(perf.floor_of("Movement_avg"))
         self.assertEqual(perf.floor_of("alloc_kb"), 1.0)
         self.assertEqual(perf.floor_of("alloc_Path"), 0.5)
         self.assertEqual(perf.floor_of("gpu:terrain:chunks"), 0.05)
@@ -71,13 +72,22 @@ class RuleTests(unittest.TestCase):
         self.assertIsNone(perf.floor_of("ai_max_ms"))
 
     def test_flag_rule(self):
-        ref = {"Movement_avg": 1.0, "Orders_avg": 0.01, "Path_avg": 0.5, "tick_avg": 2.0, "Movement_p95": 1.0}
-        head = {"Movement_avg": 1.2, "Orders_avg": 0.02, "Path_avg": 0.54, "tick_avg": 2.1, "Movement_p95": 9.0,
-                "New_avg": 0.05}
+        ref = {"Movement_p50": 1.0, "Orders_p50": 0.01, "Path_p50": 0.5, "tick_p50": 2.0, "Movement_p95": 1.0,
+               "Path_avg": 0.5}
+        head = {"Movement_p50": 1.2, "Orders_p50": 0.02, "Path_p50": 0.54, "tick_p50": 2.1, "Movement_p95": 9.0,
+                "New_p50": 0.05, "Path_avg": 0.9}
         got = {k: round(p, 1) for k, _, _, p in perf.flags(ref, head)}
-        # Movement +20 %: flagged; Orders +100 % but +0.01 ms (under the floor); Path +8 %; tick +5 %; p95 never
-        self.assertEqual(got, {"Movement_avg": 20.0, "New_avg": float("inf")})
+        # Movement +20 %: flagged; Orders +100 % but +0.01 ms (under the floor); Path +8 %; tick +5 %; p95 and
+        # the mean (Path_avg +80 %) never when both sides have the p50
+        self.assertEqual(got, {"Movement_p50": 20.0, "New_p50": float("inf")})
         self.assertEqual(perf.flags(ref, ref), [])
+
+    def test_flag_falls_back_to_the_mean(self):
+        # a base built before A5 has no per-stage p50: the stages compare their mean, the tick its p50
+        ref = {"Movement_avg": 1.0, "Path_avg": 0.5, "tick_p50": 2.0, "tick_avg": 2.0}
+        head = {"Movement_avg": 1.2, "Movement_p50": 0.5, "Path_avg": 0.5, "tick_p50": 2.5, "tick_avg": 9.0}
+        got = {k: round(p, 1) for k, _, _, p in perf.flags(ref, head)}
+        self.assertEqual(got, {"Movement_avg": 20.0, "tick_p50": 25.0})
 
     def test_history_reference_is_the_median_of_the_last_rows(self):
         rows = [{"load": "x", "commit": "a", "tick_avg": "9.0"}, {"load": "x", "tick_avg": "1.0"},

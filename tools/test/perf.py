@@ -9,7 +9,7 @@ ai8 = `ai 40 1024 42 hard 0 8 plains`; one more BENCH_ALLOC=1 run per load and s
 --base REF: a copy of REF (git archive) and the branch's build both run from one folder (--work, default
 <tmp>/rts-perf: the repo volume is FUSE, DEV_GUIDE "Perf check"), interleaved (ABBA), --runs times each; the median
 per metric is compared. Without --base the reference is the median of the last 3 rows of docs/perf/history.csv.
-Flag: a stage's mean ms per tick (or the tick, KB/tick, AI ms per army, client ms) more than 10 % AND more than a
+Flag: a stage's median (p50) ms per tick (mean when the reference has no p50 line: a bench before A5) (or the tick, KB/tick, AI ms per army, client ms) more than 10 % AND more than a
 floor above the reference (FLOORS). Load check: the CPU used by OTHER processes (/proc/stat minus our children) before
 the start (waits --wait s, then refuses) and during each run (a noisy run is repeated twice, then kept and marked).
 --record appends one row per load to docs/perf/history.csv (refused when a run was noisy, unless --force);
@@ -41,8 +41,8 @@ LOADS = {"units2000": ["2000", "300"], "armies8": ["700", "400", "0", "1024", "8
 CLIENT_ARGS = ["--demo", "--perf-log", "--frames", "600", "--size", "1920x1080", "--nosound"]
 THRESHOLD = 10.0  # percent
 # floor (absolute rise that must also be passed) per metric kind; None = stored, never flagged
-FLOORS = (("tick_avg", 0.02), ("alloc_kb", 1.0), ("ai_ms", 0.005), ("cpu_ms", 0.05), ("gpu_ms", 0.05),
-          ("alloc_", 0.5), ("cpu:", 0.05), ("gpu:", 0.05), ("_avg", 0.02))
+FLOORS = (("tick_p50", 0.02), ("alloc_kb", 1.0), ("ai_ms", 0.005), ("cpu_ms", 0.05), ("gpu_ms", 0.05),
+          ("alloc_", 0.5), ("cpu:", 0.05), ("gpu:", 0.05), ("_p50", 0.02))
 FIRST_COLS = ["commit", "date", "load", "runs", "noisy", "busy", "hash", "tick_avg", "tick_p50", "tick_p95",
               "alloc_kb", "ai_ms", "ai_max_ms", "frame_ms", "cpu_ms", "gpu_ms"]
 
@@ -124,12 +124,24 @@ def floor_of(key):
     return None
 
 
+def stage_stat(ref):
+    """'_p50' when the reference has per-stage p50 values, else '_avg' (a base built before A5 prints only means).
+    The p50 is the flag's statistic: the mean of a 300-400-tick load swings 10-20 % with a few preempted ticks."""
+    return "_p50" if any(k.endswith("_p50") and k != "tick_p50" for k in ref) else "_avg"
+
+
 def flags(ref, head, threshold=THRESHOLD):
     """[(key, ref, head, pct)] of the flagged metrics, the worst first: head > ref by more than threshold % and more
-    than the key's floor. Keys only in head are compared with 0 (a new stage that costs more than its floor)."""
+    than the key's floor. Keys only in head are compared with 0 (a new stage that costs more than its floor).
+    Stages compare their p50, or their mean on both sides when the reference has no p50 (stage_stat)."""
     out = []
+    avg = stage_stat(ref) == "_avg"
     for k, h in head.items():
         fl = floor_of(k)
+        if avg and k != "tick_avg" and k.endswith("_avg"):
+            fl = floor_of(k[:-4] + "_p50")
+        elif avg and k != "tick_p50" and k.endswith("_p50"):
+            fl = None
         if fl is None:
             continue
         r = ref.get(k, 0.0)
@@ -503,11 +515,12 @@ def main(argv):
         print(f"  {l + (f' (hash {chr(47).join(sorted(hashes))})' if hashes else ''):<22}{'ref':>9}{'head':>9}   delta")
         if not ref:
             print("  (no reference: empty history)")
-        keys = ["gpu_ms", "cpu_ms"] if l == "client" else ["tick_avg"]
-        stage = sorted((k for k in h if (k.startswith(("cpu:", "gpu:")) if l == "client" else k.endswith("_avg") and k != "tick_avg")),
+        st = stage_stat(ref) if ref else "_p50"
+        keys = ["gpu_ms", "cpu_ms"] if l == "client" else ["tick_p50", "tick_avg"]
+        stage = sorted((k for k in h if (k.startswith(("cpu:", "gpu:")) if l == "client" else k.endswith(st) and not k.startswith("tick_"))),
                        key=lambda k: -max(h.get(k, 0), ref.get(k, 0)))
         for k in keys + [k for k in stage if max(h.get(k, 0), ref.get(k, 0)) >= 0.02][:8]:
-            print(fmt_row(k.replace("_avg", ""), ref.get(k, 0.0), h.get(k, 0.0)))
+            print(fmt_row(k if k.startswith("tick_") else k.replace(st, ""), ref.get(k, 0.0), h.get(k, 0.0)))
         for k in ("alloc_kb", "ai_ms"):
             if k in h:
                 print(fmt_row(k, ref.get(k, 0.0), h[k], kb=k == "alloc_kb"))
@@ -534,7 +547,7 @@ def main(argv):
               + (f"{len(allflags)} flags not trusted" if allflags else "numbers not trusted") + "; retry later or --force")
         return 2
     if allflags:
-        print("PERF: " + f"{len(allflags)} flagged: " + ", ".join(f"{l} {k.replace('_avg', '')} {p:+.0f}%" for l, k, _, _, p in allflags[:4]))
+        print("PERF: " + f"{len(allflags)} flagged: " + ", ".join(f"{l} {k.replace('_p50', '').replace('_avg', '')} {p:+.0f}%" for l, k, _, _, p in allflags[:4]))
     elif not any(refs.values()) and "--record" not in on:
         print(f"PERF: n/a, nothing to compare with: no rows of these loads in {_rel(opts['--history'])} (use --base main)")
         return 2
