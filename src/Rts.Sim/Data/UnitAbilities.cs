@@ -23,6 +23,7 @@ public static class UnitAbilities
         if (bp.Intel.Cloak) a.Add("Cloaking");
         else if (bp.Intel.RadarStealth || bp.Intel.SonarStealth) a.Add("Personal stealth");
         if (bp.Intel.StealthFieldRadius > 0) a.Add("Stealth field");
+        if (bp.Intel.JamBlips > 0) a.Add("Radar jammer"); // (M7)
         if (bp.Shield != null) a.Add(bp.IsMobile ? "Personal shield" : "Shield dome");
         if (bp.Silo != null) a.Add("Missile silo");
         if (bp.MissileDefense != null) a.Add("Missile defense");

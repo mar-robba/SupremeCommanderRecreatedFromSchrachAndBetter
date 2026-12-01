@@ -174,7 +174,14 @@ public sealed class IntelBlueprint
     /// <summary>&gt; 0: projects a stealth field: allied units within this radius (itself included) get radar + sonar
     /// stealth while it is active.</summary>
     public float StealthFieldRadius;
-    // Stealth/cloak/fields are active while the unit is complete, not Paused (H toggles them) and the army's energy is
+    /// <summary>(M7) Radar jammer: &gt; 0 = number of false radar blips shown to enemies whose radar covers the unit
+    /// (FAF <c>JammerBlips</c>); 0 = no jammer. See Intel/JammerSystem.</summary>
+    public int JamBlips;
+    /// <summary>(M7) Farthest distance of the false blips from the jammer (FAF <c>JamRadius.Max</c>).</summary>
+    public float JamRadius;
+    /// <summary>(M7) Nearest distance of the false blips from the jammer (FAF <c>JamRadius.Min</c>; ≤ JamRadius).</summary>
+    public float JamRadiusMin;
+    // Stealth/cloak/fields/jammers are active while the unit is complete, not Paused (H toggles them) and the army's energy is
     // not stalled; their upkeep is Economy.MaintenanceEnergy (or the enhancement's MaintenanceEnergyAdd).
 }
 
