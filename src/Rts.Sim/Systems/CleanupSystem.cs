@@ -28,6 +28,7 @@ public static class CleanupSystem
                 if (u.IsActive(army.Commander)) continue;
                 army.Defeated = true;
                 Testing.SimCoverage.Defeated(w);
+                if (w.Options.Share == ShareCondition.FullShare && Rules.FullShare.Give(w, army.Index)) continue; // (M8)
                 for (int k = 0; k < u.AliveCount; k++)
                 {
                     int i = u.AliveList[k];

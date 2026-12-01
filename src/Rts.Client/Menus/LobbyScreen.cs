@@ -91,8 +91,8 @@ public sealed partial class LobbyScreen : IScreen
         var playersPanel = Ui.R(x0, top, leftW, Ui.P(8 * 36 + 52) + ObserversRowH);
         float lowY = playersPanel.Y + playersPanel.Height + Ui.P(14), lowH = bottomBar - Ui.P(14) - lowY;
         // Game options (left) and chat (right) under the players.
-        float optW = MathF.Min(Ui.P(400), leftW * 0.58f);
-        var optPanel = Ui.R(x0, lowY, optW, MathF.Min(lowH, GameOptionsBlock.Height(2)));
+        float optW = MathF.Min(Ui.P(480), leftW * 0.68f); // (M8) 12 option cells in 3 columns
+        var optPanel = Ui.R(x0, lowY, optW, MathF.Min(lowH, GameOptionsBlock.Height(3)));
         var chatPanel = Ui.R(x0 + optW + Ui.P(14), lowY, leftW - optW - Ui.P(14), lowH);
         if (lobby.IsLoad) DrawLoadPlayers(playersPanel, lobby); // (10a-3) LobbyScreen.Load.cs
         else DrawPlayers(playersPanel, lobby);
@@ -382,11 +382,11 @@ public sealed partial class LobbyScreen : IScreen
     {
         if (_host == null)
         {
-            GameOptionsBlock.Draw(p, l.Options.Game, false, 2, "set by the host");
+            GameOptionsBlock.Draw(p, l.Options.Game, false, 3, "set by the host");
             return;
         }
         var n = l.Options.Clone();
-        if (GameOptionsBlock.Draw(p, n.Game, true, 2)) _host.SetOptions(n);
+        if (GameOptionsBlock.Draw(p, n.Game, true, 3)) _host.SetOptions(n);
     }
 
     // ------------------------------------------------------------------ chat

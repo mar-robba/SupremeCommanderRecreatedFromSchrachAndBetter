@@ -61,6 +61,7 @@ public static class CommandSystem
                     break;
                 case DebugSpawnCommand ds:
                     if (!w.CheatsEnabled || (uint)ds.BlueprintIndex >= (uint)w.Blueprints.Count) break;
+                    if (!Rules.Restrictions.Check(w, ds.BlueprintIndex)) break; // (M8) lobby restrictions bind the sandbox too
                     float step = MathF.Max(2f, w.Blueprints[ds.BlueprintIndex].Radius * 2f + 0.6f); // (A3) no hull overlap
                     for (int k = 0; k < Math.Min(ds.Count, 500); k++)
                     {
@@ -148,7 +149,7 @@ public static class CommandSystem
 
     private static bool CanBuild(SimWorld w, List<int> units, int bpIndex)
     {
-        if ((uint)bpIndex >= (uint)w.Blueprints.Count) return false;
+        if ((uint)bpIndex >= (uint)w.Blueprints.Count || !Rules.Restrictions.Check(w, bpIndex)) return false; // (M8)
         foreach (int i in units)
             if (Array.IndexOf(w.BpOf(i).BuildIndices, bpIndex) >= 0) return true;
         return false;

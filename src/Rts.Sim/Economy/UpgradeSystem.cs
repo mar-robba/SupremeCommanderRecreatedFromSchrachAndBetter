@@ -57,7 +57,7 @@ public static class UpgradeSystem
         var u = w.Units;
         if (!u.IsActive(i) || !u.IsComplete(i) || u.Upgrade[i].Active) return false;
         var bp = w.BpOf(i);
-        if (!bp.IsStructure || bp.UpgradesToIndex < 0) return false;
+        if (!bp.IsStructure || bp.UpgradesToIndex < 0 || !Rules.Restrictions.Check(w, bp.UpgradesToIndex)) return false;
         return FootprintFits(w, i, bp, w.Blueprints[bp.UpgradesToIndex]);
     }
 

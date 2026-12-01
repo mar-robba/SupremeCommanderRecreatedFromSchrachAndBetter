@@ -55,8 +55,8 @@ public sealed class SkirmishSetupScreen : IScreen
         {
             // Game options under the players (the sandbox has its own rules: no victory, cheats on).
             float oy = playersPanel.Y + playersPanel.Height + Ui.P(26);
-            var optPanel = Ui.R(x0, oy, playersPanel.Width, MathF.Min(GameOptionsBlock.Height(3), bottomBar - Ui.P(14) - oy));
-            GameOptionsBlock.Draw(optPanel, _cfg.Options, true, 3);
+            var optPanel = Ui.R(x0, oy, playersPanel.Width, MathF.Min(GameOptionsBlock.Height(4), bottomBar - Ui.P(14) - oy));
+            GameOptionsBlock.Draw(optPanel, _cfg.Options, true, 4);
         }
         DrawMap(mapPanel);
         DrawBottom(x0, bottomBar, mapPanel.X + mapPanel.Width);

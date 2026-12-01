@@ -91,7 +91,7 @@ public enum MsgType : byte
 /// <summary>Builds message frames.</summary>
 public static class Msg
 {
-    public const uint ProtocolVersion = 8; // 2: LobbyOptions.Game (game options); 3 (8b-3): map files + biome, map transfer; 4 (10a-1): software DMath (other sim results); 5 (10a-2): observers, drop votes, lobby pings, resign; 6 (10a-3): multiplayer save/load (save orders, load lobby, save transfer); 7 (12a-1): reconnect and late join (Rejoin*, grace drops); 8 (E12): sub-hashes in Hash, dump tick + systems in Desync
+    public const uint ProtocolVersion = 9; // 9 (M8): lobby rules (share, restrictions, AI multipliers, no-rush); 2: LobbyOptions.Game (game options); 3 (8b-3): map files + biome, map transfer; 4 (10a-1): software DMath (other sim results); 5 (10a-2): observers, drop votes, lobby pings, resign; 6 (10a-3): multiplayer save/load (save orders, load lobby, save transfer); 7 (12a-1): reconnect and late join (Rejoin*, grace drops); 8 (E12): sub-hashes in Hash, dump tick + systems in Desync
 
     [ThreadStatic] private static ByteWriter? _w;
 

@@ -1,0 +1,23 @@
+# (M8) Unit restrictions "no air": the commander's air factory order, a factory's interceptor queue and a sandbox
+# spawn of an interceptor are all refused; the land factory still builds its tanks.
+name: restrictions
+description: no air - nothing airborne gets built by any path, the land factory works
+map: 256
+seed: 3
+armies: 2
+factions: uef,cybran
+options: restrict=noair
+camera: 70,70,70
+shot: 300
+
+at 0: spawn uef:land_factory_t1 1 army1 at 80,60
+at 2: order army1 sel=commander build air_factory_t1 60,80
+at 2: enqueue army1 sel=land_factory_t1 interceptor_t1 2
+at 3: enqueue army1 sel=land_factory_t1 tank_t1 2
+at 4: debugspawn army1 interceptor_t1 70,70 2
+
+expect coverage RestrictedBuildRefused >= 3
+expect by 700: count army1 tank_t1 >= 1
+expect at 700: count army1 air_factory_t1 == 0
+expect at 700: count army1 interceptor_t1 == 0
+expect invariants
