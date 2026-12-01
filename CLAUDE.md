@@ -51,7 +51,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   (V2) `--strata on|off` (terrain strata: generated textures, height blend, triplanar cliffs; off = Low's pre-strata shader),
   (V3) `--materials on|off` (unit materials: automatic detail layers on every model, baked AO, PBR-lite with sky light; off = Low's pre-V3 unit path; `--gallery --perf-log` prints the model build time),
   (V5) `--anim on|off` (unit parts: walking legs with ground IK, barrel pitch + recoil, tread scroll, rotors, factory arms + build lights, mex pistons, within 110 u of the camera; off = Low's rigid path; `--perf-log` prints the unit draw calls),
-  (V7) `--lights on|off` (dynamic point lights of explosions / flashes / projectiles / fires on terrain, units, water, props; off = Low's path), `--light-stress N` (N extra lights over the view, perf check),
+  (V7) `--lights on|off` (dynamic point lights of explosions / flashes / projectiles / fires on terrain, units, water, props; off = Low's path), `--light-stress N` (N extra lights over the view, perf check), `--damage on|off` (damaged units smoke / burn, panel char; off = Low's path),
   (9b-2) `--terrain-shadows on|off`, `--unit-lod on|off|PIXELS` (a number = LOD below that projected radius, shows LOD meshes up close), `--sun-elevation DEG` (testing),
   `--minimap size=1.5,zoom=3,resources=off,units=on,trees=on,buttons=on` (any subset; minimap wheel = zoom, hover buttons);
   (I5) `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=0.8..1.5,palette=lobby|cvd` (HUD layout, 16:9 centre band, hidden panels, UI scale, colour-blind team colours for this run); `--ui-gallery FILE.png` = a contact sheet of the HUD frames (3 layouts × faction skins) at `--size`, then exit;
