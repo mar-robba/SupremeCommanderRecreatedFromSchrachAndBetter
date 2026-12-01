@@ -107,6 +107,7 @@ public class SaveMigrationTests
     }
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void Version2SavesLoadAndContinueIdentically()
     {
         // Generated map: the v2 file has no terrain and regenerates it; custom terrain: the graph block is converted.

@@ -7,9 +7,29 @@ using Xunit;
 
 namespace Rts.Sim.Tests;
 
-public class MapGeneratorTests
+public class MapGeneratorTests(Xunit.Abstractions.ITestOutputHelper output)
 {
+    /// <summary>(A7) Median ms of 3 generations of a 256 map of the preset (after a warm-up): the baseline the big-map
+    /// timings are compared with, measured on the same machine under the same load (no absolute wall time).</summary>
+    private static double Median256Ms(MapPreset preset, int players)
+    {
+        Gen(preset, 256, players, 1); // JIT warm-up
+        var ms = new double[3];
+        for (int k = 0; k < ms.Length; k++)
+        {
+            var sw = Stopwatch.StartNew();
+            Gen(preset, 256, players, 3);
+            ms[k] = sw.Elapsed.TotalMilliseconds;
+        }
+        Array.Sort(ms);
+        return ms[1];
+    }
+
     private static readonly MapPreset[] LandPresets = [MapPreset.Plains, MapPreset.Lakes, MapPreset.Highlands, MapPreset.Canyon];
+
+    /// <summary>(A7) Big-map generation time / the 256 map's (same preset, 8 players), measured alone 2026-11-30: 1024 =
+    /// 5.9-13.5 (16x the cells), 2048 = 42.8 (64x); bounds at about 2.5x the worst (a super-linear stage fails).</summary>
+    private const double LargeMapRatio = 32, HugeMapRatio = 110;
 
     private static Terrain Gen(MapPreset preset, int size, int players, int seed, float water = -1) =>
         MapGenerator.Generate(new MapGenSettings { Preset = preset, Size = size, Players = players, Seed = seed, WaterAmount = water });
@@ -28,6 +48,7 @@ public class MapGeneratorTests
 
     [Theory]
     [MemberData(nameof(LandCases))]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void LandPresetsConnectEveryStartByLand(MapPreset preset, int size, int players, int seed)
     {
         var t = Gen(preset, size, players, seed);
@@ -75,6 +96,7 @@ public class MapGeneratorTests
     [InlineData(MapPreset.Highlands)]
     [InlineData(MapPreset.Canyon)]
     [InlineData(MapPreset.Archipelago)]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void DepositsAreOnBuildableCellsAndStartsAreBuildable(MapPreset preset)
     {
         var db = TestUtil.Db;
@@ -179,14 +201,16 @@ public class MapGeneratorTests
     [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void LargeMapGeneratesQuickly()
     {
-        Gen(MapPreset.Canyon, 256, 2, 1); // JIT warm-up
         foreach (var preset in MapPresets.All)
         {
+            double small = Median256Ms(preset, 8);
             var sw = Stopwatch.StartNew();
             var t = Gen(preset, 1024, 8, 3);
             sw.Stop();
-            // Target < 1 s; generous bound for slow/shared CI machines.
-            Assert.True(sw.Elapsed.TotalSeconds < 2.5, $"{preset} 1024: {sw.Elapsed.TotalMilliseconds:F0} ms");
+            // Target < 1 s (was an absolute < 2.5 s, A7): 16x the cells of the 256 map, at most LargeMapRatio x its time.
+            double ratio = sw.Elapsed.TotalMilliseconds / small;
+            output.WriteLine($"{preset} 1024: {sw.Elapsed.TotalMilliseconds:F0} ms, 256: {small:F1} ms, ratio {ratio:F1}");
+            Assert.True(ratio < LargeMapRatio, $"{preset} 1024: {sw.Elapsed.TotalMilliseconds:F0} ms = {ratio:F1} x the 256 map ({small:F1} ms)");
             if (preset != MapPreset.Archipelago) Assert.True(MapGenerator.StartsConnectedByLand(t), $"{preset} 1024 p8");
         }
     }
@@ -195,14 +219,16 @@ public class MapGeneratorTests
     [Trait("Category", "slow")] // (E1) the 40 km size: generates in time and passes the map checks
     public void HugeMapGeneratesAndPassesTheChecks()
     {
-        Gen(MapPreset.Plains, 256, 2, 1); // JIT warm-up
+        double small = Median256Ms(MapPreset.Plains, 8);
         var sw = Stopwatch.StartNew();
         var t = Gen(MapPreset.Plains, 2048, 8, 1);
         sw.Stop();
         Assert.Equal(2048, t.Width);
         Assert.Equal(8, t.StartPositions.Length);
-        // Target < 3 s (E1); generous bound for slow/shared CI machines.
-        Assert.True(sw.Elapsed.TotalSeconds < 6, $"Plains 2048: {sw.Elapsed.TotalMilliseconds:F0} ms");
+        // Target < 3 s (E1; was an absolute < 6 s, A7): 64x the cells of the 256 map, at most HugeMapRatio x its time.
+        double ratio = sw.Elapsed.TotalMilliseconds / small;
+        output.WriteLine($"Plains 2048: {sw.Elapsed.TotalMilliseconds:F0} ms, 256: {small:F1} ms, ratio {ratio:F1}");
+        Assert.True(ratio < HugeMapRatio, $"Plains 2048: {sw.Elapsed.TotalMilliseconds:F0} ms = {ratio:F1} x the 256 map ({small:F1} ms)");
         // Connected starts and flat, buildable start areas (MapChecks = the map-file / mapexport checks).
         var errors = MapChecks.Check(t, TestUtil.Db, naval: false);
         Assert.True(errors.Count == 0, "Plains 2048 p8: " + string.Join("; ", errors));

@@ -171,17 +171,11 @@ public class EngineerPatrolTests
         TestUtil.Run(r.Sim, 30);
         Assert.Equal(EngineerPatrol.JobRepair, Front(r).State);
 
-        var saved = WorldState.Capture(r.Sim);
-        var b = WorldState.Restore(saved, w.Blueprints, w.Terrain);
+        var tw = TestWorld.Of(r.Sim);
+        var b = tw.SaveAndLoad();
         Assert.Equal(r.Sim.StateHash(), b.StateHash());
         Assert.Equal(EngineerPatrol.JobRepair, b.World.Units.Orders[r.Unit.Index].Current.State);
-        for (int t = 0; t < 600; t++)
-        {
-            r.Sim.Step();
-            b.Step();
-            if (t % 25 == 0) Assert.True(r.Sim.StateHash() == b.StateHash(), $"StateHash differs {t} ticks after the load");
-        }
-        Assert.Equal(r.Sim.StateHash(), b.StateHash());
+        tw.ContinueBoth(b, 600, every: 25); // StateHash every 25 ticks and at the end
         Assert.True(w.Units.Health[tank.Index] >= max);
         Assert.False(w.Props.IsActive(w.Props.HandleOf(wreck)) && w.Props.Mass[wreck] >= 20f); // reclaim started or done
         Assert.Equal(b.World.Units.Health[tank.Index], w.Units.Health[tank.Index]);

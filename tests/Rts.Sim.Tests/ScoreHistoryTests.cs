@@ -46,14 +46,12 @@ public class ScoreHistoryTests
     [Trait("Category", "slow")] // (A4) >= 1 s: not in check.py fast
     public void HistorySurvivesSaveLoadAndStaysDeterministic()
     {
-        var a = MakeAi(11);
-        for (int t = 0; t < 700; t++) a.Step();
-        var saved = WorldState.Capture(a);
-        var b = WorldState.Restore(saved, a.World.Blueprints, a.World.Terrain);
+        var tw = TestWorld.Of(MakeAi(11));
+        var b = tw.Run(700).SaveAndLoad();
+        var a = tw.Sim;
         for (int k = 0; k < a.World.Armies.Length; k++)
             Assert.Equal(a.World.Armies[k].Stats.History, b.World.Armies[k].Stats.History);
-        for (int t = 0; t < 600; t++) { a.Step(); b.Step(); }
-        Assert.Equal(a.StateHash(), b.StateHash());
+        tw.ContinueBoth(b, 600, every: 600); // StateHash after 600 ticks
         for (int k = 0; k < a.World.Armies.Length; k++)
         {
             Assert.Equal(4, b.World.Armies[k].Stats.History.Count);

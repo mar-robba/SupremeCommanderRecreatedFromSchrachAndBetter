@@ -30,6 +30,19 @@ Things learned while building the project that are not about how a system works 
   "Messaggio di errore" = error message, "Totale test" = total. Grep for those words, not the English ones.
 - Run one class: `--filter "FullyQualifiedName~TransportTests"`. Several: `"FullyQualifiedName~A|FullyQualifiedName~B"`.
 - Test parallelization is off in the sim tests, because `Par.MaxThreads` is global.
+- **`TestWorld`** (A7, `tests/Rts.Sim.Tests/TestWorld.cs`; testing.md "Tests") builds a sim test in a few lines:
+  `var tw = TestWorld.Flat(128).Water(0, 0, 40, 128).Army("uef").Army("cybran");` (or `TestWorld.Skirmish(seed, ...)`),
+  `var tanks = tw.Spawn("uef:tank_t1", 10, at);` (`faction:role` specs or blueprint ids), `tw.Order(tanks, order)`,
+  `tw.Run(ticks)` / `RunTo(tick)` / `RunUntil(w => ..., maxTicks)`, `tw.AssertFired(CoverageEvent.X)` (the A1 counters),
+  and at the end `tw.AssertSaveRoundTrip()` (save, load, continue both, compare bytes and hashes). The old helpers
+  (`TestUtil`, `EconomyTestUtil`, `PathTestUtil`, `PersistenceTestUtil`) forward to it.
+- **No absolute wall-clock assert** in a test that runs in a shared gate (merge-gate jobs load the machine): a timing
+  check is a ratio against a baseline measured in the same run (`ReplayTests` seeks against a restore + stepping,
+  `MapGeneratorTests` sizes against a 256 map), with the ratio measured alone and under `check.py merge` in a comment.
+- **AI checks over seeds** (AI_TUNING "Method: many games, never one"): an AI behaviour is asserted as a threshold over
+  seeds 1-8 in `AiSeedMatrixTests` (`[SoakFact]`, `Category=soak`: skipped unless `RTS_SOAK=1`, run by the nightly line
+  `ai seeds`; the measured counts and thresholds are in each test); the single-seed test stays in the suite as a smoke
+  test. A change that moves a count re-measures it there.
 
 ### Test tiers: `tools/test/check.py` (A4)
 `python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
@@ -46,10 +59,14 @@ coverage json) is removed unless `--keep` or a line failed.
 |---|---|---|---|
 | `fast` | build, sim tests not marked `slow` (3 shards), client suite, reference match | 0:51 | compile errors, most logic regressions, a changed reference hash |
 | `merge` | build, sim suite (4 shards), client and net suites, reference match, bench `2000 300` hash, soak (16 AI matches × 1 and 4 threads: generated plains / lakes / highlands / archipelago / canyon 256 and 2 pack map files, UEF / Cybran mixes, 2p, 4p FFA, 2v2 with `teams=`, supremacy, annihilation, prebuilt, cap 250, fog none; `--invariants` and `--coverage`), replay of 2 soak games, `mp 3 600 256 1 0 save=300`, `scenario all` (N/A until (A2) is on main), `coverage standard --require`, `arch.py check`, `arch.py review <base>` | 3:07 (3:45 when the test projects rebuild) | thread-count desyncs (1 vs 4 thread hashes), replay and save/load desyncs, crashes and invariant failures in varied games, a mechanic that stopped firing, stale docs, everything `fast` catches |
-| `nightly` | the merge lines (no net single run, no review) + the 96-game NvN matrix (AI_TUNING "Standard matrices": finished, lopsided stalled, win share per seat, mean end), fuzz 50 seeds, `mp` with `rejoin=` / `late=1` / `obs=1`, the net suite × 5 (a test that fails in any run is named "flaky"), `duelmatrix uef cybran`, `mapexport --pack` into a temp folder compared with `data/maps` (report only: the open "pack does not regenerate equal" item), perf (N/A until (A5)) | 11:23 | AI regressions (fewer finished games, stalls), rare crashes, flaky net tests, balance drift |
+| `nightly` | the merge lines (no net single run, no review) + `ai seeds` (A7: `AiSeedMatrixTests`, ~2 min) + the 96-game NvN matrix (AI_TUNING "Standard matrices": finished, lopsided stalled, win share per seat, mean end), fuzz 50 seeds, `mp` with `rejoin=` / `late=1` / `obs=1`, the net suite × 5 (a test that fails in any run is named "flaky"), `duelmatrix uef cybran`, `mapexport --pack` into a temp folder compared with `data/maps` (report only: the open "pack does not regenerate equal" item), perf (N/A until (A5)) | 11:23 | AI regressions (fewer finished games, stalls), rare crashes, flaky net tests, balance drift |
 
 - **The `slow` trait**: sim test methods that take >= 1 s carry `[Trait("Category", "slow")]`; `fast` runs
-  `--filter "Category!=slow"`. Mark a new test slow when it takes more than about a second.
+  `--filter "Category!=slow"`. Mark a new test slow when it takes more than about a second. Every shard filters
+  `Category!=soak` (the AI checks over seeds, nightly only).
+- **Duration report** (A7): `merge` and `nightly` print the 20 slowest sim tests after the summary (the shards' trx
+  files) and keep the seconds per class in `.claude/test-runs/sim-durations.json` (local): the next run weighs the 4 sim
+  shards by them (else by the source: 1 per test, 30 per slow test).
 - **Known invariant failures** (testing.md "Known issues", list `KNOWN_INVARIANTS` in check.py: `overlap.ships`,
   `unit.layer.cell`) are counted in the soak and fuzz details and never fail a line; fuzz fails only on a crash, a
   save/load or replay hash mismatch or an invariant kind not in that list. Remove a kind from the list when its bug

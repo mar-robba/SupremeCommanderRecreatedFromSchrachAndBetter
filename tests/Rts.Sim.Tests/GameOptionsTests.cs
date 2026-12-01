@@ -408,23 +408,18 @@ public class GameOptionsTests
     public void SaveLoadContinueKeepsOptionsAndBank()
     {
         var o = new GameOptions { Victory = VictoryCondition.Supremacy, Resources = StartResources.High, Prebuilt = true, UnitCap = 300 };
-        var a = GameSetup.CreateSkirmish(TestUtil.Db, new SkirmishSettings
+        var tw = TestWorld.Skirmish(new SkirmishSettings
         {
             Seed = 5, Players = 4, Teams = [0, 0, 1, 1], AiPlayers = [true, true, true, true], Options = o,
         });
-        for (int t = 0; t < 300; t++) a.Step();
-        var saved = WorldState.Capture(a);
-        var b = WorldState.Restore(saved, a.World.Blueprints, a.World.Terrain);
-        Assert.True(saved.AsSpan().SequenceEqual(WorldState.Capture(b)));
+        var b = tw.Run(300).SaveAndLoad(); // the reload serializes to the same bytes
         Assert.True(b.World.Options.SameAs(o));
         for (int k = 0; k < 4; k++)
         {
-            Assert.Equal(a.World.Armies[k].StartBankMass, b.World.Armies[k].StartBankMass);
-            Assert.Equal(a.World.Armies[k].StartBankEnergy, b.World.Armies[k].StartBankEnergy);
+            Assert.Equal(tw.W.Armies[k].StartBankMass, b.World.Armies[k].StartBankMass);
+            Assert.Equal(tw.W.Armies[k].StartBankEnergy, b.World.Armies[k].StartBankEnergy);
             Assert.Equal(300, b.World.Armies[k].UnitCap);
         }
-        for (int t = 0; t < 400; t++) { a.Step(); b.Step(); }
-        Assert.Equal(a.StateHash(), b.StateHash());
-        Assert.True(WorldState.Capture(a).AsSpan().SequenceEqual(WorldState.Capture(b)));
+        tw.ContinueBoth(b, 400, every: 400); // StateHash and bytes after 400 ticks
     }
 }

@@ -150,20 +150,13 @@ public class EmpAmphibiousShieldTests
         EmpStun.Stun(w, a.Index, 3);
         EmpStun.Stun(w, b.Index, 1.5f);
         CybranTestWorld.Run(sim, 8);
-        var saved = WorldState.Capture(sim);
-        var copy = WorldState.Restore(saved, w.Blueprints, w.Terrain);
+        var tw = TestWorld.Of(sim);
+        var copy = tw.SaveAndLoad(); // "reload is not byte-identical"
         Assert.True(EmpStun.IsStunned(copy.World, a.Index));
         Assert.Equal(EmpStun.SecondsLeft(w, a.Index), EmpStun.SecondsLeft(copy.World, a.Index));
-        Assert.True(saved.AsSpan().SequenceEqual(WorldState.Capture(copy)), "reload is not byte-identical");
-        for (int t = 0; t < 60; t++)
-        {
-            sim.Step();
-            copy.Step();
-            Assert.Equal(sim.StateHash(), copy.StateHash());
-            Assert.Equal(EmpStun.IsStunned(w, a.Index), EmpStun.IsStunned(copy.World, a.Index));
-        }
+        // StateHash and the stun compared every tick, the state bytes at the end.
+        tw.ContinueBoth(copy, 60, every: 1, eachTick: (x, y) => Assert.Equal(EmpStun.IsStunned(x, a.Index), EmpStun.IsStunned(y, a.Index)));
         Assert.False(EmpStun.IsStunned(copy.World, a.Index));
-        Assert.True(WorldState.Capture(sim).AsSpan().SequenceEqual(WorldState.Capture(copy)), "state differs after continuing");
     }
 
     [Fact]

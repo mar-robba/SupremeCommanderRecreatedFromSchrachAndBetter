@@ -92,16 +92,16 @@ public class CaptureTests
     [Fact]
     public void EnergyStallSlowsCapture()
     {
-        var sim = TestUtil.NewSkirmish();
-        var w = sim.World;
+        var tw = TestWorld.Skirmish();
+        var w = tw.W;
         var p = Away(w);
-        var pg = TestUtil.Spawn(sim, "uef_t1_power_generator", 1, p);
-        var eng = TestUtil.Spawn(sim, "uef_t1_engineer", 0, p + new Vector2(0, 4));
-        sim.Step();
+        var pg = tw.Unit("uef_t1_power_generator", p, army: 1);
+        var eng = tw.Unit("uef_t1_engineer", p + new Vector2(0, 4));
+        tw.Run(1);
         for (int t = 0; t < 125; t++)
         {
             w.Armies[0].Eco.Energy = 0; // only the commander's 20 E/s: capture wants 60 E/s
-            sim.Step(t == 0 ? [Capture([eng], pg)] : []);
+            tw.Run(1, t == 0 ? [Capture([eng], pg)] : []);
         }
         Assert.Equal(1, w.Units.Army[pg.Index]);
         Assert.InRange(CaptureSystem.Progress(w, pg.Index), 0.25f, 0.4f);
@@ -110,15 +110,15 @@ public class CaptureTests
     [Fact]
     public void CommandersAndAlliesCantBeCaptured()
     {
-        var sim = TestUtil.NewSkirmish(players: 3);
-        var w = sim.World;
+        var tw = TestWorld.Skirmish(players: 3);
+        var w = tw.W;
         w.Armies[2].Team = w.Armies[0].Team; // army 2 is our ally
         var p = Away(w);
         var enemyCom = w.Armies[1].Commander;
-        var allyPg = TestUtil.Spawn(sim, "uef_t1_power_generator", 2, p + new Vector2(6, 0));
-        var e1 = TestUtil.Spawn(sim, "uef_t1_engineer", 0, w.Units.Pos[enemyCom.Index] + new Vector2(0, 3));
-        var e2 = TestUtil.Spawn(sim, "uef_t1_engineer", 0, p + new Vector2(4, 2));
-        sim.Step([Capture([e1], enemyCom), new IssueOrderCommand(0, [e2], Order.CaptureUnit(allyPg), false)]);
+        var allyPg = tw.Unit("uef_t1_power_generator", p + new Vector2(6, 0), army: 2);
+        var e1 = tw.Unit("uef_t1_engineer", w.Units.Pos[enemyCom.Index] + new Vector2(0, 3));
+        var e2 = tw.Unit("uef_t1_engineer", p + new Vector2(4, 2));
+        tw.Run(1, Capture([e1], enemyCom), new IssueOrderCommand(0, [e2], Order.CaptureUnit(allyPg), false));
         Assert.True(w.Intel.IsVisible(0, enemyCom.Index)); // rejected because it is a commander, not unseen
         Assert.True(w.Units.Orders[e1.Index].IsEmpty);
         Assert.True(w.Units.Orders[e2.Index].IsEmpty);

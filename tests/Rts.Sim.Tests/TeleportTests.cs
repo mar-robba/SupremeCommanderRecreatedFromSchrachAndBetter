@@ -326,16 +326,11 @@ public class TeleportTests
         float f = TeleportSystem.Progress(w, acu.Index);
         Assert.InRange(f, 0.3f, 0.5f);
 
-        var saved = WorldState.Capture(sim);
-        var b = WorldState.Restore(saved, w.Blueprints, w.Terrain);
-        Assert.True(saved.AsSpan().SequenceEqual(WorldState.Capture(b)), "reload is not byte-identical");
+        var tw = TestWorld.Of(sim);
+        var b = tw.SaveAndLoad(); // "reload is not byte-identical"
         Assert.Equal(f, TeleportSystem.Progress(b.World, acu.Index));
         Assert.Equal(sim.StateHash(), b.StateHash());
-        for (int t = 0; t < 100; t += 10)
-        {
-            for (int k = 0; k < 10; k++) { StepTopped(sim); StepTopped(b); }
-            Assert.Equal(sim.StateHash(), b.StateHash());
-        }
+        tw.ContinueBoth(b, 100, every: 10, step: (s, _) => StepTopped(s)); // energy topped up every tick
         Assert.True(Vector2.Distance(b.World.Units.Pos[acu.Index], dest) < 1.5f);
         Assert.True(Vector2.Distance(w.Units.Pos[acu.Index], dest) < 1.5f);
     }

@@ -239,19 +239,16 @@ public class MapPropsTests
     [Fact]
     public void BurningForestSurvivesSaveLoad()
     {
-        var a = TestUtil.NewSkirmish(seed: 5);
-        var w = a.World;
+        var tw = TestWorld.Skirmish(seed: 5);
+        var w = tw.W;
         int k = 0;
         foreach (int p in w.Props.AliveList)
             if (w.Props.Kind[p] == PropKind.Tree && k++ % 5 == 0)
                 w.Events.AreaDamage.Add(new AreaDamageEvent { Center = w.Props.Pos[p], Radius = 2, Amount = 100, Source = UnitHandle.None, SourceArmy = 1 });
-        a.Step();
+        tw.Run(1);
         Assert.NotEmpty(w.Props.Burning);
-        TestUtil.Run(a, 70);
-        var b = WorldState.Restore(WorldState.Capture(a), w.Blueprints, w.Terrain);
-        for (int t = 0; t < 200; t++) { a.Step(); b.Step(); }
-        Assert.Equal(a.StateHash(), b.StateHash());
-        Assert.Equal(a.World.Props.FindNearest(new Vector2(128, 128), 50), b.World.Props.FindNearest(new Vector2(128, 128), 50));
-        Assert.True(WorldState.Capture(a).AsSpan().SequenceEqual(WorldState.Capture(b)), "serialized state differs");
+        var b = tw.Run(70).SaveAndLoad();
+        tw.ContinueBoth(b, 200, every: 200); // StateHash and the serialized state after 200 ticks
+        Assert.Equal(w.Props.FindNearest(new Vector2(128, 128), 50), b.World.Props.FindNearest(new Vector2(128, 128), 50));
     }
 }

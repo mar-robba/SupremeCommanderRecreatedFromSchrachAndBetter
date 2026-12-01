@@ -20,6 +20,7 @@ public class VectorMathTests
         Assert.True(BitConverter.SingleToUInt32Bits(a) == BitConverter.SingleToUInt32Bits(b) || float.IsNaN(a) && float.IsNaN(b), $"{what}: {a:R} vs {b:R}");
 
     [Fact]
+    [Trait("Category", "slow")] // (A7) >= 1 s: not in check.py fast
     public void VectorHelpersMatchSystemNumericsBitForBit()
     {
         var r = new Random(1234);
