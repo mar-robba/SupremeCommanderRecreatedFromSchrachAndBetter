@@ -414,10 +414,10 @@ The minimap options of that section are in [input-ui.md](input-ui.md).
   Rlgl lines following the terrain; hold Shift = also own + allied structures in view (dimmer). Toggle: key I
   (`Hotkeys.RangeRings`), setting `AppSettings.RangeRings` (Gameplay tab). No per-frame allocation (lists reused; a
   test asserts < 1 KB). Profiler lap "rings".
-- **Fog memory of wrecks and deposits** (G11): the sim sends every prop (no intel filter). `WreckFogMemory` (pure)
-  keeps, per wreck, the state last seen in a visible cell; `PropRenderer` draws remembered wrecks dim under the fog
-  (wreck shader binds `FogRenderer`), hides never-seen ones, and updates them when seen again. Deposits in
-  never-explored cells are hidden on the terrain and the minimap. The memory is client state, not saved.
+- **Fog memory of wrecks and deposits** (G11; M7): the sim filters props by the team's fog memory (intel.md "Fog
+  memory of props": explored cells only, last-seen state). `WreckFogMemory` (pure) only picks the wrecks of the
+  snapshot once per snapshot; `PropRenderer` draws them (dim under the fog: the wreck shader binds `FogRenderer`).
+  Deposits in never-explored cells are hidden on the terrain and the minimap (`WreckFogMemory.FogAt`).
 
 The enhancement chain and the leftovers of that section are in [input-ui.md](input-ui.md).
 

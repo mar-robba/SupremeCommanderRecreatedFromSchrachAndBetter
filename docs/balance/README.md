@@ -110,3 +110,7 @@ Where our numbers do not follow FAF 3810 and the checks know it. "U3 / U4 will f
 | `uef_x_atlantis` | band | mass/strength 6.55 (x1.52 of experimental T4 4.32) | 1.96 | U3 / U4 will fix |
 | `uef_x_fatboy` | band | mass/strength 9.08 (x2.10 of experimental T4 4.32) | 6.95 | U3 / U4 will fix |
 | `uef_x_mavor` | band | mass/strength 56.19 (x13.0 of experimental T4 4.32) | 56.19 | FAF numbers since U3: a strategic artillery structure in the experimental class, whose worth is its 4000 reach, not HP × DPS |
+
+Enhancement numbers outside the checks (no test reads these lines): (M7) UEF SCU `RadarJammer` = FAF 3810 (10 false
+blips, JamRadius 26 / 26, 300 mass, 8000 energy, upkeep 100 E/s) except BuildTime 450 (FAF 2500 at the SCU's build
+rate 56): scaled like our other SCU enhancements (e.g. HEO 600 vs FAF 3360), so it installs in a similar time.

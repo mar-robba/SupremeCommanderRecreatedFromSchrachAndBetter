@@ -32,7 +32,8 @@ internal static class Identification
             int bit = intel.BitIndex(u.Pos[i]);
             bool known = id[i] == gen;
             if (!known && !IntelService.Test(ti.Vision, bit) && !(omni && IntelService.Test(ti.Omni, bit))) continue; // fast path
-            if ((omni && IntelService.Test(ti.Omni, bit)) || intel.IsVisibleToTeam(t, i)) id[i] = gen;
+            bool visible = intel.IsVisibleToTeam(t, i);
+            if (visible || (omni && IntelService.Test(ti.Omni, bit))) { id[i] = gen; if (!visible) blips++; }
             else if (known && intel.IsDetectedByTeam(t, i)) blips++;
             else id[i] = 0;
         }
