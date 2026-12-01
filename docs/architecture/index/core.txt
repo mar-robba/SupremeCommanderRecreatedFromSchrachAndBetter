@@ -22,6 +22,7 @@ src/Rts.Sim/Snapshot/SimSnapshot.Armies.cs: ArmyView, SimSnapshot
 src/Rts.Sim/Snapshot/SimSnapshot.Economy.cs: EconCategory{Factories Engineers Upgrades Shields Intel Silos Fabricators Other}, EconConsumerView, EconBreakdown, SimSnapshot -- (M2) What a consumer's request is for:
 src/Rts.Sim/Snapshot/SimSnapshot.Intel.cs: SimSnapshot -- Fog of war, radar blips and ghosts of the snapshot (Intel/IntelSnapshotWriter.cs).
 src/Rts.Sim/Snapshot/SimSnapshot.Orders.cs: OrderView, SimSnapshot
+src/Rts.Sim/Snapshot/SimSnapshot.Rules.cs: SimSnapshot -- (M8) Lobby rules for the client, computed from Options and Tick (no copied state).
 src/Rts.Sim/Snapshot/SimSnapshot.Stations.cs: SimSnapshot -- Working engineering stations of the snapshot (Economy/StationSnapshotWriter).
 src/Rts.Sim/Snapshot/SimSnapshot.Strategic.cs: SimSnapshot -- Shields, missile silos and strategic launches of the snapshot (Strategic/StrategicSnapshotWriter.cs).
 src/Rts.Sim/Snapshot/SimSnapshot.Transport.cs: SimSnapshot -- Carriers, cargo and ferry routes of the snapshot (Transport/TransportSnapshotWriter.cs).

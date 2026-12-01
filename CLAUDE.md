@@ -42,6 +42,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   both also preset `--setup`)
   (`--options SPEC` = game options, keys `victory=assassination|supremacy|annihilation|sandbox`, `cap=1..16384`,
   `resources=normal|low|high`, `fog=normal|explored|none`, `speed=adjustable|normal|fast`, `cheats=on|off`, `prebuilt=on|off`,
+  (M8 lobby rules, game-options.md) `share=full|untildeath`, `restrict=noair+not3+nonukes+...|none`, `aires=X`, `aibuild=X` (AI income / build x0.1..10), `norush=MIN`, `norushradius=R`,
   e.g. `--options victory=supremacy,cap=500,cheats=off`; also presets `--setup` and `--host`; `--teams 1,1,2,2` = team per slot
   (0 = none); `--diplomacy` opens the F4 diplomacy panel at start; in-game chat Shift+Enter = to allies (multiplayer))
   (`--menu` / `--setup` / `--settings` open a menu screen, e.g. for screenshots; `--settings-tab audio|graphics|gameplay|minimap|keys`; (10b-1) `--keys-capture ID` (Keys tab with the capture prompt for that entry), `--bind "Stop=F11,Patrol=Ctrl+G"` (key bindings for this run, ids = `Hotkeys` field names); `--pause-menu` / `--endscreen` / `--help-overlay` (F1) show overlays;

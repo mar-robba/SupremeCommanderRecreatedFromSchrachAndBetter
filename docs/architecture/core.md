@@ -53,6 +53,7 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   own army and allies only, [economy.md](economy.md) "Priorities"), `SimSnapshot.Intel.cs` (fog, blips, ghosts), `SimSnapshot.Strategic.cs`
   (shields, silos, launches with their `LaunchView.Kind`; strategic ones global, tactical ones to the launcher's team
   and to whoever sees the site), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs),
+  `SimSnapshot.Rules.cs` (M8: `NoRushTicksLeft` and `IsRestricted(db, bp)`, computed from `Options` and `Tick`, no copied state),
   `SimSnapshot.Weapons.cs` (V5: `WeaponView` per weapon in a fixed block of `UnitStore.MaxWeapons` per unit view,
   `Weapons[k * MaxWeapons + wi]`: turret yaw, barrel pitch and `ShotTick`, the shot counter = the tick of the latest
   shot derived from the cooldown (`SnapshotWriter.Weapons.cs`; no sim state, no save field), for the client's part rigs).

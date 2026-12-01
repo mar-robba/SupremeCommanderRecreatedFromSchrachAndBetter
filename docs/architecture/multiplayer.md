@@ -28,8 +28,8 @@ Files and top-level types of this area: [index/multiplayer.txt](index/multiplaye
 - **Wire**: TCP, length-framed binary messages (`Wire/Framing.cs`, `Wire/Messages.cs`). `MsgType`: Hello, Welcome,
   Reject, Lobby, LobbyRequest, Chat, Start, Loaded, Go, Turn, Hash, Desync, Drop, Speed, Delay, Ping/Pong, Leave,
   Abort, Pings, MapRequest / MapChunk / MapStatus (21-23), DropVote=24, LobbyPings=25, Resign=26, the save messages
-  SaveRequest=27 .. SaveStatus=33 (SaveOrder, SaveDone, SaveResult, SaveFileRequest, SaveChunk), RejoinStart=34, RejoinChunk=35, RejoinStatus=36, Rejoin=37. `Msg.ProtocolVersion` = 7 (its
-  comment lists what each version added); a peer of another version is refused with both versions in the text.
+  SaveRequest=27 .. SaveStatus=33 (SaveOrder, SaveDone, SaveResult, SaveFileRequest, SaveChunk), RejoinStart=34, RejoinChunk=35, RejoinStatus=36, Rejoin=37. `Msg.ProtocolVersion` = 9 (its
+  comment lists what each version added; 9 = the M8 lobby rules appended to `LobbyOptions`, [game-options.md](game-options.md)); a peer of another version is refused with both versions in the text.
   `Hello` has a trailing u8 observe flag; `LobbyRequest.Observe` (-1 keep / 0 play / 1 observe, appended).
 - **Ports**: 47624 TCP (game), 47625 UDP (LAN discovery: `LanAnnouncer` broadcasts once a second, `LanBrowser` lists
   the games; protocol + sim build compared). Joining needs the same `GameInfo.CurrentSimBuild` (the Rts.Sim
