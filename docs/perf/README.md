@@ -34,13 +34,28 @@ the bench's print threshold then. New stages add columns (the header is the unio
 ## The flag rule
 
 A metric is flagged when its median over the runs is more than 10 % above the reference **and** more than an absolute floor above
-it (0.02 ms for a sim stage or the tick, 1 KB for `alloc_kb`, 0.5 KB for a stage's allocations, 0.005 ms for `ai_ms`,
-0.05 ms for a client stage), so a 0.01 ms stage cannot flag. The flagged ones are printed first, by name
+it (0.02 ms for the tick, 1 KB for `alloc_kb`, 0.5 KB for a stage's allocations, 0.005 ms for `ai_ms`, 0.05 ms for a
+sim stage or a client stage). A **sim stage** must also be at least **5 % of the reference tick p50** (`STAGE_SHARE`):
+the shares of the 2026-12-01 row are Movement 40-46 %, Intel 10-21 %, Targeting 6-10 %, Projectiles 2-8 %, Rebuild 3-9 %,
+and everything else 1-3 %, and the small ones are what produced false flags with no sim change (`units2000 Transport`
+0.059 -> 0.125 ms +112 %, `armies8 Projectiles` 0.054 -> 0.098 ms +81 %, on a machine where the big stages were 6-20 %
+*faster* than the history rows). A small stage that really grows shows in the tick, which stays flaggable. A stage
+that exists only in the head counts its share of the head tick. The flagged ones are printed first, by name
 (`units2000 Movement: 0.731 -> 0.881 (+20.5 %)`), and the exit code is 1. For the tick and every sim stage the
 flagged statistic is the **p50** (median tick) of each run: the mean of a 300-400-tick load swung 13-19 % between two
 runs of identical binaries (a few preempted `Par.For` ticks), the p50 does not. A reference without per-stage p50 (a
-base built before A5) compares the stage means on both sides. Means and p95 are stored, not flagged. The reference is the `--base` copy run interleaved with the branch (ABBA), or without
-`--base` the median of the last 3 rows of the load in this file.
+base built before A5) compares the stage means on both sides. Means and p95 are stored, not flagged. The reference is the `--base` copy run interleaved with the branch (ABBA: both on the same machine at the
+same time, so no drift), or without `--base` the median of the last 3 rows of the load in this file.
+
+**Why the nightly line uses `--base last`.** A history row was measured in another session: the machine drifts between
+sessions (a 6-20 % change of the big stages with identical code), so absolute numbers of a row are not a reference.
+`--base last` takes the commit of the newest row of this file (`+dirty` removed), builds a copy of it and runs it
+interleaved with HEAD: "what changed since the last recorded merge", drift-proof (`--base main` would compare main
+with itself on main). When no commit of the file is known to git (a rebased or lost sha) it falls back to the history
+numbers, and a history comparison is made drift-proof by shares: every time of the reference is multiplied by (head
+tick p50 / reference tick p50) first, so only the shares of the tick are compared and the tick itself never flags. That
+fallback is weaker: a regression of a big stage is diluted by its own share of the tick (Movement +20 % at a 40 % share
+is seen as about +11 %), and a slowdown of everything at once is read as drift; use `--base` for a verdict.
 
 ## How a row gets here
 
@@ -49,7 +64,8 @@ base built before A5) compares the stage means on both sides. Means and p95 are 
   merge's docs commit. A flag in that run = the merged module made that stage slower: say so in HISTORY.
 - **Before finishing a branch** (an agent): `python3 -I tools/test/perf.py --base main` (`--client` for client
   work); a flag is explained in the report or fixed.
-- **Nightly**: the `perf (A5)` line of `check.py nightly` runs it against this history (no record).
+- **Nightly**: the `perf (A5)` line of `check.py nightly` runs `--base last` (HEAD against the last recorded commit,
+  interleaved; no record).
 
 `--record` refuses a result with noisy runs: the load check measures the cores other processes use before and during
 every run (limit `--max-busy`, 1.5 cores), waits up to `--wait` seconds for a quiet machine, retries a noisy run twice,

@@ -542,7 +542,7 @@ def nightly_lines(L, tmp):
     L.append(Line("ai seeds", N, [seeds], lambda ts: eval_seeds(ts, seeds_trx)))
     L.append(Line("map pack", N, [Task("pack", bench("mapexport", "--pack", os.path.join("tools", "maps", "pack.txt"), pack), deps=("build-rel",), est=5)],
                   lambda ts: eval_pack(ts, pack)))
-    L.append(Line("perf (A5)", N, [Task("perf", ["python3", "-I", os.path.join("tools", "test", "perf.py"), "--no-build", "--wait", "300"], deps=("build-rel",), weight=os.cpu_count() or 16, est=240, timeout=2400)], lambda ts: ({0: "pass", 2: "n/a"}.get(ts[0].code, "fail"), (re.findall(r"^PERF: (.*)$", ts[0].out, re.M) or [f"exit {ts[0].code}, no PERF line"])[-1], str(ts[0].code))))  # (A5) runs alone (weight = all cores); exit 1 = a flagged stage, 2 = machine busy / no history
+    L.append(Line("perf (A5)", N, [Task("perf", ["python3", "-I", os.path.join("tools", "test", "perf.py"), "--no-build", "--base", "last", "--wait", "300"], deps=("build-rel",), weight=os.cpu_count() or 16, est=420, timeout=2400)], lambda ts: ({0: "pass", 2: "n/a"}.get(ts[0].code, "fail"), (re.findall(r"^PERF: (.*)$", ts[0].out, re.M) or [f"exit {ts[0].code}, no PERF line"])[-1], str(ts[0].code))))  # (A5) base = the last recorded commit, interleaved; runs alone (weight = all cores); exit 1 = a flagged stage, 2 = machine busy / no history
 
 
 # ---------------------------------------------------------------- runner
