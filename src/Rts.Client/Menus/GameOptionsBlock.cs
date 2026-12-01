@@ -6,13 +6,14 @@ namespace Rts.Client.Menus;
 
 /// <summary>
 /// The GAME OPTIONS panel of the skirmish setup screen and the multiplayer lobby: victory, unit cap, start resources,
-/// fog, game speed, cheats, prebuilt units, laid out in a grid of label + control cells. Editable: cycle buttons
+/// fog, game speed, cheats, prebuilt units, (M8) share condition, unit restrictions, AI cheat multipliers and the
+/// no-rush timer, laid out in a grid of label + control cells. Editable: cycle buttons
 /// (left click next, right click previous) and on/off toggles that change the given <see cref="GameOptions"/> in place;
 /// read-only (lobby clients): the values as text. Hovering a cell shows what the choice does.
 /// </summary>
 public static class GameOptionsBlock
 {
-    public const int Items = 7;
+    public const int Items = 12;
 
     /// <summary>Panel height for <paramref name="columns"/> columns (base px scaled).</summary>
     public static float Height(int columns) => Ui.P(26) + Rows(columns) * (Ui.P(26) + Ui.P(5)) - Ui.P(5) + Ui.P(10);
@@ -96,7 +97,45 @@ public static class GameOptionsBlock
                 o.Cheats = n;
                 return true;
             }
-            default:
+            case 7:
+            {
+                int d = Item("Share", lx, cell, o.Share == ShareCondition.FullShare ? "Full share" : "Until death", editable, null,
+                    "Share condition", o.Share == ShareCondition.FullShare
+                        ? "When a commander dies, its army's units and stored\nresources go to the strongest living ally."
+                        : "When a commander dies, its army's units self-destruct.");
+                if (d != 0) o.Share = Step(o.Share, d);
+                return d != 0;
+            }
+            case 8:
+            {
+                int d = Item("Restrict", lx, cell, RestrictionName(o.Restrictions), editable,
+                    o.Restrictions != Rts.Sim.Rules.UnitRestrictions.None ? Ui.Warn : null,
+                    "Unit restrictions", "Units of the banned group cannot be built by anyone\n(players, AI, sandbox). Custom sets: --options restrict=a+b.");
+                if (d != 0) o.Restrictions = NextRestriction(o.Restrictions, d);
+                return d != 0;
+            }
+            case 9:
+            {
+                int d = Item("AI income", lx, cell, $"x{o.AiResourceMult:0.##}", editable, o.AiResourceMult != 1f ? Ui.Warn : null,
+                    "AI resource multiplier", "Every AI army's mass and energy income is multiplied (FAF AIx cheat).");
+                if (d != 0) o.AiResourceMult = NextMult(o.AiResourceMult, d);
+                return d != 0;
+            }
+            case 10:
+            {
+                int d = Item("AI build", lx, cell, $"x{o.AiBuildMult:0.##}", editable, o.AiBuildMult != 1f ? Ui.Warn : null,
+                    "AI build multiplier", "Every AI army builds faster by this factor (FAF AIx cheat).");
+                if (d != 0) o.AiBuildMult = NextMult(o.AiBuildMult, d);
+                return d != 0;
+            }
+            case 11:
+            {
+                int d = Item("No rush", lx, cell, o.NoRushMinutes > 0 ? $"{o.NoRushMinutes} min" : "Off", editable, null,
+                    "No-rush timer", $"For these minutes units stay within {o.NoRushRadius:0} of their start\nand no weapon may fire into another army's zone.");
+                if (d != 0) o.NoRushMinutes = NextIn(GameOptions.NoRushChoices, o.NoRushMinutes, d);
+                return d != 0;
+            }
+            case 6:
             {
                 bool n = Toggle("Prebuilt", lx, cell, o.Prebuilt, editable,
                     "Prebuilt units", "Each army starts with a small base:\na few mass extractors, power generators and a land factory.");
@@ -104,7 +143,42 @@ public static class GameOptionsBlock
                 o.Prebuilt = n;
                 return true;
             }
+            default: return false;
         }
+    }
+
+    /// <summary>(M8) Menu label of a restriction set: "None", the flag's label, or "Custom" for several flags.</summary>
+    public static string RestrictionName(Rts.Sim.Rules.UnitRestrictions r)
+    {
+        if (r == Rts.Sim.Rules.UnitRestrictions.None) return "None";
+        foreach (var f in Rts.Sim.Rules.Restrictions.All) if (r == f) return Rts.Sim.Rules.Restrictions.Label(f);
+        return "Custom";
+    }
+
+    /// <summary>(M8) Cycles None -> each single flag -> None; a custom set goes back to None.</summary>
+    public static Rts.Sim.Rules.UnitRestrictions NextRestriction(Rts.Sim.Rules.UnitRestrictions r, int d)
+    {
+        var all = Rts.Sim.Rules.Restrictions.All;
+        int n = all.Length + 1, i = r == Rts.Sim.Rules.UnitRestrictions.None ? 0 : Array.IndexOf(all, r) + 1;
+        if (i < 0 || (i == 0 && r != Rts.Sim.Rules.UnitRestrictions.None)) return Rts.Sim.Rules.UnitRestrictions.None;
+        i = ((i + d) % n + n) % n;
+        return i == 0 ? Rts.Sim.Rules.UnitRestrictions.None : all[i - 1];
+    }
+
+    /// <summary>(M8) Next/previous AI multiplier of <see cref="GameOptions.AiMults"/>.</summary>
+    public static float NextMult(float v, int d)
+    {
+        var m = GameOptions.AiMults;
+        int i = Array.IndexOf(m, v);
+        if (i < 0) return 1f;
+        return m[((i + d) % m.Length + m.Length) % m.Length];
+    }
+
+    private static int NextIn(int[] list, int v, int d)
+    {
+        int i = Array.IndexOf(list, v);
+        if (i < 0) return list[0];
+        return list[((i + d) % list.Length + list.Length) % list.Length];
     }
 
     private static int Item(string label, float lx, Rectangle cell, string value, bool editable, Color? color, string tipTitle, string tip)
