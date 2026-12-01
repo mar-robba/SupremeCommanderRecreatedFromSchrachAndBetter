@@ -165,6 +165,7 @@ public sealed partial class EffectsRenderer : IDisposable
         var sp = Shaders.Particle;
         sp.Set("time", Atmosphere.Time);
         sp.Set("emissive", PostFx.EmissiveNow);
+        Lights.ApplyParticles(sp, fv); // (V7) lit smoke
         Rlgl.DrawRenderBatchActive();
         Rlgl.DisableBackfaceCulling();
         Rlgl.DisableDepthMask();

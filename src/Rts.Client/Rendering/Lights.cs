@@ -102,6 +102,19 @@ public static unsafe class Lights
         Rlgl.ActiveTextureSlot(0);
     }
 
+    /// <summary>(V7) Lit smoke: the particle shaders' camera basis, sun direction, the switch <c>smokeLit</c>
+    /// (= <see cref="On"/>; 0 = smoke drawn as before) and the light textures.</summary>
+    public static void ApplyParticles(ShaderProgram sp, FrameView fv)
+    {
+        sp.Set("smokeLit", On ? 1f : 0f);
+        if (!On) { sp.Set("lightsOn", 0f); return; }
+        sp.Set("camRight", fv.CamRight);
+        sp.Set("camUp", fv.CamUp);
+        sp.Set("camPos", fv.CamPos);
+        sp.Set("sunDir", Atmosphere.SunDir);
+        Apply(sp);
+    }
+
     private static void Build()
     {
         _builtFrame = ShadowMap.Frame;
