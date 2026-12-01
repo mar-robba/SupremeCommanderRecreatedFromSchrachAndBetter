@@ -185,4 +185,12 @@ public enum CoverageEvent : ushort
     UnitDeployed,
     /// <summary>A damage type × armour multiplier other than 1 applied to a hit (data/armor.json, DamageSystem).</summary>
     ArmorMultiplied,
+
+    // ---- intel completion (M7) ----
+    /// <summary>A radar jammer started making false blips (Intel/JammerSystem).</summary>
+    JammerActive,
+    /// <summary>An enemy contact out of sight kept its identity on radar (Intel/IntelSystem identification).</summary>
+    ContactIdentified,
+    /// <summary>A prop changed or appeared out of a team's sight and the team keeps its last-seen state (Intel/PropFog).</summary>
+    PropRemembered,
 }

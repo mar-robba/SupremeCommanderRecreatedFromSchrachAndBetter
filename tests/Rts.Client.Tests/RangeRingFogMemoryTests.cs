@@ -115,30 +115,18 @@ public class RangeRingFogMemoryTests
         new() { Id = id, Kind = PropKind.Wreck, Pos = new Vector3(x, 0, 10), Mass = mass, MassMax = 100, Bp = -1, Radius = 1 };
 
     [Fact]
-    public void WrecksAreRememberedUnderFogAndUpdatedWhenSeen()
+    public void WrecksOfTheSnapshotPassAndTreesStayOut()
     {
+        // (M7) The sim filters props by the team's fog memory: the client draws exactly the snapshot's wrecks.
         var mem = new WreckFogMemory();
-        // Never seen (right cell explored but not in vision) → not drawn; seen (left cell visible) → drawn.
-        mem.Update(Snap(1, 255, 128, Wreck(1, 10, 100), Wreck(2, 80, 100)));
+        var s = Snap(1, 255, 128, Wreck(1, 10, 100), Wreck(2, 80, 40));
+        s.Props[1].Kind = PropKind.Tree;
+        mem.Update(s);
         Assert.Equal(1, mem.Wrecks.Length);
         Assert.Equal(1, mem.Wrecks[0].Id);
-
-        // Left goes under the fog and wreck 1 is partly reclaimed there: still drawn as last seen (mass 100).
-        mem.Update(Snap(2, 128, 128, Wreck(1, 10, 40), Wreck(2, 80, 100)));
+        mem.Update(Snap(2, 128, 128, Wreck(2, 80, 40)));
         Assert.Equal(1, mem.Wrecks.Length);
-        Assert.Equal(100f, mem.Wrecks[0].Mass);
-
-        // Wreck 1 is gone, still unseen: the remembered copy stays.
-        mem.Update(Snap(3, 128, 128, Wreck(2, 80, 100)));
-        Assert.Equal(1, mem.Wrecks.Length);
-        Assert.Equal(1, mem.Remembered);
-
-        // Seen again: gone → forgotten; the right cell comes into vision → wreck 2 is seen with its live mass.
-        mem.Update(Snap(4, 255, 255, Wreck(2, 80, 70)));
-        Assert.Equal(1, mem.Wrecks.Length);
-        Assert.Equal(2, mem.Wrecks[0].Id);
-        Assert.Equal(70f, mem.Wrecks[0].Mass);
-        Assert.Equal(1, mem.Remembered);
+        Assert.Equal(40f, mem.Wrecks[0].Mass);
     }
 
     [Fact]

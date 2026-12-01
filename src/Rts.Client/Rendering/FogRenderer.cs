@@ -171,9 +171,20 @@ public sealed class FogRenderer : IDisposable
             var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Color.Red;
             col = ColorUtil.Lerp(col, Color.White, 0.2f);
             float pulse = 0.5f + 0.5f * MathF.Sin(t * 4f + b.Id * 1.7f);
+            if ((uint)b.Bp < (uint)_ctx.Db.Count) { DrawIdentified(s, _ctx.Db[b.Bp], col, pulse); continue; } // (M7)
             DrawBlipSprite(s, 20f + pulse * 3f, ColorUtil.WithAlpha(col, 240));
             DrawBlipSprite(s, 28f + pulse * 12f, ColorUtil.WithAlpha(col, (byte)(90 * (1 - pulse))));
         }
+    }
+
+    /// <summary>(M7) An identified contact: the unit's role glyph and tech pips in the army colour inside a faint
+    /// radar ring (still a blip: no health, no selection).</summary>
+    private void DrawIdentified(Vector2 s, Rts.Sim.Data.UnitBlueprint bp, Color col, float pulse)
+    {
+        DrawBlipSprite(s, 30f + pulse * 6f, ColorUtil.WithAlpha(col, (byte)(70 + 50 * pulse)));
+        UI.UnitIcons.DrawGlyph(s, 13f, bp, ColorUtil.WithAlpha(col, 235), new Color(8, 10, 14, 220));
+        for (int k = 0; k < bp.Tech && k < 4; k++)
+            Raylib.DrawRectangleV(new Vector2(s.X - 1.5f + (k - (bp.Tech - 1) * 0.5f) * 5f, s.Y + 9f), new Vector2(3, 3), ColorUtil.WithAlpha(col, 235));
     }
 
     // ------------------------------------------------------------------ minimap

@@ -112,10 +112,12 @@ public sealed class IntelService
     // ------------------------------------------------------------------ queries (thread-safe reads)
 
     /// <summary>Can `army` see unit `unitIndex` (vision; full information)? Own/allied units: always.</summary>
-    public bool IsVisible(int army, int unitIndex)
+    public bool IsVisible(int army, int unitIndex) => IsVisibleToTeam(_teamOfArmy[army], unitIndex);
+
+    /// <summary><see cref="IsVisible"/> for a team index.</summary>
+    internal bool IsVisibleToTeam(int t, int unitIndex)
     {
         var u = _w.Units;
-        int t = _teamOfArmy[army];
         if (!Enabled || t == _teamOfArmy[u.Army[unitIndex]]) return true;
         var ti = Teams[t];
         int c = BitIndex(u.Pos[unitIndex]);
@@ -130,10 +132,13 @@ public sealed class IntelService
     /// Does `army` know where the unit is: visible, or on radar (land/air/water surface), sonar (water surface,
     /// submerged) or omni? Units detected but not visible are radar blips (position only).
     /// </summary>
-    public bool IsDetected(int army, int unitIndex)
+    public bool IsDetected(int army, int unitIndex) => IsDetectedByTeam(_teamOfArmy[army], unitIndex);
+
+    /// <summary><see cref="IsDetected"/> for a team index.</summary>
+    internal bool IsDetectedByTeam(int t, int unitIndex)
     {
-        if (IsVisible(army, unitIndex)) return true;
-        var ti = Teams[_teamOfArmy[army]];
+        if (IsVisibleToTeam(t, unitIndex)) return true;
+        var ti = Teams[t];
         if (!ti.RadarUsed && !ti.SonarUsed && !ti.OmniUsed) return false;
         int c = BitIndex(_w.Units.Pos[unitIndex]);
         if (ti.OmniUsed && Test(ti.Omni, c)) return true;
@@ -172,6 +177,9 @@ public sealed class IntelService
         foreach (int slot in ti.GhostSlots) results.Add(ti.Ghosts[slot]);
     }
 
+    /// <summary>(M7) Props `army`'s team remembers in a state other than the live one (Intel/PropFog.cs).</summary>
+    public int PropMemoCount(int army) => Teams[_teamOfArmy[army]].PropMemos?.Count ?? 0;
+
     internal bool TryGetGhost(int team, int slot, out GhostInfo g)
     {
         var ti = Teams[team];
@@ -197,6 +205,15 @@ internal sealed class TeamIntel
     public readonly GhostInfo[] Ghosts;
     /// <summary>Slots with a ghost (insertion order, compacted on removal: deterministic).</summary>
     public readonly List<int> GhostSlots = new();
+
+    /// <summary>(M7) Per unit slot: generation of the enemy unit this team has identified (seen, or under omni) and
+    /// kept on radar without a break since; 0 = unknown. Null in saves older than M7 (created by IntelSystem.Run).</summary>
+    public int[]? IdentGen;
+    /// <summary>(M7) Props this team remembers in a state other than the live one (Intel/PropFog.cs).</summary>
+    public List<PropMemo>? PropMemos;
+    /// <summary>(M7) Prop id -> index in <see cref="PropMemos"/> (rebuilt lazily).</summary>
+    [Persistence.NoSave] public Dictionary<int, int>? MemoIndex;
+    [Persistence.NoSave] public bool MemoIndexValid;
 
     public TeamIntel(int cells, int words, int unitCapacity)
     {

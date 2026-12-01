@@ -58,6 +58,24 @@ public sealed class PropStore : Persistence.ISaveMigrated
     /// <summary>PropSystem's per-chunk fall events (scratch).</summary>
     [Persistence.NoSave] internal ChunkedBuffer<(int, float)>? FallScratch;
 
+    /// <summary>(M7) Spawns, changes and frees of this tick with the state before each (Intel/PropFog.cs); emptied by
+    /// <c>PropFog.Flush</c> at the end of every tick (so never saved with content); null until the first flush, so the
+    /// map setup is not logged. Sequential writers only.</summary>
+    [Persistence.NoSave] public List<Systems.PropChange>? ChangeLog;
+
+    /// <summary>(M7) Call before changing a live prop's mass, energy, health or pose in place (fog memory).</summary>
+    public void Touch(int i) => ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Changed, Pre = ViewOf(i) });
+
+    /// <summary>The snapshot view of prop i (Pos.y = 0: the caller sets the terrain height).</summary>
+    public Snapshot.PropView ViewOf(int i) => new()
+    {
+        Id = Id[i], Bp = BlueprintIndex[i], Pos = new System.Numerics.Vector3(Pos[i].X, 0, Pos[i].Y),
+        Heading = Heading[i], Radius = Radius[i],
+        Mass = Mass[i], MassMax = MassMax[i], Energy = Energy[i], EnergyMax = EnergyMax[i],
+        Kind = Kind[i], Flags = Flags[i], Variant = Variant[i], FallHeading = FallHeading[i],
+        StateTick = StateTick[i], BurnEnd = BurnEnd[i], Health = Health[i], HealthMax = HealthMax[i],
+    };
+
     // Lazy cache of the live slots: [NoSave] because its stale tail (slots past _aliveCount) depends on WHEN it was last
     // rebuilt, i.e. on who read AliveList (state hash, sandbox, AI), not on the game: saved, it made a replay's end
     // state differ from the recorded game's (ReplayTests, wave 8a). After a load it is null/invalid and rebuilt on access.
@@ -158,6 +176,7 @@ public sealed class PropStore : Persistence.ISaveMigrated
         _aliveValid = false;
         Version++;
         GridAdd(i);
+        ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Spawned, Pre = ViewOf(i) });
         return i;
     }
 
@@ -174,6 +193,7 @@ public sealed class PropStore : Persistence.ISaveMigrated
     public void Free(int i)
     {
         if (!Alive[i]) return;
+        ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Freed, Pre = ViewOf(i) });
         Alive[i] = false;
         _free.Push(i);
         _aliveValid = false;
@@ -305,6 +325,7 @@ public sealed class PropStore : Persistence.ISaveMigrated
     public void SetFlags(int i, PropFlags flags, int tick)
     {
         if (Flags[i] == flags) return;
+        Touch(i);
         Flags[i] = flags;
         StateTick[i] = tick;
     }
