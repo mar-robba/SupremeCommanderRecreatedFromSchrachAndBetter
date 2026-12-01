@@ -33,6 +33,8 @@ public sealed partial class GameSession
         _interp.Update();
         _prof.Lap("interp");
         _fog.Update(_interp, keys: interactive && _sandbox?.TextFocused != true && NetKeys == null && !KeyboardCaptured);
+        if (interactive && _sandbox?.TextFocused != true && !KeyboardCaptured && Hotkeys.StrategicIcons.Pressed())
+            IconRenderer.Enabled = !IconRenderer.Enabled; // (owner session 2026-12-01) F2: strategic icons on / off
         _prof.Lap("fog");
         bool overUi = interactive && (_hud.MouseOverUi() | MouseOverExtraUi?.Invoke() == true);
         if (_sandbox == null) CheatToolKeys(interactive);
@@ -67,7 +69,7 @@ public sealed partial class GameSession
         _terrainR.Draw(_camera.Camera);
         _terrainR.DrawDeposits(_fog.Active ? _interp.Current : null); // (10b-2) unexplored deposits hidden
         _prof.Lap("terrain");
-        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
+        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
         _prof.Lap("units");
         _props.Draw(cur, dt);
         GameApp.DrawSelection3D(ctx, _selection, cur, prev, alpha);
@@ -81,8 +83,8 @@ public sealed partial class GameSession
         TeleportHud.Draw3D(ctx, _selection, cur);
         _prof.Lap("props+sel3d");
         _terrainR.DrawWater();
-        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.DrawSubmerged(); // subs seen through the water
-        if (_camera.Distance < IconRenderer.HideMeshDistance) _unitR.DrawStatus(cur, prev, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
+        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawSubmerged(); // subs seen through the water
+        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawStatus(cur, prev, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
         _prof.Lap("water+subs");
         _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
         if (_studio == null) _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);

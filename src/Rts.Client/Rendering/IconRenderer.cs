@@ -25,7 +25,15 @@ public static unsafe class IconRenderer
     private static int[] _layer = [];
     private static readonly List<int>[] Buckets = [new(), new(), new(), new()];
 
-    public static float IconFade(float camDistance) => Math.Clamp((camDistance - IconDistance) / 50f, 0, 1);
+    /// <summary>(Owner session 2026-12-01) Strategic icons on (default) / off (<see cref="Input.Hotkeys.StrategicIcons"/>,
+    /// F2): off = no icons nor wreck dots, and units stay 3D models at any zoom (<see cref="MeshesVisible"/>,
+    /// <c>UnitRenderer.UnitMeshFade</c>). Client view state, kept for the run.</summary>
+    public static bool Enabled = true;
+
+    public static float IconFade(float camDistance) => Enabled ? Math.Clamp((camDistance - IconDistance) / 50f, 0, 1) : 0f;
+
+    /// <summary>Unit meshes are drawn at this camera distance (always when the icons are off).</summary>
+    public static bool MeshesVisible(float camDistance) => !Enabled || camDistance < HideMeshDistance;
 
     private static void Init(BlueprintDb db)
     {

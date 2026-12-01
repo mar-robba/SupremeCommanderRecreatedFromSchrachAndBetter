@@ -32,7 +32,7 @@ public sealed unsafe partial class UnitRenderer
         _cloaked.Clear();
         _stunned.Clear();
         _fields.Clear();
-        float fade = MeshFade(Atmosphere.CameraDistance);
+        float fade = UnitMeshFade(Atmosphere.CameraDistance);
         if (fade <= 0.001f) return;
         var fv = FrameView.Current;
         float time = Atmosphere.Time;
