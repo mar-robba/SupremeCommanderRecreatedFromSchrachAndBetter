@@ -149,31 +149,29 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   Explosion (ShieldHit: same blueprint and weapon, it carries the shield's army) and draws a white-core cyan beam for
   0.35 s.
 
-## Fatboy model and its effects (owner session 2026-11-17, outside the plan; client only)
-- `Rendering/UnitModels.Fatboy.cs` (`Fatboy`, one `case` line in `UnitModels.Build`): the UEF Fatboy as an original
-  low-detail "land dreadnought" (second attempt of the session: futuristic but brutal, dieselpunk, heavy metal; the
-  surface detail comes from the detail atlas below, not from small parts), built in design units for 6 × 4.2 × 8.5
-  (`FatboyDesignSize`) and scaled to the blueprint's Visual.Size. Its lines rise from bow to stern: a V ram with a
-  hazard-striped lip, four crawlers (the front ones reach past the low front haunches like paws), a waist amidships
-  carrying two raked slab funnels (team band, cyan shield-emitter collar, furnace glow, smoke) over the forge (the open
-  assembly bay, floor top at 0.22: the unit being built rides at the model origin), high rear haunches round the
-  stepped citadel; one casemate turret mesh (twin cannons, brass accelerator collars) drawn at two pivots: A on the
-  front deck, B on the citadel, firing over A. Built mostly with `MeshBuilder.LoftRings` (arbitrary convex rings).
-- Materials: `FbSkins` maps each palette colour to a detail layer and a tile size (`MeshBuilder.MapSkin`): armour =
-  `panels_large` (rivet rows), frames = `octa_panels`, tracks = `track_links`, team paint = `paint_wear`, barrels =
-  `metal_grain`, the prow lip = `hazard` in paint mode, recesses = `louvres`.
-- Clearance rule (turrets turn 360° with one shared yaw): inside the sweep circle of each turret's barrels (radius
-  `FbSweep` 2.7 round its pivot) everything stays below that turret's barrels (`FbBarrelBottom` above the pivot); the
-  funnels stand where neither circle reaches. `UnitModels.FatboyClearanceViolations` lists the offending vertices.
-- Budget: at most 16,000 triangles as drawn (body + turret × 2 pivots; about 1,900 now). `FatboyModelTests` (through
-  the upload-free `UnitModels.FatboyMeshStats`) checks vertices, triangles, pivots, ground contact, height and the
-  clearance rule.
-- `Rendering/EffectsRenderer.Fatboy.cs` (`FatboyFrame`, called after `BeamsFrame`): while the factory works
-  (`UnitView.WorkProgress` in [0, 1), `WorkMode` None or Build) three gold nanolathe beams (`DrawWorkBeam`) run from
-  `UnitModels.FatboyEmitters` (under the forge's gantry) to the unit being built, which rides at the model origin so
-  its construction hologram shows in the forge; the `FatboyStackTops` (funnel mouths) let out smoke every 0.11 s of
-  game time (half of it when idle, bigger and faster while moving). Points follow the land-unit terrain tilt of
-  `UnitRenderer`.
+## Fatboy model and its effects (owner sessions 2026-11-17 and 2026-12-01, outside the plan; client only)
+- `Rendering/UnitModels.Fatboy.cs` (`Fatboy`, one `case` line in `UnitModels.Build`): since 2026-12-01 the UEF Fatboy
+  is the owner's mesh `data/models/fatboy.stl` (one welded mesh of 18,584 triangles, no colours; it replaced the
+  procedural "land dreadnought" of 2026-11-17). Front = the file's +Y end (`FbFrontIsMinusY` false; the narrow
+  ramp-like end is the stern). Scaled uniformly to the design length 8.5 (`FatboyDesignSize`, about 7.3 wide and
+  1.94 high), then by Visual.Size / `FatboyDesignSize` like before. The guns are welded to the hull: no turning
+  turret, no turret pivots. Materials per triangle (`FbColour`): undersides `FbGraphite`, faces under y 0.35
+  `FbTread`, upward faces `FbSteelTop` except the tops of the four side crawler pods (|x| 2.0..2.8) in the team
+  colour, the rest `FbSteel`; `FbSkins` maps them to detail layers (`panels_large`, `octa_panels`, `track_links`,
+  `paint_wear`).
+- `Rendering/StlMesh.cs` (`StlMesh`): reads a binary STL (`ReadBinary`; ASCII STL is refused), turns it from Z-up to
+  the model frame (x = up × forward, y up, z forward; a rotation, so the winding holds), centres it on x/z, stands it
+  on y = 0, scales it to a length, optionally turns it 180°; `Load` caches per file and arguments, `PathOf(name)` = the
+  file `name` under `data/models/`. `Rendering/MeshBuilder.Triangles.cs` (`MeshBuilder.Triangle`): one triangle in its own
+  winding, through `Transform` and the skins (the convex parts guess their facing from a centroid; an imported mesh
+  must not). Zero-area slivers (about 1,240 of the file's triangles) drop out in `Face`.
+- Budget: the body stays under the 16-bit vertex limit (about 52,000 vertices, 17,300 triangles). `FatboyModelTests`
+  (through the upload-free `UnitModels.FatboyMeshStats`) checks vertices, the triangles kept, ground contact, height,
+  and that a truncated STL is refused.
+- `Rendering/EffectsRenderer.Fatboy.cs` (`FatboyFrame`, called after `BeamsFrame`): build beams from
+  `UnitModels.FatboyEmitters` to the unit being built and smoke from `FatboyStackTops`; both lists are empty since the
+  STL model (the unit being built rides at the model origin, inside the hull; the mesh has no funnels), so the frame
+  draws nothing until points are given. Points follow the land-unit terrain tilt of `UnitRenderer`.
 - Photo studio for models: `--scene studio:ID` ([client.md](client.md)).
 
 ## Unit detail textures and materials (owner session 2026-11-17, V3; client only)

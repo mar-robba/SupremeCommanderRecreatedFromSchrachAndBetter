@@ -33,6 +33,7 @@ src/Rts.Client/Rendering/Materials/UnitAo.cs: UnitAo -- (V3) Baked ambient occlu
 src/Rts.Client/Rendering/Materials/UnitMaterials.cs: MaterialStyle{Uef Cybran}, MaterialKind{Metal DarkMetal Team Glow Glass Tread}, Facing{Top Side Bottom}, AutoSkin, UnitMaterials -- (V3) Look family of a unit model:
 src/Rts.Client/Rendering/MeshBuilder.Parts.cs: PartMark, MeshBuilder -- (V5) A part marked while a model is built:
 src/Rts.Client/Rendering/MeshBuilder.Skin.cs: Skin, MeshBuilder -- (Owner session 2026-11-17) A detail-texture skin for the faces of a unit mesh:
+src/Rts.Client/Rendering/MeshBuilder.Triangles.cs: MeshBuilder
 src/Rts.Client/Rendering/MeshBuilder.cs: Mat, Station, Axis{X Y Z}, MeshBuilder -- Material tags stored in the vertex color ALPHA channel of unit meshes;
 src/Rts.Client/Rendering/MeshLod.cs: LodMeshData, MeshLod -- Simplified mesh arrays (16-bit indices, the vertex layout of MeshBuilder).
 src/Rts.Client/Rendering/NukeFx.cs: NukeFx -- Strategic nuke detonation (sim EffectKind.Nuke, Size = outer damage radius S), SupCom-style, ~10 s of action scaled by S:
@@ -66,6 +67,7 @@ src/Rts.Client/Rendering/ShadowMap.cs: ShadowMap -- Directional sun shadow map (
 src/Rts.Client/Rendering/ShieldRenderer.cs: ShieldRenderer -- Shield domes from SimSnapshot.Shields:
 src/Rts.Client/Rendering/StationDrones.cs: StationDrones -- (12b-2) The UEF Kennel's drones, client only (nothing saved, nothing sent to the sim).
 src/Rts.Client/Rendering/StatusFx.cs: StatusVisual{None Cloak Stun Field}, StatusFx -- Which status visuals a unit gets this frame (see StatusFx.VisualsFor).
+src/Rts.Client/Rendering/StlMesh.cs: StlMesh -- (Owner session 2026-12-01) Reads a binary STL file (a mesh the owner supplies, e.g.
 src/Rts.Client/Rendering/TerrainRenderer.Biome.cs: BiomePalette, BiomePalettes, MinimapPalette, TerrainRenderer -- (8b-3) Look of one Biome (client only):
 src/Rts.Client/Rendering/TerrainRenderer.Lod.cs: TerrainRenderer -- Terrain chunk LOD (wave 5m):
 src/Rts.Client/Rendering/TerrainRenderer.Shadow.cs: TerrainRenderer -- (9b-2) Terrain self-shadows:
@@ -85,7 +87,7 @@ src/Rts.Client/Rendering/UnitModels.Experimental.cs: UnitModels -- Models of the
 src/Rts.Client/Rendering/UnitModels.Fa.cs: UnitModels -- (12b-1) Forged Alliance UEF shapes:
 src/Rts.Client/Rendering/UnitModels.FaCybran.cs: UnitModels -- (12b-1) Forged Alliance Cybran shapes:
 src/Rts.Client/Rendering/UnitModels.FaStations.cs: UnitModels -- (12b-2) Forged Alliance engineering stations and the Novax satellite center:
-src/Rts.Client/Rendering/UnitModels.Fatboy.cs: UnitModels -- (Owner session 2026-11-17, outside the roadmap;
+src/Rts.Client/Rendering/UnitModels.Fatboy.cs: UnitModels -- (Owner session 2026-12-01) The UEF Fatboy from the owner's mesh data/models/fatboy.stl (one welded mesh, about 18,600 triangles, no colours;
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
 src/Rts.Client/Rendering/UnitModels.Rigs.cs: UnitPart, UnitModels -- (V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
