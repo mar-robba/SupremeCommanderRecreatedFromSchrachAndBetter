@@ -3107,6 +3107,12 @@ from the trx; the line passed alone in 2:07).
 Work the owner asks for outside the waves of the plan: not a step of [ROADMAP2.md](ROADMAP2.md), recorded here as
 an agent report is.
 
+## Wave 16 of Roadmap 2: schema, air war, lobby (started 2026-12-01)
+The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 16"; each module's brief is its section in `docs/roadmap2/track-*.md`
+plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave16.md` and a prompt per module
+(`.claude/prompts/16-<module>.md`). Order of the pairs: **M8 ∥ V11** first (V11 starts with the owner's wheel-zoom fix,
+committed on its own), then U1 ∥ V7, M7 ∥ I3, E8 ∥ A8 (after U1). Orchestrator session fbdfc896.
+
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of
 the roadmap, record it as an extraordinary owner session". A free hand to show aesthetic ability: make the Fatboy
