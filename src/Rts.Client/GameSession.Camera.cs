@@ -22,10 +22,12 @@ public sealed partial class GameSession
         if (keys && Hotkeys.Cinematic.Pressed()) _cinematic.SetActive(!_cinematic.Active, _camera);
         if (_cinematic.Active)
         {
+            _camera.EndFreeLook();
             _cinematic.Update(dt, _camera, _interp.NewEffects, _selection.Bookmarks, ctx.Terrain.Width, ctx.Terrain.Height);
             return;
         }
         _follow.Update(_camera, _interp.Current, _selection.Selected, keys);
+        _camera.KeysEnabled = keys; // (owner session 2026-12-01) free look (W) not while typing
         _camera.Update(dt, overUi, ctx.PickGround);
     }
 }

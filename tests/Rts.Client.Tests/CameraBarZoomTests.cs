@@ -93,4 +93,32 @@ public class CameraBarZoomTests
         for (int i = 0; i < 40; i++) t = CameraZoomMath.ClampTilt(t - CameraZoomMath.TiltStep);
         Assert.Equal(CameraZoomMath.MinTilt, t);
     }
+
+    /// <summary>(Owner session 2026-12-01) Free look, Supreme Commander's Space + mouse (here W): right rotates as
+    /// Alt + middle drag, up lowers the camera to ground level, down to top-down, clamped; without tilt (Recentre /
+    /// KeepUnderCursor) it only rotates.</summary>
+    [Fact]
+    public void FreeLookRotatesAndTiltsDownToGroundLevel()
+    {
+        float yaw = 1f, tilt = CameraZoomMath.DefaultTilt;
+        CameraZoomMath.FreeLook(ref yaw, ref tilt, new System.Numerics.Vector2(100, 0), tilt: true);
+        Assert.Equal(1f + 100 * CameraZoomMath.FreeLookYawPerPixel, yaw, 1e-5f);
+        Assert.Equal(CameraZoomMath.DefaultTilt, tilt, 1e-6f);
+
+        CameraZoomMath.FreeLook(ref yaw, ref tilt, new System.Numerics.Vector2(0, -40), tilt: true); // mouse up
+        Assert.True(tilt < CameraZoomMath.DefaultTilt);
+        for (int i = 0; i < 50; i++) CameraZoomMath.FreeLook(ref yaw, ref tilt, new System.Numerics.Vector2(0, -40), tilt: true);
+        Assert.Equal(CameraZoomMath.MinTilt, tilt); // ground level, no further
+        for (int i = 0; i < 100; i++) CameraZoomMath.FreeLook(ref yaw, ref tilt, new System.Numerics.Vector2(0, 40), tilt: true);
+        Assert.Equal(CameraZoomMath.MaxTilt, tilt); // top-down
+
+        float y2 = 0f, t2 = 0.8f;
+        CameraZoomMath.FreeLook(ref y2, ref t2, new System.Numerics.Vector2(-50, -300), tilt: false);
+        Assert.Equal(-50 * CameraZoomMath.FreeLookYawPerPixel, y2, 1e-5f);
+        Assert.Equal(0.8f, t2);
+
+        Assert.False(CameraZoomMath.NearEdge(new(640, 360), 1280, 720));
+        Assert.True(CameraZoomMath.NearEdge(new(10, 360), 1280, 720));
+        Assert.True(CameraZoomMath.NearEdge(new(640, 700), 1280, 720));
+    }
 }

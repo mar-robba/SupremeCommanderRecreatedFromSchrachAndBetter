@@ -241,7 +241,7 @@ public sealed partial class SettingsScreen : IScreen
         NextRow();
 
         // (V11) RtsCamera / CameraSettings.ZoomToCursor
-        Row("Wheel zoom", "BAR: zooming in moves towards the cursor (the point stays under it),\nzooming out from the centre; Ctrl + wheel tilts, End resets the tilt.\nRecentre: the point under the cursor slides to the centre.\nKeep under cursor: the point stays under the cursor, tilt follows the zoom.");
+        Row("Wheel zoom", "BAR: zooming in moves towards the cursor (the point stays under it),\nzooming out from the centre; Ctrl + wheel tilts, End resets the tilt;\nhold " + Input.Hotkeys.FreeLook.Label + " and move the mouse: free look down to ground level.\nRecentre: the point under the cursor slides to the centre.\nKeep under cursor: the point stays under the cursor, tilt follows the zoom.");
         int zi = Array.IndexOf(ZoomModeValues, (ZoomToCursorMode)_s.ZoomMode);
         int zm = MenuUi.Segmented(Ui.R(_cx, _ry, _cw, _rowH), ZoomModeNames, zi);
         if (zm >= 0 && zm != zi) { _s.ZoomMode = (int)ZoomModeValues[zm]; Changed(); }

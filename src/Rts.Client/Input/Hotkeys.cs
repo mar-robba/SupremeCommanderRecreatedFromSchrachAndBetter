@@ -162,6 +162,7 @@ public static partial class Hotkeys
     public static readonly Hotkey Rotate = new([KeyboardKey.PageUp, KeyboardKey.PageDown], N, G, "Camera", "Rotate the camera (also Alt + middle drag)", label: "PgUp / PgDn");
     public static readonly Hotkey ResetRotation = new(KeyboardKey.Home, N, G, "Camera", "Reset the camera rotation");
     public static readonly Hotkey ResetTilt = new(KeyboardKey.End, N, G, "Camera", "Reset the camera tilt (BAR wheel zoom; Ctrl + wheel tilts)");
+    public static readonly Hotkey FreeLook = new(KeyboardKey.W, N, G, "Camera", "Hold + move the mouse: free look as in Supreme Commander (left / right rotates, up tilts down to ground level, down to top-down; BAR wheel zoom; the view stays, Home / End reset)");
     public static readonly Hotkey FollowUnit = new(KeyboardKey.F, C, G, "Camera", "Follow the selected units (again or any pan: stop)");
     public static readonly Hotkey Cinematic = new(KeyboardKey.F3, N, G, "Camera", "Cinematic camera: auto-director, letterbox (replays, observers; again: off)");
     public static readonly Hotkey BookmarkRecall = new(Digits(1, 5), Al, G, "Camera", "Go to a camera bookmark (position, zoom, rotation)", label: "Alt+1-5");
@@ -251,7 +252,7 @@ public static partial class Hotkeys
     /// <summary>Every hotkey, in help order.</summary>
     public static readonly Hotkey[] All =
     [
-        Pan, Rotate, ResetRotation, ResetTilt, FollowUnit, Cinematic, BookmarkRecall, BookmarkSave, JumpToAlert,
+        Pan, Rotate, ResetRotation, ResetTilt, FreeLook, FollowUnit, Cinematic, BookmarkRecall, BookmarkSave, JumpToAlert,
         GroupRecall, GroupSet, IdleEngineer, IdleFactory,
         SelectSameTypes, SelectSameTypesMap, SelectCombat, SelectDomain, SelectCommander,
         Stop, Move, AttackMove, Patrol, Guard, Launch, Teleport, SelfDestruct, DeleteWaypoint, PingAlert,

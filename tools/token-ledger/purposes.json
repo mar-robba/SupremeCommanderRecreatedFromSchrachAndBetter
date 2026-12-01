@@ -157,7 +157,8 @@
     "Nuova roadmap": "Coordinamento",
     "Documentazione": "Documentazione",
     "Documentazione e analisi costi": "Documentazione",
-    "Sessione straordinaria del proprietario: Fatboy estetico": "Esperienza client"
+    "Sessione straordinaria del proprietario: Fatboy estetico": "Esperienza client",
+    "Sessione straordinaria del proprietario: camera rasoterra SupCom": "Esperienza client"
   },
   "onde": {
     "Fondazione (sessione principale)": "0",
@@ -286,6 +287,7 @@
     "Pipeline HDR del frame (V1)": 1547,
     "Copertura delle meccaniche (A1)": 1144,
     "Sessione straordinaria del proprietario: Fatboy estetico": 3266,
+    "Sessione straordinaria del proprietario: camera rasoterra SupCom": 97,
     "Aspetto dell'interfaccia (I5)": 1477,
     "Fuzz player e invarianti (A3)": 1290,
     "Livelli di test (A4)": 880,
