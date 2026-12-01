@@ -207,8 +207,8 @@ public sealed class ParticleSystem : IDisposable
         radius = MathF.Max(0.4f, radius);
         Flash(pos + new Vector3(0, 0.3f, 0), radius * 4.5f, C(1, 0.8f, 0.5f, 0.9f), 0.18f);
         // (V7) the blast lights the ground and the units around it: a white-hot flash, then the fireball's orange glow
-        Lights.Add(pos + new Vector3(0, 0.6f + radius * 0.5f, 0), 5f + radius * 5f, new Vector3(1.6f, 1.25f, 0.85f), 0.2f);
-        Lights.Add(pos + new Vector3(0, 0.6f + radius * 0.6f, 0), 4f + radius * 4f, new Vector3(1.3f, 0.6f, 0.2f), 0.7f + radius * 0.12f);
+        Lights.Add(pos + new Vector3(0, 0.6f + radius * 0.5f, 0), 6f + radius * 5.5f, new Vector3(2.2f, 1.7f, 1.15f), 0.22f);
+        Lights.Add(pos + new Vector3(0, 0.6f + radius * 0.6f, 0), 5f + radius * 4.5f, new Vector3(1.9f, 0.85f, 0.28f), 0.8f + radius * 0.15f);
         int nf = Num(4 + radius * 3);
         for (int i = 0; i < nf; i++) Fireball(pos + RandDir() * radius * 0.4f, radius * 1.1f, 0.55f + radius * 0.06f);
         Sparks(pos, Num(10 + radius * 6), 9f * MathF.Sqrt(radius), C(1, 0.7f, 0.3f), 0.7f, 0.1f);
