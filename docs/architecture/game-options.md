@@ -61,7 +61,7 @@ Files and top-level types of this area: [index/game-options.txt](index/game-opti
   in game Shift+Enter opens "To allies:", lines show as "[Allies] name: text".
 - **Client UI**: `Menus/GameOptionsBlock.cs` (12 cells: the seven above + (M8) Share, Restrict (None or one flag;
   a CLI set shows "Custom"), AI income, AI build (choices `GameOptions.AiMults`), No rush (`NoRushChoices`); setup
-  screen 3 columns, lobby 2 columns, tooltips); F4 / top-bar
+  screen 4 columns, lobby 3 columns, rows shrink to fit the panel, tooltips); F4 / top-bar
   "Diplomacy" panel (players, team, ally/enemy/defeated, units n/cap for you and allies, score, give units / 25% of
   stored mass or energy to living allies; hidden in replays and for defeated players).
 - **Score history (G6)**: `ArmyStats.History` = a `ScoreSample` (tick, mass/energy income, units, kills, mass

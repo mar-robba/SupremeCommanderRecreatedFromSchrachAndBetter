@@ -27,7 +27,9 @@ public static class GameOptionsBlock
         Ui.PanelTitle(p, "Game options");
         if (note != null)
             Ui.TextRight(note, p.X + p.Width - Ui.P(10), p.Y + Ui.P(5), Ui.F(10.5f), Ui.TextFaint);
-        float pad = Ui.P(12), colGap = Ui.P(14), rowH = Ui.P(26), rowGap = Ui.P(5);
+        float pad = Ui.P(12), colGap = Ui.P(14), rowGap = Ui.P(5);
+        // Rows shrink to fit a panel shorter than Height(columns) (the setup screen at 720p).
+        float rowH = MathF.Max(Ui.P(16), MathF.Min(Ui.P(26), (p.Height - Ui.P(36) + rowGap) / Rows(columns) - rowGap));
         float colW = (p.Width - 2 * pad - (columns - 1) * colGap) / columns;
         float labelW = MathF.Min(Ui.P(84), colW * 0.42f);
         bool changed = false;
