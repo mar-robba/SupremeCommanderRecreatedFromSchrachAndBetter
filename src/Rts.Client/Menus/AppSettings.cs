@@ -49,6 +49,8 @@ public sealed class AppSettings
     public float PanSpeed { get; set; } = 1f;
     /// <summary>Mouse-wheel zoom step multiplier (0.5..2).</summary>
     public float ZoomSpeed { get; set; } = 1f;
+    /// <summary>(V11) Wheel-zoom mode, a <see cref="ZoomToCursorMode"/> as int (default Bar).</summary>
+    public int ZoomMode { get; set; } = (int)ZoomToCursorMode.Bar;
     /// <summary>Autosave every 5 minutes of game time into 3 rolling slots (the autosave itself: Persistence).</summary>
     public bool Autosave { get; set; } = true;
     /// <summary>(9b-2) Terrain self-shadows (hills shade the valleys and the units in them), TerrainRenderer.Shadow.cs.</summary>
@@ -143,6 +145,7 @@ public sealed class AppSettings
         UiScale = GraphicsSettings.UiScales[NearestIndex(GraphicsSettings.UiScales, Clamp(UiScale, 0f, 10f, d.UiScale))];
         PanSpeed = MathF.Round(Clamp(PanSpeed, 0.5f, 2f, d.PanSpeed) * 10f) / 10f;
         ZoomSpeed = MathF.Round(Clamp(ZoomSpeed, 0.5f, 2f, d.ZoomSpeed) * 10f) / 10f;
+        if (!Enum.IsDefined((ZoomToCursorMode)ZoomMode)) ZoomMode = d.ZoomMode;
         MinimapSize = UI.MinimapView.Sizes[NearestIndex(UI.MinimapView.Sizes, Clamp(MinimapSize, 0f, 10f, d.MinimapSize))];
         KeyBindings ??= "";
         PostFxQuality = Math.Clamp(PostFxQuality, 0, Rendering.PostFxMath.PresetNames.Length - 1); // (V1)

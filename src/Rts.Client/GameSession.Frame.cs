@@ -40,7 +40,7 @@ public sealed partial class GameSession
         if (KeyboardCaptured) _selection.InputBlocked = true;
         if (interactive)
         {
-            _camera.Update(dt, overUi, ctx.PickGround);
+            CameraFrame(dt, overUi); // (V11) follow / cinematic, GameSession.Camera.cs
             _ordersDemo?.Update();
             _selection.Update(overUi);
         }
@@ -111,7 +111,7 @@ public sealed partial class GameSession
                 Raylib.DrawRectangleRec(r, new Color(80, 200, 80, 40));
                 Raylib.DrawRectangleLinesEx(r, 1, new Color(120, 255, 120, 220));
             }
-            _hud.Draw();
+            if (_cinematic.Active) CinematicCamera.DrawLetterbox(); else _hud.Draw(); // (V11)
             _prof.Lap("hud");
             _sandbox?.Draw();
             CursorHint.Draw(ctx, _selection, overUi);

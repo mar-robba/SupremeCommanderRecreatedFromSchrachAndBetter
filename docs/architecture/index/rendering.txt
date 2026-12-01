@@ -1,6 +1,8 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area rendering: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
+src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
+src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
 src/Rts.Client/Rendering/DeathAnim.cs: DeathKind{None AirCrash ShipSink Collapse BigFall CommanderFall}, DeathStart, DeathPose, DeathPlan, DeathAnim -- Death sequence of a unit that left the snapshot (DeathAnimator).
 src/Rts.Client/Rendering/DeathAnimator.Fx.cs: DeathAnimator -- (9b) Particles and sound cues of the death sequences:
 src/Rts.Client/Rendering/DeathAnimator.WarpIn.cs: DeathAnimator -- (9b) ACU warp-in at the start of a game:

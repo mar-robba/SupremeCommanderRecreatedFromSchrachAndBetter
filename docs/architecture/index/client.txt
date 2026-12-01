@@ -3,7 +3,7 @@
 # of its doc comment.
 src/Rts.Client/AppIcon.cs: AppIcon -- The game icon, drawn procedurally (no asset file):
 src/Rts.Client/AppVersion.cs: AppVersion -- The client's version label, e.g.
-src/Rts.Client/CameraSettings.cs: CameraSettings, ZoomToCursorMode{Recentre KeepUnderCursor} -- User camera options (Settings → Gameplay, applied by Menus.GraphicsSettings), read by RtsCamera every frame.
+src/Rts.Client/CameraSettings.cs: CameraSettings, ZoomToCursorMode{Recentre KeepUnderCursor Bar} -- User camera options (Settings → Gameplay, applied by Menus.GraphicsSettings), read by RtsCamera every frame.
 src/Rts.Client/ClientOptions.Parse.cs: ClientOptions
 src/Rts.Client/ClientOptions.Scenario.cs: ClientOptions
 src/Rts.Client/ClientOptions.Scenes.cs: ClientOptions
@@ -19,6 +19,7 @@ src/Rts.Client/GameApp.Demo.cs: GameApp
 src/Rts.Client/GameApp.Overlays.cs: GameApp
 src/Rts.Client/GameApp.cs: GameApp -- Application shell:
 src/Rts.Client/GameContext.cs: GameContext, FeedbackMarkers -- Shared client-side services passed to UI/input/render modules.
+src/Rts.Client/GameSession.Camera.cs: GameSession -- (V11) Camera input of a frame:
 src/Rts.Client/GameSession.Frame.cs: GameSession
 src/Rts.Client/GameSession.Input.cs: GameSession
 src/Rts.Client/GameSession.Scenes.cs: GameSession

@@ -420,3 +420,16 @@ The minimap options of that section are in [input-ui.md](input-ui.md).
   never-explored cells are hidden on the terrain and the minimap. The memory is client state, not saved.
 
 The enhancement chain and the leftovers of that section are in [input-ui.md](input-ui.md).
+
+## Cinematic camera (V11, client only: `Rendering/CinematicMath.cs`, `Rendering/CinematicCamera.cs`, `GameSession.Camera.cs`)
+- For replays and observers (works in any session): F3 (`Hotkeys.Cinematic`) toggles, `--cinematic` starts on
+  (`CinematicCamera.StartOn`). While on, `GameSession.CameraFrame` skips the player's camera input and the HUD;
+  letterbox bars give 2.39:1 (`CinematicLetterbox`).
+- `ActionScorer` (pure): 96-unit cells of the map, each effect event of the frame (`SnapshotInterpolator.NewEffects`)
+  adds `CinematicMath.Weight(kind)` (nuke 60, death 4, explosion 1.5, muzzle flash 0.1, ...), scores halve every 6 s.
+- `CinematicDirector` (pure): holds a shot at least 6 s, then cuts to the best cell when it beats the current one
+  by 1.6×, at once when it scores over max(40, 2× current) (a nuke), and after 14 s to any other best cell.
+- A cut flies the focus there in 2.5 s with smoothstep, the distance lifting mid-flight (an arc), to 110 u at a fixed
+  pitch 0.62 rad (`RtsCamera.PitchOverride`), then orbits at 0.06 rad/s. With no action yet it tours the camera
+  bookmarks (two or more) along a looped Catmull-Rom path (`CinematicMath.Path`, control points (x, distance, z)).
+- Tests: `CinematicMathTests` (spline through the points, scorer decay, director cuts, letterbox). No depth of field.

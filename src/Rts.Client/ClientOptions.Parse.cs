@@ -120,6 +120,7 @@ public sealed partial class ClientOptions
                 case "--replays": screen = StartScreen.Replays; break;
                 case "--load": o.LoadPath = Next(); screen = StartScreen.LoadFile; break;
                 case "--replay": o.ReplayPath = Next(); screen = StartScreen.ReplayFile; break;
+                case "--cinematic": Rendering.CinematicCamera.StartOn = true; break; // (V11)
                 case "--seek": o.SeekTick = int.Parse(Next()); break;
                 case "--replay-speed": o.ReplaySpeed = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--save-at": o.SaveAt = int.Parse(Next()); break;

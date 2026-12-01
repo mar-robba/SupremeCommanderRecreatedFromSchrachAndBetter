@@ -5,10 +5,12 @@ using Rts.Sim.Map;
 namespace Rts.Client;
 
 /// <summary>
-/// SupCom-style camera: looks at a ground focus point; the mouse wheel zooms smoothly towards the cursor
-/// (wheel in: the focus eases onto the ground point under the cursor, which ends at the centre of the view;
-/// wheel out: the centre stays; <see cref="CameraSettings.ZoomToCursor"/> = KeepUnderCursor keeps the old
-/// behaviour, the point under the cursor stays under it) from an oblique close-up to a top-down strategic view.
+/// SupCom-style camera: looks at a ground focus point; the mouse wheel zooms smoothly. <see cref="CameraSettings.ZoomToCursor"/>:
+/// Bar (default) = BAR's spring camera: wheel in moves the camera along the ray through the cursor (the ground point
+/// stays under it), wheel out from the screen centre, the tilt is free (Ctrl + wheel, End resets) and does not follow
+/// the zoom; Recentre = wheel in eases the focus onto the point under the cursor (it ends at the centre), wheel out
+/// keeps the centre; KeepUnderCursor = the point stays under the cursor. In the last two the tilt follows the
+/// distance, from an oblique close-up to a top-down strategic view.
 /// Pan: arrow keys, screen edges, middle-mouse drag. Rotate: Alt + middle-mouse drag or PageUp/PageDown,
 /// Home resets the rotation.
 /// </summary>
@@ -31,6 +33,16 @@ public sealed class RtsCamera
     private Vector2 _anchorMouse;
     /// <summary>Ground point (x, z) the focus eases onto during a wheel-in recentre (null = none).</summary>
     private Vector2? _recentre;
+    /// <summary>(V11, Bar mode) Free tilt in radians (eased towards its target), used as <see cref="Pitch"/>.</summary>
+    public float Tilt = CameraZoomMath.DefaultTilt;
+    private float _targetTilt = CameraZoomMath.DefaultTilt;
+    /// <summary>(Bar mode) A zoom step is easing: the focus moves on the homothety about <see cref="_barAnchor"/>.</summary>
+    private bool _barActive;
+    private Vector3 _barAnchor, _barTargetFocus;
+    /// <summary>(V11) Following units (Input/CameraFollow sets <see cref="FollowPoint"/> every frame): the focus eases
+    /// onto it, the wheel zooms about the centre; any pan turns it off.</summary>
+    public bool Following;
+    public Vector2 FollowPoint;
 
     public RtsCamera(Terrain terrain)
     {
@@ -53,6 +65,9 @@ public sealed class RtsCamera
         get
         {
             if (PitchOverride is float po) return po;
+            // Automated screenshot runs (input off) keep the zoom-based pitch, so --camera views and the shot list
+            // look as before whatever the wheel mode.
+            if (CameraSettings.ZoomToCursor == ZoomToCursorMode.Bar && InputEnabled) return Tilt;
             float t = Math.Clamp((MathF.Log(Distance) - MathF.Log(10f)) / (MathF.Log(260f) - MathF.Log(10f)), 0f, 1f);
             return float.Lerp(0.70f, 1.40f, MathF.Pow(t, 1.3f));
         }
@@ -64,6 +79,7 @@ public sealed class RtsCamera
         Distance = TargetDistance = Math.Clamp(distance, MinDistance, MaxDistance);
         _zoomAnchor = null;
         _recentre = null;
+        _barActive = false;
         UpdateCamera();
     }
 
@@ -75,6 +91,7 @@ public sealed class RtsCamera
         Yaw = _targetYaw = yaw;
         _zoomAnchor = null;
         _recentre = null;
+        _barActive = false;
         UpdateCamera();
     }
 
@@ -96,6 +113,8 @@ public sealed class RtsCamera
         }
         var mouse = Raylib.GetMousePosition();
         bool alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);
+        bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
+        var focusBeforePan = Focus;
 
         // Rotation.
         if (Input.Hotkeys.Rotate.Down(0)) _targetYaw += 1.6f * dt;
@@ -134,7 +153,40 @@ public sealed class RtsCamera
             _recentre = null;
         }
 
+        // (V11) A pan ends a follow; otherwise the focus eases onto the followed units.
+        if (Focus != focusBeforePan) Following = false;
+        else if (Following)
+        {
+            float kf = 1f - MathF.Exp(-dt * 8f);
+            Focus.X += (FollowPoint.X - Focus.X) * kf;
+            Focus.Z += (FollowPoint.Y - Focus.Z) * kf;
+        }
+
         float wheel = mouseOverUi ? 0 : Raylib.GetMouseWheelMove();
+        if (CameraSettings.ZoomToCursor == ZoomToCursorMode.Bar)
+        {
+            // A pan during a zoom step carries the step along (the homothety moves with the view).
+            var panned = Focus - focusBeforePan;
+            if (_barActive && panned != Vector3.Zero) { _barAnchor += panned; _barTargetFocus += panned; }
+            // Free tilt (Ctrl + wheel, End resets): independent of the zoom in this mode.
+            if (ctrl && wheel != 0) { _targetTilt = CameraZoomMath.ClampTilt(_targetTilt + wheel * CameraZoomMath.TiltStep); wheel = 0; }
+            if (Input.Hotkeys.ResetTilt.Pressed()) _targetTilt = CameraZoomMath.DefaultTilt;
+            Tilt += (_targetTilt - Tilt) * (1f - MathF.Exp(-dt * 14f));
+            if (wheel != 0)
+            {
+                // BAR spring camera: wheel in along the ray through the cursor, wheel out from the screen centre.
+                var barAnchor = Focus;
+                if (wheel > 0 && !Following && pickGround(mouse) is Vector3 g) barAnchor = g;
+                float step = MathF.Pow(0.82f, wheel * CameraSettings.ZoomSpeed);
+                _barTargetFocus = CameraZoomMath.BarBegin(Focus, Distance, ref TargetDistance, barAnchor, step, MinDistance, MaxDistance);
+                _barAnchor = barAnchor;
+                _barActive = true;
+            }
+            if (_barActive) CameraZoomMath.BarEase(ref Focus, ref Distance, TargetDistance, _barTargetFocus, _barAnchor, dt, ref _barActive);
+            ClampFocus(dt);
+            UpdateCamera();
+            return;
+        }
         if (CameraSettings.ZoomToCursor == ZoomToCursorMode.Recentre)
         {
             // Zoom to cursor (owner, 2026-12-01): wheel in = the focus eases onto the ground point under the
@@ -142,7 +194,7 @@ public sealed class RtsCamera
             if (wheel != 0)
             {
                 TargetDistance = Math.Clamp(TargetDistance * MathF.Pow(0.82f, wheel * CameraSettings.ZoomSpeed), MinDistance, MaxDistance);
-                if (wheel > 0)
+                if (wheel > 0 && !Following)
                 {
                     if (_recentre == null || Vector2.Distance(mouse, _anchorMouse) > 3f)
                     {
@@ -167,7 +219,7 @@ public sealed class RtsCamera
             TargetDistance = Math.Clamp(TargetDistance * MathF.Pow(0.82f, wheel * CameraSettings.ZoomSpeed), MinDistance, MaxDistance);
             if (_zoomAnchor == null || Vector2.Distance(mouse, _anchorMouse) > 3f)
             {
-                _zoomAnchor = pickGround(mouse);
+                _zoomAnchor = Following ? null : pickGround(mouse);
                 _anchorMouse = mouse;
             }
         }
@@ -193,7 +245,7 @@ public sealed class RtsCamera
     }
 
     /// <summary>Cancels a wheel-in recentre (any pan does it).</summary>
-    public void CancelRecentre() => _recentre = null;
+    public void CancelRecentre() { _recentre = null; _barActive = false; }
 
     private void ClampFocus(float dt)
     {
@@ -220,6 +272,34 @@ public static class CameraZoomMath
 {
     /// <summary>Easing rate (1/s) shared by the distance and the recentring focus.</summary>
     public const float Rate = 11f;
+    /// <summary>(Bar mode) Easing rate (1/s) of a zoom step: 95 % of the step in 0.25 s.</summary>
+    public const float BarRate = 12f;
+    /// <summary>(Bar mode) Tilt limits: near ground level (5 degrees) to top-down (89), step per wheel notch (5),
+    /// default = the old zoom-based pitch at the start distance 80 (about 62 degrees).</summary>
+    public const float MinTilt = 5f * MathF.PI / 180f, MaxTilt = 89f * MathF.PI / 180f, TiltStep = 5f * MathF.PI / 180f, DefaultTilt = 1.09f;
+
+    public static float ClampTilt(float tilt) => Math.Clamp(tilt, MinTilt, MaxTilt);
+
+    /// <summary>(Bar mode) Starts a wheel step of factor <paramref name="step"/> (&lt;1 = in) on the target distance
+    /// (clamped to min / max) and returns the focus the step ends on: the homothety about <paramref name="anchor"/>
+    /// (the ground point under the cursor; the focus itself when zooming out) that takes the current distance to
+    /// the new target. The camera then moves along the ray through the anchor, so the anchor stays at its pixel.</summary>
+    public static Vector3 BarBegin(Vector3 focus, float distance, ref float targetDistance, Vector3 anchor, float step, float min, float max)
+    {
+        targetDistance = Math.Clamp(targetDistance * step, min, max);
+        return anchor + (focus - anchor) * (targetDistance / distance);
+    }
+
+    /// <summary>(Bar mode) One frame of a zoom step: eases the distance and puts the focus on the same homothety
+    /// (focus = anchor + (targetFocus - anchor) * distance / targetDistance), so every frame keeps the anchor at its
+    /// pixel; <paramref name="active"/> turns false on arrival.</summary>
+    public static void BarEase(ref Vector3 focus, ref float distance, float targetDistance, Vector3 targetFocus, Vector3 anchor, float dt, ref bool active)
+    {
+        distance += (targetDistance - distance) * (1f - MathF.Exp(-dt * BarRate));
+        if (MathF.Abs(targetDistance - distance) < 0.01f) distance = targetDistance;
+        focus = anchor + (targetFocus - anchor) * (distance / targetDistance);
+        if (distance == targetDistance) { focus = targetFocus; active = false; }
+    }
 
     /// <summary>One frame: eases the distance towards <paramref name="targetDistance"/> and, while a recentre target
     /// is set, the focus (x, z) towards it with the same easing, so both arrive together. The target is cleared once

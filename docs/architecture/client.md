@@ -36,13 +36,27 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   Partial files: `GameSession.cs` (fields, constructor, `Outcome`, `ScreenshotInfo`, `Dispose`), `GameSession.Scenes.cs`
   (`CreateSimulation` with the demo and the `--scene` setups), `GameSession.Input.cs` (`HandleEscapeForPause`, the
   cheat-tool keys F9 / F10), `GameSession.Frame.cs` (`Frame`: update and draw order of the in-game frame).
-- `RtsCamera` (`RtsCamera.cs`; strategic view at the far end, pitch from the distance) · `SnapshotInterpolator`.
-  Wheel zoom (V11, owner 2026-12-01), `CameraSettings.ZoomToCursor` (`ZoomToCursorMode`): Recentre (default) =
-  a wheel-in picks the ground point under the cursor (clamped to the map; kept while the mouse stays within 3 px,
-  so repeated steps converge on it) and the focus eases onto it with the distance's easing, the point ends at the
-  centre; wheel-out keeps the centre; any pan (keys, edge, middle drag) cancels the recentre. KeepUnderCursor = the
-  pre-V11 behaviour (the point under the cursor stays under it). The easing is the pure `CameraZoomMath.Step`
-  (rate 11/s, tested in `CameraZoomMathTests`).
+- `RtsCamera` (`RtsCamera.cs`) · `SnapshotInterpolator`. Wheel zoom (V11, owner 2026-12-01),
+  `CameraSettings.ZoomToCursor` (`ZoomToCursorMode`, append-only; Settings → Gameplay "Wheel zoom", saved as
+  `AppSettings.ZoomMode`):
+  - **Bar** (default; BAR's spring camera, Recoil SpringController.cpp): a wheel-in picks the ground point under the
+    cursor and moves the camera along the ray through it (a homothety about the point: focus and distance scale
+    together, so the point keeps its pixel), down to `MinDistance`; a wheel-out scales about the screen centre and
+    stops at `MaxDistance`. Each step eases in ~0.25 s (`CameraZoomMath.BarBegin` sets the target from the current
+    state, `BarEase` keeps every frame on the same homothety, so steps accumulate without jumps); a pan during a
+    step carries it along. The pitch is the free `Tilt` (Ctrl + wheel, 5° near ground level .. 89° top-down,
+    End = `Hotkeys.ResetTilt` back to 1.09 rad), not tied to the distance. Strategic far view: zoom out and tilt
+    to top-down (no automatic top-down in this mode, by the owner's "tilt does not change with the zoom").
+    Automated screenshot runs (`InputEnabled` false) keep the distance pitch, so `--camera` views and the shot list
+    do not change.
+  - **Recentre**: a wheel-in picks the ground point under the cursor (clamped to the map; kept while the mouse
+    stays within 3 px) and the focus eases onto it with the distance's easing (pure `CameraZoomMath.Step`, rate
+    11/s), the point ends at the centre; wheel-out keeps the centre; any pan cancels the recentre.
+  - **KeepUnderCursor**: pre-V11 (the point under the cursor stays under it).
+  In Recentre / KeepUnderCursor the pitch follows the distance (about 40° close, nearly top-down in the strategic
+  view). Tests: `CameraZoomMathTests`, `CameraBarZoomTests`. `GameSession.Camera.cs` (`CameraFrame`) runs, each
+  frame, the cinematic camera when on ([rendering.md](rendering.md) "Cinematic camera"), else `CameraFollow`
+  (Ctrl+F, [input-ui.md](input-ui.md)) and `RtsCamera.Update`.
 - (owner session 2026-11-17) `ModelStudio`: `--scene studio:ID [--studio-views yaw:pitch:dist[:fwd:up],...]
   [--studio-build ID]`, a photo studio for one unit model. `Setup` spawns the unit (any blueprint id, variants with
   '+') for army 0 on the flattest dry spot near the centre of a 256 plains map, away from deposits, props cleared,
