@@ -397,8 +397,8 @@ load; `docs/perf/README.md` = the loads, the CSV and the flag rule). It builds R
 copy of main in `<tmp>/rts-perf`), copies both builds into that folder (same filesystem: see step 4 below), runs the
 three standard loads `units2000`, `armies8`, `ai8` interleaved base / branch (ABBA, `--runs 3`), takes the median per
 stage (`stages avg/p50/p95 ms:` of the bench) plus KB / tick from one `BENCH_ALLOC=1` run, and prints a short table
-with the **flagged stages first**: a stage is flagged when it is more than 10 % slower **and** more than a small floor
-(0.02 ms) slower. Exit 0 = nothing flagged, 1 = flagged (explain or fix it; the budget is 10 %), 2 = could not
+with the **flagged stages first**: a stage is flagged when its median tick cost (p50) is more than 10 % slower **and**
+more than a small floor (0.02 ms) slower (the mean of a short load is too noisy; an old base without p50 = means). Exit 0 = nothing flagged, 1 = flagged (explain or fix it; the budget is 10 %), 2 = could not
 measure; the last line is `PERF: ...`. Without `--base` it compares with the median of the last 3 rows of
 `docs/perf/history.csv` (the orchestrator records a row per load after every merge: `perf.py --record --plot`).
 
