@@ -149,7 +149,7 @@ The owner sees: walking bots, turrets that aim up and recoil, two factions that 
 | A8 AI intent log and harness | M | S | Each AI army records why it acts; an overlay shows it; `aimatrix` prints the 10-line summary that judges A9-A13 | A1 |
 | V7 Lit effects, damage states | M | C | Explosions light the ground and units, smoke with volume, damaged units smoke and burn, trails | V1, V3 |
 | I3 In-world feedback | M | C | Order lines with glyphs, build ghosts, context cursors, selection brackets, health bars by zoom | I5 |
-| V11 Camera | S | C | Free tilt, follow a unit, a cinematic director for replays and observers | — |
+| V11 Camera | S | C | **First (owner 2026-12-01, "lo zoom rende il gioco inutilizzabile"): the wheel zoom recentres on the cursor** — zooming in on a point at the side of the screen moves the camera towards that point so it ends at the centre of the view (today `RtsCamera` keeps the point under the cursor, so the view stays on the same side); zooming out keeps the current centre; a client test on the focus after N wheel steps. Then free tilt, follow a unit, a cinematic director for replays and observers | — |
 
 Pairs: U1 ∥ V7, M7 ∥ I3, M8 ∥ V11, E8 ∥ A8 (after U1 is merged). Never together: U1 and E8 (`WeaponSystem`).
 The owner sees: bombing runs, explosions that light the battlefield, cursors and order lines as in SupCom.
@@ -431,3 +431,5 @@ decision** (WORKFLOW "Owner decisions"); the questions stay here as the record o
   exist**. So: E1 accepts 4096 in generator, map files and setup; new module E16 (81 km maps in the sim, wave 19);
   V14 widened from S to M (streamed terrain for 2048 and 4096, wave 18); the row "81 km maps as a promise" left
   section 12. 74 → 75 modules, about 97,000 → 100,000 lines.
+- 2026-12-01, the owner: the wheel zoom must recentre the camera on the point under the cursor (not keep that point
+  under the cursor); added as the first item of V11 (wave 16, client lane), to start first in wave 16.
