@@ -193,4 +193,14 @@ public enum CoverageEvent : ushort
     ContactIdentified,
     /// <summary>A prop changed or appeared out of a team's sight and the team keeps its last-seen state (Intel/PropFog).</summary>
     PropRemembered,
+
+    // ---- aircraft flight (E8) ----
+    /// <summary>A bomber flew on past its target after a run and turned back for the next one (MovementSystem.Air).</summary>
+    BomberRunTurn,
+    /// <summary>A fighter overshot its air target and broke away to turn for another pass (MovementSystem.Air).</summary>
+    FighterPass,
+    /// <summary>A gunship reached its standoff ring and circles its target (MovementSystem.Vtol StepGunship).</summary>
+    GunshipCircle,
+    /// <summary>A formation order grouped several aircraft into one air group at the slowest member's pace (MovementSystem.AssignGroup).</summary>
+    AirGroupFormed,
 }
