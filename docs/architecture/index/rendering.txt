@@ -41,6 +41,7 @@ src/Rts.Client/Rendering/MeshBuilder.cs: Mat, Station, Axis{X Y Z}, MeshBuilder 
 src/Rts.Client/Rendering/MeshLod.cs: LodMeshData, MeshLod -- Simplified mesh arrays (16-bit indices, the vertex layout of MeshBuilder).
 src/Rts.Client/Rendering/NukeFx.cs: NukeFx -- Strategic nuke detonation (sim EffectKind.Nuke, Size = outer damage radius S), SupCom-style, ~10 s of action scaled by S:
 src/Rts.Client/Rendering/OrderMarkers.cs: OrderMarkers -- (7b) Draws the order-editing overlays:
+src/Rts.Client/Rendering/OrderOverlay.cs: OrderOverlay -- (I3) The order queue overlay, drawn in screen space after the 3D scene (2D pass, under the strategic icons and the HUD):
 src/Rts.Client/Rendering/ParticleInstances.cs: ParticleInstance, ParticleInstances -- One particle quad for ParticleInstances:
 src/Rts.Client/Rendering/Particles.cs: PShape, PMode{Billboard Flat Streak}, PBlend{Additive Alpha Decal}, Particle, ParticleSystem -- Particle shapes understood by the particle fragment shader.
 src/Rts.Client/Rendering/PerfLog.cs: PerfLog -- --perf-log:

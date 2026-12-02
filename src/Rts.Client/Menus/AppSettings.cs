@@ -67,6 +67,8 @@ public sealed class AppSettings
     public bool MinimapTrees { get; set; }
     /// <summary>(10b-2) Range / intel rings of the selection (Rendering/SelectionRangeOverlay.cs; key I flips it per session).</summary>
     public bool RangeRings { get; set; } = true;
+    /// <summary>(I3) Health bars over every unit at close and mid zoom (UI/HealthBars.cs); off = damaged / selected only.</summary>
+    public bool AlwaysHealthBars { get; set; }
     /// <summary>(10b-1) Rebound keys, "v1;Id=Spec;..." (only non-default entries; Input/Hotkeys.Bindings.cs).</summary>
     public string KeyBindings { get; set; } = "";
     /// <summary>(V1) Frame pipeline preset, 0 Low (no post-fx, today's path) .. 3 Ultra (<see cref="Rendering.PostFxMath.Preset"/>).</summary>

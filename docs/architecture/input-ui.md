@@ -19,7 +19,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   Builders for these context orders (`ContextOrders.IsBuilder`) = mobile units or engineering stations with build power;
   capturers (`IsCapturer`, the context Capture and the E toggle in `UnitToggles`) = mobile builders only: a station
   never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D snapshot
-  position (`SelectionController.PickUnit` / `BoxSelect`, `GameApp.DrawSelection3D`), so no special case for height.
+  position (`SelectionController.PickUnit` / `BoxSelect`, `UI/SelectionBrackets`), so no special case for height.
   `UI/UnitIcons` (strategic icon colour + label): stations take the engineer colour; an Orbital unit is labelled "SAT".
 - `UI/Hud`: resources, selection summary, help. `UI/ResourceBar.cs` (drawn by `Hud`): the top mass / energy bar
   (stored/max, income, expense, net, flashing STALL below 100 % efficiency, hover tooltip; `RightEdge` = where the
@@ -132,6 +132,50 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 - CLI for screenshots: `--select "<what>@N"` waits until N units match (sandbox `--exec` spawns arrive later),
   `--select everything` = units + structures. These run in `UI/UiStartup.cs` (built from `ClientOptions`, `Update`
   once per frame before input): `--select`, `--ui-demo` (a small base via `DebugSpawnCommand`), `--ui-place`, `--mouse`.
+
+## In-world feedback: order lines, cursors, selection brackets, health bars (I3, client only)
+
+What units will do is drawn on the ground and the cursor says what a click does (SupCom 1). All of it reads the
+snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests`.
+- **Order queues** (`Rendering/OrderOverlay.cs`, 2D pass right after the scene composite, profiler lap "orders"): for
+  every selected unit its queue from `SimSnapshot.Orders` (`UnitView.OrderStart` / `OrderCount`) as terrain-following
+  polylines (`OrderOverlay.Subdivisions` / `StepFor` = points per leg by camera distance, projected in C# with one
+  view-projection matrix per frame, `OrderOverlay.ScreenProjector`), 2-3 px wide (`Ui.S`), one glyph per order from
+  `UI/OrderGlyphs.cs` (move chevron, attack cross, attack-move, patrol loop + the closing leg back to the first patrol
+  point, guard / assist, reclaim, repair, capture, load / unload, ferry, teleport, launch; colours and shapes there, the
+  set the command panel reuses), translucent footprints for queued builds of every selected engineer, and for selected
+  factories the rally line + flag (a factory's own Move orders). Shift held = also the queues of the local army's units
+  in view, dimmer. Cap per frame: the pure `OrderOverlay.Budget` (`MaxLegs` 1200, `MaxSegments` 5000, `MaxGlyphs` 600).
+  `Rendering/OrderMarkers.cs` keeps the waypoint-editor markers and the formation preview.
+- **Cursors** (`UI/Cursors.cs`): `Cursors.Choose(CursorInput)` (pure) maps the command mode
+  (`SelectionController.CommandMode`) and the hovered context order (`ContextOrders` → `SelectionController.HoverAction`)
+  to a `CursorKind` (move, attack, attack-move, patrol, guard, assist, reclaim, repair, capture, load, unload, teleport,
+  launch, ferry, invalid = red slashed ring off the map); `Cursors.Frame` hides the OS cursor and draws the procedural
+  sprite (an `OrderGlyphs` glyph by a pointer) as the last 2D draw. The OS cursor comes back over HUD panels and menus,
+  while placing a structure, with nothing selected and during free look (`RtsCamera`); `Cursors.Reset` at session end.
+  `UI/CursorHint.cs` keeps its badge for numbers (Reclaim +N mass).
+- **Selection brackets** (`UI/SelectionBrackets.cs`, 2D lap "brackets"): four corner brackets round each selected
+  mobile unit, sized from its screen radius (`SelectionBrackets.Size`, pure), army colour (`GameContext.ArmyColors`, so
+  `TeamPalette`) lightened, a dark under-stroke up to `ShadowUpTo` selected units, the control group digit
+  (`SelectionController.Group`, first group in keyboard order 1..9, 0: `BuildTags`) at the top-right corner (at most
+  `MaxTags` per frame). Brackets fade out with the icon crossfade (icons mark selection themselves). Structures keep a
+  green ground circle (`SelectionBrackets.Draw3D`, 3D pass).
+- **Health bars** (`UI/HealthBars.cs`, 2D lap "overlays2d", after the icons): a bar above the bracket box, width by unit
+  size within a band that follows the screen size (`HealthBars.Width`), height by `Ui.S`; green / amber / red
+  (`Ui.Good` / `Warn` / `Bad`); a blue build bar (`Ui.BuildBlue`) while under construction; the shield bar above it
+  from `SimSnapshot.Shields` (grey = recharging); veterancy pips (`Veterancy.Level`) at the right end; the fuel sliver
+  of selected aircraft below. Zoom rule (`ZoomOf`, `Show`, pure): close (camera ≤ `CloseDistance` 95) = damaged,
+  building and selected units; mid = selected only; icon zoom = no bars, a health tick under the icon of damaged units
+  (`IconRenderer.SizeOf`). Settings → Gameplay "Always show health bars" (`AppSettings.AlwaysHealthBars`, read per
+  frame) = every unit at close and mid zoom.
+- `UI/RectBatch.cs`: the brackets' and bars' rectangles go into one managed `QuadBatch` drawn with raylib's default
+  shader (one `DrawMesh` per pass instead of a `DrawRectangle` each).
+- Screenshot hooks (`Input/OrdersUiDemo.cs`, `ClientOptions.UiOrders` / `UiCursor`): `--ui-orders x,z` = 10 tanks with
+  4 queued orders, 3 engineers with 6 queued builds and a factory with a rally point, the other queues as if Shift were
+  held (`OrderOverlay.ForceShift`); `--ui-cursor KIND|all` = that cursor at the screen centre, or a labelled sheet of
+  every cursor. Screenshot runs hide no cursor otherwise.
+- Cost (Release, 1920×1080, 500 selected tanks): `props+sel3d` 1.10 → 0.07 ms (no 90-segment circle per unit),
+  bars 0.22 → 0.09 ms (`overlays2d`), brackets 0.29 ms, order lines 0.01 ms (no queue).
 
 ## Interface look: font, HUD layout, frames, faction skins (I5, client only: `UI/Ui.cs`, `UI/Ui.Frame.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`, `UI/UiSkin.cs`, `UI/TeamPalette.cs`, `UI/UiGallery.cs`)
 - `UI/Ui` is the immediate-mode toolkit every HUD panel and menu draws with: scale (`Ui.S` = `UiLayout.AutoScale`
