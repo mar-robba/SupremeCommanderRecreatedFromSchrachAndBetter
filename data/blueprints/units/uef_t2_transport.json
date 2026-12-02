@@ -13,8 +13,8 @@
   "Intel": { "VisionRadius": 32 },
   "Cargo": { "Layer": "Land", "Capacity": 12, "LoadRange": 3.5, "HoverHeight": 1.8 },
   "Weapons": [
-    { "Name": "Linked Railgun", "Range": 22, "Damage": 3, "RateOfFire": 3.333, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 90, "FiringTolerance": 0.1 },
-    { "Name": "Riot Gun", "Range": 20, "Damage": 12, "RateOfFire": 1, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 90, "FiringTolerance": 2, "ProjectilesPerShot": 2 }
+    { "Name": "Linked Railgun", "Range": 22, "Damage": 3, "RateOfFire": 3.333, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 90, "FiringTolerance": 0.1, "ProjectilesPerShot": 2 },
+    { "Name": "Riot Gun", "Range": 20, "Damage": 12, "RateOfFire": 1, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 90, "FiringTolerance": 2, "ProjectilesPerShot": 4 }
   ],
   "Visual": { "Shape": "transport2", "Size": [3.2, 1.3, 5.2], "Icon": "air_transport" },
   "BuiltBy": ["uef_t2_air_factory", "uef_t3_air_factory"]

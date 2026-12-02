@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t1_sub",
   "SupComId": "urs0203",
-  "Name": "Sliver Attack Submarine",
+  "Name": "Sliver",
   "Description": "T1 submarine: torpedoes against ships and subs. Submerged: only sonar can find it.",
   "Tech": 1,
   "Categories": [
@@ -10,39 +10,43 @@
     "AntiNaval",
     "Tech1"
   ],
-  "MaxHealth": 900,
+  "MaxHealth": 775,
   "Radius": 0.9,
   "Economy": {
-    "BuildCostMass": 280,
-    "BuildCostEnergy": 2300,
-    "BuildTime": 1000
+    "BuildCostMass": 360,
+    "BuildCostEnergy": 2880,
+    "BuildTime": 1440
   },
   "Movement": {
     "Layer": "Sub",
-    "MaxSpeed": 4.5,
-    "Acceleration": 2,
-    "TurnRate": 70
+    "MaxSpeed": 6,
+    "Acceleration": 6,
+    "TurnRate": 80
   },
   "Intel": {
-    "VisionRadius": 20,
-    "SonarRadius": 45
+    "VisionRadius": 32,
+    "SonarRadius": 60
   },
   "Weapons": [
     {
       "Name": "Nanite Torpedo",
       "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Structure Defense -AntiAir", "Tech2 Mobile Naval -AntiAir", "AntiNaval", "Mobile"],
       "DoT": {"Pulses": 5, "Interval": 0.2},
-      "Range": 30,
-      "Damage": 28,
+      "Range": 32,
+      "Damage": 10,
       "RateOfFire": 0.25,
       "MuzzleVelocity": 9,
       "TurretTurnRate": 720,
-      "FiringTolerance": 45,
+      "FiringTolerance": 2,
       "TargetLayers": [
         "Water",
         "Sub"
       ],
-      "ProjectileVisual": "torpedo"
+      "ProjectileVisual": "torpedo",
+      "Salvo": {
+        "Count": 3,
+        "Delay": 0.8
+      }
     }
   ],
   "Visual": {

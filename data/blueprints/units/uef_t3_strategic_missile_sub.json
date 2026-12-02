@@ -11,21 +11,21 @@
     "IndirectFire",
     "Tech3"
   ],
-  "MaxHealth": 6000,
+  "MaxHealth": 4000,
   "Radius": 1.6,
   "Economy": {
-    "BuildCostMass": 4500,
-    "BuildCostEnergy": 60000,
-    "BuildTime": 15000
+    "BuildCostMass": 9500,
+    "BuildCostEnergy": 152000,
+    "BuildTime": 20000
   },
   "Movement": {
     "Layer": "Sub",
-    "MaxSpeed": 3.0,
-    "Acceleration": 1.2,
-    "TurnRate": 35
+    "MaxSpeed": 3.3,
+    "Acceleration": 3.3,
+    "TurnRate": 50
   },
   "Intel": {
-    "VisionRadius": 30,
+    "VisionRadius": 16,
     "SonarRadius": 60
   },
   "Weapons": [
@@ -46,38 +46,18 @@
       "FiringTolerance": 180
     },
     {
-      "Name": "Cruise Missile Launcher",
+      "Name": "Long Range Cruise Missile",
       "TargetPriorities": ["Tech3 Structure", "Tech2 Structure", "Tech1 Structure", "Naval Mobile"],
       "FuelTime": 50,
       "DamageFalloff": 0,
-      "Range": 200,
-      "MinRange": 15,
-      "Damage": 400,
-      "DamageRadius": 2,
-      "RateOfFire": 0.08,
+      "Range": 256,
+      "MinRange": 20,
+      "Damage": 2000,
+      "DamageRadius": 3,
+      "RateOfFire": 0.1,
       "MuzzleVelocity": 18,
       "TurretTurnRate": 0,
-      "FiringTolerance": 180,
-      "TargetLayers": [
-        "Land",
-        "Water"
-      ],
-      "ProjectileVisual": "missile",
-      "FiresSubmerged": true
-    },
-    {
-      "Name": "Cruise Missile Launcher (aft)",
-      "TargetPriorities": ["Tech3 Structure", "Tech2 Structure", "Tech1 Structure", "Naval Mobile"],
-      "FuelTime": 50,
-      "DamageFalloff": 0,
-      "Range": 200,
-      "MinRange": 15,
-      "Damage": 400,
-      "DamageRadius": 2,
-      "RateOfFire": 0.08,
-      "MuzzleVelocity": 18,
-      "TurretTurnRate": 0,
-      "FiringTolerance": 180,
+      "FiringTolerance": 2,
       "TargetLayers": [
         "Land",
         "Water"

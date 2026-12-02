@@ -14,8 +14,8 @@
   "Cargo": { "Layer": "Land", "Capacity": 28, "LoadRange": 4, "HoverHeight": 2.0 },
   "Shield": { "Radius": 4.25, "HeightScale": 0.8, "MaxHealth": 3000, "RegenRate": 30, "RegenDelay": 1, "RechargeTime": 35 },
   "Weapons": [
-    { "Name": "Flayer SAM Launcher", "Range": 50, "Damage": 20, "RateOfFire": 3.333, "MuzzleVelocity": 30, "TargetLayers": ["Air"], "TurretTurnRate": 180, "FiringTolerance": 10, "RackReload": 0.2, "ProjectileVisual": "missile" },
-    { "Name": "Heavy Plasma Cannon", "Range": 25, "Damage": 15, "RateOfFire": 2, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 90, "FiringTolerance": 2 }
+    { "Name": "Flayer SAM Launcher", "Range": 50, "Damage": 20, "RateOfFire": 3.333, "MuzzleVelocity": 30, "TargetLayers": ["Air"], "TurretTurnRate": 180, "FiringTolerance": 10, "RackReload": 0.2, "ProjectileVisual": "missile", "ProjectilesPerShot": 4 },
+    { "Name": "Heavy Plasma Cannon", "Range": 25, "Damage": 15, "RateOfFire": 2, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 90, "FiringTolerance": 2, "ProjectilesPerShot": 2 }
   ],
   "Visual": { "Shape": "fa_continental", "Size": [4.2, 1.6, 6.8], "Icon": "air_transport" },
   "BuiltBy": ["uef_t3_air_factory"]

@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t3_battleship",
   "SupComId": "urs0302",
-  "Name": "Galaxy Battleship",
+  "Name": "Galaxy Class",
   "Description": "T3 battleship: long-range proton cannon batteries, nanite torpedoes, anti-air and anti-torpedo. Needs open water.",
   "Tech": 3,
   "Categories": [
@@ -10,74 +10,76 @@
     "DirectFire",
     "Tech3"
   ],
-  "MaxHealth": 33000,
+  "MaxHealth": 44500,
   "Radius": 3.0,
   "Economy": {
-    "BuildCostMass": 8500,
-    "BuildCostEnergy": 56000,
-    "BuildTime": 21000
+    "BuildCostMass": 8000,
+    "BuildCostEnergy": 54000,
+    "BuildTime": 25200
   },
   "Movement": {
     "Layer": "Water",
-    "MaxSpeed": 3.4,
-    "Acceleration": 1,
-    "TurnRate": 25
+    "MaxSpeed": 3.2,
+    "Acceleration": 3,
+    "TurnRate": 30
   },
   "Intel": {
     "VisionRadius": 50,
-    "RadarRadius": 150,
-    "SonarRadius": 60
+    "RadarRadius": 48,
+    "SonarRadius": 20
   },
   "Weapons": [
     {
-      "Name": "Proton Cannon Battery",
+      "Name": "Proton Cannon",
       "YawMin": -145,
       "YawMax": 145,
       "DamageFalloff": 0,
-      "Range": 100,
-      "MinRange": 8,
-      "Damage": 280,
-      "DamageRadius": 2.5,
-      "RateOfFire": 0.4,
-      "ProjectilesPerShot": 3,
+      "Range": 128,
+      "Damage": 900,
+      "DamageRadius": 2,
+      "RateOfFire": 0.25,
+      "ProjectilesPerShot": 2,
       "Spread": 3,
       "MuzzleVelocity": 40,
       "Ballistic": true,
-      "TurretTurnRate": 35,
+      "TurretTurnRate": 45,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "FiringTolerance": 2
     },
     {
-      "Name": "Nanodart Launcher",
+      "Name": "Electron Autocannon",
       "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
-      "Range": 35,
-      "Damage": 14,
-      "RateOfFire": 3,
+      "Range": 45,
+      "Damage": 6,
+      "RateOfFire": 1.25,
       "MuzzleVelocity": 60,
-      "TurretTurnRate": 240,
-      "FiringTolerance": 15,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 1,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectileVisual": "missile"
+      "ProjectileVisual": "laser",
+      "ProjectilesPerShot": 2
     },
     {
       "Name": "Nanite Torpedo",
       "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Mobile", "Structure Defense"],
       "DoT": {"Pulses": 5, "Interval": 0.1},
-      "Range": 40,
-      "Damage": 40,
-      "RateOfFire": 0.25,
+      "Range": 60,
+      "Damage": 10,
+      "RateOfFire": 0.1,
       "MuzzleVelocity": 10,
       "TurretTurnRate": 720,
-      "FiringTolerance": 60,
+      "FiringTolerance": 2,
       "TargetLayers": [
         "Water",
         "Sub"
       ],
-      "ProjectileVisual": "torpedo"
+      "ProjectileVisual": "torpedo",
+      "ProjectilesPerShot": 4
     },
     {
       "Name": "Anti-Torpedo Zapper",

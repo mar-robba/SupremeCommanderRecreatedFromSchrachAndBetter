@@ -1,7 +1,7 @@
 {
   "Id": "uef_t2_destroyer",
   "SupComId": "ues0201",
-  "Name": "Valiant Destroyer",
+  "Name": "Valiant Class",
   "Description": "T2 destroyer: twin gauss cannons, torpedoes, anti-torpedo flares. Hunts submarines.",
   "Tech": 2,
   "Categories": [
@@ -11,55 +11,61 @@
     "AntiNaval",
     "Tech2"
   ],
-  "MaxHealth": 7200,
+  "MaxHealth": 8000,
   "Radius": 1.5,
   "Economy": {
-    "BuildCostMass": 2000,
+    "BuildCostMass": 2250,
     "BuildCostEnergy": 15000,
-    "BuildTime": 6000
+    "BuildTime": 10000
   },
   "Movement": {
     "Layer": "Water",
-    "MaxSpeed": 4.3,
-    "Acceleration": 2,
-    "TurnRate": 45
+    "MaxSpeed": 5,
+    "Acceleration": 5,
+    "TurnRate": 50
   },
   "Intel": {
-    "VisionRadius": 36,
-    "RadarRadius": 90,
-    "SonarRadius": 70
+    "VisionRadius": 32,
+    "RadarRadius": 40,
+    "SonarRadius": 36
   },
   "Weapons": [
     {
       "Name": "Gauss Cannon",
       "YawMin": -140,
       "YawMax": 140,
-      "Range": 45,
-      "Damage": 100,
-      "RateOfFire": 0.6,
-      "ProjectilesPerShot": 2,
+      "Range": 60,
+      "Damage": 275,
+      "RateOfFire": 0.25,
+      "ProjectilesPerShot": 4,
       "MuzzleVelocity": 32,
       "Spread": 0.6,
-      "TurretTurnRate": 70,
+      "TurretTurnRate": 90,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "DamageRadius": 1,
+      "FiringTolerance": 2
     },
     {
       "Name": "Torpedo Launcher",
       "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Mobile", "Structure Defense"],
-      "Range": 38,
-      "Damage": 200,
-      "RateOfFire": 0.3,
+      "Range": 45,
+      "Damage": 60,
+      "RateOfFire": 0.25,
       "MuzzleVelocity": 10,
       "TurretTurnRate": 720,
-      "FiringTolerance": 60,
+      "FiringTolerance": 2,
       "TargetLayers": [
         "Water",
         "Sub"
       ],
-      "ProjectileVisual": "torpedo"
+      "ProjectileVisual": "torpedo",
+      "Salvo": {
+        "Count": 2,
+        "Delay": 0.8
+      }
     },
     {
       "Name": "Anti-Torpedo Flares",
@@ -71,6 +77,20 @@
         "Sub"
       ],
       "ProjectileVisual": "antitorpedo"
+    },
+    {
+      "Name": "Linked Railgun",
+      "MuzzleVelocity": 60,
+      "TargetLayers": [
+        "Air"
+      ],
+      "ProjectileVisual": "laser",
+      "Damage": 10,
+      "Range": 60,
+      "RateOfFire": 0.7,
+      "ProjectilesPerShot": 2,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 1
     }
   ],
   "Visual": {

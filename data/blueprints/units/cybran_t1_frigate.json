@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t1_frigate",
   "SupComId": "urs0103",
-  "Name": "Trident Frigate",
+  "Name": "Trident Class",
   "Description": "T1 frigate: proton cannon and nanodart anti-air, radar and sonar. Can't hit submarines.",
   "Tech": 1,
   "Categories": [
@@ -11,52 +11,54 @@
     "AntiAir",
     "Tech1"
   ],
-  "MaxHealth": 1700,
+  "MaxHealth": 1900,
   "Radius": 1.1,
   "Economy": {
-    "BuildCostMass": 240,
-    "BuildCostEnergy": 1600,
-    "BuildTime": 950
+    "BuildCostMass": 250,
+    "BuildCostEnergy": 2500,
+    "BuildTime": 1250
   },
   "Movement": {
     "Layer": "Water",
-    "MaxSpeed": 5.3,
-    "Acceleration": 2.5,
+    "MaxSpeed": 6,
+    "Acceleration": 6,
     "TurnRate": 60
   },
   "Intel": {
     "VisionRadius": 32,
-    "RadarRadius": 70,
-    "SonarRadius": 40
+    "RadarRadius": 80,
+    "SonarRadius": 16
   },
   "Weapons": [
     {
       "Name": "Proton Cannon",
       "YawMin": -160,
       "YawMax": 160,
-      "Range": 30,
-      "Damage": 70,
-      "RateOfFire": 0.5,
+      "Range": 26,
+      "Damage": 45,
+      "RateOfFire": 1.428,
       "MuzzleVelocity": 30,
       "TurretTurnRate": 90,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "DamageRadius": 1,
+      "FiringTolerance": 2
     },
     {
-      "Name": "Nanodart Launcher",
+      "Name": "Electron Autocannon",
       "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
-      "Range": 26,
-      "Damage": 8,
+      "Range": 48,
+      "Damage": 4,
       "RateOfFire": 2,
       "MuzzleVelocity": 50,
-      "TurretTurnRate": 240,
-      "FiringTolerance": 15,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 1,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectileVisual": "missile"
+      "ProjectileVisual": "laser"
     }
   ],
   "Visual": {

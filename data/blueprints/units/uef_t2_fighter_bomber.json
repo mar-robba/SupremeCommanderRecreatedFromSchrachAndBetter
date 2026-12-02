@@ -42,7 +42,8 @@
         "Air"
       ],
       "FiringTolerance": 1,
-      "TurretTurnRate": 360
+      "TurretTurnRate": 360,
+      "ProjectilesPerShot": 2
     },
     {
       "Name": "Bomb",

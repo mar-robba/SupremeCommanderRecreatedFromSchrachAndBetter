@@ -11,21 +11,21 @@
     "IndirectFire",
     "Tech3"
   ],
-  "MaxHealth": 5500,
+  "MaxHealth": 3500,
   "Radius": 1.6,
   "Economy": {
-    "BuildCostMass": 4300,
-    "BuildCostEnergy": 57000,
-    "BuildTime": 14400
+    "BuildCostMass": 10500,
+    "BuildCostEnergy": 152000,
+    "BuildTime": 20000
   },
   "Movement": {
     "Layer": "Sub",
     "MaxSpeed": 3.3,
-    "Acceleration": 1.2,
-    "TurnRate": 35
+    "Acceleration": 3.3,
+    "TurnRate": 50
   },
   "Intel": {
-    "VisionRadius": 30,
+    "VisionRadius": 16,
     "SonarRadius": 60
   },
   "Weapons": [
@@ -50,20 +50,37 @@
       "TargetPriorities": ["Tech3 Structure", "Tech2 Structure", "Tech1 Structure", "Naval Mobile"],
       "FuelTime": 50,
       "DamageFalloff": 0,
-      "Range": 200,
+      "Range": 256,
       "MinRange": 15,
-      "Damage": 750,
-      "DamageRadius": 2,
-      "RateOfFire": 0.08,
+      "Damage": 2000,
+      "DamageRadius": 4,
+      "RateOfFire": 0.1,
       "MuzzleVelocity": 18,
       "TurretTurnRate": 0,
-      "FiringTolerance": 180,
+      "FiringTolerance": 2,
       "TargetLayers": [
         "Land",
         "Water"
       ],
       "ProjectileVisual": "missile",
       "FiresSubmerged": true
+    },
+    {
+      "Name": "Nanite Torpedo",
+      "MuzzleVelocity": 10,
+      "TargetLayers": [
+        "Water",
+        "Sub"
+      ],
+      "ProjectileVisual": "torpedo",
+      "Damage": 45,
+      "DoT": {
+        "Pulses": 5,
+        "Interval": 0.1
+      },
+      "Range": 80,
+      "RateOfFire": 0.5,
+      "FiringTolerance": 2
     }
   ],
   "Silo": {

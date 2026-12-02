@@ -40,11 +40,12 @@
         "Air"
       ],
       "FiringTolerance": 0.1,
+      "TurretTurnRate": 360,
       "Salvo": {
         "Count": 3,
         "Delay": 0.1
       },
-      "TurretTurnRate": 360
+      "ProjectilesPerShot": 2
     }
   ],
   "Visual": {
