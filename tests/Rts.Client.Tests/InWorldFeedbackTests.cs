@@ -222,7 +222,8 @@ public class InWorldFeedbackTests
         Assert.Equal(37f, tankClose); // 1.6 ×
         Assert.True(HealthBars.Width(6f, 0f, 1f) > tank);       // bigger units, wider bars
         Assert.Equal(23f, HealthBars.Width(1.5f, 0f, 2f));      // UI scale
-        Assert.Equal(34f, HealthBars.Width(1.5f, 20f, 1f));     // within the band: 1.7 × screen radius
+        Assert.Equal(24f, HealthBars.Width(1.5f, 20f, 1f));     // within the band: 1.2 × screen radius
+        Assert.True(HealthBars.Width(1.5f, 20f, 1f) + 2 < 1.8f * 20f); // packed units (~1.8 radii apart): bars + borders keep a gap
         Assert.Equal(3f, HealthBars.Height(1f));
         Assert.Equal(2f, HealthBars.Height(0.5f));
         var s = new Vector2(400, 300);

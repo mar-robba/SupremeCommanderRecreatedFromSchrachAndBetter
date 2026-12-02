@@ -45,11 +45,12 @@ public static class HealthBars
 
     /// <summary>Bar width in pixels (pure): the unit's size class (world radius, scaled by the UI scale) sets a band
     /// of 0.5-1.6 × a base width; within it the bar follows the unit's screen size, so it stays readable at mid zoom
-    /// and does not dwarf the unit up close.</summary>
+    /// and does not dwarf the unit up close. 1.2 × the screen radius ≈ the unit's width: a packed blob spaces units
+    /// ~1.8 radii apart, so neighbouring bars keep a gap (1.7 × fused 500 tanks into solid stripes, I3 agent 3).</summary>
     public static float Width(float worldRadius, float screenRadius, float uiScale)
     {
         float b = Math.Clamp(14f + worldRadius * 6f, 18f, 60f) * uiScale;
-        return MathF.Round(Math.Clamp(screenRadius * 1.7f, b * 0.5f, b * 1.6f));
+        return MathF.Round(Math.Clamp(screenRadius * 1.2f, b * 0.5f, b * 1.6f));
     }
 
     /// <summary>Bar height in pixels (pure).</summary>
