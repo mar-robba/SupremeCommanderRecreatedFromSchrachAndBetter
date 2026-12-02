@@ -8,7 +8,9 @@ Reads data/blueprints/units/*.json (their SupComId), data/factions/*.json (roles
 docs/balance/reference-faf3810.csv. Prints one row per unit (ours / FAF and the drift in %) and the summary: per field
 the median absolute drift, the count within 2 % and over 50 %; per class the median drift of each field.
 --field F lists every unit for one field, largest drift first; --csv prints the long table (unit, field, ours, FAF, ratio,
-pct) instead. DPS: ours = sum of Damage x ProjectilesPerShot x RateOfFire (x DoT Pulses); FAF = the rough estimate of extract.py.
+pct) instead. DPS: ours = sum of Damage x ProjectilesPerShot x shots per trigger pull (Salvo Count or Beam pulses)
+(x DoT Pulses) / (1 / RateOfFire + RackReload), the sim's weapon cycle (combat.md "Weapon timing"); FAF = the rough
+estimate of extract.py.
 """
 import csv
 import json
@@ -33,6 +35,19 @@ def read_csv(path):
         return list(csv.DictReader(line for line in f if not line.startswith("#")))
 
 
+def weapon_dps(w):
+    """Our DPS of one weapon: damage per trigger pull (projectiles x salvo shots or beam pulses x DoT pulses) over the
+    cycle 1 / RateOfFire + RackReload (Combat/CombatCatalog: Reload, SalvoCount)."""
+    rof = w.get("RateOfFire", 1)
+    if rof <= 0:
+        return 0
+    beam = w.get("Beam")
+    shots = max(1, round(beam.get("Duration", 1) / beam.get("TickInterval", 0.1))) if beam else \
+        max(1, (w.get("Salvo") or {}).get("Count", 1))
+    return (w.get("Damage", 10) * w.get("ProjectilesPerShot", 1) * shots * (w.get("DoT") or {}).get("Pulses", 1)
+            / (1 / rof + w.get("RackReload", 0)))
+
+
 def ours_of(bp):
     eco, mov, intel = bp.get("Economy", {}), bp.get("Movement", {}), bp.get("Intel", {})
     weapons = [w for w in bp.get("Weapons", []) if w.get("Damage", 10) > 0]
@@ -41,8 +56,7 @@ def ours_of(bp):
         "mass": eco.get("BuildCostMass", 0), "energy": eco.get("BuildCostEnergy", 0),
         "build_time": eco.get("BuildTime", 1), "health": bp.get("MaxHealth", 100), "speed": mov.get("MaxSpeed", 0),
         "max_range": max((w.get("Range", 10) for w in weapons), default=0),
-        "dps": sum(w.get("Damage", 10) * w.get("ProjectilesPerShot", 1) * w.get("RateOfFire", 1)
-                   * (w.get("DoT") or {}).get("Pulses", 1) for w in weapons),
+        "dps": sum(weapon_dps(w) for w in weapons),
         "vision": intel.get("VisionRadius", 10), "radar": intel.get("RadarRadius", 0),
         "sonar": intel.get("SonarRadius", 0), "omni": intel.get("OmniRadius", 0),
         "shield_hp": shield.get("MaxHealth", 1000) if shield else 0,

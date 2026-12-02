@@ -10,22 +10,22 @@
     "Intel",
     "Tech2"
   ],
-  "MaxHealth": 300,
+  "MaxHealth": 350,
   "Radius": 0.7,
   "Economy": {
-    "BuildCostMass": 80,
-    "BuildCostEnergy": 800,
-    "BuildTime": 700,
-    "MaintenanceEnergy": 30
+    "BuildCostMass": 160,
+    "BuildCostEnergy": 1600,
+    "BuildTime": 800,
+    "MaintenanceEnergy": 40
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 2.8,
-    "Acceleration": 2.5,
-    "TurnRate": 100
+    "MaxSpeed": 4,
+    "Acceleration": 4,
+    "TurnRate": 120
   },
   "Intel": {
-    "VisionRadius": 22,
+    "VisionRadius": 16,
     "StealthFieldRadius": 20
   },
   "Visual": {

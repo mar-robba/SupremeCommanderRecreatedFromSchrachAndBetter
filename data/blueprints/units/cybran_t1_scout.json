@@ -11,36 +11,25 @@
     "Intel",
     "Tech1"
   ],
-  "MaxHealth": 36,
+  "MaxHealth": 15,
   "Radius": 0.4,
   "Economy": {
     "BuildCostMass": 8,
-    "BuildCostEnergy": 80,
-    "BuildTime": 40
+    "BuildCostEnergy": 60,
+    "BuildTime": 60
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 4.6,
-    "Acceleration": 5,
+    "MaxSpeed": 4.8,
+    "Acceleration": 4.8,
     "TurnRate": 180
   },
   "Intel": {
-    "VisionRadius": 40,
-    "RadarRadius": 40
+    "VisionRadius": 24,
+    "RadarRadius": 44
   },
   "Weapons": [
-    {
-      "Name": "Light Laser",
-      "Range": 10,
-      "Damage": 3,
-      "RateOfFire": 2,
-      "MuzzleVelocity": 45,
-      "TargetLayers": [
-        "Land",
-        "Water"
-      ],
-      "ProjectileVisual": "laser"
-    }
+
   ],
   "Visual": {
     "Shape": "cy_scout",

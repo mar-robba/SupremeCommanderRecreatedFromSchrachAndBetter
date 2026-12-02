@@ -10,21 +10,21 @@
     "DirectFire",
     "Tech2"
   ],
-  "MaxHealth": 1100,
+  "MaxHealth": 1800,
   "Radius": 0.7,
   "Economy": {
-    "BuildCostMass": 160,
-    "BuildCostEnergy": 800,
-    "BuildTime": 900
+    "BuildCostMass": 320,
+    "BuildCostEnergy": 1650,
+    "BuildTime": 1420
   },
   "Movement": {
     "Layer": "Hover",
-    "MaxSpeed": 3.4,
-    "Acceleration": 3,
-    "TurnRate": 110
+    "MaxSpeed": 3.7,
+    "Acceleration": 3.7,
+    "TurnRate": 90
   },
   "Intel": {
-    "VisionRadius": 22
+    "VisionRadius": 18
   },
   "Weapons": [
     {
@@ -32,15 +32,16 @@
       "YawMin": -10,
       "YawMax": 10,
       "HullAimed": true,
-      "Range": 20,
-      "Damage": 9,
-      "RateOfFire": 5,
+      "Range": 18,
+      "Damage": 13.5,
+      "RateOfFire": 3.333,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 180
+      "TurretTurnRate": 90,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {
