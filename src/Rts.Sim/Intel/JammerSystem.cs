@@ -79,7 +79,7 @@ public static class JammerSystem
                 }
                 f.Army = u.Army[i]; // follows a transfer of the jammer (Full Share)
                 var d = f.Target - f.Offset;
-                float step = WanderSpeed * SimWorld.Dt, len = d.Length();
+                float step = WanderSpeed * SimWorld.Dt, len = DMath.Length(d);
                 if (len <= step || w.Tick >= f.RetargetTick)
                 {
                     if (len <= step) f.Offset = f.Target;

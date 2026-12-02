@@ -62,7 +62,8 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
 ## Fog memory of props (M7, `Intel/PropFog.cs`)
 - `PropStore.ChangeLog` ([NoSave], emptied every tick) gets every `Spawn`, `Free`, `SetFlags` and `Touch(i)` (called
   before in-place writes: reclaim, tree fall / ignite / burn-out, wreck damage) with the state before it. The map setup
-  and the first tick are not logged (props existing at the start are known in explored cells).
+  and the first tick are not logged (props existing at the start are known in explored cells); a loaded game logs from
+  its first tick (`PropStore.AfterLoad` creates the log), so its memos match the game that went on.
 - `PropFog.Flush` (sequential, end of `Simulation.Step`, before any snapshot): per team that neither sees the prop's cell
   nor has it unexplored, the first change creates a `PropMemo` in `TeamIntel.PropMemos` (spawn = Hidden, change / free
   = the state before); a free of a Hidden memo drops it. `PropFog.DropSeen` (per team, parallel team pass) forgets

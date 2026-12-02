@@ -21,6 +21,7 @@ public static class BlueprintIndexFields
         ("Rts.Sim:Rts.Sim.World.UnitStore", "Bp"),
         ("Rts.Sim:Rts.Sim.World.ProjectileStore", "SourceBp"),
         ("Rts.Sim:Rts.Sim.World.PropStore", "BlueprintIndex"),
+        ("Rts.Sim:Rts.Sim.Snapshot.PropView", "Bp"), // (M7) a team's remembered prop (PropMemo.Last), -1 = generic
         ("Rts.Sim:Rts.Sim.World.UpgradeState", "TargetBp"),
         ("Rts.Sim:Rts.Sim.World.FactoryState", "Queue"), // List<int> of queued blueprints (the name heuristic misses it)
         ("Rts.Sim:Rts.Sim.Orders.Order", "BlueprintIndex"),

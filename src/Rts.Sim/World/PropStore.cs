@@ -19,7 +19,7 @@ public enum PropFlags : byte { None = 0, Fallen = 1, Burning = 2, Burnt = 4 }
 /// Spatial queries (<see cref="FindNearest"/>, <see cref="QueryRadius"/>) use a lazy [NoSave] grid whose results do not
 /// depend on when it was built (sorted by index / ties by lowest index), so they equal a linear scan.
 /// </summary>
-public sealed class PropStore : Persistence.ISaveMigrated
+public sealed class PropStore : Persistence.ISaveMigrated, Persistence.IAfterLoad
 {
     public readonly int Capacity;
     public readonly bool[] Alive;
@@ -60,8 +60,12 @@ public sealed class PropStore : Persistence.ISaveMigrated
 
     /// <summary>(M7) Spawns, changes and frees of this tick with the state before each (Intel/PropFog.cs); emptied by
     /// <c>PropFog.Flush</c> at the end of every tick (so never saved with content); null until the first flush, so the
-    /// map setup is not logged. Sequential writers only.</summary>
+    /// map setup is not logged; a loaded game logs from its first tick (<see cref="AfterLoad"/>: the memos of a loaded
+    /// game match the ones of the game that went on). Sequential writers only.</summary>
     [Persistence.NoSave] public List<Systems.PropChange>? ChangeLog;
+
+    /// <summary>A save is taken after the setup: log the changes of the first tick after the load too.</summary>
+    public void AfterLoad() => ChangeLog ??= new List<Systems.PropChange>();
 
     /// <summary>(M7) Call before changing a live prop's mass, energy, health or pose in place (fog memory).</summary>
     public void Touch(int i) => ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Changed, Pre = ViewOf(i) });
