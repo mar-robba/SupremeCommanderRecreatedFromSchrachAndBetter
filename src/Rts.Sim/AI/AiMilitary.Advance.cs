@@ -54,7 +54,7 @@ public sealed partial class AiMilitary
             else if (Cfg.AdvanceStep > 0) _tmp.Add(i);
         }
         if (_tmp.Count == 0 && _tmp2.Count == 0) return;
-        if (_b.Tracing) _b.Trace($"advance g{g.Id} n={g.Members.Count} front={_tmp.Count} rear={_tmp2.Count} dFront={dFront:F0} st={g.Strength:F0} enemy={enemy:F0}");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Military, AiDecision.Advance) with { Group = g.Id, N = g.Members.Count, N2 = _tmp.Count, N3 = _tmp2.Count, X = dFront, Own = g.Strength, Required = enemy, From = g.Centroid, To = g.Target });
         if (_tmp.Count > 0)
         {
             _b.Cmd.Order(_tmp, Order.MoveTo(goal));

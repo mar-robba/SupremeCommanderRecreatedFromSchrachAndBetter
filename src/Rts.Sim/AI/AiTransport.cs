@@ -64,7 +64,7 @@ public sealed partial class AiTransport
             if (_b.CanReachNear(MotionLayer.Land, 0.6f, _b.BasePos, es, 2f)) return;
         Island = true;
         _homeComp = LandComp(_b.BasePos, 8);
-        if (_b.Tracing) _b.Trace($"drop: island mode home comp {_homeComp}");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Transport, AiDecision.IslandMode) with { N = _homeComp });
     }
 
     private NavGraph? LandGraph => W.Paths.GraphFor(MotionLayer.Land, NavGrid.ClearanceFor(0.6f));
@@ -129,7 +129,7 @@ public sealed partial class AiTransport
             int bp = ChooseAir(f);
             if (bp < 0) continue;
             slot += _b.Economy.FactoryWeight(f);
-            if (_b.Tracing) _b.Trace($"drop: transport queued ({have + 1}/{want}, queue {q?.Count ?? 0})");
+            if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Transport, AiDecision.TransportQueued) with { N = have + 1, N2 = want, N3 = q?.Count ?? 0 });
             _b.Cmd.Enqueue(f, bp);
             V.Queued[bp]++;
             if (++have >= want) return;
@@ -147,7 +147,7 @@ public sealed partial class AiTransport
             || WantTransports() == 0) return false;
         if (!_b.Placement.FindSite(af, _b.BasePos, -_b.EnemyDir, 8f, isCommander ? Cfg.CommanderRadius : 40f, out var fs, 600)) return false;
         Build(unit, ubp, af, fs);
-        if (_b.Tracing) _b.Trace($"drop: air factory at ({fs.X:F0},{fs.Y:F0})");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Transport, AiDecision.DropAirFactory) with { To = fs });
         return true;
     }
 
@@ -263,7 +263,7 @@ public sealed partial class AiTransport
                 Cargo.RemoveAt(k);
                 released++;
             }
-            if (released > 0 && _b.Tracing) _b.Trace($"drop: base attacked, {released} units stay to defend");
+            if (released > 0 && _b.Recording) _b.Intent(AiBrain.Rec(AiManager.Transport, AiDecision.DropDefend) with { N = released });
         }
         if (W.Tick - _homeThreatTick < 300) return;
         int capacity = 0;
@@ -308,7 +308,7 @@ public sealed partial class AiTransport
         if (_tmp.Count > 0)
         {
             _b.Cmd.Order(_tmp, TransportOrders.Ferry(Beacon, Lz));
-            if (_b.Tracing) _b.Trace($"drop: {_tmp.Count} units to the beacon ({Cargo.Count} boarding, {Transports.Count} transports)");
+            if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Transport, AiDecision.DropBoard) with { N = _tmp.Count, N2 = Cargo.Count, N3 = Transports.Count });
         }
     }
 }

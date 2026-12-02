@@ -28,6 +28,9 @@ public static class AiSystem
     /// <summary>AI state of a world (null until an AI army has thought once). For tools/tests/debug UI.</summary>
     public static AiState? StateOf(SimWorld w) => _states.TryGetValue(w, out var s) ? s : null;
 
+    /// <summary>(A8) AI state of a world, created if needed (to set <see cref="AiState.IntentsOff"/> before the first think).</summary>
+    public static AiState StateFor(SimWorld w) => _states.GetValue(w, static ww => new AiState(ww));
+
     /// <summary>
     /// Lets every active AI army think and appends its commands to <paramref name="output"/> (cleared first).
     /// SEQUENTIAL. Call at the start of the tick, then apply output with CommandSystem.Run.
@@ -71,6 +74,9 @@ public sealed class AiState
     }
 
     public AiBrain Brain(int army) => _brains[army] ??= new AiBrain(this, army);
+
+    /// <summary>(A8) True = the brains keep no intent log (tests and timings compare on / off; default on). Not saved.</summary>
+    [NoSave] public bool IntentsOff;
 
     /// <summary>Brain of an army if it exists (it is created the first time the army thinks).</summary>
     public AiBrain? BrainOrNull(int army) => (uint)army < (uint)_brains.Length ? _brains[army] : null;

@@ -382,7 +382,7 @@ public sealed partial class AiMilitary
                 && army.Strength > threat * 0.5f && !FinishingEnemy(army))
             {
                 _recallTick = W.Tick;
-                StartAttack(army, _b.FindStandable(target, MotionLayer.Land), UnitHandle.None, $"recall threat={threat:F0}", countWave: false);
+                StartAttack(army, _b.FindStandable(target, MotionLayer.Land), UnitHandle.None, AiAttackReason.Recall, x: threat, countWave: false);
             }
         }
         if (_tmp.Count == 0 && _tmp3.Count == 0) return;
@@ -465,7 +465,7 @@ public sealed partial class AiMilitary
                 // Expansion under attack and the army can take it: sortie.
                 if (_expThreat > 0 && DMath.Distance(g.Centroid, _expThreatPos) < 90f && g.Strength > _expThreat * 1.3f)
                 {
-                    StartAttack(g, _expThreatPos, UnitHandle.None, "sortie", countWave: false);
+                    StartAttack(g, _expThreatPos, UnitHandle.None, AiAttackReason.Sortie, countWave: false);
                     break;
                 }
                 // Members that drifted away or idle far from the staging point walk (back) to it.
@@ -485,17 +485,18 @@ public sealed partial class AiMilitary
                 if (g.Regroup)
                 {
                     // Resume the attack once the bulk caught up (or after a short wait).
-                    if (gathered >= n * 3 / 4 || elapsed > 35f) StartAttack(g, g.Target, g.TargetUnit, $"regrouped {gathered}/{n}", countWave: false);
+                    if (gathered >= n * 3 / 4 || elapsed > 35f) StartAttack(g, g.Target, g.TargetUnit, AiAttackReason.Regrouped, gathered: gathered, count: n, countWave: false);
                     break;
                 }
                 bool ready = gathered >= n * 3 / 4 || (elapsed > 45f && gathered >= n / 2);
                 float required = RequiredStrength(g.Target);
+                _b.IntentObjective(g.Target, g.Strength, required); // (A8) the overlay's objective line
                 float timeout = LateGame ? Cfg.AssembleTimeout * 0.5f : Cfg.AssembleTimeout;
                 // Enough strength; or big/waited long and not hopeless (late game: go anyway once big).
                 bool strong = g.Strength >= required
                               || (n >= Cfg.MaxArmy && (LateGame || g.Strength >= required * 0.7f))
                               || (elapsed > timeout && g.Strength >= MinAttackStrength() * 0.75f && g.Strength >= required * 0.7f);
-                if (ready && strong && g.Target != default) StartAttack(g, g.Target, g.TargetUnit, $"req={required:F0} gathered={gathered}/{n} waited={elapsed:F0}s");
+                if (ready && strong && g.Target != default) StartAttack(g, g.Target, g.TargetUnit, AiAttackReason.Launch, required, gathered, n, elapsed);
                 break;
             }
             case AiGroupState.Attack:
@@ -520,7 +521,7 @@ public sealed partial class AiMilitary
         _b.Cmd.Order(g.Members, Order.AttackMoveTo(staging));
     }
 
-    private void StartAttack(AiGroup g, Vector2 target, UnitHandle th, string why, bool countWave = true)
+    private void StartAttack(AiGroup g, Vector2 target, UnitHandle th, AiAttackReason why, float x = 0, int gathered = 0, int count = 0, float waited = 0, bool countWave = true)
     {
         bool resume = g.Regroup;
         g.Regroup = false;
@@ -536,7 +537,8 @@ public sealed partial class AiMilitary
         if (!resume) g.InitialStrength = g.Strength;
         g.LastCentroid = g.Centroid;
         if (countWave) WavesLaunched++;
-        if (_b.Tracing) _b.Trace($"attack g{g.Id} {g.Kind} n={g.Members.Count} st={g.Strength:F0} from ({g.Centroid.X:F0},{g.Centroid.Y:F0}) -> ({target.X:F0},{target.Y:F0}) {why}");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(why is AiAttackReason.Recall or AiAttackReason.Sortie ? AiManager.Defense : AiManager.Military, AiDecision.Attack) with
+            { Group = g.Id, Kind = (byte)g.Kind, Reason = (byte)why, Unit = th.IsNone ? -1 : th.Index, N = g.Members.Count, Own = g.Strength, From = g.Centroid, To = target, X = x, Required = x, N2 = gathered, N3 = count, Y = waited });
         _b.Cmd.Order(g.Members, Order.AttackMoveTo(target));
     }
 
@@ -605,7 +607,7 @@ public sealed partial class AiMilitary
         float retreatFraction = LateGame ? Cfg.RetreatFraction * 0.4f : Cfg.RetreatFraction;
         if (retreatFraction > 0 && g.Strength < g.InitialStrength * retreatFraction && local > g.Strength * 1.2f)
         {
-            if (_b.Tracing) _b.Trace($"retreat g{g.Id} {g.Kind} n={n} st={g.Strength:F0}/{g.InitialStrength:F0} local={local:F0} at ({g.Centroid.X:F0},{g.Centroid.Y:F0})");
+            if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Military, AiDecision.Retreat) with { Group = g.Id, Kind = (byte)g.Kind, N = n, Own = g.Strength, Required = g.InitialStrength, X = local, From = g.Centroid });
             g.State = AiGroupState.Retreat;
             g.StateTick = W.Tick;
             _b.Cmd.Order(g.Members, Order.MoveTo(_b.Rally));
@@ -628,7 +630,7 @@ public sealed partial class AiMilitary
             }
             if (V.ThreatNowAt(front, 30f) <= 0)
             {
-                if (_b.Tracing) _b.Trace($"regroup g{g.Id} n={n} spread={g.Spread} at ({g.Anchor.X:F0},{g.Anchor.Y:F0})");
+                if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Military, AiDecision.Regroup) with { Group = g.Id, N = n, N2 = g.Spread, From = g.Anchor });
                 g.RegroupTick = W.Tick;
                 g.Regroup = true;
                 g.State = AiGroupState.Assemble;
@@ -664,7 +666,7 @@ public sealed partial class AiMilitary
             g.Reissues++;
             g.StuckThinks = 0;
             g.OrderTick = W.Tick;
-            if (_b.Tracing) _b.Trace($"reissue g{g.Id} stuck at ({g.Centroid.X:F0},{g.Centroid.Y:F0}) -> ({g.Target.X:F0},{g.Target.Y:F0})");
+            if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Military, AiDecision.Reissue) with { Group = g.Id, From = g.Centroid, To = g.Target });
             _b.Cmd.Order(g.Members, Order.AttackMoveTo(g.Target));
             return;
         }
@@ -684,7 +686,7 @@ public sealed partial class AiMilitary
             _b.Cmd.Order(g.Members, Order.MoveTo(_b.Rally));
             return;
         }
-        if (_b.Tracing) _b.Trace($"next g{g.Id} {(targetGone ? "gone" : "stuck")} at ({g.Centroid.X:F0},{g.Centroid.Y:F0}) -> ({tpos.X:F0},{tpos.Y:F0})");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Military, AiDecision.NextTarget) with { Group = g.Id, Reason = (byte)(targetGone ? 1 : 0), From = g.Centroid, To = tpos });
         float dist = DMath.Distance(g.Centroid, tpos);
         // Close by, or clearly stronger and not too far: go on. Otherwise stage again near the next objective (also in
         // the late game: a long march straight into the enemy base strings the army out and loses it).
@@ -730,7 +732,7 @@ public sealed partial class AiMilitary
         g.ProgressTick = W.Tick;
         float required = RequiredStrength(g.Target);
         if (g.Strength >= required * Cfg.StallMargin) return false;
-        if (_b.Tracing) _b.Trace($"fallback g{g.Id} n={g.Members.Count} d={d:F0} st={g.Strength:F0} req={required:F0}");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Military, AiDecision.Fallback) with { Group = g.Id, N = g.Members.Count, X = d, Own = g.Strength, Required = required, From = g.Centroid });
         g.State = AiGroupState.Assemble;
         g.StateTick = W.Tick;
         g.Regroup = false;
@@ -882,7 +884,7 @@ public sealed partial class AiMilitary
             }
             if (_tmp.Count < 3) continue;
             g.SnipeTick = W.Tick;
-            if (_b.Tracing) _b.Trace($"snipe g{g.Id} {_tmp.Count} units on commander of army {a} hp={hp:F2}");
+            if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Military, AiDecision.Snipe) with { Group = g.Id, N = _tmp.Count, N2 = a, X = hp, From = g.Centroid });
             _b.Cmd.Order(_tmp, Order.AttackUnit(h));
             _b.Cmd.Order(_tmp, Order.AttackMoveTo(g.Target), queue: true);
             return;
@@ -1163,7 +1165,7 @@ public sealed partial class AiMilitary
                 var g = NewGroup(AiGroupKind.Army, _tmp, AiGroupState.Assemble);
                 g.NextObjectiveTick = W.Tick;
                 g.Staging = default;
-                if (_b.Tracing) _b.Trace($"army g{g.Id} formed n={g.Members.Count} st={g.Strength:F0}");
+                if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Military, AiDecision.ArmyFormed) with { Group = g.Id, N = g.Members.Count, Own = g.Strength, From = g.Centroid });
                 _poolSinceTick = -1;
                 ManageArmy(); // pick an objective and start walking right away
                 return;
@@ -1225,7 +1227,7 @@ public sealed partial class AiMilitary
         if (_tmp2.Count < Cfg.RaidSize) return false;
         if (!ChooseRaidTarget(_b.Rally, st, out var tpos, out var th)) return false;
         var g = NewGroup(AiGroupKind.Raid, _tmp2, AiGroupState.Attack);
-        StartAttack(g, tpos, th, "raid");
+        StartAttack(g, tpos, th, AiAttackReason.Raid);
         foreach (int i in _tmp2) _tmp.Remove(i);
         return true;
     }
