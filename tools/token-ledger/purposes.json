@@ -170,6 +170,8 @@
     "Intenzioni dell'IA (A8)": "Avversario IA",
     "Fedeltà B: unità mobili (U4)": "Gameplay SupCom",
     "Raggi di costruzione e armi a raggio (V6)": "Esperienza client",
+    "Movimento delle folle (E5)": "Gameplay SupCom",
+    "Barra superiore e avatar (I1)": "Esperienza client",
     "Coordinamento wave 17": "Coordinamento"
   },
   "onde": {
@@ -253,6 +255,8 @@
     "Intenzioni dell'IA (A8)": "16",
     "Fedeltà B: unità mobili (U4)": "17",
     "Raggi di costruzione e armi a raggio (V6)": "17",
+    "Movimento delle folle (E5)": "17",
+    "Barra superiore e avatar (I1)": "17",
     "Coordinamento wave 17": "17",
     "Storico delle prestazioni (A5)": "15",
     "Coordinamento wave 15": "15"
