@@ -862,7 +862,7 @@ e ogni scopo.
 
 ** Una scena di scenario ferma la simulazione
 - Errore: (V6) la scena per il raggio del Monkeylord era uno scenario con ~--at~: la pausa sullo scatto ferma la simulazione, quindi nessun evento di raggio arriva allo screenshot e l'arma sembrava non sparare.
-- Soluzione: gli effetti che vivono di eventi (raggi, lampi) si controllano nella sandbox con ~--exec~. Lezione: uno scatto di scenario mostra lo stato, non gli effetti di un tick.
+- Soluzione: gli effetti che vivono di eventi (raggi, lampi) si controllano nella sandbox con ~--exec~. Lezione: uno scatto di scenario mostra lo stato, non gli effetti di un tick. Aperto per gli strumenti di scatto (A2, V13); V6 è stato unito con questo limite (~48e430e~, 2026-12-03).
 
 * 2026-12-01
 

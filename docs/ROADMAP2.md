@@ -162,7 +162,7 @@ The owner sees: bombing runs, explosions that light the battlefield, cursors and
 | E5 Crowd movement | M | S | 200 tanks stream through a gap in lanes; jams clear; a second choke gets used; `movebench` | E2, A7 |
 | M5 Smart targeting, veterancy, ACU | M | S | Target presets, no overkill by slow weapons, mass-based shared veterancy, auto-Overcharge | M4, U1 |
 | A6 Replay corpus, contact sheet | M | S | When the reference hash moves, a corpus says which behaviours changed; a cheap image check catches black scenes and missing models | A2 |
-| V6 Build and beam visuals | M | C | Build beams and nanite sprays, reclaim and capture visuals, beam weapons drawn muzzle to target | V1, V5 |
+| V6 Build and beam visuals ✅ 2026-12-03 (1eace09) | M | C | Build beams and nanite sprays, reclaim and capture visuals, beam weapons drawn muzzle to target | V1, V5 |
 | I1 Top bar and avatars | M | C | Game clock, players and score strip, control-group bar, commander and idle avatars, the stall panel | I5, M2 |
 | I10 Mixer and adaptive music | M | C | Distant battles sound distant, the announcer is always heard, layered music that follows the battle, ambience per biome | I9 |
 
