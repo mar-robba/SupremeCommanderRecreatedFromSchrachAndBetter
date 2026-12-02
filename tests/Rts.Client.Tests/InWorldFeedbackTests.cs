@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Client.Input;
 using Rts.Client.Rendering;
 using Rts.Client.UI;
 using Rts.Sim.Orders;
@@ -87,6 +88,61 @@ public class InWorldFeedbackTests
         {
             var g = OrderGlyphs.For(t);
             Assert.True(t == OrderType.None || g != OrderGlyph.None, $"{t} has no glyph");
+        }
+    }
+
+    private static CursorInput In(SelectionController.CommandMode mode, ContextKind hover, bool overUi = false, bool sel = true, bool onMap = true)
+        => new(true, overUi, false, sel, false, false, mode, hover, onMap);
+
+    [Theory]
+    [InlineData(ContextKind.Move, CursorKind.Move)]
+    [InlineData(ContextKind.Attack, CursorKind.Attack)]
+    [InlineData(ContextKind.Guard, CursorKind.Guard)]
+    [InlineData(ContextKind.Assist, CursorKind.Assist)]
+    [InlineData(ContextKind.Finish, CursorKind.Assist)]
+    [InlineData(ContextKind.Repair, CursorKind.Repair)]
+    [InlineData(ContextKind.Reclaim, CursorKind.Reclaim)]
+    [InlineData(ContextKind.Capture, CursorKind.Capture)]
+    [InlineData(ContextKind.Load, CursorKind.Load)]
+    [InlineData(ContextKind.Dock, CursorKind.Load)]
+    [InlineData(ContextKind.Unload, CursorKind.Unload)]
+    [InlineData(ContextKind.None, CursorKind.Os)]
+    public void NormalModeCursorFollowsTheContextOrder(ContextKind hover, CursorKind expected)
+        => Assert.Equal(expected, Cursors.Choose(In(SelectionController.CommandMode.Normal, hover)));
+
+    [Theory]
+    [InlineData(SelectionController.CommandMode.AttackMove, CursorKind.AttackMove)]
+    [InlineData(SelectionController.CommandMode.Patrol, CursorKind.Patrol)]
+    [InlineData(SelectionController.CommandMode.Move, CursorKind.Move)]
+    [InlineData(SelectionController.CommandMode.Guard, CursorKind.Guard)]
+    [InlineData(SelectionController.CommandMode.Launch, CursorKind.Launch)]
+    [InlineData(SelectionController.CommandMode.Teleport, CursorKind.Teleport)]
+    [InlineData(SelectionController.CommandMode.Unload, CursorKind.Unload)]
+    [InlineData(SelectionController.CommandMode.TransportTo, CursorKind.Load)]
+    [InlineData(SelectionController.CommandMode.Ferry, CursorKind.Ferry)]
+    [InlineData(SelectionController.CommandMode.Capture, CursorKind.Invalid)] // nothing capturable under the cursor
+    public void CommandModeSetsTheCursor(SelectionController.CommandMode mode, CursorKind expected)
+        => Assert.Equal(expected, Cursors.Choose(In(mode, ContextKind.None)));
+
+    [Fact]
+    public void OsCursorOverUiWithoutSelectionAndOffTheMapInvalid()
+    {
+        Assert.Equal(CursorKind.Os, Cursors.Choose(In(SelectionController.CommandMode.AttackMove, ContextKind.None, overUi: true)));
+        Assert.Equal(CursorKind.Os, Cursors.Choose(In(SelectionController.CommandMode.Normal, ContextKind.Move, sel: false)));
+        Assert.Equal(CursorKind.Invalid, Cursors.Choose(In(SelectionController.CommandMode.Patrol, ContextKind.None, onMap: false)));
+        Assert.Equal(CursorKind.Capture, Cursors.Choose(In(SelectionController.CommandMode.Capture, ContextKind.Capture)));
+        Assert.Equal(CursorKind.Os, Cursors.Choose(new CursorInput(false, false, false, true, false, false, SelectionController.CommandMode.Move, ContextKind.None, true)));
+        Assert.Equal(CursorKind.Os, Cursors.Choose(new CursorInput(true, false, false, true, false, true, SelectionController.CommandMode.Normal, ContextKind.Move, true)));
+    }
+
+    [Fact]
+    public void EveryCursorHasAGlyphAndParses()
+    {
+        foreach (var k in Enum.GetValues<CursorKind>())
+        {
+            if (k == CursorKind.Os) { Assert.Null(Cursors.Parse("os")); continue; }
+            Assert.NotEqual(OrderGlyph.None, Cursors.GlyphOf(k));
+            Assert.Equal(k, Cursors.Parse(k.ToString().ToLowerInvariant()));
         }
     }
 }

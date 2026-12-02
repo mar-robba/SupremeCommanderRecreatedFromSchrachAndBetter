@@ -115,6 +115,7 @@ public sealed partial class GameSession : IDisposable
         _hud = new Hud(Ctx, _selection);
         _hud.ApplyStartupOptions(opt);
         _ordersDemo = OrdersUiDemo.Create(Ctx, _selection, opt);
+        Cursors.Configure(opt.ScreenshotPath != null, opt.UiCursor); // (I3)
         _stratHud = new StrategicHud(Ctx, _selection);
         _props = new PropRenderer(Ctx, _fx.Particles);
         _shields = new ShieldRenderer(Ctx);

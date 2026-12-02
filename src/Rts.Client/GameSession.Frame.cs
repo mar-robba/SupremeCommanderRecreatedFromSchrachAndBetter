@@ -127,6 +127,7 @@ public sealed partial class GameSession
         _prof.Lap("strathud2d");
         if (_shot == null) _expAlert.Draw2D(cur, dt);
         _audio.DrawOverlay();
+        Cursors.Frame(ctx, _selection, overUi, interactive); // (I3) context cursor sprite, last 2D draw
         _prof.Lap("alerts");
         _perf.Draw(_unitR, _fx);
         _prof.End();
