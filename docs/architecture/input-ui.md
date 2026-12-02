@@ -177,6 +177,21 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
 - Cost (Release, 1920×1080, 500 selected tanks): `props+sel3d` 1.10 → 0.07 ms (no 90-segment circle per unit),
   bars 0.22 → 0.09 ms (`overlays2d`), brackets 0.29 ms, order lines 0.01 ms (no queue).
 
+## AI intent overlay (A8, client only: `UI/AiIntentOverlay.cs`, `UI/AiIntentOverlay.Layout.cs`)
+
+- F11 (`Hotkeys.AiIntent`, scope Game) or `--ai-intent` toggles `AiIntentOverlay` (held by `GameSession`, drawn after
+  the pings, under the HUD; not in shot-list frames). On, it sets `SimRunner.IntentArmy = AllArmies` (off = `Off`: no
+  view is built) and draws `SimSnapshot.AiIntents`: one card per AI army (title in the army colour of
+  `GameContext.ArmyColors`, i.e. `TeamPalette`; `Ui.Panel` frames, `Ui.Bar`s): plan (eco phase, main army state and
+  size, groups), objective with own / required strength and a ratio bar (`Ui.Good` at >= 1, else `Ui.Warn`), mass /
+  energy stored, latest factory and engineer choice with the runner-up, the last decisions with game time and manager;
+  on the map each objective ringed in the army colour with the ratio and a line from the army's centre. The sim decides
+  who gets the views (core.md, ai.md "Intent log": observers, replays, reveal-all, sandbox, cheats on); a playing army
+  under fog gets none and the overlay shows one hint line.
+- `AiIntentLayout.Compute` (pure, `AiIntentOverlayTests`): cards down the right edge under the top bar and the F8 line
+  to 70 % of the height, width min(430 px × S, 42 % of the screen); as many decision rows as the busiest army has
+  and fit (5 down to 0), then a second column, then cards left out. `AiIntentLines` builds the card texts.
+
 ## Interface look: font, HUD layout, frames, faction skins (I5, client only: `UI/Ui.cs`, `UI/Ui.Frame.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`, `UI/UiSkin.cs`, `UI/TeamPalette.cs`, `UI/UiGallery.cs`)
 - `UI/Ui` is the immediate-mode toolkit every HUD panel and menu draws with: scale (`Ui.S` = `UiLayout.AutoScale`
   (min(w/1280, h/720) clamped 0.75..2.5) × `Ui.UserScale` (settings "UI scale" 0.8..1.5); `Ui.P(px)` / `Ui.F(px)` =

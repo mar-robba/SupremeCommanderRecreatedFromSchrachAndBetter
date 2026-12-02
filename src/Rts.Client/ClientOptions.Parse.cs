@@ -31,7 +31,7 @@ public sealed partial class ClientOptions
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
                 or "--materials" or "--anim" or "--icons" or "--lights" or "--damage" or "--trails" or "--soft"
-                or "--bind" or "--keys-capture" or "--ui-gallery")) gameArg = true;
+                or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent")) gameArg = true;
             switch (a)
             {
                 case "--seed": o.Seed = int.Parse(Next()); break;
@@ -120,6 +120,7 @@ public sealed partial class ClientOptions
                 case "--minimap": UI.MinimapView.ApplySpec(new AppSettings(), Menus.GraphicsSettings.MinimapCli = Next()); break; // validated here, applied at startup
                 case "--hud": UI.UiLayout.ApplySpec(new AppSettings(), Menus.GraphicsSettings.HudCli = Next()); break; // (I5) same
                 case "--nofog": o.NoFog = true; break;
+                case "--ai-intent": o.AiIntent = true; break; // (A8)
                 case "--icons": Rendering.IconRenderer.Enabled = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (owner session 2026-12-01) strategic icons; in game F2
                 case "--sandbox": o.Sandbox = true; break;
                 case "--exec": o.Exec = Next(); o.Sandbox = true; break;

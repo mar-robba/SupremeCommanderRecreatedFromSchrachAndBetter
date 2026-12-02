@@ -58,6 +58,7 @@ public sealed partial class GameSession : IDisposable
     private readonly SelectionRangeOverlay _rangeRings = new(); // (10b-2) G20 range / intel rings
     private readonly GameAudio _audio;
     private readonly PerfOverlay _perf;
+    private readonly AiIntentOverlay _aiIntent; // (A8) F11 / --ai-intent
     /// <summary>(Owner session) <c>--scene studio:ID</c>: scripted camera and captures (ModelStudio.cs), else null.</summary>
     private readonly ModelStudio? _studio;
     /// <summary>(V13) Child of <c>--shotlist</c>: frozen tick and scripted cameras (ShotCapture.cs), else null.</summary>
@@ -111,6 +112,7 @@ public sealed partial class GameSession : IDisposable
         Ctx.Fog = _fog;
         _fx = new EffectsRenderer(Ctx, opt.FxTest);
         _perf = new PerfOverlay();
+        _aiIntent = new AiIntentOverlay(Ctx, opt.AiIntent);
         _selection = new SelectionController(Ctx);
         _hud = new Hud(Ctx, _selection);
         _hud.ApplyStartupOptions(opt);

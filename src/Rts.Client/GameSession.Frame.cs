@@ -33,6 +33,7 @@ public sealed partial class GameSession
         _interp.Update();
         _prof.Lap("interp");
         _fog.Update(_interp, keys: interactive && _sandbox?.TextFocused != true && NetKeys == null && !KeyboardCaptured);
+        _aiIntent.Update(interactive && _sandbox?.TextFocused != true && !KeyboardCaptured); // (A8)
         if (interactive && _sandbox?.TextFocused != true && !KeyboardCaptured && Hotkeys.StrategicIcons.Pressed())
             IconRenderer.Enabled = !IconRenderer.Enabled; // (owner session 2026-12-01) F2: strategic icons on / off
         _prof.Lap("fog");
@@ -107,6 +108,7 @@ public sealed partial class GameSession
         HealthBars.Draw(ctx, _selectedSet, cur, prev, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
         UpgradeOverlay.Draw(ctx, cur, prev, alpha);
         PingMarkers.Draw2D(ctx, cur); // (7b) map pings
+        if (_shot == null) _aiIntent.Draw2D(cur); // (A8) AI intent overlay
         _prof.Lap("overlays2d");
         if (interactive)
         {

@@ -26,6 +26,8 @@ src/Rts.Client/Input/TransportInput.cs: CargoSelection, TransportButtons{None Un
 src/Rts.Client/Input/UnitToggles.Overcharge.cs: UnitToggles -- ACU Overcharge toggle (OverchargeHotkey, orders panel button):
 src/Rts.Client/Input/UnitToggles.cs: UnitToggles -- Toggle orders for the selection:
 src/Rts.Client/Input/WaypointEditor.cs: WaypointEditor -- (7b) Waypoint editing (SupCom):
+src/Rts.Client/UI/AiIntentOverlay.Layout.cs: AiIntentLayout, AiIntentLines -- (A8) Where the intent overlay's cards go:
+src/Rts.Client/UI/AiIntentOverlay.cs: AiIntentOverlay -- (A8) The AI intent overlay (F11, --ai-intent):
 src/Rts.Client/UI/AlertLog.cs: AlertKind{UnderAttack CommanderUnderAttack AllyUnderAttack StructureLost ConstructionDone UpgradeDone UnitCapReached Ping}, AlertEntry, AlertLog -- (7b) Kinds of game notifications (client side).
 src/Rts.Client/UI/AlertMonitor.cs: AlertMonitor -- (7b) Notification pass:
 src/Rts.Client/UI/BuildMenu.cs: BuildMenu -- Engineer / commander construction menu:
