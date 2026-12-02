@@ -1,5 +1,6 @@
-# (M7) A UEF SCU with the Radar Jammer enhancement under an enemy radar (JammerActive: false blips), then an enemy
-# omni sensor sees through the jamming and identifies the contacts (ContactIdentified).
+# (M7) A UEF SCU with the Radar Jammer enhancement (army 2) under army 1's radar (JammerActive: false blips), then
+# army 1's omni sensor sees through the jamming and identifies the contacts (ContactIdentified). Army 1 is the local
+# army of the client scene: `--scenario radar_jammer --at 50` shows the false blips, `--at 90` the identified SCU.
 name: radar_jammer
 description: UEF SCU radar jammer under an enemy radar, then an omni sensor clears the false blips
 map: 256
@@ -9,13 +10,13 @@ factions: uef,uef
 camera: 135,128,70
 shot: 50
 
-at 0: spawn uef_t3_power_generator 1 army1 at 96,150
-at 0: spawn uef_t3_power_generator 1 army2 at 176,150
-at 0: spawn uef_scu+RadarJammer 1 army1 at 110,128
-at 0: spawn uef:radar_t1 1 army2 at 170,128
-at 60: spawn uef_t3_omni_sensor 1 army2 at 172,112
+at 0: spawn uef_t3_power_generator 1 army2 at 96,150
+at 0: spawn uef_t3_power_generator 1 army1 at 176,150
+at 0: spawn uef_scu+RadarJammer 1 army2 at 110,128
+at 0: spawn uef:radar_t1 1 army1 at 170,128
+at 60: spawn uef_t3_omni_sensor 1 army1 at 172,112
 
 expect by 40: coverage JammerActive
 expect by 120: coverage ContactIdentified
-expect alive army2 radar_t1
+expect alive army1 radar_t1
 expect invariants

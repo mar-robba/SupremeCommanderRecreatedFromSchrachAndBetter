@@ -184,7 +184,7 @@ public sealed class FogRenderer : IDisposable
         DrawBlipSprite(s, 30f + pulse * 6f, ColorUtil.WithAlpha(col, (byte)(70 + 50 * pulse)));
         UI.UnitIcons.DrawGlyph(s, 13f, bp, ColorUtil.WithAlpha(col, 235), new Color(8, 10, 14, 220));
         for (int k = 0; k < bp.Tech && k < 4; k++)
-            Raylib.DrawRectangleV(new Vector2(s.X - 1.5f + (k - (bp.Tech - 1) * 0.5f) * 5f, s.Y + 9f), new Vector2(3, 3), ColorUtil.WithAlpha(col, 235));
+            Raylib.DrawRectangleV(new Vector2(s.X - 1.5f + (k - (bp.Tech - 1) * 0.5f) * 5f, s.Y + 15f), new Vector2(3, 3), ColorUtil.WithAlpha(col, 235)); // under the glyph disc
     }
 
     // ------------------------------------------------------------------ minimap
