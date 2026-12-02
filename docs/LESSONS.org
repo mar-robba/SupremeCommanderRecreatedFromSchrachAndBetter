@@ -791,6 +791,24 @@ e ogni scopo.
   ora è uno shard da solo. Merge da 5:16 a 4:58 sotto carico simile. Lezione: un bilanciamento va fatto sui tempi
   misurati, e la misura (il trx) va tenuta dove il gate la rilegge.
 
+* 2026-12-02
+
+** Funzioni OpenGL caricate solo al primo uso
+- Errore: (V7) ~Lights~ caricava i suoi puntatori alle funzioni GL solo al primo upload delle luci: qualunque altro
+  uso di GL prima che esistesse una luce chiamava un puntatore nullo (un segfault, trovato con la copia della
+  profondità).
+- Soluzione: ~Lights.EnsureGl~ carica i puntatori prima di ogni uso (ramo V7, 88d0057). Lezione: un modulo che
+  carica funzioni native le prepara all'inizializzazione, non nel primo percorso che le usa, perché l'ordine delle
+  chiamate cambia appena un altro effetto ne ha bisogno.
+
+** La profondità della scena in un renderbuffer
+- Errore: (V7) la pipeline dei fotogrammi di V1 tiene la profondità della scena in renderbuffer, che uno shader non
+  può leggere: ogni effetto che legge la profondità (le particelle morbide) deve prima copiarla, e con l'MSAA la copia
+  costa circa 0,4 ms.
+- Soluzione: per ora le particelle morbide sono solo su High+ (~PostFx.CopyDepth~, 88d0057). Aperta: una texture di
+  profondità come target in PostFx. Lezione: un framebuffer condiviso da molti effetti va progettato pensando anche a
+  chi lo leggerà dopo, non solo a chi ci disegna.
+
 * 2026-12-01
 
 ** Un moltiplicatore per tipo di bersaglio scritto in ogni arma

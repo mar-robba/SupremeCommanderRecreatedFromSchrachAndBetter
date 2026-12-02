@@ -164,6 +164,7 @@
     "Schema dei blueprint v2 (U1)": "Gameplay SupCom",
     "Camera (V11)": "Esperienza client",
     "Effetti illuminati (V7)": "Esperienza client",
+    "Feedback nel mondo (I3)": "Esperienza client",
     "Completamento dell'intel (M7)": "Gameplay SupCom"
   },
   "onde": {
@@ -241,6 +242,7 @@
     "Schema dei blueprint v2 (U1)": "16",
     "Camera (V11)": "16",
     "Effetti illuminati (V7)": "16",
+    "Feedback nel mondo (I3)": "16",
     "Completamento dell'intel (M7)": "16",
     "Storico delle prestazioni (A5)": "15",
     "Coordinamento wave 15": "15"
@@ -321,6 +323,7 @@
     "Sessione straordinaria del proprietario: modello Fatboy da STL": 132,
     "Regole della lobby (M8)": 836,
     "Schema dei blueprint v2 (U1)": 731,
-    "Camera (V11)": 717
+    "Camera (V11)": 717,
+    "Effetti illuminati (V7)": 1194
   }
 }
