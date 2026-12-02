@@ -21,7 +21,7 @@
   "Movement": {
     "Layer": "Sub",
     "MaxSpeed": 3.3,
-    "Acceleration": 3.3,
+    "Acceleration": 1.2,
     "TurnRate": 50
   },
   "Intel": {

@@ -20,7 +20,7 @@
   "Movement": {
     "Layer": "Water",
     "MaxSpeed": 2.75,
-    "Acceleration": 2.75,
+    "Acceleration": 1,
     "TurnRate": 27.5
   },
   "Intel": {
