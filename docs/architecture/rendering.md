@@ -147,10 +147,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   the job, flying back when it ends; resting on the pads otherwise; idempotent `Update` per snapshot + alpha, owned
   by `EffectsRenderer.Drones`, handed to `UnitRenderer.Drones` by `GameSession`); `UnitRenderer.Drones.cs` draws the
   drone meshes (x1.4, team colour, pitched while flying). Beam colours: build / assist / upgrade = Hive red or Kennel
-  gold, repair green, reclaim violet. Instant beam weapons (`ProjectileVisual "beam"`, the satellite's): no
-  projectile; `EffectsRenderer.NoteBeamShot` pairs the MuzzleFlash of an (army, blueprint, weapon) with its Impact /
-  Explosion (ShieldHit: same blueprint and weapon, it carries the shield's army) and draws a white-core cyan beam for
-  0.35 s.
+  gold, repair green, reclaim violet. Weapon beams (the satellite's included) come from the sim's
+  `EffectKind.Beam` event and are drawn by `EffectsRenderer.Beam.cs` (section "Build, reclaim and beam visuals");
+  `DrawShotBeam` here is their look with that switch off.
 
 ## Fatboy model and its effects (owner sessions 2026-11-17 and 2026-12-01, outside the plan; client only)
 - `Rendering/UnitModels.Fatboy.cs` (`Fatboy`, one `case` line in `UnitModels.Build`): since 2026-12-01 the UEF Fatboy
