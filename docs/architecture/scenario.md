@@ -74,7 +74,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   before the spawn job placed the units is "never existed", not a pass (A7).
 
 ## Library (`data/scenarios/`)
-24 files, all green headless and as `ScenarioTests` cases (`scenario all` about 8 s on 16 threads): tank_skirmish,
+27 files, all green headless and as `ScenarioTests` cases (`scenario all` about 8 s on 16 threads): tank_skirmish,
 player_orders (formation, fire state, pings, queued moves, self-destruct), give_to_ally (give units / resources), island_drop (transport drop on an
 island), acu_snipe (bombers kill the ACU: assassination victory), overcharge_wave, teleport_assassination,
 nuke_vs_antinuke, carrier_dock (launch and dock), missile_sub, wall_siege (artillery vs walls), emp_stun,
@@ -83,9 +83,11 @@ stealth_radar, capture, reclaim_forest (engineer patrol), victory_supremacy, vic
 a Guard order that finishes when the guarded unit is gone),
 pgen_chain (M3: death weapons in a chain), weapon_rules (M4: a hull-aimed gun turns its hull to a target behind it,
 DamageFriendly = false artillery splash spares own engineers), eco_priority (M2: a High shield keeps its power in an
-energy stall while Normal factories slow and Low ones stop; the fabricator policy pauses and resumes a fabricator), full_share / restrictions / no_rush (M8 lobby rules: a dead commander's units go to the ally; no air built by any path; a tank held in its no-rush zone). Victory modes: one
+energy stall while Normal factories slow and Low ones stop; the fabricator policy pauses and resumes a fabricator), full_share / restrictions / no_rush (M8 lobby rules: a dead commander's units go to the ally; no air built by any path; a tank held in its no-rush zone). armor_overcharge (U1: Overcharge vs a structure's armour),
+radar_jammer (M7), bomber_run (E8: a bomber's separate runs on a power generator, a gunship circling one at its
+standoff ring, interceptor passes, an air group). Victory modes: one
 file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
-fires 43 of the 54 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
+fires 49 of the 60 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
 FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, Crush, FiredBeam, NovaxShot,
 StationDroneWork (`scenario all` prints the current list). A new file: `scenario NAME --notes` for start positions and
 prop spots, `faction:role` names, a `camera` / `shot` for its client scene.

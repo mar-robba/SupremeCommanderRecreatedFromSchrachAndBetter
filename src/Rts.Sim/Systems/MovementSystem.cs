@@ -47,16 +47,32 @@ public static partial class MovementSystem
     /// <summary>
     /// Called by CommandSystem when a (non-queued) order is issued to a set of units: formation orders given to
     /// several surface units form a group that keeps a common pace. Other orders clear the group. SEQUENTIAL.
+    /// (E8) The aircraft of a formation order (not VTOL transports) form their own air group (allocated after the
+    /// surface group, so surface-only orders get the same ids as before) and fly at its pace (MovementSystem.Air.cs).
     /// </summary>
     public static void AssignGroup(SimWorld w, List<int> units, bool formation)
     {
-        int members = 0;
-        foreach (int i in units) if (Groupable(w.BpOf(i))) members++;
+        int members = 0, air = 0;
+        foreach (int i in units)
+        {
+            var bp = w.BpOf(i);
+            if (Groupable(bp)) members++;
+            else if (AirGroupable(bp)) air++;
+        }
         int gid = formation && members > 1 ? w.Paths.NewGroupId() : 0;
-        foreach (int i in units) w.Units.Move[i].GroupId = Groupable(w.BpOf(i)) ? gid : 0;
+        int airGid = formation && air > 1 ? w.Paths.NewGroupId() : 0;
+        if (airGid != 0) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.AirGroupFormed);
+        foreach (int i in units)
+        {
+            var bp = w.BpOf(i);
+            w.Units.Move[i].GroupId = Groupable(bp) ? gid : AirGroupable(bp) ? airGid : 0;
+        }
     }
 
     private static bool Groupable(UnitBlueprint bp) => bp.IsMobile && bp.Movement.Layer is not (MotionLayer.Air or MotionLayer.None or MotionLayer.Orbital);
+
+    /// <summary>(E8) An aircraft that joins an air group: mobile, Air layer, not a VTOL transport.</summary>
+    private static bool AirGroupable(UnitBlueprint bp) => bp.IsMobile && bp.Movement.Layer == MotionLayer.Air && !bp.IsVtol;
 
     /// <summary>True when the last movement step arrived at this goal (also when the goal was unreachable and the
     /// unit stopped at the nearest reachable point). OrderSystem uses it to complete orders.</summary>
@@ -65,15 +81,6 @@ public static partial class MovementSystem
     /// <summary>Orbital layer (satellites): <c>Movement.Altitude</c> is an absolute height, not a height above the
     /// ground; over terrain higher than that the satellite keeps this clearance. Climb / descent in units per second.</summary>
     public const float OrbitalMinClearance = 15f, OrbitalClimbRate = 6f;
-
-    /// <summary>Idle orbit radius of an air unit (comfortably above its minimum turning radius).</summary>
-    public static float OrbitRadius(MovementBlueprint mb)
-    {
-        float omega = MathF.Max(0.1f, mb.TurnRate * DMath.Deg2Rad);
-        return MathF.Max(3f, 1.25f * (mb.MaxSpeed * AirOrbitSpeedFactor) / omega);
-    }
-
-    private const float AirOrbitSpeedFactor = 0.8f;
 
     public static void Run(SimWorld w)
     {
@@ -309,70 +316,6 @@ public static partial class MovementSystem
             MotionLayer.Sub => Naval.NavalMotion.SubElevation(w, i, u.Elevation[i]),
             _ => w.Terrain.GetSurfaceHeight(newPos),
         };
-    }
-
-    private static void StepAir(SimWorld w, int i, UnitBlueprint bp, float dt)
-    {
-        if (bp.IsVtol) { StepVtol(w, i, bp, dt); return; } // transports hover/land (MovementSystem.Vtol.cs)
-        if (bp.Movement.Layer == MotionLayer.Orbital) { StepOrbital(w, i, bp, dt); return; } // satellites hover (MovementSystem.Orbital.cs)
-        var u = w.Units;
-        ref var mv = ref u.Move[i];
-        var mb = bp.Movement;
-        var pos = u.Pos[i];
-        float heading = u.Heading[i];
-        mv.Arrived = false;
-        float orbitR = OrbitRadius(mb);
-        Vector2 target = pos + DMath.Dir(heading);
-        float desiredSpeed = mb.MaxSpeed * AirOrbitSpeedFactor;
-
-        if (mv.HasGoal)
-        {
-            mv.OrbitCenter = mv.Goal;
-            float arrive = MathF.Max(mv.ArriveRadius, 0.35f * orbitR);
-            if (DMath.DistanceSquared(pos, mv.Goal) <= arrive * arrive)
-            {
-                Arrive(ref mv);
-            }
-            else
-            {
-                target = mv.Goal;
-                desiredSpeed = mb.MaxSpeed;
-            }
-        }
-        if (!mv.HasGoal)
-        {
-            // Orbit: steer at a point on the circle a bit ahead of our angular position.
-            var rel = pos - mv.OrbitCenter;
-            float d = DMath.Length(rel);
-            if (d > orbitR * 3f) target = mv.OrbitCenter;
-            else
-            {
-                float ang = d > 1e-3f ? DMath.HeadingOf(rel) : heading;
-                target = mv.OrbitCenter + DMath.Dir(ang + mv.OrbitDir * 0.8f) * orbitR;
-            }
-        }
-
-        var to = target - pos;
-        float desiredHeading = DMath.LengthSquared(to) > 1e-6f ? DMath.HeadingOf(to) : heading;
-        heading = DMath.RotateTowards(heading, desiredHeading, mb.TurnRate * DMath.Deg2Rad * dt);
-
-        desiredSpeed *= Transport.TransportSystem.AirSpeedFactor(w, i, bp); // out of fuel = slow
-        float speed = mv.Speed;
-        float dv = mb.Acceleration * dt;
-        speed = speed < desiredSpeed ? MathF.Min(desiredSpeed, speed + dv) : MathF.Max(desiredSpeed, speed - dv);
-        mv.Speed = speed;
-
-        var vel = DMath.Dir(heading) * speed + Separation(w, i, bp, pos, true) * MathF.Max(1f, mb.MaxSpeed * 0.25f);
-        var newPos = w.Terrain.Clamp(pos + vel * dt);
-        mv.Velocity = (newPos - pos) / dt;
-        mv.StuckTime = 0;
-        u.ScratchPos[i] = newPos;
-        u.Heading[i] = heading;
-        u.Flags[i] |= UnitFlags.Moving;
-
-        float targetAlt = w.Terrain.GetSurfaceHeight(newPos) + mb.Altitude;
-        float climb = MathF.Max(4f, mb.Altitude * 0.5f) * dt;
-        u.Elevation[i] += Math.Clamp(targetAlt - u.Elevation[i], -climb, climb);
     }
 
     /// <summary>True if a unit of this layer may stand at p (terrain + structures). Thread-safe.</summary>

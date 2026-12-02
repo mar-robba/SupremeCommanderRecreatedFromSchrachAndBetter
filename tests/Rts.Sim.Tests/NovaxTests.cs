@@ -163,7 +163,9 @@ public class NovaxTests
             Spawn(sim, Role(FactionRoles.MobileAaT2), 1, 128, 123),
             Spawn(sim, Role(FactionRoles.AaT1), 1, 133, 128),
             Spawn(sim, Role(FactionRoles.AaT3), 1, 128, 134),
-            Spawn(sim, Role(FactionRoles.InterceptorT1), 1, 120, 120),
+            // (E8) Far from the scout: a fighter pass flies within 2.5 of its target, where the friendly T3 SAM's
+            // splash (DamageRadius 1.5, DamageFriendly) deals 3 x 108 in one tick, more than the per-tick health reset.
+            Spawn(sim, Role(FactionRoles.InterceptorT1), 1, 100, 100),
         ];
         float max = Db[SatBp].MaxHealth;
         bool scoutHit = false;
@@ -173,7 +175,7 @@ public class NovaxTests
             Run(sim, 1, t == 60 ? [new IssueOrderCommand(1, aa, Order.AttackUnit(sat), false)] : []);
             foreach (var h in aa)
             {
-                Assert.True(u.IsActive(h));
+                Assert.True(u.IsActive(h), $"tick {t}: {w.BpOf(h.Index).Id} died at {u.Pos[h.Index]} el {u.Elevation[h.Index]:F1} (sat el {u.Elevation[sat.Index]:F1})");
                 u.Health[h.Index] = Veterancy.MaxHealth(w, h.Index); // the satellite shoots back: keep them alive
                 for (int wi = 0; wi < UnitStore.MaxWeapons; wi++)
                     Assert.False(CybranTestWorld.Target(sim, h, wi) == sat, $"tick {t}: {w.BpOf(h.Index).Id} targets the satellite");

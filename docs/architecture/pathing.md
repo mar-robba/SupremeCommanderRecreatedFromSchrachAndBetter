@@ -129,13 +129,53 @@ every unit reads its neighbours' positions (and last tick's velocity / moving sn
 - **Formation pace**: a non-queued formation order to several surface units forms a group (CommandSystem calls
   `MovementSystem`); every member moves at remaining / T, T = the time the slowest member needs, so the group arrives
   together at the slowest member's speed. Other orders clear the group.
-- **Air** units never stop: they fly to the goal, then orbit it (radius from speed and turn rate); altitude eases
-  towards the blueprint flight altitude; no terrain collision.
+- **Air** units never stop and do not path: section "Aircraft flight".
 - **Channels** (`NavalMotion.HullVisitor.HeadOn`): a moving hull ahead, coming the other way (headings dot < -0.5)
   on a colliding line, makes the ship steer to its own right (both do: they pass port to port) and the higher unit
   index also brakes, so in a one-lane channel it queues. Query radius + 6 cells. Closest centers 1.53-3.91 in
   `NavalChannelTests`, no deadlock.
 - An arrival (also at the nearest reachable point of an unreachable goal) is what OrderSystem uses to complete orders.
+
+## Aircraft flight (`Systems/MovementSystem.Air.cs`, `Systems/MovementSystem.Vtol.cs`, `Data/UnitBlueprint.Air.cs`)
+
+Fixed-wing aircraft move in `MovementSystem.StepAir` (PARALLEL like the other steps, writes only its own unit; a
+target's position is its committed `Pos`, its velocity the separation snapshot `PathService.Sep`, never its live
+`MoveState`). `StepAir` hands VTOL transports to `StepVtol`, satellites to `StepOrbital`, gunships to `StepGunship`.
+- **Roles** (E8): `UnitBlueprint.FlightRole` = the JSON field `AirRole` (enum `AirRole`) when set, else derived
+  (`Auto`, the default): not an Air-layer unit = None; a VTOL carrier or the Transport category = Transport; the
+  Gunship category = Gunship; the Bomber category or a bomb weapon (Ballistic, MuzzleVelocity 0) = Bomber (the
+  fighter-bombers too: runs on ground targets, passes on air targets); anything else (fighters, scouts) = Fighter.
+  Data sets it only where the derivation is wrong (no unit today). Never by unit id.
+- **Turn radius**: `MinTurnRadius` = MaxSpeed / turn rate (rad/s), at least 1 (wide bomber turns follow from the
+  data); the idle orbit radius `OrbitRadius` = 1.25 × 0.8 MaxSpeed / turn rate, at least 3.
+- **What it attacks** (`AirTarget`): the front Attack order's target (its position while the army sees it, else the
+  order's last known position; attack-ground = the point), NOT the weapon's target, which targeting drops out of
+  range while a run flies past; else an engaged weapon target while the movement goal is within 4 of it (attack-move /
+  patrol chase, the idle chase of `IdleAirEngage`); bombers prefer their bomb's target, gunships a ground weapon's. A
+  move order past an enemy keeps flying to its destination.
+- **Bomber runs** (`AttackRun`, `MoveState.AirPhase` 0 approach / 1 overshoot / 2 turn back), at full speed: steer at
+  the target led by its velocity (flight time, at most 3 s); the bomb drops when its free-fall impact fits
+  (`WeaponSystem.UpdateBomb`); once the target is behind (or inside the turn circle more than ~45° off the nose) fly
+  straight on until `BomberRunLength` = 2.5 turn radii + the forward travel of a falling bomb, then turn at the turn
+  rate until the target is within ~14° of the nose: the next run is straight when it drops. No orbit over the target.
+- **Fighter passes**: the same phases (a bomber on an air target too): intercept with lead, overshoot, break
+  `FighterBreakRadii` 2 turn radii past the target, turn back. Not attacking: fly to the goal, then orbit it.
+- **Gunships** (`StepGunship`): the VTOL braking profile with three hold points. Attacking: a point on the standoff
+  ring (`GunshipStandoff` = 0.6 × the shortest ground weapon range, at least 3) 0.5 rad ahead in `OrbitDir`, nose on
+  the target, `GunshipCircleSpeedFraction` 0.35 × MaxSpeed (at least 1.5) on the ring (`AirPhase` 3 = circling, within
+  25 % of the ring). A move goal: the goal (arrives within its arrive radius). Idle: hovers over `OrbitCenter`.
+- **Air groups**: `AssignGroup` gives the aircraft of a formation order (every non-queued Move / AttackMove / Patrol
+  to several units, the AI's too) except VTOL transports their own group id, allocated after the surface group's;
+  `ComputeGroupPace` (sequential) gives T = the slowest member's time; a grouped aircraft flies to its goal at
+  remaining / T, at least max(0.5 × its own top speed, 0.5 × the slowest member's speed), so the group arrives together.
+- **Altitude layers**: altitude eases (max(4, Altitude / 2) per second) to surface + `Movement.Altitude` +
+  `AltitudeOffset`: fighters +1.5 above bombers (gunships fly low by data), -0.5 / 0 / +0.5 by unit index so a group
+  is not one dot. No terrain collision.
+- Coverage: `BomberRunTurn`, `FighterPass`, `GunshipCircle`, `AirGroupFormed`; scenario `bomber_run`.
+- Saved: `MoveState.AirPhase` (a byte; 0 = approach in older saves).
+- Sources (rules only, no code): Recoil `StrafeAirMoveType` (turn radius proportional to speed, overshoot near the
+  goal, fighters lead), `HoverAirMoveType` FLY_ATTACKING (circle points around the target), BAR
+  `unit_airunitsturnradius` (wide bomber turns). SC1 / FAF numbers (break distance, standoff) are not verified.
 
 ## Orbital flight (`Systems/MovementSystem.Orbital.cs`)
 
@@ -177,4 +217,6 @@ its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own 
 - `PathClearanceTests` (requirement values and cap, gaps, Fatboy/battleship not pushed into a cliff/shore,
   slope walker vs tank, slope classes, nav-format reset, save/load 1 + 4 threads), `NavalChannelTests` (5 channels),
   `NovaxTests` (Move, Attack, idle engage, climb, `TheSatelliteHoldsPositionOverItsGoal`: < 0.5 drift over 50 ticks),
+  `AirFlightTests` (roles, a bomber's two separate runs on a structure, a gunship on its ring for 20 s, two fighter
+  trios exchange passes, an air group arrives together, altitude layers),
   `StationNovaxStateTests`.

@@ -91,6 +91,10 @@ public struct MoveState
     /// return to <see cref="IdleHome"/> (the orbit center when the chase began) afterwards.</summary>
     public bool IdleChase;
     public Vector2 IdleHome;
+    /// <summary>(E8) Aircraft flight phase (<see cref="Systems.MovementSystem"/> "Aircraft flight"): 0 = approach or
+    /// plain flight, 1 = flying on past the target, 2 = turning back for the next run / pass, 3 = gunship circling
+    /// its target. Old saves load it as 0.</summary>
+    public byte AirPhase;
     /// <summary>Surface units just released by a factory: seconds left to drive (through the factory's own
     /// footprint) to <see cref="FactoryExit"/>; 0 = not leaving (<see cref="Systems.FactoryExitMotion"/>).</summary>
     public float LeaveTime;
