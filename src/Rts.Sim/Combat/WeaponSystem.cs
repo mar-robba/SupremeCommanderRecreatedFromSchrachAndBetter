@@ -365,6 +365,17 @@ public static class WeaponSystem
         return true;
     }
 
+    /// <summary>(V6) The cosmetic <see cref="EffectKind.Beam"/> of a shot: from the visual muzzle (FlashPos) to
+    /// <paramref name="end"/>, Size = the pulse interval of a U1 Beam weapon (0 = an instant shot's default).</summary>
+    private static void BeamFx(SimWorld w, in ShotRequest shot, Vector3 end)
+    {
+        var list = w.Events.Effects;
+        if (list.Count >= CombatFx.MaxPendingEffects) return;
+        var beam = w.Blueprints[shot.Bp].Weapons[shot.Weapon].Beam;
+        list.Add(new EffectEvent { Kind = EffectKind.Beam, Pos = shot.FlashPos, Pos2 = end, Size = beam?.TickInterval ?? 0f,
+            Army = shot.Army, BlueprintIndex = shot.Bp, WeaponIndex = shot.Weapon });
+    }
+
     /// <summary>(U1) World position of a barrel: offset in turret space (X along (-sin h, cos h), Y up, Z along the
     /// turret heading (cos h, sin h)) from the unit at ground position pos and elevation elev.</summary>
     public static Vector3 MuzzleWorld(Vector2 pos, float elev, float turretHeading, Vector3 offset)
@@ -396,7 +407,13 @@ public static class WeaponSystem
             var cs = CombatState.Of(w);
             var hitPos = u.IsActive(target) ? cs.Center(u, target.Index) : shot.TargetPos;
             // Enemy shield domes between the muzzle and the target absorb the beam (Strategic module).
-            if (Strategic.ShieldSystem.TryBlockInstant(w, shot.Army, shot.Pos, hitPos, shot.Damage, shot.Bp, shot.Weapon)) return;
+            int fxBefore = w.Events.Effects.Count;
+            if (Strategic.ShieldSystem.TryBlockInstant(w, shot.Army, shot.Pos, hitPos, shot.Damage, shot.Bp, shot.Weapon))
+            {
+                var fx = w.Events.Effects; // (V6) the beam ends on the dome: the ShieldHit just raised holds the point
+                BeamFx(w, in shot, fx.Count > fxBefore && fx[^1].Kind == EffectKind.ShieldHit ? fx[^1].Pos : hitPos);
+                return;
+            }
             // An enemy wall on the beam's segment takes the hit instead (Combat/Walls).
             int wall = Walls.FirstOnSegment(w, cs, shot.Army, mask, shot.Pos, hitPos, out float wallT);
             if (wall >= 0 && wall != target.Index)
@@ -404,6 +421,7 @@ public static class WeaponSystem
                 target = u.HandleOf(wall);
                 hitPos = DMath.Lerp(shot.Pos, hitPos, wallT);
             }
+            BeamFx(w, in shot, hitPos); // (V6) the beam itself, muzzle → hit
             EmpStun.OnImpact(w, shot.Bp, shot.Weapon, shot.Army, new Vector2(hitPos.X, hitPos.Z), u.IsActive(target) ? target.Index : -1);
             if (shot.DamageRadius > 0)
             {
@@ -428,6 +446,7 @@ public static class WeaponSystem
             return;
         }
 
+        if (w.Blueprints[shot.Bp].Weapons[shot.Weapon].Beam != null) BeamFx(w, in shot, shot.TargetPos); // (V6) a Beam weapon with a projectile: drawn to its aim point
         var P = w.Projectiles;
         int idx = P.Spawn(shot.Pos, shot.Vel, shot.Army, shot.Source, shot.Bp, shot.Weapon, shot.Target, shot.TargetPos,
             shot.Damage, shot.DamageRadius, shot.Life, shot.Gravity);

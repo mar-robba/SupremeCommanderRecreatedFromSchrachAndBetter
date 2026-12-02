@@ -33,7 +33,8 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
 - Snapshot: `SimRunner.ViewArmy` (client sets the local army; -1 = no fog). `IntelSnapshotWriter` filters the snapshot:
   `Units` only has units the view army sees (enemy orders/queues stripped), radar contacts go to `Blips` (position,
   army, velocity; no type/handle so they can't be selected or targeted as units), `Ghosts`, enemy projectiles and
-  effects only in vision, and the explored grid in `Fog` (`FogCols × FogRows`, `FogVersion`). (M7) `BlipView.Id` is a
+  effects only in vision ((V6) an `EffectKind.Beam` when either end, `Pos` or `Pos2`, is in vision: a beam fired from
+  the fog shows where it lands), and the explored grid in `Fog` (`FogCols × FogRows`, `FogVersion`). (M7) `BlipView.Id` is a
   hash of (slot, generation, k) (k = 0 real, 1.. false blip), `BlipView.Bp` the blueprint of an identified contact
   (-1 unknown; the client draws its role glyph and tech pips, `FogRenderer.DrawIdentified`); props are filtered by
   `PropFog.WriteProps` (below).

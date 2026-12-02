@@ -11,17 +11,11 @@ namespace Rts.Client.Rendering;
 /// the UEF Kennel's drones (<see cref="StationDrones"/>, meshes in <c>UnitRenderer.Drones.cs</c>) draw a short beam
 /// each while they circle the job, and a thruster glow while they fly. Colour by <see cref="BuilderMode"/>: build /
 /// assist / upgrade = Hive red or Kennel gold, repair = green, reclaim = violet.
-/// Instant beam weapons (<c>ProjectileVisual "beam"</c>, the Novax satellite): <see cref="NoteBeamShot"/> keeps the
-/// last MuzzleFlash of each (army, blueprint, weapon) and pairs it with the shot's Impact / Explosion (same key) or
-/// ShieldHit (same blueprint and weapon: that event carries the shield's army); the beam then shows for
-/// <see cref="ShotBeamSeconds"/>, a white core in a cyan glow, fading.
+/// Weapon beams: <c>EffectsRenderer.Beam.cs</c>; <see cref="DrawShotBeam"/> here is their look with the switch off.
 /// </summary>
 public sealed partial class EffectsRenderer
 {
-    private const float ShotBeamSeconds = 0.35f;
     private StationDrones? _drones;
-    private readonly List<(int army, int bp, int weapon, Vector3 pos)> _beamMuzzles = new();
-    private readonly List<(Vector3 from, Vector3 to, float age)> _shotBeams = new();
     private readonly Vector3[] _hiveTips = new Vector3[9];
     private readonly float[] _hiveDist = new float[9];
 
@@ -38,32 +32,6 @@ public sealed partial class EffectsRenderer
         BuilderMode.Reclaim => ReclaimCol,
         _ => hive ? HiveBuild : KennelBuild,
     };
-
-    /// <summary>Remembers the muzzle of an instant beam weapon and turns its hit into a beam; called for every event
-    /// before any culling (the satellite is often off screen while its target is not).</summary>
-    private void NoteBeamShot(in EffectEvent e)
-    {
-        if (e.Kind is not (EffectKind.MuzzleFlash or EffectKind.Impact or EffectKind.Explosion or EffectKind.ShieldHit)) return;
-        if (VisualOf(e.BlueprintIndex, e.WeaponIndex) != "beam") return;
-        if (e.Kind == EffectKind.MuzzleFlash)
-        {
-            for (int i = 0; i < _beamMuzzles.Count; i++)
-                if (_beamMuzzles[i].army == e.Army && _beamMuzzles[i].bp == e.BlueprintIndex && _beamMuzzles[i].weapon == e.WeaponIndex)
-                { _beamMuzzles.RemoveAt(i); break; }
-            if (_beamMuzzles.Count >= 32) _beamMuzzles.RemoveAt(0);
-            _beamMuzzles.Add((e.Army, e.BlueprintIndex, e.WeaponIndex, e.Pos));
-            return;
-        }
-        bool shield = e.Kind == EffectKind.ShieldHit;
-        for (int i = _beamMuzzles.Count - 1; i >= 0; i--)
-        {
-            var m = _beamMuzzles[i];
-            if (m.bp != e.BlueprintIndex || m.weapon != e.WeaponIndex || (!shield && m.army != e.Army)) continue;
-            _beamMuzzles.RemoveAt(i);
-            if (_shotBeams.Count < 256) _shotBeams.Add((m.pos, e.Pos, 0f));
-            return;
-        }
-    }
 
     private void BeamsFrame(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
     {
@@ -100,14 +68,6 @@ public sealed partial class EffectsRenderer
             if (d.Working) DrawWorkBeam(d.Pos + new Vector3(0, -0.01f, 0), d.Job, col, 0.09f * zs, t + i * 0.43f, fv);
         }
 
-        for (int i = _shotBeams.Count - 1; i >= 0; i--)
-        {
-            var s = _shotBeams[i];
-            s.age += dt;
-            if (s.age >= ShotBeamSeconds) { _shotBeams.RemoveAt(i); continue; }
-            _shotBeams[i] = s;
-            DrawShotBeam(s.from, s.to, 1f - s.age / ShotBeamSeconds, zs, fv);
-        }
     }
 
     /// <summary>World positions of the Hive's arm tips (3 per tier ring), the red lights of <c>UnitModels.CyFaHive</c>.</summary>

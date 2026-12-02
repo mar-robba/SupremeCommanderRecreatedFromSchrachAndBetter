@@ -28,7 +28,11 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   factor, 0.5 unless a weapon sets it, so build one with `new AreaDamageEvent { ... }`, never `default`, and
   `SparesFriends` = a DamageFriendly = false splash, combat.md "Combat model"; (U1) `DamageType` on both = the
   armour-table row, combat.md "Armour and damage types") and the cosmetic `EffectEvent`s
-  (`EffectKind`), cleared by the snapshot writer, never read by gameplay code and not saved.
+  (`EffectKind`; (V6) `EffectKind.Beam` = a weapon beam, `Pos` muzzle → `EffectEvent.Pos2` end, Size = the pulse
+  interval of a Beam weapon or 0, raised by `WeaponSystem.BeamFx` for every instant shot and Beam pulse; the fog
+  filter shows it when either end is visible), cleared by the snapshot writer, never read by gameplay code, not
+  saved and not hashed. (V6) `UnitView.WorkTarget` (slot of the unit the build power works on, -2 = a prop,
+  -1 = none) / `WorkPos` (its centre) feed the client's build beams (rendering.md "Build, reclaim and beam visuals").
 - `Terrain` (immutable): heightmap at the corners of 1×1 cells, water level, `PassFlags` per cell, deposits,
   start positions. `OccupancyGrid` (mutable) marks the cells covered by structures.
 - `BlueprintDb`: JSON blueprints. Categories become `UnitCategory` flags; `Builds` becomes `BuildIndices`.

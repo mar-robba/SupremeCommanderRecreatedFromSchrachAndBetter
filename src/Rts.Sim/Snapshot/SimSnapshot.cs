@@ -50,6 +50,14 @@ public struct UnitView
     public float TeleportFrac;
     /// <summary>(M2) Economy priority of the unit (EconState.Priority); Normal for an enemy's unit under fog.</summary>
     public Systems.EcoPriority EcoPriority;
+    /// <summary>(V6) What the unit's build power works on, for the build / reclaim / capture beams (enemy units too,
+    /// whose orders are not in the snapshot): the slot index of the target unit (being built by this engineer or
+    /// factory, assisted, repaired, reclaimed, captured, upgraded), <see cref="WorkOnProp"/> = a prop being reclaimed,
+    /// -1 = nothing. <see cref="WorkPos"/> = the target unit's centre (position + half its Visual height) or the prop's
+    /// ground point + 0.3.</summary>
+    public int WorkTarget;
+    public Vector3 WorkPos;
+    public const int WorkOnProp = -2;
 }
 
 /// <summary>
