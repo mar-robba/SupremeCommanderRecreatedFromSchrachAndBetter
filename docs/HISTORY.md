@@ -3270,8 +3270,8 @@ of agent 2 were a shell error (zsh does not word-split `$CMD args`), not a clien
 
 ### (E8) Aircraft flight — report (merged 2026-12-02, 23a1634)
 Four agent runs (agent 1 CHECKPOINT at about 170k, agent 2 at about 152k, agent 3 stopped at about 137k by a machine
-reboot with only the closing left, agent 4 = a finishing agent on Sonnet 5.5 at about 77k), 722 lines added, Opus 5.5
-xhigh, sim, beside I3 then A8. Sessions 2cce8c27, 7fc4016e and 9c59d6f2. Cost 10.7 $ (14.8 $ / 1000 lines). Report
+reboot with only the closing left, agent 4 = a finishing agent on Sonnet 5.5 at about 77k), 662 lines added, Opus 5.5
+xhigh, sim, beside I3 then A8. Sessions 2cce8c27, 7fc4016e and 9c59d6f2. Cost 10.7 $ (16.2 $ / 1000 lines). Report
 copy `.claude/prompts/16-E8-report.md`; screenshots `screenshots/e8/`.
 
 **Works.** `AirRole` Fighter / Bomber / Gunship / Transport (`Data/UnitBlueprint.Air.cs`: one JSON field, default
