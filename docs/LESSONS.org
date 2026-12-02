@@ -860,10 +860,6 @@ e ogni scopo.
 - Errore: (onda 17, U4 e V6) i due agenti 1 sono partiti a ~39k e hanno passato i 170k dopo circa 9 minuti, quasi solo leggendo l'elenco del prompt (V6: ~125k a 4 minuti). Il loro CHECKPOINT a 165k non è scattato da solo: è servito il messaggio dell'orchestratore, come l'11-12. V6 agente 1 ha fatto solo i pezzi di simulazione, U4 agente 1 25 blueprint.
 - Soluzione: i successori partono dalla nota di passaggio, che contiene già la lettura con i puntatori a file e righe; V6 agente 2 ha scritto tutta la parte client in 11 minuti fermandosi a ~160k. Lezione: per un modulo da ~1.500 righe l'elenco di lettura di un prompt va stimato in token prima del lancio (WORKFLOW "Proportional check"): se supera ~80k, il primo agente legge e scrive solo la nota con il piano, e il lavoro comincia dal secondo. Anche ogni screenshot letto costa ~10k (V6 agente 2).
 
-** Un modulo di soli dati rompe test che nessuno aveva elencato
-- Errore: (onda 17, U4) il prompt divideva il lavoro per gruppi di unità e prevedeva pochi test rossi per gruppo; ogni gruppo ne ha rotti altri (navi: accelerazioni FAF incompatibili con la nostra guida navale; sottomarini strategici: tolleranza di tiro FAF di 2° su un'arma fissa; Novax: visione misurata in 3D). Quattro agenti si sono fermati a ~157-160k e il modulo non era ancora finito (15,2 $ a fine giornata).
-- Soluzione: ogni agente ha corretto i test che leggono i numeri solo dove il comportamento nominato restava vero, e i numeri FAF che la nostra simulazione non regge restano eccezioni con il loro motivo (~fc5d6f7~, ~201074a~). Lezione: per un modulo che cambia i numeri di molte unità, la suite della simulazione va fatta girare dopo ogni gruppo, non alla fine, e il prompt deve prevedere un agente in più per i test che i numeri spostano.
-
 ** Una scena di scenario ferma la simulazione
 - Errore: (V6) la scena per il raggio del Monkeylord era uno scenario con ~--at~: la pausa sullo scatto ferma la simulazione, quindi nessun evento di raggio arriva allo screenshot e l'arma sembrava non sparare.
 - Soluzione: gli effetti che vivono di eventi (raggi, lampi) si controllano nella sandbox con ~--exec~. Lezione: uno scatto di scenario mostra lo stato, non gli effetti di un tick. Aperto per gli strumenti di scatto (A2, V13); V6 è stato unito con questo limite (~48e430e~, 2026-12-03).
@@ -894,6 +890,11 @@ e ogni scopo.
 - Soluzione: la camera cinematica è passata a F3 (e6dd4ce). Aperti: ~HotkeyTableTests~ che controlli i conflitti tra
   ambiti sovrapposti, e un fallimento in ~KeyBindingTests.Clean~ che non blocchi la suite. Lezione: un controllo di
   conflitti deve conoscere quali ambiti sono attivi insieme, non solo confrontare i tasti dentro lo stesso ambito.
+
+* 2026-12-03
+** Un modulo di soli dati rompe test che nessuno aveva elencato
+- Errore: (onda 17, U4) il prompt divideva il lavoro per gruppi di unità e prevedeva pochi test rossi per gruppo; ogni gruppo ne ha rotti altri (navi: accelerazioni FAF incompatibili con la nostra guida navale; sottomarini strategici: tolleranza di tiro FAF di 2° su un'arma fissa; Novax: visione misurata in 3D). Quattro agenti si sono fermati a ~157-160k e il modulo non era ancora finito (15,2 $ a fine giornata).
+- Soluzione: ogni agente ha corretto i test che leggono i numeri solo dove il comportamento nominato restava vero, e i numeri FAF che la nostra simulazione non regge restano eccezioni con il loro motivo (~fc5d6f7~, ~201074a~). Lezione: per un modulo che cambia i numeri di molte unità, la suite della simulazione va fatta girare dopo ogni gruppo, non alla fine, e il prompt deve prevedere un agente in più per i test che i numeri spostano.
 
 * Costi
 
