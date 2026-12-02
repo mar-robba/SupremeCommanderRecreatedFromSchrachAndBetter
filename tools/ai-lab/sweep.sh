@@ -1,24 +1,22 @@
 #!/bin/bash
-# Tries several AiConfig overrides on the same game list (see docs/AI_TUNING.md).
-#   SPECS="$(python3 -I tools/ai-lab/specs.py normal,normal 1-23,42)" tools/ai-lab/sweep.sh <tagprefix> "cfg" ...
-#   DIFF=Hard SPECS="$(python3 -I tools/ai-lab/specs.py hard,normal 1-24 --both-sides)" tools/ai-lab/sweep.sh H7 - "ArtilleryShare=0.6"
-# cfg = an AI_CFG string ("Field=value,Field=value"), "-" = no override (the baseline).
-# Without DIFF: the cfg applies to every AI; prints how many games ended and which didn't.
-# With DIFF=<Difficulty>: the cfg applies to that difficulty only (AI_CFG_<Difficulty>); prints its head-to-head.
-# Env: MIN (game minutes, default 30), PAR (parallel games, default 14).
-set -e
-PFX=$1; shift
-HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(git -C "$HERE" rev-parse --show-toplevel)
+# AiConfig sweep over one named matrix of `Rts.Bench aimatrix` (see docs/AI_TUNING.md "Tools").
+#   bash tools/ai-lab/sweep.sh <matrix> <tagprefix> "-" "Field=value,Field=value" ...
+#   DIFF=Hard bash tools/ai-lab/sweep.sh hvn H7 - "ArtilleryShare=0.6"
+# cfg "-" = no override (the baseline). Without DIFF the cfg goes to every AI (AI_CFG); with DIFF=<Difficulty> only to
+# that difficulty (AI_CFG_<Difficulty>). Prints the summary lines finished / wins / lopsided per cfg; the game logs
+# stay in <worktree>/.claude/ai-lab/runs/<prefix>_<cfg>/ (for stats.py / cmp.py).
+# Env: BIN (default: this worktree's Release build; copy it + data/ elsewhere if you keep building), MIN (cap override).
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel); cd "$ROOT" || exit 2
+M=$1; P=$2; shift 2
+BIN=${BIN:-tools/Rts.Bench/bin/Release/net10.0/Rts.Bench}
 for c in "$@"; do
-  tag="${PFX}_$(echo "$c" | sed 's/[^A-Za-z0-9.]/_/g')"
-  cc=$c; [ "$cc" = "-" ] && cc=""
+  tag="${P}_$(echo "$c" | tr -c 'A-Za-z0-9.\n' '_')"; cc=$c; [ "$cc" = "-" ] && cc=""
+  [ ${#tag} -gt 100 ] && tag="${P}_$(echo -n "$c" | md5sum | cut -c1-10)" && echo "$tag = $c"   # long cfgs: hashed dir name
+  extra=(); [ -n "$MIN" ] && extra=(--minutes "$MIN")
   if [ -n "$DIFF" ]; then
-    env "AI_CFG_$DIFF=$cc" "$HERE/matrix.sh" "$tag" "${MIN:-30}" "${PAR:-14}" > /dev/null
-    echo "$c => $(python3 -I "$HERE/h2h.py" "$ROOT/.claude/ai-lab/runs/$tag" "$DIFF")"
+    out=$(env "AI_CFG_$DIFF=$cc" "$BIN" aimatrix "$M" --log ".claude/ai-lab/runs/$tag" "${extra[@]}")
   else
-    r=$(AI_CFG="$cc" "$HERE/matrix.sh" "$tag" "${MIN:-30}" "${PAR:-14}" | grep -E "^finished")
-    none=$(grep -L "^WINNER" "$ROOT/.claude/ai-lab/runs/$tag"/*.txt | xargs -r -d '\n' -n1 basename | sed 's/\.txt$//' | paste -sd' ')
-    echo "$c => $r | no winner: $none"
+    out=$(AI_CFG="$cc" "$BIN" aimatrix "$M" --log ".claude/ai-lab/runs/$tag" "${extra[@]}")
   fi
+  echo "$tag: $(echo "$out" | grep -E "^(finished|wins|lopsided)" | paste -sd'|')"
 done

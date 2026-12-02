@@ -13,6 +13,11 @@ using Rts.Sim.World;
 /// </summary>
 public static class AiMatch
 {
+    /// <summary>(A8) Hooks of the <c>aimatrix</c> worker (AiMatrix.cs, one match per process): after every tick, and once
+    /// at the end with the stage timings. Null in a plain <c>ai</c> run.</summary>
+    internal static Action<Simulation>? AfterTick;
+    internal static Action<Simulation, StageStats>? AtEnd;
+
     public static void Run(string[] args, bool passive)
     {
         args = Coverage.StripFlag(args, out bool coverage, out string? coverageFile); // (A1) --coverage [file.json], Coverage.cs
@@ -102,6 +107,7 @@ public static class AiMatch
             w.Events.Effects.Clear();
             if (w.Tick % 5 == 0) _spend.Scan(w);
             _kills!.Scan(w);
+            AfterTick?.Invoke(sim); // (A8) aimatrix worker (AiMatrix.cs)
             if (w.Tick % statusEvery == 0) PrintStatus(w, deaths);
             if (w.Tick % statusEvery == 0 && AiRoster.Enabled) AiRoster.Sample(w);
             if (Environment.GetEnvironmentVariable("AI_DUMP") is { } dump) DumpGroup(w, dump);
@@ -148,6 +154,7 @@ public static class AiMatch
         Console.WriteLine($"sim tick ms: avg {tickMs.Average():F2} p50 {tickMs[tickMs.Count / 2]:F2} p95 {tickMs[(int)(tickMs.Count * 0.95)]:F2} max {tickMs[^1]:F2}; " +
                           $"wall {total.Elapsed.TotalSeconds:F1}s ({w.Tick / total.Elapsed.TotalSeconds:F0} ticks/s), hash {sim.StateHash():X16}");
         Console.WriteLine($"  {stages.Format()}");
+        AtEnd?.Invoke(sim, stages); // (A8) aimatrix worker: its result line
         if (coverage) Coverage.Print(w, db, coverageFile);
         if (invariants != null) Fuzz.PrintSummary();
         if (recorder != null)

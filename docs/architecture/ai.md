@@ -100,6 +100,22 @@ Files and top-level types of this area: [index/ai.txt](index/ai.txt) (generated)
   `AI_DUMP`, `AI_DEPOSITS`, `AI_OMNI=1` (no fog), `AI_CFG="Field=value,..."` / `AI_CFG<army>` / `AI_CFG_<Difficulty>`
   (override `AiConfig` fields for sweeps; bench only, the sim never reads the environment).
 
+## Intent log (`AiIntent.cs`, `AiIntentText.cs`)
+Each AI army records why it acts (A8); nothing in it is ever read by a decision, so the game plays the same with it on
+or off (`AiIntentTests`: same state hash).
+- `AiIntentRecord` (struct): tick, `AiManager` (Economy, Factory, Tech, Military, Defense, Air, Navy, Transport,
+  Strategic, Scouting), `AiDecision` (what was decided: a build, a factory queue, an upgrade / enhancement, a budget
+  phase, an army objective, an attack start (`AiAttackReason`), a recall, a fleet move / retreat (`AiFleetReason`),
+  a drop step, a missile launch, ...), kind / reason bytes, group and unit ids, from / to positions, own vs required
+  strength, numbers N..N3, the chosen blueprint and its runner-up, the mass / energy ratios (stored / max) at that tick.
+- `AiIntentLog` per brain (`AiBrain.Intents`, `[NoSave]`, rebuilt empty after a load): a ring of the last
+  `Capacity` = 64 records, `Total`, counts per manager, and the current status (eco phase `AiEcoPhase`, army
+  objective + its own / required strength and tick, last queued blueprint + runner-up). Written only in the AI's
+  sequential think code through `AiBrain.Intent(rec)` (fills tick and eco ratios); `AiState.IntentsOff` (`[NoSave]`,
+  tests) stops the storing.
+- `AiSystem.Trace` (bench `AI_TRACE=1`) is a consumer: `AiIntentText.Format` turns a record into the trace line
+  (the texts are those of the old free-text trace); builds, factory queues and objectives are recorded but not traced.
+
 ## AI and the Cybran faction (from "Cybran faction & stealth/EMP", wave 5l)
 
 **AI.** No AI change: the AI plays Cybran through the roles (AI_TUNING "Cybran vs UEF"). The AI doesn't use

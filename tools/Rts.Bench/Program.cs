@@ -15,6 +15,7 @@ using Rts.Sim.Orders;
 //        Rts.Bench mp [peers] [ticks] [mapSize] [aiSlots] [threads] [drop]  (loopback lockstep self-test, see MpSelfTest.cs)
 //        Rts.Bench duel <unitA> <unitB> [mass] [seed] [mapSize] | duelmatrix <factionA> [factionB] [masses] [seeds]  (unit balance, Duel.cs)
 //        Rts.Bench ai|aipassive [maxMinutes] [mapSize] [seed] [difficulties] [threads] [players] [preset] [factions] [options] [--coverage [file.json]]  (skirmish AI match, see AiMatch.cs)
+//        Rts.Bench aimatrix <name> [--minutes M] [--seeds LIST] [--par N] [--log DIR] [--games] | --list  (A8, AiMatrix.cs)
 //        Rts.Bench coverage [standard|quick] [--require [FILE]] [--json FILE] [--threads N]  (mechanic coverage matrix and gate, Coverage.cs)
 if (int.TryParse(Environment.GetEnvironmentVariable("PAR_SPIN"), out int parSpin)) Par.WorkerSpinMicroseconds = parSpin; // pool worker spin (µs) experiments
 if (Environment.GetEnvironmentVariable("PAR_TASKS") == "1") Par.UseTaskParallel = true; // A/B: the old Parallel.For path
@@ -28,6 +29,7 @@ if (args.Length > 0 && args[0] == "mp") { Environment.ExitCode = MpSelfTest.Run(
 if (args.Length > 0 && args[0] == "coverage") { Environment.ExitCode = Coverage.Run(args[1..]); return; }
 if (args.Length > 0 && args[0] == "scale") { Environment.ExitCode = ScaleProbe.Run(args[1..]); return; } // (E1) ScaleProbe.cs: bytes and times per structure
 if (args.Length > 0 && args[0] == "fuzz") { Environment.ExitCode = Fuzz.Run(args[1..]); return; } // (A3) Fuzz.cs
+if (args.Length > 0 && args[0] == "aimatrix") { Environment.ExitCode = AiMatrix.Run(args[1..]); return; } // (A8) AiMatrix.cs: named AI matrices, 10-line summary
 if (args.Length > 0 && args[0] == "scenario") { Environment.ExitCode = ScenarioBench.Run(args[1..]); return; } // (A2) Scenario.cs
 if (args.Length > 0 && args[0] is "ai" or "aipassive")
 {

@@ -57,10 +57,28 @@ than a per-kind floor slower, a sim stage also with a reference of at least `STA
   hash of a match that does not use them.
 - Tuning switches (AI_TUNING): `AI_CFG` / `AI_CFG0`... / `AI_CFG_Hard`... override `AiConfig` fields for sweeps and
   head-to-head games; `AI_TRACE`, `AI_BASE`, `AI_DEPOSITS`, `AI_GROUPS`, `AI_DUMP`, `AI_OMNI`, `AI_STATUS_SECONDS`
-  add traces and dumps. The scripts of `tools/ai-lab/` run sweeps and A/B series over this mode.
+  add traces and dumps (`AI_TRACE=1` prints the AI intent log, architecture/ai.md "Intent log"). `aimatrix` runs
+  this mode over named matrices (next section).
 - Diagnostics: `AiRoster` (`AI_ROSTER=1`: the most units of each blueprint each army fielded), `KillTracker` (kills
   per killer blueprint, printed at the end), `SpendTracker` (mass put into construction and upgrades by purpose, in
   the status line).
+
+## AI matrix (`AiMatrix.cs`)
+- `aimatrix <name> [--minutes M] [--seeds LIST] [--par N] [--log DIR] [--games] | --list` (A8): the named matrices of
+  AI_TUNING "Standard matrices" (`AiMatrix.Matrices`: quick, nvn, hvn, hvh, evn, cvu, ffa, archipelago, 2v2; a
+  `Def` = name, default seeds, cap, a `Game` list) played `--par` at a time (default: the machine's threads), each
+  game in its own child process (`aimatrix --worker MINUTES SPEC`: the bench keeps per-match static state, and
+  `AI_CFG*` env overrides pass through). The worker runs exactly `AiMatch.Run` with 1 sim thread (same state hash
+  as the `ai` line `--games` prints) and its two hooks (`AiMatch.AfterTick` / `AtEnd`): land value per game minute
+  (the lopsided metric), first T3 and first attack per AI, then one `AIMATRIX key=value ...` line (`AiMatrix.Result`:
+  end tick, winners, hash, lopsided, roles built / total and the missing ones from `SimCoverage.Built` over the
+  factions' role blueprints minus commanders, tier, experimentals, waves, AI stage p95 / avg ms).
+- Output: a header, `--games` one line per game, then the fixed 10 lines of `AiMatrix.Summary` (the acceptance
+  numbers of the AI modules A9-A13): matrix; finished per preset / by 30 min / no winner / errors; end time; win
+  shares (by team, else difficulty, else faction, else seat) ± sqrt(p(1-p)/n); lopsided stalled X/Y (2 players);
+  roster use; tech per AI; army per AI; a fingerprint of the games; timing (the only machine-dependent line).
+  `--log DIR` keeps every game's full `ai` log (`tools/ai-lab/stats.py`, `cmp.py`, `sweep.sh` read them). Exit 1 =
+  a game crashed or timed out (90 min wall).
 
 ## Mechanic coverage (`Coverage.cs`)
 The bench side of [testing.md](testing.md) (counters `SimCoverage`, totals and gate `CoverageTotals`).
@@ -170,7 +188,7 @@ Details and the exceptions list: [docs/balance/README.md](../balance/README.md);
 |---|---|---|
 | `tools/arch/` | the architecture docs gate (`arch.py check / sync / where / review`) | ARCHITECTURE "Keeping these docs true", DEV_GUIDE "Architecture docs gate" |
 | `tools/git-hooks/` | the commit-msg hook of that gate | DEV_GUIDE "Architecture docs gate" |
-| `tools/ai-lab/` | AI sweep and A/B scripts over `ai` | AI_TUNING, DEV_GUIDE |
+| `tools/ai-lab/` | config sweeps over `aimatrix`, status-line averages of its logs | AI_TUNING, DEV_GUIDE |
 | `tools/maps/` | the map pack list for `mapexport --pack` | [map.md](map.md) "Map files" |
 | `tools/voice/` | the announcer line generator | [audio.md](audio.md), DEV_GUIDE "Voice announcer" |
 | `tools/package/` | the release packager | DEV_GUIDE "Packaging" |
