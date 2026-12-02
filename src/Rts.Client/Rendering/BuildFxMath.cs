@@ -29,7 +29,7 @@ public static class BuildFxMath
     /// <summary>Weapon beams kept at once; the oldest makes room.</summary>
     public const int MaxBeams = 64;
     /// <summary>Builders that add a light at their hit point per frame (V7 budget).</summary>
-    public const int MaxBuilderLights = 48;
+    public const int MaxBuilderLights = 16;
     /// <summary>Default life of an instant beam shot (s), as before V6.</summary>
     public const float ShotSeconds = 0.35f;
 
