@@ -52,7 +52,9 @@ def combat_weapon(w):
     if w.get("OverChargeWeapon") or w.get("EnabledByEnhancement"):
         return False
     label = (w.get("Label") or "").lower()
-    if "death" in label or "dummy" in label or "overcharge" in label:
+    # "death" names death weapons (DeathWeapon, SpiderDeath, DeathImpact), not the Novax satellite's
+    # OrbitalDeathLaserWeapon, its only gun (U4).
+    if ("death" in label and "laser" not in label) or "dummy" in label or "overcharge" in label:
         return False
     return shot_damage(w) > 0
 

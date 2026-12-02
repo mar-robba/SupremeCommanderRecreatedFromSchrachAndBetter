@@ -13,69 +13,78 @@
     "DirectFire",
     "AntiAir"
   ],
-  "MaxHealth": 24000,
+  "MaxHealth": 75000,
   "Radius": 3.0,
   "Economy": {
-    "BuildCostMass": 24000,
-    "BuildCostEnergy": 360000,
-    "BuildTime": 40000
+    "BuildCostMass": 29000,
+    "BuildCostEnergy": 812000,
+    "BuildTime": 48000
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 8,
+    "MaxSpeed": 9,
     "Acceleration": 3,
     "TurnRate": 50,
     "Altitude": 18
   },
   "Intel": {
-    "VisionRadius": 44,
-    "RadarRadius": 60
+    "VisionRadius": 46
   },
   "Weapons": [
     {
       "Name": "Heavy Electron Bolter",
       "Range": 30,
-      "Damage": 300,
+      "Damage": 325,
       "ProjectilesPerShot": 2,
-      "RateOfFire": 0.75,
+      "RateOfFire": 1.428,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 120,
-      "FiringTolerance": 40,
-      "ProjectileVisual": "laser"
+      "TurretTurnRate": 360,
+      "FiringTolerance": 2,
+      "ProjectileVisual": "laser",
+      "DamageRadius": 3
     },
     {
       "Name": "Iridium Rocket Packs",
-      "Range": 26,
-      "Damage": 60,
-      "ProjectilesPerShot": 4,
+      "Range": 30,
+      "Damage": 190,
+      "ProjectilesPerShot": 2,
       "Spread": 1.5,
-      "RateOfFire": 1,
+      "RateOfFire": 0.5,
       "MuzzleVelocity": 35,
       "TargetLayers": [
         "Land",
         "Water"
       ],
       "TurretTurnRate": 360,
-      "FiringTolerance": 40,
-      "ProjectileVisual": "missile"
+      "FiringTolerance": 2,
+      "ProjectileVisual": "missile",
+      "Salvo": {
+        "Count": 3,
+        "Delay": 0.3
+      }
     },
     {
-      "Name": "Nanodart Launcher",
+      "Name": "Nanite Missile System",
       "FuelTime": 7,
-      "Range": 30,
-      "Damage": 30,
-      "RateOfFire": 2,
+      "Range": 60,
+      "Damage": 150,
+      "RateOfFire": 0.4,
       "MuzzleVelocity": 50,
       "TargetLayers": [
         "Air"
       ],
-      "TurretTurnRate": 360,
-      "FiringTolerance": 40,
-      "ProjectileVisual": "missile"
+      "TurretTurnRate": 180,
+      "FiringTolerance": 2,
+      "ProjectileVisual": "missile",
+      "Salvo": {
+        "Count": 2,
+        "Delay": 0.2
+      },
+      "ProjectilesPerShot": 2
     }
   ],
   "Visual": {
@@ -95,5 +104,6 @@
   "WreckMassFraction": 0.9,
   "BuiltBy": [
     "cybran_t3_engineer"
-  ]
+  ],
+  "RegenRate": 75
 }

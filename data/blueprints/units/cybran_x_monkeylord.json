@@ -11,68 +11,90 @@
     "DirectFire",
     "AntiAir"
   ],
-  "MaxHealth": 20000,
+  "MaxHealth": 45000,
   "Radius": 3.0,
   "FootprintX": 6,
   "FootprintZ": 6,
   "Economy": {
     "BuildCostMass": 20000,
-    "BuildCostEnergy": 250000,
-    "BuildTime": 36000
+    "BuildCostEnergy": 260000,
+    "BuildTime": 27500
   },
   "Movement": {
     "Layer": "Amphibious",
-    "MaxSpeed": 1.8,
-    "Acceleration": 0.9,
-    "TurnRate": 40,
+    "MaxSpeed": 2.5,
+    "Acceleration": 2.5,
+    "TurnRate": 25,
     "MaxSlope": 1.2
   },
   "Intel": {
-    "VisionRadius": 40,
-    "SonarRadius": 40
+    "VisionRadius": 32,
+    "SonarRadius": 76
   },
   "Weapons": [
     {
       "Name": "Heavy Microwave Laser",
-      "Range": 32,
-      "Damage": 300,
-      "RateOfFire": 2.5,
+      "Range": 30,
+      "Damage": 400,
+      "RateOfFire": 1,
       "MuzzleVelocity": 0,
       "TargetLayers": [
         "Land",
         "Water"
       ],
       "ProjectileVisual": "laser",
-      "TurretTurnRate": 60,
-      "FiringTolerance": 10
+      "TurretTurnRate": 40,
+      "FiringTolerance": 10,
+      "MinRange": 4,
+      "DamageRadius": 0.5,
+      "Beam": {
+        "Duration": 1,
+        "TickInterval": 0.1
+      }
     },
     {
       "Name": "Electron Bolters",
-      "Range": 26,
-      "Damage": 60,
+      "Range": 64,
+      "Damage": 150,
       "ProjectilesPerShot": 2,
-      "RateOfFire": 1,
+      "RateOfFire": 1.428,
       "MuzzleVelocity": 38,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 120,
-      "ProjectileVisual": "laser"
+      "TurretTurnRate": 90,
+      "ProjectileVisual": "laser",
+      "FiringTolerance": 2
     },
     {
       "Name": "Nanodart Launcher",
       "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "FuelTime": 7,
-      "Range": 34,
-      "Damage": 30,
-      "RateOfFire": 2,
+      "Range": 64,
+      "Damage": 40,
+      "RateOfFire": 0.5,
       "MuzzleVelocity": 50,
       "TargetLayers": [
         "Air"
       ],
       "ProjectileVisual": "missile",
-      "TurretTurnRate": 240
+      "TurretTurnRate": 240,
+      "ProjectilesPerShot": 2,
+      "FiringTolerance": 2
+    },
+    {
+      "Name": "Meson Torpedo",
+      "MuzzleVelocity": 10,
+      "TargetLayers": [
+        "Water",
+        "Sub"
+      ],
+      "ProjectileVisual": "torpedo",
+      "Damage": 50,
+      "Range": 45,
+      "RateOfFire": 0.25,
+      "FiringTolerance": 2
     }
   ],
   "Experimental": {
@@ -94,5 +116,6 @@
   },
   "BuiltBy": [
     "cybran_t3_engineer"
-  ]
+  ],
+  "RegenRate": 10
 }
