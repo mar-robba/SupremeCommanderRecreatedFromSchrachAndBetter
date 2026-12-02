@@ -129,7 +129,7 @@ every unit reads its neighbours' positions (and last tick's velocity / moving sn
 - **Formation pace**: a non-queued formation order to several surface units forms a group (CommandSystem calls
   `MovementSystem`); every member moves at remaining / T, T = the time the slowest member needs, so the group arrives
   together at the slowest member's speed. Other orders clear the group.
-- **Air** units never stop: they fly to the goal, then orbit it (radius from speed and turn rate); altitude eases
+- **Air** units (`Systems/MovementSystem.Air.cs`) never stop: they fly to the goal, then orbit it (radius from speed and turn rate); altitude eases
   towards the blueprint flight altitude; no terrain collision.
 - **Channels** (`NavalMotion.HullVisitor.HeadOn`): a moving hull ahead, coming the other way (headings dot < -0.5)
   on a colliding line, makes the ship steer to its own right (both do: they pass port to port) and the higher unit
