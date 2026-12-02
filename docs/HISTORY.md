@@ -3238,6 +3238,9 @@ key, scenario area). Not verified against SC1: omni identifies contacts; the bli
 2-6 s). Identities and prop memos are saved display state outside `StateHash` (by design: no sim rule reads them; a
 divergence in them would not be detected). Design errors: LESSONS 2026-12-02.
 
+**Merge gate on main** (2026-12-02 03:10): `check.py merge` 14 pass, 0 fail; tests 874 sim + 631 client + 51 net;
+reference values unchanged.
+
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of
 the roadmap, record it as an extraordinary owner session". A free hand to show aesthetic ability: make the Fatboy
