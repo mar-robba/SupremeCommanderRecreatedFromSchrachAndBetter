@@ -30,6 +30,7 @@ public sealed class Hud : IDisposable
     private readonly HelpOverlay _help;
     private readonly DiplomacyPanel _diplo; // (6b) F4
     private readonly IdleButtons _idle;
+    private readonly ControlGroupBar _groups; // (I1)
     private readonly TopBar _topBar; // (I1) resources, clock, players toggle, Diplomacy, help
     private UiStartup? _startup;
     private TechDemo? _techDemo;
@@ -56,6 +57,7 @@ public sealed class Hud : IDisposable
         _diplo = new DiplomacyPanel(ctx, sel);
         _idle = new IdleButtons(ctx, sel);
         _topBar = new TopBar(ctx, _help, _diplo);
+        _groups = new ControlGroupBar(ctx, sel);
     }
 
     /// <summary>The F1 help overlay is open (Esc closes it instead of opening the pause menu).</summary>
@@ -77,6 +79,7 @@ public sealed class Hud : IDisposable
         if (o.TechDemo) _techDemo = new TechDemo(_ctx, _sel, o);
         if (o.HelpOverlay && !_help.Open) _help.Toggle();
         if (o.Diplomacy && !_diplo.Open) _diplo.Toggle();
+        _groups.SetStartupSpec(o.UiGroups); // (I1)
     }
 
     /// <summary>True if the mouse is over a HUD panel (camera/selection should ignore it).</summary>
@@ -89,7 +92,7 @@ public sealed class Hud : IDisposable
         // The outermost pixels belong to camera edge-scrolling, even over the top bar.
         if (m.X <= 3 || m.Y <= 3 || m.X >= Ui.Sw - 4 || m.Y >= Ui.Sh - 4) return false;
         bool Hit(Rectangle r) => r.Width > 0 && Raylib.CheckCollisionPointRec(m, r);
-        if (Hit(_top) || Hit(_mini) || _idle.Hit(m) || _diplo.Hit(m)) return true;
+        if (Hit(_top) || Hit(_mini) || _idle.Hit(m) || _diplo.Hit(m) || _groups.Hit(m)) return true;
         if (_showSelectionPanels && (Hit(_infoR) || (!_ctx.ReadOnly && Hit(_ordersR)))) return true;
         if (!_ctx.ReadOnly && _enh.Hit(m)) return true;
         return _buildKind != BuildKind.None && Hit(_buildR);
@@ -130,7 +133,8 @@ public sealed class Hud : IDisposable
             else if (_upgrade.Refresh(snap)) { _buildKind = BuildKind.Upgrade; _buildR = Fit(_upgrade.DesiredWidth()); }
         }
         _enh.Layout(snap, act, _rects.Enh, _rects.EnhX); // enhancement strip above the build panel
-        _idle.Layout(snap, _rects.Idle);
+        _idle.Layout(snap, _rects.Avatars);
+        _groups.Layout(snap, _rects.Groups);
     }
 
     /// <summary>(I5) The layout input of this frame (screen, scale, the player's HUD settings).</summary>
@@ -176,6 +180,7 @@ public sealed class Hud : IDisposable
         if (_mini.Width > 0) _minimap.Draw(_mini);
         FrameProfiler.Sub("hud:minimap");
         _idle.Draw(snap);
+        _groups.Draw(snap);
         FrameProfiler.Sub("hud:idle");
         if (_showSelectionPanels)
         {
@@ -230,7 +235,7 @@ public sealed class Hud : IDisposable
         {
             int fs = Ui.F(13);
             float w = Ui.Measure(banner, fs, true) + Ui.P(20);
-            var br = new Rectangle(MathF.Round((Ui.Sw - w) * 0.5f), _top.Height + Ui.P(8), MathF.Round(w), fs + Ui.P(10));
+            var br = new Rectangle(MathF.Round((Ui.Sw - w) * 0.5f), MathF.Max(_top.Height, _groups.Bottom) + Ui.P(8), MathF.Round(w), fs + Ui.P(10));
             Raylib.DrawRectangleRec(br, new Color(10, 14, 20, 200));
             Raylib.DrawRectangleLinesEx(br, 1, ColorUtil.WithAlpha(col, 160));
             Ui.Text(banner, br.X + Ui.P(10), br.Y + Ui.P(5) - 1, fs, col, true);
@@ -247,7 +252,7 @@ public sealed class Hud : IDisposable
     private bool MouseOverPanels()
     {
         var m = Ui.Mouse;
-        return Raylib.CheckCollisionPointRec(m, _mini) || Raylib.CheckCollisionPointRec(m, _top) || _idle.Hit(m)
+        return Raylib.CheckCollisionPointRec(m, _mini) || Raylib.CheckCollisionPointRec(m, _top) || _idle.Hit(m) || _groups.Hit(m)
             || (_showSelectionPanels && (Raylib.CheckCollisionPointRec(m, _infoR) || Raylib.CheckCollisionPointRec(m, _ordersR)))
             || (_buildKind != BuildKind.None && Raylib.CheckCollisionPointRec(m, _buildR)) || _enh.Hit(m);
     }

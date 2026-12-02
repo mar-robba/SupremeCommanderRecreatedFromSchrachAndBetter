@@ -43,9 +43,9 @@ public sealed class IdleButtons
             if (SelectionMath.IsIdleEngineer(bp, v)) _eng.Add(v);
             else if (SelectionMath.IsIdleFactory(bp, v)) _fac.Add(v);
         }
-        float s = slot.Height, gap = slot.Width - 2 * s, x = slot.X, y = slot.Y;
-        if (_eng.Count > 0) { _engR = new Rectangle(x, y, s, s); x += s + gap; }
-        if (_fac.Count > 0) _facR = new Rectangle(x, y, s, s);
+        float s = slot.Width, gap = Ui.P(UiLayout.Gap), y = slot.Y + slot.Height - 2 * s - gap; // the column's last two squares
+        if (_eng.Count > 0) _engR = new Rectangle(slot.X, y, s, s);
+        if (_fac.Count > 0) _facR = new Rectangle(slot.X, y + s + gap, s, s);
     }
 
     public void Draw(SimSnapshot snap)

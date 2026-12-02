@@ -71,7 +71,7 @@ public class UiLayoutTests
             var r = UiLayout.Compute(i);
             Assert.True(r.Top.Width > 0, tag);
             Assert.Equal((i.Hide & HudHide.Minimap) == 0, r.Minimap.Width > 0);
-            Assert.Equal((i.Hide & HudHide.Idle) == 0, r.Idle.Width > 0);
+            Assert.Equal((i.Hide & (HudHide.Idle | HudHide.Commander)) != (HudHide.Idle | HudHide.Commander), r.Avatars.Width > 0);
             Assert.True(r.Sandbox.Height >= UiLayout.P(i.Scale, UiLayout.SandboxMinH), $"{tag}: sandbox panel only {r.Sandbox.Height} px tall");
             if (!i.Selection) continue;
             Assert.Equal((i.Hide & HudHide.Info) == 0, r.Info.Width > 0);
@@ -110,7 +110,8 @@ public class UiLayoutTests
         Assert.Equal(new Rectangle(458, 544, 168, 172), r.Orders);
         Assert.Equal(631, r.Build.X);
         Assert.Equal(1276, r.Build.X + r.Build.Width);
-        Assert.Equal(new Rectangle(4, 501, 81, 38), r.Idle);
+        Assert.Equal(new Rectangle(4, 34, 44, 142), r.Avatars); // (I1) commander + idle avatars under the top bar
+        Assert.Equal(53, r.Groups.X);
     }
 
     private static float OrdersPanelWidth3(float s) => 3 * UiLayout.P(s, 48) + 4 * UiLayout.P(s, 6);

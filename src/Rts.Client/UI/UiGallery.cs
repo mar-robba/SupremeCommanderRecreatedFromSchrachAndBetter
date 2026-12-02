@@ -101,7 +101,7 @@ public static class UiGallery
             Ui.Panel(e);
             Ui.PanelTitle(e, "Enhancements");
         }
-        if (r.Idle.Width > 0) Ui.Panel(r.Idle);
+        TopBarGallery.Tile(r); // (I1) avatars, control groups, players strip
         Raylib.DrawRectangleLinesEx(new Rectangle(0, 0, Ui.Sw, Ui.Sh), 1, new Color(0, 0, 0, 255));
     }
 }
