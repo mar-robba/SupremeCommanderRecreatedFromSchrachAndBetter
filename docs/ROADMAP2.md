@@ -143,7 +143,7 @@ The owner sees: walking bots, turrets that aim up and recoil, two factions that 
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
 | U1 Blueprint schema v2 ✅ 2026-12-01 (fafd82d) | M | S | Salvos, beams, muzzles and mounts, deploy, armour types, the derived abilities list | M4, V5 (part names) |
-| M7 Intel completion | M | S | Jammers make false blips, identified contacts stay identified, wrecks and deposits remembered in the fog (and no longer leaked in the snapshot) | A3 |
+| M7 Intel completion ✅ 2026-12-02 (b19e8f3) | M | S | Jammers make false blips, identified contacts stay identified, wrecks and deposits remembered in the fog (and no longer leaked in the snapshot) | A3 |
 | M8 Lobby rules ✅ 2026-12-01 (fd8e57b) | M | S | Share conditions, unit restrictions, no-rush, AI resource and build multipliers | A1 |
 | E8 Aircraft flight | M | S | Bombers fly runs, fighters fight in passes, gunships hover and circle, air groups fly together in altitude layers | A7; not beside U1 |
 | A8 AI intent log and harness | M | S | Each AI army records why it acts; an overlay shows it; `aimatrix` prints the 10-line summary that judges A9-A13 | A1 |

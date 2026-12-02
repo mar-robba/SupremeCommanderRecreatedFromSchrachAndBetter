@@ -3213,6 +3213,31 @@ replacing it; contrails need the aircraft in both snapshots. Design errors: LESS
 **Merge gate on main** (2026-12-02 00:58): `check.py merge` 14 pass, 0 fail (the first try died in the build with
 the transient "Internal CLR error"); 866 sim tests; reference values unchanged.
 
+### (M7) Intel completion — report (merged 2026-12-02, b19e8f3)
+Three agent runs (CHECKPOINTs at about 181k and 205k; agents 2-3 with the cap raised to 250k for fragmentation
+sensitivity high), 740 lines added, Opus 5.5 xhigh, beside V7 then I3. Sessions 19598556 and 2cce8c27. Cost 12.7 $
+(17.1 $ / 1000 lines: agent 1 spent most of its window reading). Report copy `.claude/prompts/16-M7-report.md`.
+
+**Works.** Radar jamming (`Intel/JammerSystem.cs`): blueprint `Intel.JamBlips` / `JamRadius` / `JamRadiusMin`
+(default 0), set by data through the UEF SCU Radar Jammer enhancement (FAF 3810: 10 blips, radius 26, 100 E/s);
+enemy radar over a powered jammer shows N false blips that wander deterministically in the annulus (sequential,
+`DetRandom`), saved, in `StateHash` only while some exist; omni and vision clear them; allies never see them.
+Identified contacts (`Intel/Identification.cs`): per team `IdentGen[slot]`, set by vision or omni, kept while the
+contact is unbroken; `BlipView.Bp` (-1 unknown); the client draws the role glyph and tech pips. Fog memory of props
+in the sim (`Intel/PropFog.cs`): each army's snapshot carries only props of explored cells, as last seen (closes the
+leak of LESSONS 2026-11-12 "Relitti e giacimenti visibili nella nebbia mai esplorata"; deposits stay terrain data,
+known to all); client `WreckFogMemory` is now a pass-through
+filter; invariant `fog.prop`. Coverage keys `JammerActive`, `ContactIdentified`, `PropRemembered` (all required: the
+AI matrix fires them), scenario `radar_jammer`, `IntelCompletionTests` (7). Screenshots `screenshots/m7/`.
+
+**Numbers.** `perf.py --base main` no flags: units2000 tick p50 2.27 → 2.35 ms, Intel 0.234 → 0.256; armies8 Intel
+0.388 → 0.429; 1024 map with 4 armies Intel 0.214 → 0.22 ms (budget +0.2). Reference values unchanged.
+
+**Follow-ups.** `ScenarioScene` forces no fog, so the `radar_jammer` client scene cannot show blips (a `fog` header
+key, scenario area). Not verified against SC1: omni identifies contacts; the blip wander (4 u/s, a new target every
+2-6 s). Identities and prop memos are saved display state outside `StateHash` (by design: no sim rule reads them; a
+divergence in them would not be detected). Design errors: LESSONS 2026-12-02.
+
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of
 the roadmap, record it as an extraordinary owner session". A free hand to show aesthetic ability: make the Fatboy
