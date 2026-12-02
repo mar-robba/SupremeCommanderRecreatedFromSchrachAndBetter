@@ -85,10 +85,13 @@ public class AiTechTests(ITestOutputHelper output)
         // 2026-11-30 (U3, FAF 3810 factory step 2300 BT, was 1800): seed 4 land T2 18.3 / 14.7 min, mex T2 10.7 / 10.7;
         // of seeds 1-12 (limit 25) only 1 (18.5 / 17.0), 4, 7 (15.3 / 14.2, army 0 mex T2 22.2) and 12 (18.7 / 17.0) have
         // both armies alive with land T2 -> seed 4 kept, LimitMinute 17 -> 22 (slower army 18.3 + 3 min, 17 x 2300 / 1800 = 21.7).
+        // 2026-12-02 (E8 aircraft flight changes every game with aircraft: scouts and bombers fly other paths, the AI sees
+        // other things): seed 4 land T2 18.7 / none by 18.7, mex T2 10.7 / 10.7 (was 14.7 / 14.7 with the old orbits);
+        // both armies alive, mex unchanged, so LimitMinute 18 -> 22 (the same as the 2026-11-30 limit).
         // 2026-11-30 (A7): a smoke test now; the check per army over seeds 1-8 (land and mex T2 by minute 22) is
         // AiSeedMatrixTests.AiReachesTech2OverSeeds (nightly). Here: both armies alive, each with a T2 mass extractor by
         // MexMinute (10.7 / 10.7) and the faster army with a T2 land factory by LimitMinute (14.7); stops at ~14.7 min.
-        const int LimitMinute = 18, MexMinute = 14;
+        const int LimitMinute = 22, MexMinute = 14;
         var sim = NewAiGame(4);
         var w = sim.World;
         var fac = new float[] { -1, -1 };
