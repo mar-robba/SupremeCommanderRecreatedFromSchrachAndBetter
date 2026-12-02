@@ -795,6 +795,14 @@ e ogni scopo.
 
 * 2026-12-02
 
+** Una manovra non può dipendere dal bersaglio dell'arma che la manovra stessa perde
+- Errore: (E8) la corsa del bombardiere prendeva il bersaglio dall'arma; ma una corsa porta l'aereo 40 unità oltre il
+  bersaglio, fuori portata, il targeting lasciava cadere il bersaglio e la fase della corsa ripartiva da zero a ogni
+  passaggio: niente seconda corsa.
+- Soluzione: il bersaglio della corsa viene dall'ordine di attacco in testa alla coda (abd8a06); quello dell'arma resta
+  solo per gli inseguimenti. Lezione: lo stato di una manovra si lega a ciò che la manovra non può invalidare (l'ordine),
+  mai a uno stato che un altro sistema azzera quando la manovra fa il suo lavoro.
+
 ** Una chiamata nativa per unità non regge 500 unità
 - Errore: (I3) barre e cerchi di selezione erano disegnati unità per unità con chiamate native (~GetWorldToScreen~,
   ~DrawRectangle~, un cerchio 3D di 90 segmenti, poi un primo ~RectBatch~ con un vertice rlgl per chiamata): 1,1 ms
