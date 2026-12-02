@@ -79,7 +79,7 @@ public sealed partial class EffectsRenderer : IDisposable
     /// <summary>Spawns the particle recipe for a sim effect event.</summary>
     public void Spawn(in EffectEvent e)
     {
-        NoteBeamShot(in e); // (12b-2) instant beam weapons: muzzle + hit = a beam (EffectsRenderer.Beams.cs)
+        if (e.Kind == EffectKind.Beam) { SpawnBeam(in e); return; } // (V6) weapon beams, before culling (EffectsRenderer.Beam.cs)
         if (e.Kind == EffectKind.Nuke) { NukeLight(in e); SpawnNuke(in e); return; } // NukeFx, commander blasts too (EffectsRenderer.Overcharge.cs)
         if (SpawnStrategic(in e)) return; // EffectsRenderer.Strategic.cs
         if (SpawnOvercharge(in e)) return; // EffectsRenderer.Overcharge.cs
@@ -148,6 +148,8 @@ public sealed partial class EffectsRenderer : IDisposable
         TeleportFrame(dt, cur, prev, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
         BeamsFrame(dt, cur, prev, alpha, fv); // (12b-2) station work beams, Kennel drones, weapon beams (EffectsRenderer.Beams.cs)
         FatboyFrame(dt, cur, prev, alpha, fv); // (owner session) Fatboy build beams and stack smoke (EffectsRenderer.Fatboy.cs)
+        BuildFrame(dt, cur, prev, alpha, fv); // (V6) build / reclaim / capture beams, nanite streams (EffectsRenderer.Build.cs)
+        BeamWeaponsFrame(dt, fv); // (V6) weapon beams (EffectsRenderer.Beam.cs)
 
         // Forget trails of projectiles that disappeared.
         _stale.Clear();
