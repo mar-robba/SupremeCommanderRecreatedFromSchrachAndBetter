@@ -163,7 +163,9 @@ public class NovaxTests
             Spawn(sim, Role(FactionRoles.MobileAaT2), 1, 128, 123),
             Spawn(sim, Role(FactionRoles.AaT1), 1, 133, 128),
             Spawn(sim, Role(FactionRoles.AaT3), 1, 128, 134),
-            Spawn(sim, Role(FactionRoles.InterceptorT1), 1, 120, 120),
+            // (E8) Far from the scout: a fighter pass flies within 2.5 of its target, where the friendly T3 SAM's
+            // splash (DamageRadius 1.5, DamageFriendly) deals 3 x 108 in one tick, more than the per-tick health reset.
+            Spawn(sim, Role(FactionRoles.InterceptorT1), 1, 100, 100),
         ];
         float max = Db[SatBp].MaxHealth;
         bool scoutHit = false;
