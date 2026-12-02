@@ -1,7 +1,8 @@
-# Intel: fog of war, radar, stealth
+# Intel: fog of war, radar, stealth, jamming
 
-What each team sees: vision, radar, sonar, omni, the explored grid, ghosts of structures, stealth and cloak, and the
-filter that keeps unseen things out of the client's snapshot.
+What each team sees: vision, radar, sonar, omni, the explored grid, ghosts of structures, stealth and cloak, radar
+jammers, identified contacts, the fog memory of props, and the filter that keeps unseen things out of the client's
+snapshot.
 
 **Contracts of this area**
 - Intel is per team: allies share everything.
@@ -9,6 +10,10 @@ filter that keeps unseen things out of the client's snapshot.
 - The snapshot is filtered by `IntelSnapshotWriter`: the client receives only what the view army sees, so picking and
   selection need no fog code. Global on purpose: nuke launches and `EffectKind.Nuke`.
 - Queries are thread-safe. `IntelService.StealthMask` is null while no stealth is active (no cost for the queries).
+- (M7) What a fogged snapshot holds about the enemy and the map is what the team knows: false blips of enemy jammers
+  look like real blips (hashed ids), a blip carries a blueprint only while identified, props only in explored cells
+  and in their last-seen state. Jammer blips are gameplay state (in `StateHash` while any exist); identities and prop
+  memos are display state (saved, not hashed).
 
 Files and top-level types of this area: [index/intel.txt](index/intel.txt) (generated).
 
@@ -28,7 +33,45 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
 - Snapshot: `SimRunner.ViewArmy` (client sets the local army; -1 = no fog). `IntelSnapshotWriter` filters the snapshot:
   `Units` only has units the view army sees (enemy orders/queues stripped), radar contacts go to `Blips` (position,
   army, velocity; no type/handle so they can't be selected or targeted as units), `Ghosts`, enemy projectiles and
-  effects only in vision, and the explored grid in `Fog` (`FogCols × FogRows`, `FogVersion`).
+  effects only in vision, and the explored grid in `Fog` (`FogCols × FogRows`, `FogVersion`). (M7) `BlipView.Id` is a
+  hash of (slot, generation, k) (k = 0 real, 1.. false blip), `BlipView.Bp` the blueprint of an identified contact
+  (-1 unknown; the client draws its role glyph and tech pips, `FogRenderer.DrawIdentified`); props are filtered by
+  `PropFog.WriteProps` (below).
+
+## Radar jamming (M7, `Intel/JammerSystem.cs`)
+- Blueprint `Intel.JamBlips` (FAF `JammerBlips`), `Intel.JamRadius` / `JamRadiusMin` (FAF `JamRadius.Max/Min`); 0 = no
+  jammer (default). Enhancements set them by data (`Effects.JamBlips/...`, replaced when > 0): the UEF SCU
+  `RadarJammer` (10 blips, 26 / 26, upkeep 100 E/s, FAF 3810). Pausable like the other intel (`PauseSystem`), High
+  economy priority, listed in `UnitAbilities`.
+- `JammerSystem.Run` (sequential, end of `IntelSystem.Run`): every active jammer (`StealthSystem.IsPowered`: complete,
+  on the map, not paused, energy) owns `JamBlips` `FakeBlip`s in `JammerState.Blips` (per-world, saved, sorted by
+  jammer slot and k; a stopped jammer loses them, a new life of the slot gets new ones). Each wanders toward a target
+  point of the annulus [JamRadiusMin, JamRadius] at `WanderSpeed` 4 u/s and picks a new one on arrival or after 2-6 s
+  (`DetRandom.For(seed, tick, slot, salt)`). Wander speed and retarget times are ours (not in the reference sheet).
+- Shown (`IntelSnapshotWriter.AddFakeBlips`) to an enemy team whose radar covers the jammer and the blip, unless omni
+  covers either or vision the blip; allies never see them. Recoil (research row "Sight, radar, sonar, cloak") has
+  per-allyteam jammer maps (jammers hide units from radar); we took only "allies unaffected, off when inactive or
+  carried". SupCom's false blips are the model.
+
+## Identified contacts (M7, `Intel/Identification.cs`)
+- Per team `TeamIntel.IdentGen[slot]` = the generation of an enemy unit the team identified: visible to it
+  (`IsVisible`: vision, stealth, submersion), or inside its omni (assumption, not verified against SC1). Kept while the
+  unit stays detected without a break (any tick undetected forgets it). Updated per team in the parallel team pass
+  (writes only that team's array); null in saves older than M7 (created in `IntelSystem.Run`).
+
+## Fog memory of props (M7, `Intel/PropFog.cs`)
+- `PropStore.ChangeLog` ([NoSave], emptied every tick) gets every `Spawn`, `Free`, `SetFlags` and `Touch(i)` (called
+  before in-place writes: reclaim, tree fall / ignite / burn-out, wreck damage) with the state before it. The map setup
+  and the first tick are not logged (props existing at the start are known in explored cells); a loaded game logs from
+  its first tick (`PropStore.AfterLoad` creates the log), so its memos match the game that went on.
+- `PropFog.Flush` (sequential, end of `Simulation.Step`, before any snapshot): per team that neither sees the prop's cell
+  nor has it unexplored, the first change creates a `PropMemo` in `TeamIntel.PropMemos` (spawn = Hidden, change / free
+  = the state before); a free of a Hidden memo drops it. `PropFog.DropSeen` (per team, parallel team pass) forgets
+  memos of cells in vision.
+- `PropFog.WriteProps` (fogged snapshot): in vision = live; unexplored = absent; explored = the memo (Hidden = absent)
+  or live (unchanged since seen); plus memos of props freed out of sight. `SimInvariants` checks `fog.prop`. The
+  client's `WreckFogMemory` only picks the wrecks out. Mass / hydro deposits are terrain data known to every player
+  (as in SupCom); the client hides those of never-explored cells (`WreckFogMemory.FogAt`).
 
 ## Stealth, cloak, stealth fields (from "Cybran faction & stealth/EMP", wave 5l)
 

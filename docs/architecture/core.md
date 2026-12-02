@@ -61,7 +61,8 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
 - `SnapshotWriter` is a static partial class: `SnapshotWriter.cs` holds `Write`, which calls the parts in a fixed
   order (intel `Begin`, header, units, projectiles, props, armies, strategic, transport, stations, pings, effects);
   `SnapshotWriter.Units.cs` (the unit loop), `SnapshotWriter.Orders.cs` (one unit's orders and factory queue),
-  `SnapshotWriter.World.cs` (projectiles, props, effects), `SnapshotWriter.Armies.cs` (armies).
+  `SnapshotWriter.World.cs` (projectiles, props: every live prop without fog, else (M7) `PropFog.WriteProps` = the view
+  team's explored props as last seen, intel.md "Fog memory of props"; effects), `SnapshotWriter.Armies.cs` (armies).
 - Where a new snapshot field goes: DEV_GUIDE "Where new code goes".
 
 ## Worker pool (`Core/ParPool.cs`, `Par.cs`)

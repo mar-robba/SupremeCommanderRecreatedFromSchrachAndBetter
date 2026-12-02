@@ -77,6 +77,7 @@ public sealed class Simulation
         DamageSystem.Run(w);
         pf.Lap(SimProfile.Stage.Damage);
         CleanupSystem.Run(w);
+        PropFog.Flush(w); // (M7) prop changes out of sight -> per-team fog memory (before the snapshot)
         pf.Lap(SimProfile.Stage.Cleanup);
 
         LastTickMs = Stopwatch.GetElapsedTime(sw).TotalMilliseconds;
@@ -125,6 +126,7 @@ public sealed class Simulation
         Mix(Combat.OverchargeSystem.Hash(w));
         Mix(Commander.TeleportSystem.Hash(w));
         if (Combat.AirCrash.Hash(w) is var crashes and not 0) Mix(crashes); // (M3) only once an aircraft has crashed
+        if (JammerSystem.Hash(w) is var jam and not 0) Mix(jam); // (M7) only while a radar jammer is active
         return h;
     }
 }

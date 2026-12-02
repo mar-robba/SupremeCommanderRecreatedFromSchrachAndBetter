@@ -63,7 +63,7 @@ public class EnhancementTests
         Assert.True(db.TryGet(id, out var combo));
         Assert.Equal(acu.Weapons[0].Damage * 2, combo!.Weapons[0].Damage);
         Assert.NotNull(combo.Shield);
-        Assert.Equal(3 * 2 * 3, db["uef_scu"].EnhancementVariants.Length);
+        Assert.Equal(3 * 2 * 4, db["uef_scu"].EnhancementVariants.Length); // back 3 (+ empty): (M7) RadarJammer
     }
 
     [Fact]

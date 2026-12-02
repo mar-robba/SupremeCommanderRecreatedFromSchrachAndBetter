@@ -31,6 +31,9 @@
       "Effects": { "MaintenanceEnergyAdd": 100, "Shield": { "Radius": 2.8, "HeightScale": 0.9, "CenterHeight": 1.1, "MaxHealth": 3000, "RegenRate": 30, "RegenDelay": 2, "RechargeTime": 25 } } },
     { "Id": "BubbleShield", "Name": "Bubble Shield Generator", "Description": "Replaces the personal shield with a bubble shield (radius 14, 6000 HP). Upkeep +150 energy/s.",
       "Slot": "Back", "Prerequisite": "PersonalShield", "BuildCostMass": 1200, "BuildCostEnergy": 24000, "BuildTime": 1000, "Visual": "shield_field", "Icon": "BUB",
-      "Effects": { "MaintenanceEnergyAdd": 150, "Shield": { "Radius": 14, "HeightScale": 0.7, "MaxHealth": 6000, "RegenRate": 55, "RegenDelay": 2, "RechargeTime": 35 } } }
+      "Effects": { "MaintenanceEnergyAdd": 150, "Shield": { "Radius": 14, "HeightScale": 0.7, "MaxHealth": 6000, "RegenRate": 55, "RegenDelay": 2, "RechargeTime": 35 } } },
+    { "Id": "RadarJammer", "Name": "Radar Jammer", "Description": "Enemy radar over the SCU shows 10 false blips that wander 26 from it (omni and sight see through them). Upkeep 100 energy/s.",
+      "Slot": "Back", "BuildCostMass": 300, "BuildCostEnergy": 8000, "BuildTime": 450, "Icon": "RJ",
+      "Effects": { "MaintenanceEnergyAdd": 100, "JamBlips": 10, "JamRadius": 26, "JamRadiusMin": 26 } }
   ]
 }

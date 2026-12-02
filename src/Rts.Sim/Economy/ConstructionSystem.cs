@@ -381,6 +381,7 @@ public static class ConstructionSystem
             props.EnergyMax[pi] / (rate * PropReclaimEnergyPerRate)));
         float dm = MathF.Min(props.Mass[pi], props.MassMax[pi] * dt / time);
         float de = MathF.Min(props.Energy[pi], props.EnergyMax[pi] * dt / time);
+        props.Touch(pi); // (M7) fog memory of props
         props.Mass[pi] -= dm;
         props.Energy[pi] -= de;
         e.ReclaimMass += dm / dt;

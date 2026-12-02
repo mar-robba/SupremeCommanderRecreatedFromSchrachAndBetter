@@ -29,6 +29,7 @@ event:HitUnit
 event:ImpactWreck
 event:MissileLaunched
 event:MissileOutOfFuel
+event:PropRemembered
 event:RebuildCredit
 event:ReclaimedProp
 event:ReclaimedWreck

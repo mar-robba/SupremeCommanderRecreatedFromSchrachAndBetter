@@ -21,7 +21,7 @@ public static partial class SnapshotWriter
         s.Options = w.Options;
         WriteUnits(w, s, view, viewArmy); // SnapshotWriter.Units.cs (orders, factory queues: SnapshotWriter.Orders.cs)
         WriteProjectiles(w, s, view, viewArmy); // SnapshotWriter.World.cs
-        WriteProps(w, s);
+        WriteProps(w, s, view, viewArmy); // (M7) fog memory of props
         WriteCrashes(w, s, view, viewArmy); // (M3) SnapshotWriter.World.cs
         WriteArmies(w, s); // SnapshotWriter.Armies.cs
         WriteEconBreakdown(w, s, viewArmy); // (M2) SnapshotWriter.Economy.cs

@@ -92,6 +92,7 @@ public static class PropSystem
     {
         var props = w.Props;
         if (!props.Alive[p] || props.Kind[p] != PropKind.Tree || (props.Flags[p] & PropFlags.Fallen) != 0) return;
+        props.Touch(p); // (M7) fog memory: the pose before the fall
         props.FallHeading[p] = DMath.WrapAngle(dir);
         props.SetFlags(p, props.Flags[p] | PropFlags.Fallen, w.Tick);
     }
@@ -102,6 +103,7 @@ public static class PropSystem
         var props = w.Props;
         if (!props.Alive[p] || props.Kind[p] != PropKind.Tree || (props.Flags[p] & (PropFlags.Burning | PropFlags.Burnt)) != 0) return;
         var rng = DetRandom.For(w.Seed, w.Tick, props.Id[p], 0x7EE);
+        props.Touch(p); // (M7)
         props.BurnEnd[p] = w.Tick + BurnTicks + rng.Range(-BurnJitterTicks, BurnJitterTicks + 1);
         props.SetFlags(p, props.Flags[p] | PropFlags.Burning, w.Tick);
         props.Burning.Add(props.HandleOf(p));
@@ -123,6 +125,7 @@ public static class PropSystem
             if (w.Tick == end - SpreadBeforeEndTicks) Spread(w, p);
             if (w.Tick >= end)
             {
+                props.Touch(p); // (M7)
                 props.Energy[p] *= BurntEnergyFactor; props.EnergyMax[p] *= BurntEnergyFactor;
                 props.Mass[p] *= BurntMassFactor; props.MassMax[p] *= BurntMassFactor;
                 props.SetFlags(p, (props.Flags[p] & ~PropFlags.Burning) | PropFlags.Burnt, w.Tick);
@@ -189,6 +192,7 @@ public static class PropSystem
     {
         var props = w.Props;
         if (!props.Alive[p] || props.HealthMax[p] <= 0 || amount <= 0) return;
+        props.Touch(p); // (M7)
         props.Health[p] -= amount;
         if (props.Health[p] <= 0)
         {

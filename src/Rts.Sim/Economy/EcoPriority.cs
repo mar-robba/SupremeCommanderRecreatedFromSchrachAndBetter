@@ -37,7 +37,7 @@ public static class EcoPriorities
         var intel = bp.Intel;
         bool upkeepUser = bp.Shield != null || bp.HasAny(UnitCategory.Intel | UnitCategory.Radar | UnitCategory.Sonar)
             || intel.RadarRadius > 0 || intel.SonarRadius > 0 || intel.OmniRadius > 0 || intel.StealthFieldRadius > 0
-            || intel.RadarStealth || intel.SonarStealth || intel.Cloak;
+            || intel.RadarStealth || intel.SonarStealth || intel.Cloak || intel.JamBlips > 0;
         return upkeepUser ? EcoPriority.High : EcoPriority.Normal;
     }
 

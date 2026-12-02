@@ -17,7 +17,9 @@ namespace Rts.Sim.Systems;
 /// the team's bitsets, ORs in the circles of the team's records that reach the band and updates the explored state
 /// (fog = max(min(fog, 128), vision)). A work item only writes its own rows of its own team: no shared writes, no
 /// atomics, identical results for any thread count.</item>
-/// <item>PARALLEL over teams: ghosts (last-seen enemy structures) are recorded / removed when re-scouted.</item>
+/// <item>PARALLEL over teams: ghosts (last-seen enemy structures) are recorded / removed when re-scouted; (M7) contact
+/// identities are updated (<see cref="Identification"/>) and prop memos of cells in vision dropped (<see cref="PropFog"/>).</item>
+/// <item>(M7) Sequential: <see cref="JammerSystem"/> moves the false blips of the active jammers.</item>
 /// </list>
 /// </summary>
 public static class IntelSystem
@@ -40,7 +42,10 @@ public static class IntelSystem
             ti.SonarUsed = ti.SonarStamped;
             ti.OmniUsed = ti.OmniStamped;
         }
-        Par.ForEach(intel.TeamCount, state.GhostBody);
+        foreach (var ti in intel.Teams) ti.IdentGen ??= new int[w.Units.Capacity]; // (M7) null in older saves
+        Par.ForEach(intel.TeamCount, state.GhostBody); // ghosts, identification, prop memos seen again (per team)
+        if (state.IdentifiedBlips > 0) { Testing.SimCoverage.Hit(w, Testing.CoverageEvent.ContactIdentified); state.IdentifiedBlips = 0; }
+        JammerSystem.Run(w); // (M7) false radar blips (sequential)
         intel.Version++;
         intel.LastUpdateMs = Stopwatch.GetElapsedTime(sw).TotalMilliseconds;
     }
@@ -310,6 +315,12 @@ public static class IntelSystem
                 list[n++] = s;
             }
             if (n < list.Count) list.RemoveRange(n, list.Count - n);
+
+            if (Identification.Update(w, t, ti) > 0) IdentifiedBlips = 1; // (M7) coverage only (benign race: same value)
+            PropFog.DropSeen(w, ti); // (M7)
         }
+
+        /// <summary>(M7) Coverage flag: an identified contact was a blip this update.</summary>
+        [Persistence.NoSave] public int IdentifiedBlips;
     }
 }

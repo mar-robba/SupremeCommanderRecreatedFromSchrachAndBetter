@@ -18,6 +18,9 @@ public struct BlipView
     public Vector3 Pos;
     /// <summary>Ground velocity (x, z) per second, for interpolation: draw at Pos - Vel * (1 - alpha) * tick.</summary>
     public Vector2 Vel;
+    /// <summary>(M7) Blueprint of an identified contact (seen, then kept on radar without a break; Intel/Identification),
+    /// -1 = unknown (the client draws a plain blip; tech level and icon come from the blueprint).</summary>
+    public int Bp;
 }
 
 /// <summary>A last-seen enemy structure that is not currently visible (it may have been destroyed since).</summary>
@@ -39,6 +42,20 @@ internal static class IntelSnapshotWriter
     public const byte Hidden = 0, Visible = 2;
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SimWorld, byte[]> Scratch = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SimWorld, PropMarkScratch> Marks = new();
+
+    /// <summary>(M7) Per prop slot scratch of <see cref="PropFog.WriteProps"/> (all -1 between uses; not saved).</summary>
+    [Persistence.NoSave] private sealed class PropMarkScratch
+    {
+        public int[] Mark = [];
+    }
+
+    internal static int[] PropMarks(SimWorld w)
+    {
+        var m = Marks.GetValue(w, static _ => new PropMarkScratch());
+        if (m.Mark.Length != w.Props.Capacity) { m.Mark = new int[w.Props.Capacity]; Array.Fill(m.Mark, -1); }
+        return m.Mark;
+    }
 
     /// <summary>
     /// Writes the fog grid, blips and ghosts. Returns the per-slot view state (Visible / Hidden, valid for units in
@@ -67,6 +84,7 @@ internal static class IntelSnapshotWriter
         var u = w.Units;
         var vis = Scratch.GetValue(w, static x => new byte[x.Units.Capacity]);
         int team = intel.TeamOf(viewArmy);
+        var ident = intel.Teams[team].IdentGen;
         for (int k = 0; k < u.AliveCount; k++)
         {
             int i = u.AliveList[k];
@@ -79,11 +97,13 @@ internal static class IntelSnapshotWriter
             Ensure(ref s.Blips, s.BlipCount + 1);
             s.Blips[s.BlipCount++] = new BlipView
             {
-                Id = i, Army = u.Army[i], Pos = DMath.To3(u.Pos[i], u.Elevation[i]), Vel = u.Move[i].Velocity,
+                Id = BlipId(i, u.Gen[i], 0), Army = u.Army[i], Pos = DMath.To3(u.Pos[i], u.Elevation[i]), Vel = u.Move[i].Velocity,
+                Bp = ident != null && ident[i] == u.Gen[i] ? u.Bp[i] : -1, // (M7) identified contact
             };
         }
 
         var ti = intel.Teams[team];
+        AddFakeBlips(w, s, team, ti);
         foreach (int slot in ti.GhostSlots)
         {
             ref var g = ref ti.Ghosts[slot];
@@ -92,6 +112,35 @@ internal static class IntelSnapshotWriter
             s.Ghosts[s.GhostCount++] = new GhostView { Bp = g.Bp, Army = g.Army, Pos = DMath.To3(g.Pos, g.Elevation), Heading = g.Heading };
         }
         return vis;
+    }
+
+    /// <summary>(M7) Blip id: a hash of (slot, generation, k) (k = 0 real contact, 1.. false blip k-1 of a jammer), so
+    /// stable while the contact lasts and false blips cannot be told from real ones by their ids.</summary>
+    private static int BlipId(int slot, int gen, int k) =>
+        (int)(DetRandom.Mix(((ulong)(uint)slot << 32) ^ (uint)gen ^ ((ulong)(uint)k << 52)) & 0x7FFFFFFF);
+
+    /// <summary>(M7) False blips of enemy jammers (Intel/JammerSystem): shown when the team's radar covers the jammer and
+    /// the blip, and neither omni covers them nor vision the blip.</summary>
+    private static void AddFakeBlips(SimWorld w, SimSnapshot s, int team, TeamIntel ti)
+    {
+        if (!ti.RadarUsed || !JammerState.TryGet(w, out var st) || st.Blips.Count == 0) return;
+        var intel = w.Intel;
+        var u = w.Units;
+        foreach (var f in st.Blips)
+        {
+            if (intel.TeamOf(f.Army) == team) continue; // allies are never fooled
+            int jb = intel.BitIndex(u.Pos[f.Slot]);
+            if (!IntelService.Test(ti.Radar, jb) || (ti.OmniUsed && IntelService.Test(ti.Omni, jb))) continue;
+            var p = JammerSystem.PositionOf(w, f);
+            int b = intel.BitIndex(p);
+            if (!IntelService.Test(ti.Radar, b) || IntelService.Test(ti.Vision, b) || (ti.OmniUsed && IntelService.Test(ti.Omni, b))) continue;
+            Ensure(ref s.Blips, s.BlipCount + 1);
+            s.Blips[s.BlipCount++] = new BlipView
+            {
+                Id = BlipId(f.Slot, f.Gen, f.K + 1), Army = f.Army, Bp = -1,
+                Pos = DMath.To3(p, MathF.Max(w.Terrain.GetHeight(p), w.Terrain.WaterLevel)), Vel = u.Move[f.Slot].Velocity,
+            };
+        }
     }
 
     /// <summary>Allied projectiles are always shown, enemy ones only in vision.</summary>

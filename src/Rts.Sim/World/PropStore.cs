@@ -19,7 +19,7 @@ public enum PropFlags : byte { None = 0, Fallen = 1, Burning = 2, Burnt = 4 }
 /// Spatial queries (<see cref="FindNearest"/>, <see cref="QueryRadius"/>) use a lazy [NoSave] grid whose results do not
 /// depend on when it was built (sorted by index / ties by lowest index), so they equal a linear scan.
 /// </summary>
-public sealed class PropStore : Persistence.ISaveMigrated
+public sealed class PropStore : Persistence.ISaveMigrated, Persistence.IAfterLoad
 {
     public readonly int Capacity;
     public readonly bool[] Alive;
@@ -57,6 +57,28 @@ public sealed class PropStore : Persistence.ISaveMigrated
     public readonly List<UnitHandle> Burning = new();
     /// <summary>PropSystem's per-chunk fall events (scratch).</summary>
     [Persistence.NoSave] internal ChunkedBuffer<(int, float)>? FallScratch;
+
+    /// <summary>(M7) Spawns, changes and frees of this tick with the state before each (Intel/PropFog.cs); emptied by
+    /// <c>PropFog.Flush</c> at the end of every tick (so never saved with content); null until the first flush, so the
+    /// map setup is not logged; a loaded game logs from its first tick (<see cref="AfterLoad"/>: the memos of a loaded
+    /// game match the ones of the game that went on). Sequential writers only.</summary>
+    [Persistence.NoSave] public List<Systems.PropChange>? ChangeLog;
+
+    /// <summary>A save is taken after the setup: log the changes of the first tick after the load too.</summary>
+    public void AfterLoad() => ChangeLog ??= new List<Systems.PropChange>();
+
+    /// <summary>(M7) Call before changing a live prop's mass, energy, health or pose in place (fog memory).</summary>
+    public void Touch(int i) => ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Changed, Pre = ViewOf(i) });
+
+    /// <summary>The snapshot view of prop i (Pos.y = 0: the caller sets the terrain height).</summary>
+    public Snapshot.PropView ViewOf(int i) => new()
+    {
+        Id = Id[i], Bp = BlueprintIndex[i], Pos = new System.Numerics.Vector3(Pos[i].X, 0, Pos[i].Y),
+        Heading = Heading[i], Radius = Radius[i],
+        Mass = Mass[i], MassMax = MassMax[i], Energy = Energy[i], EnergyMax = EnergyMax[i],
+        Kind = Kind[i], Flags = Flags[i], Variant = Variant[i], FallHeading = FallHeading[i],
+        StateTick = StateTick[i], BurnEnd = BurnEnd[i], Health = Health[i], HealthMax = HealthMax[i],
+    };
 
     // Lazy cache of the live slots: [NoSave] because its stale tail (slots past _aliveCount) depends on WHEN it was last
     // rebuilt, i.e. on who read AliveList (state hash, sandbox, AI), not on the game: saved, it made a replay's end
@@ -158,6 +180,7 @@ public sealed class PropStore : Persistence.ISaveMigrated
         _aliveValid = false;
         Version++;
         GridAdd(i);
+        ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Spawned, Pre = ViewOf(i) });
         return i;
     }
 
@@ -174,6 +197,7 @@ public sealed class PropStore : Persistence.ISaveMigrated
     public void Free(int i)
     {
         if (!Alive[i]) return;
+        ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Freed, Pre = ViewOf(i) });
         Alive[i] = false;
         _free.Push(i);
         _aliveValid = false;
@@ -305,6 +329,7 @@ public sealed class PropStore : Persistence.ISaveMigrated
     public void SetFlags(int i, PropFlags flags, int tick)
     {
         if (Flags[i] == flags) return;
+        Touch(i);
         Flags[i] = flags;
         StateTick[i] = tick;
     }
