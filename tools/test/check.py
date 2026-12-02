@@ -433,15 +433,7 @@ def eval_review(ts):
     return "pass", (f"NOTHING: {' '.join(nothing)}" if nothing else "every changed area has docs or Arch: lines"), str(len(nothing))
 
 
-def load_ailab():
-    spec = importlib.util.spec_from_file_location("ailab_run", os.path.join(ROOT, "tools", "ai-lab", "run.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def eval_nvn(ts):
-    lab = load_ailab()
     fin = errors = 0
     lop = {"stalled": 0, "ended": 0}
     wins, times = {}, []
@@ -453,9 +445,9 @@ def eval_nvn(ts):
             times.append(int(m.group(2)) + int(m.group(3)) / 60)
         elif t.code != 0 or not re.search(r"^NO WINNER", t.out, re.M):
             errors += 1
-        ls = lab.lopsided(t.out)
-        if ls:
-            lop[ls] += 1
+        ls = re.search(r"^AIMATRIX .*\blop=(\w+)", t.out, re.M)  # (A8) the aimatrix worker's result line
+        if ls and ls.group(1) in lop:
+            lop[ls.group(1)] += 1
     share = " ".join(f"{k} {100 * v // max(fin, 1)}%" for k, v in sorted(wins.items()))
     detail = f"fin {fin}/{len(ts)}" + (f" mean {sum(times) / len(times):.0f}m" if times else "")
     detail += f", stalled {lop['stalled']}/{lop['stalled'] + lop['ended']}, win {share}"
@@ -519,11 +511,9 @@ def eval_pack(ts, outdir):
 
 def nightly_lines(L, tmp):
     N = ("nightly",)
-    specs = open(os.path.join(ROOT, "tools", "ai-lab", "specs", "nvn.txt")).read().split()
-    nvn = []
-    for s in specs:
-        preset, seed, diffs, players, size = s.split(":")[:5]
-        nvn.append(Task(f"nvn:{preset}{seed}", bench("ai", "45", size, seed, diffs, "1", players, preset), deps=("build-rel",), est=12))
+    # (A8) the games of `Rts.Bench aimatrix nvn` (AiMatrix.cs), one aimatrix worker (= one `ai` match + its AIMATRIX line) per task
+    nvn = [Task(f"nvn:{preset}{seed}", bench("aimatrix", "--worker", "45", f"{preset}:{seed}:normal,normal:2:256"), deps=("build-rel",), est=12)
+           for preset in ("plains", "lakes", "highlands", "canyon") for seed in list(range(1, 24)) + [42]]
     L.append(Line("nvn matrix", N, nvn, eval_nvn))
     fuzz = [Task(f"fuzz:{s}", bench("fuzz", str(s), "3000"), deps=("build-rel",), weight=2, est=8) for s in range(1, 51)]
     L.append(Line("fuzz 50", N, fuzz, eval_fuzz))
