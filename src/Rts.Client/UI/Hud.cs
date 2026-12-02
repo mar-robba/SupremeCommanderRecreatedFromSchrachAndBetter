@@ -30,13 +30,13 @@ public sealed class Hud : IDisposable
     private readonly HelpOverlay _help;
     private readonly DiplomacyPanel _diplo; // (6b) F4
     private readonly IdleButtons _idle;
-    private readonly UnitCapCounter _capCounter = new(); // (6b)
+    private readonly TopBar _topBar; // (I1) resources, clock, players toggle, Diplomacy, help
     private UiStartup? _startup;
     private TechDemo? _techDemo;
 
     private enum BuildKind { None, Engineer, Factory, Upgrade }
     private BuildKind _buildKind;
-    private Rectangle _top, _mini, _infoR, _ordersR, _buildR, _dialogR, _helpR;
+    private Rectangle _top, _mini, _infoR, _ordersR, _buildR, _dialogR;
     private HudRects _rects; // (I5) this frame's UiLayout
     private bool _showSelectionPanels;
     private int _frame, _preFrame = -1, _dialogFrames;
@@ -55,6 +55,7 @@ public sealed class Hud : IDisposable
         _help = new HelpOverlay(ctx);
         _diplo = new DiplomacyPanel(ctx, sel);
         _idle = new IdleButtons(ctx, sel);
+        _topBar = new TopBar(ctx, _help, _diplo);
     }
 
     /// <summary>The F1 help overlay is open (Esc closes it instead of opening the pause menu).</summary>
@@ -170,7 +171,7 @@ public sealed class Hud : IDisposable
             if (!_sel.Placement.Active && !_ctx.ReadOnly) UpgradeUi.HandleHotkey(_ctx, _sel.Selected, snap);
         }
 
-        DrawTopBar(snap);
+        _topBar.Draw(_top, snap);
         FrameProfiler.Sub("hud:topbar");
         if (_mini.Width > 0) _minimap.Draw(_mini);
         FrameProfiler.Sub("hud:minimap");
@@ -195,54 +196,6 @@ public sealed class Hud : IDisposable
         Ui.DrawTooltip();
         _help.Draw();
         _frame++;
-    }
-
-    // ------------------------------------------------------------------ top bar
-
-    private void DrawTopBar(SimSnapshot snap)
-    {
-        var r = _top;
-        float plateEnd = (uint)_ctx.LocalArmy < (uint)snap.Armies.Length // (I5) the skin's top bar: plates behind resources / buttons
-            ? ResourceBar.RightEdge(r) + Ui.P(26) + Ui.Measure(UnitCapCounter.Format(snap.Armies[_ctx.LocalArmy].UnitCount, snap.Armies[_ctx.LocalArmy].UnitCap), Ui.F(12), true)
-            : r.X + r.Width * 0.3f;
-        Ui.TopBar(r, UiSkin.Current, plateEnd, r.X + r.Width - (r.Height - Ui.P(8)) - Ui.P(12) - (DiplomacyPanel.Available(_ctx, snap) ? Ui.P(90) : 0));
-        float leftLimit = r.X + r.Width * 0.55f; // (I5) the stats never run into the resource bars / unit counter
-        if ((uint)_ctx.LocalArmy < (uint)snap.Armies.Length)
-        {
-            var la = snap.Armies[_ctx.LocalArmy];
-            ResourceBar.Draw(r, la);
-            float capX = ResourceBar.RightEdge(r) + Ui.P(14);
-            _capCounter.Draw(r, capX, snap, la); // (6b) units n/cap
-            leftLimit = MathF.Max(leftLimit, capX + Ui.Measure(UnitCapCounter.Format(la.UnitCount, la.UnitCap), Ui.F(12), true) + Ui.P(12));
-        }
-
-        // Help button (far right) and stats.
-        float hs = r.Height - Ui.P(8);
-        _helpR = new Rectangle(r.X + r.Width - hs - Ui.P(6), Ui.P(4), hs, hs);
-        var st = Ui.Button(_helpR, true, _help.Open);
-        Ui.TextCentered("?", _helpR, Ui.F(13), Ui.TextColor, true);
-        if (st.Left) _help.Toggle();
-        if (st.Hover) Ui.Tooltip(_helpR, $"Controls  [{Hotkeys.Help.Label}]", "Every hotkey and mouse action", above: false);
-        float statsRight = _helpR.X;
-        if (DiplomacyPanel.Available(_ctx, snap))
-        {
-            var dr = new Rectangle(_helpR.X - Ui.P(90), _helpR.Y, Ui.P(84), hs);
-            _diplo.DrawButton(dr);
-            statsRight = dr.X;
-        }
-
-        int fs = Ui.F(11.5f);
-        string speed = $"x{_ctx.Runner.Speed:0.##}{(_ctx.Runner.Paused ? "  PAUSED" : "")}";
-        string stats = $"{Raylib.GetFPS()} fps  ·  tick {snap.Tick}  ·  sim {snap.TickDurationMs:F1} ms  ·  units {snap.UnitCount}  ·  {speed}";
-        float sx = statsRight - Ui.P(10) - Ui.Measure(stats, fs);
-        if (sx > leftLimit)
-            Ui.Text(stats, sx, (r.Height - fs) * 0.5f - 1, fs, _ctx.Runner.Paused ? Ui.Warn : Ui.TextDim);
-        else
-        {
-            string shortStats = $"{Raylib.GetFPS()} fps · {speed}";
-            float shx = statsRight - Ui.P(10) - Ui.Measure(shortStats, fs);
-            if (shx > leftLimit) Ui.Text(shortStats, shx, (r.Height - fs) * 0.5f - 1, fs, Ui.TextDim);
-        }
     }
 
     // ------------------------------------------------------------------ mode hints
