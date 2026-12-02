@@ -67,13 +67,14 @@ public class FaUnitsRosterTests
         Assert.True(cont.Economy.MaintenanceEnergy > 0);
         Assert.Equal(4, cont.Weapons.Length);
 
-        // Hoplite: a T2 tank's cost, about half its health, faster, ~30% more range.
+        // Hoplite (FAF 3810: 200 mass, 550 HP, speed 3.4, range 37 vs the Rhino's 290 / 1900 / 2.9 / 24):
+        // ~0.7x a T2 tank's cost, under a third of its health, faster, ~1.5x its range.
         var rhino = Db[Db.Factions.RoleBlueprint("cybran", FactionRoles.HeavyTankT2)];
         var hop = Db["cybran_t2_rocket_bot"];
-        Assert.Equal(rhino.Economy.BuildCostMass, hop.Economy.BuildCostMass);
-        Assert.InRange(hop.MaxHealth / rhino.MaxHealth, 0.4f, 0.6f);
-        Assert.True(hop.Movement.MaxSpeed > rhino.Movement.MaxSpeed * 1.2f);
-        Assert.InRange(hop.Weapons[0].Range / rhino.Weapons[0].Range, 1.2f, 1.4f);
+        Assert.InRange(hop.Economy.BuildCostMass / rhino.Economy.BuildCostMass, 0.6f, 0.8f);
+        Assert.InRange(hop.MaxHealth / rhino.MaxHealth, 0.25f, 0.35f);
+        Assert.True(hop.Movement.MaxSpeed > rhino.Movement.MaxSpeed);
+        Assert.InRange(hop.Weapons[0].Range / rhino.Weapons[0].Range, 1.4f, 1.7f);
 
         // Brick: 1.5x the Loyalist's cost, 2x its health, slower, longer range, amphibious with a torpedo.
         var loy = Db[Db.Factions.RoleBlueprint("cybran", FactionRoles.AssaultT3)];
