@@ -795,6 +795,20 @@ e ogni scopo.
 
 * 2026-12-02
 
+** Una chiamata nativa per unità non regge 500 unità
+- Errore: (I3) barre e cerchi di selezione erano disegnati unità per unità con chiamate native (~GetWorldToScreen~,
+  ~DrawRectangle~, un cerchio 3D di 90 segmenti, poi un primo ~RectBatch~ con un vertice rlgl per chiamata): 1,1 ms
+  di CPU con 500 carri selezionati, 0,63 ms solo il primo batch.
+- Soluzione: un proiettore per fotogramma e tutti i rettangoli in un ~QuadBatch~ gestito, un solo ~DrawMesh~
+  (a2cf402): 0,07 + 0,09 + 0,29 ms. Lezione: nel client ogni cosa disegnata per unità si misura con 500 unità
+  selezionate prima del merge; il costo di P/Invoke conta più del lavoro della GPU.
+
+** Pannelli delle impostazioni ad altezza fissa
+- Errore: (I3) il pannello della scheda Gameplay aveva un'altezza fissa di 340 px mentre le schede crescono di una riga
+  per modulo: la nona riga (V11) e la decima (I3) finivano sopra il pulsante "Indietro", e nessun test lo vedeva.
+- Soluzione: altezza calcolata dal numero di righe (96dc119); le altre schede sono ancora fisse (aperto). Lezione: un
+  contenitore che altri moduli riempiono prende la misura dal contenuto, mai da una costante.
+
 ** Funzioni OpenGL caricate solo al primo uso
 - Errore: (V7) ~Lights~ caricava i suoi puntatori alle funzioni GL solo al primo upload delle luci: qualunque altro
   uso di GL prima che esistesse una luce chiamava un puntatore nullo (un segfault, trovato con la copia della

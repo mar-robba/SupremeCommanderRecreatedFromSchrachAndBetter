@@ -166,7 +166,8 @@
     "Effetti illuminati (V7)": "Esperienza client",
     "Feedback nel mondo (I3)": "Esperienza client",
     "Volo degli aerei (E8)": "Gameplay SupCom",
-    "Completamento dell'intel (M7)": "Gameplay SupCom"
+    "Completamento dell'intel (M7)": "Gameplay SupCom",
+    "Intenzioni dell'IA (A8)": "Avversario IA"
   },
   "onde": {
     "Fondazione (sessione principale)": "0",
@@ -246,6 +247,7 @@
     "Feedback nel mondo (I3)": "16",
     "Volo degli aerei (E8)": "16",
     "Completamento dell'intel (M7)": "16",
+    "Intenzioni dell'IA (A8)": "16",
     "Storico delle prestazioni (A5)": "15",
     "Coordinamento wave 15": "15"
   },
@@ -327,6 +329,7 @@
     "Schema dei blueprint v2 (U1)": 731,
     "Camera (V11)": 717,
     "Effetti illuminati (V7)": 1194,
-    "Completamento dell'intel (M7)": 740
+    "Completamento dell'intel (M7)": 740,
+    "Feedback nel mondo (I3)": 1147
   }
 }
