@@ -328,6 +328,12 @@ FactoryDequeue, FactoryRepeat, RemoveEnhancement and the events CloakActive, Cru
 StationDroneWork. **AI games** (A4's first nightly, NvN 96): 62 of 96 finished, lopsided games stalled 30 of 77 (a
 larger matrix than the 69 games of the "Today" column).
 
+Measured at the closing of wave 16 (2026-12-02; HISTORY "Closing of wave 16"): **Frame** the shot list at 1920×1080
+(High), every shot 3.1-9.8 ms GPU (naval close 9.8, burning base close 9.2; V7's lights cost 1.2-3.1 ms of it in
+battle scenes); `perf.py --client` `--demo` 7.11 ms GPU. **Mechanics exercised by tests**: the merge gate requires 74
+keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopsided games stalled 21 of 76, roster use
+32 % of the faction roles per game (40 roles never built), max tier mean 2.13, T3 reached by 36 % of the AIs.
+
 ## 10. Size and cost
 
 - 75 modules, about 100,000 lines: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37

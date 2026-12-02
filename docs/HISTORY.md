@@ -3332,6 +3332,35 @@ default). Design errors: LESSONS 2026-12-02.
 
 **Merge gate on main** (2026-12-02 16:02): `check.py merge` 14 pass, 0 fail in 3:27; tests 886 sim + 697 client + 51 net; reference values unchanged (E8's).
 
+### Closing of wave 16 (2026-12-02 16:50, orchestrator session 4595f18d)
+All eight modules merged (M8, U1, V11, V7, M7, I3, E8, A8). `check.py nightly --record` on main 2b53932: **21 pass,
+1 fail** in 12:47: 886 sim + 697 client + 51 net tests, E8's reference values (17:19 3EB79CB389A1F22D, bench
+2705716EAA7586E5), soak 16×2 games, coverage gate all 74 required keys, nvn matrix 78/96 finished (mean 24 min) with
+21/76 lopsided games stalled, fuzz 50 with 33 known overlaps (41 before), net tests ×5, `ai seeds` 3 passed, the map
+pack still differs from `data/maps` from byte 8 (open item since E13). The fail was `perf (A5)`: `units2000
+Projectiles +34 %` against 994d1b0, the same sim code (only docs between the two commits); `perf.py --no-build --base
+last` run alone right after: "ok, no stage > +10 %". Noise, not a regression; the Projectiles stage is the one that
+flags on unchanged code (armies8 at the wave 15 closing, units2000 now): a candidate for more runs or a wider band
+if it flags a third time. Perf history row (994d1b0, before the nightly): sim tick faster (units2000 -12 %), client
+GPU 7.11 ms (+19 % vs the last 3 rows: V7's lights).
+
+Contact sheet `screenshots/wave16_sheet.png` (not in git) vs `wave15_sheet.png`: the same scenes; the burning base
+and the naval fight now show V7's lit fires and explosions, the experimentals scene the U1 / E8 units. GPU ms at
+1920×1080, wave 15 → 16: battles close 3.8-4.3 → 4.8-5.2, mid 4.6-5.8 → 5.5-5.8, far 2.5-3.0 → 3.4-3.5; naval close
+10.4 → 9.8; burning base close 7.1 → 9.2; nuke close 5.7 → 5.9; every shot under the 13 ms target of ROADMAP2
+section 9. **A single shot list run is not evidence**: the first run of the day (right after a Release build) gave
+every shot about 1.75× higher (temperate close 9.11 ms, naval close 18.70) and a rerun did not repeat it; compare two
+runs before calling a GPU regression. V7's lights measured with `--lights off` on two scenes (a scene list in the
+scratchpad): temperate close 5.48 → 3.97 ms, mid 5.81 → 4.57, naval close 10.09 → 6.95, mid 7.08 → 5.08: the lights
+cost 1.2-3.1 ms in battle scenes (the `terrain:chunks` and `effects` stages), more than the +0.33 ms V7 measured on
+`--demo`; with them off the numbers are wave 15's. Input for V6 (beams are light sources) and for any later
+light budget.
+
+E8 follow-up (`AiTechTests` seed 4 reached land T2 at another time after E8): `aimatrix nvn` on 7856736 (A8 before
+E8) vs main: finished 75 → 78/96, lopsided stalled 18 → 21, max tier mean 2.22 → 2.13, T3 reached 41 → 36 % (192 AI
+samples, one sigma about 3.5 %), roster use 33 → 32 %, first attack 8.2 → 8.0 min. Within noise: E8 did not hold the
+AI's tech back; closed.
+
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of
 the roadmap, record it as an extraordinary owner session". A free hand to show aesthetic ability: make the Fatboy
