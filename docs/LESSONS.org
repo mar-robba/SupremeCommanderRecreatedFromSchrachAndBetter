@@ -172,6 +172,8 @@ e ogni scopo.
   (~a926ff4~, ~Rendering/WreckFogMemory.cs~). Resta aperto: lo snapshot li contiene ancora tutti, quindi un client
   modificato li vedrebbe. Regola: ogni dato nuovo dello snapshot passa dal filtro della visibilità nella
   simulazione, non nel disegno.
+- Chiuso (M7, 2026-12-02): la simulazione filtra gli oggetti per squadra (~Intel/PropFog.cs~: solo celle esplorate,
+  stato visto l'ultima volta); l'invariante ~fog.prop~ lo controlla. I giacimenti restano dati del terreno, noti a tutti.
 
 ** Il pannello delle unità allocava memoria a ogni frame
 - Errore: il pannello della selezione raggruppava le unità selezionate con LINQ a ogni frame: con 500 unità
@@ -808,6 +810,20 @@ e ogni scopo.
 - Soluzione: per ora le particelle morbide sono solo su High+ (~PostFx.CopyDepth~, 88d0057). Aperta: una texture di
   profondità come target in PostFx. Lezione: un framebuffer condiviso da molti effetti va progettato pensando anche a
   chi lo leggerà dopo, non solo a chi ci disegna.
+
+** Il registro delle modifiche agli oggetti era null dopo un caricamento
+- Errore: (M7) ~PropStore.ChangeLog~ (~[NoSave]~) veniva creato solo al primo ~Flush~: in una partita caricata il
+  primo tick non registrava le modifiche agli oggetti, e la memoria della nebbia di quella partita si staccava da
+  quella della partita mai interrotta.
+- Soluzione: ~PropStore.AfterLoad~ crea il registro (d7bce16). Lezione: quarto caso della famiglia del 2026-12-01
+  ("Un array nuovo di ~UnitStore~ è null nei salvataggi vecchi"): uno stato ~[NoSave]~ o creato in modo pigro va
+  preparato anche in ~IAfterLoad~; un test che salva, carica e confronta il tick subito dopo lo trova.
+
+** Stato di visualizzazione salvato ma fuori da ~StateHash~
+- Scelta: (M7) le identità dei contatti e la memoria degli oggetti nella nebbia sono salvate ma non entrano in
+  ~StateHash~, perché nessuna regola della simulazione le legge. Limite: una loro divergenza tra i peer non verrebbe
+  vista dal controllo di desync. Lezione: se una regola futura (l'IA, il bersaglio) le leggerà, vanno messe nell'hash
+  nello stesso commit.
 
 * 2026-12-01
 

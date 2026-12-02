@@ -74,6 +74,7 @@ public sealed class CoverageTotals
         if (key.StartsWith("order:", StringComparison.Ordinal)) return key.EndsWith(":finished", StringComparison.Ordinal) ? "orders done" : "orders";
         if (key.StartsWith("command:", StringComparison.Ordinal)) return "commands";
         if (!Enum.TryParse<CoverageEvent>(key.AsSpan(6), out var e)) return "other";
+        if (e is CoverageEvent.JammerActive or CoverageEvent.ContactIdentified or CoverageEvent.PropRemembered) return "intel"; // (M7)
         return e switch
         {
             <= CoverageEvent.AssistedBuild => "construction",

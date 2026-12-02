@@ -165,6 +165,7 @@
     "Camera (V11)": "Esperienza client",
     "Effetti illuminati (V7)": "Esperienza client",
     "Feedback nel mondo (I3)": "Esperienza client",
+    "Volo degli aerei (E8)": "Gameplay SupCom",
     "Completamento dell'intel (M7)": "Gameplay SupCom"
   },
   "onde": {
@@ -243,6 +244,7 @@
     "Camera (V11)": "16",
     "Effetti illuminati (V7)": "16",
     "Feedback nel mondo (I3)": "16",
+    "Volo degli aerei (E8)": "16",
     "Completamento dell'intel (M7)": "16",
     "Storico delle prestazioni (A5)": "15",
     "Coordinamento wave 15": "15"
@@ -324,6 +326,7 @@
     "Regole della lobby (M8)": 836,
     "Schema dei blueprint v2 (U1)": 731,
     "Camera (V11)": 717,
-    "Effetti illuminati (V7)": 1194
+    "Effetti illuminati (V7)": 1194,
+    "Completamento dell'intel (M7)": 740
   }
 }

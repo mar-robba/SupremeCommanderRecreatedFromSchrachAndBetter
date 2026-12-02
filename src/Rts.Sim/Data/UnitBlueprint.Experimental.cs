@@ -115,6 +115,10 @@ public sealed class EnhancementEffects
     public bool Cloak;
     /// <summary>&gt; 0: stealth field radius (replaces the base value).</summary>
     public float StealthFieldRadius;
+    /// <summary>(M7) &gt; 0: radar jammer (blip count and radii replace the base values; see IntelBlueprint.JamBlips).</summary>
+    public int JamBlips;
+    public float JamRadius;
+    public float JamRadiusMin;
 }
 
 /// <summary>Changes one existing weapon (by index in the base blueprint's Weapons).</summary>

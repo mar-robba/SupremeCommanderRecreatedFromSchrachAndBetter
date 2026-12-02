@@ -49,8 +49,8 @@ public sealed partial class SimInvariants
         p.X < r + 1 || p.Y < r + 1 || p.X > w.Terrain.Width - r - 1 || p.Y > w.Terrain.Height - r - 1;
 
     /// <summary>The fog-filtered snapshot of <paramref name="army"/> holds no enemy unit it neither sees nor detects,
-    /// and no wreck on a cell it never explored. Wrecks are the known leak (props are not filtered by intel, LESSONS
-    /// "Relitti e giacimenti visibili"): an expected failure until track M7 filters them. Mass deposits are map data
+    /// and no prop (wreck, tree, rock) on a cell it never explored ((M7) Intel/PropFog.cs closed the leak of LESSONS
+    /// "Relitti e giacimenti visibili"). Mass deposits are map data
     /// (<c>Terrain.Deposits</c>), known to every player as in SupCom, so they are not in the snapshot.</summary>
     private void CheckFog(SimWorld w, Acc acc, int army)
     {
@@ -72,9 +72,8 @@ public sealed partial class SimInvariants
         for (int k = 0; k < _snap.PropCount; k++)
         {
             ref readonly var pv = ref _snap.Props[k];
-            if (pv.Kind != PropKind.Wreck) continue;
             if (!w.Intel.IsPositionExplored(army, new Vector2(pv.Pos.X, pv.Pos.Z)))
-                acc.Fail("fog.wreck", $"army {army} snapshot holds wreck {pv.Id} at {pv.Pos}", expected: true);
+                acc.Fail("fog.prop", $"army {army} snapshot holds {pv.Kind} {pv.Id} at {pv.Pos}");
         }
     }
 }

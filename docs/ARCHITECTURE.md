@@ -57,7 +57,7 @@ One row per call in `Simulation.Step`, in the code's order (a test compares the 
 | `w.Units.RebuildAliveList` | [core](architecture/core.md) | The list of living units (carried units are skipped). |
 | `w.Projectiles.RebuildAliveList` | [core](architecture/core.md) | The list of living projectiles. |
 | `w.Grid.Rebuild` | [core](architecture/core.md) | `SpatialGrid`: counting sort, 8-unit cells. |
-| `IntelSystem.Run` | [intel](architecture/intel.md) | Stealth mask first, then fog of war, radar, sonar, omni per team. |
+| `IntelSystem.Run` | [intel](architecture/intel.md) | Stealth mask first, then fog of war, radar, sonar, omni per team; identities, prop memos seen again, jammer false blips (M7). |
 | `AdjacencySystem.Run` | [economy](architecture/economy.md) | Adjacency bonuses, recomputed only when structures change. |
 | `EconomySystem.Run` | [economy](architecture/economy.md) | Sums the production and the requests of the previous tick, computes efficiency, updates storage. |
 | `OrderSystem.Run` | [orders](architecture/orders.md) | Parallel: the front order of each mobile unit becomes a movement goal and forced targets. |
@@ -77,6 +77,7 @@ One row per call in `Simulation.Step`, in the code's order (a test compares the 
 | `ProjectileSystem.Run` | [combat](architecture/combat.md) | Projectile flight and hits (shields, walls, units, ground). |
 | `DamageSystem.Run` | [combat](architecture/combat.md) | Applies the damage events in order and kills units. |
 | `CleanupSystem.Run` | [game-options](architecture/game-options.md) | Frees dead slots, applies the victory rule, records score samples. |
+| `PropFog.Flush` | [intel](architecture/intel.md) | (M7) Prop changes out of a team's sight become its fog memory (before the snapshot). |
 <!-- /arch:pipeline -->
 
 ## Contracts between areas

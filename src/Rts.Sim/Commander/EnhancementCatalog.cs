@@ -126,6 +126,7 @@ public static class EnhancementCatalog
         v.Intel.SonarStealth |= fx.SonarStealth;
         v.Intel.Cloak |= fx.Cloak;
         if (fx.StealthFieldRadius > 0) v.Intel.StealthFieldRadius = fx.StealthFieldRadius;
+        if (fx.JamBlips > 0) (v.Intel.JamBlips, v.Intel.JamRadius, v.Intel.JamRadiusMin) = (fx.JamBlips, fx.JamRadius, fx.JamRadiusMin); // (M7)
         if (fx.BuildListFrom.Length > 0) v.BuildListFrom = [.. v.BuildListFrom, .. fx.BuildListFrom];
     }
 

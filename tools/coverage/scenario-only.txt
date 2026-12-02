@@ -57,3 +57,5 @@ event:FullShareTransfer  # (M8) lobby option share=full; the default-option AI m
 event:NoRushHeld  # (M8) lobby option norush; the default-option AI matrix never uses it: no_rush
 event:RestrictedBuildRefused  # (M8) lobby option restrict; the default-option AI matrix never uses it: restrictions
 event:ArmorMultiplied  # (U1) Overcharge on a structure; scenario armor_overcharge (the AI rarely overcharges a structure)
+event:JammerActive  # the matrix AIs never install the SCU Radar Jammer: scenario radar_jammer
+event:ContactIdentified  # needs an identified contact kept on radar out of sight: scenario radar_jammer (omni)

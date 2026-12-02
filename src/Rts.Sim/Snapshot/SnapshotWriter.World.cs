@@ -24,12 +24,14 @@ public static partial class SnapshotWriter
         }
     }
 
-    private static void WriteProps(SimWorld w, SimSnapshot s)
+    /// <summary>Props; fog (M7): only what the view army's team knows (Intel/PropFog.cs: explored cells, last seen).</summary>
+    private static void WriteProps(SimWorld w, SimSnapshot s, byte[]? view, int viewArmy)
     {
         var props = w.Props;
         var propList = props.AliveList;
         Ensure(ref s.Props, propList.Length);
         s.PropCount = 0;
+        if (view != null) { Systems.PropFog.WriteProps(w, s, viewArmy, IntelSnapshotWriter.PropMarks(w)); return; }
         foreach (int i in propList)
         {
             s.Props[s.PropCount++] = new PropView

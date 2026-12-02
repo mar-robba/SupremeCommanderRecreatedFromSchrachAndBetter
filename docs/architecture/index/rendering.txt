@@ -114,4 +114,4 @@ src/Rts.Client/Rendering/UnitRenderer.WalkingShip.cs: UnitRenderer -- Ships that
 src/Rts.Client/Rendering/UnitRenderer.cs: UnitRenderer -- Draws units from interpolated snapshots with GPU instancing:
 src/Rts.Client/Rendering/UnitRig.cs: RigChannel{Yaw Pitch Recoil Spin Leg Tread Work Blink Pump}, UnitRig -- (V5) What drives a part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UpgradeOverlay.cs: UpgradeOverlay -- Screen-space cue for structures upgrading in place (UnitView.UpgradeBp >= 0):
-src/Rts.Client/Rendering/WreckFogMemory.cs: WreckFogMemory -- (10b-2, G11) Fog memory of wrecks (pure, no raylib;
+src/Rts.Client/Rendering/WreckFogMemory.cs: WreckFogMemory -- (10b-2, G11;

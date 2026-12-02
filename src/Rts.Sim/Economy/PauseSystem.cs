@@ -17,7 +17,7 @@ public static class PauseSystem
     public static bool CanPause(UnitBlueprint bp) =>
         bp.Economy.BuildRate > 0 || bp.Silo != null || bp.Economy.MaintenanceEnergy > 0 || bp.UpgradesToIndex >= 0
         || bp.Has(UnitCategory.MassFabricator)
-        || bp.Intel.RadarStealth || bp.Intel.SonarStealth || bp.Intel.Cloak || bp.Intel.StealthFieldRadius > 0; // intel toggle
+        || bp.Intel.RadarStealth || bp.Intel.SonarStealth || bp.Intel.Cloak || bp.Intel.StealthFieldRadius > 0 || bp.Intel.JamBlips > 0; // intel toggle
 
     public static void Apply(SimWorld w, SetPausedCommand c)
     {
