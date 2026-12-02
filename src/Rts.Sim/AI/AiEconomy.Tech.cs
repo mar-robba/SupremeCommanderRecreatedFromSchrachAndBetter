@@ -172,6 +172,7 @@ public sealed partial class AiEconomy
         float rate = te.BuildCostMass / MathF.Max(1f, te.BuildTime / UpgradeSystem.SelfRate(W.BpOf(best)));
         if (rate > room + (UpgradeSpend > 0 ? 0f : MassIncome * 0.25f)) return false;
         _b.Cmd.Upgrade(best);
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Tech, AiDecision.Upgrade) with { Unit = best, N = W.BpOf(best).Index, Build = W.BpOf(best).UpgradesToIndex, X = rate, Y = room }); // (A8)
         _factoryUpgrades++;
         UpgradeSpend += rate;
         room -= rate;
@@ -209,6 +210,7 @@ public sealed partial class AiEconomy
         if (EnergyIncome - EnergyDemand < te.BuildCostEnergy / MathF.Max(1f, te.BuildTime / UpgradeSystem.SelfRate(W.BpOf(best))) * 0.5f
             && EnergyRatio < 0.5f) return;
         _b.Cmd.Upgrade(best);
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Tech, AiDecision.Upgrade) with { Unit = best, N = W.BpOf(best).Index, Build = W.BpOf(best).UpgradesToIndex, X = rate, Y = room }); // (A8)
         _mexUpgrades++;
         UpgradeSpend += rate;
         room -= rate;
@@ -250,6 +252,7 @@ public sealed partial class AiEconomy
         if (ex.BuildCostMass / time > EcoRoom + MassIncome * 0.25f) return; // army-first budget (Budget.cs)
         if (EnergyIncome - EnergyDemand < ex.BuildCostEnergy / time * 0.4f && EnergyRatio < 0.6f) return;
         _b.Cmd.Enhance(c, ex.Id);
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Tech, AiDecision.Enhance) with { Unit = c, N = bestRank, X = ex.BuildCostMass }); // (A8)
         info.Task = AiTask.None;
         info.HoldUntil = W.Tick + 3; // no other order this think: it would cancel the enhancement
     }

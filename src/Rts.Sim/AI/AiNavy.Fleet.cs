@@ -164,7 +164,7 @@ public sealed partial class AiNavy
         _checkPos = Home;
         _b.Cmd.Order(Fleet, Order.AttackMoveTo(FleetGoal));
         _idleOrderTick = W.Tick;
-        if (_b.Tracing) _b.Trace($"navy: fleet sails n={Fleet.Count} st={_fleetInitial:F0} req={required:F0} goal ({FleetGoal.X:F0},{FleetGoal.Y:F0})");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Navy, AiDecision.FleetSails) with { N = Fleet.Count, Own = _fleetInitial, Required = required, To = FleetGoal });
     }
 
     private void Attack(float homeThreat)
@@ -172,8 +172,8 @@ public sealed partial class AiNavy
         var u = W.Units;
         if (Fleet.Count == 0) { SetState(AiGroupState.Assemble); return; }
         // Home coast attacked and the reserve can't hold it: come back.
-        if (homeThreat > _reserveStrength + 50f && DMath.Distance(_fleetCentroid, Home) > 60f) { Retreat("recalled"); return; }
-        if (_fleetStrength < Cfg.FleetRetreatShare * _fleetInitial && V.ThreatAt(_fleetCentroid, 30f) > _fleetStrength) { Retreat("beaten"); return; }
+        if (homeThreat > _reserveStrength + 50f && DMath.Distance(_fleetCentroid, Home) > 60f) { Retreat(AiFleetReason.Recalled); return; }
+        if (_fleetStrength < Cfg.FleetRetreatShare * _fleetInitial && V.ThreatAt(_fleetCentroid, 30f) > _fleetStrength) { Retreat(AiFleetReason.Beaten); return; }
         // Reinforcements in batches of 3.
         if (_reserve.Count >= 3 && homeThreat <= 0)
         {
@@ -186,7 +186,7 @@ public sealed partial class AiNavy
         if (targetGone || W.Tick >= _nextObjectiveTick)
         {
             _nextObjectiveTick = W.Tick + 100;
-            if (!ChooseObjective(_fleetCentroid, _fleetStrength, out var goal, out var th, out _goalThreat)) { Retreat("no objective"); return; }
+            if (!ChooseObjective(_fleetCentroid, _fleetStrength, out var goal, out var th, out _goalThreat)) { Retreat(AiFleetReason.NoObjective); return; }
             FleetTarget = th;
             if (DMath.Distance(goal, FleetGoal) > 10f)
             {
@@ -204,7 +204,7 @@ public sealed partial class AiNavy
             {
                 _badGoals.Add((FleetGoal, W.Tick + 1500));
                 _nextObjectiveTick = W.Tick;
-                if (_b.Tracing) _b.Trace($"navy: fleet stuck, goal ({FleetGoal.X:F0},{FleetGoal.Y:F0}) blacklisted");
+                if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Navy, AiDecision.FleetStuck) with { To = FleetGoal });
             }
             _checkTick = W.Tick;
             _checkPos = _fleetCentroid;
@@ -215,11 +215,11 @@ public sealed partial class AiNavy
         if (_tmpN.Count > 0) { _b.Cmd.Order(_tmpN, Order.AttackMoveTo(FleetGoal)); _idleOrderTick = W.Tick; }
     }
 
-    private void Retreat(string why)
+    private void Retreat(AiFleetReason why)
     {
         SetState(AiGroupState.Retreat);
         _b.Cmd.Order(Fleet, Order.MoveTo(Home));
-        if (_b.Tracing) _b.Trace($"navy: fleet retreats ({why}) n={Fleet.Count} st={_fleetStrength:F0}/{_fleetInitial:F0}");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Navy, AiDecision.FleetRetreat) with { Reason = (byte)why, N = Fleet.Count, Own = _fleetStrength, Required = _fleetInitial });
     }
 
     private void Disband()

@@ -44,6 +44,7 @@ public sealed class AiStrategic
                 continue;
             }
             _b.Cmd.Order(s, Order.LaunchAt(target));
+            if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Strategic, AiDecision.Launch) with { Unit = s, Reason = (byte)(nuke ? 1 : 0), To = target }); // (A8)
             info.HoldUntil = w.Tick + (nuke ? 300 : 40);
             if (nuke) _b.Stats.Nukes++; else _b.Stats.Tml++;
         }

@@ -18,6 +18,7 @@ src/Rts.Sim/SimRunner.cs: SimRunner -- Runs a Simulation on a dedicated thread a
 src/Rts.Sim/SimWarmup.cs: SimWarmup -- JIT warm-up (wave 5m):
 src/Rts.Sim/Simulation.cs: Simulation -- The fixed-order tick pipeline.
 src/Rts.Sim/Snapshot/PingViews.cs: MapPingView -- (7b) A live map ping (SimSnapshot.Pings, written by Orders/PingSystem.WriteSnapshot).
+src/Rts.Sim/Snapshot/SimSnapshot.AiIntent.cs: AiIntentView, SimSnapshot -- (A8) Why one AI army does what it does, for the client's intent overlay:
 src/Rts.Sim/Snapshot/SimSnapshot.Armies.cs: ArmyView, SimSnapshot
 src/Rts.Sim/Snapshot/SimSnapshot.Economy.cs: EconCategory{Factories Engineers Upgrades Shields Intel Silos Fabricators Other}, EconConsumerView, EconBreakdown, SimSnapshot -- (M2) What a consumer's request is for:
 src/Rts.Sim/Snapshot/SimSnapshot.Intel.cs: SimSnapshot -- Fog of war, radar blips and ghosts of the snapshot (Intel/IntelSnapshotWriter.cs).

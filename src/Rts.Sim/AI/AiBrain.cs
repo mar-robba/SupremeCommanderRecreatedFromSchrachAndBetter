@@ -224,4 +224,49 @@ public sealed class AiBrain
     /// <summary>Emits a diagnostics message (only when a tool installed <see cref="AiSystem.Trace"/>).</summary>
     public void Trace(string msg) => AiSystem.Trace?.Invoke(Army, msg);
     public bool Tracing => AiSystem.Trace != null;
+
+    /// <summary>(A8) The intent log (null until the first record, or while <see cref="AiState.IntentsOff"/>). Never read
+    /// by a decision; not saved (an empty log after a load).</summary>
+    [Persistence.NoSave] public AiIntentLog? Intents;
+
+    /// <summary>(A8) Whether a record would be kept or traced: lets a call site skip building one.</summary>
+    public bool Recording => !State.IntentsOff || AiSystem.Trace != null;
+
+    /// <summary>(A8) Records a decision (tick and economy filled here) and passes its text to <see cref="AiSystem.Trace"/>.</summary>
+    public void Intent(AiIntentRecord r)
+    {
+        bool trace = AiSystem.Trace != null;
+        if (State.IntentsOff && !trace) return;
+        r.Tick = W.Tick;
+        r.MassRatio = Economy.MassRatio;
+        r.EnergyRatio = Economy.EnergyRatio;
+        if (!State.IntentsOff) (Intents ??= new AiIntentLog()).Add(r);
+        if (trace && AiIntentText.Traced(r.Decision)) AiSystem.Trace!(Army, AiIntentText.Format(r, W.Blueprints));
+    }
+
+    /// <summary>(A8) Economy phase; a <see cref="AiDecision.Phase"/> record when it changes (log kept only).</summary>
+    public void IntentPhase(AiEcoPhase p, float own, float enemy)
+    {
+        if (State.IntentsOff) return;
+        var log = Intents ??= new AiIntentLog();
+        if (log.Total > 0 && log.Phase == p) return;
+        log.Phase = p;
+        Intent(Rec(AiManager.Economy, AiDecision.Phase) with { Kind = (byte)p, Own = own, Required = enemy });
+    }
+
+    /// <summary>(A8) Main army objective while it assembles: status for the overlay, a record when it moves.</summary>
+    public void IntentObjective(Vector2 target, float own, float required)
+    {
+        if (State.IntentsOff) return;
+        var log = Intents ??= new AiIntentLog();
+        bool moved = log.ObjectiveTick < 0 || DMath.Distance(log.Objective, target) > 8f;
+        log.Objective = target;
+        log.ObjectiveOwn = own;
+        log.ObjectiveRequired = required;
+        log.ObjectiveTick = W.Tick;
+        if (moved) Intent(Rec(AiManager.Military, AiDecision.Objective) with { To = target, Own = own, Required = required });
+    }
+
+    /// <summary>(A8) A record of this brain with no group, unit or blueprint (-1).</summary>
+    public static AiIntentRecord Rec(AiManager m, AiDecision d) => new() { Manager = m, Decision = d, Group = -1, Unit = -1, Build = -1, RunnerUp = -1 };
 }

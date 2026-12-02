@@ -11,55 +11,61 @@ each module with an acceptance number fixed before it starts and at most 3 measu
 ## Method: many games, never one
 
 One AI-vs-AI game says almost nothing: the same change can win or lose a single match by chance. The noise
-between two runs of 96 games is still about ±6 wins. So:
-- judge a change on **at least 96 games**, and on 192 for Hard-vs-Normal head-to-heads;
-- play every head-to-head **from both sides** (difficulties swapped), so the start position doesn't bias it;
-- keep the game list fixed while comparing configs, and change one thing at a time;
-- record a baseline on main before your change (results change at every merge).
+between two runs of 96 games is still about ±6 wins (the `wins` line prints the ± of each share). So:
+- judge a change on a named matrix of `Rts.Bench aimatrix` (below), **at least 96 games**, 192 for Hard-vs-Normal;
+- play every head-to-head **from both sides** (the `hvn`, `evn`, `cvu`, `archipelago` matrices do), so the start
+  position doesn't bias it;
+- keep the matrix fixed while comparing configs, and change one thing at a time;
+- record a baseline on main before your change (results change at every merge): the 10 summary lines are the
+  numbers an AI module (A9-A13) is accepted on (ROADMAP2 "AI rule").
 
-## Tools (`tools/ai-lab/`)
+## Tools (`Rts.Bench aimatrix`, `tools/ai-lab/`)
 
-Build the bench first: `dotnet build -c Release tools/Rts.Bench`. Then, from the worktree:
+Build the bench first: `bash tools/agents/dn.sh build -c Release tools/Rts.Bench`. Then, from the worktree:
 
 ```bash
-# game list: preset:seed:difficulties:players:mapSize, separated by spaces
-SPECS="$(python3 -I tools/ai-lab/specs.py normal,normal 1-23,42)"
-SPECS="$SPECS" tools/ai-lab/matrix.sh base 30 14         # 96 games x 30 min, 14 in parallel: ~60 s wall
-python3 -I tools/ai-lab/stats.py .claude/ai-lab/runs/base # economy/army averages per difficulty at minute marks
-# config sweep: "-" = baseline, each other argument = one AI_CFG override string
-SPECS="$SPECS" tools/ai-lab/sweep.sh S1 - "MaxRaids=2" "FirstWave=14"
-# head-to-head sweep for one difficulty (AI_CFG_Hard), 192 games each
-DIFF=Hard SPECS="$(python3 -I tools/ai-lab/specs.py hard,normal 1-24 --both-sides)" \
-  tools/ai-lab/sweep.sh H7 - "ArtilleryShare=0.6"
+B=tools/Rts.Bench/bin/Release/net10.0/Rts.Bench
+$B aimatrix --list                                    # the named matrices, their games and caps
+$B aimatrix nvn                                       # 96 games x 45 min cap, one child process per game: ~2 min wall
+$B aimatrix hvn --log .claude/ai-lab/runs/base --games  # + one line per game (and its `ai` line), + the game logs
+AI_CFG="ArtilleryShare=0.6" $B aimatrix nvn           # AiConfig overrides pass through the environment
+AI_CFG_Hard="ArtilleryShare=0.6" $B aimatrix hvn      # ... for one difficulty; AI_CFG0 / AI_CFG1 for one seat
+bash tools/ai-lab/sweep.sh nvn S1 - "MaxRaids=2" "FirstWave=14"   # one finished/wins/lopsided line per cfg
+python3 -I tools/ai-lab/stats.py .claude/ai-lab/runs/base         # economy / army averages at minute marks
+python3 -I tools/ai-lab/cmp.py .claude/ai-lab/runs/a .claude/ai-lab/runs/b --marks 5,10,20   # status means per run
 ```
 
-- `matrix.sh` writes one log per game to `.claude/ai-lab/runs/<tag>/` and prints the winner and end time of each
-  game, plus "finished X/Y" (how many games ended by a commander kill).
-- `h2h.py <run dir> <Difficulty>`: wins / losses / no winner for that difficulty, mean end time, and its mass income
-  vs the opponent at minutes 3/5/8.
-- `stats.py <run dir> [marks]`: mean mex, land units, engineers, factories, losses and mass income per difficulty.
-- 45-minute work (wave 5k) uses `run.py` with fixed game lists in `tools/ai-lab/specs/` (`nvn` 96 Normal mirrors,
-  `hvn` Hard v Normal both seats, `hvh`, `cvu` Cybran v UEF both seats; spec field 6 = factions):
-  `MIN=45 bash tools/ai-lab/specsweep.sh <prefix> tools/ai-lab/specs/nvn.txt <bin> - "Field=v"` (one status line per
-  cfg; `DIFF=Hard` for head-to-heads), `bash tools/ai-lab/tc.sh <prefix> <specs> <bin> [tech cfg]` (goal (c): tech vs
-  T1-only, both seats), `python3 -I tools/ai-lab/cvu.py <run dir>` (wins per faction), `cmp.py <run dirs> [--diff D]`
-  (mean status numbers per minute mark, one row per run), `lop.py <run dir>` (lists the lopsided-stalled games with
-  both sides' state). Run a copy of the binary (+ `data/` next to its parent dirs) so builds don't change it mid-run.
-- Debugging one game: `AI_TRACE=1 AI_GROUPS=1 AI_STATUS_SECONDS=30 tools/Rts.Bench/bin/Release/net10.0/Rts.Bench ai
-  30 256 7 normal,normal 1 2 highlands`. All switches: ARCHITECTURE "Skirmish AI".
+- `aimatrix <name> [--minutes M] [--seeds LIST] [--par N] [--log DIR] [--games]` (architecture/tools.md "AI
+  matrix"): each game is exactly one `ai` match (1 sim thread, same state hash as the `ai` line `--games` prints),
+  `--par` games at a time (default: the machine's threads). Then the **fixed 10-line summary**: (1) the matrix,
+  (2) finished per preset, by 30 min, no winner, errors, (3) end time of the finished games, (4) win shares by
+  difficulty (else faction, team, seat) with ± sqrt(p(1-p)/n), (5) lopsided stalled X/Y (metric below), (6) roster
+  use: share of the faction roles (non-commander) built per game (A1 coverage) and the roles never built, (7) tech
+  per AI: max tier, T3 reached and when, experimentals, (8) army per AI: first attack, waves, (9) a fingerprint of
+  the games (equal = the same games), (10) timing: AI stage ms/tick p95 (median of the games), wall time. The same
+  seeds give the same lines 1-9 on any machine.
+- Debugging one game: `AI_TRACE=1 AI_GROUPS=1 AI_STATUS_SECONDS=30 $B ai 30 256 7 normal,normal 1 2 highlands`
+  (`AI_TRACE` prints the intent log, architecture/ai.md "Intent log"). All switches: ARCHITECTURE "Skirmish AI".
+- Tech vs T1-only (goal (c) below), both seats: `AI_CFG1="MaxTier=1,MaxUnitTier=1,EnhanceTime=99999,ShieldTime=99999,TmlTime=99999,StrategicTime=99999" $B aimatrix nvn`
+  and the same with `AI_CFG0=`; tech wins = seat 0 of the first + seat 1 of the second.
 
 ### Standard matrices
 
-| Name | Games | Command |
+| Name | Games | What |
 |---|---|---|
-| NvN | 96 (4 land presets × 24 seeds) | `specs.py normal,normal 1-23,42` |
-| Hard v Normal | 192 (4 presets × 24 seeds × both sides) | `specs.py hard,normal 1-24 --both-sides` |
-| Easy v Normal | 48 | `specs.py easy,normal 3,5,7,9,11,42 --both-sides` |
-| FFA | 3 (4 players, 512 map, give them 60 min) | `specs.py normal,normal,normal,normal 42,7,3 --presets plains --players 4 --map 512` |
-| Quick check | 8 | `specs.py normal,normal 7,42` |
+| `quick` | 8 | normal v normal, 4 land presets × seeds 7, 42 (a smoke check, not a verdict) |
+| `nvn` | 96 | normal v normal, 4 land presets × seeds 1-23, 42 |
+| `hvn` | 192 | hard v normal both seats, 4 presets × seeds 1-24 |
+| `hvh` | 96 | hard v hard, 4 presets × seeds 1-24 |
+| `evn` | 48 | easy v normal both seats, 4 presets × seeds 3, 5, 7, 9, 11, 42 |
+| `cvu` | 96 | Cybran v UEF (normal) both seats, 4 presets × seeds 1-12 |
+| `ffa` | 3 | 4 normal AIs, plains 512, seeds 42, 7, 3, 60 min |
+| `archipelago` | 24 | normal v normal, UEF/Cybran both seats, archipelago 256 × seeds 1-12 (navy, drops: "Navy and transports") |
+| `2v2` | 12 | normal 2v2 (teams 1,1,2,2, UEF + Cybran per team), 4 presets 512 × seeds 3, 7, 42, 60 min |
 
-The land presets are plains, lakes, highlands and canyon. Archipelago needs a navy, which the AI doesn't build yet.
-Check it separately for crashes and command spam.
+The land presets are plains, lakes, highlands and canyon, all 256 unless said. The cap is 45 game minutes (60 for
+4 players): goal (b) below is counted at 45 and the `by 30 min` count of line 2 compares with the older 30-minute
+numbers of this file. The matrices are fixed in `tools/Rts.Bench/AiMatrix.cs`: changing one changes every baseline.
 
 ### Reading the status lines
 
@@ -189,7 +195,7 @@ point defense naturally last longer, in SupCom too). New goals: (a) lopsided gam
 45-minute cap (NvN >= 80/96, HvH >= 85 %, Hard's win share vs Normal >= main's); (c) the tech AI beats a T1-only AI
 (MaxTier=1, MaxUnitTier=1, no enhancements/shields/TML/strategic) in >= 65 % of decided games, both seats.
 
-`tools/ai-lab/run.py` prints `lopsided stalled X/Y`: Y = games where one army's land value (bench `lv=`, mass of
+`aimatrix` (line 5; earlier `tools/ai-lab/run.py`) prints `lopsided stalled X/Y`: Y = games where one army's land value (bench `lv=`, mass of
 complete mobile land combat units; older logs: `val=` army value) was >= 2x the other's and >= 2k for 5 status
 minutes in a row; X = those of them still running 10 minutes after that (games where the cap came first don't
 count). Retro on 30-minute runs: main 1/61, tech AI defaults 6/51. `.claude/ai-lab/tc.sh`-style head-to-heads use the

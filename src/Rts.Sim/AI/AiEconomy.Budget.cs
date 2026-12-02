@@ -36,6 +36,8 @@ public sealed partial class AiEconomy
                                           || V.ThreatAt(_b.BasePos, Cfg.DefenseRadius) > V.OwnLandStrength * 0.5f + 50f);
         // Winning the land war: press the advantage (the leader's army grows faster, so lopsided games end).
         Leading = Cfg.LeadArmyShare > 0 && _b.GameTime > Cfg.LeadTime && V.OwnLandStrength > Cfg.LeadRatio * enemy + 200f;
+        _b.IntentPhase(Pressured ? AiEcoPhase.Pressured : Leading ? AiEcoPhase.Leading : _b.GameTime < 180 ? AiEcoPhase.Opening : AiEcoPhase.Expand,
+                       V.OwnLandStrength, enemy); // (A8) a record when the phase changes
     }
 
     /// <summary>Our land army is well ahead of the enemy's (see UpdateBudget, <see cref="AiConfig.LeadArmyShare"/>).</summary>

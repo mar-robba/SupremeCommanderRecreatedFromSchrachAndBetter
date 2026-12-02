@@ -222,6 +222,12 @@ public sealed partial class AiEconomy
         if (bp < 0) return;
         _b.Cmd.Enqueue(f, bp);
         V.Queued[bp]++;
+        if (_b.Recording) // (A8) the choice and the runner-up of ChooseLand's mix (never read back by a decision)
+        {
+            int ru = air ? -1 : _runnerUp;
+            _b.Intent(AiBrain.Rec(AiManager.Factory, AiDecision.Queue) with { Unit = f, Build = bp, RunnerUp = ru });
+            if (_b.Intents is { } log) { log.LastQueued = bp; log.LastQueuedRunnerUp = ru; }
+        }
     }
 
     public int EngineerTarget()
@@ -231,8 +237,13 @@ public sealed partial class AiEconomy
         return Math.Min(Cfg.MaxEngineers + (Floating ? 2 : 0), t + (Floating ? 2 : 0));
     }
 
+    /// <summary>(A8) Runner-up of the last <see cref="ChooseLand"/> (T1 role of the second-largest mix deficit; -1 = none).
+    /// Written only while recording, read only by the intent record.</summary>
+    [Persistence.NoSave] private int _runnerUp = -1;
+
     private int ChooseLand(int factory)
     {
+        _runnerUp = -1;
         if (_b.BpEngineer >= 0 && TotalEngineers() < EngineerTarget()) return ChooseEngineer(factory);
         if (_b.Scouting.WantLandScout())
         {
@@ -256,6 +267,7 @@ public sealed partial class AiEconomy
         float mS = Mass(r.MobileShield2);
         float n = mT + mA + mAA + mS + 1f;
         float dT = tank - mT / n, dA = arty - mA / n, dAA = aa - mAA / n, dS = shield - mS / n;
+        if (_b.Recording) _runnerUp = AiIntentLog.SecondLargest(dT, r.Tank1, dA, r.Artillery1, dAA, r.MobileAa1, dS, r.MobileShield2); // (A8)
         if (dS > 0.03f && dS > dT && dS > dA && dS > dAA) return r.MobileShield2;
         if (dAA > dT && dAA > dA)
         {
@@ -460,6 +472,7 @@ public sealed partial class AiEconomy
         float heading = sbp.Has(UnitCategory.Factory) ? DMath.HeadingOf(_b.EnemyDir) : 0f;
         _b.Cmd.Order(unit, Order.BuildAt(bp, site, heading), queue);
         _b.Placement.Reserve(bp, site, unit, deposit);
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Economy, AiDecision.Build) with { Unit = unit, Build = bp, To = site, From = W.Units.Pos[unit] }); // (A8)
         if (sbp.Has(UnitCategory.Experimental)) _b.Stats.Experimentals++;
         float rate = MathF.Max(1f, W.BpOf(unit).Economy.BuildRate);
         SetTask(unit, AiTask.Build, site, sbp.Economy.BuildTime / rate, deposit, queue);

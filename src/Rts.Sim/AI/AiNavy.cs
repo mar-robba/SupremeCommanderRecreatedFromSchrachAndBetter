@@ -82,7 +82,7 @@ public sealed partial class AiNavy
         foreach (var es in _b.EnemyStarts)
             if (_b.CanReachNear(MotionLayer.Land, 0.6f, _b.BasePos, es, 2f)) { Priority = false; break; }
         BattleshipOk = CheckBattleships();
-        if (_b.Tracing) _b.Trace($"navy: site ({Site.X:F0},{Site.Y:F0}) home ({Home.X:F0},{Home.Y:F0}) priority={Priority} battleships={BattleshipOk}");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Navy, AiDecision.NavySite) with { Kind = (byte)((Priority ? 1 : 0) | (BattleshipOk ? 2 : 0)), From = Site, To = Home });
     }
 
     /// <summary>Water component (class FleetReq) at or near p (-1 if no passable water within r cells).</summary>
@@ -243,7 +243,7 @@ public sealed partial class AiNavy
         float heading = DMath.LengthSquared(exit) > 1e-3f ? DMath.HeadingOf(exit) : DMath.HeadingOf(_b.EnemyDir);
         Issue(unit, ubp, bp, site, heading);
         FactoriesOrdered++;
-        if (_b.Tracing) _b.Trace($"navy: naval factory #{n + 1} at ({site.X:F0},{site.Y:F0})");
+        if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Navy, AiDecision.NavalFactory) with { N = n + 1, To = site });
         return true;
     }
 

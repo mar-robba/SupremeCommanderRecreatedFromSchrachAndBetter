@@ -99,6 +99,8 @@ public sealed partial class ClientOptions
     public bool VolumeGiven;
     /// <summary>Disable the fog of war (reveal all; also toggled with F7).</summary>
     public bool NoFog;
+    /// <summary>(A8) <c>--ai-intent</c>: the AI intent overlay on at start (F11 toggles it).</summary>
+    public bool AiIntent;
     /// <summary>--sandbox: start (or set up) a sandbox game (Rts.Client/Sandbox).</summary>
     public bool Sandbox;
     /// <summary>--exec "cmd; cmd": sandbox console script run at the start of the game (implies --sandbox).</summary>

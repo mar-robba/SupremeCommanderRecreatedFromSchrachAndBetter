@@ -83,7 +83,7 @@ public sealed partial class AiTransport
         if (changed)
         {
             _nextLzTick = 0;
-            if (_b.Tracing) _b.Trace(_hasTarget ? $"drop: target ({pos.X:F0},{pos.Y:F0}) comp {comp}" : "drop: no target");
+            if (_b.Recording) _b.Intent(_hasTarget ? AiBrain.Rec(AiManager.Transport, AiDecision.DropTarget) with { To = pos, N = comp } : AiBrain.Rec(AiManager.Transport, AiDecision.DropNoTarget));
         }
     }
 
@@ -151,7 +151,7 @@ public sealed partial class AiTransport
             var dir = DMath.LengthSquared(toLz) > 1f ? DMath.Normalize(toLz) : _b.EnemyDir;
             var bc = _b.FindStandable(_b.Rally + dir * 8f, MotionLayer.Land);
             Beacon = LandComp(bc, 2) == _homeComp ? bc : _b.Rally;
-            if (_b.Tracing) _b.Trace($"drop: LZ ({Lz.X:F0},{Lz.Y:F0}) score {best:F0} commander {DMath.Distance(Lz, cmd):F0} away, beacon ({Beacon.X:F0},{Beacon.Y:F0})");
+            if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Transport, AiDecision.DropLz) with { To = Lz, X = best, Y = DMath.Distance(Lz, cmd), From = Beacon });
         }
     }
 
@@ -197,7 +197,7 @@ public sealed partial class AiTransport
                     _badLz.Add((Lz, W.Tick + 3000));
                     _nextLzTick = 0;
                 }
-                if (_b.Tracing) _b.Trace($"drop: landed group lost after {(W.Tick - _firstLandTick) / 10}s");
+                if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Transport, AiDecision.DropLost) with { N = (W.Tick - _firstLandTick) / 10 });
             }
             _firstLandTick = -1;
             LandedState = AiGroupState.Assemble;
@@ -219,7 +219,7 @@ public sealed partial class AiTransport
             if (!big && !waited) return;
             LandedState = AiGroupState.Attack;
             _nextObjectiveTick = 0;
-            if (_b.Tracing) _b.Trace($"drop: landed group attacks n={Landed.Count} st={strength:F0}");
+            if (_b.Recording) _b.Intent(AiBrain.Rec(AiManager.Transport, AiDecision.DropAttack) with { N = Landed.Count, Own = strength });
         }
 
         bool newObjective = false;
