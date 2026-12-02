@@ -3271,7 +3271,7 @@ of agent 2 were a shell error (zsh does not word-split `$CMD args`), not a clien
 ### (E8) Aircraft flight — report (merged 2026-12-02, 23a1634)
 Four agent runs (agent 1 CHECKPOINT at about 170k, agent 2 at about 152k, agent 3 stopped at about 137k by a machine
 reboot with only the closing left, agent 4 = a finishing agent on Sonnet 5.5 at about 77k), 662 lines added, Opus 5.5
-xhigh, sim, beside I3 then A8. Sessions 2cce8c27, 7fc4016e and 9c59d6f2. Cost 10.7 $ (16.2 $ / 1000 lines). Report
+xhigh, sim, beside I3 then A8. Sessions 2cce8c27, 7fc4016e and 9c59d6f2. Cost 10.7 $ (16.1 $ / 1000 lines). Report
 copy `.claude/prompts/16-E8-report.md`; screenshots `screenshots/e8/`.
 
 **Works.** `AirRole` Fighter / Bomber / Gunship / Transport (`Data/UnitBlueprint.Air.cs`: one JSON field, default
@@ -3300,6 +3300,37 @@ kills a friendly interceptor flying a pass near its target (`NovaxTests` now spa
 the session scratchpad and are lost (only the note's summary remains). Design errors: LESSONS 2026-12-02.
 
 **Merge gate on main** (2026-12-02 15:38): `check.py merge` 14 pass, 0 fail in 3:27; tests 881 sim + 690 client + 51 net; reference values as re-baselined above.
+
+### (A8) AI intent log, overlay and aimatrix harness — report (merged 2026-12-02, 4e7b59a)
+Four agent runs (agent 1 CHECKPOINT at about 167k, agent 2 at about 165k, agent 3 at about 141k, agent 4 = a finishing
+agent on Sonnet 5.5 at about 96k), 1,334 lines added, Opus 5.5 xhigh, sim AI + tools + client, beside E8. Sessions 7fc4016e and
+9c59d6f2. Cost 10.4 $ (7.8 $ / 1000 lines). Report copy `.claude/prompts/16-A8-report.md`; screenshots
+`screenshots/a8/`.
+
+**Works.** Each AI brain keeps a bounded `[NoSave]` ring of 64 intent records (`AI/AiIntent.cs`, `AiIntentText.cs`:
+manager, decision, reason, objective with own vs required strength, eco phase and ratios, the chosen build and its
+runner-up), written only in the AI's sequential code and never read by a decision; `AiSystem.Trace` prints them (the
+old AI_TRACE text byte for byte). `Rts.Bench -- aimatrix <quick|nvn|hvn|hvh|evn|cvu|ffa|archipelago|2v2> | --list`
+(`tools/Rts.Bench/AiMatrix.cs`: one child process per game, the fixed 10-line summary: finished, end time, win shares
+± noise, lopsided stalled, roster use, tech, army, a fingerprint, AI p95 and wall time) is the acceptance check of
+A9-A13; `tools/ai-lab/` is cut down to `sweep.sh`, `stats.py`, `cmp.py`; AI_TUNING rewritten around it; the nightly NvN
+line runs `aimatrix --worker`. The snapshot carries `AiIntentView`s at 1 Hz only for observers, replays, sandbox or
+cheats on (`SimRunner.IntentArmy` = client state); the overlay (`UI/AiIntentOverlay*.cs`, F11 or `--ai-intent`) draws a
+card per AI army and its objective ring on the map. Tests: `AiIntentTests`, the privacy test
+`IntentViewsGoOnlyToViewersThatMaySeeThem`, `AiIntentOverlayTests`.
+
+**Numbers.** Hash with recording on = off; reference match and bench hash unchanged (17:19 3EB79CB389A1F22D,
+2705716EAA7586E5). AI stage p95 recording on vs main, 3 runs alternating: median 0.045 vs 0.045 ms. `aimatrix nvn`
+(after E8): 10 lines, 96 games, 78 finished, 60 by 30 min, mean end 23.8 min, seats 45 % ± 6 / 55 %, 21 / 76 lopsided
+stalled, roster use 32 % (40 roles never built), AI p95 0.093 ms/tick, 79 s wall on 16 threads; a second run gave the
+same lines but timing (fingerprint FD28B0671902CFFC).
+
+**Follow-ups.** `new GameOptions()` has cheats on, so games started from the command line show the AI's intents to the
+player (allowed by the spec; the setup menu defaults cheats off; a `GameOptions` default change is outside A8). The
+roles never built in NvN are input for A9-A13. The overlay has no `GraphicsSettings` switch (a debug aid, off by
+default). Design errors: LESSONS 2026-12-02.
+
+**Merge gate on main** (2026-12-02 16:02): `check.py merge` 14 pass, 0 fail in 3:27; tests 886 sim + 697 client + 51 net; reference values unchanged (E8's).
 
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of

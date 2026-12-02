@@ -795,6 +795,15 @@ e ogni scopo.
 
 * 2026-12-02
 
+** Un test che dà per libera una risorsa condivisa
+- Errore: (A8) i test dei tasti usavano F11 come "tasto libero" e il nightly NvN di ~check.py~ leggeva direttamente i
+  file interni di ~tools/ai-lab~: quando A8 ha preso F11 per l'overlay e ha ridotto ~tools/ai-lab~ a ~aimatrix~, si
+  sono rotti un test e un intero livello di prove (un traceback Python al primo ~fast~), senza che nessuno dei due
+  file fosse dell'area di A8.
+- Soluzione: i test usano Alt+F11, ~check.py~ chiama ~aimatrix --worker~ (7856736, 6539242). Lezione: un test sceglie
+  un tasto libero dalla tabella dei tasti, non da una costante; uno strumento ne chiama un altro dalla sua interfaccia
+  a riga di comando, mai dai suoi file interni.
+
 ** Una manovra non può dipendere dal bersaglio dell'arma che la manovra stessa perde
 - Errore: (E8) la corsa del bombardiere prendeva il bersaglio dall'arma; ma una corsa porta l'aereo 40 unità oltre il
   bersaglio, fuori portata, il targeting lasciava cadere il bersaglio e la fase della corsa ripartiva da zero a ogni
