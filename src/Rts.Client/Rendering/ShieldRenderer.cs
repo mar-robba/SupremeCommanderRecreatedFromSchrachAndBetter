@@ -172,26 +172,6 @@ public sealed class ShieldRenderer : IDisposable
         Rlgl.EnableDepthMask();
     }
 
-    /// <summary>Shield HP bars (2D, after EndMode3D): selected, damaged, or recharging shields, above the health bar.</summary>
-    public void DrawBars(SimSnapshot cur, SimSnapshot? prev, float alpha, HashSet<long> selected)
-    {
-        if (_ctx.Camera.Distance > IconRenderer.IconDistance) return;
-        foreach (var f in _fx.Values)
-        {
-            if (f.Frame != _frame) continue;
-            bool sel = selected.Contains(Key(f.Unit, f.Gen));
-            if (!sel && f.Up && f.HpFrac >= 0.999f) continue;
-            var bp = _ctx.Db[f.Bp];
-            var basePos = new Vector3(f.Center.X, f.Center.Y - (bp.Shield?.CenterHeight ?? 0), f.Center.Z);
-            var sp = Raylib.GetWorldToScreen(basePos + new Vector3(0, bp.Visual.Size.Y + 1.0f, 0), _ctx.Camera.Camera);
-            float w = Math.Clamp(bp.Visual.Size.X * 2400f / _ctx.Camera.Distance / 40f, 16f, 60f);
-            int x = (int)(sp.X - w / 2), y = (int)sp.Y - 5;
-            Raylib.DrawRectangle(x - 1, y - 1, (int)w + 2, 4, Color.Black);
-            if (f.Up) Raylib.DrawRectangle(x, y, (int)(w * f.HpFrac), 2, new Color(90, 190, 255, 255));
-            else Raylib.DrawRectangle(x, y, (int)(w * f.RechargeFrac), 2, new Color(120, 120, 150, 255));
-        }
-    }
-
     public void Dispose()
     {
         if (!_gpu) return;

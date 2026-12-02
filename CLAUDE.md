@@ -56,6 +56,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   `--minimap size=1.5,zoom=3,resources=off,units=on,trees=on,buttons=on` (any subset; minimap wheel = zoom, hover buttons);
   (I5) `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=0.8..1.5,palette=lobby|cvd` (HUD layout, 16:9 centre band, hidden panels, UI scale, colour-blind team colours for this run); `--ui-gallery FILE.png` = a contact sheet of the HUD frames (3 layouts × faction skins) at `--size`, then exit;
   (7b) order-UI hooks: `--ui-formation x1,z1:x2,z2`, `--ui-waypoints x,z`, `--ui-pings x,z` (pings + an off-screen attack toast);
+  (I3) `--ui-orders x,z` (queued orders of tanks / engineers / a factory rally, drawn as with Shift held), `--ui-cursor KIND|all` (a context cursor at the centre, `all` = a sheet of every cursor);
   (10b-2) `--select commander|engineer|factory|army|everything|<bp id>[@N]` selects at start (`@N` waits for N matches,
   e.g. after `--exec` spawns; `everything` = units + structures); I = range/intel rings, Ctrl+= / Ctrl+- = minimap zoom;
   keys: hold W + move the mouse = free camera look down to ground level, F2 = strategic icons on / off (`--icons on|off`) (owner session 2026-12-01), (V11) Ctrl + wheel = tilt 5-89°, End = reset tilt, Ctrl+F = follow the selection, F3 / `--cinematic` = cinematic camera (e.g. `--replay FILE --cinematic`), Alt+left/right / Alt+Shift+left = map pings, Y = alert ping, Backspace = last alert, Ctrl+C = commander, Alt+1-5 bookmarks;

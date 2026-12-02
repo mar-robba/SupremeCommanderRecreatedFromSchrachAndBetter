@@ -91,6 +91,8 @@ public sealed partial class ClientOptions
                 case "--ui-formation": o.UiFormation = Next(); break;
                 case "--ui-waypoints": o.UiWaypoints = Next(); break;
                 case "--ui-pings": o.UiPings = Next(); break;
+                case "--ui-orders": o.UiOrders = Next(); break; // (I3)
+                case "--ui-cursor": o.UiCursor = Next(); break; // (I3)
                 case "--mouse":
                     var mp = Next().Split(',').Select(float.Parse).ToArray();
                     o.MousePos = new Vector2(mp[0], mp[1]);

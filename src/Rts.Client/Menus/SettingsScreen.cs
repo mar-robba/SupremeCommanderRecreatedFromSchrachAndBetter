@@ -46,6 +46,7 @@ public sealed partial class SettingsScreen : IScreen
         MenuUi.BeginFrame();
         bool keysTab = Tab == 4, keysBusy = _keys.Capturing; // (10b-1) bigger panel; Esc belongs to the key capture
         float panelW = Ui.P(keysTab ? 820 : 620), panelH = Ui.P(340), tabsH = Ui.P(30);
+        if (Tab == 2) panelH = Ui.P(GameplayRows * 39 + 31); // (I3) 20 top + rows of 30 + 9 gap + 20 bottom
         if (keysTab) panelH = MathF.Max(panelH, MathF.Min(Ui.P(560), Ui.Sh - Ui.P(72) - tabsH - Ui.P(90) - Ui.P(16)));
         float x = Ui.P(80);
         // Title, tabs, panel, Back button; moved up when a large UI scale would push the button off a small window.
@@ -64,7 +65,7 @@ public sealed partial class SettingsScreen : IScreen
         _rowW = panel.Width - Ui.P(40);
         _rowH = Ui.P(30);
         _ry = panel.Y + Ui.P(20);
-        _gap = Ui.P(tab is 0 or 1 or 2 ? 9 : 14); // Graphics has 8 rows, Audio 7 (11b-1), Gameplay 8 (I5)
+        _gap = Ui.P(tab is 0 or 1 or 2 ? 9 : 14); // Graphics has 8 rows, Audio 7 (11b-1), Gameplay GameplayRows (taller panel)
 
         switch (tab)
         {
@@ -223,6 +224,9 @@ public sealed partial class SettingsScreen : IScreen
     private static readonly string[] FpsLabels = GraphicsSettings.FpsCaps.Select(c => c == 0 ? "Off" : c.ToString()).ToArray();
     private static readonly string[] ScaleLabels = GraphicsSettings.UiScales.Select(v => $"{v * 100:0}%").ToArray();
 
+    /// <summary>Rows of <see cref="GameplayTab"/>: the panel height follows it (I3: 10 rows did not fit the 340 px panel).</summary>
+    private const int GameplayRows = 10;
+
     private void GameplayTab()
     {
         Row("Edge scroll", "Pan the camera when the mouse touches the screen edge.");
@@ -256,6 +260,12 @@ public sealed partial class SettingsScreen : IScreen
         Row("Range rings", "Weapon, radar, sonar, omni, shield and stealth rings around the\nselected units (hold Shift: also allied structures). Key I toggles.");
         bool rr = ToggleControl(_s.RangeRings);
         if (rr != _s.RangeRings) { _s.RangeRings = rr; Changed(); }
+        NextRow();
+
+        // (I3) UI/HealthBars.cs
+        Row("Always show health bars", "Health bars over every unit when zoomed in. Off: damaged units\nwhen close, selected units at mid zoom; icons get a health tick.");
+        bool hb = ToggleControl(_s.AlwaysHealthBars);
+        if (hb != _s.AlwaysHealthBars) { _s.AlwaysHealthBars = hb; Changed(); }
         NextRow();
 
         // (I5) HUD layout (UI/UiLayout.cs)

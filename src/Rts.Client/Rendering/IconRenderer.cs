@@ -33,6 +33,9 @@ public static unsafe class IconRenderer
     public static float IconFade(float camDistance) => Enabled ? Math.Clamp((camDistance - IconDistance) / 50f, 0, 1) : 0f;
 
     /// <summary>Unit meshes are drawn at this camera distance (always when the icons are off).</summary>
+    /// <summary>(I3) Icon side in pixels of blueprint <paramref name="bp"/> (health ticks under the icon).</summary>
+    public static float SizeOf(int bp) => (uint)bp < (uint)_size.Length ? _size[bp] : 24f;
+
     public static bool MeshesVisible(float camDistance) => !Enabled || camDistance < HideMeshDistance;
 
     private static void Init(BlueprintDb db)

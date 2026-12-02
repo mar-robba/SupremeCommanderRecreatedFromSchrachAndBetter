@@ -102,7 +102,7 @@ public static class OrderMarkers
     /// <summary>A line on the ground from a to b, following the terrain (one segment per ~2 units).</summary>
     private static void Ground(GameContext ctx, Vector2 a, Vector2 b, Color c)
     {
-        int n = Math.Clamp((int)(Vector2.Distance(a, b) / 2f) + 1, 1, 64);
+        int n = OrderOverlay.Subdivisions(Vector2.Distance(a, b), 4096f, 2f); // (I3) same sampling as the order overlay
         var last = new Vector3(a.X, ctx.Terrain.GetSurfaceHeight(a) + 0.35f, a.Y);
         for (int k = 1; k <= n; k++)
         {

@@ -21,7 +21,8 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `Action` = Continue / Restart (off in multiplayer) / MainMenu. `Menus/MenuBackdrop.cs` (owned by `AppHost`): the
   animated menu background, a Highlands map generated on a worker thread under an orbiting camera.
   Partial files: `GameApp.cs` (`Run`: settings, window, start screen, screen loop), `GameApp.Demo.cs` (`SpawnDemo`,
-  `--stress` units, `DebugKeys`), `GameApp.Overlays.cs` (`DrawSelection3D`, `DrawHealthBars`).
+  `--stress` units, `DebugKeys`). Selection marks and health bars are `UI/SelectionBrackets.cs` and `UI/HealthBars.cs`
+  (input-ui.md "In-world feedback").
 - `ClientOptions` (command line, `StartScreen`) is partial too: `ClientOptions.cs` (the fields, `Copy`),
   `ClientOptions.Parse.cs` (`Parse`: the switch over the arguments), `ClientOptions.Scenes.cs` (each `--scene`'s
   `ApplyDefaults`), `ClientOptions.Scenario.cs` ((A2) `--scenario NAME`, `--at TICK`). Render switches that are not game
