@@ -174,6 +174,7 @@ public sealed partial class GameSession : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        Cursors.Reset(); // (I3) the OS cursor back for the menus
         Runner.Stop();
         Recording?.Finish(Runner);
         _sandbox?.Dispose();

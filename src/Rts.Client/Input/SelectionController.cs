@@ -21,6 +21,8 @@ public sealed class SelectionController
     private readonly GameContext _ctx;
     public readonly List<UnitHandle> Selected = new();
     private readonly List<UnitHandle>[] _groups = Enumerable.Range(0, 10).Select(_ => new List<UnitHandle>()).ToArray();
+    /// <summary>(I3) Control group <paramref name="digit"/> (0-9), read by the selection brackets' group tags.</summary>
+    public IReadOnlyList<UnitHandle> Group(int digit) => _groups[digit];
     private Vector2? _dragStart;
     private double _lastClickTime;
     private UnitHandle _lastClicked = UnitHandle.None;

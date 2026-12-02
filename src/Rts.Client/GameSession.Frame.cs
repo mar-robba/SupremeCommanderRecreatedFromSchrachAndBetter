@@ -72,7 +72,7 @@ public sealed partial class GameSession
         if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
         _prof.Lap("units");
         _props.Draw(cur, dt);
-        GameApp.DrawSelection3D(ctx, _selection, cur, prev, alpha);
+        SelectionBrackets.Draw3D(ctx, _selection, cur, prev, alpha); // (I3) structures: ground circle; mobile units: 2D brackets
         _prof.Lap("props+sel3d");
         _rangeRings.Draw(ctx, _selection, cur, prev, alpha, interactive && (Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift))); // (10b-2)
         _prof.Lap("rings");
@@ -97,13 +97,14 @@ public sealed partial class GameSession
         _fx.DrawOverlay(); // nuke screen flash (NukeFx), 2D in window pixels: after the composite
         OrderOverlay.Draw2D(ctx, _selectedSet, _selection, cur, prev, alpha, interactive && (Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift))); // (I3) order queues
         _prof.Lap("orders");
+        SelectionBrackets.Draw2D(ctx, _selection, cur, prev, alpha); // (I3) corner brackets + control group digits
+        _prof.Lap("brackets");
 
         _props.DrawStrategic(cur);
         IconRenderer.Draw(ctx, cur, prev, alpha, _selectedSet);
         _prof.Lap("icons");
         _fog.DrawBlips(cur, alpha);
-        GameApp.DrawHealthBars(ctx, _selectedSet, cur, prev, alpha);
-        _shields.DrawBars(cur, prev, alpha, _selectedSet);
+        HealthBars.Draw(ctx, _selectedSet, cur, prev, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
         UpgradeOverlay.Draw(ctx, cur, prev, alpha);
         PingMarkers.Draw2D(ctx, cur); // (7b) map pings
         _prof.Lap("overlays2d");

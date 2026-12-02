@@ -145,4 +145,92 @@ public class InWorldFeedbackTests
             Assert.Equal(k, Cursors.Parse(k.ToString().ToLowerInvariant()));
         }
     }
+
+    // ---------------------------------------------------------------- selection brackets (step 4)
+
+    [Fact]
+    public void BracketsFollowTheScreenRadiusWithinClamps()
+    {
+        var small = SelectionBrackets.Size(0f, 1f);
+        Assert.Equal(6f, small.Half);
+        Assert.Equal(1f, small.Thick);
+        Assert.True(small.Arm >= 3f && small.Arm <= small.Half);
+        var mid = SelectionBrackets.Size(20f, 1f);
+        Assert.Equal(22f, mid.Half, 3);
+        Assert.Equal(2f, mid.Thick);
+        Assert.True(mid.Arm > small.Arm && mid.Arm < mid.Half);
+        Assert.Equal(180f, SelectionBrackets.Size(1000f, 1f).Half);
+        Assert.Equal(12f, SelectionBrackets.Size(0f, 2f).Half); // UI scale raises the minimum
+        Assert.Equal(4f, SelectionBrackets.Size(40f, 2f).Thick);
+    }
+
+    [Fact]
+    public void GroupTagIsTheFirstGroupInKeyboardOrder()
+    {
+        var a = new Rts.Sim.Core.UnitHandle(1, 1);
+        var b = new Rts.Sim.Core.UnitHandle(2, 1);
+        var c = new Rts.Sim.Core.UnitHandle(3, 4);
+        var d = new Rts.Sim.Core.UnitHandle(4, 1);
+        var groups = new List<Rts.Sim.Core.UnitHandle>[10];
+        for (int g = 0; g < 10; g++) groups[g] = new();
+        groups[0].AddRange([a, d]);
+        groups[1].AddRange([a, b]);
+        groups[3].Add(c);
+        groups[9].Add(b);
+        var tags = new Dictionary<long, int> { [99] = 5 };
+        SelectionBrackets.BuildTags(g => groups[g], tags);
+        Assert.Equal(4, tags.Count); // cleared first
+        Assert.Equal(1, tags[SelectionBrackets.Key(1, 1)]);
+        Assert.Equal(1, tags[SelectionBrackets.Key(2, 1)]);
+        Assert.Equal(3, tags[SelectionBrackets.Key(3, 4)]);
+        Assert.Equal(0, tags[SelectionBrackets.Key(4, 1)]); // 0 comes after 9
+        Assert.False(tags.ContainsKey(SelectionBrackets.Key(3, 1))); // another generation of slot 3
+    }
+
+    // ---------------------------------------------------------------- health bars (step 5)
+
+    [Fact]
+    public void HealthBarZoomBands()
+    {
+        Assert.Equal(HealthBars.Zoom.Close, HealthBars.ZoomOf(40f, true));
+        Assert.Equal(HealthBars.Zoom.Close, HealthBars.ZoomOf(HealthBars.CloseDistance, true));
+        Assert.Equal(HealthBars.Zoom.Mid, HealthBars.ZoomOf(120f, true));
+        Assert.Equal(HealthBars.Zoom.Icon, HealthBars.ZoomOf(IconRenderer.IconDistance + 1f, true));
+        Assert.Equal(HealthBars.Zoom.Icon, HealthBars.ZoomOf(40f, false)); // meshes hidden = icons
+    }
+
+    [Theory]
+    //          zoom  sel    damaged building always  shown
+    [InlineData(0, false, true, false, false, true)]   // close: damaged
+    [InlineData(0, false, false, true, false, true)]   // close: under construction
+    [InlineData(0, false, false, false, false, false)] // close: healthy, not selected
+    [InlineData(0, true, false, false, false, true)]   // close: selected
+    [InlineData(1, false, true, false, false, false)]  // mid: damaged only is not enough
+    [InlineData(1, false, false, true, false, false)]
+    [InlineData(1, true, false, false, false, true)]   // mid: selected
+    [InlineData(1, false, false, false, true, true)]   // mid: "always show health bars"
+    [InlineData(0, false, false, false, true, true)]
+    [InlineData(2, true, true, true, true, false)]     // icon zoom: never (the icon gets a tick)
+    public void HealthBarVisibilityRule(int zoom, bool sel, bool damaged, bool building, bool always, bool shown)
+        => Assert.Equal(shown, HealthBars.Show((HealthBars.Zoom)zoom, sel, damaged, building, always));
+
+    [Fact]
+    public void HealthBarWidthByUnitSizeAndPlacementAboveTheBracket()
+    {
+        float tank = HealthBars.Width(1.5f, 0f, 1f), tankClose = HealthBars.Width(1.5f, 1000f, 1f);
+        Assert.Equal(12f, tank);      // 0.5 × (14 + 1.5 × 6)
+        Assert.Equal(37f, tankClose); // 1.6 ×
+        Assert.True(HealthBars.Width(6f, 0f, 1f) > tank);       // bigger units, wider bars
+        Assert.Equal(23f, HealthBars.Width(1.5f, 0f, 2f));      // UI scale
+        Assert.Equal(34f, HealthBars.Width(1.5f, 20f, 1f));     // within the band: 1.7 × screen radius
+        Assert.Equal(3f, HealthBars.Height(1f));
+        Assert.Equal(2f, HealthBars.Height(0.5f));
+        var s = new Vector2(400, 300);
+        var o = HealthBars.BarOrigin(s, 20f, 34f, 1f);
+        Assert.Equal(383f, o.X);
+        Assert.True(o.Y + HealthBars.Height(1f) < s.Y - SelectionBrackets.Size(20f, 1f).Half); // above the bracket box
+        Assert.Equal(HealthBars.HealthColor(0.8f), Ui.Good);
+        Assert.Equal(HealthBars.HealthColor(0.4f), Ui.Warn);
+        Assert.Equal(HealthBars.HealthColor(0.1f), Ui.Bad);
+    }
 }

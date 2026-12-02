@@ -117,14 +117,4 @@ public static class TransportOverlay
             prevP = cp;
         }
     }
-
-    /// <summary>2D: thin fuel sliver under a selected aircraft's health bar (<paramref name="x"/>, <paramref name="y"/> =
-    /// top-left of the health bar, <paramref name="w"/> its width).</summary>
-    public static void DrawFuelSliver(float x, float y, float w, float fuel)
-    {
-        if (fuel < 0) return;
-        var col = fuel > 0.25f ? new Color(235, 165, 60, 255) : new Color(235, 70, 50, 255);
-        Raylib.DrawRectangle((int)x - 1, (int)y + 4, (int)w + 2, 4, Color.Black);
-        Raylib.DrawRectangle((int)x, (int)y + 5, (int)(w * Math.Clamp(fuel, 0f, 1f)), 2, col);
-    }
 }

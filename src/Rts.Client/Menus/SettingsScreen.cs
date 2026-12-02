@@ -258,6 +258,12 @@ public sealed partial class SettingsScreen : IScreen
         if (rr != _s.RangeRings) { _s.RangeRings = rr; Changed(); }
         NextRow();
 
+        // (I3) UI/HealthBars.cs
+        Row("Always show health bars", "Health bars over every unit when zoomed in. Off: damaged units\nwhen close, selected units at mid zoom; icons get a health tick.");
+        bool hb = ToggleControl(_s.AlwaysHealthBars);
+        if (hb != _s.AlwaysHealthBars) { _s.AlwaysHealthBars = hb; Changed(); }
+        NextRow();
+
         // (I5) HUD layout (UI/UiLayout.cs)
         Row("HUD layout", "SupCom: minimap bottom-left, panels along the bottom.\nCompact: minimap top-left. Minimap right: minimap bottom-right.");
         int li = MenuUi.Segmented(Ui.R(_cx, _ry, _cw, _rowH), UI.UiLayout.LayoutNames, _s.HudLayout);
