@@ -124,7 +124,7 @@ public sealed partial class EffectsRenderer
                         {
                             float f = TpFrac(t * 0.6f + (float)b / nb + es);
                             var p = BuildFxMath.ReclaimBlob(hit, from, f, arc);
-                            float s = (0.42f - 0.25f * f) * zs;
+                            float s = (0.58f - 0.3f * f) * zs;
                             _proj.Billboard(p, s, 0, fv.CamRight, fv.CamUp, ToColor(mc with { W = 0.85f * MathF.Sin(MathF.PI * f) }), PShape.Glow, 0);
                         }
                         break;

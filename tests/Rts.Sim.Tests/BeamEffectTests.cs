@@ -112,4 +112,20 @@ public class BeamEffectTests
         Assert.Equal(site.Pos.Z, v.WorkPos.Z, 3);
         Assert.True(v.WorkPos.Y > site.Pos.Y); // the centre of the hologram
     }
+
+    [Fact]
+    public void ACaptorShowsItsTargetInItsUnitView()
+    {
+        var tw = TestWorld.Flat(128).Army("uef").Army("cybran");
+        var eng = tw.Spawn("uef_t1_engineer", 1, new(58, 64))[0];
+        var radar = tw.Spawn("cybran_t1_radar", 1, new(66, 64), army: 1)[0];
+        tw.Run(2);
+        tw.Order([eng], Order.CaptureUnit(radar));
+        tw.Run(60);
+        var snap = new SimSnapshot();
+        SnapshotWriter.Write(tw.W, snap);
+        Assert.True(snap.TryGetUnit(eng.Index, eng.Generation, out var v));
+        Assert.Equal(BuilderMode.Capture, v.WorkMode);
+        Assert.Equal(radar.Index, v.WorkTarget);
+    }
 }
