@@ -14,19 +14,20 @@
   "MaxHealth": 3700,
   "Radius": 1.4,
   "Economy": {
-    "BuildCostMass": 1000,
-    "BuildCostEnergy": 40000,
-    "BuildTime": 5800
+    "BuildCostMass": 1750,
+    "BuildCostEnergy": 180000,
+    "BuildTime": 12000
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 12.5,
+    "MaxSpeed": 17,
     "Acceleration": 4,
-    "TurnRate": 60,
+    "TurnRate": 46,
     "Altitude": 22
   },
   "Intel": {
-    "VisionRadius": 36
+    "VisionRadius": 32,
+    "RadarRadius": 64
   },
   "Weapons": [
     {
@@ -34,17 +35,29 @@
       "TargetPriorities": ["Experimental", "Tech3 Structure", "Tech2 Structure", "Tech1 Structure"],
       "DamageFalloff": 0,
       "Range": 5,
-      "Damage": 2400,
-      "RateOfFire": 0.16,
+      "Damage": 2750,
+      "RateOfFire": 0.125,
       "MuzzleVelocity": 0,
       "TargetLayers": [
         "Land",
         "Water"
       ],
       "Ballistic": true,
-      "DamageRadius": 5,
+      "DamageRadius": 6.5,
       "ProjectileVisual": "bomb",
-      "FiringTolerance": 30
+      "FiringTolerance": 6
+    },
+    {
+      "Name": "Electron Autocannon",
+      "MuzzleVelocity": 45,
+      "TargetLayers": [
+        "Air"
+      ],
+      "ProjectileVisual": "laser",
+      "Damage": 5,
+      "Range": 44,
+      "RateOfFire": 1.428,
+      "TurretTurnRate": 360
     }
   ],
   "Visual": {

@@ -11,22 +11,22 @@
     "Transport",
     "Tech1"
   ],
-  "MaxHealth": 400,
+  "MaxHealth": 500,
   "Radius": 1.4,
   "Economy": {
-    "BuildCostMass": 110,
-    "BuildCostEnergy": 2800,
-    "BuildTime": 680
+    "BuildCostMass": 120,
+    "BuildCostEnergy": 4800,
+    "BuildTime": 800
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 10.5,
+    "MaxSpeed": 10,
     "Acceleration": 4,
     "TurnRate": 90,
     "Altitude": 12
   },
   "Intel": {
-    "VisionRadius": 24
+    "VisionRadius": 32
   },
   "Cargo": {
     "Layer": "Land",

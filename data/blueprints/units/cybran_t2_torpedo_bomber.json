@@ -12,42 +12,46 @@
     "AntiNaval",
     "Tech2"
   ],
-  "MaxHealth": 820,
+  "MaxHealth": 800,
   "Radius": 0.9,
   "Economy": {
-    "BuildCostMass": 280,
-    "BuildCostEnergy": 5600,
-    "BuildTime": 1400
+    "BuildCostMass": 270,
+    "BuildCostEnergy": 8000,
+    "BuildTime": 1600
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 12.5,
+    "MaxSpeed": 15,
     "Acceleration": 5,
-    "TurnRate": 80,
+    "TurnRate": 57,
     "Altitude": 16
   },
   "Intel": {
     "VisionRadius": 32,
-    "SonarRadius": 30
+    "SonarRadius": 44
   },
   "Weapons": [
     {
       "Name": "Nanite Torpedo Rack",
       "TargetPriorities": ["Tech2 Naval AntiAir", "Structure Defense AntiAir", "Tech3 Naval Factory", "Mobile Naval AntiNaval -DirectFire", "Tech2 Naval", "Tech3 Naval", "Mobile", "Structure Defense"],
       "DoT": {"Pulses": 5, "Interval": 0.2},
-      "Range": 22,
-      "Damage": 46,
-      "RateOfFire": 0.2,
-      "ProjectilesPerShot": 2,
+      "Range": 42,
+      "Damage": 37.5,
+      "RateOfFire": 0.1,
       "Spread": 1.5,
       "MuzzleVelocity": 9,
       "TurretTurnRate": 360,
-      "FiringTolerance": 40,
+      "FiringTolerance": 6,
       "TargetLayers": [
         "Water",
         "Sub"
       ],
-      "ProjectileVisual": "torpedo"
+      "ProjectileVisual": "torpedo",
+      "MinRange": 4,
+      "Salvo": {
+        "Count": 4,
+        "Delay": 0.2
+      }
     }
   ],
   "Visual": {
