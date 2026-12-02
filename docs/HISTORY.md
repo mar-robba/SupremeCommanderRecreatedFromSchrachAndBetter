@@ -3241,6 +3241,33 @@ divergence in them would not be detected). Design errors: LESSONS 2026-12-02.
 **Merge gate on main** (2026-12-02 03:10): `check.py merge` 14 pass, 0 fail; tests 874 sim + 631 client + 51 net;
 reference values unchanged.
 
+### (I3) In-world feedback — report (merged 2026-12-02, cfc9d08)
+Three agent runs (CHECKPOINTs at about 158k and 170k; agent 3 finished at about 129k), 1,147 lines added, Opus 5.5
+xhigh, client only, beside M7 then E8. Sessions 2cce8c27 and 7fc4016e. Cost 9.6 $ (8.4 $ / 1000 lines). Report copy
+`.claude/prompts/16-I3-report.md`; screenshots `screenshots/i3/`.
+
+**Works.** Order queues drawn on the ground (`Rendering/OrderOverlay.cs`, `UI/OrderGlyphs.cs`: terrain-following
+screen-space lines, a glyph per order, queued build footprints, patrol loop, factory rally line + flag; Shift = the
+queues of all own units in view, dimmer; a pure `Budget` caps lines per frame; hook `--ui-orders x,z`). Context
+cursors (`UI/Cursors.cs`: pure `Choose`, 15 procedural sprites, the OS cursor back over the HUD; hook
+`--ui-cursor KIND|all`). SupCom corner brackets in army colour with the control-group digit
+(`UI/SelectionBrackets.cs`; structures keep the 3D ground circle). Health bars (`UI/HealthBars.cs`: zoom rule close /
+mid / icon tick, shield, build, veterancy pips, fuel; Settings → Gameplay "Always show health bars"). `UI/RectBatch.cs`
+draws every bracket and bar in one `DrawMesh`. `GameApp.Overlays.cs`, `ShieldRenderer.DrawBars` and
+`TransportOverlay.DrawFuelSliver` are gone. `InWorldFeedbackTests` 60.
+
+**Numbers** (Release 1920×1080, 500 selected tanks, CPU ms): props + selection 3D 1.10 → 0.07; bars 0.24 → 0.09;
+brackets 0.29 (new); orders 0.01. Reference values unchanged.
+
+**Follow-ups.** Brackets are a square box from the horizontal radius: at camera ≤ 30 with a steep tilt the bar sits
+about 25 px above a tank (use the projected top); the group digit was never seen on screen (no hook sets a group); a
+9-slice bracket sprite (0.29 ms); the other Settings tabs still have a fixed panel height. The "missing" screenshots
+of agent 2 were a shell error (zsh does not word-split `$CMD args`), not a client bug. Design errors: LESSONS
+2026-12-02.
+
+**Merge gate on main** (2026-12-02 03:29): `check.py merge` 14 pass, 0 fail in 5:28; tests 874 sim + 690 client +
+51 net; reference values unchanged.
+
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of
 the roadmap, record it as an extraordinary owner session". A free hand to show aesthetic ability: make the Fatboy
