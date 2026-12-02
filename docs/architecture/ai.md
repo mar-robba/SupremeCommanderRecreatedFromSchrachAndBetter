@@ -100,7 +100,7 @@ Files and top-level types of this area: [index/ai.txt](index/ai.txt) (generated)
   `AI_DUMP`, `AI_DEPOSITS`, `AI_OMNI=1` (no fog), `AI_CFG="Field=value,..."` / `AI_CFG<army>` / `AI_CFG_<Difficulty>`
   (override `AiConfig` fields for sweeps; bench only, the sim never reads the environment).
 
-## Intent log (`AiIntent.cs`, `AiIntentText.cs`)
+## Intent log (`AiIntent.cs`, `AiIntentText.cs`, `AiIntentSnapshot.cs`)
 Each AI army records why it acts (A8); nothing in it is ever read by a decision, so the game plays the same with it on
 or off (`AiIntentTests`: same state hash).
 - `AiIntentRecord` (struct): tick, `AiManager` (Economy, Factory, Tech, Military, Defense, Air, Navy, Transport,
@@ -115,6 +115,13 @@ or off (`AiIntentTests`: same state hash).
   tests) stops the storing.
 - `AiSystem.Trace` (bench `AI_TRACE=1`) is a consumer: `AiIntentText.Format` turns a record into the trace line
   (the texts are those of the old free-text trace); builds, factory queues and objectives are recorded but not traced.
+- `AiIntentSnapshot.cs`: the snapshot side channel. `AiIntentSnapshotWriter.Build(world, viewArmy, selection)` makes
+  an `AiIntentView` per selected AI army (`Off` = -1, `AllArmies` = -2, or an army index) from its brain's log and
+  main army group: read-only, it creates no brain. `Allowed(world, viewArmy)` is the privacy rule: viewArmy < 0 (no
+  fog filter: observer, replay, reveal-all), a sandbox game or cheats on; never a playing army under fog (test
+  `IntentViewsGoOnlyToViewersThatMaySeeThem`). `AiIntentViewCache` (held by `SimRunner`, not sim state) rebuilds the
+  views every `RefreshTicks` = 10 ticks (1 Hz) or when the selection changes or the tick goes back (replay seek), and
+  re-checks `Allowed` on every snapshot. Client: the intent overlay (input-ui.md).
 
 ## AI and the Cybran faction (from "Cybran faction & stealth/EMP", wave 5l)
 

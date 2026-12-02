@@ -1,6 +1,7 @@
 using Rts.Sim.AI;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
+using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 using Xunit;
 
@@ -90,5 +91,49 @@ public class AiIntentTests
         for (int k = 0; k < log.Count; k++)
             if (log.Latest(k).Decision == AiDecision.Launch) { found = true; Assert.Equal(h.Index, log.Latest(k).Unit); }
         Assert.True(found);
+    }
+
+    [Fact]
+    public void IntentViewsGoOnlyToViewersThatMaySeeThem()
+    {
+        // Two armies, a human (0) and an AI (1), fog on, cheats off: the playing army never gets the AI's intents.
+        var sim = GameSetup.CreateSkirmish(TestUtil.Db, new SkirmishSettings
+        {
+            Seed = 7, MapSize = 256, Players = 2, AiPlayers = [false, true],
+            Options = new GameOptions { Cheats = false, Fog = FogMode.Normal },
+        });
+        var w = sim.World;
+        Run(sim, 900);
+        Assert.False(w.CheatsEnabled);
+        Assert.Null(AiIntentSnapshotWriter.Build(w, 0, AiIntentSnapshotWriter.AllArmies));
+        Assert.Null(AiIntentSnapshotWriter.Build(w, 0, 1));
+        var cache = new AiIntentViewCache();
+        Assert.Null(cache.Get(w, 0, AiIntentSnapshotWriter.AllArmies));
+        Assert.Null(cache.Get(w, 0, 1));
+
+        // An observer / replay (no fog filter) sees them: the AI army only, its decisions as text.
+        var views = AiIntentSnapshotWriter.Build(w, -1, AiIntentSnapshotWriter.AllArmies)!;
+        var v = Assert.Single(views);
+        Assert.Equal(1, v.Army);
+        Assert.True(v.Total > 0 && v.RecentCount <= AiIntentView.RecentMax);
+        for (int k = 0; k < v.RecentCount; k++) Assert.False(string.IsNullOrEmpty(v.Recent[k]));
+        Assert.Null(AiIntentSnapshotWriter.Build(w, -1, 0)); // a human army has no intents
+        Assert.Null(AiIntentSnapshotWriter.Build(w, -1, AiIntentSnapshotWriter.Off));
+
+        // The cache serves the same views for a second, then rebuilds; a playing army is refused even after a hit.
+        var first = cache.Get(w, -1, AiIntentSnapshotWriter.AllArmies);
+        Assert.NotNull(first);
+        Run(sim, 1);
+        Assert.Same(first, cache.Get(w, -1, AiIntentSnapshotWriter.AllArmies));
+        Assert.Null(cache.Get(w, 0, AiIntentSnapshotWriter.AllArmies));
+        Run(sim, AiIntentSnapshotWriter.RefreshTicks);
+        Assert.NotSame(first, cache.Get(w, -1, AiIntentSnapshotWriter.AllArmies));
+
+        // Cheats on, or a sandbox game: the playing army may see them.
+        w.CheatsEnabled = true;
+        Assert.NotNull(AiIntentSnapshotWriter.Build(w, 0, 1));
+        w.CheatsEnabled = false;
+        Rts.Sim.Systems.SandboxSystem.Enable(w);
+        Assert.NotNull(AiIntentSnapshotWriter.Build(w, 0, 1));
     }
 }

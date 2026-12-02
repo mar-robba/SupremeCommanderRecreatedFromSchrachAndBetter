@@ -25,6 +25,11 @@ public sealed class SimRunner : IDisposable
     public volatile bool Paused;
     /// <summary>Fog of war: snapshots only contain what this army knows (-1 = everything visible / observer).</summary>
     public volatile int ViewArmy = -1;
+    /// <summary>(A8) AI intent views in the snapshots: <see cref="AI.AiIntentSnapshotWriter.Off"/> (default),
+    /// <see cref="AI.AiIntentSnapshotWriter.AllArmies"/> or one army index; client state (no command). Served only
+    /// where <see cref="AI.AiIntentSnapshotWriter.Allowed"/> (observers, replays, sandbox, cheats).</summary>
+    public volatile int IntentArmy = AI.AiIntentSnapshotWriter.Off;
+    private readonly AI.AiIntentViewCache _intentViews = new();
     /// <summary>Set if the sim thread crashed; the client should display it.</summary>
     public Exception? Fault { get; private set; }
     public double LastTickMs => _sim.LastTickMs;
@@ -156,7 +161,9 @@ public sealed class SimRunner : IDisposable
     private void PublishSnapshot()
     {
         if (!_pool.TryTake(out var snap)) snap = new SimSnapshot();
-        _sim.WriteSnapshot(snap, ViewArmy);
+        int view = ViewArmy; // read once: the fog filter and the intent gate see the same viewer
+        _sim.WriteSnapshot(snap, view);
+        snap.AiIntents = _intentViews.Get(_sim.World, view, IntentArmy); // (A8) side channel, 1 Hz
         snap.PublishedAt = Stopwatch.GetTimestamp();
         var old = Interlocked.Exchange(ref _latest, snap);
         if (old != null) _pool.Add(old);
