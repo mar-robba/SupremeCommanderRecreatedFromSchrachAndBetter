@@ -6,9 +6,11 @@ command:IssueOrderCommand
 command:StopCommand
 command:UpgradeCommand
 event:AirCrashImpact
+event:AirGroupFormed  # (E8) a formation order to several aircraft (the AI's attack / patrol groups)
 event:AircraftDocked
 event:ArmyDefeated
 event:AssistedBuild
+event:BomberRunTurn  # (E8) a bomber turning back after a run (4 in the standard matrix; scenario bomber_run)
 event:CarrierLaunched
 event:DeathBlast
 event:DotPulse
@@ -17,12 +19,14 @@ event:EmpStun
 event:EnhancementCompleted
 event:FactoryReleased
 event:FerryTrip
+event:FighterPass  # (E8) a fighter overshooting its target
 event:FiredBallistic
 event:FiredBomb
 event:FiredDirect
 event:FiredHoming
 event:FiredTorpedo
 event:FriendlySplashSpared
+event:GunshipCircle  # (E8) a gunship reaching its standoff ring
 event:HitGround
 event:HitShield
 event:HitUnit

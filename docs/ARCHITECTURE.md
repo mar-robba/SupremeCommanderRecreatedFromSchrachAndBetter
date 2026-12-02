@@ -117,7 +117,7 @@ what `tools/arch/arch.py` reads.
 | [factions](architecture/factions.md) | `src/Rts.Sim/Data/` | Blueprints, the faction and role contract, unit rosters. |
 | [economy](architecture/economy.md) | `src/Rts.Sim/Economy/` `src/Rts.Sim/World/UpgradeState.cs` `src/Rts.Sim/Orders/UpgradeCommands.cs` | Flow economy, construction, factories, upgrades, adjacency, capture, reclaim. |
 | [orders](architecture/orders.md) | `src/Rts.Sim/Orders/` `src/Rts.Sim/Systems/CommandSystem.cs` `src/Rts.Sim/Systems/OrderSystem.cs` | Commands, order queues, queue editing, pings. |
-| [pathing](architecture/pathing.md) | `src/Rts.Sim/Pathfinding/` `src/Rts.Sim/Systems/MovementSystem.cs` `src/Rts.Sim/Systems/MovementSystem.Orbital.cs` | Clearance, slope classes, path search, movement. |
+| [pathing](architecture/pathing.md) | `src/Rts.Sim/Pathfinding/` `src/Rts.Sim/Systems/MovementSystem.cs` `src/Rts.Sim/Systems/MovementSystem.Orbital.cs` `src/Rts.Sim/Systems/MovementSystem.Air.cs` | Clearance, slope classes, path search, movement. |
 | [combat](architecture/combat.md) | `src/Rts.Sim/Combat/` `src/Rts.Sim/Systems/DamageSystem.cs` `src/Rts.Sim/Systems/IdleAirEngage.cs` `src/Rts.Sim/World/ProjectileStore.cs` `src/Rts.Sim/Orders/FireStateCommands.cs` `src/Rts.Sim/Orders/OverchargeCommands.cs` | Targeting, weapons, projectiles, damage, veterancy, EMP, Overcharge, walls. |
 | [intel](architecture/intel.md) | `src/Rts.Sim/Intel/` | Fog of war, radar / sonar / omni, stealth, snapshot filter. |
 | [strategic](architecture/strategic.md) | `src/Rts.Sim/Strategic/` `src/Rts.Sim/Snapshot/StrategicViews.cs` | Shields, silos, missiles, missile defense. |

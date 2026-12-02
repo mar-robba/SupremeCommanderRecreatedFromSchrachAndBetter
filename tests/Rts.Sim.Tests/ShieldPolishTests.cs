@@ -200,9 +200,11 @@ public class ShieldPolishTests
             {
                 if (e.Kind != EffectKind.ShieldHit) continue;
                 hits++;
-                // The hit shows on the dome surface above the bomber, not at the release point inside.
-                var c = new Vector2(e.Pos.X - 64, e.Pos.Z - 64);
-                float top = 10f + dome.HeightScale * MathF.Sqrt(MathF.Max(0, dome.Radius * dome.Radius - c.LengthSquared()));
+                // The hit shows on the dome surface above the bomber, not at the release point inside. (E8) Measured
+                // from the dome's real centre: bomber runs cross the steep edge, where a snapped centre matters.
+                var o = ShieldSystem.CenterOf(sim.World, g.Index, dome);
+                var c = new Vector2(e.Pos.X - o.X, e.Pos.Z - o.Z);
+                float top = o.Y + dome.HeightScale * MathF.Sqrt(MathF.Max(0, dome.Radius * dome.Radius - c.LengthSquared()));
                 Assert.True(MathF.Abs(e.Pos.Y - top) < 0.6f, $"hit at y={e.Pos.Y}, dome surface {top}");
             }
             sim.World.Events.Effects.Clear();
