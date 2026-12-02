@@ -133,6 +133,7 @@ public sealed partial class PropRenderer : IDisposable
             {
                 var top = new Vector3(p.Pos.X + (r1 - 0.5f) * p.Radius, p.Pos.Y + h * 0.5f, p.Pos.Z + (r2 - 0.5f) * p.Radius);
                 float s = Math.Clamp(p.Radius, 0.5f, 3f);
+                Lights.AddFrame(top, 2f + 2.5f * s, new Vector3(1.1f, 0.45f, 0.12f) * ember); // (V7) embers glow
                 _ps!.Smoke(top, 0.35f * s, 2.2f + 1.5f * ember, new Vector4(0.16f, 0.15f, 0.14f, 0.35f * ember + 0.08f), new Vector3(0.25f, 0.9f, 0.1f), 2.6f);
             }
         }
@@ -253,7 +254,7 @@ public sealed partial class PropRenderer : IDisposable
         """;
 
     // vInst: x = per-wreck random, y = ember glow 0..1, z = mass left 0..1, w = visibility (sinking wrecks dither out).
-    private static readonly string FragmentShader = "#version 330\n" + Shaders.CommonFs + Shaders.SkyLightFs + Shaders.ShadowFs + Shaders.FogOfWarFs + """
+    private static readonly string FragmentShader = "#version 330\n" + Shaders.CommonFs + Shaders.SkyLightFs + Shaders.ShadowFs + Shaders.FogOfWarFs + Shaders.LightsFs + """
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -285,6 +286,7 @@ public sealed partial class PropRenderer : IDisposable
             float spec = pow(max(dot(n, H), 0.0), 24.0) * 0.1 * ndl * sh * (1.0 - smoothstep(0.45, 0.66, burn));
             vec3 amb = skyAmbient(n); // (V3) the sky light with unit materials on, the old hemisphere off
             vec3 c = albedo * (amb * 0.95 + sunColor * ndl * mix(0.3, 0.95, sh)) + sunColor * spec;
+            c += albedo * dynLights(vWorld, n); // (V7) dynamic lights
 
             float ember = vInst.y;
             if (ember > 0.001) {

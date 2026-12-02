@@ -31,6 +31,7 @@ public static unsafe partial class Shaders
         #include shadow
         #include fogofwar
         #include terrainshadow
+        #include lights
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -73,6 +74,7 @@ public static unsafe partial class Shaders
             float sh = min(shadowFactor(vWorld, n), terrainShadowGround(vColor.g)); // (9b-2) terrain self-shadows
             vec3 amb = mix(groundAmb, skyAmb, n.y * 0.5 + 0.5);
             vec3 col = c * (amb * 1.05 + sunColor * ndl * mix(0.45, 1.0, sh));
+            col += c * dynLights(vWorld, n); // (V7) dynamic lights
             col += bShoreGlow * (1.0 - smoothstep(-0.3, 1.0, h + (n2 - 0.5) * 0.8)) * (0.8 + 0.2 * sin(time * 0.9 + n1 * 9.0)); // (8b-3) lava shores
             // Outside the playable area: darken.
             vec2 o = max(vec2(0.0), max(-p, p - mapSize));
@@ -86,6 +88,7 @@ public static unsafe partial class Shaders
     private static readonly string WaterFs = ShaderSource.Assemble("""
         #include common
         #include fogofwar
+        #include lights
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -130,6 +133,7 @@ public static unsafe partial class Shaders
             col = mix(col, sky, fres * 0.55 * (1.0 - 0.85 * waterGlow));
             float spec = pow(max(dot(R, sunDir), 0.0), 160.0) * 1.6;
             col += sunColor * spec * (1.0 - 0.8 * waterGlow);
+            col += dynLights(vWorld, n) * (0.22 + 0.5 * fres); // (V7) dynamic lights on the surface
             float fn = vnoise(p * 2.2 + vec2(time * 0.35, -time * 0.25));
             float edge = 1.0 - smoothstep(0.0, 0.45, depth);
             float lines = smoothstep(0.82, 1.0, sin(depth * 8.0 - time * 2.0) * 0.5 + 0.5) * (1.0 - smoothstep(0.0, 1.4, depth));

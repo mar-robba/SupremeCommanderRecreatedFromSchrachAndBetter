@@ -3111,7 +3111,7 @@ an agent report is.
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 16"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave16.md` and a prompt per module
 (`.claude/prompts/16-<module>.md`). Order of the pairs: **M8 ∥ V11** first (V11 starts with the owner's wheel-zoom fix,
-committed on its own), then U1 ∥ V7, M7 ∥ I3, E8 ∥ A8 (after U1). Orchestrator session fbdfc896. U1 ran alone after M8 (V7 was not started beside it); on 2026-12-02 the orchestrator (session 19598556) re-paired the rest as **V7 ∥ M7**, then I3 ∥ E8, then A8, so the two client modules V7 and I3 never run together (prompts `16-V7.md`, `16-M7.md`).
+committed on its own), then U1 ∥ V7, M7 ∥ I3, E8 ∥ A8 (after U1). Orchestrator session fbdfc896. U1 ran alone after M8 (V7 was not started beside it); on 2026-12-02 the orchestrator (session 19598556) re-paired the rest as **V7 ∥ M7**, then I3 ∥ E8, then A8, so the two client modules V7 and I3 never run together (prompts `16-V7.md`, `16-M7.md`). After the V7 merge (session 2cce8c27, 2026-12-02) I3 runs beside M7's last agent (pair 3, prompt `16-I3.md`: one sim agent and one client agent, as in ROADMAP2's own pairing), and E8 ∥ A8 follows, ROADMAP2's pair.
 
 ### (M8) Lobby rules — report (merged 2026-12-01, fd8e57b)
 One agent run, 836 lines added in src / tests / tools / data, beside V11, Opus 5.5 xhigh. Session fbdfc896. Cost
@@ -3187,6 +3187,31 @@ inside `KeyBindingTests.Clean` the client run hangs (open). Design errors: LESSO
 
 **Merge gate on main after the three** (2026-12-01 17:40): `check.py merge` 14 pass, 0 fail; tests 866 sim + 606
 client + 51 net; reference values unchanged.
+
+### (V7) Lit effects and damage states — report (merged 2026-12-02, cca0544)
+Three agent runs (CHECKPOINTs at about 170k and 150k), 1,194 lines added, Opus 5.5 xhigh, beside M7. Session
+19598556. Cost 10.8 $ (9.0 $ / 1000 lines). Report copy `.claude/prompts/16-V7-report.md`.
+
+**Works** (client only: no sim, snapshot or data file touched; reference values unchanged). A 32×32 light grid
+(`Lights.cs`, at most 256 point lights, 8 per cell) lights terrain, strata, units, wrecks, props and water through
+one `lights` shader chunk. Damage states by size (`DamageFx.cs`): smoke under 50 % health, fire + sparks + a light
+under 25 %, panel char in the unit shader. Lit smoke (puff normal, wrapped sun term, nearby lights). Soft smoke and
+fire edges against a copy of the scene depth (`PostFx.CopyDepth`, High+ only). Ribbon trails behind missiles and
+wingtip contrails behind aircraft above 15 u (`Ribbons.cs`). Switches `--lights`, `--damage`, `--trails`, `--soft`,
+`--light-stress N`; Low = all off (draws as before V7), Medium+ lights / damage / trails / lit smoke, High+ soft
+particles. Try: `--demo --fxtest`, `--scene deaths:big`, sandbox `damage 82`. Tests `LightGridTests` (7),
+`DamageFxTests` (13), `RibbonTests` (5).
+
+**Numbers** (GPU, Release 1920×1080, V7 off → on, back to back): `--demo` 5.05 → 5.47-5.67 ms; `--demo --fxtest`
+5.27 → 6.52-6.58 ms (lights + lit smoke +0.68, soft particles +0.5 of which the depth blit 0.4, damage and trails
+≈ 0). Screenshots `screenshots/v7/`.
+
+**Follow-ups.** Debris shards and dust / hover spray (steps 6-7 of the brief) not done; the soft particles' MSAA
+depth blit is costly (a depth texture in PostFx would remove it); missile ribbons add to the puff trail instead of
+replacing it; contrails need the aircraft in both snapshots. Design errors: LESSONS 2026-12-02.
+
+**Merge gate on main** (2026-12-02 00:58): `check.py merge` 14 pass, 0 fail (the first try died in the build with
+the transient "Internal CLR error"); 866 sim tests; reference values unchanged.
 
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of

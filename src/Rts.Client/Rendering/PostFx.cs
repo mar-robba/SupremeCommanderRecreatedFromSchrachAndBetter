@@ -58,6 +58,8 @@ public sealed unsafe class PostFx
     private readonly int _maxSamples;
 
     private uint _msFbo, _msColor, _msDepth, _fbo, _color, _depth, _lut, _vao;
+    private uint _depthCopyFbo, _depthCopyTex; // (V7) soft particles: a depth copy shaders can read
+    private bool _depthCopyFailed;
     private bool _fp16;
     private readonly uint[] _mipFbo = new uint[PostFxMath.BloomMips], _mipTex = new uint[PostFxMath.BloomMips];
     private readonly (int W, int H)[] _mips = new (int, int)[PostFxMath.BloomMips];
@@ -135,6 +137,46 @@ public sealed unsafe class PostFx
             Rlgl.DisableFramebuffer();
             Rlgl.Viewport(0, 0, Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
         }
+    }
+
+    /// <summary>(V7) Soft particles: copies the scene depth drawn so far (a renderbuffer shaders cannot read) into a
+    /// depth texture of the scene size and binds the scene target again. Returns the texture, 0 when the pipeline is
+    /// off or the copy is unavailable (particles then keep their hard edges).</summary>
+    public static uint CopyDepth()
+    {
+        if (!Active || _inst == null || _inst._depthCopyFailed) return 0;
+        return _inst.CopyDepthNow();
+    }
+
+    private uint CopyDepthNow()
+    {
+        Rlgl.DrawRenderBatchActive();
+        if (_depthCopyFbo == 0)
+        {
+            uint id;
+            _depthCopyTex = NewTex(_w, _h, Depth24, DepthComp, UIntT, Nearest);
+            _genFb(1, &id); _depthCopyFbo = id;
+            _bindFb(Fb, id);
+            _fbTex(Fb, Color0, Tex2D, _color, 0); // a colour attachment keeps the FBO complete on GL 3.3; never written
+            _fbTex(Fb, DepthAtt, Tex2D, _depthCopyTex, 0);
+            bool ok = _checkFb(Fb) == 0x8CD5;
+            _bindTex(Tex2D, 0);
+            if (!ok)
+            {
+                uint f = _depthCopyFbo, t = _depthCopyTex;
+                _delFb(1, &f); _delTex(1, &t);
+                _depthCopyFbo = _depthCopyTex = 0;
+                _depthCopyFailed = true;
+                Console.Error.WriteLine("WARNING: scene depth copy unavailable, particles keep hard edges");
+                RebindAfterOffscreen();
+                return 0;
+            }
+        }
+        _bindFb(ReadFb, _samples > 0 ? _msFbo : _fbo);
+        _bindFb(DrawFb, _depthCopyFbo);
+        _blit(0, 0, _w, _h, 0, 0, _w, _h, 0x100, (uint)Nearest); // depth only
+        RebindAfterOffscreen();
+        return _depthCopyTex;
     }
 
     /// <summary>Resolves, blooms and composites the scene into the window (call right after EndMode3D).</summary>
@@ -241,6 +283,7 @@ public sealed unsafe class PostFx
         void Tex(ref uint v) { if (v != 0) { uint x = v; _delTex(1, &x); v = 0; } }
         void Rbo(ref uint v) { if (v != 0) { uint x = v; _delRb(1, &x); v = 0; } }
         Fbo(ref _msFbo); Fbo(ref _fbo); Rbo(ref _msColor); Rbo(ref _msDepth); Rbo(ref _depth); Tex(ref _color);
+        Fbo(ref _depthCopyFbo); Tex(ref _depthCopyTex);
         for (int i = 0; i < _mipFbo.Length; i++) { Fbo(ref _mipFbo[i]); Tex(ref _mipTex[i]); }
         _ = z;
     }
