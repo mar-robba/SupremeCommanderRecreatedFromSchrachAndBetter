@@ -43,7 +43,7 @@ src/Rts.Sim/Systems/UnitLifecycle.cs: UnitLifecycle -- Hooks called when units s
 src/Rts.Sim/World/Army.cs: EconomyState, AiDifficulty{Easy Normal Hard}, Army -- Per-army resource state.
 src/Rts.Sim/World/Components.cs: UnitFlags{None Dead UnderConstruction Moving Firing Building Paused RadarOnly Surfaced Carried Stunned Overcharge Deployed}, DeployPhase{Packed Deploying Deployed Packing}, DeployState, MoveState, WeaponState, BuilderMode{None Build Repair Reclaim Assist Capture Upgrade Stockpile}, BuilderState, FactoryState, EconState
 src/Rts.Sim/World/OccupancyGrid.cs: OccupancyGrid -- Which structure occupies each terrain cell (-1 = free).
-src/Rts.Sim/World/SimEvents.cs: DamageEvent, AreaDamageEvent, EffectKind{MuzzleFlash Impact Explosion UnitDeath BuildStarted BuildComplete Reclaim ShieldHit ShieldDown ShieldUp MissileLaunch MissileIntercepted Nuke Captured Overcharge OverchargeHit TeleportCharge TeleportOut TeleportIn}, EffectEvent, SimEvents
+src/Rts.Sim/World/SimEvents.cs: DamageEvent, AreaDamageEvent, EffectKind{MuzzleFlash Impact Explosion UnitDeath BuildStarted BuildComplete Reclaim ShieldHit ShieldDown ShieldUp MissileLaunch MissileIntercepted Nuke Captured Overcharge OverchargeHit TeleportCharge TeleportOut TeleportIn Beam}, EffectEvent, SimEvents
 src/Rts.Sim/World/SimWorld.cs: SimWorld -- The complete simulation state.
 src/Rts.Sim/World/SpatialGrid.cs: IUnitVisitor, SpatialGrid -- Callback for allocation-free spatial queries.
 src/Rts.Sim/World/UnitStore.cs: UnitStore -- Structure-of-arrays storage for all units, fixed capacity, slot reuse via free list with generations.
