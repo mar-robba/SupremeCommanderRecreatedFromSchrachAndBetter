@@ -54,6 +54,7 @@ public static partial class SnapshotWriter
             v.WorkProgress = -1;
             var building = u.Factory[i].Current.IsNone ? u.Builder[i].Target : u.Factory[i].Current;
             if (u.IsActive(building)) v.WorkProgress = u.BuildFraction[building.Index];
+            WriteWorkTarget(w, ref v, i, building, bs.Mode); // (V6) the beams' end point
             ref readonly var up = ref u.Upgrade[i];
             v.UpgradeBp = up.Active ? up.TargetBp : -1;
             v.UpgradeFrac = up.Active ? up.Fraction : 0;
@@ -72,5 +73,27 @@ public static partial class SnapshotWriter
             s.SlotToView[i] = s.UnitCount;
             s.UnitCount++;
         }
+    }
+
+    /// <summary>(V6) <see cref="UnitView.WorkTarget"/> / <see cref="UnitView.WorkPos"/>: the unit the build power works
+    /// on, else (reclaiming with no unit target) the prop of the current Reclaim order or engineer patrol job.</summary>
+    private static void WriteWorkTarget(SimWorld w, ref UnitView v, int i, UnitHandle building, BuilderMode mode)
+    {
+        var u = w.Units;
+        v.WorkTarget = -1;
+        v.WorkPos = default;
+        if (u.IsActive(building))
+        {
+            int t = building.Index;
+            v.WorkTarget = t;
+            v.WorkPos = DMath.To3(u.Pos[t], u.Elevation[t] + w.BpOf(t).Visual.Size.Y * 0.5f);
+            return;
+        }
+        if (mode != BuilderMode.Reclaim) return;
+        var q = u.Orders[i];
+        if (q.IsEmpty || q.Current.Type is not (OrderType.Reclaim or OrderType.Patrol) || !w.Props.IsActive(q.Current.Spawned)) return;
+        var pp = w.Props.Pos[q.Current.Spawned.Index];
+        v.WorkTarget = UnitView.WorkOnProp;
+        v.WorkPos = DMath.To3(pp, w.Terrain.GetHeight(pp) + 0.3f);
     }
 }
