@@ -25,6 +25,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   (drift per unit / field, medians; `BalanceSheetTests` = cost bands, dominated units, the "Exceptions" list)
 - AI vs AI match (headless): `dotnet run -c Release --project tools/Rts.Bench -- ai [maxMinutes] [mapSize] [seed] [normal,hard] [threads] [players] [preset] [factions] [options]`
   (`options` = a game options spec as `--options` below, e.g. `victory=supremacy,prebuilt=on,cap=250`)
+- AI matrix (A8, architecture/tools.md "AI matrix", AI_TUNING "Standard matrices"): `... -- aimatrix <quick|nvn|hvn|hvh|evn|cvu|ffa|archipelago|2v2> [--minutes M] [--seeds LIST] [--par N] [--games] | --list`
+  (a named set of AI matches, one child process each, a fixed 10-line summary: finished, mean end, win shares ± noise, lopsided / stalled, roster use, AI ms/tick p95; the acceptance check of every AI module)
 - Mechanic coverage (architecture/testing.md): `... -- ai ... --coverage [file.json]` prints which events / orders / commands fired and which blueprints were never built;
   gate: `... -- coverage [standard|quick] --require [--json FILE]` (fixed AI matrix, exit 1 = a key of `tools/coverage/required.txt` never fired)
 - Fuzz (A3, architecture/testing.md "Fuzz run"): `dotnet run -c Release --project tools/Rts.Bench -- fuzz <seed> <ticks> [players] [map] [threads] [mixed|plausible|invalid] [--coverage]`
@@ -45,6 +47,7 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
   (M8 lobby rules, game-options.md) `share=full|untildeath`, `restrict=noair+not3+nonukes+...|none`, `aires=X`, `aibuild=X` (AI income / build x0.1..10), `norush=MIN`, `norushradius=R`,
   e.g. `--options victory=supremacy,cap=500,cheats=off`; also presets `--setup` and `--host`; `--teams 1,1,2,2` = team per slot
   (0 = none); `--diplomacy` opens the F4 diplomacy panel at start; in-game chat Shift+Enter = to allies (multiplayer))
+  (A8) `--ai-intent` = the AI intent overlay (F11) at start: per AI army the plan, objective + strength ratio, eco state, last decisions; observer / replay / sandbox / cheats on only;
   (`--menu` / `--setup` / `--settings` open a menu screen, e.g. for screenshots; `--settings-tab audio|graphics|gameplay|minimap|keys`; (10b-1) `--keys-capture ID` (Keys tab with the capture prompt for that entry), `--bind "Stop=F11,Patrol=Ctrl+G"` (key bindings for this run, ids = `Hotkeys` field names); `--pause-menu` / `--endscreen` / `--help-overlay` (F1) show overlays;
   `--autostart` with `--setup` starts the game when the preview is ready; `--nofog`, `--nosound` see `Program.cs`; perf: `--perf-log` (fps, frame stages, allocations, sim tick once per second), `--terrain-lod 0..3` (force a terrain LOD), `--novsync`;
   (V1) `--postfx on|off|low|medium|high|ultra[,msaa=on|off,fxaa=..,bloom=..,grading=..,fp16=..,scale=X,sharpen=X]` (HDR frame pipeline preset / switches; off = the old path), `--render-scale 0.5..1`;
