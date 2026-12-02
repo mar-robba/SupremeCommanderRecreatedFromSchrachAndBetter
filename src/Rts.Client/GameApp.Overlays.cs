@@ -25,24 +25,6 @@ public static partial class GameApp
             var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
             float r = MathF.Max(bp.Radius, MathF.Max(bp.Visual.Size.X, bp.Visual.Size.Z) * 0.6f) + 0.3f;
             Raylib.DrawCircle3D(pos + new Vector3(0, 0.15f, 0), r, Vector3.UnitX, 90, new Color(80, 255, 80, 255));
-            // Queued orders as a polyline.
-            var last = pos;
-            for (int o = 0; o < v.OrderCount; o++)
-            {
-                var ov = cur.Orders[v.OrderStart + o];
-                var c = ov.Type switch
-                {
-                    OrderType.Move => new Color(60, 220, 60, 200),
-                    OrderType.AttackMove or OrderType.Attack => new Color(230, 60, 50, 200),
-                    OrderType.Patrol => new Color(80, 170, 255, 200),
-                    OrderType.Teleport => new Color(110, 225, 255, 200),
-                    OrderType.Build or OrderType.Repair => new Color(240, 220, 60, 200),
-                    _ => new Color(200, 200, 200, 200),
-                };
-                var p = ov.Pos + new Vector3(0, 0.3f, 0);
-                Raylib.DrawLine3D(last + new Vector3(0, 0.3f, 0), p, c);
-                last = p;
-            }
         }
     }
 

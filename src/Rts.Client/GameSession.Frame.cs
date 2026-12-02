@@ -95,6 +95,8 @@ public sealed partial class GameSession
         PostFx.EndScene(); // (V1) resolve, bloom, tone map, grading, upscale into the window
         _prof.Lap("postfx");
         _fx.DrawOverlay(); // nuke screen flash (NukeFx), 2D in window pixels: after the composite
+        OrderOverlay.Draw2D(ctx, _selectedSet, _selection, cur, prev, alpha, interactive && (Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift))); // (I3) order queues
+        _prof.Lap("orders");
 
         _props.DrawStrategic(cur);
         IconRenderer.Draw(ctx, cur, prev, alpha, _selectedSet);

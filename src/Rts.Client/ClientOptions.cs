@@ -81,6 +81,8 @@ public sealed partial class ClientOptions
     public Vector2? MousePos;
     /// <summary>(7b) Screenshot hooks: --ui-formation x1,z1:x2,z2, --ui-waypoints x,z (Input/OrdersUiDemo.cs).</summary>
     public string? UiFormation, UiWaypoints, UiPings; // (7b) --ui-pings x,z
+    /// <summary>(I3) --ui-orders x,z (Input/OrdersUiDemo.cs: queued orders, builds, rally), --ui-cursor KIND|all (UI/Cursors.cs).</summary>
+    public string? UiOrders, UiCursor;
     /// <summary>Extra mixed units per army spawned in the demo (performance testing).</summary>
     public int Stress;
     /// <summary>Client-side fake projectiles/effects for testing visuals (also toggled with F9).</summary>
