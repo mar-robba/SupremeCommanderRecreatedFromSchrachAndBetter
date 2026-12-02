@@ -11,8 +11,8 @@
     "Engineer",
     "DirectFire"
   ],
-  "MaxHealth": 10500,
-  "RegenRate": 10,
+  "MaxHealth": 10000,
+  "RegenRate": 18,
   "DeathBlast": {},
   "Radius": 1.2,
   "Economy": {
@@ -29,11 +29,13 @@
     "MaxSlope": 1.2,
     "Layer": "Amphibious",
     "MaxSpeed": 1.7,
-    "Acceleration": 1.8,
+    "Acceleration": 1.7,
     "TurnRate": 90
   },
   "Intel": {
-    "VisionRadius": 26
+    "VisionRadius": 26,
+    "SonarRadius": 24,
+    "OmniRadius": 24
   },
   "Weapons": [
     {
@@ -47,7 +49,10 @@
         "Land",
         "Water"
       ],
-      "ProjectileVisual": "laser"
+      "ProjectileVisual": "laser",
+      "MinRange": 1,
+      "TurretTurnRate": 90,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {
