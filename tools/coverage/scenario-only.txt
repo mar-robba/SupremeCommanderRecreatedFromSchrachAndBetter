@@ -59,7 +59,3 @@ event:RestrictedBuildRefused  # (M8) lobby option restrict; the default-option A
 event:ArmorMultiplied  # (U1) Overcharge on a structure; scenario armor_overcharge (the AI rarely overcharges a structure)
 event:JammerActive  # the matrix AIs never install the SCU Radar Jammer: scenario radar_jammer
 event:ContactIdentified  # needs an identified contact kept on radar out of sight: scenario radar_jammer (omni)
-event:BomberRunTurn  # (E8) a bomber turning back after a run on a ground target: scenario bomber_run
-event:FighterPass  # (E8) a fighter overshooting its target: scenario bomber_run
-event:GunshipCircle  # (E8) a gunship reaching its standoff ring: scenario bomber_run
-event:AirGroupFormed  # (E8) a formation order to several aircraft (a player UI command; the AI issues none): scenario bomber_run

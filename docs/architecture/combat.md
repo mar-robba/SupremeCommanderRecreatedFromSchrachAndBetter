@@ -83,7 +83,8 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   Normal) is set by projectiles, beams and Overcharge shots; `DamageSystem` multiplies unless the type's row is all 1
   (coverage `ArmorMultiplied`, scenario `armor_overcharge`). A db built in code gets `ArmorTable.Default` (= the file).
 - Weapons lead moving targets (`MoveState.Velocity`); artillery (IndirectFire) uses the high ballistic arc;
-  bombs are released when the free-fall impact point lands on the predicted target position.
+  bombs are released when the free-fall impact point lands on the predicted target position; the bomber flies
+  separate runs through the target (E8, [pathing.md](pathing.md) "Aircraft flight"), so it drops once per run.
 - Projectiles: straight shots hit the first enemy collision sphere on their path, shells/bombs explode on the
   ground, flak (`ProjectileFlags.ProximityFuse`) bursts near aircraft. Area damage uses
   `AreaDamageEvent.Layers` (= weapon TargetMask) so flak only hurts aircraft and bombs don't hit planes.
@@ -102,7 +103,8 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   and regen +1/+3/+6 HP/s (T1/T2/T3; commander 10, experimental 25). Always read max health through
   `Veterancy.MaxHealth(w, i)` (damage, repair, snapshot, upgrade/enhancement swaps keep the health fraction).
 - Attack orders on a target the army no longer detects (lost in fog) are dropped (OrderSystem). Idle aircraft with
-  no orders engage what their weapons acquire (leashed chase) and return to their orbit point.
+  no orders engage what their weapons acquire (leashed chase, flown as runs / passes / a gunship circle, E8) and
+  return to their orbit point. An aircraft's Attack order flies at the order's target, not its weapon's.
 - Line of fire (`Combat/LineOfFire.cs`, used by `TargetingSystem`): a NON-forced target is only acquired/kept if the
   weapon can hit it from where the unit stands: straight shots and beams need a clear muzzle→target line over the
   terrain/water surface (same grazing tolerance as projectiles), shells need an arc solution (`Ballistics.SolveArc`,

@@ -72,6 +72,9 @@ Files and top-level types of this area: [index/factions.txt](index/factions.txt)
   (`WeaponBlueprint.Overcharge`: `MinEnergy`, `MaxEnergy`, `DamagePerEnergy`, `DamageRadius`, `Reload`, run by
   `OverchargeSystem`), `Data/UnitBlueprint.Teleport.cs` (`Teleport` = `TeleportBlueprint`, run by `TeleportSystem`).
   JSON `{}` for any of these blocks = the defaults; null = the unit lacks the ability.
+- `Data/UnitBlueprint.Air.cs` (E8): how an aircraft flies, enum `AirRole` (Auto, None, Fighter, Bomber, Gunship,
+  Transport); JSON `"AirRole"` (default Auto) and the derived `FlightRole` (from the layer, categories and weapons,
+  never the unit id; behaviour in [pathing.md](pathing.md) "Aircraft flight").
 
 ## Cybran faction & stealth/EMP (wave 5l)
 
