@@ -40,7 +40,7 @@ public class MovementTests
         Assert.True(minSpeed > bp.Movement.MaxSpeed * 0.5f, $"aircraft slowed to {minSpeed}");
         Assert.True(travelled > 300 * SimWorld.Dt * bp.Movement.MaxSpeed * 0.5f, $"travelled only {travelled}");
         float alt = w.Units.Elevation[i] - w.Terrain.GetSurfaceHeight(w.Units.Pos[i]);
-        Assert.True(MathF.Abs(alt - bp.Movement.Altitude) < 1f, $"altitude {alt}");
+        Assert.True(MathF.Abs(alt - bp.Movement.Altitude - MovementSystem.AltitudeOffset(bp.FlightRole, i)) < 1f, $"altitude {alt}");
     }
 
     [Fact]

@@ -1,0 +1,34 @@
+# (E8) Aircraft flight: a UEF bomber flies separate runs on a Cybran T3 power generator (BomberRunTurn), a UEF
+# gunship circles a radar at its standoff ring (GunshipCircle), UEF and Cybran interceptors exchange passes
+# (FighterPass) and three UEF aircraft ordered to one point fly there as an air group (AirGroupFormed).
+# Client scene: `--scenario bomber_run --at 120` (the bomber turning back), `--at 200` (the next run, the gunship ring).
+name: bomber_run
+description: bomber runs on a power generator, a gunship circling a radar, interceptor passes, an air group
+map: 256
+seed: 5
+armies: 2
+factions: uef,cybran
+camera: 150,128,90
+shot: 120
+
+at 0: spawn cybran:pgen_t3 1 army2 at 170,110
+at 0: spawn cybran:radar_t1 1 army2 at 170,190
+at 0: spawn uef:bomber_t1 1 army1 at 60,110
+at 0: spawn uef:gunship_t2 1 army1 at 80,190
+at 0: spawn uef:interceptor_t1 2 army1 at 40,40
+at 0: spawn cybran:interceptor_t1 2 army2 at 120,40
+at 0: spawn uef:air_scout_t1 1 army1 at 30,150
+at 0: spawn uef:interceptor_t1 1 army1 at 30,160
+at 0: spawn uef:bomber_t1 1 army1 at 30,170
+at 2: order army1 sel=bomber_t1 near=60,110,6 attack army2/pgen_t3
+at 2: order army1 sel=gunship_t2 attack army2/radar_t1
+at 2: order army1 sel=interceptor_t1 near=40,40,8 attack army2/interceptor_t1
+at 2: order army2 sel=interceptor_t1 attack army1/interceptor_t1
+at 2: order army1 sel=air_scout_t1,interceptor_t1,bomber_t1 near=30,160,14 move 60,230
+
+expect coverage AirGroupFormed
+expect by 300: coverage FighterPass
+expect by 300: coverage GunshipCircle
+expect by 400: coverage BomberRunTurn
+expect by 500: count army1 bomber_t1 near=60,230,20 == 1
+expect invariants

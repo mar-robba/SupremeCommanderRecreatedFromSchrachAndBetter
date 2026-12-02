@@ -59,10 +59,10 @@ public static partial class MovementSystem
     public static float BomberRunLength(MovementBlueprint mb) =>
         2.5f * MinTurnRadius(mb) + mb.MaxSpeed * MathF.Sqrt(2f * MathF.Max(0f, mb.Altitude) / Combat.Ballistics.Gravity);
 
-    /// <summary>(E8) Height added to the blueprint altitude: altitude layers by role (fighters +3 above bombers; gunships
-    /// fly low by data) and a spread of -0.75 / 0 / +0.75 by unit index so a group is not one dot.</summary>
+    /// <summary>(E8) Height added to the blueprint altitude: altitude layers by role (fighters +1.5 above bombers; gunships
+    /// fly low by data) and a spread of -0.5 / 0 / +0.5 by unit index so a group is not one dot.</summary>
     public static float AltitudeOffset(AirRole role, int i) =>
-        (role == AirRole.Fighter ? 3f : 0f) + (i % 3 - 1) * 0.75f;
+        (role == AirRole.Fighter ? 1.5f : 0f) + (i % 3 - 1) * 0.5f;
 
     private static void StepAir(SimWorld w, int i, UnitBlueprint bp, float dt)
     {
@@ -157,11 +157,11 @@ public static partial class MovementSystem
     }
 
     /// <summary>
-    /// (E8) The point this aircraft attacks: an engaged weapon target (a unit, or an attack-ground point) while the
-    /// movement goal is that target (attack order out of range, attack-move / patrol chase, idle chase) or the front
-    /// order is an Attack within range (no goal). Bombers prefer their bomb's target, gunships a ground weapon's. A move
-    /// order past an enemy keeps flying to its destination (false). Reads only this unit's weapons and orders, the
-    /// target's committed position and its velocity from the separation snapshot.
+    /// (E8) The point this aircraft attacks: the front Attack order's target (a unit, or its last known position in
+    /// the fog, or a ground point), else an engaged weapon target while the movement goal is that target (attack-move
+    /// / patrol chase, idle chase; bombers prefer their bomb's target, gunships a ground weapon's). A move order past
+    /// an enemy keeps flying to its destination (false). Reads only this unit's weapons and orders, the target's
+    /// committed position and its velocity from the separation snapshot.
     /// </summary>
     private static bool AirTarget(SimWorld w, int i, UnitBlueprint bp, AirRole role, in MoveState mv,
         out Vector2 aim, out Vector2 vel, out bool air)
@@ -172,6 +172,21 @@ public static partial class MovementSystem
         int n = Math.Min(bp.Weapons.Length, UnitStore.MaxWeapons);
         if (n == 0) return false;
         var u = w.Units;
+        var q = u.Orders[i];
+        if (!q.IsEmpty && q.Current.Type == OrderType.Attack)
+        {
+            // The order's target, not the weapon's: targeting drops a target out of weapon range, and a run flies
+            // far past it. Lost in the fog = the last known position the order keeps (OrderSystem).
+            var o = q.Current;
+            if (o.Target.IsNone) { aim = o.Pos; return true; }
+            if (!u.IsActive(o.Target)) return false;
+            int ti = o.Target.Index;
+            if (!Combat.CombatState.CanSee(w, u.Army[i], ti)) { aim = o.Pos; return true; }
+            aim = u.Pos[ti];
+            vel = w.Paths.Sep[ti].Vel;
+            air = w.BpOf(ti).Movement.Layer == MotionLayer.Air;
+            return true;
+        }
         var ws = u.WeaponsOf(i);
         int pick = -1;
         for (int pass = role is AirRole.Bomber or AirRole.Gunship ? 0 : 1; pass < 2 && pick < 0; pass++)
@@ -191,9 +206,7 @@ public static partial class MovementSystem
             air = w.BpOf(t.Index).Movement.Layer == MotionLayer.Air;
         }
         else aim = ws[pick].GroundTarget;
-        if (mv.HasGoal) return DMath.DistanceSquared(mv.Goal, aim) <= AttackGoalSlack * AttackGoalSlack;
-        var q = u.Orders[i];
-        return !q.IsEmpty && q.Current.Type == OrderType.Attack;
+        return mv.HasGoal && DMath.DistanceSquared(mv.Goal, aim) <= AttackGoalSlack * AttackGoalSlack;
     }
 
     /// <summary>

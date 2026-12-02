@@ -47,16 +47,32 @@ public static partial class MovementSystem
     /// <summary>
     /// Called by CommandSystem when a (non-queued) order is issued to a set of units: formation orders given to
     /// several surface units form a group that keeps a common pace. Other orders clear the group. SEQUENTIAL.
+    /// (E8) The aircraft of a formation order (not VTOL transports) form their own air group (allocated after the
+    /// surface group, so surface-only orders get the same ids as before) and fly at its pace (MovementSystem.Air.cs).
     /// </summary>
     public static void AssignGroup(SimWorld w, List<int> units, bool formation)
     {
-        int members = 0;
-        foreach (int i in units) if (Groupable(w.BpOf(i))) members++;
+        int members = 0, air = 0;
+        foreach (int i in units)
+        {
+            var bp = w.BpOf(i);
+            if (Groupable(bp)) members++;
+            else if (AirGroupable(bp)) air++;
+        }
         int gid = formation && members > 1 ? w.Paths.NewGroupId() : 0;
-        foreach (int i in units) w.Units.Move[i].GroupId = Groupable(w.BpOf(i)) ? gid : 0;
+        int airGid = formation && air > 1 ? w.Paths.NewGroupId() : 0;
+        if (airGid != 0) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.AirGroupFormed);
+        foreach (int i in units)
+        {
+            var bp = w.BpOf(i);
+            w.Units.Move[i].GroupId = Groupable(bp) ? gid : AirGroupable(bp) ? airGid : 0;
+        }
     }
 
     private static bool Groupable(UnitBlueprint bp) => bp.IsMobile && bp.Movement.Layer is not (MotionLayer.Air or MotionLayer.None or MotionLayer.Orbital);
+
+    /// <summary>(E8) An aircraft that joins an air group: mobile, Air layer, not a VTOL transport.</summary>
+    private static bool AirGroupable(UnitBlueprint bp) => bp.IsMobile && bp.Movement.Layer == MotionLayer.Air && !bp.IsVtol;
 
     /// <summary>True when the last movement step arrived at this goal (also when the goal was unreachable and the
     /// unit stopped at the nearest reachable point). OrderSystem uses it to complete orders.</summary>

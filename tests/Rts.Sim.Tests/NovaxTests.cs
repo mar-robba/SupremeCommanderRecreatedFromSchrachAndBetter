@@ -173,7 +173,7 @@ public class NovaxTests
             Run(sim, 1, t == 60 ? [new IssueOrderCommand(1, aa, Order.AttackUnit(sat), false)] : []);
             foreach (var h in aa)
             {
-                Assert.True(u.IsActive(h));
+                Assert.True(u.IsActive(h), $"tick {t}: {w.BpOf(h.Index).Id} died at {u.Pos[h.Index]} el {u.Elevation[h.Index]:F1} (sat el {u.Elevation[sat.Index]:F1})");
                 u.Health[h.Index] = Veterancy.MaxHealth(w, h.Index); // the satellite shoots back: keep them alive
                 for (int wi = 0; wi < UnitStore.MaxWeapons; wi++)
                     Assert.False(CybranTestWorld.Target(sim, h, wi) == sat, $"tick {t}: {w.BpOf(h.Index).Id} targets the satellite");
