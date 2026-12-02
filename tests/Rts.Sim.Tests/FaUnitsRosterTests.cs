@@ -113,6 +113,12 @@ public class FaUnitsRosterTests
         Assert.DoesNotContain(mega.BuildIndices, b => Db[b].Has(UnitCategory.Experimental));
     }
 
+    /// <summary>Damage per second against land, counting salvos, beam pulses, DoT pulses and rack reload (as
+    /// BalanceSheetTests and tools/balance/fidelity.py do).</summary>
     private static float GroundDps(UnitBlueprint bp) => bp.Weapons.Where(w => w.TargetLayers.Contains("Land"))
-        .Sum(w => w.Damage * w.RateOfFire * w.ProjectilesPerShot);
+        .Sum(w =>
+        {
+            int shots = w.Beam is { } bm ? Math.Max(1, (int)MathF.Round(bm.Duration / bm.TickInterval)) : Math.Max(1, w.Salvo?.Count ?? 1);
+            return w.Damage * w.ProjectilesPerShot * shots * (w.DoT?.Pulses ?? 1) / (1f / w.RateOfFire + w.RackReload);
+        });
 }

@@ -88,16 +88,11 @@ Where our numbers do not follow FAF 3810 and the checks know it. "U3 / U4 will f
 |---|---|---|---|---|
 | `cybran_t1_mobile_aa` | band | mass/strength 0.44 (x0.66 of land_aa T1 0.67) | 0.48 | U3 / U4 will fix |
 | `cybran_t2_cruiser` | band | mass/strength 2.45 (x1.60 of naval_surface T2 1.53) | 1.34 | U3 / U4 will fix |
-| `cybran_t3_air_superiority` | band | mass/strength 0.79 (x1.87 of air_fighter T3 0.42) | 0.43 | U3 / U4 will fix |
 | `cybran_t3_battleship` | band | mass/strength 2.26 (x0.64 of naval_surface T3 3.53) | 2.39 | U3 / U4 will fix |
-| `cybran_t3_mobile_artillery` | band | mass/strength 2.28 (x0.72 of land_indirect T3 3.17) | 3.35 | U3 / U4 will fix |
-| `cybran_t3_strategic_bomber` | band | mass/strength 0.84 (x0.65 of air_ground T3 1.30) | 1.54 | U3 / U4 will fix |
 | `cybran_x_scathis` | band | mass/strength 15.08 (x3.49 of experimental T4 4.32) | 57.98 | U3 / U4 will fix |
 | `uef_t2_cruiser` | band | mass/strength 2.47 (x1.61 of naval_surface T2 1.53) | 1.55 | U3 / U4 will fix |
 | `uef_t2_fighter_bomber` | band | mass/strength 0.67 (x0.63 of air_ground T2 1.06) | 0.68 | U3 / U4 will fix |
-| `uef_t3_air_superiority` | band | mass/strength 0.78 (x1.85 of air_fighter T3 0.42) | 0.42 | U3 / U4 will fix |
 | `uef_t3_battleship` | band | mass/strength 2.36 (x0.67 of naval_surface T3 3.53) | 3.53 | U3 / U4 will fix |
-| `uef_t3_strategic_bomber` | band | mass/strength 0.83 (x0.64 of air_ground T3 1.30) | 1.37 | U3 / U4 will fix |
 | `uef_x_atlantis` | band | mass/strength 6.55 (x1.52 of experimental T4 4.32) | 1.96 | U3 / U4 will fix |
 | `uef_x_fatboy` | band | mass/strength 9.08 (x2.10 of experimental T4 4.32) | 6.95 | U3 / U4 will fix |
 | `uef_x_mavor` | band | mass/strength 56.19 (x13.0 of experimental T4 4.32) | 56.19 | FAF numbers since U3: a strategic artillery structure in the experimental class, whose worth is its 4000 reach, not HP × DPS |
