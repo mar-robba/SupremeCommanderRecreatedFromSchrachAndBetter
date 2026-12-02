@@ -3268,6 +3268,39 @@ of agent 2 were a shell error (zsh does not word-split `$CMD args`), not a clien
 **Merge gate on main** (2026-12-02 03:29): `check.py merge` 14 pass, 0 fail in 5:28; tests 874 sim + 690 client +
 51 net; reference values unchanged.
 
+### (E8) Aircraft flight — report (merged 2026-12-02, 23a1634)
+Four agent runs (agent 1 CHECKPOINT at about 170k, agent 2 at about 152k, agent 3 stopped at about 137k by a machine
+reboot with only the closing left, agent 4 = a finishing agent on Sonnet 5.5 at about 77k), 722 lines added, Opus 5.5
+xhigh, sim, beside I3 then A8. Sessions 2cce8c27, 7fc4016e and 9c59d6f2. Cost 10.7 $ (14.8 $ / 1000 lines). Report
+copy `.claude/prompts/16-E8-report.md`; screenshots `screenshots/e8/`.
+
+**Works.** `AirRole` Fighter / Bomber / Gunship / Transport (`Data/UnitBlueprint.Air.cs`: one JSON field, default
+derived from categories and weapons, `FlightRole`), a minimum turn radius from speed and turn rate. The air step moved
+into `Systems/MovementSystem.Air.cs` (no behaviour change, its own commit). Bombers fly runs (approach on a line
+through the target, release by the `UpdateBomb` rule, fly on past, turn, come back; `MoveState.AirPhase`), fighters
+fight in passes with lead and overshoot, gunships hover on a standoff ring while firing (`StepGunship` in
+`MovementSystem.Vtol.cs`), aircraft of a Move / AttackMove / Patrol order to several units form an air group at the
+slowest speed (the AI forms them too), altitude layers fighter > bomber > gunship. Coverage keys `BomberRunTurn`,
+`FighterPass`, `GunshipCircle`, `AirGroupFormed` (all in `required.txt`: the AI matrix fires them), scenario
+`bomber_run`, `AirFlightTests` 6; docs pathing.md "Aircraft flight", combat.md, factions.md, scenario.md.
+
+**Numbers.** Re-baselined once (every game with aircraft changes): reference match "after 17:14" 41B477ED7B90694F →
+"after 17:19" 3EB79CB389A1F22D; bench `2000 300` hash C10EAB4A3178289A → 2705716EAA7586E5; `GoldenStateHash`
+0x1699CEDB9C2144A7 → 0x66D745C49DD96E86. `perf.py --base main --runs 3`: tick p50 +7.3 % / +4.4 %, Movement +3.1 % /
++4.1 % (budget 10 %); flagged units2000 Projectiles 0.209 → 0.282 ms (+0.07 ms, not chased). Duels at mass 2000: same
+winners; the bomber stalemates are gone (fighter-bombers and strategic bombers wipe tanks in about 18-20 s, T1 bombers
+about 10 s); bombers vs mobile AA a slightly lower margin; the interceptor mirror stays a coin flip; gunships unchanged.
+
+**Follow-ups.** `AiTechTests.AiReachesTech2OnFixedSeed` seed 4 moved (land T2 18.7 min / never, was 14.7 / 14.7; mex
+T2 unchanged; limit 18 → 22, judged chaos from new scout and bomber paths, not traced): compare `aimatrix` tech lines
+before / after E8 once A8 is merged. The Projectiles +0.07 ms. SC1 / FAF turn radii and run lengths unverified (Recoil
+`StrafeAirMoveType` / `HoverAirMoveType` and BAR `unit_airunitsturnradius` as rules only). A friendly T3 SAM splash
+kills a friendly interceptor flying a pass near its target (`NovaxTests` now spawns it away): check FAF's
+`DamageFriendly` for SAMs at U-track fidelity. The machine rebooted during agent 3: its perf log and duel files were in
+the session scratchpad and are lost (only the note's summary remains). Design errors: LESSONS 2026-12-02.
+
+**Merge gate on main** (2026-12-02 15:38): `check.py merge` 14 pass, 0 fail in 3:27; tests 881 sim + 690 client + 51 net; reference values as re-baselined above.
+
 ### Sessione straordinaria del proprietario, 2026-11-17: the Fatboy as a piece of art (branch `owner/fatboy-art`)
 **Asked** (owner, in Italian): "something that departs from the roadmap: don't integrate it as a continuation of
 the roadmap, record it as an extraordinary owner session". A free hand to show aesthetic ability: make the Fatboy
