@@ -167,7 +167,10 @@
     "Feedback nel mondo (I3)": "Esperienza client",
     "Volo degli aerei (E8)": "Gameplay SupCom",
     "Completamento dell'intel (M7)": "Gameplay SupCom",
-    "Intenzioni dell'IA (A8)": "Avversario IA"
+    "Intenzioni dell'IA (A8)": "Avversario IA",
+    "Fedeltà B: unità mobili (U4)": "Gameplay SupCom",
+    "Raggi di costruzione e armi a raggio (V6)": "Esperienza client",
+    "Coordinamento wave 17": "Coordinamento"
   },
   "onde": {
     "Fondazione (sessione principale)": "0",
@@ -248,6 +251,9 @@
     "Volo degli aerei (E8)": "16",
     "Completamento dell'intel (M7)": "16",
     "Intenzioni dell'IA (A8)": "16",
+    "Fedeltà B: unità mobili (U4)": "17",
+    "Raggi di costruzione e armi a raggio (V6)": "17",
+    "Coordinamento wave 17": "17",
     "Storico delle prestazioni (A5)": "15",
     "Coordinamento wave 15": "15"
   },
