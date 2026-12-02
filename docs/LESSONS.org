@@ -856,6 +856,14 @@ e ogni scopo.
   vista dal controllo di desync. Lezione: se una regola futura (l'IA, il bersaglio) le leggerà, vanno messe nell'hash
   nello stesso commit.
 
+** La lettura iniziale ha riempito il contesto in 9 minuti
+- Errore: (onda 17, U4 e V6) i due agenti 1 sono partiti a ~39k e hanno passato i 170k dopo circa 9 minuti, quasi solo leggendo l'elenco del prompt (V6: ~125k a 4 minuti). Il loro CHECKPOINT a 165k non è scattato da solo: è servito il messaggio dell'orchestratore, come l'11-12. V6 agente 1 ha fatto solo i pezzi di simulazione, U4 agente 1 25 blueprint.
+- Soluzione: i successori partono dalla nota di passaggio, che contiene già la lettura con i puntatori a file e righe; V6 agente 2 ha scritto tutta la parte client in 11 minuti fermandosi a ~160k. Lezione: per un modulo da ~1.500 righe l'elenco di lettura di un prompt va stimato in token prima del lancio (WORKFLOW "Proportional check"): se supera ~80k, il primo agente legge e scrive solo la nota con il piano, e il lavoro comincia dal secondo. Anche ogni screenshot letto costa ~10k (V6 agente 2).
+
+** Una scena di scenario ferma la simulazione
+- Errore: (V6) la scena per il raggio del Monkeylord era uno scenario con ~--at~: la pausa sullo scatto ferma la simulazione, quindi nessun evento di raggio arriva allo screenshot e l'arma sembrava non sparare.
+- Soluzione: gli effetti che vivono di eventi (raggi, lampi) si controllano nella sandbox con ~--exec~. Lezione: uno scatto di scenario mostra lo stato, non gli effetti di un tick.
+
 * 2026-12-01
 
 ** Un moltiplicatore per tipo di bersaglio scritto in ogni arma
