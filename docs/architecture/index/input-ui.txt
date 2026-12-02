@@ -31,21 +31,26 @@ src/Rts.Client/UI/AlertMonitor.cs: AlertMonitor -- (7b) Notification pass:
 src/Rts.Client/UI/BuildMenu.cs: BuildMenu -- Engineer / commander construction menu:
 src/Rts.Client/UI/CargoPanel.cs: CargoPanel, TransportGlyphs -- Cargo / fuel rows of the unit panel:
 src/Rts.Client/UI/CursorHint.cs: CursorHint -- Cursor hint for context orders (SelectionController.HoverAction):
+src/Rts.Client/UI/Cursors.cs: CursorKind{Os Move Attack AttackMove Patrol Guard Assist Reclaim Repair Capture Load Unload Teleport Launch Ferry Invalid}, CursorInput, Cursors -- What the cursor shows (I3).
 src/Rts.Client/UI/DiplomacyPanel.cs: DiplomacyRow, DiplomacyRules, DiplomacyPanel -- One player row of the diplomacy panel (testable, no raylib).
 src/Rts.Client/UI/EnhancementChain.cs: EnhancementChain -- (10b-2) One-click enhancement swap / chain.
 src/Rts.Client/UI/EnhancementPanel.cs: EnhancementPanel -- Commander / SCU enhancement strip, drawn just above the build panel when the selection has own enhanceable units (all of the same base blueprint as the first one).
 src/Rts.Client/UI/ExperimentalAlert.cs: ExperimentalAlert -- SupCom-style "WARNING:
 src/Rts.Client/UI/FactoryPanel.cs: FactoryPanel -- Factory panel:
+src/Rts.Client/UI/HealthBars.cs: HealthBars -- (I3) Unit health bars as in SupCom:
 src/Rts.Client/UI/HelpOverlay.cs: HelpOverlay -- F1 help overlay (also the "?" button of the top bar):
 src/Rts.Client/UI/Hud.cs: Hud -- SupCom-like HUD:
 src/Rts.Client/UI/IdleButtons.cs: IdleButtons -- SupCom idle buttons above the minimap:
 src/Rts.Client/UI/Minimap.Options.cs: Minimap -- (9b-2) Minimap options:
 src/Rts.Client/UI/Minimap.cs: Minimap -- Corner minimap:
 src/Rts.Client/UI/MinimapView.cs: MinimapView -- (9b-2) Minimap size and zoom maths (pure, no GL;
+src/Rts.Client/UI/OrderGlyphs.cs: OrderGlyph{None Move Attack AttackMove Patrol Guard Assist Reclaim Repair Capture Load Unload Teleport Launch Build Ferry Dock Rally Invalid}, OrderGlyphs -- The order symbols drawn on the ground by the order overlay and as the context cursors (I3;
 src/Rts.Client/UI/OrdersPanel.cs: OrdersPanel -- Order buttons with SupCom-like hotkeys:
 src/Rts.Client/UI/OverchargeButton.cs: OverchargeButton -- Glyph and tooltip of the Overcharge order button (OrdersPanel, state from UnitToggles.OverchargeState):
 src/Rts.Client/UI/PingMarkers.cs: PingMarkers -- (7b) Draws the snapshot's map pings (already only the viewer's team, all of them for observers / replays) on the map (screen-space glyph at the ground point:
+src/Rts.Client/UI/RectBatch.cs: RectBatch -- (I3) Axis-aligned screen rectangles of one 2D overlay pass, gathered in a managed QuadBatch and drawn with one DrawMesh (raylib's default shader, white texel × vertex...
 src/Rts.Client/UI/ResourceBar.cs: ResourceBar -- Top resource bar (SupCom-style):
+src/Rts.Client/UI/SelectionBrackets.cs: SelectionBrackets -- (I3) Selection marks as in SupCom:
 src/Rts.Client/UI/StrategicHud.cs: StrategicHud -- Strategic HUD:
 src/Rts.Client/UI/TeamPalette.cs: DotMark{Circle Square Diamond Triangle}, TeamPalette -- (I5) Shape of a unit dot on the minimap with the colour-blind palette:
 src/Rts.Client/UI/TechDemo.cs: TechDemo -- --tech-demo:

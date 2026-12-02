@@ -41,7 +41,9 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Building blocks: `Rendering/InstancedMesh.cs` (a static mesh + a growable per-instance vertex buffer on its VAO:
   `InstanceData` = model matrix + a free vec4; `Add` each frame, then `Draw` with an instancing shader), used by
   `UnitRenderer` and `PropRenderer`. `Rendering/OrderMarkers.cs` (called by `GameSession` in the 3D and the 2D pass):
-  waypoint markers with hover / drag ghost and the right-drag formation preview of `WaypointEditor` / `FormationDrag`.
+  waypoint markers with hover / drag ghost and the right-drag formation preview of `WaypointEditor` / `FormationDrag`;
+  its ground lines sample the terrain like `Rendering/OrderOverlay.cs` (`OrderOverlay.Subdivisions`), which draws the
+  order-queue lines, glyphs, build footprints and rally lines of the selection in the 2D pass (input-ui.md "In-world feedback").
 - Model partials of `UnitModels` by family: `UnitModels.Tech.cs` (the T2/T3 shapes, more mass and detail per tier,
   dispatched from `Build` by `Visual.Shape`), `UnitModels.Strategic.cs` (shield generators, mobile shield, missile
   silos, TMD / anti-nuke, artillery installations), `UnitModels.Teleport.cs` (the Personal Teleporter back-pack part of
