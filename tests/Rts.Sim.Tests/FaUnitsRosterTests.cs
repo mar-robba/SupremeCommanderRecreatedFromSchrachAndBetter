@@ -89,12 +89,13 @@ public class FaUnitsRosterTests
         Assert.Equal(MotionLayer.Amphibious, brick.Movement.Layer);
         Assert.Contains(brick.Weapons, w => w.ProjectileVisual == "torpedo");
 
-        // Megalith: Monkeylord class (a little more), slower, amphibious, its cannons outrange T2 point defense,
+        // Megalith (FAF 3810: 37500 mass, 110000 HP vs the Monkeylord's 20000 / 45000): ~1.9x its cost, ~2.4x its
+        // health, slower, amphibious, its cannons outrange T2 point defense,
         // a mobile factory with the T3 land factory's list.
         var ml = Db[Db.Factions.RoleBlueprint("cybran", FactionRoles.ExpLand)];
         var mega = Db["cybran_x_megalith"];
-        Assert.InRange(mega.Economy.BuildCostMass / ml.Economy.BuildCostMass, 1f, 1.4f);
-        Assert.InRange(mega.MaxHealth / ml.MaxHealth, 1f, 1.4f);
+        Assert.InRange(mega.Economy.BuildCostMass / ml.Economy.BuildCostMass, 1.7f, 2.1f);
+        Assert.InRange(mega.MaxHealth / ml.MaxHealth, 2.2f, 2.7f);
         Assert.True(mega.Movement.MaxSpeed < ml.Movement.MaxSpeed);
         Assert.Equal(MotionLayer.Amphibious, mega.Movement.Layer);
         Assert.True(mega.Has(UnitCategory.Experimental | UnitCategory.Factory));

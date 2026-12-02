@@ -56,7 +56,8 @@ public class FaUnitsTests
     {
         var sim = CybranTestWorld.Flat(TestUtil.Db, 128);
         var w = sim.World;
-        CybranTestWorld.Power(sim, 0, 4); // 80 E/s > the 40 E/s upkeep
+        // pgens enough for the Continental's upkeep (FAF 3810: 400 E/s) at 20 E/s each
+        CybranTestWorld.Power(sim, 0, (int)(TestUtil.Db["uef_t3_transport"].Economy.MaintenanceEnergy / 20f) + 2);
         var cont = Spawn(sim, "uef_t3_transport", 0, 64, 64);
         sim.Step([new IssueOrderCommand(0, [cont], Order.MoveTo(new Vector2(64, 100)), false)]);
         CybranTestWorld.Run(sim, 80);

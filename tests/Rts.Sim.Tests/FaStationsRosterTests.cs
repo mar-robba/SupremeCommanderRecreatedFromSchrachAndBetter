@@ -144,11 +144,13 @@ public class FaStationsRosterTests
         Assert.InRange(center.Economy.BuildTime / silo.Economy.BuildTime, 1.5f, 2.1f);
         Assert.InRange(center.MaxHealth / silo.MaxHealth, 1.8f, 2.7f);
 
-        // Satellite: about a T2 gunship's ground damage per second, modest health (it is unreachable), a slow orbit.
+        // Satellite (FAF 3810 xea0002: an 8 s beam of 60 per tick every 20 s = 240 DPS, range 32, 100 HP, 10000 mass vs
+        // the Stinger's 53 DPS / 22): ~4.5x a T2 gunship's ground damage per second, ~1.45x its reach, modest health (it
+        // is unreachable), a slow orbit.
         var gun = Role("uef", FactionRoles.GunshipT2);
         var sat = Role("uef", FactionRoles.OrbitalSatellite);
-        Assert.InRange(GroundDps(sat) / GroundDps(gun), 0.8f, 1.25f);
-        Assert.InRange(sat.Weapons[0].Range / gun.Weapons[0].Range, 0.7f, 1.1f);
+        Assert.InRange(GroundDps(sat) / GroundDps(gun), 4f, 5f);
+        Assert.InRange(sat.Weapons[0].Range / gun.Weapons[0].Range, 1.3f, 1.6f);
         Assert.True(sat.MaxHealth <= center.MaxHealth * 0.5f);
         Assert.True(sat.Movement.MaxSpeed < gun.Movement.MaxSpeed);
         Assert.True(sat.Movement.Altitude > gun.Movement.Altitude * 3f);
@@ -203,6 +205,12 @@ public class FaStationsRosterTests
         }
     }
 
+    /// <summary>Damage per second against land, counting salvos, beam pulses, DoT pulses and rack reload (as
+    /// BalanceSheetTests and tools/balance/fidelity.py do).</summary>
     private static float GroundDps(UnitBlueprint bp) => bp.Weapons.Where(w => w.TargetLayers.Contains("Land"))
-        .Sum(w => w.Damage * w.RateOfFire * w.ProjectilesPerShot);
+        .Sum(w =>
+        {
+            int shots = w.Beam is { } bm ? Math.Max(1, (int)MathF.Round(bm.Duration / bm.TickInterval)) : Math.Max(1, w.Salvo?.Count ?? 1);
+            return w.Damage * w.ProjectilesPerShot * shots * (w.DoT?.Pulses ?? 1) / (1f / w.RateOfFire + w.RackReload);
+        });
 }
