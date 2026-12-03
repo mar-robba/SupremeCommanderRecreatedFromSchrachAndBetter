@@ -123,4 +123,23 @@ public class TopBarTests
         Assert.DoesNotContain(rows, r => r.Self || r.Ally || r.TeamShared); // free-for-all: no team tags
         Assert.True(TopBarPlayers.HeightFor(3, collapsed: true) < TopBarPlayers.HeightFor(3, collapsed: false));
     }
+
+    [Fact]
+    public void StallRowsAreTheCategoriesWithDemandLargestFirstWithTheirShare()
+    {
+        var b = new EconBreakdown();
+        b.MassByCategory[(int)EconCategory.Engineers] = 6;
+        b.MassByCategory[(int)EconCategory.Factories] = 12;
+        b.MassByCategory[(int)EconCategory.Shields] = 6;
+        b.EnergyByCategory[(int)EconCategory.Intel] = 20;
+        var rows = new List<StallRow>();
+        StallPanel.Rows(rows, b, mass: true);
+        Assert.Equal([EconCategory.Factories, EconCategory.Engineers, EconCategory.Shields], rows.Select(r => r.Category)); // ties in enum order
+        Assert.Equal(0.5f, rows[0].Share, 3);
+        Assert.Equal(0.25f, rows[2].Share, 3);
+        StallPanel.Rows(rows, b, mass: false);
+        Assert.Equal([new StallRow(EconCategory.Intel, 20, 1)], rows);
+        StallPanel.Rows(rows, null, mass: true); // no breakdown (not the local army's): the totals only
+        Assert.Empty(rows);
+    }
 }

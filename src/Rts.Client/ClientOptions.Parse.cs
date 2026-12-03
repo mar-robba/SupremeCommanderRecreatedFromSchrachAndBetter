@@ -93,6 +93,7 @@ public sealed partial class ClientOptions
                 case "--ui-pings": o.UiPings = Next(); break;
                 case "--ui-orders": o.UiOrders = Next(); break; // (I3)
                 case "--ui-groups": o.UiGroups = Next(); break; // (I1)
+                case "--ui-stall": o.UiStall = Next(); break; // (I1)
                 case "--ui-cursor": o.UiCursor = Next(); break; // (I3)
                 case "--mouse":
                     var mp = Next().Split(',').Select(float.Parse).ToArray();

@@ -32,6 +32,7 @@ public sealed class Hud : IDisposable
     private readonly Avatars _idle; // (I1) commander + idle avatars
     private readonly ControlGroupBar _groups; // (I1)
     private readonly TopBarPlayers _players; // (I1)
+    private readonly StallPanel _stall; // (I1)
     private readonly TopBar _topBar; // (I1) resources, clock, players toggle, Diplomacy, help
     private UiStartup? _startup;
     private TechDemo? _techDemo;
@@ -57,7 +58,8 @@ public sealed class Hud : IDisposable
         _help = new HelpOverlay(ctx);
         _diplo = new DiplomacyPanel(ctx, sel);
         _idle = new Avatars(ctx, sel);
-        _topBar = new TopBar(ctx, _help, _diplo);
+        _stall = new StallPanel(ctx, sel);
+        _topBar = new TopBar(ctx, _help, _diplo, _stall);
         _groups = new ControlGroupBar(ctx, sel);
         _players = new TopBarPlayers(ctx);
     }
@@ -82,6 +84,7 @@ public sealed class Hud : IDisposable
         if (o.HelpOverlay && !_help.Open) _help.Toggle();
         if (o.Diplomacy && !_diplo.Open) _diplo.Toggle();
         _groups.SetStartupSpec(o.UiGroups); // (I1)
+        _stall.Pin(o.UiStall); // (I1)
     }
 
     /// <summary>True if the mouse is over a HUD panel (camera/selection should ignore it).</summary>
@@ -94,7 +97,7 @@ public sealed class Hud : IDisposable
         // The outermost pixels belong to camera edge-scrolling, even over the top bar.
         if (m.X <= 3 || m.Y <= 3 || m.X >= Ui.Sw - 4 || m.Y >= Ui.Sh - 4) return false;
         bool Hit(Rectangle r) => r.Width > 0 && Raylib.CheckCollisionPointRec(m, r);
-        if (Hit(_top) || Hit(_mini) || _idle.Hit(m) || _diplo.Hit(m) || _groups.Hit(m) || _players.Hit(m)) return true;
+        if (Hit(_top) || Hit(_mini) || _idle.Hit(m) || _diplo.Hit(m) || _groups.Hit(m) || _players.Hit(m) || _stall.Hit(m)) return true;
         if (_showSelectionPanels && (Hit(_infoR) || (!_ctx.ReadOnly && Hit(_ordersR)))) return true;
         if (!_ctx.ReadOnly && _enh.Hit(m)) return true;
         return _buildKind != BuildKind.None && Hit(_buildR);
@@ -202,6 +205,7 @@ public sealed class Hud : IDisposable
         DrawModeHints();
         DrawEndOfGame(snap);
         if (dialog) DrawDialog();
+        _stall.Draw(snap); // (I1) over the panels under the top bar
         _diplo.Draw(snap);
         Ui.DrawTooltip();
         _help.Draw();
@@ -257,7 +261,7 @@ public sealed class Hud : IDisposable
     private bool MouseOverPanels()
     {
         var m = Ui.Mouse;
-        return Raylib.CheckCollisionPointRec(m, _mini) || Raylib.CheckCollisionPointRec(m, _top) || _idle.Hit(m) || _groups.Hit(m) || _players.Hit(m)
+        return Raylib.CheckCollisionPointRec(m, _mini) || Raylib.CheckCollisionPointRec(m, _top) || _idle.Hit(m) || _groups.Hit(m) || _players.Hit(m) || _stall.Hit(m)
             || (_showSelectionPanels && (Raylib.CheckCollisionPointRec(m, _infoR) || Raylib.CheckCollisionPointRec(m, _ordersR)))
             || (_buildKind != BuildKind.None && Raylib.CheckCollisionPointRec(m, _buildR)) || _enh.Hit(m);
     }

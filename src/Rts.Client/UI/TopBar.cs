@@ -25,8 +25,11 @@ public sealed class TopBar
     /// <summary>X where the right-hand buttons start this frame (the players strip toggle sits left of it).</summary>
     public float ButtonsLeft { get; private set; }
 
-    public TopBar(GameContext ctx, HelpOverlay help, DiplomacyPanel diplo)
+    private readonly StallPanel _stall; // (I1)
+
+    public TopBar(GameContext ctx, HelpOverlay help, DiplomacyPanel diplo, StallPanel stall)
     {
+        _stall = stall;
         _ctx = ctx;
         _help = help;
         _diplo = diplo;
@@ -56,12 +59,13 @@ public sealed class TopBar
         if (own)
         {
             var la = snap.Armies[_ctx.LocalArmy];
-            ResourceBar.Draw(r, la);
+            var (hov, mr, er) = ResourceBar.Draw(r, la);
+            _stall.Feed(hov, hov != 0 && Raylib.IsMouseButtonPressed(MouseButton.Left), mr, er); // (I1) stall panel
             float capX = ResourceBar.RightEdge(r) + Ui.P(14);
             _capCounter.Draw(r, capX, snap, la); // (6b) units n/cap
             leftLimit = MathF.Max(leftLimit, capX + Ui.Measure(UnitCapCounter.Format(la.UnitCount, la.UnitCap), Ui.F(12), true) + Ui.P(12));
         }
-        else leftLimit = r.X + Ui.P(12);
+        else { leftLimit = r.X + Ui.P(12); _stall.Close(); }
 
         // Help button (far right), Diplomacy left of it.
         var helpR = new Rectangle(r.X + r.Width - hs - Ui.P(6), r.Y + Ui.P(4), hs, hs);

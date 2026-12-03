@@ -85,6 +85,8 @@ public sealed partial class ClientOptions
     public string? UiOrders, UiCursor;
     /// <summary>(I1) --ui-groups 1=army,2=engineer: control groups set at start (UI/ControlGroupBar.cs).</summary>
     public string? UiGroups;
+    /// <summary>(I1) <c>--ui-stall mass|energy</c>: the stall panel of that resource pinned open at start (screenshots).</summary>
+    public string? UiStall;
     /// <summary>Extra mixed units per army spawned in the demo (performance testing).</summary>
     public int Stress;
     /// <summary>Client-side fake projectiles/effects for testing visuals (also toggled with F9).</summary>
