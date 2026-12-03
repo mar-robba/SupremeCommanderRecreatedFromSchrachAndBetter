@@ -72,6 +72,25 @@ public sealed class AudioSystem : IDisposable
         }
         Voice.Update(Raylib_cs.Raylib.GetTime());
         MusicFade = MathF.Min(1f, MusicFade + dt / 2.5f);
+        if (Rendering.PerfLog.Enabled && Engine.Mixer is { } m && (_perfT += dt) >= 1f) PrintMixerStats(m);
+    }
+
+    private float _perfT;
+    private long _perfFrames;
+
+    /// <summary>(I10) --perf-log, once a second: the mixer's longest callback against its period (a callback longer than
+    /// its period would underrun), the frames the device pulled per second, voices, stealing, limiter and peak.</summary>
+    private void PrintMixerStats(Mixer m)
+    {
+        double f = System.Diagnostics.Stopwatch.Frequency;
+        long frames = m.FramesRendered;
+        double maxMs = m.MaxRenderTicks * 1000.0 / f, periodMs = m.MaxRenderFrames * 1000.0 / m.SampleRate;
+        Console.WriteLine($"perf-log audio: mixer max {maxMs:F3} ms per callback of {m.MaxRenderFrames} frames ({periodMs:F1} ms), "
+            + $"{(frames - _perfFrames) / _perfT:F0} frames/s, voices {m.ActiveVoices} (stolen {m.StolenVoices}, rejected {m.RejectedVoices}), "
+            + $"limiter min {20 * MathF.Log10(MathF.Max(1e-6f, m.LimiterMinGain)):F1} dB, peak {20 * MathF.Log10(MathF.Max(1e-6f, m.PeakOut)):F1} dBFS");
+        _perfFrames = frames;
+        _perfT = 0;
+        m.ResetStats();
     }
 
     /// <summary>Plays a non-positional (interface) sound now.</summary>

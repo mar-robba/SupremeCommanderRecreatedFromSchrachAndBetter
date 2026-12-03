@@ -16,6 +16,9 @@ src/Rts.Client/Audio/GameAudio.Strategic.cs: GameAudio -- Strategic sounds:
 src/Rts.Client/Audio/GameAudio.Voice.cs: GameAudio -- (11b-1) The game events that the voice announcer speaks (VoiceAnnouncer, lines in data/audio/voice/lines.json).
 src/Rts.Client/Audio/GameAudio.cs: AudioSettings, GameAudio -- Volume settings and audio command-line options.
 src/Rts.Client/Audio/LoopMixer.cs: LoopCandidate, LoopSelector, LoopMixer -- (I9) One unit that could play a motion loop this frame:
+src/Rts.Client/Audio/Mixer.Classes.cs: MixBus{Sfx Ui Music Ambience Voice}, MixPriority{Motion Impact Weapon Commander Experimental Strategic Ui Voice}, MixClasses -- (I10) The buses of the Mixer:
+src/Rts.Client/Audio/Mixer.Dsp.cs: Mixer -- (I10) The mixer's shared DSP:
+src/Rts.Client/Audio/Mixer.cs: IMixSource, Mixer -- (I10) A continuous source rendered every block (music, ambience, motion loops, construction hums).
 src/Rts.Client/Audio/MotionSounds.cs: LoopKind{None Aircraft Footsteps Hover Wake}, MotionSounds -- (I9) Motion loop of a unit:
 src/Rts.Client/Audio/SoundBank.Acks.cs: SoundBank -- (I9) Unit acknowledgement chirps (style × AckClass, UnitAcks) and the multiplayer interface sounds (chat line, player joined, player left).
 src/Rts.Client/Audio/SoundBank.Alerts.cs: SoundBank -- (7b) Notification sounds:

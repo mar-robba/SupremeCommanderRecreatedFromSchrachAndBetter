@@ -13,8 +13,9 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 ## Sound engine (from "Client")
 
 - `Audio/`: everything synthesized at startup (no asset files, except the voice lines: "Voice announcer (11b-1: files)"). `Synth` (DSP layers) + `SoundBank` (recipes, variants,
-  gains/voice limits) → raylib Sounds with alias voice pools (`AudioEngine`); `AmbientSynth` renders wind, generative
-  music and reclaim/build hums into a real-time AudioStream; `GameAudio` maps snapshot `EffectEvent`s (incl.
+  gains/voice limits) → the `Mixer` (default, "Mixer, buses and adaptive music") or, with the mixer off, raylib Sounds
+  with alias voice pools (`AudioEngine`); `AmbientSynth` renders wind, generative music and reclaim/build hums into a
+  real-time AudioStream (mixer off: pumped from the main thread, 2 × 4096 frames; mixer on: a mixer source); `GameAudio` maps snapshot `EffectEvent`s (incl.
   `WeaponIndex`) to positional one-shots (listener = camera focus, zoom ducking, pan, per-frame merging) and raises
   alerts (under attack, stall, unit ready). `UiSounds` = click/confirm/error requests. `--nosound`; no device = silent.
   `AudioSystem` (app-wide, created once by `GameApp`): device + sound bank (synthesized once) + ambient stream +
@@ -31,6 +32,38 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   shot and hit, commander death blast, teleporter hum / zaps), `SoundBank.Experimental.cs` (experimental klaxon,
   super-heavy cannon, huge blast), `SoundBank.Faction.cs` / `SoundBank.Acks.cs` (next section), `SoundBank.Strategic.cs` (shield hit / down / up, tactical and strategic launches,
   intercepts, the nuke synthesized time-compressed and played at `NukePitch`, the strategic-launch klaxon).
+
+## Mixer, buses and adaptive music
+
+- `Mixer` (`Mixer.cs` voices + commands + render, `Mixer.Dsp.cs` reverb / ducking / limiter, `Mixer.Classes.cs`
+  `MixBus`, `MixPriority`, `MixClasses`; pure C#, tested without raylib by `MixerTests`): rendered by raylib's stream
+  callback on the audio device thread (`AudioEngine.OpenStream(mixer: true)`, static `s_callbackMixer` because the
+  callback has no user data; an exception writes silence). Blocks of 256 frames (5.8 ms at 44.1 kHz; the device asks
+  ~470 frames per callback, 10.7 ms); a callback of any size is served from the carried block. No allocation and no
+  lock in the render: the main thread enqueues `Play` / `Stop(tag)` / `StopAll` / `NukeFlash` into a single-producer /
+  single-consumer ring of 1,024 commands and writes plain targets (`BusVolume[]`, `Sources[]`); samples are mono float
+  buffers registered once (`AddSample`, the whole bank at load).
+- Voices: 48 main slots + 8 release slots. Each voice: gain, pan (raylib's balance law, so a sound is as loud as on
+  the old path), pitch (linear interpolation), a low-pass of two one-pole stages whose cutoff falls with "farness"
+  (`MixClasses.Cutoff`: 18 kHz near → 1.5 kHz at 1, geometric), a reverb send (`Send(far)` = 0.06 + 0.5 far, SFX only).
+  Farness = `MixClasses.Far(dist / audible radius, zoom-out)` = 1 − (1 − d)(1 − 0.5 z), computed by `GameAudio.Spatial`
+  for every positional one-shot. Priority classes `MixPriority` (motion < impact < weapon < commander < experimental <
+  strategic < UI < voice, `MixClasses.PriorityOf(SoundId)`): a full mixer steals the oldest voice of the lowest class not
+  above the new one's; a group (= `SoundId`) at its `SoundInfo.Voices` limit steals its own oldest; a stolen or stopped
+  voice fades out in a release slot (3-20 ms), so stealing never clicks; nothing to steal = rejected (counted).
+- Buses `MixBus` SFX / UI / music / ambience / voice (+ an internal lane for strategic SFX), each with a smoothed
+  gain = user volume × ducking: SFX and music −6 dB while a voice-bus voice plays (the announcer), −10 dB for 2.5 s after
+  `NukeFlash()` (called by `GameAudio.PlayNuke`; strategic sounds are spared); attack τ 60 ms, release τ 0.5 s; the
+  deeper duck wins. One Freeverb (8 combs + 4 allpasses per side) fed by the sends returns into the SFX bus. Master: a
+  limiter (−1 dBFS ceiling, 2 ms look-ahead, attack 0.5 ms, release 150 ms) and a tanh knee that never reaches 1;
+  raylib's master volume follows.
+- Sources (`IMixSource.Render(buses, frames)`): `AmbientSynth` (music → music bus, wind → ambience, construction hums +
+  motion loops → SFX). `VoiceAnnouncer.Mixer`: a line plays as a voice-bus voice (pcm cached per line, tag 0x701CE).
+  `AudioSystem` sets the UI and voice bus volumes per frame (SFX, music, ambience volumes are applied in their sources).
+- Stats for `--perf-log` (`AudioSystem.PrintMixerStats`, once a second): longest callback against its period (longer =
+  an underrun), frames the device pulled per second (~44,100 = no underrun), voices, stolen / rejected, limiter minimum
+  gain, output peak.
+- Off (`AudioSettings.Mixer` false, or the stream fails to open): the pre-I10 path, raylib Sounds + the pumped stream.
 
 ## Sound identity, motion loops, unit responses and the audio tests
 

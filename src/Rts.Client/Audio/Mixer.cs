@@ -138,6 +138,9 @@ public sealed partial class Mixer
     public int RejectedVoices { get; private set; }
     public int DroppedCommands { get; private set; }
     public long Blocks { get; private set; }
+    /// <summary>Frames handed to the device since the start (the device pulls ~<see cref="SampleRate"/> per second
+    /// when nothing underruns).</summary>
+    public long FramesRendered { get; private set; }
     /// <summary>Longest <see cref="Render"/> call since <see cref="ResetStats"/>, in Stopwatch ticks, and its frames.</summary>
     public long MaxRenderTicks { get; private set; }
     public int MaxRenderFrames { get; private set; }
@@ -174,6 +177,7 @@ public sealed partial class Mixer
             _outPos += n;
             done += n;
         }
+        FramesRendered += frames;
         long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0;
         if (dt > MaxRenderTicks) { MaxRenderTicks = dt; MaxRenderFrames = frames; }
     }

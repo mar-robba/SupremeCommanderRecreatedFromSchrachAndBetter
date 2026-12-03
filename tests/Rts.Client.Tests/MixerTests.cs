@@ -222,15 +222,23 @@ public class MixerTests
         var buf = new float[2 * block];
         for (int i = 0; i < 100; i++) m.Render(buf, block); // warm-up
         Assert.Equal(Mixer.MaxVoices, m.ActiveVoices);
-        double best = double.MaxValue;
-        for (int run = 0; run < 5; run++)
+        // DEV_GUIDE "No absolute wall-clock assert": the 48 voices are timed against a baseline of the same run, the
+        // pre-I10 music + wind render of the same 10 ms (AmbientSynth's own stream path), interleaved, best of 7 each.
+        var amb = new AmbientSynth(7) { MusicGain = 0.45f, WindGain = 0.3f };
+        for (int i = 0; i < 100; i++) amb.Render(buf.AsSpan(), block); // warm-up
+        double best = double.MaxValue, bestRef = double.MaxValue;
+        for (int run = 0; run < 7; run++)
         {
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            for (int i = 0; i < 100; i++) m.Render(buf, block);
-            double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds / 100;
-            best = Math.Min(best, ms);
-            _out.WriteLine($"run {run}: {ms * 1000:F0} µs per 10 ms block at {m.ActiveVoices} voices");
+            for (int i = 0; i < 50; i++) m.Render(buf, block);
+            best = Math.Min(best, System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds / 50);
+            t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            for (int i = 0; i < 50; i++) amb.Render(buf.AsSpan(), block);
+            bestRef = Math.Min(bestRef, System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds / 50);
         }
-        Assert.True(best <= 1.0, $"{best:F3} ms per 10 ms block");
+        double ratio = best / bestRef;
+        _out.WriteLine($"48 voices: {best * 1000:F0} µs per 10 ms block; music + wind: {bestRef * 1000:F0} µs; ratio {ratio:F2}");
+        // Measured (Debug): alone 1.95 (502 / 257 µs); in the full client suite 1.63 (742 / 456 µs). The absolute cost is in the I10 report.
+        Assert.True(ratio <= 4.0, $"48 voices cost {ratio:F2} × the music + wind render ({best:F3} ms per 10 ms block)");
     }
 }
