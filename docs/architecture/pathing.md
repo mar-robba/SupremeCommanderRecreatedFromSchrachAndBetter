@@ -171,7 +171,7 @@ target's position is its committed `Pos`, its velocity the separation snapshot `
 - **Altitude layers**: altitude eases (max(4, Altitude / 2) per second) to surface + `Movement.Altitude` +
   `AltitudeOffset`: fighters +1.5 above bombers (gunships fly low by data), -0.5 / 0 / +0.5 by unit index so a group
   is not one dot. No terrain collision.
-- Coverage: `BomberRunTurn`, `FighterPass`, `GunshipCircle`, `AirGroupFormed`; scenario `bomber_run`.
+- Coverage: `BomberRunTurn`, `FighterPass`, `GunshipCircle`, `AirGroupFormed`; scenario `bomber_run` (since U4 the only guard of `FighterPass`: the standard matrix has no fighter pass at FAF numbers).
 - Saved: `MoveState.AirPhase` (a byte; 0 = approach in older saves).
 - Sources (rules only, no code): Recoil `StrafeAirMoveType` (turn radius proportional to speed, overshoot near the
   goal, fighters lead), `HoverAirMoveType` FLY_ATTACKING (circle points around the target), BAR

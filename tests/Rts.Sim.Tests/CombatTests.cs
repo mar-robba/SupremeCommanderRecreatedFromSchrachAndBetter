@@ -49,8 +49,8 @@ public class CombatTests
         }
         Assert.True(CombatWorld.Alive(sim, a) ^ CombatWorld.Alive(sim, b), $"after {ticks} ticks: A alive={CombatWorld.Alive(sim, a)}, B alive={CombatWorld.Alive(sim, b)}");
         Assert.True(CombatWorld.Alive(sim, a), "A had the first-shot advantage and should win");
-        // 300 HP / 18 dmg per second → at least 17 s, plus some misses.
-        Assert.InRange(ticks, 150, 400);
+        // 300 HP / 24 dmg per second (FAF 3810 Striker) → 13 hits, at least 12 s, plus some misses.
+        Assert.InRange(ticks, 115, 400);
         Assert.Equal(1, sim.World.Units.Kills[a.Index]);
     }
 

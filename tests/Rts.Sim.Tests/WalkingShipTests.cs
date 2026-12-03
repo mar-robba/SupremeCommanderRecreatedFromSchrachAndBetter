@@ -184,7 +184,9 @@ public class WalkingShipTests
                     torpedoNear = true;
         }
         // In the water the zapper kills torpedoes at its range (10); on the beach they run past it into the frigate.
-        Assert.Equal(onLand, torpedoNear);
+        // (U4) FAF 3810: the Tigershark fires pairs 0.8 s apart and the zapper (0.5 /s; U5 sets FAF's anti-torpedo
+        // numbers) stops one of each pair: in the water one may still pass.
+        if (onLand) Assert.True(torpedoNear);
         Assert.Equal(!onLand, zapped);
         if (onLand) Assert.True(CombatWorld.Health(sim, frigate) < TestUtil.Db["uef_t1_frigate"].MaxHealth, "the frigate should be torpedoed");
     }

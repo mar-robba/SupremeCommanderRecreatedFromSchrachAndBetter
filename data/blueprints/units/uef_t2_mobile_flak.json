@@ -10,21 +10,21 @@
     "AntiAir",
     "Tech2"
   ],
-  "MaxHealth": 700,
+  "MaxHealth": 1000,
   "Radius": 0.7,
   "Economy": {
-    "BuildCostMass": 120,
-    "BuildCostEnergy": 700,
-    "BuildTime": 700
+    "BuildCostMass": 160,
+    "BuildCostEnergy": 800,
+    "BuildTime": 800
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 2.8,
-    "Acceleration": 3,
-    "TurnRate": 110
+    "MaxSpeed": 3.1,
+    "Acceleration": 3.1,
+    "TurnRate": 90
   },
   "Intel": {
-    "VisionRadius": 26
+    "VisionRadius": 20
   },
   "Weapons": [
     {
@@ -32,16 +32,18 @@
       "TargetPriorities": ["Experimental -Bomber", "Gunship", "Tech2 Bomber", "Tech1 Bomber", "Transport", "Bomber", "Air"],
       "DamageFriendly": false,
       "DamageFalloff": 0,
-      "Range": 36,
-      "Damage": 22,
+      "Range": 40,
+      "Damage": 36,
       "RateOfFire": 2,
       "MuzzleVelocity": 50,
       "TargetLayers": [
         "Air"
       ],
-      "DamageRadius": 2.5,
+      "DamageRadius": 4,
       "ProjectileVisual": "flak",
-      "TurretTurnRate": 180
+      "TurretTurnRate": 180,
+      "ProjectilesPerShot": 2,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

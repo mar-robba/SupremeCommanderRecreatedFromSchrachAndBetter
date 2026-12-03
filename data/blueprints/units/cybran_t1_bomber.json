@@ -11,41 +11,45 @@
     "Bomber",
     "Tech1"
   ],
-  "MaxHealth": 330,
+  "MaxHealth": 200,
   "Radius": 0.8,
   "Economy": {
-    "BuildCostMass": 100,
-    "BuildCostEnergy": 2200,
-    "BuildTime": 480
+    "BuildCostMass": 90,
+    "BuildCostEnergy": 2050,
+    "BuildTime": 500
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 11.5,
+    "MaxSpeed": 10,
     "Acceleration": 5,
-    "TurnRate": 80,
+    "TurnRate": 86,
     "Altitude": 18
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 32,
+    "RadarRadius": 44
   },
   "Weapons": [
     {
       "Name": "Neutron Cluster Bomb",
       "DamageFalloff": 0,
       "Range": 4,
-      "Damage": 110,
-      "ProjectilesPerShot": 3,
+      "Damage": 50,
       "Spread": 2,
-      "RateOfFire": 0.25,
+      "RateOfFire": 0.2,
       "MuzzleVelocity": 0,
       "TargetLayers": [
         "Land",
         "Water"
       ],
       "Ballistic": true,
-      "DamageRadius": 2,
+      "DamageRadius": 3,
       "ProjectileVisual": "bomb",
-      "FiringTolerance": 30
+      "FiringTolerance": 6,
+      "Salvo": {
+        "Count": 6,
+        "Delay": 0.2
+      }
     }
   ],
   "Visual": {

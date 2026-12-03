@@ -12,24 +12,24 @@
     "Intel",
     "Tech3"
   ],
-  "MaxHealth": 400,
+  "MaxHealth": 1150,
   "Radius": 0.7,
   "Economy": {
-    "BuildCostMass": 130,
-    "BuildCostEnergy": 2600,
-    "BuildTime": 600
+    "BuildCostMass": 195,
+    "BuildCostEnergy": 7500,
+    "BuildTime": 900
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 24,
+    "MaxSpeed": 27,
     "Acceleration": 12,
-    "TurnRate": 120,
+    "TurnRate": 46,
     "Altitude": 24
   },
   "Intel": {
-    "VisionRadius": 60,
-    "RadarRadius": 100,
-    "OmniRadius": 40
+    "VisionRadius": 64,
+    "RadarRadius": 96,
+    "OmniRadius": 28
   },
   "Visual": {
     "Shape": "spy_plane",

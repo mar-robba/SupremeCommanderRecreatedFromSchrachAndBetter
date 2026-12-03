@@ -66,8 +66,9 @@ public class SubmarineTests
     {
         var sim = NavalWorld.Basin(strip: false);
         var frigate = NavalWorld.Spawn(sim, "uef_t1_frigate", 1, 90, 61);
-        var sub = NavalWorld.Spawn(sim, "uef_t1_sub", 0, 90, 30); // 31 away: in gauss range, out of torpedo range
-        TestUtil.Run(sim, 30);
+        // (U4) FAF 3810: the Thunderhead's gauss reaches 28, the Tigershark's torpedo 32: the sub holds its fire.
+        var sub = NavalWorld.Spawn(sim, "uef_t1_sub", 0, 90, 35); // 26 away: in gauss range
+        TestUtil.Run(sim, 30, new SetFireStateCommand(0, [sub], FireState.HoldFire));
         Assert.True(CombatWorld.Weapon(sim, frigate).Target.IsNone, "frigate guns acquired a submerged sub");
         Assert.Equal(TestUtil.Db["uef_t1_sub"].MaxHealth, CombatWorld.Health(sim, sub));
 

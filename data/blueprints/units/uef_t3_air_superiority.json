@@ -12,35 +12,40 @@
     "AntiAir",
     "Tech3"
   ],
-  "MaxHealth": 2000,
+  "MaxHealth": 2300,
   "Radius": 0.8,
   "Economy": {
-    "BuildCostMass": 350,
-    "BuildCostEnergy": 7000,
-    "BuildTime": 2600
+    "BuildCostMass": 450,
+    "BuildCostEnergy": 51200,
+    "BuildTime": 3840
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 20,
+    "MaxSpeed": 22,
     "Acceleration": 10,
-    "TurnRate": 120,
+    "TurnRate": 109,
     "Altitude": 20
   },
   "Intel": {
-    "VisionRadius": 34
+    "VisionRadius": 32
   },
   "Weapons": [
     {
       "Name": "AA Missiles",
       "Range": 30,
-      "Damage": 40,
-      "RateOfFire": 2.5,
+      "Damage": 250,
+      "RateOfFire": 1,
       "MuzzleVelocity": 50,
       "TargetLayers": [
         "Air"
       ],
       "ProjectileVisual": "missile",
-      "FiringTolerance": 25
+      "FiringTolerance": 25,
+      "Salvo": {
+        "Count": 2,
+        "Delay": 0.2
+      },
+      "TurretTurnRate": 360
     }
   ],
   "Visual": {

@@ -5,14 +5,14 @@
   "Description": "Support commander (SCU): T3 engineer with a heavy cannon and its own enhancements. Not an assassination target.",
   "Tech": 3,
   "Categories": [ "Mobile", "Land", "Engineer", "DirectFire", "Tech3" ],
-  "MaxHealth": 7000,
-  "RegenRate": 5,
+  "MaxHealth": 16000,
+  "RegenRate": 20,
   "Radius": 1.0,
-  "Economy": { "BuildCostMass": 1900, "BuildCostEnergy": 35000, "BuildTime": 6000, "BuildRate": 40, "MaintenanceEnergy": 0 },
-  "Movement": { "MaxSlope": 1.2, "Layer": "Amphibious", "MaxSpeed": 1.9, "Acceleration": 1.8, "TurnRate": 90 },
-  "Intel": { "VisionRadius": 26 },
+  "Economy": { "BuildCostMass": 2100, "BuildCostEnergy": 25200, "BuildTime": 14400, "BuildRate": 56, "MaintenanceEnergy": 0 },
+  "Movement": { "MaxSlope": 1.2, "Layer": "Amphibious", "MaxSpeed": 2.2, "Acceleration": 2.2, "TurnRate": 150 },
+  "Intel": { "VisionRadius": 26, "OmniRadius": 16 },
   "Weapons": [
-    { "Name": "Heavy Plasma Cannon", "Range": 24, "Damage": 120, "RateOfFire": 1, "MuzzleVelocity": 32, "TargetLayers": [ "Land", "Water" ], "TurretTurnRate": 120 }
+    { "Name": "Heavy Plasma Cannon", "Range": 25, "Damage": 300, "RateOfFire": 1, "MuzzleVelocity": 32, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 180, "MinRange": 1, "FiringTolerance": 2 }
   ],
   "Visual": { "Shape": "scu", "Size": [ 1.7, 2.3, 1.7 ], "Icon": "scu" },
   "BuildListFrom": [ "uef_t3_engineer" ],

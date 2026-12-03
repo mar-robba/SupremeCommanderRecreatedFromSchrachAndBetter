@@ -10,21 +10,21 @@
     "IndirectFire",
     "Tech2"
   ],
-  "MaxHealth": 400,
+  "MaxHealth": 700,
   "Radius": 0.7,
   "Economy": {
-    "BuildCostMass": 170,
-    "BuildCostEnergy": 1000,
-    "BuildTime": 900
+    "BuildCostMass": 180,
+    "BuildCostEnergy": 1350,
+    "BuildTime": 800
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 2.7,
-    "Acceleration": 2.5,
-    "TurnRate": 100
+    "MaxSpeed": 3,
+    "Acceleration": 3,
+    "TurnRate": 90
   },
   "Intel": {
-    "VisionRadius": 22
+    "VisionRadius": 18
   },
   "Weapons": [
     {
@@ -32,18 +32,18 @@
       "TargetPriorities": ["Structure Defense", "Shield", "Structure"],
       "FuelTime": 20,
       "DamageFalloff": 0,
-      "Range": 60,
+      "Range": 65,
       "Damage": 200,
-      "RateOfFire": 0.15,
+      "RateOfFire": 0.3,
       "MuzzleVelocity": 14,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "MinRange": 8,
+      "MinRange": 4,
       "DamageRadius": 1,
       "ProjectileVisual": "missile",
-      "FiringTolerance": 60,
+      "FiringTolerance": 2,
       "TurretTurnRate": 90
     }
   ],

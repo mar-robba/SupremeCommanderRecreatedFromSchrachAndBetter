@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t3_aircraft_carrier",
   "SupComId": "urs0303",
-  "Name": "Command Aircraft Carrier",
+  "Name": "Command Class",
   "Description": "T3 aircraft carrier: builds aircraft like an air factory, carries and repairs up to 16 slots of aircraft (Dock) and launches them (Unload). SAMs and anti-torpedo flares.",
   "Tech": 3,
   "Categories": [
@@ -11,24 +11,24 @@
     "AntiAir",
     "Tech3"
   ],
-  "MaxHealth": 12000,
+  "MaxHealth": 20000,
   "Radius": 2.6,
   "Economy": {
-    "BuildCostMass": 3800,
-    "BuildCostEnergy": 40000,
-    "BuildTime": 10000,
-    "BuildRate": 45
+    "BuildCostMass": 3600,
+    "BuildCostEnergy": 36000,
+    "BuildTime": 10800,
+    "BuildRate": 120
   },
   "Movement": {
     "Layer": "Water",
-    "MaxSpeed": 3.0,
+    "MaxSpeed": 3,
     "Acceleration": 1,
-    "TurnRate": 25
+    "TurnRate": 30
   },
   "Intel": {
-    "VisionRadius": 45,
-    "RadarRadius": 150,
-    "SonarRadius": 60
+    "VisionRadius": 100,
+    "RadarRadius": 200,
+    "SonarRadius": 40
   },
   "Cargo": {
     "Layer": "Air",
@@ -40,19 +40,19 @@
   },
   "Weapons": [
     {
-      "Name": "Nanodart SAM Launcher",
+      "Name": "Electron Autocannon",
       "DamageFalloff": 0,
-      "Range": 48,
-      "Damage": 45,
-      "DamageRadius": 1.2,
-      "RateOfFire": 1.2,
+      "Range": 100,
+      "Damage": 20,
+      "RateOfFire": 2,
       "MuzzleVelocity": 30,
-      "TurretTurnRate": 240,
-      "FiringTolerance": 30,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 0.1,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectileVisual": "missile"
+      "ProjectileVisual": "laser",
+      "ProjectilesPerShot": 4
     },
     {
       "Name": "Anti-Torpedo Flares",

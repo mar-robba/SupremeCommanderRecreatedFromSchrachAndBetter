@@ -157,10 +157,14 @@ public class WallTests
         var target = CombatWorld.Spawn(sim, "uef_t1_tank", 1, 60.5f, 64.5f);
         TestUtil.Run(sim, 1, new SetFireStateCommand(1, [target], FireState.HoldFire));
         float full = CombatWorld.Health(sim, target);
-        TestUtil.Run(sim, 20); // the beam (300) would kill the tank (305 HP) in two shots; the wall lasts 3 s
+        // (U4) FAF 3810: the beam is continuous, 400 per 0.1 s pulse; one pulse kills the tank (300 HP), a wall
+        // segment (2800-3000) lasts about 7: from the first hit on the wall, the tank stays untouched for 3 ticks.
+        float WallLoss() => walls.Sum(h => w.BpOf(h.Index).MaxHealth - CombatWorld.Health(sim, h));
+        for (int k = 0; k < 60 && WallLoss() <= 0f && CombatWorld.Alive(sim, target); k++) TestUtil.Run(sim, 1);
+        Assert.True(WallLoss() > 0f, "the beam should burn the wall");
+        TestUtil.Run(sim, 3);
         Assert.True(CombatWorld.Alive(sim, target));
         Assert.Equal(full, CombatWorld.Health(sim, target));
-        Assert.True(walls.Sum(h => w.BpOf(h.Index).MaxHealth - CombatWorld.Health(sim, h)) > 0f, "the beam should burn the wall");
     }
 
     [Fact]

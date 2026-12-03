@@ -11,22 +11,23 @@
     "Bomber",
     "Tech1"
   ],
-  "MaxHealth": 350,
+  "MaxHealth": 215,
   "Radius": 0.8,
   "Economy": {
-    "BuildCostMass": 105,
-    "BuildCostEnergy": 2300,
+    "BuildCostMass": 90,
+    "BuildCostEnergy": 2050,
     "BuildTime": 500
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 11,
+    "MaxSpeed": 10,
     "Acceleration": 5,
-    "TurnRate": 80,
+    "TurnRate": 86,
     "Altitude": 18
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 32,
+    "RadarRadius": 44
   },
   "Weapons": [
     {
@@ -35,8 +36,8 @@
       "DamageFalloff": 0,
       "DoT": {"Pulses": 10, "Interval": 0.42},
       "Range": 4,
-      "Damage": 30,
-      "RateOfFire": 0.25,
+      "Damage": 8.75,
+      "RateOfFire": 0.2,
       "MuzzleVelocity": 0,
       "TargetLayers": [
         "Land",
@@ -45,7 +46,11 @@
       "Ballistic": true,
       "DamageRadius": 3,
       "ProjectileVisual": "bomb",
-      "FiringTolerance": 30
+      "FiringTolerance": 6,
+      "Salvo": {
+        "Count": 4,
+        "Delay": 0.2
+      }
     }
   ],
   "Visual": {

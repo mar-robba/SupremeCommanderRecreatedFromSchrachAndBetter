@@ -10,18 +10,18 @@
     "DirectFire",
     "Tech2"
   ],
-  "MaxHealth": 880,
+  "MaxHealth": 1900,
   "Radius": 0.8,
   "Economy": {
-    "BuildCostMass": 170,
-    "BuildCostEnergy": 850,
-    "BuildTime": 850
+    "BuildCostMass": 290,
+    "BuildCostEnergy": 1500,
+    "BuildTime": 1300
   },
   "Movement": {
     "Layer": "Land",
     "MaxSpeed": 2.9,
-    "Acceleration": 2.5,
-    "TurnRate": 100
+    "Acceleration": 2.9,
+    "TurnRate": 90
   },
   "Intel": {
     "VisionRadius": 22
@@ -29,17 +29,17 @@
   "Weapons": [
     {
       "Name": "Electron Bolter",
-      "Range": 23,
-      "Damage": 30,
-      "RateOfFire": 1,
+      "Range": 24,
+      "Damage": 25,
+      "RateOfFire": 1.666,
       "MuzzleVelocity": 34,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "ProjectilesPerShot": 2,
-      "TurretTurnRate": 140,
-      "ProjectileVisual": "laser"
+      "TurretTurnRate": 90,
+      "ProjectileVisual": "laser",
+      "FiringTolerance": 1
     }
   ],
   "Visual": {

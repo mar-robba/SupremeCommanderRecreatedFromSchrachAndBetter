@@ -5,7 +5,9 @@ Usage (from the repo root; the JSON is untrusted data, downloaded into its own d
     python3 -I tools/balance/extract.py <index.fat.json> [out.csv]
 
 Keeps the UEF and Cybran units (SC1 + FA + DL + FAF), numbers only, one row per unit, sorted by SupCom id.
-Weapons are flattened: the main weapon (highest estimated DPS), the count of combat weapons and their total DPS.
+Weapons are flattened: the main weapon (highest estimated DPS), the count of combat weapons and their total DPS;
+a weapon the database lists once with WeaponNumber n (n identical turrets, e.g. the Summit's three Gauss cannons)
+counts n times in both (U4).
 The DPS estimate is rough (FAF salvos, racks, beams and DoT; see dps() below), the same rules for every unit.
 """
 import csv
@@ -50,7 +52,9 @@ def combat_weapon(w):
     if w.get("OverChargeWeapon") or w.get("EnabledByEnhancement"):
         return False
     label = (w.get("Label") or "").lower()
-    if "death" in label or "dummy" in label or "overcharge" in label:
+    # "death" names death weapons (DeathWeapon, SpiderDeath, DeathImpact), not the Novax satellite's
+    # OrbitalDeathLaserWeapon, its only gun (U4).
+    if ("death" in label and "laser" not in label) or "dummy" in label or "overcharge" in label:
         return False
     return shot_damage(w) > 0
 
@@ -88,6 +92,11 @@ def dps(w):
     return shot_damage(w) * shots_per_cycle(w) / cycle_seconds(w)
 
 
+def copies(w):
+    """Identical weapons the database lists once (WeaponNumber, e.g. 3 for the Summit's Gauss turrets)."""
+    return w.get("WeaponNumber") or 1
+
+
 def tech_of(cats):
     for cat, t in (("EXPERIMENTAL", 4), ("TECH3", 3), ("TECH2", 2), ("TECH1", 1)):
         if cat in cats:
@@ -121,7 +130,7 @@ def row_of(u):
         "mass": num(eco.get("BuildCostMass")), "energy": num(eco.get("BuildCostEnergy")),
         "build_time": num(eco.get("BuildTime")), "health": num(dfn.get("MaxHealth")), "regen": num(dfn.get("RegenRate")),
         "speed": num(speed), "max_range": num(max((w.get("MaxRadius") or 0 for w in weapons), default=0)),
-        "weapons": num(len(weapons)), "dps": num(sum(dps(w) for w in weapons)),
+        "weapons": num(sum(copies(w) for w in weapons)), "dps": num(sum(dps(w) * copies(w) for w in weapons)),
         "main_weapon": re.sub(r"<LOC[^>]*>", "", (main.get("DisplayName") or main.get("Label") or "")) if main else "",
         "main_damage": num(shot_damage(main)) if main else "", "main_rof": num(main.get("RateOfFire")) if main else "",
         "main_salvo": num(shots_per_cycle(main)) if main else "", "main_dps": num(dps(main)) if main else "",

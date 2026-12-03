@@ -1,7 +1,7 @@
 {
   "Id": "uef_t2_cruiser",
   "SupComId": "ues0202",
-  "Name": "Governor Cruiser",
+  "Name": "Governor Class",
   "Description": "T2 cruiser: long-range cruise missiles, strong anti-air missiles, wide radar.",
   "Tech": 2,
   "Categories": [
@@ -11,71 +11,83 @@
     "AntiAir",
     "Tech2"
   ],
-  "MaxHealth": 4200,
+  "MaxHealth": 2500,
   "Radius": 1.6,
   "Economy": {
-    "BuildCostMass": 1800,
-    "BuildCostEnergy": 12000,
-    "BuildTime": 5000
+    "BuildCostMass": 2000,
+    "BuildCostEnergy": 18000,
+    "BuildTime": 8000
   },
   "Movement": {
     "Layer": "Water",
     "MaxSpeed": 4.5,
     "Acceleration": 2,
-    "TurnRate": 45
+    "TurnRate": 40
   },
   "Intel": {
-    "VisionRadius": 40,
-    "RadarRadius": 150,
-    "SonarRadius": 50
+    "VisionRadius": 64,
+    "RadarRadius": 152,
+    "SonarRadius": 120
   },
   "Weapons": [
     {
-      "Name": "Cruise Missile Launcher",
+      "Name": "Long Range Cruise Missile",
       "TargetPriorities": ["Naval Mobile", "Tech3 Structure", "Tech2 Structure", "Tech1 Structure"],
       "FuelTime": 20,
-      "Range": 70,
-      "Damage": 140,
-      "RateOfFire": 0.3,
+      "Range": 150,
+      "Damage": 300,
+      "RateOfFire": 0.1,
       "MuzzleVelocity": 14,
       "TurretTurnRate": 120,
-      "FiringTolerance": 30,
+      "FiringTolerance": 2,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "ProjectileVisual": "missile"
+      "ProjectileVisual": "missile",
+      "MinRange": 20,
+      "DamageRadius": 2,
+      "Salvo": {
+        "Count": 4,
+        "Delay": 1.5
+      }
     },
     {
-      "Name": "SAM Launcher",
+      "Name": "Flayer SAM Launcher",
       "TargetPriorities": ["Experimental", "Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "FuelTime": 4,
       "DamageFalloff": 0,
-      "Range": 48,
-      "Damage": 45,
-      "DamageRadius": 1.2,
-      "RateOfFire": 1.2,
+      "Range": 70,
+      "Damage": 250,
+      "DamageRadius": 1,
+      "RateOfFire": 0.5,
       "MuzzleVelocity": 30,
-      "TurretTurnRate": 240,
-      "FiringTolerance": 30,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 10,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectileVisual": "missile"
+      "ProjectileVisual": "missile",
+      "Salvo": {
+        "Count": 4,
+        "Delay": 0.4
+      }
     },
     {
       "Name": "Gauss Cannon",
       "YawMin": -120,
       "YawMax": 120,
-      "Range": 30,
-      "Damage": 30,
-      "RateOfFire": 1,
+      "Range": 60,
+      "Damage": 200,
+      "RateOfFire": 0.25,
       "MuzzleVelocity": 30,
-      "TurretTurnRate": 120,
+      "TurretTurnRate": 90,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "DamageRadius": 1,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

@@ -11,39 +11,42 @@
     "DirectFire",
     "Tech3"
   ],
-  "MaxHealth": 6500,
-  "RegenRate": 5,
+  "MaxHealth": 19000,
+  "RegenRate": 25,
   "Radius": 1.0,
   "Economy": {
-    "BuildCostMass": 1900,
-    "BuildCostEnergy": 35000,
-    "BuildTime": 6000,
-    "BuildRate": 40,
+    "BuildCostMass": 2000,
+    "BuildCostEnergy": 26400,
+    "BuildTime": 14400,
+    "BuildRate": 56,
     "MaintenanceEnergy": 0
   },
   "Movement": {
     "MaxSlope": 1.2,
     "Layer": "Amphibious",
-    "MaxSpeed": 1.9,
-    "Acceleration": 1.8,
-    "TurnRate": 90
+    "MaxSpeed": 2.2,
+    "Acceleration": 2.2,
+    "TurnRate": 150
   },
   "Intel": {
-    "VisionRadius": 26
+    "VisionRadius": 26,
+    "OmniRadius": 16
   },
   "Weapons": [
     {
       "Name": "Heavy Disintegrator Laser",
-      "Range": 24,
-      "Damage": 120,
+      "Range": 25,
+      "Damage": 300,
       "RateOfFire": 1,
       "MuzzleVelocity": 35,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 120,
-      "ProjectileVisual": "laser"
+      "TurretTurnRate": 180,
+      "ProjectileVisual": "laser",
+      "MinRange": 1,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

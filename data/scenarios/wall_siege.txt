@@ -1,6 +1,6 @@
 # A Cybran point defense behind a wall block; UEF tanks and artillery shell it, the wall soaks hits (HitWall).
 # (U3) The Auto Gun has its FAF 3810 numbers (50 damage x 3.33/s = 167 DPS, was 42; 250 mass, was 170): the force is
-# doubled (8 Lobos, 12 Strikers) so the PD still falls at about tick 230 as before and no Lobo is lost. The PD check is
+# doubled (8 Lobos, 12 Strikers) so the PD fell at about tick 230 as before and no Lobo was lost (U4: see below). The PD check is
 # 'at', not 'by': a 'by' check of a unit spawned on tick 0 holds before the spawn job has placed it.
 name: wall_siege
 description: UEF T1 artillery and tanks besiege a walled Cybran point defense
@@ -21,5 +21,9 @@ at 3: order army1 sel=tank_t1 attack army2/pd_t1
 expect coverage FiredBallistic
 expect coverage HitWall >= 3
 expect at 1200: dead army2 pd_t1
-expect count army1 artillery_t1 == 8
+# (U4) With FAF 3810 numbers (Lobo DPS 12, was 25; Striker 24, was 18) 7 Strikers fall by tick 200 and the PD lives to
+# about tick 550, not 230. Traced with near= probes: the Lobos stop at the attack approach (0.9 x range 30 = 27) and
+# crowd, so 5 of 8 stand inside the Auto Gun's 26 (tick 150) and those 5 die; the 3 beyond 26 live. The siege (ballistic
+# fire, walls soaking hits, the PD falls) is what this file tests, so the Lobo count only asks for artillery left.
+expect count army1 artillery_t1 >= 1
 expect invariants

@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t2_destroyer",
   "SupComId": "urs0201",
-  "Name": "Salem Destroyer",
+  "Name": "Salem Class",
   "Description": "T2 destroyer: twin proton cannons, nanite torpedoes, anti-torpedo zapper. Hunts submarines. Walks on land on its legs (slowly; guns only, no torpedoes there).",
   "Tech": 2,
   "Categories": [
@@ -11,57 +11,63 @@
     "AntiNaval",
     "Tech2"
   ],
-  "MaxHealth": 6200,
+  "MaxHealth": 6500,
   "Radius": 1.5,
   "Economy": {
-    "BuildCostMass": 1800,
-    "BuildCostEnergy": 13500,
-    "BuildTime": 5400
+    "BuildCostMass": 2250,
+    "BuildCostEnergy": 15000,
+    "BuildTime": 10000
   },
   "Movement": {
     "Layer": "Hover",
-    "MaxSpeed": 4.6,
+    "MaxSpeed": 5,
     "LandSpeedFactor": 0.35,
     "Acceleration": 2,
-    "TurnRate": 45
+    "TurnRate": 50
   },
   "Intel": {
-    "VisionRadius": 36,
-    "RadarRadius": 90,
-    "SonarRadius": 70
+    "VisionRadius": 32,
+    "RadarRadius": 36,
+    "SonarRadius": 32
   },
   "Weapons": [
     {
       "Name": "Proton Cannon",
       "YawMin": -145,
       "YawMax": 145,
-      "Range": 42,
-      "Damage": 95,
-      "RateOfFire": 0.6,
+      "Range": 85,
+      "Damage": 115,
+      "RateOfFire": 1,
       "ProjectilesPerShot": 2,
       "MuzzleVelocity": 32,
       "Spread": 0.6,
-      "TurretTurnRate": 80,
+      "TurretTurnRate": 90,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "DamageRadius": 1,
+      "FiringTolerance": 2
     },
     {
       "Name": "Nanite Torpedo",
       "TargetPriorities": ["Mobile Naval AntiNaval -DirectFire", "Mobile", "Structure Defense"],
       "DoT": {"Pulses": 5, "Interval": 0.1},
-      "Range": 38,
-      "Damage": 38,
-      "RateOfFire": 0.3,
+      "Range": 45,
+      "Damage": 40,
+      "RateOfFire": 0.25,
       "MuzzleVelocity": 10,
       "TurretTurnRate": 720,
-      "FiringTolerance": 60,
+      "FiringTolerance": 2,
       "TargetLayers": [
         "Water",
         "Sub"
       ],
-      "ProjectileVisual": "torpedo"
+      "ProjectileVisual": "torpedo",
+      "Salvo": {
+        "Count": 2,
+        "Delay": 0.8
+      }
     },
     {
       "Name": "Anti-Torpedo Zapper",
@@ -73,6 +79,19 @@
         "Sub"
       ],
       "ProjectileVisual": "antitorpedo"
+    },
+    {
+      "Name": "Electron Autocannon",
+      "MuzzleVelocity": 60,
+      "TargetLayers": [
+        "Air"
+      ],
+      "ProjectileVisual": "laser",
+      "Damage": 5,
+      "Range": 60,
+      "RateOfFire": 1.428,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 1
     }
   ],
   "Visual": {

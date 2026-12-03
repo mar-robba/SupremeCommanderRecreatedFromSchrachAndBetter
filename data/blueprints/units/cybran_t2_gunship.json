@@ -12,37 +12,42 @@
     "DirectFire",
     "Tech2"
   ],
-  "MaxHealth": 950,
+  "MaxHealth": 832,
   "Radius": 0.9,
   "Economy": {
-    "BuildCostMass": 220,
-    "BuildCostEnergy": 4400,
-    "BuildTime": 1650
+    "BuildCostMass": 270,
+    "BuildCostEnergy": 5400,
+    "BuildTime": 1800
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 9.5,
+    "MaxSpeed": 12,
     "Acceleration": 5,
     "TurnRate": 90,
     "Altitude": 12
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 32
   },
   "Weapons": [
     {
       "Name": "Iridium Rocket Pack",
-      "Range": 16,
-      "Damage": 26,
-      "RateOfFire": 2,
+      "Range": 22,
+      "Damage": 20,
+      "RateOfFire": 1,
       "MuzzleVelocity": 35,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 360,
-      "FiringTolerance": 40,
-      "ProjectileVisual": "missile"
+      "TurretTurnRate": 90,
+      "FiringTolerance": 2,
+      "ProjectileVisual": "missile",
+      "DamageRadius": 3,
+      "Salvo": {
+        "Count": 3,
+        "Delay": 0.3
+      }
     }
   ],
   "Visual": {

@@ -10,35 +10,36 @@
     "DirectFire",
     "Tech3"
   ],
-  "MaxHealth": 2800,
+  "MaxHealth": 2400,
   "Radius": 0.8,
   "Economy": {
-    "BuildCostMass": 420,
-    "BuildCostEnergy": 4725,
-    "BuildTime": 2100
+    "BuildCostMass": 480,
+    "BuildCostEnergy": 5250,
+    "BuildTime": 2400
   },
   "Movement": {
     "MaxSlope": 1.2,
     "Layer": "Land",
-    "MaxSpeed": 3.0,
-    "Acceleration": 3,
-    "TurnRate": 100
+    "MaxSpeed": 3.8,
+    "Acceleration": 4.2,
+    "TurnRate": 120
   },
   "Intel": {
-    "VisionRadius": 26
+    "VisionRadius": 22
   },
   "Weapons": [
     {
       "Name": "Ion Cannon",
       "Range": 24,
-      "Damage": 54,
-      "RateOfFire": 2,
+      "Damage": 45,
+      "RateOfFire": 3.333,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 150
+      "TurretTurnRate": 130,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

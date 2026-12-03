@@ -1,6 +1,6 @@
 # FAF unit database, balance version 3810: UEF and Cybran units, numbers only (docs/balance/README.md; tools/balance/extract.py)
 id,name,faction,tech,kind,product,mass,energy,build_time,health,regen,speed,max_range,weapons,dps,main_weapon,main_damage,main_rof,main_salvo,main_dps,vision,radar,sonar,omni,shield_hp,shield_size,footprint_x,footprint_z,size_x,size_z
-dea0202,Janus,uef,2,air,DL,360,12600,2800,1200,,15,60,2,235,Napalm Carpet Bomb,80,0.1,20,160,32,64,,,,,1,1,1.8,1
+dea0202,Janus,uef,2,air,DL,360,12600,2800,1200,,15,60,3,310,Napalm Carpet Bomb,80,0.1,20,160,32,64,,,,,1,1,1.8,1
 del0204,Mongoose,uef,2,land,DL,200,1000,1000,650,,2.9,34,2,86.101,Gatling Plasma Cannon,15,1,15,56.25,26,,,,,,,,0.9,1
 delk002,Cougar,uef,3,land,DL,600,7500,3000,1900,,3.5,60,1,222.222,Gatling Plasma Cannon,100,1,14,222.222,26,,,,,,,,1,1.1
 dra0202,Corsair,cybran,2,air,DL,420,8400,2400,1100,,15,40,2,196,Corsair Missile Launcher,150,0.1,8,120,32,64,,,,,1,1,1.2,1.6
@@ -10,13 +10,13 @@ uea0003,"C-D3 ""Rover-3""",uef,3,air,FAF,160,1600,400,50,,4,,,,,,,,,12,,,,,,,,1,
 uea0101,Hummingbird,uef,1,air,SC1,40,580,200,35,,19,,,,,,,,,42,64,28,,,,1,1,0.8,1
 uea0102,Cyclone,uef,1,air,SC1,50,2250,500,295,,15,25,1,50,Linked Railgun,50,1,1,50,28,,,,,,1,1,1,1
 uea0103,Scorcher,uef,1,air,SC1,90,2050,500,215,,10,40,1,70,Napalm Carpet Bomb,87.5,0.2,4,70,32,44,,,,,1,1,1,1
-uea0104,C14 Star Lifter,uef,2,air,SC1,330,13200,2640,1675,,13.5,22,2,34,Linked Railgun,12,1,2,24,32,,,,,,2,6,2,7
+uea0104,C14 Star Lifter,uef,2,air,SC1,330,13200,2640,1675,,13.5,22,4,68,Linked Railgun,12,1,2,24,32,,,,,,2,6,2,7
 uea0107,C-6 Courier,uef,1,air,SC1,120,4800,800,500,,10,,,,,,,,,32,,,,,,1,4,1.4,4.5
 uea0203,Stinger,uef,2,air,SC1,192,3840,1280,700,,13.5,22,1,53.333,Hells Fury Riot Gun,16,3.333,1,53.333,32,,,,,,1,1,0.8,1
 uea0204,Stork,uef,2,air,SC1,270,8000,1600,860,,15,42,1,75,Angler Torpedo,187.5,0.1,4,75,32,,44,,,,1,1,1,1
 uea0302,SR90 Blackbird,uef,3,air,SC1,195,7500,900,1150,,27,,,,,,,,,64,96,,28,,,1,1,0.8,1.8
 uea0303,Wasp,uef,3,air,SC1,450,51200,3840,2300,,22,30,1,500,Ginsu Pulse Beam,250,1,2,500,32,,,,,,1,1,1,1.3
-uea0304,Ambassador,uef,3,air,SC1,1750,180000,12000,4000,,17,90,2,410.357,Small Yield Nuclear Bomb,3100,0.125,1,387.5,32,64,,,,,1,1,1.6,1.3
+uea0304,Ambassador,uef,3,air,SC1,1750,180000,12000,4000,,17,90,3,433.214,Small Yield Nuclear Bomb,3100,0.125,1,387.5,32,64,,,,,1,1,1.6,1.3
 uea0305,Broadsword,uef,3,air,SC1,1500,65000,6300,6000,,10,44,2,256.154,Heavy Plasma Cannon,100,2.5,1,250,32,,,,,,1,1,1,1.2
 ueb0101,Land Factory,uef,1,structure,SC1,240,2100,300,4000,,,,,,,,,,,20,,,,,,5,5,4.2,4.4
 ueb0102,Air Factory,uef,1,structure,SC1,210,2400,300,4000,,,,,,,,,,,20,,,,,,5,5,3.5,3.5
@@ -80,17 +80,17 @@ uel0303,Titan,uef,3,land,SC1,480,5250,2400,2400,,3.8,24,1,150,Heavy Plasma Canno
 uel0304,Demolisher,uef,3,land,SC1,800,8000,4300,950,,2.2,90,1,75,Anti Matter Artillery,750,0.1,1,75,26,,,,,,,,0.7,1.1
 uel0307,Parashield,uef,2,land,SC1,220,900,660,150,,3.5,,,,,,,,,20,,,,3000,17,,,0.7,0.8
 uel0309,Engineer,uef,3,amphibious,SC1,312,1560,1560,800,,1.9,,,,,,,,,26,,,,,,,,0.85,0.9
-uel0401,Fatboy,uef,4,amphibious,SC1,28000,350000,47500,12500,20,1.75,100,4,1297.321,Gauss Cannon,250,1,3,750,32,,,,20000,25,,,5.5,8
+uel0401,Fatboy,uef,4,amphibious,SC1,28000,350000,47500,12500,20,1.75,100,9,4075.893,Gauss Cannon,250,1,3,750,32,,,,20000,25,,,5.5,8
 ues0103,Thunderhead Class,uef,1,naval,SC1,280,2800,1400,2120,,6,48,2,60,Gauss Cannon,85,0.588,1,50,32,80,16,,,,2,6,0.6,5.1
-ues0201,Valiant Class,uef,2,naval,SC1,2250,15000,10000,8000,,5,60,3,181.786,Gauss Cannon,275,0.25,2,137.5,32,40,36,,,,2,8,1.5,5.4
+ues0201,Valiant Class,uef,2,naval,SC1,2250,15000,10000,8000,,5,60,4,319.286,Gauss Cannon,275,0.25,2,137.5,32,40,36,,,,2,8,1.5,5.4
 ues0202,Governor Class,uef,2,naval,SC1,2000,18000,8000,2500,,4.5,150,3,670,Flayer SAM Launcher,250,0.5,4,500,64,152,120,,,,2,9,1.6,6.2
 ues0203,Tigershark,uef,1,sub,SC1,360,2880,1440,800,,6,32,2,62.5,Angler Torpedo,75,0.25,2,37.5,32,,60,,,,2,3,0.6,1.85
-ues0302,Summit Class,uef,3,naval,SC1,10000,62000,31600,51000,,2.75,150,2,157.059,Gauss Cannon,1000,0.05,3,150,50,48,20,,,,5,16,2.8,13.5
+ues0302,Summit Class,uef,3,naval,SC1,10000,62000,31600,51000,,2.75,150,7,478.235,Gauss Cannon,1000,0.05,3,150,50,48,20,,,,5,16,2.8,13.5
 ues0304,Ace,uef,3,sub,SC1,9500,152000,20000,4000,,3.3,410,2,6450,Nuclear Warhead,25000,1,1,6250,16,,60,,,,2,5,0.7,3.5
 ues0305,SP3 - 3000,uef,3,naval,SC1,1000,12000,1200,2000,,4.5,45,1,37.5,Angler Torpedo,75,0.25,2,37.5,32,,448,,,,2,2,1,1
-ues0401,Atlantis,uef,4,sub,SC1,12000,150000,20500,40000,,3.3,100,2,940,Flayer SAM Launcher,280,0.5,6,840,100,256,252,,,,6,22,2.52,18
+ues0401,Atlantis,uef,4,sub,SC1,12000,150000,20500,40000,,3.3,100,5,3460,Flayer SAM Launcher,280,0.5,6,840,100,256,252,,,,6,22,2.52,18
 ura0101,Flying Eyes,cybran,1,air,SC1,40,580,200,26,,19,,,,,,,,,42,64,28,,,,1,1,0.8,1
-ura0102,Prowler,cybran,1,air,SC1,50,2250,500,280,,15,25,1,24,Electron Autocannon,8,1,3,24,28,,,,,,1,1,1,1
+ura0102,Prowler,cybran,1,air,SC1,50,2250,500,280,,15,25,2,48,Electron Autocannon,8,1,3,24,28,,,,,,1,1,1,1
 ura0103,Zeus,cybran,1,air,SC1,90,2050,500,200,,10,40,1,60,Neutron Cluster Bomb,50,0.2,6,60,32,44,,,,,1,1,1.5,1
 ura0104,Dragon Fly,cybran,2,air,SC1,330,13200,2640,1525,,13.5,20,2,49.231,Electron Autocannon,12,3.333,1,40,32,,,,,,2,6,3,6
 ura0107,Skyhook,cybran,1,air,SC1,120,4800,800,500,,10,,,,,,,,,32,,,,,,1,4,1.4,4.5
@@ -98,8 +98,8 @@ ura0203,Renegade,cybran,2,air,SC1,270,5400,1800,832,,12,22,1,60,Iridium Rocket P
 ura0204,Cormorant,cybran,2,air,SC1,270,8000,1600,800,,15,42,1,75,Nanite Torpedo,187.5,0.1,4,75,32,,44,,,,1,1,1,1.2
 ura0302,Spook,cybran,3,air,SC1,195,7500,900,700,,27,,,,,,,,,64,100,96,28,,,1,1,1.8,0.8
 ura0303,Gemini,cybran,3,air,SC1,450,51200,3840,2225,,22,30,1,500,Nanite Missile System,250,1,2,500,32,,,,,,1,1,1,1.2
-ura0304,Revenant,cybran,3,air,SC1,1750,180000,12000,3700,,17,90,2,350.893,Neutron Bomb,2750,0.125,1,343.75,32,64,,,,,1,1,1.6,1.2
-ura0401,Soul Ripper,cybran,4,air,SC1,29000,812000,48000,75000,75,9,60,3,869.286,Heavy Electron Bolter,325,1.428,1,464.286,46,,,,,,5,6,6,8
+ura0304,Revenant,cybran,3,air,SC1,1750,180000,12000,3700,,17,90,3,358.036,Neutron Bomb,2750,0.125,1,343.75,32,64,,,,,1,1,1.6,1.2
+ura0401,Soul Ripper,cybran,4,air,SC1,29000,812000,48000,75000,75,9,60,6,1738.571,Heavy Electron Bolter,325,1.428,1,464.286,46,,,,,,5,6,6,8
 urb0101,Land Factory,cybran,1,structure,SC1,240,2100,300,2750,9,,,,,,,,,,20,,,,,,5,5,2.9,4.2
 urb0102,Air Factory,cybran,1,structure,SC1,210,2400,300,2750,9,,,,,,,,,,20,,,,,,5,5,3.5,3.5
 urb0103,Naval Factory,cybran,1,structure,SC1,300,1500,300,3200,10,,,,,,,,,,20,,,,,,,,4,13
@@ -165,17 +165,17 @@ url0304,Trebuchet,cybran,3,land,SC1,800,8000,4300,850,,2.2,90,1,67.164,Proton Ar
 url0306,Deceiver,cybran,2,land,SC1,160,1600,800,350,,4,,,,,,,,,16,,,,,,,,0.8,1
 url0309,Engineer,cybran,3,amphibious,SC1,312,1560,1560,740,,1.9,,,,,,,,,26,,,,,,,,0.85,0.9
 url0401,Scathis,cybran,4,amphibious,SC1,220000,4000000,240000,9000,,1.5,4000,1,1600,Proton Artillery,1600,0.05,20,1600,26,,,,,,5,5,6,7
-url0402,Monkeylord,cybran,4,amphibious,SC1,20000,260000,27500,45000,10,2.5,64,4,4246.786,Heavy Microwave Laser,400,10,1,4000,32,,76,,,,,,2.8,4
+url0402,Monkeylord,cybran,4,amphibious,SC1,20000,260000,27500,45000,10,2.5,64,6,4481.071,Heavy Microwave Laser,400,10,1,4000,32,,76,,,,,,2.8,4
 urs0103,Trident Class,cybran,1,naval,SC1,250,2500,1250,1900,,6,48,2,72.286,Proton Cannon,45,1.428,1,64.286,32,80,16,,,,2,6,0.6,4.3
 urs0201,Salem Class,cybran,2,amphibious,SC1,2250,15000,10000,6500,,5,85,3,337.143,Proton Cannon,115,1,2,230,32,36,32,,,,2,8,1.5,5.4
 urs0202,Siren Class,cybran,2,naval,SC1,2000,18000,8000,3000,,4.5,80,3,742.769,Nanodart Launcher,115,0.769,6,530.769,64,148,120,,,,2,9,1.6,6.2
 urs0203,Sliver,cybran,1,sub,SC1,360,2880,1440,775,,6,32,2,57.5,Nanite Torpedo,50,0.25,3,37.5,32,,60,,,,2,3,0.6,2.3
-urs0302,Galaxy Class,cybran,3,naval,SC1,8000,54000,25200,44500,,3.2,128,3,252.5,Proton Cannon,900,0.25,1,225,50,48,20,,,,5,16,2.7,12
-urs0303,Command Class,cybran,3,naval,SC1,3600,36000,10800,20000,,3,100,1,40,Electron Autocannon,20,2,1,40,100,200,40,,,,5,17,3.3,15.5
+urs0302,Galaxy Class,cybran,3,naval,SC1,8000,54000,25200,44500,,3.2,128,5,485,Proton Cannon,900,0.25,1,225,50,48,20,,,,5,16,2.7,12
+urs0303,Command Class,cybran,3,naval,SC1,3600,36000,10800,20000,,3,100,4,160,Electron Autocannon,20,2,1,40,100,200,40,,,,5,17,3.3,15.5
 urs0304,Plan B,cybran,3,sub,SC1,10500,152000,20000,3500,,3.3,410,3,6562.5,EMP Flux Warhead,25000,1,1,6250,16,,60,,,,2,5,1.5,3.75
 urs0305,Flood XR,cybran,3,naval,SC1,1200,14400,1400,1200,,4.5,,,,,,,,,32,,448,,,,2,2,0.9,0.9
-xea0002,Defense Satellite,uef,4,air,FA,10000,160000,30000,100,,9,,,,,,,,,60,200,,60,,,1,1,2,2
-xea0306,Continental,uef,3,air,FA,1400,52500,5250,4500,,15,50,2,70,Flayer SAM Launcher,20,3.333,1,40,32,,,,3000,8.5,4,8,3.1,6.8
+xea0002,Defense Satellite,uef,4,air,FA,10000,160000,30000,100,,9,32,1,240,Orbital Death Laser,60,0.05,80,240,60,200,,60,,,1,1,2,2
+xea0306,Continental,uef,3,air,FA,1400,52500,5250,4500,,15,50,6,220,Flayer SAM Launcher,20,3.333,1,40,32,,,,3000,8.5,4,8,3.1,6.8
 xea3204,"C-D2 ""Rover-2""",uef,2,air,FAF,100,1000,500,50,,4,,,,,,,,,12,,,,,,,,0.5,0.5
 xeb0104,The Kennel,uef,2,structure,FA,525,2625,1000,1000,,,,,,,,,,,14,,,,,,1,1,0.7,0.7
 xeb0204,The Kennel,uef,3,structure,FA,1050,5250,2000,2500,,,,,,,,,,,14,,,,,,1,1,1,1
@@ -186,7 +186,7 @@ xel0305,Percival,uef,3,amphibious,FA,1280,14000,4800,7200,,2.2,34,1,337.209,Ioni
 xel0306,Spearhead,uef,3,land,FA,400,3000,2400,1700,,2.8,80,1,50,Long Range Cruise Missile,800,0.1,1,50,18,,,,,,,,0.8,1.8
 xes0102,Cooper,uef,2,naval,FA,810,6480,3240,2000,,6,55,1,96.97,Angler Torpedo,80,0.3,4,96.97,32,,36,,,,3,3,0.6,2
 xes0205,Bulwark,uef,2,naval,FA,900,9000,3600,550,,5,,,,,,,,,32,,,,5500,120,2,6,1.575,4.125
-xes0307,Neptune Class,uef,3,naval,FA,7000,60000,25200,25000,,4.25,80,2,176.716,Dual-Barreled Hiro Plasma Cannon,105,0.15,10,156.716,40,48,20,,,,5,16,2.1,9
+xes0307,Neptune Class,uef,3,naval,FA,7000,60000,25200,25000,,4.25,80,3,333.433,Dual-Barreled Hiro Plasma Cannon,105,0.15,10,156.716,40,48,20,,,,5,16,2.1,9
 xra0105,Jester,cybran,1,air,FA,170,4250,850,350,,10,20,1,50,Heavy Laser Autogun,15,3.333,1,50,32,,,,,,1,1,1,1
 xra0305,Wailer,cybran,3,air,FA,1500,65000,6300,5900,,10,38,2,251.333,Disintegrator Pulse Laser,140,1.666,1,233.333,32,,,,,,1,1,1.2,1.2
 xrb0104,The Hive,cybran,2,structure,FA,350,2100,1171,500,,,,,,,,,,,14,,,,,,1,1,1.2,1.2
@@ -200,7 +200,7 @@ xrl0004,Crab Egg (Flak),cybran,2,structure,FA,160,800,400,10,,,,,,,,,,,4,,,,,,1,
 xrl0005,Crab Egg (Artillery),cybran,3,structure,FA,800,8000,2400,10,,,,,,,,,,,4,,,,,,1,1,1,1
 xrl0302,Fire Beetle,cybran,2,land,FA,190,1300,550,400,,5,5,1,1,Suicide,1,,1,1,24,,,,,,,,0.5,1
 xrl0305,The Brick,cybran,3,amphibious,FA,1280,14000,4800,7500,,2.4,34,2,350,Heavy Disintegrator Pulse Laser,125,2.5,1,312.5,26,,,,,,,,1,1
-xrl0403,Megalith,cybran,4,amphibious,FA,37500,437500,60625,110000,0.5,2,64,3,683.846,Proton Cannon,750,0.769,1,576.923,32,,76,,,,,,4.6,7.3
+xrl0403,Megalith,cybran,4,amphibious,FA,37500,437500,60625,110000,0.5,2,64,4,1260.769,Proton Cannon,750,0.769,1,576.923,32,,76,,,,,,4.6,7.3
 xrs0204,Barracuda,cybran,2,sub,FA,1100,8800,4400,1430,,6.5,45,1,112.5,Nanite Torpedo,75,0.25,6,112.5,32,,60,,,,2,3,0.7,3
 xrs0205,CI:18 Mermaid,cybran,2,naval,FA,600,6000,3000,1500,,6,,,,,,,,,32,64,60,,,,2,6,1.25,3.6
 zeb9501,Land Factory,uef,2,structure,SC1,580,4800,1200,4000,,,,,,,,,,,20,,,,,,5,5,4.2,4.4

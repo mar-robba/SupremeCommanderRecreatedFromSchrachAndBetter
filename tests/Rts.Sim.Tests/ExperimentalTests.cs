@@ -225,7 +225,9 @@ public class ExperimentalTests
         var gw = TestUtil.Spawn(sim, "uef_t3_quantum_gateway", 0, FindSite(w, "uef_t3_quantum_gateway", CommanderPos(w), 12, 50));
         StepRich(sim, new FactoryEnqueueCommand(0, [gw], Bp("uef_scu"), 1));
         int scu = -1;
-        for (int t = 0; t < 900 && scu < 0; t++)
+        // Build time from the blueprints (FAF SCU 14400 at the gateway's rate), 10 ticks a second, 50 % margin.
+        int budget = (int)(TestUtil.Db["uef_scu"].Economy.BuildTime / w.BpOf(gw.Index).Economy.BuildRate * 10 * 1.5f) + 100;
+        for (int t = 0; t < budget && scu < 0; t++)
         {
             StepRich(sim);
             var l = UnitsOf(w, 0, "uef_scu").Where(u.IsComplete).ToList();

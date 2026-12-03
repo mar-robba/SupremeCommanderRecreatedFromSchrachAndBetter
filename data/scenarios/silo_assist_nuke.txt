@@ -31,8 +31,9 @@ expect coverage SiloAssisted
 expect coverage AdjacencyMassUse
 expect coverage AdjacencyFabricatorBonus
 expect coverage ReclaimedUnitEnergy
-# 'at', not 'by': a 'by' check of a unit spawned on tick 0 holds before the spawn job has placed it (reclaimed at ~550)
-expect at 600: dead army1 tank_t1
+# 'at', not 'by': a 'by' check of a unit spawned on tick 0 holds before the spawn job has placed it (reclaimed between
+# 600 and 650: U4 gave the Striker its FAF 3810 BuildTime 300, was 280, and reclaim time follows the build time)
+expect at 650: dead army1 tank_t1
 expect coverage order:Guard:finished
 # unassisted the missile would arrive at tick 3001; assisted at about 2500 plus the engineers' walk
 expect at 2400: coverage SiloMissileBuilt == 0

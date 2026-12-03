@@ -11,34 +11,36 @@
     "Intel",
     "Tech1"
   ],
-  "MaxHealth": 40,
+  "MaxHealth": 29,
   "Radius": 0.4,
   "Economy": {
-    "BuildCostMass": 8,
+    "BuildCostMass": 12,
     "BuildCostEnergy": 80,
-    "BuildTime": 40
+    "BuildTime": 60
   },
   "Movement": {
     "Layer": "Land",
     "MaxSpeed": 4.5,
-    "Acceleration": 5,
-    "TurnRate": 180
+    "Acceleration": 4.5,
+    "TurnRate": 90
   },
   "Intel": {
-    "VisionRadius": 40,
-    "RadarRadius": 40
+    "VisionRadius": 24,
+    "RadarRadius": 44
   },
   "Weapons": [
     {
       "Name": "Machine Gun",
-      "Range": 10,
-      "Damage": 3,
-      "RateOfFire": 2,
+      "Range": 26,
+      "Damage": 4,
+      "RateOfFire": 0.5,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "TurretTurnRate": 360,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

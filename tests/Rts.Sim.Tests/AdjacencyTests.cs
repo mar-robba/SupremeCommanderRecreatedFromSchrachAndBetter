@@ -58,8 +58,10 @@ public class AdjacencyTests
         float with = Demand(true, out float fracB, out float adjB);
         Assert.Equal(0f, adjA);
         Assert.Equal(3 * 0.01563f, adjB, 4); // FA: 3 T1 pgens × EnergyActive SIZE16 (a 6×6 factory), each counted whole
-        // Tank: 280 E over 280 s of BuildTime at BuildRate 20 => 20 E/s; 3 × 1.563% less.
-        Assert.Equal(without - 20f * 3 * 0.01563f, with, 3);
+        // Tank: BuildCostEnergy over BuildTime at BuildRate 20 (FAF Striker 266 E / 300 => 17.7 E/s); 3 × 1.563% less.
+        var tank = TestUtil.Db[Bp("uef_t1_tank")];
+        float tankEnergyRate = tank.Economy.BuildCostEnergy / tank.Economy.BuildTime * 20f;
+        Assert.Equal(without - tankEnergyRate * 3 * 0.01563f, with, 3);
         Assert.Equal(fracA, fracB, 5); // same build speed, just cheaper
     }
 

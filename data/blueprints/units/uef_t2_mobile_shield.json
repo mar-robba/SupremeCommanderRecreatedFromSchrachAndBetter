@@ -10,30 +10,30 @@
     "Shield",
     "Tech2"
   ],
-  "MaxHealth": 280,
+  "MaxHealth": 150,
   "Radius": 0.7,
   "Economy": {
-    "BuildCostMass": 150,
-    "BuildCostEnergy": 1400,
-    "BuildTime": 900,
-    "MaintenanceEnergy": 45
+    "BuildCostMass": 220,
+    "BuildCostEnergy": 900,
+    "BuildTime": 660,
+    "MaintenanceEnergy": 80
   },
   "Movement": {
     "Layer": "Hover",
-    "MaxSpeed": 2.4,
-    "Acceleration": 2.0,
-    "TurnRate": 90
+    "MaxSpeed": 3.5,
+    "Acceleration": 3.5,
+    "TurnRate": 120
   },
   "Intel": {
     "VisionRadius": 20
   },
   "Shield": {
-    "Radius": 8,
+    "Radius": 8.5,
     "HeightScale": 0.75,
-    "MaxHealth": 1800,
-    "RegenRate": 18,
-    "RegenDelay": 2,
-    "RechargeTime": 20
+    "MaxHealth": 3000,
+    "RegenRate": 55,
+    "RegenDelay": 3,
+    "RechargeTime": 24
   },
   "Visual": {
     "Shape": "mobile_shield",

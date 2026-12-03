@@ -133,13 +133,15 @@ public class CybranRosterTests
     [Fact]
     public void CybranSpecificsAreInTheData()
     {
-        // Seabed walkers: amphibious; the Wagner has a torpedo, the Monkeylord's guns don't fire submerged.
+        // Seabed walkers: amphibious; the Wagner has a torpedo, the Monkeylord's guns don't fire submerged (U4: its
+        // FAF 3810 Meson Torpedo is its one underwater weapon).
         var wagner = Db["cybran_t2_amphibious_tank"];
         var ml = Db["cybran_x_monkeylord"];
         Assert.Equal(MotionLayer.Amphibious, wagner.Movement.Layer);
         Assert.Equal(MotionLayer.Amphibious, ml.Movement.Layer);
         Assert.Contains(wagner.Weapons, wp => wp.ProjectileVisual == "torpedo");
-        Assert.DoesNotContain(ml.Weapons, wp => wp.FiresSubmerged || wp.ProjectileVisual == "torpedo");
+        Assert.DoesNotContain(ml.Weapons, wp => wp.FiresSubmerged);
+        Assert.Single(ml.Weapons, wp => wp.ProjectileVisual == "torpedo");
         Assert.Equal(4, ml.Tech);
         Assert.Equal(MotionLayer.Air, Db["cybran_x_soul_ripper"].Movement.Layer);
         Assert.True(Db["cybran_x_scathis"].IsMobile);
