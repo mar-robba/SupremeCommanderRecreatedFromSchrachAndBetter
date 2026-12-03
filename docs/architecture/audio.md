@@ -64,6 +64,22 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   an underrun), frames the device pulled per second (~44,100 = no underrun), voices, stolen / rejected, limiter minimum
   gain, output peak.
 - Off (`AudioSettings.Mixer` false, or the stream fails to open): the pre-I10 path, raylib Sounds + the pumped stream.
+- `AmbientSynth` (partial): `AmbientSynth.cs` targets + the two render paths, `Ambience.cs` wind and the reclaim / build
+  hums, `Music.cs` the calm pad (Markov chain over D-minor chords; in the menus, `Menu` = true, the menu theme's own
+  D-major chords, switched at the next chord), bells and the score's reverb, `Music.Layers.cs` the adaptive layers and
+  the stingers (mixer path only; the old stream path keeps the pre-I10 pad + bells).
+- Adaptive music: `GameAudio.Music.cs` reads each new snapshot (consecutive ones; a seek or a load resets to calm): own
+  units whose health dropped (a rate per second), the mass of enemy units within 40 + 1.2 × camera distance of the
+  focus, the own commander damaged → `MusicDirector` (pure): intensity = the strongest of damaged / 4 per s, 0.6 × mass /
+  3,000, 0.8 while the commander was hit in the last 6 s; smoothed (rise τ 1 s, fall τ 6 s); `Level` calm / tension /
+  battle / heavy enters at 0.15 / 0.4 / 0.75 at once and leaves one step at a time after 8 s below 0.08 / 0.25 / 0.55.
+  Each level = gains of `MusicLayer` pad / pulse / percussion / brass (`MusicDirector.Gains`), copied into
+  `AmbientSynth.LayerTarget`; the synth ramps each gain linearly (full scale in 3 s up, 6 s down: at most 0.0019 per
+  256-frame block). Layers at 100 BPM: an eighth-note pulse on the chord root (filtered wavetable saw), kick / snare /
+  hats synthesized per hit, a low FM "brass" swelling at each chord change. `Tension` (pad brightness, bells) = the
+  intensity. Stingers `MusicStinger` (short sequences of FM bells, brass swells, a falling sub; requested from the main
+  thread through one atomic int): experimental detected (`PlayExperimentalAlert`), nuke detonation (`PlayNuke`),
+  victory (every enemy defeated) and defeat (`GameAudio.Music.EndStingers`, once per game).
 
 ## Sound identity, motion loops, unit responses and the audio tests
 

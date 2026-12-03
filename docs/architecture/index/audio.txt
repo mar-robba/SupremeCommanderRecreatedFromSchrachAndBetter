@@ -1,6 +1,7 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area audio: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
+src/Rts.Client/Audio/Ambience.cs: AmbientSynth -- (I10) The ambience layers of AmbientSynth:
 src/Rts.Client/Audio/AmbientSynth.cs: AmbientSynth -- Real-time generator for the continuous layers (pure C#, rendered in blocks into a raylib AudioStream):
 src/Rts.Client/Audio/AudioDump.cs: AudioDump -- --audio-dump DIR [--audio-only id,id] (no window, no device):
 src/Rts.Client/Audio/AudioEngine.cs: AudioEngine -- Thin raylib audio layer:
@@ -12,6 +13,7 @@ src/Rts.Client/Audio/GameAudio.Commander.cs: GameAudio -- Commander sounds:
 src/Rts.Client/Audio/GameAudio.Death.cs: GameAudio -- (9b) Plays the sounds the client-side death sequences and the ACU warp-in queue in UnitFxSounds (Rendering.DeathAnimator);
 src/Rts.Client/Audio/GameAudio.Experimental.cs: GameAudio -- Experimental-scale sounds:
 src/Rts.Client/Audio/GameAudio.Motion.cs: GameAudio -- (I9) Motion loops (MotionSounds):
+src/Rts.Client/Audio/GameAudio.Music.cs: GameAudio -- (I10) Drives the adaptive score from the snapshots:
 src/Rts.Client/Audio/GameAudio.Strategic.cs: GameAudio -- Strategic sounds:
 src/Rts.Client/Audio/GameAudio.Voice.cs: GameAudio -- (11b-1) The game events that the voice announcer speaks (VoiceAnnouncer, lines in data/audio/voice/lines.json).
 src/Rts.Client/Audio/GameAudio.cs: AudioSettings, GameAudio -- Volume settings and audio command-line options.
@@ -20,6 +22,9 @@ src/Rts.Client/Audio/Mixer.Classes.cs: MixBus{Sfx Ui Music Ambience Voice}, MixP
 src/Rts.Client/Audio/Mixer.Dsp.cs: Mixer -- (I10) The mixer's shared DSP:
 src/Rts.Client/Audio/Mixer.cs: IMixSource, Mixer -- (I10) A continuous source rendered every block (music, ambience, motion loops, construction hums).
 src/Rts.Client/Audio/MotionSounds.cs: LoopKind{None Aircraft Footsteps Hover Wake}, MotionSounds -- (I9) Motion loop of a unit:
+src/Rts.Client/Audio/Music.Layers.cs: AmbientSynth -- (I10) The adaptive layers of the score over the pad (MusicLayer):
+src/Rts.Client/Audio/Music.cs: AmbientSynth -- (I10) The generative score of AmbientSynth:
+src/Rts.Client/Audio/MusicDirector.cs: MusicLayer{Pad Pulse Percussion Brass}, MusicStinger{None Experimental Nuke Victory Defeat}, MusicDirector -- (I10) The layers of the adaptive score (index into MusicDirector.LayerTargets and AmbientSynth.LayerTarget):
 src/Rts.Client/Audio/SoundBank.Acks.cs: SoundBank -- (I9) Unit acknowledgement chirps (style × AckClass, UnitAcks) and the multiplayer interface sounds (chat line, player joined, player left).
 src/Rts.Client/Audio/SoundBank.Alerts.cs: SoundBank -- (7b) Notification sounds:
 src/Rts.Client/Audio/SoundBank.Commander.cs: SoundBank -- Commander sound recipes:

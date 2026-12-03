@@ -112,6 +112,7 @@ public sealed class AudioSystem : IDisposable
         Ambient.BuildGain = 0;
         Ambient.Loops?.Silence(); // (I9) no engine loops in the menus
         Ambient.Tension += (0f - Ambient.Tension) * k;
+        Ambient.Menu = true; // (I10) the menu theme
         Ambient.MusicGain = Settings.MusicOn ? Settings.Music * MusicFade : 0f;
         Engine.PumpStream(Ambient);
     }

@@ -32,6 +32,7 @@ public sealed partial class GameAudio
         _lastExperimentalAlert = now;
         PlayUi(SoundId.ExperimentalAlert);
         Say(VoiceIds.ExperimentalDetected); // (11b-1)
+        _ambient.Stinger(MusicStinger.Experimental); // (I10)
     }
 
     /// <summary>Overrides the regular mapping for super-heavy shots/impacts and huge explosions; null = not handled.</summary>
