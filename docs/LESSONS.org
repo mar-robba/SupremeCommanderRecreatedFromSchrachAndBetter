@@ -904,6 +904,14 @@ e ogni scopo.
 - Errore: (I1) la colonna della sandbox riserva ~SandboxMinH~ anche quando la sandbox non c'è, quindi a scala 1,5 su 1280×720 la striscia dei giocatori restava senza spazio e disegnava una cornice vuota sotto l'intestazione. ~UiLayout~ riceve le dimensioni, non quali pannelli sono attivi.
 - Soluzione: la striscia si nasconde quando non ci stanno l'intestazione e una riga (~101a07c~); la riserva inutile resta aperta. Il pannello Impostazioni "Pannelli mostrati" era invece una riga troppo basso per sei interruttori, trovato solo guardando lo screenshot (~0ba8a0c~). Lezione: ogni pannello nuovo va guardato alla scala più grande e alla risoluzione più piccola; ~UiLayoutTests~ controlla le sovrapposizioni, non che un pannello mostri almeno una riga.
 
+** Uno strumento di confronto che conta male le armi
+- Errore: (U4) ~tools/balance/extract.py~ di U2 ignorava il campo FAF ~WeaponNumber~: due armi uguali contavano una volta sola. La deriva del DPS misurata da U2 e da U3 era in parte dello strumento, non dei dati, e nessuno lo ha visto per due moduli.
+- Soluzione: ~extract.py~ conta le copie (~copies()~); 16 righe di unità mobili si sono spostate. Lezione: uno strumento che dà i numeri di riferimento va provato a mano su due o tre unità note (una con armi doppie, una con salve) prima che i moduli si basino sulle sue mediane.
+
+** Una chiave di copertura che dipende dai numeri delle unità
+- Errore: (U4) secondo caso di "Una chiave di copertura appesa a un evento raro" (U3, 2026-11-30): con le unità ai numeri FAF ~event:FighterPass~ non è più comparso nella matrice standard e il controllo di copertura è diventato rosso, senza che il passaggio dei caccia fosse rotto (la causa più probabile: gli intercettori FAF, più forti, uccidono il bersaglio prima di sorpassarlo).
+- Soluzione: la chiave è passata a ~scenario-only.txt~, perché lo scenario ~bomber_run~ la aspetta (~5ec90b2~). Lezione: un modulo che cambia i numeri delle unità sposta i conteggi della matrice; prima di partire va guardato quante volte scatta ogni chiave richiesta (~--coverage~), e quelle con pochi casi vanno messe in uno scenario subito.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
