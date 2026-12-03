@@ -11,7 +11,7 @@ namespace Rts.Client.Audio;
 /// Parameters are plain fields set by the main thread before each <see cref="Render"/>; they are smoothed per
 /// sample so changes never click.
 /// </summary>
-public sealed class AmbientSynth
+public sealed class AmbientSynth : IMixSource
 {
     public const int SampleRate = Synth.SampleRate;
     private const float Dt = 1f / SampleRate;
@@ -63,6 +63,37 @@ public sealed class AmbientSynth
             if (!float.IsFinite(l) || !float.IsFinite(r)) { l = r = 0; ResetFilters(); }
             stereo[2 * k] = SoftClip(l);
             stereo[2 * k + 1] = SoftClip(r);
+            _time += Dt;
+        }
+    }
+
+    /// <summary>(I10) Mixer path (<see cref="IMixSource"/>, audio thread): the same layers without the soft clip, each into
+    /// its bus: music → Music, wind → Ambience, construction hums and motion loops → Sfx (the master limiter follows).</summary>
+    public void Render(float[][] buses, int frames)
+    {
+        float sm = 1f - MathF.Exp(-Dt / 0.06f);
+        var loops = Loops?.Render(frames);
+        float[] mus = buses[(int)MixBus.Music], amb = buses[(int)MixBus.Ambience], sfx = buses[(int)MixBus.Sfx];
+        for (int k = 0; k < frames; k++)
+        {
+            _wind += sm * (WindGain - _wind);
+            _music += sm * (MusicGain - _music);
+            _recl += sm * (ReclaimGain - _recl);
+            _reclPan += sm * (ReclaimPan - _reclPan);
+            _build += sm * (BuildGain - _build);
+            _buildPan += sm * (BuildPan - _buildPan);
+            _tension += sm * 0.02f * (Tension - _tension);
+
+            float wl = 0, wr = 0, ml = 0, mr = 0, sl = 0, sr = 0;
+            if (_wind > 1e-4f) Wind(ref wl, ref wr, _wind);
+            if (_music > 1e-4f) Music(ref ml, ref mr, _music);
+            if (_recl > 1e-4f) ReclaimHum(ref sl, ref sr, _recl, _reclPan);
+            if (_build > 1e-4f) BuildHum(ref sl, ref sr, _build, _buildPan);
+            if (loops != null) { sl += loops[2 * k]; sr += loops[2 * k + 1]; }
+            if (!float.IsFinite(wl + wr + ml + mr + sl + sr)) { wl = wr = ml = mr = sl = sr = 0; ResetFilters(); }
+            amb[2 * k] += wl; amb[2 * k + 1] += wr;
+            mus[2 * k] += ml; mus[2 * k + 1] += mr;
+            sfx[2 * k] += sl; sfx[2 * k + 1] += sr;
             _time += Dt;
         }
     }

@@ -24,6 +24,11 @@ public sealed class AudioSettings
     /// <summary>(11b-1) Voice announcer on/off and its volume (VoiceAnnouncer; saved in AppSettings).</summary>
     public bool VoiceOn = true;
     public float Voice = 0.9f;
+    /// <summary>(I10) Interface sounds volume (the UI bus; saved in AppSettings, default 1 = as before).</summary>
+    public float Ui = 1f;
+    /// <summary>(I10) The mixer (buses, distance filter, reverb, ducking, limiter); off = the pre-I10 path (raylib sounds,
+    /// a main-thread stream). Read once when the device opens (saved in AppSettings, applies at the next start).</summary>
+    public bool Mixer = true;
     /// <summary>(I9) Unit responses: selection / order chirps (UnitAcks; saved in AppSettings, default on).</summary>
     public bool UnitResponses = true;
 
@@ -76,6 +81,8 @@ public sealed partial class GameAudio : IDisposable
     {
         public SoundId Id;
         public float Vol, Pan, Pitch;
+        /// <summary>(I10) Farness 0..1 (distance over the audible radius, raised by zoom-out): the mixer's low-pass and reverb send.</summary>
+        public float Far;
     }
 
     private readonly List<Req> _reqs = new();
@@ -361,7 +368,9 @@ public sealed partial class GameAudio : IDisposable
         return SoundRecipes.TargetOf(p.Y, t.GetHeight(p.X, p.Z), t.WaterLevel);
     }
 
-    private bool Spatial(Vector3 pos, float range, out float gain, out float pan)
+    private bool Spatial(Vector3 pos, float range, out float gain, out float pan) => Spatial(pos, range, out gain, out pan, out _);
+
+    private bool Spatial(Vector3 pos, float range, out float gain, out float pan, out float far)
     {
         var cam = _ctx.Camera;
         float camDist = cam.Distance;
@@ -371,8 +380,9 @@ public sealed partial class GameAudio : IDisposable
         float near = radius * 0.3f;
         float g = dist <= near ? 1f : MathF.Max(0f, 1f - (dist - near) / (radius - near));
         g *= g;
-        float zoom = 1f - 0.7f * SmoothStep(70f, 450f, camDist);
-        gain = g * zoom;
+        float zoomOut = SmoothStep(70f, 450f, camDist);
+        gain = g * (1f - 0.7f * zoomOut);
+        far = MixClasses.Far(dist / MathF.Max(1f, radius), zoomOut); // (I10)
 
         var fwd = cam.Camera.Target - cam.Camera.Position;
         var right = new Vector2(-fwd.Z, fwd.X);
@@ -388,11 +398,11 @@ public sealed partial class GameAudio : IDisposable
     private bool At(SoundId id, Vector3 pos, float vol, float pitch = 1f, float minGain = 0f)
     {
         var info = SoundBank.Info(id);
-        Spatial(pos, info.Range, out float g, out float pan);
+        Spatial(pos, info.Range, out float g, out float pan, out float far);
         g = MathF.Max(g, minGain);
         if (g <= 0.008f) return false;
         float p = pitch * (0.94f + 0.12f * (float)_rand.NextDouble()) * (1f - 0.05f * (1f - g));
-        _reqs.Add(new Req { Id = id, Vol = vol * g, Pan = pan, Pitch = p });
+        _reqs.Add(new Req { Id = id, Vol = vol * g, Pan = pan, Pitch = p, Far = far });
         return true;
     }
 
@@ -415,8 +425,8 @@ public sealed partial class GameAudio : IDisposable
             var info = SoundBank.Info(r.Id);
             if (_reqPlayed[id] >= (info.Ui ? 1 : 2) || played >= 12) continue;
             float boost = _reqPlayed[id] == 0 ? MathF.Min(1.5f, 1f + 0.1f * (_reqTotal[id] - 1)) : 1f;
-            float vol = r.Vol * boost * info.Gain * (info.Ui ? 1f : Settings.Sfx);
-            if (_engine.Play(r.Id, vol, r.Pan, r.Pitch)) { _reqPlayed[id]++; played++; PlayedCount++; }
+            float vol = r.Vol * boost * info.Gain * (info.Ui ? (_engine.Mixer != null ? 1f : Settings.Ui) : Settings.Sfx); // (I10) UI bus
+            if (_engine.Play(r.Id, vol, r.Pan, r.Pitch, far: r.Far)) { _reqPlayed[id]++; played++; PlayedCount++; }
         }
         _reqs.Clear();
     }

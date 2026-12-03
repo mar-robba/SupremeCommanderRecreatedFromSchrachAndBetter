@@ -41,7 +41,12 @@ public sealed class AudioSystem : IDisposable
             _synthMs = sw.Elapsed.TotalMilliseconds;
             return all;
         });
-        Engine.OpenStream();
+        Engine.OpenStream(mixer: settings.Mixer);
+        if (Engine.Mixer != null) // (I10) the continuous layers and the voice lines go through the mixer too
+        {
+            Engine.Mixer.Sources[0] = Ambient;
+            Voice.Mixer = Engine.Mixer;
+        }
     }
 
     /// <summary>Once per frame (game or menu): uploads the sound bank when ready, applies the master volume.</summary>
@@ -60,12 +65,17 @@ public sealed class AudioSystem : IDisposable
             _bank = null;
         }
         Engine.SetMasterVolume(Settings.Muted ? 0f : Settings.Master);
+        if (Engine.Mixer is { } mix) // (I10) bus volumes: UI and voice live here; SFX, music, ambience stay in their sources
+        {
+            mix.BusVolume[(int)MixBus.Ui] = Settings.Ui;
+            mix.BusVolume[(int)MixBus.Voice] = Settings.Voice;
+        }
         Voice.Update(Raylib_cs.Raylib.GetTime());
         MusicFade = MathF.Min(1f, MusicFade + dt / 2.5f);
     }
 
     /// <summary>Plays a non-positional (interface) sound now.</summary>
-    public void PlayUi(SoundId id) => Engine.Play(id, SoundBank.Info(id).Gain);
+    public void PlayUi(SoundId id) => Engine.Play(id, SoundBank.Info(id).Gain * (Engine.Mixer != null ? 1f : Settings.Ui));
 
     /// <summary>Menu frame: UI clicks and music only (no wind, no construction hums).</summary>
     public void MenuUpdate(float dt)
