@@ -48,7 +48,7 @@ src/Rts.Client/Rendering/OrderOverlay.cs: OrderOverlay -- (I3) The order queue o
 src/Rts.Client/Rendering/ParticleInstances.cs: ParticleInstance, ParticleInstances -- One particle quad for ParticleInstances:
 src/Rts.Client/Rendering/Particles.cs: PShape, PMode{Billboard Flat Streak}, PBlend{Additive Alpha Decal}, Particle, ParticleSystem -- Particle shapes understood by the particle fragment shader.
 src/Rts.Client/Rendering/PerfLog.cs: PerfLog -- --perf-log:
-src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Frame-time statistics shown under the HUD top bar (frame time incl.
+src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Developer numbers under the HUD top bar, right-aligned (F8 toggles it, hidden by default since I1):
 src/Rts.Client/Rendering/PostFx.cs: PostFx -- (V1) HDR frame pipeline.
 src/Rts.Client/Rendering/PostFxMath.cs: PostFxMath -- (V1) Pure maths of the frame pipeline (no GL, tested headless):
 src/Rts.Client/Rendering/PropRenderer.Biome.cs: NatureLook, PropRenderer -- (8b-3) Per-biome look of the map props:

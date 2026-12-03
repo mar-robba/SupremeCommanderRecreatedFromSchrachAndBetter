@@ -30,8 +30,10 @@ src/Rts.Client/UI/AiIntentOverlay.Layout.cs: AiIntentLayout, AiIntentLines -- (A
 src/Rts.Client/UI/AiIntentOverlay.cs: AiIntentOverlay -- (A8) The AI intent overlay (F11, --ai-intent):
 src/Rts.Client/UI/AlertLog.cs: AlertKind{UnderAttack CommanderUnderAttack AllyUnderAttack StructureLost ConstructionDone UpgradeDone UnitCapReached Ping}, AlertEntry, AlertLog -- (7b) Kinds of game notifications (client side).
 src/Rts.Client/UI/AlertMonitor.cs: AlertMonitor -- (7b) Notification pass:
+src/Rts.Client/UI/Avatars.cs: AvatarKind{Commander IdleEngineers IdleFactories}, AvatarSlot, Avatars -- (I1) What one square of the avatar column shows.
 src/Rts.Client/UI/BuildMenu.cs: BuildMenu -- Engineer / commander construction menu:
 src/Rts.Client/UI/CargoPanel.cs: CargoPanel, TransportGlyphs -- Cargo / fuel rows of the unit panel:
+src/Rts.Client/UI/ControlGroupBar.cs: GroupChip, ControlGroupBar -- (I1) One chip of the control-group bar:
 src/Rts.Client/UI/CursorHint.cs: CursorHint -- Cursor hint for context orders (SelectionController.HoverAction):
 src/Rts.Client/UI/Cursors.cs: CursorKind{Os Move Attack AttackMove Patrol Guard Assist Reclaim Repair Capture Load Unload Teleport Launch Ferry Invalid}, CursorInput, Cursors -- What the cursor shows (I3).
 src/Rts.Client/UI/DiplomacyPanel.cs: DiplomacyRow, DiplomacyRules, DiplomacyPanel -- One player row of the diplomacy panel (testable, no raylib).
@@ -42,7 +44,6 @@ src/Rts.Client/UI/FactoryPanel.cs: FactoryPanel -- Factory panel:
 src/Rts.Client/UI/HealthBars.cs: HealthBars -- (I3) Unit health bars as in SupCom:
 src/Rts.Client/UI/HelpOverlay.cs: HelpOverlay -- F1 help overlay (also the "?" button of the top bar):
 src/Rts.Client/UI/Hud.cs: Hud -- SupCom-like HUD:
-src/Rts.Client/UI/IdleButtons.cs: IdleButtons -- SupCom idle buttons above the minimap:
 src/Rts.Client/UI/Minimap.Options.cs: Minimap -- (9b-2) Minimap options:
 src/Rts.Client/UI/Minimap.cs: Minimap -- Corner minimap:
 src/Rts.Client/UI/MinimapView.cs: MinimapView -- (9b-2) Minimap size and zoom maths (pure, no GL;
@@ -53,16 +54,20 @@ src/Rts.Client/UI/PingMarkers.cs: PingMarkers -- (7b) Draws the snapshot's map p
 src/Rts.Client/UI/RectBatch.cs: RectBatch -- (I3) Axis-aligned screen rectangles of one 2D overlay pass, gathered in a managed QuadBatch and drawn with one DrawMesh (raylib's default shader, white texel × vertex...
 src/Rts.Client/UI/ResourceBar.cs: ResourceBar -- Top resource bar (SupCom-style):
 src/Rts.Client/UI/SelectionBrackets.cs: SelectionBrackets -- (I3) Selection marks as in SupCom:
+src/Rts.Client/UI/StallPanel.cs: StallRow, StallPanel -- (I1) One demand row of the stall panel:
 src/Rts.Client/UI/StrategicHud.cs: StrategicHud -- Strategic HUD:
 src/Rts.Client/UI/TeamPalette.cs: DotMark{Circle Square Diamond Triangle}, TeamPalette -- (I5) Shape of a unit dot on the minimap with the colour-blind palette:
 src/Rts.Client/UI/TechDemo.cs: TechDemo -- --tech-demo:
 src/Rts.Client/UI/TeleportButton.cs: TeleportButton -- Glyph and tooltip of the Teleport order button (OrdersPanel, state from TeleportInput.State):
 src/Rts.Client/UI/TeleportHud.cs: TeleportHud -- Personal Teleporter overlay (TeleportInput):
+src/Rts.Client/UI/TopBar.cs: TopBar -- (I1) The HUD top bar (SupCom 1):
+src/Rts.Client/UI/TopBarGallery.cs: TopBarGallery -- (I1) The I1 frames in a UiGallery tile:
+src/Rts.Client/UI/TopBarPlayers.cs: PlayerRow, TopBarPlayers -- (I1) One row of the players strip.
 src/Rts.Client/UI/Ui.Frame.cs: Ui -- (I5) The one procedural frame set of the interface:
 src/Rts.Client/UI/Ui.cs: TipLine, ButtonState, Ui -- One line of a tooltip.
 src/Rts.Client/UI/UiFont.cs: UiFont -- (I5) Pure rules of the interface font (no raylib, unit-tested):
 src/Rts.Client/UI/UiGallery.cs: UiGallery -- (I5) --ui-gallery FILE.png:
-src/Rts.Client/UI/UiLayout.cs: HudLayout{SupComBottom CompactFaf MinimapRight}, HudHide{None Minimap Info Idle}, HudLayoutInput, HudRects, UiLayout -- (I5) HUD arrangement (settings "HUD layout", --hud layout=).
+src/Rts.Client/UI/UiLayout.cs: HudLayout{SupComBottom CompactFaf MinimapRight}, HudHide{None Minimap Info Idle Commander Groups Players All}, HudLayoutInput, HudRects, UiLayout -- (I5) HUD arrangement (settings "HUD layout", --hud layout=).
 src/Rts.Client/UI/UiSkin.cs: FrameStyle{Bracket Angular}, UiSkin -- (I5) Shape family of the procedural panel frame (Ui.Panel).
 src/Rts.Client/UI/UiStartup.cs: UiStartup -- Command-line helpers for automated UI screenshots:
 src/Rts.Client/UI/UnitCapCounter.cs: UnitCapCounter -- (6b) Top-bar unit counter "units 123/500" of the local army (game option GameOptions.UnitCap), right of the resource bar:
