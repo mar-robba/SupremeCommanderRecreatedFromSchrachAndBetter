@@ -163,7 +163,7 @@ The owner sees: bombing runs, explosions that light the battlefield, cursors and
 | M5 Smart targeting, veterancy, ACU | M | S | Target presets, no overkill by slow weapons, mass-based shared veterancy, auto-Overcharge | M4, U1 |
 | A6 Replay corpus, contact sheet | M | S | When the reference hash moves, a corpus says which behaviours changed; a cheap image check catches black scenes and missing models | A2 |
 | V6 Build and beam visuals ✅ 2026-12-03 (1eace09) | M | C | Build beams and nanite sprays, reclaim and capture visuals, beam weapons drawn muzzle to target | V1, V5 |
-| I1 Top bar and avatars | M | C | Game clock, players and score strip, control-group bar, commander and idle avatars, the stall panel | I5, M2 |
+| I1 Top bar and avatars ✅ 2026-12-03 (32c4af0) | M | C | Game clock, players and score strip, control-group bar, commander and idle avatars, the stall panel | I5, M2 |
 | I10 Mixer and adaptive music | M | C | Distant battles sound distant, the announcer is always heard, layered music that follows the battle, ambience per biome | I9 |
 
 Pairs: U4 ∥ V6, E5 ∥ I1, M5 ∥ I10, U5 ∥ A6. Never together: U4 and U5 on the same blueprint files; E5 with any

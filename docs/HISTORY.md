@@ -3481,7 +3481,7 @@ The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its sec
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module
 (`.claude/prompts/17-<module>.md`). Pairs: **U4 ∥ V6**, then E5 ∥ I1, M5 ∥ I10, U5 ∥ A6 (never U4 with U5, nor E5
 with another change of `MovementSystem`). From pair 2 on, the agent of the next pair that matches a finished one
-starts at once (I1 after V6, E5 after U4). Orchestrator sessions 4595f18d, 9efcf2d1, bf3973e8.
+starts at once (I1 after V6, E5 after U4). Orchestrator sessions 4595f18d, 9efcf2d1, bf3973e8, 2b2e75a7.
 
 ### (V6) Build, reclaim, capture and beam weapon visuals — report (merged 2026-12-03, 1eace09)
 Three agent runs (agent 1 CHECKPOINT at about 171k, agent 2 at about 160k, agent 3 finished at about 150k), 778 lines
@@ -3520,6 +3520,54 @@ V13 shot tools (LESSONS 2026-12-02 "Una scena di scenario ferma la simulazione")
 
 **Handoff review.** The notes were accurate. The build scene had no reclaim or capture orders (`v6_reclaim.txt`
 added). A scenario whose only expectation is `expect invariants` ends 10 ticks after its last event.
+
+### (I1) Top bar, status and avatars — report (merged 2026-12-03, 32c4af0)
+Three agent runs (agent 1 CHECKPOINT at about 165k, agent 2 at about 152k, both Opus 5.5; agent 3, the finishing
+agent, on Sonnet 5.5 finished at about 91k), 1158 lines added, client only, beside U4. Sessions bf3973e8, 2b2e75a7.
+Cost 7.5 $ (6.5 $ / 1000 lines). Report copy `.claude/prompts/17-I1-report.md`; screenshots `screenshots/i1/`.
+
+**Works.** Top bar (`UI/TopBar.cs`): game clock (m:ss, h:mm:ss past an hour), speed and a PAUSED badge; fps / tick /
+sim ms / units moved to the F8 perf overlay (hidden by default, never over the help overlay or the diplomacy header:
+both I5 leftovers closed). Players and score strip, top right (`UI/TopBarPlayers.cs`): colour, team tag when a team is
+shared, name, units, score, defeated mark; my team first, then by team, living before defeated, then by score;
+collapsible (collapsed by default in the sandbox); enemy unit counts hidden unless observer or replay (the snapshot
+does not filter `ArmyView` counts, the strip does); hidden when not even its header and one row fit (UI scale 1.5 at
+720p). Control-group chips (`UI/ControlGroupBar.cs`): number, count, glyph of the main type; click = select, double =
+centre. Avatars (`UI/Avatars.cs`, replaces `IdleButtons.cs`): commander with a health ring and a red flash while its
+health drops (click = select, Shift = add, double = centre), idle engineers and factories with counts and cycling.
+Stall panel (`UI/StallPanel.cs`): hover the mass or energy bar to show it, click to pin; demand per `EconCategory` and
+the top 5 consumers from `ArmyView.EconBreakdown`, click one = select it (the old resource-bar tooltip is gone).
+Objectives line (`TopBar.ObjectiveLine`, `GameContext.Objective`) under the pause panel and at the bottom of F4.
+`UiLayout` slots `Avatars` (was `Idle`), `Groups`, `Players`; the bottom-left minimap stays under the avatar column.
+Settings "Shown panels": six toggles (`HudHide` Commander / Groups / Players / All added).
+
+**Try it.** `--demo --ui-groups 1=army,2=engineer --ui-stall energy --select commander`; `--demo --players 4 --teams
+1,1,2,2`; `--hud layout=compact,scale=1.5`; `--hud hide=commander+groups+players+idle`; `--ui-gallery F.png`; F8.
+
+**Tests.** `TopBarTests` (clock, speed, chips, main type, avatars, players rows, stall rows, objective),
+`UiLayoutTests` cases × players strip heights {0, 60, 400}, `AppSettingsTests` expects `HudHide.All`. Sim 892, client
+729, net 51. Reference 3EB79CB389A1F22D and bench 2705716EAA7586E5 unchanged.
+
+**Shared-file edits.** One line in `GameSession.cs`, one field in `GameContext.cs`, `ClientOptions(.Parse).cs`
+(`UiGroups`, `UiStall`), `Hud.cs` top-bar part only, `SelectionController.SetGroup` / `RecallGroup`, a CLAUDE.md
+"Play" line. Docs: input-ui.md "Top bar, avatars and control groups" and the I5 slot text.
+
+**Numbers (Release, `--demo`, 1920×1080, CPU ms, two runs back to back).** HUD stages 0.40 / 0.47 before → 0.21 /
+0.20 after with no group set (`hud:topbar` 0.31 / 0.37 → 0.07 / 0.07: the dev numbers left the bar); with
+`--ui-groups ... --ui-stall energy` about 0.28-0.35. GPU `hud:topbar` 0.03 unchanged, `hud:idle` 0.02 new.
+
+**Follow-ups.** No replay screenshot of the players strip (the `BuildRows` tests cover `seeAll`; a 4-player team view
+was judged). `--ui-gallery` tiles show chips and avatars, not the players strip.
+
+**Design errors found.** (1) `Hud.HudInput` builds its input from global settings and two client statics
+(`TopBarPlayers.Reserve`, `PerfOverlay.ShownHeight`) because `SandboxPanel` calls it on its own: one frame of lag at
+most; a per-frame HUD state object would be cleaner (open, for I2). (2) The sandbox column reserves `SandboxMinH` even
+with no sandbox, which shortens the players strip at large UI scales: `UiLayout` does not know whether the sandbox is
+on (open; mitigated by hiding the strip when no row fits).
+
+**Handoff review.** The notes were accurate; the one gap was the Settings Gameplay panel one row too short for six
+toggles (not in the note, found from the screenshot). Agent 1 filled 165k mostly with reading and screenshots;
+agent 3 on Sonnet 5.5 closed step 8 in 39 tool calls.
 
 ## Engine area docs: history moved out by (E14)
 

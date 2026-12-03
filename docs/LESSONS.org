@@ -896,6 +896,14 @@ e ogni scopo.
 - Errore: (onda 17, U4) il prompt divideva il lavoro per gruppi di unità e prevedeva pochi test rossi per gruppo; ogni gruppo ne ha rotti altri (navi: accelerazioni FAF incompatibili con la nostra guida navale; sottomarini strategici: tolleranza di tiro FAF di 2° su un'arma fissa; Novax: visione misurata in 3D). Quattro agenti si sono fermati a ~157-160k e il modulo non era ancora finito (15,2 $ a fine giornata).
 - Soluzione: ogni agente ha corretto i test che leggono i numeri solo dove il comportamento nominato restava vero, e i numeri FAF che la nostra simulazione non regge restano eccezioni con il loro motivo (~fc5d6f7~, ~201074a~). Lezione: per un modulo che cambia i numeri di molte unità, la suite della simulazione va fatta girare dopo ogni gruppo, non alla fine, e il prompt deve prevedere un agente in più per i test che i numeri spostano.
 
+** Lo stato dell'interfaccia passa per variabili statiche
+- Errore: (I1) ~Hud.HudInput~ costruisce l'ingresso del layout da impostazioni globali e da due statici del client (~TopBarPlayers.Reserve~, ~PerfOverlay.ShownHeight~), perché anche ~SandboxPanel~ lo chiama per conto suo e non ha accesso allo stato del frame. Il risultato è al più un frame di ritardo nel layout, e ogni nuovo pannello che sposta gli altri aggiunge un altro statico.
+- Soluzione: lasciato così e documentato (~32c4af0~); aperto per I2: un oggetto di stato del HUD costruito una volta per frame e passato a chi disegna. Lezione: quando due chiamanti indipendenti hanno bisogno dello stesso calcolo di layout, lo stato va costruito una volta e passato, non letto da variabili statiche che uno dei due aggiorna.
+
+** Un layout che non sa quali pannelli ci sono
+- Errore: (I1) la colonna della sandbox riserva ~SandboxMinH~ anche quando la sandbox non c'è, quindi a scala 1,5 su 1280×720 la striscia dei giocatori restava senza spazio e disegnava una cornice vuota sotto l'intestazione. ~UiLayout~ riceve le dimensioni, non quali pannelli sono attivi.
+- Soluzione: la striscia si nasconde quando non ci stanno l'intestazione e una riga (~101a07c~); la riserva inutile resta aperta. Il pannello Impostazioni "Pannelli mostrati" era invece una riga troppo basso per sei interruttori, trovato solo guardando lo screenshot (~0ba8a0c~). Lezione: ogni pannello nuovo va guardato alla scala più grande e alla risoluzione più piccola; ~UiLayoutTests~ controlla le sovrapposizioni, non che un pannello mostri almeno una riga.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
