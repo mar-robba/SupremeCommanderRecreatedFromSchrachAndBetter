@@ -31,6 +31,7 @@ public sealed class Hud : IDisposable
     private readonly DiplomacyPanel _diplo; // (6b) F4
     private readonly Avatars _idle; // (I1) commander + idle avatars
     private readonly ControlGroupBar _groups; // (I1)
+    private readonly TopBarPlayers _players; // (I1)
     private readonly TopBar _topBar; // (I1) resources, clock, players toggle, Diplomacy, help
     private UiStartup? _startup;
     private TechDemo? _techDemo;
@@ -58,6 +59,7 @@ public sealed class Hud : IDisposable
         _idle = new Avatars(ctx, sel);
         _topBar = new TopBar(ctx, _help, _diplo);
         _groups = new ControlGroupBar(ctx, sel);
+        _players = new TopBarPlayers(ctx);
     }
 
     /// <summary>The F1 help overlay is open (Esc closes it instead of opening the pause menu).</summary>
@@ -92,7 +94,7 @@ public sealed class Hud : IDisposable
         // The outermost pixels belong to camera edge-scrolling, even over the top bar.
         if (m.X <= 3 || m.Y <= 3 || m.X >= Ui.Sw - 4 || m.Y >= Ui.Sh - 4) return false;
         bool Hit(Rectangle r) => r.Width > 0 && Raylib.CheckCollisionPointRec(m, r);
-        if (Hit(_top) || Hit(_mini) || _idle.Hit(m) || _diplo.Hit(m) || _groups.Hit(m)) return true;
+        if (Hit(_top) || Hit(_mini) || _idle.Hit(m) || _diplo.Hit(m) || _groups.Hit(m) || _players.Hit(m)) return true;
         if (_showSelectionPanels && (Hit(_infoR) || (!_ctx.ReadOnly && Hit(_ordersR)))) return true;
         if (!_ctx.ReadOnly && _enh.Hit(m)) return true;
         return _buildKind != BuildKind.None && Hit(_buildR);
@@ -120,6 +122,7 @@ public sealed class Hud : IDisposable
             if (snap.TryGetUnit(h.Index, h.Generation, out _)) { _showSelectionPanels = true; break; }
         bool act = _showSelectionPanels && !_ctx.ReadOnly; // replays: info only, no orders / build / factory panels
 
+        _players.Measure(snap, !_diplo.Open); // (I1) before the layout: the strip's height
         // (I5) Every rectangle from the one pure layout (settings "HUD layout", centre band, hidden panels).
         _rects = UiLayout.Compute(HudInput(_showSelectionPanels, act ? _orders.Refresh(snap) : OrdersPanel.Width, EnhancementPanel.Height));
         (_top, _mini, _infoR, _ordersR) = (_rects.Top, _rects.Minimap, _rects.Info, _rects.Orders);
@@ -135,6 +138,7 @@ public sealed class Hud : IDisposable
         _enh.Layout(snap, act, _rects.Enh, _rects.EnhX); // enhancement strip above the build panel
         _idle.Layout(snap, _rects.Avatars, (HudHide)Menus.AppSettings.Current.HudHide);
         _groups.Layout(snap, _rects.Groups);
+        _players.Layout(_rects.Players);
     }
 
     /// <summary>(I5) The layout input of this frame (screen, scale, the player's HUD settings).</summary>
@@ -142,7 +146,7 @@ public sealed class Hud : IDisposable
     {
         var st = Menus.AppSettings.Current;
         return new HudLayoutInput(Ui.Sw, Ui.Sh, Ui.S, (HudLayout)st.HudLayout, st.HudCentreBand, (HudHide)st.HudHide,
-            st.MinimapSize, selection, ordersWidth, enhHeight);
+            st.MinimapSize, selection, ordersWidth, enhHeight, TopBarPlayers.Reserve, Rendering.PerfOverlay.ShownHeight);
     }
 
     /// <summary>(V1) 3D overlays (placement ghost, queued build ghosts of the selection): drawn in the scene pass,
@@ -181,6 +185,7 @@ public sealed class Hud : IDisposable
         FrameProfiler.Sub("hud:minimap");
         _idle.Draw(snap);
         _groups.Draw(snap);
+        _players.Draw();
         FrameProfiler.Sub("hud:idle");
         if (_showSelectionPanels)
         {
@@ -252,7 +257,7 @@ public sealed class Hud : IDisposable
     private bool MouseOverPanels()
     {
         var m = Ui.Mouse;
-        return Raylib.CheckCollisionPointRec(m, _mini) || Raylib.CheckCollisionPointRec(m, _top) || _idle.Hit(m) || _groups.Hit(m)
+        return Raylib.CheckCollisionPointRec(m, _mini) || Raylib.CheckCollisionPointRec(m, _top) || _idle.Hit(m) || _groups.Hit(m) || _players.Hit(m)
             || (_showSelectionPanels && (Raylib.CheckCollisionPointRec(m, _infoR) || Raylib.CheckCollisionPointRec(m, _ordersR)))
             || (_buildKind != BuildKind.None && Raylib.CheckCollisionPointRec(m, _buildR)) || _enh.Hit(m);
     }

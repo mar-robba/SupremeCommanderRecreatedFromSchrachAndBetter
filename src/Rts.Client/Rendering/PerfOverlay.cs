@@ -21,6 +21,9 @@ public sealed class PerfOverlay
     public bool Visible;
 
     /// <summary>(I1) Height the two lines take under the top bar when visible (the players strip starts below).</summary>
+    /// <summary>(I1) Height the overlay took under the top bar last frame (0 = hidden); <see cref="UI.Hud.HudInput"/> reads it.</summary>
+    public static float ShownHeight { get; private set; }
+
     public static float LinesHeight => 2 * (UI.Ui.F(11) + UI.Ui.P(6)) + UI.Ui.P(4);
 
     public void BeginFrame()
@@ -51,7 +54,8 @@ public sealed class PerfOverlay
     {
         MarkCpu();
         if (_measured > 0) { _sumDraws += units.DrawCalls; _sumDrawn += units.DrawnUnits; _drawFrames++; } // (V5) --perf-log summary
-        if (!Visible || covered || _n == 0) return;
+        ShownHeight = !Visible || covered || _n == 0 ? 0 : LinesHeight; // (I1) the players strip goes below it
+        if (ShownHeight <= 0) return;
         float avg = 0, max = 0, cpu = 0;
         for (int k = 0; k < _n; k++) { avg += _frame[k]; max = MathF.Max(max, _frame[k]); cpu += _cpu[k]; }
         avg /= _n;

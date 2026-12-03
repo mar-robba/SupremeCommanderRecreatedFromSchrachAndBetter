@@ -230,13 +230,6 @@ public static class UiLayout
             float gx = avatarN > 0 ? avX + av + gap : avX, gw = MathF.Min(10 * P(s, ChipW) + 9 * P(s, 3), colL - gap - gx);
             if (gw >= P(s, ChipW)) r.Groups = new Rectangle(gx, underTop, gw, P(s, ChipH));
         }
-        float sbTop = P(s, SandboxTop);
-        if ((i.Hide & HudHide.Players) == 0 && i.PlayersHeight > 0)
-        {
-            float pw = P(s, PlayersW);
-            r.Players = new Rectangle(right - m - pw, underTop + MathF.Max(0, i.TopReserve), pw, i.PlayersHeight);
-            sbTop = MathF.Max(sbTop, r.Players.Y + r.Players.Height + gap);
-        }
 
         // Bottom row: info, orders, build slot; the enhancement slot sits above the build slot.
         float x = rowL;
@@ -259,6 +252,19 @@ public static class UiLayout
         // that is on the right.
         float sbBottom = enhTop - gap;
         if (i.Layout == HudLayout.MinimapRight && cornerW > 0) sbBottom = MathF.Min(sbBottom, r.Minimap.Y - gap);
+        // (I1) The players strip on top of that column, shortened so the sandbox panel keeps SandboxMinH below it (the
+        // strip then shows the rows that fit); too short for a row: not shown.
+        float sbTop = P(s, SandboxTop);
+        if ((i.Hide & HudHide.Players) == 0 && i.PlayersHeight > 0)
+        {
+            float pw = P(s, PlayersW), py = underTop + MathF.Max(0, i.TopReserve);
+            float ph = MathF.Min(i.PlayersHeight, sbBottom - P(s, SandboxMinH) - gap - py);
+            if (ph >= P(s, 18))
+            {
+                r.Players = new Rectangle(right - m - pw, py, pw, ph);
+                sbTop = MathF.Max(sbTop, py + ph + gap);
+            }
+        }
         r.Sandbox = new Rectangle(right - m - sbW, sbTop, sbW, MathF.Max(0, sbBottom - sbTop));
         return r;
     }

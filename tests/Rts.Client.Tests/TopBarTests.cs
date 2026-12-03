@@ -1,4 +1,5 @@
 using Rts.Client.UI;
+using Rts.Sim.Snapshot;
 
 namespace Rts.Client.Tests;
 
@@ -91,5 +92,35 @@ public class TopBarTests
         Assert.Equal(Ui.Good, Avatars.HealthColor(1f));
         Assert.Equal(Ui.Warn, Avatars.HealthColor(0.5f));
         Assert.Equal(Ui.Bad, Avatars.HealthColor(0.2f));
+    }
+
+    private static ArmyView Army(int index, int team, int score, int units, bool defeated = false, string name = "") =>
+        new() { Index = index, Team = team, Score = score, UnitCount = units, Defeated = defeated, Name = name };
+
+    [Fact]
+    public void PlayerRowsPutMyTeamFirstThenTeamsLivingBeforeDefeatedByScore()
+    {
+        ArmyView[] armies = [Army(0, 2, 500, 40, name: "Blue"), Army(1, 1, 900, 30), Army(2, 2, 700, 20), Army(3, 1, 100, 0, defeated: true), Army(4, 1, 300, 10)];
+        var rows = TopBarPlayers.BuildRows(armies, local: 3, seeAll: false);
+        Assert.Equal([1, 4, 3, 2, 0], rows.Select(r => r.Army)); // my team 1 first (score order, defeated last), then team 2
+        Assert.Equal("Blue", rows[4].Name);
+        Assert.Equal("Player 3", rows[3].Name);
+        Assert.True(rows[2].Self && rows[2].Defeated);
+        Assert.True(rows[0].Ally && !rows[0].Self);
+        Assert.All(rows, r => Assert.True(r.TeamShared));
+        // Unit counts: mine and my allies', enemies hidden; scores for everybody.
+        Assert.Equal([30, 10, 0, -1, -1], rows.Select(r => r.Units));
+        Assert.Equal([900, 300, 100, 700, 500], rows.Select(r => r.Score));
+    }
+
+    [Fact]
+    public void ObserversAndReplaysSeeEveryArmy()
+    {
+        ArmyView[] armies = [Army(0, 1, 50, 5), Army(1, 2, 80, 7), Army(2, 3, 80, 9)];
+        var rows = TopBarPlayers.BuildRows(armies, local: -1, seeAll: true);
+        Assert.Equal([0, 1, 2], rows.Select(r => r.Army)); // by team number, nobody is "me"
+        Assert.Equal([5, 7, 9], rows.Select(r => r.Units));
+        Assert.DoesNotContain(rows, r => r.Self || r.Ally || r.TeamShared); // free-for-all: no team tags
+        Assert.True(TopBarPlayers.HeightFor(3, collapsed: true) < TopBarPlayers.HeightFor(3, collapsed: false));
     }
 }

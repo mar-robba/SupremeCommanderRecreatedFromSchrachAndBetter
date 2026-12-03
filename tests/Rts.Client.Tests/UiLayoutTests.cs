@@ -30,11 +30,13 @@ public class UiLayoutTests
         foreach (var hide in Hides)
         foreach (bool band in new[] { false, true })
         foreach (int cols in new[] { 0, 3, 5 }) // 0 = nothing selected
+        foreach (float players in new[] { 0f, 60f, 400f }) // (I1) players strip: none, collapsed-ish, long (perf lines above)
         {
             float s = UiLayout.AutoScale(w, h, user);
             float orders = cols * UiLayout.P(s, 48) + (cols + 1) * UiLayout.P(s, 6);
-            var i = new HudLayoutInput(w, h, s, layout, band, hide, mini, cols > 0, orders, EnhHeight(s));
-            yield return (i, $"{w}x{h} x{user} {layout} mini {mini} hide {hide} band {band} cols {cols}");
+            var i = new HudLayoutInput(w, h, s, layout, band, hide, mini, cols > 0, orders, EnhHeight(s),
+                players * s, players > 100 ? UiLayout.P(s, 40) : 0);
+            yield return (i, $"{w}x{h} x{user} {layout} mini {mini} hide {hide} band {band} cols {cols} players {players}");
         }
     }
 
