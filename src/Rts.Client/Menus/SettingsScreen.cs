@@ -225,7 +225,7 @@ public sealed partial class SettingsScreen : IScreen
     private static readonly string[] ScaleLabels = GraphicsSettings.UiScales.Select(v => $"{v * 100:0}%").ToArray();
 
     /// <summary>Rows of <see cref="GameplayTab"/>: the panel height follows it (I3: 10 rows did not fit the 340 px panel).</summary>
-    private const int GameplayRows = 10;
+    private const int GameplayRows = 11;
 
     private void GameplayTab()
     {
@@ -280,11 +280,11 @@ public sealed partial class SettingsScreen : IScreen
         NextRow();
 
         // (I1) Six panels in two rows of three, bit k of HudHide each (UI.HudHide).
-        string[] names = ["Minimap", "Unit info", "Idle buttons", "Commander", "Control groups", "Players"];
+        string[] names = ["Minimap", "Unit info", "Idle avatars", "Commander", "Control groups", "Players"];
         float bw = MathF.Round((_cw - 2 * Ui.P(6)) / 3f);
         for (int row = 0; row < 2; row++)
         {
-            if (row == 0) Row("Shown panels", "Click to hide or show the minimap, the unit info panel\nand the idle engineer / factory buttons.");
+            if (row == 0) Row("Shown panels", "Click to hide or show the minimap, the unit info panel\nand the idle engineer / factory avatars.");
             else Row("", "Click to hide or show the commander avatar, the control-group bar\nand the players / score strip.");
             for (int c = 0; c < 3; c++)
             {
