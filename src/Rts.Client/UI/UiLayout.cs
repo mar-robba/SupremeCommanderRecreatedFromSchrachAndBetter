@@ -259,7 +259,7 @@ public static class UiLayout
         {
             float pw = P(s, PlayersW), py = underTop + MathF.Max(0, i.TopReserve);
             float ph = MathF.Min(i.PlayersHeight, sbBottom - P(s, SandboxMinH) - gap - py);
-            if (ph >= P(s, 18))
+            if (ph >= MathF.Min(i.PlayersHeight, P(s, 40))) // the header alone (collapsed) or the header and one row at least
             {
                 r.Players = new Rectangle(right - m - pw, py, pw, ph);
                 sbTop = MathF.Max(sbTop, py + ph + gap);
