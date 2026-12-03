@@ -30,7 +30,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   and on keys polled in `src/Rts.Client` that are not in it. F1 / the top-bar "?" open `UI/HelpOverlay` (generated
   from the table; `--help-overlay` for screenshots). Tooltips show keys through `Hotkey.Label`.
 - Selection/UX: fire state Q / Shift+Q (`Input/FireStateToggle.cs`, "Fire" order button, unit panel order line);
-  `UI/IdleButtons` above the minimap (idle engineers ".", idle factories ","; Shift = all; `Input/SelectionMath`);
+  the idle engineer / factory avatars ("." / ","; Shift = all; `Input/SelectionMath`; I1, `UI/Avatars`);
   double-click / Ctrl+click = that type on screen (Shift / Ctrl+Shift add); double-tapping a control group centers the
   camera; minimap left click gives the current order mode's order there (`SelectionController.IssueAtWorldPoint`);
   `OrdersPanel` adds columns (max 3 rows); the unit panel uses a compact header when ≥ 2 extra rows follow; a mixed
@@ -177,6 +177,40 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
 - Cost (Release, 1920×1080, 500 selected tanks): `props+sel3d` 1.10 → 0.07 ms (no 90-segment circle per unit),
   bars 0.22 → 0.09 ms (`overlays2d`), brackets 0.29 ms, order lines 0.01 ms (no queue).
 
+## Top bar, avatars and control groups (I1, client only: `UI/TopBar.cs`, `UI/TopBarPlayers.cs`, `UI/ControlGroupBar.cs`, `UI/Avatars.cs`, `UI/StallPanel.cs`, `UI/TopBarGallery.cs`)
+The top of the screen reads like SupCom's; developer numbers are not on the HUD. Every panel has its own file and a
+slot in `UiLayout.Compute` (`Avatars`, `Groups`, `Players`), a `HudHide` flag (`Commander`, `Groups`, `Players`; `Idle`
+= the idle avatars) and a Settings "Shown panels" toggle; pure logic is tested without raylib (`TopBarTests`,
+`UiLayoutTests`).
+- `UI/TopBar`: the bar drawn by `Hud` (resources via `ResourceBar`, unit counter, buttons) plus the game clock
+  (`TopBar.Clock(tick)`: m:ss / mm:ss, h:mm:ss from an hour, from `SimSnapshot.Tick`), the speed (`SpeedLabel`, "x2") and
+  a PAUSED badge. `TopBar.ObjectiveLine(GameOptions)` = victory rule, cap and options summary
+  (`GameOptions.Describe()`), `GameContext.Objective`, drawn under the pause panel (`Menus/InGameScreen`) and at the
+  bottom of `DiplomacyPanel` (F4). fps / tick / sim ms live in the F8 `Rendering/PerfOverlay` (hidden by default, under
+  the bar, not drawn while the help overlay or the diplomacy panel is open; `PerfOverlay.ShownHeight` moves the players
+  strip below it).
+- `UI/TopBarPlayers` (top right, below the bar): `BuildRows(armies, local, seeAll)` = my team first, team number, living
+  before defeated, score descending, index; colour = `GameContext.ArmyColors` (team palette, `cvd` included), name,
+  units, score, defeated = struck through, `T<n>` only for shared teams. Enemy unit counts are shown as "—" unless
+  observer / replay (`ArmyView` is unfiltered in the snapshot: the strip hides them itself); header click collapses
+  (sandbox: collapsed by default). The strip asks `Reserve` pixels of height; `UiLayout` shortens it so the sandbox
+  column keeps `SandboxMinH` and hides it when not even the header and one row fit.
+- `UI/ControlGroupBar`: one chip per non-empty group (`SelectionController.Group(digit)`): digit, count, glyph of the main
+  type (`MainType` = most numerous blueprint, ties to the lowest id); click = select, double-click = centre,
+  hidden when no group is set. `SelectionController.SetGroup` / `RecallGroup` serve `--ui-groups 1=army,2=engineer`
+  (`UiStartup.Matches`, screenshots).
+- `UI/Avatars`: left column under the bar: the commander (health ring `HealthColor`, red flash `FlashAlpha` when hit,
+  click = select, Shift = add, double = `CenterOn`), idle engineers and idle factories with counts, click cycles
+  (Shift = all). `Avatars.Build` orders / filters the slots by `HudHide`.
+- `UI/StallPanel`: hover (or click to pin) the mass / energy group of `ResourceBar` = a panel from
+  `ArmyView.EconBreakdown` (M2: filtered by the snapshot writer to the local army and allies): totals, demand per
+  `EconCategory` (`Rows`, largest first, share), top five consumers, click one = select it. `--ui-stall mass|energy`
+  pins it at start.
+- `UI/TopBarGallery.Tile` adds the chips and avatar column to the `--ui-gallery` tiles.
+- Known limits: `Hud.HudInput` takes `TopBarPlayers.Reserve` and `PerfOverlay.ShownHeight` from client statics (one frame
+  of lag at most) because `SandboxPanel` calls it on its own; at UI scale 1.5 on 1280×720 the players strip does not fit
+  and is hidden.
+
 ## AI intent overlay (A8, client only: `UI/AiIntentOverlay.cs`, `UI/AiIntentOverlay.Layout.cs`)
 
 - F11 (`Hotkeys.AiIntent`, scope Game) or `--ai-intent` toggles `AiIntentOverlay` (held by `GameSession`, drawn after
@@ -204,15 +238,15 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
   shader, `Shaders.UiTextFs` (rendering.md), a superset of raylib's default fragment shader: a texture whose size is the
   SDF canvas (`UiFont.SdfCanvas`, the height made odd, no other texture matches) is read as a distance field.
 - `UI/UiLayout` (pure, `UiLayoutTests`): every HUD panel rectangle comes from `UiLayout.Compute(HudLayoutInput)` →
-  `HudRects` (`Band`, `Top`, `Minimap`, idle-button slot, `Info`, `Orders`, build slot, enhancement slot, `Sandbox`).
+  `HudRects` (`Band`, `Top`, `Minimap`, `Avatars`, `Groups`, `Players`, `Info`, `Orders`, build slot, enhancement slot, `Sandbox`).
   `HudLayout` = `SupComBottom` (the pre-I5 arrangement: minimap bottom-left, info, orders, build menu along the bottom),
   `CompactFaf` (minimap top-left, the bottom row starts with the info panel), `MinimapRight` (minimap bottom-right);
-  `HudHide` flags hide the minimap / unit info / idle buttons (hidden minimap: the idle buttons take its corner).
+  `HudHide` flags hide the minimap / unit info / idle avatars / commander / control groups / players strip (hidden minimap: the avatar column takes its corner; with it shown the minimap stays below the avatar column, `UiLayout.TopLeftBlockH`).
   `HudCentreBand` keeps the HUD inside a centred 16:9 band on ultrawide screens (the top bar follows the band).
   Rules: the minimap shrinks (not below 0.75 of its size) to fit the height and to leave info + orders + a build slot of
   `P(200)` on the row; the sandbox panel is a right column from `P(58)` down to the enhancement slot, reserved whether or
   not a unit is selected (its height never jumps), and above the minimap in `MinimapRight`. `Hud.Layout` and
-  `SandboxPanel.Layout` call it with `Hud.HudInput`; `EnhancementPanel.Layout` / `IdleButtons.Layout` take their slot.
+  `SandboxPanel.Layout` call it with `Hud.HudInput`; `EnhancementPanel.Layout` / `Avatars` / `ControlGroupBar` / `TopBarPlayers` take their slot.
   The test sweeps 1280×720, 1920×1080, 2560×1080, 3440×1440 × scales 0.8 / 1 / 1.5 × the 3 layouts (× minimap sizes,
   hide masks, band, order columns): every rectangle on screen, no overlap, build ≥ `P(120)`, sandbox ≥ `P(140)` and
   independent of the selection, the default equal to the pre-I5 rectangles. Narrow slots: the build menu shortens its
@@ -224,7 +258,7 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
   corners, short caps along the edges at the chamfers; `Angular`: slanted teeth top-right, a filled wedge bottom-left).
   `Ui.PanelTitle` draws `Ui.HeaderStrip` behind the title (a band in the skin's `Primary` fading right, a `Bracket` tick
   or `Angular` wedge on its left end, a faint underline). `Ui.TopBar(r, skin, leftPlateEnd, rightPlateStart)` = the HUD
-  top bar (`Hud.DrawTopBar`): body gradient, `Primary`-tinted plates behind the resources + unit counter and behind the
+  top bar (drawn by `UI/TopBar`): body gradient, `Primary`-tinted plates behind the resources + unit counter and behind the
   diplomacy / help buttons, the `Edge` colour under them, plate ends slanted (`Angular`, slanted teeth after the left
   plate) or square with a bracket (`Bracket`). Spacing tokens `Ui.GapS/GapM/GapL` (4 / 8 /
   14 base px); `Ui.TabActive` = the selected tab / tier pill tint.
@@ -246,7 +280,7 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
   20.7. Client only, never sent to the sim.
 - Settings (Gameplay tab): "HUD layout", "HUD centre band", "Shown panels" (`AppSettings.HudLayout`, `HudCentreBand`,
   `HudHide`); Minimap tab: "Team colours" Lobby / Colour-blind (`AppSettings.TeamPalette`); CLI
-  `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=X,palette=lobby|cvd`
+  `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle+commander+groups+players|none,scale=X,palette=lobby|cvd`
   The gallery `--ui-gallery FILE.png` (`UI/UiGallery.Render`, called by `GameApp.Run` right after the window opens,
   then exit): one tile per layout (columns) × faction skin (rows, every faction of the `BlueprintDb`), each a mock
   screen at the window size and UI scale with the real frame set in the `UiLayout.Compute` rectangles, drawn into a

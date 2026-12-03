@@ -4,8 +4,10 @@ using Raylib_cs;
 namespace Rts.Client.Rendering;
 
 /// <summary>
-/// Frame-time statistics shown under the HUD top bar (frame time incl. vsync wait, CPU time spent building
-/// the frame, render counters). F8 toggles it. <see cref="Summary"/> is printed in screenshot mode.
+/// Developer numbers under the HUD top bar, right-aligned (F8 toggles it, hidden by default since I1): fps, sim tick,
+/// sim ms and unit count (they left the top bar in I1), frame time incl. vsync wait, CPU time spent building the frame,
+/// render counters. Not drawn while the help overlay or the diplomacy panel covers that corner.
+/// <see cref="Summary"/> is printed in screenshot mode.
 /// </summary>
 public sealed class PerfOverlay
 {
@@ -16,7 +18,13 @@ public sealed class PerfOverlay
     private double _sumFrame, _sumCpu;
     private int _measured, _skipped;
     private float _maxFrame;
-    public bool Visible = true;
+    public bool Visible;
+
+    /// <summary>(I1) Height the two lines take under the top bar when visible (the players strip starts below).</summary>
+    /// <summary>(I1) Height the overlay took under the top bar last frame (0 = hidden); <see cref="UI.Hud.HudInput"/> reads it.</summary>
+    public static float ShownHeight { get; private set; }
+
+    public static float LinesHeight => 2 * (UI.Ui.F(11) + UI.Ui.P(6)) + UI.Ui.P(4);
 
     public void BeginFrame()
     {
@@ -41,20 +49,29 @@ public sealed class PerfOverlay
         if (_measured > 0) _sumCpu += cpu;
     }
 
-    public void Draw(UnitRenderer units, EffectsRenderer fx, int y = 34)
+    /// <param name="y">Top of the first line (the top bar's bottom); <paramref name="covered"/> = help / diplomacy open.</param>
+    public void Draw(UnitRenderer units, EffectsRenderer fx, Rts.Sim.Snapshot.SimSnapshot snap, float y, bool covered)
     {
         MarkCpu();
         if (_measured > 0) { _sumDraws += units.DrawCalls; _sumDrawn += units.DrawnUnits; _drawFrames++; } // (V5) --perf-log summary
-        if (!Visible || _n == 0) return;
+        ShownHeight = !Visible || covered || _n == 0 ? 0 : LinesHeight; // (I1) the players strip goes below it
+        if (ShownHeight <= 0) return;
         float avg = 0, max = 0, cpu = 0;
         for (int k = 0; k < _n; k++) { avg += _frame[k]; max = MathF.Max(max, _frame[k]); cpu += _cpu[k]; }
         avg /= _n;
         cpu /= _n;
         string s = $"frame {avg:F1} ms ({1000f / MathF.Max(0.01f, avg):F0} fps, max {max:F1})  cpu {cpu:F1} ms  |  units drawn {units.DrawnUnits}  draws {units.DrawCalls}  |  particles {fx.ParticleCount}  proj {fx.ProjectileCount}  terrain {TerrainRenderer.TrianglesDrawn / 1000}k tris";
-        int sw = Raylib.GetScreenWidth();
-        int w = (int)MathF.Ceiling(UI.Ui.Measure(s, 13));
-        Raylib.DrawRectangle(sw - w - 16, y, w + 12, 20, new Color(15, 20, 28, 170));
-        UI.Ui.Text(s, sw - w - 10, y + 3, 13, avg > 20f ? new Color(255, 170, 90, 255) : new Color(170, 230, 170, 255));
+        string g = $"{Raylib.GetFPS()} fps  ·  tick {snap.Tick}  ·  sim {snap.TickDurationMs:F1} ms  ·  units {snap.UnitCount}";
+        int fs = UI.Ui.F(11);
+        float sw = Raylib.GetScreenWidth(), rowH = fs + UI.Ui.P(6), pad = UI.Ui.P(6);
+        y += UI.Ui.P(4);
+        foreach (var (text, col) in new[] { (g, new Color(200, 215, 230, 255)), (s, avg > 20f ? new Color(255, 170, 90, 255) : new Color(170, 230, 170, 255)) })
+        {
+            float w = MathF.Ceiling(UI.Ui.Measure(text, fs));
+            Raylib.DrawRectangleRec(new Rectangle(sw - w - 2 * pad - UI.Ui.P(4), y, w + 2 * pad, rowH), new Color(15, 20, 28, 170));
+            UI.Ui.Text(text, sw - w - pad - UI.Ui.P(4), y + UI.Ui.P(3), fs, col);
+            y += rowH;
+        }
     }
 
     private long _sumDraws, _sumDrawn;

@@ -132,7 +132,7 @@ public sealed partial class GameSession
         _audio.DrawOverlay();
         Cursors.Frame(ctx, _selection, overUi, interactive); // (I3) context cursor sprite, last 2D draw
         _prof.Lap("alerts");
-        _perf.Draw(_unitR, _fx);
+        _perf.Draw(_unitR, _fx, cur, _hud.TopBarRect.Height, _hud.HelpOpen || _hud.DiplomacyOpen); // (I1) fps / tick / sim ms live here
         _prof.End();
         PerfLog.Tick(_prof, _perf, cur);
         _studio?.AfterFrame();

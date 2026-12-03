@@ -157,20 +157,33 @@ public sealed class SelectionController
         int set = alt ? -1 : Hotkeys.GroupSet.PressedIndex();
         if (set >= 0) { _groups[set].Clear(); _groups[set].AddRange(Selected); }
         int g = alt ? -1 : Hotkeys.GroupRecall.PressedIndex();
-        if (g >= 0)
-        {
-            _groups[g].RemoveAll(h => !_ctx.Snapshots.Current.TryGetUnit(h.Index, h.Generation, out _));
-            if (_groups[g].Count > 0)
-            {
-                if (!shift) Selected.Clear();
-                foreach (var h in _groups[g]) if (!Selected.Contains(h)) Selected.Add(h);
-                // Double-tap: center the camera on the group.
-                double now = Raylib.GetTime();
-                if (_lastGroup == g && now - _lastGroupTime < DoubleTapSeconds) CenterOn(_groups[g]);
-                _lastGroup = g;
-                _lastGroupTime = now;
-            }
-        }
+        if (g >= 0) RecallGroup(g, shift);
+    }
+
+    /// <summary>Selects control group <paramref name="digit"/> (<paramref name="add"/> = add to the selection); a second
+    /// recall of the same group within <see cref="DoubleTapSeconds"/> centres the camera on it. The digit keys and the
+    /// (I1) control-group bar chips call it. Returns false when the group is empty.</summary>
+    public bool RecallGroup(int digit, bool add)
+    {
+        var grp = _groups[digit];
+        grp.RemoveAll(h => !_ctx.Snapshots.Current.TryGetUnit(h.Index, h.Generation, out _));
+        if (grp.Count == 0) return false;
+        if (!add) Selected.Clear();
+        foreach (var h in grp) if (!Selected.Contains(h)) Selected.Add(h);
+        // Double-tap: center the camera on the group.
+        double now = Raylib.GetTime();
+        if (_lastGroup == digit && now - _lastGroupTime < DoubleTapSeconds) CenterOn(grp);
+        _lastGroup = digit;
+        _lastGroupTime = now;
+        return true;
+    }
+
+    /// <summary>(I1) Sets control group <paramref name="digit"/> (the <c>--ui-groups</c> screenshot hook; Ctrl+digit sets it
+    /// from the selection).</summary>
+    public void SetGroup(int digit, IEnumerable<UnitHandle> units)
+    {
+        _groups[digit].Clear();
+        _groups[digit].AddRange(units);
     }
 
     /// <summary>Double-click / double-tap window (seconds).</summary>

@@ -74,6 +74,20 @@ public sealed class UiStartup
     }
 
     /// <summary>Called once per frame before input handling.</summary>
+    /// <summary>The <c>--select</c> matchers (also <c>--ui-groups</c>, I1): commander, engineer, factory, airfactory,
+    /// factories, army (mobile units), everything, or a blueprint id.</summary>
+    public static bool Matches(string what, Rts.Sim.Data.UnitBlueprint bp) => what switch
+    {
+        "commander" or "acu" => bp.Has(UnitCategory.Commander),
+        "engineer" => bp.Has(UnitCategory.Engineer) && !bp.Has(UnitCategory.Commander),
+        "factory" => bp.Has(UnitCategory.Factory) && bp.Has(UnitCategory.Land),
+        "airfactory" or "air_factory" => bp.Has(UnitCategory.Factory) && bp.Has(UnitCategory.Air),
+        "factories" => bp.Has(UnitCategory.Factory),
+        "army" or "all" => bp.IsMobile,
+        "everything" => true, // (10b-2) units and structures (mixed selections for screenshots)
+        _ => bp.Id == what,
+    };
+
     public void Update()
     {
         _frames++;
@@ -113,18 +127,7 @@ public sealed class UiStartup
             {
                 ref var v = ref snap.Units[k];
                 if (anyArmy ? !_ctx.Controls(v.Army) : v.Army != _ctx.LocalArmy) continue;
-                var bp = _ctx.Db[v.Bp];
-                bool ok = what switch
-                {
-                    "commander" or "acu" => bp.Has(UnitCategory.Commander),
-                    "engineer" => bp.Has(UnitCategory.Engineer) && !bp.Has(UnitCategory.Commander),
-                    "factory" => bp.Has(UnitCategory.Factory) && bp.Has(UnitCategory.Land),
-                    "airfactory" or "air_factory" => bp.Has(UnitCategory.Factory) && bp.Has(UnitCategory.Air),
-                    "factories" => bp.Has(UnitCategory.Factory),
-                    "army" or "all" => bp.IsMobile,
-                    "everything" => true, // (10b-2) units and structures (mixed selections for screenshots)
-                    _ => _ctx.Db[v.Bp].Id == what,
-                };
+                bool ok = Matches(what, _ctx.Db[v.Bp]);
                 if (ok) picked.Add(new UnitHandle(v.Index, v.Gen));
                 if (ok && !anyArmy && what is "commander" or "acu" or "factory" or "airfactory" or "air_factory") break;
             }

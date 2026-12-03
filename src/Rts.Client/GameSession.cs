@@ -110,6 +110,7 @@ public sealed partial class GameSession : IDisposable
         // Fog of war: the runner filters snapshots for the local (human) army; --nofog / F7 reveal all.
         _fog = new FogRenderer(Ctx, !opt.NoFog && sim.World.Options.Fog != FogMode.None); // (6b) fog option None = no fog
         Ctx.Fog = _fog;
+        Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
         _fx = new EffectsRenderer(Ctx, opt.FxTest);
         _perf = new PerfOverlay();
         _aiIntent = new AiIntentOverlay(Ctx, opt.AiIntent);

@@ -19,6 +19,8 @@ public sealed class GameContext
     public required TerrainRenderer TerrainRenderer;
     public required FeedbackMarkers Feedback;
     public int LocalArmy;
+    /// <summary>(I1) <see cref="UI.TopBar.ObjectiveLine"/> of this game's options (set by the session; pause menu, F4).</summary>
+    public string Objective = "";
     public Color[] ArmyColors = [];
     /// <summary>(I5) The lobby colours of the armies; <see cref="ArmyColors"/> = these through the team colours option
     /// (<see cref="UI.TeamPalette"/>), rebuilt in place by <see cref="SyncTeamPalette"/> when the option changes.</summary>

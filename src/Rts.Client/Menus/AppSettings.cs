@@ -154,7 +154,7 @@ public sealed class AppSettings
         RenderScale = RenderScale > 0 && float.IsFinite(RenderScale) ? Rendering.PostFxMath.QuantizeScale(RenderScale) : 0f;
         MinimapZoom = UI.MinimapView.ClampZoom(Clamp(MinimapZoom, 1f, UI.MinimapView.MaxZoom, d.MinimapZoom));
         HudLayout = Enum.IsDefined((UI.HudLayout)HudLayout) ? HudLayout : d.HudLayout; // (I5)
-        HudHide &= (int)(UI.HudHide.Minimap | UI.HudHide.Info | UI.HudHide.Idle);
+        HudHide &= (int)UI.HudHide.All; // (I1) + commander, groups, players
         TeamPalette = TeamPalette is UI.TeamPalette.Lobby or UI.TeamPalette.ColourBlind ? TeamPalette : d.TeamPalette;
         return this;
     }

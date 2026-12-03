@@ -30,11 +30,13 @@ public class UiLayoutTests
         foreach (var hide in Hides)
         foreach (bool band in new[] { false, true })
         foreach (int cols in new[] { 0, 3, 5 }) // 0 = nothing selected
+        foreach (float players in new[] { 0f, 60f, 400f }) // (I1) players strip: none, collapsed-ish, long (perf lines above)
         {
             float s = UiLayout.AutoScale(w, h, user);
             float orders = cols * UiLayout.P(s, 48) + (cols + 1) * UiLayout.P(s, 6);
-            var i = new HudLayoutInput(w, h, s, layout, band, hide, mini, cols > 0, orders, EnhHeight(s));
-            yield return (i, $"{w}x{h} x{user} {layout} mini {mini} hide {hide} band {band} cols {cols}");
+            var i = new HudLayoutInput(w, h, s, layout, band, hide, mini, cols > 0, orders, EnhHeight(s),
+                players * s, players > 100 ? UiLayout.P(s, 40) : 0);
+            yield return (i, $"{w}x{h} x{user} {layout} mini {mini} hide {hide} band {band} cols {cols} players {players}");
         }
     }
 
@@ -71,7 +73,7 @@ public class UiLayoutTests
             var r = UiLayout.Compute(i);
             Assert.True(r.Top.Width > 0, tag);
             Assert.Equal((i.Hide & HudHide.Minimap) == 0, r.Minimap.Width > 0);
-            Assert.Equal((i.Hide & HudHide.Idle) == 0, r.Idle.Width > 0);
+            Assert.Equal((i.Hide & (HudHide.Idle | HudHide.Commander)) != (HudHide.Idle | HudHide.Commander), r.Avatars.Width > 0);
             Assert.True(r.Sandbox.Height >= UiLayout.P(i.Scale, UiLayout.SandboxMinH), $"{tag}: sandbox panel only {r.Sandbox.Height} px tall");
             if (!i.Selection) continue;
             Assert.Equal((i.Hide & HudHide.Info) == 0, r.Info.Width > 0);
@@ -110,7 +112,8 @@ public class UiLayoutTests
         Assert.Equal(new Rectangle(458, 544, 168, 172), r.Orders);
         Assert.Equal(631, r.Build.X);
         Assert.Equal(1276, r.Build.X + r.Build.Width);
-        Assert.Equal(new Rectangle(4, 501, 81, 38), r.Idle);
+        Assert.Equal(new Rectangle(4, 34, 44, 142), r.Avatars); // (I1) commander + idle avatars under the top bar
+        Assert.Equal(53, r.Groups.X);
     }
 
     private static float OrdersPanelWidth3(float s) => 3 * UiLayout.P(s, 48) + 4 * UiLayout.P(s, 6);
