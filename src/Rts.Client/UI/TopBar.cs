@@ -43,6 +43,16 @@ public sealed class TopBar
         return h > 0 ? $"{h}:{m:00}:{sec:00}" : $"{m:00}:{sec:00}";
     }
 
+    /// <summary>(I1) The objectives line of the pause menu and the diplomacy panel: what wins the game, then the options
+    /// summary (<see cref="Rts.Sim.GameOptions.Describe"/>), e.g. "Objective: destroy every enemy commander (Assassination, cap 500)".</summary>
+    public static string ObjectiveLine(Rts.Sim.GameOptions o) => o.Victory switch
+    {
+        Rts.Sim.VictoryCondition.Assassination => "Objective: destroy every enemy commander",
+        Rts.Sim.VictoryCondition.Supremacy => "Objective: destroy every enemy engineer, factory and commander",
+        Rts.Sim.VictoryCondition.Annihilation => "Objective: destroy every enemy unit",
+        _ => "Objective: none (sandbox)",
+    } + $"  ({o.Describe()})";
+
     /// <summary>Speed label: "x1", "x0.5", "x2".</summary>
     public static string SpeedLabel(float speed) => $"x{speed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}";
 

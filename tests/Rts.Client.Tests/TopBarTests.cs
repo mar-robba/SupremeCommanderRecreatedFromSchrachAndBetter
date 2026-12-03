@@ -142,4 +142,14 @@ public class TopBarTests
         StallPanel.Rows(rows, null, mass: true); // no breakdown (not the local army's): the totals only
         Assert.Empty(rows);
     }
+
+    [Fact]
+    public void ObjectiveLineSaysWhatWinsThenTheOptions()
+    {
+        var o = new Rts.Sim.GameOptions();
+        string line = TopBar.ObjectiveLine(o);
+        Assert.StartsWith("Objective: destroy every enemy commander", line);
+        Assert.EndsWith($"({o.Describe()})", line);
+        Assert.Contains("every enemy unit", TopBar.ObjectiveLine(new Rts.Sim.GameOptions { Victory = Rts.Sim.VictoryCondition.Annihilation }));
+    }
 }
