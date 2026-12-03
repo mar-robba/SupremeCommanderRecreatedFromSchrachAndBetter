@@ -1,0 +1,225 @@
+using System.Numerics;
+using Rts.Sim.Core;
+using Rts.Sim.Data;
+using Rts.Sim.Map;
+using Rts.Sim.Orders;
+using Rts.Sim.World;
+
+namespace Rts.Sim.Testing;
+
+/// <summary>
+/// (E5) Crowd movement scenarios and their metrics (`Rts.Bench -- movebench`, the movement tests). Plain code setups:
+/// the A2 scenario format names a map size or a map file and cannot carve a wall with a gap into the terrain.
+/// Every scenario has a free-flow twin (the same units over the same distance, no obstacle) for the throughput ratio.
+/// Walls are raised terrain (too steep for land), straits are land in a water map.
+/// </summary>
+public static class MoveBench
+{
+    public const int MapSize = 256;
+    const float Ground = 10f, WallTop = 40f, Water = 5f, SeaBed = 0f;
+
+    /// <summary>One scenario run: the simulation, the units measured and the "passed" test of each.</summary>
+    public sealed class Run
+    {
+        public required Simulation Sim;
+        public required List<UnitHandle> Units;
+        /// <summary>Per measured unit (same order as <see cref="Units"/>): has it passed the obstacle line?</summary>
+        public required Func<int, Vector2, bool> Passed;
+        public int MaxTicks = 3000;
+    }
+
+    public readonly record struct Result(string Name, int Units, int Passed, float T90, float OverlapSeconds, int Stuck3,
+        int Repaths, bool Finished);
+
+    public static readonly string[] Names =
+        ["gap6_50", "gap6_200", "gap12_50", "gap12_200", "cross", "blob", "base_exit", "strait"];
+
+    /// <summary>Builds scenario <paramref name="name"/> (free = its free-flow twin).</summary>
+    public static Run Build(BlueprintDb db, string name, bool free, int seed = 1)
+    {
+        int tank = db.Factions.RoleBlueprint("uef", FactionRoles.TankT1);
+        switch (name)
+        {
+            case "gap6_50": return Gap(db, tank, 6, 50, free, seed);
+            case "gap6_200": return Gap(db, tank, 6, 200, free, seed);
+            case "gap12_50": return Gap(db, tank, 12, 50, free, seed);
+            case "gap12_200": return Gap(db, tank, 12, 200, free, seed);
+            case "cross": return Cross(db, tank, free, seed);
+            case "blob": return Blob(db, tank, free, seed);
+            case "base_exit": return BaseExit(db, tank, free, seed);
+            case "strait": return Strait(db, free, seed);
+            default: throw new ArgumentException($"unknown movebench scenario '{name}' (known: {string.Join(", ", Names)})");
+        }
+    }
+
+    // ------------------------------------------------------------------ worlds
+
+    static Simulation World(BlueprintDb db, int seed, Func<int, int, float> height, float water, int units)
+    {
+        int n = MapSize;
+        var heights = new float[(n + 1) * (n + 1)];
+        for (int z = 0; z <= n; z++)
+            for (int x = 0; x <= n; x++) heights[z * (n + 1) + x] = height(x, z);
+        var terrain = new Terrain(n, n, heights, water, [], [new Vector2(40, 128), new Vector2(216, 128)], seed);
+        var armies = new Army[2];
+        for (int s = 0; s < 2; s++) armies[s] = new Army { Index = s, Team = s, Name = s == 0 ? "A" : "B", Faction = "uef" };
+        var w = new SimWorld(db, terrain, armies, (ulong)seed, unitCapacity: Math.Max(1024, units + 256), projectileCapacity: 1024);
+        w.Intel.Enabled = false;
+        return new Simulation(w);
+    }
+
+    /// <summary>A block of <paramref name="n"/> units centred at <paramref name="c"/>, rows across z, facing +x.</summary>
+    static List<UnitHandle> Block(SimWorld w, int bp, int n, Vector2 c, int seed, float heading = 0f)
+    {
+        var b = w.Blueprints[bp];
+        float spacing = MathF.Max(2f * b.Radius + 0.8f, 1.6f);
+        int cols = Math.Max(1, (int)MathF.Ceiling(MathF.Sqrt(n * 1.5f)));
+        int rows = (n + cols - 1) / cols;
+        var rng = DetRandom.For((ulong)seed, 0, n, 0xE5);
+        var list = new List<UnitHandle>(n);
+        var fwd = DMath.Dir(heading);
+        var side = new Vector2(-fwd.Y, fwd.X);
+        for (int k = 0; k < n; k++)
+        {
+            int row = k / cols, col = k % cols;
+            float a = (row - (rows - 1) * 0.5f) * spacing + rng.Range(-0.2f, 0.2f);
+            float s = (col - (cols - 1) * 0.5f) * spacing + rng.Range(-0.2f, 0.2f);
+            var h = w.SpawnUnit(bp, 0, c - fwd * a + side * s, heading, complete: true);
+            if (!h.IsNone) list.Add(h);
+        }
+        return list;
+    }
+
+    static void Order(Simulation sim, List<UnitHandle> units, Vector2 goal) =>
+        sim.Step([new IssueOrderCommand(0, units.ToArray(), Orders.Order.MoveTo(goal), false)]);
+
+    /// <summary>A wall across x = 127..129 with a gap of <paramref name="gap"/> cells centred on z = 128.</summary>
+    static Run Gap(BlueprintDb db, int tank, int gap, int n, bool free, int seed)
+    {
+        int g0 = 128 - gap / 2, g1 = g0 + gap;
+        var sim = World(db, seed, (x, z) => !free && x >= 126 && x <= 130 && (z <= g0 || z >= g1) ? WallTop : Ground, 0f, n);
+        var units = Block(sim.World, tank, n, new Vector2(128 - 30 - MathF.Sqrt(n) * 0.9f, 128), seed);
+        sim.Step();
+        Order(sim, units, new Vector2(170, 128));
+        return new Run { Sim = sim, Units = units, Passed = (_, p) => p.X > 133f };
+    }
+
+    /// <summary>Two groups of 50 crossing at right angles (free: the second group crosses far away).</summary>
+    static Run Cross(BlueprintDb db, int tank, bool free, int seed)
+    {
+        var sim = World(db, seed, (_, _) => Ground, 0f, 100);
+        var a = Block(sim.World, tank, 50, new Vector2(88, 128), seed);
+        float bx = free ? 200 : 128;
+        var b = Block(sim.World, tank, 50, new Vector2(bx, 88), seed + 1, MathF.PI * 0.5f);
+        sim.Step();
+        sim.Step([new IssueOrderCommand(0, a.ToArray(), Orders.Order.MoveTo(new Vector2(168, 128)), false),
+                  new IssueOrderCommand(0, b.ToArray(), Orders.Order.MoveTo(new Vector2(bx, 168)), false)]);
+        int na = a.Count;
+        a.AddRange(b);
+        return new Run { Sim = sim, Units = a, Passed = (k, p) => k < na ? p.X > 150f : p.Y > 150f };
+    }
+
+    /// <summary>A column of 50 drives through an idle blob of 100 friends (free: no blob).</summary>
+    static Run Blob(BlueprintDb db, int tank, bool free, int seed)
+    {
+        var sim = World(db, seed, (_, _) => Ground, 0f, 150);
+        if (!free) Block(sim.World, tank, 100, new Vector2(128, 128), seed + 7);
+        var col = Block(sim.World, tank, 50, new Vector2(80, 128), seed);
+        sim.Step();
+        Order(sim, col, new Vector2(176, 128));
+        return new Run { Sim = sim, Units = col, Passed = (_, p) => p.X > 150f };
+    }
+
+    /// <summary>Tanks leave a base through the gaps of a row of land factories (free: no factories).</summary>
+    static Run BaseExit(BlueprintDb db, int tank, bool free, int seed)
+    {
+        var sim = World(db, seed, (_, _) => Ground, 0f, 80);
+        var w = sim.World;
+        if (!free)
+        {
+            int fac = db.Factions.RoleBlueprint("uef", FactionRoles.LandFactoryT1);
+            float fs = Math.Max(db[fac].FootprintX, db[fac].FootprintZ);
+            for (int k = -3; k <= 3; k++) w.SpawnUnit(fac, 0, new Vector2(110, 128 + k * (fs + 3f)), 0f, complete: true);
+        }
+        var units = Block(w, tank, 60, new Vector2(88, 128), seed);
+        sim.Step();
+        Order(sim, units, new Vector2(160, 128));
+        return new Run { Sim = sim, Units = units, Passed = (_, p) => p.X > 125f };
+    }
+
+    /// <summary>Ships through a 12-cell strait in a land bar at x = 124..132 (free: open water).</summary>
+    static Run Strait(BlueprintDb db, bool free, int seed)
+    {
+        var sim = World(db, seed, (x, z) => !free && x >= 124 && x <= 132 && (z <= 122 || z >= 134) ? Ground : SeaBed, Water, 30);
+        var w = sim.World;
+        int fr = db.Factions.RoleBlueprint("uef", FactionRoles.FrigateT1), de = db.Factions.RoleBlueprint("uef", FactionRoles.DestroyerT2);
+        var ships = Block(w, fr, 16, new Vector2(84, 128), seed);
+        ships.AddRange(Block(w, de, 8, new Vector2(66, 128), seed + 1));
+        sim.Step();
+        Order(sim, ships, new Vector2(176, 128));
+        return new Run { Sim = sim, Units = ships, Passed = (_, p) => p.X > 138f, MaxTicks = 4000 };
+    }
+
+    // ------------------------------------------------------------------ metrics
+
+    /// <summary>Runs until 90 % of the units passed (+ 5 s) or <see cref="Run.MaxTicks"/>; measures as it goes.</summary>
+    public static Result Measure(string name, Run run)
+    {
+        var w = run.Sim.World;
+        var u = w.Units;
+        int n = run.Units.Count;
+        var passed = new bool[n];
+        var lastProgress = new int[n];
+        var bestDist = new float[n];
+        var stuck = new bool[n];
+        for (int k = 0; k < n; k++) bestDist[k] = float.MaxValue;
+        int nPassed = 0, t90 = -1, need = (int)MathF.Ceiling(0.9f * n);
+        long overlapTicks = 0;
+        int tick = 0;
+        for (; tick < run.MaxTicks; tick++)
+        {
+            run.Sim.Step();
+            for (int k = 0; k < n; k++)
+            {
+                int i = run.Units[k].Index;
+                var p = u.Pos[i];
+                if (!passed[k] && run.Passed(k, p)) { passed[k] = true; nPassed++; }
+                ref var mv = ref u.Move[i];
+                if (passed[k] || !mv.HasGoal) { lastProgress[k] = tick; continue; }
+                float d = DMath.Distance(p, mv.Goal);
+                if (d < bestDist[k] - 0.5f) { bestDist[k] = d; lastProgress[k] = tick; }
+                else if (tick - lastProgress[k] > 30) stuck[k] = true;
+            }
+            overlapTicks += OverlapPairs(w, run.Units);
+            if (t90 < 0 && nPassed >= need) t90 = tick + 1;
+            if (t90 >= 0 && tick + 1 >= t90 + 50) break;
+        }
+        int repaths = 0, nStuck = 0;
+        for (int k = 0; k < n; k++)
+        {
+            repaths += u.Move[run.Units[k].Index].StuckRepaths;
+            if (stuck[k]) nStuck++;
+        }
+        return new Result(name, n, nPassed, t90 < 0 ? run.MaxTicks * SimWorld.Dt : t90 * SimWorld.Dt,
+            overlapTicks * SimWorld.Dt, nStuck, repaths, t90 >= 0);
+    }
+
+    /// <summary>Pairs of measured units closer than 0.8 x the sum of their radii (brute force: scenarios are small).</summary>
+    public static int OverlapPairs(SimWorld w, List<UnitHandle> units)
+    {
+        var u = w.Units;
+        int pairs = 0;
+        for (int a = 0; a < units.Count; a++)
+        {
+            int i = units[a].Index;
+            float ri = w.BpOf(i).Radius;
+            for (int b = a + 1; b < units.Count; b++)
+            {
+                int j = units[b].Index;
+                float r = 0.8f * (ri + w.BpOf(j).Radius);
+                if (DMath.DistanceSquared(u.Pos[i], u.Pos[j]) < r * r) pairs++;
+            }
+        }
+        return pairs;
+    }
+}
