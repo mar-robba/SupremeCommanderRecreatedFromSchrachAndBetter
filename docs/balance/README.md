@@ -54,7 +54,7 @@ per pulse) × ProjectilesPerShot × RateOfFire over the weapons with damage. FAF
 4. Drift from FAF over 50 % on mass, health or max range is printed as a warning, never a failure (fidelity.py has
    the whole table).
 A failure that is a known outlier is a row of "Exceptions"; a listed row that no longer fails makes the test red too,
-so the list only shrinks (U3 / U4).
+so the list only shrinks.
 
 ## Structures at FAF 3810 (U3, 2026-11-30)
 Every UEF and Cybran structure takes the FAF row of its `SupComId` (cost, build time, health, vision, ranges, DPS
@@ -80,16 +80,53 @@ drift of 0 % on mass and health. Where the data cannot copy FAF:
   Strikers against the Auto Gun (167 DPS, was 42). `order:Guard:finished` is a scenario key (a Guard ends only when
   the guarded unit is gone: on main it fired once in the whole AI matrix, after U3 never; `silo_assist_nuke` fires it).
 
+## Mobile units at FAF 3810 (U4, 2026-12-03)
+Every UEF and Cybran land, air and naval unit and every mobile experimental takes the FAF row of its `SupComId`
+(cost, build time, health, speed, turn rate, vision / radar / sonar, air `MaxAirspeed` and energy costs, every combat
+weapon with its damage, rate, range, salvo / rack reload, muzzles, beam and damage type) and its SupCom name in `Name`
+(ids stay). `fidelity.py` over the 80 mobile units, median drift before → after: mass 16.0 → 0.0 %, health 20.0 → 0.0,
+max range 12.0 → 0.0, DPS 40.5 → 0.0, speed 10.0 → 0.0 (within 2 %: mass 15 → 78, health 9 → 80, DPS 4 → 61 of 65
+armed, speed 14 → 79); over all 180 units within 2 %: mass 109 → 173, energy 105 → 175, health 100 → 173. Where the
+data cannot copy FAF:
+- **`WeaponNumber`** (a design error of U2's `extract.py`, fixed here): the FAF database lists identical weapons once
+  with a count (Summit 3 Gauss turrets, Fatboy 4, Prowler 2 cannons, ...); `extract.py` `copies()` now multiplies the
+  `weapons` and `dps` columns (16 mobile rows changed, no structure has a count over 1), and it no longer drops the
+  Novax satellite's `OrbitalDeathLaser` as a death weapon by its name.
+- **Ship accelerations kept** (every Water / Sub unit and the Salem): FAF's (= the speed: full speed in 1 s) breaks our
+  naval steering (the naval factory exit and the head-on channel passing); the sheet has no acceleration column. Speeds
+  and turn rates follow FAF.
+- **Cruise launchers of the strategic subs fire in any direction** (FiringTolerance 180, a vertical launch): FAF's
+  tolerance 2 on a launcher that does not turn (TurretTurnRate 0) never fires here.
+- **ACU economy kept**: the ACUs take FAF health, speed and weapons, but their `Economy` (18000 mass) stays: it is the
+  wreck and kill value, M5 decides.
+- **Brick** sonar = FAF's water vision (an amphibious bot).
+- **Bombs keep their range**: our bombers release on a run at the weapon range (E8), FAF's bomb range is a release
+  window.
+- **T1 subs torpedo only**: FAF's deck gun fires only surfaced, ours never surface (DPS 37.5 vs the sheet's 62.5 / 57.5).
+- **Strategic subs**: the nuke as it was (the sheet's DPS counts the nuke); the Ace's aft cruise launcher dropped,
+  Plan B + Nanite Torpedo kept.
+- **Siren**: FAF has no cruise missile on it; our launcher = FAF's GroundGun "Nanodart Surface Launcher" (range 80).
+- **T3 sonars stay structures** with FAF's intel numbers (FAF: mobile naval units).
+- **Novax satellite**: FAF's beam (60 damage × 80 pulses every 20 s = 240 DPS, range 32), HP 100, 10000 mass, FAF
+  acceleration 1; its BuildTime stays 3000 (FAF 30000 at the center's BuildRate 300; ours is 30: the same 100 s). The
+  orbit (38 up) is in range of an air scout's vision, not of a land scout's 24 (3D vision: follow-up).
+- **Scenarios follow these numbers**: `silo_assist_nuke` judges the tank at tick 650 (Striker BuildTime 300, was 280);
+  `wall_siege` asks for artillery left, not all 8 Lobos (FAF Lobo DPS 12, was 25: the Auto Gun lives to about tick 550
+  and kills the 5 Lobos that the 0.9 × range attack approach (27) leaves inside its 26).
+- **Left to U5** (abilities): anti-torpedo, phalanx and zapper weapons, the Fatboy's torpedo (ours is a land unit),
+  deploy flags, shields and stealth of mobile units beyond their FAF numbers.
+- Weapons added for FAF's weapon sets carry no `TargetPriorities` (the defaults).
+
 ## Exceptions
-Where our numbers do not follow FAF 3810 and the checks know it. "U3 / U4 will fix" = an outlier of today's data
-(first run, 2026-11-17), to be moved to the FAF numbers; any other reason = a choice we keep.
+Where our numbers do not follow FAF 3810, or FAF's own numbers are outside the band, and the checks know it (a
+reason on every row).
 
 | Unit | Check | Ours | FAF | Reason |
 |---|---|---|---|---|
-| `cybran_t1_mobile_aa` | band | mass/strength 0.44 (x0.66 of land_aa T1 0.67) | 0.48 | U3 / U4 will fix |
-| `cybran_x_scathis` | band | mass/strength 15.08 (x3.49 of experimental T4 4.32) | 57.98 | U3 / U4 will fix |
-| `uef_t2_fighter_bomber` | band | mass/strength 0.67 (x0.63 of air_ground T2 1.06) | 0.68 | U3 / U4 will fix |
-| `uef_x_atlantis` | band | mass/strength 6.55 (x1.52 of experimental T4 4.32) | 1.96 | U3 / U4 will fix |
+| `cybran_x_scathis` | band | mass/strength 57.98 (x16.31 of experimental T4 3.55) | 57.98 | FAF 3810 numbers (U4): a mobile artillery with a 4000 reach (like the Mavor), whose worth is its range, not HP x DPS |
+| `uef_x_atlantis` | band | mass/strength 1.02 (x0.29 of experimental T4 3.55) | 1.02 | FAF 3810 numbers (U4): a submarine carrier, whose worth is the aircraft it launches, not its own weapons |
+| `uef_t2_fighter_bomber` | band | mass/strength 0.59 (x0.56 of air_ground T2 1.06) | 0.59 | FAF 3810 numbers (U4): FAF's Janus is cheap for its HP x DPS; its napalm carpet is a damage over time that the sheet's DPS counts at full, and it carries no AA |
+| `cybran_t1_mobile_aa` | band | mass/strength 0.48 (x0.72 of land_aa T1 0.67) | 0.48 | FAF 3810 numbers (U4): FAF's own Cybran T1 mobile AA is cheaper per strength than the UEF one (its AA flak is weak against ground, the sheet's DPS counts it) |
 | `uef_x_mavor` | band | mass/strength 56.19 (x13.0 of experimental T4 4.32) | 56.19 | FAF numbers since U3: a strategic artillery structure in the experimental class, whose worth is its 4000 reach, not HP × DPS |
 | `cybran_x_soul_ripper` | band | mass/strength 2.54 (x0.71 of experimental T4 3.55) | 2.54 | FAF 3810 numbers (U4): FAF's own Soul Ripper is below the experimental band |
 | `cybran_x_monkeylord` | band | mass/strength 1.41 (x0.40 of experimental T4 3.55) | 1.41 | FAF 3810 numbers (U4): the continuous 4000 DPS beam makes FAF's Monkeylord the strongest experimental per mass |

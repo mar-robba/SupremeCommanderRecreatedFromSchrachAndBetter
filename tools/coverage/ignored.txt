@@ -14,5 +14,4 @@ command:SetPausedCommand  # lockstep pause, a session control, not a mechanic (P
 order:TransportTo:finished  # issue-only order: TransportOrders.IssueTransportTo turns it into Move / Load / Unload orders at issue, a queued one is dropped (TransportSystem), so it never finishes
 event:NoRushTargetDropped  # (M8) no-rush weapon rule: zones rarely in weapon reach; LobbyRulesTests.NoRushDropsWeaponTargetsInForeignZones
 event:BeamPulse  # (U4) only the Monkeylord and the Novax satellite beam (experimentals: the matrix AI builds none); BlueprintSchemaV2Tests, WallTests, NovaxTests
-event:FighterPass  # (E8) a fighter overshooting its target; (U4) at FAF 3810 numbers the standard matrix has no fighter pass: guarded by bomber_run (expect coverage FighterPass)
 event:UnitDeployed  # (U1) no unit has a Deploy block until U4 copies FAF numbers (BlueprintSchemaV2Tests)

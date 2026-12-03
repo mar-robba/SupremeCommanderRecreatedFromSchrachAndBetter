@@ -59,3 +59,4 @@ event:RestrictedBuildRefused  # (M8) lobby option restrict; the default-option A
 event:ArmorMultiplied  # (U1) Overcharge on a structure; scenario armor_overcharge (the AI rarely overcharges a structure)
 event:JammerActive  # the matrix AIs never install the SCU Radar Jammer: scenario radar_jammer
 event:ContactIdentified  # needs an identified contact kept on radar out of sight: scenario radar_jammer (omni)
+event:FighterPass  # (E8, U4) a fighter overshooting its target; at FAF 3810 numbers the standard matrix has none (0 passes): scenario bomber_run expects it (coverage FighterPass)
