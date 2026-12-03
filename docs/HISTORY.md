@@ -3481,7 +3481,7 @@ The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its sec
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module
 (`.claude/prompts/17-<module>.md`). Pairs: **U4 ∥ V6**, then E5 ∥ I1, M5 ∥ I10, U5 ∥ A6 (never U4 with U5, nor E5
 with another change of `MovementSystem`). From pair 2 on, the agent of the next pair that matches a finished one
-starts at once (I1 after V6, E5 after U4). Orchestrator sessions 4595f18d, 9efcf2d1, bf3973e8, 2b2e75a7.
+starts at once (I1 after V6, E5 after U4). Orchestrator sessions 4595f18d, 9efcf2d1, bf3973e8, 2b2e75a7, 31c9e622.
 
 ### (V6) Build, reclaim, capture and beam weapon visuals — report (merged 2026-12-03, 1eace09)
 Three agent runs (agent 1 CHECKPOINT at about 171k, agent 2 at about 160k, agent 3 finished at about 150k), 778 lines
@@ -3568,6 +3568,69 @@ on (open; mitigated by hiding the strip when no row fits).
 **Handoff review.** The notes were accurate; the one gap was the Settings Gameplay panel one row too short for six
 toggles (not in the note, found from the screenshot). Agent 1 filled 165k mostly with reading and screenshots;
 agent 3 on Sonnet 5.5 closed step 8 in 39 tool calls.
+
+### (U4) Fidelity pass B: mobile units and experimentals — report (merged 2026-12-03, 5d10cea)
+Six agent runs (agent 1 CHECKPOINT at about 185k, agents 2-5 at about 157k / 160k / 157k / 155k, all Opus 5.5;
+agent 6, the finishing agent, on Sonnet 5.5 finished at about 77k), 1391 lines added (data, tests, tools), beside V6
+and I1. Sessions 4595f18d, 9efcf2d1, bf3973e8, 2b2e75a7. Cost 19.9 $ (14.3 $ / 1000 lines: the most per line of the
+wave, LESSONS 2026-12-03 "Un modulo di soli dati rompe test che nessuno aveva elencato"). Report copy
+`.claude/prompts/17-U4-report.md`; work files (before / after tables, duels, `duel-moved.txt`) `.claude/u4/` in the
+main checkout, for U5.
+
+**Works.** 80 mobile units (land, air, naval, mobile experimentals) take the FAF 3810 row of their `SupComId`: cost,
+build time, health, speed, turn rate, intel, air energy costs and every weapon (damage, rate, range, salvo and rack
+reload, muzzles, beam, damage type); SupCom names in `Name`, ids unchanged. Data only, apart from
+`tools/balance/extract.py` (FAF `WeaponNumber` counted, see below), test expectations, scenarios and coverage lists.
+`fidelity.py` medians before → after: mass 16.0 → 0.0 %, health 20.0 → 0.0, range 12.0 → 0.0, DPS 40.5 → 0.0, speed
+10.0 → 0.0; within 2 % of FAF: mass 15 → 78, health 9 → 80, DPS 4 → 61 of 65 armed, speed 14 → 79 (all 180 units:
+mass 109 → 173, energy 105 → 175, health 100 → 173). `docs/balance/README.md` "Mobile units at FAF 3810"; the four
+"U3 / U4 will fix" Exceptions rows now give their real reasons (FAF's own numbers outside the band: Scathis a
+4000-reach artillery, Atlantis a carrier, Janus a napalm damage over time counted at full); 5 rows fixed, 5 FAF
+outliers added with reasons. Coverage: `SalvoShot` gated (15401 in the matrix), `BeamPulse` still ignored
+(experimentals only, the matrix AI builds none), `event:FighterPass` moved to `scenario-only.txt` (`bomber_run`
+expects it; the standard matrix has none at FAF numbers).
+
+**Reference values (one re-baseline, e32a4c3).** AI match 17:19 3EB79CB389A1F22D → **9:45 26FE5154191E11EE**; bench
+`2000 300` 2705716EAA7586E5 → **AEFFCDBF59BDD446**; golden 0x66D745C49DD96E86 → **0xE261002A4463246A** (FAF health,
+DPS and speeds; Lobo DPS 12, Striker build time 300).
+
+**Tests.** Sim 891 (one `NavalPolishTests` case skipped with its reason, below), client 729, net 51; `scenario all`
+27/27; coverage gate (74 keys) green; `BalanceSheetTests` green. Merge gate 14/14 on the branch with main merged and
+on main after the merge.
+
+**Numbers.** `aimatrix nvn` before → after: finished 78 → 82 / 96, mean end 23.8 → 21.9 min, seat 0 45 → 40 % (± 5),
+lopsided or stalled 21 → 22, roster use 32 → 31 %, T3 reached 36 → 33 %, first attack 8.0 → 8.0 min, AI p95 0.102 →
+0.098 ms/tick. `perf.py --base main` interleaved: tick average units2000 -7.4 %, armies8 -6.5 %, ai8 +1.1 % (projectiles
+in units2000 2014 → 1065); per-stage flags measured on a busy machine, not trusted. `duelmatrix uef cybran`: 159 of 216
+cells moved by more than 0.2, winners flipped in 31 / 37 / 31 cells at mass 600 / 2000 / 6000; Striker vs Mantis at
+2000 still even (+0.08 → +0.07, as in FAF), Striker vs Hunter +0.45 → +0.65, T3 assault mirror at 6000 -0.12 → +0.53.
+E8 duels: T1 bombers still lose to mobile AA; Janus vs 36 bots 190 s (napalm DoT); interceptor mirror UEF +0.14.
+**Monkeylord vs Fatboys** (`duel cybran:exp_land uef:exp_land`): 3 vs 2 (mass 56000) margin -0.80 (Fatboys wipe them
+in 26 s), 1 vs 1 -0.98, 2 vs 1 -0.38; both rows +0 % against the sheet, so not a data error: at FAF numbers the
+Monkeylord loses on mass in our sim (open, for balance or AI work).
+
+**Shared-file edits.** None in code: blueprints, `extract.py`, test expectations, scenarios, `tools/coverage/*.txt`,
+combat.md / pathing.md lines, the golden hash constant.
+
+**Follow-ups.** E5: two idle Valiants freeze hull-overlapped at FAF speed 5 (`AddSurfacePush` should part them, cause
+not traced; `NavalPolishTests.ShipsOrderedToOnePointDoNotOverlap(groupOrder: false)` skipped; an "Input from U4"
+paragraph in `17-E5.md`). U5: anti-torpedo, phalanx and zapper weapons, the Fatboy's torpedo, deploy flags
+(Demolisher, Trebuchet, Scathis), shields and stealth of mobile units, T3 sonars as mobile units (now structures with
+FAF's intel numbers). The Novax orbits 38 up, beyond a land scout's 24 vision (3D vision; open). T1 subs fire only
+torpedoes (FAF's deck gun fires only surfaced, ours never surface). Why `FighterPass` vanished is not settled (most
+likely the stronger FAF interceptors kill before they overshoot; the sheet has no turn rates, the matrix no build
+counts per unit).
+
+**Design errors found.** (1) U2's `extract.py` ignored FAF `WeaponNumber`, so identical weapons counted once and the
+DPS drift of U2 and U3 was partly the tool's (fixed, 16 mobile rows moved). (2) Fixed weapons with FAF's narrow firing
+tolerance (the strategic subs' cruise launchers) never fired: `FiringTolerance` 180. (3) FAF ship accelerations (full
+speed in 1 s) break our naval steering: ships keep their old accelerations. (4) The 0.9 × range attack approach
+crowds Lobos inside the Auto Gun's 26 range: 5 of 8 die where in FAF they would stand off (`wall_siege` now asks for
+at least one artillery left).
+
+**Handoff review.** The notes were accurate and each agent started where the last stopped; the cost was the shape of
+the work, not lost context: every group of units broke tests the prompt had not listed, and four agents spent most
+of their window on them. Agent 6 on Sonnet 5.5 closed step 8 in 21 tool calls.
 
 ## Engine area docs: history moved out by (E14)
 

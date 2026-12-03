@@ -10,36 +10,55 @@
     "DirectFire",
     "Tech3"
   ],
-  "MaxHealth": 2550,
+  "MaxHealth": 3000,
   "Radius": 0.8,
   "Economy": {
-    "BuildCostMass": 400,
-    "BuildCostEnergy": 4450,
-    "BuildTime": 1960
+    "BuildCostMass": 480,
+    "BuildCostEnergy": 5250,
+    "BuildTime": 2400
   },
   "Movement": {
     "MaxSlope": 1.2,
     "Layer": "Land",
-    "MaxSpeed": 3.1,
-    "Acceleration": 3,
-    "TurnRate": 100
+    "MaxSpeed": 3.8,
+    "Acceleration": 4.2,
+    "TurnRate": 120
   },
   "Intel": {
-    "VisionRadius": 26
+    "VisionRadius": 22
   },
   "Weapons": [
     {
       "Name": "Disintegrator Pulse Laser",
-      "Range": 24,
-      "Damage": 54,
-      "RateOfFire": 2,
+      "Range": 20,
+      "Damage": 150,
+      "RateOfFire": 0.3,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 160,
-      "ProjectileVisual": "laser"
+      "TurretTurnRate": 120,
+      "ProjectileVisual": "laser",
+      "Salvo": {
+        "Count": 3,
+        "Delay": 0.3
+      },
+      "FiringTolerance": 2
+    },
+    {
+      "Name": "Heavy Electron Bolter",
+      "MuzzleVelocity": 35,
+      "TargetLayers": [
+        "Land",
+        "Water"
+      ],
+      "ProjectileVisual": "laser",
+      "Damage": 28,
+      "Range": 24,
+      "RateOfFire": 2.5,
+      "TurretTurnRate": 120,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

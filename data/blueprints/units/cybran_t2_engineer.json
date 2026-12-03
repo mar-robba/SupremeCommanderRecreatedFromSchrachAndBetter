@@ -10,19 +10,19 @@
     "Engineer",
     "Tech2"
   ],
-  "MaxHealth": 380,
+  "MaxHealth": 390,
   "Radius": 0.6,
   "Economy": {
     "BuildCostMass": 130,
     "BuildCostEnergy": 650,
     "BuildTime": 650,
-    "BuildRate": 12.5
+    "BuildRate": 13
   },
   "Movement": {
     "Layer": "Amphibious",
-    "MaxSpeed": 2.0,
-    "Acceleration": 2,
-    "TurnRate": 110
+    "MaxSpeed": 1.9,
+    "Acceleration": 3.8,
+    "TurnRate": 160
   },
   "Intel": {
     "VisionRadius": 20

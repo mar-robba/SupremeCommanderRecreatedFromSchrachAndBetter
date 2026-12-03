@@ -12,34 +12,35 @@
     "AntiAir",
     "Tech1"
   ],
-  "MaxHealth": 280,
+  "MaxHealth": 295,
   "Radius": 0.7,
   "Economy": {
     "BuildCostMass": 50,
-    "BuildCostEnergy": 1300,
-    "BuildTime": 300
+    "BuildCostEnergy": 2250,
+    "BuildTime": 500
   },
   "Movement": {
     "Layer": "Air",
     "MaxSpeed": 15,
     "Acceleration": 8,
-    "TurnRate": 110,
+    "TurnRate": 97,
     "Altitude": 18
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 28
   },
   "Weapons": [
     {
       "Name": "Air Cannon",
-      "Range": 22,
-      "Damage": 12,
-      "RateOfFire": 2.5,
+      "Range": 25,
+      "Damage": 50,
+      "RateOfFire": 1,
       "MuzzleVelocity": 60,
       "TargetLayers": [
         "Air"
       ],
-      "FiringTolerance": 20
+      "FiringTolerance": 20,
+      "TurretTurnRate": 360
     }
   ],
   "Visual": {

@@ -228,12 +228,12 @@ public class NovaxTests
         var w = sim.World;
         var u = w.Units;
         var sat = Spawn(sim, SatBp, 0, 100, 128);
-        var tank = Spawn(sim, Role(FactionRoles.TankT1), 1, 165, 128);
+        var tank = Spawn(sim, Role(FactionRoles.TankT1), 1, 175, 128);
         Run(sim, 2);
         Assert.InRange(u.Elevation[sat.Index], Orbit - 0.1f, Orbit + 0.1f); // a finished satellite spawns in orbit
 
         var dest = new Vector2(140, 128);
-        Run(sim, 130, new IssueOrderCommand(0, [sat], Order.MoveTo(dest), false));
+        Run(sim, 180, new IssueOrderCommand(0, [sat], Order.MoveTo(dest), false)); // 40 away at 1 /s²: about 13 s
         // It hovers over its goal (no circling).
         for (int t = 0; t < 60; t++)
         {
@@ -242,14 +242,15 @@ public class NovaxTests
         }
         Assert.True(u.Orders[sat.Index].IsEmpty);
         Assert.True(u.IsActive(tank));
-        Assert.Equal(Db[Role(FactionRoles.TankT1)].MaxHealth, u.Health[tank.Index]); // 25 away: out of range 12
+        Assert.Equal(Db[Role(FactionRoles.TankT1)].MaxHealth, u.Health[tank.Index]); // 35 away: out of range 32
 
-        // Attack: it closes to its range (measured on the ground plane) and the beam kills the tank (305 hp, 50 dps).
+        // Attack: it closes to its range (measured on the ground plane) and the beam kills the tank (FAF 3810: 60 per
+        // 0.1 s pulse for 8 s every 20 s; the tank has 300 hp).
         int ticks = 0;
         Run(sim, 1, new IssueOrderCommand(0, [sat], Order.AttackUnit(tank), false));
         for (; ticks < 300 && u.IsActive(tank); ticks++) Run(sim, 1);
         Assert.False(u.IsActive(tank), "the beam killed the tank");
-        Assert.InRange(ticks, 60, 200);
+        Assert.InRange(ticks, 10, 200);
         Assert.InRange(u.Elevation[sat.Index], Orbit - 0.1f, Orbit + 0.1f);
         Assert.Equal(Db[SatBp].MaxHealth, u.Health[sat.Index]); // the tank could not answer
 
@@ -257,7 +258,7 @@ public class NovaxTests
         var p = u.Pos[sat.Index];
         var store = Spawn(sim, Db.IndexOf("uef_t1_mass_storage"), 1, p.X + 6, p.Y);
         float hp = u.Health[store.Index];
-        Run(sim, 40);
+        for (int t = 0; t < 260 && u.IsActive(store) && u.Health[store.Index] >= hp; t++) Run(sim, 1); // the 20 s beam cycle
         Assert.True(!u.IsActive(store) || u.Health[store.Index] < hp, "the idle satellite fires at an enemy in range");
     }
 
@@ -272,9 +273,9 @@ public class NovaxTests
         int ticks = 0;
         for (; ticks < 400 && !u.Orders[sat.Index].IsEmpty; ticks++) Run(sim, 1);
         Assert.True(u.Orders[sat.Index].IsEmpty, "the Move order is done");
-        Assert.InRange(ticks, 200, 330); // 141 away at 6 /s (3 /s² acceleration and braking): about 25 s
+        Assert.InRange(ticks, 200, 330); // 141 away at 10 /s (FAF 3810: 1 /s² acceleration and braking): about 24 s
 
-        Run(sim, 20); // it settles over the goal
+        Run(sim, 60); // it settles over the goal (1 /s²: slowly)
         var held = u.Pos[sat.Index];
         Assert.True(Vector2.Distance(held, dest) < 1f, $"satellite at {held}, wanted {dest}");
         float heading = u.Heading[sat.Index];
@@ -300,7 +301,8 @@ public class NovaxTests
         Run(sim, 3);
         Assert.True(w.Intel.IsBlip(1, sat.Index), "a satellite in radar range is a blip");
         Assert.False(w.Intel.IsDetected(1, hidden.Index));
-        Spawn(sim, Role(FactionRoles.ScoutT1), 1, 104, 128);
+        // (U4) FAF 3810 land scouts see 24, less than the orbit (38) above them: an air scout looks instead.
+        Spawn(sim, Role(FactionRoles.AirScoutT1), 1, 104, 128);
         Run(sim, 3);
         Assert.True(w.Intel.IsVisible(1, sat.Index), "vision sees a satellite like an aircraft");
     }

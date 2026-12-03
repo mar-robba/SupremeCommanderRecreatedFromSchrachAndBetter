@@ -1,7 +1,7 @@
 {
   "Id": "uef_t1_frigate",
   "SupComId": "ues0103",
-  "Name": "Thunderhead Frigate",
+  "Name": "Thunderhead Class",
   "Description": "T1 frigate: gauss cannon and light anti-air, radar and sonar. Can't hit submarines.",
   "Tech": 1,
   "Categories": [
@@ -11,52 +11,55 @@
     "AntiAir",
     "Tech1"
   ],
-  "MaxHealth": 1850,
+  "MaxHealth": 2120,
   "Radius": 1.1,
   "Economy": {
-    "BuildCostMass": 260,
-    "BuildCostEnergy": 1700,
-    "BuildTime": 1000
+    "BuildCostMass": 280,
+    "BuildCostEnergy": 2800,
+    "BuildTime": 1400
   },
   "Movement": {
     "Layer": "Water",
-    "MaxSpeed": 5.0,
+    "MaxSpeed": 6,
     "Acceleration": 2.5,
     "TurnRate": 60
   },
   "Intel": {
     "VisionRadius": 32,
-    "RadarRadius": 70,
-    "SonarRadius": 40
+    "RadarRadius": 80,
+    "SonarRadius": 16
   },
   "Weapons": [
     {
       "Name": "Gauss Cannon",
       "YawMin": -160,
       "YawMax": 160,
-      "Range": 32,
-      "Damage": 75,
-      "RateOfFire": 0.5,
+      "Range": 28,
+      "Damage": 85,
+      "RateOfFire": 0.588,
       "MuzzleVelocity": 30,
       "TurretTurnRate": 90,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "DamageRadius": 1,
+      "FiringTolerance": 2
     },
     {
       "Name": "Linked Railgun",
       "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
-      "Range": 26,
-      "Damage": 8,
-      "RateOfFire": 2,
+      "Range": 48,
+      "Damage": 5,
+      "RateOfFire": 1,
       "MuzzleVelocity": 60,
-      "TurretTurnRate": 240,
-      "FiringTolerance": 15,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 1,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectileVisual": "laser"
+      "ProjectileVisual": "laser",
+      "ProjectilesPerShot": 2
     }
   ],
   "Visual": {

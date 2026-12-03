@@ -19,7 +19,6 @@ event:EmpStun
 event:EnhancementCompleted
 event:FactoryReleased
 event:FerryTrip
-event:FighterPass  # (E8) a fighter overshooting its target
 event:FiredBallistic
 event:FiredBomb
 event:FiredDirect
@@ -37,6 +36,7 @@ event:PropRemembered
 event:RebuildCredit
 event:ReclaimedProp
 event:ReclaimedWreck
+event:SalvoShot  # (U4) a salvo shot (FAF RackSalvoSize weapons)
 event:ShieldAbsorbed
 event:ShieldCollapsed
 event:SiloMissileBuilt

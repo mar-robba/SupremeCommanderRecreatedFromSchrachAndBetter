@@ -125,8 +125,12 @@ public class MissileSubTests
     {
         var sim = NavalWorld.Basin(); // land strip x in [60, 68]
         var w = sim.World;
-        var sub = NavalWorld.Spawn(sim, id, 0, 90, 64);
-        var pd = NavalWorld.Spawn(sim, "uef_t1_point_defense", 1, 66, 64); // 24 away: seen, beyond MinRange
+        var sub = NavalWorld.Spawn(sim, id, 0, 100, 64);
+        var pd = NavalWorld.Spawn(sim, "uef_t1_point_defense", 1, 66, 64); // 34 away: beyond MinRange (FAF 3810: 20)
+        // (U4) The sub's FAF vision (16) would make it close in to see the target, inside its MinRange: an air scout
+        // over the strip gives the vision.
+        var scout = TestUtil.Db[TestUtil.Db.Factions.RoleBlueprint("uef", FactionRoles.AirScoutT1)].Id;
+        NavalWorld.Spawn(sim, scout, 0, 70, 64);
         int subBp = w.Units.Bp[sub.Index];
         float full = CombatWorld.Health(sim, pd);
         sim.Step([new IssueOrderCommand(0, [sub], Order.AttackUnit(pd), false)]);

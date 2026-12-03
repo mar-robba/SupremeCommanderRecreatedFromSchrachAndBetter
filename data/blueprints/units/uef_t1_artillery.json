@@ -11,18 +11,18 @@
     "Artillery",
     "Tech1"
   ],
-  "MaxHealth": 165,
+  "MaxHealth": 205,
   "Radius": 0.6,
   "Economy": {
-    "BuildCostMass": 40,
-    "BuildCostEnergy": 200,
+    "BuildCostMass": 36,
+    "BuildCostEnergy": 180,
     "BuildTime": 200
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 2.6,
-    "Acceleration": 2.5,
-    "TurnRate": 100
+    "MaxSpeed": 2.8,
+    "Acceleration": 2.8,
+    "TurnRate": 90
   },
   "Intel": {
     "VisionRadius": 18
@@ -35,16 +35,18 @@
       "DamageFalloff": 0,
       "Range": 30,
       "Damage": 100,
-      "RateOfFire": 0.25,
+      "RateOfFire": 0.12,
       "MuzzleVelocity": 45,
       "TargetLayers": [
         "Land",
         "Water"
       ],
       "Ballistic": true,
-      "DamageRadius": 1.5,
+      "DamageRadius": 1,
       "Spread": 3,
-      "MinRange": 5
+      "MinRange": 5,
+      "TurretTurnRate": 70,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

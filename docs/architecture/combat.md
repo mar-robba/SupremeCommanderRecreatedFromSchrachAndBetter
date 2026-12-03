@@ -68,7 +68,7 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   `WeaponSystem.MuzzleWorld`) are fired in turn (`WeaponState.NextMuzzle`): the shot and its flash leave from that
   barrel (the aim solution is the centre muzzle's). `Mount` = a V5 rig part name, read by the client only.
   All state is in the unit's own weapon slots (parallel pass). Defaults (no Salvo / Beam / Muzzles, RackReload 0) =
-  the old timing exactly. Coverage `SalvoShot`, `BeamPulse` (ignored in the gate until U4 gives units these blocks).
+  the old timing exactly. Coverage `SalvoShot` (gated since U4: FAF salvo weapons), `BeamPulse` (ignored in the gate: only experimentals have beams and the matrix AI builds none).
 - Deploy (U1, `Combat/Deploy.cs`): `UnitBlueprint.Deploy {Time}` units set up when they have no move goal and pack
   before they move; `Deploy.Step` runs in the parallel MovementSystem pass (own slot: `UnitStore.Deploy[]` =
   `DeployState {Phase, Timer}`, `DeployPhase` Packed / Deploying / Deployed / Packing) and holds the unit still

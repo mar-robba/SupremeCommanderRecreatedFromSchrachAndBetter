@@ -2,7 +2,7 @@
   "Id": "uef_t2_torpedo_bomber",
   "SupComId": "uea0204",
   "DeathImpact": { "Damage": 150, "Radius": 1 },
-  "Name": "Stingray Torpedo Bomber",
+  "Name": "Stork",
   "Description": "T2 torpedo bomber: drops torpedoes on ships and submarines; carries a sonar.",
   "Tech": 2,
   "Categories": [
@@ -12,41 +12,45 @@
     "AntiNaval",
     "Tech2"
   ],
-  "MaxHealth": 900,
+  "MaxHealth": 860,
   "Radius": 0.9,
   "Economy": {
-    "BuildCostMass": 300,
-    "BuildCostEnergy": 6000,
-    "BuildTime": 1500
+    "BuildCostMass": 270,
+    "BuildCostEnergy": 8000,
+    "BuildTime": 1600
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 12,
+    "MaxSpeed": 15,
     "Acceleration": 5,
-    "TurnRate": 80,
+    "TurnRate": 57,
     "Altitude": 16
   },
   "Intel": {
     "VisionRadius": 32,
-    "SonarRadius": 30
+    "SonarRadius": 44
   },
   "Weapons": [
     {
       "Name": "Torpedo Rack",
       "TargetPriorities": ["Tech2 Naval AntiAir", "Structure Defense AntiAir", "Tech3 Naval Factory", "Mobile Naval AntiNaval -DirectFire", "Tech2 Naval", "Tech3 Naval", "Mobile", "Structure Defense"],
-      "Range": 22,
-      "Damage": 250,
-      "RateOfFire": 0.2,
-      "ProjectilesPerShot": 2,
+      "Range": 42,
+      "Damage": 187.5,
+      "RateOfFire": 0.1,
       "Spread": 1.5,
       "MuzzleVelocity": 9,
       "TurretTurnRate": 360,
-      "FiringTolerance": 40,
+      "FiringTolerance": 6,
       "TargetLayers": [
         "Water",
         "Sub"
       ],
-      "ProjectileVisual": "torpedo"
+      "ProjectileVisual": "torpedo",
+      "MinRange": 4,
+      "Salvo": {
+        "Count": 4,
+        "Delay": 0.2
+      }
     }
   ],
   "Visual": {

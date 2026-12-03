@@ -10,35 +10,35 @@
     "DirectFire",
     "Tech2"
   ],
-  "MaxHealth": 1250,
+  "MaxHealth": 1500,
   "Radius": 0.8,
   "Economy": {
     "BuildCostMass": 198,
     "BuildCostEnergy": 990,
-    "BuildTime": 990
+    "BuildTime": 880
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 2.6,
-    "Acceleration": 2.5,
+    "MaxSpeed": 3.1,
+    "Acceleration": 3.1,
     "TurnRate": 90
   },
   "Intel": {
-    "VisionRadius": 22
+    "VisionRadius": 20
   },
   "Weapons": [
     {
       "Name": "Twin Gauss Cannon",
       "Range": 22,
-      "Damage": 30,
-      "RateOfFire": 1,
+      "Damage": 35,
+      "RateOfFire": 0.769,
       "MuzzleVelocity": 32,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "ProjectilesPerShot": 2,
-      "TurretTurnRate": 120
+      "TurretTurnRate": 90,
+      "FiringTolerance": 1
     }
   ],
   "Visual": {

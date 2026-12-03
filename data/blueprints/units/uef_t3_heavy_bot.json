@@ -10,37 +10,37 @@
     "DirectFire",
     "Tech3"
   ],
-  "MaxHealth": 6500,
+  "MaxHealth": 7200,
   "Radius": 1.1,
   "Economy": {
-    "BuildCostMass": 960,
-    "BuildCostEnergy": 9600,
-    "BuildTime": 3750
+    "BuildCostMass": 1280,
+    "BuildCostEnergy": 14000,
+    "BuildTime": 4800
   },
   "Movement": {
     "MaxSlope": 1.2,
     "Layer": "Land",
-    "MaxSpeed": 2.0,
-    "Acceleration": 1.5,
+    "MaxSpeed": 2.2,
+    "Acceleration": 2.2,
     "TurnRate": 70
   },
   "Intel": {
-    "VisionRadius": 28
+    "VisionRadius": 26
   },
   "Weapons": [
     {
       "Name": "Heavy Gauss Cannon",
       "DamageFalloff": 0,
-      "Range": 30,
-      "Damage": 600,
-      "RateOfFire": 0.4,
+      "Range": 34,
+      "Damage": 1450,
+      "RateOfFire": 0.23,
       "MuzzleVelocity": 35,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "DamageRadius": 1.0,
-      "TurretTurnRate": 70
+      "TurretTurnRate": 90,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

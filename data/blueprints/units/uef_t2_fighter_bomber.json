@@ -13,34 +13,37 @@
     "AntiAir",
     "Tech2"
   ],
-  "MaxHealth": 800,
+  "MaxHealth": 1200,
   "Radius": 0.8,
   "Economy": {
-    "BuildCostMass": 200,
-    "BuildCostEnergy": 5000,
-    "BuildTime": 1600
+    "BuildCostMass": 360,
+    "BuildCostEnergy": 12600,
+    "BuildTime": 2800
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 14,
+    "MaxSpeed": 15,
     "Acceleration": 7,
-    "TurnRate": 100,
+    "TurnRate": 86,
     "Altitude": 18
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 32,
+    "RadarRadius": 64
   },
   "Weapons": [
     {
       "Name": "Air Cannon",
-      "Range": 22,
-      "Damage": 15,
-      "RateOfFire": 2,
+      "Range": 30,
+      "Damage": 75,
+      "RateOfFire": 1,
       "MuzzleVelocity": 60,
       "TargetLayers": [
         "Air"
       ],
-      "FiringTolerance": 20
+      "FiringTolerance": 1,
+      "TurretTurnRate": 360,
+      "ProjectilesPerShot": 2
     },
     {
       "Name": "Bomb",
@@ -48,8 +51,8 @@
       "DamageFalloff": 0,
       "DoT": {"Pulses": 10, "Interval": 0.6},
       "Range": 4,
-      "Damage": 40,
-      "RateOfFire": 0.2,
+      "Damage": 8,
+      "RateOfFire": 0.1,
       "MuzzleVelocity": 0,
       "TargetLayers": [
         "Land",
@@ -58,7 +61,11 @@
       "Ballistic": true,
       "DamageRadius": 3,
       "ProjectileVisual": "bomb",
-      "FiringTolerance": 30
+      "FiringTolerance": 6,
+      "Salvo": {
+        "Count": 20,
+        "Delay": 0.1
+      }
     }
   ],
   "Visual": {

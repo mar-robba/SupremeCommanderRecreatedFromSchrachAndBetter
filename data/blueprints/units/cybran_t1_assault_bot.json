@@ -10,19 +10,19 @@
     "DirectFire",
     "Tech1"
   ],
-  "MaxHealth": 275,
+  "MaxHealth": 270,
   "Radius": 0.6,
   "Economy": {
-    "BuildCostMass": 52,
-    "BuildCostEnergy": 260,
-    "BuildTime": 260
+    "BuildCostMass": 56,
+    "BuildCostEnergy": 273,
+    "BuildTime": 285
   },
   "Movement": {
     "MaxSlope": 1.2,
     "Layer": "Land",
-    "MaxSpeed": 3.2,
-    "Acceleration": 3,
-    "TurnRate": 120
+    "MaxSpeed": 3.7,
+    "Acceleration": 3.6,
+    "TurnRate": 80
   },
   "Intel": {
     "VisionRadius": 20
@@ -31,14 +31,16 @@
     {
       "Name": "Pulse Laser",
       "Range": 18,
-      "Damage": 17,
-      "RateOfFire": 1,
+      "Damage": 8,
+      "RateOfFire": 3.333,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "ProjectileVisual": "laser"
+      "ProjectileVisual": "laser",
+      "TurretTurnRate": 100,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

@@ -10,19 +10,19 @@
     "DirectFire",
     "Tech1"
   ],
-  "MaxHealth": 150,
+  "MaxHealth": 60,
   "Radius": 0.5,
   "Economy": {
-    "BuildCostMass": 28,
-    "BuildCostEnergy": 140,
-    "BuildTime": 140
+    "BuildCostMass": 30,
+    "BuildCostEnergy": 120,
+    "BuildTime": 120
   },
   "Movement": {
     "MaxSlope": 1.2,
     "Layer": "Land",
-    "MaxSpeed": 3.3,
-    "Acceleration": 4,
-    "TurnRate": 130
+    "MaxSpeed": 4.2,
+    "Acceleration": 4.2,
+    "TurnRate": 50
   },
   "Intel": {
     "VisionRadius": 18
@@ -30,14 +30,16 @@
   "Weapons": [
     {
       "Name": "Riot Gun",
-      "Range": 15,
-      "Damage": 5,
-      "RateOfFire": 2,
+      "Range": 14,
+      "Damage": 7,
+      "RateOfFire": 3.333,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "TurretTurnRate": 200,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

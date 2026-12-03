@@ -1,7 +1,7 @@
 {
   "Id": "uef_t3_battleship",
   "SupComId": "ues0302",
-  "Name": "Summit Battleship",
+  "Name": "Summit Class",
   "Description": "T3 battleship: three long-range gauss artillery turrets, anti-air, anti-torpedo. Needs open water.",
   "Tech": 3,
   "Categories": [
@@ -10,58 +10,59 @@
     "DirectFire",
     "Tech3"
   ],
-  "MaxHealth": 36000,
+  "MaxHealth": 51000,
   "Radius": 3.0,
   "Economy": {
-    "BuildCostMass": 9000,
-    "BuildCostEnergy": 60000,
-    "BuildTime": 22000
+    "BuildCostMass": 10000,
+    "BuildCostEnergy": 62000,
+    "BuildTime": 31600
   },
   "Movement": {
     "Layer": "Water",
-    "MaxSpeed": 3.2,
+    "MaxSpeed": 2.75,
     "Acceleration": 1,
-    "TurnRate": 25
+    "TurnRate": 27.5
   },
   "Intel": {
     "VisionRadius": 50,
-    "RadarRadius": 150,
-    "SonarRadius": 60
+    "RadarRadius": 48,
+    "SonarRadius": 20
   },
   "Weapons": [
     {
-      "Name": "Gauss Artillery",
+      "Name": "Gauss Cannon",
       "YawMin": -140,
       "YawMax": 140,
       "DamageFalloff": 0,
-      "Range": 110,
-      "MinRange": 8,
-      "Damage": 300,
-      "DamageRadius": 2.5,
-      "RateOfFire": 0.4,
-      "ProjectilesPerShot": 3,
+      "Range": 150,
+      "Damage": 1000,
+      "DamageRadius": 2,
+      "RateOfFire": 0.05,
+      "ProjectilesPerShot": 9,
       "Spread": 3,
       "MuzzleVelocity": 40,
       "Ballistic": true,
-      "TurretTurnRate": 30,
+      "TurretTurnRate": 25,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "FiringTolerance": 2
     },
     {
-      "Name": "AA Railgun",
+      "Name": "Linked Railgun",
       "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
-      "Range": 35,
-      "Damage": 15,
-      "RateOfFire": 3,
+      "Range": 60,
+      "Damage": 12,
+      "RateOfFire": 0.6,
       "MuzzleVelocity": 60,
-      "TurretTurnRate": 240,
-      "FiringTolerance": 15,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 1,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectileVisual": "laser"
+      "ProjectileVisual": "laser",
+      "ProjectilesPerShot": 4
     },
     {
       "Name": "Anti-Torpedo Flares",

@@ -10,18 +10,18 @@
     "AntiAir",
     "Tech1"
   ],
-  "MaxHealth": 200,
+  "MaxHealth": 260,
   "Radius": 0.6,
   "Economy": {
-    "BuildCostMass": 28,
-    "BuildCostEnergy": 140,
-    "BuildTime": 140
+    "BuildCostMass": 55,
+    "BuildCostEnergy": 275,
+    "BuildTime": 220
   },
   "Movement": {
     "Layer": "Land",
     "MaxSpeed": 2.9,
-    "Acceleration": 3,
-    "TurnRate": 110
+    "Acceleration": 2.9,
+    "TurnRate": 90
   },
   "Intel": {
     "VisionRadius": 20
@@ -31,14 +31,30 @@
       "Name": "Nanodart Launcher",
       "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "FuelTime": 4.5,
-      "Range": 30,
-      "Damage": 10,
+      "Range": 32,
+      "Damage": 16,
       "RateOfFire": 2,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectileVisual": "missile"
+      "ProjectileVisual": "missile",
+      "TurretTurnRate": 180,
+      "FiringTolerance": 2
+    },
+    {
+      "Name": "Nanodart Surface Launcher",
+      "MuzzleVelocity": 20,
+      "TargetLayers": [
+        "Land",
+        "Water"
+      ],
+      "ProjectileVisual": "missile",
+      "Damage": 9,
+      "Range": 18,
+      "RateOfFire": 2,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 0.1
     }
   ],
   "Visual": {

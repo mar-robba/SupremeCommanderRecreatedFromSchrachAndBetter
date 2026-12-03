@@ -1,7 +1,7 @@
 {
   "Id": "cybran_t2_cruiser",
   "SupComId": "urs0202",
-  "Name": "Siren Cruiser",
+  "Name": "Siren Class",
   "Description": "T2 cruiser: cruise missiles, strong nanodart anti-air, wide radar.",
   "Tech": 2,
   "Categories": [
@@ -11,69 +11,76 @@
     "AntiAir",
     "Tech2"
   ],
-  "MaxHealth": 3800,
+  "MaxHealth": 3000,
   "Radius": 1.6,
   "Economy": {
-    "BuildCostMass": 1650,
-    "BuildCostEnergy": 11000,
-    "BuildTime": 4600
+    "BuildCostMass": 2000,
+    "BuildCostEnergy": 18000,
+    "BuildTime": 8000
   },
   "Movement": {
     "Layer": "Water",
-    "MaxSpeed": 4.7,
+    "MaxSpeed": 4.5,
     "Acceleration": 2,
-    "TurnRate": 45
+    "TurnRate": 40
   },
   "Intel": {
-    "VisionRadius": 40,
-    "RadarRadius": 150,
-    "SonarRadius": 50
+    "VisionRadius": 64,
+    "RadarRadius": 148,
+    "SonarRadius": 120
   },
   "Weapons": [
     {
-      "Name": "Loa Cruise Missile",
-      "Range": 70,
-      "Damage": 130,
-      "RateOfFire": 0.3,
+      "Name": "Nanodart Surface Launcher",
+      "Range": 80,
+      "Damage": 40,
+      "RateOfFire": 1,
       "MuzzleVelocity": 14,
-      "TurretTurnRate": 120,
-      "FiringTolerance": 30,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 0.1,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "ProjectileVisual": "missile"
+      "ProjectileVisual": "missile",
+      "Salvo": {
+        "Count": 3,
+        "Delay": 0.2
+      }
     },
     {
       "Name": "Nanodart Launcher",
       "TargetPriorities": ["Tech3 Bomber", "Bomber", "Gunship", "Transport", "Air"],
       "FuelTime": 6.5,
       "DamageFalloff": 0,
-      "Range": 48,
-      "Damage": 42,
-      "DamageRadius": 1.2,
-      "RateOfFire": 1.2,
+      "Range": 70,
+      "Damage": 115,
+      "DamageRadius": 1,
+      "RateOfFire": 0.769,
       "MuzzleVelocity": 30,
-      "TurretTurnRate": 240,
-      "FiringTolerance": 30,
+      "TurretTurnRate": 180,
+      "FiringTolerance": 10,
       "TargetLayers": [
         "Air"
       ],
-      "ProjectileVisual": "missile"
+      "ProjectileVisual": "missile",
+      "ProjectilesPerShot": 6
     },
     {
       "Name": "Proton Cannon",
       "YawMin": -135,
       "YawMax": 135,
-      "Range": 30,
-      "Damage": 30,
+      "Range": 80,
+      "Damage": 92,
       "RateOfFire": 1,
       "MuzzleVelocity": 30,
-      "TurretTurnRate": 120,
+      "TurretTurnRate": 90,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "DamageRadius": 1,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

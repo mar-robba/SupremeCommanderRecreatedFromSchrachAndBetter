@@ -10,18 +10,18 @@
     "DirectFire",
     "Tech1"
   ],
-  "MaxHealth": 305,
+  "MaxHealth": 300,
   "Radius": 0.6,
   "Economy": {
     "BuildCostMass": 56,
-    "BuildCostEnergy": 280,
-    "BuildTime": 280
+    "BuildCostEnergy": 266,
+    "BuildTime": 300
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 3.0,
-    "Acceleration": 3,
-    "TurnRate": 110
+    "MaxSpeed": 3.4,
+    "Acceleration": 3.4,
+    "TurnRate": 90
   },
   "Intel": {
     "VisionRadius": 20
@@ -30,13 +30,15 @@
     {
       "Name": "Gauss Cannon",
       "Range": 18,
-      "Damage": 18,
+      "Damage": 24,
       "RateOfFire": 1,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
-      ]
+      ],
+      "TurretTurnRate": 100,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

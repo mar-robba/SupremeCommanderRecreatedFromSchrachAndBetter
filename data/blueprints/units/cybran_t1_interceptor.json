@@ -12,34 +12,40 @@
     "AntiAir",
     "Tech1"
   ],
-  "MaxHealth": 260,
+  "MaxHealth": 280,
   "Radius": 0.7,
   "Economy": {
-    "BuildCostMass": 48,
-    "BuildCostEnergy": 1250,
-    "BuildTime": 290
+    "BuildCostMass": 50,
+    "BuildCostEnergy": 2250,
+    "BuildTime": 500
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 15.5,
+    "MaxSpeed": 15,
     "Acceleration": 8,
-    "TurnRate": 110,
+    "TurnRate": 97,
     "Altitude": 18
   },
   "Intel": {
-    "VisionRadius": 30
+    "VisionRadius": 28
   },
   "Weapons": [
     {
       "Name": "Electron Autocannon",
-      "Range": 22,
-      "Damage": 12,
-      "RateOfFire": 2.5,
+      "Range": 25,
+      "Damage": 8,
+      "RateOfFire": 1,
       "MuzzleVelocity": 60,
       "TargetLayers": [
         "Air"
       ],
-      "FiringTolerance": 20
+      "FiringTolerance": 0.1,
+      "TurretTurnRate": 360,
+      "Salvo": {
+        "Count": 3,
+        "Delay": 0.1
+      },
+      "ProjectilesPerShot": 2
     }
   ],
   "Visual": {

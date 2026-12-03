@@ -10,51 +10,69 @@
     "DirectFire",
     "Tech2"
   ],
-  "MaxHealth": 1150,
+  "MaxHealth": 1200,
   "Radius": 0.7,
   "Economy": {
-    "BuildCostMass": 165,
-    "BuildCostEnergy": 825,
-    "BuildTime": 900
+    "BuildCostMass": 297,
+    "BuildCostEnergy": 1980,
+    "BuildTime": 1320
   },
   "Movement": {
     "Layer": "Amphibious",
-    "MaxSpeed": 2.9,
-    "Acceleration": 3,
-    "TurnRate": 110
+    "MaxSpeed": 3.7,
+    "Acceleration": 3.7,
+    "TurnRate": 90
   },
   "Intel": {
-    "VisionRadius": 22,
-    "SonarRadius": 30
+    "VisionRadius": 22
   },
   "Weapons": [
     {
       "Name": "Electron Bolter",
-      "Range": 20,
-      "Damage": 44,
-      "RateOfFire": 1,
+      "Range": 22,
+      "Damage": 50,
+      "RateOfFire": 0.5,
       "MuzzleVelocity": 34,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 160,
-      "ProjectileVisual": "laser"
+      "TurretTurnRate": 90,
+      "ProjectileVisual": "laser",
+      "FiringTolerance": 2
     },
     {
       "Name": "Nanite Torpedo",
       "TargetPriorities": ["Mobile", "Structure Defense"],
-      "Range": 26,
-      "Damage": 80,
+      "Range": 32,
+      "Damage": 30,
       "RateOfFire": 0.25,
       "MuzzleVelocity": 9,
-      "TurretTurnRate": 720,
-      "FiringTolerance": 45,
+      "TurretTurnRate": 90,
+      "FiringTolerance": 2,
       "TargetLayers": [
         "Water",
         "Sub"
       ],
-      "ProjectileVisual": "torpedo"
+      "ProjectileVisual": "torpedo",
+      "Salvo": {
+        "Count": 2,
+        "Delay": 0.8
+      }
+    },
+    {
+      "Name": "Meson Rocket",
+      "MuzzleVelocity": 15,
+      "TargetLayers": [
+        "Land",
+        "Water"
+      ],
+      "ProjectileVisual": "missile",
+      "Damage": 200,
+      "Range": 22,
+      "RateOfFire": 0.25,
+      "TurretTurnRate": 90,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

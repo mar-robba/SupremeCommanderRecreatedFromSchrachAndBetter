@@ -25,7 +25,14 @@ public sealed class BalanceSheetTests
         public double Hp => Bp.MaxHealth;
         public double Speed => Bp.Movement.MaxSpeed;
         public double Range => Bp.Weapons.Where(w => w.Damage > 0).Select(w => (double)w.Range).DefaultIfEmpty(0).Max();
-        public double Dps => Bp.Weapons.Where(w => w.Damage > 0).Sum(w => (double)w.Damage * w.ProjectilesPerShot * w.RateOfFire * (w.DoT?.Pulses ?? 1)); // (M4) a DoT hit repeats Pulses times
+        public double Dps => Bp.Weapons.Where(w => w.Damage > 0 && w.RateOfFire > 0).Sum(WeaponDps);
+        /// <summary>(M4) a DoT hit repeats Pulses times; (U4) a trigger pull fires the Salvo Count or the Beam pulses, and the
+        /// cycle is 1 / RateOfFire + RackReload (Combat/CombatCatalog Reload, SalvoCount).</summary>
+        private static double WeaponDps(WeaponBlueprint w)
+        {
+            int shots = w.Beam is { } bm ? Math.Max(1, (int)MathF.Round(bm.Duration / bm.TickInterval)) : Math.Max(1, w.Salvo?.Count ?? 1);
+            return (double)w.Damage * w.ProjectilesPerShot * shots * (w.DoT?.Pulses ?? 1) / (1.0 / w.RateOfFire + w.RackReload);
+        }
         public string Layer => Bp.IsStructure ? "Structure" : Bp.Movement.Layer.ToString();
     }
 

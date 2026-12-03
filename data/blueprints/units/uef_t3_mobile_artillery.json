@@ -14,27 +14,27 @@
   "MaxHealth": 950,
   "Radius": 1.0,
   "Economy": {
-    "BuildCostMass": 700,
-    "BuildCostEnergy": 9000,
-    "BuildTime": 3600
+    "BuildCostMass": 800,
+    "BuildCostEnergy": 8000,
+    "BuildTime": 4300
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 2.0,
-    "Acceleration": 2,
-    "TurnRate": 80
+    "MaxSpeed": 2.2,
+    "Acceleration": 2.2,
+    "TurnRate": 75
   },
   "Intel": {
-    "VisionRadius": 24
+    "VisionRadius": 26
   },
   "Weapons": [
     {
       "Name": "Heavy Artillery",
       "TargetPriorities": ["Artillery -Tech1", "Shield", "Structure Defense", "Tech3 Mobile", "Tech2 Mobile", "Tech1 Mobile"],
       "DamageFalloff": 0,
-      "Range": 80,
-      "Damage": 700,
-      "RateOfFire": 0.125,
+      "Range": 90,
+      "Damage": 750,
+      "RateOfFire": 0.1,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
@@ -43,8 +43,9 @@
       "Ballistic": true,
       "DamageRadius": 4,
       "Spread": 5.5,
-      "MinRange": 10,
-      "TurretTurnRate": 40
+      "MinRange": 25,
+      "TurretTurnRate": 30,
+      "FiringTolerance": 2
     }
   ],
   "Visual": {

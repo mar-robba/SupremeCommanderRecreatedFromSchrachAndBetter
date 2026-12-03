@@ -5,13 +5,13 @@
   "Description": "T2 rocket bot (Forged Alliance): fast and fragile, fires rockets from farther away than the T2 tanks.",
   "Tech": 2,
   "Categories": ["Mobile", "Land", "DirectFire", "Tech2"],
-  "MaxHealth": 440,
+  "MaxHealth": 550,
   "Radius": 0.6,
-  "Economy": { "BuildCostMass": 170, "BuildCostEnergy": 850, "BuildTime": 850 },
-  "Movement": { "MaxSlope": 1.2, "Layer": "Land", "MaxSpeed": 3.6, "Acceleration": 3.5, "TurnRate": 120 },
-  "Intel": { "VisionRadius": 30 },
+  "Economy": { "BuildCostMass": 200, "BuildCostEnergy": 1000, "BuildTime": 1000 },
+  "Movement": { "MaxSlope": 1.2, "Layer": "Land", "MaxSpeed": 3.4, "Acceleration": 3.6, "TurnRate": 80 },
+  "Intel": { "VisionRadius": 26 },
   "Weapons": [
-    { "Name": "Rocket Pack", "FuelTime": 5, "Range": 30, "Damage": 70, "RateOfFire": 1, "MuzzleVelocity": 30, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 180, "FiringTolerance": 20, "ProjectileVisual": "missile" }
+    { "Name": "Rocket Pack", "FuelTime": 5, "Range": 37, "Damage": 60, "RateOfFire": 0.25, "MuzzleVelocity": 30, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 130, "FiringTolerance": 0.1, "ProjectileVisual": "missile", "DamageRadius": 2, "Salvo": { "Count": 3, "Delay": 0.1 } }
   ],
   "Visual": { "Shape": "cy_fa_hoplite", "Size": [1.0, 1.5, 0.9], "Icon": "land_direct" },
   "BuiltBy": ["cybran_t2_land_factory", "cybran_t3_land_factory"]

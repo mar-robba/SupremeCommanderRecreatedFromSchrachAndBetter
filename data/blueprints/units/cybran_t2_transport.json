@@ -12,22 +12,22 @@
     "AntiAir",
     "Tech2"
   ],
-  "MaxHealth": 1150,
+  "MaxHealth": 1525,
   "Radius": 1.9,
   "Economy": {
-    "BuildCostMass": 270,
-    "BuildCostEnergy": 8100,
-    "BuildTime": 1800
+    "BuildCostMass": 330,
+    "BuildCostEnergy": 13200,
+    "BuildTime": 2640
   },
   "Movement": {
     "Layer": "Air",
-    "MaxSpeed": 11.5,
+    "MaxSpeed": 13.5,
     "Acceleration": 4,
     "TurnRate": 80,
     "Altitude": 13
   },
   "Intel": {
-    "VisionRadius": 28
+    "VisionRadius": 32
   },
   "Cargo": {
     "Layer": "Land",
@@ -38,29 +38,31 @@
   "Weapons": [
     {
       "Name": "Nanodart Launcher",
-      "Range": 18,
-      "Damage": 7,
-      "RateOfFire": 2,
+      "Range": 20,
+      "Damage": 4,
+      "RateOfFire": 3.333,
       "MuzzleVelocity": 45,
       "TargetLayers": [
         "Air"
       ],
-      "TurretTurnRate": 300,
-      "FiringTolerance": 30,
-      "ProjectileVisual": "missile"
+      "TurretTurnRate": 90,
+      "FiringTolerance": 2,
+      "ProjectileVisual": "missile",
+      "ProjectilesPerShot": 3,
+      "RackReload": 1
     },
     {
       "Name": "Electron Autocannon",
-      "Range": 12,
-      "Damage": 5,
-      "RateOfFire": 2,
+      "Range": 20,
+      "Damage": 12,
+      "RateOfFire": 3.333,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
-      "TurretTurnRate": 300,
-      "FiringTolerance": 30
+      "TurretTurnRate": 360,
+      "FiringTolerance": 0.2
     }
   ],
   "Visual": {

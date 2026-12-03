@@ -11,40 +11,40 @@
     "Artillery",
     "Tech3"
   ],
-  "MaxHealth": 1000,
+  "MaxHealth": 850,
   "Radius": 1.0,
   "Economy": {
-    "BuildCostMass": 650,
-    "BuildCostEnergy": 8500,
-    "BuildTime": 3400
+    "BuildCostMass": 800,
+    "BuildCostEnergy": 8000,
+    "BuildTime": 4300
   },
   "Movement": {
     "Layer": "Land",
-    "MaxSpeed": 2.1,
-    "Acceleration": 2,
-    "TurnRate": 80
+    "MaxSpeed": 2.2,
+    "Acceleration": 2.2,
+    "TurnRate": 75
   },
   "Intel": {
-    "VisionRadius": 24
+    "VisionRadius": 26
   },
   "Weapons": [
     {
       "Name": "Proton Artillery",
       "TargetPriorities": ["Artillery -Tech1", "Shield", "Structure Defense", "Tech3 Mobile", "Tech2 Mobile", "Tech1 Mobile"],
       "DamageFalloff": 0,
-      "Range": 80,
-      "Damage": 650,
-      "RateOfFire": 0.125,
+      "Range": 90,
+      "Damage": 450,
+      "RateOfFire": 0.15,
       "MuzzleVelocity": 40,
       "TargetLayers": [
         "Land",
         "Water"
       ],
       "Ballistic": true,
-      "DamageRadius": 4,
+      "DamageRadius": 6,
       "Spread": 5.5,
-      "MinRange": 10,
-      "TurretTurnRate": 40
+      "MinRange": 25,
+      "TurretTurnRate": 30
     }
   ],
   "Visual": {
