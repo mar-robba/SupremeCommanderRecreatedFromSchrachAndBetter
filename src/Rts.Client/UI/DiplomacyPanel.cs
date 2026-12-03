@@ -65,7 +65,7 @@ public sealed class DiplomacyPanel
         if (!Available(_ctx, snap)) { Open = false; return; }
         if (Hotkeys.Diplomacy.Pressed()) Toggle();
         float w = Ui.P(776), rowH = Ui.P(30);
-        _rect = new Rectangle(Ui.Sw - w - Ui.P(8), Ui.P(38), w, Ui.P(56) + snap.Armies.Length * rowH + Ui.P(26));
+        _rect = new Rectangle(Ui.Sw - w - Ui.P(8), Ui.P(38), w, Ui.P(56) + snap.Armies.Length * rowH + Ui.P(26) + Ui.P(20)); // (I1) + the objectives line
     }
 
     public bool Hit(Vector2 m) => Open && Raylib.CheckCollisionPointRec(m, _rect);
@@ -85,6 +85,8 @@ public sealed class DiplomacyPanel
         var p = _rect;
         Ui.Panel(p);
         Ui.PanelTitle(p, "Diplomacy");
+        int os = Ui.F(11); // (I1) objectives line at the bottom
+        Ui.Text(Ui.Fit(_ctx.Objective, p.Width - Ui.P(24), os), p.X + Ui.P(12), p.Y + p.Height - Ui.P(10) - os, os, Ui.TextDim);
         var me = snap.Armies[_ctx.LocalArmy];
         var mine = OwnSelected(snap);
         float x = p.X + Ui.P(12), y = p.Y + Ui.P(26), rowH = Ui.P(30);

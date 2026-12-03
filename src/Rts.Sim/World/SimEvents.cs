@@ -85,6 +85,13 @@ public enum EffectKind : byte
     /// <summary>A teleporting unit arrived: Pos = arrival point, Size = unit radius, Army = owner, BlueprintIndex = unit
     /// blueprint. Raised in the same tick as its TeleportOut.</summary>
     TeleportIn,
+    // ---- Combat (Rts.Sim/Combat/WeaponSystem.Emit) ----
+    /// <summary>(V6) A beam shot: Pos = muzzle, <see cref="EffectEvent.Pos2"/> = where it ends (the hit point, a shield
+    /// dome or a wall it struck), Size = seconds it stays on (a pulse of a U1 Beam weapon: its TickInterval, so the
+    /// pulses join into one beam; an instant shot: 0 = the client's default), Army = shooter, BlueprintIndex /
+    /// WeaponIndex = its weapon. Raised for every instant shot (WeaponKind.Beam) and every Beam pulse, besides the
+    /// MuzzleFlash (first pulse only) and the Impact / Explosion / ShieldHit of the hit.</summary>
+    Beam,
 }
 
 /// <summary>Cosmetic events forwarded to the client (visual/audio effects). Never read by gameplay code.</summary>
@@ -98,6 +105,8 @@ public struct EffectEvent
     /// <summary>Combat effects (MuzzleFlash / Impact / Explosion): index of the weapon in BlueprintIndex's
     /// Weapons array that caused it (client picks sounds/visuals per weapon). 0 for other kinds.</summary>
     public int WeaponIndex;
+    /// <summary>(V6) Second point of a two-point effect: the end of a <see cref="EffectKind.Beam"/>. Zero for other kinds.</summary>
+    public Vector3 Pos2;
 }
 
 /// <summary>Event lists filled during a tick. Parallel systems write into ChunkedBuffers and drain here.</summary>

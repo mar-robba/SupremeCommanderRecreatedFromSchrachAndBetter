@@ -3476,6 +3476,51 @@ trees and rocks keep their distance fade. Test `StrategicIconsToggleTests`; clie
 a screenshot and no test tier run (the owner: "non fare test"). With many units zoomed out the models cost more GPU
 time than the icons (not measured).
 
+## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
+The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
+plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module
+(`.claude/prompts/17-<module>.md`). Pairs: **U4 ∥ V6**, then E5 ∥ I1, M5 ∥ I10, U5 ∥ A6 (never U4 with U5, nor E5
+with another change of `MovementSystem`). From pair 2 on, the agent of the next pair that matches a finished one
+starts at once (I1 after V6, E5 after U4). Orchestrator sessions 4595f18d, 9efcf2d1, bf3973e8.
+
+### (V6) Build, reclaim, capture and beam weapon visuals — report (merged 2026-12-03, 1eace09)
+Three agent runs (agent 1 CHECKPOINT at about 171k, agent 2 at about 160k, agent 3 finished at about 150k), 778 lines
+added, Opus 5.5, client plus three small sim pieces, beside U4. Sessions 4595f18d, 9efcf2d1, bf3973e8. Cost 11.4 $
+(14.7 $ / 1000 lines). Report copy `.claude/prompts/17-V6-report.md`; screenshots `screenshots/v6/`; its scenes
+`.claude/v6/v6_build.txt`, `.claude/v6/v6_reclaim.txt` (local, ignored by git).
+
+**Works.** Sim: `EffectKind.Beam` + `EffectEvent.Pos2` (instant beam shots and every `Beam` pulse, muzzle → hit; not
+hashed, not saved; the fog filter shows a beam when either end is in vision), `UnitView.WorkTarget` / `WorkPos` (the
+unit or prop a builder works on). Client: UEF build beams with a scanning hit point on the hologram, Cybran nanite
+streams (≤ 3,000 motes), reclaim matter blobs, capture pulses + ring, factory bay lamps, layered HDR weapon beams
+(Monkeylord, Novax) with scorch and V7 lights at both ends (builder lights ≤ 16). `NoteBeamShot` removed.
+
+**Try it.** `--buildfx on|off` (Medium and up; Low = the pre-V6 path). `--scenario capture --at 60`;
+`--scenario .claude/v6/v6_build.txt --at 50`; `--scenario .claude/v6/v6_reclaim.txt --at 300`;
+`--scene fa:novax --frames 900`; the Monkeylord through the sandbox `--exec` (a scenario hold freezes beam events).
+
+**Tests.** `BuildFxMathTests` 8, `BeamEffectTests` 6. Sim 892, client 705, net 51. Reference 3EB79CB389A1F22D and
+bench 2705716EAA7586E5 unchanged.
+
+**Shared-file edits.** One line each in `GameSession.cs`, `GraphicsSettings.Apply`, `ClientOptions.Parse.cs`,
+CLAUDE.md; two dispatch lines in `EffectsRenderer.cs`; additive sim lines (`SimEvents.cs`, `WeaponSystem.cs`, the
+snapshot writer). Docs: rendering.md "Build, reclaim and beam visuals", core.md, intel.md.
+
+**GPU at 1920×1080, fx on / off, back to back.** `--demo`: lights on 4.84 / 4.87 ms, lights off 4.12 / 4.11. 50
+builders: lights on 7.65 / 6.62, off 5.60 / 5.63. The +1 ms is V7's light pass switching on once any light is in view
+(the same with 16 or 48 lights). Shot list (temperate_battle, experimentals): no visible change against the wave 16
+sheet; its GPU numbers were noise (load 8-14 from U4's benches).
+
+**Follow-ups.** In the client `--scenario capture` the engineers stop capturing near tick 66, while the headless run
+captures by tick 900 (the scenario player, not V6). Reclaim blobs read small beyond zoom 40.
+
+**Design errors found.** The scenario hold (`--at`, `shot:`) freezes the sim, so effects that come from events
+(weapon beams, impacts) never reach a scenario screenshot; effects from unit state (build beams) do. Open, for the A2 /
+V13 shot tools (LESSONS 2026-12-02 "Una scena di scenario ferma la simulazione").
+
+**Handoff review.** The notes were accurate. The build scene had no reclaim or capture orders (`v6_reclaim.txt`
+added). A scenario whose only expectation is `expect invariants` ends 10 ticks after its last event.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

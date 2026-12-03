@@ -172,6 +172,8 @@
     "Raggi di costruzione e armi a raggio (V6)": "Esperienza client",
     "Movimento delle folle (E5)": "Gameplay SupCom",
     "Barra superiore e avatar (I1)": "Esperienza client",
+    "Mira intelligente, veterania e ACU (M5)": "Gameplay SupCom",
+    "Mixer e musica adattiva (I10)": "Esperienza client",
     "Coordinamento wave 17": "Coordinamento"
   },
   "onde": {
@@ -257,6 +259,8 @@
     "Raggi di costruzione e armi a raggio (V6)": "17",
     "Movimento delle folle (E5)": "17",
     "Barra superiore e avatar (I1)": "17",
+    "Mira intelligente, veterania e ACU (M5)": "17",
+    "Mixer e musica adattiva (I10)": "17",
     "Coordinamento wave 17": "17",
     "Storico delle prestazioni (A5)": "15",
     "Coordinamento wave 15": "15"
@@ -342,6 +346,7 @@
     "Completamento dell'intel (M7)": 740,
     "Feedback nel mondo (I3)": 1147,
     "Volo degli aerei (E8)": 662,
+    "Raggi di costruzione e armi a raggio (V6)": 778,
     "Intenzioni dell'IA (A8)": 1334
   }
 }

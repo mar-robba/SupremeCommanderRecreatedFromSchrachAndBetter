@@ -1,6 +1,7 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area rendering: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
+src/Rts.Client/Rendering/BuildFxMath.cs: BuildFx, BuildFxMath -- (V6) The "Builder and beam effects" switch:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
 src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):
@@ -9,7 +10,9 @@ src/Rts.Client/Rendering/DeathAnimator.Fx.cs: DeathAnimator -- (9b) Particles an
 src/Rts.Client/Rendering/DeathAnimator.WarpIn.cs: DeathAnimator -- (9b) ACU warp-in at the start of a game:
 src/Rts.Client/Rendering/DeathAnimator.cs: DeathAnimator -- (9b) Client-side death sequences and the ACU warp-in (DeathAnimator.WarpIn.cs).
 src/Rts.Client/Rendering/DetailTextures.cs: DetailLayers, DetailTextures -- (Owner session 2026-11-17) The layers of the unit detail atlas, read from data/textures/units/detail.json (written by tools/art/build_detail_atlas.py).
+src/Rts.Client/Rendering/EffectsRenderer.Beam.cs: EffectsRenderer -- (V6) Weapon beams from the sim's EffectKind.Beam events (muzzle Pos → end Pos2;
 src/Rts.Client/Rendering/EffectsRenderer.Beams.cs: EffectsRenderer -- (12b-2) Work and weapon beams, quads into the additive projectile batch, no per-frame allocations.
+src/Rts.Client/Rendering/EffectsRenderer.Build.cs: EffectsRenderer -- (V6) Builder effects, client only, from the snapshot, with BuildFx.On:
 src/Rts.Client/Rendering/EffectsRenderer.Death.cs: EffectsRenderer -- (9b) Death sequences (DeathAnimator):
 src/Rts.Client/Rendering/EffectsRenderer.Fatboy.cs: EffectsRenderer -- (Owner session 2026-11-17) Fatboy effects, client only, from the snapshot:
 src/Rts.Client/Rendering/EffectsRenderer.Naval.cs: EffectsRenderer -- Naval effects:
@@ -45,7 +48,7 @@ src/Rts.Client/Rendering/OrderOverlay.cs: OrderOverlay -- (I3) The order queue o
 src/Rts.Client/Rendering/ParticleInstances.cs: ParticleInstance, ParticleInstances -- One particle quad for ParticleInstances:
 src/Rts.Client/Rendering/Particles.cs: PShape, PMode{Billboard Flat Streak}, PBlend{Additive Alpha Decal}, Particle, ParticleSystem -- Particle shapes understood by the particle fragment shader.
 src/Rts.Client/Rendering/PerfLog.cs: PerfLog -- --perf-log:
-src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Frame-time statistics shown under the HUD top bar (frame time incl.
+src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Developer numbers under the HUD top bar, right-aligned (F8 toggles it, hidden by default since I1):
 src/Rts.Client/Rendering/PostFx.cs: PostFx -- (V1) HDR frame pipeline.
 src/Rts.Client/Rendering/PostFxMath.cs: PostFxMath -- (V1) Pure maths of the frame pipeline (no GL, tested headless):
 src/Rts.Client/Rendering/PropRenderer.Biome.cs: NatureLook, PropRenderer -- (8b-3) Per-biome look of the map props:

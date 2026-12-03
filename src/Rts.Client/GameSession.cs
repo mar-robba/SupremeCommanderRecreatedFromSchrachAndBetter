@@ -110,6 +110,7 @@ public sealed partial class GameSession : IDisposable
         // Fog of war: the runner filters snapshots for the local (human) army; --nofog / F7 reveal all.
         _fog = new FogRenderer(Ctx, !opt.NoFog && sim.World.Options.Fog != FogMode.None); // (6b) fog option None = no fog
         Ctx.Fog = _fog;
+        Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
         _fx = new EffectsRenderer(Ctx, opt.FxTest);
         _perf = new PerfOverlay();
         _aiIntent = new AiIntentOverlay(Ctx, opt.AiIntent);
@@ -128,6 +129,7 @@ public sealed partial class GameSession : IDisposable
         _alerts = new AlertMonitor(Ctx.Db, _selection.Alerts);
         _unitR.Fx = _props.DeathFx = _fx.Deaths; // (9b) death sequences + ACU warp-in: Rendering/DeathAnimator.cs
         _unitR.Drones = _fx.Drones; // (12b-2) Kennel drones: Rendering/StationDrones.cs
+        _fx.Units = _unitR; // (V6) build beam emitters from the model parts
 
         _opt = opt;
         if (cfg.Sandbox) _sandbox = new SandboxController(Ctx, _selection, opt);

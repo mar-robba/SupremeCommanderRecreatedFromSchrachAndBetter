@@ -124,6 +124,15 @@ public sealed class InGameScreen : IScreen
         var p = Ui.R((Ui.Sw - w) * 0.5f, (Ui.Sh - h) * 0.42f, w, h);
         Ui.Panel(p);
         Ui.TextCentered("PAUSED", Ui.R(p.X, p.Y + Ui.P(12), p.Width, Ui.P(30)), Ui.F(22), Ui.TextColor, true);
+        string obj = _s.Ctx.Objective; // (I1) objectives line under the panel
+        if (obj.Length > 0)
+        {
+            int ofs = Ui.F(12);
+            float ow = MathF.Min(Ui.Sw - Ui.P(40), Ui.Measure(obj, ofs) + Ui.P(24));
+            var orr = Ui.R((Ui.Sw - ow) * 0.5f, p.Y + p.Height + Ui.P(8), ow, ofs + Ui.P(14));
+            Ui.Panel(orr);
+            Ui.TextCentered(Ui.Fit(obj, ow - Ui.P(20), ofs), orr, ofs, Ui.TextDim);
+        }
         float y = p.Y + Ui.P(60);
         var r = Ui.R(p.X + Ui.P(20), y, w - Ui.P(40), bh);
         if (MenuUi.BigButton(r, "Resume", true, true)) Resume();

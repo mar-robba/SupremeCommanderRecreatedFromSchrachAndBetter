@@ -147,10 +147,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   the job, flying back when it ends; resting on the pads otherwise; idempotent `Update` per snapshot + alpha, owned
   by `EffectsRenderer.Drones`, handed to `UnitRenderer.Drones` by `GameSession`); `UnitRenderer.Drones.cs` draws the
   drone meshes (x1.4, team colour, pitched while flying). Beam colours: build / assist / upgrade = Hive red or Kennel
-  gold, repair green, reclaim violet. Instant beam weapons (`ProjectileVisual "beam"`, the satellite's): no
-  projectile; `EffectsRenderer.NoteBeamShot` pairs the MuzzleFlash of an (army, blueprint, weapon) with its Impact /
-  Explosion (ShieldHit: same blueprint and weapon, it carries the shield's army) and draws a white-core cyan beam for
-  0.35 s.
+  gold, repair green, reclaim violet. Weapon beams (the satellite's included) come from the sim's
+  `EffectKind.Beam` event and are drawn by `EffectsRenderer.Beam.cs` (section "Build, reclaim and beam visuals");
+  `DrawShotBeam` here is their look with that switch off.
 
 ## Fatboy model and its effects (owner sessions 2026-11-17 and 2026-12-01, outside the plan; client only)
 - `Rendering/UnitModels.Fatboy.cs` (`Fatboy`, one `case` line in `UnitModels.Build`): since 2026-12-01 the UEF Fatboy
@@ -369,6 +368,32 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   5.3 → 6.5 ms = lights + lit smoke +0.68, soft particles +0.5 (the MSAA depth blit 0.4), damage + trails ≈ 0;
   `--demo` 5.05 → 5.5-5.7. Agent 1 measured the lights alone at +0.33 with 256 stress lights on a faster GPU state
   (budget 0.5).
+
+## Build, reclaim and beam visuals (V6, client only: `Rendering/BuildFxMath.cs`, `Rendering/EffectsRenderer.Build.cs`, `Rendering/EffectsRenderer.Beam.cs`)
+- Switch `BuildFx.On` ("Builder and beam effects"): `BuildFx.Preset` set by `GraphicsSettings.Apply` (Medium and up,
+  like the V7 lights; `--postfx off` = off), `--buildfx on|off` wins. Off (Low) = the look before V6: no builder
+  effects here, weapon beams only for `ProjectileVisual "beam"` with the old `DrawShotBeam`; the station and Fatboy
+  beams (`EffectsRenderer.Beams.cs`, `EffectsRenderer.Fatboy.cs`) draw in both states.
+- Inputs: `UnitView.WorkTarget` / `WorkPos` (what the build power works on, filled for every visible unit, enemies
+  too) and the `EffectKind.Beam` event (Pos = muzzle, `Pos2` = end, Size = pulse interval or 0; combat.md).
+- Builders (`BuildFrame`, after `FatboyFrame`): every unit with a work target except the Fatboy and the stations.
+  Emitters = the model's `arm*` parts (V5 contract names; up to 3, closest to the target, for structures), else the
+  model top. The hit point sweeps the target's footprint (`BuildFxMath.ScanPoint`, a Lissajous path) at the hologram's
+  build front (`BuildFront`, the cut of `UnitRenderer`), at mid height for repair / reclaim / capture. Style by model:
+  UEF / non-Cybran = nanolathe beams (`DrawWorkBeam`), Cybran = nanite motes on curl noise (`NanoMote`), stateless
+  quads in the additive projectile batch, at most `BuildFxMath.ParticleBudget` (3,000) per frame for all builders
+  (`MotesPerBuilder`). Reclaim = matter blobs arcing from the target to the emitter (`ReclaimBlob`; green from a prop,
+  orange from a unit); capture = gold pulses down the beam and a ring round the target (`CapturePulse`). A working
+  factory blinks two amber bay lamps. Each hit point / lamp is a V7 frame light, at most `MaxBuilderLights` (16).
+- Weapon beams (`SpawnBeam` before any culling, `BeamWeaponsFrame`): at most 64; the pulses of a continuous `Beam`
+  weapon (same army, blueprint, weapon, muzzle within 3 u) re-aim one beam whose life (`BeamLife`) outlasts the
+  pulse interval, so it reads as one beam; instant shots each get their own (0.35 s, `BeamFade`). Layers: a
+  wobbling glow ribbon (`RibbonSegments` / `RibbonPoint`), a mid layer and a white-hot core (widths from damage,
+  `BeamWidths`), flares at both ends, a scorch where the end meets the ground, sparks at a continuous beam's end, a
+  V7 frame light at each end. Colour: cyan for `"beam"`, the army tint otherwise.
+- Cost (1920x1080): the effects stage +0.04 ms on 50 builders; with lights on any builder light turns on V7's light
+  pass (~1 ms in that scene, the same whatever the light count). Tests: `BuildFxMathTests` (client),
+  `BeamEffectTests` (sim).
 
 ## Biome visuals (from "Maps in multiplayer and biomes", 8b-3)
 
