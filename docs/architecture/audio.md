@@ -63,6 +63,13 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 - Stats for `--perf-log` (`AudioSystem.PrintMixerStats`, once a second): longest callback against its period (longer =
   an underrun), frames the device pulled per second (~44,100 = no underrun), voices, stolen / rejected, limiter minimum
   gain, output peak.
+- Biome beds (`Ambience.cs`, mixer path only, ambience bus): `GameSession` hands `cfg.EffectiveBiome` to `GameAudio.Biome`
+  (= `AmbientSynth.Biome`); the wind is scaled per biome (tundra 1.3, desert 0.9, lava 0.5, tropical 0.6) and a bed added:
+  temperate birds (calls of 2-6 FM chirps), desert sand hiss above 3.5 kHz riding the gusts, tundra howl (two Q 12 bands
+  gliding 280-700 Hz with the gust), lava rumble under 70 Hz + bubbles + crackle, tropical cicadas + a cricket + surf (a
+  wave every 6.5-11 s) × `WaterNear` (`GameAudio.WaterShare`: share of 5 × 5 points within 25 + 0.25 × camera distance of
+  the focus whose ground is under the water level, 4 times a second). `BedGain` = ambience volume × (0.35 + 0.65 ×
+  zoom-in); the menus fade it out. Measured (`--audio-dump`, mid zoom): every bed -34..-36 LUFS.
 - Off (`AudioSettings.Mixer` false, or the stream fails to open): the pre-I10 path, raylib Sounds + the pumped stream.
 - `AmbientSynth` (partial): `AmbientSynth.cs` targets + the two render paths, `Ambience.cs` wind and the reclaim / build
   hums, `Music.cs` the calm pad (Markov chain over D-minor chords; in the menus, `Menu` = true, the menu theme's own
@@ -76,7 +83,8 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   Each level = gains of `MusicLayer` pad / pulse / percussion / brass (`MusicDirector.Gains`), copied into
   `AmbientSynth.LayerTarget`; the synth ramps each gain linearly (full scale in 3 s up, 6 s down: at most 0.0019 per
   256-frame block). Layers at 100 BPM: an eighth-note pulse on the chord root (filtered wavetable saw), kick / snare /
-  hats synthesized per hit, a low FM "brass" swelling at each chord change. `Tension` (pad brightness, bells) = the
+  hats synthesized per hit, a low FM "brass" swelling at each chord change. Layers mixed at 1.7 × against the pad (`LayerMix`);
+  measured (`--audio-dump`) calm / tension / battle / heavy -27.0 / -26.3 / -24.0 / -23.0 LUFS. `Tension` (pad brightness, bells) = the
   intensity. Stingers `MusicStinger` (short sequences of FM bells, brass swells, a falling sub; requested from the main
   thread through one atomic int): experimental detected (`PlayExperimentalAlert`), nuke detonation (`PlayNuke`),
   victory (every enemy defeated) and defeat (`GameAudio.Music.EndStingers`, once per game).
@@ -90,9 +98,10 @@ Every buffer is measured, so sound work is checked by instruments first (ROADMAP
   of every `SoundId` and its window (loudness as played = buffer × `SoundInfo.Gain`, duration); every buffer: peak ≤ -1 dBFS,
   finite, |DC| < 0.01, tail ≤ -40 dB. `SoundBank.Finish` (DC filter, tail trim, release, 4 ms edges, peak 0.88) makes the
   recipes pass. The music / ambience streams are rendered 60 s headless (no clipping, loudness windows in `AudioDump`).
-- `--audio-dump DIR [--audio-only id,id|loops|music]` (`Audio/AudioDump.cs`, no window): the startup synthesis time on one
+- `--audio-dump DIR [--audio-only id,id|loops|music|beds|layers]` (`Audio/AudioDump.cs`, no window): the startup synthesis time on one
   thread, a table (class, seconds, peak, loudness, tail, centroid, bands, ok / FAIL) and `metrics.csv`, a WAV per sound ×
-  variant and per loop, `music_60s.wav` / `ambience_60s.wav`, one spectrogram sheet `spectrograms.png` (log frequency);
+  variant and per loop, `music_60s.wav` / `ambience_60s.wav`, (I10) rendered through a `Mixer` (limiter included) the biome beds `bed_<biome>_20s.wav` (mid zoom, own window
+  -40..-20 LUFS), the music levels `music_<calm|tension|battle|heavy>_30s.wav` and the stingers `stinger_<name>_8s.wav`, one spectrogram sheet `spectrograms.png` (log frequency);
   exit 1 when a buffer breaks a rule. In game `AudioSystem` prints "N sounds + M motion loops synthesized in X ms".
 - Faction sound (`Audio/SoundRecipes.cs`, recipes `SoundBank.Faction.cs`): `SoundStyle` Classic (no key = the pre-faction
   sounds) / Industrial (UEF) / Electronic (Cybran) comes from the `"SoundStyle"` key of `data/factions/<id>.json` of the

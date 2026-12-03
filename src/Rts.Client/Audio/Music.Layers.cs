@@ -12,6 +12,8 @@ namespace Rts.Client.Audio;
 public sealed partial class AmbientSynth
 {
     public const float Bpm = 100f, LayerFadeIn = 3f, LayerFadeOut = 6f;
+    /// <summary>Level of the pulse / percussion / brass layers against the pad (battle ≈ +2.5 LU over calm).</summary>
+    private const float LayerMix = 1.7f;
     private const float StepSec = 30f / Bpm; // an eighth note
 
     /// <summary>Layer gain targets 0..1 (index = <see cref="MusicLayer"/>), written by the main thread.</summary>
@@ -123,8 +125,8 @@ public sealed partial class AmbientSynth
             sl += (a * 0.6f + q * 0.3f) * env * 0.13f * gBrass;
             sr += (b * 0.6f + q * 0.3f) * env * 0.13f * gBrass;
         }
-        l += (c + sl) * gain;
-        r += (c + sr) * gain;
+        l += (c + sl) * gain * LayerMix;
+        r += (c + sr) * gain * LayerMix;
     }
 
     /// <summary>A chord change restarts the brass swell on the new root (called by <see cref="NextChord"/>).</summary>

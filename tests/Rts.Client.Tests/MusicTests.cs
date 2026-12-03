@@ -98,4 +98,59 @@ public class MusicTests
         var menu = Render(MusicDirector.Gains[3], MusicStinger.None, menu: true);
         Assert.True(menu.rms < heavy.rms, $"menu {menu.rms:F4}");
     }
+
+    /// <summary>(I10) Each biome bed is a distinct sound on the ambience bus (lava = sub rumble, desert = bright hiss,
+    /// tropical surf only with water around), and the old stream path (the mixer off) ignores the biome.</summary>
+    [Fact]
+    public void BiomeBedsDifferAndTheOldPathIgnoresThem()
+    {
+        AudioStats Bed(Rts.Sim.Map.Biome b, float water)
+        {
+            var s = new AmbientSynth(3) { Biome = b, WindGain = 0.15f, BedGain = 0.4f, WaterNear = water };
+            float[][] buses = [new float[512], new float[512], new float[512], new float[512], new float[512], new float[512]];
+            var pcm = new float[256 * 1200]; // ~7 s
+            for (int i = 0; i < 1200; i++)
+            {
+                foreach (var x in buses) Array.Clear(x);
+                s.Render(buses, 256);
+                for (int k = 0; k < 256; k++) pcm[i * 256 + k] = buses[(int)MixBus.Ambience][2 * k];
+            }
+            Assert.All(pcm, x => Assert.True(float.IsFinite(x)));
+            return AudioMetrics.Measure(pcm);
+        }
+        var temperate = Bed(Rts.Sim.Map.Biome.Temperate, 0);
+        var lava = Bed(Rts.Sim.Map.Biome.Lava, 0);
+        var desert = Bed(Rts.Sim.Map.Biome.Desert, 0);
+        Assert.True(lava.Low > 0.8f, $"lava low share {lava.Low:F2}");
+        Assert.True(desert.Centroid > 2f * temperate.Centroid || desert.Centroid > 6000f, $"desert {desert.Centroid:F0} temperate {temperate.Centroid:F0}");
+        var dry = Bed(Rts.Sim.Map.Biome.Tropical, 0);
+        var surf = Bed(Rts.Sim.Map.Biome.Tropical, 1);
+        Assert.True(surf.RmsDb > dry.RmsDb + 3f, $"surf {surf.RmsDb:F1} dB vs dry {dry.RmsDb:F1} dB");
+        Assert.True(MathF.Max(lava.PeakDb, surf.PeakDb) < -1f);
+
+        // Old path: identical output whatever the biome.
+        float[] Old(Rts.Sim.Map.Biome b)
+        {
+            var s = new AmbientSynth(3) { Biome = b, WindGain = 0.15f, BedGain = 0.4f, WaterNear = 1f, MusicGain = 0.3f };
+            var o = new float[2 * 4096];
+            s.Render(o, 4096);
+            return o;
+        }
+        Assert.Equal(Old(Rts.Sim.Map.Biome.Temperate), Old(Rts.Sim.Map.Biome.Lava));
+    }
+
+    /// <summary>(I10) The share of water round the camera focus (the tropical surf) from the terrain heights.</summary>
+    [Fact]
+    public void WaterShareCountsTheGroundUnderTheWaterLevel()
+    {
+        int w = 64, h = 64;
+        var heights = new float[(w + 1) * (h + 1)];
+        for (int z = 0; z <= h; z++)
+            for (int x = 0; x <= w; x++) heights[z * (w + 1) + x] = x < 32 ? 0f : 10f; // west half under water (level 5)
+        var t = new Rts.Sim.Map.Terrain(w, h, heights, 5f, [], [], 1);
+        Assert.Equal(1f, GameAudio.WaterShare(t, 10f, 32f, 8f));
+        Assert.Equal(0f, GameAudio.WaterShare(t, 54f, 32f, 8f));
+        float half = GameAudio.WaterShare(t, 32f, 32f, 8f);
+        Assert.InRange(half, 0.3f, 0.7f);
+    }
 }

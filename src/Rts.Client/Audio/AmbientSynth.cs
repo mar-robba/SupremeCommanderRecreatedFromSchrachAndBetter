@@ -86,9 +86,13 @@ public sealed partial class AmbientSynth : IMixSource
             _build += sm * (BuildGain - _build);
             _buildPan += sm * (BuildPan - _buildPan);
             _tension += sm * 0.02f * (Tension - _tension);
+            _bed += sm * (BedGain - _bed);
+            _water += sm * 0.05f * (WaterNear - _water);
 
             float wl = 0, wr = 0, ml = 0, mr = 0, sl = 0, sr = 0;
-            if (_wind > 1e-4f) Wind(ref wl, ref wr, _wind);
+            float wind = _wind * WindScale;
+            if (wind > 1e-4f) Wind(ref wl, ref wr, wind);
+            Bed(ref wl, ref wr, wind, _bed); // (I10) biome bed, Ambience.cs
             if (_music > 1e-4f)
             {
                 Music(ref ml, ref mr, _music);
@@ -111,6 +115,8 @@ public sealed partial class AmbientSynth : IMixSource
     private void ResetFilters()
     {
         _windL = _windR = _windLowL = _windLowR = default;
+        _hissL = _hissR = _howlA = _howlB = _rumL = _rumR = _crackF = _cicL = _cicR = _surfL = _surfR = default; // (I10)
+        _hissCtr = _howlCtr = _rumCtr = _cicCtr = _surfCtr = 0;
         _padL = _padR = default;
         InitReverb();
     }

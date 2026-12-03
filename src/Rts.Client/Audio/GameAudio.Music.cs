@@ -76,4 +76,32 @@ public sealed partial class GameAudio
         }
         if (anyEnemy && !enemyAlive && justWon) { _ambient.Stinger(MusicStinger.Victory); _endStinger = true; }
     }
+
+    // ------------------------------------------------------------------ (I10) biome bed
+
+    private float _waterTimer;
+
+    /// <summary>The map's visual biome (<c>GameSession</c> hands it over): picks the synth's ambience bed.</summary>
+    public Rts.Sim.Map.Biome Biome { get => _ambient.Biome; set => _ambient.Biome = value; }
+
+    /// <summary>Bed gain (louder zoomed in) and, 4 times a second, the share of water round the camera focus.</summary>
+    private void UpdateBed(float dt, float zoomOut)
+    {
+        _ambient.BedGain = Settings.Ambient * (0.35f + 0.65f * (1f - zoomOut)) * _startFade;
+        if ((_waterTimer -= dt) > 0f) return;
+        _waterTimer = 0.25f;
+        var cam = _ctx.Camera;
+        _ambient.WaterNear = WaterShare(_ctx.Terrain, cam.Focus.X, cam.Focus.Z, 25f + 0.25f * cam.Distance);
+    }
+
+    /// <summary>Share (0..1) of a 5 × 5 grid of points within <paramref name="radius"/> of (x, z) whose ground lies under
+    /// the water level (pure: tested without raylib).</summary>
+    public static float WaterShare(Rts.Sim.Map.Terrain t, float x, float z, float radius)
+    {
+        int wet = 0;
+        for (int i = -2; i <= 2; i++)
+            for (int j = -2; j <= 2; j++)
+                if (t.GetHeight(x + i * radius * 0.5f, z + j * radius * 0.5f) < t.WaterLevel) wet++;
+        return wet / 25f;
+    }
 }

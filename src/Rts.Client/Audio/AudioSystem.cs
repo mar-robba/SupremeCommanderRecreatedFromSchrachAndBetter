@@ -108,6 +108,7 @@ public sealed class AudioSystem : IDisposable
         foreach (var x in UiSounds.DrainExtra()) PlayUi(x); // (I9) chat / joined / left
         float k = MathF.Min(1f, dt * 2f);
         Ambient.WindGain += (0f - Ambient.WindGain) * k;
+        Ambient.BedGain += (0f - Ambient.BedGain) * k; // (I10) biome bed
         Ambient.ReclaimGain = 0;
         Ambient.BuildGain = 0;
         Ambient.Loops?.Silence(); // (I9) no engine loops in the menus

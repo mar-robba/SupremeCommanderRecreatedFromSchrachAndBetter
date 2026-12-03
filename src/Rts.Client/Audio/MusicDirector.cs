@@ -28,8 +28,8 @@ public sealed class MusicDirector
     [
         [1f, 0f, 0f, 0f],
         [1f, 0.7f, 0f, 0f],
-        [0.8f, 1f, 0.9f, 0f],
-        [0.7f, 1f, 1f, 1f],
+        [0.9f, 1f, 0.9f, 0f],
+        [0.85f, 1f, 1f, 1f],
     ];
 
     public float Intensity { get; private set; }
