@@ -29,7 +29,7 @@ public sealed class Hud : IDisposable
     private readonly EnhancementPanel _enh;
     private readonly HelpOverlay _help;
     private readonly DiplomacyPanel _diplo; // (6b) F4
-    private readonly IdleButtons _idle;
+    private readonly Avatars _idle; // (I1) commander + idle avatars
     private readonly ControlGroupBar _groups; // (I1)
     private readonly TopBar _topBar; // (I1) resources, clock, players toggle, Diplomacy, help
     private UiStartup? _startup;
@@ -55,7 +55,7 @@ public sealed class Hud : IDisposable
         _enh = new EnhancementPanel(ctx, sel);
         _help = new HelpOverlay(ctx);
         _diplo = new DiplomacyPanel(ctx, sel);
-        _idle = new IdleButtons(ctx, sel);
+        _idle = new Avatars(ctx, sel);
         _topBar = new TopBar(ctx, _help, _diplo);
         _groups = new ControlGroupBar(ctx, sel);
     }
@@ -133,7 +133,7 @@ public sealed class Hud : IDisposable
             else if (_upgrade.Refresh(snap)) { _buildKind = BuildKind.Upgrade; _buildR = Fit(_upgrade.DesiredWidth()); }
         }
         _enh.Layout(snap, act, _rects.Enh, _rects.EnhX); // enhancement strip above the build panel
-        _idle.Layout(snap, _rects.Avatars);
+        _idle.Layout(snap, _rects.Avatars, (HudHide)Menus.AppSettings.Current.HudHide);
         _groups.Layout(snap, _rects.Groups);
     }
 
