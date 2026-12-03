@@ -153,6 +153,19 @@ public static class UiLayout
         }
     }
 
+    /// <summary>(I1) Height of what sits under the top bar on the left: the avatar column and the control-group row
+    /// (0 when both are hidden). The bottom-left minimap stays below it.</summary>
+    public static float TopLeftBlockH(in HudLayoutInput i, float s, float gap)
+    {
+        int n = AvatarCount(i.Hide);
+        float col = n > 0 ? n * P(s, AvatarSide) + (n - 1) * gap : 0;
+        float groups = (i.Hide & HudHide.Groups) == 0 ? P(s, ChipH) : 0;
+        return MathF.Max(col, groups);
+    }
+
+    /// <summary>(I1) Squares in the avatar column: the commander, then idle engineers and idle factories.</summary>
+    public static int AvatarCount(HudHide hide) => ((hide & HudHide.Commander) == 0 ? 1 : 0) + ((hide & HudHide.Idle) == 0 ? 2 : 0);
+
     public static HudRects Compute(in HudLayoutInput i)
     {
         float s = i.Scale, w = i.Width, h = i.Height;
@@ -178,6 +191,8 @@ public static class UiLayout
         else
         {
             float vertical = h - m - gap - topH; // minimap under the top bar
+            if (i.Layout != HudLayout.MinimapRight) // (I1) ... and under the avatar column / control-group row
+                vertical = MathF.Min(vertical, h - m - gap - (topH + m + TopLeftBlockH(i, s, gap)));
             if (i.Layout == HudLayout.MinimapRight) // ... and under a sandbox panel of at least SandboxMinH in that column
                 vertical = MathF.Min(vertical, h - m - gap - P(s, SandboxTop) - P(s, SandboxMinH));
             float row = r.Band.Width - (2 * m + 3 * gap + (infoOn ? infoW + gap : 0) + MathF.Max(ordersMin, i.OrdersWidth) + P(s, BuildReserve));
@@ -205,7 +220,7 @@ public static class UiLayout
 
         // (I1) Under the top bar: the avatar column on the left (compact: right of the minimap), the control-group row
         // right of it, the players strip in the right column (above the sandbox panel).
-        int avatarN = ((i.Hide & HudHide.Commander) == 0 ? 1 : 0) + ((i.Hide & HudHide.Idle) == 0 ? 2 : 0);
+        int avatarN = AvatarCount(i.Hide);
         float av = P(s, AvatarSide), underTop = topH + m;
         float avX = i.Layout == HudLayout.CompactFaf && miniOn ? left + m + side + gap : left + m;
         if (avatarN > 0) r.Avatars = new Rectangle(avX, underTop, av, avatarN * av + (avatarN - 1) * gap);

@@ -117,7 +117,7 @@ public class AppSettingsTests
 
             var hud = new AppSettings { HudLayout = 9, HudHide = 0xFF, TeamPalette = 5 }.Normalize(); // (I5)
             Assert.Equal(0, hud.HudLayout);
-            Assert.Equal(7, hud.HudHide);
+            Assert.Equal((int)HudHide.All, hud.HudHide); // (I1) six panels
             Assert.Equal(0, hud.TeamPalette);
         }
         finally { Cleanup(path); }
