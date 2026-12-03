@@ -103,6 +103,7 @@ public static partial class MovementSystem
             s.Kind = bp.IsStructure || !u.IsComplete(i) || bp.Movement.Layer is MotionLayer.None or MotionLayer.Orbital ? Naval.NavalMotion.KindNone // satellites: no separation
                 : Naval.NavalMotion.KindOf(u, i, bp);
             s.Moving = mv.HasGoal ? (byte)1 : (byte)0;
+            s.Dir = mv.HasGoal && s.Kind == Naval.NavalMotion.KindSurface ? DMath.Dir(u.Heading[i]) : default; // (E5) steering
             if (s.Kind >= Naval.NavalMotion.KindShip) navHeading[i] = u.Heading[i];
         }
         ComputeGroupPace(w);
@@ -179,6 +180,7 @@ public static partial class MovementSystem
         var pos = u.Pos[i];
         float heading = u.Heading[i];
         float desiredSpeed = 0;
+        float freeSpeed = 0; // (E5) desiredSpeed without the group's arrival sync (still at most its slowest member's speed)
         float desiredHeading = heading;
         bool wantsMove = false;
         float remaining = 0;
@@ -210,8 +212,10 @@ public static partial class MovementSystem
                     float maxSpeed = Naval.WalkingShips.MaxSpeedAt(w, mb, pos); // slower on dry ground (LandSpeedFactor)
                     if (maxSpeed != mb.MaxSpeed) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.WalkingShipOnLand); // walking ships only
                     float cap = maxSpeed;
+                    float paceMax = maxSpeed; // (E5) a queue's head may lift the sync cap up to the group's slowest speed
                     if (mv.GroupId != 0 && paths.Groups.TryGetValue(mv.GroupId, out var gp) && gp.Time > 0.05f)
                     {
+                        paceMax = MathF.Min(gp.MinSpeed, maxSpeed);
                         float sync = MathF.Max(0, remaining - mv.ArriveRadius) / gp.Time;
                         cap = MathF.Min(MathF.Max(sync, 0.5f * gp.MinSpeed), maxSpeed);
                     }
@@ -220,6 +224,7 @@ public static partial class MovementSystem
                         ? float.MaxValue
                         : DMath.Sqrt(2f * mb.Acceleration * MathF.Max(0, remaining - mv.ArriveRadius * 0.5f)) + 0.2f;
                     desiredSpeed = MathF.Min(cap, brake);
+                    freeSpeed = MathF.Min(paceMax, brake);
                     wantsMove = true;
                 }
             }
@@ -246,9 +251,10 @@ public static partial class MovementSystem
         if (mv.LeaveTime > 0) FactoryExitMotion.Steer(w, i, bp, ref mv, pos, onBlocked, dt, ref desiredHeading, ref desiredSpeed, ref wantsMove);
 
         // Separation push (and, E5, the anticipatory steering and wait cap of a mover: MovementSystem.Steering.cs).
+        bool waiting = false;
         var push = paths.Sep[i].Kind >= Naval.NavalMotion.KindShip
             ? Naval.NavalMotion.Separation(w, i, bp, pos, mv.HasGoal)
-            : Separation(w, i, bp, pos, mv.HasGoal, ref desiredHeading, ref desiredSpeed);
+            : Separation(w, i, bp, pos, mv.HasGoal, ref desiredHeading, ref desiredSpeed, freeSpeed, out waiting);
 
         // Turn; vehicles must roughly face the direction before driving at full speed.
         float maxTurn = mb.TurnRate * DMath.Deg2Rad * dt;
@@ -291,7 +297,9 @@ public static partial class MovementSystem
                 mv.BlockedTime = 0;
             }
             float moved = DMath.Distance(newPos, pos);
-            if (moved < 0.15f * Naval.WalkingShips.MaxSpeedAt(w, mb, pos) * dt) mv.StuckTime += dt;
+            // (E5) waiting behind a friend that goes my way is not being stuck (it still counts, slowly: a jam whose head
+            // never moves ends in a repath).
+            if (moved < 0.15f * Naval.WalkingShips.MaxSpeedAt(w, mb, pos) * dt) mv.StuckTime += waiting ? SteerTune.StuckWait * dt : dt;
             else mv.StuckTime = MathF.Max(0, mv.StuckTime - 0.5f * dt);
             if (mv.StuckTime > 3f)
             {

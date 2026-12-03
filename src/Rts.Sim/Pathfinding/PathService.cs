@@ -78,6 +78,9 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
         public byte Kind;
         /// <summary>1 if the unit has a movement goal (moving units push idle friends aside).</summary>
         public byte Moving;
+        /// <summary>(E5) Unit facing (unit vector of its heading) of a moving surface unit, zero otherwise: crowd steering
+        /// tells a friend going my way (follow / wait behind it) from an oncoming or crossing one, also before it moves.</summary>
+        public Vector2 Dir;
     }
 
     internal struct GroupPace

@@ -54,7 +54,8 @@ public static class MoveBench
 
     // ------------------------------------------------------------------ worlds
 
-    static Simulation World(BlueprintDb db, int seed, Func<int, int, float> height, float water, int units)
+    /// <summary>A 256 x 256 two-army world (army 0 = team 0, army 1 = team 1) with the given heights; no intel.</summary>
+    public static Simulation World(BlueprintDb db, int seed, Func<int, int, float> height, float water, int units)
     {
         int n = MapSize;
         var heights = new float[(n + 1) * (n + 1)];

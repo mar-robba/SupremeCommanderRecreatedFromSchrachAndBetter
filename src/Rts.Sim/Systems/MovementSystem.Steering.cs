@@ -25,8 +25,30 @@ public static partial class MovementSystem
     public const float Horizon = 2f;
     /// <summary>(E5) Extra query reach of a moving unit for anticipation (cells), at most.</summary>
     public const float AnticipationReach = 3f;
-    /// <summary>(E5, step 4 WIP) The wait cap behind a same-way friend: off until it stops counting as stuck (see handoff).</summary>
-    public static readonly bool WaitBehindFriends = false;
+    /// <summary>(E5) Crowd steering constants (movebench-tuned, architecture/pathing.md "Movement step").</summary>
+    internal static class SteerTune
+    {
+        /// <summary>Wait behind a same-way friend in my lane (speed capped to its speed + Gain x gap).</summary>
+        public static readonly bool Wait = true;
+        /// <summary>Time-to-collision avoidance of friends crossing my way: off (it doubled the overlap of two crossing
+        /// groups in movebench `cross`; the push handles them).</summary>
+        public static readonly bool CrossTtc = false;
+        /// <summary>A friend facing within ~45 deg of my way goes "my way".</summary>
+        public static readonly float SameWayCos = 0.7f;
+        /// <summary>Fraction of the radii sum that counts as contact for the lane test.</summary>
+        public static readonly float Contact = 0.95f;
+        /// <summary>Gap (cells) within which a follower waits / a queue's head counts as pressed.</summary>
+        public static readonly float FollowReach = 1.5f;
+        /// <summary>Speed (per s) a follower may close a gap with, above its leader's speed.</summary>
+        public static readonly float Gain = 2f;
+        /// <summary>A waiting unit gathers stuck time at this rate (a jam whose head never moves still repaths).</summary>
+        public static readonly float StuckWait = 0.25f;
+        /// <summary>The head of a queue ignores the group pace (else the queue never closes up: 2-3x slower groups).</summary>
+        public static readonly bool Press = true;
+        /// <summary>The wait never slows a unit below this fraction of its desired speed: a full stop behind friends
+        /// clogs a choke (arches form at the mouth; movebench gap6_200 ratio 0.37 at 0, 0.93 at 0.85).</summary>
+        public static readonly float Floor = 0.85f;
+    }
 
     private struct SeparationVisitor : IUnitVisitor
     {
@@ -44,6 +66,8 @@ public static partial class MovementSystem
         public float Speed;
         public Vector2 Avoid;
         public float SpeedCap;
+        /// <summary>A friend going my way waits right behind me: group pacing must not hold the queue.</summary>
+        public bool Pressed;
 
         public bool Visit(int j)
         {
@@ -86,20 +110,34 @@ public static partial class MovementSystem
             if (friendly && !jMoving) return; // idle friends step aside (SupCom priority push)
             var rel = -d;
             float ahead = DMath.Dot(rel, Fwd);
-            if (ahead <= 0) return; // behind me: the other unit's business
-            float r = Radius + o.Radius + 0.15f;
-            float oSpeed = DMath.Length(o.Vel);
-            float along = DMath.Dot(o.Vel, Fwd);
-            if (friendly && oSpeed > 0.2f && along > 0.7f * oSpeed)
+            float r = Radius + o.Radius;
+            float cosDir = DMath.Dot(o.Dir, Fwd); // friend's facing vs my desired direction (0 for enemies / ships)
+            if (friendly && cosDir > SteerTune.SameWayCos)
             {
-                // Same-way friend: wait behind it (cap the speed) when it is in my lane and close; never avoid it.
+                // Same-way friend: never avoided. Who is in front is decided along the pair's common direction (the sum
+                // of both): two converging friends never both wait for each other.
+                float rc = r * SteerTune.Contact;
                 float lat = MathF.Abs(Fwd.X * rel.Y - Fwd.Y * rel.X);
-                float gap = ahead - r;
-                if (lat < 0.9f * r && gap < 1f + 0.5f * Speed) SpeedCap = MathF.Min(SpeedCap, MathF.Max(0, along + MathF.Max(0, gap)));
+                if (lat >= rc) return; // not in my lane: the push keeps us apart
+                float front = DMath.Dot(rel, Fwd + o.Dir);
+                if (front < 0)
+                {
+                    // It queues behind me: group pacing must not hold me (the queue's head keeps going).
+                    if (SteerTune.Press && -ahead < r + SteerTune.FollowReach) Pressed = true;
+                    return;
+                }
+                if (!SteerTune.Wait || ahead <= 0) return;
+                float gap = ahead - DMath.Sqrt(rc * rc - lat * lat); // distance along my way until contact
+                if (gap >= SteerTune.FollowReach) return;
+                float along = MathF.Max(0, DMath.Dot(o.Vel, Fwd));
+                SpeedCap = MathF.Min(SpeedCap, along + SteerTune.Gain * MathF.Max(0, gap));
                 return;
             }
+            if (ahead <= 0) return; // behind me: the other unit's business
+            if (friendly && !SteerTune.CrossTtc && cosDir > -SteerTune.SameWayCos) return; // crossing friends: push only
+            float rt = r + 0.15f;
             var v = Fwd * Speed - o.Vel; // relative velocity (self - other)
-            float c = DMath.LengthSquared(rel) - r * r;
+            float c = DMath.LengthSquared(rel) - rt * rt;
             if (c <= 0) return; // already in contact: the push handles it
             float a = DMath.LengthSquared(v);
             float b = DMath.Dot(rel, v);
@@ -111,8 +149,9 @@ public static partial class MovementSystem
             var dir = -rel + v * tau; // (x_self + v_self tau) - (x_other + v_other tau)
             float dl = DMath.Length(dir);
             var right = new Vector2(Fwd.Y, -Fwd.X);
-            dir = dl > 0.25f * r ? dir / dl : right;
-            if (oSpeed > 0.2f && along < -0.5f * oSpeed) dir += right * 0.5f; // oncoming: both keep to their own right
+            dir = dl > 0.25f * rt ? dir / dl : right;
+            float oSpeed = DMath.Length(o.Vel);
+            if (oSpeed > 0.2f && DMath.Dot(o.Vel, Fwd) < -0.5f * oSpeed) dir += right * 0.5f; // oncoming: both keep to their own right
             float mag = MathF.Min((Horizon - tau) / MathF.Max(tau, 0.05f), 3f);
             Avoid += dir * mag;
         }
@@ -150,7 +189,7 @@ public static partial class MovementSystem
     private static Vector2 Separation(SimWorld w, int i, UnitBlueprint bp, Vector2 pos, bool selfMoving)
     {
         float h = 0, s = 0;
-        return Separation(w, i, bp, pos, selfMoving, ref h, ref s);
+        return Separation(w, i, bp, pos, selfMoving, ref h, ref s, 0f, out _);
     }
 
     /// <summary>
@@ -158,8 +197,9 @@ public static partial class MovementSystem
     /// the anticipatory steering and the wait cap, applied to <paramref name="desiredHeading"/> / <paramref name="desiredSpeed"/>.
     /// </summary>
     private static Vector2 Separation(SimWorld w, int i, UnitBlueprint bp, Vector2 pos, bool selfMoving,
-        ref float desiredHeading, ref float desiredSpeed)
+        ref float desiredHeading, ref float desiredSpeed, float freeSpeed, out bool waiting)
     {
+        waiting = false;
         var paths = w.Paths;
         ref var self = ref paths.Sep[i];
         float maxReach = bp.Radius + paths.MaxMobileRadius + 1f;
@@ -183,6 +223,7 @@ public static partial class MovementSystem
         w.Grid.ForEachInRadius(pos, maxReach, ref v);
         if (anticipate)
         {
+            if (v.Pressed && freeSpeed > desiredSpeed) desiredSpeed = freeSpeed; // the head of a queue keeps going
             var avoid = DMath.ClampLength(v.Avoid, 1.5f);
             if (DMath.LengthSquared(avoid) > 1e-6f)
             {
@@ -194,7 +235,12 @@ public static partial class MovementSystem
                     desiredSpeed *= MathF.Min(1f, dl);
                 }
             }
-            if (WaitBehindFriends && v.SpeedCap < desiredSpeed) desiredSpeed = v.SpeedCap;
+            v.SpeedCap = MathF.Max(v.SpeedCap, SteerTune.Floor * desiredSpeed);
+            if (v.SpeedCap < desiredSpeed)
+            {
+                waiting = v.SpeedCap < 0.8f * desiredSpeed; // held back by a friend ahead: not stuck (StepSurface)
+                desiredSpeed = v.SpeedCap;
+            }
         }
         return DMath.ClampLength(v.Push, 1.5f);
     }
