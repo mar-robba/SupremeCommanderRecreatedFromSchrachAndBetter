@@ -279,18 +279,24 @@ public sealed partial class SettingsScreen : IScreen
         if (band != _s.HudCentreBand) { _s.HudCentreBand = band; Changed(); }
         NextRow();
 
-        Row("Shown panels", "Click to hide or show the minimap, the unit info panel\nand the idle engineer / factory buttons.");
-        string[] names = ["Minimap", "Unit info", "Idle buttons"];
+        // (I1) Six panels in two rows of three, bit k of HudHide each (UI.HudHide).
+        string[] names = ["Minimap", "Unit info", "Idle buttons", "Commander", "Control groups", "Players"];
         float bw = MathF.Round((_cw - 2 * Ui.P(6)) / 3f);
-        for (int k = 0; k < 3; k++)
+        for (int row = 0; row < 2; row++)
         {
-            var br = Ui.R(_cx + k * (bw + Ui.P(6)), _ry, bw, _rowH);
-            bool shown = (_s.HudHide & (1 << k)) == 0;
-            var st = Ui.Button(br, true, shown);
-            Ui.TextCentered(names[k], br, Ui.F(12), shown ? Ui.TextColor : Ui.TextFaint);
-            if (st.Clicked) { _s.HudHide ^= 1 << k; Changed(); }
+            if (row == 0) Row("Shown panels", "Click to hide or show the minimap, the unit info panel\nand the idle engineer / factory buttons.");
+            else Row("", "Click to hide or show the commander avatar, the control-group bar\nand the players / score strip.");
+            for (int c = 0; c < 3; c++)
+            {
+                int k = row * 3 + c;
+                var br = Ui.R(_cx + c * (bw + Ui.P(6)), _ry, bw, _rowH);
+                bool shown = (_s.HudHide & (1 << k)) == 0;
+                var st = Ui.Button(br, true, shown);
+                Ui.TextCentered(names[k], br, Ui.F(12), shown ? Ui.TextColor : Ui.TextFaint);
+                if (st.Clicked) { _s.HudHide ^= 1 << k; Changed(); }
+            }
+            NextRow();
         }
-        NextRow();
     }
 
     // ------------------------------------------------------------------ rows
