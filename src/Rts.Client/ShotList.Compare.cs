@@ -25,13 +25,13 @@ public readonly record struct ThumbCompare(ThumbVerdict Verdict, double MeanAbsD
 
 /// <summary>
 /// (A6) The thumbnail check of the shot list, pure (tested without raylib): each view is box-filtered down to
-/// <see cref="ThumbW"/> x <see cref="ThumbH"/> RGB and compared with the stored one. Loose on purpose: particles, the
+/// <see cref="ThumbW"/> x <see cref="ThumbH"/> RGB (1920x1080 = 8x8 boxes) and compared with the stored one. Loose on purpose: particles, the
 /// water and the GPU driver move pixels between runs; only a blank / near-black frame, a missing image or a large
 /// change (a missing model, a broken shader, a wrong camera) fails.
 /// </summary>
 public static partial class ShotList
 {
-    public const int ThumbW = 320, ThumbH = 180;
+    public const int ThumbW = 240, ThumbH = 135;
     /// <summary>A pixel counts as changed when one channel differs by more than this (0-255).</summary>
     public const int PixelDiffThreshold = 48;
     /// <summary>Fail above this mean absolute channel difference (0-255) ...</summary>
@@ -112,4 +112,101 @@ public static partial class ShotList
 
     /// <summary>The stored thumbnail's file name of a view.</summary>
     public static string ThumbName(string scene, string zoom) => $"{scene}_{zoom}.png";
+
+    /// <summary>Thumbnails keep the top <see cref="ThumbBits"/> bits of each channel (an error of at most 7 of 255,
+    /// far under the tolerances) so that the stored PNGs compress well: the whole set must stay under 1 MB in git.</summary>
+    public const int ThumbBits = 5;
+
+    /// <summary>Drops the low bits of every channel (idempotent: a stored thumbnail reads back unchanged).</summary>
+    public static byte[] Quantize(byte[] rgb)
+    {
+        byte mask = (byte)((0xFF << (8 - ThumbBits)) & 0xFF);
+        for (int i = 0; i < rgb.Length; i++) rgb[i] &= mask;
+        return rgb;
+    }
+
+    /// <summary>An RGB8 image as a PNG file: per row the filter (None / Sub / Up / Paeth) with the smallest sum of
+    /// absolute bytes, then zlib at its smallest size. raylib's own writer (stb) gave 1.7x larger files for the
+    /// thumbnails (1275 KB instead of ~750 KB for the 30 views), over the 1 MB budget in git.</summary>
+    public static byte[] EncodePng(byte[] rgb, int w, int h)
+    {
+        int stride = w * 3;
+        var raw = new byte[h * (stride + 1)];
+        var cand = new byte[4][];
+        for (int f = 0; f < 4; f++) cand[f] = new byte[stride];
+        for (int y = 0; y < h; y++)
+        {
+            int row = y * stride, best = 0;
+            long bestSum = long.MaxValue;
+            for (int f = 0; f < 4; f++)
+            {
+                long sum = 0;
+                for (int i = 0; i < stride; i++)
+                {
+                    int x = rgb[row + i], a = i >= 3 ? rgb[row + i - 3] : 0, b = y > 0 ? rgb[row - stride + i] : 0,
+                        c = i >= 3 && y > 0 ? rgb[row - stride + i - 3] : 0;
+                    int pred = f switch { 0 => 0, 1 => a, 2 => b, _ => Paeth(a, b, c) };
+                    byte v = (byte)(x - pred);
+                    cand[f][i] = v;
+                    sum += v < 128 ? v : 256 - v;
+                }
+                if (sum < bestSum) { bestSum = sum; best = f == 3 ? 4 : f; }
+            }
+            raw[y * (stride + 1)] = (byte)best; // PNG filter types: 0 None, 1 Sub, 2 Up, 4 Paeth
+            cand[best == 4 ? 3 : best].CopyTo(raw, y * (stride + 1) + 1);
+        }
+        using var z = new MemoryStream();
+        using (var zs = new System.IO.Compression.ZLibStream(z, System.IO.Compression.CompressionLevel.SmallestSize, true)) zs.Write(raw);
+        using var o = new MemoryStream();
+        o.Write([0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+        var ihdr = new byte[13];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(ihdr, w);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(ihdr.AsSpan(4), h);
+        ihdr[8] = 8; ihdr[9] = 2; // 8 bits, truecolour RGB; compression, filter, interlace 0
+        Chunk(o, "IHDR", ihdr);
+        Chunk(o, "IDAT", z.ToArray());
+        Chunk(o, "IEND", []);
+        return o.ToArray();
+    }
+
+    private static int Paeth(int a, int b, int c)
+    {
+        int p = a + b - c, pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+        return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+    }
+
+    private static void Chunk(Stream o, string type, byte[] data)
+    {
+        Span<byte> be = stackalloc byte[4];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(be, data.Length);
+        o.Write(be);
+        var td = new byte[4 + data.Length];
+        for (int i = 0; i < 4; i++) td[i] = (byte)type[i];
+        data.CopyTo(td, 4);
+        o.Write(td);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(be, Crc32(td));
+        o.Write(be);
+    }
+
+    private static uint Crc32(byte[] d)
+    {
+        uint crc = 0xFFFFFFFF;
+        foreach (byte b in d)
+        {
+            crc ^= b;
+            for (int k = 0; k < 8; k++) crc = (crc & 1) != 0 ? 0xEDB88320 ^ (crc >> 1) : crc >> 1;
+        }
+        return ~crc;
+    }
+
+    /// <summary>The zooms the thumbnail check covers (every view of the list).</summary>
+    public static bool ThumbChecked(string zoom) => true;
+
+    /// <summary>The short verdict added to a tile's label on the sheet, and the mark drawn over a failing tile.</summary>
+    public static string ThumbTag(ThumbCompare c) => c.Verdict switch
+    {
+        ThumbVerdict.Pass => string.Create(CultureInfo.InvariantCulture, $"thumb ok {c.MeanAbsDiff:F1}"),
+        ThumbVerdict.New => "thumb new",
+        _ => c.Verdict.ToString().ToUpperInvariant(),
+    };
 }

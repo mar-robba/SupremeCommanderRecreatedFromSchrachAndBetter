@@ -150,6 +150,18 @@ bounded output, e.g. `sim.World.Units.Pos[2].X: 58.94 vs 58.79`); exit 0 identic
 army), measures save / load (cold and warm), file sizes and the recording cost per tick, and writes the replay and
 save so `replay` can verify them. Formats: [persistence.md](persistence.md).
 
+## Replay corpus (`ReplayCorpusBench.cs`, `tools/test/rebless.py`)
+(A6) `corpus check|record [names|all] [--dir D]` drives the golden replay corpus ([testing.md](testing.md) "Replay
+corpus"; default folder `tests/Rts.Sim.Tests/Fixtures/replays`): `check` re-simulates each entry and prints one row
+(entry, group, moved, game s, KB, re-sim ms) plus, per moved entry, the first differing tick, the systems whose
+sub-hash moved and the named facts old -> new (exit 1 = something moved or needs a rebless); `record` plays each
+entry's scenario again and rewrites its `.corpus` / `.facts.txt` (byte-stable when nothing moved).
+`python3 -I tools/test/rebless.py [--check] [--only NAME[,NAME]] [--no-build]` builds the bench (Release), runs
+`check` (the table), then without `--check` runs `record` and lists the rewritten files with `git status`: a module
+that moves the reference values commits them in its re-baseline commit and names the moved entries in its report.
+Proof (2026-12-08): `uef_t1_tank` Damage 24 -> 30 in a scratch copy moved only `tank_skirmish` (first differing
+hash at tick 150).
+
 ## Scale probe (`ScaleProbe.cs`)
 `scale <mapSize> [players=8] [unitsPerArmy=600] [ticks=300] [threads] [seed=42]` (E1) prints what one game of a map
 size costs, as markdown tables (track E's scale table, DEV_GUIDE "Reference numbers"). It generates a Plains map,
@@ -192,5 +204,5 @@ Details and the exceptions list: [docs/balance/README.md](../balance/README.md);
 | `tools/maps/` | the map pack list for `mapexport --pack` | [map.md](map.md) "Map files" |
 | `tools/voice/` | the announcer line generator | [audio.md](audio.md), DEV_GUIDE "Voice announcer" |
 | `tools/package/` | the release packager | DEV_GUIDE "Packaging" |
-| `tools/test/` | the test tiers: `check.py fast / merge / nightly` (one command per tier over the suites and the bench modes above, a 20-30 line summary, deltas vs `docs/test-runs/last.txt`), `reference.txt` (the reference hashes it compares), `test_check.py` (unittest of its pure parts, run by the sim suite's `CheckPyTests`) | DEV_GUIDE "Tests", WORKFLOW "Lifecycle of a wave" step 6 |
+| `tools/test/` | `rebless.py` (A6, "Replay corpus" above); the test tiers: `check.py fast / merge / nightly` (one command per tier over the suites and the bench modes above, a 20-30 line summary, deltas vs `docs/test-runs/last.txt`), `reference.txt` (the reference hashes it compares), `test_check.py` (unittest of its pure parts, run by the sim suite's `CheckPyTests`) | DEV_GUIDE "Tests", WORKFLOW "Lifecycle of a wave" step 6 |
 | `tools/agents/`, `tools/token-ledger/` | agent helpers (dotnet wrapper, context meter, `merge-check.sh` = a wrapper of `check.py merge`) and the token ledger | AGENT_RULES, WORKFLOW |

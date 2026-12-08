@@ -7,8 +7,8 @@ fast (~1 min): build, the sim tests not marked slow, the client suite, the refer
 merge (~3-4 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
   scenario all (A2), coverage gate, architecture check (+ review against --base), bench hash, reference match.
 nightly (~12 min, the merge lines + ~8 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
-  detector), duelmatrix, map pack regenerated and compared, the AI checks over seeds (A7, AiSeedMatrixTests), A5 perf
-  (placeholder).
+  detector), duelmatrix, map pack regenerated and compared, the AI checks over seeds (A7, AiSeedMatrixTests), A5 perf,
+  shot thumbs (A6: the V13 shot list with --compare against tests/Rts.Client.Tests/Fixtures/shots; needs a display).
 Deltas: against the tier's rows of docs/test-runs/last.txt, which --record rewrites. Reference values (hashes, the
 reference winner): tools/test/reference.txt. Logs of every task: <log dir> (default .claude/test-runs/<tier>-<time>/).
 Docs: DEV_GUIDE "Tests" and "Tools", docs/architecture/tools.md "Test tiers".
@@ -509,6 +509,18 @@ def eval_pack(ts, outdir):
     return "pass", f"{len(shipped) - len(first)}/{len(shipped)} equal to data/maps{where} (open item, report)", f"{len(first)} differ"
 
 
+def eval_thumbs(ts):
+    """(A6) The shot list's thumbnail check: pass = every view close to its stored thumbnail; fail = the failing views."""
+    if ts[0].code != 0 or len(ts) < 2:
+        return eval_exit(ts)
+    out = ts[-1].out
+    m = re.search(r"^shotlist compare: (\d+) views, (\d+) failed", out, re.M)
+    if ts[-1].code == 0 and m and m.group(2) == "0":
+        return "pass", f"{m.group(1)} views like the stored thumbnails", "0 failed"
+    bad = [l.split(" ", 1)[1] for l in out.splitlines() if l.startswith("THUMB ") and re.search(r" (MISSING|BLANK|CHANGED)", l)]
+    return "fail", (f"{len(bad)} failed: " + "; ".join(bad))[:110] if bad else f"exit {ts[-1].code}, no compare line", f"{len(bad)} failed"
+
+
 def nightly_lines(L, tmp):
     N = ("nightly",)
     # (A8) the games of `Rts.Bench aimatrix nvn` (AiMatrix.cs), one aimatrix worker (= one `ai` match + its AIMATRIX line) per task
@@ -532,6 +544,10 @@ def nightly_lines(L, tmp):
     L.append(Line("ai seeds", N, [seeds], lambda ts: eval_seeds(ts, seeds_trx)))
     L.append(Line("map pack", N, [Task("pack", bench("mapexport", "--pack", os.path.join("tools", "maps", "pack.txt"), pack), deps=("build-rel",), est=5)],
                   lambda ts: eval_pack(ts, pack)))
+    shots = os.path.join(tmp, "shots")  # (A6) the sheet with the failing tiles marked: <log dir>/../shots/sheet.png
+    L.append(Line("shot thumbs", N, [Task("build-client-rel", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "-c", "Release", os.path.join("src", "Rts.Client")], deps=("build-rel",), weight=8, est=20),
+                                     Task("shots", ["dotnet", "run", "-c", "Release", "--no-build", "--project", os.path.join("src", "Rts.Client"), "--", "--shotlist", "--out", shots, "--compare"], deps=("build-client-rel",), weight=4, est=90)],
+                  eval_thumbs))
     L.append(Line("perf (A5)", N, [Task("perf", ["python3", "-I", os.path.join("tools", "test", "perf.py"), "--no-build", "--base", "last", "--wait", "300"], deps=("build-rel",), weight=os.cpu_count() or 16, est=420, timeout=2400)], lambda ts: ({0: "pass", 2: "n/a"}.get(ts[0].code, "fail"), (re.findall(r"^PERF: (.*)$", ts[0].out, re.M) or [f"exit {ts[0].code}, no PERF line"])[-1], str(ts[0].code))))  # (A5) base = the last recorded commit, interleaved; runs alone (weight = all cores); exit 1 = a flagged stage, 2 = machine busy / no history
 
 

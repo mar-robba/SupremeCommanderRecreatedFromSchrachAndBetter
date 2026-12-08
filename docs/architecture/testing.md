@@ -5,6 +5,7 @@ mechanic coverage counters (`SimCoverage`) and their report and gate (`CoverageT
 a fuzz player that sends random valid and invalid commands of every type (`FuzzPlayer`), a whole fuzz run with hash
 checks (`FuzzPlayer.Run`) and an invariant checker of a running world (`SimInvariants`). The bench prints and checks
 them ([tools.md](tools.md) "Mechanic coverage", "Fuzz"); the scenario runner of Roadmap 2 A2 and the soak of A4 reuse them.
+The golden replay corpus (`ReplayCorpus`, A6) says which behaviours a sim change moved.
 
 **Contracts of this area**
 - **Coverage never changes results.** The counters are never read by sim logic, are not part of `StateHash`, and are
@@ -106,8 +107,30 @@ terrain / state hashes as constants; `RunGolden` runs it on `GoldenThreads` (2) 
 0 / 1 differs / 2 cannot run. `CrossOsDeterminismTests` asserts the same game; the desync naming for a live game
 (sub-hashes, dumps, `Rts.Bench -- desync a b`) is in [multiplayer.md](multiplayer.md) "Desync naming".
 
+## Replay corpus (`ReplayCorpus.cs`, `ReplayCorpus.Facts.cs`)
+(A6) When a sim change moves the reference hash, the corpus says *which* behaviours moved. Twelve short recorded
+scenario runs (46-121 s of game), one per mechanic group, in `tests/Rts.Sim.Tests/Fixtures/replays/`: `corpus.txt`
+lists `name | group | max ticks` (the name is an A2 scenario of `data/scenarios/`); per entry `NAME.corpus` = the
+command log (the standard replay container, `SaveGame.EncodeReplay`, with no initial state and no build / date
+fields, ~3 KB) and `NAME.facts.txt` = `key value` lines: format version, entry, group, math version, the scenario
+file's hash, final tick, `hash` (`StateHash`), `part.<system>` (the 14 E12 sub-hashes, `StateHashParts`), the winner,
+per army `alive`, `structures`, `built`, `lost`, `killed`, `mass_spent`, `mass_collected`, and the nonzero
+`SimCoverage` event counts. `Resim` rebuilds the world from the scenario file (`GameSetup.CreateSkirmish` +
+`SandboxSystem.Enable(w).Victory`), feeds the recorded commands tick by tick, notes the first recorded hash tick that
+differs, and reads the facts (`Facts.Of`): a stored initial state would be refused after any save-layout or blueprint
+change, and every entry would then say only "rebless". Read-only over the sim: no state of its own.
+`Check` gives a `Verdict`: moved or not, the named facts that moved (`key old -> new`), the systems whose sub-hash
+moved, the first differing tick, whether the scenario file was edited; another math version, a log that no longer
+decodes or a facts file of another format is an `Error` with the rebless command, never a crash. `Record` plays the
+scenario (`ScenarioRunner.Run`), strips the log and writes the facts of its re-simulation (the same path as the check).
+Bench `corpus check|record` and `tools/test/rebless.py` drive it ([tools.md](tools.md) "Replay corpus");
+`ReplayCorpusTests` (a `[Theory]` per entry, ~5 s Debug for all, in every sim tier) prints the verdict's report on a
+mismatch. Rule: a module that moves the reference values runs `rebless.py` in its re-baseline commit and names the
+moved entries in its report (DEV_GUIDE "Tests").
+
 ## Tests
-`CrossOsCheckTests` (a recorded replay verifies in sync, a missing file cannot run), `SimCoverageTests` (counters, totals, not saved / hashed, one test per hook group), `CoverageListsTests` (the gate
+`ReplayCorpusTests` (every entry re-simulates to its facts; an old math version / a garbled log give the rebless
+message; a moved fact is named with its system and numbers; every group present within the size budget), `CrossOsCheckTests` (a recorded replay verifies in sync, a missing file cannot run), `SimCoverageTests` (counters, totals, not saved / hashed, one test per hook group), `CoverageListsTests` (the gate
 lists), `FuzzTests` (two short fuzz runs, every kind generated, the checker read-only and catching broken units, one
 regression test per command-validation fix the fuzz campaign made).
 
