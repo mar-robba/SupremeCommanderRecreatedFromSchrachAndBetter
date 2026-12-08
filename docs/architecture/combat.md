@@ -118,8 +118,8 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
 - **Veterancy** (M5, FAF's rule: FAForever/fa `lua/defaultcomponents.lua` VeterancyComponent and
   `lua/system/blueprints-units.lua`; `Combat/Veterancy.cs`). Ledger: `DamageSystem.Apply` (sequential, event order)
   calls `Veterancy.Record`: a hit by a living enemy unit is added, capped at the victim's max health, to the victim's
-  entry of the per-world saved `VetLedger` (`Hits[slot]` = `List<VetHit>` in first-hit order, `Taken[slot]`, `Gen[slot]`:
-  a reused slot starts empty); own / allied damage and damage without a living source do not count. On death
+  entry of the per-world saved `VetLedger` (`Head[slot]` = a chain of `VetHit` entries in one pooled `Entries` array,
+  freed entries reused, so recording allocates nothing in steady state; `Taken[slot]`, `Gen[slot]`: a reused slot starts empty); own / allied damage and damage without a living source do not count. On death
   (`SimWorld.KillUnit` → `Veterancy.OnDeath`) the killer's `UnitStore.Kills` counter goes up (UI, tools) and the victim's
   worth = built fraction × BuildCostMass is shared: each living damager gets worth × its damage / `Taken`
   (coverage `VeterancyShared`); a dead damager's share is lost. `AddExperience` adds at most the gap to the next level

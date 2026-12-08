@@ -111,7 +111,7 @@ public class VeterancyShareTests
         Veterancy.SetLevel(w, a.Index, 2);
         var copy = tw.SaveAndLoad();
         Assert.Equal(2, Veterancy.Level(copy.World, a.Index));
-        Assert.True(VetLedger.TryGet(copy.World, out var l) && l.Hits[victim.Index]!.Count == 1);
+        Assert.True(VetLedger.TryGet(copy.World, out var l) && l.CountOf(victim.Index) == 1);
         tw.AssertSaveRoundTrip(20);
     }
 }

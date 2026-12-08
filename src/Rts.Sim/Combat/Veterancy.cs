@@ -6,15 +6,19 @@ using Rts.Sim.World;
 
 namespace Rts.Sim.Combat;
 
-/// <summary>One enemy's damage on a unit (veterancy ledger entry).</summary>
+/// <summary>One enemy's damage on a unit (veterancy ledger entry; <see cref="Next"/> = the next entry of the same victim
+/// or of the free list, as entry index + 1, 0 = end).</summary>
 public struct VetHit
 {
     public UnitHandle Unit;
     public float Damage;
+    public int Next;
 }
 
 /// <summary>(M5) Per-world veterancy ledger (plain data, saved with the world): per victim slot, the damage each enemy
-/// unit dealt (first-hit order) and the total. Written only by <see cref="Veterancy.Record"/> (sequential DamageSystem).</summary>
+/// unit dealt and the total. Entries live in one pooled array (<see cref="Entries"/>, a chain per victim from
+/// <see cref="Head"/>, freed entries reused), so recording allocates nothing once the pool is large enough. Written only
+/// by <see cref="Veterancy.Record"/> / <see cref="Veterancy.OnDeath"/> (sequential).</summary>
 public sealed class VetLedger
 {
     private static readonly ConditionalWeakTable<SimWorld, VetLedger> Table = new();
@@ -22,8 +26,12 @@ public sealed class VetLedger
     public static VetLedger Of(SimWorld w) => Table.GetValue(w, static x => new VetLedger(x.Units.Capacity));
     public static bool TryGet(SimWorld w, [NotNullWhen(true)] out VetLedger? l) => Table.TryGetValue(w, out l);
 
-    /// <summary>Damage by each enemy damager, per victim slot (null = never damaged by an enemy unit).</summary>
-    public readonly List<VetHit>?[] Hits;
+    /// <summary>First entry of each victim slot's chain, as entry index + 1 (0 = no recorded damage).</summary>
+    public readonly int[] Head;
+    /// <summary>Entry pool (grows by doubling); <see cref="Used"/> entries handed out, freed ones chained from
+    /// <see cref="FreeHead"/> (index + 1, 0 = none).</summary>
+    public VetHit[] Entries;
+    public int Used, FreeHead;
     /// <summary>Total recorded damage per victim slot (FAF VetDamageTaken).</summary>
     public readonly float[] Taken;
     /// <summary>Generation of the victim the slot's entries belong to (a reused slot starts empty).</summary>
@@ -31,9 +39,47 @@ public sealed class VetLedger
 
     private VetLedger(int capacity)
     {
-        Hits = new List<VetHit>?[capacity];
+        Head = new int[capacity];
+        Entries = new VetHit[64];
         Taken = new float[capacity];
         Gen = new int[capacity];
+    }
+
+    /// <summary>Number of damagers recorded on victim slot <paramref name="victim"/> (tests, tools).</summary>
+    public int CountOf(int victim)
+    {
+        int n = 0;
+        for (int e = Head[victim]; e != 0; e = Entries[e - 1].Next) n++;
+        return n;
+    }
+
+    /// <summary>Prepends a new entry to <paramref name="victim"/>'s chain.</summary>
+    internal void Add(int victim, UnitHandle source, float damage)
+    {
+        int e;
+        if (FreeHead != 0) { e = FreeHead - 1; FreeHead = Entries[e].Next; }
+        else
+        {
+            if (Used == Entries.Length) Array.Resize(ref Entries, Entries.Length * 2);
+            e = Used++;
+        }
+        Entries[e] = new VetHit { Unit = source, Damage = damage, Next = Head[victim] };
+        Head[victim] = e + 1;
+    }
+
+    /// <summary>Moves <paramref name="victim"/>'s chain to the free list and zeroes its total.</summary>
+    internal void Release(int victim)
+    {
+        int e = Head[victim];
+        while (e != 0)
+        {
+            int next = Entries[e - 1].Next;
+            Entries[e - 1].Next = FreeHead;
+            FreeHead = e;
+            e = next;
+        }
+        Head[victim] = 0;
+        Taken[victim] = 0;
     }
 }
 
@@ -115,19 +161,15 @@ public static class Veterancy
         if (!u.IsActive(source) || !w.IsEnemy(u.Army[source.Index], u.Army[victim])) return;
         amount = MathF.Min(amount, MaxHealth(w, victim));
         var l = VetLedger.Of(w);
-        var list = l.Hits[victim];
-        if (list == null) l.Hits[victim] = list = new List<VetHit>(4);
-        if (l.Gen[victim] != u.Gen[victim]) { list.Clear(); l.Taken[victim] = 0; l.Gen[victim] = u.Gen[victim]; }
+        if (l.Gen[victim] != u.Gen[victim]) { l.Release(victim); l.Gen[victim] = u.Gen[victim]; }
         l.Taken[victim] += amount;
-        for (int k = list.Count - 1; k >= 0; k--)
+        for (int e = l.Head[victim]; e != 0; e = l.Entries[e - 1].Next)
         {
-            if (list[k].Unit != source) continue;
-            var e = list[k];
-            e.Damage += amount;
-            list[k] = e;
+            if (l.Entries[e - 1].Unit != source) continue;
+            l.Entries[e - 1].Damage += amount;
             return;
         }
-        list.Add(new VetHit { Unit = source, Damage = amount });
+        l.Add(victim, source, amount);
     }
 
     /// <summary>SimWorld.KillUnit (SEQUENTIAL): counts the kill for <paramref name="killer"/> and shares the victim's
@@ -136,22 +178,22 @@ public static class Veterancy
     {
         var u = w.Units;
         if (u.IsActive(killer)) u.Kills[killer.Index]++;
-        if (!VetLedger.TryGet(w, out var l) || l.Hits[victim] is not { Count: > 0 } list || l.Gen[victim] != u.Gen[victim]) return;
+        if (!VetLedger.TryGet(w, out var l) || l.Head[victim] == 0 || l.Gen[victim] != u.Gen[victim]) return;
         float total = l.Taken[victim];
         float worth = Math.Clamp(u.BuildFraction[victim], 0f, 1f) * w.BpOf(victim).Economy.BuildCostMass;
         if (total > 0 && worth > 0)
         {
             bool any = false;
-            foreach (var e in list)
+            for (int k = l.Head[victim]; k != 0; k = l.Entries[k - 1].Next)
             {
+                var e = l.Entries[k - 1];
                 if (!u.IsActive(e.Unit)) continue; // FAF: a destroyed instigator gets nothing
                 AddExperience(w, e.Unit.Index, worth * (e.Damage / total));
                 any = true;
             }
             if (any) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.VeterancyShared);
         }
-        list.Clear();
-        l.Taken[victim] = 0;
+        l.Release(victim);
     }
 
     /// <summary>FAF AddVetExperience (limited): adds at most the gap to the next level, then levels up once when the

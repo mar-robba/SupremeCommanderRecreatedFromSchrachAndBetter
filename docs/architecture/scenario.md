@@ -74,7 +74,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   before the spawn job placed the units is "never existed", not a pass (A7).
 
 ## Library (`data/scenarios/`)
-31 files, all green headless and as `ScenarioTests` cases (`scenario all` about 13 s on 16 threads): tank_skirmish,
+32 files, all green headless and as `ScenarioTests` cases (`scenario all` about 13 s on 16 threads): tank_skirmish,
 player_orders (formation, fire state, pings, queued moves, self-destruct), give_to_ally (give units / resources), island_drop (transport drop on an
 island), acu_snipe (bombers kill the ACU: assassination victory), overcharge_wave, teleport_assassination,
 nuke_vs_antinuke, carrier_dock (launch and dock), missile_sub, wall_siege (artillery vs walls), emp_stun,
@@ -88,9 +88,11 @@ radar_jammer (M7), choke_crowd (E5: 50 + 50 tanks of one army cross a 6-cell gap
 tank reaches its side), salem_ashore (E5: a Cybran Salem walks from the sea onto an island, WalkingShipOnLand), bomber_run (E8: a bomber's separate runs on a power generator, a gunship circling one at its
 standoff ring, interceptor passes, an air group), experimental_clash (A6: a Monkeylord crushes a UEF tank
 column and burns a Fatboy with its beam), fa_units (A6: Broadswords vs Wailers, Hoplites and a Brick vs Mech Marines,
-a Kennel's drones repair a tank); these two are replay corpus entries ([testing.md](testing.md) "Replay corpus"). Victory modes: one
+a Kennel's drones repair a tank); these two are replay corpus entries ([testing.md](testing.md) "Replay corpus"), smart_targeting
+(M5: tanks with the Engineers target preset pass over nearer assault bots, six artillery do not all fire at one
+engineer (overkill avoidance), the commander's auto-Overcharge fires by itself). Victory modes: one
 file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
-fires 54 of the 64 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
+fires 59 of the 69 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
 FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, NovaxShot, CongestionDetour,
 CongestionReplan
 (`scenario all` prints the current list). A new file: `scenario NAME --notes` for start positions and
