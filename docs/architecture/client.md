@@ -97,12 +97,19 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   verdict` line per view, then `shotlist compare|bless: N views, F failed, ...`. The pure part `ShotList.Compare.cs`
   (tested in `ShotListCompareTests`): `Downscale`, `Quantize`, `Luma`, `CompareThumbs` -> `ThumbCompare` /
   `ThumbVerdict` (Pass, New = no stored thumbnail, Missing = no image, Blank = mean luma < 12 or luma spread < 3,
-  Changed = mean absolute channel difference > 18 or > 25 % of the pixels off by more than 48), `ThumbTag`, and
+  Changed = mean absolute channel difference > 18, > 25 % of the pixels off by more than 48, or more than 3 hot
+  blocks: `HotBlockCount`, 15 px blocks whose mean difference is > 12; a view marked `loose` in the shot list, e.g.
+  `close=30 loose`, is judged by whole-frame numbers only, > 45 or > 50 %), `ThumbTag`, and
   `EncodePng` (its own PNG writer, per-row filter + zlib smallest: raylib's writer made 1.7x larger files). Compare
   writes the new thumbnails to `OUT/thumbs/` and exits 1 on a Missing / Blank / Changed view; bless overwrites the
   stored ones except a blank or missing view. Failing tiles get a red frame and their verdict on `sheet.png`; every
-  label shows `thumb ok D`. All 30 thumbnails take about 750 KB in git (budget 1 MB). check.py nightly line `shot
-  thumbs`; an intended look change re-blesses (`--shotlist --bless`) in the same commit.
+  label shows `thumb ok D`. All 30 thumbnails take 736 KB in git (budget 1 MB). Why blocks: with the unit shader
+  broken the units vanish, 2-6 % of a frame, under any whole-frame tolerance; the blocks fail 10 of the 30 views
+  while two runs of the same code on a quiet machine show at most 2 hot blocks. Fire, smoke and waves move 30 % of
+  a view between two runs (burning_base, naval close / mid: `loose`), and a loaded machine (load ~30) moves animation
+  and particle phases (up to 19 hot blocks): run it alone. check.py nightly line `shot thumbs` (runs alone, says
+  "machine busy" on a failure under load); an intended look change re-blesses (`--shotlist --bless`) in the same
+  commit.
 
 - Pause menu "Load Game": `AppHost.Go(next, keepOld: true)` keeps the paused `InGameScreen` alive; `SaveListScreen`
   (`returnTo`) owns it: Back returns to it, loading a save disposes it.
