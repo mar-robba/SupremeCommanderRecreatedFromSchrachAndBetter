@@ -198,6 +198,11 @@ internal sealed class MigrationContext
 
     /// <summary>The read plan for a value saved as <paramref name="n"/> into a value of type <paramref name="target"/>
     /// (null = this build has no such field: skip it).</summary>
+    /// <summary>The saved enum's underlying primitive; a damaged name is a corrupt file, not a crash (found by
+    /// ReplayTests.DamagedAndIncompatibleFilesFailCleanly's bit flips, M5).</summary>
+    private static Type EnumUnderlying(SavedNode n) =>
+        SaveLayout.PrimType(n.Underlying ?? "") ?? throw ByteReader.Corrupt("enum underlying type " + n.Underlying);
+
     public Plan For(SavedNode n, Type? target, string where, FieldInfo? field = null)
     {
         if (target == null) return new SkipPlan(n);
@@ -209,16 +214,16 @@ internal sealed class MigrationContext
             if (n.Text == Sig(target) && !Forced(target) && n.Kind != NodeKind.Ref) p = Same(target);
             else if (n.Kind == NodeKind.Struct) p = StructFor(n, target, where);
             else if (n.Kind == NodeKind.Ref) p = new RefPlan(target, where);
-            else if (n.Kind == NodeKind.Enum && SaveLayout.CanConvert(SaveLayout.PrimType(n.Underlying!)!, target))
+            else if (n.Kind == NodeKind.Enum && SaveLayout.CanConvert(EnumUnderlying(n), target))
             {
-                p = new ConvPlan(Same(SaveLayout.PrimType(n.Underlying!)!), target);
+                p = new ConvPlan(Same(EnumUnderlying(n)), target);
                 Report.Add($"{where}: enum underlying type changed (converted)");
             }
             else throw Retype(where, n.Text, target);
         }
         else if (n.Kind is NodeKind.Prim or NodeKind.Enum && (target.IsPrimitive || target.IsEnum))
         {
-            var from = st ?? SaveLayout.PrimType(n.Underlying!)!;
+            var from = st ?? EnumUnderlying(n);
             if (!SaveLayout.CanConvert(from, target)) throw Retype(where, n.Type, target);
             p = new ConvPlan(Same(st ?? from), target);
             Report.Add($"{where}: saved {SaveLayout.Short(n.Type)}, now {SaveLayout.Short(target)} (converted)");

@@ -172,7 +172,18 @@ The three ACU abilities are blueprint data; the shared introduction is in [comma
   `CommanderMaxDamage` 400 (`AreaDamageEvent.OcCommanderCap`). Refund to storage
   on disarm / stun / no target for > 3 s; lost if the ACU dies. Snapshot: `ProjectileFlags.Overcharge`,
   `EffectKind.Overcharge` (muzzle) + `OverchargeHit` (impact), both in addition to the normal fx. The client's "ready"
-  = army stored energy >= MinEnergy (reload is not in the snapshot).
+  = army stored energy >= MinEnergy; `UnitView.OverchargeReload` = seconds until the next charge (M5).
+- **Auto-Overcharge (M5)**: `SetAutoOverchargeCommand(army, units, on)` sets `UnitFlags.AutoOvercharge` (own units with
+  an OC weapon). FAF's rule (FAForever/fa `lua/sim/weapons/OverchargeWeapon.lua` `CanOvercharge` / `UnitOccupied`,
+  `units/UEL0001/UEL0001_unit.bp` "AutoOverCharge": RateOfFire 10/50 = one shot per 5 s, fires when stored energy >=
+  EnergyRequired): `OverchargeSystem.Run` treats auto mode as armed unless the manual flag is on or the unit is
+  `Occupied` (building, upgrading / enhancing, or repairing / reclaiming / capturing in place), so it charges, at the
+  same MinEnergy and once per `Reload`, whenever the OC weapon has a unit target; WeaponSystem fires a charge for either
+  flag (`OverchargeSystem.ArmedFlags`). Coverage `AutoOvercharge` (an auto charge taken). The target is the weapon's own
+  (its priorities and the unit's preset): FAF's separate AutoOverCharge priority list (mobile experimental, mobile T3,
+  mobile T2, defenses, mobile T1, commander, all) is not applied, since every unit qualifies under its "ALLUNITS" tail
+  and only the order differs. Client: right-click on the Overcharge order button toggles it (`UI/OverchargeButton.cs`,
+  an "A" badge while on).
 
 ## Walls (from "Missing units & walls", 8a)
 

@@ -81,6 +81,7 @@ public sealed class OrdersPanel
         _dive = UnitToggles.DiveState(_ctx, _sel.Selected);
         if (_dive.Any) b.Add((Btn.Dive, _dive.AllOn ? "Surface" : "Dive", UnitToggles.DiveKeyName, true, false));
         _oc = UnitToggles.OverchargeState(_ctx, _sel.Selected); // lit while armed (OverchargeButton)
+        _ocAuto = _oc.Any ? OverchargeButton.AutoOn(_ctx, _sel.Selected) : 0; // (M5)
         if (_oc.Any) b.Add((Btn.Overcharge, "OC", UnitToggles.OverchargeKeyName, true, _oc.On > 0));
         _tp = TeleportInput.State(_ctx, _sel.Selected);
         if (_tp.Any) b.Add((Btn.Teleport, "TP", Hotkeys.Teleport.Label, true, _sel.Mode == Mode.Teleport));
@@ -110,7 +111,7 @@ public sealed class OrdersPanel
             var br = new Rectangle(MathF.Round(r.X + pad + (i % cols) * (bw + pad)), MathF.Round(y + pad * 0.5f + (i / cols) * (bh + pad)), MathF.Round(bw), MathF.Round(bh));
             var tint = b.id == Btn.SelfDestruct ? new Color(80, 36, 34, 255) : (Color?)null;
             var st = Ui.Button(br, b.enabled, b.active, tint);
-            if (b.id == Btn.Overcharge) OverchargeButton.DrawGlyph(br, _oc);
+            if (b.id == Btn.Overcharge) OverchargeButton.DrawGlyph(br, _oc, _ocAuto);
             else if (b.id == Btn.Teleport) TeleportButton.DrawGlyph(br, _tp, b.active);
             else DrawGlyph(b.id, br, b.enabled, _pause.AllOn, _dive.AllOn, _fire);
             int fs = Ui.F(10);
@@ -120,10 +121,11 @@ public sealed class OrdersPanel
             if (b.key.Length > 0) Ui.HotkeyBadge(br, b.key);
             if (st.Left) Execute(b.id);
             else if (st.Right && b.id == Btn.FireState) UnitToggles.CycleFireState(_ctx, _sel.Selected, -1);
+            else if (st.Right && b.id == Btn.Overcharge) OverchargeButton.ToggleAuto(_ctx, _sel.Selected, _oc, _ocAuto); // (M5)
             if (st.Hover)
             {
                 string key = b.id == Btn.SelfDestruct ? Hotkeys.SelfDestruct.Label : b.key;
-                if (b.id == Btn.Overcharge) OverchargeButton.Tooltip(br, key, _oc);
+                if (b.id == Btn.Overcharge) OverchargeButton.Tooltip(br, key, _oc, _ocAuto);
                 else if (b.id == Btn.Teleport) TeleportButton.Tooltip(br, key, _tp);
                 else Ui.Tooltip(br, key.Length == 0 ? Title(b.id, b.label) : $"{Title(b.id, b.label)}  [{key}]", Description(b.id, b.label));
             }
@@ -134,6 +136,7 @@ public sealed class OrdersPanel
     private UnitToggles.ToggleState _pause, _dive;
     private UnitToggles.FireSelection _fire;
     private UnitToggles.OverchargeSelection _oc;
+    private int _ocAuto; // (M5) selected ACUs with auto-Overcharge on
     private TeleportInput.TeleportSelection _tp;
 
     private void Execute(Btn id)
