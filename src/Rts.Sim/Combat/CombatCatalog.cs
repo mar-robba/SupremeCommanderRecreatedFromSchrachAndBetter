@@ -54,6 +54,8 @@ public readonly struct WeaponInfo
     /// must not have. null = no list (every target rank 0).</summary>
     public ulong[]? PrioRequire { get; init; }
     public ulong[]? PrioExclude { get; init; }
+    /// <summary>(M5) <see cref="WeaponBlueprint.AvoidOverkill"/> (Combat/Overkill).</summary>
+    public bool AvoidOverkill { get; init; }
     /// <summary>(M4) Turret arc narrower than all round (Combat/WeaponArcs); ArcMin / ArcMax in radians relative to the hull.</summary>
     public bool HasArc { get; init; }
     public float ArcMin { get; init; }
@@ -89,6 +91,8 @@ public sealed class UnitCombatInfo
     public bool IsWall;
     /// <summary>Indirect-fire units (artillery) prefer armed structures over mobile units.</summary>
     public bool PrefersStructures;
+    /// <summary>(M5) Some weapon avoids overkill (Combat/Overkill.Reserve skips the other units).</summary>
+    public bool AnyAvoidOverkill;
     /// <summary>Radius added to weapon ranges when this unit is the target.</summary>
     public float TargetRadius;
     /// <summary>Radius of the collision sphere used by projectiles.</summary>
@@ -105,11 +109,14 @@ public sealed class CombatCatalog
     public readonly UnitCombatInfo[] Units;
     /// <summary>Largest TargetRadius/HitRadius of any blueprint (query margins).</summary>
     public readonly float MaxRadius;
+    /// <summary>(M5) Some blueprint has an AvoidOverkill weapon (else Combat/Overkill does nothing).</summary>
+    public readonly bool AnyAvoidOverkill;
 
     public CombatCatalog(BlueprintDb db)
     {
         Units = new UnitCombatInfo[db.Count];
         float maxR = 0.5f;
+        bool anyAvoid = false;
         for (int b = 0; b < db.Count; b++)
         {
             var bp = db[b];
@@ -170,11 +177,14 @@ public sealed class CombatCatalog
                     HomingCos = DMath.Cos(homing * SimWorld.Dt),
                     HomingSin = DMath.Sin(homing * SimWorld.Dt),
                     FuelLimited = wb.FuelTime > 0 && kind == WeaponKind.Homing,
+                    AvoidOverkill = wb.AvoidOverkill && kind != WeaponKind.Manual, // (M5)
                 };
+                if (info.Weapons[k].AvoidOverkill) { info.AnyAvoidOverkill = true; anyAvoid = true; }
             }
             maxR = MathF.Max(maxR, info.HitRadius);
             Units[b] = info;
         }
         MaxRadius = maxR;
+        AnyAvoidOverkill = anyAvoid;
     }
 }

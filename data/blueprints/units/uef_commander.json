@@ -4,6 +4,7 @@
   "Name": "Armored Command Unit",
   "Description": "Commander. Builds the base; if it dies you lose.",
   "Tech": 1,
+  "VeteranMass": [1000, 1250, 1750, 2500, 3500],
   "Categories": [
     "Mobile",
     "Land",

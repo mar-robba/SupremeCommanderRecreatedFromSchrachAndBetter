@@ -151,7 +151,7 @@ public static class UpgradeSystem
         var obp = w.BpOf(t);
         Testing.SimCoverage.Upgraded(w, obp.IsEnhanceable, up.TargetBp);
         var nbp = w.Blueprints[up.TargetBp];
-        float oldMax = Combat.Veterancy.MaxHealth(obp, u.Kills[t]); // veterancy-effective max health
+        float oldMax = Combat.Veterancy.MaxHealth(obp, u.VetLevel[t]); // veterancy-effective max health
         float hpFrac = oldMax > 0 ? u.Health[t] / oldMax : 1f;
         up = default;
 
@@ -162,7 +162,7 @@ public static class UpgradeSystem
             w.Occupancy.Stamp(nbp, u.Pos[t], t);
         }
         u.Bp[t] = nbp.Index;
-        float newMax = Combat.Veterancy.MaxHealth(nbp, u.Kills[t]);
+        float newMax = Combat.Veterancy.MaxHealth(nbp, u.VetLevel[t]);
         u.Health[t] = Math.Clamp(hpFrac * newMax, 1f, newMax);
         // Fresh weapon states (targets, ground targets) as for a new unit, then every module re-initializes.
         var ws = u.WeaponsOf(t);

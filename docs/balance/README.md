@@ -98,7 +98,8 @@ data cannot copy FAF:
 - **Cruise launchers of the strategic subs fire in any direction** (FiringTolerance 180, a vertical launch): FAF's
   tolerance 2 on a launcher that does not turn (TurretTurnRate 0) never fires here.
 - **ACU economy kept**: the ACUs take FAF health, speed and weapons, but their `Economy` (18000 mass) stays: it is the
-  wreck and kill value, M5 decides.
+  wreck and kill value. (M5, decided) Kept for veterancy too: FAF's rule gives at most one level per kill, so the
+  killers of an ACU gain one level either way (2000 or 18000); the ACU's own thresholds are FAF's `VeteranMass`.
 - **Brick** sonar = FAF's water vision (an amphibious bot).
 - **Bombs keep their range**: our bombers release on a run at the weapon range (E8), FAF's bomb range is a release
   window.

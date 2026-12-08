@@ -32,6 +32,7 @@
   "Weapons": [
     {
       "Name": "Long Range Cruise Missile",
+      "AvoidOverkill": true,
       "TargetPriorities": ["Naval Mobile", "Tech3 Structure", "Tech2 Structure", "Tech1 Structure"],
       "FuelTime": 20,
       "Range": 150,

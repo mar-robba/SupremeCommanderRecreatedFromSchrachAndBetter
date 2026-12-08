@@ -4,6 +4,7 @@
   "Name": "Disruptor",
   "Description": "T3 heavy artillery installation (range 825): slow, very inaccurate, devastating proton shells.",
   "Tech": 3,
+  "VeteranMassMult": 1,
   "Categories": [
     "Structure",
     "Defense",
@@ -26,6 +27,7 @@
   "Weapons": [
     {
       "Name": "Strategic Artillery Shell",
+      "AvoidOverkill": true,
       "TargetPriorities": [
         "Experimental Strategic",
         "Experimental Artillery",

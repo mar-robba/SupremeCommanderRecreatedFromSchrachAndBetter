@@ -35,6 +35,10 @@ public sealed class DeployBlueprint
 
 public sealed partial class WeaponBlueprint
 {
+    /// <summary>(M5) Overkill avoidance (Combat/Overkill): automatic targets whose health is already covered by the
+    /// damage of projectiles in flight (and of shots reserved this tick) are passed over. false = today's behaviour; set on
+    /// artillery and ground missile weapons (FAF's database has no such flag).</summary>
+    public bool AvoidOverkill;
     /// <summary>(U1) Muzzle salvo; null = one shot per reload (before U1).</summary>
     public SalvoBlueprint? Salvo;
     /// <summary>(U1) Extra seconds after each salvo before the next (FA RackSalvoReloadTime); 0 = none.</summary>
@@ -66,6 +70,9 @@ public sealed partial class UnitBlueprint
     /// <summary>(U1) FAF veterancy: mass killed for each veteran level (read by M5); empty = the kill-count rule
     /// (Combat/Veterancy).</summary>
     public float[] VeteranMass = [];
+    /// <summary>(M5) FAF VeteranMassMult: level k needs k × this × BuildCostMass when <see cref="VeteranMass"/> is empty;
+    /// 0 = FAF's tech default (T1 2, T2 1.5, T3 1.25, commander / experimental 2; Combat/Veterancy.MassMult).</summary>
+    public float VeteranMassMult;
     /// <summary>(U1) FA strategic icon name (e.g. "icon_land1_directfire"); null = the client's icon from Visual.Icon.</summary>
     public string? StrategicIcon;
     /// <summary>(U1) Sound hooks: event name ("Fire", "Move", "Death", ...) → sound id (track I audio). Not read by the sim.</summary>

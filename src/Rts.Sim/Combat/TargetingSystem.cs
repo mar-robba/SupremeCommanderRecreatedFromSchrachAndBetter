@@ -41,11 +41,12 @@ public static class TargetingSystem
         {
             var s = CombatState.Of(w);
             var u = w.Units;
-            for (int k = start; k < end; k++) UpdateUnit(w, s, u.AliveList[k]);
+            var ok = OverkillState.Of(w); // (M5) read only here
+            for (int k = start; k < end; k++) UpdateUnit(w, s, ok, u.AliveList[k]);
         });
     }
 
-    private static void UpdateUnit(SimWorld w, CombatState s, int i)
+    private static void UpdateUnit(SimWorld w, CombatState s, OverkillState ok, int i)
     {
         var u = w.Units;
         if (!u.IsActive(i) || !u.IsComplete(i)) return;
@@ -87,6 +88,7 @@ public static class TargetingSystem
             // Line of fire is re-checked on the engaged re-scan cadence (a target behind a cliff is dropped).
             if (had && u.IsActive(ws.Target) && ws.Target.Index != captureTarget && CanEngage(w, s, army, pos, wbp.TargetMask, winfo.AcquireRange, wbp.MinRange, ws.Target.Index)
                 && (!winfo.HasArc || winfo.HullAimed || WeaponArcs.InArc(winfo, u.Heading[i], pos, u.Pos[ws.Target.Index])) // (M4) turret arc
+                && !(winfo.AvoidOverkill && Overkill.Covered(ok, u, ws.Target.Index)) // (M5) already dying from shots in flight
                 && (ws.RetargetTimer > 0 || LineOfFire.CanHit(w, s, i, winfo, wbp, ws.Target.Index)))
             {
                 if (ws.RetargetTimer <= 0)
@@ -96,7 +98,7 @@ public static class TargetingSystem
                     int curTier = Key(s, info, winfo, myLayer, cur, u, preset);
                     if (curTier > 0)
                     {
-                        int best = Scan(w, s, i, info, myLayer, winfo, wbp, captureTarget, preset, out int bestTier, out bool won, out bool presetWon);
+                        int best = Scan(w, s, ok, i, info, myLayer, winfo, wbp, captureTarget, preset, out int bestTier, out bool won, out bool presetWon);
                         if (best >= 0 && bestTier < curTier)
                         {
                             ws.Target = u.HandleOf(best);
@@ -112,7 +114,7 @@ public static class TargetingSystem
             if (had) ws.RetargetTimer = 0; // lost the target: look for a new one right away
             if (ws.RetargetTimer > 0) continue;
             ws.RetargetTimer = IdleScanInterval + (i + wi) % 3;
-            int found = Scan(w, s, i, info, myLayer, winfo, wbp, captureTarget, preset, out _, out bool picked, out bool presetPicked);
+            int found = Scan(w, s, ok, i, info, myLayer, winfo, wbp, captureTarget, preset, out _, out bool picked, out bool presetPicked);
             if (found >= 0)
             {
                 ws.Target = u.HandleOf(found);
@@ -170,7 +172,7 @@ public static class TargetingSystem
 
     /// <summary>Best target of one weapon; <paramref name="priorityWon"/> = its TargetPriorities passed over the nearest
     /// candidate (a lower rank) for it, <paramref name="presetWon"/> = the preset did (coverage only).</summary>
-    private static int Scan(SimWorld w, CombatState s, int i, UnitCombatInfo info, LayerMask myLayer, in WeaponInfo winfo, WeaponBlueprint wbp, int skip,
+    private static int Scan(SimWorld w, CombatState s, OverkillState ok, int i, UnitCombatInfo info, LayerMask myLayer, in WeaponInfo winfo, WeaponBlueprint wbp, int skip,
         TargetPreset preset, out int tier, out bool priorityWon, out bool presetWon)
     {
         var u = w.Units;
@@ -191,6 +193,7 @@ public static class TargetingSystem
             MinRange2 = wbp.MinRange * wbp.MinRange,
             Skip = skip,
             Preset = preset,
+            Incoming = winfo.AvoidOverkill && ok.Live ? ok.Incoming : null, // (M5)
             Hull = u.Heading[i],
             Best = -1,
             BestTier = int.MaxValue,
@@ -221,6 +224,7 @@ public static class TargetingSystem
         public float MinRange2;
         public int Skip;
         public TargetPreset Preset;
+        public float[]? Incoming;
         public float Hull;
         public int Best;
         public int BestTier;
@@ -240,6 +244,7 @@ public static class TargetingSystem
             float d2 = DMath.DistanceSquared(u.Pos[j], Pos);
             float r = Range + S.Catalog.Units[u.Bp[j]].TargetRadius;
             if (d2 > r * r || d2 < MinRange2) return true;
+            if (Incoming != null && Incoming[j] >= u.Health[j]) return true; // (M5) overkill: shots in flight kill it
             int tier = Tier(S, Shooter, ShooterLayer, j, u);
             if (WInfo.PrioRequire != null) // (M4) TargetPriorities rank before the tier rule
             {

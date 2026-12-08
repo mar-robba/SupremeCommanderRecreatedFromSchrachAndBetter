@@ -54,11 +54,11 @@ public static class DamageSystem
             int i = u.AliveList[k];
             if (!u.IsActive(i) || !u.IsComplete(i)) continue;
             var bp = w.BpOf(i);
-            int kills = u.Kills[i];
-            if (bp.RegenRate <= 0 && kills < Combat.Veterancy.KillsPerLevel(bp)) continue; // fast path
-            float regen = Combat.Veterancy.Regen(bp, kills);
+            int level = u.VetLevel[i];
+            if (bp.RegenRate <= 0 && level == 0) continue; // fast path
+            float regen = Combat.Veterancy.Regen(bp, level);
             if (regen <= 0) continue;
-            float max = Combat.Veterancy.MaxHealth(bp, kills);
+            float max = Combat.Veterancy.MaxHealth(bp, level);
             if (u.Health[i] < max) u.Health[i] = MathF.Min(max, u.Health[i] + regen * SimWorld.Dt);
         }
     }
@@ -75,6 +75,7 @@ public static class DamageSystem
     {
         var u = w.Units;
         if (!u.IsActive(target) || amount <= 0) return;
+        Combat.Veterancy.Record(w, target, source, amount); // (M5) veterancy ledger (enemy damagers, fixed event order)
         u.Health[target] -= amount;
         u.LastHitTick[target] = w.Tick;
         if (u.Health[target] > 0) return;

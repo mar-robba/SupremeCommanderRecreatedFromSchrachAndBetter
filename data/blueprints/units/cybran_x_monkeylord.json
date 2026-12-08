@@ -4,6 +4,7 @@
   "Name": "Monkeylord",
   "Description": "Experimental spider assault bot: heavy microwave laser, electron bolters and anti-air. Walks on the seabed (its guns stay silent under water). Crushes small units.",
   "Tech": 4,
+  "VeteranMassMult": 0.5,
   "Categories": [
     "Mobile",
     "Land",

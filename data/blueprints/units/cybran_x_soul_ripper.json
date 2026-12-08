@@ -5,6 +5,7 @@
   "Name": "Soul Ripper",
   "Description": "Experimental gunship: hovers over its targets with heavy electron bolters and iridium rocket packs, plus anti-air. Crashes with a blast.",
   "Tech": 4,
+  "VeteranMassMult": 0.5,
   "Categories": [
     "Mobile",
     "Air",

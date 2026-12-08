@@ -52,7 +52,7 @@ public class EnhancementPolishTests
         var acu = w.Armies[0].Commander;
         int i = acu.Index;
         var basebp = w.BpOf(i);
-        w.Units.Kills[i] = Veterancy.KillsPerLevel(basebp) * 2; // veteran level 2
+        Veterancy.SetLevel(w, i, 2); // veteran level 2
         w.Units.Health[i] = Veterancy.MaxHealth(w, i) * 0.5f;
 
         var e = EnhancementCatalog.Find(basebp, "HeavyAntimatterCannon");
@@ -62,7 +62,7 @@ public class EnhancementPolishTests
 
         var nbp = w.BpOf(i);
         Assert.Equal(target, nbp.Index);
-        Assert.Equal(2, Veterancy.Level(nbp, w.Units.Kills[i]));
+        Assert.Equal(2, Veterancy.Level(w, i));
         Assert.Equal(Veterancy.MaxHealth(w, i) * 0.5f, w.Units.Health[i], 1);
         Assert.True(Veterancy.MaxHealth(w, i) > nbp.MaxHealth);
     }

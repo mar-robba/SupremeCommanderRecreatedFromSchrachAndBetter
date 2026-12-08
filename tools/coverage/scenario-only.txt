@@ -63,3 +63,8 @@ event:FighterPass  # (E8, U4) a fighter overshooting its target; at FAF 3810 num
 event:WalkingShipOnLand  # (E5) the matrix fired it only while a fixed-seed archipelago game sent a Salem ashore; E5 steering moved those games (no navy in archipelago, none ashore in archipelago-high): salem_ashore; WalkingShipTests.SalemWalksAshoreAtLandSpeed
 event:CongestionDetour  # (E5) needs a standing jam (>= 10 units of one 16x16 sector without progress for 0.5 s): soft separation lets crowds squeeze through a choke, so neither the AI matrix nor choke_crowd packs a sector yet; CongestionTests proves the detour
 event:CongestionReplan  # (E5) as CongestionDetour: a stuck unit ahead of a packed sector; CongestionTests
+command:SetTargetPresetCommand  # (M5) a player (UI) command; the AI sets no presets (scenario target_presets)
+command:SetAutoOverchargeCommand  # (M5) a player (UI) command; the AI issued none in the matrix (scenario target_presets)
+event:TargetPresetChosen  # (M5) only a preset unit fires it; the AI sets no presets (scenario target_presets)
+event:AutoOvercharge  # (M5) auto-Overcharge is a player toggle; the AI issued none (scenario target_presets)
+event:OverkillAvoided  # (M5) needs several AvoidOverkill weapons ready on one weak target; scenario target_presets (artillery line)

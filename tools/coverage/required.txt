@@ -48,6 +48,7 @@ event:UnitCompleted
 event:UnitDied
 event:UpgradeCompleted
 event:VeterancyLevelUp
+event:VeterancyShared
 event:VictoryAnnihilation
 event:VictoryAssassination
 event:VictorySupremacy

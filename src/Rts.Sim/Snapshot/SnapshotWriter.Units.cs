@@ -32,7 +32,7 @@ public static partial class SnapshotWriter
             v.Pos = DMath.To3(u.Pos[i], u.Elevation[i]);
             v.Heading = u.Heading[i];
             v.TurretHeading = bp.Weapons.Length > 0 ? u.Weapons[i * UnitStore.MaxWeapons].TurretHeading : u.Heading[i];
-            float maxHp = Combat.Veterancy.MaxHealth(bp, u.Kills[i]); // veterancy-effective max health
+            float maxHp = Combat.Veterancy.MaxHealth(bp, u.VetLevel[i]); // veterancy-effective max health
             v.MaxHealth = maxHp;
             v.HealthFrac = maxHp > 0 ? u.Health[i] / maxHp : 1;
             v.BuildFrac = u.BuildFraction[i];

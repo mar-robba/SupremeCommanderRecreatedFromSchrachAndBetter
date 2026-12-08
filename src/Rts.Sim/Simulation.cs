@@ -67,8 +67,10 @@ public sealed class Simulation
         Strategic.StrategicSystem.Run(w); // shields, silos, launches, missile defense
         pf.Lap(SimProfile.Stage.Special);
         Combat.OverchargeSystem.Run(w); // ACU Overcharge: arm the next shot from army energy storage
+        Combat.Overkill.Rebuild(w); // (M5) damage of projectiles in flight per target (AvoidOverkill weapons)
         TargetingSystem.Run(w);
         Rules.NoRush.Run(w); // (M8) no-rush timer: hold units in their zone, drop targets in foreign zones (off = one compare)
+        Combat.Overkill.Reserve(w); // (M5) ready AvoidOverkill shots reserve their damage; covered targets dropped
         pf.Lap(SimProfile.Stage.Targeting);
         WeaponSystem.Run(w);
         pf.Lap(SimProfile.Stage.Weapons);

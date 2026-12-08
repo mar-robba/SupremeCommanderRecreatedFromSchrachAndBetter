@@ -4,6 +4,7 @@
   "Name": "Stonager",
   "Description": "Nuclear missile silo. Each missile takes 5 minutes, 12000 mass and a huge amount of energy; it can strike anywhere on the map. Only anti-nukes stop it.",
   "Tech": 3,
+  "VeteranMassMult": 1,
   "Categories": [
     "Structure",
     "Strategic",

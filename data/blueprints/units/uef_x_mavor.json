@@ -4,6 +4,7 @@
   "Name": "Mavor",
   "Description": "Experimental strategic artillery: map-scale range (4000), very inaccurate, devastating shells. Each shot needs 20000 energy. Needs intel on targets.",
   "Tech": 4,
+  "VeteranMassMult": 1,
   "Categories": [
     "Structure",
     "Experimental",
@@ -24,6 +25,7 @@
   "Weapons": [
     {
       "Name": "Mavor Strategic Cannon",
+      "AvoidOverkill": true,
       "TargetPriorities": [
         "Experimental Strategic",
         "Experimental Artillery",

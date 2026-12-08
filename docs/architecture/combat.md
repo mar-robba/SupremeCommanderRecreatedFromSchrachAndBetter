@@ -102,10 +102,26 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   range is measured on the ground plane, and instant beams have no line-of-fire test (only shield domes and walls on
   the segment count), so from height 38 it kills a T1 tank (305 hp) in about 7 s. An idle satellite engages by itself
   (`IdleAirEngage`, like aircraft).
-- **Veterancy** (`Combat/Veterancy.cs`, kills counted in `SimWorld` via `Veterancy.AddKill`): a level every
-  3 × tech kills (commanders/experimentals 20), max 5. Each level: +10% max health (healed by that much on level-up)
-  and regen +1/+3/+6 HP/s (T1/T2/T3; commander 10, experimental 25). Always read max health through
-  `Veterancy.MaxHealth(w, i)` (damage, repair, snapshot, upgrade/enhancement swaps keep the health fraction).
+- **Veterancy** (M5, FAF's rule: FAForever/fa `lua/defaultcomponents.lua` VeterancyComponent and
+  `lua/system/blueprints-units.lua`; `Combat/Veterancy.cs`). Ledger: `DamageSystem.Apply` (sequential, event order)
+  calls `Veterancy.Record`: a hit by a living enemy unit is added, capped at the victim's max health, to the victim's
+  entry of the per-world saved `VetLedger` (`Hits[slot]` = `List<VetHit>` in first-hit order, `Taken[slot]`, `Gen[slot]`:
+  a reused slot starts empty); own / allied damage and damage without a living source do not count. On death
+  (`SimWorld.KillUnit` → `Veterancy.OnDeath`) the killer's `UnitStore.Kills` counter goes up (UI, tools) and the victim's
+  worth = built fraction × BuildCostMass is shared: each living damager gets worth × its damage / `Taken`
+  (coverage `VeterancyShared`); a dead damager's share is lost. `AddExperience` adds at most the gap to the next level
+  (one kill = at most one level) and levels up when `UnitStore.VetExperience` reaches `Threshold(bp, level + 1)`:
+  the blueprint's `VeteranMass` summed up to that level (FAF ACUs 1000/1250/1750/2500/3500, strategic bombers 4200 × 5),
+  else level × `MassMult` × BuildCostMass, `MassMult` = `UnitBlueprint.VeteranMassMult` (FAF: 0.5 experimentals, 1 T3
+  artillery / strategic launchers / Mavor / Scathis, 2 SCUs) else T1 2, T2 1.5, T3 1.25, commander / experimental 2.
+  Level (`UnitStore.VetLevel`, max 5): +10 % max health each, healed by 10 % of the blueprint max health, regen
+  +1/+3/+6 HP/s (T1/T2/T3; commander 10, experimental 25) per level. Always read max health through
+  `Veterancy.MaxHealth(w, i)` (or `MaxHealth(bp, level)`; damage, repair, snapshot, upgrade / enhancement swaps keep the
+  health fraction). Snapshot `UnitView.VetLevel` / `VetExperience`. The ACU keeps its 18000 mass (wreck and kill value,
+  docs/balance "Exceptions"): one level per kill makes the kill value matter little. A save older than M5 has no
+  `VetLevel`: `UnitStore.AfterLoad` sets `VetFromKills`, `Veterancy.MigrateKills` (WorldState, before the health clamp)
+  gives each unit the level of the old rule (3 × tech kills a level, commanders / experimentals 20) with that level's
+  experience.
 - Attack orders on a target the army no longer detects (lost in fog) are dropped (OrderSystem). Idle aircraft with
   no orders engage what their weapons acquire (leashed chase, flown as runs / passes / a gunship circle, E8) and
   return to their orbit point. An aircraft's Attack order flies at the order's target, not its weapon's.

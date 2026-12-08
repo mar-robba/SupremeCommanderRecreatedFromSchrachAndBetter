@@ -4,6 +4,7 @@
   "Name": "Atlantis",
   "Description": "Experimental aircraft carrier: builds aircraft like an air factory, carries and repairs up to 24 slots of aircraft (Dock) and launches them (Unload). Can dive (no docking, launching or SAM fire while submerged). Torpedoes and SAMs.",
   "Tech": 4,
+  "VeteranMassMult": 0.5,
   "Categories": ["Mobile", "Naval", "Factory", "Experimental", "AntiAir", "AntiNaval"],
   "MaxHealth": 40000,
   "Radius": 3.0,

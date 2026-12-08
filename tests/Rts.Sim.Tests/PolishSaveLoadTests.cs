@@ -34,7 +34,7 @@ public class PolishSaveLoadTests
                 if (u.IsComplete(i) && u.Move[i].LeaveTime > 0) tank = u.HandleOf(i);
         }
         Assert.False(tank.IsNone, "no tank left the factory");
-        u.Kills[tank.Index] = Veterancy.KillsPerLevel(w.BpOf(tank.Index)); // veteran 1
+        Veterancy.SetLevel(w, tank.Index, 1); // veteran 1
 
         // Enemy power generator captured by an engineer (away from our guns); the factory is paused mid-build.
         var psite = FindSite(w, "uef_t1_power_generator", cmd, 40, 60);
@@ -57,6 +57,6 @@ public class PolishSaveLoadTests
         tw.ContinueBoth(b, 200, every: 20);
         var bu = b.World.Units;
         Assert.True(bu.Army[pgen.Index] == 0, $"not captured: army {bu.Army[pgen.Index]}, active {bu.IsActive(pgen)}, progress {CaptureSystem.Progress(b.World, pgen.Index)}, saved at {p}, energy {b.World.Armies[0].Eco.Energy}, cmd order {(bu.Orders[b.World.Armies[0].Commander.Index].IsEmpty ? "none" : bu.Orders[b.World.Armies[0].Commander.Index].Current.Type.ToString())}");
-        Assert.Equal(1, Veterancy.Level(b.World.BpOf(tank.Index), b.World.Units.Kills[tank.Index]));
+        Assert.Equal(1, Veterancy.Level(b.World, tank.Index));
     }
 }
