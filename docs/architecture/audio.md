@@ -13,8 +13,9 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 ## Sound engine (from "Client")
 
 - `Audio/`: everything synthesized at startup (no asset files, except the voice lines: "Voice announcer (11b-1: files)"). `Synth` (DSP layers) + `SoundBank` (recipes, variants,
-  gains/voice limits) → raylib Sounds with alias voice pools (`AudioEngine`); `AmbientSynth` renders wind, generative
-  music and reclaim/build hums into a real-time AudioStream; `GameAudio` maps snapshot `EffectEvent`s (incl.
+  gains/voice limits) → the `Mixer` (default, "Mixer, buses and adaptive music") or, with the mixer off, raylib Sounds
+  with alias voice pools (`AudioEngine`); `AmbientSynth` renders wind, generative music and reclaim/build hums into a
+  real-time AudioStream (mixer off: pumped from the main thread, 2 × 4096 frames; mixer on: a mixer source); `GameAudio` maps snapshot `EffectEvent`s (incl.
   `WeaponIndex`) to positional one-shots (listener = camera focus, zoom ducking, pan, per-frame merging) and raises
   alerts (under attack, stall, unit ready). `UiSounds` = click/confirm/error requests. `--nosound`; no device = silent.
   `AudioSystem` (app-wide, created once by `GameApp`): device + sound bank (synthesized once) + ambient stream +
@@ -32,6 +33,69 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   super-heavy cannon, huge blast), `SoundBank.Faction.cs` / `SoundBank.Acks.cs` (next section), `SoundBank.Strategic.cs` (shield hit / down / up, tactical and strategic launches,
   intercepts, the nuke synthesized time-compressed and played at `NukePitch`, the strategic-launch klaxon).
 
+## Mixer, buses and adaptive music
+
+- `Mixer` (`Mixer.cs` voices + commands + render, `Mixer.Dsp.cs` reverb / ducking / limiter, `Mixer.Classes.cs`
+  `MixBus`, `MixPriority`, `MixClasses`; pure C#, tested without raylib by `MixerTests`): rendered by raylib's stream
+  callback on the audio device thread (`AudioEngine.OpenStream(mixer: true)`, static `s_callbackMixer` because the
+  callback has no user data; an exception writes silence). Blocks of 256 frames (5.8 ms at 44.1 kHz; the device asks
+  ~470 frames per callback, 10.7 ms); a callback of any size is served from the carried block. No allocation and no
+  lock in the render: the main thread enqueues `Play` / `Stop(tag)` / `StopAll` / `NukeFlash` into a single-producer /
+  single-consumer ring of 1,024 commands and writes plain targets (`BusVolume[]`, `Sources[]`); samples are mono float
+  buffers registered once (`AddSample`, the whole bank at load).
+- Voices: 48 main slots + 8 release slots. Each voice: gain, pan (raylib's balance law, so a sound is as loud as on
+  the old path), pitch (linear interpolation), a low-pass of two one-pole stages whose cutoff falls with "farness"
+  (`MixClasses.Cutoff`: 18 kHz near → 1.5 kHz at 1, geometric), a reverb send (`Send(far)` = 0.06 + 0.5 far, SFX only).
+  Farness = `MixClasses.Far(dist / audible radius, zoom-out)` = 1 − (1 − d)(1 − 0.5 z), computed by `GameAudio.Spatial`
+  for every positional one-shot. Priority classes `MixPriority` (motion < impact < weapon < commander < experimental <
+  strategic < UI < voice, `MixClasses.PriorityOf(SoundId)`): a full mixer steals the oldest voice of the lowest class not
+  above the new one's; a group (= `SoundId`) at its `SoundInfo.Voices` limit steals its own oldest; a stolen or stopped
+  voice fades out in a release slot (3-20 ms), so stealing never clicks; nothing to steal = rejected (counted).
+- Buses `MixBus` SFX / UI / music / ambience / voice (+ an internal lane for strategic SFX), each with a smoothed
+  gain = user volume × ducking: SFX and music −6 dB while a voice-bus voice plays (the announcer), −10 dB for 2.5 s after
+  `NukeFlash()` (called by `GameAudio.PlayNuke`; strategic sounds are spared); attack τ 60 ms, release τ 0.5 s; the
+  deeper duck wins. One Freeverb (8 combs + 4 allpasses per side) fed by the sends returns into the SFX bus. Master: a
+  limiter (−1 dBFS ceiling, 2 ms look-ahead, attack 0.5 ms, release 150 ms) and a tanh knee that never reaches 1;
+  raylib's master volume follows.
+- Sources (`IMixSource.Render(buses, frames)`): `AmbientSynth` (music → music bus, wind → ambience, construction hums +
+  motion loops → SFX). `VoiceAnnouncer.Mixer`: a line plays as a voice-bus voice (pcm cached per line, tag 0x701CE).
+  `AudioSystem` sets the UI and voice bus volumes per frame (SFX, music, ambience volumes are applied in their sources).
+- Stats for `--perf-log` (`AudioSystem.PrintMixerStats`, once a second): longest callback against its period (longer =
+  an underrun), frames the device pulled per second (~44,100 = no underrun), voices, stolen / rejected, limiter minimum
+  gain, output peak.
+- Biome beds (`Ambience.cs`, mixer path only, ambience bus): `GameSession` hands `cfg.EffectiveBiome` to `GameAudio.Biome`
+  (= `AmbientSynth.Biome`); the wind is scaled per biome (tundra 1.3, desert 0.9, lava 0.5, tropical 0.6) and a bed added:
+  temperate birds (calls of 2-6 FM chirps), desert sand hiss above 3.5 kHz riding the gusts, tundra howl (two Q 12 bands
+  gliding 280-700 Hz with the gust), lava rumble under 70 Hz + bubbles + crackle, tropical cicadas + a cricket + surf (a
+  wave every 6.5-11 s) × `WaterNear` (`GameAudio.WaterShare`: share of 5 × 5 points within 25 + 0.25 × camera distance of
+  the focus whose ground is under the water level, 4 times a second). `BedGain` = ambience volume × (0.35 + 0.65 ×
+  zoom-in); the menus fade it out. Measured (`--audio-dump`, mid zoom): every bed -34..-36 LUFS.
+- Warm-up: `AudioSystem.WarmUpMixer` renders 8 blocks of a throwaway `Mixer` + `AmbientSynth` (a near and a far voice, a voice line) before
+  the device opens, so the first callback costs <1 ms instead of 5-9 ms of JIT. Measured in a 3-minute `--demo --perf-log`: callback
+  max 0.3-0.8 ms (Release, 470 frames = 10.7 ms), one startup spike of 7-8 ms in the second second (bank load, GC), ~44,100 frames/s.
+- Off (`AudioSettings.Mixer` false, or the stream fails to open): the pre-I10 path, raylib Sounds + the pumped stream.
+- Settings (Settings → Audio & Display): rows Master / Effects / Music / Ambience / Interface volume (`AppSettings.UiVolume` 1,
+  `AmbienceVolume` 0.55 → `AudioSettings.Ui` / `Ambient`, via `ApplyVolume`) and the "Audio mixer" switch
+  (`AppSettings.AudioMixer` → `AudioSettings.Mixer`, read when the device opens: applies at the next start; the safety net for a
+  machine whose audio callback underruns). An older settings file loads these defaults.
+- `AmbientSynth` (partial): `AmbientSynth.cs` targets + the two render paths, `Ambience.cs` wind and the reclaim / build
+  hums, `Music.cs` the calm pad (Markov chain over D-minor chords; in the menus, `Menu` = true, the menu theme's own
+  D-major chords, switched at the next chord), bells and the score's reverb, `Music.Layers.cs` the adaptive layers and
+  the stingers (mixer path only; the old stream path keeps the pre-I10 pad + bells).
+- Adaptive music: `GameAudio.Music.cs` reads each new snapshot (consecutive ones; a seek or a load resets to calm): own
+  units whose health dropped (a rate per second), the mass of enemy units within 40 + 1.2 × camera distance of the
+  focus, the own commander damaged → `MusicDirector` (pure): intensity = the strongest of damaged / 4 per s, 0.6 × mass /
+  3,000, 0.8 while the commander was hit in the last 6 s; smoothed (rise τ 1 s, fall τ 6 s); `Level` calm / tension /
+  battle / heavy enters at 0.15 / 0.4 / 0.75 at once and leaves one step at a time after 8 s below 0.08 / 0.25 / 0.55.
+  Each level = gains of `MusicLayer` pad / pulse / percussion / brass (`MusicDirector.Gains`), copied into
+  `AmbientSynth.LayerTarget`; the synth ramps each gain linearly (full scale in 3 s up, 6 s down: at most 0.0019 per
+  256-frame block). Layers at 100 BPM: an eighth-note pulse on the chord root (filtered wavetable saw), kick / snare /
+  hats synthesized per hit, a low FM "brass" swelling at each chord change. Layers mixed at 1.7 × against the pad (`LayerMix`);
+  measured (`--audio-dump`) calm / tension / battle / heavy -27.0 / -26.3 / -24.0 / -23.0 LUFS. `Tension` (pad brightness, bells) = the
+  intensity. Stingers `MusicStinger` (short sequences of FM bells, brass swells, a falling sub; requested from the main
+  thread through one atomic int): experimental detected (`PlayExperimentalAlert`), nuke detonation (`PlayNuke`),
+  victory (every enemy defeated) and defeat (`GameAudio.Music.EndStingers`, once per game).
+
 ## Sound identity, motion loops, unit responses and the audio tests
 
 Every buffer is measured, so sound work is checked by instruments first (ROADMAP2 section 8 rule 7).
@@ -41,9 +105,10 @@ Every buffer is measured, so sound work is checked by instruments first (ROADMAP
   of every `SoundId` and its window (loudness as played = buffer × `SoundInfo.Gain`, duration); every buffer: peak ≤ -1 dBFS,
   finite, |DC| < 0.01, tail ≤ -40 dB. `SoundBank.Finish` (DC filter, tail trim, release, 4 ms edges, peak 0.88) makes the
   recipes pass. The music / ambience streams are rendered 60 s headless (no clipping, loudness windows in `AudioDump`).
-- `--audio-dump DIR [--audio-only id,id|loops|music]` (`Audio/AudioDump.cs`, no window): the startup synthesis time on one
+- `--audio-dump DIR [--audio-only id,id|loops|music|beds|layers]` (`Audio/AudioDump.cs`, no window): the startup synthesis time on one
   thread, a table (class, seconds, peak, loudness, tail, centroid, bands, ok / FAIL) and `metrics.csv`, a WAV per sound ×
-  variant and per loop, `music_60s.wav` / `ambience_60s.wav`, one spectrogram sheet `spectrograms.png` (log frequency);
+  variant and per loop, `music_60s.wav` / `ambience_60s.wav`, (I10) rendered through a `Mixer` (limiter included) the biome beds `bed_<biome>_20s.wav` (mid zoom, own window
+  -40..-20 LUFS), the music levels `music_<calm|tension|battle|heavy>_30s.wav` and the stingers `stinger_<name>_8s.wav`, one spectrogram sheet `spectrograms.png` (log frequency);
   exit 1 when a buffer breaks a rule. In game `AudioSystem` prints "N sounds + M motion loops synthesized in X ms".
 - Faction sound (`Audio/SoundRecipes.cs`, recipes `SoundBank.Faction.cs`): `SoundStyle` Classic (no key = the pre-faction
   sounds) / Industrial (UEF) / Electronic (Cybran) comes from the `"SoundStyle"` key of `data/factions/<id>.json` of the

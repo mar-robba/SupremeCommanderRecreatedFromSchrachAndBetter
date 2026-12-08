@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Raylib_cs;
 
@@ -7,7 +8,10 @@ namespace Rts.Client.Audio;
 /// Thin raylib audio layer: opens the device (never throws: <see cref="Ready"/> is false without a device),
 /// turns synthesized PCM into Sounds, and plays them through per-sound voice pools (sound aliases) with
 /// volume / pan / pitch per play, voice stealing and a real-time stereo stream for <see cref="AmbientSynth"/>.
-/// All calls are no-ops when not ready. Main thread only.
+/// (I10) With the mixer on (<see cref="OpenStream"/> mixer: true) the sounds are not uploaded to raylib: every one-shot,
+/// the voice lines and the continuous layers go through <see cref="Audio.Mixer"/>, rendered on the device thread by the
+/// stream's callback; without it (the "Low" audio path) everything is as before I10.
+/// All calls are no-ops when not ready. Main thread only (the mixer callback excepted).
 /// </summary>
 public sealed unsafe class AudioEngine : IDisposable
 {
@@ -29,6 +33,11 @@ public sealed unsafe class AudioEngine : IDisposable
     private bool _ownsDevice;
 
     public bool SoundsLoaded { get; private set; }
+
+    /// <summary>(I10) The mixer, or null on the old path (raylib sounds + a stream pumped by the main thread).</summary>
+    public Mixer? Mixer { get; private set; }
+    private int[][] _mixSamples = new int[SoundBank.Count][];
+    private static Mixer? s_callbackMixer; // the raylib stream callback has no user data
 
     /// <summary>Opens the audio device. Returns false (and stays silent) if there is none.</summary>
     public bool Init()
@@ -56,6 +65,13 @@ public sealed unsafe class AudioEngine : IDisposable
     public void LoadBank(float[][][] bank)
     {
         if (!Ready || SoundsLoaded) return;
+        if (Mixer != null)
+        {
+            for (int id = 0; id < bank.Length && id < _mixSamples.Length; id++)
+                _mixSamples[id] = bank[id].Select(pcm => Mixer.AddSample(pcm, Synth.SampleRate)).Where(i => i >= 0).ToArray();
+            SoundsLoaded = true;
+            return;
+        }
         for (int id = 0; id < bank.Length && id < _voices.Length; id++)
         {
             var list = new List<Voice>();
@@ -96,9 +112,16 @@ public sealed unsafe class AudioEngine : IDisposable
     /// Plays a sound on a free voice (random variant); if all voices are busy, steals the oldest one that has
     /// played at least <paramref name="minStealAge"/> seconds. Returns false if nothing was played.
     /// </summary>
-    public bool Play(SoundId id, float volume, float pan = 0, float pitch = 1, double minStealAge = 0.05)
+    public bool Play(SoundId id, float volume, float pan = 0, float pitch = 1, double minStealAge = 0.05, float far = 0)
     {
         if (!SoundsLoaded || volume <= 0.001f) return false;
+        if (Mixer != null)
+        {
+            var samples = _mixSamples[(int)id];
+            if (samples == null || samples.Length == 0) return false;
+            return Mixer.Play(samples[_rand.Next(samples.Length)], MixClasses.BusOf(id), MixClasses.PriorityOf(id), volume, pan,
+                pitch, far, group: (int)id, limit: SoundBank.Info(id).Voices);
+        }
         var list = _voices[(int)id];
         if (list == null || list.Count == 0) return false;
         double now = Raylib.GetTime();
@@ -127,6 +150,7 @@ public sealed unsafe class AudioEngine : IDisposable
     /// <summary>Number of voices of a sound currently playing.</summary>
     public int Playing(SoundId id)
     {
+        if (Mixer != null) return Mixer.Playing((int)id);
         var list = _voices[(int)id];
         if (!SoundsLoaded || list == null) return 0;
         int n = 0;
@@ -141,10 +165,30 @@ public sealed unsafe class AudioEngine : IDisposable
 
     // ------------------------------------------------------------------ real-time stream
 
-    /// <summary>Opens a stereo float stream fed by <see cref="PumpStream"/> (sub-buffers of <paramref name="frames"/>).</summary>
-    public void OpenStream(int frames = 4096)
+    /// <summary>Opens a stereo float stream fed by <see cref="PumpStream"/> (sub-buffers of <paramref name="frames"/>), or
+    /// (I10, <paramref name="mixer"/>) by the <see cref="Audio.Mixer"/> from raylib's stream callback on the device thread.</summary>
+    public void OpenStream(int frames = 4096, bool mixer = false)
     {
         if (!Ready || _streamOk) return;
+        if (mixer)
+        {
+            try
+            {
+                Mixer = new Mixer(Synth.SampleRate);
+                _stream = Raylib.LoadAudioStream((uint)Synth.SampleRate, 32, 2);
+                _streamOk = Raylib.IsAudioStreamValid(_stream);
+                if (_streamOk)
+                {
+                    s_callbackMixer = Mixer;
+                    Raylib.SetAudioStreamCallback(_stream, &MixCallback);
+                    Raylib.PlayAudioStream(_stream);
+                    return;
+                }
+            }
+            catch (Exception e) { Console.Error.WriteLine("Audio mixer disabled: " + e.Message); }
+            Mixer = null; // fall back to the old path
+            s_callbackMixer = null;
+        }
         try
         {
             Raylib.SetAudioStreamBufferSizeDefault(frames);
@@ -166,6 +210,11 @@ public sealed unsafe class AudioEngine : IDisposable
     public void PumpStream(AmbientSynth synth)
     {
         if (!_streamOk) return;
+        if (Mixer != null) // (I10) the callback renders; only keep the stream playing
+        {
+            if (!Raylib.IsAudioStreamPlaying(_stream)) Raylib.PlayAudioStream(_stream);
+            return;
+        }
         for (int guard = 0; guard < 2 && Raylib.IsAudioStreamProcessed(_stream); guard++)
         {
             synth.Render(_streamBuf, _streamFrames);
@@ -180,6 +229,7 @@ public sealed unsafe class AudioEngine : IDisposable
         if (_streamOk)
         {
             Raylib.StopAudioStream(_stream);
+            s_callbackMixer = null;
             Raylib.UnloadAudioStream(_stream);
             _streamOk = false;
         }
@@ -191,7 +241,20 @@ public sealed unsafe class AudioEngine : IDisposable
             list.Clear();
         }
         SoundsLoaded = false;
+        Mixer = null;
         if (_ownsDevice) Raylib.CloseAudioDevice();
         Ready = false;
+    }
+
+    /// <summary>(I10) raylib's stream callback (device thread): the mixer renders the frames asked for; nothing may throw
+    /// across the native boundary, so a failure writes silence.</summary>
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void MixCallback(void* data, uint frames)
+    {
+        var out_ = new Span<float>(data, (int)frames * 2);
+        var m = s_callbackMixer;
+        if (m == null) { out_.Clear(); return; }
+        try { m.Render(out_, (int)frames); }
+        catch { out_.Clear(); }
     }
 }

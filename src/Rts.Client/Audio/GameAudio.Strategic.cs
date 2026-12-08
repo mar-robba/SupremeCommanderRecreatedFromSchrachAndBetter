@@ -71,7 +71,9 @@ public sealed partial class GameAudio
         float g = dist <= near ? 1f : MathF.Max(0.3f, near / dist);
         Spatial(pos, SoundBank.Info(SoundId.NukeExplosion).Range, out _, out float pan);
         float pitch = SoundBank.NukePitch * (0.97f + 0.06f * (float)_rand.NextDouble()) * (1f - 0.1f * (1f - g));
-        _reqs.Add(new Req { Id = SoundId.NukeExplosion, Vol = 1.3f * g, Pan = pan, Pitch = pitch });
+        _reqs.Add(new Req { Id = SoundId.NukeExplosion, Vol = 1.3f * g, Pan = pan, Pitch = pitch, Far = 0.6f * (1f - g) });
+        _engine.Mixer?.NukeFlash(); // (I10) SFX and music duck under the flash
+        _ambient.Stinger(MusicStinger.Nuke);
     }
 
     /// <summary>Klaxon for every new strategic launch (each serial once; launches before the first snapshot

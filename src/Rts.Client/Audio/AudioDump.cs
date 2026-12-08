@@ -77,8 +77,13 @@ public static class AudioDump
             WriteWav(Path.Combine(dir, $"{name}.wav"), pcm, 1);
             cells.Add(($"{name.ToUpperInvariant()} {s.Duration:F2}S", pcm));
         }
-        if (only == null || only.Contains("music") || only.Contains("ambience"))
-            foreach (var (name, l, r) in RenderStreams(60f))
+        var streams = new List<(string name, float[] l, float[] r)>();
+        if (only == null || only.Contains("music") || only.Contains("ambience")) streams.AddRange(RenderStreams(60f));
+        // (I10) through the mixer (limiter included): the biome beds, the four music levels, the stingers
+        bool beds = only == null || only.Contains("beds") || only.Contains("ambience");
+        bool layers = only == null || only.Contains("layers") || only.Contains("music");
+        if (beds || layers) streams.AddRange(RenderMixStreams(beds, layers));
+        foreach (var (name, l, r) in streams)
             {
                 var mono = new float[l.Length];
                 for (int k = 0; k < l.Length; k++) mono[k] = 0.5f * (l[k] + r[k]);
@@ -90,8 +95,9 @@ public static class AudioDump
                     $"{name,-22} - {"stream",-14} {sl.Duration,5:F0} {MathF.Max(sl.PeakDb, sr.PeakDb),6:F1} {sl.Loudness,6:F1} {"",6} {sl.Centroid,6:F0} {sl.Low,5:F2} {sl.Bright,5:F2}  {(fail.Length == 0 ? "ok" : "FAIL " + fail)}"));
                 var st = new float[l.Length * 2];
                 for (int k = 0; k < l.Length; k++) { st[2 * k] = l[k]; st[2 * k + 1] = r[k]; }
-                WriteWav(Path.Combine(dir, $"{name}_60s.wav"), st, 2);
-                cells.Add(($"{name} 60S", mono));
+                int secs = (int)MathF.Round(l.Length / (float)Synth.SampleRate);
+                WriteWav(Path.Combine(dir, $"{name}_{secs}s.wav"), st, 2);
+                cells.Add(($"{name.ToUpperInvariant()} {secs}S", mono));
             }
         File.WriteAllText(Path.Combine(dir, "metrics.csv"), csv.ToString());
         string sheet = Path.Combine(dir, "spectrograms.png");
@@ -104,10 +110,12 @@ public static class AudioDump
 
     /// <summary>Loudness window (integrated, per channel) and no clipping of the 60 s music / ambience renders.</summary>
     public static readonly (float min, float max) MusicWindow = (-34f, -16f), AmbienceWindow = (-36f, -16f);
+    /// <summary>(I10) Loudness window of a biome bed at mid zoom (quieter than the ambience at its loudest).</summary>
+    public static readonly (float min, float max) BedWindow = (-40f, -20f);
 
     public static string StreamFailures(string name, AudioStats l, AudioStats r)
     {
-        var w = name == "music" ? MusicWindow : AmbienceWindow;
+        var w = name.StartsWith("music") || name.StartsWith("stinger") ? MusicWindow : name.StartsWith("bed_") ? BedWindow : AmbienceWindow;
         var f = new List<string>();
         if (!l.Finite || !r.Finite) f.Add("NaN/Inf");
         if (MathF.Max(l.PeakDb, r.PeakDb) > SoundChecks.MaxPeakDb) f.Add($"peak {MathF.Max(l.PeakDb, r.PeakDb):F2} dB");
@@ -126,6 +134,49 @@ public static class AudioDump
         {
             WindGain = defaults.Ambient * 0.42f, ReclaimGain = 0.55f, ReclaimPan = -0.4f, BuildGain = 0.4f, BuildPan = 0.4f,
         }, seconds, "ambience");
+    }
+
+    /// <summary>(I10) The mixer path (<see cref="AmbientSynth"/> as a source of a <see cref="Mixer"/>, master limiter
+    /// included): each biome bed 20 s (ambience at default volume, mid zoom; tropical with water around), the music levels
+    /// calm / tension / battle / heavy 30 s each (<see cref="MusicDirector.Gains"/>), each stinger 8 s over the calm pad.</summary>
+    public static IEnumerable<(string name, float[] l, float[] r)> RenderMixStreams(bool beds, bool layers)
+    {
+        var d = new AudioSettings();
+        if (beds)
+            foreach (var b in Enum.GetValues<Rts.Sim.Map.Biome>())
+                yield return RenderMix(new AmbientSynth(7)
+                {
+                    Biome = b, WindGain = d.Ambient * 0.25f, BedGain = d.Ambient * 0.7f,
+                    WaterNear = b == Rts.Sim.Map.Biome.Tropical ? 1f : 0f,
+                }, 20f, "bed_" + b.ToString().ToLowerInvariant(), null);
+        if (!layers) yield break;
+        string[] level = ["calm", "tension", "battle", "heavy"];
+        for (int k = 0; k < level.Length; k++)
+        {
+            var s = new AmbientSynth(7) { MusicGain = d.Music, Tension = MusicDirector.Enter[k] };
+            MusicDirector.Gains[k].CopyTo(s.LayerTarget, 0);
+            yield return RenderMix(s, 30f, "music_" + level[k], null);
+        }
+        foreach (var st in new[] { MusicStinger.Experimental, MusicStinger.Nuke, MusicStinger.Victory, MusicStinger.Defeat })
+            yield return RenderMix(new AmbientSynth(7) { MusicGain = d.Music }, 8f,
+                "stinger_" + st.ToString().ToLowerInvariant(), st);
+    }
+
+    private static (string, float[], float[]) RenderMix(AmbientSynth synth, float seconds, string name, MusicStinger? stinger)
+    {
+        var mixer = new Mixer();
+        mixer.Sources[0] = synth;
+        if (stinger is { } st) synth.Stinger(st);
+        int frames = (int)(seconds * Synth.SampleRate), block = Mixer.BlockFrames;
+        var l = new float[frames];
+        var r = new float[frames];
+        var buf = new float[block * 2];
+        for (int k = 0; k < frames; k += block)
+        {
+            mixer.Render(buf, block);
+            for (int j = 0; j < block && k + j < frames; j++) { l[k + j] = buf[2 * j]; r[k + j] = buf[2 * j + 1]; }
+        }
+        return (name, l, r);
     }
 
     private static (string, float[], float[]) Render(AmbientSynth synth, float seconds, string name)
