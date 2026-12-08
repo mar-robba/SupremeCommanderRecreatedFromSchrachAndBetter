@@ -1,0 +1,31 @@
+# Scenario file (docs/architecture/scenario.md "Scenario files"): header, then timed lines and expectations.
+# (A6) The Forged Alliance entry of the replay corpus: Broadswords vs Wailers, Hoplites and a Brick vs Mech Marines,
+# and a Kennel whose drones repair a damaged tank.
+name: fa_units
+description: Broadswords vs Wailers, Hoplites and a Brick vs Mech Marines, a Kennel's drones repair a tank
+map: 256
+seed: 13
+armies: 2
+factions: uef,cybran
+camera: 128,128,100
+shot: 200
+
+at 0: spawn uef:gunship_t3 2 army1 at 100,90
+at 0: spawn cybran:gunship_t3 2 army2 at 160,90
+at 0: spawn uef:light_assault_t1 8 army1 at 105,160
+at 0: spawn cybran:rocket_bot_t2 4 army2 at 155,160
+at 0: spawn cybran:armored_assault_t3 1 army2 at 160,165
+at 0: spawn uef:eng_station_t2 1 army1 at 70,200
+at 0: spawn uef:tank_t1 1 army1 at 76,200
+at 2: order army1 sel=gunship_t3 attack army2/gunship_t3
+at 2: order army2 sel=gunship_t3 attack army1/gunship_t3
+at 2: order army1 sel=light_assault_t1 attack-move 160,162
+at 2: order army2 sel=rocket_bot_t2,armored_assault_t3 attack-move 105,160
+at 5: select army1 sel=tank_t1 near=76,200,10
+at 5: damage 60
+
+expect by 400: coverage StationDroneWork
+expect by 600: dead army1 light_assault_t1
+expect coverage UnitDied >= 6
+expect no unit of all outside map
+expect invariants

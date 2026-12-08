@@ -8,6 +8,8 @@ missile_sub       | naval
 nuke_vs_antinuke  | strategic
 island_drop       | transport
 overcharge_wave   | commander kit
+experimental_clash | experimentals
 reclaim_forest    | props            | 1200
 acu_snipe         | victory
 emp_stun          | stealth and EMP
+fa_units          | FA units
