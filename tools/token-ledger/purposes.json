@@ -263,9 +263,7 @@
     "Mira intelligente, veterania e ACU (M5)": "17",
     "Mixer e musica adattiva (I10)": "17",
     "Corpus di replay e foglio delle scene (A6)": "17",
-    "Coordinamento wave 17": "17",
-    "Storico delle prestazioni (A5)": "15",
-    "Coordinamento wave 15": "15"
+    "Storico delle prestazioni (A5)": "15"
   },
   "righe": {
     "Fondazione (sessione principale)": 5113,
@@ -340,6 +338,7 @@
     "Direzione artistica, primo passaggio (V13)": 572,
     "Fedeltà A: strutture (U3)": 1082,
     "Helper di test e igiene della suite (A7)": 950,
+    "Storico delle prestazioni (A5)": 823,
     "Sessione straordinaria del proprietario: modello Fatboy da STL": 132,
     "Regole della lobby (M8)": 836,
     "Schema dei blueprint v2 (U1)": 731,
