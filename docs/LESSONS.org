@@ -912,6 +912,23 @@ e ogni scopo.
 - Errore: (U4) secondo caso di "Una chiave di copertura appesa a un evento raro" (U3, 2026-11-30): con le unità ai numeri FAF ~event:FighterPass~ non è più comparso nella matrice standard e il controllo di copertura è diventato rosso, senza che il passaggio dei caccia fosse rotto (la causa più probabile: gli intercettori FAF, più forti, uccidono il bersaglio prima di sorpassarlo).
 - Soluzione: la chiave è passata a ~scenario-only.txt~, perché lo scenario ~bomber_run~ la aspetta (~5ec90b2~). Lezione: un modulo che cambia i numeri delle unità sposta i conteggi della matrice; prima di partire va guardato quante volte scatta ogni chiave richiesta (~--coverage~), e quelle con pochi casi vanno messe in uno scenario subito.
 
+* 2026-12-08
+** Il codice del thread audio compilato dal JIT dentro la callback
+- Errore: (I10) le prime callback del dispositivo audio eseguivano il mixer per la prima volta: il JIT lo compilava sul
+  thread del dispositivo e la callback costava 4,6-9,5 ms di un periodo di 10,7 ms, a un passo dal buco nell'audio.
+  Nessun test lo vedeva, perché i test misurano il mixer già caldo.
+- Soluzione: ~AudioSystem.WarmUpMixer~ fa girare 8 blocchi di un mixer e di una partitura usa e getta (voci vicine,
+  lontane, una frase dell'annunciatore) prima di aprire il dispositivo; la prima callback costa 0,15-0,95 ms
+  (~c71c3c9~). Lezione: il codice che gira su un thread in tempo reale va scaldato prima di avviare il thread, e la sua
+  misura va presa anche sulla prima chiamata, non solo a regime.
+
+** Una callback senza dati utente porta a uno statico
+- Errore: (I10) la callback dello stream di raylib non riceve dati utente, quindi il mixer è raggiunto da un campo
+  statico ~s_callbackMixer~: un solo mixer per processo.
+- Soluzione: lasciato così e documentato in audio.md (basta un mixer per processo; i test usano il mixer senza
+  dispositivo). Lezione: un'API nativa senza puntatore di contesto impone uno stato globale: va isolato in un punto solo
+  e scritto nella documentazione dell'area, non sparso.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
