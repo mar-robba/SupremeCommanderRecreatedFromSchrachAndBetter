@@ -7,7 +7,8 @@ using Rts.Sim.Testing;
 /// (E5) `Rts.Bench -- movebench &lt;scenario|all&gt; [--seed N]`: crowd movement scenarios (Rts.Sim.Testing.MoveBench)
 /// against their free-flow twins. One fixed-width line per scenario: units, passed, time until 90 % passed (s), the
 /// free twin's, throughput ratio (free t90 / t90), overlap-seconds (pair-seconds closer than 0.8 x radii), units
-/// stuck > 3 s (no progress to their goal), repaths (stuck / blocked repath requests). Exit 1 when a target fails.
+/// stuck > 3 s (no progress to their goal), repaths (stuck / blocked repath requests), alt (units
+/// through the second choke of `twogap_200`). Exit 1 when a target fails.
 /// </summary>
 public static class MoveBenchCmd
 {
@@ -25,7 +26,7 @@ public static class MoveBenchCmd
         var names = which == "all" ? MoveBench.Names : which.Split(',');
         if (args.Contains("--diag")) return Diag(db, names[0], seed);
         Console.WriteLine($"movebench seed {seed}");
-        Console.WriteLine("scenario     units passed   t90 s  free s  ratio  overlap-s  stuck>3s  repaths  ms     verdict");
+        Console.WriteLine("scenario     units passed   t90 s  free s  ratio  overlap-s  stuck>3s  repaths  alt  ms     verdict");
         int fails = 0;
         foreach (var name in names)
         {
@@ -42,7 +43,7 @@ public static class MoveBenchCmd
                 else if (r.Stuck3 > t.Stuck) verdict = $"FAIL: stuck > {t.Stuck}";
             }
             if (verdict != "ok") fails++;
-            Console.WriteLine($"{name,-12} {r.Units,5} {r.Passed,6} {F(r.T90, "0.0"),7} {F(f.T90, "0.0"),7} {F(ratio, "0.00"),6} {F(r.OverlapSeconds, "0.0"),10} {r.Stuck3,9} {r.Repaths,8}  {sw.ElapsedMilliseconds,-6} {verdict}");
+            Console.WriteLine($"{name,-12} {r.Units,5} {r.Passed,6} {F(r.T90, "0.0"),7} {F(f.T90, "0.0"),7} {F(ratio, "0.00"),6} {F(r.OverlapSeconds, "0.0"),10} {r.Stuck3,9} {r.Repaths,8} {r.Alt,4}  {sw.ElapsedMilliseconds,-6} {verdict}");
         }
         Console.WriteLine(fails == 0 ? "movebench: all targets met" : $"movebench: {fails} scenario(s) failed");
         return fails == 0 ? 0 : 1;

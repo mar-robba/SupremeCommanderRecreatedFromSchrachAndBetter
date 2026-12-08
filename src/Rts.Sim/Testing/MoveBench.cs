@@ -26,13 +26,15 @@ public static class MoveBench
         /// <summary>Per measured unit (same order as <see cref="Units"/>): has it passed the obstacle line?</summary>
         public required Func<int, Vector2, bool> Passed;
         public int MaxTicks = 3000;
+        /// <summary>Optional: per measured unit, is it inside the second choke? (counted once per unit: <see cref="Result.Alt"/>)</summary>
+        public Func<int, Vector2, bool>? Alt;
     }
 
     public readonly record struct Result(string Name, int Units, int Passed, float T90, float OverlapSeconds, int Stuck3,
-        int Repaths, bool Finished);
+        int Repaths, bool Finished, int Alt = 0);
 
     public static readonly string[] Names =
-        ["gap6_50", "gap6_200", "gap12_50", "gap12_200", "cross", "blob", "base_exit", "strait"];
+        ["gap6_50", "gap6_200", "gap12_50", "gap12_200", "cross", "blob", "base_exit", "strait", "twogap_200"];
 
     /// <summary>Builds scenario <paramref name="name"/> (free = its free-flow twin).</summary>
     public static Run Build(BlueprintDb db, string name, bool free, int seed = 1)
@@ -48,6 +50,7 @@ public static class MoveBench
             case "blob": return Blob(db, tank, free, seed);
             case "base_exit": return BaseExit(db, tank, free, seed);
             case "strait": return Strait(db, free, seed);
+            case "twogap_200": return TwoGap(db, tank, 200, free, seed);
             default: throw new ArgumentException($"unknown movebench scenario '{name}' (known: {string.Join(", ", Names)})");
         }
     }
@@ -103,6 +106,20 @@ public static class MoveBench
         sim.Step();
         Order(sim, units, new Vector2(170, 128));
         return new Run { Sim = sim, Units = units, Passed = (_, p) => p.X > 133f };
+    }
+
+    /// <summary>(Congestion) A wall with two 6-cell gaps, one on the straight line (z = 128), one 24 cells aside
+    /// (z = 152, a ~13-cell detour): a packed first choke should send later solves through the second
+    /// (<see cref="Result.Alt"/> = units that went through it). Free twin: no wall.</summary>
+    static Run TwoGap(BlueprintDb db, int tank, int n, bool free, int seed)
+    {
+        static bool Open(int z) => z > 125 && z < 131 || z > 149 && z < 155;
+        var sim = World(db, seed, (x, z) => !free && x >= 126 && x <= 130 && !Open(z) ? WallTop : Ground, 0f, n);
+        var units = Block(sim.World, tank, n, new Vector2(128 - 30 - MathF.Sqrt(n) * 0.9f, 128), seed);
+        sim.Step();
+        Order(sim, units, new Vector2(170, 128));
+        return new Run { Sim = sim, Units = units, Passed = (_, p) => p.X > 133f,
+            Alt = free ? null : (_, p) => p.X > 125f && p.X < 131f && p.Y > 146f };
     }
 
     /// <summary>Two groups of 50 crossing at right angles (free: the second group crosses far away).</summary>
@@ -173,6 +190,7 @@ public static class MoveBench
         var lastProgress = new int[n];
         var bestDist = new float[n];
         var stuck = new bool[n];
+        var alt = new bool[n];
         for (int k = 0; k < n; k++) bestDist[k] = float.MaxValue;
         int nPassed = 0, t90 = -1, need = (int)MathF.Ceiling(0.9f * n);
         long overlapTicks = 0;
@@ -185,6 +203,7 @@ public static class MoveBench
                 int i = run.Units[k].Index;
                 var p = u.Pos[i];
                 if (!passed[k] && run.Passed(k, p)) { passed[k] = true; nPassed++; }
+                if (run.Alt != null && run.Alt(k, p)) alt[k] = true;
                 ref var mv = ref u.Move[i];
                 if (passed[k] || !mv.HasGoal) { lastProgress[k] = tick; continue; }
                 float d = DMath.Distance(p, mv.Goal);
@@ -195,14 +214,15 @@ public static class MoveBench
             if (t90 < 0 && nPassed >= need) t90 = tick + 1;
             if (t90 >= 0 && tick + 1 >= t90 + 50) break;
         }
-        int repaths = 0, nStuck = 0;
+        int repaths = 0, nStuck = 0, nAlt = 0;
         for (int k = 0; k < n; k++)
         {
             repaths += u.Move[run.Units[k].Index].StuckRepaths;
             if (stuck[k]) nStuck++;
+            if (alt[k]) nAlt++;
         }
         return new Result(name, n, nPassed, t90 < 0 ? run.MaxTicks * SimWorld.Dt : t90 * SimWorld.Dt,
-            overlapTicks * SimWorld.Dt, nStuck, repaths, t90 >= 0);
+            overlapTicks * SimWorld.Dt, nStuck, repaths, t90 >= 0, nAlt);
     }
 
     /// <summary>Pairs of measured units closer than 0.8 x the sum of their radii (brute force: scenarios are small).</summary>
