@@ -36,6 +36,7 @@ public class AppSettingsTests
         PostFxQuality = 1, RenderScale = 0.75f, // (V1)
         VoiceOn = false, VoiceVolume = 0.4f, // (11b-1)
         UnitResponses = false, // (I9)
+        UiVolume = 0.6f, AmbienceVolume = 0.3f, AudioMixer = false, // (I10)
         HudLayout = 2, HudCentreBand = true, HudHide = 5, TeamPalette = 1, // (I5)
     };
 
@@ -81,6 +82,11 @@ public class AppSettingsTests
             Assert.Equal(1f, s.PanSpeed);
             Assert.Equal(1f, s.ZoomSpeed);
             Assert.True(s.Autosave);
+            // (I10) today's interface / ambience volumes and the mixer on, copied into the live audio settings
+            var live = new Rts.Client.Audio.AudioSettings();
+            Assert.Equal((live.Ui, live.Ambient, live.Mixer), (s.UiVolume, s.AmbienceVolume, s.AudioMixer));
+            s.ApplyVolume(live);
+            Assert.Equal((1f, 0.55f, true), (live.Ui, live.Ambient, live.Mixer));
             Assert.Equal((d.Shadows, d.ParticleQuality, d.TerrainDetail, d.VSync, d.FpsCap, d.UiScale, d.EdgeScroll, d.PanSpeed, d.ZoomSpeed, d.Autosave),
                 (s.Shadows, s.ParticleQuality, s.TerrainDetail, s.VSync, s.FpsCap, s.UiScale, s.EdgeScroll, s.PanSpeed, s.ZoomSpeed, s.Autosave));
         }

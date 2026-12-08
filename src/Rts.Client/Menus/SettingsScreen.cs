@@ -47,6 +47,7 @@ public sealed partial class SettingsScreen : IScreen
         bool keysTab = Tab == 4, keysBusy = _keys.Capturing; // (10b-1) bigger panel; Esc belongs to the key capture
         float panelW = Ui.P(keysTab ? 820 : 620), panelH = Ui.P(340), tabsH = Ui.P(30);
         if (Tab == 2) panelH = Ui.P(GameplayRows * 39 + 31); // (I3) 20 top + rows of 30 + 9 gap + 20 bottom
+        if (Tab == 0) panelH = Ui.P(AudioRows * 39 + 31); // (I10) 11 rows
         if (keysTab) panelH = MathF.Max(panelH, MathF.Min(Ui.P(560), Ui.Sh - Ui.P(72) - tabsH - Ui.P(90) - Ui.P(16)));
         float x = Ui.P(80);
         // Title, tabs, panel, Back button; moved up when a large UI scale would push the button off a small window.
@@ -65,7 +66,7 @@ public sealed partial class SettingsScreen : IScreen
         _rowW = panel.Width - Ui.P(40);
         _rowH = Ui.P(30);
         _ry = panel.Y + Ui.P(20);
-        _gap = Ui.P(tab is 0 or 1 or 2 ? 9 : 14); // Graphics has 8 rows, Audio 7 (11b-1), Gameplay GameplayRows (taller panel)
+        _gap = Ui.P(tab is 0 or 1 or 2 ? 9 : 14); // Graphics has 8 rows, Audio AudioRows (I10, taller panel), Gameplay GameplayRows (taller panel)
 
         switch (tab)
         {
@@ -96,13 +97,19 @@ public sealed partial class SettingsScreen : IScreen
         float master = VolumeRow(1, "Master volume", _s.MasterVolume);
         float sfx = VolumeRow(2, "Effects volume", _s.SfxVolume);
         float music = VolumeRow(3, "Music volume", _s.MusicVolume);
-        if (master != _s.MasterVolume || sfx != _s.SfxVolume || music != _s.MusicVolume)
+        float amb = VolumeRow(7, "Ambience volume", _s.AmbienceVolume); // (I10) wind, biome bed
+        float ui = VolumeRow(8, "Interface volume", _s.UiVolume);
+        if (master != _s.MasterVolume || sfx != _s.SfxVolume || music != _s.MusicVolume || amb != _s.AmbienceVolume || ui != _s.UiVolume)
         {
-            (_s.MasterVolume, _s.SfxVolume, _s.MusicVolume) = (master, sfx, music);
+            (_s.MasterVolume, _s.SfxVolume, _s.MusicVolume, _s.AmbienceVolume, _s.UiVolume) = (master, sfx, music, amb, ui);
             _s.ApplyVolume(_app.Audio.Settings);
             _dirty = true;
         }
         VoiceRows(); // (11b-1) SettingsScreen.Voice.cs
+        Row("Audio mixer", "On: buses, distance muffling, reverb, ducking under the announcer,\nadaptive battle music and biome ambience. Off: the simpler pre-mixer\nsound path for a weak machine. Applies at the next start.");
+        bool mix = ToggleControl(_s.AudioMixer); // (I10)
+        if (mix != _s.AudioMixer) { _s.AudioMixer = mix; _dirty = true; }
+        NextRow();
 
         Row("Fullscreen", "Borderless window covering the whole monitor.");
         bool fs = MenuUi.Toggle(Ui.R(_cx, _ry, Ui.P(90), _rowH), _s.Fullscreen);
@@ -223,6 +230,9 @@ public sealed partial class SettingsScreen : IScreen
     private static readonly string[] TeamPaletteNames = ["Lobby", "Colour-blind"];
     private static readonly string[] FpsLabels = GraphicsSettings.FpsCaps.Select(c => c == 0 ? "Off" : c.ToString()).ToArray();
     private static readonly string[] ScaleLabels = GraphicsSettings.UiScales.Select(v => $"{v * 100:0}%").ToArray();
+
+    /// <summary>(I10) Rows of <see cref="AudioDisplayTab"/> (volumes, voice, unit responses, mixer, fullscreen, resolution).</summary>
+    private const int AudioRows = 11;
 
     /// <summary>Rows of <see cref="GameplayTab"/>: the panel height follows it (I3: 10 rows did not fit the 340 px panel).</summary>
     private const int GameplayRows = 11;

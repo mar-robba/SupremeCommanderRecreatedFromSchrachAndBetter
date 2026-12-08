@@ -21,6 +21,12 @@ public sealed class AppSettings
     /// <summary>(I9) Unit responses (selection / order chirps; AudioSettings.UnitResponses).</summary>
     public bool UnitResponses { get; set; } = true;
     public float VoiceVolume { get; set; } = 0.9f;
+    /// <summary>(I10) Interface (UI bus) and ambience volumes (AudioSettings.Ui / Ambient); an older file loads today's.</summary>
+    public float UiVolume { get; set; } = 1f;
+    public float AmbienceVolume { get; set; } = 0.55f;
+    /// <summary>(I10) The mixer (buses, distance filter, reverb, ducking, adaptive music); off = the pre-I10 path
+    /// (AudioSettings.Mixer, read when the audio device opens: applies at the next start).</summary>
+    public bool AudioMixer { get; set; } = true;
     public bool Fullscreen { get; set; }
     public int Width { get; set; } = 1600;
     public int Height { get; set; } = 900;
@@ -141,6 +147,8 @@ public sealed class AppSettings
         SfxVolume = Clamp(SfxVolume, 0f, 1f, d.SfxVolume);
         MusicVolume = Clamp(MusicVolume, 0f, 1f, d.MusicVolume);
         VoiceVolume = Clamp(VoiceVolume, 0f, 1f, d.VoiceVolume);
+        UiVolume = Clamp(UiVolume, 0f, 1f, d.UiVolume); // (I10)
+        AmbienceVolume = Clamp(AmbienceVolume, 0f, 1f, d.AmbienceVolume);
         ParticleQuality = Math.Clamp(ParticleQuality, 0, GraphicsSettings.ParticleScales.Length - 1);
         TerrainDetail = Math.Clamp(TerrainDetail, -1, 3);
         FpsCap = Nearest(GraphicsSettings.FpsCaps, FpsCap <= 0 ? 0 : FpsCap);
@@ -180,6 +188,8 @@ public sealed class AppSettings
         audio.Master = Math.Clamp(MasterVolume, 0f, 1f);
         audio.Sfx = Math.Clamp(SfxVolume, 0f, 1f);
         audio.Music = Math.Clamp(MusicVolume, 0f, 1f);
+        audio.Ui = Math.Clamp(UiVolume, 0f, 1f); // (I10)
+        audio.Ambient = Math.Clamp(AmbienceVolume, 0f, 1f);
         ApplyVoice(audio);
     }
 
@@ -189,6 +199,7 @@ public sealed class AppSettings
         audio.VoiceOn = VoiceOn;
         audio.UnitResponses = UnitResponses;
         audio.Voice = Math.Clamp(VoiceVolume, 0f, 1f);
+        audio.Mixer = AudioMixer; // (I10) also with --volume
     }
 
     /// <summary>Applies fullscreen (borderless) on/off.</summary>

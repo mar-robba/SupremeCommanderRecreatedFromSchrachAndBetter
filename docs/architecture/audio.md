@@ -71,6 +71,10 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   the focus whose ground is under the water level, 4 times a second). `BedGain` = ambience volume × (0.35 + 0.65 ×
   zoom-in); the menus fade it out. Measured (`--audio-dump`, mid zoom): every bed -34..-36 LUFS.
 - Off (`AudioSettings.Mixer` false, or the stream fails to open): the pre-I10 path, raylib Sounds + the pumped stream.
+- Settings (Settings → Audio & Display): rows Master / Effects / Music / Ambience / Interface volume (`AppSettings.UiVolume` 1,
+  `AmbienceVolume` 0.55 → `AudioSettings.Ui` / `Ambient`, via `ApplyVolume`) and the "Audio mixer" switch
+  (`AppSettings.AudioMixer` → `AudioSettings.Mixer`, read when the device opens: applies at the next start; the safety net for a
+  machine whose audio callback underruns). An older settings file loads these defaults.
 - `AmbientSynth` (partial): `AmbientSynth.cs` targets + the two render paths, `Ambience.cs` wind and the reclaim / build
   hums, `Music.cs` the calm pad (Markov chain over D-minor chords; in the menus, `Menu` = true, the menu theme's own
   D-major chords, switched at the next chord), bells and the score's reverb, `Music.Layers.cs` the adaptive layers and
