@@ -3,18 +3,18 @@
 #+STARTUP: showall
 
 Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funziona: [[file:README.org][README.org]].
-Dati fino al 2026-12-08 14:58 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
+Dati fino al 2026-12-08 15:07 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-3.464,5 milioni di token, 1.761,7 $, 111 sessioni e 347 agenti.
-Output: 379 righe esatte, 0 calibrate sul contatore di Claude Code, 127 stimate (testo visibile / 4 × 3,39).
+3.471,5 milioni di token, 1.765,5 $, 111 sessioni e 349 agenti.
+Output: 381 righe esatte, 0 calibrate sul contatore di Claude Code, 127 stimate (testo visibile / 4 × 3,39).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
-| Gameplay SupCom        | 142    | 1.031,6   | 6.801      | 505,8 | 28,7    | 2026-12-03      |
-| Coordinamento          | 7      | 748,6     | 4.572      | 453,2 | 25,7    | 2026-12-08      |
-| Esperienza client      | 93     | 809,8     | 5.454      | 363,1 | 20,6    | 2026-12-03      |
+| Gameplay SupCom        | 143    | 1.035,7   | 6.842      | 508,0 | 28,8    | 2026-12-08      |
+| Coordinamento          | 7      | 750,1     | 4.591      | 454,4 | 25,7    | 2026-12-08      |
+| Esperienza client      | 94     | 811,3     | 5.462      | 363,5 | 20,6    | 2026-12-08      |
 | Infrastruttura tecnica | 72     | 497,8     | 3.723      | 235,7 | 13,4    | 2026-12-01      |
 | Avversario IA          | 29     | 285,0     | 1.579      | 128,7 | 7,3     | 2026-12-02      |
 | Documentazione         | 4      | 91,7      | 995        | 75,2  | 4,3     | 2026-11-30      |
@@ -34,7 +34,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 2     | 4      | 9      | 644      | 142,2     | 221                | 0,093        | 59,6  | 3,4     | 10.407   | 5,7            | 62                    | 2026-10-11      |
 | Onda 3     | 4      | 17     | 1.158    | 157,2     | 136                | 0,071        | 81,7  | 4,6     | 14.636   | 5,6            | 79                    | 2026-10-12      |
 | Onda 4     | 6      | 28     | 2.248    | 262,6     | 117                | 0,062        | 139,8 | 7,9     | 17.518   | 8,0            | 128                   | 2026-10-14      |
-| Onda 5     | 5      | 56     | 3.460    | 386,9     | 112                | 0,053        | 182,3 | 10,4    | 21.889   | 8,3            | 158                   | 2026-10-24      |
+| Onda 5     | 5      | 56     | 3.460    | 386,9     | 112                | 0,053        | 182,3 | 10,3    | 21.889   | 8,3            | 158                   | 2026-10-24      |
 | Onda 6     | 2      | 18     | 1.070    | 99,6      | 93                 | 0,049        | 52,1  | 3,0     | 6.041    | 8,6            | 177                   | 2026-10-24      |
 | Onda 7     | 2      | 13     | 554      | 49,4      | 89                 | 0,058        | 32,3  | 1,8     | 4.163    | 7,8            | 133                   | 2026-11-11      |
 | Onda 8     | 4      | 20     | 1.117    | 110,6     | 99                 | 0,050        | 56,3  | 3,2     | 6.243    | 9,0            | 179                   | 2026-11-12      |
@@ -46,8 +46,8 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 14    | 7      | 23     | 1.632    | 178,4     | 109                | 0,046        | 75,7  | 4,3     | 6.484    | 11,7           | 252                   | 2026-11-28      |
 | Onda 15    | 10     | 35     | 2.930    | 342,5     | 117                | 0,051        | 149,8 | 8,5     | in corso | —              | —                     | 2026-12-01      |
 | Onda 16    | 8      | 21     | 1.518    | 173,3     | 114                | 0,047        | 70,8  | 4,0     | 7.361    | 9,6            | 206                   | 2026-12-02      |
-| Onda 17    | 6      | 17     | 1.564    | 181,3     | 116                | 0,050        | 77,8  | 4,4     | in corso | —              | —                     | 2026-12-08      |
-| Fuori onda | —      | 13     | 5.602    | 844,6     | 151                | 0,093        | 521,6 | 29,6    | —        | —              | —                     | 2026-12-02      |
+| Onda 17    | 6      | 19     | 1.648    | 188,4     | 114                | 0,050        | 81,7  | 4,6     | in corso | —              | —                     | 2026-12-08      |
+| Fuori onda | —      | 13     | 5.602    | 844,6     | 151                | 0,093        | 521,6 | 29,5    | —        | —              | —                     | 2026-12-02      |
 
 * Per scopo
 | Scopo                                                                                         | Agenti | Token (M) | Output (k) | $    | % costo | Onda | Righe | $ / 1000 righe | Ultima attività |
@@ -68,7 +68,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Coordinamento wave 16                                                                         | 0      | 60,3      | 302        | 25,0 | 1,4     | —    | —     | —              | 2026-12-02      |
 | Stesura della nuova roadmap (dopo l'ondata 12): piano per avvicinarsi a Supreme Commander     | 0      | 15,2      | 198        | 24,8 | 1,4     | —    | —     | —              | 2026-11-16      |
 | Unità mancanti e mura (8a)                                                                    | 10     | 41,1      | 334        | 24,6 | 1,4     | 8    | 2.250 | 10,9           | 2026-11-11      |
-| Coordinamento wave 17                                                                         | 0      | 51,5      | 270        | 23,3 | 1,3     | 17   | —     | —              | 2026-12-08      |
+| Coordinamento wave 17                                                                         | 0      | 53,1      | 290        | 24,5 | 1,4     | 17   | —     | —              | 2026-12-08      |
 | Armi strategiche (3b)                                                                         | 6      | 45,7      | 304        | 23,3 | 1,3     | 3    | 4.343 | 5,4            | 2026-10-12      |
 | Sperimentali e comandanti (4g)                                                                | 5      | 38,4      | 282        | 23,1 | 1,3     | 4    | 3.006 | 7,7            | 2026-10-13      |
 | Ordini e selezione (7b)                                                                       | 9      | 31,9      | 311        | 21,9 | 1,2     | 7    | 2.648 | 8,3            | 2026-11-11      |
@@ -125,14 +125,15 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Orchestrazione wave 5 (ripresa 23/10)                                                         | 0      | 24,6      | 96         | 9,9  | 0,6     | —    | —     | —              | 2026-10-23      |
 | Orchestrazione wave 5k/6a                                                                     | 0      | 22,1      | 89         | 9,8  | 0,6     | —    | —     | —              | 2026-10-24      |
 | Identità sonora e test audio (I9)                                                             | 3      | 20,8      | 172        | 9,8  | 0,6     | 15   | 2.265 | 4,3            | 2026-11-29      |
+| Mixer e musica adattiva (I10)                                                                 | 4      | 20,2      | 184        | 9,7  | 0,5     | 17   | —     | —              | 2026-12-08      |
 | Feedback nel mondo (I3)                                                                       | 3      | 22,0      | 162        | 9,6  | 0,5     | 16   | 1.147 | 8,4            | 2026-12-02      |
-| Mixer e musica adattiva (I10)                                                                 | 3      | 18,7      | 176        | 9,3  | 0,5     | 17   | —     | —              | 2026-12-03      |
 | Orchestrazione wave 7b/8a (ripresa 10/11)                                                     | 0      | 4,4       | 56         | 9,1  | 0,5     | —    | —     | —              | 2026-11-10      |
 | Unità FA: combattimento (12b-1)                                                               | 4      | 20,9      | 122        | 9,0  | 0,5     | 12   | 767   | 11,8           | 2026-11-15      |
 | Pathfinding e movimento (onda 1)                                                              | 1      | 18,1      | 135        | 9,0  | 0,5     | 1    | 2.428 | 3,7            | 2026-10-10      |
 | Salvataggi durevoli e ricerca istantanea (E13)                                                | 3      | 19,1      | 132        | 8,8  | 0,5     | 14   | 497   | 17,7           | 2026-11-18      |
 | Salute di doc e file condivisi (E14)                                                          | 4      | 18,6      | 146        | 8,8  | 0,5     | 13   | 1.149 | 7,7            | 2026-11-17      |
 | Orchestrazione wave 5 (ripresa 16/10)                                                         | 0      | 19,1      | 93         | 8,7  | 0,5     | —    | —     | —              | 2026-10-16      |
+| Movimento delle folle (E5)                                                                    | 3      | 18,5      | 152        | 8,7  | 0,5     | 17   | —     | —              | 2026-12-08      |
 | Animazioni di morte e warp-in (9b-1)                                                          | 2      | 18,7      | 153        | 8,5  | 0,5     | 9    | 1.557 | 5,4            | 2026-11-12      |
 | Orchestrazione onda 12                                                                        | 0      | 18,0      | 86         | 8,3  | 0,5     | —    | —     | —              | 2026-11-15      |
 | Alberi e rocce (8b-1)                                                                         | 2      | 19,7      | 140        | 8,3  | 0,5     | 8    | 1.393 | 6,0            | 2026-11-12      |
@@ -154,7 +155,6 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Pathing preciso (11a-1)                                                                       | 2      | 14,3      | 115        | 6,6  | 0,4     | 11   | 638   | 10,3           | 2026-11-13      |
 | Orchestrazione onda 13: E14 e U2                                                              | 0      | 12,4      | 70         | 6,5  | 0,4     | —    | —     | —              | 2026-11-17      |
 | Regole della lobby (M8)                                                                       | 1      | 19,3      | 79         | 6,5  | 0,4     | 16   | 836   | 7,7            | 2026-12-01      |
-| Movimento delle folle (E5)                                                                    | 2      | 14,4      | 111        | 6,4  | 0,4     | 17   | —     | —              | 2026-12-03      |
 | Strati del terreno (V2)                                                                       | 2      | 13,2      | 115        | 6,4  | 0,4     | 14   | 1.065 | 6,0            | 2026-11-25      |
 | Indice per IA delle ricerche (paper in docs/research) e del codice BAR + regola orchestratore | 0      | 8,5       | 79         | 6,2  | 0,4     | —    | —     | —              | 2026-11-15      |
 | File mappa e scelta mappa (8b-2)                                                              | 3      | 13,4      | 98         | 6,1  | 0,3     | 8    | 1.037 | 5,8            | 2026-11-12      |
@@ -227,12 +227,14 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-12-01 | 82,4      | 35,9  | 6      |
 | 2026-12-02 | 256,0     | 107,9 | 23     |
 | 2026-12-03 | 114,3     | 47,9  | 13     |
-| 2026-12-08 | 0,0       | 0,2   | 0      |
+| 2026-12-08 | 7,1       | 4,1   | 2      |
 
 * Ultime attività
 | Fine (UTC)       | Tipo     | Scopo                                     | Descrizione                                        | Token (M) | $    | Output |
 |------------------+----------+-------------------------------------------+----------------------------------------------------+-----------+------+--------|
-| 2026-12-08 14:58 | sessione | Coordinamento wave 17                     | continua                                           | 0,0       | 0.25 | esatto |
+| 2026-12-08 15:07 | ripresa  | Movimento delle folle (E5)                | [Movimento delle folle (E5)] agent 3               | 4,0       | 2.24 | esatto |
+| 2026-12-08 15:05 | ripresa  | Mixer e musica adattiva (I10)             | [Mixer e musica adattiva (I10)] agent 4            | 1,5       | 0.40 | esatto |
+| 2026-12-08 15:00 | sessione | Coordinamento wave 17                     | continua                                           | 1,6       | 1.43 | esatto |
 | 2026-12-03 01:53 | sessione | Coordinamento wave 17                     | continua                                           | 10,2      | 4.62 | esatto |
 | 2026-12-03 01:53 | ripresa  | Mixer e musica adattiva (I10)             | [Mixer e musica adattiva (I10)] agent 3            | 5,0       | 2.46 | esatto |
 | 2026-12-03 01:53 | ripresa  | Movimento delle folle (E5)                | [Movimento delle folle (E5)] agent 2               | 7,3       | 3.30 | esatto |
@@ -250,5 +252,3 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-12-02 23:21 | ripresa  | Fedeltà B: unità mobili (U4)              | [Fedeltà B: unità mobili (U4)] agent 4             | 9,5       | 3.81 | esatto |
 | 2026-12-02 23:19 | agente   | Barra superiore e avatar (I1)             | [Barra superiore e avatar (I1)] agent 1            | 7,3       | 3.23 | esatto |
 | 2026-12-02 23:04 | ripresa  | Raggi di costruzione e armi a raggio (V6) | [Raggi di costruzione e armi a raggio (V6)] agent  | 3,1       | 0.96 | esatto |
-| 2026-12-02 23:04 | ripresa  | Fedeltà B: unità mobili (U4)              | [Fedeltà B: unità mobili (U4)] agent 3             | 4,8       | 1.69 | esatto |
-| 2026-12-02 22:59 | ripresa  | Fedeltà B: unità mobili (U4)              | [Fedeltà B: unità mobili (U4)] agent 3             | 3,6       | 1.82 | esatto |
