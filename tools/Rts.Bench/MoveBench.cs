@@ -66,6 +66,13 @@ public static class MoveBenchCmd
         for (int tick = 0; tick < Math.Min(run.MaxTicks, 1500); tick++)
         {
             run.Sim.Step();
+            var cong = Rts.Sim.Pathfinding.Congestion.Of(w);
+            if (tick % 20 == 0)
+            {
+                int top = 0, topS = -1;
+                for (int s = 0; s < cong.SX * cong.SY; s++) if (cong.CountOf(s) > top) { top = cong.CountOf(s); topS = s; }
+                Console.WriteLine($"t{tick / 10f:0.0} congestion: packed {cong.PackedSectors}, top sector ({topS % Math.Max(1, cong.SX)},{topS / Math.Max(1, cong.SX)}) = {top}, reroutes {cong.Reroutes}, replans {cong.Replans}");
+            }
             for (int a = 0; a < n; a++)
             {
                 int i = run.Units[a].Index;

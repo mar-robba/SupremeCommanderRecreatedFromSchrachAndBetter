@@ -11,7 +11,8 @@ namespace Rts.Sim.Systems;
 /// Resolves path requests each tick:
 /// 1. apply structure changes to the nav data (sequential);
 /// 2. gather (parallel, per unit): units with a goal and no path, a goal that drifted beyond tolerance, a repath
-///    request (blocked/stuck), a path invalidated by structures, or nearing the end of a partial path;
+///    request (blocked/stuck), a path invalidated by structures, nearing the end of a partial path, or (E5) a slowed
+///    unit whose next waypoint lies in a packed sector (<see cref="Congestion"/>, counted sequentially first);
 /// 3. sort requests by (first-request tick, unit index): oldest first, deterministic;
 /// 4. group: requests with the same graph (layer + clearance), start block (<see cref="StartBlock"/> cells) and goal
 ///    block (<see cref="GoalBlock"/> cells) share one solve: the first is the <b>leader</b> (full A* solve), the
@@ -83,6 +84,7 @@ public static class PathSystem
         var st = States.GetValue(w, static _ => new State());
         svc.UpdateNav();
         if ((w.Tick & 63) == 0 || svc.FieldBytesOver) svc.TrimFields();
+        Congestion.Of(w).Rebuild(w); // (E5) jammed units per sector, read-only below
 
         // ---- gather (parallel; each unit writes only its own MoveState)
         var u = w.Units;
@@ -93,6 +95,7 @@ public static class PathSystem
             var u = w.Units;
             var svc = w.Paths;
             var list = States.GetValue(w, static _ => new State()).Buffer[c];
+            var cong = Congestion.Of(w);
             for (int k = start; k < end; k++)
             {
                 int i = u.AliveList[k];
@@ -104,7 +107,7 @@ public static class PathSystem
                 var grid = svc.GridFor(bp)!;
                 int req = PathService.ClearanceOf(bp);
                 var pos = u.Pos[i];
-                if (!NeedsPath(svc, i, ref mv, pos, grid, req)) { mv.PathRequestTick = 0; continue; }
+                if (!NeedsPath(svc, i, ref mv, pos, grid, req) && !cong.WantsReroute(w, i, mv, pos)) { mv.PathRequestTick = 0; continue; }
                 if (mv.PathRequestTick == 0) mv.PathRequestTick = w.Tick;
                 list.Add(new Request
                 {
@@ -185,7 +188,7 @@ public static class PathSystem
                 var svc = w.Paths;
                 int s = st.BatchStart + k;
                 var q = st.Requests[st.SolveRequest[s]];
-                PathSolver.ForThread().Solve(svc, svc.GraphByIndex(q.Graph), q.Start, q.Goal, st.Results[s]);
+                PathSolver.ForThread().Solve(svc, svc.GraphByIndex(q.Graph), q.Start, q.Goal, st.Results[s], Congestion.Of(w));
             });
             for (int s = solves; s < solves + n; s++) expanded += results[s].Expanded;
             solves += n;
