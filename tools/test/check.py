@@ -518,7 +518,10 @@ def eval_thumbs(ts):
     if ts[-1].code == 0 and m and m.group(2) == "0":
         return "pass", f"{m.group(1)} views like the stored thumbnails", "0 failed"
     bad = [l.split(" ", 1)[1] for l in out.splitlines() if l.startswith("THUMB ") and re.search(r" (MISSING|BLANK|CHANGED)", l)]
-    return "fail", (f"{len(bad)} failed: " + "; ".join(bad))[:110] if bad else f"exit {ts[-1].code}, no compare line", f"{len(bad)} failed"
+    # a loaded machine renders animations / particles at other phases: say so (two runs at load ~30 moved up to 19 blocks)
+    load, cores = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.0, os.cpu_count() or 16
+    busy = f" (machine busy, load {load:.0f}: rerun alone on a quiet machine)" if load > cores / 2 else ""
+    return "fail", (busy + f" {len(bad)} failed: " + "; ".join(bad))[:110].strip() if bad else f"exit {ts[-1].code}, no compare line", f"{len(bad)} failed"
 
 
 def nightly_lines(L, tmp):
@@ -546,7 +549,7 @@ def nightly_lines(L, tmp):
                   lambda ts: eval_pack(ts, pack)))
     shots = os.path.join(tmp, "shots")  # (A6) the sheet with the failing tiles marked: <log dir>/../shots/sheet.png
     L.append(Line("shot thumbs", N, [Task("build-client-rel", ["bash", os.path.join("tools", "agents", "dn.sh"), "build", "-c", "Release", os.path.join("src", "Rts.Client")], deps=("build-rel",), weight=8, est=20),
-                                     Task("shots", ["dotnet", "run", "-c", "Release", "--no-build", "--project", os.path.join("src", "Rts.Client"), "--", "--shotlist", "--out", shots, "--compare"], deps=("build-client-rel",), weight=4, est=90)],
+                                     Task("shots", ["dotnet", "run", "-c", "Release", "--no-build", "--project", os.path.join("src", "Rts.Client"), "--", "--shotlist", "--out", shots, "--compare"], deps=("build-client-rel",), weight=os.cpu_count() or 16, est=100)],  # runs alone: load moves the pictures
                   eval_thumbs))
     L.append(Line("perf (A5)", N, [Task("perf", ["python3", "-I", os.path.join("tools", "test", "perf.py"), "--no-build", "--base", "last", "--wait", "300"], deps=("build-rel",), weight=os.cpu_count() or 16, est=420, timeout=2400)], lambda ts: ({0: "pass", 2: "n/a"}.get(ts[0].code, "fail"), (re.findall(r"^PERF: (.*)$", ts[0].out, re.M) or [f"exit {ts[0].code}, no PERF line"])[-1], str(ts[0].code))))  # (A5) base = the last recorded commit, interleaved; runs alone (weight = all cores); exit 1 = a flagged stage, 2 = machine busy / no history
 

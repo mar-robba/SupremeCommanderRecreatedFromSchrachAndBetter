@@ -49,7 +49,7 @@ public static partial class ShotList
                 int k = results.FindIndex(r => r.Scene == s.Name && r.Zoom == v.Zoom);
                 var now = k >= 0 ? LoadThumb(results[k].Path) : null;
                 string name = ThumbName(s.Name, v.Zoom);
-                var c = CompareThumbs(LoadThumb(Path.Combine(thumbDir, name)), now);
+                var c = CompareThumbs(LoadThumb(Path.Combine(thumbDir, name)), now, v.Loose);
                 verdicts[(s.Name, v.Zoom)] = c;
                 bool bad = bless ? c.Verdict is ThumbVerdict.Blank or ThumbVerdict.Missing : c.Failed;
                 failed |= bad;

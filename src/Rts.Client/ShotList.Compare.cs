@@ -7,8 +7,9 @@ public enum ThumbVerdict { Pass, New, Missing, Blank, Changed }
 
 /// <summary>(A6) One thumbnail comparison: the verdict and its numbers (mean absolute channel difference 0-255, the
 /// share of pixels with a channel off by more than <see cref="ShotList.PixelDiffThreshold"/>, the new image's mean
-/// luma and luma spread).</summary>
-public readonly record struct ThumbCompare(ThumbVerdict Verdict, double MeanAbsDiff, double ChangedShare, double MeanLuma, double LumaSpread)
+/// luma and luma spread, the blocks of <see cref="ShotList.BlockSize"/> px whose mean difference is over
+/// <see cref="ShotList.BlockDiff"/>).</summary>
+public readonly record struct ThumbCompare(ThumbVerdict Verdict, double MeanAbsDiff, double ChangedShare, double MeanLuma, double LumaSpread, int HotBlocks = 0)
 {
     /// <summary>A failure of the check: no image, a blank / near-black frame or a large change (a new view without a
     /// stored thumbnail is not one).</summary>
@@ -19,7 +20,7 @@ public readonly record struct ThumbCompare(ThumbVerdict Verdict, double MeanAbsD
         ThumbVerdict.Missing => "MISSING (no image)",
         ThumbVerdict.New => string.Create(CultureInfo.InvariantCulture, $"new (no stored thumbnail), luma {MeanLuma:F0}"),
         _ => string.Create(CultureInfo.InvariantCulture,
-            $"{(Verdict == ThumbVerdict.Pass ? "ok" : Verdict.ToString().ToUpperInvariant())} diff {MeanAbsDiff:F1}, changed {ChangedShare * 100:F0}%, luma {MeanLuma:F0} +-{LumaSpread:F0}"),
+            $"{(Verdict == ThumbVerdict.Pass ? "ok" : Verdict.ToString().ToUpperInvariant())} diff {MeanAbsDiff:F1}, changed {ChangedShare * 100:F0}%, hot blocks {HotBlocks}, luma {MeanLuma:F0} +-{LumaSpread:F0}"),
     };
 }
 
@@ -27,7 +28,11 @@ public readonly record struct ThumbCompare(ThumbVerdict Verdict, double MeanAbsD
 /// (A6) The thumbnail check of the shot list, pure (tested without raylib): each view is box-filtered down to
 /// <see cref="ThumbW"/> x <see cref="ThumbH"/> RGB (1920x1080 = 8x8 boxes) and compared with the stored one. Loose on purpose: particles, the
 /// water and the GPU driver move pixels between runs; only a blank / near-black frame, a missing image or a large
-/// change (a missing model, a broken shader, a wrong camera) fails.
+/// change (a missing model, a broken shader, a wrong camera) fails. Whole-frame numbers alone miss a broken unit
+/// shader (the units vanish: 3-6 % of the pixels), so a view also fails when more than <see cref="MaxHotBlocks"/>
+/// blocks of <see cref="BlockSize"/> px moved by more than <see cref="BlockDiff"/> on average. A view marked
+/// <c>loose</c> in the shot list (fire, smoke, waves: 30 % of its pixels move between two runs of the same code) is
+/// judged by the whole-frame <see cref="LooseMeanAbsDiff"/> / <see cref="LooseChangedShare"/> only.
 /// </summary>
 public static partial class ShotList
 {
@@ -38,6 +43,15 @@ public static partial class ShotList
     public const double MaxMeanAbsDiff = 18;
     /// <summary>... or above this share of changed pixels.</summary>
     public const double MaxChangedShare = 0.25;
+    /// <summary>Square blocks of this many thumbnail pixels (240x135 = 16 x 9 blocks) ...</summary>
+    public const int BlockSize = 15;
+    /// <summary>... count as hot above this mean absolute channel difference (0-255) ...</summary>
+    public const double BlockDiff = 12;
+    /// <summary>... and a view fails with more hot blocks than this (two runs of the same code on a quiet machine: at
+    /// most 1; the unit shader broken: 3-28 in 13 of the 30 views).</summary>
+    public const int MaxHotBlocks = 2;
+    /// <summary>A <c>loose</c> view fails only above these whole-frame numbers (two runs of the same code: up to 33 / 29 %).</summary>
+    public const double LooseMeanAbsDiff = 45, LooseChangedShare = 0.5;
     /// <summary>Blank: mean luma under this (near-black) or a luma spread (standard deviation) under
     /// <see cref="BlankSpread"/> (one flat colour: no scene drawn).</summary>
     public const double BlankLuma = 12, BlankSpread = 3;
@@ -90,8 +104,9 @@ public static partial class ShotList
         return (mean, Math.Sqrt(Math.Max(0, s2 / n - mean * mean)));
     }
 
-    /// <summary>Compares a new RGB8 thumbnail with the stored one (null = none stored / no image made).</summary>
-    public static ThumbCompare CompareThumbs(byte[]? stored, byte[]? now)
+    /// <summary>Compares a new RGB8 thumbnail (<paramref name="width"/> pixels wide) with the stored one (null = none
+    /// stored / no image made); <paramref name="loose"/> = a noisy view, whole-frame numbers only.</summary>
+    public static ThumbCompare CompareThumbs(byte[]? stored, byte[]? now, bool loose = false, int width = ThumbW)
     {
         if (now == null || now.Length == 0) return new(ThumbVerdict.Missing, 0, 0, 0, 0);
         var (mean, spread) = Luma(now);
@@ -106,8 +121,31 @@ public static partial class ShotList
             if (Math.Max(dr, Math.Max(dg, db)) > PixelDiffThreshold) changed++;
         }
         double mad = diff / (3.0 * n), share = changed / (double)n;
-        var v = mad > MaxMeanAbsDiff || share > MaxChangedShare ? ThumbVerdict.Changed : ThumbVerdict.Pass;
-        return new(v, mad, share, mean, spread);
+        int hot = HotBlockCount(stored, now, width);
+        bool bad = loose ? mad > LooseMeanAbsDiff || share > LooseChangedShare
+                         : mad > MaxMeanAbsDiff || share > MaxChangedShare || hot > MaxHotBlocks;
+        return new(bad ? ThumbVerdict.Changed : ThumbVerdict.Pass, mad, share, mean, spread, hot);
+    }
+
+    /// <summary>The blocks of <see cref="BlockSize"/> x <see cref="BlockSize"/> pixels (the last row / column of blocks
+    /// may be smaller) whose mean absolute channel difference is over <see cref="BlockDiff"/>.</summary>
+    public static int HotBlockCount(byte[] a, byte[] b, int width)
+    {
+        int height = a.Length / 3 / Math.Max(1, width), hot = 0;
+        for (int by = 0; by < height; by += BlockSize)
+            for (int bx = 0; bx < width; bx += BlockSize)
+            {
+                long s = 0;
+                int c = 0;
+                for (int y = by; y < Math.Min(by + BlockSize, height); y++)
+                    for (int x = bx; x < Math.Min(bx + BlockSize, width); x++, c++)
+                    {
+                        int i = (y * width + x) * 3;
+                        s += Math.Abs(a[i] - b[i]) + Math.Abs(a[i + 1] - b[i + 1]) + Math.Abs(a[i + 2] - b[i + 2]);
+                    }
+                if (c > 0 && s / (3.0 * c) > BlockDiff) hot++;
+            }
+        return hot;
     }
 
     /// <summary>The stored thumbnail's file name of a view.</summary>

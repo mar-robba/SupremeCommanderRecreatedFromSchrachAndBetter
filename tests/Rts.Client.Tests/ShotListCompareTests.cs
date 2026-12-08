@@ -128,4 +128,34 @@ public class ShotListCompareTests
         Assert.False(fresh.Failed);
         Assert.Equal("temperate_battle_close.png", ShotList.ThumbName("temperate_battle", "close"));
     }
+
+    /// <summary>A 45 x 45 px patch of the thumbnail (6 % of it: units that vanished under a broken shader) stays under
+    /// the whole-frame tolerances but moves 9 blocks: Changed.</summary>
+    [Fact]
+    public void AVanishedModelFailsOnItsBlocks()
+    {
+        static (byte, byte, byte)? Patch(int x, int y) => x >= 120 && x < 210 && y >= 60 && y < 150 ? ((byte)230, (byte)20, (byte)200) : null;
+        var c = ShotList.CompareThumbs(Thumb(Frame()), Thumb(Frame(over: Patch)));
+        Assert.True(c.MeanAbsDiff < ShotList.MaxMeanAbsDiff && c.ChangedShare < ShotList.MaxChangedShare, c.Describe());
+        Assert.True(c.HotBlocks > ShotList.MaxHotBlocks, c.Describe());
+        Assert.Equal(ThumbVerdict.Changed, c.Verdict);
+        // A loose view (fire, smoke, waves) lets the same local change pass, not a blank frame or most of the frame.
+        Assert.Equal(ThumbVerdict.Pass, ShotList.CompareThumbs(Thumb(Frame()), Thumb(Frame(over: Patch)), loose: true).Verdict);
+        Assert.Equal(ThumbVerdict.Blank, ShotList.CompareThumbs(Thumb(Frame()), new byte[ShotList.ThumbW * ShotList.ThumbH * 3], loose: true).Verdict);
+        var most = ShotList.CompareThumbs(Thumb(Frame()), Thumb(Frame(over: (x, _) => x < W * 3 / 4 ? ((byte)230, (byte)20, (byte)200) : null)), loose: true);
+        Assert.Equal(ThumbVerdict.Changed, most.Verdict);
+    }
+
+    [Fact]
+    public void AViewMarkedLooseParses()
+    {
+        var v = ShotList.ParseView("close=35 loose");
+        Assert.True(v.Loose);
+        Assert.Equal(35f, v.Dist);
+        var f = ShotList.ParseView("mid=1,2,90  loose");
+        Assert.True(f.Loose && f.HasFocus);
+        Assert.Equal(90f, f.Dist);
+        Assert.False(ShotList.ParseView("far=300").Loose);
+        Assert.Equal("35", v.Spec); // the child's view argument carries no marker
+    }
 }
