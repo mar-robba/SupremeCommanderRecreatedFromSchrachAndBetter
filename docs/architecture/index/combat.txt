@@ -12,6 +12,7 @@ src/Rts.Sim/Combat/EmpStun.cs: EmpStun, EmpStunState -- EMP stun (SupCom 1 Cybra
 src/Rts.Sim/Combat/FireStates.cs: FireStates -- Fire states (Fire at will / Return fire / Hold fire, SetFireStateCommand) and the "don't shoot what we are capturing" rule, both read by TargetingSystem (parallel, rea...
 src/Rts.Sim/Combat/LineOfFire.cs: LineOfFire -- Terrain line-of-fire checks used by target acquisition (Systems.TargetingSystem):
 src/Rts.Sim/Combat/OverchargeSystem.cs: OverchargeState, OverchargeSystem -- Per-world state of OverchargeSystem (plain data, saved with the world).
+src/Rts.Sim/Combat/Overkill.cs: OverkillState, Overkill -- (M5) Per-world overkill cache (Overkill).
 src/Rts.Sim/Combat/ProjectileSystem.cs: ProjectileSystem -- Moves projectiles, detects impacts and emits damage events.
 src/Rts.Sim/Combat/TargetPresets.cs: TargetPresets -- (M5) Player target presets (TargetPreset, SetTargetPresetCommand, per unit UnitStore.TargetPresets).
 src/Rts.Sim/Combat/TargetPriorities.cs: TargetPriorities -- (M4) FA TargetPriorities (WeaponBlueprint.TargetPriorities) compiled once per weapon into category masks (CombatCatalog, WeaponInfo.PrioRequire / WeaponInfo.PrioExclude):

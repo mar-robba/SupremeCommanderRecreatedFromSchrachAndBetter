@@ -30,6 +30,19 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   structures; then distance, then index (key = preset term + rank × `TargetPriorities.TierSpan` + tier, also on the
   engaged re-scan). Attack orders force targets; attack-ground uses `WeaponState.HasGroundTarget`. Aircraft on
   attack-move/patrol chase their engaged target (OrderSystem).
+- Overkill avoidance (M5, `Combat/Overkill.cs`): weapons with `WeaponBlueprint.AvoidOverkill` (`WeaponInfo.AvoidOverkill`,
+  `UnitCombatInfo.AnyAvoidOverkill`, `CombatCatalog.AnyAvoidOverkill`; Manual silo / TML weapons never) do not acquire,
+  and drop, an automatic target whose health ≤ the damage already on its way. `Overkill.Rebuild` (sequential, before
+  TargetingSystem) sums the `Damage` of every projectile in flight per target unit into `OverkillState.Incoming`
+  (projectile alive-list order; `[NoSave]`, rebuilt each tick from the saved projectiles before its first use, so a
+  load needs nothing); TargetingSystem reads it (parallel, read only) in the keep check and in `Scan`;
+  `Overkill.Reserve` (sequential, unit alive-list order, after NoRush) lets each AvoidOverkill weapon that fires this
+  tick at an automatic target either add its shot (Damage × ProjectilesPerShot) or drop the target when earlier
+  reservations already cover it (coverage `OverkillAvoided`), so weapons ready on the same tick do not all fire. Raw
+  damage, no armour / shield guess: a shell that misses (Spread) or is absorbed holds the others until it lands, then
+  they fire. Attack orders (forced targets) always fire. FAF's database has no such flag: it is set by hand on the slow
+  shots (T1-T3 mobile and T2 / T3 static artillery, T2 mobile missile launchers, cruise missiles, strategic missile
+  subs, Mavor, Scathis); rockets, battleship guns and direct fire are left out. No world with the flag = one compare.
 - Turret arcs and hull aim (`Combat/WeaponArcs.cs`): `WeaponBlueprint.YawMin` / `YawMax` (degrees relative to the
   hull, FA TurretYaw ± TurretYawRange; -180..180 = all round) give `WeaponInfo.HasArc`. TargetingSystem acquires and
   keeps automatic targets only inside the arc (± firing tolerance), WeaponSystem slews the turret in relative angles

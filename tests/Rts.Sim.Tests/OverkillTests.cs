@@ -21,7 +21,7 @@ public class OverkillTests
     {
         var tw = TestWorld.Flat(128);
         var arty = tw.Spawn("uef:artillery_t1", 6, new Vector2(40, 64));
-        var victim = tw.Unit("cybran:engineer_t1", new Vector2(62, 64), 1, MathF.PI);
+        var victim = tw.Unit("cybran:engineer_t1", new Vector2(54, 64), 1, MathF.PI); // inside the battery's vision (18)
         Assert.True(tw.W.BpOf(arty[0].Index).Weapons[0].AvoidOverkill);
         tw.W.Units.Health[victim.Index] = 1;
         return (tw, arty, victim);
@@ -31,8 +31,8 @@ public class OverkillTests
     public void SixArtilleryDoNotAllFireAtAOneHpUnit()
     {
         var (tw, _, victim) = Battery();
-        int most = 0;
-        for (int t = 0; t < 120 && tw.IsAlive(victim); t++)
+        int most = 0; // a high-arc shell flies ~9 s and may miss (Spread): the next one waits for it to land
+        for (int t = 0; t < 600 && tw.IsAlive(victim); t++)
         {
             tw.Run(1);
             most = Math.Max(most, Incoming(tw.W, victim));

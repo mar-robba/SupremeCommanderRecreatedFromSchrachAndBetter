@@ -71,8 +71,10 @@ One row per call in `Simulation.Step`, in the code's order (a test compares the 
 | `CommanderDeathBlast.Run` | [commander](architecture/commander.md) | Fires queued commander death blasts into the strategic detonation queue. |
 | `StrategicSystem.Run` | [strategic](architecture/strategic.md) | Sequential: silos and launches, shields and the shield index, missile defense. |
 | `OverchargeSystem.Run` | [combat](architecture/combat.md) | Arms the next ACU shot from stored energy. |
+| `Overkill.Rebuild` | [combat](architecture/combat.md) | (M5) Damage of projectiles in flight per target (AvoidOverkill weapons; none = one compare). |
 | `TargetingSystem.Run` | [combat](architecture/combat.md) | Each weapon acquires or keeps a target its army detects. |
 | `NoRush.Run` | [game-options](architecture/game-options.md) | (M8) No-rush timer: holds units in their start zone, drops targets in foreign zones (off = one compare). |
+| `Overkill.Reserve` | [combat](architecture/combat.md) | (M5) AvoidOverkill shots ready this tick reserve their damage; covered targets dropped. |
 | `WeaponSystem.Run` | [combat](architecture/combat.md) | Aiming, firing, beams. |
 | `ProjectileSystem.Run` | [combat](architecture/combat.md) | Projectile flight and hits (shields, walls, units, ground). |
 | `DamageSystem.Run` | [combat](architecture/combat.md) | Applies the damage events in order and kills units. |
