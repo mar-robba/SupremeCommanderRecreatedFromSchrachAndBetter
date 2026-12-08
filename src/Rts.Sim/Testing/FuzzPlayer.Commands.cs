@@ -77,7 +77,9 @@ public sealed partial class FuzzPlayer
             case 30: return new CancelUpgradeCommand(a, Handles(w, 2));
             case 31: return new SetSiloAutoCommand(a, HandlesWhere(w, i => w.BpOf(i).Silo != null), _rng.Chance(0.5f));
             case 32: return new SetEcoPriorityCommand(a, Handles(w), Enum<EcoPriority>(EcoPriorities.Count)); // (M2)
-            default: return new SetFabricatorPolicyCommand(a, Amount(0, 0.6f)); // (M2)
+            case 33: return new SetFabricatorPolicyCommand(a, Amount(0, 0.6f)); // (M2)
+            case 34: return new SetTargetPresetCommand(a, Handles(w), Enum<TargetPreset>(6)); // (M5)
+            default: return new SetAutoOverchargeCommand(a, Handles(w, 2), _rng.Chance(0.5f)); // (M5)
         }
     }
 

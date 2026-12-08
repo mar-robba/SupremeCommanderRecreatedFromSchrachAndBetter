@@ -30,6 +30,8 @@ public enum UnitFlags : ushort
     Overcharge = 1 << 12,
     /// <summary>(U1) Deployed (Combat/Deploy): set up, its RequiresDeploy weapons may fire. Units without a Deploy block never set it.</summary>
     Deployed = 1 << 13,
+    /// <summary>(M5) Auto-Overcharge on (<see cref="Orders.SetAutoOverchargeCommand"/>; Combat/OverchargeSystem).</summary>
+    AutoOvercharge = 1 << 14,
 }
 
 /// <summary>(U1) Phase of a deploying unit (UnitBlueprint.Deploy, Combat/Deploy).</summary>

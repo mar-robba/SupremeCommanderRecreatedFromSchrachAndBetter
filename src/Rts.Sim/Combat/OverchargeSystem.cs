@@ -95,6 +95,19 @@ public static class OverchargeSystem
         }
     }
 
+    /// <summary>(M5) Auto-Overcharge toggle (CommandSystem): own units with an Overcharge weapon only.</summary>
+    public static void ApplyAuto(SimWorld w, SetAutoOverchargeCommand c)
+    {
+        if (c.Units == null) return;
+        var u = w.Units;
+        foreach (var h in c.Units)
+        {
+            if (!CommandSystem.Owns(w, c.Army, h) || WeaponIndex(w.BpOf(h.Index)) < 0) continue;
+            if (c.On) u.Flags[h.Index] |= UnitFlags.AutoOvercharge;
+            else u.Flags[h.Index] &= ~UnitFlags.AutoOvercharge;
+        }
+    }
+
     public static void Run(SimWorld w)
     {
         if (!OverchargeState.TryGet(w, out var s) || s.Units.Count == 0) return;

@@ -30,8 +30,18 @@ public sealed class UnitStore : Persistence.IAfterLoad
     public readonly UnitFlags[] Flags;
     /// <summary>Tick of the last damage taken (UI/AI).</summary>
     public readonly int[] LastHitTick;
-    /// <summary>Accumulated veterancy kills.</summary>
+    /// <summary>Units this unit destroyed (kill counter for the UI and tools; veterancy uses
+    /// <see cref="VetExperience"/>).</summary>
     public readonly int[] Kills;
+    /// <summary>(M5) Veterancy level 0..5 and experience (mass of killed enemies × this unit's damage share, FAF rule,
+    /// Combat/Veterancy). Not readonly: a save older than M5 lacks them; <see cref="AfterLoad"/> allocates them and
+    /// <see cref="VetFromKills"/> asks Veterancy.MigrateKills to convert the old kill counts.</summary>
+    public byte[] VetLevel;
+    public float[] VetExperience;
+    /// <summary>(M5) Set by <see cref="AfterLoad"/> on a save older than M5 (read once by Veterancy.MigrateKills).</summary>
+    [Persistence.NoSave] public bool VetFromKills;
+    /// <summary>(M5) Target preset per unit (Combat/TargetPresets). Not readonly: older saves lack it (AfterLoad).</summary>
+    public Rts.Sim.Orders.TargetPreset[] TargetPresets;
     /// <summary>Fire state (Fire at will / Return fire / Hold fire, see Combat/FireStates).</summary>
     public readonly FireState[] FireStates;
 
@@ -43,7 +53,13 @@ public sealed class UnitStore : Persistence.IAfterLoad
     public DeployState[] Deploy;
 
     /// <summary>Arrays added after a save format: defaults for an old save.</summary>
-    public void AfterLoad() => Deploy ??= new DeployState[Capacity];
+    public void AfterLoad()
+    {
+        Deploy ??= new DeployState[Capacity];
+        TargetPresets ??= new Rts.Sim.Orders.TargetPreset[Capacity];
+        if (VetLevel == null) { VetLevel = new byte[Capacity]; VetFromKills = true; }
+        VetExperience ??= new float[Capacity];
+    }
     public readonly OrderQueue[] Orders;
     public readonly BuilderState[] Builder;
     public readonly FactoryState[] Factory;
@@ -74,6 +90,9 @@ public sealed class UnitStore : Persistence.IAfterLoad
         Flags = new UnitFlags[capacity];
         LastHitTick = new int[capacity];
         Kills = new int[capacity];
+        VetLevel = new byte[capacity];
+        VetExperience = new float[capacity];
+        TargetPresets = new Rts.Sim.Orders.TargetPreset[capacity];
         FireStates = new FireState[capacity];
         Move = new MoveState[capacity];
         Weapons = new WeaponState[capacity * MaxWeapons];
@@ -115,6 +134,9 @@ public sealed class UnitStore : Persistence.IAfterLoad
         Elevation[i] = 0;
         LastHitTick[i] = -1000;
         Kills[i] = 0;
+        VetLevel[i] = 0;
+        VetExperience[i] = 0;
+        TargetPresets[i] = Rts.Sim.Orders.TargetPreset.Default;
         FireStates[i] = FireState.FireAtWill;
         Move[i] = default;
         Move[i].PathId = -1;

@@ -18,13 +18,17 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
 - `CombatState.Of(world)` (attached via ConditionalWeakTable): per-tick cache of each unit's layer and a per-grid-cell
   army bitmask, so scans/collisions skip cells without enemies. `CombatCatalog`: per-blueprint weapon kinds
   (Direct, Homing = "missile", Ballistic, Bomb = ballistic + MuzzleVelocity 0, Beam = MuzzleVelocity 0).
-- Targeting priority: first the weapon's FA `TargetPriorities` rank (`WeaponBlueprint.TargetPriorities`, ordered
+- Targeting priority: (M5) first the unit's target preset (`UnitStore.TargetPresets`, `Combat/TargetPresets.cs`,
+  `SetTargetPresetCommand`: a candidate outside the preset's class — Commander, Engineers (not commanders), Structures,
+  Experimentals, AntiAir (`UnitCategory.AntiAir`) — gets `TargetPresets.PresetSpan` added to its key, so the class always
+  ranks first, as FAF's priority buttons replace the weapon's list; Default adds nothing; the preset never widens what a
+  weapon can hit; setting it makes the unit's weapons re-scan at once; coverage `TargetPresetChosen`), then the weapon's FA `TargetPriorities` rank (`WeaponBlueprint.TargetPriorities`, ordered
   entries of space-separated `UnitCategory` names, `-Name` = must not have, `All` = any; `Combat/TargetPriorities.cs`
   compiles them once into per-entry require / exclude masks in `WeaponInfo.PrioRequire` / `PrioExclude`, matched
   against `UnitCombatInfo.Categories`; a target matching no entry ranks last; no list = rank 0 for all), then the tier:
   units that can shoot back at the shooter's layer, then other armed units, unarmed mobile, armed structures, other
-  structures; then distance, then index (key = rank × `TargetPriorities.TierSpan` + tier, also on the engaged
-  re-scan). Attack orders force targets; attack-ground uses `WeaponState.HasGroundTarget`. Aircraft on
+  structures; then distance, then index (key = preset term + rank × `TargetPriorities.TierSpan` + tier, also on the
+  engaged re-scan). Attack orders force targets; attack-ground uses `WeaponState.HasGroundTarget`. Aircraft on
   attack-move/patrol chase their engaged target (OrderSystem).
 - Turret arcs and hull aim (`Combat/WeaponArcs.cs`): `WeaponBlueprint.YawMin` / `YawMax` (degrees relative to the
   hull, FA TurretYaw ± TurretYawRange; -180..180 = all round) give `WeaponInfo.HasArc`. TargetingSystem acquires and

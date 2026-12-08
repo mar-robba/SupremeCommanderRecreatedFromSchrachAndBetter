@@ -57,7 +57,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   (`ScenarioVerb`): `select` (the selection that `kill`/`delete`/`heal`/`damage`/`give`/`complete` act on), `order`
   (move attack-move patrol launch teleport unload transport-to ferry `x,z [x,z]`; attack guard repair capture load
   dock reclaim `armyN/WHAT`; reclaim `x,z`; build `UNIT x,z [heading]`), `stop`, `formation move|attack-move from to
-  [facing x,z]`, `firestate fire-at-will|return-fire|hold-fire`, `submerge`/`paused`/`repeat on|off`, (M2) `priority high|normal|low`, `fabpolicy T` (threshold, 0 = off), `giveunits
+  [facing x,z]`, `firestate fire-at-will|return-fire|hold-fire`, `submerge`/`paused`/`repeat on|off`, (M2) `priority high|normal|low`, `fabpolicy T` (threshold, 0 = off), (M5) `preset default|commander|engineers|structures|experimentals|antiair`, `autooc on|off`, `giveunits
   ARMY`, `giveres ARMY mass energy`, `ping alert|move|attack x,z`, `enqueue`/`dequeue UNIT [n]`, `selfdestruct`,
   `enhance NAME`, `unenhance left|right|back`, `upgrade`, `cancelupgrade`, `waypoint-move from to`, `waypoint-delete
   at`, `cheats`, `leave ai|defeat`, `return`, `debugspawn UNIT x,z [n]`. WHAT (`UnitSelector`) = `all`, `commander`

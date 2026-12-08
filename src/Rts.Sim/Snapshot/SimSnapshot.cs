@@ -45,6 +45,15 @@ public struct UnitView
     public UnitStatus Status;
     /// <summary>Fire state (Combat/FireStates).</summary>
     public FireState FireState;
+    /// <summary>(M5) Target preset (Combat/TargetPresets): what the unit's weapons shoot first.</summary>
+    public TargetPreset TargetPreset;
+    /// <summary>(M5) Veterancy level 0..5 and experience (FAF rule, Combat/Veterancy; thresholds
+    /// <c>Veterancy.Threshold(bp, level)</c>).</summary>
+    public byte VetLevel;
+    public float VetExperience;
+    /// <summary>(M5) Seconds until the Overcharge weapon may charge again (0 = off reload), -1 = no Overcharge weapon.
+    /// Ready = 0 here and the army stores at least MinEnergy. Auto mode = <see cref="UnitFlags.AutoOvercharge"/>.</summary>
+    public float OverchargeReload;
     /// <summary>Personal teleporter charge 0..1 of the current jump (Commander/TeleportSystem), -1 = not charging.
     /// Visible for enemy units too (orders are not).</summary>
     public float TeleportFrac;
