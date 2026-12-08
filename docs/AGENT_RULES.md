@@ -105,7 +105,9 @@ agents run.
      SaveCoverageTests, PersistenceTests and ArchitectureDocsTests; `python3 -I tools/arch/arch.py review main`
      passes (no area shows NOTHING).
   3. Perf check with Rts.Bench (`2000 300` vs a main build; no regression > 10%; see DEV_GUIDE "Perf check").
-  4. Screenshots of the visible features.
+  4. Screenshots of the visible features. A module that moves the reference values (`tools/test/reference.txt`)
+     runs `python3 -I tools/test/rebless.py` in its re-baseline commit and names the moved corpus entries in its report
+     (DEV_GUIDE "Tests"); a module that changes the look on purpose re-blesses the shot-list thumbnails (`--shotlist --bless`).
   5. Docs: the area files of your systems (step 2 lists the areas you changed), CLAUDE.md command lines for new CLI options, and ROADMAP lines ([x] with the
      date, plus "- [ ] later:" items for what you leave out). Don't rewrite the ROADMAP "NEXT STEPS" section: the
      orchestrator owns it.
