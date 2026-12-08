@@ -6,7 +6,7 @@ math 1
 scenario B9006495D53BA42F
 ticks 610
 hash E07DEC7D5BE95138
-part.units 7A152FBD198A0F7B
+part.units 3AFDD77902A578FF
 part.projectiles FDDF13EE3AA22674
 part.economy 73201A429B510EC4
 part.intel 3D462D69793703AD
@@ -19,7 +19,7 @@ part.experimental 0000000000000000
 part.deathblast 0000000000000000
 part.overcharge A803617659589552
 part.teleport 0000000000000000
-part.other 3771549CBFFC1445
+part.other CC6716EA128DC69E
 winner -1
 army1.alive 11
 army1.structures 0
@@ -39,3 +39,4 @@ event.FiredDirect 109
 event.HitUnit 106
 event.HitGround 3
 event.UnitDied 4
+event.VeterancyShared 4

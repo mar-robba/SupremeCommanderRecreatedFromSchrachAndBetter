@@ -5,8 +5,8 @@ group naval
 math 1
 scenario 60823F06124CCB51
 ticks 910
-hash C62696B563CE7273
-part.units B54733924AE6945B
+hash 593A2AD4C862F273
+part.units 3E626A94C82D669D
 part.projectiles BA61503DBA32430E
 part.economy 44A2585D4E5E1134
 part.intel A104D5F417E021E4
@@ -19,7 +19,7 @@ part.experimental 0000000000000000
 part.deathblast 14650FB0739D0383
 part.overcharge 315446A086A23133
 part.teleport 0000000000000000
-part.other C2558EF72C8DA614
+part.other 354B17AADF1EB961
 winner 0
 army1.alive 2
 army1.structures 0
@@ -35,6 +35,7 @@ army2.lost 1
 army2.killed 0
 army2.mass_spent 0
 army2.mass_collected 18
+event.VeterancyLevelUp 1
 event.DeathBlast 1
 event.UnitDied 1
 event.MissileLaunched 1
@@ -44,3 +45,4 @@ event.Surfaced 1
 event.VictoryAssassination 1
 event.ArmyDefeated 1
 event.PropRemembered 1
+event.VeterancyShared 1

@@ -17,7 +17,7 @@ src/Rts.Sim/Combat/ProjectileSystem.cs: ProjectileSystem -- Moves projectiles, d
 src/Rts.Sim/Combat/TargetPresets.cs: TargetPresets -- (M5) Player target presets (TargetPreset, SetTargetPresetCommand, per unit UnitStore.TargetPresets).
 src/Rts.Sim/Combat/TargetPriorities.cs: TargetPriorities -- (M4) FA TargetPriorities (WeaponBlueprint.TargetPriorities) compiled once per weapon into category masks (CombatCatalog, WeaponInfo.PrioRequire / WeaponInfo.PrioExclude):
 src/Rts.Sim/Combat/TargetingSystem.cs: TargetingSystem -- Weapons acquire targets.
-src/Rts.Sim/Combat/Veterancy.cs: VetHit, VetLedger, Veterancy -- One enemy's damage on a unit (veterancy ledger entry).
+src/Rts.Sim/Combat/Veterancy.cs: VetHit, VetLedger, Veterancy -- One enemy's damage on a unit (veterancy ledger entry;
 src/Rts.Sim/Combat/Walls.cs: Walls -- Wall sections (category UnitCategory.Wall, ARCHITECTURE "Missing units & walls (8a)"):
 src/Rts.Sim/Combat/WeaponArcs.cs: WeaponArcs -- (M4) Turret arcs and hull-aimed weapons (FA TurretYaw ± TurretYawRange, Turreted = false / SlavedToBody):
 src/Rts.Sim/Combat/WeaponSystem.cs: WeaponSystem -- Turret aiming and firing.
