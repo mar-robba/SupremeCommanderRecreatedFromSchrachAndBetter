@@ -235,12 +235,10 @@ public static partial class MovementSystem
                     desiredSpeed *= MathF.Min(1f, dl);
                 }
             }
+            // Held back by a friend ahead (before the floor: the floor keeps the pressure on): not stuck (StepSurface).
+            waiting = v.SpeedCap < 0.8f * desiredSpeed;
             v.SpeedCap = MathF.Max(v.SpeedCap, SteerTune.Floor * desiredSpeed);
-            if (v.SpeedCap < desiredSpeed)
-            {
-                waiting = v.SpeedCap < 0.8f * desiredSpeed; // held back by a friend ahead: not stuck (StepSurface)
-                desiredSpeed = v.SpeedCap;
-            }
+            if (v.SpeedCap < desiredSpeed) desiredSpeed = v.SpeedCap;
         }
         return DMath.ClampLength(v.Push, 1.5f);
     }

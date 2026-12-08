@@ -23,6 +23,7 @@ public static class MoveBenchCmd
         for (int a = 0; a < args.Length - 1; a++) if (args[a] == "--seed") seed = int.Parse(args[a + 1], CultureInfo.InvariantCulture);
         var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
         var names = which == "all" ? MoveBench.Names : which.Split(',');
+        if (args.Contains("--diag")) return Diag(db, names[0], seed);
         Console.WriteLine($"movebench seed {seed}");
         Console.WriteLine("scenario     units passed   t90 s  free s  ratio  overlap-s  stuck>3s  repaths  ms     verdict");
         int fails = 0;
@@ -45,5 +46,61 @@ public static class MoveBenchCmd
         }
         Console.WriteLine(fails == 0 ? "movebench: all targets met" : $"movebench: {fails} scenario(s) failed");
         return fails == 0 ? 0 : 1;
+    }
+
+    /// <summary>`movebench NAME --diag`: where the overlap happens (pair-seconds per 4-cell x band, split by whether
+    /// both units move), and where units without progress for 3 s stand.</summary>
+    static int Diag(BlueprintDb db, string name, int seed)
+    {
+        var run = MoveBench.Build(db, name, false, seed);
+        var w = run.Sim.World;
+        var u = w.Units;
+        int n = run.Units.Count;
+        var bands = new SortedDictionary<int, (float Both, float One, float Deep)>();
+        var best = new float[n];
+        var last = new int[n];
+        Array.Fill(best, float.MaxValue);
+        var stuckAt = new List<string>();
+        var stuck = new bool[n];
+        for (int tick = 0; tick < Math.Min(run.MaxTicks, 1500); tick++)
+        {
+            run.Sim.Step();
+            for (int a = 0; a < n; a++)
+            {
+                int i = run.Units[a].Index;
+                ref var mv = ref u.Move[i];
+                if (mv.HasGoal && !run.Passed(a, u.Pos[i]))
+                {
+                    float d = Rts.Sim.Core.DMath.Distance(u.Pos[i], mv.Goal);
+                    if (d < best[a] - 0.5f) { best[a] = d; last[a] = tick; }
+                    else if (tick - last[a] > 30 && !stuck[a])
+                    {
+                        stuck[a] = true;
+                        stuckAt.Add($"t{tick / 10f:0.0} ({u.Pos[i].X:0.0},{u.Pos[i].Y:0.0}) v={mv.Speed:0.00} rep={mv.StuckRepaths}");
+                    }
+                }
+                else last[a] = tick;
+                float ri = w.BpOf(i).Radius;
+                for (int b = a + 1; b < n; b++)
+                {
+                    int j = run.Units[b].Index;
+                    float r = ri + w.BpOf(j).Radius;
+                    float d2 = Rts.Sim.Core.DMath.DistanceSquared(u.Pos[i], u.Pos[j]);
+                    if (d2 >= 0.64f * r * r) continue;
+                    int band = (int)MathF.Floor((u.Pos[i].X + u.Pos[j].X) * 0.5f / 4f) * 4;
+                    bands.TryGetValue(band, out var v);
+                    bool both = u.Move[i].HasGoal && u.Move[j].HasGoal;
+                    if (both) v.Both += 0.1f; else v.One += 0.1f;
+                    if (d2 < 0.36f * r * r) v.Deep += 0.1f;
+                    bands[band] = v;
+                }
+            }
+        }
+        Console.WriteLine($"{name} overlap pair-seconds by x band (both have goals / one idle / deep < 0.6 r):");
+        foreach (var (band, v) in bands)
+            if (v.Both + v.One > 5) Console.WriteLine($"  x {band,3}-{band + 4,-3} {F(v.Both, "0.0"),8} {F(v.One, "0.0"),8} {F(v.Deep, "0.0"),8}");
+        Console.WriteLine($"stuck (no 0.5 progress in 3 s): {stuckAt.Count}");
+        foreach (var s in stuckAt) Console.WriteLine("  " + s);
+        return 0;
     }
 }
