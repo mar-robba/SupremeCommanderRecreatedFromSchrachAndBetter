@@ -3632,6 +3632,29 @@ at least one artillery left).
 the work, not lost context: every group of units broke tests the prompt had not listed, and four agents spent most
 of their window on them. Agent 6 on Sonnet 5.5 closed step 8 in 21 tool calls.
 
+### (I10) Mixer bus and adaptive music — report (merged 2026-12-08, 66bcb1b)
+Four agent runs (agents 1-3 on Opus 5.5 CHECKPOINTed at about 172k / 152k / 130k; agent 4, the finishing agent, on
+Sonnet 5.5 effort high finished at about 107k), 2234 lines added (src, tests), beside E5. Sessions 2b2e75a7, 31c9e622
+(agents 1-3, 2026-12-03), af13e6d9 (agent 4, 2026-12-08: agent 3 had been cut off with step 6 written but not built;
+the diff was correct). Cost 10.4 $ (4.7 $ / 1000 lines). Merge gate on main after the merge: 14 pass, 0 fail
+(892 sim + 742 client tests, reference values unchanged). Report copy `.claude/prompts/17-I10-report.md`; screenshot `screenshots/i10/settings_audio.png`.
+
+**What works.** One-shots, ambience, music and voice lines are rendered by `Audio/Mixer*.cs` inside raylib's stream callback (device thread, 256-frame blocks, 470-frame periods = 10.7 ms): 48 voices + 8 release, gain / pan, one-pole low-pass by distance and zoom (18 kHz → 1.5 kHz), Freeverb send rising with distance, buses SFX / UI / music / ambience / voice, priority stealing (strategic > ... > motion), limiter on the master, ducking (-6 dB under the announcer, -10 dB under the nuke flash, ramps). Adaptive music (`MusicDirector`, `Music*.cs`): calm pad, pulse, percussion, FM brass, bounded ramps, hysteresis + 8 s hold, 4 stingers (experimental, nuke, victory, defeat), separate menu theme. Biome beds (temperate birds, desert hiss, tundra howl, lava rumble, tropical insects + surf near water). Settings (Audio tab): Ambience and Interface volume rows, "Audio mixer" switch (off = the pre-I10 path, applies at next start; only a safety net, nothing showed an underrun). Mixer warm-up before the device opens.
+
+**Try.** `dotnet run --project src/Rts.Client -- --scene strategic:nuke --perf-log` (line `perf-log audio:`); `--audio-dump DIR [--audio-only beds|layers]`; `--settings --settings-tab audio`.
+
+**Tests.** MixerTests 8, MusicTests 5, AppSettingsTests lines; client suite 742 green. `check.py merge --base main`: 14 pass, 0 fail (892 sim, 742 client, net, coverage 74 keys, reference hashes unchanged: ai 9:45 26FE5154191E11EE, bench AEFFCDBF59BDD446).
+
+**Numbers (old → new).** One-shot metrics unchanged (same synthesis; peak -1.1 dB, 0 rule breaks): the change is in the mix. Centroid near 9986 Hz → half range 6125 → at range 2882 Hz (29 %). 1000 voices: peak -0.93 dBFS, limiter min -17 dB. Ducking -6.00 / -10.00 dB, back to -0.05 dB after the line. 48 voices: 436 µs per 10 ms block (music + wind 225 µs). Music levels (LUFS) calm -27.0 / tension -26.3 / battle -24.0 / heavy -23.0 (old pad -27.8); beds -34..-36. 3-min `--demo --perf-log` (Release): callback max 0.3-0.8 ms, ~44,100 frames/s every second, limiter ~0 dB; first callback 4.6-9.5 ms before the warm-up → 0.15-0.95 ms after; one 7-8 ms spike in the second second remains (bank load / GC), below the 10.7 ms period, no frame deficit. No underrun = frames pulled per second stay at the device rate and the callback max stays under the period.
+
+**Shared-file edits.** `GameSession` one line (biome), `AppSettings`, `SettingsScreen`, audio.md, CLAUDE.md.
+
+**Known issues / follow-ups.** Step 4 and the beds not heard by a person (instruments only); the startup spike; no per-bus UI for voice ducking depth.
+
+**Design errors found.** (1) raylib's stream callback has no user data, so the mixer is reached through a static `s_callbackMixer` (one mixer per process); open, acceptable. (2) The first audio callbacks JIT-compiled the mixer on the device thread (up to 9.5 ms of 10.7): fixed by `WarmUpMixer` (this commit).
+
+**Handoff review.** The handoff was accurate; step 6 diff was correct (slider ids 7 / 8 unique, 11 rows fit 1280x720 with Back visible).
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

@@ -41,7 +41,38 @@ public sealed class AudioSystem : IDisposable
             _synthMs = sw.Elapsed.TotalMilliseconds;
             return all;
         });
-        Engine.OpenStream();
+        if (settings.Mixer) WarmUpMixer();
+        Engine.OpenStream(mixer: settings.Mixer);
+        if (Engine.Mixer != null) // (I10) the continuous layers and the voice lines go through the mixer too
+        {
+            Engine.Mixer.Sources[0] = Ambient;
+            Voice.Mixer = Engine.Mixer;
+        }
+    }
+
+    /// <summary>(I10) JIT-compiles the mixer and the score on a throwaway copy before the device starts pulling blocks: the
+    /// first callbacks cost 5-9 ms (the period is 10.7 ms) when they compile their own code.</summary>
+    private static void WarmUpMixer()
+    {
+        try
+        {
+            var m = new Mixer(Synth.SampleRate);
+            m.Sources[0] = new AmbientSynth();
+            int smp = m.AddSample(new float[4800], Synth.SampleRate);
+            var buf = new float[2 * 470];
+            for (int i = 0; i < 8; i++)
+            {
+                if (i == 1) // one voice of each kind: near and far (low-pass + reverb send), the ducking, a stop
+                {
+                    m.Play(smp, MixBus.Sfx, MixPriority.Weapon, 0.5f, -0.4f, 1f, 0f, tag: 1);
+                    m.Play(smp, MixBus.Sfx, MixPriority.Impact, 0.5f, 0.4f, 1.1f, 0.8f);
+                    m.Play(smp, MixBus.Voice, MixPriority.Voice, 0.5f);
+                }
+                if (i == 5) m.Stop(1);
+                m.Render(buf, 470);
+            }
+        }
+        catch (Exception e) { Console.Error.WriteLine("Mixer warm-up skipped: " + e.Message); }
     }
 
     /// <summary>Once per frame (game or menu): uploads the sound bank when ready, applies the master volume.</summary>
@@ -60,12 +91,36 @@ public sealed class AudioSystem : IDisposable
             _bank = null;
         }
         Engine.SetMasterVolume(Settings.Muted ? 0f : Settings.Master);
+        if (Engine.Mixer is { } mix) // (I10) bus volumes: UI and voice live here; SFX, music, ambience stay in their sources
+        {
+            mix.BusVolume[(int)MixBus.Ui] = Settings.Ui;
+            mix.BusVolume[(int)MixBus.Voice] = Settings.Voice;
+        }
         Voice.Update(Raylib_cs.Raylib.GetTime());
         MusicFade = MathF.Min(1f, MusicFade + dt / 2.5f);
+        if (Rendering.PerfLog.Enabled && Engine.Mixer is { } m && (_perfT += dt) >= 1f) PrintMixerStats(m);
+    }
+
+    private float _perfT;
+    private long _perfFrames;
+
+    /// <summary>(I10) --perf-log, once a second: the mixer's longest callback against its period (a callback longer than
+    /// its period would underrun), the frames the device pulled per second, voices, stealing, limiter and peak.</summary>
+    private void PrintMixerStats(Mixer m)
+    {
+        double f = System.Diagnostics.Stopwatch.Frequency;
+        long frames = m.FramesRendered;
+        double maxMs = m.MaxRenderTicks * 1000.0 / f, periodMs = m.MaxRenderFrames * 1000.0 / m.SampleRate;
+        Console.WriteLine($"perf-log audio: mixer max {maxMs:F3} ms per callback of {m.MaxRenderFrames} frames ({periodMs:F1} ms), "
+            + $"{(frames - _perfFrames) / _perfT:F0} frames/s, voices {m.ActiveVoices} (stolen {m.StolenVoices}, rejected {m.RejectedVoices}), "
+            + $"limiter min {20 * MathF.Log10(MathF.Max(1e-6f, m.LimiterMinGain)):F1} dB, peak {20 * MathF.Log10(MathF.Max(1e-6f, m.PeakOut)):F1} dBFS");
+        _perfFrames = frames;
+        _perfT = 0;
+        m.ResetStats();
     }
 
     /// <summary>Plays a non-positional (interface) sound now.</summary>
-    public void PlayUi(SoundId id) => Engine.Play(id, SoundBank.Info(id).Gain);
+    public void PlayUi(SoundId id) => Engine.Play(id, SoundBank.Info(id).Gain * (Engine.Mixer != null ? 1f : Settings.Ui));
 
     /// <summary>Menu frame: UI clicks and music only (no wind, no construction hums).</summary>
     public void MenuUpdate(float dt)
@@ -79,10 +134,12 @@ public sealed class AudioSystem : IDisposable
         foreach (var x in UiSounds.DrainExtra()) PlayUi(x); // (I9) chat / joined / left
         float k = MathF.Min(1f, dt * 2f);
         Ambient.WindGain += (0f - Ambient.WindGain) * k;
+        Ambient.BedGain += (0f - Ambient.BedGain) * k; // (I10) biome bed
         Ambient.ReclaimGain = 0;
         Ambient.BuildGain = 0;
         Ambient.Loops?.Silence(); // (I9) no engine loops in the menus
         Ambient.Tension += (0f - Ambient.Tension) * k;
+        Ambient.Menu = true; // (I10) the menu theme
         Ambient.MusicGain = Settings.MusicOn ? Settings.Music * MusicFade : 0f;
         Engine.PumpStream(Ambient);
     }

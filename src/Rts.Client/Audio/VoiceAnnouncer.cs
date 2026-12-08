@@ -79,7 +79,7 @@ public sealed unsafe class VoiceAnnouncer : IDisposable
             StopCurrent();
             return;
         }
-        if (_device && _hasCurrent) Raylib.SetSoundVolume(_current, Math.Clamp(_settings.Voice, 0f, 1f));
+        if (_device && _hasCurrent && Mixer == null) Raylib.SetSoundVolume(_current, Math.Clamp(_settings.Voice, 0f, 1f));
         var line = Queue.Next(now);
         if (line == null) return;
         double duration = _wavs.TryGetValue(line.Id, out var wav) ? wav.Duration : 0;
@@ -88,8 +88,27 @@ public sealed unsafe class VoiceAnnouncer : IDisposable
         LineStarted?.Invoke(line, duration);
     }
 
+    /// <summary>(I10) When set, lines play on the mixer's voice bus (its volume = the voice volume) instead of raylib sounds.</summary>
+    public Mixer? Mixer;
+    private readonly Dictionary<string, int> _mixSamples = new();
+    private const int MixTag = 0x701CE;
+
     private bool Play(string id, VoiceWav wav)
     {
+        if (Mixer != null)
+        {
+            if (!_mixSamples.TryGetValue(id, out int sample))
+            {
+                int ch = Math.Max(1, wav.Channels), frames = wav.Frames;
+                var pcm = new float[frames];
+                for (int i = 0; i < frames; i++) pcm[i] = wav.Samples[i * ch] / 32768f;
+                _mixSamples[id] = sample = Mixer.AddSample(pcm, wav.SampleRate);
+            }
+            if (sample < 0) return false;
+            Mixer.Stop(MixTag);
+            _hasCurrent = Mixer.Play(sample, MixBus.Voice, MixPriority.Voice, 1f, tag: MixTag);
+            return _hasCurrent;
+        }
         if (!_sounds.TryGetValue(id, out var s))
         {
             fixed (short* p = wav.Samples)
@@ -110,7 +129,7 @@ public sealed unsafe class VoiceAnnouncer : IDisposable
 
     private void StopCurrent()
     {
-        if (_device && _hasCurrent) Raylib.StopSound(_current);
+        if (_device && _hasCurrent) { if (Mixer != null) Mixer.Stop(MixTag); else Raylib.StopSound(_current); }
         _hasCurrent = false;
     }
 
