@@ -1,0 +1,13 @@
+# (A6) The golden replay corpus (docs/architecture/testing.md "Replay corpus"): one entry per mechanic group.
+# name (= a scenario of data/scenarios) | group | max ticks (empty = the scenario's length)
+# Each entry has NAME.corpus (the command log) and NAME.facts.txt; regenerate with python3 -I tools/test/rebless.py
+eco_priority      | economy
+tank_skirmish     | land combat
+bomber_run        | air
+missile_sub       | naval
+nuke_vs_antinuke  | strategic
+island_drop       | transport
+overcharge_wave   | commander kit
+reclaim_forest    | props            | 1200
+acu_snipe         | victory
+emp_stun          | stealth and EMP

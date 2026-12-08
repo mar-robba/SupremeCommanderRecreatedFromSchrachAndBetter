@@ -31,6 +31,7 @@ if (args.Length > 0 && args[0] == "scale") { Environment.ExitCode = ScaleProbe.R
 if (args.Length > 0 && args[0] == "fuzz") { Environment.ExitCode = Fuzz.Run(args[1..]); return; } // (A3) Fuzz.cs
 if (args.Length > 0 && args[0] == "aimatrix") { Environment.ExitCode = AiMatrix.Run(args[1..]); return; } // (A8) AiMatrix.cs: named AI matrices, 10-line summary
 if (args.Length > 0 && args[0] == "scenario") { Environment.ExitCode = ScenarioBench.Run(args[1..]); return; } // (A2) Scenario.cs
+if (args.Length > 0 && args[0] == "corpus") { Environment.ExitCode = ReplayCorpusBench.Run(args[1..]); return; } // (A6) ReplayCorpusBench.cs
 if (args.Length > 0 && args[0] is "ai" or "aipassive")
 {
     AiMatch.Run(args[1..], passive: args[0] == "aipassive");
