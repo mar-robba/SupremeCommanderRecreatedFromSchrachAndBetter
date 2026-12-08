@@ -60,3 +60,5 @@ event:ArmorMultiplied  # (U1) Overcharge on a structure; scenario armor_overchar
 event:JammerActive  # the matrix AIs never install the SCU Radar Jammer: scenario radar_jammer
 event:ContactIdentified  # needs an identified contact kept on radar out of sight: scenario radar_jammer (omni)
 event:FighterPass  # (E8, U4) a fighter overshooting its target; at FAF 3810 numbers the standard matrix has none (0 passes): scenario bomber_run expects it (coverage FighterPass)
+event:CongestionDetour  # (E5) needs a standing jam (>= 10 units of one 16x16 sector without progress for 0.5 s): soft separation lets crowds squeeze through a choke, so neither the AI matrix nor choke_crowd packs a sector yet; CongestionTests proves the detour
+event:CongestionReplan  # (E5) as CongestionDetour: a stuck unit ahead of a packed sector; CongestionTests

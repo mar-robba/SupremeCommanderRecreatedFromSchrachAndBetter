@@ -55,7 +55,7 @@ public class NavalPolishTests
     // freeze hull-overlapped (hull distance 0.31 at ticks 400, 800 and 1200; speeds 4.8 / 5.2 / 5.5 pass): an idle
     // equilibrium of the naval separation (NavalMotion / AddSurfacePush), left to the steering module (E5) to fix and
     // un-skip. The group order case below still runs.
-    [InlineData(false, Skip = "U4: idle destroyers can freeze hull-overlapped at FAF speed 5 (open defect of the naval separation, see the comment)")]
+    [InlineData(false)]
     [InlineData(true)]
     public void ShipsOrderedToOnePointDoNotOverlap(bool groupOrder)
     {

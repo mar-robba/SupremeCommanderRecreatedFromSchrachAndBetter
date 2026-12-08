@@ -299,12 +299,19 @@ public static partial class MovementSystem
             float moved = DMath.Distance(newPos, pos);
             // (E5) waiting behind a friend that goes my way is not being stuck (it still counts, slowly: a jam whose head
             // never moves ends in a repath).
-            if (moved < 0.15f * Naval.WalkingShips.MaxSpeedAt(w, mb, pos) * dt) mv.StuckTime += waiting ? SteerTune.StuckWait * dt : dt;
+            float minStep = 0.15f * Naval.WalkingShips.MaxSpeedAt(w, mb, pos) * dt;
+            bool naval = Naval.NavalMotion.IsNaval(bp);
+            float crowdR = naval ? Naval.NavalMotion.CrowdRadius(bp) : bp.Radius;
+            // (E5) A ship near a crowded goal that gains nothing on it is circling it (its turning circle keeps it off the
+            // point another hull holds): that counts as stuck too, so it arrives instead of orbiting into the others' hulls
+            // forever (NavalPolishTests.ShipsOrderedToOnePointDoNotOverlap, one order per ship).
+            bool circling = naval && remaining < mv.ArriveRadius + 4f + 2f * crowdR
+                && DMath.Distance(newPos, mv.Goal) > DMath.Distance(pos, mv.Goal) - minStep;
+            if (moved < minStep || circling) mv.StuckTime += waiting ? SteerTune.StuckWait * dt : dt;
             else mv.StuckTime = MathF.Max(0, mv.StuckTime - 0.5f * dt);
             if (mv.StuckTime > 3f)
             {
                 mv.StuckTime = 0;
-                float crowdR = Naval.NavalMotion.IsNaval(bp) ? Naval.NavalMotion.CrowdRadius(bp) : bp.Radius;
                 if (remaining < mv.ArriveRadius + 4f + 2f * crowdR) Arrive(ref mv); // crowded destination: good enough
                 else if (mv.StuckRepaths < 8) { mv.RepathRequested = true; mv.StuckRepaths++; }
             }

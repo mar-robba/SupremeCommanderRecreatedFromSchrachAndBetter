@@ -12,8 +12,25 @@ using Rts.Sim.Testing;
 /// </summary>
 public static class MoveBenchCmd
 {
-    /// <summary>Targets: (min throughput ratio, max overlap-seconds, max stuck). Step 2 numbers + the E5 goals.</summary>
-    static readonly Dictionary<string, (float Ratio, float Overlap, int Stuck)> Targets = new();
+    /// <summary>Targets at seed 1: (min throughput ratio, max overlap-seconds, max stuck > 3 s, min units through the
+    /// second choke). gap6_200 = the E5 / ROADMAP2 "Chokepoint" goal: >= 80 % of free flow, none stuck > 3 s, overlap
+    /// -50 % of main's movement before E5 (3528.6 -> 1764.3). twogap_200 (added after step 2: overlap / stuck bounded by
+    /// main's gap6_200): the second gap gets used when the first is packed = more units through it than the 13 that
+    /// take it by plain spread (congestion cost off). The others: no
+    /// worse than main's movement before E5 (the step-2 numbers, `docs/architecture/pathing.md` "Tests"); the ratio
+    /// keeps 0.02 of slack for print rounding and the free twin, which moves with the steering too.</summary>
+    static readonly Dictionary<string, (float Ratio, float Overlap, int Stuck, int Alt)> Targets = new()
+    {
+        ["gap6_50"] = (0.76f, 365.1f, 1, 0),
+        ["gap6_200"] = (0.80f, 1764.3f, 0, 0),
+        ["gap12_50"] = (0.84f, 48.8f, 0, 0),
+        ["gap12_200"] = (0.74f, 1761.5f, 6, 0),
+        ["cross"] = (0.98f, 236.3f, 0, 0),
+        ["blob"] = (0.98f, 45.8f, 0, 0),
+        ["base_exit"] = (0.76f, 175.7f, 3, 0),
+        ["strait"] = (0.81f, 72.0f, 2, 0),
+        ["twogap_200"] = (0.80f, 3528.6f, 10, 14),
+    };
 
     static string F(float v, string fmt) => v.ToString(fmt, CultureInfo.InvariantCulture);
 
@@ -34,15 +51,17 @@ public static class MoveBenchCmd
             var r = MoveBench.Measure(name, MoveBench.Build(db, name, false, seed));
             var f = MoveBench.Measure(name, MoveBench.Build(db, name, true, seed));
             float ratio = r.T90 > 0 ? f.T90 / r.T90 : 0;
-            string verdict = "ok";
-            if (!r.Finished) verdict = "FAIL: 90 % never passed";
-            else if (Targets.TryGetValue(name, out var t))
+            var miss = new List<string>();
+            if (!r.Finished) miss.Add("90 % never passed");
+            if (Targets.TryGetValue(name, out var t))
             {
-                if (ratio < t.Ratio) verdict = $"FAIL: ratio < {F(t.Ratio, "0.00")}";
-                else if (r.OverlapSeconds > t.Overlap) verdict = $"FAIL: overlap > {F(t.Overlap, "0.0")}";
-                else if (r.Stuck3 > t.Stuck) verdict = $"FAIL: stuck > {t.Stuck}";
+                if (ratio < t.Ratio) miss.Add($"ratio < {F(t.Ratio, "0.00")}");
+                if (r.OverlapSeconds > t.Overlap) miss.Add($"overlap > {F(t.Overlap, "0.0")}");
+                if (r.Stuck3 > t.Stuck) miss.Add($"stuck > {t.Stuck}");
+                if (r.Alt < t.Alt) miss.Add($"alt < {t.Alt}");
             }
-            if (verdict != "ok") fails++;
+            string verdict = miss.Count == 0 ? "ok" : "FAIL: " + string.Join(", ", miss);
+            if (miss.Count > 0) fails++;
             Console.WriteLine($"{name,-12} {r.Units,5} {r.Passed,6} {F(r.T90, "0.0"),7} {F(f.T90, "0.0"),7} {F(ratio, "0.00"),6} {F(r.OverlapSeconds, "0.0"),10} {r.Stuck3,9} {r.Repaths,8} {r.Alt,4}  {sw.ElapsedMilliseconds,-6} {verdict}");
         }
         Console.WriteLine(fails == 0 ? "movebench: all targets met" : $"movebench: {fails} scenario(s) failed");

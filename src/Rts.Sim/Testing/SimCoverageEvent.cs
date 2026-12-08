@@ -203,4 +203,10 @@ public enum CoverageEvent : ushort
     GunshipCircle,
     /// <summary>A formation order grouped several aircraft into one air group at the slowest member's pace (MovementSystem.AssignGroup).</summary>
     AirGroupFormed,
+
+    // ---- crowd movement (E5) ----
+    /// <summary>A path solve left its goal field's route around a packed sector (Pathfinding/Congestion, PathSolver.Detour).</summary>
+    CongestionDetour,
+    /// <summary>A stuck unit ahead of a packed sector asked for a new path (Congestion.WantsReroute, PathSystem gather).</summary>
+    CongestionReplan,
 }

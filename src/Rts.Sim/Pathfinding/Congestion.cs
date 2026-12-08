@@ -45,10 +45,14 @@ public sealed class Congestion
     public bool Active => PackedSectors > 0;
     /// <summary>Stats (not sim state): solves whose route left the goal field's, re-plans the gather asked for.</summary>
     public long Reroutes, Replans;
+    private long _reroutesCovered;
 
     /// <summary>Counts the jammed units per sector (sequential; before the parallel path solves).</summary>
     public void Rebuild(SimWorld w)
     {
+        // Coverage of last tick's detours (the solver has no world): reported here, sequentially.
+        for (long d = Interlocked.Read(ref Reroutes); _reroutesCovered < d; _reroutesCovered++)
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.CongestionDetour);
         int sx = (w.Terrain.Width + NavGraph.S - 1) / NavGraph.S, sy = (w.Terrain.Height + NavGraph.S - 1) / NavGraph.S;
         if (_count.Length != sx * sy) { _count = new int[sx * sy]; _touched.Clear(); }
         SX = sx; SY = sy;
@@ -102,6 +106,7 @@ public sealed class Congestion
             if (s == here) continue;
             if (s == goal || !IsPacked(s)) return false;
             Interlocked.Increment(ref Replans);
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.CongestionReplan);
             return true;
         }
         return false;
