@@ -86,10 +86,11 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
   three quarters of both; evicted arrays are recycled into a pool bounded to a quarter of the byte cap. Eviction only
   affects speed.
 
-## Path requests and solves (`Pathfinding/PathSystem.cs`, `Pathfinding/PathSolver.cs`)
+## Path requests and solves (`Pathfinding/PathSystem.cs`, `Pathfinding/PathSolver.cs`, `Pathfinding/Congestion.cs`)
 
-- **Requests** (`PathSystem`, each tick): (1) apply structure changes (sequential); (2) gather, in parallel per unit,
-  units with a goal and no path, a goal that drifted beyond tolerance, a repath request (blocked / stuck), a path
+- **Requests** (`PathSystem`, each tick): (1) apply structure changes and rebuild the congestion table (sequential,
+  below); (2) gather, in parallel per unit, units with a goal and no path, a stuck unit (`StuckTime` >= 1 s, checked
+  every 10 ticks per unit) whose next waypoints enter a packed sector (`Congestion.WantsReroute`), a goal that drifted beyond tolerance, a repath request (blocked / stuck), a path
   invalidated by structures, or a partial path within `PartialRefreshDistance` 14 of its end; (3) sort by
   (first-request tick, unit index); (4) group: requests with the same graph, start block (`StartBlock` 32 cells) and
   goal block (`GoalBlock` 48 cells) share one solve, the first is the leader (full solve), the others are followers
@@ -105,16 +106,25 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
   (dilated by one sector) form a corridor; octile A* inside the corridor with integer costs and deterministic
   tie-breaks; then string pulling. Long routes are solved in such windows and extended as the unit nears the window's
   end. Output `PathResult` (points, `Partial`, `ToNearest`, `Failed`), read by `PathSystem`.
+- **Congestion cost** (E5, `Congestion`, the congestion maps of GAP2-17): per 16 x 16 sector the number of surface
+  units with a goal and no progress for `JamStuck` 0.5 s; a sector with `Packed` 10 or more is packed and costs
+  `30 x count` more. Rebuilt sequentially at the start of every `PathSystem.Run` from saved unit state (`StuckTime`,
+  `HasGoal`, positions), `[NoSave]`. A solve whose goal-field route window enters a packed sector other than its
+  start / goal sector runs a region A* with the penalised costs (heuristic = the field's distance, admissible; at
+  most 4096 regions); a different route becomes the corridor, which skips packed sectors next to it, so the fine A*
+  cannot go back through the jam. Goal fields stay pure (shared by all solves, independent of who asked first); the
+  AI's route probes pass no table. Coverage keys `CongestionDetour`, `CongestionReplan`.
 - Builder goals next to a structure resolve to the nearest reachable fitting cell (`PathToNearest`) and the arrive
   radius shrinks by that gap (as ships near shores).
 
-## Movement step (`Systems/MovementSystem.cs`, `Naval/NavalMotion.cs`)
+## Movement step (`Systems/MovementSystem.cs`, `Systems/MovementSystem.Steering.cs`, `Naval/NavalMotion.cs`)
 
 `MovementSystem` is PARALLEL and double-buffered: new positions go to `UnitStore.ScratchPos`, then are committed, so
 every unit reads its neighbours' positions (and last tick's velocity / moving snapshot) from the same moment.
 - **Surface units** (land, hover, amphibious, naval) follow the `PathService` waypoints with speed-dependent corner
   lookahead, brake along the remaining path length, turn-rate limited; they collide with impassable cells (axis
-  sliding); stuck / blocked detection requests a repath and gives up near a crowded destination.
+  sliding); stuck / blocked detection requests a repath and gives up near a crowded destination (E5: a ship near
+  it that gains nothing on its goal counts as stuck: its turning circle would make it orbit the point forever).
 - **Facing requests** (a unit without a move goal, in this order, the last one wins): the FormationMove arrival
   facing (`QueueEditSystem.SteerFacing`), then a hull-aimed weapon's target (`Combat/WeaponArcs.SteerHull`, M4: the
   unit turns in place so the weapon's arc centre points at the target; it reads only its own weapon slots and the
@@ -123,9 +133,19 @@ every unit reads its neighbours' positions (and last tick's velocity / moving sn
   (left a factory, a structure built next to it, an old save) can always move to a cell that fits it at least as
   well; on a blocked cell (Clear 0) it walks out freely. Idle units that do not fit walk to the nearest fitting cell
   unless they are building from where they stand.
-- **Separation** with priorities: units with a goal push through idle friendly units, idle units yield sideways out
-  of the way of moving friends; air units only separate from air units. The query radius is bounded by the largest
-  mobile `Radius`.
+- **Separation** with priorities (`MovementSystem.Steering.cs`, `AddSurfacePush`, also used by the hull visitor):
+  units with a goal push through idle friendly units, idle units yield sideways out of the way of moving friends; air
+  units only separate from air units. The query radius is bounded by the largest mobile `Radius`.
+- **Anticipation and waiting** (E5, surface units with a goal, same visitor, reads only the `Sep` snapshot: `Dir` =
+  the heading of a moving surface unit): a friend going my way (`cos > 0.7`) in my lane (lateral < 0.95 r), ahead
+  along my heading + its own (never both "ahead": no mutual waits) within 1.5 caps my speed at its speed along my way
+  + 2 x the gap, floored at 0.85 x my desired speed (a full stop clogs a choke: the pressure from behind breaks the
+  arches at its mouth); a friend behind me pressing makes me a queue head that ignores the formation pace (it runs at
+  `freeSpeed` = the group's slowest max speed). Oncoming friends and enemies: time-to-collision avoidance (GAP2-19:
+  the heading bends away from the predicted closest approach, keep right); crossing friends are not anticipated
+  (it doubled the overlap of crossing groups). While waiting the stuck timer runs at 0.25 x. Tunables `SteerTune`.
+  Lanes (followers leaning out of the leader's wake) and a contact slide were measured and dropped: both jam a
+  6-cell gap (`movebench`, below).
 - **Formation pace**: a non-queued formation order to several surface units forms a group (CommandSystem calls
   `MovementSystem`); every member moves at remaining / T, T = the time the slowest member needs, so the group arrives
   together at the slowest member's speed. Other orders clear the group.
@@ -209,6 +229,8 @@ its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own 
 - `PathService.NavFormat` (saved int, `CurrentNavFormat` = 2; a save without the field reads 0): another format
   resets the nav state and the unit paths (units re-path). Saves before E2 still hold their graphs: they are read and
   dropped (the portal struct is now `Port`, so the old `NavGraph+Portal` reads as a type that no longer exists).
+- The congestion table (`Congestion`, per-world `ConditionalWeakTable`) is `[NoSave]`: rebuilt from saved unit state
+  before every use (first thing in `PathSystem.Run`), so a load solves as the uninterrupted game (`CongestionTests`).
 - A `[NoSave]` tunable with a non-zero default keeps the default in a getter (`ExpandedBudget`): a load does not run
   field initialisers, the field reads 0.
 
@@ -220,3 +242,13 @@ its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own 
   `AirFlightTests` (roles, a bomber's two separate runs on a structure, a gunship on its ring for 20 s, two fighter
   trios exchange passes, an air group arrives together, altitude layers),
   `StationNovaxStateTests`.
+- (E5) `CrowdSteeringTests` (head-on tanks pass without touching, a faster tank behind a slower friend follows
+  instead of pushing, 200 tanks through a 6-cell gap beat main's numbers), `CongestionTests` (jammed units make a packed sector, a packed choke sends a later solve through the second
+  gap, save / load same hash), `MoveBenchTests` (the overlap metric, a free twin passes every unit, a gap slows a crowd but all get through), scenario `choke_crowd` (50 + 50 tanks
+  head-on through a 6-cell gap). `Rts.Bench -- movebench <scenario|all> [--seed N] [--diag]` (`Testing/MoveBench.cs`
+  scenarios with free-flow twins, `tools/Rts.Bench/MoveBench.cs` targets; code setups because the A2 format cannot
+  carve a wall with a gap into the terrain): gap 6 / 12 cells x 50 / 200 tanks, crossing groups, a column through an
+  idle blob, a base exit, ships in a strait, two gaps; per scenario t90, ratio to free flow, overlap-seconds, units
+  stuck > 3 s, repaths, units through the second gap. Main before E5 -> E5 (seed 1): gap6_200 ratio 0.82 -> 0.93,
+  overlap 3529 -> 2335, stuck 10 -> 8 (targets 0.80 / 1764 / 0: overlap and stuck missed, exit 1); twogap_200 alt 13
+  (target 14: no sector ever packs, missed); every other scenario better or equal.

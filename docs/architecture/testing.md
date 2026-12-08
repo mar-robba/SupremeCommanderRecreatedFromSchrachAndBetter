@@ -43,7 +43,8 @@ Files and top-level types of this area: [index/testing.txt](index/testing.txt) (
   the sequential merges `Shot` (weapon kind, Overcharge, an orbital shooter = Novax), `Impact` (unit / wall / ground /
   shield / torpedo hit, nuke detonation), `Stealth(w, bits)`, `Defeated(w)` (army defeated + the victory rule).
 - `CoverageEvent` groups: construction, combat, strategic, transport, naval, intel, commander, game options, pings,
-  stations. Each value's doc comment names its hook site.
+  stations; values after the stations (E5 crowd movement: `CongestionDetour`, `CongestionReplan`) report as "new
+  mechanics". Each value's doc comment names its hook site.
 
 ## Report and gate (`SimCoverage.Report.cs`)
 - `CoverageTotals.Add(coverage, blueprints)` sums worlds (a matrix of matches) by key: `event:<CoverageEvent>`,

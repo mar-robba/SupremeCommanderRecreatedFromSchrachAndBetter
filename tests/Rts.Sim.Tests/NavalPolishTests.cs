@@ -51,11 +51,10 @@ public class NavalPolishTests
     // ------------------------------------------------------------------ separation
 
     [Theory]
-    // (U4) Known defect, open: at the FAF 3810 Valiant speed (5, was 4.3) two destroyers ordered one by one to the point
-    // freeze hull-overlapped (hull distance 0.31 at ticks 400, 800 and 1200; speeds 4.8 / 5.2 / 5.5 pass): an idle
-    // equilibrium of the naval separation (NavalMotion / AddSurfacePush), left to the steering module (E5) to fix and
-    // un-skip. The group order case below still runs.
-    [InlineData(false, Skip = "U4: idle destroyers can freeze hull-overlapped at FAF speed 5 (open defect of the naval separation, see the comment)")]
+    // (U4 -> E5) At the FAF 3810 Valiant speed (5) two destroyers ordered one by one to the point overlapped: not an
+    // idle equilibrium, they never arrived and circled the point (HasGoal for 600 ticks, moving, so never 'stuck').
+    // Fixed in MovementSystem: a ship near a crowded goal that gains nothing on it counts as stuck and arrives.
+    [InlineData(false)]
     [InlineData(true)]
     public void ShipsOrderedToOnePointDoNotOverlap(bool groupOrder)
     {

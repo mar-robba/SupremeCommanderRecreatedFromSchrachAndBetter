@@ -16,7 +16,8 @@ Files and top-level types of this area: [index/tools.txt](index/tools.txt) (gene
 
 ## Dispatch (`Program.cs`)
 The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `duelmatrix`, `mapexport`, `mp`,
-`ai` / `aipassive`, `coverage`, `fuzz`, `scenario`, `scale`); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
+`ai` / `aipassive`, `coverage`, `fuzz`, `scenario`, `scale`, (E5) `movebench`: crowd scenarios with targets,
+architecture/pathing.md "Tests"); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
 `PAR_SPIN` (worker spin time), `PAR_TASKS=1` (the `Parallel.For` path instead of the pool).
 
 ## Benchmark (`Program.cs`, `StageStats.cs`, `ParBench.cs`)

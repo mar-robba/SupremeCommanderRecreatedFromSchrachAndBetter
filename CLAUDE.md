@@ -21,6 +21,8 @@ numbers, plans) goes in `docs/`, organized as that index says, never only in pri
 - Scale probe (E1, architecture/tools.md): `dotnet run -c Release --project tools/Rts.Bench -- scale <mapSize> [players=8] [unitsPerArmy=600] [ticks=300]` (bytes per structure, setup stages, ticks, snapshot bytes, save / load of one game at that size; 4096 needs ~5.5 GB: run it alone)
 - Unit duels (balance, AI_TUNING "Unit balance"): `dotnet run -c Release --project tools/Rts.Bench -- duel <unitA> <unitB> [mass=2000] [seed] [mapSize]`
   (unit = blueprint id or `faction:role`, e.g. `uef:tank_t1`); grids: `... -- duelmatrix <factionA> [factionB] [masses=600,2000,6000] [seeds=3]`
+- Crowd movement (E5, architecture/pathing.md "Tests"): `dotnet run -c Release --project tools/Rts.Bench -- movebench <scenario|all> [--seed N] [--diag]`
+  (gap 6 / 12 x 50 / 200 tanks, crossing groups, a blob, a base exit, a strait, two gaps, each vs a free-flow twin: t90, ratio, overlap-s, stuck > 3 s, repaths; < 3 s; exit 1 = a target missed: today gap6_200 overlap / stuck and twogap_200 alt, open; `--diag` = where the overlap and the stuck units are)
 - Unit numbers vs FAF 3810 (docs/balance/README.md): `python3 -I tools/balance/fidelity.py [--unit X] [--role R|CLASS] [--field F] [--csv]`
   (drift per unit / field, medians; `BalanceSheetTests` = cost bands, dominated units, the "Exceptions" list)
 - AI vs AI match (headless): `dotnet run -c Release --project tools/Rts.Bench -- ai [maxMinutes] [mapSize] [seed] [normal,hard] [threads] [players] [preset] [factions] [options]`
