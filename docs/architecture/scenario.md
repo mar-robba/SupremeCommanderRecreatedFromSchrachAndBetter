@@ -92,7 +92,7 @@ a Kennel's drones repair a tank); these two are replay corpus entries ([testing.
 (M5: tanks with the Engineers target preset pass over nearer assault bots, six artillery do not all fire at one
 engineer (overkill avoidance), the commander's auto-Overcharge fires by itself). Victory modes: one
 file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
-fires 59 of the 69 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
+fires 58 of the 68 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
 FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, NovaxShot, CongestionDetour,
 CongestionReplan
 (`scenario all` prints the current list). A new file: `scenario NAME --notes` for start positions and

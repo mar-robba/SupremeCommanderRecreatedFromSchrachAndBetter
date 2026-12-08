@@ -67,4 +67,3 @@ command:SetTargetPresetCommand  # (M5) a player (UI) command; the AI sets no pre
 command:SetAutoOverchargeCommand  # (M5) a player (UI) command; the AI issued none in the matrix (scenario smart_targeting)
 event:TargetPresetChosen  # (M5) only a preset unit fires it; the AI sets no presets (scenario smart_targeting)
 event:AutoOvercharge  # (M5) auto-Overcharge is a player toggle; the AI issued none (scenario smart_targeting)
-event:OverkillAvoided  # (M5) needs several AvoidOverkill weapons ready on one weak target; scenario smart_targeting (artillery line)
