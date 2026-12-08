@@ -123,7 +123,8 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
 every unit reads its neighbours' positions (and last tick's velocity / moving snapshot) from the same moment.
 - **Surface units** (land, hover, amphibious, naval) follow the `PathService` waypoints with speed-dependent corner
   lookahead, brake along the remaining path length, turn-rate limited; they collide with impassable cells (axis
-  sliding); stuck / blocked detection requests a repath and gives up near a crowded destination.
+  sliding); stuck / blocked detection requests a repath and gives up near a crowded destination (E5: a ship near
+  it that gains nothing on its goal counts as stuck: its turning circle would make it orbit the point forever).
 - **Facing requests** (a unit without a move goal, in this order, the last one wins): the FormationMove arrival
   facing (`QueueEditSystem.SteerFacing`), then a hull-aimed weapon's target (`Combat/WeaponArcs.SteerHull`, M4: the
   unit turns in place so the weapon's arc centre points at the target; it reads only its own weapon slots and the
