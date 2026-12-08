@@ -51,7 +51,6 @@ event:VeterancyLevelUp
 event:VictoryAnnihilation
 event:VictoryAssassination
 event:VictorySupremacy
-event:WalkingShipOnLand
 event:WreckDestroyed
 order:Attack
 order:Attack:finished

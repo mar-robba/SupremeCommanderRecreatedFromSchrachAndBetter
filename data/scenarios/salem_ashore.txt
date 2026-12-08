@@ -1,0 +1,24 @@
+# Scenario file (docs/architecture/scenario.md "Scenario files"): header, then timed lines and expectations.
+# (E5) A walking ship goes ashore: a Cybran Salem at sea is ordered onto the Cybran start island and walks up the
+# beach at its land speed (WalkingShips.MaxSpeedAt, coverage event WalkingShipOnLand). The AI coverage matrix fired
+# this key only while a fixed-seed archipelago game happened to send a Salem ashore; E5's crowd steering moved those
+# games (no movement rule keeps ships off land: WalkingShipTests.SalemWalksAshoreAtLandSpeed), so the key is
+# exercised here, on purpose.
+name: salem_ashore
+description: a Cybran Salem destroyer walks from the sea onto an island
+map: 256
+seed: 5
+preset: archipelago
+armies: 2
+factions: uef,cybran
+camera: 190,190,70
+shot: 300
+
+at 0: spawn cybran:destroyer_t2 1 army2 at 160,160
+at 3: order army2 sel=destroyer_t2 move 212,212
+
+expect by 600: coverage WalkingShipOnLand
+expect at 600: count army2 destroyer_t2 near=212,212,5 >= 1
+expect alive army2 destroyer_t2
+expect no unit of all outside map
+expect invariants
