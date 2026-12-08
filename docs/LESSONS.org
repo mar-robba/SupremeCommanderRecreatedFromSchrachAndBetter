@@ -963,6 +963,33 @@ e ogni scopo.
   scenario ~salem_ashore~ che la fa scattare (stesso hash su main ed E5). Lezione: una chiave di copertura che dipende
   da una partita a seme fisso va coperta anche da uno scenario diretto; prima di toglierla dai requisiti serve la prova.
 
+** Una tolleranza su tutta l'immagine non vede le unità sparite
+- Errore: (A6) il controllo delle miniature del foglio delle scene confrontava solo numeri su tutta l'immagine
+  (differenza media, percentuale di pixel cambiati); con lo shader delle unità rotto le unità spariscono, ma sono solo il
+  2-6 % di un fotogramma, quindi passavano anche con le tolleranze vecchie (18 / 25 %), e l'allentamento previsto dalla
+  nota (40 / 45 %) le avrebbe nascoste del tutto.
+- Soluzione: una seconda misura a blocchi di 15 px: una vista fallisce con 4 o più blocchi che cambiano in media più di
+  12; due esecuzioni dello stesso codice ne muovono al più 2, lo shader rotto ne muove 5-28 e fa fallire 6 viste su 30
+  (~e54179e~). Lezione: un controllo visivo va provato con il guasto che deve trovare (qui uno shader rotto) prima di
+  fissarne le soglie, non solo con il rumore di due esecuzioni uguali.
+
+** Le immagini del foglio delle scene dipendono dal carico della macchina
+- Errore: (A6) animazioni e particelle seguono i fotogrammi dell'orologio reale, quindi con la macchina carica (carico
+  ~30) una vista cambia fino a 19 blocchi tra due esecuzioni dello stesso codice; fuoco, fumo e onde cambiano circa il
+  30 % di una vista anche a macchina scarica.
+- Soluzione: parziale: le viste con fuoco e acqua sono ~loose~ (giudicate solo su tutta l'immagine, 45 / 50 %), la riga
+  notturna ~shot thumbs~ gira da sola e dice "machine busy" se fallisce sotto carico. Aperto: un orologio dei fotogrammi
+  fisso in ~ShotCapture~ (file di V13). Lezione: una cattura di immagini da confrontare deve avere un tempo
+  deterministico, come la simulazione; un tempo reale rende il confronto una misura del carico.
+
+** Lo sterzo di E5 ha tolto lo schiacciamento agli sperimentali che camminano
+- Errore: (E5, trovato da A6) uno sperimentale che cammina ora aggira le unità nemiche come ogni altra unità, quindi non
+  schiaccia più una colonna di carri sulla sua strada: nel corpus ~experimental_clash~ è passato da 1 carro schiacciato
+  a 0. Nessun test lo diceva: lo ha visto il corpus di replay al merge di E5.
+- Soluzione: aperto (per E5 o M5): lo scenario ora mette i carri sotto i piedi del Monkeylord, così lo schiacciamento
+  resta coperto. Lezione: una regola generale di movimento deve elencare le unità a cui non si applica (qui chi
+  schiaccia); il corpus di replay serve proprio a vedere questi effetti laterali.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
