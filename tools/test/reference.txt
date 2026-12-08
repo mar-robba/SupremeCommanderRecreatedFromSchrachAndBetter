@@ -2,6 +2,6 @@
 # here once, with the reason in its commit (ROADMAP2 section 8, rule 2).
 # `Rts.Bench ai 30 256 42 hard,normal`
 ai_winner = WINNER: AI 1 (Normal) after 21:10
-ai_hash = 4797DD69C615C6DB
+ai_hash = 738DCC1321784754
 # `Rts.Bench 2000 300`
-bench_hash = 738DCC1321784754
+bench_hash = 4797DD69C615C6DB
