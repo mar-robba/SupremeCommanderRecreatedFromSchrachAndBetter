@@ -74,7 +74,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   before the spawn job placed the units is "never existed", not a pass (A7).
 
 ## Library (`data/scenarios/`)
-31 files, all green headless and as `ScenarioTests` cases (`scenario all` about 8 s on 16 threads): tank_skirmish,
+31 files, all green headless and as `ScenarioTests` cases (`scenario all` about 13 s on 16 threads): tank_skirmish,
 player_orders (formation, fire state, pings, queued moves, self-destruct), give_to_ally (give units / resources), island_drop (transport drop on an
 island), acu_snipe (bombers kill the ACU: assassination victory), overcharge_wave, teleport_assassination,
 nuke_vs_antinuke, carrier_dock (launch and dock), missile_sub, wall_siege (artillery vs walls), emp_stun,
@@ -90,8 +90,9 @@ standoff ring, interceptor passes, an air group), experimental_clash (A6: a Monk
 column and burns a Fatboy with its beam), fa_units (A6: Broadswords vs Wailers, Hoplites and a Brick vs Mech Marines,
 a Kennel's drones repair a tank); these two are replay corpus entries ([testing.md](testing.md) "Replay corpus"). Victory modes: one
 file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
-fires 52 of the 60 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
-FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, NovaxShot
+fires 54 of the 64 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
+FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, NovaxShot, CongestionDetour,
+CongestionReplan
 (`scenario all` prints the current list). A new file: `scenario NAME --notes` for start positions and
 prop spots, `faction:role` names, a `camera` / `shot` for its client scene.
 
