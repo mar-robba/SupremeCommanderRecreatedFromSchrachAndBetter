@@ -69,9 +69,16 @@ internal sealed class PathSolver
     private int _heapCount;
 
     private readonly List<int> _cells = new(512);
+
+    /// <summary>(E5) Detour search scratch (region A*, <see cref="Detour"/>): g, parent, stamp per region; the route.</summary>
+    private const int MaxDetourRegions = 4096;
+    private int[] _rG = [], _rParent = [], _rStamp = [];
+    private int _rStampN;
+    private readonly List<int> _route = new(64);
     private readonly List<Vector2> _cand = new(64);
 
-    public void Solve(PathService svc, NavGraph graph, Vector2 start, Vector2 goal, PathResult res)
+    /// <param name="cong">(E5) The tick's congestion table (null = none: AI route probes).</param>
+    public void Solve(PathService svc, NavGraph graph, Vector2 start, Vector2 goal, PathResult res, Congestion? cong = null)
     {
         res.Reset();
         var grid = graph.Grid;
@@ -112,8 +119,13 @@ internal sealed class PathSolver
 
         int gr = graph.RegionOfCell(tc);
         var field = svc.GetField(graph, gr);
+        // (E5) A field route that enters a packed sector is searched again with the jam's penalty (the shared field
+        // stays pure); a different route then builds the corridor and packed sectors join it only where it crosses them.
+        bool detour = cong != null && cong.Active && cong.SX == graph.SX && cong.SY == graph.SY
+                      && EntersPacked(graph, field, cong, sr, gr) && Detour(graph, field, cong, sr, gr);
+        var skip = detour ? cong : null;
 
-        // Corridor: route regions (from the shared goal field) dilated by one sector.
+        // Corridor: route regions (from the shared goal field, or the detour) dilated by one sector.
         if (_sectorStamp.Length < graph.SectorCount)
         {
             _sectorStamp = new int[graph.SectorCount];
@@ -125,10 +137,10 @@ internal sealed class PathSolver
         int r = sr, steps = 0, windowEnd = -1, prev = -1;
         while (true)
         {
-            if (!AddSectorDilated(graph, graph.RegSector[r])) { windowEnd = prev; break; }
+            if (!AddSectorDilated(graph, graph.RegSector[r], skip)) { windowEnd = prev; break; }
             if (r == gr) break;
             if (++steps >= MaxRouteRegions) { windowEnd = r; break; }
-            int next = field.Next[r];
+            int next = detour ? (steps < _route.Count ? _route[steps] : -1) : field.Next[r];
             if (next < 0) break; // cannot happen (same component); A* will still search the corridor
             prev = r;
             r = next;
@@ -203,7 +215,9 @@ internal sealed class PathSolver
         return false;
     }
 
-    private bool AddSectorDilated(NavGraph g, int sector)
+    /// <param name="skipPacked">(E5) Detour corridors: packed neighbour sectors stay out (the route's own sectors are
+    /// always in).</param>
+    private bool AddSectorDilated(NavGraph g, int sector, Congestion? skipPacked = null)
     {
         if (_slotCount + 9 > MaxSlots) return false;
         int sx = sector % g.SX, sz = sector / g.SX;
@@ -214,10 +228,72 @@ internal sealed class PathSolver
             if ((uint)nx >= (uint)g.SX || (uint)nz >= (uint)g.SY) continue;
             int s = nz * g.SX + nx;
             if (_sectorStamp[s] == _corridorStamp) continue;
+            if (skipPacked != null && s != sector && skipPacked.IsPacked(s)) continue;
             _sectorStamp[s] = _corridorStamp;
             _sectorSlot[s] = _slotCount;
             _slotSector[_slotCount++] = s;
         }
+        return true;
+    }
+
+    /// <summary>(E5) Does the field route's window enter a packed sector other than the start's and the goal's?</summary>
+    private static bool EntersPacked(NavGraph g, GoalField field, Congestion cong, int sr, int gr)
+    {
+        int ss = g.RegSector[sr], gs = g.RegSector[gr];
+        int r = sr;
+        for (int steps = 0; steps < MaxRouteRegions && r != gr && r >= 0; steps++)
+        {
+            int s = g.RegSector[r];
+            if (s != ss && s != gs && cong.IsPacked(s)) return true;
+            r = field.Next[r];
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// (E5) Region A* from <paramref name="sr"/> to <paramref name="gr"/> with edge cost + <see cref="Congestion.Penalty"/>
+    /// of the entered sector (start and goal sectors free), guided by the field's exact unpenalised distance (admissible,
+    /// so it expands little beyond the detour). Fills <see cref="_route"/>; false when the route is the field's own (or the
+    /// search hit its cap): the caller then walks the field. Deterministic: integer costs, keys tie-broken by region.
+    /// </summary>
+    private bool Detour(NavGraph g, GoalField field, Congestion cong, int sr, int gr)
+    {
+        int n = g.RegionCount;
+        if (_rStamp.Length < n) { _rG = new int[n]; _rParent = new int[n]; _rStamp = new int[n]; _rStampN = 0; }
+        int stamp = ++_rStampN;
+        int ss = g.RegSector[sr], gs = g.RegSector[gr];
+        _heapCount = 0;
+        _rG[sr] = 0; _rParent[sr] = -1; _rStamp[sr] = stamp;
+        Push(((ulong)(uint)field.Dist[sr] << 24) | (uint)sr);
+        int expanded = 0;
+        bool found = false;
+        while (_heapCount > 0)
+        {
+            ulong key = Pop();
+            int r = (int)(key & 0xFFFFFF);
+            int gcur = _rG[r];
+            if ((long)(key >> 24) != (long)gcur + field.Dist[r]) continue; // stale entry
+            if (r == gr) { found = true; break; }
+            if (++expanded > MaxDetourRegions) return false;
+            for (int e = g.EdgeStart[r]; e < g.EdgeStart[r + 1]; e++)
+            {
+                int t = g.EdgeTo[e];
+                if (field.Dist[t] == int.MaxValue) continue;
+                int ts = g.RegSector[t];
+                int nd = gcur + g.EdgeCost[e] + (ts == ss || ts == gs ? 0 : cong.Penalty(ts));
+                if (_rStamp[t] == stamp && nd >= _rG[t]) continue;
+                _rStamp[t] = stamp; _rG[t] = nd; _rParent[t] = r;
+                Push(((ulong)(uint)(nd + field.Dist[t]) << 24) | (uint)t);
+            }
+        }
+        if (!found) return false;
+        _route.Clear();
+        for (int r = gr; r >= 0; r = _rParent[r]) _route.Add(r);
+        _route.Reverse();
+        bool same = true;
+        for (int k = 0; k + 1 < _route.Count && same; k++) same = field.Next[_route[k]] == _route[k + 1];
+        if (same) return false;
+        Interlocked.Increment(ref cong.Reroutes);
         return true;
     }
 

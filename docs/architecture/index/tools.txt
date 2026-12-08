@@ -10,6 +10,7 @@ tools/Rts.Bench/Duel.cs: Duel -- Headless unit duels for balance work (docs/AI_T
 tools/Rts.Bench/Fuzz.cs: Fuzz -- (A3) Fuzz tools of the bench (docs/architecture/tools.md "Fuzz"):
 tools/Rts.Bench/KillTracker.cs: KillTracker -- Diagnostics for AI matches:
 tools/Rts.Bench/MapExport.cs: MapExport -- (8b-2) mapexport:
+tools/Rts.Bench/MoveBench.cs: MoveBenchCmd -- (E5) `Rts.Bench -- movebench <scenario|all> [--seed N]`:
 tools/Rts.Bench/MpSelfTest.Rejoin.cs: MpSelfTest -- (12a-1) "rejoin=TICK":
 tools/Rts.Bench/MpSelfTest.Save.cs: MpSelfTest -- (10a-3) The "save=TICK" step of the multiplayer self-test:
 tools/Rts.Bench/MpSelfTest.cs: MpSelfTest -- Multiplayer self-test:

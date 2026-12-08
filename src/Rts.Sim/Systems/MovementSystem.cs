@@ -103,6 +103,7 @@ public static partial class MovementSystem
             s.Kind = bp.IsStructure || !u.IsComplete(i) || bp.Movement.Layer is MotionLayer.None or MotionLayer.Orbital ? Naval.NavalMotion.KindNone // satellites: no separation
                 : Naval.NavalMotion.KindOf(u, i, bp);
             s.Moving = mv.HasGoal ? (byte)1 : (byte)0;
+            s.Dir = mv.HasGoal && s.Kind == Naval.NavalMotion.KindSurface ? DMath.Dir(u.Heading[i]) : default; // (E5) steering
             if (s.Kind >= Naval.NavalMotion.KindShip) navHeading[i] = u.Heading[i];
         }
         ComputeGroupPace(w);
@@ -179,6 +180,7 @@ public static partial class MovementSystem
         var pos = u.Pos[i];
         float heading = u.Heading[i];
         float desiredSpeed = 0;
+        float freeSpeed = 0; // (E5) desiredSpeed without the group's arrival sync (still at most its slowest member's speed)
         float desiredHeading = heading;
         bool wantsMove = false;
         float remaining = 0;
@@ -210,8 +212,10 @@ public static partial class MovementSystem
                     float maxSpeed = Naval.WalkingShips.MaxSpeedAt(w, mb, pos); // slower on dry ground (LandSpeedFactor)
                     if (maxSpeed != mb.MaxSpeed) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.WalkingShipOnLand); // walking ships only
                     float cap = maxSpeed;
+                    float paceMax = maxSpeed; // (E5) a queue's head may lift the sync cap up to the group's slowest speed
                     if (mv.GroupId != 0 && paths.Groups.TryGetValue(mv.GroupId, out var gp) && gp.Time > 0.05f)
                     {
+                        paceMax = MathF.Min(gp.MinSpeed, maxSpeed);
                         float sync = MathF.Max(0, remaining - mv.ArriveRadius) / gp.Time;
                         cap = MathF.Min(MathF.Max(sync, 0.5f * gp.MinSpeed), maxSpeed);
                     }
@@ -220,6 +224,7 @@ public static partial class MovementSystem
                         ? float.MaxValue
                         : DMath.Sqrt(2f * mb.Acceleration * MathF.Max(0, remaining - mv.ArriveRadius * 0.5f)) + 0.2f;
                     desiredSpeed = MathF.Min(cap, brake);
+                    freeSpeed = MathF.Min(paceMax, brake);
                     wantsMove = true;
                 }
             }
@@ -245,6 +250,12 @@ public static partial class MovementSystem
         if (!mv.HasGoal) Combat.WeaponArcs.SteerHull(w, i, bp, heading, ref desiredHeading); // (M4) hull-aimed weapon: face the target
         if (mv.LeaveTime > 0) FactoryExitMotion.Steer(w, i, bp, ref mv, pos, onBlocked, dt, ref desiredHeading, ref desiredSpeed, ref wantsMove);
 
+        // Separation push (and, E5, the anticipatory steering and wait cap of a mover: MovementSystem.Steering.cs).
+        bool waiting = false;
+        var push = paths.Sep[i].Kind >= Naval.NavalMotion.KindShip
+            ? Naval.NavalMotion.Separation(w, i, bp, pos, mv.HasGoal)
+            : Separation(w, i, bp, pos, mv.HasGoal, ref desiredHeading, ref desiredSpeed, freeSpeed, out waiting);
+
         // Turn; vehicles must roughly face the direction before driving at full speed.
         float maxTurn = mb.TurnRate * DMath.Deg2Rad * dt;
         heading = DMath.RotateTowards(heading, desiredHeading, maxTurn);
@@ -258,9 +269,6 @@ public static partial class MovementSystem
         mv.Speed = speed;
 
         var vel = DMath.Dir(heading) * speed;
-        var push = paths.Sep[i].Kind >= Naval.NavalMotion.KindShip
-            ? Naval.NavalMotion.Separation(w, i, bp, pos, mv.HasGoal)
-            : Separation(w, i, bp, pos, mv.HasGoal);
         vel += push * MathF.Max(1f, mb.MaxSpeed * 0.5f);
         var newPos = pos + vel * dt;
 
@@ -289,12 +297,21 @@ public static partial class MovementSystem
                 mv.BlockedTime = 0;
             }
             float moved = DMath.Distance(newPos, pos);
-            if (moved < 0.15f * Naval.WalkingShips.MaxSpeedAt(w, mb, pos) * dt) mv.StuckTime += dt;
+            // (E5) waiting behind a friend that goes my way is not being stuck (it still counts, slowly: a jam whose head
+            // never moves ends in a repath).
+            float minStep = 0.15f * Naval.WalkingShips.MaxSpeedAt(w, mb, pos) * dt;
+            bool naval = Naval.NavalMotion.IsNaval(bp);
+            float crowdR = naval ? Naval.NavalMotion.CrowdRadius(bp) : bp.Radius;
+            // (E5) A ship near a crowded goal that gains nothing on it is circling it (its turning circle keeps it off the
+            // point another hull holds): that counts as stuck too, so it arrives instead of orbiting into the others' hulls
+            // forever (NavalPolishTests.ShipsOrderedToOnePointDoNotOverlap, one order per ship).
+            bool circling = naval && remaining < mv.ArriveRadius + 4f + 2f * crowdR
+                && DMath.Distance(newPos, mv.Goal) > DMath.Distance(pos, mv.Goal) - minStep;
+            if (moved < minStep || circling) mv.StuckTime += waiting ? SteerTune.StuckWait * dt : dt;
             else mv.StuckTime = MathF.Max(0, mv.StuckTime - 0.5f * dt);
             if (mv.StuckTime > 3f)
             {
                 mv.StuckTime = 0;
-                float crowdR = Naval.NavalMotion.IsNaval(bp) ? Naval.NavalMotion.CrowdRadius(bp) : bp.Radius;
                 if (remaining < mv.ArriveRadius + 4f + 2f * crowdR) Arrive(ref mv); // crowded destination: good enough
                 else if (mv.StuckRepaths < 8) { mv.RepathRequested = true; mv.StuckRepaths++; }
             }
@@ -320,99 +337,4 @@ public static partial class MovementSystem
 
     /// <summary>True if a unit of this layer may stand at p (terrain + structures). Thread-safe.</summary>
     public static bool CanStand(SimWorld w, MotionLayer layer, Vector2 p) => w.Paths.CanStand(layer, p);
-
-    private struct SeparationVisitor : IUnitVisitor
-    {
-        public PathService.SepInfo[] Sep;
-        public int Self;
-        public int Team;
-        public byte Kind;
-        public Vector2 Pos;
-        public float Radius;
-        public float MaxReach2;
-        public bool SelfMoving;
-        public Vector2 Push;
-
-        public bool Visit(int j)
-        {
-            ref var o = ref Sep[j];
-            var d = Pos - o.Pos;
-            float d2 = DMath.LengthSquared(d);
-            if (d2 >= MaxReach2 || j == Self) return true; // cheap rejects first
-            // Land-kind units also collide with ships (circle model); ships/subs use NavalMotion.Separation.
-            if (o.Kind != Kind && !(Kind == Naval.NavalMotion.KindSurface && o.Kind == Naval.NavalMotion.KindShip)) return true;
-            bool air = Kind == 2;
-            bool jMoving = o.Moving != 0;
-            bool friendly = o.Team == Team;
-            float reach = Radius + o.Radius;
-            if (air) reach += 1f;
-            else if (!SelfMoving && jMoving && friendly) reach += 0.8f; // make way early for moving friends
-            if (d2 >= reach * reach) return true;
-            Vector2 n;
-            float dist;
-            if (d2 < 1e-8f)
-            {
-                // Exactly overlapping: deterministic direction from the unit index.
-                n = DMath.Dir(Self * 2.399963f);
-                dist = 0;
-            }
-            else
-            {
-                dist = MathF.Sqrt(d2);
-                n = d / dist;
-            }
-            float overlap = (reach - dist) / reach;
-            if (air) Push += n * (overlap * 0.5f);
-            else AddSurfacePush(ref Push, n, d, overlap, friendly, SelfMoving, jMoving, o.Vel);
-            return true;
-        }
-    }
-
-    /// <summary>
-    /// Surface separation weighting (priorities): movers push through idle friends (0.25), friends both moving 0.6,
-    /// idle units yield strongly (1.6) and sideways out of a moving friend's way; enemies push 1:1.
-    /// <paramref name="d"/> = self − neighbour center offset (side choice).
-    /// </summary>
-    internal static void AddSurfacePush(ref Vector2 push, Vector2 n, Vector2 d, float overlap, bool friendly,
-        bool selfMoving, bool jMoving, Vector2 jVel)
-    {
-        float weight = 1f;
-        if (friendly)
-        {
-            if (selfMoving && !jMoving) weight = 0.25f; // push through idle friends; they step aside
-            else if (selfMoving && jMoving) weight = 0.6f;
-            else if (!selfMoving && jMoving)
-            {
-                weight = 1.6f;
-                float vl = DMath.Length(jVel);
-                if (vl > 0.1f)
-                {
-                    var side = new Vector2(-jVel.Y, jVel.X) / vl;
-                    if (DMath.Dot(side, d) < 0) side = -side;
-                    push += side * (overlap * 1.2f);
-                }
-            }
-        }
-        push += n * (overlap * weight);
-    }
-
-    private static Vector2 Separation(SimWorld w, int i, UnitBlueprint bp, Vector2 pos, bool selfMoving)
-    {
-        var paths = w.Paths;
-        ref var self = ref paths.Sep[i];
-        float maxReach = bp.Radius + paths.MaxMobileRadius + 1f;
-        var v = new SeparationVisitor
-        {
-            Sep = paths.Sep,
-            Self = i,
-            Team = self.Team,
-            Kind = self.Kind,
-            Pos = pos,
-            Radius = bp.Radius,
-            MaxReach2 = maxReach * maxReach,
-            SelfMoving = selfMoving,
-        };
-        w.Grid.ForEachInRadius(pos, maxReach, ref v);
-        return DMath.ClampLength(v.Push, 1.5f);
-    }
 }

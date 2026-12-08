@@ -1,0 +1,87 @@
+# Scenario file (docs/architecture/scenario.md "Scenario files"): header, then timed lines and expectations.
+# (E5) Crowd movement: two tank platoons of one army meet head-on in a 6-cell gap of a wall line (x = 130,
+# z 92..163, gaps z 125..130 and 101..106). Anticipatory steering lets the streams pass each other; the jam
+# at the mouth clears on its own; every tank reaches its side (none stuck for good).
+# The line stands at x = 130: at x = 128 (and 129) the cells z 138-139 are taken (map seed 7), so two pieces
+# spiralled off the line (at x = 130 every piece stands on its cell: checked with one near=x,z,0.3 count per piece).
+name: choke_crowd
+description: 50 + 50 UEF T1 tanks cross a 6-cell gap head-on, a second gap 24 cells aside
+map: 256
+seed: 7
+armies: 1
+factions: uef
+camera: 128,128,70
+shot: 250
+
+at 0: spawn uef:wall_t1 1 army1 at 130.5,92.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,93.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,94.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,95.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,96.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,97.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,98.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,99.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,100.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,107.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,108.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,109.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,110.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,111.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,112.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,113.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,114.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,115.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,116.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,117.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,118.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,119.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,120.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,121.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,122.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,123.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,124.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,131.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,132.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,133.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,134.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,135.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,136.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,137.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,138.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,139.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,140.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,141.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,142.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,143.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,144.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,145.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,146.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,147.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,148.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,149.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,150.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,151.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,152.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,153.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,154.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,155.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,156.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,157.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,158.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,159.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,160.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,161.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,162.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,163.5
+at 0: spawn uef:tank_t1 50 army1 at 100,128
+at 0: spawn uef:tank_t1 50 army1 at 156,128
+at 20: order army1 sel=tank_t1 near=100,128,16 move 162,128
+at 20: order army1 sel=tank_t1 near=156,128,16 move 94,128
+
+expect at 10: count army1 wall_t1 == 60
+expect at 10: count army1 tank_t1 == 100
+expect at 900: count army1 tank_t1 near=162,128,18 >= 45
+expect at 900: count army1 tank_t1 near=94,128,18 >= 45
+expect coverage order:Move >= 2
+expect no unit of all outside map
+expect invariants

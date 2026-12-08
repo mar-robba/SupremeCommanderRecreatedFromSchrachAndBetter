@@ -15,6 +15,11 @@ at 0: spawn cybran:wall_t1 8 army2 at 150,128
 at 0: spawn cybran:pd_t1 1 army2 at 158,128
 at 0: spawn uef:artillery_t1 8 army1 at 115,124
 at 0: spawn uef:tank_t1 12 army1 at 115,134
+# (E5) A radar spots the PD for the Lobos (vision 18 < range 30). Without it the siege hung on which Strikers happened to
+# stand in the walls' shade: when the last one died the Lobos lost sight and, by the SupCom fog rule of an attack order
+# (go to the last known position), walked into the Auto Gun and died; E5's steering moved the Strikers' fixed-seed
+# places so all 12 died and the PD lived. With the radar the result holds on main and E5 alike (PD dead, 5 Lobos left).
+at 0: spawn uef:radar_t1 1 army1 at 100,128
 at 3: order army1 sel=artillery_t1 attack army2/pd_t1
 at 3: order army1 sel=tank_t1 attack army2/pd_t1
 
