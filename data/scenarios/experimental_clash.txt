@@ -1,8 +1,9 @@
 # Scenario file (docs/architecture/scenario.md "Scenario files"): header, then timed lines and expectations.
-# (A6) The experimentals entry of the replay corpus: a Cybran Monkeylord walks through a UEF tank column (crush) with
-# its heart laser (beam) into a Fatboy.
+# (A6) The experimentals entry of the replay corpus: a Cybran Monkeylord crushes UEF tanks under its feet and burns a
+# Fatboy with its heart laser (beam). The tanks spawn inside its crush radius as it starts walking: since E5 a walking
+# unit steers around enemies ahead (time-to-collision avoidance), so a tank column in its path is no longer crushed.
 name: experimental_clash
-description: a Monkeylord walks through a UEF tank column (crush, beam) into a Fatboy
+description: a Monkeylord crushes UEF tanks under its feet and burns a Fatboy with its beam
 map: 256
 seed: 11
 armies: 2
@@ -12,10 +13,10 @@ shot: 250
 
 at 0: spawn uef:exp_land 1 army1 at 70,128
 at 0: spawn cybran:exp_land 1 army2 at 175,128
+at 1: spawn uef:tank_t1 6 army1 at 172,128
 at 2: firestate army1 sel=exp_land hold-fire
+at 2: firestate army1 sel=tank_t1 hold-fire
 at 2: order army2 sel=exp_land move 100,128
-at 30: spawn uef:tank_t1 6 army1 at 163,128
-at 31: firestate army1 sel=tank_t1 hold-fire
 at 300: firestate army1 sel=exp_land fire-at-will
 at 300: order army2 sel=exp_land attack army1/exp_land
 

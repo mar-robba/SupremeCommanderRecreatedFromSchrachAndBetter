@@ -74,7 +74,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   before the spawn job placed the units is "never existed", not a pass (A7).
 
 ## Library (`data/scenarios/`)
-29 files, all green headless and as `ScenarioTests` cases (`scenario all` about 8 s on 16 threads): tank_skirmish,
+31 files, all green headless and as `ScenarioTests` cases (`scenario all` about 8 s on 16 threads): tank_skirmish,
 player_orders (formation, fire state, pings, queued moves, self-destruct), give_to_ally (give units / resources), island_drop (transport drop on an
 island), acu_snipe (bombers kill the ACU: assassination victory), overcharge_wave, teleport_assassination,
 nuke_vs_antinuke, carrier_dock (launch and dock), missile_sub, wall_siege (artillery vs walls), emp_stun,
@@ -86,11 +86,13 @@ DamageFriendly = false artillery splash spares own engineers), eco_priority (M2:
 energy stall while Normal factories slow and Low ones stop; the fabricator policy pauses and resumes a fabricator), full_share / restrictions / no_rush (M8 lobby rules: a dead commander's units go to the ally; no air built by any path; a tank held in its no-rush zone). armor_overcharge (U1: Overcharge vs a structure's armour),
 radar_jammer (M7), choke_crowd (E5: 50 + 50 tanks of one army cross a 6-cell gap of a wall line head-on, every
 tank reaches its side), salem_ashore (E5: a Cybran Salem walks from the sea onto an island, WalkingShipOnLand), bomber_run (E8: a bomber's separate runs on a power generator, a gunship circling one at its
-standoff ring, interceptor passes, an air group). Victory modes: one
+standoff ring, interceptor passes, an air group), experimental_clash (A6: a Monkeylord crushes a UEF tank
+column and burns a Fatboy with its beam), fa_units (A6: Broadswords vs Wailers, Hoplites and a Brick vs Mech Marines,
+a Kennel's drones repair a tank); these two are replay corpus entries ([testing.md](testing.md) "Replay corpus"). Victory modes: one
 file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
-fires 49 of the 60 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
-FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, Crush, FiredBeam, NovaxShot,
-StationDroneWork (`scenario all` prints the current list). A new file: `scenario NAME --notes` for start positions and
+fires 52 of the 60 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
+FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, NovaxShot
+(`scenario all` prints the current list). A new file: `scenario NAME --notes` for start positions and
 prop spots, `faction:role` names, a `camera` / `shot` for its client scene.
 
 ## Runner (`ScenarioRunner.cs`, `ScenarioRunner.Steps.cs`)
