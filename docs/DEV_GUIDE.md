@@ -74,7 +74,10 @@ coverage json) is removed unless `--keep` or a line failed.
 - **`coverage quick --require` cannot pass by design** (quick = the reference match only; many required keys need the
   full matrix), so `merge` runs `coverage standard --require` (~70 s).
 - **Reference values** (`tools/test/reference.txt`): the reference match winner and hash and the bench hash. A module
-  that changes them on purpose re-baselines that file once, with the reason in its commit (ROADMAP2 section 8).
+  that changes them on purpose re-baselines that file once, with the reason in its commit (ROADMAP2 section 8), and in
+  the same commit runs `python3 -I tools/test/rebless.py` (A6: the golden replay corpus re-recorded, a table of the
+  entries and facts that moved) and names the moved entries in its report; `ReplayCorpusTests` (every sim tier) is red
+  until it does. A look change does the same for the shot-list thumbnails (`--shotlist --bless`, nightly `shot thumbs`).
 - **Don't edit docs while a run is going** (A4): the suites read the live docs tree, so a doc that names a file
   not written yet turns `ArchitectureDocsTests` red in the middle of a run; this holds for an agent in its worktree and
   for the orchestrator on main while the merge gate runs (LESSONS "La prova legge l'albero vivo").

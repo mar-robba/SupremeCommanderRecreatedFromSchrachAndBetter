@@ -89,7 +89,28 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `GameApp` ends on `ShotCapture.Finished`): the sim runs at 8x to the tick and freezes there exactly
   (`SimRunner.BeforeTick`), per view the camera looks at the point (or the scene's own target) from its distance,
   20 frames settle, 30 are measured (`FrameProfiler.GpuWindowMs`), the PNG `NAME_zoom.png` is saved; no HUD, no
-  input, the strategic / experimental banners skipped. 30 shots take about 2 minutes.
+  input, the strategic / experimental banners skipped. 30 shots take 80-120 s.
+- (A6) Thumbnail check of the shot list: `--shotlist ... --compare [DIR]` / `--bless [DIR]` (default
+  `tests/Rts.Client.Tests/Fixtures/shots`). After the shots, `ShotList.Thumbs.cs` (raylib CPU image calls only:
+  `LoadThumb`, `SaveThumb`, `CompareThumbsOfRun`) turns every view's PNG into a 240x135 RGB thumbnail (an 8x8 box
+  filter of 1920x1080, 5 bits per channel) and compares it with the stored `scene_zoom.png`; one `THUMB scene zoom
+  verdict` line per view, then `shotlist compare|bless: N views, F failed, ...`. The pure part `ShotList.Compare.cs`
+  (tested in `ShotListCompareTests`): `Downscale`, `Quantize`, `Luma`, `CompareThumbs` -> `ThumbCompare` /
+  `ThumbVerdict` (Pass, New = no stored thumbnail, Missing = no image, Blank = mean luma < 12 or luma spread < 3,
+  Changed = mean absolute channel difference > 18, > 25 % of the pixels off by more than 48, or more than 3 hot
+  blocks: `HotBlockCount`, 15 px blocks whose mean difference is > 12; a view marked `loose` in the shot list, e.g.
+  `close=30 loose`, is judged by whole-frame numbers only, > 45 or > 50 %), `ThumbTag`, and
+  `EncodePng` (its own PNG writer, per-row filter + zlib smallest: raylib's writer made 1.7x larger files). Compare
+  writes the new thumbnails to `OUT/thumbs/` and exits 1 on a Missing / Blank / Changed view; bless overwrites the
+  stored ones except a blank or missing view. Failing tiles get a red frame and their verdict on `sheet.png`; every
+  label shows `thumb ok D`. All 30 thumbnails take 736 KB in git (budget 1 MB). Why blocks: with the unit shader
+  broken the units vanish, 2-6 % of a frame, under any whole-frame tolerance; the blocks fail 6 of the 30 views (5-28 hot
+  blocks: the four battle close views, cybran_lineup close / mid)
+  while two runs of the same code on a quiet machine show at most 2 hot blocks. Fire, smoke and waves move 30 % of
+  a view between two runs (burning_base, naval close / mid: `loose`), and a loaded machine (load ~30) moves animation
+  and particle phases (up to 19 hot blocks): run it alone. check.py nightly line `shot thumbs` (runs alone, says
+  "machine busy" on a failure under load); an intended look change re-blesses (`--shotlist --bless`) in the same
+  commit.
 
 - Pause menu "Load Game": `AppHost.Go(next, keepOld: true)` keeps the paused `InGameScreen` alive; `SaveListScreen`
   (`returnTo`) owns it: Back returns to it, loading a save disposes it.

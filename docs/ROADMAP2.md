@@ -265,7 +265,7 @@ Besides AGENT_RULES and the track file section of the module:
 1. **Coverage and scenario** (from wave 14): a module that adds or changes a sim mechanic adds its `CoverageEvent`
    ids and one A2 scenario that exercises it; the coverage gate then keeps it alive.
 2. **Reference hash**: one re-baseline per merge, the reason in the commit; from A6 on, the replay corpus says
-   which behaviours changed.
+   which behaviours changed: the re-baseline commit runs `python3 -I tools/test/rebless.py` and the report names the moved entries.
 3. **Performance**: sim modules print the standard bench before and after (budget ±10 % unless the module says
    otherwise); client modules print the GPU stages at 1920×1080 with `--perf-log`; A5 stores both.
 4. **Client**: every new visual feature has a switch in `GraphicsSettings` and a place in the Low / Medium / High /

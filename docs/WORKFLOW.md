@@ -119,7 +119,8 @@ state: ROADMAP "NEXT STEPS".
    `SaveCoverageTests`, `PersistenceTests`, the soak matrix, replays, mp save, the coverage gate, `arch.py check`, the
    reference hashes; 3-4 min, a 20-30 line summary; DEV_GUIDE "Tests") and take a screenshot of the feature. At each
    wave closing it also runs `check.py nightly --record` (~12 min; a command, never a timer on the machine: owner
-   decision 2026-11-16). If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
+   decision 2026-11-16); its `shot thumbs` line (A6) runs the V13 shot list against the stored thumbnails: on a fail,
+   Read its `sheet.png` (failing tiles framed in red) and, for an intended look change, re-bless with `--shotlist --bless`. If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
    branch's worktree. It merges main into the branch there and resolves the conflicts. Then main merges the
    branch with no conflicts.
 7. **After the merge.** Copy the agent's report into [HISTORY.md](HISTORY.md) (its own section) and update ROADMAP

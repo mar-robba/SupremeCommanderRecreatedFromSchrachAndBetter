@@ -3,8 +3,9 @@ using System.Globalization;
 namespace Rts.Client;
 
 /// <summary>(V13) One camera of a shot: a zoom name (close / mid / far) and where it looks from. <see cref="HasFocus"/>
-/// false = the scene's own camera target (<c>GameConfig.SceneCamera</c> or the start camera) at <see cref="Dist"/>.</summary>
-public readonly record struct ShotView(string Zoom, float X, float Z, float Dist, bool HasFocus)
+/// false = the scene's own camera target (<c>GameConfig.SceneCamera</c> or the start camera) at <see cref="Dist"/>.
+/// (A6) <see cref="Loose"/> = a noisy view (fire, smoke, waves): its thumbnail check uses whole-frame numbers only.</summary>
+public readonly record struct ShotView(string Zoom, float X, float Z, float Dist, bool HasFocus, bool Loose = false)
 {
     /// <summary>"x,z,d" or "d".</summary>
     public string Spec => HasFocus
@@ -23,7 +24,8 @@ public readonly record struct ShotResult(string Scene, string Zoom, double GpuMs
 /// (V13) The shot list (pure, no raylib; tested in <c>ShotListTests</c>): the file format of
 /// <c>data/visual/shotlist.txt</c>, the hidden child arguments, the result lines a child prints and the contact sheet
 /// layout. File: one scene per line, <c>name | client args | tick | view | view | view</c>, a view = <c>zoom=x,z,d</c>
-/// or <c>zoom=d</c> (the scene's own camera target); '#' starts a comment. The driver is ShotList.Run.cs, the capture
+/// or <c>zoom=d</c> (the scene's own camera target), optionally followed by <c>loose</c> (A6: a noisy view for the
+/// thumbnail check); '#' starts a comment. The driver is ShotList.Run.cs, the capture
 /// in each child ShotCapture.cs.
 /// </summary>
 public static partial class ShotList
@@ -55,12 +57,15 @@ public static partial class ShotList
     {
         int eq = spec.IndexOf('=');
         if (eq <= 0) throw new FormatException($"shot list line {lineNo}: view '{spec}' needs zoom=x,z,d or zoom=d");
-        var p = spec[(eq + 1)..].Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+        string body = spec[(eq + 1)..].Trim();
+        bool loose = body.EndsWith(" loose", StringComparison.Ordinal);
+        if (loose) body = body[..^6].TrimEnd();
+        var p = body.Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
         string zoom = spec[..eq].Trim();
         return p.Length switch
         {
-            1 => new ShotView(zoom, 0, 0, p[0], false),
-            3 => new ShotView(zoom, p[0], p[1], p[2], true),
+            1 => new ShotView(zoom, 0, 0, p[0], false, loose),
+            3 => new ShotView(zoom, p[0], p[1], p[2], true, loose),
             _ => throw new FormatException($"shot list line {lineNo}: view '{spec}' needs 1 or 3 numbers"),
         };
     }
