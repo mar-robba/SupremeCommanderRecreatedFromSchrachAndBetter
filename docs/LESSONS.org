@@ -929,6 +929,40 @@ e ogni scopo.
   dispositivo). Lezione: un'API nativa senza puntatore di contesto impone uno stato globale: va isolato in un punto solo
   e scritto nella documentazione dell'area, non sparso.
 
+** La separazione morbida comprime la folla invece di metterla in coda
+- Errore: (E5) il costo di congestione si accende quando un settore 16×16 ha 10 o più unità ferme da mezzo secondo; in
+  ~movebench~ non si accende mai: la separazione è una spinta morbida, quindi 200 carri davanti a un varco si
+  schiacciano gli uni sugli altri (sovrapposizione 2335 s·unità contro un obiettivo di 1764) e continuano a muoversi
+  piano invece di fermarsi in coda. La deviazione verso il secondo varco è provata solo da ~CongestionTests~;
+  ~twogap_200~ ne manda 13 invece di 14.
+- Soluzione: aperto. Il segnale va misurato su ciò che la folla fa davvero (velocità media contro quella voluta,
+  densità), non sul "fermo"; oppure la separazione deve diventare rigida vicino a un varco. Lezione: prima di costruire
+  un segnale sopra un comportamento, misurare che il comportamento si presenti davvero nel caso che deve risolvere.
+
+** Un ordine verso un punto in vista diretta non chiede mai un percorso
+- Errore: (E5) un movimento la cui meta è in linea di vista attraverso un varco va dritto senza risolvere un percorso:
+  nessuna richiesta, quindi né il costo di congestione né la deviazione lo raggiungono, e la folla si accalca sul varco
+  più vicino anche quando un secondo varco è libero.
+- Soluzione: aperto (annotato in pathing.md). Lezione: una scorciatoia che salta il pianificatore salta anche tutto
+  ciò che il pianificatore sa; va elencata accanto alle regole che aggira.
+
+** Le navi giravano per sempre attorno a una meta affollata
+- Errore: (U4, trovato da E5) due cacciatorpediniere ordinati sullo stesso punto non arrivavano mai: con il raggio di
+  virata giravano attorno alla meta, sempre in movimento, quindi il contatore "bloccato" non partiva e non
+  rinunciavano. U4 aveva saltato il caso pensando a una separazione da ferme.
+- Soluzione: una nave vicina a una meta affollata che non le si avvicina conta come bloccata e arriva (~ad712d0~); il
+  caso di ~NavalPolishTests~ è di nuovo attivo. Lezione: "bloccato" vuol dire "non si avvicina alla meta", non "non si
+  muove": un'unità con raggio di virata può muoversi per sempre senza arrivare.
+
+** Una partita a seme fisso cambia e un requisito di copertura sparisce
+- Errore: (E5) dopo il cambio dello sterzo ~wall_siege~ falliva (l'artiglieria, persi i carri che le davano la vista,
+  andava verso l'ultima posizione nota della difesa e ci moriva sotto) e la chiave ~WalkingShipOnLand~ non scattava più
+  nella matrice fissa (su main scattava nei due giochi archipelago; con E5 il primo finisce a 27:44 senza marina UEF e
+  nel secondo le navi cybran che camminano non vanno mai a terra). Nessuna delle due era un difetto del movimento.
+- Soluzione: ~wall_siege~ ha un radar per gli attaccanti; ~WalkingShipOnLand~ è passata in ~scenario-only.txt~ con lo
+  scenario ~salem_ashore~ che la fa scattare (stesso hash su main ed E5). Lezione: una chiave di copertura che dipende
+  da una partita a seme fisso va coperta anche da uno scenario diretto; prima di toglierla dai requisiti serve la prova.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

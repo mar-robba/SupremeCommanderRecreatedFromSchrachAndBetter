@@ -3655,6 +3655,58 @@ the diff was correct). Cost 10.4 $ (4.7 $ / 1000 lines). Merge gate on main afte
 
 **Handoff review.** The handoff was accurate; step 6 diff was correct (slider ids 7 / 8 unique, 11 rows fit 1280x720 with Back visible).
 
+### (E5) Crowd movement: anticipatory steering, waiting, congestion cost — report (merged 2026-12-08, af58d30)
+Six agent runs on Opus 5.5 (agents 1-5 CHECKPOINTed at about 158k / 150k / 128k / 157k / 173k; agent 6 finished at
+about 155k), 1190 lines added (src, tests, tools, data), beside I1, then I10, then A6. Sessions 2b2e75a7 and 31c9e622
+(agents 1-2, 2026-12-03), af13e6d9 (agents 3-5, 2026-12-08), b2d86b6f (agent 6). Cost 20.0 $ (16.8 $ / 1000 lines: the
+most per line of wave 17, spent on measuring: movebench runs, `aimatrix nvn` / `hvn` against main, the scenario and
+coverage checks). Merge gate on main after the merge: 14 pass, 0 fail (903 sim + 742 client + 51 net tests, the new reference values, coverage 73 required keys; the first run failed in 1 s with an "Internal CLR error" of the build itself, the re-run was clean). Report copy `.claude/prompts/17-E5-report.md`;
+screenshots `screenshots/e5/choke_*.png`.
+
+**What works.** `Systems/MovementSystem.Steering.cs`: the separation visitor moved out of `MovementSystem.cs`, plus
+time-to-collision steering against oncoming friends and enemies (GAP2-19, keep right) and the same-way wait (a mover
+behind a friend going its way caps its speed instead of pushing; never a full stop: the pressure from behind breaks
+the arches at a gap's mouth). `Pathfinding/Congestion.cs`: jammed surface units per 16×16 sector, rebuilt sequentially
+at the start of every `PathSystem.Run`, `[NoSave]`; a new solve whose route enters a packed sector runs a region A*
+with the penalised costs (goal fields stay pure), and stuck units ahead of a packed sector re-plan. Ships circling a
+crowded goal now arrive (U4's skipped naval case is back on). Lanes and a contact slide were measured and dropped:
+both jammed a 6-cell gap. Bench `movebench <scenario|all> [--diag]` (`src/Rts.Sim/Testing/MoveBench.cs`,
+`tools/Rts.Bench/MoveBench.cs`): 9 scenarios with free-flow twins and a targets table (exit 1 on a missed target).
+
+**Try.** `dotnet run -c Release --project tools/Rts.Bench -- movebench all [--diag]`; `... -- scenario choke_crowd`;
+`dotnet run --project src/Rts.Client -- --scenario choke_crowd --at 160`.
+
+**Tests.** CrowdSteeringTests 2, CongestionTests 3, MoveBenchTests 4, NavalPolishTests case re-enabled; A2 scenarios
+`choke_crowd` (wall line with two 6-cell gaps, 50 + 50 tanks head-on) and `salem_ashore` (fires `WalkingShipOnLand`
+directly); `wall_siege` got a radar for the attackers (the cause of its failure was the attack order's fog rule:
+artillery that lost sight walked to the point defence's last known position). Coverage: `CongestionDetour`,
+`CongestionReplan` (scenario-only: they fire only in unit tests); `WalkingShipOnLand` moved from `required.txt` to
+`scenario-only.txt` (confirmed by the orchestrator: `salem_ashore` fires it with the same hash on main and E5).
+
+**Numbers (main → E5).** movebench ratio / overlap-s / stuck: gap6_200 0.82 / 3529 / 10 → 0.93 / 2335 / 8; gap6_50
+0.78 / 365 / 1 → 0.89 / 104 / 1; gap12_200 0.76 / 1762 / 6 → 0.88 / 1009 / 5; base_exit 0.78 / 176 / 3 → 0.84 / 62 / 2;
+cross, blob, strait no worse. Bench `2000 300` tick 2.08 → 2.18 ms (+4.8 %; Movement 0.84 → 0.95 ms, Path 0.14 →
+0.19 ms). `aimatrix nvn` finished 82 → 85 of 96, mean end 21.9 → 20.8 min; `hvn` seeds 1-6 Hard share 73 % ±7 → 64 %
+±7, more games end, no army jammed. **New reference values**: `ai 30 256 42 hard,normal` "Player (Hard) after 9:45"
+26FE5154191E11EE → "AI 1 (Normal) after 21:10" 738DCC1321784754; bench AEFFCDBF59BDD446 → 4797DD69C615C6DB; golden
+0xE261002A4463246A → 0xA248DFABFC5CF0A4.
+
+**Shared-file edits.** CLAUDE.md (movebench line), bench `Program.cs` (one dispatch line), `SimCoverageEvent.cs`
+(appended), `PathService.cs` (`SepInfo.Dir`).
+
+**Known issues / follow-ups.** movebench exits 1 on the accepted misses (gap6_200 overlap 2335 > 1764 and 8 stuck;
+twogap_200 alt 13 < 14). Fuzz `plausible` seeds 11 and 12 fail `overlap.ships` (cruisers) identically on main: an
+older defect, open.
+
+**Design errors found** (LESSONS 2026-12-08). (1) Soft separation compresses a crowd instead of queueing it, so the
+congestion signal never fires in movebench: open. (2) A move through a gap in line of sight never asks for a path, so
+nothing the planner knows reaches it: open. (3) Ships circled a crowded goal forever (moving, so never "stuck"):
+fixed, ad712d0.
+
+**Handoff review.** Every note was accurate. Agent 1's worktree was created at wave 16, not at main (told by message
+to merge main first). Agent 6 swapped the AI and bench hashes in its re-baseline commit; the merge gate caught it and
+a76c66d fixed it.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
