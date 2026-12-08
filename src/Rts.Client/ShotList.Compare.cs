@@ -48,7 +48,7 @@ public static partial class ShotList
     /// <summary>... count as hot above this mean absolute channel difference (0-255) ...</summary>
     public const double BlockDiff = 12;
     /// <summary>... and a view fails with more hot blocks than this (two runs of the same code on a quiet machine: at
-    /// most 2; the unit shader broken: 3-28 hot blocks, 4 or more in 10 of the 30 views).</summary>
+    /// most 2; the unit shader broken: 5-28 in 6 views, the battle close views and cybran_lineup close / mid).</summary>
     public const int MaxHotBlocks = 3;
     /// <summary>A <c>loose</c> view fails only above these whole-frame numbers (two runs of the same code: up to 33 / 29 %).</summary>
     public const double LooseMeanAbsDiff = 45, LooseChangedShare = 0.5;

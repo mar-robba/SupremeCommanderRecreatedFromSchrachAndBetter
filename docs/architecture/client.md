@@ -104,7 +104,8 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   writes the new thumbnails to `OUT/thumbs/` and exits 1 on a Missing / Blank / Changed view; bless overwrites the
   stored ones except a blank or missing view. Failing tiles get a red frame and their verdict on `sheet.png`; every
   label shows `thumb ok D`. All 30 thumbnails take 736 KB in git (budget 1 MB). Why blocks: with the unit shader
-  broken the units vanish, 2-6 % of a frame, under any whole-frame tolerance; the blocks fail 10 of the 30 views
+  broken the units vanish, 2-6 % of a frame, under any whole-frame tolerance; the blocks fail 6 of the 30 views (5-28 hot
+  blocks: the four battle close views, cybran_lineup close / mid)
   while two runs of the same code on a quiet machine show at most 2 hot blocks. Fire, smoke and waves move 30 % of
   a view between two runs (burning_base, naval close / mid: `loose`), and a loaded machine (load ~30) moves animation
   and particle phases (up to 19 hot blocks): run it alone. check.py nightly line `shot thumbs` (runs alone, says
