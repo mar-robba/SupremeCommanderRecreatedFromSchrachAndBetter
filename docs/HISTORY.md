@@ -3707,6 +3707,46 @@ fixed, ad712d0.
 to merge main first). Agent 6 swapped the AI and bench hashes in its re-baseline commit; the merge gate caught it and
 a76c66d fixed it.
 
+### (A6) Golden replay corpus and shot-list thumbnail check — report (merged 2026-12-08, f2e27ca)
+Three agent runs on Opus 5.5 (agents 1-2 CHECKPOINTed at about 190k / 160k; agent 3 finished at about 162k), 1660
+lines added (src, tests, tools, data), beside E5, then M5. Sessions af13e6d9 (agent 1), b2d86b6f (agent 2), 5cdcc74f
+and 33626558 (agent 3). Cost 12.4 $ (7.5 $ / 1000 lines). Merge gate on main after the merge: 14 pass, 0 fail (921 sim
++ 752 client + 51 net tests, reference values unchanged; the first run died in 3 s with the same "Internal CLR error"
+of the build as at E5's merge, the re-run was clean). Report copy `.claude/prompts/17-A6-report.md`.
+
+**What works.** 12 corpus entries in `tests/Rts.Sim.Tests/Fixtures/replays/` (42 KB): per entry the command log and
+the facts (final hash, the 14 E12 sub-hashes, per-army alive / built / lost / killed / mass, event counts).
+`ReplayCorpusTests` names the facts and systems that moved; a replay of an older math version asks for a rebless
+instead of crashing. `python3 -I tools/test/rebless.py [--check]` re-records the entries and prints one table; the
+rule (DEV_GUIDE "Tests"): a module that moves the reference values reblesses in its re-baseline commit and names the
+moved entries. `--shotlist --compare|--bless [DIR]` checks 240×135 thumbnails of the shot list (736 KB in git, budget
+1 MB) with a whole-frame metric plus a 15 px block metric; failing tiles get a red frame on the sheet; check.py nightly
+line `shot thumbs` runs it alone. New A2 scenarios `experimental_clash`, `fa_units`.
+
+**Corpus** (entry: game s / re-sim ms; about 3 KB each): eco_priority 46/640, tank_skirmish 61/374, bomber_run 51/164,
+missile_sub 91/209, nuke_vs_antinuke 91/169, island_drop 91/225, overcharge_wave 91/149, experimental_clash 61/133,
+reclaim_forest 120/179, acu_snipe 121/185, emp_stun 121/163, fa_units 61/123.
+
+**Proofs.** `uef_t1_tank` Damage 24 → 30 (scratch copy) moved only tank_skirmish. The E5 merge moved all 12 entries
+(reblessed, 7f1e4da): in 6 only the `paths` sub-hash; tank_skirmish lost 1 → 0, reclaim_forest 2 more props
+reclaimed, experimental_clash Crush 1 → 0. Two `--compare` runs on main code exit 0; a syntax error in the unit shader
+(units vanish) fails 6 of the 30 views (5-28 hot blocks).
+
+**Tests.** `ReplayCorpusTests` 14, `ShotListCompareTests` 10. **Shared files**: bench and client `Program.cs` one
+line each, CLAUDE.md 2 lines, the rebless rule in DEV_GUIDE / AGENT_RULES / ROADMAP2 section 8, WORKFLOW one line.
+
+**Design errors found** (LESSONS 2026-12-08). (1) A whole-frame tolerance cannot see vanished units (2-6 % of a
+frame): fixed with the block metric, e54179e; the planned global loosening (40 / 45 %) would have hidden a broken
+shader. (2) Shot-list pictures depend on machine load (19 hot blocks at load 30; fire, smoke and waves move 30 % of a
+view on a quiet machine): `loose` views and the check runs alone; open: a fixed frame clock in `ShotCapture` (V13's
+file). (3) E5 steering: a walking experimental walks around an enemy column instead of crushing it: open (E5 / M5);
+the scenario now spawns the tanks under the Monkeylord.
+
+**Follow-ups.** The scenario-only coverage keys `CongestionDetour` and `CongestionReplan` (new with E5) are fired by
+no scenario yet; `scenario.md` says 54 of 64 keys.
+
+**Handoff review.** Every note was accurate and saved the reading phase.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

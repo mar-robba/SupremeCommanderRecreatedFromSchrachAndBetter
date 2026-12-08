@@ -11,6 +11,8 @@ namespace Rts.Client;
 /// --novsync --shot-tick T --shot-views ...</c> (ShotCapture.cs captures each view), reads the <c>SHOT</c> lines, then writes
 /// <c>OUT/sheet.png</c> (one row per scene, one column per view, a label with name, zoom and GPU ms under each tile)
 /// and <c>OUT/shots.txt</c> (the result and GPU stage lines). Exit 1 = a view gave no image.
+/// (A6) <c>--compare [DIR]</c> / <c>--bless [DIR]</c>: the thumbnail check of every view (ShotList.Thumbs.cs) before the
+/// sheet; failing tiles get a red frame and their verdict on the sheet; exit 1 = a failed check.
 /// </summary>
 public static partial class ShotList
 {
@@ -26,6 +28,8 @@ public static partial class ShotList
         var (w, h) = ParseSize(Value(args, "--shot-size") ?? "1920x1080");
         int tileW = int.Parse(Value(args, "--tile") ?? "640", CultureInfo.InvariantCulture);
         var only = Value(args, "--only")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        bool bless = args.Contains("--bless"), compare = bless || args.Contains("--compare");
+        string thumbDir = OptionalValue(args, bless ? "--bless" : "--compare") ?? DefaultThumbDir;
 
         var scenes = Parse(File.ReadAllText(file));
         if (only != null) scenes = scenes.Where(s => only.Contains(s.Name)).ToList();
@@ -52,8 +56,15 @@ public static partial class ShotList
             }
         }
         File.WriteAllLines(Path.Combine(outDir, "shots.txt"), log);
+        Dictionary<(string Scene, string Zoom), ThumbCompare>? verdicts = null;
+        if (compare)
+        {
+            Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
+            verdicts = CompareThumbsOfRun(scenes, results, thumbDir, outDir, bless, out bool thumbsFailed);
+            if (thumbsFailed) exit = 1;
+        }
         string sheet = Path.Combine(outDir, "sheet.png");
-        WriteSheet(sheet, scenes, results, w, h, tileW);
+        WriteSheet(sheet, scenes, results, w, h, tileW, verdicts);
         foreach (var r in results) Console.WriteLine(ResultLine(r));
         Console.WriteLine($"shotlist: {results.Count} shots, sheet {sheet}");
         return true;
@@ -63,6 +74,13 @@ public static partial class ShotList
     {
         int i = Array.IndexOf(args, flag);
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
+    /// <summary>The value after <paramref name="flag"/> unless it is absent or another flag.</summary>
+    private static string? OptionalValue(string[] args, string flag)
+    {
+        int i = Array.IndexOf(args, flag);
+        return i >= 0 && i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal) ? args[i + 1] : null;
     }
 
     private static (int, int) ParseSize(string s)
@@ -95,7 +113,8 @@ public static partial class ShotList
     }
 
     /// <summary>Tiles every view's PNG into the sheet with its label (a hidden window gives raylib its default font).</summary>
-    private static void WriteSheet(string path, List<ShotScene> scenes, List<ShotResult> results, int shotW, int shotH, int tileW)
+    private static void WriteSheet(string path, List<ShotScene> scenes, List<ShotResult> results, int shotW, int shotH, int tileW,
+        Dictionary<(string Scene, string Zoom), ThumbCompare>? verdicts = null)
     {
         int cols = scenes.Count == 0 ? 1 : scenes.Max(s => s.Views.Length);
         var (sw, sh, tw, th) = SheetSize(scenes.Count, cols, shotW, shotH, tileW);
@@ -118,7 +137,19 @@ public static partial class ShotList
                     Raylib.UnloadImage(tile);
                 }
                 string label = Label(scenes[row].Name, zoom, ok ? results[k].GpuMs : null);
-                Raylib.ImageDrawText(ref sheet, label, x + 6, y + th + 3, 18, ok ? new Color(225, 228, 232, 255) : new Color(240, 90, 80, 255));
+                bool failed = false;
+                if (verdicts != null && verdicts.TryGetValue((scenes[row].Name, zoom), out var c))
+                {
+                    label += "  " + ThumbTag(c);
+                    failed = c.Failed;
+                    if (failed) // the A6 mark: a red frame and the verdict over the tile
+                    {
+                        var red = new Color(240, 60, 50, 255);
+                        Raylib.ImageDrawRectangleLines(ref sheet, new Rectangle(x + 2, y + 2, tw - 4, th - 4), 6, red);
+                        Raylib.ImageDrawText(ref sheet, ThumbTag(c), x + 16, y + 14, 40, red);
+                    }
+                }
+                Raylib.ImageDrawText(ref sheet, label, x + 6, y + th + 3, 18, ok && !failed ? new Color(225, 228, 232, 255) : new Color(240, 90, 80, 255));
             }
         Raylib.ExportImage(sheet, path);
         Raylib.UnloadImage(sheet);

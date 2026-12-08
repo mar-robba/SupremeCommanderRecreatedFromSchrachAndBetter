@@ -161,7 +161,7 @@ The owner sees: bombing runs, explosions that light the battlefield, cursors and
 | U5 Abilities restored | M | S | Titan shield, Loyalist EMP and deflection, ships with their AA and missile defence, Cybran air stealth, deploying artillery | U1, M4, M7; after U4 or split by faction |
 | E5 Crowd movement ✅ 2026-12-08 (af58d30) | M | S | 200 tanks stream through a gap in lanes; jams clear; a second choke gets used; `movebench` | E2, A7 |
 | M5 Smart targeting, veterancy, ACU | M | S | Target presets, no overkill by slow weapons, mass-based shared veterancy, auto-Overcharge | M4, U1 |
-| A6 Replay corpus, contact sheet | M | S | When the reference hash moves, a corpus says which behaviours changed; a cheap image check catches black scenes and missing models | A2 |
+| A6 Replay corpus, contact sheet ✅ 2026-12-08 (f2e27ca) | M | S | When the reference hash moves, a corpus says which behaviours changed; a cheap image check catches black scenes and missing models | A2 |
 | V6 Build and beam visuals ✅ 2026-12-03 (1eace09) | M | C | Build beams and nanite sprays, reclaim and capture visuals, beam weapons drawn muzzle to target | V1, V5 |
 | I1 Top bar and avatars ✅ 2026-12-03 (32c4af0) | M | C | Game clock, players and score strip, control-group bar, commander and idle avatars, the stall panel | I5, M2 |
 | I10 Mixer and adaptive music ✅ 2026-12-08 (66bcb1b) | M | C | Distant battles sound distant, the announcer is always heard, layered music that follows the battle, ambience per biome | I9 |
@@ -265,7 +265,7 @@ Besides AGENT_RULES and the track file section of the module:
 1. **Coverage and scenario** (from wave 14): a module that adds or changes a sim mechanic adds its `CoverageEvent`
    ids and one A2 scenario that exercises it; the coverage gate then keeps it alive.
 2. **Reference hash**: one re-baseline per merge, the reason in the commit; from A6 on, the replay corpus says
-   which behaviours changed.
+   which behaviours changed: the re-baseline commit runs `python3 -I tools/test/rebless.py` and the report names the moved entries.
 3. **Performance**: sim modules print the standard bench before and after (budget ±10 % unless the module says
    otherwise); client modules print the GPU stages at 1920×1080 with `--perf-log`; A5 stores both.
 4. **Client**: every new visual feature has a switch in `GraphicsSettings` and a place in the Low / Medium / High /
