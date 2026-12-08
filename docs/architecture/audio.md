@@ -70,6 +70,9 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   wave every 6.5-11 s) × `WaterNear` (`GameAudio.WaterShare`: share of 5 × 5 points within 25 + 0.25 × camera distance of
   the focus whose ground is under the water level, 4 times a second). `BedGain` = ambience volume × (0.35 + 0.65 ×
   zoom-in); the menus fade it out. Measured (`--audio-dump`, mid zoom): every bed -34..-36 LUFS.
+- Warm-up: `AudioSystem.WarmUpMixer` renders 8 blocks of a throwaway `Mixer` + `AmbientSynth` (a near and a far voice, a voice line) before
+  the device opens, so the first callback costs <1 ms instead of 5-9 ms of JIT. Measured in a 3-minute `--demo --perf-log`: callback
+  max 0.3-0.8 ms (Release, 470 frames = 10.7 ms), one startup spike of 7-8 ms in the second second (bank load, GC), ~44,100 frames/s.
 - Off (`AudioSettings.Mixer` false, or the stream fails to open): the pre-I10 path, raylib Sounds + the pumped stream.
 - Settings (Settings → Audio & Display): rows Master / Effects / Music / Ambience / Interface volume (`AppSettings.UiVolume` 1,
   `AmbienceVolume` 0.55 → `AudioSettings.Ui` / `Ambient`, via `ApplyVolume`) and the "Audio mixer" switch

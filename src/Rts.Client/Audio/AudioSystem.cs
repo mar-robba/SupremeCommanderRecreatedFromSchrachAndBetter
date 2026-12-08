@@ -41,12 +41,38 @@ public sealed class AudioSystem : IDisposable
             _synthMs = sw.Elapsed.TotalMilliseconds;
             return all;
         });
+        if (settings.Mixer) WarmUpMixer();
         Engine.OpenStream(mixer: settings.Mixer);
         if (Engine.Mixer != null) // (I10) the continuous layers and the voice lines go through the mixer too
         {
             Engine.Mixer.Sources[0] = Ambient;
             Voice.Mixer = Engine.Mixer;
         }
+    }
+
+    /// <summary>(I10) JIT-compiles the mixer and the score on a throwaway copy before the device starts pulling blocks: the
+    /// first callbacks cost 5-9 ms (the period is 10.7 ms) when they compile their own code.</summary>
+    private static void WarmUpMixer()
+    {
+        try
+        {
+            var m = new Mixer(Synth.SampleRate);
+            m.Sources[0] = new AmbientSynth();
+            int smp = m.AddSample(new float[4800], Synth.SampleRate);
+            var buf = new float[2 * 470];
+            for (int i = 0; i < 8; i++)
+            {
+                if (i == 1) // one voice of each kind: near and far (low-pass + reverb send), the ducking, a stop
+                {
+                    m.Play(smp, MixBus.Sfx, MixPriority.Weapon, 0.5f, -0.4f, 1f, 0f, tag: 1);
+                    m.Play(smp, MixBus.Sfx, MixPriority.Impact, 0.5f, 0.4f, 1.1f, 0.8f);
+                    m.Play(smp, MixBus.Voice, MixPriority.Voice, 0.5f);
+                }
+                if (i == 5) m.Stop(1);
+                m.Render(buf, 470);
+            }
+        }
+        catch (Exception e) { Console.Error.WriteLine("Mixer warm-up skipped: " + e.Message); }
     }
 
     /// <summary>Once per frame (game or menu): uploads the sound bank when ready, applies the master volume.</summary>
