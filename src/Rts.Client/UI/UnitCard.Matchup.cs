@@ -85,5 +85,6 @@ public static class UnitMatchups
     }
 
     /// <summary>"×2.4", "unanswered" (infinite: the other cannot hurt it), "cannot hurt it" (0).</summary>
-    public static string RatioText(float r) => float.IsPositiveInfinity(r) ? "unanswered" : r <= 0 ? "cannot hurt it" : $"×{r:0.0}";
+    public static string RatioText(float r) => float.IsPositiveInfinity(r) ? "unanswered" : r <= 0 ? "cannot hurt it"
+        : r < 0.01f ? "×<0.01" : r < 0.095f ? $"×{r:0.00}" : $"×{r:0.0}";
 }

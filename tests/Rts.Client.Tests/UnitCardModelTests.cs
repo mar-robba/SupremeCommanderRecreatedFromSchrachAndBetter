@@ -96,7 +96,7 @@ public class UnitCardModelTests
         Assert.Equal(-1, hp.Better); // 300 > 270: a is better
         var dps = Assert.Single(rows, r => r.Label == "DPS");
         Assert.Equal(1, dps.Better);
-        Assert.DoesNotContain(rows, r => r.Label == "Mass" && r.A == r.B);
+        Assert.DoesNotContain(rows, r => r.A == r.B); // equal as shown = no row (kill times 11.25 s vs 11.2512 s)
     }
     [Fact]
     public void MatchupRatioIsEqualMassLanchesterAndSymmetric()
@@ -130,6 +130,9 @@ public class UnitCardModelTests
         var loyalist = UnitMatchups.For(Db, Db.IndexOf("cybran_t3_assault_bot"));
         Assert.All(loyalist.Beats.Concat(loyalist.BeatenBy), m => Assert.NotEqual(MotionLayer.Water, Db[m.Bp].Movement.Layer));
         Assert.True(UnitMatchups.Meet(Db[Db.IndexOf("uef_t1_tank")], Db[Db.IndexOf("cybran_t1_bomber")]));
+        Assert.Equal("×0.04", UnitMatchups.RatioText(0.04f));
+        Assert.Equal("×2.4", UnitMatchups.RatioText(2.4f));
+        Assert.Equal("unanswered", UnitMatchups.RatioText(float.PositiveInfinity));
         // A T1 tank has some matchup on the other side (both lists empty would mean the estimate found nothing).
         var t = UnitMatchups.For(Db, Db.IndexOf("uef_t1_tank"));
         Assert.True(t.Beats.Length + t.BeatenBy.Length > 0);

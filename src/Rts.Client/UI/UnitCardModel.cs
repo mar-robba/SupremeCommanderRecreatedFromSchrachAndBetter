@@ -315,8 +315,10 @@ public sealed class UnitCardModel
         void Add(string label, float va, float vb, bool higherBetter, string fmt = "{0}", bool cost = false)
         {
             if (MathF.Abs(va - vb) < 1e-3f) return;
+            string ta = string.Format(fmt, Ui.Num(va)), tb = string.Format(fmt, Ui.Num(vb));
+            if (ta == tb) return; // equal as shown (11.25 s vs 11.2512 s): no winner on a rounding difference
             int better = higherBetter ? Math.Sign(vb - va) : Math.Sign(va - vb);
-            l.Add(new CompareRow(label, string.Format(fmt, Ui.Num(va)), string.Format(fmt, Ui.Num(vb)), better, cost));
+            l.Add(new CompareRow(label, ta, tb, better, cost));
         }
         var ea = db[a].Economy;
         var eb = db[b].Economy;
