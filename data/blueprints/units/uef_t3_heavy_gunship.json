@@ -5,6 +5,7 @@
   "Name": "Broadsword",
   "Description": "T3 heavy gunship (Forged Alliance): slow and tough, hovers over ground targets with a heavy plasma cannon; a light flak gun against aircraft.",
   "Tech": 3,
+  "Toggles": ["Jamming"],
   "Categories": ["Mobile", "Air", "Gunship", "DirectFire", "Tech3"],
   "MaxHealth": 6000,
   "Radius": 1.4,

@@ -42,6 +42,9 @@ public sealed class UnitStore : Persistence.IAfterLoad
     [Persistence.NoSave] public bool VetFromKills;
     /// <summary>(M5) Target preset per unit (Combat/TargetPresets). Not readonly: older saves lack it (AfterLoad).</summary>
     public Rts.Sim.Orders.TargetPreset[] TargetPresets;
+    /// <summary>(M6) Separate toggles switched off (Economy/Toggles, bits of <see cref="Rts.Sim.Orders.ToggleMask"/>).
+    /// Not readonly: older saves lack it (AfterLoad: every toggle on).</summary>
+    public Rts.Sim.Orders.ToggleMask[] ToggleOff;
     /// <summary>Fire state (Fire at will / Return fire / Hold fire, see Combat/FireStates).</summary>
     public readonly FireState[] FireStates;
 
@@ -57,6 +60,7 @@ public sealed class UnitStore : Persistence.IAfterLoad
     {
         Deploy ??= new DeployState[Capacity];
         TargetPresets ??= new Rts.Sim.Orders.TargetPreset[Capacity];
+        ToggleOff ??= new Rts.Sim.Orders.ToggleMask[Capacity]; // (M6)
         if (VetLevel == null) { VetLevel = new byte[Capacity]; VetFromKills = true; }
         VetExperience ??= new float[Capacity];
     }
@@ -93,6 +97,7 @@ public sealed class UnitStore : Persistence.IAfterLoad
         VetLevel = new byte[capacity];
         VetExperience = new float[capacity];
         TargetPresets = new Rts.Sim.Orders.TargetPreset[capacity];
+        ToggleOff = new Rts.Sim.Orders.ToggleMask[capacity];
         FireStates = new FireState[capacity];
         Move = new MoveState[capacity];
         Weapons = new WeaponState[capacity * MaxWeapons];
@@ -137,6 +142,7 @@ public sealed class UnitStore : Persistence.IAfterLoad
         VetLevel[i] = 0;
         VetExperience[i] = 0;
         TargetPresets[i] = Rts.Sim.Orders.TargetPreset.Default;
+        ToggleOff[i] = Rts.Sim.Orders.ToggleMask.None;
         FireStates[i] = FireState.FireAtWill;
         Move[i] = default;
         Move[i].PathId = -1;

@@ -5,6 +5,7 @@
   "Name": "Gemini",
   "Description": "T3 air-superiority fighter: fast, deadly against aircraft.",
   "Tech": 3,
+  "Toggles": ["Stealth"],
   "Categories": [
     "Mobile",
     "Air",

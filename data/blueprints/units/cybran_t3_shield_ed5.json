@@ -4,6 +4,7 @@
   "Name": "ED5",
   "Description": "Shield dome (radius 24, 12500 HP). Upgrade of the ED4 (top step). Needs 300 energy/s.",
   "Tech": 3,
+  "Toggles": ["Shield"],
   "Categories": [
     "Structure",
     "Defense",

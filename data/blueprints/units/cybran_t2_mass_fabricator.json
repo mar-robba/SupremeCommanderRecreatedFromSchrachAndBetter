@@ -8,6 +8,7 @@
   "Name": "T2 Mass Fabricator",
   "Description": "Converts 100 energy/s into 1 mass/s.",
   "Tech": 2,
+  "Toggles": ["Production"],
   "Categories": [
     "Structure",
     "Economy",

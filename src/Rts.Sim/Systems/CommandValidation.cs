@@ -53,6 +53,7 @@ public static class CommandValidation
         SandboxNukeCommand nk => Finite(nk.Target) && float.IsFinite(nk.InnerRadius) && float.IsFinite(nk.OuterRadius)
                                  && float.IsFinite(nk.InnerDamage) && float.IsFinite(nk.OuterDamage),
         AreaOrderCommand ao => ao.Units != null && Enum.IsDefined(ao.Type) && Finite(ao.Center) && float.IsFinite(ao.Radius), // (M6)
+        SetToggleCommand st => st.Units != null && Enum.IsDefined(st.Kind), // (M6)
         UpgradeCommand u => u.Units != null,
         CancelUpgradeCommand cu => cu.Units != null,
         _ => true,

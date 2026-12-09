@@ -4,6 +4,7 @@
   "Name": "Hive",
   "Description": "T1 engineering station: its build beams repair, assist and reclaim around it without orders. Upgrades to T2.",
   "Tech": 1,
+  "Toggles": ["Production"],
   "UpgradesTo": "cybran_t2_engineering_station",
   "Categories": [
     "Structure",

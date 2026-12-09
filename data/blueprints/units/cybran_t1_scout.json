@@ -4,6 +4,7 @@
   "Name": "Mole",
   "Description": "Fast land scout with long vision and a light laser.",
   "Tech": 1,
+  "Toggles": ["Cloak"],
   "Categories": [
     "Mobile",
     "Land",

@@ -4,6 +4,7 @@
   "Name": "Titan",
   "Description": "T3 assault bot: fast, armored front-line unit.",
   "Tech": 3,
+  "Toggles": ["Shield"],
   "Categories": [
     "Mobile",
     "Land",

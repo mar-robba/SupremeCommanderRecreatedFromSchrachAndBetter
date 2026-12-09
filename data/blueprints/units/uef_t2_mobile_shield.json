@@ -4,6 +4,7 @@
   "Name": "Parashield",
   "Description": "T2 mobile shield generator (hover). Protects nearby units. Needs 45 energy/s.",
   "Tech": 2,
+  "Toggles": ["Shield"],
   "Categories": [
     "Mobile",
     "Land",

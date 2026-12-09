@@ -8,6 +8,7 @@
   "Name": "T3 Mass Fabricator",
   "Description": "Converts 1500 energy/s into 16 mass/s.",
   "Tech": 3,
+  "Toggles": ["Production"],
   "Categories": [
     "Structure",
     "Economy",

@@ -192,6 +192,7 @@ public static class IntelSystem
                 if (_radar[b] <= 0 && _sonar[b] <= 0 && _omni[b] <= 0) continue;
                 // Active sensors need power: off when paused or when the army's energy stalls.
                 if (_upkeep[b] && ((flags & UnitFlags.Paused) != 0 || u.Econ[i].Efficiency < 0.5f)) continue;
+                if (Toggles.IsOff(u, i, Orders.ToggleMask.Intel)) continue; // (M6) intel toggle
                 var tt = intel.Teams[team];
                 if (_radar[b] > 0) { _sensors.Add(new Sensor { Team = team, Kind = SensorKind.Radar, X = px, Z = pz, R = _radar[b] }); tt.RadarStamped = true; }
                 if (_sonar[b] > 0) { _sensors.Add(new Sensor { Team = team, Kind = SensorKind.Sonar, X = px, Z = pz, R = _sonar[b] }); tt.SonarStamped = true; }

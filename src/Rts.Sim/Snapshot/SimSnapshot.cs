@@ -47,6 +47,8 @@ public struct UnitView
     public FireState FireState;
     /// <summary>(M5) Target preset (Combat/TargetPresets): what the unit's weapons shoot first.</summary>
     public TargetPreset TargetPreset;
+    /// <summary>(M6) Toggles switched off (Economy/Toggles; the blueprint's <c>ToggleMask</c> says which exist).</summary>
+    public ToggleMask ToggleOff;
     /// <summary>(M5) Veterancy level 0..5 and experience (FAF rule, Combat/Veterancy; thresholds
     /// <c>Veterancy.Threshold(bp, level)</c>).</summary>
     public byte VetLevel;

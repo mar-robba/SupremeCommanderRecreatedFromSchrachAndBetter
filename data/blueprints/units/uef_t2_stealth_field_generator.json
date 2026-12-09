@@ -4,6 +4,7 @@
   "Name": "Scattershield",
   "Description": "Hides allied units and structures within 24 from enemy radar and sonar (vision and omni still see them). Needs 125 energy/s.",
   "Tech": 2,
+  "Toggles": ["Stealth"],
   "Categories": [
     "Structure",
     "Intel",

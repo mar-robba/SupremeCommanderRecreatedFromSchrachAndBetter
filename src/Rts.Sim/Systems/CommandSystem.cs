@@ -38,6 +38,7 @@ public static class CommandSystem
                 case UpgradeCommand uc: UpgradeSystem.Apply(w, uc); break;
                 case CancelUpgradeCommand cu: UpgradeSystem.Apply(w, cu); break;
                 case SetPausedCommand sp: PauseSystem.Apply(w, sp); break;
+                case SetToggleCommand st: Toggles.Apply(w, st); break; // (M6) separate toggles
                 case SetSiloAutoCommand sa: Strategic.SiloSystem.SetAuto(w, sa); break;
                 case SetSubmergedCommand ss: Naval.Submarines.Apply(w, ss); break;
                 case SetEcoPriorityCommand ep: EcoPriorities.Apply(w, ep); break; // (M2)
