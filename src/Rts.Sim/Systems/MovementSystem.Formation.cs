@@ -35,9 +35,11 @@ public sealed class FormationLeader
     /// their slots again after the narrow way. <see cref="Spacing"/> = the largest member's slot pitch.</summary>
     public int Cols;
     public float Spacing, BoxWidth;
-    /// <summary>Ticks the way ahead has been wide enough for more columns (unfold hysteresis), ticks waiting for the
-    /// lead's path.</summary>
-    public int OpenTicks, WaitTicks;
+    /// <summary>Ticks waiting for the lead's path.</summary>
+    public int WaitTicks;
+    /// <summary>Folded: the distance the leader has moved since the way (from the leader on) was last narrower than the
+    /// columns; it unfolds after its depth + 2 slots (the tail is out of the narrow way before the slots come back).</summary>
+    public float OpenDist;
     /// <summary>Distance the leader moved since it last unfolded (it does not wait for stragglers until it has cleared
     /// the narrow way by its own depth: the tail must get out first).</summary>
     public float Clear = 1e9f;
@@ -265,26 +267,45 @@ public static partial class MovementSystem
         return f.Pos + new Vector2(-dir.Y, dir.X) * local.X + dir * local.Y;
     }
 
-    /// <summary>Points 3, 8, ... 23 ahead of the leader where the fold measures the free width (the members leave their
-    /// slots early enough to funnel into the narrow way on their paths, not abreast against its wall).</summary>
-    public const int FoldLookPoints = 5;
+    /// <summary>Spacing (world units) of the points along the leader's path where the fold measures the free width; the
+    /// first is <see cref="FoldLookMin"/> ahead, the last <see cref="FoldLookMin"/> + half the box width + its depth
+    /// ahead (a wide or deep box folds early enough for its wings and rear to funnel into the narrow way on their paths,
+    /// not abreast against its wall), at least <see cref="FoldLookMinReach"/>.</summary>
+    public const float FoldLookStep = 4f, FoldLookMin = 3f, FoldLookMinReach = 23f;
 
-    /// <summary>Column fold: the free width across the way ahead (<see cref="FoldLookPoints"/> points) limits the
-    /// columns; the box comes back once the way has been wide enough for 1 s.</summary>
+    /// <summary>Column fold: the free width across the way ahead (points along the leader's path) limits the columns;
+    /// the box comes back once the leader has moved its depth + 2 slots with the way wide (<see cref="FormationLeader.OpenDist"/>).</summary>
     private static void UpdateFold(SimWorld w, FormationLeader f)
     {
         var grid = w.Paths.GridFor(w.BpOf(f.Members[0]));
         if (grid == null) return;
-        var dir = DMath.Dir(f.Heading);
-        var right = new Vector2(-dir.Y, dir.X);
         float reach = f.BoxWidth * 0.5f + 1f, width = float.MaxValue;
-        for (int j = 0; j < FoldLookPoints; j++)
+        float look = MathF.Max(FoldLookMinReach, FoldLookMin + f.BoxWidth * 0.5f + f.Depth);
+        // Walk the path: a point every FoldLookStep from FoldLookMin on, measured across the path's own direction.
+        var p = f.Pos;
+        int seg = f.PathIdx;
+        float along = 0, next = f.Cols > 0 ? 0f : FoldLookMin; // folded: from the leader on
+        var dir = DMath.Dir(f.Heading);
+        while (next <= look)
         {
-            var p = f.Pos + dir * (3f + 5f * j);
+            if (seg < f.Path.Count - 1)
+            {
+                var to = f.Path[seg + 1] - p;
+                float len = DMath.Length(to);
+                if (len < 1e-4f) { seg++; continue; }
+                dir = to / len;
+                float need = next - along;
+                if (len < need) { p = f.Path[seg + 1]; along += len; seg++; continue; }
+                p += dir * need;
+                along = next;
+            }
+            else { p += dir * (next - along); along = next; } // past the path's end: straight on
+            var right = new Vector2(-dir.Y, dir.X);
             float a = 0, b = 0;
             while (a < reach && grid.Fits(p + right * (a + 0.5f), 1)) a += 0.5f;
             while (b < reach && grid.Fits(p - right * (b + 0.5f), 1)) b += 0.5f;
             width = MathF.Min(width, a + b + 0.5f);
+            next += FoldLookStep;
         }
         int fit = width >= f.BoxWidth ? 0 : Math.Max(1, (int)(width / f.Spacing));
         int boxCols = (int)MathF.Round(f.BoxWidth / f.Spacing);
@@ -294,15 +315,15 @@ public static partial class MovementSystem
         {
             if (f.Cols == 0) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.FormationColumn);
             f.Cols = fit;
-            f.OpenTicks = 0;
+            f.OpenDist = 0;
         }
-        else if (fit != f.Cols && (f.Cols != 0) && ++f.OpenTicks >= 10)
+        else if (f.Cols != 0 && fit != f.Cols && (f.OpenDist += f.Speed * SimWorld.Dt) >= f.Depth + 2f * f.Spacing)
         {
             f.Cols = fit;
-            f.OpenTicks = 0;
+            f.OpenDist = 0;
             if (fit == 0) f.Clear = 0; // unfolded
         }
-        else if (fit == f.Cols) f.OpenTicks = 0;
+        else if (fit == f.Cols) f.OpenDist = 0;
     }
 
     /// <summary>(E6) StepSurface: a formation member near its slot steers to it (leader velocity + gain x error; never
@@ -317,8 +338,9 @@ public static partial class MovementSystem
         var s = paths.SlotTarget![i];
         var d = s - pos;
         float dist2 = DMath.LengthSquared(d);
-        if (dist2 > SlotFollowRange * SlotFollowRange || !grid.Fits(s, req) || !grid.Fits(pos + d * 0.5f, req)) return false;
+        if (dist2 > SlotFollowRange * SlotFollowRange || !grid.LineOfSight(pos, s, req)) return false; // no corner cutting
         var vl = paths.SlotVel![i];
+        paths.SkipPassedWaypoints(i, ref w.Units.Move[i], pos, grid, req);
         hold = dist2 < 2.25f; // holding its slot: waiting there is not being stuck
         var v = vl + d * SlotGain;
         float lead = DMath.LengthSquared(vl) > 1e-6f ? DMath.Dot(v, DMath.Normalize(vl)) : 0;

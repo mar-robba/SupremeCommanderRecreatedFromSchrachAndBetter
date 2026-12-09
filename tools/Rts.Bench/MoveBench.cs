@@ -86,24 +86,28 @@ public static class MoveBenchCmd
         {
             run.Sim.Step();
             var cong = Rts.Sim.Pathfinding.Congestion.Of(w);
-            if (tick % 20 == 0)
+            if (tick % 10 == 0)
             {
                 int top = 0, topS = -1;
                 for (int s = 0; s < cong.SX * cong.SY; s++) if (cong.CountOf(s) > top) { top = cong.CountOf(s); topS = s; }
-                Console.WriteLine($"t{tick / 10f:0.0} congestion: packed {cong.PackedSectors}, top sector ({topS % Math.Max(1, cong.SX)},{topS / Math.Max(1, cong.SX)}) = {top}, reroutes {cong.Reroutes}, replans {cong.Replans}");
+                Console.WriteLine($"t{tick / 10f:0.0} congestion: packed {cong.PackedSectors}, top sector ({topS % Math.Max(1, cong.SX)},{topS / Math.Max(1, cong.SX)}) = {top}, reroutes {cong.Reroutes}, replans {cong.Replans}, formations {Rts.Sim.Systems.MovementSystem.FormationStats(w)}");
             }
             for (int a = 0; a < n; a++)
             {
                 int i = run.Units[a].Index;
                 ref var mv = ref u.Move[i];
-                if (mv.HasGoal && !run.Passed(a, u.Pos[i]))
+                if (Environment.GetEnvironmentVariable("E6_TRACE") is string tr && int.TryParse(tr, out int ta) && ta == a && tick % 3 == 0 && tick < 80)
+                    Console.WriteLine($"TRACE t{tick / 10f:0.0} p=({u.Pos[i].X:0.0},{u.Pos[i].Y:0.0}) h={u.Heading[i]:0.00} v={mv.Speed:0.00} goal=({mv.Goal.X:0.0},{mv.Goal.Y:0.0}) d={Rts.Sim.Core.DMath.Distance(u.Pos[i], mv.Goal):0.0} pi={mv.PathIndex} slot={(Rts.Sim.Systems.MovementSystem.FormationSlot(w, i, out var sl) ? $"({sl.X:0.0},{sl.Y:0.0})" : "-")} stuckT={mv.StuckTime:0.0} pts={string.Join(" ", w.Paths.PathOf(i).ToArray().Take(3).Select(q => $"({q.X:0.0},{q.Y:0.0})"))}");
+                bool onSlot = Rts.Sim.Systems.MovementSystem.FormationSlot(w, i, out var slot) && Rts.Sim.Core.DMath.DistanceSquared(slot, u.Pos[i])
+                    < Rts.Sim.Systems.MovementSystem.SlotFollowRange * Rts.Sim.Systems.MovementSystem.SlotFollowRange; // (E6) as Measure
+                if (mv.HasGoal && !run.Passed(a, u.Pos[i]) && !onSlot)
                 {
                     float d = Rts.Sim.Core.DMath.Distance(u.Pos[i], mv.Goal);
                     if (d < best[a] - 0.5f) { best[a] = d; last[a] = tick; }
                     else if (tick - last[a] > 30 && !stuck[a])
                     {
                         stuck[a] = true;
-                        stuckAt.Add($"t{tick / 10f:0.0} ({u.Pos[i].X:0.0},{u.Pos[i].Y:0.0}) v={mv.Speed:0.00} rep={mv.StuckRepaths}");
+                        stuckAt.Add($"#{a} t{tick / 10f:0.0} ({u.Pos[i].X:0.0},{u.Pos[i].Y:0.0}) v={mv.Speed:0.00} rep={mv.StuckRepaths} fold={Rts.Sim.Systems.MovementSystem.FormationStats(w)}");
                     }
                 }
                 else last[a] = tick;
