@@ -94,4 +94,65 @@ public class FormationTests
         foreach (var h in units)
             Assert.True(MathF.Abs(DMath.AngleDiff(w.Units.Heading[h.Index], DMath.HeadingOf(fwd))) < 0.1f, $"unit {h.Index} faces {w.Units.Heading[h.Index]}");
     }
+
+    /// <summary>(E6 step 5) 16 tanks from a loose block, 110 cells over open ground: the mean distance of the members to
+    /// their slots once formed (after 5 s) is at most 1.5 cells, and they arrive within 2 s of each other.</summary>
+    [Fact]
+    public void ABoxHoldsItsShapeOnOpenGroundAndArrivesTogether()
+    {
+        var db = TestUtil.Db;
+        int tank = db.Factions.RoleBlueprint("uef", FactionRoles.TankT1);
+        var sim = Testing.MoveBench.World(db, 3, (_, _) => 10f, 0f, 16);
+        var w = sim.World;
+        var units = new List<UnitHandle>();
+        for (int k = 0; k < 16; k++) units.Add(w.SpawnUnit(tank, 0, new Vector2(60 + (k / 4) * 3f, 122 + (k % 4) * 3f), 0f, complete: true));
+        sim.Step();
+        sim.Step([new IssueOrderCommand(0, units.ToArray(), Order.MoveTo(new Vector2(170, 128)), false)]);
+        double errSum = 0;
+        int errN = 0;
+        var arrived = new int[units.Count];
+        for (int t = 1; t <= 900; t++)
+        {
+            sim.Step();
+            for (int k = 0; k < units.Count; k++)
+            {
+                int i = units[k].Index;
+                if (arrived[k] == 0 && !w.Units.Move[i].HasGoal) arrived[k] = t;
+                if (t >= 50 && Systems.MovementSystem.FormationSlot(w, i, out var slot)) { errSum += DMath.Distance(slot, w.Units.Pos[i]); errN++; }
+            }
+        }
+        Assert.True(errN > 16 * 100, $"slot samples {errN}");
+        Assert.True(errSum / errN <= 1.5, $"mean slot error {errSum / errN:0.00}");
+        Assert.All(arrived, a => Assert.True(a > 0));
+        Assert.True(arrived.Max() - arrived.Min() <= 20, $"arrival spread {(arrived.Max() - arrived.Min()) / 10f:0.0} s");
+    }
+
+    /// <summary>(E6 step 5) 50 tanks through a 6-cell gap (movebench gap6_50): the formation folds into a column, and
+    /// within 10 s of unfolding the mean distance of the members to their slots is at most 1.5 cells again.</summary>
+    [Fact]
+    public void ABoxFoldsThroughASixCellGapAndReformsWithinTenSeconds()
+    {
+        var run = Testing.MoveBench.Build(TestUtil.Db, "gap6_50", false);
+        var w = run.Sim.World;
+        bool folded = false;
+        int unfoldTick = -1, reformTick = -1;
+        float lastErr = -1;
+        for (int t = 1; t <= 900 && reformTick < 0; t++)
+        {
+            run.Sim.Step();
+            var (count, nFolded) = Systems.MovementSystem.FormationStats(w);
+            if (nFolded > 0) folded = true;
+            if (folded && unfoldTick < 0 && count > 0 && nFolded == 0) unfoldTick = t;
+            if (unfoldTick < 0) continue;
+            double sum = 0;
+            int n = 0;
+            foreach (var h in run.Units)
+                if (Systems.MovementSystem.FormationSlot(w, h.Index, out var slot)) { sum += DMath.Distance(slot, w.Units.Pos[h.Index]); n++; }
+            lastErr = n > 0 ? (float)(sum / n) : -1;
+            if (n > 0 && sum / n <= 1.5) reformTick = t;
+        }
+        Assert.True(folded, "never folded");
+        Assert.True(unfoldTick > 0, "never unfolded");
+        Assert.True(reformTick > 0 && reformTick - unfoldTick <= 100, $"unfolded at {unfoldTick}, re-formed at {reformTick}, last mean error {lastErr:0.00}");
+    }
 }
