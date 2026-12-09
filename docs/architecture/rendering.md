@@ -456,6 +456,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   `water:copy`, `water:ssr`, `water:surface`, `sky`. Screenshot hook: `--camera x,z,dist,tiltDeg` (the fourth value
   = the tilt, `RtsCamera`). Tests: `WaterSkyTests` (shore distance vs brute force, wake decay, SSR steps and fades,
   cloud UVs, `SkyLook` per biome, presets, the noise lattice).
+- GPU cost (Radeon 780M, 1920×1080, Release, `--perf-log`, switch off → on): archipelago 512 seen whole
+  (far path) water 0.47 → 0.50 ms + sky 0.29 (total 2.32 → 2.42 lights off, 2.96 → 3.16 lights on); `--scene naval`
+  (near path) water 0.64 → 2.21 ms (surface 0.96, copy 0.72, SSR 0.51), total 5.85 → 8.04 lights off, 8.96 → 10.35 on.
 
 ## Terrain strata (client only: `Rendering/Materials/TerrainTextures.cs`, `TerrainNoise.cs`, `TerrainStrataGpu.cs`, `TerrainStrataRules.cs`, `TerrainRenderer.Strata.cs`, `Shaders/Shaders.Strata.cs`)
 
