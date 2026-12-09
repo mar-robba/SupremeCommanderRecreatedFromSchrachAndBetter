@@ -105,11 +105,11 @@ public static class UpgradeUi
         if (busy) Ui.Bar(new Rectangle(r.X + 2, r.Y + r.Height - Ui.P(7) - 2, r.Width - 4, Ui.P(7)), avg, UpgradeGreen);
         if (st.Left && ready.Count > 0) Start(ctx, ready);
         if (st.Right && busy) Cancel(ctx, upgrading);
-        if (st.Hover) Ui.Tooltip(r, TooltipLines(from, to, ready.Count, upgrading.Count, avg));
+        if (st.Hover) Ui.Tooltip(r, TooltipLines(ctx.Db, from, to, ready.Count, upgrading.Count, avg));
     }
 
     /// <summary>Cost (of the target blueprint), time at the structure's own build power, what changes.</summary>
-    public static List<TipLine> TooltipLines(UnitBlueprint from, UnitBlueprint to, int readyCount, int upgradingCount, float avgProgress)
+    public static List<TipLine> TooltipLines(BlueprintDb db, UnitBlueprint from, UnitBlueprint to, int readyCount, int upgradingCount, float avgProgress)
     {
         var e = to.Economy;
         float rate = UpgradeSystem.SelfRate(from);
@@ -125,7 +125,7 @@ public static class UpgradeUi
             ]),
             new($"≈ {Ui.Seconds(e.BuildTime / rate)} with its own build power {Ui.Num(rate)} · engineers can assist (Guard)", Ui.TextDim, 11.5f),
         };
-        foreach (var d in StatChanges(from, to)) lines.Add(new TipLine(d, new Color(170, 230, 175, 255), 11.5f));
+        foreach (var d in StatChanges(db, from, to)) lines.Add(new TipLine(d, new Color(170, 230, 175, 255), 11.5f));
         lines.Add(new TipLine(from.Has(UnitCategory.Factory)
             ? "Production pauses while upgrading (the queue is kept and resumes afterwards)."
             : "Keeps working at its current level while upgrading.", Ui.TextDim, 11.5f));
@@ -137,23 +137,13 @@ public static class UpgradeUi
         return lines;
     }
 
-    /// <summary>Human-readable stat changes between two blueprints ("Mass +2 → +6/s", "HP 600 → 1500", ...).</summary>
-    public static List<string> StatChanges(UnitBlueprint a, UnitBlueprint b)
+    /// <summary>Human-readable stat changes between two blueprints ("Mass income +2/s → +6/s", "HP 600 → 1500", ...):
+    /// (I4) the non-cost rows of the unit card compare (<see cref="UnitCardModel.Compare"/>, the same table Alt + hover shows).</summary>
+    public static List<string> StatChanges(BlueprintDb db, UnitBlueprint a, UnitBlueprint b)
     {
         var l = new List<string>();
-        void Add(string name, float x, float y, string fmt = "{0}")
-        {
-            if (MathF.Abs(x - y) < 1e-3f) return;
-            l.Add($"{name} {string.Format(fmt, Ui.Num(x))} → {string.Format(fmt, Ui.Num(y))}");
-        }
-        Add("HP", a.MaxHealth, b.MaxHealth);
-        Add("Mass", a.Economy.ProductionMass, b.Economy.ProductionMass, "+{0}/s");
-        Add("Energy", a.Economy.ProductionEnergy, b.Economy.ProductionEnergy, "+{0}/s");
-        Add("Upkeep", a.Economy.MaintenanceEnergy, b.Economy.MaintenanceEnergy, "-{0} E/s");
-        Add("Build power", a.Economy.BuildRate, b.Economy.BuildRate);
-        Add("Radar", a.Intel.RadarRadius, b.Intel.RadarRadius);
-        Add("Omni", a.Intel.OmniRadius, b.Intel.OmniRadius);
-        Add("DPS", UnitIcons.Dps(a), UnitIcons.Dps(b));
+        foreach (var r in UnitCardModel.Compare(db, a.Index, b.Index))
+            if (!r.IsCost) l.Add($"{r.Label} {r.A} → {r.B}");
         int newUnits = b.BuildIndices.Count(x => Array.IndexOf(a.BuildIndices, x) < 0);
         if (newUnits > 0) l.Add($"+{newUnits} new unit types (T{b.Tech})");
         return l;

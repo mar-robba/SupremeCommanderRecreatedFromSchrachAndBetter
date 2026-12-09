@@ -52,7 +52,7 @@ public sealed class UpgradePanel
         Ui.Text(Ui.Fit($"→ {to.Name}  (T{to.Tech})", tw, fs, true), tx, ty, fs, UpgradeUi.UpgradeGreen, true);
         ty += fs + Ui.P(4);
         int sfs = Ui.F(11);
-        foreach (var line in UpgradeUi.StatChanges(from, to).Take(3))
+        foreach (var line in UpgradeUi.StatChanges(_ctx.Db, from, to).Take(3))
         {
             Ui.Text(Ui.Fit(line, tw, sfs), tx, ty, sfs, Ui.TextDim);
             ty += sfs + Ui.P(2);

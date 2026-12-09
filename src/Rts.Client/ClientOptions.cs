@@ -83,6 +83,9 @@ public sealed partial class ClientOptions
     public string? UiFormation, UiWaypoints, UiPings; // (7b) --ui-pings x,z
     /// <summary>(I3) --ui-orders x,z (Input/OrdersUiDemo.cs: queued orders, builds, rally), --ui-cursor KIND|all (UI/Cursors.cs).</summary>
     public string? UiOrders, UiCursor;
+    /// <summary>(I4) --unit-card BP[,BP2]|live (UI/UnitCard.cs: a pinned card, a compare, the live card of the unit nearest the
+    /// screen centre), --unit-db [BP] (Menus/UnitDatabaseScreen.cs, opened at start).</summary>
+    public string? UnitCard, UnitDb;
     /// <summary>(I1) --ui-groups 1=army,2=engineer: control groups set at start (UI/ControlGroupBar.cs).</summary>
     public string? UiGroups;
     /// <summary>(I1) <c>--ui-stall mass|energy</c>: the stall panel of that resource pinned open at start (screenshots).</summary>

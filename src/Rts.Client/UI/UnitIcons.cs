@@ -230,29 +230,4 @@ public static class UnitIcons
     public static float Dps(UnitBlueprint bp) => UnitCardModel.TotalDps(bp);
 
     public static float MaxRange(UnitBlueprint bp) => UnitCardModel.MaxRange(bp);
-
-    /// <summary>Tooltip lines describing a blueprint as a build option.</summary>
-    public static List<TipLine> BuildTooltip(UnitBlueprint bp, string? hotkey, float builderRate, int builderCount, string? extraHint = null)
-    {
-        var lines = new List<TipLine>
-        {
-            new(bp.Name + (bp.Has(UnitCategory.Commander) ? "" : bp.Has(UnitCategory.Experimental) ? "  · EXP"
-                : bp.Name.StartsWith($"T{bp.Tech} ") ? "" : $"  · T{bp.Tech}")
-                + (hotkey != null ? $"   [{hotkey}]" : ""), Ui.TextColor, 14, true),
-            new("Mass ", Ui.TextDim, 12.5f, true, [
-                (Ui.Num(bp.Economy.BuildCostMass), Ui.MassColor),
-                ("    Energy ", Ui.TextDim),
-                (Ui.Num(bp.Economy.BuildCostEnergy), Ui.EnergyColor),
-                ("    Time ", Ui.TextDim),
-                (Ui.Num(bp.Economy.BuildTime), Ui.TextColor),
-            ]),
-        };
-        if (builderRate > 0)
-            lines.Add(new TipLine($"≈ {Ui.Seconds(bp.Economy.BuildTime / builderRate)} with {(builderCount > 1 ? $"{builderCount} builders" : "1 builder")} (build power {Ui.Num(builderRate)})", Ui.TextDim, 11.5f));
-        if (!string.IsNullOrWhiteSpace(bp.Description)) lines.Add(new TipLine(bp.Description, new Color(200, 215, 230, 255), 12));
-        var stats = UnitCardModel.StatSummary(bp); // (I4) moved to the card model
-        if (stats.Length > 0) lines.Add(new TipLine(stats, Ui.TextDim, 11.5f));
-        if (extraHint != null) { lines.Add(new TipLine("", Ui.TextDim, 6)); lines.Add(new TipLine(extraHint, Ui.TextFaint, 11)); }
-        return lines;
-    }
 }

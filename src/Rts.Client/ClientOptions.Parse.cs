@@ -96,6 +96,7 @@ public sealed partial class ClientOptions
                 case "--ui-groups": o.UiGroups = Next(); break; // (I1)
                 case "--ui-stall": o.UiStall = Next(); break; // (I1)
                 case "--ui-cursor": o.UiCursor = Next(); break; // (I3)
+                case "--unit-card": o.UnitCard = Next(); break; // (I4)
                 case "--mouse":
                     var mp = Next().Split(',').Select(float.Parse).ToArray();
                     o.MousePos = new Vector2(mp[0], mp[1]);

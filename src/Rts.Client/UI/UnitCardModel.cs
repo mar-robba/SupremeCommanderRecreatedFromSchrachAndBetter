@@ -18,8 +18,9 @@ public readonly record struct CardRow(string Label, string Value, CardRowKind Ki
 
 public enum CardRowKind : byte { Plain, Mass, Energy, Good, Bad, Faint }
 
-/// <summary>One row of a side-by-side compare: the two values and which side is better (+1 = b, -1 = a, 0 = equal / no order).</summary>
-public readonly record struct CompareRow(string Label, string A, string B, int Better);
+/// <summary>One row of a side-by-side compare: the two values and which side is better (+1 = b, -1 = a, 0 = equal / no order);
+/// <see cref="IsCost"/> = a build cost row (mass, energy, time: the upgrade tooltip shows the target's cost apart).</summary>
+public readonly record struct CompareRow(string Label, string A, string B, int Better, bool IsCost = false);
 
 /// <summary>
 /// (I4) The pure unit card of a blueprint (no raylib): everything the hover card and the unit database show, computed once
@@ -311,30 +312,32 @@ public sealed class UnitCardModel
         var x = For(db, a);
         var y = For(db, b);
         var l = new List<CompareRow>();
-        void Add(string label, float va, float vb, bool higherBetter, string fmt = "{0}")
+        void Add(string label, float va, float vb, bool higherBetter, string fmt = "{0}", bool cost = false)
         {
             if (MathF.Abs(va - vb) < 1e-3f) return;
             int better = higherBetter ? Math.Sign(vb - va) : Math.Sign(va - vb);
-            l.Add(new CompareRow(label, string.Format(fmt, Ui.Num(va)), string.Format(fmt, Ui.Num(vb)), better));
+            l.Add(new CompareRow(label, string.Format(fmt, Ui.Num(va)), string.Format(fmt, Ui.Num(vb)), better, cost));
         }
         var ea = db[a].Economy;
         var eb = db[b].Economy;
-        Add("Mass", x.Mass, y.Mass, false);
-        Add("Energy", x.Energy, y.Energy, false);
-        Add("Build time", x.BuildTime, y.BuildTime, false);
+        Add("Mass", x.Mass, y.Mass, false, cost: true);
+        Add("Energy", x.Energy, y.Energy, false, cost: true);
+        Add("Build time", x.BuildTime, y.BuildTime, false, cost: true);
         Add("HP", x.Health, y.Health, true);
         Add("Regen", x.Regen, y.Regen, true, "+{0}/s");
         Add("DPS", x.Dps, y.Dps, true);
         Add("Range", MaxRange(db[a]), MaxRange(db[b]), true);
         Add("Speed", x.Speed, y.Speed, true);
-        Add("Mass", ea.ProductionMass, eb.ProductionMass, true, "+{0}/s");
-        Add("Energy", ea.ProductionEnergy, eb.ProductionEnergy, true, "+{0}/s");
+        Add("Mass income", ea.ProductionMass, eb.ProductionMass, true, "+{0}/s");
+        Add("Energy income", ea.ProductionEnergy, eb.ProductionEnergy, true, "+{0}/s");
+        Add("Shield", db[a].Shield?.MaxHealth ?? 0, db[b].Shield?.MaxHealth ?? 0, true);
         Add("Upkeep", ea.MaintenanceEnergy, eb.MaintenanceEnergy, false, "-{0} E/s");
         Add("Build power", ea.BuildRate, eb.BuildRate, true);
         Add("Vision", x.Vision, y.Vision, true);
         Add("Radar", x.Radar, y.Radar, true);
         Add("Omni", x.Omni, y.Omni, true);
         if (x.Dps > 0 && y.Dps > 0) Add("Mass / DPS", x.MassPerDps, y.MassPerDps, false);
+        if (x.KillT1TankSeconds > 0 && y.KillT1TankSeconds > 0) Add("Kills enemy T1 tank", x.KillT1TankSeconds, y.KillT1TankSeconds, false, "{0}s");
         rows = l.ToArray();
         map[key] = rows;
         return rows;
