@@ -235,4 +235,12 @@ public enum CoverageEvent : ushort
     FactoryQueueEdited,
     /// <summary>A unit's separate toggle (shield / intel / stealth / production / weapon / jamming / cloak) changed (Economy/Toggles).</summary>
     ToggleChanged,
+
+    // ---- formations (E6) ----
+    /// <summary>A group Move / AttackMove formed up behind its virtual leader (MovementSystem.Formation).</summary>
+    FormationFormed,
+    /// <summary>A moving formation folded into a column for a narrow way (MovementSystem.Formation UpdateFold).</summary>
+    FormationColumn,
+    /// <summary>An attack-move formation held to fight, then moved on and re-formed (MovementSystem.Formation).</summary>
+    FormationReformed,
 }

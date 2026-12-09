@@ -205,7 +205,10 @@ public static class MoveBench
                 if (!passed[k] && run.Passed(k, p)) { passed[k] = true; nPassed++; }
                 if (run.Alt != null && run.Alt(k, p)) alt[k] = true;
                 ref var mv = ref u.Move[i];
-                if (passed[k] || !mv.HasGoal) { lastProgress[k] = tick; continue; }
+                // (E6) a unit steering to its formation slot (within reach of it) waits for the formation, it is not stuck
+                if (passed[k] || !mv.HasGoal || Systems.MovementSystem.FormationSlot(w, i, out var slot)
+                    && DMath.DistanceSquared(slot, p) < Systems.MovementSystem.SlotFollowRange * Systems.MovementSystem.SlotFollowRange)
+                { lastProgress[k] = tick; continue; }
                 float d = DMath.Distance(p, mv.Goal);
                 if (d < bestDist[k] - 0.5f) { bestDist[k] = d; lastProgress[k] = tick; }
                 else if (tick - lastProgress[k] > 30) stuck[k] = true;

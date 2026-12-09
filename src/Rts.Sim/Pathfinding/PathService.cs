@@ -64,6 +64,13 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     // state another thread is writing).
     internal readonly SepInfo[] Sep;
     internal readonly Dictionary<int, GroupPace> Groups = new();
+    /// <summary>(E6) Moving formations (virtual leaders, MovementSystem.Formation.cs) in creation order. Saved; an old
+    /// save has none, so its groups move as plain pace groups.</summary>
+    internal readonly List<Systems.FormationLeader> Formations = new();
+    /// <summary>(E6) Per unit, this tick's formation slot target and leader velocity, valid when SlotTick[i] == Tick + 1;
+    /// written by the sequential leader update of every movement step, read by the unit's own parallel step.</summary>
+    [Persistence.NoSave] internal int[]? SlotTick;
+    [Persistence.NoSave] internal Vector2[]? SlotTarget, SlotVel;
     /// <summary>(E6 perf) <see cref="Sep"/> positions in the spatial grid's entry order, rebuilt by every movement step
     /// before its parallel part: the neighbour query rejects far units from one contiguous array.</summary>
     [Persistence.NoSave] internal Vector2[]? SepPosByEntry;

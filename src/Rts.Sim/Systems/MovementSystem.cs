@@ -114,6 +114,7 @@ public static partial class MovementSystem
         });
         FillSepByEntry(w); // (E6 perf) the neighbour query's contiguous positions
         ComputeGroupPace(w);
+        UpdateFormations(w); // (E6) virtual leaders -> slot targets
 
         Par.For(u.AliveCount, 256, w, static (w, _, start, end) =>
         {
@@ -191,6 +192,7 @@ public static partial class MovementSystem
         float desiredHeading = heading;
         bool wantsMove = false;
         float remaining = 0;
+        bool slotHold = false; // (E6) holding a formation slot
         mv.Arrived = false;
         // (11a-1) here < req: the unit does not fit where it stands (it left a factory, a structure was built next to
         // it, an old save); here == 0: it stands on a blocked cell. Steps never lower its fit (see below).
@@ -233,6 +235,7 @@ public static partial class MovementSystem
                     desiredSpeed = MathF.Min(cap, brake);
                     freeSpeed = MathF.Min(paceMax, brake);
                     wantsMove = true;
+                    if (mv.GroupId != 0 && SteerToSlot(w, i, grid, req, pos, paceMax, ref desiredHeading, ref desiredSpeed, out slotHold)) freeSpeed = desiredSpeed; // (E6) formation slot
                 }
             }
         }
@@ -314,7 +317,8 @@ public static partial class MovementSystem
             // forever (NavalPolishTests.ShipsOrderedToOnePointDoNotOverlap, one order per ship).
             bool circling = naval && remaining < mv.ArriveRadius + 4f + 2f * crowdR
                 && DMath.Distance(newPos, mv.Goal) > DMath.Distance(pos, mv.Goal) - minStep;
-            if (moved < minStep || circling) mv.StuckTime += waiting ? SteerTune.StuckWait * dt : dt;
+            if (slotHold) mv.StuckTime = 0; // (E6) waiting in its formation slot
+            else if (moved < minStep || circling) mv.StuckTime += waiting ? SteerTune.StuckWait * dt : dt;
             else mv.StuckTime = MathF.Max(0, mv.StuckTime - 0.5f * dt);
             if (mv.StuckTime > 3f)
             {
