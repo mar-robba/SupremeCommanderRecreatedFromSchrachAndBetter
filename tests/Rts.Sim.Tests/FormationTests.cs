@@ -155,4 +155,22 @@ public class FormationTests
         Assert.True(unfoldTick > 0, "never unfolded");
         Assert.True(reformTick > 0 && reformTick - unfoldTick <= 100, $"unfolded at {unfoldTick}, re-formed at {reformTick}, last mean error {lastErr:0.00}");
     }
+
+    /// <summary>(E6, rule 9) A save in the middle of a formation move (folded at the gap, then re-formed) loads into the
+    /// same game: the leaders are plain saved fields and the slot arrays are rebuilt by the next step.</summary>
+    [Fact]
+    public void AFormationSavedMidMoveLoadsIntoTheSameGame()
+    {
+        foreach (int at in new[] { 40, 120 })
+        {
+            var run = Testing.MoveBench.Build(TestUtil.Db, "gap6_50", false);
+            var sim = run.Sim;
+            for (int t = 0; t < at; t++) sim.Step();
+            Assert.True(Systems.MovementSystem.FormationStats(sim.World).Count > 0, $"no formation at tick {at}");
+            var loaded = Persistence.WorldState.Restore(Persistence.WorldState.Capture(sim), sim.World.Blueprints, sim.World.Terrain, out _);
+            for (int t = 0; t < 60; t++) { sim.Step(); loaded.Step(); }
+            Assert.Equal(Systems.MovementSystem.FormationStats(sim.World), Systems.MovementSystem.FormationStats(loaded.World));
+            Assert.Equal(Persistence.WorldState.FullHash(sim), Persistence.WorldState.FullHash(loaded));
+        }
+    }
 }
