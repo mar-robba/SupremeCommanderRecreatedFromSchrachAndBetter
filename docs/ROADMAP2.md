@@ -179,7 +179,7 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 | E4 Snapshot streams | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
 | V9 Water and sky ✅ 2026-12-09 (15966e8) | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |
 | V14 The client at 40 and 81 km | M | C | Streamed terrain: 2048 and 4096 maps drawn inside the frame budget, with client memory that does not grow with the map; shadow bake, fog, minimap and props at those sizes | V2, E1; after V9 and E4 (same wave) |
-| I4 Unit card and database | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |
+| I4 Unit card and database ✅ 2026-12-09 (0ac003b) | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |
 | I6a Build input | M | C | Hotbuild key scheme, grid menu option, build grids, wall drag, saved templates | — |
 
 Pairs: M6 ∥ V9, E6 ∥ I4, E3 ∥ E4, I6a ∥ V14. Never together: E6 and E3 (group pace code); V9 and V14 (terrain

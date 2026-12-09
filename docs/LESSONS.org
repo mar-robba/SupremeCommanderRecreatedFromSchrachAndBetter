@@ -1079,6 +1079,28 @@ e ogni scopo.
   in qualunque sessione. Lezione: un agente sopravvive al ~/clear~ di chi l'ha lanciato, i suoi file no: uno strumento
   che segue un agente lo segue per id, non per file.
 
+** Ogni flag avvia una partita
+- Errore: (I4, onda 18) ~ClientOptions.Parse~ decide se avviare subito una partita guardando se c'è un flag fuori da
+  un elenco scritto a mano; ~--screenshot~ e ~--frames~ non ci sono, quindi ~--unit-db --screenshot~ apriva una
+  partita invece della schermata database.
+- Soluzione: per ~--unit-db~ un ~playArg~ a parte che ignora i flag di cattura (~f6c50da~); l'elenco resta fragile
+  (aperto). Lezione: un elenco di ciò che "non avvia una partita" va aggiornato a ogni nuovo flag e se ne dimentica
+  sempre uno; più solido il contrario, i flag di partita dichiarati tali.
+
+** Un vincitore per arrotondamento
+- Errore: (I4, onda 18) il confronto tra due unità segnava un vincitore su 11,25 s contro 11,2512 s: sullo schermo i
+  due numeri erano uguali, ma uno appariva verde e l'altro rosso.
+- Soluzione: le righe che mostrate sono uguali vengono tolte dal confronto (~78a2b78~). Lezione: si confronta ciò che
+  si mostra, non il valore interno.
+
+** Una stima di duello che vede solo DPS e salute
+- Errore: (I4, onda 18) "batte / è battuto da" nel database usa il rapporto di Lanchester a massa uguale (DPS ×
+  salute): portata, velocità e danno ad area non contano, così l'artiglieria "perde" ×24 contro un robot veloce; le
+  unità di terra contro le navi davano numeri senza senso finché non è servita una regola di strato (~UnitMatchups.Meet~:
+  si confrontano solo unità che possono incontrarsi).
+- Soluzione: la regola di strato; il resto è voluto (una stima economica, aperta). Lezione: una stima mostrata al
+  giocatore dice da sé che cosa ignora, o se ne leggono i numeri come verità.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

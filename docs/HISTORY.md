@@ -3954,6 +3954,54 @@ summed frame times / the wall clock, so shot-list views changed between runs (a2
 on game time, so they race in a replay at ×64; the naval view's 0.72 ms scene copy could share the soft-particle
 depth copy.
 
+### (I4) Unit card and database — report (merged 2026-12-09, 0ac003b)
+Three agent runs on Opus 5.5 xhigh (agent 1 CHECKPOINTed at about 162k with the card model, its reading phase alone
+130k; agent 2 at 174k when told, the card draw, the Alt compare and the live card; agent 3 finished at about 172k: the
+matchups, the database screen, F12, docs, gate), 1545 lines added (src, tests, tools, data), beside E6. Sessions
+5abfe7ab (agents 1-2) and f2946c6f (agent 3). Cost 11.8 $ (7.6 $ / 1000 lines). Merge gate on main after the merge:
+14 pass, 0 fail (976 sim + 772 client + 51 net tests; reference values unchanged: client only). Report copy
+`.claude/prompts/18-I4-report.md`; screenshots `screenshots/i4/` and `screenshots/w18_i4_unitdb.png`.
+
+**What works.** Hovering a build item (build menu, factory panel, sandbox units) shows the unit card in place of the
+old stat lines: cost and build time at the selected builders' rate, the stats, one row per weapon (damage × salvo,
+cycle, DPS, range, AoE, projectile speed), DPS per armour class, abilities and toggles, upgrades, enhancement slots,
+"kills the enemy faction's T1 tank in N s" (the faction and its tank by role, never ids). DPS is the balance tools'
+rule (`fidelity.py`, `BalanceSheetTests`), so the unit panel's and the upgrade tile's DPS changed with it. Alt over a
+second item = the two side by side, only the stats that differ (rows equal as shown are dropped). Resting the mouse
+0.35 s on an own or visible enemy unit = the live card (health, veterancy, kills, fuel, cargo, build progress). The
+unit database: a main menu entry and F12 in game; faction / kind / tech filters and search (`SandboxCatalog`, the
+sandbox panel unchanged), the list, the card, "beats / beaten by" (equal-mass Lanchester estimate, only between units
+that can meet). In a game one view class is drawn as an overlay: single player paused, multiplayer runs on (the
+lockstep never stalls; the screen switch planned by agents 1-2 would have stalled it, the orchestrator's prompt asked
+for the overlay). **Try it:** `--unit-db [BP]`; `--demo --unit-card uef_t1_tank,cybran_t1_assault_bot`;
+`--unit-card live`.
+
+**Numbers** (1920×1080 `--demo`, Release): no card 218 fps, CPU 0.59 ms/frame, 1.8 KB/frame; card shown CPU 1.00 ms
+(`hud` stage 0.32 ms), 1.8 KB/frame: the card allocates nothing per frame. Shot list compare: 30 views, 0 changed.
+
+**Tests.** `UnitCardModelTests` (9: hand-computed DPS equal to the balance rule for 6 blueprints, every blueprint
+builds a card and a matchup, the caches, the compare, ratio symmetry, the layer rule). `KeyBindingTests` bound Guard
+to F12, now the database key: moved to Ctrl+F12. Shared-file edits: `GameSession.cs`, `GameSession.Frame.cs`,
+`GameApp.cs` (a line each), `SandboxController.cs`, `UpgradePanel.cs`, `ClientOptions(.Parse).cs`, `Hotkeys.cs`,
+`MainMenuScreen.cs`, `InGameScreen.cs` / `NetInGameScreen.cs` (a `Database` state), the CLAUDE.md line.
+
+**Design errors found** (LESSONS 2026-12-09 "Ogni flag avvia una partita", "Un vincitore per arrotondamento", "Una
+stima di duello che vede solo DPS e salute"). `ClientOptions.Parse` starts a game for any flag outside a hand list,
+`--screenshot` included (fixed for `--unit-db`, f6c50da; the list stays fragile). The compare picked a winner on a
+rounding difference (78a2b78). The matchup ignores range, speed and splash (artillery "loses" ×24 to a fast bot);
+land against ships needed the layer rule `UnitMatchups.Meet`.
+
+**Perf row after the merge** (`perf.py --record --plot`, 0ac003b, right after the 6-minute merge gate): 11 flags,
+none from I4 (client only, no sim code changed since the row after V9): units2000 Movement +26 %, the whole tick
++15-35 % against the median of the last 3 rows, allocations of Damage / Path / Cleanup up by fractions of a KB. Rerun
+alone at once without recording (load 4.7): units2000 tick p50 +14 %, Movement +17 %: the known slowdown since
+wave 16 (E5's steering and congestion, HISTORY "Closing of wave 17"), which E6's perf pass (Movement -9 %, in its
+unmerged branch) partly takes back; the rest of the first run's gap was the warm machine.
+
+**Known issues / follow-ups.** Batch the card text (~0.3 ms CPU while a card shows); the live card has no shield or
+ammo (`UnitView` does not carry them); the matchup header could say more plainly what the estimate ignores; in a
+screenshot run the mouse may rest on a matchup row and open a compare over the card.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
