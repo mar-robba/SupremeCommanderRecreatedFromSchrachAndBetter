@@ -57,6 +57,7 @@ public static class CommandSystem
                 case DeleteWaypointCommand dw: QueueEditSystem.Apply(w, dw); break;
                 case FormationMoveCommand fm: QueueEditSystem.Apply(w, fm); break;
                 case MapPingCommand mp: PingSystem.Apply(w, mp); break;
+                case AreaOrderCommand ao: AreaOrders.Apply(w, ao); break; // (M6) area reclaim / repair / assist / capture / attack
                 case SelfDestructCommand sd:
                     foreach (var h in sd.Units)
                         if (Owns(w, c.Army, h)) w.KillUnit(h.Index, UnitHandle.None);
