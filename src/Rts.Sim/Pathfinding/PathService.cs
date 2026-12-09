@@ -64,6 +64,9 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     // state another thread is writing).
     internal readonly SepInfo[] Sep;
     internal readonly Dictionary<int, GroupPace> Groups = new();
+    /// <summary>(E6 perf) <see cref="Sep"/> positions in the spatial grid's entry order, rebuilt by every movement step
+    /// before its parallel part: the neighbour query rejects far units from one contiguous array.</summary>
+    [Persistence.NoSave] internal Vector2[]? SepPosByEntry;
     /// <summary>Largest radius of any mobile blueprint (bounds separation queries).</summary>
     internal readonly float MaxMobileRadius;
 

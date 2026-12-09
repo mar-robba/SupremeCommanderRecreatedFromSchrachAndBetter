@@ -88,24 +88,31 @@ public static partial class MovementSystem
         var u = w.Units;
         var paths = w.Paths;
         paths.EnsureGrids();
-        var sep = paths.Sep;
-        var navHeading = Naval.NavalMotion.HeadingSnapshot(w);
-        for (int k = 0; k < u.AliveCount; k++)
+        // The separation snapshot: per-unit writes only, so in parallel (E6 perf: the steering direction costs a sin / cos).
+        Naval.NavalMotion.HeadingSnapshot(w); // created here, before the workers read it
+        Par.For(u.AliveCount, 512, w, static (w, _, start, end) =>
         {
-            int i = u.AliveList[k];
-            ref var mv = ref u.Move[i];
-            var bp = w.BpOf(i);
-            ref var s = ref sep[i];
-            s.Pos = u.Pos[i];
-            s.Vel = mv.Velocity;
-            s.Radius = bp.Radius;
-            s.Team = w.Armies[u.Army[i]].Team;
-            s.Kind = bp.IsStructure || !u.IsComplete(i) || bp.Movement.Layer is MotionLayer.None or MotionLayer.Orbital ? Naval.NavalMotion.KindNone // satellites: no separation
-                : Naval.NavalMotion.KindOf(u, i, bp);
-            s.Moving = mv.HasGoal ? (byte)1 : (byte)0;
-            s.Dir = mv.HasGoal && s.Kind == Naval.NavalMotion.KindSurface ? DMath.Dir(u.Heading[i]) : default; // (E5) steering
-            if (s.Kind >= Naval.NavalMotion.KindShip) navHeading[i] = u.Heading[i];
-        }
+            var u = w.Units;
+            var sep = w.Paths.Sep;
+            var navHeading = Naval.NavalMotion.HeadingSnapshot(w);
+            for (int k = start; k < end; k++)
+            {
+                int i = u.AliveList[k];
+                ref var mv = ref u.Move[i];
+                var bp = w.BpOf(i);
+                ref var s = ref sep[i];
+                s.Pos = u.Pos[i];
+                s.Vel = mv.Velocity;
+                s.Radius = bp.Radius;
+                s.Team = w.Armies[u.Army[i]].Team;
+                s.Kind = bp.IsStructure || !u.IsComplete(i) || bp.Movement.Layer is MotionLayer.None or MotionLayer.Orbital ? Naval.NavalMotion.KindNone // satellites: no separation
+                    : Naval.NavalMotion.KindOf(u, i, bp);
+                s.Moving = mv.HasGoal ? (byte)1 : (byte)0;
+                s.Dir = mv.HasGoal && s.Kind == Naval.NavalMotion.KindSurface ? DMath.Dir(u.Heading[i]) : default; // (E5) steering
+                if (s.Kind >= Naval.NavalMotion.KindShip) navHeading[i] = u.Heading[i];
+            }
+        });
+        FillSepByEntry(w); // (E6 perf) the neighbour query's contiguous positions
         ComputeGroupPace(w);
 
         Par.For(u.AliveCount, 256, w, static (w, _, start, end) =>
