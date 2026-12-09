@@ -25,7 +25,7 @@ Files and top-level types of this area: [index/strategic.txt](index/strategic.tx
   fired from inside pass out; area blasts outside a dome don't hurt units inside; beams are blocked on the
   muzzle→target line. Nukes ignore domes and knock every shield in their outer ring down. Bombs and shells falling
   onto a dome from above are absorbed too, and a bomb released by an enemy bomber INSIDE a dome hits the shield.
-  Collapsed or paused shields pay no upkeep (EconomySystem); recharge only starts while the army's energy efficiency
+  Collapsed or paused shields pay no upkeep (EconomySystem); a shield toggled off (M6 `Toggles`, Shield bit) is down, and pays no upkeep when no other ability of the unit is on (economy.md "Toggles"); recharge only starts while the army's energy efficiency
   is >= 0.95.
 - **Silos** (TML, nuke, anti-nuke): stockpile built pay-first like construction (MissileCost × dt/BuildTime per tick,
   scaled by efficiency, up to MaxStorage). **Stockpile by build power** (M1): `SiloBlueprint.BuildRate` = the silo's

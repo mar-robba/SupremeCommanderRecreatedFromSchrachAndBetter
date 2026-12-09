@@ -23,7 +23,7 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
 - `IntelSystem` recomputes everything each tick: sequential gather of complete units (structures and aircraft
   included) counting-sorted by (team, row), then PARALLEL work items = (team, band of 16 rows), heaviest first; each
   item writes only its own rows (deterministic, no atomics). Coverage is padded by half a cell diagonal: a unit within
-  VisionRadius of a viewer is always visible. Radar/sonar/omni with energy upkeep are off when paused or stalled.
+  VisionRadius of a viewer is always visible. Radar/sonar/omni with energy upkeep are off when paused, toggled off (M6 `Toggles`, Intel bit) or stalled.
 - Queries (thread-safe): `IsVisible(army, unit)` (vision; submerged units also need sonar/omni), `IsDetected`
   (vision, or radar for land/air/surface/orbital, sonar for surface/sub, omni for all: a satellite is a radar blip and
   vision sees it like an aircraft), `IsBlip`, `IsPositionVisible/
@@ -42,7 +42,7 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
 ## Radar jamming (M7, `Intel/JammerSystem.cs`)
 - Blueprint `Intel.JamBlips` (FAF `JammerBlips`), `Intel.JamRadius` / `JamRadiusMin` (FAF `JamRadius.Max/Min`); 0 = no
   jammer (default). Enhancements set them by data (`Effects.JamBlips/...`, replaced when > 0): the UEF SCU
-  `RadarJammer` (10 blips, 26 / 26, upkeep 100 E/s, FAF 3810). Pausable like the other intel (`PauseSystem`), High
+  `RadarJammer` (10 blips, 26 / 26, upkeep 100 E/s, FAF 3810). Pausable like the other intel (`PauseSystem`) and with its own Jamming toggle (M6 `Toggles`), High
   economy priority, listed in `UnitAbilities`.
 - `JammerSystem.Run` (sequential, end of `IntelSystem.Run`): every active jammer (`StealthSystem.IsPowered`: complete,
   on the map, not paused, energy) owns `JamBlips` `FakeBlip`s in `JammerState.Blips` (per-world, saved, sorted by
@@ -84,7 +84,7 @@ jammers (`JamBlips`) on the UEF frigate, Broadsword, Ambassador, Blackbird and S
 - Radar stealth: enemy radar doesn't detect the unit; sonar stealth: enemy sonar doesn't. Cloak = no vision either
   (implies radar + sonar stealth, so no blip). Enemy **omni** beats all of them (blip on omni; full sight of a cloaked
   unit only inside omni). A field gives radar + sonar stealth to every unit of the generator's team within the radius.
-- Active while complete, on the map (not carried), not Paused (intel toggle) and, with upkeep, while the army's energy
+- Active while complete, on the map (not carried), not Paused (intel toggle), its Stealth / Cloak toggle on (M6 `Toggles.StealthBits`) and, with upkeep, while the army's energy
   efficiency ≥ `StealthSystem.MinPowerEfficiency` (energy stall switches it off).
 - `StealthSystem.Run` (sequential, start of `IntelSystem.Run`) rebuilds a per-slot byte mask; `IntelService.StealthMask`
   is null while nothing is active (zero cost for intel queries), and without any stealth blueprint the update is one

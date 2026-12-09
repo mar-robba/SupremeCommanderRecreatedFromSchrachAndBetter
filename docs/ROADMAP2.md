@@ -173,7 +173,7 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 ### Wave 18 — Command and scale
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
-| M6 Orders and automation | M | S | Every SupCom order, area commands, engineer attack-move, toggles, factory queue edits | M1, M2 |
+| M6 Orders and automation ✅ 2026-12-09 (8f7dcbb) | M | S | Every SupCom order, area commands, engineer attack-move, toggles, factory queue edits | M1, M2 |
 | E6 Formations that hold | M | S | Shape kept on the way, slowest speed, roles in the slots, a column through a choke, arrival together | E5 |
 | E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 (same wave) |
 | E4 Snapshot streams | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |

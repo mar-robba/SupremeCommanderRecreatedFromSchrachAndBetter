@@ -3869,6 +3869,47 @@ with V14). **V9 (water and sky) started early, 2026-12-09, beside U5**, the last
 "why only one agent?": U5 runs alone because its pair A6 ran early; U5 never edits the client); M6 starts after U5's
 merge. Orchestrator session 6e35cf0b.
 
+### (M6) Orders and automation — report (merged 2026-12-09, 8f7dcbb)
+Four agent runs: three on Opus 5.5 xhigh, each CHECKPOINTed near 165k (agent 1 at about 158k after the baseline, the
+FAF rules, area commands and engineer attack-move; agent 2 at about 162k after toggles, factory assist and queue
+edits; agent 3 at about 162k after the fuzz kinds, scenario verbs, coverage keys, the A2 scenario and the docs), and a
+closer on Sonnet 5.5 (about 91k: the corpus rebless, the checks, the report). 1214 lines added (src, tests, tools,
+data), beside V9. Sessions efa7dfdd (agent 1) and 64031615 (agents 2-4). Cost 10.8 $ (8.9 $ / 1000 lines). Merge gate
+on main after the merge: 14 pass, 0 fail (976 sim + 752 client + 51 net tests; reference values unchanged). Report
+copy `.claude/prompts/18-M6-report.md`.
+
+**What works.** Area commands (`AreaOrderCommand`: reclaim (wrecks, then trees and rocks; a mass-only flag), repair,
+assist of unfinished structures, capture, attack; expanded once at apply time into ordinary orders, sorted by group,
+distance, slot, split among the selected units; radius cap 128, 64 orders per queue). Engineer attack-move (FAF: like
+patrol, reclaim / repair / assist on the way, ends at the destination; an ACU or SCU whose weapons fire starts no new
+job). Separate toggles (`SetToggleCommand`: Shield, Intel, Jamming, Stealth, Cloak, Production; blueprint field
+`Toggles` set on the 48 units FAF's `General.ToggleCaps` gives one; saved `UnitStore.ToggleOff`, old saves load all
+on; `UnitView.ToggleOff` for I2; a unit with every ability off pays no upkeep; Pause still switches everything off).
+Factory assists factory (a Guard order in the factory's own list: the idle assisting factory queues a copy of the
+assisted factory's current item, and its units take that factory's rally orders). `FactoryEditCommand` (insert at
+front, move an entry, set a run's count; count 0 on the unit being built cancels it with a refund). **Try it:**
+`Rts.Bench -- scenario orders_automation` (10/10); scenario verbs `area`, `toggle`, `queue-edit`.
+
+**Numbers.** Reference values unchanged ("Player (Hard) after 11:13" E49D31C5CBCE06EC, bench 86E5F8C28145494D,
+golden 0x7232E7B10B347107). Replay corpus 12/12 reblessed (baa8e66): only the units sub-hash moved (the new saved
+array), final hashes and facts unchanged. Bench `2000 300` tick 3.42 → 3.27 ms; `aimatrix quick` fingerprint
+F19ABA615CD43C03 unchanged (6/8, 24.2 min); `aimatrix nvn` 84/96 finished, mean end 19.5 min; `mp 2` no desync;
+scenarios 34/34; coverage gate 75/75; fuzz mixed seed 7 clean.
+
+**Tests.** `AreaOrderTests` (8), `EngineerAttackMoveTests` (2), `ToggleTests` (7), `FactoryAssistTests` (3),
+`FuzzTests.FuzzPlayerKindsAreEveryCommandRecord`, scenario `orders_automation` + 8 keys in `scenario-only.txt`.
+Files outside the file set: one condition each in ShieldSystem, IntelSystem, StealthSystem, JammerSystem,
+`EconomySystem.IsActiveProducer`, StationSystem; `SimCoverageEvent.cs`, `SaveBlueprintIndices.cs`, `ScenarioFile.cs`,
+`ScenarioFile.Body.cs`, `SnapshotWriter.Units.cs`. intel.md / strategic.md got their toggle lines at the merge.
+
+**Design errors found** (LESSONS 2026-12-09 "Tre liste parallele per una cosa sola"). The fuzz player kept the kind
+count, the weight lists and the kind names as parallel lists: M5's `SetTargetPresetCommand` and `SetAutoOvercharge`
+had names but no weights and were never fuzzed; fixed in c7a394b.
+
+**Known issues / follow-ups.** Coordinated attack (SC1 has it) needs E6's group pace: not built. One upkeep number per
+blueprint: a unit with one of two abilities still on pays all of it. No Weapon toggle (FAF uses it only for the
+Salem's land mode; ours is always amphibious).
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

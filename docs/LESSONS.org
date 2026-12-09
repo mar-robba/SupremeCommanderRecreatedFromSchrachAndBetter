@@ -1030,6 +1030,16 @@ e ogni scopo.
   entrano, con un errore chiaro; un limite che taglia in silenzio sposta il problema in una partita, dove nessun test
   guarda.
 
+** Tre liste parallele per una cosa sola
+- Errore: (A3 / M5, trovato da M6) il giocatore casuale del fuzz teneva in tre posti diversi il numero dei tipi di
+  comando, i pesi di ogni miscela e i nomi dei tipi. M5 ha aggiunto i nomi di ~SetTargetPresetCommand~ e
+  ~SetAutoOvercharge~ ma non i pesi: quei due comandi non sono mai stati provati dal fuzz, e nessun test lo diceva.
+- Soluzione: il numero dei tipi viene dalla lista dei nomi, un costruttore statico controlla che ogni lista di pesi
+  abbia la stessa lunghezza e il test ~FuzzPlayerKindsAreEveryCommandRecord~ confronta i tipi con tutti i record di
+  comando (~c7a394b~). Lezione: quando la stessa cosa è descritta da più liste, una sola è la fonte e le altre si
+  ricavano da lei o vengono controllate all'avvio; un elenco che "si aggiorna a mano" si dimentica proprio nel modulo
+  che non lo conosce.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
