@@ -208,6 +208,7 @@ public sealed class Hud : IDisposable
         _stall.Draw(snap); // (I1) over the panels under the top bar
         _diplo.Draw(snap);
         Ui.DrawTooltip();
+        UnitCard.DrawPending(); // (I4) hovered build item / unit
         _help.Draw();
         _frame++;
     }

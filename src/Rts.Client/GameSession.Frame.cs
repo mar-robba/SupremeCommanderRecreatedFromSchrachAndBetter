@@ -118,6 +118,7 @@ public sealed partial class GameSession
                 Raylib.DrawRectangleRec(r, new Color(80, 200, 80, 40));
                 Raylib.DrawRectangleLinesEx(r, 1, new Color(120, 255, 120, 220));
             }
+            UnitCard.HoverWorld(ctx, _selection, overUi || _cinematic.Active); // (I4) live card of the unit under the resting mouse
             if (_cinematic.Active) CinematicCamera.DrawLetterbox(); else _hud.Draw(); // (V11)
             _prof.Lap("hud");
             _sandbox?.Draw();

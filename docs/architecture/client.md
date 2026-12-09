@@ -16,6 +16,9 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
 - `GameApp`: options + window + screen loop (`Menus/AppHost`, `IScreen`): `MainMenuScreen` → `SettingsScreen` /
   `SkirmishSetupScreen` (slots, map settings: size 256…4096 from `GameConfig.MapSizes`, live `MapPreview`) → `LoadingScreen` (sim built on a worker thread) →
   `InGameScreen` (pause menu on Esc, end screen with `ArmyStats`). CLI game arguments still start a game directly.
+  (I4) `Menus/UnitDatabaseScreen.cs` (main menu "Unit Database", `StartScreen.UnitDb` = `--unit-db [BP]`): every unit
+  of every faction with its card and matchups; in a game the same `UnitDatabaseView` is the F12 overlay (input-ui.md
+  "Unit card and unit database").
   `Menus/EndScreen.cs` (opened by `InGameScreen` / `NetInGameScreen`, `--endscreen`): result title, game time, one row
   per army with bars and the `ScoreGraph`; built only while the sim thread is stopped (copies from `SimWorld`);
   `Action` = Continue / Restart (off in multiplayer) / MainMenu. `Menus/MenuBackdrop.cs` (owned by `AppHost`): the

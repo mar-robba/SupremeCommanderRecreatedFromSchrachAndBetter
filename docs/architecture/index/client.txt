@@ -7,7 +7,7 @@ src/Rts.Client/CameraSettings.cs: CameraSettings, ZoomToCursorMode{Recentre Keep
 src/Rts.Client/ClientOptions.Parse.cs: ClientOptions
 src/Rts.Client/ClientOptions.Scenario.cs: ClientOptions
 src/Rts.Client/ClientOptions.Scenes.cs: ClientOptions
-src/Rts.Client/ClientOptions.cs: StartScreen{Game MainMenu Setup Settings Saves Replays LoadFile ReplayFile Multiplayer}, ClientOptions -- Which client state the app starts in.
+src/Rts.Client/ClientOptions.cs: StartScreen{Game MainMenu Setup Settings Saves Replays LoadFile ReplayFile Multiplayer UnitDb}, ClientOptions -- Which client state the app starts in.
 src/Rts.Client/ColorUtil.cs: ColorUtil
 src/Rts.Client/CrashLog.cs: CrashLog -- Crash log:
 src/Rts.Client/CrossOsVerify.cs: CrossOsVerify -- (E12) Headless cross-OS checks from the packaged game, no window and no raylib call (so they run on a machine or under Wine without a GPU):
@@ -46,6 +46,7 @@ src/Rts.Client/Menus/ScoreGraph.cs: ScoreGraph -- (6b, G6) End-screen line chart
 src/Rts.Client/Menus/SettingsScreen.Voice.cs: SettingsScreen -- (11b-1) The voice announcer rows of the Audio tab:
 src/Rts.Client/Menus/SettingsScreen.cs: SettingsScreen -- Settings, three tabs:
 src/Rts.Client/Menus/SkirmishSetupScreen.cs: SkirmishSetupScreen -- Skirmish setup:
+src/Rts.Client/Menus/UnitDatabaseScreen.cs: UnitDatabaseScreen, UnitDatabaseView -- (I4) The unit database as a screen of its own:
 src/Rts.Client/ModelStudio.cs: ModelStudio -- (Owner session 2026-11-17) --scene studio:ID:
 src/Rts.Client/NavalScene.cs: NavalScene -- --scene naval:
 src/Rts.Client/Program.cs: 

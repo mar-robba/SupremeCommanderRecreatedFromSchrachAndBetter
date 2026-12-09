@@ -216,8 +216,8 @@ public sealed class BuildMenu
             if (st.Hover)
             {
                 var (rate, n) = BuildRate(snap, bpi);
-                Ui.Tooltip(br, UnitIcons.BuildTooltip(bp, key, rate, n,
-                    "Click to place · Shift+click on the map queues more · Shift+drag lays a line · R rotates · right-click / Esc cancels"));
+                UnitCard.Request(_ctx.Db, br, bpi, key, rate, n, // (I4) the unit card
+                    "Click to place · Shift+click on the map queues more · Shift+drag lays a line · R rotates · right-click / Esc cancels");
             }
         }
     }

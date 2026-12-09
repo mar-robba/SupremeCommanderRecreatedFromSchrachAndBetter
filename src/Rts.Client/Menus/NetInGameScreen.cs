@@ -25,7 +25,8 @@ namespace Rts.Client.Menus;
 /// </summary>
 public sealed partial class NetInGameScreen : IScreen
 {
-    private enum State { Playing, Menu, Ending, Stats }
+    private enum State { Playing, Menu, Ending, Stats, Database }
+    private UnitDatabaseView? _db; // (I4) F12 overlay: the game runs on under it (lockstep), kept between openings
 
     private readonly AppHost _app;
     private readonly NetSession _net;
@@ -90,7 +91,12 @@ public sealed partial class NetInGameScreen : IScreen
                     }
                 }
                 else if (_s.HandleEscapeForPause()) _state = State.Menu;
+                else if (!MenuUi.Automated && Hotkeys.UnitDatabase.Pressed()) { _db ??= new UnitDatabaseView(_app.Db); _state = State.Database; }
                 CheckOutcome();
+                break;
+            case State.Database:
+                if (!_db!.SearchFocused && !MenuUi.Automated && Hotkeys.UnitDatabase.Pressed()) _state = State.Playing;
+                CheckOutcome(); // a game end closes it (Ending)
                 break;
             case State.Menu:
                 if (!SaveDialogOpen && MenuUi.Key(KeyboardKey.Escape)) _state = State.Playing; // (10a-3) Esc closes the save dialog first
@@ -125,6 +131,7 @@ public sealed partial class NetInGameScreen : IScreen
         switch (_state)
         {
             case State.Menu: if (SaveDialogOpen) DrawSaveDialog(); else DrawMenu(); break;
+            case State.Database: MenuUi.BeginFrame(); MenuUi.Dim(205); if (_db!.Draw("Back to Game")) _state = State.Playing; break;
             case State.Ending: DrawEndingBanner(); break;
             case State.Stats: DrawStats(); break;
         }
