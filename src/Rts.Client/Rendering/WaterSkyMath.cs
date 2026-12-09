@@ -147,6 +147,29 @@ public static class WaterSkyMath
         return t * t * (3f - 2f * t);
     }
 
+    /// <summary>Camera distances over which the reflections fade out (strategic zoom: ship reflections are sub-pixel
+    /// there; the surface keeps the sky-cube fallback and the pass is skipped).</summary>
+    public const float SsrLodStart = 300f, SsrLodEnd = 450f;
+
+    /// <summary>Weight of the screen-space reflections at camera distance <paramref name="cameraDistance"/>: 1 up to
+    /// <see cref="SsrLodStart"/>, smooth to 0 at <see cref="SsrLodEnd"/> (0 = the pass is not run).</summary>
+    public static float SsrLodFade(float cameraDistance)
+    {
+        float t = Math.Clamp((cameraDistance - SsrLodStart) / (SsrLodEnd - SsrLodStart), 0f, 1f);
+        return 1f - t * t * (3f - 2f * t);
+    }
+
+    /// <summary>Camera distances over which the caustic web fades out (beyond, its cells are sub-pixel shimmer and the
+    /// terrain shader skips it).</summary>
+    public const float CausticsLodStart = 140f, CausticsLodEnd = 260f;
+
+    /// <summary>Weight of the caustics at camera distance <paramref name="cameraDistance"/> (1 near, 0 far).</summary>
+    public static float CausticsLodFade(float cameraDistance)
+    {
+        float t = Math.Clamp((cameraDistance - CausticsLodStart) / (CausticsLodEnd - CausticsLodStart), 0f, 1f);
+        return 1f - t * t * (3f - 2f * t);
+    }
+
     /// <summary>Confidence of a hit at march fraction <paramref name="t"/> (0..1): far hits fade out (the march
     /// was about to miss) so the sky fallback takes over smoothly.</summary>
     public static float SsrDistanceFade(float t) => 1f - Math.Clamp((t - 0.6f) / 0.4f, 0f, 1f);

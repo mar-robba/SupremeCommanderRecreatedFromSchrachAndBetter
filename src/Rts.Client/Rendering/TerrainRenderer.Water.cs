@@ -68,7 +68,8 @@ public sealed unsafe partial class TerrainRenderer
         var fv = FrameView.Current;
         float near = (float)Rlgl.GetCullDistanceNear(), far = (float)Rlgl.GetCullDistanceFar();
 
-        // Half-resolution screen-space reflections (rgb + confidence), blending off.
+        // Half-resolution screen-space reflections (rgb + confidence), blending off; skipped at strategic zoom.
+        float ssrK = WaterSkyMath.SsrLodFade(Atmosphere.CameraDistance);
         var (sw, sh) = PostFx.SceneSize;
         EnsureSsr(Math.Max(1, sw / 2), Math.Max(1, sh / 2));
         var ssr = Shaders.WaterSsr;
@@ -81,10 +82,13 @@ public sealed unsafe partial class TerrainRenderer
         ssr.Set("depthParams", new Vector2(near, far));
         BindTex(SceneColorSlot, color);
         BindTex(SceneDepthSlot, depth);
-        Rlgl.EnableFramebuffer(_ssrFbo);
-        Rlgl.Viewport(0, 0, _ssrW, _ssrH);
-        FullscreenPass(ssr);
-        PostFx.RebindAfterOffscreen();
+        if (ssrK > 0f)
+        {
+            Rlgl.EnableFramebuffer(_ssrFbo);
+            Rlgl.Viewport(0, 0, _ssrW, _ssrH);
+            FullscreenPass(ssr);
+            PostFx.RebindAfterOffscreen();
+        }
         FrameProfiler.Sub("water:ssr");
 
         // The surface.
@@ -98,6 +102,7 @@ public sealed unsafe partial class TerrainRenderer
         sp.Set("sceneColor", SceneColorSlot);
         sp.Set("sceneDepth", SceneDepthSlot);
         sp.Set("ssrTex", SsrSlot);
+        sp.Set("ssrK", ssrK);
         sp.Set("shoreTex", ShoreSlot);
         sp.Set("wakeTex", WakeSlot);
         sp.Set("screenTexel", new Vector2(1f / Math.Max(1, sw), 1f / Math.Max(1, sh)));
@@ -298,7 +303,8 @@ public sealed unsafe partial class TerrainRenderer
         sp.Set("cloudShadowK", look.ShadowStrength);
         var sun = Atmosphere.SunDir;
         sp.Set("cloudSunShift", new Vector2(sun.X, sun.Z) * (CloudHeight / MathF.Max(sun.Y, 0.2f)));
-        sp.Set("causticsOn", _waterLevel > 0 ? 1f - Math.Clamp(Palette.WaterGlow, 0f, 1f) : 0f);
+        sp.Set("causticsOn", _waterLevel > 0
+            ? (1f - Math.Clamp(Palette.WaterGlow, 0f, 1f)) * WaterSkyMath.CausticsLodFade(Atmosphere.CameraDistance) : 0f);
     }
 
     /// <summary>Height of the cloud plane above the ground for the cloud shadows (world units).</summary>

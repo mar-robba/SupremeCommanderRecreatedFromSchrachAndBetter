@@ -73,6 +73,7 @@ public static partial class Shaders
         uniform sampler2D sceneColor; // the scene drawn so far (PostFx.CopyColorDepth)
         uniform sampler2D sceneDepth;
         uniform sampler2D ssrTex;     // half-resolution reflections: rgb, a = confidence
+        uniform float ssrK;           // WaterSkyMath.SsrLodFade (0 = the pass did not run)
         uniform sampler2D shoreTex;   // distance to the shore / ShoreRange (WaterSkyMath.ShoreDistance)
         uniform sampler2D wakeTex;    // foam left by ships, hovers, splashes (decays over ~20 s)
         uniform vec2 screenTexel;     // 1 / scene size
@@ -133,7 +134,7 @@ public static partial class Shaders
             // Reflection: screen-space hits, else the prefiltered sky.
             vec3 R = reflect(-V, n);
             R.y = abs(R.y);
-            vec4 ssr = texture(ssrTex, suv + n.xz * 0.015);
+            vec4 ssr = texture(ssrTex, suv + n.xz * 0.015) * ssrK;
             vec3 skyR = skySpecular(R, 0.06) * 1.05;
             vec3 refl = mix(skyR, ssr.rgb, ssr.a);
             float reflW = clamp(0.12 + fres * 0.75 + ssr.a * 0.22, 0.0, 0.9);
