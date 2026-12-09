@@ -16,8 +16,9 @@ namespace Rts.Sim.Systems;
 /// 3. Current target kept while valid (alive enemy, targetable layer, visible, within range and outside MinRange);
 ///    every <see cref="EngagedScanInterval"/> ticks a re-scan switches to a strictly higher-priority target.
 /// 4. Otherwise a staggered scan (every <see cref="IdleScanInterval"/>..+2 ticks, immediately after losing a target)
-///    of the spatial grid picks the best target: the weapon's TargetPriorities rank (Combat/TargetPriorities, M4), then
-///    the priority tier (see <see cref="Tier"/>), then distance, then index.
+///    of the spatial grid picks the best target: the unit's target preset (Combat/TargetPresets, M5: its class first),
+///    the weapon's TargetPriorities rank (Combat/TargetPriorities, M4), then the priority tier (see <see cref="Tier"/>),
+///    then distance, then index.
 /// A weapon with a turret arc (Combat/WeaponArcs, M4) acquires and keeps automatic targets only inside its arc, unless
 /// it is hull-aimed (its unit turns toward the target instead, MovementSystem).
 /// Non-forced targets must be hittable from where the unit stands (<see cref="LineOfFire"/>: terrain line of fire for
@@ -40,11 +41,12 @@ public static class TargetingSystem
         {
             var s = CombatState.Of(w);
             var u = w.Units;
-            for (int k = start; k < end; k++) UpdateUnit(w, s, u.AliveList[k]);
+            var ok = OverkillState.Of(w); // (M5) read only here
+            for (int k = start; k < end; k++) UpdateUnit(w, s, ok, u.AliveList[k]);
         });
     }
 
-    private static void UpdateUnit(SimWorld w, CombatState s, int i)
+    private static void UpdateUnit(SimWorld w, CombatState s, OverkillState ok, int i)
     {
         var u = w.Units;
         if (!u.IsActive(i) || !u.IsComplete(i)) return;
@@ -64,6 +66,7 @@ public static class TargetingSystem
         var pos = u.Pos[i];
         var myLayer = s.Layer[i];
         bool auto = FireStates.AutoTargetAllowed(w, i); // Hold fire / Return fire (Combat/FireStates)
+        var preset = u.TargetPresets[i]; // (M5) Combat/TargetPresets
         for (int wi = 0; wi < info.Weapons.Length; wi++)
         {
             ref var ws = ref u.Weapons[i * UnitStore.MaxWeapons + wi];
@@ -85,20 +88,22 @@ public static class TargetingSystem
             // Line of fire is re-checked on the engaged re-scan cadence (a target behind a cliff is dropped).
             if (had && u.IsActive(ws.Target) && ws.Target.Index != captureTarget && CanEngage(w, s, army, pos, wbp.TargetMask, winfo.AcquireRange, wbp.MinRange, ws.Target.Index)
                 && (!winfo.HasArc || winfo.HullAimed || WeaponArcs.InArc(winfo, u.Heading[i], pos, u.Pos[ws.Target.Index])) // (M4) turret arc
+                && !(winfo.AvoidOverkill && Overkill.Covered(ok, u, ws.Target.Index)) // (M5) already dying from shots in flight
                 && (ws.RetargetTimer > 0 || LineOfFire.CanHit(w, s, i, winfo, wbp, ws.Target.Index)))
             {
                 if (ws.RetargetTimer <= 0)
                 {
                     ws.RetargetTimer = EngagedScanInterval + i % 5;
                     int cur = ws.Target.Index;
-                    int curTier = Key(s, info, winfo, myLayer, cur, u);
+                    int curTier = Key(s, info, winfo, myLayer, cur, u, preset);
                     if (curTier > 0)
                     {
-                        int best = Scan(w, s, i, info, myLayer, winfo, wbp, captureTarget, out int bestTier, out bool won);
+                        int best = Scan(w, s, ok, i, info, myLayer, winfo, wbp, captureTarget, preset, out int bestTier, out bool won, out bool presetWon);
                         if (best >= 0 && bestTier < curTier)
                         {
                             ws.Target = u.HandleOf(best);
                             if (won) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.TargetPriorityChosen);
+                            if (presetWon) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.TargetPresetChosen);
                         }
                     }
                 }
@@ -109,11 +114,12 @@ public static class TargetingSystem
             if (had) ws.RetargetTimer = 0; // lost the target: look for a new one right away
             if (ws.RetargetTimer > 0) continue;
             ws.RetargetTimer = IdleScanInterval + (i + wi) % 3;
-            int found = Scan(w, s, i, info, myLayer, winfo, wbp, captureTarget, out _, out bool picked);
+            int found = Scan(w, s, ok, i, info, myLayer, winfo, wbp, captureTarget, preset, out _, out bool picked, out bool presetPicked);
             if (found >= 0)
             {
                 ws.Target = u.HandleOf(found);
                 if (picked) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.TargetPriorityChosen); // (M4) on acquisition only
+                if (presetPicked) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.TargetPresetChosen); // (M5)
             }
         }
     }
@@ -153,17 +159,21 @@ public static class TargetingSystem
         return armed ? 2 : 3;
     }
 
-    /// <summary>(M4) Candidate order key: TargetPriorities rank × TierSpan + <see cref="Tier"/> (= the tier without a list).</summary>
-    private static int Key(CombatState s, UnitCombatInfo shooter, in WeaponInfo winfo, LayerMask shooterLayer, int j, UnitStore u)
+    /// <summary>Candidate order key: (M5) preset term (<see cref="TargetPresets.Term"/>) + (M4) TargetPriorities rank ×
+    /// TierSpan + <see cref="Tier"/> (= the tier without a preset and a list).</summary>
+    private static int Key(CombatState s, UnitCombatInfo shooter, in WeaponInfo winfo, LayerMask shooterLayer, int j, UnitStore u, TargetPreset preset)
     {
         int tier = Tier(s, shooter, shooterLayer, j, u);
+        ulong cats = s.Catalog.Units[u.Bp[j]].Categories;
+        if (preset != TargetPreset.Default) tier += TargetPresets.Term(preset, cats);
         if (winfo.PrioRequire == null) return tier;
-        return TargetPriorities.Rank(winfo.PrioRequire, winfo.PrioExclude!, s.Catalog.Units[u.Bp[j]].Categories) * TargetPriorities.TierSpan + tier;
+        return TargetPriorities.Rank(winfo.PrioRequire, winfo.PrioExclude!, cats) * TargetPriorities.TierSpan + tier;
     }
 
     /// <summary>Best target of one weapon; <paramref name="priorityWon"/> = its TargetPriorities passed over the nearest
-    /// candidate (a lower rank) for it (coverage only).</summary>
-    private static int Scan(SimWorld w, CombatState s, int i, UnitCombatInfo info, LayerMask myLayer, in WeaponInfo winfo, WeaponBlueprint wbp, int skip, out int tier, out bool priorityWon)
+    /// candidate (a lower rank) for it, <paramref name="presetWon"/> = the preset did (coverage only).</summary>
+    private static int Scan(SimWorld w, CombatState s, OverkillState ok, int i, UnitCombatInfo info, LayerMask myLayer, in WeaponInfo winfo, WeaponBlueprint wbp, int skip,
+        TargetPreset preset, out int tier, out bool priorityWon, out bool presetWon)
     {
         var u = w.Units;
         int army = u.Army[i];
@@ -182,15 +192,19 @@ public static class TargetingSystem
             Range = winfo.AcquireRange,
             MinRange2 = wbp.MinRange * wbp.MinRange,
             Skip = skip,
+            Preset = preset,
+            Incoming = winfo.AvoidOverkill && ok.Live ? ok.Incoming : null, // (M5)
             Hull = u.Heading[i],
             Best = -1,
             BestTier = int.MaxValue,
             BestD2 = float.MaxValue,
             NearestD2 = float.MaxValue,
+            NearestPresetD2 = float.MaxValue,
         };
         s.ForEachInRadius(w, v.Pos, winfo.AcquireRange + s.Catalog.MaxRadius + CombatState.GridSlack, s.EnemyArmies[army], ref v);
         tier = v.BestTier;
-        priorityWon = v.Best >= 0 && winfo.PrioRequire != null && v.NearestD2 < v.BestD2 && v.NearestRank > v.BestTier / TargetPriorities.TierSpan;
+        priorityWon = v.Best >= 0 && winfo.PrioRequire != null && v.NearestD2 < v.BestD2 && v.NearestRank > (v.BestTier % TargetPresets.PresetSpan) / TargetPriorities.TierSpan;
+        presetWon = v.Best >= 0 && preset != TargetPreset.Default && v.BestTier < TargetPresets.PresetSpan && v.NearestPresetD2 < v.BestD2 && v.NearestMiss;
         return v.Best;
     }
 
@@ -209,12 +223,16 @@ public static class TargetingSystem
         public float Range;
         public float MinRange2;
         public int Skip;
+        public TargetPreset Preset;
+        public float[]? Incoming;
         public float Hull;
         public int Best;
         public int BestTier;
         public float BestD2;
         public float NearestD2;
         public int NearestRank;
+        public float NearestPresetD2;
+        public bool NearestMiss;
 
         public bool Visit(int j)
         {
@@ -226,12 +244,19 @@ public static class TargetingSystem
             float d2 = DMath.DistanceSquared(u.Pos[j], Pos);
             float r = Range + S.Catalog.Units[u.Bp[j]].TargetRadius;
             if (d2 > r * r || d2 < MinRange2) return true;
+            if (Incoming != null && Incoming[j] >= u.Health[j]) return true; // (M5) overkill: shots in flight kill it
             int tier = Tier(S, Shooter, ShooterLayer, j, u);
             if (WInfo.PrioRequire != null) // (M4) TargetPriorities rank before the tier rule
             {
                 int rank = TargetPriorities.Rank(WInfo.PrioRequire, WInfo.PrioExclude!, S.Catalog.Units[u.Bp[j]].Categories);
                 tier += rank * TargetPriorities.TierSpan;
                 if (d2 < NearestD2) { NearestD2 = d2; NearestRank = rank; }
+            }
+            if (Preset != TargetPreset.Default) // (M5) the preset's class before everything else
+            {
+                int term = TargetPresets.Term(Preset, S.Catalog.Units[u.Bp[j]].Categories);
+                tier += term;
+                if (d2 < NearestPresetD2) { NearestPresetD2 = d2; NearestMiss = term != 0; }
             }
             if (tier > BestTier) return true;
             if (tier == BestTier && (d2 > BestD2 || (d2 == BestD2 && j > Best))) return true;

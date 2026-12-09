@@ -260,4 +260,50 @@ public class OverchargeTests
         tw.ContinueBoth(b, 120, every: 10);
         Assert.True(w.Units.Health[bot.Index] < 6500 - 1000 || !w.Units.IsActive(bot), "the held charge was never fired");
     }
+
+    /// <summary>(M5) A unit of a faction role (hard rule 10), complete.</summary>
+    private static UnitHandle SpawnRole(Simulation sim, string role, int army, Vector2 pos) =>
+        sim.World.SpawnUnit(sim.World.Blueprints.Factions.RoleBlueprint("uef", role), army, pos, 0, complete: true);
+
+    private static List<int> OcShots(Simulation sim, int ticks, params Command[] first)
+    {
+        var shots = new List<int>();
+        sim.Step(first);
+        for (int t = 0; t < ticks; t++)
+        {
+            sim.World.Events.Effects.Clear();
+            sim.Step();
+            if (HasEffect(sim.World, EffectKind.Overcharge)) shots.Add(sim.World.Tick);
+        }
+        return shots;
+    }
+
+    [Fact]
+    public void AutoOverchargeFiresOncePerReload()
+    {
+        var sim = NewGame("uef");
+        var w = sim.World;
+        SetEnergy(sim, 14000, storages: 2);
+        var tank = SpawnRole(sim, FactionRoles.TankT1, 1, Front(w, 14));
+        w.Units.Health[tank.Index] = 1e7f;
+        var shots = OcShots(sim, 160, new SetAutoOverchargeCommand(0, [Acu(sim)], true));
+        Assert.True(shots.Count >= 3, $"only {shots.Count} auto overcharge shots");
+        for (int k = 1; k < shots.Count; k++) Assert.True(shots[k] - shots[k - 1] >= 50, $"auto OC shots at {shots[k - 1]} and {shots[k]}");
+        Assert.Equal(0, (int)(w.Units.Flags[Acu(sim).Index] & UnitFlags.Overcharge)); // the manual toggle stays off
+    }
+
+    [Fact]
+    public void AutoOverchargeWaitsForStoredEnergyAndStopsWhenOff()
+    {
+        var sim = NewGame("uef");
+        var w = sim.World;
+        SetEnergy(sim, 300); // below MinEnergy
+        var tank = SpawnRole(sim, FactionRoles.TankT1, 1, Front(w, 14));
+        w.Units.Health[tank.Index] = 1e7f;
+        Assert.Empty(OcShots(sim, 60, new SetAutoOverchargeCommand(0, [Acu(sim)], true)));
+        Assert.Equal(0f, OverchargeSystem.ChargeOf(w, Acu(sim).Index));
+        SetEnergy(sim, 14000, storages: 2);
+        Assert.NotEmpty(OcShots(sim, 30));
+        Assert.Empty(OcShots(sim, 80, new SetAutoOverchargeCommand(0, [Acu(sim)], false)));
+    }
 }

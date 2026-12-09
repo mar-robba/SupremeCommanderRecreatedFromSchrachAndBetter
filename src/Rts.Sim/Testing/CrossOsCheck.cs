@@ -19,7 +19,8 @@ public static class CrossOsCheck
 {
     // Written on Linux x64 (2026-11-12, DMath.Version 1). See CrossOsDeterminismTests' summary before changing them.
     public const ulong GoldenTerrainHash = 0xC870F62B6FC7C28DUL;
-    // State: 2026-12-08 (E5 crowd movement: anticipatory steering, same-way waiting, congestion detours, ships circling
+    // State: 2026-12-08 (M5 FAF veterancy (damage shares, level health and regen), overkill avoidance of artillery and
+    // missiles, target presets, auto-Overcharge; was 0xA248DFABFC5CF0A4 since E5); 2026-12-08 (E5 crowd movement: anticipatory steering, same-way waiting, congestion detours, ships circling
     // a crowded goal arrive; was 0xE261002A4463246A since U4); 2026-12-03 (U4 fidelity pass B: every mobile unit and experimental at FAF 3810 numbers (land, air, naval,
     // experimentals: health, speed, turn rates, costs, weapons with salvos and beams); was 0x66D745C49DD96E86 since E8);
     // 2026-12-02 (E8 aircraft flight: bomber runs, fighter passes, gunship circles, air groups and layers move
@@ -29,7 +30,7 @@ public static class CrossOsCheck
     // weapons from data, air crash impacts, wreck health and cover, rebuild credit), 0x30904554394B084B since 12b-2 (seven blueprints shift the blueprint
     // indices), 0x96B4BCB79ECBD74E since 12b-1 (six FA blueprints), 0xED3AD081E0A9502E before that,
     // 0xD273E007297C55F1 until 11a-1 pathing).
-    public const ulong GoldenStateHash = 0xA248DFABFC5CF0A4UL;
+    public const ulong GoldenStateHash = 0x7232E7B10B347107UL;
     /// <summary>The golden game runs on this many threads (a failure elsewhere can then only be the math).</summary>
     public const int GoldenThreads = 2;
 

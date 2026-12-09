@@ -32,6 +32,7 @@ event:HitUnit
 event:ImpactWreck
 event:MissileLaunched
 event:MissileOutOfFuel
+event:OverkillAvoided
 event:PropRemembered
 event:RebuildCredit
 event:ReclaimedProp
@@ -48,6 +49,7 @@ event:UnitCompleted
 event:UnitDied
 event:UpgradeCompleted
 event:VeterancyLevelUp
+event:VeterancyShared
 event:VictoryAnnihilation
 event:VictoryAssassination
 event:VictorySupremacy

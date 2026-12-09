@@ -114,7 +114,7 @@ public static class HealthBars
                 RectBatch.Rect(o.X - 1, y - 1, w + 2, sh2 + 1, Back);
                 RectBatch.Rect(o.X, y, MathF.Round(w * Math.Clamp(sv.Up ? sv.HpFrac : sv.RechargeFrac, 0f, 1f)), sh2, sv.Up ? ShieldCol : ShieldDownCol);
             }
-            int vet = building ? 0 : Veterancy.Level(bp, v.Kills);
+            int vet = building ? 0 : v.VetLevel; // (M5)
             for (int p = 0; p < vet; p++)
             {
                 float px = o.X + w + 2 + p * (pip + 1);

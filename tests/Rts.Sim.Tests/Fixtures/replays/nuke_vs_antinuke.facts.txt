@@ -6,7 +6,7 @@ math 1
 scenario 8B5C68AB717B0DF1
 ticks 910
 hash 8989E11724DF387A
-part.units 8F7F713E167FAABD
+part.units 88D773884F79981E
 part.projectiles 7E7ACC6E6CF3CA86
 part.economy A2F6D61DD697DFBB
 part.intel 331F5AC2DF91808E
@@ -19,7 +19,7 @@ part.experimental 0000000000000000
 part.deathblast 0000000000000000
 part.overcharge A803617659589552
 part.teleport 0000000000000000
-part.other D42EE4EA60D7032E
+part.other 611434BED911F383
 winner -1
 army1.alive 1
 army1.structures 1
@@ -40,3 +40,4 @@ event.MissileLaunched 2
 event.MissileIntercepted 1
 event.MissileDetonated 1
 event.PropRemembered 1
+event.VeterancyShared 6

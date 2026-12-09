@@ -49,7 +49,9 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 - Commander toggles and their buttons: `Input/UnitToggles.Overcharge.cs` (O, `OverchargeSelection` of the selected
   commanders: count, armed, ready = army stores ≥ MinEnergy; sends `SetOverchargeCommand`, armed =
   `UnitFlags.Overcharge`; `OverchargeOf(bp)`); `UI/OverchargeButton.cs` and `UI/TeleportButton.cs` (glyph + tooltip of
-  the Overcharge and teleport buttons, drawn by `OrdersPanel`; the teleport one reads `TeleportInput.TeleportSelection`).
+  the Overcharge and teleport buttons, drawn by `OrdersPanel`; the teleport one reads `TeleportInput.TeleportSelection`;
+  (M5) a right-click on the Overcharge button toggles auto-Overcharge, `OverchargeButton.ToggleAuto` →
+  `SetAutoOverchargeCommand`, shown as an "A" badge (`AutoOn`, from `UnitFlags.AutoOvercharge`) and a tooltip line).
   `UI/CargoPanel.cs` (called by `UnitPanel`): cargo bar with icons of the carried units and the aircraft fuel bar for
   one unit (`DrawSingle`), summed cargo / lowest fuel for several (`DrawMulti`); also `TransportGlyphs`, the transport
   order button glyphs of `OrdersPanel`.

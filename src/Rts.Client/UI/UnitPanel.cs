@@ -54,7 +54,7 @@ public sealed class UnitPanel
         // Army color strip under the icon.
         Raylib.DrawRectangleRec(new Rectangle(iconR.X, iconR.Y + icon + Ui.P(3), icon, Ui.P(3)), _ctx.ArmyColors[v.Army]);
         // Veterancy stars on the icon.
-        int vet = Veterancy.Level(bp, v.Kills);
+        int vet = v.VetLevel; // (M5) FAF experience level
         for (int i = 0; i < vet; i++)
             DrawStar(new Vector2(iconR.X + Ui.P(7) + i * Ui.P(10), iconR.Y + Ui.P(7)), Ui.P(5), new Color(255, 215, 80, 255));
         bool paused = (v.Flags & UnitFlags.Paused) != 0;

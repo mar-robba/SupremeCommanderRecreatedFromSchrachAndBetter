@@ -1,0 +1,28 @@
+# (M5) Smart targeting: UEF tanks with the Engineers target preset pick the engineers out of a Cybran group, six UEF
+# artillery do not all fire at the same engineer (overkill avoidance), the commander's auto-Overcharge fires by itself.
+name: smart_targeting
+description: target preset Engineers, artillery overkill avoidance and auto-Overcharge against a Cybran raid
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 62,62,60
+shot: 150
+
+at 0: spawn uef:tank_t1 4 army1 at 60,70
+at 0: spawn uef:artillery_t1 6 army1 at 52,52
+at 0: spawn cybran:engineer_t1 3 army2 at 72,72
+at 0: spawn cybran:tank_t1 4 army2 at 64,76
+at 1: preset army1 sel=tank_t1 engineers
+at 1: autooc army1 on sel=commander
+at 3: order army2 sel=tank_t1 attack army1/commander
+
+expect coverage SetTargetPresetCommand
+expect coverage SetAutoOverchargeCommand
+expect coverage TargetPresetChosen
+expect coverage OverkillAvoided
+expect coverage AutoOvercharge
+expect by 600: dead army2 engineer_t1
+expect by 900: dead army2 tank_t1
+expect alive army1 commander
+expect invariants

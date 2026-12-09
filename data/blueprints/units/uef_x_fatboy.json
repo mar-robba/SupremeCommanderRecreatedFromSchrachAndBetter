@@ -4,6 +4,7 @@
   "Name": "Fatboy",
   "Description": "Experimental mobile factory: builds T1-T3 land units while moving, personal bubble shield, heavy cannons and flak. Crushes small units.",
   "Tech": 4,
+  "VeteranMassMult": 0.5,
   "Categories": [ "Mobile", "Land", "Factory", "Experimental", "DirectFire", "AntiAir" ],
   "MaxHealth": 12500,
   "RegenRate": 20,

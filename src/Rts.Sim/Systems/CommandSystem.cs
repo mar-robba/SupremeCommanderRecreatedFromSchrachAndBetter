@@ -43,6 +43,8 @@ public static class CommandSystem
                 case SetEcoPriorityCommand ep: EcoPriorities.Apply(w, ep); break; // (M2)
                 case SetFabricatorPolicyCommand fp: FabricatorPolicy.Set(w, fp); break; // (M2)
                 case SetOverchargeCommand oc: Combat.OverchargeSystem.Apply(w, oc); break;
+                case SetAutoOverchargeCommand ao: Combat.OverchargeSystem.ApplyAuto(w, ao); break; // (M5)
+                case SetTargetPresetCommand tp: Combat.TargetPresets.Apply(w, tp); break; // (M5)
                 case SetFireStateCommand fs: Combat.FireStates.Apply(w, fs); break;
                 case EnhanceCommand en: Commander.EnhancementSystem.Apply(w, en); break;
                 case RemoveEnhancementCommand re: Commander.EnhancementSystem.Apply(w, re); break;

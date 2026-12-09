@@ -5,6 +5,7 @@
   "Name": "Ambassador",
   "Description": "T3 strategic bomber: devastating bombs, heavily armored.",
   "Tech": 3,
+  "VeteranMass": [4200, 4200, 4200, 4200, 4200],
   "Categories": [
     "Mobile",
     "Air",

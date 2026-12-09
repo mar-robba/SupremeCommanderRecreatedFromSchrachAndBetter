@@ -29,6 +29,7 @@
   "Weapons": [
     {
       "Name": "Tactical Missile",
+      "AvoidOverkill": true,
       "TargetPriorities": ["Structure Defense", "Shield", "Structure"],
       "FuelTime": 20,
       "DamageFalloff": 0,

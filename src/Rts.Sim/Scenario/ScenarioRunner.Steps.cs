@@ -183,6 +183,8 @@ public static partial class ScenarioRunner
                 case ScenarioVerb.Submerge: cmds.Add(new SetSubmergedCommand(a, arr, s.Flag)); break;
                 case ScenarioVerb.Paused: cmds.Add(new SetPausedCommand(a, arr, s.Flag)); break;
                 case ScenarioVerb.Priority: cmds.Add(new SetEcoPriorityCommand(a, arr, (Systems.EcoPriority)s.Value)); break;
+                case ScenarioVerb.Preset: cmds.Add(new SetTargetPresetCommand(a, arr, (TargetPreset)s.Value)); break; // (M5)
+                case ScenarioVerb.AutoOvercharge: cmds.Add(new SetAutoOverchargeCommand(a, arr, s.Flag)); break; // (M5)
                 case ScenarioVerb.GiveUnits: cmds.Add(new GiveUnitsCommand(a, arr, s.ToArmy)); break;
                 case ScenarioVerb.Enqueue: cmds.Add(new FactoryEnqueueCommand(a, arr, s.Bp, s.Value)); break;
                 case ScenarioVerb.Dequeue: cmds.Add(new FactoryDequeueCommand(a, arr, s.Bp, s.Value)); break;

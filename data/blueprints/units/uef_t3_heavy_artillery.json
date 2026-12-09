@@ -4,6 +4,7 @@
   "Name": "Duke",
   "Description": "Very long-range artillery (range 825). Slow, very inaccurate, devastating shells.",
   "Tech": 3,
+  "VeteranMassMult": 1,
   "Categories": [
     "Structure",
     "Defense",
@@ -26,6 +27,7 @@
   "Weapons": [
     {
       "Name": "Strategic Artillery Shell",
+      "AvoidOverkill": true,
       "TargetPriorities": [
         "Experimental Strategic",
         "Experimental Artillery",

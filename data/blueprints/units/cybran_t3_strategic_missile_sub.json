@@ -47,6 +47,7 @@
     },
     {
       "Name": "Loa Tactical Missile Launcher",
+      "AvoidOverkill": true,
       "TargetPriorities": ["Tech3 Structure", "Tech2 Structure", "Tech1 Structure", "Naval Mobile"],
       "FuelTime": 50,
       "DamageFalloff": 0,

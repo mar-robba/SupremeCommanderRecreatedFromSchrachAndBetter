@@ -6,7 +6,7 @@ math 1
 scenario C010E65685497B3F
 ticks 460
 hash A27D44FA24882B71
-part.units C709A79013EA11EA
+part.units 2CCACC7124126FB0
 part.projectiles 2D130D99D055619B
 part.economy 52310D92F7E9049B
 part.intel 4DE7EEE124AFFBAE
@@ -19,7 +19,7 @@ part.experimental 0000000000000000
 part.deathblast 0000000000000000
 part.overcharge A803617659589552
 part.teleport 0000000000000000
-part.other 5D326B15AC0696B3
+part.other A8D5E0E9A039E198
 winner -1
 army1.alive 1
 army1.structures 11

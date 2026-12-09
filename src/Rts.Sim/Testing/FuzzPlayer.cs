@@ -71,6 +71,7 @@ public sealed partial class FuzzPlayer
         nameof(SandboxSetAiCommand), nameof(SandboxSetVictoryCommand), nameof(SandboxUnitActionCommand),
         nameof(SandboxClearAreaCommand), nameof(SandboxNukeCommand), nameof(UpgradeCommand), nameof(CancelUpgradeCommand),
         nameof(SetSiloAutoCommand), nameof(SetEcoPriorityCommand), nameof(SetFabricatorPolicyCommand),
+        nameof(SetTargetPresetCommand), nameof(SetAutoOverchargeCommand), // (M5)
     ];
 
     // Relative weights per kind (same order as KindNames): plausible play is mostly orders and factory queues.

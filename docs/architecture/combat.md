@@ -18,14 +18,31 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
 - `CombatState.Of(world)` (attached via ConditionalWeakTable): per-tick cache of each unit's layer and a per-grid-cell
   army bitmask, so scans/collisions skip cells without enemies. `CombatCatalog`: per-blueprint weapon kinds
   (Direct, Homing = "missile", Ballistic, Bomb = ballistic + MuzzleVelocity 0, Beam = MuzzleVelocity 0).
-- Targeting priority: first the weapon's FA `TargetPriorities` rank (`WeaponBlueprint.TargetPriorities`, ordered
+- Targeting priority: (M5) first the unit's target preset (`UnitStore.TargetPresets`, `Combat/TargetPresets.cs`,
+  `SetTargetPresetCommand`: a candidate outside the preset's class — Commander, Engineers (not commanders), Structures,
+  Experimentals, AntiAir (`UnitCategory.AntiAir`) — gets `TargetPresets.PresetSpan` added to its key, so the class always
+  ranks first, as FAF's priority buttons replace the weapon's list; Default adds nothing; the preset never widens what a
+  weapon can hit; setting it makes the unit's weapons re-scan at once; coverage `TargetPresetChosen`), then the weapon's FA `TargetPriorities` rank (`WeaponBlueprint.TargetPriorities`, ordered
   entries of space-separated `UnitCategory` names, `-Name` = must not have, `All` = any; `Combat/TargetPriorities.cs`
   compiles them once into per-entry require / exclude masks in `WeaponInfo.PrioRequire` / `PrioExclude`, matched
   against `UnitCombatInfo.Categories`; a target matching no entry ranks last; no list = rank 0 for all), then the tier:
   units that can shoot back at the shooter's layer, then other armed units, unarmed mobile, armed structures, other
-  structures; then distance, then index (key = rank × `TargetPriorities.TierSpan` + tier, also on the engaged
-  re-scan). Attack orders force targets; attack-ground uses `WeaponState.HasGroundTarget`. Aircraft on
+  structures; then distance, then index (key = preset term + rank × `TargetPriorities.TierSpan` + tier, also on the
+  engaged re-scan). Attack orders force targets; attack-ground uses `WeaponState.HasGroundTarget`. Aircraft on
   attack-move/patrol chase their engaged target (OrderSystem).
+- Overkill avoidance (M5, `Combat/Overkill.cs`): weapons with `WeaponBlueprint.AvoidOverkill` (`WeaponInfo.AvoidOverkill`,
+  `UnitCombatInfo.AnyAvoidOverkill`, `CombatCatalog.AnyAvoidOverkill`; Manual silo / TML weapons never) do not acquire,
+  and drop, an automatic target whose health ≤ the damage already on its way. `Overkill.Rebuild` (sequential, before
+  TargetingSystem) sums the `Damage` of every projectile in flight per target unit into `OverkillState.Incoming`
+  (projectile alive-list order; `[NoSave]`, rebuilt each tick from the saved projectiles before its first use, so a
+  load needs nothing); TargetingSystem reads it (parallel, read only) in the keep check and in `Scan`;
+  `Overkill.Reserve` (sequential, unit alive-list order, after NoRush) lets each AvoidOverkill weapon that fires this
+  tick at an automatic target either add its shot (Damage × ProjectilesPerShot) or drop the target when earlier
+  reservations already cover it (coverage `OverkillAvoided`), so weapons ready on the same tick do not all fire. Raw
+  damage, no armour / shield guess: a shell that misses (Spread) or is absorbed holds the others until it lands, then
+  they fire. Attack orders (forced targets) always fire. FAF's database has no such flag: it is set by hand on the slow
+  shots (T1-T3 mobile and T2 / T3 static artillery, T2 mobile missile launchers, cruise missiles, strategic missile
+  subs, Mavor, Scathis); rockets, battleship guns and direct fire are left out. No world with the flag = one compare.
 - Turret arcs and hull aim (`Combat/WeaponArcs.cs`): `WeaponBlueprint.YawMin` / `YawMax` (degrees relative to the
   hull, FA TurretYaw ± TurretYawRange; -180..180 = all round) give `WeaponInfo.HasArc`. TargetingSystem acquires and
   keeps automatic targets only inside the arc (± firing tolerance), WeaponSystem slews the turret in relative angles
@@ -98,10 +115,26 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   range is measured on the ground plane, and instant beams have no line-of-fire test (only shield domes and walls on
   the segment count), so from height 38 it kills a T1 tank (305 hp) in about 7 s. An idle satellite engages by itself
   (`IdleAirEngage`, like aircraft).
-- **Veterancy** (`Combat/Veterancy.cs`, kills counted in `SimWorld` via `Veterancy.AddKill`): a level every
-  3 × tech kills (commanders/experimentals 20), max 5. Each level: +10% max health (healed by that much on level-up)
-  and regen +1/+3/+6 HP/s (T1/T2/T3; commander 10, experimental 25). Always read max health through
-  `Veterancy.MaxHealth(w, i)` (damage, repair, snapshot, upgrade/enhancement swaps keep the health fraction).
+- **Veterancy** (M5, FAF's rule: FAForever/fa `lua/defaultcomponents.lua` VeterancyComponent and
+  `lua/system/blueprints-units.lua`; `Combat/Veterancy.cs`). Ledger: `DamageSystem.Apply` (sequential, event order)
+  calls `Veterancy.Record`: a hit by a living enemy unit is added, capped at the victim's max health, to the victim's
+  entry of the per-world saved `VetLedger` (`Head[slot]` = a chain of `VetHit` entries in one pooled `Entries` array,
+  freed entries reused, so recording allocates nothing in steady state; `Taken[slot]`, `Gen[slot]`: a reused slot starts empty); own / allied damage and damage without a living source do not count. On death
+  (`SimWorld.KillUnit` → `Veterancy.OnDeath`) the killer's `UnitStore.Kills` counter goes up (UI, tools) and the victim's
+  worth = built fraction × BuildCostMass is shared: each living damager gets worth × its damage / `Taken`
+  (coverage `VeterancyShared`); a dead damager's share is lost. `AddExperience` adds at most the gap to the next level
+  (one kill = at most one level) and levels up when `UnitStore.VetExperience` reaches `Threshold(bp, level + 1)`:
+  the blueprint's `VeteranMass` summed up to that level (FAF ACUs 1000/1250/1750/2500/3500, strategic bombers 4200 × 5),
+  else level × `MassMult` × BuildCostMass, `MassMult` = `UnitBlueprint.VeteranMassMult` (FAF: 0.5 experimentals, 1 T3
+  artillery / strategic launchers / Mavor / Scathis, 2 SCUs) else T1 2, T2 1.5, T3 1.25, commander / experimental 2.
+  Level (`UnitStore.VetLevel`, max 5): +10 % max health each, healed by 10 % of the blueprint max health, regen
+  +1/+3/+6 HP/s (T1/T2/T3; commander 10, experimental 25) per level. Always read max health through
+  `Veterancy.MaxHealth(w, i)` (or `MaxHealth(bp, level)`; damage, repair, snapshot, upgrade / enhancement swaps keep the
+  health fraction). Snapshot `UnitView.VetLevel` / `VetExperience`. The ACU keeps its 18000 mass (wreck and kill value,
+  docs/balance "Exceptions"): one level per kill makes the kill value matter little. A save older than M5 has no
+  `VetLevel`: `UnitStore.AfterLoad` sets `VetFromKills`, `Veterancy.MigrateKills` (WorldState, before the health clamp)
+  gives each unit the level of the old rule (3 × tech kills a level, commanders / experimentals 20) with that level's
+  experience.
 - Attack orders on a target the army no longer detects (lost in fog) are dropped (OrderSystem). Idle aircraft with
   no orders engage what their weapons acquire (leashed chase, flown as runs / passes / a gunship circle, E8) and
   return to their orbit point. An aircraft's Attack order flies at the order's target, not its weapon's.
@@ -139,7 +172,18 @@ The three ACU abilities are blueprint data; the shared introduction is in [comma
   `CommanderMaxDamage` 400 (`AreaDamageEvent.OcCommanderCap`). Refund to storage
   on disarm / stun / no target for > 3 s; lost if the ACU dies. Snapshot: `ProjectileFlags.Overcharge`,
   `EffectKind.Overcharge` (muzzle) + `OverchargeHit` (impact), both in addition to the normal fx. The client's "ready"
-  = army stored energy >= MinEnergy (reload is not in the snapshot).
+  = army stored energy >= MinEnergy; `UnitView.OverchargeReload` = seconds until the next charge (M5).
+- **Auto-Overcharge (M5)**: `SetAutoOverchargeCommand(army, units, on)` sets `UnitFlags.AutoOvercharge` (own units with
+  an OC weapon). FAF's rule (FAForever/fa `lua/sim/weapons/OverchargeWeapon.lua` `CanOvercharge` / `UnitOccupied`,
+  `units/UEL0001/UEL0001_unit.bp` "AutoOverCharge": RateOfFire 10/50 = one shot per 5 s, fires when stored energy >=
+  EnergyRequired): `OverchargeSystem.Run` treats auto mode as armed unless the manual flag is on or the unit is
+  `Occupied` (building, upgrading / enhancing, or repairing / reclaiming / capturing in place), so it charges, at the
+  same MinEnergy and once per `Reload`, whenever the OC weapon has a unit target; WeaponSystem fires a charge for either
+  flag (`OverchargeSystem.ArmedFlags`). Coverage `AutoOvercharge` (an auto charge taken). The target is the weapon's own
+  (its priorities and the unit's preset): FAF's separate AutoOverCharge priority list (mobile experimental, mobile T3,
+  mobile T2, defenses, mobile T1, commander, all) is not applied, since every unit qualifies under its "ALLUNITS" tail
+  and only the order differs. Client: right-click on the Overcharge order button toggles it (`UI/OverchargeButton.cs`,
+  an "A" badge while on).
 
 ## Walls (from "Missing units & walls", 8a)
 

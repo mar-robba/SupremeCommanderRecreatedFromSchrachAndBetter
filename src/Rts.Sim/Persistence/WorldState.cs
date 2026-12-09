@@ -191,6 +191,7 @@ public static class WorldState
             throw ByteReader.Corrupt("world root");
         foreach (var (table, value) in attached) table.Set(sim.World, value);
         g.RunAfterLoad();
+        Combat.Veterancy.MigrateKills(sim.World, g.Migration.Report); // (M5) a save older than M5: kill counts -> levels
         if (bpChanged) ClampToBlueprints(sim.World, g.Migration.Report);
         migration = g.MigrationReport ?? new SaveMigrationReport();
         return sim;

@@ -4,6 +4,7 @@
   "Name": "Megalith",
   "Description": "Experimental megabot (Forged Alliance): two long-range proton cannons, anti-air, torpedoes under water; walks on the seabed and builds land units while moving. Crushes small units.",
   "Tech": 4,
+  "VeteranMassMult": 0.5,
   "Categories": ["Mobile", "Land", "Factory", "Experimental", "DirectFire", "AntiAir"],
   "MaxHealth": 110000,
   "Radius": 3.0,

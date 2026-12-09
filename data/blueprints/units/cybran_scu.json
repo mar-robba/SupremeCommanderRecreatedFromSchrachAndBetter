@@ -4,6 +4,7 @@
   "Name": "Cybran Support Armored Command Unit",
   "Description": "Support commander (SCU): T3 engineer with a disintegrator laser and its own enhancements (EMP array, stealth, cloak). Not an assassination target.",
   "Tech": 3,
+  "VeteranMassMult": 2,
   "Categories": [
     "Mobile",
     "Land",

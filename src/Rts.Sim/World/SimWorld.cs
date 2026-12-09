@@ -109,7 +109,7 @@ public sealed class SimWorld
         PendingDeaths.Add(index);
         var bp = BpOf(index);
         Testing.SimCoverage.Killed(this, index, killer);
-        if (Units.IsActive(killer)) Combat.Veterancy.AddKill(this, killer.Index); // kills + veterancy level-up heal
+        Combat.Veterancy.OnDeath(this, index, killer); // (M5) kill count + FAF experience shares to the damagers
         Events.Effects.Add(new EffectEvent
         {
             Kind = EffectKind.UnitDeath,

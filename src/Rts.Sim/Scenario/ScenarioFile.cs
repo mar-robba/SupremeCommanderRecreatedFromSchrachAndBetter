@@ -26,6 +26,9 @@ public enum ScenarioVerb : byte
     /// <summary>(M2) `priority ARMY high|normal|low [sel=WHAT]` (Value = <see cref="Systems.EcoPriority"/>) and
     /// `fabpolicy ARMY T` (Mass = threshold, 0 = off).</summary>
     Priority, FabPolicy,
+    /// <summary>(M5) `preset ARMY default|commander|engineers|structures|experimentals|antiair [sel=WHAT]` (Value =
+    /// <see cref="Orders.TargetPreset"/>) and `autooc ARMY on|off [sel=WHAT]` (Flag; auto-Overcharge).</summary>
+    Preset, AutoOvercharge,
 }
 
 /// <summary>One parsed body step: a console action, or a scenario verb with its values (fields unused by a verb stay

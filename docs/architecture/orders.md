@@ -42,6 +42,12 @@ its layer cannot traverse, a structure footprint that is occupied or on terrain 
   consumers (the pausable set, `EcoPriorities.Apply`); `SetFabricatorPolicyCommand(Army, Threshold)`: the army's
   fabricator auto-toggle (`FabricatorPolicy.Set`, threshold clamped to 0..0.9, 0 = off). Both: [economy.md](economy.md)
   "Priorities"; no client button yet (track I).
+- (M5) `Rts.Sim/Orders/TargetPresetCommands.cs`: the enum `TargetPreset` (Default, Commander, Engineers, Structures,
+  Experimentals, AntiAir; append-only) and `SetTargetPresetCommand(Army, Units, Preset)`: what the army's own units
+  shoot first (`TargetPresets.Apply`, [combat.md](combat.md) "Combat model"; snapshot `UnitView.TargetPreset`, no client
+  button yet: track I). `SetAutoOverchargeCommand(Army, Units, On)` (in `OverchargeCommands.cs`): the ACU's
+  auto-Overcharge ([combat.md](combat.md) "Overcharge"). Both are in the fuzz player and the scenario verbs `preset` /
+  `autooc` ([scenario.md](scenario.md)).
 
 ## Orders & selection UX (wave 7b: `Rts.Sim/Orders/QueueEditCommands.cs` + `PingCommands.cs`, `Rts.Client/Input`, `UI/Alert*`, `UI/PingMarkers.cs`)
 

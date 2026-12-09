@@ -95,6 +95,19 @@ public static class OverchargeSystem
         }
     }
 
+    /// <summary>(M5) Auto-Overcharge toggle (CommandSystem): own units with an Overcharge weapon only.</summary>
+    public static void ApplyAuto(SimWorld w, SetAutoOverchargeCommand c)
+    {
+        if (c.Units == null) return;
+        var u = w.Units;
+        foreach (var h in c.Units)
+        {
+            if (!CommandSystem.Owns(w, c.Army, h) || WeaponIndex(w.BpOf(h.Index)) < 0) continue;
+            if (c.On) u.Flags[h.Index] |= UnitFlags.AutoOvercharge;
+            else u.Flags[h.Index] &= ~UnitFlags.AutoOvercharge;
+        }
+    }
+
     public static void Run(SimWorld w)
     {
         if (!OverchargeState.TryGet(w, out var s) || s.Units.Count == 0) return;
@@ -112,7 +125,9 @@ public static class OverchargeSystem
             int wi = WeaponIndex(bp);
             var eco = w.Armies[u.Army[i]].Eco;
             if (s.Cooldown[i] > 0) s.Cooldown[i] = MathF.Max(0, s.Cooldown[i] - SimWorld.Dt);
-            bool armed = wi >= 0 && (u.Flags[i] & UnitFlags.Overcharge) != 0;
+            bool manual = (u.Flags[i] & UnitFlags.Overcharge) != 0;
+            bool auto = !manual && (u.Flags[i] & UnitFlags.AutoOvercharge) != 0 && !Occupied(w, i); // (M5) FAF CanOvercharge
+            bool armed = wi >= 0 && (manual || auto);
             bool stunned = (u.Flags[i] & UnitFlags.Stunned) != 0;
             if (s.Charge[i] > 0)
             {
@@ -131,8 +146,25 @@ public static class OverchargeSystem
             eco.Energy -= e;
             s.Charge[i] = e;
             s.HeldTicks[i] = 0;
+            if (auto) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.AutoOvercharge); // (M5)
         }
     }
+
+    /// <summary>(M5) FAF OverchargeWeapon.UnitOccupied + Upgrading / Enhancing: auto-Overcharge waits while the unit
+    /// builds, upgrades or enhances, or repairs / reclaims / captures in place (not while walking to the job).</summary>
+    public static bool Occupied(SimWorld w, int i)
+    {
+        var u = w.Units;
+        if ((u.Flags[i] & UnitFlags.Building) != 0 || UpgradeSystem.IsUpgrading(w, i)) return true;
+        var q = u.Orders[i];
+        if (q.IsEmpty || (u.Flags[i] & UnitFlags.Moving) != 0) return false;
+        var t = q.Current.Type;
+        return t == Orders.OrderType.Repair || t == Orders.OrderType.Reclaim || t == Orders.OrderType.Capture;
+    }
+
+    /// <summary>(M5) The shot of unit i's Overcharge weapon this tick is an Overcharge shot when manual or auto mode is on
+    /// (WeaponSystem; the charge, taken by <see cref="Run"/>, decides).</summary>
+    public const UnitFlags ArmedFlags = UnitFlags.Overcharge | UnitFlags.AutoOvercharge;
 
     /// <summary>WeaponSystem (PARALLEL, touches only unit i's slots): spends unit i's charge on this shot.</summary>
     public static bool TryShot(SimWorld w, int i, OverchargeBlueprint oc, out float damage)

@@ -6,5 +6,6 @@ src/Rts.Sim/Orders/GameplayCommands.cs: SetPausedCommand, SetSiloAutoCommand, Se
 src/Rts.Sim/Orders/Order.cs: OrderType{None Move AttackMove Attack Patrol Guard Build Repair Reclaim Capture Launch Load Unload TransportTo Ferry Dock Teleport}, Order, OrderQueue
 src/Rts.Sim/Orders/PingCommands.cs: PingKind{Alert Move Attack}, MapPingCommand, MapPing, PingState, PingSystem -- (7b) Map ping kinds (SupCom:
 src/Rts.Sim/Orders/QueueEditCommands.cs: MoveWaypointCommand, DeleteWaypointCommand, FormationMoveCommand, QueueEditSystem -- (7b) Drag a waypoint of the selected units' order queues from to (SupCom waypoint editing).
+src/Rts.Sim/Orders/TargetPresetCommands.cs: TargetPreset{Default Commander Engineers Structures Experimentals AntiAir}, SetTargetPresetCommand -- (M5) What a unit's weapons shoot first (per unit, World.UnitStore.TargetPresets;
 src/Rts.Sim/Systems/CommandSystem.cs: CommandSystem -- Applies validated player commands at the start of a tick.
 src/Rts.Sim/Systems/OrderSystem.cs: OrderSystem -- Executes the front order of each mobile unit:

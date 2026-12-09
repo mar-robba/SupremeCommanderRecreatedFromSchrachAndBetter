@@ -32,7 +32,7 @@ public static partial class SnapshotWriter
             v.Pos = DMath.To3(u.Pos[i], u.Elevation[i]);
             v.Heading = u.Heading[i];
             v.TurretHeading = bp.Weapons.Length > 0 ? u.Weapons[i * UnitStore.MaxWeapons].TurretHeading : u.Heading[i];
-            float maxHp = Combat.Veterancy.MaxHealth(bp, u.Kills[i]); // veterancy-effective max health
+            float maxHp = Combat.Veterancy.MaxHealth(bp, u.VetLevel[i]); // veterancy-effective max health
             v.MaxHealth = maxHp;
             v.HealthFrac = maxHp > 0 ? u.Health[i] / maxHp : 1;
             v.BuildFrac = u.BuildFraction[i];
@@ -41,6 +41,10 @@ public static partial class SnapshotWriter
             v.FactoryRepeat = u.Factory[i].Repeat;
             v.Kills = u.Kills[i];
             v.FireState = u.FireStates[i];
+            v.TargetPreset = u.TargetPresets[i]; // (M5)
+            v.VetLevel = u.VetLevel[i];
+            v.VetExperience = u.VetExperience[i];
+            v.OverchargeReload = bp.Weapons.Length > 0 && Combat.OverchargeSystem.WeaponIndex(bp) >= 0 ? Combat.OverchargeSystem.CooldownOf(w, i) : -1f;
             ref readonly var econ = ref u.Econ[i];
             v.AdjMassProd = econ.AdjMassProd;
             v.AdjEnergyProd = econ.AdjEnergyProd;

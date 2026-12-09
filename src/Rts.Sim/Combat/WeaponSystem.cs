@@ -195,7 +195,7 @@ public static class WeaponSystem
             if (MathF.Abs(DMath.AngleDiff(ws.TurretHeading, desiredYaw)) > winfo.Tolerance) continue;
             if (wbp.EnergyPerShot > 0 && !Experimental.WeaponEnergy.TryConsume(w, i, wi, wbp.EnergyPerShot)) continue; // Mavor: charge first
             float ocDamage = 0; // ACU Overcharge: this shot spends the held charge (Combat/OverchargeSystem)
-            bool oc = !salvoShot && wbp.Overcharge != null && (u.Flags[i] & UnitFlags.Overcharge) != 0 && OverchargeSystem.TryShot(w, i, wbp.Overcharge, out ocDamage);
+            bool oc = !salvoShot && wbp.Overcharge != null && (u.Flags[i] & OverchargeSystem.ArmedFlags) != 0 && OverchargeSystem.TryShot(w, i, wbp.Overcharge, out ocDamage);
 
             if (salvoShot)
             {

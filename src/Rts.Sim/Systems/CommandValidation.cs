@@ -39,6 +39,8 @@ public static class CommandValidation
         SetFabricatorPolicyCommand fp => float.IsFinite(fp.Threshold),
         PlayerLeftCommand pl => Enum.IsDefined(pl.Action),
         SetOverchargeCommand oc => oc.Units != null,
+        SetAutoOverchargeCommand ao => ao.Units != null, // (M5)
+        SetTargetPresetCommand tp => tp.Units != null && Enum.IsDefined(tp.Preset), // (M5)
         MapPingCommand mp => Enum.IsDefined(mp.Kind) && Finite(mp.Pos),
         MoveWaypointCommand mw => mw.Units != null && Finite(mw.From) && Finite(mw.To),
         DeleteWaypointCommand dw => dw.Units != null && Finite(dw.At),

@@ -5,6 +5,7 @@
   "Name": "Revenant",
   "Description": "T3 strategic bomber: devastating proton bombs.",
   "Tech": 3,
+  "VeteranMass": [4200, 4200, 4200, 4200, 4200],
   "Categories": [
     "Mobile",
     "Air",

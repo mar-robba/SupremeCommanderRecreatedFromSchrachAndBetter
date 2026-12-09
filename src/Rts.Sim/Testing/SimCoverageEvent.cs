@@ -209,4 +209,14 @@ public enum CoverageEvent : ushort
     CongestionDetour,
     /// <summary>A stuck unit ahead of a packed sector asked for a new path (Congestion.WantsReroute, PathSystem gather).</summary>
     CongestionReplan,
+
+    // ---- smart targeting, veterancy, ACU (M5) ----
+    /// <summary>A weapon's target preset picked a target over a nearer candidate outside the preset (TargetingSystem, Combat/TargetPresets).</summary>
+    TargetPresetChosen,
+    /// <summary>An AvoidOverkill weapon passed over a target whose incoming damage already covers its health (Combat/Overkill).</summary>
+    OverkillAvoided,
+    /// <summary>A dying unit's mass was shared as experience among the enemies that damaged it (Combat/Veterancy.Disperse).</summary>
+    VeterancyShared,
+    /// <summary>An ACU in auto-Overcharge mode charged an Overcharge shot by itself (Combat/OverchargeSystem).</summary>
+    AutoOvercharge,
 }

@@ -12,16 +12,18 @@ src/Rts.Sim/Combat/EmpStun.cs: EmpStun, EmpStunState -- EMP stun (SupCom 1 Cybra
 src/Rts.Sim/Combat/FireStates.cs: FireStates -- Fire states (Fire at will / Return fire / Hold fire, SetFireStateCommand) and the "don't shoot what we are capturing" rule, both read by TargetingSystem (parallel, rea...
 src/Rts.Sim/Combat/LineOfFire.cs: LineOfFire -- Terrain line-of-fire checks used by target acquisition (Systems.TargetingSystem):
 src/Rts.Sim/Combat/OverchargeSystem.cs: OverchargeState, OverchargeSystem -- Per-world state of OverchargeSystem (plain data, saved with the world).
+src/Rts.Sim/Combat/Overkill.cs: OverkillState, Overkill -- (M5) Per-world overkill cache (Overkill).
 src/Rts.Sim/Combat/ProjectileSystem.cs: ProjectileSystem -- Moves projectiles, detects impacts and emits damage events.
+src/Rts.Sim/Combat/TargetPresets.cs: TargetPresets -- (M5) Player target presets (TargetPreset, SetTargetPresetCommand, per unit UnitStore.TargetPresets).
 src/Rts.Sim/Combat/TargetPriorities.cs: TargetPriorities -- (M4) FA TargetPriorities (WeaponBlueprint.TargetPriorities) compiled once per weapon into category masks (CombatCatalog, WeaponInfo.PrioRequire / WeaponInfo.PrioExclude):
 src/Rts.Sim/Combat/TargetingSystem.cs: TargetingSystem -- Weapons acquire targets.
-src/Rts.Sim/Combat/Veterancy.cs: Veterancy -- SupCom1-style veterancy.
+src/Rts.Sim/Combat/Veterancy.cs: VetHit, VetLedger, Veterancy -- One enemy's damage on a unit (veterancy ledger entry;
 src/Rts.Sim/Combat/Walls.cs: Walls -- Wall sections (category UnitCategory.Wall, ARCHITECTURE "Missing units & walls (8a)"):
 src/Rts.Sim/Combat/WeaponArcs.cs: WeaponArcs -- (M4) Turret arcs and hull-aimed weapons (FA TurretYaw ± TurretYawRange, Turreted = false / SlavedToBody):
 src/Rts.Sim/Combat/WeaponSystem.cs: WeaponSystem -- Turret aiming and firing.
 src/Rts.Sim/Combat/WreckCover.cs: WreckCover -- (M3) Wrecks as cover.
 src/Rts.Sim/Orders/FireStateCommands.cs: FireState{FireAtWill ReturnFire HoldFire}, SetFireStateCommand -- SupCom fire states (per unit, World.UnitStore.FireStates).
-src/Rts.Sim/Orders/OverchargeCommands.cs: SetOverchargeCommand -- ACU Overcharge toggle (SupCom):
+src/Rts.Sim/Orders/OverchargeCommands.cs: SetOverchargeCommand, SetAutoOverchargeCommand -- ACU Overcharge toggle (SupCom):
 src/Rts.Sim/Systems/DamageSystem.cs: DamageSystem -- Applies queued damage events in deterministic order and kills units at 0 HP.
 src/Rts.Sim/Systems/IdleAirEngage.cs: IdleAirEngage -- Idle aircraft (no orders, orbiting) engage what their weapons acquire (SupCom):
 src/Rts.Sim/World/ProjectileStore.cs: ProjectileFlags{None Homing Ballistic ProximityFuse Bomb Torpedo Overcharge OutOfFuel}, ProjectileStore -- Projectile behaviour bits (set by WeaponSystem, read by ProjectileSystem and the client).
