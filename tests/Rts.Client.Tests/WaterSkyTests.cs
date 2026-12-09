@@ -154,6 +154,40 @@ public class WaterSkyTests
         Assert.False(WaterSky.PresetOn(3, "off"));
     }
 
+    [Fact]
+    public void NoiseLatticeIsFixedUniformAndTheLookupIsSmoothAndTiles()
+    {
+        int n = WaterSkyMath.NoiseSize;
+        var lat = WaterSkyMath.NoiseLattice();
+        Assert.Equal(n * n * 4, lat.Length);
+        Assert.Equal(lat, WaterSkyMath.NoiseLattice()); // the same bytes every run (no Random)
+        Assert.NotEqual(lat, WaterSkyMath.NoiseLattice(n, 1u));
+        // Roughly uniform in each channel, channels independent of each other.
+        for (int c = 0; c < 4; c++)
+        {
+            double mean = 0;
+            for (int i = c; i < lat.Length; i += 4) mean += lat[i];
+            mean /= n * n;
+            Assert.InRange(mean, 120, 135);
+        }
+        int same = 0;
+        for (int i = 0; i < lat.Length; i += 4) if (lat[i] == lat[i + 1]) same++;
+        Assert.True(same < n * n / 64, $"{same} texels with R == G");
+        // The lookup hits the lattice values at integer points, stays in 0..1, is continuous and repeats every n.
+        for (int k = 0; k < 200; k++)
+        {
+            var p = new Vector2(k * 3.37f - 300f, k * 1.91f + 7f);
+            for (int c = 0; c < 4; c++)
+            {
+                float v = WaterSkyMath.NoiseAt(lat, n, p, c);
+                Assert.InRange(v, 0f, 1f);
+                Assert.Equal(v, WaterSkyMath.NoiseAt(lat, n, p + new Vector2(n, -n), c), 3);
+                Assert.True(MathF.Abs(v - WaterSkyMath.NoiseAt(lat, n, p + new Vector2(0.002f, 0.002f), c)) < 0.02f);
+            }
+        }
+        Assert.Equal(lat[(5 * n + 9) * 4 + 2] / 255f, WaterSkyMath.NoiseAt(lat, n, new Vector2(9, 5), 2), 5);
+    }
+
     private sealed class Vec2Near(float eps) : IEqualityComparer<Vector2>
     {
         public bool Equals(Vector2 a, Vector2 b) => Vector2.Distance(a, b) <= eps;

@@ -17,10 +17,24 @@ public static partial class Shaders
         uniform float cloudShadowK;        // SkyLook.ShadowStrength
         uniform vec2 cloudSunShift;        // ground -> cloud plane along the sun (WaterSkyMath.ShadowXz, negated)
         uniform float causticsOn;          // 1 = water (caustics), 0 = lava or no water
-        float cloudLayer0(vec2 xz) { return fbm((xz - cloudOff0) / 180.0); }
+        uniform sampler2D noiseTex;        // WaterSkyMath.NoiseLattice: 256² RGBA8, repeat, bilinear
+        // Four independent value noises at p in one fetch (smoothstep weights through the bilinear filter: the same
+        // function as vnoise, WaterSkyMath.NoiseAt; repeats every 256 units).
+        vec4 tnoise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            return textureLod(noiseTex, (i + f * f * (3.0 - 2.0 * f) + 0.5) * (1.0 / 256.0), 0.0);
+        }
+        float cloudLayer0(vec2 xz) {
+            vec2 p = (xz - cloudOff0) / 180.0;
+            float s = tnoise(p).r * 0.5;
+            p = p * 2.03 + vec2(17.1, 9.7); s += tnoise(p).g * 0.25;
+            p = p * 2.03 + vec2(17.1, 9.7); s += tnoise(p).b * 0.125;
+            p = p * 2.03 + vec2(17.1, 9.7); s += tnoise(p).a * 0.0625;
+            return s;
+        }
         float cloudLayer1(vec2 xz) {
             vec2 p = (xz - cloudOff1) / 70.0;
-            return vnoise(p) * 0.62 + vnoise(p * 2.07 + vec2(5.2, 1.3)) * 0.38;
+            return tnoise(p).b * 0.62 + tnoise(p * 2.07 + vec2(5.2, 1.3)).a * 0.38;
         }
         float cloudCoverage(float c) {
             float t = mix(0.78, 0.30, cloudCover);
@@ -31,7 +45,7 @@ public static partial class Shaders
             if (wsOn < 0.5 || cloudShadowK <= 0.0) return 1.0;
             vec2 xz = wpos.xz + cloudSunShift;
             vec2 p = (xz - cloudOff0) / 180.0;
-            float c = (vnoise(p) * 0.5 + vnoise(p * 2.03 + vec2(17.1, 9.7)) * 0.25) * 1.253; // fbm's range
+            float c = (tnoise(p).r * 0.5 + tnoise(p * 2.03 + vec2(17.1, 9.7)).g * 0.25) * 1.253; // layer 0's range
             c = c * 0.72 + cloudLayer1(xz) * 0.28;
             return 1.0 - cloudShadowK * cloudCoverage(c);
         }
@@ -39,12 +53,12 @@ public static partial class Shaders
         float caustics(vec3 wpos, float depth) {
             if (wsOn < 0.5 || causticsOn <= 0.0 || depth <= 0.0) return 0.0;
             vec2 p = wpos.xz * 0.55;
-            float a = vnoise(p + vec2(time * 0.31, time * 0.19));
-            float b = vnoise(p * 1.37 - vec2(time * 0.23, -time * 0.29) + 3.7);
+            float a = tnoise(p + vec2(time * 0.31, time * 0.19)).r;
+            float b = tnoise(p * 1.37 - vec2(time * 0.23, -time * 0.29) + 3.7).g;
             float r = 1.0 - clamp(abs(a - b) * 4.2, 0.0, 1.0);
             float c = r * r * r * r;
-            float a2 = vnoise(p * 2.3 + vec2(-time * 0.41, time * 0.27) + 9.1);
-            float b2 = vnoise(p * 2.9 + vec2(time * 0.37, time * 0.33) + 1.9);
+            float a2 = tnoise(p * 2.3 + vec2(-time * 0.41, time * 0.27) + 9.1).b;
+            float b2 = tnoise(p * 2.9 + vec2(time * 0.37, time * 0.33) + 1.9).a;
             float r2 = 1.0 - clamp(abs(a2 - b2) * 5.0, 0.0, 1.0);
             c += r2 * r2 * r2 * r2 * 0.5;
             return c * smoothstep(0.0, 0.35, depth) * exp(-depth * 0.22) * causticsOn;
@@ -84,7 +98,10 @@ public static partial class Shaders
         uniform float shoreRange;
         uniform vec3 shallowCol, deepCol, foamCol;
         uniform float wakeTime;       // game time (shore wave phase)
-        out vec4 finalColor;
+        uniform float copyOn;         // 1 = the scene copies exist (near), 0 = far camera: heightmap depth, blended
+        layout(location = 0, index = 0) out vec4 finalColor;
+        // far camera: the scene behind × blendK (blend GL_ONE, GL_SRC1_COLOR); no comment may end this string
+        layout(location = 0, index = 1) out vec4 blendK;
         """ + LinDepthFs + """
         // Value noise with its gradient (the old water's vnoise, derived analytically: one call per octave).
         vec3 vnoised(vec2 p) {
@@ -106,26 +123,36 @@ public static partial class Shaders
             float hdepth = waterLevel - ground;
             if (hdepth < -0.02) discard;
             vec2 suv = gl_FragCoord.xy * screenTexel;
-            float zs = texture(sceneDepth, suv).r;
+            vec3 V = normalize(camPos - vWorld);
             float linW = linDepth(gl_FragCoord.z);
-            float thick = max(linDepth(zs) - linW, 0.0);         // along the view: water in front of the scene
-            vec4 sp = invViewProj * vec4(suv * 2.0 - 1.0, zs * 2.0 - 1.0, 1.0);
-            vec3 spos = sp.xyz / sp.w;
-            float vdepth = max(waterLevel - spos.y, 0.0);          // true depth of what lies under (sea bed, hull)
-            float path = min(distance(vWorld, spos), 200.0);       // light path through the water
+            float thick, vdepth, path;
+            if (copyOn > 0.5) {
+                float zs = texture(sceneDepth, suv).r;
+                thick = max(linDepth(zs) - linW, 0.0);             // along the view: water in front of the scene
+                vec4 sp = invViewProj * vec4(suv * 2.0 - 1.0, zs * 2.0 - 1.0, 1.0);
+                vec3 spos = sp.xyz / sp.w;
+                vdepth = max(waterLevel - spos.y, 0.0);            // true depth of what lies under (sea bed, hull)
+                path = min(distance(vWorld, spos), 200.0);         // light path through the water
+            } else {
+                vdepth = max(hdepth, 0.0);                         // far camera: the sea bed of the heightmap
+                path = min(vdepth / max(V.y, 0.08), 200.0);
+                thick = path;
+            }
             float wk = texture(wakeTex, p / mapSize).r;
             vec2 g = waveGrad(p);
             float rough = 0.28 + min(wk, 1.0) * 0.35;
             vec3 n = normalize(vec3(-g.x * rough, 1.0, -g.y * rough));
-            vec3 V = normalize(camPos - vWorld);
             float ndv = max(dot(n, V), 0.0);
             float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
             float sunVis = cloudShadow(vWorld);
             // Refraction: the scene behind, displaced by the waves; a displaced sample in front of the surface (a hull
             // above the water) falls back to the straight one.
-            vec2 off = n.xz * (0.9 / max(linW, 1.0)) * clamp(thick * 0.4, 0.0, 1.0);
-            if (linDepth(texture(sceneDepth, suv + off).r) < linW) off = vec2(0.0);
-            vec3 refr = texture(sceneColor, suv + off).rgb;
+            vec3 refr = vec3(0.0);
+            if (copyOn > 0.5) {
+                vec2 off = n.xz * (0.9 / max(linW, 1.0)) * clamp(thick * 0.4, 0.0, 1.0);
+                if (linDepth(texture(sceneDepth, suv + off).r) < linW) off = vec2(0.0);
+                refr = texture(sceneColor, suv + off).rgb;
+            }
             // Water body: shallow -> deep by the true depth, lit by sun and sky.
             float dk = 1.0 - exp(-vdepth * 0.32);
             vec3 body = mix(shallowCol, deepCol, dk) * (0.62 + 0.4 * max(dot(n, sunDir), 0.0) * sunVis);
@@ -134,17 +161,18 @@ public static partial class Shaders
             // Reflection: screen-space hits, else the prefiltered sky.
             vec3 R = reflect(-V, n);
             R.y = abs(R.y);
-            vec4 ssr = texture(ssrTex, suv + n.xz * 0.015) * ssrK;
+            vec4 ssr = ssrK > 0.0 ? texture(ssrTex, suv + n.xz * 0.015) * ssrK : vec4(0.0);
             vec3 skyR = skySpecular(R, 0.06) * 1.05;
             vec3 refl = mix(skyR, ssr.rgb, ssr.a);
             float reflW = clamp(0.12 + fres * 0.75 + ssr.a * 0.22, 0.0, 0.9);
             float spec = pow(max(dot(R, sunDir), 0.0), 160.0) * 1.6 * sunVis;
             // Foam: contact with hulls and shores (thin water in front of the scene), shore waves, wakes.
-            float fn = vnoise(p * 2.2 + vec2(time * 0.35, -time * 0.25));
+            vec4 nf = tnoise(p * 2.2 + vec2(time * 0.35, -time * 0.25));
+            float fn = nf.r;
             float contact = (1.0 - smoothstep(0.0, 0.55, min(thick, hdepth + 0.6))) * (0.45 + 0.7 * fn);
             float sd = texture(shoreTex, (p * shoreUvScale) + 0.5 / textureSize(shoreTex, 0)).r * shoreRange;
             float sw = 0.0;
-            float rnd = vnoise(p * 0.045);
+            float rnd = tnoise(p * 0.045).g;
             for (int i = 0; i < 3; i++) {
                 float ph = fract(wakeTime * 0.075 + float(i) / 3.0 + rnd * 0.6);
                 float front = (1.0 - ph) * 9.0;                       // the front runs in towards the shore
@@ -154,9 +182,9 @@ public static partial class Shaders
             // Break-up of the bands: rotated two-octave noise (one axis-aligned octave through a steep gate reads as
             // square blobs), the fine noise only shades them.
             vec2 pr = mat2(0.8, -0.6, 0.6, 0.8) * p;
-            float brk = vnoise(pr * 0.42 + vec2(time * 0.05, 0.0)) * 0.65 + vnoise(pr * 1.13 - vec2(0.0, time * 0.07)) * 0.35;
+            float brk = tnoise(pr * 0.42 + vec2(time * 0.05, 0.0)).b * 0.65 + tnoise(pr * 1.13 - vec2(0.0, time * 0.07)).a * 0.35;
             sw *= (1.0 - smoothstep(3.0, 9.0, sd)) * smoothstep(0.3, 0.8, brk * 0.75 + rnd * 0.45) * (0.7 + 0.45 * fn);
-            float wake = smoothstep(0.04, 0.7, wk) * (0.55 + 0.6 * vnoise(p * 3.1 - vec2(time * 0.2, time * 0.15)));
+            float wake = smoothstep(0.04, 0.7, wk) * (0.55 + 0.6 * nf.b);
             float foam = clamp(contact + sw * 0.5 + wake, 0.0, 1.0);
             // Compose like a blend over the (already fogged) scene: refr * wR + own, fog / fog of war on own only.
             float a = 1.0 - T;
@@ -168,7 +196,13 @@ public static partial class Shaders
             vec3 ownN = own / max(1.0 - wR, 1e-3);
             ownN = applyFogOfWar(ownN, vWorld.xz);
             ownN = applyFog(ownN, vWorld);
-            finalColor = vec4(mix(ownN, refr * tint, wR), 1.0);
+            if (copyOn > 0.5) {
+                finalColor = vec4(mix(ownN, refr * tint, wR), 1.0);
+                blendK = vec4(0.0);
+            } else {                                               // the same mix, done by the blend unit
+                finalColor = vec4(ownN * (1.0 - wR), 1.0);
+                blendK = vec4(tint * wR, 0.0);
+            }
         }
         """);
 

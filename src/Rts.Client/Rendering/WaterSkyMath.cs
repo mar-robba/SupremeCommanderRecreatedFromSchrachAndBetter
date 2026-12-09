@@ -204,6 +204,49 @@ public static class WaterSkyMath
         if (dir.Y <= 0) return null;
         return new Vector2(dir.X, dir.Z) * (cloudHeight / (dir.Y + 0.08f));
     }
+
+    // ------------------------------------------------------------------ baked noise lattice
+
+    /// <summary>Side of the noise lattice texture (texels = lattice cells; the noise repeats every this many
+    /// noise units).</summary>
+    public const int NoiseSize = 256;
+
+    /// <summary>The noise lattice of the <c>watersky</c> chunk's <c>tnoise</c>: <paramref name="size"/>² RGBA8 texels,
+    /// four independent random values per lattice point (an integer hash of x, y, channel and
+    /// <paramref name="seed"/>: the same bytes on every machine). Sampled with repeat + bilinear at
+    /// (floor(p) + smoothstep(fract(p)) + 0.5) / size, one fetch gives four value noises at p, the same function the
+    /// ALU <c>vnoise</c> computes from four hashes (cheaper per pixel: <see cref="NoiseAt"/> is the CPU twin).</summary>
+    public static byte[] NoiseLattice(int size = NoiseSize, uint seed = 0x9E3779B9u)
+    {
+        var b = new byte[size * size * 4];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        for (int c = 0; c < 4; c++)
+        {
+            uint h = (uint)x * 0x8DA6B343u ^ (uint)y * 0xD8163841u ^ (uint)c * 0xCB1AB31Fu ^ seed;
+            h ^= h >> 16; h *= 0x7FEB352Du; h ^= h >> 15; h *= 0x846CA68Bu; h ^= h >> 16;
+            b[(y * size + x) * 4 + c] = (byte)(h >> 24);
+        }
+        return b;
+    }
+
+    /// <summary>CPU twin of the shader's <c>tnoise(p)[channel]</c> on <paramref name="lattice"/> (0..1): value noise
+    /// with smoothstep weights between the four lattice points round <paramref name="p"/>, wrapping at
+    /// <paramref name="size"/>.</summary>
+    public static float NoiseAt(byte[] lattice, int size, Vector2 p, int channel)
+    {
+        float fx = MathF.Floor(p.X), fy = MathF.Floor(p.Y);
+        float ux = p.X - fx, uy = p.Y - fy;
+        ux = ux * ux * (3 - 2 * ux); uy = uy * uy * (3 - 2 * uy);
+        int x0 = (int)fx % size, y0 = (int)fy % size;
+        if (x0 < 0) x0 += size;
+        if (y0 < 0) y0 += size;
+        int x1 = (x0 + 1) % size, y1 = (y0 + 1) % size;
+        float V(int x, int y) => lattice[(y * size + x) * 4 + channel] / 255f;
+        float a = V(x0, y0) + (V(x1, y0) - V(x0, y0)) * ux;
+        float b = V(x0, y1) + (V(x1, y1) - V(x0, y1)) * ux;
+        return a + (b - a) * uy;
+    }
 }
 
 /// <summary>(V9) Sky of one <see cref="Biome"/>: cloud cover (0 clear .. 1 overcast), cloud colour, wind speed (world

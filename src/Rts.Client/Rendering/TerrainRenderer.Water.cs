@@ -15,6 +15,9 @@ namespace Rts.Client.Rendering;
 public sealed unsafe partial class TerrainRenderer
 {
     private const int SceneColorSlot = 1, SceneDepthSlot = 2, SsrSlot = 3, ShoreSlot = 9, WakeSlot = 10;
+    /// <summary>Texture slot of the noise lattice of the <c>watersky</c> chunk (terrain, sky and water shaders).</summary>
+    private const int NoiseSlot = 15;
+    private uint _noiseTex;
     /// <summary>Game seconds between two wake decay passes (the stamps land every frame).</summary>
     private const float WakeDecayStep = 0.05f;
 
@@ -63,13 +66,17 @@ public sealed unsafe partial class TerrainRenderer
         PostFx.RebindAfterOffscreen();
         FrameProfiler.Sub("water:wake");
 
-        var (color, depth) = PostFx.CopyColorDepth();
-        if (color == 0 || depth == 0) return false;
+        // Strategic zoom (no reflections): no scene copies either; the surface takes its depth from the heightmap
+        // and the blend unit does its refraction mix (WaterV9 copyOn = 0).
+        float ssrK = WaterSkyMath.SsrLodFade(Atmosphere.CameraDistance);
+        bool copy = ssrK > 0f;
+        var (color, depth) = copy ? PostFx.CopyColorDepth() : (0u, 0u);
+        if (copy && (color == 0 || depth == 0)) return false;
+        FrameProfiler.Sub("water:copy");
         var fv = FrameView.Current;
         float near = (float)Rlgl.GetCullDistanceNear(), far = (float)Rlgl.GetCullDistanceFar();
 
-        // Half-resolution screen-space reflections (rgb + confidence), blending off; skipped at strategic zoom.
-        float ssrK = WaterSkyMath.SsrLodFade(Atmosphere.CameraDistance);
+        // Half-resolution screen-space reflections (rgb + confidence), blending off.
         var (sw, sh) = PostFx.SceneSize;
         EnsureSsr(Math.Max(1, sw / 2), Math.Max(1, sh / 2));
         var ssr = Shaders.WaterSsr;
@@ -82,7 +89,7 @@ public sealed unsafe partial class TerrainRenderer
         ssr.Set("depthParams", new Vector2(near, far));
         BindTex(SceneColorSlot, color);
         BindTex(SceneDepthSlot, depth);
-        if (ssrK > 0f)
+        if (copy)
         {
             Rlgl.EnableFramebuffer(_ssrFbo);
             Rlgl.Viewport(0, 0, _ssrW, _ssrH);
@@ -111,13 +118,24 @@ public sealed unsafe partial class TerrainRenderer
         sp.Set("shoreUvScale", _shoreUvScale);
         sp.Set("shoreRange", WaterSkyMath.ShoreRange);
         sp.Set("wakeTime", WaterSky.GameTime);
+        sp.Set("copyOn", copy ? 1f : 0f);
         BindTex(SceneColorSlot, color);
         BindTex(SceneDepthSlot, depth);
         BindTex(SsrSlot, _ssrTex);
         BindTex(ShoreSlot, _shoreTex);
         BindTex(WakeSlot, _wakeTex[_wakeCur]);
         Rlgl.DisableBackfaceCulling();
+        if (!copy)
+        {
+            Rlgl.SetBlendFactors(1, 0x88F9, 0x8006); // GL_ONE, GL_SRC1_COLOR (dual source), GL_FUNC_ADD
+            Raylib.BeginBlendMode(BlendMode.Custom);
+        }
         Raylib.DrawMesh(_water, _waterV9Mat, Matrix4x4.Identity);
+        if (!copy)
+        {
+            Rlgl.DrawRenderBatchActive();
+            Raylib.EndBlendMode();
+        }
         Rlgl.EnableBackfaceCulling();
         foreach (int s in (ReadOnlySpan<int>)[SceneColorSlot, SceneDepthSlot, SsrSlot, ShoreSlot, WakeSlot]) BindTex(s, 0);
         FrameProfiler.Sub("water:surface");
@@ -296,6 +314,17 @@ public sealed unsafe partial class TerrainRenderer
         bool on = WaterSky.On;
         sp.Set("wsOn", on ? 1f : 0f);
         if (!on) return;
+        if (_noiseTex == 0)
+        {
+            var lat = WaterSkyMath.NoiseLattice();
+            int n = WaterSkyMath.NoiseSize;
+            fixed (byte* bp = lat) _noiseTex = Rlgl.LoadTexture(bp, n, n, PixelFormat.UncompressedR8G8B8A8, 1);
+            var nt = new Texture2D { Id = _noiseTex, Width = n, Height = n, Mipmaps = 1, Format = PixelFormat.UncompressedR8G8B8A8 };
+            Raylib.SetTextureFilter(nt, TextureFilter.Bilinear);
+            Raylib.SetTextureWrap(nt, TextureWrap.Repeat);
+        }
+        sp.Set("noiseTex", NoiseSlot);
+        BindTex(NoiseSlot, _noiseTex);
         float t = WaterSky.CloudTime;
         sp.Set("cloudOff0", WaterSkyMath.Wind * (look.Wind * WaterSkyMath.CloudSpeed[0] * t));
         sp.Set("cloudOff1", WaterSkyMath.Wind * (look.Wind * WaterSkyMath.CloudSpeed[1] * t));
@@ -320,6 +349,7 @@ public sealed unsafe partial class TerrainRenderer
             _wakeFbo[i] = _wakeTex[i] = 0;
         }
         if (_shoreTex != 0) Rlgl.UnloadTexture(_shoreTex);
-        _shoreTex = 0;
+        if (_noiseTex != 0) Rlgl.UnloadTexture(_noiseTex);
+        _shoreTex = _noiseTex = 0;
     }
 }
