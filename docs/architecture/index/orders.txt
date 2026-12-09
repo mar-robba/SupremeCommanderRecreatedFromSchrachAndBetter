@@ -1,11 +1,14 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area orders: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
+src/Rts.Sim/Orders/AreaCommands.cs: AreaOrderCommand, AreaOrders -- (M6) Area command (BAR / FAF area reclaim, repair, capture, assist, attack):
 src/Rts.Sim/Orders/Commands.cs: Command, IssueOrderCommand, StopCommand, FactoryEnqueueCommand, FactoryDequeueCommand, FactoryRepeatCommand, SelfDestructCommand, DebugSpawnCommand -- Player input to the simulation.
+src/Rts.Sim/Orders/FactoryEditCommands.cs: FactoryEdit{InsertFront Move SetCount}, FactoryEditCommand -- (M6) Factory queue edits of FactoryEditCommand (I2's queue gestures).
 src/Rts.Sim/Orders/GameplayCommands.cs: SetPausedCommand, SetSiloAutoCommand, SetSubmergedCommand, SetEcoPriorityCommand, SetFabricatorPolicyCommand -- SupCom pause button:
 src/Rts.Sim/Orders/Order.cs: OrderType{None Move AttackMove Attack Patrol Guard Build Repair Reclaim Capture Launch Load Unload TransportTo Ferry Dock Teleport}, Order, OrderQueue
 src/Rts.Sim/Orders/PingCommands.cs: PingKind{Alert Move Attack}, MapPingCommand, MapPing, PingState, PingSystem -- (7b) Map ping kinds (SupCom:
 src/Rts.Sim/Orders/QueueEditCommands.cs: MoveWaypointCommand, DeleteWaypointCommand, FormationMoveCommand, QueueEditSystem -- (7b) Drag a waypoint of the selected units' order queues from to (SupCom waypoint editing).
 src/Rts.Sim/Orders/TargetPresetCommands.cs: TargetPreset{Default Commander Engineers Structures Experimentals AntiAir}, SetTargetPresetCommand -- (M5) What a unit's weapons shoot first (per unit, World.UnitStore.TargetPresets;
+src/Rts.Sim/Orders/ToggleCommands.cs: ToggleKind{Shield Intel Jamming Stealth Cloak Production}, ToggleMask{None Shield Intel Jamming Stealth Cloak Production Dormant}, SetToggleCommand -- (M6) A switchable ability of a unit (FAF blueprint General.ToggleCaps).
 src/Rts.Sim/Systems/CommandSystem.cs: CommandSystem -- Applies validated player commands at the start of a tick.
 src/Rts.Sim/Systems/OrderSystem.cs: OrderSystem -- Executes the front order of each mobile unit:

@@ -28,6 +28,7 @@ public static class BlueprintIndexFields
         ("Rts.Sim:Rts.Sim.Orders.DebugSpawnCommand", "<BlueprintIndex>k__BackingField"),
         ("Rts.Sim:Rts.Sim.Orders.FactoryDequeueCommand", "<BlueprintIndex>k__BackingField"),
         ("Rts.Sim:Rts.Sim.Orders.FactoryEnqueueCommand", "<BlueprintIndex>k__BackingField"),
+        ("Rts.Sim:Rts.Sim.Orders.FactoryEditCommand", "<BlueprintIndex>k__BackingField"), // (M6)
         ("Rts.Sim:Rts.Sim.Orders.SandboxSpawnCommand", "<BlueprintIndex>k__BackingField"),
         ("Rts.Sim:Rts.Sim.Combat.ShotRequest", "Bp"),
         ("Rts.Sim:Rts.Sim.Commander.PendingDeathBlast", "Bp"),

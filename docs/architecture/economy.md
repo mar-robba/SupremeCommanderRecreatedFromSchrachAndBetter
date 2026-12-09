@@ -37,7 +37,15 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
   footprint. `Order.State/Spawned` hold the site handle (Build) or the prop handle (Reclaim of a prop).
 - **Factories** (`FactorySystem`): front of `Factory.Queue` is spawned inside as `UnderConstruction`; on completion it
   gets a copy of the factory's order queue (rally) or a short move. Repeat re-appends; Dequeue of the item in progress
-  cancels it with a refund; factory death kills the unfinished unit.
+  cancels it with a refund; factory death kills the unfinished unit. (M6) Queue edits (`FactoryEditCommand` →
+  `FactorySystem.Edit`: insert at the front, move an entry, set a run's count; the entry being built stays first,
+  count 0 on it cancels with a refund): [orders.md](orders.md) "Area commands and factory queue edits".
+- **Factory assist** (M6, SC1 / FAF): a Guard order in a factory's own order list on another complete factory of its
+  army is the assist link (`FactorySystem.AssistedFactory`: the first such order; no saved field, the link is the
+  order). An idle assisting factory queues one copy of the assisted factory's current item (else its queue front) if
+  it can build it and the lobby restrictions allow it (`CopyAssisted`, coverage `FactoryAssistCopied`); its units
+  take the assisted factory's rally orders, and the link order itself is never handed to a unit as a rally order (no
+  rally copied = the usual short exit move).
   **Drive-out** (`FactoryExitMotion`): a finished surface unit starts at the factory center and, while
   `Move.LeaveTime > 0` (cap 8 s), MovementSystem steers it straight to `Move.FactoryExit` (front, else first free side; a side with a parked unit
   — no move goal — on its exit lane is used only if every open side has one)
@@ -63,6 +71,14 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
   upgrades, silos, mass fabricators, shields and radar/sonar stop and request nothing; paused units still move and
   fight. A paused upgrading structure keeps its old production. A hand pause of a fabricator the policy holds
   (below) takes it out of the policy's list, so the policy never resumes it.
+- **Toggles** (M6, `Economy/Toggles.cs` class `Toggles`, `Data/UnitBlueprint.Toggles.cs`): FAF's separate toggles
+  beside Pause. The blueprint field `Toggles` (default none) lists a unit's `ToggleKind`s (set on the units FAF's
+  `General.ToggleCaps` gives one); `SetToggleCommand` → `Toggles.Apply` sets / clears a bit of `UnitStore.ToggleOff`
+  (`ToggleMask`, saved, old saves load 0 = all on; coverage `ToggleChanged`). One condition each reads it:
+  `ShieldSystem` (shield down), `IntelSystem` (no radar / sonar / omni), `JammerSystem`, `StealthSystem` (no stealth /
+  cloak), `EconomySystem.IsActiveProducer` and `StationSystem` (Production off: no output, no work). The derived bit
+  `Dormant` = every upkeep-using ability of `ToggleAbilities` off: such a unit pays no upkeep; a unit with one ability
+  still on pays its whole upkeep (one upkeep number per blueprint). Pause still switches everything off.
 - **Priorities** (M2, `Economy/EcoPriority.cs`, `EconState.Priority`, `SetEcoPriorityCommand`): every consumer is
   High, Normal (= 0, old saves) or Low. Pass 1 sums the requests per army and class (`ClassSums` inside the chunk
   sums: demand, mass-only / energy-only / both, upkeep-scaled mass production); `Run` serves energy High → Normal →
@@ -151,6 +167,11 @@ Files and top-level types of this area: [index/economy.txt](index/economy.txt) (
   Engineering stations (next section) run a scan of the same kind with their own priorities (they also assist upgrades
   and factory builds, never move, and start an automatic reclaim only while storage has room; patrolling engineers
   reclaim into full storage: the player ordered the patrol).
+- **Engineer attack-move** (M6, FAF): a mobile builder on an AttackMove order (`ConstructionSystem` case AttackMove ->
+  `EngineerPatrol.ExecAttackMove`) takes the same jobs as on patrol (coverage `AttackMoveJob`), and the order ends at
+  its destination (OrderSystem pops it; it leaves the route alone while `HasJob`: State != 0 with a bound target; the
+  AttackMove facing counter also lives in State, so the job test needs the target). A builder whose weapons are
+  engaging (ACU, SCU) starts no new job (it fights first) but finishes the current one.
 
 ## Engineering stations (`Economy/StationSystem.cs`, `Economy/StationViews.cs`, `Data/UnitBlueprint.Station.cs`)
 

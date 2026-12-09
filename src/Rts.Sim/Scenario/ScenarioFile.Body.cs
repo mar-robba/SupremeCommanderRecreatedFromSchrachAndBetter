@@ -22,6 +22,7 @@ public sealed partial class ScenarioFile
         "debugspawn" => ScenarioVerb.DebugSpawn,
         "priority" => ScenarioVerb.Priority, "fabpolicy" => ScenarioVerb.FabPolicy,
         "preset" => ScenarioVerb.Preset, "autooc" => ScenarioVerb.AutoOvercharge, // (M5)
+        "area" => ScenarioVerb.Area, "toggle" => ScenarioVerb.Toggle, "queue-edit" => ScenarioVerb.QueueEdit, // (M6)
         _ => null,
     };
 
@@ -59,8 +60,9 @@ public sealed partial class ScenarioFile
                 or ScenarioVerb.Enqueue or ScenarioVerb.Dequeue or ScenarioVerb.Repeat or ScenarioVerb.Enhance or ScenarioVerb.Unenhance
                 or ScenarioVerb.WaypointDelete or ScenarioVerb.Leave or ScenarioVerb.Priority or ScenarioVerb.FabPolicy
                 or ScenarioVerb.Preset or ScenarioVerb.AutoOvercharge => 1,
-            ScenarioVerb.Ping or ScenarioVerb.WaypointMove or ScenarioVerb.DebugSpawn => 2,
-            ScenarioVerb.Formation or ScenarioVerb.GiveResources => 3,
+            ScenarioVerb.Ping or ScenarioVerb.WaypointMove or ScenarioVerb.DebugSpawn or ScenarioVerb.Toggle
+                or ScenarioVerb.QueueEdit => 2,
+            ScenarioVerb.Formation or ScenarioVerb.GiveResources or ScenarioVerb.Area => 3,
             _ => 0,
         };
         if (args.Count < need) throw new ScenarioParseException(err($"{tok[0]}: expected {need} argument(s) after the army"));
@@ -123,6 +125,31 @@ public sealed partial class ScenarioFile
                 } };
             case ScenarioVerb.DebugSpawn:
                 return s with { Bp = Bp(army, A(0), db, err), P1 = Pos(A(1), err), Value = args.Count > 2 ? Int(args[2], err) : 1 };
+            case ScenarioVerb.Area: // (M6)
+                return s with
+                {
+                    Order = A(0).ToLowerInvariant() switch
+                    {
+                        "reclaim" => OrderType.Reclaim, "repair" => OrderType.Repair, "assist" => OrderType.Guard,
+                        "capture" => OrderType.Capture, "attack" => OrderType.Attack,
+                        _ => throw new ScenarioParseException(err("area: reclaim|repair|assist|capture|attack x,z R [mass]")),
+                    },
+                    P1 = Pos(A(1), err), Mass = Float(A(2), err),
+                    Value = args.Count > 3 && args[3].Equals("mass", StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+                };
+            case ScenarioVerb.Toggle: // (M6)
+                if (!Enum.TryParse<ToggleKind>(A(0), true, out var tk) || !Enum.IsDefined(tk) || A(0).All(char.IsDigit))
+                    throw new ScenarioParseException(err("toggle: shield|intel|jamming|stealth|cloak|production on|off"));
+                return ConsoleGrammar.TryOnOff(A(1), out bool ton) ? s with { Value = (int)tk, Flag = ton }
+                    : throw new ScenarioParseException(err("toggle: on|off"));
+            case ScenarioVerb.QueueEdit: // (M6)
+                switch (A(0).ToLowerInvariant())
+                {
+                    case "front": return s with { Value = (int)FactoryEdit.InsertFront, Bp = Bp(army, A(1), db, err), Count = args.Count > 2 ? Int(args[2], err) : 1 };
+                    case "move": return s with { Value = (int)FactoryEdit.Move, Index = Int(A(1), err), ToIndex = Int(A(2), err) };
+                    case "count": return s with { Value = (int)FactoryEdit.SetCount, Index = Int(A(1), err), Count = Int(A(2), err) };
+                    default: throw new ScenarioParseException(err("queue-edit: front BP [N] | move I J | count I N"));
+                }
             default:
                 if (args.Count > 0) throw new ScenarioParseException(err($"{tok[0]}: unexpected '{args[0]}'"));
                 return s;
