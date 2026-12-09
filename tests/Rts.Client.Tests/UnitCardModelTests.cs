@@ -98,4 +98,36 @@ public class UnitCardModelTests
         Assert.Equal(1, dps.Better);
         Assert.DoesNotContain(rows, r => r.Label == "Mass" && r.A == r.B);
     }
+    [Fact]
+    public void MatchupRatioIsEqualMassLanchesterAndSymmetric()
+    {
+        var a = Db[Db.IndexOf("uef_t1_tank")];
+        var b = Db[Db.IndexOf("cybran_t1_assault_bot")];
+        // Equal mass (56 each): 24 DPS × 300 HP against 26.67 DPS × 270 HP = 7200 / 7200 -> about 1.
+        float r = UnitMatchups.Ratio(Db, a, b);
+        Assert.InRange(r, 0.95f, 1.05f);
+        Assert.Equal(1f / r, UnitMatchups.Ratio(Db, b, a), 3);
+        // Neither beats nor is beaten by the other.
+        var res = UnitMatchups.For(Db, Db.IndexOf("uef_t1_tank"));
+        Assert.DoesNotContain(res.Beats, m => m.Bp == Db.IndexOf("cybran_t1_assault_bot"));
+        Assert.DoesNotContain(res.BeatenBy, m => m.Bp == Db.IndexOf("cybran_t1_assault_bot"));
+    }
+
+    [Fact]
+    public void EveryBlueprintBuildsAMatchupResultAndTheCacheKeepsIt()
+    {
+        for (int i = 0; i < Db.Count; i++)
+        {
+            var res = UnitMatchups.For(Db, i);
+            Assert.Same(res, UnitMatchups.For(Db, i));
+            Assert.True(res.Beats.Length <= 5 && res.BeatenBy.Length <= 5);
+            Assert.All(res.Beats, m => Assert.True(m.Ratio >= UnitMatchups.BeatsAt));
+            Assert.All(res.BeatenBy, m => Assert.True(m.Ratio <= UnitMatchups.BeatenAt));
+            // Only the enemy faction's units, never the unit's own faction.
+            Assert.All(res.Beats, m => Assert.NotEqual(Db[i].Faction, Db[m.Bp].Faction));
+        }
+        // A T1 tank has some matchup on the other side (both lists empty would mean the estimate found nothing).
+        var t = UnitMatchups.For(Db, Db.IndexOf("uef_t1_tank"));
+        Assert.True(t.Beats.Length + t.BeatenBy.Length > 0);
+    }
 }
