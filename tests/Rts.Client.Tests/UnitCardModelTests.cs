@@ -126,6 +126,10 @@ public class UnitCardModelTests
             // Only the enemy faction's units, never the unit's own faction.
             Assert.All(res.Beats, m => Assert.NotEqual(Db[i].Faction, Db[m.Bp].Faction));
         }
+        // Land units never list ships (they do not meet), but they do list aircraft.
+        var loyalist = UnitMatchups.For(Db, Db.IndexOf("cybran_t3_assault_bot"));
+        Assert.All(loyalist.Beats.Concat(loyalist.BeatenBy), m => Assert.NotEqual(MotionLayer.Water, Db[m.Bp].Movement.Layer));
+        Assert.True(UnitMatchups.Meet(Db[Db.IndexOf("uef_t1_tank")], Db[Db.IndexOf("cybran_t1_bomber")]));
         // A T1 tank has some matchup on the other side (both lists empty would mean the estimate found nothing).
         var t = UnitMatchups.For(Db, Db.IndexOf("uef_t1_tank"));
         Assert.True(t.Beats.Length + t.BeatenBy.Length > 0);

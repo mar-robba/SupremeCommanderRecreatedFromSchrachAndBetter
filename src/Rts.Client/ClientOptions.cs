@@ -15,7 +15,7 @@ using Rts.Sim.World;
 namespace Rts.Client;
 
 /// <summary>Which client state the app starts in.</summary>
-public enum StartScreen { Game, MainMenu, Setup, Settings, Saves, Replays, LoadFile, ReplayFile, Multiplayer }
+public enum StartScreen { Game, MainMenu, Setup, Settings, Saves, Replays, LoadFile, ReplayFile, Multiplayer, UnitDb }
 
 /// <summary>Command-line options of the client. Partial: fields here, <see cref="Parse"/> in ClientOptions.Parse.cs,
 /// the scene presets in ClientOptions.Scenes.cs.</summary>
@@ -84,7 +84,8 @@ public sealed partial class ClientOptions
     /// <summary>(I3) --ui-orders x,z (Input/OrdersUiDemo.cs: queued orders, builds, rally), --ui-cursor KIND|all (UI/Cursors.cs).</summary>
     public string? UiOrders, UiCursor;
     /// <summary>(I4) --unit-card BP[,BP2]|live (UI/UnitCard.cs: a pinned card, a compare, the live card of the unit nearest the
-    /// screen centre), --unit-db [BP] (Menus/UnitDatabaseScreen.cs, opened at start).</summary>
+    /// screen centre), --unit-db [BP] (Menus/UnitDatabaseScreen.cs: the screen at start, or with game flags the F12 overlay
+    /// of the game ~15 frames before the capture; "" = no unit chosen).</summary>
     public string? UnitCard, UnitDb;
     /// <summary>(I1) --ui-groups 1=army,2=engineer: control groups set at start (UI/ControlGroupBar.cs).</summary>
     public string? UiGroups;

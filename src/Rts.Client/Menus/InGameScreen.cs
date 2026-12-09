@@ -1,4 +1,5 @@
 using Raylib_cs;
+using Rts.Client.Input;
 using Rts.Client.Persistence;
 using Rts.Client.UI;
 
@@ -15,7 +16,7 @@ namespace Rts.Client.Menus;
 /// </summary>
 public sealed class InGameScreen : IScreen
 {
-    private enum State { Playing, Paused, Ending, Stats }
+    private enum State { Playing, Paused, Ending, Stats, Database }
 
     private readonly AppHost _app;
     private readonly GameSession _s;
@@ -26,6 +27,7 @@ public sealed class InGameScreen : IScreen
     private bool _endWon;
     private bool _shownDefeat, _shownOver;
     private EndScreen? _end;
+    private UnitDatabaseView? _db; // (I4) F12 overlay, kept between openings (filters, selection)
     private int _frames;
     /// <summary>Save dialog, F5 quicksave / F6 quickload (Menus/InGameSaveUi.cs).</summary>
     private readonly InGameSaveUi _saveUi;
@@ -47,6 +49,7 @@ public sealed class InGameScreen : IScreen
         _frames++;
         int overlayFrame = Math.Max(1, _opt.Frames - 15);
         if (_opt.PauseMenu && _frames == overlayFrame && _state == State.Playing) OpenPause();
+        if (_opt.UnitDb != null && _frames == overlayFrame && _state == State.Playing) OpenDatabase(_opt.UnitDb); // (I4)
         if (_opt.EndScreen && _frames == overlayFrame && _state != State.Stats) OpenStats();
         if (_opt.FlowTest) FlowTestStep();
         if (_opt.SaveDialog && _frames == overlayFrame && _state == State.Paused) _saveUi.OpenDialog();
@@ -58,6 +61,10 @@ public sealed class InGameScreen : IScreen
                 else CheckOutcome();
                 _saveUi.HandleHotkeys(_frames);
                 _saveUi.AutosaveStep(ended: _shownDefeat);
+                if (_state == State.Playing && !MenuUi.Automated && !_s.KeyboardCaptured && Hotkeys.UnitDatabase.Pressed()) OpenDatabase(null);
+                break;
+            case State.Database: // (I4) F12 again / Esc / Back close it
+                if (!_db!.SearchFocused && !MenuUi.Automated && Hotkeys.UnitDatabase.Pressed()) Resume();
                 break;
             case State.Paused:
                 if (!_saveUi.DialogOpen && MenuUi.Key(KeyboardKey.Escape)) Resume();
@@ -73,6 +80,7 @@ public sealed class InGameScreen : IScreen
         switch (_state)
         {
             case State.Paused: DrawPause(); break;
+            case State.Database: MenuUi.BeginFrame(); MenuUi.Dim(205); if (_db!.Draw("Back to Game")) Resume(); break;
             case State.Ending: DrawEndingBanner(); break;
             case State.Stats: DrawStats(); break;
         }
@@ -101,6 +109,16 @@ public sealed class InGameScreen : IScreen
         _wasPaused = _s.Runner.Paused;
         _s.Runner.Paused = true;
         _state = State.Paused;
+    }
+
+    /// <summary>(I4) The unit database over the game (F12), single player paused while it is open.</summary>
+    private void OpenDatabase(string? select)
+    {
+        _db ??= new UnitDatabaseView(_app.Db);
+        if (!string.IsNullOrEmpty(select)) _db.Select(_app.Db.IndexOf(select));
+        _wasPaused = _s.Runner.Paused;
+        _s.Runner.Paused = true;
+        _state = State.Database;
     }
 
     private void Resume()
@@ -169,7 +187,7 @@ public sealed class InGameScreen : IScreen
 
     private void OpenStats()
     {
-        if (_state == State.Paused) _s.Runner.Paused = _wasPaused;
+        if (_state is State.Paused or State.Database) _s.Runner.Paused = _wasPaused;
         // Stop the sim thread: the world may now be read directly.
         _s.Runner.Stop();
         var (over, won) = _s.Outcome();

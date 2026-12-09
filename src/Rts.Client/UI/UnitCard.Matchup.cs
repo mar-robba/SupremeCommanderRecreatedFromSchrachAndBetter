@@ -8,7 +8,7 @@ namespace Rts.Client.UI;
 public readonly record struct Matchup(int Bp, string Name, float Ratio);
 
 /// <summary>
-/// (I4) A cheap duel estimate for the unit database: against every mobile unit of the enemy faction (by
+/// (I4) A cheap duel estimate for the unit database: against every armed mobile unit it meets (<see cref="Meet"/>) of the enemy faction (by
 /// <see cref="UnitCardModel.EnemyFaction"/>, never ids) of the same tier, equal mass on both sides (Lanchester's square
 /// law: strength ∝ DPS against the other × health / mass²). Ratio = this side's strength over the other's; ≥ 1.25 =
 /// beats, ≤ 0.8 = beaten by; a side that cannot hit the other at all loses outright. Pure, cached per blueprint.
@@ -44,7 +44,7 @@ public static class UnitMatchups
     private static Result Build(BlueprintDb db, UnitBlueprint a)
     {
         var enemy = UnitCardModel.EnemyFaction(db, a.Faction);
-        if (enemy == null || a.IsVariant) return new Result([], []);
+        if (enemy == null || a.IsVariant || UnitCardModel.For(db, a.Index).Dps <= 0) return new Result([], []); // unarmed: no estimate
         int tier = SandboxCatalog.TierOf(a);
         var beats = new List<Matchup>();
         var beaten = new List<Matchup>();
@@ -52,7 +52,8 @@ public static class UnitMatchups
         {
             var b = db[i];
             if (!b.IsMobile || b.IsVariant || !string.Equals(b.Faction, enemy, StringComparison.OrdinalIgnoreCase)) continue;
-            if (SandboxCatalog.TierOf(b) != tier || b.Has(UnitCategory.Commander)) continue;
+            if (SandboxCatalog.TierOf(b) != tier || b.Has(UnitCategory.Commander) || !Meet(a, b)) continue;
+            if (UnitCardModel.For(db, i).Dps <= 0) continue; // unarmed: no duel
             float r = Ratio(db, a, b);
             if (float.IsNaN(r)) continue;
             if (r >= BeatsAt) beats.Add(new Matchup(i, b.Name, r));
@@ -63,6 +64,26 @@ public static class UnitMatchups
         return new Result(beats.Take(MaxListed).ToArray(), beaten.Take(MaxListed).ToArray());
     }
 
-    /// <summary>"×2.4", "only it can shoot" (infinite), "×0.3".</summary>
+    private const int DomLand = 1, DomWater = 2, DomAir = 4;
+
+    private static int Domain(UnitBlueprint b) => b.Movement.Layer switch
+    {
+        MotionLayer.Land => DomLand,
+        MotionLayer.Hover or MotionLayer.Amphibious => DomLand | DomWater,
+        MotionLayer.Water or MotionLayer.Sub => DomWater,
+        MotionLayer.Air => DomAir,
+        MotionLayer.Orbital => 0,
+        _ => DomLand | DomWater, // structures
+    };
+
+    /// <summary>Units that meet in a fight (the "same layer" of the estimate): a shared surface (land; water; hover and
+    /// amphibious units both), or one of them flies. A tank and a battleship do not; a bomber and a tank do.</summary>
+    public static bool Meet(UnitBlueprint a, UnitBlueprint b)
+    {
+        int da = Domain(a), db = Domain(b);
+        return da != 0 && db != 0 && ((da & db) != 0 || ((da | db) & DomAir) != 0);
+    }
+
+    /// <summary>"×2.4", "unanswered" (infinite: the other cannot hurt it), "cannot hurt it" (0).</summary>
     public static string RatioText(float r) => float.IsPositiveInfinity(r) ? "unanswered" : r <= 0 ? "cannot hurt it" : $"×{r:0.0}";
 }
