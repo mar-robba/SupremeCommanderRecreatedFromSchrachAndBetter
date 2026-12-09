@@ -409,6 +409,54 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   map and the terrain shadows follow the biome (Temperate ~55° as before, desert ~60° from the west, tundra ~30°, lava ~44° from the
   north-east, tropical ~65°); `--sun-elevation` keeps the biome's azimuth (`WithElevation`). No map-file field.
 
+## Water and sky (V9, client only: `Rendering/TerrainRenderer.Water.cs`, `TerrainRenderer.Sky.cs`, `WaterSky.cs`, `WaterSkyMath.cs`, `Shaders/Shaders.Water.cs`, `Shaders/Shaders.Sky.cs`)
+
+- Switch `WaterSky.On` = `--watersky on|off` or the preset (`GraphicsSettings`: Medium and up, `WaterSky.PresetOn`). Off
+  (Low) = the pre-V9 translucent water (`DrawWaterOld`, `Shaders.World.cs`) and the background gradient
+  (`DrawSkyGradient`, before the terrain), drawn exactly as before. The V9 water also needs the frame pipeline
+  (`PostFx.Active`) and a water palette: lava keeps its glowing crust (the old shader); menus and the backdrop too. A
+  failed GL setup (`FailV9`: a target that is not complete) falls back to the old water.
+- `DrawWater` (after the opaque scene, before the submerged units and the effects): (1) the wake texture update; (2)
+  `PostFx.CopyColorDepth` blits the scene drawn so far, colour (resolved, scene format, bilinear) and depth (V7's depth
+  copy texture), in one blit; (3) the half-resolution reflection pass `Shaders.WaterSsr` (16 steps along the mirrored
+  view ray in screen space, jittered `SsrSampleT`, length `SsrMaxDistance`, rgb + a confidence faded at the screen
+  edges `SsrEdgeFade` and towards the end of the march `SsrDistanceFade`; no planar reflection); (4) the surface
+  `Shaders.WaterV9`: true depth = scene depth − surface depth (the sea bed and units under water), refraction = the
+  colour copy offset by the wave normal, depth colour shallow → deep from the biome palette (the sea bed shows through
+  the shallows), reflection = SSR over V3's prefiltered sky cube by confidence, Fresnel, sun glitter, shore wave bands,
+  wake foam, contact foam where the water is thin, V7 lights, fog of war.
+- LODs on `Atmosphere.CameraDistance`: reflections fade out 300 → 450 u (`SsrLodFade`); beyond 450 u no copy and no
+  reflection pass: the depth comes from the heightmap and the surface writes `own × (1 − wR)` plus a second output
+  `tint × wR` blended with dual-source blending (GL_ONE, GL_SRC1_COLOR): the same mix without the refraction offset.
+  Caustics fade 140 → 260 u (`CausticsLodFade`).
+- Shore field: `WaterSkyMath.ShoreDistance` (exact distance transform of the water / land mask of the heightmap at
+  `ShoreStride`, capped at `ShoreRange` 32 u) baked once at load into an R8 texture (`ShoreBytes`); it drives the
+  shore wave bands (two rotated octaves of break-up noise) and the foam along the coast.
+- Wakes: `WaterSky.Stamp(pos, radius, strength)` queues foam discs (at most `MaxStamps` 2048 a frame):
+  `EffectsRenderer.Naval` stamps bow, hull and stern of moving ships and hovers over water (every 0.08 s, at any zoom;
+  the wake particles keep their 300 u cutoff) and every splash (torpedo hits, shells and wrecks in the water). The
+  water draw consumes them in a ping-pong R16 texture over the map (`WakeSize`): a decay pass every 0.05 game seconds
+  (`WakeDecay`: down to `WakeFloor` 2 % over `WakeLife` 20 s, a slight blur), then the stamps with MAX blending. The
+  stamp pass sets its ortho matrices with `Rlgl.SetMatrixProjection` / `SetMatrixModelView` and restores them:
+  never `rlPushMatrix` / `rlPopMatrix` of both modes inside `BeginMode3D` (rlgl has one stack and a modelview push
+  redirects to its CPU transform: the pops came back swapped and the rest of the frame's raylib-MVP draws vanished).
+  Clock: `WaterSky.Advance(dt)` from `EffectsRenderer.BeginNaval` (game time, still while paused); `CloudTime` falls
+  back to `Atmosphere.Time` where no effects renderer runs (menus).
+- Sky: with the switch on, `DrawSkyDome` (`Shaders.SkyDome`) draws after the terrain with the depth test and no depth
+  writes (only the uncovered pixels pay): sun disc and glow, two fbm cloud layers drifting with the wind (`CloudUv`,
+  `CloudScale`, `CloudSpeed`, `Wind`), the biome's `SkyLook` (cloud cover and colour, wind, cloud-shadow strength, sun
+  disc size, glow, tint; one per biome: temperate, desert, tundra, lava, tropical). The menu backdrop draws the same.
+- The `watersky` shader chunk (terrain, strata, sky and water shaders; `BindWaterSky`; `wsOn` = 0 with the switch off,
+  the terms vanish): cloud shadows on the ground (the cloud layer projected along the sun, `ShadowXz` / `DomeXz`: the
+  same in every view, no sim effect), caustics on the sea bed under water (depth- and distance-faded), and its noise:
+  one baked 256² RGBA8 lattice (`WaterSkyMath.NoiseLattice`, texture slot 15; `tnoise` = four value noises in one
+  fetch; `NoiseAt` = its CPU twin for the tests); the wave normals keep an ALU noise.
+- Texture slots: 1 scene colour, 2 scene depth, 3 SSR, 9 shore, 10 wake, 15 noise (4 shadow map, 7 terrain
+  self-shadow, 8 detail, 11 sky cube, 12-13 lights, 14 soft-particle depth). Profiler stages `water:wake`,
+  `water:copy`, `water:ssr`, `water:surface`, `sky`. Screenshot hook: `--camera x,z,dist,tiltDeg` (the fourth value
+  = the tilt, `RtsCamera`). Tests: `WaterSkyTests` (shore distance vs brute force, wake decay, SSR steps and fades,
+  cloud UVs, `SkyLook` per biome, presets, the noise lattice).
+
 ## Terrain strata (client only: `Rendering/Materials/TerrainTextures.cs`, `TerrainNoise.cs`, `TerrainStrataGpu.cs`, `TerrainStrataRules.cs`, `TerrainRenderer.Strata.cs`, `Shaders/Shaders.Strata.cs`)
 
 - Strata textures: `TerrainTextures.Generate(biome, palette)` (pure) makes 8 strata of 512² per biome in palette
