@@ -114,6 +114,13 @@ public static class WaterSkyMath
     /// independent, Decay(a) · Decay(b) = Decay(a + b); 1 while paused).</summary>
     public static float WakeDecay(float dt) => dt <= 0 ? 1f : MathF.Exp(MathF.Log(WakeFloor) * dt / WakeLife);
 
+    /// <summary>The water / cloud clock (seconds) of a drawn frame: the game time between the previous snapshot
+    /// (<paramref name="tick"/> − 1) and the current one at the render interpolation <paramref name="alpha"/>. It
+    /// depends on the tick only, never on the frame rate, so a held tick draws the same clouds and waves in every
+    /// run (the shot-list thumbnails).</summary>
+    public static float GameClock(int tick, float alpha) =>
+        MathF.Max(0f, tick - 1 + Math.Clamp(alpha, 0f, 1f)) * Rts.Sim.World.SimWorld.Dt;
+
     /// <summary>Wake texture size: 2 texels per world unit, at most 1024 on the long side (same texel size on both
     /// axes), at least 64.</summary>
     public static (int W, int H) WakeSize(int mapW, int mapH)

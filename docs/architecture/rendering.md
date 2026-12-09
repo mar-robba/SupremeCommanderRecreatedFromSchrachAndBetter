@@ -440,8 +440,11 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   stamp pass sets its ortho matrices with `Rlgl.SetMatrixProjection` / `SetMatrixModelView` and restores them:
   never `rlPushMatrix` / `rlPopMatrix` of both modes inside `BeginMode3D` (rlgl has one stack and a modelview push
   redirects to its CPU transform: the pops came back swapped and the rest of the frame's raylib-MVP draws vanished).
-  Clock: `WaterSky.Advance(dt)` from `EffectsRenderer.BeginNaval` (game time, still while paused); `CloudTime` falls
-  back to `Atmosphere.Time` where no effects renderer runs (menus).
+  Clock: `WaterSky.SyncClock(tick, alpha)` from `EffectsRenderer.BeginNaval` = `WaterSkyMath.GameClock`, the drawn
+  snapshot's game time (tick and render alpha, never the frame rate: a held shot-list tick draws the same clouds and
+  waves every run; still while paused); it drives the clouds, the V9 surface's waves (`time` overridden; the old water
+  keeps the wall clock) and the wake decay; `CloudTime` falls back to `Atmosphere.Time` where no effects renderer runs
+  (menus).
 - Sky: with the switch on, `DrawSkyDome` (`Shaders.SkyDome`) draws after the terrain with the depth test and no depth
   writes (only the uncovered pixels pay): sun disc and glow, two fbm cloud layers drifting with the wind (`CloudUv`,
   `CloudScale`, `CloudSpeed`, `Wind`), the biome's `SkyLook` (cloud cover and colour, wind, cloud-shadow strength, sun

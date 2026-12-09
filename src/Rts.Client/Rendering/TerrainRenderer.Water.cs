@@ -101,6 +101,7 @@ public sealed unsafe partial class TerrainRenderer
         // The surface.
         var sp = Shaders.WaterV9;
         Atmosphere.Apply(sp, fv);
+        sp.Set("time", WaterSky.CloudTime); // waves and foam noise on the game clock (the old water keeps the wall clock)
         sp.Set("mapSize", new Vector2(_t.Width, _t.Height));
         sp.Set("waterLevel", _waterLevel);
         BindWaterPalette(sp);

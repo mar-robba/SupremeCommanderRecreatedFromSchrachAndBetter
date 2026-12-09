@@ -70,6 +70,19 @@ public class WaterSkyTests
     }
 
     [Fact]
+    public void GameClockFollowsTheTickNotTheFrames()
+    {
+        // A held tick gives the same clock however many frames drew it; alpha moves it from the previous tick on.
+        Assert.Equal(WaterSkyMath.GameClock(500, 1f), WaterSkyMath.GameClock(500, 1f));
+        Assert.Equal(50f, WaterSkyMath.GameClock(500, 1f), 3);
+        Assert.Equal(49.9f, WaterSkyMath.GameClock(500, 0f), 3);
+        Assert.Equal(WaterSkyMath.GameClock(501, 0f), WaterSkyMath.GameClock(500, 1f), 4);
+        Assert.True(WaterSkyMath.GameClock(500, 0.6f) > WaterSkyMath.GameClock(500, 0.3f));
+        Assert.Equal(WaterSkyMath.GameClock(500, 1f), WaterSkyMath.GameClock(500, 7f)); // alpha clamped
+        Assert.Equal(0f, WaterSkyMath.GameClock(0, 0f));                                // no negative time
+    }
+
+    [Fact]
     public void WakeDecayComposesAndReachesTheFloorAfterItsLife()
     {
         float a = WaterSkyMath.WakeDecay(0.05f), b = WaterSkyMath.WakeDecay(0.1f);

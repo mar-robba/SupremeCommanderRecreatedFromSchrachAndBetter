@@ -42,15 +42,15 @@ public sealed partial class EffectsRenderer
     // ------------------------------------------------------------------ frame hooks (called from Draw)
 
     /// <summary>Begins the underwater batches (torpedo bodies are added while projectiles are drawn) and advances
-    /// the underwater particles.</summary>
-    private void BeginNaval(float dt)
+    /// the underwater particles; (V9) sets the water / cloud clock from the drawn snapshot's tick.</summary>
+    private void BeginNaval(float dt, int tick, float alpha)
     {
         _uwAlpha ??= new QuadBatch(Shaders.Particle.Shader);
         _uwAdd ??= new QuadBatch(Shaders.Particle.Shader);
         _uwAlpha.Begin();
         _uwAdd.Begin();
         _uwCam = FrameView.Current.CamPos;
-        WaterSky.Advance(dt); // (V9) the water / cloud clock runs on game time (0 while paused)
+        WaterSky.SyncClock(tick, alpha); // (V9) the water / cloud clock runs on the tick (frozen while paused)
         if (dt <= 0) return;
         float water = Water;
         for (int i = 0; i < _uwCount;)

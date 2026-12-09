@@ -21,9 +21,10 @@ public static class WaterSky
     public static bool PresetOn(int quality, string? postFxSpec = null) =>
         Materials.TerrainStrataRules.PresetLevel(quality, postFxSpec) >= 1;
 
-    /// <summary>Game time in seconds (frozen while paused), advanced by the effects renderer: the cloud drift and the
-    /// wake decay run on it, so a frozen shot-list frame draws the same clouds every run. Menus (no effects
-    /// renderer) fall back to the wall clock.</summary>
+    /// <summary>Game time in seconds (frozen while paused), set by the effects renderer from the drawn snapshot's tick
+    /// (<see cref="SyncClock"/>): the cloud drift, the V9 surface's waves and the wake decay run on it, so a held
+    /// shot-list tick draws the same clouds and waves every run. Menus (no effects renderer) fall back to the wall
+    /// clock.</summary>
     public static float GameTime { get; private set; }
     private static int _clockFrame = -1;
 
@@ -38,13 +39,15 @@ public static class WaterSky
     internal static readonly List<WakeStamp> Stamps = new();
     internal static float PendingDt;
 
-    /// <summary>Adds <paramref name="dt"/> seconds of game time (0 while paused).</summary>
-    public static void Advance(float dt)
+    /// <summary>Sets the clock to the drawn snapshot's game time (<see cref="WaterSkyMath.GameClock"/>: the tick, never
+    /// the frame rate; frozen while paused); the wake decays by the time that passed (none on a seek back or a new
+    /// game).</summary>
+    public static void SyncClock(int tick, float alpha)
     {
         _clockFrame = ShadowMap.Frame;
-        if (dt <= 0) return;
-        GameTime += dt;
-        PendingDt += dt;
+        float t = WaterSkyMath.GameClock(tick, alpha);
+        if (t > GameTime) PendingDt += t - GameTime;
+        GameTime = t;
     }
 
     /// <summary>Queues a foam stamp for the wake texture (no-op when the switch is off).</summary>
