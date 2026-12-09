@@ -17,25 +17,26 @@ merge	replay map-twin	pass	6	ok
 merge	scenario all	pass	22	ok
 merge	sim tests	pass	266	841
 merge	soak	pass	69	12 won
-nightly	ai seeds	pass	196	3
+nightly	ai seeds	pass	207	3
 nightly	arch check	pass	1	ok
-nightly	bench hash	pass	3	2705716EAA7586E5
-nightly	build	pass	13	0
-nightly	client tests	pass	20	697
-nightly	coverage gate	pass	113	ok
-nightly	duelmatrix	pass	14	ok
-nightly	fuzz 50	pass	154	33 known
+nightly	bench hash	pass	4	86E5F8C28145494D
+nightly	build	pass	17	0
+nightly	client tests	fail	27	751/752
+nightly	coverage gate	pass	132	ok
+nightly	duelmatrix	pass	24	ok
+nightly	fuzz 50	pass	246	34 known
 nightly	map pack	pass	3	10 differ
-nightly	mp late	pass	6	ok
-nightly	mp obs	pass	4	ok
-nightly	mp rejoin	pass	8	ok
-nightly	mp save	pass	6	ok
-nightly	net tests x5	pass	343	0 flaky
-nightly	nvn matrix	pass	151	78/96 lop 21
-nightly	perf (A5)	fail	239	1
-nightly	reference match	pass	7	3EB79CB389A1F22D
-nightly	replay 2v2-lakes	pass	7	ok
-nightly	replay map-twin	pass	8	ok
-nightly	scenario all	pass	18	ok
-nightly	sim tests	pass	257	886
-nightly	soak	pass	233	11 won
+nightly	mp late	pass	8	ok
+nightly	mp obs	pass	5	ok
+nightly	mp rejoin	pass	11	ok
+nightly	mp save	pass	11	ok
+nightly	net tests x5	pass	413	0 flaky
+nightly	nvn matrix	pass	181	84/96 lop 16
+nightly	perf (A5)	fail	217	1
+nightly	reference match	pass	7	E49D31C5CBCE06EC
+nightly	replay 2v2-lakes	pass	9	ok
+nightly	replay map-twin	pass	6	ok
+nightly	scenario all	pass	28	ok
+nightly	shot thumbs	fail	772	9 failed
+nightly	sim tests	pass	310	954
+nightly	soak	pass	243	14 won

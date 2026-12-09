@@ -3832,6 +3832,35 @@ not added; our nuke stun spares commanders and experimentals (the existing stun 
 **Handoff review.** Both notes were accurate. Builds died with CLR 0x80131506 until `dotnet build-server shutdown`
 (DEV_GUIDE pitfalls); `pkill -f` from the Bash tool kills the tool's own shell (DEV_GUIDE pitfalls).
 
+### Closing of wave 17 (2026-12-09 08:45, orchestrator session efa7dfdd)
+All eight modules merged (U4, V6, I1, I10, E5, A6, M5, U5). `check.py nightly --record` on main 62c6fe5 (logs
+`.claude/test-runs/nightly-20261209-080804`, run beside (V9) agent 2 at a load average of up to 58): **20 pass, 3 fail**
+in 16:56: 954 sim + 752 client + 51 net tests, the reference values of M5 (11:13 E49D31C5CBCE06EC, bench
+86E5F8C28145494D), soak 16×2 games (14 won, 11 before), coverage gate all 75 required keys, nvn matrix 84/96 finished
+(78 before), mean end 20 min, 16/64 lopsided games stalled (21 before), fuzz 50 with 34 known invariants
+(`overlap.ships` 29, `unit.layer.cell` 5; 33 before: E5's ships, still open), net tests ×5, `ai seeds` 3 passed, the
+map pack still differs from `data/maps` from byte 8 (open item since E13). The three fails:
+- `client tests`: `MixerTests.RenderIsTheSameForAnyCallbackSizeAndAllocatesNothing` counted 728 bytes; rerun alone
+  8/8 green. I10's zero-allocation assert caught an allocation made under the load (tiered JIT); flaky under load, not
+  a regression; a candidate for a warm-up pass before the count if it fails again.
+- `shot thumbs`: 9 of 30 views changed (the five battles close, three of them mid, the Cybran line-up close); no
+  blank or missing view. The battles are sim scenes: E5's steering, M5's targeting and veterancy and U5's abilities
+  move the units by the fixed tick; the line-up shows U5's Monkeylord stealth field ring. A6's thumbnails were made
+  before E5 / M5 / U5 and no merge gate runs the check (nightly only). Reblessed on main (all 30 thumbnails).
+- `perf (A5)`: 11 stages flagged against 994d1b0 (the last perf history row, the closing of wave 16: **no row was
+  recorded after any wave 17 merge**, so the comparison spans the whole wave): allocations units2000 alloc_Damage
+  0.1 → 1.0 KB / tick (M5's veterancy ledger), alloc_Path 2.0 → 2.6 (E5's congestion cost), armies8 alloc_Cleanup
+  0.5 → 1.3, ai8 alloc_kb 15.3 → 20.0; timings Movement +44 % / +47 % (E5 measured +13 % on a quiet machine) and
+  armies8 tick p50 +24 %, taken under the load above: to be rerun alone (`perf.py --no-build --base last --record
+  --plot`) at the next quiet moment, then this paragraph gets its answer.
+
+Contact sheet `screenshots/wave17_sheet.png` (not in git) vs `wave16_sheet.png`: the same scenes; the battles show
+other positions (above), the burning base V6's build beams. GPU ms at 1920×1080 (the bless run, with (V9) agent 3
+working; the nightly's own run was 15-40 % higher under more load), wave 16 → 17: battles close 4.8-5.2 → 4.8-5.9,
+mid 5.5-5.8 → 5.4-7.1 (tropical 7.1), far 3.4-3.5 → 3.2-5.7 (tropical 5.7); naval close 9.8 → 10.0; burning base
+close 9.2 → 10.9; nuke close 5.9 → 5.9; every shot under the 13 ms target of ROADMAP2 section 9. Retake the
+tropical and burning-base rows on a quiet machine before calling them a regression.
+
 ## Wave 18 of Roadmap 2: command and scale (started 2026-12-09)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 18"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave18.md` and a prompt per module
