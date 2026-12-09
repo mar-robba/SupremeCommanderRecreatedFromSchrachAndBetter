@@ -1068,6 +1068,17 @@ e ogni scopo.
   vieta. Lezione: per aspettare un comando lungo si usa ~run_in_background~ e la sua notifica; un ciclo che cerca un
   processo per testo con ~pgrep -f~ deve escludere sé stesso, e quasi sempre non serve.
 
+** La misura di sé che si ferma dopo un /clear
+- Errore: (orchestrazione, onda 18) dopo il ~/clear~ dell'orchestratore i due agenti in corso hanno continuato a
+  lavorare, ma ognuno scrive da lì in poi in una nuova trascrizione sotto la cartella della nuova sessione, e il primo
+  messaggio di quella trascrizione non è il suo prompt. ~agent_ctx.py --self TAG~ cercava il ~CTX-TAG~ nel primo
+  messaggio e trovava solo la vecchia trascrizione, ferma: l'agente E6 2 ha letto 73k per tutto il lavoro mentre era a
+  174k, e si è fermato solo per il messaggio CHECKPOINT dell'orchestratore (il watcher, che legge le trascrizioni più
+  recenti, aveva il numero giusto).
+- Soluzione: ~--self~ ora trova gli id degli agenti con il tag e misura la trascrizione più recente di quegli id,
+  in qualunque sessione. Lezione: un agente sopravvive al ~/clear~ di chi l'ha lanciato, i suoi file no: uno strumento
+  che segue un agente lo segue per id, non per file.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

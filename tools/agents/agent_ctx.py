@@ -89,11 +89,15 @@ def first_prompt(path):
 def self_context(tag):
     needle = "CTX-TAG: " + tag
     now = time.time()
-    found = [p for p in transcripts() if now - os.path.getmtime(p) < 1800 and needle in first_prompt(p)]
+    found = [p for p in transcripts() if now - os.path.getmtime(p) < 12 * 3600 and needle in first_prompt(p)]
     if not found:
         print(f"no active agent with '{needle}' in its prompt")
         return
-    p = max(found, key=os.path.getmtime)
+    # An agent that outlives its parent's /clear keeps its id but goes on in a new transcript under the new
+    # session's folder, whose first message is not its prompt (wave 18: --self read a frozen 73k at 174k):
+    # take the newest transcript of the tagged agent ids.
+    names = {os.path.basename(p) for p in found}
+    p = max((q for q in transcripts() if os.path.basename(q) in names), key=os.path.getmtime)
     print(f"context {context(p)} tokens (agent {os.path.basename(p)[6:-6]})")
 
 
