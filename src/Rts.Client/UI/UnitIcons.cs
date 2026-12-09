@@ -226,19 +226,10 @@ public static class UnitIcons
 
     // ------------------------------------------------------------------ stats for tooltips
 
-    public static float Dps(UnitBlueprint bp)
-    {
-        float d = 0;
-        foreach (var w in bp.Weapons) d += w.Damage * w.RateOfFire * Math.Max(1, w.ProjectilesPerShot);
-        return d;
-    }
+    /// <summary>(I4) DPS by the balance tools' rule (salvos, beams, DoT, rack reload): <see cref="UnitCardModel.TotalDps"/>.</summary>
+    public static float Dps(UnitBlueprint bp) => UnitCardModel.TotalDps(bp);
 
-    public static float MaxRange(UnitBlueprint bp)
-    {
-        float r = 0;
-        foreach (var w in bp.Weapons) r = MathF.Max(r, w.Range);
-        return r;
-    }
+    public static float MaxRange(UnitBlueprint bp) => UnitCardModel.MaxRange(bp);
 
     /// <summary>Tooltip lines describing a blueprint as a build option.</summary>
     public static List<TipLine> BuildTooltip(UnitBlueprint bp, string? hotkey, float builderRate, int builderCount, string? extraHint = null)
@@ -259,29 +250,9 @@ public static class UnitIcons
         if (builderRate > 0)
             lines.Add(new TipLine($"≈ {Ui.Seconds(bp.Economy.BuildTime / builderRate)} with {(builderCount > 1 ? $"{builderCount} builders" : "1 builder")} (build power {Ui.Num(builderRate)})", Ui.TextDim, 11.5f));
         if (!string.IsNullOrWhiteSpace(bp.Description)) lines.Add(new TipLine(bp.Description, new Color(200, 215, 230, 255), 12));
-        var stats = StatSummary(bp);
+        var stats = UnitCardModel.StatSummary(bp); // (I4) moved to the card model
         if (stats.Length > 0) lines.Add(new TipLine(stats, Ui.TextDim, 11.5f));
         if (extraHint != null) { lines.Add(new TipLine("", Ui.TextDim, 6)); lines.Add(new TipLine(extraHint, Ui.TextFaint, 11)); }
         return lines;
-    }
-
-    /// <summary>Compact one-line stats: HP, production, storage, weapons, speed.</summary>
-    public static string StatSummary(UnitBlueprint bp)
-    {
-        var parts = new List<string> { $"HP {Ui.Num(bp.MaxHealth)}" };
-        var e = bp.Economy;
-        if (e.ProductionMass > 0) parts.Add($"+{Ui.Num(e.ProductionMass)} mass/s");
-        if (e.ProductionEnergy > 0) parts.Add($"+{Ui.Num(e.ProductionEnergy)} energy/s");
-        if (e.MaintenanceEnergy > 0) parts.Add($"-{Ui.Num(e.MaintenanceEnergy)} energy/s");
-        if (e.StorageMass > 0 && !bp.Has(UnitCategory.Commander)) parts.Add($"stores {Ui.Num(e.StorageMass)} mass");
-        if (e.StorageEnergy > 0 && !bp.Has(UnitCategory.Commander)) parts.Add($"stores {Ui.Num(e.StorageEnergy)} energy");
-        if (e.BuildRate > 0) parts.Add($"build power {Ui.Num(e.BuildRate)}");
-        if (bp.Weapons.Length > 0) parts.Add($"DPS {Ui.Num(Dps(bp))}, range {Ui.Num(MaxRange(bp))}");
-        if (bp.IsMobile && bp.Movement.MaxSpeed > 0) parts.Add($"speed {bp.Movement.MaxSpeed:0.#}");
-        if (bp.Intel.RadarRadius > 0) parts.Add($"radar {Ui.Num(bp.Intel.RadarRadius)}");
-        if (bp.IsStructure) parts.Add($"{bp.FootprintX}x{bp.FootprintZ}");
-        if (e.RequiresMassDeposit) parts.Add("needs mass deposit");
-        if (e.RequiresHydroDeposit) parts.Add("needs hydrocarbon deposit");
-        return string.Join("  ·  ", parts);
     }
 }
