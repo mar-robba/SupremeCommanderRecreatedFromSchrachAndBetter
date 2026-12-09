@@ -4,6 +4,7 @@
   "Name": "Magno",
   "Description": "Detects units at long range.",
   "Tech": 1,
+  "Toggles": ["Intel"],
   "UpgradesTo": "cybran_t2_radar",
   "Categories": [
     "Structure",

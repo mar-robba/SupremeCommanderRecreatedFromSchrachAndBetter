@@ -114,7 +114,7 @@ public static class StationSystem
         e.ReclaimMass = 0;
         e.ReclaimEnergy = 0;
         if (u.Upgrade[i].Active) { ClearJob(s, i); return; } // UpgradeSystem.Run: the station's build power goes into its own upgrade
-        if (!u.IsComplete(i) || (u.Flags[i] & (UnitFlags.Paused | UnitFlags.Stunned)) != 0)
+        if (!u.IsComplete(i) || (u.Flags[i] & (UnitFlags.Paused | UnitFlags.Stunned)) != 0 || Toggles.IsOff(u, i, Orders.ToggleMask.Production)) // (M6)
         {
             ClearJob(s, i);
             ConstructionSystem.Idle(w, i);

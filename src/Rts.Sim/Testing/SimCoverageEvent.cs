@@ -223,4 +223,16 @@ public enum CoverageEvent : ushort
     // ---- abilities restored (U5) ----
     /// <summary>A deflector sent an enemy tactical missile back to its launcher, or destroyed it when the launcher was dead (Strategic/MissileDeflection).</summary>
     MissileDeflected,
+
+    // ---- orders and automation (M6) ----
+    /// <summary>An area command (reclaim / repair / assist / capture / attack) was expanded into orders (Orders/AreaCommands).</summary>
+    AreaOrderExpanded,
+    /// <summary>A builder on attack-move started a repair / assist / reclaim job on the way (Economy/EngineerPatrol).</summary>
+    AttackMoveJob,
+    /// <summary>A factory guarding a factory copied the item that factory is building (FactorySystem.Assist).</summary>
+    FactoryAssistCopied,
+    /// <summary>A factory queue was edited: insert at front, move an entry or change a count (Orders/QueueEditCommands).</summary>
+    FactoryQueueEdited,
+    /// <summary>A unit's separate toggle (shield / intel / stealth / production / weapon / jamming / cloak) changed (Economy/Toggles).</summary>
+    ToggleChanged,
 }

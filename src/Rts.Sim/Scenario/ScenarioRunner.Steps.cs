@@ -196,6 +196,11 @@ public static partial class ScenarioRunner
                 case ScenarioVerb.CancelUpgrade: cmds.Add(new CancelUpgradeCommand(a, arr)); break;
                 case ScenarioVerb.WaypointMove: cmds.Add(new MoveWaypointCommand(a, arr, s.P1, s.P2)); break;
                 case ScenarioVerb.WaypointDelete: cmds.Add(new DeleteWaypointCommand(a, arr, s.P1)); break;
+                case ScenarioVerb.Area: cmds.Add(new AreaOrderCommand(a, arr, s.Order, s.P1, s.Mass, s.Flag, s.Value == 1)); break; // (M6)
+                case ScenarioVerb.Toggle: cmds.Add(new SetToggleCommand(a, arr, (ToggleKind)s.Value, s.Flag)); break; // (M6)
+                case ScenarioVerb.QueueEdit: // (M6)
+                    cmds.Add(new FactoryEditCommand(a, arr, (FactoryEdit)s.Value, s.Index, s.ToIndex, s.Bp, s.Count));
+                    break;
             }
         }
 

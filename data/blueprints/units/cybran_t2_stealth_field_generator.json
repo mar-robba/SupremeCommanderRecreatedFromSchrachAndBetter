@@ -4,6 +4,7 @@
   "Name": "Twilight",
   "Description": "Hides allied units and structures within 32 from enemy radar and sonar (vision and omni still see them). Needs 100 energy/s.",
   "Tech": 2,
+  "Toggles": ["Stealth"],
   "Categories": [
     "Structure",
     "Intel",

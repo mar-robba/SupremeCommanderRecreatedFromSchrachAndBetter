@@ -42,6 +42,7 @@ public static partial class SnapshotWriter
             v.Kills = u.Kills[i];
             v.FireState = u.FireStates[i];
             v.TargetPreset = u.TargetPresets[i]; // (M5)
+            v.ToggleOff = u.ToggleOff[i]; // (M6)
             v.VetLevel = u.VetLevel[i];
             v.VetExperience = u.VetExperience[i];
             v.OverchargeReload = bp.Weapons.Length > 0 && Combat.OverchargeSystem.WeaponIndex(bp) >= 0 ? Combat.OverchargeSystem.CooldownOf(w, i) : -1f;

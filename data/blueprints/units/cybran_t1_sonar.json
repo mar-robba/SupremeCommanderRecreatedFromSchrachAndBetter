@@ -4,6 +4,7 @@
   "Name": "Noah",
   "Description": "Detects ships and submarines at long range. Must be built on water.",
   "Tech": 1,
+  "Toggles": ["Intel"],
   "Categories": [
     "Structure",
     "Naval",

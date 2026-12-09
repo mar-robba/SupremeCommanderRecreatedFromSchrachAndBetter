@@ -56,7 +56,8 @@ public static class ShieldSystem
             var sb = bp.Shield;
             if (sb == null) continue;
             ref var sh = ref s.Shield[i];
-            bool active = (u.Flags[i] & (UnitFlags.UnderConstruction | UnitFlags.Paused | UnitFlags.Dead)) == 0;
+            bool active = (u.Flags[i] & (UnitFlags.UnderConstruction | UnitFlags.Paused | UnitFlags.Dead)) == 0
+                && !Systems.Toggles.IsOff(u, i, Orders.ToggleMask.Shield); // (M6) shield toggle
             // An up shield pays its upkeep and reads its own efficiency; a collapsed one pays nothing (its
             // Econ.Efficiency is a meaningless 1), so its recharge reads the army's energy health instead.
             bool powered = active && (bp.Economy.MaintenanceEnergy <= 0

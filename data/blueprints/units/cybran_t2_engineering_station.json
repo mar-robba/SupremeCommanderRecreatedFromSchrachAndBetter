@@ -4,6 +4,7 @@
   "Name": "Hive (T2)",
   "Description": "T2 engineering station: more build power in a wider radius. Upgrades to T3.",
   "Tech": 2,
+  "Toggles": ["Production"],
   "UpgradesTo": "cybran_t3_engineering_station",
   "Categories": [
     "Structure",

@@ -4,6 +4,7 @@
   "Name": "Magno XR",
   "Description": "Detects units at very long range. Upgrade of the T1 radar.",
   "Tech": 2,
+  "Toggles": ["Intel"],
   "UpgradesTo": "cybran_t3_omni_sensor",
   "Categories": [
     "Structure",

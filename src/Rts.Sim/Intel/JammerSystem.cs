@@ -62,7 +62,7 @@ public static class JammerSystem
         {
             int i = u.AliveList[k];
             int n = jam[u.Bp[i]];
-            if (n == 0 || !StealthSystem.IsPowered(w, i)) continue;
+            if (n == 0 || !StealthSystem.IsPowered(w, i) || Toggles.IsOff(u, i, Orders.ToggleMask.Jamming)) continue; // (M6) jamming toggle
             while (oi < old.Count && old[oi].Slot < i) oi++;
             var it = db[u.Bp[i]].Intel;
             float rMax = MathF.Max(it.JamRadius, 0), rMin = Math.Clamp(it.JamRadiusMin, 0, rMax);

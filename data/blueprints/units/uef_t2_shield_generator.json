@@ -4,6 +4,7 @@
   "Name": "SD - Pulse",
   "Description": "Projects a shield dome that absorbs enemy fire from outside. Needs 150 energy/s.",
   "Tech": 2,
+  "Toggles": ["Shield"],
   "Categories": [
     "Structure",
     "Defense",

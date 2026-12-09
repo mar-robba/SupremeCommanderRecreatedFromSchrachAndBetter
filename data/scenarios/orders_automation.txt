@@ -1,0 +1,43 @@
+# (M6) Orders and automation, the player commands the AI never sends: three UEF engineers area-reclaim the forest at
+# 96,184 (one AreaOrderCommand expanded into reclaim orders); an engineer on attack-move repairs a damaged power
+# generator on its way and stops at its destination; a T1 land factory guarding a T2 one copies its current item
+# (factory assist); a T1 factory gets an engineer inserted at the front of its scout queue (queue edit); a radar is
+# switched off by its Intel toggle (pause-free toggle, it then pays no upkeep).
+name: orders_automation
+description: area reclaim, engineer attack-move, factory assisting factory, a queue edit and a toggle
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+mass: 2000
+energy: 10000
+camera: 140,130,110
+shot: 300
+
+at 0: spawn uef:engineer_t1 3 army1 at 75,176
+at 0: spawn uef:engineer_t1 1 army1 at 110,140
+at 0: spawn uef:pgen_t1 1 army1 at 130,143
+at 0: spawn uef:land_factory_t2 1 army1 at 120,100
+at 0: spawn uef:land_factory_t1 1 army1 at 136,100
+at 0: spawn uef:land_factory_t1 1 army1 at 120,120
+at 0: spawn uef:radar_t1 1 army1 at 200,160
+at 1: select army1 sel=pgen_t1
+at 2: damage 50
+at 3: area army1 reclaim 96,184 10 sel=engineer_t1 near=75,176,6
+at 3: order army1 sel=engineer_t1 near=110,140,4 attack-move 150,140
+at 3: order army1 sel=land_factory_t1 near=136,100,5 guard army1/land_factory_t2
+at 4: enqueue army1 sel=land_factory_t2 tank_t1 2
+at 4: enqueue army1 sel=land_factory_t1 near=120,120,5 scout_t1 3
+at 6: queue-edit army1 sel=land_factory_t1 near=120,120,5 front engineer_t1 1
+at 8: toggle army1 intel off sel=radar_t1
+
+expect coverage AreaOrderExpanded
+expect by 900: coverage ReclaimedProp >= 3
+expect by 600: coverage AttackMoveJob >= 1
+expect by 900: count army1 engineer_t1 near=150,140,6 >= 1
+expect by 900: coverage FactoryAssistCopied >= 1
+expect by 1500: count army1 tank_t1 >= 3
+expect coverage FactoryQueueEdited
+expect by 1200: count army1 engineer_t1 near=120,120,16 >= 1
+expect by 20: coverage ToggleChanged >= 1
+expect invariants

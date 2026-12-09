@@ -30,7 +30,7 @@ public enum FuzzMode : byte
 public sealed partial class FuzzPlayer
 {
     /// <summary>Number of command kinds (= concrete <see cref="Command"/> records of the sim, see <see cref="KindNames"/>).</summary>
-    public const int Kinds = 34;
+    public static int Kinds => KindNames.Length;
 
     public readonly int Army;
     public FuzzMode Mode;
@@ -72,13 +72,21 @@ public sealed partial class FuzzPlayer
         nameof(SandboxClearAreaCommand), nameof(SandboxNukeCommand), nameof(UpgradeCommand), nameof(CancelUpgradeCommand),
         nameof(SetSiloAutoCommand), nameof(SetEcoPriorityCommand), nameof(SetFabricatorPolicyCommand),
         nameof(SetTargetPresetCommand), nameof(SetAutoOverchargeCommand), // (M5)
+        nameof(AreaOrderCommand), nameof(SetToggleCommand), nameof(FactoryEditCommand), // (M6)
     ];
 
     // Relative weights per kind (same order as KindNames): plausible play is mostly orders and factory queues.
     private static readonly int[] PlausibleWeights =
-        [40, 4, 14, 3, 2, 1, 1, 1, 1, 1, 3, 1, 3, 2, 2, 0, 1, 2, 2, 2, 2, 4, 1, 1, 0, 0, 1, 0, 0, 3, 1, 1, 2, 1];
+        [40, 4, 14, 3, 2, 1, 1, 1, 1, 1, 3, 1, 3, 2, 2, 0, 1, 2, 2, 2, 2, 4, 1, 1, 0, 0, 1, 0, 0, 3, 1, 1, 2, 1, 1, 1, 3, 2, 2];
     private static readonly int[] InvalidWeights =
-        [20, 3, 6, 4, 2, 3, 2, 3, 3, 2, 5, 3, 3, 3, 3, 2, 2, 3, 3, 3, 3, 5, 2, 2, 1, 1, 2, 1, 1, 3, 2, 2, 3, 3];
+        [20, 3, 6, 4, 2, 3, 2, 3, 3, 2, 5, 3, 3, 3, 3, 2, 2, 3, 3, 3, 3, 5, 2, 2, 1, 1, 2, 1, 1, 3, 2, 2, 3, 3, 2, 2, 3, 3, 3];
+
+    // (M6) The three lists are parallel: a kind without a weight was silently never generated (M5's two commands were).
+    static FuzzPlayer()
+    {
+        if (PlausibleWeights.Length != KindNames.Length || InvalidWeights.Length != KindNames.Length)
+            throw new InvalidOperationException("FuzzPlayer: one weight per kind of KindNames");
+    }
 
     /// <summary>One random command, or null when there is nothing to send (the army has no unit left).</summary>
     public Command? Next(SimWorld w)

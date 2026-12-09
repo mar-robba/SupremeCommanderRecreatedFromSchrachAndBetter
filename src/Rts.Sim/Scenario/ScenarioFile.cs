@@ -29,6 +29,12 @@ public enum ScenarioVerb : byte
     /// <summary>(M5) `preset ARMY default|commander|engineers|structures|experimentals|antiair [sel=WHAT]` (Value =
     /// <see cref="Orders.TargetPreset"/>) and `autooc ARMY on|off [sel=WHAT]` (Flag; auto-Overcharge).</summary>
     Preset, AutoOvercharge,
+    /// <summary>(M6) `area ARMY reclaim|repair|assist|capture|attack x,z R [mass] [queue] [sel=WHAT]` (an
+    /// <see cref="Orders.AreaOrderCommand"/>: Order = type, P1 = centre, Mass = radius, Value 1 = mass only),
+    /// `toggle ARMY shield|intel|jamming|stealth|cloak|production on|off [sel=WHAT]` (Value = <see cref="Orders.ToggleKind"/>,
+    /// Flag = on) and `queue-edit ARMY front BP [N] | move I J | count I N [sel=WHAT]` (a <see cref="Orders.FactoryEditCommand"/>:
+    /// Value = <see cref="Orders.FactoryEdit"/>, Index / ToIndex / Count).</summary>
+    Area, Toggle, QueueEdit,
 }
 
 /// <summary>One parsed body step: a console action, or a scenario verb with its values (fields unused by a verb stay
@@ -36,7 +42,7 @@ public enum ScenarioVerb : byte
 public sealed record ScenarioStep(ConsoleAction? Console, ScenarioVerb Verb = ScenarioVerb.Select, int Army = 0,
     UnitSelector? Sel = null, OrderType Order = OrderType.None, Vector2 P1 = default, Vector2 P2 = default,
     UnitSelector? Target = null, int Bp = -1, int Value = 0, bool Flag = false, int ToArmy = -1, float Mass = 0,
-    float Energy = 0, string? Text = null);
+    float Energy = 0, string? Text = null, int Index = 0, int ToIndex = 0, int Count = 0);
 
 /// <summary>A body line: at <see cref="Tick"/> (its commands go into the step from Tick to Tick+1).</summary>
 public sealed record ScenarioLine(int Line, int Tick, string Text, ScenarioStep Step);

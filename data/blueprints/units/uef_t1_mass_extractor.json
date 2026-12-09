@@ -4,6 +4,7 @@
   "Name": "Mass Pump 1",
   "Description": "Extracts mass from a mass deposit.",
   "Tech": 1,
+  "Toggles": ["Production"],
   "UpgradesTo": "uef_t2_mass_extractor",
   "Categories": [
     "Structure",

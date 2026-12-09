@@ -4,6 +4,7 @@
   "Name": "HSD Pulse",
   "Description": "Large, very strong shield dome. Needs 300 energy/s.",
   "Tech": 3,
+  "Toggles": ["Shield"],
   "Categories": [
     "Structure",
     "Defense",

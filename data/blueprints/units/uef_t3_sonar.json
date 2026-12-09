@@ -4,6 +4,7 @@
   "Name": "SP3 - 3000",
   "Description": "T3 sonar platform: 1.5x the range of the T2 sonar. Upgrade of the T2 sonar.",
   "Tech": 3,
+  "Toggles": ["Intel"],
   "Categories": [
     "Structure",
     "Naval",

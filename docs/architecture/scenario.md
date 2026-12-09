@@ -57,7 +57,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   (`ScenarioVerb`): `select` (the selection that `kill`/`delete`/`heal`/`damage`/`give`/`complete` act on), `order`
   (move attack-move patrol launch teleport unload transport-to ferry `x,z [x,z]`; attack guard repair capture load
   dock reclaim `armyN/WHAT`; reclaim `x,z`; build `UNIT x,z [heading]`), `stop`, `formation move|attack-move from to
-  [facing x,z]`, `firestate fire-at-will|return-fire|hold-fire`, `submerge`/`paused`/`repeat on|off`, (M2) `priority high|normal|low`, `fabpolicy T` (threshold, 0 = off), (M5) `preset default|commander|engineers|structures|experimentals|antiair`, `autooc on|off`, `giveunits
+  [facing x,z]`, `firestate fire-at-will|return-fire|hold-fire`, `submerge`/`paused`/`repeat on|off`, (M2) `priority high|normal|low`, `fabpolicy T` (threshold, 0 = off), (M5) `preset default|commander|engineers|structures|experimentals|antiair`, `autooc on|off`, (M6) `area reclaim|repair|assist|capture|attack x,z R [mass]` (one `AreaOrderCommand`), `toggle shield|intel|jamming|stealth|cloak|production on|off` (`SetToggleCommand`), `queue-edit front UNIT [n] | move I J | count I N` (`FactoryEditCommand`), `giveunits
   ARMY`, `giveres ARMY mass energy`, `ping alert|move|attack x,z`, `enqueue`/`dequeue UNIT [n]`, `selfdestruct`,
   `enhance NAME`, `unenhance left|right|back`, `upgrade`, `cancelupgrade`, `waypoint-move from to`, `waypoint-delete
   at`, `cheats`, `leave ai|defeat`, `return`, `debugspawn UNIT x,z [n]`. WHAT (`UnitSelector`) = `all`, `commander`
@@ -90,7 +90,7 @@ standoff ring, interceptor passes, an air group), experimental_clash (A6: a Monk
 column and burns a Fatboy with its beam), fa_units (A6: Broadswords vs Wailers, Hoplites and a Brick vs Mech Marines,
 a Kennel's drones repair a tank); these two are replay corpus entries ([testing.md](testing.md) "Replay corpus"), smart_targeting
 (M5: tanks with the Engineers target preset pass over nearer assault bots, six artillery do not all fire at one
-engineer (overkill avoidance), the commander's auto-Overcharge fires by itself). Victory modes: one
+engineer (overkill avoidance), the commander's auto-Overcharge fires by itself), orders_automation (M6: an area reclaim, an engineer attack-move that repairs on its way, a factory assisting a factory, a queue edit, an Intel toggle). Victory modes: one
 file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
 fires 58 of the 68 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
 FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, NovaxShot, CongestionDetour,

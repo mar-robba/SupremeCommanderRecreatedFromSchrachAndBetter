@@ -92,6 +92,7 @@ public static class EconomySystem
     {
         var f = u.Flags[i];
         if ((f & (UnitFlags.UnderConstruction | UnitFlags.Dead)) != 0) return false;
+        if ((u.ToggleOff[i] & (Orders.ToggleMask.Production | Orders.ToggleMask.Dormant)) != 0) return false; // (M6) Economy/Toggles
         return (f & UnitFlags.Paused) == 0 || u.Upgrade[i].Active;
     }
 

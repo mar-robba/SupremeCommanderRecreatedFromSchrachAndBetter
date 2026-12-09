@@ -23,7 +23,8 @@ The golden replay corpus (`ReplayCorpus`, A6) says which behaviours a sim change
   A new `OrderType` value or `Command` record becomes a key by itself and must be listed too.
 - **Fuzz and invariants never change results.** Nothing in the sim calls them: a run that does not use them is
   unchanged. `SimInvariants.Check` is read-only (a fuzz run with checks every 50 ticks meets its replay's hashes).
-- **A new `Command` record gets a fuzz kind** (`FuzzPlayer.KindNames`, `Kinds`, a case in `FuzzPlayer.Commands.cs`)
+- **A new `Command` record gets a fuzz kind** (`FuzzPlayer.KindNames` (`Kinds` = its length), one weight in each of the
+  two weight arrays (the static constructor throws on a mismatch), a case in `FuzzPlayer.Commands.cs`)
   and its shape rule in `CommandValidation` ([orders.md](orders.md) "Command validation").
 
 Files and top-level types of this area: [index/testing.txt](index/testing.txt) (generated).
@@ -132,7 +133,7 @@ moved entries in its report (DEV_GUIDE "Tests").
 ## Tests
 `ReplayCorpusTests` (every entry re-simulates to its facts; an old math version / a garbled log give the rebless
 message; a moved fact is named with its system and numbers; every group present within the size budget), `CrossOsCheckTests` (a recorded replay verifies in sync, a missing file cannot run), `SimCoverageTests` (counters, totals, not saved / hashed, one test per hook group), `CoverageListsTests` (the gate
-lists), `FuzzTests` (two short fuzz runs, every kind generated, the checker read-only and catching broken units, one
+lists), `FuzzTests` (two short fuzz runs, every kind generated, every concrete `Command` record a kind, the checker read-only and catching broken units, one
 regression test per command-validation fix the fuzz campaign made).
 
 Helpers (A7): `TestWorld` (`tests/Rts.Sim.Tests/TestWorld.cs`) is the one fluent builder of a test world: flat or

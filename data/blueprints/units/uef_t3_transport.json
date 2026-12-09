@@ -5,6 +5,7 @@
   "Name": "Continental",
   "Description": "T3 heavy air transport (Forged Alliance): carries 28 small, 14 medium or 7 large land units under a personal shield (needs 40 energy/s). Four light guns.",
   "Tech": 3,
+  "Toggles": ["Shield"],
   "Categories": ["Mobile", "Air", "Transport", "AntiAir", "Tech3"],
   "MaxHealth": 4500,
   "Radius": 2.4,

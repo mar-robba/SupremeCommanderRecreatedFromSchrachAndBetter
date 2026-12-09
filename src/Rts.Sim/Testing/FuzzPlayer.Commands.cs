@@ -79,8 +79,36 @@ public sealed partial class FuzzPlayer
             case 32: return new SetEcoPriorityCommand(a, Handles(w), Enum<EcoPriority>(EcoPriorities.Count)); // (M2)
             case 33: return new SetFabricatorPolicyCommand(a, Amount(0, 0.6f)); // (M2)
             case 34: return new SetTargetPresetCommand(a, Handles(w), Enum<TargetPreset>(6)); // (M5)
-            default: return new SetAutoOverchargeCommand(a, Handles(w, 2), _rng.Chance(0.5f)); // (M5)
+            case 35: return new SetAutoOverchargeCommand(a, Handles(w, 2), _rng.Chance(0.5f)); // (M5)
+            case 36: return AreaOrder(w, a); // (M6)
+            case 37: // (M6)
+                return new SetToggleCommand(a, _bad ? Handles(w) : HandlesWhere(w, i => w.BpOf(i).Toggles.Length > 0),
+                    Enum<ToggleKind>(6), _rng.Chance(0.5f));
+            default: return FactoryEdit(w, a); // (M6)
         }
+    }
+
+    /// <summary>(M6) An area command: plausible = one of the five area types over a circle of 2-40; invalid = any type,
+    /// a NaN / negative / huge radius.</summary>
+    private Command AreaOrder(SimWorld w, int a)
+    {
+        var type = _bad ? Enum<OrderType>(17) : _rng.Range(0, 5) switch
+        {
+            0 => OrderType.Reclaim, 1 => OrderType.Repair, 2 => OrderType.Guard, 3 => OrderType.Capture, _ => OrderType.Attack,
+        };
+        return new AreaOrderCommand(a, Handles(w, 6), type, Pos(w), Amount(2, 40), _rng.Chance(0.3f), _rng.Chance(0.3f));
+    }
+
+    /// <summary>(M6) A factory queue edit: plausible indices inside the first factory's queue; invalid = any.</summary>
+    private Command FactoryEdit(SimWorld w, int a)
+    {
+        var f = HandlesWhere(w, i => IsFactory(w, i), 2);
+        int len = 0;
+        foreach (var h in f)
+            if (w.Units.IsActive(h) && w.Units.Factory[h.Index].Queue is { } q) { len = q.Count; break; }
+        int Index() => _bad && _rng.Chance(0.4f) ? _rng.Range(-5, 200) : _rng.Range(0, Math.Max(1, len));
+        return new FactoryEditCommand(a, f, Enum<FactoryEdit>(3), Index(), Index(), Blueprint(w, BuildOptions(w, f)),
+            _bad ? Count(5) : _rng.Range(0, 5));
     }
 
     private Command? IssueOrder(SimWorld w, int a)

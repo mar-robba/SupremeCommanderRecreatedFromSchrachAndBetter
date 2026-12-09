@@ -54,6 +54,28 @@ public static class EngineerPatrol
         ConstructionSystem.Idle(w, i); // walking: OrderSystem moves the unit along the route
     }
 
+    /// <summary>(M6) A job is running on this order (State = job kind and a target is bound). An AttackMove order also
+    /// uses State as the FormationMove facing counter, which never binds a target.</summary>
+    public static bool HasJob(in Order o) => o.State != JobNone && (!o.Target.IsNone || !o.Spawned.IsNone);
+
+    /// <summary>(M6) Engineer attack-move (FAF: a builder on attack-move works like a patrolling one and the order ends
+    /// at the destination, which OrderSystem pops). Same jobs as patrol; a unit whose weapons are engaging (ACU, SCU)
+    /// starts no new job (it fights first) but finishes the current one. SEQUENTIAL (ConstructionSystem).</summary>
+    internal static void ExecAttackMove(SimWorld w, int i, UnitBlueprint bp, ref Order o)
+    {
+        if (o.State != JobNone && !HasJob(o)) { ConstructionSystem.Idle(w, i); return; } // arrived, turning to its facing
+        if (HasJob(o) && !Step(w, i, bp, ref o, fresh: false)) EndJob(w, i, ref o);
+        if (o.State != JobNone) return;
+        if ((w.Tick + i) % ScanInterval == 0 && w.Tick >= o.BlueprintIndex && !OrderSystem.AnyWeaponEngaged(w.Units, i, bp)
+            && Scan(w, i, bp, ref o))
+        {
+            Testing.SimCoverage.Hit(w, Testing.CoverageEvent.AttackMoveJob);
+            if (Step(w, i, bp, ref o, fresh: true)) return;
+            EndJob(w, i, ref o);
+        }
+        ConstructionSystem.Idle(w, i); // walking: OrderSystem moves the unit to the destination
+    }
+
     /// <summary>Forgets the current job (the order goes back to plain walking).</summary>
     public static void ClearJob(ref Order o)
     {

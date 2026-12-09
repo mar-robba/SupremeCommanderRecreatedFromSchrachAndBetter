@@ -4,6 +4,7 @@
   "Name": "Flood",
   "Description": "1.8x the range of the T1 sonar. Upgrade of the T1 sonar.",
   "Tech": 2,
+  "Toggles": ["Intel"],
   "Categories": [
     "Structure",
     "Naval",
