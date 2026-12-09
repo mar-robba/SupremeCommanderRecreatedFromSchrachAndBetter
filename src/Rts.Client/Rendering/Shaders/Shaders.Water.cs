@@ -150,7 +150,11 @@ public static partial class Shaders
                 float x = (sd - front) / (0.5 + 0.4 * ph);
                 sw += exp(-x * x) * smoothstep(0.0, 0.25, ph) * (0.35 + 0.65 * ph);
             }
-            sw *= (1.0 - smoothstep(3.0, 9.0, sd)) * smoothstep(0.3, 0.8, fn * 0.6 + rnd * 0.7);
+            // Break-up of the bands: rotated two-octave noise (one axis-aligned octave through a steep gate reads as
+            // square blobs), the fine noise only shades them.
+            vec2 pr = mat2(0.8, -0.6, 0.6, 0.8) * p;
+            float brk = vnoise(pr * 0.42 + vec2(time * 0.05, 0.0)) * 0.65 + vnoise(pr * 1.13 - vec2(0.0, time * 0.07)) * 0.35;
+            sw *= (1.0 - smoothstep(3.0, 9.0, sd)) * smoothstep(0.3, 0.8, brk * 0.75 + rnd * 0.45) * (0.7 + 0.45 * fn);
             float wake = smoothstep(0.04, 0.7, wk) * (0.55 + 0.6 * vnoise(p * 3.1 - vec2(time * 0.2, time * 0.15)));
             float foam = clamp(contact + sw * 0.5 + wake, 0.0, 1.0);
             // Compose like a blend over the (already fogged) scene: refr * wR + own, fog / fog of war on own only.
