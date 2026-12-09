@@ -3853,6 +3853,13 @@ map pack still differs from `data/maps` from byte 8 (open item since E13). The t
   0.5 → 1.3, ai8 alloc_kb 15.3 → 20.0; timings Movement +44 % / +47 % (E5 measured +13 % on a quiet machine) and
   armies8 tick p50 +24 %, taken under the load above: to be rerun alone (`perf.py --no-build --base last --record
   --plot`) at the next quiet moment, then this paragraph gets its answer.
+  **Answer (2026-12-09 09:56, rerun alone after M6 and V9, other processes 0.4 cores, 3 runs per side, base 994d1b0):
+  the cost is real.** units2000 tick p50 2.13 → 2.53 ms (+19 %), Movement 0.85 → 1.31 (+53 %); armies8 tick p50 2.10
+  → 2.54 (+21 %), Movement 0.94 → 1.42 (+50 %), Targeting +16-20 %; ai8 tick p50 −3 %, its Ai stage +46 % (0.09 → 0.13
+  ms, small); allocations as listed above (Damage 1.0 KB / tick, Path +30 %, ai8 20 KB / tick). M6 and V9 add no
+  movement code (V9 is client only), so the Movement rise is wave 17's, mostly E5's steering and congestion cost: more
+  than the +13 % E5 measured. Rows recorded in `docs/perf/history.csv` (f379fdf). Follow-up: a movement perf pass
+  (E5's visitor and congestion lookups) before or inside E6, which changes group movement again.
 
 Contact sheet `screenshots/wave17_sheet.png` (not in git) vs `wave16_sheet.png`: the same scenes; the battles show
 other positions (above), the burning base V6's build beams. GPU ms at 1920×1080 (the bless run, with (V9) agent 3
