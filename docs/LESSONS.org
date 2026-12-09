@@ -1040,6 +1040,24 @@ e ogni scopo.
   ricavano da lei o vengono controllate all'avvio; un elenco che "si aggiorna a mano" si dimentica proprio nel modulo
   che non lo conosce.
 
+** Una sola pila di matrici
+- Errore: (V9) il passaggio che stampa la schiuma delle scie faceva push / pop sia della proiezione sia della
+  modelview dentro ~BeginMode3D~, credendo che fossero due pile. rlgl ne ha una sola: nei fotogrammi con una scia le
+  due matrici tornavano scambiate e sparivano l'acqua e tutti gli effetti. Capitava di rado (una stampa ogni 0,08 s),
+  e due nuove prese per caso su fotogrammi buoni l'hanno nascosto a un agente.
+- Soluzione: salvare le matrici, impostarle con ~SetMatrixProjection~ / ~SetMatrixModelView~, svuotare il batch con
+  ~DrawRenderBatchActive~ e ripristinarle (~aff0ba1~). Lezione: ogni passaggio di disegno fuori dal percorso normale
+  rimette lo stato di raylib come l'ha trovato, con le chiamate esplicite e non con push / pop; un errore che compare
+  in pochi fotogrammi si cerca con molte prese vicine, non con una.
+
+** Un orologio fatto di fotogrammi
+- Errore: (V9) le nuvole sommavano i tempi dei fotogrammi e le onde usavano l'orologio di sistema: la stessa scena
+  allo stesso tick disegnava una cosa diversa a ogni esecuzione, e il confronto con le miniature del foglio delle
+  scene falliva su 6 viste benedette un'esecuzione prima.
+- Soluzione: l'orologio dell'acqua e del cielo viene dal tick della simulazione disegnato (~WaterSkyMath.GameClock~,
+  con un test; ~a249ffa~). Lezione: tutto ciò che si anima nel client si lega al tempo di gioco, non al tempo reale;
+  è la condizione perché le miniature (A6) e le replay mostrino sempre la stessa immagine.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

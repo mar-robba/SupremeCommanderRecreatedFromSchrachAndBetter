@@ -3910,6 +3910,43 @@ had names but no weights and were never fuzzed; fixed in c7a394b.
 blueprint: a unit with one of two abilities still on pays all of it. No Weapon toggle (FAF uses it only for the
 Salem's land mode; ours is always amphibious).
 
+### (V9) Water and sky — report (merged 2026-12-09, 15966e8)
+Six agent runs on Opus 5.5 xhigh (agent 1 CHECKPOINTed at the 200k cap with pure maths and shaders, nothing wired;
+agents 2-5 at about 150-167k each: the wired water, the shore staircase, the sky dome, distance LODs, the perf pass,
+the clock, wakes, the tick-43 bug, docs; agent 6 finished at about 164k: screenshots, GPU pairs, suites, shot list,
+gate), 1448 lines added (src, tests, tools, data), started early beside U5 (the owner's yes), then beside M6.
+Sessions 6e35cf0b (agents 1-2), efa7dfdd (agents 3-4) and 64031615 (agents 5-6). Cost 22.4 $ (15.5 $ / 1000 lines:
+six runs, GPU numbers retaken under load). Merge gate on main after the merge: 14 pass, 0 fail (976 sim + 763 client
++ 51 net tests; reference values unchanged). Report copy `.claude/prompts/18-V9-report.md`; screenshots
+`screenshots/v9_naval_1080.png`, `v9_shore_1080.png`.
+
+**What works.** Water with true depth from a copy of the scene depth, refraction, a depth colour per biome and
+caustics; half-resolution screen-space reflections (16 steps, faded at the edges and where the march misses, the sky
+cube as fallback): ships and shores show in the water. Shore waves from a distance-to-shore field baked at load; ships,
+hovers and splashes stamp foam into a wake texture that fades. A sky dome with the sun, two drifting cloud layers and a
+look per biome; clouds cast shadows on the ground. Beyond 450 u the water skips the scene copy and the reflections.
+The water clock runs on the drawn sim tick (`WaterSkyMath.GameClock`). Graphics "Water and sky" (off on Low = exactly
+the old path), flag `--watersky on|off`; lava keeps its old water. **Try it:** `--scene naval`; `--preset archipelago
+--map 512 --nofog --camera 256,256,260,40`; add `--watersky off` to compare.
+
+**Numbers** (Radeon 780M, 1920×1080, Release, load < 1.5, off → on). Archipelago whole map: water 0.47 → 0.50 ms (the
+1.0 ms budget met), sky 0.29, total 2.32 → 2.42 (lights off), 2.96 → 3.16 (lights on). `--scene naval`: water 0.64 →
+2.21 (surface 0.96, copy 0.72, reflections 0.51), total 5.85 → 8.04 / 8.96 → 10.35: under the 13 ms target. Agent 3's
+first numbers (13.8 ms) were inflated by machine load. Shot list: 21 thumbnails reblessed, a second compare clean.
+
+**Tests.** `WaterSkyTests` (11: shore field vs brute force, wake decay, reflection march and fades, clouds, noise
+lattice, game clock, presets). Shared-file edits: the CLAUDE.md line, `RtsCamera.cs` (`--camera` tilt),
+`ClientOptions.Parse.cs`, one `GraphicsSettings` row, `PostFx` (colour and depth copy), one call in `EffectsRenderer.cs`.
+
+**Design errors found** (LESSONS 2026-12-09 "Una sola pila di matrici" and "Un orologio fatto di fotogrammi"). The
+wake pass pushed and popped projection and modelview on rlgl's single matrix stack inside `BeginMode3D`: on frames
+with foam stamps they came back swapped and the water and every effect vanished (aff0ba1). The cloud and wave clocks
+summed frame times / the wall clock, so shot-list views changed between runs (a249ffa).
+
+**Known issues / follow-ups.** Thick clouds straight overhead look like rings (grey centre, bright edge); waves run
+on game time, so they race in a replay at ×64; the naval view's 0.72 ms scene copy could share the soft-particle
+depth copy.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
