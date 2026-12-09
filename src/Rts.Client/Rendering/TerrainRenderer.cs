@@ -138,6 +138,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         ShadowMap.Bind(sp);
         FogRenderer.Bind(sp);
         BindSelfShadow(sp); // (9b-2) terrain self-shadows
+        BindWaterSky(sp); // (V9) cloud shadows, caustics (TerrainRenderer.Water.cs)
         if (strata > 0) BindStrata(sp, strata);
         else BindGroundPalette(sp); // (8b-3)
         DrawLodChunks(fv);
@@ -192,23 +193,6 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         }
     }
 
-    public void DrawWater()
-    {
-        if (_waterLevel <= 0) return;
-        var fv = FrameView.Current;
-        var sp = Shaders.Water;
-        Atmosphere.Apply(sp, fv);
-        sp.Set("mapSize", new Vector2(_t.Width, _t.Height));
-        sp.Set("waterLevel", _waterLevel);
-        sp.Set("skyTop", Atmosphere.SkyTop);
-        BindWaterPalette(sp); // (8b-3)
-        FogRenderer.Bind(sp);
-        Rlgl.DrawRenderBatchActive();
-        Rlgl.DisableBackfaceCulling();
-        Raylib.DrawMesh(_water, _waterMat, Matrix4x4.Identity);
-        Rlgl.EnableBackfaceCulling();
-    }
-
     /// <summary>Ray vs heightmap: marches along the ray then refines by bisection. Returns null if no hit.</summary>
     public Vector3? Pick(Ray ray, float maxDist)
     {
@@ -245,6 +229,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         DisposeLodChunks();
         DisposeSelfShadow();
         DisposeStrata();
+        DisposeWaterV9(); // (V9) TerrainRenderer.Water.cs
         Raylib.UnloadMesh(_water);
         Raylib.UnloadMesh(_sky);
         Raylib.UnloadTexture(_heightTex);

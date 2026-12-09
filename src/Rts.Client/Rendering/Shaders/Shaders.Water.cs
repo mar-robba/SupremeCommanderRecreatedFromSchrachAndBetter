@@ -146,13 +146,13 @@ public static partial class Shaders
             float rnd = vnoise(p * 0.045);
             for (int i = 0; i < 3; i++) {
                 float ph = fract(wakeTime * 0.075 + float(i) / 3.0 + rnd * 0.6);
-                float front = (1.0 - ph) * 15.0;                      // the front runs in towards the shore
-                float x = (sd - front) / (0.7 + 0.5 * ph);
+                float front = (1.0 - ph) * 9.0;                       // the front runs in towards the shore
+                float x = (sd - front) / (0.5 + 0.4 * ph);
                 sw += exp(-x * x) * smoothstep(0.0, 0.25, ph) * (0.35 + 0.65 * ph);
             }
-            sw *= (1.0 - smoothstep(6.0, 15.0, sd)) * smoothstep(0.35, 0.75, fn * 0.6 + rnd * 0.7);
+            sw *= (1.0 - smoothstep(3.0, 9.0, sd)) * smoothstep(0.3, 0.8, fn * 0.6 + rnd * 0.7);
             float wake = smoothstep(0.04, 0.7, wk) * (0.55 + 0.6 * vnoise(p * 3.1 - vec2(time * 0.2, time * 0.15)));
-            float foam = clamp(contact + sw * 0.75 + wake, 0.0, 1.0);
+            float foam = clamp(contact + sw * 0.5 + wake, 0.0, 1.0);
             // Compose like a blend over the (already fogged) scene: refr * wR + own, fog / fog of war on own only.
             float a = 1.0 - T;
             vec3 own = body * a * (1.0 - reflW) + refl * reflW + sunColor * spec;

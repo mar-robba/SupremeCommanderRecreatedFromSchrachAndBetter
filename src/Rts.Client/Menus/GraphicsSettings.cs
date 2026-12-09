@@ -80,6 +80,7 @@ public static class GraphicsSettings
         Lights.Preset = Lights.PresetOn(s.PostFxQuality, PostFx.SpecCli); // (V7) dynamic lights; CLI --lights wins
         Lights.SoftPreset = Lights.SoftPresetOn(s.PostFxQuality, PostFx.SpecCli); // (V7) soft particles, High+; CLI --soft wins
         BuildFx.Preset = BuildFx.PresetOn(s.PostFxQuality, PostFx.SpecCli); // (V6) builder and beam effects, Medium+; CLI --buildfx wins
+        WaterSky.Preset = WaterSky.PresetOn(s.PostFxQuality, PostFx.SpecCli); // (V9) water and sky, Medium+; CLI --watersky wins
         TerrainRenderer.SelfShadows = s.TerrainShadows; // (9b-2) CLI --terrain-shadows / --unit-lod win (…Cli fields)
         UnitRenderer.LodEnabled = s.UnitLod;
         SelectionRangeOverlay.Enabled = s.RangeRings; // (10b-2)
