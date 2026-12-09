@@ -2,6 +2,7 @@
 # Area strategic: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
 src/Rts.Sim/Snapshot/StrategicViews.cs: ShieldView, SiloView, LaunchView -- A shield dome of a unit present in the snapshot (up or recharging).
+src/Rts.Sim/Strategic/MissileDeflection.cs: MissileDeflection -- (U5) Tactical missile deflection, FAF 3810's MissileRedirect (lua/defaultantiprojectile.lua):
 src/Rts.Sim/Strategic/MissileSystem.cs: MissileSystem -- Strategic missiles and missile defense.
 src/Rts.Sim/Strategic/ShieldIndex.cs: ShieldEntry, ShieldIndex -- An active (up) shield dome for this tick.
 src/Rts.Sim/Strategic/ShieldSystem.cs: ShieldSystem -- Shield domes (SupCom bubbles).

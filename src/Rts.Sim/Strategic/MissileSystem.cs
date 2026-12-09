@@ -352,6 +352,8 @@ public static class MissileSystem
         QueueDetonation(w, P.Army[p], P.Source[p], new Vector2(pos.X, pos.Z),
             P.DamageRadius[p], P.Damage[p], MathF.Max(P.DamageRadius[p], sb?.OuterRadius ?? 0), sb?.OuterDamage ?? 0,
             bp.Index, P.WeaponIndex[p]);
+        if (sb is { StunRadius: > 0, StunDuration: > 0 })
+            EmpStun.StunArea(w, P.Army[p], new Vector2(pos.X, pos.Z), sb.StunRadius, sb.StunDuration);
     }
 
     /// <summary>

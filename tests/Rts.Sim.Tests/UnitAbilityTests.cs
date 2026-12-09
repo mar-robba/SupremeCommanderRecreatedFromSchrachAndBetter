@@ -177,4 +177,28 @@ public class UnitAbilityTests
         Assert.True(!t.W.Units.IsActive(tml) || t.W.Units.Health[tml.Index] < hp, "the launcher took its own missile");
         Assert.Equal(1, t.Events(Testing.CoverageEvent.MissileDeflected));
     }
+
+    [Fact]
+    public void CybranNukeStunsTheOuterRing()
+    {
+        var sb = TestWorld.Db[TestWorld.Bp("cybran:nuke_silo")].Silo!;
+        Assert.Equal(40, sb.StunRadius);
+        Assert.Equal(15, sb.StunDuration);
+        var t = TestWorld.Flat(256).Army("cybran").Army("uef").ClearProps();
+        var art = t.Unit("uef:" + FactionRoles.ArtilleryT3, new Vector2(164, 128), army: 1);
+        t.Run(1);
+        Assert.True(StrategicApi.LaunchNuke(t.W, 0, new Vector2(20, 20), new Vector2(128, 128)) >= 0);
+        Assert.True(t.RunUntil(w => t.Events(Testing.CoverageEvent.MissileDetonated) > 0, 900) >= 0, "detonated");
+        t.Run(2);
+        Assert.True(t.W.Units.IsActive(art), "outside the inner ring it survives");
+        Assert.True(EmpStun.IsStunned(t.W, art.Index), "and is stunned");
+    }
+
+    [Fact]
+    public void NoBlueprintHasMoreWeaponsThanTheUnitStoreHolds()
+    {
+        // CombatCatalog / UnitStore keep MaxWeapons weapon slots per unit: a fifth weapon would be silently dropped.
+        foreach (var bp in TestWorld.Db.All)
+            Assert.True(bp.Weapons.Length <= UnitStore.MaxWeapons, $"{bp.Id}: {bp.Weapons.Length} weapons > {UnitStore.MaxWeapons}");
+    }
 }

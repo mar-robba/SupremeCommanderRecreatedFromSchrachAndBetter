@@ -14,7 +14,8 @@ Files and top-level types of this area: [index/transport.txt](index/transport.tx
 ## Transports & cargo (`Rts.Sim/Transport`)
 - One mechanic for land transports, air staging and the Atlantis: a **carrier** has `Cargo {Layer Land|Air,
   Capacity (slots), LoadRange, RepairRate, RefuelRate, KeepDocked, HoverHeight}` in its blueprint
-  (`Data/UnitBlueprint.Transport.cs`). What a unit weighs as cargo is `TransportSize` (-1 = derived: land T1 = 1,
+  (`Data/UnitBlueprint.Transport.cs`). Air staging on mobile units (U5, FAF 3810): the Siren cruiser (1 slot) and the Fatboy
+  (4 slots) beside the carriers. What a unit weighs as cargo is `TransportSize` (-1 = derived: land T1 = 1,
   T2 = 2, T3/commander = 4 slots; aircraft T1–T2 = 1, T3 = 2; structures, ships and experimentals can't be carried).
 - **Carried units** get `UnitFlags.Carried`: they stay alive (handles valid, `IsActive` true) but `RebuildAliveList`
   skips them, so they are off the grid, untargetable, out of intel/economy and out of `snap.Units`. Their position

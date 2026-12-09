@@ -69,6 +69,11 @@ public sealed class SiloBlueprint
     /// <summary>Strategic missiles: outer blast ring (the weapon's Damage/DamageRadius is the inner ring).</summary>
     public float OuterDamage;
     public float OuterRadius;
+    /// <summary>(U5) Strategic missiles: EMP ring at detonation (FAF 3810 Cybran nuke: radius 40, 15 s), stuns enemy units
+    /// in <see cref="StunRadius"/> for <see cref="StunDuration"/> s (Combat/EmpStun.StunArea; commanders and experimentals
+    /// are immune as for every EMP). 0 = none.</summary>
+    public float StunRadius;
+    public float StunDuration;
 }
 
 /// <summary>What a missile defense intercepts.</summary>

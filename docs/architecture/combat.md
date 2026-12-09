@@ -91,7 +91,8 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   `DeployState {Phase, Timer}`, `DeployPhase` Packed / Deploying / Deployed / Packing) and holds the unit still
   unless Packed; a reversal mid-way keeps the progress. Deployed sets `UnitFlags.Deployed` (the snapshot flag).
   `WeaponBlueprint.RequiresDeploy` (`WeaponInfo.RequiresDeploy`, only on a unit with a Deploy block) fires only while
-  Deployed. Coverage `UnitDeployed`.
+  Deployed. Coverage `UnitDeployed`. Users in data (U5, FAF weapons that unpack): Demolisher, Trebuchet, Scathis
+  (`Deploy.Time` 2 s: FAF's unpack time is an animation, docs/balance "Exceptions").
 - Armour and damage types (U1, `Data/ArmorTable.cs`, `data/armor.json`): damage type × armour class → multiplier
   (missing cell = 1; classes Normal, Commander, Experimental, Structure; types Normal, Overcharge {Structure 0.5}).
   `UnitBlueprint.ArmorType` ("" = derived: Structure / Commander / Experimental by category, else Normal) and
@@ -158,7 +159,8 @@ target layers; commanders, aircraft, satellites and units above `StunMaxTech` ar
 from an area stun fired from outside. `UnitFlags.Stunned` (bit 11): no move, acquire, fire, missile defense, build /
 assist / repair / reclaim / upgrade / produce / stockpile; shields, intel, economy and stealth keep working.
 `EmpStun.Expire` clears it at tick start; `EmpStunState` (until-tick + generation per slot) exists only after the first
-stun. Users in data: Medusa (`cybran_t1_artillery`), SCU EMP array (`cybran_scu`).
+stun. Users in data: Medusa (`cybran_t1_artillery`), SCU EMP array (`cybran_scu`), (U5, FAF 3810) Loyalist (1.5 s,
+T1-T2) and Dragon Fly (2 s, T1-T2) weapons, the Cybran nuke's ring (`Silo.StunRadius`, strategic.md).
 
 ## Overcharge (from "Commander kit & engineer automation", wave 6a)
 
