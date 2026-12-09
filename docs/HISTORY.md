@@ -3832,7 +3832,7 @@ not added; our nuke stun spares commanders and experimentals (the existing stun 
 **Handoff review.** Both notes were accurate. Builds died with CLR 0x80131506 until `dotnet build-server shutdown`
 (DEV_GUIDE pitfalls); `pkill -f` from the Bash tool kills the tool's own shell (DEV_GUIDE pitfalls).
 
-### Closing of wave 17 (2026-12-09 08:45, orchestrator session efa7dfdd)
+### Closing of wave 17 (2026-12-09 08:28, orchestrator session efa7dfdd)
 All eight modules merged (U4, V6, I1, I10, E5, A6, M5, U5). `check.py nightly --record` on main 62c6fe5 (logs
 `.claude/test-runs/nightly-20261209-080804`, run beside (V9) agent 2 at a load average of up to 58): **20 pass, 3 fail**
 in 16:56: 954 sim + 752 client + 51 net tests, the reference values of M5 (11:13 E49D31C5CBCE06EC, bench
