@@ -3792,6 +3792,14 @@ by spread holds back the other flagged guns until it lands. `fuzz` mixed seed 11
 **Handoff review.** Each note was accurate and enough; the scenario had never run when agent 3 took it (the autooc
 line lacked `sel=`, the bots were not nearer than the engineers): agent 3 fixed both.
 
+## Wave 18 of Roadmap 2: command and scale (started 2026-12-09)
+The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 18"; each module's brief is its section in `docs/roadmap2/track-*.md`
+plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave18.md` and a prompt per module
+(`.claude/prompts/18-<module>-sent.md`). Pairs: **M6 ∥ V9**, E6 ∥ I4, E3 ∥ E4, I6a ∥ V14 (never E6 with E3, nor V9
+with V14). **V9 (water and sky) started early, 2026-12-09, beside U5**, the last module of wave 17 (the owner's yes to
+"why only one agent?": U5 runs alone because its pair A6 ran early; U5 never edits the client); M6 starts after U5's
+merge. Orchestrator session 6e35cf0b.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
