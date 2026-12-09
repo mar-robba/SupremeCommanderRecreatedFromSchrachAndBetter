@@ -51,6 +51,108 @@ public static class FactorySystem
         }
     }
 
+    /// <summary>(M6) The factory that factory <paramref name="f"/> assists: the first Guard order of its own order queue
+    /// on another complete factory of its army, -1 = none. SC1 / FAF: the assisting factory builds its own copy of that
+    /// factory's current item each time it is idle (<see cref="CopyAssisted"/>) and its units take that factory's rally
+    /// orders (Release). No saved field: the link is the order itself.</summary>
+    public static int AssistedFactory(SimWorld w, int f)
+    {
+        var u = w.Units;
+        foreach (var o in u.Orders[f].AsSpan())
+            if (IsAssistLink(w, f, o)) return o.Target.Index;
+        return -1;
+    }
+
+    private static bool IsAssistLink(SimWorld w, int f, in Order o)
+    {
+        if (o.Type != OrderType.Guard) return false;
+        var u = w.Units;
+        int m = o.Target.Index;
+        return m != f && u.IsActive(o.Target) && u.IsComplete(m) && u.Army[m] == u.Army[f] && w.BpOf(m).Has(UnitCategory.Factory);
+    }
+
+    /// <summary>(M6) An idle factory that assists another one queues one copy of that factory's current item (else its
+    /// queue front), if it can build it.</summary>
+    private static void CopyAssisted(SimWorld w, int i, UnitBlueprint bp, ref FactoryState f)
+    {
+        var u = w.Units;
+        if (u.Orders[i].IsEmpty) return;
+        int m = AssistedFactory(w, i);
+        if (m < 0) return;
+        var mf = u.Factory[m];
+        int b = !mf.Current.IsNone && u.IsActive(mf.Current) ? u.Bp[mf.Current.Index] : mf.Queue is { Count: > 0 } ? mf.Queue[0] : -1;
+        if (b < 0 || Array.IndexOf(bp.BuildIndices, b) < 0 || !Rules.Restrictions.Check(w, b)) return;
+        (f.Queue ??= new List<int>()).Add(b);
+        Testing.SimCoverage.Hit(w, Testing.CoverageEvent.FactoryAssistCopied);
+    }
+
+    /// <summary>(M6) Queue edits (<see cref="FactoryEditCommand"/>): insert at the front, move an entry, change the count
+    /// of a run. The entry whose unit is being built stays first.</summary>
+    public static void Edit(SimWorld w, FactoryEditCommand c)
+    {
+        if (c.Factories == null) return;
+        foreach (var h in c.Factories)
+        {
+            if (!CommandSystem.Owns(w, c.Army, h)) continue;
+            var bp = w.BpOf(h.Index);
+            if (!bp.Has(UnitCategory.Factory)) continue;
+            ref var fs = ref w.Units.Factory[h.Index];
+            bool changed = c.Op switch
+            {
+                FactoryEdit.InsertFront => InsertFront(w, bp, ref fs, c.BlueprintIndex, c.Count),
+                FactoryEdit.Move => MoveEntry(fs, c.Index, c.ToIndex),
+                FactoryEdit.SetCount => SetCount(w, h.Index, ref fs, c.Index, c.Count),
+                _ => false,
+            };
+            if (changed) Testing.SimCoverage.Hit(w, Testing.CoverageEvent.FactoryQueueEdited);
+        }
+    }
+
+    /// <summary>Entries at the front that edits keep: the one whose unit is being built.</summary>
+    private static int Fixed(in FactoryState fs) => fs.Current.IsNone ? 0 : 1;
+
+    private static bool InsertFront(SimWorld w, UnitBlueprint bp, ref FactoryState fs, int b, int count)
+    {
+        if ((uint)b >= (uint)w.Blueprints.Count || count <= 0 || Array.IndexOf(bp.BuildIndices, b) < 0 || !Rules.Restrictions.Check(w, b)) return false;
+        var q = fs.Queue ??= new List<int>();
+        int at = Math.Min(Fixed(fs), q.Count);
+        int n = Math.Min(count, MaxQueueLength - q.Count);
+        for (int k = 0; k < n; k++) q.Insert(at, b);
+        return n > 0;
+    }
+
+    private static bool MoveEntry(in FactoryState fs, int from, int to)
+    {
+        var q = fs.Queue;
+        int keep = Fixed(fs);
+        if (q == null || from < keep || from >= q.Count) return false;
+        to = Math.Clamp(to, keep, q.Count - 1);
+        if (to == from) return false;
+        int b = q[from];
+        q.RemoveAt(from);
+        q.Insert(to, b);
+        return true;
+    }
+
+    private static bool SetCount(SimWorld w, int f, ref FactoryState fs, int index, int count)
+    {
+        var q = fs.Queue;
+        if (q == null || (uint)index >= (uint)q.Count || count < 0) return false;
+        int b = q[index], start = index, end = index + 1;
+        while (start > 0 && q[start - 1] == b) start--;
+        while (end < q.Count && q[end] == b) end++;
+        int len = end - start;
+        count = Math.Min(count, len + MaxQueueLength - q.Count);
+        if (count == len) return false;
+        for (int k = len; k < count; k++) q.Insert(end, b);
+        for (int k = end - 1; k >= start && len > count; k--, len--)
+        {
+            if (k == 0 && !fs.Current.IsNone) CancelCurrent(w, f); // the unit being built goes last
+            q.RemoveAt(k);
+        }
+        return true;
+    }
+
     /// <summary>Removes up to Count entries of the blueprint from the back of each queue. Removing the entry
     /// being built cancels it and refunds what was spent.</summary>
     public static void Dequeue(SimWorld w, FactoryDequeueCommand c)
@@ -129,6 +231,7 @@ public static class FactorySystem
             // In-place upgrade: production pauses (queue and the unit inside are kept) while the factory upgrades.
             if (u.Upgrade[i].Active) { UpgradeSystem.WorkOnSelf(w, i); continue; }
 
+            if (f.Current.IsNone && f.Queue is not { Count: > 0 }) CopyAssisted(w, i, bp, ref f); // (M6) factory assist
             if (f.Current.IsNone && f.Queue is { Count: > 0 }) StartNext(w, i, bp, ref f);
 
             // A dived Atlantis whose hold is full waits (TransportSystem.WaitsForRoom): finished aircraft go aboard.
@@ -231,18 +334,18 @@ public static class FactorySystem
         var q = u.Orders[unit];
         q.Clear();
         // Mobile factories (Atlantis): their own orders are movement orders, not rally points.
-        var rally = fbp.IsMobile ? ReadOnlySpan<Order>.Empty : u.Orders[f].AsSpan();
-        if (rally.Length > 0)
+        // (M6) A factory assisting another one gives its units that factory's rally orders; an assist link is no rally order.
+        int src = fbp.IsMobile ? -1 : AssistedFactory(w, f) is var m and >= 0 ? m : f;
+        var rally = src < 0 ? ReadOnlySpan<Order>.Empty : u.Orders[src].AsSpan();
+        foreach (var o in rally)
         {
-            foreach (var o in rally)
-            {
-                var c = o;
-                c.State = 0;
-                c.Spawned = UnitHandle.None;
-                q.Enqueue(c);
-            }
+            if (IsAssistLink(w, src, o)) continue;
+            var c = o;
+            c.State = 0;
+            c.Spawned = UnitHandle.None;
+            q.Enqueue(c);
         }
-        else
+        if (q.IsEmpty)
         {
             // Spread units sideways a little so they don't pile up on one spot.
             var dir = DMath.Dir(heading);

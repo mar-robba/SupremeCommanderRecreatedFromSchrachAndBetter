@@ -31,6 +31,7 @@ public static class CommandSystem
                     break;
                 case FactoryEnqueueCommand fe: FactorySystem.Enqueue(w, fe); break;
                 case FactoryDequeueCommand fd: FactorySystem.Dequeue(w, fd); break;
+                case FactoryEditCommand fe2: FactorySystem.Edit(w, fe2); break; // (M6) queue edits
                 case FactoryRepeatCommand fr:
                     foreach (var h in fr.Factories)
                         if (Owns(w, c.Army, h)) w.Units.Factory[h.Index].Repeat = fr.Repeat;

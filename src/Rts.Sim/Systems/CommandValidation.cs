@@ -54,6 +54,7 @@ public static class CommandValidation
                                  && float.IsFinite(nk.InnerDamage) && float.IsFinite(nk.OuterDamage),
         AreaOrderCommand ao => ao.Units != null && Enum.IsDefined(ao.Type) && Finite(ao.Center) && float.IsFinite(ao.Radius), // (M6)
         SetToggleCommand st => st.Units != null && Enum.IsDefined(st.Kind), // (M6)
+        FactoryEditCommand fq => fq.Factories != null && Enum.IsDefined(fq.Op) && fq.Count >= 0, // (M6)
         UpgradeCommand u => u.Units != null,
         CancelUpgradeCommand cu => cu.Units != null,
         _ => true,
