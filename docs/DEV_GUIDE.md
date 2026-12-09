@@ -442,7 +442,10 @@ Fallback by hand (what `perf.py` automates; e.g. to time a load it does not run)
 - `dotnet build` may die with `Internal CLR error (0x80131506)` once in a while: just run it again. After such a
   failure never run tests with `--no-build`: they run the stale binaries and fail in bulk (8a merge, 2026-11-11:
   414 of 522 "failed"). That day the machine had 1.4 GB of RAM free and 9 of 11 GB of swap used; the next build
-  passed in the same state, so low memory is not shown to be the cause.
+  passed in the same state, so low memory is not shown to be the cause. When it repeats on every build (U5 agent 3, 2026-12-09:
+  every build died until then), `dotnet build-server shutdown` clears it.
+- Never `pkill -f <pattern>` from an agent's Bash tool: the pattern also matches the tool's own shell command line and
+  kills it (exit 144; U5, 2026-12-09). Kill by PID (`pgrep -af` first).
 
 ## Reference numbers
 

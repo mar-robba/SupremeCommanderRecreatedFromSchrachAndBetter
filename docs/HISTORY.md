@@ -3792,6 +3792,46 @@ by spread holds back the other flagged guns until it lands. `fuzz` mixed seed 11
 **Handoff review.** Each note was accurate and enough; the scenario had never run when agent 3 took it (the autooc
 line lacked `sel=`, the bots were not nearer than the engineers): agent 3 fixed both.
 
+### (U5) Abilities restored on existing units — report (merged 2026-12-09, c516caa)
+Three agent runs on Opus 5.5 (agent 1 CHECKPOINTed at about 172k, agent 2 at about 167k on the watcher's alert, agent
+3 finished at about 113k in 64 calls), 545 lines added (src, tests, tools, data), alone (its pair A6 ran early, beside
+E5). Sessions f1f4ff1c (agents 1-2) and 6e35cf0b (agent 3). Cost 9.9 $ (18.3 $ / 1000 lines: mostly data, checks
+and one corpus rebless). Merge gate on main after the merge: 14 pass, 0 fail (954 sim + 752 client + 51 net tests;
+reference values unchanged). Report copy `.claude/prompts/17-U5-report.md`.
+
+**What works** (every number from FAF 3810). Titan personal shield (700 HP, radius 1.25: FAF's ShieldSize 2.5 is a
+diameter); Loyalist (1.5 s) and Dragon Fly (2 s) EMP on T1-T2 targets; radar stealth on Gemini, Revenant, Spook,
+Soul Ripper; the Mole's cloak; the Monkeylord's stealth field (radius 28); jammers on the UEF frigate, Broadsword,
+Ambassador, Blackbird, SP3 sonar. Tactical missile defence on the UEF cruiser and battleship, and on the Galaxy
+without a weapon slot (`MissileDefense.WeaponIndex` -1). Air staging on the Siren (1 slot) and the Fatboy (4). FAF
+anti-air target priorities on both destroyers. Demolisher, Trebuchet and Scathis deploy for 2 s and fire only
+deployed. Missile deflection (`Strategic/MissileDeflection.cs`, FAF's MissileRedirect): the Loyalist, Siren and
+Cybran carrier send an enemy tactical missile back to its launcher (destroyed if the launcher is dead; the missile
+changes side, so that side never deflects it again; no new saved state). The Cybran nuke stuns enemy units within
+40 for 15 s (`Silo.StunRadius` / `StunDuration`). **Try it:** `Rts.Bench -- scenario missile_deflection`.
+
+**Numbers.** Reference values unchanged ("Player (Hard) after 11:13" E49D31C5CBCE06EC, bench 86E5F8C28145494D,
+golden 0x7232E7B10B347107): the reference game builds none of the changed units in a way that moves it. Replay corpus
+12/12 reblessed; the end state moved in 4 (experimental_clash: Monkeylord field; reclaim_forest: the Mole;
+acu_snipe and fa_units: jammers). Bench `2000 300` tick 2.27 → 2.20 ms. `aimatrix nvn` 86 → 84/96 finished, mean end
+19.9 → 19.5 min, seats and roster use unchanged. `duelmatrix uef cybran`: the T3 artillery cells (deploy delay) and,
+at mass 600, UEF T1 tank vs Loyalist 0.83 → 0.17 (the EMP). `fidelity.py`: only shield_hp n 10 → 11. Scenarios
+33/33, coverage gate 75/75, fuzz mixed seeds 12 and 23 clean.
+
+**Tests.** `UnitAbilityTests` (16), a data test "no blueprint has more weapons than `UnitStore.MaxWeapons`",
+scenario `missile_deflection` 5/5 + its key in `scenario-only.txt`; no old expectation held a changed number.
+
+**Design errors found** (LESSONS 2026-12-09 "Un limite fisso che scarta i dati senza dirlo"). `UnitStore.MaxWeapons`
+= 4 dropped a fifth weapon silently (the Fatboy's torpedo); the new data test guards it, a load-time error is open.
+
+**Known issues / follow-ups.** The Fatboy's torpedo needs a fifth weapon slot (a save-layout change); the Galaxy's
+interceptor flies at speed 60 instead of being a beam; the Plan B sub's 3 s stun and the Loyalist's stun on death are
+not added; our nuke stun spares commanders and experimentals (the existing stun immunity; FAF stuns every unit); the
+2 s deploy is an animation length, not a FAF database number (docs/balance "Exceptions").
+
+**Handoff review.** Both notes were accurate. Builds died with CLR 0x80131506 until `dotnet build-server shutdown`
+(DEV_GUIDE pitfalls); `pkill -f` from the Bash tool kills the tool's own shell (DEV_GUIDE pitfalls).
+
 ## Wave 18 of Roadmap 2: command and scale (started 2026-12-09)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 18"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave18.md` and a prompt per module
