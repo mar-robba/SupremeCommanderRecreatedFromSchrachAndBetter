@@ -30,7 +30,8 @@
     "VisionRadius": 64,
     "RadarRadius": 100,
     "OmniRadius": 28,
-    "SonarRadius": 96
+    "SonarRadius": 96,
+    "RadarStealth": true
   },
   "Visual": {
     "Shape": "cy_spy_plane",

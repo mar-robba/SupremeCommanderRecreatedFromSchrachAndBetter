@@ -97,8 +97,10 @@ public static class StrategicSystem
         {
             if (bp.Silo is { } sb && (uint)sb.WeaponIndex >= (uint)bp.Weapons.Length)
                 throw new InvalidDataException($"Blueprint '{bp.Id}': Silo.WeaponIndex {sb.WeaponIndex} out of range");
-            if (bp.MissileDefense is { } md && bp.Weapons.Length > 0 && (uint)md.WeaponIndex >= (uint)bp.Weapons.Length)
+            if (bp.MissileDefense is { } md && md.WeaponIndex != -1 && bp.Weapons.Length > 0 && (uint)md.WeaponIndex >= (uint)bp.Weapons.Length)
                 throw new InvalidDataException($"Blueprint '{bp.Id}': MissileDefense.WeaponIndex {md.WeaponIndex} out of range");
+            if (bp.MissileDefense is { Redirect: true } rd && (rd.Intercepts != InterceptKind.Tactical || rd.UsesStockpile))
+                throw new InvalidDataException($"Blueprint '{bp.Id}': MissileDefense.Redirect deflects tactical missiles only, without a stockpile");
             if (bp.MissileDefense is { UsesStockpile: true } && bp.Silo == null)
                 throw new InvalidDataException($"Blueprint '{bp.Id}': MissileDefense.UsesStockpile needs a Silo");
             if (bp.Shield is { } sh && (sh.Radius <= 0 || sh.MaxHealth <= 0))

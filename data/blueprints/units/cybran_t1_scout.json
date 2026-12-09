@@ -16,7 +16,8 @@
   "Economy": {
     "BuildCostMass": 8,
     "BuildCostEnergy": 60,
-    "BuildTime": 60
+    "BuildTime": 60,
+    "MaintenanceEnergy": 1
   },
   "Movement": {
     "Layer": "Land",
@@ -26,7 +27,8 @@
   },
   "Intel": {
     "VisionRadius": 24,
-    "RadarRadius": 44
+    "RadarRadius": 44,
+    "Cloak": true
   },
   "Weapons": [
 

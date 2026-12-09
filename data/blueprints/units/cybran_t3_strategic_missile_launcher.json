@@ -49,7 +49,9 @@
     "BuildRate": 1500,
     "MissileBuildTime": 300,
     "OuterDamage": 500,
-    "OuterRadius": 40
+    "OuterRadius": 40,
+    "StunRadius": 40,
+    "StunDuration": 15
   },
   "Visual": {
     "Shape": "cy_nuke_silo",

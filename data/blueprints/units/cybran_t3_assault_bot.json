@@ -44,7 +44,9 @@
         "Count": 3,
         "Delay": 0.3
       },
-      "FiringTolerance": 2
+      "FiringTolerance": 2,
+      "StunDuration": 1.5,
+      "StunMaxTech": 2
     },
     {
       "Name": "Heavy Electron Bolter",
@@ -69,5 +71,12 @@
       1.3
     ],
     "Icon": "land_direct"
+  },
+  "MissileDefense": {
+    "Intercepts": "Tactical",
+    "Radius": 14,
+    "RateOfFire": 0.2,
+    "WeaponIndex": -1,
+    "Redirect": true
   }
 }

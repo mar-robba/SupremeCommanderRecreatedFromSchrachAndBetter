@@ -8,9 +8,9 @@
   "Categories": ["Mobile", "Air", "Gunship", "DirectFire", "Tech3"],
   "MaxHealth": 6000,
   "Radius": 1.4,
-  "Economy": { "BuildCostMass": 1500, "BuildCostEnergy": 65000, "BuildTime": 6300 },
+  "Economy": { "BuildCostMass": 1500, "BuildCostEnergy": 65000, "BuildTime": 6300, "MaintenanceEnergy": 25 },
   "Movement": { "Layer": "Air", "MaxSpeed": 10, "Acceleration": 3.5, "TurnRate": 70, "Altitude": 14 },
-  "Intel": { "VisionRadius": 32 },
+  "Intel": { "VisionRadius": 32, "JamBlips": 4, "JamRadius": 40, "JamRadiusMin": 10 },
   "Weapons": [
     { "Name": "Heavy Plasma Cannon", "DamageFalloff": 0, "Range": 25, "Damage": 100, "RateOfFire": 2.5, "MuzzleVelocity": 40, "TargetLayers": ["Land", "Water"], "TurretTurnRate": 180, "FiringTolerance": 2 },
     { "Name": "Flak Gun", "Range": 44, "Damage": 8, "RateOfFire": 0.769, "MuzzleVelocity": 50, "TargetLayers": ["Air"], "TurretTurnRate": 200, "FiringTolerance": 2, "ProjectileVisual": "flak" }

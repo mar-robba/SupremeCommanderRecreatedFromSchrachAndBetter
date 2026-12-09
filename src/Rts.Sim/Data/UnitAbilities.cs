@@ -26,7 +26,7 @@ public static class UnitAbilities
         if (bp.Intel.JamBlips > 0) a.Add("Radar jammer"); // (M7)
         if (bp.Shield != null) a.Add(bp.IsMobile ? "Personal shield" : "Shield dome");
         if (bp.Silo != null) a.Add("Missile silo");
-        if (bp.MissileDefense != null) a.Add("Missile defense");
+        if (bp.MissileDefense != null) a.Add(bp.MissileDefense.Redirect ? "Missile deflection" : "Missile defense");
         if (bp.Teleport != null) a.Add("Teleporter");
         if (bp.Cargo != null) a.Add(bp.Cargo.RepairRate > 0 ? "Air staging" : "Transport");
         if (bp.Deploy != null) a.Add("Deploys");

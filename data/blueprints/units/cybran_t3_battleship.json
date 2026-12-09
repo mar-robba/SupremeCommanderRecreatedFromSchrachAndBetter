@@ -101,5 +101,11 @@
       18.0
     ],
     "Icon": "naval"
+  },
+  "MissileDefense": {
+    "Intercepts": "Tactical",
+    "Radius": 31,
+    "RateOfFire": 2,
+    "WeaponIndex": -1
   }
 }

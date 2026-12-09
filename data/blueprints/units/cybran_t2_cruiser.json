@@ -91,5 +91,19 @@
       10.0
     ],
     "Icon": "naval"
+  },
+  "Cargo": {
+    "Layer": "Air",
+    "Capacity": 1,
+    "LoadRange": 3,
+    "RepairRate": 0.1,
+    "RefuelRate": 0.25
+  },
+  "MissileDefense": {
+    "Intercepts": "Tactical",
+    "Radius": 20,
+    "RateOfFire": 0.25,
+    "WeaponIndex": -1,
+    "Redirect": true
   }
 }

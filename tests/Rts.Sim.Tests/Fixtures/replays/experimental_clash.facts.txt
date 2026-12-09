@@ -5,11 +5,11 @@ group experimentals
 math 1
 scenario C38A8B0272260D7F
 ticks 610
-hash C3CDBBE9F521ECA2
-part.units 1482C836443D864E
+hash 684FB2270F0BECA2
+part.units 347E24732864F579
 part.projectiles F740FA9E8DA2E4D4
-part.economy C326B3DAB1BE6A15
-part.intel DD8AC97730CDE149
+part.economy EBA02881AC6ECA07
+part.intel 3216EFF96162A89A
 part.paths E000160CA3805423
 part.ai 45575CD65E681E7F
 part.props A70CEEBA740C77F2
@@ -19,7 +19,7 @@ part.experimental 4E588C454DAB5A80
 part.deathblast 0000000000000000
 part.overcharge A803617659589552
 part.teleport 0000000000000000
-part.other 2854F6CD648EB8C9
+part.other 9AC1E74A5BA81C63
 winner -1
 army1.alive 1
 army1.structures 0
@@ -43,6 +43,7 @@ event.DeathBlast 1
 event.Crush 4
 event.UnitDied 7
 event.ShieldCollapsed 1
+event.StealthActive 106
 event.ImpactWreck 2
 event.BeamPulse 26
 event.PropRemembered 2

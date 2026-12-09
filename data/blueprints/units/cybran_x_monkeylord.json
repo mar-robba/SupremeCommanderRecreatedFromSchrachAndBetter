@@ -19,7 +19,8 @@
   "Economy": {
     "BuildCostMass": 20000,
     "BuildCostEnergy": 260000,
-    "BuildTime": 27500
+    "BuildTime": 27500,
+    "MaintenanceEnergy": 400
   },
   "Movement": {
     "Layer": "Amphibious",
@@ -30,7 +31,10 @@
   },
   "Intel": {
     "VisionRadius": 32,
-    "SonarRadius": 76
+    "SonarRadius": 76,
+    "RadarStealth": true,
+    "SonarStealth": true,
+    "StealthFieldRadius": 28
   },
   "Weapons": [
     {

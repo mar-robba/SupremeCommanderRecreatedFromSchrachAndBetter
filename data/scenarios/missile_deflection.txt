@@ -1,0 +1,22 @@
+# (U5) A UEF tactical missile launcher fires at a Cybran Loyalist: its deflector (FAF MissileRedirect, radius 14)
+# sends the missile back to the launcher, which takes its own warhead. Instant build stocks the launcher.
+name: missile_deflection
+description: a Loyalist deflects a tactical missile back onto the UEF launcher that fired it
+map: 256
+seed: 7
+armies: 2
+factions: uef,cybran
+camera: 120,128,90
+shot: 200
+
+at 0: spawn uef:tml 1 army1 at 60,128
+at 0: spawn cybran:assault_t3 1 army2 at 180,128
+at 0: instabuild all on
+at 1: firestate army2 sel=assault_t3 hold-fire
+at 5: order army1 sel=tml launch 180,128
+
+expect by 100: coverage MissileLaunched
+expect by 400: coverage MissileDeflected
+expect at 400: alive army2 cybran:assault_t3
+expect by 600: count army1 uef:tml < 1
+expect invariants
