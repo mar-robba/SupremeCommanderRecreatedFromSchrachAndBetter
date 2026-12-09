@@ -3,18 +3,18 @@
 #+STARTUP: showall
 
 Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funziona: [[file:README.org][README.org]].
-Dati fino al 2026-12-09 07:19 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
+Dati fino al 2026-12-09 07:34 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-3.700,2 milioni di token, 1.860,0 $, 119 sessioni e 368 agenti.
-Output: 417 righe esatte, 0 calibrate sul contatore di Claude Code, 127 stimate (testo visibile / 4 × 3,39).
+3.720,6 milioni di token, 1.869,8 $, 120 sessioni e 371 agenti.
+Output: 422 righe esatte, 0 calibrate sul contatore di Claude Code, 127 stimate (testo visibile / 4 × 3,39).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
-| Gameplay SupCom        | 153    | 1.139,2   | 7.380      | 547,3 | 29,4    | 2026-12-09      |
-| Coordinamento          | 9      | 821,2     | 5.047      | 487,6 | 26,2    | 2026-12-09      |
-| Esperienza client      | 96     | 830,8     | 5.603      | 371,2 | 20,0    | 2026-12-09      |
+| Gameplay SupCom        | 154    | 1.144,8   | 7.428      | 550,0 | 29,4    | 2026-12-09      |
+| Coordinamento          | 9      | 828,9     | 5.089      | 491,1 | 26,3    | 2026-12-09      |
+| Esperienza client      | 98     | 838,0     | 5.664      | 374,8 | 20,0    | 2026-12-09      |
 | Infrastruttura tecnica | 75     | 528,5     | 3.904      | 248,1 | 13,3    | 2026-12-08      |
 | Avversario IA          | 29     | 285,0     | 1.579      | 128,7 | 6,9     | 2026-12-02      |
 | Documentazione         | 5      | 95,4      | 1.026      | 77,1  | 4,1     | 2026-12-09      |
@@ -40,38 +40,38 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 7     | 2      | 13     | 554      | 49,4      | 89                 | 0,058        | 32,3  | 1,7     | 4.163    | 7,8            | 133                   | 2026-11-11      |
 | Onda 8     | 4      | 20     | 1.117    | 110,6     | 99                 | 0,050        | 56,3  | 3,0     | 6.243    | 9,0            | 179                   | 2026-11-12      |
 | Onda 9     | 2      | 6      | 397      | 44,7      | 113                | 0,049        | 19,6  | 1,1     | 2.639    | 7,4            | 150                   | 2026-11-12      |
-| Onda 10    | 5      | 14     | 778      | 82,7      | 106                | 0,049        | 38,2  | 2,1     | 6.053    | 6,3            | 129                   | 2026-11-13      |
+| Onda 10    | 5      | 14     | 778      | 82,7      | 106                | 0,049        | 38,2  | 2,0     | 6.053    | 6,3            | 129                   | 2026-11-13      |
 | Onda 11    | 3      | 7      | 421      | 47,5      | 113                | 0,051        | 21,3  | 1,1     | 3.576    | 6,0            | 118                   | 2026-11-14      |
-| Onda 12    | 4      | 20     | 1.053    | 109,9     | 104                | 0,058        | 60,6  | 3,3     | 6.710    | 9,0            | 157                   | 2026-11-17      |
+| Onda 12    | 4      | 20     | 1.053    | 109,9     | 104                | 0,058        | 60,6  | 3,2     | 6.710    | 9,0            | 157                   | 2026-11-17      |
 | Onda 13    | 8      | 25     | 1.728    | 177,5     | 103                | 0,045        | 78,3  | 4,2     | 10.520   | 7,4            | 164                   | 2026-11-18      |
-| Onda 14    | 7      | 23     | 1.632    | 178,4     | 109                | 0,046        | 75,7  | 4,1     | 6.484    | 11,7           | 252                   | 2026-11-28      |
+| Onda 14    | 7      | 23     | 1.632    | 178,4     | 109                | 0,046        | 75,7  | 4,0     | 6.484    | 11,7           | 252                   | 2026-11-28      |
 | Onda 15    | 9      | 35     | 2.310    | 254,1     | 110                | 0,047        | 108,1 | 5,8     | 9.333    | 11,6           | 248                   | 2026-12-01      |
 | Onda 16    | 8      | 21     | 1.518    | 173,3     | 114                | 0,047        | 70,8  | 3,8     | 7.361    | 9,6            | 206                   | 2026-12-02      |
 | Onda 17    | 8      | 32     | 2.426    | 274,1     | 113                | 0,045        | 109,5 | 5,9     | 10.018   | 10,9           | 242                   | 2026-12-09      |
-| Onda 18    | 1      | 2      | 126      | 14,9      | 119                | 0,056        | 7,0   | 0,4     | in corso | —              | —                     | 2026-12-09      |
-| Fuori onda | —      | 17     | 7.251    | 1.061,0   | 146                | 0,086        | 622,9 | 33,5    | —        | —              | —                     | 2026-12-09      |
+| Onda 18    | 2      | 5      | 249      | 27,7      | 111                | 0,054        | 13,4  | 0,7     | in corso | —              | —                     | 2026-12-09      |
+| Fuori onda | —      | 17     | 7.313    | 1.068,7   | 146                | 0,086        | 626,4 | 33,5    | —        | —              | —                     | 2026-12-09      |
 
 * Per scopo
 | Scopo                                                                                         | Agenti | Token (M) | Output (k) | $    | % costo | Onda | Righe | $ / 1000 righe | Ultima attività |
 |-----------------------------------------------------------------------------------------------+--------+-----------+------------+------+---------+------+-------+----------------+-----------------|
 | IA usa tutto (5k)                                                                             | 18     | 170,3     | 941        | 77,1 | 4,1     | 5    | 3.905 | 19,7           | 2026-10-24      |
 | Orchestrazione (sessioni principali)                                                          | 0      | 98,1      | 564        | 61,4 | 3,3     | —    | —     | —              | 2026-12-01      |
-| Coordinamento wave 17                                                                         | 2      | 124,2     | 745        | 57,7 | 3,1     | —    | —     | —              | 2026-12-09      |
-| Sessione straordinaria del proprietario: Fatboy estetico                                      | 2      | 130,9     | 700        | 51,2 | 2,8     | —    | 3.266 | 15,7           | 2026-11-17      |
+| Coordinamento wave 17                                                                         | 2      | 131,5     | 786        | 60,7 | 3,2     | —    | —     | —              | 2026-12-09      |
+| Sessione straordinaria del proprietario: Fatboy estetico                                      | 2      | 130,9     | 700        | 51,2 | 2,7     | —    | 3.266 | 15,7           | 2026-11-17      |
 | Fazione Cybran (5l)                                                                           | 20     | 88,7      | 653        | 47,3 | 2,5     | 5    | 9.466 | 5,0            | 2026-10-23      |
 | Rifinitura SupCom (4f)                                                                        | 9      | 79,6      | 503        | 43,3 | 2,3     | 4    | 3.793 | 11,4           | 2026-10-14      |
 | Coordinamento wave 15                                                                         | 0      | 88,4      | 438        | 41,7 | 2,2     | —    | —     | —              | 2026-12-01      |
 | Comandante e ingegneri (6a)                                                                   | 13     | 65,9      | 470        | 34,3 | 1,8     | 6    | 3.576 | 9,6            | 2026-10-24      |
-| Documentazione e analisi costi                                                                | 5      | 45,3      | 515        | 32,6 | 1,8     | —    | —     | —              | 2026-12-09      |
+| Documentazione e analisi costi                                                                | 5      | 45,3      | 515        | 32,6 | 1,7     | —    | —     | —              | 2026-12-09      |
 | Navale (3c)                                                                                   | 4      | 61,1      | 272        | 32,4 | 1,7     | 3    | 3.143 | 10,3           | 2026-10-12      |
 | Unità FA: stazioni e Novax (12b-2)                                                            | 9      | 52,1      | 427        | 31,3 | 1,7     | 12   | 2.742 | 11,4           | 2026-11-17      |
 | IA schermaglie (3d-4d)                                                                        | 5      | 64,7      | 314        | 29,6 | 1,6     | 4    | 1.975 | 15,0           | 2026-10-14      |
-| Orchestrazione onda 12: ripresa (12b-2) stazioni di ingegneria + Novax                        | 0      | 18,1      | 160        | 25,2 | 1,4     | —    | —     | —              | 2026-11-16      |
-| Mappe, menu, flusso (onda 2)                                                                  | 3      | 64,8      | 259        | 25,1 | 1,4     | 2    | 3.807 | 6,6            | 2026-10-11      |
+| Orchestrazione onda 12: ripresa (12b-2) stazioni di ingegneria + Novax                        | 0      | 18,1      | 160        | 25,2 | 1,3     | —    | —     | —              | 2026-11-16      |
+| Mappe, menu, flusso (onda 2)                                                                  | 3      | 64,8      | 259        | 25,1 | 1,3     | 2    | 3.807 | 6,6            | 2026-10-11      |
 | Coordinamento wave 16                                                                         | 0      | 60,3      | 302        | 25,0 | 1,3     | —    | —     | —              | 2026-12-02      |
 | Stesura della nuova roadmap (dopo l'ondata 12): piano per avvicinarsi a Supreme Commander     | 0      | 15,2      | 198        | 24,8 | 1,3     | —    | —     | —              | 2026-11-16      |
 | Unità mancanti e mura (8a)                                                                    | 10     | 41,1      | 334        | 24,6 | 1,3     | 8    | 2.250 | 10,9           | 2026-11-11      |
-| Armi strategiche (3b)                                                                         | 6      | 45,7      | 304        | 23,3 | 1,3     | 3    | 4.343 | 5,4            | 2026-10-12      |
+| Armi strategiche (3b)                                                                         | 6      | 45,7      | 304        | 23,3 | 1,2     | 3    | 4.343 | 5,4            | 2026-10-12      |
 | Sperimentali e comandanti (4g)                                                                | 5      | 38,4      | 282        | 23,1 | 1,2     | 4    | 3.006 | 7,7            | 2026-10-13      |
 | Ordini e selezione (7b)                                                                       | 9      | 31,9      | 311        | 21,9 | 1,2     | 7    | 2.648 | 8,3            | 2026-11-11      |
 | Scala e prestazioni (5m)                                                                      | 6      | 50,0      | 268        | 21,8 | 1,2     | 5    | 1.657 | 13,2           | 2026-10-16      |
@@ -119,11 +119,12 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Migrazione dei salvataggi (11a-2)                                                             | 4      | 23,3      | 197        | 10,7 | 0,6     | 11   | 1.946 | 5,5            | 2026-11-14      |
 | Volo degli aerei (E8)                                                                         | 4      | 26,1      | 171        | 10,7 | 0,6     | 16   | 662   | 16,1           | 2026-12-02      |
 | Priorità dell'economia (M2)                                                                   | 3      | 25,0      | 171        | 10,6 | 0,6     | 15   | 1.057 | 10,0           | 2026-11-29      |
+| Acqua e cielo (V9)                                                                            | 4      | 22,2      | 186        | 10,6 | 0,6     | 18   | —     | —              | 2026-12-09      |
 | Rilascio e impostazioni (7a)                                                                  | 4      | 17,5      | 169        | 10,4 | 0,6     | 7    | 1.515 | 6,9            | 2026-10-24      |
 | Mixer e musica adattiva (I10)                                                                 | 4      | 24,7      | 201        | 10,4 | 0,6     | 17   | 2.234 | 4,7            | 2026-12-08      |
 | Intenzioni dell'IA (A8)                                                                       | 4      | 24,2      | 177        | 10,4 | 0,6     | 16   | 1.334 | 7,8            | 2026-12-02      |
-| Storico delle prestazioni (A5)                                                                | 4      | 17,5      | 136        | 10,2 | 0,6     | 15   | 823   | 12,5           | 2026-12-01      |
-| Orchestrazione onda 11                                                                        | 0      | 17,6      | 82         | 10,2 | 0,6     | —    | —     | —              | 2026-11-14      |
+| Storico delle prestazioni (A5)                                                                | 4      | 17,5      | 136        | 10,2 | 0,5     | 15   | 823   | 12,5           | 2026-12-01      |
+| Orchestrazione onda 11                                                                        | 0      | 17,6      | 82         | 10,2 | 0,5     | —    | —     | —              | 2026-11-14      |
 | Orchestrazione: ripresa di 7b e 8a                                                            | 0      | 7,9       | 77         | 10,2 | 0,5     | —    | —     | —              | 2026-11-11      |
 | Helper di test e igiene della suite (A7)                                                      | 3      | 24,3      | 163        | 10,2 | 0,5     | 15   | 950   | 10,7           | 2026-11-30      |
 | Grafica client (onda 1)                                                                       | 1      | 20,7      | 170        | 10,1 | 0,5     | 1    | 3.361 | 3,0            | 2026-10-10      |
@@ -153,7 +154,6 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Livelli di test (A4)                                                                          | 2      | 16,2      | 106        | 7,2  | 0,4     | 13   | 880   | 8,2            | 2026-11-18      |
 | Matematica deterministica (10a-1)                                                             | 2      | 15,0      | 137        | 7,1  | 0,4     | 10   | 1.104 | 6,5            | 2026-11-12      |
 | Sonda di scala e mappe 2048 (E1)                                                              | 2      | 18,2      | 105        | 7,1  | 0,4     | 14   | 463   | 15,4           | 2026-11-25      |
-| Acqua e cielo (V9)                                                                            | 2      | 14,9      | 124        | 7,0  | 0,4     | 18   | —     | —              | 2026-12-09      |
 | Orchestrazione onde 8b-9b                                                                     | 0      | 14,2      | 90         | 6,8  | 0,4     | —    | —     | —              | 2026-11-12      |
 | UI e HUD (onda 1)                                                                             | 1      | 12,0      | 103        | 6,7  | 0,4     | 1    | 2.674 | 2,5            | 2026-10-10      |
 | Orchestrazione onda 12: fine (12b-2)                                                          | 0      | 10,3      | 78         | 6,7  | 0,4     | —    | —     | —              | 2026-11-17      |
@@ -181,6 +181,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Valutazione skill di risparmio token (ponytail e simili)                                      | 0      | 2,0       | 30         | 3,4  | 0,2     | —    | —     | —              | 2026-11-15      |
 | Ricerca: codice IA C++ di BAR (sottomoduli Recoil) scaricato e indicizzato                    | 0      | 7,2       | 44         | 3,3  | 0,2     | —    | —     | —              | 2026-11-15      |
 | Coordinamento onda 13 (merge A4, A2 agente 4)                                                 | 0      | 5,2       | 28         | 3,2  | 0,2     | —    | —     | —              | 2026-11-18      |
+| Ordini e automazioni (M6)                                                                     | 1      | 5,6       | 48         | 2,8  | 0,1     | 18   | —     | —              | 2026-12-09      |
 | Pianificazione wave 6                                                                         | 1      | 4,9       | 57         | 2,7  | 0,1     | —    | —     | —              | 2026-10-23      |
 | Orchestrazione wave 5 (ripresa l Cybran + k IA)                                               | 0      | 5,5       | 30         | 2,6  | 0,1     | —    | —     | —              | 2026-10-22      |
 | Sessione straordinaria del proprietario: modello Fatboy da STL                                | 0      | 4,2       | 29         | 2,2  | 0,1     | —    | 132   | 16,8           | 2026-12-02      |
@@ -196,6 +197,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Orchestratore ondata 5-6                                                                      | 0      | 0,8       | 9          | 0,8  | 0,0     | —    | —     | —              | 2026-10-23      |
 | Domanda: LESSONS vs HISTORY                                                                   | 0      | 0,7       | 7          | 0,6  | 0,0     | —    | —     | —              | 2026-11-30      |
 | Timer ripresa 17 mattina                                                                      | 0      | 0,3       | 6          | 0,5  | 0,0     | —    | —     | —              | 2026-11-16      |
+| Coordinamento wave 18                                                                         | 0      | 0,3       | 1          | 0,5  | 0,0     | —    | —     | —              | 2026-12-09      |
 | Temperatura CPU nei test                                                                      | 0      | 0,2       | 5          | 0,4  | 0,0     | —    | —     | —              | 2026-11-29      |
 | Conteggio righe codebase                                                                      | 0      | 0,3       | 3          | 0,3  | 0,0     | —    | —     | —              | 2026-12-02      |
 | Conteggio righe della codebase                                                                | 0      | 0,1       | 2          | 0,2  | 0,0     | —    | —     | —              | 2026-11-17      |
@@ -235,13 +237,18 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-12-02 | 256,0     | 107,9 | 23     |
 | 2026-12-03 | 114,3     | 47,9  | 13     |
 | 2026-12-08 | 163,0     | 68,8  | 14     |
-| 2026-12-09 | 72,7      | 29,8  | 7      |
+| 2026-12-09 | 93,2      | 39,6  | 10     |
 
 * Ultime attività
 | Fine (UTC)       | Tipo     | Scopo                                   | Descrizione                                        | Token (M) | $    | Output |
 |------------------+----------+-----------------------------------------+----------------------------------------------------+-----------+------+--------|
+| 2026-12-09 07:34 | sessione | Coordinamento wave 18                   | continua                                           | 0,3       | 0.47 | esatto |
+| 2026-12-09 07:34 | agente   | Ordini e automazioni (M6)               | [Ordini e automazioni (M6)] agent 1                | 0,2       | 0.09 | esatto |
+| 2026-12-09 07:33 | sessione | Coordinamento wave 17                   | continua                                           | 8,1       | 3.69 | esatto |
+| 2026-12-09 07:33 | agente   | Ordini e automazioni (M6)               | [Ordini e automazioni (M6)] agent 1                | 5,4       | 2.68 | esatto |
+| 2026-12-09 07:33 | ripresa  | Acqua e cielo (V9)                      | [Acqua e cielo (V9)] agent 4                       | 0,5       | 0.42 | esatto |
+| 2026-12-09 07:31 | ripresa  | Acqua e cielo (V9)                      | [Acqua e cielo (V9)] agent 3                       | 6,7       | 3.17 | esatto |
 | 2026-12-09 07:19 | ripresa  | Acqua e cielo (V9)                      | [Acqua e cielo (V9)] agent 2                       | 2,9       | 1.12 | esatto |
-| 2026-12-09 07:16 | sessione | Coordinamento wave 17                   | continua                                           | 0,8       | 0.67 | esatto |
 | 2026-12-09 07:16 | sessione | Coordinamento wave 17                   | continua                                           | 13,1      | 5.22 | esatto |
 | 2026-12-09 07:15 | ripresa  | Acqua e cielo (V9)                      | [Acqua e cielo (V9)] agent 2                       | 3,6       | 1.83 | esatto |
 | 2026-12-09 07:10 | agente   | Acqua e cielo (V9)                      | [Acqua e cielo (V9)] agent 1                       | 8,4       | 4.05 | esatto |
@@ -255,11 +262,6 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-12-08 21:06 | sessione | Coordinamento wave 17                   | continua                                           | 2,8       | 1.58 | esatto |
 | 2026-12-08 21:06 | ripresa  | Mira intelligente, veterania e ACU (M5) | [Mira intelligente, veterania e ACU (M5)] agent 3  | 9,1       | 3.53 | esatto |
 | 2026-12-08 21:04 | ripresa  | Coordinamento wave 17                   | [Coordinamento wave 17] Costi agent 2              | 4,5       | 3.34 | esatto |
-| 2026-12-08 20:52 | agente   | Coordinamento wave 17                   | [Coordinamento wave 17] Costi realignment after wa | 4,8       | 2.29 | esatto |
-| 2026-12-08 20:45 | sessione | Coordinamento wave 17                   | continua                                           | 4,9       | 2.46 | esatto |
-| 2026-12-08 20:45 | agente   | Coordinamento wave 17                   | [Coordinamento wave 17] Costi realignment after wa | 0,7       | 0.67 | esatto |
-| 2026-12-08 20:45 | ripresa  | Mira intelligente, veterania e ACU (M5) | [Mira intelligente, veterania e ACU (M5)] agent 3  | 2,3       | 1.08 | esatto |
-| 2026-12-08 20:42 | ripresa  | Mira intelligente, veterania e ACU (M5) | [Mira intelligente, veterania e ACU (M5)] agent 2  | 0,9       | 0.32 | esatto |
 
 * Da classificare
 Scopi senza area: aggiungerli alla tabella ~aree~ di ~tools/token-ledger/purposes.json~ (e a ~onde~; a
