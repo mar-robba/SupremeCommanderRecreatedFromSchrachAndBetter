@@ -138,3 +138,9 @@ reason on every row).
 Enhancement numbers outside the checks (no test reads these lines): (M7) UEF SCU `RadarJammer` = FAF 3810 (10 false
 blips, JamRadius 26 / 26, 300 mass, 8000 energy, upkeep 100 E/s) except BuildTime 450 (FAF 2500 at the SCU's build
 rate 56): scaled like our other SCU enhancements (e.g. HEO 600 vs FAF 3360), so it installs in a similar time.
+
+Ability numbers outside the checks (U5, 2026-12-09): `Deploy.Time` 2 s on the Demolisher, Trebuchet and Scathis (FAF's
+unpack time is an animation length, not a database number); the Galaxy's two Zappers (RoF 1 each) are one slotless
+`MissileDefense` (RoF 2, `WeaponIndex` -1: `UnitStore.MaxWeapons` = 4 is full), so its interceptor flies at the default 60
+instead of a beam; the Fatboy's air staging (no `RepairRate` in FAF's database) takes the air staging structure's 0.05 /
+0.25; the Fatboy's torpedo is missing (a fifth weapon: `MaxWeapons`).

@@ -219,4 +219,8 @@ public enum CoverageEvent : ushort
     VeterancyShared,
     /// <summary>An ACU in auto-Overcharge mode charged an Overcharge shot by itself (Combat/OverchargeSystem).</summary>
     AutoOvercharge,
+
+    // ---- abilities restored (U5) ----
+    /// <summary>A deflector sent an enemy tactical missile back to its launcher, or destroyed it when the launcher was dead (Strategic/MissileDeflection).</summary>
+    MissileDeflected,
 }

@@ -25,5 +25,12 @@
   "WreckMassFraction": 0.9,
   "Visual": { "Shape": "fatboy", "Size": [ 6, 4.2, 8.5 ], "Icon": "experimental" },
   "BuildListFrom": [ "uef_t3_land_factory" ],
-  "BuiltBy": [ "uef_t3_engineer" ]
+  "BuiltBy": [ "uef_t3_engineer" ],
+  "Cargo": {
+    "Layer": "Air",
+    "Capacity": 4,
+    "LoadRange": 4,
+    "RepairRate": 0.05,
+    "RefuelRate": 0.25
+  }
 }

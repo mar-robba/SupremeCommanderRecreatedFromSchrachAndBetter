@@ -182,6 +182,11 @@ public static class MissileSystem
             if (d.Cooldown < -dt) d.Cooldown = -dt;
             if (d.Cooldown > 1e-4f || !u.IsComplete(i) || (u.Flags[i] & (UnitFlags.Paused | UnitFlags.Stunned)) != 0) continue;
             if (md.UsesStockpile && s.Silo[i].Stock <= 0) continue;
+            if (md.Redirect)
+            {
+                if (MissileDeflection.TryDeflect(s, w, i, md)) d.Cooldown += 1f / MathF.Max(0.01f, md.RateOfFire);
+                continue;
+            }
             var want = md.Intercepts == InterceptKind.Strategic ? MissileRole.Strategic : MissileRole.Tactical;
             var pos = u.Pos[i];
             int army = u.Army[i];
@@ -228,8 +233,8 @@ public static class MissileSystem
         s.AimPos[p] = tp;
         s.AimVel[p] = tv;
         // Turn the launcher toward the target (cosmetic turret yaw).
-        if (bp.Weapons.Length > 0)
-            u.Weapons[unit * UnitStore.MaxWeapons].TurretHeading = DMath.HeadingOf(new Vector2(tp.X - muzzle.X, tp.Z - muzzle.Z));
+        if ((uint)md.WeaponIndex < (uint)bp.Weapons.Length && md.WeaponIndex < UnitStore.MaxWeapons)
+            u.Weapons[unit * UnitStore.MaxWeapons + md.WeaponIndex].TurretHeading = DMath.HeadingOf(new Vector2(tp.X - muzzle.X, tp.Z - muzzle.Z));
         CombatFx.Add(w, EffectKind.MuzzleFlash, muzzle, 0.8f, u.Army[unit], bp.Index, Math.Max(0, md.WeaponIndex));
         return p;
     }

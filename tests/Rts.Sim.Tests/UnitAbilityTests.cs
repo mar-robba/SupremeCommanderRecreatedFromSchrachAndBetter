@@ -1,7 +1,10 @@
 using System.Numerics;
 using Rts.Sim.Combat;
+using Rts.Sim.Core;
 using Rts.Sim.Data;
+using Rts.Sim.Orders;
 using Rts.Sim.Strategic;
+using Rts.Sim.World;
 
 namespace Rts.Sim.Tests;
 
@@ -65,5 +68,113 @@ public class UnitAbilityTests
         Assert.Equal(28, monkey.Intel.StealthFieldRadius);
         foreach (var role in new[] { FactionRoles.FrigateT1, FactionRoles.GunshipT3, FactionRoles.StratBomberT3, FactionRoles.SpyPlaneT3, FactionRoles.SonarT3 })
             Assert.True(db[TestWorld.Bp("uef:" + role)].Intel.JamBlips > 0, role);
+    }
+    /// <summary>A hand-made world whose east half (x &gt;= 100) is sea, 10 deep.</summary>
+    private static TestWorld Sea(string a, string b) => TestWorld.Flat(256).Water(100, 0, 256, 256, 10).Army(a).Army(b).ClearProps();
+
+    [Theory]
+    [InlineData("uef", "cybran")]
+    [InlineData("cybran", "uef")]
+    public void DestroyerShootsAircraftWithFafPriorities(string faction, string enemy)
+    {
+        var bp = TestWorld.Db[TestWorld.Bp(faction + ":" + FactionRoles.DestroyerT2)];
+        var aa = bp.Weapons.Single(x => x.TargetLayers.Contains("Air") && x.Damage > 0);
+        Assert.Equal("Tech3 Bomber", aa.TargetPriorities[0]);
+        var t = Sea(faction, enemy);
+        t.Unit(faction + ":" + FactionRoles.DestroyerT2, new Vector2(180, 128));
+        var gunship = t.Unit(enemy + ":" + FactionRoles.GunshipT2, new Vector2(190, 140), army: 1);
+        float hp = t.W.Units.Health[gunship.Index];
+        t.RunUntil(w => !w.Units.IsActive(gunship) || w.Units.Health[gunship.Index] < hp, 150);
+        Assert.True(!t.W.Units.IsActive(gunship) || t.W.Units.Health[gunship.Index] < hp, "the destroyer's AA hit the gunship");
+    }
+
+    [Theory]
+    [InlineData("uef:" + FactionRoles.CruiserT2)]
+    [InlineData("uef:" + FactionRoles.BattleshipT3)]
+    [InlineData("cybran:" + FactionRoles.BattleshipT3)] // the Galaxy: slotless defence (WeaponIndex -1, four weapons)
+    public void ShipMissileDefenceShootsDownATacticalMissile(string ship)
+    {
+        var md = TestWorld.Db[TestWorld.Bp(ship)].MissileDefense;
+        Assert.NotNull(md);
+        Assert.Equal(InterceptKind.Tactical, md!.Intercepts);
+        var t = Sea("cybran", ship.Split(':')[0]);
+        var tml = t.Unit("cybran:" + FactionRoles.Tml, new Vector2(40, 128));
+        var target = t.Unit(ship, new Vector2(170, 128), army: 1);
+        t.Run(1);
+        SiloSystem.SetStock(t.W, tml.Index, 1);
+        t.Order([tml], Order.LaunchAt(t.W.Units.Pos[target.Index]));
+        t.Run(400);
+        t.AssertFired(Testing.CoverageEvent.MissileLaunched).AssertFired(Testing.CoverageEvent.MissileIntercepted);
+        t.AssertNotFired(Testing.CoverageEvent.MissileDetonated);
+    }
+
+    [Fact]
+    public void SirenAndFatboyStageAircraft()
+    {
+        var db = TestWorld.Db;
+        Assert.Equal(CargoLayer.Air, db[TestWorld.Bp("cybran:" + FactionRoles.CruiserT2)].Cargo!.Layer);
+        Assert.Equal(CargoLayer.Air, db[TestWorld.Bp("uef:" + FactionRoles.ExpLand)].Cargo!.Layer);
+        Assert.False(db[TestWorld.Bp("uef:" + FactionRoles.ExpLand)].Cargo!.KeepDocked);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeployedTrebuchetFiresAndAMovingOneDoesNot(bool moving)
+    {
+        var spec = "cybran:" + FactionRoles.ArtilleryT3;
+        var bp = TestWorld.Db[TestWorld.Bp(spec)];
+        Assert.NotNull(bp.Deploy);
+        Assert.True(bp.Weapons[0].RequiresDeploy);
+        var t = Duel();
+        var art = t.Unit(spec, new Vector2(30, 64));
+        var target = t.Unit("uef:pgen_t1", new Vector2(95, 64), army: 1);
+        t.Unit("cybran:scout_t1", new Vector2(90, 80)); // a spotter: the target is beyond the artillery's own vision
+        float hp = t.W.Units.Health[target.Index];
+        if (moving) t.Order([art], Order.MoveTo(new Vector2(30, 4)));
+        var start = t.W.Units.Pos[art.Index];
+        t.Run(moving ? 120 : 250);
+        if (moving)
+        {
+            Assert.True(Vector2.Distance(start, t.W.Units.Pos[art.Index]) > 3, "it moved");
+            Assert.Equal(hp, t.W.Units.Health[target.Index]);
+        }
+        else Assert.True(t.W.Units.Health[target.Index] < hp, "deployed, it fired");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LoyalistDeflectsATacticalMissileBackToItsLauncher(bool launcherDead)
+    {
+        var md = TestWorld.Db[TestWorld.Bp("cybran:assault_t3")].MissileDefense;
+        Assert.True(md is { Redirect: true, WeaponIndex: -1 });
+        var t = TestWorld.Flat(256).Army("uef").Army("cybran").ClearProps();
+        var tml = t.Unit("uef:" + FactionRoles.Tml, new Vector2(40, 128));
+        var loyalist = t.Unit("cybran:assault_t3", new Vector2(150, 128), army: 1);
+        t.Run(1);
+        SiloSystem.SetStock(t.W, tml.Index, 1);
+        t.Order([tml], Order.LaunchAt(t.W.Units.Pos[loyalist.Index]));
+        var s = StrategicState.Of(t.W);
+        int Missile() => s.Missiles.FirstOrDefault(p => s.Role[p] == MissileRole.Tactical && t.W.Projectiles.Alive[p], -1);
+        Assert.True(t.RunUntil(w => Missile() >= 0, 50) >= 0, "launched");
+        int m = Missile();
+        if (launcherDead) t.W.KillUnit(tml.Index, UnitHandle.None);
+        Assert.True(t.RunUntil(w => t.Events(Testing.CoverageEvent.MissileDeflected) > 0, 400) >= 0, "deflected");
+        if (launcherDead)
+        {
+            Assert.Equal(-1, Missile());
+            t.AssertNotFired(Testing.CoverageEvent.MissileDetonated);
+            return;
+        }
+        var P = t.W.Projectiles;
+        Assert.True(P.Alive[m]);
+        Assert.Equal(1, P.Army[m]);
+        Assert.Equal(loyalist, P.Source[m]);
+        Assert.True(Vector2.Distance(new Vector2(P.TargetPos[m].X, P.TargetPos[m].Z), t.W.Units.Pos[tml.Index]) < 1f, "aimed at the launcher");
+        float hp = t.W.Units.Health[tml.Index];
+        t.RunUntil(w => !w.Units.IsActive(tml) || w.Units.Health[tml.Index] < hp, 400);
+        Assert.True(!t.W.Units.IsActive(tml) || t.W.Units.Health[tml.Index] < hp, "the launcher took its own missile");
+        Assert.Equal(1, t.Events(Testing.CoverageEvent.MissileDeflected));
     }
 }

@@ -74,6 +74,19 @@
         "Sub"
       ],
       "ProjectileVisual": "antitorpedo"
+    },
+    {
+      "Name": "Phalanx Anti-Missile",
+      "Range": 31,
+      "Damage": 0,
+      "RateOfFire": 1,
+      "MuzzleVelocity": 100,
+      "TargetLayers": [
+        "Air"
+      ],
+      "ProjectileVisual": "interceptor",
+      "TurretTurnRate": 720,
+      "FiringTolerance": 180
     }
   ],
   "Visual": {
@@ -84,5 +97,11 @@
       18.0
     ],
     "Icon": "naval"
+  },
+  "MissileDefense": {
+    "Intercepts": "Tactical",
+    "Radius": 31,
+    "RateOfFire": 1,
+    "WeaponIndex": 3
   }
 }

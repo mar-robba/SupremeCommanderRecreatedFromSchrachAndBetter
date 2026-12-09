@@ -45,7 +45,8 @@
       "DamageRadius": 6,
       "Spread": 5.5,
       "MinRange": 25,
-      "TurretTurnRate": 30
+      "TurretTurnRate": 30,
+      "RequiresDeploy": true
     }
   ],
   "Visual": {
@@ -56,5 +57,8 @@
       2.4
     ],
     "Icon": "land_artillery"
+  },
+  "Deploy": {
+    "Time": 2
   }
 }
