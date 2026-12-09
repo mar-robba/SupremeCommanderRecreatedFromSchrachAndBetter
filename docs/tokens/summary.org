@@ -3,17 +3,17 @@
 #+STARTUP: showall
 
 Generato da ~tools/token-ledger/ledger.py~ (non modificare a mano). Come funziona: [[file:README.org][README.org]].
-Dati fino al 2026-12-09 08:56 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
+Dati fino al 2026-12-09 09:07 UTC. Dollari = equivalente a listino API, non quanto paga l'abbonamento.
 
 * Totale
-3.791,4 milioni di token, 1.896,4 $, 120 sessioni e 376 agenti.
+3.792,1 milioni di token, 1.896,6 $, 120 sessioni e 376 agenti.
 Output: 428 righe esatte, 0 calibrate sul contatore di Claude Code, 127 stimate (testo visibile / 4 × 3,39).
 
 * Per area
 | Area                   | Agenti | Token (M) | Output (k) | $     | % costo | Ultima attività |
 |------------------------+--------+-----------+------------+-------+---------+-----------------|
 | Gameplay SupCom        | 157    | 1.166,1   | 7.559      | 558,4 | 29,4    | 2026-12-09      |
-| Coordinamento          | 9      | 847,2     | 5.162      | 497,5 | 26,2    | 2026-12-09      |
+| Coordinamento          | 9      | 848,0     | 5.163      | 497,7 | 26,2    | 2026-12-09      |
 | Esperienza client      | 100    | 869,1     | 5.848      | 386,6 | 20,4    | 2026-12-09      |
 | Infrastruttura tecnica | 75     | 528,5     | 3.904      | 248,1 | 13,1    | 2026-12-08      |
 | Avversario IA          | 29     | 285,0     | 1.579      | 128,7 | 6,8     | 2026-12-02      |
@@ -49,7 +49,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Onda 16    | 8      | 21     | 1.518    | 173,3     | 114                | 0,047        | 70,8  | 3,7     | 7.361  | 9,6            | 206                   | 2026-12-02      |
 | Onda 17    | 8      | 32     | 2.426    | 274,1     | 113                | 0,045        | 109,5 | 5,8     | 10.018 | 10,9           | 242                   | 2026-12-09      |
 | Onda 18    | 2      | 10     | 732      | 80,2      | 110                | 0,046        | 33,5  | 1,8     | 2.662  | 12,6           | 275                   | 2026-12-09      |
-| Fuori onda | —      | 17     | 7.420    | 1.087,0   | 146                | 0,085        | 632,8 | 33,4    | —      | —              | —                     | 2026-12-09      |
+| Fuori onda | —      | 17     | 7.423    | 1.087,7   | 147                | 0,085        | 633,0 | 33,4    | —      | —              | —                     | 2026-12-09      |
 
 * Per scopo
 | Scopo                                                                                         | Agenti | Token (M) | Output (k) | $    | % costo | Onda | Righe | $ / 1000 righe | Ultima attività |
@@ -155,7 +155,7 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | Livelli di test (A4)                                                                          | 2      | 16,2      | 106        | 7,2  | 0,4     | 13   | 880   | 8,2            | 2026-11-18      |
 | Matematica deterministica (10a-1)                                                             | 2      | 15,0      | 137        | 7,1  | 0,4     | 10   | 1.104 | 6,5            | 2026-11-12      |
 | Sonda di scala e mappe 2048 (E1)                                                              | 2      | 18,2      | 105        | 7,1  | 0,4     | 14   | 463   | 15,4           | 2026-11-25      |
-| Coordinamento wave 18                                                                         | 0      | 18,7      | 75         | 6,9  | 0,4     | —    | —     | —              | 2026-12-09      |
+| Coordinamento wave 18                                                                         | 0      | 19,4      | 76         | 7,1  | 0,4     | —    | —     | —              | 2026-12-09      |
 | Orchestrazione onde 8b-9b                                                                     | 0      | 14,2      | 90         | 6,8  | 0,4     | —    | —     | —              | 2026-11-12      |
 | UI e HUD (onda 1)                                                                             | 1      | 12,0      | 103        | 6,7  | 0,4     | 1    | 2.674 | 2,5            | 2026-10-10      |
 | Orchestrazione onda 12: fine (12b-2)                                                          | 0      | 10,3      | 78         | 6,7  | 0,4     | —    | —     | —              | 2026-11-17      |
@@ -237,12 +237,12 @@ capitolo "Costi" di [[file:../LESSONS.org][LESSONS.org]].
 | 2026-12-02 | 256,0     | 107,9 | 23     |
 | 2026-12-03 | 114,3     | 47,9  | 13     |
 | 2026-12-08 | 163,0     | 68,8  | 14     |
-| 2026-12-09 | 164,0     | 66,2  | 15     |
+| 2026-12-09 | 164,7     | 66,4  | 15     |
 
 * Ultime attività
 | Fine (UTC)       | Tipo     | Scopo                     | Descrizione                         | Token (M) | $    | Output |
 |------------------+----------+---------------------------+-------------------------------------+-----------+------+--------|
-| 2026-12-09 08:56 | sessione | Coordinamento wave 18     | continua                            | 18,7      | 6.92 | esatto |
+| 2026-12-09 09:07 | sessione | Coordinamento wave 18     | continua                            | 19,4      | 7.11 | esatto |
 | 2026-12-09 08:47 | ripresa  | Acqua e cielo (V9)        | [Acqua e cielo (V9)] agent 6        | 12,2      | 4.29 | esatto |
 | 2026-12-09 08:29 | ripresa  | Ordini e automazioni (M6) | [Ordini e automazioni (M6)] agent 4 | 4,6       | 1.25 | esatto |
 | 2026-12-09 07:59 | ripresa  | Acqua e cielo (V9)        | [Acqua e cielo (V9)] agent 5        | 10,5      | 4.00 | esatto |
