@@ -1058,6 +1058,16 @@ e ogni scopo.
   con un test; ~a249ffa~). Lezione: tutto ciò che si anima nel client si lega al tempo di gioco, non al tempo reale;
   è la condizione perché le miniature (A6) e le replay mostrino sempre la stessa immagine.
 
+** Un'attesa che trova sé stessa
+- Errore: (orchestrazione, onda 18) tre agenti di V9 e M6 aspettavano la fine di una prova con cicli di shell come
+  ~while pgrep -f "shotlist"; do sleep 5; done~. Il testo cercato da ~pgrep -f~ sta anche nella riga di comando del
+  ciclo stesso, quindi il ciclo trova sempre sé stesso e non finisce mai: dopo la fine degli agenti i tre cicli
+  giravano ancora (fino a 1 h 40 min), e l'interfaccia mostrava un sottoagente "ancora al lavoro" che non faceva
+  niente.
+- Soluzione: fermati per PID dall'orchestratore; la regola "Shell and build pitfalls" di ~rules-wave18.md~ ora lo
+  vieta. Lezione: per aspettare un comando lungo si usa ~run_in_background~ e la sua notifica; un ciclo che cerca un
+  processo per testo con ~pgrep -f~ deve escludere sé stesso, e quasi sempre non serve.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa
