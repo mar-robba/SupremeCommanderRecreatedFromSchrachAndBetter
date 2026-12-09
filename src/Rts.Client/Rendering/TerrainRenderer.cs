@@ -115,18 +115,9 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         Atmosphere.Update(Vector3.Distance(cam.Position, cam.Target));
         var fv = FrameView.Capture();
 
-        // Background gradient (fullscreen triangle at the far plane, no depth writes).
-        var sky = Shaders.Sky;
-        sky.SetMatrix("invViewProj", fv.InvViewProjGl);
-        sky.Set("camPos", fv.CamPos);
-        sky.Set("fogColor", Atmosphere.FogColor);
-        sky.Set("skyTop", Atmosphere.SkyTop);
-        sky.Set("abyss", Atmosphere.Abyss);
-        Rlgl.DisableDepthMask();
-        Rlgl.DisableBackfaceCulling();
-        Raylib.DrawMesh(_sky, _skyMat, Matrix4x4.Identity);
-        Rlgl.EnableBackfaceCulling();
-        Rlgl.EnableDepthMask();
+        // Background: the old gradient first, or (V9) the sky dome after the terrain (TerrainRenderer.Sky.cs).
+        bool dome = WaterSky.On;
+        if (!dome) DrawSkyGradient(fv);
 
         int strata = StrataActiveLevel; // (V2) TerrainRenderer.Strata.cs; 0 = the pre-V2 shader (Low)
         if (strata > 0 && !StrataReady()) strata = 0;
@@ -143,6 +134,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         else BindGroundPalette(sp); // (8b-3)
         DrawLodChunks(fv);
         FrameProfiler.Sub("terrain:chunks");
+        if (dome) { DrawSkyDome(fv); FrameProfiler.Sub("sky"); }
     }
 
     /// <summary>Deposit marker positions on the ground (computed once).</summary>

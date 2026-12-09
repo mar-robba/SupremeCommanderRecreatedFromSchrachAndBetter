@@ -80,6 +80,7 @@ public sealed partial class ClientOptions
                 case "--camera":
                     var c = Next().Split(',').Select(float.Parse).ToArray();
                     o.CameraXZD = new Vector3(c[0], c[1], c[2]);
+                    if (c.Length > 3) RtsCamera.StartTilt = Math.Clamp(c[3], 5f, 89f) * MathF.PI / 180f; // (V9) tilt, degrees
                     break;
                 case "--select": o.Select = Next().ToLowerInvariant(); break;
                 case "--ui-demo": o.UiDemo = true; break;
