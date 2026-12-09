@@ -5,11 +5,11 @@ group victory
 math 1
 scenario FD3FE371E87BD20B
 ticks 1210
-hash A88C8A79B71FA64A
-part.units 8176AA1DB738EC80
+hash 1793763C0D71A64A
+part.units 0D16E3692391623A
 part.projectiles DF0AAAF0B821A194
-part.economy 157C782A59F33448
-part.intel 4B0E4E4D20B91FC2
+part.economy 930BE860421681BF
+part.intel AC0FE0E1EC755E23
 part.paths 1F4BF4E9211733A1
 part.ai 45575CD65E681E7F
 part.props C8D464A8D0410E44
@@ -19,7 +19,7 @@ part.experimental 0000000000000000
 part.deathblast 14650FB0739D0383
 part.overcharge 315446A086A23133
 part.teleport 0000000000000000
-part.other 2563FF340AAADEEE
+part.other 57A32EE6B55FC872
 winner 0
 army1.alive 6
 army1.structures 0
@@ -42,5 +42,6 @@ event.DeathBlast 1
 event.UnitDied 1
 event.VictoryAssassination 1
 event.ArmyDefeated 1
+event.JammerActive 1
 event.PropRemembered 1
 event.VeterancyShared 1
