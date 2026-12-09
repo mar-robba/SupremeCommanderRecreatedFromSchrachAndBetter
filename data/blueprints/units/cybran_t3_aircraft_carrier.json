@@ -89,5 +89,12 @@
   ],
   "BuiltBy": [
     "cybran_t3_naval_factory"
-  ]
+  ],
+  "MissileDefense": {
+    "Intercepts": "Tactical",
+    "Radius": 26,
+    "RateOfFire": 0.4,
+    "WeaponIndex": -1,
+    "Redirect": true
+  }
 }

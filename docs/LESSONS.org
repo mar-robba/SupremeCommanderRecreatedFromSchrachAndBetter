@@ -1019,6 +1019,17 @@ e ogni scopo.
   messaggio dell'orchestratore regge solo se il controllo sopravvive alle pause dell'orchestratore; gli agenti non si
   misurano da soli in modo affidabile.
 
+** Un limite fisso che scarta i dati senza dirlo
+- Errore: (U1 / U4, trovato da U5) ~UnitStore.MaxWeapons~ = 4: un blueprint con una quinta arma (il siluro del
+  Fatboy, in FAF 3810) si carica senza errori e la quinta arma viene ignorata in silenzio. Nessun test lo vedeva: i
+  numeri di U4 erano giusti nel file, ma l'unità in gioco ne usava una parte. Anche la difesa antimissile della
+  Galaxy (quattro armi già occupate) non ha trovato posto ed è finita senza arma (~WeaponIndex~ -1).
+- Soluzione: un test sui dati verifica che nessun blueprint superi ~MaxWeapons~ (~5da0f01~); alzare il limite cambia
+  la disposizione dei salvataggi ed è un modulo successivo, come trasformare lo scarto in un errore al caricamento.
+  Lezione: ogni limite fisso di una struttura dati (slot, array a dimensione fissa) va controllato dove i dati
+  entrano, con un errore chiaro; un limite che taglia in silenzio sposta il problema in una partita, dove nessun test
+  guarda.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

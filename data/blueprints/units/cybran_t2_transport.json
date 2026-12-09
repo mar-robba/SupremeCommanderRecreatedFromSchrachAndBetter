@@ -62,7 +62,9 @@
         "Water"
       ],
       "TurretTurnRate": 360,
-      "FiringTolerance": 0.2
+      "FiringTolerance": 0.2,
+      "StunDuration": 2,
+      "StunMaxTech": 2
     }
   ],
   "Visual": {

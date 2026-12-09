@@ -158,7 +158,7 @@ The owner sees: bombing runs, explosions that light the battlefield, cursors and
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
 | U4 Fidelity B: mobile units ✅ 2026-12-03 (5d10cea) | M | S | Land, air, naval units and experimentals at FAF numbers and weapon sets | U1, U3, M4, E8 |
-| U5 Abilities restored | M | S | Titan shield, Loyalist EMP and deflection, ships with their AA and missile defence, Cybran air stealth, deploying artillery | U1, M4, M7; after U4 or split by faction |
+| U5 Abilities restored ✅ 2026-12-09 (c516caa) | M | S | Titan shield, Loyalist EMP and deflection, ships with their AA and missile defence, Cybran air stealth, deploying artillery | U1, M4, M7; after U4 or split by faction |
 | E5 Crowd movement ✅ 2026-12-08 (af58d30) | M | S | 200 tanks stream through a gap in lanes; jams clear; a second choke gets used; `movebench` | E2, A7 |
 | M5 Smart targeting, veterancy, ACU ✅ 2026-12-09 (72dcf5f) | M | S | Target presets, no overkill by slow weapons, mass-based shared veterancy, auto-Overcharge | M4, U1 |
 | A6 Replay corpus, contact sheet ✅ 2026-12-08 (f2e27ca) | M | S | When the reference hash moves, a corpus says which behaviours changed; a cheap image check catches black scenes and missing models | A2 |

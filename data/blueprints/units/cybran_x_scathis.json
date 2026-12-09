@@ -48,7 +48,8 @@
       "Salvo": {
         "Count": 20,
         "Delay": 0.25
-      }
+      },
+      "RequiresDeploy": true
     }
   ],
   "Experimental": {
@@ -74,5 +75,8 @@
     "MaxSpeed": 1.5,
     "Acceleration": 1.5,
     "TurnRate": 80
+  },
+  "Deploy": {
+    "Time": 2
   }
 }

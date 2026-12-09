@@ -16,7 +16,8 @@
   "Economy": {
     "BuildCostMass": 280,
     "BuildCostEnergy": 2800,
-    "BuildTime": 1400
+    "BuildTime": 1400,
+    "MaintenanceEnergy": 5
   },
   "Movement": {
     "Layer": "Water",
@@ -27,7 +28,10 @@
   "Intel": {
     "VisionRadius": 32,
     "RadarRadius": 80,
-    "SonarRadius": 16
+    "SonarRadius": 16,
+    "JamBlips": 5,
+    "JamRadius": 70,
+    "JamRadiusMin": 70
   },
   "Weapons": [
     {

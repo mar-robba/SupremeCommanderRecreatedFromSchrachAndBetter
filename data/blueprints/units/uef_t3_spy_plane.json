@@ -29,7 +29,10 @@
   "Intel": {
     "VisionRadius": 64,
     "RadarRadius": 96,
-    "OmniRadius": 28
+    "OmniRadius": 28,
+    "JamBlips": 4,
+    "JamRadius": 25,
+    "JamRadiusMin": 10
   },
   "Visual": {
     "Shape": "spy_plane",

@@ -69,6 +69,11 @@ public sealed class SiloBlueprint
     /// <summary>Strategic missiles: outer blast ring (the weapon's Damage/DamageRadius is the inner ring).</summary>
     public float OuterDamage;
     public float OuterRadius;
+    /// <summary>(U5) Strategic missiles: EMP ring at detonation (FAF 3810 Cybran nuke: radius 40, 15 s), stuns enemy units
+    /// in <see cref="StunRadius"/> for <see cref="StunDuration"/> s (Combat/EmpStun.StunArea; commanders and experimentals
+    /// are immune as for every EMP). 0 = none.</summary>
+    public float StunRadius;
+    public float StunDuration;
 }
 
 /// <summary>What a missile defense intercepts.</summary>
@@ -85,6 +90,11 @@ public sealed class MissileDefenseBlueprint
     public InterceptKind Intercepts;
     public float Radius = 30;
     public float RateOfFire = 0.5f;
+    /// <summary>The interceptor weapon; -1 = none (a unit whose weapon slots are full: interceptor speed 60, no turret).</summary>
     public int WeaponIndex;
     public bool UsesStockpile;
+    /// <summary>(U5) A deflector (FAF MissileRedirect: Loyalist, Siren, Cybran carrier): instead of firing interceptors it
+    /// sends an enemy tactical missile in <see cref="Radius"/> back to its launcher (Strategic/MissileDeflection).
+    /// Only with <see cref="Intercepts"/> Tactical. false = an interceptor launcher.</summary>
+    public bool Redirect;
 }

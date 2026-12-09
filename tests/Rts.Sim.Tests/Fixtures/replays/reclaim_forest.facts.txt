@@ -5,11 +5,11 @@ group props
 math 1
 scenario 1445F35DA8C07081
 ticks 1200
-hash F000CB74F708F79C
-part.units 1147866315033130
+hash 95699A75134D0C3D
+part.units 7A369282ABC12E63
 part.projectiles 2D130D99D055619B
-part.economy 80E5026274FD7DCB
-part.intel EFFECDDE8DBEA32E
+part.economy 343C86809C6F03EA
+part.intel C902AFEF15AFF89F
 part.paths 5FDCADD084112CF5
 part.ai 45575CD65E681E7F
 part.props A1C13017858BB06A
@@ -19,7 +19,7 @@ part.experimental 0000000000000000
 part.deathblast 0000000000000000
 part.overcharge A803617659589552
 part.teleport 0000000000000000
-part.other 2E57A48DB606F191
+part.other DF7871F8E7203AA4
 winner -1
 army1.alive 5
 army1.structures 0
@@ -38,5 +38,7 @@ army2.mass_collected 120
 event.ReclaimedUnit 1
 event.ReclaimedProp 96
 event.UnitDied 1
+event.StealthActive 142
+event.CloakActive 142
 event.ReclaimedUnitEnergy 120
 event.PropRemembered 12

@@ -78,7 +78,9 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
 
 **Stealth, cloak, stealth fields** (`Intel/StealthSystem.cs`, `Intel/StealthState.cs`). Blueprint `Intel.RadarStealth`,
 `Intel.SonarStealth`, `Intel.Cloak`, `Intel.StealthFieldRadius`; ACU/SCU enhancements set the same via `Effects.*`
-(upkeep `Effects.MaintenanceEnergyAdd`).
+(upkeep `Effects.MaintenanceEnergyAdd`). Units in data (U5, FAF 3810): radar stealth on the Gemini, Revenant, Spook and
+Soul Ripper; cloak on the Mole (`cybran_t1_scout`); the Monkeylord's own radar + sonar stealth field (radius 28);
+jammers (`JamBlips`) on the UEF frigate, Broadsword, Ambassador, Blackbird and SP3 sonar.
 - Radar stealth: enemy radar doesn't detect the unit; sonar stealth: enemy sonar doesn't. Cloak = no vision either
   (implies radar + sonar stealth, so no blip). Enemy **omni** beats all of them (blip on omni; full sight of a cloaked
   unit only inside omni). A field gives radar + sonar stealth to every unit of the generator's team within the radius.

@@ -24,7 +24,10 @@
   },
   "Intel": {
     "VisionRadius": 32,
-    "SonarRadius": 448
+    "SonarRadius": 448,
+    "JamBlips": 20,
+    "JamRadius": 70,
+    "JamRadiusMin": 70
   },
   "Visual": {
     "Shape": "sonar",

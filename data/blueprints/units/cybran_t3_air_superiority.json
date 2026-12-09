@@ -17,7 +17,8 @@
   "Economy": {
     "BuildCostMass": 450,
     "BuildCostEnergy": 51200,
-    "BuildTime": 3840
+    "BuildTime": 3840,
+    "MaintenanceEnergy": 30
   },
   "Movement": {
     "Layer": "Air",
@@ -27,7 +28,8 @@
     "Altitude": 20
   },
   "Intel": {
-    "VisionRadius": 32
+    "VisionRadius": 32,
+    "RadarStealth": true
   },
   "Weapons": [
     {

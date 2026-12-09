@@ -90,7 +90,14 @@
       "RateOfFire": 0.7,
       "ProjectilesPerShot": 2,
       "TurretTurnRate": 180,
-      "FiringTolerance": 1
+      "FiringTolerance": 1,
+      "TargetPriorities": [
+        "Tech3 Bomber",
+        "Bomber",
+        "Gunship",
+        "Transport",
+        "Air"
+      ]
     }
   ],
   "Visual": {

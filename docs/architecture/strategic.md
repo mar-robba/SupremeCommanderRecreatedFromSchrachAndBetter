@@ -47,7 +47,17 @@ Files and top-level types of this area: [index/strategic.txt](index/strategic.tx
   `MissileSystem.QueueDetonation` (+ the one `EffectKind.Nuke` effect) and applied at the start of DamageSystem (the
   blast skips submerged and Orbital units: deep water and orbit are out of it); the
   next tick `StrategicSystem.Run` vaporizes props/wrecks in the inner ring (clean crater). TMD / anti-nuke fire homing interceptors at the nearest unchased enemy missile in Radius (rate
-  limited; anti-nuke spends a stockpiled missile per shot).
+  limited; anti-nuke spends a stockpiled missile per shot). Mobile units carry the same block (U5: UEF cruiser and
+  battleship, the Galaxy); `MissileDefense.WeaponIndex` -1 = no weapon slot (a unit whose `UnitStore.MaxWeapons` = 4
+  slots are full: interceptor speed 60, no turret yaw). A Cybran nuke (`Silo.StunRadius / StunDuration`, FAF 40 / 15 s)
+  also stuns the enemy units in that ring at detonation (`MissileSystem.Detonate` → `EmpStun.StunArea`).
+- **Deflection** (U5, `Strategic/MissileDeflection.cs`, FAF 3810 MissileRedirect): a `MissileDefense` with
+  `Redirect: true` (Loyalist, Siren, Cybran carrier; tactical only, no stockpile, validated) fires no interceptor: in
+  `UpdateDefenses` it takes the nearest unchased enemy tactical missile in Radius and re-plans its path from where it is
+  to its launcher's ground position (`Start`, `Elapsed`, `Duration`, `Apex`, `TargetPos`, `TimeLeft`), with army and
+  source = the deflector, so that side never deflects it again and the launcher's own TMD may shoot it; a missile whose
+  launcher is dead is destroyed (`EffectKind.MissileIntercepted`). One per 1 / RateOfFire s; no new saved state;
+  coverage event `MissileDeflected`, scenario `missile_deflection`.
 - **Snapshot** (`Snapshot/StrategicViews.cs`): `Shields` (HP fraction, up, recharge fraction, last hit tick), `Silos` (kind, stock, progress),
   `Launches` + `LaunchSerial` (every missile launch, `LaunchView.Kind` = Tactical / Strategic: strategic ones are
   GLOBAL, not fog-filtered, and drive the "STRATEGIC LAUNCH DETECTED" banner/klaxon, which skip tactical ones;
