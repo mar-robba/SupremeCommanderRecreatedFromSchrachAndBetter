@@ -228,6 +228,36 @@ slot in `UiLayout.Compute` (`Avatars`, `Groups`, `Players`), a `HudHide` flag (`
   to 70 % of the height, width min(430 px × S, 42 % of the screen); as many decision rows as the busiest army has
   and fit (5 down to 0), then a second column, then cards left out. `AiIntentLines` builds the card texts.
 
+## Unit card and unit database (I4, client only: `UI/UnitCardModel.cs`, `UI/UnitCard.cs`, `UI/UnitCard.Layout.cs`, `UI/UnitCard.Matchup.cs`, `Menus/UnitDatabaseScreen.cs`)
+
+- `UnitCardModel` (pure, no raylib, `UnitCardModelTests`): one card per blueprint, built once and cached per `BlueprintDb`
+  (`For(db, index)`): name, faction, tier, role tagline, cost and build time, health, regen, armour class, speed / turn /
+  fuel, intel radii, one `WeaponRow` per weapon (target layer, damage × projectiles × salvo, cycle, DPS, range, min
+  range, AoE, projectile speed), DPS per armour class (`ArmorTable`), mass per DPS and per health, abilities
+  (`UnitAbilities`, toggles), upgrades to / from, enhancement slots, "kills a T1 tank of the enemy faction in N s" (the
+  enemy faction and its T1 tank by role, never ids). DPS is the balance tools' rule (fidelity.py, `BalanceSheetTests`:
+  damage × projectiles × salvo shots or beam pulses × DoT pulses over 1 / RateOfFire + RackReload); `UnitIcons.Dps` /
+  `MaxRange` delegate to it. `Compare(db, a, b)` = the differing rows with the better side (cached per pair);
+  `UpgradeUi.StatChanges` (the upgrade tile) takes its non-cost rows.
+- `UnitCard` draws it with I5's frames (`Ui.Panel`, skins): `Request(...)` from the hovered build item (`BuildMenu`,
+  `FactoryPanel`, sandbox units panel; with the time at the selected builders' rate) and `DrawPending()` after
+  `Ui.DrawTooltip` (`Hud`, `SandboxController`); Alt held over a second item = side-by-side compare against the last
+  item hovered without Alt; `HoverWorld` (from `GameSession.Frame`) = the live card of an own or visible enemy unit
+  after 0.35 s of mouse rest (`LiveUnitInfo` from `UnitView`: health, veterancy, kills, fuel, cargo, build progress;
+  pick every 6 frames, off in screenshot runs). `UnitCard.Layout.cs`: `CardLayout` = text / fills relative to the top
+  left, built once per (blueprint, context, width, UI scale) and replayed with no allocation per frame; `BuildCard`,
+  `BuildCompare`. `--unit-card BP[,BP2]|live` pins a card, a compare or the live card of the unit nearest the centre.
+- `UnitMatchups` (`UnitCard.Matchup.cs`, pure, cached per blueprint): "beats / beaten by" = equal-mass Lanchester ratio
+  (DPS against the other × health / mass², this side over the other) against the enemy faction's armed mobile units of
+  the same tech that it `Meet`s (a shared surface: land; water; hover and amphibious both; or one of them flies);
+  >= 1.25 beats, <= 0.8 beaten by, top 5 each; unarmed units get none.
+- `Menus/UnitDatabaseScreen.cs`: `UnitDatabaseView` = filters (faction, `SandboxCatalog` kinds and tiers, search with
+  `SandboxTextField`), the list (Up / Down), the card column (scrolls), the matchups (click = open, hover or Alt over a
+  list row = the compare). `UnitDatabaseScreen` = the view over the menu backdrop (main menu entry, `--unit-db [BP]`);
+  in a game F12 (`Hotkeys.UnitDatabase`) draws the same view as an overlay (`InGameScreen` / `NetInGameScreen` state
+  `Database`, the game not interactive under it): single player paused while open, multiplayer runs on (the lockstep
+  never stalls). `--unit-db` with game flags opens the overlay ~15 frames before the capture.
+
 ## Interface look: font, HUD layout, frames, faction skins (I5, client only: `UI/Ui.cs`, `UI/Ui.Frame.cs`, `UI/UiFont.cs`, `UI/UiLayout.cs`, `UI/UiSkin.cs`, `UI/TeamPalette.cs`, `UI/UiGallery.cs`)
 - `UI/Ui` is the immediate-mode toolkit every HUD panel and menu draws with: scale (`Ui.S` = `UiLayout.AutoScale`
   (min(w/1280, h/720) clamped 0.75..2.5) × `Ui.UserScale` (settings "UI scale" 0.8..1.5); `Ui.P(px)` / `Ui.F(px)` =

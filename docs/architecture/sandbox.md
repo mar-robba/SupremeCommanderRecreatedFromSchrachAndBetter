@@ -33,7 +33,8 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   - Units (`SandboxPanel.Units.cs`): the catalog `SandboxCatalog.cs` (pure: every non-variant blueprint in exactly one
     `CatalogKind` — Commanders (+ SCUs, engineers), Land (+ mobile shields), Air, Naval, Economy, Factories, Defense,
     Strategic (shields, silos, missile defense, artillery installations), Experimental — and one tier 1-3 / 4 =
-    experimental, from blueprint data only; `Query(faction, kind, tier, search)`, every search word in name or id).
+    experimental, from blueprint data only; `Query(faction, kind, tier, search)`, every search word in name or id;
+    (I4) the unit database's filters use it too, input-ui.md "Unit card and unit database").
     Chips: faction ("Army's" = the target army's faction, default; one per faction; "All" = every faction, then each
     cell shows its faction name in the faction colour and a faction-colour stripe), kind (All + 9), tech (All, T1-T3,
     EXP); search box (Enter = arm the first match); spawn count 1/5/10/25/50/100 + Site (unfinished). Results = a

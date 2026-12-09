@@ -71,6 +71,10 @@ src/Rts.Client/UI/UiLayout.cs: HudLayout{SupComBottom CompactFaf MinimapRight}, 
 src/Rts.Client/UI/UiSkin.cs: FrameStyle{Bracket Angular}, UiSkin -- (I5) Shape family of the procedural panel frame (Ui.Panel).
 src/Rts.Client/UI/UiStartup.cs: UiStartup -- Command-line helpers for automated UI screenshots:
 src/Rts.Client/UI/UnitCapCounter.cs: UnitCapCounter -- (6b) Top-bar unit counter "units 123/500" of the local army (game option GameOptions.UnitCap), right of the resource bar:
+src/Rts.Client/UI/UnitCard.Layout.cs: LiveUnitInfo, CardContext, CardLayout, UnitCard -- (I4) Live values of a hovered unit, shown under the blueprint stats:
+src/Rts.Client/UI/UnitCard.Matchup.cs: Matchup, UnitMatchups -- One "beats / beaten by" entry:
+src/Rts.Client/UI/UnitCard.cs: CardPlace{Above Below Side Cursor Centre}, UnitCard -- Where a requested card goes relative to its anchor.
+src/Rts.Client/UI/UnitCardModel.cs: WeaponRow, CardRow, CardRowKind{Plain Mass Energy Good Bad Faint}, CompareRow, UnitCardModel -- One weapon of a unit card:
 src/Rts.Client/UI/UnitIcons.cs: BuildTab{Economy Factory Defense Intel Misc}, UnitIcons -- Build-menu category tabs for structures (SupCom-like grouping).
 src/Rts.Client/UI/UnitPanel.cs: UnitPanel -- Unit info panel.
 src/Rts.Client/UI/UpgradePanel.cs: UpgradePanel -- Build-panel slot for selected upgradable structures that are not factories (mass extractors, radars):
