@@ -272,13 +272,13 @@ public sealed unsafe partial class TerrainRenderer
         if (stamps.Count == 0) return;
         Rlgl.EnableFramebuffer(_wakeFbo[_wakeCur]);
         Rlgl.Viewport(0, 0, _wakeW, _wakeH);
-        Rlgl.MatrixMode(MatrixMode.Projection);
-        Rlgl.PushMatrix();
-        Rlgl.LoadIdentity();
-        Rlgl.Ortho(0, _t.Width, 0, _t.Height, -1, 1);
-        Rlgl.MatrixMode(MatrixMode.ModelView);
-        Rlgl.PushMatrix();
-        Rlgl.LoadIdentity();
+        // Never rlPushMatrix / rlPopMatrix here: rlgl has ONE stack for both modes and a modelview push redirects to
+        // its CPU transform, so a projection + modelview push / pop pair inside BeginMode3D came back with the two
+        // matrices swapped and every later raylib-MVP draw of the frame (water, effects) vanished. Save and set them.
+        var savedProj = Rlgl.GetMatrixProjection();
+        var savedView = Rlgl.GetMatrixModelview();
+        Rlgl.SetMatrixProjection(Raymath.MatrixOrtho(0, _t.Width, 0, _t.Height, -1, 1));
+        Rlgl.SetMatrixModelView(Matrix4x4.Identity);
         Rlgl.DisableDepthTest();
         Rlgl.DisableBackfaceCulling();
         Rlgl.SetBlendFactors(1, 1, 0x8008); // GL_ONE, GL_ONE, GL_MAX
@@ -289,20 +289,19 @@ public sealed unsafe partial class TerrainRenderer
         {
             float x0 = s.Pos.X - s.Radius, x1 = s.Pos.X + s.Radius, z0 = s.Pos.Y - s.Radius, z1 = s.Pos.Y + s.Radius;
             Rlgl.Color4f(Math.Clamp(s.Strength, 0f, 1f), 0f, 0f, 1f);
-            Rlgl.TexCoord2f(0, 0); Rlgl.Vertex2f(x0, z0);
-            Rlgl.TexCoord2f(0, 1); Rlgl.Vertex2f(x0, z1);
-            Rlgl.TexCoord2f(1, 1); Rlgl.Vertex2f(x1, z1);
-            Rlgl.TexCoord2f(1, 0); Rlgl.Vertex2f(x1, z0);
+            Rlgl.TexCoord2f(0, 0); Rlgl.Vertex3f(x0, z0, 0);
+            Rlgl.TexCoord2f(0, 1); Rlgl.Vertex3f(x0, z1, 0);
+            Rlgl.TexCoord2f(1, 1); Rlgl.Vertex3f(x1, z1, 0);
+            Rlgl.TexCoord2f(1, 0); Rlgl.Vertex3f(x1, z0, 0);
         }
         Rlgl.End();
+        Rlgl.DrawRenderBatchActive(); // drawn now, with the ortho matrices, into the wake target
         Raylib.EndShaderMode();
         Raylib.EndBlendMode();
         Rlgl.EnableBackfaceCulling();
         Rlgl.EnableDepthTest();
-        Rlgl.MatrixMode(MatrixMode.Projection);
-        Rlgl.PopMatrix();
-        Rlgl.MatrixMode(MatrixMode.ModelView);
-        Rlgl.PopMatrix();
+        Rlgl.SetMatrixProjection(savedProj);
+        Rlgl.SetMatrixModelView(savedView);
         stamps.Clear();
     }
 

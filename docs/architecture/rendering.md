@@ -20,14 +20,14 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 
 ## Renderers (from "Client")
 
-- `Rendering/`: `TerrainRenderer` (chunk meshes + per-pixel terrain shader (the strata, "Terrain strata" below), sky, animated water, picking),
+- `Rendering/`: `TerrainRenderer` (chunk meshes + per-pixel terrain shader (the strata, "Terrain strata" below), sky and water ("Water and sky" below), picking),
   `UnitRenderer` (GPU-instanced procedural models from `UnitModels`/`MeshBuilder`, one draw per blueprint mesh,
   team color per instance, turrets, construction holograms, sun `ShadowMap`), `EffectsRenderer` (projectiles +
   pooled `ParticleSystem` for `EffectEvent`s, `QuadBatch` quads), `IconRenderer` + `IconAtlas` (procedural
   strategic icons, crossfade with meshes; owner session 2026-12-01: F2 = `Hotkeys.StrategicIcons` / `--icons on|off`
   toggles `IconRenderer.Enabled`: off = no icons nor wreck dots, unit meshes at any distance (`MeshesVisible`,
   `UnitRenderer.UnitMeshFade`), props keep `MeshFade`), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
-  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, water, sky), `Shaders.Strata.cs` (the terrain strata shader), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`, `Shaders.Lights.cs` (V7: the `lights` chunk, "Lights, smoke and damage states" below), `Shaders.Ui.cs` (I5: `UiTextFs`, the one text shader of `UI/Ui`: raylib's default
+  `Shaders.Units.cs`, `Shaders.World.cs` (terrain, the pre-V9 water and sky), `Shaders.Water.cs` / `Shaders.Sky.cs` (V9 water, reflections, wakes, sky dome), `Shaders.Strata.cs` (the terrain strata shader), `Shaders.Particles.cs` (particles, icons), `Shaders.Lit.cs`, `Shaders.Lights.cs` (V7: the `lights` chunk, "Lights, smoke and damage states" below), `Shaders.Ui.cs` (I5: `UiTextFs`, the one text shader of `UI/Ui`: raylib's default
   fragment shader plus a signed-distance-field branch for the SDF font atlas, input-ui.md "Interface look");
   `ShaderSource.Assemble` puts `#version 330` first and resolves `#include common|shadow|fogofwar|terrainshadow|skylight|lights` lines, each
   chunk once; new shaders use it, older renderers still prepend `"#version 330\n" + Shaders.CommonFs`), `ShaderProgram`
