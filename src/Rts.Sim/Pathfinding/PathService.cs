@@ -65,8 +65,8 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     internal readonly SepInfo[] Sep;
     internal readonly Dictionary<int, GroupPace> Groups = new();
     /// <summary>(E6) Moving formations (virtual leaders, MovementSystem.Formation.cs) in creation order. Saved; an old
-    /// save has none, so its groups move as plain pace groups.</summary>
-    internal readonly List<Systems.FormationLeader> Formations = new();
+    /// save has none (null after its load: <see cref="AfterLoad"/> gives an empty list), so its groups move as plain pace groups.</summary>
+    internal List<Systems.FormationLeader> Formations = new();
     /// <summary>(E6) Per unit, this tick's formation slot target and leader velocity, valid when SlotTick[i] == Tick + 1;
     /// written by the sequential leader update of every movement step, read by the unit's own parallel step.</summary>
     [Persistence.NoSave] internal int[]? SlotTick;

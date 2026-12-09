@@ -76,3 +76,6 @@ event:AttackMoveJob  # (M6) a builder on attack-move picking up a job; the AI se
 event:FactoryAssistCopied  # (M6) a factory guarding another one; the AI factories guard none (scenario orders_automation)
 event:FactoryQueueEdited  # (M6) only a FactoryEditCommand fires it (scenario orders_automation)
 event:ToggleChanged  # (M6) only a SetToggleCommand fires it (scenario orders_automation)
+event:FormationColumn  # (E6) a formation folding at a choke; AI moves rarely meet one abreast (scenario formations)
+event:FormationFormed  # (E6) a group Move / AttackMove forming up (scenario formations)
+event:FormationReformed  # (E6) an attack-move formation re-forming after a fight (scenario formations)
