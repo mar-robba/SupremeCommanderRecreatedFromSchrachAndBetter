@@ -990,6 +990,35 @@ e ogni scopo.
   resta coperto. Lezione: una regola generale di movimento deve elencare le unità a cui non si applica (qui chi
   schiaccia); il corpus di replay serve proprio a vedere questi effetti laterali.
 
+* 2026-12-09
+** Un punto esclamativo sui dati letti da un file
+- Errore: (E13, trovato da M5) ~SaveMigrationCodecs~ leggeva il nome di un tipo enum dal salvataggio e lo passava a
+  ~PrimType(...)!~: il punto esclamativo dice al compilatore "qui non può essere null", ma su un file danneggiato (un
+  bit cambiato nel nome) il valore era null e il caricamento cadeva con una NullReferenceException invece del messaggio
+  chiaro di un file rotto. Il test ~ReplayTests.DamagedAndIncompatibleFilesFailCleanly~ lo ha visto solo quando M5 ha
+  cambiato la disposizione del salvataggio e il bit danneggiato è finito su quel nome.
+- Soluzione: un nome sconosciuto ora dà ~SaveFormatException~ (~2506bf4~). Lezione: sui dati che vengono da un file
+  (salvataggi, replay, mappe, rete) il "non può essere null" non vale mai: ogni lettura controlla e dà l'errore del
+  formato; un test di file danneggiati che cambia un solo bit fisso copre solo i campi su cui quel bit cade.
+
+** Un registro per vittima che alloca a ogni colpo
+- Errore: (M5) il primo registro della veterania (chi ha fatto quanto danno a chi) teneva una lista per ogni unità
+  colpita: le allocazioni della fase Damage sono salite da 0,2 a 1,7 KB per tick, e ~perf.py --base main~ l'ha
+  segnalato.
+- Soluzione: un solo array di voci riusate, incatenate per vittima (~405772d~): 250 KB una volta per partita, zero per
+  tick a regime. Lezione: lo stato per unità che cresce durante la partita va in un pool unico fin dal primo disegno;
+  il confronto delle allocazioni di ~perf.py~ lo trova, i test no.
+
+** Un avviso di contesto perso durante un /clear
+- Errore: (orchestrazione, 2026-12-08) il primo agente di M5 è arrivato a 284k con un tetto di 200k: l'avviso del
+  controllo del contesto è arrivato mentre il proprietario faceva ~/clear~, nessuno ha mandato CHECKPOINT e l'agente
+  non si è fermato da solo. Le 87 chiamate oltre il CHECKPOINT sono costate 6,2 $, circa 1 $ più di un successore
+  nuovo, e il codice scritto oltre il tetto non era mai stato compilato.
+- Soluzione: dopo ogni ~/clear~ l'orchestratore riavvia subito il controllo (la riga è nella nota di ripresa di
+  ROADMAP) e al primo avviso manda CHECKPOINT senza chiedere al proprietario. Lezione: un tetto che dipende da un
+  messaggio dell'orchestratore regge solo se il controllo sopravvive alle pause dell'orchestratore; gli agenti non si
+  misurano da soli in modo affidabile.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

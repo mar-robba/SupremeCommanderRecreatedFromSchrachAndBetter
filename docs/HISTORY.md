@@ -3747,6 +3747,51 @@ no scenario yet; `scenario.md` says 54 of 64 keys.
 
 **Handoff review.** Every note was accurate and saved the reading phase.
 
+### (M5) Target presets, overkill avoidance, FAF veterancy, auto-Overcharge — report (merged 2026-12-09, 72dcf5f)
+Four agent runs (agent 1 on Opus 5.5 CHECKPOINTed at about **284k**, far past its 200k cap: the watcher's alert came
+during the owner's `/clear` and nobody sent the message; agent 2 CHECKPOINTed at 160k; agent 3 CHECKPOINTed when the
+owner's 5-hour window reached 96 %; agent 4, the finishing agent, on Sonnet 5.5 effort high, finished at about 73k in
+21 calls), 1062 lines added (src, tests, tools, data), beside I10 and A6. Sessions 5cdcc74f (agent 1), 33626558
+(agent 2), f310ee2d and 24f34ce8 (agent 3), f1f4ff1c (agent 4). Cost 18.0 $ (16.9 $ / 1000 lines; agent 1's 87 calls
+past its CHECKPOINT cost 6.2 $). Merge gate on main after the merge: 14 pass, 0 fail (937 sim + 752 client + 51 net
+tests, the new reference values below). Report copy `.claude/prompts/17-M5-report.md`.
+
+**What works.** Target presets per unit (`SetTargetPresetCommand`; Commander / Engineers / Structures /
+Experimentals / AntiAir: the class ranks first, before M4's blueprint priorities; never widens what a weapon can hit).
+Overkill avoidance (`Combat/Overkill.cs`) on 15 hand-flagged blueprints (artillery, MML, cruise missiles, Mavor,
+Scathis): the damage of projectiles in flight per target plus same-tick reservations. FAF veterancy
+(`Combat/Veterancy.cs`): a pooled damage ledger, the victim's mass shared by damage on death, `VeteranMass`
+thresholds, +10 % health and regeneration per level, old kill counts migrated from saves. Auto-Overcharge by FAF's
+`CanOvercharge` rule (not while building, repairing, reclaiming or upgrading; one shot per 5 s); right-click on the
+Overcharge order button toggles it ("A" badge). The ACU keeps 18000 mass and FAF's VeteranMass (docs/balance
+"Exceptions"). **Try it:** `Rts.Bench -- scenario smart_targeting`; in the client, right-click the Overcharge button.
+
+**Numbers.** Reference match "AI 1 (Normal) after 21:10" 738DCC1321784754 → "Player (Hard) after 11:13"
+E49D31C5CBCE06EC; bench `2000 300` 4797DD69C615C6DB → 86E5F8C28145494D; golden 0xA248DFABFC5CF0A4 →
+0x7232E7B10B347107; replay corpus 12/12 reblessed (the end hash moved in 5: bomber_run, missile_sub,
+experimental_clash, acu_snipe, emp_stun). `perf.py --base main`: tick +1.1 / +0.9 / +2.1 % (units2000 / armies8 /
+ai8), Targeting +0.02 ms. `aimatrix nvn`: 85 → 86/96 finished, mean end 20.8 → 19.9 min, seats 49/51 → 44/56 % ±5.
+`duelmatrix`: 43/270 margin cells moved by more than 0.20, all with an AvoidOverkill unit (UEF MML +0.48 → +0.75).
+
+**Tests.** OverkillTests 3, OverchargeTests +2, VeterancyShareTests, TargetPresetTests; scenario `smart_targeting`
+9/9; coverage keys TargetPresetChosen, OverkillAvoided (now in `required.txt`: the AI matrix fires it),
+AutoOvercharge, VeterancyShared, VeterancyLevelUp. **Shared files**: one-liners in Components / UnitStore /
+SimSnapshot / CommandSystem / Simulation; client `UI/OrdersPanel.cs` (5 lines), `HealthBars.cs` / `UnitPanel.cs`
+(veterancy level from `UnitView`); E13's `Persistence/SaveMigrationCodecs.cs` (the fix below). Protocol not bumped
+(the generic command codec).
+
+**Design errors found** (LESSONS 2026-12-09). (1) E13's `SaveMigrationCodecs`: a null-forgiving `PrimType(...)!` on
+data read from a file threw a NullReferenceException on a save with a corrupted enum type name; now a
+`SaveFormatException` (2506bf4). (2) The first veterancy ledger allocated a list per victim slot (alloc_Damage 0.2 →
+1.7 KB/tick, flagged by `perf.py`); now one pooled entry array (405772d).
+
+**Known issues / follow-ups.** FAF's separate auto-Overcharge priority list is not applied. A shell that misses
+by spread holds back the other flagged guns until it lands. `fuzz` mixed seed 11 fails at tick 150 on the invariant
+`overlap.ships` (two UEF frigates), the same on main before M5: E5's ships, open.
+
+**Handoff review.** Each note was accurate and enough; the scenario had never run when agent 3 took it (the autooc
+line lacked `sel=`, the bots were not nearer than the engineers): agent 3 fixed both.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
