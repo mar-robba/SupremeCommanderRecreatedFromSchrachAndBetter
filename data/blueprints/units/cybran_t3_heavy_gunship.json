@@ -5,6 +5,7 @@
   "Name": "Wailer",
   "Description": "T3 heavy gunship (Forged Alliance): hovers over ground targets with a pulse laser and rocket pods; light anti-air; hidden from radar.",
   "Tech": 3,
+  "Toggles": ["Stealth"],
   "Categories": ["Mobile", "Air", "Gunship", "DirectFire", "Tech3"],
   "MaxHealth": 5900,
   "Radius": 1.3,

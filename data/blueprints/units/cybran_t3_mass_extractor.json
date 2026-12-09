@@ -4,6 +4,7 @@
   "Name": "T3 Mass Extractor",
   "Description": "Extracts 18 mass/s from a mass deposit. Upgrade of the T2 extractor.",
   "Tech": 3,
+  "Toggles": ["Production"],
   "Categories": [
     "Structure",
     "Economy",

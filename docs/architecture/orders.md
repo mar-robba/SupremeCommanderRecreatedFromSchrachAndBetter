@@ -48,6 +48,40 @@ its layer cannot traverse, a structure footprint that is occupied or on terrain 
   button yet: track I). `SetAutoOverchargeCommand(Army, Units, On)` (in `OverchargeCommands.cs`): the ACU's
   auto-Overcharge ([combat.md](combat.md) "Overcharge"). Both are in the fuzz player and the scenario verbs `preset` /
   `autooc` ([scenario.md](scenario.md)).
+- (M6) `Rts.Sim/Orders/ToggleCommands.cs`: the enums `ToggleKind` (Shield, Intel, Jamming, Stealth, Cloak, Production;
+  append-only, the value is the bit of `ToggleMask`) and `ToggleMask` (+ the derived `Dormant` bit), and
+  `SetToggleCommand(Army, Units, Kind, On)`: one ability of the army's own units on / off beside Pause (FAF's
+  `General.ToggleCaps`; the blueprint field `Toggles` lists the kinds a unit has, default none = only Pause; a unit
+  without the kind is skipped). Run by `Toggles.Apply` ([economy.md](economy.md) "Toggles"); state
+  `UnitStore.ToggleOff` (saved, an old save loads every ability on), snapshot `UnitView.ToggleOff` (I2's on / off /
+  mixed button). No Weapon toggle: FAF uses it only for the Salem's land mode, ours is amphibious by its layer; holding
+  fire is the fire state. Scenario verb `toggle`.
+
+## Area commands and factory queue edits (`Rts.Sim/Orders/AreaCommands.cs`, `FactoryEditCommands.cs`)
+
+- `AreaOrderCommand(Army, Units, Type, Center, Radius, Queue, MassOnly)` (BAR / FAF area reclaim, repair, assist,
+  capture, attack; I6b's area drag): expanded ONCE when applied (`AreaOrders.Apply`, sequential in `CommandSystem`;
+  targets that appear later are not added) into ordinary orders. Radius clamped to `AreaOrders.MaxRadius` (128).
+  Reclaim = wrecks first, then trees / rocks (`MassOnly` = props holding mass); Repair = damaged allied units; Guard
+  (= assist) = allied unfinished structures, as Repair orders that finish them; Capture = visible enemy units the
+  builder may capture; Attack = visible enemy units the unit's weapons can hit. Targets sorted by (distance to the
+  centre, slot index); the units that can do the type (mobile builders for the first four, armed mobile units for
+  Attack; structures none) sorted by slot index; target k belongs to unit k % n, and each unit queues its own share
+  first, then the others' (it helps once its share is done; a finished target is skipped by the executing system).
+  Queue = false replaces the unit's orders only if it gets at least one. Validation: a defined `OrderType`, finite
+  centre and radius.
+- Engineer attack-move: a builder on an AttackMove order works like a patrolling one (`EngineerPatrol.ExecAttackMove`,
+  [economy.md](economy.md) "Engineer patrol") and the order ends at the destination as usual (`OrderSystem`).
+- `FactoryEditCommand(Army, Factories, Op, Index, ToIndex, BlueprintIndex, Count)`, `FactoryEdit` InsertFront / Move /
+  SetCount (append-only): I2's queue gestures on the flat per-unit queue (`FactoryState.Queue`): insert Count ×
+  blueprint at the front (after the unit being built), move one entry, set the length of the run of equal entries
+  holding Index (0 removes it; removing the unit being built cancels it with a refund like `FactoryDequeueCommand`).
+  Run by `FactorySystem.Edit`; a factory that cannot build the blueprint or whose queue lacks the index is skipped.
+- Factory assisting factory needs no command: a Guard order (`IssueOrderCommand`) given to a factory on another
+  factory of its army is kept in its own order list as the assist link ([economy.md](economy.md) "Factory assist").
+- All three commands are in the fuzz player and the scenario verbs `area`, `toggle`, `queue-edit`
+  ([scenario.md](scenario.md)); scenario `orders_automation`; tests `AreaOrderTests`, `EngineerAttackMoveTests`,
+  `FactoryAssistTests`, `ToggleTests`.
 
 ## Orders & selection UX (wave 7b: `Rts.Sim/Orders/QueueEditCommands.cs` + `PingCommands.cs`, `Rts.Client/Input`, `UI/Alert*`, `UI/PingMarkers.cs`)
 

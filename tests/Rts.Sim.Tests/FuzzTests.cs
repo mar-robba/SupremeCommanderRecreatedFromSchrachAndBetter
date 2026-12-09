@@ -48,6 +48,16 @@ public class FuzzTests
         Assert.True(f.InvalidCount > 0);
     }
 
+    // (M6) M5's two commands had names but no weight, so the fuzz player never sent them: every concrete command record
+    // of the sim is a kind (the weights are checked against the names in FuzzPlayer's static constructor).
+    [Fact]
+    public void FuzzPlayerKindsAreEveryCommandRecord()
+    {
+        var records = typeof(Command).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && typeof(Command).IsAssignableFrom(t)).Select(t => t.Name).Order().ToArray();
+        Assert.Equal(records, FuzzPlayer.KindNames.Order().ToArray());
+    }
+
     [Fact]
     public void CheckDoesNotChangeTheStateAndFindsBrokenUnits()
     {

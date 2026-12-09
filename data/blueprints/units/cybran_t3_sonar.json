@@ -4,6 +4,7 @@
   "Name": "Flood XR",
   "Description": "T3 sonar platform: 1.5x the range of the T2 sonar, hides itself and allied units within 40 from enemy radar and sonar. Upgrade of the T2 sonar.",
   "Tech": 3,
+  "Toggles": ["Intel"],
   "Categories": [
     "Structure",
     "Naval",

@@ -4,6 +4,7 @@
   "Name": "ED3",
   "Description": "Shield dome (radius 16, 6000 HP). Upgrade of the ED2; upgrades to ED4. Needs 200 energy/s.",
   "Tech": 2,
+  "Toggles": ["Shield"],
   "Categories": [
     "Structure",
     "Defense",

@@ -201,7 +201,8 @@ public static class ConstructionSystem
             e.ReclaimEnergy = 0;
             if (!complete || (u.Flags[i] & (UnitFlags.Paused | UnitFlags.Stunned)) != 0 || q.IsEmpty)
             {
-                if (!q.IsEmpty && q.Current.Type == OrderType.Patrol) EngineerPatrol.ClearJob(ref q.Current); // paused: just walk
+                if (!q.IsEmpty && (q.Current.Type == OrderType.Patrol || q.Current.Type == OrderType.AttackMove && EngineerPatrol.HasJob(q.Current)))
+                    EngineerPatrol.ClearJob(ref q.Current); // paused: just walk
                 Idle(w, i);
                 continue;
             }
@@ -215,6 +216,7 @@ public static class ConstructionSystem
                 case OrderType.Guard: ExecGuardAssist(w, i, bp, ref o); break;
                 case OrderType.Capture: ExecCapture(w, i, bp, q, ref o); break;
                 case OrderType.Patrol: EngineerPatrol.Exec(w, i, bp, ref o); break; // repair / assist / reclaim on the way
+                case OrderType.AttackMove: EngineerPatrol.ExecAttackMove(w, i, bp, ref o); break; // (M6) the same, ends at the destination
                 default: Idle(w, i); break;
             }
         }

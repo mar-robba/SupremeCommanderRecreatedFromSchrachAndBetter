@@ -4,6 +4,7 @@
   "Name": "Hive (T3)",
   "Description": "T3 engineering station: twice the T2 Hive's build power.",
   "Tech": 3,
+  "Toggles": ["Production"],
   "Categories": [
     "Structure",
     "Economy",

@@ -15,6 +15,7 @@ src/Rts.Sim/Economy/FactorySystem.cs: FactorySystem -- Factory build queues (SEQ
 src/Rts.Sim/Economy/PauseSystem.cs: PauseSystem -- SupCom pause toggle (SetPausedCommand):
 src/Rts.Sim/Economy/StationSystem.cs: StationState, StationSystem -- Per-world state of StationSystem:
 src/Rts.Sim/Economy/StationViews.cs: StationJobView, StationSnapshotWriter -- An engineering station at work, in the snapshot:
+src/Rts.Sim/Economy/Toggles.cs: Toggles -- (M6) Separate toggles (SupCom / FAF ToggleCaps):
 src/Rts.Sim/Economy/UnitTransfer.cs: UnitTransfer -- Changing a unit's army (capture, sandbox "give").
 src/Rts.Sim/Economy/UpgradeSystem.cs: UpgradeSystem -- SupCom-style in-place structure upgrades (T1→T2→T3 factories, mass extractors, radars), driven by the blueprint's UpgradesTo.
 src/Rts.Sim/Orders/UpgradeCommands.cs: UpgradeCommand, CancelUpgradeCommand -- Start the in-place upgrade (blueprint UpgradesTo) of the given own, complete structures.

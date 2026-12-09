@@ -56,7 +56,7 @@ public static class StealthSystem
         for (int k = 0; k < u.AliveCount; k++)
         {
             int i = u.AliveList[k];
-            byte bits = self[u.Bp[i]];
+            byte bits = Toggles.StealthBits(u, i, self[u.Bp[i]]); // (M6) stealth / cloak toggles
             if (bits == 0 || !IsPowered(w, i)) continue;
             if (mask[i] == 0) active++;
             mask[i] |= bits;

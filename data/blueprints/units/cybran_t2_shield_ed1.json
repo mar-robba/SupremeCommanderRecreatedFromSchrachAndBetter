@@ -4,6 +4,7 @@
   "Name": "ED1",
   "Description": "Shield dome (radius 10, 2500 HP). Built by engineers; upgrades to ED2. Needs 100 energy/s.",
   "Tech": 2,
+  "Toggles": ["Shield"],
   "Categories": [
     "Structure",
     "Defense",

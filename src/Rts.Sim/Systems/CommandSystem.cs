@@ -31,6 +31,7 @@ public static class CommandSystem
                     break;
                 case FactoryEnqueueCommand fe: FactorySystem.Enqueue(w, fe); break;
                 case FactoryDequeueCommand fd: FactorySystem.Dequeue(w, fd); break;
+                case FactoryEditCommand fe2: FactorySystem.Edit(w, fe2); break; // (M6) queue edits
                 case FactoryRepeatCommand fr:
                     foreach (var h in fr.Factories)
                         if (Owns(w, c.Army, h)) w.Units.Factory[h.Index].Repeat = fr.Repeat;
@@ -38,6 +39,7 @@ public static class CommandSystem
                 case UpgradeCommand uc: UpgradeSystem.Apply(w, uc); break;
                 case CancelUpgradeCommand cu: UpgradeSystem.Apply(w, cu); break;
                 case SetPausedCommand sp: PauseSystem.Apply(w, sp); break;
+                case SetToggleCommand st: Toggles.Apply(w, st); break; // (M6) separate toggles
                 case SetSiloAutoCommand sa: Strategic.SiloSystem.SetAuto(w, sa); break;
                 case SetSubmergedCommand ss: Naval.Submarines.Apply(w, ss); break;
                 case SetEcoPriorityCommand ep: EcoPriorities.Apply(w, ep); break; // (M2)
@@ -57,6 +59,7 @@ public static class CommandSystem
                 case DeleteWaypointCommand dw: QueueEditSystem.Apply(w, dw); break;
                 case FormationMoveCommand fm: QueueEditSystem.Apply(w, fm); break;
                 case MapPingCommand mp: PingSystem.Apply(w, mp); break;
+                case AreaOrderCommand ao: AreaOrders.Apply(w, ao); break; // (M6) area reclaim / repair / assist / capture / attack
                 case SelfDestructCommand sd:
                     foreach (var h in sd.Units)
                         if (Owns(w, c.Army, h)) w.KillUnit(h.Index, UnitHandle.None);

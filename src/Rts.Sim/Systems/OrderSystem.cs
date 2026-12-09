@@ -57,6 +57,7 @@ public static class OrderSystem
             case OrderType.Move:
             case OrderType.AttackMove:
             {
+                if (o.Type == OrderType.AttackMove && EngineerPatrol.HasJob(o)) return; // (M6) builder busy with a job on the way: it steers
                 var dest = w.Terrain.Clamp(o.Destination);
                 // ArrivedAt: also true at the nearest reachable point of an unreachable destination (and for air units).
                 if (o.Aux != Vector2.Zero && o.State > 0 // (7b) FormationMove: arrived, turning to face Aux
