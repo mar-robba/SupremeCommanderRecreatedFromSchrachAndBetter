@@ -132,7 +132,7 @@ public sealed partial class EffectsRenderer : IDisposable
         Lights.Update(dt); // (V7) timed lights fade in game time
         FrameProfiler.Sub("fx:update");
         _proj.Begin();
-        BeginNaval(dt);
+        BeginNaval(dt, cur.Tick, prev != null ? alpha : 1f);
         ProjectileCount = 0;
 
         // Real projectiles from the snapshot.

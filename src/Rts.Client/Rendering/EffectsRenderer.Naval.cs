@@ -42,14 +42,15 @@ public sealed partial class EffectsRenderer
     // ------------------------------------------------------------------ frame hooks (called from Draw)
 
     /// <summary>Begins the underwater batches (torpedo bodies are added while projectiles are drawn) and advances
-    /// the underwater particles.</summary>
-    private void BeginNaval(float dt)
+    /// the underwater particles; (V9) sets the water / cloud clock from the drawn snapshot's tick.</summary>
+    private void BeginNaval(float dt, int tick, float alpha)
     {
         _uwAlpha ??= new QuadBatch(Shaders.Particle.Shader);
         _uwAdd ??= new QuadBatch(Shaders.Particle.Shader);
         _uwAlpha.Begin();
         _uwAdd.Begin();
         _uwCam = FrameView.Current.CamPos;
+        WaterSky.SyncClock(tick, alpha); // (V9) the water / cloud clock runs on the tick (frozen while paused)
         if (dt <= 0) return;
         float water = Water;
         for (int i = 0; i < _uwCount;)
@@ -186,6 +187,7 @@ public sealed partial class EffectsRenderer
             p.Shape = PShape.Smoke; p.Blend = PBlend.Alpha; p.Collide = true;
         }
         FoamFleck(pos, size * 1.2f, 0.55f, 3.5f, default, 2.6f);
+        WaterSky.Stamp(pos, size * 1.6f, 0.9f); // (V9) a foam patch on the water's wake texture
     }
 
     // ------------------------------------------------------------------ torpedoes
@@ -311,7 +313,9 @@ public sealed partial class EffectsRenderer
 
     // ------------------------------------------------------------------ wakes
 
-    /// <summary>Foam wakes behind moving surface ships (game time, ~12 emissions per second, pooled particles).</summary>
+    /// <summary>Foam wakes behind moving surface ships (game time, ~12 emissions per second, pooled particles within
+    /// 300 u of the camera); (V9) ships and hover units over water also stamp the water's wake texture at any zoom
+    /// (<see cref="WaterSky.Stamp"/>: bow, hull and stern discs that fade over ~20 s).</summary>
     private void EmitWakes(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
     {
         if (prev == null || dt <= 0) return;
@@ -319,7 +323,8 @@ public sealed partial class EffectsRenderer
         if (_wakeAcc < 0.08f) return;
         float step = MathF.Min(_wakeAcc, 0.3f);
         _wakeAcc = 0;
-        if (Atmosphere.CameraDistance > 300f) return;
+        bool particles = Atmosphere.CameraDistance <= 300f, stamps = WaterSky.On;
+        if (!particles && !stamps) return;
         float tickDt = TickSeconds * Math.Max(1, cur.Tick - prev.Tick);
         float water = Water;
         float k = step / 0.08f * _ps.Lod;
@@ -328,20 +333,28 @@ public sealed partial class EffectsRenderer
             ref var v = ref cur.Units[i];
             if ((uint)v.Bp >= (uint)_ctx.Db.All.Count) continue;
             var bp = _ctx.Db[v.Bp];
-            if (bp.Movement.Layer != MotionLayer.Water || (v.Flags & UnitFlags.UnderConstruction) != 0) continue;
+            var layer = bp.Movement.Layer;
+            if (layer is not (MotionLayer.Water or MotionLayer.Hover) || (v.Flags & UnitFlags.UnderConstruction) != 0) continue;
+            if (layer == MotionLayer.Hover && (!stamps || _ctx.Terrain.GetHeight(v.Pos.X, v.Pos.Z) > water - 0.05f)) continue;
             if (!prev.TryGetUnit(v.Index, v.Gen, out var pv)) continue;
             var vel = new Vector2(v.Pos.X - pv.Pos.X, v.Pos.Z - pv.Pos.Z) / tickDt;
             float speed = vel.Length();
             if (speed < 0.25f) continue;
             var pos = Vector3.Lerp(pv.Pos, v.Pos, alpha);
             float len = MathF.Max(1.5f, bp.Visual.Size.Z), wid = MathF.Max(0.8f, bp.Visual.Size.X);
-            if (!fv.SphereVisible(pos, len * 2f + 6f)) continue;
             float h = pv.Heading + Rts.Sim.Core.DMath.AngleDiff(pv.Heading, v.Heading) * alpha;
             var fwd = new Vector3(MathF.Cos(h), 0, MathF.Sin(h));
             var right = new Vector3(-fwd.Z, 0, fwd.X);
             float sf = Math.Clamp(speed / MathF.Max(1f, bp.Movement.MaxSpeed), 0.25f, 1f);
             float big = MathF.Sqrt(len / 6f);
             pos.Y = water;
+            if (stamps)
+            {
+                WaterSky.Stamp(pos - fwd * (len * 0.42f), wid * 0.75f, 0.75f * sf);  // stern: churned water
+                WaterSky.Stamp(pos, wid * 0.62f, 0.4f * sf);                        // along the hull
+                WaterSky.Stamp(pos + fwd * (len * 0.4f), wid * 0.5f, 0.45f * sf);   // bow wave
+            }
+            if (!particles || layer != MotionLayer.Water || !fv.SphereVisible(pos, len * 2f + 6f)) continue;
 
             // Bow wave: foam leaves both sides of the bow and drifts outwards → a V spreading behind the ship.
             var bow = pos + fwd * (len * 0.42f);

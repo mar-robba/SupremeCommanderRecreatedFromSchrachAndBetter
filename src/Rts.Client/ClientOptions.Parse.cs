@@ -30,7 +30,7 @@ public sealed partial class ClientOptions
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
-                or "--materials" or "--anim" or "--icons" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx"
+                or "--materials" or "--anim" or "--icons" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
                 or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent")) gameArg = true;
             switch (a)
             {
@@ -80,6 +80,7 @@ public sealed partial class ClientOptions
                 case "--camera":
                     var c = Next().Split(',').Select(float.Parse).ToArray();
                     o.CameraXZD = new Vector3(c[0], c[1], c[2]);
+                    if (c.Length > 3) RtsCamera.StartTilt = Math.Clamp(c[3], 5f, 89f) * MathF.PI / 180f; // (V9) tilt, degrees
                     break;
                 case "--select": o.Select = Next().ToLowerInvariant(); break;
                 case "--ui-demo": o.UiDemo = true; break;
@@ -116,6 +117,7 @@ public sealed partial class ClientOptions
                 case "--damage": Rendering.DamageFx.Cli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V7) damage smoke / fire / char on|off
                 case "--soft": Rendering.Lights.SoftCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V7) soft particles on|off
                 case "--trails": Rendering.Ribbons.Cli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V7) ribbon trails, contrails on|off
+                case "--watersky": Rendering.WaterSky.Cli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V9) water depth / refraction / reflection / foam, sky dome, clouds on|off
                 case "--buildfx": Rendering.BuildFx.Cli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (V6) build / reclaim / capture / weapon beam effects on|off
                 case "--light-stress": Rendering.Lights.Stress = int.Parse(Next()); break; // (V7) N extra lights over the view (perf)
                 case "--unit-lod": Rendering.UnitRenderer.LodCli = Rendering.UnitLod.ParseCli(Next()); break; // on|off|PIXELS

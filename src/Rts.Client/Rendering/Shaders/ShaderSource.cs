@@ -22,6 +22,7 @@ public static class ShaderSource
         ["terrainshadow"] = TerrainRenderer.SelfShadowFs,
         ["skylight"] = Shaders.SkyLightFs, // (V3) Shaders.Lit.cs
         ["lights"] = Shaders.LightsFs, // (V7) Shaders.Lights.cs
+        ["watersky"] = Shaders.WaterSkyFs, // (V9) Shaders.Water.cs
     };
 
     public static IEnumerable<string> ChunkNames => Chunks.Keys.Order(StringComparer.Ordinal);

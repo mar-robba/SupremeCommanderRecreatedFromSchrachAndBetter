@@ -32,6 +32,7 @@ public static unsafe partial class Shaders
         #include fogofwar
         #include terrainshadow
         #include lights
+        #include watersky
         in vec3 vWorld;
         in vec3 vNormal;
         in vec4 vColor;
@@ -72,9 +73,11 @@ public static unsafe partial class Shaders
             c *= vColor.r;
             float ndl = max(dot(n, sunDir), 0.0);
             float sh = min(shadowFactor(vWorld, n), terrainShadowGround(vColor.g)); // (9b-2) terrain self-shadows
+            sh *= cloudShadow(vWorld); // (V9) cloud shadows (1 with the switch off)
             vec3 amb = mix(groundAmb, skyAmb, n.y * 0.5 + 0.5);
             vec3 col = c * (amb * 1.05 + sunColor * ndl * mix(0.45, 1.0, sh));
             col += c * dynLights(vWorld, n); // (V7) dynamic lights
+            col += c * sunColor * (caustics(vWorld, -h) * 0.6 * sh); // (V9) caustics on the sea bed, depth-faded
             col += bShoreGlow * (1.0 - smoothstep(-0.3, 1.0, h + (n2 - 0.5) * 0.8)) * (0.8 + 0.2 * sin(time * 0.9 + n1 * 9.0)); // (8b-3) lava shores
             // Outside the playable area: darken.
             vec2 o = max(vec2(0.0), max(-p, p - mapSize));

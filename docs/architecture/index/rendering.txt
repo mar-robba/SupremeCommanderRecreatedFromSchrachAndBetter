@@ -68,9 +68,11 @@ src/Rts.Client/Rendering/Shaders/Shaders.Lights.cs: Shaders -- (V7) The dynamic 
 src/Rts.Client/Rendering/Shaders/Shaders.Lit.cs: Shaders -- (V3) The shared lighting chunk of the lit unit, wreck, status and submerged shaders (include skylight, after common):
 src/Rts.Client/Rendering/Shaders/Shaders.Particles.cs: Shaders -- Particle (quad batch and instanced) and strategic icon shaders.
 src/Rts.Client/Rendering/Shaders/Shaders.PostFx.cs: Shaders -- (V1) Frame pipeline passes of PostFx:
+src/Rts.Client/Rendering/Shaders/Shaders.Sky.cs: Shaders -- (V9) Sky dome shader (TerrainRenderer.Sky.cs, rendering.md "Water and sky"):
 src/Rts.Client/Rendering/Shaders/Shaders.Strata.cs: Shaders -- (V2) The terrain strata shader (Medium / High / Ultra;
 src/Rts.Client/Rendering/Shaders/Shaders.Ui.cs: Shaders -- (I5) Interface text:
 src/Rts.Client/Rendering/Shaders/Shaders.Units.cs: Shaders -- Unit shaders (instanced lit, construction hologram, shadow depth).
+src/Rts.Client/Rendering/Shaders/Shaders.Water.cs: Shaders -- (V9) Water shaders (TerrainRenderer.Water.cs, rendering.md "Water and sky"):
 src/Rts.Client/Rendering/Shaders/Shaders.World.cs: Shaders -- Terrain, water and sky shaders.
 src/Rts.Client/Rendering/ShadowMap.cs: ShadowMap -- Directional sun shadow map (depth-only FBO) fitted to the ground area visible by the camera.
 src/Rts.Client/Rendering/ShieldRenderer.cs: ShieldRenderer -- Shield domes from SimSnapshot.Shields:
@@ -80,7 +82,9 @@ src/Rts.Client/Rendering/StlMesh.cs: StlMesh -- (Owner session 2026-12-01) Reads
 src/Rts.Client/Rendering/TerrainRenderer.Biome.cs: BiomePalette, BiomePalettes, MinimapPalette, TerrainRenderer -- (8b-3) Look of one Biome (client only):
 src/Rts.Client/Rendering/TerrainRenderer.Lod.cs: TerrainRenderer -- Terrain chunk LOD (wave 5m):
 src/Rts.Client/Rendering/TerrainRenderer.Shadow.cs: TerrainRenderer -- (9b-2) Terrain self-shadows:
+src/Rts.Client/Rendering/TerrainRenderer.Sky.cs: TerrainRenderer -- (V9) The sky (rendering.md "Water and sky").
 src/Rts.Client/Rendering/TerrainRenderer.Strata.cs: TerrainRenderer -- (V2) Terrain strata:
+src/Rts.Client/Rendering/TerrainRenderer.Water.cs: TerrainRenderer -- (V9) The water surface (rendering.md "Water and sky").
 src/Rts.Client/Rendering/TerrainRenderer.cs: TerrainRenderer -- Terrain as 64x64-cell chunk meshes (16-bit indices) shaded per pixel (height/slope/noise material blend, baked cavity AO in vertex colors, sun + sky lighting, unit sha...
 src/Rts.Client/Rendering/TerrainShadowBake.cs: TerrainShadowBake -- (9b-2) Terrain self-shadows baked from the heightmap (pure, no GL;
 src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside BeginMode3D):
@@ -117,4 +121,6 @@ src/Rts.Client/Rendering/UnitRenderer.WalkingShip.cs: UnitRenderer -- Ships that
 src/Rts.Client/Rendering/UnitRenderer.cs: UnitRenderer -- Draws units from interpolated snapshots with GPU instancing:
 src/Rts.Client/Rendering/UnitRig.cs: RigChannel{Yaw Pitch Recoil Spin Leg Tread Work Blink Pump}, UnitRig -- (V5) What drives a part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UpgradeOverlay.cs: UpgradeOverlay -- Screen-space cue for structures upgrading in place (UnitView.UpgradeBp >= 0):
+src/Rts.Client/Rendering/WaterSky.cs: WaterSky -- (V9) Switch, clock and wake queue of the water and the sky (client only).
+src/Rts.Client/Rendering/WaterSkyMath.cs: WaterSkyMath, SkyLook -- (V9) The pure maths of the water and the sky (no raylib;
 src/Rts.Client/Rendering/WreckFogMemory.cs: WreckFogMemory -- (10b-2, G11;

@@ -38,6 +38,8 @@ public sealed class RtsCamera
     private Vector2? _recentre;
     /// <summary>(V11, Bar mode) Free tilt in radians (eased towards its target), used as <see cref="Pitch"/>.</summary>
     public float Tilt = CameraZoomMath.DefaultTilt;
+    /// <summary>(V9) Fixed pitch from <c>--camera x,z,dist,tiltDeg</c> (screenshots of the sky at a low tilt).</summary>
+    public static float? StartTilt;
     private float _targetTilt = CameraZoomMath.DefaultTilt;
     /// <summary>(Bar mode) A zoom step is easing: the focus moves on the homothety about <see cref="_barAnchor"/>.</summary>
     private bool _barActive;
@@ -74,7 +76,7 @@ public sealed class RtsCamera
     {
         get
         {
-            if (PitchOverride is float po) return po;
+            if ((PitchOverride ?? StartTilt) is float po) return po;
             // Automated screenshot runs (input off) keep the zoom-based pitch, so --camera views and the shot list
             // look as before whatever the wheel mode.
             if (CameraSettings.ZoomToCursor == ZoomToCursorMode.Bar && InputEnabled) return Tilt;

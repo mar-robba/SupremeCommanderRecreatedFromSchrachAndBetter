@@ -60,6 +60,8 @@ public sealed unsafe class PostFx
     private uint _msFbo, _msColor, _msDepth, _fbo, _color, _depth, _lut, _vao;
     private uint _depthCopyFbo, _depthCopyTex; // (V7) soft particles: a depth copy shaders can read
     private bool _depthCopyFailed;
+    private uint _waterFbo, _waterColor; // (V9) water: a colour copy (+ the depth copy) for refraction / reflection
+    private bool _waterCopyFailed;
     private bool _fp16;
     private readonly uint[] _mipFbo = new uint[PostFxMath.BloomMips], _mipTex = new uint[PostFxMath.BloomMips];
     private readonly (int W, int H)[] _mips = new (int, int)[PostFxMath.BloomMips];
@@ -179,6 +181,47 @@ public sealed unsafe class PostFx
         return _depthCopyTex;
     }
 
+    /// <summary>(V9) Water: copies the scene drawn so far, colour (resolved, scene format, bilinear) and depth (the
+    /// same depth texture as <see cref="CopyDepth"/>), in one blit, and binds the scene target again. Returns the two
+    /// textures, (0, 0) when the pipeline is off or the copy is unavailable (the water then draws its old way).</summary>
+    public static (uint Color, uint Depth) CopyColorDepth()
+    {
+        if (!Active || _inst == null || _inst._waterCopyFailed || _inst._depthCopyFailed) return (0, 0);
+        return _inst.CopyColorDepthNow();
+    }
+
+    private (uint, uint) CopyColorDepthNow()
+    {
+        if (_waterFbo == 0)
+        {
+            if (CopyDepthNow() == 0) return (0, 0); // makes the depth texture
+            uint id;
+            _waterColor = NewTex(_w, _h, _fp16 ? Rgba16F : R11G11B10F, Rgba, FloatT, Linear);
+            _genFb(1, &id); _waterFbo = id;
+            _bindFb(Fb, id);
+            _fbTex(Fb, Color0, Tex2D, _waterColor, 0);
+            _fbTex(Fb, DepthAtt, Tex2D, _depthCopyTex, 0);
+            bool ok = _checkFb(Fb) == 0x8CD5;
+            _bindTex(Tex2D, 0);
+            if (!ok)
+            {
+                uint f = _waterFbo, t = _waterColor;
+                _delFb(1, &f); _delTex(1, &t);
+                _waterFbo = _waterColor = 0;
+                _waterCopyFailed = true;
+                Console.Error.WriteLine("WARNING: scene colour copy unavailable, water draws without refraction");
+                RebindAfterOffscreen();
+                return (0, 0);
+            }
+        }
+        Rlgl.DrawRenderBatchActive();
+        _bindFb(ReadFb, _samples > 0 ? _msFbo : _fbo);
+        _bindFb(DrawFb, _waterFbo);
+        _blit(0, 0, _w, _h, 0, 0, _w, _h, 0x4100, (uint)Nearest); // colour (resolved) + depth
+        RebindAfterOffscreen();
+        return (_waterColor, _depthCopyTex);
+    }
+
     /// <summary>Resolves, blooms and composites the scene into the window (call right after EndMode3D).</summary>
     public static void EndScene()
     {
@@ -284,6 +327,7 @@ public sealed unsafe class PostFx
         void Rbo(ref uint v) { if (v != 0) { uint x = v; _delRb(1, &x); v = 0; } }
         Fbo(ref _msFbo); Fbo(ref _fbo); Rbo(ref _msColor); Rbo(ref _msDepth); Rbo(ref _depth); Tex(ref _color);
         Fbo(ref _depthCopyFbo); Tex(ref _depthCopyTex);
+        Fbo(ref _waterFbo); Tex(ref _waterColor); // (V9)
         for (int i = 0; i < _mipFbo.Length; i++) { Fbo(ref _mipFbo[i]); Tex(ref _mipTex[i]); }
         _ = z;
     }
