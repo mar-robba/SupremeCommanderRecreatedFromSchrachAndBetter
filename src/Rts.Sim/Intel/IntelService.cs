@@ -214,6 +214,10 @@ internal sealed class TeamIntel
     /// <summary>(M7) Prop id -> index in <see cref="PropMemos"/> (rebuilt lazily).</summary>
     [Persistence.NoSave] public Dictionary<int, int>? MemoIndex;
     [Persistence.NoSave] public bool MemoIndexValid;
+    /// <summary>(E4) (slot, id) of every memo <c>PropFog.DropSeen</c> forgot, in order, for the snapshot streams (each keeps
+    /// a cursor; capped, <see cref="MemoDropStart"/> = position of entry 0). Written by this team's DropSeen only.</summary>
+    [Persistence.NoSave] public List<(int Slot, int Id)>? MemoDrops;
+    [Persistence.NoSave] public long MemoDropStart;
 
     public TeamIntel(int cells, int words, int unitCapacity)
     {

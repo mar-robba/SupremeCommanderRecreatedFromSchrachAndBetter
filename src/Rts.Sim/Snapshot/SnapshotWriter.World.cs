@@ -31,7 +31,7 @@ public static partial class SnapshotWriter
         s.PropsFull = true;
         s.PropRemovedCount = 0;
         WriteAllProps(w, s, view, viewArmy);
-        stream?.AfterFullProps(w, s, viewArmy, view != null);
+        stream?.AfterFullProps(s);
     }
 
     private static void WriteAllProps(SimWorld w, SimSnapshot s, byte[]? view, int viewArmy)

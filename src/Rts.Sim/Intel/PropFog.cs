@@ -35,7 +35,8 @@ public struct PropChange
 /// entry, for every team whose vision does not cover the prop but whose fog has explored its cell, into a
 /// <see cref="PropMemo"/> unless one exists: a spawn = Hidden, a change or a free = the state before.</item>
 /// <item><see cref="DropSeen"/> (per team, parallel over teams, right after the vision grids) forgets the memos of cells
-/// in vision: the team sees the live state again.</item>
+/// in vision: the team sees the live state again. (E4) Each forgotten memo goes to the team's
+/// <see cref="TeamIntel.MemoDrops"/> feed, which the snapshot streams read.</item>
 /// <item>The snapshot writer (<see cref="WriteProps"/>): cell in vision = live; never explored = absent; explored =
 /// the memo if any (Hidden = absent), else live (unchanged since seen); plus the memos of props freed since.</item>
 /// </list>
@@ -89,13 +90,30 @@ public static class PropFog
         for (int k = 0; k < memos.Count; k++)
         {
             var m = memos[k];
-            if (IntelService.Test(ti.Vision, intel.BitIndex(new Vector2(m.Last.Pos.X, m.Last.Pos.Z)))) continue;
+            if (IntelService.Test(ti.Vision, intel.BitIndex(new Vector2(m.Last.Pos.X, m.Last.Pos.Z)))) { LogDrop(ti, m.Slot, m.Id); continue; }
             memos[n++] = m;
         }
         if (n == memos.Count) return;
         memos.RemoveRange(n, memos.Count - n);
         ti.MemoIndexValid = false;
     }
+
+    /// <summary>(E4) Appends a forgotten memo to the team's feed (capped: the oldest half is dropped, a stream behind it
+    /// sends everything).</summary>
+    private static void LogDrop(TeamIntel ti, int slot, int id)
+    {
+        var log = ti.MemoDrops ??= new List<(int, int)>();
+        if (log.Count >= 4096)
+        {
+            int drop = log.Count / 2;
+            log.RemoveRange(0, drop);
+            ti.MemoDropStart += drop;
+        }
+        log.Add((slot, id));
+    }
+
+    /// <summary>(E4) Position after the last entry of <see cref="TeamIntel.MemoDrops"/>.</summary>
+    internal static long DropEnd(TeamIntel? ti) => ti == null ? 0 : ti.MemoDropStart + (ti.MemoDrops?.Count ?? 0);
 
     /// <summary>Fog-filtered props of the view army's team (see the class summary). <paramref name="mark"/>: per prop
     /// slot scratch, all -1 (left all -1).</summary>
@@ -153,19 +171,6 @@ public static class PropFog
         v = m.Last;
         return true;
     }
-
-    /// <summary>(E4) Ids of the memos of freed props the team still sees (shown from memory), in memo order.</summary>
-    internal static void FreedShown(SimWorld w, TeamIntel ti, List<int> ids)
-    {
-        var memos = ti.PropMemos;
-        if (memos == null) return;
-        var props = w.Props;
-        foreach (var m in memos)
-            if (!m.Hidden && !(props.Alive[m.Slot] && props.Id[m.Slot] == m.Id)) ids.Add(m.Id);
-    }
-
-    /// <summary>(E4) The team still remembers prop <paramref name="id"/>.</summary>
-    internal static bool HasMemo(TeamIntel ti, int id) => ti.PropMemos is { Count: > 0 } && IndexOf(ti).ContainsKey(id);
 
     /// <summary>The live view of prop i.</summary>
     internal static PropView Live(SimWorld w, int i)

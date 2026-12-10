@@ -20,8 +20,9 @@ namespace Rts.Sim.Snapshot;
 /// then until the client takes one of those full snapshots.</item>
 /// <item>Prop changes come from <see cref="PropStore.StreamLog"/> (every Spawn / Free / Touch / SetFlags). Under fog the
 /// stream sends what <see cref="PropFog"/> shows the view team (M7: no leak of props it has not seen): besides logged
-/// props, the props of fog cells that became explored or came into vision (memo dropped: the live state shows), and
-/// a removal for every memo of a freed prop the team forgot.</item>
+/// props, the props of fog cells that became explored (found by the fog compare: a cell never goes back to unexplored)
+/// and every memo the team forgot (<see cref="TeamIntel.MemoDrops"/>: the live state shows, or nothing for a freed
+/// prop). Both are read from feeds with a cursor, so the result does not depend on how often the stream writes.</item>
 /// <item>Fog: the team grid is compared with the copy of the last write; changed cells mark 16×16 tiles, a delta
 /// carries the tiles changed since the base as row runs (<see cref="FogRect"/>).</item>
 /// </list>
@@ -33,12 +34,13 @@ public sealed class SnapshotStream
     private long _seq, _taken, _fullSeq, _base;
     private volatile bool _resetAsked = true;
     private SimWorld? _world;
+    private TeamIntel? _team;
     private int _view = int.MinValue;
-    private long _cursor;
+    private long _cursor, _dropCursor;
     private readonly List<(long Seq, int Slot, int Id)> _pending = new();
     private readonly List<(long Seq, int Tile)> _tiles = new();
-    private readonly List<int> _ghosts = new(), _query = new();
-    private readonly HashSet<int> _ghostSet = new(), _emitted = new();
+    private readonly List<int> _query = new();
+    private readonly HashSet<int> _emitted = new();
     private long[] _slotStamp = [];
     private int[] _slotStampId = [];
     private long[] _tileStamp = [];
@@ -76,14 +78,15 @@ public sealed class SnapshotStream
         s.StreamSeq = n;
         _base = TakenSeq;
         int eff = w.Intel.Enabled && (uint)viewArmy < (uint)w.Armies.Length ? viewArmy : -1;
-        if (_resetAsked || !ReferenceEquals(w, _world) || eff != _view || _cursor < w.Props.StreamLogStart)
+        var team = eff >= 0 ? w.Intel.Teams[w.Intel.TeamOf(eff)] : null;
+        if (_resetAsked || !ReferenceEquals(w, _world) || eff != _view || !ReferenceEquals(team, _team)
+            || _cursor < w.Props.StreamLogStart || (team != null && _dropCursor < team.MemoDropStart))
         {
             _resetAsked = false;
             _world = w;
             _view = eff;
+            _team = team;
             _sentFogValid = false;
-            _ghosts.Clear();
-            _ghostSet.Clear();
             ForceFull(w, n);
         }
         int k = 0;
@@ -104,6 +107,17 @@ public sealed class SnapshotStream
             Queue(n, slot, id);
         }
         _cursor = end;
+        // Memos the view team forgot since the last write (fog: their props show live again, or go).
+        if (team?.MemoDrops is { } drops)
+        {
+            long dend = PropFog.DropEnd(team);
+            for (long c = _dropCursor; c < dend; c++)
+            {
+                var (slot, id) = drops[(int)(c - team.MemoDropStart)];
+                Queue(n, slot, id);
+            }
+            _dropCursor = dend;
+        }
         CheckOverflow(w, n);
     }
 
@@ -119,6 +133,7 @@ public sealed class SnapshotStream
         _pending.Clear();
         _tiles.Clear();
         _cursor = w.Props.StreamLogEnd;
+        _dropCursor = PropFog.DropEnd(_team);
     }
 
     private void Queue(long n, int slot, int id)
@@ -135,7 +150,7 @@ public sealed class SnapshotStream
     // ------------------------------------------------------------------ fog
 
     /// <summary>Fog of a filtered write (IntelSnapshotWriter.Begin): finds the changed cells, queues the props of cells
-    /// that became explored or visible, writes the whole grid (full) or the changed tiles since the base.</summary>
+    /// that became explored, writes the whole grid (full) or the changed tiles since the base.</summary>
     internal void WriteFog(SimWorld w, SimSnapshot s, ReadOnlySpan<byte> fog, int cols, int rows)
     {
         long n = _seq;
@@ -200,9 +215,9 @@ public sealed class SnapshotStream
                 old[x] = v;
                 int t = (z / FogTile) * tw + x / FogTile;
                 if (_tileStamp[t] != n) { _tileStamp[t] = n; _tiles.Add((n, t)); }
-                if ((o == IntelService.FogUnexplored || v == IntelService.FogVisible) && props.Count > 0)
+                if (o == IntelService.FogUnexplored && props.Count > 0)
                 {
-                    // Explored or in vision now: these props show (or show live after a memo).
+                    // Explored now: these props show (their memos come through the drop feed).
                     int cell = z * cols + x;
                     _query.Clear();
                     props.QueryCells(new Vector2((x + 0.5f) * cs, (z + 0.5f) * cs), cs * 0.5f, _query);
@@ -225,18 +240,6 @@ public sealed class SnapshotStream
         s.PropRemovedCount = 0;
         var props = w.Props;
         TeamIntel? ti = fogged ? w.Intel.Teams[w.Intel.TeamOf(viewArmy)] : null;
-        if (ti != null && _ghosts.Count > 0)
-        {
-            int keep = 0;
-            for (int g = 0; g < _ghosts.Count; g++)
-            {
-                int id = _ghosts[g];
-                if (PropFog.HasMemo(ti, id)) { _ghosts[keep++] = id; continue; }
-                _ghostSet.Remove(id);
-                Queue(_seq, -1, id); // forgotten (its cell came into vision): remove it
-            }
-            _ghosts.RemoveRange(keep, _ghosts.Count - keep);
-        }
         _emitted.Clear();
         foreach (var (_, slot, id) in _pending)
         {
@@ -253,7 +256,6 @@ public sealed class SnapshotStream
             {
                 if (s.PropCount == s.Props.Length) Array.Resize(ref s.Props, s.Props.Length * 2);
                 s.Props[s.PropCount++] = v;
-                if (ti != null && !(slot >= 0 && props.Alive[slot] && props.Id[slot] == id) && _ghostSet.Add(id)) _ghosts.Add(id);
             }
             else
             {
@@ -263,14 +265,6 @@ public sealed class SnapshotStream
         }
     }
 
-    /// <summary>After a full prop write: the base it answers, and (fog) the memos of freed props it showed.</summary>
-    internal void AfterFullProps(SimWorld w, SimSnapshot s, int viewArmy, bool fogged)
-    {
-        s.PropBaseSeq = _base;
-        _ghosts.Clear();
-        _ghostSet.Clear();
-        if (!fogged) return;
-        PropFog.FreedShown(w, w.Intel.Teams[w.Intel.TeamOf(viewArmy)], _ghosts);
-        foreach (int id in _ghosts) _ghostSet.Add(id);
-    }
+    /// <summary>After a full prop write: the base it answers.</summary>
+    internal void AfterFullProps(SimSnapshot s) => s.PropBaseSeq = _base;
 }

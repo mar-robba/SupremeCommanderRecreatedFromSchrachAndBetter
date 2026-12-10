@@ -114,12 +114,16 @@ public class SnapshotStreamTests
         }
     }
 
+    /// <summary><paramref name="writeEvery"/> &gt; 1 = a consumer that writes only every few ticks (the fog invariant writes
+    /// every 50): fog cells that go in and out of vision between two writes must not lose a forgotten memo.</summary>
     [Theory]
-    [InlineData(-1, 1.0)]
-    [InlineData(-1, 0.3)]
-    [InlineData(0, 1.0)]
-    [InlineData(0, 0.25)]
-    public void MirrorOfTheDeltasEqualsTheFullWrite(int view, double takeShare)
+    [InlineData(-1, 1.0, 1)]
+    [InlineData(-1, 0.3, 1)]
+    [InlineData(0, 1.0, 1)]
+    [InlineData(0, 0.25, 1)]
+    [InlineData(0, 1.0, 50)]
+    [InlineData(1, 0.5, 7)]
+    public void MirrorOfTheDeltasEqualsTheFullWrite(int view, double takeShare, int writeEvery)
     {
         var sim = TestUtil.NewSkirmish(seed: 11);
         var drv = new Driver(sim, 5);
@@ -130,6 +134,7 @@ public class SnapshotStreamTests
         {
             drv.Step();
             bool check = t % 100 == 99;
+            if (!check && t % writeEvery != 0) continue;
             c.Write(sim, view, check || rng.NextDouble() < takeShare);
             if (check) c.AssertMatches(sim, view, $"tick {sim.World.Tick}");
         }
