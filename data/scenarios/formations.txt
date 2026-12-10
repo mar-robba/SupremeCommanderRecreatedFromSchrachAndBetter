@@ -3,7 +3,7 @@
 # 1. A box with mixed roles (tanks in front, mobile AA and engineers inside, artillery behind) crosses open ground
 #    in the north (z = 50) and arrives together.
 # 2. 30 tanks cross a wall line at x = 130 (z 100..156) through its 6-cell gap (z 125..130): the box folds into a
-#    column at the gap and unfolds after it. Screenshots of the gap: --at 150 (folding), 260 (in the gap), 420 (re-formed).
+#    column at the gap and unfolds after it. Screenshots of the gap: --at 95 (box coming), 122 (narrowed in the gap), 150 (unfolding), 260 (box again).
 # 3. 12 tanks attack-move in the south (z = 206) through 3 army2 scouts: the box stops and fights, then re-forms.
 name: formations
 description: E6 formations: a mixed box, a column through a 6-cell gap, an attack-move that re-forms
