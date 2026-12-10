@@ -32,6 +32,14 @@ public static class MoveBenchCmd
         ["twogap_200"] = (0.80f, 3528.6f, 10, 14),
     };
 
+    /// <summary>(E6) Formation targets (pathing.md "Formations"): max mean slot error (cells, unfolded, from 5 s on),
+    /// max arrival spread (s), max seconds from the column unfolding to the shape restored (0 = the box must not fold).</summary>
+    static readonly Dictionary<string, (float SlotErr, float Spread, float Reform)> FormTargets = new()
+    {
+        ["box_open"] = (1.5f, 2f, 0f),
+        ["box_gap6"] = (99f, 99f, 10f),
+    };
+
     static string F(float v, string fmt) => v.ToString(fmt, CultureInfo.InvariantCulture);
 
     public static int Run(string[] args)
@@ -60,9 +68,18 @@ public static class MoveBenchCmd
                 if (r.Stuck3 > t.Stuck) miss.Add($"stuck > {t.Stuck}");
                 if (r.Alt < t.Alt) miss.Add($"alt < {t.Alt}");
             }
+            string form = "";
+            if (FormTargets.TryGetValue(name, out var ft))
+            {
+                if (r.SlotErr < 0 || r.SlotErr > ft.SlotErr) miss.Add($"slot error > {F(ft.SlotErr, "0.0")}");
+                if (r.Spread < 0 || r.Spread > ft.Spread) miss.Add($"arrival spread > {F(ft.Spread, "0.0")} s");
+                if (ft.Reform > 0 && (r.Reform < 0 || r.Reform > ft.Reform)) miss.Add(r.Reform < 0 ? "never folded" : $"re-form > {F(ft.Reform, "0")} s");
+                if (ft.Reform == 0 && r.Reform >= 0) miss.Add("folded on open ground");
+                form = $"  slot-err {F(r.SlotErr, "0.00")} spread {F(r.Spread, "0.0")} s reform {F(r.Reform, "0.0")} s";
+            }
             string verdict = miss.Count == 0 ? "ok" : "FAIL: " + string.Join(", ", miss);
             if (miss.Count > 0) fails++;
-            Console.WriteLine($"{name,-12} {r.Units,5} {r.Passed,6} {F(r.T90, "0.0"),7} {F(f.T90, "0.0"),7} {F(ratio, "0.00"),6} {F(r.OverlapSeconds, "0.0"),10} {r.Stuck3,9} {r.Repaths,8} {r.Alt,4}  {sw.ElapsedMilliseconds,-6} {verdict}");
+            Console.WriteLine($"{name,-12} {r.Units,5} {r.Passed,6} {F(r.T90, "0.0"),7} {F(f.T90, "0.0"),7} {F(ratio, "0.00"),6} {F(r.OverlapSeconds, "0.0"),10} {r.Stuck3,9} {r.Repaths,8} {r.Alt,4}  {sw.ElapsedMilliseconds,-6} {verdict}{form}");
         }
         Console.WriteLine(fails == 0 ? "movebench: all targets met" : $"movebench: {fails} scenario(s) failed");
         return fails == 0 ? 0 : 1;
