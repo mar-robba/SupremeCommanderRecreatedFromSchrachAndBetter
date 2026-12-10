@@ -63,6 +63,8 @@ public static partial class MovementSystem
     public const float FormLagIgnore = 24f;
     /// <summary>Slot steering gain (1 / s): velocity = leader velocity + gain x (slot - position).</summary>
     public const float SlotGain = 1f;
+    /// <summary>A member far ahead of its slot follows its own path at this fraction of the leader's speed.</summary>
+    public const float AheadPace = 0.8f;
 
     /// <summary>(E6) Layers that move in formation (ships keep their own hull motion).</summary>
     private static bool FormsUp(UnitBlueprint bp) =>
@@ -138,9 +140,27 @@ public static partial class MovementSystem
         bool removeAny = false;
         foreach (var f in list)
         {
-            if (!StepLeader(w, f)) { f.Stage = 2; removeAny = true; }
+            if (!StepLeader(w, f, LayerSync(list, f))) { f.Stage = 2; removeAny = true; }
         }
         if (removeAny) list.RemoveAll(f => f.Stage == 2);
+    }
+
+    /// <summary>A group split per layer has one leader per layer, each starting at its own lead: a leader nearer its
+    /// path's end than the farthest one goes at most that one's last speed x their remaining ways' ratio, so the layers
+    /// arrive together. <see cref="float.MaxValue"/> (no cap) for a group with one layer and for the farthest leader.</summary>
+    private static float LayerSync(List<FormationLeader> list, FormationLeader f)
+    {
+        if (f.Stage != 1) return float.MaxValue;
+        float mine = -1, most = 0, mostSpeed = 0;
+        foreach (var o in list)
+        {
+            if (o.GroupId != f.GroupId || o.Stage != 1) continue;
+            float rem = 0;
+            for (int k = o.PathIdx; k < o.Path.Count - 1; k++) rem += DMath.Distance(k == o.PathIdx ? o.Pos : o.Path[k], o.Path[k + 1]);
+            if (o == f) mine = rem;
+            if (rem > most) { most = rem; mostSpeed = o.Speed; }
+        }
+        return most > 1f && mine >= 0 && mine < most ? mostSpeed * mine / most : float.MaxValue;
     }
 
     /// <summary>True while the member still executes this formation's order.</summary>
@@ -153,7 +173,7 @@ public static partial class MovementSystem
     }
 
     /// <summary>One leader tick; false when the formation is over (no member left, or the leader arrived).</summary>
-    private static bool StepLeader(SimWorld w, FormationLeader f)
+    private static bool StepLeader(SimWorld w, FormationLeader f, float sync)
     {
         var u = w.Units;
         var paths = w.Paths;
@@ -215,7 +235,7 @@ public static partial class MovementSystem
         }
         // Folded, or not yet clear of the narrow way by the formation's depth: go on (the tail files out behind).
         bool waitsForTail = f.Cols == 0 && f.Clear > f.Depth + 4f;
-        float speed = engaged ? 0 : waitsForTail ? minSpeed * MathF.Max(FormMinPace, 1f - (maxErr - FormLagFree) / FormLagSpan) : minSpeed;
+        float speed = MathF.Min(sync, engaged ? 0 : waitsForTail ? minSpeed * MathF.Max(FormMinPace, 1f - (maxErr - FormLagFree) / FormLagSpan) : minSpeed);
 
         // Advance along the path; turn at a rate the wings can follow.
         float step = speed * dt;
@@ -338,8 +358,19 @@ public static partial class MovementSystem
         var s = paths.SlotTarget![i];
         var d = s - pos;
         float dist2 = DMath.LengthSquared(d);
-        if (dist2 > SlotFollowRange * SlotFollowRange || !grid.LineOfSight(pos, s, req)) return false; // no corner cutting
         var vl = paths.SlotVel![i];
+        if (dist2 > SlotFollowRange * SlotFollowRange || !grid.LineOfSight(pos, s, req)) // no corner cutting
+        {
+            // Far ahead of its slot (it started in front of the box, or the box slowed for stragglers): it goes on along
+            // its own path, slower than the leader, so its slot catches up instead of it arriving early.
+            float vs2 = DMath.LengthSquared(vl);
+            if (vs2 > 1e-6f && DMath.Dot(d, vl) < -DMath.Sqrt(vs2))
+            {
+                desiredSpeed = MathF.Min(desiredSpeed, AheadPace * DMath.Sqrt(vs2));
+                hold = true;
+            }
+            return false;
+        }
         paths.SkipPassedWaypoints(i, ref w.Units.Move[i], pos, grid, req);
         hold = dist2 < 2.25f; // holding its slot: waiting there is not being stuck
         var v = vl + d * SlotGain;
