@@ -1,7 +1,7 @@
 # Reference values of tools/test/check.py (DEV_GUIDE "Tests"). A module that changes them on purpose re-baselines
 # here once, with the reason in its commit (ROADMAP2 section 8, rule 2).
 # `Rts.Bench ai 30 256 42 hard,normal`
-ai_winner = WINNER: Player (Hard) after 11:13
-ai_hash = E49D31C5CBCE06EC
+ai_winner = WINNER: Player (Hard) after 11:40
+ai_hash = A5831859403409AA
 # `Rts.Bench 2000 300`
-bench_hash = 86E5F8C28145494D
+bench_hash = C358AC2581DD3B3C

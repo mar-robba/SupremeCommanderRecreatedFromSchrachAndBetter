@@ -5,12 +5,12 @@ group air
 math 1
 scenario 7D8EAE3F65446435
 ticks 510
-hash 30BF591C4EF69BBD
-part.units 84CC59463A39AB1A
+hash 46E8EE81C2D020D0
+part.units 4A380CAD774FE915
 part.projectiles 440D049F7CAE141F
 part.economy AAE48E3BCF285B37
-part.intel 611CEB2F5A22AD7A
-part.paths A0CBFF98E52454D7
+part.intel 9AD4D41C3DA0D2BB
+part.paths 0796DF278BD955F4
 part.ai 45575CD65E681E7F
 part.props DD6608CCAD6A9680
 part.strategic AF63BD4C8601B7DF
@@ -19,7 +19,7 @@ part.experimental 14650FB0739D0383
 part.deathblast 0000000000000000
 part.overcharge A803617659589552
 part.teleport 0000000000000000
-part.other 2CA24A7BDFD79295
+part.other FFFAB625845400E9
 winner -1
 army1.alive 7
 army1.structures 0

@@ -75,3 +75,6 @@ order:Reclaim
 order:Reclaim:finished
 order:Repair
 order:Repair:finished
+event:FormationFormed  # (E6) a group Move / AttackMove forming up (17769 in the standard matrix)
+event:FormationColumn  # (E6) a formation folding at a choke (17648)
+event:FormationReformed  # (E6) an attack-move formation re-forming after a fight (4456)
