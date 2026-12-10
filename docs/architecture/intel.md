@@ -74,15 +74,17 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
 - `PropFog.Flush` (sequential, end of `Simulation.Step`, before any snapshot): per team that neither sees the prop's cell
   nor has it unexplored, the first change creates a `PropMemo` in `TeamIntel.PropMemos` (spawn = Hidden, change / free
   = the state before); a free of a Hidden memo drops it. `PropFog.DropSeen` (per team, parallel team pass) forgets
-  memos of cells in vision.
+  memos of cells in vision and appends each to the team's `TeamIntel.MemoDrops` feed ((slot, id) in order, [NoSave],
+  capped like `PropStore.StreamLog`: the snapshot streams read it with a cursor).
 - `PropFog.WriteProps` (fogged snapshot): in vision = live; unexplored = absent; explored = the memo (Hidden = absent)
   or live (unchanged since seen); plus memos of props freed out of sight. `SimInvariants` checks `fog.prop`. The
   client's `WreckFogMemory` only picks the wrecks out (incrementally: per mirror apply it visits the changed ids).
-- (E4) The stream sends the same view as deltas: dirty = the props of `PropStore.StreamLog`, the props of fog cells that
-  became explored or came into vision (a memo dropped: the live state shows; found by the fog tile compare + a grid
-  query), and the "ghost ids" (memos of freed props sent: a removal once the memo is gone); per candidate
-  `PropFog.ViewOne` gives the view by the rules above (false = absent = a removal), `FreedShown` / `HasMemo` serve the
-  ghosts. Over-sending is harmless (the mirror applies the current view). `SimInvariants.Fog` keeps its own stream and
+- (E4) The stream sends the same view as deltas: dirty = the props of `PropStore.StreamLog`, the memos of
+  `TeamIntel.MemoDrops` (forgotten: the live state shows, or nothing for a freed prop) and the props of fog cells that
+  became explored (fog tile compare + a grid query: a cell never goes back to unexplored). Every source is a feed read
+  with a cursor, so the result does not depend on how often a consumer writes (inferring memo drops from fog compares
+  failed for sparse writers: a cell in and out of vision between two writes). Per candidate `PropFog.ViewOne` gives the
+  view by the rules above (false = absent = a removal). Over-sending is harmless (the mirror applies the current view). `SimInvariants.Fog` keeps its own stream and
   mirror ([NoSave]): `fog.mirror` fails on a gap or when the mirror differs from a full write, and the `fog.prop` leak
   rule is checked over the mirror's props. Mass / hydro deposits are terrain data known to every player
   (as in SupCom); the client hides those of never-explored cells (`WreckFogMemory.FogAt`).
