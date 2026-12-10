@@ -1101,6 +1101,26 @@ e ogni scopo.
 - Soluzione: la regola di strato; il resto è voluto (una stima economica, aperta). Lezione: una stima mostrata al
   giocatore dice da sé che cosa ignora, o se ne leggono i numeri come verità.
 
+* 2026-12-10
+** Uno stallo attribuito alla causa sbagliata
+- Errore: (E6, onda 18) il test ~CrowdSteeringTests.TwoHundredTanksThroughASixCellGapBeatMainsNumbers~ contava 11 carri
+  bloccati contro il limite di 10. L'agente 3 lo attribuì all'orientamento all'arrivo (i carri arrivati girano sul
+  posto davanti a chi esce dal varco) e il proprietario scelse su quella base; l'agente 4 misurò che con
+  l'orientamento tolto il numero restava 11: la causa è la nuova disposizione a riquadro (~Formations.Layout~), che dà
+  a ogni carro della folla uno slot diverso da prima.
+- Soluzione: il limite è riscritto a 11 nel solo commit di ribasamento, con il motivo nel test (~c941d2e~). Lezione:
+  prima di proporre al proprietario una scelta su un test rosso, togliere la causa sospettata e rimisurare; una causa
+  plausibile non è ancora una causa misurata.
+
+** Un riquadro misto con due capi
+- Errore: (E6, onda 18) in un gruppo misto UEF gli ingegneri sono anfibi, quindi formano uno strato di movimento a sé
+  con un proprio capo virtuale partito da un altro punto: arrivavano 5 s prima dei carri. In più chi era molto avanti
+  al suo slot correva a piena velocità (l'artiglieria arrivava 6 s prima): lo scarto degli arrivi era 7,5 s contro un
+  obiettivo di 2 s.
+- Soluzione: ~LayerSync~ tiene insieme i capi degli strati di un gruppo e ~AheadPace~ 0,8 rallenta chi è davanti al
+  suo slot: scarto 1,3 s (~1b818d5~). Lezione: "un capo per strato" moltiplica i capi in ogni gruppo misto; un
+  gruppo ha un solo passo, e ogni pezzo che si muove per conto suo va legato agli altri.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

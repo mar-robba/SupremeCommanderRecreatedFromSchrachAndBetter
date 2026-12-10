@@ -4002,6 +4002,65 @@ unmerged branch) partly takes back; the rest of the first run's gap was the warm
 ammo (`UnitView` does not carry them); the matchup header could say more plainly what the estimate ignores; in a
 screenshot run the mouse may rest on a matchup row and open a compare over the card.
 
+### (E6) Formations that hold — report (merged 2026-12-10, d1d3165)
+Five agent runs on Opus 5.5 xhigh (agents 1-3 built the formations and tuned the crowd gaps, agent 3 CHECKPOINTed at
+about 155k; agent 4 at about 153k with the box movebench scenarios, the `formations` scenario and the two findings
+below; agent 5 finished at about 164k: the arrival spread, the coverage keys, the docs, the one re-baseline, the gate),
+1112 lines added (src, tests, tools, data), beside I4 and then E4. Sessions 5abfe7ab (agents 1-2), f2946c6f (agent 3),
+1f309df0 (agents 4-5), c60ed166 (agent 5's end and the merge). Cost 18.5 $ (16.7 $ / 1000 lines). Merge gate on main
+after the merge: 14 pass, 0 fail (984 sim + 772 client + 51 net tests; the new reference values below; coverage gate
+all 78 required keys). Report copy `.claude/prompts/18-E6-report.md`; screenshots `screenshots/e6/` (a box through a
+six-cell gap at ticks 95-420).
+
+**What works.** A plain group Move / AttackMove (2+ units, not queued) moves as a box with slots by role
+(`Orders/Formations.cs`): direct fire in front; anti-air, shields, engineers, commanders and intel in the middle;
+artillery behind; rows spaced by their own largest radius. Each motion layer of the group has a virtual leader
+(`Systems/MovementSystem.Formation.cs`) that copies the lead's path and moves at the slowest member's pace, slowing while
+a member that keeps up lags behind its slot; the layer leaders of a group are kept in step (`LayerSync`). Members near
+their slot steer to it; a member ahead of its slot goes at 0.8 × the leader's speed. Through a choke the box folds into
+a column (members file through on their own paths with E5's crowd steering) and unfolds after it; an attack-move holds
+while a member fights, then re-forms. Arrived units face the order direction. The leader list is saved; saves made
+before E6 load their groups as plain pace groups. Movement perf pass: the separation visitor skips far cells and
+rejects far units before reading their entries, results unchanged. Coordinated attack (SC1) was not started.
+**Try it:** `Rts.Bench -- scenario formations`; `-- movebench box_open` / `box_gap6`;
+`Rts.Client -- --scenario formations --at 122 --screenshot ...`.
+
+**Numbers** (`movebench`, seed 1): `box_open` (40 mixed UEF units moved 100 cells) slot error 0.63 → 0.29 cells,
+arrival spread 7.5 → 1.3 s (target 2 s); `box_gap6` slot error 1.29 → 0.79, spread 10.4 → 1.7 s, re-formed 9.5 → 5.0 s
+after the unfold (target 10 s). The walled crowd scenarios unchanged; their free-flow twins slower (200 tanks t90
+19.0 → 21.1 s: members ahead of their slot wait for it). `perf.py` against main: units2000 Movement +3 %, tick −2.4 %;
+armies8 Movement +1 % (rerun; +10.4 % with the machine busy), tick −4.6 %. **Re-baseline** (c941d2e; reason:
+formations change every AI army's group moves): AI match "after 11:13" E49D31C5CBCE06EC → "WINNER: Player (Hard)
+after 11:40" **A5831859403409AA**; bench `2000 300` 86E5F8C28145494D → **C358AC2581DD3B3C**; golden 0x7232E7B10B347107
+→ **0x2A70F77301252F56**; replay corpus 12/12 reblessed; `CrowdSteeringTests` gap6_200 stuck limit 10 → 11, with the
+reason in the test.
+
+**AI finding (owner's choice of 2026-12-10: measured only, no tuning in E6).** `aimatrix hvn`: Hard wins 66 % ±4
+against Normal on the branch vs 79 % ±3 on main (agent 4, before the arrival fix of 1b818d5, not rerun after it);
+`aimatrix quick` 8/8 finished, seats 75/25 ±15. 5 of seeds 1-8 now lose an army before minute 14, so
+`AiTechTests.AiReachesTech2OnFixedSeed` moved to seed 6. The nightly `AiSeedMatrixTests` was not run and may fail on
+these earlier defeats: the next `check.py nightly` tells.
+
+**Tests.** `FormationTests` (7: role ranks, rows by role, row spacing, arrival facing, a box on open ground with slot
+error ≤ 1.5 and spread ≤ 2 s, a box through a 6-cell gap that folds and re-forms within 10 s, a save mid-move = the
+same hash); scenario `formations` (11 expectations); movebench `box_open` / `box_gap6`; coverage keys
+`FormationFormed`, `FormationColumn`, `FormationReformed` fire in the standard matrix (17769 / 17648 / 4456) and are
+required. Fuzz mixed: seed 7 `unit.layer.cell` (a Cybran ACU), seed 11 `overlap.ships` (Cybran carriers), both known
+on main. Shared-file edits: `CommandSystem` / `TransportOrders` call sites, `PathService` fields, `SpatialGrid`
+accessors.
+
+**Design errors found** (LESSONS 2026-12-10 "Uno stallo attribuito alla causa sbagliata", "Un riquadro misto con due
+capi"). The 11 stuck tanks of the gap test were blamed on the arrival facing, and the owner was asked on that basis;
+agent 4 measured 11 with the facing off: the cause is the box layout, which gives every tank of the crowd another slot
+(limit re-stated in c941d2e). UEF engineers are amphibious: a mixed box ran a second leader from another start and the
+engineers arrived 5 s early, while members far ahead of their slot ran at full speed (fixed by `LayerSync` and
+`AheadPace`, 1b818d5).
+
+**Known issues / follow-ups.** Coordinated attack; a clean single-file column (today it bunches at the gap's mouth);
+the Hard AI share drop and the earlier AI defeats (AI tuning); the nightly `AiSeedMatrixTests`; not rerun after the
+last commits: `movebench all`, `aimatrix nvn`, a two-peer `mp` run, a client save / load mid-formation (only
+`FormationTests` covers it).
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
