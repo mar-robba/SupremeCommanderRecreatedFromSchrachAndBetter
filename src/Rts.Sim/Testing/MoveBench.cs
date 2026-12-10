@@ -28,13 +28,19 @@ public static class MoveBench
         public int MaxTicks = 3000;
         /// <summary>Optional: per measured unit, is it inside the second choke? (counted once per unit: <see cref="Result.Alt"/>)</summary>
         public Func<int, Vector2, bool>? Alt;
+        /// <summary>Ticks measured after 90 % passed (the box scenarios wait for every member's arrival).</summary>
+        public int TailTicks = 50;
     }
 
+    /// <summary>(E6) Formation metrics: <c>SlotErr</c> = mean distance of the members to their slots (cells) over the
+    /// unfolded ticks from 5 s on (-1 = no formation); <c>Spread</c> = seconds between the first and the last arrival
+    /// (-1 = not all arrived); <c>Reform</c> = seconds from the column unfolding to a mean slot error of at most 1.5 cells
+    /// (-1 = never folded, 99 = never re-formed).</summary>
     public readonly record struct Result(string Name, int Units, int Passed, float T90, float OverlapSeconds, int Stuck3,
-        int Repaths, bool Finished, int Alt = 0);
+        int Repaths, bool Finished, int Alt = 0, float SlotErr = -1, float Spread = -1, float Reform = -1);
 
     public static readonly string[] Names =
-        ["gap6_50", "gap6_200", "gap12_50", "gap12_200", "cross", "blob", "base_exit", "strait", "twogap_200"];
+        ["gap6_50", "gap6_200", "gap12_50", "gap12_200", "cross", "blob", "base_exit", "strait", "twogap_200", "box_open", "box_gap6"];
 
     /// <summary>Builds scenario <paramref name="name"/> (free = its free-flow twin).</summary>
     public static Run Build(BlueprintDb db, string name, bool free, int seed = 1)
@@ -51,6 +57,8 @@ public static class MoveBench
             case "base_exit": return BaseExit(db, tank, free, seed);
             case "strait": return Strait(db, free, seed);
             case "twogap_200": return TwoGap(db, tank, 200, free, seed);
+            case "box_open": return Box(db, 0, free, seed);
+            case "box_gap6": return Box(db, 6, free, seed);
             default: throw new ArgumentException($"unknown movebench scenario '{name}' (known: {string.Join(", ", Names)})");
         }
     }
@@ -73,10 +81,11 @@ public static class MoveBench
     }
 
     /// <summary>A block of <paramref name="n"/> units centred at <paramref name="c"/>, rows across z, facing +x.</summary>
-    static List<UnitHandle> Block(SimWorld w, int bp, int n, Vector2 c, int seed, float heading = 0f)
+    static List<UnitHandle> Block(SimWorld w, int bp, int n, Vector2 c, int seed, float heading = 0f, int[]? mix = null)
     {
-        var b = w.Blueprints[bp];
-        float spacing = MathF.Max(2f * b.Radius + 0.8f, 1.6f);
+        float r = w.Blueprints[bp].Radius;
+        if (mix != null) foreach (int m in mix) r = MathF.Max(r, w.Blueprints[m].Radius);
+        float spacing = MathF.Max(2f * r + 0.8f, 1.6f);
         int cols = Math.Max(1, (int)MathF.Ceiling(MathF.Sqrt(n * 1.5f)));
         int rows = (n + cols - 1) / cols;
         var rng = DetRandom.For((ulong)seed, 0, n, 0xE5);
@@ -88,7 +97,7 @@ public static class MoveBench
             int row = k / cols, col = k % cols;
             float a = (row - (rows - 1) * 0.5f) * spacing + rng.Range(-0.2f, 0.2f);
             float s = (col - (cols - 1) * 0.5f) * spacing + rng.Range(-0.2f, 0.2f);
-            var h = w.SpawnUnit(bp, 0, c - fwd * a + side * s, heading, complete: true);
+            var h = w.SpawnUnit(mix != null ? mix[k % mix.Length] : bp, 0, c - fwd * a + side * s, heading, complete: true);
             if (!h.IsNone) list.Add(h);
         }
         return list;
@@ -120,6 +129,23 @@ public static class MoveBench
         Order(sim, units, new Vector2(170, 128));
         return new Run { Sim = sim, Units = units, Passed = (_, p) => p.X > 133f,
             Alt = free ? null : (_, p) => p.X > 125f && p.X < 131f && p.Y > 146f };
+    }
+
+    /// <summary>(E6) A mixed box of 40 (UEF roles, interleaved in the start block so the layout has to sort them: tanks,
+    /// artillery, mobile AA, engineers) moved 100 cells over open ground (<paramref name="gap"/> = 0) or through a wall
+    /// with a gap of that many cells. Free twin: no wall. Every member's arrival is measured (spread, slot error).</summary>
+    static Run Box(BlueprintDb db, int gap, bool free, int seed)
+    {
+        int Role(string r) => db.Factions.RoleBlueprint("uef", r);
+        int tank = Role(FactionRoles.TankT1), arty = Role(FactionRoles.ArtilleryT1), aa = Role(FactionRoles.MobileAaT1),
+            eng = Role(FactionRoles.EngineerT1);
+        int[] mix = [tank, arty, tank, aa, tank, eng, tank, arty, tank, aa];
+        int g0 = 128 - gap / 2, g1 = g0 + gap;
+        var sim = World(db, seed, (x, z) => gap > 0 && !free && x >= 126 && x <= 130 && (z <= g0 || z >= g1) ? WallTop : Ground, 0f, 40);
+        var units = Block(sim.World, tank, 40, new Vector2(70, 128), seed, 0f, mix);
+        sim.Step();
+        Order(sim, units, new Vector2(170, 128));
+        return new Run { Sim = sim, Units = units, Passed = (_, p) => p.X > 160f, TailTicks = 200 };
     }
 
     /// <summary>Two groups of 50 crossing at right angles (free: the second group crosses far away).</summary>
@@ -194,6 +220,11 @@ public static class MoveBench
         for (int k = 0; k < n; k++) bestDist[k] = float.MaxValue;
         int nPassed = 0, t90 = -1, need = (int)MathF.Ceiling(0.9f * n);
         long overlapTicks = 0;
+        var arrivedAt = new int[n];
+        double errSum = 0;
+        long errN = 0;
+        bool folded = false;
+        int unfoldTick = -1, reformTick = -1;
         int tick = 0;
         for (; tick < run.MaxTicks; tick++)
         {
@@ -205,14 +236,31 @@ public static class MoveBench
                 if (!passed[k] && run.Passed(k, p)) { passed[k] = true; nPassed++; }
                 if (run.Alt != null && run.Alt(k, p)) alt[k] = true;
                 ref var mv = ref u.Move[i];
-                if (passed[k] || !mv.HasGoal) { lastProgress[k] = tick; continue; }
+                // (E6) a unit steering to its formation slot (within reach of it) waits for the formation, it is not stuck
+                if (passed[k] || !mv.HasGoal || Systems.MovementSystem.FormationSlot(w, i, out var slot)
+                    && DMath.DistanceSquared(slot, p) < Systems.MovementSystem.SlotFollowRange * Systems.MovementSystem.SlotFollowRange)
+                { lastProgress[k] = tick; continue; }
                 float d = DMath.Distance(p, mv.Goal);
                 if (d < bestDist[k] - 0.5f) { bestDist[k] = d; lastProgress[k] = tick; }
                 else if (tick - lastProgress[k] > 30) stuck[k] = true;
             }
             overlapTicks += OverlapPairs(w, run.Units);
             if (t90 < 0 && nPassed >= need) t90 = tick + 1;
-            if (t90 >= 0 && tick + 1 >= t90 + 50) break;
+            // (E6) formation metrics: arrivals, slot error while unfolded, unfold -> re-formed
+            var (forms, nFolded) = Systems.MovementSystem.FormationStats(w);
+            if (nFolded > 0) folded = true;
+            if (folded && unfoldTick < 0 && forms > 0 && nFolded == 0) unfoldTick = tick;
+            double tickErr = 0;
+            int tickN = 0;
+            for (int k = 0; k < n; k++)
+            {
+                int i = run.Units[k].Index;
+                if (arrivedAt[k] == 0 && !u.Move[i].HasGoal) arrivedAt[k] = tick + 1;
+                if (nFolded == 0 && Systems.MovementSystem.FormationSlot(w, i, out var sl)) { tickErr += DMath.Distance(sl, u.Pos[i]); tickN++; }
+            }
+            if (tickN > 0 && tick >= 50) { errSum += tickErr; errN += tickN; }
+            if (unfoldTick >= 0 && reformTick < 0 && tickN > 0 && tickErr / tickN <= 1.5) reformTick = tick;
+            if (t90 >= 0 && tick + 1 >= t90 + run.TailTicks) break;
         }
         int repaths = 0, nStuck = 0, nAlt = 0;
         for (int k = 0; k < n; k++)
@@ -221,8 +269,13 @@ public static class MoveBench
             if (stuck[k]) nStuck++;
             if (alt[k]) nAlt++;
         }
+        int first = int.MaxValue, last = 0;
+        foreach (int a in arrivedAt) { first = Math.Min(first, a); last = Math.Max(last, a); }
+        bool allArrived = n > 0 && Array.IndexOf(arrivedAt, 0) < 0;
         return new Result(name, n, nPassed, t90 < 0 ? run.MaxTicks * SimWorld.Dt : t90 * SimWorld.Dt,
-            overlapTicks * SimWorld.Dt, nStuck, repaths, t90 >= 0, nAlt);
+            overlapTicks * SimWorld.Dt, nStuck, repaths, t90 >= 0, nAlt,
+            errN > 0 ? (float)(errSum / errN) : -1, allArrived ? (last - first) * SimWorld.Dt : -1,
+            !folded ? -1 : reformTick < 0 || unfoldTick < 0 ? 99 : (reformTick - unfoldTick) * SimWorld.Dt);
     }
 
     /// <summary>Pairs of measured units closer than 0.8 x the sum of their radii (brute force: scenarios are small).</summary>

@@ -42,6 +42,12 @@ public sealed class SpatialGrid
         return cz * Cols + cx;
     }
 
+    /// <summary>(E6 perf) The entries of every cell in cell order (cell c = [<see cref="CellStarts"/>[c],
+    /// CellStarts[c + 1])): the movement step copies the positions it tests into this order (MovementSystem.Steering.cs).</summary>
+    internal int[] Entries => _entries;
+    internal int[] CellStarts => _cellStart;
+    internal float InvCellSize => _inv;
+
     public void Rebuild(UnitStore units)
     {
         Array.Clear(_cellStart);

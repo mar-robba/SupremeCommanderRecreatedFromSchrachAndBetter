@@ -220,7 +220,7 @@ public static partial class MovementSystem
             Speed = speed,
             SpeedCap = float.MaxValue,
         };
-        w.Grid.ForEachInRadius(pos, maxReach, ref v);
+        VisitNear(w, pos, maxReach, ref v);
         if (anticipate)
         {
             if (v.Pressed && freeSpeed > desiredSpeed) desiredSpeed = freeSpeed; // the head of a queue keeps going
@@ -241,5 +241,58 @@ public static partial class MovementSystem
             if (v.SpeedCap < desiredSpeed) desiredSpeed = v.SpeedCap;
         }
         return DMath.ClampLength(v.Push, 1.5f);
+    }
+
+    /// <summary>(E6 perf) Copies the <see cref="PathService.Sep"/> positions into the spatial grid's entry order
+    /// (<see cref="PathService.SepPosByEntry"/>). Sequential, after the Sep snapshot is written, before the parallel step.</summary>
+    private static void FillSepByEntry(SimWorld w)
+    {
+        var paths = w.Paths;
+        var entries = w.Grid.Entries;
+        var starts = w.Grid.CellStarts;
+        int n = starts[^1];
+        var pe = paths.SepPosByEntry;
+        if (pe == null || pe.Length < entries.Length) pe = paths.SepPosByEntry = new Vector2[entries.Length];
+        var sep = paths.Sep;
+        for (int e = 0; e < n; e++) pe[e] = sep[entries[e]].Pos;
+    }
+
+    /// <summary>
+    /// (E6 perf) <see cref="SpatialGrid.ForEachInRadius"/> for the separation visitor: the same cells in the same order,
+    /// but a cell wholly beyond the reach is skipped (edge cells never: positions are clamped into them) and a unit is
+    /// rejected by its distance from <see cref="PathService.SepPosByEntry"/> (one contiguous array, the same expression
+    /// as <see cref="SeparationVisitor.Visit"/>'s first test) before the visitor reads its Sep entry. The visitor sees
+    /// exactly the units it would not reject itself, in the same order: results are unchanged.
+    /// </summary>
+    private static void VisitNear(SimWorld w, Vector2 center, float radius, ref SeparationVisitor v)
+    {
+        var g = w.Grid;
+        var pe = w.Paths.SepPosByEntry!;
+        var entries = g.Entries;
+        var starts = g.CellStarts;
+        float inv = g.InvCellSize, cs = g.CellSize;
+        int cols = g.Cols, rows = g.Rows;
+        int x0 = Math.Clamp((int)((center.X - radius) * inv), 0, cols - 1);
+        int x1 = Math.Clamp((int)((center.X + radius) * inv), 0, cols - 1);
+        int z0 = Math.Clamp((int)((center.Y - radius) * inv), 0, rows - 1);
+        int z1 = Math.Clamp((int)((center.Y + radius) * inv), 0, rows - 1);
+        float r2 = v.MaxReach2;
+        float cull = radius + 0.01f, cull2 = cull * cull;
+        for (int cz = z0; cz <= z1; cz++)
+        {
+            float dz = cz == 0 || cz == rows - 1 ? 0f : MathF.Max(0f, MathF.Max(cz * cs - center.Y, center.Y - (cz + 1) * cs));
+            for (int cx = x0; cx <= x1; cx++)
+            {
+                float dx = cx == 0 || cx == cols - 1 ? 0f : MathF.Max(0f, MathF.Max(cx * cs - center.X, center.X - (cx + 1) * cs));
+                if (dx * dx + dz * dz > cull2) continue;
+                int c = cz * cols + cx;
+                for (int e = starts[c], end = starts[c + 1]; e < end; e++)
+                {
+                    var d = center - pe[e];
+                    if (DMath.LengthSquared(d) >= r2) continue;
+                    v.Visit(entries[e]);
+                }
+            }
+        }
     }
 }

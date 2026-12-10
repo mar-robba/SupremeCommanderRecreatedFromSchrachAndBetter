@@ -105,9 +105,11 @@ public static class CommandSystem
         if (order.Type == OrderType.Build && !CanBuild(w, units, order.BlueprintIndex)) return;
 
         bool formation = order.Type is OrderType.Move or OrderType.AttackMove or OrderType.Patrol;
+        Vector2 facing = default; // (E6) box formations face the order direction on arrival (Orders/Formations.cs)
         Vector2[]? offsets = presetOffsets != null && presetOffsets.Length == units.Count ? presetOffsets
-            : formation && units.Count > 1 ? FormationOffsets(w, units, order.Pos) : null;
+            : formation && units.Count > 1 ? Formations.BoxOffsets(w, units, order.Pos, out facing) : null;
         if (!io.Queue) MovementSystem.AssignGroup(w, units, formation); // formation pace (pathfinding)
+        if (!io.Queue && offsets != null) MovementSystem.BeginFormation(w, units, offsets, order, facing != default ? facing : order.Aux); // (E6) virtual leader
 
         for (int k = 0; k < units.Count; k++)
         {
@@ -115,6 +117,7 @@ public static class CommandSystem
             var bp = w.BpOf(i);
             var o = order;
             if (offsets != null) o.FormationOffset = offsets[k];
+            if (facing != default && Formations.FacesOnArrival(o.Type, bp)) o.Aux = facing;
             var q = w.Units.Orders[i];
 
             // Structures: only factories accept orders (they become rally orders for produced units); silos accept
@@ -158,47 +161,5 @@ public static class CommandSystem
         foreach (int i in units)
             if (Array.IndexOf(w.BpOf(i).BuildIndices, bpIndex) >= 0) return true;
         return false;
-    }
-
-    /// <summary>
-    /// Box formation centered on the target, facing from the group centroid to the target.
-    /// Units are assigned to slots by their position so they don't cross each other.
-    /// </summary>
-    public static Vector2[] FormationOffsets(SimWorld w, List<int> units, Vector2 target)
-    {
-        int n = units.Count;
-        var centroid = Vector2.Zero;
-        float maxR = 0.5f;
-        foreach (int i in units)
-        {
-            centroid += w.Units.Pos[i];
-            maxR = MathF.Max(maxR, w.BpOf(i).Radius);
-        }
-        centroid /= n;
-        var fwd = target - centroid;
-        fwd = DMath.LengthSquared(fwd) > 1e-4f ? DMath.Normalize(fwd) : new Vector2(1, 0);
-        var right = new Vector2(-fwd.Y, fwd.X);
-        float spacing = maxR * 2f + 1.2f;
-        int cols = (int)MathF.Ceiling(MathF.Sqrt(n * 2f));
-        cols = Math.Clamp(cols, 1, n);
-        int rows = (n + cols - 1) / cols;
-
-        // Slots: row 0 is the front.
-        var slots = new Vector2[n];
-        for (int s = 0; s < n; s++)
-        {
-            int r = s / cols, c = s % cols;
-            int inRow = r == rows - 1 ? n - r * cols : cols;
-            float x = (c - (inRow - 1) * 0.5f) * spacing;
-            float z = -(r - (rows - 1) * 0.5f) * spacing;
-            slots[s] = right * x + fwd * z;
-        }
-
-        // Sort units: front-most first, then left to right (stable by index for ties).
-        var order = units.Select((u, k) => (k, f: DMath.Dot(w.Units.Pos[u], fwd), r: DMath.Dot(w.Units.Pos[u], right), u))
-            .OrderByDescending(t => MathF.Round(t.f / spacing)).ThenBy(t => t.r).ThenBy(t => t.u).ToList();
-        var result = new Vector2[n];
-        for (int s = 0; s < n; s++) result[order[s].k] = slots[s];
-        return result;
     }
 }

@@ -179,7 +179,7 @@ public static class TransportOrders
     private static Vector2[] SpreadOffsets(SimWorld w, List<int> carriers, Vector2 pos)
     {
         if (carriers.Count <= 1) return new Vector2[carriers.Count];
-        var off = CommandSystem.FormationOffsets(w, carriers, pos);
+        var off = Orders.Formations.BoxOffsets(w, carriers, pos, out _);
         for (int k = 0; k < off.Length; k++) off[k] *= 2.5f;
         return off;
     }

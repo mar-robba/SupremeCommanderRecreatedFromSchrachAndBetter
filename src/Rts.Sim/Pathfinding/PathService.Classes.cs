@@ -122,6 +122,7 @@ public sealed partial class PathService
     {
         _grids ??= new NavGrid?[GridSlots];
         _graphs ??= new NavGraph?[GridSlots * GraphStride];
+        Formations ??= new(); // (E6) a save from before formations
         _navReady = false;
         if (NavFormat != CurrentNavFormat) ResetNav();
         EnsureGrids();
