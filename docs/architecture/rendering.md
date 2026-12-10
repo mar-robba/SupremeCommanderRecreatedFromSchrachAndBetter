@@ -35,7 +35,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   `FrameView` (per-frame matrices, frustum culling), `PerfOverlay` (frame time, F8).
   Unit model vertex colors: rgb = albedo, alpha = material tag (255 metal, 0 team color, 128 glow).
   Debug: `--gallery` (all shapes), `--fxtest`/F9 (fake battle effects), F10 (explosion), `--stress N`.
-  `PropRenderer` (wrecks from `SimSnapshot.Props`: the unit's model with a burnt-metal shader, sunk/tilted, embers +
+  `PropRenderer` (wrecks from the snapshot mirror's props (E4, `SnapshotInterpolator.Mirror`; ages tracked only when
+  the wreck list changes): the unit's model with a burnt-metal shader, sunk/tilted, embers +
   smoke when fresh, sinking while reclaimed; gray dots in the strategic view). Effects/wreck animations run in game
   time (`EffectsRenderer.GameDt`: frozen while paused, faster at 2x).
 - Building blocks: `Rendering/InstancedMesh.cs` (a static mesh + a growable per-instance vertex buffer on its VAO:
@@ -93,8 +94,11 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 
 ## Fog of war on the client (from "Client")
 
-- `Rendering/FogRenderer`: fog of war on the client. Uploads `SimSnapshot.Fog` into two R8 textures (previous/current
-  tick, bilinear) sampled by terrain/water/unit shaders via `Shaders.FogOfWarFs` (unexplored dark, explored
+- `Rendering/FogRenderer`: fog of war on the client. Keeps the mirror's fog grid (E4, `SnapshotMirror.Fog`) in two R8
+  textures (previous/current tick, bilinear): each texture has a `Rendering/FogDirtyRows` (pure: per 16-row band one
+  column span) fed by the mirror's `FogChanged` rectangles (both textures, whole on `FogReplaced` or a version gap); on
+  a tick change the textures swap and only the current one's dirty strips are uploaded (`UpdateTextureRec`; 2048 map:
+  a few KB per tick instead of 1 MB), sampled by terrain/water/unit shaders via `Shaders.FogOfWarFs` (unexplored dark, explored
   dimmed/desaturated, 5-tap soft edges, blended by the interpolation alpha); radar blips as army-colored ring sprites;
   minimap fog/ghosts/blips; ghost structures are drawn greyed by `UnitRenderer`/`IconRenderer`. F7 / `--nofog`: reveal
   all. Picking/selection need no special code: unseen enemies are simply not in the snapshot.
@@ -558,8 +562,8 @@ The minimap options of that section are in [input-ui.md](input-ui.md).
   test asserts < 1 KB). Profiler lap "rings".
 - **Fog memory of wrecks and deposits** (G11; M7): the sim filters props by the team's fog memory (intel.md "Fog
   memory of props": explored cells only, last-seen state). `WreckFogMemory` (pure) only picks the wrecks of the
-  snapshot once per snapshot; `PropRenderer` draws them (dim under the fog: the wreck shader binds `FogRenderer`).
-  Deposits in never-explored cells are hidden on the terrain and the minimap (`WreckFogMemory.FogAt`).
+  mirror's props, incrementally per apply (`ChangedId`; rebuild on a replace or a version gap); `PropRenderer` draws them (dim under the fog: the wreck shader binds `FogRenderer`).
+  Deposits in never-explored cells are hidden on the terrain and the minimap (`WreckFogMemory.FogAt` over the mirror).
 
 The enhancement chain and the leftovers of that section are in [input-ui.md](input-ui.md).
 

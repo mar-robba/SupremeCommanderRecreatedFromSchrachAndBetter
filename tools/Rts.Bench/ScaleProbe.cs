@@ -117,6 +117,9 @@ public static class ScaleProbe
         var snap = new SimSnapshot();
         var snapBytes = new Dictionary<string, long>();
         long snapTotalSum = 0, snapTotalMax = 0;
+        // (E4) The client's path: the same snapshot through a SnapshotStream (props and fog as deltas, every one taken),
+        // for army 0 and for an observer (view -1: every prop, no fog).
+        StreamProbe[] streams = [new(0), new(-1)];
         var st = new StageStats();
         st.Start(sim);
         var total = Stopwatch.StartNew();
@@ -133,7 +136,9 @@ public static class ScaleProbe
             long sb = SnapshotBytes(snap, t == ticks - 1 ? snapBytes : null);
             snapTotalSum += sb;
             snapTotalMax = Math.Max(snapTotalMax, sb);
+            foreach (var sp in streams) sp.Write(sim, t == 0, t == ticks - 1);
         }
+        foreach (var sp in streams) sp.Resend(sim);
         double runS = total.Elapsed.TotalSeconds;
         string stageLine = st.Format(); // now: its KB/tick must not count the walk / save / load below
         ulong hash = sim.StateHash();
@@ -190,6 +195,11 @@ public static class ScaleProbe
         var nav = rows.Where(r => r.Name.StartsWith("nav ") || r.Name.StartsWith("occupancy change log") || r.Name.StartsWith("goal-field")).ToList();
         Console.WriteLine($"| nav total (grids, graphs, change log, goal fields; in the sim total) | {MB(nav.Sum(r => r.All)):F1} | {Bpc(nav.Sum(r => r.All))} | {MB(nav.Sum(r => r.Saved)):F1} | E2 targets: < 100 MB at 2048, < 400 MB at 4096 |");
         Console.WriteLine($"| snapshot bytes per tick (army 0, used parts) | {MB(snapTotalSum / Math.Max(1, ticks)):F3} avg, {MB(snapTotalMax):F3} max | | | {string.Join(", ", snapBytes.OrderByDescending(kv => kv.Value).Where(kv => kv.Value >= 1024).Select(kv => $"{kv.Key} {kv.Value / 1024.0:F0} KB"))} |");
+        foreach (var sp in streams)
+        {
+            int steady = Math.Max(1, sp.Ms.Count);
+            Console.WriteLine($"| snapshot stream bytes per tick ({(sp.View < 0 ? "observer" : $"army {sp.View}")}, E4 deltas, every snapshot taken) | {MB(sp.Sum / steady):F3} avg, {MB(sp.Max):F3} max | | | props {sp.Props / steady / 1024.0:F1} KB, fog {sp.Fog / steady / 1024.0:F1} KB avg; full resend {MB(sp.ResendBytes):F3} MB (props {sp.ResendProps / 1024.0:F0} KB, fog {sp.ResendFog / 1024.0:F0} KB); {string.Join(", ", sp.Bytes.OrderByDescending(kv => kv.Value).Where(kv => kv.Value >= 1024).Select(kv => $"{kv.Key} {kv.Value / 1024.0:F0} KB"))} |");
+        }
         Console.WriteLine($"| save state raw / file | {MB(rawState):F1} / {MB(file.Length):F2} | {Bpc(rawState)} | | capture {capMs[0]:F0} ms cold, {capMs.Skip(1).Average():F0} warm (sim thread); encode {encMs[0]:F0} / {encMs.Skip(1).Average():F0} ms; load {loadMs:F0} ms, hash {(same ? "identical" : "DIFFERENT")} |");
         Console.WriteLine($"| map file | {MB(mapBytes.Length):F2} | | | encode {mapMs:F0} ms (exact float heights) |");
         Console.WriteLine();
@@ -198,6 +208,8 @@ public static class ScaleProbe
         foreach (var (name, ms, note) in stages) Console.WriteLine($"| {name} | {ms:F0} | {note} |");
         Console.WriteLine($"| tick avg / p95 / max | {Pct(times)} | {ticks} ticks, {runS:F1} s; units {w.Units.AliveCount}, projectiles {w.Projectiles.AliveCount} |");
         Console.WriteLine($"| snapshot write avg / p95 / max | {Pct(snapMs)} | not in the tick; allocates {snapAlloc / 1024.0 / Math.Max(1, ticks):F0} KB per call |");
+        foreach (var sp in streams)
+            Console.WriteLine($"| snapshot stream write avg / p95 / max ({(sp.View < 0 ? "observer" : $"army {sp.View}")}) | {Pct(sp.Ms)} | (E4) the client's path; first write {sp.FirstMs:F2} ms, full resend {sp.ResendMs:F2} ms |");
         Console.WriteLine($"| region graph built mid-game | {graphMs:F0} | {graphName} |");
         Console.WriteLine($"  {stageLine}");
         Console.WriteLine($"hash={hash:X16} goalFields={w.Paths.CachedGoalFields}");
@@ -322,13 +334,74 @@ public static class ScaleProbe
         long sum = 0;
         foreach (var (f, count, elem) in SnapFields)
         {
+            if (f.Name is nameof(SimSnapshot.Props) or nameof(SimSnapshot.PropRemoved) or nameof(SimSnapshot.Fog)
+                or nameof(SimSnapshot.FogRects) or nameof(SimSnapshot.FogDelta)) continue; // sent bytes: StreamPart
             if (f.GetValue(s) is not Array a) continue;
             long n = count != null ? Math.Min(a.Length, (int)count.GetValue(s)!) : a.Length;
             long b = n * elem;
             sum += b;
             if (by != null) by[f.Name] = b;
         }
-        return sum;
+        var (pb, fb) = StreamPart(s);
+        if (by != null) { by["Props"] = pb; by["Fog"] = fb; }
+        return sum + pb + fb;
+    }
+
+    /// <summary>(E4) One stream consumer of the probe: per-tick write time and bytes, then a forced full resend.</summary>
+    private sealed class StreamProbe(int view)
+    {
+        public readonly int View = view;
+        public readonly SimSnapshot S = new();
+        public readonly SnapshotStream Stream = new();
+        public readonly List<double> Ms = new();
+        public readonly Dictionary<string, long> Bytes = new();
+        public long Sum, Max, Props, Fog, ResendBytes, ResendProps, ResendFog;
+        public double FirstMs, ResendMs;
+
+        public void Write(Simulation sim, bool first, bool last)
+        {
+            var sw = Stopwatch.StartNew();
+            sim.WriteSnapshot(S, View, Stream);
+            double ms = sw.Elapsed.TotalMilliseconds;
+            Stream.Taken(S.StreamSeq);
+            if (first) { FirstMs = ms; return; } // the first write of a stream sends everything
+            Ms.Add(ms);
+            long b = SnapshotBytes(S, last ? Bytes : null);
+            Sum += b;
+            Max = Math.Max(Max, b);
+            var (pb, fb) = StreamPart(S);
+            Props += pb;
+            Fog += fb;
+        }
+
+        /// <summary>A full resend (load, seek, view switch, a mirror out of step).</summary>
+        public void Resend(Simulation sim)
+        {
+            Stream.RequestFull();
+            var sw = Stopwatch.StartNew();
+            sim.WriteSnapshot(S, View, Stream);
+            ResendMs = sw.Elapsed.TotalMilliseconds;
+            (ResendProps, ResendFog) = StreamPart(S);
+            ResendBytes = SnapshotBytes(S, null);
+        }
+    }
+
+    private static readonly int PropViewBytes = MemWalker.SizeOf(typeof(PropView));
+    private static readonly int FogRectBytes = MemWalker.SizeOf(typeof(FogRect));
+
+    /// <summary>(E4) Bytes of the props and the fog a snapshot carries: whole (no stream, or a full write of one) or
+    /// the delta (changed props + removed ids; changed fog rectangles + their cells).</summary>
+    private static (long Props, long Fog) StreamPart(SimSnapshot s)
+    {
+        long props = (long)s.PropCount * PropViewBytes + (s.PropsFull ? 0 : 4L * s.PropRemovedCount);
+        long fog;
+        if (s.FogFull) fog = s.Fog.Length;
+        else
+        {
+            fog = (long)s.FogRectCount * FogRectBytes;
+            for (int i = 0; i < s.FogRectCount; i++) fog += (long)s.FogRects[i].W * s.FogRects[i].H;
+        }
+        return (props, fog);
     }
 
     private static readonly (FieldInfo F, FieldInfo? Count, int Elem)[] SnapFields = typeof(SimSnapshot)

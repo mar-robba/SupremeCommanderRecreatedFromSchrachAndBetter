@@ -38,6 +38,12 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
   hash of (slot, generation, k) (k = 0 real, 1.. false blip), `BlipView.Bp` the blueprint of an identified contact
   (-1 unknown; the client draws its role glyph and tech pips, `FogRenderer.DrawIdentified`); props are filtered by
   `PropFog.WriteProps` (below).
+- (E4) Fog on the client: the client's snapshot stream (core.md "Snapshot streams") sends the explored grid whole only
+  on a full write (first, load, seek, view switch, `RequestFull`); otherwise `SnapshotStream.WriteFog` compares the team
+  grid with its copy of the last write, marks changed 16×16 tiles and sends the tiles changed since the client's last
+  taken snapshot as row runs (`FogRects` + `FogDelta`; 2048 map: 1 MB → ~2 KB per tick). The client reads the grid only
+  from its `SnapshotMirror` (`Fog`, `FogAt`, `FogChanged` = the rectangles of the last apply): `FogRenderer` uploads
+  only the changed rows (rendering.md "Fog"), the minimap and `WreckFogMemory.FogAt` read the mirror's copy.
 
 ## Radar jamming (M7, `Intel/JammerSystem.cs`)
 - Blueprint `Intel.JamBlips` (FAF `JammerBlips`), `Intel.JamRadius` / `JamRadiusMin` (FAF `JamRadius.Max/Min`); 0 = no
@@ -71,7 +77,14 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
   memos of cells in vision.
 - `PropFog.WriteProps` (fogged snapshot): in vision = live; unexplored = absent; explored = the memo (Hidden = absent)
   or live (unchanged since seen); plus memos of props freed out of sight. `SimInvariants` checks `fog.prop`. The
-  client's `WreckFogMemory` only picks the wrecks out. Mass / hydro deposits are terrain data known to every player
+  client's `WreckFogMemory` only picks the wrecks out (incrementally: per mirror apply it visits the changed ids).
+- (E4) The stream sends the same view as deltas: dirty = the props of `PropStore.StreamLog`, the props of fog cells that
+  became explored or came into vision (a memo dropped: the live state shows; found by the fog tile compare + a grid
+  query), and the "ghost ids" (memos of freed props sent: a removal once the memo is gone); per candidate
+  `PropFog.ViewOne` gives the view by the rules above (false = absent = a removal), `FreedShown` / `HasMemo` serve the
+  ghosts. Over-sending is harmless (the mirror applies the current view). `SimInvariants.Fog` keeps its own stream and
+  mirror ([NoSave]): `fog.mirror` fails on a gap or when the mirror differs from a full write, and the `fog.prop` leak
+  rule is checked over the mirror's props. Mass / hydro deposits are terrain data known to every player
   (as in SupCom); the client hides those of never-explored cells (`WreckFogMemory.FogAt`).
 
 ## Stealth, cloak, stealth fields (from "Cybran faction & stealth/EMP", wave 5l)

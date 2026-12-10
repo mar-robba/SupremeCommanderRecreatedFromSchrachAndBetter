@@ -64,15 +64,23 @@ Files and top-level types of this area: [index/map.txt](index/map.txt) (generate
   (p 0.3 within 2.6) and become Burnt (energy × 0.25, mass × 0.5). `OnDamage` (first line of DamageSystem): area
   damage ≥ 25 ignites, ≥ 400 also knocks over away from the blast; nuke detonations knock over and ignite their
   outer radius. Trees never block movement or placement (structures absorb props under their footprint).
-- **Snapshot**: every prop every tick (`PropView` incl. Kind/Flags/Variant/FallHeading/StateTick/BurnEnd).
-- **Client**: `PropRenderer.Nature` buckets the nature props into 32-unit cells once per snapshot (counting sort), culls
-  cells then props against the frustum, and fills 8 instanced meshes (4 tree species: 0,1 conifers, 2,3 broadleaf;
+- **Snapshot**: `PropView` (Kind/Flags/Variant/FallHeading/StateTick/BurnEnd, (E4) `FallTick`); a write without a stream
+  carries every prop the view knows, the client's stream (E4, core.md "Snapshot streams") only the props that changed
+  since its last taken snapshot (`PropStore.StreamLog`, [NoSave]: every Spawn / Free / Touch / SetFlags appends; 32k
+  props on a 2048 map cost 0 bytes per tick when nothing changes, 2.2 MB on a full resend to an observer).
+  `PropStore.FallTick` ([NoSave], rebuilt after a load from Fallen + `StateTick`) = the tick the tree fell, so a fallen
+  tree that later burns keeps its pose (`StateTick` moves on every flag change).
+- **Client**: props are read from the snapshot mirror (`SnapshotInterpolator.Mirror`, core.md "Snapshot streams"),
+  never from `snap.Props`. `PropRenderer.Nature` keeps per 32-unit cell a copy of its nature props: rebuilt whole when the
+  mirror replaced its props, else only the cells of the props the last apply changed (`ChangedId` / `ChangedAt`, old and
+  new cell); culls cells then props against the frustum, and fills 8 instanced meshes (4 tree species: 0,1 conifers, 2,3 broadleaf;
   4 rock shapes) with a near or a low-poly far mesh (beyond 150 from the camera). Fall: 1.3 s ease-in rotation about
-  (dz,0,-dx) from `StateTick`; burning = glowing crown + `ParticleSystem.Fireball`/`Smoke` (≤ 64 trees per emit);
+  (dz,0,-dx) from `FallTick`; burning = glowing crown + `ParticleSystem.Fireball`/`Smoke` (≤ 64 trees per emit);
   burnt = charred, foliage mostly discarded. Own shader: vertex alpha = material (255 foliage with sway, 128 bark,
   0 rock), shadows received, fog of war, dithered out with the unit meshes. The wreck code skips non-wrecks (no
-  strategic dots for trees). `ContextOrders`: "Reclaim tree +N energy" / "Reclaim rock +N mass"; `PickProp` only
-  projects props near the ground point under the mouse.
+  strategic dots for trees; wreck ages are tracked only when the wreck list changes). `ContextOrders`: "Reclaim tree +N
+  energy" / "Reclaim rock +N mass"; `PickProp` (an index into the mirror's props) only projects props near the ground
+  point under the mouse. The minimap's trees read the mirror too.
 
 ## Map files (`Rts.Sim/Map/MapFile.cs`, `MapLibrary.cs`, `MapChecks.cs`, `tools/Rts.Bench/MapExport.cs`, `data/maps`)
 
