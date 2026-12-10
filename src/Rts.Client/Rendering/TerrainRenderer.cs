@@ -146,7 +146,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
 
     /// <summary>Mass / hydrocarbon deposits. (10b-2) With a fog snapshot, deposits in never-explored cells are hidden
     /// (seen once = drawn for good: they never change).</summary>
-    public void DrawDeposits(Rts.Sim.Snapshot.SimSnapshot? fog = null)
+    public void DrawDeposits(Rts.Sim.Snapshot.SnapshotMirror? fog = null)
     {
         float t = (float)Raylib.GetTime();
         var fv = FrameView.Current;

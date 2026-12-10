@@ -104,14 +104,14 @@ public sealed partial class Minimap
     /// <summary>Tree layer: one dark dot per minimap pixel (the dedupe grid of the unit dots, its own stamp).</summary>
     private void DrawTrees(Rectangle m, Rectangle vis, int gw, int gh)
     {
-        var snap = _ctx.Snapshots.Current;
+        var props = _ctx.Snapshots.Mirror.Props; // (E4) props kept from the snapshot stream
         int stamp = ++_dotFrame;
         float k = m.Width / _ctx.Terrain.Width, d = MathF.Max(1f, MathF.Min(3f, k * 0.8f));
         var alive = new Color(24, 58, 24, 255);
         var burnt = new Color(28, 26, 24, 255);
-        for (int i = 0; i < snap.PropCount; i++)
+        for (int i = 0; i < props.Length; i++)
         {
-            ref var pv = ref snap.Props[i];
+            ref readonly var pv = ref props[i];
             if (pv.Kind != PropKind.Tree) continue;
             var p = ToScreen(m, pv.Pos.X, pv.Pos.Z);
             if (p.X < vis.X - 2 || p.Y < vis.Y - 2 || p.X > vis.X + vis.Width + 2 || p.Y > vis.Y + vis.Height + 2) continue;

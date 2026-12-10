@@ -17,11 +17,21 @@ public sealed class SnapshotInterpolator
     public SimSnapshot Current { get; private set; }
     /// <summary>Effects that arrived this frame (from all snapshots consumed since last frame).</summary>
     public readonly List<EffectEvent> NewEffects = new();
+    /// <summary>(E4) Props and fog of the view, kept from the snapshot stream (the snapshots carry deltas): the prop and
+    /// fog readers read this, never <c>Current.Props</c> / <c>Current.Fog</c>. Applied to every snapshot taken.</summary>
+    public readonly SnapshotMirror Mirror = new();
 
     public SnapshotInterpolator(SimRunner runner)
     {
         _runner = runner;
         Current = runner.TakeLatest() ?? throw new InvalidOperationException("runner has no initial snapshot");
+        ApplyMirror(Current);
+    }
+
+    /// <summary>(E4) A delta the mirror cannot follow (a gap): the runner sends everything next.</summary>
+    private void ApplyMirror(SimSnapshot s)
+    {
+        if (!Mirror.Apply(s)) _runner.Stream.RequestFull();
     }
 
     public void Update()
@@ -30,6 +40,7 @@ public sealed class SnapshotInterpolator
         var s = _runner.TakeLatest();
         if (s == null) return;
         NewEffects.AddRange(s.Effects);
+        ApplyMirror(s);
         if (Prev != null) _runner.Return(Prev);
         Prev = Current;
         Current = s;

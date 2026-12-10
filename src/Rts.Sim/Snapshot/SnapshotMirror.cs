@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Rts.Sim.World;
 
 namespace Rts.Sim.Snapshot;
@@ -29,6 +30,9 @@ public sealed class SnapshotMirror
     public readonly List<Vector3> ChangedAt = new();
     /// <summary>Kinds of the props of <see cref="ChangedAt"/> (same order).</summary>
     public readonly List<PropKind> ChangedKind = new();
+    /// <summary>Ids of the props of <see cref="ChangedAt"/> (same order; a changed prop shows twice: old and new state).
+    /// A reader that saw <see cref="PropVersion"/> - 1 is up to date after visiting these; any other gap: rebuild.</summary>
+    public readonly List<int> ChangedId = new();
 
     /// <summary>Fog grid of the view (0 unexplored, 128 explored, 255 in vision), row-major FogCols × FogRows.</summary>
     public byte[] Fog { get; private set; } = [];
@@ -65,6 +69,7 @@ public sealed class SnapshotMirror
         if ((!s.PropsFull || !s.FogFull) && (!Valid || s.PropBaseSeq > Seq)) { Valid = false; return false; }
         ChangedAt.Clear();
         ChangedKind.Clear();
+        ChangedId.Clear();
         PropsReplaced = s.PropsFull;
         if (s.PropsFull)
         {
@@ -102,6 +107,31 @@ public sealed class SnapshotMirror
 
     /// <summary>Index of prop <paramref name="id"/> in <see cref="Props"/>, -1 if the view does not know it.</summary>
     public int IndexOf(int id) => _index.TryGetValue(id, out int i) ? i : -1;
+
+    /// <summary>Null when this mirror holds exactly the props and the fog of the full snapshot <paramref name="full"/>
+    /// (props in any order), else what differs first (tests, <c>SimInvariants</c> "fog.mirror").</summary>
+    public string? Diff(SimSnapshot full)
+    {
+        if (!full.PropsFull || !full.FogFull) return "not a full snapshot";
+        if (full.PropCount != PropCount) return $"{PropCount} props, the full write has {full.PropCount}";
+        for (int k = 0; k < full.PropCount; k++)
+        {
+            ref readonly var f = ref full.Props[k];
+            int i = IndexOf(f.Id);
+            if (i < 0) return $"prop {f.Id} ({f.Kind} at {f.Pos}) missing";
+            ref readonly var m = ref _props[i];
+            bool same = MemoryMarshal.AsBytes(new ReadOnlySpan<PropView>(in m)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<PropView>(in f)))
+                        || m.Equals(f);
+            if (!same) return $"prop {f.Id} differs: flags {m.Flags} / {f.Flags}, mass {m.Mass} / {f.Mass}, state tick {m.StateTick} / {f.StateTick}";
+        }
+        bool fog = full.ViewArmy >= 0 && full.FogCols > 0;
+        if (fog != HasFog) return $"fog {HasFog}, the full write {fog}";
+        if (!fog) return null;
+        if (full.FogCols != FogCols || full.FogRows != FogRows) return $"fog {FogCols}x{FogRows}, the full write {full.FogCols}x{full.FogRows}";
+        int cells = FogCols * FogRows;
+        int at = Fog.AsSpan(0, cells).CommonPrefixLength(full.Fog.AsSpan(0, cells));
+        return at < cells ? $"fog cell {at % FogCols},{at / FogCols}: {Fog[at]}, the full write {full.Fog[at]}" : null;
+    }
 
     private void ApplyFog(SimSnapshot s)
     {
@@ -153,5 +183,6 @@ public sealed class SnapshotMirror
     {
         ChangedAt.Add(p.Pos);
         ChangedKind.Add(p.Kind);
+        ChangedId.Add(p.Id);
     }
 }

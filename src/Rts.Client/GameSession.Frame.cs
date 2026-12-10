@@ -68,7 +68,7 @@ public sealed partial class GameSession
         PostFx.BeginScene(new Color(118, 150, 185, 255)); // (V1) HDR scene target (off = straight into the window)
         Raylib.BeginMode3D(_camera.Camera);
         _terrainR.Draw(_camera.Camera);
-        _terrainR.DrawDeposits(_fog.Active ? _interp.Current : null); // (10b-2) unexplored deposits hidden
+        _terrainR.DrawDeposits(_fog.Active ? _interp.Mirror : null); // (10b-2) unexplored deposits hidden
         _prof.Lap("terrain");
         if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
         _prof.Lap("units");

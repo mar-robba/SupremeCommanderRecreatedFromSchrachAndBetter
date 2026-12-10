@@ -228,8 +228,9 @@ public sealed class SnapshotStream
         if (ti != null && _ghosts.Count > 0)
         {
             int keep = 0;
-            foreach (int id in _ghosts)
+            for (int g = 0; g < _ghosts.Count; g++)
             {
+                int id = _ghosts[g];
                 if (PropFog.HasMemo(ti, id)) { _ghosts[keep++] = id; continue; }
                 _ghostSet.Remove(id);
                 Queue(_seq, -1, id); // forgotten (its cell came into vision): remove it

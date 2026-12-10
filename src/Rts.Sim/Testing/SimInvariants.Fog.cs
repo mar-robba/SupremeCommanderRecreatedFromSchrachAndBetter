@@ -50,8 +50,13 @@ public sealed partial class SimInvariants
 
     /// <summary>The fog-filtered snapshot of <paramref name="army"/> holds no enemy unit it neither sees nor detects,
     /// and no prop (wreck, tree, rock) on a cell it never explored ((M7) Intel/PropFog.cs closed the leak of LESSONS
-    /// "Relitti e giacimenti visibili"). Mass deposits are map data
+    /// "Relitti e giacimenti visibili"); (E4) checked on a <see cref="SnapshotMirror"/> kept from a snapshot stream,
+    /// which must equal the full write ("fog.mirror"). Mass deposits are map data
     /// (<c>Terrain.Deposits</c>), known to every player as in SupCom, so they are not in the snapshot.</summary>
+    [Persistence.NoSave] private SnapshotStream? _stream;
+    [Persistence.NoSave] private SnapshotMirror? _mirror;
+    [Persistence.NoSave] private SimSnapshot? _delta;
+
     private void CheckFog(SimWorld w, Acc acc, int army)
     {
         _snap ??= new SimSnapshot();
@@ -69,9 +74,26 @@ public sealed partial class SimInvariants
             if (!w.Intel.IsVisible(army, i) && !w.Intel.IsDetected(army, i))
                 acc.Fail("fog.enemy.unit", $"army {army} snapshot holds {U(w, i)}");
         }
-        for (int k = 0; k < _snap.PropCount; k++)
+        // (E4) The same view through a snapshot stream: a mirror kept from the deltas between two checks must equal the
+        // full write, and the leak rule is checked on the mirror (what a client holds).
+        _stream ??= new SnapshotStream();
+        _mirror ??= new SnapshotMirror();
+        _delta ??= new SimSnapshot();
+        SnapshotWriter.Write(w, _delta, army, _stream);
+        w.Events.Effects.Clear();
+        w.Events.Effects.AddRange(effects);
+        _stream.Taken(_delta.StreamSeq);
+        if (!_mirror.Apply(_delta))
         {
-            ref readonly var pv = ref _snap.Props[k];
+            acc.Fail("fog.mirror", $"army {army}: delta {_delta.StreamSeq} (base {_delta.PropBaseSeq}) does not follow the mirror at {_mirror.Seq}");
+            _stream.RequestFull();
+            return;
+        }
+        if (_mirror.Diff(_snap) is string diff) acc.Fail("fog.mirror", $"army {army} mirror of the stream: {diff}");
+        var props = _mirror.Props;
+        for (int k = 0; k < props.Length; k++)
+        {
+            ref readonly var pv = ref props[k];
             if (!w.Intel.IsPositionExplored(army, new Vector2(pv.Pos.X, pv.Pos.Z)))
                 acc.Fail("fog.prop", $"army {army} snapshot holds {pv.Kind} {pv.Id} at {pv.Pos}");
         }
