@@ -125,8 +125,8 @@ every unit reads its neighbours' positions (and last tick's velocity / moving sn
   lookahead, brake along the remaining path length, turn-rate limited; they collide with impassable cells (axis
   sliding); stuck / blocked detection requests a repath and gives up near a crowded destination (E5: a ship near
   it that gains nothing on its goal counts as stuck: its turning circle would make it orbit the point forever).
-- **Facing requests** (a unit without a move goal, in this order, the last one wins): the FormationMove arrival
-  facing (`QueueEditSystem.SteerFacing`), then a hull-aimed weapon's target (`Combat/WeaponArcs.SteerHull`, M4: the
+- **Facing requests** (a unit without a move goal, in this order, the last one wins): the arrival facing of a line
+  FormationMove or (E6) a box Move / AttackMove (order `Aux`, `QueueEditSystem.SteerFacing`), then a hull-aimed weapon's target (`Combat/WeaponArcs.SteerHull`, M4: the
   unit turns in place so the weapon's arc centre points at the target; it reads only its own weapon slots and the
   target's committed position).
 - **Never trapped**: the step is accepted iff `Clear(new) >= min(req, Clear(here))`: a unit that already does not fit
@@ -135,7 +135,10 @@ every unit reads its neighbours' positions (and last tick's velocity / moving sn
   unless they are building from where they stand.
 - **Separation** with priorities (`MovementSystem.Steering.cs`, `AddSurfacePush`, also used by the hull visitor):
   units with a goal push through idle friendly units, idle units yield sideways out of the way of moving friends; air
-  units only separate from air units. The query radius is bounded by the largest mobile `Radius`.
+  units only separate from air units. The query radius is bounded by the largest mobile `Radius`. (E6 perf) The
+  visitor walks the grid through `VisitNear`: the same cells in the same order, a cell wholly beyond the reach
+  skipped, a unit rejected by its distance in `PathService.SepPosByEntry` (the `Sep` positions copied into the
+  spatial grid's entry order by `FillSepByEntry`, sequentially, before the parallel step) before its `Sep` entry is read: results unchanged.
 - **Anticipation and waiting** (E5, surface units with a goal, same visitor, reads only the `Sep` snapshot: `Dir` =
   the heading of a moving surface unit): a friend going my way (`cos > 0.7`) in my lane (lateral < 0.95 r), ahead
   along my heading + its own (never both "ahead": no mutual waits) within 1.5 caps my speed at its speed along my way
@@ -148,13 +151,51 @@ every unit reads its neighbours' positions (and last tick's velocity / moving sn
   6-cell gap (`movebench`, below).
 - **Formation pace**: a non-queued formation order to several surface units forms a group (CommandSystem calls
   `MovementSystem`); every member moves at remaining / T, T = the time the slowest member needs, so the group arrives
-  together at the slowest member's speed. Other orders clear the group.
+  together at the slowest member's speed. Other orders clear the group. A group Move / AttackMove also gets a moving
+  formation (next section): its members steer to slots instead while they are near them.
 - **Air** units never stop and do not path: section "Aircraft flight".
 - **Channels** (`NavalMotion.HullVisitor.HeadOn`): a moving hull ahead, coming the other way (headings dot < -0.5)
   on a colliding line, makes the ship steer to its own right (both do: they pass port to port) and the higher unit
   index also brakes, so in a one-lane channel it queues. Query radius + 6 cells. Closest centers 1.53-3.91 in
   `NavalChannelTests`, no deadlock.
 - An arrival (also at the nearest reachable point of an unreachable goal) is what OrderSystem uses to complete orders.
+
+## Formations (`Orders/Formations.cs`, `Systems/MovementSystem.Formation.cs`)
+
+(E6) A group order keeps its shape on the way, at the slowest member's pace, folds into a column through a choke and
+unfolds after it, arrives together and faces the order direction (GAP2-20 "virtual entity"; Recoil's
+formation front order and BAR's custom formations were read for ideas only).
+- **Slots** (`Formations`, pure): `RoleRank` from categories and weapons (0 front = direct fire, 1 middle = anti-air
+  only, shields, engineers, commanders, intel, unarmed, 2 back = artillery / indirect fire); `Layout` = a box of
+  ceil(sqrt(2n)) columns centred on the target, rows by (rank, position along the facing, lateral position, id), each
+  row spaced by its own largest radius + `Gap` 1.2; `Facing` = centroid -> target. `BoxOffsets` gives every group
+  Move / AttackMove / Patrol its goals (CommandSystem; `TransportOrders` spreads drop points with it); box Moves and
+  AttackMoves of non-builders face the order direction on arrival (`FacesOnArrival`, order `Aux`). The line formation
+  (`FormationMoveCommand`, `QueueEditSystem.LineOffsets`) keeps its own slots and gets the same leader.
+- **Virtual leader** (`FormationLeader`, one per motion layer of a new, non-queued group Move / AttackMove with 2+
+  land / hover / amphibious members; ships keep their hull motion; `BeginFormation` in the command phase): it waits up
+  to 20 ticks for the lead's first path (lead = the front row's most central member), copies it and moves along it at
+  the group's slowest speed (`GroupPace.MinSpeed`: one pace for every layer), turning at a rate the wings can follow.
+  It slows (down to `FormMinPace` 0.3) while a member that keeps up is more than `FormLagFree` 2.5 behind its slot
+  (members > `FormLagIgnore` 24 away, stuck, or ahead do not count), but only once it has cleared a narrow way by its
+  depth (the tail files out first). The layer leaders of one group are synced: a leader nearer its end than the
+  farthest one goes at most that one's last speed x their remaining ways' ratio (`LayerSync`: UEF engineers are
+  amphibious, a layer of their own). On an attack-move it holds while a member engages and counts a re-form after.
+  It ends when it reached its path's end and turned: members finish on their own paths.
+- **Slot steering** (`SteerToSlot`, parallel, reads only its own entries of `PathService.SlotTarget / SlotVel /
+  SlotTick`, written by `UpdateFormations` sequentially after `ComputeGroupPace`): slot = leader pose + the member's
+  box slot rotated by the leader heading; a member within `SlotFollowRange` 8 with line of sight steers at leader
+  velocity + `SlotGain` x error, never backwards (ahead of its slot it waits, not counted as stuck); farther, it
+  follows its own path with E5's steering, and when it is ahead of its slot along the leader's way it goes at
+  `AheadPace` 0.8 x the leader's speed so the slot catches up (else it arrived early).
+- **Column fold** (`UpdateFold`): points every 4 along the leader's path, from 3 ahead to 3 + half the width + the
+  depth (at least 23), measure the free width across the path in the leader's grid; a narrower way limits the columns
+  (`Cols` > 0: members leave their slots and file through on their own paths, E5's crowd steering); the box comes
+  back after the leader moved its depth + 2 slots with the way wide again. Coverage events `FormationFormed`,
+  `FormationColumn`, `FormationReformed`.
+- Known limits (seed 1, `movebench`): the column bunches at the gap's mouth instead of a clean single file (a fold
+  rank by rank is a follow-up); the box layout gives every tank of a crowd another slot than before, so
+  `gap6_200` has 11 units stuck > 3 s (was 10).
 
 ## Aircraft flight (`Systems/MovementSystem.Air.cs`, `Systems/MovementSystem.Vtol.cs`, `Data/UnitBlueprint.Air.cs`)
 
@@ -231,6 +272,9 @@ its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own 
   dropped (the portal struct is now `Port`, so the old `NavGraph+Portal` reads as a type that no longer exists).
 - The congestion table (`Congestion`, per-world `ConditionalWeakTable`) is `[NoSave]`: rebuilt from saved unit state
   before every use (first thing in `PathSystem.Run`), so a load solves as the uninterrupted game (`CongestionTests`).
+- (E6) `PathService.Formations` (the `FormationLeader` list: plain fields, saved) moves on after a load as the
+  uninterrupted game (`FormationTests.AFormationSavedMidMoveLoadsIntoTheSameGame`); a save without it loads an empty
+  list (`AfterLoad`: its groups move as pace groups). The per-unit slot arrays are `[NoSave]`, rewritten every tick.
 - A `[NoSave]` tunable with a non-zero default keeps the default in a getter (`ExpandedBudget`): a load does not run
   field initialisers, the field reads 0.
 
@@ -252,3 +296,10 @@ its own unit); `StepAir` hands them over, so fixed-wing aircraft keep their own 
   stuck > 3 s, repaths, units through the second gap. Main before E5 -> E5 (seed 1): gap6_200 ratio 0.82 -> 0.93,
   overlap 3529 -> 2335, stuck 10 -> 8 (targets 0.80 / 1764 / 0: overlap and stuck missed, exit 1); twogap_200 alt 13
   (target 14: no sector ever packs, missed); every other scenario better or equal.
+- (E6) `FormationTests` (role ranks, rows by role, row spacing by each row's radius, arrival facing, a box on open
+  ground: slot error <= 1.5, arrival spread <= 2 s; a box through a 6-cell gap folds and re-forms within 10 s; a save
+  mid-move = the same hash), scenario `formations` (a mixed box, 30 tanks through a 6-cell gap, an attack-move that
+  re-forms). Movebench `box_open` / `box_gap6` (40 mixed UEF units: tanks, artillery, mobile AA, engineers, moved 100
+  cells; targets slot error 1.5 cells, arrival spread 2 s, re-formed 10 s after the unfold), seed 1: box_open slot
+  error 0.29, spread 1.3 s; box_gap6 0.79, 1.7 s, re-formed 5.0 s. Free twins of the crowd scenarios got slower
+  (200 tanks t90 19.0 -> 21.1 s: members ahead of their slot wait for it); the walled runs are unchanged.

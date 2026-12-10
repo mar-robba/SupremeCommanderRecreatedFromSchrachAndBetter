@@ -1,0 +1,89 @@
+# Scenario file (docs/architecture/scenario.md "Scenario files"): header, then timed lines and expectations.
+# (E6) Formations that hold (pathing.md "Formations"): three group moves of army1.
+# 1. A box with mixed roles (tanks in front, mobile AA and engineers inside, artillery behind) crosses open ground
+#    in the north (z = 50) and arrives together.
+# 2. 30 tanks cross a wall line at x = 130 (z 100..156) through its 6-cell gap (z 125..130): the box folds into a
+#    column at the gap and unfolds after it. Screenshots of the gap: --at 95 (box coming), 122 (narrowed in the gap), 150 (unfolding), 260 (box again).
+# 3. 12 tanks attack-move in the south (z = 206) through 3 army2 scouts: the box stops and fights, then re-forms.
+name: formations
+description: E6 formations: a mixed box, a column through a 6-cell gap, an attack-move that re-forms
+map: 256
+seed: 7
+armies: 2
+factions: uef,uef
+camera: 130,128,60
+shot: 260
+
+at 0: spawn uef:wall_t1 1 army1 at 130.5,100.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,101.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,102.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,103.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,104.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,105.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,106.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,107.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,108.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,109.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,110.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,111.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,112.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,113.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,114.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,115.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,116.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,117.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,118.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,119.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,120.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,121.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,122.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,123.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,124.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,131.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,132.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,133.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,134.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,135.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,136.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,137.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,138.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,139.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,140.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,141.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,142.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,143.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,144.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,145.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,146.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,147.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,148.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,149.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,150.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,151.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,152.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,153.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,154.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,155.5
+at 0: spawn uef:wall_t1 1 army1 at 130.5,156.5
+at 0: spawn uef:tank_t1 8 army1 at 50,50
+at 0: spawn uef:artillery_t1 4 army1 at 44,50
+at 0: spawn uef:mobile_aa_t1 4 army1 at 50,44
+at 0: spawn uef:engineer_t1 2 army1 at 50,56
+at 0: spawn uef:tank_t1 30 army1 at 96,128
+at 0: spawn uef:tank_t1 12 army1 at 50,206
+at 0: spawn uef:scout_t1 3 army2 at 120,206
+at 20: order army1 sel=tank_t1,artillery_t1,mobile_aa_t1,engineer_t1 near=48,50,14 move 160,50
+at 20: order army1 sel=tank_t1 near=96,128,14 move 170,128
+at 20: order army1 sel=tank_t1 near=50,206,12 attack-move 190,206
+
+expect at 10: count army1 wall_t1 == 51
+expect at 10: count army1 tank_t1 == 50
+expect coverage FormationFormed >= 3
+expect coverage FormationColumn
+expect coverage FormationReformed
+expect by 800: count army1 tank_t1,artillery_t1,mobile_aa_t1,engineer_t1 near=160,50,14 >= 17
+expect by 800: count army1 tank_t1 near=170,128,16 >= 27
+expect by 800: dead army2 scout_t1
+expect by 800: count army1 tank_t1 near=190,206,12 >= 10
+expect no unit of all outside map
+expect invariants

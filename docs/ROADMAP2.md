@@ -174,7 +174,7 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
 | M6 Orders and automation ✅ 2026-12-09 (8f7dcbb) | M | S | Every SupCom order, area commands, engineer attack-move, toggles, factory queue edits | M1, M2 |
-| E6 Formations that hold | M | S | Shape kept on the way, slowest speed, roles in the slots, a column through a choke, arrival together | E5 |
+| E6 Formations that hold ✅ 2026-12-10 (d1d3165) | M | S | Shape kept on the way, slowest speed, roles in the slots, a column through a choke, arrival together | E5 |
 | E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 (same wave) |
 | E4 Snapshot streams | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
 | V9 Water and sky ✅ 2026-12-09 (15966e8) | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |

@@ -4,6 +4,7 @@
 src/Rts.Sim/Orders/AreaCommands.cs: AreaOrderCommand, AreaOrders -- (M6) Area command (BAR / FAF area reclaim, repair, capture, assist, attack):
 src/Rts.Sim/Orders/Commands.cs: Command, IssueOrderCommand, StopCommand, FactoryEnqueueCommand, FactoryDequeueCommand, FactoryRepeatCommand, SelfDestructCommand, DebugSpawnCommand -- Player input to the simulation.
 src/Rts.Sim/Orders/FactoryEditCommands.cs: FactoryEdit{InsertFront Move SetCount}, FactoryEditCommand -- (M6) Factory queue edits of FactoryEditCommand (I2's queue gestures).
+src/Rts.Sim/Orders/Formations.cs: Formations -- (E6) Formation slots of a group order (Move / AttackMove / Patrol with more than one unit;
 src/Rts.Sim/Orders/GameplayCommands.cs: SetPausedCommand, SetSiloAutoCommand, SetSubmergedCommand, SetEcoPriorityCommand, SetFabricatorPolicyCommand -- SupCom pause button:
 src/Rts.Sim/Orders/Order.cs: OrderType{None Move AttackMove Attack Patrol Guard Build Repair Reclaim Capture Launch Load Unload TransportTo Ferry Dock Teleport}, Order, OrderQueue
 src/Rts.Sim/Orders/PingCommands.cs: PingKind{Alert Move Attack}, MapPingCommand, MapPing, PingState, PingSystem -- (7b) Map ping kinds (SupCom:

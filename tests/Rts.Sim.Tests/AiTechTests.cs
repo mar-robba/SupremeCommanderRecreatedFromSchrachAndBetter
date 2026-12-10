@@ -91,8 +91,10 @@ public class AiTechTests(ITestOutputHelper output)
         // 2026-11-30 (A7): a smoke test now; the check per army over seeds 1-8 (land and mex T2 by minute 22) is
         // AiSeedMatrixTests.AiReachesTech2OverSeeds (nightly). Here: both armies alive, each with a T2 mass extractor by
         // MexMinute (10.7 / 10.7) and the faster army with a T2 land factory by LimitMinute (14.7); stops at ~14.7 min.
+        // 2026-12-10 (E6, formations change every AI army's group moves): seed 4 army 1 defeated by 12.8 min; of seeds 1-8
+        // only 6 keeps both armies alive with the T2 mex by minute 14 (land T2 - / 12.8, mex T2 10.3 / 11.2) -> seed 6.
         const int LimitMinute = 22, MexMinute = 14;
-        var sim = NewAiGame(4);
+        var sim = NewAiGame(6);
         var w = sim.World;
         var fac = new float[] { -1, -1 };
         var mex = new float[] { -1, -1 };

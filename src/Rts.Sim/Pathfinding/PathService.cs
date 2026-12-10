@@ -64,6 +64,16 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     // state another thread is writing).
     internal readonly SepInfo[] Sep;
     internal readonly Dictionary<int, GroupPace> Groups = new();
+    /// <summary>(E6) Moving formations (virtual leaders, MovementSystem.Formation.cs) in creation order. Saved; an old
+    /// save has none (null after its load: <see cref="AfterLoad"/> gives an empty list), so its groups move as plain pace groups.</summary>
+    internal List<Systems.FormationLeader> Formations = new();
+    /// <summary>(E6) Per unit, this tick's formation slot target and leader velocity, valid when SlotTick[i] == Tick + 1;
+    /// written by the sequential leader update of every movement step, read by the unit's own parallel step.</summary>
+    [Persistence.NoSave] internal int[]? SlotTick;
+    [Persistence.NoSave] internal Vector2[]? SlotTarget, SlotVel;
+    /// <summary>(E6 perf) <see cref="Sep"/> positions in the spatial grid's entry order, rebuilt by every movement step
+    /// before its parallel part: the neighbour query rejects far units from one contiguous array.</summary>
+    [Persistence.NoSave] internal Vector2[]? SepPosByEntry;
     /// <summary>Largest radius of any mobile blueprint (bounds separation queries).</summary>
     internal readonly float MaxMobileRadius;
 
@@ -467,6 +477,33 @@ public sealed partial class PathService : Persistence.IAfterLoad, Persistence.IS
     /// <summary>The unit's current path points (empty if none). Valid until the next PathSystem run.</summary>
     public ReadOnlySpan<Vector2> PathOf(int unit) =>
         _pts[unit] == null || _w.Units.Move[unit].PathId < 0 ? default : _pts[unit].AsSpan(0, _count[unit]);
+
+    /// <summary>(E6) A formation member steering to its slot: skips the waypoints it has passed (behind it along the
+    /// path's next leg, with that leg's end in line of sight), so on leaving its slot it follows its path onwards instead
+    /// of driving back to a corner near its start. Parallel-safe: writes only the given MoveState.</summary>
+    internal void SkipPassedWaypoints(int unit, ref MoveState mv, Vector2 pos, NavGrid grid, int req)
+    {
+        if (!HasValidPath(mv, pos)) return;
+        var pts = _pts[unit];
+        int n = _count[unit];
+        int k = Math.Min(mv.PathIndex, n - 1);
+        while (k < n - 1 && DMath.Dot(pts[k] - pos, pts[k + 1] - pts[k]) <= 0)
+        {
+            if (grid.LineOfSight(pos, pts[k + 1], req)) { k++; continue; }
+            // The next leg's end is hidden: move the passed corner up the leg to abreast of the unit (its own path).
+            var leg = pts[k + 1] - pts[k];
+            float len2 = DMath.LengthSquared(leg);
+            if (len2 < 1e-6f) break;
+            var q = pts[k] + leg * Math.Clamp(DMath.Dot(pos - pts[k], leg) / len2, 0f, 1f);
+            if (grid.LineOfSight(pos, q, req))
+            {
+                pts[k] = q;
+                _suffix[unit][k] = _suffix[unit][k + 1] + DMath.Distance(q, pts[k + 1]);
+            }
+            break;
+        }
+        mv.PathIndex = k;
+    }
 
     /// <summary>
     /// Next point the unit should steer towards; advances PathIndex past reached waypoints (corner lookahead
