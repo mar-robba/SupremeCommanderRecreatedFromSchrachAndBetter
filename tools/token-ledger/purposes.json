@@ -178,6 +178,7 @@
     "Ordini e automazioni (M6)": "Gameplay SupCom",
     "Formazioni (E6)": "Gameplay SupCom",
     "Scheda unità e database (I4)": "Esperienza client",
+    "Flussi di snapshot (E4)": "Infrastruttura tecnica",
     "Mixer e musica adattiva (I10)": "Esperienza client",
     "Corpus di replay e foglio delle scene (A6)": "Infrastruttura tecnica",
     "Coordinamento wave 17": "Coordinamento"
@@ -271,6 +272,7 @@
     "Ordini e automazioni (M6)": "18",
     "Formazioni (E6)": "18",
     "Scheda unità e database (I4)": "18",
+    "Flussi di snapshot (E4)": "18",
     "Mixer e musica adattiva (I10)": "17",
     "Corpus di replay e foglio delle scene (A6)": "17",
     "Storico delle prestazioni (A5)": "15"
