@@ -91,7 +91,10 @@ its layer cannot traverse, a structure footprint that is occupied or on terrain 
   front order re-paths). `DeleteWaypointCommand` removes the same matches. `FormationMoveCommand(..., From, To, Facing,
   Queue)` = line formation across a right-drag: `QueueEditSystem.LineOffsets` (spacing = largest radius × 2 + 1.2,
   rows ordered by side position so paths do not cross), `Aux` = facing, and a unit that arrives turns to it
-  (`StillTurning`, ≤ 60 ticks; aircraft and satellites do not turn to it). The snapshot's `OrderView.Point` / `Aux` carry the raw group point for the markers.
+  (`StillTurning`, ≤ 60 ticks; aircraft and satellites do not turn to it). (E6) A plain group Move / AttackMove (not queued, 2+ units) gets the same arrival facing: CommandSystem
+  takes the box slots from `Orders/Formations.BoxOffsets` (slots by role, facing = the order direction) and sets `Aux` on
+  the units `Formations.FacesOnArrival` accepts; both line and box slots feed the virtual leader of
+  [pathing.md](pathing.md) "Formations". The snapshot's `OrderView.Point` / `Aux` carry the raw group point for the markers.
 - **Pings:** `MapPingCommand(Army, PingKind Alert|Move|Attack, Pos)` → `PingState` (per-world CWT, plain list, saved;
   not in StateHash), throttled 3 per army per 3 s, live 10 s, max 32. `SimSnapshot.Pings/PingCount/PingSerial` holds
   only the view army's non-enemies (observers / replays: all). Like every command they ride replays and lockstep
