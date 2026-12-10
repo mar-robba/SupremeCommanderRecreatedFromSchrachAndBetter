@@ -25,7 +25,16 @@ public static partial class SnapshotWriter
     }
 
     /// <summary>Props; fog (M7): only what the view army's team knows (Intel/PropFog.cs: explored cells, last seen).</summary>
-    private static void WriteProps(SimWorld w, SimSnapshot s, byte[]? view, int viewArmy)
+    private static void WriteProps(SimWorld w, SimSnapshot s, byte[]? view, int viewArmy, SnapshotStream? stream)
+    {
+        if (stream != null && !stream.Full) { stream.WritePropDeltas(w, s, viewArmy, view != null); return; } // (E4)
+        s.PropsFull = true;
+        s.PropRemovedCount = 0;
+        WriteAllProps(w, s, view, viewArmy);
+        stream?.AfterFullProps(w, s, viewArmy, view != null);
+    }
+
+    private static void WriteAllProps(SimWorld w, SimSnapshot s, byte[]? view, int viewArmy)
     {
         var props = w.Props;
         var propList = props.AliveList;
@@ -41,7 +50,7 @@ public static partial class SnapshotWriter
                 Mass = props.Mass[i], MassMax = props.MassMax[i], Energy = props.Energy[i], EnergyMax = props.EnergyMax[i],
                 Kind = props.Kind[i], Flags = props.Flags[i], Variant = props.Variant[i], FallHeading = props.FallHeading[i],
                 StateTick = props.StateTick[i], BurnEnd = props.BurnEnd[i],
-                Health = props.Health[i], HealthMax = props.HealthMax[i],
+                Health = props.Health[i], HealthMax = props.HealthMax[i], FallTick = props.FallTick[i],
             };
         }
     }

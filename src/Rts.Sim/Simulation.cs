@@ -90,9 +90,12 @@ public sealed class Simulation
     public void WriteSnapshot(SimSnapshot s) => WriteSnapshot(s, -1);
 
     /// <summary>viewArmy &gt;= 0: fog-of-war filtered snapshot for that army (-1 = everything visible).</summary>
-    public void WriteSnapshot(SimSnapshot s, int viewArmy)
+    public void WriteSnapshot(SimSnapshot s, int viewArmy) => WriteSnapshot(s, viewArmy, null);
+
+    /// <summary>(E4) With a <see cref="SnapshotStream"/>: props and fog as deltas for that consumer.</summary>
+    public void WriteSnapshot(SimSnapshot s, int viewArmy, SnapshotStream? stream)
     {
-        SnapshotWriter.Write(World, s, viewArmy);
+        SnapshotWriter.Write(World, s, viewArmy, stream);
         s.TickDurationMs = LastTickMs;
         SandboxSystem.WriteSnapshot(World, s); // sandbox status (null outside sandbox)
     }

@@ -64,6 +64,7 @@ public sealed class SimRunner : IDisposable
         _sim = sim;
         _sim.World.Units.RebuildAliveList();
         _sim.World.Projectiles.RebuildAliveList();
+        Stream.RequestFull(); // (E4) the client's mirror is of the old world
         PublishSnapshot();
     }
 
@@ -73,7 +74,7 @@ public sealed class SimRunner : IDisposable
         var first = new SimSnapshot();
         _sim.World.Units.RebuildAliveList();
         _sim.World.Projectiles.RebuildAliveList();
-        _sim.WriteSnapshot(first);
+        _sim.WriteSnapshot(first, -1, Stream);
         first.PublishedAt = Stopwatch.GetTimestamp();
         _latest = first;
     }
@@ -85,7 +86,16 @@ public sealed class SimRunner : IDisposable
     }
 
     /// <summary>Takes the newest unconsumed snapshot (or null if none since last call). Return it when done.</summary>
-    public SimSnapshot? TakeLatest() => Interlocked.Exchange(ref _latest, null);
+    public SimSnapshot? TakeLatest()
+    {
+        var s = Interlocked.Exchange(ref _latest, null);
+        if (s != null) Stream.Taken(s.StreamSeq); // (E4) the next deltas start from this one
+        return s;
+    }
+
+    /// <summary>(E4) Props and fog of the published snapshots as deltas against the last taken one (read them through a
+    /// <see cref="Snapshot.SnapshotMirror"/>); <see cref="Snapshot.SnapshotStream.RequestFull"/> = send everything next.</summary>
+    public readonly SnapshotStream Stream = new();
 
     public void Return(SimSnapshot s) => _pool.Add(s);
 
@@ -162,7 +172,7 @@ public sealed class SimRunner : IDisposable
     {
         if (!_pool.TryTake(out var snap)) snap = new SimSnapshot();
         int view = ViewArmy; // read once: the fog filter and the intent gate see the same viewer
-        _sim.WriteSnapshot(snap, view);
+        _sim.WriteSnapshot(snap, view, Stream);
         snap.AiIntents = _intentViews.Get(_sim.World, view, IntentArmy); // (A8) side channel, 1 Hz
         snap.PublishedAt = Stopwatch.GetTimestamp();
         var old = Interlocked.Exchange(ref _latest, snap);

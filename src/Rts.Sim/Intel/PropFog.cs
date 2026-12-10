@@ -129,6 +129,44 @@ public static class PropFog
         }
     }
 
+    /// <summary>(E4) The view of one prop for team <paramref name="ti"/> by the rules of <see cref="WriteProps"/> (snapshot
+    /// stream deltas). <paramref name="slot"/> may be stale or -1 (the prop was freed: only a memo can show it).
+    /// False = the team does not see it (absent from its snapshot).</summary>
+    internal static bool ViewOne(SimWorld w, TeamIntel ti, int slot, int id, out PropView v)
+    {
+        var props = w.Props;
+        var intel = w.Intel;
+        v = default;
+        bool alive = (uint)slot < (uint)props.Capacity && props.Alive[slot] && props.Id[slot] == id;
+        int mi = -1;
+        bool hasMemo = ti.PropMemos is { Count: > 0 } && IndexOf(ti).TryGetValue(id, out mi);
+        if (alive)
+        {
+            var pos = props.Pos[slot];
+            if (IntelService.Test(ti.Vision, intel.BitIndex(pos))) { v = Live(w, slot); return true; }
+            if (ti.Fog[intel.CellIndex(pos)] == IntelService.FogUnexplored) return false;
+            if (!hasMemo) { v = Live(w, slot); return true; }
+        }
+        else if (!hasMemo) return false;
+        var m = ti.PropMemos![mi];
+        if (m.Hidden) return false;
+        v = m.Last;
+        return true;
+    }
+
+    /// <summary>(E4) Ids of the memos of freed props the team still sees (shown from memory), in memo order.</summary>
+    internal static void FreedShown(SimWorld w, TeamIntel ti, List<int> ids)
+    {
+        var memos = ti.PropMemos;
+        if (memos == null) return;
+        var props = w.Props;
+        foreach (var m in memos)
+            if (!m.Hidden && !(props.Alive[m.Slot] && props.Id[m.Slot] == m.Id)) ids.Add(m.Id);
+    }
+
+    /// <summary>(E4) The team still remembers prop <paramref name="id"/>.</summary>
+    internal static bool HasMemo(TeamIntel ti, int id) => ti.PropMemos is { Count: > 0 } && IndexOf(ti).ContainsKey(id);
+
     /// <summary>The live view of prop i.</summary>
     internal static PropView Live(SimWorld w, int i)
     {

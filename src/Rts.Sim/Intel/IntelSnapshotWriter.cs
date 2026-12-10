@@ -61,12 +61,14 @@ internal static class IntelSnapshotWriter
     /// Writes the fog grid, blips and ghosts. Returns the per-slot view state (Visible / Hidden, valid for units in
     /// AliveList) or null when there is no fog (viewArmy &lt; 0 or intel disabled): then everything is visible.
     /// </summary>
-    public static byte[]? Begin(SimWorld w, SimSnapshot s, int viewArmy)
+    public static byte[]? Begin(SimWorld w, SimSnapshot s, int viewArmy, SnapshotStream? stream = null)
     {
         var intel = w.Intel;
         s.BlipCount = 0;
         s.GhostCount = 0;
         s.FogVersion = intel.Version;
+        s.FogFull = true;
+        s.FogRectCount = 0;
         if (!intel.Enabled || (uint)viewArmy >= (uint)w.Armies.Length)
         {
             s.ViewArmy = -1;
@@ -78,8 +80,12 @@ internal static class IntelSnapshotWriter
         s.FogRows = intel.Rows;
         s.FogCellSize = intel.CellSize;
         int cells = intel.Cols * intel.Rows;
-        if (s.Fog.Length != cells) s.Fog = new byte[cells];
-        intel.FogOf(viewArmy).CopyTo(s.Fog);
+        if (stream != null) stream.WriteFog(w, s, intel.FogOf(viewArmy), intel.Cols, intel.Rows); // (E4) changed tiles
+        else
+        {
+            if (s.Fog.Length != cells) s.Fog = new byte[cells];
+            intel.FogOf(viewArmy).CopyTo(s.Fog);
+        }
 
         var u = w.Units;
         var vis = Scratch.GetValue(w, static x => new byte[x.Units.Capacity]);
