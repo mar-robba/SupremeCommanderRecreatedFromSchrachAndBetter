@@ -120,10 +120,10 @@ public class KeyBindingTests
     public void CorruptOrUnknownEntriesAreIgnored() => Clean(() =>
     {
         int n = Hotkeys.ApplyBindings("v9; NoSuchId=F11; Stop=NotAKey; Ferry=Ctrl+; Menu=F12; BuildSlots=Q; garbage; Pause=Hyper+X;"
-            + " Fog=Alt+F11; Perf=Alt+F11; Guard=F12; Launch=65", out var skipped);
-        Assert.Equal(2, n); // Fog=Alt+F11 and Guard=F12 (F11 itself is the A8 AI overlay); Perf=Alt+F11 clashes with Fog and goes back to its default
+            + " Fog=Alt+F11; Perf=Alt+F11; Guard=Ctrl+F12; Launch=65", out var skipped);
+        Assert.Equal(2, n); // Fog=Alt+F11 and Guard=Ctrl+F12 (F11 is the A8 AI overlay, F12 the I4 unit database); Perf=Alt+F11 clashes with Fog and goes back to its default
         Assert.Equal("Alt+F11", Hotkeys.Fog.Label);
-        Assert.Equal("F12", Hotkeys.Guard.Label);
+        Assert.Equal("Ctrl+F12", Hotkeys.Guard.Label);
         Assert.True(Hotkeys.Perf.IsDefault && Hotkeys.Stop.IsDefault && Hotkeys.Menu.IsDefault && Hotkeys.BuildSlots.IsDefault && Hotkeys.Launch.IsDefault);
         Assert.Contains("NoSuchId=F11", skipped);
         Assert.Empty(Hotkeys.Clashes(Hotkeys.All));

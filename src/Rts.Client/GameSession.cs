@@ -119,6 +119,7 @@ public sealed partial class GameSession : IDisposable
         _hud.ApplyStartupOptions(opt);
         _ordersDemo = OrdersUiDemo.Create(Ctx, _selection, opt);
         Cursors.Configure(opt.ScreenshotPath != null, opt.UiCursor); // (I3)
+        UnitCard.Configure(Ctx.Db, opt.UnitCard, worldHover: opt.ScreenshotPath == null); // (I4) --unit-card, the live hover
         _stratHud = new StrategicHud(Ctx, _selection);
         _props = new PropRenderer(Ctx, _fx.Particles);
         _shields = new ShieldRenderer(Ctx);

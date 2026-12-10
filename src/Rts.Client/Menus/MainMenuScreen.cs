@@ -17,8 +17,8 @@ public sealed class MainMenuScreen : IScreen
         _app.Backdrop.Draw(dt);
         MenuUi.BeginFrame();
         int big = Ui.F(54);
-        // Start higher on short windows so the last entry stays above the footer line (7 entries).
-        float x = Ui.P(80), y = MathF.Min(Ui.Sh * 0.17f, Ui.Sh - Ui.P(44) - big - Ui.P(70) - 7 * Ui.P(66));
+        // Start higher on short windows so the last entry stays above the footer line (8 entries).
+        float x = Ui.P(80), y = MathF.Min(Ui.Sh * 0.17f, Ui.Sh - Ui.P(44) - big - Ui.P(70) - 8 * Ui.P(66));
 
         Ui.TextShadow("RTS", x, y, big, Ui.TextColor, true);
         float tw = Ui.Measure("RTS", big, true);
@@ -36,6 +36,8 @@ public sealed class MainMenuScreen : IScreen
         if (MenuUi.MenuEntry(Ui.R(x, by, w, h), "Load Game", "Continue a saved game")) _app.Go(new SaveListScreen(_app, replays: false));
         by += h + gap;
         if (MenuUi.MenuEntry(Ui.R(x, by, w, h), "Replays", "Watch recorded games")) _app.Go(new SaveListScreen(_app, replays: true));
+        by += h + gap;
+        if (MenuUi.MenuEntry(Ui.R(x, by, w, h), "Unit Database", "Every unit of every faction: cards, matchups")) _app.Go(new UnitDatabaseScreen(_app)); // (I4)
         by += h + gap;
         if (MenuUi.MenuEntry(Ui.R(x, by, w, h), "Settings", "Volume, fullscreen, resolution")) _app.Go(new SettingsScreen(_app));
         by += h + gap;

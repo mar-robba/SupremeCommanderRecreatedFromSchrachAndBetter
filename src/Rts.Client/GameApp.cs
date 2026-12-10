@@ -81,6 +81,7 @@ public static partial class GameApp
             StartScreen.LoadFile => new FileLoadingScreen(app, opt.LoadPath!, replay: false, opt),
             StartScreen.ReplayFile => new FileLoadingScreen(app, opt.ReplayPath!, replay: true, opt),
             StartScreen.Multiplayer => new MultiplayerScreen(app),
+            StartScreen.UnitDb => new UnitDatabaseScreen(app, opt.UnitDb), // (I4)
             _ => new MainMenuScreen(app),
         };
 

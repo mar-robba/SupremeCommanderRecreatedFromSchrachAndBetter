@@ -201,7 +201,7 @@ public sealed class FactoryPanel
                 float rate = 0;
                 foreach (var h in FactoriesFor(snap, bpi))
                     if (snap.TryGetUnit(h.Index, h.Generation, out var v)) rate = MathF.Max(rate, _ctx.Db[v.Bp].Economy.BuildRate);
-                Ui.Tooltip(br, UnitIcons.BuildTooltip(bp, key, rate, 1, "Click: +1   Shift+click: +5   Right-click: -1 (Shift: -5)"));
+                UnitCard.Request(_ctx.Db, br, bpi, key, rate, 1, "Click: +1   Shift+click: +5   Right-click: -1 (Shift: -5)"); // (I4)
             }
         }
         y += bs + Ui.P(8);

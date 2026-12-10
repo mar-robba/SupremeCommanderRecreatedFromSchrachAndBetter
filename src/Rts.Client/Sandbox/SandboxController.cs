@@ -167,6 +167,7 @@ public sealed partial class SandboxController : IDisposable
         DrawToolHint();
         DrawToast();
         Ui.DrawTooltip();
+        UnitCard.DrawPending(); // (I4) the units panel's hover card
     }
 
     public void TogglePanel()

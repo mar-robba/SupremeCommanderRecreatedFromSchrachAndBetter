@@ -154,7 +154,8 @@ public sealed partial class SandboxPanel
         Raylib.EndScissorMode();
         if (list.Count == 0) Ui.TextCentered("No unit matches the filters", Ui.R(r.X, r.Y + Ui.P(10), r.Width, Ui.P(20)), Ui.F(11), Ui.TextFaint);
         DrawScrollbar(r);
-        if (hovered != null) UnitTooltip(hoveredR, hovered, "Click: pick it, then left clicks on the map spawn it (right click / Esc stops)");
+        if (hovered != null) UnitTooltip(new Rectangle(r.X, hoveredR.Y, r.Width, hoveredR.Height), hovered,
+            "Click: pick it, then left clicks on the map spawn it (right click / Esc stops)");
     }
 
     /// <summary>One result cell: the strategic icon on a tile in the role colour, an army-colour bar, tech and a short name.</summary>
@@ -199,13 +200,14 @@ public sealed partial class SandboxPanel
         return n;
     }
 
+    private (int Bp, string Hint, string Text) _tipCache = (-1, "", "");
+
+    /// <summary>(I4) The unit card beside the panel, with the blueprint id, kind and the click hint (cached string).</summary>
     private void UnitTooltip(Rectangle anchor, UnitBlueprint b, string hint)
     {
-        var lines = UnitIcons.BuildTooltip(b, null, 0, 0);
-        string faction = _c.Ctx.Db.Factions.Get(b.Faction)?.Name ?? b.Faction;
-        lines.Add(new TipLine($"{b.Id} · {faction} · {SandboxCatalog.KindTip(SandboxCatalog.KindOf(b))}", Ui.TextFaint, 11));
-        lines.Add(new TipLine(hint, Ui.TextFaint, 11));
-        Ui.Tooltip(anchor, lines, above: false);
+        if (_tipCache.Bp != b.Index || !ReferenceEquals(_tipCache.Hint, hint))
+            _tipCache = (b.Index, hint, $"{b.Id} · {SandboxCatalog.KindTip(SandboxCatalog.KindOf(b))}\n{hint}");
+        UnitCard.Request(_c.Ctx.Db, anchor, b.Index, hint: _tipCache.Text, place: CardPlace.Side);
     }
 
     private void DrawRecent(Rectangle r)

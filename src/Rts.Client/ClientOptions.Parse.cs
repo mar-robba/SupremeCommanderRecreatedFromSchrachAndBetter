@@ -20,7 +20,7 @@ public sealed partial class ClientOptions
     {
         var o = new ClientOptions();
         StartScreen? screen = null;
-        bool gameArg = false;
+        bool gameArg = false, playArg = false; // (I4) playArg = a game flag other than the capture ones
         for (int i = 0; i < args.Length; i++)
         {
             string a = args[i];
@@ -31,7 +31,7 @@ public sealed partial class ClientOptions
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
                 or "--materials" or "--anim" or "--icons" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
-                or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent")) gameArg = true;
+                or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent" or "--unit-db")) { gameArg = true; playArg |= a is not ("--screenshot" or "--frames"); }
             switch (a)
             {
                 case "--seed": o.Seed = int.Parse(Next()); break;
@@ -96,6 +96,8 @@ public sealed partial class ClientOptions
                 case "--ui-groups": o.UiGroups = Next(); break; // (I1)
                 case "--ui-stall": o.UiStall = Next(); break; // (I1)
                 case "--ui-cursor": o.UiCursor = Next(); break; // (I3)
+                case "--unit-card": o.UnitCard = Next(); break; // (I4)
+                case "--unit-db": o.UnitDb = i + 1 < args.Length && !args[i + 1].StartsWith("--") ? args[++i] : ""; break; // (I4)
                 case "--mouse":
                     var mp = Next().Split(',').Select(float.Parse).ToArray();
                     o.MousePos = new Vector2(mp[0], mp[1]);
@@ -166,7 +168,7 @@ public sealed partial class ClientOptions
                     throw new ArgumentException("unknown argument " + a);
             }
         }
-        o.StartScreen = screen ?? (gameArg ? StartScreen.Game : StartScreen.MainMenu);
+        o.StartScreen = screen ?? (o.UnitDb != null && !playArg ? StartScreen.UnitDb : gameArg ? StartScreen.Game : StartScreen.MainMenu);
         ApplySceneDefaults(o); // ClientOptions.Scenes.cs
         if (o.ShotViews != null) o.Frames = 20000; // (V13) the capture ends the run (ShotCapture.Finished)
         return o;
