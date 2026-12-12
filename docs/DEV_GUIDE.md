@@ -512,6 +512,67 @@ integrated GPU.
   `dotnet run --project src/Rts.Client -- --exec "group <id> me at 128,128 mirror; wait 40" --nofog --screenshot
   screenshots/g.png --frames 80` (the mirror is under fog without `--nofog`).
 
+## Making a unit model (owner session 2026-12-12)
+
+How a procedural unit model is made, in one place (code: `src/Rts.Client/Rendering/MeshBuilder*.cs`,
+`UnitModels*.cs`; contracts: architecture/rendering.md). Worked examples: `UnitModels.Nitrous.cs` (from the owner's
+technical drawings: a hull and a turret in metres, plain faces), `Tank` / `TankTurret` in `UnitModels.cs` (a small
+proportional model), `UnitModels.Fatboy.cs` (an imported STL mesh).
+
+1. **Where.** A new partial file `UnitModels.<Name>.cs` with a builder, e.g.
+   `private static MeshBuilder <Name>(MeshBuilder b, List<Vector3> pivots, float w, float h, float l)` (the body into
+   `b`; returns the turret builder, or null / void without one), and one `case "<shape>":` line in `UnitModels.Build`
+   (a shared file: additive). A blueprint picks it by `Visual.Shape`; `Visual.Size` (w, h, l) is the box it is built
+   to. To see a shape before any blueprint uses it: `--model-swap BP=SHAPE` (client only, `UnitModels.Swap.cs`) draws
+   blueprint BP with that shape everywhere (game, sandbox, studio), no balance or roster change.
+2. **Frame and scale.** Forward +z, up +y, origin on the ground at the footprint centre, world units (1 ≈ 1 SupCom
+   ogrid). Either proportional numbers (`0.4f * w`, like `Tank`: the model stretches with Visual.Size), or a
+   drawing's own units (metres) under `b.Transform = Matrix4x4.CreateScale(s) * keep` with `s = min(w / W, l / L)`
+   (uniform: round parts stay round), restoring `Transform` afterwards. `Transform` reaches every primitive but not
+   the pivots and amounts given to `Part` (pass them transformed). One mesh holds at most 65,535 vertices (16-bit
+   indices; a detailed hull is a few thousand).
+3. **Primitives** (`MeshBuilder.cs`). Each call is one convex solid (or one star-shaped round its centroid: faces are
+   turned outward from it), so a concave shape is several parts. `Box` / `BoxMinMax` (plates, blocks); `BevelBox`
+   (long edges along z chamfered, octagonal ends: housings, pods); `Frustum` (a vertical tapered block, optional
+   chamfer: structure bases); `Cylinder(from, axis, length, r0, r1, sides, ...)` (barrels, wheels, rings, cones; 6-8
+   sides for small parts, 16-24 for big rings); `Sphere`; `Slab` (an x/z polygon extruded up) and `SideSlab` (a z/y
+   profile extruded across x: track sides); `Loft(profile, stations, axis, ...)` with `Station(pos, sx, sy, ox, oy)`
+   and the profiles `Rect`, `Chamfered`, `NGon` (a section scaled and moved along an axis: hulls, fuselages);
+   `LoftRings(rings, bandColours, cap)` (rings of 3D points, all with the same count, each convex: the most general
+   solid, a band between points i and i + 1 of its own colour; the Nitrous hull and turret are made of these);
+   `Triangle` + `StlMesh` (an imported mesh). Every primitive takes an optional `xf` matrix (a tilted barrel:
+   `PitchUp(a) * T(x, y, z)`). Parts may overlap (the intersections are hidden), but two faces in the same plane
+   flicker (z-fighting): start one part inside the other or offset it a few centimetres.
+4. **Colours are materials.** The alpha of a vertex colour is its material tag; use the palette of `UnitModels.cs`,
+   not new colours: `Hull`, `HullLight`, `HullDark`, `Dark`, `Black` (metal), `Team`, `TeamDim` (the army colour),
+   `GlowY/C/G/R/O` (lights), `Glass`, `TrackLinks` (treads). The faction look keys on it (`UnitMaterials.Tone`: UEF
+   navy-grey with white panels from `HullLight`, Cybran gunmetal; Cybran style = faction cybran or a shape starting
+   `cy_`). Value hierarchy: tops light, sides `Hull`, undersides and recesses `HullDark` / `Dark`; the team colour on
+   a few big faces seen from above; glows only where they mean something (sensors, engines, lights). With unit
+   materials on (Medium+) every face gets an automatic detail layer (panels, plates, louvres, grain:
+   `UnitMaterials.For`) and baked AO, so never model rivets or panel lines. `b.Plain = true` (on the turret builder
+   too) keeps smooth painted faces: AO and tone stay, the detail layers go (the Nitrous, the owner's choice).
+   Hand skins `b.MapSkin(colour, Skin.Of(layer, tile))` set a layer per colour (the Fatboy).
+5. **Turrets and moving parts.** A turret is a second builder built round its own origin (the turning axis); add its
+   pivot (model space) to `pivots`, one per weapon: it is drawn once per pivot and turned by that weapon's yaw.
+   `TurretMode.Spin` + a speed for dishes and rotors that always turn. V5 parts: `b.Part(name, v0, channel, pivot,
+   amount)` marks the faces added since `v0` (`VertexCount` before them): `barrel<n>` Pitch with a recoil amount on
+   the turret, `rotor<n>` Spin, legs through `MarkLeg`. Names are a contract (rendering.md "Contracts of this area");
+   the shared builders already mark theirs (`TankTurret`, `MechLegs`, `Tracks`, `Rotor`, `FamilyPart`): reuse them.
+6. **What comes free.** LOD meshes (`UnitRenderer.Lod.cs`), wrecks (the same model), build holograms, shadows, AO,
+   the faction tone, damage smoke and burn marks. A gun reaching past the footprint needs a bigger cull radius
+   (`radius` in `UnitModels.Build` / `FinishModel`, e.g. `NitrousRadius`) or the model vanishes at the screen edge.
+7. **Look at it.** `dotnet run --project src/Rts.Client -- --scene studio:<bp id> [--model-swap <bp id>=<shape>]
+   [--studio-views yaw:pitch:dist,...] --screenshot screenshots/<name>.png` writes `<name>_1..N.png` and
+   `<name>_sheet.png` (yaw 0 = the front, 90 = the left side, pitch 88 = from above, dist in world units; Read the
+   sheet). Judge it first at gameplay distance, then up close: big shapes and the value hierarchy read, small
+   details do not (LESSONS "Un modello pieno di dettagli che da lontano è un mattone grigio"). Agree the art
+   direction with the owner before modelling much.
+8. **Test it.** An upload-free function that returns the builders or their numbers (`MeshBuilder` needs no GPU until
+   `Upload`: `NitrousBuilders` / `NitrousMeshStats`, `FatboyMeshStats`) and a test in `tests/Rts.Client.Tests`
+   (dimensions, symmetry, ground contact, vertex budget, part names); then `python3 -I tools/arch/arch.py sync` for
+   the new file and a few lines in rendering.md.
+
 ## Architecture docs gate
 
 The architecture docs (`docs/ARCHITECTURE.md` = the map, `docs/architecture/<area>.md` = one file per area) are kept

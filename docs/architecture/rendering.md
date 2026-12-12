@@ -176,13 +176,32 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   draws nothing until points are given. Points follow the land-unit terrain tilt of `UnitRenderer`.
 - Photo studio for models: `--scene studio:ID` ([client.md](client.md)).
 
+## Nitrous model and model swaps (owner session 2026-12-12, outside the plan; client only)
+- `Rendering/UnitModels.Nitrous.cs` (`Nitrous`, one `case` line in `UnitModels.Build`): shape `nitrous`, the blockout
+  of the owner's technical drawings ("3D volumetric blockout", sheet 01 = hull & chassis, sheet 02 = turret & weapons
+  with the owner's corrections of its numbers; sheet 03 not given yet, so no running gear: the hull floats 0.75 m up).
+  Built in metres from `LoftRings` solids (hull: skirt, core with the 18° glacis, two hexagonal sponsons with the team
+  colour outside, the rear deck; turret: turntable Ø 3.6, a faceted hexagonal core 4.5 wide, the tapered bustle with
+  team-coloured sides, the breech block, the remote turret, cupola and sensor pod) and scaled uniformly to the
+  footprint, `s = min(w / 5.4, l / 12.2)`. The turret turns about `NitrousTurretZ` on the core's top; both railgun
+  barrels are one part `barrel0` (Pitch about the breech's front, recoil 0.5 m); they reach 9.2 m in front of the
+  axis, so `UnitModels.Build` widens the cull radius to `NitrousRadius`. Plain faces (`MeshBuilder.Plain`, below):
+  the owner asked for no metal texture on it. No blueprint uses the shape yet. `NitrousModelTests` (upload-free
+  `NitrousBuilders` / `NitrousMeshStats`): the drawings' dimensions, the uniform scale, the barrels part, the cull
+  radius, no detail layer under the automatic skins.
+- `Rendering/UnitModels.Swap.cs` (`ShapeSwaps`, `ShapeOf(bp)`, `ParseSwaps`): `--model-swap BP=SHAPE[,...]` draws
+  blueprint BP with another shape in every `UnitModels.Build` (units, holograms, wrecks, the studio), at BP's
+  Visual.Size. Client only: the sim, balance and rosters do not change. How to make a model: DEV_GUIDE "Making a unit
+  model".
+
 ## Unit detail textures and materials (owner session 2026-11-17, V3; client only)
 - Images and algorithms on model surfaces: hand skins, opt-in per face (the Fatboy), and with unit materials on an
   automatic skin on every other face, baked AO and PBR-lite lighting with the biome's sky light. With `--detail off`
   and `--materials off` a unit model is drawn exactly as before both.
 - `Rendering/MeshBuilder.Skin.cs`: `Skin` (detail layer + 1, tile size in world units, rotation, anchored at the
   face's corner, paint mode) and the skinned-face path of `MeshBuilder` (`Skin` = default skin, `MapSkin(colour, skin)`
-  = a palette becomes materials). A skinned face uploads per vertex `texcoord` = planar UV on the face (world units),
+  = a palette becomes materials). (Owner session 2026-12-12) `MeshBuilder.Plain` = a builder whose faces take no automatic
+  skin (smooth painted faces; AO, tone and hand skins still apply): a model's choice, the Nitrous. A skinned face uploads per vertex `texcoord` = planar UV on the face (world units),
   `texcoord2` = (layer + 1, ±1 / tile, negative = paint mode), `tangent` = distances to up to four edges of the face
   polygon (linear on the face, so the interpolated value is exact). Bigger polygons are split into fan triangles that
   each keep the four edges they can be near (`MeshBuilderSkinTests`). Meshes without skinned faces upload none of these arrays.

@@ -30,7 +30,7 @@ public sealed partial class ClientOptions
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
-                or "--materials" or "--anim" or "--icons" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
+                or "--materials" or "--anim" or "--icons" or "--model-swap" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
                 or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent" or "--unit-db")) { gameArg = true; playArg |= a is not ("--screenshot" or "--frames"); }
             switch (a)
             {
@@ -88,6 +88,7 @@ public sealed partial class ClientOptions
                 case "--scene": o.Scene = Next().ToLowerInvariant(); break;
                 case "--studio-views": ModelStudio.ViewsCli = Next(); break; // (owner session) ModelStudio.cs
                 case "--studio-build": ModelStudio.BuildCli = Next().ToLowerInvariant(); break;
+                case "--model-swap": UnitModels.ParseSwaps(Next()); break; // (owner session 2026-12-12) UnitModels.Swap.cs
                 case "--ui-place": o.UiPlace = Next(); break;
                 case "--ui-formation": o.UiFormation = Next(); break;
                 case "--ui-waypoints": o.UiWaypoints = Next(); break;

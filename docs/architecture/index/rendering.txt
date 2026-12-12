@@ -102,8 +102,10 @@ src/Rts.Client/Rendering/UnitModels.FaCybran.cs: UnitModels -- (12b-1) Forged Al
 src/Rts.Client/Rendering/UnitModels.FaStations.cs: UnitModels -- (12b-2) Forged Alliance engineering stations and the Novax satellite center:
 src/Rts.Client/Rendering/UnitModels.Fatboy.cs: UnitModels -- (Owner session 2026-12-01) The UEF Fatboy from the owner's mesh data/models/fatboy.stl (one welded mesh, about 18,600 triangles, no colours;
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
+src/Rts.Client/Rendering/UnitModels.Nitrous.cs: UnitModels -- (Owner session 2026-12-12) "Nitrous":
 src/Rts.Client/Rendering/UnitModels.Rigs.cs: UnitPart, UnitModels -- (V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
+src/Rts.Client/Rendering/UnitModels.Swap.cs: UnitModels -- (Owner session 2026-12-12) --model-swap BP=SHAPE[,BP=SHAPE...]:
 src/Rts.Client/Rendering/UnitModels.Tech.cs: UnitModels -- T2/T3 shapes (wave 3, tech tiers).
 src/Rts.Client/Rendering/UnitModels.Teleport.cs: UnitModels
 src/Rts.Client/Rendering/UnitModels.Transport.cs: UnitModels -- Cargo wave shapes:
