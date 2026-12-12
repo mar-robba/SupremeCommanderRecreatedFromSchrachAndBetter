@@ -67,8 +67,13 @@ public sealed partial class MeshBuilder
         return new AutoScope(prev);
     }
 
+    /// <summary>(Owner session 2026-12-12) Plain faces: this builder's faces get no automatic detail layer (no panels,
+    /// plates, louvres or grain: smooth painted surfaces), while the AO and the faction tone are still baked
+    /// (<see cref="BakeAo"/>) and hand skins still apply. Set by a model that asks for it (UnitModels.Nitrous.cs).</summary>
+    public bool Plain;
+
     /// <summary>(V3) True when faces without a hand skin get an automatic one.</summary>
-    public bool AutoSkins => _auto != null && _skinByColor == null && Skin.Layer <= 0;
+    public bool AutoSkins => _auto != null && !Plain && _skinByColor == null && Skin.Layer <= 0;
 
     /// <summary>Skin of the faces whose colour has no entry in <see cref="MapSkin"/>.</summary>
     public Skin Skin;

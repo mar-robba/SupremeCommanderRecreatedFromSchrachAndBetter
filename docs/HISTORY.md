@@ -3476,6 +3476,42 @@ trees and rocks keep their distance fade. Test `StrategicIconsToggleTests`; clie
 a screenshot and no test tier run (the owner: "non fare test"). With many units zoomed out the models cost more GPU
 time than the icons (not measured).
 
+### Sessione straordinaria del proprietario, 2026-12-12: the Nitrous from technical drawings, model-making guide (branch `owner/nitrous-hull`)
+**Asked** (owner, in Italian): "dato il sistema di generazione dei modelli 3D che hai creato guarda se riesci a creare
+questo fammelo", with a technical drawing "3D volumetric blockout, sheet 01 of 03: primary hull & chassis volumes"
+(NITROUS, scale 1:50, mm); then whether the docs have one unit that explains how models are made in this system (it
+did not: "si vai scrivila"); then sheet 02 of 03 (turret & weapon systems, scale 1:35) with the owner's corrections of
+its numbers, and "per questo modello togli la texture metallica"; then "apri un client che me la mostri". Session
+a4f3bcef, token ledger tag "Modello 3D da disegno tecnico (sessione straordinaria)" (Esperienza client).
+
+**Done** (client only; rendering.md "Nitrous model and model swaps"): shape `nitrous` (`UnitModels.Nitrous.cs`),
+built in metres from the drawings and scaled uniformly into the footprint. Hull (sheet 01): skirt, core with the 18°
+glacis and the 32° underside, two hexagonal sponsons (team colour outside, lowered so the drawing's step reads), the
+rear deck; the hull floats 0.75 m up as drawn (sheet 03, the running gear, not given yet). Turret (sheet 02 as
+corrected: body 6.2 + barrels 6.8 = 13.0, turntable Ø 3.6 = R 1.8, barrels 6.8 × 0.65 × 0.45 1.2 apart, remote
+turret Ø 1.1 × 0.75, cupola a plain cylinder Ø 1.1 × 0.35, core 1.45 on the 0.35 turntable = 1.8 to the roof): it
+turns as the unit's turret, the two railgun barrels are one pitching part with recoil, and the cull radius covers
+them. The drawings disagree with themselves in places (AI-made sheets); the kept numbers are in the file's summary.
+No metal texture: the new `MeshBuilder.Plain` switch drops the automatic detail layers of one model (AO and the
+faction tone stay). No blueprint uses the shape: the new client-only `--model-swap BP=SHAPE` draws a blueprint with
+another shape (here the Riptide, a hover tank), in the studio, the sandbox and games. The guide is DEV_GUIDE
+"Making a unit model" (where, frame and scale, primitives, colours = materials, turrets and parts, what comes free,
+the studio, tests).
+
+**Tests:** `NitrousModelTests` (6: the hull's and the turret's dimensions, the uniform scale, the barrels part, the
+cull radius with the turret turned, no detail layer under the automatic skins, the swap parser), green; `arch.py
+check` ok. Looked at in the photo studio. The tiers were not run (owner session). No sim change: reference values
+unchanged.
+
+**Open, if the owner wants it:** sheet 03 (running gear: tracks or hover skirts); a real unit (blueprint, faction,
+numbers, a role) instead of the swap; small shape choices (where the turret sits on the hull, the sensor pod's size,
+the team-colour areas) are one-line changes.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --scene studio:uef_t2_amphibious_tank --model-swap
+uef_t2_amphibious_tank=nitrous --screenshot screenshots/nitrous.png`, or in the sandbox: `dotnet run --project
+src/Rts.Client -- --sandbox --nofog --model-swap uef_t2_amphibious_tank=nitrous --exec "spawn uef_t2_amphibious_tank 1
+me at 128,128" --camera 128,128,14`.
+
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module
