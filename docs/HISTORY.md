@@ -3512,6 +3512,29 @@ uef_t2_amphibious_tank=nitrous --screenshot screenshots/nitrous.png`, or in the 
 src/Rts.Client -- --sandbox --nofog --model-swap uef_t2_amphibious_tank=nitrous --exec "spawn uef_t2_amphibious_tank 1
 me at 128,128" --camera 128,128,14`.
 
+### Sessione straordinaria del proprietario, 2026-12-15: shots leave the barrel tip (branch `owner/barrel-tips`)
+**Asked** (owner, in Italian): "correggi l'errore che il colpo non parte dalla punta delle canne ma da un punto a
+caso"; mid-way the owner pointed out that the first test spot had a hill between the two groups. Sessions 0b9a02f2,
+732e7b5d, 13bd9070, e7626e7f, 08e67a68 (handoffs between them), token ledger tag "Colpi dalla punta delle canne
+(sessione straordinaria)" (Esperienza client).
+
+**Diagnosis:** a projectile fired in tick T stands at the sim muzzle in snapshot T and was drawn a whole tick of
+flight behind it (4 u behind a T1 tank, under the ground for arcs); the sim muzzle and flash do not know the model's
+barrels; and the projectile streak, drawn behind the head, ran back through the barrel and the turret.
+
+**Done** (rendering.md "Shots leave the barrel tip"): barrel tips found on every turret mesh (`MuzzleTips`, before the
+enhancement attachments), each drawn turret's pose recorded per frame (`UnitRenderer.Muzzle.cs`), fresh projectiles
+held at the tip for their first tick then eased onto the sim path, flashes / Overcharge / weapon beams moved to the
+tip, twin barrels in turn, streaks capped at the way flown (`EffectsRenderer.Muzzle.cs`, `MuzzleMath`). Sim: only the
+cosmetic `EffectEvent.Source` and `ProjectileView.Source` (not saved, not hashed). The spark seen at the Nitrous's
+barrel root was the enemy's hits (gone against a target that does not fire back).
+
+**Tests:** `MuzzleTipsTests` (8), the three suites, `arch.py check` ok. The tiers were not run (owner session).
+
+**Try it:** `dotnet run --project src/Rts.Client -- --sandbox --nofog --exec "fog off; spawn tank 1 me at 140,56;
+spawn uef_t1_power_generator 1 enemy at 150,56" --camera 147,56,12` (add `--model-swap uef_t1_tank=nitrous` for twin
+barrels).
+
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module

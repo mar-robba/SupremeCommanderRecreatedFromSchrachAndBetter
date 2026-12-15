@@ -373,7 +373,7 @@ public static class WeaponSystem
         if (list.Count >= CombatFx.MaxPendingEffects) return;
         var beam = w.Blueprints[shot.Bp].Weapons[shot.Weapon].Beam;
         list.Add(new EffectEvent { Kind = EffectKind.Beam, Pos = shot.FlashPos, Pos2 = end, Size = beam?.TickInterval ?? 0f,
-            Army = shot.Army, BlueprintIndex = shot.Bp, WeaponIndex = shot.Weapon });
+            Army = shot.Army, BlueprintIndex = shot.Bp, WeaponIndex = shot.Weapon, Source = shot.Source });
     }
 
     /// <summary>(U1) World position of a barrel: offset in turret space (X along (-sin h, cos h), Y up, Z along the
@@ -395,9 +395,9 @@ public static class WeaponSystem
     {
         Testing.SimCoverage.Shot(w, shot.Bp, shot.Weapon, shot.Flash && (shot.Flags & ProjectileFlags.Overcharge) != 0);
         if (shot.Flash)
-            CombatFx.Add(w, EffectKind.MuzzleFlash, shot.FlashPos, 0.4f + MathF.Min(shot.Damage, 200f) / 250f, shot.Army, shot.Bp, shot.Weapon);
+            CombatFx.Add(w, EffectKind.MuzzleFlash, shot.FlashPos, 0.4f + MathF.Min(shot.Damage, 200f) / 250f, shot.Army, shot.Bp, shot.Weapon, shot.Source);
         if (shot.Flash && (shot.Flags & ProjectileFlags.Overcharge) != 0)
-            CombatFx.Add(w, EffectKind.Overcharge, shot.FlashPos, shot.DamageRadius, shot.Army, shot.Bp, shot.Weapon);
+            CombatFx.Add(w, EffectKind.Overcharge, shot.FlashPos, shot.DamageRadius, shot.Army, shot.Bp, shot.Weapon, shot.Source);
 
         if (shot.Instant)
         {
