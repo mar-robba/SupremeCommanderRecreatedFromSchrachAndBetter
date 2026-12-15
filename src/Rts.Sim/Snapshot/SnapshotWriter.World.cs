@@ -20,6 +20,7 @@ public static partial class SnapshotWriter
             s.Projectiles[s.ProjectileCount++] = new ProjectileView
             {
                 Id = p.Id[i], Pos = p.Pos[i], Vel = p.Vel[i], Army = p.Army[i], SourceBp = p.SourceBp[i], WeaponIndex = p.WeaponIndex[i], Flags = p.Flags[i],
+                Source = p.Source[i],
             };
         }
     }

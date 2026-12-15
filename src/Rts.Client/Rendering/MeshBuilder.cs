@@ -45,6 +45,8 @@ public sealed partial class MeshBuilder
     public int TriangleCount => _idx.Count / 3;
     /// <summary>The vertices added so far (after <see cref="Transform"/>), e.g. for clearance tests.</summary>
     public IReadOnlyList<Vector3> Positions => _pos;
+    /// <summary>The triangle list (three vertex indices per triangle), e.g. for <see cref="MuzzleTips"/>.</summary>
+    public IReadOnlyList<ushort> Indices => _idx;
 
     // ---------------------------------------------------------------- core
 

@@ -84,6 +84,9 @@ Files and top-level types of this area: [index/combat.txt](index/combat.txt) (ge
   (model-space offsets of the turret: X along (-sin h, cos h), Y up, Z along the turret heading; pure
   `WeaponSystem.MuzzleWorld`) are fired in turn (`WeaponState.NextMuzzle`): the shot and its flash leave from that
   barrel (the aim solution is the centre muzzle's). `Mount` = a V5 rig part name, read by the client only.
+  The flash, Overcharge and Beam effects of a shot carry the shooter (`EffectEvent.Source`, projectiles
+  `ProjectileStore.Source` → `ProjectileView.Source`): cosmetic only, the client draws them and the projectile's first
+  tick at the drawn model's barrel tip (rendering.md "Shots leave the barrel tip"); the sim muzzle is unchanged.
   All state is in the unit's own weapon slots (parallel pass). Defaults (no Salvo / Beam / Muzzles, RackReload 0) =
   the old timing exactly. Coverage `SalvoShot` (gated since U4: FAF salvo weapons), `BeamPulse` (ignored in the gate: only experimentals have beams and the matrix AI builds none).
 - Deploy (U1, `Combat/Deploy.cs`): `UnitBlueprint.Deploy {Time}` units set up when they have no move goal and pack

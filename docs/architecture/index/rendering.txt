@@ -15,6 +15,7 @@ src/Rts.Client/Rendering/EffectsRenderer.Beams.cs: EffectsRenderer -- (12b-2) Wo
 src/Rts.Client/Rendering/EffectsRenderer.Build.cs: EffectsRenderer -- (V6) Builder effects, client only, from the snapshot, with BuildFx.On:
 src/Rts.Client/Rendering/EffectsRenderer.Death.cs: EffectsRenderer -- (9b) Death sequences (DeathAnimator):
 src/Rts.Client/Rendering/EffectsRenderer.Fatboy.cs: EffectsRenderer -- (Owner session 2026-11-17) Fatboy effects, client only, from the snapshot:
+src/Rts.Client/Rendering/EffectsRenderer.Muzzle.cs: EffectsRenderer, MuzzleMath -- Shots leave the barrel tip (docs/architecture/rendering.md "Shots leave the barrel tip").
 src/Rts.Client/Rendering/EffectsRenderer.Naval.cs: EffectsRenderer -- Naval effects:
 src/Rts.Client/Rendering/EffectsRenderer.Overcharge.cs: EffectsRenderer -- Commander visuals:
 src/Rts.Client/Rendering/EffectsRenderer.Strategic.cs: EffectsRenderer -- Strategic weapon visuals:
@@ -42,6 +43,7 @@ src/Rts.Client/Rendering/MeshBuilder.Skin.cs: Skin, MeshBuilder -- (Owner sessio
 src/Rts.Client/Rendering/MeshBuilder.Triangles.cs: MeshBuilder
 src/Rts.Client/Rendering/MeshBuilder.cs: Mat, Station, Axis{X Y Z}, MeshBuilder -- Material tags stored in the vertex color ALPHA channel of unit meshes;
 src/Rts.Client/Rendering/MeshLod.cs: LodMeshData, MeshLod -- Simplified mesh arrays (16-bit indices, the vertex layout of MeshBuilder).
+src/Rts.Client/Rendering/MuzzleTips.cs: MuzzleTip, MuzzleTips -- One barrel tip of a turret mesh (turret space:
 src/Rts.Client/Rendering/NukeFx.cs: NukeFx -- Strategic nuke detonation (sim EffectKind.Nuke, Size = outer damage radius S), SupCom-style, ~10 s of action scaled by S:
 src/Rts.Client/Rendering/OrderMarkers.cs: OrderMarkers -- (7b) Draws the order-editing overlays:
 src/Rts.Client/Rendering/OrderOverlay.cs: OrderOverlay -- (I3) The order queue overlay, drawn in screen space after the 3D scene (2D pass, under the strategic icons and the HUD):
@@ -116,6 +118,7 @@ src/Rts.Client/Rendering/UnitRenderer.Death.cs: UnitRenderer -- (9b) Dying units
 src/Rts.Client/Rendering/UnitRenderer.Drones.cs: UnitRenderer -- (12b-2) Kennel drone meshes:
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs: UnitRenderer -- (9b-2) Low-poly LOD for far units:
 src/Rts.Client/Rendering/UnitRenderer.Materials.cs: UnitRenderer -- (V3) Unit materials:
+src/Rts.Client/Rendering/UnitRenderer.Muzzle.cs: UnitRenderer -- Shots leave the barrel tip (docs/architecture/rendering.md "Shots leave the barrel tip"):
 src/Rts.Client/Rendering/UnitRenderer.Parts.cs: UnitRenderer -- (V5) Unit parts and animation in the renderer (docs/architecture/rendering.md "Unit parts and animation"):
 src/Rts.Client/Rendering/UnitRenderer.Status.cs: UnitRenderer -- Stealth/cloak/EMP status visuals (UnitView.Status, logic in StatusFx), drawn by DrawStatus right after the water:
 src/Rts.Client/Rendering/UnitRenderer.Submerged.cs: UnitRenderer -- Submerged units (subs below the surface, amphibious units on the sea bed):

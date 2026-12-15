@@ -106,6 +106,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
     public void Draw(SimSnapshot cur, SimSnapshot? prev, float alpha, Color[] armyColors)
     {
         SyncMaterialModels(); // (V3) UnitRenderer.Materials.cs
+        _poseFrame++; // barrel tips: this frame's turret poses (UnitRenderer.Muzzle.cs)
         var fv = FrameView.Capture();
         float fade = UnitMeshFade(Atmosphere.CameraDistance);
         DrawnUnits = 0;
@@ -295,6 +296,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         var tz = tf - up * Vector3.Dot(tf, up);
         tz = tz.LengthSquared() > 1e-6f ? Vector3.Normalize(tz) : z;
         var tx = Vector3.Cross(up, tz);
+        if (!building) RecordMuzzlePose(model, index, m, up, tz, near); // shots leave the barrel tip: UnitRenderer.Muzzle.cs
         for (int pi = 0; pi < model.TurretPivots.Length; pi++)
         {
             var pivot = model.TurretPivots[pi];

@@ -121,7 +121,8 @@ public sealed partial class EffectsRenderer : IDisposable
         _ps.Lod = Math.Clamp(110f / MathF.Max(1f, Atmosphere.CameraDistance), 0.3f, 1f) * (_ps.Count > ParticleSystem.Capacity * 0.7f ? 0.4f : 1f) * ParticleSystem.Quality;
         HandleDebugKeys();
         Deaths.Sync(); // (9b) match this snapshot's deaths before spawning them: EffectsRenderer.Death.cs
-        foreach (var e in newEffects) Spawn(e);
+        BeginShots(cur); // shots leave the barrel tip: EffectsRenderer.Muzzle.cs
+        foreach (var e in newEffects) Spawn(AtMuzzle(e, cur));
         UpdateDeaths(dt);
         if (FakeBattle) UpdateFakeBattle(dt, cur);
         _damage.Update(dt, cur, prev, alpha, fv); // (V7) smoke / fire of damaged units
@@ -139,10 +140,11 @@ public sealed partial class EffectsRenderer : IDisposable
         for (int i = 0; i < cur.ProjectileCount; i++)
         {
             ref var pv = ref cur.Projectiles[i];
-            var pos = pv.Pos - pv.Vel * (TickSeconds * (1f - alpha));
+            var pos = ShotPos(in pv, cur, alpha, out float tail); // held at the barrel tip in its first tick, then fading onto the sim path
             if ((pv.Flags & ProjectileFlags.Overcharge) != 0) { DrawOverchargeProjectile(pv.Id, pos, pv.Vel, pv.Army, fv); continue; }
-            DrawProjectile(pv.Id, pos, pv.Vel, VisualOf(pv.SourceBp, pv.WeaponIndex), pv.Army, fv, dt);
+            DrawProjectile(pv.Id, pos, pv.Vel, VisualOf(pv.SourceBp, pv.WeaponIndex), pv.Army, fv, dt, tail);
         }
+        EndShots();
         // Client-side fake projectiles (debug).
         foreach (var f in _fake) DrawProjectile(f.Id, f.Pos, f.Vel, f.Visual, f.Army, fv, dt);
         TeleportFrame(dt, cur, prev, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
@@ -196,7 +198,8 @@ public sealed partial class EffectsRenderer : IDisposable
         Rlgl.EnableBackfaceCulling();
     }
 
-    private void DrawProjectile(int id, Vector3 pos, Vector3 vel, string visual, int army, FrameView fv, float dt)
+    /// <param name="tail">Longest streak behind the shot (a fresh shot at the barrel tip: EffectsRenderer.Muzzle.cs).</param>
+    private void DrawProjectile(int id, Vector3 pos, Vector3 vel, string visual, int army, FrameView fv, float dt, float tail = float.MaxValue)
     {
         float speed = vel.Length();
         var dir = speed > 1e-3f ? vel / speed : Vector3.UnitY;
@@ -211,15 +214,15 @@ public sealed partial class EffectsRenderer : IDisposable
             {
                 var tint = ArmyTint(army, 1.5f);
                 var col = new Color((byte)(tint.X * 255), (byte)(tint.Y * 255), (byte)(tint.Z * 255), (byte)255);
-                _proj.Streak(pos, dir, 2.6f * zs, 0.32f * zs, cam, col, PShape.Streak, 0);
-                _proj.Streak(pos, dir, 2.2f * zs, 0.1f * zs, cam, new Color(255, 255, 255, 230), PShape.Streak, 0);
+                _proj.Streak(pos, dir, MathF.Min(2.6f * zs, tail), 0.32f * zs, cam, col, PShape.Streak, 0);
+                _proj.Streak(pos, dir, MathF.Min(2.2f * zs, tail), 0.1f * zs, cam, new Color(255, 255, 255, 230), PShape.Streak, 0);
                 Lights.AddFrame(pos, 4f, new Vector3(tint.X, tint.Y, tint.Z) * 0.9f); // (V7)
                 break;
             }
             case "missile":
             {
                 _proj.Billboard(pos, 0.7f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 220, 150, 255), PShape.Glow, 0);
-                _proj.Streak(pos, dir, 0.6f * zs, 0.12f * zs, cam, new Color(200, 200, 210, 200), PShape.Streak, 0);
+                _proj.Streak(pos, dir, MathF.Min(0.6f * zs, tail), 0.12f * zs, cam, new Color(200, 200, 210, 200), PShape.Streak, 0);
                 Trail(id, pos, 0.3f, new Vector4(0.72f, 0.72f, 0.72f, 0.3f), 0.2f, 0.75f);
                 _ribbons.Missile(id, pos); // (V7) ribbon trail
                 Lights.AddFrame(pos, 4f, new Vector3(1.2f, 0.8f, 0.45f)); // (V7) the motor
@@ -238,7 +241,7 @@ public sealed partial class EffectsRenderer : IDisposable
                 break;
             default: // shell (ballistic shells get a faint trail)
             {
-                _proj.Streak(pos, dir, 1.3f * zs, 0.26f * zs, cam, new Color(255, 205, 120, 255), PShape.Streak, 0);
+                _proj.Streak(pos, dir, MathF.Min(1.3f * zs, tail), 0.26f * zs, cam, new Color(255, 205, 120, 255), PShape.Streak, 0);
                 _proj.Billboard(pos, 0.55f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 180, 90, 200), PShape.Glow, 0);
                 Lights.AddFrame(pos, 2.6f, new Vector3(0.9f, 0.6f, 0.3f)); // (V7) hot shell / plasma bolt
                 if (MathF.Abs(dir.Y) > 0.35f) Trail(id, pos, 0.7f, new Vector4(0.6f, 0.58f, 0.55f, 0.12f), 0.18f, 0.45f);

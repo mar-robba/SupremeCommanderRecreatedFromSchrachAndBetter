@@ -213,10 +213,10 @@ internal static class CombatFx
 {
     public const int MaxPendingEffects = 32768;
 
-    public static void Add(SimWorld w, EffectKind kind, Vector3 pos, float size, int army, int bp, int weapon = 0)
+    public static void Add(SimWorld w, EffectKind kind, Vector3 pos, float size, int army, int bp, int weapon = 0, UnitHandle source = default)
     {
         var list = w.Events.Effects;
         if (list.Count >= MaxPendingEffects) return;
-        list.Add(new EffectEvent { Kind = kind, Pos = pos, Size = size, Army = army, BlueprintIndex = bp, WeaponIndex = weapon });
+        list.Add(new EffectEvent { Kind = kind, Pos = pos, Size = size, Army = army, BlueprintIndex = bp, WeaponIndex = weapon, Source = source });
     }
 }

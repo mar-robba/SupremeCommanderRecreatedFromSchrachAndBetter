@@ -194,6 +194,40 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   Visual.Size. Client only: the sim, balance and rosters do not change. How to make a model: DEV_GUIDE "Making a unit
   model".
 
+## Shots leave the barrel tip (owner session 2026-12-15, outside the plan; client only but two cosmetic sim fields)
+The owner saw shots start "from a random point" instead of the barrel tip. Two causes: a projectile fired in tick T
+stands at the sim muzzle in snapshot T, and the plain interpolation `Pos - Vel · (1 - alpha) · tick` drew it a whole
+tick of flight *behind* it (behind the tank, under the ground for arcs); and the sim muzzle (unit centre at
+`CombatCatalog.MuzzleHeight`, flash a little forward) knows nothing of the model's barrels.
+- `Rendering/MuzzleTips.cs`: `MuzzleTip(Tip, Pivot, Pitches)` in turret space; `MuzzleTips.Find(MeshBuilder turret)`
+  takes the turret's `barrel*` parts on the Pitch / Recoil channel (else the whole turret mesh), the faces within 3 %
+  of the z extent from the front, grouped by overlapping x spans (one round barrel = one tip, twin barrels = two;
+  ≤ `MaxTips` 8, sorted by x); `World(tip, turret, pitch, pitched)` (turret = the turret's world matrix) raises a Pitch part's tip like the rig.
+  `UnitModels.Builders(bp)` (upload-free; `Build` = materials scope + `Builders` + upload + `Rig`) finds them
+  **before** `FinishModel`, so enhancement attachments on a commander's turret are no barrels → `UnitModel.Muzzles`
+  (empty = no weapon turret: the effects keep the sim muzzle). `MeshBuilder.Indices` exposes the triangles.
+- `Rendering/UnitRenderer.Muzzle.cs`: `AddUnit` records, per slot, the pose each drawn weapon turret had this frame
+  (`RecordMuzzlePose`: generation, body matrix, turret basis, near = drawn with parts); `TryMuzzle(cur, src, weapon,
+  barrel, out tip)` = that pose + the weapon's pitch (as `AddTurretParts` draws it) → a world tip; false when the unit
+  was not drawn (culled, submerged, cloaked, icons), has no tips, or the weapon aims more than `MuzzleYawTolerance`
+  (0.35 rad) away from the drawn turret. Poses live from `UnitRenderer.Draw` to `EndMuzzleFrame` (the effects draw
+  after the units in `GameSession.Frame.cs`).
+- `Rendering/EffectsRenderer.Muzzle.cs`: `BeginShots` (fresh shots = ids above every id of the previous snapshot,
+  only when ticks are consecutive; a rewind clears), `AtMuzzle` (MuzzleFlash / Overcharge / Beam events with a
+  `Source` move to the tip), `ShotPos` (a fresh shot is held at the tip for its spawn tick; then it flies on the sim
+  path plus the offset tip − sim muzzle, faded out over `MuzzleMath.FadeLength` of flight = 6 × the offset, 2 u ..
+  half the range, smooth step `OffsetShare`), `EndShots`. Barrels take turns per (unit, weapon)
+  (`MuzzleMath.TakeBarrel`: each projectile or instant beam takes the next barrel, a flash or a continuous beam pulse
+  the barrel of its tick's first shot). **Streak cap:** `QuadBatch.Streak` draws behind the head, so a shot at the tip
+  would streak back through the barrel and turret: `DrawProjectile(..., tail)` caps every streak at the way flown from
+  the tip (`MinTail` 0.25 at the tip; free from `TailFree` 8 u). `MuzzleMath.FromBarrel`: torpedoes, bombs, tactical
+  and strategic missiles and interceptors keep the sim muzzle (tubes, bays, silos).
+- Determinism: the sim only fills `EffectEvent.Source` / `ProjectileView.Source` (not saved, not hashed); all the
+  rest is client drawing. Tests `MuzzleTipsTests` (T1 tank one pitching tip, the Nitrous two, every weapon turret of
+  the db has tips, commander variants = the plain commander, `World`, barrel turns, fade, `FromBarrel`). Visual check:
+  `--sandbox --exec "fog off; spawn tank 1 me at 140,56; spawn uef_t1_power_generator 1 enemy at 150,56" --camera
+  147,56,12` (flat open ground of the default sandbox map), optionally `--model-swap uef_t1_tank=nitrous` (twin barrels).
+
 ## Unit detail textures and materials (owner session 2026-11-17, V3; client only)
 - Images and algorithms on model surfaces: hand skins, opt-in per face (the Fatboy), and with unit materials on an
   automatic skin on every other face, baked AO and PBR-lite lighting with the biome's sky light. With `--detail off`
