@@ -257,6 +257,23 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   decimal-comma culture: the solution runs with `InvariantGlobalization`, so a cloned culture stands in for it-IT;
   each refusal with its line), `CadManifestTests` (the tank's manifest checks, globs, points and driver strings, each
   refusal of `Parse` and `Check`).
+- (C2) Drawn at rest. `CadAsset` (`CadAsset.cs`, moved out of `CadManifest.cs`): the three files + the pose tree
+  (`CadNode`: 0 = the static hull, then the sheet joints, then the virtual joints; `NodeOfPiece`, `TeamPiece`),
+  `FitScale`, the session cache `TryGet` (one warning per failed folder, `Warnings`), `FallbackOf` (lenient
+  `fallbackShape`), `Names()`, `VisibleShare` (software depth buffer from top + 4 sides: the team share; `*/sponsone`
+  = 22.2 %). `CadMesh` (`CadChunkData` / `CadChunk`): per node whole pieces packed greedily into chunks <= 65,535
+  vertices (by faces past that), `MeshBuilder.Unskinned` (`MeshBuilder.Indexed.cs`: Plain, no skin, no AO; `AddIndexed`,
+  `AddVertices`, `ColorAt`, `NormalAt`), uploaded once per (folder, scale) in
+  a static cache; `World[node]` = identity (rest; C3 fills it). `CadProxy` (`CadProxyResult`): grid clustering keyed
+  (group, colour, normal axis, cell) at the finest cell whose total fits 65,535 (the bounds kept by snapping to the
+  group planes), body / turret (node driven by `weapon:0:yaw`, turret space) / `barrel0` on Pitch (node of
+  `weapon:0:pitch`). `UnitModels.Cad.cs`: shape `cad:NAME`, `DrawnShape` (switch off or a failed asset = the fallback,
+  the switch off never reads the asset), `Builders` = the proxy, `UnitModel.Jointed`, `CadRadius` (a bound at every
+  pose: each node's pivot chain + its farthest vertex), `CadPalette`, `--cad-info`. `UnitRenderer.Cad.cs`: `CadFor`
+  (live built units of the snapshot only: ghosts, cargo, deaths, holograms draw the proxy), `AddCad` (one instance per
+  node and unit, `World[n] * unit matrix`), `DrawCad` in the shadow and lit passes, `PreloadCad` (GameSession), a swap
+  (`UnitModels.SwapVersion`, `SetSwap`) or switch change rebuilds the touched models; `--cad on|off` (`CadPresetOn`:
+  Medium+), perf-log `cad Nk (N cad units)`. Tests: `CadModelTests`.
 
 ## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
 - `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):

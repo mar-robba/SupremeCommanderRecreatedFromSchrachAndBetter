@@ -3,14 +3,15 @@
 # of its doc comment.
 src/Rts.Client/Sandbox/SandboxCatalog.cs: CatalogKind{Commanders Land Air Naval Economy Factories Defense Strategic Experimental}, SandboxCatalog -- Kind of a unit in the sandbox catalog (Units tab).
 src/Rts.Client/Sandbox/SandboxConsole.cs: SandboxConsole -- Drop-down text console of the sandbox (F10 / the key left of 1):
-src/Rts.Client/Sandbox/SandboxConsoleParser.cs: FogAction, SpeedAction, PauseAction, CameraAction, HelpAction, PanelAction, ShowConsoleAction, ClearLogAction, GroupsListAction, SandboxConsoleParser -- Fog of war on/off (On = fog enabled);
+src/Rts.Client/Sandbox/SandboxConsoleParser.cs: FogAction, SpeedAction, PauseAction, CameraAction, HelpAction, PanelAction, ShowConsoleAction, ClearLogAction, GroupsListAction, CadListAction, SandboxConsoleParser -- Fog of war on/off (On = fog enabled);
 src/Rts.Client/Sandbox/SandboxController.Commander.cs: SandboxController -- Sandbox console actions for commander tests (SandboxConsoleParser.Commander.cs):
 src/Rts.Client/Sandbox/SandboxController.Groups.cs: SandboxController -- Sandbox groups (data/sandbox/groups.json):
 src/Rts.Client/Sandbox/SandboxController.cs: SandboxTool{None Spawn Nuke Clear Group}, SandboxController -- Map tool armed by the panel or the console:
+src/Rts.Client/Sandbox/SandboxPanel.Cad.cs: SandboxCadEntry, SandboxPanel -- (Track C, C2) A CAD model the sandbox can place:
 src/Rts.Client/Sandbox/SandboxPanel.Groups.cs: SandboxPanel -- The Groups tab of the sandbox panel:
 src/Rts.Client/Sandbox/SandboxPanel.Tools.cs: SandboxPanel -- The Tools tab of the sandbox panel:
 src/Rts.Client/Sandbox/SandboxPanel.Units.cs: SandboxPanel -- The Units tab of the sandbox panel:
-src/Rts.Client/Sandbox/SandboxPanel.cs: SandboxPanelTab{Units Groups Tools}, SandboxPanel -- Sandbox side panel (F9), right side under the top bar:
+src/Rts.Client/Sandbox/SandboxPanel.cs: SandboxPanelTab{Units Groups Tools Cad}, SandboxPanel -- Sandbox side panel (F9), right side under the top bar:
 src/Rts.Client/Sandbox/SandboxTextField.cs: SandboxTextField -- Minimal single-line text input for the sandbox console and the panel's search box:
 src/Rts.Sim/Orders/SandboxCommands.cs: SandboxCommand, SandboxSpawnCommand, SandboxToggle{InfiniteResources InstantBuild BuildAnywhere}, SandboxToggleCommand, SandboxSetAiCommand, SandboxSetVictoryCommand, SandboxUnitAction{Kill Delete Heal Damage ChangeOwner Complete}, SandboxUnitActionCommand, SandboxClearAreaCommand, SandboxNukeCommand -- Sandbox cheats.
 src/Rts.Sim/Systems/SandboxState.cs: SandboxStatus, SandboxState, SpawnJob, SquareSpiral -- Sandbox settings published to the client in Snapshot.SimSnapshot.Sandbox.

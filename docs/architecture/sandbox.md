@@ -58,6 +58,7 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   (`GroupLayout.MirrorOrigin`) and facing back; when under 95% of its units can stand there it tries 7 angles × 3
   distances and keeps the best. Console (`ConsoleGrammar.Groups.cs`, [scenario.md](scenario.md)): `group <id> [faction] [army] [at x,z]
   [mirror]` (without `at` = arm the tool), `groups` (list ids), `panel units|groups|tools` (open a tab).
+- (Track C, C2) CAD tab (`SandboxPanel.Cad.cs`, `SandboxPanelTab.Cad`, `SandboxCadEntry`): one row per asset of `data/models/cad/` (name, pieces, vertices, the blueprint drawn with it); a click arms the spawn tool like the Units tab with the blueprint whose shape is `cad:NAME`, else the manifest's `standIn` after `UnitModels.SetSwap(standIn, "cad:NAME")` (this run only). Console: `cad` (`CadListAction`, the same rows as text), `panel cad`.
   Commander tests: `ConsoleGrammar.Commander.cs` (sim, [scenario.md](scenario.md)) parses `overcharge [army|all] [on|off]`, `teleport [army|all]
   [at] x,z` and the area form `kill [radius] at x,z` (`DefaultKillRadius` 5) into `OverchargeAction`,
   `TeleportAction`, `KillAreaAction`; `SandboxController.Commander.cs` (`ExecuteCommander`) runs them: Overcharge

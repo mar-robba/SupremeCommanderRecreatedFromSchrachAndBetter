@@ -2,8 +2,11 @@
 # Area rendering: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
 src/Rts.Client/Rendering/BuildFxMath.cs: BuildFx, BuildFxMath -- (V6) The "Builder and beam effects" switch:
+src/Rts.Client/Rendering/Cad/CadAsset.cs: CadNode, CadAsset -- (Track C, C2) A pose node of a CAD model:
 src/Rts.Client/Rendering/Cad/CadFrame.cs: CadFrame -- (Track C, C1) The CAD frame of the owner's models and its conversion to the game's model frame.
-src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip}, CadDriver, CadDriverRule, CadManifest, CadAsset -- Where a point of a CAD model is:
+src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip}, CadDriver, CadDriverRule, CadManifest -- Where a point of a CAD model is:
+src/Rts.Client/Rendering/Cad/CadMesh.cs: CadChunkData, CadChunk, CadMesh -- (Track C, C2) One chunk of a CAD model before upload:
+src/Rts.Client/Rendering/Cad/CadProxy.cs: CadProxyResult, CadProxy -- (Track C, C2) The rest-pose proxy of a CAD model:
 src/Rts.Client/Rendering/Cad/GlbReader.cs: CadFormatException, GlbPiece, GlbModel, GlbReader -- (Track C) A CAD asset file that breaks its contract (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/KinematicSheet.cs: CadJointKind{Rotation Translation}, CadInterp{Linear Smooth}, CadJoint, CadKey, CadClipDef, KinematicSheet
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
@@ -44,6 +47,7 @@ src/Rts.Client/Rendering/Materials/TerrainStrataRules.cs: TerrainStrataRules, Cr
 src/Rts.Client/Rendering/Materials/TerrainTextures.cs: StrataKind{Grass Snow Ash Sand Gravel Dirt Cracked Mud RockLayered RockRough}, StrataSet, TerrainTextures -- (V2) Surface pattern of one terrain stratum (what the generator draws;
 src/Rts.Client/Rendering/Materials/UnitAo.cs: UnitAo -- (V3) Baked ambient occlusion of a unit mesh, pure (no GL):
 src/Rts.Client/Rendering/Materials/UnitMaterials.cs: MaterialStyle{Uef Cybran}, MaterialKind{Metal DarkMetal Team Glow Glass Tread}, Facing{Top Side Bottom}, AutoSkin, UnitMaterials -- (V3) Look family of a unit model:
+src/Rts.Client/Rendering/MeshBuilder.Indexed.cs: MeshBuilder
 src/Rts.Client/Rendering/MeshBuilder.Parts.cs: PartMark, MeshBuilder -- (V5) A part marked while a model is built:
 src/Rts.Client/Rendering/MeshBuilder.Skin.cs: Skin, MeshBuilder -- (Owner session 2026-11-17) A detail-texture skin for the faces of a unit mesh:
 src/Rts.Client/Rendering/MeshBuilder.Triangles.cs: MeshBuilder
@@ -97,6 +101,7 @@ src/Rts.Client/Rendering/TerrainRenderer.cs: TerrainRenderer -- Terrain as 64x64
 src/Rts.Client/Rendering/TerrainShadowBake.cs: TerrainShadowBake -- (9b-2) Terrain self-shadows baked from the heightmap (pure, no GL;
 src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside BeginMode3D):
 src/Rts.Client/Rendering/UnitLod.cs: UnitLod -- (9b-2) Which units use the low-poly mesh:
+src/Rts.Client/Rendering/UnitModels.Cad.cs: UnitModels -- (Track C, C2) The shape cad:NAME:
 src/Rts.Client/Rendering/UnitModels.Cybran.cs: UnitModels -- Cybran faction models (every "cy_*" Visual.Shape):
 src/Rts.Client/Rendering/UnitModels.CybranAir.cs: UnitModels -- Cybran aircraft and the air staging facility (shapes "cy_air_scout" … "cy_air_staging", dispatched by CybranShape in UnitModels.Cybran.cs):
 src/Rts.Client/Rendering/UnitModels.CybranDefense.cs: UnitModels -- Cybran defensive and strategic structures (shapes "cy_pd" … "cy_artillery_structure", dispatched by CybranShape in UnitModels.Cybran.cs):
@@ -119,6 +124,7 @@ src/Rts.Client/Rendering/UnitModels.Teleport.cs: UnitModels
 src/Rts.Client/Rendering/UnitModels.Transport.cs: UnitModels -- Cargo wave shapes:
 src/Rts.Client/Rendering/UnitModels.Units8a.cs: UnitModels -- (8a) UEF shapes:
 src/Rts.Client/Rendering/UnitModels.cs: TurretMode{None Weapon Spin}, UnitModel, UnitModels
+src/Rts.Client/Rendering/UnitRenderer.Cad.cs: UnitRenderer -- (Track C, C2) Units whose model has UnitModel.Jointed (the shape cad:NAME) are drawn with the jointed CAD model (rendering.md "CAD models"):
 src/Rts.Client/Rendering/UnitRenderer.Cargo.cs: UnitRenderer -- Carried units (SimSnapshot.CargoViews / SimSnapshot.CargoUnits):
 src/Rts.Client/Rendering/UnitRenderer.Death.cs: UnitRenderer -- (9b) Dying units (DeathAnimator):
 src/Rts.Client/Rendering/UnitRenderer.Drones.cs: UnitRenderer -- (12b-2) Kennel drone meshes:
