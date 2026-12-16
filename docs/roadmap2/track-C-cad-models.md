@@ -5,7 +5,8 @@
 > ROADMAP2 holds. An orchestrator with one agent per module follows it (section 0).
 
 Plan written 2026-12-16 from the fact-finding of owner session 3887e3bf (the model library and main 5297be3 read,
-scripts and measurements in the gitignored `.claude/notes/cad-plan/`), assembled in session b20be8ca. No code yet.
+scripts and measurements in the gitignored `.claude/notes/cad-plan/`), assembled in session b20be8ca. C1 done
+2026-12-16 (session 1e1b7794); C2-C8 not started.
 
 **The owner's request (verbatim)**: "devi fare il porting di questo tipo di modello nel gioco in particolare
 realizzalo per il carro armato come nuova entità giocabile. per ora concentrati solo sul porting, quindi non importa
@@ -501,10 +502,16 @@ unit database show it without code.
   barrels at max elevation, remote guns all round), `UnitRenderer.Cad.cs` drawing every node at its rest pose in
   colour and shadow passes, the preload at session start, switch `--cad on|off` (+ GraphicsSettings presets: on
   from Medium, off on Low), `--cad-info`, the studio sheet. Pose nodes are drawn with identity local matrices so C3
-  only fills them in.
+  only fills them in. (Owner, 2026-12-16) **a sandbox tab of its own for the CAD models**: tab "CAD" in the sandbox
+  panel (`panel cad`, console `cad` lists them), one entry per asset of `data/models/cad/` (name, pieces, vertices,
+  the blueprint it draws), a click places it like the Units tab: the blueprint whose shape is `cad:NAME`, or, while
+  an asset has none (before C5), a stand-in blueprint drawn with the asset by a model swap for that session; C3 adds
+  the clips there (play / hold a clip on the selected unit), C5 puts the Nitrous in it. `C1`'s `CadAsset` (in
+  `CadManifest.cs`) moves to `CadAsset.cs` here.
 - Owns: `Rendering/Cad/{CadAsset,CadMesh,CadProxy}.cs`, `UnitModels.Cad.cs`, `UnitRenderer.Cad.cs`,
-  `CadModelTests.cs`.
-- Shared edits: `UnitModels.cs`, `UnitRenderer.cs`, `ClientOptions.Parse.cs`, `GraphicsSettings.cs` (4.4).
+  `Sandbox/SandboxPanel.Cad.cs`, `CadModelTests.cs`.
+- Shared edits: `UnitModels.cs`, `UnitRenderer.cs`, `ClientOptions.Parse.cs`, `GraphicsSettings.cs` (4.4),
+  `Sandbox/SandboxPanel.cs` (the `Cad` value of `SandboxPanelTab`, the tab button, the `panel cad` word).
 - Depends on: C1.
 - Checks: `dotnet run --project src/Rts.Client -- --model-swap uef_t2_amphibious_tank=cad:carro_hover --scene
   studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png` (the sheet), a sandbox screenshot of 3
@@ -643,3 +650,8 @@ unit database show it without code.
 - 2026-12-16: written (owner session, sessions 3887e3bf + b20be8ca).
 - 2026-12-16, the owner ("continua sulla traccia c", session 1e1b7794): no answer changed a default of section 10,
   so Q1-Q6 stand as written; the plan was committed and merged, and C1 started.
+- 2026-12-16, C1 done (session 1e1b7794): the reader, the import tool, `data/models/cad/carro_hover/`, 122 tests;
+  rendering.md "CAD models". `CadAsset.Load` (the three files read and checked) sits in `CadManifest.cs` for now.
+- 2026-12-16, the owner ("posso già vedere il modello in gioco ? i modelli così fatti me li metti un una sesione
+  dedicata del sandbox"): not yet (C1 only reads; C2 draws); the CAD models get their own sandbox tab, a must-have of
+  C2 (with clips from C3 and the Nitrous from C5).

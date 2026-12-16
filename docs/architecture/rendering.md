@@ -194,6 +194,70 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   Visual.Size. Client only: the sim, balance and rosters do not change. How to make a model: DEV_GUIDE "Making a unit
   model".
 
+## CAD models (track C, owner session 2026-12-16, outside the waves: `Rendering/Cad/*.cs`, `tools/models/import_cad.py`, client only)
+- What: models the owner builds in their CAD library (the folder modelli3dRTS beside this repository, without
+  git, never written by agents) enter the game as data: a glTF of rigid pieces + a kinematic sheet of joints
+  and clips, read at run time and (C3-C4) animated on their joints. Plan, decisions and modules C1-C8:
+  [roadmap2/track-C-cad-models.md](../roadmap2/track-C-cad-models.md). Done: C1 (read and validate, headless;
+  nothing is drawn yet, C2 draws).
+- Folder `data/models/cad/<name>/`: `<name>.glb` and `<name>.cinematica.txt` copied byte for byte from the
+  library's `uscite/<name>/`, `source.txt` (tab-separated: source folder, quality, import time, per file name, size,
+  SHA-256, source mtime) and the hand-written `model.json`. `*.glb binary` in the root `.gitattributes`.
+  `python3 -I tools/models/import_cad.py SRC_DIR NAME [--dest data/models/cad] [--quality fine] [--check]` (stdlib):
+  validates both files with the same refusals as the C# reader (the reader stays the authority), prints the stats
+  (pieces, vertices, triangles, per joint, bounds, materials), copies, re-hashes the copy, writes `source.txt`;
+  `--check` = the copies still match `source.txt` and the source (a re-export shows). It refuses a destination
+  inside the library's `uscite` folder; it never runs the library's own CLI.
+- Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
+  (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
+  The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
+  matrix = node transform (relative to the root) · P · S(s) (`PieceToModel`, row vectors: transpose for raylib).
+  Scale (track C decision D9): `FitScale` = min(Visual.Size X / fit box width, Size Z / fit box length), the fit box
+  = the pieces of no joint (`fitBox: static`) or all pieces (`all`).
+- Kinematic sheet (`KinematicSheet`): tab-separated UTF-8 lines, `#` = a comment (the first one = `Title`), numbers
+  with a decimal point read with the invariant culture: `giunto NAME PARENT|- rotazione|traslazione "PX PY PZ"
+  "DX DY DZ" REST MIN MAX` (pivot and axis = one field of three numbers), `pezzo INDEX JOINT`, `clip NAME DURATION
+  0|1`, `chiave CLIP JOINT TIME VALUE lineare|morbida`. Joints come out parents first (`ParentIndex`), axes
+  normalised, keys sorted by time per (clip, joint) as `Tracks`; pieces without a `pezzo` line are the static hull.
+  Refused with the line number: an unknown record, kind, interpolation or cyclic flag, a wrong field count, a number
+  that does not parse (a comma) or is not finite, a name with spaces round it, a zero axis, MIN > MAX, REST outside,
+  a duplicate joint / piece / clip, a piece index outside the glb, an unknown or cyclic parent, a piece of an unknown
+  joint, a key of an unknown clip or joint, a key time outside [0, DURATION], two keys at one time.
+- glb subset (`GlbReader`, pure C#): glTF 2.0 binary, one JSON chunk + an optional BIN chunk, one buffer = the BIN
+  chunk, one root node (the scene's, or the only unreferenced node) without a mesh, nodes with TRS or `matrix`, a
+  mesh node per piece named `<material>__<NNNN>__<path>` (`GlbPiece`: index, material, path, node transform,
+  positions + normals + int indices, `FaceVertexStart` / `FaceIndexStart` per primitive = per B-rep face); triangle
+  primitives with float VEC3 POSITION + NORMAL (TEXCOORD_0 ignored), indices UNSIGNED_BYTE / SHORT / INT or none, any
+  byteStride. Refused (a `CadFormatException`, an `IOException` whose message reads `file: where: what`): bad magic,
+  version ≠ 2, a wrong length, more chunks, `extensionsRequired`, an external or second buffer, sparse accessors,
+  non-triangle modes, no NORMAL, unknown component types, an accessor past its view, an index past its primitive,
+  not whole triangles, a non-finite number, a cycle in the node tree, a name that does not parse, piece indices not
+  0..N−1 once each, a root rotation other than −90° X. The file is read once (28 MB) and the JSON parsed in place.
+- Manifest (`CadManifest`, `model.json`, format 1; plain JSON in the sheet's language: names, CAD frame, mm, degrees):
+  `name`, `fitBox`, `fallbackShape` (the procedural shape drawn when the asset cannot load), `materials` (sheet
+  material → palette entry: `hull`, `hull_dark`, `dark`, `metal_light`, `barrel`, `black`, `hazard`, `glow_warm`,
+  `glow_energy`, `glass`), `team` (path globs in team colour), `virtualJoints` (extra joints the sheet lacks: recoil,
+  antenna sway; a piece moves to one only from a joint the new parent descends from), `markers` (`w0`..`w3` = the
+  blueprint's weapons: `top:PIECE`, `tip:±x|±y|±z:PIECE`, `tips:...`), `drivers` (joint → `weapon:N:yaw|pitch`,
+  `weapon:N:recoil:B`, `scan:PERIOD:AMPLITUDE[:PHASE]`, `state:hatch[:OPEN]`, `sway:A`, `spin:RATE`, `fixed:V`,
+  `rest`, `clip:NAME`; `A | B` = B while weapon aim A is inactive, one level), `effects` (`thrusters`, `lights` →
+  globs), `clips` (`onBuilt` → a sheet clip). Globs: `*` = within one path segment, `**` = whole segments, any
+  number. `Parse` refuses unknown or repeated keys at every level and bad values; `Check(glb, sheet)` refuses a used
+  material without a palette entry, a material key neither used nor a library slot, a glob that matches nothing, a
+  marker on a missing piece (exact paths), a virtual joint whose name is taken or whose parent is unknown (or
+  declared later), a driver of an unknown joint, an unknown clip. `CadAsset.Load(name)` reads the three files of
+  `data/models/cad/<name>/` and checks them together (also `model.json`'s name against the folder).
+- The hover tank `carro_hover` (imported 2026-12-16, OCCT 8.0, quality `fine`): 148 pieces, 694,156 vertices,
+  739,500 triangles, 11,727 primitives, 8 materials used, 28.0 MB read in ~0.3 s; 11 joints, 98 piece lines, 3
+  clips, 55 keys; static hull 12.2 × 8.23 m → 0.2187 u/m for Size [1.8, 1.0, 2.7]; the first `model.json` has the
+  materials, the team globs `*/sponsone`, `torretta/bustle`, fit box `static`, fallback `nitrous`, no drivers yet.
+- Tests: `CadReaderTests` (the real asset's numbers and names, the frame: left remote at +X, the main barrels past
+  the hull's nose at +Z, the hull bottom at 0.525 m × s; a synthetic one-triangle glb in TRS / matrix / no-index /
+  UINT forms; each refusal), `CadSheetTests` (the tank's sheet, parents first, the same numbers under a
+  decimal-comma culture: the solution runs with `InvariantGlobalization`, so a cloned culture stands in for it-IT;
+  each refusal with its line), `CadManifestTests` (the tank's manifest checks, globs, points and driver strings, each
+  refusal of `Parse` and `Check`).
+
 ## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
 - `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):
   `dotnet run --project src/Rts.Client -- --export-hitboxes [FILE]` (no window, ~4 s, 180 base units, 35 with 2-3

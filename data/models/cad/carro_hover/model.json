@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "name": "carro_hover",
+  "fitBox": "static",
+  "fallbackShape": "nitrous",
+  "materials": {
+    "corazza": "hull",
+    "corazza_secondaria": "hull_dark",
+    "metallo_scuro": "dark",
+    "metallo_lucido": "metal_light",
+    "canna": "barrel",
+    "gomma": "black",
+    "pericolo": "hazard",
+    "luce": "glow_warm",
+    "energia": "glow_energy",
+    "sensore": "glass"
+  },
+  "team": ["*/sponsone", "torretta/bustle"]
+}
