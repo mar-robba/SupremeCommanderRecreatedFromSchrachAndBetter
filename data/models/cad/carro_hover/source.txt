@@ -1,0 +1,8 @@
+# CAD asset copied by tools/models/import_cad.py (rendering.md "CAD models"). The CAD library has no git:
+# these hashes are the provenance. Fields: tab-separated; file NAME SIZE SHA256 SOURCE_MTIME_UTC.
+name	carro_hover
+source_dir	/run/media/marco/RTSe3D/modelli3dRTS/uscite/carro_hover
+quality	fine
+imported	2026-12-16T08:42:22Z
+file	carro_hover.glb	27985280	bd255484f2d0a38d76488667e6a36eb6acca4777128c3b4fad1b4fb9eaca756a	2026-12-15T20:30:59Z
+file	carro_hover.cinematica.txt	7915	390d1eb090c1e5d63306bcf9c0a58ff63cf9f8044a0512a64e7eba0ccfd3e8cc	2026-12-15T20:30:59Z

@@ -2,6 +2,10 @@
 # Area rendering: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
 src/Rts.Client/Rendering/BuildFxMath.cs: BuildFx, BuildFxMath -- (V6) The "Builder and beam effects" switch:
+src/Rts.Client/Rendering/Cad/CadFrame.cs: CadFrame -- (Track C, C1) The CAD frame of the owner's models and its conversion to the game's model frame.
+src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip}, CadDriver, CadDriverRule, CadManifest, CadAsset -- Where a point of a CAD model is:
+src/Rts.Client/Rendering/Cad/GlbReader.cs: CadFormatException, GlbPiece, GlbModel, GlbReader -- (Track C) A CAD asset file that breaks its contract (rendering.md "CAD models"):
+src/Rts.Client/Rendering/Cad/KinematicSheet.cs: CadJointKind{Rotation Translation}, CadInterp{Linear Smooth}, CadJoint, CadKey, CadClipDef, KinematicSheet
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
 src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):

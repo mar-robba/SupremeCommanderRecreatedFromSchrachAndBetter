@@ -442,4 +442,5 @@ decision** (WORKFLOW "Owner decisions"); the questions stay here as the record o
 - 2026-12-01, the owner: the wheel zoom must recentre the camera on the point under the cursor (not keep that point
   under the cursor); added as the first item of V11 (wave 16, client lane), to start first in wave 16.
 - 2026-12-16, owner session: track C (the owner's CAD models in the game, the hover tank first as a playable
-  unit) added outside the waves, in [track-C-cad-models.md](roadmap2/track-C-cad-models.md); plan only, no code yet.
+  unit) added outside the waves, in [track-C-cad-models.md](roadmap2/track-C-cad-models.md); its module C1 (the asset
+  reader) done the same day.
