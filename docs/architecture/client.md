@@ -82,6 +82,9 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `--model-swap BP=SHAPE` puts a shape no blueprint uses yet on BP (rendering.md "Nitrous model and model swaps"). (Owner session
   2026-12-16) `--export-hitboxes [FILE]` (Program.cs, before any window: fits `data/hitboxes.json`, then exits) and
   `--hitboxes` (ClientOptions: the hitbox overlay on at start), rendering.md "Hitboxes from the models".
+  (Track C, C2) `--cad on|off` (`UnitRenderer.CadCli`, wins over the Graphics preset) and `--cad-info`
+  (`UnitModels.CadInfo`: a table per CAD model built), both game args of `ClientOptions.Parse`; the studio draws a
+  `cad:` shape (or a `--model-swap BP=cad:NAME`) like a game: rendering.md "CAD models".
 - (V13) Shot list, the visual regression set (rendering.md "Art direction"): `--shotlist [FILE] [--shot-size WxH]
   [--out DIR] [--only a,b] [--tile W]` (defaults `data/visual/shotlist.txt`, 1920x1080, `screenshots/shotlist`, tile
   640). `ShotList` (`ShotList.cs`, pure, tested: the file format `name | client arguments | tick | zoom=x,z,dist |
