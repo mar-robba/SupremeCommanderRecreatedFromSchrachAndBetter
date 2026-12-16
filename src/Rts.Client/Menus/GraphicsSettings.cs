@@ -76,6 +76,7 @@ public static class GraphicsSettings
         CameraSettings.ZoomToCursor = Enum.IsDefined((ZoomToCursorMode)s.ZoomMode) ? (ZoomToCursorMode)s.ZoomMode : ZoomToCursorMode.Bar; // (V11)
         TerrainRenderer.StrataLevel = Rendering.Materials.TerrainStrataRules.PresetLevel(s.PostFxQuality, PostFx.SpecCli); // (V2) CLI --strata wins
         UnitRenderer.MaterialsPreset = Rendering.Materials.UnitMaterials.PresetOn(s.PostFxQuality, PostFx.SpecCli); // (V3) CLI --materials wins
+        UnitRenderer.CadPreset = UnitRenderer.CadPresetOn(s.PostFxQuality, PostFx.SpecCli); // (track C, C2) CLI --cad wins
         UnitRenderer.AnimPreset = UnitRenderer.AnimPresetOn(s.PostFxQuality, PostFx.SpecCli); // (V5) CLI --anim wins
         Lights.Preset = Lights.PresetOn(s.PostFxQuality, PostFx.SpecCli); // (V7) dynamic lights; CLI --lights wins
         Lights.SoftPreset = Lights.SoftPresetOn(s.PostFxQuality, PostFx.SpecCli); // (V7) soft particles, High+; CLI --soft wins

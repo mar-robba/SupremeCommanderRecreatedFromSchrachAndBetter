@@ -21,6 +21,8 @@ public sealed record ShowConsoleAction(bool? On) : ConsoleAction;
 public sealed record ClearLogAction : ConsoleAction;
 /// <summary>Print the group ids by section.</summary>
 public sealed record GroupsListAction : ConsoleAction;
+/// <summary>(Track C, C2) <c>cad</c>: list the CAD models (name, pieces, vertices, the blueprint drawn with each).</summary>
+public sealed record CadListAction : ConsoleAction;
 
 /// <summary>
 /// The sandbox console's grammar (A2): the sim verbs of <see cref="ConsoleGrammar"/> (spawn, nuke, kill, teleport,
@@ -35,7 +37,7 @@ public static class SandboxConsoleParser
     public const float DefaultKillRadius = ConsoleGrammar.DefaultKillRadius;
     public const float MinSpeed = 0.125f, MaxSpeed = 8f;
 
-    private static readonly string[] PanelWords = ["on", "off", "units", "groups", "tools"];
+    private static readonly string[] PanelWords = ["on", "off", "units", "groups", "tools", "cad"];
 
     private static readonly Table Grammar = new(
     [
@@ -53,7 +55,8 @@ public static class SandboxConsoleParser
         new("help", ["?", "h"], "help", "list commands (armies: me, enemy, enemy2, p2, all)", [], (c, a, x) => ParseResult.Ok(new HelpAction())),
         SimVerb("group"),
         new("groups", [], "groups", "list the group ids by section", [], (c, a, x) => NoArgs(c, a, new GroupsListAction())),
-        new("panel", [], "panel [on|off|units|groups|tools]", "sandbox panel (a tab name opens that tab)", PanelWords, ParsePanel),
+        new("cad", [], "cad", "list the CAD models: name, pieces, vertices, blueprint (panel cad = the tab)", [], (c, a, x) => NoArgs(c, a, new CadListAction())),
+        new("panel", [], "panel [on|off|units|groups|tools|cad]", "sandbox panel (a tab name opens that tab)", PanelWords, ParsePanel),
         new("console", [], "console [on|off]", "show / hide this console", OnOff, (c, a, x) => ParseOptionalOnOff(c, a, on => new ShowConsoleAction(on))),
         new("cls", [], "cls", "clear the console log", [], (c, a, x) => NoArgs(c, a, new ClearLogAction())),
     ]);
@@ -99,7 +102,7 @@ public static class SandboxConsoleParser
 
     private static ParseResult ParsePanel(Verb c, List<string> a, ConsoleContext ctx)
     {
-        if (a.Count == 1 && a[0] is "units" or "groups" or "tools") return ParseResult.Ok(new PanelAction(true, a[0]));
+        if (a.Count == 1 && a[0] is "units" or "groups" or "tools" or "cad") return ParseResult.Ok(new PanelAction(true, a[0]));
         return ParseOptionalOnOff(c, a, on => new PanelAction(on));
     }
 }

@@ -22,13 +22,17 @@ opens at rest, antennas sway, thrusters glow. The hover tank `carro_hover` becom
 
 ## 0. How to run this track
 
+- **Who writes the code** (owner, 2026-12-16: "il lavoro deve essere orchestratore e tutto agenti"): the session
+  that runs this track is the orchestrator and writes no module code itself; every module is done by a sub-agent
+  from its brief, and the orchestrator briefs, watches, reviews and merges. (C1 and the start of C2 were written in
+  the owner's session directly: not again.)
 - **Order**: C1 → C2 → C3 → C4 → C5, one agent per module, each merged before the next starts. C5 (blueprint, data,
   sim tests) may start once C2 is merged when a second agent slot is free; its battle screenshot then waits for C4.
   C6 needs the owner's OK (another repository). C7 and C8 come after C5, in either order.
 - **Agents**: at most 2 at a time, sub-agents counted, **and the owner's parallel sessions count** (on 2026-12-16
   the session "tests that use the cores", branch `owner/test-parallel`, owns `tools/test/**`: track C does not edit
   it). `model: "opus"` (Opus 5.5); effort xhigh for C2, C3, C4 (the geometry and animation modules), high for C1,
-  C5, C7, C8. Cap 200k, CHECKPOINT protocol of WORKFLOW. No sub-agents are expected (nothing in the track is
+  C5, C7, C8. Cap 200k, CHECKPOINT 165k, `--self` every 8 calls, WIP per step (AGENT_RULES, owner 2026-12-16). No sub-agents are expected (nothing in the track is
   separable content with a contract of its own); if an agent wants one, it is for tests on a written contract only.
 - **Purpose tag**: every agent description starts with `[Porting dei modelli CAD (sessione straordinaria)]` (token
   ledger purpose, area "Esperienza client"); each prompt carries its `CTX-TAG:` line (AGENT_RULES).
@@ -655,3 +659,16 @@ unit database show it without code.
 - 2026-12-16, the owner ("posso già vedere il modello in gioco ? i modelli così fatti me li metti un una sesione
   dedicata del sandbox"): not yet (C1 only reads; C2 draws); the CAD models get their own sandbox tab, a must-have of
   C2 (with clips from C3 and the Nitrous from C5).
+- 2026-12-16, session 7874549c: C2 started in the owner's session (about 900 uncommitted lines in the worktree
+  `owner/cad-c2`: `CadAsset`, `CadMesh`, `CadProxy`, `UnitModels.Cad.cs`, `UnitRenderer.Cad.cs`,
+  `MeshBuilder.Indexed.cs`; the manifest key `standIn`), then stopped by the owner: the track runs with an
+  orchestrator and sub-agents only (section 0, "Who writes the code"); the C2 agent continues from those files.
+- 2026-12-16, C2 done (agents trackC-C2-1 + trackC-C2-2 from the WIP above): as section 7 "C2" asked, with three
+  changes. (1) The proxy keeps the finest grid cell whose total stays ≤ 65,535 vertices, not "the coarsest cell
+  that keeps the bbox within 1 %": clustered positions snap to their group's bounding planes, so the bbox is kept at
+  any cell and the 1 % rule would pick the coarsest cell of all (63,676 vertices today). (2) The team globs are the
+  sponsons only (`*/sponsone`: 22.2 % of the visible surface; with the bustle 29.9 %, over the 15-25 % band). (3)
+  `CadAsset` moved to `CadAsset.cs` with the pose tree. Not a frame bug: sandbox spawns face the map centre and a
+  group spawned on it faces +X (test `TheModelFacesPlusZLikeEveryUnitModel`). Performance printed, not gated
+  (rule 8.3): 739k triangles a unit, 1 / 10 / 50 units at 1920×1080 = 183 / 84 / 27 fps (50 procedural Nitrous
+  199 fps): C7's work.

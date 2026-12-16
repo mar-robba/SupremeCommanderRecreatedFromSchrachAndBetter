@@ -198,8 +198,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - What: models the owner builds in their CAD library (the folder modelli3dRTS beside this repository, without
   git, never written by agents) enter the game as data: a glTF of rigid pieces + a kinematic sheet of joints
   and clips, read at run time and (C3-C4) animated on their joints. Plan, decisions and modules C1-C8:
-  [roadmap2/track-C-cad-models.md](../roadmap2/track-C-cad-models.md). Done: C1 (read and validate, headless;
-  nothing is drawn yet, C2 draws).
+  [roadmap2/track-C-cad-models.md](../roadmap2/track-C-cad-models.md). Done: C1 (read and validate, headless)
+  and C2 (drawn at rest, the bullet "(C2)" below).
 - Folder `data/models/cad/<name>/`: `<name>.glb` and `<name>.cinematica.txt` copied byte for byte from the
   library's `uscite/<name>/`, `source.txt` (tab-separated: source folder, quality, import time, per file name, size,
   SHA-256, source mtime) and the hand-written `model.json`. `*.glb binary` in the root `.gitattributes`.
@@ -250,13 +250,33 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - The hover tank `carro_hover` (imported 2026-12-16, OCCT 8.0, quality `fine`): 148 pieces, 694,156 vertices,
   739,500 triangles, 11,727 primitives, 8 materials used, 28.0 MB read in ~0.3 s; 11 joints, 98 piece lines, 3
   clips, 55 keys; static hull 12.2 × 8.23 m → 0.2187 u/m for Size [1.8, 1.0, 2.7]; the first `model.json` has the
-  materials, the team globs `*/sponsone`, `torretta/bustle`, fit box `static`, fallback `nitrous`, no drivers yet.
+  materials, the team glob `*/sponsone` (C2; C1 also had `torretta/bustle`: 29.9 % visible), fit box `static`, fallback
+  `nitrous`, `standIn` `uef_t2_amphibious_tank`, drivers `weapon:0:yaw` / `weapon:0:pitch` of the turret and barrels (C2).
 - Tests: `CadReaderTests` (the real asset's numbers and names, the frame: left remote at +X, the main barrels past
   the hull's nose at +Z, the hull bottom at 0.525 m × s; a synthetic one-triangle glb in TRS / matrix / no-index /
   UINT forms; each refusal), `CadSheetTests` (the tank's sheet, parents first, the same numbers under a
   decimal-comma culture: the solution runs with `InvariantGlobalization`, so a cloned culture stands in for it-IT;
   each refusal with its line), `CadManifestTests` (the tank's manifest checks, globs, points and driver strings, each
   refusal of `Parse` and `Check`).
+- (C2) Drawn at rest. `CadAsset` (`CadAsset.cs`, moved out of `CadManifest.cs`): the three files + the pose tree
+  (`CadNode`: 0 = the static hull, then the sheet joints, then the virtual joints; `NodeOfPiece`, `TeamPiece`),
+  `FitScale`, the session cache `TryGet` (one warning per failed folder, `Warnings`), `FallbackOf` (lenient
+  `fallbackShape`), `Names()`, `VisibleShare` (software depth buffer from top + 4 sides: the team share; `*/sponsone`
+  = 22.2 %). `CadMesh` (`CadChunkData` / `CadChunk`): per node whole pieces packed greedily into chunks <= 65,535
+  vertices (by faces past that), `MeshBuilder.Unskinned` (`MeshBuilder.Indexed.cs`: Plain, no skin, no AO; `AddIndexed`,
+  `AddVertices`, `ColorAt`, `NormalAt`), uploaded once per (folder, scale) in
+  a static cache; `World[node]` = identity (rest; C3 fills it). `CadProxy` (`CadProxyResult`): grid clustering keyed
+  (group, colour, normal axis, cell) at the finest cell whose total fits 65,535 (the bounds kept by snapping to the
+  group planes), body / turret (node driven by `weapon:0:yaw`, turret space) / `barrel0` on Pitch (node of
+  `weapon:0:pitch`). `UnitModels.Cad.cs`: shape `cad:NAME`, `DrawnShape` (switch off or a failed asset = the fallback,
+  the switch off never reads the asset), `Builders` = the proxy, `UnitModel.Jointed`, `CadRadius` (a bound at every
+  pose: each node's pivot chain + its farthest vertex), `CadPalette`, `--cad-info`. `UnitRenderer.Cad.cs`: `CadFor`
+  (live built units of the snapshot only: ghosts, cargo, deaths, holograms draw the proxy), `AddCad` (one instance per
+  node and unit, `World[n] * unit matrix`), `DrawCad` in the shadow and lit passes, `PreloadCad` (GameSession), a swap
+  (`UnitModels.SwapVersion`, `SetSwap`) or switch change rebuilds the touched models; `--cad on|off` (`CadPresetOn`:
+  Medium+), perf-log `cad Nk (N cad units)`. Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
+  parts, `Builders`, the model faces +Z like every unit model, fallback). Cost, printed not gated until C7: 739k
+  triangles and 21 draw calls a model; 1 / 10 / 50 units at 1920x1080 = 183 / 84 / 27 fps (GPU bound).
 
 ## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
 - `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):

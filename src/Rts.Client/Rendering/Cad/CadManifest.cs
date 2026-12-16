@@ -83,6 +83,9 @@ public sealed class CadManifest
     /// <summary><c>static</c> = the pieces on no joint (the hull) are fitted to Visual.Size; <c>all</c> = every piece.</summary>
     public string FitBox = "static";
     public string FallbackShape = "";
+    /// <summary>(C2) The blueprint the sandbox's CAD tab places, drawn with this model by a model swap, while no
+    /// blueprint has the shape <c>cad:NAME</c> ("" = none: the tab cannot place the model).</summary>
+    public string StandIn = "";
     /// <summary>Material slot → palette name, in file order.</summary>
     public List<(string Slot, string Palette)> Materials = new();
     public string[] Team = [];
@@ -114,13 +117,14 @@ public sealed class CadManifest
             if (r.ValueKind != JsonValueKind.Object) throw new CadFormatException(file, "JSON", "the manifest is not a JSON object");
             var m = new CadManifest { File = file };
             Obj(r, file, "manifest"); // a key twice at the top is refused like anywhere else
-            Keys(r, file, "", ["format", "name", "fitBox", "fallbackShape", "materials", "team", "virtualJoints", "markers", "drivers", "effects", "clips"]);
+            Keys(r, file, "", ["format", "name", "fitBox", "fallbackShape", "standIn", "materials", "team", "virtualJoints", "markers", "drivers", "effects", "clips"]);
             if (!r.TryGetProperty("format", out var fe) || fe.ValueKind != JsonValueKind.Number || !fe.TryGetInt32(out m.Format) || m.Format != FormatVersion)
                 throw new CadFormatException(file, "format", $"\"format\": {FormatVersion} expected");
             m.Name = Str(r, "name", file, "name", required: true);
             m.FitBox = Str(r, "fitBox", file, "fitBox", required: false, fallback: "static");
             if (m.FitBox is not ("static" or "all")) throw new CadFormatException(file, "fitBox", $"'{m.FitBox}': static or all expected");
             m.FallbackShape = Str(r, "fallbackShape", file, "fallbackShape", required: true);
+            m.StandIn = Str(r, "standIn", file, "standIn", required: false);
 
             if (r.TryGetProperty("materials", out var mats))
                 foreach (var p in Obj(mats, file, "materials"))
@@ -445,34 +449,5 @@ public sealed class CadManifest
         if (!o.TryGetProperty(key, out var e) || e.ValueKind != JsonValueKind.Number || !e.TryGetDouble(out double d) || !double.IsFinite(d))
             throw new CadFormatException(file, where + "." + key, "a number expected");
         return (float)d;
-    }
-}
-
-/// <summary>
-/// (Track C, C1) One CAD model as the game reads it: the folder <c>data/models/cad/NAME/</c> with <c>NAME.glb</c>,
-/// <c>NAME.cinematica.txt</c> (both copied byte for byte by <c>tools/models/import_cad.py</c>) and the hand-written
-/// <c>model.json</c>, read and checked against each other. Headless (no raylib).
-/// </summary>
-public sealed class CadAsset
-{
-    public string Name = "";
-    public GlbModel Glb = null!;
-    public KinematicSheet Sheet = null!;
-    public CadManifest Manifest = null!;
-
-    public static string Dir(string name) => System.IO.Path.Combine(Rts.Sim.Data.DataPaths.FindDataRoot(), "models", "cad", name);
-
-    /// <summary>Reads the three files of <paramref name="name"/> (from <paramref name="dir"/>, default
-    /// <see cref="Dir"/>); throws <see cref="CadFormatException"/> on a broken contract, <see cref="IOException"/>
-    /// when a file is missing.</summary>
-    public static CadAsset Load(string name, string? dir = null)
-    {
-        dir ??= Dir(name);
-        var glb = GlbReader.Read(System.IO.Path.Combine(dir, name + ".glb"));
-        var sheet = KinematicSheet.Load(System.IO.Path.Combine(dir, name + ".cinematica.txt"), glb.Pieces.Length);
-        var manifest = CadManifest.Load(System.IO.Path.Combine(dir, "model.json"));
-        if (manifest.Name != name) throw new CadFormatException(manifest.File, "name", $"'{manifest.Name}', the folder is '{name}'");
-        manifest.Check(glb, sheet);
-        return new CadAsset { Name = name, Glb = glb, Sheet = sheet, Manifest = manifest };
     }
 }

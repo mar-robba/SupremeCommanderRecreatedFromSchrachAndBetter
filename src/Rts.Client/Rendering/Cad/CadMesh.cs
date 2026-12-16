@@ -1,0 +1,117 @@
+using System.Diagnostics;
+using System.Numerics;
+using Raylib_cs;
+
+namespace Rts.Client.Rendering.Cad;
+
+/// <summary>(Track C, C2) One chunk of a CAD model before upload: the pieces of one pose node, in the model frame at
+/// rest, at most <see cref="CadMesh.MaxChunkVertices"/> vertices (the 16-bit indices of <see cref="MeshBuilder"/>).</summary>
+public sealed record CadChunkData(int Node, MeshBuilder Builder, int[] Pieces);
+
+/// <summary>(Track C, C2) A chunk on the GPU: its pose node and its instanced mesh (the unit shader's layout).</summary>
+public sealed record CadChunk(int Node, InstancedMesh Mesh, int Vertices, int Triangles);
+
+/// <summary>
+/// (Track C, C2) The GPU side of a CAD model at one scale (rendering.md "CAD models"): per pose node of
+/// <see cref="CadAsset.Nodes"/> its pieces packed greedily, whole pieces in piece order (a piece too big for one
+/// chunk by its faces), into chunks of at most 65,535 vertices, each an <see cref="InstancedMesh"/> with the vertex
+/// layout of <see cref="MeshBuilder.Upload"/> (positions, smooth normals from the glb, colour = palette entry + material
+/// tag, no skin, no AO). <see cref="World"/> = each node's matrix in the model frame for this frame's pose (identity
+/// = rest, C2 draws every node at rest; C3 fills them); the renderer adds one instance per node and unit:
+/// <c>World[node] · unit matrix</c>. Shared by every blueprint drawn with the same asset at the same scale.
+/// </summary>
+public sealed class CadMesh : IDisposable
+{
+    public const int MaxChunkVertices = 65535;
+
+    public CadAsset Asset = null!;
+    /// <summary>Game units per metre (the blueprint's fit scale).</summary>
+    public float Scale;
+    public CadChunk[] Chunks = [];
+    /// <summary>Node index → its chunks' indices in <see cref="Chunks"/>.</summary>
+    public int[][] ChunksOfNode = [];
+    /// <summary>Node index → this frame's node matrix in the model frame (row vectors); identity = rest.</summary>
+    public Matrix4x4[] World = [];
+    public int Vertices, Triangles;
+    /// <summary>Wall times of the CPU build and of the GPU upload (printed, never gated).</summary>
+    public double BuildMs, UploadMs;
+    /// <summary>Renderer bookkeeping: the frame this mesh's instance lists were last cleared and used.</summary>
+    public int Frame;
+
+    /// <summary>The CPU chunks of <paramref name="a"/> at <paramref name="scale"/> game units per metre, each vertex
+    /// coloured by <paramref name="pieceColors"/> (headless: tests check them without a GPU).</summary>
+    public static List<CadChunkData> BuildChunks(CadAsset a, float scale, Color[] pieceColors)
+    {
+        var chunks = new List<CadChunkData>();
+        for (int n = 0; n < a.Nodes.Length; n++)
+        {
+            MeshBuilder? cur = null;
+            var curPieces = new List<int>();
+            void Flush()
+            {
+                if (cur != null && cur.VertexCount > 0) chunks.Add(new CadChunkData(n, cur, curPieces.ToArray()));
+                cur = null;
+                curPieces = new List<int>();
+            }
+            foreach (int pi in a.Nodes[n].Pieces)
+            {
+                var p = a.Glb.Pieces[pi];
+                var xf = CadFrame.PieceToModel(p.Local, scale);
+                if (p.VertexCount <= MaxChunkVertices)
+                {
+                    if (cur != null && cur.VertexCount + p.VertexCount > MaxChunkVertices) Flush();
+                    cur ??= MeshBuilder.Unskinned();
+                    cur.AddIndexed(p.Positions, p.Normals, p.Indices, pieceColors[pi], xf);
+                    curPieces.Add(pi);
+                    continue;
+                }
+                // a piece past the limit goes in by its faces (each face of the glb has its own vertices)
+                for (int f = 0; f < p.Faces; f++)
+                {
+                    int v0 = p.FaceVertexStart[f], v1 = p.FaceVertexStart[f + 1];
+                    int i0 = p.FaceIndexStart[f], i1 = p.FaceIndexStart[f + 1];
+                    if (v1 - v0 > MaxChunkVertices) throw new CadFormatException(a.Glb.File, p.NodeName, $"face {f} has {v1 - v0} vertices, more than one chunk holds");
+                    if (cur != null && cur.VertexCount + (v1 - v0) > MaxChunkVertices) Flush();
+                    cur ??= MeshBuilder.Unskinned();
+                    var local = new int[i1 - i0];
+                    for (int k = 0; k < local.Length; k++) local[k] = p.Indices[i0 + k] - v0;
+                    cur.AddIndexed(p.Positions.AsSpan(v0, v1 - v0), p.Normals.AsSpan(v0, v1 - v0), local, pieceColors[pi], xf);
+                    if (!curPieces.Contains(pi)) curPieces.Add(pi);
+                }
+            }
+            Flush();
+        }
+        return chunks;
+    }
+
+    /// <summary>Builds and uploads the chunks (needs the GL context).</summary>
+    public static CadMesh Build(CadAsset a, float scale, Color[] pieceColors)
+    {
+        var sw = Stopwatch.StartNew();
+        var data = BuildChunks(a, scale, pieceColors);
+        double build = sw.Elapsed.TotalMilliseconds;
+        sw.Restart();
+        var m = new CadMesh { Asset = a, Scale = scale, BuildMs = build };
+        var chunks = new List<CadChunk>();
+        var ofNode = new List<int>[a.Nodes.Length];
+        for (int n = 0; n < ofNode.Length; n++) ofNode[n] = new List<int>();
+        foreach (var c in data)
+        {
+            ofNode[c.Node].Add(chunks.Count);
+            chunks.Add(new CadChunk(c.Node, new InstancedMesh(c.Builder.Upload()), c.Builder.VertexCount, c.Builder.TriangleCount));
+            m.Vertices += c.Builder.VertexCount;
+            m.Triangles += c.Builder.TriangleCount;
+        }
+        m.Chunks = chunks.ToArray();
+        m.ChunksOfNode = ofNode.Select(l => l.ToArray()).ToArray();
+        m.World = Enumerable.Repeat(Matrix4x4.Identity, a.Nodes.Length).ToArray();
+        m.UploadMs = sw.Elapsed.TotalMilliseconds;
+        return m;
+    }
+
+    public void Dispose()
+    {
+        foreach (var c in Chunks) c.Mesh.Dispose();
+        Chunks = [];
+    }
+}

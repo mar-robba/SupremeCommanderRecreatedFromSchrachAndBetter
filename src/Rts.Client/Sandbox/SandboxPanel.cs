@@ -15,7 +15,7 @@ namespace Rts.Client.Sandbox;
 /// filters, recent picks) lives here for the session and is never saved.
 /// Immediate-mode like the HUD: widgets are drawn and hit-tested in <see cref="Draw"/>.
 /// </summary>
-public enum SandboxPanelTab { Units, Groups, Tools }
+public enum SandboxPanelTab { Units, Groups, Tools, Cad }
 
 public sealed partial class SandboxPanel
 {
@@ -154,6 +154,7 @@ public sealed partial class SandboxPanel
             {
                 SandboxPanelTab.Units => "Every unit and structure: filters, search, click to spawn",
                 SandboxPanelTab.Groups => "Ready-made groups: armies, fleets, economy blocks, bases, test targets",
+                SandboxPanelTab.Cad => "The owner's CAD models (data/models/cad): click to place one", // (track C, C2)
                 _ => "Cheats, AI, game speed, actions on the selection, nuke / blast / clear",
             };
             if (Btn(Cell(x, y, w, rowH, i, tabs.Length, gap), tab.ToString().ToUpperInvariant(), Tab == tab,
@@ -173,6 +174,7 @@ public sealed partial class SandboxPanel
         {
             case SandboxPanelTab.Units: DrawUnits(x, y, w, bottom); break;
             case SandboxPanelTab.Groups: DrawGroups(x, y, w, bottom); break;
+            case SandboxPanelTab.Cad: DrawCad(x, y, w, bottom); break; // (track C, C2) SandboxPanel.Cad.cs
             default: DrawTools(x, y, w); break;
         }
     }

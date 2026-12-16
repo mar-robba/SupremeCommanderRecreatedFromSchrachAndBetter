@@ -281,6 +281,13 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   must start AT the shadow line, or flat ground under a low sun (line just below the ground) comes out half shaded.
 - A full-screen texture fetch in the terrain shader is not free on the 780M: one R32F fetch per pixel (even with
   mipmaps) cost +0.55 ms GPU at a full-map view of a 1024 map; per-vertex data (vertex colour channels) is free.
+- (Track C, C2) CAD models in client tests: `UnitModels.ShapeSwaps` (`--model-swap`) and `UnitRenderer.CadCli` /
+  `CadPreset` are static and client tests run in parallel: never set them in a test. Give a synthetic blueprint the
+  shape `cad:NAME` and use the pure overload `UnitModels.DrawnShape(shape, cadOn)`; a broken asset goes in a temp
+  folder through `CadAsset.TryGet(name, out .., out .., dir)` (one warning per folder, `CadAsset.Warnings`).
+- (Track C, C2) Sandbox spawns face the map centre (`SandboxSystem`), and a group spawned ON the centre gets
+  heading 0 (+X): two groups spawned at 128,128 and 128,136 on a 256 map face +X and -Z. Before calling a model
+  turned, spawn both on one line away from the centre (e.g. 128,144 and 128,153).
 
 ## Visual checks
 
