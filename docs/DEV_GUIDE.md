@@ -572,6 +572,11 @@ proportional model), `UnitModels.Fatboy.cs` (an imported STL mesh).
    `Upload`: `NitrousBuilders` / `NitrousMeshStats`, `FatboyMeshStats`) and a test in `tests/Rts.Client.Tests`
    (dimensions, symmetry, ground contact, vertex budget, part names); then `python3 -I tools/arch/arch.py sync` for
    the new file and a few lines in rendering.md.
+9. **Hitboxes** (owner session 2026-12-16). The boxes shots hit come from the model: after a new or changed model
+   run `dotnet run --project src/Rts.Client -- --export-hitboxes` (rewrites `data/hitboxes.json`, ~4 s;
+   `HitboxFitTests.HitboxFileMatchesTheModels` fails until you do) and look at them with
+   `--scene studio:<bp id> --hitboxes`. Tag the barrels as parts with `RigChannel.Pitch` / `Recoil`, or they count
+   as hull. A new file changes the game: re-baseline (`rebless.py`, the golden hash) like any sim change.
 
 ## Architecture docs gate
 

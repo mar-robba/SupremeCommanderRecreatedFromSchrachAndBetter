@@ -14,14 +14,14 @@ namespace Rts.Sim.Systems;
 /// end of life into per-chunk buffers. SEQUENTIAL phase: impacts are applied in chunk order (damage events,
 /// effects) and slots freed, then the alive list is rebuilt so snapshots include this tick's new shots.
 /// Impact rules:
-/// - Straight shots/missiles hit the first enemy collision sphere along their path (any enemy on a layer the
-///   weapon can target), else stop at the ground/water surface.
-/// - Ballistic shells and bombs explode on ground/water contact (or on their target's sphere).
+/// - (owner session 2026-12-16) Every shot (straight, missile, shell, bomb) stops on the first enemy hitbox along
+///   its path (Combat/Hitbox: the unit's boxes turned with its heading; any enemy on a layer the weapon can
+///   target), else at the ground/water surface.
 /// - Flak (area weapon fired at an aircraft) bursts at its closest approach when the target is inside the blast,
 ///   else at its aim point (predicted intercept), else when its lifetime runs out.
 /// - Missiles steer (limited turn rate) toward the predicted intercept point of their target.
 /// - DamageRadius &gt; 0 → AreaDamageEvent (layers = weapon TargetMask), else DamageEvent to the unit hit
-///   (ground hits damage the nearest enemy whose sphere contains the impact point, if any).
+///   (a ground hit of a single-target shot damages nobody, as in FA).
 /// - Shields (Strategic module): a segment entering an up enemy shield dome from outside before any other impact
 ///   is absorbed there (damage to the shield, no area damage); bombs that start inside an enemy dome (released by
 ///   an aircraft flying inside it) are absorbed by it at once. If the shield already collapsed earlier in the same
@@ -190,27 +190,17 @@ public static class ProjectileSystem
             }
         }
 
-        // Direct hits on unit collision spheres.
-        int hit = -1;
-        float hitT = 2f;
+        // Direct hits on unit hitboxes (owner session 2026-12-16: shells and bombs too, not only their target).
         var mask = WeaponMask(w, p);
-        if (!ballistic)
+        var v = new HitVisitor
         {
-            var v = new HitVisitor
-            {
-                W = w, S = s, Army = P.Army[p], Mask = mask, A = pos0, B = pos1, BestT = 2f, Best = -1,
-            };
-            var mid = new Vector2(pos0.X + pos1.X, pos0.Z + pos1.Z) * 0.5f;
-            float half = DMath.Length(new Vector2(pos1.X - pos0.X, pos1.Z - pos0.Z)) * 0.5f;
-            s.ForEachInRadius(w, mid, half + s.Catalog.MaxRadius + CombatState.GridSlack, s.EnemyArmies[P.Army[p]], ref v);
-            hit = v.Best;
-            hitT = v.BestT;
-        }
-        else if (tj >= 0)
-        {
-            float t = Ballistics.SegmentSphere(pos0, pos1, s.Center(u, tj), s.Catalog.Units[u.Bp[tj]].HitRadius);
-            if (t >= 0) { hit = tj; hitT = t; }
-        }
+            W = w, S = s, Army = P.Army[p], Mask = mask, A = pos0, B = pos1, BestT = 2f, Best = -1,
+        };
+        var mid = new Vector2(pos0.X + pos1.X, pos0.Z + pos1.Z) * 0.5f;
+        float half = DMath.Length(new Vector2(pos1.X - pos0.X, pos1.Z - pos0.Z)) * 0.5f;
+        s.ForEachInRadius(w, mid, half + s.Catalog.MaxBoxReach + CombatState.GridSlack, s.EnemyArmies[P.Army[p]], ref v);
+        int hit = v.Best;
+        float hitT = v.BestT;
         // (M3) Wrecks give cover (Combat/WreckCover): a straight shot that enters a wreck dome before the unit, the
         // ground and a shield stops on the wreck, whoever fired it.
         if (!ballistic && s.Cover.Count > 0)
@@ -238,8 +228,7 @@ public static class ProjectileSystem
         if (groundT <= 1f)
         {
             var gp = DMath.Lerp(pos0, pos1, groundT);
-            int victim = P.DamageRadius[p] > 0 ? -1 : NearestEnemyAt(w, s, P.Army[p], mask, gp);
-            impacts.Add(new ProjectileImpact { Projectile = p, Kind = ImpactKind.Ground, Unit = victim, Pos = gp });
+            impacts.Add(new ProjectileImpact { Projectile = p, Kind = ImpactKind.Ground, Unit = -1, Pos = gp });
             return;
         }
 
@@ -319,14 +308,7 @@ public static class ProjectileSystem
         return true;
     }
 
-    private static int NearestEnemyAt(SimWorld w, CombatState s, int army, LayerMask mask, Vector3 pos)
-    {
-        var v = new NearestVisitor { W = w, S = s, Army = army, Mask = mask, Pos = new Vector2(pos.X, pos.Z), Best = -1, BestD2 = float.MaxValue };
-        s.ForEachInRadius(w, v.Pos, s.Catalog.MaxRadius + 0.5f + CombatState.GridSlack, s.EnemyArmies[army], ref v);
-        return v.Best;
-    }
-
-    /// <summary>Earliest enemy collision sphere crossed by segment A→B (ties: lowest index).</summary>
+    /// <summary>Earliest enemy hitbox (Combat/Hitbox; walls: their footprint box) crossed by segment A→B (ties: lowest index).</summary>
     private struct HitVisitor : IUnitVisitor
     {
         public SimWorld W;
@@ -344,36 +326,10 @@ public static class ProjectileSystem
             if ((S.Layer[j] & Mask) == 0) return true;
             if (!u.IsActive(j)) return true;
             var info = S.Catalog.Units[u.Bp[j]];
-            float t = info.IsWall ? Walls.SegmentHit(W, j, A, B) : Ballistics.SegmentSphere(A, B, S.Center(u, j), info.HitRadius); // walls: box (Combat/Walls)
+            float t = info.IsWall ? Walls.SegmentHit(W, j, A, B) : S.HitT(u, j, A, B); // walls: footprint box (Combat/Walls)
             if (t < 0 || t > BestT || (t == BestT && j > Best)) return true;
             BestT = t;
             Best = j;
-            return true;
-        }
-    }
-
-    /// <summary>Nearest enemy whose radius (+0.5) contains the point (ground hits of single-target weapons).</summary>
-    private struct NearestVisitor : IUnitVisitor
-    {
-        public SimWorld W;
-        public CombatState S;
-        public int Army;
-        public LayerMask Mask;
-        public Vector2 Pos;
-        public int Best;
-        public float BestD2;
-
-        public bool Visit(int j)
-        {
-            var u = W.Units;
-            if (!S.IsEnemyArmy(Army, u.Army[j])) return true;
-            if ((S.Layer[j] & Mask) == 0) return true;
-            if (!u.IsActive(j)) return true;
-            float d2 = DMath.DistanceSquared(u.Pos[j], Pos);
-            float r = S.Catalog.Units[u.Bp[j]].TargetRadius + 0.5f;
-            if (d2 > r * r || d2 > BestD2 || (d2 == BestD2 && j > Best)) return true;
-            Best = j;
-            BestD2 = d2;
             return true;
         }
     }

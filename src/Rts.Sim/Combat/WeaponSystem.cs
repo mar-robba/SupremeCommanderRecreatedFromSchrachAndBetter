@@ -406,6 +406,14 @@ public static class WeaponSystem
             var target = shot.Target;
             var cs = CombatState.Of(w);
             var hitPos = u.IsActive(target) ? cs.Center(u, target.Index) : shot.TargetPos;
+            if (u.IsActive(target) && !cs.Catalog.Units[u.Bp[target.Index]].IsWall)
+            {
+                // (owner session 2026-12-16) the beam ends where it enters the target's hitbox (Combat/Hitbox)
+                int tj = target.Index;
+                var (hc, hs) = Hitbox.Heading(u.Heading[tj]); // not the per-tick cache: a forced target may be off the alive list
+                float bt = Hitbox.Segment(cs.Catalog.Units[u.Bp[tj]].Boxes, u.Pos[tj], u.Elevation[tj], hc, hs, shot.Pos, hitPos);
+                if (bt > 0f) hitPos = DMath.Lerp(shot.Pos, hitPos, bt);
+            }
             // Enemy shield domes between the muzzle and the target absorb the beam (Strategic module).
             int fxBefore = w.Events.Effects.Count;
             if (Strategic.ShieldSystem.TryBlockInstant(w, shot.Army, shot.Pos, hitPos, shot.Damage, shot.Bp, shot.Weapon))

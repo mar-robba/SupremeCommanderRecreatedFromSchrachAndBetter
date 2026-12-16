@@ -39,6 +39,7 @@ public class SaveBlueprintMigrationTests
             edit?.Invoke(bp);
             db.Add(bp);
         }
+        HitboxFile.Apply(db, HitboxFile.Load(HitboxFile.PathFor(DataPaths.UnitBlueprintDir))); // as BlueprintDb.LoadDirectory (owner session 2026-12-16)
         db.FinalizeDb();
         if (dropped.Count == 0 && rename == null)
         {

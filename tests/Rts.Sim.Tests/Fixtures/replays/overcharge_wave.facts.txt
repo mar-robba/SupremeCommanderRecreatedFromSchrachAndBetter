@@ -6,8 +6,8 @@ math 1
 scenario 7B95D0A6B4E052E6
 ticks 910
 hash 2C7AA70052C29298
-part.units B6DABFBE67CAECBC
-part.projectiles 65AF2366ACD41E88
+part.units D8E1A997358C9E8D
+part.projectiles 791B86109B977CFF
 part.economy 4B2262CD79B12F52
 part.intel 9B04D822F9654731
 part.paths 7195D2BB58CABBFF
@@ -19,7 +19,7 @@ part.experimental 0000000000000000
 part.deathblast 0000000000000000
 part.overcharge A803617659589552
 part.teleport 0000000000000000
-part.other FFFC7B7A13A08F1B
+part.other 7E4F92129FF6EB2D
 winner -1
 army1.alive 1
 army1.structures 0
