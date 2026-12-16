@@ -250,7 +250,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - The hover tank `carro_hover` (imported 2026-12-16, OCCT 8.0, quality `fine`): 148 pieces, 694,156 vertices,
   739,500 triangles, 11,727 primitives, 8 materials used, 28.0 MB read in ~0.3 s; 11 joints, 98 piece lines, 3
   clips, 55 keys; static hull 12.2 × 8.23 m → 0.2187 u/m for Size [1.8, 1.0, 2.7]; the first `model.json` has the
-  materials, the team globs `*/sponsone`, `torretta/bustle`, fit box `static`, fallback `nitrous`, no drivers yet.
+  materials, the team glob `*/sponsone` (C2; C1 also had `torretta/bustle`: 29.9 % visible), fit box `static`, fallback
+  `nitrous`, `standIn` `uef_t2_amphibious_tank`, drivers `weapon:0:yaw` / `weapon:0:pitch` of the turret and barrels (C2).
 - Tests: `CadReaderTests` (the real asset's numbers and names, the frame: left remote at +X, the main barrels past
   the hull's nose at +Z, the hull bottom at 0.525 m × s; a synthetic one-triangle glb in TRS / matrix / no-index /
   UINT forms; each refusal), `CadSheetTests` (the tank's sheet, parents first, the same numbers under a

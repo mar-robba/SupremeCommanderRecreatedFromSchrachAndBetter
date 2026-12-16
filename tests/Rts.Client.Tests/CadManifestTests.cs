@@ -26,12 +26,12 @@ public class CadManifestTests
         Assert.Equal("barrel", m.PaletteOf("canna"));
         Assert.Equal("glow_energy", m.PaletteOf("energia"));
         Assert.Null(m.PaletteOf("legno"));
-        Assert.Equal(new[] { "*/sponsone", "torretta/bustle" }, m.Team);
-        Assert.Empty(m.Drivers); // C1: no drivers yet
+        Assert.Equal(new[] { "*/sponsone" }, m.Team); // C2: the sponsons only (22 % of the visible surface)
+        Assert.Equal(new[] { "torretta/brandeggio", "torretta/elevazione" }, m.Drivers.Select(d => d.Joint)); // C2: the proxy's turret and barrels
         Assert.All(a.Glb.Pieces, p => Assert.NotNull(m.PaletteOf(p.Material)));
         var team = a.Glb.Pieces.Where(p => m.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).Select(p => p.Path).ToArray();
         _out.WriteLine("team colour pieces: " + string.Join(", ", team));
-        Assert.Equal(new[] { "sinistra/sponsone", "destra/sponsone", "torretta/bustle" }, team);
+        Assert.Equal(new[] { "sinistra/sponsone", "destra/sponsone" }, team);
     }
 
     [Theory]
