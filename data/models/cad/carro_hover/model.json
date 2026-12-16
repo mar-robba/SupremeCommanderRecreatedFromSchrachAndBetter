@@ -16,7 +16,7 @@
     "energia": "glow_energy",
     "sensore": "glass"
   },
-  "team": ["*/sponsone", "torretta/bustle"],
+  "team": ["*/sponsone"],
   "drivers": {
     "torretta/brandeggio": "weapon:0:yaw",
     "torretta/elevazione": "weapon:0:pitch"

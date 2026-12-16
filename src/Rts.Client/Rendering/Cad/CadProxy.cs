@@ -99,7 +99,7 @@ public static class CadProxy
             var n = nrm[v];
             float ax = MathF.Abs(n.X), ay = MathF.Abs(n.Y), az = MathF.Abs(n.Z);
             int bucket = ax >= ay && ax >= az ? (n.X >= 0 ? 0 : 1) : ay >= az ? (n.Y >= 0 ? 2 : 3) : (n.Z >= 0 ? 4 : 5);
-            return (ulong)Math.Min(65535, (int)q.X) | (ulong)Math.Min(65535, (int)q.Y) << 16 | (ulong)Math.Min(65535, (int)q.Z) << 32
+            return (ulong)(uint)Math.Min(65535, (int)q.X) | (ulong)(uint)Math.Min(65535, (int)q.Y) << 16 | (ulong)(uint)Math.Min(65535, (int)q.Z) << 32
                  | (ulong)bucket << 48 | (ulong)colour << 51 | (ulong)group << 57;
         }
 
