@@ -108,6 +108,26 @@ public sealed class CadModelTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void TheModelFacesPlusZLikeEveryUnitModel()
+    {
+        // CAD +X forward -> model +Z (CadFrame): the hull is longer along z than x, the barrels stick out forward of
+        // their pitch pivot and the muzzles lie ahead of it. A turned frame would break C3's turret yaw and C4's muzzles.
+        var mb = UnitModels.Builders(Bp("cad:carro_hover"));
+        var t = mb.Turret!;
+        var part = t.Parts!.Single(x => x.Name == "barrel0");
+        var (min, max) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+        for (int i = part.V0; i < part.V1; i++) { min = Vector3.Min(min, t.Positions[i] - part.Pivot); max = Vector3.Max(max, t.Positions[i] - part.Pivot); }
+        Assert.True(max.Z > 3 * MathF.Max(-min.Z, 0.01f), $"barrels from the pivot: z {min.Z:F2}..{max.Z:F2}");
+        Assert.True(max.Z > 2 * MathF.Max(max.X, -min.X), $"barrels from the pivot: x {min.X:F2}..{max.X:F2}, z ..{max.Z:F2}");
+        Assert.All(mb.Muzzles, m => Assert.True(m.Tip.Z > part.Pivot.Z + 0.5f * max.Z, $"muzzle {m.Tip}"));
+        var (bmin, bmax) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+        foreach (var v in mb.Body.Positions) { bmin = Vector3.Min(bmin, v); bmax = Vector3.Max(bmax, v); }
+        Assert.True(bmax.Z - bmin.Z > bmax.X - bmin.X, $"hull {bmax - bmin}");
+        Assert.True(bmin.Y > -0.05f && bmax.Y > 0.3f, $"hull y {bmin.Y:F2}..{bmax.Y:F2}"); // up = +Y, on the ground
+        output.WriteLine($"barrels z {min.Z:F2}..{max.Z:F2} from the pivot, hull {bmax - bmin}");
+    }
+
+    [Fact]
     public void SwitchOffAndBrokenAssetsFallBack()
     {
         Assert.Equal("nitrous", UnitModels.DrawnShape("cad:carro_hover", cadOn: false));
