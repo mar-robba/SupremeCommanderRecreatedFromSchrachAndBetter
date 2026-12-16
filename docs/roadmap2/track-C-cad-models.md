@@ -32,7 +32,7 @@ opens at rest, antennas sway, thrusters glow. The hover tank `carro_hover` becom
 - **Agents**: at most 2 at a time, sub-agents counted, **and the owner's parallel sessions count** (on 2026-12-16
   the session "tests that use the cores", branch `owner/test-parallel`, owns `tools/test/**`: track C does not edit
   it). `model: "opus"` (Opus 5.5); effort xhigh for C2, C3, C4 (the geometry and animation modules), high for C1,
-  C5, C7, C8. Cap 200k, CHECKPOINT protocol of WORKFLOW. No sub-agents are expected (nothing in the track is
+  C5, C7, C8. Cap 200k, CHECKPOINT 165k, `--self` every 8 calls, WIP per step (AGENT_RULES, owner 2026-12-16). No sub-agents are expected (nothing in the track is
   separable content with a contract of its own); if an agent wants one, it is for tests on a written contract only.
 - **Purpose tag**: every agent description starts with `[Porting dei modelli CAD (sessione straordinaria)]` (token
   ledger purpose, area "Esperienza client"); each prompt carries its `CTX-TAG:` line (AGENT_RULES).

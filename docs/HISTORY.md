@@ -3563,6 +3563,33 @@ longer. Not tuned (the owner asked to conclude): a follow-up may retune AI wave 
 **Try it:** `dotnet run --project src/Rts.Client -- --sandbox --hitboxes --exec "spawn tank 6 enemy at 140,128"`
 (or the sandbox Tools tab → VIEW → Hitbox).
 
+### Sessione straordinaria del proprietario, 2026-12-16: track C, the owner's CAD models in the game (branches `owner/cad-plan`, `owner/cad-c1`, `owner/cad-c2`)
+**Asked** (owner, in Italian): "devi fare il porting di questo tipo di modello nel gioco" (the jointed CAD models of
+`/run/media/marco/RTSe3D/modelli3dRTS`, the hover tank first, as a playable unit); then "i modelli così fatti me li
+metti in una sessione dedicata del sandbox" (a sandbox tab of their own); after a session wrote C2 code itself, "il
+lavoro deve essere orchestratore e tutto agenti" (plan section 0, AGENT_RULES). Sessions 3887e3bf, b20be8ca,
+1e1b7794, 7874549c, a2a430e7, d48673cd; token ledger tag "Porting dei modelli CAD (sessione straordinaria)" (Esperienza
+client). Plan: [track-C-cad-models.md](roadmap2/track-C-cad-models.md) (modules C1-C8, section 11 = what changed).
+
+**C1** (merged dc5eb0f, written in session 1e1b7794): the glb reader, the kinematic sheet and manifest reader,
+`tools/models/import_cad.py`, `data/models/cad/carro_hover/`, 122 tests (rendering.md "CAD models").
+
+**C2** (merged 2026-12-16, agents trackC-C2-1 and trackC-C2-2 from the brief `.claude/notes/cad-plan/C2-brief-sent*.md`):
+a shape `cad:NAME` (or `--model-swap BP=cad:NAME`) draws the model at rest in UEF colours with team colour on the
+sponsons (22.2 % of the visible surface) and its shadow: `CadAsset` (load + session cache, one warning per broken
+folder), `CadMesh` (12 pose nodes in 21 chunks ≤ 65,535 vertices), `CadProxy` (63,676 vertices: holograms, wrecks,
+muzzle and hitbox fitting), switch `--cad on|off` (Medium+; off / Low / a broken asset = the procedural Nitrous),
+`--cad-info`, preload at session start, sandbox tab CAD (`panel cad`, console `cad`). Load ~270 ms, chunks ~140 ms,
+upload ~40 ms, proxy ~350 ms. Printed, not gated until C7: 739k triangles a unit, 1 / 10 / 50 units at 1920x1080 =
+183 / 84 / 27 fps (50 procedural Nitrous 199 fps). Design errors of the plan: the proxy's "coarsest cell within 1 %
+bbox" rule selects nothing (snapping keeps the bbox exact: the finest cell under 65,535 vertices is used); the team
+globs gave 29.9 % (now sponsons only). The CAD hulls facing +X in a sandbox shot were the spawn rule (a group on the
+map centre gets heading 0), not a frame bug (test `TheModelFacesPlusZLikeEveryUnitModel`). Tests: `CadModelTests` (7);
+merge gate 14/14. Known: the shadow is faint at play distance; LOD is C7's.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
+uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
+
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module
