@@ -22,6 +22,10 @@ opens at rest, antennas sway, thrusters glow. The hover tank `carro_hover` becom
 
 ## 0. How to run this track
 
+- **Who writes the code** (owner, 2026-12-16: "il lavoro deve essere orchestratore e tutto agenti"): the session
+  that runs this track is the orchestrator and writes no module code itself; every module is done by a sub-agent
+  from its brief, and the orchestrator briefs, watches, reviews and merges. (C1 and the start of C2 were written in
+  the owner's session directly: not again.)
 - **Order**: C1 → C2 → C3 → C4 → C5, one agent per module, each merged before the next starts. C5 (blueprint, data,
   sim tests) may start once C2 is merged when a second agent slot is free; its battle screenshot then waits for C4.
   C6 needs the owner's OK (another repository). C7 and C8 come after C5, in either order.
@@ -655,3 +659,7 @@ unit database show it without code.
 - 2026-12-16, the owner ("posso già vedere il modello in gioco ? i modelli così fatti me li metti un una sesione
   dedicata del sandbox"): not yet (C1 only reads; C2 draws); the CAD models get their own sandbox tab, a must-have of
   C2 (with clips from C3 and the Nitrous from C5).
+- 2026-12-16, session 7874549c: C2 started in the owner's session (about 900 uncommitted lines in the worktree
+  `owner/cad-c2`: `CadAsset`, `CadMesh`, `CadProxy`, `UnitModels.Cad.cs`, `UnitRenderer.Cad.cs`,
+  `MeshBuilder.Indexed.cs`; the manifest key `standIn`), then stopped by the owner: the track runs with an
+  orchestrator and sub-agents only (section 0, "Who writes the code"); the C2 agent continues from those files.
