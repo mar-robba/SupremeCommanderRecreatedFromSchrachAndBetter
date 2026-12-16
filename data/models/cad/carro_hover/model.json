@@ -3,6 +3,7 @@
   "name": "carro_hover",
   "fitBox": "static",
   "fallbackShape": "nitrous",
+  "standIn": "uef_t2_amphibious_tank",
   "materials": {
     "corazza": "hull",
     "corazza_secondaria": "hull_dark",
@@ -15,5 +16,9 @@
     "energia": "glow_energy",
     "sensore": "glass"
   },
-  "team": ["*/sponsone", "torretta/bustle"]
+  "team": ["*/sponsone", "torretta/bustle"],
+  "drivers": {
+    "torretta/brandeggio": "weapon:0:yaw",
+    "torretta/elevazione": "weapon:0:pitch"
+  }
 }

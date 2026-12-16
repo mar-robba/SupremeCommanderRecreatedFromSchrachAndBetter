@@ -119,6 +119,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         _active.Clear();
         BeginLod(fv); // (9b-2) far units use the low-poly meshes: UnitRenderer.Lod.cs
         BeginParts(fv, cur, prev, alpha); // (V5) part rigs of near units: UnitRenderer.Parts.cs
+        BeginCad(); // (track C, C2) jointed CAD models: UnitRenderer.Cad.cs
         _holo.Clear();
 
         Span<Vector4> teamCols = stackalloc Vector4[Math.Max(1, armyColors.Length)];
@@ -197,6 +198,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
                 m.LodTurret?.Draw();
                 DrawNear(m, false);
             }
+            DrawCad(null, false); // (track C, C2)
             _shadow.End();
         }
         FrameProfiler.Sub("units:shadow");
@@ -221,6 +223,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
             DrawCalls += (m.Body.Count > 0 ? 1 : 0) + (m.Turret?.Count > 0 ? 1 : 0) + (m.LodBody?.Count > 0 ? 1 : 0) + (m.LodTurret?.Count > 0 ? 1 : 0);
             DrawCalls += DrawNear(m, shadowPass); // (V5) near meshes and parts
         }
+        DrawCalls += DrawCad(sp, shadowPass); // (track C, C2) UnitRenderer.Cad.cs
         EndLod();
 
         // 3) Construction holograms (translucent, no depth writes).
@@ -251,8 +254,9 @@ public sealed unsafe partial class UnitRenderer : IDisposable
     private void AddUnit(UnitModel model, int index, Vector3 pos, float heading, float turretYaw, float turnPerTick,
                          Vector4 teamCol, bool building, float buildFrac, float time)
     {
-        bool lod = !building && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
-        bool near = !building && !lod && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
+        bool cad = CadFor(model, building); // (track C, C2) the jointed CAD model: UnitRenderer.Cad.cs
+        bool lod = !building && !cad && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
+        bool near = !building && !lod && !cad && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
         var fwd = new Vector3(MathF.Cos(heading), 0, MathF.Sin(heading));
         var up = Vector3.UnitY;
         if (model.Air)
@@ -283,6 +287,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         float height = model.MaxY - model.MinY;
         float cut = model.MinY + Math.Clamp(buildFrac, 0, 1) * height;
         if (building) _holo.Add((model, false, m, new Vector4(teamCol.X, teamCol.Y, teamCol.Z, cut)));
+        else if (cad) AddCad(model, m, teamCol);
         else
         {
             Use(model);
@@ -297,6 +302,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         tz = tz.LengthSquared() > 1e-6f ? Vector3.Normalize(tz) : z;
         var tx = Vector3.Cross(up, tz);
         if (!building) RecordMuzzlePose(model, index, m, up, tz, near); // shots leave the barrel tip: UnitRenderer.Muzzle.cs
+        if (cad) return; // (track C, C2) the jointed model drew the turret
         for (int pi = 0; pi < model.TurretPivots.Length; pi++)
         {
             var pivot = model.TurretPivots[pi];

@@ -57,6 +57,9 @@ public sealed partial class MeshBuilder
         foreach (int i in indices) _idx.Add((ushort)(baseIdx + i));
     }
 
-    /// <summary>(Track C, C2) The colour of vertex <paramref name="i"/> (tests, the visible-share check).</summary>
+    /// <summary>(Track C, C2) The colour of vertex <paramref name="i"/> (tests, the proxy copy).</summary>
     public Color ColorAt(int i) => _col[i];
+
+    /// <summary>(Track C, C2) The normal of vertex <paramref name="i"/> (the proxy copy).</summary>
+    public Vector3 NormalAt(int i) => _nrm[i];
 }

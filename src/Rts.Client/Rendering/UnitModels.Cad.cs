@@ -52,8 +52,8 @@ public static partial class UnitModels
     public static string DrawnShape(string shape, bool cadOn)
     {
         if (!IsCadShape(shape, out var name)) return shape;
-        if (cadOn && CadAsset.TryGet(name, out _, out _)) return shape;
-        return CadAsset.TryGet(name, out var a, out _) ? a!.Manifest.FallbackShape : CadAsset.FallbackOf(name);
+        if (!cadOn) return CadAsset.FallbackOf(name); // the switch off never reads the 28 MB asset
+        return CadAsset.TryGet(name, out _, out _) ? shape : CadAsset.FallbackOf(name);
     }
 
     /// <summary>The shape <see cref="Build"/> and <see cref="Builders"/> draw for <paramref name="bp"/>: its swap or

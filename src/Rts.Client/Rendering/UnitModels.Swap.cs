@@ -16,6 +16,20 @@ public static partial class UnitModels
     /// <summary>The shape the client draws for <paramref name="bp"/>: its swap, else its Visual.Shape.</summary>
     public static string ShapeOf(UnitBlueprint bp) => ShapeSwaps.TryGetValue(bp.Id, out var s) ? s : bp.Visual.Shape;
 
+    /// <summary>(Track C, C2) Bumped by every change of <see cref="ShapeSwaps"/>: the unit renderer rebuilds the models
+    /// of the blueprints whose swap changed (<c>UnitRenderer.Cad.cs</c>).</summary>
+    public static int SwapVersion { get; private set; }
+
+    /// <summary>(Track C, C2) Sets (or, with an empty <paramref name="shape"/>, removes) the swap of one blueprint for
+    /// this run, e.g. the sandbox CAD tab's stand-in drawn with a CAD model.</summary>
+    public static void SetSwap(string id, string shape)
+    {
+        if (shape.Length == 0) { if (ShapeSwaps.Remove(id)) SwapVersion++; return; }
+        if (ShapeSwaps.TryGetValue(id, out var was) && was == shape) return;
+        ShapeSwaps[id] = shape;
+        SwapVersion++;
+    }
+
     /// <summary>Adds the swaps of a <c>--model-swap</c> spec (<c>id=shape</c>, comma separated, lower case); a malformed
     /// item throws <see cref="ArgumentException"/>.</summary>
     public static void ParseSwaps(string spec)
@@ -25,6 +39,7 @@ public static partial class UnitModels
             int eq = item.IndexOf('=');
             if (eq <= 0 || eq == item.Length - 1) throw new ArgumentException($"--model-swap: '{item}' is not BLUEPRINT=SHAPE");
             ShapeSwaps[item[..eq].Trim().ToLowerInvariant()] = item[(eq + 1)..].Trim().ToLowerInvariant();
+            SwapVersion++;
         }
     }
 }

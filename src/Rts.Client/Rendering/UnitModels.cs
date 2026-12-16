@@ -38,6 +38,9 @@ public sealed class UnitModel
     /// <summary>Barrel tips of the turret mesh (turret space, <see cref="MuzzleTips"/>; empty = none, e.g. no weapon
     /// turret): shots, flashes and weapon beams start there (rendering.md "Shots leave the barrel tip").</summary>
     public MuzzleTip[] Muzzles = [];
+    /// <summary>(Track C, C2) The jointed CAD model of a <c>cad:NAME</c> shape (UnitModels.Cad.cs; null = none): drawn
+    /// instead of Body / Turret for live built units (UnitRenderer.Cad.cs), which are then its proxy.</summary>
+    public Cad.CadMesh? Jointed;
 }
 
 /// <summary>
@@ -71,7 +74,7 @@ public static partial class UnitModels
     {
         var s = bp.Visual.Size;
         float w = MathF.Max(0.1f, s.X), h = MathF.Max(0.1f, s.Y), l = MathF.Max(0.1f, s.Z);
-        string shape = ShapeOf(bp); // (owner session 2026-12-12) --model-swap, UnitModels.Swap.cs
+        string shape = DrawnShape(bp); // --model-swap (UnitModels.Swap.cs), the CAD switch / fallback (UnitModels.Cad.cs)
         var style = Materials.UnitMaterials.StyleOf(bp.Faction, shape);
         float maxDim = MathF.Max(w, MathF.Max(h, l));
         using var auto = UnitRenderer.MaterialsOn ? MeshBuilder.BeginAuto(style, maxDim) : null; // (V3) automatic skins
@@ -95,6 +98,7 @@ public static partial class UnitModels
             Style = style,
             MaxDim = maxDim,
             Muzzles = mb.Muzzles,
+            Jointed = CadJointed(bp, shape), // (track C, C2) UnitModels.Cad.cs
         };
         Rig(model, b, t); // (V5) moving parts: UnitModels.Rigs.cs
         return model;
@@ -111,7 +115,7 @@ public static partial class UnitModels
     {
         var s = bp.Visual.Size;
         float w = MathF.Max(0.1f, s.X), h = MathF.Max(0.1f, s.Y), l = MathF.Max(0.1f, s.Z);
-        string shape = ShapeOf(bp);
+        string shape = DrawnShape(bp); // (track C) a cad: shape whose asset loads, else its fallback
         var b = new MeshBuilder();
         MeshBuilder? t = null;
         var pivots = new List<Vector3>();
@@ -232,6 +236,7 @@ public static partial class UnitModels
             case "cy_fa_hive3": t = CyFaHive(b, w, h, l, 3); break;
             case "fa_novax_center": FaNovaxCenter(b, w, h, l); break;
             case "fa_novax_satellite": FaNovaxSatellite(b, w, h, l); break;
+            case var cs when IsCadShape(cs, out _): t = CadShape(bp, cs, b, pivots, hasWeapon); break; // (track C, C2) the proxy: UnitModels.Cad.cs
             case var cy when IsCybranShape(cy): t = CybranShape(bp, b, w, h, l, hasWeapon, pivots, ref mode, ref spin); break; // UnitModels.Cybran*.cs
             default:
                 b.BevelBox(V(0, h * 0.5f, 0), V(w, h, l), MathF.Min(w, h) * 0.15f, Hull, HullLight);
@@ -246,6 +251,7 @@ public static partial class UnitModels
         float radius = 0.5f * MathF.Sqrt(w * w + l * l + h * h) * 1.1f;
         FinishModel(bp, b, t, w, h, l, ref radius); // enhancement attachments + long-barrel cull radius (UnitModels.Experimental.cs)
         if (shape == "nitrous") radius = MathF.Max(radius, NitrousRadius(w, l)); // (owner session 2026-12-12) the long barrels
+        radius = MathF.Max(radius, CadRadius(bp, shape, minY, MathF.Max(maxY, h))); // (track C, C2) at every pose
         if (t == null) mode = TurretMode.None;
         return new ModelBuilders(b, t, pivots.ToArray(), mode, spin, minY, maxY, radius, muzzles);
     }
