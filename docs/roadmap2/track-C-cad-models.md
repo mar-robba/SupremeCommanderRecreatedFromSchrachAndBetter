@@ -663,3 +663,12 @@ unit database show it without code.
   `owner/cad-c2`: `CadAsset`, `CadMesh`, `CadProxy`, `UnitModels.Cad.cs`, `UnitRenderer.Cad.cs`,
   `MeshBuilder.Indexed.cs`; the manifest key `standIn`), then stopped by the owner: the track runs with an
   orchestrator and sub-agents only (section 0, "Who writes the code"); the C2 agent continues from those files.
+- 2026-12-16, C2 done (agents trackC-C2-1 + trackC-C2-2 from the WIP above): as section 7 "C2" asked, with three
+  changes. (1) The proxy keeps the finest grid cell whose total stays ≤ 65,535 vertices, not "the coarsest cell
+  that keeps the bbox within 1 %": clustered positions snap to their group's bounding planes, so the bbox is kept at
+  any cell and the 1 % rule would pick the coarsest cell of all (63,676 vertices today). (2) The team globs are the
+  sponsons only (`*/sponsone`: 22.2 % of the visible surface; with the bustle 29.9 %, over the 15-25 % band). (3)
+  `CadAsset` moved to `CadAsset.cs` with the pose tree. Not a frame bug: sandbox spawns face the map centre and a
+  group spawned on it faces +X (test `TheModelFacesPlusZLikeEveryUnitModel`). Performance printed, not gated
+  (rule 8.3): 739k triangles a unit, 1 / 10 / 50 units at 1920×1080 = 183 / 84 / 27 fps (50 procedural Nitrous
+  199 fps): C7's work.

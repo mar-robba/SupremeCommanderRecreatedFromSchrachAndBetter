@@ -198,8 +198,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - What: models the owner builds in their CAD library (the folder modelli3dRTS beside this repository, without
   git, never written by agents) enter the game as data: a glTF of rigid pieces + a kinematic sheet of joints
   and clips, read at run time and (C3-C4) animated on their joints. Plan, decisions and modules C1-C8:
-  [roadmap2/track-C-cad-models.md](../roadmap2/track-C-cad-models.md). Done: C1 (read and validate, headless;
-  nothing is drawn yet, C2 draws).
+  [roadmap2/track-C-cad-models.md](../roadmap2/track-C-cad-models.md). Done: C1 (read and validate, headless)
+  and C2 (drawn at rest, the bullet "(C2)" below).
 - Folder `data/models/cad/<name>/`: `<name>.glb` and `<name>.cinematica.txt` copied byte for byte from the
   library's `uscite/<name>/`, `source.txt` (tab-separated: source folder, quality, import time, per file name, size,
   SHA-256, source mtime) and the hand-written `model.json`. `*.glb binary` in the root `.gitattributes`.
@@ -273,7 +273,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (live built units of the snapshot only: ghosts, cargo, deaths, holograms draw the proxy), `AddCad` (one instance per
   node and unit, `World[n] * unit matrix`), `DrawCad` in the shadow and lit passes, `PreloadCad` (GameSession), a swap
   (`UnitModels.SwapVersion`, `SetSwap`) or switch change rebuilds the touched models; `--cad on|off` (`CadPresetOn`:
-  Medium+), perf-log `cad Nk (N cad units)`. Tests: `CadModelTests`.
+  Medium+), perf-log `cad Nk (N cad units)`. Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
+  parts, `Builders`, the model faces +Z like every unit model, fallback). Cost, printed not gated until C7: 739k
+  triangles and 21 draw calls a model; 1 / 10 / 50 units at 1920x1080 = 183 / 84 / 27 fps (GPU bound).
 
 ## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
 - `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):
