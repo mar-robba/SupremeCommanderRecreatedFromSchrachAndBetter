@@ -10,7 +10,8 @@ agents run.
 ---
 
 ## Rules for this job (read carefully)
-- Project: a Supreme Commander 1-like RTS in C#/.NET 10 + Raylib-cs. Main checkout: `/run/media/marco/RTS` (until 2026-10-22 `/run/media/marco/Volume D/RTS`).
+- Project: a Supreme Commander 1-like RTS in C#/.NET 10 + Raylib-cs. Main checkout: `/run/media/marco/RTSe3D/RTS` (before: `/run/media/marco/RTS`, until 2026-10-22
+  `/run/media/marco/Volume D/RTS`).
   CLAUDE.md is already in your context. Read ONLY what your job needs, by section (`grep -n '^## ' <file>`, then
   read that range): reading all of docs/ costs ~50k tokens, a third of your cap. A resumed agent reads its
   `.claude/handoff.md` and notes first, then only the sections they point to. A new agent reads its brief,
@@ -36,14 +37,16 @@ agents run.
 - Context cap: HARD limit of `<CAP>`k tokens of context (default: a module agent 200k, a sub-agent 150k; the
   orchestrator sizes it per task, WORKFLOW "Sizing an agent's context cap": `Fragmentation sensitivity: <class>,
   because <reason>`). Stay lean:
-  - don't read huge files whole (grep, then read ranges);
+  - read every file by line ranges (`grep -n` first, then the range you need), never a whole source file or a whole
+    doc area: the first reading phase is where Roadmap 2 module agents spent 110k;
   - read few screenshots (at most ~6 in your whole run; prefer `--size 960x540`);
   - pipe long outputs through tail/grep.
-  At `<CAP-20>`k: commit, update your handoff note, and end your turn with the word CHECKPOINT. A fresh agent will
-  continue from your note.
+  At `<CHECKPOINT>`k (a 200k module agent: **165k**; a 150k agent: 130k): commit, update your handoff note, and end
+  your turn with the word CHECKPOINT. A fresh agent will continue from your note. Commit WIP after each step of your
+  TODO list, not only at milestones.
   - Measure yourself: this prompt has a line `CTX-TAG: <tag>`. Run
-    `python3 -I /run/media/marco/RTS/tools/agents/agent_ctx.py --self <tag>` after every milestone and about every
-    10 tool calls (more often after screenshots or big reads). You can't feel your context: every sub-agent of
+    `python3 -I /run/media/marco/RTSe3D/RTS/tools/agents/agent_ctx.py --self <tag>` **every 8 tool calls** and after
+    every screenshot or big read. You can't feel your context: every sub-agent of
     wave 6 ran past its CHECKPOINT until the orchestrator stopped it.
   - Give each sub-agent you start its own unique `CTX-TAG: <tag>` line in its prompt (e.g. `6b-client-2`).
 - Handoff note: keep `<your worktree>/.claude/handoff.md` up to date at every milestone: done / TODO in order /
