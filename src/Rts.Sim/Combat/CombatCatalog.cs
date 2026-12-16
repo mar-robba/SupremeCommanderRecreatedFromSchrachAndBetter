@@ -95,10 +95,15 @@ public sealed class UnitCombatInfo
     public bool AnyAvoidOverkill;
     /// <summary>Radius added to weapon ranges when this unit is the target.</summary>
     public float TargetRadius;
-    /// <summary>Radius of the collision sphere used by projectiles.</summary>
+    /// <summary>Radius of a sphere round the unit (the flak fuse's "inside the blast" test).</summary>
     public float HitRadius;
-    /// <summary>Height above the unit's Elevation of its aim/collision center.</summary>
+    /// <summary>Height above the unit's Elevation of its aim point (the centre of its main hitbox).</summary>
     public float HitHeight;
+    /// <summary>(owner session 2026-12-16) Collision boxes in model space (Combat/Hitbox): what projectiles,
+    /// torpedoes and beams hit.</summary>
+    public HitBox[] Boxes = [];
+    /// <summary>Largest ground-plane distance from the unit's position to a corner of its boxes.</summary>
+    public float BoxReach;
     /// <summary>Height above the unit's Elevation where its projectiles spawn.</summary>
     public float MuzzleHeight;
 }
@@ -109,13 +114,16 @@ public sealed class CombatCatalog
     public readonly UnitCombatInfo[] Units;
     /// <summary>Largest TargetRadius/HitRadius of any blueprint (query margins).</summary>
     public readonly float MaxRadius;
+    /// <summary>(owner session 2026-12-16) Largest <see cref="UnitCombatInfo.BoxReach"/> of any blueprint (the query
+    /// margin of box hits).</summary>
+    public readonly float MaxBoxReach;
     /// <summary>(M5) Some blueprint has an AvoidOverkill weapon (else Combat/Overkill does nothing).</summary>
     public readonly bool AnyAvoidOverkill;
 
     public CombatCatalog(BlueprintDb db)
     {
         Units = new UnitCombatInfo[db.Count];
-        float maxR = 0.5f;
+        float maxR = 0.5f, maxReach = 0.5f;
         bool anyAvoid = false;
         for (int b = 0; b < db.Count; b++)
         {
@@ -131,9 +139,11 @@ public sealed class CombatCatalog
                 PrefersStructures = bp.HasAny(UnitCategory.IndirectFire | UnitCategory.Artillery),
                 TargetRadius = bp.Radius,
                 HitRadius = bp.Radius + 0.15f,
-                HitHeight = bp.Visual.Size.Y * 0.5f,
                 MuzzleHeight = bp.Visual.Size.Y * 0.6f,
+                Boxes = Hitbox.Compile(bp), // (owner session 2026-12-16)
             };
+            info.HitHeight = info.Boxes[Hitbox.MainBox(info.Boxes)].Centre.Y;
+            info.BoxReach = Hitbox.Reach(info.Boxes);
             for (int k = 0; k < nw; k++)
             {
                 var wb = bp.Weapons[k];
@@ -182,9 +192,11 @@ public sealed class CombatCatalog
                 if (info.Weapons[k].AvoidOverkill) { info.AnyAvoidOverkill = true; anyAvoid = true; }
             }
             maxR = MathF.Max(maxR, info.HitRadius);
+            maxReach = MathF.Max(maxReach, info.BoxReach);
             Units[b] = info;
         }
         MaxRadius = maxR;
+        MaxBoxReach = maxReach;
         AnyAvoidOverkill = anyAvoid;
     }
 }

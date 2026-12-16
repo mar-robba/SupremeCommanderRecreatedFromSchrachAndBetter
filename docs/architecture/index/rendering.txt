@@ -25,6 +25,8 @@ src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog o
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
 src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame (captured inside BeginMode3D from rlgl, so they always match raylib), frustum planes for culling and world-to-screen projection fo...
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
+src/Rts.Client/Rendering/HitboxFit.cs: HitboxFit -- (owner session 2026-12-16) The collision boxes of every unit, fitted to its drawn 3D model (combat.md "Hitboxes", rendering.md "Hitboxes from the models").
+src/Rts.Client/Rendering/HitboxOverlay.cs: HitboxOverlay -- (owner session 2026-12-16) Debug view of the unit hitboxes (combat.md "Hitboxes", rendering.md "Hitboxes from the models"):
 src/Rts.Client/Rendering/IconAtlas.cs: IconAtlas -- Procedural strategic-icon atlas rasterized on the CPU from signed distance functions (anti-aliased, mipmapped).
 src/Rts.Client/Rendering/IconRenderer.cs: IconRenderer -- SupCom strategic zoom:
 src/Rts.Client/Rendering/InstancedMesh.cs: InstanceData, InstanceDataWide, InstancedMesh -- Per-instance vertex data:

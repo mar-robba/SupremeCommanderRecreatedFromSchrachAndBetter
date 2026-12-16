@@ -194,6 +194,26 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   Visual.Size. Client only: the sim, balance and rosters do not change. How to make a model: DEV_GUIDE "Making a unit
   model".
 
+## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
+- `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):
+  `dotnet run --project src/Rts.Client -- --export-hitboxes [FILE]` (no window, ~4 s, 180 base units, 35 with 2-3
+  boxes). Per unit: the triangles of `UnitModels.Builders(bp)` (body + turret at every pivot; barrel parts =
+  `RigChannel.Pitch` / `Recoil` left out, a barrel is no target; untagged barrels (ArtilleryTurret, Mavor,
+  uef_t3_mobile_artillery) are cut by the trim), above y = 0 (ground / waterline), sampled onto a grid of 32 cells
+  along the longest side, each XZ column filled from its lowest to its highest cell. One box round the cells, trimmed
+  at each end but the bottom while the end slab holds < 12 % of the fullest slab (antennas, masts, untagged barrels),
+  at most 4 % of the part's cells per end. A unit ≥ 5 long or wide tries splits along Y, Z, X (least summed volume,
+  each part ≥ 10 % of the cells) and keeps one that fills ≤ 80 % of the volume it replaces, up to 3 boxes; a split
+  half never trims at its seam (else the slab past the seam would be in neither box). Final faces close on the
+  sample points; a face on a cell plane (seam or trim) reaches `SeamOverlap` = 2 cm past it, so the file's 0.01
+  rounding never opens a gap. Our models are ~1.5-2× FAF's SizeX / Z (the game's scale): the boxes follow the drawn
+  models. Known: the Monkeylord is one box round its whole leg span (the legs reach the full extent at the bottom).
+- `HitboxFitTests` fails while the file differs from what the models give: after a model change re-run the export
+  (DEV_GUIDE "Making a unit model").
+- `HitboxOverlay`: the edges of every unit's boxes through the models (no depth test), in the sim's frame (snapshot
+  position, elevation, hull heading; no tilt or bobbing); main box yellow, others orange, a cross at the aim point.
+  On with `--hitboxes`, Ctrl+F8 (`Hotkeys.Hitboxes`) or the sandbox Tools tab's VIEW → Hitbox button.
+
 ## Shots leave the barrel tip (owner session 2026-12-15, outside the plan; client only but two cosmetic sim fields)
 The owner saw shots start "from a random point" instead of the barrel tip. Two causes: a projectile fired in tick T
 stands at the sim muzzle in snapshot T, and the plain interpolation `Pos - Vel · (1 - alpha) · tick` drew it a whole

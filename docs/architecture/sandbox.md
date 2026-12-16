@@ -44,7 +44,8 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
     section chips (All + each section), the list with section headers, one row per group (units, total mass; groups of
     another faction dimmed); hover = description + composition by row; click = arm the Group tool (click again = off).
   - Tools (`SandboxPanel.Tools.cs`): cheats per army, enemy AI + difficulty, game speed, actions on the selection,
-    NUKE (missile) / Blast (instant) / clear tools.
+    NUKE (missile) / Blast (instant) / clear tools, VIEW → Hitbox (the hitbox overlay, rendering.md "Hitboxes from the
+    models"; owner session 2026-12-16).
   Layout: right side, from under the perf overlay row (F8); the Units and Groups tabs reach down to a margin above the
   screen bottom when nothing is selected, else (and the Tools tab always) the panel ends above the HUD's 172 px
   bottom row (whose build panel then reaches the bottom-right corner). Panel state (tab, filters, search, recent,

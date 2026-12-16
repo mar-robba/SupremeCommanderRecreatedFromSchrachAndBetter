@@ -7,7 +7,7 @@ using Rts.Sim.Scenario;
 namespace Rts.Client.Sandbox;
 
 /// <summary>The Tools tab of the sandbox panel: cheats of the target army, reveal, victory, AI, game speed, actions on
-/// the selection and the map tools (nuke missile, instant blast, clear area and its radius).</summary>
+/// the selection, the map tools (nuke missile, instant blast, clear area and its radius) and the view aids (hitboxes).</summary>
 public sealed partial class SandboxPanel
 {
     private static readonly float[] Speeds = [0.5f, 1f, 2f, 4f, 8f];
@@ -118,5 +118,13 @@ public sealed partial class SandboxPanel
             _c.ClearRadius = Radii[(ri + 1) % Radii.Length];
             _c.ToolRadius = _c.ClearRadius;
         }
+        y += rowH + gap * 2;
+
+        // View aids (client only). (owner session 2026-12-16) The hitboxes of combat.md "Hitboxes".
+        Label("VIEW");
+        bool hb = Rendering.HitboxOverlay.On;
+        if (Btn(Cell(cx, y, cw, rowH, 0, 3, gap), "Hitbox", hb, tint: hb ? new Color(40, 110, 60, 255) : null,
+                tip: $"Show the hitboxes: the boxes shots hit, fitted to the 3D models (client only; key {Input.Hotkeys.Hitboxes.Label})"))
+            Rendering.HitboxOverlay.On = !hb;
     }
 }

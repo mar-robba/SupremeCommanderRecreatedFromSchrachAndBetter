@@ -79,6 +79,7 @@ public sealed partial class GameSession
         _prof.Lap("rings");
         OrderMarkers.Draw3D(ctx, _selection); // (7b) waypoint markers, formation drag preview
         TransportOverlay.Draw3D(ctx, _selectedSet, cur, prev, alpha); // ferry routes, cargo/dock lines
+        HitboxOverlay.Draw3D(ctx, cur, prev, alpha); // (owner session 2026-12-16) --hitboxes / Ctrl+F8
         ctx.Feedback.Draw();
         _stratHud.Draw3D(cur);
         TeleportHud.Draw3D(ctx, _selection, cur);

@@ -19,7 +19,7 @@ part.experimental 0000000000000000
 part.deathblast 0000000000000000
 part.overcharge A803617659589552
 part.teleport 0000000000000000
-part.other 1BD8EE40048AD52D
+part.other 570CE2D392C67F99
 winner -1
 army1.alive 5
 army1.structures 0

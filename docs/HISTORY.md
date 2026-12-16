@@ -3535,6 +3535,34 @@ barrel root was the enemy's hits (gone against a target that does not fire back)
 spawn uef_t1_power_generator 1 enemy at 150,56" --camera 147,56,12` (add `--model-swap uef_t1_tank=nitrous` for twin
 barrels).
 
+### Sessione straordinaria del proprietario, 2026-12-16: hitboxes from the 3D models (branch `owner/hitboxes`)
+**Asked** (owner, in Italian): "sessione straordinaria implementa tali modifiche" (every unit was one invisible sphere
+for projectiles: make the hitboxes follow the drawn models, turned with the hull, determinism intact); mid-way "metti
+anche un bottone nella sandbox per visualizzare le hitbox" and, at the end, "concludi, non importa sia fatto bene,
+basta che le scatole non siano proprio largamente sbagliate". Sessions cb4a3959, 95216642, 9dcb62ba, a3b334e0,
+07f9babb (handoffs between them), token ledger tag "Hitbox dei modelli (sessione straordinaria)" (Gameplay SupCom).
+
+**Done** (combat.md "Hitboxes", rendering.md "Hitboxes from the models"): `data/hitboxes.json` fitted by the client
+(`--export-hitboxes`: occupancy grid of the model without barrels, trimmed protrusions, 2-3 boxes for units ≥ 5 long
+or wide, split halves never trim at their seam, 2 cm seam overlap; 180 units, 35 with several boxes), loaded with the
+blueprints; projectiles, torpedoes (footprints) and instant beams stop on the first enemy box; aim point = centre of
+the main box; a single-target ground hit damages nobody; shells stop on units in front and on enemy walls. Debug view
+`HitboxOverlay` (`--hitboxes`, Ctrl+F8, sandbox Tools → VIEW Hitbox). Screenshots of every kind of unit checked:
+the boxes match the models and turn with them. Known: the Monkeylord is one box round its whole leg span.
+
+**Balance effect** (`aimatrix quick`, normal v normal, 8 games; main → this branch): finished 8/8 → 5/8 (3 with no
+winner after 45 min), mean end 19.0 → 26.0 min, first attack 8.3 → 14.7 min, T3 reached 6 % → 62 %. Tank vs tank hit
+rates barely move (tank_skirmish corpus: 110/118 → 104/115 shots hit); anti-air vs bombers hits less (bomber_run:
+213/240 → 192/338: an aircraft box is thinner than the old sphere) and near misses no longer hurt, so fights last
+longer. Not tuned (the owner asked to conclude): a follow-up may retune AI wave margins or weapon accuracy.
+`AiVersusAiReachesCombat` now plays up to 15 min (was 8) and until a wave is out.
+
+**Tests:** `HitboxTests` (10, sim), `HitboxFitTests` (3, client), corpus re-baselined (12 entries), golden state hash
+0x77FB99B7DE261291.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --sandbox --hitboxes --exec "spawn tank 6 enemy at 140,128"`
+(or the sandbox Tools tab → VIEW → Hitbox).
+
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module
