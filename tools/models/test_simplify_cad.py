@@ -403,10 +403,10 @@ class ShellTool(unittest.TestCase):
         self.assertEqual((0, 1), self.aimed(.050, 1)[:2])  # 2.5 tolerances on a thousandth of the surface: 99 % is fine, the largest is not
 
     def test_the_report_names_the_true_largest_deviation(self):
-        h, side = .040, .095  # so small that every corner is within 4 tolerances of one same triangle: a loose bound would stop there and say 0
+        h, side = .045, .070  # so small that every corner is within 4 tolerances of one same triangle: a loose bound would stop there and say 0
         far, again, report = self.aimed(h, side)
         self.assertEqual(0, again)
-        self.assertAlmostEqual(1000 * h / np.hypot(1, h / (side / 2 ** .5)), far, delta=.5)  # 1.8 tolerances, exact to 0.02 of them; the samples find less
+        self.assertAlmostEqual(1000 * h / np.hypot(1, h / (side / 2 ** .5)), far, delta=.5)  # 1.7 tolerances, exact to 0.02 of them; the samples find less
         self.assertRegex(report, rf"original: .* max {far:.2f} mm")
 
     # ------------------------------------------------ the destination
