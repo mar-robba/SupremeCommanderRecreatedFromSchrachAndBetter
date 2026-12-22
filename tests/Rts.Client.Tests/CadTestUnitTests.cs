@@ -9,6 +9,8 @@ using Rts.Sim;
 using Rts.Sim.Combat;
 using Rts.Sim.Data;
 using Rts.Sim.Map;
+using Rts.Sim.Core;
+using Rts.Sim.Orders;
 using Rts.Sim.Persistence;
 using Rts.Sim.Systems;
 using Rts.Sim.World;
@@ -216,6 +218,26 @@ public class CadTestUnitTests
         Assert.InRange(t, 10, 1200);
         float left = sim.World.Units.Health[0]; // the big one won, and was hit
         Assert.True(left > 0 && left < sim.World.Blueprints[sim.World.Units.Bp[0]].MaxHealth);
+    }
+
+    /// <summary>With or without drivers, sent behind its back: it turns, gets there and faced where it went.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATestUnitGoesWhereItIsSent(bool drivers)
+    {
+        var sim = Fight(Db(Box("a", 7, drivers), Box("b", 5)));
+        var u = sim.World.Units;
+        Vector2 from = u.Pos[0], to = new(12, 14);
+        sim.Step([new IssueOrderCommand(0, [new UnitHandle(0, u.Gen[0])], Order.MoveTo(to), false)]);
+        float along = -1;
+        for (int t = 0; t < 400 && Vector2.Distance(u.Pos[0], to) > 1.5f; t++)
+        {
+            sim.Step([]);
+            if (Vector2.Distance(u.Pos[0], from) > 8) along = Vector2.Dot(new Vector2(MathF.Cos(u.Heading[0]), MathF.Sin(u.Heading[0])), Vector2.Normalize(to - from));
+        }
+        Assert.True(Vector2.Distance(u.Pos[0], to) <= 1.5f, $"at {u.Pos[0]}");
+        Assert.True(along > 0.9f, $"faced {along}");
     }
 
     [Fact]
