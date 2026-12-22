@@ -15,9 +15,6 @@ public sealed class ComputeSample : Sample
     PipelineHandle _fill, _show;
     BufferHandle _cells;
 
-    /// <summary>For the test that proves the validation layer watches: leaves the barrier out.</summary>
-    public bool ForgetBarrier { get; set; }
-
     protected override void Load(GpuFormat color)
     {
         _fill = Device.CreateComputePipeline("fill cells", Shader("compute.comp"));
@@ -34,7 +31,8 @@ public sealed class ComputeSample : Sample
         commands.Push(parameters);
         commands.Dispatch(Side / 8, Side / 8);
         commands.EndPass();
-        if (!ForgetBarrier) commands.Barrier(_cells, GpuUse.ComputeWrite, GpuUse.ShaderRead);
+        // Validation does not see a forgotten one: the shaders reach the buffer by its address.
+        commands.Barrier(_cells, GpuUse.ComputeWrite, GpuUse.ShaderRead);
         commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
         commands.BeginPass("show cells", target, Vector4.Zero);
         commands.SetPipeline(_show);

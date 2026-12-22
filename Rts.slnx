@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Rts.Client.Tests/Rts.Client.Tests.csproj" />
+    <Project Path="tests/Rts.Gpu.Tests/Rts.Gpu.Tests.csproj" />
     <Project Path="tests/Rts.Net.Tests/Rts.Net.Tests.csproj" />
     <Project Path="tests/Rts.Sim.Tests/Rts.Sim.Tests.csproj" />
   </Folder>

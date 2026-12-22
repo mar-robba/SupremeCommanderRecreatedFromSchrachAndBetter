@@ -42,15 +42,19 @@ internal sealed unsafe class GpuInstance : IDisposable
         bool settings = Validating && present.Contains("VK_EXT_layer_settings");
         if (settings) wanted.Add("VK_EXT_layer_settings");
 
-        fixed (byte* engine = "Rts.Gpu\0"u8, layer = "VK_LAYER_KHRONOS_validation\0"u8, sync = "validate_sync\0"u8)
+        fixed (byte* engine = "Rts.Gpu\0"u8, layer = "VK_LAYER_KHRONOS_validation\0"u8, sync = "validate_sync\0"u8,
+            loadOp = "syncval_load_op_after_store_op_validation\0"u8)
         {
             var app = new VkApplicationInfo { pEngineName = engine, apiVersion = VkVersion.Version_1_3 };
             using var extensions = new VkStringArray(wanted);
             using var layers = new VkStringArray(Validating ? [ValidationLayer] : new List<string>());
-            // Synchronization validation: a missing barrier is the most common Vulkan error and is off by default.
+            // Synchronization validation: a missing barrier is the most common Vulkan error, and its check is off by default; so
+            // is the one between two passes on one target. No setting makes it follow a buffer read by its address.
             VkBool32 on = true;
-            var setting = new VkLayerSettingEXT { pLayerName = layer, pSettingName = sync, type = VkLayerSettingTypeEXT.Bool32, valueCount = 1, pValues = &on };
-            var layerSettings = new VkLayerSettingsCreateInfoEXT { settingCount = 1, pSettings = &setting };
+            var checks = stackalloc VkLayerSettingEXT[2];
+            checks[0] = new VkLayerSettingEXT { pLayerName = layer, pSettingName = sync, type = VkLayerSettingTypeEXT.Bool32, valueCount = 1, pValues = &on };
+            checks[1] = checks[0] with { pSettingName = loadOp };
+            var layerSettings = new VkLayerSettingsCreateInfoEXT { settingCount = 2, pSettings = checks };
             var messenger = MessengerInfo();
             layerSettings.pNext = &messenger;
             var info = new VkInstanceCreateInfo
@@ -94,7 +98,12 @@ internal sealed unsafe class GpuInstance : IDisposable
             var self = (GpuInstance)GCHandle.FromIntPtr((nint)user).Target!;
             bool error = (severity & VkDebugUtilsMessageSeverityFlagsEXT.Error) != 0;
             bool ours = (types & (VkDebugUtilsMessageTypeFlagsEXT.Validation | VkDebugUtilsMessageTypeFlagsEXT.Performance)) != 0;
-            self._onMessage?.Invoke(new GpuMessage(error ? GpuSeverity.Error : GpuSeverity.Warning, ours, Marshal.PtrToStringUTF8((nint)data->pMessage) ?? ""));
+            // The kind of fault (SYNC-HAZARD-..., VUID-...) is not in the text of the message.
+            string id = Marshal.PtrToStringUTF8((nint)data->pMessageIdName) ?? "", text = $"{id}: {Marshal.PtrToStringUTF8((nint)data->pMessage)}";
+            // The layer (1.4.341) takes syncval_load_op_after_store_op_validation and says it does not know it: its list is short of
+            // that name. About settings, so no fault of the program; ValidationTests proves that the check works.
+            ours &= id != "VALIDATION-SETTINGS";
+            self._onMessage?.Invoke(new GpuMessage(error ? GpuSeverity.Error : GpuSeverity.Warning, ours, text));
         }
         catch (Exception e) { Console.Error.WriteLine("gpu message callback: " + e.Message); }
         return 0;
