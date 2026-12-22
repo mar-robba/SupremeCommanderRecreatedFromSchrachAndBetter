@@ -88,6 +88,46 @@ public class SaveLoadUiTests
         Assert.Null(cfg.Problem());
     }
 
+    /// <summary>(Track C, G1b) A session with CAD test units writes neither a save nor a replay, and says so to who asked; the same session
+    /// without them writes both.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASessionWithCadTestUnitsWritesNoFile(bool testUnits)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "rts-client-saves-" + Guid.NewGuid().ToString("N")[..8]);
+        string oldSaves = SaveStore.SavesDir, oldReplays = SaveStore.ReplaysDir;
+        SaveStore.SavesDir = Path.Combine(dir, "saves");
+        SaveStore.ReplaysDir = Path.Combine(dir, "replays");
+        try
+        {
+            var half = new Vector3(2, 1, 0);
+            var unit = Rendering.Cad.CadTestUnits.Make("a", -half, half with { Z = 1 }, -half, half with { Z = 1 }, dir, [], false, false);
+            var db = testUnits ? BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir, extra: [unit]) : Db;
+            var cfg = new GameConfig { Seed = 7, MapSize = 256, Sandbox = true };
+            var sim = GameSession.CreateSimulation(db, cfg, out int local);
+            var rec = GameRecording.ForNewGame(cfg, sim, local);
+            Assert.Equal(testUnits, rec.NoFiles);
+            var runner = new SimRunner(sim) { Hooks = rec };
+            for (int i = 0; i < GameRecording.MinReplayTicks + 5; i++) runner.RunOneTick();
+            var answers = new List<string?>();
+            rec.Save(runner, "asked", ClientGameData.From(cfg), answers.Add);
+            GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(60));
+            rec.WriteReplayNow(runner);
+            rec.Finish(runner);
+            GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(60));
+            Assert.Equal(testUnits, Assert.Single(answers) == null);
+            Assert.Equal(testUnits, rec.ReplayPath == null);
+            Assert.Equal(testUnits ? 0 : 2, Directory.Exists(dir) ? Directory.GetFiles(dir, "*", SearchOption.AllDirectories).Length : 0);
+        }
+        finally
+        {
+            SaveStore.SavesDir = oldSaves;
+            SaveStore.ReplaysDir = oldReplays;
+            try { Directory.Delete(dir, true); } catch (IOException) { }
+        }
+    }
+
     [Fact]
     public void RecordedGameSavesLoadsAndReplaysWithSeeking()
     {

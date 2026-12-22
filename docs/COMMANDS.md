@@ -124,6 +124,12 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   looked up in `data/models/cad/`, then in `--cad-dir DIR`, default `<repo>/cadlab/`; fill that with
   `python3 -I tools/models/import_cad.py --all LIBRARY/uscite --dest cadlab`.
 - `--cad-dir DIR` = a second folder of CAD models for a game or a sandbox too (`cad:NAME` finds them).
+- `--cad-test NAME[,NAME...]|all` (track C, G1b; with `--sandbox`, direct start only) = test units made from CAD models: they move, aim, shoot, are hit
+  and die. Place them from the sandbox's CAD tab (F9) or by console: `-- --sandbox --cad-dir cadlab --cad-test zampa,carro_hover
+  --exec "spawn cadtest_zampa 1 at 126,128; spawn cadtest_carro_hover 1 enemy at 134,128" --camera 130,128,12`; to see them drive, give them to the enemy AI:
+  `--exec "ai enemy on; spawn cadtest_carro_hover 3 enemy at 128,128"`. Such a session cannot be saved. Values come
+  from the model's size; an optional `test.json` in the model's folder replaces any of `health`, `damage` (per shot of a weapon), `range`, `reload`
+  (seconds), `speed` (units a second), `turnRate` (degrees a second), `weapons` (0 to 4), e.g. `{ "health": 500, "reload": 2 }`.
 - CAD models (track C, architecture/rendering.md "CAD models"): a blueprint shape `cad:NAME` (or `--model-swap BP=cad:NAME`) draws the owner's
   jointed model `data/models/cad/NAME/` (its fallback shape when the asset is broken or the switch is off); `--cad on|off` (Graphics preset: on from Medium),
   `--cad-info` (per CAD model drawn: glb, sheet, fit box, fallback, stand-in, one line per pose node with pieces / vertices / chunks, team share, proxy); e.g. `--model-swap uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`;

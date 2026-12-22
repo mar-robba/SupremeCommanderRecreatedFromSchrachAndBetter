@@ -769,3 +769,7 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
 - 2026-12-22, G1 part a and the simplification plan merged (fdd69e3, ac3724e). Simplification (section 0b): S1 shell per joint, S2 game bones, S3 LODs
   (replaces C7), S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes. The owner said yes to two agents at once, one for G1
   part b and one for S1 (they touch different files): an exception to section 0 "each merged before the next starts".
+- 2026-12-22, G1 part b: the test unit that fights (`--cad-test`, `test.json`, the CAD tab). Found on the way, for every model: a drawing's origin
+  may be anywhere, so the game now lifts what would stand in the ground. Left to later modules: legs, tracks and turrets of a model
+  without `model.json` stand still while it moves and shoots (roles: G2), and the hull has to aim for them.
+- 2026-12-22, G1 part b merged (b64ba47). Next in G1: the stage's last step, a small real `SimWorld` with the model's test unit.

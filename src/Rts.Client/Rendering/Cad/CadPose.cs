@@ -20,6 +20,9 @@ public sealed class CadPose
     /// <summary>(C4) The manifest's drivers, by node.</summary>
     public readonly CadDrivers Drivers;
 
+    /// <summary>(G1b) The root node's matrix: the game's lift off the ground (<see cref="CadAsset.LiftM"/>), nothing on the stage.</summary>
+    public Matrix4x4 Root = Matrix4x4.Identity;
+
     public CadPose(CadAsset a, float scale)
     {
         Asset = a;
@@ -60,7 +63,7 @@ public sealed class CadPose
     /// <summary>The node matrices for <paramref name="values"/> (one per node; the root's is ignored), limited here.</summary>
     public void Compute(ReadOnlySpan<float> values, Span<Matrix4x4> world)
     {
-        world[0] = Matrix4x4.Identity;
+        world[0] = Root;
         for (int k = 1; k < Asset.Nodes.Length; k++) ComputeNode(k, values[k], world);
     }
 

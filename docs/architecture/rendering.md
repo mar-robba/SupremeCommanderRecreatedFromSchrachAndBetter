@@ -221,6 +221,20 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - (G1) Signals: everything that moves a model reads one plain value, `MotionSignals` (matrix, speed, turn, health, up to
   `UnitStore.MaxWeapons` aim channels with their latest shot), and nothing of the game. Sources: `GameSignals.Of` (two snapshots → a unit)
   and `Choreography.At(t)` (a script, sizes from the model's longest side). A new source fills the struct; no driver changes.
+- (G1b) Test units: `--cad-test NAME[,NAME]|all` (a sandbox started directly and its restart, nothing else: `GameConfig.CadTest`) makes one blueprint `cadtest_NAME` per model in
+  memory (`CadTestUnits`) and gives them to the session's own `BlueprintDb` (`LoadDirectory`'s `extra`); menus, skirmish, multiplayer and
+  bench keep the plain database. No faction has the prefix, so no role, army, AI or builder has the unit. Two folders that give one id: an error, with `all` the second is left out. A session with one writes
+  no save, autosave or replay (`GameRecording.NoFiles`): no later run has the blueprint; a save asked for shows an error toast.
+- (G1b) Its values are `CadTestValues`: one rule on the size of the box as drawn, for every model (the numbers: the header of `Default`), each
+  replaced by the same key of an optional `test.json` beside the glb. That file is apart from `model.json` because it says how to try a
+  model, not what the model is. A model without drivers aims with its hull (`HullAimed`), its joints stay at rest.
+- (G1b) `GlbReader.ReadBoxes` sizes a model without loading it, exactly: straight pieces from the glb's JSON, turned ones from their
+  positions (the box of a turned box was 9 % too wide on the hover tank). So a model has the same values listed or loaded, and ten models list
+  in about 2 s (Debug) with none in memory. At most `CadTestUnits.PreloadMax` load at the start, the others at the first click or sight.
+- (G1b) `CadAsset.LiftM`: the game raises a model that reaches below its own origin until it stands on the ground (a leg is drawn from its hip);
+  it never lowers one (a model drawn above its origin hovers there; the hover tank reaches 0.022 m below it and is raised by that) and never centres it sideways. Proxy, jointed model (`CadPose.Root`), hit box and muzzles
+  use the same lift; the stage uses none. Hit box and muzzles take the scale of the drawing too (`CadAsset.FitScale`, the one rule).
+- (G1b) `CadAsset.TryGet` may be called from any thread: one load at a time, one per model; `TryPeek` never waits for a load.
 - (G1) Caterpillar tracks (`CadBelt`, sheet records of a belt and its pads) are kept as data; their pads stand still on the belt's
   parent joint, said once in the log, until G4.
 - (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one

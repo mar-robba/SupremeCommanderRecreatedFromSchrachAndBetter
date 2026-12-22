@@ -196,3 +196,5 @@ interval, forces it on).
   its replay; (E13) the checkpoint ring: 10 random backward seeks equal a straight run, on a 300-tick 2-AI replay
   (fast), the rich world (slow) and a 40-minute replay (slow, each seek ≤ 0.3 s)).
 - Client: `AutosaveTests`, the `SaveText` tests.
+- (Track C, G1b) A sandbox with CAD test units (`--cad-test`) writes no save, autosave or replay (`GameRecording.NoFiles`): their blueprints exist only in
+  that run. A save that names one is refused by its id in any other database, never read as another unit.
