@@ -1,0 +1,294 @@
+"""Geometry of simplify_cad.py: solids of a mesh, their union, the simplified shell, exact distances, normals.
+
+numpy + manifold3d only. Every random choice has a fixed seed: same input = same bytes.
+Lengths are metres in the CAD frame (the glb's own unit)."""
+import numpy as np
+import manifold3d as m3
+
+LEAF = 4  # triangles per leaf of the distance tree
+
+
+def cross_areas(V, F):
+    return np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+
+
+def area(V, F):
+    return float(np.linalg.norm(cross_areas(V, F), axis=1).sum() / 2)
+
+
+def volume(V, F):
+    V = V - V.mean(0)
+    return float(np.einsum("ij,ij->i", V[F[:, 0]], np.cross(V[F[:, 1]], V[F[:, 2]])).sum() / 6)
+
+
+def diagonal(V):
+    return float(np.linalg.norm(V.max(0) - V.min(0)))
+
+
+# ---------------------------------------------------------------- mesh -> solids
+
+def weld(V, F, grid=0.0):
+    """Equal positions become one vertex (grid 0 = equal bits, else rounded to the grid); triangles with two equal corners go."""
+    K = np.round(V / grid).astype(np.int64) if grid else (np.asarray(V, np.float32) + 0.0).view(np.int32).astype(np.int64)
+    _, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True)
+    G = inv.ravel()[F]
+    ok = (G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 0] != G[:, 2])
+    return np.asarray(V, np.float64)[first], G[ok]
+
+
+def components(n, F):
+    """Vertex -> the smallest vertex of its connected component."""
+    lab = np.arange(n)
+    a, b = np.concatenate([F[:, 0], F[:, 1]]), np.concatenate([F[:, 1], F[:, 2]])
+    while True:
+        la, lb = lab[a], lab[b]
+        if (la == lb).all():
+            return lab
+        low = np.minimum(la, lb)
+        np.minimum.at(lab, la, low)
+        np.minimum.at(lab, lb, low)
+        while True:
+            up = lab[lab]
+            if (up == lab).all():
+                break
+            lab = up
+
+
+def manifold(V, F, ids=None):
+    """A Manifold of a triangle mesh; `ids` = one original id per triangle (default: none)."""
+    if ids is None:
+        return m3.Manifold(m3.Mesh64(vert_properties=np.ascontiguousarray(V, np.float64), tri_verts=np.ascontiguousarray(F, np.uint64)))
+    o = np.argsort(ids, kind="stable")
+    F, ids = F[o], ids[o]
+    cut = np.concatenate([[0], np.flatnonzero(np.diff(ids)) + 1])
+    return m3.Manifold(m3.Mesh64(vert_properties=np.ascontiguousarray(V, np.float64), tri_verts=np.ascontiguousarray(F, np.uint64),
+                                 run_index=np.append(cut * 3, len(F) * 3).astype(np.uint64), run_original_id=ids[cut].astype(np.uint32)))
+
+
+def arrays(m):
+    """(V, F, original id per triangle) of a Manifold."""
+    q = m.to_mesh64()
+    F = np.asarray(q.tri_verts).astype(np.int64)
+    run = np.asarray(q.run_index).astype(np.int64) // 3
+    ids = np.repeat(np.asarray(q.run_original_id).astype(np.int64), np.diff(run)) if len(F) else np.zeros(0, np.int64)
+    return np.asarray(q.vert_properties)[:, :3].astype(np.float64), F, ids
+
+
+class Solid:
+    __slots__ = ("V", "F", "closed", "vol", "area", "diag")
+
+    def __init__(self, V, F, closed):
+        self.V, self.F, self.closed = V, F, closed
+        self.vol, self.area, self.diag = volume(V, F), area(V, F), diagonal(V)
+
+    @property
+    def thickness(self):
+        """Diameter of a rod, twice the thickness of a plate: 4 V / A."""
+        return 4 * abs(self.vol) / max(self.area, 1e-30)
+
+
+def solids(V, F):
+    """The connected solids of a mesh and how many enclosed voids it had (a void of a solid is filled: nobody can see into it)."""
+    best = None
+    for grid in (0.0, 1e-5, 1e-4):  # equal bits first: a rounding grid can part two equal corners or close a thin gap
+        W, G = weld(V, F, grid)
+        lab = components(len(W), G)[G[:, 0]]
+        o = np.argsort(lab, kind="stable")
+        out = []
+        for g in np.split(G[o], np.flatnonzero(np.diff(lab[o])) + 1):
+            u, inv = np.unique(g, return_inverse=True)
+            v, f = W[u], inv.reshape(-1, 3)
+            out.append(Solid(v, f, manifold(v, f).status() == m3.Error.NoError))
+        bad = sum(not s.closed for s in out)
+        if best is None or bad < best[0]:
+            best = (bad, out)
+        if bad == 0:
+            break
+    keep, voids = [], 0
+    for s in best[1]:
+        if s.closed and s.vol < 0:
+            lo, hi = s.V.min(0), s.V.max(0)
+            if any(o.closed and o.vol > -s.vol and (o.V.min(0) <= lo).all() and (o.V.max(0) >= hi).all() for o in best[1]):
+                voids += 1
+                continue
+            s = Solid(s.V, s.F[:, ::-1], True)  # modelled inside out: turned
+        keep.append(s)
+    return keep, voids
+
+
+# ---------------------------------------------------------------- union and shell
+
+def union(ms):
+    return ms[0] if len(ms) == 1 else m3.Manifold.batch_boolean(ms, m3.OpType.Add)
+
+
+def outer(m):
+    """Drops the enclosed voids of a union, with whatever floats inside them. Returns (outer components, voids)."""
+    parts = m.decompose()
+    pos = [p for p in parts if p.volume() > 0]
+    voids = len(parts) - len(pos)
+    if voids and len(pos) > 1:
+        pos = [p for p in union(pos).decompose() if p.volume() > 0]
+    return pos, voids
+
+
+def one_id_per_material(m):
+    """Forgets which solid a triangle came from, keeps its material: only borders between materials hold the simplifier."""
+    r = manifold(*arrays(m))
+    return r if r.status() == m3.Error.NoError else m
+
+
+def shell(fine, tol, limit, spacing, rng):
+    """`fine` simplified within `tol`, checked by exact distance both ways; the tolerance is halved until the largest distance is
+    within `limit`. Returns (V, F, ids, distances gained, distances lost, (max, its place), retries)."""
+    A = arrays(fine)
+    TA = Tree(A[0], A[1])
+    pa = sample(A[0], A[1], spacing, rng)
+    na = len(pa)
+    pa = np.concatenate([pa, A[0][:: max(1, len(A[0]) // 20000)]])  # the corners too: a lost tip shows there first
+    for retry in range(7):
+        B = arrays(fine.simplify(tol / 2 ** retry)) if retry < 6 else A
+        if retry < 6 and (len(B[1]) < 4 or volume(B[0], B[1]) <= 0):
+            continue
+        lost = Tree(B[0], B[1]).distance(pa)
+        pb = sample(B[0], B[1], spacing, rng)
+        gained = TA.distance(pb)
+        if max(lost.max(), gained.max()) <= limit or retry == 6:
+            at = pa[lost.argmax()] if lost.max() >= gained.max() else pb[gained.argmax()]
+            return B[0], B[1], B[2], gained, lost[:na], (max(float(lost.max()), float(gained.max())), at), retry
+
+
+# ---------------------------------------------------------------- exact distances
+
+def sample(V, F, spacing, rng):
+    """Points spread evenly over the surface, one per spacing^2 (64 to 60,000)."""
+    a = np.linalg.norm(cross_areas(V, F), axis=1) / 2
+    c = np.cumsum(a)
+    n = int(np.clip(c[-1] / spacing ** 2, 64, 60000))
+    i = np.minimum(np.searchsorted(c, (np.arange(n) + rng.random(n)) / n * c[-1]), len(F) - 1)
+    r, s = np.sqrt(rng.random(n))[:, None], rng.random(n)[:, None]
+    return (1 - r) * V[F[i, 0]] + r * (1 - s) * V[F[i, 1]] + r * s * V[F[i, 2]]
+
+
+def point_triangle(P, T):
+    """Exact distance of point i from triangle i."""
+    a, b, c = T[:, 0], T[:, 1], T[:, 2]
+    n = np.cross(b - a, c - a)
+    nn = np.maximum((n ** 2).sum(1), 1e-30)
+    w = P - a
+    v = np.einsum("ij,ij->i", np.cross(b - a, w), n) / nn
+    u = np.einsum("ij,ij->i", np.cross(w, c - a), n) / nn
+    d = np.where((u >= 0) & (v >= 0) & (u + v <= 1), np.abs(np.einsum("ij,ij->i", w, n)) / np.sqrt(nn), np.inf)
+    for x, y in ((a, b), (b, c), (c, a)):
+        e = y - x
+        t = np.clip(np.einsum("ij,ij->i", P - x, e) / np.maximum((e ** 2).sum(1), 1e-30), 0, 1)
+        d = np.minimum(d, np.linalg.norm(P - x - t[:, None] * e, axis=1))
+    return d
+
+
+class Tree:
+    """Boxes over triangles in Morton order, for exact nearest distances of many points at once."""
+
+    def __init__(self, V, F):
+        T = V[F]
+        lo, hi = V.min(0), V.max(0)
+        q = ((T.mean(1) - lo) / np.maximum(hi - lo, 1e-12) * 1023).astype(np.int64)
+        code = np.zeros(len(T), np.int64)
+        for bit in range(10):
+            for k in range(3):
+                code |= ((q[:, k] >> bit) & 1) << (3 * bit + k)
+        self.T = T[np.argsort(code, kind="stable")]
+        at = np.arange(0, len(T), LEAF)
+        self.levels = [(np.minimum.reduceat(self.T.min(1), at), np.maximum.reduceat(self.T.max(1), at))]
+        while len(self.levels[-1][0]) > 1:
+            l, h = self.levels[-1]
+            at = np.arange(0, len(l), 2)
+            self.levels.append((np.minimum.reduceat(l, at), np.maximum.reduceat(h, at)))
+
+    def _leaf(self, P, q, node, best):
+        t = (node[:, None] * LEAF + np.arange(LEAF)).ravel()
+        q = np.repeat(q, LEAF)
+        ok = t < len(self.T)
+        np.minimum.at(best, q[ok], point_triangle(P[q[ok]], self.T[t[ok]]))
+
+    def _box(self, P, q, node, level):
+        l, h = self.levels[level]
+        return np.linalg.norm(np.maximum(np.maximum(l[node] - P[q], P[q] - h[node]), 0), axis=1)
+
+    def distance(self, points):
+        return np.concatenate([self._distance(points[i:i + 20000]) for i in range(0, len(points), 20000)])
+
+    def _distance(self, P):
+        n, every = len(P), np.arange(len(P))
+        best = np.full(n, np.inf)
+        node = np.zeros(n, np.int64)
+        for level in range(len(self.levels) - 2, -1, -1):  # straight down the nearer box: a first bound
+            m = len(self.levels[level][0])
+            left, right = node * 2, np.minimum(node * 2 + 1, m - 1)
+            node = np.where(self._box(P, every, left, level) <= self._box(P, every, right, level), left, right)
+        self._leaf(P, every, node, best)
+        q, node = every, np.zeros(n, np.int64)
+        for level in range(len(self.levels) - 2, -1, -1):
+            q, node = np.repeat(q, 2), (node[:, None] * 2 + np.arange(2)).ravel()
+            ok = node < len(self.levels[level][0])
+            q, node = q[ok], node[ok]
+            ok = self._box(P, q, node, level) < best[q]
+            q, node = q[ok], node[ok]
+        self._leaf(P, q, node, best)
+        return best
+
+
+# ---------------------------------------------------------------- normals
+
+def corner_normals(fine, V, F, crease=30.0, most=40.0):
+    """A normal per triangle corner of the shell (V, F), read on the fine mesh it came from (the simplifier keeps a subset of its
+    vertices): there a sharp edge and a round one cannot be mistaken, on the shell they can. The faces round the vertex within
+    `crease` degrees of the one that looks most like the corner's own face are averaged; a result further than `most` from the
+    face (a rounded edge that became one line) gives the face's normal: a flat face stays flat."""
+    fv, ff = fine
+    n = cross_areas(V, F)
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
+    g = cross_areas(fv, ff)
+    size = np.linalg.norm(g, axis=1)
+    g /= np.maximum(size, 1e-30)[:, None]
+    vert = ff.ravel()
+    order = np.argsort(vert, kind="stable")
+    start = np.searchsorted(vert[order], np.arange(len(fv) + 1))
+    face = order // 3
+    row = np.dtype((np.void, 24))  # vertex of the shell -> vertex of the fine mesh, by equal bits
+    kf, kv = (np.ascontiguousarray(x + 0.0).view(row).ravel() for x in (fv, V))
+    _, code = np.unique(np.concatenate([kf, kv]), return_inverse=True)
+    where = np.full(code.max() + 1, -1)
+    where[code[:len(kf)]] = np.arange(len(kf))
+    of = where[code[len(kf):]]
+    corner = F.ravel()
+    out = np.repeat(n, 3, axis=0)
+    c = np.flatnonzero(of[corner] >= 0)
+    v = of[corner[c]]
+    count = start[v + 1] - start[v]
+    who = np.repeat(np.arange(len(c)), count)
+    f = face[np.repeat(start[v] - np.concatenate([[0], np.cumsum(count)[:-1]]), count) + np.arange(len(who))]
+    like = np.einsum("ij,ij->i", g[f], out[c][who]) - (size[f] <= 0) * 9
+    top = np.full(len(c), -np.inf)
+    np.maximum.at(top, who, like)
+    first = np.full(len(c), len(f))
+    hit = np.flatnonzero(like >= top[who])
+    np.minimum.at(first, who[hit], hit)
+    near = np.einsum("ij,ij->i", g[f], g[f[first]][who]) > np.cos(np.radians(crease))
+    total = np.zeros((len(c), 3))
+    np.add.at(total, who[near], g[f[near]] * size[f[near]][:, None])
+    total /= np.maximum(np.linalg.norm(total, axis=1), 1e-30)[:, None]
+    good = np.einsum("ij,ij->i", total, out[c]) > np.cos(np.radians(most))
+    out[c[good]] = total[good]
+    return out
+
+
+def split_corners(V, F, N):
+    """One vertex per (position, normal): (positions, normals, indices)."""
+    key = np.concatenate([F.reshape(-1, 1), np.round(N * 500).astype(np.int64)], axis=1)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    order = np.argsort(first, kind="stable")
+    place = np.empty(len(order), np.int64)
+    place[order] = np.arange(len(order))
+    first = first[order]
+    return V[F.ravel()[first]], N[first], place[inv.ravel()].reshape(-1, 3)
