@@ -556,7 +556,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target,
   clamped to the map + 40 u), `Select` (the `MaxLights` = 256 strongest touching it, strength = luminance × radius,
   ties in input order) and `Bin` (32 × 32 world-XZ cells over the rectangle, at most `PerCell` = 8 lights per cell,
-  strongest first). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in
+  those that give the most light inside the cell: a cap by global strength showed the cells' edges on lit ground, R1; in a crowd some still show, `Lights.GridInfo` after a screenshot counts them). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in
   `Update(dt)` (frozen while paused) and fade with `Fade`; frame lights `AddFrame` (projectiles, fires) live one built
   frame and are re-added by their source. The first `Atmosphere.Apply` of a frame (stamp `ShadowMap.Frame`) builds the
   grid and uploads two RGBA32F textures through raylib's glad pointers: `lightData` 256 × 2 (row 0 position + radius,

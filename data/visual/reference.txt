@@ -1,0 +1,113 @@
+# (R1) The reference set of track R: what the present game draws, for `Rts.Client --reference [this file]`
+# (docs/COMMANDS.md; docs/architecture/rendering.md "Comparing pictures"). The shot list's format, plus:
+#   [SIZE SIZE@SCALE ...]  the lines below are taken once per window size and interface scale (added to their name)
+#   +FILE                  the lines of another list
+#   frame=N                one picture of the whole window after N frames of 1/60 s (menus, panels, scenes with their HUD)
+#   studio=N               the N pictures of a --scene studio:ID run
+# Not here, because their picture depends on more than the command: the Saves and Replays lists and the save dialog
+# (files and dates of the machine), Multiplayer and the lobby (the network), --stage-video. The crowd scenes come with
+# the measuring instruments.
+
+# ---- the 30 shots
+[1920x1080]
++shotlist.txt
+
+# ---- every scene with its variants, at its own camera
+[1920x1080]
+demo_battle          | --demo --nofog --camera 128,128,70       | - | frame=2400
+demo_fog             | --demo --camera 128,128,110              | - | frame=1200
+fxtest               | --demo --fxtest                          | - | frame=120
+lights_crowd         | --demo --fxtest --light-stress 256       | - | frame=120
+tech_demo            | --tech-demo                              | - | frame=300
+gallery              | --gallery                                | - | frame=120
+strategic            | --nofog --scene strategic                | - | frame=300
+strategic_shields    | --nofog --scene strategic:shields        | - | frame=300
+strategic_tml        | --nofog --scene strategic:tml            | - | frame=300
+strategic_nuke_blast | --nofog --scene strategic:nuke           | - | frame=60
+strategic_nuke_after | --nofog --scene strategic:nuke           | - | frame=600
+experimental         | --nofog --scene experimental             | - | frame=300
+experimental_mavor   | --nofog --scene experimental:mavor       | - | frame=300
+experimental_fog     | --scene experimental:fog                 | - | frame=300
+transport            | --nofog --scene transport                | - | frame=300
+naval                | --nofog --scene naval                    | - | frame=600
+cybran               | --nofog --scene cybran                   | - | frame=240
+cybran_land          | --nofog --scene cybran:land              | - | frame=240
+cybran_air           | --nofog --scene cybran:air               | - | frame=240
+cybran_naval         | --nofog --scene cybran:naval             | - | frame=240
+cybran_structures1   | --nofog --scene cybran:structures1       | - | frame=240
+cybran_structures2   | --nofog --scene cybran:structures2       | - | frame=240
+cybran_structures3   | --nofog --scene cybran:structures3       | - | frame=240
+cybran_experimental  | --nofog --scene cybran:experimental      | - | frame=240
+units8a              | --nofog --scene units8a                  | - | frame=300
+units8a_land         | --nofog --scene units8a:land             | - | frame=300
+units8a_walls        | --nofog --scene units8a:walls            | - | frame=300
+units8a_naval        | --nofog --scene units8a:naval            | - | frame=300
+units8a_salem        | --nofog --scene units8a:salem            | - | frame=300
+fa                   | --nofog --scene fa                       | - | frame=300
+fa_air               | --nofog --scene fa:air                   | - | frame=300
+fa_land              | --nofog --scene fa:land                  | - | frame=300
+fa_megalith          | --nofog --scene fa:megalith              | - | frame=300
+fa_stations          | --nofog --scene fa:stations              | - | frame=300
+fa_novax             | --nofog --scene fa:novax                 | - | frame=300
+props                | --nofog --scene props                    | - | frame=240
+props_fire           | --nofog --scene props:fire               | - | frame=300
+props_rocks          | --nofog --scene props:rocks              | - | frame=240
+deaths               | --scene deaths:0                         | - | frame=110
+deaths_air           | --scene deaths:air:0                     | - | frame=130
+deaths_naval         | --scene deaths:naval:0                   | - | frame=130
+deaths_structures    | --scene deaths:structures:0              | - | frame=110
+deaths_wrecks        | --scene deaths:structures:0              | - | frame=900
+deaths_big           | --scene deaths:big:0                     | - | frame=130
+deaths_acu           | --scene deaths:acu:0                     | - | frame=130
+deaths_warp          | --scene deaths:warp:0                    | - | frame=90
+studio_tank          | --scene studio:uef_t1_tank               | - | studio=6
+studio_factory       | --scene studio:uef_t1_land_factory       | - | studio=6
+
+# ---- the main presets and switches of the renderer, one battle
+[1920x1080]
+battle_postfx_off    | --demo --fxtest --postfx off             | - | frame=120
+battle_lights_off    | --demo --fxtest --lights off             | - | frame=120
+battle_strata_off    | --demo --fxtest --strata off             | - | frame=120
+battle_unit_lod_off  | --demo --fxtest --unit-lod off           | - | frame=120
+battle_icons_off     | --demo --nofog --icons off --camera 128,128,400 | - | frame=600
+battle_icons_on      | --demo --nofog --icons on --camera 128,128,400  | - | frame=600
+battle_low_sun       | --demo --nofog --sun-elevation 20        | - | frame=600
+
+# ---- every menu and panel, at two sizes and two interface scales
+[1280x720@1 1280x720@1.5 1920x1080@1 1920x1080@1.5]
+menu                 | --menu                                   | - | frame=200
+setup                | --setup                                  | - | frame=300
+settings_audio       | --settings-tab audio                     | - | frame=120
+settings_graphics    | --settings-tab graphics                  | - | frame=120
+settings_gameplay    | --settings-tab gameplay                  | - | frame=120
+settings_minimap     | --settings-tab minimap                   | - | frame=120
+settings_keys        | --settings-tab keys                      | - | frame=120
+settings_keys_prompt | --keys-capture Stop                      | - | frame=120
+unit_db              | --unit-db                                | - | frame=120
+unit_db_tank         | --unit-db uef_t1_tank                    | - | frame=120
+unit_db_in_game      | --demo --unit-db uef_t1_tank             | - | frame=120
+hud                  | --demo                                   | - | frame=300
+hud_compact          | --demo --hud layout=compact              | - | frame=300
+hud_right            | --demo --hud layout=right                | - | frame=300
+hud_band_cvd         | --demo --hud band=on,palette=cvd         | - | frame=300
+hud_tanks            | --demo --select tanks --mouse 640,400    | - | frame=300
+hud_engineer         | --demo --select engineer                 | - | frame=300
+hud_commander        | --demo --select commander                | - | frame=300
+hud_factory          | --demo --select factory                  | - | frame=300
+hud_groups           | --demo --ui-groups 1=army,2=engineer     | - | frame=300
+hud_stall_mass       | --demo --ui-stall mass                   | - | frame=300
+hud_stall_energy     | --demo --ui-stall energy                 | - | frame=300
+hud_demo             | --demo --ui-demo                         | - | frame=300
+card_tank            | --demo --unit-card uef_t1_tank           | - | frame=200
+card_compare         | --demo --unit-card uef_t1_tank,uef_t2_heavy_tank | - | frame=200
+card_live            | --demo --unit-card live                  | - | frame=200
+orders               | --demo --ui-orders 128,128               | - | frame=300
+order_formation      | --demo --select tanks --ui-formation 110,120:140,130 | - | frame=300
+order_waypoints      | --demo --select tanks --ui-waypoints 128,128 | - | frame=300
+order_place          | --demo --select engineer --ui-place uef_t1_power_generator@60,60 | - | frame=300
+order_cursors        | --demo --ui-cursor all                   | - | frame=200
+pings                | --demo --ui-pings 128,128                | - | frame=300
+pause_menu           | --demo --pause-menu                      | - | frame=200
+help                 | --demo --help-overlay                    | - | frame=200
+diplomacy            | --demo --diplomacy                       | - | frame=200
+end_screen           | --demo --endscreen                       | - | frame=300
