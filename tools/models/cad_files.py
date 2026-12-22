@@ -217,9 +217,8 @@ class Manifest:
         for e, g in d.get("effects", {}).items():
             for p in hits(g):
                 self.effect.setdefault(p.index, []).append(e)
-        points = [m.split(":") for ms in d.get("markers", {}).values() for m in ms] + [v["pivot"].split(":") for v in d.get("virtualJoints", [])]
-        pointed = {f[-1] for f in points if f[0] in ("top", "tip", "tips")}
-        self.named = self.team | set(self.effect) | {p.index for p in pieces if p.path in pointed}  # never dropped as details
+        pointed = {m.rsplit(":", 1)[-1] for ms in d.get("markers", {}).values() for m in ms if not m.startswith("at:")}
+        self.named = self.team | set(self.effect) | {p.index for p in pieces if p.path in pointed}  # never dropped as details (a pivot is only a point: read before)
         self.materials = {p.material for p in pieces}
         palette = d.get("materials") or {m: "glow" for m in GLOW}
         self.glow = {m for m, c in palette.items() if c.startswith("glow")}

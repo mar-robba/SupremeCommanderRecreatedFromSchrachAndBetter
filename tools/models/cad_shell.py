@@ -14,7 +14,7 @@ NEAR = 1e-7  # m: distances are exact to this
 CHUNK = 2000  # points per thread and step of a distance query
 POOL = ThreadPoolExecutor(min(8, os.cpu_count() or 1))  # numpy lets the others run while it counts; the order of the results is fixed
 SLACK = 0.02  # tolerances: the largest distance is exact to this
-TRIES = 9  # aims tried by `shell`, each 1.4 times finer (the last tol / 15), before it keeps the union as it is
+TRIES = 15  # aims tried by `shell`, each 1.2 times finer (the last tol / 13), before it keeps the union as it is
 
 
 def cross_areas(V, F):
@@ -207,7 +207,7 @@ def shell(fine, tol, rng):
     TA = Tree(A[0], A[1])
     pa = sample(A[0], A[1], 4 * tol, rng)
     for retry in range(TRIES + 1):
-        B = reduce(A, tol / 1.4 ** retry) if retry < TRIES else A
+        B = reduce(A, tol / 1.2 ** retry) if retry < TRIES else A
         if len(B[1]) < 4:
             continue
         TB = Tree(B[0], B[1])
@@ -227,31 +227,38 @@ def shell(fine, tol, rng):
 # ---------------------------------------------------------------- exact distances
 
 def sample(V, F, spacing, rng, least=1000):
-    """Points spread evenly over the surface, one per spacing^2 (`least` to 20,000)."""
+    """Points spread evenly over the surface, one per spacing^2 (`least` to 6,000: enough for the 99 % limit, `farthest` finds the largest)."""
     a = np.linalg.norm(cross_areas(V, F), axis=1) / 2
     c = np.cumsum(a)
-    n = int(np.clip(c[-1] / spacing ** 2, least, 20000))
+    n = int(np.clip(c[-1] / spacing ** 2, least, 6000))
     i = np.minimum(np.searchsorted(c, (np.arange(n) + rng.random(n)) / n * c[-1]), len(F) - 1)
     r, s = np.sqrt(rng.random(n))[:, None], rng.random(n)[:, None]
     return (1 - r) * V[F[i, 0]] + r * (1 - s) * V[F[i, 1]] + r * s * V[F[i, 2]]
 
 
+def cross(a, b):
+    """np.cross of rows, in half its time."""
+    x, y, z = a.T
+    u, v, w = b.T
+    return np.stack([y * w - z * v, z * u - x * w, x * v - y * u], 1)
+
+
 def point_triangle(P, T):
     """Exact distance of point i from triangle i."""
     a, b, c = T[:, 0], T[:, 1], T[:, 2]
-    n = np.cross(b - a, c - a)
-    nn = (n ** 2).sum(1)
-    flat = nn <= 1e-16 * ((b - a) ** 2).sum(1) * ((c - a) ** 2).sum(1)  # no area, no inside: only its edges count
+    dot = lambda x, y: np.einsum("ij,ij->i", x, y)
+    e, f, w = b - a, c - a, P - a
+    n = cross(e, f)
+    nn, ee, ff = dot(n, n), dot(e, e), dot(f, f)
+    flat = nn <= 1e-16 * ee * ff  # no area, no inside: only its edges count
     nn[flat] = 1.0
-    w = P - a
-    v = np.einsum("ij,ij->i", np.cross(b - a, w), n) / nn
-    u = np.einsum("ij,ij->i", np.cross(w, c - a), n) / nn
-    d = np.where(~flat & (u >= 0) & (v >= 0) & (u + v <= 1), np.abs(np.einsum("ij,ij->i", w, n)) / np.sqrt(nn), np.inf)
-    for x, y in ((a, b), (b, c), (c, a)):
-        e = y - x
-        t = np.clip(np.einsum("ij,ij->i", P - x, e) / np.maximum((e ** 2).sum(1), 1e-30), 0, 1)
-        d = np.minimum(d, np.linalg.norm(P - x - t[:, None] * e, axis=1))
-    return d
+    v, u = dot(cross(e, w), n) / nn, dot(cross(w, f), n) / nn
+    d = np.where(~flat & (u >= 0) & (v >= 0) & (u + v <= 1), dot(w, n) ** 2 / nn, np.inf)
+    g = c - b
+    for r, s, long in ((w, e, ee), (w, f, ff), (P - b, g, dot(g, g))):
+        r = r - np.clip(dot(r, s) / np.maximum(long, 1e-30), 0, 1)[:, None] * s
+        d = np.minimum(d, dot(r, r))
+    return np.sqrt(d)
 
 
 class Tree:
