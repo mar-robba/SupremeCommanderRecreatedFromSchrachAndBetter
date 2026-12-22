@@ -52,6 +52,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-22 | **The engine moves to Vulkan; OpenGL and raylib leave the project** ("no no impongo un mega refactoring verso vulcan il progetto deve essere robusto dalle proprie radici impostalo nella roadmap del motore", after the orchestrator had advised to stay on OpenGL 4.6): whether to do it is closed; how, in which order and what "robust" means as checks is track R ([roadmap2/track-R-render-core.md](roadmap2/track-R-render-core.md)). Only the plan was asked for: no module starts without the owner's yes. |
 | 2026-12-22 | **The engine first; everything else waits at the restart point** ("ora fai un segnaposto nella roadmap dove gli altri compiti del progetto possono rincominciare a correre, fino ad allora deve essere prima fatto il motore"): the restart point is VK8's switch (Vulkan becomes the game's normal engine), chosen by the orchestrator; what waits, what happens to the open branches and the restart list are in [ROADMAP2.md](ROADMAP2.md) section 5b. |
 | 2026-12-22 | **Roadmap 2 adapted to the model library and to tracks C and R** ("secondo il nuovi moduli per la genrazione grafico artistica [modelli3dRTS] e al porting cad e alla traccia per il miglioramento del motore di gioco riscrivi la roadmap 2 adattandola alle novità togliendo quello che sarebbe fatto dagli altro moduli"): what those three do is no longer built in the waves. V4 is out; U6-U8 give each new unit one simple model; U10, V10 and V14 are reduced. The split is ROADMAP2 section 5a, the questions it opens are 8 and 9 of its section 14. |
+| 2026-12-22 | **Up to 5 agents at a time for the engine, until the restart point** ("in via eccezionale per quanto riguarda il motore fino al segnaposto gli orchestratore in questo caso tu, avrai la possibilità di spounare fino a 5 sottoagenti contemporaneamete"): an exception for track R's orchestrator only, sub-agents and review agents counted; it ends with VK8's switch, then 2 again. The other orchestrators stay at 2. How the five are used: track R, section 7, "Who runs it". |
 
 ## Waves
 
@@ -106,7 +107,7 @@ state: ROADMAP "NEXT STEPS".
    As a safety net `.claude/settings.json` sets `"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "opus"}`, the default model
    of sub-agents in sessions started after 2026-11-11 (the variable exists in Claude Code 2.1.322; its effect was
    not checked with a real agent, and the file is local, not in git). Keep the explicit `model` in the call.
-   At most 2 agents run at a time for each orchestrator, sub-agents counted; other sessions' agents do not count (owner,
+   At most 2 agents run at a time for each orchestrator (5 for track R until the restart point), sub-agents counted; other sessions' agents do not count (owner,
    2026-12-22; what they share: "Usage limits"). One agent per module with `isolation: "worktree"`: it gets its own
    branch and folder under `.claude/worktrees/`. The worktree may be created from `origin/main`, which is stale,
    so the agent's first step is `git merge main` (the local branch).

@@ -513,9 +513,15 @@ S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK8's switch = ⚑ RESTART PO
 | **D2** | after R8 and R9 | R10 only under the condition written in it |
 | **D3** | after R11 | R12 only if the three conditions of R11 hold |
 
-- **Who runs it**: its own orchestrator session, like track C, with the rules of WORKFLOW (at most two agents, one per module, a review agent at each
-  merge; merged without asking when reviewed and green). Two things ask for the owner's yes: the start, and the deletion of OpenGL (VK8). Until
-  VK8's switch it is the only track that runs (ROADMAP2 section 5b).
+- **Who runs it**: one orchestrator session, with the rules of WORKFLOW (a review agent at each merge; merged without asking when reviewed and
+  green). Two things ask for the owner's yes: the start (given 2026-12-22), and the deletion of OpenGL (VK8). Until VK8's switch it is the only track
+  that runs (ROADMAP2 section 5b).
+- **How many agents** (owner, 2026-12-22): up to **5 at a time until the restart point**, sub-agents and review agents counted. One level only: no
+  coordinator between the orchestrator and the module agents (it cost a third of 6a, 6b and 7a), no second orchestrator (the modules share one
+  contract, section 5). Five is a ceiling, not a target: a usage window holds a fixed amount of work (WORKFLOW "Usage limits"), so an agent starts
+  only when its files are its own and what it depends on is merged. Where there is room: VK2 beside R1 (a) and beside VK1 (new folders only);
+  R3 ∥ VK3; VK4 and VK5 in two parts each, VK6 in two beside R4, VK7 beside R5, the parts cut by files after the first commit has fixed the shared
+  types. R1 (b) and every timing run: alone on the machine. One full gate at a time.
 - **Never together**: VK1 and any other module that edits client files; two modules on the unit shaders or on the list of passes.
 - **A point of no regret at every step**: until VK8 the default game is the OpenGL one, whole. R1, VK1 and R3 are worth having alone.
 - **What the owner sees, and when**: R1 explosions that light the ground (if section 1.6 is confirmed); R3 smoother large battles; VK4 the menus on
