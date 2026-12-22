@@ -1,3 +1,4 @@
 # Libraries of tools/models/simplify_cad.py (docs/DEV_GUIDE.md "Tools"); never used by the game.
 manifold3d==4.0.0
 numpy==2.3.5
+meshoptimizer==0.2.30a0  # source package: pip compiles it (needs a C++ compiler)

@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))  # python -I leaves the script's folder out
 try:
     import numpy as np
     import manifold3d as m3
+    import meshoptimizer  # noqa: F401 (used by cad_shell)
 except ImportError as e:
     sys.exit(f"simplify_cad.py needs {e.name}: python3 -m venv tools/models/.venv && tools/models/.venv/bin/pip install -r "
              "tools/models/requirements.txt, then run it with tools/models/.venv/bin/python")
@@ -27,8 +28,9 @@ import cad_files
 import cad_shell as cs
 import import_cad
 
-THIN = 4.0     # a solid whose 4V/A (a rod's diameter) is under THIN tolerances is thin: a shell of its own, its own tolerance
-THIN_STEP = 12  # ... thickness / THIN_STEP: a rod keeps about six sides
+ROUND = 12  # no solid is moved by more than its thickness (4V/A, a rod's diameter) / ROUND on 99 % of its surface, twice that at most: a rod
+#             keeps 4-6 sides, its ends and its length. Where that is finer than the model's tolerance the solid is thin: a shell of its own.
+#             Tank, 0.1 %: 8 = 27,206 triangles, 12 = 32,648. manifold3d's own simplifier gave 79,774 (rings and springs hardly shrank)
 CHAIN = 3.0    # small solids that touch and together measure CHAIN times the detail size are one long thing (hose, chain): kept
 
 
@@ -131,7 +133,6 @@ def simplify(folder, dest, share, detail):
 
     stats = dict(details=0, detail_tris=0, voids=sum(v for _, v in meshes.values()), open=[], thin=0, hidden=0, retries=0)
     gained, lost, dropped, worst = [], [], [], (0.0, np.zeros(3), "")
-    spacing = 4 * tol
     for part in first:
         times = 1 + len(copies[id(part)])
         items = rows[id(part)]
@@ -147,9 +148,9 @@ def simplify(folder, dest, share, detail):
                 loose.append((V, s.F, np.full(len(s.F), kind)))
                 continue
             m = cs.manifold(V, s.F, np.full(len(s.F), base + kind))
-            if s.thickness < THIN * tol:
+            if s.thickness < ROUND * tol:
                 stats["thin"] += times
-                thin.setdefault(max(1, math.ceil(math.log2(THIN_STEP * tol / s.thickness))), []).append(m)
+                thin.setdefault(math.ceil(math.log2(ROUND * tol / s.thickness)), []).append(m)
             else:
                 fat.append(m)
         jobs, body = [], None
@@ -163,10 +164,10 @@ def simplify(folder, dest, share, detail):
                 if body is not None and (c - body).volume() < 1e-6 * c.volume():
                     stats["hidden"] += times
                 else:
-                    jobs.append((c, tol / 2 ** k))
+                    jobs.append((c, min(tol, 4 * c.volume() / c.surface_area() / ROUND)))
         shells, trees = [], []
         for c, t in jobs:
-            V, F, ids, g, l, (far, at), retry = cs.shell(c, t, 2 * tol, spacing, rng)
+            V, F, ids, g, l, (far, at), retry = cs.shell(c, t, rng)
             gained.append((g, times))
             lost.append((l, times))
             stats["retries"] += retry > 0

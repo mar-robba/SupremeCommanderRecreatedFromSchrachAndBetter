@@ -1,13 +1,15 @@
 """Geometry of simplify_cad.py: solids of a mesh, their union, the simplified shell, exact distances, normals.
 
-numpy + manifold3d only. Every random choice has a fixed seed: same input = same bytes.
+numpy + manifold3d (solids, union) + meshoptimizer (fewer triangles). Every random choice has a fixed seed: same input = same bytes.
 Lengths are metres in the CAD frame (the glb's own unit)."""
 import numpy as np
 import manifold3d as m3
+import meshoptimizer as mo
 
 LEAF = 4  # triangles per leaf of the distance tree
 BEAM = 6  # boxes followed on the way down for its first bound
 NEAR = 1e-7  # m: distances are exact to this
+TRIES = 9  # aims tried by `shell`, each 1.4 times finer (the last tol / 15), before it keeps the union as it is
 
 
 def cross_areas(V, F):
@@ -144,24 +146,41 @@ def one_id_per_material(m):
     return manifold(*arrays(m)) or m
 
 
-def shell(fine, tol, limit, spacing, rng):
-    """`fine` simplified within `tol`, checked by exact distance both ways; the tolerance is halved until the largest distance is
-    within `limit`. Returns (V, F, ids, distances gained, distances lost, (max, its place), retries)."""
+def reduce(mesh, tol):
+    """(V, F, ids) with fewer triangles, about `tol` away: edges collapse where the planes round them allow it (quadric error, meshoptimizer).
+    The vertices left are vertices of `mesh`. A vertex on a border between materials is given once per material: the library
+    then moves it along the border only."""
+    V, F, ids = mesh
+    span = int(ids.max()) + 1
+    key, index = np.unique(F.ravel() * span + np.repeat(ids, 3), return_inverse=True)
+    vert = key // span
+    out = np.empty(len(index), np.uint32)
+    n = mo.simplify(out, index.ravel().astype(np.uint32), np.ascontiguousarray(V[vert] - V.mean(0), np.float32), target_index_count=0,
+                    target_error=tol, options=mo.SIMPLIFY_ERROR_ABSOLUTE)
+    out = out[:n].astype(np.int64)
+    used, f = np.unique(vert[out], return_inverse=True)
+    return V[used], f.reshape(-1, 3), key[out[::3]] % span
+
+
+def shell(fine, tol, rng):
+    """`fine` simplified and checked by exact distance both ways: 99 % of the surface within `tol`, all of it within 2 `tol`; else again
+    with a finer aim. Returns (V, F, ids, distances gained, distances lost, (max, its place), retries)."""
     A = arrays(fine)
     TA = Tree(A[0], A[1])
-    pa = sample(A[0], A[1], spacing, rng)
+    pa = sample(A[0], A[1], 4 * tol, rng)
     na = len(pa)
     pa = np.concatenate([pa, A[0][:: max(1, len(A[0]) // 10000)]])  # the corners too: a lost tip shows there first
-    for retry in range(7):
-        B = arrays(fine.simplify(tol / 2 ** retry)) if retry < 6 else A
-        if retry < 6 and (len(B[1]) < 4 or volume(B[0], B[1]) <= 0):
+    for retry in range(TRIES + 1):
+        B = reduce(A, tol / 1.4 ** retry) if retry < TRIES else A
+        if len(B[1]) < 4:
             continue
         lost = Tree(B[0], B[1]).distance(pa)
-        pb = sample(B[0], B[1], spacing, rng)
+        pb = sample(B[0], B[1], 4 * tol, rng)
         gained = TA.distance(pb)
-        if max(lost.max(), gained.max()) <= limit or retry == 6:
+        far = max(lost.max(), gained.max())
+        if retry == TRIES or far <= 2 * tol and max(np.quantile(lost[:na], 0.99), np.quantile(gained, 0.99)) <= tol:
             at = pa[lost.argmax()] if lost.max() >= gained.max() else pb[gained.argmax()]
-            return B[0], B[1], B[2], gained, lost[:na], (max(float(lost.max()), float(gained.max())), at), retry
+            return B[0], B[1], B[2], gained, lost[:na], (float(far), at), retry
 
 
 # ---------------------------------------------------------------- exact distances
