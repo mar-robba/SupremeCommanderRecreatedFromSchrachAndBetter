@@ -52,7 +52,7 @@ public sealed class StageFight
     /// <summary>Where the model stands when it begins (metres), and the direction it faces.</summary>
     public readonly Vector3 Home;
     public readonly float Heading;
-    /// <summary>The distance asked for when the shooting begins, world units.</summary>
+    /// <summary>The distance asked for when the shooting begins, world units; the real one is a little more: a unit halts a little before the place it is sent to.</summary>
     public readonly float Distance;
     public readonly double Seconds, Show;
 
@@ -75,7 +75,7 @@ public sealed class StageFight
             var sw = Stopwatch.StartNew();
             var unit = CadTestUnits.Make(a, dir);
             var f = new StageFight(unit, a.FitScale(unit.Visual.Size), CadAsset.LiftM(a.Glb.BoundsCad().Min.Z), home);
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {a.Name}: simulation of {f._ticks.Count} ticks in {sw.Elapsed.TotalMilliseconds:F0} ms, {f.Distance / f.Scale:F1} m apart{f.Missed()}; {CadTestUnits.Line(unit)}"));
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {a.Name}: simulation of {f._ticks.Count} ticks in {sw.Elapsed.TotalMilliseconds:F0} ms, {f.At(f.Seconds, 0).Distance:F1} m apart{f.Missed()}; {CadTestUnits.Line(unit)}"));
             return f;
         }
         catch (CadFormatException e) when (Path.GetFileName(e.FileName) == CadTestValues.FileName) { throw new StageError($"stage: {e.Message}"); }
