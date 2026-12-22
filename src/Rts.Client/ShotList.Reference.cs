@@ -110,10 +110,19 @@ public static partial class ShotList
                 if (against != null) foreach (var f in s.Files) tally.Add(f, Path.Combine(against, f), Path.Combine(outDir, f));
             }
         }
+        string first = two ? Path.Combine(outDir, "a") : outDir;
+        foreach (var same in SamePictures(shots.SelectMany(s => s.Files).Where(f => File.Exists(Path.Combine(first, f))).Select(f => (f, File.ReadAllBytes(Path.Combine(first, f))))))
+            Console.WriteLine($"same picture: {same} (a line of the list whose hook does nothing?)");
         if (two || against != null) return tally.Finish() && ok;
         Console.WriteLine($"reference: {shots.Sum(s => s.Files.Count())} pictures{(ok ? "" : ", SOME MISSING")} in {outDir}, {clock.Elapsed.TotalSeconds:F0} s");
         return ok;
     }
+
+    /// <summary>Lines that draw one and the same picture, "a = b = c": two hooks that do nothing give the plain screen twice, and
+    /// every comparison of them passes. A warning, not a failure: two switches may be equal on purpose.</summary>
+    public static List<string> SamePictures(IEnumerable<(string Name, byte[] File)> pictures) =>
+        [.. pictures.GroupBy(p => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(p.File)), p => p.Name)
+            .Where(g => g.Count() > 1).Select(g => string.Join(" = ", g))];
 
     /// <summary>Runs one line's client. False (and its last lines printed) = a picture is missing or the client failed.</summary>
     private static bool Take(RefShot s, string dir, string[] extra, System.Diagnostics.Stopwatch clock)

@@ -115,5 +115,15 @@ public class AbCompareTests
         // no misspelt flag; read in the source, because parsing sets static switches the other tests read
         string source = string.Concat(Directory.EnumerateFiles(Path.Combine(root, "src/Rts.Client"), "ClientOptions*.cs").Select(File.ReadAllText));
         Assert.All(shots.SelectMany(s => s.Scene.Args).Where(a => a.StartsWith("--")).Distinct(), a => Assert.Contains($"case \"{a}\"", source));
+        // --select with a word nobody knows selects nothing and says nothing: "tanks" stood here, and the picture was the plain HUD
+        var db = Rts.Sim.Data.BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+        foreach (var args in shots.Select(s => s.Scene.Args))
+            for (int i = 0; i + 1 < args.Length; i++)
+                foreach (string what in args[i] == "--select" ? [args[i + 1]] : args[i] == "--ui-groups" ? args[i + 1].Split(',').Select(g => g[(g.IndexOf('=') + 1)..]).ToArray() : Array.Empty<string>())
+                    Assert.True(Enumerable.Range(0, db.Count).Any(b => Rts.Client.UI.UiStartup.Matches(what, db[b])), $"{args[i]} {what}: no unit answers to it");
     }
+
+    [Fact]
+    public void LinesThatDrawOnePictureAreNamed() =>
+        Assert.Equal(["hud = hud_engineer"], ShotList.SamePictures([("hud", [1, 2]), ("menu", [1, 3]), ("hud_engineer", [1, 2])]));
 }

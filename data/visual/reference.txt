@@ -90,23 +90,23 @@ hud                  | --demo                                   | - | frame=300
 hud_compact          | --demo --hud layout=compact              | - | frame=300
 hud_right            | --demo --hud layout=right                | - | frame=300
 hud_band_cvd         | --demo --hud band=on,palette=cvd         | - | frame=300
-hud_tanks            | --demo --select tanks --mouse 640,400    | - | frame=300
-hud_engineer         | --demo --select engineer                 | - | frame=300
+hud_tanks            | --demo --select uef_t1_tank --mouse 640,400 | - | frame=300
+hud_engineer         | --demo --ui-demo --select engineer       | - | frame=300
 hud_commander        | --demo --select commander                | - | frame=300
-hud_factory          | --demo --select factory                  | - | frame=300
-hud_groups           | --demo --ui-groups 1=army,2=engineer     | - | frame=300
+hud_factory          | --demo --ui-demo --select airfactory     | - | frame=300
+hud_groups           | --demo --ui-demo --ui-groups 1=army,2=engineer | - | frame=300
 hud_stall_mass       | --demo --ui-stall mass                   | - | frame=300
 hud_stall_energy     | --demo --ui-stall energy                 | - | frame=300
 hud_demo             | --demo --ui-demo                         | - | frame=300
 card_tank            | --demo --unit-card uef_t1_tank           | - | frame=200
 card_compare         | --demo --unit-card uef_t1_tank,uef_t2_heavy_tank | - | frame=200
 card_live            | --demo --unit-card live                  | - | frame=200
-orders               | --demo --ui-orders 128,128               | - | frame=300
-order_formation      | --demo --select tanks --ui-formation 110,120:140,130 | - | frame=300
-order_waypoints      | --demo --select tanks --ui-waypoints 128,128 | - | frame=300
-order_place          | --demo --select engineer --ui-place uef_t1_power_generator@60,60 | - | frame=300
+orders               | --demo --ui-orders 128,128 --camera 132,128,70 | - | frame=300
+order_formation      | --demo --ui-formation 110,120:140,130 --camera 125,122,60 | - | frame=300
+order_waypoints      | --demo --ui-waypoints 128,128 --camera 138,138,60 | - | frame=300
+order_place          | --demo --ui-demo --select engineer --ui-place uef_t1_power_generator@60,60 --mouse 760,330 | - | frame=300
 order_cursors        | --demo --ui-cursor all                   | - | frame=200
-pings                | --demo --ui-pings 128,128                | - | frame=300
+pings                | --demo --ui-pings 128,128 --camera 132,132,70 | - | frame=420
 pause_menu           | --demo --pause-menu                      | - | frame=200
 help                 | --demo --help-overlay                    | - | frame=200
 diplomacy            | --demo --diplomacy                       | - | frame=200

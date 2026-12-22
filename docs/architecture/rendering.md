@@ -75,7 +75,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   and interface scale, the same settings (a run with `--screenshot` starts from the defaults and never opens the player's file), and a read of the
   screen before the buffer swap: `ShotCapture.ReadScreen` is the only place that reads it (test in `FixedPumpTests`).
 - A picture that is missing, has another size or comes from a client that failed counts as different: a comparison of nothing never
-  passes. An unknown `--scene` is an error for the same reason.
+  passes. An unknown `--scene` is an error for the same reason, and `--reference` names the lines that drew one and the same picture
+  (`same picture: A = B`): a hook that does nothing repeats perfectly. A new line of the list is looked at once by eye.
 - `reference.txt` holds the shots, scenes, menus, panels, interface hooks and crowds. What cannot repeat is not in it, with its
   reason at the top of the file. The `state hash` line after a fixed-clock picture tells the sim from the client: equal hashes and
   different pixels = the fault is in the drawing.
