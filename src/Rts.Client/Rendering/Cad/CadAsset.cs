@@ -45,7 +45,7 @@ public sealed class CadAsset
     public string Folder = "";
     public GlbModel Glb = null!;
     public KinematicSheet Sheet = null!;
-    public CadManifest Manifest = null!;
+    public CadManifest Manifest = new();
     /// <summary>Pose nodes, parents first: 0 = the static root, then the sheet's joints in sheet order, then the
     /// manifest's virtual joints in file order.</summary>
     public CadNode[] Nodes = [];

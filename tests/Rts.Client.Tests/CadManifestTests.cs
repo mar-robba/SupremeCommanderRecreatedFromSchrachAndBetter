@@ -27,7 +27,9 @@ public class CadManifestTests
         Assert.Equal("glow_energy", m.PaletteOf("energia"));
         Assert.Null(m.PaletteOf("legno"));
         Assert.Equal(new[] { "*/sponsone" }, m.Team); // C2: the sponsons only (22 % of the visible surface)
-        Assert.Equal(new[] { "torretta/brandeggio", "torretta/elevazione" }, m.Drivers.Select(d => d.Joint)); // C2: the proxy's turret and barrels
+        Assert.Equal(new[] { "torretta/brandeggio", "torretta/elevazione" }, m.Drivers.Take(2).Select(d => d.Joint)); // C2: the proxy's turret and barrels
+        Assert.Equal(10, m.Drivers.Count); // C4: the launcher, the three remotes, the sensor pod
+        Assert.Equal(new[] { 2, 1, 3, 1 }, m.Markers.Values.Select(p => p.Length));
         Assert.All(a.Glb.Pieces, p => Assert.NotNull(m.PaletteOf(p.Material)));
         var team = a.Glb.Pieces.Where(p => m.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).Select(p => p.Path).ToArray();
         _out.WriteLine("team colour pieces: " + string.Join(", ", team));
@@ -84,7 +86,7 @@ public class CadManifestTests
     [InlineData("scan:6:20 | rest", "always applies")]
     [InlineData("weapon:0:yaw | rest | rest", "one '|' at most")]
     [InlineData("weapon:4:yaw", "weapon 0..3 expected")]
-    [InlineData("weapon:0:roll", "weapon:N:yaw, weapon:N:pitch or weapon:N:recoil:B expected")]
+    [InlineData("weapon:0:roll", "weapon:N:yaw, weapon:N:pitch, weapon:N:recoil:B or weapon:N:raise:V expected")]
     [InlineData("weapon:0:recoil", "3..3 arguments expected")]
     [InlineData("weapon:0:recoil:x", "barrel 0..63 expected")]
     [InlineData("weapon:0:yaw:1", "2..2 arguments expected")]

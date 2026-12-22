@@ -21,6 +21,11 @@ public sealed class CadUnitState
     public float[] Values = [];
     /// <summary>Node index → the value <c>--cad-pose</c> holds, NaN = free; null = none held.</summary>
     public float[]? Held;
+    /// <summary>(C4) L1, node index → the driven value (before the additive layer, clips and held values), the source it
+    /// comes from (<see cref="CadTarget.Source"/>) and whether it follows it exactly.</summary>
+    public float[] Driven = [];
+    public byte[] Source = [];
+    public bool[] Locked = [];
     /// <summary>The clip layer: the clip playing, its own time in seconds and its weight 0..1.</summary>
     public CadClip? Clip;
     public double ClipTime;
@@ -29,8 +34,8 @@ public sealed class CadUnitState
 
 /// <summary>
 /// (Track C, C3) The joint values of every CAD unit on screen, frame by frame (rendering.md "CAD models"). Layers, in
-/// order: L0 rest; (C4: L1 the manifest's drivers, L2 recoil and sway, between the two marked lines of
-/// <see cref="Animate"/>); L3 a playing clip, over the joints it keys, its weight ramping over
+/// order: L0 rest; L1 the manifest's drivers (<see cref="CadDrivers"/>: weapon aim, scans); L2 what is added to it (part b
+/// of C4: recoil, sway); L3 a playing clip, over the joints it keys, its weight ramping over
 /// <see cref="BlendSeconds"/> at its start and end; the values held by <c>--cad-pose</c>; the limits; the matrices
 /// (<see cref="CadPose"/>). Time is the render tick (0.1 s each): frozen in a pause, the same at any replay speed.
 /// State is kept per unit index + generation, dropped after <see cref="PruneTicks"/> unseen. A unit seen for the first
@@ -80,14 +85,29 @@ public sealed class CadAnimator
             if (Math.Abs(tick - s.Tick) > PruneTicks) _units.Remove(index);
     }
 
+    /// <summary>A unit's own share of a scan period (0..1), so a group does not scan in step.</summary>
+    public static float ScanPhase(int index) => (index * 0.618034f) % 1f;
+
+    /// <summary>The pose of a level unit without weapons.</summary>
+    public CadUnitState Animate(CadPose pose, int index, int gen, Span<Matrix4x4> world) =>
+        Animate(pose, index, gen, [], Matrix4x4.Identity, world);
+
     /// <summary>The pose of a unit this frame, into <paramref name="world"/> (one matrix per pose node).</summary>
-    public CadUnitState Animate(CadPose pose, int index, int gen, Span<Matrix4x4> world)
+    /// <param name="weapons">The weapons its blueprint has, in order.</param>
+    /// <param name="unit">The matrix it is drawn with (rigid, row vectors, the tilt included).</param>
+    public CadUnitState Animate(CadPose pose, int index, int gen, ReadOnlySpan<CadWeapon> weapons, in Matrix4x4 unit, Span<Matrix4x4> world)
     {
         bool snap = false;
         if (!_units.TryGetValue(index, out var s) || s.Gen != gen || s.Pose != pose)
         {
             if (s != null && s.Gen != gen) _ofUnit.Remove((index, s.Gen));
-            _units[index] = s = new CadUnitState { Gen = gen, Pose = pose, Tick = _tick, Values = new float[pose.Asset.Nodes.Length], Held = HeldOn(pose.Asset) };
+            _units[index] = s = new CadUnitState { Gen = gen, Pose = pose, Tick = _tick, Held = HeldOn(pose.Asset) };
+            int count = pose.Asset.Nodes.Length;
+            s.Values = new float[count];
+            s.Driven = new float[count];
+            s.Source = new byte[count];
+            s.Locked = new bool[count];
+            pose.Rest(s.Driven);
             snap = true;
         }
         double ticks = _tick - s.Tick;
@@ -98,24 +118,36 @@ public sealed class CadAnimator
         double seconds = ticks * SecondsPerTick;
         float dt = (float)Math.Min(seconds, MaxStepSeconds);
 
+        ClipLayer(s, pose, dt, seconds, snap, index);
+        // (part b of C4: a unit's state machines, the hatch and the antennas, advance here, before the joints)
+
         var v = s.Values;
-        pose.Rest(v); // L0
-        // --- C4: L1 (drivers toward their targets, at most dt; at once when snap) and L2 (recoil, sway) write v here ---
-        ClipLayer(s, pose, v, dt, seconds, snap, index);
-        // --- limits last ---
         var nodes = pose.Asset.Nodes;
-        for (int n = 1; n < v.Length; n++)
+        var drivers = pose.Drivers;
+        double time = _tick * SecondsPerTick;
+        float phase = ScanPhase(index);
+        world[0] = Matrix4x4.Identity;
+        for (int n = 1; n < v.Length; n++) // parents first: a driver aims from its parent's matrix of this frame
         {
-            if (s.Held != null && !float.IsNaN(s.Held[n])) v[n] = s.Held[n];
-            v[n] = CadPose.Limit(nodes[n], v[n]);
+            float x = nodes[n].Rest; // L0
+            if (drivers.Rules[n] != null) // L1
+            {
+                var target = drivers.Target(n, s.Driven[n], weapons, world[nodes[n].Parent], unit, time, phase, dt);
+                x = s.Driven[n] = CadDrivers.Step(nodes[n], s.Driven[n], target, dt, snap, ref s.Source[n], ref s.Locked[n]);
+            }
+            // --- L2 (part b of C4): recoil and sway are added to x here ---
+            if (s.Clip != null && s.Clip.TrackOf(n) is >= 0 and var track) // L3: x = blend(x, clip, weight)
+                x = CadPose.Blend(nodes[n], x, s.Clip.Value(track, s.ClipTime), s.Weight);
+            if (s.Held != null && !float.IsNaN(s.Held[n])) x = s.Held[n];
+            v[n] = CadPose.Limit(nodes[n], x);
+            pose.ComputeNode(n, v[n], world);
         }
-        pose.Compute(v, world);
         return s;
     }
 
-    /// <summary>L3: <c>v = blend(v, clip, weight)</c> on the joints the clip keys. Another clip starts when the one
+    /// <summary>L3's clip, time and weight this frame (the joints it keys are blended to it in the loop). Another clip starts when the one
     /// playing has faded out; the same clip goes on from its time (loop ↔ hold).</summary>
-    private void ClipLayer(CadUnitState s, CadPose pose, float[] v, float dt, double seconds, bool snap, int index)
+    private void ClipLayer(CadUnitState s, CadPose pose, float dt, double seconds, bool snap, int index)
     {
         bool forced = Forced.Clip.Length > 0;
         var r = forced ? Forced : RequestOf(pose.Asset.Name, index, s.Gen);
@@ -134,11 +166,6 @@ public sealed class CadAnimator
         s.Weight = snap ? (same ? 1 : 0) : Math.Clamp(s.Weight + (same ? step : -step), 0, 1);
         if (!same || float.IsNaN(r.Hold)) s.ClipTime = s.Clip.TimeAt(s.ClipTime + seconds, loop: true);
         else if (r.Hold >= 0) s.ClipTime = Math.Min(r.Hold, s.Clip.Duration);
-        for (int k = 0; k < s.Clip.Nodes.Length; k++)
-        {
-            int n = s.Clip.Nodes[k];
-            v[n] = CadPose.Blend(pose.Asset.Nodes[n], v[n], s.Clip.Value(k, s.ClipTime), s.Weight);
-        }
     }
 
     private float[]? HeldOn(CadAsset a)

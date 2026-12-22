@@ -17,8 +17,22 @@
     "sensore": "glass"
   },
   "team": ["*/sponsone"],
+  "markers": {
+    "w0": ["tip:+x:torretta/cannone_sx/rotaie", "tip:+x:torretta/cannone_dx/rotaie"],
+    "w1": ["tips:+x:torretta/lanciamissili/missili"],
+    "w2": ["tip:+x:torretta/remota/arma/rotaie", "tip:+x:remota_sinistra/arma/rotaie", "tip:+x:remota_destra/arma/rotaie"],
+    "w3": ["tips:+x:torretta/sensore/missili/missili"]
+  },
   "drivers": {
     "torretta/brandeggio": "weapon:0:yaw",
-    "torretta/elevazione": "weapon:0:pitch"
+    "torretta/elevazione": "weapon:0:pitch",
+    "torretta/lanciamissili/elevazione": "weapon:1:raise:20 | rest",
+    "torretta/remota/brandeggio": "weapon:2:yaw | scan:9:50:0",
+    "torretta/remota/elevazione": "weapon:2:pitch | rest",
+    "remota_sinistra/brandeggio": "weapon:2:yaw | scan:9:70:0.33",
+    "remota_sinistra/elevazione": "weapon:2:pitch | rest",
+    "remota_destra/brandeggio": "weapon:2:yaw | scan:9:70:0.67",
+    "remota_destra/elevazione": "weapon:2:pitch | rest",
+    "torretta/sensore/pod/brandeggio": "weapon:3:yaw | scan:7:60"
   }
 }
