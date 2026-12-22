@@ -121,4 +121,35 @@ public class CameraBarZoomTests
         Assert.True(CameraZoomMath.NearEdge(new(10, 360), 1280, 720));
         Assert.True(CameraZoomMath.NearEdge(new(640, 700), 1280, 720));
     }
+
+    /// <summary>(Owner session 2026-12-17) Extreme close-up: the wheel zooms down to 0.2 u and eases there without a
+    /// snap; the near plane and the ground clearance shrink with the distance and stay as before from 2.5 / 8 u up.</summary>
+    [Fact]
+    public void WheelZoomsDownToTheExtremeCloseUp()
+    {
+        var focus = new Vector3(50, 0, 50);
+        float dist = 80, target = 80;
+        bool active = false;
+        for (int step = 0; step < 60; step++)
+        {
+            var tf = CameraZoomMath.BarBegin(focus, dist, ref target, focus, 0.82f, CameraZoomMath.MinZoomDistance, 1000f);
+            active = true;
+            Frames(ref focus, ref dist, target, tf, focus, ref active, 400);
+        }
+        Assert.Equal(CameraZoomMath.MinZoomDistance, target);
+        Assert.Equal(CameraZoomMath.MinZoomDistance, dist);
+        Assert.False(active);
+        // The arrival snap is relative under 1 u: 0.005 short of 0.2 has not arrived, 0.001 has.
+        Assert.False(CameraZoomMath.Arrived(0.205f, 0.2f));
+        Assert.True(CameraZoomMath.Arrived(0.201f, 0.2f));
+        Assert.True(CameraZoomMath.Arrived(80.009f, 80f));
+
+        Assert.Equal(CameraZoomMath.DefaultNear, CameraZoomMath.NearPlane(2.5f));
+        Assert.Equal(CameraZoomMath.DefaultNear, CameraZoomMath.NearPlane(500f));
+        Assert.True(CameraZoomMath.NearPlane(CameraZoomMath.MinZoomDistance) <= CameraZoomMath.MinZoomDistance * 0.2f + 1e-6f);
+        Assert.Equal(2f, CameraZoomMath.GroundClearance(8f));
+        Assert.Equal(2f, CameraZoomMath.GroundClearance(300f));
+        float c = CameraZoomMath.GroundClearance(CameraZoomMath.MinZoomDistance);
+        Assert.True(c < CameraZoomMath.MinZoomDistance && c > CameraZoomMath.NearPlane(CameraZoomMath.MinZoomDistance));
+    }
 }

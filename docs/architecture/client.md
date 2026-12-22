@@ -47,7 +47,12 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `AppSettings.ZoomMode`):
   - **Bar** (default; BAR's spring camera, Recoil SpringController.cpp): a wheel-in picks the ground point under the
     cursor and moves the camera along the ray through it (a homothety about the point: focus and distance scale
-    together, so the point keeps its pixel), down to `MinDistance`; a wheel-out scales about the screen centre and
+    together, so the point keeps its pixel), down to `MinDistance` (`CameraZoomMath.MinZoomDistance` 0.2 u, owner session
+    2026-12-17: was 8; a view ~0.17 u high). Close-ups: `GameSession.Frame` sets the near clip plane per frame,
+    `NearPlane` = a fifth of the distance, 0.03 .. 0.5 (0.5 from 2.5 u up, as before; `GameApp` starts with
+    `DefaultNear` / `Far` 6000, `MenuBackdrop` puts them back); the camera keeps `GroundClearance` over the ground
+    (2 u from 8 u up, a quarter of the distance below, at least 0.05 u); a zoom step arrives within a hundredth of
+    the target under 1 u (`Arrived`, no snap). A wheel-out scales about the screen centre and
     stops at `MaxDistance`. Each step eases in ~0.25 s (`CameraZoomMath.BarBegin` sets the target from the current
     state, `BarEase` keeps every frame on the same homothety, so steps accumulate without jumps); a pan during a
     step carries it along. The pitch is the free `Tilt` (Ctrl + wheel, 5° near ground level .. 89° top-down,

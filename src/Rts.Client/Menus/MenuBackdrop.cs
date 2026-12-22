@@ -43,6 +43,7 @@ public sealed class MenuBackdrop : IDisposable
                 FovY = 45f,
                 Projection = CameraProjection.Perspective,
             };
+            Rlgl.SetClipPlanes(CameraZoomMath.DefaultNear, CameraZoomMath.Far); // a game close-up may have left a nearer one
             Raylib.BeginMode3D(cam);
             _renderer.Draw(cam);
             _renderer.DrawWater();

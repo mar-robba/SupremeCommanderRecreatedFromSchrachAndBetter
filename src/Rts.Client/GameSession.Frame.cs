@@ -66,6 +66,7 @@ public sealed partial class GameSession
 
         Raylib.ClearBackground(new Color(118, 150, 185, 255));
         PostFx.BeginScene(new Color(118, 150, 185, 255)); // (V1) HDR scene target (off = straight into the window)
+        Rlgl.SetClipPlanes(CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far); // close-ups: a nearer near plane
         Raylib.BeginMode3D(_camera.Camera);
         _terrainR.Draw(_camera.Camera);
         _terrainR.DrawDeposits(_fog.Active ? _interp.Current : null); // (10b-2) unexplored deposits hidden
