@@ -41,7 +41,7 @@ public static class CadTestUnits
         {
             try
             {
-                if (!names.Contains(name)) throw new CadFormatException(name, "--cad-test", $"no such model folder (there are: {string.Join(", ", names)}); --cad-dir DIR adds a folder of models");
+                if (!names.Contains(name)) throw new FileNotFoundException($"no such model folder (there are: {string.Join(", ", names)}); --cad-dir DIR adds a folder of models");
                 list.Add(Make(name, CadAsset.Dir(name)));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
