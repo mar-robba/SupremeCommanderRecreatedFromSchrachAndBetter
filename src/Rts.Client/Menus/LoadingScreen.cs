@@ -26,7 +26,7 @@ public sealed class LoadingScreen : IScreen
         _opt = opt;
         _task = Task.Run(() =>
         {
-            var sim = GameSession.CreateSimulation(app.Db, cfg, out int local);
+            var sim = GameSession.CreateSimulation(app.DbFor(cfg), cfg, out int local);
             return (sim, local);
         });
     }
@@ -80,7 +80,7 @@ public sealed class LoadingScreen : IScreen
             if (!_shownFinal) { _shownFinal = true; return; }
             _done = true;
             var (sim, local) = _task.Result;
-            var session = new GameSession(_app.Db, sim, _cfg, local, _opt, _app.Audio);
+            var session = new GameSession(_app.DbFor(_cfg), sim, _cfg, local, _opt, _app.Audio);
             _app.Go(new InGameScreen(_app, session, _opt));
         }
     }

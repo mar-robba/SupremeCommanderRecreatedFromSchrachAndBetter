@@ -40,8 +40,9 @@ public sealed unsafe partial class UnitRenderer
     public void PreloadCad()
     {
         if (!CadOn) return;
+        bool tests = _db.All.Count(CadTestUnits.Is) <= CadTestUnits.PreloadMax; // (G1b) ten heavy models would take seconds and gigabytes
         foreach (var bp in _db.All)
-            if (UnitModels.IsCadShape(UnitModels.ShapeOf(bp), out _)) ModelFor(bp);
+            if ((tests || !CadTestUnits.Is(bp)) && UnitModels.IsCadShape(UnitModels.ShapeOf(bp), out _)) ModelFor(bp);
     }
 
     /// <summary>Start of a frame: models touched by a switch or swap change are dropped (they rebuild lazily), and the

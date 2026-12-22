@@ -112,6 +112,34 @@ public static class GlbReader
         return m;
     }
 
+    /// <summary>(G1b) The pieces with their boxes only: names, node transforms and, as <see cref="GlbPiece.Positions"/>, the
+    /// 8 corners of the box glTF asks every POSITION accessor to declare (min / max); no normals, no triangles. Reads the
+    /// JSON chunk, not the BIN chunk, so a heavy model costs milliseconds instead of seconds. A file whose accessors
+    /// declare no box is read whole. A turned piece's box may come out larger than its vertices.</summary>
+    public static GlbModel ReadBoxes(string path)
+    {
+        string file = System.IO.Path.GetFileName(path);
+        byte[] head = new byte[20], json;
+        using (var f = File.OpenRead(path))
+        {
+            if (f.Length < 20) throw Fail(file, "header", "too short for a binary glTF");
+            f.ReadExactly(head);
+            long jsonLen = U32(head, 12);
+            if (U32(head, 0) != Magic || U32(head, 4) != 2 || U32(head, 8) != f.Length || U32(head, 16) != ChunkJson || 20 + jsonLen > f.Length)
+                return Read(path); // the whole reader names what is wrong
+            json = new byte[jsonLen];
+            f.ReadExactly(json);
+        }
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(json); }
+        catch (JsonException e) { throw new CadFormatException(file, "JSON chunk", e.Message); }
+        using (doc)
+        {
+            var m = new Ctx(file, [], 0, int.MaxValue, doc.RootElement) { BoxesOnly = true }.Build();
+            return m.Pieces.All(p => p.Positions.Length > 0) ? m : Read(path);
+        }
+    }
+
     public static GlbModel Read(byte[] data, string file)
     {
         if (data.Length < 20) throw Fail(file, "header", "too short for a binary glTF");
@@ -155,6 +183,7 @@ public static class GlbReader
         private readonly JsonElement _root;
         private JsonElement[] _nodes = [], _meshes = [], _accessors = [], _views = [];
         private readonly Dictionary<int, MeshData> _meshCache = new();
+        public bool BoxesOnly; // (G1b) ReadBoxes
 
         public Ctx(string file, byte[] data, int binStart, int binLen, JsonElement root)
         {
@@ -289,12 +318,37 @@ public static class GlbReader
             public int[] Idx = [], FaceV = [0], FaceI = [0];
         }
 
+        /// <summary>(G1b) The 8 corners of the declared boxes of a mesh's primitives; empty = one declares none.</summary>
+        private Vector3[] Corners(JsonElement[] prims)
+        {
+            Vector3 min = new(float.MaxValue), max = new(float.MinValue);
+            foreach (var p in prims)
+            {
+                if (!p.TryGetProperty("attributes", out var at) || !at.TryGetProperty("POSITION", out var pa)) return [];
+                var acc = _accessors[IndexOf(pa, _accessors.Length, "POSITION")];
+                if (!Triple(acc, "min", out var lo) || !Triple(acc, "max", out var hi)) return [];
+                min = Vector3.Min(min, lo);
+                max = Vector3.Max(max, hi);
+            }
+            return Enumerable.Range(0, 8).Select(k => new Vector3((k & 1) == 0 ? min.X : max.X, (k & 2) == 0 ? min.Y : max.Y, (k & 4) == 0 ? min.Z : max.Z)).ToArray();
+
+            static bool Triple(JsonElement acc, string key, out Vector3 v)
+            {
+                v = default;
+                if (!acc.TryGetProperty(key, out var a) || a.ValueKind != JsonValueKind.Array || a.GetArrayLength() != 3) return false;
+                foreach (var e in a.EnumerateArray()) if (e.ValueKind != JsonValueKind.Number) return false;
+                v = new Vector3(a[0].GetSingle(), a[1].GetSingle(), a[2].GetSingle());
+                return float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+            }
+        }
+
         private MeshData MeshOf(int mesh, string where)
         {
             if (_meshCache.TryGetValue(mesh, out var hit)) return hit;
             where = $"{where} mesh {mesh}";
             var prims = Array(_meshes[mesh], "primitives");
             if (prims.Length == 0) throw Fail(_file, where, "a mesh without primitives");
+            if (BoxesOnly) return _meshCache[mesh] = new MeshData { Pos = Corners(prims) };
             var pos = new Acc[prims.Length];
             var nrm = new Acc[prims.Length];
             var idx = new Acc?[prims.Length];

@@ -18,6 +18,9 @@ public interface IScreen : IDisposable
 public sealed class AppHost : IDisposable
 {
     public readonly BlueprintDb Db;
+    /// <summary>(Track C, G1b) The database with the test units of <c>--cad-test</c>, for the sandbox and its restart only; null = none.</summary>
+    public BlueprintDb? TestDb;
+    public BlueprintDb DbFor(GameConfig cfg) => cfg.Sandbox && TestDb != null ? TestDb : Db;
     /// <summary>Command-line options (screenshot mode, debug flags).</summary>
     public readonly ClientOptions Options;
     /// <summary>App-wide audio (device, sound bank, music); volumes in <c>Audio.Settings</c>.</summary>
