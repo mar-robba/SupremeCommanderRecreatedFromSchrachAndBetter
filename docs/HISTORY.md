@@ -3611,7 +3611,7 @@ dust. `CadDrivers`, `CadMuzzles`, `CadMotion`, `CadJets`, `EffectsRenderer.Cad.c
 unit and frame with a clip (Debug), no allocation, 27 unit draw calls (was 21). Six design errors of the plan, corrected in its lines
 (section 11). Seen on the battle sheet (`screenshots/cad/c4_sheet.png` of the worktree): all of it except the sway, judged only in
 stills. From play distance (45 u) the flashes read, the recoil and the dust do not. Not done: the optional headlights. Merge gate:
-GATE-RESULT-TO-WRITE (started 15:21 on a81c050).
+14/14 on a81c050, 6:32 under load (sim 1005, client 994, net 51), reference hashes the same as main's.
 
 **Try it:** `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
 uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
