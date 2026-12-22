@@ -83,7 +83,7 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 | I interface, audio | [track-I-interface-audio.md](roadmap2/track-I-interface-audio.md) | I1-I5, I6a, I6b, I7-I12 | 17,900 | SupCom's HUD and order feedback, unit database, map browser, replay timeline, faction sound, own mixer, adaptive music |
 | E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E16 | 20,800 | 40 and 81 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
 | A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A7 (instruments), A8-A13 (opponent; A11 = A11a + A11b) | 19,400 | Coverage, fuzz, scenarios, tiers, perf history; an opponent that uses everything, with personalities, and an ally |
-| C CAD models (owner session 2026-12-16, outside the waves) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C8 (C6 in the model repository) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet), jointed parts animated from the game state; the hover tank as the playable `uef_t3_nitrous` |
+| C CAD models (owner session 2026-12-16, outside the waves) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C4 done, C5 cancelled, G1-G5 (G1 part a built: the stage) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet) and a general, automatic method that gives motion to any of them; no playable unit (its section 0a) |
 
 75 modules: 59 of size M (about 1,500 lines) and 16 of size S (about 700), about 100,000 lines (section 10). Track C is not
 counted: it runs outside the waves, on its own order (its section 0).

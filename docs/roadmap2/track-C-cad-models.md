@@ -49,7 +49,7 @@ model repository) still needs the owner's OK. The tank is one test case, not the
 | centipiede_tronco | 48 (4 sliding) | 3,486 | yes | legs, spine, turrets |
 | centipiede | 133 (10 sliding) | 9,656 | yes | the same, whole |
 | centipiede_eroe | 258 (20 sliding) | 0 | yes | the same, with no clip: the motion must be generated |
-| propulsione_lanciatore | 147 | 366 | **no** (record `cingolo`) | tracks, steering, suspension |
+| propulsione_lanciatore | 147 | 366 | no (record `cingolo`); yes since G1 | tracks, steering, suspension |
 
 General already: reader, pose tree, clips, markers, the driver grammar. Not general: `model.json` is written by hand for every
 model (9 virtual joints, 20 drivers for the tank); the drivers read the game's weapons (`WeaponView`), so a model moves only when
@@ -749,3 +749,10 @@ unit database show it without code.
 - 2026-12-22, the owner corrects the goal (session 91850b5c): a general, automatic method and protocols for the motion of any
   model, not a playable unit. C5 cancelled, C7 suspended, C8 replaced; new section 0a with the state of the library and the
   proposed modules G1-G5. Accepted the same day, with test values (health, damage, ...) on the stage so that a simulation can be watched.
+- 2026-12-22, G1 part a built (signals, default manifest, belts as data, the stage). `--stage all`: the ten models (15 k to 8.9 M triangles,
+  0.6 to 68 m) in 10 s and 1.8 GB, one at a time; load + chunks + upload 2.6 s for the heaviest, a picture of 960x720 2-25 ms. What they show, by
+  kind of motion: (aim, recoil, arms, torso, head) without a manifest a joint moves only in the parade, one group after the other: which
+  is the turret and which the barrel is G2's; (spin) the minigun's barrels turn as a plain joint, not with the shots: G2 + G4; (legs, spine)
+  a foot holds nothing: when a knee stretches the leg hangs in the air over its shadow, and "all joints together" lifts and curls the
+  centipede: G3; (tracks, wheels) a belt's pads stand still on it, nothing ties them to the ground speed: G4. A clip plays where it was made: no model moves over the
+  ground by it, so sliding feet cannot be judged before G3.

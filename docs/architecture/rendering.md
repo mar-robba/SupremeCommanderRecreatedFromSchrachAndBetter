@@ -40,7 +40,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   smoke when fresh, sinking while reclaimed; gray dots in the strategic view). Effects/wreck animations run in game
   time (`EffectsRenderer.GameDt`: frozen while paused, faster at 2x).
 - Building blocks: `Rendering/InstancedMesh.cs` (a static mesh + a growable per-instance vertex buffer on its VAO:
-  `InstanceData` = model matrix + a free vec4; `Add` each frame, then `Draw` with an instancing shader), used by
+  `InstanceData` = model matrix + a free vec4; `Add` each frame, then `Draw` with an instancing shader; a mesh with or
+  without an index buffer), used by
   `UnitRenderer` and `PropRenderer`. `Rendering/OrderMarkers.cs` (called by `GameSession` in the 3D and the 2D pass):
   waypoint markers with hover / drag ghost and the right-drag formation preview of `WaypointEditor` / `FormationDrag`;
   its ground lines sample the terrain like `Rendering/OrderOverlay.cs` (`OrderOverlay.Subdivisions`), which draws the
@@ -224,7 +225,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next) → `StageProgram` (choreography when the manifest has drivers; `JointParade` of the joints without
   one, copies together by name; all of them together; each clip) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
-  `CadStage` (sheet, video through `ffmpeg`, window). Fixed time steps, so a run repeats to the pixel. Its shader (`StageShader`) is its own:
+  `CadStage` (sheet, video through `ffmpeg`, window). A still frames the pose it shows and the rest pose; a running picture frames all that
+  its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Its shader (`StageShader`) is its own:
   no terrain, shadow map or fog, so the stage judges shape and motion, not the game's look. Limits: thrusters and lights have no effect
   there, health only darkens the paint, nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
