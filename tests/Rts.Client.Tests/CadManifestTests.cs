@@ -148,8 +148,12 @@ public class CadManifestTests
     [Fact]
     public void AValidVirtualJointParsesAndChecks()
     {
-        var m = Manifest(j => j["virtualJoints"] = Vj("torretta/antenna_sinistra/oscillazione", "torretta/brandeggio",
-            "torretta/antenna_sinistra/stilo", "torretta/antenna_sinistra/puntale"));
+        var m = Manifest(j =>
+        {
+            j["virtualJoints"] = Vj("torretta/antenna_sinistra/oscillazione", "torretta/brandeggio",
+                "torretta/antenna_sinistra/stilo", "torretta/antenna_sinistra/puntale");
+            j["drivers"] = new JsonObject(); // the shipped ones name the shipped virtual joints
+        });
         m.Check(CadTestAsset.Asset.Glb, CadTestAsset.Asset.Sheet);
         var v = Assert.Single(m.VirtualJoints);
         Assert.Equal(CadPointKind.Top, v.Pivot.Kind);
@@ -212,6 +216,7 @@ public class CadManifestTests
             var list = Vj("molla", "torretta/brandeggio", "torretta/antenna_sinistra/stilo", "torretta/antenna_sinistra/puntale");
             list.Add(Vj("cima", "molla", "torretta/antenna_sinistra/puntale")[0]!.DeepClone());
             j["virtualJoints"] = list;
+            j["drivers"] = new JsonObject();
         });
         m.Check(CadTestAsset.Asset.Glb, CadTestAsset.Asset.Sheet);
         Assert.Equal(new[] { "molla", "cima" }, m.VirtualJoints.Select(v => v.Name).ToArray());

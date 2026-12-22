@@ -36,6 +36,7 @@ public sealed class CadPoseTests(ITestOutputHelper output)
                     "pieces": ["torretta/antenna_sinistra/stilo", "torretta/antenna_sinistra/puntale"] }
                 ]
                 """);
+            m["drivers"] = new JsonObject(); // the shipped ones name joints this list leaves out
             m["markers"] = JsonNode.Parse("""
                 { "w0": ["tip:+x:torretta/cannone_sx/rotaie", "tip:+x:torretta/cannone_dx/rotaie"],
                   "w1": ["tips:+x:torretta/lanciamissili/missili"], "w3": ["tips:+x:torretta/sensore/missili/missili"] }
