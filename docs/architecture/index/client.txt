@@ -15,6 +15,7 @@ src/Rts.Client/CybranScene.cs: CybranScene -- --scene cybran[:land|:air|:naval|:
 src/Rts.Client/DeathScene.cs: DeathScene -- --scene deaths[:air|:naval|:structures|:big|:acu|:warp][:N]:
 src/Rts.Client/ExperimentalScene.cs: ExperimentalScene -- --scene experimental[:mavor|:fog]:
 src/Rts.Client/FaScene.cs: FaScene -- --scene fa[:air|:land|:megalith]:
+src/Rts.Client/FrameClock.cs: FrameClock, FixedPump -- (R1) The one clock of everything drawn:
 src/Rts.Client/GameApp.Demo.cs: GameApp
 src/Rts.Client/GameApp.cs: GameApp -- Application shell:
 src/Rts.Client/GameContext.cs: GameContext, FeedbackMarkers -- Shared client-side services passed to UI/input/render modules.

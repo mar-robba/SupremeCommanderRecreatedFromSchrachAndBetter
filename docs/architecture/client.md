@@ -108,6 +108,11 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   (`SimRunner.BeforeTick`), per view the camera looks at the point (or the scene's own target) from its distance,
   20 frames settle, 30 are measured (`FrameProfiler.GpuWindowMs`), the PNG `NAME_zoom.png` is saved; no HUD, no
   input, the strategic / experimental banners skipped. 30 shots take 80-120 s.
+- **The clock of everything drawn** (R1, `FrameClock.cs`): code that draws, animates or reads the pointer asks `FrameClock.Time` /
+  `Dt` / `Mouse`, never raylib's `GetTime` / `GetFrameTime` / `GetMousePosition`, and a screen that waits for a background
+  `Task` calls `FrameClock.Await` before it looks at it. With `--fixed-clock` a frame is then 1/60 s, `FixedPump` steps the sim
+  from the frame (no sim thread, a tick every 6 frames at speed 1) and two runs of a command give the same pixels, on a
+  loaded machine too. The shot list always uses it. A network game keeps its thread, so it does not repeat. Test: `FixedPumpTests`.
 - (A6) Thumbnail check of the shot list: `--shotlist ... --compare [DIR]` / `--bless [DIR]` (default
   `tests/Rts.Client.Tests/Fixtures/shots`). After the shots, `ShotList.Thumbs.cs` (raylib CPU image calls only:
   `LoadThumb`, `SaveThumb`, `CompareThumbsOfRun`) turns every view's PNG into a 240x135 RGB thumbnail (an 8x8 box
