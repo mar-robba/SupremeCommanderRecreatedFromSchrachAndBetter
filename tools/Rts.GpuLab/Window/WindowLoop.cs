@@ -4,12 +4,15 @@ using Rts.GpuLab.Samples;
 
 namespace Rts.GpuLab.Window;
 
-/// <summary>A sample in a window, alone or while the window's events come one after the other (track R section 4.3 point 6).</summary>
+/// <summary>
+/// A sample in a window, alone or while the window's events come one after the other (track R section 4.3 point 6).
+/// The loop TAKES THE WHOLE SCREEN for a moment, once per run: never several runs in a row on a desktop someone is using.
+/// </summary>
 public static class WindowLoop
 {
     /// <summary>
-    /// <paramref name="events"/> 0: draws for <paramref name="seconds"/>. Otherwise that many changes, two frames after each: mostly
-    /// sizes and vsync, a few times minimised, full screen and the next screen, which disturb who is working.
+    /// <paramref name="events"/> 0: draws for <paramref name="seconds"/>. Otherwise that many changes, two frames after each: sizes
+    /// and vsync, and once each minimised, full screen and the next screen.
     /// </summary>
     public static void Run(GpuOptions options, string sample, string? system, int events, double seconds)
     {
@@ -18,8 +21,9 @@ public static class WindowLoop
         using var device = new GpuDevice(options with { Surface = window });
         using GpuSwapchain chain = device.CreateSwapchain(window);
         using Sample drawing = Sample.Create(sample, device, chain.Format);
+        drawing.Background = new(0.05f, 0.06f, 0.08f, 1);
         var modes = new SortedSet<string>();
-        int shown = 0, skipped = 0, late = 0;
+        int shown = 0, skipped = 0, late = 0, again = 0;
         var unseen = new SortedDictionary<string, int>();
         double slowest = 0;
         string slowestAfter = "";
@@ -53,18 +57,23 @@ public static class WindowLoop
         for (int i = 0; i < events; i++)
         {
             string name;
-            switch (i % 50)
+            // Once per run each, whatever the number of events: they take the screen from who is working.
+            int minimise = events / 4, full = events / 2, next = events * 3 / 4;
+            switch (i)
             {
-                case 10 when LabWindow.CanRestore: name = "minimise"; window.Minimise(); break;
-                case 11 when LabWindow.CanRestore:
-                    name = "restore";
-                    window.Restore();
-                    break;
-                case 30: name = "full screen"; window.FullScreen(true); break;
-                case 33: name = "back from full screen"; window.FullScreen(false); break;
-                case 40: name = window.ToNextScreen() ? "next screen" : "next screen (there is one)"; break;
+                case var n when n == minimise && LabWindow.CanRestore: name = "minimise"; window.Minimise(); break;
+                case var n when n == minimise + 1 && LabWindow.CanRestore: name = "restore"; window.Restore(); break;
+                case var n when n == full: name = "full screen"; window.FullScreen(true); break;
+                case var n when n == full + 1: name = "back from full screen"; window.FullScreen(false); break;
+                case var n when n == next: name = window.ToNextScreen() ? "next screen" : "next screen (there is one)"; break;
                 case var n when n % 5 == 4: name = "vsync"; chain.Vsync = !chain.Vsync; break;
                 default: name = "size"; window.Resize(200 + i * 37 % 200, 120 + i * 53 % 160); break;
+            }
+            window.Pump();
+            if (name != "minimise" && window.Unseen) // X11's window manager sometimes hides again a window just brought back
+            {
+                window.Restore();
+                again++;
             }
             Frame(name);
             Frame(name);
@@ -75,12 +84,12 @@ public static class WindowLoop
         for (int i = 0; i < 30; i++) { Frame("rest"); Thread.Sleep(5); } // late answers of the system
         int settled = chain.Generation;
         for (int i = 0; i < 10; i++) Frame("rest");
-        if (events > 0)
+        if (events > 0 && !LabWindow.CanRestore)
         {
-            window.Minimise(); // last, for the systems where it does not come back
+            window.Minimise(); // last, where it does not come back
             for (int i = 0; i < 20; i++) { Frame("minimise"); Thread.Sleep(10); }
         }
-        Console.WriteLine($"events: {events}, pictures shown: {shown}, out of sight: {skipped}, image late: {late}, swapchains made: {before}, then {settled - before}, at rest {chain.Generation - settled}");
+        Console.WriteLine($"events: {events}, pictures shown: {shown}, out of sight: {skipped}, image late: {late}, brought back again: {again}, swapchains made: {before}, then {settled - before}, at rest {chain.Generation - settled}");
         if (skipped > 0) Console.WriteLine($"out of sight, by event: {string.Join(", ", unseen.Select(u => $"{u.Key} {u.Value}"))}; the window is {(window.Unseen ? "out of sight" : "in sight")} now");
         Console.WriteLine($"modes: {string.Join(", ", modes)}; last size {chain.Width}x{chain.Height}; slowest frame {slowest * 1000:0} ms after '{slowestAfter}'; {clock.Elapsed.TotalSeconds:0.0} s in all (not a measurement)");
         // A loop whose window went out of sight proves nothing about the events after that.

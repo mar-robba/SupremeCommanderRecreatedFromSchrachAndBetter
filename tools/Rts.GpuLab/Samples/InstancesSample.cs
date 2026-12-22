@@ -47,7 +47,7 @@ public sealed class InstancesSample : Sample
         }
         commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
         commands.Barrier(_depth, GpuUse.Undefined, GpuUse.DepthTarget);
-        commands.BeginPass("cubes", target, new Vector4(0.3f, 0.5f, 0.8f, 1), _depth);
+        commands.BeginPass("cubes", target, Background, _depth);
         commands.SetPipeline(_pipeline);
         commands.BindTexture(_pattern, _sampler);
         commands.Push(new Parameters(Camera(width / (float)height, frame * 0.01f), Device.AddressOf(_rows)));

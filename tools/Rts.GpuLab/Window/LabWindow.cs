@@ -87,17 +87,18 @@ public sealed unsafe class LabWindow : IGpuSurfaceSource, IDisposable
 
     /// <summary>
     /// Back in sight, waiting for it. A window manager may ignore the plain request of a program that does not have the
-    /// keyboard (seen on X11 from the second time on): then the window is hidden and shown again.
+    /// keyboard, or come to it late (both seen on X11): then the window is hidden and shown again, until it is there.
     /// </summary>
     public void Restore()
     {
         SDL_RestoreWindow(_window);
-        for (int wait = 0; wait < 100 && Unseen; wait++)
+        for (int wait = 0; wait < 300 && Unseen; wait++)
         {
-            if (wait == 30) { SDL_HideWindow(_window); SDL_ShowWindow(_window); }
+            if (wait % 40 == 39) { SDL_HideWindow(_window); SDL_ShowWindow(_window); }
             Thread.Sleep(10);
             Pump();
         }
+        if (Unseen) throw new GpuException("the window system does not bring the window back");
     }
 
     public void FullScreen(bool on) => SDL_SetWindowFullscreen(_window, on);

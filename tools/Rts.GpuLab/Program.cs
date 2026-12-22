@@ -12,7 +12,7 @@ public static class Program
         Rts.GpuLab triangle|instances|compute        draw one picture without a window
             [--out FILE.png] [--size WxH] [--frame N]
         Rts.GpuLab window [triangle|instances|compute] [--seconds N]      the same in a small window
-        Rts.GpuLab resize [--events N]               200 window events in a row
+        Rts.GpuLab resize [--events N]               200 window events in a row; takes the whole screen for a moment
             both: [--system x11|wayland]
         Rts.GpuLab lost                              simulate a lost device and print its report
         every command: [--gpu N] [--no-validation]

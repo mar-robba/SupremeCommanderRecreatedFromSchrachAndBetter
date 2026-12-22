@@ -7,6 +7,9 @@ public abstract class Sample : IDisposable
 {
     protected GpuDevice Device { get; private set; } = null!;
 
+    /// <summary>Behind the cubes. The reference pictures have this one; a window takes a dark one, it stands on someone's desktop.</summary>
+    public System.Numerics.Vector4 Background { get; set; } = new(0.3f, 0.5f, 0.8f, 1);
+
     public static readonly string[] Names = ["triangle", "instances", "compute"];
 
     public static Sample Create(string name, GpuDevice device, GpuFormat color)
