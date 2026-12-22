@@ -657,12 +657,16 @@ def hook_commit_msg(msg_file):
             mb = git('merge-base', 'HEAD', MAIN).strip()
             doc_paths += real_changes([mb, 'HEAD'], [p for p in changed([mb, 'HEAD']) if is_arch_doc(p)])
             message += '\n' + git('log', '--format=%B', '%s..HEAD' % mb)
-        title = 'arch gate: this commit changes code without its architecture docs.'
+        title = 'arch gate: this commit.'
     code = [p for p in paths if is_source(p)]
     if not code and not merge_head:
         return 0
     more, _ = gate(code, doc_paths, message)
-    problems += more
+    if merge_head:
+        problems += more
+    elif more:                               # a reminder, not a refusal (owner, 2026-12-22): the merge asks for it
+        sys.stderr.write('\narch note (the commit goes on): due only if a contract, a flow across files or a format changed; '
+                         'the merge needs a doc change or an `Arch:` line per area.\n' + ''.join('  - %s\n' % p for p in more))
     if problems:
         return fail(title, problems + [
             'Fix: change the doc that describes the code (and `git add` it), or add to the commit message one line '
@@ -691,7 +695,7 @@ def hook_pretool():
         m = re.search(r'\bgit\b[^|;&\n"\']*\scommit\b([^|;&\n"\'<]*)', cmd)
         if m and re.search(r'\s-[a-zA-Z]*n[a-zA-Z]*(\s|$)', m.group(1).split(' -m')[0] + ' '):
             why = '`git commit -n` skips the architecture docs gate'
-        elif re.search(r'core\.hooksPath', cmd) and 'tools/git-hooks' not in cmd and not re.search(r'--get\b', cmd):
+        elif re.search(r'core\.hooksPath(?![=\s]+["\']?tools/git-hooks\b)', cmd) and not re.search(r'--get\b', cmd):
             why = 'core.hooksPath must stay tools/git-hooks (the architecture docs gate)'
     if why:
         sys.stderr.write('Refused: %s. Update the architecture docs or add an `Arch: <area> - <reason>` line to the '

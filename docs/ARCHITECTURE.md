@@ -162,23 +162,25 @@ The docs are worth reading only while they match the code, so the match is enfor
 - the pipeline table above differs from `Simulation.Step`;
 - the generated files (the indexes, the project list) are stale: run `sync`.
 
-**2. The commit gate (git `commit-msg` hook, `tools/git-hooks/`).** A commit that changes source files must also
-change the doc that describes them (the file's area doc, or any architecture doc that names the file:
-`arch.py where <file>`), or say in its message why the docs still hold, one line per area:
+**2. The merge gate (git `commit-msg` hook, `tools/git-hooks/`).** When a branch is merged into main, every area whose code it changed needs a
+change of a doc that describes it (`arch.py where <file>`) or one line, in any commit of the branch or in the merge commit:
 
-    Arch: combat, pathing - bug fix in the separation query, no behavior described in the docs changes
+    Arch: combat, pathing - bug fix in the separation query, no contract, flow or format changes
 
-A commit whose message starts with `WIP` is not checked. A merge is checked as a whole: every area whose code the
-branch changed needs a doc change or an `Arch:` line somewhere in the branch (`arch.py review main <branch>` shows the
-table). `--no-verify` is not allowed.
+The review agent of the merge judges the reasons (`arch.py review main <branch>` prints the table). An ordinary commit gets a reminder, never
+a refusal (owner, 2026-12-22); on main it still runs the checks of point 1. `--no-verify` is not allowed.
 
-**3. What needs a doc change, not an `Arch:` line.** Change the area doc when the change alters what the doc says or
-should say: a new system, pipeline step, command, order type, snapshot field or file format; a contract between
-areas; where state lives or how it is saved; a rule other code relies on (ordering, thread safety, units of measure,
-who may call what); a number the doc states. An `Arch:` line is for changes the docs do not describe: a bug fix that
-restores the documented behavior, a refactor inside one file, performance work with the same results, tests, comments.
+**3. What these docs hold, and so what needs a doc change** (owner, 2026-12-22; the numbers: WORKFLOW "What the architecture docs are worth"):
+- **contracts**: between areas, and rules other code relies on (ordering, thread safety, units of measure, who may call what, where state lives
+  and how it is saved);
+- **flows across files**: who hands what to whom when no single class tells it (a new pipeline step, command, snapshot field);
+- **formats**: files, saves, the wire;
+- **reasons, limits, prohibitions**: why it is so, what was tried and dropped, what must never be done.
+How one class works belongs in its `///` header, next to the code, not here: a change of that alone needs only the `Arch:` line.
 
-**4. Where to write.** In the area file, under the section of the system, or a new `##` section for a new system.
-Contracts go in the "Contracts of this area" list at the top. A new area = a new file + a row in the table above. Do
-not append a section per wave: describe the system as it is now (what was built when is in [HISTORY.md](HISTORY.md)).
+**4. Where to write.** In the area file, under the section of the system, or a new `##` section for a new system. Contracts go in the
+"Contracts of this area" list at the top. A new area = a new file + a row in the table above. Never a section per wave: describe the system as
+it is now. **The docs are thinned as they are touched**: a module that works in an area drops from its sections what a `///` header already
+says (check that it does; a number or a reason found only in the doc stays, or moves into the `///`) and leaves the name of the class.
+Model: [pathing.md](architecture/pathing.md) "Path requests and solves".
 A change to the projects, threads, pipeline or cross-area contracts also updates this page.

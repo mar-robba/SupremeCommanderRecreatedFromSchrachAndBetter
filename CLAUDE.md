@@ -50,8 +50,8 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
    Caches/timings get `[NoSave]` (rebuild lazily or in `IAfterLoad`). `SaveCoverageTests` + `PersistenceTests` must pass.
 10. **Factions**: sim/AI code never hard-codes unit ids (`"uef_..."`); use faction roles
    (`db.Factions.RoleBlueprint(army.Faction, FactionRoles.X)`, -1 = none). Contract: architecture/factions.md.
-11. **Architecture docs match the code** (owner, 2026-11-15; ARCHITECTURE "Keeping these docs true"): a code change
-   that alters what the architecture docs describe updates them in the same commit; a code commit that alters nothing
-   they describe says so in a line `Arch: <area> - <why the docs still hold>`. A git hook refuses other commits
-   (`WIP` ones pass and are checked at the merge) and `ArchitectureDocsTests` is red while the docs are stale. Never
-   `--no-verify`, `git commit -n` or a change of `core.hooksPath`.
+11. **Architecture docs match the code** (owner, 2026-11-15, lightened 2026-12-22; ARCHITECTURE "Keeping these docs true"): the area
+   docs hold contracts, flows across files, formats, reasons and limits; a change to one of those updates the doc in the same commit. How one
+   class works goes in its `///` header. At the merge every changed area needs a doc change or a line `Arch: <area> - <why the docs still
+   hold>` (a git hook), and `ArchitectureDocsTests` is red while the docs name things that do not exist. Never `--no-verify`,
+   `git commit -n` or a change of `core.hooksPath`.
