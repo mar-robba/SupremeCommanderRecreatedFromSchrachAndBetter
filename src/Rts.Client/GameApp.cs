@@ -97,15 +97,14 @@ public static partial class GameApp
             float dt = FrameClock.Dt;
             Raylib.BeginDrawing();
             app.Current.Frame(dt);
+            bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
+            if (shot) ShotCapture.SaveScreen(opt.ScreenshotPath!); // (R1) before the swap, never after
             Raylib.EndDrawing();
             if (app.Current is not (InGameScreen or NetInGameScreen)) audio.MenuUpdate(dt); // in game GameAudio drives the device
 
             frame++;
-            if (opt.ScreenshotPath != null && (frame >= opt.Frames || ShotCapture.Finished)) // (V13) shot list child ends itself
+            if (shot)
             {
-                var img = Raylib.LoadImageFromScreen();
-                Raylib.ExportImage(img, opt.ScreenshotPath);
-                Raylib.UnloadImage(img);
                 Console.WriteLine($"Screenshot saved: {opt.ScreenshotPath} {app.Current.ScreenshotInfo}");
                 break;
             }

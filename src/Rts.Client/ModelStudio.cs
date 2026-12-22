@@ -186,8 +186,7 @@ public sealed class ModelStudio
         if (rel <= 0 || rel % Step != 0) return;
         int k = rel / Step - 1;
         if (_done || k != _saved || k >= Shots) return;
-        Rlgl.DrawRenderBatchActive(); // 2D drawn over the scene (--cad-joints) still waits in raylib's batch: a read of the pixels does not flush it
-        var img = Raylib.LoadImageFromScreen();
+        var img = ShotCapture.ReadScreen(); // with the 2D drawn over the scene (--cad-joints)
         Raylib.ExportImage(img, Numbered((k + 1).ToString()));
         _saved++;
         if (Shots > SheetShots) Raylib.UnloadImage(img); // a frame sequence: too many images for one sheet

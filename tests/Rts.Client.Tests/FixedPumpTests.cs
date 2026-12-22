@@ -54,4 +54,27 @@ public class FixedPumpTests
         for (int f = 0; f < 30; f++) pump.Frame();
         Assert.Equal(stop, r.Tick);
     }
+
+    /// <summary>What made two equal commands draw different pictures: a clock that is not the frame's, and a read of the screen
+    /// after the buffer swap (the read has one door, <c>ShotCapture.ReadScreen</c>, called before <c>EndDrawing</c>).</summary>
+    [Fact]
+    public void TheDrawingHasOneClockAndThePicturesOneDoor()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "Rts.slnx"))) root = Path.GetDirectoryName(root)!;
+        string[] realTime = ["FrameClock.cs", "PerfOverlay.cs", "AudioEngine.cs", "CadStage.cs"]; // measures, or plays, in real time
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src/Rts.Client"), "*.cs", SearchOption.AllDirectories))
+        {
+            string name = Path.GetFileName(file), dir = file.Replace('\\', '/');
+            if (dir.Contains("/obj/") || dir.Contains("/bin/")) continue;
+            string code = File.ReadAllText(file);
+            if (name != "ShotCapture.cs") Assert.False(code.Contains("LoadImageFromScreen("), $"{name}: read the screen with ShotCapture.ReadScreen");
+            if (realTime.Contains(name)) continue;
+            foreach (string call in new[] { "Raylib.GetTime(", "Raylib.GetFrameTime(", "Raylib.GetMousePosition(" })
+                Assert.False(code.Contains(call), $"{name}: {call}) is not repeatable, use FrameClock");
+        }
+        string app = File.ReadAllText(Path.Combine(root, "src/Rts.Client/GameApp.cs"));
+        int read = app.IndexOf("ShotCapture.SaveScreen(", StringComparison.Ordinal);
+        Assert.InRange(read, 0, app.IndexOf("Raylib.EndDrawing()", StringComparison.Ordinal));
+    }
 }

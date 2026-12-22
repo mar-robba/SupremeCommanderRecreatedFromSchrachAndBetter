@@ -63,6 +63,23 @@ public sealed class ShotCapture
         return false;
     }
 
+    /// <summary>(R1) The picture of the frame being drawn. Only before <c>EndDrawing</c>: the buffer swap leaves the back
+    /// buffer undefined, and a read after it gave the frame of one or two frames before, which one depending on the
+    /// machine's load. The flush: 2D that still waits in raylib's batch belongs to the picture.</summary>
+    public static Image ReadScreen()
+    {
+        Rlgl.DrawRenderBatchActive();
+        return Raylib.LoadImageFromScreen();
+    }
+
+    /// <summary><see cref="ReadScreen"/> to a file.</summary>
+    public static void SaveScreen(string path)
+    {
+        var img = ReadScreen();
+        Raylib.ExportImage(img, path);
+        Raylib.UnloadImage(img);
+    }
+
     /// <summary>End of a frame (back buffer complete): saves the view after its measured frames.</summary>
     public void AfterFrame(Rendering.FrameProfiler prof)
     {
@@ -71,9 +88,7 @@ public sealed class ShotCapture
         double ms = prof.GpuWindowMs;
         string stages = prof.TakeWindow().Split('\n').FirstOrDefault(l => l.StartsWith("gpu ms")) ?? "";
         string path = Path.Combine(_dir, $"{_name}_{v.Zoom}.png");
-        var img = Raylib.LoadImageFromScreen();
-        Raylib.ExportImage(img, path);
-        Raylib.UnloadImage(img);
+        SaveScreen(path);
         Console.WriteLine($"STAGES {_name} {v.Zoom} {stages}");
         Console.WriteLine(ShotList.ResultLine(new ShotResult(_name, v.Zoom, ms, path)));
         if (_view == _views.Length - 1) Finished = true;

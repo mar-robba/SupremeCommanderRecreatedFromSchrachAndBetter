@@ -184,6 +184,7 @@ public sealed partial class GameSession : IDisposable
     {
         var cur = _interp.Current;
         var s = $"(tick {cur.Tick}, units {cur.UnitCount}, sim {cur.TickDurationMs:F2} ms)\n{_perf.Summary()}\n{_prof.Summary()}\n{Lights.GridInfo()}";
+        if (_interp.Pump != null) s += $"\nstate hash {Runner.Simulation.StateHash():x16}"; // (R1) no sim thread: two pictures that differ with one hash = the client's fault
         if (Runner.Fault != null) s += "\nSIM FAULT: " + Runner.Fault;
         return s;
     }
