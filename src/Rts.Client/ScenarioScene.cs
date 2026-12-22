@@ -25,7 +25,8 @@ public static class ScenarioScene
     {
         var f = ScenarioFile.Load(opt.Scenario!, db);
         int at = Math.Clamp(opt.ScenarioAt >= 0 ? opt.ScenarioAt : f.Shot >= 0 ? f.Shot : f.Ticks, 0, f.Ticks);
-        var r = ScenarioRunner.Run(f, db, stopAt: Math.Max(0, at - opt.ScenarioLive), checkReplay: false);
+        int live = opt.ScenarioLive >= 0 ? opt.ScenarioLive : LiveTicks;
+        var r = ScenarioRunner.Run(f, db, stopAt: Math.Max(0, at - live), checkReplay: false);
         foreach (var x in r.Failures) Console.Error.WriteLine("scenario: " + x);
         cfg = ClientGameData.ConfigFor(r.Info);
         cfg.Sandbox = true;

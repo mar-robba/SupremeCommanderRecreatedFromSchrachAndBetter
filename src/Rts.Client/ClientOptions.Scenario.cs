@@ -6,7 +6,7 @@ public sealed partial class ClientOptions
     /// (ScenarioScene.cs); --at TICK: the tick it holds at (default the file's <c>shot</c>, else its end);
     /// --live TICKS: how many ticks before it are played live (motion, shots and effects under way at the hold).</summary>
     public string? Scenario;
-    public int ScenarioAt = -1, ScenarioLive = ScenarioScene.LiveTicks;
+    public int ScenarioAt = -1, ScenarioLive = -1; // -1 = not given: ScenarioScene.LiveTicks
 
     /// <summary>The scenario flags; false = not one of them.</summary>
     private static bool ParseScenarioArg(string a, Func<string> next, ClientOptions o)

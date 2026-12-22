@@ -29,7 +29,7 @@ public sealed class ShotCapture
     {
         _views = ShotList.ParseViewsArg(opt.ShotViews!);
         _tick = opt.ShotTick;
-        _speed = opt.ScenarioLive != ScenarioScene.LiveTicks ? 1f : 8f;
+        _speed = opt.ScenarioLive >= 0 ? 1f : 8f;
         _dir = Path.GetDirectoryName(opt.ScreenshotPath!) ?? ".";
         _name = Path.GetFileNameWithoutExtension(opt.ScreenshotPath!);
         _target = sceneTarget;
