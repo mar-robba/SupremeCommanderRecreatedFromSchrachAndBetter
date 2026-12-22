@@ -9,7 +9,8 @@ orchestrator session), it belongs here.
 
 | File | Answers | Read it when |
 |---|---|---|
-| [ROADMAP.md](ROADMAP.md) | What is done, what is in progress, what comes next. The "▶ NEXT STEPS" section at the top is the current state. | Always first. |
+| [ROADMAP.md](ROADMAP.md) | The current state only: next steps, waves at a glance, open "later" items. The plan and the state of each module: [ROADMAP2.md](ROADMAP2.md). | Always first. |
+| [COMMANDS.md](COMMANDS.md) | Every command and command-line flag, by section. | Grep the flag or read one section; the daily commands are in CLAUDE.md. |
 | [ROADMAP2.md](ROADMAP2.md) + [roadmap2/](roadmap2/) | The plan after wave 12 (owner, 2026-11-16): toward Supreme Commander in technique, beauty and completeness. The map: goal, the AI decision, 75 modules ordered in waves 13-22, who owns what where tracks meet, targets, decisions taken, questions for the owner. One file per track (visuals, mechanics, units, interface and audio, engine, AI and tests): the audit of `main` and the specification of each module. Track C (the owner's CAD models in the game, owner session 2026-12-16) runs outside the waves. | Before planning or briefing a module of waves 13-22 or of track C; when the owner asks what comes next and why in that order. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) + [architecture/](architecture/) | How the code works, on levels. The map (one page): projects, threads, tick pipeline, contracts between areas, which area file covers which code. One file per area: its contracts first, then each system. Generated indexes: every source file, its types, enum values and summary. Kept true by checks and a commit hook (ARCHITECTURE "Keeping these docs true"). | Read the map whole before changing code, then the area files of the code you touch. |
 | [HISTORY.md](HISTORY.md) | Each development wave: what each agent was asked to build (the briefs of the current wave) and what it delivered: features, how to try them, tests, measured numbers, known issues at merge time. | To see what is being built now, where a feature came from, or what was already tried. |
@@ -17,9 +18,9 @@ orchestrator session), it belongs here.
 | [AGENT_RULES.md](AGENT_RULES.md) | The rules block that goes into every agent prompt. | When writing an agent prompt. |
 | [DEV_GUIDE.md](DEV_GUIDE.md) | Practical know-how: building/testing when agents share a worktree, shell quirks, sim pitfalls learned the hard way, perf checks and reference numbers, the tools in `tools/`. | Before your first build in a worktree; when something behaves strangely. |
 | [AI_TUNING.md](AI_TUNING.md) | How the skirmish AI is measured (hundreds of headless games), the standard test matrices, and every tuning result so far. | Before touching the AI or game balance. |
-| [tokens/](tokens/README.org) | (Org mode, in Italian) The token ledger: how many tokens each session and agent used and for which purpose, by area, wave, purpose (with cost per 1000 lines) and day. Filled automatically by project hooks. | Before planning a wave or sizing a brief; when the owner asks what something cost. |
 | [research/](research/README.md) | The technical documentation: papers, talks and web references (35 PDFs: pathing, crowds, lockstep determinism, skirmish AI, terrain LOD) with a "why it matters here" line each, plus [EXTERNAL.md](research/EXTERNAL.md): reference source code (BAR, FAF, OpenRA), tools and Claude Code skills reviewed, with verdicts. Agents go in through [research/INDEX.md](research/INDEX.md): topic → paper pages and BAR / Recoil files ([PAPERS_INDEX.md](research/PAPERS_INDEX.md), [BAR_INDEX.md](research/BAR_INDEX.md)). | Before designing something new (WORKFLOW "Lifecycle of a wave" step 1); when asked "how does another RTS do this". |
-| [LESSONS.org](LESSONS.org) | (Org mode, in Italian) The design and architecture errors made so far, in order, each with the solution that held and its commit; and the "Costi" chapter: token cost per wave, per module, per goal and per kind of work, with what it teaches. | Before a design choice, to see whether it already failed; before planning a wave, to size it. |
+| [LESSONS_INDEX.md](LESSONS_INDEX.md) | (In Italian) The lessons of LESSONS.org grouped by situation ("stai per..." → section), one line each. | Before writing code: the sections of your situation. The full story of one lesson: grep its title in LESSONS.org. |
+| [LESSONS.org](LESSONS.org) | (Org mode, in Italian) The design and architecture errors made so far, in order, each with the solution that held and its commit. | One lesson at a time, from the index. |
 
 The repo root has [CLAUDE.md](../CLAUDE.md): commands and the hard rules every agent must follow. It is loaded
 automatically into every agent session, so it stays short and points here.
@@ -48,7 +49,6 @@ Put each thing in exactly one place and link to it from elsewhere. Don't copy th
 | A pitfall, a tool, a build trick, a reference benchmark number | DEV_GUIDE.md |
 | AI/balance experiments and their results | AI_TUNING.md |
 | A paper, talk, article, reference game/engine, tool or skill found outside the project (and the verdict on it) | `research/` (README.md for documents, EXTERNAL.md for code, tools, skills; its pages and files also into INDEX.md, PAPERS_INDEX.md or BAR_INDEX.md) |
-| Token cost of sessions and agents (automatic), purpose tags | `tokens/` (`ledger.py tag`, see tokens/README.org) |
 | The last recorded run of each test tier (result, wall time, value per line) | `test-runs/last.txt` (written by `tools/test/check.py --record`, DEV_GUIDE "Tests") |
 | A command or a hard rule every agent needs at all times | CLAUDE.md (keep it short) |
 

@@ -75,7 +75,7 @@ the same kind of repos; the Unity plugin is the only game-engine one from an off
 
 Question asked by the owner: do ponytail or similar skills that save tokens hurt or help this project? Measured on the
 project's own transcripts (94 sub-agents, 5,437 calls, 30 days): output is about 68 % hidden reasoning, 16 % shell
-commands, 9 % written code, 2 % docs, 0.1 % prose. The output is 27 % of the agents' cost (LESSONS "Costi"); the
+commands, 9 % written code, 2 % docs, 0.1 % prose. The output is 27 % of the agents' cost (measured by the token ledger, removed 2026-12-22); the
 rest is re-reading context (96 % of tokens), which none of these skills touches.
 
 | Tool | What it cuts | Share of cost here | Verdict |
@@ -86,7 +86,7 @@ rest is re-reading context (96 % of tokens), which none of these skills touches.
 | **headroom** (API proxy, compresses context) | Tool output, files, history | Context is the cost, but it is code the agent must see exactly | **No.** Lossy for code and numbers; the project's checks are hashes and bench numbers. |
 | **pxpipe** (context rendered as images) | Large context | Same as headroom | **No.** Exact recall of hashes and ids fails (0 of 15 in a reported test). |
 
-Levers that do matter, already in LESSONS "Costi": model and reasoning effort (about two thirds of output is reasoning),
+Levers that do matter, measured in this project: model and reasoning effort (about two thirds of output is reasoning),
 and the number of agents per module. Re-check this verdict only if the cost structure changes (e.g. output share
 rises), or if a skill is measured on a session with tests and shell in the loop, which none of the public numbers are.
 Limits of this verdict: ponytail was read from its source, not run on the project; the JetBrains article returned 403, so

@@ -18,14 +18,15 @@ agents run.
   docs/ARCHITECTURE.md (the map: one page, read it whole), the files in docs/architecture/ of the areas it changes
   (`python3 -I tools/arch/arch.py where <file>` names them) plus architecture/factions.md and the contracts at the top
   of architecture/persistence.md (every new sim field must be saveable), and docs/DEV_GUIDE.md "Building in a shared
-  worktree" and "Sim pitfalls" before its first build. Never read docs/HISTORY.md or docs/ROADMAP.md whole.
+  worktree" and "Sim pitfalls" before its first build. Before writing code, read the sections of docs/LESSONS_INDEX.md that its
+  table "Stai per..." gives for your job (one line per error already made here; Italian). Never read docs/HISTORY.md or docs/ROADMAP.md whole.
 - You are one of `<N>` agents working in parallel (wave `<W>`), each in its own git worktree and branch:
   `<one line per agent: (letter) area (main folders)>`.
   Stay in your area. Keep edits to shared files minimal and additive. Shared files: GameApp.cs, GameSession.cs,
   SimWorld.cs, UnitStore.cs, Components.cs, SimSnapshot.cs, Simulation.cs, OrderSystem.cs, CommandSystem.cs,
   UnitModels.cs, Hud.cs and the HUD help lines, Program.cs (CLI options: add lines, never reorder),
   docs/ARCHITECTURE.md (the map: change it only for a new area, pipeline step or cross-area contract),
-  docs/architecture/*.md (the sections of your systems), docs/ROADMAP.md (your lines only).
+  docs/architecture/*.md (the sections of your systems), docs/ROADMAP.md ("Later": your lines only).
   - Enums are append-only.
   - Put new code in new files (partial classes are fine).
   - New models go in new partial files, with only a `case` line in UnitModels.cs.
@@ -71,9 +72,7 @@ agents run.
     piece would hurt its result) and write the class, reason and cap in its prompt; ask for short reports;
   - when a sub-agent finishes or stops (CHECKPOINT), it first writes the essentials of its piece (done + commits,
     what is left, decisions/pitfalls; under ~30 lines) to `<your worktree>/.claude/notes/<piece>.md`, and you add a
-    one-line pointer to it in your handoff note, so the work can continue after a restart;
-  - start their description with your purpose tag in brackets, e.g. `[Fazione Cybran (5l)] client models`: the
-    token ledger files their cost under that purpose (docs/tokens/README.org).
+    one-line pointer to it in your handoff note, so the work can continue after a restart.
 - The hard rules in CLAUDE.md apply:
   - determinism and threading;
   - the client reads only snapshots;
@@ -111,9 +110,9 @@ agents run.
   4. Screenshots of the visible features. A module that moves the reference values (`tools/test/reference.txt`)
      runs `python3 -I tools/test/rebless.py` in its re-baseline commit and names the moved corpus entries in its report
      (DEV_GUIDE "Tests"); a module that changes the look on purpose re-blesses the shot-list thumbnails (`--shotlist --bless`).
-  5. Docs: the area files of your systems (step 2 lists the areas you changed), CLAUDE.md command lines for new CLI options, and ROADMAP lines ([x] with the
-     date, plus "- [ ] later:" items for what you leave out). Don't rewrite the ROADMAP "NEXT STEPS" section: the
-     orchestrator owns it.
+  5. Docs: the area files of your systems (step 2 lists the areas you changed), docs/COMMANDS.md for new commands and CLI options, and one line per thing you leave out
+     in ROADMAP "Later". Each fact in one place: elsewhere a pointer, never a copy (reference values only in `tools/test/reference.txt`).
+     ROADMAP "NEXT STEPS" and the ROADMAP2 wave tables belong to the orchestrator.
   6. Commit. The tree must be clean.
 - Final report: write `<your worktree>/.claude/agent-report.md`, under 350 words:
   - what works;

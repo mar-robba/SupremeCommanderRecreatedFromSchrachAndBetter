@@ -52,9 +52,13 @@ General already: reader, pose tree, clips, markers, the driver grammar. Not gene
 model (9 virtual joints, 20 drivers for the tank); the drivers read the game's weapons (`WeaponView`), so a model moves only when
 it stands in for a unit; there is no motion for legs, spines, wheels, tracks or arms.
 
-**New modules, PROPOSED (not approved yet)**
-- **G1 Signals and stage**: the drivers read neutral signals (speed, turn, look direction, shot, rest) instead of the game's
-  weapons; a stage plays any model folder through a standard choreography and writes a contact sheet and a video. No blueprint.
+**New modules** (proposed and accepted by the owner on 2026-12-22, with one addition, verbatim: "solo anche con caratteristiche
+tipo danno vita etc per poterne vedere una simulazione"): the stage also gives a model health, damage, range, speed, so that it can be
+watched in a **simulation**. These are test values that live beside the model and exist only on the stage and in the sandbox: still no
+blueprint in `data/blueprints`, no factory, no balance, no AI, no skirmish.
+- **G1 Signals and stage**: the drivers read neutral signals (speed, turn, look direction, shot, rest, health) with two sources, a
+  scripted choreography and the real simulation; a stage plays any model folder, with no hand-written `model.json` needed, and writes a
+  contact sheet and a video; a test unit made in memory from the model + its test values fights in the sandbox.
 - **G2 Recognition**: from tree, axes, limits, names and materials to the role of each joint, and a drafted `model.json` with a
   reason and a confidence per line. Check: the tank's hand-written file is the answer key; then the other nine.
 - **G3 Legs and spine**: ground contact, gait and body follow for any number of legs (zampa, centipede).
@@ -76,8 +80,8 @@ it stands in for a unit; there is no motion for legs, spines, wheels, tracks or 
   it). `model: "opus"` (Opus 5.5); effort xhigh for C2, C3, C4 (the geometry and animation modules), high for C1,
   C5, C7, C8. Cap 200k, CHECKPOINT 165k, `--self` every 8 calls, WIP per step (AGENT_RULES, owner 2026-12-16). No sub-agents are expected (nothing in the track is
   separable content with a contract of its own); if an agent wants one, it is for tests on a written contract only.
-- **Purpose tag**: every agent description starts with `[Porting dei modelli CAD (sessione straordinaria)]` (token
-  ledger purpose, area "Esperienza client"); each prompt carries its `CTX-TAG:` line (AGENT_RULES).
+- Each prompt carries its `CTX-TAG:` line (AGENT_RULES). The merge diff is read by a review agent that answers in 20 lines (WORKFLOW
+  "Lifecycle of a wave" step 6).
 - **Briefs** = the module's section 7 entry + sections 3-6 (the parts the module touches) + ROADMAP2 section 8 with
   this track's exception: **performance is printed, not gated, until C7** (rule 8.3), but rule 8.4 holds (a
   `GraphicsSettings` switch; Low = off = today's cost: the procedural Nitrous).
@@ -737,4 +741,4 @@ unit database show it without code.
   `RackReload` > 0 `ShotTick` lies in the future (one late extra recoil; no CAD model has such a weapon).
 - 2026-12-22, the owner corrects the goal (session 91850b5c): a general, automatic method and protocols for the motion of any
   model, not a playable unit. C5 cancelled, C7 suspended, C8 replaced; new section 0a with the state of the library and the
-  proposed modules G1-G5.
+  proposed modules G1-G5. Accepted the same day, with test values (health, damage, ...) on the stage so that a simulation can be watched.
