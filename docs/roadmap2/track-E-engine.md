@@ -202,6 +202,13 @@ Judged candidates (keep / change / reject) and our own additions:
   after it at that size is E16's.
 
 ### E3 Sim throughput at 16k units (M, prio 1)
+- **Plan:** (2026-12-22, from the owner's session on the render core) two ideas on memory, to try only once it is known which
+  stages wait for it: the ceiling test of E3's branch (random reads over 64 MB, 4.8× at 15 threads) measures the PC, not a stage.
+  (1) `MoveState` is 116 B a unit; the aircraft and factory-exit fields are 34 B, 40 with their padding, so without them 76 B
+  are left. The gain is probably small: 16k units take 1.9 MB, already inside the 16 MB of L3, and a whole element goes from
+  2.75 cache lines to 2.1 on average (64 B would be one line only in an array that starts on a line, which .NET does not
+  promise). (2) Units sorted by place: the neighbour search has it already, rebuilt every tick (`SpatialGrid`,
+  `PathService.SepPosByEntry`, E6). Not for the store itself: its slot numbers are identities in saves, hashes and snapshots.
 - Goal: 16k units fighting on 2048 at avg ≤ 12 ms, p99 ≤ 30 ms per tick on the reference laptop; 1 → 16 threads
   speed-up ≥ 5× (today 2.6×).
 - Must-haves: bench loads `2000 300 0 2048 8` (16k units) and `ai 40 2048 42 hard 0 8`; per-stage serial vs parallel

@@ -184,6 +184,8 @@ is a follow-up.
   only if tags are re-assigned (keep old tag values meaning the same: append).
 
 ### V4 Model detail generator and the iconic models (M, prio 1)
+- **Plan:** (2026-12-22) if R7 is merged before this starts, the LOD chain is R7's and V4 makes the detailed level only
+  ([track R](track-R-render-core.md) section 8); otherwise as written.
 - Goal: silhouettes with bevels, greebles, vents and antennae; the 25 most-seen models redone to SupCom-level shape.
 - Must-haves: `MeshBuilder` detail passes: auto-bevel of boxes (chamfer ∝ size), panel insets, vent / rivet-strip /
   antenna / hatch greeble library placed by seeded rules on large faces; triangle budget per tier (T1 600-1,200, T2
@@ -256,6 +258,8 @@ is a follow-up.
 - Risks: per-pixel light loop cost (cap lights per cell at 8); no sim change.
 
 ### V8 Battle scars: persistent terrain decals and tread marks (S, prio 2)
+- **Plan:** (2026-12-22) if track R's ground cache got its "go" (decision D3) before this starts, the scars are stamped into it
+  instead of a map of their own ([track R](track-R-render-core.md) R12); otherwise as written.
 - Goal: a battlefield that remembers the fight: scorch, craters, glassed nuke ground, tread marks, burnt forest.
 - Must-haves: map-wide scar texture (RGBA8, 2 texels / unit, capped 2048²; R = burn, G = crater tilt X, B = tilt Z,
   A = wetness/tread) written by GPU stamps into an FBO; stamps from explosions (by size), wreck spawn, nuke, burnt
@@ -285,6 +289,8 @@ is a follow-up.
 - Risks: SSR artefacts at screen edges (fade); lava variant must keep working.
 
 ### V10 Shadows, contact shadows, LOD crossfade (S, prio 3)
+- **Plan:** (2026-12-22) if R7 is merged before this starts, the crossfade is R7's and the cascades are extra views of R4's
+  selection ([track R](track-R-render-core.md) section 8); otherwise as written.
 - Goal: crisp, stable shadows up close, grounded units at every zoom, no LOD pop.
 - Must-haves: 2 cascades with stable texel-snapped fit and rotated Poisson PCF; props (trees, rocks, wrecks) in the
   shadow pass and darkened by terrain shadows (first-plan leftover); per-unit contact blob shadow (instanced quad)
@@ -333,6 +339,8 @@ is a follow-up.
 ### V14 The client at 40 and 81 km: streamed terrain (M, prio 1)
 - **Plan:** added when the plan was assembled, from track E's scale table (the row "Client: terrain mesh ..."), and
   widened on 2026-11-16 after the owner's answer ("le mappe anche 80*80 devono essere"): 4096 maps are a full size.
+- **Plan:** (2026-12-22) same place and content; track R has three requests for the brief (nodes, one ground-material
+  function, prop cells): [track R](track-R-render-core.md) section 8.
 - Goal: 2048 and 4096 maps are drawn inside the frame budget of this section, with client memory that does not grow
   with the map area and no hitch when the camera crosses the map.
 - Must-haves: terrain geometry in the CDLOD way: one grid patch mesh instanced per quadtree node, heights read from
