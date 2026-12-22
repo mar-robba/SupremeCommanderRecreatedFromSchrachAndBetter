@@ -129,6 +129,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Parti mobili segnate come intervalli di vertici**: una parte si nomina quando la si costruisce, non si ricava dopo dall'ordine dei vertici.
 - **Un modello pieno di dettagli che da lontano è un mattone grigio**: un modello si giudica prima alla distanza di gioco; togliere dettagli ripetuti prima di aggiungerne.
 - **Una regola di aspetto unica per famiglie che si vedono da distanze diverse**: una regola "per famiglia" vuole la famiglia giusta (per il terreno: strato × bioma); lo mostra `--shotlist`.
+- **Una lista svuotata a mano in più posti**: svuotare e liberare passano da un metodo solo, che elenca tutto; un test per riflessione trova il campo dimenticato.
 
 ## 10. Interfaccia, tasti, opzioni
 - **Conflitti tra tasti rapidi**: un tasto con più usi si decide in base alla selezione (`Input/SharedHotkeys.cs`).

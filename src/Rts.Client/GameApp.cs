@@ -59,8 +59,10 @@ public static partial class GameApp
         Rendering.FrameProfiler.GpuEnabled = opt.ScreenshotPath != null || Rendering.PerfLog.Enabled; // GPU stage timings
         Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
         Raylib.InitWindow(width, height, "RTS — Supreme Commander-like");
+        if (Rendering.FrameProfiler.GpuEnabled) Rendering.PerfRun.Start(); // (R1) before anybody loads a GL function
         AppIcon.SetWindowIcon();
         GraphicsSettings.Init(settings, opt); // shadows, particles, terrain detail, UI scale, VSync, FPS cap, camera (CLI wins)
+        Rendering.PerfRun.PrintHeader("postfx=" + settings.PostFxQuality); // (R1)
         Raylib.SetExitKey(KeyboardKey.Null);
         Rlgl.SetClipPlanes(CameraZoomMath.DefaultNear, CameraZoomMath.Far);
         if (opt.ScreenshotPath == null && settings.Fullscreen) settings.ApplyFullscreen();
@@ -98,8 +100,10 @@ public static partial class GameApp
             Raylib.BeginDrawing();
             app.Current.Frame(dt);
             bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
-            if (shot) ShotCapture.SaveScreen(opt.ScreenshotPath!); // (R1) before the swap, never after
+            if (shot) Rendering.PerfRun.Outside(() => ShotCapture.SaveScreen(opt.ScreenshotPath!)); // (R1) before the swap, never after
+            Rendering.PerfRun.BeforeSwap(); // (R1)
             Raylib.EndDrawing();
+            Rendering.PerfRun.AfterSwap();
             if (app.Current is not (InGameScreen or NetInGameScreen)) audio.MenuUpdate(dt); // in game GameAudio drives the device
 
             frame++;
@@ -110,6 +114,7 @@ public static partial class GameApp
             }
             app.EndFrame();
         }
+        if (opt.ScreenshotPath == null && Rendering.PerfRun.On) Console.WriteLine("perf-log: end of the run" + Rendering.PerfRun.Summary()); // (R1)
         app.Dispose();
         Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)); // replay/save files still being written
         audio.Dispose();

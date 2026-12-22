@@ -1,11 +1,14 @@
 """Unit tests of the pure parts of tools/test/perf.py (A5): no dotnet, no machine load.
 python3 -I -m unittest discover -s tools/test (CheckPyTests runs the folder in the sim suite)."""
+import contextlib
+import io
 import os
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import client_log  # noqa: E402
 import perf  # noqa: E402
 
 BENCH = """setup 135 ms (first tick incl. nav build 24.1 ms: Commands=2.7 Path=16.1)
@@ -29,6 +32,78 @@ gpu ms: total=4.84 terrain:chunks=3.35 postfx:resolve=0.45
 """
 
 
+CLIENT_R1 = """perf-run: AMD Radeon 780M Graphics | GL 4.6 | window 1920x1080 | vsync off | fixed clock off
+perf-log: 64 fps, units 5002, sim 9.86 ms | stages ms: orders=2.88 units:gather=1.94
+gpu ms: total=7.79 units=3.00
+driver ms: total=1.33 upload=1.29 draw=0.04 other=0.00 calls=618
+unit loops ms: total=3.686 Gather=1.893 Picking=0.028
+perf: avg frame 12.27 ms (81.5 fps), max 61.3 ms, avg cpu 11.49 ms over 269 frames, units drawn 3050, unit draw calls 69
+stages ms: orders=2.25/11.6 units:gather=1.28/6.8 | alloc 30.5 KB/frame (main thread)
+gpu ms: total=6.74 units=2.79 terrain:chunks=1.52
+run frames: 270
+cpu frame ms: p50=8.82 p95=26.08 p99=51.47 max=60.42 | worst frame 42: brackets 16.26 (mean 3.03), gc 0
+interval ms: p50=9.15 p95=27.67 p99=52.26 max=61.27 | worst frame 42: brackets 16.26 (mean 3.03), gc 0
+driver ms: total=1.38 upload=1.31 draw=0.04 other=0.03 calls=587
+unit loops ms: total=2.506 Gather=1.238 HealthBars=0.550 Picking=0.028
+gpu clock MHz: min=800 mean=947 max=1742 samples=14
+"""
+
+
+class ClientLogTests(unittest.TestCase):
+    """(R1) Two client runs are compared only at the same GPU clock."""
+
+    def test_clock_rule(self):
+        def verdict(a, b):
+            return client_log.clock_verdict(*({"gpu_mhz": float(x)} if x else {} for x in (a, b)))
+        self.assertEqual(verdict(1000, 1000), (True, ""))
+        self.assertEqual(verdict(1000, 1090), (True, ""))
+        for a, b in ((1000, 1110), (1110, 1000)):  # the same rule both ways
+            ok, text = verdict(a, b)
+            self.assertFalse(ok)
+            self.assertIn("11 %", text)
+        for a, b in ((0, 1000), (1000, 0), (0, 0)):  # unknown: compared, and marked
+            ok, text = verdict(a, b)
+            self.assertTrue(ok)
+            self.assertIn("unknown", text)
+
+    def test_other_conditions_are_listed(self):
+        other = client_log.parse(CLIENT_R1.replace("vsync off", "vsync on"))
+        self.assertEqual(client_log.condition_changes(client_log.parse(CLIENT_R1), other), (["vsync off"], ["vsync on"]))
+
+    def test_command_refuses_and_forces(self):
+        with tempfile.TemporaryDirectory() as d:
+            def log(name, text):
+                with open(os.path.join(d, name), "w") as f:
+                    f.write(text)
+                return f.name
+            ref, same = log("ref", CLIENT_R1), log("same", CLIENT_R1.replace("mean=947", "mean=980"))
+            fast, cut = log("fast", CLIENT_R1.replace("mean=947", "mean=1500")), log("cut", "perf-log: 64 fps\n")
+
+            def run(*argv):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    rc = client_log.main(list(argv))
+                return rc, out.getvalue()
+            self.assertEqual(run(ref)[0], 0)
+            self.assertEqual(run(ref, same)[0], 0)
+            rc, text = run(ref, fast)
+            self.assertEqual(rc, 2)
+            self.assertNotIn("gpu:units", text)  # refused = no numbers to misread
+            rc, text = run(ref, fast, "--force")
+            self.assertEqual(rc, 0)
+            self.assertIn("NOT COMPARABLE", text)
+            self.assertEqual(run(ref, cut)[0], 2)
+
+    def test_perf_flags_the_client_totals_and_stages(self):
+        ref, head = client_log.parse(CLIENT_R1), client_log.parse(CLIENT_R1.replace("units=2.79", "units=3.79").replace("30.5 KB", "60.5 KB"))
+        self.assertEqual({f[0] for f in perf.flags(ref, head)}, {"gpu:units", "frame_kb"})
+
+    def test_new_loads_have_new_names(self):
+        self.assertNotIn(perf.OLD_CLIENT, perf.CLIENT_LOADS)  # its rows were recorded with vsync
+        self.assertIn("--novsync", perf.CLIENT_ARGS)
+        self.assertEqual(perf.history_ref([{"load": "client", "gpu_ms": "4.8"}], "client-novsync"), {})
+
+
 class ParseTests(unittest.TestCase):
     def test_bench_default_mode(self):
         m = perf.parse_bench(BENCH)
@@ -49,11 +124,22 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(m["hash"], "98139527C988BAB8")
 
     def test_client_summary_not_the_per_second_lines(self):
-        m = perf.parse_client(CLIENT)
+        m = client_log.parse(CLIENT)
         self.assertEqual((m["frame_ms"], m["cpu_ms"], m["gpu_ms"]), (16.91, 0.87, 4.84))
         self.assertEqual(m["cpu:hud:topbar"], 0.33)
         self.assertEqual(m["gpu:terrain:chunks"], 3.35)
         self.assertNotIn("cpu:icons", m)
+        self.assertEqual(m["frame_kb"], 1.2)
+        self.assertNotIn("gpu_mhz", m)  # a client before R1
+        self.assertNotIn("run", m)
+
+    def test_client_summary_of_r1(self):
+        m = client_log.parse(CLIENT_R1)
+        self.assertEqual((m["frame_ms"], m["cpu_ms"], m["gpu_ms"]), (12.27, 11.49, 6.74))
+        self.assertEqual((m["cpu_p50"], m["cpu_p95"], m["cpu_p99"]), (8.82, 26.08, 51.47))
+        self.assertEqual((m["driver_ms"], m["loops_ms"], m["loop:Gather"], m["loop:Picking"]), (1.38, 2.506, 1.238, 0.028))
+        self.assertEqual(m["gpu_mhz"], 947.0)  # the mean, not the least nor the highest
+        self.assertIn("window 1920x1080", m["run"])
 
 
 class RuleTests(unittest.TestCase):
@@ -156,6 +242,7 @@ class FileTests(unittest.TestCase):
         rows = [{"commit": f"c{i}", "load": "units2000", "tick_avg": str(2 + i / 10), "Movement_avg": "0.8",
                  "alloc_kb": "9.3"} for i in range(3)] + [{"commit": "c9", "load": "client", "gpu_ms": "4.8", "cpu_ms": "0.9",
                                                          "gpu:terrain:chunks": "3.3"}]
+        rows.append({"commit": "c9", "load": "crowd5k", "gpu_ms": "6.7", "cpu_ms": "8.8", "gpu:units": "2.8"})
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "h.png")
             perf.plot(rows, p)
@@ -163,7 +250,7 @@ class FileTests(unittest.TestCase):
                 data = f.read()
             self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
             self.assertEqual(int.from_bytes(data[16:20], "big"), 760)
-            self.assertEqual(int.from_bytes(data[20:24], "big"), 2 * 190)
+            self.assertEqual(int.from_bytes(data[20:24], "big"), 3 * 190)
 
 
 if __name__ == "__main__":

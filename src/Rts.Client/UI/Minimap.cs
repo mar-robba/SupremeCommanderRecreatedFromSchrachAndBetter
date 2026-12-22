@@ -148,6 +148,7 @@ public sealed partial class Minimap : IDisposable
         bool marks = opt.TeamPalette == TeamPalette.ColourBlind; // (I5) colour-blind palette: the team shows by shape too
         _marks.Clear();
         _mobile.Clear();
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.MinimapDots)) // (R1)
         for (int i = 0; i < (opt.MinimapUnits ? snap.UnitCount : 0); i++)
         {
             ref var v = ref snap.Units[i];
@@ -159,6 +160,7 @@ public sealed partial class Minimap : IDisposable
             Raylib.DrawRectangleV(p - new Vector2(s * 0.5f + 1, s * 0.5f + 1), new Vector2(s + 2, s + 2), Color.Black);
             Raylib.DrawRectangleV(p - new Vector2(s * 0.5f, s * 0.5f), new Vector2(s, s), col);
         }
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.MinimapDots)) // (R1)
         foreach (int i in _mobile)
         {
             ref var v = ref snap.Units[i];

@@ -28,6 +28,7 @@ public sealed partial class EffectsRenderer
         int puffs = 0;
         while (_fatboySmoke > 0.11f) { _fatboySmoke -= 0.11f; puffs++; }
         float zs = Math.Clamp(Atmosphere.CameraDistance / 90f, 1f, 3f), t = Atmosphere.Time;
+        using (LoopTimer.Time(UnitLoop.Fatboy)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

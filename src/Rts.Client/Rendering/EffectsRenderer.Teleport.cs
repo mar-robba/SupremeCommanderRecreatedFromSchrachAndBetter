@@ -119,6 +119,7 @@ public sealed partial class EffectsRenderer
         float step = 0;
         if (dt > 0) { _tpAcc += dt; if (_tpAcc >= 0.05f) { step = MathF.Min(_tpAcc, 0.25f); _tpAcc = 0; } }
         float time = Atmosphere.Time;
+        using (LoopTimer.Time(UnitLoop.Teleport)) // (R1)
         for (int i = 0; i < cur.UnitCount; i++)
         {
             ref var v = ref cur.Units[i];

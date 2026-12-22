@@ -55,6 +55,30 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Profiling: `Rendering/GpuTimer.cs` (GL timer queries read `Frames` = 4 frames later, for the `FrameProfiler`
   stages; each mark flushes the 2D batch), `Rendering/PerfLog.cs` (`--perf-log`: once per second fps, stage
   breakdown, allocations, sim tick; `Tick` from `GameSession.Frame`).
+- (R1) Instruments of `--perf-log`, all off otherwise (a timer that is off costs about 2 ns): `PerfRun.cs` (the `perf-run:` line with the
+  conditions of the run, the summary at exit), `FrameTimes.cs` (p50 / p95 / p99 and the worst frame with its stage), `LoopTimer.cs` (one
+  `UnitLoop` per loop over all units; a new loop of that kind gets a value and one `using` line), `DriverTimer.cs` (time inside OpenGL
+  calls: the function pointers of raylib's library are replaced by timed ones), `MachineProbe.cs` (GPU clock, driver threads, process
+  memory from `/sys` and `/proc`), `GpuMemory.cs` / `CpuMemory.cs` (MB by owner). Limits: with Mesa's glthread the driver time is only
+  the queueing, the work is on the line `driver threads`; the sim world is not walked (hard rule 3), so it is in `rest`. The wrappers
+  cost time themselves: `--perf-plain` leaves them and the loop timers out. Reading and comparing the logs: `tools/test/client_log.py`.
+- (R1) The unit passes share the meshes' instance lists: opaque (`Draw`), then submerged and cloaked. A pass that gathers units starts with
+  `UnitRenderer.ClearActive`, never with a clear of its own, and every mesh of a model is listed in `UnitModel.MeshAt`: a mesh left full
+  is drawn again by the next pass. CAD models have their own list, emptied by frame number.
+
+## Comparing pictures (R1: `Rendering/AbCompare.cs`, `ShotList.Reference.cs`, `data/visual/reference.txt`)
+
+- What the present renderer draws is the measure of the new one (track R): same command = same pixels, so the allowed difference is
+  0 unless a tolerance is asked for. `AbCompare` is the pure comparison (two pictures in memory, no raylib); `ShotList.Reference.cs`
+  runs the clients and reads the files; flags in COMMANDS.md.
+- A picture repeats only when all of these hold: `--fixed-clock` (client.md "The clock of everything drawn"), the same window size
+  and interface scale, the same settings (a run with `--screenshot` starts from the defaults and never opens the player's file), and a read of the
+  screen before the buffer swap: `ShotCapture.ReadScreen` is the only place that reads it (test in `FixedPumpTests`).
+- A picture that is missing, has another size or comes from a client that failed counts as different: a comparison of nothing never
+  passes. An unknown `--scene` is an error for the same reason.
+- `reference.txt` holds the shots, scenes, menus, panels, interface hooks and crowds. What cannot repeat is not in it, with its
+  reason at the top of the file. The `state hash` line after a fixed-clock picture tells the sim from the client: equal hashes and
+  different pixels = the fault is in the drawing.
 
 ## Frame pipeline (V1: `Rendering/PostFx.cs`, `Rendering/PostFxMath.cs`, `Rendering/Shaders/Shaders.PostFx.cs`, client only)
 

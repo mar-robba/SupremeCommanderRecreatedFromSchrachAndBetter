@@ -112,7 +112,7 @@ help                 | --demo --help-overlay                    | - | frame=200
 diplomacy            | --demo --diplomacy                       | - | frame=200
 end_screen           | --demo --endscreen                       | - | frame=300
 
-# ---- crowds (needs owner/r1-instruments: until that branch is merged the scene does not exist and these lines fail)
+# ---- crowds: the scenes the renderer is measured on (CrowdScene)
 [1920x1080]
 crowd_march_40       | --scene crowd:march --camera 256,256,40  | - | frame=300
 crowd_march_110      | --scene crowd:march --camera 256,256,110 | - | frame=300

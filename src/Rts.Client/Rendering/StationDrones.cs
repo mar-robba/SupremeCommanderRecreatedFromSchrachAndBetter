@@ -116,6 +116,7 @@ public sealed class StationDrones
 
         List.Clear();
         float k = 1f - MathF.Exp(-3f * dt);
+        using (LoopTimer.Time(UnitLoop.Drones)) // (R1)
         for (int u = 0; u < cur.UnitCount; u++)
         {
             ref var v = ref cur.Units[u];

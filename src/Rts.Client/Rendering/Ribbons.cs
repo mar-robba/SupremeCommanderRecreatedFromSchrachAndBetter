@@ -156,6 +156,7 @@ public sealed class Ribbons
 
     private void RecordContrails(SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
     {
+        using (LoopTimer.Time(UnitLoop.Contrails)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

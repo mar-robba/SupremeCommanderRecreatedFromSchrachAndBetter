@@ -61,6 +61,7 @@ public sealed partial class GameSession : IDisposable
     private readonly AiIntentOverlay _aiIntent; // (A8) F11 / --ai-intent
     /// <summary>(Owner session) <c>--scene studio:ID</c>: scripted camera and captures (ModelStudio.cs), else null.</summary>
     private readonly ModelStudio? _studio;
+    private readonly CrowdScene.CornerPan? _pan; // (R1) --scene crowd:corner
     /// <summary>(V13) Child of <c>--shotlist</c>: frozen tick and scripted cameras (ShotCapture.cs), else null.</summary>
     private readonly ShotCapture? _shot;
     private readonly FrameProfiler _prof = new(); // per-stage CPU ms (screenshot perf line, --perf-log)
@@ -97,7 +98,9 @@ public sealed partial class GameSession : IDisposable
         _interp = new SnapshotInterpolator(Runner);
         _camera = new RtsCamera(terrain) { InputEnabled = opt.ScreenshotPath == null };
         _terrainR = new TerrainRenderer(terrain, cfg.EffectiveBiome); // (8b-3)
+        GpuMemory.Claim("ground+water"); // (R1)
         _unitR = new UnitRenderer(db, terrain);
+        GpuMemory.Claim("units"); // (R1)
         _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;
         Ctx = new GameContext
@@ -111,20 +114,25 @@ public sealed partial class GameSession : IDisposable
         UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin
         // Fog of war: the runner filters snapshots for the local (human) army; --nofog / F7 reveal all.
         _fog = new FogRenderer(Ctx, !opt.NoFog && sim.World.Options.Fog != FogMode.None); // (6b) fog option None = no fog
+        GpuMemory.Claim("fog"); // (R1)
         Ctx.Fog = _fog;
         Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
         _fx = new EffectsRenderer(Ctx, opt.FxTest);
+        GpuMemory.Claim("effects"); // (R1)
         _perf = new PerfOverlay();
         _aiIntent = new AiIntentOverlay(Ctx, opt.AiIntent);
         _selection = new SelectionController(Ctx);
         _hud = new Hud(Ctx, _selection);
+        GpuMemory.Claim("interface"); // (R1)
         _hud.ApplyStartupOptions(opt);
         _ordersDemo = OrdersUiDemo.Create(Ctx, _selection, opt);
         Cursors.Configure(opt.ScreenshotPath != null, opt.UiCursor); // (I3)
         UnitCard.Configure(Ctx.Db, opt.UnitCard, worldHover: opt.ScreenshotPath == null); // (I4) --unit-card, the live hover
         _stratHud = new StrategicHud(Ctx, _selection);
         _props = new PropRenderer(Ctx, _fx.Particles);
+        GpuMemory.Claim("props"); // (R1)
         _shields = new ShieldRenderer(Ctx);
+        CpuMemory.Track(("map", terrain), ("blueprints", db), ("snapshots", _interp), ("ground+water", _terrainR), ("units", _unitR), ("props", _props), ("effects", _fx), ("fog", _fog)); // (R1)
         UiSounds.Drain(); // drop clicks queued by the menus
         _audio = audio != null ? new GameAudio(Ctx, audio) : new GameAudio(Ctx, opt.Audio, automated: opt.ScreenshotPath != null);
         _audio.Selection = _selection.Selected; // (I9) unit responses
@@ -146,6 +154,7 @@ public sealed partial class GameSession : IDisposable
         if (opt.CameraXZD is Vector3 cxz) _camera.LookAt(cxz.X, cxz.Y, cxz.Z);
         else if (cfg.SceneCamera is Vector3 sc) _camera.LookAt(sc.X, sc.Y, sc.Z);
         else _camera.LookAt(start.X, start.Y, 70);
+        _pan = CrowdScene.PanOf(cfg); // (R1)
         if (ModelStudio.Matches(cfg.Scene) && opt.ScreenshotPath != null) { _studio = new ModelStudio(db, cfg, terrain, opt.ScreenshotPath); _perf.Visible = false; }
         if (opt.ShotViews != null && opt.ScreenshotPath != null) { _shot = new ShotCapture(opt, new Vector2(_camera.Focus.X, _camera.Focus.Z)); _perf.Visible = false; } // (V13)
 
@@ -183,7 +192,7 @@ public sealed partial class GameSession : IDisposable
     public string ScreenshotInfo()
     {
         var cur = _interp.Current;
-        var s = $"(tick {cur.Tick}, units {cur.UnitCount}, sim {cur.TickDurationMs:F2} ms)\n{_perf.Summary()}\n{_prof.Summary()}\n{Lights.GridInfo()}";
+        var s = $"(tick {cur.Tick}, units {cur.UnitCount}, sim {cur.TickDurationMs:F2} ms)\n{_perf.Summary()}\n{_prof.Summary()}\n{Lights.GridInfo()}{PerfRun.Summary()}";
         if (_interp.Pump != null) s += $"\nstate hash {Runner.Simulation.StateHash():x16}"; // (R1) no sim thread: two pictures that differ with one hash = the client's fault
         if (Runner.Fault != null) s += "\nSIM FAULT: " + Runner.Fault;
         return s;

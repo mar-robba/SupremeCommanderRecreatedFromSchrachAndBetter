@@ -1183,3 +1183,12 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   256 luci costano troppo. Lezione: un
   limite per cella (luci, unità, effetti) si applica con una misura presa nella cella; e un difetto di luce si misura
   come scalino ai bordi, perché l'occhio vede la linea, non la quantità.
+
+** Una lista svuotata a mano in più posti
+- Errore: (V5, trovato da R1) tre passaggi di disegno svuotavano a mano la lista dei modelli attivi, ognuno con il suo elenco di mesh.
+  V5 aggiunse le mesh vicine (corpo senza parti, canne, gambe) e aggiornò un posto solo: con una sola unità sommersa o occultata sullo
+  schermo, ogni modello con parti mobili entro 110 unità spariva per sempre e le sue istanze crescevano a ogni fotogramma. Lo stesso
+  elenco a mano, in altri due posti, non liberava quelle mesh alla fine della partita.
+- Soluzione: un metodo solo (~UnitRenderer.ClearActive~), un elenco solo delle mesh (~UnitModel.MeshAt~) e un test che cerca i campi per
+  riflessione (~UnitModelMeshTests~). Lezione: una lista svuotata a mano in più posti dimentica ciò che si aggiunge dopo; "è attivo" si
+  scrive in un campo, non si deduce dai conteggi.

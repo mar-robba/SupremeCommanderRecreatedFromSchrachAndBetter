@@ -63,6 +63,7 @@ public sealed class SelectionRangeOverlay
         if (shift)
         {
             var fv = FrameView.Current;
+            using (LoopTimer.Time(UnitLoop.RangesShift)) // (R1)
             for (int k = 0; k < cur.UnitCount; k++)
             {
                 ref var v = ref cur.Units[k];
