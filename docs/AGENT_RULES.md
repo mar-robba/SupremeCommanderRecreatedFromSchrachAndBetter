@@ -18,7 +18,8 @@ agents run.
   docs/ARCHITECTURE.md (the map: one page, read it whole), the files in docs/architecture/ of the areas it changes
   (`python3 -I tools/arch/arch.py where <file>` names them) plus architecture/factions.md and the contracts at the top
   of architecture/persistence.md (every new sim field must be saveable), and docs/DEV_GUIDE.md "Building in a shared
-  worktree" and "Sim pitfalls" before its first build. Never read docs/HISTORY.md or docs/ROADMAP.md whole.
+  worktree" and "Sim pitfalls" before its first build. Before writing code, read the sections of docs/LESSONS_INDEX.md that its
+  table "Stai per..." gives for your job (one line per error already made here; Italian). Never read docs/HISTORY.md or docs/ROADMAP.md whole.
 - You are one of `<N>` agents working in parallel (wave `<W>`), each in its own git worktree and branch:
   `<one line per agent: (letter) area (main folders)>`.
   Stay in your area. Keep edits to shared files minimal and additive. Shared files: GameApp.cs, GameSession.cs,
