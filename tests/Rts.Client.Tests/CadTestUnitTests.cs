@@ -119,10 +119,14 @@ public class CadTestUnitTests
     public void TwoTestUnitsFightUntilOneDies()
     {
         var sim = Fight(Db(Box("a", 12), Box("b", 5, drivers: true)));
-        int t = 0;
+        sim.Step([]); // AliveCount is the count of the last RebuildAlive: 0 until the first step
+        Assert.Equal(2, sim.World.Units.AliveCount);
+        int t = 1;
         while (sim.World.Units.AliveCount == 2 && t++ < 1200) sim.Step([]);
         Assert.Equal(1, sim.World.Units.AliveCount);
         Assert.InRange(t, 10, 1200);
+        float left = sim.World.Units.Health[0]; // the big one won, and was hit
+        Assert.True(left > 0 && left < sim.World.Blueprints[sim.World.Units.Bp[0]].MaxHealth);
     }
 
     [Fact]
@@ -162,15 +166,19 @@ public class CadTestUnitTests
         Assert.Null(ClientOptions.Parse(["--sandbox"]).CadTest);
     }
 
+    /// <summary>Exactly, not nearly: a model has the same values listed or loaded, with or without a <c>model.json</c>. The tank has
+    /// 53 turned pieces of 148; the box of their turned boxes is 9 % wider than the tank.</summary>
     [Fact]
     public void TheHeaderOfAGlbGivesTheBoxOfItsPieces()
     {
         string file = Path.Combine(CadAsset.Root, "carro_hover", "carro_hover.glb");
         GlbModel boxes = GlbReader.ReadBoxes(file), whole = GlbReader.Read(file);
-        Assert.Equal(whole.Pieces.Length, boxes.Pieces.Length);
-        Assert.Equal(whole.Pieces.Select(p => p.Path), boxes.Pieces.Select(p => p.Path));
+        Assert.Equal(whole.Pieces.Select(p => (p.Path, p.BoundsCad())), boxes.Pieces.Select(p => (p.Path, p.BoundsCad())));
+        Assert.True(boxes.Pieces.Sum(p => p.VertexCount) < whole.Vertices / 10); // points of the boxes, not the vertices
         var (a, b) = whole.BoundsCad();
         var (c, d) = boxes.BoundsCad();
-        Assert.True(Vector3.Distance(a, c) < 0.01f && Vector3.Distance(b, d) < 0.01f, $"{a} {b} / {c} {d}");
+        Assert.Equal((a, b), (c, d));
+        CadTestValues of(Vector3 lo, Vector3 hi) => CadTestValues.Default(hi - lo, 1);
+        Assert.Equal(of(a, b), of(c, d));
     }
 }
