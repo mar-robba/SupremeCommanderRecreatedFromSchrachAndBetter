@@ -18,6 +18,8 @@ src/Rts.Client/Rendering/Cad/CadMuzzles.cs: CadTip, CadMuzzles -- (Track C, C4) 
 src/Rts.Client/Rendering/Cad/CadPose.cs: CadPose -- (Track C, C3) The pose of a CAD model at one scale:
 src/Rts.Client/Rendering/Cad/CadProxy.cs: CadProxyResult, CadProxy -- (Track C, C2) The rest-pose proxy of a CAD model:
 src/Rts.Client/Rendering/Cad/CadStage.cs: StageError, CadStage -- (Track C, G1) What the user of the stage got wrong (arguments, files, ffmpeg):
+src/Rts.Client/Rendering/Cad/CadTestUnits.cs: CadTestUnits -- (Track C, G1b) A unit of the simulation made in memory from any CAD model folder, to watch the model live:
+src/Rts.Client/Rendering/Cad/CadTestValues.cs: CadTestValues -- (Track C, G1b) The test values of a CAD model:
 src/Rts.Client/Rendering/Cad/Choreography.cs: ChoreoPhase, Choreography -- One phase of a Choreography, seconds;
 src/Rts.Client/Rendering/Cad/GameSignals.cs: GameSignals -- (Track C, G1;
 src/Rts.Client/Rendering/Cad/GlbReader.cs: CadFormatException, GlbPiece, GlbModel, GlbReader -- (Track C) A CAD asset file that breaks its contract (rendering.md "CAD models"):
