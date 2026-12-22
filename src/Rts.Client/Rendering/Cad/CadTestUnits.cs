@@ -96,7 +96,8 @@ public static class CadTestUnits
         if (!(longest > 0) || !float.IsFinite(longest)) throw new CadFormatException(name + ".glb", "box", "the model has no size");
         float s = MathF.Max(UnitsPerMetre, MinLength / longest);
         var box = Vector3.Max(CadFrame.PointM(metres, s), new Vector3(0.1f)); // width, height, length
-        var centre = CadFrame.PointM(0.5f * (min + max), s);
+        float lift = CadAsset.LiftM(min.Z) * s; // drawn standing on the ground, so hit and shooting there
+        var centre = CadFrame.PointM(0.5f * (min + max), s) + new Vector3(0, lift, 0);
         var fit = CadFrame.PointM(fitMax - fitMin, s);
         var v = CadTestValues.Load(dir, box, Math.Max(1, muzzles.Length));
 
@@ -109,7 +110,7 @@ public static class CadTestUnits
             {
                 Name = $"Test gun {k + 1}", Range = v.Range, Damage = v.Damage, RateOfFire = 1 / v.Reload, MuzzleVelocity = 40,
                 TurretTurnRate = 90, FiringTolerance = 3, TargetLayers = ["Land", "Water"],
-                Muzzles = k < muzzles.Length && muzzles[k].Length > 0 ? muzzles[k].Select(p => Sim(CadFrame.PointMm(p, s))).ToArray() : [front],
+                Muzzles = k < muzzles.Length && muzzles[k].Length > 0 ? muzzles[k].Select(p => Sim(CadFrame.PointMm(p, s) + new Vector3(0, lift, 0))).ToArray() : [front],
                 // nothing but the hull can aim a model whose joints do not follow the weapons
                 HullAimed = !drivers, YawMin = drivers ? -180 : -10, YawMax = drivers ? 180 : 10,
             };

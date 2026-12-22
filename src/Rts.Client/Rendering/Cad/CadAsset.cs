@@ -90,6 +90,10 @@ public sealed class CadAsset
     /// <summary>Bounds of the fit box in the CAD frame (metres).</summary>
     public (Vector3 Min, Vector3 Max) FitBoundsCad() => Glb.BoundsCad(p => InFitBox(p.Index));
 
+    /// <summary>(G1b) How far (metres) the game raises a model so that nothing of it is under the ground at rest: a drawing's origin may be
+    /// anywhere (the hip of a leg, the axis of a gun). Never lowers: a model drawn above its origin hovers there.</summary>
+    public static float LiftM(float boxMinZ) => MathF.Max(0, -boxMinZ);
+
     /// <summary>Game units per metre that fit the fit box into <paramref name="size"/> (Visual.Size: X wide, Z long;
     /// track C decision D9).</summary>
     public float FitScale(Vector3 size)

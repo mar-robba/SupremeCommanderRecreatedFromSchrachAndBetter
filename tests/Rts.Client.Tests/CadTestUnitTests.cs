@@ -103,6 +103,19 @@ public class CadTestUnitTests
         Assert.All(Box("a", 5, drivers: true).Weapons, w => Assert.False(w.HullAimed));
     }
 
+    /// <summary>A model whose origin is not under it (the hip of a leg) is raised to stand on the ground; one drawn above it hovers.</summary>
+    [Theory]
+    [InlineData(-2.75f, 0)]
+    [InlineData(0, 0)]
+    [InlineData(0.5f, 0.5f)]
+    public void AModelNeverStandsInTheGround(float minZ, float bottom)
+    {
+        Vector3 lo = new(-1, -2, minZ), hi = new(9, 2, minZ + 3);
+        var bp = CadTestUnits.Make("a", lo, hi, lo, hi, NoDir, [[new Vector3(9000, 0, minZ * 1000)]], true, false);
+        Assert.Equal(bottom * CadTestUnits.UnitsPerMetre, bp.Hitboxes[0].Offset.Y - bp.Hitboxes[0].Size.Y / 2, 3);
+        Assert.Equal(bottom * CadTestUnits.UnitsPerMetre, bp.Weapons[0].Muzzles[0].Y, 3); // a gun at the bottom of the box
+    }
+
     private static Simulation Fight(BlueprintDb db)
     {
         var heights = new float[65 * 65];
