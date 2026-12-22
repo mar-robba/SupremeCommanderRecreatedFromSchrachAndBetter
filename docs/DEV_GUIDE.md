@@ -288,6 +288,14 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 - (Track C, C2) Sandbox spawns face the map centre (`SandboxSystem`), and a group spawned ON the centre gets
   heading 0 (+X): two groups spawned at 128,128 and 128,136 on a 256 map face +X and -Z. Before calling a model
   turned, spawn both on one line away from the centre (e.g. 128,144 and 128,153).
+- (Track C, C3) `LoadImageFromScreen` does not flush raylib's batch: 2D drawn just before (lines, text) is missing
+  from the picture though it is on the screen. Call `Rlgl.DrawRenderBatchActive()` first (`ModelStudio.AfterFrame`).
+- (Track C, C3) The game camera never goes under 2 u above the ground: in the studio a low pitch at a short distance
+  comes out steeper than asked (17° needs a distance of ~6 u or more). To match another renderer's camera, stand
+  farther away and crop (FovY here is 45°). The window is also capped by the desktop: check the PNG's real size.
+- (Track C, C3) Golden values of a CAD model's animation: after a re-import (`import_cad.py`) run `python3 -I
+  tools/models/cad_golden.py [NAME]` (~5 s; needs `uv` and the owner's library beside the repo, only read; `--check` =
+  compare, write nothing). A test compares the sheet's SHA-256 in the fixture's header, so a stale fixture is red.
 
 ## Visual checks
 

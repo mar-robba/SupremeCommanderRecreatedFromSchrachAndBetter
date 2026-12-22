@@ -84,7 +84,11 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `--hitboxes` (ClientOptions: the hitbox overlay on at start), rendering.md "Hitboxes from the models".
   (Track C, C2) `--cad on|off` (`UnitRenderer.CadCli`, wins over the Graphics preset) and `--cad-info`
   (`UnitModels.CadInfo`: a table per CAD model built), both game args of `ClientOptions.Parse`; the studio draws a
-  `cad:` shape (or a `--model-swap BP=cad:NAME`) like a game: rendering.md "CAD models".
+  `cad:` shape (or a `--model-swap BP=cad:NAME`) like a game: rendering.md "CAD models". (Track C, C3) The debug options
+  `--cad-pose JOINT=V[,...]`, `--cad-clip NAME[@T]`, `--cad-joints` set the statics of `CadDebug`; `--studio-clip
+  NAME@T[,T...]` or `NAME@FROM-TO:FPS` (`ModelStudio.ClipCli`) shoots every view at every clip time (views × times; past 24
+  shots only the numbered PNGs, no sheet). `AfterFrame` flushes raylib's 2D batch before it reads the pixels.
+  `GameContext.CadAnim` = the renderer's animator, for the sandbox.
 - (V13) Shot list, the visual regression set (rendering.md "Art direction"): `--shotlist [FILE] [--shot-size WxH]
   [--out DIR] [--only a,b] [--tile W]` (defaults `data/visual/shotlist.txt`, 1920x1080, `screenshots/shotlist`, tile
   640). `ShotList` (`ShotList.cs`, pure, tested: the file format `name | client arguments | tick | zoom=x,z,dist |

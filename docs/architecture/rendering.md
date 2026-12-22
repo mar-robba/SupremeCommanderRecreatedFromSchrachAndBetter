@@ -199,7 +199,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   git, never written by agents) enter the game as data: a glTF of rigid pieces + a kinematic sheet of joints
   and clips, read at run time and (C3-C4) animated on their joints. Plan, decisions and modules C1-C8:
   [roadmap2/track-C-cad-models.md](../roadmap2/track-C-cad-models.md). Done: C1 (read and validate, headless)
-  and C2 (drawn at rest, the bullet "(C2)" below).
+  C2 (drawn at rest) and C3 (joint poses, clips, debug tools): the bullets "(C2)" and "(C3)" below.
 - Folder `data/models/cad/<name>/`: `<name>.glb` and `<name>.cinematica.txt` copied byte for byte from the
   library's `uscite/<name>/`, `source.txt` (tab-separated: source folder, quality, import time, per file name, size,
   SHA-256, source mtime) and the hand-written `model.json`. `*.glb binary` in the root `.gitattributes`.
@@ -265,7 +265,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   = 22.2 %). `CadMesh` (`CadChunkData` / `CadChunk`): per node whole pieces packed greedily into chunks <= 65,535
   vertices (by faces past that), `MeshBuilder.Unskinned` (`MeshBuilder.Indexed.cs`: Plain, no skin, no AO; `AddIndexed`,
   `AddVertices`, `ColorAt`, `NormalAt`), uploaded once per (folder, scale) in
-  a static cache; `World[node]` = identity (rest; C3 fills it). `CadProxy` (`CadProxyResult`): grid clustering keyed
+  a static cache; `World[node]` = identity at rest (C3 fills it per unit). `CadProxy` (`CadProxyResult`): grid clustering keyed
   (group, colour, normal axis, cell) at the finest cell whose total fits 65,535 (the bounds kept by snapping to the
   group planes), body / turret (node driven by `weapon:0:yaw`, turret space) / `barrel0` on Pitch (node of
   `weapon:0:pitch`). `UnitModels.Cad.cs`: shape `cad:NAME`, `DrawnShape` (switch off or a failed asset = the fallback,
@@ -277,6 +277,33 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   Medium+), perf-log `cad Nk (N cad units)`. Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
   parts, `Builders`, the model faces +Z like every unit model, fallback). Cost, printed not gated until C7: 739k
   triangles and 21 draw calls a model; 1 / 10 / 50 units at 1920x1080 = 183 / 84 / 27 fps (GPU bound).
+- (C3) Poses, clips and the debug tools. `CadPose` (pure maths of a model at a scale): `Pivots` / `Axes` per node in the
+  model frame; `Compute(values, world)` = per node, parents first, the joint's motion about its rest pivot (value − rest:
+  a rotation round the axis, or mm along it) · the parent's matrix, so rest = identity; `Limit` clamps to MIN..MAX, an
+  all-round joint (a range ≥ 360°, `Wraps`) wraps into it; `Blend` goes the short way round on an all-round joint; `Point` = a CAD
+  point (mm) of a node in this pose. `CadClip` = a sheet clip bound to the nodes, sampled like the library's
+  `Traccia.valore` (the mode of the key at a segment's start; smoothstep or linear; tracks never wrap, `TimeAt` loops).
+  `CadMarkers` / `CadMarker`: the manifest's points → mm + the node they move with: a literal, `top:` / `tip:` (the box
+  centre of the rest vertices within `BandMm` 10 mm of the extreme, at the extreme), `tips:` = the same per connected solid
+  of the piece, then split into groups of triangles that overlap across the axis: one round mouth = one tip (w1, the
+  tilted launcher: 6; w3, the roof launcher: 4); `CadNode.PivotMm` of a virtual joint resolves through it. Nothing uses the weapon markers yet (C4).
+  `CadAnimator` (`UnitRenderer.CadAnim`, headless, main thread) gives the joint values of a unit each frame, in layers: L0 rest;
+  L1 / L2 = C4's place (drivers, recoil, sway: the marked line of `Animate`); L3 the clip asked for (`CadClipRequest`: a
+  loop, held at T s, `Here` = held where it is), over the joints it keys, its weight ramping over `BlendSeconds` 0.25 s;
+  the values held by `--cad-pose`; the limits. Requests: per unit (`Play(index, gen, r)`), or per model
+  (`Play(model, r)`: units to come included, single requests forgotten); `Forced` (`--cad-clip`, the studio) wins over both at full
+  weight, without a ramp. Another clip starts once the one playing has faded out; loop ↔ hold of one clip does not ramp.
+  State (`CadUnitState`) per unit index + generation, dropped 20 ticks unseen (`PruneTicks`). Time base = the interpolated snapshot
+  tick (`UnitRenderer.CadTick`: across the whole gap of two snapshots, 0.1 s a tick), so a pause freezes the joints and a
+  replay's speed carries them; a first sight, a rewind or a jump of more than 10 ticks (`JumpTicks`) starts at the target. Cost, printed not
+  gated: the pose of the tank (12 nodes, 11 tracks) 1.6 us per unit and frame in Release, no allocation
+  (gated, `APoseIsCheapAndAllocatesNothing`). In a game nothing drives the joints before C4: turret and barrels stay at rest.
+  `CadDebug`: the specs of `--cad-pose JOINT=V[,...]`, `--cad-clip NAME[@T]`, `--studio-clip`; `Problems` (an unknown joint or clip
+  with the names the model has, a value outside the limits: `cad: WARNING ...` when the model loads); `--cad-joints` (pivot
+  dots, positive axes, a column of "name value" right of each of the first 4 units, virtual joints in pink).
+  Proof: `tools/models/cad_golden.py` asks the owner's library itself for 409 clip values and 128 points of 8 pieces in
+  4 poses (`Fixtures/cad/carro_hover.golden.txt`; largest errors 1.9e-6 and 0.0007 mm, tolerance 0.005 mm). Tests:
+  `CadPoseTests`, `CadClipTests`, `CadAnimatorTests`, `CadDebugTests` (specs, problems, console verb, clip requests).
 
 ## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
 - `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):

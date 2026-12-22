@@ -6,7 +6,7 @@
 
 Plan written 2026-12-16 from the fact-finding of owner session 3887e3bf (the model library and main 5297be3 read,
 scripts and measurements in the gitignored `.claude/notes/cad-plan/`), assembled in session b20be8ca. C1 done
-2026-12-16 (session 1e1b7794); C2-C8 not started.
+2026-12-16 (session 1e1b7794), C2 done 2026-12-16, C3 done 2026-12-22; C4-C8 not started.
 
 **The owner's request (verbatim)**: "devi fare il porting di questo tipo di modello nel gioco in particolare
 realizzalo per il carro armato come nuova entità giocabile. per ora concentrati solo sul porting, quindi non importa
@@ -267,8 +267,8 @@ that are not 0..N−1 once each, a root rotation other than the expected −90°
 names and globs match piece paths (`*` = one path segment, `**` = any); a virtual joint takes its pieces from their
 sheet joint (the pieces must belong to the parent's subtree); pivots and axes are in the CAD frame, mm; a pivot may be
 a literal or a marker (`top:PIECE`, `tip:±x|±y|±z:PIECE`); `tip` = the centre of the piece's rest-pose vertices
-within 1 cm of its extreme along that axis, `tips` = the same split into clusters by overlapping spans (the
-`MuzzleTips` rule: one round mouth = one tip); markers move with their piece's joint. The loader refuses an unknown
+within 1 cm of its extreme along that axis, `tips` = the same for each connected solid of the piece,
+then split into clusters by overlapping spans (the `MuzzleTips` rule: one round mouth = one tip; corrected by C3, section 11); markers move with their piece's joint. The loader refuses an unknown
 key, joint, piece, material, glob that matches nothing, marker or driver (section 5.4), with the file and the key.
 The real `team` globs and recoil travel are tuned by C2 / C4 on screenshots and written back here.
 
@@ -439,8 +439,8 @@ after the last the last; segment mode per `Traccia.valore`.
 1. **Golden values from the model repo's own code** (C3): `tools/models/cad_golden.py` runs once through
    `uv run --project /run/media/marco/RTSe3D/modelli3dRTS` (reads only) and writes
    `tests/Rts.Client.Tests/Fixtures/cad/carro_hover.golden.txt`: joint values of every clip at 0.25 s steps
-   (`Traccia.valore`), and the rest / posed bbox centre of 8 pieces (barrel tips, launcher, remote guns, hatch lid,
-   sensor head) at 4 poses (`in_posa`). The C# tests compare within 1e-3 deg / 1e-3 mm: this pins the semantics to
+   (`Traccia.valore`), and 4 points fixed on each of 8 pieces (barrel tips, launcher, remote guns, hatch lid,
+   sensor head) at rest and moved rigidly into 4 poses (`in_posa`; not the posed bbox centre: section 11, C3). The C# tests compare within 1e-3 deg / 1e-3 mm: this pins the semantics to
    the source of truth, not to our reading of it. Regenerated only on a re-import.
 2. **Pure tests** (headless): section 7, C3 and C4 lists.
 3. **Debug tools**: `--cad-pose JOINT=V,...`, `--cad-clip NAME[@T]` (loop, or hold at T s), `--cad-joints`
@@ -672,3 +672,12 @@ unit database show it without code.
   group spawned on it faces +X (test `TheModelFacesPlusZLikeEveryUnitModel`). Performance printed, not gated
   (rule 8.3): 739k triangles a unit, 1 / 10 / 50 units at 1920×1080 = 183 / 84 / 27 fps (50 procedural Nitrous
   199 fps): C7's work.
+- 2026-12-22, C3 done (agents trackC-C3-1 + trackC-C3-2): as section 7 "C3" asked, with these changes. Design errors
+  of this plan, corrected in their lines: (1) 5.10 point 1 compared the centre of the posed bounding box; a rotated solid's
+  box is not the rotated box, so the golden points are reference points moved by the piece's rigid motion. (2) 3.4's
+  `tips` rule (one band of 1 cm for the whole piece) found only the 2 lowest of the launcher's 6 missiles, because the pod
+  is tilted 8° at rest; the band is measured per connected solid. Tolerance of the points 0.005 mm, not 0.001 (largest
+  error 0.0007 mm). Added: `CadMarkers.cs`; the animator's requests per unit and per model; clip controls in the
+  sandbox (asked by the owner on 2026-12-16); `--studio-clip NAME@FROM-TO:FPS` for a frame sequence; a warning for
+  joints and clips a model lacks. For C4: L1 / L2 go at the marked line of `CadAnimator.Animate`; `CadMarkers.OfWeapon` gives the
+  points and `CadPose.Point` moves them; a request made in a pause shows after it (time = the render tick).

@@ -4,7 +4,7 @@
 Usage (from the repo root):
     python3 -I tools/models/cad_golden.py [NAME=carro_hover] [--check] [--library DIR]
 
-Writes tests/Rts.Client.Tests/Fixtures/cad/NAME.golden.txt, which CadGoldenTests compares with the game's own maths
+Writes tests/Rts.Client.Tests/Fixtures/cad/NAME.golden.txt, which CadPoseTests and CadClipTests compare with the game's own maths
 (CadClip, CadPose), so that signs, pivots, joint order and key interpolation are pinned to the source of truth:
     valore  CLIP  JOINT  T  VALUE                    Traccia.valore every 0.25 s of every clip, every joint it keys
     posa    POSE  JOINT=V ...                        a pose given to Assieme.in_posa (the other joints at rest)
