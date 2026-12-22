@@ -772,3 +772,4 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
 - 2026-12-22, G1 part b: the test unit that fights (`--cad-test`, `test.json`, the CAD tab). Found on the way, for every model: a drawing's origin
   may be anywhere, so the game now lifts what would stand in the ground. Left to later modules: legs, tracks and turrets of a model
   without `model.json` stand still while it moves and shoots (roles: G2), and the hull has to aim for them.
+- 2026-12-22, G1 part b merged (b64ba47). Next in G1: the stage's last step, a small real `SimWorld` with the model's test unit.
