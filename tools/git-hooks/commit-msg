@@ -1,5 +1,5 @@
 #!/bin/sh
-# Architecture docs gate (docs/ARCHITECTURE.md "Keeping these docs true"): a commit that changes source files must
-# change the doc that describes them or carry an `Arch: <area> - <reason>` line. Enabled by
+# Architecture docs gate (docs/ARCHITECTURE.md "Keeping these docs true"): a merge that brings code must change the doc that
+# describes it or carry an `Arch: <area> - <reason>` line per area; an ordinary commit only gets a reminder. Enabled by
 # `python3 -I tools/arch/arch.py install` (git config core.hooksPath tools/git-hooks).
 exec python3 -I "$(git rev-parse --show-toplevel)/tools/arch/arch.py" hook commit-msg "$1"

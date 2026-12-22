@@ -88,32 +88,15 @@ assignment) runs in sequential phases; solves run in parallel on read-only data 
 
 ## Path requests and solves (`Pathfinding/PathSystem.cs`, `Pathfinding/PathSolver.cs`, `Pathfinding/Congestion.cs`)
 
-- **Requests** (`PathSystem`, each tick): (1) apply structure changes and rebuild the congestion table (sequential,
-  below); (2) gather, in parallel per unit, units with a goal and no path, a stuck unit (`StuckTime` >= 1 s, checked
-  every 10 ticks per unit) whose next waypoints enter a packed sector (`Congestion.WantsReroute`), a goal that drifted beyond tolerance, a repath request (blocked / stuck), a path
-  invalidated by structures, or a partial path within `PartialRefreshDistance` 14 of its end; (3) sort by
-  (first-request tick, unit index); (4) group: requests with the same graph, start block (`StartBlock` 32 cells) and
-  goal block (`GoalBlock` 48 cells) share one solve, the first is the leader (full solve), the others are followers
-  that splice the leader's path with line-of-sight checks (at most `MaxSplicesPerTick` 8192); failed splices are
-  solved individually (deduped by exact start / goal cell). At most `MaxSolvesPerTick` = 128 solves per tick, run in
-  request order in parallel batches of `SolveBatch` 64 (a tick expands at most the budget plus one batch); no new batch starts once the tick's solves expanded
-  `ExpandedBudget` (`DefaultExpandedPerTick` 1,000,000) cells (`PathStats.CellBudgetTicks`). The rest (and the
-  followers of a cut leader) wait, oldest first, steering straight at their goal meanwhile; (5) solve leaders, then splice followers, in
-  parallel; (6) assign results sequentially in request order.
-- **Path solve** (`Pathfinding/PathSolver.cs`, one `PathSolver` per worker thread via `ForThread`, results never
-  depend on the thread): straight line when the goal is in sight; a blocked or unreachable goal becomes the nearest
-  reachable cell; the region route comes from the cached `GoalField` and its first `MaxRouteRegions` (40) regions
-  (dilated by one sector) form a corridor; octile A* inside the corridor with integer costs and deterministic
-  tie-breaks; then string pulling. Long routes are solved in such windows and extended as the unit nears the window's
-  end. Output `PathResult` (points, `Partial`, `ToNearest`, `Failed`), read by `PathSystem`.
-- **Congestion cost** (E5, `Congestion`, the congestion maps of GAP2-17): per 16 x 16 sector the number of surface
-  units with a goal and no progress for `JamStuck` 0.5 s; a sector with `Packed` 10 or more is packed and costs
-  `30 x count` more. Rebuilt sequentially at the start of every `PathSystem.Run` from saved unit state (`StuckTime`,
-  `HasGoal`, positions), `[NoSave]`. A solve whose goal-field route window enters a packed sector other than its
-  start / goal sector runs a region A* with the penalised costs (heuristic = the field's distance, admissible; at
-  most 4096 regions); a different route becomes the corridor, which skips packed sectors next to it, so the fine A*
-  cannot go back through the jam. Goal fields stay pure (shared by all solves, independent of who asked first); the
-  AI's route probes pass no table. Coverage keys `CongestionDetour`, `CongestionReplan`.
+How it works is in the class headers: `PathSystem` (the six steps of a tick: gather, sort, group behind a leader, solve, splice, assign),
+`PathSolver` (the five steps of a solve), `Congestion` (the jam table), and the constants beside them. Across the files:
+- **Who asks**: a goal set by an order; `RepathRequested`, set by `MovementSystem` for a stuck unit (at most 8 times per goal, `StuckRepaths`), by
+  the drive-out of a factory and by a queue edit that changes the front order; a nav grid version change that cuts the path left. `PathSystem`
+  answers in the same tick or later: a unit without a path steers straight at its goal meanwhile, so no code may assume that a unit with a goal has one.
+- **Goal fields stay pure**: they are shared by all solves, whoever asked first. A cost that depends on the moment (the jams) goes in the solve's
+  own region search, never in the field; the AI's route probes pass no jam table.
+- **Two caps**, both deterministic: solves per tick and expanded cells per tick (`PathStats.CellBudgetTicks` counts the ticks cut by the second).
+- Coverage keys: `CongestionDetour`, `CongestionReplan`.
 - Builder goals next to a structure resolve to the nearest reachable fitting cell (`PathToNearest`) and the arrive
   radius shrinks by that gap (as ships near shores).
 

@@ -83,16 +83,13 @@ agents run.
   LOCAL main branch) before anything else, and again before finishing. main moves while you work; resolve
   conflicts keeping both sides (a conflict in a generated `docs/architecture/index/*.txt`: run
   `python3 -I tools/arch/arch.py sync` instead).
-- Architecture docs (owner, 2026-11-15: no code change that needs a change of the architecture docs may leave them
-  unchanged; ARCHITECTURE "Keeping these docs true", DEV_GUIDE "Architecture docs gate"):
-  - a change to what the docs describe (a system, pipeline step, command, order type, snapshot field, file format,
-    contract between areas, where state lives or how it is saved, a rule other code relies on, a number they state)
-    updates the area file in the same commit. Describe the system as it is now, in its own section; never append a
-    section per wave or per agent;
-  - a code commit that changes nothing the docs describe (bug fix restoring the documented behavior, refactor inside
-    a file, perf with the same results, tests, comments) carries a line `Arch: <area> - <why the docs still hold>`;
-    the git hook refuses the commit otherwise. A commit whose message starts with `WIP` passes and is checked at the
-    merge;
+- Architecture docs (owner, 2026-11-15, lightened 2026-12-22; ARCHITECTURE "Keeping these docs true", DEV_GUIDE "Architecture docs gate"):
+  - a change to a contract, a flow across files, a format, or a reason / limit they state updates the area file in the same commit. Describe
+    the system as it is now, in its own section; never append a section per wave or per agent;
+  - how one class works goes in its `///` header, not in the docs. In the sections you touch, drop what a `///` already says (model: pathing.md
+    "Path requests and solves");
+  - every other area whose code you changed gets one line `Arch: <area> - <why the docs still hold>` in your final commit: the merge is refused
+    without it (an ordinary commit only prints a reminder);
   - never `--no-verify`, `git commit -n` or a change of `core.hooksPath` (a hook refuses them);
   - a new, renamed or removed source file, type or enum value: describe it in its area file, run
     `python3 -I tools/arch/arch.py sync` and commit the indexes. `ArchitectureDocsTests` (in every test suite) stays

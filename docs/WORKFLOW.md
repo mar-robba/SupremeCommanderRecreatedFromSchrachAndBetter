@@ -44,7 +44,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-16 | **The owner's CAD models may enter the game, as data** (owner session: "devi fare il porting di questo tipo di modello nel gioco in particolare realizzalo per il carro armato come nuova entità giocabile. per ora concentrati solo sul porting, quindi non importa se fa laggare un botto"): the models of the owner's CAD library (`/run/media/marco/RTSe3D/modelli3dRTS`: a glTF of rigid pieces + a kinematic sheet of joints and clips) are read by the client at run time and animated on their joints; the hover tank comes first, as a playable unit. Plan: ROADMAP2 track C ([roadmap2/track-C-cad-models.md](roadmap2/track-C-cad-models.md)), outside the waves. Every other unit stays procedural (the 2026-11-18 row holds for them); performance is not a gate of track C until its module C7; the model repository is not edited without the owner's OK. |
 | 2026-12-16 | **Agents must not run far past their context** (owner, track C: "si aggiorna di modo che non eccedano di troppo il contesto", after the first C2 brief carried the generic cap-20k numbers): every brief carries the Roadmap 2 practice of waves 13+ in the AGENT_RULES block itself: a 200k module agent CHECKPOINTs at **165k** (a 150k one at 130k), measures itself with `agent_ctx.py --self` **every 8 tool calls** and after every screenshot or big read, commits WIP after each step, reads files by line ranges; the orchestrator starts the context watcher at the CHECKPOINT (`agent_ctx.py --watch 165000 <id>=165000`) as soon as the agent starts and sends CHECKPOINT at once when it fires. |
 | always | Talk to the owner in Italian. Code, comments and docs are in English. |
-| 2026-12-22 | **A lighter process** (the owner approved the orchestrator's proposal; "tranne che per la documentazione astratta", which was only analysed: "What the architecture docs are worth" below): the token ledger is removed (hooks, tool, `docs/tokens/`, chapter "Costi", purpose tags in agent descriptions and commits); ROADMAP holds the current state only and resume notes live only in the handoff; each fact in one place; the merge diff is read by a review agent that answers in 20 lines; CLAUDE.md keeps the daily commands, the flags are in COMMANDS.md; claude.ai connectors off in this project; the lessons have an index by situation (LESSONS_INDEX). |
+| 2026-12-22 | **A lighter process** (the owner approved the orchestrator's proposal; "tranne che per la documentazione astratta", which was analysed first and then, with a second yes, thinned: "What the architecture docs are worth" below): the token ledger is removed (hooks, tool, `docs/tokens/`, chapter "Costi", purpose tags in agent descriptions and commits); ROADMAP holds the current state only and resume notes live only in the handoff; each fact in one place; the merge diff is read by a review agent that answers in 20 lines; CLAUDE.md keeps the daily commands, the flags are in COMMANDS.md; claude.ai connectors off in this project; the lessons have an index by situation (LESSONS_INDEX). |
 
 ## Waves
 
@@ -301,7 +301,7 @@ For sizing a brief; list prices. The full tables: `git show 261e829:docs/LESSONS
 - Two agents at a time hold about 2,000 merged lines per usage window. A Fable 5.2 call costs twice an Opus 5.5 call.
 - To close a module, a list of checks with the expected values counts more than the model.
 
-## What the architecture docs are worth (measured 2026-12-22; the owner asked, nothing changed yet)
+## What the architecture docs are worth (measured 2026-12-22 at the owner's request)
 
 Question: how much do ARCHITECTURE.md + architecture/ save against deducing the concepts from the code? Data: 153 agent transcripts of
 2026-11-25 → 12-22 (141 edit code), and one test of six module questions answered first from the code, then from the docs.
@@ -317,8 +317,8 @@ Question: how much do ARCHITECTURE.md + architecture/ save against deducing the 
 - **Balance**: on tokens about even or slightly at a loss, because an agent that must change the code reads it anyway; the gain is in errors avoided,
   which this did not measure. Limits: one reader, six questions chosen by the reader, no A/B between agents.
 - **Upkeep grows**: from 2,817 lines (2026-11-24) to 4,508 (+60 %), while the source grew from 84,654 to 110,485 lines (+31 %).
-- **Proposal** (waiting for the owner): keep the contracts, the flows across files and the reasons; drop from the area docs, as each area is
-  touched, what a `///` header already says; ask the commit gate for a doc change only when a contract, a cross-file flow or a format changes.
+- **Decided** (owner, 2026-12-22): the docs keep contracts, flows across files, formats, reasons and limits; what a `///` header says is dropped
+  as each area is touched; an ordinary commit is no longer refused, the merge is. The rules: ARCHITECTURE "Keeping these docs true".
 
 ## Usage limits
 
