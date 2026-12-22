@@ -125,7 +125,7 @@ public sealed class RtsCamera
             UpdateCamera();
             return;
         }
-        var mouse = Raylib.GetMousePosition();
+        var mouse = FrameClock.Mouse;
         bool alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);
         bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
         var focusBeforePan = Focus;
@@ -167,7 +167,7 @@ public sealed class RtsCamera
         if (Input.Hotkeys.Pan.Down(1)) move += fwd;
         if (Input.Hotkeys.Pan.Down(2)) move += right;
         if (Input.Hotkeys.Pan.Down(3)) move -= right;
-        if (CameraSettings.EdgeScroll && !FreeLooking && Raylib.IsWindowFocused() && Raylib.IsCursorOnScreen() && !mouseOverUi)
+        if (CameraSettings.EdgeScroll && !FrameClock.Fixed && !FreeLooking && Raylib.IsWindowFocused() && Raylib.IsCursorOnScreen() && !mouseOverUi)
         {
             int sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
             const int edge = 3;

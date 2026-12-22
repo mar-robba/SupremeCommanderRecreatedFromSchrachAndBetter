@@ -64,9 +64,9 @@ public sealed class NetLoadListScreen : IScreen
                 r.X + Ui.P(10), r.Y + Ui.P(25), Ui.F(10.5f), Ui.TextFaint);
             if (Ui.LeftClickIn(r))
             {
-                if (_sel == i && Raylib.GetTime() - _lastClick < 0.4) Host();
+                if (_sel == i && FrameClock.Time - _lastClick < 0.4) Host();
                 _sel = i;
-                _lastClick = Raylib.GetTime();
+                _lastClick = FrameClock.Time;
             }
         }
 

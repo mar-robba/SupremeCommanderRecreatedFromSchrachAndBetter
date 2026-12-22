@@ -86,7 +86,7 @@ public sealed partial class NetInGameScreen
         else if (turn != _waitTurn)
         {
             _waitTurn = turn; // another player stalls now: the countdown restarts
-            _waitSince = Raylib.GetTime();
+            _waitSince = FrameClock.Time;
             waited = 0;
         }
         if (votes != null && votes.Target != turn) votes = null;

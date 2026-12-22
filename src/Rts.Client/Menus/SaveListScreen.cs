@@ -122,7 +122,7 @@ public sealed class SaveListScreen : IScreen
             DrawRow(r, e);
             if (hover && Ui.LeftClickIn(r))
             {
-                double now = Raylib.GetTime();
+                double now = FrameClock.Time;
                 bool dbl = i == _lastClickIndex && now - _lastClickTime < 0.4;
                 _selected = i;
                 _lastClickIndex = i;

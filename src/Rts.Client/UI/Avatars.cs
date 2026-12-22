@@ -106,7 +106,7 @@ public sealed class Avatars
         if (_cmd.Count == 0) { _cmdId = -1; _cmdHealth = -1; return; }
         var c = _cmd[0];
         long id = ((long)c.Index << 32) | (uint)c.Gen;
-        if (id == _cmdId && c.HealthFrac < _cmdHealth - 1e-4f) _hitTime = Raylib.GetTime();
+        if (id == _cmdId && c.HealthFrac < _cmdHealth - 1e-4f) _hitTime = FrameClock.Time;
         _cmdId = id;
         _cmdHealth = c.HealthFrac;
     }
@@ -135,7 +135,7 @@ public sealed class Avatars
     {
         var c = _cmd[0];
         var st = Ui.Button(r);
-        float flash = FlashAlpha(Raylib.GetTime() - _hitTime);
+        float flash = FlashAlpha(FrameClock.Time - _hitTime);
         if (flash > 0) Raylib.DrawRectangleRec(r, new Color(230, 40, 30, (int)(150 * flash)));
         var ctr = new Vector2(r.X + r.Width * 0.5f, r.Y + r.Height * 0.5f);
         float outer = r.Width * 0.5f - Ui.P(2), inner = outer - Ui.P(3);
@@ -146,7 +146,7 @@ public sealed class Avatars
         if (st.Left)
         {
             var hs = _cmd.Select(v => new UnitHandle(v.Index, v.Gen)).ToList();
-            double now = Raylib.GetTime();
+            double now = FrameClock.Time;
             if (now - _cmdClickTime < SelectionController.DoubleTapSeconds) _sel.CenterOn(hs);
             else if (Ui.Shift) { foreach (var h in hs) if (!_sel.Selected.Contains(h)) _sel.Selected.Add(h); }
             else _sel.SelectOnly(hs);

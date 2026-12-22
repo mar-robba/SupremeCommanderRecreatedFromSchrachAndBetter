@@ -48,7 +48,7 @@ public sealed partial class GameSession
             _selection.Update(overUi);
         }
         _audio.Update(dt, _interp, _selection.Selected.Count, inputBlocked: !interactive || _selection.InputBlocked);
-        _alerts.Poll(_interp.Prev, _interp.Current, _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, Raylib.GetTime(), _audio.Notify);
+        _alerts.Poll(_interp.Prev, _interp.Current, _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, FrameClock.Time, _audio.Notify);
         if (interactive && _sandbox?.TextFocused != true && !ctx.ReadOnly && !KeyboardCaptured)
         {
             if (NetKeys != null) NetKeys();

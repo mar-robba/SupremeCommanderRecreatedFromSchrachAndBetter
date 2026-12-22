@@ -97,7 +97,7 @@ public static partial class ShotList
         if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             psi.ArgumentList.Add(System.Reflection.Assembly.GetEntryAssembly()!.Location);
         foreach (var a in scene.Args) psi.ArgumentList.Add(a);
-        foreach (var a in new[] { "--size", $"{w}x{h}", "--nosound", "--novsync", "--screenshot", Path.Combine(outDir, scene.Name + ".png"),
+        foreach (var a in new[] { "--size", $"{w}x{h}", "--nosound", "--novsync", "--fixed-clock", "--screenshot", Path.Combine(outDir, scene.Name + ".png"),
                      "--shot-tick", scene.Tick.ToString(CultureInfo.InvariantCulture), "--shot-views", ViewsArg(scene.Views) })
             psi.ArgumentList.Add(a);
         var lines = new List<string>();

@@ -151,8 +151,8 @@ public static partial class UnitCard
         if (snap == null) return;
         if (_pinLive) { PinnedLive(ctx, snap); return; }
         if (!_worldHover) return;
-        var m = Raylib.GetMousePosition();
-        double now = Raylib.GetTime();
+        var m = FrameClock.Mouse;
+        double now = FrameClock.Time;
         if (Vector2.DistanceSquared(m, _lastMouse) > 9) { _lastMouse = m; _restSince = now; _hoverIdx = -1; _pickCountdown = 0; return; }
         if (blocked || sel.IsDragging || sel.Placement.Active || now - _restSince < 0.35
             || Raylib.IsMouseButtonDown(MouseButton.Left) || Raylib.IsMouseButtonDown(MouseButton.Right))

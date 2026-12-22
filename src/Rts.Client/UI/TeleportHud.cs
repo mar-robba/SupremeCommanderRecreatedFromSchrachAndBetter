@@ -22,7 +22,7 @@ public static class TeleportHud
     /// <summary>Inside BeginMode3D (after the selection lines).</summary>
     public static void Draw3D(GameContext ctx, SelectionController sel, SimSnapshot snap)
     {
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         foreach (var h in sel.Selected)
         {
             if (!snap.TryGetUnit(h.Index, h.Generation, out var v) || !ctx.Controls(v.Army)) continue;
@@ -40,7 +40,7 @@ public static class TeleportHud
                 }
             }
         }
-        if (sel.Mode != Mode.Teleport || ctx.PickGround(Raylib.GetMousePosition()) is not Vector3 g) return;
+        if (sel.Mode != Mode.Teleport || ctx.PickGround(FrameClock.Mouse) is not Vector3 g) return;
         var p = ctx.Terrain.Clamp(new Vector2(g.X, g.Z), 1f);
         bool queue = Ui.Shift;
         foreach (var h in sel.Selected)
@@ -62,11 +62,11 @@ public static class TeleportHud
     /// <summary>2D, after the cursor hint: "Teleport: N E · T s" next to the mouse.</summary>
     public static void Draw2D(GameContext ctx, SelectionController sel, bool mouseOverUi)
     {
-        if (mouseOverUi || sel.Mode != Mode.Teleport || ctx.PickGround(Raylib.GetMousePosition()) is not Vector3 g) return;
+        if (mouseOverUi || sel.Mode != Mode.Teleport || ctx.PickGround(FrameClock.Mouse) is not Vector3 g) return;
         var p = ctx.Terrain.Clamp(new Vector2(g.X, g.Z), 1f);
         var (energy, count, chargeTime) = TeleportInput.Estimate(ctx, sel.Selected, p, Ui.Shift);
         if (count == 0) return;
-        var m = Raylib.GetMousePosition();
+        var m = FrameClock.Mouse;
         int fs = Ui.F(12.5f);
         float x = m.X + Ui.P(20), y = m.Y + Ui.P(14);
         Ui.TextShadow(TeleportInput.CostLabel(energy, count, chargeTime), x, y, fs, TeleportButton.Cyan, true);

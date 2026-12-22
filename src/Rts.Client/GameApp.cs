@@ -24,6 +24,8 @@ public static partial class GameApp
     public static void Run(ClientOptions opt)
     {
         if (opt.Stage != null) { Rendering.Cad.CadStage.Run(opt); return; } // (track C, G1) a model alone, no game
+        FrameClock.Fixed = opt.FixedClock; // (R1)
+        if (opt.MousePos is Vector2 mouse) FrameClock.FixedMouse = mouse;
         AppSettings.Persist = opt.ScreenshotPath == null;
         MenuUi.Automated = opt.ScreenshotPath != null;
         Persistence.GameRecording.AutoWriteReplays = opt.ScreenshotPath == null || opt.WriteReplay;
@@ -91,7 +93,8 @@ public static partial class GameApp
         int frame = 0;
         while (!Raylib.WindowShouldClose() && !app.QuitRequested)
         {
-            float dt = Raylib.GetFrameTime();
+            FrameClock.NextFrame();
+            float dt = FrameClock.Dt;
             Raylib.BeginDrawing();
             app.Current.Frame(dt);
             Raylib.EndDrawing();

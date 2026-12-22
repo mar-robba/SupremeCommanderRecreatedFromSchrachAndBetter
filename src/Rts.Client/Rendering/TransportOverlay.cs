@@ -19,7 +19,7 @@ public static class TransportOverlay
 
     public static void Draw3D(GameContext ctx, HashSet<long> selected, SimSnapshot cur, SimSnapshot? prev, float alpha)
     {
-        float time = (float)Raylib.GetTime();
+        float time = (float)FrameClock.Time;
         for (int k = 0; k < cur.FerryCount; k++)
         {
             ref var f = ref cur.Ferries[k];
@@ -30,7 +30,7 @@ public static class TransportOverlay
 
         // Order mode previews.
         var mode = TransportInput.CurrentMode;
-        if (!TransportInput.IsTransportMode(mode) || ctx.PickGround(Raylib.GetMousePosition()) is not Vector3 g) return;
+        if (!TransportInput.IsTransportMode(mode) || ctx.PickGround(FrameClock.Mouse) is not Vector3 g) return;
         var p = new Vector2(g.X, g.Z);
         var col = TransportInput.Cyan;
         if (mode == Mode.Ferry && TransportInput.PendingBeacon is Vector2 b) DrawRoute(ctx, b, p, col, time);

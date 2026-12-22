@@ -93,6 +93,7 @@ public sealed partial class GameSession : IDisposable
         if (replay != null) Runner.Hooks = Replay = replay;
         else Runner.Hooks = Recording = recording ?? GameRecording.ForNewGame(cfg, sim, localArmy);
         if (wrapHooks != null) Runner.Hooks = wrapHooks(Runner.Hooks!);
+        _wrapped = wrapHooks != null; // a network game, or a scenario
         _interp = new SnapshotInterpolator(Runner);
         _camera = new RtsCamera(terrain) { InputEnabled = opt.ScreenshotPath == null };
         _terrainR = new TerrainRenderer(terrain, cfg.EffectiveBiome); // (8b-3)
@@ -148,7 +149,17 @@ public sealed partial class GameSession : IDisposable
         if (ModelStudio.Matches(cfg.Scene) && opt.ScreenshotPath != null) { _studio = new ModelStudio(db, cfg, terrain, opt.ScreenshotPath); _perf.Visible = false; }
         if (opt.ShotViews != null && opt.ScreenshotPath != null) { _shot = new ShotCapture(opt, new Vector2(_camera.Focus.X, _camera.Focus.Z)); _perf.Visible = false; } // (V13)
 
-        Runner.Start();
+        StartRunner();
+    }
+
+    private readonly bool _wrapped;
+
+    /// <summary>The sim thread, or (R1, <c>--fixed-clock</c>) a pump in the frame. A network game always has the thread: its turns
+    /// arrive in real time.</summary>
+    public void StartRunner()
+    {
+        if (FrameClock.Fixed && (!_wrapped || _opt.Scenario != null)) _interp.Pump ??= new FixedPump(Runner);
+        else Runner.Start();
     }
 
     public SelectionController Selection => _selection;

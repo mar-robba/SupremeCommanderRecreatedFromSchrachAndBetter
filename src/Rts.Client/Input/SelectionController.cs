@@ -59,13 +59,13 @@ public sealed class SelectionController
         Pings = new PingInput(ctx, Alerts);
     }
 
-    public bool IsDragging => _dragStart.HasValue && Vector2.Distance(_dragStart.Value, Raylib.GetMousePosition()) > 6;
+    public bool IsDragging => _dragStart.HasValue && Vector2.Distance(_dragStart.Value, FrameClock.Mouse) > 6;
     public Rectangle DragRect
     {
         get
         {
             var a = _dragStart ?? Vector2.Zero;
-            var b = Raylib.GetMousePosition();
+            var b = FrameClock.Mouse;
             return new Rectangle(MathF.Min(a.X, b.X), MathF.Min(a.Y, b.Y), MathF.Abs(a.X - b.X), MathF.Abs(a.Y - b.Y));
         }
     }
@@ -84,8 +84,8 @@ public sealed class SelectionController
         bool hover = !mouseOverUi && !_ctx.ReadOnly && !Placement.Active && Selected.Count > 0 && !IsDragging
             && Waypoints.Hover < 0 && Waypoints.Dragging == null && !Formation.Active;
         HoverAction = !hover ? ContextAction.None
-            : Mode == CommandMode.Normal ? ContextOrders.Evaluate(_ctx, this, Raylib.GetMousePosition())
-            : Mode == CommandMode.Capture ? UnitToggles.CaptureHover(_ctx, this, Raylib.GetMousePosition())
+            : Mode == CommandMode.Normal ? ContextOrders.Evaluate(_ctx, this, FrameClock.Mouse)
+            : Mode == CommandMode.Capture ? UnitToggles.CaptureHover(_ctx, this, FrameClock.Mouse)
             : ContextAction.None;
 
         if (Placement.Active)
@@ -103,20 +103,20 @@ public sealed class SelectionController
                 if (IssueAtCursor(shift, Mode) && !shift) Mode = CommandMode.Normal;
                 return;
             }
-            if (!Waypoints.TryBeginDrag()) _dragStart = Raylib.GetMousePosition();
+            if (!Waypoints.TryBeginDrag()) _dragStart = FrameClock.Mouse;
         }
         Waypoints.Update();
         if (_dragStart.HasValue && Raylib.IsMouseButtonReleased(MouseButton.Left))
         {
             if (IsDragging) BoxSelect(DragRect, shift);
-            else ClickSelect(Raylib.GetMousePosition(), shift, ctrl);
+            else ClickSelect(FrameClock.Mouse, shift, ctrl);
             _dragStart = null;
         }
         if (!mouseOverUi && !_ctx.ReadOnly && Raylib.IsMouseButtonPressed(MouseButton.Right))
         {
             // (7b) Normal / attack-move: wait for the release (a drag = line formation, a click = as before).
             if (Mode is CommandMode.Normal or CommandMode.AttackMove && Waypoints.Dragging == null
-                && Formation.Begin(Raylib.GetMousePosition())) { }
+                && Formation.Begin(FrameClock.Mouse)) { }
             else if (Mode != CommandMode.Normal) Mode = CommandMode.Normal;
             else IssueAtCursor(shift, CommandMode.Normal);
         }
@@ -171,7 +171,7 @@ public sealed class SelectionController
         if (!add) Selected.Clear();
         foreach (var h in grp) if (!Selected.Contains(h)) Selected.Add(h);
         // Double-tap: center the camera on the group.
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         if (_lastGroup == digit && now - _lastGroupTime < DoubleTapSeconds) CenterOn(grp);
         _lastGroup = digit;
         _lastGroupTime = now;
@@ -376,7 +376,7 @@ public sealed class SelectionController
             return;
         }
         var h = new UnitHandle(v.Index, v.Gen);
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         bool dbl = now - _lastClickTime < DoubleTapSeconds && _lastClicked == h;
         _lastClickTime = now;
         _lastClicked = h;
@@ -442,7 +442,7 @@ public sealed class SelectionController
     private bool IssueAtCursor(bool queue, CommandMode mode)
     {
         if (Selected.Count == 0) return false;
-        var mouse = Raylib.GetMousePosition();
+        var mouse = FrameClock.Mouse;
         if (mode == CommandMode.Launch) return StrategicOrders.TryLaunch(_ctx, this, mouse);
         if (mode == CommandMode.Teleport) return TeleportInput.TryTeleport(_ctx, this, mouse, queue);
         if (mode == CommandMode.Capture) return UnitToggles.TryCapture(_ctx, this, mouse, queue);

@@ -518,6 +518,6 @@ public sealed class NukeFx
         float a = _flash * _flash;
         var col = new Color((byte)255, (byte)(222 + 33 * _flash), (byte)(170 + 85 * _flash), (byte)(a * 235));
         Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), col);
-        _flash = MathF.Max(0, _flash - Raylib.GetFrameTime() / 0.65f);
+        _flash = MathF.Max(0, _flash - FrameClock.Dt / 0.65f);
     }
 }

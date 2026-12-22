@@ -19,7 +19,7 @@ public sealed partial class GameAudio
         }
         if (!_engine.Ready) return;
         SayAlert(kind, text); // (11b-1) GameAudio.Voice.cs
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         var id = AlertSound(kind);
         if (id is SoundId.AlertNotice && now - _lastNotice < 2.5) return; // a burst of finished walls: one chime
         if (id is SoundId.AlertNotice) _lastNotice = now;

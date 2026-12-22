@@ -6,6 +6,8 @@ public sealed partial class ClientOptions
     /// (ScenarioScene.cs); --at TICK: the tick it holds at (default the file's <c>shot</c>, else its end);
     /// --live TICKS: how many ticks before it are played live (motion, shots and effects under way at the hold).</summary>
     public string? Scenario;
+    /// <summary>(R1) --fixed-clock: a frame is 1/60 s and steps the sim itself (<see cref="FrameClock"/>): same command, same pixels.</summary>
+    public bool FixedClock;
     public int ScenarioAt = -1, ScenarioLive = -1; // -1 = not given: ScenarioScene.LiveTicks
 
     /// <summary>The scenario flags; false = not one of them.</summary>
@@ -14,6 +16,7 @@ public sealed partial class ClientOptions
         switch (a)
         {
             case "--scenario": o.Scenario = next(); return true;
+            case "--fixed-clock": o.FixedClock = true; return true;
             case "--at": o.ScenarioAt = int.Parse(next()); return true;
             case "--live": o.ScenarioLive = Math.Max(0, int.Parse(next())); return true;
             default: return false;
