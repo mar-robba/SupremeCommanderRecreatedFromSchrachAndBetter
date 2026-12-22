@@ -126,19 +126,21 @@ public sealed unsafe partial class GpuDevice
         });
     }
 
-    /// <summary>The pixels of a texture's first level, four bytes each, rows from the top. It stays in <paramref name="use"/>.</summary>
-    public byte[] Read(TextureHandle texture, GpuUse use)
+    /// <summary>The pixels of one level of a texture, four bytes each, rows from the top. It stays in <paramref name="use"/>.</summary>
+    public byte[] Read(TextureHandle texture, GpuUse use, int mip = 0)
     {
         TextureRecord source = Get(texture);
-        return ReadBack((long)source.Width * source.Height * PixelBytes, (list, target) =>
+        if (mip < 0 || mip >= source.Mips) throw new GpuException($"texture '{source.Name}' has no level {mip}");
+        int width = Math.Max(1, source.Width >> mip), height = Math.Max(1, source.Height >> mip);
+        return ReadBack((long)width * height * PixelBytes, (list, target) =>
         {
-            ImageBarrier(list, source, use, GpuUse.CopySource, 0, 1);
+            ImageBarrier(list, source, use, GpuUse.CopySource, mip, 1);
             var region = new VkBufferImageCopy
             {
-                imageSubresource = new VkImageSubresourceLayers(Aspect(source.Format), 0, 0, 1), imageExtent = new VkExtent3D(source.Width, source.Height, 1),
+                imageSubresource = new VkImageSubresourceLayers(Aspect(source.Format), (uint)mip, 0, 1), imageExtent = new VkExtent3D(width, height, 1),
             };
             Api.vkCmdCopyImageToBuffer(list, source.Image, VkImageLayout.TransferSrcOptimal, target, 1, &region);
-            ImageBarrier(list, source, GpuUse.CopySource, use, 0, 1);
+            ImageBarrier(list, source, GpuUse.CopySource, use, mip, 1);
         });
     }
 

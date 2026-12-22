@@ -95,6 +95,7 @@ public sealed unsafe partial class GpuDevice
     /// </summary>
     public void EndFrame(GpuSwapchain? swapchain = null)
     {
+        ThrowIfLost();
         CommandList frame = _frameList ?? throw new GpuException("EndFrame without BeginFrame");
         _commands.Stop();
         _frameList = null;
@@ -107,6 +108,7 @@ public sealed unsafe partial class GpuDevice
     /// <summary>Waits until the card has nothing left to do, and frees what was destroyed.</summary>
     public void WaitIdle()
     {
+        ThrowIfLost();
         if (_frameList != null) throw new GpuException("WaitIdle inside a frame");
         FlushUploads();
         WaitFor(_submitted);
