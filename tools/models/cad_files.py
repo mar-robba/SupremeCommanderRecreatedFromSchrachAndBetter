@@ -6,11 +6,13 @@ import json
 import re
 import struct
 import numpy as np
+import import_cad
 
 COMP = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 ROOT_ROTATION = [-0.7071067811865475, 0.0, 0.0, 0.7071067811865475]
-GLOW = ("luce", "energia")  # the library's glowing materials, for a folder without model.json
+SLOTS = ("corazza", "corazza_secondaria", "metallo_scuro", "metallo_lucido", "canna", "gomma", "pericolo", "luce", "energia", "sensore")  # CadManifest.LibrarySlots
+GLOW = ("luce", "energia")  # the glowing ones, for a folder without model.json
 BAND_MM = 10.0
 FACE_VERTICES = 60000  # the game packs a piece past 65,535 vertices by its primitives
 
@@ -61,6 +63,8 @@ def read_glb(path):
                     n += len(v)
                 p.material, index, p.path = c["name"].split("__", 2)
                 p.index, p.local, p.V, p.F = int(index), T, np.concatenate(vs), np.concatenate(fs)
+                if np.linalg.det(T[:3, :3]) < 0:  # a mirrored node: the mirror goes into the mesh (its x), the matrix stays a plain motion
+                    p.local, p.V, p.F = T @ np.diag([-1.0, 1, 1, 1]), p.V * np.float32([-1, 1, 1]), p.F[:, ::-1]
                 p.key = hashlib.blake2b(p.V.tobytes() + p.F.astype(np.uint32).tobytes(), digest_size=16).digest()
                 pieces.append(p)
             visit(c, T)
@@ -209,7 +213,14 @@ class Manifest:
             for p in (p for g in v.get("pieces", []) for p in hits(g)):
                 self.node_of[p.index] = v["name"]
         self.team = {p.index for g in d.get("team", []) for p in hits(g)}
-        self.effect = {p.index: e for e, g in d.get("effects", {}).items() for p in hits(g)}
+        self.effect = {}  # piece -> its effects
+        for e, g in d.get("effects", {}).items():
+            for p in hits(g):
+                self.effect.setdefault(p.index, []).append(e)
+        points = [m.split(":") for ms in d.get("markers", {}).values() for m in ms] + [v["pivot"].split(":") for v in d.get("virtualJoints", [])]
+        pointed = {f[-1] for f in points if f[0] in ("top", "tip", "tips")}
+        self.named = self.team | set(self.effect) | {p.index for p in pieces if p.path in pointed}  # never dropped as details
+        self.materials = {p.material for p in pieces}
         palette = d.get("materials") or {m: "glow" for m in GLOW}
         self.glow = {m for m, c in palette.items() if c.startswith("glow")}
         self.by_path = {}
@@ -228,16 +239,81 @@ class Manifest:
         p = self.by_path[path]
         return [(q, self.node_of[p.index]) for q in marker_points(p, "xyz".index(axis[1]), 1 if axis[0] == "+" else -1, kind == "tips")]
 
-    def light(self, paths_of_node):
-        """The manifest of the light model; paths_of_node: virtual joint -> the paths of its new pieces."""
-        d = dict(self.doc)
+    def light(self, paths_of_node, written):
+        """(the manifest of the light model, what it no longer names); paths_of_node: virtual joint -> the paths of its new pieces;
+        written = (material, path) of the new pieces. A colour whose last solid ended up inside other solids of its own rigid part
+        cannot be seen in any pose, so the manifest is made to match (the alternative, keeping the solid apart, would draw
+        triangles nobody can see): its team globs or its material key go. What the source itself named wrongly stays, and is refused."""
+        d, gone = dict(self.doc), []
         if d.get("team"):
             d["team"] = ["**/*_squadra"]
+            if self.team and not any(p.endswith("_squadra") for _, p in written):
+                d["team"], gone = [], ["team"]
+        lost = self.materials - {m for m, _ in written} - set(SLOTS)
+        if lost and d.get("materials"):
+            d["materials"] = {m: c for m, c in d["materials"].items() if m not in lost}
+            gone += sorted(lost)
         if d.get("virtualJoints"):
             d["virtualJoints"] = [v | {"pivot": text_of(self.point(v["pivot"])[0][0]), "pieces": sorted(set(paths_of_node.get(v["name"], [])))}
                                   for v in d["virtualJoints"]]
         if d.get("markers"):
             d["markers"] = {w: [f"at:{text_of(q)}:{j or '-'}" for m in ms for q, j in self.point(m)] for w, ms in d["markers"].items()}
         if d.get("effects"):
-            d["effects"] = {e: f"**/effetto_{e}_*" for e in d["effects"]}
-        return json.dumps(d, indent=2, ensure_ascii=False) + "\n"
+            d["effects"] = {e: f"**/*effetto_{e}_*" for e in d["effects"]}
+        return json.dumps(d, indent=2, ensure_ascii=False) + "\n", gone
+
+
+def check(d, pieces, sheet, name):
+    """The refusals of the game's CadManifest.Check (the authority), so that no folder it would refuse is written.
+    pieces = (index, material, path), sheet = what import_cad.read_sheet returns."""
+    def refuse(where, what):
+        raise import_cad.Refused(f"{name}: {where}: {what}")
+
+    def must(pattern, where):
+        hits = [i for i, _, p in pieces if glob(pattern).match(p)]
+        return hits or refuse(where, f"'{pattern}' matches no piece")
+
+    def point(text, where):
+        kind, _, rest = text.partition(":")
+        if kind in ("top", "tip", "tips") and (path := rest if kind == "top" else rest.partition(":")[2]) not in paths:
+            refuse(where, f"no piece '{path}'")
+        if kind == "at" and (joint := rest.partition(":")[2]) != "-" and joint not in parent:
+            refuse(where, f"'{text}': unknown joint '{joint}'")
+
+    used, keys, paths = {m for _, m, _ in pieces}, d.get("materials", {}), {p for _, _, p in pieces}
+    for m in sorted(used - set(keys)):
+        refuse("materials", f"no palette entry for the material '{m}' the pieces use")
+    for m in sorted(set(keys) - used - set(SLOTS)):
+        refuse("materials." + m, "neither a material of the pieces nor a slot of the CAD library")
+    for g in d.get("team", []):
+        must(g, "team")
+    for e, g in d.get("effects", {}).items():
+        must(g, "effects." + e)
+    parent, joint_of = {j[0]: j[1] for j in sheet["joints"]}, dict(sheet["pieces"])
+    for v in d.get("virtualJoints", []):
+        where = f"virtual joint '{v['name']}'"
+        if v["name"] in parent:
+            refuse(where, "a joint of that name already exists")
+        if v["parent"] not in parent:
+            refuse(where, f"unknown parent joint '{v['parent']}'")
+        point(v["pivot"], where)
+        above, up = {None}, v["parent"]
+        while up is not None:
+            above.add(up)
+            up = parent[up]
+        for i in (i for g in v.get("pieces", []) for i in must(g, where)):
+            if joint_of.get(i) not in above:
+                refuse(where, f"piece {i} sits on '{joint_of[i]}', which the parent '{v['parent']}' does not descend from")
+            joint_of[i] = v["name"]
+        parent[v["name"]] = v["parent"]
+    for w, ms in d.get("markers", {}).items():
+        for m in ms:
+            point(m, "markers." + w)
+    clips = [("clips." + e, c) for e, c in d.get("clips", {}).items()]
+    for joint, rule in d.get("drivers", {}).items():
+        if joint not in parent:
+            refuse("drivers." + joint, "unknown joint")
+        clips += [("drivers." + joint, r.strip()[5:]) for r in rule.split("|") if r.strip().startswith("clip:")]
+    for where, c in clips:
+        if c not in sheet["clips"]:
+            refuse(where, f"unknown clip '{c}'")

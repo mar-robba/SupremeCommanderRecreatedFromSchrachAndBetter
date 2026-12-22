@@ -13,6 +13,7 @@ BEAM = 6  # boxes followed on the way down for its first bound
 NEAR = 1e-7  # m: distances are exact to this
 CHUNK = 2000  # points per thread and step of a distance query
 POOL = ThreadPoolExecutor(min(8, os.cpu_count() or 1))  # numpy lets the others run while it counts; the order of the results is fixed
+SLACK = 0.02  # tolerances: the largest distance is exact to this
 TRIES = 9  # aims tried by `shell`, each 1.4 times finer (the last tol / 15), before it keeps the union as it is
 
 
@@ -120,11 +121,12 @@ def solids(V, F):
     keep, voids = [], 0
     for s in best[1]:
         if s.closed and s.vol < 0:
+            s = Solid(s.V, s.F[:, ::-1], True)
             lo, hi = s.V.min(0), s.V.max(0)
-            if any(o.closed and o.vol > -s.vol and (o.V.min(0) <= lo).all() and (o.V.max(0) >= hi).all() for o in best[1]):
+            if any(o.closed and o.vol > s.vol and (o.V.min(0) <= lo).all() and (o.V.max(0) >= hi).all() and inside(manifold(s.V, s.F), manifold(o.V, o.F))
+                   for o in best[1]):
                 voids += 1
-                continue
-            s = Solid(s.V, s.F[:, ::-1], True)  # modelled inside out: turned
+                continue  # else it was modelled inside out: it stays, turned
         keep.append(s)
     return keep, voids
 
@@ -132,7 +134,37 @@ def solids(V, F):
 # ---------------------------------------------------------------- union and shell
 
 def union(ms):
-    return ms[0] if len(ms) == 1 else m3.Manifold.batch_boolean(ms, m3.OpType.Add)
+    """The union of closed solids, None when the library failed (its result then looks like an empty solid)."""
+    m = ms[0] if len(ms) == 1 else m3.Manifold.batch_boolean(ms, m3.OpType.Add)
+    return m if m.status() == m3.Error.NoError and not m.is_empty() else None
+
+
+def inside(a, b):
+    """Is solid a wholly inside solid b (crossing solids are not)? Never on a failed difference."""
+    d = a - b
+    return d.status() == m3.Error.NoError and d.volume() < 1e-6 * a.volume()
+
+
+def touching(lo, hi):
+    """Boxes -> the smallest index of their touching group. Sorted along the axis that leaves the fewest pairs to look at."""
+    best = None
+    for k in range(3):
+        o = np.argsort(lo[:, k], kind="stable")
+        n = np.searchsorted(lo[o, k], hi[o, k], "right") - np.arange(len(o)) - 1  # the boxes after i that begin before i ends
+        if best is None or n.sum() < best[1].sum():
+            best = (o, n)
+    o, n = best
+    pairs, ends = [np.zeros((0, 3), np.int64)], np.cumsum(n)
+    a = 0
+    while a < len(o):  # some millions of pairs at a time
+        b = max(a + 1, int(np.searchsorted(ends, (ends[a - 1] if a else 0) + 4_000_000, "right")))
+        i = np.repeat(np.arange(a, b), n[a:b])
+        j = i + 1 + np.arange(len(i)) - np.repeat(ends[a:b] - n[a:b] - (ends[a - 1] if a else 0), n[a:b])
+        i, j = o[i], o[j]
+        hit = ((lo[i] <= hi[j]) & (hi[i] >= lo[j])).all(1)
+        pairs.append(np.stack([i[hit], j[hit], j[hit]], 1))
+        a = b
+    return components(len(lo), np.concatenate(pairs))
 
 
 def outer(m):
@@ -141,7 +173,8 @@ def outer(m):
     pos = [p for p in parts if p.volume() > 0]
     voids = len(parts) - len(pos)
     if voids and len(pos) > 1:
-        pos = [p for p in union(pos).decompose() if p.volume() > 0]
+        whole = union(pos)
+        pos = [p for p in whole.decompose() if p.volume() > 0] if whole else pos
     return pos, voids
 
 
@@ -167,36 +200,37 @@ def reduce(mesh, tol):
 
 
 def shell(fine, tol, rng):
-    """`fine` simplified and checked by exact distance both ways: 99 % of the surface within `tol`, all of it within 2 `tol`; else again
-    with a finer aim. Returns (V, F, ids, distances gained, distances lost, (max, its place), retries)."""
+    """`fine` simplified and checked by distance both ways: 99 % of the surface within `tol` (evenly spread samples), all of it within 2 `tol`
+    (`farthest`, no samples); else again with a finer aim. Returns (V, F, ids, distances gained, distances lost, (largest, its place) gained,
+    the same lost, retries). A largest distance under 1.5 `tol` may be up to that."""
     A = arrays(fine)
     TA = Tree(A[0], A[1])
     pa = sample(A[0], A[1], 4 * tol, rng)
-    na = len(pa)
-    pa = np.concatenate([pa, A[0][:: max(1, len(A[0]) // 10000)]])  # the corners too: a lost tip shows there first
     for retry in range(TRIES + 1):
         B = reduce(A, tol / 1.4 ** retry) if retry < TRIES else A
         if len(B[1]) < 4:
             continue
         TB = Tree(B[0], B[1])
-        if retry < TRIES and TB.distance(pa[::16]).max() > 2 * tol:
+        most = (2 - SLACK) * tol
+        if retry < TRIES and TB.distance(pa[::16]).max() > most:
             continue  # a sixteenth of the points is enough to refuse
-        lost = TB.distance(pa)
-        pb = sample(B[0], B[1], 4 * tol, rng)
-        gained = TA.distance(pb)
-        far = max(lost.max(), gained.max())
-        if retry == TRIES or far <= 2 * tol and max(np.quantile(lost[:na], 0.99), np.quantile(gained, 0.99)) <= tol:
-            at = pa[lost.argmax()] if lost.max() >= gained.max() else pb[gained.argmax()]
-            return B[0], B[1], B[2], gained, lost[:na], (float(far), at), retry
+        lost, gained = TB.distance(pa), TA.distance(sample(B[0], B[1], 4 * tol, rng))
+        if retry < TRIES and max(lost.max(), gained.max()) > most or max(np.quantile(lost, 0.99), np.quantile(gained, 0.99)) > tol:
+            continue
+        far_lost = farthest(A[0], A[1], TB, 1.5 * tol, SLACK * tol, most)
+        far_gained = farthest(B[0], B[1], TA, 1.5 * tol, SLACK * tol, most) if far_lost[0] <= most else far_lost
+        if max(far_lost[0], far_gained[0]) <= most:
+            return B[0], B[1], B[2], gained, lost, far_gained, far_lost, retry
+    raise ArithmeticError("the union is not at distance 0 from itself")
 
 
 # ---------------------------------------------------------------- exact distances
 
-def sample(V, F, spacing, rng):
-    """Points spread evenly over the surface, one per spacing^2 (64 to 20,000)."""
+def sample(V, F, spacing, rng, least=1000):
+    """Points spread evenly over the surface, one per spacing^2 (`least` to 20,000)."""
     a = np.linalg.norm(cross_areas(V, F), axis=1) / 2
     c = np.cumsum(a)
-    n = int(np.clip(c[-1] / spacing ** 2, 64, 20000))
+    n = int(np.clip(c[-1] / spacing ** 2, least, 20000))
     i = np.minimum(np.searchsorted(c, (np.arange(n) + rng.random(n)) / n * c[-1]), len(F) - 1)
     r, s = np.sqrt(rng.random(n))[:, None], rng.random(n)[:, None]
     return (1 - r) * V[F[i, 0]] + r * (1 - s) * V[F[i, 1]] + r * s * V[F[i, 2]]

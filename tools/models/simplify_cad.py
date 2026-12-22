@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """Makes a CAD model light: per rigid part (joint, static hull, virtual joint, belt pad) one outer shell per material instead of its
 hundreds of crossing solids, simplified within a tolerance. In and out = a model folder as the game reads it (glb + sheet +
-optional model.json); joints, pivots, limits and clips are not touched. Never writes into the source or into data/models/cad.
+optional model.json); joints, pivots, limits and clips are not touched. Never writes into the source or into data/models/cad, and
+replaces a folder only when it is an earlier result of its own, once the new one is whole and the game would take it.
 
   tools/models/.venv/bin/python -I tools/models/simplify_cad.py cadlab/zampa [more folders] [--dest cadlight] [--tolerance 0.1]
 Set-up (once):  python3 -m venv tools/models/.venv && tools/models/.venv/bin/pip install -r tools/models/requirements.txt
 Steps and rules: docs/roadmap2/track-C-simplify.md, docs/architecture/rendering.md "CAD models" (S1)."""
 import argparse
+import json
 import math
+import re
 import resource
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -31,6 +36,7 @@ import import_cad
 ROUND = 12  # no solid is moved by more than its thickness (4V/A, a rod's diameter) / ROUND on 99 % of its surface, twice that at most: a rod
 #             keeps 4-6 sides, its ends and its length. Where that is finer than the model's tolerance the solid is thin: a shell of its own.
 #             Tank, 0.1 %: 32,798 triangles; manifold3d's own simplifier gave 79,774 (rings and springs hardly shrank)
+REPORT = "semplificazione.txt"
 CHAIN = 3.0    # small solids that touch and together measure CHAIN times the detail size are one long thing (hose, chain): kept
 
 
@@ -46,14 +52,16 @@ def parts_of(pieces, sheet, man):
     for node in man.sheet_joint:
         parts[("joint", node)] = Part("joint", node, (node + "/" if node else "") + "guscio")
     for p in pieces:
-        if p.index in pad_of:
-            k = pad_of[p.index]
+        k = pad_of.get(p.index)
+        if p.index in man.effect:  # a part of its own, on its belt pad too
+            node = man.node_of[p.index]
+            effect = "".join(f"effetto_{e}_" for e in man.effect[p.index])
+            part = Part("effect", node, (f"{sheet.pads[k][1]}/pattino_{k}/" if k is not None else node + "/" if node else "") + f"{effect}{p.index:04d}")
+            part.pad = None if k is None else sheet.pads[k][0]
+            parts[("effect", p.index)] = part
+        elif k is not None:
             part = parts.setdefault(("pad", k), Part("pad", "", f"{sheet.pads[k][1]}/pattino_{k}/guscio"))
             part.pad = sheet.pads[k][0]
-        elif p.index in man.effect:
-            node = man.node_of[p.index]
-            part = Part("effect", node, (node + "/" if node else "") + f"effetto_{man.effect[p.index]}_{p.index:04d}")
-            parts[("effect", p.index)] = part
         else:
             part = parts[("joint", man.node_of[p.index])]
         part.pieces.append(p)
@@ -69,17 +77,15 @@ def same_part(a, b, man):
     return R if all(np.abs(R @ p.local - q.local).max() < 1e-6 * size for p, q in zip(a.pieces, b.pieces)) else None
 
 
-def touching(lo, hi):
-    """Boxes -> the smallest index of their touching group."""
-    i, j = np.nonzero(np.triu((lo[:, None] <= hi[None]).all(2) & (hi[:, None] >= lo[None]).all(2), 1)) if len(lo) < 4000 else (np.zeros(0, int),) * 2
-    return cs.components(len(lo), np.stack([i, j, j], 1)) if len(i) else np.arange(len(lo))
-
-
 def simplify(folder, dest, share, detail):
+    """One model; raises import_cad.Refused, and then nothing at the destination has changed."""
     t0, name, rng = time.time(), folder.name, np.random.default_rng(1)
     glb, sheet_path = folder / f"{name}.glb", folder / f"{name}.cinematica.txt"
     pieces = cad_files.read_glb(glb)
     sheet = cad_files.Sheet(sheet_path)
+    if (folder / "model.json").exists():  # what the game would refuse is not worth a shell
+        cad_files.check(json.loads((folder / "model.json").read_text(encoding="utf-8")), [(p.index, p.material, p.path) for p in pieces],
+                        import_cad.read_sheet(sheet_path, len(pieces)), f"{folder}/model.json")
     man = cad_files.Manifest(folder / "model.json", pieces, sheet)
     corners = np.array([[(p.V.astype(float) @ p.local[:3, :3].T + p.local[:3, 3]).min(0), (p.V.astype(float) @ p.local[:3, :3].T + p.local[:3, 3]).max(0)] for p in pieces])
     L = float((corners[:, 1].max(0) - corners[:, 0].min(0)).max())
@@ -110,11 +116,11 @@ def simplify(folder, dest, share, detail):
         for p in part.pieces:
             for s in meshes[p.key][0]:
                 V = s.V @ p.local[:3, :3].T + p.local[:3, 3]
-                items.append([p, s, V, not s.closed or s.diag >= small or p.material in man.glow or part.kind == "effect"])
+                items.append([p, s, V, not s.closed or s.diag >= small or p.material in man.glow or p.index in man.named])
         tiny = [i for i in items if not i[3]]
         if tiny:
             lo, hi = np.array([i[2].min(0) for i in tiny]), np.array([i[2].max(0) for i in tiny])
-            group = touching(lo, hi)
+            group = cs.touching(lo, hi)
             for g in np.unique(group):
                 m = group == g
                 if np.linalg.norm(hi[m].max(0) - lo[m].min(0)) >= CHAIN * small:
@@ -131,8 +137,9 @@ def simplify(folder, dest, share, detail):
             i[3] = i[3] or i[0].material not in kept
     t1 = time.time()
 
-    stats = dict(details=0, detail_tris=0, voids=sum(v for _, v in meshes.values()), open=[], thin=0, hidden=0, retries=0, thin_tris=0)
-    gained, lost, dropped, worst, out_most = [], [], [], (0.0, np.zeros(3), ""), (0.0, "")
+    stats = dict(details=0, detail_tris=0, voids=sum(v for _, v in meshes.values()), open=[], failed=[], thin=0, hidden=0, retries=0, thin_tris=0)
+    gained, lost, dropped, most = [], [], [], {"gained": (0.0, np.zeros(3), ""), "lost": (0.0, np.zeros(3), "")}
+    by_name = {}  # a dropped detail's piece name, numbers apart -> solids, triangles, largest, furthest out of the shell, that piece
     for part in first:
         times = 1 + len(copies[id(part)])
         items = rows[id(part)]
@@ -147,33 +154,46 @@ def simplify(folder, dest, share, detail):
                 stats["open"].append(f"{p.path} ({len(s.F)} triangles)" + (f" x{times}" if times > 1 else ""))
                 loose.append((V, s.F, np.full(len(s.F), kind)))
                 continue
-            m = cs.manifold(V, s.F, np.full(len(s.F), base + kind))
-            if s.thickness < ROUND * tol:
+            solid = (V, s.F, np.full(len(s.F), kind))
+            m = cs.manifold(V, s.F, solid[2] + base)
+            if m is None:  # closed in its own frame, not in this one
+                stats["open"].append(f"{p.path} ({len(s.F)} triangles)" + (f" x{times}" if times > 1 else ""))
+                loose.append(solid)
+            elif s.thickness < ROUND * tol:
                 stats["thin"] += times
-                thin.setdefault(math.ceil(math.log2(ROUND * tol / s.thickness)), []).append(m)
+                thin.setdefault(math.ceil(math.log2(ROUND * tol / s.thickness)), []).append((m, solid))
             else:
-                fat.append(m)
-        jobs, body = [], None
-        if fat:
-            body = cs.union(fat)
+                fat.append((m, solid))
+
+        def joined(ms):
+            whole = cs.union([m for m, _ in ms])
+            if whole is None:
+                stats["failed"].append(f"{part.label} ({len(ms)} solids)" + (f" x{times}" if times > 1 else ""))
+                loose.extend(solid for _, solid in ms)
+            return whole
+
+        jobs, body = [], joined(fat) if fat else None
+        if body is not None:
             comps, v = cs.outer(cs.one_id_per_material(body))
             stats["voids"] += v * times
             jobs += [(c, tol) for c in comps]
         for k in sorted(thin):
-            for c in cs.outer(cs.one_id_per_material(cs.union(thin[k])))[0]:
-                if body is not None and (c - body).volume() < 1e-6 * c.volume():
+            whole = joined(thin[k])
+            for c in cs.outer(cs.one_id_per_material(whole))[0] if whole is not None else ():
+                if body is not None and cs.inside(c, body):
                     stats["hidden"] += times
                 else:
                     jobs.append((c, min(tol, 4 * c.volume() / c.surface_area() / ROUND)))
         shells, trees = [], []
         for c, t in jobs:
-            V, F, ids, g, l, (far, at), retry = cs.shell(c, t, rng)
+            V, F, ids, g, l, far_gained, far_lost, retry = cs.shell(c, t, rng)
             gained.append((g, times))
             lost.append((l, times))
             stats["retries"] += retry > 0
             stats["thin_tris"] += len(F) * times * (t < tol)
-            if far > worst[0]:
-                worst = (far, at, part.label)
+            for way, (far, at) in (("gained", far_gained), ("lost", far_lost)):
+                if far > most[way][0]:
+                    most[way] = (far, at, part.label)
             fv, ff, _ = cs.arrays(c)
             shells.append((V, F, ids - base, cs.corner_normals((fv, ff), V, F)))
         for V, F, kind in loose:
@@ -183,8 +203,11 @@ def simplify(folder, dest, share, detail):
             n = np.cumsum([0] + [len(s[0]) for s in shells])
             tree = cs.Tree(np.concatenate([s[0] for s in shells]), np.concatenate([s[1] + k for s, k in zip(shells, n)]))
             for p, s, V, _ in gone:
-                dropped.append((tree.distance(cs.sample(V, s.F, s.diag / 6, rng)), times))
-                out_most = max(out_most, (float(dropped[-1][0].max()), p.path))
+                dropped.append((tree.distance(np.concatenate([V, cs.sample(V, s.F, s.diag / 6, rng, 64)])), times))
+                far = float(dropped[-1][0].max())
+                key = re.sub(r"\d+", "#", p.path.rsplit("/", 1)[-1])
+                n, t, big, furthest, who = by_name.get(key, (0, 0, 0.0, -1.0, ""))
+                by_name[key] = (n + times, t + times * len(s.F), max(big, s.diag), max(furthest, far), p.path if far > furthest else who)
         for kind in range(len(kinds)):  # one piece per material
             V, F, N, n = [], [], [], 0
             for v, f, ids, normal in shells:
@@ -213,33 +236,79 @@ def simplify(folder, dest, share, detail):
             elif man.sheet_joint[part.node]:
                 joint_of[index] = man.sheet_joint[part.node]
             of_node.setdefault(part.node, []).append(path)
-    out = dest / name
-    out.mkdir(parents=True, exist_ok=True)
-    for old in ("model.json", "semplificazione.txt"):
-        (out / old).unlink(missing_ok=True)
-    cad_files.write_glb(out / f"{name}.glb", name, written)
-    (out / f"{name}.cinematica.txt").write_text(sheet.rewrite(joint_of, pads), encoding="utf-8")
-    if man.doc is not None:
-        (out / "model.json").write_text(man.light(of_node), encoding="utf-8")
-    import_cad.read_sheet(out / f"{name}.cinematica.txt", len(written))  # the game's refusals, on what was written
-    import_cad.read_glb(out / f"{name}.glb")
-
+    text, unseen = man.light(of_node, [w[:2] for w in written]) if man.doc is not None else (None, [])
     before, after = sum(len(p.F) for p in pieces), sum(len(w[4]) for w in written)
-    d = lambda x: "none" if not x else "p50 %.2f / p99 %.2f / max %.2f mm" % quantiles(x)
+    d = lambda x, far=None: "none" if not x else "p50 %.2f / p99 %.2f / max %.2f mm" % (*quantiles(x)[:2], quantiles(x)[2] if far is None else 1000 * far)
     free = [n for n in man.sheet_joint if n and n not in of_node]
+    worst = max(most.values(), key=lambda w: w[0])
     lines = [f"{name}: {before:,} -> {after:,} triangles ({100 * after / before:.1f} %), {len(pieces)} -> {len(written)} pieces, {len(sheet.joints)} joints before and after"
              + (f" ({len(free)} without a piece of their own)" if free else ""),
              f"  L {L:.3f} m, tolerance {tol * 1000:.2f} mm ({share:g} %), detail under {small * 1000:.1f} mm; rigid parts {len(parts)}, different {len(first)}",
              f"  dropped: {stats['details']} details ({stats['detail_tris']:,} triangles), {stats['voids']} enclosed voids, {stats['hidden']} thin parts inside others; thin solids kept apart: {stats['thin']}",
              f"  not closed, kept as they are: {len(stats['open'])}" + "".join("\n    " + o for o in stats["open"]),
-             f"  deviation, shell to original: {d(gained)}", f"  deviation, original to shell: {d(lost)}",
-             f"  largest {worst[0] * 1000:.2f} mm at ({worst[1][0]:.3f} {worst[1][1]:.3f} {worst[1][2]:.3f}) m in {worst[2]}; {stats['retries']} shells made again with a finer tolerance",
-             f"  dropped details stick out of the shell: {d(dropped)}" + (f", most: {out_most[1]}" if dropped else "")]
+             *([f"  union failed, solids kept as they are: {len(stats['failed'])}" + "".join("\n    " + o for o in stats["failed"])] if stats["failed"] else []),
+             *([f"  wholly inside other solids, so no longer named in model.json: {', '.join(unseen)}"] if unseen else []),
+             f"  deviation, shell to original: {d(gained, most['gained'][0])}", f"  deviation, original to shell: {d(lost, most['lost'][0])}",
+             f"  largest {worst[0] * 1000:.2f} mm at ({worst[1][0]:.3f} {worst[1][1]:.3f} {worst[1][2]:.3f}) m in {worst[2]}; {stats['retries']} shells made again with a finer tolerance"]
     heavy = sorted(first, key=lambda p: -sum(len(o[3]) for o in p.out) * (1 + len(copies[id(p)])))[:3]
     lines.append(f"  triangles: {stats['thin_tris']:,} in thin solids; most in " + ", ".join(f"{p.label} {sum(len(o[3]) for o in p.out):,}" + (f" x{1 + len(copies[id(p)])}" if copies[id(p)] else "") for p in heavy))
-    clock = f"  time {time.time() - t0:.1f} s (read {t1 - t0:.1f}, shells {t2 - t1:.1f}), peak memory {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576:.2f} GB"
-    print("\n".join(lines + [clock, f"  -> {out}"]), flush=True)
-    (out / "semplificazione.txt").write_text(f"# simplify_cad.py, source {folder}\nsource_sha256\t{import_cad.sha256(glb)}\n" + "\n".join(lines + [clock]) + "\n", encoding="utf-8")
+    rank = sorted(by_name.items(), key=lambda i: (-i[1][3], i[0]))
+    listed = [f"  dropped details stick out of the shell: {d(dropped)}"]
+    listed += [f"    {key}: {n} solids, {t:,} triangles, up to {1000 * big:.1f} mm, {1000 * far:.1f} mm out ({who})" for key, (n, t, big, far, who) in rank]
+    brief = listed[:4] + ([f"    and {len(rank) - 3} more names in {REPORT}"] if len(rank) > 3 else [])
+
+    dest.mkdir(parents=True, exist_ok=True)
+    room = Path(tempfile.mkdtemp(prefix=f".{name}-", dir=dest))
+    try:
+        new = room / "new"
+        new.mkdir()
+        cad_files.write_glb(new / f"{name}.glb", name, written)
+        (new / f"{name}.cinematica.txt").write_text(sheet.rewrite(joint_of, pads), encoding="utf-8")
+        in_glb = import_cad.read_glb(new / f"{name}.glb")  # the game's refusals, on what was written
+        in_sheet = import_cad.read_sheet(new / f"{name}.cinematica.txt", len(in_glb))
+        if text is not None:
+            (new / "model.json").write_text(text, encoding="utf-8")
+            cad_files.check(json.loads(text), [p[:3] for p in in_glb], in_sheet, "the light model.json")
+        clock = f"  time {time.time() - t0:.1f} s (read {t1 - t0:.1f}, shells {t2 - t1:.1f}), peak memory {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576:.2f} GB"
+        head = [f"# simplify_cad.py, source {folder}", f"source_sha256\t{import_cad.sha256(glb)}"]
+        head += [f"wrote\t{f.name}\t{import_cad.sha256(f)}" for f in sorted(new.iterdir())]
+        (new / REPORT).write_text("\n".join([*head, *lines, *listed, clock]) + "\n", encoding="utf-8")
+        replace(new, dest / name, room / "old")
+    finally:
+        shutil.rmtree(room)
+    print("\n".join([*lines, *brief, clock, f"  -> {dest / name}"]), flush=True)
+
+
+def not_ours(out):
+    """Why `out` cannot be replaced: None when it is empty, or when every file in it is what this tool's report there says it wrote."""
+    if not out.exists():
+        return None
+    if not out.is_dir():
+        return "it is a file"
+    here = {f.name for f in out.iterdir()}
+    if not here:
+        return None
+    if REPORT not in here:
+        return f"it has no {REPORT}, so this tool did not write it"
+    wrote = dict(line.split("\t")[1:] for line in (out / REPORT).read_text(encoding="utf-8").split("\n") if line.startswith("wrote\t"))
+    for f in sorted(here - {REPORT}):
+        if f not in wrote or not (out / f).is_file() or import_cad.sha256(out / f) != wrote[f]:
+            return f"{f} in it is not as this tool wrote it"
+    return None
+
+
+def replace(new, out, old):
+    """`new` takes the place of `out`; asked again here, because the work took a while."""
+    if why := not_ours(out):
+        raise import_cad.Refused(f"{out} is left as it is: {why}")
+    if out.exists():
+        out.rename(old)
+    try:
+        new.rename(out)
+    except OSError:
+        if old.exists():
+            old.rename(out)
+        raise
 
 
 def quantiles(parts):
@@ -261,14 +330,21 @@ def main(argv):
     if not 0 < a.tolerance <= 5 or not 0 <= a.detail <= 20:
         sys.exit("simplify_cad.py: --tolerance 0..5, --detail 0..20 (% of the longest side)")
     folders = [f.resolve() for f in a.folders]
+    if len({f.name for f in folders}) < len(folders):
+        sys.exit("simplify_cad.py: two of the models have the same name, so the same place at the destination: one run each, with another --dest")
     for f in folders:
         out = (a.dest / f.name).resolve()
         if not (f / f"{f.name}.glb").is_file() or not (f / f"{f.name}.cinematica.txt").is_file():
             sys.exit(f"simplify_cad.py: {f} has no {f.name}.glb and {f.name}.cinematica.txt")
-        if out == f or f in out.parents or out in f.parents or (ROOT / "data") in out.parents or (out / "source.txt").exists():
+        if any(out == g or g in out.parents or out in g.parents for g in folders) or (ROOT / "data") in out.parents:
             sys.exit(f"simplify_cad.py: {out} is a source folder or game data: choose another --dest")
+        if why := not_ours(out):
+            sys.exit(f"simplify_cad.py: {out} is not replaced: {why}; choose another --dest or move it away")
     if len(folders) == 1:
-        simplify(folders[0], a.dest.resolve(), a.tolerance, a.detail)
+        try:
+            simplify(folders[0], a.dest.resolve(), a.tolerance, a.detail)
+        except import_cad.Refused as e:
+            sys.exit(f"simplify_cad.py: {folders[0].name} not written: {e}")
         return 0
     failed = 0  # one process per model: its memory goes back before the next
     for f in folders:
