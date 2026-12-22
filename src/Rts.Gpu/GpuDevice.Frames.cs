@@ -191,6 +191,20 @@ public sealed unsafe partial class GpuDevice
         _completed = completed;
     }
 
+    /// <summary>
+    /// Whether the card ended what was sent, within <see cref="HangSeconds"/>. Asked before every wait of Vulkan that has no
+    /// limit of its own (queue, device), or a silent card would freeze the program there. Does not throw: the loss is reported.
+    /// </summary>
+    bool Answers()
+    {
+        if (LostReport == null)
+        {
+            try { WaitFor(_submitted); }
+            catch (GpuDeviceLostException) { }
+        }
+        return !_hung;
+    }
+
     void ReadTimes(FrameSlot slot)
     {
         _times.Clear();

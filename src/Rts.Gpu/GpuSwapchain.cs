@@ -47,6 +47,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
     }
 
     internal bool HasImage { get; private set; }
+    internal VkSwapchainKHR Chain => _chain;
     internal VkSemaphore ImageReady => _acquired[_device.Slot.Index];
     internal VkSemaphore DrawingDone => _drawn[_image];
 
@@ -121,6 +122,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
     bool Rebuild(int width, int height)
     {
         _device.WaitForPresents();
+        _device.ThrowIfLost();
         _asked = (width, height);
         if (_surfaceLost)
         {
@@ -221,7 +223,7 @@ public sealed unsafe partial class GpuDevice
     /// </summary>
     internal bool WaitForPresents()
     {
-        if (_hung) return false;
+        if (!Answers()) return false;
         Api.vkQueueWaitIdle(_queue);
         return true;
     }

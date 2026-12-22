@@ -94,7 +94,8 @@ public sealed unsafe class LabWindow : IGpuSurfaceSource, IDisposable
         SDL_RestoreWindow(_window);
         for (int wait = 0; wait < 300 && Unseen; wait++)
         {
-            if (wait % 40 == 39) { SDL_HideWindow(_window); SDL_ShowWindow(_window); }
+            // Restored while hidden: SDL keeps "minimised" over a hide, and minimises the window again when it is shown.
+            if (wait % 40 == 39) { SDL_HideWindow(_window); SDL_RestoreWindow(_window); SDL_ShowWindow(_window); }
             Thread.Sleep(10);
             Pump();
         }
@@ -103,7 +104,10 @@ public sealed unsafe class LabWindow : IGpuSurfaceSource, IDisposable
 
     public void FullScreen(bool on) => SDL_SetWindowFullscreen(_window, on);
 
-    /// <summary>Moves to the screen after this one; false when there is one screen.</summary>
+    /// <summary>The number of the screen the window is on.</summary>
+    public uint Screen => (uint)SDL_GetDisplayForWindow(_window);
+
+    /// <summary>Asks for the screen after this one; false when there is one. On Wayland a program cannot move its window: nothing happens.</summary>
     public bool ToNextScreen()
     {
         int count = 0;

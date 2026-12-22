@@ -120,7 +120,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        if (_hung) return;
+        if (!Answers()) return;
         Api.vkDeviceWaitIdle();
         foreach (string leak in LiveResources()) _instance.Say(GpuSeverity.Error, "never destroyed: " + leak);
         End();

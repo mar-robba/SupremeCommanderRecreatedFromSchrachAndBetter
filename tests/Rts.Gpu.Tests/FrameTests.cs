@@ -62,12 +62,25 @@ public class FrameTests
         {
             DrawFrames(device, 1);
             device.HangSeconds = 0.05;
-            GpuLostReport report = Assert.Throws<GpuDeviceLostException>(device.SimulateHang).Report;
+            device.SimulateHang();
+            GpuLostReport report = Assert.Throws<GpuDeviceLostException>(device.WaitIdle).Report;
             Assert.Contains("did not answer for 0", report.Reason);
             Assert.Throws<GpuDeviceLostException>(() => device.BeginFrame());
         });
         Assert.Contains("GRAPHICS DEVICE LOST", Assert.Single(faults).Text);
         Assert.InRange(clock.Elapsed.TotalSeconds, 0, 10);
+    }
+
+    [Fact]
+    public void ASilentCardDoesNotFreezeTheEnd()
+    {
+        List<GpuMessage> faults = CpuDevice.Faults(device =>
+        {
+            DrawFrames(device, 1);
+            device.HangSeconds = 0.05;
+            device.SimulateHang();
+        });
+        Assert.Contains("GRAPHICS DEVICE LOST", Assert.Single(faults).Text);
     }
 
     [Theory]

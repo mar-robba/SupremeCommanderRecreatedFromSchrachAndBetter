@@ -38,10 +38,10 @@ public sealed unsafe partial class GpuDevice
     /// <summary>For tests and the laboratory: the next submission is not sent, and answers as a lost card does.</summary>
     public void SimulateLoss() => _simulatedLoss = true;
 
-    /// <summary>For tests: waits for work never sent, as when the card hangs.</summary>
-    internal void SimulateHang() => WaitFor(_submitted + 1);
+    /// <summary>For tests: counts work that was never sent, so every later wait finds a card that does not answer.</summary>
+    internal void SimulateHang() => _submitted++;
 
-    void ThrowIfLost()
+    internal void ThrowIfLost()
     {
         if (LostReport != null) throw new GpuDeviceLostException(LostReport);
     }

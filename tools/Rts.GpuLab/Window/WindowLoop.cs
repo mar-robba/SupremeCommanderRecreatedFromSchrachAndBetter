@@ -23,8 +23,10 @@ public static class WindowLoop
         using Sample drawing = Sample.Create(sample, device, chain.Format);
         drawing.Background = new(0.05f, 0.06f, 0.08f, 1);
         var modes = new SortedSet<string>();
+        var screens = new SortedSet<uint>();
         int shown = 0, skipped = 0, late = 0, again = 0;
         var unseen = new SortedDictionary<string, int>();
+        var lateAfter = new SortedDictionary<string, int>();
         double slowest = 0;
         string slowestAfter = "";
 
@@ -38,9 +40,14 @@ public static class WindowLoop
                 drawing.Draw(commands, image, (int)device.FrameNumber);
                 commands.Barrier(image, GpuUse.ColorTarget, GpuUse.Present);
                 modes.Add(chain.PresentMode);
+                screens.Add(window.Screen);
                 shown++;
             }
-            else if (!window.Unseen) late++; // the system held the images for longer than a frame waits (seen going to full screen)
+            else if (!window.Unseen) // the system held the images for longer than a frame waits (seen going to full screen)
+            {
+                late++;
+                lateAfter[after] = lateAfter.GetValueOrDefault(after) + 1;
+            }
             else
             {
                 skipped++;
@@ -91,7 +98,8 @@ public static class WindowLoop
         }
         Console.WriteLine($"events: {events}, pictures shown: {shown}, out of sight: {skipped}, image late: {late}, brought back again: {again}, swapchains made: {before}, then {settled - before}, at rest {chain.Generation - settled}");
         if (skipped > 0) Console.WriteLine($"out of sight, by event: {string.Join(", ", unseen.Select(u => $"{u.Key} {u.Value}"))}; the window is {(window.Unseen ? "out of sight" : "in sight")} now");
-        Console.WriteLine($"modes: {string.Join(", ", modes)}; last size {chain.Width}x{chain.Height}; slowest frame {slowest * 1000:0} ms after '{slowestAfter}'; {clock.Elapsed.TotalSeconds:0.0} s in all (not a measurement)");
+        if (late > 0) Console.WriteLine($"image late, by event: {string.Join(", ", lateAfter.Select(u => $"{u.Key} {u.Value}"))}; vsync {chain.Vsync}");
+        Console.WriteLine($"screens drawn on: {screens.Count}; modes: {string.Join(", ", modes)}; last size {chain.Width}x{chain.Height}; slowest frame {slowest * 1000:0} ms after '{slowestAfter}'; {clock.Elapsed.TotalSeconds:0.0} s in all (not a measurement)");
         // A loop whose window went out of sight proves nothing about the events after that.
         if (unseen.Keys.FirstOrDefault(k => k != "minimise") is { } blind) throw new GpuException($"{unseen[blind]} frames drew nothing after '{blind}'");
         if (late > 20) throw new GpuException($"{late} frames got no image from a window in sight");
