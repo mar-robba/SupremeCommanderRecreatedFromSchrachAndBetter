@@ -1153,3 +1153,21 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: il segno si gira solo alle bocche; un test con un modello tutto da un lato confronta riquadro e bocca con il
   disegno, a due direzioni (~bcdd0bc~). Lezione: un errore di segno o di lato non si vede su una forma simmetrica; il test di un
   sistema di coordinate usa un pezzo fuori centro su ogni asse.
+
+** Uno strumento che scrive accanto alle sorgenti e cancella quello che trova
+- Errore: (traccia C, S1, trovato dal revisore) ~simplify_cad.py~ rifaceva la cartella di destinazione da capo. Con ~--dest~ puntato
+  per sbaglio alla cartella dei modelli originali li avrebbe sostituiti con quelli alleggeriti; il controllo guardava solo che
+  destinazione e sorgente di quella corsa non fossero la stessa. Una corsa fallita a metà perdeva anche il risultato di prima.
+- Soluzione: lo strumento sostituisce una cartella solo se il suo rapporto (~semplificazione.txt~) elenca ogni file con lo stesso
+  hash; altrimenti si rifiuta prima di scrivere. Il lavoro nasce in una cartella provvisoria accanto, viene controllato lì con le
+  regole del gioco e solo allora prende il posto del vecchio (~ec02e97~). Lezione: uno strumento che cancella deve prima
+  riconoscere come proprio ciò che cancella; "non è la mia sorgente" non basta.
+
+** Un controllo geometrico che non poteva fallire
+- Errore: (traccia C, S1, trovato dal revisore) il rapporto diceva "massimo entro 2 tolleranze", ma il massimo era quello di
+  alcune migliaia di punti a caso: misurato davvero arrivava a 2,63. Un triangolo senza area dava distanza zero da tutto,
+  quindi un guscio rotto passava. Di 36 guasti messi apposta, sei non facevano diventare rosso nessun test, e uno dei test scritti per
+  coprirli restava verde anche lui: la figura di prova era troppo grande per il limite che doveva far scattare.
+- Soluzione: la distanza massima è cercata dividendo le facce, non a campione (~9cb2d29~), e ogni regola ha un guasto
+  apposta con il nome del test che diventa rosso. Lezione: un controllo vale solo dopo che lo si è visto fallire; anche il test
+  scritto per un guasto va eseguito con quel guasto dentro.

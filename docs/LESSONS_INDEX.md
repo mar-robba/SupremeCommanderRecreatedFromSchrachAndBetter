@@ -186,6 +186,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una scena di scenario ferma la simulazione**: uno scatto di scenario mostra lo stato, non gli effetti che durano un tick. (aperto)
 - **Una tolleranza su tutta l'immagine non vede le unità sparite**: un controllo visivo si prova con il guasto che deve trovare prima di fissarne le soglie.
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
+- **Uno strumento che scrive accanto alle sorgenti e cancella quello che trova**: si cancella solo ciò che si riconosce come proprio (file e hash nel rapporto); il nuovo si controlla in una cartella provvisoria e solo dopo prende il posto.
+- **Un controllo geometrico che non poteva fallire**: un massimo si cerca, non si campiona; ogni controllo si vede fallire con un guasto messo apposta, anche quello appena scritto.
 
 ## 15. Mappe e terreno
 - **Il pacchetto di mappe non si rigenera più uguale**: riesportare le mappe cambia il loro hash e fa rifiutare salvataggi e replay fatti lì. (aperto)
