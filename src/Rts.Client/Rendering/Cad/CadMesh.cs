@@ -16,9 +16,9 @@ public sealed record CadChunk(int Node, InstancedMesh Mesh, int Vertices, int Tr
 /// <see cref="CadAsset.Nodes"/> its pieces packed greedily, whole pieces in piece order (a piece too big for one
 /// chunk by its faces), into chunks of at most 65,535 vertices, each an <see cref="InstancedMesh"/> with the vertex
 /// layout of <see cref="MeshBuilder.Upload"/> (positions, smooth normals from the glb, colour = palette entry + material
-/// tag, no skin, no AO). <see cref="World"/> = each node's matrix in the model frame for this frame's pose (identity
-/// = rest, C2 draws every node at rest; C3 fills them); the renderer adds one instance per node and unit:
-/// <c>World[node] · unit matrix</c>. Shared by every blueprint drawn with the same asset at the same scale.
+/// tag, no skin, no AO). <see cref="World"/> = each node's matrix in the model frame (identity = rest), scratch the
+/// renderer fills with the pose of the unit it is adding (C3: <see cref="Pose"/>, <see cref="CadAnimator"/>) before it adds
+/// one instance per node, <c>World[node] · unit matrix</c>. Shared by every blueprint drawn with the same asset at the same scale.
 /// </summary>
 public sealed class CadMesh : IDisposable
 {
@@ -30,8 +30,10 @@ public sealed class CadMesh : IDisposable
     public CadChunk[] Chunks = [];
     /// <summary>Node index → its chunks' indices in <see cref="Chunks"/>.</summary>
     public int[][] ChunksOfNode = [];
-    /// <summary>Node index → this frame's node matrix in the model frame (row vectors); identity = rest.</summary>
+    /// <summary>Node index → the node's matrix in the model frame (row vectors) for the unit being added; identity = rest.</summary>
     public Matrix4x4[] World = [];
+    /// <summary>(C3) The pose maths at this mesh's scale.</summary>
+    public CadPose Pose = null!;
     public int Vertices, Triangles;
     /// <summary>Wall times of the CPU build and of the GPU upload (printed, never gated).</summary>
     public double BuildMs, UploadMs;
@@ -91,7 +93,7 @@ public sealed class CadMesh : IDisposable
         var data = BuildChunks(a, scale, pieceColors);
         double build = sw.Elapsed.TotalMilliseconds;
         sw.Restart();
-        var m = new CadMesh { Asset = a, Scale = scale, BuildMs = build };
+        var m = new CadMesh { Asset = a, Scale = scale, BuildMs = build, Pose = new CadPose(a, scale) };
         var chunks = new List<CadChunk>();
         var ofNode = new List<int>[a.Nodes.Length];
         for (int n = 0; n < ofNode.Length; n++) ofNode[n] = new List<int>();
