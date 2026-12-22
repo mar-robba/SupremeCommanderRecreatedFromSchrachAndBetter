@@ -31,6 +31,9 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `ApplyDefaults`), `ClientOptions.Scenario.cs` ((A2) `--scenario NAME`, `--at TICK`, `--live TICKS`). Render switches that are not game
   options set their renderer's static directly in `Parse` (e.g. `--strata`, owner session 2026-12-01 `--icons on|off`
   = `IconRenderer.Enabled`, rendering.md).
+- (R1) `CrowdScene`: `--scene crowd[:5k|:16k][:march|:fight|:corner]`, the fixed crowds the renderer is measured and compared on: same
+  places, orders and seed each time, fog off, commanders hold fire. With `--fixed-clock` two runs give the same pixels; for times leave it
+  out (the sim tick then runs inside the frame).
 - `ScenarioScene` ((A2), [scenario.md](scenario.md) "Client scene"): `--scenario` plays the scenario file headless to
   `LiveTicks` (10) before TICK (default the file's `shot`, else its end), then starts a sandbox session on that world
   (the run's `GameRecording`, `ScenarioHooks` wrapping the session's tick hooks) that keeps playing the file live and

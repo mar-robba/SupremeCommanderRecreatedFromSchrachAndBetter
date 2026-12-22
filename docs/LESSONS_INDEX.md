@@ -122,12 +122,13 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **La profondità della scena in un renderbuffer**: un framebuffer condiviso si progetta anche per chi lo leggerà dopo.
 - **Funzioni OpenGL caricate solo al primo uso**: le funzioni native si caricano all'inizializzazione, non nel primo percorso che le usa.
 - **Una sola pila di matrici**: un passaggio di disegno fuori dal percorso normale rimette lo stato di raylib con chiamate esplicite, non con push / pop.
-- **Due texture sullo stesso posto**: un posto di texture scelto a mano vuole un test sui doppioni; un effetto si guarda su ogni superficie che lo riceve.
+- **Due texture sullo stesso posto: le luci non arrivavano al terreno**: un posto di texture scelto a mano vuole un test sui doppioni; un effetto si guarda su ogni superficie che lo riceve.
 - **Un orologio fatto di fotogrammi**: ciò che si anima si lega al tempo di gioco, non al tempo reale.
 - **Un'animazione legata all'ultimo cambiamento**: un'animazione parte dal tick del suo evento, non da un "ultima modifica" che altri eventi spostano.
 - **Parti mobili segnate come intervalli di vertici**: una parte si nomina quando la si costruisce, non si ricava dopo dall'ordine dei vertici.
 - **Un modello pieno di dettagli che da lontano è un mattone grigio**: un modello si giudica prima alla distanza di gioco; togliere dettagli ripetuti prima di aggiungerne.
 - **Una regola di aspetto unica per famiglie che si vedono da distanze diverse**: una regola "per famiglia" vuole la famiglia giusta (per il terreno: strato × bioma); lo mostra `--shotlist`.
+- **Una lista svuotata a mano in più posti**: svuotare e liberare passano da un metodo solo, che elenca tutto; un test per riflessione trova il campo dimenticato.
 
 ## 10. Interfaccia, tasti, opzioni
 - **Conflitti tra tasti rapidi**: un tasto con più usi si decide in base alla selezione (`Input/SharedHotkeys.cs`).

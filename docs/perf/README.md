@@ -11,7 +11,9 @@
 | `units2000` | `Rts.Bench 2000 300 4` | 2 × 2000 units in combat on 512: Movement, Projectiles, Intel, Targeting |
 | `armies8` | `Rts.Bench 700 400 4 1024 8` | 8 armies × 700 units on 1024: the same stages spread over many armies |
 | `ai8` | `Rts.Bench ai 40 1024 42 hard 4 8 plains` | an 8-player Hard AI game, 40 min: Path, Ai, Economy, construction |
-| `client` (`--client`) | `Rts.Client --demo --perf-log --frames 600 --size 1920x1080 --nosound` | the client's CPU and GPU frame stages |
+| `client-novsync` (`--client`) | `Rts.Client --demo --perf-log --novsync --nosound --frames 600 --size 1920x1080` | the client's CPU and GPU frame stages |
+| `crowd5k` (`--client`) | the same with `--scene crowd:march --camera 256,256,110` instead of `--demo` | the client with 5,000 units (needs a client since R1 on both sides) |
+| `client` (old rows only) | `client-novsync` with vsync on | not run any more: with vsync the GPU lowers its clock. Compared with nothing |
 
 Each bench load also runs once with `BENCH_ALLOC=1` for the allocations (that run is ~2× slower, so only its KB / tick
 is kept). Every load runs on **4 sim threads**: with all 16 (threads 0) six runs of one binary gave armies8 tick
@@ -29,7 +31,8 @@ the bench's print threshold then. New stages add columns (the header is the unio
 - `<Stage>_avg`, `<Stage>_p50`, `<Stage>_p95`: ms per tick of each `SimProfile` stage (Movement, Path, Ai, ...);
 - `alloc_kb` (KB allocated per tick) and `alloc_<Stage>` (per stage);
 - `ai_ms`, `ai_max_ms` (`ai8` only): the AI's think cost per army per tick, mean and worst army;
-- `client` rows: `frame_ms`, `cpu_ms`, `gpu_ms` and `cpu:<stage>`, `gpu:<stage>` (means over the run).
+- client rows: `frame_ms`, `cpu_ms`, `gpu_ms` and `cpu:<stage>`, `gpu:<stage>` (means over the run); since R1 also `cpu_p50` / `_p95` /
+  `_p99`, `driver_ms`, `loops_ms`, `frame_kb` and `gpu_mhz`. Mean GPU clocks more than 10 % apart: printed, not compared, exit 2.
 
 ## The flag rule
 

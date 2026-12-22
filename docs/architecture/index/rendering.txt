@@ -32,12 +32,14 @@ src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints
 src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
+src/Rts.Client/Rendering/CpuMemory.cs: CpuMemory -- (R1) CPU memory by owner in a measured run.
 src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):
 src/Rts.Client/Rendering/DeathAnim.cs: DeathKind{None AirCrash ShipSink Collapse BigFall CommanderFall}, DeathStart, DeathPose, DeathPlan, DeathAnim -- Death sequence of a unit that left the snapshot (DeathAnimator).
 src/Rts.Client/Rendering/DeathAnimator.Fx.cs: DeathAnimator -- (9b) Particles and sound cues of the death sequences:
 src/Rts.Client/Rendering/DeathAnimator.WarpIn.cs: DeathAnimator -- (9b) ACU warp-in at the start of a game:
 src/Rts.Client/Rendering/DeathAnimator.cs: DeathAnimator -- (9b) Client-side death sequences and the ACU warp-in (DeathAnimator.WarpIn.cs).
 src/Rts.Client/Rendering/DetailTextures.cs: DetailLayers, DetailTextures -- (Owner session 2026-11-17) The layers of the unit detail atlas, read from data/textures/units/detail.json (written by tools/art/build_detail_atlas.py).
+src/Rts.Client/Rendering/DriverTimer.cs: DriverTimer -- (R1) CPU time spent inside the OpenGL driver, apart from ours.
 src/Rts.Client/Rendering/EffectsRenderer.Beam.cs: EffectsRenderer -- (V6) Weapon beams from the sim's EffectKind.Beam events (muzzle Pos → end Pos2;
 src/Rts.Client/Rendering/EffectsRenderer.Beams.cs: EffectsRenderer -- (12b-2) Work and weapon beams, quads into the additive projectile batch, no per-frame allocations.
 src/Rts.Client/Rendering/EffectsRenderer.Build.cs: EffectsRenderer -- (V6) Builder effects, client only, from the snapshot, with BuildFx.On:
@@ -53,7 +55,9 @@ src/Rts.Client/Rendering/EffectsRenderer.cs: EffectsRenderer -- Projectiles (fro
 src/Rts.Client/Rendering/FogDirtyRows.cs: FogDirtyRows -- (E4) Where one fog texture differs from the client's fog copy (SnapshotMirror.Fog), kept per band of SnapshotStream.FogTile rows as one column span (pure, no raylib;
 src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog of war (sim:
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
+src/Rts.Client/Rendering/FrameTimes.cs: FrameTimes -- (R1) Times of the last frames and their percentiles.
 src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame (captured inside BeginMode3D from rlgl, so they always match raylib), frustum planes for culling and world-to-screen projection fo...
+src/Rts.Client/Rendering/GpuMemory.cs: GpuMemory -- (R1) GPU memory by owner in a measured run.
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
 src/Rts.Client/Rendering/HitboxFit.cs: HitboxFit -- (owner session 2026-12-16) The collision boxes of every unit, fitted to its drawn 3D model (combat.md "Hitboxes", rendering.md "Hitboxes from the models").
 src/Rts.Client/Rendering/HitboxOverlay.cs: HitboxOverlay -- (owner session 2026-12-16) Debug view of the unit hitboxes (combat.md "Hitboxes", rendering.md "Hitboxes from the models"):
@@ -62,6 +66,8 @@ src/Rts.Client/Rendering/IconRenderer.cs: IconRenderer -- SupCom strategic zoom:
 src/Rts.Client/Rendering/InstancedMesh.cs: InstanceData, InstanceDataWide, InstancedMesh -- Per-instance vertex data:
 src/Rts.Client/Rendering/LightGrid.cs: PointLight, LightGrid -- (V7) A point light of the dynamic light grid:
 src/Rts.Client/Rendering/Lights.cs: Lights -- (V7) Dynamic point lights of explosions, muzzle flashes, glowing projectiles, burning wrecks / trees / damaged units and nukes.
+src/Rts.Client/Rendering/LoopTimer.cs: UnitLoop{Gather Status DamageFx Contrails Shields Drones Teleport Builders BuilderFx Fatboy Icons HealthBars HealthTicks Upgrades MinimapDots AudioMotion AudioLoops Avatars ExpAlert Wakes Music AlertDamage OrdersShift RangesShift Picking}, LoopTimer -- (R1) The loops of the frame path that visit every unit of the snapshot (plan track R, 1.1).
+src/Rts.Client/Rendering/MachineProbe.cs: MachineProbe -- (R1) What the machine does during a measured run, read by a thread of its own four times a second, so that no frame pays for it:
 src/Rts.Client/Rendering/Materials/SkyLight.cs: SkyParams, SkyLight -- (V3) The lighting inputs of a biome's sky (Atmosphere:
 src/Rts.Client/Rendering/Materials/SkyLightGpu.cs: SkyLightGpu -- (V3) GL side of SkyLight:
 src/Rts.Client/Rendering/Materials/TerrainNoise.cs: TerrainNoise -- (V2) Periodic noise for the generated terrain strata textures (pure, no raylib, deterministic for a seed):
@@ -84,6 +90,7 @@ src/Rts.Client/Rendering/ParticleInstances.cs: ParticleInstance, ParticleInstanc
 src/Rts.Client/Rendering/Particles.cs: PShape, PMode{Billboard Flat Streak}, PBlend{Additive Alpha Decal}, Particle, ParticleSystem -- Particle shapes understood by the particle fragment shader.
 src/Rts.Client/Rendering/PerfLog.cs: PerfLog -- --perf-log:
 src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Developer numbers under the HUD top bar, right-aligned (F8 toggles it, hidden by default since I1):
+src/Rts.Client/Rendering/PerfRun.cs: PerfRun -- (R1) One measured run (--perf-log or --screenshot):
 src/Rts.Client/Rendering/PostFx.cs: PostFx -- (V1) HDR frame pipeline.
 src/Rts.Client/Rendering/PostFxMath.cs: PostFxMath -- (V1) Pure maths of the frame pipeline (no GL, tested headless):
 src/Rts.Client/Rendering/PropRenderer.Biome.cs: NatureLook, PropRenderer -- (8b-3) Per-biome look of the map props:
