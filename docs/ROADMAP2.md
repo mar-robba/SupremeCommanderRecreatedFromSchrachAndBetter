@@ -4,8 +4,8 @@ Written 2026-11-16 by the orchestrator at the owner's request, from six audits o
 own agent, against the code, the data and the architecture docs). **This file is the map: goal, order, waves, rules,
 decisions, questions.** The module specifications (must-haves, files owned, checks, risks, and the pages of the
 technical documentation in [research/](research/INDEX.md) each module builds on) are in [roadmap2/](roadmap2/), one
-file per track. [ROADMAP.md](ROADMAP.md) stays the status file: "▶ NEXT STEPS", the
-"Waves at a glance" table and the record of waves 1-12.
+file per track. [ROADMAP.md](ROADMAP.md) holds the current state only: "▶ NEXT STEPS", the
+"Waves at a glance" table and the open "later" items.
 
 State: **wave 13 started 2026-11-17** (wave 12 closed: (12b-2) merged at ed4545d). The owner read the
 plan on 2026-11-16 and answered its questions (sections 13 and 14).
@@ -245,7 +245,7 @@ The owner sees: an opponent that retreats, sieges and uses everything; a game th
 | V13 Art direction, second pass | S | C | One coherent look across factions and biomes, judged on the fixed shot list | every V module |
 
 Closing of the plan (orchestrator): the nightly tier, both release packages, the fidelity, coverage and performance
-reports into `docs/`, section 9 filled with the measured numbers, LESSONS "Costi".
+reports into `docs/`, section 9 filled with the measured numbers.
 
 ## 7. Dependency chains (what blocks what)
 
@@ -340,7 +340,7 @@ keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopside
 
 - 75 modules, about 100,000 lines: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37
   days).
-- At the cost measured on waves 6-11 (6-9 $ per 1,000 lines at list price, [tokens/](tokens/README.org)): about
+- At the cost measured on waves 6-11 (6-9 $ per 1,000 lines at list price): about
   **600-900 $ at list price**, on the subscription a matter of usage windows. One module takes 2-4 agents.
 - Waves are larger than before (7-9 modules) and fewer (10), because each closes with a full gate and a contact sheet.
 - The audits themselves: six agents on Opus 5.5 (the owner allowed stronger ones; these sufficed), each inside the
@@ -423,14 +423,14 @@ decision** (WORKFLOW "Owner decisions"); the questions stay here as the record o
 ## 15. How this plan is kept
 
 - **Status**: the state of a module is marked after its name in its wave table here (▶ in progress, ✅ date and
-  commit) at every merge, together with the wave row in ROADMAP "Waves at a glance" and "▶ NEXT STEPS" as today
+  commit) at every merge, together with ROADMAP "▶ NEXT STEPS"
   (WORKFLOW "Lifecycle of a wave" step 7). Briefs and reports go to HISTORY.
 - **Briefs** are written from the module's section in its track file plus section 8 here. A track file is edited
   when a module's scope changes; a finished module keeps its section, marked done.
 - **Changes to the plan** (a module moved, cut, added, an answer of the owner) are a dated line below, never a
   silent edit of a wave table.
 - **Closing of a wave**: `check.py merge` green (from wave 13), architecture check, the numbers of section 9 that
-  the wave moved, the contact sheet, the token ledger rows; LESSONS "Costi" after waves 13, 16, 19 and 22.
+  the wave moved, the contact sheet.
 
 ### Changes to the plan
 - 2026-11-16: written. V12 (erosion) moved into E9; V14 (client at 40 km) added from track E's scale table; the

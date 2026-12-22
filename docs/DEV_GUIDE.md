@@ -680,7 +680,6 @@ architecture/rendering.md). The images come from a CC0 library outside git and f
 | `tools/agents/agent_ctx.py` | Exact context size of sub-agents, and a background alert with per-agent thresholds (WORKFLOW "Context limits and handoffs"). |
 | `tools/agents/handoffs.py` | Per purpose: attempts, CHECKPOINT hand-overs and "dead" attempts (read until the cap, no work) of agents and sub-agents (WORKFLOW "Fragmentation: does a small cap hurt the result?"). |
 | `tools/ai-lab/` | Config sweeps over `Rts.Bench aimatrix` (the named AI matrices), status-line averages of its logs ([AI_TUNING.md](AI_TUNING.md)). |
-| `tools/token-ledger/` | Token ledger: tokens per session/agent and purpose, kept up to date by project hooks ([tokens/README.org](tokens/README.org)); `windows.py`: tokens used in each usage-limit window ([WORKFLOW.md](WORKFLOW.md) "Usage limits"). |
 
 ## Packaging
 

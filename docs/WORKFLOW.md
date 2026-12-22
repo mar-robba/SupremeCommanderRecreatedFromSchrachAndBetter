@@ -22,7 +22,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-10-14 | The owner restarts the orchestrator at about 200k context, so the orchestrator keeps its own context lean and prepares its handoff (ROADMAP "NEXT STEPS") early. |
 | 2026-10-14 | All durable documentation goes in `docs/`, organized (see [README.md](README.md)), never only in the agents' private memory. Only small transient working notes stay private. |
 | 2026-10-15 | The owner clarified that they *can* install and uninstall software on this machine (the earlier "not technical" was not accurate). System packages and toolchains still need the owner's OK first: the orchestrator asks, and the owner installs (lifted on 2026-11-18). The owner asked whether Rust would have been a better choice than .NET for efficiency; the orchestrator's answer (stay on .NET: the sim uses ~4 % of its tick budget, the bottleneck is the GPU, a rewrite of ~53k lines would add no features; cross-machine float determinism is a risk in both languages and is handled in C#, see agent (o)). The owner read it and agreed to remove the question note from ARCHITECTURE.md. |
-| 2026-10-15 | Track how many tokens go to each purpose, for this project only: the token ledger in [tokens/](tokens/README.org) is filled by project hooks; agents get a `[purpose]` tag in their description; sessions are tagged with `ledger.py tag`. |
+| 2026-10-15 | Track how many tokens go to each purpose, for this project only: (**removed 2026-12-22**) the token ledger in `docs/tokens/` is filled by project hooks; agents get a `[purpose]` tag in their description; sessions are tagged with `ledger.py tag`. |
 | 2026-10-16 | Context cap lowered: **150k tokens per agent and sub-agent** (CHECKPOINT at ~130k). Every agent and sub-agent, when it finishes or stops, saves only the essentials of its work (done + commits, what is left, decisions/pitfalls) in a short note in its worktree (`.claude/handoff.md`, sub-agents `.claude/notes/<piece>.md`), so the work continues after a restart of the orchestrator. |
 | 2026-10-16 | The 150k cap is the **default, not a fixed size**: before starting an agent or sub-agent, judge from the task's requirements how much splitting it across fresh agents would hurt the *result* (not the token cost); when it would hurt a lot, give that agent a proportionally higher cap (up to 300k). Keep evaluating how much the small-context approach harms the success of the work. See "Sizing an agent's context cap" and "Fragmentation: does a small cap hurt the result?". |
 | 2026-10-23 | **Two factions are enough** (UEF + Cybran): don't create further factions (no Aeon/Seraphim). "Everything must be done" means the full feature set for these two. |
@@ -44,6 +44,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-16 | **The owner's CAD models may enter the game, as data** (owner session: "devi fare il porting di questo tipo di modello nel gioco in particolare realizzalo per il carro armato come nuova entità giocabile. per ora concentrati solo sul porting, quindi non importa se fa laggare un botto"): the models of the owner's CAD library (`/run/media/marco/RTSe3D/modelli3dRTS`: a glTF of rigid pieces + a kinematic sheet of joints and clips) are read by the client at run time and animated on their joints; the hover tank comes first, as a playable unit. Plan: ROADMAP2 track C ([roadmap2/track-C-cad-models.md](roadmap2/track-C-cad-models.md)), outside the waves. Every other unit stays procedural (the 2026-11-18 row holds for them); performance is not a gate of track C until its module C7; the model repository is not edited without the owner's OK. |
 | 2026-12-16 | **Agents must not run far past their context** (owner, track C: "si aggiorna di modo che non eccedano di troppo il contesto", after the first C2 brief carried the generic cap-20k numbers): every brief carries the Roadmap 2 practice of waves 13+ in the AGENT_RULES block itself: a 200k module agent CHECKPOINTs at **165k** (a 150k one at 130k), measures itself with `agent_ctx.py --self` **every 8 tool calls** and after every screenshot or big read, commits WIP after each step, reads files by line ranges; the orchestrator starts the context watcher at the CHECKPOINT (`agent_ctx.py --watch 165000 <id>=165000`) as soon as the agent starts and sends CHECKPOINT at once when it fires. |
 | always | Talk to the owner in Italian. Code, comments and docs are in English. |
+| 2026-12-22 | **A lighter process** (the owner approved the orchestrator's proposal; "tranne che per la documentazione astratta", which was only analysed: "What the architecture docs are worth" below): the token ledger is removed (hooks, tool, `docs/tokens/`, chapter "Costi", purpose tags in agent descriptions and commits); ROADMAP holds the current state only and resume notes live only in the handoff; each fact in one place; the merge diff is read by a review agent that answers in 20 lines; CLAUDE.md keeps the daily commands, the flags are in COMMANDS.md; claude.ai connectors off in this project; the lessons have an index by situation (LESSONS_INDEX). |
 
 ## Waves
 
@@ -67,7 +68,7 @@ state: ROADMAP "NEXT STEPS".
 
 ## Lifecycle of a wave
 
-1. **Plan.** Check what similar work cost in [tokens/summary.org](tokens/summary.org) and size the briefs to
+1. **Plan.** Size the briefs ("What a module costs" below) to
    finish within one usage window. Cut the work into modules of about 1,500 lines (the size of 7a), each for one
    agent with a 200k cap and no coordinator (owner, 2026-11-10); what needs more becomes two modules, one after the
    other. Choose areas whose files barely overlap. Write the contracts they share (they
@@ -80,15 +81,10 @@ state: ROADMAP "NEXT STEPS".
 2. **Prompt.** Each agent gets its area brief (goal, must-haves, files it owns, what to leave to others) plus the
    rules block from [AGENT_RULES.md](AGENT_RULES.md), with the wave's agent list filled in. Write the briefs
    in [HISTORY.md](HISTORY.md), in the wave's section, so the owner can read what is being built.
-3. **Start.** Give every agent (and every sub-agent) a description that starts with its purpose tag, e.g.
-   `[Fazione Cybran (5l)] client models`, so the token ledger files its cost under that purpose
-   ([tokens/README.org](tokens/README.org)). A new purpose also needs its area and its wave in
-   `tools/token-ledger/purposes.json` (`aree`, `onde`), or its cost shows up as "Da classificare" (it happened to
-   waves 6-8 until 2026-11-10; the session-start hook now names the purposes without an area). Every Agent call carries
+3. **Start.** Every Agent call carries
    `model: "opus"` (owner, 2026-11-10: agents otherwise inherit the session's model, and a Fable 5.2 window holds a
    fifth of the work); `model: "fable"` only for a piece of class high or critical, planned for a window of its own.
-   `model: "sonnet"` for a **trivial** task (owner, 2026-11-12): Sonnet 5.5 costs half of Opus 5.5 per token
-   (`ledger.py` `PRICES`). Its effort is chosen with the task (owner, 2026-11-12): pass `effort: "medium"` for
+   `model: "sonnet"` for a **trivial** task (owner, 2026-11-12): Sonnet 5.5 costs half of Opus 5.5 per token. Its effort is chosen with the task (owner, 2026-11-12): pass `effort: "medium"` for
    a task that only executes written steps, `effort: "high"` when it has to understand code or judge a result;
    don't rely on the defaults in `~/.claude/settings.json` (medium; xhigh for Opus 5.5 and Fable 5.2). Module
    agents on Opus 5.5 stay at that xhigh (the orchestrator's reading: the owner spoke of medium or high for the
@@ -96,7 +92,7 @@ state: ROADMAP "NEXT STEPS".
    orchestrator reads the owner's words: the prompt says exactly what to do, no design choice is left, and a
    command tells whether the result is right. Examples: run the final checks of a finished module and write its
    report (the job of 10b-1 agent 2), data files from a written table, map pack exports, copying reports into
-   HISTORY and rows into `purposes.json`, renames. `model: "haiku"` (a fortieth of the price) only for mechanics
+   HISTORY, renames. `model: "haiku"` (a fortieth of the price) only for mechanics
    with no judgment, such as running a list of commands and returning their output. Not trivial: writing sim or
    client features, anything on determinism or saves, merge conflicts, diagnosing a failure. A cheap agent whose
    check fails for a cause that is not obvious stops and reports, and an Opus 5.5 agent takes over.
@@ -111,11 +107,13 @@ state: ROADMAP "NEXT STEPS".
    do their work in the orchestrator's context.
 5. **Finish.** The agent merges main again, builds, runs both test projects, benchmarks, takes screenshots, updates
    the architecture area files of its systems and its ROADMAP lines, commits (clean tree) and writes `<worktree>/.claude/agent-report.md`.
-6. **Merge**, one branch at a time, in main. First `python3 -I tools/arch/arch.py review main <branch>`: one row per
-   area the branch changed, with the docs it changed or its `Arch:` reasons. The tool cannot judge them, so read
-   each reason and the doc diffs (`git diff main...<branch> -- docs/ARCHITECTURE.md docs/architecture`), and send the
-   branch back when a doc no longer says what the code does or an `Arch:` reason hides a change the docs describe
-   (owner, 2026-11-15). The merge commit runs the same check through the git hook, plus `arch.py check`. Then
+6. **Merge**, one branch at a time, in main. **The orchestrator does not read the diff: a review agent does** (owner, 2026-12-22; reading E4's
+   diff was 37 % of an orchestrator session). One fresh agent, `model: "opus"`, `effort: "high"`, counted in the limit of 2, read-only, with the
+   branch, the path of the brief and these tasks: `git diff main...<branch>` against the brief and the hard rules; the sections of
+   LESSONS_INDEX of the module's situation; `python3 -I tools/arch/arch.py review main <branch>` with the doc diffs, saying where a doc no
+   longer says what the code does or an `Arch:` reason hides a change the docs describe. It answers in **at most 20 lines**: merge / send back,
+   each defect with `file:line` and why, what it did not check. The orchestrator opens only the lines it names, and sends the branch back
+   when a finding holds. The merge commit runs the same check through the git hook, plus `arch.py check`. Then
    `git merge --no-ff <branch>`, then run `python3 -I tools/test/check.py merge` (or `bash tools/agents/merge-check.sh
    <log> [screenshot args]`, its wrapper: build, the three suites including `SimulationIsDeterministicAcrossThreadCounts`,
    `SaveCoverageTests`, `PersistenceTests`, the soak matrix, replays, mp save, the coverage gate, `arch.py check`, the
@@ -125,18 +123,14 @@ state: ROADMAP "NEXT STEPS".
    Read its `sheet.png` (failing tiles framed in red) and, for an intended look change, re-bless with `--shotlist --bless`. If the merge has many conflicts, don't resolve them in the orchestrator: start a **merge agent** in the
    branch's worktree. It merges main into the branch there and resolves the conflicts. Then main merges the
    branch with no conflicts.
-7. **After the merge.** Copy the agent's report into [HISTORY.md](HISTORY.md) (its own section) and update ROADMAP
-   "NEXT STEPS" and its "Waves at a glance" table. Write the lines the module added into `purposes.json` (`righe`; the command is in
-   [tokens/README.org](tokens/README.org) "Onde e righe"), run `ledger.py update` and commit `docs/tokens/` (the hooks
-   keep it current): `summary.org` then shows the module's and the wave's cost per 1000 lines. Every 2-3 waves, or
-   when the owner asks (owner, 2026-11-10; before: after every wave), bring the whole "Costi" chapter of
-   [LESSONS.org](LESSONS.org) up to date with `summary.org` (its tables, not only a new paragraph: from 2026-10-15
-   to 2026-11-10 the main tables stayed at the wave 4 numbers); its first lines say when it is next due. **At every
+7. **After the merge.** Copy the agent's report into [HISTORY.md](HISTORY.md) (its own section), mark the module in its ROADMAP2 wave table and
+   bring ROADMAP "NEXT STEPS" (a few lines, the current state only) up to date. **Each fact is written in ONE place** (owner, 2026-12-22):
+   reference values only in `tools/test/reference.txt`, module state only in ROADMAP2, what was delivered only in HISTORY, commands only in
+   [COMMANDS.md](COMMANDS.md), resume notes only in the session's `.claude/handoff-<topic>.md`; elsewhere a pointer, never a copy. **At every
    merge**, turn the report's "Design errors found" section (AGENT_RULES "Final report", mandatory since
    2026-11-12; every prompt's "Final report" line must name it) and any design error the merge checks show into
    dated entries of [LESSONS.org](LESSONS.org) (in Italian: Errore, Soluzione, commit), each with its line in
-   [LESSONS_INDEX.md](LESSONS_INDEX.md) (a test checks it); "none" = nothing to add. This step was missing from 2026-10-16 to 2026-11-12: those errors went
-   only into HISTORY "Known issues" and DEV_GUIDE pitfalls, and the owner noticed (entries written 2026-11-12).
+   [LESSONS_INDEX.md](LESSONS_INDEX.md) (a test checks it); "none" = nothing to add.
    Then remove the worktree and the branch: `git worktree remove <path>` + `git branch -d <branch>`.
    A locked worktree needs `git worktree unlock <path>` first.
 8. **Cross-module bugs** often appear only after a merge (example: anti-air vs orbiting aircraft). Send them to the
@@ -201,7 +195,7 @@ To keep conflicts small:
   - delegate conflict-heavy merges;
   - don't read big files or many screenshots;
   - pipe long outputs through `tail`/`grep`;
-  - keep ROADMAP "NEXT STEPS" current, so a restart costs nothing.
+  - keep your `.claude/handoff-<topic>.md` current, so a restart costs nothing; leave the merge diff to the review agent.
 
 ## Sizing an agent's context cap
 
@@ -296,6 +290,36 @@ Owner request (2026-10-16): keep evaluating how much many small contexts harm th
 | 2026-12-16 | (track C, C2) The owner's CAD model drawn at rest | module agents medium (200k, CHECKPOINT 165k), no coordinator, Opus 5.5 xhigh, after ~900 unbuilt lines an owner session wrote itself (stopped by the owner: orchestrator + agents only) | 2 agents in two orchestrator sessions (a2a430e7, d48673cd after a `/clear`), 0 dead: agent 1 CHECKPOINT at ~162k after 55 calls (the WIP built and wired, team share, sandbox tab, 6 tests, docs; only the CAD tests run); agent 2 finished at 146k in 20 minutes (95 calls: heading check, close-up, perf-log, contact sheet, docs, full suites) | low: nothing redone; agent 2 found what the note missed: C1's `CadManifestTests` broken by agent 1's manifest change (it had run only the CAD tests) and client.md lacking `--cad` (the first `arch.py review` failed). 1,338 lines over main for the module. |
 | 2026-12-22 | (track C, C3) Joint poses, clips, debug tools | module agents medium (200k, CHECKPOINT 165k), no coordinator, Opus xhigh; the orchestrator tried the CAD library's API read-only before the brief | 2 agents in one orchestrator session (00f37ccf), 0 dead: agent 1 CHECKPOINT at 166k after only 27 calls (8 minutes: pose, clips, markers, animator, golden fixture, hook); agent 2 stopped at 166k after 53 calls (17 minutes: overlay, sandbox clips, sheets, video, docs), and the orchestrator ran the last checks itself (merge of main, gate, `arch.py review`) instead of a third agent | low: nothing redone; the note's guess about the overlay bug was wrong (the studio's pixel read, not the overlay), its TODO order right. About 2,060 lines over main, fixture included. |
 
+## What a module costs (measured 2026-10-10 → 2026-12-08, before the token ledger was removed)
+
+For sizing a brief; list prices. The full tables: `git show 261e829:docs/LESSONS.org`, chapter "Costi".
+- 6-9 $ per 1,000 lines up to wave 13, 10-12 $ in waves 14-17. New code with a written contract costs 1-5 $, code that touches many existing
+  systems 2-4 times as much, AI work 13 $ and more every round (it costs in turns, not in lines).
+- The context costs more than the code: 97 % of the tokens are re-reads, so the cost follows the size of the context times the number of calls.
+  A session without a cap costs three times as much per call.
+- Successors are a third of the spend (51-78 % of a wave from the 9th on), the orchestrator a quarter. Each extra agent pays its start again.
+- Two agents at a time hold about 2,000 merged lines per usage window. A Fable 5.2 call costs twice an Opus 5.5 call.
+- To close a module, a list of checks with the expected values counts more than the model.
+
+## What the architecture docs are worth (measured 2026-12-22; the owner asked, nothing changed yet)
+
+Question: how much do ARCHITECTURE.md + architecture/ save against deducing the concepts from the code? Data: 153 agent transcripts of
+2026-11-25 → 12-22 (141 edit code), and one test of six module questions answered first from the code, then from the docs.
+- **Cost**: about 6 % of the agents' spend counting every call made for them (1.7 % counting only their text); about half is reading, half writing
+  and the gate. A third of what is read is read only to update it.
+- **Use**: before the first edit the median agent reads 0 tokens of them (first agents of a module 1.8k, successors 0: they read the handoff)
+  against 9k of code. ARCHITECTURE.md, which every new agent is told to read whole, was opened by 6 agents; naval, transport, game-options and
+  sandbox by one or none for understanding.
+- **Saving**: six questions cost 17.2k tokens from the code and 13.2k from the docs (-23 %), in the same number of steps. The code answers well because
+  20 % of it is `///` comments, which are abstract documentation already, next to what they describe. Where one class header explains the mechanism
+  (tick order, economy, path requests) the doc repeats it. It wins where the answer is spread over many files (reconnect: half the
+  tokens and complete) and for what no code says: why, limits, "never do this" (no depth after the composite, `[NoSave]` reads 0 after a load).
+- **Balance**: on tokens about even or slightly at a loss, because an agent that must change the code reads it anyway; the gain is in errors avoided,
+  which this did not measure. Limits: one reader, six questions chosen by the reader, no A/B between agents.
+- **Upkeep grows**: from 2,817 lines (2026-11-24) to 4,508 (+60 %), while the source grew from 84,654 to 110,485 lines (+31 %).
+- **Proposal** (waiting for the owner): keep the contracts, the flows across files and the reasons; drop from the area docs, as each area is
+  touched, what a `///` header already says; ask the commit gate for a doc change only when a contract, a cross-file flow or a format changes.
+
 ## Usage limits
 
 The account hits usage limits about every 2–5 hours, and the agents stop wherever they are. After the reset:
@@ -306,7 +330,7 @@ The account hits usage limits about every 2–5 hours, and the agents stop where
 3. In a new orchestrator session, old agent ids don't carry over. A session resumed with `--resume` keeps them.
    Without the ids, start a fresh agent in the existing worktree path.
 
-**How big a window is** (measured 2026-10-16 with `python3 -I tools/token-ledger/windows.py`, input-side tokens,
+**How big a window is** (measured 2026-10-16 with a tool of the token ledger, removed 2026-12-22; input-side tokens,
 mostly cache reads, of every session and agent of the project):
 - every 5-hour window ended at about **40–60M tokens** (250–650 model calls), at any hour of the day or night:
   steadiest measure, about **20–23 $** of input-side list price per window (cache reads 0.2 $/M, cache writes 5 $/M),
@@ -330,7 +354,7 @@ mostly cache reads, of every session and agent of the project):
   Per window (`windows.py`, lines added by the work done in the window): the last five Opus 5.5 windows (Oct 23-24)
   each held 480-670 calls, about 30 $ at list price and 800-4,000 lines (2,500 on average); the two Fable 5.2 windows
   95-128 calls, about 12 $ and 200 and 830 lines. So a Fable window holds half the list-price dollars and, at twice
-  the price per token, a fifth of the work (LESSONS "Costi", "Fable 5.2 costa il doppio per passo").
+  the price per token, a fifth of the work.
   Decided by the owner on 2026-11-10: agents on Opus 5.5 (`model: "opus"` in every Agent call; about 5 times more
   agent work per window, as in waves 1-7a). Fable 5.2 stays for the orchestrator and for pieces of class high or
   critical. Check again at the merge of 7b and 8a whether the work done on Fable 5.2 was much better.
@@ -352,12 +376,12 @@ previous reset + 5 h, and the job's "one small call" check does not help while t
 
 ## Resuming (new orchestrator session)
 
-1. Read ROADMAP "▶ NEXT STEPS", especially its "ON RESUME" list.
+1. Read the newest `.claude/handoff-<topic>.md` of your topic, then ROADMAP "▶ NEXT STEPS".
 2. Make sure no other orchestrator session is running. It happened on 2026-10-14: a second session found main
    moving under it. Check `ps -eo etime,args | grep claude`, `git log --oneline -5` and the times of the recent
    session transcripts in `~/.claude/projects/-run-media-marco-RTS/` (before 2026-10-23: `-run-media-marco-Volume-D-RTS`;
    sessions started with another config dir write to `$CLAUDE_CONFIG_DIR/projects/-run-media-marco-RTS/`, e.g.
-   `~/.claude-nemcla` since 2026-11-16: `agent_ctx.py`, `handoffs.py` and the token ledger read every such home).
+   `~/.claude-nemcla` since 2026-11-16: `agent_ctx.py` and `handoffs.py` read every such home).
 3. `git log --oneline -5`, `git worktree list`, `git branch`.
 4. For each worktree: is it finished (report written, clean tree, final commit) or does it need a fresh agent
    (read its `.claude/handoff.md`)?
@@ -382,7 +406,7 @@ Sub-agents cannot write outside their worktree, e.g. the orchestrator's private 
 ## Review of the process rules (2026-11-10)
 
 The owner asked whether the rules in "Owner decisions" and this way of orchestrating are right or harmful. The
-answer, checked against the token ledger (numbers: [LESSONS.org](LESSONS.org) "Costi"; harm to the result: the
+answer, checked against the token ledger (numbers: chapter "Costi", now only in git; harm to the result: the
 fragmentation table above): **the framework is right. Three choices cost throughput (work done per usage window).
 None of them measurably hurt the result, except in the AI tuning of (k).** The table judges the rules as they stood
 before the changes at the end of this section.
@@ -439,7 +463,7 @@ order of effect:
    for the orchestrator.
 3. At most 2 agents at a time, sub-agents counted, and no start when other sessions of the owner have already
    used part of the window (as on 2026-11-10 14:08).
-4. Bring LESSONS "Costi" up to date every 2-3 waves instead of after every wave (`summary.org` is always
+4. (Dropped 2026-12-22 with the token ledger.) Bring LESSONS "Costi" up to date every 2-3 waves instead of after every wave (`summary.org` is always
    current). This was the weakest of the four: earlier on 2026-11-10 the owner had asked for these tables to be
    kept current, and chose this cadence with the other three.
 
@@ -453,7 +477,6 @@ order of effect:
 | An agent's working notes and final report | `<worktree>/.claude/handoff.md`, `<worktree>/.claude/agent-report.md` | until the merge; then the report goes into HISTORY.md |
 | Screenshots, saves, replays | `screenshots/`, `saves/`, `replays/` | local only (gitignored) |
 | AI matrix logs | `<worktree>/.claude/ai-lab/runs/<tag>/` | local only |
-| Token ledger (tokens per session/agent and purpose) | `docs/tokens/`, written by `tools/token-ledger/ledger.py` from the hooks in `.claude/settings.json` | yes, in git (the hooks file is local) |
 | Session transcripts, private memory | `~/.claude/projects/-run-media-marco-RTS/` (older sessions: `-run-media-marco-Volume-D-RTS/`; sessions with another config dir: `~/.claude-nemcla/projects/-run-media-marco-RTS/`) | private. Memory holds only pointers to these docs and how-to-work preferences. |
 | Scratchpads | `/tmp/claude-1000/...` | **wiped on reboot**: never keep anything important there |
 
