@@ -26,7 +26,7 @@ cavities dropped, then simplified within a tolerance of 0.1 % of L (L = the mode
 - **The union alone is not the saving**: it removes 28-38 % of the surface on the big models but leaves 75-89 % of the triangles (minigun: 118 %,
   cuts add edges). The saving comes from simplifying AFTER it, when no hidden face or crossing edge blocks the work.
 - **Small solids** (< 1 % of L: bolts above all) are 60 % of the tank's triangles, 45 % of the trunk's, 63 % of the launcher's, 77 % of the hero's.
-- **Repeats**: 50-94 % of the triangles belong to a solid equal to an earlier one (same counts, area, volume; mirrored copies count): compute once.
+- **Repeats** (five models measured): 50-94 % of the triangles belong to a solid equal to an earlier one (same counts, area, volume; mirrored copies count): compute once.
 - **Error**, shell to original, exact point-to-triangle distance of random samples: tank p99 4.3 / max 6.1 mm (tolerance 14.7), leg 0.7 / 1.0 (3.1),
   launcher 11.3 / 12.1 (34.2; only 60 samples). The other direction, what the shell LOST, was not measured: S1 must report it.
 - **A belt pad is a rigid part of its own.** The first trial read only the `pezzo` records and left the pads (`pattino`) in the hull: fused together, they were
