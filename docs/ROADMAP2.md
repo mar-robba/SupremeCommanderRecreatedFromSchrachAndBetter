@@ -7,8 +7,9 @@ technical documentation in [research/](research/INDEX.md) each module builds on)
 file per track. [ROADMAP.md](ROADMAP.md) holds the current state only: "▶ NEXT STEPS", the
 "Waves at a glance" table and the open "later" items.
 
-State: **wave 13 started 2026-11-17** (wave 12 closed: (12b-2) merged at ed4545d). The owner read the
-plan on 2026-11-16 and answered its questions (sections 13 and 14).
+State: waves 13-17 closed, wave 18 in progress (each module's state: section 6). The owner read the plan on 2026-11-16 and
+answered its questions (sections 13 and 14). **Adapted on 2026-12-22** to the owner's model library and to tracks C and R:
+what they do has left the waves (section 5a).
 
 ## 1. Goal and yardstick
 
@@ -64,7 +65,7 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 3. **Two lanes.** At most two agents run at a time for each orchestrator (WORKFLOW): usually one module of the sim lane (sim, tools, data,
    net) beside one of the client lane (rendering, interface, audio). Each wave lists its safe pairs and the modules
    that must never run together.
-4. **Chains are kept**: M3 → M4 → U1 → U4 / U5; E1 → E2 → E5 → E6 → E7; V1 → V3 → V5 → V4 / V6; A1 → A8 → A9 →
+4. **Chains are kept**: M3 → M4 → U1 → U4 / U5; E1 → E2 → E5 → E6 → E7; V1 → V3 → V5 → V6; A1 → A8 → A9 →
    A10 (section 6).
 5. **What moves the balance lands before what is tuned on it**: weapon rules (M4), numbers (U3, U4), flight and
    movement (E5-E8), maps (E9) come before the AI opponent (A9-A13); aircraft flight (E8) before the air numbers (U4).
@@ -72,22 +73,52 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
    changes (E9, wave 20); seed-robust AI tests (A7, wave 15) before the movement changes (E5, wave 17).
 7. Process rules unchanged (WORKFLOW): modules of about 1,500 lines, one agent per module with successors, context cap
    200k, agents on Opus 5.5, one reference-hash re-baseline per merge with the reason in the commit.
+8. **One owner per job** (2026-12-22): what the model library, track C or track R does is not built in a wave too (section 5a). No
+   wave waits for them: until their part arrives the game keeps what it has today.
 
 ## 5. The tracks
 
 | Track | File | Modules | Lines (est.) | When it is done |
 |---|---|---|---|---|
-| V visuals | [track-V-visuals.md](roadmap2/track-V-visuals.md) | V1-V11, V13, V14 (V12 moved into E9) | 16,300 | HDR frame, textured terrain and units, animated parts, build beams, lit effects, scars, water and sky, shadows, terrain for 40 and 81 km maps, one art pass |
+| V visuals | [track-V-visuals.md](roadmap2/track-V-visuals.md) | V1-V3, V5-V11, V13, V14 (V12 moved into E9; V4 left the waves: section 5a) | 14,800 | HDR frame, textured terrain and units, animated parts, build beams, lit effects, scars, water and sky, shadows, terrain for 40 and 81 km maps, one art pass |
 | M mechanics | [track-M-mechanics.md](roadmap2/track-M-mechanics.md) | M1-M9 | 12,700 | Every SupCom rule of economy, weapons, wrecks, intel, orders, lobby; priorities, area commands and smart targeting on top |
-| U units | [track-U-units.md](roadmap2/track-U-units.md) | U1-U10 | 12,600 | Every SC1 + FA unit of the two factions, FAF numbers, abilities, enhancements, hull proportions |
+| U units | [track-U-units.md](roadmap2/track-U-units.md) | U1-U10 | 12,600 | Every SC1 + FA unit of the two factions, FAF numbers, abilities, enhancements, hull sizes (new units with a simple model: section 5a) |
 | I interface, audio | [track-I-interface-audio.md](roadmap2/track-I-interface-audio.md) | I1-I5, I6a, I6b, I7-I12 | 17,900 | SupCom's HUD and order feedback, unit database, map browser, replay timeline, faction sound, own mixer, adaptive music |
 | E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E16 | 20,800 | 40 and 81 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
 | A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A7 (instruments), A8-A13 (opponent; A11 = A11a + A11b) | 19,400 | Coverage, fuzz, scenarios, tiers, perf history; an opponent that uses everything, with personalities, and an ally |
 | C CAD models (owner session 2026-12-16, outside the waves) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C4 done, C5 cancelled, G1-G5 (G1 done: the stage, the test unit that fights, the simulation on the stage), S1-S4 + L1 ([simplification](roadmap2/track-C-simplify.md)) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet) and a general, automatic method that gives motion to any of them; no playable unit (its section 0a) |
-| R render core (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | R1-R13, of which R10 and R12 only if measured numbers ask for them; **plan only, nothing started** | 14,500 | 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures: poses once per tick, units and models kept on the graphics card, detail that follows the size on screen |
+| R render core on Vulkan (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | VK1-VK8 (the base: window, input, 2D, shaders and frame on Vulkan, then OpenGL and raylib deleted), R1 and R3-R13 (the speed), of which R10 and R12 only if measured numbers ask for them; **plan only, nothing started** | 26,800 | One drawing path on Vulkan, tested without a screen; 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures |
 
-75 modules: 59 of size M (about 1,500 lines) and 16 of size S (about 700), about 100,000 lines (section 10). Tracks C
-and R are not counted: they run outside the waves, each on its own order (C: its section 0; R: its section 7).
+74 modules: 58 of size M (about 1,500 lines) and 16 of size S (about 700), about 98,500 lines (section 10); 44 are merged, 30 are
+left (2026-12-22). Tracks C and R are not counted: they run outside the waves, each on its own order (C: its section 0; R: its
+section 7).
+
+### 5a. What the model library and tracks C and R do, and the waves no longer do (2026-12-22)
+The **model library** is the owner's own repository, `/run/media/marco/RTSe3D/modelli3dRTS`: `meccanica-3d/` makes the shapes in CAD code with
+their joints and clips, `texture_pbr/` is its laboratory of textures and materials. It has its own rules and is not edited from here without the
+owner's yes. Track C turns its models into light ones that move; track R changes how everything is drawn.
+
+| Work | Was in | Done by | Where it stands there (2026-12-22) | What stays in the waves |
+|---|---|---|---|---|
+| Shape and detail of the unit models: bevels, vents, antennas, the 25 most-seen models redone | V4 | **Library** (the shapes), then **track C** (S1 light shell, G1-G5 motion) | ten models with joints; drawings of a few UEF T1 units and Cybran walkers; C's tools in progress | nothing: **V4 is out**. The procedural models stay as they are |
+| Detailed models of the new units: 8 naval, 7 land / air, 4 eggs, 2 mobile AA | U6, U7, U8 | **Library**, then track C | none of these units is in the library yet | numbers, roles, rules, tests, and one simple model each from the existing shape families. The 12 support factories stay variants of today's factories |
+| Models redrawn at new proportions | U10 | **Library** | — | the data: hull length, radii, sizes, the scale test |
+| Levels of detail for every model, crossfade between them, lighter material when small, no shadow for the smallest units | V4, V10 | **R7** (with S3 for the CAD models) | planned, not started | V10 keeps the shadow cascades, the shadows of trees and wrecks, the contact shadow |
+| Drawing the props of a 40 / 81 km map without visiting every cell at every frame | V14 | **R9** | planned, not started | V14 leaves the props drawn as today and prints what they cost |
+| Textures painted or baked for one model | nobody (V3 generates materials for all) | **Library** (`texture_pbr/`) | works in Blender on parts and on the centipede | V3's generated materials and V13's palettes, for the procedural models |
+
+**Since the owner's decision for Vulkan (2026-12-22, night), a module that draws would be written twice if it came before track R's base.** Its
+proposal, not yet answered (R-Q6): V14 after VK5; V8, V10 and V13 after VK8; I12 after R5; no client branch open on the day of VK1. Until then
+the order of section 6 holds.
+
+Not moved, because the other side is only a possibility: **V8** (battle scars) stays in wave 20 with its own map; it stamps into track R's ground
+cache only if decision D3 said "go" before V8 starts.
+
+**Two jobs that no plan has** (questions 8 and 9 of section 14):
+- **Giving a library model to a unit of the game.** Track C stops before it, by the owner's words ("non iserirlo già dentro il gioco vero e
+  proprio"); its test units live only on the stage and in the sandbox. So with V4 out, no module makes the units of a normal game more detailed.
+- **Bringing the library's textures into the game.** The reader of track C takes shapes, normals and material names; it ignores texture
+  coordinates, and no module of C or R reads images.
 
 ## 6. The waves
 
@@ -181,7 +212,7 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 | E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 (same wave) |
 | E4 Snapshot streams ✅ 2026-12-22 (d52c9c2) | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
 | V9 Water and sky ✅ 2026-12-09 (15966e8) | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |
-| V14 The client at 40 and 81 km | M | C | Streamed terrain: 2048 and 4096 maps drawn inside the frame budget, with client memory that does not grow with the map; shadow bake, fog, minimap and props at those sizes | V2, E1; after V9 and E4 (same wave) |
+| V14 The client at 40 and 81 km | M | C | Streamed terrain: 2048 and 4096 maps drawn inside the frame budget, with client memory that does not grow with the map; shadow bake, fog and minimap at those sizes (props: R9, section 5a) | V2, E1; after V9 and E4 (same wave) |
 | I4 Unit card and database ✅ 2026-12-09 (0ac003b) | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |
 | I6a Build input | M | C | Hotbuild key scheme, grid menu option, build grids, wall drag, saved templates | — |
 
@@ -190,38 +221,38 @@ renderer).
 The owner sees: formations, 40 km maps and a first look at an 81 km one, water worth looking at, a base built from
 the keyboard.
 
-### Wave 19 — Hulls and control surfaces
+### Wave 19 — Hulls, 81 km and control surfaces
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
 | E7 Ground and naval handling | M | S | Ships turn in arcs and collide as hulls, big units shove small ones, hovers drift, slopes and shores slow units, short moves reverse | E6, U4 |
-| U10 Hull shapes and scale | S | S | Ships, experimentals and big aircraft at SupCom's proportions (the data E7's capsules read) | E7 (same wave), U4 |
+| U10 Hull sizes and scale | S | S | Hull length, radii and sizes of ships, experimentals and big aircraft at SupCom's proportions (the data E7's capsules read); no model is redrawn | E7 (same wave), U4 |
 | M9 Air logistics | S | S | Staging repair cost, refuel thresholds, a ferry that needs fewer clicks than SupCom's | M6 |
 | E10 Map scoring, metadata, pack | M | S | A fairness score per map with its reasons, map file v2 with expansion / choke / naval markers, a pack that rebuilds byte-equal | E13 |
 | E16 81 km maps in the sim | M | S | An 8-player game on a 4096 map (SupCom's largest) sets up, holds 10 ticks per second with 16k units, saves, loads, replays and runs on the LAN | E1, E2, E3, E4, E13; not beside E10 |
 | U9 Enhancement completion | S | S | SupCom's enhancement menus for ACUs and SCUs (drone, Billy, jammer) | M7, U2, (12b-2) |
-| V4 Model detail | M | C | Bevels, greebles, vents, antennae on every model; the 25 most-seen models redone | V3, V5 |
 | I2 Orders grid, construction bars | M | C | A button with state for every order and toggle, queue strips with completion times, greyed items that say why | M2, M5, M6, M8, I1 |
 | I8 Menus | M | C | Map browser with thumbnails, the new lobby rows, a loading screen with map and players, graphics presets | M8; the graphics switches merged so far (later V modules add theirs) |
 
-Pairs: E7 ∥ V4, E10 ∥ I2, E16 ∥ I8, M9 / U9 / U10 beside any client agent. Never together: E16 and E10 (map files).
-The owner sees: detailed models, ships that handle like ships, the SupCom order grid, a real map browser, and 81 km
-maps as a full size of the game.
+Pairs: E10 ∥ I2, E16 ∥ I8; E7, M9, U9 and U10 beside a client agent if one is open, else alone. Never together: E16 and E10
+(map files). V4 (model detail) was here until 2026-12-22: section 5a.
+The owner sees: ships that handle like ships, the SupCom order grid, a real map browser, and 81 km maps as a full size of
+the game.
 
 ### Wave 20 — New units, new maps
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
-| U6 Missing naval units | M | S | Cooper, Bulwark, Neptune, Barracuda, Mermaid, HARMS and both T2 torpedo launchers, with models | U2, U1, V4 |
-| U7 Missing FA land and air units | M | S | Mongoose, Sparky, Spearhead, Jester, Corsair, Fire Beetle (with its detonate order), Soothsayer, the Megalith eggs, with models | U2, U1, M3, V4 |
-| U8 FAF additions | M | S | T3 mobile anti-air; HQ and support factories (the rule and the blueprints) | U3 |
+| U6 Missing naval units | M | S | Cooper, Bulwark, Neptune, Barracuda, Mermaid, HARMS and both T2 torpedo launchers, each with a simple model (section 5a) | U2, U1 |
+| U7 Missing FA land and air units | M | S | Mongoose, Sparky, Spearhead, Jester, Corsair, Fire Beetle (with its detonate order), Soothsayer, the Megalith eggs, each with a simple model (section 5a) | U2, U1, M3 |
+| U8 FAF additions | M | S | T3 mobile anti-air (simple models); HQ and support factories (the rule, the blueprints, variants of today's factory models) | U3 |
 | E9 Generator: layouts and erosion | M | S | Mirror and team layouts, expansion sites, designed chokes and ramps, reclaim fields, eroded relief (V12) | E13, E10 |
 | A9 AI map knowledge | M | S | Zones and layered threat / influence maps from the map markers; expansion, defence and attack routes from one structure | A8, E10; after E9 (same wave) |
 | V8 Battle scars | S | C | Scorch, craters, glassed nuke ground, tread marks that stay | V2 |
 | I6b Selection and order input | M | C | Area command drag, smart box select, auto-groups per factory, camera keys, the keys-editor leftovers | M6, V11, I6a |
-| I12 Unit portraits | S | C | Build buttons, selection panel and database show a picture baked from each model | V4, I5 |
+| I12 Unit portraits | S | C | Build buttons, selection panel and database show a picture baked from each model, made again by itself when a model changes | I5 |
 
 Pairs: U6 ∥ I6b, U7 ∥ V8, U8 ∥ I12, E9 then A9 beside a client agent. U6 ∥ U7 is safe (new files only).
-The owner sees: the full Forged Alliance roster, mirrored team maps with eroded valleys, a battlefield that keeps
-its scars.
+The owner sees: the full Forged Alliance roster (the new units with simple models), mirrored team maps with eroded valleys, a
+battlefield that keeps its scars.
 
 ### Wave 21 — The opponent
 | Module | Size | Lane | Delivers | Needs |
@@ -231,7 +262,7 @@ its scars.
 | A11b AI abilities | M | S | The AI uses every ability and mechanic through small handlers | A11a, A10 (same wave), U5 |
 | E11 Host migration | M | S | The host can leave or crash and the game goes on; the reconnect and load-lobby leftovers | — |
 | E15 Packaging and crash reports | S | S | "Report a problem" writes one bundle an agent can replay; the package tests itself | E12 |
-| V10 Shadows and LOD crossfade | S | C | Crisp stable shadows, props cast and receive them, no LOD pop | V1 |
+| V10 Shadows | S | C | Crisp stable shadows up close, trees and wrecks cast and receive them, a contact shadow under each unit (crossfade between levels: R7, section 5a) | V1 |
 | I7 Replays, observers, end screen | M | C | Replay timeline with event markers and graphs, observer panels, end-screen tabs | I5, A8, V11; not beside E11 |
 | I11 Announcer completion | S | C | Every SupCom announcement, in a radio voice | M1 |
 
@@ -243,7 +274,7 @@ The owner sees: an opponent that retreats, sieges and uses everything; a game th
 |---|---|---|---|---|
 | A12 Personalities and difficulty | M | S | Rush, Turtle, Tech, Balanced, Adaptive at Easy / Normal / Hard, optional labelled AIx multipliers, with their lobby rows | A8, A11a, M8 |
 | A13 The AI as an ally | M | S | An allied AI answers pings, shares overflow, joins attacks and says what it does | A8, A9 |
-| V13 Art direction, second pass | S | C | One coherent look across factions and biomes, judged on the fixed shot list | every V module |
+| V13 Art direction, second pass | S | C | One coherent look across factions and biomes (palettes, exposure, sun; no model is redrawn), judged on the fixed shot list | every V module of the waves |
 
 Closing of the plan (orchestrator): the nightly tier, both release packages, the fidelity, coverage and performance
 reports into `docs/`, section 9 filled with the measured numbers.
@@ -253,11 +284,11 @@ reports into `docs/`, section 9 filled with the measured numbers.
 ```
 A1 ─► A3, A2 ─► A4 ─► A5, A7 ─► E5, E8          A2 ─► A6        A1 ─► A8 ─► A9 ─► A10 ∥ A11a ─► A11b ─► A12, A13
 M1 ─► M2 ─► M6 ─► M9        M3 ─► M4 ─► U1 ─► U4 ─► E7 ◄─► U10        M4, U1 ─► M5, U5        M7 ─► U5, U9
-U2 ─► U3 ─► U4, U8          U1, V4 ─► U6, U7 ─► A11a                  E8 ─► U4
+U2 ─► U3 ─► U4, U8          U1 ─► U6, U7 ─► A11a                      E8 ─► U4
 E1 ─► E2 ─► E3, E5 ─► E6 ─► E7        E1 ─► E4        E13 ─► E10 ─► E9 ─► A9        E12 ─► E15
 E2, E3, E4, E13 ─► E16      V2, V9, E1, E4 ─► V14       (81 km maps: E16 + V14)
-V1 ─► V2 ─► V8, V9          V1 ─► V3 ─► V5 ─► V4, V6    V3 ─► V7    V4 ─► I12
-V14 ─► R9, R11              S1 ─► R7        (track R; its own chain is in its section 7; no wave waits for it)
+V1 ─► V2 ─► V8, V9          V1 ─► V3 ─► V5 ─► V6        V3 ─► V7    V1 ─► V10
+V14 ─► R9, R11              S1 ─► R7        (track R: its own chain is in its section 7; no wave waits for R, for C or for the library)
 I5 ─► I1, I3, I7, I12       I9 ─► I10        M2, M5, M6, M8 ─► I2        M6, V11, I6a ─► I6b        M8 ─► I8
 ```
 The longest chain is M3 → M4 → U1 → U4 → E7 / U10 (waves 14-19), then the units and the AI on top of it (20-22).
@@ -281,6 +312,8 @@ Besides AGENT_RULES and the track file section of the module:
    running (no crash, no stuck game) and leaves "the AI should use X" to A11a / A11b through the coverage report.
 7. **Sound and picture are judged by instruments first** (audio metrics, image checks, the shot list), then by the
    owner on the contact sheet of the wave.
+8. **Nothing of section 5a is built in a wave.** A new unit gets one simple model from the builders of its shape family
+   (`UnitModels.*`), without per-model work; levels of detail are left as they are today.
 
 Where two tracks meet, one owns the work:
 
@@ -291,7 +324,7 @@ Where two tracks meet, one owns the work:
 | Fire Beetle detonate order | U7 | I2 gives it a button |
 | Turret yaw and pitch per weapon, shot counter in the snapshot | V5 (additive snapshot fields) | U1 names the same parts in `Mount` / `Muzzles` |
 | Beam and build-beam events (`EffectEvent.Pos2`, `EffectKind.Beam`, the builder's target in `UnitView`) | V6 | — |
-| Models of the new units (8 naval, 11 land / air / eggs, support factories) | U6, U7, U8 (sub-agent pieces on the conventions of V3-V5) | V4's generator |
+| Models of the new units | U6, U7, U8: one simple model each on the conventions of V3-V5; the support factories are variants | the detailed ones: the owner's library, then track C (section 5a) |
 | Capsule hulls: code / data | E7 / U10 | — |
 | Veterancy thresholds per unit | U1 (the field) | M5 (the rule) |
 | Snapshot leak of wrecks and deposits | M7 | A3 detects it |
@@ -304,7 +337,7 @@ Where two tracks meet, one owns the work:
 | Bench loads at 2048 / 16k units | E3 adds them to A5's set | — |
 | Cross-OS golden run | E12 (tool and instructions) | A4 (`check.py golden`), E15 (package smoke test) |
 | Maps of 40 and 81 km | sim: E1 (limits, probe), E2, E4, E16; client: V14 | A9 (AI maps at a reduced resolution), A5 (bench loads), I8 (the sizes in setup and lobby) |
-| How units, props, icons and ground are drawn; levels of detail | track R section 8 says who does what | V4, V8, V10, V14, I12, S2, S3; a module of a wave whose partner in track R is not merged is built as its own file says |
+| How units, props, icons and ground are drawn; levels of detail | track R (section 5a here; the details in its section 8) | V8, V10, V14, I12, S2, S3; a wave module keeps only the part section 5a leaves it, whether its partner in track R is merged or not |
 
 ## 9. Targets (today → end of the plan)
 
@@ -342,7 +375,7 @@ keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopside
 
 ## 10. Size and cost
 
-- 75 modules, about 100,000 lines: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37
+- 74 modules, about 98,500 lines: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37
   days).
 - At the cost measured on waves 6-11 (6-9 $ per 1,000 lines at list price): about
   **600-900 $ at list price**, on the subscription a matter of usage windows. One module takes 2-4 agents.
@@ -382,7 +415,8 @@ keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopside
 | A unit cap above 16,384 | already above SupCom's; the effort goes to full speed at the cap |
 | Replays playable across builds | would need a copy of the old sim per build; saves do migrate |
 | Ping wheel, freely draggable HUD | Alt-click pings are faster; three fixed layouts are testable, free dragging is not |
-| Unreal or Unity as the engine, Vulkan, Nanite clusters, Lumen-style light, GPU particles, temporal upscaling | track R section 9: the reason for each, and what would reopen it |
+| Detailed unit models written in the game's code (V4 until 2026-12-22) | the owner's library makes them in CAD; the same work twice (section 5a) |
+| Unreal or Unity as the engine, Nanite clusters, Lumen-style light, GPU particles, temporal upscaling | track R section 9: the reason for each, and what would reopen it |
 
 ## 13. Decided under the owner's rule
 
@@ -425,6 +459,16 @@ decision** (WORKFLOW "Owner decisions"); the questions stay here as the record o
 7. **A font file in the game.** Today the game uses whatever font the machine has. Shipping one free font (DejaVu
    Sans or Noto Sans) is the first asset not made by code. Recommended and default: ship one.
 
+**Open since 2026-12-22** (from section 5a; the default stands until answered):
+
+8. **When does a library model take the place of a unit's procedural model in a normal game?** Default: not planned; every unit keeps its
+   procedural model. Recommended: decide after G5 and S3, when a model comes in without hand work and is light enough.
+9. **Should the library's textures reach the game?** It needs a reader for images and texture coordinates in track C and a place for them in track
+   R's tables. Default: no; the models keep plain material colours, as today.
+
+Whether track R may start is its own question (R-Q1, [track R](roadmap2/track-R-render-core.md) section 11): until it does, levels of detail and
+the props of big maps stay as they are.
+
 ## 15. How this plan is kept
 
 - **Status**: the state of a module is marked after its name in its wave table here (▶ in progress, ✅ date and
@@ -452,3 +496,9 @@ decision** (WORKFLOW "Owner decisions"); the questions stay here as the record o
 - 2026-12-22, owner session: track R (render core, the drawing part of the custom engine) added outside the waves, plan
   only, in [track-R-render-core.md](roadmap2/track-R-render-core.md). No module of the waves moves; V4, V8, V10 and V14
   carry a note on what changes for them if their partner in track R comes first. Its questions are in its section 11.
+- 2026-12-22, the owner: the plan adapted to the model library and to tracks C and R, "togliendo quello che sarebbe fatto dagli altr[i]
+  modul[i]" (new section 5a, principle 8, rule 8 of section 8). This replaces the line above where it said that no module moves. Out: V4
+  whole; the detailed models of U6, U7 and U8 (a simple one each stays); the redrawn models of U10; the crossfade of V10; the props of V14.
+  I12, U6 and U7 no longer need V4. 75 → 74 modules, about 100,000 → 98,500 lines. New questions 8 and 9. No module changed wave.
+- 2026-12-22, night, the owner: the engine moves to Vulkan ("impongo un mega refactoring verso vulcan"). Track R founded again: modules VK1-VK8 added,
+  R2 dropped, 14,500 → 26,800 lines; Vulkan left section 12. Which modules of the waves wait for it is question R-Q6 of track R; none moved yet.
