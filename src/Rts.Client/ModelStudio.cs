@@ -70,7 +70,9 @@ public sealed class ModelStudio
         o.Players = 2;
         o.NoFog = true;
         o.ScreenshotPath ??= Path.GetFullPath("screenshots/studio.png");
-        o.Frames = Warmup + ParseViews(ViewsCli).Length * Times().Times.Length * Step;
+        var (clip, times) = Times();
+        o.Frames = Warmup + ParseViews(ViewsCli).Length * times.Length * Step;
+        if (clip.Length > 0) Rendering.Cad.CadDebug.Clip = new(clip, times[0]); // set before the model loads: an unknown clip is reported there
     }
 
     /// <summary>Spawns the unit for army 0 on the flattest dry spot near the centre, facing +X, props cleared around it;
@@ -184,6 +186,7 @@ public sealed class ModelStudio
         if (rel <= 0 || rel % Step != 0) return;
         int k = rel / Step - 1;
         if (_done || k != _saved || k >= Shots) return;
+        Rlgl.DrawRenderBatchActive(); // 2D drawn over the scene (--cad-joints) still waits in raylib's batch: a read of the pixels does not flush it
         var img = Raylib.LoadImageFromScreen();
         Raylib.ExportImage(img, Numbered((k + 1).ToString()));
         _saved++;

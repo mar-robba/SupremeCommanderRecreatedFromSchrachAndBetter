@@ -23,12 +23,17 @@ public static class CadDebug
     public const int MaxLabelled = 4;
 
     /// <summary><c>JOINT=V[,JOINT=V...]</c>.</summary>
-    public static (string Joint, float Value)[] ParsePose(string spec) => spec.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(part =>
+    public static (string Joint, float Value)[] ParsePose(string spec)
     {
-        int eq = part.LastIndexOf('=');
-        if (eq <= 0) throw new ArgumentException($"--cad-pose '{part}': JOINT=VALUE expected");
-        return (part[..eq].Trim(), Number(part[(eq + 1)..], "--cad-pose"));
-    }).ToArray();
+        var parts = spec.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0) throw new ArgumentException($"--cad-pose '{spec}': JOINT=VALUE[,...] expected");
+        return parts.Select(part =>
+        {
+            int eq = part.LastIndexOf('=');
+            if (eq <= 0) throw new ArgumentException($"--cad-pose '{part}': JOINT=VALUE expected");
+            return (part[..eq].Trim(), Number(part[(eq + 1)..], "--cad-pose"));
+        }).ToArray();
+    }
 
     /// <summary><c>NAME</c> (loop) or <c>NAME@T</c> (held at T seconds).</summary>
     public static CadClipRequest ParseClip(string spec)
@@ -52,13 +57,38 @@ public static class CadDebug
         return (name, Enumerable.Range(0, (int)MathF.Round((to - from) * fps) + 1).Select(k => from + k / fps).ToArray());
     }
 
+    /// <summary>What of a pose and a clip asked for a model cannot show, one message each, with what it has: printed
+    /// once when the model loads (<see cref="UnitModels"/>), because the animator passes over it in silence.</summary>
+    public static List<string> Problems(CadAsset a, (string Joint, float Value)[] pose, CadClipRequest clip)
+    {
+        var list = new List<string>();
+        foreach (var (joint, value) in pose)
+        {
+            int n = joint.Length == 0 ? -1 : a.NodeIndex(joint);
+            if (n <= 0)
+            {
+                list.Add($"{a.Name} has no joint '{joint}' (joints: {string.Join(", ", a.Nodes.Skip(1).Select(k => k.Name))})");
+                continue;
+            }
+            float drawn = CadPose.Limit(a.Nodes[n], value);
+            if (!CadPose.Wraps(a.Nodes[n]) && drawn != value)
+                list.Add(string.Create(CultureInfo.InvariantCulture, $"{a.Name}: {joint}={value} is outside {a.Nodes[n].Min}..{a.Nodes[n].Max}, drawn at {drawn}"));
+        }
+        if (clip.Clip.Length == 0) return list;
+        if (a.Sheet.Clip(clip.Clip) is not { } def)
+            list.Add($"{a.Name} has no clip '{clip.Clip}' (clips: {string.Join(", ", a.Sheet.Clips.Select(c => c.Name))})");
+        else if (clip.Hold > def.Duration)
+            list.Add(string.Create(CultureInfo.InvariantCulture, $"{a.Name}: {def.Name}@{clip.Hold} is past the clip's end, held at {def.Duration} s"));
+        return list;
+    }
+
     private static float Number(string s, string option) =>
         float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && float.IsFinite(v) && (v >= 0 || option == "--cad-pose")
             ? v : throw new ArgumentException($"{option}: '{s}' is not a {(option == "--cad-pose" ? "number" : "time in seconds")}");
 
     // ------------------------------------------------------------------ the joint overlay
 
-    private readonly record struct Mark(Vector3 Pivot, Vector3 End, string Text, bool Virtual);
+    private readonly record struct Mark(int Unit, Vector3 Pivot, Vector3 End, string Text, bool Virtual);
     private static readonly List<Mark> Marks = new();
     private static int _labelled;
 
@@ -78,28 +108,30 @@ public static class CadDebug
         {
             var m = world[n] * unit;
             string v = values[n].ToString("0.#", CultureInfo.InvariantCulture) + (nodes[n].Kind == CadJointKind.Rotation ? "°" : " mm");
-            Marks.Add(new Mark(Vector3.Transform(pose.Pivots[n], m), Vector3.Transform(pose.Pivots[n] + pose.Axes[n] * length, m), $"{nodes[n].Name} {v}", nodes[n].Virtual));
+            Marks.Add(new Mark(_labelled, Vector3.Transform(pose.Pivots[n], m), Vector3.Transform(pose.Pivots[n] + pose.Axes[n] * length, m), $"{nodes[n].Name} {v}", nodes[n].Virtual));
         }
     }
 
-    /// <summary>Pivots (dots), positive axes (lines) and "name value" over the finished scene, through the model.</summary>
+    /// <summary>Pivots (dots), positive axes (lines) and, in a column right of the model, "name value", over the
+    /// finished scene and through the model.</summary>
     public static void DrawJoints(Camera3D cam)
     {
         if (!Joints) return;
         var forward = cam.Target - cam.Position;
-        float labelY = float.MinValue;
-        foreach (var k in Marks.OrderBy(k => Raylib.GetWorldToScreen(k.Pivot, cam).Y))
+        foreach (var unit in Marks.Where(k => Vector3.Dot(k.Pivot - cam.Position, forward) > 0)
+                     .Select(k => (Mark: k, A: Raylib.GetWorldToScreen(k.Pivot, cam), B: Raylib.GetWorldToScreen(k.End, cam))).GroupBy(k => k.Mark.Unit))
         {
-            if (Vector3.Dot(k.Pivot - cam.Position, forward) <= 0) continue;
-            var a = Raylib.GetWorldToScreen(k.Pivot, cam);
-            var b = Raylib.GetWorldToScreen(k.End, cam);
-            var c = k.Virtual ? new Color(255, 120, 220, 255) : new Color(255, 220, 60, 255);
-            Raylib.DrawLineEx(a, b, 2, c);
-            Raylib.DrawCircleV(a, 4, c);
-            labelY = MathF.Max(a.Y - 6, labelY + Ui.F(12)); // names never overlap: each at least a line below the last
-            float x = MathF.Max(a.X, b.X) + Ui.F(40);
-            Raylib.DrawLineEx(a, new Vector2(x - 3, labelY + 6), 1, new Color(c.R, c.G, c.B, (byte)110));
-            Ui.Text(k.Text, x, labelY, Ui.F(10), c, true);
+            float x = unit.Max(k => MathF.Max(k.A.X, k.B.X)) + Ui.F(70), labelY = float.MinValue;
+            foreach (var (k, a, b) in unit.OrderBy(k => k.A.Y))
+            {
+                var c = k.Virtual ? new Color(255, 120, 220, 255) : new Color(255, 220, 60, 255);
+                Raylib.DrawLineEx(a, b, 2, c);
+                Raylib.DrawCircleV(a, 4, c);
+                labelY = MathF.Max(a.Y - Ui.F(6), labelY + Ui.F(14)); // names never overlap: each at least a line below the last
+                Raylib.DrawLineEx(a, new Vector2(x - 4, labelY + Ui.F(6)), 1, new Color(c.R, c.G, c.B, (byte)110));
+                Raylib.DrawRectangleRec(new Rectangle(x - 4, labelY - 1, Ui.Measure(k.Text, Ui.F(11), true) + 8, Ui.F(14)), new Color(12, 16, 22, 190));
+                Ui.Text(k.Text, x, labelY, Ui.F(11), c, true);
+            }
         }
     }
 }
