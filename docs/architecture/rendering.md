@@ -40,7 +40,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   smoke when fresh, sinking while reclaimed; gray dots in the strategic view). Effects/wreck animations run in game
   time (`EffectsRenderer.GameDt`: frozen while paused, faster at 2x).
 - Building blocks: `Rendering/InstancedMesh.cs` (a static mesh + a growable per-instance vertex buffer on its VAO:
-  `InstanceData` = model matrix + a free vec4; `Add` each frame, then `Draw` with an instancing shader), used by
+  `InstanceData` = model matrix + a free vec4; `Add` each frame, then `Draw` with an instancing shader; a mesh with or
+  without an index buffer), used by
   `UnitRenderer` and `PropRenderer`. `Rendering/OrderMarkers.cs` (called by `GameSession` in the 3D and the 2D pass):
   waypoint markers with hover / drag ghost and the right-drag formation preview of `WaypointEditor` / `FormationDrag`;
   its ground lines sample the terrain like `Rendering/OrderOverlay.cs` (`OrderOverlay.Subdivisions`), which draws the
@@ -206,12 +207,46 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   C2 (drawn at rest) and C3 (joint poses, clips, debug tools): the bullets "(C2)" and "(C3)" below.
 - Folder `data/models/cad/<name>/`: `<name>.glb` and `<name>.cinematica.txt` copied byte for byte from the
   library's `uscite/<name>/`, `source.txt` (tab-separated: source folder, quality, import time, per file name, size,
-  SHA-256, source mtime) and the hand-written `model.json`. `*.glb binary` in the root `.gitattributes`.
+  SHA-256, source mtime) and, for a model the game draws, the hand-written `model.json` (optional: "(G1)" below).
+  `*.glb binary` in the root `.gitattributes`.
   `python3 -I tools/models/import_cad.py SRC_DIR NAME [--dest data/models/cad] [--quality fine] [--check]` (stdlib):
   validates both files with the same refusals as the C# reader (the reader stays the authority), prints the stats
   (pieces, vertices, triangles, per joint, bounds, materials), copies, re-hashes the copy, writes `source.txt`;
   `--check` = the copies still match `source.txt` and the source (a re-export shows). It refuses a destination
   inside the library's `uscite` folder; it never runs the library's own CLI.
+- (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
+  materials = `hull`, no drivers, no team pieces). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
+  every normal run (a game never lists the library), `--cad-dir DIR`, or the stage's own `<repo>/cadlab/` (gitignored, filled by
+  `import_cad.py --all`).
+- (G1) Signals: everything that moves a model reads one plain value, `MotionSignals` (matrix, speed, turn, health, up to
+  `UnitStore.MaxWeapons` aim channels with their latest shot), and nothing of the game. Sources: `GameSignals.Of` (two snapshots → a unit)
+  and `Choreography.At(t)` (a script, sizes from the model's longest side). A new source fills the struct; no driver changes.
+- (G1b) Test units: `--cad-test NAME[,NAME]|all` (a sandbox started directly and its restart, nothing else: `GameConfig.CadTest`) makes one blueprint `cadtest_NAME` per model in
+  memory (`CadTestUnits`) and gives them to the session's own `BlueprintDb` (`LoadDirectory`'s `extra`); menus, skirmish, multiplayer and
+  bench keep the plain database. No faction has the prefix, so no role, army, AI or builder has the unit. Two folders that give one id: an error, with `all` the second is left out. A session with one writes
+  no save, autosave or replay (`GameRecording.NoFiles`): no later run has the blueprint; a save asked for shows an error toast.
+- (G1b) Its values are `CadTestValues`: one rule on the size of the box as drawn, for every model (the numbers: the header of `Default`), each
+  replaced by the same key of an optional `test.json` beside the glb. That file is apart from `model.json` because it says how to try a
+  model, not what the model is. A model without drivers aims with its hull (`HullAimed`), its joints stay at rest.
+- (G1b) `GlbReader.ReadBoxes` sizes a model without loading it, exactly: straight pieces from the glb's JSON, turned ones from their
+  positions (the box of a turned box was 9 % too wide on the hover tank). So a model has the same values listed or loaded, and ten models list
+  in about 2 s (Debug) with none in memory. At most `CadTestUnits.PreloadMax` load at the start, the others at the first click or sight.
+- (G1b) `CadAsset.LiftM`: the game raises a model that reaches below its own origin until it stands on the ground (a leg is drawn from its hip);
+  it never lowers one (a model drawn above its origin hovers there; the hover tank reaches 0.022 m below it and is raised by that) and never centres it sideways. Proxy, jointed model (`CadPose.Root`), hit box and muzzles
+  use the same lift; the stage uses none. Hit box and muzzles take the scale of the drawing too (`CadAsset.FitScale`, the one rule).
+- (G1b) `CadAsset.TryGet` may be called from any thread: one load at a time, one per model; `TryPeek` never waits for a load.
+- (G1) Caterpillar tracks (`CadBelt`, sheet records of a belt and its pads) are kept as data; their pads stand still on the belt's
+  parent joint, said once in the log, until G4.
+- (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one
+  model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
+  (choreography when the manifest has drivers; `JointParade` of the joints without
+  one, copies together by name; all of them together; each clip) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
+  `CadStage` (sheet, video through `ffmpeg`, window). A still frames the pose it shows and the rest pose; a running picture frames all that
+  its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Its shader (`StageShader`) is its own:
+  no terrain, shadow map or fog, so the stage judges shape and motion, not the game's look. Limits: thrusters and lights have no effect
+  there, health only darkens the paint, nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
+  What the user got wrong (arguments, files, `ffmpeg`) is a `StageError`: `Program.cs` prints its line and exits 1, no crash log; any
+  other exception is a crash.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
@@ -249,8 +284,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   number. `Parse` refuses unknown or repeated keys at every level and bad values; `Check(glb, sheet)` refuses a used
   material without a palette entry, a material key neither used nor a library slot, a glob that matches nothing, a
   marker on a missing piece (exact paths), a virtual joint whose name is taken or whose parent is unknown (or
-  declared later), a driver of an unknown joint, an unknown clip. `CadAsset.Load(name)` reads the three files of
-  `data/models/cad/<name>/` and checks them together (also `model.json`'s name against the folder).
+  declared later), a driver of an unknown joint, an unknown clip. `CadAsset.Load(name)` reads the files of
+  `data/models/cad/<name>/` and checks them together (also the name in `model.json`, when there is one, against the folder).
 - The hover tank `carro_hover` (imported 2026-12-16, OCCT 8.0, quality `fine`): 148 pieces, 694,156 vertices,
   739,500 triangles, 11,727 primitives, 8 materials used, 28.0 MB read in ~0.3 s; 11 joints, 98 piece lines, 3
   clips, 55 keys; static hull 12.2 × 8.23 m → 0.2187 u/m for Size [1.8, 1.0, 2.7]; the first `model.json` has the

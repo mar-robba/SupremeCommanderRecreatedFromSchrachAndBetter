@@ -20,8 +20,8 @@ thing: [ARCHITECTURE.md](../ARCHITECTURE.md).)
 2. **Papers**: read only the pages named, from `docs/research/`:
    `pdftotext -f FIRST -l LAST -layout papers/FILE.pdf -` (a page is about 600 tokens). PAPERS_INDEX has the rest of each
    paper's outline when the named pages are not enough.
-3. **Code**: open the BAR / Recoil files named (paths: `game/` = `/run/media/marco/docs2RTS/BAR/Beyond-All-Reason/`,
-   `engine/` = `/run/media/marco/docs2RTS/BAR/RecoilEngine/`). Read and re-implement; **never paste GPL code or copy any
+3. **Code**: open the BAR / Recoil files named (paths: `game/` = `/run/media/marco/RTSe3D/docs2RTS/BAR/Beyond-All-Reason/`,
+   `engine/` = `/run/media/marco/RTSe3D/docs2RTS/BAR/RecoilEngine/`). Read and re-implement; **never paste GPL code or copy any
    asset** (BAR_INDEX "Before you open anything").
 4. Say in the brief or the report which sources you used, what you took (an idea, a number, a structure) and where our design
    differs. Nothing here is binding: the owner's decisions (WORKFLOW) and our contracts (ARCHITECTURE) win.
@@ -94,6 +94,7 @@ Paper names are short. `GAPn-cc` = Game AI Pro *n* chapter *cc*, the file `paper
 | Topic | Papers (pages) | BAR / Recoil | Ours |
 |---|---|---|---|
 | Terrain LOD | `CDLOD-Strugar` p2-8 (LOD function, morph, quadtree selection), p9-13 (settings, memory, timings) | `engine/rts/Map/SMF/ROAM/`, `Basic/` | `--terrain-lod` |
+| Drawing very many units and props; ground shaded once and reused | talks, links only: README.md "Drawing very large scenes"; free engine code: EXTERNAL.md section 6 | `engine/rts/Rendering/Common/ModelDrawerData.h`, `engine/rts/Rendering/Models/3DModelVAO.cpp`, `engine/cont/base/springcontent/shaders/GLSL/ModelVertProgGL4.glsl` | track R (plan) |
 | Shadows, water, sky, grass, decals, effects | — | `engine/rts/Rendering/ShadowHandler.cpp`, `engine/rts/Rendering/Env/` (water kinds, `SunLighting`, `GrassDrawer`, `Decals/`); `engine/rts/Sim/Projectiles/ExplosionGenerator`; `game/effects/`; widgets `gfx_ssao`, `gfx_decals_gl4`, `map_grass_gl4` | renderer |
 | Selection, orders input, command card, hotkeys | — | `engine/rts/Game/SelectedUnitsHandler.cpp`; widgets `gui_selectionbox`, `unit_smart_select`, `gui_ordermenu`, `cmd_bar_hotkeys`, `gui_show_orders`; `game/luaui/configs/keyboard_layouts.lua` | input, hotkeys |
 | HUD: resources bar, build menu, tooltips, range rings, minimap, pings | — | widgets `gui_top_bar`, `gui_buildmenu`, `gui_gridmenu`, `gui_tooltip`, `gui_unit_stats`, `gui_attackrange_gl4`, `gui_sensor_ranges_*`, `gui_minimap`, `gui_mapmarks_fx`; `engine/rts/Game/InMapDraw*` | HUD, minimap, alerts |

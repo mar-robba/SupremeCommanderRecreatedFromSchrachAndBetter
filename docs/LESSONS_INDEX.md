@@ -87,6 +87,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Attaccare bersagli persi nella nebbia**: si va all'ultima posizione nota, poi si abbandona l'ordine.
 - **Esplosioni alla morte**: un danno nato mentre si scorre la lista dei danni si mette in coda per un tick successivo.
 - **Avvicinamento a 0,9 × gittata contro una difesa con gittata simile**: una regola in frazione della propria gittata si controlla contro le gittate dei bersagli.
+- **Riquadri d'impatto e bocche da fuoco hanno la X opposta**: un errore di lato non si vede su una forma simmetrica; il test usa un pezzo fuori centro su ogni asse.
 
 ## 6. IA
 - **Partite che non finivano mai**: una partita finisce quando muore un comandante; a fine partita l'IA spinge verso l'ultima posizione nota di quello nemico.

@@ -100,3 +100,5 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   so units match the formation's facing only by that rule; a unit or structure the terrain cannot take (water,
   cliffs) is moved by the sim's spawn spiral or dropped, so a structure block next to a river can come out scattered
   (the preview shows those red); groups hold no mass extractors (they need deposits).
+- (Track C, G1b) The CAD tab lists every model folder and loads none: a click reads the model on a worker, then arms the spawn tool. With `--cad-test` a row
+  is the model's test unit `cadtest_NAME` (rendering.md "CAD models").

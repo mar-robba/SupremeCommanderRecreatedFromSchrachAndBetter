@@ -3563,7 +3563,7 @@ longer. Not tuned (the owner asked to conclude): a follow-up may retune AI wave 
 **Try it:** `dotnet run --project src/Rts.Client -- --sandbox --hitboxes --exec "spawn tank 6 enemy at 140,128"`
 (or the sandbox Tools tab → VIEW → Hitbox).
 
-### Sessione straordinaria del proprietario, 2026-12-16: track C, the owner's CAD models in the game (branches `owner/cad-plan`, `owner/cad-c1`, `owner/cad-c2`, `owner/cad-c3`, `owner/cad-c4`)
+### Sessione straordinaria del proprietario, 2026-12-16: track C, the owner's CAD models in the game (branches `owner/cad-plan`, `owner/cad-c1`, `owner/cad-c2`, `owner/cad-c3`, `owner/cad-c4`, `owner/cad-g1`, `owner/cad-g1b`, `owner/cad-simplify-plan`)
 **Asked** (owner, in Italian): "devi fare il porting di questo tipo di modello nel gioco" (the jointed CAD models of
 `/run/media/marco/RTSe3D/modelli3dRTS`, the hover tank first, as a playable unit); then "i modelli così fatti me li
 metti in una sessione dedicata del sandbox" (a sandbox tab of their own); after a session wrote C2 code itself, "il
@@ -3613,7 +3613,29 @@ unit and frame with a clip (Debug), no allocation, 27 unit draw calls (was 21). 
 stills. From play distance (45 u) the flashes read, the recoil and the dust do not. Not done: the optional headlights. Merge gate:
 14/14 on a81c050, 6:32 under load (sim 1005, client 994, net 51), reference hashes the same as main's.
 
-**Try it:** `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
+**G1 part a** (2026-12-22, merged fdd69e3; agents trackC-G1-1, -2, -3, a review agent, trackC-G1-fix; briefs
+`.claude/notes/cad-plan/G1a-*brief-sent*.md`), after the owner corrected the goal (plan section 0a: tools that give motion to any model, no
+playable unit, no finished models): what moves a model now reads neutral signals (`MotionSignals`: from the game or from a script); every
+model folder loads without a hand-written `model.json`; the tracks of the launcher are read; `import_cad.py --all`; the stage: `--stage
+NAME|FOLDER|all` shows any model moving outside a game, in a window, on a sheet (`--screenshot`) or in a video (`--stage-video`). All ten
+models of the library load and are drawn (10 s, 1.7-2.0 GB). What they lack, by kind of motion, is in plan section 11. Design errors: `InstancedMesh`
+drew every mesh as indexed (a crash of the tank's muzzle flash; 4adfd6c); stills framed the whole movement, so long-barrelled models came out
+small (788288e); a mistyped model name counted as a crash of the game (56073ab). Merge gate 14/14 on 1b47e74, 5:05 (client 1,036, sim 1,005,
+net 51); after the last fixes only the client suite (1,051) and the docs checks. Never tried: keys and mouse of the window.
+
+**Simplification, the plan** (2026-12-22, merged ac3724e, written in another owner session): one outer shell per joint and game bones:
+[track-C-simplify.md](roadmap2/track-C-simplify.md), modules S1-S4 and L1. The owner said yes to S1 and to G1 part b the same day.
+
+**G1 part b, the test unit that fights** (2026-12-22, merged b64ba47; agents trackC-G1b-1, -2, a review agent, a fix agent; briefs
+`.claude/notes/cad-plan/G1b-*.md`). `--cad-test NAME[,NAME]|all` makes a sandbox unit in memory from any model folder: it moves, aims, shoots, is hit
+and dies, with values from one rule on its size or from an optional `test.json`; no saves or replays in such a session, nothing in
+`data/blueprints`. Found by looking and by the review: a model that reaches below its origin was buried (now lifted, 0ce694f); the box read from
+a glb header was up to 9 % too wide for turned pieces (18387d6); the hit box was mirrored to the wrong side of an off-centre model
+(bcdd0bc: muzzles and hit boxes have opposite X, LESSONS). Merge gate 14/14 on 2e066f2, 7:26 (sim 1,006, client 1,096, net 51), bench hash the
+same as main's. Never tried: mouse in the CAD tab, a sandbox restart, heavy models on screen, a `test.json` in a real run.
+
+**Try it:** a fight: `dotnet run --project src/Rts.Client -- --sandbox --cad-dir cadlab --cad-test all` → F9, CAD tab. The stage: `dotnet run --project src/Rts.Client -- --stage zampa,torretta_binata,carro_hover` (models from `cadlab/`, gitignored:
+plan section 3.5). In a game: `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
 uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
 
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)

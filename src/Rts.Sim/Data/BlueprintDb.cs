@@ -62,9 +62,10 @@ public sealed class BlueprintDb
     /// <summary>
     /// Loads every *.json under the directory (recursively). Each file holds one blueprint object. Then loads the
     /// factions from <paramref name="factionDir"/> (default: <see cref="DataPaths.FactionDirFor"/> = <c>data/factions</c>
-    /// next to <c>data/blueprints/units</c>; missing = no factions).
+    /// next to <c>data/blueprints/units</c>; missing = no factions). <paramref name="extra"/> = blueprints made in memory,
+    /// added after the files' and resolved like them (the client's CAD test units; none = the database of the files alone).
     /// </summary>
-    public static BlueprintDb LoadDirectory(string dir, string? factionDir = null)
+    public static BlueprintDb LoadDirectory(string dir, string? factionDir = null, IReadOnlyList<UnitBlueprint>? extra = null)
     {
         var db = new BlueprintDb { Armor = ArmorTable.LoadFor(dir) };
         foreach (var file in Directory.EnumerateFiles(dir, "*.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
@@ -81,6 +82,7 @@ public sealed class BlueprintDb
                 throw new InvalidDataException($"Error loading blueprint '{file}': {e.Message}", e);
             }
         }
+        foreach (var bp in extra ?? []) db.Add(bp);
         HitboxFile.Apply(db, HitboxFile.Load(HitboxFile.PathFor(dir))); // (owner session 2026-12-16) before the variants copy them
         db.FinalizeDb();
         db.Factions = FactionDb.LoadDirectory(factionDir ?? DataPaths.FactionDirFor(dir), db);

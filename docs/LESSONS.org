@@ -1144,3 +1144,12 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   a terra che prendeva fuoco cadeva una seconda volta.
 - Soluzione: un campo proprio, ~FallTick~, scritto solo quando l'albero cade. Lezione: un'animazione parte dal tick del suo
   evento, non da un "ultima modifica" che altri eventi spostano.
+
+** Riquadri d'impatto e bocche da fuoco hanno la X opposta
+- Errore: (traccia C, G1b, trovato dalla revisione) nel blueprint di un'unità la X dei riquadri d'impatto è quella del modello
+  disegnato, la X delle bocche da fuoco è il suo contrario (~WeaponSystem.MuzzleWorld~). Le unità di prova CAD giravano il
+  segno a entrambe: un modello fuori centro aveva il riquadro dal lato sbagliato. I test usavano solo modelli simmetrici e
+  restavano verdi.
+- Soluzione: il segno si gira solo alle bocche; un test con un modello tutto da un lato confronta riquadro e bocca con il
+  disegno, a due direzioni (~bcdd0bc~). Lezione: un errore di segno o di lato non si vede su una forma simmetrica; il test di un
+  sistema di coordinate usa un pezzo fuori centro su ogni asse.

@@ -47,6 +47,8 @@ public sealed class CadClipDef
     public int Line;
     /// <summary>(joint name, keys by time), in the order the sheet first names each joint for this clip.</summary>
     public List<(string Joint, CadKey[] Keys)> Tracks = new();
+    /// <summary>(G1) The same for the caterpillar tracks it moves (<see cref="CadBelt"/>, mm of travel): nothing plays them until G4.</summary>
+    public List<(string Belt, CadKey[] Keys)> BeltTracks = new();
 }
 
 /// <summary>
@@ -57,8 +59,11 @@ public sealed class CadClipDef
 /// giunto  NAME  PARENT|-  rotazione|traslazione  "PX PY PZ"  "DX DY DZ"  REST  MIN  MAX
 /// pezzo   INDEX  JOINT
 /// clip    NAME  DURATION  CYCLIC(0|1)
-/// chiave  CLIP  JOINT  TIME  VALUE  lineare|morbida
+/// chiave  CLIP  JOINT|TRACK  TIME  VALUE  lineare|morbida
+/// cingolo NAME  PARENT|-  "OX OY OZ"  "AX AY AZ"  "SX SY SZ"  X0,Z0;X1,Z1;...  REST  MIN  MAX
+/// pattino TRACK  PIECE,PIECE,...  S  X0  Z0  ANGLE_RAD
 /// </code>
+/// The pieces of a <c>pattino</c> (<see cref="CadBelt"/>, G1) have no <c>pezzo</c> line: they go to the track's parent.
 /// Every breach is refused with a <see cref="CadFormatException"/> naming the line.
 /// </summary>
 public sealed class KinematicSheet
@@ -71,6 +76,8 @@ public sealed class KinematicSheet
     /// <summary>Piece index → its innermost joint's name; pieces not listed are static (on the hull).</summary>
     public Dictionary<int, string> PieceJoint = new();
     public CadClipDef[] Clips = [];
+    /// <summary>(G1) The caterpillar tracks, in sheet order.</summary>
+    public CadBelt[] Belts = [];
 
     public int JointIndex(string name)
     {
@@ -80,7 +87,7 @@ public sealed class KinematicSheet
 
     public CadClipDef? Clip(string name) => Clips.FirstOrDefault(c => c.Name == name);
 
-    public int KeyCount => Clips.Sum(c => c.Tracks.Sum(t => t.Keys.Length));
+    public int KeyCount => Clips.Sum(c => c.Tracks.Sum(t => t.Keys.Length) + c.BeltTracks.Sum(t => t.Keys.Length));
 
     public static KinematicSheet Load(string path, int? pieceCount = null) =>
         Parse(System.IO.File.ReadAllText(path), System.IO.Path.GetFileName(path), pieceCount);
@@ -93,6 +100,8 @@ public sealed class KinematicSheet
         var clips = new List<CadClipDef>();
         var pieceLine = new Dictionary<int, int>();
         var keys = new List<(int Line, string Clip, string Joint, CadKey Key)>();
+        var belts = new List<CadBelt>();
+        var pads = new List<(int Line, string Belt, CadPad Pad)>();
         string[] lines = text.Split('\n');
         for (int li = 0; li < lines.Length; li++)
         {
@@ -175,13 +184,25 @@ public sealed class KinematicSheet
                     keys.Add((ln, Name(f[1], file, where), Name(f[2], file, where), k));
                     break;
                 }
+                case "cingolo":
+                    Fields(f, 10, file, where, "cingolo NAME PARENT|- ORIGIN AHEAD UP PATH REST MIN MAX");
+                    Name(f[1], file, where);
+                    if (belts.Any(o => o.Name == f[1])) throw new CadFormatException(file, where, $"track '{f[1]}' declared twice");
+                    belts.Add(CadBelt.Parse(f, file, where, ln));
+                    break;
+                case "pattino":
+                    Fields(f, 7, file, where, "pattino TRACK PIECES S X0 Z0 ANGLE");
+                    pads.Add((ln, f[1], CadBelt.ParsePad(f, file, where, pieceCount)));
+                    break;
                 default:
-                    throw new CadFormatException(file, where, $"unknown record '{f[0]}' (giunto, pezzo, clip, chiave)");
+                    throw new CadFormatException(file, where, $"unknown record '{f[0]}' (giunto, pezzo, clip, chiave, cingolo, pattino)");
             }
         }
 
         sheet.Joints = Topological(joints, file);
         var names = sheet.Joints.Select(j => j.Name).ToHashSet();
+        PlaceBelts(sheet, belts, pads, names, pieceLine, file);
+        var beltNames = belts.Select(b => b.Name).ToHashSet();
         foreach (var (idx, joint) in sheet.PieceJoint.OrderBy(p => p.Key))
             if (!names.Contains(joint))
                 throw new CadFormatException(file, $"line {pieceLine[idx]}", $"piece {idx} names the unknown joint '{joint}'");
@@ -194,19 +215,41 @@ public sealed class KinematicSheet
                 for (int i = 1; i < sorted.Length; i++)
                     if (!(sorted[i].Key.Time > sorted[i - 1].Key.Time))
                         throw new CadFormatException(file, $"line {sorted[i].Line}", $"clip '{c.Name}' joint '{group.Key}': two keys at {sorted[i].Key.Time} s (times must increase)");
-                c.Tracks.Add((group.Key, sorted.Select(k => k.Key).ToArray()));
+                (beltNames.Contains(group.Key) ? c.BeltTracks : c.Tracks).Add((group.Key, sorted.Select(k => k.Key).ToArray()));
             }
         }
         foreach (var k in keys)
         {
             var c = clips.FirstOrDefault(o => o.Name == k.Clip)
                 ?? throw new CadFormatException(file, $"line {k.Line}", $"a key of the unknown clip '{k.Clip}'");
-            if (!names.Contains(k.Joint)) throw new CadFormatException(file, $"line {k.Line}", $"a key of the unknown joint '{k.Joint}'");
+            if (!names.Contains(k.Joint) && !beltNames.Contains(k.Joint)) throw new CadFormatException(file, $"line {k.Line}", $"a key of the unknown joint '{k.Joint}'");
             if (k.Key.Time < 0 || k.Key.Time > c.Duration + 1e-6f)
                 throw new CadFormatException(file, $"line {k.Line}", $"key time {k.Key.Time} outside clip '{c.Name}' [0, {c.Duration}]");
         }
         sheet.Clips = clips.ToArray();
         return sheet;
+    }
+
+    /// <summary>(G1) The tracks with their pads; a pad's pieces go to the track's parent joint, where they stand still.</summary>
+    private static void PlaceBelts(KinematicSheet sheet, List<CadBelt> belts, List<(int Line, string Belt, CadPad Pad)> pads, HashSet<string> joints,
+        Dictionary<int, int> pieceLine, string file)
+    {
+        foreach (var b in belts)
+        {
+            if (joints.Contains(b.Name)) throw new CadFormatException(file, $"line {b.Line}", $"track '{b.Name}' has the name of a joint");
+            if (b.Parent != null && !joints.Contains(b.Parent)) throw new CadFormatException(file, $"line {b.Line}", $"track '{b.Name}' has the unknown parent '{b.Parent}'");
+        }
+        foreach (var p in pads)
+        {
+            var b = belts.FirstOrDefault(o => o.Name == p.Belt) ?? throw new CadFormatException(file, $"line {p.Line}", $"a pad of the unknown track '{p.Belt}'");
+            foreach (int i in p.Pad.Pieces)
+            {
+                if (!pieceLine.TryAdd(i, p.Line)) throw new CadFormatException(file, $"line {p.Line}", $"piece {i} listed twice (first on line {pieceLine[i]})");
+                if (b.Parent != null) sheet.PieceJoint[i] = b.Parent;
+            }
+        }
+        foreach (var g in pads.GroupBy(p => p.Belt)) belts.First(b => b.Name == g.Key).Pads = g.Select(p => p.Pad).ToArray();
+        sheet.Belts = belts.ToArray();
     }
 
     /// <summary>Parents first; a joint keeps its sheet position among those whose parents are placed. Refuses an

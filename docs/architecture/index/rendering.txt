@@ -4,9 +4,10 @@
 src/Rts.Client/Rendering/BuildFxMath.cs: BuildFx, BuildFxMath -- (V6) The "Builder and beam effects" switch:
 src/Rts.Client/Rendering/Cad/CadAnimator.cs: CadClipRequest, CadUnitState, CadAnimator -- What a unit's clip layer is asked to play:
 src/Rts.Client/Rendering/Cad/CadAsset.cs: CadNode, CadAsset -- (Track C, C2) A pose node of a CAD model:
+src/Rts.Client/Rendering/Cad/CadBelt.cs: CadPad, CadBelt -- (Track C, G1) A pad of a CadBelt:
 src/Rts.Client/Rendering/Cad/CadClip.cs: CadClip -- (Track C, C3) A clip of the kinematic sheet bound to a model's pose nodes, and its sampling, which is the owner's library's (Traccia.valore, pinned by the golden fixtu...
 src/Rts.Client/Rendering/Cad/CadDebug.cs: CadDebug -- (Track C, C3) The debug tools of the jointed CAD models (rendering.md "CAD models"):
-src/Rts.Client/Rendering/Cad/CadDrivers.cs: CadWeapon, CadAim, CadTarget, CadDrivers -- (Track C, C4) A weapon as the drivers see it this frame:
+src/Rts.Client/Rendering/Cad/CadDrivers.cs: CadAim, CadTarget, CadDrivers -- (Track C, C4) The aim solver (rendering.md "CAD models"):
 src/Rts.Client/Rendering/Cad/CadFrame.cs: CadFrame -- (Track C, C1) The CAD frame of the owner's models and its conversion to the game's model frame.
 src/Rts.Client/Rendering/Cad/CadJets.cs: CadJet, CadJetSet -- (Track C, C4) A thruster of a unit as drawn this frame:
 src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip WeaponRaise}, CadDriver, CadDriverRule, CadManifest -- Where a point of a CAD model is:
@@ -16,8 +17,19 @@ src/Rts.Client/Rendering/Cad/CadMotion.cs: CadShot, CadJointMotion, CadMotion --
 src/Rts.Client/Rendering/Cad/CadMuzzles.cs: CadTip, CadMuzzles -- (Track C, C4) A barrel tip of a unit as drawn this frame:
 src/Rts.Client/Rendering/Cad/CadPose.cs: CadPose -- (Track C, C3) The pose of a CAD model at one scale:
 src/Rts.Client/Rendering/Cad/CadProxy.cs: CadProxyResult, CadProxy -- (Track C, C2) The rest-pose proxy of a CAD model:
+src/Rts.Client/Rendering/Cad/CadStage.cs: StageError, CadStage -- (Track C, G1) What the user of the stage got wrong (arguments, files, ffmpeg):
+src/Rts.Client/Rendering/Cad/CadTestUnits.cs: CadTestUnits -- (Track C, G1b) A unit of the simulation made in memory from any CAD model folder, to watch the model live:
+src/Rts.Client/Rendering/Cad/CadTestValues.cs: CadTestValues -- (Track C, G1b) The test values of a CAD model:
+src/Rts.Client/Rendering/Cad/Choreography.cs: ChoreoPhase, Choreography -- One phase of a Choreography, seconds;
+src/Rts.Client/Rendering/Cad/GameSignals.cs: GameSignals -- (Track C, G1;
 src/Rts.Client/Rendering/Cad/GlbReader.cs: CadFormatException, GlbPiece, GlbModel, GlbReader -- (Track C) A CAD asset file that breaks its contract (rendering.md "CAD models"):
+src/Rts.Client/Rendering/Cad/JointParade.cs: JointGroup, JointParade -- Joints the parade moves at once, and for how long;
 src/Rts.Client/Rendering/Cad/KinematicSheet.cs: CadJointKind{Rotation Translation}, CadInterp{Linear Smooth}, CadJoint, CadKey, CadClipDef, KinematicSheet
+src/Rts.Client/Rendering/Cad/MotionSignals.cs: AimChannel, MotionSignals -- (Track C, G1;
+src/Rts.Client/Rendering/Cad/StageCamera.cs: StageCamera -- (Track C, G1) The stage's camera:
+src/Rts.Client/Rendering/Cad/StageModel.cs: StageModel -- (Track C, G1) One model on the stage:
+src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints Together Clip}, StageStep, StageProgram, StagePlayer, StageHull
+src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
 src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):
