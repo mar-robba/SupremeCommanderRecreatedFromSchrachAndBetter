@@ -165,6 +165,7 @@ public sealed partial class EffectsRenderer : IDisposable
         _ps.Build(fv);
         _ribbons.Frame(dt, cur, prev, alpha, fv); // (V7) ribbon trails into the alpha batch
         FrameProfiler.Sub("fx:build");
+        CadFrame(dt, fv); // (track C, C4) thrusters of the CAD models (EffectsRenderer.Cad.cs)
         NavalFrame(dt, cur, prev, alpha, fv); // wakes + underwater particles (EffectsRenderer.Naval.cs)
         _nuke.Build(fv);
         FrameProfiler.Sub("fx:naval");

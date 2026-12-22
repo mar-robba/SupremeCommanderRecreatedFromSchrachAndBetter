@@ -1,0 +1,63 @@
+using System.Numerics;
+using Raylib_cs;
+
+namespace Rts.Client.Rendering;
+
+/// <summary>
+/// (Track C, C4) Thrusters of the hover CAD models (rendering.md "CAD models"): under each emitter a glow drawn afresh every frame
+/// (into the additive batch, never a particle, so it cannot pile up) with its light on the ground, and puffs of
+/// dust (mist over water) blown outward, both stronger with the unit's speed. The emission counts game time: nothing in a
+/// pause, the same amount at any frame rate.
+/// </summary>
+public sealed partial class EffectsRenderer
+{
+    /// <summary>Farthest camera distance of the glow and of the dust.</summary>
+    private const float JetGlowDistance = 220f, JetDustDistance = 120f;
+    /// <summary>Puffs per second and thruster at rest and at top speed.</summary>
+    private const float JetDustIdle = 1.5f, JetDustFull = 9f;
+
+    private float _jetAcc;
+
+    private void CadFrame(float dt, FrameView fv)
+    {
+        if (Units == null || Units.CadJets.Count == 0 || Atmosphere.CameraDistance > JetGlowDistance) return;
+        foreach (var j in Units.CadJets)
+        {
+            if (!fv.SphereVisible(j.Pos, j.Radius * 4)) continue;
+            float flicker = 0.92f + 0.08f * MathF.Sin(Atmosphere.Time * 31f + j.Pos.X * 7f + j.Pos.Z * 5f);
+            float power = (0.45f + 0.55f * j.Speed) * flicker;
+            var glow = ToColor(new Vector4(0.35f, 0.75f, 1f, 0.75f * power));
+            _ps.Additive.Billboard(j.Pos + j.Down * j.Radius * 0.35f, j.Radius * (1.1f + 0.5f * j.Speed), 0, fv.CamRight, fv.CamUp, glow, PShape.Glow, 0);
+            var ground = new Vector3(j.Pos.X, _ps.GroundAt(j.Pos) + 0.06f, j.Pos.Z);
+            float near = Math.Clamp(1.4f - (j.Pos.Y - ground.Y) / (j.Radius * 6), 0f, 1f);
+            if (near > 0) _ps.Additive.Flat(ground, j.Radius * 2.4f, 0, ToColor(new Vector4(0.3f, 0.65f, 1f, 0.5f * power * near)), PShape.Glow, 0);
+        }
+        if (dt <= 0 || Atmosphere.CameraDistance > JetDustDistance) return;
+        _jetAcc += dt;
+        if (_jetAcc < 0.05f) return;
+        float step = MathF.Min(_jetAcc, 0.3f) * _ps.Lod;
+        _jetAcc = 0;
+        foreach (var j in Units.CadJets)
+        {
+            if (!fv.SphereVisible(j.Pos, j.Radius * 4)) continue;
+            float n = (JetDustIdle + (JetDustFull - JetDustIdle) * j.Speed) * step;
+            for (; n > 0; n--)
+            {
+                if (n < 1 && _ps.Rand() >= n) break;
+                float ground = _ps.GroundAt(j.Pos), a = _ps.Range(0, MathF.Tau);
+                var way = new Vector3(MathF.Cos(a), 0, MathF.Sin(a));
+                bool water = ground <= Water + 0.01f;
+                ref var p = ref _ps.Emit();
+                p.Pos = new Vector3(j.Pos.X, ground + 0.1f, j.Pos.Z) + way * j.Radius * 0.8f;
+                p.Vel = way * _ps.Range(0.6f, 1.4f) * (0.6f + j.Speed) + new Vector3(0, 0.25f, 0);
+                p.Life = _ps.Range(0.5f, 1f); p.Drag = 1.5f;
+                p.Size0 = j.Radius * 0.6f; p.Size1 = j.Radius * 2.2f;
+                p.Rot = a; p.RotVel = _ps.Range(-0.6f, 0.6f); p.Seed = _ps.Rand();
+                float alpha = 0.16f + 0.2f * j.Speed;
+                p.C0 = water ? new Vector4(0.85f, 0.93f, 1f, alpha) : new Vector4(0.62f, 0.55f, 0.44f, alpha);
+                p.C1 = p.C0 with { W = 0 };
+                p.Shape = PShape.Smoke; p.Blend = PBlend.Alpha;
+            }
+        }
+    }
+}

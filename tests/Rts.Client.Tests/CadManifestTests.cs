@@ -28,7 +28,7 @@ public class CadManifestTests
         Assert.Null(m.PaletteOf("legno"));
         Assert.Equal(new[] { "*/sponsone" }, m.Team); // C2: the sponsons only (22 % of the visible surface)
         Assert.Equal(new[] { "torretta/brandeggio", "torretta/elevazione" }, m.Drivers.Take(2).Select(d => d.Joint)); // C2: the proxy's turret and barrels
-        Assert.Equal(10, m.Drivers.Count); // C4: the launcher, the three remotes, the sensor pod
+        Assert.Equal(20, m.Drivers.Count); // C4: the launcher, the three remotes, the sensor pod, five recoils, the hatch, four sways
         Assert.Equal(new[] { 2, 1, 3, 1 }, m.Markers.Values.Select(p => p.Length));
         Assert.All(a.Glb.Pieces, p => Assert.NotNull(m.PaletteOf(p.Material)));
         var team = a.Glb.Pieces.Where(p => m.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).Select(p => p.Path).ToArray();

@@ -35,6 +35,7 @@ public sealed partial class EffectsRenderer
     /// previous snapshot was fired in this tick; after a skipped or rewound tick nothing counts as fresh).</summary>
     private void BeginShots(SimSnapshot cur)
     {
+        if (Units != null) Units.LastShot = _lastShot ??= LastShot; // (track C, C4) the recoil follows this counter
         if (cur.Tick == _shotTick) return;
         bool rewound = cur.Tick < _shotTick; // a replay seek
         if (rewound) { _shots.Clear(); _turns.Clear(); }
@@ -64,6 +65,15 @@ public sealed partial class EffectsRenderer
         int b = MuzzleMath.TakeBarrel(ref t, tick, consume);
         _turns[key] = t;
         return b;
+    }
+
+    private Func<int, int, int, int, Cad.CadShot>? _lastShot;
+
+    /// <summary>(Track C, C4) The latest shot of a weapon for the recoil of its barrels: a look at the turns, never a second counter.</summary>
+    private Cad.CadShot LastShot(int slot, int gen, int weapon, int shotTick)
+    {
+        _turns.TryGetValue((slot, gen, weapon), out var t);
+        return MuzzleMath.Fired(t, shotTick, _shotTick);
     }
 
     private bool TipOf(SimSnapshot cur, UnitHandle src, int weapon, int barrel, out Vector3 tip)
@@ -154,6 +164,21 @@ public static class MuzzleMath
         int b = t.Base + t.Used;
         if (consume) t.Used++;
         return b;
+    }
+
+    /// <summary>The first barrel of a weapon's shots of <paramref name="tick"/>, whether or not they were taken already: a peek at
+    /// the counter (<see cref="TakeBarrel"/> on a copy gives the next barrel once a shot of that tick is taken).</summary>
+    public static int FirstBarrel(in BarrelTurn t, int tick) => t.Tick == tick ? t.Base : t.Base + t.Used;
+
+    /// <summary>The latest shot of a weapon and its barrels, from the turn the effects count. They see every projectile of every
+    /// snapshot they draw; only when they saw one go by without a shot of it (snapshots several ticks apart at a high game speed,
+    /// where no shot counts as fresh) the weapon's own <paramref name="shotTick"/> (−1 = none) stands in, with one barrel.
+    /// That tick may be one early (it comes from the cooldown), so it waits until the effects are past it.</summary>
+    /// <param name="seen">The tick of the last snapshot the effects drew.</param>
+    public static Cad.CadShot Fired(in BarrelTurn t, int shotTick, int seen)
+    {
+        if (shotTick >= 0 && shotTick < seen && (t.Used == 0 || shotTick > t.Tick)) return new(shotTick, FirstBarrel(t, shotTick), 1);
+        return t.Used > 0 ? new(t.Tick, t.Base, t.Used) : default;
     }
 
     /// <summary>Streak length of a shot at the barrel tip (a bright point; the muzzle flash covers it).</summary>

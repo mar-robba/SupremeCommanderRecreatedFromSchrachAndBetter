@@ -36,6 +36,7 @@ public sealed class CadMesh : IDisposable
     public CadPose Pose = null!;
     /// <summary>(C4) The barrel tips of its weapons.</summary>
     public CadMuzzles Muzzles = null!;
+    public CadJetSet Jets = null!;
     public int Vertices, Triangles;
     /// <summary>Wall times of the CPU build and of the GPU upload (printed, never gated).</summary>
     public double BuildMs, UploadMs;
@@ -97,6 +98,7 @@ public sealed class CadMesh : IDisposable
         sw.Restart();
         var m = new CadMesh { Asset = a, Scale = scale, BuildMs = build, Pose = new CadPose(a, scale) };
         m.Muzzles = new CadMuzzles(m.Pose);
+        m.Jets = new CadJetSet(m.Pose);
         var chunks = new List<CadChunk>();
         var ofNode = new List<int>[a.Nodes.Length];
         for (int n = 0; n < ofNode.Length; n++) ofNode[n] = new List<int>();
