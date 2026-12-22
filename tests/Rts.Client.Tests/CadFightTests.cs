@@ -213,6 +213,23 @@ public class CadFightTests
         Assert.All(all, m => Assert.True(float.IsFinite(m.Distance + m.Model.Health + m.Target.Pos.X)));
     });
 
+    /// <summary>What a <c>test.json</c> may ask at its edges: a model that dies, one without weapons, one that stands still.</summary>
+    [Theory]
+    [InlineData("""{ "health": 1 }""", true, true, true)]
+    [InlineData("""{ "weapons": 0 }""", false, false, true)]
+    [InlineData("""{ "speed": 0 }""", false, true, false)]
+    public void TheEdgesOfTestJson(string json, bool dies, bool shoots, bool drives) => InFolder(json, dir =>
+    {
+        var f = Plain.Fight(dir);
+        var all = Moments(f).ToArray();
+        Assert.Equal(dies, all[^1].Model.Health <= 0);
+        Assert.Equal(dies, !all[^1].Signals.Alive);
+        Assert.Equal(shoots, all[^1].Model.Dealt > 0);
+        Assert.Equal(drives, Vector3.Distance(all[0].Model.Pos, all[^1].Model.Pos) > 0.1f);
+        Assert.True(all[^1].Target.Dealt > 0);
+        Assert.All(all, m => Assert.True(float.IsFinite(m.Distance + m.Model.Health + m.Signals.Speed + m.Signals.Unit.M41)));
+    });
+
     [Fact]
     public void AModelAmongSeveralMakesNoWorld()
     {
