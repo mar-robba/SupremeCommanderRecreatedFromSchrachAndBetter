@@ -248,12 +248,12 @@ public sealed class CadPoseTests(ITestOutputHelper output)
         var world = new Matrix4x4[Tank.Value.Nodes.Length];
         var an = new CadAnimator();
         an.Play("carro_hover", new CadClipRequest("dimostrazione"));
-        var aim = new CadWeapon[4];
+        var aim = new AimChannel[4];
         void Frame(double tick)
         {
             an.BeginFrame(tick);
-            for (int k = 0; k < 4; k++) aim[k] = new CadWeapon((float)(tick * 0.1 + k), 0.1f, (int)(tick / 5) % 2 == k % 2); // (C4) engaged and idle in turn
-            for (int u = 0; u < units; u++) an.Animate(pose, u, 1, aim, Matrix4x4.Identity, world);
+            for (int k = 0; k < 4; k++) aim[k] = new AimChannel((float)(tick * 0.1 + k), 0.1f, (int)(tick / 5) % 2 == k % 2); // (C4) engaged and idle in turn
+            for (int u = 0; u < units; u++) an.Animate(pose, u, 1, MotionSignals.Still(Matrix4x4.Identity).With(aim), world);
         }
         double t = 0;
         for (; t < 20; t += 0.1) Frame(t); // 200 frames: tiered compilation, the states, the first pruning

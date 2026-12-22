@@ -1,6 +1,5 @@
 using System.Numerics;
 using Rts.Client.Rendering.Cad;
-using Rts.Sim.Core;
 using Rts.Sim.World;
 
 namespace Rts.Client.Rendering;
@@ -108,14 +107,6 @@ public sealed unsafe partial class UnitRenderer
     /// <summary>(C4) The latest shot of (unit slot, generation, weapon, <c>WeaponView.ShotTick</c>), set by the effects, which count the barrels.</summary>
     public Func<int, int, int, int, CadShot>? LastShot;
 
-    /// <summary>(C4) Speed over the ground of the unit being added, units per second, between the two snapshots.</summary>
-    private float CadSpeed()
-    {
-        ref var v = ref _rigCur!.Units[_rigK];
-        if (_rigPrev == null || _rigPrev.Tick >= _rigCur.Tick || !_rigPrev.TryGetUnit(v.Index, v.Gen, out var p)) return 0;
-        return new Vector2(v.Pos.X - p.Pos.X, v.Pos.Z - p.Pos.Z).Length() / ((_rigCur.Tick - _rigPrev.Tick) * UnitRig.TickSeconds);
-    }
-
     /// <summary>One instance per pose node of the unit's jointed model, in this frame's pose (<see cref="CadAnim"/> fills
     /// the mesh's scratch matrices); <paramref name="m"/> = the unit's matrix (row vectors, the rigid path's: tilt, hover,
     /// heading, position).</summary>
@@ -129,12 +120,10 @@ public sealed unsafe partial class UnitRenderer
             _cadActive.Add((j, model));
         }
         ref var v = ref _rigCur!.Units[_rigK];
-        Span<CadWeapon> weapons = stackalloc CadWeapon[UnitStore.MaxWeapons];
-        weapons = weapons[..CadWeapons(weapons)];
-        float speed = CadSpeed();
-        var state = CadAnim.Animate(j.Pose, v.Index, v.Gen, weapons, m, j.World, speed);
+        var signals = GameSignals.Of(_rigPrev, _rigCur, _rigK, _rigTick, _db, m, LastShot); // (G1)
+        var state = CadAnim.Animate(j.Pose, v.Index, v.Gen, signals, j.World);
         RecordCadMuzzles(j, v.Index, v.Gen, m); // (C4) UnitRenderer.Muzzle.cs
-        j.Jets.Record(j.World, m, speed / MathF.Max(1f, _db[v.Bp].Movement.MaxSpeed), CadJets); // (C4) EffectsRenderer.Cad.cs
+        j.Jets.Record(j.World, signals, CadJets); // (C4) EffectsRenderer.Cad.cs
         if (CadDebug.Joints) CadDebug.Record(j.Pose, state.Values, j.World, m);
         for (int n = 0; n < j.ChunksOfNode.Length; n++)
         {
@@ -143,29 +132,6 @@ public sealed unsafe partial class UnitRenderer
         }
         CadUnits++;
         CadTriangles += j.Triangles;
-    }
-
-    /// <summary>(C4) The weapons of the unit being added as the drivers see them: yaw and pitch between the two snapshots
-    /// (as its position), the target of the newer one. Returns how many its blueprint has.</summary>
-    private int CadWeapons(Span<CadWeapon> into)
-    {
-        ref var v = ref _rigCur!.Units[_rigK];
-        int n = Math.Min(_db[v.Bp].Weapons.Length, UnitStore.MaxWeapons);
-        int was = _rigPrev != null && _rigPrev.TryGetUnit(v.Index, v.Gen, out _) ? _rigPrev.SlotToView[v.Index] : -1;
-        float alpha = was >= 0 ? _rigTick - _rigPrev!.Tick : 1;
-        for (int w = 0; w < n; w++)
-        {
-            ref readonly var c = ref _rigCur.WeaponOf(_rigK, w);
-            float yaw = c.Yaw, pitch = c.Pitch;
-            if (was >= 0)
-            {
-                ref readonly var p = ref _rigPrev!.WeaponOf(was, w);
-                yaw = p.Yaw + DMath.AngleDiff(p.Yaw, c.Yaw) * alpha;
-                pitch = p.Pitch + (c.Pitch - p.Pitch) * alpha;
-            }
-            into[w] = new CadWeapon(yaw, pitch, c.Engaged, LastShot?.Invoke(v.Index, v.Gen, w, c.ShotTick) ?? default);
-        }
-        return n;
     }
 
     /// <summary>Draws the jointed models' instances (shadow pass: <paramref name="sp"/> null; lit pass: the model's

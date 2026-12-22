@@ -17,15 +17,15 @@ public class CadMotionTests
 
     private static int N(string joint) => Tank.Value.Asset.NodeIndex(joint);
 
-    private static CadWeapon[] Weapons(CadShot shot = default, bool engaged = false, int count = 4) =>
-        Enumerable.Range(0, count).Select(w => new CadWeapon(0, 0, engaged, w == 0 ? shot : default)).ToArray();
+    private static AimChannel[] Weapons(CadShot shot = default, bool engaged = false, int count = 4) =>
+        Enumerable.Range(0, count).Select(w => new AimChannel(0, 0, engaged, w == 0 ? shot : default)).ToArray();
 
     /// <summary>One frame of a unit that looks along world +x (model +Z → world +x) and stands at x.</summary>
-    private CadUnitState At(double tick, CadWeapon[]? w = null, float x = 40, float speed = 0, CadPose? pose = null, int gen = 1)
+    private CadUnitState At(double tick, AimChannel[]? w = null, float x = 40, float speed = 0, CadPose? pose = null, int gen = 1)
     {
         _an.BeginFrame(tick);
         var unit = new Matrix4x4(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, x, 3, 50, 1);
-        return _an.Animate(pose ?? Tank.Value, 0, gen, w ?? Weapons(), unit, _world, speed);
+        return _an.Animate(pose ?? Tank.Value, 0, gen, (MotionSignals.Still(unit) with { Speed = speed }).With(w ?? Weapons()), _world);
     }
 
     // ---------------------------------------------------------------- recoil
@@ -288,7 +288,7 @@ public class CadMotionTests
         var jets = new List<CadJet>();
         At(1);
         var set = new CadJetSet(Tank.Value);
-        set.Record(_world, Matrix4x4.Identity, 3f, jets);
+        set.Record(_world, MotionSignals.Still(Matrix4x4.Identity) with { SpeedShare = 3f }, jets);
         Assert.Equal(6, jets.Count);
         Assert.Equal(3, jets.Count(j => j.Pos.X > 0));
         Assert.All(jets, j =>

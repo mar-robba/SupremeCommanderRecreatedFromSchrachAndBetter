@@ -1,11 +1,6 @@
 using System.Numerics;
-using Rts.Sim.Core;
 
 namespace Rts.Client.Rendering.Cad;
-
-/// <summary>(Track C, C4) A weapon as the drivers see it this frame: its world yaw and pitch (radians, interpolated),
-/// whether it holds a target (<c>WeaponView.Engaged</c>) and its latest shot.</summary>
-public readonly record struct CadWeapon(float Yaw, float Pitch, bool Engaged, CadShot Shot = default);
 
 /// <summary>
 /// (Track C, C4) The aim solver (rendering.md "CAD models"): the joint value that turns a joint toward a world
@@ -69,7 +64,7 @@ public readonly record struct CadTarget(float Value, float Rate, bool Held, byte
 /// (Track C, C4) The drivers of a CAD model's manifest, by pose node (rendering.md "CAD models"; the grammar:
 /// <see cref="CadManifest.Driver"/>). <see cref="Target"/> evaluates a rule: the first driver while it applies (a weapon
 /// driver without a fallback always does, with one while its weapon is engaged), else the fallback, else rest; a weapon
-/// the blueprint lacks never applies. <see cref="Step"/> is layer L1: the way of a joint to its target. Pure, no
+/// (aim channel) the signals lack never applies. <see cref="Step"/> is layer L1: the way of a joint to its target. Pure, no
 /// allocation per call; one per <see cref="CadPose"/>.
 /// </summary>
 public sealed class CadDrivers
@@ -114,12 +109,12 @@ public sealed class CadDrivers
     /// <summary>L2: what the recoil or the sway of joint <paramref name="n"/> (it has an <see cref="Added"/> driver) adds this frame, mm or
     /// degrees. A recoil slides from rest to the joint's upper limit.</summary>
     /// <param name="at">The joint's pivot in the world; <paramref name="arm"/> = <see cref="CadMotion.SwayArm"/> in game units.</param>
-    public float Add(int n, ref CadJointMotion m, ReadOnlySpan<CadWeapon> weapons, Vector3 at, in Matrix4x4 parent, in Matrix4x4 unit, float arm, double tick)
+    public float Add(int n, ref CadJointMotion m, in MotionSignals s, Vector3 at, in Matrix4x4 parent, float arm, double tick)
     {
         var d = Added[n]!;
-        if (d.Kind == CadDriverKind.Sway) return CadMotion.Sway(ref m, at, _axes[n], parent, unit, arm, d.A, tick * UnitRig.TickSeconds);
-        if ((uint)d.Weapon >= (uint)weapons.Length) return 0;
-        var shot = weapons[d.Weapon].Shot;
+        if (d.Kind == CadDriverKind.Sway) return CadMotion.Sway(ref m, at, _axes[n], parent, s.Unit, arm, d.A, tick * UnitRig.TickSeconds);
+        if ((uint)d.Weapon >= (uint)s.Aims.Length) return 0;
+        var shot = s.Aims[d.Weapon].Shot;
         return CadMotion.Recoil(ref m, CadMotion.Uses(shot, d.Barrel, _barrels[d.Weapon]), shot.Tick, tick, _nodes[n].Max - _nodes[n].Rest);
     }
 
@@ -127,11 +122,12 @@ public sealed class CadDrivers
 
     /// <summary>The target of joint <paramref name="n"/> (it has a rule).</summary>
     /// <param name="driven">Its value before the additive layer and the clips.</param>
-    /// <param name="parent">Its parent's matrix of this frame, model frame; <paramref name="unit"/> = the unit's.</param>
+    /// <param name="parent">Its parent's matrix of this frame, model frame.</param>
     /// <param name="time">Seconds of game time; <paramref name="phase"/> = the unit's own share of a scan period, 0..1.</param>
     /// <param name="hatchOpen">The unit's hatch state (<see cref="CadMotion.Hatch"/>).</param>
-    public CadTarget Target(int n, float driven, ReadOnlySpan<CadWeapon> weapons, in Matrix4x4 parent, in Matrix4x4 unit, double time, float phase, float dt, bool hatchOpen = false)
+    public CadTarget Target(int n, float driven, in MotionSignals s, in Matrix4x4 parent, double time, float phase, float dt, bool hatchOpen = false)
     {
+        var weapons = s.Aims;
         var rule = Rules[n]!;
         var d = rule.Primary;
         byte source = 1;
@@ -150,7 +146,7 @@ public sealed class CadDrivers
             {
                 ref readonly var w = ref weapons[d.Weapon];
                 bool yaw = d.Kind == CadDriverKind.WeaponYaw;
-                var dir = CadAim.ToParent(CadAim.Direction(w.Yaw, w.Pitch), parent, unit);
+                var dir = CadAim.ToParent(CadAim.Direction(w.Yaw, w.Pitch), parent, s.Unit);
                 v = yaw ? CadAim.Yaw(_axes[n], dir) : CadAim.Pitch(_axes[n], dir);
                 if (float.IsNaN(v)) v = driven;
                 rate = yaw ? YawRate : PitchRate;
@@ -174,7 +170,7 @@ public sealed class CadDrivers
         return new CadTarget(value, rate, held, source);
     }
 
-    private static bool Applies(CadDriver d, ReadOnlySpan<CadWeapon> weapons, bool whileEngaged) =>
+    private static bool Applies(CadDriver d, ReadOnlySpan<AimChannel> weapons, bool whileEngaged) =>
         d.Kind switch
         {
             CadDriverKind.WeaponRaise => (uint)d.Weapon < (uint)weapons.Length && weapons[d.Weapon].Engaged,

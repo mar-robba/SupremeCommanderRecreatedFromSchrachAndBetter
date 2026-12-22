@@ -31,20 +31,20 @@ public class CadDriverTests
     }
 
     /// <summary>A weapon aimed <paramref name="left"/> degrees to the left of world +x and <paramref name="up"/> up.</summary>
-    private static CadWeapon Aim(float left, float up = 0, bool engaged = true) => new(-left * Deg, up * Deg, engaged);
-    private static CadWeapon[] All(CadWeapon w) => [w, w, w, w];
+    private static AimChannel Aim(float left, float up = 0, bool engaged = true) => new(-left * Deg, up * Deg, engaged);
+    private static AimChannel[] All(AimChannel w) => [w, w, w, w];
 
-    private CadUnitState At(double tick, CadWeapon[] w, Matrix4x4? unit = null, int index = 0)
+    private CadUnitState At(double tick, AimChannel[] w, Matrix4x4? unit = null, int index = 0)
     {
         _an.BeginFrame(tick);
-        return _an.Animate(_pose, index, 1, w, unit ?? Unit(), _world);
+        return _an.Animate(_pose, index, 1, MotionSignals.Still(unit ?? Unit()).With(w), _world);
     }
 
-    private float V(string joint, double tick, params CadWeapon[] w) => At(tick, w).Values[N(joint)];
+    private float V(string joint, double tick, params AimChannel[] w) => At(tick, w).Values[N(joint)];
 
     /// <summary>Degrees between where a joint's barrel points in the world and a weapon's direction. Ahead at value 0 is
     /// +Z of the model; the geometry is modelled at the joint's rest.</summary>
-    private float Off(string joint, in CadWeapon w, in Matrix4x4 unit)
+    private float Off(string joint, in AimChannel w, in Matrix4x4 unit)
     {
         int n = N(joint);
         var rest = Vector3.TransformNormal(Vector3.UnitZ, Matrix4x4.CreateFromAxisAngle(_pose.Axes[n], _pose.Asset.Nodes[n].Rest * Deg));
@@ -74,9 +74,9 @@ public class CadDriverTests
         var unit = Unit(30);
         Vector3 Mid() => (World(tips[0]) + World(tips[1])) / 2;
         Vector3 World(CadMarker m) => Vector3.Transform(_pose.Point(m.PointsMm[0], m.Node, _world), unit);
-        At(0, [new CadWeapon(30 * Deg, 0, true)], unit);
+        At(0, [new AimChannel(30 * Deg, 0, true)], unit);
         var ahead = Mid();
-        At(100, [new CadWeapon((30 - 15) * Deg, 10 * Deg, true)], unit); // yaw grows to the right: 15° left
+        At(100, [new AimChannel((30 - 15) * Deg, 10 * Deg, true)], unit); // yaw grows to the right: 15° left
         var moved = Mid() - ahead;
         Assert.True(Vector3.Dot(moved, new Vector3(unit.M11, unit.M12, unit.M13)) > 0.2f, "to the unit's left");
         Assert.True(moved.Y > 0.05f, "and up");
@@ -97,7 +97,7 @@ public class CadDriverTests
         var muzzles = new CadMuzzles(_pose);
         Assert.Equal([2, 6, 3, 4], Enumerable.Range(0, 4).Select(muzzles.Barrels));
         var unit = Unit(25, new Vector3(0.1f, 1, 0.05f));
-        var w = new[] { new CadWeapon(10 * Deg, 0.1f, true), new CadWeapon(2, 0, true), new CadWeapon(-2, 0.1f, true), new CadWeapon(3, 0, true) };
+        var w = new[] { new AimChannel(10 * Deg, 0.1f, true), new AimChannel(2, 0, true), new AimChannel(-2, 0.1f, true), new AimChannel(3, 0, true) };
         var tips = new List<CadTip> { default, default }; // another unit's before it
         At(0, w, unit);
         muzzles.Record(_world, unit, tips);
@@ -140,14 +140,14 @@ public class CadDriverTests
             // around the horizon of the tilted hull, 8° over it: inside the remotes' 0..15
             var local = new Vector3(MathF.Sin(k * 30 * Deg) * MathF.Cos(8 * Deg), MathF.Sin(8 * Deg), MathF.Cos(k * 30 * Deg) * MathF.Cos(8 * Deg));
             var d = Vector3.TransformNormal(local, unit);
-            var w = new CadWeapon(MathF.Atan2(d.Z, d.X), MathF.Asin(d.Y), true);
-            var main = new CadWeapon(70 * Deg, 0.1f, true);
+            var w = new AimChannel(MathF.Atan2(d.Z, d.X), MathF.Asin(d.Y), true);
+            var main = new AimChannel(70 * Deg, 0.1f, true);
             At(k * 100, [main, w, w, w], unit);
             Assert.InRange(Off(RoofPitch, w, unit), 0, 0.1f);
             Assert.InRange(Off("remota_sinistra/elevazione", w, unit), 0, 0.1f);
         }
         var gun = Vector3.TransformNormal(Vector3.Normalize(new Vector3(-0.2f, 0.1f, 1)), unit);
-        var g = new CadWeapon(MathF.Atan2(gun.Z, gun.X), MathF.Asin(gun.Y), true);
+        var g = new AimChannel(MathF.Atan2(gun.Z, gun.X), MathF.Asin(gun.Y), true);
         At(5000, [g], unit);
         Assert.InRange(Off(Pitch0, g, unit), 0, 0.1f);
     }
