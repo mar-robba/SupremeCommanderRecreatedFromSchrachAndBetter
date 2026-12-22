@@ -5,7 +5,7 @@ line -> one action (spawn, nuke, kill, overcharge, teleport, group...), plus the
 layout. The client console ([sandbox.md](sandbox.md)) adds its client-only verbs (camera, panel, fog...) and runs the
 actions on the snapshot; the scenario runner runs them on the world. A scenario file (`data/scenarios/*.txt`) says
 "set up this, do exactly this, expect that"; the same file runs as a sim test (`ScenarioTests`), a bench check
-(`scenario <file|all>`) and a client screenshot scene (`--scenario NAME [--at TICK]`).
+(`scenario <file|all>`) and a client screenshot scene (`--scenario NAME [--at TICK] [--live TICKS]`).
 
 **Contracts of this area**
 - **Pure grammar.** `ConsoleGrammar` parses text into `ConsoleAction` records: no client types, no sim access, no
@@ -111,8 +111,8 @@ hash mismatch is a failure. `stopAt` stops early (open expectations are not judg
 ## Client scene and bench
 `ScenarioHooks` (in `ScenarioRunner.cs`) is an `ITickHooks` wrapper that keeps a run going in a live session: before
 each step `RunState.Due` adds the due lines' commands, after it `Check` judges the expectations, and `Hold` stops the
-runner at `HoldAt`. The client `--scenario NAME [--at TICK]` ([client.md](client.md) `ScenarioScene`) uses it after a
-headless run to TICK - 10; the bench `scenario <file|all>` ([tools.md](tools.md) "Scenario") runs files headless.
+runner at `HoldAt`. The client `--scenario NAME [--at TICK] [--live TICKS]` ([client.md](client.md) `ScenarioScene`) uses it after a
+headless run to TICK - 10 (`--live N`: TICK - N, and `--shot-tick` captures then run at 1x); the bench `scenario <file|all>` ([tools.md](tools.md) "Scenario") runs files headless.
 
 ## Sandbox groups (`SandboxGroups.cs`, `GroupLayout.cs`)
 The group file format and the formation rules are in [sandbox.md](sandbox.md) "Sandbox groups": `SandboxGroupFile`

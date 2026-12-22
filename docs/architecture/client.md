@@ -28,7 +28,7 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   (input-ui.md "In-world feedback").
 - `ClientOptions` (command line, `StartScreen`) is partial too: `ClientOptions.cs` (the fields, `Copy`),
   `ClientOptions.Parse.cs` (`Parse`: the switch over the arguments), `ClientOptions.Scenes.cs` (each `--scene`'s
-  `ApplyDefaults`), `ClientOptions.Scenario.cs` ((A2) `--scenario NAME`, `--at TICK`). Render switches that are not game
+  `ApplyDefaults`), `ClientOptions.Scenario.cs` ((A2) `--scenario NAME`, `--at TICK`, `--live TICKS`). Render switches that are not game
   options set their renderer's static directly in `Parse` (e.g. `--strata`, owner session 2026-12-01 `--icons on|off`
   = `IconRenderer.Enabled`, rendering.md).
 - `ScenarioScene` ((A2), [scenario.md](scenario.md) "Client scene"): `--scenario` plays the scenario file headless to
