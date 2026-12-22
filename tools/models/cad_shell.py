@@ -206,11 +206,13 @@ def point_triangle(P, T):
     """Exact distance of point i from triangle i."""
     a, b, c = T[:, 0], T[:, 1], T[:, 2]
     n = np.cross(b - a, c - a)
-    nn = np.maximum((n ** 2).sum(1), 1e-30)
+    nn = (n ** 2).sum(1)
+    flat = nn <= 1e-16 * ((b - a) ** 2).sum(1) * ((c - a) ** 2).sum(1)  # no area, no inside: only its edges count
+    nn[flat] = 1.0
     w = P - a
     v = np.einsum("ij,ij->i", np.cross(b - a, w), n) / nn
     u = np.einsum("ij,ij->i", np.cross(w, c - a), n) / nn
-    d = np.where((u >= 0) & (v >= 0) & (u + v <= 1), np.abs(np.einsum("ij,ij->i", w, n)) / np.sqrt(nn), np.inf)
+    d = np.where(~flat & (u >= 0) & (v >= 0) & (u + v <= 1), np.abs(np.einsum("ij,ij->i", w, n)) / np.sqrt(nn), np.inf)
     for x, y in ((a, b), (b, c), (c, a)):
         e = y - x
         t = np.clip(np.einsum("ij,ij->i", P - x, e) / np.maximum((e ** 2).sum(1), 1e-30), 0, 1)
@@ -237,11 +239,15 @@ class Tree:
             at = np.arange(0, len(l), 2)
             self.levels.append((np.minimum.reduceat(l, at), np.maximum.reduceat(h, at)))
 
-    def _leaf(self, P, q, node, best):
+    def _leaf(self, P, q, node, best, who):
         t = (node[:, None] * LEAF + np.arange(LEAF)).ravel()
         q = np.repeat(q, LEAF)
         ok = t < len(self.T)
-        np.minimum.at(best, q[ok], point_triangle(P[q[ok]], self.T[t[ok]]))
+        q, t = q[ok], t[ok]
+        d = point_triangle(P[q], self.T[t])
+        np.minimum.at(best, q, d)
+        hit = d <= best[q]
+        who[q[hit]] = t[hit]
 
     def _box(self, P, q, node, level):
         l, h = self.levels[level]
@@ -250,11 +256,16 @@ class Tree:
         return np.sqrt(np.einsum("ij,ij->i", d, d))
 
     def distance(self, points):
-        return np.concatenate(list(POOL.map(lambda i: self._distance(points[i:i + CHUNK]), range(0, len(points), CHUNK))))
+        return self.nearest(points)[0]
 
-    def _distance(self, P):
+    def nearest(self, points):
+        """(distance, a triangle of `self.T` that near) of every point."""
+        parts = list(POOL.map(lambda i: self._nearest(points[i:i + CHUNK]), range(0, len(points), CHUNK)))
+        return np.concatenate([d for d, _ in parts]), np.concatenate([t for _, t in parts])
+
+    def _nearest(self, P):
         n, every = len(P), np.arange(len(P))
-        best = np.full(n, np.inf)
+        best, who = np.full(n, np.inf), np.zeros(n, np.int64)
         node = np.zeros((n, 1), np.int64)
         for level in range(len(self.levels) - 2, -1, -1):  # down the BEAM nearest boxes: a tight first bound
             m = len(self.levels[level][0])
@@ -262,7 +273,7 @@ class Tree:
             if node.shape[1] > BEAM:
                 d = self._box(P, np.repeat(every, node.shape[1]), node.ravel(), level).reshape(node.shape)
                 node = np.take_along_axis(node, np.argpartition(d, BEAM, axis=1)[:, :BEAM], 1)
-        self._leaf(P, np.repeat(every, node.shape[1]), node.ravel(), best)
+        self._leaf(P, np.repeat(every, node.shape[1]), node.ravel(), best, who)
         q, node = every, np.zeros(n, np.int64)
         for level in range(len(self.levels) - 2, -1, -1):  # then every box that could hold something nearer
             q, node = np.repeat(q, 2), (node[:, None] * 2 + np.arange(2)).ravel()
@@ -270,8 +281,38 @@ class Tree:
             q, node = q[ok], node[ok]
             ok = self._box(P, q, node, level) < best[q] - NEAR
             q, node = q[ok], node[ok]
-        self._leaf(P, q, node, best)
-        return best
+        self._leaf(P, q, node, best, who)
+        return best, who
+
+
+def farthest(V, F, tree, least, slack, stop=np.inf):
+    """(largest distance of the surface (V, F) from the tree's surface, its place), not from samples: what is returned is reached, and
+    nothing is further than max(it, `least`) + `slack`. The distance from ONE triangle is convex, so over a face it is largest at a corner: a
+    face whose three corners are near one same triangle is settled, the others are cut in two. Ends early once above `stop`."""
+    d, who = tree.nearest(V)
+    C, D, W = V[F], d[F], who[F]
+    k = np.argmax(D)
+    top, place = float(D.flat[k]), C.reshape(-1, 3)[k]
+    while top <= stop:
+        goal = max(top, least) + slack
+        edge = np.linalg.norm(C[:, [1, 2, 0]] - C, axis=2)
+        open_ = np.flatnonzero(D.max(1) + edge.max(1) / 3 ** 0.5 > goal)  # no point of a triangle is further than that from a corner
+        for i in range(3):
+            T = tree.T[W[open_, i]]
+            high = np.max([point_triangle(C[open_, j], T) for j in range(3)], axis=0)
+            open_ = open_[high > goal]
+        if not len(open_):
+            break
+        C, D, W, k = C[open_], D[open_], W[open_], edge[open_].argmax(1)
+        row, k2 = np.arange(len(C)), (k + 1) % 3
+        mid = (C[row, k] + C[row, k2]) / 2
+        d, who = tree.nearest(mid)
+        if d.max() > top:
+            top, place = float(d.max()), mid[d.argmax()]
+        C, D, W = np.repeat(C, 2, 0), np.repeat(D, 2, 0), np.repeat(W, 2, 0)
+        for at, corner in ((2 * row, k2), (2 * row + 1, k)):  # one half loses the end of the longest edge, the other its start
+            C[at, corner], D[at, corner], W[at, corner] = mid, d, who
+    return top, place
 
 
 # ---------------------------------------------------------------- normals
