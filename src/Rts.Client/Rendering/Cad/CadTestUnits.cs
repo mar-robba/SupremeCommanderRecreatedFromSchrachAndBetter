@@ -36,13 +36,25 @@ public static class CadTestUnits
         bool all = spec.Equals("all", StringComparison.OrdinalIgnoreCase);
         var asked = all ? names : spec.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
         if (asked.Length == 0) throw new StageError("--cad-test: no model folders" + (CadAsset.ExtraRoot == null ? " (--cad-dir DIR adds a folder of models)" : ""));
+        var list = Units(asked, all, name => names.Contains(name) ? Make(name, CadAsset.Dir(name))
+            : throw new FileNotFoundException($"no such model folder (there are: {string.Join(", ", names)}); --cad-dir DIR adds a folder of models"));
+        foreach (var bp in list) Console.WriteLine($"cad-test: {bp.Id}: {Line(bp)}");
+        return BlueprintDb.LoadDirectory(unitDir, extra: list);
+    }
+
+    /// <summary>The units of the models <paramref name="asked"/>, by the rule of <see cref="Database"/>. Two folders may give one id
+    /// (<c>a-b</c> and <c>a_b</c>): the second cannot be used.</summary>
+    public static List<UnitBlueprint> Units(IEnumerable<string> asked, bool all, Func<string, UnitBlueprint> make)
+    {
         var list = new List<UnitBlueprint>();
+        var folderOf = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var name in asked)
         {
             try
             {
-                if (!names.Contains(name)) throw new FileNotFoundException($"no such model folder (there are: {string.Join(", ", names)}); --cad-dir DIR adds a folder of models");
-                list.Add(Make(name, CadAsset.Dir(name)));
+                if (folderOf.TryGetValue(IdOf(name), out var other)) throw new IOException($"its unit would be {IdOf(name)}, the same as the one of the folder '{other}': rename one of the two");
+                list.Add(make(name));
+                folderOf[IdOf(name)] = name;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
             {
@@ -50,8 +62,7 @@ public static class CadTestUnits
                 Console.WriteLine($"cad: WARNING no test unit for '{name}': {e.Message}");
             }
         }
-        foreach (var bp in list) Console.WriteLine($"cad-test: {bp.Id}: {Line(bp)}");
-        return BlueprintDb.LoadDirectory(unitDir, extra: list);
+        return list;
     }
 
     /// <summary>What a list shows of a test unit.</summary>
@@ -95,22 +106,23 @@ public static class CadTestUnits
         float longest = MathF.Max(metres.X, MathF.Max(metres.Y, metres.Z));
         if (!(longest > 0) || !float.IsFinite(longest)) throw new CadFormatException(name + ".glb", "box", "the model has no size");
         float s = MathF.Max(UnitsPerMetre, MinLength / longest);
+        s = CadAsset.FitScale(CadFrame.PointM(fitMax - fitMin, s), fitMin, fitMax); // as drawn: larger when the base of a mast is tiny
         var box = Vector3.Max(CadFrame.PointM(metres, s), new Vector3(0.1f)); // width, height, length
         float lift = CadAsset.LiftM(min.Z) * s; // drawn standing on the ground, so hit and shooting there
         var centre = CadFrame.PointM(0.5f * (min + max), s) + new Vector3(0, lift, 0);
         var fit = CadFrame.PointM(fitMax - fitMin, s);
         var v = CadTestValues.Load(dir, box, Math.Max(1, muzzles.Length));
 
-        // the sim's model space has +X to the right, the model frame to the left
-        static Vector3 Sim(Vector3 m) => new(-m.X, m.Y, m.Z);
-        var front = Sim(new Vector3(centre.X, centre.Y + 0.1f * box.Y, centre.Z + 0.5f * box.Z));
+        // a blueprint's muzzles have X the other way round than the model frame and its hit boxes (combat.md "Hitboxes")
+        static Vector3 Muzzle(Vector3 m) => new(-m.X, m.Y, m.Z);
+        var front = Muzzle(new Vector3(centre.X, centre.Y + 0.1f * box.Y, centre.Z + 0.5f * box.Z));
         var guns = new WeaponBlueprint[v.Weapons];
         for (int k = 0; k < guns.Length; k++)
             guns[k] = new WeaponBlueprint
             {
                 Name = $"Test gun {k + 1}", Range = v.Range, Damage = v.Damage, RateOfFire = 1 / v.Reload, MuzzleVelocity = 40,
                 TurretTurnRate = 90, FiringTolerance = 3, TargetLayers = ["Land", "Water"],
-                Muzzles = k < muzzles.Length && muzzles[k].Length > 0 ? muzzles[k].Select(p => Sim(CadFrame.PointMm(p, s) + new Vector3(0, lift, 0))).ToArray() : [front],
+                Muzzles = k < muzzles.Length && muzzles[k].Length > 0 ? muzzles[k].Select(p => Muzzle(CadFrame.PointMm(p, s) + new Vector3(0, lift, 0))).ToArray() : [front],
                 // nothing but the hull can aim a model whose joints do not follow the weapons
                 HullAimed = !drivers, YawMin = drivers ? -180 : -10, YawMax = drivers ? 180 : 10,
             };
@@ -124,7 +136,7 @@ public static class CadTestUnits
             Movement = new MovementBlueprint { Layer = hover ? MotionLayer.Hover : MotionLayer.Land, MaxSpeed = v.Speed, Acceleration = MathF.Max(0.5f, v.Speed), TurnRate = v.TurnRate },
             Intel = new IntelBlueprint { VisionRadius = v.Range + 4 },
             Weapons = guns,
-            Hitboxes = [new HitboxBlueprint { Size = box, Offset = Sim(centre) }],
+            Hitboxes = [new HitboxBlueprint { Size = box, Offset = centre }],
             Visual = new VisualBlueprint { Shape = UnitModels.CadPrefix + name, Size = new Vector3(fit.X, box.Y, fit.Z), Icon = "land_direct" },
         };
     }

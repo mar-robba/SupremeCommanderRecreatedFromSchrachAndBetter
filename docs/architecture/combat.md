@@ -204,7 +204,8 @@ The three ACU abilities are blueprint data; the shared introduction is in [comma
 - Frame = the renderer's (`UnitRenderer.AddUnit`): model Z = forward = (cos h, sin h), model X = up × forward =
   (sin h, −cos h), Y up from the unit's `Elevation`; the boxes turn with the hull heading only (no pitch / roll,
   also for aircraft; the sim has no terrain tilt). `WeaponSystem.MuzzleWorld` takes model X the other way round
-  ((−sin h, cos h)); harmless while no blueprint muzzle has an X offset, not changed.
+  ((−sin h, cos h)): a `Muzzles` X is minus the X of the drawn model and of its boxes. No unit file has a muzzle off centre, the CAD test
+  units have (`CadTestUnits.Make` turns the sign of the muzzles, never of the box). Not changed in the sim: it would move nothing today.
 - `CombatCatalog`: `UnitCombatInfo.Boxes` (compiled `HitBox` min / max), `BoxReach` (ground-plane reach of the
   farthest corner), `HitHeight` (= centre Y of the main, first box), `MaxBoxReach` (largest reach of any blueprint,
   the margin of the grid query of shots, ~11.7 for the Atlantis vs the old 5.15). `CombatState` keeps `[NoSave]`

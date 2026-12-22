@@ -56,6 +56,8 @@ public sealed class GameConfig
     public bool Sandbox;
     /// <summary>Sandbox only: the AI slots start with their AI switched on (off by default: passive enemy armies).</summary>
     public bool SandboxAi;
+    /// <summary>(Track C, G1b) The game started directly with <c>--cad-test</c>, and its restarts: no menu and no save sets it.</summary>
+    public bool CadTest;
     /// <summary>Game options (victory, cap, resources, fog, speed, cheats, prebuilt). Setup screen default = cheats off;
     /// CLI games without <c>--options</c> use <c>new GameOptions()</c> (cheats on = the debug keys keep working).</summary>
     public GameOptions Options = GameOptions.SetupDefaults();
@@ -68,7 +70,7 @@ public sealed class GameConfig
 
     public GameConfig Clone()
     {
-        var copy = new GameConfig { MapSize = MapSize, Preset = Preset, WaterAmount = WaterAmount, Seed = Seed, Demo = Demo, Stress = Stress, Sandbox = Sandbox, SandboxAi = SandboxAi, Scene = Scene, Options = Options.Clone(), MapFile = MapFile, Biome = Biome };
+        var copy = new GameConfig { MapSize = MapSize, Preset = Preset, WaterAmount = WaterAmount, Seed = Seed, Demo = Demo, Stress = Stress, Sandbox = Sandbox, SandboxAi = SandboxAi, CadTest = CadTest, Scene = Scene, Options = Options.Clone(), MapFile = MapFile, Biome = Biome };
         for (int i = 0; i < MaxSlots; i++) copy.Slots[i] = Slots[i].Clone();
         return copy;
     }
@@ -149,7 +151,7 @@ public sealed class GameConfig
     /// <summary>Config of a game started directly from the command line (army 0 human, the others AI, FFA).</summary>
     public static GameConfig FromOptions(ClientOptions o)
     {
-        var c = new GameConfig { MapSize = o.MapSize, Seed = o.Seed, Preset = o.Preset, WaterAmount = o.WaterAmount, Demo = o.Demo, Stress = o.Stress, Sandbox = o.Sandbox, Scene = o.Scene, MapFile = o.MapFile, Biome = o.Biome };
+        var c = new GameConfig { MapSize = o.MapSize, Seed = o.Seed, Preset = o.Preset, WaterAmount = o.WaterAmount, Demo = o.Demo, Stress = o.Stress, Sandbox = o.Sandbox, CadTest = o.CadTest != null, Scene = o.Scene, MapFile = o.MapFile, Biome = o.Biome };
         c.Options =o.GameOptions != null ? GameOptions.Parse(o.GameOptions) : new GameOptions();
         int players = Math.Clamp(o.Players, 2, MaxSlots);
         for (int i = 0; i < MaxSlots; i++)

@@ -99,8 +99,13 @@ public sealed class CadAsset
     public float FitScale(Vector3 size)
     {
         var (min, max) = FitBoundsCad();
-        return CadFrame.FitScale(MathF.Max(0.1f, size.X), MathF.Max(0.1f, size.Z), max.Y - min.Y, max.X - min.X);
+        return FitScale(size, min, max);
     }
+
+    /// <summary>The same from the fit box alone (CAD frame, metres): the one rule of the scale a model is drawn at, with no side of
+    /// <paramref name="size"/> under 0.1 (<see cref="CadTestUnits"/> asks it too, so hit box and muzzles follow the drawing).</summary>
+    public static float FitScale(Vector3 size, Vector3 fitMin, Vector3 fitMax) =>
+        CadFrame.FitScale(MathF.Max(0.1f, size.X), MathF.Max(0.1f, size.Z), fitMax.Y - fitMin.Y, fitMax.X - fitMin.X);
 
     /// <summary>Reads the three files of <paramref name="name"/> (from <paramref name="dir"/>, default
     /// <see cref="Dir"/>) and builds the pose tree; throws <see cref="CadFormatException"/> on a broken contract,
