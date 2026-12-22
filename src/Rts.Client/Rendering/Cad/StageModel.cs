@@ -19,6 +19,7 @@ internal sealed class StageModel : IDisposable
     public StagePlayer Player;
     private readonly (Vector3 Min, Vector3 Max)[] _framings;
     private readonly double[] _frameStart;
+    private readonly (Vector3 Min, Vector3 Max) _rest;
 
     public StageModel(string name, string dir)
     {
@@ -37,6 +38,7 @@ internal sealed class StageModel : IDisposable
         _frameStart = new double[_framings.Length];
         foreach (var s in Enumerable.Reverse(Program.Steps)) _frameStart[s.Frame] = s.Start;
         Player = new StagePlayer(Program, Mesh.Pose, Hull);
+        _rest = Player.Bounds();
 
         string json = Path.Combine(dir, "model.json");
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {(File.Exists(json) ? json : $"no model.json in {dir}, the default manifest")}: {a.Manifest.Drivers.Count} drivers, {a.Nodes.Length - 1} joints ({Program.Undriven.Length} without a driver), {a.Sheet.Clips.Length} clips"));
@@ -45,12 +47,20 @@ internal sealed class StageModel : IDisposable
 
     public void Restart() => Player = new StagePlayer(Program, Mesh.Pose, Hull);
 
-    /// <summary>What the camera frames at <paramref name="t"/>, about the unit's own place; in a running picture it eases from one framing to the next.</summary>
-    public (Vector3 Min, Vector3 Max) Framing(double t, bool ease)
+    /// <summary>What the camera frames now, about the unit's own place. A still picture: the pose it shows and the rest pose (a long part
+    /// that swings right round would make the model small in its tile). A running one: all that its step sweeps, so the camera stands
+    /// still, eased from one framing to the next.</summary>
+    public (Vector3 Min, Vector3 Max) Framing(bool running)
     {
+        if (!running)
+        {
+            var (lo, hi) = Player.Bounds();
+            return (Vector3.Min(lo, _rest.Min), Vector3.Max(hi, _rest.Max));
+        }
+        double t = Player.Time;
         int f = Program.Steps[Program.StepAt(t)].Frame;
         var to = _framings[f];
-        if (!ease || f == 0) return to;
+        if (f == 0) return to;
         float s = Choreography.Ease((t - _frameStart[f]) / FrameEase);
         return (Vector3.Lerp(_framings[f - 1].Min, to.Min, s), Vector3.Lerp(_framings[f - 1].Max, to.Max, s));
     }

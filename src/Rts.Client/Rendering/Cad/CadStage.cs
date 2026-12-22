@@ -90,7 +90,7 @@ public sealed class CadStage : IDisposable
                     var step = m.Program.Steps[k];
                     for (; ; frame++) { m.Player.To(frame * dt); if (frame * dt >= step.Show - 1e-9) break; }
                     sw.Start();
-                    Picture(m, w, h, StageCamera.Toward(), 1, ease: false, one ? $"{k + 1}  {step.Label}" : name, one ? name : step.Label);
+                    Picture(m, w, h, StageCamera.Toward(), 1, running: false, one ? $"{k + 1}  {step.Label}" : name, one ? name : step.Label);
                     tiles.Add(Read());
                     sw.Stop();
                     shown++;
@@ -137,7 +137,7 @@ public sealed class CadStage : IDisposable
                 for (int i = 0; i < frames; i++)
                 {
                     m.Player.To(i / (double)fps);
-                    Picture(m, w, h, StageCamera.Toward(), 1, ease: true, m.Program.Steps[m.Program.StepAt(m.Player.Time)].Label, m.Name);
+                    Picture(m, w, h, StageCamera.Toward(), 1, running: true, m.Program.Steps[m.Program.StepAt(m.Player.Time)].Label, m.Name);
                     var image = Raylib.LoadImageFromTexture(_small.Texture);
                     pipe.Write(new ReadOnlySpan<byte>(image.Data, w * h * 4));
                     Raylib.UnloadImage(image);
@@ -197,7 +197,7 @@ public sealed class CadStage : IDisposable
                 zoom = Math.Clamp(zoom * MathF.Pow(0.9f, Raylib.GetMouseWheelMove()), 0.15f, 6);
                 int w = Math.Max(64, Raylib.GetScreenWidth()), h = Math.Max(64, Raylib.GetScreenHeight());
                 step = m.Program.StepAt(m.Player.Time);
-                Picture(m, w, h, StageCamera.Toward(turn, up), zoom, ease: true, $"{step + 1}/{count}  {m.Program.Steps[step].Label}{(paused ? "  (paused)" : "")}",
+                Picture(m, w, h, StageCamera.Toward(turn, up), zoom, running: true, $"{step + 1}/{count}  {m.Program.Steps[step].Label}{(paused ? "  (paused)" : "")}",
                     $"{m.Name}  -  drag, wheel: camera   left / right: model   up / down: step   space: pause");
                 Raylib.BeginDrawing();
                 Raylib.DrawTexturePro(_small.Texture, new Rectangle(0, 0, w, -h), new Rectangle(0, 0, w, h), Vector2.Zero, 0, Color.White);
@@ -210,7 +210,7 @@ public sealed class CadStage : IDisposable
     // ------------------------------------------------------------------ one picture
 
     /// <summary>The model as its player has it now, into <see cref="_small"/>, with a title and a second line under the grid's scale.</summary>
-    private void Picture(StageModel m, int w, int h, Vector3 toward, float zoom, bool ease, string title, string under)
+    private void Picture(StageModel m, int w, int h, Vector3 toward, float zoom, bool running, string title, string under)
     {
         if (_small.Texture.Width != w || _small.Texture.Height != h)
         {
@@ -221,7 +221,7 @@ public sealed class CadStage : IDisposable
         }
         var p = m.Player;
         var at = new Vector3(p.Signals.Unit.M41, 0, p.Signals.Unit.M43);
-        var (lo, hi) = m.Framing(p.Time, ease);
+        var (lo, hi) = m.Framing(running);
         var camera = StageCamera.Fit(lo + at, hi + at, toward, w / (float)h, zoom);
         float grid = StageCamera.GridStep(m.Length);
 
@@ -264,11 +264,18 @@ public sealed class CadStage : IDisposable
         Raylib.DrawTexturePro(_big.Texture, new Rectangle(0, 0, w * Super, -h * Super), new Rectangle(0, 0, w, h), Vector2.Zero, 0, Color.White);
         int size = Math.Clamp(h / 18, 13, 30), small = Math.Max(11, size * 3 / 4);
         var ink = new Color(24, 28, 34, 255);
-        Ui.Text(title, size * 0.6f, size * 0.4f, size, ink, bold: true);
-        Ui.Text(under, size * 0.6f, size * 1.6f, small, ink);
+        Ui.Text(title, size * 0.6f, size * 0.4f, Fit(title, size, w - size * 1.2f, bold: true), ink, bold: true);
+        Ui.Text(under, size * 0.6f, size * 1.6f, Fit(under, small, w - size * 1.2f), ink);
         Ui.Text(string.Create(CultureInfo.InvariantCulture, $"grid {grid:0.###} m"), size * 0.6f, h - small * 1.6f, small, ink);
         Raylib.EndShaderMode(); // Ui.Text leaves its own bound
         Raylib.EndTextureMode();
+    }
+
+    /// <summary>The largest text size up to <paramref name="size"/> that keeps a line inside the picture: a joint's name is its whole path.</summary>
+    private static int Fit(string line, int size, float width, bool bold = false)
+    {
+        while (size > 9 && Ui.Measure(line, size, bold) > width) size--;
+        return size;
     }
 
     private void Pass(int pass, Action draw)
