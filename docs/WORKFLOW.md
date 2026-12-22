@@ -14,7 +14,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 
 | Date | Decision |
 |---|---|
-| 2026-10-10 | Build a large-scale, multithreaded RTS like Supreme Commander 1. The owner doesn't code: AI agents build everything. The orchestrator may start as many agents as it needs (since 2026-11-10: at most 2 at a time). When the orchestrator's context gets full, continue in a new session. |
+| 2026-10-10 | Build a large-scale, multithreaded RTS like Supreme Commander 1. The owner doesn't code: AI agents build everything. The orchestrator may start as many agents as it needs (since 2026-11-10: at most 2 at a time; since 2026-12-22: 2 for each orchestrator). When the orchestrator's context gets full, continue in a new session. |
 | 2026-10-10 | **Lifted on 2026-11-18 (the row of that date).** It was: No new system toolchains (the owner refused a rustup install). The project uses the installed .NET 10 SDK. NuGet packages are fine. If a system package is really needed, ask first (the owner can run `! sudo apt install ...`). Also CLAUDE.md hard rule 8. |
 | 2026-10-12 | Hard limit: **300k tokens of context per agent** (quality drops with very large contexts). See "Context limits and handoffs". |
 | 2026-10-12 | Agents may start their own sub-agents (rules in AGENT_RULES.md). Since 2026-11-10: only for separable content. |
@@ -26,7 +26,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-10-16 | Context cap lowered: **150k tokens per agent and sub-agent** (CHECKPOINT at ~130k). Every agent and sub-agent, when it finishes or stops, saves only the essentials of its work (done + commits, what is left, decisions/pitfalls) in a short note in its worktree (`.claude/handoff.md`, sub-agents `.claude/notes/<piece>.md`), so the work continues after a restart of the orchestrator. |
 | 2026-10-16 | The 150k cap is the **default, not a fixed size**: before starting an agent or sub-agent, judge from the task's requirements how much splitting it across fresh agents would hurt the *result* (not the token cost); when it would hurt a lot, give that agent a proportionally higher cap (up to 300k). Keep evaluating how much the small-context approach harms the success of the work. See "Sizing an agent's context cap" and "Fragmentation: does a small cap hurt the result?". |
 | 2026-10-23 | **Two factions are enough** (UEF + Cybran): don't create further factions (no Aeon/Seraphim). "Everything must be done" means the full feature set for these two. |
-| 2026-11-10 | The owner asked for a judgment of these rules and approved its four changes ("effettua le modifiche consigliate"; "Review of the process rules (2026-11-10)"): (1) agents and sub-agents run on **Opus 5.5** (`model: "opus"` in every Agent call); Fable 5.2 only for the orchestrator and for pieces of class high or critical. (2) **One agent per module, no coordinator**: modules of about 1,500 lines, cap 200k; sub-agents only for separable content with a written contract (blueprints, models, tests). (3) **At most 2 agents at a time, sub-agents counted**, and no start when other sessions of the owner have already used part of the usage window. (4) LESSONS "Costi" is brought up to date **every 2-3 waves** or when the owner asks, not after every wave. |
+| 2026-11-10 | The owner asked for a judgment of these rules and approved its four changes ("effettua le modifiche consigliate"; "Review of the process rules (2026-11-10)"): (1) agents and sub-agents run on **Opus 5.5** (`model: "opus"` in every Agent call); Fable 5.2 only for the orchestrator and for pieces of class high or critical. (2) **One agent per module, no coordinator**: modules of about 1,500 lines, cap 200k; sub-agents only for separable content with a written contract (blueprints, models, tests). (3) **At most 2 agents at a time, sub-agents counted**, and no start when other sessions of the owner have already used part of the usage window (**changed on 2026-12-22: 2 for each orchestrator**, the row of that date). (4) LESSONS "Costi" is brought up to date **every 2-3 waves** or when the owner asks, not after every wave. |
 | 2026-11-11 | **Lifted on 2026-11-16 (the row of that date).** It was: **Improving the AI is no longer a goal of the project** ("l'ai non deve essere più un obbiettivo del progetto, terremo quella già fatta"; then "mantieni la doc sulla ai soltanto togli dal programma l'obbiettivo di migliorarla"). The skirmish AI stays as merged in wave 5. Removed from ROADMAP: wave 9a, gap rows G30-G33, the "later: AI ..." lines. The AI docs (ARCHITECTURE "Skirmish AI", AI_TUNING) stay unchanged. Agents plan no AI work and write no "later: AI uses X" lines; the AI only has to keep working (AI tests, the reference match at every merge). |
 | 2026-11-12 | **Cheaper models for trivial tasks** ("i sotto se il compito è molto banale non c'è bisogno di usare opus 5.5 xhigh quando potresti usare modelli meno costosi come sonnet 5.5 etc"): an agent or sub-agent whose task is very simple runs on Sonnet 5.5 (`model: "sonnet"`) or another cheaper model, not on Opus 5.5 at xhigh effort. What counts as trivial is the orchestrator's reading: "Lifecycle of a wave" step 3. **Effort follows the task too** ("sforzo medio o alto è sempre a discrezione della complessità del compito"): the orchestrator (or the parent agent) picks the effort of each agent from the complexity of its task and passes it in the Agent call. |
 | 2026-11-14 | **Owner decisions on the parked items**: interactive tutorial (G42), mod support (G44) and split screen (G21) cut. FA units (G13) and reconnect (G37) explained to the owner, then yes: planned, not started. |
@@ -45,6 +45,7 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-16 | **Agents must not run far past their context** (owner, track C: "si aggiorna di modo che non eccedano di troppo il contesto", after the first C2 brief carried the generic cap-20k numbers): every brief carries the Roadmap 2 practice of waves 13+ in the AGENT_RULES block itself: a 200k module agent CHECKPOINTs at **165k** (a 150k one at 130k), measures itself with `agent_ctx.py --self` **every 8 tool calls** and after every screenshot or big read, commits WIP after each step, reads files by line ranges; the orchestrator starts the context watcher at the CHECKPOINT (`agent_ctx.py --watch 165000 <id>=165000`) as soon as the agent starts and sends CHECKPOINT at once when it fires. |
 | always | Talk to the owner in Italian. Code, comments and docs are in English. |
 | 2026-12-22 | **A lighter process** (the owner approved the orchestrator's proposal; "tranne che per la documentazione astratta", which was analysed first and then, with a second yes, thinned: "What the architecture docs are worth" below): the token ledger is removed (hooks, tool, `docs/tokens/`, chapter "Costi", purpose tags in agent descriptions and commits); ROADMAP holds the current state only and resume notes live only in the handoff; each fact in one place; the merge diff is read by a review agent that answers in 20 lines; CLAUDE.md keeps the daily commands, the flags are in COMMANDS.md; claude.ai connectors off in this project; the lessons have an index by situation (LESSONS_INDEX). |
+| 2026-12-22 | **2 agents for each orchestrator** ("cambia la regola 2 per ogni orchestratore"): every orchestrator session runs at most 2 agents at a time, its sub-agents and review agents counted; the agents of the owner's other sessions no longer count and no longer hold back a start. It was 2 in all, parallel sessions counted. What stays shared, the usage window and the machine: "Usage limits". |
 | 2026-12-22 | **Track C is a method, not a unit** ("il fine di questa traccia e costruire codice generalizzato e il più automatico possibile o comunque anche protocolli teorici per portare un modello dalla propria forma in 3d artistica alla propria natura nel gioco ma sempre da un punto di vista di motion graphic e non iserirlo già dentro il gioco vero e proprio"; then "solo anche con caratteristiche tipo danno vita etc per poterne vedere una simulazione"): replaces "as a playable unit" in the row of 2026-12-16. Modules G1-G5 instead of C5-C8 (track C plan, section 0a); test values only on the stage and in the sandbox. |
 
 ## Waves
@@ -100,8 +101,8 @@ state: ROADMAP "NEXT STEPS".
    As a safety net `.claude/settings.json` sets `"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "opus"}`, the default model
    of sub-agents in sessions started after 2026-11-11 (the variable exists in Claude Code 2.1.322; its effect was
    not checked with a real agent, and the file is local, not in git). Keep the explicit `model` in the call.
-   At most 2 agents run at a time, sub-agents counted, and none starts when other sessions of the owner have already
-   used part of the window ("Usage limits"). One agent per module with `isolation: "worktree"`: it gets its own
+   At most 2 agents run at a time for each orchestrator, sub-agents counted; other sessions' agents do not count (owner,
+   2026-12-22; what they share: "Usage limits"). One agent per module with `isolation: "worktree"`: it gets its own
    branch and folder under `.claude/worktrees/`. The worktree may be created from `origin/main`, which is stale,
    so the agent's first step is `git merge main` (the local branch).
 4. **While they run.** Watch their context size (below) and handle usage limits (below). Answer questions; don't
@@ -345,9 +346,13 @@ mostly cache reads, of every session and agent of the project):
   expired) used the whole window in 9 minutes; on 11:00 the same five agents used it in 20 minutes.
 - A window holds a fixed amount of work, whatever the number of agents: more agents in parallel only make the window
   end sooner, and each one is cut and needs a resume (about 1 $ of start-up reading each, plus its cache rewrite).
-  So run **at most 2 agents at a time, sub-agents counted** (owner rule since 2026-11-10; until then waves 6-8 ran
-  2 coordinators plus their sub-agents), and size each brief to finish within one window. Other sessions of the
-  owner use the same window: when part of it is already gone, wait for the reset.
+  So each orchestrator runs **at most 2 agents at a time, sub-agents counted** (owner rule since 2026-11-10, per
+  orchestrator since 2026-12-22; until 2026-11-10 waves 6-8 ran 2 coordinators plus their sub-agents), and sizes each brief
+  to finish within one window. Parallel orchestrators share the window, so with 4 agents it ends about twice as soon: WIP
+  commits and notes current at every step.
+- **Parallel orchestrators share the machine too**: before a merge gate or a timing run write one line to the other session
+  (`ListAgents`, `SendMessage`); a session that needs quiet timings asks for a window (about 10 minutes) and says when it is over.
+  Before starting a module, check that no running agent of another session owns the same files.
 - **On Fable 5.2 a window is about 5 times smaller** (measured 2026-11-10 from the transcripts' usage fields; all
   numbers above are for Opus 5.5). The session and its agents ran on Fable 5.2 (the owner's `/model` choice; agents
   inherit it): the 13:00 window ended after 129 calls and 10M tokens of this project (plus 2.3M of another session
@@ -394,8 +399,8 @@ previous reset + 5 h, and the job's "one small call" check does not help while t
 Since 2026-11-10 a module agent does its module itself: there is no coordinator, which cost a third of 6a, 6b and
 7a. It starts a sub-agent (general-purpose, `model: "opus"`; `model: "sonnet"` when the piece is trivial, "Lifecycle of
 a wave" step 3) only for separable content with a written contract
-(blueprints, unit models, tests), not to split a feature into sim and client. Sub-agents count toward the limit of
-2 agents at a time, so the orchestrator writes in the prompt how many the agent may run at once: 1 when it runs
+(blueprints, unit models, tests), not to split a feature into sim and client. Sub-agents count toward their
+orchestrator's limit of 2 agents at a time, so the orchestrator writes in the prompt how many the agent may run at once: 1 when it runs
 alone, 0 when two module agents run. Rules for a sub-agent:
 - they work in the parent's worktree (absolute path, no isolation flag), on disjoint files;
 - only one `dotnet build`/`dotnet test` runs at a time per worktree: use `tools/agents/dn.sh` (see DEV_GUIDE);
@@ -464,7 +469,7 @@ order of effect:
    for separable content with a written contract (blueprints, models, tests). The price: more and smaller merges
    for the orchestrator.
 3. At most 2 agents at a time, sub-agents counted, and no start when other sessions of the owner have already
-   used part of the window (as on 2026-11-10 14:08).
+   used part of the window (as on 2026-11-10 14:08). Since 2026-12-22: 2 for each orchestrator ("Owner decisions").
 4. (Dropped 2026-12-22 with the token ledger.) Bring LESSONS "Costi" up to date every 2-3 waves instead of after every wave (`summary.org` is always
    current). This was the weakest of the four: earlier on 2026-11-10 the owner had asked for these tables to be
    kept current, and chose this cadence with the other three.
