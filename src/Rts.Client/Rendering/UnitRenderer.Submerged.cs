@@ -34,8 +34,7 @@ public sealed unsafe partial class UnitRenderer
         var fv = FrameView.Current;
         float time = Atmosphere.Time;
         // The opaque pass is done: reuse the instance buffers.
-        foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); }
-        _active.Clear();
+        ClearActive();
         foreach (var (model, index, pos, heading, turret, col) in _submerged)
             AddUnit(model, index, pos, heading, turret, 0, col with { W = pos.Y + model.MinY - 0.1f }, false, 1f, time);
 

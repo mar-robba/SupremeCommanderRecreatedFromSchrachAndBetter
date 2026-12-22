@@ -103,8 +103,7 @@ public sealed unsafe partial class UnitRenderer
     private void DrawCloaked(FrameView fv, float fade, float time)
     {
         // The earlier passes are done: reuse the instance buffers (as DrawSubmerged does).
-        foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); }
-        _active.Clear();
+        ClearActive();
         foreach (var (model, index, pos, heading, turret, turn, col) in _cloaked)
             AddUnit(model, index, pos, heading, turret, turn, col, false, 1f, time);
 
