@@ -21,7 +21,8 @@ internal sealed class StageModel : IDisposable
     private readonly double[] _frameStart;
     private readonly (Vector3 Min, Vector3 Max) _rest;
 
-    public StageModel(string name, string dir)
+    /// <param name="simulate">(G1b) The program ends with the simulation: one model alone on the stage.</param>
+    public StageModel(string name, string dir, bool simulate = false)
     {
         Name = name;
         var a = CadAsset.Load(name, dir);
@@ -33,7 +34,7 @@ internal sealed class StageModel : IDisposable
         var (lo, hi) = Hull.Bounds(rest, Matrix4x4.Identity);
         var size = hi - lo;
         Length = MathF.Max(size.X, MathF.Max(size.Y, size.Z));
-        Program = new StageProgram(Mesh.Pose, Length);
+        Program = new StageProgram(Mesh.Pose, Length, simulate ? home => StageFight.Of(a, dir, home) : null);
         _framings = StagePlayer.Framings(Program, Mesh.Pose, Hull);
         _frameStart = new double[_framings.Length];
         foreach (var s in Enumerable.Reverse(Program.Steps)) _frameStart[s.Frame] = s.Start;
@@ -55,6 +56,7 @@ internal sealed class StageModel : IDisposable
         if (!running)
         {
             var (lo, hi) = Player.Bounds();
+            if (Player.Fight != null) return (lo, hi); // a model that drove off, and its target: nothing is at the start any more
             return (Vector3.Min(lo, _rest.Min), Vector3.Max(hi, _rest.Max));
         }
         double t = Player.Time;

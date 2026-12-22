@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Rts.Client.Rendering.Cad;
 
-public enum StageKind { Rest, Choreography, Joints, Together, Clip }
+public enum StageKind { Rest, Choreography, Joints, Together, Clip, Simulation }
 
 /// <summary>One labelled part of a <see cref="StageProgram"/>; <paramref name="Show"/> = the time of its tile (seconds of the
 /// program), <paramref name="Frame"/> = the steps with the same number share one framing.</summary>
@@ -14,7 +14,7 @@ public sealed record StageStep(StageKind Kind, string Label, double Start, doubl
 /// <summary>
 /// (Track C, G1) What the stage shows of one model, made from its folder alone: the <see cref="Choreography"/> when its manifest
 /// has drivers (without any only the whole body would slide about: a rest instead), the <see cref="JointParade"/> of the joints
-/// nothing drives, all of those together, then each clip of the sheet.
+/// nothing drives, all of those together, each clip of the sheet, then the <see cref="StageFight"/> (one model alone on the stage).
 /// </summary>
 public sealed class StageProgram
 {
@@ -29,7 +29,12 @@ public sealed class StageProgram
     /// <summary>The step that stands for the model when it has one tile: moved by its drivers, else by its last clip, else all joints.</summary>
     public readonly int Best;
 
-    public StageProgram(CadPose pose, float length)
+    /// <summary>(G1b) The simulation, null = none; its first tick on the program's clock.</summary>
+    public readonly StageFight? Fight;
+    public readonly int FightTick;
+
+    /// <param name="simulate">Makes the simulation, given the matrix the model stands with when it begins; null = none is asked for.</param>
+    public StageProgram(CadPose pose, float length, Func<Matrix4x4, StageFight?>? simulate = null)
     {
         var a = pose.Asset;
         var steps = new List<StageStep>();
@@ -63,6 +68,19 @@ public sealed class StageProgram
             Add(StageKind.Clip, $"clip {def.Name}", seconds, Farthest(new CadClip(a, def), a), clip: def.Name);
         }
         if (Script == null) Best = steps.Count - 1;
+        if (simulate != null)
+        {
+            // its ticks fall on whole ticks of the program's clock, which the animation counts shots by: the step before lasts up to 0.1 s more
+            double whole = Math.Ceiling(t * 10 - 1e-6) / 10;
+            Fight = simulate(SignalsAt(whole).Unit);
+            if (Fight != null)
+            {
+                steps[^1] = steps[^1] with { Length = whole - steps[^1].Start };
+                (t, FightTick) = (whole, (int)Math.Round(whole * 10));
+                frame++;
+                Add(StageKind.Simulation, "simulation", Fight.Seconds, Fight.Show);
+            }
+        }
         frame++;
         if (steps[^1].Kind != StageKind.Choreography) Add(StageKind.Rest, "end", RestSeconds, RestSeconds / 2); // the loop closes at rest
         Steps = steps.ToArray();
@@ -120,6 +138,10 @@ public sealed class StagePlayer
     /// <summary>The model's height above where it was modelled. The author's ground (z = 0) holds unless the model reaches under it or
     /// floats high above it at rest; in a pose that would reach under the ground, the model rises: a leg that goes down pushes it up.</summary>
     public float Lift { get; private set; }
+    /// <summary>The place on the ground the picture is about: the unit's own, in the simulation where it began.</summary>
+    public Vector3 Focus { get; private set; }
+    /// <summary>(G1b) The simulation at this time; null outside its step.</summary>
+    public StageFight.Moment? Fight { get; private set; }
 
     private readonly CadAnimator _animator = new();
     private readonly StageHull _hull;
@@ -149,28 +171,36 @@ public sealed class StagePlayer
     {
         Time = t;
         var step = Program.Steps[Program.StepAt(t)];
-        Signals = Program.SignalsAt(t);
+        bool fight = step.Kind == StageKind.Simulation;
+        Fight = fight ? Program.Fight!.At(t - step.Start, Program.FightTick) : null;
+        Signals = Fight?.Signals ?? Program.SignalsAt(t);
         // a clip is let go early, so it has faded out when its step ends
         bool clip = step.Kind == StageKind.Clip && t < step.End - CadAnimator.BlendSeconds - 1e-6;
         _animator.Play(Pose.Asset.Name, clip ? new CadClipRequest(step.Clip) : CadClipRequest.None);
         _animator.BeginFrame(t / CadAnimator.SecondsPerTick);
-        _animator.Animate(Pose, 0, 0, Signals, World).Values.CopyTo(Values, 0);
+        // after the simulation another generation: the model is back where it began, which its springs must not take for a move
+        _animator.Animate(Pose, 0, Program.Fight != null && !fight && t * 10 >= Program.FightTick ? 1 : 0, Signals, World).Values.CopyTo(Values, 0);
         double share = (t - step.Start) / step.Length;
         if (step.Kind == StageKind.Joints) foreach (int n in step.Group!.Nodes) Values[n] = JointParade.Value(Pose.Asset.Nodes[n], share);
         if (step.Kind == StageKind.Together) foreach (int n in Program.Undriven) Values[n] = JointParade.Together(Pose.Asset.Nodes[n], share);
         if (step.Kind is StageKind.Joints or StageKind.Together) Pose.Compute(Values, World);
-        Lift = _stand + MathF.Max(0, -(_stand + _hull.Bounds(World, Signals.Unit).Min.Y));
+        // the simulation: as the game lifts it, or shots would miss what is drawn
+        Lift = fight ? Program.Fight!.Lift : _stand + MathF.Max(0, -(_stand + _hull.Bounds(World, Signals.Unit).Min.Y));
+        Focus = fight ? Program.Fight!.Home : new Vector3(Signals.Unit.M41, 0, Signals.Unit.M43);
     }
 
     /// <summary>The matrix to draw node <paramref name="n"/> with.</summary>
     public Matrix4x4 Node(int n) => World[n] * Signals.Unit * Matrix4x4.CreateTranslation(0, Lift, 0);
 
-    /// <summary>The bounds of the pose, in the world but seen from the unit's own place on the ground.</summary>
+    /// <summary>The bounds of the pose (in the simulation with its target), seen from <see cref="Focus"/>.</summary>
     public (Vector3 Min, Vector3 Max) Bounds()
     {
-        var up = new Vector3(-Signals.Unit.M41, Lift, -Signals.Unit.M43);
+        var up = new Vector3(-Focus.X, Lift, -Focus.Z);
         var (lo, hi) = _hull.Bounds(World, Signals.Unit);
-        return (lo + up, hi + up);
+        (lo, hi) = (lo + up, hi + up);
+        if (Fight == null) return (lo, hi);
+        var (a, b) = Program.Fight!.TargetBounds(Fight.Target);
+        return (Vector3.Min(lo, a - Focus), Vector3.Max(hi, b - Focus));
     }
 
     /// <summary>The bounds of everything shown under each framing number: a dry run of the program.</summary>

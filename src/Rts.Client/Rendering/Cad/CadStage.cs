@@ -13,7 +13,7 @@ public sealed class StageError(string message) : Exception(message);
 
 /// <summary>
 /// (Track C, G1) <c>--stage NAME|FOLDER|all</c>: any model folder shown moving, alone, outside a game: no sim, no map, no HUD
-/// (rendering.md "CAD models", COMMANDS.md). <c>--screenshot</c> writes a contact sheet (one model: a tile per step of its
+/// (rendering.md "CAD models", COMMANDS.md); one model alone ends with a simulation (<see cref="StageFight"/>). <c>--screenshot</c> writes a contact sheet (one model: a tile per step of its
 /// <see cref="StageProgram"/>; several: a tile per model), <c>--stage-video</c> a video, neither = a window. Pictures are made at
 /// fixed time steps and twice the size, so a run repeats to the pixel.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class CadStage : IDisposable
     private static readonly Vector3 Sun = Vector3.Normalize(new Vector3(0.55f, 1f, 0.25f));
 
     private readonly ShaderProgram _shader = new(StageShader.Vertex, StageShader.Fragment);
-    private readonly InstancedMesh _ground = new(Raylib.GenMeshPlane(2, 2, 1, 1)), _flash = new(Raylib.GenMeshSphere(1, 10, 14));
+    private readonly InstancedMesh _ground = new(Raylib.GenMeshPlane(2, 2, 1, 1)), _flash = new(Raylib.GenMeshSphere(1, 10, 14)), _box = new(Raylib.GenMeshCube(1, 1, 1));
     private readonly List<CadTip> _tips = [];
     private RenderTexture2D _big, _small;
     private float _turn = StageCamera.FrontDegrees, _up = StageCamera.UpDegrees, _zoom = 1; // the window's, kept from model to model
@@ -243,7 +243,7 @@ public sealed class CadStage : IDisposable
     /// <summary>A model; when its files cannot be read: null and a warning, or a <see cref="StageError"/> when it is the only one.</summary>
     private static StageModel? Load((string Name, string Dir) model, bool alone)
     {
-        try { return new StageModel(model.Name, model.Dir); }
+        try { return new StageModel(model.Name, model.Dir, simulate: alone); }
         catch (Exception e) when (IsFileError(e))
         {
             if (alone) throw new StageError($"stage: {model.Name} cannot load: {e.Message}");
@@ -274,7 +274,7 @@ public sealed class CadStage : IDisposable
             Raylib.SetTextureFilter(_big.Texture, TextureFilter.Bilinear); // read between four pixels = their mean
         }
         var p = m.Player;
-        var at = new Vector3(p.Signals.Unit.M41, 0, p.Signals.Unit.M43);
+        var at = p.Focus;
         var (lo, hi) = m.Framing(running);
         var camera = StageCamera.Fit(lo + at, hi + at, toward, w / (float)h, zoom);
         float grid = StageCamera.GridStep(m.Length);
@@ -302,13 +302,19 @@ public sealed class CadStage : IDisposable
             c.Mesh.Clear();
             c.Mesh.Add(p.Node(c.Node), default);
         }
+        _box.Clear();
+        if (p.Fight is { } f) _box.Add(m.Program.Fight!.TargetMatrix(f.Target), f.Target.Struck ? new Vector4(1, 1, 1, 0.6f) : new Vector4(0.62f, 0.63f, 0.64f, 0.4f));
         Rlgl.DisableBackfaceCulling();
-        Pass(2, () => { foreach (var c in m.Mesh.Chunks) c.Mesh.Draw(); });
+        Pass(2, () => { foreach (var c in m.Mesh.Chunks) c.Mesh.Draw(); _box.Draw(); });
         Rlgl.EnableBackfaceCulling();
         Pass(0, () =>
         {
             foreach (var c in m.Mesh.Chunks) c.Mesh.Draw();
             Flashes(m);
+            if (p.Fight == null) return;
+            _shader.Set("uHealth", p.Fight.Target.Health / p.Fight.Target.MaxHealth);
+            _box.Draw();
+            Fire(p.Fight, m.Length);
         });
         Rlgl.DisableShader();
         Rlgl.DisableDepthTest();
@@ -320,6 +326,8 @@ public sealed class CadStage : IDisposable
         var ink = new Color(24, 28, 34, 255);
         Ui.Text(title, size * 0.6f, size * 0.4f, Fit(title, size, w - size * 1.2f, bold: true), ink, bold: true);
         Ui.Text(under, size * 0.6f, size * 1.6f, Fit(under, small, w - size * 1.2f), ink);
+        string[] lines = p.Fight == null ? [] : m.Program.Fight!.Lines(p.Fight);
+        for (int k = 0; k < lines.Length; k++) Ui.Text(lines[k], size * 0.6f, size * 1.6f + small * 1.25f * (k + 1), Fit(lines[k], small, w - size * 1.2f), ink);
         Ui.Text(string.Create(CultureInfo.InvariantCulture, $"grid {grid:0.###} m"), size * 0.6f, h - small * 1.6f, small, ink);
         Raylib.EndShaderMode(); // Ui.Text leaves its own bound
         Raylib.EndTextureMode();
@@ -351,10 +359,28 @@ public sealed class CadStage : IDisposable
         {
             int barrels = m.Mesh.Muzzles.Barrels(w);
             var shot = p.Signals.Aims[w].Shot;
-            if (barrels > 0 && shot.Count > 0 && p.Time * 10 - shot.Tick is >= 0 and < 1.2)
+            if (barrels > 0 && shot.Count > 0 && p.Time * 10 - shot.Tick is >= -1e-6 and < 1.2)
                 _flash.Add(Matrix4x4.CreateScale(m.Length * 0.018f) * Matrix4x4.CreateTranslation(_tips[first + shot.First % barrels].Pos), new Vector4(1, 0.86f, 0.42f, 1));
             first += barrels;
         }
+        _flash.Draw();
+    }
+
+    /// <summary>The simulation's shots under way, thin bright lines, and what they struck, a ball that grows and is gone.</summary>
+    private void Fire(StageFight.Moment f, float length)
+    {
+        var bright = new Vector4(1, 0.86f, 0.42f, 1);
+        _flash.Clear();
+        foreach (var s in f.Shots)
+        {
+            var way = s.Head - s.Tail;
+            float half = way.Length() / 2, r = length * 0.012f;
+            if (half <= r) { _flash.Add(Matrix4x4.CreateScale(r * 1.5f) * Matrix4x4.CreateTranslation(s.Head), bright); continue; }
+            Vector3 z = way / (2 * half), x = Vector3.Normalize(Vector3.Cross(MathF.Abs(z.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY, z)), y = Vector3.Cross(z, x), mid = (s.Head + s.Tail) / 2;
+            _flash.Add(new Matrix4x4(x.X * r, x.Y * r, x.Z * r, 0, y.X * r, y.Y * r, y.Z * r, 0, z.X * half, z.Y * half, z.Z * half, 0, mid.X, mid.Y, mid.Z, 1), bright);
+        }
+        foreach (var h in f.Hits)
+            _flash.Add(Matrix4x4.CreateScale(length * (0.02f + 0.05f * MathF.Sqrt(h.Age)) * (1 - 0.5f * h.Age)) * Matrix4x4.CreateTranslation(h.At), new Vector4(1, 0.55f - 0.3f * h.Age, 0.15f, 1));
         _flash.Draw();
     }
 
@@ -378,6 +404,7 @@ public sealed class CadStage : IDisposable
         Unload();
         _ground.Dispose();
         _flash.Dispose();
+        _box.Dispose();
         Raylib.UnloadShader(_shader.Shader);
     }
 }
