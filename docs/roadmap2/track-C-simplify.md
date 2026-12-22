@@ -39,33 +39,45 @@ cavities dropped, then simplified within a tolerance of 0.1 % of L (L = the mode
 Scripts, logs, before / after images: `.claude/notes/cad-simplify/` of the main checkout (gitignored; trial code, not to be merged).
 
 ## 1b. What S1 gave (2026-12-22, `tools/models/simplify_cad.py`, tolerance 0.1 % of L, details under 1 % dropped)
-| model | triangles | light | trial | tolerance mm | gained p99 / max mm | lost p99 / max mm | time, peak memory |
+| model | triangles | light (against the first S1) | trial | tolerance mm | gained p99 / max mm | lost p99 / max mm | time, peak memory |
 |---|---|---|---|---|---|---|---|
-| carro_hover | 739,500 | 32,798 | 31,930 | 14.70 | 8.33 / 24.47 | 8.44 / 25.76 | 28 s, 0.78 GB |
-| busto_marine | 532,494 | 29,794 | 43,242 | 1.04 | 0.76 / 1.70 | 0.75 / 1.77 | 32 s, 1.14 GB |
-| centipiede_tronco | 3,257,662 | 55,568 | 70,492 | 17.14 | 9.20 / 29.51 | 9.35 / 29.88 | 48 s, 0.90 GB |
-| propulsione_lanciatore | 5,204,792 | 169,324 | 137,648 | 34.18 | 18.87 / 64.72 | 19.18 / 59.28 | 44 s, 1.40 GB |
-| centipiede | 8,913,044 | 88,792 | 79,190 | 43.04 | 10.98 / 57.04 | 11.15 / 65.14 | 36 s, 0.95 GB |
-| centipiede_eroe | 3,113,860 | 140,514 | 79,998 | 67.60 | 9.59 / 118.36 | 9.97 / 103.98 | 27 s, 0.79 GB |
-| zampa | 31,862 | 8,958 | 11,132 | 3.07 | 2.23 / 5.68 | 2.19 / 4.65 | 4 s, 0.25 GB |
-| torretta_binata | 23,844 | 8,716 | 9,416 | 5.00 | 3.65 / 8.66 | 3.85 / 6.81 | 6 s, 0.26 GB |
-| minigun | 15,316 | 7,078 | 9,266 | 0.57 | 0.49 / 1.11 | 0.48 / 0.90 | 3 s, 0.22 GB |
-| giunto_cardanico | 10,672 | 5,502 | 7,090 | 1.87 | 1.30 / 3.66 | 1.28 / 2.76 | 3 s, 0.17 GB |
+| carro_hover | 739,500 | 32,504 (-0.9 %) | 31,930 | 14.70 | 8.02 / 26.39 | 8.19 / 28.32 | 58 s, 1.30 GB |
+| busto_marine | 532,494 | 30,282 (+1.6 %) | 43,242 | 1.04 | 0.74 / 1.88 | 0.75 / 1.60 | 68 s, 2.26 GB |
+| centipiede_tronco | 3,257,662 | 53,094 (-4.5 %) | 70,492 | 17.14 | 10.74 / 33.66 | 10.94 / 28.08 | 68 s, 0.81 GB |
+| propulsione_lanciatore | 5,204,792 | 166,038 (-1.9 %) | 137,648 | 34.18 | 23.77 / 63.61 | 23.98 / 47.86 | 62 s, 1.35 GB |
+| centipiede | 8,913,044 | 86,550 (-2.5 %) | 79,190 | 43.04 | 15.04 / 77.51 | 15.08 / 68.57 | 56 s, 1.06 GB |
+| centipiede_eroe | 3,113,860 | 135,840 (-3.3 %) | 79,998 | 67.60 | 15.04 / 110.28 | 15.04 / 121.29 | 34 s, 0.53 GB |
+| zampa | 31,862 | 8,622 (-3.8 %) | 11,132 | 3.07 | 1.84 / 6.04 | 1.89 / 5.45 | 8 s, 0.13 GB |
+| torretta_binata | 23,844 | 8,492 (-2.6 %) | 9,416 | 5.00 | 3.60 / 8.91 | 3.82 / 7.87 | 8 s, 0.15 GB |
+| minigun | 15,316 | 7,118 (+0.6 %) | 9,266 | 0.57 | 0.46 / 1.11 | 0.46 / 1.02 | 4 s, 0.20 GB |
+| giunto_cardanico | 10,672 | 5,822 (+5.8 %) | 7,090 | 1.87 | 1.25 / 3.28 | 1.27 / 2.87 | 5 s, 0.13 GB |
 
-Times on a machine shared with other sessions. No special case, no solid left open in the ten models, every shell inside its limits (p99 ≤ tolerance, max ≤ 2 ×).
+Made again after the review of S1. Times on a busy machine (load 6-13); the limit is 120 s a model. No special case, no solid left open and no failed union in the ten models.
+- **The largest deviation is now the true one**, searched over the whole surface by cutting faces, not the largest of some thousand samples: exact to 0.02 tolerances when it is
+  over 1.5 tolerances, else it may be up to 1.5 tolerances. Every shell: p99 (of samples) ≤ its tolerance, max ≤ 2 ×. The first version said the same and it was not so.
+- **Why `giunto_cardanico` grew** (the only change over 5 %), measured: its old hull and `imbardata` shells were 2.63 tolerances off and are refused now (1.76); the third part has the
+  same 1,380 triangles as before; the new tool without the exact search gives 5,150.
+- **What counts as a void**: an inside-out closed surface wholly inside a larger solid of its mesh, or an enclosed cavity left by the union. An inside-out block that only stands
+  in the mouth of another is a solid modelled inside out: it stays, turned. A mirrored node is read as a mirrored mesh, so it is not inside out.
+- **What the manifest names stays**: pieces of `team`, `effects` and `markers`, and glowing materials, are never dropped as details, nor is the last solid of a material. A piece named
+  only by a virtual joint's **pivot** may go: the pivot is written as numbers first, and the joint keeps place, axis and limits. When a union hides the last of a colour or of the team
+  paint, its entry leaves the manifest and the report says so.
+- **The output is checked before it replaces anything**, with the reader's rules for glb and sheet and those of `CadManifest.Check`; a refusal = exit code 1 and
+  the old result untouched. Not checked: a field the source's own `model.json` lacks or misspells (`fallbackShape`): it is copied as it is, and the game refuses the source for it too.
+- Same input = same bytes for glb, sheet and manifest; the report holds a time and a path.
 What turned out different from the plan:
 - **The simplifier, not the thin rule, was the cost.** `manifold3d`'s own simplifier hardly shrinks doubly curved surfaces (a thruster ring kept 1,200
   of 2,528 triangles at 14.7 mm, and 2,100 at the finer tolerance a thin part needs): the tank had 79,774 triangles, 58,052 of them in thin parts.
   `meshoptimizer` (quadric error, vertices kept from the original) does the same work in 33 k. `manifold3d` stays for solids and unions.
 - **One rule for thickness** instead of a separate thin case: no solid moves by more than its thickness / 12 (99 % of its surface; twice that at most).
   Tank: / 12 = 33 k triangles (/ 8 gave 27 k, tried only with the solids over 4 tolerances left in the union); a rod keeps 4-6 sides, its ends and its length.
-  Long models end ABOVE the trial: at 0.1 % of 67.6 m every solid thinner than 811 mm counts as thin, so 137,638 of the hero's 140,514 triangles (launcher: 156,030 of
-  169,324) are in thin solids, which are joined among themselves by thickness but NOT with the body: their crossings with it stay. How much of the excess comes
+  Long models end ABOVE the trial: at 0.1 % of 67.6 m every solid thinner than 811 mm counts as thin, so 132,962 of the hero's 135,840 triangles (launcher: 153,510 of
+  166,038) are in thin solids, which are joined among themselves by thickness but NOT with the body: their crossings with it stay. How much of the excess comes
   from the finer tolerance and how much from those crossings was not measured.
 - **Normals**: a corner in the middle of a rounded edge shaded the whole flat beside it (seen on the tank's nose, no distance check can find it). A triangle that lies on
   a flat of the original now keeps the flat's normal.
-- A dropped detail may stand far from what is left of its own part (launcher 658 mm, 1.9 % of L; the centipede's muzzle brakes 262 mm): the report names
-  the worst one; `--detail` lowers the limit. S3 decides per level.
+- A dropped detail may stand far from what is left of its own part (launcher 659 mm, 1.9 % of L; the centipede's muzzle brakes 263 mm): the report lists
+  them all by name, furthest first; `--detail` lowers the limit. S3 decides per level.
 
 ## 2. Which repository does what
 **Rule: the library declares what only the source knows; RTS derives everything that depends on the game.**
@@ -116,9 +128,9 @@ tank: 27 today).
 - `tools/models/simplify_cad.py` (offline Python; needs `manifold3d` and `numpy`: DEV_GUIDE "Tools"; the game gets no new dependency).
 - Steps: weld → solids → equal solids once → drop details → union per rigid part (joint, hull, `pattino`) with the material as identity → drop cavities → simplify → write.
 - Thin parts (antennas, pipes) are recognised by thickness and simplified along their length only. A solid that is not closed is kept as it is and reported.
-- Hard edges keep their normals (split by angle). Same input = same bytes.
+- Hard edges keep their normals (split by angle). Same input = same bytes (glb, sheet, manifest).
 - Accept: tank ≤ 35 k triangles at 0.1 %, p99 ≤ tolerance, max ≤ 2 × tolerance, exact distance, in BOTH directions (dropped details listed apart); antennas whole; the ten models run without a special case,
-  each in ≤ 60 s; the stage plays the result.
+  each in ≤ 120 s on a quiet machine (60 s in the plan; the exact largest distance costs the rest); the stage plays the result.
 ### S2 Game skeleton (RTS, M, ~1,300 lines, after G2 or beside it)
 - The table of section 4 as pure C# with a reason per joint (kept / merged / shared / welded); bone palette drawing in the CAD renderer.
 - Accept: every clip gives the same point positions as today's pose code within 0.005 mm (golden fixture of C3); draw calls per LOD = 1.

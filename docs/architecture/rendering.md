@@ -240,11 +240,14 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
 - (S1) Light models: `tools/models/simplify_cad.py FOLDER...` (offline Python: `cad_shell.py` = geometry, `cad_files.py` = formats) writes the same three
   files with far fewer triangles into `cadlight/NAME` (gitignored; never into a source folder or `data/`) plus a report, `semplificazione.txt`. Per rigid part (joint,
   static hull, virtual joint, belt pad): solids → details under 1 % of the longest side dropped → exact union with the material as identity → enclosed voids
-  dropped → simplified → exact distance both ways (p99 ≤ tolerance, max ≤ 2 ×, else a finer try). A solid's tolerance is at most its thickness / 12; where that is finer
-  than the model's it is a shell of its own. An open solid is kept as it is and reported. Same input = same bytes.
+  dropped → simplified → exact distance both ways (p99 of samples ≤ tolerance, true largest ≤ 2 ×, else a finer try). A solid's tolerance is at most its thickness / 12; where that is finer
+  than the model's it is a shell of its own. An open solid, or a failed union's, is kept as it is and reported. Same input = same bytes (glb, sheet, manifest; not the report).
+  It replaces only a folder whose report lists every file with the same hash, and only after the new one passed the rules of `CadManifest.Check` (kept in step by hand in
+  `cad_files.check`: a new refusal there goes here too). What `team`, `effects`, `markers` name and glowing materials are never dropped as details; a piece named only by a pivot may be.
   Contract: joints, clips, belts and every pad's place are the source's lines; only `pezzo` and `pattino` piece indices are new. Pieces are
   `<joint>/guscio`, `..._squadra` (team), `<joint>/effetto_<effect>_<NNNN>` (one per effect piece, own matrix: `CadJetSet` reads its axes), `<belt>/pattino_<k>/guscio`; the manifest's
-  markers become `at:` and its pivots literals, because the pieces they named are gone. `CadLightModelTests` compares every light model it finds with its original.
+  markers become `at:` and its pivots literals, because the pieces they named are gone. `CadLightModelTests` compares
+  the small pair in `Fixtures/cad/{sources,light}` and every light model it finds with its original.
 - (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
   (choreography when the manifest has drivers; `JointParade` of the joints without
