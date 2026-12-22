@@ -101,7 +101,7 @@ public sealed partial class ClientOptions
     public string? UiGallery;
     /// <summary>(Track C, G1) <c>--stage NAME|FOLDER|all</c>, <c>--stage-video FILE.mp4</c>, <c>--stage-fps N</c>: Rendering/Cad/CadStage.cs.</summary>
     public string? Stage, StageVideo;
-    public int StageFps = 30;
+    public int? StageFps; // null = CadStage's default
     public bool NoVsync;
     /// <summary>Audio options: --nosound, --sound (keep audio in screenshot runs), --volume F, --sfx-volume F,
     /// --music-volume F, --nomusic (see Audio/GameAudio.cs).</summary>

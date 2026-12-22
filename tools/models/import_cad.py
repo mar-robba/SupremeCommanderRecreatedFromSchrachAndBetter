@@ -461,7 +461,7 @@ def main(argv):
             return 1
         lines.append(f"file\t{s.name}\t{s.stat().st_size}\t{sha256(s)}\t{mtime_utc(s)}")
     (dest / "source.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"copied into {dest}" + ("" if (dest / "model.json").is_file() else " (write model.json by hand: rendering.md \"CAD models\")"))
+    print(f"copied into {dest}" + ("" if (dest / "model.json").is_file() else " (no model.json: `--stage` shows each joint and the clips without one; a unit of the game needs one, written by hand: rendering.md \"CAD models\")"))
     return 0
 
 

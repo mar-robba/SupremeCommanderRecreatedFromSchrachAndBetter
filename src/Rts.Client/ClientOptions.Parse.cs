@@ -94,7 +94,7 @@ public sealed partial class ClientOptions
                 case "--cad-dir": Rendering.Cad.CadAsset.ExtraRoot = ExistingDir(Next(), a); break; // (track C, G1) a second folder of CAD models
                 case "--stage": o.Stage = Next(); break; // (track C, G1)
                 case "--stage-video": o.StageVideo = Path.GetFullPath(Next()); break;
-                case "--stage-fps": o.StageFps = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
+                case "--stage-fps": o.StageFps = Rendering.Cad.CadStage.ParseFps(Next()); break;
                 case "--cad-pose": Rendering.Cad.CadDebug.Pose = Rendering.Cad.CadDebug.ParsePose(Next()); break; // (track C, C3) debug tools: CadDebug.cs
                 case "--cad-clip": Rendering.Cad.CadDebug.Clip = Rendering.Cad.CadDebug.ParseClip(Next()); break;
                 case "--cad-joints": Rendering.Cad.CadDebug.Joints = true; break;
@@ -181,6 +181,8 @@ public sealed partial class ClientOptions
                     throw new ArgumentException("unknown argument " + a);
             }
         }
+        if (o.Stage == null && (o.StageVideo != null || o.StageFps != null)) // (track C, G1) else it would start a game
+            throw new Rendering.Cad.StageError("--stage-video and --stage-fps need --stage NAME|FOLDER|all");
         o.StartScreen = screen ?? (o.UnitDb != null && !playArg ? StartScreen.UnitDb : gameArg ? StartScreen.Game : StartScreen.MainMenu);
         ApplySceneDefaults(o); // ClientOptions.Scenes.cs
         if (o.ShotViews != null) o.Frames = 20000; // (V13) the capture ends the run (ShotCapture.Finished)

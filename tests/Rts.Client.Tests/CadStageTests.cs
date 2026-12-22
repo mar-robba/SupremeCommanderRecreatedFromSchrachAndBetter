@@ -240,8 +240,53 @@ public class CadStageTests
         Assert.Contains(("carro_hover", tank), CadStage.Find("all", root, null));
         Assert.Equal([("carro_hover", tank)], CadStage.Find("carro_hover", root, null));
         Assert.Equal([("carro_hover", Path.GetFullPath(tank))], CadStage.Find(tank + "/", root, null));
-        Assert.Contains("carro_hover", Assert.Throws<ArgumentException>(() => CadStage.Find("nothing", root, null)).Message);
+        Assert.Contains("carro_hover", Assert.Throws<StageError>(() => CadStage.Find("nothing", root, null)).Message);
+        Assert.Throws<StageError>(() => CadStage.Find(" , ", root, null));
         Assert.Contains("out put.mp4", CadStage.VideoArguments("out put.mp4", 30, 1280, 720)); // one argument, no shell
+    }
+
+    /// <summary>Without --stage these started a normal game and were ignored; the default value given by hand counts too.</summary>
+    [Theory]
+    [InlineData("--stage-video", "a.mp4")]
+    [InlineData("--stage-fps", "30")]
+    [InlineData("--stage-fps", "24", "--demo")]
+    [InlineData("--stage", "zampa", "--stage-fps", "0")]
+    [InlineData("--stage", "zampa", "--stage-fps", "241")]
+    [InlineData("--stage", "zampa", "--stage-fps", "many")]
+    public void StageOptionsThatMakeNoSenseAreRefused(params string[] args) => Assert.Throws<StageError>(() => ClientOptions.Parse(args));
+
+    [Fact]
+    public void StageOptionsAreRead()
+    {
+        var o = ClientOptions.Parse(["--stage-fps", "24", "--stage-video", "a.mp4", "--stage", "zampa"]); // any order
+        Assert.Equal(("zampa", 24, Path.GetFullPath("a.mp4")), (o.Stage, o.StageFps, o.StageVideo));
+        Assert.Null(ClientOptions.Parse(["--stage", "zampa"]).StageFps);
+    }
+
+    [Fact]
+    public void OnlyFilesThatFailAreErrorsOfTheUser()
+    {
+        Assert.True(CadStage.IsFileError(new CadFormatException("a.glb", "header", "short")));
+        Assert.True(CadStage.IsFileError(new FileNotFoundException()));
+        Assert.True(CadStage.IsFileError(new UnauthorizedAccessException()));
+        Assert.False(CadStage.IsFileError(new ArgumentException()));
+        Assert.False(CadStage.IsFileError(new NullReferenceException()));
+        Assert.False(CadStage.IsFileError(new InvalidOperationException()));
+    }
+
+    [Theory]
+    [InlineData("+++", 1, 1, 1, "1")]
+    [InlineData("+-+", 1, 1, 2, "12")]
+    [InlineData("+-+", 1, -1, 0, "10")]
+    [InlineData("+--", 1, 1, 0, "120")]   // round the end
+    [InlineData("--+", 1, -1, 2, "102")]  // round the start
+    [InlineData("---", 2, 1, -1, "201")]  // each tried once
+    [InlineData("-", 0, 1, -1, "0")]
+    public void WindowGoesOnToTheNextModelThatLoads(string loads, int at, int go, int expected, string tried)
+    {
+        string seen = "";
+        Assert.Equal(expected, CadStage.FirstThatLoads(at, go, loads.Length, k => { seen += k; return loads[k] == '+'; }));
+        Assert.Equal(tried, seen);
     }
 
     /// <summary>The flash ball (raylib's GenMeshSphere) has no index buffer: drawn as an indexed mesh it crashed the driver at the first shot.</summary>
