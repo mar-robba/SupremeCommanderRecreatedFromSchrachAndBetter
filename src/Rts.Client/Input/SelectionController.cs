@@ -341,30 +341,14 @@ public sealed class SelectionController
 
     // ------------------------------------------------------------------ picking
 
-    /// <summary>Unit under the cursor (closest screen-space hit), or null.</summary>
+    private readonly UnitPicker _picker = new();
+
+    /// <summary>Unit under the cursor (closest screen-space hit, <see cref="UnitPicker"/>), or null.</summary>
     public UnitView? PickUnit(Vector2 mouse)
     {
         var snap = _ctx.Snapshots.Current;
-        float best = float.MaxValue;
-        UnitView? result = null;
-        for (int k = 0; k < snap.UnitCount; k++)
-        {
-            ref var v = ref snap.Units[k];
-            var bp = _ctx.Db[v.Bp];
-            var center = v.Pos + new Vector3(0, bp.Visual.Size.Y * 0.5f, 0);
-            var sp = Raylib.GetWorldToScreen(center, _ctx.Camera.Camera);
-            float radiusPx = MathF.Max(10f, ScreenRadius(center, MathF.Max(bp.Radius, bp.Visual.Size.X * 0.5f)));
-            float d = Vector2.Distance(sp, mouse);
-            if (d < radiusPx && d < best) { best = d; result = v; }
-        }
-        return result;
-    }
-
-    private float ScreenRadius(Vector3 worldPos, float r)
-    {
-        var a = Raylib.GetWorldToScreen(worldPos, _ctx.Camera.Camera);
-        var b = Raylib.GetWorldToScreen(worldPos + new Vector3(r, 0, 0), _ctx.Camera.Camera);
-        return Vector2.Distance(a, b);
+        int k = _picker.Pick(snap, _ctx.Db, _ctx.Camera.Camera, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), mouse);
+        return k < 0 ? null : snap.Units[k];
     }
 
     private void ClickSelect(Vector2 mouse, bool shift, bool ctrl)
