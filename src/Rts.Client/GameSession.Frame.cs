@@ -109,6 +109,7 @@ public sealed partial class GameSession
         _fog.DrawBlips(cur, alpha);
         HealthBars.Draw(ctx, _selectedSet, cur, prev, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
         UpgradeOverlay.Draw(ctx, cur, prev, alpha);
+        Rendering.Cad.CadDebug.DrawJoints(ctx.Camera.Camera); // (track C, C3) --cad-joints
         PingMarkers.Draw2D(ctx, cur); // (7b) map pings
         if (_shot == null) _aiIntent.Draw2D(cur); // (A8) AI intent overlay
         _prof.Lap("overlays2d");

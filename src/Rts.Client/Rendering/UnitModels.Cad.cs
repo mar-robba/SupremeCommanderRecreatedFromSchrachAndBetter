@@ -160,6 +160,7 @@ public static partial class UnitModels
             Console.WriteLine($"cad: {a.Name} for {bp.Id} at {s:0.0000} u/m: {a.Glb.Pieces.Length} pieces, {m.Vertices:N0} vertices, {m.Triangles:N0} triangles, " +
                               $"{a.Nodes.Length} nodes, {m.Chunks.Length} chunks; load {a.LoadMs:F0} ms (glb {a.Glb.ReadMs:F0}), chunks {m.BuildMs:F0} ms, " +
                               $"upload {m.UploadMs:F0} ms; proxy {proxy.Vertices:N0} vertices, cell {proxy.Cell:0.0000} u, {proxy.BuildMs:F0} ms");
+            foreach (var problem in CadDebug.Problems(a, CadDebug.Pose, CadDebug.Clip)) Console.WriteLine($"cad: WARNING {problem}");
             if (CadInfo) PrintCadInfo(a, m, proxy);
             return m;
         }

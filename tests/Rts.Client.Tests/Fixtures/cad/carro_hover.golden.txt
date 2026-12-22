@@ -1,0 +1,543 @@
+# golden values of 'carro_hover' by the CAD library, written by tools/models/cad_golden.py: CAD frame, mm, degrees, s
+# sheet-sha256 390d1eb090c1e5d63306bcf9c0a58ff63cf9f8044a0512a64e7eba0ccfd3e8cc
+valore	brandeggio	torretta/brandeggio	0	0
+valore	brandeggio	torretta/brandeggio	0.25	1.481481
+valore	brandeggio	torretta/brandeggio	0.5	5.185185
+valore	brandeggio	torretta/brandeggio	0.75	10
+valore	brandeggio	torretta/brandeggio	1	14.814815
+valore	brandeggio	torretta/brandeggio	1.25	18.518519
+valore	brandeggio	torretta/brandeggio	1.5	20
+valore	brandeggio	torretta/brandeggio	1.75	19.212963
+valore	brandeggio	torretta/brandeggio	2	17.037037
+valore	brandeggio	torretta/brandeggio	2.25	13.75
+valore	brandeggio	torretta/brandeggio	2.5	9.62963
+valore	brandeggio	torretta/brandeggio	2.75	4.953704
+valore	brandeggio	torretta/brandeggio	3	0
+valore	brandeggio	torretta/brandeggio	3.25	-4.953704
+valore	brandeggio	torretta/brandeggio	3.5	-9.62963
+valore	brandeggio	torretta/brandeggio	3.75	-13.75
+valore	brandeggio	torretta/brandeggio	4	-17.037037
+valore	brandeggio	torretta/brandeggio	4.25	-19.212963
+valore	brandeggio	torretta/brandeggio	4.5	-20
+valore	brandeggio	torretta/brandeggio	4.75	-18.518519
+valore	brandeggio	torretta/brandeggio	5	-14.814815
+valore	brandeggio	torretta/brandeggio	5.25	-10
+valore	brandeggio	torretta/brandeggio	5.5	-5.185185
+valore	brandeggio	torretta/brandeggio	5.75	-1.481481
+valore	brandeggio	torretta/brandeggio	6	0
+valore	puntamento	torretta/elevazione	0	0
+valore	puntamento	torretta/elevazione	0.25	1.851852
+valore	puntamento	torretta/elevazione	0.5	6.481481
+valore	puntamento	torretta/elevazione	0.75	12.5
+valore	puntamento	torretta/elevazione	1	18.518519
+valore	puntamento	torretta/elevazione	1.25	23.148148
+valore	puntamento	torretta/elevazione	1.5	25
+valore	puntamento	torretta/elevazione	1.75	23.582031
+valore	puntamento	torretta/elevazione	2	19.84375
+valore	puntamento	torretta/elevazione	2.25	14.558594
+valore	puntamento	torretta/elevazione	2.5	8.5
+valore	puntamento	torretta/elevazione	2.75	2.441406
+valore	puntamento	torretta/elevazione	3	-2.84375
+valore	puntamento	torretta/elevazione	3.25	-6.582031
+valore	puntamento	torretta/elevazione	3.5	-8
+valore	puntamento	torretta/elevazione	3.75	-7.407407
+valore	puntamento	torretta/elevazione	4	-5.925926
+valore	puntamento	torretta/elevazione	4.25	-4
+valore	puntamento	torretta/elevazione	4.5	-2.074074
+valore	puntamento	torretta/elevazione	4.75	-0.592593
+valore	puntamento	torretta/elevazione	5	0
+valore	dimostrazione	torretta/brandeggio	0	0
+valore	dimostrazione	torretta/elevazione	0	0
+valore	dimostrazione	remota_sinistra/brandeggio	0	0
+valore	dimostrazione	remota_destra/brandeggio	0	0
+valore	dimostrazione	remota_sinistra/elevazione	0	6
+valore	dimostrazione	remota_destra/elevazione	0	6
+valore	dimostrazione	torretta/remota/brandeggio	0	0
+valore	dimostrazione	torretta/remota/elevazione	0	6
+valore	dimostrazione	torretta/botola/cerniera	0	0
+valore	dimostrazione	torretta/lanciamissili/elevazione	0	8
+valore	dimostrazione	torretta/sensore/pod/brandeggio	0	0
+valore	dimostrazione	torretta/brandeggio	0.25	0.859375
+valore	dimostrazione	torretta/elevazione	0.25	0.888889
+valore	dimostrazione	remota_sinistra/brandeggio	0.25	3.36
+valore	dimostrazione	remota_destra/brandeggio	0.25	-3.36
+valore	dimostrazione	remota_sinistra/elevazione	0.25	6.386719
+valore	dimostrazione	remota_destra/elevazione	0.25	6.386719
+valore	dimostrazione	torretta/remota/brandeggio	0.25	-2.52
+valore	dimostrazione	torretta/remota/elevazione	0.25	6.252
+valore	dimostrazione	torretta/botola/cerniera	0.25	4.511719
+valore	dimostrazione	torretta/lanciamissili/elevazione	0.25	8.616
+valore	dimostrazione	torretta/sensore/pod/brandeggio	0.25	-2.361111
+valore	dimostrazione	torretta/brandeggio	0.5	3.125
+valore	dimostrazione	torretta/elevazione	0.5	3.111111
+valore	dimostrazione	remota_sinistra/brandeggio	0.5	12.48
+valore	dimostrazione	remota_destra/brandeggio	0.5	-12.48
+valore	dimostrazione	remota_sinistra/elevazione	0.5	7.40625
+valore	dimostrazione	remota_destra/elevazione	0.5	7.40625
+valore	dimostrazione	torretta/remota/brandeggio	0.5	-9.36
+valore	dimostrazione	torretta/remota/elevazione	0.5	6.936
+valore	dimostrazione	torretta/botola/cerniera	0.5	16.40625
+valore	dimostrazione	torretta/lanciamissili/elevazione	0.5	10.288
+valore	dimostrazione	torretta/sensore/pod/brandeggio	0.5	-8.888889
+valore	dimostrazione	torretta/brandeggio	0.75	6.328125
+valore	dimostrazione	torretta/elevazione	0.75	6
+valore	dimostrazione	remota_sinistra/brandeggio	0.75	25.92
+valore	dimostrazione	remota_destra/brandeggio	0.75	-25.92
+valore	dimostrazione	remota_sinistra/elevazione	0.75	8.847656
+valore	dimostrazione	remota_destra/elevazione	0.75	8.847656
+valore	dimostrazione	torretta/remota/brandeggio	0.75	-19.44
+valore	dimostrazione	torretta/remota/elevazione	0.75	7.944
+valore	dimostrazione	torretta/botola/cerniera	0.75	33.222656
+valore	dimostrazione	torretta/lanciamissili/elevazione	0.75	12.752
+valore	dimostrazione	torretta/sensore/pod/brandeggio	0.75	-18.75
+valore	dimostrazione	torretta/brandeggio	1	10
+valore	dimostrazione	torretta/elevazione	1	8.888889
+valore	dimostrazione	remota_sinistra/brandeggio	1	42.24
+valore	dimostrazione	remota_destra/brandeggio	1	-42.24
+valore	dimostrazione	remota_sinistra/elevazione	1	10.5
+valore	dimostrazione	remota_destra/elevazione	1	10.5
+valore	dimostrazione	torretta/remota/brandeggio	1	-31.68
+valore	dimostrazione	torretta/remota/elevazione	1	9.168
+valore	dimostrazione	torretta/botola/cerniera	1	52.5
+valore	dimostrazione	torretta/lanciamissili/elevazione	1	15.744
+valore	dimostrazione	torretta/sensore/pod/brandeggio	1	-31.111111
+valore	dimostrazione	torretta/brandeggio	1.25	13.671875
+valore	dimostrazione	torretta/elevazione	1.25	11.111111
+valore	dimostrazione	remota_sinistra/brandeggio	1.25	60
+valore	dimostrazione	remota_destra/brandeggio	1.25	-60
+valore	dimostrazione	remota_sinistra/elevazione	1.25	12.152344
+valore	dimostrazione	remota_destra/elevazione	1.25	12.152344
+valore	dimostrazione	torretta/remota/brandeggio	1.25	-45
+valore	dimostrazione	torretta/remota/elevazione	1.25	10.5
+valore	dimostrazione	torretta/botola/cerniera	1.25	71.777344
+valore	dimostrazione	torretta/lanciamissili/elevazione	1.25	19
+valore	dimostrazione	torretta/sensore/pod/brandeggio	1.25	-45.138889
+valore	dimostrazione	torretta/brandeggio	1.5	16.875
+valore	dimostrazione	torretta/elevazione	1.5	12
+valore	dimostrazione	remota_sinistra/brandeggio	1.5	77.76
+valore	dimostrazione	remota_destra/brandeggio	1.5	-77.76
+valore	dimostrazione	remota_sinistra/elevazione	1.5	13.59375
+valore	dimostrazione	remota_destra/elevazione	1.5	13.59375
+valore	dimostrazione	torretta/remota/brandeggio	1.5	-58.32
+valore	dimostrazione	torretta/remota/elevazione	1.5	11.832
+valore	dimostrazione	torretta/botola/cerniera	1.5	88.59375
+valore	dimostrazione	torretta/lanciamissili/elevazione	1.5	22.256
+valore	dimostrazione	torretta/sensore/pod/brandeggio	1.5	-60
+valore	dimostrazione	torretta/brandeggio	1.75	19.140625
+valore	dimostrazione	torretta/elevazione	1.75	12.558594
+valore	dimostrazione	remota_sinistra/brandeggio	1.75	94.08
+valore	dimostrazione	remota_destra/brandeggio	1.75	-94.08
+valore	dimostrazione	remota_sinistra/elevazione	1.75	14.613281
+valore	dimostrazione	remota_destra/elevazione	1.75	14.613281
+valore	dimostrazione	torretta/remota/brandeggio	1.75	-70.56
+valore	dimostrazione	torretta/remota/elevazione	1.75	13.056
+valore	dimostrazione	torretta/botola/cerniera	1.75	100.488281
+valore	dimostrazione	torretta/lanciamissili/elevazione	1.75	25.248
+valore	dimostrazione	torretta/sensore/pod/brandeggio	1.75	-74.861111
+valore	dimostrazione	torretta/brandeggio	2	20
+valore	dimostrazione	torretta/elevazione	2	14.03125
+valore	dimostrazione	remota_sinistra/brandeggio	2	107.52
+valore	dimostrazione	remota_destra/brandeggio	2	-107.52
+valore	dimostrazione	remota_sinistra/elevazione	2	15
+valore	dimostrazione	remota_destra/elevazione	2	15
+valore	dimostrazione	torretta/remota/brandeggio	2	-80.64
+valore	dimostrazione	torretta/remota/elevazione	2	14.064
+valore	dimostrazione	torretta/botola/cerniera	2	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	2	27.712
+valore	dimostrazione	torretta/sensore/pod/brandeggio	2	-88.888889
+valore	dimostrazione	torretta/brandeggio	2.25	19.212963
+valore	dimostrazione	torretta/elevazione	2.25	16.113281
+valore	dimostrazione	remota_sinistra/brandeggio	2.25	116.64
+valore	dimostrazione	remota_destra/brandeggio	2.25	-116.64
+valore	dimostrazione	remota_sinistra/elevazione	2.25	14.704861
+valore	dimostrazione	remota_destra/elevazione	2.25	14.704861
+valore	dimostrazione	torretta/remota/brandeggio	2.25	-87.48
+valore	dimostrazione	torretta/remota/elevazione	2.25	14.748
+valore	dimostrazione	torretta/botola/cerniera	2.25	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	2.25	29.384
+valore	dimostrazione	torretta/sensore/pod/brandeggio	2.25	-101.25
+valore	dimostrazione	torretta/brandeggio	2.5	17.037037
+valore	dimostrazione	torretta/elevazione	2.5	18.5
+valore	dimostrazione	remota_sinistra/brandeggio	2.5	120
+valore	dimostrazione	remota_destra/brandeggio	2.5	-120
+valore	dimostrazione	remota_sinistra/elevazione	2.5	13.888889
+valore	dimostrazione	remota_destra/elevazione	2.5	13.888889
+valore	dimostrazione	torretta/remota/brandeggio	2.5	-90
+valore	dimostrazione	torretta/remota/elevazione	2.5	15
+valore	dimostrazione	torretta/botola/cerniera	2.5	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	2.5	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	2.5	-111.111111
+valore	dimostrazione	torretta/brandeggio	2.75	13.75
+valore	dimostrazione	torretta/elevazione	2.75	20.886719
+valore	dimostrazione	remota_sinistra/brandeggio	2.75	118.229167
+valore	dimostrazione	remota_destra/brandeggio	2.75	-118.229167
+valore	dimostrazione	remota_sinistra/elevazione	2.75	12.65625
+valore	dimostrazione	remota_destra/elevazione	2.75	12.65625
+valore	dimostrazione	torretta/remota/brandeggio	2.75	-86.458333
+valore	dimostrazione	torretta/remota/elevazione	2.75	14.704861
+valore	dimostrazione	torretta/botola/cerniera	2.75	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	2.75	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	2.75	-117.638889
+valore	dimostrazione	torretta/brandeggio	3	9.62963
+valore	dimostrazione	torretta/elevazione	3	22.96875
+valore	dimostrazione	remota_sinistra/brandeggio	3	113.333333
+valore	dimostrazione	remota_destra/brandeggio	3	-113.333333
+valore	dimostrazione	remota_sinistra/elevazione	3	11.111111
+valore	dimostrazione	remota_destra/elevazione	3	11.111111
+valore	dimostrazione	torretta/remota/brandeggio	3	-76.666667
+valore	dimostrazione	torretta/remota/elevazione	3	13.888889
+valore	dimostrazione	torretta/botola/cerniera	3	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	3	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	3	-120
+valore	dimostrazione	torretta/brandeggio	3.25	4.953704
+valore	dimostrazione	torretta/elevazione	3.25	24.441406
+valore	dimostrazione	remota_sinistra/brandeggio	3.25	105.9375
+valore	dimostrazione	remota_destra/brandeggio	3.25	-105.9375
+valore	dimostrazione	remota_sinistra/elevazione	3.25	9.357639
+valore	dimostrazione	remota_destra/elevazione	3.25	9.357639
+valore	dimostrazione	torretta/remota/brandeggio	3.25	-61.875
+valore	dimostrazione	torretta/remota/elevazione	3.25	12.65625
+valore	dimostrazione	torretta/botola/cerniera	3.25	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	3.25	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	3.25	-116.458333
+valore	dimostrazione	torretta/brandeggio	3.5	0
+valore	dimostrazione	torretta/elevazione	3.5	25
+valore	dimostrazione	remota_sinistra/brandeggio	3.5	96.666667
+valore	dimostrazione	remota_destra/brandeggio	3.5	-96.666667
+valore	dimostrazione	remota_sinistra/elevazione	3.5	7.5
+valore	dimostrazione	remota_destra/elevazione	3.5	7.5
+valore	dimostrazione	torretta/remota/brandeggio	3.5	-43.333333
+valore	dimostrazione	torretta/remota/elevazione	3.5	11.111111
+valore	dimostrazione	torretta/botola/cerniera	3.5	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	3.5	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	3.5	-106.666667
+valore	dimostrazione	torretta/brandeggio	3.75	-4.953704
+valore	dimostrazione	torretta/elevazione	3.75	24.355469
+valore	dimostrazione	remota_sinistra/brandeggio	3.75	86.145833
+valore	dimostrazione	remota_destra/brandeggio	3.75	-86.145833
+valore	dimostrazione	remota_sinistra/elevazione	3.75	5.642361
+valore	dimostrazione	remota_destra/elevazione	3.75	5.642361
+valore	dimostrazione	torretta/remota/brandeggio	3.75	-22.291667
+valore	dimostrazione	torretta/remota/elevazione	3.75	9.357639
+valore	dimostrazione	torretta/botola/cerniera	3.75	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	3.75	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	3.75	-91.875
+valore	dimostrazione	torretta/brandeggio	4	-9.62963
+valore	dimostrazione	torretta/elevazione	4	22.65625
+valore	dimostrazione	remota_sinistra/brandeggio	4	75
+valore	dimostrazione	remota_destra/brandeggio	4	-75
+valore	dimostrazione	remota_sinistra/elevazione	4	3.888889
+valore	dimostrazione	remota_destra/elevazione	4	3.888889
+valore	dimostrazione	torretta/remota/brandeggio	4	0
+valore	dimostrazione	torretta/remota/elevazione	4	7.5
+valore	dimostrazione	torretta/botola/cerniera	4	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	4	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	4	-73.333333
+valore	dimostrazione	torretta/brandeggio	4.25	-13.75
+valore	dimostrazione	torretta/elevazione	4.25	20.253906
+valore	dimostrazione	remota_sinistra/brandeggio	4.25	63.854167
+valore	dimostrazione	remota_destra/brandeggio	4.25	-63.854167
+valore	dimostrazione	remota_sinistra/elevazione	4.25	2.34375
+valore	dimostrazione	remota_destra/elevazione	4.25	2.34375
+valore	dimostrazione	torretta/remota/brandeggio	4.25	22.291667
+valore	dimostrazione	torretta/remota/elevazione	4.25	5.642361
+valore	dimostrazione	torretta/botola/cerniera	4.25	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	4.25	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	4.25	-52.291667
+valore	dimostrazione	torretta/brandeggio	4.5	-17.037037
+valore	dimostrazione	torretta/elevazione	4.5	17.5
+valore	dimostrazione	remota_sinistra/brandeggio	4.5	53.333333
+valore	dimostrazione	remota_destra/brandeggio	4.5	-53.333333
+valore	dimostrazione	remota_sinistra/elevazione	4.5	1.111111
+valore	dimostrazione	remota_destra/elevazione	4.5	1.111111
+valore	dimostrazione	torretta/remota/brandeggio	4.5	43.333333
+valore	dimostrazione	torretta/remota/elevazione	4.5	3.888889
+valore	dimostrazione	torretta/botola/cerniera	4.5	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	4.5	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	4.5	-30
+valore	dimostrazione	torretta/brandeggio	4.75	-19.212963
+valore	dimostrazione	torretta/elevazione	4.75	14.746094
+valore	dimostrazione	remota_sinistra/brandeggio	4.75	44.0625
+valore	dimostrazione	remota_destra/brandeggio	4.75	-44.0625
+valore	dimostrazione	remota_sinistra/elevazione	4.75	0.295139
+valore	dimostrazione	remota_destra/elevazione	4.75	0.295139
+valore	dimostrazione	torretta/remota/brandeggio	4.75	61.875
+valore	dimostrazione	torretta/remota/elevazione	4.75	2.34375
+valore	dimostrazione	torretta/botola/cerniera	4.75	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	4.75	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	4.75	-7.708333
+valore	dimostrazione	torretta/brandeggio	5	-20
+valore	dimostrazione	torretta/elevazione	5	12.34375
+valore	dimostrazione	remota_sinistra/brandeggio	5	36.666667
+valore	dimostrazione	remota_destra/brandeggio	5	-36.666667
+valore	dimostrazione	remota_sinistra/elevazione	5	0
+valore	dimostrazione	remota_destra/elevazione	5	0
+valore	dimostrazione	torretta/remota/brandeggio	5	76.666667
+valore	dimostrazione	torretta/remota/elevazione	5	1.111111
+valore	dimostrazione	torretta/botola/cerniera	5	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	5	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	5	13.333333
+valore	dimostrazione	torretta/brandeggio	5.25	-19.140625
+valore	dimostrazione	torretta/elevazione	5.25	10.644531
+valore	dimostrazione	remota_sinistra/brandeggio	5.25	31.770833
+valore	dimostrazione	remota_destra/brandeggio	5.25	-31.770833
+valore	dimostrazione	remota_sinistra/elevazione	5.25	0.118056
+valore	dimostrazione	remota_destra/elevazione	5.25	0.118056
+valore	dimostrazione	torretta/remota/brandeggio	5.25	86.458333
+valore	dimostrazione	torretta/remota/elevazione	5.25	0.295139
+valore	dimostrazione	torretta/botola/cerniera	5.25	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	5.25	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	5.25	31.875
+valore	dimostrazione	torretta/brandeggio	5.5	-16.875
+valore	dimostrazione	torretta/elevazione	5.5	10
+valore	dimostrazione	remota_sinistra/brandeggio	5.5	30
+valore	dimostrazione	remota_destra/brandeggio	5.5	-30
+valore	dimostrazione	remota_sinistra/elevazione	5.5	0.444444
+valore	dimostrazione	remota_destra/elevazione	5.5	0.444444
+valore	dimostrazione	torretta/remota/brandeggio	5.5	90
+valore	dimostrazione	torretta/remota/elevazione	5.5	0
+valore	dimostrazione	torretta/botola/cerniera	5.5	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	5.5	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	5.5	46.666667
+valore	dimostrazione	torretta/brandeggio	5.75	-13.671875
+valore	dimostrazione	torretta/elevazione	5.75	8.814815
+valore	dimostrazione	remota_sinistra/brandeggio	5.75	29.16
+valore	dimostrazione	remota_destra/brandeggio	5.75	-29.16
+valore	dimostrazione	remota_sinistra/elevazione	5.75	0.9375
+valore	dimostrazione	remota_destra/elevazione	5.75	0.9375
+valore	dimostrazione	torretta/remota/brandeggio	5.75	87.48
+valore	dimostrazione	torretta/remota/elevazione	5.75	0.168
+valore	dimostrazione	torretta/botola/cerniera	5.75	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	5.75	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	5.75	56.458333
+valore	dimostrazione	torretta/brandeggio	6	-10
+valore	dimostrazione	torretta/elevazione	6	5.851852
+valore	dimostrazione	remota_sinistra/brandeggio	6	26.88
+valore	dimostrazione	remota_destra/brandeggio	6	-26.88
+valore	dimostrazione	remota_sinistra/elevazione	6	1.555556
+valore	dimostrazione	remota_destra/elevazione	6	1.555556
+valore	dimostrazione	torretta/remota/brandeggio	6	80.64
+valore	dimostrazione	torretta/remota/elevazione	6	0.624
+valore	dimostrazione	torretta/botola/cerniera	6	105
+valore	dimostrazione	torretta/lanciamissili/elevazione	6	30
+valore	dimostrazione	torretta/sensore/pod/brandeggio	6	60
+valore	dimostrazione	torretta/brandeggio	6.25	-6.328125
+valore	dimostrazione	torretta/elevazione	6.25	2
+valore	dimostrazione	remota_sinistra/brandeggio	6.25	23.52
+valore	dimostrazione	remota_destra/brandeggio	6.25	-23.52
+valore	dimostrazione	remota_sinistra/elevazione	6.25	2.256944
+valore	dimostrazione	remota_destra/elevazione	6.25	2.256944
+valore	dimostrazione	torretta/remota/brandeggio	6.25	70.56
+valore	dimostrazione	torretta/remota/elevazione	6.25	1.296
+valore	dimostrazione	torretta/botola/cerniera	6.25	100.488281
+valore	dimostrazione	torretta/lanciamissili/elevazione	6.25	29.054688
+valore	dimostrazione	torretta/sensore/pod/brandeggio	6.25	57.421875
+valore	dimostrazione	torretta/brandeggio	6.5	-3.125
+valore	dimostrazione	torretta/elevazione	6.5	-1.851852
+valore	dimostrazione	remota_sinistra/brandeggio	6.5	19.44
+valore	dimostrazione	remota_destra/brandeggio	6.5	-19.44
+valore	dimostrazione	remota_sinistra/elevazione	6.5	3
+valore	dimostrazione	remota_destra/elevazione	6.5	3
+valore	dimostrazione	torretta/remota/brandeggio	6.5	58.32
+valore	dimostrazione	torretta/remota/elevazione	6.5	2.112
+valore	dimostrazione	torretta/botola/cerniera	6.5	88.59375
+valore	dimostrazione	torretta/lanciamissili/elevazione	6.5	26.5625
+valore	dimostrazione	torretta/sensore/pod/brandeggio	6.5	50.625
+valore	dimostrazione	torretta/brandeggio	6.75	-0.859375
+valore	dimostrazione	torretta/elevazione	6.75	-4.814815
+valore	dimostrazione	remota_sinistra/brandeggio	6.75	15
+valore	dimostrazione	remota_destra/brandeggio	6.75	-15
+valore	dimostrazione	remota_sinistra/elevazione	6.75	3.743056
+valore	dimostrazione	remota_destra/elevazione	6.75	3.743056
+valore	dimostrazione	torretta/remota/brandeggio	6.75	45
+valore	dimostrazione	torretta/remota/elevazione	6.75	3
+valore	dimostrazione	torretta/botola/cerniera	6.75	71.777344
+valore	dimostrazione	torretta/lanciamissili/elevazione	6.75	23.039062
+valore	dimostrazione	torretta/sensore/pod/brandeggio	6.75	41.015625
+valore	dimostrazione	torretta/brandeggio	7	0
+valore	dimostrazione	torretta/elevazione	7	-6
+valore	dimostrazione	remota_sinistra/brandeggio	7	10.56
+valore	dimostrazione	remota_destra/brandeggio	7	-10.56
+valore	dimostrazione	remota_sinistra/elevazione	7	4.444444
+valore	dimostrazione	remota_destra/elevazione	7	4.444444
+valore	dimostrazione	torretta/remota/brandeggio	7	31.68
+valore	dimostrazione	torretta/remota/elevazione	7	3.888
+valore	dimostrazione	torretta/botola/cerniera	7	52.5
+valore	dimostrazione	torretta/lanciamissili/elevazione	7	19
+valore	dimostrazione	torretta/sensore/pod/brandeggio	7	30
+valore	dimostrazione	torretta/brandeggio	7.25	0
+valore	dimostrazione	torretta/elevazione	7.25	-5.0625
+valore	dimostrazione	remota_sinistra/brandeggio	7.25	6.48
+valore	dimostrazione	remota_destra/brandeggio	7.25	-6.48
+valore	dimostrazione	remota_sinistra/elevazione	7.25	5.0625
+valore	dimostrazione	remota_destra/elevazione	7.25	5.0625
+valore	dimostrazione	torretta/remota/brandeggio	7.25	19.44
+valore	dimostrazione	torretta/remota/elevazione	7.25	4.704
+valore	dimostrazione	torretta/botola/cerniera	7.25	33.222656
+valore	dimostrazione	torretta/lanciamissili/elevazione	7.25	14.960938
+valore	dimostrazione	torretta/sensore/pod/brandeggio	7.25	18.984375
+valore	dimostrazione	torretta/brandeggio	7.5	0
+valore	dimostrazione	torretta/elevazione	7.5	-3
+valore	dimostrazione	remota_sinistra/brandeggio	7.5	3.12
+valore	dimostrazione	remota_destra/brandeggio	7.5	-3.12
+valore	dimostrazione	remota_sinistra/elevazione	7.5	5.555556
+valore	dimostrazione	remota_destra/elevazione	7.5	5.555556
+valore	dimostrazione	torretta/remota/brandeggio	7.5	9.36
+valore	dimostrazione	torretta/remota/elevazione	7.5	5.376
+valore	dimostrazione	torretta/botola/cerniera	7.5	16.40625
+valore	dimostrazione	torretta/lanciamissili/elevazione	7.5	11.4375
+valore	dimostrazione	torretta/sensore/pod/brandeggio	7.5	9.375
+valore	dimostrazione	torretta/brandeggio	7.75	0
+valore	dimostrazione	torretta/elevazione	7.75	-0.9375
+valore	dimostrazione	remota_sinistra/brandeggio	7.75	0.84
+valore	dimostrazione	remota_destra/brandeggio	7.75	-0.84
+valore	dimostrazione	remota_sinistra/elevazione	7.75	5.881944
+valore	dimostrazione	remota_destra/elevazione	7.75	5.881944
+valore	dimostrazione	torretta/remota/brandeggio	7.75	2.52
+valore	dimostrazione	torretta/remota/elevazione	7.75	5.832
+valore	dimostrazione	torretta/botola/cerniera	7.75	4.511719
+valore	dimostrazione	torretta/lanciamissili/elevazione	7.75	8.945312
+valore	dimostrazione	torretta/sensore/pod/brandeggio	7.75	2.578125
+valore	dimostrazione	torretta/brandeggio	8	0
+valore	dimostrazione	torretta/elevazione	8	0
+valore	dimostrazione	remota_sinistra/brandeggio	8	0
+valore	dimostrazione	remota_destra/brandeggio	8	0
+valore	dimostrazione	remota_sinistra/elevazione	8	6
+valore	dimostrazione	remota_destra/elevazione	8	6
+valore	dimostrazione	torretta/remota/brandeggio	8	0
+valore	dimostrazione	torretta/remota/elevazione	8	6
+valore	dimostrazione	torretta/botola/cerniera	8	0
+valore	dimostrazione	torretta/lanciamissili/elevazione	8	8
+valore	dimostrazione	torretta/sensore/pod/brandeggio	8	0
+posa	positiva	torretta/brandeggio=10.0	torretta/elevazione=10.0	torretta/lanciamissili/elevazione=20.0	torretta/sensore/pod/brandeggio=35.0	torretta/botola/cerniera=45.0	torretta/remota/brandeggio=60.0	torretta/remota/elevazione=12.0	remota_sinistra/brandeggio=75.0	remota_sinistra/elevazione=15.0	remota_destra/brandeggio=40.0	remota_destra/elevazione=9.0
+punto	positiva	30	torretta/bustle	-4650 -0.054104 3450	-4579.346656 -807.517308 3450
+punto	positiva	30	torretta/bustle	-4150 -0.054104 3450	-4086.94278 -720.693219 3450
+punto	positiva	30	torretta/bustle	-4650 499.945896 3450	-4666.170745 -315.113431 3450
+punto	positiva	30	torretta/bustle	-4650 -0.054104 3950	-4579.346656 -807.517308 3950
+punto	positiva	33	torretta/cannone_sx/rotaie	5370 600 3400	5138.297098 1515.27638 3933.099905
+punto	positiva	33	torretta/cannone_sx/rotaie	5870 600 3400	5623.220253 1600.781416 4019.923994
+punto	positiva	33	torretta/cannone_sx/rotaie	5370 1100 3400	5051.473009 2007.680257 3933.099905
+punto	positiva	33	torretta/cannone_sx/rotaie	5370 600 3900	5052.792062 1500.199536 4425.503782
+punto	positiva	37	torretta/cannone_dx/rotaie	5370 -600 3400	5346.674911 333.507077 3933.099905
+punto	positiva	37	torretta/cannone_dx/rotaie	5870 -600 3400	5831.598067 419.012113 4019.923994
+punto	positiva	37	torretta/cannone_dx/rotaie	5370 -100 3400	5259.850823 825.910953 3933.099905
+punto	positiva	37	torretta/cannone_dx/rotaie	5370 -600 3900	5261.169876 318.430232 4425.503782
+punto	positiva	44	torretta/lanciamissili/missili	-2043.387161 -2600 3794.678084	-1575.528645 -2917.9174 3847.05457
+punto	positiva	44	torretta/lanciamissili/missili	-1543.387161 -2600 3794.678084	-1093.884974 -2832.990626 3951.010416
+punto	positiva	44	torretta/lanciamissili/missili	-2043.387161 -2100 3794.678084	-1662.352734 -2425.513523 3847.05457
+punto	positiva	44	torretta/lanciamissili/missili	-2043.387161 -2600 4294.678084	-1677.905167 -2935.969143 4336.128371
+punto	positiva	83	torretta/remota/arma/rotaie	-729.766008 -800 4533.334008	-949.511119 -486.566568 4592.611366
+punto	positiva	83	torretta/remota/arma/rotaie	-229.766008 -800 4533.334008	-779.437859 -19.294125 4644.875597
+punto	positiva	83	torretta/remota/arma/rotaie	-729.766008 -300 4533.334008	-1419.35743 -315.556496 4592.611366
+punto	positiva	83	torretta/remota/arma/rotaie	-729.766008 -800 5033.334008	-967.386539 -535.678881 5089.872313
+punto	positiva	113	remota_sinistra/arma/rotaie	4170.233992 2625 2883.334008	3743.34375 3159.966158 2971.80037
+punto	positiva	113	remota_sinistra/arma/rotaie	4670.233992 2625 2883.334008	3871.160027 3636.982996 3050.017603
+punto	positiva	113	remota_sinistra/arma/rotaie	4170.233992 3125 2883.334008	3260.380837 3289.37568 2971.80037
+punto	positiva	113	remota_sinistra/arma/rotaie	4170.233992 2625 3383.334008	3723.099641 3084.414113 3465.64454
+punto	positiva	71	torretta/botola/coperchio	-1357.5 800 4385	-1603.926212 529.525823 4739.107954
+punto	positiva	71	torretta/botola/coperchio	-857.5 800 4385	-1255.744092 590.919725 5092.661345
+punto	positiva	71	torretta/botola/coperchio	-1357.5 1300 4385	-1690.750301 1021.9297 4739.107954
+punto	positiva	71	torretta/botola/coperchio	-1357.5 800 4885	-1952.108332 468.131921 5092.661345
+punto	positiva	53	torretta/sensore/pod/testa	433.8 1150 4849.6	218.127906 1225.888396 4849.6
+punto	positiva	53	torretta/sensore/pod/testa	933.8 1150 4849.6	571.681297 1579.441787 4849.6
+punto	positiva	53	torretta/sensore/pod/testa	433.8 1650 4849.6	-135.425485 1579.441787 4849.6
+punto	positiva	53	torretta/sensore/pod/testa	433.8 1150 5349.6	218.127906 1225.888396 5349.6
+posa	estrema	torretta/brandeggio=-20.0	torretta/elevazione=-8.0	torretta/lanciamissili/elevazione=0.0	torretta/sensore/pod/brandeggio=-170.0	torretta/botola/cerniera=110.0	torretta/remota/brandeggio=-135.0	torretta/remota/elevazione=0.0	remota_sinistra/brandeggio=-180.0	remota_sinistra/elevazione=0.0	remota_destra/brandeggio=180.0	remota_destra/elevazione=15.0
+punto	estrema	30	torretta/bustle	-4650 -0.054104 3450	-4369.589191 1590.342826 3450
+punto	estrema	30	torretta/bustle	-4150 -0.054104 3450	-3899.742881 1419.332754 3450
+punto	estrema	30	torretta/bustle	-4650 499.945896 3450	-4198.57912 2060.189136 3450
+punto	estrema	30	torretta/bustle	-4650 -0.054104 3950	-4369.589191 1590.342826 3950
+punto	estrema	33	torretta/cannone_sx/rotaie	5370 600 3400	5223.286236 -1262.614051 2972.73858
+punto	estrema	33	torretta/cannone_sx/rotaie	5870 600 3400	5688.560034 -1431.959865 2903.15203
+punto	estrema	33	torretta/cannone_sx/rotaie	5370 1100 3400	5394.296308 -792.767741 2972.73858
+punto	estrema	33	torretta/cannone_sx/rotaie	5370 600 3900	5288.676204 -1286.414053 3467.872614
+punto	estrema	37	torretta/cannone_dx/rotaie	5370 -600 3400	4812.862064 -2390.245196 2972.73858
+punto	estrema	37	torretta/cannone_dx/rotaie	5870 -600 3400	5278.135862 -2559.59101 2903.15203
+punto	estrema	37	torretta/cannone_dx/rotaie	5370 -100 3400	4983.872136 -1920.398886 2972.73858
+punto	estrema	37	torretta/cannone_dx/rotaie	5370 -600 3900	4878.252032 -2414.045198 3467.872614
+punto	estrema	44	torretta/lanciamissili/missili	-2043.387161 -2600 3794.678084	-2805.911943 -1745.593781 3758.529676
+punto	estrema	44	torretta/lanciamissili/missili	-1543.387161 -2600 3794.678084	-2340.638145 -1914.939595 3688.943125
+punto	estrema	44	torretta/lanciamissili/missili	-2043.387161 -2100 3794.678084	-2634.901871 -1275.747471 3758.529676
+punto	estrema	44	torretta/lanciamissili/missili	-2043.387161 -2600 4294.678084	-2740.521975 -1769.393783 4253.66371
+punto	estrema	83	torretta/remota/arma/rotaie	-729.766008 -800 4533.334008	-2014.870749 -549.446656 4473.4
+punto	estrema	83	torretta/remota/arma/rotaie	-229.766008 -800 4533.334008	-2465.542218 -759.598213 4421.135768
+punto	estrema	83	torretta/remota/arma/rotaie	-729.766008 -300 4533.334008	-1803.561618 -1002.60055 4473.4
+punto	estrema	83	torretta/remota/arma/rotaie	-729.766008 -800 5033.334008	-2062.238229 -571.534475 4970.660948
+punto	estrema	113	remota_sinistra/arma/rotaie	4170.233992 2625 2883.334008	3026.625 2625 2823.4
+punto	estrema	113	remota_sinistra/arma/rotaie	4670.233992 2625 2883.334008	2529.364052 2625 2771.135768
+punto	estrema	113	remota_sinistra/arma/rotaie	4170.233992 3125 2883.334008	3026.625 2125 2823.4
+punto	estrema	113	remota_sinistra/arma/rotaie	4170.233992 2625 3383.334008	2974.360768 2625 3320.660948
+punto	estrema	71	torretta/botola/coperchio	-1357.5 800 4385	-1605.441238 1435.675042 4874.639019
+punto	estrema	71	torretta/botola/coperchio	-857.5 800 4385	-1766.138141 1494.163931 5344.485329
+punto	estrema	71	torretta/botola/coperchio	-1357.5 1300 4385	-1434.431167 1905.521352 4874.639019
+punto	estrema	71	torretta/botola/coperchio	-1357.5 800 4885	-2046.952349 1596.371944 4703.628947
+punto	estrema	53	torretta/sensore/pod/testa	433.8 1150 4849.6	735.913711 949.707765 4849.6
+punto	estrema	53	torretta/sensore/pod/testa	933.8 1150 4849.6	243.509835 1036.531854 4849.6
+punto	estrema	53	torretta/sensore/pod/testa	433.8 1650 4849.6	649.089622 457.303888 4849.6
+punto	estrema	53	torretta/sensore/pod/testa	433.8 1150 5349.6	735.913711 949.707765 5349.6
+posa	dimostrazione@1	torretta/brandeggio=10.0	torretta/elevazione=8.88888888888889	remota_sinistra/brandeggio=42.24000000000001	remota_destra/brandeggio=-42.24000000000001	remota_sinistra/elevazione=10.5	remota_destra/elevazione=10.5	torretta/remota/brandeggio=-31.680000000000007	torretta/remota/elevazione=9.168000000000001	torretta/botola/cerniera=52.5	torretta/lanciamissili/elevazione=15.744000000000002	torretta/sensore/pod/brandeggio=-31.11111111111111
+punto	dimostrazione@1	30	torretta/bustle	-4650 -0.054104 3450	-4579.346656 -807.517308 3450
+punto	dimostrazione@1	30	torretta/bustle	-4150 -0.054104 3450	-4086.94278 -720.693219 3450
+punto	dimostrazione@1	30	torretta/bustle	-4650 499.945896 3450	-4666.170745 -315.113431 3450
+punto	dimostrazione@1	30	torretta/bustle	-4650 -0.054104 3950	-4579.346656 -807.517308 3950
+punto	dimostrazione@1	33	torretta/cannone_sx/rotaie	5370 600 3400	5147.917721 1516.972756 3874.372694
+punto	dimostrazione@1	33	torretta/cannone_sx/rotaie	5870 600 3400	5634.407753 1602.754074 3951.63209
+punto	dimostrazione@1	33	torretta/cannone_sx/rotaie	5370 1100 3400	5061.093632 2009.376632 3874.372694
+punto	dimostrazione@1	33	torretta/cannone_sx/rotaie	5370 600 3900	5071.832068 1503.556802 4368.367619
+punto	dimostrazione@1	37	torretta/cannone_dx/rotaie	5370 -600 3400	5356.295534 335.203452 3874.372694
+punto	dimostrazione@1	37	torretta/cannone_dx/rotaie	5870 -600 3400	5842.785566 420.984771 3951.63209
+punto	dimostrazione@1	37	torretta/cannone_dx/rotaie	5370 -100 3400	5269.471445 827.607329 3874.372694
+punto	dimostrazione@1	37	torretta/cannone_dx/rotaie	5370 -600 3900	5280.209881 321.787499 4368.367619
+punto	dimostrazione@1	44	torretta/lanciamissili/missili	-2043.387161 -2600 3794.678084	-1569.091792 -2916.782409 3828.848474
+punto	dimostrazione@1	44	torretta/lanciamissili/missili	-1543.387161 -2600 3794.678084	-1081.178632 -2830.750155 3896.222057
+punto	dimostrazione@1	44	torretta/lanciamissili/missili	-2043.387161 -2100 3794.678084	-1655.915881 -2424.378533 3828.848474
+punto	dimostrazione@1	44	torretta/lanciamissili/missili	-2043.387161 -2600 4294.678084	-1635.441819 -2928.481709 4324.288481
+punto	dimostrazione@1	83	torretta/remota/arma/rotaie	-729.766008 -800 4533.334008	-615.322678 -1222.700522 4564.755748
+punto	dimostrazione@1	83	torretta/remota/arma/rotaie	-229.766008 -800 4533.334008	-151.401943 -1407.129447 4592.387679
+punto	dimostrazione@1	83	torretta/remota/arma/rotaie	-729.766008 -300 4533.334008	-430.611475 -758.069732 4564.755748
+punto	dimostrazione@1	83	torretta/remota/arma/rotaie	-729.766008 -800 5033.334008	-640.99997 -1212.492668 5063.991641
+punto	dimostrazione@1	113	remota_sinistra/arma/rotaie	4170.233992 2625 2883.334008	4017.381726 3003.989937 2927.889294
+punto	dimostrazione@1	113	remota_sinistra/arma/rotaie	4670.233992 2625 2883.334008	4386.408356 3339.072598 2967.118842
+punto	dimostrazione@1	113	remota_sinistra/arma/rotaie	4170.233992 3125 2883.334008	3681.262924 3374.15767 2927.889294
+punto	dimostrazione@1	113	remota_sinistra/arma/rotaie	4170.233992 2625 3383.334008	3988.338701 2977.61836 3426.347961
+punto	dimostrazione@1	71	torretta/botola/coperchio	-1357.5 800 4385	-1649.926735 521.41469 4783.551292
+punto	dimostrazione@1	71	torretta/botola/coperchio	-857.5 800 4385	-1350.170247 574.269846 5180.227962
+punto	dimostrazione@1	71	torretta/botola/coperchio	-1357.5 1300 4385	-1736.750823 1013.818567 4783.551292
+punto	dimostrazione@1	71	torretta/botola/coperchio	-1357.5 800 4885	-2040.576995 452.532509 5087.932006
+punto	dimostrazione@1	53	torretta/sensore/pod/testa	433.8 1150 4849.6	225.759166 1189.81418 4849.6
+punto	dimostrazione@1	53	torretta/sensore/pod/testa	933.8 1150 4849.6	692.201018 1009.725318 4849.6
+punto	dimostrazione@1	53	torretta/sensore/pod/testa	433.8 1650 4849.6	405.848029 1656.256032 4849.6
+punto	dimostrazione@1	53	torretta/sensore/pod/testa	433.8 1150 5349.6	225.759166 1189.81418 5349.6
+posa	dimostrazione@4	torretta/brandeggio=-9.629629629629626	torretta/elevazione=22.65625	remota_sinistra/brandeggio=75.0	remota_destra/brandeggio=-75.0	remota_sinistra/elevazione=3.8888888888888893	remota_destra/elevazione=3.8888888888888893	torretta/remota/brandeggio=0.0	torretta/remota/elevazione=7.5	torretta/botola/cerniera=105.0	torretta/lanciamissili/elevazione=30.0	torretta/sensore/pod/brandeggio=-73.33333333333334
+punto	dimostrazione@4	30	torretta/bustle	-4650 -0.054104 3450	-4584.488985 777.792228 3450
+punto	dimostrazione@4	30	torretta/bustle	-4150 -0.054104 3450	-4091.534153 694.152919 3450
+punto	dimostrazione@4	30	torretta/bustle	-4650 499.945896 3450	-4500.849676 1270.74706 3450
+punto	dimostrazione@4	30	torretta/bustle	-4650 -0.054104 3950	-4584.488985 777.792228 3950
+punto	dimostrazione@4	33	torretta/cannone_sx/rotaie	5370 600 3400	5161.135871 -267.11136 4582.568595
+punto	dimostrazione@4	33	torretta/cannone_sx/rotaie	5870 600 3400	5616.050606 -344.296431 4775.169344
+punto	dimostrazione@4	33	torretta/cannone_sx/rotaie	5370 1100 3400	5244.77518 225.843472 4582.568595
+punto	dimostrazione@4	33	torretta/cannone_sx/rotaie	5370 600 3900	4971.248932 -234.893373 5043.984841
+punto	dimostrazione@4	37	torretta/cannone_dx/rotaie	5370 -600 3400	4960.401531 -1450.202956 4582.568595
+punto	dimostrazione@4	37	torretta/cannone_dx/rotaie	5870 -600 3400	5415.316266 -1527.388027 4775.169344
+punto	dimostrazione@4	37	torretta/cannone_dx/rotaie	5370 -100 3400	5044.040839 -957.248124 4582.568595
+punto	dimostrazione@4	37	torretta/cannone_dx/rotaie	5370 -600 3900	4770.514592 -1417.984969 5043.984841
+punto	dimostrazione@4	44	torretta/lanciamissili/missili	-2043.387161 -2600 3794.678084	-2484.442704 -2215.624759 3887.55366
+punto	dimostrazione@4	44	torretta/lanciamissili/missili	-1543.387161 -2600 3794.678084	-2027.382943 -2293.173776 4074.856957
+punto	dimostrazione@4	44	torretta/lanciamissili/missili	-2043.387161 -2100 3794.678084	-2400.803395 -1722.669927 3887.55366
+punto	dimostrazione@4	44	torretta/lanciamissili/missili	-2043.387161 -2600 4294.678084	-2669.106834 -2184.292923 4351.145587
+punto	dimostrazione@4	83	torretta/remota/arma/rotaie	-729.766008 -800 4533.334008	-855.045688 -666.358353 4548.240455
+punto	dimostrazione@4	83	torretta/remota/arma/rotaie	-229.766008 -800 4533.334008	-362.25978 -749.969001 4561.32893
+punto	dimostrazione@4	83	torretta/remota/arma/rotaie	-729.766008 -300 4533.334008	-771.406379 -173.403522 4548.240455
+punto	dimostrazione@4	83	torretta/remota/arma/rotaie	-729.766008 -800 5033.334008	-867.949741 -664.168931 5048.069118
+punto	dimostrazione@4	113	remota_sinistra/arma/rotaie	4170.233992 2625 2883.334008	3748.058671 3177.562482 2862.287332
+punto	dimostrazione@4	113	remota_sinistra/arma/rotaie	4670.233992 2625 2883.334008	3877.380359 3660.197593 2843.86858
+punto	dimostrazione@4	113	remota_sinistra/arma/rotaie	4170.233992 3125 2883.334008	3265.095758 3306.972004 2862.287332
+punto	dimostrazione@4	113	remota_sinistra/arma/rotaie	4170.233992 2625 3383.334008	3752.825794 3195.353629 3361.947966
+punto	dimostrazione@4	71	torretta/botola/coperchio	-1357.5 800 4385	-1796.735979 1116.284332 4885.89485
+punto	dimostrazione@4	71	torretta/botola/coperchio	-857.5 800 4385	-1924.322078 1137.931778 5368.857763
+punto	dimostrazione@4	71	torretta/botola/coperchio	-1357.5 1300 4385	-1713.09667 1609.239163 4885.89485
+punto	dimostrazione@4	71	torretta/botola/coperchio	-1357.5 800 4885	-2272.893782 1197.0737 4756.485328
+punto	dimostrazione@4	53	torretta/sensore/pod/testa	433.8 1150 4849.6	590.875144 1033.339276 4849.6
+punto	dimostrazione@4	53	torretta/sensore/pod/testa	933.8 1150 4849.6	652.130603 537.105693 4849.6
+punto	dimostrazione@4	53	torretta/sensore/pod/testa	433.8 1650 4849.6	1087.108727 1094.594735 4849.6
+punto	dimostrazione@4	53	torretta/sensore/pod/testa	433.8 1150 5349.6	590.875144 1033.339276 5349.6

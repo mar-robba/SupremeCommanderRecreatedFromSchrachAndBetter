@@ -3,7 +3,8 @@
 # of its doc comment.
 src/Rts.Client/Sandbox/SandboxCatalog.cs: CatalogKind{Commanders Land Air Naval Economy Factories Defense Strategic Experimental}, SandboxCatalog -- Kind of a unit in the sandbox catalog (Units tab).
 src/Rts.Client/Sandbox/SandboxConsole.cs: SandboxConsole -- Drop-down text console of the sandbox (F10 / the key left of 1):
-src/Rts.Client/Sandbox/SandboxConsoleParser.cs: FogAction, SpeedAction, PauseAction, CameraAction, HelpAction, PanelAction, ShowConsoleAction, ClearLogAction, GroupsListAction, CadListAction, SandboxConsoleParser -- Fog of war on/off (On = fog enabled);
+src/Rts.Client/Sandbox/SandboxConsoleParser.cs: FogAction, SpeedAction, PauseAction, CameraAction, HelpAction, PanelAction, ShowConsoleAction, ClearLogAction, GroupsListAction, CadListAction, CadClipAction, SandboxConsoleParser -- Fog of war on/off (On = fog enabled);
+src/Rts.Client/Sandbox/SandboxController.Cad.cs: SandboxController -- (Track C, C3) Clip playback of the CAD models, shared by the CAD tab's buttons and the console verb cad clip / cad stop:
 src/Rts.Client/Sandbox/SandboxController.Commander.cs: SandboxController -- Sandbox console actions for commander tests (SandboxConsoleParser.Commander.cs):
 src/Rts.Client/Sandbox/SandboxController.Groups.cs: SandboxController -- Sandbox groups (data/sandbox/groups.json):
 src/Rts.Client/Sandbox/SandboxController.cs: SandboxTool{None Spawn Nuke Clear Group}, SandboxController -- Map tool armed by the panel or the console:

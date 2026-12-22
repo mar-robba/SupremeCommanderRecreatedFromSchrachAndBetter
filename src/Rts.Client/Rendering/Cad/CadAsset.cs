@@ -7,7 +7,7 @@ namespace Rts.Client.Rendering.Cad;
 /// <summary>
 /// (Track C, C2) A pose node of a CAD model: the static root (the hull: the pieces of no joint), a joint of the
 /// kinematic sheet, or a virtual joint of the manifest. In the sheet's terms (CAD frame, mm, degrees); the matrices of
-/// a pose are C3's <c>CadPose</c>. Nodes come parents first.
+/// a pose are <see cref="CadPose"/>'s. Nodes come parents first.
 /// </summary>
 public sealed class CadNode
 {
@@ -18,8 +18,10 @@ public sealed class CadNode
     /// <summary>A joint of the manifest (<c>virtualJoints</c>), not of the sheet.</summary>
     public bool Virtual;
     public CadJointKind Kind;
-    /// <summary>The pivot: a literal in CAD mm (sheet joints, literal virtual pivots) or a marker on a piece (resolved by C3).</summary>
+    /// <summary>The pivot as written: a literal in CAD mm (sheet joints, literal virtual pivots) or a marker on a piece.</summary>
     public CadPoint Pivot;
+    /// <summary>(C3) The pivot in CAD mm at rest: the literal, or the marker's point (<see cref="CadMarkers"/>).</summary>
+    public Vector3 PivotMm;
     /// <summary>Unit axis, CAD frame.</summary>
     public Vector3 Axis;
     public float Rest, Min, Max;
@@ -136,6 +138,12 @@ public sealed class CadAsset
             Nodes[n].Pieces = list.ToArray();
         }
         NodeOfPiece = node;
+        foreach (var n in Nodes)
+        {
+            var at = CadMarkers.Resolve(this, n.Pivot).PointsMm;
+            if (at.Length != 1) throw new CadFormatException(Manifest.File, $"virtualJoints '{n.Name}'", $"the pivot '{n.Pivot}' has {at.Length} points, one expected");
+            n.PivotMm = at[0];
+        }
         TeamPiece = Glb.Pieces.Select(p => Manifest.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).ToArray();
     }
 
