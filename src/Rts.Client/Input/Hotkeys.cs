@@ -210,6 +210,7 @@ public static partial class Hotkeys
     public static readonly Hotkey BuildCategory = new(KeyboardKey.Tab, N, HotkeyScope.BuildMenu, "Building", "Next structure category (Shift: previous)");
     public static readonly Hotkey BuildTier = new(KeyboardKey.T, N, HotkeyScope.BuildMenu, "Building", "Next tech tier (Shift: previous)");
     public static readonly Hotkey Rotate90 = new(KeyboardKey.R, N, HotkeyScope.Placement, "Building", "Rotate the structure (placing; Shift+drag lays a line)");
+    public static readonly Hotkey BuildGap = new(KeyboardKey.K, N, HotkeyScope.Placement, "Building", "Gap between the copies of a rectangle: 0 / 1 cell (placing)"); // (I6a)
     public static readonly Hotkey Upgrade = new(KeyboardKey.U, N, U, "Building", "Upgrade the selected structures (factory, mex, radar…)", share: "U");
 
     // ---------------------------------------------------------------- factory
@@ -262,7 +263,7 @@ public static partial class Hotkeys
         Stop, Move, AttackMove, Patrol, Guard, Launch, Teleport, SelfDestruct, DeleteWaypoint, PingAlert,
         FireState, Pause, Dive, Overcharge, Capture,
         Unload, TransportTo, Ferry, Dock,
-        BuildSlots, BuildCategory, BuildTier, Rotate90, Upgrade,
+        BuildSlots, BuildCategory, BuildTier, Rotate90, BuildGap, Upgrade,
         FactorySlots, FactoryRepeat, FactoryTier,
         Help, PauseGame, SpeedUp, SpeedDown, Menu, QuickSave, QuickLoad, Diplomacy, Chat, StrategicIcons, Fog, Perf, Hitboxes, AiIntent, UnitDatabase, RangeRings, MinimapZoomIn, MinimapZoomOut, Mute, MuteCtrl, Music,
         DialogConfirm, DialogCancel, ReplayPause, ReplaySpeedUp, ReplaySpeedDown,
@@ -282,6 +283,9 @@ public static partial class Hotkeys
         new("Orders", "Drag a waypoint", "Left-drag a selected unit's waypoint marker to move it (Del over it: delete it)"),
         new("Orders", "Alt + click", "Map ping (map or minimap; allies see it): Alt+left = alert, Alt+Shift+left = attack, Alt+right = move"),
         new("Orders", "Minimap", "Left: camera; in an order mode: give it there · right: move"),
+        new("Building", "Shift + drag", "Placing: a line of copies"),
+        new("Building", "Shift+Alt + drag", "Placing: a rectangle of copies, split among the selected engineers"),
+        new("Building", "Drag (wall section)", "A wall without holes from the press to the cursor"),
         new("Camera", "Wheel", "Zoom to the cursor (zoomed out: strategic icons, F2 turns them off)"),
         new("Camera", "Ctrl + wheel", "Tilt the camera, ground level to top-down (BAR wheel zoom, the default; End resets)"),
         new("Factory", "Right-click", "On a unit button: remove one from the queue (Shift: 5)"),

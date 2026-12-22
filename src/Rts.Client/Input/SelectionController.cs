@@ -79,7 +79,7 @@ public sealed class SelectionController
         if (InputBlocked) { _dragStart = null; Formation.Cancel(); return; }
 
         HandleHotkeys(ctrl, shift);
-        if (Pings.HandleWorld(mouseOverUi)) { _dragStart = null; return; } // (7b) Alt+click = map ping
+        if (!Placement.TakesAltClick(shift) && Pings.HandleWorld(mouseOverUi)) { _dragStart = null; return; } // (7b) Alt+click = map ping
         Waypoints.Refresh(mouseOverUi || Placement.Active || Mode != CommandMode.Normal || IsDragging || Formation.Active);
         bool hover = !mouseOverUi && !_ctx.ReadOnly && !Placement.Active && Selected.Count > 0 && !IsDragging
             && Waypoints.Hover < 0 && Waypoints.Dragging == null && !Formation.Active;

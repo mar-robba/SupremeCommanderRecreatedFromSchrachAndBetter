@@ -222,7 +222,7 @@ public sealed class Hud : IDisposable
         if (_sel.Placement.Active)
         {
             var bp = _sel.Placement.Blueprint!;
-            banner = $"PLACE {bp.Name.ToUpperInvariant()}  ·  LMB place  ·  Shift+LMB queue  ·  Shift+drag line  ·  R rotate  ·  RMB / Esc cancel";
+            banner = $"PLACE {bp.Name.ToUpperInvariant()}  ·  LMB place  ·  Shift+LMB queue  ·  Shift+drag line, +Alt rectangle  ·  {Hotkeys.Rotate90.Label} rotate  ·  RMB / Esc cancel";
             col = new Color(140, 230, 150, 255);
             if (_sel.Placement.LineHint() is { } lineHint) cursor = lineHint;
             else if (_sel.Placement.HasPos && _sel.Placement.Error != PlacementError.None)
