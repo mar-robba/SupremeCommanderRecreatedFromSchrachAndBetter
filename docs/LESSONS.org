@@ -1153,3 +1153,10 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: il segno si gira solo alle bocche; un test con un modello tutto da un lato confronta riquadro e bocca con il
   disegno, a due direzioni (~bcdd0bc~). Lezione: un errore di segno o di lato non si vede su una forma simmetrica; il test di un
   sistema di coordinate usa un pezzo fuori centro su ogni asse.
+
+** Una mesh senza colori dei vertici prende il colore di un altro
+- Errore: (traccia C, G1b) il bersaglio del palco era un cubo di raylib (~GenMeshCube~), che non ha colori dei vertici, disegnato con uno
+  shader che li moltiplica: l'attributo mancante vale quello rimasto da prima. Il cubo veniva bianco, e la tinta del danno sopra
+  il bianco lo faceva rosa; sembrava una regola dei colori sbagliata.
+- Soluzione: il cubo si fa con ~MeshBuilder~, che scrive un colore per vertice (~0e501c2~). Lezione: se uno shader legge un attributo, ogni
+  mesh che gli si dà deve averlo.

@@ -27,8 +27,9 @@ src/Rts.Client/Rendering/Cad/JointParade.cs: JointGroup, JointParade -- Joints t
 src/Rts.Client/Rendering/Cad/KinematicSheet.cs: CadJointKind{Rotation Translation}, CadInterp{Linear Smooth}, CadJoint, CadKey, CadClipDef, KinematicSheet
 src/Rts.Client/Rendering/Cad/MotionSignals.cs: AimChannel, MotionSignals -- (Track C, G1;
 src/Rts.Client/Rendering/Cad/StageCamera.cs: StageCamera -- (Track C, G1) The stage's camera:
+src/Rts.Client/Rendering/Cad/StageFight.cs: StageFight -- (Track C, G1b) The stage's last step:
 src/Rts.Client/Rendering/Cad/StageModel.cs: StageModel -- (Track C, G1) One model on the stage:
-src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints Together Clip}, StageStep, StageProgram, StagePlayer, StageHull
+src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints Together Clip Simulation}, StageStep, StageProgram, StagePlayer, StageHull
 src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;

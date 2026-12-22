@@ -253,9 +253,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   any time gives the same picture in any order. Its ticks fall on whole ticks of the program's clock, by which the animator counts shots. The database holds
   the two units and `armor.json`, no unit file; a test holds that the full database gives the same fight. The sim flies a shot from the blueprint's muzzle,
   the stage draws it from the DRAWN barrel by the game's own rule (`MuzzleMath`, as `EffectsRenderer.Muzzle.cs`). Distance between centres: 2.25 x
-  the longest side, at most 0.8 of the shorter range, never touching. The target has no order: with one it would walk when out of range. Limits:
+  the longest side, at most 0.8 of the shorter range, never touching; a unit halts a little before the place it is sent to, so the real one, which picture and console give, is some percent more. The target has no order: with one it would walk when out of range. Limits:
   units aim at the target's ORIGIN, as in the game, so of a drawing whose origin is outside its own box nobody hits, both phases of fire run their full
-  15 s and the console line says who missed; a model that can make no unit keeps its other steps, with a line that says why; a wrong `test.json` stops the stage.
+  15 s and the console line says who missed; a model that can make no unit, or is too long for the simulation's ground (about 400 m: a glb in millimetres), keeps its other steps, with a line that says why; a wrong `test.json` stops the stage.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
