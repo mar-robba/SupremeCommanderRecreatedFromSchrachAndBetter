@@ -223,6 +223,14 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   and `Choreography.At(t)` (a script, sizes from the model's longest side). A new source fills the struct; no driver changes.
 - (G1) Caterpillar tracks (`CadBelt`, sheet records of a belt and its pads) are kept as data; their pads stand still on the belt's
   parent joint, said once in the log, until G4.
+- (S1) Light models: `tools/models/simplify_cad.py FOLDER...` (offline Python: `cad_shell.py` = geometry, `cad_files.py` = formats) writes the same three
+  files with far fewer triangles into `cadlight/NAME` (gitignored; never into a source folder or `data/`) plus a report, `semplificazione.txt`. Per rigid part (joint,
+  static hull, virtual joint, belt pad): solids → details under 1 % of the longest side dropped → exact union with the material as identity → enclosed voids
+  dropped → simplified → exact distance both ways (p99 ≤ tolerance, max ≤ 2 ×, else a finer try). A solid's tolerance is at most its thickness / 12; where that is finer
+  than the model's it is a shell of its own. An open solid is kept as it is and reported. Same input = same bytes.
+  Contract: joints, clips, belts and every pad's place are the source's lines; only `pezzo` and `pattino` piece indices are new. Pieces are
+  `<joint>/guscio`, `..._squadra` (team), `<joint>/effetto_<effect>_<NNNN>` (one per effect piece, own matrix: `CadJetSet` reads its axes), `<belt>/pattino_<k>/guscio`; the manifest's
+  markers become `at:` and its pivots literals, because the pieces they named are gone. `CadLightModelTests` compares every light model it finds with its original.
 - (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
   (choreography when the manifest has drivers; `JointParade` of the joints without
@@ -263,7 +271,8 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   material → palette entry: `hull`, `hull_dark`, `dark`, `metal_light`, `barrel`, `black`, `hazard`, `glow_warm`,
   `glow_energy`, `glass`), `team` (path globs in team colour), `virtualJoints` (extra joints the sheet lacks: recoil,
   antenna sway; a piece moves to one only from a joint the new parent descends from), `markers` (`w0`..`w3` = the
-  blueprint's weapons: `top:PIECE`, `tip:±x|±y|±z:PIECE`, `tips:...`), `drivers` (joint → `weapon:N:yaw|pitch`,
+  blueprint's weapons: `top:PIECE`, `tip:±x|±y|±z:PIECE`, `tips:...`, (S1) `at:X Y Z:JOINT` = a point already measured, mm, that moves with that
+  joint, virtual ones too, `-` = the static hull), `drivers` (joint → `weapon:N:yaw|pitch`,
   `weapon:N:recoil:B`, `scan:PERIOD:AMPLITUDE[:PHASE]`, `state:hatch[:OPEN]`, `sway:A`, `spin:RATE`, `fixed:V`,
   `rest`, `clip:NAME`; `A | B` = B while weapon aim A is inactive, one level), `effects` (`thrusters`, `lights` →
   globs), `clips` (`onBuilt` → a sheet clip). Globs: `*` = within one path segment, `**` = whole segments, any
@@ -308,7 +317,7 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   all-round joint (a range ≥ 360°, `Wraps`) wraps into it; `Blend` goes the short way round on an all-round joint; `Point` = a CAD
   point (mm) of a node in this pose. `CadClip` = a sheet clip bound to the nodes, sampled like the library's
   `Traccia.valore` (the mode of the key at a segment's start; smoothstep or linear; tracks never wrap, `TimeAt` loops).
-  `CadMarkers` / `CadMarker`: the manifest's points → mm + the node they move with: a literal, `top:` / `tip:` (the box
+  `CadMarkers` / `CadMarker`: the manifest's points → mm + the node they move with: a literal, `at:` (S1: a literal bound to a joint's node), `top:` / `tip:` (the box
   centre of the rest vertices within `BandMm` 10 mm of the extreme, at the extreme), `tips:` = the same per connected solid
   of the piece, then split into groups of triangles that overlap across the axis: one round mouth = one tip (w1, the
   tilted launcher: 6; w3, the roof launcher: 4); `CadNode.PivotMm` of a virtual joint resolves through it. Nothing uses the weapon markers yet (C4).

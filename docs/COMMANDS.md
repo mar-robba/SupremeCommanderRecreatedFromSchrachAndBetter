@@ -123,6 +123,10 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   model); `--stage-video FILE.mp4 [--size 1280x720]` (needs `ffmpeg`); `--stage-fps N` (default 30: the time step of sheet and video). Names are
   looked up in `data/models/cad/`, then in `--cad-dir DIR`, default `<repo>/cadlab/`; fill that with
   `python3 -I tools/models/import_cad.py --all LIBRARY/uscite --dest cadlab`.
+- **Light models** (track C, S1): `tools/models/.venv/bin/python -I tools/models/simplify_cad.py data/models/cad/carro_hover [cadlab/zampa ...] [--dest cadlight]
+  [--tolerance 0.1] [--detail 1]` (% of the longest side; 3-50 s a model) → `cadlight/NAME/` + `semplificazione.txt`; the one-time set-up is in DEV_GUIDE "Tools". Look:
+  `--stage cadlight/NAME` (the FOLDER: a bare name finds the original in `data/` first). Tests: `tools/models/.venv/bin/python -I tools/models/test_simplify_cad.py` (skipped
+  without the libraries); same motion as the originals: `dotnet test tests/Rts.Client.Tests --filter CadLightModel` (reads `cadlight/`, or `RTS_CAD_LIGHT`).
 - `--cad-dir DIR` = a second folder of CAD models for a game or a sandbox too (`cad:NAME` finds them).
 - CAD models (track C, architecture/rendering.md "CAD models"): a blueprint shape `cad:NAME` (or `--model-swap BP=cad:NAME`) draws the owner's
   jointed model `data/models/cad/NAME/` (its fallback shape when the asset is broken or the switch is off); `--cad on|off` (Graphics preset: on from Medium),

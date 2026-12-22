@@ -1,5 +1,5 @@
 # Track C — simplification: from the artistic CAD model to a light game model (modules S1-S4, L1)
-> Part of [track C](track-C-cad-models.md) (section 0b there). Plan only, written 2026-12-22; no code exists yet. Run by track C's
+> Part of [track C](track-C-cad-models.md) (section 0b there). Written 2026-12-22 as a plan; S1 is built (section 1b), S2-S4 and L1 are not. Run by track C's
 > orchestrator with its rules (section 0 there): tools and protocol, never a finished model, no playable unit.
 
 **The owner's request (verbatim, 2026-12-22)**: "creare un sistema che conserva tutte le caratteristiche utili dei modelli ma che ne
@@ -9,7 +9,7 @@ eserno eliminando le forme intersecante lasciandone il risultato". Then: "soprat
 semplificazione è meglio mettere [in] modelli3dRTS e quale in RTS".
 
 ## 1. What was measured (2026-12-22, trial scripts, copies of the models in `cadlab/`)
-Trial = per rigid part (a joint, the static hull, each belt pad): exact boolean union of its solids (library `manifold3d` 2.5.5), solids with a box diagonal < 1 % of L dropped, enclosed
+Trial = per rigid part (a joint, the static hull, each belt pad): exact boolean union of its solids (library `manifold3d` 4.0.0), solids with a box diagonal < 1 % of L dropped, enclosed
 cavities dropped, then simplified within a tolerance of 0.1 % of L (L = the model's longest side).
 
 | model | L | triangles | after the trial | time |
@@ -37,6 +37,33 @@ cavities dropped, then simplified within a tolerance of 0.1 % of L (L = the mode
   beyond ~4 u, 0.4 % beyond ~17 u, 1 % beyond ~42 u. Tolerances are therefore set in game units from the distance, not in mm.
 
 Scripts, logs, before / after images: `.claude/notes/cad-simplify/` of the main checkout (gitignored; trial code, not to be merged).
+
+## 1b. What S1 gave (2026-12-22, `tools/models/simplify_cad.py`, tolerance 0.1 % of L, details under 1 % dropped)
+| model | triangles | light | trial | tolerance mm | gained p99 / max mm | lost p99 / max mm | time, peak memory |
+|---|---|---|---|---|---|---|---|
+| carro_hover | 739,500 | 32,798 | 31,930 | 14.70 | 8.33 / 24.47 | 8.44 / 25.76 | 28 s, 0.78 GB |
+| busto_marine | 532,494 | 29,794 | 43,242 | 1.04 | 0.76 / 1.70 | 0.75 / 1.77 | 32 s, 1.14 GB |
+| centipiede_tronco | 3,257,662 | 55,568 | 70,492 | 17.14 | 9.20 / 29.51 | 9.35 / 29.88 | 48 s, 0.90 GB |
+| propulsione_lanciatore | 5,204,792 | 169,324 | 137,648 | 34.18 | 18.87 / 64.72 | 19.18 / 59.28 | 44 s, 1.40 GB |
+| centipiede | 8,913,044 | 88,792 | 79,190 | 43.04 | 10.98 / 57.04 | 11.15 / 65.14 | 36 s, 0.95 GB |
+| centipiede_eroe | 3,113,860 | 140,514 | 79,998 | 67.60 | 9.59 / 118.36 | 9.97 / 103.98 | 27 s, 0.79 GB |
+| zampa | 31,862 | 8,958 | 11,132 | 3.07 | 2.23 / 5.68 | 2.19 / 4.65 | 4 s, 0.25 GB |
+| torretta_binata | 23,844 | 8,716 | 9,416 | 5.00 | 3.65 / 8.66 | 3.85 / 6.81 | 6 s, 0.26 GB |
+| minigun | 15,316 | 7,078 | 9,266 | 0.57 | 0.49 / 1.11 | 0.48 / 0.90 | 3 s, 0.22 GB |
+| giunto_cardanico | 10,672 | 5,502 | 7,090 | 1.87 | 1.30 / 3.66 | 1.28 / 2.76 | 3 s, 0.17 GB |
+
+Times on a machine shared with other sessions. No special case, no solid left open in the ten models, every shell inside its limits (p99 ≤ tolerance, max ≤ 2 ×).
+What turned out different from the plan:
+- **The simplifier, not the thin rule, was the cost.** `manifold3d`'s own simplifier hardly shrinks doubly curved surfaces (a thruster ring kept 1,200
+  of 2,528 triangles at 14.7 mm, and 2,100 at the finer tolerance a thin part needs): the tank had 79,774 triangles, 58,052 of them in thin parts.
+  `meshoptimizer` (quadric error, vertices kept from the original) does the same work in 33 k. `manifold3d` stays for solids and unions.
+- **One rule for thickness** instead of a separate thin case: no solid moves by more than its thickness / 12 (99 % of its surface; twice that at most).
+  Tank: / 8 = 27 k triangles, / 12 = 33 k; a rod keeps 4-6 sides, its ends and its length. Models made of many thin parts (launcher, hero) therefore
+  end ABOVE the trial, which broke such parts.
+- **Normals**: a corner in the middle of a rounded edge shaded the whole flat beside it (seen on the tank's nose, no distance check can find it). A triangle that lies on
+  a flat of the original now keeps the flat's normal.
+- A dropped detail may stand far from what is left of its own part (launcher 659 mm, 1.9 % of L; the centipede's muzzle brakes 262 mm): the report names
+  the worst one; `--detail` lowers the limit. S3 decides per level.
 
 ## 2. Which repository does what
 **Rule: the library declares what only the source knows; RTS derives everything that depends on the game.**

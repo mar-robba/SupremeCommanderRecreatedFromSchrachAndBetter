@@ -326,7 +326,8 @@ names and globs match piece paths (`*` = one path segment, `**` = any); a virtua
 sheet joint (the pieces must belong to the parent's subtree); pivots and axes are in the CAD frame, mm; a pivot may be
 a literal or a marker (`top:PIECE`, `tip:±x|±y|±z:PIECE`); `tip` = the centre of the piece's rest-pose vertices
 within 1 cm of its extreme along that axis, `tips` = the same for each connected solid of the piece,
-then split into clusters by overlapping spans (the `MuzzleTips` rule: one round mouth = one tip; corrected by C3, section 11); markers move with their piece's joint. The loader refuses an unknown
+then split into clusters by overlapping spans (the `MuzzleTips` rule: one round mouth = one tip; corrected by C3, section 11); markers move with their piece's joint. (S1) A marker may also be `at:X Y Z:JOINT`, a point already measured (mm, rest pose) that moves with JOINT
+(virtual ones too; `-` = the static hull): the light models use it, their original pieces are gone; no pivot takes it. The loader refuses an unknown
 key, joint, piece, material, glob that matches nothing, marker or driver (section 5.4), with the file and the key.
 The real `team` globs and recoil travel are tuned by C2 / C4 on screenshots and written back here.
 
@@ -769,3 +770,5 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
 - 2026-12-22, G1 part a and the simplification plan merged (fdd69e3, ac3724e). Simplification (section 0b): S1 shell per joint, S2 game bones, S3 LODs
   (replaces C7), S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes. The owner said yes to two agents at once, one for G1
   part b and one for S1 (they touch different files): an exception to section 0 "each merged before the next starts".
+- 2026-12-22, S1 built: the shell tool, the marker form `at:` (3.4), a second library (`meshoptimizer`) because `manifold3d` simplifies curved parts badly;
+  numbers and what differed from the plan: track-C-simplify.md section 1b. The shipped tank is still the original: whether the light one takes its place is the owner's decision.
