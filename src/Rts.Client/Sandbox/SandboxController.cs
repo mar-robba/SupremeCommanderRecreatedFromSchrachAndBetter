@@ -321,6 +321,12 @@ public sealed partial class SandboxController : IDisposable
                 Panel.Visible = p.On ?? !Panel.Visible;
                 if (p.Tab != null) Panel.SetTab(p.Tab);
                 break;
+            case CadListAction: // (track C, C2) SandboxPanel.Cad.cs
+                foreach (var e in SandboxPanel.CadEntries(Ctx.Db)) ConsoleUi.Print(SandboxPanel.CadLine(e));
+                break;
+            case CadClipAction k: // (track C, C3) SandboxController.Cad.cs
+                PlayCad(null, k.Clip, k.Hold ?? float.NaN);
+                break;
             case GroupAction or GroupsListAction:
                 ExecuteGroups(action); // SandboxController.Groups.cs
                 break;

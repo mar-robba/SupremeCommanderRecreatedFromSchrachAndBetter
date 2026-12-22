@@ -96,6 +96,11 @@ internal sealed class CombatState
     /// lazily (a loaded CombatState has no field initialisers run).</summary>
     [Persistence.NoSave] private WreckCover? _cover;
     public WreckCover Cover => _cover ??= new();
+    /// <summary>(owner session 2026-12-16) Cosine / sine of each unit's hull heading this tick (Combat/Hitbox frames;
+    /// valid for units in AliveList). [NoSave] scratch, recomputed by every Prepare, created lazily (after a load too).</summary>
+    [Persistence.NoSave] private float[]? _headCos, _headSin;
+    public float[] HeadCos => _headCos!;
+    public float[] HeadSin => _headSin!;
     private int _preparedTick = int.MinValue;
     [Persistence.NoSave] private Action<int, int, int>? _layerBody; // cached delegate, recreated lazily after a load
     private SimWorld _w;
@@ -131,6 +136,7 @@ internal sealed class CombatState
             EnemyArmies[a] = m;
         }
 
+        if (_headCos == null || _headCos.Length != u.Capacity) { _headCos = new float[u.Capacity]; _headSin = new float[u.Capacity]; }
         Par.For(u.AliveCount, 512, _layerBody ??= ComputeLayers);
 
         var g = w.Grid;
@@ -151,6 +157,7 @@ internal sealed class CombatState
         {
             int i = u.AliveList[k];
             Layer[i] = OrderSystem.LayerOf(w, i);
+            (_headCos![i], _headSin![i]) = Hitbox.Heading(u.Heading[i]); // (owner session 2026-12-16) own slot
 
             var v = u.Move[i].Velocity;
             float omega = 0;
@@ -173,9 +180,15 @@ internal sealed class CombatState
     /// <summary>Predicted ground position of unit j after t seconds (velocity + estimated turn rate).</summary>
     public Vector2 Predict(UnitStore u, int j, float t) => Ballistics.PredictPosition(u.Pos[j], u.Move[j].Velocity, Omega[j], t);
 
-    /// <summary>Aim/collision center of a unit in 3D.</summary>
+    /// <summary>Aim point of a unit in 3D: its position at the height of its main hitbox's centre (Combat/Hitbox).</summary>
     public Vector3 Center(UnitStore u, int j) =>
         new(u.Pos[j].X, u.Elevation[j] + Catalog.Units[u.Bp[j]].HitHeight, u.Pos[j].Y);
+
+    /// <summary>(owner session 2026-12-16) First parameter in [0, 1] where segment a→b enters unit j's hitboxes, or -1.
+    /// Only for a unit of this tick's AliveList (the grid's units), after <see cref="Prepare"/>: the heading cache of
+    /// other slots is stale.</summary>
+    public float HitT(UnitStore u, int j, Vector3 a, Vector3 b) =>
+        Hitbox.Segment(Catalog.Units[u.Bp[j]].Boxes, u.Pos[j], u.Elevation[j], HeadCos[j], HeadSin[j], a, b);
 
     /// <summary>
     /// Visits units listed in grid cells overlapping the circle, skipping cells that contain no army in
@@ -213,10 +226,10 @@ internal static class CombatFx
 {
     public const int MaxPendingEffects = 32768;
 
-    public static void Add(SimWorld w, EffectKind kind, Vector3 pos, float size, int army, int bp, int weapon = 0)
+    public static void Add(SimWorld w, EffectKind kind, Vector3 pos, float size, int army, int bp, int weapon = 0, UnitHandle source = default)
     {
         var list = w.Events.Effects;
         if (list.Count >= MaxPendingEffects) return;
-        list.Add(new EffectEvent { Kind = kind, Pos = pos, Size = size, Army = army, BlueprintIndex = bp, WeaponIndex = weapon });
+        list.Add(new EffectEvent { Kind = kind, Pos = pos, Size = size, Army = army, BlueprintIndex = bp, WeaponIndex = weapon, Source = source });
     }
 }

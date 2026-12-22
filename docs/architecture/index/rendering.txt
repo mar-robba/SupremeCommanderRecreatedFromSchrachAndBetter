@@ -2,6 +2,18 @@
 # Area rendering: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
 src/Rts.Client/Rendering/BuildFxMath.cs: BuildFx, BuildFxMath -- (V6) The "Builder and beam effects" switch:
+src/Rts.Client/Rendering/Cad/CadAnimator.cs: CadClipRequest, CadUnitState, CadAnimator -- What a unit's clip layer is asked to play:
+src/Rts.Client/Rendering/Cad/CadAsset.cs: CadNode, CadAsset -- (Track C, C2) A pose node of a CAD model:
+src/Rts.Client/Rendering/Cad/CadClip.cs: CadClip -- (Track C, C3) A clip of the kinematic sheet bound to a model's pose nodes, and its sampling, which is the owner's library's (Traccia.valore, pinned by the golden fixtu...
+src/Rts.Client/Rendering/Cad/CadDebug.cs: CadDebug -- (Track C, C3) The debug tools of the jointed CAD models (rendering.md "CAD models"):
+src/Rts.Client/Rendering/Cad/CadFrame.cs: CadFrame -- (Track C, C1) The CAD frame of the owner's models and its conversion to the game's model frame.
+src/Rts.Client/Rendering/Cad/CadManifest.cs: CadPointKind{Literal Tip Tips Top}, CadPoint, CadVirtualJoint, CadDriverKind{WeaponYaw WeaponPitch WeaponRecoil Scan Hatch Sway Spin Fixed Rest Clip}, CadDriver, CadDriverRule, CadManifest -- Where a point of a CAD model is:
+src/Rts.Client/Rendering/Cad/CadMarkers.cs: CadMarker, CadMarkers -- (Track C, C3) A point of the manifest resolved on the rest pose:
+src/Rts.Client/Rendering/Cad/CadMesh.cs: CadChunkData, CadChunk, CadMesh -- (Track C, C2) One chunk of a CAD model before upload:
+src/Rts.Client/Rendering/Cad/CadPose.cs: CadPose -- (Track C, C3) The pose of a CAD model at one scale:
+src/Rts.Client/Rendering/Cad/CadProxy.cs: CadProxyResult, CadProxy -- (Track C, C2) The rest-pose proxy of a CAD model:
+src/Rts.Client/Rendering/Cad/GlbReader.cs: CadFormatException, GlbPiece, GlbModel, GlbReader -- (Track C) A CAD asset file that breaks its contract (rendering.md "CAD models"):
+src/Rts.Client/Rendering/Cad/KinematicSheet.cs: CadJointKind{Rotation Translation}, CadInterp{Linear Smooth}, CadJoint, CadKey, CadClipDef, KinematicSheet
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
 src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):
@@ -15,6 +27,7 @@ src/Rts.Client/Rendering/EffectsRenderer.Beams.cs: EffectsRenderer -- (12b-2) Wo
 src/Rts.Client/Rendering/EffectsRenderer.Build.cs: EffectsRenderer -- (V6) Builder effects, client only, from the snapshot, with BuildFx.On:
 src/Rts.Client/Rendering/EffectsRenderer.Death.cs: EffectsRenderer -- (9b) Death sequences (DeathAnimator):
 src/Rts.Client/Rendering/EffectsRenderer.Fatboy.cs: EffectsRenderer -- (Owner session 2026-11-17) Fatboy effects, client only, from the snapshot:
+src/Rts.Client/Rendering/EffectsRenderer.Muzzle.cs: EffectsRenderer, MuzzleMath -- Shots leave the barrel tip (docs/architecture/rendering.md "Shots leave the barrel tip").
 src/Rts.Client/Rendering/EffectsRenderer.Naval.cs: EffectsRenderer -- Naval effects:
 src/Rts.Client/Rendering/EffectsRenderer.Overcharge.cs: EffectsRenderer -- Commander visuals:
 src/Rts.Client/Rendering/EffectsRenderer.Strategic.cs: EffectsRenderer -- Strategic weapon visuals:
@@ -25,6 +38,8 @@ src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog o
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
 src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame (captured inside BeginMode3D from rlgl, so they always match raylib), frustum planes for culling and world-to-screen projection fo...
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
+src/Rts.Client/Rendering/HitboxFit.cs: HitboxFit -- (owner session 2026-12-16) The collision boxes of every unit, fitted to its drawn 3D model (combat.md "Hitboxes", rendering.md "Hitboxes from the models").
+src/Rts.Client/Rendering/HitboxOverlay.cs: HitboxOverlay -- (owner session 2026-12-16) Debug view of the unit hitboxes (combat.md "Hitboxes", rendering.md "Hitboxes from the models"):
 src/Rts.Client/Rendering/IconAtlas.cs: IconAtlas -- Procedural strategic-icon atlas rasterized on the CPU from signed distance functions (anti-aliased, mipmapped).
 src/Rts.Client/Rendering/IconRenderer.cs: IconRenderer -- SupCom strategic zoom:
 src/Rts.Client/Rendering/InstancedMesh.cs: InstanceData, InstanceDataWide, InstancedMesh -- Per-instance vertex data:
@@ -38,11 +53,13 @@ src/Rts.Client/Rendering/Materials/TerrainStrataRules.cs: TerrainStrataRules, Cr
 src/Rts.Client/Rendering/Materials/TerrainTextures.cs: StrataKind{Grass Snow Ash Sand Gravel Dirt Cracked Mud RockLayered RockRough}, StrataSet, TerrainTextures -- (V2) Surface pattern of one terrain stratum (what the generator draws;
 src/Rts.Client/Rendering/Materials/UnitAo.cs: UnitAo -- (V3) Baked ambient occlusion of a unit mesh, pure (no GL):
 src/Rts.Client/Rendering/Materials/UnitMaterials.cs: MaterialStyle{Uef Cybran}, MaterialKind{Metal DarkMetal Team Glow Glass Tread}, Facing{Top Side Bottom}, AutoSkin, UnitMaterials -- (V3) Look family of a unit model:
+src/Rts.Client/Rendering/MeshBuilder.Indexed.cs: MeshBuilder
 src/Rts.Client/Rendering/MeshBuilder.Parts.cs: PartMark, MeshBuilder -- (V5) A part marked while a model is built:
 src/Rts.Client/Rendering/MeshBuilder.Skin.cs: Skin, MeshBuilder -- (Owner session 2026-11-17) A detail-texture skin for the faces of a unit mesh:
 src/Rts.Client/Rendering/MeshBuilder.Triangles.cs: MeshBuilder
 src/Rts.Client/Rendering/MeshBuilder.cs: Mat, Station, Axis{X Y Z}, MeshBuilder -- Material tags stored in the vertex color ALPHA channel of unit meshes;
 src/Rts.Client/Rendering/MeshLod.cs: LodMeshData, MeshLod -- Simplified mesh arrays (16-bit indices, the vertex layout of MeshBuilder).
+src/Rts.Client/Rendering/MuzzleTips.cs: MuzzleTip, MuzzleTips -- One barrel tip of a turret mesh (turret space:
 src/Rts.Client/Rendering/NukeFx.cs: NukeFx -- Strategic nuke detonation (sim EffectKind.Nuke, Size = outer damage radius S), SupCom-style, ~10 s of action scaled by S:
 src/Rts.Client/Rendering/OrderMarkers.cs: OrderMarkers -- (7b) Draws the order-editing overlays:
 src/Rts.Client/Rendering/OrderOverlay.cs: OrderOverlay -- (I3) The order queue overlay, drawn in screen space after the 3D scene (2D pass, under the strategic icons and the HUD):
@@ -90,6 +107,7 @@ src/Rts.Client/Rendering/TerrainRenderer.cs: TerrainRenderer -- Terrain as 64x64
 src/Rts.Client/Rendering/TerrainShadowBake.cs: TerrainShadowBake -- (9b-2) Terrain self-shadows baked from the heightmap (pure, no GL;
 src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside BeginMode3D):
 src/Rts.Client/Rendering/UnitLod.cs: UnitLod -- (9b-2) Which units use the low-poly mesh:
+src/Rts.Client/Rendering/UnitModels.Cad.cs: UnitModels -- (Track C, C2) The shape cad:NAME:
 src/Rts.Client/Rendering/UnitModels.Cybran.cs: UnitModels -- Cybran faction models (every "cy_*" Visual.Shape):
 src/Rts.Client/Rendering/UnitModels.CybranAir.cs: UnitModels -- Cybran aircraft and the air staging facility (shapes "cy_air_scout" … "cy_air_staging", dispatched by CybranShape in UnitModels.Cybran.cs):
 src/Rts.Client/Rendering/UnitModels.CybranDefense.cs: UnitModels -- Cybran defensive and strategic structures (shapes "cy_pd" … "cy_artillery_structure", dispatched by CybranShape in UnitModels.Cybran.cs):
@@ -103,18 +121,22 @@ src/Rts.Client/Rendering/UnitModels.FaCybran.cs: UnitModels -- (12b-1) Forged Al
 src/Rts.Client/Rendering/UnitModels.FaStations.cs: UnitModels -- (12b-2) Forged Alliance engineering stations and the Novax satellite center:
 src/Rts.Client/Rendering/UnitModels.Fatboy.cs: UnitModels -- (Owner session 2026-12-01) The UEF Fatboy from the owner's mesh data/models/fatboy.stl (one welded mesh, about 18,600 triangles, no colours;
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
+src/Rts.Client/Rendering/UnitModels.Nitrous.cs: UnitModels -- (Owner session 2026-12-12) "Nitrous":
 src/Rts.Client/Rendering/UnitModels.Rigs.cs: UnitPart, UnitModels -- (V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
+src/Rts.Client/Rendering/UnitModels.Swap.cs: UnitModels -- (Owner session 2026-12-12) --model-swap BP=SHAPE[,BP=SHAPE...]:
 src/Rts.Client/Rendering/UnitModels.Tech.cs: UnitModels -- T2/T3 shapes (wave 3, tech tiers).
 src/Rts.Client/Rendering/UnitModels.Teleport.cs: UnitModels
 src/Rts.Client/Rendering/UnitModels.Transport.cs: UnitModels -- Cargo wave shapes:
 src/Rts.Client/Rendering/UnitModels.Units8a.cs: UnitModels -- (8a) UEF shapes:
 src/Rts.Client/Rendering/UnitModels.cs: TurretMode{None Weapon Spin}, UnitModel, UnitModels
+src/Rts.Client/Rendering/UnitRenderer.Cad.cs: UnitRenderer -- (Track C, C2) Units whose model has UnitModel.Jointed (the shape cad:NAME) are drawn with the jointed CAD model (rendering.md "CAD models"):
 src/Rts.Client/Rendering/UnitRenderer.Cargo.cs: UnitRenderer -- Carried units (SimSnapshot.CargoViews / SimSnapshot.CargoUnits):
 src/Rts.Client/Rendering/UnitRenderer.Death.cs: UnitRenderer -- (9b) Dying units (DeathAnimator):
 src/Rts.Client/Rendering/UnitRenderer.Drones.cs: UnitRenderer -- (12b-2) Kennel drone meshes:
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs: UnitRenderer -- (9b-2) Low-poly LOD for far units:
 src/Rts.Client/Rendering/UnitRenderer.Materials.cs: UnitRenderer -- (V3) Unit materials:
+src/Rts.Client/Rendering/UnitRenderer.Muzzle.cs: UnitRenderer -- Shots leave the barrel tip (docs/architecture/rendering.md "Shots leave the barrel tip"):
 src/Rts.Client/Rendering/UnitRenderer.Parts.cs: UnitRenderer -- (V5) Unit parts and animation in the renderer (docs/architecture/rendering.md "Unit parts and animation"):
 src/Rts.Client/Rendering/UnitRenderer.Status.cs: UnitRenderer -- Stealth/cloak/EMP status visuals (UnitView.Status, logic in StatusFx), drawn by DrawStatus right after the water:
 src/Rts.Client/Rendering/UnitRenderer.Submerged.cs: UnitRenderer -- Submerged units (subs below the surface, amphibious units on the sea bed):

@@ -180,13 +180,197 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   draws nothing until points are given. Points follow the land-unit terrain tilt of `UnitRenderer`.
 - Photo studio for models: `--scene studio:ID` ([client.md](client.md)).
 
+## Nitrous model and model swaps (owner session 2026-12-12, outside the plan; client only)
+- `Rendering/UnitModels.Nitrous.cs` (`Nitrous`, one `case` line in `UnitModels.Build`): shape `nitrous`, the blockout
+  of the owner's technical drawings ("3D volumetric blockout", sheet 01 = hull & chassis, sheet 02 = turret & weapons
+  with the owner's corrections of its numbers; sheet 03 not given yet, so no running gear: the hull floats 0.75 m up).
+  Built in metres from `LoftRings` solids (hull: skirt, core with the 18° glacis, two hexagonal sponsons with the team
+  colour outside, the rear deck; turret: turntable Ø 3.6, a faceted hexagonal core 4.5 wide, the tapered bustle with
+  team-coloured sides, the breech block, the remote turret, cupola and sensor pod) and scaled uniformly to the
+  footprint, `s = min(w / 5.4, l / 12.2)`. The turret turns about `NitrousTurretZ` on the core's top; both railgun
+  barrels are one part `barrel0` (Pitch about the breech's front, recoil 0.5 m); they reach 9.2 m in front of the
+  axis, so `UnitModels.Build` widens the cull radius to `NitrousRadius`. Plain faces (`MeshBuilder.Plain`, below):
+  the owner asked for no metal texture on it. No blueprint uses the shape yet. `NitrousModelTests` (upload-free
+  `NitrousBuilders` / `NitrousMeshStats`): the drawings' dimensions, the uniform scale, the barrels part, the cull
+  radius, no detail layer under the automatic skins.
+- `Rendering/UnitModels.Swap.cs` (`ShapeSwaps`, `ShapeOf(bp)`, `ParseSwaps`): `--model-swap BP=SHAPE[,...]` draws
+  blueprint BP with another shape in every `UnitModels.Build` (units, holograms, wrecks, the studio), at BP's
+  Visual.Size. Client only: the sim, balance and rosters do not change. How to make a model: DEV_GUIDE "Making a unit
+  model".
+
+## CAD models (track C, owner session 2026-12-16, outside the waves: `Rendering/Cad/*.cs`, `tools/models/import_cad.py`, client only)
+- What: models the owner builds in their CAD library (the folder modelli3dRTS beside this repository, without
+  git, never written by agents) enter the game as data: a glTF of rigid pieces + a kinematic sheet of joints
+  and clips, read at run time and (C3-C4) animated on their joints. Plan, decisions and modules C1-C8:
+  [roadmap2/track-C-cad-models.md](../roadmap2/track-C-cad-models.md). Done: C1 (read and validate, headless)
+  C2 (drawn at rest) and C3 (joint poses, clips, debug tools): the bullets "(C2)" and "(C3)" below.
+- Folder `data/models/cad/<name>/`: `<name>.glb` and `<name>.cinematica.txt` copied byte for byte from the
+  library's `uscite/<name>/`, `source.txt` (tab-separated: source folder, quality, import time, per file name, size,
+  SHA-256, source mtime) and the hand-written `model.json`. `*.glb binary` in the root `.gitattributes`.
+  `python3 -I tools/models/import_cad.py SRC_DIR NAME [--dest data/models/cad] [--quality fine] [--check]` (stdlib):
+  validates both files with the same refusals as the C# reader (the reader stays the authority), prints the stats
+  (pieces, vertices, triangles, per joint, bounds, materials), copies, re-hashes the copy, writes `source.txt`;
+  `--check` = the copies still match `source.txt` and the source (a re-export shows). It refuses a destination
+  inside the library's `uscite` folder; it never runs the library's own CLI.
+- Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
+  (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
+  The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's
+  matrix = node transform (relative to the root) · P · S(s) (`PieceToModel`, row vectors: transpose for raylib).
+  Scale (track C decision D9): `FitScale` = min(Visual.Size X / fit box width, Size Z / fit box length), the fit box
+  = the pieces of no joint (`fitBox: static`) or all pieces (`all`).
+- Kinematic sheet (`KinematicSheet`): tab-separated UTF-8 lines, `#` = a comment (the first one = `Title`), numbers
+  with a decimal point read with the invariant culture: `giunto NAME PARENT|- rotazione|traslazione "PX PY PZ"
+  "DX DY DZ" REST MIN MAX` (pivot and axis = one field of three numbers), `pezzo INDEX JOINT`, `clip NAME DURATION
+  0|1`, `chiave CLIP JOINT TIME VALUE lineare|morbida`. Joints come out parents first (`ParentIndex`), axes
+  normalised, keys sorted by time per (clip, joint) as `Tracks`; pieces without a `pezzo` line are the static hull.
+  Refused with the line number: an unknown record, kind, interpolation or cyclic flag, a wrong field count, a number
+  that does not parse (a comma) or is not finite, a name with spaces round it, a zero axis, MIN > MAX, REST outside,
+  a duplicate joint / piece / clip, a piece index outside the glb, an unknown or cyclic parent, a piece of an unknown
+  joint, a key of an unknown clip or joint, a key time outside [0, DURATION], two keys at one time.
+- glb subset (`GlbReader`, pure C#): glTF 2.0 binary, one JSON chunk + an optional BIN chunk, one buffer = the BIN
+  chunk, one root node (the scene's, or the only unreferenced node) without a mesh, nodes with TRS or `matrix`, a
+  mesh node per piece named `<material>__<NNNN>__<path>` (`GlbPiece`: index, material, path, node transform,
+  positions + normals + int indices, `FaceVertexStart` / `FaceIndexStart` per primitive = per B-rep face); triangle
+  primitives with float VEC3 POSITION + NORMAL (TEXCOORD_0 ignored), indices UNSIGNED_BYTE / SHORT / INT or none, any
+  byteStride. Refused (a `CadFormatException`, an `IOException` whose message reads `file: where: what`): bad magic,
+  version ≠ 2, a wrong length, more chunks, `extensionsRequired`, an external or second buffer, sparse accessors,
+  non-triangle modes, no NORMAL, unknown component types, an accessor past its view, an index past its primitive,
+  not whole triangles, a non-finite number, a cycle in the node tree, a name that does not parse, piece indices not
+  0..N−1 once each, a root rotation other than −90° X. The file is read once (28 MB) and the JSON parsed in place.
+- Manifest (`CadManifest`, `model.json`, format 1; plain JSON in the sheet's language: names, CAD frame, mm, degrees):
+  `name`, `fitBox`, `fallbackShape` (the procedural shape drawn when the asset cannot load), `materials` (sheet
+  material → palette entry: `hull`, `hull_dark`, `dark`, `metal_light`, `barrel`, `black`, `hazard`, `glow_warm`,
+  `glow_energy`, `glass`), `team` (path globs in team colour), `virtualJoints` (extra joints the sheet lacks: recoil,
+  antenna sway; a piece moves to one only from a joint the new parent descends from), `markers` (`w0`..`w3` = the
+  blueprint's weapons: `top:PIECE`, `tip:±x|±y|±z:PIECE`, `tips:...`), `drivers` (joint → `weapon:N:yaw|pitch`,
+  `weapon:N:recoil:B`, `scan:PERIOD:AMPLITUDE[:PHASE]`, `state:hatch[:OPEN]`, `sway:A`, `spin:RATE`, `fixed:V`,
+  `rest`, `clip:NAME`; `A | B` = B while weapon aim A is inactive, one level), `effects` (`thrusters`, `lights` →
+  globs), `clips` (`onBuilt` → a sheet clip). Globs: `*` = within one path segment, `**` = whole segments, any
+  number. `Parse` refuses unknown or repeated keys at every level and bad values; `Check(glb, sheet)` refuses a used
+  material without a palette entry, a material key neither used nor a library slot, a glob that matches nothing, a
+  marker on a missing piece (exact paths), a virtual joint whose name is taken or whose parent is unknown (or
+  declared later), a driver of an unknown joint, an unknown clip. `CadAsset.Load(name)` reads the three files of
+  `data/models/cad/<name>/` and checks them together (also `model.json`'s name against the folder).
+- The hover tank `carro_hover` (imported 2026-12-16, OCCT 8.0, quality `fine`): 148 pieces, 694,156 vertices,
+  739,500 triangles, 11,727 primitives, 8 materials used, 28.0 MB read in ~0.3 s; 11 joints, 98 piece lines, 3
+  clips, 55 keys; static hull 12.2 × 8.23 m → 0.2187 u/m for Size [1.8, 1.0, 2.7]; the first `model.json` has the
+  materials, the team glob `*/sponsone` (C2; C1 also had `torretta/bustle`: 29.9 % visible), fit box `static`, fallback
+  `nitrous`, `standIn` `uef_t2_amphibious_tank`, drivers `weapon:0:yaw` / `weapon:0:pitch` of the turret and barrels (C2).
+- Tests: `CadReaderTests` (the real asset's numbers and names, the frame: left remote at +X, the main barrels past
+  the hull's nose at +Z, the hull bottom at 0.525 m × s; a synthetic one-triangle glb in TRS / matrix / no-index /
+  UINT forms; each refusal), `CadSheetTests` (the tank's sheet, parents first, the same numbers under a
+  decimal-comma culture: the solution runs with `InvariantGlobalization`, so a cloned culture stands in for it-IT;
+  each refusal with its line), `CadManifestTests` (the tank's manifest checks, globs, points and driver strings, each
+  refusal of `Parse` and `Check`).
+- (C2) Drawn at rest. `CadAsset` (`CadAsset.cs`, moved out of `CadManifest.cs`): the three files + the pose tree
+  (`CadNode`: 0 = the static hull, then the sheet joints, then the virtual joints; `NodeOfPiece`, `TeamPiece`),
+  `FitScale`, the session cache `TryGet` (one warning per failed folder, `Warnings`), `FallbackOf` (lenient
+  `fallbackShape`), `Names()`, `VisibleShare` (software depth buffer from top + 4 sides: the team share; `*/sponsone`
+  = 22.2 %). `CadMesh` (`CadChunkData` / `CadChunk`): per node whole pieces packed greedily into chunks <= 65,535
+  vertices (by faces past that), `MeshBuilder.Unskinned` (`MeshBuilder.Indexed.cs`: Plain, no skin, no AO; `AddIndexed`,
+  `AddVertices`, `ColorAt`, `NormalAt`), uploaded once per (folder, scale) in
+  a static cache; `World[node]` = identity at rest (C3 fills it per unit). `CadProxy` (`CadProxyResult`): grid clustering keyed
+  (group, colour, normal axis, cell) at the finest cell whose total fits 65,535 (the bounds kept by snapping to the
+  group planes), body / turret (node driven by `weapon:0:yaw`, turret space) / `barrel0` on Pitch (node of
+  `weapon:0:pitch`). `UnitModels.Cad.cs`: shape `cad:NAME`, `DrawnShape` (switch off or a failed asset = the fallback,
+  the switch off never reads the asset), `Builders` = the proxy, `UnitModel.Jointed`, `CadRadius` (a bound at every
+  pose: each node's pivot chain + its farthest vertex), `CadPalette`, `--cad-info`. `UnitRenderer.Cad.cs`: `CadFor`
+  (live built units of the snapshot only: ghosts, cargo, deaths, holograms draw the proxy), `AddCad` (one instance per
+  node and unit, `World[n] * unit matrix`), `DrawCad` in the shadow and lit passes, `PreloadCad` (GameSession), a swap
+  (`UnitModels.SwapVersion`, `SetSwap`) or switch change rebuilds the touched models; `--cad on|off` (`CadPresetOn`:
+  Medium+), perf-log `cad Nk (N cad units)`. Tests: `CadModelTests` (chunks, nodes, team share, proxy bounds and
+  parts, `Builders`, the model faces +Z like every unit model, fallback). Cost, printed not gated until C7: 739k
+  triangles and 21 draw calls a model; 1 / 10 / 50 units at 1920x1080 = 183 / 84 / 27 fps (GPU bound).
+- (C3) Poses, clips and the debug tools. `CadPose` (pure maths of a model at a scale): `Pivots` / `Axes` per node in the
+  model frame; `Compute(values, world)` = per node, parents first, the joint's motion about its rest pivot (value − rest:
+  a rotation round the axis, or mm along it) · the parent's matrix, so rest = identity; `Limit` clamps to MIN..MAX, an
+  all-round joint (a range ≥ 360°, `Wraps`) wraps into it; `Blend` goes the short way round on an all-round joint; `Point` = a CAD
+  point (mm) of a node in this pose. `CadClip` = a sheet clip bound to the nodes, sampled like the library's
+  `Traccia.valore` (the mode of the key at a segment's start; smoothstep or linear; tracks never wrap, `TimeAt` loops).
+  `CadMarkers` / `CadMarker`: the manifest's points → mm + the node they move with: a literal, `top:` / `tip:` (the box
+  centre of the rest vertices within `BandMm` 10 mm of the extreme, at the extreme), `tips:` = the same per connected solid
+  of the piece, then split into groups of triangles that overlap across the axis: one round mouth = one tip (w1, the
+  tilted launcher: 6; w3, the roof launcher: 4); `CadNode.PivotMm` of a virtual joint resolves through it. Nothing uses the weapon markers yet (C4).
+  `CadAnimator` (`UnitRenderer.CadAnim`, headless, main thread) gives the joint values of a unit each frame, in layers: L0 rest;
+  L1 / L2 = C4's place (drivers, recoil, sway: the marked line of `Animate`); L3 the clip asked for (`CadClipRequest`: a
+  loop, held at T s, `Here` = held where it is), over the joints it keys, its weight ramping over `BlendSeconds` 0.25 s;
+  the values held by `--cad-pose`; the limits. Requests: per unit (`Play(index, gen, r)`), or per model
+  (`Play(model, r)`: units to come included, single requests forgotten); `Forced` (`--cad-clip`, the studio) wins over both at full
+  weight, without a ramp. Another clip starts once the one playing has faded out; loop ↔ hold of one clip does not ramp.
+  State (`CadUnitState`) per unit index + generation, dropped 20 ticks unseen (`PruneTicks`). Time base = the interpolated snapshot
+  tick (`UnitRenderer.CadTick`: across the whole gap of two snapshots, 0.1 s a tick), so a pause freezes the joints and a
+  replay's speed carries them; a first sight, a rewind or a jump of more than 10 ticks (`JumpTicks`) starts at the target. Cost, printed not
+  gated: the pose of the tank (12 nodes, 11 tracks) 1.6 us per unit and frame in Release, no allocation
+  (gated, `APoseIsCheapAndAllocatesNothing`). In a game nothing drives the joints before C4: turret and barrels stay at rest.
+  `CadDebug`: the specs of `--cad-pose JOINT=V[,...]`, `--cad-clip NAME[@T]`, `--studio-clip`; `Problems` (an unknown joint or clip
+  with the names the model has, a value outside the limits: `cad: WARNING ...` when the model loads); `--cad-joints` (pivot
+  dots, positive axes, a column of "name value" right of each of the first 4 units, virtual joints in pink).
+  Proof: `tools/models/cad_golden.py` asks the owner's library itself for 409 clip values and 128 points of 8 pieces in
+  4 poses (`Fixtures/cad/carro_hover.golden.txt`; largest errors 1.9e-6 and 0.0007 mm, tolerance 0.005 mm). Tests:
+  `CadPoseTests`, `CadClipTests`, `CadAnimatorTests`, `CadDebugTests` (specs, problems, console verb, clip requests).
+
+## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
+- `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):
+  `dotnet run --project src/Rts.Client -- --export-hitboxes [FILE]` (no window, ~4 s, 180 base units, 35 with 2-3
+  boxes). Per unit: the triangles of `UnitModels.Builders(bp)` (body + turret at every pivot; barrel parts =
+  `RigChannel.Pitch` / `Recoil` left out, a barrel is no target; untagged barrels (ArtilleryTurret, Mavor,
+  uef_t3_mobile_artillery) are cut by the trim), above y = 0 (ground / waterline), sampled onto a grid of 32 cells
+  along the longest side, each XZ column filled from its lowest to its highest cell. One box round the cells, trimmed
+  at each end but the bottom while the end slab holds < 12 % of the fullest slab (antennas, masts, untagged barrels),
+  at most 4 % of the part's cells per end. A unit ≥ 5 long or wide tries splits along Y, Z, X (least summed volume,
+  each part ≥ 10 % of the cells) and keeps one that fills ≤ 80 % of the volume it replaces, up to 3 boxes; a split
+  half never trims at its seam (else the slab past the seam would be in neither box). Final faces close on the
+  sample points; a face on a cell plane (seam or trim) reaches `SeamOverlap` = 2 cm past it, so the file's 0.01
+  rounding never opens a gap. Our models are ~1.5-2× FAF's SizeX / Z (the game's scale): the boxes follow the drawn
+  models. Known: the Monkeylord is one box round its whole leg span (the legs reach the full extent at the bottom).
+- `HitboxFitTests` fails while the file differs from what the models give: after a model change re-run the export
+  (DEV_GUIDE "Making a unit model").
+- `HitboxOverlay`: the edges of every unit's boxes through the models (no depth test), in the sim's frame (snapshot
+  position, elevation, hull heading; no tilt or bobbing); main box yellow, others orange, a cross at the aim point.
+  On with `--hitboxes`, Ctrl+F8 (`Hotkeys.Hitboxes`) or the sandbox Tools tab's VIEW → Hitbox button.
+
+## Shots leave the barrel tip (owner session 2026-12-15, outside the plan; client only but two cosmetic sim fields)
+The owner saw shots start "from a random point" instead of the barrel tip. Two causes: a projectile fired in tick T
+stands at the sim muzzle in snapshot T, and the plain interpolation `Pos - Vel · (1 - alpha) · tick` drew it a whole
+tick of flight *behind* it (behind the tank, under the ground for arcs); and the sim muzzle (unit centre at
+`CombatCatalog.MuzzleHeight`, flash a little forward) knows nothing of the model's barrels.
+- `Rendering/MuzzleTips.cs`: `MuzzleTip(Tip, Pivot, Pitches)` in turret space; `MuzzleTips.Find(MeshBuilder turret)`
+  takes the turret's `barrel*` parts on the Pitch / Recoil channel (else the whole turret mesh), the faces within 3 %
+  of the z extent from the front, grouped by overlapping x spans (one round barrel = one tip, twin barrels = two;
+  ≤ `MaxTips` 8, sorted by x); `World(tip, turret, pitch, pitched)` (turret = the turret's world matrix) raises a Pitch part's tip like the rig.
+  `UnitModels.Builders(bp)` (upload-free; `Build` = materials scope + `Builders` + upload + `Rig`) finds them
+  **before** `FinishModel`, so enhancement attachments on a commander's turret are no barrels → `UnitModel.Muzzles`
+  (empty = no weapon turret: the effects keep the sim muzzle). `MeshBuilder.Indices` exposes the triangles.
+- `Rendering/UnitRenderer.Muzzle.cs`: `AddUnit` records, per slot, the pose each drawn weapon turret had this frame
+  (`RecordMuzzlePose`: generation, body matrix, turret basis, near = drawn with parts); `TryMuzzle(cur, src, weapon,
+  barrel, out tip)` = that pose + the weapon's pitch (as `AddTurretParts` draws it) → a world tip; false when the unit
+  was not drawn (culled, submerged, cloaked, icons), has no tips, or the weapon aims more than `MuzzleYawTolerance`
+  (0.35 rad) away from the drawn turret. Poses live from `UnitRenderer.Draw` to `EndMuzzleFrame` (the effects draw
+  after the units in `GameSession.Frame.cs`).
+- `Rendering/EffectsRenderer.Muzzle.cs`: `BeginShots` (fresh shots = ids above every id of the previous snapshot,
+  only when ticks are consecutive; a rewind clears), `AtMuzzle` (MuzzleFlash / Overcharge / Beam events with a
+  `Source` move to the tip), `ShotPos` (a fresh shot is held at the tip for its spawn tick; then it flies on the sim
+  path plus the offset tip − sim muzzle, faded out over `MuzzleMath.FadeLength` of flight = 6 × the offset, 2 u ..
+  half the range, smooth step `OffsetShare`), `EndShots`. Barrels take turns per (unit, weapon)
+  (`MuzzleMath.TakeBarrel`: each projectile or instant beam takes the next barrel, a flash or a continuous beam pulse
+  the barrel of its tick's first shot). **Streak cap:** `QuadBatch.Streak` draws behind the head, so a shot at the tip
+  would streak back through the barrel and turret: `DrawProjectile(..., tail)` caps every streak at the way flown from
+  the tip (`MinTail` 0.25 at the tip; free from `TailFree` 8 u). `MuzzleMath.FromBarrel`: torpedoes, bombs, tactical
+  and strategic missiles and interceptors keep the sim muzzle (tubes, bays, silos).
+- Determinism: the sim only fills `EffectEvent.Source` / `ProjectileView.Source` (not saved, not hashed); all the
+  rest is client drawing. Tests `MuzzleTipsTests` (T1 tank one pitching tip, the Nitrous two, every weapon turret of
+  the db has tips, commander variants = the plain commander, `World`, barrel turns, fade, `FromBarrel`). Visual check:
+  `--sandbox --exec "fog off; spawn tank 1 me at 140,56; spawn uef_t1_power_generator 1 enemy at 150,56" --camera
+  147,56,12` (flat open ground of the default sandbox map), optionally `--model-swap uef_t1_tank=nitrous` (twin barrels).
+
 ## Unit detail textures and materials (owner session 2026-11-17, V3; client only)
 - Images and algorithms on model surfaces: hand skins, opt-in per face (the Fatboy), and with unit materials on an
   automatic skin on every other face, baked AO and PBR-lite lighting with the biome's sky light. With `--detail off`
   and `--materials off` a unit model is drawn exactly as before both.
 - `Rendering/MeshBuilder.Skin.cs`: `Skin` (detail layer + 1, tile size in world units, rotation, anchored at the
   face's corner, paint mode) and the skinned-face path of `MeshBuilder` (`Skin` = default skin, `MapSkin(colour, skin)`
-  = a palette becomes materials). A skinned face uploads per vertex `texcoord` = planar UV on the face (world units),
+  = a palette becomes materials). (Owner session 2026-12-12) `MeshBuilder.Plain` = a builder whose faces take no automatic
+  skin (smooth painted faces; AO, tone and hand skins still apply): a model's choice, the Nitrous. A skinned face uploads per vertex `texcoord` = planar UV on the face (world units),
   `texcoord2` = (layer + 1, ±1 / tile, negative = paint mode), `tangent` = distances to up to four edges of the face
   polygon (linear on the face, so the interpolated value is exact). Bigger polygons are split into fan triangles that
   each keep the four edges they can be near (`MeshBuilderSkinTests`). Meshes without skinned faces upload none of these arrays.

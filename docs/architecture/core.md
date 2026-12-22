@@ -30,7 +30,9 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   armour-table row, combat.md "Armour and damage types") and the cosmetic `EffectEvent`s
   (`EffectKind`; (V6) `EffectKind.Beam` = a weapon beam, `Pos` muzzle → `EffectEvent.Pos2` end, Size = the pulse
   interval of a Beam weapon or 0, raised by `WeaponSystem.BeamFx` for every instant shot and Beam pulse; the fog
-  filter shows it when either end is visible), cleared by the snapshot writer, never read by gameplay code, not
+  filter shows it when either end is visible; (owner session 2026-12-15) `EffectEvent.Source` = the shooting unit of a
+  MuzzleFlash, Overcharge or weapon Beam, default = none (generation 0), so the client moves them to the drawn barrel
+  tip, rendering.md "Shots leave the barrel tip"), cleared by the snapshot writer, never read by gameplay code, not
   saved and not hashed. (V6) `UnitView.WorkTarget` (slot of the unit the build power works on, -2 = a prop,
   -1 = none) / `WorkPos` (its centre) feed the client's build beams (rendering.md "Build, reclaim and beam visuals").
   (M6) `UnitView.ToggleOff` (the unit's switched-off ability bits, `UnitStore.ToggleOff`, written by the
@@ -53,7 +55,8 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
 - `SimSnapshot` is a partial class, one file per area: `SimSnapshot.cs` (header: tick, options, `Units`, `SlotToView`,
   `TryGetUnit`, `UnitView`), `SimSnapshot.Orders.cs` (`OrderView`, orders, factory queues, pings: `MapPingView` of
   `Snapshot/PingViews.cs`, written by `PingSystem.WriteSnapshot`),
-  `SimSnapshot.World.cs` (`ProjectileView`, `PropView` with the wreck `Health`, projectiles, props, effects; (M3)
+  `SimSnapshot.World.cs` (`ProjectileView` (owner session 2026-12-15: `Source` = the firing unit, for the barrel
+  tip), `PropView` with the wreck `Health`, projectiles, props, effects; (M3)
   `CrashView` / `Crashes[0..CrashCount)`: the falling bodies of killed aircraft, by `SnapshotWriter.World.cs`
   `WriteCrashes`, combat.md "Air crash"), `SimSnapshot.Armies.cs`
   (`ArmyView`, armies, sandbox status), `SimSnapshot.Economy.cs` (M2: `ArmyView.EconBreakdown`, who eats the economy,

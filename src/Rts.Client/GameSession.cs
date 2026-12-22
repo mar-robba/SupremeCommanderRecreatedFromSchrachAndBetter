@@ -97,13 +97,14 @@ public sealed partial class GameSession : IDisposable
         _camera = new RtsCamera(terrain) { InputEnabled = opt.ScreenshotPath == null };
         _terrainR = new TerrainRenderer(terrain, cfg.EffectiveBiome); // (8b-3)
         _unitR = new UnitRenderer(db, terrain);
+        _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;
         Ctx = new GameContext
         {
             Db = db, Terrain = terrain, Runner = Runner, Snapshots = _interp, Camera = _camera,
             TerrainRenderer = _terrainR, Feedback = new FeedbackMarkers(), LocalArmy = localArmy,
             LobbyArmyColors = sim.World.Armies.Select(a => ColorUtil.FromRgba(a.Color)).ToArray(), // (I5) ArmyColors via the team palette
-            ReadOnly = replay != null,
+            ReadOnly = replay != null, CadAnim = _unitR.CadAnim,
         };
         Ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette);
         UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin

@@ -1,0 +1,269 @@
+using System.Diagnostics;
+using System.Numerics;
+using System.Text.Json;
+
+namespace Rts.Client.Rendering.Cad;
+
+/// <summary>
+/// (Track C, C2) A pose node of a CAD model: the static root (the hull: the pieces of no joint), a joint of the
+/// kinematic sheet, or a virtual joint of the manifest. In the sheet's terms (CAD frame, mm, degrees); the matrices of
+/// a pose are <see cref="CadPose"/>'s. Nodes come parents first.
+/// </summary>
+public sealed class CadNode
+{
+    /// <summary>The joint's name; "" = the static root.</summary>
+    public string Name = "";
+    /// <summary>Index of the parent node, −1 = the root itself (a sheet joint on the hull has parent 0).</summary>
+    public int Parent = -1;
+    /// <summary>A joint of the manifest (<c>virtualJoints</c>), not of the sheet.</summary>
+    public bool Virtual;
+    public CadJointKind Kind;
+    /// <summary>The pivot as written: a literal in CAD mm (sheet joints, literal virtual pivots) or a marker on a piece.</summary>
+    public CadPoint Pivot;
+    /// <summary>(C3) The pivot in CAD mm at rest: the literal, or the marker's point (<see cref="CadMarkers"/>).</summary>
+    public Vector3 PivotMm;
+    /// <summary>Unit axis, CAD frame.</summary>
+    public Vector3 Axis;
+    public float Rest, Min, Max;
+    /// <summary>The pieces this node moves itself (not its children's), by piece index.</summary>
+    public int[] Pieces = [];
+
+    public bool IsRoot => Parent < 0;
+}
+
+/// <summary>
+/// (Track C) One CAD model as the game reads it: the folder <c>data/models/cad/NAME/</c> with <c>NAME.glb</c>,
+/// <c>NAME.cinematica.txt</c> (both copied byte for byte by <c>tools/models/import_cad.py</c>) and the hand-written
+/// <c>model.json</c>, read and checked against each other (C1), then (C2) the pose tree: the static root, the sheet's
+/// joints, the manifest's virtual joints, the node of every piece and the team pieces. Scale-free: the game's model
+/// frame at a blueprint's fit scale is <see cref="CadFrame"/>'s. Headless (no raylib). <see cref="TryGet"/> caches
+/// one asset per folder for the session, a refusal included (one warning, then the manifest's fallback shape).
+/// </summary>
+public sealed class CadAsset
+{
+    public string Name = "";
+    public string Folder = "";
+    public GlbModel Glb = null!;
+    public KinematicSheet Sheet = null!;
+    public CadManifest Manifest = null!;
+    /// <summary>Pose nodes, parents first: 0 = the static root, then the sheet's joints in sheet order, then the
+    /// manifest's virtual joints in file order.</summary>
+    public CadNode[] Nodes = [];
+    /// <summary>Piece index → its pose node (the innermost joint after the virtual joints took their pieces).</summary>
+    public int[] NodeOfPiece = [];
+    /// <summary>Piece index → drawn in team colour (the manifest's <c>team</c> globs).</summary>
+    public bool[] TeamPiece = [];
+    /// <summary>Wall time of <see cref="Load"/> (the three files and the pose tree; printed, never gated).</summary>
+    public double LoadMs;
+
+    public static string Root => System.IO.Path.Combine(Rts.Sim.Data.DataPaths.FindDataRoot(), "models", "cad");
+    public static string Dir(string name) => System.IO.Path.Combine(Root, name);
+
+    /// <summary>Index of the node named <paramref name="name"/>, −1 = none ("" = the root, 0).</summary>
+    public int NodeIndex(string name)
+    {
+        for (int i = 0; i < Nodes.Length; i++) if (Nodes[i].Name == name) return i;
+        return -1;
+    }
+
+    /// <summary>Whether node <paramref name="node"/> is <paramref name="ancestor"/> or below it.</summary>
+    public bool IsUnder(int node, int ancestor)
+    {
+        for (int n = node; n >= 0; n = Nodes[n].Parent)
+            if (n == ancestor) return true;
+        return false;
+    }
+
+    /// <summary>The pieces fitted to a blueprint's footprint (<c>fitBox</c>): <c>static</c> = the root's, <c>all</c> = every piece.</summary>
+    public bool InFitBox(int piece) => Manifest.FitBox == "all" || NodeOfPiece[piece] == 0;
+
+    /// <summary>Bounds of the fit box in the CAD frame (metres).</summary>
+    public (Vector3 Min, Vector3 Max) FitBoundsCad() => Glb.BoundsCad(p => InFitBox(p.Index));
+
+    /// <summary>Game units per metre that fit the fit box into <paramref name="size"/> (Visual.Size: X wide, Z long;
+    /// track C decision D9).</summary>
+    public float FitScale(Vector3 size)
+    {
+        var (min, max) = FitBoundsCad();
+        return CadFrame.FitScale(MathF.Max(0.1f, size.X), MathF.Max(0.1f, size.Z), max.Y - min.Y, max.X - min.X);
+    }
+
+    /// <summary>Reads the three files of <paramref name="name"/> (from <paramref name="dir"/>, default
+    /// <see cref="Dir"/>) and builds the pose tree; throws <see cref="CadFormatException"/> on a broken contract,
+    /// <see cref="IOException"/> when a file is missing.</summary>
+    public static CadAsset Load(string name, string? dir = null)
+    {
+        var sw = Stopwatch.StartNew();
+        dir ??= Dir(name);
+        var glb = GlbReader.Read(System.IO.Path.Combine(dir, name + ".glb"));
+        var sheet = KinematicSheet.Load(System.IO.Path.Combine(dir, name + ".cinematica.txt"), glb.Pieces.Length);
+        var manifest = CadManifest.Load(System.IO.Path.Combine(dir, "model.json"));
+        if (manifest.Name != name) throw new CadFormatException(manifest.File, "name", $"'{manifest.Name}', the folder is '{name}'");
+        manifest.Check(glb, sheet);
+        var a = new CadAsset { Name = name, Folder = dir, Glb = glb, Sheet = sheet, Manifest = manifest };
+        a.BuildTree();
+        a.LoadMs = sw.Elapsed.TotalMilliseconds;
+        return a;
+    }
+
+    /// <summary>The pose tree (rules of <see cref="CadManifest.Check"/>, which already refused anything that breaks them).</summary>
+    private void BuildTree()
+    {
+        var nodes = new List<CadNode> { new() { Name = "", Parent = -1, Pivot = new CadPoint(CadPointKind.Literal, default, 0, 0, "") } };
+        foreach (var j in Sheet.Joints)
+            nodes.Add(new CadNode
+            {
+                Name = j.Name, Parent = j.ParentIndex < 0 ? 0 : j.ParentIndex + 1, Kind = j.Kind,
+                Pivot = new CadPoint(CadPointKind.Literal, j.PivotMm, 0, 0, ""), Axis = j.Axis, Rest = j.Rest, Min = j.Min, Max = j.Max,
+            });
+        Nodes = nodes.ToArray(); // NodeIndex below reads the nodes added so far
+        var node = new int[Glb.Pieces.Length];
+        for (int i = 0; i < node.Length; i++) node[i] = Sheet.PieceJoint.TryGetValue(i, out var jn) ? NodeIndex(jn) : 0;
+        foreach (var v in Manifest.VirtualJoints)
+        {
+            int index = nodes.Count;
+            nodes.Add(new CadNode
+            {
+                Name = v.Name, Parent = NodeIndex(v.Parent), Virtual = true, Kind = v.Kind, Pivot = v.Pivot, Axis = v.Axis,
+                Rest = v.Rest, Min = v.Min, Max = v.Max,
+            });
+            Nodes = nodes.ToArray();
+            foreach (var p in Glb.Pieces)
+                if (v.Pieces.Any(g => CadManifest.GlobMatch(g, p.Path))) node[p.Index] = index;
+        }
+        for (int n = 0; n < Nodes.Length; n++)
+        {
+            var list = new List<int>();
+            for (int i = 0; i < node.Length; i++) if (node[i] == n) list.Add(i);
+            Nodes[n].Pieces = list.ToArray();
+        }
+        NodeOfPiece = node;
+        foreach (var n in Nodes)
+        {
+            var at = CadMarkers.Resolve(this, n.Pivot).PointsMm;
+            if (at.Length != 1) throw new CadFormatException(Manifest.File, $"virtualJoints '{n.Name}'", $"the pivot '{n.Pivot}' has {at.Length} points, one expected");
+            n.PivotMm = at[0];
+        }
+        TeamPiece = Glb.Pieces.Select(p => Manifest.Team.Any(g => CadManifest.GlobMatch(g, p.Path))).ToArray();
+    }
+
+    // ------------------------------------------------------------------ the session cache
+
+    private static readonly object Lock = new();
+    private static readonly Dictionary<string, (CadAsset? Asset, string Error)> Cache = new(StringComparer.Ordinal);
+    /// <summary>Warnings printed so far (one per folder that failed to load; tests read it).</summary>
+    public static int Warnings { get; private set; }
+
+    /// <summary>The asset <paramref name="name"/> (from <paramref name="dir"/>, default <see cref="Dir"/>), loaded once
+    /// per folder for the session. False = it cannot load: <paramref name="error"/> names the file and the key, and
+    /// the first failure of a folder printed one warning.</summary>
+    public static bool TryGet(string name, out CadAsset? asset, out string error, string? dir = null)
+    {
+        dir = System.IO.Path.GetFullPath(dir ?? Dir(name));
+        lock (Lock)
+        {
+            if (!Cache.TryGetValue(dir, out var hit))
+            {
+                try { hit = (Load(name, dir), ""); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    hit = (null, e.Message);
+                    Warnings++;
+                    Console.WriteLine($"cad: WARNING the model '{name}' cannot load ({e.Message}); drawing its fallback shape '{FallbackOf(name, dir)}'");
+                }
+                Cache[dir] = hit;
+            }
+            (asset, error) = hit;
+            return asset != null;
+        }
+    }
+
+    /// <summary>The shape drawn when the asset cannot load or the CAD switch is off: the manifest's
+    /// <c>fallbackShape</c>, read leniently (a manifest that fails its checks still names it); "" = none (the
+    /// default box).</summary>
+    public static string FallbackOf(string name, string? dir = null)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(System.IO.Path.Combine(dir ?? Dir(name), "model.json")));
+            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("fallbackShape", out var f)
+                   && f.ValueKind == JsonValueKind.String ? f.GetString() ?? "" : "";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return ""; }
+    }
+
+    /// <summary>The model folders of <see cref="Root"/> (those with a <c>model.json</c>), by name.</summary>
+    public static string[] Names()
+    {
+        if (!Directory.Exists(Root)) return [];
+        return Directory.GetDirectories(Root).Where(d => File.Exists(System.IO.Path.Combine(d, "model.json")))
+                        .Select(d => System.IO.Path.GetFileName(d)).Order(StringComparer.Ordinal).ToArray();
+    }
+
+    // ------------------------------------------------------------------ the visible surface
+
+    /// <summary>
+    /// The share of the model's visible surface (at rest) that the pieces <paramref name="filter"/> keeps cover: the
+    /// model is rasterised with a depth buffer from above and from the four sides (<paramref name="res"/> pixels over
+    /// its longest side, orthographic), and each covered pixel counts for the piece seen there. A triangle smaller than
+    /// a pixel still marks its centroid's pixel. Used to tune the manifest's <c>team</c> globs (track C: 15-25 %).
+    /// </summary>
+    public float VisibleShare(Func<int, bool> filter, int res = 192)
+    {
+        var (min, max) = Glb.BoundsCad();
+        var ext = max - min;
+        float px = MathF.Max(ext.X, MathF.Max(ext.Y, ext.Z)) / res;
+        var world = Glb.Pieces.Select(p => p.Positions.Select(v => Vector3.Transform(v, p.Local)).ToArray()).ToArray();
+        long hit = 0, all = 0;
+        // (u axis, v axis, depth axis, depth sign): top (+Z down), left (+Y), right (−Y), front (+X), back (−X)
+        foreach (var (u, v, d, sign) in new[] { (0, 1, 2, 1f), (0, 2, 1, 1f), (0, 2, 1, -1f), (1, 2, 0, 1f), (1, 2, 0, -1f) })
+        {
+            int w = (int)MathF.Ceiling(ext[u] / px) + 1, h = (int)MathF.Ceiling(ext[v] / px) + 1;
+            var depth = new float[w * h];
+            Array.Fill(depth, float.NegativeInfinity);
+            var owner = new int[w * h];
+            Array.Fill(owner, -1);
+            for (int pi = 0; pi < world.Length; pi++)
+            {
+                var pos = world[pi];
+                var idx = Glb.Pieces[pi].Indices;
+                for (int t = 0; t + 2 < idx.Length; t += 3)
+                    Raster(pos[idx[t]], pos[idx[t + 1]], pos[idx[t + 2]], pi);
+            }
+            for (int k = 0; k < owner.Length; k++)
+                if (owner[k] >= 0) { all++; if (filter(owner[k])) hit++; }
+
+            void Raster(Vector3 a, Vector3 b, Vector3 c, int piece)
+            {
+                float ax = (a[u] - min[u]) / px, ay = (a[v] - min[v]) / px, az = sign * a[d];
+                float bx = (b[u] - min[u]) / px, by = (b[v] - min[v]) / px, bz = sign * b[d];
+                float cx = (c[u] - min[u]) / px, cy = (c[v] - min[v]) / px, cz = sign * c[d];
+                float area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+                int x0 = Math.Max(0, (int)MathF.Floor(MathF.Min(ax, MathF.Min(bx, cx)))), x1 = Math.Min(w - 1, (int)MathF.Ceiling(MathF.Max(ax, MathF.Max(bx, cx))));
+                int y0 = Math.Max(0, (int)MathF.Floor(MathF.Min(ay, MathF.Min(by, cy)))), y1 = Math.Min(h - 1, (int)MathF.Ceiling(MathF.Max(ay, MathF.Max(by, cy))));
+                bool any = false;
+                if (MathF.Abs(area) > 1e-9f)
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            float qx = x + 0.5f, qy = y + 0.5f;
+                            float l0 = ((bx - qx) * (cy - qy) - (cx - qx) * (by - qy)) / area;
+                            float l1 = ((cx - qx) * (ay - qy) - (ax - qx) * (cy - qy)) / area;
+                            float l2 = 1 - l0 - l1;
+                            if (l0 < 0 || l1 < 0 || l2 < 0) continue;
+                            any = true;
+                            Put(x, y, l0 * az + l1 * bz + l2 * cz, piece);
+                        }
+                if (!any) Put((int)((ax + bx + cx) / 3), (int)((ay + by + cy) / 3), (az + bz + cz) / 3, piece);
+            }
+
+            void Put(int x, int y, float z, int piece)
+            {
+                if ((uint)x >= (uint)w || (uint)y >= (uint)h) return;
+                int k = y * w + x;
+                if (z > depth[k]) { depth[k] = z; owner[k] = piece; }
+            }
+        }
+        return all == 0 ? 0 : (float)hit / all;
+    }
+}

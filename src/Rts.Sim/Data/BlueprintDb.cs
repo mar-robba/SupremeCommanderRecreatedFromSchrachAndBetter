@@ -81,6 +81,7 @@ public sealed class BlueprintDb
                 throw new InvalidDataException($"Error loading blueprint '{file}': {e.Message}", e);
             }
         }
+        HitboxFile.Apply(db, HitboxFile.Load(HitboxFile.PathFor(dir))); // (owner session 2026-12-16) before the variants copy them
         db.FinalizeDb();
         db.Factions = FactionDb.LoadDirectory(factionDir ?? DataPaths.FactionDirFor(dir), db);
         return db;

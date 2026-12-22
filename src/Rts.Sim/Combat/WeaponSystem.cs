@@ -373,7 +373,7 @@ public static class WeaponSystem
         if (list.Count >= CombatFx.MaxPendingEffects) return;
         var beam = w.Blueprints[shot.Bp].Weapons[shot.Weapon].Beam;
         list.Add(new EffectEvent { Kind = EffectKind.Beam, Pos = shot.FlashPos, Pos2 = end, Size = beam?.TickInterval ?? 0f,
-            Army = shot.Army, BlueprintIndex = shot.Bp, WeaponIndex = shot.Weapon });
+            Army = shot.Army, BlueprintIndex = shot.Bp, WeaponIndex = shot.Weapon, Source = shot.Source });
     }
 
     /// <summary>(U1) World position of a barrel: offset in turret space (X along (-sin h, cos h), Y up, Z along the
@@ -395,9 +395,9 @@ public static class WeaponSystem
     {
         Testing.SimCoverage.Shot(w, shot.Bp, shot.Weapon, shot.Flash && (shot.Flags & ProjectileFlags.Overcharge) != 0);
         if (shot.Flash)
-            CombatFx.Add(w, EffectKind.MuzzleFlash, shot.FlashPos, 0.4f + MathF.Min(shot.Damage, 200f) / 250f, shot.Army, shot.Bp, shot.Weapon);
+            CombatFx.Add(w, EffectKind.MuzzleFlash, shot.FlashPos, 0.4f + MathF.Min(shot.Damage, 200f) / 250f, shot.Army, shot.Bp, shot.Weapon, shot.Source);
         if (shot.Flash && (shot.Flags & ProjectileFlags.Overcharge) != 0)
-            CombatFx.Add(w, EffectKind.Overcharge, shot.FlashPos, shot.DamageRadius, shot.Army, shot.Bp, shot.Weapon);
+            CombatFx.Add(w, EffectKind.Overcharge, shot.FlashPos, shot.DamageRadius, shot.Army, shot.Bp, shot.Weapon, shot.Source);
 
         if (shot.Instant)
         {
@@ -406,6 +406,14 @@ public static class WeaponSystem
             var target = shot.Target;
             var cs = CombatState.Of(w);
             var hitPos = u.IsActive(target) ? cs.Center(u, target.Index) : shot.TargetPos;
+            if (u.IsActive(target) && !cs.Catalog.Units[u.Bp[target.Index]].IsWall)
+            {
+                // (owner session 2026-12-16) the beam ends where it enters the target's hitbox (Combat/Hitbox)
+                int tj = target.Index;
+                var (hc, hs) = Hitbox.Heading(u.Heading[tj]); // not the per-tick cache: a forced target may be off the alive list
+                float bt = Hitbox.Segment(cs.Catalog.Units[u.Bp[tj]].Boxes, u.Pos[tj], u.Elevation[tj], hc, hs, shot.Pos, hitPos);
+                if (bt > 0f) hitPos = DMath.Lerp(shot.Pos, hitPos, bt);
+            }
             // Enemy shield domes between the muzzle and the target absorb the beam (Strategic module).
             int fxBefore = w.Events.Effects.Count;
             if (Strategic.ShieldSystem.TryBlockInstant(w, shot.Army, shot.Pos, hitPos, shot.Damage, shot.Bp, shot.Weapon))

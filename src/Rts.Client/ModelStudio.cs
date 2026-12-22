@@ -26,6 +26,11 @@ public sealed class ModelStudio
 
     /// <summary><c>--studio-views</c> (null = <see cref="DefaultViews"/>).</summary>
     public static string? ViewsCli;
+    /// <summary>(Track C, C3) <c>--studio-clip NAME@T[,T...]</c> or <c>NAME@FROM-TO:FPS</c>: a CAD model held at each time of
+    /// a clip, one shot per view and time (the times of the first view first); more than <see cref="SheetShots"/> shots
+    /// are saved without the sheet.</summary>
+    public static string? ClipCli;
+    private const int SheetShots = 24;
     /// <summary><c>--studio-build ID</c>: a factory unit starts building this (infinite resources), e.g. to see the
     /// Fatboy's assembly well at work.</summary>
     public static string? BuildCli;
@@ -65,7 +70,9 @@ public sealed class ModelStudio
         o.Players = 2;
         o.NoFog = true;
         o.ScreenshotPath ??= Path.GetFullPath("screenshots/studio.png");
-        o.Frames = Warmup + ParseViews(ViewsCli).Length * Step;
+        var (clip, times) = Times();
+        o.Frames = Warmup + ParseViews(ViewsCli).Length * times.Length * Step;
+        if (clip.Length > 0) Rendering.Cad.CadDebug.Clip = new(clip, times[0]); // set before the model loads: an unknown clip is reported there
     }
 
     /// <summary>Spawns the unit for army 0 on the flattest dry spot near the centre, facing +X, props cleared around it;
@@ -134,7 +141,13 @@ public sealed class ModelStudio
 
     // ------------------------------------------------------------------ per session
 
+    /// <summary>The clip times to shoot; without <c>--studio-clip</c> one shot per view and no clip.</summary>
+    private static (string Clip, float[] Times) Times() => ClipCli == null ? ("", [0]) : Rendering.Cad.CadDebug.ParseTimes(ClipCli);
+
     private readonly View[] _views;
+    private readonly (string Clip, float[] Times) _clip = Times();
+    private int _saved;
+    private int Shots => _views.Length * _clip.Times.Length;
     private readonly Vector3 _focus;
     private readonly float _defaultDist, _heading;
     private readonly string _out;
@@ -157,7 +170,9 @@ public sealed class ModelStudio
     public bool Frame(RtsCamera cam)
     {
         _frame++;
-        var v = _views[Math.Clamp((_frame - Warmup - 1) / Step, 0, _views.Length - 1)];
+        int shot = Math.Clamp((_frame - Warmup - 1) / Step, 0, Shots - 1);
+        var v = _views[shot / _clip.Times.Length];
+        if (_clip.Clip.Length > 0) Rendering.Cad.CadDebug.Clip = new(_clip.Clip, _clip.Times[shot % _clip.Times.Length]);
         cam.PitchOverride = v.PitchDeg * MathF.PI / 180f;
         var aim = _focus + new Vector3(MathF.Cos(_heading) * v.Fwd, v.Up, MathF.Sin(_heading) * v.Fwd);
         cam.LookAtPoint(aim, v.Dist > 0 ? v.Dist : _defaultDist, _heading - v.YawDeg * MathF.PI / 180f);
@@ -170,11 +185,14 @@ public sealed class ModelStudio
         int rel = _frame - Warmup;
         if (rel <= 0 || rel % Step != 0) return;
         int k = rel / Step - 1;
-        if (_done || k != _shots.Count || k >= _views.Length) return;
+        if (_done || k != _saved || k >= Shots) return;
+        Rlgl.DrawRenderBatchActive(); // 2D drawn over the scene (--cad-joints) still waits in raylib's batch: a read of the pixels does not flush it
         var img = Raylib.LoadImageFromScreen();
         Raylib.ExportImage(img, Numbered((k + 1).ToString()));
-        _shots.Add(img);
-        if (_shots.Count == _views.Length) WriteSheet();
+        _saved++;
+        if (Shots > SheetShots) Raylib.UnloadImage(img); // a frame sequence: too many images for one sheet
+        else _shots.Add(img);
+        if (_shots.Count == Shots) WriteSheet();
     }
 
     private string Numbered(string suffix)
@@ -202,6 +220,6 @@ public sealed class ModelStudio
         foreach (var s in _shots) Raylib.UnloadImage(s);
         _shots.Clear();
         _done = true;
-        Console.WriteLine($"studio: {n} views + sheet saved: {path}");
+        Console.WriteLine($"studio: {n} shots + sheet saved: {path}");
     }
 }

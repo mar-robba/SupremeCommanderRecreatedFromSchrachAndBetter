@@ -103,14 +103,18 @@ public class AiTests
         // on this seed (an AI-vs-AI knife edge, not a bug); the match itself is checked by Rts.Bench -- ai.
         TestUtil.ClearMapProps(w);
         var deaths = new int[2];
-        int limit = 8 * 60 * SimWorld.TicksPerSecond; // 8 game minutes
+        // (owner session 2026-12-16) 15 game minutes: with the hitboxes misses miss and first attacks come later
+        // (aimatrix quick: first attack mean 14.7 min, was 8.3).
+        int limit = 15 * 60 * SimWorld.TicksPerSecond;
         int t = 0;
-        for (; t < limit && deaths[0] + deaths[1] < 10; t++) Step(sim, deaths);
+        // (owner session 2026-12-16, hitboxes) Early skirmishes can reach 10 deaths before the first wave: play on
+        // until a wave is out too.
+        int Waves() => AiSystem.StateOf(w) is { } s ? s.Brain(0).Military.WavesLaunched + s.Brain(1).Military.WavesLaunched : 0;
+        for (; t < limit && (deaths[0] + deaths[1] < 10 || Waves() == 0); t++) Step(sim, deaths);
         Assert.True(deaths[0] + deaths[1] >= 10, $"only {deaths[0]}+{deaths[1]} deaths after {t} ticks");
         // Both AIs still have their commanders (nobody suicided the ACU early).
         Assert.True(w.Units.IsActive(w.Armies[0].Commander) && w.Units.IsActive(w.Armies[1].Commander));
-        var st = AiSystem.StateOf(w)!;
-        Assert.True(st.Brain(0).Military.WavesLaunched + st.Brain(1).Military.WavesLaunched > 0);
+        Assert.True(Waves() > 0, $"no attack wave after {t} ticks");
     }
 
     [Fact]

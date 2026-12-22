@@ -1,0 +1,473 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Numerics;
+using System.Text.Json;
+
+namespace Rts.Client.Rendering.Cad;
+
+/// <summary>(Track C) A CAD asset file that breaks its contract (rendering.md "CAD models"): the message names the
+/// file and the place (a node, a line of the sheet, a key of the manifest).</summary>
+public sealed class CadFormatException : IOException
+{
+    public string FileName { get; }
+    public string Where { get; }
+
+    public CadFormatException(string file, string where, string message)
+        : base($"{file}: {where}: {message}")
+    {
+        FileName = file;
+        Where = where;
+    }
+}
+
+/// <summary>(Track C, C1) One rigid piece of a CAD glb: a node named <c>&lt;material&gt;__&lt;NNNN&gt;__&lt;path&gt;</c>
+/// with one mesh. Vertices are in the piece's own frame (CAD axes, metres); <see cref="Local"/> takes them to the
+/// model's CAD frame (the root's own rotation excluded). Faces = the glTF primitives (one per B-rep face).</summary>
+public sealed class GlbPiece
+{
+    public int Index;
+    public string Material = "";
+    public string Path = "";
+    public string NodeName = "";
+    public int Node;
+    /// <summary>Piece frame → CAD frame of the model (metres, row vectors: <c>v' = v · Local</c>).</summary>
+    public Matrix4x4 Local = Matrix4x4.Identity;
+    public Vector3[] Positions = [];
+    public Vector3[] Normals = [];
+    /// <summary>Triangles (3 per triangle), into <see cref="Positions"/>, in the file's winding.</summary>
+    public int[] Indices = [];
+    /// <summary>First vertex of each face, plus the vertex count at the end (length = faces + 1).</summary>
+    public int[] FaceVertexStart = [0];
+    /// <summary>First index of each face, plus the index count at the end (length = faces + 1).</summary>
+    public int[] FaceIndexStart = [0];
+
+    public int Faces => FaceVertexStart.Length - 1;
+    public int VertexCount => Positions.Length;
+    public int TriangleCount => Indices.Length / 3;
+
+    /// <summary>Bounds of the piece in the model's CAD frame (metres).</summary>
+    public (Vector3 Min, Vector3 Max) BoundsCad()
+    {
+        var min = new Vector3(float.MaxValue);
+        var max = new Vector3(float.MinValue);
+        foreach (var p in Positions)
+        {
+            var w = Vector3.Transform(p, Local);
+            min = Vector3.Min(min, w);
+            max = Vector3.Max(max, w);
+        }
+        return (min, max);
+    }
+}
+
+/// <summary>(Track C, C1) The pieces of a CAD glb, by piece index (0..N−1).</summary>
+public sealed class GlbModel
+{
+    public string File = "";
+    public string Generator = "";
+    public Matrix4x4 Root = Matrix4x4.Identity;
+    public GlbPiece[] Pieces = [];
+    public int Vertices;
+    public int Triangles;
+    public int Primitives;
+    public long Bytes;
+    /// <summary>Wall time of <see cref="GlbReader.Read(string)"/>, file read included (printed, never gated).</summary>
+    public double ReadMs;
+
+    /// <summary>Bounds in the model's CAD frame (metres) of the pieces <paramref name="filter"/> keeps (all if null).</summary>
+    public (Vector3 Min, Vector3 Max) BoundsCad(Func<GlbPiece, bool>? filter = null)
+    {
+        var min = new Vector3(float.MaxValue);
+        var max = new Vector3(float.MinValue);
+        foreach (var p in Pieces)
+        {
+            if (filter != null && !filter(p)) continue;
+            var (a, b) = p.BoundsCad();
+            min = Vector3.Min(min, a);
+            max = Vector3.Max(max, b);
+        }
+        return (min, max);
+    }
+}
+
+/// <summary>
+/// (Track C, C1) Reads the glTF 2.0 binary subset the owner's CAD exporter (OCCT) writes, rendering.md "CAD models":
+/// one JSON chunk and one BIN chunk; one root node with the −90° X rotation (CAD Z-up → glTF Y-up, checked then
+/// ignored) and below it nodes with TRS or <c>matrix</c>; a mesh node per piece; triangle primitives with POSITION +
+/// NORMAL (float VEC3, TEXCOORD_0 ignored), indices UNSIGNED_BYTE / SHORT / INT or none, any byteStride. Everything
+/// else is refused with a <see cref="CadFormatException"/>. Pure C#, no raylib, headless.
+/// </summary>
+public static class GlbReader
+{
+    private const uint Magic = 0x46546C67;     // "glTF"
+    private const uint ChunkJson = 0x4E4F534A; // "JSON"
+    private const uint ChunkBin = 0x004E4942;  // "BIN\0"
+    private const int Float = 5126, UByte = 5121, UShort = 5123, UInt = 5125;
+
+    public static GlbModel Read(string path)
+    {
+        var sw = Stopwatch.StartNew();
+        var m = Read(File.ReadAllBytes(path), System.IO.Path.GetFileName(path));
+        m.ReadMs = sw.Elapsed.TotalMilliseconds;
+        return m;
+    }
+
+    public static GlbModel Read(byte[] data, string file)
+    {
+        if (data.Length < 20) throw Fail(file, "header", "too short for a binary glTF");
+        if (U32(data, 0) != Magic) throw Fail(file, "header", "bad magic: not a binary glTF (.glb)");
+        uint version = U32(data, 4);
+        if (version != 2) throw Fail(file, "header", $"glTF version {version}, 2 expected");
+        uint length = U32(data, 8);
+        if (length != data.Length) throw Fail(file, "header", $"the length field says {length} bytes, the file has {data.Length}");
+        long jsonLen = U32(data, 12);
+        if (U32(data, 16) != ChunkJson) throw Fail(file, "chunk 0", "the first chunk is not JSON");
+        if (20 + jsonLen > data.Length) throw Fail(file, "chunk 0", "the JSON chunk runs past the end of the file");
+        long o = 20 + jsonLen;
+        int binStart = 0, binLen = 0;
+        if (o < data.Length)
+        {
+            if (o + 8 > data.Length) throw Fail(file, "chunk 1", "truncated chunk header");
+            long bl = U32(data, (int)o);
+            if (U32(data, (int)o + 4) != ChunkBin) throw Fail(file, "chunk 1", "the second chunk is not BIN");
+            if (o + 8 + bl > data.Length) throw Fail(file, "chunk 1", "the BIN chunk runs past the end of the file");
+            binStart = (int)o + 8;
+            binLen = (int)bl;
+            o = binStart + bl;
+            if (o != data.Length) throw Fail(file, "chunk 2", "more than one JSON and one BIN chunk");
+        }
+
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(new ReadOnlyMemory<byte>(data, 20, (int)jsonLen)); }
+        catch (JsonException e) { throw new CadFormatException(file, "JSON chunk", e.Message); }
+        using (doc)
+        {
+            var g = new Ctx(file, data, binStart, binLen, doc.RootElement);
+            return g.Build();
+        }
+    }
+
+    private sealed class Ctx
+    {
+        private readonly string _file;
+        private readonly byte[] _data;
+        private readonly int _binStart, _binLen;
+        private readonly JsonElement _root;
+        private JsonElement[] _nodes = [], _meshes = [], _accessors = [], _views = [];
+        private readonly Dictionary<int, MeshData> _meshCache = new();
+
+        public Ctx(string file, byte[] data, int binStart, int binLen, JsonElement root)
+        {
+            _file = file;
+            _data = data;
+            _binStart = binStart;
+            _binLen = binLen;
+            _root = root;
+        }
+
+        public GlbModel Build()
+        {
+            if (_root.ValueKind != JsonValueKind.Object) throw Fail(_file, "JSON chunk", "not a JSON object");
+            if (!_root.TryGetProperty("asset", out var asset) || !asset.TryGetProperty("version", out var ver)
+                || ver.ValueKind != JsonValueKind.String || !(ver.GetString() ?? "").StartsWith("2."))
+                throw Fail(_file, "asset", "asset.version 2.x expected");
+            string generator = asset.TryGetProperty("generator", out var gen) && gen.ValueKind == JsonValueKind.String ? gen.GetString() ?? "" : "";
+            if (_root.TryGetProperty("extensionsRequired", out var req) && req.ValueKind == JsonValueKind.Array && req.GetArrayLength() > 0)
+                throw Fail(_file, "extensionsRequired", "required extensions are not supported: " + string.Join(", ", req.EnumerateArray().Select(e => e.ToString())));
+            _nodes = Array(_root, "nodes");
+            _meshes = Array(_root, "meshes");
+            _accessors = Array(_root, "accessors");
+            _views = Array(_root, "bufferViews");
+            var buffers = Array(_root, "buffers");
+            if (buffers.Length > 1) throw Fail(_file, "buffers", "more than one buffer");
+            if (buffers.Length == 1)
+            {
+                if (buffers[0].TryGetProperty("uri", out _)) throw Fail(_file, "buffers[0]", "an external buffer (uri): only the BIN chunk is read");
+                long bl = Int(buffers[0], "byteLength", "buffers[0]");
+                if (bl > _binLen) throw Fail(_file, "buffers[0]", $"byteLength {bl} is larger than the BIN chunk ({_binLen})");
+            }
+
+            int rootNode = RootNode();
+            var rootEl = _nodes[rootNode];
+            if (rootEl.TryGetProperty("mesh", out _)) throw Fail(_file, $"node {rootNode}", "the root node carries a mesh (pieces are its children)");
+            var rootM = NodeMatrix(rootEl, $"node {rootNode}");
+            if (!CadFrame.IsExpectedRoot(rootM))
+                throw Fail(_file, $"node {rootNode} '{NameOf(rootEl)}'", "the root transform is not the exporter's −90° rotation about X (CAD Z-up → glTF Y-up)");
+
+            var pieces = new List<GlbPiece>();
+            var visited = new bool[_nodes.Length];
+            visited[rootNode] = true;
+            var stack = new Stack<(int Node, Matrix4x4 Parent)>();
+            foreach (int c in Children(rootEl, rootNode).Reverse()) stack.Push((c, Matrix4x4.Identity));
+            while (stack.Count > 0)
+            {
+                var (n, parent) = stack.Pop();
+                if (visited[n]) throw Fail(_file, $"node {n}", "the node tree has a cycle or a node with two parents");
+                visited[n] = true;
+                var el = _nodes[n];
+                var local = NodeMatrix(el, $"node {n}") * parent;
+                if (el.TryGetProperty("mesh", out var meshIdx)) pieces.Add(Piece(n, el, local, IndexOf(meshIdx, _meshes.Length, $"node {n} mesh")));
+                foreach (int c in Children(el, n).Reverse()) stack.Push((c, local));
+            }
+
+            var byIndex = new GlbPiece?[pieces.Count];
+            foreach (var p in pieces)
+            {
+                if (p.Index >= pieces.Count)
+                    throw Fail(_file, $"node {p.Node} '{p.NodeName}'", $"piece index {p.Index} outside 0..{pieces.Count - 1}: piece indices must be 0..N−1 once each");
+                if (byIndex[p.Index] != null)
+                    throw Fail(_file, $"node {p.Node} '{p.NodeName}'", $"piece index {p.Index} also used by '{byIndex[p.Index]!.NodeName}'");
+                byIndex[p.Index] = p;
+            }
+            var m = new GlbModel
+            {
+                File = _file, Generator = generator, Root = rootM, Pieces = byIndex.Select(p => p!).ToArray(),
+                Bytes = _data.LongLength,
+            };
+            foreach (var p in m.Pieces)
+            {
+                m.Vertices += p.VertexCount;
+                m.Triangles += p.TriangleCount;
+                m.Primitives += p.Faces;
+            }
+            return m;
+        }
+
+        private int RootNode()
+        {
+            int[] roots;
+            var scenes = Array(_root, "scenes");
+            if (scenes.Length > 0)
+            {
+                int s = _root.TryGetProperty("scene", out var si) ? IndexOf(si, scenes.Length, "scene") : 0;
+                roots = scenes[s].TryGetProperty("nodes", out var sn) && sn.ValueKind == JsonValueKind.Array
+                    ? sn.EnumerateArray().Select(e => IndexOf(e, _nodes.Length, $"scenes[{s}].nodes")).ToArray()
+                    : [];
+            }
+            else
+            {
+                var child = new bool[_nodes.Length];
+                for (int i = 0; i < _nodes.Length; i++) foreach (int c in Children(_nodes[i], i)) child[c] = true;
+                roots = Enumerable.Range(0, _nodes.Length).Where(i => !child[i]).ToArray();
+            }
+            if (roots.Length != 1) throw Fail(_file, "scene", $"{roots.Length} root nodes, one expected (the model's root, its pieces below it)");
+            return roots[0];
+        }
+
+        private IEnumerable<int> Children(JsonElement node, int n)
+        {
+            if (!node.TryGetProperty("children", out var ch)) return [];
+            if (ch.ValueKind != JsonValueKind.Array) throw Fail(_file, $"node {n}", "children is not an array");
+            return ch.EnumerateArray().Select(e => IndexOf(e, _nodes.Length, $"node {n} children")).ToArray();
+        }
+
+        private static string NameOf(JsonElement node) =>
+            node.TryGetProperty("name", out var nm) && nm.ValueKind == JsonValueKind.String ? nm.GetString() ?? "" : "";
+
+        private GlbPiece Piece(int n, JsonElement el, Matrix4x4 local, int mesh)
+        {
+            string name = NameOf(el);
+            string where = $"node {n} '{name}'";
+            int a = name.IndexOf("__", StringComparison.Ordinal);
+            int b = a < 0 ? -1 : name.IndexOf("__", a + 2, StringComparison.Ordinal);
+            if (a <= 0 || b < 0 || b == a + 2 || b + 2 >= name.Length)
+                throw Fail(_file, where, "a piece node name must read <material>__<NNNN>__<path>");
+            string digits = name.Substring(a + 2, b - a - 2);
+            if (!digits.All(char.IsAsciiDigit) || !int.TryParse(digits, out int index))
+                throw Fail(_file, where, $"'{digits}' is not a piece number (<material>__<NNNN>__<path>)");
+            var md = MeshOf(mesh, where);
+            return new GlbPiece
+            {
+                Index = index, Material = name[..a], Path = name[(b + 2)..], NodeName = name, Node = n, Local = local,
+                Positions = md.Pos, Normals = md.Nrm, Indices = md.Idx, FaceVertexStart = md.FaceV, FaceIndexStart = md.FaceI,
+            };
+        }
+
+        private sealed class MeshData
+        {
+            public Vector3[] Pos = [], Nrm = [];
+            public int[] Idx = [], FaceV = [0], FaceI = [0];
+        }
+
+        private MeshData MeshOf(int mesh, string where)
+        {
+            if (_meshCache.TryGetValue(mesh, out var hit)) return hit;
+            where = $"{where} mesh {mesh}";
+            var prims = Array(_meshes[mesh], "primitives");
+            if (prims.Length == 0) throw Fail(_file, where, "a mesh without primitives");
+            var pos = new Acc[prims.Length];
+            var nrm = new Acc[prims.Length];
+            var idx = new Acc?[prims.Length];
+            int verts = 0, indices = 0;
+            for (int i = 0; i < prims.Length; i++)
+            {
+                string w = $"{where} primitive {i}";
+                var p = prims[i];
+                int mode = p.TryGetProperty("mode", out var me) ? (int)Num(me, w + " mode") : 4;
+                if (mode != 4) throw Fail(_file, w, $"primitive mode {mode}: only triangles (4) are read");
+                if (!p.TryGetProperty("attributes", out var attrs) || attrs.ValueKind != JsonValueKind.Object) throw Fail(_file, w, "no attributes");
+                if (!attrs.TryGetProperty("POSITION", out var pa)) throw Fail(_file, w, "no POSITION");
+                if (!attrs.TryGetProperty("NORMAL", out var na)) throw Fail(_file, w, "no NORMAL (smooth normals are part of the contract)");
+                pos[i] = Accessor(IndexOf(pa, _accessors.Length, w + " POSITION"), "VEC3", [Float], w + " POSITION");
+                nrm[i] = Accessor(IndexOf(na, _accessors.Length, w + " NORMAL"), "VEC3", [Float], w + " NORMAL");
+                if (nrm[i].Count != pos[i].Count) throw Fail(_file, w, $"{nrm[i].Count} normals for {pos[i].Count} positions");
+                if (p.TryGetProperty("indices", out var ia))
+                    idx[i] = Accessor(IndexOf(ia, _accessors.Length, w + " indices"), "SCALAR", [UByte, UShort, UInt], w + " indices");
+                int ic = idx[i]?.Count ?? pos[i].Count;
+                if (ic % 3 != 0) throw Fail(_file, w, $"{ic} indices: not whole triangles");
+                verts += pos[i].Count;
+                indices += ic;
+            }
+            var md = new MeshData
+            {
+                Pos = new Vector3[verts], Nrm = new Vector3[verts], Idx = new int[indices],
+                FaceV = new int[prims.Length + 1], FaceI = new int[prims.Length + 1],
+            };
+            int v0 = 0, i0 = 0;
+            for (int i = 0; i < prims.Length; i++)
+            {
+                string w = $"{where} primitive {i}";
+                md.FaceV[i] = v0;
+                md.FaceI[i] = i0;
+                ReadVec3(pos[i], md.Pos, v0, w + " POSITION");
+                ReadVec3(nrm[i], md.Nrm, v0, w + " NORMAL");
+                int n = pos[i].Count;
+                if (idx[i] is { } ix)
+                {
+                    var d = _data.AsSpan();
+                    for (int k = 0; k < ix.Count; k++)
+                    {
+                        int at = ix.Offset + k * ix.Stride;
+                        uint v = ix.CompType switch
+                        {
+                            UByte => d[at],
+                            UShort => BinaryPrimitives.ReadUInt16LittleEndian(d.Slice(at, 2)),
+                            _ => BinaryPrimitives.ReadUInt32LittleEndian(d.Slice(at, 4)),
+                        };
+                        if (v >= n) throw Fail(_file, w, $"index {v} past the primitive's {n} vertices");
+                        md.Idx[i0 + k] = v0 + (int)v;
+                    }
+                    i0 += ix.Count;
+                }
+                else
+                {
+                    for (int k = 0; k < n; k++) md.Idx[i0 + k] = v0 + k;
+                    i0 += n;
+                }
+                v0 += n;
+            }
+            md.FaceV[prims.Length] = v0;
+            md.FaceI[prims.Length] = i0;
+            _meshCache[mesh] = md;
+            return md;
+        }
+
+        private readonly record struct Acc(int Offset, int Stride, int Count, int CompType);
+
+        private Acc Accessor(int index, string type, int[] compTypes, string where)
+        {
+            var a = _accessors[index];
+            where = $"{where} (accessor {index})";
+            if (a.TryGetProperty("sparse", out _)) throw Fail(_file, where, "sparse accessors are not supported");
+            if (!a.TryGetProperty("type", out var t) || t.GetString() != type) throw Fail(_file, where, $"type {(a.TryGetProperty("type", out var t2) ? t2.ToString() : "none")}, {type} expected");
+            int ct = (int)Int(a, "componentType", where);
+            if (!compTypes.Contains(ct)) throw Fail(_file, where, $"component type {ct} is not supported here");
+            int count = (int)Int(a, "count", where);
+            if (count < 0) throw Fail(_file, where, "negative count");
+            if (!a.TryGetProperty("bufferView", out var bvi)) throw Fail(_file, where, "an accessor without a bufferView");
+            int vi = IndexOf(bvi, _views.Length, where + " bufferView");
+            var v = _views[vi];
+            if (v.TryGetProperty("buffer", out var bu) && (int)Num(bu, where) != 0) throw Fail(_file, where, "a bufferView of a buffer other than the BIN chunk");
+            long vOff = v.TryGetProperty("byteOffset", out var vo) ? (long)Num(vo, where) : 0;
+            long vLen = Int(v, "byteLength", $"bufferViews[{vi}]");
+            long aOff = a.TryGetProperty("byteOffset", out var ao) ? (long)Num(ao, where) : 0;
+            int comps = type == "VEC3" ? 3 : 1;
+            int compSize = ct switch { UByte => 1, UShort => 2, _ => 4 };
+            int elem = comps * compSize;
+            long stride = v.TryGetProperty("byteStride", out var bs) ? (long)Num(bs, where) : elem;
+            if (stride < elem) throw Fail(_file, where, $"byteStride {stride} smaller than the element ({elem} bytes)");
+            if (vOff < 0 || aOff < 0 || vOff + vLen > _binLen) throw Fail(_file, where, $"bufferView {vi} outside the BIN chunk");
+            if (count > 0 && aOff + (count - 1) * stride + elem > vLen) throw Fail(_file, where, $"the accessor runs past bufferView {vi}");
+            return new Acc((int)(_binStart + vOff + aOff), (int)stride, count, ct);
+        }
+
+        private void ReadVec3(Acc a, Vector3[] dst, int at, string where)
+        {
+            var d = _data.AsSpan();
+            for (int k = 0; k < a.Count; k++)
+            {
+                int o = a.Offset + k * a.Stride;
+                var v = new Vector3(
+                    BinaryPrimitives.ReadSingleLittleEndian(d.Slice(o, 4)),
+                    BinaryPrimitives.ReadSingleLittleEndian(d.Slice(o + 4, 4)),
+                    BinaryPrimitives.ReadSingleLittleEndian(d.Slice(o + 8, 4)));
+                if (!float.IsFinite(v.X) || !float.IsFinite(v.Y) || !float.IsFinite(v.Z)) throw Fail(_file, where, $"element {k} is not a finite number");
+                dst[at + k] = v;
+            }
+        }
+
+        private Matrix4x4 NodeMatrix(JsonElement node, string where)
+        {
+            if (node.TryGetProperty("matrix", out var mx))
+            {
+                var f = Floats(mx, 16, where + " matrix");
+                // glTF stores column-major for column vectors; the same 16 numbers in order are the row-vector matrix.
+                return new Matrix4x4(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12], f[13], f[14], f[15]);
+            }
+            var s = Vector3.One;
+            var r = Quaternion.Identity;
+            var t = Vector3.Zero;
+            if (node.TryGetProperty("scale", out var se)) { var f = Floats(se, 3, where + " scale"); s = new Vector3(f[0], f[1], f[2]); }
+            if (node.TryGetProperty("rotation", out var re))
+            {
+                var f = Floats(re, 4, where + " rotation");
+                r = new Quaternion(f[0], f[1], f[2], f[3]);
+                if (r.Length() < 1e-6f) throw Fail(_file, where, "a zero rotation quaternion");
+                r = Quaternion.Normalize(r);
+            }
+            if (node.TryGetProperty("translation", out var te)) { var f = Floats(te, 3, where + " translation"); t = new Vector3(f[0], f[1], f[2]); }
+            return Matrix4x4.CreateScale(s) * Matrix4x4.CreateFromQuaternion(r) * Matrix4x4.CreateTranslation(t);
+        }
+
+        private float[] Floats(JsonElement e, int n, string where)
+        {
+            if (e.ValueKind != JsonValueKind.Array || e.GetArrayLength() != n) throw Fail(_file, where, $"{n} numbers expected");
+            var f = new float[n];
+            int i = 0;
+            foreach (var x in e.EnumerateArray()) f[i++] = (float)Num(x, where);
+            return f;
+        }
+
+        private double Num(JsonElement e, string where)
+        {
+            if (e.ValueKind != JsonValueKind.Number || !e.TryGetDouble(out double d) || !double.IsFinite(d)) throw Fail(_file, where, $"'{e}' is not a number");
+            return d;
+        }
+
+        private long Int(JsonElement obj, string key, string where)
+        {
+            if (!obj.TryGetProperty(key, out var e) || e.ValueKind != JsonValueKind.Number || !e.TryGetInt64(out long v))
+                throw Fail(_file, where, $"{key} missing or not an integer");
+            return v;
+        }
+
+        private int IndexOf(JsonElement e, int length, string where)
+        {
+            if (e.ValueKind != JsonValueKind.Number || !e.TryGetInt32(out int i) || i < 0 || i >= length)
+                throw Fail(_file, where, $"index '{e}' outside 0..{length - 1}");
+            return i;
+        }
+
+        private JsonElement[] Array(JsonElement obj, string key)
+        {
+            if (!obj.TryGetProperty(key, out var e)) return [];
+            if (e.ValueKind != JsonValueKind.Array) throw Fail(_file, key, "not an array");
+            // materialised once: indexing a JsonElement array of objects walks it from the start
+            return e.EnumerateArray().ToArray();
+        }
+    }
+
+    private static uint U32(byte[] d, int at) => BinaryPrimitives.ReadUInt32LittleEndian(d.AsSpan(at, 4));
+
+    private static CadFormatException Fail(string file, string where, string message) => new(file, where, message);
+}

@@ -1,0 +1,168 @@
+# scheda cinematica di 'carro_hover': mm, gradi, secondi; +X avanti, +Z su
+giunto	torretta/brandeggio	-	rotazione	0.0 0.0 2350.0	0.0 0.0 1.0	0.0	-20.0	20.0
+giunto	torretta/remota/brandeggio	torretta/brandeggio	rotazione	-1300.0 -800.0 4150.0	0.0 0.0 1.0	0.0	-180.0	180.0
+giunto	remota_sinistra/brandeggio	-	rotazione	3600.0 2625.0 2500.0	0.0 0.0 1.0	0.0	-180.0	180.0
+giunto	remota_destra/brandeggio	-	rotazione	3600.0 -2625.0 2500.0	0.0 0.0 1.0	0.0	-180.0	180.0
+giunto	torretta/elevazione	torretta/brandeggio	rotazione	2300.0 0.0 3400.0	0.0 -1.0 0.0	0.0	-8.0	25.0
+giunto	torretta/lanciamissili/elevazione	torretta/brandeggio	rotazione	-2300.0 -2600.0 3750.0	0.0 -1.0 0.0	8.0	0.0	30.0
+giunto	torretta/sensore/pod/brandeggio	torretta/brandeggio	rotazione	400.0 1150.0 4150.0	0.0 0.0 1.0	0.0	-180.0	180.0
+giunto	torretta/remota/elevazione	torretta/remota/brandeggio	rotazione	-1300.0 -800.0 4473.4	0.0 -1.0 0.0	6.0	0.0	15.0
+giunto	remota_sinistra/elevazione	remota_sinistra/brandeggio	rotazione	3600.0 2625.0 2823.4	0.0 -1.0 0.0	6.0	0.0	15.0
+giunto	remota_destra/elevazione	remota_destra/brandeggio	rotazione	3600.0 -2625.0 2823.4	0.0 -1.0 0.0	6.0	0.0	15.0
+giunto	torretta/botola/cerniera	torretta/brandeggio	rotazione	-1850.0 800.0 4405.0	0.0 -1.0 0.0	0.0	0.0	110.0
+pezzo	28	torretta/brandeggio
+pezzo	29	torretta/brandeggio
+pezzo	30	torretta/brandeggio
+pezzo	31	torretta/elevazione
+pezzo	32	torretta/elevazione
+pezzo	33	torretta/elevazione
+pezzo	34	torretta/elevazione
+pezzo	35	torretta/elevazione
+pezzo	36	torretta/elevazione
+pezzo	37	torretta/elevazione
+pezzo	38	torretta/elevazione
+pezzo	39	torretta/elevazione
+pezzo	40	torretta/lanciamissili/elevazione
+pezzo	41	torretta/lanciamissili/elevazione
+pezzo	42	torretta/lanciamissili/elevazione
+pezzo	43	torretta/lanciamissili/elevazione
+pezzo	44	torretta/lanciamissili/elevazione
+pezzo	45	torretta/lanciamissili/elevazione
+pezzo	46	torretta/lanciamissili/elevazione
+pezzo	47	torretta/lanciamissili/elevazione
+pezzo	48	torretta/brandeggio
+pezzo	49	torretta/brandeggio
+pezzo	50	torretta/brandeggio
+pezzo	51	torretta/brandeggio
+pezzo	52	torretta/brandeggio
+pezzo	53	torretta/sensore/pod/brandeggio
+pezzo	54	torretta/sensore/pod/brandeggio
+pezzo	55	torretta/sensore/pod/brandeggio
+pezzo	56	torretta/sensore/pod/brandeggio
+pezzo	57	torretta/sensore/pod/brandeggio
+pezzo	58	torretta/sensore/pod/brandeggio
+pezzo	59	torretta/sensore/pod/brandeggio
+pezzo	60	torretta/brandeggio
+pezzo	61	torretta/brandeggio
+pezzo	62	torretta/brandeggio
+pezzo	63	torretta/brandeggio
+pezzo	64	torretta/brandeggio
+pezzo	65	torretta/brandeggio
+pezzo	66	torretta/brandeggio
+pezzo	67	torretta/brandeggio
+pezzo	68	torretta/brandeggio
+pezzo	69	torretta/brandeggio
+pezzo	70	torretta/brandeggio
+pezzo	71	torretta/botola/cerniera
+pezzo	72	torretta/botola/cerniera
+pezzo	73	torretta/botola/cerniera
+pezzo	74	torretta/brandeggio
+pezzo	75	torretta/brandeggio
+pezzo	76	torretta/brandeggio
+pezzo	77	torretta/brandeggio
+pezzo	78	torretta/remota/brandeggio
+pezzo	79	torretta/remota/brandeggio
+pezzo	80	torretta/remota/brandeggio
+pezzo	81	torretta/remota/elevazione
+pezzo	82	torretta/remota/elevazione
+pezzo	83	torretta/remota/elevazione
+pezzo	84	torretta/remota/elevazione
+pezzo	85	torretta/remota/elevazione
+pezzo	86	torretta/remota/elevazione
+pezzo	87	torretta/remota/elevazione
+pezzo	88	torretta/brandeggio
+pezzo	89	torretta/brandeggio
+pezzo	90	torretta/brandeggio
+pezzo	91	torretta/brandeggio
+pezzo	92	torretta/brandeggio
+pezzo	93	torretta/brandeggio
+pezzo	94	torretta/brandeggio
+pezzo	95	torretta/brandeggio
+pezzo	96	torretta/brandeggio
+pezzo	97	torretta/brandeggio
+pezzo	98	torretta/brandeggio
+pezzo	99	torretta/brandeggio
+pezzo	100	torretta/brandeggio
+pezzo	101	torretta/brandeggio
+pezzo	102	torretta/brandeggio
+pezzo	103	torretta/brandeggio
+pezzo	104	torretta/brandeggio
+pezzo	105	torretta/brandeggio
+pezzo	108	remota_sinistra/brandeggio
+pezzo	109	remota_sinistra/brandeggio
+pezzo	110	remota_sinistra/brandeggio
+pezzo	111	remota_sinistra/elevazione
+pezzo	112	remota_sinistra/elevazione
+pezzo	113	remota_sinistra/elevazione
+pezzo	114	remota_sinistra/elevazione
+pezzo	115	remota_sinistra/elevazione
+pezzo	116	remota_sinistra/elevazione
+pezzo	117	remota_sinistra/elevazione
+pezzo	120	remota_destra/brandeggio
+pezzo	121	remota_destra/brandeggio
+pezzo	122	remota_destra/brandeggio
+pezzo	123	remota_destra/elevazione
+pezzo	124	remota_destra/elevazione
+pezzo	125	remota_destra/elevazione
+pezzo	126	remota_destra/elevazione
+pezzo	127	remota_destra/elevazione
+pezzo	128	remota_destra/elevazione
+pezzo	129	remota_destra/elevazione
+clip	brandeggio	6.0	1
+chiave	brandeggio	torretta/brandeggio	0.0	0	morbida
+chiave	brandeggio	torretta/brandeggio	1.5	20	morbida
+chiave	brandeggio	torretta/brandeggio	4.5	-20	morbida
+chiave	brandeggio	torretta/brandeggio	6.0	0	morbida
+clip	puntamento	5.0	1
+chiave	puntamento	torretta/elevazione	0.0	0	morbida
+chiave	puntamento	torretta/elevazione	1.5	25	morbida
+chiave	puntamento	torretta/elevazione	3.5	-8	morbida
+chiave	puntamento	torretta/elevazione	5.0	0	morbida
+clip	dimostrazione	8.0	1
+chiave	dimostrazione	torretta/brandeggio	0.0	0	morbida
+chiave	dimostrazione	torretta/brandeggio	2.0	20	morbida
+chiave	dimostrazione	torretta/brandeggio	5.0	-20	morbida
+chiave	dimostrazione	torretta/brandeggio	7.0	0	morbida
+chiave	dimostrazione	torretta/brandeggio	8.0	0	morbida
+chiave	dimostrazione	torretta/elevazione	0.0	0	morbida
+chiave	dimostrazione	torretta/elevazione	1.5	12	morbida
+chiave	dimostrazione	torretta/elevazione	3.5	25	morbida
+chiave	dimostrazione	torretta/elevazione	5.5	10	morbida
+chiave	dimostrazione	torretta/elevazione	7.0	-6	morbida
+chiave	dimostrazione	torretta/elevazione	8.0	0	morbida
+chiave	dimostrazione	remota_sinistra/brandeggio	0.0	0	morbida
+chiave	dimostrazione	remota_sinistra/brandeggio	2.5	120	morbida
+chiave	dimostrazione	remota_sinistra/brandeggio	5.5	30	morbida
+chiave	dimostrazione	remota_sinistra/brandeggio	8.0	0	morbida
+chiave	dimostrazione	remota_destra/brandeggio	0.0	0	morbida
+chiave	dimostrazione	remota_destra/brandeggio	2.5	-120	morbida
+chiave	dimostrazione	remota_destra/brandeggio	5.5	-30	morbida
+chiave	dimostrazione	remota_destra/brandeggio	8.0	0	morbida
+chiave	dimostrazione	remota_sinistra/elevazione	0.0	6	morbida
+chiave	dimostrazione	remota_sinistra/elevazione	2.0	15	morbida
+chiave	dimostrazione	remota_sinistra/elevazione	5.0	0	morbida
+chiave	dimostrazione	remota_sinistra/elevazione	8.0	6	morbida
+chiave	dimostrazione	remota_destra/elevazione	0.0	6	morbida
+chiave	dimostrazione	remota_destra/elevazione	2.0	15	morbida
+chiave	dimostrazione	remota_destra/elevazione	5.0	0	morbida
+chiave	dimostrazione	remota_destra/elevazione	8.0	6	morbida
+chiave	dimostrazione	torretta/remota/brandeggio	0.0	0	morbida
+chiave	dimostrazione	torretta/remota/brandeggio	2.5	-90	morbida
+chiave	dimostrazione	torretta/remota/brandeggio	5.5	90	morbida
+chiave	dimostrazione	torretta/remota/brandeggio	8.0	0	morbida
+chiave	dimostrazione	torretta/remota/elevazione	0.0	6	morbida
+chiave	dimostrazione	torretta/remota/elevazione	2.5	15	morbida
+chiave	dimostrazione	torretta/remota/elevazione	5.5	0	morbida
+chiave	dimostrazione	torretta/remota/elevazione	8.0	6	morbida
+chiave	dimostrazione	torretta/botola/cerniera	0.0	0	morbida
+chiave	dimostrazione	torretta/botola/cerniera	2.0	105	morbida
+chiave	dimostrazione	torretta/botola/cerniera	6.0	105	morbida
+chiave	dimostrazione	torretta/botola/cerniera	8.0	0	morbida
+chiave	dimostrazione	torretta/lanciamissili/elevazione	0.0	8	morbida
+chiave	dimostrazione	torretta/lanciamissili/elevazione	2.5	30	morbida
+chiave	dimostrazione	torretta/lanciamissili/elevazione	6.0	30	morbida
+chiave	dimostrazione	torretta/lanciamissili/elevazione	8.0	8	morbida
+chiave	dimostrazione	torretta/sensore/pod/brandeggio	0.0	0	morbida
+chiave	dimostrazione	torretta/sensore/pod/brandeggio	3.0	-120	morbida
+chiave	dimostrazione	torretta/sensore/pod/brandeggio	6.0	60	morbida
+chiave	dimostrazione	torretta/sensore/pod/brandeggio	8.0	0	morbida

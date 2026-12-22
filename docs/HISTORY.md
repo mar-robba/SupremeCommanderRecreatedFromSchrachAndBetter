@@ -3476,6 +3476,134 @@ trees and rocks keep their distance fade. Test `StrategicIconsToggleTests`; clie
 a screenshot and no test tier run (the owner: "non fare test"). With many units zoomed out the models cost more GPU
 time than the icons (not measured).
 
+### Sessione straordinaria del proprietario, 2026-12-12: the Nitrous from technical drawings, model-making guide (branch `owner/nitrous-hull`)
+**Asked** (owner, in Italian): "dato il sistema di generazione dei modelli 3D che hai creato guarda se riesci a creare
+questo fammelo", with a technical drawing "3D volumetric blockout, sheet 01 of 03: primary hull & chassis volumes"
+(NITROUS, scale 1:50, mm); then whether the docs have one unit that explains how models are made in this system (it
+did not: "si vai scrivila"); then sheet 02 of 03 (turret & weapon systems, scale 1:35) with the owner's corrections of
+its numbers, and "per questo modello togli la texture metallica"; then "apri un client che me la mostri". Session
+a4f3bcef, token ledger tag "Modello 3D da disegno tecnico (sessione straordinaria)" (Esperienza client).
+
+**Done** (client only; rendering.md "Nitrous model and model swaps"): shape `nitrous` (`UnitModels.Nitrous.cs`),
+built in metres from the drawings and scaled uniformly into the footprint. Hull (sheet 01): skirt, core with the 18°
+glacis and the 32° underside, two hexagonal sponsons (team colour outside, lowered so the drawing's step reads), the
+rear deck; the hull floats 0.75 m up as drawn (sheet 03, the running gear, not given yet). Turret (sheet 02 as
+corrected: body 6.2 + barrels 6.8 = 13.0, turntable Ø 3.6 = R 1.8, barrels 6.8 × 0.65 × 0.45 1.2 apart, remote
+turret Ø 1.1 × 0.75, cupola a plain cylinder Ø 1.1 × 0.35, core 1.45 on the 0.35 turntable = 1.8 to the roof): it
+turns as the unit's turret, the two railgun barrels are one pitching part with recoil, and the cull radius covers
+them. The drawings disagree with themselves in places (AI-made sheets); the kept numbers are in the file's summary.
+No metal texture: the new `MeshBuilder.Plain` switch drops the automatic detail layers of one model (AO and the
+faction tone stay). No blueprint uses the shape: the new client-only `--model-swap BP=SHAPE` draws a blueprint with
+another shape (here the Riptide, a hover tank), in the studio, the sandbox and games. The guide is DEV_GUIDE
+"Making a unit model" (where, frame and scale, primitives, colours = materials, turrets and parts, what comes free,
+the studio, tests).
+
+**Tests:** `NitrousModelTests` (6: the hull's and the turret's dimensions, the uniform scale, the barrels part, the
+cull radius with the turret turned, no detail layer under the automatic skins, the swap parser), green; `arch.py
+check` ok. Looked at in the photo studio. The tiers were not run (owner session). No sim change: reference values
+unchanged.
+
+**Open, if the owner wants it:** sheet 03 (running gear: tracks or hover skirts); a real unit (blueprint, faction,
+numbers, a role) instead of the swap; small shape choices (where the turret sits on the hull, the sensor pod's size,
+the team-colour areas) are one-line changes.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --scene studio:uef_t2_amphibious_tank --model-swap
+uef_t2_amphibious_tank=nitrous --screenshot screenshots/nitrous.png`, or in the sandbox: `dotnet run --project
+src/Rts.Client -- --sandbox --nofog --model-swap uef_t2_amphibious_tank=nitrous --exec "spawn uef_t2_amphibious_tank 1
+me at 128,128" --camera 128,128,14`.
+
+### Sessione straordinaria del proprietario, 2026-12-15: shots leave the barrel tip (branch `owner/barrel-tips`)
+**Asked** (owner, in Italian): "correggi l'errore che il colpo non parte dalla punta delle canne ma da un punto a
+caso"; mid-way the owner pointed out that the first test spot had a hill between the two groups. Sessions 0b9a02f2,
+732e7b5d, 13bd9070, e7626e7f, 08e67a68 (handoffs between them), token ledger tag "Colpi dalla punta delle canne
+(sessione straordinaria)" (Esperienza client).
+
+**Diagnosis:** a projectile fired in tick T stands at the sim muzzle in snapshot T and was drawn a whole tick of
+flight behind it (4 u behind a T1 tank, under the ground for arcs); the sim muzzle and flash do not know the model's
+barrels; and the projectile streak, drawn behind the head, ran back through the barrel and the turret.
+
+**Done** (rendering.md "Shots leave the barrel tip"): barrel tips found on every turret mesh (`MuzzleTips`, before the
+enhancement attachments), each drawn turret's pose recorded per frame (`UnitRenderer.Muzzle.cs`), fresh projectiles
+held at the tip for their first tick then eased onto the sim path, flashes / Overcharge / weapon beams moved to the
+tip, twin barrels in turn, streaks capped at the way flown (`EffectsRenderer.Muzzle.cs`, `MuzzleMath`). Sim: only the
+cosmetic `EffectEvent.Source` and `ProjectileView.Source` (not saved, not hashed). The spark seen at the Nitrous's
+barrel root was the enemy's hits (gone against a target that does not fire back).
+
+**Tests:** `MuzzleTipsTests` (8), the three suites, `arch.py check` ok. The tiers were not run (owner session).
+
+**Try it:** `dotnet run --project src/Rts.Client -- --sandbox --nofog --exec "fog off; spawn tank 1 me at 140,56;
+spawn uef_t1_power_generator 1 enemy at 150,56" --camera 147,56,12` (add `--model-swap uef_t1_tank=nitrous` for twin
+barrels).
+
+### Sessione straordinaria del proprietario, 2026-12-16: hitboxes from the 3D models (branch `owner/hitboxes`)
+**Asked** (owner, in Italian): "sessione straordinaria implementa tali modifiche" (every unit was one invisible sphere
+for projectiles: make the hitboxes follow the drawn models, turned with the hull, determinism intact); mid-way "metti
+anche un bottone nella sandbox per visualizzare le hitbox" and, at the end, "concludi, non importa sia fatto bene,
+basta che le scatole non siano proprio largamente sbagliate". Sessions cb4a3959, 95216642, 9dcb62ba, a3b334e0,
+07f9babb (handoffs between them), token ledger tag "Hitbox dei modelli (sessione straordinaria)" (Gameplay SupCom).
+
+**Done** (combat.md "Hitboxes", rendering.md "Hitboxes from the models"): `data/hitboxes.json` fitted by the client
+(`--export-hitboxes`: occupancy grid of the model without barrels, trimmed protrusions, 2-3 boxes for units ≥ 5 long
+or wide, split halves never trim at their seam, 2 cm seam overlap; 180 units, 35 with several boxes), loaded with the
+blueprints; projectiles, torpedoes (footprints) and instant beams stop on the first enemy box; aim point = centre of
+the main box; a single-target ground hit damages nobody; shells stop on units in front and on enemy walls. Debug view
+`HitboxOverlay` (`--hitboxes`, Ctrl+F8, sandbox Tools → VIEW Hitbox). Screenshots of every kind of unit checked:
+the boxes match the models and turn with them. Known: the Monkeylord is one box round its whole leg span.
+
+**Balance effect** (`aimatrix quick`, normal v normal, 8 games; main → this branch): finished 8/8 → 5/8 (3 with no
+winner after 45 min), mean end 19.0 → 26.0 min, first attack 8.3 → 14.7 min, T3 reached 6 % → 62 %. Tank vs tank hit
+rates barely move (tank_skirmish corpus: 110/118 → 104/115 shots hit); anti-air vs bombers hits less (bomber_run:
+213/240 → 192/338: an aircraft box is thinner than the old sphere) and near misses no longer hurt, so fights last
+longer. Not tuned (the owner asked to conclude): a follow-up may retune AI wave margins or weapon accuracy.
+`AiVersusAiReachesCombat` now plays up to 15 min (was 8) and until a wave is out.
+
+**Tests:** `HitboxTests` (10, sim), `HitboxFitTests` (3, client), corpus re-baselined (12 entries), golden state hash
+0x77FB99B7DE261291.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --sandbox --hitboxes --exec "spawn tank 6 enemy at 140,128"`
+(or the sandbox Tools tab → VIEW → Hitbox).
+
+### Sessione straordinaria del proprietario, 2026-12-16: track C, the owner's CAD models in the game (branches `owner/cad-plan`, `owner/cad-c1`, `owner/cad-c2`, `owner/cad-c3`)
+**Asked** (owner, in Italian): "devi fare il porting di questo tipo di modello nel gioco" (the jointed CAD models of
+`/run/media/marco/RTSe3D/modelli3dRTS`, the hover tank first, as a playable unit); then "i modelli così fatti me li
+metti in una sessione dedicata del sandbox" (a sandbox tab of their own); after a session wrote C2 code itself, "il
+lavoro deve essere orchestratore e tutto agenti" (plan section 0, AGENT_RULES). Sessions 3887e3bf, b20be8ca,
+1e1b7794, 7874549c, a2a430e7, d48673cd, 00f37ccf; token ledger tag "Porting dei modelli CAD (sessione straordinaria)" (Esperienza
+client). Plan: [track-C-cad-models.md](roadmap2/track-C-cad-models.md) (modules C1-C8, section 11 = what changed).
+
+**C1** (merged dc5eb0f, written in session 1e1b7794): the glb reader, the kinematic sheet and manifest reader,
+`tools/models/import_cad.py`, `data/models/cad/carro_hover/`, 122 tests (rendering.md "CAD models").
+
+**C2** (merged 2026-12-16, agents trackC-C2-1 and trackC-C2-2 from the brief `.claude/notes/cad-plan/C2-brief-sent*.md`):
+a shape `cad:NAME` (or `--model-swap BP=cad:NAME`) draws the model at rest in UEF colours with team colour on the
+sponsons (22.2 % of the visible surface) and its shadow: `CadAsset` (load + session cache, one warning per broken
+folder), `CadMesh` (12 pose nodes in 21 chunks ≤ 65,535 vertices), `CadProxy` (63,676 vertices: holograms, wrecks,
+muzzle and hitbox fitting), switch `--cad on|off` (Medium+; off / Low / a broken asset = the procedural Nitrous),
+`--cad-info`, preload at session start, sandbox tab CAD (`panel cad`, console `cad`). Load ~270 ms, chunks ~140 ms,
+upload ~40 ms, proxy ~350 ms. Printed, not gated until C7: 739k triangles a unit, 1 / 10 / 50 units at 1920x1080 =
+183 / 84 / 27 fps (50 procedural Nitrous 199 fps). Design errors of the plan: the proxy's "coarsest cell within 1 %
+bbox" rule selects nothing (snapping keeps the bbox exact: the finest cell under 65,535 vertices is used); the team
+globs gave 29.9 % (now sponsons only). The CAD hulls facing +X in a sandbox shot were the spawn rule (a group on the
+map centre gets heading 0), not a frame bug (test `TheModelFacesPlusZLikeEveryUnitModel`). Tests: `CadModelTests` (7);
+merge gate 14/14. Known: the shadow is faint at play distance; LOD is C7's.
+
+**C3** (2026-12-22, agents trackC-C3-1 and trackC-C3-2 from the briefs `.claude/notes/cad-plan/C3-brief-sent*.md`): the
+joints move. `CadPose` (joint values → node matrices), `CadMarkers`, `CadClip`, `CadAnimator` (rest + clip layers,
+per-unit state on the render tick), `CadDebug` (`--cad-pose`, `--cad-clip`, `--cad-joints`), `--studio-clip`, clip buttons
+in the sandbox CAD tab and the console verbs `cad clip NAME [T]` / `cad stop`. Proof against the owner's CAD library
+(`tools/models/cad_golden.py`, read-only): 409 clip values (largest error 1.9e-6) and 128 points on 8 pieces in 4 poses
+(0.0007 mm); beside the owner's Blender video at t = 2, 4, 6 s every joint agrees by eye except the elevation of the
+three remotes, which only the numbers cover, and the right remote at 6 s, hidden by the barrels. Pose cost 1.58 µs per
+unit and frame, no allocation (printed, not gated). Design errors of the plan: a rotated solid's bounding-box centre is
+no golden value (rigidly moved points are); the `tips` rule found 2 of the launcher's 6 missiles, tilted 8° at rest (now
+per connected solid). The studio read the pixels before raylib's 2D batch was flushed, so overlays were missing from
+its shots. 35 new test cases; merge gate 14/14 (client 954, net 51, sim 994). Open: in a fight the CAD turret stays at
+rest until C4; the tab's buttons were seen drawn, not clicked with a mouse; the faint shadow is the game's look, the
+procedural Nitrous has the same in the studio.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
+uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
+
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Sim.Core;
 using Rts.Sim.Orders;
 using Rts.Sim.World;
 
@@ -14,6 +15,9 @@ public struct ProjectileView
     public int WeaponIndex;
     /// <summary>Behaviour bits (e.g. <see cref="ProjectileFlags.Overcharge"/>: draw it bigger).</summary>
     public ProjectileFlags Flags;
+    /// <summary>The unit that fired it (<c>ProjectileStore.Source</c>): the client starts the shot at that unit's
+    /// drawn barrel tip (rendering.md "Shots leave the barrel tip").</summary>
+    public UnitHandle Source;
 }
 
 /// <summary>

@@ -26,7 +26,8 @@ public sealed class RtsCamera
     public float TargetDistance = 80f;
     public float Yaw = MathF.PI * 0.5f;
     private float _targetYaw = MathF.PI * 0.5f;
-    public float MinDistance = 8f;
+    /// <summary>Closest wheel zoom (owner session 2026-12-17: was 8, now <see cref="CameraZoomMath.MinZoomDistance"/>).</summary>
+    public float MinDistance = CameraZoomMath.MinZoomDistance;
     public float MaxDistance;
     public Camera3D Camera;
     /// <summary>False in automated screenshot runs so stray desktop input cannot move the camera.</summary>
@@ -261,7 +262,7 @@ public sealed class RtsCamera
 
         float before = Distance;
         Distance += (TargetDistance - Distance) * (1f - MathF.Exp(-dt * 11f));
-        if (MathF.Abs(TargetDistance - Distance) < 0.01f) Distance = TargetDistance;
+        if (CameraZoomMath.Arrived(Distance, TargetDistance)) Distance = TargetDistance;
 
         ClampFocus(dt);
         UpdateCamera();
@@ -275,7 +276,7 @@ public sealed class RtsCamera
                 UpdateCamera();
             }
         }
-        if (MathF.Abs(TargetDistance - Distance) < 0.01f) _zoomAnchor = null;
+        if (CameraZoomMath.Arrived(Distance, TargetDistance)) _zoomAnchor = null;
     }
 
     /// <summary>Ends a free look (key released, cinematic camera, input off): shows the cursor again.</summary>
@@ -304,8 +305,8 @@ public sealed class RtsCamera
         var back = new Vector3(MathF.Cos(Yaw) * MathF.Cos(p), MathF.Sin(p), MathF.Sin(Yaw) * MathF.Cos(p));
         Camera.Target = Focus;
         Camera.Position = Focus + back * Distance;
-        // Never go below the terrain when very close on hills.
-        float minY = MathF.Max(_terrain.GetHeight(Camera.Position.X, Camera.Position.Z), _terrain.WaterLevel) + 2f;
+        // Never go below the terrain when very close on hills (the clearance shrinks in a close-up).
+        float minY = MathF.Max(_terrain.GetHeight(Camera.Position.X, Camera.Position.Z), _terrain.WaterLevel) + CameraZoomMath.GroundClearance(Distance);
         if (Camera.Position.Y < minY) Camera.Position.Y = minY;
     }
 }
@@ -322,6 +323,25 @@ public static class CameraZoomMath
     public const float MinTilt = 5f * MathF.PI / 180f, MaxTilt = 89f * MathF.PI / 180f, TiltStep = 5f * MathF.PI / 180f, DefaultTilt = 1.09f;
 
     public static float ClampTilt(float tilt) => Math.Clamp(tilt, MinTilt, MaxTilt);
+
+    /// <summary>(Owner session 2026-12-17) Closest wheel zoom: 0.2 u from the focus, a view about 0.17 u high (a
+    /// tank's road wheel fills the screen; it was 8 u before, a T1 tank a fifth of the view height).</summary>
+    public const float MinZoomDistance = 0.2f;
+    /// <summary>Clip planes of the game's 3D pass: the near plane at distance 2.5 u and more (as before), shorter
+    /// in a close-up (<see cref="NearPlane"/>).</summary>
+    public const float DefaultNear = 0.5f, Far = 6000f;
+
+    /// <summary>Near clip plane for a camera <paramref name="distance"/> from its focus: a fifth of it, 0.03 ..
+    /// <see cref="DefaultNear"/> (0.5 from 2.5 u up, so the usual views keep their depth precision).</summary>
+    public static float NearPlane(float distance) => Math.Clamp(distance * 0.2f, 0.03f, DefaultNear);
+
+    /// <summary>Least camera height over the ground / water: 2 u from 8 u up (as before), a quarter of the
+    /// distance in a close-up, at least 0.05 u (clear of <see cref="NearPlane"/>).</summary>
+    public static float GroundClearance(float distance) => Math.Clamp(distance * 0.25f, 0.05f, 2f);
+
+    /// <summary>The easing distance has arrived: within 0.01 u from 1 u up, a hundredth of the target below (no
+    /// visible snap at the closest zoom).</summary>
+    public static bool Arrived(float distance, float target) => MathF.Abs(target - distance) < 0.01f * MathF.Min(1f, target);
 
     /// <summary>(Free look) Radians per pixel of mouse motion: rotation (as Alt + middle drag) and tilt.</summary>
     public const float FreeLookYawPerPixel = 0.006f, FreeLookTiltPerPixel = 0.005f;
@@ -359,7 +379,7 @@ public static class CameraZoomMath
     public static void BarEase(ref Vector3 focus, ref float distance, float targetDistance, Vector3 targetFocus, Vector3 anchor, float dt, ref bool active)
     {
         distance += (targetDistance - distance) * (1f - MathF.Exp(-dt * BarRate));
-        if (MathF.Abs(targetDistance - distance) < 0.01f) distance = targetDistance;
+        if (Arrived(distance, targetDistance)) distance = targetDistance;
         focus = anchor + (targetFocus - anchor) * (distance / targetDistance);
         if (distance == targetDistance) { focus = targetFocus; active = false; }
     }
@@ -371,7 +391,7 @@ public static class CameraZoomMath
     {
         float k = 1f - MathF.Exp(-dt * Rate);
         distance += (targetDistance - distance) * k;
-        if (MathF.Abs(targetDistance - distance) < 0.01f) distance = targetDistance;
+        if (Arrived(distance, targetDistance)) distance = targetDistance;
         if (recentre is Vector2 t)
         {
             focus += (t - focus) * k;

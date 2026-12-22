@@ -47,7 +47,12 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `AppSettings.ZoomMode`):
   - **Bar** (default; BAR's spring camera, Recoil SpringController.cpp): a wheel-in picks the ground point under the
     cursor and moves the camera along the ray through it (a homothety about the point: focus and distance scale
-    together, so the point keeps its pixel), down to `MinDistance`; a wheel-out scales about the screen centre and
+    together, so the point keeps its pixel), down to `MinDistance` (`CameraZoomMath.MinZoomDistance` 0.2 u, owner session
+    2026-12-17: was 8; a view ~0.17 u high). Close-ups: `GameSession.Frame` sets the near clip plane per frame,
+    `NearPlane` = a fifth of the distance, 0.03 .. 0.5 (0.5 from 2.5 u up, as before; `GameApp` starts with
+    `DefaultNear` / `Far` 6000, `MenuBackdrop` puts them back); the camera keeps `GroundClearance` over the ground
+    (2 u from 8 u up, a quarter of the distance below, at least 0.05 u); a zoom step arrives within a hundredth of
+    the target under 1 u (`Arrived`, no snap). A wheel-out scales about the screen centre and
     stops at `MaxDistance`. Each step eases in ~0.25 s (`CameraZoomMath.BarBegin` sets the target from the current
     state, `BarEase` keeps every frame on the same homothety, so steps accumulate without jumps); a pan during a
     step carries it along. The pitch is the free `Tilt` (Ctrl + wheel, 5° near ground level .. 89° top-down,
@@ -78,7 +83,17 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   unit build (infinite resources). In the session `Frame` turns input and HUD off and skips the shield bubbles; the
   camera goes round the unit through the views (`RtsCamera.PitchOverride` and `LookAtPoint`, close-ups below
   `MinDistance`) and `AfterFrame` saves each one, `OUT_1.png .. OUT_N.png`, and a contact sheet `OUT_sheet.png` next
-  to `--screenshot OUT.png` (default `screenshots/studio.png`; `OUT.png` itself = the last view).
+  to `--screenshot OUT.png` (default `screenshots/studio.png`; `OUT.png` itself = the last view). (Owner session 2026-12-12)
+  `--model-swap BP=SHAPE` puts a shape no blueprint uses yet on BP (rendering.md "Nitrous model and model swaps"). (Owner session
+  2026-12-16) `--export-hitboxes [FILE]` (Program.cs, before any window: fits `data/hitboxes.json`, then exits) and
+  `--hitboxes` (ClientOptions: the hitbox overlay on at start), rendering.md "Hitboxes from the models".
+  (Track C, C2) `--cad on|off` (`UnitRenderer.CadCli`, wins over the Graphics preset) and `--cad-info`
+  (`UnitModels.CadInfo`: a table per CAD model built), both game args of `ClientOptions.Parse`; the studio draws a
+  `cad:` shape (or a `--model-swap BP=cad:NAME`) like a game: rendering.md "CAD models". (Track C, C3) The debug options
+  `--cad-pose JOINT=V[,...]`, `--cad-clip NAME[@T]`, `--cad-joints` set the statics of `CadDebug`; `--studio-clip
+  NAME@T[,T...]` or `NAME@FROM-TO:FPS` (`ModelStudio.ClipCli`) shoots every view at every clip time (views × times; past 24
+  shots only the numbered PNGs, no sheet). `AfterFrame` flushes raylib's 2D batch before it reads the pixels.
+  `GameContext.CadAnim` = the renderer's animator, for the sandbox.
 - (V13) Shot list, the visual regression set (rendering.md "Art direction"): `--shotlist [FILE] [--shot-size WxH]
   [--out DIR] [--only a,b] [--tile W]` (defaults `data/visual/shotlist.txt`, 1920x1080, `screenshots/shotlist`, tile
   640). `ShotList` (`ShotList.cs`, pure, tested: the file format `name | client arguments | tick | zoom=x,z,dist |

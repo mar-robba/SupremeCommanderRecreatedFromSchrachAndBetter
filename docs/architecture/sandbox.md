@@ -44,7 +44,8 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
     section chips (All + each section), the list with section headers, one row per group (units, total mass; groups of
     another faction dimmed); hover = description + composition by row; click = arm the Group tool (click again = off).
   - Tools (`SandboxPanel.Tools.cs`): cheats per army, enemy AI + difficulty, game speed, actions on the selection,
-    NUKE (missile) / Blast (instant) / clear tools.
+    NUKE (missile) / Blast (instant) / clear tools, VIEW → Hitbox (the hitbox overlay, rendering.md "Hitboxes from the
+    models"; owner session 2026-12-16).
   Layout: right side, from under the perf overlay row (F8); the Units and Groups tabs reach down to a margin above the
   screen bottom when nothing is selected, else (and the Tools tab always) the panel ends above the HUD's 172 px
   bottom row (whose build panel then reaches the bottom-right corner). Panel state (tab, filters, search, recent,
@@ -57,6 +58,7 @@ Files and top-level types of this area: [index/sandbox.txt](index/sandbox.txt) (
   (`GroupLayout.MirrorOrigin`) and facing back; when under 95% of its units can stand there it tries 7 angles × 3
   distances and keeps the best. Console (`ConsoleGrammar.Groups.cs`, [scenario.md](scenario.md)): `group <id> [faction] [army] [at x,z]
   [mirror]` (without `at` = arm the tool), `groups` (list ids), `panel units|groups|tools` (open a tab).
+- (Track C, C2) CAD tab (`SandboxPanel.Cad.cs`, `SandboxPanelTab.Cad`, `SandboxCadEntry`): one row per asset of `data/models/cad/` (name, pieces, vertices, the blueprint drawn with it); a click arms the spawn tool like the Units tab with the blueprint whose shape is `cad:NAME`, else the manifest's `standIn` after `UnitModels.SetSwap(standIn, "cad:NAME")` (this run only). Console: `cad` (`CadListAction`, the same rows as text), `panel cad`. (C3) Clips, client only (`SandboxController.Cad.cs`): under a model's row one button per clip (a loop), Hold / Go on, Stop, and the clip time; they act on the selected units drawn with that model, on all of them (those to come included) when none is selected. Console `cad clip NAME [T]` (T = held at T s; every model that has the clip) and `cad stop` (`CadClipAction`). Both go through `PlayCad` → `RequestClip` (pure, `CadDebugTests`) → `CadAnimator.Play`; they end a `--cad-clip`; an unknown clip is refused with the list. Game time: a request made in a pause shows after it.
   Commander tests: `ConsoleGrammar.Commander.cs` (sim, [scenario.md](scenario.md)) parses `overcharge [army|all] [on|off]`, `teleport [army|all]
   [at] x,z` and the area form `kill [radius] at x,z` (`DefaultKillRadius` 5) into `OverchargeAction`,
   `TeleportAction`, `KillAreaAction`; `SandboxController.Commander.cs` (`ExecuteCommander`) runs them: Overcharge

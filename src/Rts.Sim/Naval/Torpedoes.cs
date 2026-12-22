@@ -142,7 +142,7 @@ public static class Torpedoes
                 A = new Vector2(pos0.X, pos0.Z), B = new Vector2(pos1.X, pos1.Z), BestT = 2f, Best = -1,
             };
             var mid = (v.A + v.B) * 0.5f;
-            s.ForEachInRadius(w, mid, DMath.Distance(v.A, v.B) * 0.5f + s.Catalog.MaxRadius + CombatState.GridSlack, s.EnemyArmies[P.Army[p]], ref v);
+            s.ForEachInRadius(w, mid, DMath.Distance(v.A, v.B) * 0.5f + s.Catalog.MaxBoxReach + CombatState.GridSlack, s.EnemyArmies[P.Army[p]], ref v);
             if (v.Best >= 0)
             {
                 impacts.Add(new ProjectileImpact { Projectile = p, Kind = ImpactKind.Unit, Unit = v.Best, Pos = DMath.Lerp(pos0, pos1, v.BestT) });
@@ -168,23 +168,8 @@ public static class Torpedoes
         return (uint)wi < (uint)weapons.Length ? weapons[wi].TargetMask : LayerMask.Water | LayerMask.Sub;
     }
 
-    /// <summary>First parameter t in [0, 1] where segment a→b enters the circle (c, r); 0 if it starts inside; -1 if none.</summary>
-    public static float SegmentCircle(Vector2 a, Vector2 b, Vector2 c, float r)
-    {
-        var d = b - a;
-        var f = a - c;
-        float cc = DMath.Dot(f, f) - r * r;
-        if (cc <= 0) return 0f;
-        float aa = DMath.Dot(d, d);
-        if (aa < 1e-10f) return -1f;
-        float bb = 2f * DMath.Dot(f, d);
-        float disc = bb * bb - 4f * aa * cc;
-        if (disc < 0) return -1f;
-        float t = (-bb - MathF.Sqrt(disc)) / (2f * aa);
-        return t >= 0f && t <= 1f ? t : -1f;
-    }
-
-    /// <summary>Earliest enemy (on the weapon's layers) whose collision circle the swim segment crosses; ties: lowest index.</summary>
+    /// <summary>Earliest enemy (on the weapon's layers) whose hitbox footprint (Combat/Hitbox.Segment2D, owner session
+    /// 2026-12-16) the swim segment crosses; ties: lowest index.</summary>
     private struct HitVisitor : IUnitVisitor
     {
         public SimWorld W;
@@ -201,7 +186,7 @@ public static class Torpedoes
             if (!S.IsEnemyArmy(Army, u.Army[j])) return true;
             if ((S.Layer[j] & Mask) == 0) return true;
             if (!u.IsActive(j)) return true;
-            float t = SegmentCircle(A, B, u.Pos[j], S.Catalog.Units[u.Bp[j]].HitRadius);
+            float t = Hitbox.Segment2D(S.Catalog.Units[u.Bp[j]].Boxes, u.Pos[j], S.HeadCos[j], S.HeadSin[j], A, B);
             if (t < 0 || t > BestT || (t == BestT && j > Best)) return true;
             BestT = t;
             Best = j;

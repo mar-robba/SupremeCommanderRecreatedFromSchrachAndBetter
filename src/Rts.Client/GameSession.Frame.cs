@@ -66,6 +66,7 @@ public sealed partial class GameSession
 
         Raylib.ClearBackground(new Color(118, 150, 185, 255));
         PostFx.BeginScene(new Color(118, 150, 185, 255)); // (V1) HDR scene target (off = straight into the window)
+        Rlgl.SetClipPlanes(CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far); // close-ups: a nearer near plane
         Raylib.BeginMode3D(_camera.Camera);
         _terrainR.Draw(_camera.Camera);
         _terrainR.DrawDeposits(_fog.Active ? _interp.Mirror : null); // (10b-2) unexplored deposits hidden
@@ -79,6 +80,7 @@ public sealed partial class GameSession
         _prof.Lap("rings");
         OrderMarkers.Draw3D(ctx, _selection); // (7b) waypoint markers, formation drag preview
         TransportOverlay.Draw3D(ctx, _selectedSet, cur, prev, alpha); // ferry routes, cargo/dock lines
+        HitboxOverlay.Draw3D(ctx, cur, prev, alpha); // (owner session 2026-12-16) --hitboxes / Ctrl+F8
         ctx.Feedback.Draw();
         _stratHud.Draw3D(cur);
         TeleportHud.Draw3D(ctx, _selection, cur);
@@ -107,6 +109,7 @@ public sealed partial class GameSession
         _fog.DrawBlips(cur, alpha);
         HealthBars.Draw(ctx, _selectedSet, cur, prev, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
         UpgradeOverlay.Draw(ctx, cur, prev, alpha);
+        Rendering.Cad.CadDebug.DrawJoints(ctx.Camera.Camera); // (track C, C3) --cad-joints
         PingMarkers.Draw2D(ctx, cur); // (7b) map pings
         if (_shot == null) _aiIntent.Draw2D(cur); // (A8) AI intent overlay
         _prof.Lap("overlays2d");

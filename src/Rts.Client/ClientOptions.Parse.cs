@@ -30,8 +30,9 @@ public sealed partial class ClientOptions
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
-                or "--materials" or "--anim" or "--icons" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
-                or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent" or "--unit-db")) { gameArg = true; playArg |= a is not ("--screenshot" or "--frames"); }
+                or "--materials" or "--anim" or "--icons" or "--model-swap" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
+                or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent" or "--unit-db" or "--hitboxes"
+                or "--cad" or "--cad-info" or "--cad-pose" or "--cad-clip" or "--cad-joints")) { gameArg = true; playArg |= a is not ("--screenshot" or "--frames"); }
             switch (a)
             {
                 case "--seed": o.Seed = int.Parse(Next()); break;
@@ -88,6 +89,13 @@ public sealed partial class ClientOptions
                 case "--scene": o.Scene = Next().ToLowerInvariant(); break;
                 case "--studio-views": ModelStudio.ViewsCli = Next(); break; // (owner session) ModelStudio.cs
                 case "--studio-build": ModelStudio.BuildCli = Next().ToLowerInvariant(); break;
+                case "--model-swap": UnitModels.ParseSwaps(Next()); break; // (owner session 2026-12-12) UnitModels.Swap.cs
+                case "--cad": Rendering.UnitRenderer.CadCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (track C, C2) CAD models on|off
+                case "--cad-pose": Rendering.Cad.CadDebug.Pose = Rendering.Cad.CadDebug.ParsePose(Next()); break; // (track C, C3) debug tools: CadDebug.cs
+                case "--cad-clip": Rendering.Cad.CadDebug.Clip = Rendering.Cad.CadDebug.ParseClip(Next()); break;
+                case "--cad-joints": Rendering.Cad.CadDebug.Joints = true; break;
+                case "--studio-clip": ModelStudio.ClipCli = Next(); Rendering.Cad.CadDebug.ParseTimes(ModelStudio.ClipCli); break;
+                case "--cad-info": UnitModels.CadInfo = true; break; // (track C, C2) print each CAD model's nodes when built
                 case "--ui-place": o.UiPlace = Next(); break;
                 case "--ui-formation": o.UiFormation = Next(); break;
                 case "--ui-waypoints": o.UiWaypoints = Next(); break;
@@ -128,6 +136,7 @@ public sealed partial class ClientOptions
                 case "--hud": UI.UiLayout.ApplySpec(new AppSettings(), Menus.GraphicsSettings.HudCli = Next()); break; // (I5) same
                 case "--nofog": o.NoFog = true; break;
                 case "--ai-intent": o.AiIntent = true; break; // (A8)
+                case "--hitboxes": Rendering.HitboxOverlay.On = true; break; // (owner session 2026-12-16) hitbox edges; in game Ctrl+F8
                 case "--icons": Rendering.IconRenderer.Enabled = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (owner session 2026-12-01) strategic icons; in game F2
                 case "--sandbox": o.Sandbox = true; break;
                 case "--exec": o.Exec = Next(); o.Sandbox = true; break;

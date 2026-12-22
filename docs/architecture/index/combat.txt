@@ -10,6 +10,7 @@ src/Rts.Sim/Combat/DeathWeapons.cs: DeathWeapons -- Death weapons (FA DeathWeapo
 src/Rts.Sim/Combat/Deploy.cs: Deploy -- (U1) Deploying units (UnitBlueprint.Deploy:
 src/Rts.Sim/Combat/EmpStun.cs: EmpStun, EmpStunState -- EMP stun (SupCom 1 Cybran), data-driven from WeaponBlueprint:
 src/Rts.Sim/Combat/FireStates.cs: FireStates -- Fire states (Fire at will / Return fire / Hold fire, SetFireStateCommand) and the "don't shoot what we are capturing" rule, both read by TargetingSystem (parallel, rea...
+src/Rts.Sim/Combat/Hitbox.cs: HitBox, Hitbox -- One compiled collision box:
 src/Rts.Sim/Combat/LineOfFire.cs: LineOfFire -- Terrain line-of-fire checks used by target acquisition (Systems.TargetingSystem):
 src/Rts.Sim/Combat/OverchargeSystem.cs: OverchargeState, OverchargeSystem -- Per-world state of OverchargeSystem (plain data, saved with the world).
 src/Rts.Sim/Combat/Overkill.cs: OverkillState, Overkill -- (M5) Per-world overkill cache (Overkill).

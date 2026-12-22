@@ -107,6 +107,9 @@ public struct EffectEvent
     public int WeaponIndex;
     /// <summary>(V6) Second point of a two-point effect: the end of a <see cref="EffectKind.Beam"/>. Zero for other kinds.</summary>
     public Vector3 Pos2;
+    /// <summary>The unit whose weapon shot raised it (MuzzleFlash, Overcharge and Beam of a weapon shot): the client
+    /// moves them to the barrel tip of the drawn model. default = none (generation 0 never names a living unit).</summary>
+    public UnitHandle Source;
 }
 
 /// <summary>Event lists filled during a tick. Parallel systems write into ChunkedBuffers and drain here.</summary>

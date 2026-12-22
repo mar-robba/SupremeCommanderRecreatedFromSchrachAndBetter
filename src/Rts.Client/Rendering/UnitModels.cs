@@ -35,6 +35,12 @@ public sealed class UnitModel
     /// <summary>(V5) Walkers: largest ground distance of a rest foot from the model origin (the footprint the body
     /// plane is fitted over).</summary>
     public float FootSpan;
+    /// <summary>Barrel tips of the turret mesh (turret space, <see cref="MuzzleTips"/>; empty = none, e.g. no weapon
+    /// turret): shots, flashes and weapon beams start there (rendering.md "Shots leave the barrel tip").</summary>
+    public MuzzleTip[] Muzzles = [];
+    /// <summary>(Track C, C2) The jointed CAD model of a <c>cad:NAME</c> shape (UnitModels.Cad.cs; null = none): drawn
+    /// instead of Body / Turret for live built units (UnitRenderer.Cad.cs), which are then its proxy.</summary>
+    public Cad.CadMesh? Jointed;
 }
 
 /// <summary>
@@ -68,18 +74,56 @@ public static partial class UnitModels
     {
         var s = bp.Visual.Size;
         float w = MathF.Max(0.1f, s.X), h = MathF.Max(0.1f, s.Y), l = MathF.Max(0.1f, s.Z);
-        var style = Materials.UnitMaterials.StyleOf(bp.Faction, bp.Visual.Shape);
+        string shape = DrawnShape(bp); // --model-swap (UnitModels.Swap.cs), the CAD switch / fallback (UnitModels.Cad.cs)
+        var style = Materials.UnitMaterials.StyleOf(bp.Faction, shape);
         float maxDim = MathF.Max(w, MathF.Max(h, l));
         using var auto = UnitRenderer.MaterialsOn ? MeshBuilder.BeginAuto(style, maxDim) : null; // (V3) automatic skins
+        var mb = Builders(bp);
+        var (b, t) = (mb.Body, mb.Turret);
+        bool air = bp.Movement.Layer == MotionLayer.Air || (bp.Has(UnitCategory.Air) && bp.IsMobile);
+        var model = new UnitModel
+        {
+            Body = new InstancedMesh(b.Upload()),
+            Turret = t != null ? new InstancedMesh(t.Upload()) : null,
+            TurretPivots = mb.Pivots,
+            TurretMode = mb.Mode,
+            SpinSpeed = mb.Spin,
+            MinY = mb.MinY,
+            MaxY = MathF.Max(mb.MaxY, h),
+            Radius = mb.Radius,
+            Air = air,
+            Naval = bp.Movement.Layer is MotionLayer.Water or MotionLayer.Sub || BaseShape(bp.Visual.Shape) is "frigate" or "destroyer" or "cruiser" or "sub",
+            Structure = bp.IsStructure,
+            Hover = bp.Movement.Layer == MotionLayer.Hover,
+            Style = style,
+            MaxDim = maxDim,
+            Muzzles = mb.Muzzles,
+            Jointed = CadJointed(bp, shape), // (track C, C2) UnitModels.Cad.cs
+        };
+        Rig(model, b, t); // (V5) moving parts: UnitModels.Rigs.cs
+        return model;
+    }
+
+    /// <summary>The meshes of a blueprint's model before upload (<see cref="Build"/>; tests build them without a GPU).</summary>
+    public sealed record ModelBuilders(MeshBuilder Body, MeshBuilder? Turret, Vector3[] Pivots, TurretMode Mode, float Spin,
+                                       float MinY, float MaxY, float Radius, MuzzleTip[] Muzzles);
+
+    /// <summary>Builds the body and turret meshes of <paramref name="bp"/> (no GPU): the shape's geometry, the turret mode,
+    /// the enhancement attachments, the cull radius and the barrel tips (<see cref="MuzzleTips"/>, found before
+    /// <c>Rig</c> splits the parts off).</summary>
+    public static ModelBuilders Builders(UnitBlueprint bp)
+    {
+        var s = bp.Visual.Size;
+        float w = MathF.Max(0.1f, s.X), h = MathF.Max(0.1f, s.Y), l = MathF.Max(0.1f, s.Z);
+        string shape = DrawnShape(bp); // (track C) a cad: shape whose asset loads, else its fallback
         var b = new MeshBuilder();
         MeshBuilder? t = null;
         var pivots = new List<Vector3>();
         var mode = TurretMode.None;
         float spin = 0;
         bool hasWeapon = bp.Weapons.Length > 0;
-        bool air = bp.Movement.Layer == MotionLayer.Air || (bp.Has(UnitCategory.Air) && bp.IsMobile);
 
-        switch (bp.Visual.Shape)
+        switch (shape)
         {
             case "tank":
                 Tank(b, w, h, l);
@@ -168,6 +212,7 @@ public static partial class UnitModels
                 t = NavalShape(bp, b, w, h, l, hasWeapon, pivots, ref mode, ref spin); // naval shapes: UnitModels.Naval.cs
                 break;
             case "fatboy": t = Fatboy(b, pivots, w, h, l); break; // experimental-tier shapes: UnitModels.Experimental.cs
+            case "nitrous": t = Nitrous(b, pivots, w, h, l); break; // (owner session 2026-12-12) hull + turret blockout: UnitModels.Nitrous.cs
             case "mavor": t = Mavor(b, pivots, w, h, l); break;
             case "quantum_gateway": t = QuantumGateway(b, pivots, w, h, l); mode = TurretMode.Spin; spin = 0.5f; break;
             case "scu": t = Scu(b, pivots, w, h, l); break;
@@ -191,6 +236,7 @@ public static partial class UnitModels
             case "cy_fa_hive3": t = CyFaHive(b, w, h, l, 3); break;
             case "fa_novax_center": FaNovaxCenter(b, w, h, l); break;
             case "fa_novax_satellite": FaNovaxSatellite(b, w, h, l); break;
+            case var cs when IsCadShape(cs, out _): t = CadShape(bp, cs, b, pivots, hasWeapon); break; // (track C, C2) the proxy: UnitModels.Cad.cs
             case var cy when IsCybranShape(cy): t = CybranShape(bp, b, w, h, l, hasWeapon, pivots, ref mode, ref spin); break; // UnitModels.Cybran*.cs
             default:
                 b.BevelBox(V(0, h * 0.5f, 0), V(w, h, l), MathF.Min(w, h) * 0.15f, Hull, HullLight);
@@ -200,27 +246,14 @@ public static partial class UnitModels
         if (t != null && mode == TurretMode.None) mode = TurretMode.Weapon;
 
         var (minY, maxY, _) = b.Bounds();
+        // Shots leave the barrel tip: found before FinishModel, so a commander's enhancement on the turret is no barrel.
+        var muzzles = t != null && mode == TurretMode.Weapon ? MuzzleTips.Find(t) : [];
         float radius = 0.5f * MathF.Sqrt(w * w + l * l + h * h) * 1.1f;
         FinishModel(bp, b, t, w, h, l, ref radius); // enhancement attachments + long-barrel cull radius (UnitModels.Experimental.cs)
-        var model = new UnitModel
-        {
-            Body = new InstancedMesh(b.Upload()),
-            Turret = t != null ? new InstancedMesh(t.Upload()) : null,
-            TurretPivots = pivots.ToArray(),
-            TurretMode = t != null ? mode : TurretMode.None,
-            SpinSpeed = spin,
-            MinY = minY,
-            MaxY = MathF.Max(maxY, h),
-            Radius = radius,
-            Air = air,
-            Naval = bp.Movement.Layer is MotionLayer.Water or MotionLayer.Sub || BaseShape(bp.Visual.Shape) is "frigate" or "destroyer" or "cruiser" or "sub",
-            Structure = bp.IsStructure,
-            Hover = bp.Movement.Layer == MotionLayer.Hover,
-            Style = style,
-            MaxDim = maxDim,
-        };
-        Rig(model, b, t); // (V5) moving parts: UnitModels.Rigs.cs
-        return model;
+        if (shape == "nitrous") radius = MathF.Max(radius, NitrousRadius(w, l)); // (owner session 2026-12-12) the long barrels
+        radius = MathF.Max(radius, CadRadius(bp, shape, minY, MathF.Max(maxY, h))); // (track C, C2) at every pose
+        if (t == null) mode = TurretMode.None;
+        return new ModelBuilders(b, t, pivots.ToArray(), mode, spin, minY, maxY, radius, muzzles);
     }
 
     // ================================================================ land units
