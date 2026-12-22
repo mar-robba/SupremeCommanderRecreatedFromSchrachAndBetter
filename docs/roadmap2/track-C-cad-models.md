@@ -766,3 +766,6 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
   a foot holds nothing: when a knee stretches the leg hangs in the air over its shadow, and "all joints together" lifts and curls the
   centipede: G3; (tracks, wheels) a belt's pads stand still on it, nothing ties them to the ground speed: G4. A clip plays where it was made: no model moves over the
   ground by it, so sliding feet cannot be judged before G3.
+- 2026-12-22, G1 part a and the simplification plan merged (fdd69e3, ac3724e). Simplification (section 0b): S1 shell per joint, S2 game bones, S3 LODs
+  (replaces C7), S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes. The owner said yes to two agents at once, one for G1
+  part b and one for S1 (they touch different files): an exception to section 0 "each merged before the next starts".

@@ -27,7 +27,8 @@ cavities dropped, then simplified within a tolerance of 0.1 % of L (L = the mode
 - **Small solids** (< 1 % of L: bolts above all) are 60 % of the tank's triangles, 45 % of the trunk's, 63 % of the launcher's, 77 % of the hero's.
 - **Repeats**: 50-94 % of the triangles belong to a solid equal to an earlier one (same counts, area, volume; mirrored copies count): compute once.
 - **Error**: shell to original, tank p50 5.5 / p99 13.6 / max 24 mm; trunk p99 14.1. **Open**: the launcher has a max of 444 mm (p99 38.9), not explained.
-- **Seen on the images**: hull, turret, guns, legs keep their shape. At 0.2 % the tank's antennas break up: thin parts need a rule of their own.
+- **Seen on the images**: hull, turret, guns, legs keep their shape. At 0.2 % the tank's antennas break up, and at 0.1 % the tip of one
+  already comes off: thin parts need a rule of their own.
 - **What is visible**: FovY 45, 1080 lines: one pixel = 0.00077 × distance. The tank is 3.2 u long in the game, so 0.1 % of L is under a pixel
   beyond ~4 u, 0.4 % beyond ~17 u, 1 % beyond ~42 u. Tolerances are therefore set in game units from the distance, not in mm.
 
