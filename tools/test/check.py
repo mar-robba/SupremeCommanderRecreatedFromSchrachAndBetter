@@ -323,7 +323,7 @@ def soak_tasks(tmp):
             a += extra.split() + ["--invariants", "--coverage", os.path.join(tmp, f"cov_{name}_{th}.json")]
             if th == 4 and name in SOAK_REPLAYS:
                 a += ["--replay", os.path.join(tmp, f"{name}.rtsreplay")]
-            tasks.append(Task(f"soak:{name}:{th}", bench(*a), deps=("build",), weight=th, est=8 if players == 2 else 14))
+            tasks.append(Task(f"soak:{name}:{th}", bench(*a), deps=("build-rel",), weight=th, est=8 if players == 2 else 14))
     return tasks
 
 
