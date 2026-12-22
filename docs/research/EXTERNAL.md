@@ -22,7 +22,7 @@ GPL code would force it).
 \* GitHub API size with full history, 2026-11-14. Ask for a shallow clone instead:
 `git clone --depth 1 URL` (BAR and FAF shrink a lot; units/ and AI/ are the interesting folders).
 
-**BAR on the owner's disk.** The owner asked on 2026-11-14 for a local copy, and it is in `/run/media/marco/docs2RTS/BAR/`
+**BAR on the owner's disk.** The owner asked on 2026-11-14 for a local copy, and it is in `/run/media/marco/RTSe3D/docs2RTS/BAR/`
 (shallow clones, `--depth 1`, outside this repo, never to be committed here): `Beyond-All-Reason/` (the game, commit e6a51022 of
 2026-11-14, 5.2 GB of which about 1 GB is sounds and music) and `RecoilEngine/` (the engine, commit 084d53c of 2026-11-13,
 126 MB). On 2026-11-15 the owner asked for the separate sub-projects too: the git submodules that are BAR's own work were
@@ -129,3 +129,27 @@ Used for the unit detail atlas (DEV_GUIDE "Texture library and detail atlas"); l
 Not found among them: real sci-fi panelling, tank track links, hex armour, circuit lines: those are drawn by our own
 generators (`tools/art/texgen.py`). No game art (SupCom/FAF/BAR) is used.
 
+
+## 6. Render core: engine code to learn from (2026-12-22, owner session; used by [track R](../roadmap2/track-R-render-core.md))
+
+The owner asked not to reinvent the wheel and to download code where useful. The copies are outside the repository, in
+`/run/media/marco/RTSe3D/motoriDiGiocoComeSpunto/`; they were read, never built or run. Talks and papers on the same subject: README.md
+"Found, but not downloaded".
+| Project (commit) | Licence | What it shows, and where |
+|---|---|---|
+| **Recoil** (084d53c, the BAR copy of section 1) | GPL: read, re-implement | One 32-byte transform (rotation, position, scale) per moving part, previous and current tick, sent only when it changed (`rts/Rendering/Common/ModelDrawerData.h`) and interpolated in the vertex shader (`cont/base/springcontent/shaders/GLSL/ModelVertProgGL4.glsl`). It chooses what to draw on the CPU. `rts/Rendering/Models/3DModelVAO.cpp:489`: AMD's Windows drivers fail with a base instance in single indirect draws. |
+| **Bevy** (10bb771) | MIT / Apache 2.0: may be copied with its notice | Selection in one compute pass, a fixed range per batch and an atomic counter, no sorting: `crates/bevy_pbr/src/render/mesh_preprocess.wesl`, `build_indirect_params.wesl`. |
+| **niagara** (4a6e611) | MIT, same | The shortest complete example: visibility and LOD by error against distance in 156 lines, `src/shaders/drawcull.comp.glsl`. |
+| **meshoptimizer** (67a14bf) | MIT, same | Automatic simplification with a known error: `src/simplifier.cpp` (`meshopt_simplify`, `meshopt_simplifyWithAttributes`, `meshopt_simplifySloppy` for the last level). |
+| **Borealis**, in s&box (bef4578) | MIT, same | The same ideas in C# on Vulkan (needs .NET 11): kept instance slots rewritten only when they change (`engine/Borealis/Gpu/TransformBuffer.cs`), LOD chain with summed errors (`engine/Borealis.Backend/Lods/LodBuilder.cs`). |
+| Godot (01c7835), Stride (a0b9844) | MIT | Both choose the visible objects on the CPU: little to learn here. |
+
+**Unreal**: its source needs a licence that was not accepted, so it was not downloaded; its ideas may be used, its code may not. **Unity**: its
+licences do not allow this use of its source.
+
+**What drivers do not keep** (read 2026-12-22; the reason of a row in track R section 9). Bindless textures:
+[Mesa's feature list](https://gitlab.freedesktop.org/mesa/mesa/-/blob/main/docs/features.txt) has them for AMD, NVIDIA and zink, not for Intel. Indirect
+draws whose count is read from a buffer, on Intel under Windows: an Iris Xe
+[ignores the count and issues the maximum](https://community.intel.com/t/intel-iris-xe-on-30-0-101-3111-ignores-gl-parameter-buffer/138484) (May 2026, the same
+with driver 32.0.101.7085); an older card
+[crashes on the first call](https://community.intel.com/t5/Developing-Games-on-Intel/Support-for-MDIC-on-older-graphics-drivers/m-p/1611342) (2024).

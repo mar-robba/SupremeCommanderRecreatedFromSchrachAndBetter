@@ -6,8 +6,8 @@ Reason, the game, Lua) and **Recoil** (its engine, C++, ex-Spring), so an agent 
 
 ## Before you open anything
 
-- **Where.** `/run/media/marco/docs2RTS/BAR/Beyond-All-Reason/` (game, commit e6a51022 of 2026-11-14) and
-  `/run/media/marco/docs2RTS/BAR/RecoilEngine/` (engine, commit 084d53c of 2026-11-13). Shallow clones, outside this repo:
+- **Where.** `/run/media/marco/RTSe3D/docs2RTS/BAR/Beyond-All-Reason/` (game, commit e6a51022 of 2026-11-14) and
+  `/run/media/marco/RTSe3D/docs2RTS/BAR/RecoilEngine/` (engine, commit 084d53c of 2026-11-13). Shallow clones, outside this repo:
   never commit them here. Below, `game/` and `engine/` stand for these two folders.
 - **Licences.** Code is GPL v2 (the three AIs too, their `LICENSE`; `streflop` is LGPL, its `LGPL.txt`): read it, learn,
   re-implement the idea in our own code and words; **never paste it** without asking the owner. Models, textures, animations, sounds, music, icons and unit pictures are CC-BY-NC-ND or have their own
