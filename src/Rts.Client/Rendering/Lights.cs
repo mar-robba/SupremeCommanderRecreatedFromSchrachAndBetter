@@ -45,6 +45,7 @@ public static unsafe class Lights
     private static readonly PointLight[] _sel = new PointLight[LightGrid.MaxLights];
     private static readonly float[] _data = new float[LightGrid.MaxLights * 2 * 4];
     private static readonly float[] _index = new float[LightGrid.Cells * LightGrid.Cells * LightGrid.PerCell];
+    private static readonly float[] _scores = new float[LightGrid.Cells * LightGrid.Cells * LightGrid.PerCell];
     private static readonly byte[] _counts = new byte[LightGrid.Cells * LightGrid.Cells];
     private static int _builtFrame = -1, _selCount;
     private static Vector4 _grid;
@@ -52,6 +53,17 @@ public static unsafe class Lights
 
     /// <summary>Lights selected for the current frame (perf log, tests of the hookup).</summary>
     public static int ActiveCount => _selCount;
+    private static int _dropped;
+    private static Vector2 _min, _max;
+    /// <summary>The line after an automated screenshot: how many lights the grid had to leave out of full cells, and how
+    /// large a step of brightness that leaves on the ground between two cells (<see cref="LightGrid.BorderSteps"/>).</summary>
+    public static string GridInfo()
+    {
+        if (!On || _selCount == 0) return "lights: none";
+        var (largest, mean, full) = LightGrid.BorderSteps(_sel.AsSpan(0, _selCount), _min, _max, LightGrid.Cells, LightGrid.PerCell,
+            _index, _counts, (x, z) => Terrain?.GetHeight(x, z) ?? 0f);
+        return FormattableString.Invariant($"lights: {_selCount} in view, {full} full cells, {_dropped} left out, step across a cell border: largest {largest:F3}, mean {mean:F4}");
+    }
     /// <summary>Map rectangle the grid is clamped to (set by the effects renderer from the terrain).</summary>
     public static Vector2 MapSize = new(4096, 4096);
 
@@ -171,7 +183,8 @@ public static unsafe class Lights
         for (int i = 0; i < frameLights; i++) _cand[n++] = _frame[i];
         _selCount = LightGrid.Select(_cand.AsSpan(0, n), min, max, _sel, _keys, _order);
         if (_selCount == 0) return;
-        LightGrid.Bin(_sel.AsSpan(0, _selCount), min, max, LightGrid.Cells, LightGrid.PerCell, _index, _counts);
+        (_min, _max) = (min, max);
+        _dropped = LightGrid.Bin(_sel.AsSpan(0, _selCount), min, max, LightGrid.Cells, LightGrid.PerCell, _index, _counts, _scores);
         for (int i = 0; i < _selCount; i++)
         {
             ref var l = ref _sel[i];

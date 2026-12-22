@@ -12,15 +12,17 @@ public struct PointLight
 
     public PointLight(Vector3 pos, float radius, Vector3 color) { Pos = pos; Radius = radius; Color = color; }
 
+    /// <summary>Brightness at the light's own position.</summary>
+    public readonly float Luma => Color.X * 0.3f + Color.Y * 0.59f + Color.Z * 0.11f;
     /// <summary>Ranking key of <see cref="LightGrid.Select"/>: brightness times the radius.</summary>
-    public readonly float Strength => (Color.X * 0.3f + Color.Y * 0.59f + Color.Z * 0.11f) * Radius;
+    public readonly float Strength => Luma * Radius;
 }
 
 /// <summary>
 /// (V7) Pure maths of the dynamic light grid (no raylib, <c>LightGridTests</c>): the ground rectangle the grid covers
 /// (<see cref="ViewBounds"/>), the cap of <see cref="MaxLights"/> strongest lights touching it (<see cref="Select"/>),
 /// and the binning into <see cref="Cells"/> × <see cref="Cells"/> world-XZ cells with at most <see cref="PerCell"/>
-/// lights per cell, strongest first (<see cref="Bin"/>). <see cref="Lights"/> uploads the result as two float textures
+/// lights per cell (<see cref="Bin"/>). <see cref="Lights"/> uploads the result as two float textures
 /// read by the <c>lights</c> shader chunk.
 /// </summary>
 public static class LightGrid
@@ -65,20 +67,27 @@ public static class LightGrid
         return count;
     }
 
-    /// <summary>Bins <paramref name="lights"/> (already strongest first) into <paramref name="cells"/>² cells over
-    /// [min, max]: <paramref name="index"/>[cell * perCell + k] = the k-th light of the cell (-1 = none), cell = z * cells
-    /// + x; <paramref name="counts"/>[cell] = how many. A light goes into every cell its circle touches while the cell
-    /// has room, so each cell keeps its <paramref name="perCell"/> strongest.</summary>
-    public static void Bin(ReadOnlySpan<PointLight> lights, Vector2 min, Vector2 max, int cells, int perCell, Span<float> index, Span<byte> counts)
+    /// <summary>Bins <paramref name="lights"/> into <paramref name="cells"/>² cells over [min, max]:
+    /// <paramref name="index"/>[cell * perCell + k] = the k-th light of the cell (-1 = none), cell = z * cells + x;
+    /// <paramref name="counts"/>[cell] = how many. A cell touched by more than <paramref name="perCell"/> lights keeps those
+    /// that give the most light <b>inside it</b> (brightness × <see cref="Falloff"/> at the cell's nearest point, height
+    /// ignored), most first, input order on ties. So what a cell leaves out adds, anywhere in it, no more than the least it
+    /// keeps, and neighbouring cells differ by little on their border. Until R1 the lights' global strength decided:
+    /// neighbours then left out different lights at full value and lit ground showed the cells' straight edges.
+    /// <paramref name="scores"/>: scratch as long as <paramref name="index"/>. Returns how many (cell, light) pairs found no
+    /// room.</summary>
+    public static int Bin(ReadOnlySpan<PointLight> lights, Vector2 min, Vector2 max, int cells, int perCell, Span<float> index, Span<byte> counts, Span<float> scores)
     {
         index[..(cells * cells * perCell)].Fill(-1f);
         counts[..(cells * cells)].Clear();
         var size = Vector2.Max(max - min, new Vector2(1e-3f));
         var cell = size / cells;
+        int dropped = 0;
         for (int i = 0; i < lights.Length; i++)
         {
             ref readonly var l = ref lights[i];
             var c = new Vector2(l.Pos.X, l.Pos.Z);
+            float luma = l.Luma;
             int x0 = Math.Max(0, (int)MathF.Floor((c.X - l.Radius - min.X) / cell.X));
             int x1 = Math.Min(cells - 1, (int)MathF.Floor((c.X + l.Radius - min.X) / cell.X));
             int z0 = Math.Max(0, (int)MathF.Floor((c.Y - l.Radius - min.Y) / cell.Y));
@@ -86,13 +95,80 @@ public static class LightGrid
             for (int z = z0; z <= z1; z++)
                 for (int x = x0; x <= x1; x++)
                 {
-                    int k = z * cells + x;
-                    if (counts[k] >= perCell) continue;
                     var cmin = min + new Vector2(x, z) * cell;
-                    if (!Touches(c, l.Radius, cmin, cmin + cell)) continue;
-                    index[k * perCell + counts[k]++] = i;
+                    float d2 = Vector2.DistanceSquared(c, Vector2.Clamp(c, cmin, cmin + cell));
+                    if (d2 >= l.Radius * l.Radius) continue;
+                    float score = luma * Falloff(d2, l.Radius);
+                    int k = z * cells + x, first = k * perCell, n = counts[k];
+                    if (n == perCell)
+                    {
+                        dropped++;
+                        if (score <= scores[first + n - 1]) continue;
+                        n--; // the least of the cell makes room
+                    }
+                    else counts[k]++;
+                    int at = first + n;
+                    for (; at > first && scores[at - 1] < score; at--) (scores[at], index[at]) = (scores[at - 1], index[at - 1]);
+                    (scores[at], index[at]) = (score, i);
                 }
         }
+        return dropped;
+    }
+
+    /// <summary>The shader's falloff (<see cref="Shaders.LightsFs"/>) at squared distance <paramref name="d2"/>.</summary>
+    public static float Falloff(float d2, float radius)
+    {
+        float q = d2 / (radius * radius);
+        return q >= 1f ? 0f : (1f - q) * (1f - q);
+    }
+
+    /// <summary>Brightness the shader sums at <paramref name="p"/> from the lights of <paramref name="cell"/> (without the
+    /// normal term, as for smoke).</summary>
+    public static float LightAt(Vector3 p, int cell, ReadOnlySpan<PointLight> lights, ReadOnlySpan<float> index, int perCell)
+    {
+        float sum = 0f;
+        for (int k = 0; k < perCell; k++)
+        {
+            int i = (int)index[cell * perCell + k];
+            if (i < 0) break;
+            sum += lights[i].Luma * Falloff(Vector3.DistanceSquared(lights[i].Pos, p), lights[i].Radius);
+        }
+        return sum;
+    }
+
+    /// <summary>How well the per-cell cap hides: <c>Largest</c> / <c>Mean</c> step of the summed brightness across a border
+    /// between two cells, on the ground (<paramref name="height"/>), 4 points per border; the mean is over the borders of
+    /// full cells. 0 when no cell drops a light. Screenshot line and <c>LightGridTests</c>; not called while playing.</summary>
+    public static (float Largest, float Mean, int FullCells) BorderSteps(ReadOnlySpan<PointLight> lights, Vector2 min, Vector2 max,
+        int cells, int perCell, ReadOnlySpan<float> index, ReadOnlySpan<byte> counts, Func<float, float, float> height)
+    {
+        float largest = 0f, total = 0f;
+        int borders = 0, full = 0;
+        var cell = (max - min) / cells;
+        for (int z = 0; z < cells; z++)
+            for (int x = 0; x < cells; x++)
+            {
+                int a = z * cells + x;
+                if (counts[a] == perCell) full++;
+                for (int side = 0; side < 2; side++)
+                {
+                    if ((side == 0 ? x : z) == cells - 1) continue;
+                    int b = side == 0 ? a + 1 : a + cells;
+                    if (counts[a] < perCell && counts[b] < perCell) continue;
+                    float step = 0f;
+                    for (int s = 0; s < 4; s++)
+                    {
+                        float t = (s + 0.5f) / 4f;
+                        var g = min + (side == 0 ? new Vector2(x + 1, z + t) : new Vector2(x + t, z + 1)) * cell;
+                        var p = new Vector3(g.X, height(g.X, g.Y), g.Y);
+                        step = MathF.Max(step, MathF.Abs(LightAt(p, a, lights, index, perCell) - LightAt(p, b, lights, index, perCell)));
+                    }
+                    largest = MathF.Max(largest, step);
+                    total += step;
+                    borders++;
+                }
+            }
+        return (largest, borders > 0 ? total / borders : 0f, full);
     }
 
     /// <summary>The ground rectangle the grid covers: the four screen-corner rays (from <paramref name="invViewProj"/>,

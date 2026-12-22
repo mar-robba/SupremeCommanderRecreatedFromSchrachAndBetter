@@ -183,7 +183,7 @@ public sealed partial class GameSession : IDisposable
     public string ScreenshotInfo()
     {
         var cur = _interp.Current;
-        var s = $"(tick {cur.Tick}, units {cur.UnitCount}, sim {cur.TickDurationMs:F2} ms)\n{_perf.Summary()}\n{_prof.Summary()}";
+        var s = $"(tick {cur.Tick}, units {cur.UnitCount}, sim {cur.TickDurationMs:F2} ms)\n{_perf.Summary()}\n{_prof.Summary()}\n{Lights.GridInfo()}";
         if (Runner.Fault != null) s += "\nSIM FAULT: " + Runner.Fault;
         return s;
     }

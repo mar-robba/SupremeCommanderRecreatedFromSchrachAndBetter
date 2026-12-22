@@ -3,7 +3,7 @@ namespace Rts.Client.Rendering;
 /// <summary>
 /// (V7) The dynamic light chunk (include <c>lights</c>, after <c>common</c>): <c>dynLights(wpos, n)</c> sums the
 /// point lights of the fragment's light-grid cell (<see cref="Lights"/>, <see cref="LightGrid"/>): at most 8 lights,
-/// strongest first, smooth window falloff (1 - d²/r²)² and a wrapped Lambert term (explosions light the side of a unit
+/// those that give the most light in the cell, smooth window falloff (1 - d²/r²)² and a wrapped Lambert term (explosions light the side of a unit
 /// facing away a little too). Returns light to multiply by the surface albedo; 0 when <c>lightsOn</c> is 0 (Low),
 /// so the shaders that add it draw exactly as before. Included by the terrain, strata, water, unit, wreck and nature
 /// shaders; <c>dynLightsFlat(wpos)</c> (no normal) by the particle shader for lit smoke.
@@ -12,7 +12,7 @@ public static partial class Shaders
 {
     public const string LightsFs = """
         uniform sampler2D lightData;  // 256 x 2: row 0 = position + radius, row 1 = colour (premultiplied)
-        uniform sampler2D lightIndex; // 64 x 32: 8 light indices per cell (-1 = none), strongest first
+        uniform sampler2D lightIndex; // 64 x 32: 8 light indices per cell (-1 = none), the most light first
         uniform vec4 lightGrid;       // xy = grid min (world xz), zw = cells per world unit
         uniform float lightsOn;
         vec3 dynLightsN(vec3 wpos, vec3 n, float useN) {
