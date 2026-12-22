@@ -40,7 +40,7 @@ public static partial class ShotList
         foreach (var scene in scenes)
         {
             var t0 = clock.Elapsed.TotalSeconds;
-            var lines = RunChild(scene, outDir, w, h);
+            var lines = RunChild(scene, outDir, w, h, out _);
             foreach (var l in lines)
             {
                 if (TryParseResult(l, out var r)) { results.Add(r); log.Add(l); }
@@ -89,17 +89,25 @@ public static partial class ShotList
         return (int.Parse(p[0], CultureInfo.InvariantCulture), int.Parse(p[1], CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Runs one scene in a child client and returns its stdout lines.</summary>
-    private static List<string> RunChild(ShotScene scene, string outDir, int w, int h)
+    /// <summary>Runs one scene in a child client and returns its stdout lines (<paramref name="code"/> = its exit code, -1 =
+    /// timeout). A <c>frame=N</c> or <c>studio=N</c> view (reference list) is the client's own screenshot, the others are
+    /// ShotCapture's.</summary>
+    private static List<string> RunChild(ShotScene scene, string outDir, int w, int h, out int code)
     {
         string exe = Environment.ProcessPath ?? "dotnet";
         var psi = new ProcessStartInfo(exe) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             psi.ArgumentList.Add(System.Reflection.Assembly.GetEntryAssembly()!.Location);
         foreach (var a in scene.Args) psi.ArgumentList.Add(a);
-        foreach (var a in new[] { "--size", $"{w}x{h}", "--nosound", "--novsync", "--fixed-clock", "--screenshot", Path.Combine(outDir, scene.Name + ".png"),
-                     "--shot-tick", scene.Tick.ToString(CultureInfo.InvariantCulture), "--shot-views", ViewsArg(scene.Views) })
+        foreach (var a in new[] { "--size", $"{w}x{h}", "--nosound", "--novsync", "--fixed-clock", "--screenshot", Path.Combine(outDir, scene.Name + ".png") })
             psi.ArgumentList.Add(a);
+        string[] when = scene.Views[0].Zoom switch
+        {
+            RefShot.FrameView => ["--frames", scene.Views[0].Dist.ToString(CultureInfo.InvariantCulture)],
+            RefShot.StudioView => [],
+            _ => ["--shot-tick", scene.Tick.ToString(CultureInfo.InvariantCulture), "--shot-views", ViewsArg(scene.Views)],
+        };
+        foreach (var a in when) psi.ArgumentList.Add(a);
         var lines = new List<string>();
         using var p = new Process { StartInfo = psi };
         p.OutputDataReceived += (_, e) => { if (e.Data != null) lock (lines) lines.Add(e.Data); };
@@ -107,8 +115,10 @@ public static partial class ShotList
         p.Start();
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();
-        if (!p.WaitForExit(ChildTimeoutMs)) { try { p.Kill(true); } catch (InvalidOperationException) { } lines.Add("timeout"); }
+        bool ended = p.WaitForExit(ChildTimeoutMs);
+        if (!ended) { try { p.Kill(true); } catch (InvalidOperationException) { } lock (lines) lines.Add("timeout"); }
         p.WaitForExit();
+        code = ended ? p.ExitCode : -1;
         lock (lines) return lines.ToList();
     }
 
