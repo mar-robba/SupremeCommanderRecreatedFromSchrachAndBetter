@@ -354,11 +354,12 @@ feature is not added to the OpenGL path.**
 
 ### VK8 The switch: OpenGL and raylib leave (M, ~1,200 new, about 4,500 deleted)
 - **Goal**: one path.
-- **Must-haves**: (1) Vulkan is the default for **one week of the owner's play**, `--gfx gl` still there; (2) then the OpenGL files, the raylib side
-  of the doors and the package `Raylib-cs` are deleted; (3) sound through SDL3 with the project's own mixer, compared by the audio tests; (4) packages
-  for Linux and Windows with the new libraries, tried under Wine; (5) thumbnails and perf rows taken again; (6) CLAUDE.md (rule 5, the project list),
-  ARCHITECTURE, `architecture/rendering.md` and DEV_GUIDE say what is true now; LESSONS.
-- **Depends on**: VK7, R5, R6. **Needs the owner's yes** for step 2.
+- **Must-haves**, merged in two parts. **First, the switch = the ⚑ restart point** (ROADMAP2 section 5b): (1) Vulkan is the default, `--gfx gl` still
+  there; (2) sound through SDL3 with the project's own mixer, compared by the audio tests; (3) packages for Linux and Windows with the new libraries,
+  tried under Wine; (4) thumbnails and perf rows taken again; the docs say what is true now. **Then, after one week of the owner's play, the
+  deletion**: (5) the OpenGL files, the raylib side of the doors and the package `Raylib-cs` go; (6) CLAUDE.md (rule 5, the project list),
+  ARCHITECTURE, `architecture/rendering.md` and DEV_GUIDE lose what spoke of them; LESSONS.
+- **Depends on**: VK7, R5, R6. **Needs the owner's yes** for the deletion.
 - **Checks**: whole reference set; nightly tier; a two-hour game and a one-hour replay without a validation message or growing memory; every row of
   R1's table not worse, and the CPU rows at 16k units better.
 - **Risks**: a fault only other cards show. The fault report and the message of section 4.3 are there for that.
@@ -501,9 +502,9 @@ feature is not added to the OpenGL path.**
 
 ## 7. Order, decisions, who runs it
 ```
-R1 ─► VK1 ∥ VK2 ─► R3 ∥ VK3 ─► DV1 ─► VK4 ∥ VK5 ─► VK6 ∥ R4 ─► VK7 ∥ R5 ─► R6 ─► VK8        one path, no OpenGL, no raylib
-VK8 ─► D1 ─► R7 ─► R8 ∥ R9 ─► D2 ─► (R10) ─► R13                                             the speed
-S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK5 ─► V14 ─► R9, R11     R11 ─► D3 ─► (R12), V8     VK8 ─► V8, V10, V13
+R1 ─► VK1 ∥ VK2 ─► R3 ∥ VK3 ─► DV1 ─► VK4 ∥ VK5 ─► VK6 ∥ R4 ─► VK7 ∥ R5 ─► R6 ─► VK8        ⚑ Vulkan is the normal engine
+VK8 ─► OpenGL and raylib deleted;  D1 ─► R7 ─► R8 ∥ R9 ─► D2 ─► (R10) ─► R13        the speed
+S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK8's switch = ⚑ RESTART POINT of all the other work     V14 ─► R9, R11     R11 ─► D3 ─► (R12), V8
 ```
 | Decision | When | Rule fixed now |
 |---|---|---|
@@ -513,7 +514,8 @@ S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK5 ─► V14 ─► R9, R11
 | **D3** | after R11 | R12 only if the three conditions of R11 hold |
 
 - **Who runs it**: its own orchestrator session, like track C, with the rules of WORKFLOW (at most two agents, one per module, a review agent at each
-  merge; merged without asking when reviewed and green). Two things ask for the owner's yes: the start, and the deletion of OpenGL (VK8).
+  merge; merged without asking when reviewed and green). Two things ask for the owner's yes: the start, and the deletion of OpenGL (VK8). Until
+  VK8's switch it is the only track that runs (ROADMAP2 section 5b).
 - **Never together**: VK1 and any other module that edits client files; two modules on the unit shaders or on the list of passes.
 - **A point of no regret at every step**: until VK8 the default game is the OpenGL one, whole. R1, VK1 and R3 are worth having alone.
 - **What the owner sees, and when**: R1 explosions that light the ground (if section 1.6 is confirmed); R3 smoother large battles; VK4 the menus on
@@ -524,18 +526,18 @@ S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK5 ─► V14 ─► R9, R11
 - **Size and cost**: base VK1-VK8 about 12,800 lines, R modules about 14,000; 24,100 in all without R10 and R12. The last 25 modules with a recorded
   cost took 12 $ per 1,000 lines on average at list price, from 5 to 19 (HISTORY): about **290-320 $**, and up to 450 if the ports cost like the
   dearest ones. The first plan's 90-130 $ used the older figure of 6-9 $ and was too low even for its own size. At about 2,000 merged lines per usage
-  window (WORKFLOW "What a module costs") it is 12-14 full windows, a week's allowance if nothing else runs: **three to five weeks** beside the other
-  sessions.
+  window (WORKFLOW "What a module costs") it is 12-14 full windows; the part before the restart point (19,200 lines, about 230 $) is some ten: **one to
+  two weeks** with nothing else running (est.).
 
 ## 8. Meeting points with the other tracks
-**The waves do not build this track's part** (owner, 2026-12-22: ROADMAP2 section 5a, which holds the split), and simulation, tools, network and AI
-modules never wait for it. **What is new with Vulkan: a module that draws would be written twice if it came before the base.** The column "When" is
-this track's proposal (R-Q6); until the owner answers, ROADMAP2's order holds.
+**The engine first** (owner, 2026-12-22): until VK8's switch, the **restart point** of ROADMAP2 section 5b, no other module of the project starts. The
+column "When" is what each one needs from this track, all of it there at the restart point. **The waves do not build this track's part** (ROADMAP2
+section 5a, which holds the split).
 
 | With | When | Who does what |
 |---|---|---|
-| All client modules | **no client branch open on the day of VK1** | VK1 touches about 200 files by script. A branch that must stay open runs the same script on itself |
-| **I2, I6a, I6b, I7, I8, I11** interface, menus, input | any time except that day | They use the doors of VK1 and work on both paths by themselves |
+| Branches open when VK1 starts | they wait | VK1 touches about 200 files by script. At the restart point each branch takes main in and runs the same script on itself |
+| **I2, I6a, I6b, I7, I8, I11** interface, menus, input | after VK1 | They use the doors of VK1 |
 | **V14** streamed terrain (wave 18) | **after VK5, on Vulkan only** | Its content does not change; the props of big maps are R9's. Two requests for its brief: choose the nodes on the CPU and draw them with one indirect call; keep what depends only on the place (albedo, normal, roughness) in the ONE shader function VK5 makes, apart from lights and shadows (R11 needs it) |
 | **V4** model detail | — | Out of the plan since 2026-12-22. The shapes are the model library's, their light shell is S1's; the chain of levels and "build LOD off the frame" are R7's |
 | **V8** battle scars (wave 20) | after VK8 | Stamps into the ground cache if D3 said "go" before it starts; otherwise its own scar map, as planned |
@@ -593,14 +595,11 @@ them.
 
 ## 11. Questions for the owner
 The default stands until answered. **Closed**: whether to go to Vulkan (yes, imposed on 2026-12-22); R-Q2, the lights on the ground (inside R1, first,
-because the reference pictures need them right); R-Q5, Unreal's source (no licence).
+because the reference pictures need them right); R-Q5, Unreal's source (no licence); R-Q6, whether the modules that draw wait for the base (yes, and
+all the others with them: ROADMAP2 section 5b).
 - **R-Q1 Start.** R1 now, in its own session? It needs the machine quiet while it measures. Default: only after the owner's yes.
 - **R-Q3 Old graphics cards.** The game will ask for Vulkan 1.3. From memory, to be checked in VK2: NVIDIA since about 2014, AMD since about 2016,
   Intel since about 2015, with recent drivers; older ones no longer start the game, and there is no Mac version. Default: accepted, it follows from
   the decision.
 - **R-Q4 The corrections to S2 and S3** of the CAD track (section 8). May they go to that session? With Vulkan there is one more: their drawing part
   waits for R4, or it is written twice. Default: they wait.
-- **R-Q6 The modules that draw wait for the base** (section 8, column "When"): above all V14, the 81 km ground, which was the next client module of
-  wave
-18. Recommended: yes, V14 is built directly on Vulkan after VK5; meanwhile the waves go on with simulation, interface and AI. Default: ROADMAP2's
-      order holds, and V14 is written on OpenGL and then ported.
