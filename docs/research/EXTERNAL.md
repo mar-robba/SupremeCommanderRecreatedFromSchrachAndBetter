@@ -141,13 +141,25 @@ The owner asked not to reinvent the wheel and to download code where useful. The
 | **Bevy** (10bb771) | MIT / Apache 2.0: may be copied with its notice | Selection in one compute pass, a fixed range per batch and an atomic counter, no sorting: `crates/bevy_pbr/src/render/mesh_preprocess.wesl`, `build_indirect_params.wesl`. |
 | **niagara** (4a6e611) | MIT, same | The shortest complete example: visibility and LOD by error against distance in 156 lines, `src/shaders/drawcull.comp.glsl`. |
 | **meshoptimizer** (67a14bf) | MIT, same | Automatic simplification with a known error: `src/simplifier.cpp` (`meshopt_simplify`, `meshopt_simplifyWithAttributes`, `meshopt_simplifySloppy` for the last level). |
-| **Borealis**, in s&box (bef4578) | MIT, same | The same ideas in C# on Vulkan (needs .NET 11): kept instance slots rewritten only when they change (`engine/Borealis/Gpu/TransformBuffer.cs`), LOD chain with summed errors (`engine/Borealis.Backend/Lods/LodBuilder.cs`). |
-| Godot (01c7835), Stride (a0b9844) | MIT | Both choose the visible objects on the CPU: little to learn here. |
+| **Borealis**, in s&box (bef4578) | MIT, same | The same ideas in C# on Vulkan 1.3 (needs .NET 11): kept instance slots rewritten only when they change (`engine/Borealis/Gpu/TransformBuffer.cs`), LOD chain with summed errors (`engine/Borealis.Backend/Lods/LodBuilder.cs`). Its device layer, `engine/Borealis.Vulkan/` (59 files, 25,900 lines, own binding): textures by number `BindlessTable.cs`, handles that notice a late use `HandlePool.cs`, structures shared with shaders `ShaderAbi.cs`, pipelines on disk `PipelineCacheFile.cs`, lost device `Device.Lost.cs`, `Device.Breadcrumbs.cs`. |
+| **Stride** (a0b9844) | MIT, same | A complete C# engine with a Vulkan side on the binding we chose (Vortice.Vulkan 3.4.0): `sources/engine/Stride.Graphics/Vulkan/`, 29 files, 10,500 lines: start and queues `GraphicsDevice.Vulkan.cs`, swapchain `SwapChainGraphicsPresenter.Vulkan.cs`, barriers `PipelineBarriers.Vulkan.cs`. It chooses the visible objects on the CPU. |
+| Godot (01c7835) | MIT | Chooses the visible objects on the CPU: little to learn here. |
 
 **Unreal**: its source needs a licence that was not accepted, so it was not downloaded; its ideas may be used, its code may not. **Unity**: its
 licences do not allow this use of its source.
 
-**What drivers do not keep** (read 2026-12-22; the reason of a row in track R section 9). Bindless textures:
+**Libraries for Vulkan from C#** (pages read 2026-12-22, nothing tried; the choice is in track R section 4.2):
+- [Vortice.Vulkan](https://www.nuget.org/packages/Vortice.Vulkan/) 3.4.0 (24 November 2026): MIT, .NET 10 and 11, no dependencies, headers 1.4.363;
+  bindings for Vulkan, Vulkan Memory Allocator, SPIRV-Cross, shaderc. Whether the native libraries for Linux and Windows are inside is not stated.
+- [Silk.NET](https://github.com/dotnet/Silk.NET): 2.x updated "ad hoc" by volunteers, 3.0 being written.
+- [SDL3-CS](https://github.com/edwardgushchin/SDL3-CS): zlib licence, SDL 3.4.20, native libraries in the packages `SDL3-CS.Linux` and
+  `SDL3-CS.Windows`. [ppy.SDL3-CS](https://github.com/ppy/SDL3-CS): MIT, linux-x64 and win-x64.
+- [SDL's own GPU layer](https://wiki.libsdl.org/SDL3/CategoryGPU): aims at what most hardware shares, and says so to who needs more.
+- [DXVK's driver page](https://github.com/doitsujin/dxvk/wiki/Driver-support) (June 2026): its version 3 asks for Vulkan 1.4 drivers.
+- [Arm's account of a port](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/porting-a-graphics-engine-to-the-vulkan-api)
+  (search summary only): a first copy of the OpenGL design brought no speed; the gain came with the redesign. Hence "units are ported once".
+
+**What OpenGL drivers do not keep** (read 2026-12-22, before the decision for Vulkan). Bindless textures:
 [Mesa's feature list](https://gitlab.freedesktop.org/mesa/mesa/-/blob/main/docs/features.txt) has them for AMD, NVIDIA and zink, not for Intel. Indirect
 draws whose count is read from a buffer, on Intel under Windows: an Iris Xe
 [ignores the count and issues the maximum](https://community.intel.com/t/intel-iris-xe-on-30-0-101-3111-ignores-gl-parameter-buffer/138484) (May 2026, the same

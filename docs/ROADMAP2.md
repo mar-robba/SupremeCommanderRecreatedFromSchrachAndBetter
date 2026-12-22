@@ -87,7 +87,7 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 | E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E16 | 20,800 | 40 and 81 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
 | A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A7 (instruments), A8-A13 (opponent; A11 = A11a + A11b) | 19,400 | Coverage, fuzz, scenarios, tiers, perf history; an opponent that uses everything, with personalities, and an ally |
 | C CAD models (owner session 2026-12-16, outside the waves) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C4 done, C5 cancelled, G1-G5 (G1 merged: the stage, the test unit that fights; its last step, a simulation on the stage, in progress), S1-S4 + L1 ([simplification](roadmap2/track-C-simplify.md)) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet) and a general, automatic method that gives motion to any of them; no playable unit (its section 0a) |
-| R render core (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | R1-R13, of which R10 and R12 only if measured numbers ask for them; **plan only, nothing started** | 14,500 | 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures: poses once per tick, units and models kept on the graphics card, detail that follows the size on screen |
+| R render core on Vulkan (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | VK1-VK8 (the base: window, input, 2D, shaders and frame on Vulkan, then OpenGL and raylib deleted), R1 and R3-R13 (the speed), of which R10 and R12 only if measured numbers ask for them; **plan only, nothing started** | 26,800 | One drawing path on Vulkan, tested without a screen; 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures |
 
 74 modules: 58 of size M (about 1,500 lines) and 16 of size S (about 700), about 98,500 lines (section 10); 44 are merged, 30 are
 left (2026-12-22). Tracks C and R are not counted: they run outside the waves, each on its own order (C: its section 0; R: its
@@ -106,6 +106,10 @@ owner's yes. Track C turns its models into light ones that move; track R changes
 | Levels of detail for every model, crossfade between them, lighter material when small, no shadow for the smallest units | V4, V10 | **R7** (with S3 for the CAD models) | planned, not started | V10 keeps the shadow cascades, the shadows of trees and wrecks, the contact shadow |
 | Drawing the props of a 40 / 81 km map without visiting every cell at every frame | V14 | **R9** | planned, not started | V14 leaves the props drawn as today and prints what they cost |
 | Textures painted or baked for one model | nobody (V3 generates materials for all) | **Library** (`texture_pbr/`) | works in Blender on parts and on the centipede | V3's generated materials and V13's palettes, for the procedural models |
+
+**Since the owner's decision for Vulkan (2026-12-22, night), a module that draws would be written twice if it came before track R's base.** Its
+proposal, not yet answered (R-Q6): V14 after VK5; V8, V10 and V13 after VK8; I12 after R5; no client branch open on the day of VK1. Until then
+the order of section 6 holds.
 
 Not moved, because the other side is only a possibility: **V8** (battle scars) stays in wave 20 with its own map; it stamps into track R's ground
 cache only if decision D3 said "go" before V8 starts.
@@ -412,7 +416,7 @@ keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopside
 | Replays playable across builds | would need a copy of the old sim per build; saves do migrate |
 | Ping wheel, freely draggable HUD | Alt-click pings are faster; three fixed layouts are testable, free dragging is not |
 | Detailed unit models written in the game's code (V4 until 2026-12-22) | the owner's library makes them in CAD; the same work twice (section 5a) |
-| Unreal or Unity as the engine, Vulkan, Nanite clusters, Lumen-style light, GPU particles, temporal upscaling | track R section 9: the reason for each, and what would reopen it |
+| Unreal or Unity as the engine, Nanite clusters, Lumen-style light, GPU particles, temporal upscaling | track R section 9: the reason for each, and what would reopen it |
 
 ## 13. Decided under the owner's rule
 
@@ -496,3 +500,5 @@ the props of big maps stay as they are.
   modul[i]" (new section 5a, principle 8, rule 8 of section 8). This replaces the line above where it said that no module moves. Out: V4
   whole; the detailed models of U6, U7 and U8 (a simple one each stays); the redrawn models of U10; the crossfade of V10; the props of V14.
   I12, U6 and U7 no longer need V4. 75 → 74 modules, about 100,000 → 98,500 lines. New questions 8 and 9. No module changed wave.
+- 2026-12-22, night, the owner: the engine moves to Vulkan ("impongo un mega refactoring verso vulcan"). Track R founded again: modules VK1-VK8 added,
+  R2 dropped, 14,500 → 26,800 lines; Vulkan left section 12. Which modules of the waves wait for it is question R-Q6 of track R; none moved yet.
