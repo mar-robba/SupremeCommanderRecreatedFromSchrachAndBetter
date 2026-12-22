@@ -61,6 +61,7 @@ public sealed partial class GameSession : IDisposable
     private readonly AiIntentOverlay _aiIntent; // (A8) F11 / --ai-intent
     /// <summary>(Owner session) <c>--scene studio:ID</c>: scripted camera and captures (ModelStudio.cs), else null.</summary>
     private readonly ModelStudio? _studio;
+    private readonly CrowdScene.CornerPan? _pan; // (R1) --scene crowd:corner
     /// <summary>(V13) Child of <c>--shotlist</c>: frozen tick and scripted cameras (ShotCapture.cs), else null.</summary>
     private readonly ShotCapture? _shot;
     private readonly FrameProfiler _prof = new(); // per-stage CPU ms (screenshot perf line, --perf-log)
@@ -153,6 +154,7 @@ public sealed partial class GameSession : IDisposable
         if (opt.CameraXZD is Vector3 cxz) _camera.LookAt(cxz.X, cxz.Y, cxz.Z);
         else if (cfg.SceneCamera is Vector3 sc) _camera.LookAt(sc.X, sc.Y, sc.Z);
         else _camera.LookAt(start.X, start.Y, 70);
+        _pan = CrowdScene.PanOf(cfg); // (R1)
         if (ModelStudio.Matches(cfg.Scene) && opt.ScreenshotPath != null) { _studio = new ModelStudio(db, cfg, terrain, opt.ScreenshotPath); _perf.Visible = false; }
         if (opt.ShotViews != null && opt.ScreenshotPath != null) { _shot = new ShotCapture(opt, new Vector2(_camera.Focus.X, _camera.Focus.Z)); _perf.Visible = false; } // (V13)
 

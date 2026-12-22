@@ -28,6 +28,7 @@ public sealed partial class GameSession
         if (!_faultLogged && Runner.Fault is Exception fault) { _faultLogged = true; CrashLog.Record(fault, "sim thread", fatal: false); }
         _perf.BeginFrame();
         if (_studio != null) interactive = _studio.Frame(_camera); // (owner session) model photo studio: no HUD
+        _pan?.Frame(_camera, dt); // (R1)
         if (_shot != null) interactive = _shot.Frame(Runner, _camera, _prof); // (V13) shot list child: no HUD
         _prof.Begin();
         _interp.Update();
