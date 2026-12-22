@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Client.Rendering.Cad;
 using Rts.Sim.Core;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -35,6 +36,19 @@ public sealed unsafe partial class UnitRenderer
         };
     }
 
+    /// <summary>(Track C, C4) A unit drawn with its jointed CAD model: where its tips start in <see cref="_cadTips"/>.</summary>
+    private struct CadMuzzlePose { public int Gen, Frame, First; public CadMuzzles? Muzzles; }
+    private CadMuzzlePose[] _cadMuzzle = new CadMuzzlePose[256];
+    private readonly List<CadTip> _cadTips = new();
+
+    /// <summary>Called by <see cref="AddCad"/>, the model's node matrices holding this unit's pose.</summary>
+    private void RecordCadMuzzles(CadMesh j, int index, int gen, in Matrix4x4 m)
+    {
+        if (index >= _cadMuzzle.Length) Array.Resize(ref _cadMuzzle, Math.Max(index + 1, _cadMuzzle.Length * 2));
+        _cadMuzzle[index] = new CadMuzzlePose { Gen = gen, Frame = _poseFrame, First = _cadTips.Count, Muzzles = j.Muzzles };
+        j.Muzzles.Record(j.World, m, _cadTips);
+    }
+
     /// <summary>Ends this frame's poses (the effects have used them); a frame without <see cref="Draw"/> then has none.</summary>
     public void EndMuzzleFrame() => _poseFrame++;
 
@@ -45,7 +59,16 @@ public sealed unsafe partial class UnitRenderer
     {
         tip = default;
         int i = src.Index;
-        if (src.Generation == 0 || (uint)i >= (uint)_muzzlePose.Length || (uint)i >= (uint)cur.SlotToView.Length) return false;
+        if (src.Generation == 0 || (uint)i >= (uint)cur.SlotToView.Length) return false;
+        if ((uint)i < (uint)_cadMuzzle.Length && _cadMuzzle[i] is { Muzzles: { } cad } cp && cp.Frame == _poseFrame && cp.Gen == src.Generation)
+        {
+            // (track C, C4) drawn with its CAD model: each weapon's own joints, never the unit's turret heading
+            int ck = cur.SlotToView[i];
+            if (ck < 0 || cur.Units[ck].Gen != src.Generation) return false;
+            int cw = Math.Clamp(weapon, 0, Math.Clamp(_db[cur.Units[ck].Bp].Weapons.Length, 1, UnitStore.MaxWeapons) - 1);
+            return cad.Find(_cadTips, cp.First, cw, barrel, cur.WeaponOf(ck, cw).Yaw, MuzzleYawTolerance, out tip);
+        }
+        if ((uint)i >= (uint)_muzzlePose.Length) return false;
         ref readonly var p = ref _muzzlePose[i];
         if (p.Frame != _poseFrame || p.Gen != src.Generation || p.Model == null) return false;
         int k = cur.SlotToView[i];

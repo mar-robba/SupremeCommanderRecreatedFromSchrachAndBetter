@@ -89,6 +89,32 @@ public class CadDriverTests
         Assert.Equal(new Vector2(restOff.Y, restOff.Z).Length() * 0.001f * _pose.Scale, off.Length(), 3);
     }
 
+    /// <summary>The recorded tips = the markers moved by the pose; a barrel that does not point where its weapon aims has
+    /// none; the launchers no yaw of their weapon turns always have theirs.</summary>
+    [Fact]
+    public void PosedTipsAreTheMarkersMovedByThePose()
+    {
+        var muzzles = new CadMuzzles(_pose);
+        Assert.Equal([2, 6, 3, 4], Enumerable.Range(0, 4).Select(muzzles.Barrels));
+        var unit = Unit(25, new Vector3(0.1f, 1, 0.05f));
+        var w = new[] { new CadWeapon(10 * Deg, 0.1f, true), new CadWeapon(2, 0, true), new CadWeapon(-2, 0.1f, true), new CadWeapon(3, 0, true) };
+        var tips = new List<CadTip> { default, default }; // another unit's before it
+        At(0, w, unit);
+        muzzles.Record(_world, unit, tips);
+        for (int k = 0; k < 4; k++)
+        {
+            var points = CadMarkers.OfWeapon(_pose.Asset, k).SelectMany(m => m.PointsMm.Select(p => Vector3.Transform(_pose.Point(p, m.Node, _world), unit))).ToArray();
+            for (int b = 0; b < 2 * points.Length; b++)
+            {
+                Assert.True(muzzles.Find(tips, 2, k, b, w[k].Yaw, 0.35f, out var tip), $"w{k} barrel {b}");
+                Assert.InRange(Vector3.Distance(points[b % points.Length], tip), 0, 1e-4f);
+            }
+        }
+        Assert.False(muzzles.Find(tips, 2, 0, 0, w[0].Yaw + 0.5f, 0.35f, out _)); // the turret stopped short of it
+        Assert.False(muzzles.Find(tips, 2, 2, 1, w[2].Yaw + 0.5f, 0.35f, out _));
+        Assert.True(muzzles.Find(tips, 2, 1, 0, w[1].Yaw + 0.5f, 0.35f, out _));
+    }
+
     [Fact]
     public void AJointOnTheTurretCountsTheTurretsTurn()
     {
