@@ -53,6 +53,9 @@ public struct PropView
     public int BurnEnd;
     /// <summary>(M3) Wreck hit points left and at the start (0 = indestructible: trees, rocks).</summary>
     public float Health, HealthMax;
+    /// <summary>(E4) Sim tick when the tree fell (0 = never or long ago): the fall animation runs from it, so a fallen tree
+    /// that later burns keeps its pose. Not saved where a <c>PropView</c> is (fog memos): display only.</summary>
+    [Rts.Sim.Persistence.NoSave] public int FallTick;
 }
 
 /// <summary>(M3) A killed aircraft falling to the ground (sim <c>Combat.AirCrash</c>): the unit is already gone from
@@ -76,9 +79,21 @@ public sealed partial class SimSnapshot
     public ProjectileView[] Projectiles = new ProjectileView[256];
     public int ProjectileCount;
 
-    /// <summary>Reclaimable props / wrecks, [0..PropCount).</summary>
+    /// <summary>Reclaimable props / wrecks, [0..PropCount): every prop the view knows when <see cref="PropsFull"/>, else
+    /// (E4 stream, <see cref="SnapshotStream"/>) only the props that changed since <see cref="PropBaseSeq"/> (current
+    /// state) and <see cref="PropRemoved"/>. Clients read the props through a <see cref="SnapshotMirror"/>.</summary>
     public PropView[] Props = new PropView[64];
     public int PropCount;
+    /// <summary>(E4) True: <see cref="Props"/> is the whole set (first snapshot, load, seek, view switch, no stream).</summary>
+    public bool PropsFull = true;
+    /// <summary>(E4) Delta snapshots: ids of props gone from the view since <see cref="PropBaseSeq"/>, [0..PropRemovedCount).</summary>
+    public int[] PropRemoved = new int[16];
+    public int PropRemovedCount;
+    /// <summary>(E4) Write number of this snapshot in its runner's stream (0 = written without a stream).</summary>
+    public long StreamSeq;
+    /// <summary>(E4) A delta holds every change after the snapshot with this <see cref="StreamSeq"/>: a mirror that applied
+    /// that one (or a later one) is up to date after applying this.</summary>
+    public long PropBaseSeq;
 
     /// <summary>(M3) Falling aircraft, [0..CrashCount) (fog: only those over visible ground).</summary>
     public CrashView[] Crashes = new CrashView[8];

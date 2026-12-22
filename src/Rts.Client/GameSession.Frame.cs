@@ -69,7 +69,7 @@ public sealed partial class GameSession
         Rlgl.SetClipPlanes(CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far); // close-ups: a nearer near plane
         Raylib.BeginMode3D(_camera.Camera);
         _terrainR.Draw(_camera.Camera);
-        _terrainR.DrawDeposits(_fog.Active ? _interp.Current : null); // (10b-2) unexplored deposits hidden
+        _terrainR.DrawDeposits(_fog.Active ? _interp.Mirror : null); // (10b-2) unexplored deposits hidden
         _prof.Lap("terrain");
         if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
         _prof.Lap("units");

@@ -8,9 +8,10 @@ namespace Rts.Client.Rendering;
 /// <summary>
 /// Map props (8b): trees and rocks (<see cref="PropView.Kind"/> Tree / Rock). Instanced: 4 tree species (variants 0,1
 /// conifers, 2,3 broadleaf) and 4 rock shapes, each with a near mesh and a low-poly far mesh (beyond
-/// <see cref="NatureFarDistance"/> from the camera). The props are bucketed into a <see cref="NatureCell"/> grid once
-/// per snapshot; a frame only visits the cells in the frustum (thousands of props, no per-frame allocations).
-/// Trees fall over in <see cref="TreeFallSeconds"/> from StateTick towards FallHeading, burn (glowing crown, flames,
+/// <see cref="NatureFarDistance"/> from the camera). The props of the client's <see cref="SnapshotMirror"/> are kept
+/// bucketed in a <see cref="NatureCell"/> grid (E4: only the cells of changed props are touched per snapshot); a frame
+/// only visits the cells in the frustum (thousands of props, no per-frame allocations).
+/// Trees fall over in <see cref="TreeFallSeconds"/> from FallTick towards FallHeading, burn (glowing crown, flames,
 /// smoke, charring foliage) and stay as charred trunks; reclaimed trees shrink and rocks sink (Mass / MassMax).
 /// </summary>
 public sealed partial class PropRenderer
@@ -26,51 +27,94 @@ public sealed partial class PropRenderer
     private InstancedMesh[]? _natNear, _natFar; // [0..3] trees, [4..7] rocks
     private float[] _natHeight = new float[8];
     private ShaderProgram? _natShader;
-    private SimSnapshot? _natSnap;
-    private int _natTick = int.MinValue, _natGw, _natGh, _natCount, _natSeenTick = int.MinValue;
-    private int[] _cellStart = [], _cellItems = [], _cellFill = [];
+    private SnapshotMirror? _natMirror;
+    private int _natVersion = int.MinValue, _natGw, _natGh, _natCount, _natSeenTick = int.MinValue, _natStamp;
+    private PropView[][] _cellProps = [];
+    private int[] _cellN = [], _cellStamp = [];
     private float[] _cellMaxY = [];
+    private readonly List<int> _natTouched = new();
+    private readonly HashSet<int> _natAdded = new();
     private float _natSinceTick, _fireAcc;
     private int _fireRound;
 
-    /// <summary>Buckets the nature props of a new snapshot into the cell grid (counting sort, O(props)).</summary>
-    private void BucketNature(SimSnapshot cur)
+    /// <summary>Keeps the nature props of the mirror bucketed in the cell grid, each cell its own copy of its props
+    /// (drawn without indirection). (E4) After a delta only the cells of the changed props are touched
+    /// (<see cref="SnapshotMirror.ChangedId"/>); a replaced set, a missed apply or a new map rebuilds all (O(props)).</summary>
+    private void BucketNature(SnapshotMirror m)
     {
-        if (ReferenceEquals(cur, _natSnap) && cur.Tick == _natTick) return;
-        _natSnap = cur;
-        _natTick = cur.Tick;
+        if (ReferenceEquals(m, _natMirror) && m.PropVersion == _natVersion) return;
         int gw = Math.Max(1, (int)MathF.Ceiling(_ctx.Terrain.Width / NatureCell));
         int gh = Math.Max(1, (int)MathF.Ceiling(_ctx.Terrain.Height / NatureCell));
         int cells = gw * gh;
-        if (_cellStart.Length != cells + 1)
-        {
-            _cellStart = new int[cells + 1];
-            _cellFill = new int[cells];
-            _cellMaxY = new float[cells];
-        }
+        bool step = ReferenceEquals(m, _natMirror) && m.PropVersion == _natVersion + 1 && !m.PropsReplaced && _cellN.Length == cells;
+        _natMirror = m;
+        _natVersion = m.PropVersion;
         _natGw = gw; _natGh = gh;
-        Array.Clear(_cellFill);
-        Array.Fill(_cellMaxY, float.MinValue);
-        _natCount = 0;
-        for (int k = 0; k < cur.PropCount; k++)
+        var props = m.Props;
+        if (!step)
         {
-            ref var p = ref cur.Props[k];
-            if (p.Kind == PropKind.Wreck) continue;
-            int c = CellOf(p.Pos);
-            _cellFill[c]++;
-            if (p.Pos.Y > _cellMaxY[c]) _cellMaxY[c] = p.Pos.Y;
-            _natCount++;
+            if (_cellN.Length != cells)
+            {
+                _cellProps = new PropView[cells][];
+                _cellN = new int[cells];
+                _cellStamp = new int[cells];
+                _cellMaxY = new float[cells];
+            }
+            Array.Clear(_cellN);
+            Array.Fill(_cellMaxY, float.MinValue);
+            _natCount = 0;
+            for (int k = 0; k < props.Length; k++)
+                if (props[k].Kind != PropKind.Wreck) AddNature(props[k]);
+            return;
         }
-        if (_natCount == 0) return;
-        if (_cellItems.Length < _natCount) _cellItems = new int[Math.Max(_natCount, _cellItems.Length * 2)];
-        int sum = 0;
-        for (int c = 0; c < cells; c++) { _cellStart[c] = sum; sum += _cellFill[c]; _cellFill[c] = _cellStart[c]; }
-        _cellStart[cells] = sum;
-        for (int k = 0; k < cur.PropCount; k++)
+        // A changed prop shows twice in the change list (old and new state): drop every copy, then add the current one.
+        _natStamp++;
+        _natTouched.Clear();
+        _natAdded.Clear();
+        for (int k = 0; k < m.ChangedId.Count; k++)
         {
-            ref var p = ref cur.Props[k];
-            if (p.Kind == PropKind.Wreck) continue;
-            _cellItems[_cellFill[CellOf(p.Pos)]++] = k;
+            if (m.ChangedKind[k] == PropKind.Wreck) continue;
+            int c = CellOf(m.ChangedAt[k]);
+            if (_cellStamp[c] != _natStamp) { _cellStamp[c] = _natStamp; _natTouched.Add(c); }
+            RemoveNature(c, m.ChangedId[k]);
+        }
+        for (int k = 0; k < m.ChangedId.Count; k++)
+        {
+            if (m.ChangedKind[k] == PropKind.Wreck || !_natAdded.Add(m.ChangedId[k])) continue;
+            int i = m.IndexOf(m.ChangedId[k]);
+            if (i >= 0) AddNature(props[i]);
+        }
+        foreach (int c in _natTouched)
+        {
+            float y = float.MinValue;
+            var items = _cellProps[c];
+            for (int j = 0; j < _cellN[c]; j++) y = MathF.Max(y, items[j].Pos.Y);
+            _cellMaxY[c] = y;
+        }
+    }
+
+    private void AddNature(in PropView p)
+    {
+        int c = CellOf(p.Pos);
+        ref var items = ref _cellProps[c];
+        items ??= new PropView[8];
+        if (_cellN[c] == items.Length) Array.Resize(ref items, items.Length * 2);
+        items[_cellN[c]++] = p;
+        if (p.Pos.Y > _cellMaxY[c]) _cellMaxY[c] = p.Pos.Y;
+        _natCount++;
+    }
+
+    private void RemoveNature(int c, int id)
+    {
+        var items = _cellProps[c];
+        int n = _cellN[c];
+        for (int j = 0; j < n; j++)
+        {
+            if (items[j].Id != id) continue;
+            items[j] = items[n - 1];
+            _cellN[c] = n - 1;
+            _natCount--;
+            return;
         }
     }
 
@@ -82,10 +126,10 @@ public sealed partial class PropRenderer
     }
 
     /// <summary>Draws trees and rocks (inside BeginMode3D). <paramref name="fade"/> = unit mesh fade (strategic zoom).</summary>
-    private void DrawNature(SimSnapshot cur, float gameDt, float fade, FrameView fv)
+    private void DrawNature(SimSnapshot cur, SnapshotMirror mirror, float gameDt, float fade, FrameView fv)
     {
         DrawnNature = 0;
-        BucketNature(cur);
+        BucketNature(mirror);
         if (_natCount == 0) return;
         EnsureNatureMeshes();
         if (cur.Tick != _natSeenTick) { _natSeenTick = cur.Tick; _natSinceTick = 0; }
@@ -104,13 +148,14 @@ public sealed partial class PropRenderer
         for (int cx = 0; cx < _natGw; cx++)
         {
             int c = cz * _natGw + cx;
-            int a = _cellStart[c], b = _cellStart[c + 1];
-            if (a == b) continue;
+            int n = _cellN[c];
+            if (n == 0) continue;
+            var items = _cellProps[c];
             var center = new Vector3(cx * NatureCell + half, _cellMaxY[c], cz * NatureCell + half);
             if (!fv.SphereVisible(center, cellR + 6f)) continue;
-            for (int j = a; j < b; j++)
+            for (int j = 0; j < n; j++)
             {
-                ref var p = ref cur.Props[_cellItems[j]];
+                ref var p = ref items[j];
                 bool tree = p.Kind == PropKind.Tree;
                 int mi = (tree ? 0 : 4) + (p.Variant & 3);
                 float s = tree ? p.Radius / TreeUnitRadius : p.Radius;
@@ -144,9 +189,11 @@ public sealed partial class PropRenderer
                     }
                     if ((f & PropFlags.Fallen) != 0)
                     {
-                        // A burnt-out tree re-stamps StateTick at BurnEnd: that is not a new fall.
-                        bool fresh = age < TreeFallSeconds && !((f & PropFlags.Burnt) != 0 && p.StateTick >= p.BurnEnd);
-                        float t = fresh ? age / TreeFallSeconds : 1f;
+                        // (E4) The fall runs from FallTick (StateTick moves with every flag change): a fallen tree
+                        // that later catches fire or burns out keeps its pose.
+                        float fallAge = (cur.Tick - p.FallTick) * 0.1f + _natSinceTick;
+                        bool fresh = p.FallTick > 0 && fallAge < TreeFallSeconds;
+                        float t = fresh ? fallAge / TreeFallSeconds : 1f;
                         float ang = (MathF.PI * 0.5f - 0.06f) * t * t;
                         var dir = new Vector3(MathF.Cos(p.FallHeading), 0, MathF.Sin(p.FallHeading));
                         var axis = new Vector3(dir.Z, 0, -dir.X);

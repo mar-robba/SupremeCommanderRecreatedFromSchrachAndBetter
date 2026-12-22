@@ -53,7 +53,9 @@ to F; `--record` rewrites the tier's rows of `last.txt` (commit it with the chan
 takes line names or globs (`--only "soak,replay*"`; `build` always runs unless `--no-build`); `--list` prints the
 lines and their commands. It builds once (Debug + Release bench) and then runs up to `--jobs` (6) processes, never
 more cores of weight than the machine has, the net suite and the `mp` lines one at a time; the temp folder (replays,
-coverage json) is removed unless `--keep` or a line failed.
+coverage json) is removed unless `--keep` or a line failed. Every line that runs the bench waits for the Release
+build (`DependencyTests`; (E4) until 2026-12-22 the soak waited only for the Debug one, so its first games could run the
+previous build's bench).
 
 | Tier | Lines | Wall (16 threads) | What it catches |
 |---|---|---|---|

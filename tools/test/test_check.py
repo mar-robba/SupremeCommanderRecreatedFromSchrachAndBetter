@@ -2,6 +2,7 @@
 Run: python3 -I -m unittest discover -s tools/test -p 'test_*.py' (also the [Fact] CheckPyTests of the sim suite)."""
 import importlib.util
 import os
+import tempfile
 import unittest
 
 _spec = importlib.util.spec_from_file_location("check", os.path.join(os.path.dirname(os.path.abspath(__file__)), "check.py"))
@@ -93,7 +94,6 @@ class SummaryTests(unittest.TestCase):
 
 class RunTests(unittest.TestCase):
     def test_prio_first_and_failed_dependency_skips(self):
-        import tempfile
         ts = [check.Task("big", ["true"], est=100), check.Task("rel", ["false"], prio=1, est=1),
               check.Task("after", ["true"], deps=("rel",))]
         with tempfile.TemporaryDirectory() as d:
@@ -101,6 +101,20 @@ class RunTests(unittest.TestCase):
         big, rel, after = ts
         self.assertLess(rel.start, big.start)
         self.assertEqual((big.state, rel.state, after.state), ("pass", "fail", "skip"))
+
+
+class DependencyTests(unittest.TestCase):
+    def test_every_bench_task_waits_for_the_release_build(self):
+        # The soak waited only for the Debug build: its first games ran the Release bench of the previous build, so
+        # `soak` reported failures of code that was already fixed (E4, fog.mirror).
+        lines = check.make_lines(tempfile.gettempdir(), None, check.read_reference())
+        tasks = {t.name: t for line in lines for t in line.tasks}
+
+        def waits(name):
+            return name == "build-rel" or any(waits(d) for d in tasks[name].deps)
+        bench = [n for n, t in tasks.items() if t.cmd[:2] == check.BENCH]
+        self.assertGreater(len(bench), len(check.SOAK))
+        self.assertEqual([n for n in bench if not waits(n)], [])
 
 
 class EvalTests(unittest.TestCase):
@@ -156,7 +170,6 @@ class TrxTests(unittest.TestCase):
         self.assertAlmostEqual(rows[0][1], 0.125)
 
     def test_duration_report_lists_the_slowest_first_and_skips_missing_files(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "sim0.trx")
             open(p, "w").write(self.TRX)
@@ -169,7 +182,6 @@ class TrxTests(unittest.TestCase):
         self.assertIn("C.Mid", lines[2])
 
     def test_measured_class_seconds_become_shard_weights(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "sim0.trx")
             open(p, "w").write(self.TRX)
