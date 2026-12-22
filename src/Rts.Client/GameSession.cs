@@ -131,6 +131,7 @@ public sealed partial class GameSession : IDisposable
         _props = new PropRenderer(Ctx, _fx.Particles);
         GpuMemory.Claim("props"); // (R1)
         _shields = new ShieldRenderer(Ctx);
+        CpuMemory.Track(("map", terrain), ("blueprints", db), ("snapshots", _interp), ("ground+water", _terrainR), ("units", _unitR), ("props", _props), ("effects", _fx), ("fog", _fog)); // (R1)
         UiSounds.Drain(); // drop clicks queued by the menus
         _audio = audio != null ? new GameAudio(Ctx, audio) : new GameAudio(Ctx, opt.Audio, automated: opt.ScreenshotPath != null);
         _audio.Selection = _selection.Selected; // (I9) unit responses
@@ -189,7 +190,7 @@ public sealed partial class GameSession : IDisposable
     public string ScreenshotInfo()
     {
         var cur = _interp.Current;
-        var s = $"(tick {cur.Tick}, units {cur.UnitCount}, sim {cur.TickDurationMs:F2} ms)\n{_perf.Summary()}\n{_prof.Summary()}{PerfRun.Summary("")}";
+        var s = $"(tick {cur.Tick}, units {cur.UnitCount}, sim {cur.TickDurationMs:F2} ms)\n{_perf.Summary()}\n{_prof.Summary()}{PerfRun.Summary()}";
         if (Runner.Fault != null) s += "\nSIM FAULT: " + Runner.Fault;
         return s;
     }

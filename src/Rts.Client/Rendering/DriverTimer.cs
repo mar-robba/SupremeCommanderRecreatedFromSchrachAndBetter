@@ -84,7 +84,7 @@ public static unsafe class DriverTimer
 
     private static void Add(int kind, long start) { _ticks[kind] += Stopwatch.GetTimestamp() - start; _calls[kind]++; }
 
-    [UnmanagedCallersOnly] private static void BufferData(uint t, nint n, void* p, uint u) { long s = Stopwatch.GetTimestamp(); _BufferData(t, n, p, u); Add(Upload, s); }
+    [UnmanagedCallersOnly] private static void BufferData(uint t, nint n, void* p, uint u) { long s = Stopwatch.GetTimestamp(); _BufferData(t, n, p, u); Add(Upload, s); if (p != null) GpuMemory.FilledFromCpu(n); }
     [UnmanagedCallersOnly] private static void BufferSubData(uint t, nint o, nint n, void* p) { long s = Stopwatch.GetTimestamp(); _BufferSubData(t, o, n, p); Add(Upload, s); }
     [UnmanagedCallersOnly] private static void TexImage2D(uint t, int l, int f, int w, int h, int b, uint e, uint y, void* p) { long s = Stopwatch.GetTimestamp(); _TexImage2D(t, l, f, w, h, b, e, y, p); Add(Upload, s); }
     [UnmanagedCallersOnly] private static void TexSubImage2D(uint t, int l, int x, int z, int w, int h, uint e, uint y, void* p) { long s = Stopwatch.GetTimestamp(); _TexSubImage2D(t, l, x, z, w, h, e, y, p); Add(Upload, s); }

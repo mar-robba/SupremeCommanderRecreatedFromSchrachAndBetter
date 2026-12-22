@@ -28,7 +28,7 @@ public sealed partial class ClientOptions
             // Window/audio/fog flags don't force a direct game (they also apply to games started from the menus).
             if (a is not ("--size" or "--novsync" or "--menu" or "--setup" or "--settings" or "--autostart" or "--flow-test"
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
-                or "--perf-log" or "--fixed-clock" or "--mouse" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
+                or "--perf-log" or "--perf-plain" or "--fixed-clock" or "--mouse" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
                 or "--materials" or "--anim" or "--icons" or "--model-swap" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
                 or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent" or "--unit-db" or "--hitboxes"
@@ -120,6 +120,7 @@ public sealed partial class ClientOptions
                 case "--gallery": o.Gallery = true; break;
                 case "--novsync": o.NoVsync = true; break;
                 case "--perf-log": Rendering.PerfLog.Enabled = true; break;
+                case "--perf-plain": Rendering.PerfLog.Enabled = Rendering.PerfRun.Plain = true; break; // (R1)
                 case "--terrain-lod": Rendering.TerrainRenderer.ForceLod = int.Parse(Next()); break;
                 case "--render-scale": Rendering.PostFx.RenderScaleCli = float.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break; // (V1)
                 case "--postfx": Rendering.PostFxMath.ParseSpec(Rendering.PostFx.SpecCli = Next(), default); break; // (V1) validated here, applied by GraphicsSettings

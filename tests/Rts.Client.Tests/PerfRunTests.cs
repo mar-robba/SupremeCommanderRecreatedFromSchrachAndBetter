@@ -54,4 +54,20 @@ public class PerfRunTests
         Assert.DoesNotContain("Gather", LoopTimer.Summary());
         Assert.False(DriverTimer.Installed); // the driver's own functions are in place
     }
+
+    private sealed class Holder { public int[] A = new int[1000]; public Holder? Next; public (string, long)[] Pairs = [("ab", 1), ("cd", 2)]; public Action? Skipped; }
+
+    [Fact]
+    public void ManagedMemoryIsWalkedOnceThroughCyclesAndSharedObjects()
+    {
+        var a = new Holder();
+        var big = new byte[1 << 20];
+        a.Skipped = () => GC.KeepAlive(big); // a delegate is no owner of what it reaches
+        a.Next = new Holder { A = a.A, Next = a };
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        long bytes = CpuMemory.SizeOf(a, seen);
+        // one array of 4,000 bytes, two holders, two arrays of pairs of 16 bytes, two interned strings of 26
+        Assert.InRange(bytes, 4000 + 2 * 26, 4000 + 500);
+        Assert.Equal(0, CpuMemory.SizeOf(a.Next, seen)); // the first root had it
+    }
 }

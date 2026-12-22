@@ -13,6 +13,9 @@ namespace Rts.Client.Rendering;
 public static class PerfRun
 {
     public static bool On { get; private set; }
+    /// <summary>--perf-plain: frame times and stages only, no driver wrappers and no loop timers: the same scene with and without
+    /// it gives the price of the instruments.</summary>
+    public static bool Plain;
     private static readonly FrameTimes _cpu = new(), _interval = new();
     private static MachineProbe? _probe;
     private static FrameProfiler? _prof;
@@ -24,15 +27,16 @@ public static class PerfRun
     /// <summary>Right after the window opened: before anybody keeps a pointer to a driver function.</summary>
     public static void Start()
     {
-        On = LoopTimer.Enabled = true;
-        DriverTimer.Install();
+        On = true;
+        LoopTimer.Enabled = !Plain;
+        if (!Plain) DriverTimer.Install();
         _probe = new MachineProbe();
     }
 
     /// <summary>The run's header. After the settings are applied.</summary>
     public static void PrintHeader(string preset)
     {
-        if (On) Console.WriteLine($"perf-run: {GpuMemory.DriverInfo()} | window {Raylib.GetScreenWidth()}x{Raylib.GetScreenHeight()} | render scale {(PostFx.RenderScaleCli > 0 ? PostFx.RenderScaleCli.ToString("F2") : "preset")} | preset {preset} | vsync {(Raylib.IsWindowState(ConfigFlags.VSyncHint) ? "asked" : "off")} | fixed clock {(FrameClock.Fixed ? "on" : "off")} | build {(IsDebug ? "Debug" : "Release")}");
+        if (On) Console.WriteLine($"perf-run: {GpuMemory.DriverInfo()} | window {Raylib.GetScreenWidth()}x{Raylib.GetScreenHeight()} | render scale {(PostFx.RenderScaleCli > 0 ? PostFx.RenderScaleCli.ToString("F2") : "preset")} | preset {preset} | vsync {(Raylib.IsWindowState(ConfigFlags.VSyncHint) ? "asked" : "off")} | fixed clock {(FrameClock.Fixed ? "on" : "off")} | instruments {(Plain ? "plain" : "full")} | build {(IsDebug ? "Debug" : "Release")}");
     }
 
 #if DEBUG
@@ -81,7 +85,7 @@ public static class PerfRun
 
     private static string Driver((long Upload, long Draw, long Other, long Calls) from, int frames)
     {
-        if (!DriverTimer.Installed) return "driver ms: n/a (raylib does not export the function table here)";
+        if (!DriverTimer.Installed) return Plain ? "driver ms: n/a (--perf-plain)" : "driver ms: n/a (raylib does not export the function table here)";
         var t = DriverTimer.Totals;
         double k = 1000.0 / Stopwatch.Frequency / Math.Max(1, frames);
         double u = (t.Upload - from.Upload) * k, d = (t.Draw - from.Draw) * k, o = (t.Other - from.Other) * k;
@@ -99,14 +103,14 @@ public static class PerfRun
     }
 
     /// <summary>The whole run after the warm-up. Asks the driver for the sizes of everything: only at the end.</summary>
-    public static string Summary(string cpuMemory)
+    public static string Summary()
     {
         if (!On || _frames == 0) return "";
         var sb = new StringBuilder();
         sb.Append($"\nrun frames: {_frames}\ncpu frame ms: {_cpu} | worst {_worstCpu}\ninterval ms: {_interval} | worst {_worstInterval}");
         sb.Append($"\nswap ms: {_swapTicks * 1000.0 / Stopwatch.Frequency / _frames:F2} (swap, FPS cap and vsync wait, events)");
-        sb.Append('\n').Append(Driver(_drv0, _frames)).Append('\n').Append(_probe!.Threads(_frames)).Append('\n').Append(LoopTimer.Summary());
-        sb.Append('\n').Append(_probe.Clock()).Append('\n').Append(GpuMemory.Report()).Append('\n').Append(cpuMemory);
+        sb.Append('\n').Append(Driver(_drv0, _frames)).Append('\n').Append(_probe!.Threads(_frames)).Append('\n').Append(Plain ? LoopTimer.OffCost() : LoopTimer.Summary());
+        sb.Append('\n').Append(_probe.Clock()).Append('\n').Append(GpuMemory.Report()).Append('\n').Append(CpuMemory.Report());
         return sb.ToString();
     }
 }

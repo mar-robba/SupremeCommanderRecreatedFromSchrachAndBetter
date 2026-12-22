@@ -22,10 +22,28 @@ public static unsafe class GpuMemory
     {
         _new.Add((kind, id));
         if (kind == 0) _targets.Remove(id); // a name given again
+        _copy.Remove((kind, id));
     }
 
     /// <summary>The texture hangs on a framebuffer: a render target, whoever made it.</summary>
     internal static void IsTarget(uint id) { if (id != 0) _targets.Add(id); }
+
+    private static readonly Dictionary<(int Kind, uint Id), long> _copy = new();
+
+    /// <summary>The newest buffer was filled from CPU memory: raylib's UploadMesh, which keeps its arrays (<see cref="CpuMemory"/>).</summary>
+    internal static void FilledFromCpu(long bytes) { if (_new.Count > 0 && _new[^1].Kind == 1) _copy[_new[^1]] = bytes; }
+
+    /// <summary>CPU copies of the meshes that still exist, by owner.</summary>
+    internal static string MeshCopies()
+    {
+        var isBuf = (delegate* unmanaged<uint, byte>)Fn("IsBuffer");
+        if (!DriverTimer.Installed || isBuf == null) return "mesh copies: n/a";
+        Claim("other");
+        var sum = new Dictionary<string, long>();
+        foreach (var (k, bytes) in _copy)
+            if (isBuf(k.Id) != 0) sum[_owner[k]] = sum.GetValueOrDefault(_owner[k]) + bytes;
+        return $"mesh copies: total={sum.Values.Sum() / 1048576.0:F1} " + string.Join(" ", sum.OrderByDescending(s => s.Value).Select(s => $"{s.Key}={s.Value / 1048576.0:F1}"));
+    }
 
     public static void Claim(string owner)
     {

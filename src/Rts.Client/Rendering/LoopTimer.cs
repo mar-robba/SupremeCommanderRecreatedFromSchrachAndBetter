@@ -57,6 +57,23 @@ public static class LoopTimer
 
     public static string Summary() => Format(_run, _runFrames);
 
+    /// <summary>What the sites cost a game that measures nothing: one pass over a timer that is off, in a loop, times the sites.</summary>
+    public static string OffCost()
+    {
+        if (Enabled) return "";
+        const int n = 20_000_000;
+        long best = long.MaxValue;
+        for (int round = 0; round < 5; round++) // the JIT replaces the loop while it runs: the best round is the compiled one
+        {
+            long t = Stopwatch.GetTimestamp();
+            for (int i = 0; i < n; i++)
+                using (Time((UnitLoop)(i & 15))) { }
+            best = Math.Min(best, Stopwatch.GetTimestamp() - t);
+        }
+        double ns = best * 1e9 / Stopwatch.Frequency / n;
+        return $"unit loops: a timer that is off costs {ns:F2} ns, {N} sites = {ns * N / 1000:F3} us a frame";
+    }
+
     private static string Format(long[] ticks, int frames)
     {
         double k = 1000.0 / Stopwatch.Frequency / Math.Max(1, frames);
