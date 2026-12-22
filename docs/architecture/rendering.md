@@ -304,6 +304,15 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   Proof: `tools/models/cad_golden.py` asks the owner's library itself for 409 clip values and 128 points of 8 pieces in
   4 poses (`Fixtures/cad/carro_hover.golden.txt`; largest errors 1.9e-6 and 0.0007 mm, tolerance 0.005 mm). Tests:
   `CadPoseTests`, `CadClipTests`, `CadAnimatorTests`, `CadDebugTests` (specs, problems, console verb, clip requests).
+- **Drivers, aim and posed muzzles** (C4, part a): `CadDrivers.cs` evaluates the manifest's `drivers` per joint: `weapon:N:yaw|pitch`,
+  `weapon:N:raise:V` (V while weapon N is engaged: missile weapons report a flat pitch), `scan:PERIOD:AMP[:PHASE]` (plus a share per unit, so a
+  group does not scan in step), `spin`, `fixed`, `rest`, `clip`; `A | B` = A while its weapon is engaged (`WeaponView.Engaged`), else B; a weapon the
+  blueprint lacks = the fallback, or rest; recoil, hatch and sway evaluate to rest (part b). `CadAim` turns a weapon's world yaw / pitch into a
+  joint value in the frame of the joint's parent of this frame (stacked joints, hull tilt); the value is the angle from ahead, the rest is not subtracted; a
+  pitch joint takes the elevation, not a projection, or it would go over the vertical while its mount still turns. `CadAnimator.Animate` works
+  joint by joint, parents first: rest, L1 (`CadDrivers.Step`: at the driver's rate, 90 / 60 / 40 °/s, after a change of source or while the angle is
+  outside the limits, then exact), the L2 seam, the clip, held values, limits, matrix. `CadMuzzles.cs` records the marker tips (`markers` w0..w3) of every
+  CAD unit while it is added, `UnitRenderer.TryMuzzle` returns them ("Shots leave the barrel tip"). Tests: `CadDriverTests`.
 
 ## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
 - `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):
