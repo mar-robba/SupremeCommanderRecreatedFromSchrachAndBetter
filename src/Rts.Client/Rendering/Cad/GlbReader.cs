@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace Rts.Client.Rendering.Cad;
@@ -112,6 +113,31 @@ public static class GlbReader
         return m;
     }
 
+    /// <summary>(G1b) The pieces with their boxes only: names, node transforms and, as <see cref="GlbPiece.Positions"/>, the few
+    /// points that give each piece's box; no normals, no triangles. The boxes are those of <see cref="Read(string)"/> to the bit.
+    /// A straight piece takes the box glTF asks its POSITION accessor to declare, from the JSON chunk; the box of a TURNED box
+    /// is larger than the box of the turned piece (9 % in the width of the hover tank), so a turned piece's positions
+    /// are read from the file, one primitive in memory at a time.</summary>
+    public static GlbModel ReadBoxes(string path)
+    {
+        string file = System.IO.Path.GetFileName(path);
+        byte[] head = new byte[20], bin = new byte[8], json;
+        using var f = File.OpenRead(path);
+        if (f.Length < 20) throw Fail(file, "header", "too short for a binary glTF");
+        f.ReadExactly(head);
+        long jsonLen = U32(head, 12), binStart = 28 + jsonLen;
+        if (U32(head, 0) != Magic || U32(head, 4) != 2 || U32(head, 8) != f.Length || U32(head, 16) != ChunkJson || binStart > f.Length)
+            return Read(path); // the whole reader names what is wrong
+        json = new byte[jsonLen];
+        f.ReadExactly(json);
+        f.ReadExactly(bin);
+        if (U32(bin, 4) != ChunkBin || binStart + U32(bin, 0) != f.Length) return Read(path);
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(json); }
+        catch (JsonException e) { throw new CadFormatException(file, "JSON chunk", e.Message); }
+        using (doc) return new Ctx(file, [], (int)binStart, (int)U32(bin, 0), doc.RootElement) { BoxesFrom = f }.Build();
+    }
+
     public static GlbModel Read(byte[] data, string file)
     {
         if (data.Length < 20) throw Fail(file, "header", "too short for a binary glTF");
@@ -155,6 +181,7 @@ public static class GlbReader
         private readonly JsonElement _root;
         private JsonElement[] _nodes = [], _meshes = [], _accessors = [], _views = [];
         private readonly Dictionary<int, MeshData> _meshCache = new();
+        public FileStream? BoxesFrom; // (G1b) ReadBoxes
 
         public Ctx(string file, byte[] data, int binStart, int binLen, JsonElement root)
         {
@@ -275,7 +302,7 @@ public static class GlbReader
             string digits = name.Substring(a + 2, b - a - 2);
             if (!digits.All(char.IsAsciiDigit) || !int.TryParse(digits, out int index))
                 throw Fail(_file, where, $"'{digits}' is not a piece number (<material>__<NNNN>__<path>)");
-            var md = MeshOf(mesh, where);
+            var md = BoxesFrom == null ? MeshOf(mesh, where) : new MeshData { Pos = BoxPoints(mesh, local, $"{where} mesh {mesh}") };
             return new GlbPiece
             {
                 Index = index, Material = name[..a], Path = name[(b + 2)..], NodeName = name, Node = n, Local = local,
@@ -287,6 +314,64 @@ public static class GlbReader
         {
             public Vector3[] Pos = [], Nrm = [];
             public int[] Idx = [], FaceV = [0], FaceI = [0];
+        }
+
+        /// <summary>(G1b) Points of a mesh whose box, once turned by <paramref name="local"/>, is the box of the whole mesh: per
+        /// primitive two corners of its declared box when the piece is straight, else the vertices furthest out along the CAD axes.</summary>
+        private Vector3[] BoxPoints(int mesh, Matrix4x4 local, string where)
+        {
+            var prims = Array(_meshes[mesh], "primitives");
+            if (prims.Length == 0) throw Fail(_file, where, "a mesh without primitives");
+            var points = new List<Vector3>();
+            for (int i = 0; i < prims.Length; i++)
+            {
+                string w = $"{where} primitive {i} POSITION";
+                if (!prims[i].TryGetProperty("attributes", out var at) || !at.TryGetProperty("POSITION", out var pa)) throw Fail(_file, w, "missing");
+                int index = IndexOf(pa, _accessors.Length, w);
+                var acc = Accessor(index, "VEC3", [Float], w);
+                if (Straight(local) && Triple(_accessors[index], "min", out var lo) && Triple(_accessors[index], "max", out var hi)) points.AddRange([lo, hi]);
+                else if (acc.Count > 0) AddExtremes(acc, local, points, w);
+            }
+            return points.ToArray();
+
+            // exactly one factor per row and column: the box of the turned corners is then the box of the turned vertices
+            static bool Straight(Matrix4x4 m)
+            {
+                static int N(float a, float b, float c) => (a != 0 ? 1 : 0) + (b != 0 ? 1 : 0) + (c != 0 ? 1 : 0);
+                return N(m.M11, m.M12, m.M13) == 1 && N(m.M21, m.M22, m.M23) == 1 && N(m.M31, m.M32, m.M33) == 1
+                       && N(m.M11, m.M21, m.M31) == 1 && N(m.M12, m.M22, m.M32) == 1;
+            }
+
+            static bool Triple(JsonElement acc, string key, out Vector3 v)
+            {
+                v = default;
+                if (!acc.TryGetProperty(key, out var a) || a.ValueKind != JsonValueKind.Array || a.GetArrayLength() != 3) return false;
+                foreach (var e in a.EnumerateArray()) if (e.ValueKind != JsonValueKind.Number) return false;
+                v = new Vector3(a[0].GetSingle(), a[1].GetSingle(), a[2].GetSingle());
+                return float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+            }
+        }
+
+        private void AddExtremes(Acc a, Matrix4x4 local, List<Vector3> points, string where)
+        {
+            var raw = new byte[(long)(a.Count - 1) * a.Stride + 12];
+            BoxesFrom!.Position = a.Offset;
+            BoxesFrom.ReadExactly(raw);
+            Vector3 min = new(float.MaxValue), max = new(float.MinValue);
+            Span<Vector3> at = stackalloc Vector3[6];
+            for (int k = 0; k < a.Count; k++)
+            {
+                var v = MemoryMarshal.Read<Vector3>(raw.AsSpan(k * a.Stride));
+                var w = Vector3.Transform(v, local);
+                if (!float.IsFinite(w.X + w.Y + w.Z)) throw Fail(_file, where, $"element {k} is not a finite number");
+                if (w.X < min.X) { min.X = w.X; at[0] = v; }
+                if (w.Y < min.Y) { min.Y = w.Y; at[1] = v; }
+                if (w.Z < min.Z) { min.Z = w.Z; at[2] = v; }
+                if (w.X > max.X) { max.X = w.X; at[3] = v; }
+                if (w.Y > max.Y) { max.Y = w.Y; at[4] = v; }
+                if (w.Z > max.Z) { max.Z = w.Z; at[5] = v; }
+            }
+            points.AddRange(at);
         }
 
         private MeshData MeshOf(int mesh, string where)

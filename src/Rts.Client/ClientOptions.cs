@@ -102,6 +102,8 @@ public sealed partial class ClientOptions
     /// <summary>(Track C, G1) <c>--stage NAME|FOLDER|all</c>, <c>--stage-video FILE.mp4</c>, <c>--stage-fps N</c>: Rendering/Cad/CadStage.cs.</summary>
     public string? Stage, StageVideo;
     public int? StageFps; // null = CadStage's default
+    /// <summary>(Track C, G1b) <c>--cad-test NAME[,NAME...]|all</c>: the sandbox gets test units made from CAD models (Rendering/Cad/CadTestUnits.cs).</summary>
+    public string? CadTest;
     public bool NoVsync;
     /// <summary>Audio options: --nosound, --sound (keep audio in screenshot runs), --volume F, --sfx-volume F,
     /// --music-volume F, --nomusic (see Audio/GameAudio.cs).</summary>

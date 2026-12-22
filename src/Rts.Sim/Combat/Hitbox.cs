@@ -20,8 +20,8 @@ public readonly struct HitBox(Vector3 min, Vector3 max)
 /// <see cref="CombatState.HeadCos"/> / <see cref="CombatState.HeadSin"/>.
 /// Frame = the drawn model's (client UnitRenderer.AddUnit: forward = (cos h, sin h), model X = up × forward =
 /// (sin h, −cos h)): a world point p of a unit at (x, elevation, z) with heading h has model coordinates
-/// Z = dx·cos h + dz·sin h, X = dx·sin h − dz·cos h, Y = p.y − elevation. (WeaponSystem.MuzzleWorld takes model X the
-/// other way round; no blueprint muzzle has an X offset.)
+/// Z = dx·cos h + dz·sin h, X = dx·sin h − dz·cos h, Y = p.y − elevation. WeaponSystem.MuzzleWorld takes model X the
+/// other way round: the X of a blueprint's muzzle is minus the X of the drawn model and of its boxes.
 /// </summary>
 public static class Hitbox
 {

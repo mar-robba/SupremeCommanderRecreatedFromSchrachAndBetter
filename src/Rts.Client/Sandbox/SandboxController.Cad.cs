@@ -28,7 +28,7 @@ public sealed partial class SandboxController
         if (!UnitRenderer.CadOn) { Error("The CAD models are off: --cad on, or Graphics from Medium up"); return; }
         var models = new List<CadAsset>();
         foreach (var name in CadAsset.Names())
-            if ((model == null || name == model) && CadAsset.TryGet(name, out var a, out _)) models.Add(a!);
+            if ((model == null ? CadAsset.TryPeek(name, out var a, out _) : name == model && CadAsset.TryGet(name, out a, out _)) && a != null) models.Add(a); // (G1b) "every model" = the loaded ones
         CadDebug.Clip = CadClipRequest.None; // --cad-clip would hide the request
         var (ok, message) = RequestClip(anim, models, CadSelected(model), clip, hold);
         if (ok) Ok(message); else Error(message);

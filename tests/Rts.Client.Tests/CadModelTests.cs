@@ -143,7 +143,10 @@ public sealed class CadModelTests(ITestOutputHelper output)
             bytes[0] = (byte)'X'; // bad magic
             File.WriteAllBytes(glb, bytes);
             int before = CadAsset.Warnings;
-            Assert.False(CadAsset.TryGet("carro_hover", out var a, out var error, dir));
+            var errors = new string[8]; // (G1b) eight ask at once: one load, one warning, one answer
+            Parallel.For(0, errors.Length, i => Assert.False(CadAsset.TryGet("carro_hover", out _, out errors[i], dir)));
+            Assert.All(errors, e => Assert.Same(errors[0], e));
+            Assert.True(CadAsset.TryPeek("carro_hover", out var a, out var error, dir)); // known, and it cannot load
             Assert.Null(a);
             Assert.Contains("carro_hover.glb", error);
             Assert.False(CadAsset.TryGet("carro_hover", out _, out _, dir)); // cached: no second warning
