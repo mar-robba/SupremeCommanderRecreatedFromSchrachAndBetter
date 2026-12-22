@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Tests of simplify_cad.py on small models made here (boxes, a rod), written and read as real glb + sheet folders.
 
-  tools/models/.venv/bin/python -I tools/models/test_simplify_cad.py
+  tools/models/.venv/bin/python -I tools/models/test_simplify_cad.py             (--fixture: writes the small pair the C# tests read again)
 Without the tool's libraries it says so and ends well: the .NET suites and the game never need them."""
 import contextlib
 import io
 import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -45,6 +46,73 @@ def merged(*meshes):
     return np.concatenate([v for v, _ in meshes]), np.concatenate([f + k for (_, f), k in zip(meshes, n)])
 
 
+def plate(h, n=20):
+    """A plate of n x n x 1 m whose top is a grid of 1 m squares; two opposite corners of the middle one stand h higher, so its other diagonal
+    lies h higher too: two surfaces with the same corners, furthest apart between them."""
+    x, y = (a.ravel().astype(float) for a in np.meshgrid(np.arange(n + 1), np.arange(n + 1), indexing="ij"))
+    m, at = n // 2, lambda i, j: i * (n + 1) + j
+    z = np.ones(len(x))
+    z[[at(m, m), at(m + 1, m + 1)]] += h
+    top = np.array([t for i in range(n) for j in range(n) for t in ((at(i, j), at(i + 1, j), at(i + 1, j + 1)), (at(i, j), at(i + 1, j + 1), at(i, j + 1)))])
+    rim = [at(i, 0) for i in range(n)] + [at(n, j) for j in range(n)] + [at(i, n) for i in range(n, 0, -1)] + [at(0, j) for j in range(n, 0, -1)]
+    k, walls = len(x), []
+    for a, b in zip(rim, rim[1:] + rim[:1]):
+        walls += [(a, a + k, b), (b, a + k, b + k)]
+    V = np.concatenate([np.stack([x, y, z], 1), np.stack([x, y, 0 * z], 1)])
+    return V, np.concatenate([top, top[:, ::-1] + k, np.array(walls)])
+
+
+def other_diagonal(V, F, n=20):
+    """The same surface with the middle square of `plate` cut along its other diagonal."""
+    m, F = n // 2, F.copy()
+    corner = lambda i, j: int(np.flatnonzero((np.abs(V[:, :2] - (m + i, m + j)) < 1e-6).all(1) & (V[:, 2] > .5))[0])
+    a, b, c, d = corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)
+    rows = np.flatnonzero(np.isin(F, (a, b, c, d)).all(1))
+    assert len(rows) == 2
+    F[rows] = (a, b, d), (b, c, d)
+    return V, F
+
+
+FIXTURES = ROOT / "tests/Rts.Client.Tests/Fixtures/cad"
+FIXTURE = "banco_prova"
+
+
+def fixture(folder):
+    """The small source model the C# tests read beside its light one: a hull with a team badge and a bolt, a turret, an arm whose barrel recoils
+    (pivot on a spring too small to stay), a belt of three pads, a muzzle, a clip."""
+    tyre = lambda k: ("gomma", f"nastro/pattino_{k}", box((k, 0, 0), (k + .9, .4, .1)))
+    shoe = lambda k: ("metallo_scuro", f"nastro/pattino_{k}", box((k + .1, .1, .05), (k + .8, .3, .2)))
+    pieces = [("corazza", "telaio", box((0, 0, .3), (4, 2, 1))), ("corazza", "telaio", box((3, .5, .5), (5, 1.5, .9))), ("corazza", "targa", box((1, -.02, .5), (1.4, .1, .8))),
+              ("metallo_scuro", "bullone", box((.5, .5, 1), (.53, .53, 1.02))), tyre(0), shoe(0), tyre(1), shoe(1), tyre(2), shoe(2),
+              ("corazza", "torre/corpo", box((1.5, .5, 1), (2.5, 1.5, 1.5))), ("metallo_scuro", "torre/braccio/culla", box((2.2, .8, 1.1), (3, 1.2, 1.4))),
+              ("metallo_scuro", "torre/braccio/molla", box((2.9, .98, 1.4), (2.93, 1.01, 1.42))), ("canna", "torre/braccio/canna", box((2.8, .9, 1.2), (4.5, 1.1, 1.3)))]
+    written = []
+    for material, path, (V, F) in pieces:
+        a, b, c = cs.split_corners(V, F, cs.corner_normals((V, F), V, F))
+        written.append((material, path, a, b, c, None))
+    sheet = ["# scheda cinematica di 'banco_prova': mm, gradi, secondi; +X avanti, +Z su", "giunto\ttorre\t-\trotazione\t2000 1000 1000\t0 0 1\t0\t-170\t170",
+             "giunto\ttorre/braccio\ttorre\trotazione\t2300 1000 1250\t0 -1 0\t0\t-10\t45", "cingolo\tnastro\t-\t0 200 0\t1 0 0\t0 0 1\t0,0;3000,0;3000,300;0,300\t0\t-1000\t1000",
+             *(f"pattino\tnastro\t{4 + 2 * k},{5 + 2 * k}\t{1000 * k}.0\t{1000 * k}.0\t0.0\t3.141592653589793" for k in range(3)),
+             "pezzo\t10\ttorre", *(f"pezzo\t{i}\ttorre/braccio" for i in (11, 12, 13)), "clip\tdimostrazione\t2.0\t0",
+             "chiave\tdimostrazione\ttorre\t0.0\t0\tmorbida", "chiave\tdimostrazione\ttorre\t2.0\t90\tmorbida", ""]
+    man = {"format": 1, "name": FIXTURE, "materials": {"corazza": "hull", "metallo_scuro": "dark", "canna": "barrel", "gomma": "black"}, "team": ["targa"],
+           "virtualJoints": [{"name": "torre/braccio/rinculo", "parent": "torre/braccio", "kind": "traslazione", "pivot": "top:torre/braccio/molla", "axis": "-1 0 0",
+                              "rest": 0, "min": 0, "max": 300, "pieces": ["torre/braccio/canna"]}],
+           "markers": {"w0": ["tip:+x:torre/braccio/canna"]}, "drivers": {"torre": "weapon:0:yaw", "torre/braccio": "weapon:0:pitch", "torre/braccio/rinculo": "weapon:0:recoil:0"}}
+    folder.mkdir(parents=True)
+    cad_files.write_glb(folder / f"{FIXTURE}.glb", FIXTURE, written)
+    (folder / f"{FIXTURE}.cinematica.txt").write_text("\n".join(sheet), encoding="utf-8")
+    (folder / "model.json").write_text(json.dumps(man, indent=2) + "\n", encoding="utf-8")
+
+
+def fixture_pair(room):
+    """Source and light model of the fixture, new, in room/sources and room/light."""
+    fixture(room / "sources" / FIXTURE)
+    with contextlib.redirect_stdout(io.StringIO()):
+        simplify_cad.main([str(room / "sources" / FIXTURE), "--dest", str(room / "light")])
+    (room / "light" / FIXTURE / simplify_cad.REPORT).unlink()  # a time and a path of this machine
+
+
 class ShellTool(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="rts-shell-")
@@ -52,10 +120,10 @@ class ShellTool(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
 
     def light(self, pieces, sheet=(), manifest=None, dest="out"):
-        """pieces = (material, path, (V, F)); returns (new pieces, new sheet's fields, report)."""
+        """pieces = (material, path, (V, F)[, matrix]); returns (new pieces, new sheet's fields, report)."""
         src = self.dir / "prova"
         src.mkdir(exist_ok=True)
-        cad_files.write_glb(src / "prova.glb", "prova", [(m, p, v[f].reshape(-1, 3), np.zeros((3 * len(f), 3)), np.arange(3 * len(f)).reshape(-1, 3), None) for m, p, (v, f) in pieces])
+        cad_files.write_glb(src / "prova.glb", "prova", [(m, p, v[f].reshape(-1, 3), np.zeros((3 * len(f), 3)), np.arange(3 * len(f)).reshape(-1, 3), *(M or [None])) for m, p, (v, f), *M in pieces])
         (src / "prova.cinematica.txt").write_text("\n".join(["# prova", *sheet, ""]), encoding="utf-8")
         if manifest is not None:
             (src / "model.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -96,8 +164,8 @@ class ShellTool(unittest.TestCase):
             self.assertAlmostEqual(2, self.closed(p).volume(), 5)
 
     def test_two_pads_are_two_shells_and_keep_their_records(self):
-        pads = ["pattino\tnastro\t1,2\t0.0\t0\t0\t3.14", "pattino\tnastro\t3\t12.5\t10\t2\t1.6"]
-        new, sheet, _ = self.light([("ferro", "telaio", box((0, 0, 1), (5, 1, 2))), ("gomma", "p0", box((0, 0, 0), (1, 1, .5))), ("ferro", "p0", box((0, 0, .4), (1, 1, .7))),
+        pads = ["pattino\tnastro\t2,3\t0.0\t0\t0\t3.14", "pattino\tnastro\t4\t12.5\t10\t2\t1.6"]
+        new, sheet, _ = self.light([("ferro", "telaio", box((0, 0, 1), (5, 1, 2))), ("ferro", "traversa", box((4, 0, 1), (6, 1, 2))), ("gomma", "p0", box((0, 0, 0), (1, 1, .5))), ("ferro", "p0", box((0, 0, .4), (1, 1, .7))),
                                     ("gomma", "p1", box((1, 0, 0), (2, 1, .5)))], [BELT, *pads])
         got = [f for f in sheet if f[0] == "pattino"]
         self.assertEqual([f.split("\t")[3:] for f in pads], [f[3:] for f in got])
@@ -216,6 +284,38 @@ class ShellTool(unittest.TestCase):
         self.assertEqual({1, 2, 3, 4, 8, 9}, top)
         self.assertEqual({"guscio", "guscio_squadra", "effetto_thrusters_0004"}, {p.path for p in new})
 
+    def test_an_effect_piece_keeps_its_small_solids_and_its_axes(self):
+        ring = merged(box((0, 0, 0), (1, 1, 1)), box((.4, .4, 1.1), (.42, .42, 1.12)))  # the second one alone would be a detail
+        M = np.array([[0, 0, 1, 7], [1, 0, 0, 0], [0, 1, 0, 1], [0, 0, 0, 1.0]])
+        new, _, report = self.light([self.HULL, ("ferro", "getto", ring, M)], (), self.manifest(materials={"ferro": "hull"}, effects={"thrusters": "getto"}))
+        jet = next(p for p in new if p.path.startswith("effetto"))
+        np.testing.assert_allclose(jet.local, M, atol=1e-6)
+        np.testing.assert_allclose((jet.V.min(0), jet.V.max(0)), ((0, 0, 0), (1, 1, 1.12)), atol=1e-5)
+        self.assertIn("dropped: 0 details", report)
+
+    def test_the_last_small_solid_of_a_material_stays(self):
+        new, _, _ = self.light([self.HULL, ("rame", "vite", box((1, 0, 1), (1.04, .04, 1.03)))], (), self.manifest(materials={"ferro": "hull", "rame": "hull"}))
+        self.assertEqual({"ferro", "rame"}, {p.material for p in new})
+
+    def test_a_piece_named_only_by_a_pivot_may_go_and_its_joint_keeps_its_place(self):
+        joint = {"name": "oscilla", "parent": "base", "kind": "rotazione", "pivot": "top:base/molla", "axis": "0 1 0", "rest": 1, "min": -12, "max": 12, "pieces": ["base/stilo"]}
+        new, sheet, report = self.light([self.HULL, ("ferro", "base/zoccolo", box((4, 0, 1), (5, 1, 2))), ("ferro", "base/molla", box((4.5, .5, 2), (4.54, .54, 2.03))), ("ferro", "base/stilo", box((4.4, .4, 2.1), (4.6, .6, 4)))],
+                                        [JOINT.format("base", "-"), *(f"pezzo\t{i}\tbase" for i in (1, 2, 3))], self.manifest(materials={"ferro": "hull"}, virtualJoints=[joint]))
+        self.assertRegex(report, r"molla: 1 solids")
+        doc = json.loads((self.dir / "out/prova/model.json").read_text(encoding="utf-8"))
+        light = doc["virtualJoints"][0]
+        np.testing.assert_allclose([float(x) for x in light["pivot"].split()], [4520, 520, 2030], atol=.01)
+        self.assertEqual({k: v for k, v in joint.items() if k != "pivot"} | {"pieces": ["oscilla/guscio"]}, {k: v for k, v in light.items() if k != "pivot"})
+        cad_files.check(doc, [(p.index, p.material, p.path) for p in new], simplify_cad.import_cad.read_sheet(self.dir / "out/prova/prova.cinematica.txt", len(new)), "m")
+
+    def test_the_fixture_of_the_game_s_tests_is_what_the_tool_writes(self):
+        """`CadLightModelTests` reads the committed pair on every checkout. Red after a wanted change: --fixture writes it again."""
+        fixture_pair(self.dir)
+        for f in (f"sources/{FIXTURE}/{FIXTURE}.glb", *(f"{k}/{FIXTURE}/{n}" for k in ("sources", "light") for n in (f"{FIXTURE}.cinematica.txt", "model.json"))):
+            self.assertEqual((FIXTURES / f).read_bytes(), (self.dir / f).read_bytes(), f)
+        old, new = ([(p.material, p.path) for p in cad_files.read_glb(d / f"light/{FIXTURE}/{FIXTURE}.glb")] for d in (FIXTURES, self.dir))
+        self.assertEqual(old, new)  # not its bytes: they follow the versions of the libraries
+
     def test_an_effect_on_a_belt_pad_keeps_its_effect_and_its_pad(self):
         new, sheet, _ = self.light([self.HULL, ("ferro", "p0", box((0, 0, -1), (1, 1, -.5))), ("ferro", "getto", box((0, 0, -1.5), (1, 1, -1)))],
                                    [BELT, "pattino\tnastro\t1,2\t0.0\t0\t0\t3.14"], self.manifest(effects={"thrusters": "getto", "lights": "get*"}, materials={"ferro": "hull"}))
@@ -287,6 +387,26 @@ class ShellTool(unittest.TestCase):
         self.assertGreater(far_gained[0], tol)
         self.assertGreater(np.quantile(gained, .5), 0)
 
+    def aimed(self, h):
+        """The report on `plate(h)` when the first aim gives its middle square the other diagonal; tolerance 20 mm."""
+        aims = []
+
+        def reduce(mesh, tol):
+            aims.append(tol)
+            return (*(other_diagonal(*mesh[:2]) if len(aims) == 1 else mesh[:2]), mesh[2])
+        with mock.patch.object(cs, "reduce", reduce):
+            report = self.light([("ferro", "piastra", plate(h))])[2]
+        return float(re.search(r"largest (\S+) mm", report)[1]), int(re.search(r"(\d+) shells made again", report)[1]), report
+
+    def test_more_than_two_tolerances_anywhere_is_refused(self):
+        self.assertEqual((0, 1), self.aimed(.050)[:2])  # 2.5 tolerances on a thousandth of the surface: 99 % is fine, the largest is not
+
+    def test_the_report_names_the_true_largest_deviation(self):
+        far, again, report = self.aimed(.034)
+        self.assertEqual(0, again)
+        self.assertAlmostEqual(34, far, delta=.5)  # 1.7 tolerances, exact to 0.02 of them; the samples find less
+        self.assertRegex(report, rf"original: .* max {far:.2f} mm")
+
     # ------------------------------------------------ the destination
 
     def test_only_its_own_result_is_replaced(self):
@@ -301,6 +421,13 @@ class ShellTool(unittest.TestCase):
         self.assertEqual({"mine"}, {f.read_text(encoding="utf-8") for f in other.iterdir()})
         self.light(piece, dest="due")
         self.light(piece, dest="due")  # its own: again
+        glb = self.dir / "due/prova/prova.glb"
+        whole = glb.read_bytes()
+        glb.write_bytes(whole + b"    ")
+        with self.assertRaises(SystemExit) as e:
+            self.light(piece, dest="due")
+        self.assertIn("prova.glb in it is not as this tool wrote it", str(e.exception))
+        glb.write_bytes(whole)
         (self.dir / "due/prova/model.json").write_text("mine", encoding="utf-8")
         with self.assertRaises(SystemExit) as e:
             self.light(piece, dest="due")
@@ -337,4 +464,12 @@ class ShellTool(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--fixture"]:
+        with tempfile.TemporaryDirectory(prefix="rts-shell-") as room:
+            fixture_pair(Path(room))
+            for kind in ("sources", "light"):
+                shutil.rmtree(FIXTURES / kind / FIXTURE, ignore_errors=True)
+                shutil.copytree(Path(room) / kind / FIXTURE, FIXTURES / kind / FIXTURE)
+        print(f"written: {FIXTURES}/sources/{FIXTURE} and light/{FIXTURE}")
+        sys.exit(0)
     unittest.main()
