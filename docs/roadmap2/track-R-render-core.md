@@ -310,11 +310,11 @@ log; Low never costs more than before; the LESSONS_INDEX sections 9 and 12 read 
 - **Must-haves**: (1) trees and rocks as fixed rows, uploaded once and changed only from E4's deltas; (2) cells in a tree (32 / 128 / 512 units), so
   an 81 km map tests hundreds of cells and not 16,384; (3) falling and burning as functions of time from the stored ticks; (4) wrecks from the unit
   models of R4; (5) a last level for forests seen from afar; (6) projectiles as frame rows; (7) lights and fire from the list of burning things.
-- **Owns**: `R/PropRenderer*.cs`, the projectile part of `R/EffectsRenderer.cs`. **Depends on**: R4, R7, **after V14** (same file, and it sets the
-  sizes).
+- **Owns**: `R/PropRenderer*.cs`, the projectile part of `R/EffectsRenderer.cs`. **Depends on**: R4, R7, **after V14** (it sets the map
+  sizes and prints what today's props cost there).
 - **Checks**: 4096 map: props at most 0.3 ms of CPU at any camera; no upload when nothing changes; a forest fire of 1,000 trees; A/B equal on `--scene
   props`.
-- **Risks**: V14 already draws props by chunk: agree on what R9 replaces before V14's brief is written.
+- **Risks**: until R9 is merged, big maps draw their props as today, every cell tested each frame: V14 leaves this job to R9 (ROADMAP2 section 5a).
 
 ### R10 Selection on the GPU (M, ~1,200) — conditional, decision D2
 - **Built only if** the measured CPU selection and its uploads exceed 1.0 ms at 16k units with every view (camera, V10's two shadow cascades, props),
@@ -365,7 +365,7 @@ S1 ─► R7 (CAD models)       contract of section 5 ─► S2, S3       V14 �
 ```
 | Decision | When | Rule fixed now |
 |---|---|---|
-| **D1** | after R1 | Which gives in first at 16k units? The CPU (expected): the order above. The GPU: R7 goes before R4, on the present meshes. Neither, both under 10 ms: only R2, R3 and the part of R4 that S2 needs are built now; the rest waits for V4 and V10, which raise the cost |
+| **D1** | after R1 | Which gives in first at 16k units? The CPU (expected): the order above. The GPU: R7 goes before R4, on the present meshes. Neither, both under 10 ms: only R2, R3 and the part of R4 that S2 needs are built now; the rest waits for what raises the cost: V10's shadows, or library models in a normal game (ROADMAP2 section 14, question 8) |
 | **D2** | after R8 and R9 | R10 only under the condition written in it |
 | **D3** | after R11 | R12 only if the three conditions of R11 hold |
 
@@ -379,19 +379,19 @@ S1 ─► R7 (CAD models)       contract of section 5 ─► S2, S3       V14 �
 - **Cost**: at the rate of ROADMAP2 section 10 (6-9 $ per 1,000 lines at list price), about 90-130 $ for all 13 modules, 70-105 $ without R10 and R12.
 
 ## 8. Meeting points with the other tracks
-**The waves never wait for this track.** When the brief of a module below is written and its partner here is not merged, the module is built as its
-own track file says; the partner then takes over what it finds.
+**The waves never wait for this track, and do not build its part either** (owner, 2026-12-22: ROADMAP2 section 5a, which holds the split). A module below
+keeps only the part written there, whether its partner here is merged or not; until the partner arrives the game keeps what it has today.
 
 | With | Who does what |
 |---|---|
-| **V14** streamed terrain (wave 18, next client module) | Its place and content do not change. Three requests for its brief: choose the nodes on the CPU and draw them with one instanced call; keep what depends only on the place (albedo, normal, roughness) in ONE shader function, apart from lights and shadows (R11 needs it); a cell tree for the props that R9 can take over |
-| **V4** model detail (wave 19) | Makes the detailed level. Its "LOD chain of 2 levels" and "build LOD with the model, off the frame" are R7's when R7 comes first |
+| **V14** streamed terrain (wave 18, next client module) | Its place does not change; the props of big maps are R9's. Two requests for its brief: choose the nodes on the CPU and draw them with one instanced call; keep what depends only on the place (albedo, normal, roughness) in ONE shader function, apart from lights and shadows (R11 needs it) |
+| **V4** model detail | Out of the plan since 2026-12-22. The shapes are the model library's, their light shell is S1's; the chain of levels and "build LOD off the frame" are R7's |
 | **V8** battle scars (wave 20) | Stamps into the ground cache if D3 said "go" before it starts; otherwise its own scar map, as planned |
-| **V10** shadows (wave 21) | Keeps the two cascades, the contact shadows and the props in the shadow pass, as extra views of R4's selection. The crossfade between levels, and the rule that drops the shadows of the smallest units, are R7's when R7 comes first |
+| **V10** shadows (wave 21) | Keeps the two cascades, the contact shadows and the props in the shadow pass, as extra views of R4's selection. The crossfade between levels, and the rule that drops the shadows of the smallest units, are R7's |
 | **I12** unit portraits (wave 20) | After R5 it draws through the tables; before, as planned |
 | **S2, S3** (track C) — *proposed, not yet agreed: section 11, R-Q4* | (1) one contract for game and CAD bones, section 5, before S2 starts: one bone number of 16 bits per vertex (S2 has it already), bone rows of 32 B in place of S2's matrices, no bone rows for far units, the camera subtracted first; (2) S3's coarsest level of about 5,000 triangles would cost at least 70 ms for 16k units (est.), and a fourth of 300-500 still 7-12 ms or more at the price of small triangles (section 1.5): S3 goes on to about 500 and then to 60-100; (3) S3's gate (50 tanks at 60 fps) is met by S1 alone: use the two scenes of R7, far and near |
 | **E3** sim throughput | Shares the 8 cores with R3's client pool: R3 measures the tick with the client running |
-| Files with one owner at a time | `UnitRenderer*`, `InstancedMesh`, `UnitLod`, `MeshLod`: R3-R8, V4, V10 · `TerrainRenderer*`: V14, R11, R12, V8 · `PropRenderer*`: V14, R9, V10 · `IconRenderer`, `HealthBars`, `Minimap`: R3, R6, V14 |
+| Files with one owner at a time | `UnitRenderer*`, `InstancedMesh`, `UnitLod`, `MeshLod`: R3-R8, V10 · `TerrainRenderer*`: V14, R11, R12, V8 · `PropRenderer*`: R9, V10 · `IconRenderer`, `HealthBars`, `Minimap`: R3, R6, V14 |
 | After R3, every client module | No new loop over all units in the frame path: use the lists. A test enforces it |
 
 ## 9. Not planned, and what would reopen it

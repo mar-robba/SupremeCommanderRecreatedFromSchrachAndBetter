@@ -433,7 +433,7 @@ raylib, unit-tested in `Rts.Client.Tests`; client modules never touch `SimWorld`
   frames spread over the loading screen (≤ 1.5 s total for ~180 blueprints); fallback = today's glyph; the strategic
   glyph overlaid in a corner.
 - Owns: new `Rendering/PortraitBaker.cs`, `UI/UnitIcons.cs` (draw path); shared: `Menus/LoadingScreen.cs`.
-- Depends on: track V V4 (models; re-bake is automatic), I5 (frame style).
+- Depends on: I5 (frame style). It bakes the models it finds: when a model changes, its picture is made again by itself.
 - Research: none.
 - Checks: every blueprint gets a non-empty cell (alpha coverage > 5 %, test with a hidden window or in the client
   test that already opens GL, else a screenshot check); timing printed; screenshots of build menu and database.
@@ -448,7 +448,7 @@ wave 19; I6b, I12 wave 20; I7, I11 wave 21.
    time (small, audio files).
 3. **I4** (after track U U1, or with today's fields) and **I6a** in parallel; **I10** after I9.
 4. **I2** once track M M2 / M5 / M6 commands exist (or in two passes); **I6b** after M6 and V11.
-5. **I8** after M8 / A12 / track V presets; **I7** any time after I5 (A8 / V11 hooks when ready); **I12** after V4.
+5. **I8** after M8 / A12 / track V presets; **I7** any time after I5 (A8 / V11 hooks when ready); **I12** any time after I5.
 Never in parallel: I1 with I2 (`Hud.cs`), I6a with I6b (`Hotkeys`, `KeyBindingsScreen`).
 
 ## 5. Leftovers of the first plan in this track

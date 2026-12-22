@@ -61,7 +61,7 @@ re-authoring 173 models), terrain strata textures, then animation.
 |---|---|---|---|---|---|
 | 1 | Bloom on emissive / explosions, HDR lighting | FA (bloom setting) | none; LDR backbuffer (code) | V1 | 1 |
 | 2 | Unit surface detail: albedo + normal + specular + team-colour maps | SC1 | vertex colour per face (code) | V3 | 1 |
-| 3 | Unit mesh detail (bevels, greebles, 1-5k tris) | SC1 | convex primitives, tank 296 tris (code) | V4 | 1 |
+| 3 | Unit mesh detail (bevels, greebles, 1-5k tris) | SC1 | convex primitives, tank 296 tris (code) | none in the waves: the model library, then track C (ROADMAP2 section 5a) | - |
 | 4 | Moving parts: legs, barrel pitch + recoil, treads, rotors, factory arms, mex pistons | SC1 | Body + one turret yaw; Salem legs only (code) | V5 | 1 |
 | 5 | Beam weapons drawn (Monkeylord laser, Cybran pulse/beam weapons) | SC1 | only flash + impact; no event with both ends (code) | V6 | 1 |
 | 6 | UEF build beams, Cybran nano-spray, reclaim / capture streams | SC1 | hologram + spawn particles (code) | V6 | 1 |
@@ -102,8 +102,8 @@ Judgement of the candidates (keep / change / reject) and our own:
   none: its shots do not light the ground. V7.
 - **Unit damage states: keep.** Smoke < 50 % HP, fire + sparks < 25 %, scorched-panel darkening in the unit shader
   (HealthFrac is already in `UnitView`). V7.
-- **Smooth LOD to icon: keep what exists, add dithered LOD crossfade** (the 9b-2 switch pops) and a contact-shadow
-  blob per unit that stays to the icon distance. V10.
+- **Smooth LOD to icon: keep what exists, add dithered LOD crossfade** (the 9b-2 switch pops; **Plan:** now R7 of track R)
+  and a contact-shadow blob per unit that stays to the icon distance (V10).
 - **Cinematic replay camera: keep.** Spline paths and an auto-director that picks the hottest fight from effect
   density (BAR `camera_player_tv` idea) for replays and observers. V11.
 - **Our own**: render scale 50-100 % with an edge-adaptive upscale + contrast-adaptive sharpening (FSR1-style,
@@ -183,9 +183,9 @@ is a follow-up.
 - Risks: model build time × 173 (AO) → build lazily as LOD is today; a material tag change touches every model file
   only if tags are re-assigned (keep old tag values meaning the same: append).
 
-### V4 Model detail generator and the iconic models (M, prio 1)
-- **Plan:** (2026-12-22) if R7 is merged before this starts, the LOD chain is R7's and V4 makes the detailed level only
-  ([track R](track-R-render-core.md) section 8); otherwise as written.
+### V4 Model detail generator and the iconic models — OUT OF THE PLAN (2026-12-22)
+- **Plan:** not built, no brief is written from it. The owner's model library makes the shapes, track C the light shell and
+  the motion, R7 of track R the levels of detail ([ROADMAP2](../ROADMAP2.md) section 5a). The text below is kept as a record.
 - Goal: silhouettes with bevels, greebles, vents and antennae; the 25 most-seen models redone to SupCom-level shape.
 - Must-haves: `MeshBuilder` detail passes: auto-bevel of boxes (chamfer ∝ size), panel insets, vent / rivet-strip /
   antenna / hatch greeble library placed by seeded rules on large faces; triangle budget per tier (T1 600-1,200, T2
@@ -288,14 +288,14 @@ is a follow-up.
 - Checks: `--scene naval`, archipelago preset screenshots; water ≤ 1.0 ms GPU at 1080p full-map archipelago.
 - Risks: SSR artefacts at screen edges (fade); lava variant must keep working.
 
-### V10 Shadows, contact shadows, LOD crossfade (S, prio 3)
-- **Plan:** (2026-12-22) if R7 is merged before this starts, the crossfade is R7's and the cascades are extra views of R4's
-  selection ([track R](track-R-render-core.md) section 8); otherwise as written.
-- Goal: crisp, stable shadows up close, grounded units at every zoom, no LOD pop.
+### V10 Shadows, contact shadows (S, prio 3)
+- **Plan:** (2026-12-22) the crossfade between levels of detail and the rule "no shadow for the smallest units" left this module: they
+  are R7's ([ROADMAP2](../ROADMAP2.md) section 5a). If R4 is merged first, the cascades are extra views of its selection.
+- Goal: crisp, stable shadows up close, grounded units at every zoom.
 - Must-haves: 2 cascades with stable texel-snapped fit and rotated Poisson PCF; props (trees, rocks, wrecks) in the
   shadow pass and darkened by terrain shadows (first-plan leftover); per-unit contact blob shadow (instanced quad)
-  up to icon distance; dithered crossfade between full and LOD mesh over the hysteresis band.
-- Owns: `ShadowMap.cs`, `UnitRenderer.Lod.cs`, `UnitLod.cs`, `PropRenderer*.cs` shadow hooks.
+  up to icon distance.
+- Owns: `ShadowMap.cs`, the shadow pass of `UnitRenderer*.cs`, `PropRenderer*.cs` shadow hooks.
 - Depends on: V1 (shader split). Research: Recoil `engine/rts/Rendering/ShadowHandler.cpp`.
 - Checks: close screenshots of a forest (`--scene props`) and a tank column at cams 20 / 110 / 200; shadow pass ≤ 1.0 ms.
 - Risks: shadow pass cost with trees (thousands of instances: cap by distance).
@@ -339,8 +339,8 @@ is a follow-up.
 ### V14 The client at 40 and 81 km: streamed terrain (M, prio 1)
 - **Plan:** added when the plan was assembled, from track E's scale table (the row "Client: terrain mesh ..."), and
   widened on 2026-11-16 after the owner's answer ("le mappe anche 80*80 devono essere"): 4096 maps are a full size.
-- **Plan:** (2026-12-22) same place and content; track R has three requests for the brief (nodes, one ground-material
-  function, prop cells): [track R](track-R-render-core.md) section 8.
+- **Plan:** (2026-12-22) same place; the props of big maps left this module (R9, [ROADMAP2](../ROADMAP2.md) section 5a). Track R has
+  two requests for the brief (nodes, one ground-material function): [track R](track-R-render-core.md) section 8.
 - Goal: 2048 and 4096 maps are drawn inside the frame budget of this section, with client memory that does not grow
   with the map area and no hitch when the camera crosses the map.
 - Must-haves: terrain geometry in the CDLOD way: one grid patch mesh instanced per quadtree node, heights read from
@@ -349,19 +349,21 @@ is a follow-up.
   shading stays as it is, but terrain AO and the self-shadow lit factor still live in the vertex colours (V2 report,
   HISTORY "Wave 14"): carry them into the height-texture path or move them into V2's macro mask, never drop them;
   V2's strata build takes 382 ms of 400 at 1024, so at 2048 / 4096 it must be tiled or cheaper. Terrain shadow bake in tiles, off the frame, with a coarser texel on big maps; fog texture
-  and minimap sized by the map (fog updated from E4's dirty rectangles); props drawn by chunk with culling (about
-  173k props at 4096, from E4's client mirror); water, sky, strategic zoom, camera limits and far plane for 81 km;
+  and minimap sized by the map (fog updated from E4's dirty rectangles); props drawn as today (cells of 32
+  units, every cell tested each frame: 16,384 at 4096), their CPU and GPU cost printed at each size for R9; water, sky,
+  strategic zoom, camera limits and far plane for 81 km;
   mouse picking on the height data gives the same result as today. Client memory and GPU stages printed at 1024,
   2048 and 4096. Measured by E1 (2026-11-25, Debug, `--map N --demo`): first frame 5.5 / 19 s and RSS 1.4 /
   4.5 GB at 2048 / 4096 (shadow bake 0.27 / 1.14 s, strata weights 0.8 / 2.5 s); the setup screen's map preview
   takes seconds at these sizes: build it from a coarser height sample.
 - Owns: `TerrainRenderer.cs`, `TerrainRenderer.Lod.cs`, `TerrainShadowBake.cs`, `FogRenderer.cs`, `UI/Minimap*.cs`
-  (sizes), prop culling in `PropRenderer*.cs`, camera limits.
-- Depends on: V2 and V9 (same files: after them, never beside them), E1 (the limits it reports), E4 (prop mirror
-  and fog deltas). Research: INDEX "Terrain LOD" (`CDLOD-Strugar` p2-8 LOD function, morph, quadtree selection;
+  (sizes), camera limits.
+- Depends on: V2 and V9 (same files: after them, never beside them), E1 (the limits it reports), E4 (fog deltas).
+  Research: INDEX "Terrain LOD" (`CDLOD-Strugar` p2-8 LOD function, morph, quadtree selection;
   p9-13 settings, memory, timings).
 - Checks: `--map 2048` and `--map 4096 --players 8` screenshots at three zooms, and a camera sweep (frame sequence)
-  without seams or popping; GPU stages at 1920×1080 with 5k units inside the budget on both sizes; client memory at
+  without seams or popping; GPU stages at 1920×1080 with 5k units inside the budget on both sizes (props
+  apart: if they alone break it, the report says so and R9 is the answer); client memory at
   4096 ≤ 1.5 GB (provisional: fixed from E1's table before the start); terrain ready ≤ 5 s after the sim setup; the
   1024 pictures of V13's shot list unchanged.
 - Risks: the terrain is under every picture: regressions at 1024; the height fetch in the vertex shader on the
@@ -370,8 +372,8 @@ is a follow-up.
 **Plan:** the waves of the modules are in ROADMAP2 section 6 (V12 inside E9, V14 after V9).
 
 **Order.** V1 first and alone (shader split + target + baseline). Then in parallel V2 ∥ V3 ∥ V11 ∥ V12 (different
-files). Then V5 (after V3) ∥ V7 ∥ V9 (after V2) ∥ V13 first pass. Then V4 (after V3 + V5) ∥ V6 (after V5) ∥ V8 (after
-V2) ∥ V10. V13 again at the end. Shared-file hot spots: `GameSession.cs` frame order (V1, V7, V8), `TerrainRenderer*.cs`
+files). Then V5 (after V3) ∥ V7 ∥ V9 (after V2) ∥ V13 first pass. Then V6 (after V5) ∥ V8 (after V2) ∥ V10
+(V4 is out of the plan). V13 again at the end. Shared-file hot spots: `GameSession.cs` frame order (V1, V7, V8), `TerrainRenderer*.cs`
 (V2, V8, V9: never together), `UnitRenderer.cs` + `InstancedMesh.cs` (V3, V5, V10: in that order), shader include files.
 
 ## 5. Leftovers of the first plan in this track
@@ -384,7 +386,7 @@ V2) ∥ V10. V13 again at the end. Shared-file hot spots: `GameSession.cs` frame
 | Particle / sound when a wreck settles after a shallow-water sink (ROADMAP l.517) | not checked in code (docs) | V9 (splash + foam) |
 | Death sequence for units dying inside transports (ROADMAP l.518) | docs; the cargo is not in the snapshot when it dies | drop: invisible inside the transport; the transport's own death covers it |
 | A fallen tree that ignites replays its fall (ROADMAP l.822) | docs; needs a sim `FallTick` | track E (map props, sim field); V7 only draws it |
-| LOD meshes built on first far view: small hitch (HISTORY l.1133) | yes (`UnitModel.LodState`, code) | V4 (build LOD with the model, off the frame) |
+| LOD meshes built on first far view: small hitch (HISTORY l.1133) | yes (`UnitModel.LodState`, code) | R7 of track R (levels made while loading, off the frame) |
 | Commander death blast whites out nearby sequences (HISTORY l.1082) | docs | V1 (tone mapping + exposure fixes the clipping) |
 | Terrain shadows / effects by game speed / wreck rendering (ROADMAP l.650) | done (9b-2, 9b-1, PropRenderer) | drop: done, the line is stale |
 
