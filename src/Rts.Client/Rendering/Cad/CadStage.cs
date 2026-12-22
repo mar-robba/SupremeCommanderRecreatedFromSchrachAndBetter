@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using Raylib_cs;
-using Rts.Client.Rendering.Shaders;
 using Rts.Client.UI;
 
 namespace Rts.Client.Rendering.Cad;
