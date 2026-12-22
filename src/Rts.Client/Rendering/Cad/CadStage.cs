@@ -12,8 +12,8 @@ namespace Rts.Client.Rendering.Cad;
 public sealed class StageError(string message) : Exception(message);
 
 /// <summary>
-/// (Track C, G1) <c>--stage NAME|FOLDER|all</c>: any model folder shown moving, alone, outside a game: no sim, no map, no HUD
-/// (rendering.md "CAD models", COMMANDS.md); one model alone ends with a simulation (<see cref="StageFight"/>). <c>--screenshot</c> writes a contact sheet (one model: a tile per step of its
+/// (Track C, G1) <c>--stage NAME|FOLDER|all</c>: any model folder shown moving, alone, outside a game: no map, no HUD
+/// (rendering.md "CAD models", COMMANDS.md); one model alone ends with a small simulation (<see cref="StageFight"/>), several have none. <c>--screenshot</c> writes a contact sheet (one model: a tile per step of its
 /// <see cref="StageProgram"/>; several: a tile per model), <c>--stage-video</c> a video, neither = a window. Pictures are made at
 /// fixed time steps and twice the size, so a run repeats to the pixel.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class CadStage : IDisposable
     private static readonly Vector3 Sun = Vector3.Normalize(new Vector3(0.55f, 1f, 0.25f));
 
     private readonly ShaderProgram _shader = new(StageShader.Vertex, StageShader.Fragment);
-    private readonly InstancedMesh _ground = new(Raylib.GenMeshPlane(2, 2, 1, 1)), _flash = new(Raylib.GenMeshSphere(1, 10, 14)), _box = new(Raylib.GenMeshCube(1, 1, 1));
+    private readonly InstancedMesh _ground = new(Raylib.GenMeshPlane(2, 2, 1, 1)), _flash = new(Raylib.GenMeshSphere(1, 10, 14)), _box = new(Grey());
     private readonly List<CadTip> _tips = [];
     private RenderTexture2D _big, _small;
     private float _turn = StageCamera.FrontDegrees, _up = StageCamera.UpDegrees, _zoom = 1; // the window's, kept from model to model
@@ -290,7 +290,7 @@ public sealed class CadStage : IDisposable
         _shader.Set("uBack", new Vector3(Back.R, Back.G, Back.B) / 255);
         _shader.Set("uLength", m.Length);
         _shader.Set("uGrid", grid);
-        _shader.Set("uHealth", p.Signals.Health);
+        _shader.Set("uHealth", 1 - DamageRules.Damage(p.Signals.Health)); // the game's rule: a unit darkens below half its health
         Pass(1, () =>
         {
             _ground.Clear();
@@ -303,7 +303,7 @@ public sealed class CadStage : IDisposable
             c.Mesh.Add(p.Node(c.Node), default);
         }
         _box.Clear();
-        if (p.Fight is { } f) _box.Add(m.Program.Fight!.TargetMatrix(f.Target), f.Target.Struck ? new Vector4(1, 1, 1, 0.6f) : new Vector4(0.62f, 0.63f, 0.64f, 0.4f));
+        if (p.Fight is { } f) _box.Add(m.Program.Fight!.TargetMatrix(f.Target), f.Target.Struck ? new Vector4(1, 1, 1, 0.5f) : default); // lit for the tick it is hit in
         Rlgl.DisableBackfaceCulling();
         Pass(2, () => { foreach (var c in m.Mesh.Chunks) c.Mesh.Draw(); _box.Draw(); });
         Rlgl.EnableBackfaceCulling();
@@ -312,9 +312,9 @@ public sealed class CadStage : IDisposable
             foreach (var c in m.Mesh.Chunks) c.Mesh.Draw();
             Flashes(m);
             if (p.Fight == null) return;
-            _shader.Set("uHealth", p.Fight.Target.Health / p.Fight.Target.MaxHealth);
+            _shader.Set("uHealth", 1 - DamageRules.Damage(p.Fight.Target.Health / p.Fight.Target.MaxHealth));
             _box.Draw();
-            Fire(p.Fight, m.Length);
+            Fire(p, m.Length);
         });
         Rlgl.DisableShader();
         Rlgl.DisableDepthTest();
@@ -366,12 +366,20 @@ public sealed class CadStage : IDisposable
         _flash.Draw();
     }
 
+    /// <summary>The target's cube, 1 m: a plain grey of its own (a mesh without colours takes whatever the last one left).</summary>
+    private static Mesh Grey()
+    {
+        var b = new MeshBuilder();
+        b.Box(Vector3.Zero, Vector3.One, new Color(140, 141, 143, 255));
+        return b.Upload();
+    }
+
     /// <summary>The simulation's shots under way, thin bright lines, and what they struck, a ball that grows and is gone.</summary>
-    private void Fire(StageFight.Moment f, float length)
+    private void Fire(StagePlayer p, float length)
     {
         var bright = new Vector4(1, 0.86f, 0.42f, 1);
         _flash.Clear();
-        foreach (var s in f.Shots)
+        foreach (var s in p.Shots)
         {
             var way = s.Head - s.Tail;
             float half = way.Length() / 2, r = length * 0.012f;
@@ -379,7 +387,7 @@ public sealed class CadStage : IDisposable
             Vector3 z = way / (2 * half), x = Vector3.Normalize(Vector3.Cross(MathF.Abs(z.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY, z)), y = Vector3.Cross(z, x), mid = (s.Head + s.Tail) / 2;
             _flash.Add(new Matrix4x4(x.X * r, x.Y * r, x.Z * r, 0, y.X * r, y.Y * r, y.Z * r, 0, z.X * half, z.Y * half, z.Z * half, 0, mid.X, mid.Y, mid.Z, 1), bright);
         }
-        foreach (var h in f.Hits)
+        foreach (var h in p.Fight!.Hits)
             _flash.Add(Matrix4x4.CreateScale(length * (0.02f + 0.05f * MathF.Sqrt(h.Age)) * (1 - 0.5f * h.Age)) * Matrix4x4.CreateTranslation(h.At), new Vector4(1, 0.55f - 0.3f * h.Age, 0.15f, 1));
         _flash.Draw();
     }

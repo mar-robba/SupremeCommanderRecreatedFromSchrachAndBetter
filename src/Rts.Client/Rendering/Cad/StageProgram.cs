@@ -32,6 +32,8 @@ public sealed class StageProgram
     /// <summary>(G1b) The simulation, null = none; its first tick on the program's clock.</summary>
     public readonly StageFight? Fight;
     public readonly int FightTick;
+    /// <summary>(G1b) The barrels the simulation's shots leave; null without one.</summary>
+    public readonly CadMuzzles? Muzzles;
 
     /// <param name="simulate">Makes the simulation, given the matrix the model stands with when it begins; null = none is asked for.</param>
     public StageProgram(CadPose pose, float length, Func<Matrix4x4, StageFight?>? simulate = null)
@@ -77,6 +79,7 @@ public sealed class StageProgram
             {
                 steps[^1] = steps[^1] with { Length = whole - steps[^1].Start };
                 (t, FightTick) = (whole, (int)Math.Round(whole * 10));
+                Muzzles = new CadMuzzles(pose);
                 frame++;
                 Add(StageKind.Simulation, "simulation", Fight.Seconds, Fight.Show);
             }
@@ -142,7 +145,12 @@ public sealed class StagePlayer
     public Vector3 Focus { get; private set; }
     /// <summary>(G1b) The simulation at this time; null outside its step.</summary>
     public StageFight.Moment? Fight { get; private set; }
+    /// <summary>(G1b) The simulation's shots as they are drawn (metres).</summary>
+    public readonly List<(Vector3 Tail, Vector3 Head)> Shots = [];
 
+    private readonly List<CadTip> _tips = [];
+    /// <summary>By shot: the way from the sim's muzzle to the drawn barrel it left, and the flight over which that is made good.</summary>
+    private readonly Dictionary<int, (Vector3 Offset, float Fade)> _offsets = [];
     private readonly CadAnimator _animator = new();
     private readonly StageHull _hull;
     private readonly float _stand;
@@ -187,6 +195,29 @@ public sealed class StagePlayer
         // the simulation: as the game lifts it, or shots would miss what is drawn
         Lift = fight ? Program.Fight!.Lift : _stand + MathF.Max(0, -(_stand + _hull.Bounds(World, Signals.Unit).Min.Y));
         Focus = fight ? Program.Fight!.Home : new Vector3(Signals.Unit.M41, 0, Signals.Unit.M43);
+        Shots.Clear();
+        if (fight) Fly();
+    }
+
+    /// <summary>The shots from the sim's path to the drawn barrels, by the game's rule (<see cref="MuzzleMath"/>, EffectsRenderer.Muzzle.cs):
+    /// held at the tip for the tick they are fired in, then bent onto the path. The rule counts in world units.</summary>
+    private void Fly()
+    {
+        var fight = Program.Fight!;
+        _tips.Clear();
+        Program.Muzzles!.Record(World, Signals.Unit * Matrix4x4.CreateTranslation(0, Lift, 0), _tips);
+        foreach (var s in Fight!.Shots)
+        {
+            bool known = _offsets.TryGetValue(s.Id, out var o);
+            if (s.Held && s.Weapon >= 0 && Program.Muzzles.Find(_tips, 0, s.Weapon, s.Barrel, Signals.Aims[s.Weapon].Yaw, UnitRenderer.MuzzleYawTolerance, out var tip))
+            {
+                o = (tip - s.Start, known ? o.Fade : MuzzleMath.FadeLength((tip - s.Start).Length() * fight.Scale, fight.Unit.Weapons[s.Weapon].Range));
+                _offsets[s.Id] = o;
+            }
+            Vector3 from = s.Start + o.Offset, head = s.Head + o.Offset * MuzzleMath.OffsetShare(Vector3.Distance(s.Start, s.Head) * fight.Scale, o.Fade);
+            float way = Vector3.Distance(from, head);
+            Shots.Add((way > s.Streak ? head + (from - head) * (s.Streak / way) : from, head));
+        }
     }
 
     /// <summary>The matrix to draw node <paramref name="n"/> with.</summary>

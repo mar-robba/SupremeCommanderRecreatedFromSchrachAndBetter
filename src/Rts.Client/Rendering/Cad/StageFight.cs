@@ -19,7 +19,8 @@ namespace Rts.Client.Rendering.Cad;
 /// <para>The database holds the two units alone: no file of <c>data/blueprints</c> is read.</para>
 /// <para>The way, about <see cref="DriveSeconds"/> at top speed, is 0.5 to 1 of the model's longest side L. The distance between the
 /// centres is <see cref="Lengths"/> · L, but at most 0.8 of the shorter of the two ranges, and never so near that the two touch. The
-/// target stands across the default camera's view, on the side nearer the model's front, so both are drawn at one size.</para>
+/// target stands across the default camera's view, on the side nearer the model's front, so both are drawn at one size. It has no order,
+/// so it never walks: it shoots what is in its range.</para>
 /// </summary>
 public sealed class StageFight
 {
@@ -32,8 +33,10 @@ public sealed class StageFight
 
     /// <summary>One of the two: where it stands (metres, on the stage's ground), its health, the health it took from the other.</summary>
     public readonly record struct Fighter(Vector3 Pos, float Heading, float Health, float MaxHealth, float Dealt, bool Struck);
-    /// <summary>A shot under way: a line, its front at <paramref name="Head"/> (metres).</summary>
-    public readonly record struct Shot(Vector3 Tail, Vector3 Head);
+    /// <summary>A shot under way on the sim's path (metres): it left <paramref name="Start"/>, the sim's muzzle, and is at
+    /// <paramref name="Head"/>; its streak is at most <paramref name="Streak"/> long. <paramref name="Weapon"/> and <paramref name="Barrel"/> =
+    /// the model's (-1 = the target's shot); <paramref name="Held"/> = still in the tick it was fired in. <see cref="StagePlayer"/> brings it to the drawn barrel.</summary>
+    public readonly record struct Shot(int Id, int Weapon, int Barrel, Vector3 Start, Vector3 Head, float Streak, bool Held);
     /// <summary>A shot that struck, <paramref name="Age"/> = 0..1 of the time it is shown.</summary>
     public readonly record struct Hit(Vector3 At, float Age);
 
@@ -55,6 +58,8 @@ public sealed class StageFight
 
     private sealed record Tick(SimSnapshot Snap, int Me, int Foe, float Dealt, float Taken, MuzzleMath.BarrelTurn[] Turns);
     private readonly List<Tick> _ticks = [];
+    /// <summary>Every shot by its id: the place it was first seen at (the sim's) and the barrel it took, by the game's rule.</summary>
+    private readonly Dictionary<int, (Vector3 Start, int Barrel)> _fired = [];
     private readonly Vector2 _middle;
 
     /// <summary>The simulation of a loaded model that stands as <paramref name="home"/> says. A wrong <c>test.json</c> is a
@@ -140,8 +145,7 @@ public sealed class StageFight
             Run(10, 10, () => false);
             foe = Spawn();
         }
-        orders.Add(new SetFireStateCommand(1, [foe], FireState.FireAtWill));
-        orders.Add(new IssueOrderCommand(1, [foe], Order.AttackUnit(me), false));
+        orders.Add(new SetFireStateCommand(1, [foe], FireState.FireAtWill)); // no order to attack: with one it would walk when out of range
         Run(10, MostSeconds * 10, () => Lost(mine: true));
         Run(10, 10, () => false);
 
@@ -167,7 +171,7 @@ public sealed class StageFight
         for (int p = 0; p < s.ProjectileCount; p++)
         {
             ref var shot = ref s.Projectiles[p];
-            if (shot.Army == 0 && IndexOf(last?.Snap, shot.Id) < 0) MuzzleMath.TakeBarrel(ref turns[shot.WeaponIndex], s.Tick, true);
+            if (!_fired.ContainsKey(shot.Id)) _fired[shot.Id] = (shot.Pos, shot.Army == 0 ? MuzzleMath.TakeBarrel(ref turns[shot.WeaponIndex], s.Tick, true) : -1);
         }
         float Lost(int slot, UnitHandle now, Func<Tick, int> of)
         {
@@ -230,20 +234,17 @@ public sealed class StageFight
         if (last < i + 1) (signals.Health, signals.Alive, signals.Speed, signals.SpeedShare, signals.Turn) = (0, false, 0, 0, 0);
 
         var shots = new List<Shot>();
-        float longest = Lengths * 0.25f * Distance / Scale;
-        void Fly(Vector3 from, Vector3 head)
+        void Fly(in ProjectileView c, Vector3 head, bool held)
         {
-            from = Stage(from);
-            head = Stage(head);
-            float way = Vector3.Distance(from, head);
-            shots.Add(new Shot(way > longest ? head + (from - head) * (longest / way) : from, head));
+            var (start, barrel) = _fired[c.Id];
+            float streak = MathF.Min(0.1f * c.Vel.Length(), 0.25f * Distance) / Scale; // the way of one tick
+            shots.Add(new Shot(c.Id, c.Army == 0 ? c.WeaponIndex : -1, barrel, Stage(start), Stage(head), streak, held));
         }
         for (int p = 0; p < cur.ProjectileCount; p++) // as the game: held at the muzzle for the tick it was fired in
         {
             ref var c = ref cur.Projectiles[p];
-            int was = IndexOf(prev, c.Id);
-            if (was < 0) Fly(c.Pos, c.Pos);
-            else Fly(prev.Projectiles[was].Pos, c.Pos - c.Vel * (0.1f * (1 - alpha)));
+            bool held = IndexOf(prev, c.Id) < 0;
+            Fly(c, held ? c.Pos : c.Pos - c.Vel * (0.1f * (1 - alpha)), held);
         }
         for (int p = 0; p < prev.ProjectileCount; p++) // one that struck in this tick flies on to where it did
         {
@@ -252,7 +253,7 @@ public sealed class StageFight
             float left = 0.1f * c.Vel.Length(), flown = left * alpha;
             foreach (var e in cur.Effects)
                 if (IsHit(e) && e.Army == c.Army && e.WeaponIndex == c.WeaponIndex) left = MathF.Min(left, Vector3.Distance(c.Pos, e.Pos));
-            if (flown < left) Fly(c.Pos, c.Pos + Vector3.Normalize(c.Vel) * flown);
+            if (flown < left) Fly(c, c.Pos + Vector3.Normalize(c.Vel) * flown, false);
         }
 
         var hits = new List<Hit>();
