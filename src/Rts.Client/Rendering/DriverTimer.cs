@@ -44,6 +44,7 @@ public static unsafe class DriverTimer
     private static delegate* unmanaged<int, uint*, void> _GenTextures;
     private static delegate* unmanaged<int, uint*, void> _GenBuffers;
     private static delegate* unmanaged<int, uint*, void> _GenRenderbuffers;
+    private static delegate* unmanaged<uint, uint, uint, uint, int, void> _FramebufferTexture2D;
 
     public static void Install()
     {
@@ -68,6 +69,7 @@ public static unsafe class DriverTimer
         _GenTextures = (delegate* unmanaged<int, uint*, void>)Replace(lib, "glGenTextures", (nint)(delegate* unmanaged<int, uint*, void>)&GenTextures);
         _GenBuffers = (delegate* unmanaged<int, uint*, void>)Replace(lib, "glGenBuffers", (nint)(delegate* unmanaged<int, uint*, void>)&GenBuffers);
         _GenRenderbuffers = (delegate* unmanaged<int, uint*, void>)Replace(lib, "glGenRenderbuffers", (nint)(delegate* unmanaged<int, uint*, void>)&GenRenderbuffers);
+        _FramebufferTexture2D = (delegate* unmanaged<uint, uint, uint, uint, int, void>)Replace(lib, "glFramebufferTexture2D", (nint)(delegate* unmanaged<uint, uint, uint, uint, int, void>)&FramebufferTexture2D);
         Installed = _DrawElements != null;
     }
 
@@ -99,6 +101,7 @@ public static unsafe class DriverTimer
     [UnmanagedCallersOnly] private static void ReadPixels(int x, int z, int w, int h, uint e, uint y, void* p) { long s = Stopwatch.GetTimestamp(); _ReadPixels(x, z, w, h, e, y, p); Add(Other, s); }
     [UnmanagedCallersOnly] private static void Flush() { long s = Stopwatch.GetTimestamp(); _Flush(); Add(Other, s); }
     [UnmanagedCallersOnly] private static void Finish() { long s = Stopwatch.GetTimestamp(); _Finish(); Add(Other, s); }
+    [UnmanagedCallersOnly] private static void FramebufferTexture2D(uint t, uint a, uint x, uint id, int l) { _FramebufferTexture2D(t, a, x, id, l); GpuMemory.IsTarget(id); }
     [UnmanagedCallersOnly] private static void GenTextures(int n, uint* p) { _GenTextures(n, p); for (int i = 0; i < n; i++) GpuMemory.Created(0, p[i]); }
     [UnmanagedCallersOnly] private static void GenBuffers(int n, uint* p) { _GenBuffers(n, p); for (int i = 0; i < n; i++) GpuMemory.Created(1, p[i]); }
     [UnmanagedCallersOnly] private static void GenRenderbuffers(int n, uint* p) { _GenRenderbuffers(n, p); for (int i = 0; i < n; i++) GpuMemory.Created(2, p[i]); }

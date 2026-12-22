@@ -15,7 +15,17 @@ public static unsafe class GpuMemory
     private static readonly List<(int Kind, uint Id)> _new = new();
     private static readonly Dictionary<(int Kind, uint Id), string> _owner = new();
 
-    internal static void Created(int kind, uint id) => _new.Add((kind, id));
+    private const string Targets = "render targets";
+    private static readonly HashSet<uint> _targets = new();
+
+    internal static void Created(int kind, uint id)
+    {
+        _new.Add((kind, id));
+        if (kind == 0) _targets.Remove(id); // a name given again
+    }
+
+    /// <summary>The texture hangs on a framebuffer: a render target, whoever made it.</summary>
+    internal static void IsTarget(uint id) { if (id != 0) _targets.Add(id); }
 
     public static void Claim(string owner)
     {
@@ -65,8 +75,9 @@ public static unsafe class GpuMemory
         Claim("other");
         while (error() != 0) { }
         var sum = new Dictionary<string, (long Buf, long Tex)>();
-        foreach (var ((kind, id), owner) in _owner)
+        foreach (var ((kind, id), claimed) in _owner)
         {
+            string owner = kind == 2 || kind == 0 && _targets.Contains(id) ? Targets : claimed;
             long b = 0, t = 0;
             if (kind == 1 && isBuf(id) != 0) { bindBuf(0x8F36, id); bufSize(0x8F36, 0x8764, &b); bindBuf(0x8F36, 0); }
             else if (kind == 0 && isTex(id) != 0) t = Texture(id);
