@@ -49,12 +49,12 @@ public sealed partial class EffectsRenderer
                 bool water = ground <= Water + 0.01f;
                 ref var p = ref _ps.Emit();
                 // half a puff above the ground: lower, the soft edges against the ground (High+) fade it away
-                p.Pos = new Vector3(j.Pos.X, ground + j.Radius * 0.7f, j.Pos.Z) + way * j.Radius * 0.9f;
-                p.Vel = way * _ps.Range(0.7f, 1.5f) * (0.6f + j.Speed) + new Vector3(0, 0.45f, 0);
+                p.Pos = new Vector3(j.Pos.X, ground + j.Radius * 1.5f, j.Pos.Z) + way * j.Radius * 1.5f;
+                p.Vel = way * _ps.Range(0.5f, 1.1f) * (0.5f + j.Speed) + new Vector3(0, 0.3f, 0);
                 p.Life = _ps.Range(0.6f, 1.2f); p.Drag = 1.5f;
-                p.Size0 = j.Radius * 1.1f; p.Size1 = j.Radius * 3.6f;
+                p.Size0 = j.Radius * 2.4f; p.Size1 = j.Radius * 7f; // the emitter is a third of its pad
                 p.Rot = a; p.RotVel = _ps.Range(-0.6f, 0.6f); p.Seed = _ps.Rand();
-                float alpha = 0.25f + 0.45f * j.Speed;
+                float alpha = 0.2f + 0.35f * j.Speed;
                 p.C0 = water ? new Vector4(0.85f, 0.93f, 1f, alpha * 0.55f) : new Vector4(0.80f, 0.72f, 0.58f, alpha);
                 p.C1 = p.C0 with { W = 0 };
                 p.Shape = PShape.Smoke; p.Blend = PBlend.Alpha;
