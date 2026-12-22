@@ -19,9 +19,9 @@
   "team": ["*/sponsone"],
   "virtualJoints": [
     { "name": "torretta/cannone_sx/rinculo", "parent": "torretta/elevazione", "kind": "traslazione",
-      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 480, "pieces": ["torretta/cannone_sx/*"] },
+      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 650, "pieces": ["torretta/cannone_sx/*"] },
     { "name": "torretta/cannone_dx/rinculo", "parent": "torretta/elevazione", "kind": "traslazione",
-      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 480, "pieces": ["torretta/cannone_dx/*"] },
+      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 650, "pieces": ["torretta/cannone_dx/*"] },
     { "name": "torretta/remota/arma/rinculo", "parent": "torretta/remota/elevazione", "kind": "traslazione",
       "pivot": "0 0 0", "axis": "-0.9945219 0 -0.1045285", "rest": 0, "min": 0, "max": 150, "pieces": ["torretta/remota/arma/*"] },
     { "name": "remota_sinistra/arma/rinculo", "parent": "remota_sinistra/elevazione", "kind": "traslazione",

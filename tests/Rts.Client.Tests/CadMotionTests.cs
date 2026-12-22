@@ -83,10 +83,10 @@ public class CadMotionTests
             var fired = Weapons(MuzzleMath.Fired(turn, tick, tick));
             var before = Tips(At(tick - 0.5, fired));
             var s = At(tick + 0.5, fired); // 0.05 s: all the way back
-            Assert.Equal(480, s.Values[N(flash == 0 ? Left : Right)], 1f);
+            Assert.Equal(650, s.Values[N(flash == 0 ? Left : Right)], 1f);
             Assert.Equal(0, s.Values[N(flash == 0 ? Right : Left)]);
             var after = Tips(s);
-            Assert.Equal(0.48f * pose.Scale, Vector3.Distance(before[flash].Pos, after[flash].Pos), 1e-3f);
+            Assert.Equal(0.65f * pose.Scale, Vector3.Distance(before[flash].Pos, after[flash].Pos), 1e-3f);
             Assert.Equal(before[1 - flash].Pos, after[1 - flash].Pos);
         }
 
@@ -112,8 +112,8 @@ public class CadMotionTests
             var s = At(tick, Weapons(MuzzleMath.Fired(turn, now, now)));
             float l = s.Values[N(Left)], r = s.Values[N(Right)];
             both |= l > 50 && r > 50;
-            Assert.InRange(l - last[0], -40f, 100f); // never a jump home: the kick is 96 mm per 0.01 s, the return far slower
-            Assert.InRange(r - last[1], -40f, 100f);
+            Assert.InRange(l - last[0], -40f, 135f); // never a jump home: the kick is 130 mm per 0.01 s, the return far slower
+            Assert.InRange(r - last[1], -40f, 135f);
             (last[0], last[1]) = (l, r);
         }
         Assert.True(both);
@@ -143,7 +143,7 @@ public class CadMotionTests
     {
         At(9, Weapons(count: 1));
         var s = At(10.5, Weapons(new CadShot(10, 0, 1), engaged: true, count: 1));
-        Assert.Equal(480, s.Values[N(Left)], 1f);
+        Assert.Equal(650, s.Values[N(Left)], 1f);
         foreach (var j in new[] { Roof, "remota_sinistra/arma/rinculo", "remota_destra/arma/rinculo" }) Assert.Equal(0, s.Values[N(j)]);
     }
 
@@ -239,7 +239,7 @@ public class CadMotionTests
         _an.Play("carro_hover", new CadClipRequest("dimostrazione", 0)); // its first key: lid shut
         for (double t = 60.5; t <= 65; t += 0.5) At(t);
         Assert.Equal(0, _an.StateOf(0, 1)!.Values[N(Lid)]);
-        Assert.Equal(480, At(65.5, Weapons(new CadShot(65, 0, 1))).Values[N(Left)], 1f); // a joint it does not key
+        Assert.Equal(650, At(65.5, Weapons(new CadShot(65, 0, 1))).Values[N(Left)], 1f); // a joint it does not key
     }
 
     private static readonly Lazy<CadPose> WithClip = new(() =>

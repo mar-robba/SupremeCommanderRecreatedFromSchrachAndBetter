@@ -14,7 +14,7 @@ public sealed partial class EffectsRenderer
     /// <summary>Farthest camera distance of the glow and of the dust.</summary>
     private const float JetGlowDistance = 220f, JetDustDistance = 120f;
     /// <summary>Puffs per second and thruster at rest and at top speed.</summary>
-    private const float JetDustIdle = 1.5f, JetDustFull = 9f;
+    private const float JetDustIdle = 1.5f, JetDustFull = 12f;
 
     private float _jetAcc;
 
@@ -48,13 +48,14 @@ public sealed partial class EffectsRenderer
                 var way = new Vector3(MathF.Cos(a), 0, MathF.Sin(a));
                 bool water = ground <= Water + 0.01f;
                 ref var p = ref _ps.Emit();
-                p.Pos = new Vector3(j.Pos.X, ground + 0.1f, j.Pos.Z) + way * j.Radius * 0.8f;
-                p.Vel = way * _ps.Range(0.6f, 1.4f) * (0.6f + j.Speed) + new Vector3(0, 0.25f, 0);
-                p.Life = _ps.Range(0.5f, 1f); p.Drag = 1.5f;
-                p.Size0 = j.Radius * 0.6f; p.Size1 = j.Radius * 2.2f;
+                // half a puff above the ground: lower, the soft edges against the ground (High+) fade it away
+                p.Pos = new Vector3(j.Pos.X, ground + j.Radius * 0.7f, j.Pos.Z) + way * j.Radius * 0.9f;
+                p.Vel = way * _ps.Range(0.7f, 1.5f) * (0.6f + j.Speed) + new Vector3(0, 0.45f, 0);
+                p.Life = _ps.Range(0.6f, 1.2f); p.Drag = 1.5f;
+                p.Size0 = j.Radius * 1.1f; p.Size1 = j.Radius * 3.6f;
                 p.Rot = a; p.RotVel = _ps.Range(-0.6f, 0.6f); p.Seed = _ps.Rand();
-                float alpha = 0.16f + 0.2f * j.Speed;
-                p.C0 = water ? new Vector4(0.85f, 0.93f, 1f, alpha) : new Vector4(0.62f, 0.55f, 0.44f, alpha);
+                float alpha = 0.25f + 0.45f * j.Speed;
+                p.C0 = water ? new Vector4(0.85f, 0.93f, 1f, alpha * 0.55f) : new Vector4(0.80f, 0.72f, 0.58f, alpha);
                 p.C1 = p.C0 with { W = 0 };
                 p.Shape = PShape.Smoke; p.Blend = PBlend.Alpha;
             }
