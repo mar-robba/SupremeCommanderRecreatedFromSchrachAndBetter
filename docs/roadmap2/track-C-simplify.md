@@ -58,11 +58,13 @@ What turned out different from the plan:
   of 2,528 triangles at 14.7 mm, and 2,100 at the finer tolerance a thin part needs): the tank had 79,774 triangles, 58,052 of them in thin parts.
   `meshoptimizer` (quadric error, vertices kept from the original) does the same work in 33 k. `manifold3d` stays for solids and unions.
 - **One rule for thickness** instead of a separate thin case: no solid moves by more than its thickness / 12 (99 % of its surface; twice that at most).
-  Tank: / 8 = 27 k triangles, / 12 = 33 k; a rod keeps 4-6 sides, its ends and its length. Models made of many thin parts (launcher, hero) therefore
-  end ABOVE the trial, which broke such parts.
+  Tank: / 12 = 33 k triangles (/ 8 gave 27 k, tried only with the solids over 4 tolerances left in the union); a rod keeps 4-6 sides, its ends and its length.
+  Long models end ABOVE the trial: at 0.1 % of 67.6 m every solid thinner than 811 mm counts as thin, so 137,638 of the hero's 140,514 triangles (launcher: 156,030 of
+  169,324) are in thin solids, which are joined among themselves by thickness but NOT with the body: their crossings with it stay. How much of the excess comes
+  from the finer tolerance and how much from those crossings was not measured.
 - **Normals**: a corner in the middle of a rounded edge shaded the whole flat beside it (seen on the tank's nose, no distance check can find it). A triangle that lies on
   a flat of the original now keeps the flat's normal.
-- A dropped detail may stand far from what is left of its own part (launcher 659 mm, 1.9 % of L; the centipede's muzzle brakes 262 mm): the report names
+- A dropped detail may stand far from what is left of its own part (launcher 658 mm, 1.9 % of L; the centipede's muzzle brakes 262 mm): the report names
   the worst one; `--detail` lowers the limit. S3 decides per level.
 
 ## 2. Which repository does what

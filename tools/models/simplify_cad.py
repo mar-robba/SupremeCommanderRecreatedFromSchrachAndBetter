@@ -30,7 +30,7 @@ import import_cad
 
 ROUND = 12  # no solid is moved by more than its thickness (4V/A, a rod's diameter) / ROUND on 99 % of its surface, twice that at most: a rod
 #             keeps 4-6 sides, its ends and its length. Where that is finer than the model's tolerance the solid is thin: a shell of its own.
-#             Tank, 0.1 %: 8 = 27,206 triangles, 12 = 32,648. manifold3d's own simplifier gave 79,774 (rings and springs hardly shrank)
+#             Tank, 0.1 %: 32,798 triangles; manifold3d's own simplifier gave 79,774 (rings and springs hardly shrank)
 CHAIN = 3.0    # small solids that touch and together measure CHAIN times the detail size are one long thing (hose, chain): kept
 
 
