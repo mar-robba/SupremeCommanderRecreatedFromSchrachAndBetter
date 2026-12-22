@@ -6,7 +6,8 @@
 
 Plan written 2026-12-16 from the fact-finding of owner session 3887e3bf (the model library and main 5297be3 read,
 scripts and measurements in the gitignored `.claude/notes/cad-plan/`), assembled in session b20be8ca. C1 done
-2026-12-16 (session 1e1b7794), C2 done 2026-12-16, C3 done 2026-12-22, C4 done 2026-12-22; C5-C8 not started.
+2026-12-16 (session 1e1b7794), C2 done 2026-12-16, C3 done 2026-12-22, C4 done 2026-12-22. **C5-C8 as written in section 7 are
+cancelled: the owner corrected the goal on 2026-12-22 (section 0a).**
 
 **The owner's request (verbatim)**: "devi fare il porting di questo tipo di modello nel gioco in particolare
 realizzalo per il carro armato come nuova entità giocabile. per ora concentrati solo sul porting, quindi non importa
@@ -19,6 +20,47 @@ reads those two files at run time in the client (no sim dependency), draws every
 joints from the game state: the turret and barrels follow the weapons, barrels recoil, remote guns scan, the hatch
 opens at rest, antennas sway, thrusters glow. The hover tank `carro_hover` becomes a playable UEF T3 unit,
 `uef_t3_nitrous`. Performance is not a goal until C7: the model has 694,156 vertices and is drawn whole.
+
+## 0a. The goal, corrected by the owner (2026-12-22): read this before anything below
+**Verbatim**, about C5 (the playable unit): "questo passo non ha senso, il fine di questa traccia e costruire codice
+generalizzato e il più automatico possibile o comunque anche protocolli teorici per portare un modello dalla propria
+forma in 3d artistica alla propria natura nel gioco ma sempre da un punto di vista di motion graphic e non iserirlo già
+dentro il gioco vero e proprio".
+
+So: the product of track C is a **general method** (code as automatic as possible, plus written protocols) that takes ANY
+model of the library from its artistic 3D shape to how it moves. Not in the track: blueprints, weapons, costs, balance,
+factories, AI, a playable unit. Section 6 and the modules C5, C7, C8 of section 7 are kept only as history; C6 (edits in the
+model repository) still needs the owner's OK. The tank is one test case, not the goal.
+
+**Where we stand (measured 2026-12-22 with `import_cad.py`, copies in a temp folder).** The library moved to
+`/run/media/marco/RTSe3D/modelli3dRTS/meccanica-3d/` and is now a git repository. 10 models have a kinematic sheet:
+
+| model | joints | clip keys | read today | what it asks for |
+|---|---|---|---|---|
+| carro_hover | 11 | 55 | yes | done by hand in C2-C4 |
+| torretta_binata | 5 (2 sliding) | 0 | yes | aim, recoil (joints already in the sheet) |
+| minigun | 1 | 0 | yes | spinning barrels |
+| giunto_cardanico | 2 | 0 | yes | two-axis joint |
+| zampa | 4 | 0 | yes | a leg: inverse kinematics |
+| busto_marine | 8 | 42 | yes | torso, head, two arms with miniguns |
+| centipiede_tronco | 48 (4 sliding) | 3,486 | yes | legs, spine, turrets |
+| centipiede | 133 (10 sliding) | 9,656 | yes | the same, whole |
+| centipiede_eroe | 258 (20 sliding) | 0 | yes | the same, with no clip: the motion must be generated |
+| propulsione_lanciatore | 147 | 366 | **no** (record `cingolo`) | tracks, steering, suspension |
+
+General already: reader, pose tree, clips, markers, the driver grammar. Not general: `model.json` is written by hand for every
+model (9 virtual joints, 20 drivers for the tank); the drivers read the game's weapons (`WeaponView`), so a model moves only when
+it stands in for a unit; there is no motion for legs, spines, wheels, tracks or arms.
+
+**New modules, PROPOSED (not approved yet)**
+- **G1 Signals and stage**: the drivers read neutral signals (speed, turn, look direction, shot, rest) instead of the game's
+  weapons; a stage plays any model folder through a standard choreography and writes a contact sheet and a video. No blueprint.
+- **G2 Recognition**: from tree, axes, limits, names and materials to the role of each joint, and a drafted `model.json` with a
+  reason and a confidence per line. Check: the tank's hand-written file is the answer key; then the other nine.
+- **G3 Legs and spine**: ground contact, gait and body follow for any number of legs (zampa, centipede).
+- **G4 Tracks, wheels, spinning barrels, torso** (propulsione_lanciatore, minigun, busto_marine).
+- **G5 The protocol**: the written method from shape to motion, what a modeller declares and what is inferred, automatic motion
+  checks (limits, no jumps, feet that do not slide, pivots that hold). Acceptance: a model never used while building it.
 
 ## 0. How to run this track
 
@@ -452,7 +494,7 @@ after the last the last; segment mode per `Traccia.valore`.
    must match by eye (turret, barrels, launcher, hatch, remotes). The sheet `screenshots/cad/clips_vs_video.png`.
 5. **In a fight** (C4): the sandbox battle of section 8 at 1920×1080 with close cameras on the turret.
 
-## 6. The playable unit (draft, C5 fills the numbers)
+## 6. The playable unit (CANCELLED with C5: section 0a)
 `data/blueprints/units/uef_t3_nitrous.json`: Id `uef_t3_nitrous`, Name "Nitrous", Description "T3 heavy hover tank:
 twin railgun, missile pod, remote guns, AA.", Tech 3, Categories `Mobile, Land, DirectFire, Tech3` (as the Riptide
 + T3), no `SupComId` (no FAF counterpart). Visual: Shape `cad:carro_hover`, Size [1.8, 1.0, 2.7], Icon
@@ -572,7 +614,7 @@ unit database show it without code.
   tips vs `MuzzleYawTolerance` (0.35 rad) when the turret is clamped at ±20 and the sim yaw is not; the Riptide swap
   with one weapon (the other drivers fall back: test it); `Engaged` for missile weapons.
 
-### C5 The playable unit (S, ~800 lines + data, prio 1)
+### C5 (CANCELLED by the owner, section 0a) The playable unit (S, ~800 lines + data, prio 1)
 - Goal: a UEF player builds the Nitrous at the T3 land factory and fights with it, in single player, sandbox,
   replays and multiplayer.
 - Must-haves: section 6: the blueprint, the factory's `Builds`, the balance "Exceptions" row, `--export-hitboxes`
@@ -601,7 +643,7 @@ unit database show it without code.
   the re-imported asset.
 - Risks: another codebase with its own rules (Italian docs, its `metodo.md`); a re-import adds 28 MB to git history.
 
-### C7 Performance (S, ~700 lines, prio 2)
+### C7 (suspended, section 0a) Performance (S, ~700 lines, prio 2)
 - Goal: a battle of 30 Nitrous at 60 FPS on the default preset (render scale 0.75, Radeon 780M).
 - Must-haves: per-node distance LOD (the proxy beyond ~110 u, posed parts only near, like V5); bolts and springs
   dropped or baked into a lighter node beyond ~40 u (52 % + 11 % of the vertices); merged static chunks; the `bozza`
@@ -611,7 +653,7 @@ unit database show it without code.
   shot list for the new scene, A5 client perf line recorded.
 - Risks: LOD popping on the barrels; the AO bake time.
 
-### C8 A second CAD model end to end (S, ~400 lines, prio 3)
+### C8 (replaced by G1-G5, section 0a) A second CAD model end to end (S, ~400 lines, prio 3)
 - Goal: prove the contract is generic: `torretta_remota` as a UEF point defence (or another of section 1a's outputs
   the owner picks), with no code change outside data and, at most, a new driver kind.
 - Must-haves: import, manifest, a structure blueprint (no AI role), drivers (yaw / pitch / recoil), hitboxes.
@@ -693,3 +735,6 @@ unit database show it without code.
   at the drawn tip, recoil included; a barrel hit while returning goes back from where it is; the hatch is shut after a seek. Added:
   `--live TICKS`. Seen: from play distance (45 u) the flashes read, recoil and dust do not. Open, in the sim, not changed: with
   `RackReload` > 0 `ShotTick` lies in the future (one late extra recoil; no CAD model has such a weapon).
+- 2026-12-22, the owner corrects the goal (session 91850b5c): a general, automatic method and protocols for the motion of any
+  model, not a playable unit. C5 cancelled, C7 suspended, C8 replaced; new section 0a with the state of the library and the
+  proposed modules G1-G5.
