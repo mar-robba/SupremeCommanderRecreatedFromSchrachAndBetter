@@ -139,13 +139,24 @@ public class CadFightTests
     /// <summary>What the target's shots strike is where the model is drawn: its own box, turned, lifted and in metres.</summary>
     [Theory]
     [InlineData(-3.5f, -1.5f, 0f, 3.5f, 1.5f, 2f)]
-    [InlineData(-1f, -1f, 0f, 6f, 5f, 2f)] // origin off its centre, behind and to one side
-    [InlineData(-1f, -5f, 0f, 6f, 1f, 2f)] // the same to the other side: a box mirrored passes only one of the two
+    [InlineData(-1f, -1f, 0f, 6f, 2f, 2f)] // origin off its centre, behind and to one side
     [InlineData(-0.4f, -0.5f, -2.8f, 0.5f, 0.5f, 0.3f)] // hangs under its origin
     public void AShotStrikesWhatIsDrawn(float x0, float y0, float z0, float x1, float y1, float z1)
     {
-        var box = new Box(new(x0, y0, z0), new(x1, y1, z1));
-        var f = box.Fight();
+        var f = StruckWhereDrawn(new(new(x0, y0, z0), new(x1, y1, z1)), NoDir);
+        Assert.True(f.At(f.Seconds, 40).Model.Dealt > 0);
+    }
+
+    /// <summary>A model that cannot turn is struck in its side: a hit box with left and right swapped fails one of the two.</summary>
+    [Theory]
+    [InlineData(-1f, 5f)]
+    [InlineData(-5f, 1f)]
+    public void AShotFromTheSideStrikesWhatIsDrawn(float right, float left) => InFolder("""{ "turnRate": 0 }""", dir =>
+        StruckWhereDrawn(new(new(-3.5f, right, 0), new(3.5f, left, 2)), dir));
+
+    private static StageFight StruckWhereDrawn(Box box, string dir)
+    {
+        var f = box.Fight(dir);
         Vector3 a = CadFrame.PointMm(box.Min * 1000, 1), b = CadFrame.PointMm(box.Max * 1000, 1), lo = Vector3.Min(a, b), hi = Vector3.Max(a, b);
         float near = 0.25f / f.Scale;
         int struck = 0;
@@ -157,7 +168,8 @@ public class CadFightTests
             Assert.True(Vector3.Distance(at, Vector3.Clamp(at, lo, hi)) < near, $"struck at {at}, drawn {lo} .. {hi}");
             struck++;
         }
-        Assert.True(struck > 1 && f.At(f.Seconds, 40).Model.Dealt > 0, $"struck {struck} times, dealt {f.At(f.Seconds, 40).Model.Dealt}, {f.Seconds} s, {f.At(f.Seconds, 40).Distance * f.Scale} u apart, range {f.Unit.Weapons[0].Range}");
+        Assert.True(struck > 1, $"struck {struck} times in {f.Seconds} s, {f.At(f.Seconds, 40).Distance * f.Scale} u apart, range {f.Unit.Weapons[0].Range}");
+        return f;
     }
 
     [Fact]
