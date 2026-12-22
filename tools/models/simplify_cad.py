@@ -131,8 +131,8 @@ def simplify(folder, dest, share, detail):
             i[3] = i[3] or i[0].material not in kept
     t1 = time.time()
 
-    stats = dict(details=0, detail_tris=0, voids=sum(v for _, v in meshes.values()), open=[], thin=0, hidden=0, retries=0)
-    gained, lost, dropped, worst = [], [], [], (0.0, np.zeros(3), "")
+    stats = dict(details=0, detail_tris=0, voids=sum(v for _, v in meshes.values()), open=[], thin=0, hidden=0, retries=0, thin_tris=0)
+    gained, lost, dropped, worst, out_most = [], [], [], (0.0, np.zeros(3), ""), (0.0, "")
     for part in first:
         times = 1 + len(copies[id(part)])
         items = rows[id(part)]
@@ -171,6 +171,7 @@ def simplify(folder, dest, share, detail):
             gained.append((g, times))
             lost.append((l, times))
             stats["retries"] += retry > 0
+            stats["thin_tris"] += len(F) * times * (t < tol)
             if far > worst[0]:
                 worst = (far, at, part.label)
             fv, ff, _ = cs.arrays(c)
@@ -181,7 +182,9 @@ def simplify(folder, dest, share, detail):
         if gone:
             n = np.cumsum([0] + [len(s[0]) for s in shells])
             tree = cs.Tree(np.concatenate([s[0] for s in shells]), np.concatenate([s[1] + k for s, k in zip(shells, n)]))
-            dropped += [(tree.distance(cs.sample(i[2], i[1].F, i[1].diag / 6, rng)), times) for i in gone]
+            for p, s, V, _ in gone:
+                dropped.append((tree.distance(cs.sample(V, s.F, s.diag / 6, rng)), times))
+                out_most = max(out_most, (float(dropped[-1][0].max()), p.path))
         for kind in range(len(kinds)):  # one piece per material
             V, F, N, n = [], [], [], 0
             for v, f, ids, normal in shells:
@@ -231,7 +234,9 @@ def simplify(folder, dest, share, detail):
              f"  not closed, kept as they are: {len(stats['open'])}" + "".join("\n    " + o for o in stats["open"]),
              f"  deviation, shell to original: {d(gained)}", f"  deviation, original to shell: {d(lost)}",
              f"  largest {worst[0] * 1000:.2f} mm at ({worst[1][0]:.3f} {worst[1][1]:.3f} {worst[1][2]:.3f}) m in {worst[2]}; {stats['retries']} shells made again with a finer tolerance",
-             f"  dropped details stick out of the shell: {d(dropped)}"]
+             f"  dropped details stick out of the shell: {d(dropped)}" + (f", most: {out_most[1]}" if dropped else "")]
+    heavy = sorted(first, key=lambda p: -sum(len(o[3]) for o in p.out) * (1 + len(copies[id(p)])))[:3]
+    lines.append(f"  triangles: {stats['thin_tris']:,} in thin solids; most in " + ", ".join(f"{p.label} {sum(len(o[3]) for o in p.out):,}" + (f" x{1 + len(copies[id(p)])}" if copies[id(p)] else "") for p in heavy))
     clock = f"  time {time.time() - t0:.1f} s (read {t1 - t0:.1f}, shells {t2 - t1:.1f}), peak memory {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576:.2f} GB"
     print("\n".join(lines + [clock, f"  -> {out}"]), flush=True)
     (out / "semplificazione.txt").write_text(f"# simplify_cad.py, source {folder}\nsource_sha256\t{import_cad.sha256(glb)}\n" + "\n".join(lines + [clock]) + "\n", encoding="utf-8")
