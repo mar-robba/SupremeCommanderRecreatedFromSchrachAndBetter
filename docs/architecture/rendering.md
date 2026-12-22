@@ -212,6 +212,21 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (pieces, vertices, triangles, per joint, bounds, materials), copies, re-hashes the copy, writes `source.txt`;
   `--check` = the copies still match `source.txt` and the source (a re-export shows). It refuses a destination
   inside the library's `uscite` folder; it never runs the library's own CLI.
+- (G1) Any library folder loads: without `model.json` the manifest is `CadManifest.Default` (a palette by material name, unknown
+  materials = `hull`, no drivers, no team pieces). `CadAsset.ExtraRoot` is a second folder of models, after `data/models/cad/`: null in
+  every normal run (a game never lists the library), `--cad-dir DIR`, or the stage's own `<repo>/cadlab/` (gitignored, filled by
+  `import_cad.py --all`).
+- (G1) Signals: everything that moves a model reads one plain value, `MotionSignals` (matrix, speed, turn, health, up to
+  `UnitStore.MaxWeapons` aim channels with their latest shot), and nothing of the game. Sources: `GameSignals.Of` (two snapshots → a unit)
+  and `Choreography.At(t)` (a script, sizes from the model's longest side). A new source fills the struct; no driver changes.
+- (G1) Caterpillar tracks (`CadBelt`, sheet records of a belt and its pads) are kept as data; their pads stand still on the belt's
+  parent joint, said once in the log, until G4.
+- (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one
+  model at a time, freed before the next) → `StageProgram` (choreography when the manifest has drivers; `JointParade` of the joints without
+  one, copies together by name; all of them together; each clip) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
+  `CadStage` (sheet, video through `ffmpeg`, window). Fixed time steps, so a run repeats to the pixel. Its shader (`StageShader`) is its own:
+  no terrain, shadow map or fog, so the stage judges shape and motion, not the game's look. Limits: thrusters and lights have no effect
+  there, health only darkens the paint, nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's

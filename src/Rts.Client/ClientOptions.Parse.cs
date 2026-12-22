@@ -94,7 +94,7 @@ public sealed partial class ClientOptions
                 case "--cad-dir": Rendering.Cad.CadAsset.ExtraRoot = ExistingDir(Next(), a); break; // (track C, G1) a second folder of CAD models
                 case "--stage": o.Stage = Next(); break; // (track C, G1)
                 case "--stage-video": o.StageVideo = Path.GetFullPath(Next()); break;
-                case "--stage-fps": o.StageFps = int.Parse(Next(), CultureInfo.InvariantCulture); break;
+                case "--stage-fps": o.StageFps = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--cad-pose": Rendering.Cad.CadDebug.Pose = Rendering.Cad.CadDebug.ParsePose(Next()); break; // (track C, C3) debug tools: CadDebug.cs
                 case "--cad-clip": Rendering.Cad.CadDebug.Clip = Rendering.Cad.CadDebug.ParseClip(Next()); break;
                 case "--cad-joints": Rendering.Cad.CadDebug.Joints = true; break;

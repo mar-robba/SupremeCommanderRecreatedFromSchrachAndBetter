@@ -27,6 +27,9 @@ generalizzato e il più automatico possibile o comunque anche protocolli teorici
 forma in 3d artistica alla propria natura nel gioco ma sempre da un punto di vista di motion graphic e non iserirlo già
 dentro il gioco vero e proprio".
 
+And on 2026-12-22, while G1 was being built: "non devi farmi tutti i modelli devi farmi gli strumenti per il porting non
+voglio che mi fai i modelli". Tools and protocol only: the library's models are test inputs, none is tuned or finished here.
+
 So: the product of track C is a **general method** (code as automatic as possible, plus written protocols) that takes ANY
 model of the library from its artistic 3D shape to how it moves. Not in the track: blueprints, weapons, costs, balance,
 factories, AI, a playable unit. Section 6 and the modules C5, C7, C8 of section 7 are kept only as history; C6 (edits in the
@@ -235,6 +238,8 @@ hand-written, section 3.4); `source.txt` (source paths, SHA-256 and size of both
 model-repo tessellation quality, "the model repo has no git"). `*.glb binary` in `.gitattributes`.
 
 ### 3.2 The kinematic sheet (grammar)
+(2026-12-22: the library is now in `modelli3dRTS/meccanica-3d/`, its sheets in `uscite/<name>/` there; the track records `cingolo` /
+`pattino` that G1 reads are in rendering.md "CAD models".)
 Tab-separated UTF-8 lines; `#` starts a comment line (the first line names the model and the units: "mm, gradi,
 secondi; +X avanti, +Z su"). Numbers use a decimal point: parse with `CultureInfo.InvariantCulture` (this machine's
 locale is Italian). Records:
@@ -320,6 +325,8 @@ key, joint, piece, material, glob that matches nothing, marker or driver (sectio
 The real `team` globs and recoil travel are tuned by C2 / C4 on screenshots and written back here.
 
 ### 3.5 The import tool `tools/models/import_cad.py`
+(G1: `--all SRC_ROOT --dest DIR` copies every model of the library at once; the copy for the stage is `<repo>/cadlab/`, gitignored:
+`python3 -I tools/models/import_cad.py --all /run/media/marco/RTSe3D/modelli3dRTS/meccanica-3d/uscite --dest cadlab`.)
 `python3 -I tools/models/import_cad.py SRC_DIR NAME [--dest data/models/cad] [--check]`, stdlib only: copies the
 glb and the sheet, writes `source.txt`, validates both (the subset of 3.2 / 3.3, the same refusals as the C#
 loader, which stays the authority), prints the stats of section 1a (pieces, vertices, triangles, per joint, bbox,
