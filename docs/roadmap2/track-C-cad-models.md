@@ -69,6 +69,12 @@ blueprint in `data/blueprints`, no factory, no balance, no AI, no skirmish.
 - **G5 The protocol**: the written method from shape to motion, what a modeller declares and what is inferred, automatic motion
   checks (limits, no jumps, feet that do not slide, pivots that hold). Acceptance: a model never used while building it.
 
+## 0b. Simplification (asked by the owner on 2026-12-22): modules S1-S4 and L1
+Turn the artistic model into a light one that keeps everything useful: one outer shell per joint instead of crossing solids, and
+classic game bones translated from the CAD joints. Plan, measurements and what goes in which repository:
+[track-C-simplify.md](track-C-simplify.md). In the pipeline it comes after G2 (roles are read on the original); S1 can be built before
+or beside it. Contracts of G1-G5 hold: joint names, pivots, limits, clips, materials and markers do not change.
+
 ## 0. How to run this track
 
 - **Who writes the code** (owner, 2026-12-16: "il lavoro deve essere orchestratore e tutto agenti"): the session
@@ -669,6 +675,10 @@ unit database show it without code.
   the owner picks), with no code change outside data and, at most, a new driver kind.
 - Must-haves: import, manifest, a structure blueprint (no AI role), drivers (yaw / pitch / recoil), hitboxes.
 - Depends on: C5. Checks: its studio sheet, a sandbox fight, the C1-C4 tests on the second asset.
+
+### S1-S4, L1 Simplification (section 0b)
+S1 shell tool, S2 game skeleton, S3 LODs and budgets (replaces C7), S4 checks; L1 = the library's part, only after the owner's yes. Entries and
+acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
 
 ## 8. Track acceptance
 - `dotnet run --project src/Rts.Client -- --sandbox --exec "spawn uef_t3_nitrous 3 me at 140,56; spawn uef_t1_tank
