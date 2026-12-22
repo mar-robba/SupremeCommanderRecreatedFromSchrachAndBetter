@@ -318,6 +318,10 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   metrics and rule result and writes one spectrogram sheet PNG; the rules are `SoundBankTests` / `AudioMotionTests`.
 - Command: CLAUDE.md "Visual check". Use `--size 960x540` to save context. Every screenshot you Read costs context,
   so take a few good ones (an agent's whole run: at most ~6).
+- **Every automatic run carries `--hidden`** (loops, measures, comparisons): windows that flash disturb whoever works at the machine. Same pixels, same times.
+- "Did my change move a pixel?": `Rts.Client --reference --only "battle*,hud*" --out screenshots/before`, then after the change the same with
+  `--out screenshots/after --against screenshots/before` (exit 1 = different, a picture of the differences in `diff/`). One scene: `--fixed-clock` on both
+  runs, then `--ab A.png B.png`. The set and its rules: rendering.md "Comparing pictures"; every flag: COMMANDS.md.
 - Test scenes put things where the camera can see them: `--scene strategic[:shields|:tml|:nuke]`, `--scene naval`,
   `--scene experimental[:mavor|:fog]`, `--scene transport`, `--scene cybran[:group]`, `--tech-demo`. They print
   positions; aim with `--camera x,z,dist`.

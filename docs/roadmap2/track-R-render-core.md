@@ -96,6 +96,9 @@ Counted 2026-12-22 on 5bd73d0.
 | 4096 map, client, Debug build | first frame 19 s, 4.5 GB (2048: 5.5 s, 1.4 GB) | E1 |
 | Sim, 16k marching units | 4.5 / 5.0 / 8.5 ms a tick at 1024 / 2048 / 4096 | E1 |
 
+The GPU **totals** above are too low (found by R1, repaired 2026-12-22): `GpuTimer` had room for 32 marks a frame, and the stages after the 32nd (icons, health
+bars, HUD) got no time and were in no total. The times of the single stages hold. New totals come with R1's measuring run.
+
 ### 1.6 A fault found while reading, confirmed and repaired: the ground did not receive the dynamic lights
 `TerrainRenderer.Draw` bound the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
 96-101`), then `BindStrata` put two strata textures on the same slots (`R/TerrainRenderer.cs:133`, `R/TerrainRenderer.Strata.cs:18, 82-83`). From
@@ -334,6 +337,8 @@ feature is not added to the OpenGL path.**
 - **Checks**: comparison on the empty shots of every biome and at every quality level; GPU time per pass not above today's; no pipeline made after
   loading.
 - **Risks**: the picture is the sum of many small choices (gamma, clamp, order): one pass at a time, each with its own comparison.
+- **Measure again here**: a light grid of 32 cells × 16 lights in place of 32 × 8. It halves the step at the cell borders, and cost +0.51 ms GPU with 256
+  lights on OpenGL (rendering.md "Size of the light grid").
 
 ### VK6 Water, particles, effects (M, ~1,900)
 - **Goal**: what moves and shines, equal to today's.
