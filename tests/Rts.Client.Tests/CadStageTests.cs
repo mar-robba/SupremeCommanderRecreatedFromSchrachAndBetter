@@ -19,7 +19,7 @@ public class CadStageTests
         new() { Name = name, Parent = parent, Kind = kind, Axis = Vector3.UnitZ, Min = min, Rest = rest, Max = max };
 
     /// <summary>A model without a manifest and without pieces, from its joints alone.</summary>
-    private static CadAsset Bare(params CadNode[] joints) => new() { Name = "bare", Nodes = [new CadNode(), .. joints] };
+    private static CadAsset Bare(params CadNode[] joints) => new() { Name = "bare", Glb = new GlbModel(), Sheet = new KinematicSheet(), Nodes = [new CadNode(), .. joints] };
 
     // ------------------------------------------------------------------ choreography
 

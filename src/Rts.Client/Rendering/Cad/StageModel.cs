@@ -35,7 +35,7 @@ internal sealed class StageModel : IDisposable
         Program = new StageProgram(Mesh.Pose, Length);
         _framings = StagePlayer.Framings(Program, Mesh.Pose, Hull);
         _frameStart = new double[_framings.Length];
-        foreach (var s in Program.Steps.Reverse()) _frameStart[s.Frame] = s.Start;
+        foreach (var s in Enumerable.Reverse(Program.Steps)) _frameStart[s.Frame] = s.Start;
         Player = new StagePlayer(Program, Mesh.Pose, Hull);
 
         string json = Path.Combine(dir, "model.json");
