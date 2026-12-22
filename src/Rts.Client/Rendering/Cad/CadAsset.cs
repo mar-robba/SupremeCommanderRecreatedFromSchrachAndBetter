@@ -163,7 +163,7 @@ public sealed class CadAsset
 
     // ------------------------------------------------------------------ the session cache
 
-    private static readonly object Lock = new();
+    private static readonly object Lock = new(), Loading = new(); // (G1b) two: a peek never waits for a load
     private static readonly Dictionary<string, (CadAsset? Asset, string Error)> Cache = new(StringComparer.Ordinal);
     /// <summary>Warnings printed so far (one per folder that failed to load; tests read it).</summary>
     public static int Warnings { get; private set; }
@@ -173,11 +173,13 @@ public sealed class CadAsset
     /// the first failure of a folder printed one warning.</summary>
     public static bool TryGet(string name, out CadAsset? asset, out string error, string? dir = null)
     {
+        if (TryPeek(name, out asset, out error, dir)) return asset != null;
         dir = System.IO.Path.GetFullPath(dir ?? Dir(name));
-        lock (Lock)
+        lock (Loading)
         {
-            if (!Cache.TryGetValue(dir, out var hit))
+            if (!TryPeek(name, out asset, out error, dir))
             {
+                (CadAsset? Asset, string Error) hit;
                 try { hit = (Load(name, dir), ""); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
                 {
@@ -185,22 +187,38 @@ public sealed class CadAsset
                     Warnings++;
                     Console.WriteLine($"cad: WARNING the model '{name}' cannot load ({e.Message}); drawing its fallback shape '{FallbackOf(name, dir)}'");
                 }
-                Cache[dir] = hit;
+                lock (Lock) Cache[dir] = hit;
+                (asset, error) = hit;
             }
-            (asset, error) = hit;
             return asset != null;
+        }
+    }
+
+    /// <summary>(G1b) What <see cref="TryGet"/> found before, without loading anything: false = nobody asked for this model yet
+    /// (or its load is still running), true with a null <paramref name="asset"/> = it cannot load.</summary>
+    public static bool TryPeek(string name, out CadAsset? asset, out string error, string? dir = null)
+    {
+        dir = System.IO.Path.GetFullPath(dir ?? Dir(name));
+        lock (Lock)
+        {
+            bool known = Cache.TryGetValue(dir, out var hit);
+            (asset, error) = known ? hit : (null, "");
+            return known;
         }
     }
 
     /// <summary>The shape drawn when the asset cannot load or the CAD switch is off: the manifest's
     /// <c>fallbackShape</c>, read leniently (a manifest that fails its checks still names it); "" = none (the
     /// default box).</summary>
-    public static string FallbackOf(string name, string? dir = null)
+    public static string FallbackOf(string name, string? dir = null) => ManifestText(name, "fallbackShape", dir);
+
+    /// <summary>One text key of a <c>model.json</c>, read leniently and without the model; "" = none.</summary>
+    public static string ManifestText(string name, string key, string? dir = null)
     {
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(System.IO.Path.Combine(dir ?? Dir(name), "model.json")));
-            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("fallbackShape", out var f)
+            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(key, out var f)
                    && f.ValueKind == JsonValueKind.String ? f.GetString() ?? "" : "";
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return ""; }

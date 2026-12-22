@@ -6,25 +6,28 @@ using Rts.Sim.Data;
 
 namespace Rts.Client.Sandbox;
 
-/// <summary>(Track C, C2) A CAD model the sandbox can place: its asset folder, numbers (0 when it cannot load) and the
-/// blueprint drawn with it (the one whose shape is <c>cad:NAME</c>, else the manifest's <c>standIn</c>, drawn with the
-/// asset by a model swap for this run; null = none).</summary>
-public readonly record struct SandboxCadEntry(string Name, int Pieces, int Vertices, UnitBlueprint? Blueprint, bool StandIn, string Error);
+/// <summary>(Track C, C2) A CAD model the sandbox can place: its asset folder, numbers (0 until it is loaded, (G1b)
+/// <paramref name="Loaded"/>) and the blueprint drawn with it: the test unit (G1b), else the one whose shape is <c>cad:NAME</c>,
+/// else the manifest's <c>standIn</c>, drawn with the asset by a model swap for this run; null = none.</summary>
+public readonly record struct SandboxCadEntry(string Name, int Pieces, int Vertices, UnitBlueprint? Blueprint, bool StandIn, string Error, bool Loaded)
+{
+    public bool IsTest => Blueprint != null && CadTestUnits.Is(Blueprint);
+}
 
 public sealed partial class SandboxPanel
 {
-    /// <summary>The CAD models of <c>data/models/cad/</c>, by name (rendering.md "CAD models").</summary>
+    /// <summary>The CAD models of the model folders, by name (rendering.md "CAD models"). (G1b) Loads none: ten can be 1.8 GB.</summary>
     public static List<SandboxCadEntry> CadEntries(BlueprintDb db)
     {
         var list = new List<SandboxCadEntry>();
         foreach (var name in CadAsset.Names())
         {
             string shape = UnitModels.CadPrefix + name;
-            var own = db.All.FirstOrDefault(b => b.Visual.Shape == shape);
-            bool ok = CadAsset.TryGet(name, out var a, out var error);
+            var own = db.TryGet(CadTestUnits.IdOf(name), out var test) ? test : db.All.FirstOrDefault(b => b.Visual.Shape == shape);
+            bool loaded = CadAsset.TryPeek(name, out var a, out var error);
             UnitBlueprint? bp = own;
-            if (bp == null && ok && a!.Manifest.StandIn.Length > 0) bp = db.All.FirstOrDefault(b => b.Id == a.Manifest.StandIn);
-            list.Add(new SandboxCadEntry(name, ok ? a!.Glb.Pieces.Length : 0, ok ? a!.Glb.Vertices : 0, bp, own == null && bp != null, error));
+            if (bp == null && CadAsset.ManifestText(name, "standIn") is { Length: > 0 } standIn) bp = db.All.FirstOrDefault(b => b.Id == standIn);
+            list.Add(new SandboxCadEntry(name, a?.Glb.Pieces.Length ?? 0, a?.Glb.Vertices ?? 0, bp, own == null && bp != null, error, loaded));
         }
         return list;
     }
@@ -32,25 +35,49 @@ public sealed partial class SandboxPanel
     /// <summary>One line per CAD model (the console verb <c>cad</c>).</summary>
     public static string CadLine(in SandboxCadEntry e) =>
         e.Error.Length > 0 ? $"{e.Name}: cannot load ({e.Error})"
-        : $"{e.Name}: {e.Pieces} pieces, {e.Vertices:N0} vertices, blueprint {(e.Blueprint == null ? "none" : e.Blueprint.Id + (e.StandIn ? " (stand-in, model swap)" : ""))}";
+        : $"{e.Name}: {(e.Loaded ? $"{e.Pieces} pieces, {e.Vertices:N0} vertices" : "not loaded yet")}, blueprint {(e.Blueprint == null ? "none" : e.Blueprint.Id + (e.StandIn ? " (stand-in, model swap)" : e.IsTest ? $" ({CadTestUnits.Line(e.Blueprint)})" : ""))}";
 
     /// <summary>Arms the spawn tool with the entry's blueprint; a stand-in gets the CAD model by a swap first.</summary>
     private void PickCad(in SandboxCadEntry e)
     {
         if (e.Blueprint == null) return;
+        if (!e.Loaded && UnitRenderer.CadOn) // (G1b) read it on a worker, arm the tool when it is there (LoadedCad)
+        {
+            string name = e.Name;
+            _cadLoading ??= (name, Task.Run(() => { CadAsset.TryGet(name, out _, out _); }));
+            return;
+        }
         if (e.StandIn) UnitModels.SetSwap(e.Blueprint.Id, UnitModels.CadPrefix + e.Name); // the renderer rebuilds that model
         PickBlueprint(e.Blueprint);
     }
 
     private List<SandboxCadEntry>? _cadEntries;
+    /// <summary>(G1b) The model a click is loading; one at a time.</summary>
+    private (string Name, Task Work)? _cadLoading;
+
+    /// <summary>(G1b) The clicked model is in memory: the list shows its numbers, the spawn tool is armed.</summary>
+    private void LoadedCad()
+    {
+        if (_cadLoading is not { } l || !l.Work.IsCompleted) return;
+        _cadLoading = null;
+        _cadEntries = CadEntries(_c.Ctx.Db);
+        foreach (var e in _cadEntries)
+            if (e.Name == l.Name && e.Loaded && e.Error.Length == 0) PickCad(e);
+    }
 
     /// <summary>The CAD tab: one row per model (name, pieces, vertices, blueprint); a click arms the spawn tool like
     /// the Units tab. Under it (C3) the model's clips.</summary>
     private void DrawCad(float x, float y, float w, float bottom)
     {
+        LoadedCad();
         _cadEntries ??= CadEntries(_c.Ctx.Db);
+        if (!_cadEntries.Any(e => e.IsTest))
+        {
+            Ui.Text("Start with --cad-test NAME or all: test units that fight", x, y, Ui.F(10), Ui.TextDim, false);
+            y += Ui.F(16);
+        }
         float rowH = Ui.F(34), gap = Ui.F(4);
-        if (_cadEntries.Count == 0) Ui.Text("No CAD models in data/models/cad", x, y, Ui.F(11), Ui.TextDim, true);
+        if (_cadEntries.Count == 0) Ui.Text("No CAD models (--cad-dir DIR adds a folder)", x, y, Ui.F(11), Ui.TextDim, true);
         foreach (var e in _cadEntries)
         {
             if (y + rowH > bottom) break;
@@ -59,19 +86,24 @@ public sealed partial class SandboxPanel
             string tip = CadLine(e) + (e.Blueprint == null ? "" : "\nClick, then click on the map to place it");
             if (Btn(r, "", picked, enabled: e.Blueprint != null, tip: tip)) PickCad(e);
             Ui.Text(e.Name, x + gap * 2, y + Ui.F(3), Ui.F(12), Ui.TextColor, true);
-            string sub = e.Error.Length > 0 ? "cannot load" : $"{e.Pieces} pieces, {e.Vertices / 1000}k vertices, {(e.Blueprint?.Id ?? "no blueprint")}{(e.StandIn ? " (stand-in)" : "")}";
-            Ui.Text(sub, x + gap * 2, y + Ui.F(20), Ui.F(9.5f), Ui.TextDim, false);
+            string sub = e.Error.Length > 0 ? "cannot load" : _cadLoading?.Name == e.Name ? "loading the model ..." : e.IsTest ? TestLine(e.Blueprint!)
+                : !e.Loaded ? $"not loaded, {(e.Blueprint?.Id ?? "no blueprint")}{(e.StandIn ? " (stand-in)" : "")}" : $"{e.Pieces} pieces, {e.Vertices / 1000}k vertices, {(e.Blueprint?.Id ?? "no blueprint")}{(e.StandIn ? " (stand-in)" : "")}";
+            Ui.Text(Ui.Fit(sub, w - gap * 4, Ui.F(9.5f), false), x + gap * 2, y + Ui.F(20), Ui.F(9.5f), Ui.TextDim, false);
             y += rowH + gap;
-            if (e.Error.Length == 0 && y + Ui.F(62) < bottom) y = DrawCadClips(e.Name, x, y, w) + gap;
+            if (e.Loaded && e.Error.Length == 0 && y + Ui.F(62) < bottom) y = DrawCadClips(e.Name, x, y, w) + gap;
         }
     }
+
+    /// <summary>(G1b) The row of a test unit, short: the tooltip has the rest.</summary>
+    private static string TestLine(UnitBlueprint bp) => FormattableString.Invariant(
+        $"{bp.Hitboxes[0].Size.Z:0.0} u long, health {bp.MaxHealth:0}, damage {(bp.Weapons.Length == 0 ? 0 : bp.Weapons[0].Damage):0} x {bp.Weapons.Length}, {(bp.Description.Contains("no drivers") ? "no drivers: joints at rest" : "drivers")}");
 
     /// <summary>(Track C, C3) One button per clip (a click plays it on a loop), then Hold / Stop and whom they act on: the
     /// selected units drawn with this model, all of them when none is (<see cref="SandboxController.PlayCad"/>). Returns
     /// the y under them.</summary>
     private float DrawCadClips(string model, float x, float y, float w)
     {
-        if (_c.Ctx.CadAnim is not { } anim || !CadAsset.TryGet(model, out var a, out _) || a!.Sheet.Clips.Length == 0) return y;
+        if (_c.Ctx.CadAnim is not { } anim || !CadAsset.TryPeek(model, out var a, out _) || a == null || a.Sheet.Clips.Length == 0) return y;
         const int perRow = 3;
         float gap = Ui.F(4), h = Ui.F(22), bw = (w - gap * (perRow - 1)) / perRow;
         var sel = _c.CadSelected(model);
