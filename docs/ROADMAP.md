@@ -9,7 +9,7 @@ The older text of this file (resume notes since October, the first plan phase by
 - **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
   `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **I6a** build input and **V14** the client at 40 and 81 km. Then the wave closing
   (WORKFLOW "Lifecycle of a wave" step 6).
-- **Track C** (CAD models, its own session): C1-C3 merged, C4 on `owner/cad-c4` waiting for its merge; next C5.
+- **Track C** (CAD models, its own session): C1-C4 merged (2026-12-22); the owner corrected the goal (a general method that gives motion to any model, no playable unit: plan section 0a), C5 cancelled; next G1.
 - **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 

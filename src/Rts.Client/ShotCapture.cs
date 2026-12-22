@@ -5,7 +5,7 @@ namespace Rts.Client;
 
 /// <summary>
 /// (V13) The capture of one shot-list scene inside a child client (<c>--shot-views</c>, written by the
-/// <c>--shotlist</c> driver, ShotList.Run.cs): the sim runs at 8x speed to <c>--shot-tick</c> and freezes there exactly
+/// <c>--shotlist</c> driver, ShotList.Run.cs): the sim runs at 8x speed (1x with <c>--live</c>) to <c>--shot-tick</c> and freezes there exactly
 /// (<see cref="SimRunner.BeforeTick"/> pauses before the tick that would pass it); then for each view the camera looks
 /// at the view's point (or the scene's own target) from its distance, <see cref="Settle"/> frames pass, the GPU timer
 /// window is reset and <see cref="Measure"/> frames are measured; the PNG is saved next to <c>--screenshot</c>
@@ -19,6 +19,7 @@ public sealed class ShotCapture
 
     private readonly ShotView[] _views;
     private readonly int _tick;
+    private readonly float _speed; // 1 with --live: at 8x the client skips ticks, and with them flashes and shots
     private readonly string _dir, _name;
     private readonly System.Numerics.Vector2 _target;
     private int _frame, _view = -1, _viewFrame;
@@ -28,6 +29,7 @@ public sealed class ShotCapture
     {
         _views = ShotList.ParseViewsArg(opt.ShotViews!);
         _tick = opt.ShotTick;
+        _speed = opt.ScenarioLive >= 0 ? 1f : 8f;
         _dir = Path.GetDirectoryName(opt.ScreenshotPath!) ?? ".";
         _name = Path.GetFileNameWithoutExtension(opt.ScreenshotPath!);
         _target = sceneTarget;
@@ -44,7 +46,7 @@ public sealed class ShotCapture
             if (_tick < 0 || runner.Tick >= _tick) runner.Paused = _tick >= 0;
             else
             {
-                runner.Speed = 8f;
+                runner.Speed = _speed;
                 var prev = runner.BeforeTick;
                 runner.BeforeTick = s => { prev?.Invoke(s); if (s.World.Tick + 1 >= _tick) runner.Paused = true; };
             }

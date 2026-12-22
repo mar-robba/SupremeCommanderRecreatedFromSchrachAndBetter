@@ -3563,12 +3563,13 @@ longer. Not tuned (the owner asked to conclude): a follow-up may retune AI wave 
 **Try it:** `dotnet run --project src/Rts.Client -- --sandbox --hitboxes --exec "spawn tank 6 enemy at 140,128"`
 (or the sandbox Tools tab → VIEW → Hitbox).
 
-### Sessione straordinaria del proprietario, 2026-12-16: track C, the owner's CAD models in the game (branches `owner/cad-plan`, `owner/cad-c1`, `owner/cad-c2`, `owner/cad-c3`)
+### Sessione straordinaria del proprietario, 2026-12-16: track C, the owner's CAD models in the game (branches `owner/cad-plan`, `owner/cad-c1`, `owner/cad-c2`, `owner/cad-c3`, `owner/cad-c4`)
 **Asked** (owner, in Italian): "devi fare il porting di questo tipo di modello nel gioco" (the jointed CAD models of
 `/run/media/marco/RTSe3D/modelli3dRTS`, the hover tank first, as a playable unit); then "i modelli così fatti me li
 metti in una sessione dedicata del sandbox" (a sandbox tab of their own); after a session wrote C2 code itself, "il
 lavoro deve essere orchestratore e tutto agenti" (plan section 0, AGENT_RULES). Sessions 3887e3bf, b20be8ca,
-1e1b7794, 7874549c, a2a430e7, d48673cd, 00f37ccf; token ledger tag "Porting dei modelli CAD (sessione straordinaria)" (Esperienza
+1e1b7794, 7874549c, a2a430e7, d48673cd, 00f37ccf, 2ee11041,
+7e3eec44, 8d024e59, bef121af; token ledger tag "Porting dei modelli CAD (sessione straordinaria)" (Esperienza
 client). Plan: [track-C-cad-models.md](roadmap2/track-C-cad-models.md) (modules C1-C8, section 11 = what changed).
 
 **C1** (merged dc5eb0f, written in session 1e1b7794): the glb reader, the kinematic sheet and manifest reader,
@@ -3600,6 +3601,17 @@ per connected solid). The studio read the pixels before raylib's 2D batch was fl
 its shots. 35 new test cases; merge gate 14/14 (client 954, net 51, sim 994). Open: in a fight the CAD turret stays at
 rest until C4; the tab's buttons were seen drawn, not clicked with a mouse; the faint shadow is the game's look, the
 procedural Nitrous has the same in the studio.
+
+**C4** (2026-12-22, agents trackC-C4-1 (part a, aim), trackC-C4-2, -2b, -2c (part b, secondary motion), briefs
+`.claude/notes/cad-plan/C4*-brief-sent.md`): the tank lives in a fight. Turret, barrels, launcher and the three remotes aim
+at their weapons' targets, idle remotes and the sensor scan, the twin barrels recoil in turn with the flash on the tip
+that fired, the hatch opens after 4-5.5 s of rest, the antennas sway on a damped spring, the thrusters glow and raise
+dust. `CadDrivers`, `CadMuzzles`, `CadMotion`, `CadJets`, `EffectsRenderer.Cad.cs`; the sim only gained
+`WeaponView.Engaged` (snapshot, no state, no hash). New client option `--live TICKS` for `--scenario`. Printed, not gated: 8.5 µs per
+unit and frame with a clip (Debug), no allocation, 27 unit draw calls (was 21). Six design errors of the plan, corrected in its lines
+(section 11). Seen on the battle sheet (`screenshots/cad/c4_sheet.png` of the worktree): all of it except the sway, judged only in
+stills. From play distance (45 u) the flashes read, the recoil and the dust do not. Not done: the optional headlights. Merge gate:
+14/14 on a81c050, 6:32 under load (sim 1005, client 994, net 51), reference hashes the same as main's.
 
 **Try it:** `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
 uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.

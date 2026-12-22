@@ -17,6 +17,8 @@ public sealed class CadPose
     public readonly float Scale;
     /// <summary>Node index → pivot and unit axis in the model frame at rest.</summary>
     public readonly Vector3[] Pivots, Axes;
+    /// <summary>(C4) The manifest's drivers, by node.</summary>
+    public readonly CadDrivers Drivers;
 
     public CadPose(CadAsset a, float scale)
     {
@@ -24,6 +26,7 @@ public sealed class CadPose
         Scale = scale;
         Pivots = a.Nodes.Select(n => CadFrame.PointMm(n.PivotMm, scale)).ToArray();
         Axes = a.Nodes.Select(n => n.IsRoot ? Vector3.UnitY : CadFrame.Axis(n.Axis)).ToArray();
+        Drivers = new CadDrivers(a, Axes);
     }
 
     /// <summary>Whether the joint turns all round: a rotation whose limits span 360° wraps instead of stopping.</summary>
@@ -57,14 +60,16 @@ public sealed class CadPose
     /// <summary>The node matrices for <paramref name="values"/> (one per node; the root's is ignored), limited here.</summary>
     public void Compute(ReadOnlySpan<float> values, Span<Matrix4x4> world)
     {
-        var nodes = Asset.Nodes;
         world[0] = Matrix4x4.Identity;
-        for (int k = 1; k < nodes.Length; k++)
-        {
-            var n = nodes[k];
-            float d = Limit(n, values[k]) - n.Rest;
-            world[k] = d == 0 ? world[n.Parent] : Local(k, d) * world[n.Parent];
-        }
+        for (int k = 1; k < Asset.Nodes.Length; k++) ComputeNode(k, values[k], world);
+    }
+
+    /// <summary>One node's matrix (its parent's is there already: parents come first), its value limited here.</summary>
+    public void ComputeNode(int k, float value, Span<Matrix4x4> world)
+    {
+        var n = Asset.Nodes[k];
+        float d = Limit(n, value) - n.Rest;
+        world[k] = d == 0 ? world[n.Parent] : Local(k, d) * world[n.Parent];
     }
 
     /// <summary>Node <paramref name="k"/>'s own motion, <paramref name="delta"/> (degrees or mm) away from its rest.</summary>

@@ -41,14 +41,14 @@ public sealed class CadVirtualJoint
     public string[] Pieces = [];
 }
 
-public enum CadDriverKind { WeaponYaw, WeaponPitch, WeaponRecoil, Scan, Hatch, Sway, Spin, Fixed, Rest, Clip }
+public enum CadDriverKind { WeaponYaw, WeaponPitch, WeaponRecoil, Scan, Hatch, Sway, Spin, Fixed, Rest, Clip, WeaponRaise }
 
 /// <summary>One driver of the grammar of track C section 5.4. A/B/C = the numbers of the kind (scan: period s,
-/// amplitude °, phase; hatch: open °; sway: amplitude °; spin: °/s; fixed: value).</summary>
+/// amplitude °, phase; hatch: open °; sway: amplitude °; spin: °/s; fixed, raise: value).</summary>
 public sealed record CadDriver(CadDriverKind Kind, int Weapon = -1, int Barrel = -1, float A = 0, float B = 0, float C = 0, string Clip = "")
 {
-    /// <summary>Only the weapon aim drivers can be inactive (their weapon holds no target): the others always apply.</summary>
-    public bool CanBeInactive => Kind is CadDriverKind.WeaponYaw or CadDriverKind.WeaponPitch;
+    /// <summary>Only the weapon aim drivers and <c>raise</c> can be inactive (their weapon holds no target): the others always apply.</summary>
+    public bool CanBeInactive => Kind is CadDriverKind.WeaponYaw or CadDriverKind.WeaponPitch or CadDriverKind.WeaponRaise;
 }
 
 /// <summary><c>A</c> or <c>A | B</c>: A while A is active, else B.</summary>
@@ -378,7 +378,8 @@ public sealed class CadManifest
                     case "yaw": Count(3, 3); return new CadDriver(CadDriverKind.WeaponYaw, w);
                     case "pitch": Count(3, 3); return new CadDriver(CadDriverKind.WeaponPitch, w);
                     case "recoil": Count(4, 4); return new CadDriver(CadDriverKind.WeaponRecoil, w, I(3, "barrel", 64));
-                    default: throw Bad("weapon:N:yaw, weapon:N:pitch or weapon:N:recoil:B expected");
+                    case "raise": Count(4, 4); return new CadDriver(CadDriverKind.WeaponRaise, w, A: N(3, "value"));
+                    default: throw Bad("weapon:N:yaw, weapon:N:pitch, weapon:N:recoil:B or weapon:N:raise:V expected");
                 }
             case "scan":
             {

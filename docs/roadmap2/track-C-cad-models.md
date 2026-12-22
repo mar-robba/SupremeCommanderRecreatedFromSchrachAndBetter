@@ -6,7 +6,8 @@
 
 Plan written 2026-12-16 from the fact-finding of owner session 3887e3bf (the model library and main 5297be3 read,
 scripts and measurements in the gitignored `.claude/notes/cad-plan/`), assembled in session b20be8ca. C1 done
-2026-12-16 (session 1e1b7794), C2 done 2026-12-16, C3 done 2026-12-22; C4-C8 not started.
+2026-12-16 (session 1e1b7794), C2 done 2026-12-16, C3 done 2026-12-22, C4 done 2026-12-22. **C5-C8 as written in section 7 are
+cancelled: the owner corrected the goal on 2026-12-22 (section 0a).**
 
 **The owner's request (verbatim)**: "devi fare il porting di questo tipo di modello nel gioco in particolare
 realizzalo per il carro armato come nuova entità giocabile. per ora concentrati solo sul porting, quindi non importa
@@ -19,6 +20,51 @@ reads those two files at run time in the client (no sim dependency), draws every
 joints from the game state: the turret and barrels follow the weapons, barrels recoil, remote guns scan, the hatch
 opens at rest, antennas sway, thrusters glow. The hover tank `carro_hover` becomes a playable UEF T3 unit,
 `uef_t3_nitrous`. Performance is not a goal until C7: the model has 694,156 vertices and is drawn whole.
+
+## 0a. The goal, corrected by the owner (2026-12-22): read this before anything below
+**Verbatim**, about C5 (the playable unit): "questo passo non ha senso, il fine di questa traccia e costruire codice
+generalizzato e il più automatico possibile o comunque anche protocolli teorici per portare un modello dalla propria
+forma in 3d artistica alla propria natura nel gioco ma sempre da un punto di vista di motion graphic e non iserirlo già
+dentro il gioco vero e proprio".
+
+So: the product of track C is a **general method** (code as automatic as possible, plus written protocols) that takes ANY
+model of the library from its artistic 3D shape to how it moves. Not in the track: blueprints, weapons, costs, balance,
+factories, AI, a playable unit. Section 6 and the modules C5, C7, C8 of section 7 are kept only as history; C6 (edits in the
+model repository) still needs the owner's OK. The tank is one test case, not the goal.
+
+**Where we stand (measured 2026-12-22 with `import_cad.py`, copies in a temp folder).** The library moved to
+`/run/media/marco/RTSe3D/modelli3dRTS/meccanica-3d/` and is now a git repository. 10 models have a kinematic sheet:
+
+| model | joints | clip keys | read today | what it asks for |
+|---|---|---|---|---|
+| carro_hover | 11 | 55 | yes | done by hand in C2-C4 |
+| torretta_binata | 5 (2 sliding) | 0 | yes | aim, recoil (joints already in the sheet) |
+| minigun | 1 | 0 | yes | spinning barrels |
+| giunto_cardanico | 2 | 0 | yes | two-axis joint |
+| zampa | 4 | 0 | yes | a leg: inverse kinematics |
+| busto_marine | 8 | 42 | yes | torso, head, two arms with miniguns |
+| centipiede_tronco | 48 (4 sliding) | 3,486 | yes | legs, spine, turrets |
+| centipiede | 133 (10 sliding) | 9,656 | yes | the same, whole |
+| centipiede_eroe | 258 (20 sliding) | 0 | yes | the same, with no clip: the motion must be generated |
+| propulsione_lanciatore | 147 | 366 | **no** (record `cingolo`) | tracks, steering, suspension |
+
+General already: reader, pose tree, clips, markers, the driver grammar. Not general: `model.json` is written by hand for every
+model (9 virtual joints, 20 drivers for the tank); the drivers read the game's weapons (`WeaponView`), so a model moves only when
+it stands in for a unit; there is no motion for legs, spines, wheels, tracks or arms.
+
+**New modules** (proposed and accepted by the owner on 2026-12-22, with one addition, verbatim: "solo anche con caratteristiche
+tipo danno vita etc per poterne vedere una simulazione"): the stage also gives a model health, damage, range, speed, so that it can be
+watched in a **simulation**. These are test values that live beside the model and exist only on the stage and in the sandbox: still no
+blueprint in `data/blueprints`, no factory, no balance, no AI, no skirmish.
+- **G1 Signals and stage**: the drivers read neutral signals (speed, turn, look direction, shot, rest, health) with two sources, a
+  scripted choreography and the real simulation; a stage plays any model folder, with no hand-written `model.json` needed, and writes a
+  contact sheet and a video; a test unit made in memory from the model + its test values fights in the sandbox.
+- **G2 Recognition**: from tree, axes, limits, names and materials to the role of each joint, and a drafted `model.json` with a
+  reason and a confidence per line. Check: the tank's hand-written file is the answer key; then the other nine.
+- **G3 Legs and spine**: ground contact, gait and body follow for any number of legs (zampa, centipede).
+- **G4 Tracks, wheels, spinning barrels, torso** (propulsione_lanciatore, minigun, busto_marine).
+- **G5 The protocol**: the written method from shape to motion, what a modeller declares and what is inferred, automatic motion
+  checks (limits, no jumps, feet that do not slide, pivots that hold). Acceptance: a model never used while building it.
 
 ## 0. How to run this track
 
@@ -34,8 +80,8 @@ opens at rest, antennas sway, thrusters glow. The hover tank `carro_hover` becom
   it). `model: "opus"` (Opus 5.5); effort xhigh for C2, C3, C4 (the geometry and animation modules), high for C1,
   C5, C7, C8. Cap 200k, CHECKPOINT 165k, `--self` every 8 calls, WIP per step (AGENT_RULES, owner 2026-12-16). No sub-agents are expected (nothing in the track is
   separable content with a contract of its own); if an agent wants one, it is for tests on a written contract only.
-- **Purpose tag**: every agent description starts with `[Porting dei modelli CAD (sessione straordinaria)]` (token
-  ledger purpose, area "Esperienza client"); each prompt carries its `CTX-TAG:` line (AGENT_RULES).
+- Each prompt carries its `CTX-TAG:` line (AGENT_RULES). The merge diff is read by a review agent that answers in 20 lines (WORKFLOW
+  "Lifecycle of a wave" step 6).
 - **Briefs** = the module's section 7 entry + sections 3-6 (the parts the module touches) + ROADMAP2 section 8 with
   this track's exception: **performance is printed, not gated, until C7** (rule 8.3), but rule 8.4 holds (a
   `GraphicsSettings` switch; Low = off = today's cost: the procedural Nitrous).
@@ -225,10 +271,10 @@ that are not 0..N−1 once each, a root rotation other than the expected −90°
   "team": ["*/sponsone", "torretta/bustle"],  // path globs drawn in team colour (target 15-25 % of the visible surface)
   "virtualJoints": [
     { "name": "torretta/cannone_sx/rinculo", "parent": "torretta/elevazione", "kind": "traslazione",
-      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 480, "pieces": ["torretta/cannone_sx/*"] },
+      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 650, "pieces": ["torretta/cannone_sx/*"] },
     { "name": "torretta/cannone_dx/rinculo", "...": "the same on the right" },
     { "name": "torretta/remota/arma/rinculo", "parent": "torretta/remota/elevazione", "kind": "traslazione",
-      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 150, "pieces": ["torretta/remota/arma/*"] },
+      "pivot": "0 0 0", "axis": "-0.9945219 0 -0.1045285", "rest": 0, "min": 0, "max": 150, "pieces": ["torretta/remota/arma/*"] },
     { "name": "torretta/antenna_sinistra/oscilla_x", "parent": "torretta/brandeggio", "kind": "rotazione",
       "pivot": "top:torretta/antenna_sinistra/molla", "axis": "1 0 0", "rest": 0, "min": -12, "max": 12,
       "pieces": [] },
@@ -257,7 +303,8 @@ that are not 0..N−1 once each, a root rotation other than the expected −90°
     "torretta/sensore/pod/brandeggio": "weapon:3:yaw | scan:7:60",
     "torretta/botola/cerniera": "state:hatch:80",
     "torretta/antenna_sinistra/oscilla_x": "sway:12",
-    "torretta/antenna_destra/oscilla_x": "sway:12"
+    "torretta/antenna_sinistra/oscilla_y": "sway:12",
+    "...": "the right antenna's two, the same way"
   },
   "effects": { "thrusters": "*/propulsore_*/emettitore", "lights": "faro_*/lenti" },
   "clips": { }
@@ -370,9 +417,10 @@ blueprint lacks gives its fallback, or rest (so the model can be swapped onto th
 | `weapon:N:yaw` | weapon N engaged (`WeaponView.Engaged`, D11) | the aim solver's yaw value toward the weapon's world yaw (5.5) | exact; 90°/s on a source change |
 | `weapon:N:pitch` | weapon N engaged | the solver's pitch toward the weapon's world pitch | exact; 60°/s on a source change |
 | `weapon:N:recoil:B` | always | `UnitRig.Recoil(sinceShot, max)` when barrel B of weapon N fired (section 5.7) | none (L2) |
-| `scan:PERIOD:AMP[:PHASE]` | always | rest + AMP · sin(2π (t / PERIOD + PHASE)), smoothed | 40°/s |
+| `weapon:N:raise:V` (C4) | weapon N engaged | V (a missile weapon reports a flat pitch) | 60°/s |
+| `scan:PERIOD:AMP[:PHASE]` | always | rest + AMP · sin(2π (t / PERIOD + PHASE + a share per unit)) | 40°/s until caught up, then exact |
 | `state:hatch[:OPEN]` | always | OPEN (default 80°) when the hatch state is open, else rest (5.7) | 60°/s |
-| `sway:AMP` | always | the damped spring of 5.7 (both axes of an antenna from one driver on its first sway joint) | none (L2) |
+| `sway:AMP` | always | the damped spring of 5.7 (one driver on EACH sway joint) | none (L2) |
 | `spin:RATE` | always | v += RATE · dt (deg/s), wrapped | none |
 | `fixed:V` | always | V | 60°/s |
 | `rest` | always | rest | 60°/s |
@@ -386,7 +434,8 @@ Input: the weapon's world yaw Y and pitch P (snapshot, interpolated prev → cur
 unit matrix (with tilt), the joint's parent world matrix of this frame. Desired world direction d = (cos Y cos P,
 sin P, sin Y cos P) → into the model frame (inverse of the unit rotation) → into the joint's parent frame (inverse of
 World_parent's rotation) → for a revolute joint: project on the plane ⊥ a and take the signed angle (right-hand
-about a) from the joint's zero direction (+X_c, forward, in the parent's frame): value = that angle (degrees). So with a level hull and an unturned parent a yaw joint gets v = deg(wrap(H − Y)) and a pitch joint
+about a) from the joint's zero direction (+X_c, forward, in the parent's frame): value = that angle (degrees); a pitch
+joint takes the elevation instead (C4: the projection flips while the mount is > 90° off). So with a level hull and an unturned parent a yaw joint gets v = deg(wrap(H − Y)) and a pitch joint
 v = deg(P); the solver also handles tilt and stacked joints (the turret remote rides the turret yaw). A pitch joint
 whose rest is not 0 (the launcher, rest 8) was built pointing at its rest elevation: value = elevation still holds;
 C3 checks it on the launcher tube's long axis. Several joints of one weapon (the three remotes of w2) aim along the
@@ -397,8 +446,8 @@ same world direction (parallel; the snapshot has no target point).
 |---|---|---|---|
 | torretta/brandeggio | w0 yaw | home with the sim | ±20°; w0 has YawMin/Max ±20 + HullAimed, so the hull turns to the target (Q1) |
 | torretta/elevazione | w0 pitch | 0 with the sim | −8..25 |
-| torretta/cannone_sx/dx/rinculo | w0 recoil barrel 0 / 1 | 0 | virtual; ~480 mm, twin barrels in turn |
-| torretta/lanciamissili/elevazione | w1 pitch | rest 8 | rides the turret; if the sim reports pitch 0 for a missile weapon, `fixed:20` while engaged |
+| torretta/cannone_sx/dx/rinculo | w0 recoil barrel 0 / 1 | 0 | virtual; 650 mm (tuned by C4), twin barrels in turn |
+| torretta/lanciamissili/elevazione | w1 pitch | rest 8 | rides the turret; the sim reports pitch 0 for a missile weapon: `weapon:1:raise:V` while engaged |
 | torretta/remota/brandeggio + elevazione | w2 yaw / pitch | scan, elev rest 6 | all round, 0..15 |
 | remota_sinistra/destra brandeggio + elevazione | w2 yaw / pitch | scan with phases 0.33 / 0.67 | on the hull, all round |
 | the three `*/arma/rinculo` | w2 recoil barrel 0 / 1 / 2 | 0 | virtual, ~150 mm; w2's shots leave the three tips in turn |
@@ -409,15 +458,14 @@ same world direction (parallel; the snapshot has no target point).
 `MaxWeapons` 4 is used up: w0 twin railgun, w1 missile pod, w2 remote railguns, w3 AA missiles.
 
 ### 5.7 Secondary motion
-- **Recoil**: when a weapon's `ShotTick` changes, the barrel of that shot is the one `MuzzleMath.TakeBarrel` gives
+- **Recoil**: at every shot the effects count (`ShotTick` only for shots they missed) the barrel is the one `MuzzleMath.TakeBarrel` gives
   (peeked by the renderer, consumed by the effects as today: one shared turn per (unit, weapon), never a second
   counter); its recoil joint follows `UnitRig.Recoil(sinceShot, max)`. Visible near; a test checks the barrel in
   turn matches the flash's barrel.
 - **Hatch** (state machine per unit): closed → opening when the unit has not moved (speed < 0.05 u/s from snapshot
-  positions) and no weapon was engaged for 4 s; open → closing at once when it moves or a weapon engages. 60°/s.
+  positions) and no weapon was engaged for 4 s (+ up to 1.5 s per unit); open → closing at once when it moves or a weapon engages. 60°/s.
 - **Antenna sway**: per antenna a 2-axis damped spring (natural frequency ~1.5 Hz, damping ratio ~0.25) driven by
-  the hull's acceleration in the model frame (finite differences of interpolated positions) and the turret yaw
-  acceleration; clamped ±12°. Pure function, tested (step input → overshoot then settle; no input → rest).
+  the change of velocity of the antenna's foot in the world (hull, turret and tilt in one); clamped ±12°. Pure function, tested (step input → overshoot then settle; no input → rest).
 - **Scans**: smooth, per-joint phase so the three remotes never move in step; a scan joint that becomes engaged
   slews to the solver's value at its rate, then tracks exactly.
 
@@ -450,7 +498,7 @@ after the last the last; segment mode per `Traccia.valore`.
    must match by eye (turret, barrels, launcher, hatch, remotes). The sheet `screenshots/cad/clips_vs_video.png`.
 5. **In a fight** (C4): the sandbox battle of section 8 at 1920×1080 with close cameras on the turret.
 
-## 6. The playable unit (draft, C5 fills the numbers)
+## 6. The playable unit (CANCELLED with C5: section 0a)
 `data/blueprints/units/uef_t3_nitrous.json`: Id `uef_t3_nitrous`, Name "Nitrous", Description "T3 heavy hover tank:
 twin railgun, missile pod, remote guns, AA.", Tech 3, Categories `Mobile, Land, DirectFire, Tech3` (as the Riptide
 + T3), no `SupComId` (no FAF counterpart). Visual: Shape `cad:carro_hover`, Size [1.8, 1.0, 2.7], Icon
@@ -570,7 +618,7 @@ unit database show it without code.
   tips vs `MuzzleYawTolerance` (0.35 rad) when the turret is clamped at ±20 and the sim yaw is not; the Riptide swap
   with one weapon (the other drivers fall back: test it); `Engaged` for missile weapons.
 
-### C5 The playable unit (S, ~800 lines + data, prio 1)
+### C5 (CANCELLED by the owner, section 0a) The playable unit (S, ~800 lines + data, prio 1)
 - Goal: a UEF player builds the Nitrous at the T3 land factory and fights with it, in single player, sandbox,
   replays and multiplayer.
 - Must-haves: section 6: the blueprint, the factory's `Builds`, the balance "Exceptions" row, `--export-hitboxes`
@@ -599,7 +647,7 @@ unit database show it without code.
   the re-imported asset.
 - Risks: another codebase with its own rules (Italian docs, its `metodo.md`); a re-import adds 28 MB to git history.
 
-### C7 Performance (S, ~700 lines, prio 2)
+### C7 (suspended, section 0a) Performance (S, ~700 lines, prio 2)
 - Goal: a battle of 30 Nitrous at 60 FPS on the default preset (render scale 0.75, Radeon 780M).
 - Must-haves: per-node distance LOD (the proxy beyond ~110 u, posed parts only near, like V5); bolts and springs
   dropped or baked into a lighter node beyond ~40 u (52 % + 11 % of the vertices); merged static chunks; the `bozza`
@@ -609,7 +657,7 @@ unit database show it without code.
   shot list for the new scene, A5 client perf line recorded.
 - Risks: LOD popping on the barrels; the AO bake time.
 
-### C8 A second CAD model end to end (S, ~400 lines, prio 3)
+### C8 (replaced by G1-G5, section 0a) A second CAD model end to end (S, ~400 lines, prio 3)
 - Goal: prove the contract is generic: `torretta_remota` as a UEF point defence (or another of section 1a's outputs
   the owner picks), with no code change outside data and, at most, a new driver kind.
 - Must-haves: import, manifest, a structure blueprint (no AI role), drivers (yaw / pitch / recoil), hitboxes.
@@ -681,3 +729,16 @@ unit database show it without code.
   sandbox (asked by the owner on 2026-12-16); `--studio-clip NAME@FROM-TO:FPS` for a frame sequence; a warning for
   joints and clips a model lacks. For C4: L1 / L2 go at the marked line of `CadAnimator.Animate`; `CadMarkers.OfWeapon` gives the
   points and `CadPose.Point` moves them; a request made in a pause shows after it (time = the render tick).
+- 2026-12-22, C4 done (parts a and b, several agents): as section 7 "C4" asked, without the optional headlights; the tank has no
+  `onBuilt` clip. Design errors of this plan, corrected in their lines: (1) 5.5 pitch by projection flips while the mount is more
+  than 90° off: the elevation is used. (2) 5.6 `fixed:20` while engaged could not be written in the grammar: `weapon:N:raise:V`. (3) 5.4
+  a scan limited to 40°/s is slower than the peak of `scan:9:70`: the rate holds only until the joint has caught up. (4) 3.4 the remotes'
+  recoil axis: the guns are modelled 6° up, `-1 0 0` slides them 15.7 mm off their line; the sway joints lacked the pieces `colletto` and
+  `giunti`. (5) 5.4 / 5.7 one driver cannot serve two sway joints: one each. (6) 5.7 `ShotTick` marks only the first shot of a salvo (and may
+  be a tick early): recoil follows the effects' turn. Tuned on screenshots: main barrels 480 → 650 mm. Chosen: the flash sits
+  at the drawn tip, recoil included; a barrel hit while returning goes back from where it is; the hatch is shut after a seek. Added:
+  `--live TICKS`. Seen: from play distance (45 u) the flashes read, recoil and dust do not. Open, in the sim, not changed: with
+  `RackReload` > 0 `ShotTick` lies in the future (one late extra recoil; no CAD model has such a weapon).
+- 2026-12-22, the owner corrects the goal (session 91850b5c): a general, automatic method and protocols for the motion of any
+  model, not a playable unit. C5 cancelled, C7 suspended, C8 replaced; new section 0a with the state of the library and the
+  proposed modules G1-G5. Accepted the same day, with test values (health, damage, ...) on the stage so that a simulation can be watched.

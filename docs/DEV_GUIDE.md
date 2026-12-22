@@ -299,6 +299,12 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 - (Track C, C3) Golden values of a CAD model's animation: after a re-import (`import_cad.py`) run `python3 -I
   tools/models/cad_golden.py [NAME]` (~5 s; needs `uv` and the owner's library beside the repo, only read; `--check` =
   compare, write nothing). A test compares the sheet's SHA-256 in the fixture's header, so a stale fixture is red.
+- (Track C, C4) A picture of one exact moment (a flash, a barrel's recoil): `--scenario FILE --at T+30 --live 110 --shot-tick T --shot-views
+  "a=x,z,dist"` → `<name>_a.png`, never `--frames` (the frame rate varies). With a short `--live` the client's slow first frame eats every live
+  tick: no fresh shot, so no flash at the tip, no recoil, and the shell is drawn at the sim muzzle, behind the tip. Which of two barrels
+  is in turn changes from run to run (the turn counts from the first snapshot drawn).
+- (Track C, C4) A scenario's hold is no pause (`Runner.Paused` is false, as while a net game waits): an effect that counts frame time goes on
+  there. Count the ticks drawn. In the sandbox use `--seed 7` for a fight at 128,128: on the default seed units there never fire.
 
 ## Visual checks
 

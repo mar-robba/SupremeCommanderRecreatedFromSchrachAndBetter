@@ -34,7 +34,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (random valid and invalid commands of every type, invariants every 50 ticks, save/load and replay hash checks; exit 1 = crash / broken invariant / mismatch, with a replay in `/tmp/rts-fuzz/`);
   `... -- fuzz replay FILE [threads] [--trace UNIT[@TICK]]` re-simulates it with the invariants; `ai ... --invariants` checks them in an AI match
 - Scenarios (A2, architecture/scenario.md; files `data/scenarios/*.txt` = header, `at T: ...` lines, `expect ...`): `dotnet run -c Release --project tools/Rts.Bench -- scenario <name|file|all> [--notes]` (exit 1 = a failed expectation);
-  client scene `dotnet run --project src/Rts.Client -- --scenario NAME [--at TICK] --screenshot screenshots/<name>.png` (plays the file to TICK and holds there)
+  client scene `dotnet run --project src/Rts.Client -- --scenario NAME [--at TICK] [--live TICKS] --screenshot screenshots/<name>.png` (plays the file to TICK and holds there; `--live` = the last ticks played in the client, default 10: 80+ to see shots, recoil, dust)
 
 ## Map files
 - Map files (architecture/map.md "Map files"): `dotnet run -c Release --project tools/Rts.Bench -- mapexport <out.rtsmap> <mapSize> <seed> <players> [preset] [name] [--water X] [--exact] [--desc T] [--biome B]`;

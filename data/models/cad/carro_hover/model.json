@@ -17,8 +17,55 @@
     "sensore": "glass"
   },
   "team": ["*/sponsone"],
+  "virtualJoints": [
+    { "name": "torretta/cannone_sx/rinculo", "parent": "torretta/elevazione", "kind": "traslazione",
+      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 650, "pieces": ["torretta/cannone_sx/*"] },
+    { "name": "torretta/cannone_dx/rinculo", "parent": "torretta/elevazione", "kind": "traslazione",
+      "pivot": "0 0 0", "axis": "-1 0 0", "rest": 0, "min": 0, "max": 650, "pieces": ["torretta/cannone_dx/*"] },
+    { "name": "torretta/remota/arma/rinculo", "parent": "torretta/remota/elevazione", "kind": "traslazione",
+      "pivot": "0 0 0", "axis": "-0.9945219 0 -0.1045285", "rest": 0, "min": 0, "max": 150, "pieces": ["torretta/remota/arma/*"] },
+    { "name": "remota_sinistra/arma/rinculo", "parent": "remota_sinistra/elevazione", "kind": "traslazione",
+      "pivot": "0 0 0", "axis": "-0.9945219 0 -0.1045285", "rest": 0, "min": 0, "max": 150, "pieces": ["remota_sinistra/arma/*"] },
+    { "name": "remota_destra/arma/rinculo", "parent": "remota_destra/elevazione", "kind": "traslazione",
+      "pivot": "0 0 0", "axis": "-0.9945219 0 -0.1045285", "rest": 0, "min": 0, "max": 150, "pieces": ["remota_destra/arma/*"] },
+    { "name": "torretta/antenna_sinistra/oscilla_x", "parent": "torretta/brandeggio", "kind": "rotazione",
+      "pivot": "top:torretta/antenna_sinistra/molla", "axis": "1 0 0", "rest": 0, "min": -12, "max": 12, "pieces": [] },
+    { "name": "torretta/antenna_sinistra/oscilla_y", "parent": "torretta/antenna_sinistra/oscilla_x", "kind": "rotazione",
+      "pivot": "top:torretta/antenna_sinistra/molla", "axis": "0 1 0", "rest": 0, "min": -12, "max": 12,
+      "pieces": ["torretta/antenna_sinistra/colletto", "torretta/antenna_sinistra/stilo", "torretta/antenna_sinistra/puntale", "torretta/antenna_sinistra/giunti"] },
+    { "name": "torretta/antenna_destra/oscilla_x", "parent": "torretta/brandeggio", "kind": "rotazione",
+      "pivot": "top:torretta/antenna_destra/molla", "axis": "1 0 0", "rest": 0, "min": -12, "max": 12, "pieces": [] },
+    { "name": "torretta/antenna_destra/oscilla_y", "parent": "torretta/antenna_destra/oscilla_x", "kind": "rotazione",
+      "pivot": "top:torretta/antenna_destra/molla", "axis": "0 1 0", "rest": 0, "min": -12, "max": 12,
+      "pieces": ["torretta/antenna_destra/colletto", "torretta/antenna_destra/stilo", "torretta/antenna_destra/puntale", "torretta/antenna_destra/giunti"] }
+  ],
+  "markers": {
+    "w0": ["tip:+x:torretta/cannone_sx/rotaie", "tip:+x:torretta/cannone_dx/rotaie"],
+    "w1": ["tips:+x:torretta/lanciamissili/missili"],
+    "w2": ["tip:+x:torretta/remota/arma/rotaie", "tip:+x:remota_sinistra/arma/rotaie", "tip:+x:remota_destra/arma/rotaie"],
+    "w3": ["tips:+x:torretta/sensore/missili/missili"]
+  },
   "drivers": {
     "torretta/brandeggio": "weapon:0:yaw",
-    "torretta/elevazione": "weapon:0:pitch"
-  }
+    "torretta/elevazione": "weapon:0:pitch",
+    "torretta/lanciamissili/elevazione": "weapon:1:raise:20 | rest",
+    "torretta/remota/brandeggio": "weapon:2:yaw | scan:9:50:0",
+    "torretta/remota/elevazione": "weapon:2:pitch | rest",
+    "remota_sinistra/brandeggio": "weapon:2:yaw | scan:9:70:0.33",
+    "remota_sinistra/elevazione": "weapon:2:pitch | rest",
+    "remota_destra/brandeggio": "weapon:2:yaw | scan:9:70:0.67",
+    "remota_destra/elevazione": "weapon:2:pitch | rest",
+    "torretta/sensore/pod/brandeggio": "weapon:3:yaw | scan:7:60",
+    "torretta/cannone_sx/rinculo": "weapon:0:recoil:0",
+    "torretta/cannone_dx/rinculo": "weapon:0:recoil:1",
+    "torretta/remota/arma/rinculo": "weapon:2:recoil:0",
+    "remota_sinistra/arma/rinculo": "weapon:2:recoil:1",
+    "remota_destra/arma/rinculo": "weapon:2:recoil:2",
+    "torretta/botola/cerniera": "state:hatch:80",
+    "torretta/antenna_sinistra/oscilla_x": "sway:12",
+    "torretta/antenna_sinistra/oscilla_y": "sway:12",
+    "torretta/antenna_destra/oscilla_x": "sway:12",
+    "torretta/antenna_destra/oscilla_y": "sway:12"
+  },
+  "effects": { "thrusters": "*/propulsore_*/emettitore" }
 }

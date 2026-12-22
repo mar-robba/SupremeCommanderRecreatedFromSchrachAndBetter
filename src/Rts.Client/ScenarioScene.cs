@@ -9,14 +9,15 @@ namespace Rts.Client;
 
 /// <summary>
 /// (A2) <c>--scenario NAME [--at TICK]</c> (docs/architecture/scenario.md "Client scene"): plays a scenario file
-/// headless up to <see cref="LiveTicks"/> before TICK, then hands the world to a normal sandbox session that keeps
+/// headless up to <see cref="LiveTicks"/> (or <c>--live N</c>) before TICK, then hands the world to a normal sandbox session that keeps
 /// playing the file live (<see cref="ScenarioHooks"/> on the sim thread) and holds at TICK, so a screenshot shows the
 /// scenario's state at that tick with its effects. The camera frames the file's <c>camera</c> unless --camera is given;
 /// no fog, the sandbox panel starts hidden (F9).
 /// </summary>
 public static class ScenarioScene
 {
-    /// <summary>Ticks played live in the client before the hold (effects in flight at the screenshot).</summary>
+    /// <summary>Ticks played live in the client before the hold (effects in flight at the screenshot), unless --live is
+    /// given: shots, barrel recoil, dust and sway need some seconds and enough <c>--frames</c> to play them (10 ticks = 60 frames).</summary>
     public const int LiveTicks = 10;
 
     public static Simulation Start(BlueprintDb db, ClientOptions opt, out GameConfig cfg, out GameRecording recording,
@@ -24,7 +25,8 @@ public static class ScenarioScene
     {
         var f = ScenarioFile.Load(opt.Scenario!, db);
         int at = Math.Clamp(opt.ScenarioAt >= 0 ? opt.ScenarioAt : f.Shot >= 0 ? f.Shot : f.Ticks, 0, f.Ticks);
-        var r = ScenarioRunner.Run(f, db, stopAt: Math.Max(0, at - LiveTicks), checkReplay: false);
+        int live = opt.ScenarioLive >= 0 ? opt.ScenarioLive : LiveTicks;
+        var r = ScenarioRunner.Run(f, db, stopAt: Math.Max(0, at - live), checkReplay: false);
         foreach (var x in r.Failures) Console.Error.WriteLine("scenario: " + x);
         cfg = ClientGameData.ConfigFor(r.Info);
         cfg.Sandbox = true;

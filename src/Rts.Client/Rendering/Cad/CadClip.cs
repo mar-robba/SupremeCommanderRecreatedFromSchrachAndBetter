@@ -45,6 +45,9 @@ public sealed class CadClip
     /// <summary>The value of the <paramref name="track"/>-th node of <see cref="Nodes"/> at <paramref name="t"/> seconds.</summary>
     public float Value(int track, double t) => Sample(_keys[track], t);
 
+    /// <summary>(C4) The index in <see cref="Nodes"/> of pose node <paramref name="node"/>, −1 = the clip does not key it.</summary>
+    public int TrackOf(int node) => Array.IndexOf(Nodes, node);
+
     /// <summary>The clip time <paramref name="elapsed"/> seconds after its start: looped, or held at the end when the
     /// clip is not cyclic and <paramref name="loop"/> does not force it.</summary>
     public double TimeAt(double elapsed, bool loop = false)

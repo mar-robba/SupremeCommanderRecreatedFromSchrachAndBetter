@@ -301,13 +301,30 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   tick (`UnitRenderer.CadTick`: across the whole gap of two snapshots, 0.1 s a tick), so a pause freezes the joints and a
   replay's speed carries them; a first sight, a rewind or a jump of more than 10 ticks (`JumpTicks`) starts at the target. Cost, printed not
   gated: the pose of the tank (12 nodes, 11 tracks) 1.6 us per unit and frame in Release, no allocation
-  (gated, `APoseIsCheapAndAllocatesNothing`). In a game nothing drives the joints before C4: turret and barrels stay at rest.
+  (gated, `APoseIsCheapAndAllocatesNothing`). In a game the drivers of the next point move the joints.
   `CadDebug`: the specs of `--cad-pose JOINT=V[,...]`, `--cad-clip NAME[@T]`, `--studio-clip`; `Problems` (an unknown joint or clip
   with the names the model has, a value outside the limits: `cad: WARNING ...` when the model loads); `--cad-joints` (pivot
   dots, positive axes, a column of "name value" right of each of the first 4 units, virtual joints in pink).
   Proof: `tools/models/cad_golden.py` asks the owner's library itself for 409 clip values and 128 points of 8 pieces in
   4 poses (`Fixtures/cad/carro_hover.golden.txt`; largest errors 1.9e-6 and 0.0007 mm, tolerance 0.005 mm). Tests:
   `CadPoseTests`, `CadClipTests`, `CadAnimatorTests`, `CadDebugTests` (specs, problems, console verb, clip requests).
+- **Drivers, aim, posed muzzles and secondary motion** (C4): `CadDrivers.cs` evaluates the manifest's `drivers` per joint: `weapon:N:yaw|pitch`,
+  `weapon:N:raise:V` (V while weapon N is engaged: missile weapons report a flat pitch), `scan:PERIOD:AMP[:PHASE]` (plus a share per unit, so a
+  group does not scan in step), `spin`, `fixed`, `rest`, `clip`; `A | B` = A while its weapon is engaged (`WeaponView.Engaged`), else B; a weapon the
+  blueprint lacks = the fallback, or rest. `CadAim` turns a weapon's world yaw / pitch into a
+  joint value in the frame of the joint's parent of this frame (stacked joints, hull tilt); the value is the angle from ahead, the rest is not subtracted; a
+  pitch joint takes the elevation, not a projection, or it would go over the vertical while its mount still turns. `CadAnimator.Animate` works
+  joint by joint, parents first: rest, L1 (`CadDrivers.Step`: at the driver's rate, 90 / 60 / 40 °/s, after a change of source or while the angle is
+  outside the limits, then exact), L2 (`CadDrivers.Add`: what a recoil or a sway adds), the clip, held values, limits, matrix. `CadMuzzles.cs` records the marker tips (`markers` w0..w3) of every
+  CAD unit while it is added, `UnitRenderer.TryMuzzle` returns them ("Shots leave the barrel tip"). `CadMotion.cs` (pure) is the secondary
+  motion, on virtual joints of the manifest: `weapon:N:recoil:B` slides barrel B back by `UnitRig.Recoil` (0.05 s out, 0.45 s home; 650 mm the
+  main barrels, 150 the remotes) at the shots whose turn it is, by the effects' own counter; each joint keeps its last two shots, so a fast gun
+  fires one barrel while the other returns. `sway:AMP`, one driver per sway joint: an exact damped spring (1.5 Hz, ratio 0.25) kicked by the
+  change of velocity of the antenna's foot in the world (hull, turret and tilt in one), on its own clock (`MinStep` 1 ms). `state:hatch:OPEN`:
+  open after 4 s (+ up to 1.5 s per unit) still and without a target, shut at once else and after a seek. `clips.onBuilt` plays once on
+  a unit seen under construction (`SeenBuilding`; the tank has none). `effects.thrusters`: `CadJets.cs` records emitters, `EffectsRenderer.Cad.cs`
+  draws a glow, its light on the ground (camera < 220 u) and puffs of dust, mist over water (< 120 u), stronger with speed; it counts the ticks
+  drawn, not frame time, so nothing puffs in a pause or a hold. The tank: 21 nodes, 27 unit draw calls. Tests: `CadDriverTests`, `CadMotionTests`.
 
 ## Hitboxes from the models (owner session 2026-12-16, outside the plan: `Rendering/HitboxFit.cs`, `Rendering/HitboxOverlay.cs`)
 - `HitboxFit` makes `data/hitboxes.json`, the boxes the sim's shots hit (combat.md "Hitboxes"):
@@ -353,7 +370,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   path plus the offset tip − sim muzzle, faded out over `MuzzleMath.FadeLength` of flight = 6 × the offset, 2 u ..
   half the range, smooth step `OffsetShare`), `EndShots`. Barrels take turns per (unit, weapon)
   (`MuzzleMath.TakeBarrel`: each projectile or instant beam takes the next barrel, a flash or a continuous beam pulse
-  the barrel of its tick's first shot). **Streak cap:** `QuadBatch.Streak` draws behind the head, so a shot at the tip
+  the barrel of its tick's first shot); `MuzzleMath.Fired` peeks that turn for the recoil of the CAD barrels (`UnitRenderer.LastShot`,
+  never a second counter; the weapon's `ShotTick` stands in only for shots the effects missed). **Streak cap:** `QuadBatch.Streak` draws behind the head, so a shot at the tip
   would streak back through the barrel and turret: `DrawProjectile(..., tail)` caps every streak at the way flown from
   the tip (`MinTail` 0.25 at the tip; free from `TailFree` 8 u). `MuzzleMath.FromBarrel`: torpedoes, bombs, tactical
   and strategic missiles and interceptors keep the sim muzzle (tubes, bays, silos).
