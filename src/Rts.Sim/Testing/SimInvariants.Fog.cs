@@ -48,15 +48,16 @@ public sealed partial class SimInvariants
     private static bool NearEdge(SimWorld w, Vector2 p, float r) =>
         p.X < r + 1 || p.Y < r + 1 || p.X > w.Terrain.Width - r - 1 || p.Y > w.Terrain.Height - r - 1;
 
+    // (E4) The stream and mirror CheckFog keeps between two checks.
+    [Persistence.NoSave] private SnapshotStream? _stream;
+    [Persistence.NoSave] private SnapshotMirror? _mirror;
+    [Persistence.NoSave] private SimSnapshot? _delta;
+
     /// <summary>The fog-filtered snapshot of <paramref name="army"/> holds no enemy unit it neither sees nor detects,
     /// and no prop (wreck, tree, rock) on a cell it never explored ((M7) Intel/PropFog.cs closed the leak of LESSONS
     /// "Relitti e giacimenti visibili"); (E4) checked on a <see cref="SnapshotMirror"/> kept from a snapshot stream,
     /// which must equal the full write ("fog.mirror"). Mass deposits are map data
     /// (<c>Terrain.Deposits</c>), known to every player as in SupCom, so they are not in the snapshot.</summary>
-    [Persistence.NoSave] private SnapshotStream? _stream;
-    [Persistence.NoSave] private SnapshotMirror? _mirror;
-    [Persistence.NoSave] private SimSnapshot? _delta;
-
     private void CheckFog(SimWorld w, Acc acc, int army)
     {
         _snap ??= new SimSnapshot();
