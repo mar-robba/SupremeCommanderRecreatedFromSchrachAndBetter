@@ -178,9 +178,14 @@ client's snapshot of army 0 after each, then saves, encodes, decodes and compare
   last graph row notes `LabelStats`: mixed / uniform sectors, label bytes), the occupancy change log, the goal-field
   cache (bytes and `GoalFieldByteCap`), a "nav total" line after the sim total (in it, not added twice), intel per team, props, unit and projectile stores, per-world tables, the rest; `GC.GetTotalMemory`
   deltas and the peak working set only as a cross-check.
-- **Per tick**: snapshot bytes (each `SimSnapshot` array × its `...Count` field, else its length), snapshot write
-  ms and KB allocated per call, tick avg / p95 / max, first tick and stage stats (`StageStats`; its KB/tick is taken
-  right after the loop), one region graph built mid-game.
+- **Per tick**: snapshot bytes (each `SimSnapshot` array × its `...Count` field, else its length; props and fog as
+  sent: whole, or the delta's changed props + removed ids, rectangles + their cells), snapshot write ms and KB
+  allocated per call (a full write, as without a stream), tick avg / p95 / max, first tick and stage stats
+  (`StageStats`; its KB/tick is taken right after the loop), one region graph built mid-game. (E4) `StreamProbe` also
+  writes each tick through a `SnapshotStream` (every snapshot taken), for army 0 and an observer (view -1): stream bytes
+  per tick with the props / fog parts, write avg / p95 / max (the first write is full and not counted), and a forced
+  full resend at the end (bytes, props / fog, ms). 2048, 8 × 600 units, 32k props: army 0 1.22 → 0.22 MB per tick (fog
+  1 MB → 2.2 KB, props 0), observer props 2.2 MB → 0 per tick (2.7 ms per full resend).
 - **Save**: `SaveGame.Capture` (sim thread) / `Encode` / `Decode`, cold and warm, raw and file size; the map file size
   and encode time (`MapFile`).
 

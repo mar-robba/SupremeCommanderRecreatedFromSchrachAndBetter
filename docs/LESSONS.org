@@ -1121,6 +1121,30 @@ e ogni scopo.
   suo slot: scarto 1,3 s (~1b818d5~). Lezione: "un capo per strato" moltiplica i capi in ogni gruppo misto; un
   gruppo ha un solo passo, e ogni pezzo che si muove per conto suo va legato agli altri.
 
+* 2026-12-22
+** Un controllo che prova la versione di prima
+- Errore: (A4, trovato da E4, onda 18) in ~check.py~ le partite di prova (~soak~) aspettavano solo la compilazione Debug, ma
+  girano con l'eseguibile Release: le prime partivano mentre la Release si stava ancora compilando e provavano la
+  versione precedente. Così un errore già corretto (~fog.mirror~) risultava ancora presente, e un agente ne ha cercato
+  la "seconda causa", che non esisteva. Dal 18 novembre qualche partita di prova può aver giudicato codice vecchio.
+- Soluzione: ~soak~ dipende da ~build-rel~ e un test (~DependencyTests~) controlla che ogni riga che usa il bench la aspetti
+  (~99d2a48~). Lezione: quando un errore corretto "torna", prima di cercare una seconda causa si guarda quale
+  eseguibile ha girato e quando è stato compilato.
+
+** Dedurre un evento dal confronto di due fotografie
+- Errore: (E4, onda 18) il flusso degli snapshot capiva che una squadra aveva dimenticato il ricordo di un albero o di un
+  relitto confrontando la nebbia tra due scritture. Una cella vista e persa di nuovo tra due scritture lontane appariva
+  uguale, e il client restava con lo stato vecchio.
+- Soluzione: chi dimentica il ricordo lo scrive in un elenco (~TeamIntel.MemoDrops~) che il flusso legge con un proprio
+  segnalibro (~cc08ae7~). Lezione: un evento si registra dove accade; dedotto da due stati, dipende da quanto spesso
+  si guarda.
+
+** Un'animazione legata all'ultimo cambiamento
+- Errore: (8b, corretto da E4) la caduta di un albero partiva da ~StateTick~, il tick dell'ultimo cambio di stato: un albero già
+  a terra che prendeva fuoco cadeva una seconda volta.
+- Soluzione: un campo proprio, ~FallTick~, scritto solo quando l'albero cade. Lezione: un'animazione parte dal tick del suo
+  evento, non da un "ultima modifica" che altri eventi spostano.
+
 * Costi
 
 Quanti token è costato costruire il gioco fin qui: per onda, per modulo, per scopo e per tipo di lavoro, e che cosa

@@ -11,7 +11,8 @@ namespace Rts.Client.Rendering;
 /// come as <see cref="SimSnapshot.Blips"/> and last-seen structures as <see cref="SimSnapshot.Ghosts"/>.
 /// This class:
 /// <list type="bullet">
-/// <item>uploads the explored/vision grid (<see cref="SimSnapshot.Fog"/>) into two R8 textures (previous and current
+/// <item>uploads the explored/vision grid (E4: the fog copy of the client's <see cref="SnapshotMirror"/>, changed
+/// strips only) into two R8 textures (previous and current
 /// tick, bilinear) that world shaders sample through <see cref="Shaders.FogOfWarFs"/> (blended by the interpolation
 /// alpha, so fog edges move smoothly): unexplored = dark, explored = dim/desaturated, in vision = normal;</item>
 /// <item>draws radar blips as generic army-colored contacts (screen space, every zoom level);</item>
@@ -28,11 +29,16 @@ public sealed class FogRenderer : IDisposable
     private Texture2D _prev, _cur;
     private int _cols, _rows;
     private float _cell = 1;
-    private int _tick = int.MinValue;
+    private int _tick = int.MinValue, _fogVersion = int.MinValue;
+    private FogDirtyRows _dirtyPrev = new(), _dirtyCur = new();
+    private readonly List<(int X, int Y, int W, int H)> _rects = new();
+    private byte[] _strip = [];
     private bool _hasFog;
     private float _alpha = 1;
     private ShaderProgram? _minimapShader;
 
+    /// <summary>(E4) Fog cells uploaded as strips so far (diagnostics; a whole-grid upload is not counted).</summary>
+    public long UploadedCells { get; private set; }
     /// <summary>Fog of war on (false = reveal all, debug key F7 / CLI --nofog).</summary>
     public bool Enabled { get; private set; }
     /// <summary>The current frame has fog data (enabled and the snapshot is filtered).</summary>
@@ -54,31 +60,59 @@ public sealed class FogRenderer : IDisposable
         _tick = int.MinValue; // re-upload both textures when data comes back
     }
 
-    /// <summary>Call once per frame after the interpolator update (keys = false while a menu overlay is open).</summary>
+    /// <summary>Call once per frame after the interpolator update (keys = false while a menu overlay is open).
+    /// (E4) Reads the fog copy of <see cref="SnapshotInterpolator.Mirror"/>; each texture tracks where it is stale
+    /// (<see cref="FogDirtyRows"/>) and only those strips are uploaded.</summary>
     public void Update(SnapshotInterpolator interp, bool keys = true)
     {
         if (keys && Input.Hotkeys.Fog.Pressed()) SetEnabled(!Enabled);
         var cur = interp.Current;
+        var m = interp.Mirror;
         _alpha = interp.Alpha;
-        _hasFog = cur.ViewArmy >= 0 && cur.FogCols > 0 && cur.Fog.Length >= cur.FogCols * cur.FogRows;
+        _hasFog = m.HasFog && m.FogCols > 0 && m.Fog.Length >= m.FogCols * m.FogRows;
         if (!_hasFog || !Enabled) return;
 
-        if (cur.FogCols != _cols || cur.FogRows != _rows)
+        if (m.FogCols != _cols || m.FogRows != _rows)
         {
             Unload();
-            _cols = cur.FogCols;
-            _rows = cur.FogRows;
+            _cols = m.FogCols;
+            _rows = m.FogRows;
             _prev = Create(_cols, _rows);
             _cur = Create(_cols, _rows);
             _tick = int.MinValue;
         }
-        _cell = cur.FogCellSize;
-        if (cur.Tick == _tick) return;
-        bool first = _tick == int.MinValue;
-        (_prev, _cur) = (_cur, _prev);
-        Raylib.UpdateTexture(_cur, cur.Fog);
-        if (first) Raylib.UpdateTexture(_prev, cur.Fog);
+        _cell = m.FogCellSize;
+        _dirtyPrev.Resize(_cols, _rows);
+        _dirtyCur.Resize(_cols, _rows);
+        if (m.FogVersion != _fogVersion)
+        {
+            if (m.FogVersion == _fogVersion + 1 && !m.FogReplaced)
+                foreach (var r in m.FogChanged) { _dirtyPrev.Mark(r); _dirtyCur.Mark(r); }
+            else { _dirtyPrev.MarkAll(); _dirtyCur.MarkAll(); }
+            _fogVersion = m.FogVersion;
+        }
+        if (_tick == int.MinValue) { _dirtyPrev.MarkAll(); _dirtyCur.MarkAll(); Upload(_prev, _dirtyPrev, m); }
+        else if (cur.Tick != _tick)
+        {
+            // The old current texture becomes the previous one (it keeps its stale strips for later).
+            (_prev, _cur) = (_cur, _prev);
+            (_dirtyPrev, _dirtyCur) = (_dirtyCur, _dirtyPrev);
+        }
         _tick = cur.Tick;
+        if (_dirtyCur.Any) Upload(_cur, _dirtyCur, m);
+    }
+
+    private void Upload(Texture2D tex, FogDirtyRows dirty, SnapshotMirror m)
+    {
+        dirty.Take(_rects);
+        foreach (var (x, y, w, h) in _rects)
+        {
+            if (w == _cols && h == _rows) { Raylib.UpdateTexture(tex, m.Fog); continue; }
+            if (_strip.Length < w * h) _strip = new byte[Math.Max(w * h, _strip.Length * 2)];
+            for (int r = 0; r < h; r++) m.Fog.AsSpan((y + r) * _cols + x, w).CopyTo(_strip.AsSpan(r * w, w));
+            Raylib.UpdateTextureRec(tex, new Rectangle(x, y, w, h), _strip);
+            UploadedCells += w * h;
+        }
     }
 
     private static unsafe Texture2D Create(int w, int h)

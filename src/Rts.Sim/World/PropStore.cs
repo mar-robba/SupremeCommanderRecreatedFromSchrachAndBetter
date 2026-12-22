@@ -65,10 +65,48 @@ public sealed class PropStore : Persistence.ISaveMigrated, Persistence.IAfterLoa
     [Persistence.NoSave] public List<Systems.PropChange>? ChangeLog;
 
     /// <summary>A save is taken after the setup: log the changes of the first tick after the load too.</summary>
-    public void AfterLoad() => ChangeLog ??= new List<Systems.PropChange>();
+    public void AfterLoad()
+    {
+        ChangeLog ??= new List<Systems.PropChange>();
+        // (E4) FallTick is not saved: a fallen tree that is not burning fell at its StateTick; one that burns or burnt
+        // fell earlier (unknown): 0 = long ago (no fall replay after a load).
+        FallTick = new int[Capacity];
+        for (int i = 0; i < Capacity; i++)
+            if (Alive[i] && (Flags[i] & PropFlags.Fallen) != 0 && (Flags[i] & (PropFlags.Burning | PropFlags.Burnt)) == 0) FallTick[i] = StateTick[i];
+    }
 
     /// <summary>(M7) Call before changing a live prop's mass, energy, health or pose in place (fog memory).</summary>
-    public void Touch(int i) => ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Changed, Pre = ViewOf(i) });
+    public void Touch(int i)
+    {
+        ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Changed, Pre = ViewOf(i) });
+        LogStream(i);
+    }
+
+    /// <summary>(E4) Sim tick when a tree fell (<see cref="PropFlags.Fallen"/> set; 0 = never or long ago): the client's fall
+    /// animation runs from it, so a fallen tree that later burns keeps its pose. Display only: [NoSave], rebuilt by
+    /// <see cref="AfterLoad"/>.</summary>
+    [Persistence.NoSave] public int[] FallTick;
+
+    /// <summary>(E4) Every spawn, change and free as (slot, id), in order, for the snapshot streams
+    /// (<c>Snapshot/SnapshotStream.cs</c>: each consumer keeps its own cursor). Sequential writers only; capped (the oldest
+    /// half is dropped, <see cref="StreamLogStart"/> moves on, a consumer behind it sends everything). [NoSave].</summary>
+    [Persistence.NoSave] internal List<(int Slot, int Id)>? StreamLog;
+    /// <summary>(E4) Position of <c>StreamLog[0]</c> in the sequence of all logged changes.</summary>
+    [Persistence.NoSave] internal long StreamLogStart;
+    /// <summary>(E4) Position after the last logged change.</summary>
+    internal long StreamLogEnd => StreamLogStart + (StreamLog?.Count ?? 0);
+
+    private void LogStream(int i)
+    {
+        var log = StreamLog ??= new List<(int, int)>();
+        if (log.Count >= Math.Max(4096, Capacity))
+        {
+            int drop = log.Count / 2;
+            log.RemoveRange(0, drop);
+            StreamLogStart += drop;
+        }
+        log.Add((i, Id[i]));
+    }
 
     /// <summary>The snapshot view of prop i (Pos.y = 0: the caller sets the terrain height).</summary>
     public Snapshot.PropView ViewOf(int i) => new()
@@ -78,6 +116,7 @@ public sealed class PropStore : Persistence.ISaveMigrated, Persistence.IAfterLoa
         Mass = Mass[i], MassMax = MassMax[i], Energy = Energy[i], EnergyMax = EnergyMax[i],
         Kind = Kind[i], Flags = Flags[i], Variant = Variant[i], FallHeading = FallHeading[i],
         StateTick = StateTick[i], BurnEnd = BurnEnd[i], Health = Health[i], HealthMax = HealthMax[i],
+        FallTick = FallTick[i],
     };
 
     // Lazy cache of the live slots: [NoSave] because its stale tail (slots past _aliveCount) depends on WHEN it was last
@@ -117,6 +156,7 @@ public sealed class PropStore : Persistence.ISaveMigrated, Persistence.IAfterLoa
         Variant = new byte[capacity];
         FallHeading = new float[capacity];
         StateTick = new int[capacity];
+        FallTick = new int[capacity];
         BurnEnd = new int[capacity];
         _free = new Stack<int>(capacity);
         for (int i = capacity - 1; i >= 0; i--) _free.Push(i);
@@ -176,11 +216,13 @@ public sealed class PropStore : Persistence.ISaveMigrated, Persistence.IAfterLoa
         Variant[i] = 0;
         FallHeading[i] = 0;
         StateTick[i] = 0;
+        FallTick[i] = 0;
         BurnEnd[i] = 0;
         _aliveValid = false;
         Version++;
         GridAdd(i);
         ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Spawned, Pre = ViewOf(i) });
+        LogStream(i);
         return i;
     }
 
@@ -198,6 +240,7 @@ public sealed class PropStore : Persistence.ISaveMigrated, Persistence.IAfterLoa
     {
         if (!Alive[i]) return;
         ChangeLog?.Add(new Systems.PropChange { Slot = i, Id = Id[i], Kind = Systems.PropChangeKind.Freed, Pre = ViewOf(i) });
+        LogStream(i);
         Alive[i] = false;
         _free.Push(i);
         _aliveValid = false;
@@ -325,11 +368,29 @@ public sealed class PropStore : Persistence.ISaveMigrated, Persistence.IAfterLoa
             if (items[k] == i) { items[k] = items[n - 1]; _cellCount[c] = n - 1; return; }
     }
 
+    /// <summary>(E4) Appends the live props of every grid cell the square pos ± r touches (a superset of the props within
+    /// r: callers filter), in grid order. Snapshot streams (props of fog cells that came into view).</summary>
+    internal void QueryCells(Vector2 pos, float r, List<int> result)
+    {
+        if (Count == 0) return;
+        EnsureGrid();
+        GridRange(pos, r, out int x0, out int z0, out int x1, out int z1);
+        for (int z = z0; z <= z1; z++)
+        for (int x = x0; x <= x1; x++)
+        {
+            int c = z * _gw + x;
+            int n = _cellCount![c];
+            var items = _cells![c];
+            for (int k = 0; k < n; k++) result.Add(items[k]);
+        }
+    }
+
     /// <summary>Changes a tree's flags (sequential) and stamps <see cref="StateTick"/>.</summary>
     public void SetFlags(int i, PropFlags flags, int tick)
     {
         if (Flags[i] == flags) return;
         Touch(i);
+        if ((flags & PropFlags.Fallen) != 0 && (Flags[i] & PropFlags.Fallen) == 0) FallTick[i] = tick; // (E4)
         Flags[i] = flags;
         StateTick[i] = tick;
     }

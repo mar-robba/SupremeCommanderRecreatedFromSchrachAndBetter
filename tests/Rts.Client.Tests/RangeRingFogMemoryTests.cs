@@ -114,17 +114,27 @@ public class RangeRingFogMemoryTests
     private static PropView Wreck(int id, float x, float mass) =>
         new() { Id = id, Kind = PropKind.Wreck, Pos = new Vector3(x, 0, 10), Mass = mass, MassMax = 100, Bp = -1, Radius = 1 };
 
+    private static SnapshotMirror Mirror(SimSnapshot s)
+    {
+        var m = new SnapshotMirror();
+        Assert.True(m.Apply(s));
+        return m;
+    }
+
     [Fact]
     public void WrecksOfTheSnapshotPassAndTreesStayOut()
     {
-        // (M7) The sim filters props by the team's fog memory: the client draws exactly the snapshot's wrecks.
+        // (M7) The sim filters props by the team's fog memory: the client draws exactly the snapshot's wrecks
+        // (E4: through the client's mirror of the snapshot stream).
         var mem = new WreckFogMemory();
         var s = Snap(1, 255, 128, Wreck(1, 10, 100), Wreck(2, 80, 40));
         s.Props[1].Kind = PropKind.Tree;
-        mem.Update(s);
+        var m = Mirror(s);
+        mem.Update(m);
         Assert.Equal(1, mem.Wrecks.Length);
         Assert.Equal(1, mem.Wrecks[0].Id);
-        mem.Update(Snap(2, 128, 128, Wreck(2, 80, 40)));
+        Assert.True(m.Apply(Snap(2, 128, 128, Wreck(2, 80, 40))));
+        mem.Update(m);
         Assert.Equal(1, mem.Wrecks.Length);
         Assert.Equal(40f, mem.Wrecks[0].Mass);
     }
@@ -135,9 +145,10 @@ public class RangeRingFogMemoryTests
         var mem = new WreckFogMemory();
         var s = Snap(1, 0, 0, Wreck(1, 10, 100), Wreck(2, 80, 100));
         s.ViewArmy = -1;
-        mem.Update(s);
+        var m = Mirror(s);
+        mem.Update(m);
         Assert.Equal(2, mem.Wrecks.Length);
-        Assert.Equal(255, WreckFogMemory.FogAt(s, new Vector2(10, 10)));
-        Assert.Equal(0, WreckFogMemory.FogAt(Snap(1, 0, 255), new Vector2(10, 10)));
+        Assert.Equal(255, WreckFogMemory.FogAt(m, new Vector2(10, 10)));
+        Assert.Equal(0, WreckFogMemory.FogAt(Mirror(Snap(1, 0, 255)), new Vector2(10, 10)));
     }
 }

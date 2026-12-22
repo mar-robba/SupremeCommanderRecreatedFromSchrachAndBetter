@@ -25,6 +25,7 @@ public sealed partial class PropRenderer : IDisposable
     private ShaderProgram? _shader;
     private double _gameTime;
     private float _smokeAcc;
+    private int _agesVersion = int.MinValue;
 
     /// <summary>Seconds (game time) a fresh wreck glows / smokes.</summary>
     public const float EmberSeconds = 22f;
@@ -61,13 +62,14 @@ public sealed partial class PropRenderer : IDisposable
     {
         float gameDt = EffectsRenderer.GameDt(_ctx, dt);
         _gameTime += gameDt;
-        TrackAges(cur);
-        FogMemory.Update(cur); // (10b-2) wrecks under the fog as last seen
+        var mirror = _ctx.Snapshots.Mirror; // (E4) props kept from the snapshot stream
+        FogMemory.Update(mirror); // (10b-2) wrecks under the fog as last seen
+        TrackAges();
         DrawnProps = 0;
         float fade = UnitRenderer.MeshFade(Atmosphere.CameraDistance);
-        if (fade <= 0.001f || cur.PropCount == 0) return;
+        if (fade <= 0.001f || mirror.PropCount == 0) return;
         var fv = FrameView.Current;
-        DrawNature(cur, gameDt, fade, fv); // (8b) trees and rocks, PropRenderer.Nature.cs
+        DrawNature(cur, mirror, gameDt, fade, fv); // (8b) trees and rocks, PropRenderer.Nature.cs
 
         foreach (var im in _used) im.Clear();
         _used.Clear();
@@ -157,15 +159,17 @@ public sealed partial class PropRenderer : IDisposable
         im.Add(m, data);
     }
 
-    private void TrackAges(SimSnapshot cur)
+    /// <summary>Birth time of every wreck (embers cool from it). (E4) Only when the wreck list changed, over the wrecks
+    /// (it walked every prop each frame before).</summary>
+    private void TrackAges()
     {
+        if (FogMemory.Version == _agesVersion) return;
+        _agesVersion = FogMemory.Version;
         _alive.Clear();
-        for (int k = 0; k < cur.PropCount; k++)
+        foreach (ref readonly var w in FogMemory.Wrecks)
         {
-            if (cur.Props[k].Kind != Rts.Sim.World.PropKind.Wreck) continue; // (8b) only wrecks age (embers)
-            int id = cur.Props[k].Id;
-            _alive.Add(id);
-            _born.TryAdd(id, _gameTime);
+            _alive.Add(w.Id);
+            _born.TryAdd(w.Id, _gameTime);
         }
         if (_born.Count == _alive.Count) return;
         _gone.Clear();
@@ -177,12 +181,12 @@ public sealed partial class PropRenderer : IDisposable
     public void DrawStrategic(SimSnapshot cur)
     {
         float fade = IconRenderer.IconFade(_ctx.Camera.Distance);
-        if (fade <= 0.001f || cur.PropCount == 0) return;
+        if (fade <= 0.001f || _ctx.Snapshots.Mirror.PropCount == 0) return;
         var fv = FrameView.Current;
         byte a = (byte)(200 * fade);
         var col = new Color((byte)150, (byte)146, (byte)136, a);
         var edge = new Color((byte)20, (byte)20, (byte)20, (byte)(160 * fade));
-        FogMemory.Update(cur); // (10b-2) fog memory (no-op when Draw already updated this snapshot)
+        FogMemory.Update(_ctx.Snapshots.Mirror); // (10b-2) fog memory (no-op when Draw already updated it)
         var wrecks = FogMemory.Wrecks; // only wrecks (8b: no dots for trees/rocks)
         for (int k = 0; k < wrecks.Length; k++)
         {

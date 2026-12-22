@@ -38,6 +38,7 @@ src/Rts.Client/Rendering/EffectsRenderer.Overcharge.cs: EffectsRenderer -- Comma
 src/Rts.Client/Rendering/EffectsRenderer.Strategic.cs: EffectsRenderer -- Strategic weapon visuals:
 src/Rts.Client/Rendering/EffectsRenderer.Teleport.cs: EffectsRenderer -- Personal Teleporter visuals (Commander enhancement, sim TeleportSystem).
 src/Rts.Client/Rendering/EffectsRenderer.cs: EffectsRenderer -- Projectiles (from snapshots, interpolated as pos - vel * (1 - alpha) * tick so they stay in sync with the one-tick-behind unit interpolation) and particle effects for...
+src/Rts.Client/Rendering/FogDirtyRows.cs: FogDirtyRows -- (E4) Where one fog texture differs from the client's fog copy (SnapshotMirror.Fog), kept per band of SnapshotStream.FogTile rows as one column span (pure, no raylib;
 src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog of war (sim:
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
 src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame (captured inside BeginMode3D from rlgl, so they always match raylib), frustum planes for culling and world-to-screen projection fo...

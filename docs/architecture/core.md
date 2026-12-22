@@ -78,6 +78,28 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   `SnapshotWriter.Units.cs` (the unit loop), `SnapshotWriter.Orders.cs` (one unit's orders and factory queue),
   `SnapshotWriter.World.cs` (projectiles, props: every live prop without fog, else (M7) `PropFog.WriteProps` = the view
   team's explored props as last seen, intel.md "Fog memory of props"; effects), `SnapshotWriter.Armies.cs` (armies).
+- (E4) **Snapshot streams**: props and fog travel as deltas, so the snapshot cost stops growing with the map.
+  `Snapshot/SnapshotStream.cs` is the per-consumer state (owned by `SimRunner` as `Runner.Stream`, never saved, not sim
+  state); `SnapshotWriter.Write(w, s, view, stream)` / `Simulation.WriteSnapshot(s, view, stream)` use it, and without
+  a stream every write is full as before (tests, tools, bench). Every write gets `StreamSeq`; the client reports the
+  snapshot it took (`SnapshotStream.Taken`, called by `SimRunner.TakeLatest`), and a write carries the current state
+  of every prop and 16×16 fog tile that changed after that one (`PropBaseSeq`): changes **accumulate until taken**,
+  so the snapshots `PublishSnapshot` drops at high game speed cost nothing and cannot leave the client stale (a
+  gap-then-resend protocol would resend everything at ×4..×64). Delta fields (additive, `PropView` unchanged but for
+  the display-only `FallTick`): `PropsFull`, `Props[0..PropCount)` = the changed props only, `PropRemoved[0..PropRemovedCount)`;
+  `FogFull`, `FogRects[0..FogRectCount)` (`FogRect` x, y, w, h, offset) + their cells in `FogDelta` (`Fog` is not valid
+  in a delta). A full write goes out on the first write, after a world swap (load, replay seek: `ReplaceSimulation` calls
+  `RequestFull`), a change of the view army or of the fog filter, on `RequestFull`, or when the pending changes outgrow a
+  quarter of the props / twice the tiles; it repeats until the client takes one. The prop changes come from
+  `PropStore.StreamLog` ([NoSave], appended by every Spawn / Free / Touch / SetFlags, all sequential; M7's `ChangeLog`
+  is cleared before the writer runs, so it cannot serve); under fog the stream keeps M7's rule (intel.md "Fog memory of
+  props"). `Snapshot/SnapshotMirror.cs` (pure, in Rts.Sim so sim tests and `SimInvariants.Fog` use it too) is the
+  consumer side: `Apply(s)` rebuilds on a full snapshot and patches on a delta, returns false on a delta that does not
+  follow its state (the caller then asks `RequestFull`); it keeps the props (`Props`, `IndexOf`, `PropVersion`,
+  `PropsReplaced`, `ChangedAt` / `ChangedKind` / `ChangedId` of the last apply) and the fog grid (`Fog`, `FogAt`,
+  `FogVersion`, `FogReplaced`, `FogChanged`); `Diff(full)` compares it with a full write (tests, invariants). The
+  client applies every snapshot it takes (`SnapshotInterpolator.Mirror`) and reads props and fog only from the mirror
+  (rendering.md "Props", "Fog"). Numbers: tools.md `scale` (2048: fog 1 MB → a few KB per tick, props 0 when nothing changes).
 - Where a new snapshot field goes: DEV_GUIDE "Where new code goes".
 
 ## Worker pool (`Core/ParPool.cs`, `Par.cs`)

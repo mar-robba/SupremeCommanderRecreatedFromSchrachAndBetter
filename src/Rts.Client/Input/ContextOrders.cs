@@ -99,9 +99,9 @@ public static class ContextOrders
             }
             return own ? new ContextAction(ContextKind.Guard, h, pos) : new ContextAction(ContextKind.Move, UnitHandle.None, default);
         }
-        if (builders && PickProp(ctx, snap, mouse) is int k)
+        if (builders && PickProp(ctx, mouse) is int k)
         {
-            ref var p = ref snap.Props[k];
+            ref readonly var p = ref ctx.Snapshots.Mirror.Props[k];
             return new ContextAction(ContextKind.Reclaim, UnitHandle.None, new Vector2(p.Pos.X, p.Pos.Z), p.Id, p.Mass, p.Radius, p.Energy, p.Kind);
         }
         if (transports && TransportInput.GroundContext(cargo) == ContextKind.Unload && ctx.PickGround(mouse) is Vector3 g)
@@ -199,9 +199,10 @@ public static class ContextOrders
         return null;
     }
 
-    /// <summary>Index in snap.Props of the prop (wreck, tree, rock) under the mouse (closest in screen space), or null.
+    /// <summary>Index in the props of <c>ctx.Snapshots.Mirror</c> (E4) of the prop (wreck, tree, rock) under the mouse
+    /// (closest in screen space), or null.
     /// (8b) Maps have thousands of trees: only props near the ground point under the mouse are projected.</summary>
-    public static int? PickProp(GameContext ctx, SimSnapshot snap, Vector2 mouse)
+    public static int? PickProp(GameContext ctx, Vector2 mouse)
     {
         float best = float.MaxValue;
         int? result = null;
@@ -210,9 +211,10 @@ public static class ContextOrders
         bool filter = ground.HasValue;
         var g = ground.GetValueOrDefault();
         float reach = 14f + ctx.Camera.Distance * 0.08f;
-        for (int k = 0; k < snap.PropCount; k++)
+        var props = ctx.Snapshots.Mirror.Props;
+        for (int k = 0; k < props.Length; k++)
         {
-            ref var p = ref snap.Props[k];
+            ref readonly var p = ref props[k];
             if (filter && (MathF.Abs(p.Pos.X - g.X) > reach + p.Radius || MathF.Abs(p.Pos.Z - g.Z) > reach + p.Radius)) continue;
             var c = p.Pos + new Vector3(0, p.Kind == Rts.Sim.World.PropKind.Tree ? 1.1f : 0.3f, 0);
             var sp = Raylib.GetWorldToScreen(c, cam);
