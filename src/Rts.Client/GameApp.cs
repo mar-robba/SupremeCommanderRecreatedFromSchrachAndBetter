@@ -57,7 +57,7 @@ public static partial class GameApp
         AppIcon.SetWindowIcon();
         GraphicsSettings.Init(settings, opt); // shadows, particles, terrain detail, UI scale, VSync, FPS cap, camera (CLI wins)
         Raylib.SetExitKey(KeyboardKey.Null);
-        Rlgl.SetClipPlanes(0.5, 6000);
+        Rlgl.SetClipPlanes(CameraZoomMath.DefaultNear, CameraZoomMath.Far);
         if (opt.ScreenshotPath == null && settings.Fullscreen) settings.ApplyFullscreen();
         // Saved volumes, unless given on the command line; one audio device for the whole app (menus + games).
         if (!opt.VolumeGiven) settings.ApplyVolume(opt.Audio);
