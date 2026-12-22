@@ -58,4 +58,20 @@ public class UnitModelMeshTests
         model.ClearInstances();
         Assert.Equal(0, model.Body.Count);
     }
+
+    /// <summary>The list above only helps when every pass goes through it: the active models are emptied in one place.</summary>
+    [Fact]
+    public void TheActiveModelsAreEmptiedInOnePlace()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "Rts.slnx"))) root = Path.GetDirectoryName(root)!;
+        var clears = new List<string>();
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src/Rts.Client/Rendering"), "UnitRenderer*.cs"))
+        {
+            string code = File.ReadAllText(file);
+            for (int at = code.IndexOf("_active.Clear(", StringComparison.Ordinal); at >= 0; at = code.IndexOf("_active.Clear(", at + 1, StringComparison.Ordinal))
+                clears.Add(Path.GetFileName(file) + ": " + (code.LastIndexOf("private void ClearActive()", at, StringComparison.Ordinal) is var m and >= 0 && at - m < 200 ? "ClearActive" : "by hand"));
+        }
+        Assert.Equal(["UnitRenderer.cs: ClearActive"], clears);
+    }
 }

@@ -27,7 +27,7 @@ public sealed class MachineProbe
     private void Sample()
     {
         double mhz = -1;
-        try { if (_clockFile != null) mhz = ParseClock(File.ReadAllText(_clockFile)); } catch (IOException) { }
+        try { if (_clockFile != null) mhz = ParseClock(File.ReadAllText(_clockFile)); } catch (Exception e) when (Unreadable(e)) { }
         lock (_gate)
         {
             if (mhz > 0) { _min = Math.Min(_min, mhz); _max = Math.Max(_max, mhz); _sum += mhz; _n++; }
@@ -42,9 +42,12 @@ public sealed class MachineProbe
                     string key = name + "/" + Path.GetFileName(t);
                     _threads[key] = (_threads.TryGetValue(key, out var v) ? v.First : ns, ns);
                 }
-                catch (IOException) { } // the thread ended meanwhile
+                catch (Exception e) when (Unreadable(e)) { } // the thread ended meanwhile
         }
     }
+
+    /// <summary>A file of /sys or /proc that is gone or not ours to read is only a number missing: this thread must never end the process.</summary>
+    public static bool Unreadable(Exception e) => e is IOException or UnauthorizedAccessException;
 
     /// <summary>Mesa names its threads "process:queueN": gl = glthread (runs our calls), gdrv = threaded gallium (runs the
     /// driver under them), cs = submission to the kernel, sh / shlo = shader compilers, disk$ = the shader cache.</summary>

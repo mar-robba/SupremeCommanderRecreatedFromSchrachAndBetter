@@ -76,5 +76,6 @@ public class FixedPumpTests
         string app = File.ReadAllText(Path.Combine(root, "src/Rts.Client/GameApp.cs"));
         int read = app.IndexOf("ShotCapture.SaveScreen(", StringComparison.Ordinal);
         Assert.InRange(read, 0, app.IndexOf("Raylib.EndDrawing()", StringComparison.Ordinal));
+        Assert.Contains("PerfRun.Outside(() => ShotCapture.SaveScreen(", app); // else writing the PNG is the worst frame of every measured run
     }
 }

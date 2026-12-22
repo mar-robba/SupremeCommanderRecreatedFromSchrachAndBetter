@@ -43,6 +43,14 @@ public class PerfRunTests
     public void MesaThreadsAreKnownByName(string queue, bool driver) => Assert.Equal(driver, MachineProbe.IsDriverThread(queue));
 
     [Fact]
+    public void AFileThatIsNotOursOnlyLosesANumber()
+    {
+        Assert.True(MachineProbe.Unreadable(new UnauthorizedAccessException()));
+        Assert.True(MachineProbe.Unreadable(new FileNotFoundException()));
+        Assert.False(MachineProbe.Unreadable(new NullReferenceException()));
+    }
+
+    [Fact]
     public void ALoopTimerThatIsOffAllocatesNothingAndCountsNothing()
     {
         Assert.False(LoopTimer.Enabled); // only PerfRun.Start turns it on

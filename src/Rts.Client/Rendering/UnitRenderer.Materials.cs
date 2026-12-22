@@ -24,9 +24,9 @@ public sealed unsafe partial class UnitRenderer
     {
         if (_modelsWithMaterials == MaterialsOn) return;
         _modelsWithMaterials = MaterialsOn;
+        ClearActive(); // before the meshes go
         foreach (var m in _models.Values) m.DisposeMeshes();
         _models.Clear();
-        _active.Clear();
         _gallery = null;
     }
 

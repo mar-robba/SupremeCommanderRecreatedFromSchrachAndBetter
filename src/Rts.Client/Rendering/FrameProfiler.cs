@@ -88,9 +88,13 @@ public sealed class FrameProfiler
             _t = Stopwatch.GetTimestamp(); // the batch flush belongs to the stage that queued the draws
             ms = (_t - now) * 1000.0 / Stopwatch.Frequency + ms;
         }
-        double driver = (DriverTimer.Ticks - _driverLap) * 1000.0 / Stopwatch.Frequency;
-        _driverLap = DriverTimer.Ticks;
-        GpuMemory.Claim(GpuMemory.OwnerOf(name));
+        double driver = 0;
+        if (PerfRun.On) // (R1) not in the normal game
+        {
+            driver = (DriverTimer.Ticks - _driverLap) * 1000.0 / Stopwatch.Frequency;
+            _driverLap = DriverTimer.Ticks;
+            GpuMemory.Claim(GpuMemory.OwnerOf(name));
+        }
         _cur[i] += ms;
         if (_frames < Warmup) return;
         _driver[i] += driver;
