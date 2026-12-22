@@ -65,7 +65,7 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
   and to whoever sees the site), `SimSnapshot.Transport.cs` (cargo, ferries), `SimSnapshot.Stations.cs` (station jobs),
   `SimSnapshot.Rules.cs` (M8: `NoRushTicksLeft` and `IsRestricted(db, bp)`, computed from `Options` and `Tick`, no copied state),
   `SimSnapshot.Weapons.cs` (V5: `WeaponView` per weapon in a fixed block of `UnitStore.MaxWeapons` per unit view,
-  `Weapons[k * MaxWeapons + wi]`: turret yaw, barrel pitch and `ShotTick`, the shot counter = the tick of the latest
+  `Weapons[k * MaxWeapons + wi]`: turret yaw, barrel pitch, `Engaged` (track C, C4: the weapon holds an active target or a ground-attack point, the test `WeaponSystem` aims by) and `ShotTick`, the shot counter = the tick of the latest
   shot derived from the cooldown (`SnapshotWriter.Weapons.cs`; no sim state, no save field), for the client's part rigs),
   `SimSnapshot.AiIntent.cs` (A8: `AiIntents`, the `AiIntentView`s of the AI armies `SimRunner.IntentArmy` selects (off
   by default, all AI armies or one): eco phase, army objective with own / required strength, main army state, eco

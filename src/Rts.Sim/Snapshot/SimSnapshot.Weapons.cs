@@ -10,6 +10,9 @@ public struct WeaponView
     /// <summary>The shot counter: the tick of the weapon's latest shot, -1 = none within its reload period. A new
     /// value is a new shot (recoil, muzzle sync). Derived from the cooldown, so the sim keeps no extra state.</summary>
     public int ShotTick;
+    /// <summary>(Track C, C4) The weapon holds something to shoot at: an active target or a ground-attack point (in
+    /// range or not), what WeaponSystem turns it to. False = the turret goes home. Snapshot only.</summary>
+    public bool Engaged;
 }
 
 /// <summary>(V5) Per-weapon views of the units (SnapshotWriter.Weapons.cs).</summary>
