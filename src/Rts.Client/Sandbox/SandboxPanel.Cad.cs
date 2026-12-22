@@ -58,9 +58,9 @@ public sealed partial class SandboxPanel
             bool picked = e.Blueprint != null && _c.Tool == SandboxTool.Spawn && _c.SpawnBlueprint == e.Blueprint.Index;
             string tip = CadLine(e) + (e.Blueprint == null ? "" : "\nClick, then click on the map to place it");
             if (Btn(r, "", picked, enabled: e.Blueprint != null, tip: tip)) PickCad(e);
-            Ui.Text(e.Name, x + gap * 2, y + gap, Ui.F(12), Ui.TextColor, true);
+            Ui.Text(e.Name, x + gap * 2, y + Ui.F(3), Ui.F(12), Ui.TextColor, true);
             string sub = e.Error.Length > 0 ? "cannot load" : $"{e.Pieces} pieces, {e.Vertices / 1000}k vertices, {(e.Blueprint?.Id ?? "no blueprint")}{(e.StandIn ? " (stand-in)" : "")}";
-            Ui.Text(sub, x + gap * 2, y + rowH * 0.55f, Ui.F(9.5f), Ui.TextDim, false);
+            Ui.Text(sub, x + gap * 2, y + Ui.F(20), Ui.F(9.5f), Ui.TextDim, false);
             y += rowH + gap;
             if (e.Error.Length == 0 && y + Ui.F(62) < bottom) y = DrawCadClips(e.Name, x, y, w) + gap;
         }

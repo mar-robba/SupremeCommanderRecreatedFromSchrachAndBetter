@@ -236,4 +236,30 @@ public sealed class CadPoseTests(ITestOutputHelper output)
         Assert.InRange(worst, 0, 1e-3f);
         Assert.Equal(a.Sheet.Clips.Select(c => (c.Name, c.Tracks.Count)), rows.GroupBy(f => f[1]).Select(g => (g.Key, g.Select(f => f[2]).Distinct().Count())));
     }
+
+    /// <summary>(C3) What a CAD unit costs per frame on the main thread before its instances are added: printed, not
+    /// gated (C7 gates performance). No allocation once the unit is known.</summary>
+    [Fact]
+    public void APoseIsCheapAndAllocatesNothing()
+    {
+        const int units = 200, frames = 300;
+        var pose = new CadPose(Tank.Value, 0.1393f);
+        var world = new Matrix4x4[Tank.Value.Nodes.Length];
+        var an = new CadAnimator();
+        an.Play("carro_hover", new CadClipRequest("dimostrazione"));
+        void Frame(double tick)
+        {
+            an.BeginFrame(tick);
+            for (int u = 0; u < units; u++) an.Animate(pose, u, 1, world);
+        }
+        double t = 0;
+        for (; t < 20; t += 0.1) Frame(t); // 200 frames: tiered compilation, the states, the first pruning
+        var clock = new System.Diagnostics.Stopwatch();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        clock.Start();
+        for (int f = 0; f < frames; f++) Frame(t += 0.1);
+        double us = clock.Elapsed.TotalMicroseconds / (frames * units);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        output.WriteLine($"pose of carro_hover ({world.Length} nodes, a clip of {CadClip.Of(Tank.Value, "dimostrazione")!.Nodes.Length} tracks): {us:0.00} us per unit and frame");
+    }
 }
