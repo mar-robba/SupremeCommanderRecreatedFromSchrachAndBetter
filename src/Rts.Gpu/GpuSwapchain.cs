@@ -1,0 +1,219 @@
+using Vortice.Vulkan;
+
+namespace Rts.Gpu;
+
+/// <summary>
+/// The images of a window. Each frame: <see cref="Acquire"/> after <see cref="GpuDevice.BeginFrame"/>, draw into the
+/// texture it gives, leave it in use <see cref="GpuUse.Present"/>, <c>EndFrame(swapchain)</c>. A window of size zero
+/// (minimised) gives no texture: the frame goes on without showing anything. Resize, a change of vsync and a lost surface
+/// are followed by making the images again, at the next <see cref="Acquire"/>. End it before the device.
+/// </summary>
+public sealed unsafe class GpuSwapchain : IDisposable
+{
+    readonly GpuDevice _device;
+    readonly GpuInstance _instance;
+    readonly IGpuSurfaceSource _source;
+    VkSurfaceKHR _surface;
+    VkSwapchainKHR _chain;
+    TextureHandle[] _images = [];
+    VkSemaphore[] _drawn = [];
+    readonly VkSemaphore[] _acquired = new VkSemaphore[GpuDevice.FramesInFlight];
+    uint _image;
+    bool _stale = true, _vsync, _surfaceLost;
+
+    public int Width { get; private set; }
+    public int Height { get; private set; }
+
+    /// <summary>The format of the images: the same for the life of the window on one screen, for the pipelines.</summary>
+    public GpuFormat Format { get; private set; }
+
+    /// <summary>What the driver gave: "Fifo" is vsync; without it Immediate, else Mailbox, else Fifo.</summary>
+    public string PresentMode { get; private set; } = "";
+
+    /// <summary>How many times the images were made.</summary>
+    public int Generation { get; private set; }
+
+    public bool Vsync
+    {
+        get => _vsync;
+        set { _stale |= value != _vsync; _vsync = value; }
+    }
+
+    internal bool HasImage { get; private set; }
+    internal VkSemaphore ImageReady => _acquired[_device.Slot.Index];
+    internal VkSemaphore DrawingDone => _drawn[_image];
+
+    internal GpuSwapchain(GpuDevice device, GpuInstance instance, IGpuSurfaceSource source, bool vsync)
+    {
+        (_device, _instance, _source, _vsync) = (device, instance, source, vsync);
+        MakeSurface();
+        PickFormat();
+        for (int i = 0; i < _acquired.Length; i++) _acquired[i] = Semaphore();
+    }
+
+    void MakeSurface()
+    {
+        _surface = new VkSurfaceKHR(_source.CreateSurface(_instance.Handle.Handle));
+        if (_surface.IsNull) throw new GpuException("the window gave no Vulkan surface");
+        VkBool32 supported;
+        _device.Check(_instance.Api.vkGetPhysicalDeviceSurfaceSupportKHR(_device.PhysicalDevice, _device.QueueFamily, _surface, &supported), "vkGetPhysicalDeviceSurfaceSupportKHR");
+        if (!supported) throw new GpuUnavailableException($"The graphics card {_device.Adapter.Name} cannot draw to this window. Choose another with --gpu.");
+    }
+
+    void PickFormat()
+    {
+        uint count = 0;
+        _instance.Api.vkGetPhysicalDeviceSurfaceFormatsKHR(_device.PhysicalDevice, _surface, &count, null);
+        var formats = new VkSurfaceFormatKHR[count];
+        fixed (VkSurfaceFormatKHR* p = formats) _instance.Api.vkGetPhysicalDeviceSurfaceFormatsKHR(_device.PhysicalDevice, _surface, &count, p);
+        foreach (GpuFormat format in (ReadOnlySpan<GpuFormat>)[GpuFormat.Bgra8Srgb, GpuFormat.Rgba8Srgb, GpuFormat.Bgra8, GpuFormat.Rgba8])
+            if (formats.Any(f => f.format == GpuDevice.Native(format) && f.colorSpace == VkColorSpaceKHR.SrgbNonLinear)) { Format = format; return; }
+        throw new GpuUnavailableException($"The graphics card {_device.Adapter.Name} offers no common picture format for this window.");
+    }
+
+    /// <summary>The image to draw into, in use Undefined; null when there is nothing to show this frame.</summary>
+    public TextureHandle? Acquire()
+    {
+        if (HasImage) throw new GpuException("Acquire twice in a frame");
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            var (width, height) = _source.PixelSize;
+            if (width <= 0 || height <= 0) return null;
+            if ((_stale || width != Width || height != Height) && !Rebuild(width, height)) return null;
+            VkResult result = _device.Api.vkAcquireNextImageKHR(_chain, (ulong)(_device.HangSeconds * 1e9), ImageReady, VkFence.Null, out _image);
+            if (result is VkResult.ErrorOutOfDateKHR or VkResult.ErrorSurfaceLostKHR)
+            {
+                _stale = true;
+                _surfaceLost = result == VkResult.ErrorSurfaceLostKHR;
+                continue;
+            }
+            // No image for a while (a hidden window on some systems): skip the picture, not the frame.
+            if (result is VkResult.Timeout or VkResult.NotReady) return null;
+            _device.Check(result, "vkAcquireNextImageKHR");
+            _stale = result == VkResult.SuboptimalKHR;
+            HasImage = true;
+            return _images[_image];
+        }
+        return null;
+    }
+
+    internal void Present(VkQueue queue)
+    {
+        HasImage = false;
+        VkSemaphore drawn = _drawn[_image];
+        VkSwapchainKHR chain = _chain;
+        uint image = _image;
+        var info = new VkPresentInfoKHR { waitSemaphoreCount = 1, pWaitSemaphores = &drawn, swapchainCount = 1, pSwapchains = &chain, pImageIndices = &image };
+        VkResult result = _device.Api.vkQueuePresentKHR(queue, &info);
+        if (result is VkResult.SuboptimalKHR or VkResult.ErrorOutOfDateKHR) _stale = true;
+        else if (result == VkResult.ErrorSurfaceLostKHR) _stale = _surfaceLost = true;
+        else _device.Check(result, "vkQueuePresentKHR");
+    }
+
+    bool Rebuild(int width, int height)
+    {
+        _device.WaitForPresents();
+        if (_surfaceLost)
+        {
+            Clear();
+            _instance.Api.vkDestroySurfaceKHR(_surface);
+            MakeSurface();
+            _surfaceLost = false;
+        }
+        VkSurfaceCapabilitiesKHR can;
+        VkResult asked = _instance.Api.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(_device.PhysicalDevice, _surface, &can);
+        if (asked == VkResult.ErrorSurfaceLostKHR) { _surfaceLost = _stale = true; return false; }
+        _device.Check(asked, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+        // X11 and Windows dictate the size; Wayland (uint.MaxValue) takes the window's.
+        if (can.currentExtent.width != uint.MaxValue) (width, height) = ((int)can.currentExtent.width, (int)can.currentExtent.height);
+        else (width, height) = (Math.Clamp(width, (int)can.minImageExtent.width, (int)can.maxImageExtent.width), Math.Clamp(height, (int)can.minImageExtent.height, (int)can.maxImageExtent.height));
+        if (width == 0 || height == 0) return false;
+
+        uint images = Math.Max(3, can.minImageCount);
+        if (can.maxImageCount > 0) images = Math.Min(images, can.maxImageCount);
+        VkPresentModeKHR mode = PickMode();
+        VkSwapchainKHR old = _chain;
+        var info = new VkSwapchainCreateInfoKHR
+        {
+            surface = _surface, minImageCount = images, imageFormat = GpuDevice.Native(Format), imageColorSpace = VkColorSpaceKHR.SrgbNonLinear,
+            imageExtent = new VkExtent2D(width, height), imageArrayLayers = 1, imageUsage = VkImageUsageFlags.ColorAttachment | VkImageUsageFlags.TransferSrc | VkImageUsageFlags.TransferDst,
+            imageSharingMode = VkSharingMode.Exclusive, preTransform = can.currentTransform, presentMode = mode, clipped = true, oldSwapchain = old,
+            compositeAlpha = (can.supportedCompositeAlpha & VkCompositeAlphaFlagsKHR.Opaque) != 0 ? VkCompositeAlphaFlagsKHR.Opaque : VkCompositeAlphaFlagsKHR.Inherit,
+        };
+        _device.Check(_device.Api.vkCreateSwapchainKHR(&info, out VkSwapchainKHR chain), "vkCreateSwapchainKHR");
+        Clear();
+        _chain = chain;
+        uint count = 0;
+        _device.Api.vkGetSwapchainImagesKHR(chain, &count, null);
+        var native = new VkImage[count];
+        fixed (VkImage* p = native) _device.Check(_device.Api.vkGetSwapchainImagesKHR(chain, &count, p), "vkGetSwapchainImagesKHR");
+        _images = new TextureHandle[count];
+        _drawn = new VkSemaphore[count];
+        for (int i = 0; i < count; i++)
+        {
+            _images[i] = _device.AddTexture(new TextureRecord { Name = "image " + i, Owner = "swapchain", Image = native[i], Width = width, Height = height, Mips = 1, Format = Format, OfSwapchain = true });
+            _drawn[i] = Semaphore();
+        }
+        (Width, Height, PresentMode, _stale) = (width, height, mode.ToString().Replace("KHR", ""), false);
+        Generation++;
+        _device.Breadcrumb("swapchain made", width * 100000L + height);
+        return true;
+    }
+
+    VkPresentModeKHR PickMode()
+    {
+        if (_vsync) return VkPresentModeKHR.Fifo;
+        uint count = 0;
+        _instance.Api.vkGetPhysicalDeviceSurfacePresentModesKHR(_device.PhysicalDevice, _surface, &count, null);
+        var modes = new VkPresentModeKHR[count];
+        fixed (VkPresentModeKHR* p = modes) _instance.Api.vkGetPhysicalDeviceSurfacePresentModesKHR(_device.PhysicalDevice, _surface, &count, p);
+        return modes.Contains(VkPresentModeKHR.Immediate) ? VkPresentModeKHR.Immediate
+            : modes.Contains(VkPresentModeKHR.Mailbox) ? VkPresentModeKHR.Mailbox : VkPresentModeKHR.Fifo;
+    }
+
+    VkSemaphore Semaphore()
+    {
+        var info = new VkSemaphoreCreateInfo();
+        _device.Check(_device.Api.vkCreateSemaphore(&info, out VkSemaphore semaphore), "vkCreateSemaphore");
+        return semaphore;
+    }
+
+    void Clear()
+    {
+        foreach (TextureHandle image in _images) _device.ReleaseSwapchainImage(image);
+        foreach (VkSemaphore semaphore in _drawn) _device.Api.vkDestroySemaphore(semaphore);
+        (_images, _drawn) = ([], []);
+        if (_chain.IsNull) return;
+        _device.Api.vkDestroySwapchainKHR(_chain);
+        _chain = default;
+    }
+
+    public void Dispose()
+    {
+        if (_surface.IsNull) return;
+        if (!_device.WaitForPresents()) return;
+        Clear();
+        foreach (VkSemaphore semaphore in _acquired) _device.Api.vkDestroySemaphore(semaphore);
+        _instance.Api.vkDestroySurfaceKHR(_surface);
+        _surface = default;
+    }
+}
+
+public sealed unsafe partial class GpuDevice
+{
+    internal VkPhysicalDevice PhysicalDevice => _adapter.Handle;
+    internal uint QueueFamily => _adapter.QueueFamily;
+
+    /// <summary>The images of a window; the device was made with the same source in <see cref="GpuOptions.Surface"/>.</summary>
+    public GpuSwapchain CreateSwapchain(IGpuSurfaceSource source, bool vsync = true) => new(this, _instance, source, vsync);
+
+    /// <summary>
+    /// Waits for the queue, presents included, which the timeline does not count. False after a hang: nothing may be freed.
+    /// </summary>
+    internal bool WaitForPresents()
+    {
+        if (_hung) return false;
+        Api.vkQueueWaitIdle(_queue);
+        return true;
+    }
+}

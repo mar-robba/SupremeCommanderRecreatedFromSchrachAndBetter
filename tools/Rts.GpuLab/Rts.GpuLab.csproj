@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The laboratory of src/Rts.Gpu: samples, window, resize loop (docs/COMMANDS.md). Not part of the game. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rts.Gpu\Rts.Gpu.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Shaders\*.spv" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
