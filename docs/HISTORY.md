@@ -3563,12 +3563,12 @@ longer. Not tuned (the owner asked to conclude): a follow-up may retune AI wave 
 **Try it:** `dotnet run --project src/Rts.Client -- --sandbox --hitboxes --exec "spawn tank 6 enemy at 140,128"`
 (or the sandbox Tools tab → VIEW → Hitbox).
 
-### Sessione straordinaria del proprietario, 2026-12-16: track C, the owner's CAD models in the game (branches `owner/cad-plan`, `owner/cad-c1`, `owner/cad-c2`)
+### Sessione straordinaria del proprietario, 2026-12-16: track C, the owner's CAD models in the game (branches `owner/cad-plan`, `owner/cad-c1`, `owner/cad-c2`, `owner/cad-c3`)
 **Asked** (owner, in Italian): "devi fare il porting di questo tipo di modello nel gioco" (the jointed CAD models of
 `/run/media/marco/RTSe3D/modelli3dRTS`, the hover tank first, as a playable unit); then "i modelli così fatti me li
 metti in una sessione dedicata del sandbox" (a sandbox tab of their own); after a session wrote C2 code itself, "il
 lavoro deve essere orchestratore e tutto agenti" (plan section 0, AGENT_RULES). Sessions 3887e3bf, b20be8ca,
-1e1b7794, 7874549c, a2a430e7, d48673cd; token ledger tag "Porting dei modelli CAD (sessione straordinaria)" (Esperienza
+1e1b7794, 7874549c, a2a430e7, d48673cd, 00f37ccf; token ledger tag "Porting dei modelli CAD (sessione straordinaria)" (Esperienza
 client). Plan: [track-C-cad-models.md](roadmap2/track-C-cad-models.md) (modules C1-C8, section 11 = what changed).
 
 **C1** (merged dc5eb0f, written in session 1e1b7794): the glb reader, the kinematic sheet and manifest reader,
@@ -3586,6 +3586,20 @@ bbox" rule selects nothing (snapping keeps the bbox exact: the finest cell under
 globs gave 29.9 % (now sponsons only). The CAD hulls facing +X in a sandbox shot were the spawn rule (a group on the
 map centre gets heading 0), not a frame bug (test `TheModelFacesPlusZLikeEveryUnitModel`). Tests: `CadModelTests` (7);
 merge gate 14/14. Known: the shadow is faint at play distance; LOD is C7's.
+
+**C3** (2026-12-22, agents trackC-C3-1 and trackC-C3-2 from the briefs `.claude/notes/cad-plan/C3-brief-sent*.md`): the
+joints move. `CadPose` (joint values → node matrices), `CadMarkers`, `CadClip`, `CadAnimator` (rest + clip layers,
+per-unit state on the render tick), `CadDebug` (`--cad-pose`, `--cad-clip`, `--cad-joints`), `--studio-clip`, clip buttons
+in the sandbox CAD tab and the console verbs `cad clip NAME [T]` / `cad stop`. Proof against the owner's CAD library
+(`tools/models/cad_golden.py`, read-only): 409 clip values (largest error 1.9e-6) and 128 points on 8 pieces in 4 poses
+(0.0007 mm); beside the owner's Blender video at t = 2, 4, 6 s every joint agrees by eye except the elevation of the
+three remotes, which only the numbers cover, and the right remote at 6 s, hidden by the barrels. Pose cost 1.58 µs per
+unit and frame, no allocation (printed, not gated). Design errors of the plan: a rotated solid's bounding-box centre is
+no golden value (rigidly moved points are); the `tips` rule found 2 of the launcher's 6 missiles, tilted 8° at rest (now
+per connected solid). The studio read the pixels before raylib's 2D batch was flushed, so overlays were missing from
+its shots. 35 new test cases; merge gate 14/14 (client 954, net 51, sim 994). Open: in a fight the CAD turret stays at
+rest until C4; the tab's buttons were seen drawn, not clicked with a mouse; the faint shadow is the game's look, the
+procedural Nitrous has the same in the studio.
 
 **Try it:** `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
 uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
