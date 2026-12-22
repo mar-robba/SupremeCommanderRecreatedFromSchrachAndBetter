@@ -78,9 +78,22 @@ public sealed partial class SandboxPanel
         }
         float rowH = Ui.F(34), gap = Ui.F(4);
         if (_cadEntries.Count == 0) Ui.Text("No CAD models (--cad-dir DIR adds a folder)", x, y, Ui.F(11), Ui.TextDim, true);
+        // (G1b) the list scrolls like the other tabs, by rows that are whole: nothing half hidden takes a click
+        float top = y;
+        _listRect = new Rectangle(x, top, w, MathF.Max(1, bottom - top));
+        _scroll = Math.Clamp(_scroll, 0, MathF.Max(0, _contentH - _listRect.Height));
+        y -= _scroll;
+        float y0 = y;
+        w -= Ui.P(5);
         foreach (var e in _cadEntries)
         {
-            if (y + rowH > bottom) break;
+            bool clips = e.Loaded && e.Error.Length == 0;
+            if (y < top || y + rowH > bottom)
+            {
+                y += rowH + gap;
+                if (clips) y = ClipsAt(e.Name, y);
+                continue;
+            }
             var r = new Rectangle(x, y, w, rowH);
             bool picked = e.Blueprint != null && _c.Tool == SandboxTool.Spawn && _c.SpawnBlueprint == e.Blueprint.Index;
             string tip = CadLine(e) + (e.Blueprint == null ? "" : "\nClick, then click on the map to place it");
@@ -90,13 +103,23 @@ public sealed partial class SandboxPanel
                 : !e.Loaded ? $"not loaded, {(e.Blueprint?.Id ?? "no blueprint")}{(e.StandIn ? " (stand-in)" : "")}" : $"{e.Pieces} pieces, {e.Vertices / 1000}k vertices, {(e.Blueprint?.Id ?? "no blueprint")}{(e.StandIn ? " (stand-in)" : "")}";
             Ui.Text(Ui.Fit(sub, w - gap * 4, Ui.F(9.5f), false), x + gap * 2, y + Ui.F(20), Ui.F(9.5f), Ui.TextDim, false);
             y += rowH + gap;
-            if (e.Loaded && e.Error.Length == 0 && y + Ui.F(62) < bottom) y = DrawCadClips(e.Name, x, y, w) + gap;
+            if (clips) y = ClipsAt(e.Name, y);
+        }
+        _contentH = y - y0;
+        DrawScrollbar(_listRect);
+
+        float ClipsAt(string model, float at)
+        {
+            if (_c.Ctx.CadAnim == null || !CadAsset.TryPeek(model, out var a, out _) || a == null || a.Sheet.Clips.Length == 0) return at;
+            float room = ((a.Sheet.Clips.Length + 2) / 3) * Ui.F(26) + Ui.F(22); // DrawCadClips: rows of three, then Hold / Stop
+            if (at >= top && at + room <= bottom) DrawCadClips(model, x, at, w);
+            return at + room + gap;
         }
     }
 
-    /// <summary>(G1b) The row of a test unit, short: the tooltip has the rest.</summary>
+    /// <summary>(G1b) The row of a test unit, short, what moves first: the tooltip has the rest.</summary>
     private static string TestLine(UnitBlueprint bp) => FormattableString.Invariant(
-        $"{bp.Hitboxes[0].Size.Z:0.0} u long, health {bp.MaxHealth:0}, damage {(bp.Weapons.Length == 0 ? 0 : bp.Weapons[0].Damage):0} x {bp.Weapons.Length}, {(bp.Description.Contains("no drivers") ? "no drivers: joints at rest" : "drivers")}");
+        $"{(bp.Description.Contains("no drivers") ? "no drivers: joints at rest" : "drivers")}, health {bp.MaxHealth:0}, damage {bp.Weapons.Length} x {(bp.Weapons.Length == 0 ? 0 : bp.Weapons[0].Damage):0}");
 
     /// <summary>(Track C, C3) One button per clip (a click plays it on a loop), then Hold / Stop and whom they act on: the
     /// selected units drawn with this model, all of them when none is (<see cref="SandboxController.PlayCad"/>). Returns
