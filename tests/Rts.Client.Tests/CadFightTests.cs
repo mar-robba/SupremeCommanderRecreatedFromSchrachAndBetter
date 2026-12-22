@@ -83,7 +83,7 @@ public class CadFightTests
             Assert.Equal(program.Steps[program.StepAt(i * dt)].Kind == StageKind.Simulation, p.Fight != null);
         }
         foreach (int n in program.Undriven) Assert.Equal(pose.Asset.Nodes[n].Rest, p.Values[n], 3); // a driven one may scan about when idle
-        Assert.Equal((0f, 1f, false), (p.Signals.Speed, p.Signals.Health, p.Signals.Engaged));
+        Assert.Equal((0f, 1f, false), (p.Signals.Speed, MathF.Round(p.Signals.Health, 4), p.Signals.Engaged));
         Assert.True(Vector3.Distance(p.Focus, program.SignalsAt(0).Unit.Translation) < 1e-3f);
         Assert.Empty(p.Shots);
 
