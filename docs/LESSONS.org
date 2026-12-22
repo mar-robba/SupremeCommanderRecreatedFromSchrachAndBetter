@@ -1153,3 +1153,12 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: il segno si gira solo alle bocche; un test con un modello tutto da un lato confronta riquadro e bocca con il
   disegno, a due direzioni (~bcdd0bc~). Lezione: un errore di segno o di lato non si vede su una forma simmetrica; il test di un
   sistema di coordinate usa un pezzo fuori centro su ogni asse.
+
+** Due texture sullo stesso posto: le luci non arrivavano al terreno
+- Errore: (V7, trovato da R1) le due texture delle luci dinamiche stavano sui posti 12 e 13; il terreno, dopo averle
+  legate, metteva sugli stessi posti due texture dei suoi strati (V2). Lo shader leggeva maschere di terreno come se fossero
+  luci: nessun errore, nessun avviso, solo erba mai illuminata dalle esplosioni. Due indizi erano già scritti (il costo delle
+  luci uguale con 16 o 48, l'erba spenta accanto alle palle di fuoco) e nessuno li aveva seguiti.
+- Soluzione: posti 16 e 17, e un test (~LightSlotTests~) che confronta i posti di tutto ciò che il terreno legge insieme.
+  Lezione: un numero scelto a mano in una risorsa condivisa (posto di texture, canale, indice) vuole un elenco unico o un test
+  che ne controlli i doppioni; e un effetto si guarda su ogni superficie che lo deve ricevere, non solo sulle unità.

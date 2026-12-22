@@ -96,15 +96,16 @@ Counted 2026-12-22 on 5bd73d0.
 | 4096 map, client, Debug build | first frame 19 s, 4.5 GB (2048: 5.5 s, 1.4 GB) | E1 |
 | Sim, 16k marching units | 4.5 / 5.0 / 8.5 ms a tick at 1024 / 2048 / 4096 | E1 |
 
-### 1.6 A probable fault found while reading: the ground does not receive the dynamic lights
-`TerrainRenderer.Draw` binds the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
-96-101`), then `BindStrata` puts two strata textures on the same slots (`R/TerrainRenderer.cs:133`, `R/TerrainRenderer.Strata.cs:18, 82-83`). From
-Medium up both are on. The ground shader then reads terrain masks as if they were lights: it finds no light, and never meets the "no more lights" mark
+### 1.6 A fault found while reading, confirmed and repaired: the ground did not receive the dynamic lights
+`TerrainRenderer.Draw` bound the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
+96-101`), then `BindStrata` put two strata textures on the same slots (`R/TerrainRenderer.cs:133`, `R/TerrainRenderer.Strata.cs:18, 82-83`). From
+Medium up both are on. The ground shader then read terrain masks as if they were lights: it found no light, and never met the "no more lights" mark
 that ends its loop.
-- It would explain two old observations: the light cost of about 1 ms is the same with 16 or 48 lights (HISTORY, V6 report), and the grass beside the
+- It explains two old observations: the light cost of about 1 ms is the same with 16 or 48 lights (HISTORY, V6 report), and the grass beside the
   fireballs is not lit in `screenshots/v7/v7_final_fxtest_1280x720.png` (owner's disk, not in git).
-- Expected remedy: two slot numbers of 16 or more, in `R/Lights.cs:22`. Explosions would light the ground, probably for less than today.
-- **Not confirmed by a run.** First item of R1. In the new path the fault cannot exist: textures are chosen by number (section 4.2).
+- **Confirmed by a run and repaired in R1** (2026-12-22): slots 16 and 17 in `R/Lights.cs`. Same command before and after (`--demo --fxtest`, frame
+  120, 1280×720): the grass round the fireballs was flat green, now it takes their orange and yellow light. `LightSlotTests` keeps the slots apart.
+  The strength of the light on the grass had never been seen, so never tuned. In the new path the fault cannot exist: textures are chosen by number (section 4.2).
 
 ### 1.7 Verdict
 The simulation is ready for the scale; the drawing code is a good renderer for about 5,000 units that asks the CPU about each of them again at every

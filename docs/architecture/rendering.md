@@ -560,7 +560,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   `Update(dt)` (frozen while paused) and fade with `Fade`; frame lights `AddFrame` (projectiles, fires) live one built
   frame and are re-added by their source. The first `Atmosphere.Apply` of a frame (stamp `ShadowMap.Frame`) builds the
   grid and uploads two RGBA32F textures through raylib's glad pointers: `lightData` 256 × 2 (row 0 position + radius,
-  row 1 colour) on texture slot 12, `lightIndex` 64 × 32 (8 indices per cell, -1 = none) on slot 13. Lights added
+  row 1 colour) on texture slot 16, `lightIndex` 64 × 32 (8 indices per cell, -1 = none) on slot 17 (not under 16: the
+  strata of the ground take 9-14 after the lights are bound; `LightSlotTests`). Lights added
   while effects draw light the next frame. Sources: muzzle flashes, impacts, explosions (a white flash light + a
   longer orange fireball light), flak, build completion (`Particles.cs`); laser / missile / shell projectiles, nukes and
   ACU blasts (`EffectsRenderer.cs`); ember wrecks (`PropRenderer.cs`), burning trees (`PropRenderer.Nature.cs`),
@@ -696,7 +697,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   one baked 256² RGBA8 lattice (`WaterSkyMath.NoiseLattice`, texture slot 15; `tnoise` = four value noises in one
   fetch; `NoiseAt` = its CPU twin for the tests); the wave normals keep an ALU noise.
 - Texture slots: 1 scene colour, 2 scene depth, 3 SSR, 9 shore, 10 wake, 15 noise (4 shadow map, 7 terrain
-  self-shadow, 8 detail, 11 sky cube, 12-13 lights, 14 soft-particle depth). Profiler stages `water:wake`,
+  self-shadow, 8 detail, 11 sky cube, 16-17 lights, 14 soft-particle depth; the ground's own shader: 9-14 strata). Two
+  textures may share a slot only if no shader reads both and each is bound again before its draw. Profiler stages `water:wake`,
   `water:copy`, `water:ssr`, `water:surface`, `sky`. Screenshot hook: `--camera x,z,dist,tiltDeg` (the fourth value
   = the tilt, `RtsCamera`). Tests: `WaterSkyTests` (shore distance vs brute force, wake decay, SSR steps and fades,
   cloud UVs, `SkyLook` per biome, presets, the noise lattice).
