@@ -29,7 +29,7 @@ public sealed class StageFight
     public const float Loss = 1 / 3f;
     public const int MostSeconds = 15;
     private const float Ground = 10; // the map's height: above the water
-    private const int Seed = 7, HitTicks = 3;
+    private const int Seed = 7, HitTicks = 3, MostGround = 1024; // world units: a model of about 400 m
 
     /// <summary>One of the two: where it stands (metres, on the stage's ground), its health, the health it took from the other.</summary>
     public readonly record struct Fighter(Vector3 Pos, float Heading, float Health, float MaxHealth, float Dealt, bool Struck);
@@ -117,7 +117,9 @@ public sealed class StageFight
         var eye = StageCamera.Toward();
         var across = Vector2.Normalize(new Vector2(eye.Z, -eye.X));
         if (Vector2.Dot(across, fwd) < 0) across = -across;
-        int size = 64 * (int)MathF.Ceiling((2 * (way + Distance) + 4 * length + 8) / 64);
+        float room = 2 * (way + Distance) + 4 * length + 8;
+        if (!(room <= MostGround)) throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"the model is {length / scale:0} m long, too large for the simulation's ground (is it in metres?)"));
+        int size = 64 * (int)MathF.Ceiling(room / 64);
         _middle = new Vector2(size / 2f);
         Vector2 stop = _middle + fwd * way, place = stop + across * Distance;
 

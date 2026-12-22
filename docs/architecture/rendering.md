@@ -233,20 +233,29 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   in about 2 s (Debug) with none in memory. At most `CadTestUnits.PreloadMax` load at the start, the others at the first click or sight.
 - (G1b) `CadAsset.LiftM`: the game raises a model that reaches below its own origin until it stands on the ground (a leg is drawn from its hip);
   it never lowers one (a model drawn above its origin hovers there; the hover tank reaches 0.022 m below it and is raised by that) and never centres it sideways. Proxy, jointed model (`CadPose.Root`), hit box and muzzles
-  use the same lift; the stage uses none. Hit box and muzzles take the scale of the drawing too (`CadAsset.FitScale`, the one rule).
+  use the same lift, and so does the stage in its simulation (in its other steps the stage has its own rule, `StagePlayer.Lift`: no pose under the ground). Hit box and muzzles take the scale of the drawing too (`CadAsset.FitScale`, the one rule).
 - (G1b) `CadAsset.TryGet` may be called from any thread: one load at a time, one per model; `TryPeek` never waits for a load.
 - (G1) Caterpillar tracks (`CadBelt`, sheet records of a belt and its pads) are kept as data; their pads stand still on the belt's
   parent joint, said once in the log, until G4.
-- (G1) Stage (`--stage`, started by `GameApp.Run` before any blueprint, sim or map): folder → `CadAsset.Load` (not the session cache: one
+- (G1) Stage (`--stage`, started by `GameApp.Run` before any unit blueprint or map is read): folder → `CadAsset.Load` (not the session cache: one
   model at a time, freed before the next; with several, one that cannot load is left out with a warning) → `StageProgram`
   (choreography when the manifest has drivers; `JointParade` of the joints without
-  one, copies together by name; all of them together; each clip) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
+  one, copies together by name; all of them together; each clip; one model alone: the simulation, below) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
   `CadStage` (sheet, video through `ffmpeg`, window). A still frames the pose it shows and the rest pose; a running picture frames all that
   its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Its shader (`StageShader`) is its own:
   no terrain, shadow map or fog, so the stage judges shape and motion, not the game's look. Limits: thrusters and lights have no effect
-  there, health only darkens the paint, nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
+  there, health only darkens the paint (below half of it, `DamageRules.Damage`), nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
   What the user got wrong (arguments, files, `ffmpeg`) is a `StageError`: `Program.cs` prints its line and exits 1, no crash log; any
   other exception is a crash.
+- (G1b) The stage's last step, only for one model alone (`all` and `A,B` make no world): `StageFight` runs a real, tiny `SimWorld` (flat ground, fixed
+  seed) once, when the program is made: the model's test unit drives a short way, shoots at a cube until that has lost a third of its health, then the
+  cube shoots back. What stays is one `SimSnapshot` per tick; a picture reads the two about its time through `GameSignals`, as the game does, so
+  any time gives the same picture in any order. Its ticks fall on whole ticks of the program's clock, by which the animator counts shots. The database holds
+  the two units and `armor.json`, no unit file; a test holds that the full database gives the same fight. The sim flies a shot from the blueprint's muzzle,
+  the stage draws it from the DRAWN barrel by the game's own rule (`MuzzleMath`, as `EffectsRenderer.Muzzle.cs`). Distance between centres: 2.25 x
+  the longest side, at most 0.8 of the shorter range, never touching. The target has no order: with one it would walk when out of range. Limits:
+  units aim at the target's ORIGIN, as in the game, so of a drawing whose origin is outside its own box nobody hits, both phases of fire run their full
+  15 s and the console line says who missed; a model that can make no unit keeps its other steps, with a line that says why; a wrong `test.json` stops the stage.
 - Frame (`CadFrame`): CAD +X forward, +Y left, +Z up (glb in metres, sheet in mm and degrees) → model frame
   (x, y, z) = (Y, Z, X) (`ToModel`, the permutation `P`, det +1): model +X = the unit's left, +Y up, +Z forward.
   The glb root's −90° X rotation (CAD Z-up → glTF Y-up) is checked (`IsExpectedRoot`) and then ignored; a piece's

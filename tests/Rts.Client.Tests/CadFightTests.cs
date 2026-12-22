@@ -76,9 +76,13 @@ public class CadFightTests
         Matrix4x4[]? then = null;
         (Vector3, Vector3)[] shots = [];
         float health = 0;
+        int[] aerials = pose.Asset.Manifest.Drivers.Where(d => d.Rule.Primary.Kind == CadDriverKind.Sway).Select(d => pose.Asset.NodeIndex(d.Joint)).ToArray();
+        Assert.NotEmpty(aerials);
         for (int i = 0; i * dt <= program.Duration; i++)
         {
             p.To(i * dt);
+            // back at its start in no time: no blow to what swings
+            if (i * dt >= program.Steps[^1].Start) foreach (int n in aerials) Assert.Equal(pose.Asset.Nodes[n].Rest, p.Values[n], 0.01f);
             if (i == some) (then, shots, health) = (p.World.ToArray(), p.Shots.ToArray(), p.Fight!.Model.Health);
             Assert.Equal(program.Steps[program.StepAt(i * dt)].Kind == StageKind.Simulation, p.Fight != null);
         }
@@ -136,6 +140,7 @@ public class CadFightTests
     [Theory]
     [InlineData(-3.5f, -1.5f, 0f, 3.5f, 1.5f, 2f)]
     [InlineData(-1f, -1f, 0f, 6f, 2f, 2f)] // origin off its centre, behind and to one side
+    [InlineData(-1f, -2f, 0f, 6f, 1f, 2f)] // the same to the other side: a box mirrored passes only one of the two
     [InlineData(-0.4f, -0.5f, -2.8f, 0.5f, 0.5f, 0.3f)] // hangs under its origin
     public void AShotStrikesWhatIsDrawn(float x0, float y0, float z0, float x1, float y1, float z1)
     {
@@ -239,6 +244,14 @@ public class CadFightTests
         Assert.Null(program.Fight);
         Assert.Null(program.Muzzles);
         Assert.DoesNotContain(program.Steps, s => s.Kind == StageKind.Simulation);
+    }
+
+    /// <summary>A glb in millimetres, say: its map would take gigabytes. The stage says why and keeps the other steps.</summary>
+    [Fact]
+    public void AModelTooLargeForTheGroundIsRefused()
+    {
+        var e = Assert.Throws<InvalidDataException>(() => new Box(Plain.Min * 1000, Plain.Max * 1000).Fight());
+        Assert.Contains("7000 m", e.Message);
     }
 
     [Fact]
