@@ -243,7 +243,7 @@ public sealed class CadStage : IDisposable
     /// <summary>A model; when its files cannot be read: null and a warning, or a <see cref="StageError"/> when it is the only one.</summary>
     private static StageModel? Load((string Name, string Dir) model, bool alone)
     {
-        try { return new StageModel(model.Name, model.Dir, simulate: alone); }
+        try { return new StageModel(model.Name, model.Dir, alone); }
         catch (Exception e) when (IsFileError(e))
         {
             if (alone) throw new StageError($"stage: {model.Name} cannot load: {e.Message}");
@@ -303,7 +303,7 @@ public sealed class CadStage : IDisposable
             c.Mesh.Add(p.Node(c.Node), default);
         }
         _box.Clear();
-        if (p.Fight is { } f) _box.Add(m.Program.Fight!.TargetMatrix(f.Target), f.Target.Struck ? new Vector4(1, 1, 1, 0.5f) : default); // lit for the tick it is hit in
+        if (p.Fight is { } f) _box.Add(m.Program.Fight!.TargetMatrix(f.Target), f.Target.Struck ? new Vector4(1, 1, 1, 0.3f) : default); // lit for the tick it is hit in
         Rlgl.DisableBackfaceCulling();
         Pass(2, () => { foreach (var c in m.Mesh.Chunks) c.Mesh.Draw(); _box.Draw(); });
         Rlgl.EnableBackfaceCulling();
@@ -312,7 +312,7 @@ public sealed class CadStage : IDisposable
             foreach (var c in m.Mesh.Chunks) c.Mesh.Draw();
             Flashes(m);
             if (p.Fight == null) return;
-            _shader.Set("uHealth", 1 - DamageRules.Damage(p.Fight.Target.Health / p.Fight.Target.MaxHealth));
+            _shader.Set("uHealth", p.Fight.Target.Health > 0 ? 1f : 0f); // plain grey while it lives: its health is written
             _box.Draw();
             Fire(p, m.Length);
         });

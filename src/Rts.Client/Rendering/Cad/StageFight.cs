@@ -62,6 +62,10 @@ public sealed class StageFight
     private readonly Dictionary<int, (Vector3 Start, int Barrel)> _fired = [];
     private readonly Vector2 _middle;
 
+    /// <summary>What <see cref="StageProgram"/> is given to make the simulation with: null, so no world and no database, for a model that is not
+    /// <paramref name="alone"/> on the stage (<c>--stage all</c>, <c>A,B</c>).</summary>
+    public static Func<Matrix4x4, StageFight?>? For(CadAsset a, string dir, bool alone) => alone ? home => Of(a, dir, home) : null;
+
     /// <summary>The simulation of a loaded model that stands as <paramref name="home"/> says. A wrong <c>test.json</c> is a
     /// <see cref="StageError"/>; null = no test unit can be made of the model, said in one line.</summary>
     public static StageFight? Of(CadAsset a, string dir, Matrix4x4 home)
@@ -71,7 +75,7 @@ public sealed class StageFight
             var sw = Stopwatch.StartNew();
             var unit = CadTestUnits.Make(a, dir);
             var f = new StageFight(unit, a.FitScale(unit.Visual.Size), CadAsset.LiftM(a.Glb.BoundsCad().Min.Z), home);
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {a.Name}: simulation of {f._ticks.Count} ticks in {sw.Elapsed.TotalMilliseconds:F0} ms, {f.Distance / f.Scale:F1} m apart; {CadTestUnits.Line(unit)}"));
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {a.Name}: simulation of {f._ticks.Count} ticks in {sw.Elapsed.TotalMilliseconds:F0} ms, {f.Distance / f.Scale:F1} m apart{f.Missed()}; {CadTestUnits.Line(unit)}"));
             return f;
         }
         catch (CadFormatException e) when (Path.GetFileName(e.FileName) == CadTestValues.FileName) { throw new StageError($"stage: {e.Message}"); }
@@ -81,6 +85,12 @@ public sealed class StageFight
             return null;
         }
     }
+
+    /// <summary>Said when nobody's shots struck: the sim aims at a unit's origin, which a drawing may have far from its middle.</summary>
+    private string Missed() => (_ticks[^1].Dealt > 0 || Unit.Weapons.Length == 0, _ticks[^1].Taken > 0) switch
+    {
+        (true, true) => "", (false, true) => ", no shot of the model struck", (true, false) => ", no shot of the target struck", _ => ", no shot struck",
+    };
 
     /// <param name="db">Another database that holds both units; null = one of these two alone.</param>
     public StageFight(UnitBlueprint unit, float scale, float lift, Matrix4x4 home, UnitBlueprint? target = null, BlueprintDb? db = null)
