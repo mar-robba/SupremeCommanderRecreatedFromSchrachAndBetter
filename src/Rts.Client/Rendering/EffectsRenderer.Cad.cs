@@ -6,8 +6,8 @@ namespace Rts.Client.Rendering;
 /// <summary>
 /// (Track C, C4) Thrusters of the hover CAD models (rendering.md "CAD models"): under each emitter a glow drawn afresh every frame
 /// (into the additive batch, never a particle, so it cannot pile up) with its light on the ground, and puffs of
-/// dust (mist over water) blown outward, both stronger with the unit's speed. The emission counts game time: nothing in a
-/// pause, the same amount at any frame rate.
+/// dust (mist over water) blown outward, both stronger with the unit's speed. The emission counts the time drawn (ticks), not the
+/// frames': nothing in a pause or while a net game waits, the same amount at any frame rate.
 /// </summary>
 public sealed partial class EffectsRenderer
 {
@@ -17,9 +17,13 @@ public sealed partial class EffectsRenderer
     private const float JetDustIdle = 1.5f, JetDustFull = 12f;
 
     private float _jetAcc;
+    private double _jetTick;
 
-    private void CadFrame(float dt, FrameView fv)
+    /// <param name="tick">The moment drawn, in ticks (between the two snapshots).</param>
+    private void CadFrame(double tick, FrameView fv)
     {
+        float dt = (float)Math.Clamp((tick - _jetTick) * TickSeconds, 0, 0.3);
+        _jetTick = tick;
         if (Units == null || Units.CadJets.Count == 0 || Atmosphere.CameraDistance > JetGlowDistance) return;
         foreach (var j in Units.CadJets)
         {
