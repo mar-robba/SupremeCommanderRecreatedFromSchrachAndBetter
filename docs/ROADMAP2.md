@@ -178,7 +178,7 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 | M6 Orders and automation ✅ 2026-12-09 (8f7dcbb) | M | S | Every SupCom order, area commands, engineer attack-move, toggles, factory queue edits | M1, M2 |
 | E6 Formations that hold ✅ 2026-12-10 (d1d3165) | M | S | Shape kept on the way, slowest speed, roles in the slots, a column through a choke, arrival together | E5 |
 | E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 (same wave) |
-| E4 Snapshot streams | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
+| E4 Snapshot streams ✅ 2026-12-22 (d52c9c2) | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
 | V9 Water and sky ✅ 2026-12-09 (15966e8) | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |
 | V14 The client at 40 and 81 km | M | C | Streamed terrain: 2048 and 4096 maps drawn inside the frame budget, with client memory that does not grow with the map; shadow bake, fog, minimap and props at those sizes | V2, E1; after V9 and E4 (same wave) |
 | I4 Unit card and database ✅ 2026-12-09 (0ac003b) | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |

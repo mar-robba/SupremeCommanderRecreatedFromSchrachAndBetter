@@ -4189,6 +4189,45 @@ the Hard AI share drop and the earlier AI defeats (AI tuning); the nightly `AiSe
 last commits: `movebench all`, `aimatrix nvn`, a two-peer `mp` run, a client save / load mid-formation (only
 `FormationTests` covers it).
 
+### (E4) Snapshot streams: props and fog as deltas — report (merged 2026-12-22, d52c9c2)
+Five agent runs on Opus xhigh (agent 1: the sim side of the stream, CHECKPOINT at about 175k; agent 2: the client on the
+mirror, 152k; agent 3: docs, numbers, 165k; agent 4: the first cause of `fog.mirror`, 129k; agent 5, 2026-12-22: the
+"second cause", the gate, the final commit), 1362 lines added (src, tests, tools, data), beside E6 and then track C's C4.
+Cost 21.6 $ (15.8 $ / 1000 lines, sessions included). The orchestrator read the whole diff before the merge. Merge gate on main
+after the merge: 14 pass, 0 fail in 7:08 (1004 sim + 955 client +
+51 net tests, 32 soak games, coverage gate all 78 required keys). Report copy `.claude/prompts/18-E4-report.md`.
+
+**What works.** The client's snapshots carry props (trees, rocks, wrecks) and the fog grid as changes, so their cost no longer
+grows with the map. `Snapshot/SnapshotStream.cs` (owned by `SimRunner`, never saved) numbers every write; the client
+reports the snapshot it took, and a write holds the current state of everything that changed after that one, so the
+snapshots dropped at high game speed cost nothing and cannot leave the client stale. A full set goes out on the first
+write, a load, a replay seek, a view switch, `RequestFull` or an overflow. The client reads props and fog only from
+`Snapshot/SnapshotMirror.cs`: wrecks, nature buckets, picking and minimap; the fog textures upload only the changed
+strips (`FogDirtyRows`). M7's rule holds: no prop the team has not seen is sent. A fallen tree that catches fire no
+longer falls again (`PropStore.FallTick`).
+**Try it:** `Rts.Bench -- scale 2048` (stream rows), or any game, replay or observer view.
+
+**Numbers** (`scale 2048`, 8 × 600 units, 32k props, full write → stream, on a loaded machine): army 0 1.223 → 0.222 MB per
+tick (fog 1 MB → 2.2 KB, props 0), write 0.82 → 0.36 ms; observer props 2,254 KB → 0 per tick, a full resend 3.5 MB in
+2.7 ms. **Reference values unchanged** (those of the owner's hitbox session, 4ef1857: "WINNER: Player (Hard) after 8:53"
+7F5D49BEA96F7F22, bench `2000 300` 5324EB3E4F988531, golden 0x77FB99B7DE261291).
+
+**Tests.** `SnapshotStreamTests` (10: a mirror kept from deltas equals the full write, sparse writes included),
+`FogDirtyRowsTests`, `DependencyTests` (`tools/test/test_check.py`: every bench line waits for the Release build); the
+invariant `fog.mirror` runs in every soak and fuzz game (32 soak games: no failure). Shared-file edits: `SimRunner.cs`, `Simulation.cs`,
+`SimSnapshot.World.cs`, `SimSnapshot.Intel.cs`, `PropStore.cs`, `IntelService.cs`, `GameSession.Frame.cs`; outside the
+module, one line of `tools/test/check.py`.
+
+**Design errors found** (LESSONS 2026-12-22). (1) The stream inferred that a prop memo had been forgotten by comparing the
+fog at write times: a cell seen and lost again between two sparse writes was missed (fixed by the feed
+`TeamIntel.MemoDrops`, cc08ae7). (2) The "second cause" was not in E4: since A4 (c704c6e) the soak of `check.py` waited
+only for the Debug build, so its first games ran the Release bench of the previous build (99d2a48); soaks of earlier gates may
+include such games. (3) M7's `ChangeLog` is cleared before the snapshot writer runs, so the stream has its own
+`StreamLog`. (4) The fall animation ran from `StateTick`, which moves on every flag change.
+
+**Known issues / follow-ups.** Units are still sent whole (732 KB per tick to an observer at 2048); the shot
+`burning_base close` moves 37 % between runs (fire particles; the compare passes); V14 can now build on the mirror.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
