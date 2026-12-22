@@ -116,7 +116,7 @@ public class AbCompareTests
         string source = string.Concat(Directory.EnumerateFiles(Path.Combine(root, "src/Rts.Client"), "ClientOptions*.cs").Select(File.ReadAllText));
         Assert.All(shots.SelectMany(s => s.Scene.Args).Where(a => a.StartsWith("--")).Distinct(), a => Assert.Contains($"case \"{a}\"", source));
         // --select with a word nobody knows selects nothing and says nothing: "tanks" stood here, and the picture was the plain HUD
-        var db = Rts.Sim.Data.BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+        var db = Rts.Sim.Data.BlueprintDb.LoadDirectory(Rts.Sim.Data.DataPaths.UnitBlueprintDir);
         foreach (var args in shots.Select(s => s.Scene.Args))
             for (int i = 0; i + 1 < args.Length; i++)
                 foreach (string what in args[i] == "--select" ? [args[i + 1]] : args[i] == "--ui-groups" ? args[i + 1].Split(',').Select(g => g[(g.IndexOf('=') + 1)..]).ToArray() : Array.Empty<string>())
