@@ -329,6 +329,7 @@ public sealed partial class GameAudio : IDisposable
         float rg = 0, rp = 0, bg = 0, bpan = 0;
         if (!paused)
         {
+            using (Rendering.LoopTimer.Time(Rendering.UnitLoop.AudioLoops)) // (R1)
             for (int k = 0; k < cur.UnitCount; k++)
             {
                 ref var v = ref cur.Units[k];

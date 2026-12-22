@@ -83,6 +83,7 @@ public sealed class Avatars
         _cmd.Clear();
         _slots.Clear();
         if (_ctx.ReadOnly || slot.Width <= 0) return;
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.Avatars)) // (R1)
         for (int k = 0; k < snap.UnitCount; k++)
         {
             ref var v = ref snap.Units[k];

@@ -47,6 +47,7 @@ public sealed class ExperimentalAlert
     {
         if ((uint)_ctx.LocalArmy >= (uint)snap.Armies.Length) return 0;
         int found = 0;
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.ExpAlert)) // (R1)
         for (int k = 0; k < snap.UnitCount; k++)
         {
             ref var v = ref snap.Units[k];

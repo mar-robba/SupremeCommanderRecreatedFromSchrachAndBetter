@@ -126,6 +126,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         for (int a = 0; a < armyColors.Length; a++)
             teamCols[a] = new Vector4(armyColors[a].R / 255f, armyColors[a].G / 255f, armyColors[a].B / 255f, 0);
 
+        using (LoopTimer.Time(UnitLoop.Gather)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

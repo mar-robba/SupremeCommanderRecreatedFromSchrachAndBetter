@@ -37,6 +37,7 @@ public sealed unsafe partial class UnitRenderer
         var fv = FrameView.Current;
         float time = Atmosphere.Time;
 
+        using (LoopTimer.Time(UnitLoop.Status)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

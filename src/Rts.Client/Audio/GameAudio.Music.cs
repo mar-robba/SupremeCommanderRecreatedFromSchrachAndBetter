@@ -29,6 +29,7 @@ public sealed partial class GameAudio
         {
             var cam = _ctx.Camera;
             float view = 40f + cam.Distance * 1.2f, view2 = view * view;
+            using (Rendering.LoopTimer.Time(Rendering.UnitLoop.Music)) // (R1)
             for (int k = 0; k < cur.UnitCount; k++)
             {
                 ref var v = ref cur.Units[k];

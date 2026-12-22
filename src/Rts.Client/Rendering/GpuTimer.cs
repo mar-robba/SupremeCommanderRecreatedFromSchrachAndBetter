@@ -12,7 +12,7 @@ namespace Rts.Client.Rendering;
 public sealed unsafe class GpuTimer
 {
     private const uint GlTimestamp = 0x8E28, GlQueryResult = 0x8866, GlQueryResultAvailable = 0x8867;
-    public const int Frames = 4, MaxMarks = 32;
+    public const int Frames = 4, MaxMarks = 64; // (R1) 32 left the icons, bars and HUD without a GPU time
 
     private readonly delegate* unmanaged<int, uint*, void> _gen;
     private readonly delegate* unmanaged<uint, uint, void> _counter;
