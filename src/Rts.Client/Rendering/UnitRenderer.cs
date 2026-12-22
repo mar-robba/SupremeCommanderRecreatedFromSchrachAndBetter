@@ -117,6 +117,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
         foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); m.LodBody?.Clear(); m.LodTurret?.Clear(); ClearNear(m); }
         _active.Clear();
+        _fullOnly = false;
         BeginLod(fv); // (9b-2) far units use the low-poly meshes: UnitRenderer.Lod.cs
         BeginParts(fv, cur, prev, alpha); // (V5) part rigs of near units: UnitRenderer.Parts.cs
         BeginCad(); // (track C, C2) jointed CAD models: UnitRenderer.Cad.cs
@@ -256,8 +257,8 @@ public sealed unsafe partial class UnitRenderer : IDisposable
                          Vector4 teamCol, bool building, float buildFrac, float time)
     {
         bool cad = CadFor(model, building); // (track C, C2) the jointed CAD model: UnitRenderer.Cad.cs
-        bool lod = !building && !cad && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
-        bool near = !building && !lod && !cad && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
+        bool lod = !building && !cad && !_fullOnly && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
+        bool near = !building && !lod && !cad && !_fullOnly && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
         var fwd = new Vector3(MathF.Cos(heading), 0, MathF.Sin(heading));
         var up = Vector3.UnitY;
         if (model.Air)
