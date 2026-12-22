@@ -50,9 +50,20 @@ public sealed unsafe partial class UnitRenderer
         SyncCadModels();
         _cadFrame++;
         _cadActive.Clear();
+        CadAnim.Held = CadDebug.Pose;
+        CadAnim.Forced = CadDebug.Clip;
+        CadAnim.BeginFrame(CadTick());
+        CadDebug.BeginFrame();
         CadUnits = 0;
         CadTriangles = 0;
     }
+
+    /// <summary>(C3) The joint values of the CAD units on screen; the sandbox asks it for clips.</summary>
+    public readonly CadAnimator CadAnim = new();
+
+    /// <summary>The interpolated tick the units are drawn at. Not <c>_rigTick</c>: at a high game speed two snapshots are
+    /// several ticks apart, and the positions cross that whole gap.</summary>
+    private double CadTick() => _rigPrev == null ? _rigCur!.Tick : _rigPrev.Tick + (double)(_rigCur!.Tick - _rigPrev.Tick) * (_rigTick - _rigPrev.Tick);
 
     private void SyncCadModels()
     {
@@ -82,8 +93,9 @@ public sealed unsafe partial class UnitRenderer
     /// <summary>The unit <see cref="AddUnit"/> is adding is drawn with its jointed model this frame.</summary>
     private bool CadFor(UnitModel model, bool building) => !building && _rigK >= 0 && model.Jointed != null && CadOn;
 
-    /// <summary>One instance per pose node of the unit's jointed model; <paramref name="m"/> = the unit's matrix
-    /// (row vectors, the rigid path's: tilt, hover, heading, position).</summary>
+    /// <summary>One instance per pose node of the unit's jointed model, in this frame's pose (<see cref="CadAnim"/> fills
+    /// the mesh's scratch matrices); <paramref name="m"/> = the unit's matrix (row vectors, the rigid path's: tilt, hover,
+    /// heading, position).</summary>
     private void AddCad(UnitModel model, in Matrix4x4 m, Vector4 col)
     {
         var j = model.Jointed!;
@@ -93,6 +105,9 @@ public sealed unsafe partial class UnitRenderer
             foreach (var c in j.Chunks) c.Mesh.Clear();
             _cadActive.Add((j, model));
         }
+        ref var v = ref _rigCur!.Units[_rigK];
+        var state = CadAnim.Animate(j.Pose, v.Index, v.Gen, j.World);
+        if (CadDebug.Joints) CadDebug.Record(j.Pose, state.Values, j.World, m);
         for (int n = 0; n < j.ChunksOfNode.Length; n++)
         {
             var world = j.World[n] * m;
