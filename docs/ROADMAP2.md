@@ -61,7 +61,7 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
    SupCom numbers, the HDR frame, the interface style, the split of the hot shared files. Every later module is
    measured by them.
 2. **Every wave mixes the three yardsticks**, so each wave ends with something the owner can see, hear or play.
-3. **Two lanes.** At most two agents run at a time (WORKFLOW): usually one module of the sim lane (sim, tools, data,
+3. **Two lanes.** At most two agents run at a time for each orchestrator (WORKFLOW): usually one module of the sim lane (sim, tools, data,
    net) beside one of the client lane (rendering, interface, audio). Each wave lists its safe pairs and the modules
    that must never run together.
 4. **Chains are kept**: M3 → M4 → U1 → U4 / U5; E1 → E2 → E5 → E6 → E7; V1 → V3 → V5 → V4 / V6; A1 → A8 → A9 →

@@ -3,8 +3,8 @@
 The orchestrator pastes the block below into every agent prompt, after the agent's own brief (goal, must-haves,
 files it owns). Fill in the `<...>` parts. Why these rules exist: [WORKFLOW.md](WORKFLOW.md).
 Start every agent with `model: "opus"` in the Agent call (`model: "sonnet"` for a trivial task: owner, 2026-11-12,
-WORKFLOW "Lifecycle of a wave" step 3), and run at most 2 agents at a time, sub-agents counted
-(WORKFLOW "Owner decisions", 2026-11-10): so `<S>` below is 1 for an agent that runs alone and 0 when two module
+WORKFLOW "Lifecycle of a wave" step 3), and run at most 2 agents at a time for each orchestrator, sub-agents counted
+(WORKFLOW "Owner decisions", 2026-12-22): so `<S>` below is 1 for an agent that runs alone and 0 when two module
 agents run.
 
 ---
@@ -57,7 +57,7 @@ agents run.
   The orchestrator then commits your leftovers as "WIP" and starts a fresh agent from your note.
 - Sub-agents: do your module yourself; there is no coordinator role. You may start a sub-agent (general-purpose)
   only for separable content with a written contract (blueprints, unit models, tests), never to split a feature
-  into sim and client, and at most `<S>` at a time (the project runs at most 2 agents at once, sub-agents counted;
+  into sim and client, and at most `<S>` at a time (your orchestrator runs at most 2 agents at once, sub-agents counted;
   each sub-agent pays its own start-up reading). Rules:
   - pass `model: "opus"` in every Agent call (a sub-agent otherwise inherits the session's model, and on Fable 5.2
     a usage window holds a fifth of the work); for a trivial piece (the prompt says exactly what to do, no design
