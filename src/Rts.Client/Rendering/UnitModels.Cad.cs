@@ -98,22 +98,26 @@ public static partial class UnitModels
         b.SkipAo();
         if (!CadOf(bp, shape, out var a, out float s)) return null;
         var p = CadProxyOf(a, s, hasWeapon);
-        CopyInto(p.Body, b);
+        var lift = LiftOf(a, s);
+        CopyInto(p.Body, b, lift);
         if (p.Turret == null) return null;
         var t = MeshBuilder.Unskinned();
-        CopyInto(p.Turret, t);
+        CopyInto(p.Turret, t, default); // about its pivot
         if (p.Turret.Parts != null) t.Parts = new List<PartMark>(p.Turret.Parts);
-        pivots.Add(p.TurretPivot);
+        pivots.Add(p.TurretPivot + lift);
         return t;
     }
 
-    private static void CopyInto(MeshBuilder src, MeshBuilder dst)
+    /// <summary>(G1b) <see cref="CadAsset.LiftM"/> in the model frame, the same for the proxy and the jointed model.</summary>
+    private static Vector3 LiftOf(CadAsset a, float scale) => new(0, CadAsset.LiftM(a.Glb.BoundsCad().Min.Z) * scale, 0);
+
+    private static void CopyInto(MeshBuilder src, MeshBuilder dst, Vector3 lift)
     {
         int n = src.VertexCount;
         var pos = new Vector3[n];
         var nrm = new Vector3[n];
         var col = new Color[n];
-        for (int i = 0; i < n; i++) { pos[i] = src.Positions[i]; nrm[i] = src.NormalAt(i); col[i] = src.ColorAt(i); }
+        for (int i = 0; i < n; i++) { pos[i] = src.Positions[i] + lift; nrm[i] = src.NormalAt(i); col[i] = src.ColorAt(i); }
         var idx = new int[src.Indices.Count];
         for (int i = 0; i < idx.Length; i++) idx[i] = src.Indices[i];
         dst.AddVertices(pos, nrm, col, idx);
@@ -125,7 +129,7 @@ public static partial class UnitModels
     private static float CadRadius(UnitBlueprint bp, string shape, float minY, float maxY)
     {
         if (!CadOf(bp, shape, out var a, out float s)) return 0;
-        var centre = new Vector3(0, 0.5f * (minY + maxY), 0);
+        var centre = new Vector3(0, 0.5f * (minY + maxY), 0) - LiftOf(a, s); // the pieces below are not lifted
         var pivot = a.Nodes.Select(n => n.IsRoot ? centre : n.Pivot.Kind == CadPointKind.Literal ? CadFrame.PointMm(n.Pivot.LiteralMm, s) : centre).ToArray();
         var reach = new float[a.Nodes.Length]; // the farthest the node's pivot can get from the centre
         for (int n = 1; n < a.Nodes.Length; n++)
@@ -156,6 +160,7 @@ public static partial class UnitModels
             var key = (a.Folder, s);
             if (CadMeshes.TryGetValue(key, out var m)) return m;
             CadMeshes[key] = m = CadMesh.Build(a, s, CadColors(a));
+            m.Pose.Root = Matrix4x4.CreateTranslation(LiftOf(a, s));
             var proxy = CadProxyOf(a, s, bp.Weapons.Length > 0);
             Console.WriteLine($"cad: {a.Name} for {bp.Id} at {s:0.0000} u/m: {a.Glb.Pieces.Length} pieces, {m.Vertices:N0} vertices, {m.Triangles:N0} triangles, " +
                               $"{a.Nodes.Length} nodes, {m.Chunks.Length} chunks; load {a.LoadMs:F0} ms (glb {a.Glb.ReadMs:F0}), chunks {m.BuildMs:F0} ms, " +

@@ -248,15 +248,16 @@ Ranges up to 825 (Duke) fit our 1024 maps; Mavor and Scathis (FAF 4000) cover an
 - Must-haves: 8 blueprints with FAF numbers and roles (`torpedo_t2` filled; new optional roles `torpedo_boat_t2`,
   `shield_boat_t2`, `battlecruiser_t3`, `sub_hunter_t2`, `counter_intel_t2`, `torpedo_ambush_t3`); Bulwark = mobile
   shield on a hull (exists for Parashield); Mermaid = stealth field + sonar stealth (exists); HARMS = submerged
-  structure (naval area); build lists; roster tests; model list for track V (8 new models).
-- Owns: data, `FactionDb.cs` roles, faction files, roster tests; client scene `--scene fa:naval` (track V models).
-- Depends on: U2 (numbers in the sheet); track V for the models (placeholders until then).
+  structure (naval area); build lists; roster tests; one simple model each (below).
+- Owns: data, `FactionDb.cs` roles, faction files, roster tests; client scene `--scene fa:naval`, the 8 simple models.
+- Depends on: U2 (numbers in the sheet), U1.
 - Research: none (data on existing systems; naval.md for submerged structures).
 - Checks: `FaUnitsRosterTests` extended; duels (Cooper vs T1 subs, Barracuda vs Tigershark, Neptune vs Summit);
   screenshot of the scene.
 - Risks: new roles touch `FactionDb.cs` (append-only list); none else.
-- **Plan:** the 8 models are built by this module (sub-agent pieces, AGENT_RULES) on the conventions of V3-V5 and with
-  V4's detail generator (wave 19): no placeholders.
+- **Plan:** (2026-12-22) this module gives each unit **one simple model** from the builders of its shape family
+  (`UnitModels.*`, conventions of V3-V5: material tags, part names, mounts), told apart by outline and size, without per-model
+  detail work. The detailed models are the owner's library's, then track C's ([ROADMAP2](../ROADMAP2.md) section 5a).
 
 ### U7 Missing FA land and air units, Megalith eggs (M, prio 2)
 - Goal: UEF Mongoose, Sparky, Spearhead; Cybran Jester, Corsair, Fire Beetle, Soothsayer; Megalith lays its four eggs.
@@ -265,13 +266,13 @@ Ranges up to 825 (Duke) fit our 1024 maps; Mavor and Scathis (FAF 4000) cover an
   (Intel); Fire Beetle = stealthed mobile bomb (death weapon: M3; **Plan:** the detonate order is added here); eggs = structures built by
   the Megalith that hatch by `UpgradesTo` into a mobile unit (blueprint swap; check the swap from structure to mobile
   in `UpgradeSystem`); roles (`field_engineer_t2`, `gatling_bot_t2`, `missile_platform_t3`, `light_gunship_t1`,
-  `mobile_bomb_t2`, `perimeter_monitor_t3`; Corsair = `fighter_bomber_t2`); roster tests; model list for track V.
+  `mobile_bomb_t2`, `perimeter_monitor_t3`; Corsair = `fighter_bomber_t2`); roster tests; one simple model each.
 - Owns: data, roles, roster tests, a small change in the upgrade path for structure → mobile hatch (economy area).
-- Depends on: U2; track M: M3 (death weapons) for the Fire Beetle; track V models.
+- Depends on: U2; track M: M3 (death weapons) for the Fire Beetle.
 - Research: none.
 - Checks: tests (egg hatches into a Brick with the same handle; Sparky builds T2 PD); duels; scene screenshot.
 - Risks: structure → mobile swap (the unit leaves the structure index: test save / load during a hatch).
-- **Plan:** the 11 models (7 units, 4 eggs) are built by this module, as for U6.
+- **Plan:** (2026-12-22) 11 simple models (7 units, 4 eggs; the eggs may share one shape), on the rule of U6.
 
 ### U8 FAF additions: T3 mobile AA, support factories (M, prio 3)
 - Goal: what FAF players expect beyond FA: Cougar and Bouncer, HQ + support factories.
@@ -279,7 +280,7 @@ Ranges up to 825 (Duke) fit our 1024 maps; Mavor and Scathis (FAF 4000) cover an
   / naval × T2 / T3) with FAF costs; HQ rule (needs track M: "a support factory of tier n builds tier-n units only
   while its army owns an HQ of tier n and layer"; UI greys the queue); AI reads the new roles only if track A wants it.
 - Owns: data, roles, and the HQ rule in `Economy/FactorySystem.cs` (**Plan:** owned here, no M module takes it); the
-  12 factory models as variants of the existing ones.
+  12 factory models as variants of the existing ones; one simple model for each of the 2 MAA (rule of U6).
 - Depends on: U3 (factory costs). (Owner question 3: decided, ROADMAP2 section 13, item 5.)
 - Research: FAF blueprints ZEB95xx / ZRB95xx (EXTERNAL "FAF"); none else.
 - Checks: tests (support factory without HQ cannot build T3; losing the HQ pauses the queue); AI match still ends.
@@ -298,11 +299,12 @@ Ranges up to 825 (Duke) fit our 1024 maps; Mavor and Scathis (FAF 4000) cover an
   `--scene experimental` screenshot with enhanced commanders.
 - Risks: blueprint variant count grows (variants per enhancement combination: check `EnhancementVariants` limits).
 
-### U10 Hull shapes and unit scale (S, prio 2)
-- Goal: ships, experimentals and big air look and collide at SupCom's proportions.
+### U10 Hull sizes and unit scale (S, prio 2)
+- Goal: ships, experimentals and big air collide at SupCom's proportions, and are drawn at them.
 - Must-haves: `HullLength` (oriented capsule: radius + length along the heading) for mobile units; collision radii /
   visual sizes from the reference sheet `SizeX/SizeZ` for ships, experimentals and T3 air; a scale test (ratios to the
-  Striker within ±20 % of SupCom's); model list to track V where a model must be rescaled.
+  Striker within ±20 % of SupCom's). **Plan:** (2026-12-22) data only: the procedural models are built from the blueprint's `Visual.Size`
+  and follow it by themselves; a model that looks wrong at its new size is listed in the report, not redrawn ([ROADMAP2](../ROADMAP2.md) section 5a).
 - Owns: data; needs track E for capsule separation and structure collision in `MovementSystem` (no code here).
 - Depends on: track E (movement), U4 (sizes and speeds land together).
 - Research: INDEX pathing rows (unit footprints / `footprintx` in BAR `game/units/`).
@@ -316,7 +318,7 @@ U8 wave 20.
 
 **Order inside the track.** U2 first (cheap, no sim code, makes every later change measurable). Then U1 after track M's
 M4. U3 can run beside U1 (structures need no new weapon fields). U4 after U1 + U3. U5 after U1 (beside U4 if the
-agents split data files by faction). U6 and U7 in parallel after U2 (new files only; models from track V). U9 after
+agents split data files by faction). U6 and U7 in parallel after U2 (new files only, their simple models included). U9 after
 M7. U8 last (owner question 3). U10 with track E's movement work, after U4.
 
 ## 5. Leftovers of the first plan in this track

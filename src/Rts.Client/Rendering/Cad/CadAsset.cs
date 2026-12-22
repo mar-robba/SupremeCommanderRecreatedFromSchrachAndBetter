@@ -90,13 +90,22 @@ public sealed class CadAsset
     /// <summary>Bounds of the fit box in the CAD frame (metres).</summary>
     public (Vector3 Min, Vector3 Max) FitBoundsCad() => Glb.BoundsCad(p => InFitBox(p.Index));
 
+    /// <summary>(G1b) How far (metres) the game raises a model so that nothing of it is under the ground at rest: a drawing's origin may be
+    /// anywhere (the hip of a leg, the axis of a gun). Never lowers: a model drawn above its origin hovers there.</summary>
+    public static float LiftM(float boxMinZ) => MathF.Max(0, -boxMinZ);
+
     /// <summary>Game units per metre that fit the fit box into <paramref name="size"/> (Visual.Size: X wide, Z long;
     /// track C decision D9).</summary>
     public float FitScale(Vector3 size)
     {
         var (min, max) = FitBoundsCad();
-        return CadFrame.FitScale(MathF.Max(0.1f, size.X), MathF.Max(0.1f, size.Z), max.Y - min.Y, max.X - min.X);
+        return FitScale(size, min, max);
     }
+
+    /// <summary>The same from the fit box alone (CAD frame, metres): the one rule of the scale a model is drawn at, with no side of
+    /// <paramref name="size"/> under 0.1 (<see cref="CadTestUnits"/> asks it too, so hit box and muzzles follow the drawing).</summary>
+    public static float FitScale(Vector3 size, Vector3 fitMin, Vector3 fitMax) =>
+        CadFrame.FitScale(MathF.Max(0.1f, size.X), MathF.Max(0.1f, size.Z), fitMax.Y - fitMin.Y, fitMax.X - fitMin.X);
 
     /// <summary>Reads the three files of <paramref name="name"/> (from <paramref name="dir"/>, default
     /// <see cref="Dir"/>) and builds the pose tree; throws <see cref="CadFormatException"/> on a broken contract,
@@ -163,7 +172,7 @@ public sealed class CadAsset
 
     // ------------------------------------------------------------------ the session cache
 
-    private static readonly object Lock = new();
+    private static readonly object Lock = new(), Loading = new(); // (G1b) two: a peek never waits for a load
     private static readonly Dictionary<string, (CadAsset? Asset, string Error)> Cache = new(StringComparer.Ordinal);
     /// <summary>Warnings printed so far (one per folder that failed to load; tests read it).</summary>
     public static int Warnings { get; private set; }
@@ -173,11 +182,13 @@ public sealed class CadAsset
     /// the first failure of a folder printed one warning.</summary>
     public static bool TryGet(string name, out CadAsset? asset, out string error, string? dir = null)
     {
+        if (TryPeek(name, out asset, out error, dir)) return asset != null;
         dir = System.IO.Path.GetFullPath(dir ?? Dir(name));
-        lock (Lock)
+        lock (Loading)
         {
-            if (!Cache.TryGetValue(dir, out var hit))
+            if (!TryPeek(name, out asset, out error, dir))
             {
+                (CadAsset? Asset, string Error) hit;
                 try { hit = (Load(name, dir), ""); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
                 {
@@ -185,22 +196,38 @@ public sealed class CadAsset
                     Warnings++;
                     Console.WriteLine($"cad: WARNING the model '{name}' cannot load ({e.Message}); drawing its fallback shape '{FallbackOf(name, dir)}'");
                 }
-                Cache[dir] = hit;
+                lock (Lock) Cache[dir] = hit;
+                (asset, error) = hit;
             }
-            (asset, error) = hit;
             return asset != null;
+        }
+    }
+
+    /// <summary>(G1b) What <see cref="TryGet"/> found before, without loading anything: false = nobody asked for this model yet
+    /// (or its load is still running), true with a null <paramref name="asset"/> = it cannot load.</summary>
+    public static bool TryPeek(string name, out CadAsset? asset, out string error, string? dir = null)
+    {
+        dir = System.IO.Path.GetFullPath(dir ?? Dir(name));
+        lock (Lock)
+        {
+            bool known = Cache.TryGetValue(dir, out var hit);
+            (asset, error) = known ? hit : (null, "");
+            return known;
         }
     }
 
     /// <summary>The shape drawn when the asset cannot load or the CAD switch is off: the manifest's
     /// <c>fallbackShape</c>, read leniently (a manifest that fails its checks still names it); "" = none (the
     /// default box).</summary>
-    public static string FallbackOf(string name, string? dir = null)
+    public static string FallbackOf(string name, string? dir = null) => ManifestText(name, "fallbackShape", dir);
+
+    /// <summary>One text key of a <c>model.json</c>, read leniently and without the model; "" = none.</summary>
+    public static string ManifestText(string name, string key, string? dir = null)
     {
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(System.IO.Path.Combine(dir ?? Dir(name), "model.json")));
-            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("fallbackShape", out var f)
+            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(key, out var f)
                    && f.ValueKind == JsonValueKind.String ? f.GetString() ?? "" : "";
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return ""; }

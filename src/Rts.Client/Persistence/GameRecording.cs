@@ -28,6 +28,9 @@ public sealed class GameRecording : ITickHooks
     private string? _replayPath;
     private bool _endWritten;
     private bool _finished;
+    /// <summary>(Track C, G1b) A session with CAD test units writes no file: no later run has those blueprints, so neither
+    /// a save nor a replay of it could be opened.</summary>
+    public bool NoFiles { get; private init; }
 
     public GameRecording(GameInfo info, ReplayLog? continueFrom = null)
     {
@@ -42,7 +45,7 @@ public sealed class GameRecording : ITickHooks
         info.Scene = cfg.Scene;
         info.ClientData = ClientGameData.From(cfg).ToJson();
         info.Name = cfg.Sandbox ? "Sandbox" : cfg.Scene != null ? "Scene " + cfg.Scene : "Skirmish";
-        return new GameRecording(info);
+        return new GameRecording(info) { NoFiles = Rendering.Cad.CadTestUnits.In(sim.World.Blueprints) };
     }
 
     /// <summary>Path of the replay file once written (null before).</summary>
@@ -72,6 +75,12 @@ public sealed class GameRecording : ITickHooks
     /// </summary>
     public void Save(SimRunner runner, string name, ClientGameData clientData, Action<string?>? done = null, string? toast = null)
     {
+        if (NoFiles)
+        {
+            Toasts.Show("No saving in a sandbox with CAD test units (--cad-test)", error: true);
+            done?.Invoke(null);
+            return;
+        }
         var info = _info.Clone();
         info.ClientData = clientData.ToJson();
         OnSimThread(runner, r =>
@@ -153,7 +162,7 @@ public sealed class GameRecording : ITickHooks
     /// <summary>Sim thread or runner stopped: snapshot of the replay so far, written on a worker.</summary>
     private void QueueReplayWrite(Simulation sim)
     {
-        if (!AutoWriteReplays || !_rec.Started) return;
+        if (!AutoWriteReplays || NoFiles || !_rec.Started) return;
         var log = _rec.Snapshot();
         if (log.LastTick - log.InitialTick < MinReplayTicks) return;
         var info = _info.Clone();

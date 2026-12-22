@@ -33,6 +33,8 @@ public static partial class GameApp
         var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
         SimWarmup.Start(db); // JIT warm-up of the sim on a background thread while the menu/loading shows (wave 5m)
 
+        var gameDb = opt.CadTest == null ? db : Rendering.Cad.CadTestUnits.Database(DataPaths.UnitBlueprintDir, opt.CadTest); // (track C, G1b) the menus keep the plain one
+
         // Direct game (CLI): the simulation is created before the window, exactly as before the menus existed.
         GameConfig? directCfg = null;
         Simulation? directSim = null;
@@ -45,7 +47,7 @@ public static partial class GameApp
         {
             directCfg = GameConfig.FromOptions(opt);
             if (directCfg.FactionProblem(db.Factions) is string bad) throw new ArgumentException(bad);
-            directSim = GameSession.CreateSimulation(db, directCfg, out directLocal);
+            directSim = GameSession.CreateSimulation(gameDb, directCfg, out directLocal);
         }
 
         int width = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Width : settings.Width;
@@ -71,10 +73,10 @@ public static partial class GameApp
         }
         var audio = new AudioSystem(opt.Audio, automated: opt.ScreenshotPath != null);
 
-        var app = new AppHost(db, opt, audio);
+        var app = new AppHost(db, opt, audio) { TestDb = opt.CadTest == null ? null : gameDb };
         app.Current = opt.StartScreen switch
         {
-            StartScreen.Game => new InGameScreen(app, new GameSession(db, directSim!, directCfg!, directLocal, opt, audio, directRec, wrapHooks: directHooks), opt),
+            StartScreen.Game => new InGameScreen(app, new GameSession(gameDb, directSim!, directCfg!, directLocal, opt, audio, directRec, wrapHooks: directHooks), opt),
             StartScreen.Setup => new SkirmishSetupScreen(app, opt.Sandbox),
             StartScreen.Settings => new SettingsScreen(app),
             StartScreen.Saves => new SaveListScreen(app, replays: false),

@@ -772,3 +772,7 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
   part b and one for S1 (they touch different files): an exception to section 0 "each merged before the next starts".
 - 2026-12-22, S1 built: the shell tool, the marker form `at:` (3.4), a second library (`meshoptimizer`) because `manifold3d` simplifies curved parts badly;
   numbers and what differed from the plan: track-C-simplify.md section 1b. The shipped tank is still the original: whether the light one takes its place is the owner's decision.
+- 2026-12-22, G1 part b: the test unit that fights (`--cad-test`, `test.json`, the CAD tab). Found on the way, for every model: a drawing's origin
+  may be anywhere, so the game now lifts what would stand in the ground. Left to later modules: legs, tracks and turrets of a model
+  without `model.json` stand still while it moves and shoots (roles: G2), and the hull has to aim for them.
+- 2026-12-22, G1 part b merged (b64ba47). Next in G1: the stage's last step, a small real `SimWorld` with the model's test unit.

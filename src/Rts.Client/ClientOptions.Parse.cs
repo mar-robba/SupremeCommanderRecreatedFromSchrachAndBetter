@@ -32,7 +32,7 @@ public sealed partial class ClientOptions
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
                 or "--materials" or "--anim" or "--icons" or "--model-swap" or "--lights" or "--damage" or "--trails" or "--soft" or "--buildfx" or "--watersky"
                 or "--bind" or "--keys-capture" or "--ui-gallery" or "--ai-intent" or "--unit-db" or "--hitboxes"
-                or "--cad" or "--cad-info" or "--cad-pose" or "--cad-clip" or "--cad-joints" or "--cad-dir")) { gameArg = true; playArg |= a is not ("--screenshot" or "--frames"); }
+                or "--cad" or "--cad-info" or "--cad-pose" or "--cad-clip" or "--cad-joints" or "--cad-dir" or "--cad-test")) { gameArg = true; playArg |= a is not ("--screenshot" or "--frames"); }
             switch (a)
             {
                 case "--seed": o.Seed = int.Parse(Next()); break;
@@ -92,6 +92,7 @@ public sealed partial class ClientOptions
                 case "--model-swap": UnitModels.ParseSwaps(Next()); break; // (owner session 2026-12-12) UnitModels.Swap.cs
                 case "--cad": Rendering.UnitRenderer.CadCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (track C, C2) CAD models on|off
                 case "--cad-dir": Rendering.Cad.CadAsset.ExtraRoot = ExistingDir(Next(), a); break; // (track C, G1) a second folder of CAD models
+                case "--cad-test": o.CadTest = Next(); break; // (track C, G1b)
                 case "--stage": o.Stage = Next(); break; // (track C, G1)
                 case "--stage-video": o.StageVideo = Path.GetFullPath(Next()); break;
                 case "--stage-fps": o.StageFps = Rendering.Cad.CadStage.ParseFps(Next()); break;
@@ -184,6 +185,8 @@ public sealed partial class ClientOptions
         if (o.Stage == null && (o.StageVideo != null || o.StageFps != null)) // (track C, G1) else it would start a game
             throw new Rendering.Cad.StageError("--stage-video and --stage-fps need --stage NAME|FOLDER|all");
         o.StartScreen = screen ?? (o.UnitDb != null && !playArg ? StartScreen.UnitDb : gameArg ? StartScreen.Game : StartScreen.MainMenu);
+        if (o.CadTest != null && (!o.Sandbox || o.Stage != null || o.StartScreen != StartScreen.Game || o.Scenario != null)) // (track C, G1b)
+            throw new Rendering.Cad.StageError("--cad-test NAME[,NAME...]|all needs --sandbox and a direct start: not a menu, a scenario, a saved game, a replay or --stage");
         ApplySceneDefaults(o); // ClientOptions.Scenes.cs
         if (o.ShotViews != null) o.Frames = 20000; // (V13) the capture ends the run (ShotCapture.Finished)
         return o;

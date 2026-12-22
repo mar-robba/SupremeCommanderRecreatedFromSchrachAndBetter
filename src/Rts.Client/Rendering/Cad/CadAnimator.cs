@@ -153,7 +153,7 @@ public sealed class CadAnimator
         double time = _tick * SecondsPerTick;
         float phase = ScanPhase(index), arm = CadMotion.SwayArm * pose.Scale;
         s.HatchOpen = CadMotion.Hatch(ref s.Still, signals.Speed, signals.Engaged, (float)seconds, phase);
-        world[0] = Matrix4x4.Identity;
+        world[0] = pose.Root;
         for (int n = 1; n < v.Length; n++) // parents first: a driver aims from its parent's matrix of this frame
         {
             float x = nodes[n].Rest; // L0

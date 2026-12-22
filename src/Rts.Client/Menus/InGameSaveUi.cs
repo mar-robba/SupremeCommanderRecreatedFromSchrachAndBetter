@@ -66,7 +66,7 @@ public sealed class InGameSaveUi
         if (snap == null || !Autosave.Allowed(AppSettings.Current.Autosave, forced, _s.Recording != null, _s.Ctx.ReadOnly,
                 _s.Config.Sandbox, _s.Config.Scene != null, _opt.ScreenshotPath != null, ended || snap.WinningTeam >= 0)) return;
         _autosave ??= new Autosave(forced ? _opt.AutosaveEvery : Autosave.DefaultIntervalTicks);
-        if (_autosave.Due(snap.Tick)) Save(_autosave.NextSlot(), "Autosaved");
+        if (_s.Recording is not { NoFiles: true } && _autosave.Due(snap.Tick)) Save(_autosave.NextSlot(), "Autosaved");
     }
 
     /// <summary>Loads the quicksave (its header is checked first so a bad file doesn't end the current game).</summary>
