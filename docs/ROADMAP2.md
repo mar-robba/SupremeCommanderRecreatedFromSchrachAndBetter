@@ -84,9 +84,10 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 | E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E16 | 20,800 | 40 and 81 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
 | A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A7 (instruments), A8-A13 (opponent; A11 = A11a + A11b) | 19,400 | Coverage, fuzz, scenarios, tiers, perf history; an opponent that uses everything, with personalities, and an ally |
 | C CAD models (owner session 2026-12-16, outside the waves) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C4 done, C5 cancelled, G1-G5 (G1 merged: the stage, the test unit that fights; its last step, a simulation on the stage, in progress), S1-S4 + L1 ([simplification](roadmap2/track-C-simplify.md)) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet) and a general, automatic method that gives motion to any of them; no playable unit (its section 0a) |
+| R render core (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | R1-R13, of which R10 and R12 only if measured numbers ask for them; **plan only, nothing started** | 14,500 | 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures: poses once per tick, units and models kept on the graphics card, detail that follows the size on screen |
 
-75 modules: 59 of size M (about 1,500 lines) and 16 of size S (about 700), about 100,000 lines (section 10). Track C is not
-counted: it runs outside the waves, on its own order (its section 0).
+75 modules: 59 of size M (about 1,500 lines) and 16 of size S (about 700), about 100,000 lines (section 10). Tracks C
+and R are not counted: they run outside the waves, each on its own order (C: its section 0; R: its section 7).
 
 ## 6. The waves
 
@@ -256,6 +257,7 @@ U2 ─► U3 ─► U4, U8          U1, V4 ─► U6, U7 ─► A11a            
 E1 ─► E2 ─► E3, E5 ─► E6 ─► E7        E1 ─► E4        E13 ─► E10 ─► E9 ─► A9        E12 ─► E15
 E2, E3, E4, E13 ─► E16      V2, V9, E1, E4 ─► V14       (81 km maps: E16 + V14)
 V1 ─► V2 ─► V8, V9          V1 ─► V3 ─► V5 ─► V4, V6    V3 ─► V7    V4 ─► I12
+V14 ─► R9, R11              S1 ─► R7        (track R; its own chain is in its section 7; no wave waits for it)
 I5 ─► I1, I3, I7, I12       I9 ─► I10        M2, M5, M6, M8 ─► I2        M6, V11, I6a ─► I6b        M8 ─► I8
 ```
 The longest chain is M3 → M4 → U1 → U4 → E7 / U10 (waves 14-19), then the units and the AI on top of it (20-22).
@@ -302,6 +304,7 @@ Where two tracks meet, one owns the work:
 | Bench loads at 2048 / 16k units | E3 adds them to A5's set | — |
 | Cross-OS golden run | E12 (tool and instructions) | A4 (`check.py golden`), E15 (package smoke test) |
 | Maps of 40 and 81 km | sim: E1 (limits, probe), E2, E4, E16; client: V14 | A9 (AI maps at a reduced resolution), A5 (bench loads), I8 (the sizes in setup and lobby) |
+| How units, props, icons and ground are drawn; levels of detail | track R section 8 says who does what | V4, V8, V10, V14, I12, S2, S3; a module of a wave whose partner in track R is not merged is built as its own file says |
 
 ## 9. Targets (today → end of the plan)
 
@@ -320,6 +323,7 @@ Where two tracks meet, one owns the work:
 | Lopsided AI games that stall | 21 of 69 | ≤ 6 of 69; finished games ≥ 80 of 96 | A10 |
 | AI roster | most units since wave 5 unused | every role built, every ability fired ≥ 3 times in the soak; ≥ 50 % wins against `Classic` | A11a, A11b |
 | Sound | no test | every buffer inside its level, spectrum and length window | I9 |
+| Units on screen (track R) | 4,794 units: 4.2 ms of CPU per frame; 16k never measured | 16k units: CPU frame ≤ 4 ms, units ≤ 4 ms GPU, a fight at 60 FPS (track R section 10) | R1, R3-R7, R13 |
 | LAN | the host's loss ends the game; mixed OS unverified | host migration; a desync names its field; the Windows run recorded | E11, E12 |
 
 Measured at the closing of wave 13 (2026-11-18; HISTORY "Wave 13" reports): **Frame** (V1) the first 1080p numbers,
@@ -378,6 +382,7 @@ keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopside
 | A unit cap above 16,384 | already above SupCom's; the effort goes to full speed at the cap |
 | Replays playable across builds | would need a copy of the old sim per build; saves do migrate |
 | Ping wheel, freely draggable HUD | Alt-click pings are faster; three fixed layouts are testable, free dragging is not |
+| Unreal or Unity as the engine, Vulkan, Nanite clusters, Lumen-style light, GPU particles, temporal upscaling | track R section 9: the reason for each, and what would reopen it |
 
 ## 13. Decided under the owner's rule
 
@@ -444,3 +449,6 @@ decision** (WORKFLOW "Owner decisions"); the questions stay here as the record o
 - 2026-12-16, owner session: track C (the owner's CAD models in the game, the hover tank first as a playable
   unit) added outside the waves, in [track-C-cad-models.md](roadmap2/track-C-cad-models.md); its module C1 (the asset
   reader) done the same day.
+- 2026-12-22, owner session: track R (render core, the drawing part of the custom engine) added outside the waves, plan
+  only, in [track-R-render-core.md](roadmap2/track-R-render-core.md). No module of the waves moves; V4, V8, V10 and V14
+  carry a note on what changes for them if their partner in track R comes first. Its questions are in its section 11.

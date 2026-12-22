@@ -112,6 +112,19 @@ the paper has no free copy.
 | Gamasutra, "Cross-Platform RTS Synchronization and Floating-Point Indeterminism" | https://www.gamedeveloper.com/programming/cross-platform-rts-synchronization-and-floating-point-indeterminism | Article on floating-point indeterminism between platforms in an RTS; compare its conclusions with our choice (floats plus software maths, wave 10a-1). Not read in full. |
 | FAF developer docs | https://faforever.github.io/fa/development | How the open-source Supreme Commander: FA community builds and tests the game. |
 
+**Drawing very large scenes** (read 2026-12-22 for [track R](../roadmap2/track-R-render-core.md); links only, the figures are the authors'):
+
+| What | Link | What it says that we use |
+|---|---|---|
+| Haar, Aaltonen, "GPU-Driven Rendering Pipelines" (SIGGRAPH 2015) | https://advances.realtimerendering.com/s2015/aaltonenhaar_siggraph2015_combined_final_footer_220dpi.pdf | 250,000 moving objects on an Xbox One: selection and LOD 0.28 ms of GPU, 0.2 ms of CPU. Assassin's Creed drew 10 times the objects at 75 % of the CPU; cutting models into clusters saved less than 10 % of the geometry cost: **the gain is on the CPU**. Ground shading cached in pages is reused for hundreds of frames. |
+| Intel, "Instancing and OIT in Total War: Three Kingdoms" | https://www.intel.com/content/dam/develop/external/us/en/documents/instancing-and-oit-in-total-war-three-kingdoms.pdf | A large-scale strategy game that shipped with **selection on the CPU**: worker threads, all views tested at once, small models dropped by area, LOD by average triangle size, one instance list per worker. Its game tick is about 10 Hz, like ours. |
+| Wihlidal, "Optimizing the Graphics Pipeline with Compute" (GDC 2016) | https://www.slideshare.net/slideshow/optimizing-the-graphics-pipeline-with-compute-gdc-2016/59747720 | Many tiny or empty draws choke the graphics card: compact them. Read partly as a summary. |
+| Karis, "A Deep Dive into Nanite" (SIGGRAPH 2021) | https://advances.realtimerendering.com/s2021/Karis_Nanite_SIGGRAPH_Advances_2021_final.pdf | LOD chosen by the error in pixels (we take this). Tiny instances "were absolutely a problem": below 128 triangles it falls back to small pictures. An RTS is all tiny instances, so we take LODs, not Nanite. |
+| Widmark, "Terrain in Battlefield 3" (GDC 2012) | https://media.contentapi.ea.com/content/dam/eacom/frostbite/files/gdc12-terrain-in-battlefield3.pdf | Ground shaded directly 10-20 ms, from a cache 2.5-3 ms (PS3, full screen); making tiles 0.2-0.5 ms a frame; the finest detail is added directly near the camera. |
+| Etienne (Activision), "Large Scale Terrain Rendering" (SIGGRAPH 2023, with notes) | https://advances.realtimerendering.com/s2023/ | Describes the adaptive virtual texture of Far Cry 4 (Chen, GDC 2015, whose own slides cannot be read from here): pages of 256², 4 to 20 made per frame, a coarser page shown until the right one is ready. |
+| Mavor (lead programmer of SupCom), Planetary Annihilation's engine (blog, 2013) | http://mavorsrants.blogspot.com/2013/02/planetary-annihilation-engine.html | Ground and its decals in a virtual texture: a fixed ceiling on video memory. |
+| Courrèges, "Supreme Commander - Graphics Study" (blog, 2015) | https://www.adriancourreges.com/blog/2015/06/23/supreme-commander-graphics-study/ | The original: one draw per unit; LODs also for shadows, decals and props. |
+
 ## Adding to the library
 
 Put a free-to-distribute document in `papers/` named `<area>-<topic>-<author>-<year>.pdf` (Game AI Pro chapters keep their
