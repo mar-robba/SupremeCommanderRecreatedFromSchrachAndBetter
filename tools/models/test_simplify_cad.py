@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -139,9 +140,13 @@ class ShellTool(unittest.TestCase):
         view = doc["bufferViews"][doc["accessors"][a["NORMAL"]]["bufferView"]]
         N = np.frombuffer(data, np.float32, view["byteLength"] // 4, 28 + size + view["byteOffset"]).reshape(-1, 3)
         np.testing.assert_allclose(np.abs(N).max(1), 1, atol=1e-5)
+        p = cad_files.read_glb(self.dir / "out/prova/prova.glb")[0]
+        face = np.cross(p.V[p.F[:, 1]] - p.V[p.F[:, 0]], p.V[p.F[:, 2]] - p.V[p.F[:, 0]])
+        self.assertGreater(np.einsum("ij,ikj->ik", face / np.linalg.norm(face, axis=1)[:, None], N[p.F]).min(), 0.99)  # outwards, like the faces
+        self.closed(p)
 
     def test_virtual_joint_team_and_markers_are_resolved(self):
-        man = {"format": 1, "name": "prova", "team": ["fascia"], "markers": {"w0": ["tip:+x:base/canna"], "w1": ["top:fascia"]},
+        man = {"format": 1, "name": "prova", "materials": {"ferro": "hull"}, "team": ["fascia"], "markers": {"w0": ["tip:+x:base/canna"], "w1": ["top:fascia"]},
                "virtualJoints": [{"name": "base/rinculo", "parent": "base", "kind": "traslazione", "pivot": "tip:+x:base/canna", "axis": "-1 0 0", "pieces": ["base/canna"]}]}
         new, sheet, _ = self.light([("ferro", "base/culla", box((0, 0, 0), (1, 1, 1))), ("ferro", "base/canna", box((.5, .4, .4), (4, .6, .6))), ("ferro", "fascia", box((0, 0, 2), (1, 1, 3)))],
                                    [JOINT.format("base", "-"), "pezzo\t0\tbase", "pezzo\t1\tbase"], man)
@@ -163,7 +168,7 @@ class ShellTool(unittest.TestCase):
     def test_same_bytes_on_a_real_model(self):
         src = ROOT / "cadlab/zampa"
         if not (src / "zampa.glb").is_file():
-            self.skipTest("cadlab/zampa is not here (docs/COMMANDS.md, import_cad.py --lab)")
+            self.skipTest("cadlab/zampa is not here (docs/COMMANDS.md, import_cad.py --all)")
         for dest in ("uno", "due"):
             with contextlib.redirect_stdout(io.StringIO()):
                 simplify_cad.main([str(src), "--dest", str(self.dir / dest)])
@@ -176,6 +181,159 @@ class ShellTool(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 simplify_cad.main([str(src), "--dest", str(dest)])
             self.assertIn("choose another --dest", str(e.exception))
+
+    # ------------------------------------------------ what stays and what goes
+
+    HULL = ("ferro", "scafo", box((0, 0, 0), (10, 2, 1)))  # tolerance 10 mm, details under 100 mm
+
+    def manifest(self, **more):
+        return {"format": 1, "name": "prova", **more}
+
+    def test_a_small_solid_goes_and_is_listed(self):
+        _, _, report = self.light([self.HULL, *(("ferro", f"bullone_{i}", box((i, 0, 1), (i + .04, .04, 1.03))) for i in range(3))])
+        self.assertIn("dropped: 3 details (36 triangles)", report)
+        self.assertRegex(report, r"bullone_#: 3 solids, 36 triangles, up to 64\.0 mm, 30\.0 mm out \(bullone_\d\)")
+
+    def test_small_solids_in_a_long_row_stay(self):
+        def row(n, dx):
+            return merged(*(box((.05 * i * dx, 0, 1), (.05 * i * dx + .06, .05, 1.05)) for i in range(n)))
+        for n, dx, stays in ((7, 1, True), (3, 1, False), (7, 2, False)):  # touching 0.36 m; touching but short; apart
+            new, _, _ = self.light([self.HULL, ("ferro", "catena", row(n, dx))])
+            self.assertEqual(stays, new[0].V[:, 2].max() > 1.01, (n, dx))
+
+    def test_a_row_of_thousands_is_one_group(self):
+        x = np.random.default_rng(1).permutation(5000)[:, None] * np.array([[1.0, 0, 0]])
+        self.assertEqual(1, len(np.unique(cs.touching(x, x + 1.01))))
+        self.assertEqual(5000, len(np.unique(cs.touching(x, x + 0.99))))
+
+    def test_small_glowing_team_effect_and_marked_pieces_stay(self):
+        def bit(x):
+            return box((x, 0, 1), (x + .04, .04, 1.03))
+        man = self.manifest(materials={"ferro": "hull", "spia": "glow_warm"}, team=["stemma"], effects={"thrusters": "getto"}, markers={"w0": ["top:bocca"]})
+        new, _, report = self.light([self.HULL, ("spia", "luce", bit(1)), ("spia", "faro", box((8, 0, 1), (9, 1, 2))), ("ferro", "stemma", bit(2)), ("ferro", "getto", bit(3)), ("ferro", "bocca", bit(4)), ("ferro", "vite", bit(5))], (), man)
+        self.assertIn("dropped: 1 details", report)
+        top = {round(float(x)) for p in new for x in p.V[p.V[:, 2] > 1.02][:, 0]}
+        self.assertEqual({1, 2, 3, 4, 8, 9}, top)
+        self.assertEqual({"guscio", "guscio_squadra", "effetto_thrusters_0004"}, {p.path for p in new})
+
+    def test_an_effect_on_a_belt_pad_keeps_its_effect_and_its_pad(self):
+        new, sheet, _ = self.light([self.HULL, ("ferro", "p0", box((0, 0, -1), (1, 1, -.5))), ("ferro", "getto", box((0, 0, -1.5), (1, 1, -1)))],
+                                   [BELT, "pattino\tnastro\t1,2\t0.0\t0\t0\t3.14"], self.manifest(effects={"thrusters": "getto", "lights": "get*"}, materials={"ferro": "hull"}))
+        pad = next(f for f in sheet if f[0] == "pattino")
+        self.assertEqual({"nastro/pattino_0/guscio", "nastro/pattino_0/effetto_thrusters_effetto_lights_0002"}, {new[int(i)].path for i in pad[2].split(",")})
+
+    def test_what_a_union_hides_leaves_the_manifest(self):
+        man = self.manifest(team=["dentro"], materials={"ferro": "hull", "rame": "hull"})
+        self.light([self.HULL, ("rame", "dentro", box((1, .5, .2), (3, 1.5, .8)))], (), man)
+        out = json.loads((self.dir / "out/prova/model.json").read_text(encoding="utf-8"))
+        self.assertEqual(({"ferro": "hull"}, []), (out["materials"], out["team"]))
+
+    def test_a_block_in_an_open_mouth_is_no_void(self):
+        bracket = cs.arrays(m3.Manifold.cube((3, 3, 1)) - m3.Manifold.cube((3, 1, 3)).translate((1, 1, -1)))[:2]
+        V, F = box((1.5, 1.2, .2), (2.5, 1.8, .8))
+        hollow = merged(box((5, 0, 0), (7, 2, 2)), (box((5.5, .5, .5), (6.5, 1.5, 1.5))[0], box((5.5, .5, .5), (6.5, 1.5, 1.5))[1][:, ::-1]))
+        new, _, report = self.light([("ferro", "staffa", merged(bracket, (V, F[:, ::-1]))), ("ferro", "cavo", hollow)])
+        self.assertIn("1 enclosed voids", report)
+        self.assertAlmostEqual(9 - 2 + .36 + 8, self.closed(new[0]).volume(), 3)
+
+    def test_a_mirrored_node_is_not_inside_out(self):
+        src = self.dir / "prova"
+        src.mkdir()
+        V, F = box((1, 0, 0), (2, 1, 1))
+        cad_files.write_glb(src / "prova.glb", "prova", [("ferro", "a", V, np.zeros(V.shape), F, np.diag([-1.0, 1, 1, 1]))])
+        (src / "prova.cinematica.txt").write_text("# prova\n", encoding="utf-8")
+        p = cad_files.read_glb(src / "prova.glb")[0]
+        self.assertGreater(np.linalg.det(p.local), 0)
+        self.assertAlmostEqual(1, cs.volume(p.V.astype(float) @ p.local[:3, :3].T, p.F), 5)
+        self.assertLess((p.V @ p.local[:3, :3].T)[:, 0].max(), 0)
+
+    def test_a_failed_union_keeps_its_solids_and_says_so(self):
+        bad = m3.Manifold.cube((1, 1, 1)).translate((float("nan"), 0, 0))
+        self.assertIsNone(cs.union([bad]))
+        self.assertFalse(cs.inside(m3.Manifold.cube((1, 1, 1)), bad))
+        with mock.patch.object(cs, "union", lambda ms: None):
+            new, _, report = self.light([("ferro", "a", box((0, 0, 0), (2, 1, 1))), ("ferro", "b", box((1, 0, 0), (3, 1, 1)))])
+        self.assertEqual(24, len(new[0].F))
+        self.assertIn("union failed, solids kept as they are: 1\n    guscio (2 solids)", report)
+
+    # ------------------------------------------------ distances
+
+    def test_distance_from_a_triangle(self):
+        T = np.array([[[0, 0, 0], [4, 0, 0], [0, 4, 0]]], float)
+        for p, d in (((1, 1, 7), 7), ((1, 1, -2), 2), ((-3, 0, 4), 5), ((4, 4, 0), 8 ** .5), ((7, 0, 4), 5)):
+            self.assertAlmostEqual(d, cs.point_triangle(np.array([p], float), T)[0], 9)
+        for flat in ([[0, 0, 0], [4, 0, 0], [2, 0, 0]], [[0, 0, 0]] * 3, [[0, 0, 0], [0, 0, 0], [4, 0, 0]]):
+            self.assertAlmostEqual(7, cs.point_triangle(np.array([[0, 0, 7.0]]), np.array([flat], float))[0], 9)
+
+    def test_the_largest_distance_is_found_between_the_corners(self):
+        tent = np.array([[0, 0, 0], [10, 0, 0], [10, 1, 0], [0, 1, 0], [3.3, 0, .5], [3.3, 1, .5]], float)  # a ridge over a flat sheet
+        flat = np.array([[0, 1, 2], [0, 2, 3]])
+        ridge = np.array([[0, 4, 5], [0, 5, 3], [4, 1, 2], [4, 2, 5]])
+        top, at = cs.farthest(tent, flat, cs.Tree(tent, ridge), .01, .001)
+        self.assertAlmostEqual(5 / (np.hypot(3.3, .5) + np.hypot(6.7, .5)), top, delta=.001)  # where both slopes are equally far
+        self.assertAlmostEqual(3.3, at[0], delta=.2)
+
+    def test_a_shell_is_within_its_limits_by_another_measure(self):
+        """A smooth round body: the deviation is known by formula, so a check that passes blindly shows."""
+        r, tol = 1.0, .004
+        ball = m3.Manifold.sphere(r, 96) + m3.Manifold.sphere(r, 96).translate((3, 0, 0)) + m3.Manifold.cylinder(4, .3, .3, 96)
+        V, F, _, gained, lost, far_gained, far_lost, retry = cs.shell(ball, tol, np.random.default_rng(1))
+        self.assertGreater(retry, 0)  # else this shape tests nothing
+        P = cs.sample(V, F, .001, np.random.default_rng(2), 6000)
+        P = P[P[:, 0] > 2]  # the ball that stands alone
+        off = np.abs(np.linalg.norm(P - (3, 0, 0), axis=1) - r)
+        self.assertLess(off.max(), 2 * tol + 6e-4)  # 6e-4: the 96 sides of the ball itself
+        self.assertGreater(far_gained[0], .9 * off.max() - 6e-4)
+        self.assertGreater(far_gained[0], tol)
+        self.assertGreater(np.quantile(gained, .5), 0)
+
+    # ------------------------------------------------ the destination
+
+    def test_only_its_own_result_is_replaced(self):
+        piece = [("ferro", "a", box((0, 0, 0), (2, 1, 1)))]
+        other = self.dir / "out/prova"
+        other.mkdir(parents=True)
+        for f in ("prova.glb", "prova.cinematica.txt", "model.json"):
+            (other / f).write_text("mine", encoding="utf-8")
+        with self.assertRaises(SystemExit) as e:
+            self.light(piece)
+        self.assertIn("this tool did not write it", str(e.exception))
+        self.assertEqual({"mine"}, {f.read_text(encoding="utf-8") for f in other.iterdir()})
+        self.light(piece, dest="due")
+        self.light(piece, dest="due")  # its own: again
+        (self.dir / "due/prova/model.json").write_text("mine", encoding="utf-8")
+        with self.assertRaises(SystemExit) as e:
+            self.light(piece, dest="due")
+        self.assertIn("model.json in it is not as this tool wrote it", str(e.exception))
+        self.assertEqual(["prova"], [f.name for f in (self.dir / "due").iterdir()])
+
+    def test_what_the_game_would_refuse_leaves_the_old_result(self):
+        piece = [("ferro", "a", box((0, 0, 0), (2, 1, 1)))]
+        man = self.manifest(materials={"ferro": "hull"})
+        self.light(piece, (), man)
+        old = {f.name: f.read_bytes() for f in (self.dir / "out/prova").iterdir()}
+        with mock.patch.object(cad_files.Manifest, "light", lambda self, *_: (json.dumps(self.doc | {"team": ["**/niente"]}), [])):
+            with self.assertRaises(SystemExit) as e:
+                self.light(piece, (), man)
+        self.assertIn("team: '**/niente' matches no piece", str(e.exception))
+        self.assertEqual(old, {f.name: f.read_bytes() for f in (self.dir / "out/prova").iterdir()})
+        self.assertEqual(["prova"], [f.name for f in (self.dir / "out").iterdir()])
+
+    def test_the_refusals_of_the_game(self):
+        """The rules of CadManifest.Check, one by one, and its list of materials."""
+        text = (ROOT / "src/Rts.Client/Rendering/Cad/CadManifest.cs").read_text(encoding="utf-8")
+        self.assertEqual(cad_files.SLOTS, tuple(re.findall(r'"(\w+)"', text.split("LibrarySlots =")[1].split("]")[0])))
+        pieces, sheet = [(0, "ferro", "a"), (1, "ferro", "j/b")], {"joints": [("j", None), ("k", None)], "pieces": {1: "j"}, "clips": {"apri": 1}}
+        v = {"name": "v", "parent": "j", "pivot": "0 0 0", "pieces": ["j/b"]}
+        ok = {"materials": {"ferro": "hull", "gomma": "black"}, "team": ["*"], "virtualJoints": [v], "markers": {"w0": ["at:1 2 3:v", "at:1 2 3:-", "tip:+x:a"]}, "drivers": {"v": "weapon:0:yaw | clip:apri"}, "clips": {"onBuilt": "apri"}}
+        cad_files.check(ok, pieces, sheet, "m")
+        for bad, said in (({"materials": {}}, "no palette entry"), ({"materials": {"ferro": "hull", "x": "hull"}}, "neither a material"), ({"team": ["z"]}, "matches no piece"),
+                          ({"effects": {"lights": "z"}}, "matches no piece"), ({"virtualJoints": [v | {"name": "k"}]}, "already exists"), ({"virtualJoints": [v | {"parent": "z"}]}, "unknown parent"),
+                          ({"virtualJoints": [v | {"parent": "k"}]}, "does not descend"), ({"virtualJoints": [v | {"pivot": "top:z"}]}, "no piece 'z'"), ({"markers": {"w0": ["at:1 2 3:z"]}}, "unknown joint"),
+                          ({"markers": {"w0": ["tips:+x:z"]}}, "no piece 'z'"), ({"drivers": {"z": "rest"}}, "unknown joint"), ({"drivers": {"j": "clip:z"}}, "unknown clip"), ({"clips": {"onBuilt": "z"}}, "unknown clip")):
+            with self.assertRaises(simplify_cad.import_cad.Refused) as e:
+                cad_files.check(ok | bad, pieces, sheet, "m")
+            self.assertIn(said, str(e.exception))
 
 
 if __name__ == "__main__":
