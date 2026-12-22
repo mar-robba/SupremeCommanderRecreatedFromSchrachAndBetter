@@ -111,15 +111,12 @@ public sealed class CadAnimator
     /// <summary>A unit's own share of a scan period (0..1), so a group does not scan in step.</summary>
     public static float ScanPhase(int index) => (index * 0.618034f) % 1f;
 
-    /// <summary>The pose of a level unit without weapons.</summary>
+    /// <summary>The pose of a level unit at rest that aims nothing.</summary>
     public CadUnitState Animate(CadPose pose, int index, int gen, Span<Matrix4x4> world) =>
-        Animate(pose, index, gen, [], Matrix4x4.Identity, world);
+        Animate(pose, index, gen, MotionSignals.Still(Matrix4x4.Identity), world);
 
     /// <summary>The pose of a unit this frame, into <paramref name="world"/> (one matrix per pose node).</summary>
-    /// <param name="weapons">The weapons its blueprint has, in order.</param>
-    /// <param name="unit">The matrix it is drawn with (rigid, row vectors, the tilt included).</param>
-    /// <param name="speed">Units per second over the ground (the snapshots' positions): the hatch closes when it moves.</param>
-    public CadUnitState Animate(CadPose pose, int index, int gen, ReadOnlySpan<CadWeapon> weapons, in Matrix4x4 unit, Span<Matrix4x4> world, float speed = 0)
+    public CadUnitState Animate(CadPose pose, int index, int gen, in MotionSignals signals, Span<Matrix4x4> world)
     {
         bool snap = false;
         if (!_units.TryGetValue(index, out var s) || s.Gen != gen || s.Pose != pose)
@@ -155,23 +152,21 @@ public sealed class CadAnimator
         var drivers = pose.Drivers;
         double time = _tick * SecondsPerTick;
         float phase = ScanPhase(index), arm = CadMotion.SwayArm * pose.Scale;
-        bool engaged = false;
-        foreach (ref readonly var w in weapons) engaged |= w.Engaged;
-        s.HatchOpen = CadMotion.Hatch(ref s.Still, speed, engaged, (float)seconds, phase);
+        s.HatchOpen = CadMotion.Hatch(ref s.Still, signals.Speed, signals.Engaged, (float)seconds, phase);
         world[0] = Matrix4x4.Identity;
         for (int n = 1; n < v.Length; n++) // parents first: a driver aims from its parent's matrix of this frame
         {
             float x = nodes[n].Rest; // L0
             if (drivers.Rules[n] != null) // L1
             {
-                var target = drivers.Target(n, s.Driven[n], weapons, world[nodes[n].Parent], unit, time, phase, dt, s.HatchOpen);
+                var target = drivers.Target(n, s.Driven[n], signals, world[nodes[n].Parent], time, phase, dt, s.HatchOpen);
                 x = s.Driven[n] = CadDrivers.Step(nodes[n], s.Driven[n], target, dt, snap, ref s.Source[n], ref s.Locked[n]);
             }
             if (drivers.Added[n] != null) // L2: recoil, sway
             {
                 ref readonly var parent = ref world[nodes[n].Parent];
-                var at = Vector3.Transform(Vector3.Transform(pose.Pivots[n], parent), unit);
-                x += drivers.Add(n, ref s.Motion[n], weapons, at, parent, unit, arm, _tick);
+                var at = Vector3.Transform(Vector3.Transform(pose.Pivots[n], parent), signals.Unit);
+                x += drivers.Add(n, ref s.Motion[n], signals, at, parent, arm, _tick);
             }
             if (s.Clip != null && s.Clip.TrackOf(n) is >= 0 and var track) // L3: x = blend(x, clip, weight)
                 x = CadPose.Blend(nodes[n], x, s.Clip.Value(track, s.ClipTime), s.Weight);

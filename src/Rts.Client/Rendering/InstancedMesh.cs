@@ -42,11 +42,15 @@ public sealed unsafe class InstancedMesh : IDisposable
     /// <summary>(V5) Instances carry <see cref="InstanceDataWide.Data2"/> (96-byte stride; tread parts only).</summary>
     public readonly bool Wide;
     private InstanceDataWide[]? _wide;
+    /// <summary>The mesh has an index buffer. raylib's <c>GenMeshSphere</c> and other round shapes have none: an indexed draw of
+    /// one reads its indices from address 0 and the driver crashes.</summary>
+    public readonly bool Indexed;
 
     public InstancedMesh(Mesh mesh, bool wide = false)
     {
         Mesh = mesh;
         Wide = wide;
+        Indexed = mesh.Indices != null;
         if (wide) { _wide = new InstanceDataWide[16]; _items = []; }
     }
 
@@ -113,7 +117,7 @@ public sealed unsafe class InstancedMesh : IDisposable
             fixed (InstanceData* p = _items)
                 Rlgl.UpdateVertexBuffer(_vbo, p, Count * sizeof(InstanceData), 0);
         Rlgl.EnableVertexArray(Mesh.VaoId);
-        Rlgl.DrawVertexArrayElementsInstanced(0, Mesh.TriangleCount * 3, null, Count);
+        DrawBound();
         Rlgl.DisableVertexArray();
     }
 
@@ -122,8 +126,14 @@ public sealed unsafe class InstancedMesh : IDisposable
     {
         if (Count == 0 || _vbo == 0) return;
         Rlgl.EnableVertexArray(Mesh.VaoId);
-        Rlgl.DrawVertexArrayElementsInstanced(0, Mesh.TriangleCount * 3, null, Count);
+        DrawBound();
         Rlgl.DisableVertexArray();
+    }
+
+    private void DrawBound()
+    {
+        if (Indexed) Rlgl.DrawVertexArrayElementsInstanced(0, Mesh.TriangleCount * 3, null, Count);
+        else Rlgl.DrawVertexArrayInstanced(0, Mesh.VertexCount, Count);
     }
 
     public void Dispose()

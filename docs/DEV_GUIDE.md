@@ -292,6 +292,12 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   turned, spawn both on one line away from the centre (e.g. 128,144 and 128,153).
 - (Track C, C3) `LoadImageFromScreen` does not flush raylib's batch: 2D drawn just before (lines, text) is missing
   from the picture though it is on the screen. Call `Rlgl.DrawRenderBatchActive()` first (`ModelStudio.AfterFrame`).
+- (Track C, G1) A segmentation fault with no message comes from the GL driver, often calls later than its cause (a pending draw runs at the
+  next read-back or swap). `gdb -batch -ex run -ex 'bt 14' -ex 'info registers' --args dotnet .../Rts.Client.dll ...` gives the faulting copy:
+  its size (`rdx`) names the buffer. That one was an indexed draw of a mesh without indices (raylib's `GenMeshSphere` has none).
+- (Track C, G1) To ask "does this branch change the picture of a game?": hold a scenario with `--live 0`, take 4-6 runs of main and of the
+  branch in turn, and compare each branch run with the per-pixel range of the main runs, against the same number for main itself. Wall-clock
+  effects differ in up to ~2,000 of 518,400 pixels between two equal runs, and the mouse pointer over a button lights it.
 - (Track C, C3) The game camera keeps a least height above the ground (2 u at any distance when C3's pictures were
   taken; since main 4c5d4fc a quarter of the distance under 8 u): a low studio pitch under that height comes out
   steeper than asked, without a message. To match another renderer's camera, stand farther away and crop (FovY here

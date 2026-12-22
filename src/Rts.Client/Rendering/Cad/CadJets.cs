@@ -37,10 +37,10 @@ public sealed class CadJetSet
         _jets = list.ToArray();
     }
 
-    public void Record(ReadOnlySpan<Matrix4x4> world, in Matrix4x4 unit, float speed, List<CadJet> into)
+    public void Record(ReadOnlySpan<Matrix4x4> world, in MotionSignals s, List<CadJet> into)
     {
         foreach (var j in _jets)
-            into.Add(new CadJet(Vector3.Transform(Vector3.Transform(j.Mid, world[j.Node]), unit),
-                Vector3.TransformNormal(Vector3.TransformNormal(j.Down, world[j.Node]), unit), j.Radius, Math.Clamp(speed, 0f, 1f)));
+            into.Add(new CadJet(Vector3.Transform(Vector3.Transform(j.Mid, world[j.Node]), s.Unit),
+                Vector3.TransformNormal(Vector3.TransformNormal(j.Down, world[j.Node]), s.Unit), j.Radius, Math.Clamp(s.SpeedShare, 0f, 1f)));
     }
 }

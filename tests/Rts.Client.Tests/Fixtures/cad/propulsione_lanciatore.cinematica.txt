@@ -1,0 +1,1346 @@
+# scheda cinematica di 'propulsione_lanciatore': mm, gradi, secondi; +X avanti, +Z su
+giunto	carrello_ant_sx/sterzo	-	rotazione	13298.32 7400.0 0.0	0.0 0.0 1.0	0.0	-35.0	35.0
+giunto	carrello_ant_dx/sterzo	-	rotazione	13298.32 -7400.0 0.0	0.0 0.0 1.0	0.0	-35.0	35.0
+giunto	carrello_cen_sx/sterzo	-	rotazione	0.0 7400.0 0.0	0.0 0.0 1.0	0.0	-35.0	35.0
+giunto	carrello_cen_dx/sterzo	-	rotazione	0.0 -7400.0 0.0	0.0 0.0 1.0	0.0	-35.0	35.0
+giunto	carrello_pos_sx/sterzo	-	rotazione	-13298.32 7400.0 0.0	0.0 0.0 1.0	0.0	-35.0	35.0
+giunto	carrello_pos_dx/sterzo	-	rotazione	-13298.32 -7400.0 0.0	0.0 0.0 1.0	0.0	-35.0	35.0
+giunto	carrello_ant_sx/beccheggio	carrello_ant_sx/sterzo	rotazione	13298.32 7400.0 2649.6	0.0 1.0 0.0	0.0	-10.0	10.0
+giunto	carrello_ant_dx/beccheggio	carrello_ant_dx/sterzo	rotazione	13298.32 -7400.0 2649.6	0.0 1.0 0.0	0.0	-10.0	10.0
+giunto	carrello_cen_sx/beccheggio	carrello_cen_sx/sterzo	rotazione	0.0 7400.0 2649.6	0.0 1.0 0.0	0.0	-10.0	10.0
+giunto	carrello_cen_dx/beccheggio	carrello_cen_dx/sterzo	rotazione	0.0 -7400.0 2649.6	0.0 1.0 0.0	0.0	-10.0	10.0
+giunto	carrello_pos_sx/beccheggio	carrello_pos_sx/sterzo	rotazione	-13298.32 7400.0 2649.6	0.0 1.0 0.0	0.0	-10.0	10.0
+giunto	carrello_pos_dx/beccheggio	carrello_pos_dx/sterzo	rotazione	-13298.32 -7400.0 2649.6	0.0 1.0 0.0	0.0	-10.0	10.0
+giunto	ralla_centrale/rotazione	-	rotazione	0.0 0.0 4583.0	0.0 0.0 1.0	0.0	-180.0	180.0
+giunto	ralla_prua/rotazione	-	rotazione	11746.0 0.0 4583.0	0.0 0.0 1.0	0.0	-180.0	180.0
+giunto	ralla_poppa/rotazione	-	rotazione	-11746.0 0.0 4583.0	0.0 0.0 1.0	0.0	-180.0	180.0
+giunto	carrello_ant_sx/cingolo_sx/ruota_motrice	carrello_ant_sx/beccheggio	rotazione	10367.72 9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/ruota_tendicingolo	carrello_ant_sx/beccheggio	rotazione	16228.92 9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_inf_0	carrello_ant_sx/beccheggio	rotazione	11418.244999999999 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_inf_1	carrello_ant_sx/beccheggio	rotazione	12044.936666666666 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_inf_2	carrello_ant_sx/beccheggio	rotazione	12671.628333333334 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_inf_3	carrello_ant_sx/beccheggio	rotazione	13298.32 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_inf_4	carrello_ant_sx/beccheggio	rotazione	13925.011666666665 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_inf_5	carrello_ant_sx/beccheggio	rotazione	14551.703333333333 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_inf_6	carrello_ant_sx/beccheggio	rotazione	15178.395 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_sup_0	carrello_ant_sx/beccheggio	rotazione	15198.32 9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_sx/rullo_sup_1	carrello_ant_sx/beccheggio	rotazione	11398.32 9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/ruota_motrice	carrello_ant_sx/beccheggio	rotazione	10367.72 5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/ruota_tendicingolo	carrello_ant_sx/beccheggio	rotazione	16228.92 5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_inf_0	carrello_ant_sx/beccheggio	rotazione	11418.244999999999 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_inf_1	carrello_ant_sx/beccheggio	rotazione	12044.936666666666 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_inf_2	carrello_ant_sx/beccheggio	rotazione	12671.628333333334 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_inf_3	carrello_ant_sx/beccheggio	rotazione	13298.32 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_inf_4	carrello_ant_sx/beccheggio	rotazione	13925.011666666665 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_inf_5	carrello_ant_sx/beccheggio	rotazione	14551.703333333333 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_inf_6	carrello_ant_sx/beccheggio	rotazione	15178.395 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_sup_0	carrello_ant_sx/beccheggio	rotazione	15198.32 5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_sx/cingolo_dx/rullo_sup_1	carrello_ant_sx/beccheggio	rotazione	11398.32 5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/ruota_motrice	carrello_ant_dx/beccheggio	rotazione	10367.72 -5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/ruota_tendicingolo	carrello_ant_dx/beccheggio	rotazione	16228.92 -5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_inf_0	carrello_ant_dx/beccheggio	rotazione	11418.244999999999 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_inf_1	carrello_ant_dx/beccheggio	rotazione	12044.936666666666 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_inf_2	carrello_ant_dx/beccheggio	rotazione	12671.628333333334 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_inf_3	carrello_ant_dx/beccheggio	rotazione	13298.32 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_inf_4	carrello_ant_dx/beccheggio	rotazione	13925.011666666665 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_inf_5	carrello_ant_dx/beccheggio	rotazione	14551.703333333333 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_inf_6	carrello_ant_dx/beccheggio	rotazione	15178.395 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_sup_0	carrello_ant_dx/beccheggio	rotazione	15198.32 -5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_sx/rullo_sup_1	carrello_ant_dx/beccheggio	rotazione	11398.32 -5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/ruota_motrice	carrello_ant_dx/beccheggio	rotazione	10367.72 -9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/ruota_tendicingolo	carrello_ant_dx/beccheggio	rotazione	16228.92 -9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_inf_0	carrello_ant_dx/beccheggio	rotazione	11418.244999999999 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_inf_1	carrello_ant_dx/beccheggio	rotazione	12044.936666666666 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_inf_2	carrello_ant_dx/beccheggio	rotazione	12671.628333333334 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_inf_3	carrello_ant_dx/beccheggio	rotazione	13298.32 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_inf_4	carrello_ant_dx/beccheggio	rotazione	13925.011666666665 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_inf_5	carrello_ant_dx/beccheggio	rotazione	14551.703333333333 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_inf_6	carrello_ant_dx/beccheggio	rotazione	15178.395 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_sup_0	carrello_ant_dx/beccheggio	rotazione	15198.32 -9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_ant_dx/cingolo_dx/rullo_sup_1	carrello_ant_dx/beccheggio	rotazione	11398.32 -9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/ruota_motrice	carrello_cen_sx/beccheggio	rotazione	-2930.6 9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/ruota_tendicingolo	carrello_cen_sx/beccheggio	rotazione	2930.6 9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_inf_0	carrello_cen_sx/beccheggio	rotazione	-1880.0749999999998 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_inf_1	carrello_cen_sx/beccheggio	rotazione	-1253.3833333333332 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_inf_2	carrello_cen_sx/beccheggio	rotazione	-626.6916666666666 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_inf_3	carrello_cen_sx/beccheggio	rotazione	0.0 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_inf_4	carrello_cen_sx/beccheggio	rotazione	626.6916666666666 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_inf_5	carrello_cen_sx/beccheggio	rotazione	1253.3833333333337 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_inf_6	carrello_cen_sx/beccheggio	rotazione	1880.0749999999998 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_sup_0	carrello_cen_sx/beccheggio	rotazione	1900.0 9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_sx/rullo_sup_1	carrello_cen_sx/beccheggio	rotazione	-1900.0 9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/ruota_motrice	carrello_cen_sx/beccheggio	rotazione	-2930.6 5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/ruota_tendicingolo	carrello_cen_sx/beccheggio	rotazione	2930.6 5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_inf_0	carrello_cen_sx/beccheggio	rotazione	-1880.0749999999998 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_inf_1	carrello_cen_sx/beccheggio	rotazione	-1253.3833333333332 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_inf_2	carrello_cen_sx/beccheggio	rotazione	-626.6916666666666 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_inf_3	carrello_cen_sx/beccheggio	rotazione	0.0 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_inf_4	carrello_cen_sx/beccheggio	rotazione	626.6916666666666 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_inf_5	carrello_cen_sx/beccheggio	rotazione	1253.3833333333337 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_inf_6	carrello_cen_sx/beccheggio	rotazione	1880.0749999999998 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_sup_0	carrello_cen_sx/beccheggio	rotazione	1900.0 5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_sx/cingolo_dx/rullo_sup_1	carrello_cen_sx/beccheggio	rotazione	-1900.0 5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/ruota_motrice	carrello_cen_dx/beccheggio	rotazione	-2930.6 -5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/ruota_tendicingolo	carrello_cen_dx/beccheggio	rotazione	2930.6 -5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_inf_0	carrello_cen_dx/beccheggio	rotazione	-1880.0749999999998 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_inf_1	carrello_cen_dx/beccheggio	rotazione	-1253.3833333333332 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_inf_2	carrello_cen_dx/beccheggio	rotazione	-626.6916666666666 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_inf_3	carrello_cen_dx/beccheggio	rotazione	0.0 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_inf_4	carrello_cen_dx/beccheggio	rotazione	626.6916666666666 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_inf_5	carrello_cen_dx/beccheggio	rotazione	1253.3833333333337 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_inf_6	carrello_cen_dx/beccheggio	rotazione	1880.0749999999998 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_sup_0	carrello_cen_dx/beccheggio	rotazione	1900.0 -5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_sx/rullo_sup_1	carrello_cen_dx/beccheggio	rotazione	-1900.0 -5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/ruota_motrice	carrello_cen_dx/beccheggio	rotazione	-2930.6 -9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/ruota_tendicingolo	carrello_cen_dx/beccheggio	rotazione	2930.6 -9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_inf_0	carrello_cen_dx/beccheggio	rotazione	-1880.0749999999998 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_inf_1	carrello_cen_dx/beccheggio	rotazione	-1253.3833333333332 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_inf_2	carrello_cen_dx/beccheggio	rotazione	-626.6916666666666 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_inf_3	carrello_cen_dx/beccheggio	rotazione	0.0 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_inf_4	carrello_cen_dx/beccheggio	rotazione	626.6916666666666 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_inf_5	carrello_cen_dx/beccheggio	rotazione	1253.3833333333337 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_inf_6	carrello_cen_dx/beccheggio	rotazione	1880.0749999999998 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_sup_0	carrello_cen_dx/beccheggio	rotazione	1900.0 -9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_cen_dx/cingolo_dx/rullo_sup_1	carrello_cen_dx/beccheggio	rotazione	-1900.0 -9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/ruota_motrice	carrello_pos_sx/beccheggio	rotazione	-16228.92 9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/ruota_tendicingolo	carrello_pos_sx/beccheggio	rotazione	-10367.72 9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_inf_0	carrello_pos_sx/beccheggio	rotazione	-15178.395 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_inf_1	carrello_pos_sx/beccheggio	rotazione	-14551.703333333333 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_inf_2	carrello_pos_sx/beccheggio	rotazione	-13925.011666666665 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_inf_3	carrello_pos_sx/beccheggio	rotazione	-13298.32 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_inf_4	carrello_pos_sx/beccheggio	rotazione	-12671.628333333334 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_inf_5	carrello_pos_sx/beccheggio	rotazione	-12044.936666666666 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_inf_6	carrello_pos_sx/beccheggio	rotazione	-11418.244999999999 9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_sup_0	carrello_pos_sx/beccheggio	rotazione	-11398.32 9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_sx/rullo_sup_1	carrello_pos_sx/beccheggio	rotazione	-15198.32 9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/ruota_motrice	carrello_pos_sx/beccheggio	rotazione	-16228.92 5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/ruota_tendicingolo	carrello_pos_sx/beccheggio	rotazione	-10367.72 5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_inf_0	carrello_pos_sx/beccheggio	rotazione	-15178.395 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_inf_1	carrello_pos_sx/beccheggio	rotazione	-14551.703333333333 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_inf_2	carrello_pos_sx/beccheggio	rotazione	-13925.011666666665 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_inf_3	carrello_pos_sx/beccheggio	rotazione	-13298.32 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_inf_4	carrello_pos_sx/beccheggio	rotazione	-12671.628333333334 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_inf_5	carrello_pos_sx/beccheggio	rotazione	-12044.936666666666 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_inf_6	carrello_pos_sx/beccheggio	rotazione	-11418.244999999999 5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_sup_0	carrello_pos_sx/beccheggio	rotazione	-11398.32 5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_sx/cingolo_dx/rullo_sup_1	carrello_pos_sx/beccheggio	rotazione	-15198.32 5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/ruota_motrice	carrello_pos_dx/beccheggio	rotazione	-16228.92 -5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/ruota_tendicingolo	carrello_pos_dx/beccheggio	rotazione	-10367.72 -5202.25 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_inf_0	carrello_pos_dx/beccheggio	rotazione	-15178.395 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_inf_1	carrello_pos_dx/beccheggio	rotazione	-14551.703333333333 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_inf_2	carrello_pos_dx/beccheggio	rotazione	-13925.011666666665 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_inf_3	carrello_pos_dx/beccheggio	rotazione	-13298.32 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_inf_4	carrello_pos_dx/beccheggio	rotazione	-12671.628333333334 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_inf_5	carrello_pos_dx/beccheggio	rotazione	-12044.936666666666 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_inf_6	carrello_pos_dx/beccheggio	rotazione	-11418.244999999999 -5202.25 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_sup_0	carrello_pos_dx/beccheggio	rotazione	-11398.32 -5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_sx/rullo_sup_1	carrello_pos_dx/beccheggio	rotazione	-15198.32 -5202.25 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/ruota_motrice	carrello_pos_dx/beccheggio	rotazione	-16228.92 -9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/ruota_tendicingolo	carrello_pos_dx/beccheggio	rotazione	-10367.72 -9597.75 1053.4	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_inf_0	carrello_pos_dx/beccheggio	rotazione	-15178.395 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_inf_1	carrello_pos_dx/beccheggio	rotazione	-14551.703333333333 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_inf_2	carrello_pos_dx/beccheggio	rotazione	-13925.011666666665 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_inf_3	carrello_pos_dx/beccheggio	rotazione	-13298.32 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_inf_4	carrello_pos_dx/beccheggio	rotazione	-12671.628333333334 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_inf_5	carrello_pos_dx/beccheggio	rotazione	-12044.936666666666 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_inf_6	carrello_pos_dx/beccheggio	rotazione	-11418.244999999999 -9597.75 535.9	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_sup_0	carrello_pos_dx/beccheggio	rotazione	-11398.32 -9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+giunto	carrello_pos_dx/cingolo_dx/rullo_sup_1	carrello_pos_dx/beccheggio	rotazione	-15198.32 -9597.75 1764.1	0.0 1.0 0.0	0.0	-10800.0	10800.0
+cingolo	carrello_ant_sx/cingolo_sx/nastro	carrello_ant_sx/beccheggio	13298.32 9597.75 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	44,45	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_ant_sx/cingolo_sx/nastro	46,47	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_sx/nastro	48,49	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_sx/nastro	50,51	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_sx/nastro	52,53	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_sx/nastro	54,55	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_sx/nastro	56,57	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_sx/nastro	58,59	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_sx/nastro	60,61	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_sx/nastro	62,63	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_ant_sx/cingolo_sx/nastro	64,65	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_ant_sx/cingolo_sx/nastro	66,67	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_ant_sx/cingolo_sx/nastro	68,69	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_ant_sx/cingolo_sx/nastro	70,71	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_ant_sx/cingolo_sx/nastro	72,73	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_ant_sx/cingolo_sx/nastro	74,75	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_ant_sx/cingolo_sx/nastro	76,77	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_ant_sx/cingolo_sx/nastro	78,79	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_ant_sx/cingolo_sx/nastro	80,81	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_ant_sx/cingolo_sx/nastro	82,83	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_ant_sx/cingolo_sx/nastro	84,85	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	86,87	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	88,89	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	90,91	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	92,93	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	94,95	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	96,97	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	98,99	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_sx/nastro	100,101	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_ant_sx/cingolo_sx/nastro	102,103	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_ant_sx/cingolo_sx/nastro	104,105	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_ant_sx/cingolo_sx/nastro	106,107	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_ant_sx/cingolo_sx/nastro	108,109	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_ant_sx/cingolo_sx/nastro	110,111	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_ant_sx/cingolo_sx/nastro	112,113	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_ant_sx/cingolo_sx/nastro	114,115	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_ant_sx/cingolo_sx/nastro	116,117	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_ant_sx/cingolo_sx/nastro	118,119	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_ant_sx/cingolo_dx/nastro	carrello_ant_sx/beccheggio	13298.32 5202.25 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	146,147	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_ant_sx/cingolo_dx/nastro	148,149	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_dx/nastro	150,151	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_dx/nastro	152,153	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_dx/nastro	154,155	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_dx/nastro	156,157	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_dx/nastro	158,159	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_dx/nastro	160,161	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_dx/nastro	162,163	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_ant_sx/cingolo_dx/nastro	164,165	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_ant_sx/cingolo_dx/nastro	166,167	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_ant_sx/cingolo_dx/nastro	168,169	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_ant_sx/cingolo_dx/nastro	170,171	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_ant_sx/cingolo_dx/nastro	172,173	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_ant_sx/cingolo_dx/nastro	174,175	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_ant_sx/cingolo_dx/nastro	176,177	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_ant_sx/cingolo_dx/nastro	178,179	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_ant_sx/cingolo_dx/nastro	180,181	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_ant_sx/cingolo_dx/nastro	182,183	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_ant_sx/cingolo_dx/nastro	184,185	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_ant_sx/cingolo_dx/nastro	186,187	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	188,189	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	190,191	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	192,193	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	194,195	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	196,197	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	198,199	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	200,201	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_ant_sx/cingolo_dx/nastro	202,203	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_ant_sx/cingolo_dx/nastro	204,205	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_ant_sx/cingolo_dx/nastro	206,207	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_ant_sx/cingolo_dx/nastro	208,209	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_ant_sx/cingolo_dx/nastro	210,211	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_ant_sx/cingolo_dx/nastro	212,213	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_ant_sx/cingolo_dx/nastro	214,215	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_ant_sx/cingolo_dx/nastro	216,217	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_ant_sx/cingolo_dx/nastro	218,219	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_ant_sx/cingolo_dx/nastro	220,221	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_ant_dx/cingolo_sx/nastro	carrello_ant_dx/beccheggio	13298.32 -5202.25 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	265,266	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_ant_dx/cingolo_sx/nastro	267,268	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_sx/nastro	269,270	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_sx/nastro	271,272	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_sx/nastro	273,274	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_sx/nastro	275,276	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_sx/nastro	277,278	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_sx/nastro	279,280	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_sx/nastro	281,282	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_sx/nastro	283,284	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_ant_dx/cingolo_sx/nastro	285,286	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_ant_dx/cingolo_sx/nastro	287,288	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_ant_dx/cingolo_sx/nastro	289,290	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_ant_dx/cingolo_sx/nastro	291,292	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_ant_dx/cingolo_sx/nastro	293,294	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_ant_dx/cingolo_sx/nastro	295,296	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_ant_dx/cingolo_sx/nastro	297,298	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_ant_dx/cingolo_sx/nastro	299,300	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_ant_dx/cingolo_sx/nastro	301,302	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_ant_dx/cingolo_sx/nastro	303,304	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_ant_dx/cingolo_sx/nastro	305,306	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	307,308	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	309,310	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	311,312	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	313,314	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	315,316	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	317,318	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	319,320	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_sx/nastro	321,322	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_ant_dx/cingolo_sx/nastro	323,324	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_ant_dx/cingolo_sx/nastro	325,326	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_ant_dx/cingolo_sx/nastro	327,328	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_ant_dx/cingolo_sx/nastro	329,330	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_ant_dx/cingolo_sx/nastro	331,332	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_ant_dx/cingolo_sx/nastro	333,334	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_ant_dx/cingolo_sx/nastro	335,336	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_ant_dx/cingolo_sx/nastro	337,338	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_ant_dx/cingolo_sx/nastro	339,340	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_ant_dx/cingolo_dx/nastro	carrello_ant_dx/beccheggio	13298.32 -9597.75 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	367,368	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_ant_dx/cingolo_dx/nastro	369,370	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_dx/nastro	371,372	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_dx/nastro	373,374	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_dx/nastro	375,376	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_dx/nastro	377,378	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_dx/nastro	379,380	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_dx/nastro	381,382	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_dx/nastro	383,384	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_ant_dx/cingolo_dx/nastro	385,386	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_ant_dx/cingolo_dx/nastro	387,388	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_ant_dx/cingolo_dx/nastro	389,390	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_ant_dx/cingolo_dx/nastro	391,392	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_ant_dx/cingolo_dx/nastro	393,394	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_ant_dx/cingolo_dx/nastro	395,396	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_ant_dx/cingolo_dx/nastro	397,398	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_ant_dx/cingolo_dx/nastro	399,400	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_ant_dx/cingolo_dx/nastro	401,402	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_ant_dx/cingolo_dx/nastro	403,404	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_ant_dx/cingolo_dx/nastro	405,406	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_ant_dx/cingolo_dx/nastro	407,408	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	409,410	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	411,412	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	413,414	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	415,416	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	417,418	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	419,420	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	421,422	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_ant_dx/cingolo_dx/nastro	423,424	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_ant_dx/cingolo_dx/nastro	425,426	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_ant_dx/cingolo_dx/nastro	427,428	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_ant_dx/cingolo_dx/nastro	429,430	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_ant_dx/cingolo_dx/nastro	431,432	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_ant_dx/cingolo_dx/nastro	433,434	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_ant_dx/cingolo_dx/nastro	435,436	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_ant_dx/cingolo_dx/nastro	437,438	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_ant_dx/cingolo_dx/nastro	439,440	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_ant_dx/cingolo_dx/nastro	441,442	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_cen_sx/cingolo_sx/nastro	carrello_cen_sx/beccheggio	0.0 9597.75 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	486,487	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_cen_sx/cingolo_sx/nastro	488,489	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_sx/nastro	490,491	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_sx/nastro	492,493	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_sx/nastro	494,495	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_sx/nastro	496,497	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_sx/nastro	498,499	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_sx/nastro	500,501	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_sx/nastro	502,503	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_sx/nastro	504,505	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_cen_sx/cingolo_sx/nastro	506,507	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_cen_sx/cingolo_sx/nastro	508,509	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_cen_sx/cingolo_sx/nastro	510,511	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_cen_sx/cingolo_sx/nastro	512,513	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_cen_sx/cingolo_sx/nastro	514,515	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_cen_sx/cingolo_sx/nastro	516,517	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_cen_sx/cingolo_sx/nastro	518,519	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_cen_sx/cingolo_sx/nastro	520,521	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_cen_sx/cingolo_sx/nastro	522,523	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_cen_sx/cingolo_sx/nastro	524,525	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_cen_sx/cingolo_sx/nastro	526,527	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	528,529	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	530,531	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	532,533	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	534,535	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	536,537	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	538,539	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	540,541	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_sx/nastro	542,543	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_cen_sx/cingolo_sx/nastro	544,545	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_cen_sx/cingolo_sx/nastro	546,547	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_cen_sx/cingolo_sx/nastro	548,549	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_cen_sx/cingolo_sx/nastro	550,551	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_cen_sx/cingolo_sx/nastro	552,553	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_cen_sx/cingolo_sx/nastro	554,555	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_cen_sx/cingolo_sx/nastro	556,557	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_cen_sx/cingolo_sx/nastro	558,559	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_cen_sx/cingolo_sx/nastro	560,561	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_cen_sx/cingolo_dx/nastro	carrello_cen_sx/beccheggio	0.0 5202.25 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	588,589	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_cen_sx/cingolo_dx/nastro	590,591	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_dx/nastro	592,593	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_dx/nastro	594,595	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_dx/nastro	596,597	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_dx/nastro	598,599	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_dx/nastro	600,601	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_dx/nastro	602,603	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_dx/nastro	604,605	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_cen_sx/cingolo_dx/nastro	606,607	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_cen_sx/cingolo_dx/nastro	608,609	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_cen_sx/cingolo_dx/nastro	610,611	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_cen_sx/cingolo_dx/nastro	612,613	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_cen_sx/cingolo_dx/nastro	614,615	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_cen_sx/cingolo_dx/nastro	616,617	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_cen_sx/cingolo_dx/nastro	618,619	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_cen_sx/cingolo_dx/nastro	620,621	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_cen_sx/cingolo_dx/nastro	622,623	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_cen_sx/cingolo_dx/nastro	624,625	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_cen_sx/cingolo_dx/nastro	626,627	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_cen_sx/cingolo_dx/nastro	628,629	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	630,631	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	632,633	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	634,635	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	636,637	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	638,639	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	640,641	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	642,643	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_cen_sx/cingolo_dx/nastro	644,645	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_cen_sx/cingolo_dx/nastro	646,647	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_cen_sx/cingolo_dx/nastro	648,649	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_cen_sx/cingolo_dx/nastro	650,651	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_cen_sx/cingolo_dx/nastro	652,653	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_cen_sx/cingolo_dx/nastro	654,655	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_cen_sx/cingolo_dx/nastro	656,657	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_cen_sx/cingolo_dx/nastro	658,659	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_cen_sx/cingolo_dx/nastro	660,661	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_cen_sx/cingolo_dx/nastro	662,663	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_cen_dx/cingolo_sx/nastro	carrello_cen_dx/beccheggio	0.0 -5202.25 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	707,708	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_cen_dx/cingolo_sx/nastro	709,710	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_sx/nastro	711,712	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_sx/nastro	713,714	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_sx/nastro	715,716	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_sx/nastro	717,718	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_sx/nastro	719,720	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_sx/nastro	721,722	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_sx/nastro	723,724	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_sx/nastro	725,726	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_cen_dx/cingolo_sx/nastro	727,728	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_cen_dx/cingolo_sx/nastro	729,730	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_cen_dx/cingolo_sx/nastro	731,732	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_cen_dx/cingolo_sx/nastro	733,734	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_cen_dx/cingolo_sx/nastro	735,736	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_cen_dx/cingolo_sx/nastro	737,738	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_cen_dx/cingolo_sx/nastro	739,740	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_cen_dx/cingolo_sx/nastro	741,742	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_cen_dx/cingolo_sx/nastro	743,744	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_cen_dx/cingolo_sx/nastro	745,746	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_cen_dx/cingolo_sx/nastro	747,748	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	749,750	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	751,752	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	753,754	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	755,756	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	757,758	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	759,760	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	761,762	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_sx/nastro	763,764	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_cen_dx/cingolo_sx/nastro	765,766	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_cen_dx/cingolo_sx/nastro	767,768	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_cen_dx/cingolo_sx/nastro	769,770	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_cen_dx/cingolo_sx/nastro	771,772	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_cen_dx/cingolo_sx/nastro	773,774	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_cen_dx/cingolo_sx/nastro	775,776	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_cen_dx/cingolo_sx/nastro	777,778	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_cen_dx/cingolo_sx/nastro	779,780	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_cen_dx/cingolo_sx/nastro	781,782	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_cen_dx/cingolo_dx/nastro	carrello_cen_dx/beccheggio	0.0 -9597.75 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	809,810	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_cen_dx/cingolo_dx/nastro	811,812	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_dx/nastro	813,814	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_dx/nastro	815,816	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_dx/nastro	817,818	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_dx/nastro	819,820	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_dx/nastro	821,822	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_dx/nastro	823,824	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_dx/nastro	825,826	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_cen_dx/cingolo_dx/nastro	827,828	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_cen_dx/cingolo_dx/nastro	829,830	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_cen_dx/cingolo_dx/nastro	831,832	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_cen_dx/cingolo_dx/nastro	833,834	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_cen_dx/cingolo_dx/nastro	835,836	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_cen_dx/cingolo_dx/nastro	837,838	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_cen_dx/cingolo_dx/nastro	839,840	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_cen_dx/cingolo_dx/nastro	841,842	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_cen_dx/cingolo_dx/nastro	843,844	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_cen_dx/cingolo_dx/nastro	845,846	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_cen_dx/cingolo_dx/nastro	847,848	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_cen_dx/cingolo_dx/nastro	849,850	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	851,852	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	853,854	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	855,856	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	857,858	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	859,860	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	861,862	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	863,864	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_cen_dx/cingolo_dx/nastro	865,866	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_cen_dx/cingolo_dx/nastro	867,868	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_cen_dx/cingolo_dx/nastro	869,870	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_cen_dx/cingolo_dx/nastro	871,872	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_cen_dx/cingolo_dx/nastro	873,874	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_cen_dx/cingolo_dx/nastro	875,876	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_cen_dx/cingolo_dx/nastro	877,878	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_cen_dx/cingolo_dx/nastro	879,880	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_cen_dx/cingolo_dx/nastro	881,882	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_cen_dx/cingolo_dx/nastro	883,884	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_pos_sx/cingolo_sx/nastro	carrello_pos_sx/beccheggio	-13298.32 9597.75 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	928,929	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_pos_sx/cingolo_sx/nastro	930,931	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_sx/nastro	932,933	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_sx/nastro	934,935	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_sx/nastro	936,937	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_sx/nastro	938,939	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_sx/nastro	940,941	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_sx/nastro	942,943	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_sx/nastro	944,945	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_sx/nastro	946,947	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_pos_sx/cingolo_sx/nastro	948,949	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_pos_sx/cingolo_sx/nastro	950,951	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_pos_sx/cingolo_sx/nastro	952,953	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_pos_sx/cingolo_sx/nastro	954,955	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_pos_sx/cingolo_sx/nastro	956,957	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_pos_sx/cingolo_sx/nastro	958,959	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_pos_sx/cingolo_sx/nastro	960,961	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_pos_sx/cingolo_sx/nastro	962,963	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_pos_sx/cingolo_sx/nastro	964,965	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_pos_sx/cingolo_sx/nastro	966,967	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_pos_sx/cingolo_sx/nastro	968,969	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	970,971	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	972,973	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	974,975	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	976,977	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	978,979	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	980,981	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	982,983	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_sx/nastro	984,985	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_pos_sx/cingolo_sx/nastro	986,987	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_pos_sx/cingolo_sx/nastro	988,989	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_pos_sx/cingolo_sx/nastro	990,991	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_pos_sx/cingolo_sx/nastro	992,993	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_pos_sx/cingolo_sx/nastro	994,995	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_pos_sx/cingolo_sx/nastro	996,997	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_pos_sx/cingolo_sx/nastro	998,999	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_pos_sx/cingolo_sx/nastro	1000,1001	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_pos_sx/cingolo_sx/nastro	1002,1003	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_pos_sx/cingolo_dx/nastro	carrello_pos_sx/beccheggio	-13298.32 5202.25 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1030,1031	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_pos_sx/cingolo_dx/nastro	1032,1033	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_dx/nastro	1034,1035	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_dx/nastro	1036,1037	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_dx/nastro	1038,1039	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_dx/nastro	1040,1041	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_dx/nastro	1042,1043	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_dx/nastro	1044,1045	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_dx/nastro	1046,1047	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_pos_sx/cingolo_dx/nastro	1048,1049	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_pos_sx/cingolo_dx/nastro	1050,1051	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_pos_sx/cingolo_dx/nastro	1052,1053	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_pos_sx/cingolo_dx/nastro	1054,1055	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_pos_sx/cingolo_dx/nastro	1056,1057	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_pos_sx/cingolo_dx/nastro	1058,1059	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_pos_sx/cingolo_dx/nastro	1060,1061	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_pos_sx/cingolo_dx/nastro	1062,1063	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_pos_sx/cingolo_dx/nastro	1064,1065	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_pos_sx/cingolo_dx/nastro	1066,1067	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_pos_sx/cingolo_dx/nastro	1068,1069	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_pos_sx/cingolo_dx/nastro	1070,1071	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1072,1073	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1074,1075	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1076,1077	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1078,1079	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1080,1081	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1082,1083	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1084,1085	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_pos_sx/cingolo_dx/nastro	1086,1087	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_pos_sx/cingolo_dx/nastro	1088,1089	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_pos_sx/cingolo_dx/nastro	1090,1091	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_pos_sx/cingolo_dx/nastro	1092,1093	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_pos_sx/cingolo_dx/nastro	1094,1095	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_pos_sx/cingolo_dx/nastro	1096,1097	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_pos_sx/cingolo_dx/nastro	1098,1099	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_pos_sx/cingolo_dx/nastro	1100,1101	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_pos_sx/cingolo_dx/nastro	1102,1103	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_pos_sx/cingolo_dx/nastro	1104,1105	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_pos_dx/cingolo_sx/nastro	carrello_pos_dx/beccheggio	-13298.32 -5202.25 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1149,1150	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_pos_dx/cingolo_sx/nastro	1151,1152	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_sx/nastro	1153,1154	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_sx/nastro	1155,1156	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_sx/nastro	1157,1158	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_sx/nastro	1159,1160	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_sx/nastro	1161,1162	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_sx/nastro	1163,1164	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_sx/nastro	1165,1166	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_sx/nastro	1167,1168	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_pos_dx/cingolo_sx/nastro	1169,1170	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_pos_dx/cingolo_sx/nastro	1171,1172	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_pos_dx/cingolo_sx/nastro	1173,1174	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_pos_dx/cingolo_sx/nastro	1175,1176	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_pos_dx/cingolo_sx/nastro	1177,1178	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_pos_dx/cingolo_sx/nastro	1179,1180	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_pos_dx/cingolo_sx/nastro	1181,1182	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_pos_dx/cingolo_sx/nastro	1183,1184	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_pos_dx/cingolo_sx/nastro	1185,1186	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_pos_dx/cingolo_sx/nastro	1187,1188	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_pos_dx/cingolo_sx/nastro	1189,1190	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1191,1192	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1193,1194	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1195,1196	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1197,1198	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1199,1200	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1201,1202	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1203,1204	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_sx/nastro	1205,1206	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_pos_dx/cingolo_sx/nastro	1207,1208	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_pos_dx/cingolo_sx/nastro	1209,1210	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_pos_dx/cingolo_sx/nastro	1211,1212	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_pos_dx/cingolo_sx/nastro	1213,1214	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_pos_dx/cingolo_sx/nastro	1215,1216	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_pos_dx/cingolo_sx/nastro	1217,1218	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_pos_dx/cingolo_sx/nastro	1219,1220	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_pos_dx/cingolo_sx/nastro	1221,1222	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_pos_dx/cingolo_sx/nastro	1223,1224	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+cingolo	carrello_pos_dx/cingolo_dx/nastro	carrello_pos_dx/beccheggio	-13298.32 -9597.75 0.0	1.0 0.0 0.0	0.0 0.0 1.0	-1900.0,202.39999999999998;1900.0,202.39999999999998;2930.6,386.4000000000001;3116.202486915618,412.7435266457244;3287.1440321233677,489.69320284636365;3429.921777599135,611.1706902349872;3533.2575544003203,767.5803503531905;3588.9887574606,946.5672145383872;3592.7131186156066,1133.9929162961325;3544.1364465390275,1315.052496201093;3447.0958652344907,1475.443861696477;3309.25671544956,1602.4975248942128;2089.3283577247803,2038.6487624471063;2060.7926926726304,2056.277959440963;2030.6305232151399,2070.9516195240603;1999.1469558884437,2082.5213107473414;1966.6604638774957,2090.8699994730805;1933.4996654888346,2095.9132342329585;1900.0,2097.6;-1900.0,2097.6;-1933.4996654888346,2095.9132342329585;-1966.6604638774957,2090.8699994730805;-1999.1469558884437,2082.5213107473414;-2030.6305232151399,2070.9516195240603;-2060.7926926726304,2056.277959440963;-2089.3283577247803,2038.6487624471065;-3309.25671544956,1602.497524894213;-3447.0958652344907,1475.443861696477;-3544.1364465390275,1315.0524962010932;-3592.7131186156066,1133.9929162961328;-3588.9887574606,946.5672145383872;-3533.2575544003203,767.5803503531904;-3429.921777599135,611.1706902349872;-3287.1440321233677,489.69320284636365;-3116.2024869156185,412.7435266457244;-2930.6,386.4000000000001	0.0	-100000.0	100000.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1251,1252	0.0	-1900.0	202.39999999999998	-3.0532550171509105
+pattino	carrello_pos_dx/cingolo_dx/nastro	1253,1254	422.6770922121456	-1477.3229077878543	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_dx/nastro	1255,1256	845.3541844242912	-1054.6458155757086	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_dx/nastro	1257,1258	1268.0312766364368	-631.9687233635632	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_dx/nastro	1259,1260	1690.7083688485825	-209.2916311514175	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_dx/nastro	1261,1262	2113.385461060728	213.38546106072818	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_dx/nastro	1263,1264	2536.0625532728736	636.0625532728736	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_dx/nastro	1265,1266	2958.7396454850195	1058.7396454850195	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_dx/nastro	1267,1268	3381.416737697165	1481.416737697165	202.39999999999998	3.141592653589793
+pattino	carrello_pos_dx/cingolo_dx/nastro	1269,1270	3804.0938299093104	1904.0301032182724	203.11952163027567	3.0515393692331347
+pattino	carrello_pos_dx/cingolo_dx/nastro	1271,1272	4226.770922121456	2320.127583414059	277.4082237028788	2.964917380712028
+pattino	carrello_pos_dx/cingolo_dx/nastro	1273,1274	4649.448014333602	2736.2250636098456	351.6969257754819	2.966089733094414
+pattino	carrello_pos_dx/cingolo_dx/nastro	1275,1276	5072.125106545747	3150.6400346049395	428.245657158332	2.7938146958167094
+pattino	carrello_pos_dx/cingolo_dx/nastro	1277,1278	5494.802198757893	3477.0619447415215	682.5223338660376	2.1656960978358692
+pattino	carrello_pos_dx/cingolo_dx/nastro	1279,1280	5917.479290970039	3591.6364457424893	1079.8101557074474	1.537486498575294
+pattino	carrello_pos_dx/cingolo_dx/nastro	1281,1282	6340.156383182184	3450.430464179068	1469.9323440312874	0.8940263644780326
+pattino	carrello_pos_dx/cingolo_dx/nastro	1283,1284	6762.83347539433	3093.83783136932	1679.5145171535703	0.34336016159689037
+pattino	carrello_pos_dx/cingolo_dx/nastro	1285,1286	7185.510567606476	2695.832918830795	1821.810033162037	0.34336016159688987
+pattino	carrello_pos_dx/cingolo_dx/nastro	1287,1288	7608.187659818621	2297.8280062922704	1964.1055491705033	0.34336016159689087
+pattino	carrello_pos_dx/cingolo_dx/nastro	1289,1290	8030.864752030767	1899.9999999999945	2097.6	0.15084953236332094
+pattino	carrello_pos_dx/cingolo_dx/nastro	1291,1292	8453.541844242913	1477.3229077878486	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1293,1294	8876.218936455058	1054.6458155757036	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1295,1296	9298.896028667205	631.9687233635568	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1297,1298	9721.57312087935	209.29163115141182	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1299,1300	10144.250213091495	-213.38546106073318	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1301,1302	10566.927305303641	-636.06255327288	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1303,1304	10989.604397515786	-1058.739645485025	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1305,1306	11412.281489727931	-1481.41673769717	2097.6	0.0
+pattino	carrello_pos_dx/cingolo_dx/nastro	1307,1308	11834.958581940078	-1904.0886502216322	2097.3941294300516	-0.15422054991169404
+pattino	carrello_pos_dx/cingolo_dx/nastro	1309,1310	12257.635674152223	-2301.6828743346287	1962.7273490027385	-0.3433601615968908
+pattino	carrello_pos_dx/cingolo_dx/nastro	1311,1312	12680.312766364368	-2699.687786873153	1820.431832994272	-0.3433601615968899
+pattino	carrello_pos_dx/cingolo_dx/nastro	1313,1314	13102.989858576515	-3097.692699411679	1678.136316985805	-0.3433601615968908
+pattino	carrello_pos_dx/cingolo_dx/nastro	1315,1316	13525.66695078866	-3452.5496464508733	1466.4297007686528	-0.9031828560042541
+pattino	carrello_pos_dx/cingolo_dx/nastro	1317,1318	13948.344043000805	-3591.555112757594	1075.717133807681	-1.5429838652373666
+pattino	carrello_pos_dx/cingolo_dx/nastro	1319,1320	14371.021135212952	-3474.805287338028	679.1066434980955	-2.1712064174555286
+pattino	carrello_pos_dx/cingolo_dx/nastro	1321,1322	14793.698227425097	-3146.906995424331	426.56522215440685	-2.7992926537840535
+pattino	carrello_pos_dx/cingolo_dx/nastro	1323,1324	15216.375319637242	-2732.1949603915727	350.97740414520615	-2.965744198793256
+pattino	carrello_pos_dx/cingolo_dx/nastro	1325,1326	15639.052411849389	-2316.0974801957855	276.6887020726029	-2.964917380712028
+pezzo	14	ralla_centrale/rotazione
+pezzo	15	ralla_centrale/rotazione
+pezzo	17	ralla_centrale/rotazione
+pezzo	24	ralla_prua/rotazione
+pezzo	25	ralla_prua/rotazione
+pezzo	27	ralla_prua/rotazione
+pezzo	31	ralla_poppa/rotazione
+pezzo	32	ralla_poppa/rotazione
+pezzo	34	ralla_poppa/rotazione
+pezzo	120	carrello_ant_sx/cingolo_sx/ruota_motrice
+pezzo	121	carrello_ant_sx/cingolo_sx/ruota_motrice
+pezzo	122	carrello_ant_sx/cingolo_sx/ruota_tendicingolo
+pezzo	123	carrello_ant_sx/cingolo_sx/ruota_tendicingolo
+pezzo	124	carrello_ant_sx/cingolo_sx/rullo_inf_0
+pezzo	125	carrello_ant_sx/cingolo_sx/rullo_inf_0
+pezzo	126	carrello_ant_sx/cingolo_sx/rullo_inf_1
+pezzo	127	carrello_ant_sx/cingolo_sx/rullo_inf_1
+pezzo	128	carrello_ant_sx/cingolo_sx/rullo_inf_2
+pezzo	129	carrello_ant_sx/cingolo_sx/rullo_inf_2
+pezzo	130	carrello_ant_sx/cingolo_sx/rullo_inf_3
+pezzo	131	carrello_ant_sx/cingolo_sx/rullo_inf_3
+pezzo	132	carrello_ant_sx/cingolo_sx/rullo_inf_4
+pezzo	133	carrello_ant_sx/cingolo_sx/rullo_inf_4
+pezzo	134	carrello_ant_sx/cingolo_sx/rullo_inf_5
+pezzo	135	carrello_ant_sx/cingolo_sx/rullo_inf_5
+pezzo	136	carrello_ant_sx/cingolo_sx/rullo_inf_6
+pezzo	137	carrello_ant_sx/cingolo_sx/rullo_inf_6
+pezzo	138	carrello_ant_sx/cingolo_sx/rullo_sup_0
+pezzo	139	carrello_ant_sx/cingolo_sx/rullo_sup_0
+pezzo	140	carrello_ant_sx/cingolo_sx/rullo_sup_1
+pezzo	141	carrello_ant_sx/cingolo_sx/rullo_sup_1
+pezzo	142	carrello_ant_sx/beccheggio
+pezzo	143	carrello_ant_sx/beccheggio
+pezzo	144	carrello_ant_sx/beccheggio
+pezzo	145	carrello_ant_sx/beccheggio
+pezzo	222	carrello_ant_sx/cingolo_dx/ruota_motrice
+pezzo	223	carrello_ant_sx/cingolo_dx/ruota_motrice
+pezzo	224	carrello_ant_sx/cingolo_dx/ruota_tendicingolo
+pezzo	225	carrello_ant_sx/cingolo_dx/ruota_tendicingolo
+pezzo	226	carrello_ant_sx/cingolo_dx/rullo_inf_0
+pezzo	227	carrello_ant_sx/cingolo_dx/rullo_inf_0
+pezzo	228	carrello_ant_sx/cingolo_dx/rullo_inf_1
+pezzo	229	carrello_ant_sx/cingolo_dx/rullo_inf_1
+pezzo	230	carrello_ant_sx/cingolo_dx/rullo_inf_2
+pezzo	231	carrello_ant_sx/cingolo_dx/rullo_inf_2
+pezzo	232	carrello_ant_sx/cingolo_dx/rullo_inf_3
+pezzo	233	carrello_ant_sx/cingolo_dx/rullo_inf_3
+pezzo	234	carrello_ant_sx/cingolo_dx/rullo_inf_4
+pezzo	235	carrello_ant_sx/cingolo_dx/rullo_inf_4
+pezzo	236	carrello_ant_sx/cingolo_dx/rullo_inf_5
+pezzo	237	carrello_ant_sx/cingolo_dx/rullo_inf_5
+pezzo	238	carrello_ant_sx/cingolo_dx/rullo_inf_6
+pezzo	239	carrello_ant_sx/cingolo_dx/rullo_inf_6
+pezzo	240	carrello_ant_sx/cingolo_dx/rullo_sup_0
+pezzo	241	carrello_ant_sx/cingolo_dx/rullo_sup_0
+pezzo	242	carrello_ant_sx/cingolo_dx/rullo_sup_1
+pezzo	243	carrello_ant_sx/cingolo_dx/rullo_sup_1
+pezzo	244	carrello_ant_sx/beccheggio
+pezzo	245	carrello_ant_sx/beccheggio
+pezzo	246	carrello_ant_sx/beccheggio
+pezzo	247	carrello_ant_sx/beccheggio
+pezzo	248	carrello_ant_sx/beccheggio
+pezzo	249	carrello_ant_sx/beccheggio
+pezzo	250	carrello_ant_sx/beccheggio
+pezzo	251	carrello_ant_sx/beccheggio
+pezzo	252	carrello_ant_sx/beccheggio
+pezzo	253	carrello_ant_sx/sterzo
+pezzo	254	carrello_ant_sx/sterzo
+pezzo	341	carrello_ant_dx/cingolo_sx/ruota_motrice
+pezzo	342	carrello_ant_dx/cingolo_sx/ruota_motrice
+pezzo	343	carrello_ant_dx/cingolo_sx/ruota_tendicingolo
+pezzo	344	carrello_ant_dx/cingolo_sx/ruota_tendicingolo
+pezzo	345	carrello_ant_dx/cingolo_sx/rullo_inf_0
+pezzo	346	carrello_ant_dx/cingolo_sx/rullo_inf_0
+pezzo	347	carrello_ant_dx/cingolo_sx/rullo_inf_1
+pezzo	348	carrello_ant_dx/cingolo_sx/rullo_inf_1
+pezzo	349	carrello_ant_dx/cingolo_sx/rullo_inf_2
+pezzo	350	carrello_ant_dx/cingolo_sx/rullo_inf_2
+pezzo	351	carrello_ant_dx/cingolo_sx/rullo_inf_3
+pezzo	352	carrello_ant_dx/cingolo_sx/rullo_inf_3
+pezzo	353	carrello_ant_dx/cingolo_sx/rullo_inf_4
+pezzo	354	carrello_ant_dx/cingolo_sx/rullo_inf_4
+pezzo	355	carrello_ant_dx/cingolo_sx/rullo_inf_5
+pezzo	356	carrello_ant_dx/cingolo_sx/rullo_inf_5
+pezzo	357	carrello_ant_dx/cingolo_sx/rullo_inf_6
+pezzo	358	carrello_ant_dx/cingolo_sx/rullo_inf_6
+pezzo	359	carrello_ant_dx/cingolo_sx/rullo_sup_0
+pezzo	360	carrello_ant_dx/cingolo_sx/rullo_sup_0
+pezzo	361	carrello_ant_dx/cingolo_sx/rullo_sup_1
+pezzo	362	carrello_ant_dx/cingolo_sx/rullo_sup_1
+pezzo	363	carrello_ant_dx/beccheggio
+pezzo	364	carrello_ant_dx/beccheggio
+pezzo	365	carrello_ant_dx/beccheggio
+pezzo	366	carrello_ant_dx/beccheggio
+pezzo	443	carrello_ant_dx/cingolo_dx/ruota_motrice
+pezzo	444	carrello_ant_dx/cingolo_dx/ruota_motrice
+pezzo	445	carrello_ant_dx/cingolo_dx/ruota_tendicingolo
+pezzo	446	carrello_ant_dx/cingolo_dx/ruota_tendicingolo
+pezzo	447	carrello_ant_dx/cingolo_dx/rullo_inf_0
+pezzo	448	carrello_ant_dx/cingolo_dx/rullo_inf_0
+pezzo	449	carrello_ant_dx/cingolo_dx/rullo_inf_1
+pezzo	450	carrello_ant_dx/cingolo_dx/rullo_inf_1
+pezzo	451	carrello_ant_dx/cingolo_dx/rullo_inf_2
+pezzo	452	carrello_ant_dx/cingolo_dx/rullo_inf_2
+pezzo	453	carrello_ant_dx/cingolo_dx/rullo_inf_3
+pezzo	454	carrello_ant_dx/cingolo_dx/rullo_inf_3
+pezzo	455	carrello_ant_dx/cingolo_dx/rullo_inf_4
+pezzo	456	carrello_ant_dx/cingolo_dx/rullo_inf_4
+pezzo	457	carrello_ant_dx/cingolo_dx/rullo_inf_5
+pezzo	458	carrello_ant_dx/cingolo_dx/rullo_inf_5
+pezzo	459	carrello_ant_dx/cingolo_dx/rullo_inf_6
+pezzo	460	carrello_ant_dx/cingolo_dx/rullo_inf_6
+pezzo	461	carrello_ant_dx/cingolo_dx/rullo_sup_0
+pezzo	462	carrello_ant_dx/cingolo_dx/rullo_sup_0
+pezzo	463	carrello_ant_dx/cingolo_dx/rullo_sup_1
+pezzo	464	carrello_ant_dx/cingolo_dx/rullo_sup_1
+pezzo	465	carrello_ant_dx/beccheggio
+pezzo	466	carrello_ant_dx/beccheggio
+pezzo	467	carrello_ant_dx/beccheggio
+pezzo	468	carrello_ant_dx/beccheggio
+pezzo	469	carrello_ant_dx/beccheggio
+pezzo	470	carrello_ant_dx/beccheggio
+pezzo	471	carrello_ant_dx/beccheggio
+pezzo	472	carrello_ant_dx/beccheggio
+pezzo	473	carrello_ant_dx/beccheggio
+pezzo	474	carrello_ant_dx/sterzo
+pezzo	475	carrello_ant_dx/sterzo
+pezzo	562	carrello_cen_sx/cingolo_sx/ruota_motrice
+pezzo	563	carrello_cen_sx/cingolo_sx/ruota_motrice
+pezzo	564	carrello_cen_sx/cingolo_sx/ruota_tendicingolo
+pezzo	565	carrello_cen_sx/cingolo_sx/ruota_tendicingolo
+pezzo	566	carrello_cen_sx/cingolo_sx/rullo_inf_0
+pezzo	567	carrello_cen_sx/cingolo_sx/rullo_inf_0
+pezzo	568	carrello_cen_sx/cingolo_sx/rullo_inf_1
+pezzo	569	carrello_cen_sx/cingolo_sx/rullo_inf_1
+pezzo	570	carrello_cen_sx/cingolo_sx/rullo_inf_2
+pezzo	571	carrello_cen_sx/cingolo_sx/rullo_inf_2
+pezzo	572	carrello_cen_sx/cingolo_sx/rullo_inf_3
+pezzo	573	carrello_cen_sx/cingolo_sx/rullo_inf_3
+pezzo	574	carrello_cen_sx/cingolo_sx/rullo_inf_4
+pezzo	575	carrello_cen_sx/cingolo_sx/rullo_inf_4
+pezzo	576	carrello_cen_sx/cingolo_sx/rullo_inf_5
+pezzo	577	carrello_cen_sx/cingolo_sx/rullo_inf_5
+pezzo	578	carrello_cen_sx/cingolo_sx/rullo_inf_6
+pezzo	579	carrello_cen_sx/cingolo_sx/rullo_inf_6
+pezzo	580	carrello_cen_sx/cingolo_sx/rullo_sup_0
+pezzo	581	carrello_cen_sx/cingolo_sx/rullo_sup_0
+pezzo	582	carrello_cen_sx/cingolo_sx/rullo_sup_1
+pezzo	583	carrello_cen_sx/cingolo_sx/rullo_sup_1
+pezzo	584	carrello_cen_sx/beccheggio
+pezzo	585	carrello_cen_sx/beccheggio
+pezzo	586	carrello_cen_sx/beccheggio
+pezzo	587	carrello_cen_sx/beccheggio
+pezzo	664	carrello_cen_sx/cingolo_dx/ruota_motrice
+pezzo	665	carrello_cen_sx/cingolo_dx/ruota_motrice
+pezzo	666	carrello_cen_sx/cingolo_dx/ruota_tendicingolo
+pezzo	667	carrello_cen_sx/cingolo_dx/ruota_tendicingolo
+pezzo	668	carrello_cen_sx/cingolo_dx/rullo_inf_0
+pezzo	669	carrello_cen_sx/cingolo_dx/rullo_inf_0
+pezzo	670	carrello_cen_sx/cingolo_dx/rullo_inf_1
+pezzo	671	carrello_cen_sx/cingolo_dx/rullo_inf_1
+pezzo	672	carrello_cen_sx/cingolo_dx/rullo_inf_2
+pezzo	673	carrello_cen_sx/cingolo_dx/rullo_inf_2
+pezzo	674	carrello_cen_sx/cingolo_dx/rullo_inf_3
+pezzo	675	carrello_cen_sx/cingolo_dx/rullo_inf_3
+pezzo	676	carrello_cen_sx/cingolo_dx/rullo_inf_4
+pezzo	677	carrello_cen_sx/cingolo_dx/rullo_inf_4
+pezzo	678	carrello_cen_sx/cingolo_dx/rullo_inf_5
+pezzo	679	carrello_cen_sx/cingolo_dx/rullo_inf_5
+pezzo	680	carrello_cen_sx/cingolo_dx/rullo_inf_6
+pezzo	681	carrello_cen_sx/cingolo_dx/rullo_inf_6
+pezzo	682	carrello_cen_sx/cingolo_dx/rullo_sup_0
+pezzo	683	carrello_cen_sx/cingolo_dx/rullo_sup_0
+pezzo	684	carrello_cen_sx/cingolo_dx/rullo_sup_1
+pezzo	685	carrello_cen_sx/cingolo_dx/rullo_sup_1
+pezzo	686	carrello_cen_sx/beccheggio
+pezzo	687	carrello_cen_sx/beccheggio
+pezzo	688	carrello_cen_sx/beccheggio
+pezzo	689	carrello_cen_sx/beccheggio
+pezzo	690	carrello_cen_sx/beccheggio
+pezzo	691	carrello_cen_sx/beccheggio
+pezzo	692	carrello_cen_sx/beccheggio
+pezzo	693	carrello_cen_sx/beccheggio
+pezzo	694	carrello_cen_sx/beccheggio
+pezzo	695	carrello_cen_sx/sterzo
+pezzo	696	carrello_cen_sx/sterzo
+pezzo	783	carrello_cen_dx/cingolo_sx/ruota_motrice
+pezzo	784	carrello_cen_dx/cingolo_sx/ruota_motrice
+pezzo	785	carrello_cen_dx/cingolo_sx/ruota_tendicingolo
+pezzo	786	carrello_cen_dx/cingolo_sx/ruota_tendicingolo
+pezzo	787	carrello_cen_dx/cingolo_sx/rullo_inf_0
+pezzo	788	carrello_cen_dx/cingolo_sx/rullo_inf_0
+pezzo	789	carrello_cen_dx/cingolo_sx/rullo_inf_1
+pezzo	790	carrello_cen_dx/cingolo_sx/rullo_inf_1
+pezzo	791	carrello_cen_dx/cingolo_sx/rullo_inf_2
+pezzo	792	carrello_cen_dx/cingolo_sx/rullo_inf_2
+pezzo	793	carrello_cen_dx/cingolo_sx/rullo_inf_3
+pezzo	794	carrello_cen_dx/cingolo_sx/rullo_inf_3
+pezzo	795	carrello_cen_dx/cingolo_sx/rullo_inf_4
+pezzo	796	carrello_cen_dx/cingolo_sx/rullo_inf_4
+pezzo	797	carrello_cen_dx/cingolo_sx/rullo_inf_5
+pezzo	798	carrello_cen_dx/cingolo_sx/rullo_inf_5
+pezzo	799	carrello_cen_dx/cingolo_sx/rullo_inf_6
+pezzo	800	carrello_cen_dx/cingolo_sx/rullo_inf_6
+pezzo	801	carrello_cen_dx/cingolo_sx/rullo_sup_0
+pezzo	802	carrello_cen_dx/cingolo_sx/rullo_sup_0
+pezzo	803	carrello_cen_dx/cingolo_sx/rullo_sup_1
+pezzo	804	carrello_cen_dx/cingolo_sx/rullo_sup_1
+pezzo	805	carrello_cen_dx/beccheggio
+pezzo	806	carrello_cen_dx/beccheggio
+pezzo	807	carrello_cen_dx/beccheggio
+pezzo	808	carrello_cen_dx/beccheggio
+pezzo	885	carrello_cen_dx/cingolo_dx/ruota_motrice
+pezzo	886	carrello_cen_dx/cingolo_dx/ruota_motrice
+pezzo	887	carrello_cen_dx/cingolo_dx/ruota_tendicingolo
+pezzo	888	carrello_cen_dx/cingolo_dx/ruota_tendicingolo
+pezzo	889	carrello_cen_dx/cingolo_dx/rullo_inf_0
+pezzo	890	carrello_cen_dx/cingolo_dx/rullo_inf_0
+pezzo	891	carrello_cen_dx/cingolo_dx/rullo_inf_1
+pezzo	892	carrello_cen_dx/cingolo_dx/rullo_inf_1
+pezzo	893	carrello_cen_dx/cingolo_dx/rullo_inf_2
+pezzo	894	carrello_cen_dx/cingolo_dx/rullo_inf_2
+pezzo	895	carrello_cen_dx/cingolo_dx/rullo_inf_3
+pezzo	896	carrello_cen_dx/cingolo_dx/rullo_inf_3
+pezzo	897	carrello_cen_dx/cingolo_dx/rullo_inf_4
+pezzo	898	carrello_cen_dx/cingolo_dx/rullo_inf_4
+pezzo	899	carrello_cen_dx/cingolo_dx/rullo_inf_5
+pezzo	900	carrello_cen_dx/cingolo_dx/rullo_inf_5
+pezzo	901	carrello_cen_dx/cingolo_dx/rullo_inf_6
+pezzo	902	carrello_cen_dx/cingolo_dx/rullo_inf_6
+pezzo	903	carrello_cen_dx/cingolo_dx/rullo_sup_0
+pezzo	904	carrello_cen_dx/cingolo_dx/rullo_sup_0
+pezzo	905	carrello_cen_dx/cingolo_dx/rullo_sup_1
+pezzo	906	carrello_cen_dx/cingolo_dx/rullo_sup_1
+pezzo	907	carrello_cen_dx/beccheggio
+pezzo	908	carrello_cen_dx/beccheggio
+pezzo	909	carrello_cen_dx/beccheggio
+pezzo	910	carrello_cen_dx/beccheggio
+pezzo	911	carrello_cen_dx/beccheggio
+pezzo	912	carrello_cen_dx/beccheggio
+pezzo	913	carrello_cen_dx/beccheggio
+pezzo	914	carrello_cen_dx/beccheggio
+pezzo	915	carrello_cen_dx/beccheggio
+pezzo	916	carrello_cen_dx/sterzo
+pezzo	917	carrello_cen_dx/sterzo
+pezzo	1004	carrello_pos_sx/cingolo_sx/ruota_motrice
+pezzo	1005	carrello_pos_sx/cingolo_sx/ruota_motrice
+pezzo	1006	carrello_pos_sx/cingolo_sx/ruota_tendicingolo
+pezzo	1007	carrello_pos_sx/cingolo_sx/ruota_tendicingolo
+pezzo	1008	carrello_pos_sx/cingolo_sx/rullo_inf_0
+pezzo	1009	carrello_pos_sx/cingolo_sx/rullo_inf_0
+pezzo	1010	carrello_pos_sx/cingolo_sx/rullo_inf_1
+pezzo	1011	carrello_pos_sx/cingolo_sx/rullo_inf_1
+pezzo	1012	carrello_pos_sx/cingolo_sx/rullo_inf_2
+pezzo	1013	carrello_pos_sx/cingolo_sx/rullo_inf_2
+pezzo	1014	carrello_pos_sx/cingolo_sx/rullo_inf_3
+pezzo	1015	carrello_pos_sx/cingolo_sx/rullo_inf_3
+pezzo	1016	carrello_pos_sx/cingolo_sx/rullo_inf_4
+pezzo	1017	carrello_pos_sx/cingolo_sx/rullo_inf_4
+pezzo	1018	carrello_pos_sx/cingolo_sx/rullo_inf_5
+pezzo	1019	carrello_pos_sx/cingolo_sx/rullo_inf_5
+pezzo	1020	carrello_pos_sx/cingolo_sx/rullo_inf_6
+pezzo	1021	carrello_pos_sx/cingolo_sx/rullo_inf_6
+pezzo	1022	carrello_pos_sx/cingolo_sx/rullo_sup_0
+pezzo	1023	carrello_pos_sx/cingolo_sx/rullo_sup_0
+pezzo	1024	carrello_pos_sx/cingolo_sx/rullo_sup_1
+pezzo	1025	carrello_pos_sx/cingolo_sx/rullo_sup_1
+pezzo	1026	carrello_pos_sx/beccheggio
+pezzo	1027	carrello_pos_sx/beccheggio
+pezzo	1028	carrello_pos_sx/beccheggio
+pezzo	1029	carrello_pos_sx/beccheggio
+pezzo	1106	carrello_pos_sx/cingolo_dx/ruota_motrice
+pezzo	1107	carrello_pos_sx/cingolo_dx/ruota_motrice
+pezzo	1108	carrello_pos_sx/cingolo_dx/ruota_tendicingolo
+pezzo	1109	carrello_pos_sx/cingolo_dx/ruota_tendicingolo
+pezzo	1110	carrello_pos_sx/cingolo_dx/rullo_inf_0
+pezzo	1111	carrello_pos_sx/cingolo_dx/rullo_inf_0
+pezzo	1112	carrello_pos_sx/cingolo_dx/rullo_inf_1
+pezzo	1113	carrello_pos_sx/cingolo_dx/rullo_inf_1
+pezzo	1114	carrello_pos_sx/cingolo_dx/rullo_inf_2
+pezzo	1115	carrello_pos_sx/cingolo_dx/rullo_inf_2
+pezzo	1116	carrello_pos_sx/cingolo_dx/rullo_inf_3
+pezzo	1117	carrello_pos_sx/cingolo_dx/rullo_inf_3
+pezzo	1118	carrello_pos_sx/cingolo_dx/rullo_inf_4
+pezzo	1119	carrello_pos_sx/cingolo_dx/rullo_inf_4
+pezzo	1120	carrello_pos_sx/cingolo_dx/rullo_inf_5
+pezzo	1121	carrello_pos_sx/cingolo_dx/rullo_inf_5
+pezzo	1122	carrello_pos_sx/cingolo_dx/rullo_inf_6
+pezzo	1123	carrello_pos_sx/cingolo_dx/rullo_inf_6
+pezzo	1124	carrello_pos_sx/cingolo_dx/rullo_sup_0
+pezzo	1125	carrello_pos_sx/cingolo_dx/rullo_sup_0
+pezzo	1126	carrello_pos_sx/cingolo_dx/rullo_sup_1
+pezzo	1127	carrello_pos_sx/cingolo_dx/rullo_sup_1
+pezzo	1128	carrello_pos_sx/beccheggio
+pezzo	1129	carrello_pos_sx/beccheggio
+pezzo	1130	carrello_pos_sx/beccheggio
+pezzo	1131	carrello_pos_sx/beccheggio
+pezzo	1132	carrello_pos_sx/beccheggio
+pezzo	1133	carrello_pos_sx/beccheggio
+pezzo	1134	carrello_pos_sx/beccheggio
+pezzo	1135	carrello_pos_sx/beccheggio
+pezzo	1136	carrello_pos_sx/beccheggio
+pezzo	1137	carrello_pos_sx/sterzo
+pezzo	1138	carrello_pos_sx/sterzo
+pezzo	1225	carrello_pos_dx/cingolo_sx/ruota_motrice
+pezzo	1226	carrello_pos_dx/cingolo_sx/ruota_motrice
+pezzo	1227	carrello_pos_dx/cingolo_sx/ruota_tendicingolo
+pezzo	1228	carrello_pos_dx/cingolo_sx/ruota_tendicingolo
+pezzo	1229	carrello_pos_dx/cingolo_sx/rullo_inf_0
+pezzo	1230	carrello_pos_dx/cingolo_sx/rullo_inf_0
+pezzo	1231	carrello_pos_dx/cingolo_sx/rullo_inf_1
+pezzo	1232	carrello_pos_dx/cingolo_sx/rullo_inf_1
+pezzo	1233	carrello_pos_dx/cingolo_sx/rullo_inf_2
+pezzo	1234	carrello_pos_dx/cingolo_sx/rullo_inf_2
+pezzo	1235	carrello_pos_dx/cingolo_sx/rullo_inf_3
+pezzo	1236	carrello_pos_dx/cingolo_sx/rullo_inf_3
+pezzo	1237	carrello_pos_dx/cingolo_sx/rullo_inf_4
+pezzo	1238	carrello_pos_dx/cingolo_sx/rullo_inf_4
+pezzo	1239	carrello_pos_dx/cingolo_sx/rullo_inf_5
+pezzo	1240	carrello_pos_dx/cingolo_sx/rullo_inf_5
+pezzo	1241	carrello_pos_dx/cingolo_sx/rullo_inf_6
+pezzo	1242	carrello_pos_dx/cingolo_sx/rullo_inf_6
+pezzo	1243	carrello_pos_dx/cingolo_sx/rullo_sup_0
+pezzo	1244	carrello_pos_dx/cingolo_sx/rullo_sup_0
+pezzo	1245	carrello_pos_dx/cingolo_sx/rullo_sup_1
+pezzo	1246	carrello_pos_dx/cingolo_sx/rullo_sup_1
+pezzo	1247	carrello_pos_dx/beccheggio
+pezzo	1248	carrello_pos_dx/beccheggio
+pezzo	1249	carrello_pos_dx/beccheggio
+pezzo	1250	carrello_pos_dx/beccheggio
+pezzo	1327	carrello_pos_dx/cingolo_dx/ruota_motrice
+pezzo	1328	carrello_pos_dx/cingolo_dx/ruota_motrice
+pezzo	1329	carrello_pos_dx/cingolo_dx/ruota_tendicingolo
+pezzo	1330	carrello_pos_dx/cingolo_dx/ruota_tendicingolo
+pezzo	1331	carrello_pos_dx/cingolo_dx/rullo_inf_0
+pezzo	1332	carrello_pos_dx/cingolo_dx/rullo_inf_0
+pezzo	1333	carrello_pos_dx/cingolo_dx/rullo_inf_1
+pezzo	1334	carrello_pos_dx/cingolo_dx/rullo_inf_1
+pezzo	1335	carrello_pos_dx/cingolo_dx/rullo_inf_2
+pezzo	1336	carrello_pos_dx/cingolo_dx/rullo_inf_2
+pezzo	1337	carrello_pos_dx/cingolo_dx/rullo_inf_3
+pezzo	1338	carrello_pos_dx/cingolo_dx/rullo_inf_3
+pezzo	1339	carrello_pos_dx/cingolo_dx/rullo_inf_4
+pezzo	1340	carrello_pos_dx/cingolo_dx/rullo_inf_4
+pezzo	1341	carrello_pos_dx/cingolo_dx/rullo_inf_5
+pezzo	1342	carrello_pos_dx/cingolo_dx/rullo_inf_5
+pezzo	1343	carrello_pos_dx/cingolo_dx/rullo_inf_6
+pezzo	1344	carrello_pos_dx/cingolo_dx/rullo_inf_6
+pezzo	1345	carrello_pos_dx/cingolo_dx/rullo_sup_0
+pezzo	1346	carrello_pos_dx/cingolo_dx/rullo_sup_0
+pezzo	1347	carrello_pos_dx/cingolo_dx/rullo_sup_1
+pezzo	1348	carrello_pos_dx/cingolo_dx/rullo_sup_1
+pezzo	1349	carrello_pos_dx/beccheggio
+pezzo	1350	carrello_pos_dx/beccheggio
+pezzo	1351	carrello_pos_dx/beccheggio
+pezzo	1352	carrello_pos_dx/beccheggio
+pezzo	1353	carrello_pos_dx/beccheggio
+pezzo	1354	carrello_pos_dx/beccheggio
+pezzo	1355	carrello_pos_dx/beccheggio
+pezzo	1356	carrello_pos_dx/beccheggio
+pezzo	1357	carrello_pos_dx/beccheggio
+pezzo	1358	carrello_pos_dx/sterzo
+pezzo	1359	carrello_pos_dx/sterzo
+clip	dimostrazione	8.0	0
+chiave	dimostrazione	carrello_ant_sx/sterzo	0.0	0	morbida
+chiave	dimostrazione	carrello_ant_sx/sterzo	1.5	30	morbida
+chiave	dimostrazione	carrello_ant_sx/sterzo	3.0	-30	morbida
+chiave	dimostrazione	carrello_ant_sx/sterzo	4.5	25	morbida
+chiave	dimostrazione	carrello_ant_sx/sterzo	6.5	-25	morbida
+chiave	dimostrazione	carrello_ant_sx/sterzo	8.0	0	morbida
+chiave	dimostrazione	carrello_ant_dx/sterzo	0.0	0	morbida
+chiave	dimostrazione	carrello_ant_dx/sterzo	1.5	30	morbida
+chiave	dimostrazione	carrello_ant_dx/sterzo	3.0	-30	morbida
+chiave	dimostrazione	carrello_ant_dx/sterzo	4.5	25	morbida
+chiave	dimostrazione	carrello_ant_dx/sterzo	6.5	-25	morbida
+chiave	dimostrazione	carrello_ant_dx/sterzo	8.0	0	morbida
+chiave	dimostrazione	carrello_cen_sx/sterzo	0.0	0	morbida
+chiave	dimostrazione	carrello_cen_sx/sterzo	1.5	0	morbida
+chiave	dimostrazione	carrello_cen_sx/sterzo	3.0	0	morbida
+chiave	dimostrazione	carrello_cen_sx/sterzo	4.5	25	morbida
+chiave	dimostrazione	carrello_cen_sx/sterzo	6.5	-25	morbida
+chiave	dimostrazione	carrello_cen_sx/sterzo	8.0	0	morbida
+chiave	dimostrazione	carrello_cen_dx/sterzo	0.0	0	morbida
+chiave	dimostrazione	carrello_cen_dx/sterzo	1.5	0	morbida
+chiave	dimostrazione	carrello_cen_dx/sterzo	3.0	0	morbida
+chiave	dimostrazione	carrello_cen_dx/sterzo	4.5	25	morbida
+chiave	dimostrazione	carrello_cen_dx/sterzo	6.5	-25	morbida
+chiave	dimostrazione	carrello_cen_dx/sterzo	8.0	0	morbida
+chiave	dimostrazione	carrello_pos_sx/sterzo	0.0	0	morbida
+chiave	dimostrazione	carrello_pos_sx/sterzo	1.5	-30	morbida
+chiave	dimostrazione	carrello_pos_sx/sterzo	3.0	30	morbida
+chiave	dimostrazione	carrello_pos_sx/sterzo	4.5	25	morbida
+chiave	dimostrazione	carrello_pos_sx/sterzo	6.5	-25	morbida
+chiave	dimostrazione	carrello_pos_sx/sterzo	8.0	0	morbida
+chiave	dimostrazione	carrello_pos_dx/sterzo	0.0	0	morbida
+chiave	dimostrazione	carrello_pos_dx/sterzo	1.5	-30	morbida
+chiave	dimostrazione	carrello_pos_dx/sterzo	3.0	30	morbida
+chiave	dimostrazione	carrello_pos_dx/sterzo	4.5	25	morbida
+chiave	dimostrazione	carrello_pos_dx/sterzo	6.5	-25	morbida
+chiave	dimostrazione	carrello_pos_dx/sterzo	8.0	0	morbida
+chiave	dimostrazione	carrello_ant_sx/beccheggio	0.0	0	morbida
+chiave	dimostrazione	carrello_ant_sx/beccheggio	2.0	7	morbida
+chiave	dimostrazione	carrello_ant_sx/beccheggio	4.0	-6	morbida
+chiave	dimostrazione	carrello_ant_sx/beccheggio	6.0	5	morbida
+chiave	dimostrazione	carrello_ant_sx/beccheggio	8.0	0	morbida
+chiave	dimostrazione	carrello_ant_dx/beccheggio	0.0	0	morbida
+chiave	dimostrazione	carrello_ant_dx/beccheggio	2.0	-5	morbida
+chiave	dimostrazione	carrello_ant_dx/beccheggio	4.0	7	morbida
+chiave	dimostrazione	carrello_ant_dx/beccheggio	6.0	-6	morbida
+chiave	dimostrazione	carrello_ant_dx/beccheggio	8.0	0	morbida
+chiave	dimostrazione	carrello_cen_sx/beccheggio	0.0	0	morbida
+chiave	dimostrazione	carrello_cen_sx/beccheggio	2.0	-6	morbida
+chiave	dimostrazione	carrello_cen_sx/beccheggio	4.0	6	morbida
+chiave	dimostrazione	carrello_cen_sx/beccheggio	6.0	-5	morbida
+chiave	dimostrazione	carrello_cen_sx/beccheggio	8.0	0	morbida
+chiave	dimostrazione	carrello_cen_dx/beccheggio	0.0	0	morbida
+chiave	dimostrazione	carrello_cen_dx/beccheggio	2.0	6	morbida
+chiave	dimostrazione	carrello_cen_dx/beccheggio	4.0	-6	morbida
+chiave	dimostrazione	carrello_cen_dx/beccheggio	6.0	5	morbida
+chiave	dimostrazione	carrello_cen_dx/beccheggio	8.0	0	morbida
+chiave	dimostrazione	carrello_pos_sx/beccheggio	0.0	0	morbida
+chiave	dimostrazione	carrello_pos_sx/beccheggio	2.0	6	morbida
+chiave	dimostrazione	carrello_pos_sx/beccheggio	4.0	-7	morbida
+chiave	dimostrazione	carrello_pos_sx/beccheggio	6.0	6	morbida
+chiave	dimostrazione	carrello_pos_sx/beccheggio	8.0	0	morbida
+chiave	dimostrazione	carrello_pos_dx/beccheggio	0.0	0	morbida
+chiave	dimostrazione	carrello_pos_dx/beccheggio	2.0	-7	morbida
+chiave	dimostrazione	carrello_pos_dx/beccheggio	4.0	6	morbida
+chiave	dimostrazione	carrello_pos_dx/beccheggio	6.0	-5	morbida
+chiave	dimostrazione	carrello_pos_dx/beccheggio	8.0	0	morbida
+chiave	dimostrazione	ralla_centrale/rotazione	0.0	0	morbida
+chiave	dimostrazione	ralla_centrale/rotazione	2.5	45	morbida
+chiave	dimostrazione	ralla_centrale/rotazione	5.5	-45	morbida
+chiave	dimostrazione	ralla_centrale/rotazione	8.0	0	morbida
+chiave	dimostrazione	ralla_prua/rotazione	0.0	0	morbida
+chiave	dimostrazione	ralla_prua/rotazione	2.5	-90	morbida
+chiave	dimostrazione	ralla_prua/rotazione	5.5	90	morbida
+chiave	dimostrazione	ralla_prua/rotazione	8.0	0	morbida
+chiave	dimostrazione	ralla_poppa/rotazione	0.0	0	morbida
+chiave	dimostrazione	ralla_poppa/rotazione	2.5	90	morbida
+chiave	dimostrazione	ralla_poppa/rotazione	5.5	-90	morbida
+chiave	dimostrazione	ralla_poppa/rotazione	8.0	0	morbida
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_sx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_sx/cingolo_dx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_sx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_ant_dx/cingolo_dx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_sx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_sx/cingolo_dx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_sx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_cen_dx/cingolo_dx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_sx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_sx/cingolo_dx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_sx/rullo_sup_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/nastro	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/nastro	8.0	8453.541844242913	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/ruota_motrice	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/ruota_motrice	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/ruota_tendicingolo	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/ruota_tendicingolo	8.0	726.165321757657	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_1	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_2	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_2	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_3	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_3	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_4	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_4	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_5	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_5	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_6	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_inf_6	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_sup_0	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_sup_0	8.0	1452.330643515314	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_sup_1	0.0	0.0	lineare
+chiave	dimostrazione	carrello_pos_dx/cingolo_dx/rullo_sup_1	8.0	1452.330643515314	lineare
