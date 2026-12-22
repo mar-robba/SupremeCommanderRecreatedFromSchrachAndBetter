@@ -243,4 +243,14 @@ public class CadStageTests
         Assert.Contains("carro_hover", Assert.Throws<ArgumentException>(() => CadStage.Find("nothing", root, null)).Message);
         Assert.Contains("out put.mp4", CadStage.VideoArguments("out put.mp4", 30, 1280, 720)); // one argument, no shell
     }
+
+    /// <summary>The flash ball (raylib's GenMeshSphere) has no index buffer: drawn as an indexed mesh it crashed the driver at the first shot.</summary>
+    [Fact]
+    public void MeshWithoutIndicesIsNotDrawnAsIndexed()
+    {
+        var mesh = new Raylib_cs.Mesh(3, 1);
+        Assert.False(new Rts.Client.Rendering.InstancedMesh(mesh).Indexed);
+        mesh.AllocIndices();
+        Assert.True(new Rts.Client.Rendering.InstancedMesh(mesh).Indexed);
+    }
 }
