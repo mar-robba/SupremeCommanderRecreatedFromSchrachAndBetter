@@ -20,6 +20,13 @@ public sealed unsafe class GpuSwapchain : IDisposable
     readonly VkSemaphore[] _acquired = new VkSemaphore[GpuDevice.FramesInFlight];
     uint _image;
     bool _stale = true, _vsync, _surfaceLost;
+    (int Width, int Height) _asked;
+
+    /// <summary>
+    /// How long a frame waits for an image. Short: a window that is covered may give none, and that is no hang of the card
+    /// (<see cref="GpuDevice.HangSeconds"/> watches that one).
+    /// </summary>
+    const ulong ImageWait = 250_000_000;
 
     public int Width { get; private set; }
     public int Height { get; private set; }
@@ -79,8 +86,9 @@ public sealed unsafe class GpuSwapchain : IDisposable
         {
             var (width, height) = _source.PixelSize;
             if (width <= 0 || height <= 0) return null;
-            if ((_stale || width != Width || height != Height) && !Rebuild(width, height)) return null;
-            VkResult result = _device.Api.vkAcquireNextImageKHR(_chain, (ulong)(_device.HangSeconds * 1e9), ImageReady, VkFence.Null, out _image);
+            // Against what was asked, not what was given: a size the driver corrects would be asked for ever.
+            if ((_stale || _asked != (width, height)) && !Rebuild(width, height)) return null;
+            VkResult result = _device.Api.vkAcquireNextImageKHR(_chain, ImageWait, ImageReady, VkFence.Null, out _image);
             if (result is VkResult.ErrorOutOfDateKHR or VkResult.ErrorSurfaceLostKHR)
             {
                 _stale = true;
@@ -113,6 +121,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
     bool Rebuild(int width, int height)
     {
         _device.WaitForPresents();
+        _asked = (width, height);
         if (_surfaceLost)
         {
             Clear();

@@ -1,0 +1,92 @@
+using System.Diagnostics;
+using Rts.Gpu;
+using Rts.GpuLab.Samples;
+
+namespace Rts.GpuLab.Window;
+
+/// <summary>A sample in a window, alone or while the window's events come one after the other (track R section 4.3 point 6).</summary>
+public static class WindowLoop
+{
+    /// <summary>
+    /// <paramref name="events"/> 0: draws for <paramref name="seconds"/>. Otherwise that many changes, two frames after each: mostly
+    /// sizes and vsync, a few times minimised, full screen and the next screen, which disturb who is working.
+    /// </summary>
+    public static void Run(GpuOptions options, string sample, string? system, int events, double seconds)
+    {
+        using var window = new LabWindow("Rts.GpuLab", 320, 200, system);
+        Console.WriteLine($"window: {LabWindow.System}");
+        using var device = new GpuDevice(options with { Surface = window });
+        using GpuSwapchain chain = device.CreateSwapchain(window);
+        using Sample drawing = Sample.Create(sample, device, chain.Format);
+        var modes = new SortedSet<string>();
+        int shown = 0, skipped = 0, late = 0;
+        var unseen = new SortedDictionary<string, int>();
+        double slowest = 0;
+        string slowestAfter = "";
+
+        void Frame(string after)
+        {
+            long start = Stopwatch.GetTimestamp();
+            window.Pump();
+            GpuCommands commands = device.BeginFrame();
+            if (chain.Acquire() is { } image)
+            {
+                drawing.Draw(commands, image, (int)device.FrameNumber);
+                commands.Barrier(image, GpuUse.ColorTarget, GpuUse.Present);
+                modes.Add(chain.PresentMode);
+                shown++;
+            }
+            else if (!window.Unseen) late++; // the system held the images for longer than a frame waits (seen going to full screen)
+            else
+            {
+                skipped++;
+                unseen[after] = unseen.GetValueOrDefault(after) + 1;
+            }
+            device.EndFrame(chain);
+            double took = Stopwatch.GetElapsedTime(start).TotalSeconds;
+            if (took > slowest) (slowest, slowestAfter) = (took, after);
+        }
+
+        var clock = Stopwatch.StartNew();
+        if (events == 0)
+            while (clock.Elapsed.TotalSeconds < seconds && !window.CloseAsked) Frame("nothing");
+        for (int i = 0; i < events; i++)
+        {
+            string name;
+            switch (i % 50)
+            {
+                case 10 when LabWindow.CanRestore: name = "minimise"; window.Minimise(); break;
+                case 11 when LabWindow.CanRestore:
+                    name = "restore";
+                    window.Restore();
+                    break;
+                case 30: name = "full screen"; window.FullScreen(true); break;
+                case 33: name = "back from full screen"; window.FullScreen(false); break;
+                case 40: name = window.ToNextScreen() ? "next screen" : "next screen (there is one)"; break;
+                case var n when n % 5 == 4: name = "vsync"; chain.Vsync = !chain.Vsync; break;
+                default: name = "size"; window.Resize(200 + i * 37 % 200, 120 + i * 53 % 160); break;
+            }
+            Frame(name);
+            Frame(name);
+            if (name is "minimise" or "restore" or "full screen" or "back from full screen" or "next screen")
+                for (int wait = 0; wait < 15; wait++) { Frame(name); Thread.Sleep(10); } // the system takes its time over these
+        }
+        int before = chain.Generation;
+        for (int i = 0; i < 30; i++) { Frame("rest"); Thread.Sleep(5); } // late answers of the system
+        int settled = chain.Generation;
+        for (int i = 0; i < 10; i++) Frame("rest");
+        if (events > 0)
+        {
+            window.Minimise(); // last, for the systems where it does not come back
+            for (int i = 0; i < 20; i++) { Frame("minimise"); Thread.Sleep(10); }
+        }
+        Console.WriteLine($"events: {events}, pictures shown: {shown}, out of sight: {skipped}, image late: {late}, swapchains made: {before}, then {settled - before}, at rest {chain.Generation - settled}");
+        if (skipped > 0) Console.WriteLine($"out of sight, by event: {string.Join(", ", unseen.Select(u => $"{u.Key} {u.Value}"))}; the window is {(window.Unseen ? "out of sight" : "in sight")} now");
+        Console.WriteLine($"modes: {string.Join(", ", modes)}; last size {chain.Width}x{chain.Height}; slowest frame {slowest * 1000:0} ms after '{slowestAfter}'; {clock.Elapsed.TotalSeconds:0.0} s in all (not a measurement)");
+        // A loop whose window went out of sight proves nothing about the events after that.
+        if (unseen.Keys.FirstOrDefault(k => k != "minimise") is { } blind) throw new GpuException($"{unseen[blind]} frames drew nothing after '{blind}'");
+        if (late > 20) throw new GpuException($"{late} frames got no image from a window in sight");
+        if (events > 0 && !unseen.ContainsKey("minimise")) throw new GpuException("the window was never minimised");
+        if (chain.Generation != settled) throw new GpuException("the swapchain is made again and again with nothing changing");
+    }
+}

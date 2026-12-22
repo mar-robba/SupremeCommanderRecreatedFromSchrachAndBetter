@@ -1,5 +1,6 @@
 using Rts.Gpu;
 using Rts.GpuLab.Samples;
+using Rts.GpuLab.Window;
 
 namespace Rts.GpuLab;
 
@@ -10,6 +11,9 @@ public static class Program
         Rts.GpuLab list                              the graphics cards, and what each lacks
         Rts.GpuLab triangle|instances|compute        draw one picture without a window
             [--out FILE.png] [--size WxH] [--frame N]
+        Rts.GpuLab window [triangle|instances|compute] [--seconds N]      the same in a small window
+        Rts.GpuLab resize [--events N]               200 window events in a row
+            both: [--system x11|wayland]
         Rts.GpuLab lost                              simulate a lost device and print its report
         every command: [--gpu N] [--no-validation]
         """;
@@ -56,6 +60,10 @@ public static class Program
                     foreach (GpuPassTime time in device.PassTimes) Console.WriteLine($"pass {time.Pass}: {time.Milliseconds:0.000} ms (not a measurement)");
                     device.EndFrame();
                 }
+                break;
+            case "window" or "resize":
+                string drawn = args.Length > 1 && Sample.Names.Contains(args[1]) ? args[1] : "instances";
+                WindowLoop.Run(options, drawn, Value("--system"), command == "window" ? 0 : int.Parse(Value("--events") ?? "200"), double.Parse(Value("--seconds") ?? "3"));
                 break;
             case "lost":
                 LostDemo(options);
