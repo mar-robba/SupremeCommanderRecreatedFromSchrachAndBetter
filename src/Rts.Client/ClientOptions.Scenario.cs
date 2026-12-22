@@ -8,6 +8,8 @@ public sealed partial class ClientOptions
     public string? Scenario;
     /// <summary>(R1) --fixed-clock: a frame is 1/60 s and steps the sim itself (<see cref="FrameClock"/>): same command, same pixels.</summary>
     public bool FixedClock;
+    /// <summary>(R1) --hidden: no window on the desktop. Only with --screenshot (else nobody could close it): same pixels.</summary>
+    public bool Hidden;
     public int ScenarioAt = -1, ScenarioLive = -1; // -1 = not given: ScenarioScene.LiveTicks
 
     /// <summary>The scenario flags; false = not one of them.</summary>
@@ -17,6 +19,7 @@ public sealed partial class ClientOptions
         {
             case "--scenario": o.Scenario = next(); return true;
             case "--fixed-clock": o.FixedClock = true; return true;
+            case "--hidden": o.Hidden = true; return true;
             case "--at": o.ScenarioAt = int.Parse(next()); return true;
             case "--live": o.ScenarioLive = Math.Max(0, int.Parse(next())); return true;
             default: return false;

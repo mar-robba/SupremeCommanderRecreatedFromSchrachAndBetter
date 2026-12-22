@@ -556,7 +556,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target,
   clamped to the map + 40 u), `Select` (the `MaxLights` = 256 strongest touching it, strength = luminance × radius,
   ties in input order) and `Bin` (32 × 32 world-XZ cells over the rectangle, at most `PerCell` = 8 lights per cell,
-  those that give the most light inside the cell: a cap by global strength showed the cells' edges on lit ground, R1; in a crowd some still show, `Lights.GridInfo` after a screenshot counts them). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in
+  those that give the most light inside the cell: a cap by global strength showed the cells' edges on lit ground, R1; in a crowd a faint edge still shows, `Lights.GridInfo` after a screenshot measures it; sizes tried: table below). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in
   `Update(dt)` (frozen while paused) and fade with `Fade`; frame lights `AddFrame` (projectiles, fires) live one built
   frame and are re-added by their source. The first `Atmosphere.Apply` of a frame (stamp `ShadowMap.Frame`) builds the
   grid and uploads two RGBA32F textures through raylib's glad pointers: `lightData` 256 × 2 (row 0 position + radius,
@@ -566,6 +566,16 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   longer orange fireball light), flak, build completion (`Particles.cs`); laser / missile / shell projectiles, nukes and
   ACU blasts (`EffectsRenderer.cs`); ember wrecks (`PropRenderer.cs`), burning trees (`PropRenderer.Nature.cs`),
   burning units (`DamageFx`). `--light-stress N` adds N flickering lights over the view (perf check).
+- **Size of the light grid** (R1; one constant, `LightGrid.CellsText` / `PerCellText`, also for the shader). Measured on the
+  integrated GPU, Release, 1920x1080, three runs in turn, medians; GPU = `terrain:chunks` + `units`, more than 32 × 8:
+
+  | cells × lights | fight (`--fxtest`): GPU, binning | 256 lights (`--light-stress 256`): GPU, binning | largest / mean step at a cell border, fight |
+  |---|---|---|---|
+  | **32 × 8** (in use) | 2.18 ms, 0.06 ms | 2.78 ms, 0.87 ms | 1.163 / 0.230 |
+  | 32 × 16 | +0.09, +0.01 | +0.51, +0.03 | 0.648 / 0.118 |
+  | 64 × 12 | +0.34, +0.13 | +0.70, +2.13 | not noted at this frame |
+
+  The limit was +0.3 ms GPU and +0.2 ms CPU in both scenes, so 32 × 8 stays; 32 × 16 passes in the fight alone.
 - **The `lights` chunk** (`Shaders.LightsFs`, `#include lights`): `dynLights(wpos, n)` walks the fragment's cell
   (≤ 8 `texelFetch` pairs, stops at the first -1), window falloff (1 - d²/r²)² and a wrapped Lambert term;
   `dynLightsFlat(wpos)` has no normal term. It returns light to multiply by the albedo, added after the sun / sky

@@ -572,7 +572,7 @@ section 5a, which holds the split).
 | Ray-traced or Lumen-style light | far beyond an integrated GPU | a different minimum hardware, decided by the owner |
 | Particles on the GPU | 60,000 on the CPU hold today | particles above 1.5 ms of CPU and upload |
 | Temporal upscaling (FSR 2+, TSR) | needs motion vectors; smears small moving units | R13 cannot hold 60 fps. The tables already contain the motion |
-| Deferred or visibility-buffer shading | 4× anti-aliasing and memory bandwidth on an integrated GPU | more than 8 lights per cell needed |
+| Deferred or visibility-buffer shading | 4× anti-aliasing and memory bandwidth on an integrated GPU | more than 8 lights per cell needed (R1: 16 cost +0.1 ms GPU in a fight, +0.5 with 256 lights) |
 | Recorded vertex animation | rigid machines are bones; a recording cannot aim or stand on a slope | crowds of soft-bodied creatures |
 | Merged meshes for far groups (HLOD) | icons take over at camera 260 | icons off as the default view |
 | Pictures in place of the smallest units (impostors) | a mesh of 60 triangles keeps light, shadow, turret angle and team colour | R7's far scene above 4 ms with the smallest level |

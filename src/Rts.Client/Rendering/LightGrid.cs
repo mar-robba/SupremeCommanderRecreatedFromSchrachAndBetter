@@ -27,7 +27,12 @@ public struct PointLight
 /// </summary>
 public static class LightGrid
 {
-    public const int MaxLights = 256, Cells = 32, PerCell = 8;
+    public const int MaxLights = 256;
+    /// <summary>The only place of the grid's two sizes: as text, because the shader is a constant text and takes them from
+    /// here. <see cref="PerCell"/> is a multiple of 4 (four indices per texel). More room was measured
+    /// in R1 and costs too much with 256 lights (table: rendering.md "Dynamic point lights").</summary>
+    public const string CellsText = "32", PerCellText = "8";
+    public static readonly int Cells = int.Parse(CellsText), PerCell = int.Parse(PerCellText);
 
     /// <summary>Brightness of a timed light at <paramref name="age"/> of <paramref name="life"/> seconds: a fast rise over
     /// the first 8 % (no pop), then a quadratic fall to 0, so lights fade with the effect that made them.</summary>
@@ -87,17 +92,19 @@ public static class LightGrid
         {
             ref readonly var l = ref lights[i];
             var c = new Vector2(l.Pos.X, l.Pos.Z);
-            float luma = l.Luma;
+            float luma = l.Luma, r2 = l.Radius * l.Radius;
             int x0 = Math.Max(0, (int)MathF.Floor((c.X - l.Radius - min.X) / cell.X));
             int x1 = Math.Min(cells - 1, (int)MathF.Floor((c.X + l.Radius - min.X) / cell.X));
             int z0 = Math.Max(0, (int)MathF.Floor((c.Y - l.Radius - min.Y) / cell.Y));
             int z1 = Math.Min(cells - 1, (int)MathF.Floor((c.Y + l.Radius - min.Y) / cell.Y));
             for (int z = z0; z <= z1; z++)
+            {
+                float cz = min.Y + z * cell.Y, dz = c.Y - Math.Clamp(c.Y, cz, cz + cell.Y);
                 for (int x = x0; x <= x1; x++)
                 {
-                    var cmin = min + new Vector2(x, z) * cell;
-                    float d2 = Vector2.DistanceSquared(c, Vector2.Clamp(c, cmin, cmin + cell));
-                    if (d2 >= l.Radius * l.Radius) continue;
+                    float cx = min.X + x * cell.X, dx = c.X - Math.Clamp(c.X, cx, cx + cell.X);
+                    float d2 = dx * dx + dz * dz; // to the cell's nearest point
+                    if (d2 >= r2) continue;
                     float score = luma * Falloff(d2, l.Radius);
                     int k = z * cells + x, first = k * perCell, n = counts[k];
                     if (n == perCell)
@@ -108,9 +115,15 @@ public static class LightGrid
                     }
                     else counts[k]++;
                     int at = first + n;
-                    for (; at > first && scores[at - 1] < score; at--) (scores[at], index[at]) = (scores[at - 1], index[at - 1]);
-                    (scores[at], index[at]) = (score, i);
+                    for (; at > first && scores[at - 1] < score; at--)
+                    {
+                        scores[at] = scores[at - 1];
+                        index[at] = index[at - 1];
+                    }
+                    scores[at] = score;
+                    index[at] = i;
                 }
+            }
         }
         return dropped;
     }

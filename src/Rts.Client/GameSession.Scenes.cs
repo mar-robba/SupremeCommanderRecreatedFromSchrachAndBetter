@@ -42,6 +42,7 @@ public sealed partial class GameSession
         else if (cfg.Scene?.StartsWith(PropsScene.Name) == true) PropsScene.Setup(sim, cfg); // (8b) map props
         else if (cfg.Scene?.StartsWith(DeathScene.Name) == true) DeathScene.Setup(sim, cfg); // (9b)
         else if (ModelStudio.Matches(cfg.Scene)) ModelStudio.Setup(sim, cfg); // (owner session) model photo studio
+        else if (cfg.Scene != null) throw new ArgumentException("unknown scene " + cfg.Scene); // (R1) else it drew the plain demo, and a picture of it
         return sim;
     }
 }

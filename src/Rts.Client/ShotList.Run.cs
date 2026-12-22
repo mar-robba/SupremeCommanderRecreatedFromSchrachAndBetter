@@ -99,7 +99,7 @@ public static partial class ShotList
         if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             psi.ArgumentList.Add(System.Reflection.Assembly.GetEntryAssembly()!.Location);
         foreach (var a in scene.Args) psi.ArgumentList.Add(a);
-        foreach (var a in new[] { "--size", $"{w}x{h}", "--nosound", "--novsync", "--fixed-clock", "--screenshot", Path.Combine(outDir, scene.Name + ".png") })
+        foreach (var a in new[] { "--size", $"{w}x{h}", "--nosound", "--novsync", "--fixed-clock", "--hidden", "--screenshot", Path.Combine(outDir, scene.Name + ".png") })
             psi.ArgumentList.Add(a);
         string[] when = scene.Views[0].Zoom switch
         {

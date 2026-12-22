@@ -122,7 +122,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **La profondità della scena in un renderbuffer**: un framebuffer condiviso si progetta anche per chi lo leggerà dopo.
 - **Funzioni OpenGL caricate solo al primo uso**: le funzioni native si caricano all'inizializzazione, non nel primo percorso che le usa.
 - **Una sola pila di matrici**: un passaggio di disegno fuori dal percorso normale rimette lo stato di raylib con chiamate esplicite, non con push / pop.
-- **Due texture sullo stesso posto**: un posto di texture scelto a mano vuole un test sui doppioni; un effetto si guarda su ogni superficie che lo riceve.
+- **Un limite per cella scelto con un ordine globale fa vedere le celle**: ciò che non entra in una cella si sceglie con una misura presa nella cella, non con la forza globale.
+- **Due texture sullo stesso posto: le luci non arrivavano al terreno**: un posto di texture scelto a mano vuole un test sui doppioni; un effetto si guarda su ogni superficie che lo riceve.
 - **Un orologio fatto di fotogrammi**: ciò che si anima si lega al tempo di gioco, non al tempo reale.
 - **Un'animazione legata all'ultimo cambiamento**: un'animazione parte dal tick del suo evento, non da un "ultima modifica" che altri eventi spostano.
 - **Parti mobili segnate come intervalli di vertici**: una parte si nomina quando la si costruisce, non si ricava dopo dall'ordine dei vertici.

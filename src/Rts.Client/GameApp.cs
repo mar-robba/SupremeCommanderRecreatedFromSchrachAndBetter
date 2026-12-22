@@ -55,7 +55,7 @@ public static partial class GameApp
         int width = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Width : settings.Width;
         int height = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Height : settings.Height;
         // (V1) the window is multisampled only for the no-post-fx path (Low): the HDR scene target has its own MSAA.
-        Raylib.SetConfigFlags((GraphicsSettings.WindowMsaa(settings) ? ConfigFlags.Msaa4xHint : 0) | ConfigFlags.ResizableWindow | (opt.NoVsync ? 0 : ConfigFlags.VSyncHint));
+        Raylib.SetConfigFlags((GraphicsSettings.WindowMsaa(settings) ? ConfigFlags.Msaa4xHint : 0) | ConfigFlags.ResizableWindow | (opt.Hidden && opt.ScreenshotPath != null ? ConfigFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : ConfigFlags.VSyncHint));
         Rendering.FrameProfiler.GpuEnabled = opt.ScreenshotPath != null || Rendering.PerfLog.Enabled; // GPU stage timings
         Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
         Raylib.InitWindow(width, height, "RTS — Supreme Commander-like");

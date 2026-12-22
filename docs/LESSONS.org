@@ -1173,3 +1173,13 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   riga dopo l'immagine porta la ~StateHash~, che dice subito se la colpa è della simulazione o del disegno. Lezione: una
   ripetizione a macchina scarica non prova che un risultato si ripete: più coppie, e sotto carico. E quando il numero dei pixel
   diversi è identico in due prove lontane (69.030 due volte), la causa è uno scarto fisso, non un disturbo.
+
+** Un limite per cella scelto con un ordine globale fa vedere le celle
+- Errore: (V7, trovato da R1) una cella della griglia delle luci ne tiene al massimo 8 e, quando erano di più, teneva le più
+  forti di tutta la scena, non quelle che le davano più luce. Due celle vicine lasciavano fuori luci diverse a pieno
+  valore: appena il terreno ha cominciato a ricevere le luci, sull'erba si vedevano i bordi dritti delle celle.
+- Soluzione: la cella tiene le luci che danno più luce dentro di lei (~LightGrid.Bin~), così ciò che scarta è sempre il
+  contributo più piccolo: lo scalino medio ai bordi si è circa dimezzato. Celle più capienti sono state provate e misurate: con
+  256 luci costano troppo. Lezione: un
+  limite per cella (luci, unità, effetti) si applica con una misura presa nella cella; e un difetto di luce si misura
+  come scalino ai bordi, perché l'occhio vede la linea, non la quantità.

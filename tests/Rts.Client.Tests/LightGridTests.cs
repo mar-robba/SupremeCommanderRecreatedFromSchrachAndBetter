@@ -64,15 +64,15 @@ public class LightGridTests
     }
 
     [Fact]
-    public void BinCapsEachCellAtEightStrongestFirst()
+    public void BinCapsEachCellStrongestFirst()
     {
         int cells = LightGrid.Cells, per = LightGrid.PerCell;
-        var lights = new PointLight[12];
-        // 12 lights over the same point, already strongest first: the cell keeps the first 8
+        var lights = new PointLight[per + 4];
+        // more lights than fit over the same point, already strongest first: the cell keeps the first ones
         for (int i = 0; i < lights.Length; i++) lights[i] = L(15, 15, 2, 10 - i * 0.5f);
         var index = new float[cells * cells * per];
         var counts = new byte[cells * cells];
-        LightGrid.Bin(lights, Vector2.Zero, new Vector2(320, 320), cells, per, index, counts, new float[index.Length]); // 10-unit cells
+        LightGrid.Bin(lights, Vector2.Zero, new Vector2(cells * 10, cells * 10), cells, per, index, counts, new float[index.Length]); // 10-unit cells
         int cell = 1 * cells + 1;
         Assert.Equal(per, counts[cell]);
         for (int k = 0; k < per; k++) Assert.Equal(k, (int)index[cell * per + k]);
@@ -87,13 +87,13 @@ public class LightGridTests
         var index = new float[cells * cells * per];
         var counts = new byte[cells * cells];
         // radius 6 at (20, 20) with 10-unit cells: touches the four cells x, z in 1..2
-        LightGrid.Bin([L(20, 20, 6, 1)], Vector2.Zero, new Vector2(320, 320), cells, per, index, counts, new float[index.Length]);
+        LightGrid.Bin([L(20, 20, 6, 1)], Vector2.Zero, new Vector2(cells * 10, cells * 10), cells, per, index, counts, new float[index.Length]);
         int total = 0;
         for (int c = 0; c < counts.Length; c++) total += counts[c];
         Assert.Equal(4, total);
         foreach (var (x, z) in new[] { (1, 1), (2, 1), (1, 2), (2, 2) }) Assert.Equal(1, counts[z * cells + x]);
         // a light at the grid's edge is clamped into the border cells, never out of range
-        LightGrid.Bin([L(-3, 325, 8, 1)], Vector2.Zero, new Vector2(320, 320), cells, per, index, counts, new float[index.Length]);
+        LightGrid.Bin([L(-3, cells * 10 + 5, 8, 1)], Vector2.Zero, new Vector2(cells * 10, cells * 10), cells, per, index, counts, new float[index.Length]);
         Assert.Equal(1, counts[(cells - 1) * cells]);
     }
 
@@ -101,13 +101,13 @@ public class LightGridTests
     public void AFullCellKeepsTheLightsThatGiveItTheMostLight()
     {
         int cells = LightGrid.Cells, per = LightGrid.PerCell;
-        // cell (1, 1) = 10..20: eight strong lights far to the left whose edge just reaches it, then a weak one inside it
+        // cell (1, 1) = 10..20: a cell's fill of strong lights far to the left whose edge just reaches it, then a weak one inside it
         var lights = new PointLight[per + 1];
         for (int i = 0; i < per; i++) lights[i] = L(-20, 15, 31, 5);
         lights[per] = L(15, 15, 4, 0.5f);
         var index = new float[cells * cells * per];
         var counts = new byte[cells * cells];
-        int dropped = LightGrid.Bin(lights, Vector2.Zero, new Vector2(320, 320), cells, per, index, counts, new float[index.Length]);
+        int dropped = LightGrid.Bin(lights, Vector2.Zero, new Vector2(cells * 10, cells * 10), cells, per, index, counts, new float[index.Length]);
         int first = (1 * cells + 1) * per;
         Assert.Equal(per, (int)index[first]);
         // ties keep the input order, and the last of them is the one left out

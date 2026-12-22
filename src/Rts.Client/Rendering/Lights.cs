@@ -9,10 +9,10 @@ namespace Rts.Client.Rendering;
 /// and nukes. Effects add <b>timed</b> lights (<see cref="Add"/>: they fade with <see cref="LightGrid.Fade"/>, in game
 /// time) or <b>frame</b> lights (<see cref="AddFrame"/>: valid for one frame, re-added each frame by their source). The
 /// first <see cref="Atmosphere.Apply"/> of a frame (stamp = <see cref="ShadowMap.Frame"/>, bumped by the terrain draw)
-/// selects the <see cref="LightGrid.MaxLights"/> strongest touching the view, bins them into the 32 × 32 grid and
+/// selects the <see cref="LightGrid.MaxLights"/> strongest touching the view, bins them into the grid (<see cref="LightGrid.Bin"/>) and
 /// uploads two float textures (raw GL like <see cref="Materials.SkyLightGpu"/>): <c>lightData</c> 256 × 2 RGBA32F
-/// (row 0 = position + radius, row 1 = colour) on slot 16 and <c>lightIndex</c> 64 × 32 RGBA32F (8 light indices per
-/// cell, -1 = none) on slot 17, read by the <c>lights</c> chunk (<see cref="Shaders.LightsFs"/>). The slots must be free
+/// (row 0 = position + radius, row 1 = colour) on slot 16 and <c>lightIndex</c> RGBA32F (<see cref="LightGrid.PerCell"/> light indices per
+/// cell, one row of cells per texture row, -1 = none) on slot 17, read by the <c>lights</c> chunk (<see cref="Shaders.LightsFs"/>). The slots must be free
 /// in every shader that has the chunk: until R1 they were 12 and 13, which the ground's strata bind afterwards, so the
 /// ground was never lit (<c>LightSlotTests</c>). Lights added while
 /// effects draw (after the terrain) light the next frame: one frame late, invisible at these lifetimes.

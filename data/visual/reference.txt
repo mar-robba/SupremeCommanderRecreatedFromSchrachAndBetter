@@ -5,8 +5,8 @@
 #   frame=N                one picture of the whole window after N frames of 1/60 s (menus, panels, scenes with their HUD)
 #   studio=N               the N pictures of a --scene studio:ID run
 # Not here, because their picture depends on more than the command: the Saves and Replays lists and the save dialog
-# (files and dates of the machine), Multiplayer and the lobby (the network), --stage-video. The crowd scenes come with
-# the measuring instruments.
+# (files and dates of the machine), Multiplayer and the lobby (the network), --stage-video. The crowd scenes
+# stand at the end.
 
 # ---- the 30 shots
 [1920x1080]
@@ -111,3 +111,13 @@ pause_menu           | --demo --pause-menu                      | - | frame=200
 help                 | --demo --help-overlay                    | - | frame=200
 diplomacy            | --demo --diplomacy                       | - | frame=200
 end_screen           | --demo --endscreen                       | - | frame=300
+
+# ---- crowds (needs owner/r1-instruments: until that branch is merged the scene does not exist and these lines fail)
+[1920x1080]
+crowd_march_40       | --scene crowd:march --camera 256,256,40  | - | frame=300
+crowd_march_110      | --scene crowd:march --camera 256,256,110 | - | frame=300
+crowd_march_200      | --scene crowd:march --camera 256,256,200 | - | frame=300
+crowd_fight          | --scene crowd:fight --camera 256,256,110 | - | frame=600
+crowd_16k_march      | --scene crowd:16k:march --camera 512,512,700 | - | frame=300
+crowd_16k_fight      | --scene crowd:16k:fight --camera 512,512,700 | - | frame=600
+crowd_corner         | --scene crowd:corner                     | - | frame=300
