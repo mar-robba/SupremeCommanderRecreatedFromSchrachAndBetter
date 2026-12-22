@@ -6,6 +6,8 @@ import numpy as np
 import manifold3d as m3
 
 LEAF = 4  # triangles per leaf of the distance tree
+BEAM = 6  # boxes followed on the way down for its first bound
+NEAR = 1e-7  # m: distances are exact to this
 
 
 def cross_areas(V, F):
@@ -55,14 +57,19 @@ def components(n, F):
 
 
 def manifold(V, F, ids=None):
-    """A Manifold of a triangle mesh; `ids` = one original id per triangle (default: none)."""
+    """A Manifold of a triangle mesh, None when it is not closed; `ids` = one original id per triangle (default: none)."""
     if ids is None:
-        return m3.Manifold(m3.Mesh64(vert_properties=np.ascontiguousarray(V, np.float64), tri_verts=np.ascontiguousarray(F, np.uint64)))
+        ids = np.zeros(len(F), np.int64)
     o = np.argsort(ids, kind="stable")
     F, ids = F[o], ids[o]
     cut = np.concatenate([[0], np.flatnonzero(np.diff(ids)) + 1])
-    return m3.Manifold(m3.Mesh64(vert_properties=np.ascontiguousarray(V, np.float64), tri_verts=np.ascontiguousarray(F, np.uint64),
-                                 run_index=np.append(cut * 3, len(F) * 3).astype(np.uint64), run_original_id=ids[cut].astype(np.uint32)))
+    mesh = m3.Mesh64(vert_properties=np.ascontiguousarray(V, np.float64), tri_verts=np.ascontiguousarray(F, np.uint64),
+                     run_index=np.append(cut * 3, len(F) * 3).astype(np.uint64), run_original_id=ids[cut].astype(np.uint32))
+    try:
+        m = m3.Manifold(mesh)
+    except m3.ManifoldError:
+        return None
+    return m if m.status() == m3.Error.NoError and not m.is_empty() else None
 
 
 def arrays(m):
@@ -98,7 +105,7 @@ def solids(V, F):
         for g in np.split(G[o], np.flatnonzero(np.diff(lab[o])) + 1):
             u, inv = np.unique(g, return_inverse=True)
             v, f = W[u], inv.reshape(-1, 3)
-            out.append(Solid(v, f, manifold(v, f).status() == m3.Error.NoError))
+            out.append(Solid(v, f, manifold(v, f) is not None))
         bad = sum(not s.closed for s in out)
         if best is None or bad < best[0]:
             best = (bad, out)
@@ -134,8 +141,7 @@ def outer(m):
 
 def one_id_per_material(m):
     """Forgets which solid a triangle came from, keeps its material: only borders between materials hold the simplifier."""
-    r = manifold(*arrays(m))
-    return r if r.status() == m3.Error.NoError else m
+    return manifold(*arrays(m)) or m
 
 
 def shell(fine, tol, limit, spacing, rng):
@@ -145,7 +151,7 @@ def shell(fine, tol, limit, spacing, rng):
     TA = Tree(A[0], A[1])
     pa = sample(A[0], A[1], spacing, rng)
     na = len(pa)
-    pa = np.concatenate([pa, A[0][:: max(1, len(A[0]) // 20000)]])  # the corners too: a lost tip shows there first
+    pa = np.concatenate([pa, A[0][:: max(1, len(A[0]) // 10000)]])  # the corners too: a lost tip shows there first
     for retry in range(7):
         B = arrays(fine.simplify(tol / 2 ** retry)) if retry < 6 else A
         if retry < 6 and (len(B[1]) < 4 or volume(B[0], B[1]) <= 0):
@@ -161,10 +167,10 @@ def shell(fine, tol, limit, spacing, rng):
 # ---------------------------------------------------------------- exact distances
 
 def sample(V, F, spacing, rng):
-    """Points spread evenly over the surface, one per spacing^2 (64 to 60,000)."""
+    """Points spread evenly over the surface, one per spacing^2 (64 to 20,000)."""
     a = np.linalg.norm(cross_areas(V, F), axis=1) / 2
     c = np.cumsum(a)
-    n = int(np.clip(c[-1] / spacing ** 2, 64, 60000))
+    n = int(np.clip(c[-1] / spacing ** 2, 64, 20000))
     i = np.minimum(np.searchsorted(c, (np.arange(n) + rng.random(n)) / n * c[-1]), len(F) - 1)
     r, s = np.sqrt(rng.random(n))[:, None], rng.random(n)[:, None]
     return (1 - r) * V[F[i, 0]] + r * (1 - s) * V[F[i, 1]] + r * s * V[F[i, 2]]
@@ -213,26 +219,30 @@ class Tree:
 
     def _box(self, P, q, node, level):
         l, h = self.levels[level]
-        return np.linalg.norm(np.maximum(np.maximum(l[node] - P[q], P[q] - h[node]), 0), axis=1)
+        p = P[q]
+        d = np.maximum(np.maximum(l[node] - p, p - h[node]), 0)
+        return np.sqrt(np.einsum("ij,ij->i", d, d))
 
     def distance(self, points):
-        return np.concatenate([self._distance(points[i:i + 20000]) for i in range(0, len(points), 20000)])
+        return np.concatenate([self._distance(points[i:i + 8000]) for i in range(0, len(points), 8000)])
 
     def _distance(self, P):
         n, every = len(P), np.arange(len(P))
         best = np.full(n, np.inf)
-        node = np.zeros(n, np.int64)
-        for level in range(len(self.levels) - 2, -1, -1):  # straight down the nearer box: a first bound
+        node = np.zeros((n, 1), np.int64)
+        for level in range(len(self.levels) - 2, -1, -1):  # down the BEAM nearest boxes: a tight first bound
             m = len(self.levels[level][0])
-            left, right = node * 2, np.minimum(node * 2 + 1, m - 1)
-            node = np.where(self._box(P, every, left, level) <= self._box(P, every, right, level), left, right)
-        self._leaf(P, every, node, best)
+            node = np.concatenate([node * 2, np.minimum(node * 2 + 1, m - 1)], 1)
+            if node.shape[1] > BEAM:
+                d = self._box(P, np.repeat(every, node.shape[1]), node.ravel(), level).reshape(node.shape)
+                node = np.take_along_axis(node, np.argpartition(d, BEAM, axis=1)[:, :BEAM], 1)
+        self._leaf(P, np.repeat(every, node.shape[1]), node.ravel(), best)
         q, node = every, np.zeros(n, np.int64)
-        for level in range(len(self.levels) - 2, -1, -1):
+        for level in range(len(self.levels) - 2, -1, -1):  # then every box that could hold something nearer
             q, node = np.repeat(q, 2), (node[:, None] * 2 + np.arange(2)).ravel()
             ok = node < len(self.levels[level][0])
             q, node = q[ok], node[ok]
-            ok = self._box(P, q, node, level) < best[q]
+            ok = self._box(P, q, node, level) < best[q] - NEAR
             q, node = q[ok], node[ok]
         self._leaf(P, q, node, best)
         return best

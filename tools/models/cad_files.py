@@ -187,7 +187,7 @@ def marker_points(piece, axis, sign, split):
         p[axis] = sign * b[2]
         p[[u, v]] = (b[0] + b[1]) / 2
     order = lambda p, q: (p[u] > q[u]) - (p[u] < q[u]) if abs(p[u] - q[u]) > BAND_MM else (p[v] > q[v]) - (p[v] < q[v])
-    return sorted(points, key=functools.cmp_to_key(order))
+    return sorted(points.tolist(), key=functools.cmp_to_key(order))
 
 
 def text_of(point):
