@@ -46,10 +46,11 @@ def merged(*meshes):
     return np.concatenate([v for v, _ in meshes]), np.concatenate([f + k for (_, f), k in zip(meshes, n)])
 
 
-def plate(h, n=20):
-    """A plate of n x n x 1 m whose top is a grid of 1 m squares; two opposite corners of the middle one stand h higher, so its other diagonal
-    lies h higher too: two surfaces with the same corners, furthest apart between them."""
-    x, y = (a.ravel().astype(float) for a in np.meshgrid(np.arange(n + 1), np.arange(n + 1), indexing="ij"))
+def plate(h, side, n=20):
+    """A plate of about n x n x 1 m whose top is a grid of 1 m squares, the middle one `side` wide; two opposite corners of that one stand h
+    higher, so its other diagonal lies h higher too: two surfaces with the same corners, furthest apart between them."""
+    line = np.arange(n + 1.0) + (np.arange(n + 1) > n // 2) * (side - 1)
+    x, y = (a.ravel() for a in np.meshgrid(line, line, indexing="ij"))
     m, at = n // 2, lambda i, j: i * (n + 1) + j
     z = np.ones(len(x))
     z[[at(m, m), at(m + 1, m + 1)]] += h
@@ -62,10 +63,10 @@ def plate(h, n=20):
     return V, np.concatenate([top, top[:, ::-1] + k, np.array(walls)])
 
 
-def other_diagonal(V, F, n=20):
+def other_diagonal(V, F, side, n=20):
     """The same surface with the middle square of `plate` cut along its other diagonal."""
     m, F = n // 2, F.copy()
-    corner = lambda i, j: int(np.flatnonzero((np.abs(V[:, :2] - (m + i, m + j)) < 1e-6).all(1) & (V[:, 2] > .5))[0])
+    corner = lambda i, j: int(np.flatnonzero((np.abs(V[:, :2] - (m + i * side, m + j * side)) < 1e-6).all(1) & (V[:, 2] > .5))[0])
     a, b, c, d = corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)
     rows = np.flatnonzero(np.isin(F, (a, b, c, d)).all(1))
     assert len(rows) == 2
@@ -95,7 +96,7 @@ def fixture(folder):
              *(f"pattino\tnastro\t{4 + 2 * k},{5 + 2 * k}\t{1000 * k}.0\t{1000 * k}.0\t0.0\t3.141592653589793" for k in range(3)),
              "pezzo\t10\ttorre", *(f"pezzo\t{i}\ttorre/braccio" for i in (11, 12, 13)), "clip\tdimostrazione\t2.0\t0",
              "chiave\tdimostrazione\ttorre\t0.0\t0\tmorbida", "chiave\tdimostrazione\ttorre\t2.0\t90\tmorbida", ""]
-    man = {"format": 1, "name": FIXTURE, "materials": {"corazza": "hull", "metallo_scuro": "dark", "canna": "barrel", "gomma": "black"}, "team": ["targa"],
+    man = {"format": 1, "name": FIXTURE, "fallbackShape": "nitrous", "materials": {"corazza": "hull", "metallo_scuro": "dark", "canna": "barrel", "gomma": "black"}, "team": ["targa"],
            "virtualJoints": [{"name": "torre/braccio/rinculo", "parent": "torre/braccio", "kind": "traslazione", "pivot": "top:torre/braccio/molla", "axis": "-1 0 0",
                               "rest": 0, "min": 0, "max": 300, "pieces": ["torre/braccio/canna"]}],
            "markers": {"w0": ["tip:+x:torre/braccio/canna"]}, "drivers": {"torre": "weapon:0:yaw", "torre/braccio": "weapon:0:pitch", "torre/braccio/rinculo": "weapon:0:recoil:0"}}
@@ -387,24 +388,25 @@ class ShellTool(unittest.TestCase):
         self.assertGreater(far_gained[0], tol)
         self.assertGreater(np.quantile(gained, .5), 0)
 
-    def aimed(self, h):
-        """The report on `plate(h)` when the first aim gives its middle square the other diagonal; tolerance 20 mm."""
+    def aimed(self, h, side):
+        """The report on `plate(h, side)` when the first aim gives its middle square the other diagonal; tolerance 20 mm."""
         aims = []
 
         def reduce(mesh, tol):
             aims.append(tol)
-            return (*(other_diagonal(*mesh[:2]) if len(aims) == 1 else mesh[:2]), mesh[2])
+            return (*(other_diagonal(*mesh[:2], side) if len(aims) == 1 else mesh[:2]), mesh[2])
         with mock.patch.object(cs, "reduce", reduce):
-            report = self.light([("ferro", "piastra", plate(h))])[2]
+            report = self.light([("ferro", "piastra", plate(h, side))])[2]
         return float(re.search(r"largest (\S+) mm", report)[1]), int(re.search(r"(\d+) shells made again", report)[1]), report
 
     def test_more_than_two_tolerances_anywhere_is_refused(self):
-        self.assertEqual((0, 1), self.aimed(.050)[:2])  # 2.5 tolerances on a thousandth of the surface: 99 % is fine, the largest is not
+        self.assertEqual((0, 1), self.aimed(.050, 1)[:2])  # 2.5 tolerances on a thousandth of the surface: 99 % is fine, the largest is not
 
     def test_the_report_names_the_true_largest_deviation(self):
-        far, again, report = self.aimed(.034)
+        h, side = .040, .095  # so small that every corner is within 4 tolerances of one same triangle: a loose bound would stop there and say 0
+        far, again, report = self.aimed(h, side)
         self.assertEqual(0, again)
-        self.assertAlmostEqual(34, far, delta=.5)  # 1.7 tolerances, exact to 0.02 of them; the samples find less
+        self.assertAlmostEqual(1000 * h / np.hypot(1, h / (side / 2 ** .5)), far, delta=.5)  # 1.8 tolerances, exact to 0.02 of them; the samples find less
         self.assertRegex(report, rf"original: .* max {far:.2f} mm")
 
     # ------------------------------------------------ the destination

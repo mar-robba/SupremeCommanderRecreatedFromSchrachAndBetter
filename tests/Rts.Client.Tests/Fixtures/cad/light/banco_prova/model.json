@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "banco_prova",
+  "fallbackShape": "nitrous",
   "materials": {
     "corazza": "hull",
     "metallo_scuro": "dark",
