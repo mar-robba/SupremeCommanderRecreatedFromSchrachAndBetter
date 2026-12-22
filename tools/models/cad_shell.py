@@ -2,6 +2,8 @@
 
 numpy + manifold3d (solids, union) + meshoptimizer (fewer triangles). Every random choice has a fixed seed: same input = same bytes.
 Lengths are metres in the CAD frame (the glb's own unit)."""
+import os
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import manifold3d as m3
 import meshoptimizer as mo
@@ -9,6 +11,8 @@ import meshoptimizer as mo
 LEAF = 4  # triangles per leaf of the distance tree
 BEAM = 6  # boxes followed on the way down for its first bound
 NEAR = 1e-7  # m: distances are exact to this
+CHUNK = 2000  # points per thread and step of a distance query
+POOL = ThreadPoolExecutor(min(8, os.cpu_count() or 1))  # numpy lets the others run while it counts; the order of the results is fixed
 TRIES = 9  # aims tried by `shell`, each 1.4 times finer (the last tol / 15), before it keeps the union as it is
 
 
@@ -174,7 +178,10 @@ def shell(fine, tol, rng):
         B = reduce(A, tol / 1.4 ** retry) if retry < TRIES else A
         if len(B[1]) < 4:
             continue
-        lost = Tree(B[0], B[1]).distance(pa)
+        TB = Tree(B[0], B[1])
+        if retry < TRIES and TB.distance(pa[::16]).max() > 2 * tol:
+            continue  # a sixteenth of the points is enough to refuse
+        lost = TB.distance(pa)
         pb = sample(B[0], B[1], 4 * tol, rng)
         gained = TA.distance(pb)
         far = max(lost.max(), gained.max())
@@ -243,7 +250,7 @@ class Tree:
         return np.sqrt(np.einsum("ij,ij->i", d, d))
 
     def distance(self, points):
-        return np.concatenate([self._distance(points[i:i + 8000]) for i in range(0, len(points), 8000)])
+        return np.concatenate(list(POOL.map(lambda i: self._distance(points[i:i + CHUNK]), range(0, len(points), CHUNK))))
 
     def _distance(self, P):
         n, every = len(P), np.arange(len(P))
@@ -269,11 +276,12 @@ class Tree:
 
 # ---------------------------------------------------------------- normals
 
-def corner_normals(fine, V, F, crease=30.0, most=40.0):
+def corner_normals(fine, V, F, crease=30.0, most=40.0, flat=10.0):
     """A normal per triangle corner of the shell (V, F), read on the fine mesh it came from (the simplifier keeps a subset of its
     vertices): there a sharp edge and a round one cannot be mistaken, on the shell they can. The faces round the vertex within
     `crease` degrees of the one that looks most like the corner's own face are averaged; a result further than `most` from the
-    face (a rounded edge that became one line) gives the face's normal: a flat face stays flat."""
+    face (a rounded edge that became one line) gives the face's normal. A triangle that lies on a face of the fine mesh (2 degrees, at
+    one of its corners) takes only `flat` degrees: without this a corner in the middle of a rounded edge shades the whole flat beside it."""
     fv, ff = fine
     n = cross_areas(V, F)
     n /= np.maximum(np.linalg.norm(n, axis=1), 1e-30)[:, None]
@@ -307,7 +315,10 @@ def corner_normals(fine, V, F, crease=30.0, most=40.0):
     total = np.zeros((len(c), 3))
     np.add.at(total, who[near], g[f[near]] * size[f[near]][:, None])
     total /= np.maximum(np.linalg.norm(total, axis=1), 1e-30)[:, None]
-    good = np.einsum("ij,ij->i", total, out[c]) > np.cos(np.radians(most))
+    lies = np.full(len(corner), -1.0)
+    lies[c] = top
+    lies = np.repeat(lies.reshape(-1, 3).max(1) > np.cos(np.radians(2)), 3)[c]
+    good = np.einsum("ij,ij->i", total, out[c]) > np.cos(np.radians(np.where(lies, flat, most)))
     out[c[good]] = total[good]
     return out
 
