@@ -97,6 +97,25 @@ public sealed class CadManifest
     public List<(string Effect, string Glob)> Effects = new();
     public List<(string Event, string Clip)> Clips = new();
 
+    /// <summary>(G1) The palette entry of each library slot, in the slots' order: what a model without <c>model.json</c> is drawn with
+    /// (the tank's hand-written choice); a material outside the library gets <see cref="NeutralPalette"/>.</summary>
+    public static readonly string[] DefaultPalette =
+        ["hull", "hull_dark", "dark", "metal_light", "barrel", "black", "hazard", "glow_warm", "glow_energy", "glass"];
+    public const string NeutralPalette = "hull";
+
+    /// <summary>(G1) The manifest of a model folder without <c>model.json</c>: the library's materials, the fit box = the static
+    /// pieces (all, if none is static), no team pieces, no drivers. <paramref name="unknown"/> = the materials it had to guess.</summary>
+    public static CadManifest Default(string name, GlbModel glb, KinematicSheet sheet, out string[] unknown)
+    {
+        unknown = glb.Pieces.Select(p => p.Material).Distinct().Where(s => !LibrarySlots.Contains(s)).Order(StringComparer.Ordinal).ToArray();
+        return new CadManifest
+        {
+            File = name + " (default manifest)", Format = FormatVersion, Name = name,
+            FitBox = glb.Pieces.Any(p => !sheet.PieceJoint.ContainsKey(p.Index)) ? "static" : "all",
+            Materials = LibrarySlots.Zip(DefaultPalette).Concat(unknown.Select(s => (s, NeutralPalette))).ToList(),
+        };
+    }
+
     public string? PaletteOf(string slot)
     {
         foreach (var (s, p) in Materials) if (s == slot) return p;

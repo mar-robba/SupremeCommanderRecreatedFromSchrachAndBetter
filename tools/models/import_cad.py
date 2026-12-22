@@ -221,7 +221,7 @@ def read_sheet(path, piece_count):
     """{'joints': [(name, parent, kind, pivot, axis, rest, min, max)], 'pieces': {idx: joint}, 'clips': {name: (dur, cyc)},
     'keys': n} with the refusals of the C# KinematicSheet."""
     name = Path(path).name
-    joints, pieces, clips, keys = {}, {}, {}, []
+    joints, pieces, clips, keys, belts, pads = {}, {}, {}, [], {}, []
     for ln, line in enumerate(Path(path).read_text(encoding="utf-8").split("\n"), 1):
         line = line.rstrip("\r")
         if not line or line.startswith("#"):
@@ -270,8 +270,34 @@ def read_sheet(path, piece_count):
             if f[5] not in ("lineare", "morbida"):
                 raise Refused(f"{where}: interpolation '{f[5]}': lineare or morbida expected")
             keys.append((f[1], f[2], number(f[3], where, "time"), number(f[4], where, "value"), ln))
+        elif f[0] == "cingolo":
+            fields(10, "cingolo NAME PARENT|- ORIGIN AHEAD UP PATH REST MIN MAX")
+            if f[1] in belts:
+                raise Refused(f"{where}: track '{f[1]}' declared twice")
+            triple(f[3], where, "origin")
+            for k, what in ((4, "ahead"), (5, "up")):
+                if math.hypot(*triple(f[k], where, what)) < 1e-9:
+                    raise Refused(f"{where}: track '{f[1]}' has a zero {what} axis")
+            path = [p.split(",") for p in f[6].split(";")]
+            if len(path) < 3 or any(len(p) != 2 for p in path):
+                raise Refused(f"{where}: track '{f[1]}': a path of 3 or more x,z points expected")
+            for p in path:
+                for c in p:
+                    number(c, where, "path")
+            rest, lo, hi = (number(f[k], where, w) for k, w in ((7, "rest"), (8, "min"), (9, "max")))
+            if not lo <= rest <= hi:
+                raise Refused(f"{where}: track '{f[1]}': rest {rest} outside [{lo}, {hi}]")
+            belts[f[1]] = (None if f[2] == "-" else f[2], ln)
+        elif f[0] == "pattino":
+            fields(7, "pattino TRACK PIECES S X0 Z0 ANGLE")
+            for k, what in ((3, "arc length"), (4, "x0"), (5, "z0"), (6, "angle")):
+                number(f[k], where, what)
+            for s in f[2].split(","):
+                if not s.isdigit() or int(s) >= piece_count:
+                    raise Refused(f"{where}: '{s}' is not a piece of the glb")
+                pads.append((f[1], int(s), ln))
         else:
-            raise Refused(f"{where}: unknown record '{f[0]}' (giunto, pezzo, clip, chiave)")
+            raise Refused(f"{where}: unknown record '{f[0]}' (giunto, pezzo, clip, chiave, cingolo, pattino)")
     for j in joints.values():
         if j[1] is not None and j[1] not in joints:
             raise Refused(f"{name}: line {j[8]}: joint '{j[0]}' has the unknown parent '{j[1]}'")
@@ -281,6 +307,20 @@ def read_sheet(path, piece_count):
                 raise Refused(f"{name}: line {j[8]}: joint '{j[0]}' is in a cycle of parents")
             seen.add(p)
             p = joints[p][1]
+    for b, (parent, ln) in belts.items():
+        if b in joints:
+            raise Refused(f"{name}: line {ln}: track '{b}' has the name of a joint")
+        if parent is not None and parent not in joints:
+            raise Refused(f"{name}: line {ln}: track '{b}' has the unknown parent '{parent}'")
+    listed = set(pieces)
+    for b, i, ln in pads:  # a pad's pieces stand on the track's parent until something moves them
+        if b not in belts:
+            raise Refused(f"{name}: line {ln}: a pad of the unknown track '{b}'")
+        if i in listed:
+            raise Refused(f"{name}: line {ln}: piece {i} listed twice")
+        listed.add(i)
+        if belts[b][0] is not None:
+            pieces[i] = (belts[b][0], ln)
     for i, (j, ln) in sorted(pieces.items()):
         if j not in joints:
             raise Refused(f"{name}: line {ln}: piece {i} names the unknown joint '{j}'")
@@ -288,14 +328,15 @@ def read_sheet(path, piece_count):
     for clip, joint, t, _, ln in keys:
         if clip not in clips:
             raise Refused(f"{name}: line {ln}: a key of the unknown clip '{clip}'")
-        if joint not in joints:
+        if joint not in joints and joint not in belts:
             raise Refused(f"{name}: line {ln}: a key of the unknown joint '{joint}'")
         if not 0 <= t <= clips[clip][0] + 1e-6:
             raise Refused(f"{name}: line {ln}: key time {t} outside clip '{clip}' [0, {clips[clip][0]}]")
         if t in times[(clip, joint)]:
             raise Refused(f"{name}: line {ln}: clip '{clip}' joint '{joint}': two keys at {t} s")
         times[(clip, joint)].append(t)
-    return {"joints": list(joints.values()), "pieces": {i: j for i, (j, _) in pieces.items()}, "clips": clips, "keys": len(keys)}
+    return {"joints": list(joints.values()), "pieces": {i: j for i, (j, _) in pieces.items()}, "clips": clips, "keys": len(keys),
+            "belts": len(belts), "pads": len({ln for _, _, ln in pads})}
 
 
 # ------------------------------------------------------------------------------------------------------------ main
@@ -313,7 +354,8 @@ def report(glb_path, sheet_path):
         lo = [min(x, y) for x, y in zip(lo, a)]
         hi = [max(x, y) for x, y in zip(hi, b)]
     print(f"pieces {len(pieces)}, vertices {sum(p[3] for p in pieces):,}, triangles {sum(p[4] for p in pieces):,}")
-    print(f"joints {len(sheet['joints'])}, piece lines {len(sheet['pieces'])}, clips {len(sheet['clips'])}, keys {sheet['keys']}")
+    print(f"joints {len(sheet['joints'])}, piece lines {len(sheet['pieces'])}, clips {len(sheet['clips'])}, keys {sheet['keys']}"
+          + (f", tracks {sheet['belts']} with {sheet['pads']} pads" if sheet["belts"] else ""))
     print("bounds CAD m: " + "  ".join(f"{'xyz'[k]} {lo[k]:.3f}..{hi[k]:.3f}" for k in range(3)))
     print("materials: " + ", ".join(f"{m} {n}" for m, n in Counter(p[1] for p in pieces).most_common()))
     print(f"{'joint':38s} pieces vertices triangles")
@@ -334,14 +376,35 @@ def read_source(path):
     return out
 
 
+def import_all(root, a):
+    """--all: every subfolder NAME of root with NAME.glb and NAME.cinematica.txt; a refused one does not stop the others."""
+    names = sorted(d.name for d in Path(root).resolve().iterdir() if d.is_dir() and all(p.is_file() for p in files_of(d, d.name)))
+    bad = []
+    for n in names:
+        print(f"== {n}")
+        extra = ["--check"] if a.check else ["--quality", a.quality]
+        if main([str(Path(root) / n), n, "--dest", a.dest, *extra]) != 0:
+            bad.append(n)
+    print(f"{len(names) - len(bad)} of {len(names)} models " + ("checked" if a.check else "imported") + (f"; refused: {', '.join(bad)}" if bad else ""))
+    return 1 if bad or not names else 0
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("src")
-    ap.add_argument("name")
-    ap.add_argument("--dest", default=str(ROOT / "data" / "models" / "cad"))
+    ap.add_argument("src", help="the model's folder, or with --all the folder of the models' folders")
+    ap.add_argument("name", nargs="?")
+    ap.add_argument("--all", action="store_true", help="every model under src (needs --dest: the heavy ones stay out of git, e.g. cadlab)")
+    ap.add_argument("--dest")
     ap.add_argument("--quality", default="fine", help="the tessellation quality the source was exported at (recorded)")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
+    if a.all:
+        if a.name or not a.dest:
+            ap.error("--all takes SRC_ROOT and --dest DIR, no name")
+        return import_all(a.src, a)
+    if not a.name:
+        ap.error("a model NAME is needed (or --all)")
+    a.dest = a.dest or str(ROOT / "data" / "models" / "cad")
     src, dest = Path(a.src).resolve(), Path(a.dest).resolve() / a.name
     sources = files_of(src, a.name)
     for s in sources:

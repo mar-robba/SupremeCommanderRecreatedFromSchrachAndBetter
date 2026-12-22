@@ -57,7 +57,17 @@ public sealed class CadAsset
     public double LoadMs;
 
     public static string Root => System.IO.Path.Combine(Rts.Sim.Data.DataPaths.FindDataRoot(), "models", "cad");
-    public static string Dir(string name) => System.IO.Path.Combine(Root, name);
+    /// <summary>(G1) A second folder of models, looked up after <see cref="Root"/>: <c>--cad-dir DIR</c>, or the stage's
+    /// <c>cadlab/</c>; null (every other run) = none, so the heavy models of the library are never seen by a game.</summary>
+    public static string? ExtraRoot;
+
+    public static string Dir(string name) => Dir(name, Root, ExtraRoot);
+
+    public static string Dir(string name, string root, string? extra)
+    {
+        string first = System.IO.Path.Combine(root, name);
+        return extra != null && !Directory.Exists(first) && Directory.Exists(System.IO.Path.Combine(extra, name)) ? System.IO.Path.Combine(extra, name) : first;
+    }
 
     /// <summary>Index of the node named <paramref name="name"/>, −1 = none ("" = the root, 0).</summary>
     public int NodeIndex(string name)
@@ -97,7 +107,11 @@ public sealed class CadAsset
         dir ??= Dir(name);
         var glb = GlbReader.Read(System.IO.Path.Combine(dir, name + ".glb"));
         var sheet = KinematicSheet.Load(System.IO.Path.Combine(dir, name + ".cinematica.txt"), glb.Pieces.Length);
-        var manifest = CadManifest.Load(System.IO.Path.Combine(dir, "model.json"));
+        string json = System.IO.Path.Combine(dir, "model.json");
+        string[] unknown = [];
+        var manifest = System.IO.File.Exists(json) ? CadManifest.Load(json) : CadManifest.Default(name, glb, sheet, out unknown); // (G1)
+        if (unknown.Length > 0) Console.WriteLine($"cad: WARNING '{name}' uses materials outside the library ({string.Join(", ", unknown)}): drawn as '{CadManifest.NeutralPalette}'");
+        if (sheet.Belts.Length > 0) Console.WriteLine($"cad: '{name}' has {sheet.Belts.Length} tracks ({sheet.Belts.Sum(b => b.Pads.Length)} pads): they stand still until module G4");
         if (manifest.Name != name) throw new CadFormatException(manifest.File, "name", $"'{manifest.Name}', the folder is '{name}'");
         manifest.Check(glb, sheet);
         var a = new CadAsset { Name = name, Folder = dir, Glb = glb, Sheet = sheet, Manifest = manifest };
@@ -192,12 +206,22 @@ public sealed class CadAsset
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return ""; }
     }
 
-    /// <summary>The model folders of <see cref="Root"/> (those with a <c>model.json</c>), by name.</summary>
-    public static string[] Names()
+    /// <summary>The model folders of <see cref="Root"/> (those with a <c>model.json</c>) and of <see cref="ExtraRoot"/>, by name.</summary>
+    public static string[] Names() => Names(Root, ExtraRoot);
+
+    /// <summary>The model folders of <paramref name="root"/> with a <c>model.json</c> and those of <paramref name="extra"/> with a glb and a sheet.</summary>
+    public static string[] Names(string root, string? extra)
     {
-        if (!Directory.Exists(Root)) return [];
-        return Directory.GetDirectories(Root).Where(d => File.Exists(System.IO.Path.Combine(d, "model.json")))
-                        .Select(d => System.IO.Path.GetFileName(d)).Order(StringComparer.Ordinal).ToArray();
+        var names = Directory.Exists(root) ? Directory.GetDirectories(root).Where(d => File.Exists(System.IO.Path.Combine(d, "model.json"))) : [];
+        if (extra != null && Directory.Exists(extra)) names = names.Concat(Directory.GetDirectories(extra).Where(IsModelFolder));
+        return names.Select(d => System.IO.Path.GetFileName(d)).Distinct().Order(StringComparer.Ordinal).ToArray();
+    }
+
+    /// <summary>(G1) <c>NAME/</c> holds <c>NAME.glb</c> and <c>NAME.cinematica.txt</c>.</summary>
+    public static bool IsModelFolder(string dir)
+    {
+        string name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(dir));
+        return File.Exists(System.IO.Path.Combine(dir, name + ".glb")) && File.Exists(System.IO.Path.Combine(dir, name + ".cinematica.txt"));
     }
 
     // ------------------------------------------------------------------ the visible surface

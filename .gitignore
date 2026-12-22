@@ -14,3 +14,6 @@ obj/
 /release/
 __pycache__/
 /downloaded_maps/
+
+# Heavy CAD models for the stage (tools/models/import_cad.py --all ... --dest cadlab): never in git, never in a game
+/cadlab/
