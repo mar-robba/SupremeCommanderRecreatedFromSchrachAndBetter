@@ -24,7 +24,7 @@ public static class WindowLoop
         drawing.Background = new(0.05f, 0.06f, 0.08f, 1);
         var modes = new SortedSet<string>();
         var screens = new SortedSet<uint>();
-        int shown = 0, skipped = 0, late = 0, again = 0;
+        int shown = 0, skipped = 0, late = 0;
         var unseen = new SortedDictionary<string, int>();
         var lateAfter = new SortedDictionary<string, int>();
         double slowest = 0;
@@ -76,12 +76,6 @@ public static class WindowLoop
                 case var n when n % 5 == 4: name = "vsync"; chain.Vsync = !chain.Vsync; break;
                 default: name = "size"; window.Resize(200 + i * 37 % 200, 120 + i * 53 % 160); break;
             }
-            window.Pump();
-            if (name != "minimise" && window.Unseen) // X11's window manager sometimes hides again a window just brought back
-            {
-                window.Restore();
-                again++;
-            }
             Frame(name);
             Frame(name);
             if (name is "minimise" or "restore" or "full screen" or "back from full screen" or "next screen")
@@ -96,7 +90,7 @@ public static class WindowLoop
             window.Minimise(); // last, where it does not come back
             for (int i = 0; i < 20; i++) { Frame("minimise"); Thread.Sleep(10); }
         }
-        Console.WriteLine($"events: {events}, pictures shown: {shown}, out of sight: {skipped}, image late: {late}, brought back again: {again}, swapchains made: {before}, then {settled - before}, at rest {chain.Generation - settled}");
+        Console.WriteLine($"events: {events}, pictures shown: {shown}, out of sight: {skipped}, image late: {late}, swapchains made: {before}, then {settled - before}, at rest {chain.Generation - settled}");
         if (skipped > 0) Console.WriteLine($"out of sight, by event: {string.Join(", ", unseen.Select(u => $"{u.Key} {u.Value}"))}; the window is {(window.Unseen ? "out of sight" : "in sight")} now");
         if (late > 0) Console.WriteLine($"image late, by event: {string.Join(", ", lateAfter.Select(u => $"{u.Key} {u.Value}"))}; vsync {chain.Vsync}");
         Console.WriteLine($"screens drawn on: {screens.Count}; modes: {string.Join(", ", modes)}; last size {chain.Width}x{chain.Height}; slowest frame {slowest * 1000:0} ms after '{slowestAfter}'; {clock.Elapsed.TotalSeconds:0.0} s in all (not a measurement)");
