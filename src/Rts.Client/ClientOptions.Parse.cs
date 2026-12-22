@@ -92,6 +92,9 @@ public sealed partial class ClientOptions
                 case "--model-swap": UnitModels.ParseSwaps(Next()); break; // (owner session 2026-12-12) UnitModels.Swap.cs
                 case "--cad": Rendering.UnitRenderer.CadCli = Rendering.UnitLod.ParseOnOff(Next(), a); break; // (track C, C2) CAD models on|off
                 case "--cad-dir": Rendering.Cad.CadAsset.ExtraRoot = ExistingDir(Next(), a); break; // (track C, G1) a second folder of CAD models
+                case "--stage": o.Stage = Next(); break; // (track C, G1)
+                case "--stage-video": o.StageVideo = Path.GetFullPath(Next()); break;
+                case "--stage-fps": o.StageFps = int.Parse(Next(), CultureInfo.InvariantCulture); break;
                 case "--cad-pose": Rendering.Cad.CadDebug.Pose = Rendering.Cad.CadDebug.ParsePose(Next()); break; // (track C, C3) debug tools: CadDebug.cs
                 case "--cad-clip": Rendering.Cad.CadDebug.Clip = Rendering.Cad.CadDebug.ParseClip(Next()); break;
                 case "--cad-joints": Rendering.Cad.CadDebug.Joints = true; break;

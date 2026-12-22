@@ -1,0 +1,59 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Numerics;
+
+namespace Rts.Client.Rendering.Cad;
+
+/// <summary>(Track C, G1) One model on the stage: loaded on its own (not the session cache), so it can be freed before the next.</summary>
+internal sealed class StageModel : IDisposable
+{
+    public const float Scale = 1; // the stage's unit is the metre
+    public const double FrameEase = 0.6;
+
+    public readonly string Name;
+    public readonly CadMesh Mesh;
+    public readonly StageHull Hull;
+    public readonly StageProgram Program;
+    /// <summary>Longest side at rest, metres.</summary>
+    public readonly float Length;
+    public StagePlayer Player;
+    private readonly (Vector3 Min, Vector3 Max)[] _framings;
+    private readonly double[] _frameStart;
+
+    public StageModel(string name, string dir)
+    {
+        Name = name;
+        var a = CadAsset.Load(name, dir);
+        Mesh = CadMesh.Build(a, Scale, UnitModels.CadColors(a));
+        var sw = Stopwatch.StartNew();
+        Hull = new StageHull(a, Scale);
+        var rest = new Matrix4x4[a.Nodes.Length];
+        Array.Fill(rest, Matrix4x4.Identity);
+        var (lo, hi) = Hull.Bounds(rest, Matrix4x4.Identity);
+        var size = hi - lo;
+        Length = MathF.Max(size.X, MathF.Max(size.Y, size.Z));
+        Program = new StageProgram(Mesh.Pose, Length);
+        _framings = StagePlayer.Framings(Program, Mesh.Pose, Hull);
+        _frameStart = new double[_framings.Length];
+        foreach (var s in Program.Steps.Reverse()) _frameStart[s.Frame] = s.Start;
+        Player = new StagePlayer(Program, Mesh.Pose, Hull);
+
+        string json = Path.Combine(dir, "model.json");
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {(File.Exists(json) ? json : $"no model.json in {dir}, the default manifest")}: {a.Manifest.Drivers.Count} drivers, {a.Nodes.Length - 1} joints ({Program.Undriven.Length} without a driver), {a.Sheet.Clips.Length} clips"));
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"stage: {name}: {size.Z:F2} x {size.X:F2} x {size.Y:F2} m, {a.Glb.Pieces.Length:N0} pieces, {Mesh.Triangles:N0} triangles, {Mesh.Chunks.Length} chunks; load {a.LoadMs:F0} ms, chunks {Mesh.BuildMs:F0} ms, upload {Mesh.UploadMs:F0} ms, hull and framing {sw.Elapsed.TotalMilliseconds:F0} ms; program {Program.Steps.Length} steps, {Program.Duration:F1} s"));
+    }
+
+    public void Restart() => Player = new StagePlayer(Program, Mesh.Pose, Hull);
+
+    /// <summary>What the camera frames at <paramref name="t"/>, about the unit's own place; in a running picture it eases from one framing to the next.</summary>
+    public (Vector3 Min, Vector3 Max) Framing(double t, bool ease)
+    {
+        int f = Program.Steps[Program.StepAt(t)].Frame;
+        var to = _framings[f];
+        if (!ease || f == 0) return to;
+        float s = Choreography.Ease((t - _frameStart[f]) / FrameEase);
+        return (Vector3.Lerp(_framings[f - 1].Min, to.Min, s), Vector3.Lerp(_framings[f - 1].Max, to.Max, s));
+    }
+
+    public void Dispose() => Mesh.Dispose();
+}

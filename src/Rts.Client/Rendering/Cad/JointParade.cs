@@ -16,7 +16,7 @@ public static class JointParade
     /// <c>v7/zampa_dx/femore</c> → <c>v/zampa/femore</c>, <c>spina/4/beccheggio</c> → <c>spina/#/beccheggio</c>). No word list: any language.</summary>
     public static string Key(string joint) => string.Join('/', joint.Split('/').Select(part =>
     {
-        int cut = part.IndexOfAny(['_', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 0);
+        int cut = part.IndexOfAny(['_', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
         return cut < 0 ? part : cut == 0 ? "#" : part[..cut];
     }));
 
@@ -43,7 +43,9 @@ public static class JointParade
     private static float Shows(CadNode n, float v)
     {
         float d = MathF.Abs(v - n.Rest);
-        return n.Kind == CadJointKind.Translation ? d : 90 - MathF.Abs(MathF.IEEERemainder(d, 360) is var r ? MathF.Abs(r) - 90 : 0);
+        if (n.Kind == CadJointKind.Translation) return d;
+        d = MathF.Abs(MathF.IEEERemainder(d, 360));
+        return d <= 90 ? d : 180 - d;
     }
 
     /// <summary>Joint <paramref name="n"/> at <paramref name="s"/> = 0..1 of its turn: rest at both ends, both limits touched, never passed.</summary>

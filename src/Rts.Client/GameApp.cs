@@ -23,6 +23,7 @@ public static partial class GameApp
 {
     public static void Run(ClientOptions opt)
     {
+        if (opt.Stage != null) { Rendering.Cad.CadStage.Run(opt); return; } // (track C, G1) a model alone, no game
         AppSettings.Persist = opt.ScreenshotPath == null;
         MenuUi.Automated = opt.ScreenshotPath != null;
         Persistence.GameRecording.AutoWriteReplays = opt.ScreenshotPath == null || opt.WriteReplay;
