@@ -139,8 +139,8 @@ public class CadFightTests
     /// <summary>What the target's shots strike is where the model is drawn: its own box, turned, lifted and in metres.</summary>
     [Theory]
     [InlineData(-3.5f, -1.5f, 0f, 3.5f, 1.5f, 2f)]
-    [InlineData(-1f, -1f, 0f, 6f, 2f, 2f)] // origin off its centre, behind and to one side
-    [InlineData(-1f, -2f, 0f, 6f, 1f, 2f)] // the same to the other side: a box mirrored passes only one of the two
+    [InlineData(-1f, -1f, 0f, 6f, 5f, 2f)] // origin off its centre, behind and to one side
+    [InlineData(-1f, -5f, 0f, 6f, 1f, 2f)] // the same to the other side: a box mirrored passes only one of the two
     [InlineData(-0.4f, -0.5f, -2.8f, 0.5f, 0.5f, 0.3f)] // hangs under its origin
     public void AShotStrikesWhatIsDrawn(float x0, float y0, float z0, float x1, float y1, float z1)
     {
