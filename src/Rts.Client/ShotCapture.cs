@@ -66,7 +66,7 @@ public sealed class ShotCapture
     /// <summary>(R1) The picture of the frame being drawn. Only before <c>GameWindow.EndFrame</c>: the buffer swap leaves the back
     /// buffer undefined, and a read after it gave the frame of one or two frames before, which one depending on the
     /// machine's load.</summary>
-    public static Picture ReadScreen() => MediaPicture.FromScreen();
+    public static Picture ReadScreen() => Gfx.Vulkan ? Gfx.Frame.ReadScreen() : MediaPicture.FromScreen();
 
     /// <summary><see cref="ReadScreen"/> to a file (<see cref="Export"/>).</summary>
     public static bool SaveScreen(string path) => Export(ReadScreen(), path);

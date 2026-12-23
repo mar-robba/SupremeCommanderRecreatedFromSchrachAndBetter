@@ -17,13 +17,13 @@ purpose. Read it whole, then read only the area files of the code you touch.
 ## Projects
 
 <!-- arch:projects -->
-- `src/Rts.Client` → Rts.Sim, Rts.Net, Rts.Platform; packages: Raylib-cs
+- `src/Rts.Client` → Rts.Sim, Rts.Net, Rts.Platform, Rts.Gpu; packages: Raylib-cs
 - `src/Rts.Gpu` → no project; packages: Vortice.Vulkan, Vortice.VulkanMemoryAllocator
 - `src/Rts.Net` → Rts.Sim
-- `src/Rts.Platform` → no project
+- `src/Rts.Platform` → no project; packages: ppy.SDL3-CS
 - `src/Rts.Sim` → no project
 - `tools/Rts.Bench` → Rts.Sim, Rts.Net
-- `tools/Rts.GpuLab` → Rts.Gpu; packages: ppy.SDL3-CS
+- `tools/Rts.GpuLab` → Rts.Gpu, Rts.Platform
 - `tools/Rts.ShaderBuild` → no project; packages: Vortice.ShaderCompiler
 <!-- /arch:projects -->
 

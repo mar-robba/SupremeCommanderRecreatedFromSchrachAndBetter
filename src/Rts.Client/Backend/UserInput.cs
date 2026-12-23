@@ -29,6 +29,7 @@ public static class UserInput
 
     public static void ShowCursor() => Cursor.ShowCursor();
     public static void HideCursor() => Cursor.HideCursor();
+    public static void HoldPointer() => Cursor.Hold();
     public static bool IsCursorHidden() => Cursor.IsCursorHidden();
     public static bool IsCursorOnScreen() => Cursor.IsCursorOnScreen();
     public static void MovePointer(int x, int y) => Cursor.MoveTo(x, y);

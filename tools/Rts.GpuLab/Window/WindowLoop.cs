@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Rts.Gpu;
 using Rts.GpuLab.Samples;
+using Rts.Platform;
 
 namespace Rts.GpuLab.Window;
 
@@ -16,10 +17,13 @@ public static class WindowLoop
     /// </summary>
     public static void Run(GpuOptions options, string sample, string? system, int events, double seconds)
     {
-        using var window = new LabWindow("Rts.GpuLab", 320, 200, system);
-        Console.WriteLine($"window: {LabWindow.System}");
-        using var device = new GpuDevice(options with { Surface = window });
-        using GpuSwapchain chain = device.CreateSwapchain(window);
+        using var window = new SdlWindow { System = system, TakesKeyboard = false };
+        window.SetFlagsBeforeOpen(WindowFlags.ResizableWindow);
+        window.Open(320, 200, "Rts.GpuLab");
+        Console.WriteLine($"window: {SdlWindow.Describe()}");
+        var surface = new Client.WindowSurface(window);
+        using var device = new GpuDevice(options with { Surface = surface });
+        using GpuSwapchain chain = device.CreateSwapchain(surface);
         using Sample drawing = Sample.Create(sample, device, chain.Format);
         drawing.Background = new(0.05f, 0.06f, 0.08f, 1);
         device.EndLoading();
@@ -27,7 +31,7 @@ public static class WindowLoop
         using var reload = new ShaderReload(device, Console.WriteLine);
 #endif
         var modes = new SortedSet<string>();
-        var screens = new SortedSet<uint>();
+        var screens = new SortedSet<int>();
         int shown = 0, skipped = 0, late = 0;
         var unseen = new SortedDictionary<string, int>();
         var lateAfter = new SortedDictionary<string, int>();
@@ -46,7 +50,7 @@ public static class WindowLoop
             {
                 drawing.Draw(commands, image, (int)device.FrameNumber);
                 modes.Add(chain.PresentMode);
-                screens.Add(window.Screen);
+                screens.Add(window.Monitor());
                 shown++;
             }
             else if (!window.Unseen) // the system held the images for longer than a frame waits (seen going to full screen)
@@ -66,7 +70,7 @@ public static class WindowLoop
 
         var clock = Stopwatch.StartNew();
         if (events == 0)
-            while (clock.Elapsed.TotalSeconds < seconds && !window.CloseAsked) Frame("nothing");
+            while (clock.Elapsed.TotalSeconds < seconds && !window.ShouldClose()) Frame("nothing");
         for (int i = 0; i < events; i++)
         {
             string name;
@@ -74,13 +78,13 @@ public static class WindowLoop
             int minimise = events / 4, full = events / 2, next = events * 3 / 4;
             switch (i)
             {
-                case var n when n == minimise && LabWindow.CanRestore: name = "minimise"; window.Minimise(); break;
-                case var n when n == minimise + 1 && LabWindow.CanRestore: name = "restore"; window.Restore(); break;
-                case var n when n == full: name = "full screen"; window.FullScreen(true); break;
-                case var n when n == full + 1: name = "back from full screen"; window.FullScreen(false); break;
+                case var n when n == minimise && SdlWindow.CanRestore: name = "minimise"; window.Minimise(); break;
+                case var n when n == minimise + 1 && SdlWindow.CanRestore: name = "restore"; window.Restore(); break;
+                case var n when n == full: name = "full screen"; window.ToggleBorderless(); break;
+                case var n when n == full + 1: name = "back from full screen"; window.ToggleBorderless(); break;
                 case var n when n == next: name = window.ToNextScreen() ? "next screen" : "next screen (there is one)"; break;
                 case var n when n % 5 == 4: name = "vsync"; chain.Vsync = !chain.Vsync; break;
-                default: name = "size"; window.Resize(200 + i * 37 % 200, 120 + i * 53 % 160); break;
+                default: name = "size"; window.SetSize(200 + i * 37 % 200, 120 + i * 53 % 160); break;
             }
             Frame(name);
             Frame(name);
@@ -91,7 +95,7 @@ public static class WindowLoop
         for (int i = 0; i < 30; i++) { Frame("rest"); Thread.Sleep(5); } // late answers of the system
         int settled = chain.Generation;
         for (int i = 0; i < 10; i++) Frame("rest");
-        if (events > 0 && !LabWindow.CanRestore)
+        if (events > 0 && !SdlWindow.CanRestore)
         {
             window.Minimise(); // last, where it does not come back
             for (int i = 0; i < 20; i++) { Frame("minimise"); Thread.Sleep(10); }

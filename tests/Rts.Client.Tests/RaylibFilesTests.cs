@@ -15,7 +15,7 @@ public class RaylibFilesTests
     private static List<string[]> Rows() => File.ReadLines(Path.Combine(Root, "tools", "client", "raylib_files.txt"))
         .Where(l => l.Trim() != "" && !l.StartsWith('#')).Select(l => l.Split('|', StringSplitOptions.TrimEntries)).ToList();
 
-    private static List<string> FilesThatNameIt()
+    private static List<string> FilesThatName(params string[] names)
     {
         var found = new List<string>();
         int read = 0;
@@ -25,7 +25,8 @@ public class RaylibFilesTests
                 string rel = Path.GetRelativePath(Root, path).Replace('\\', '/');
                 if (rel.Split('/').Any(d => d is "bin" or "obj" or ".claude")) continue;
                 read++;
-                if (File.ReadAllText(path).Contains(Name)) found.Add(rel);
+                string text = File.ReadAllText(path);
+                if (names.Any(text.Contains)) found.Add(rel);
             }
         Assert.True(read > 500, $"only {read} files read: the search looks in the wrong place");
         return found;
@@ -35,12 +36,28 @@ public class RaylibFilesTests
     public void OnlyTheFilesOfTheListNameRaylib()
     {
         var listed = Rows().Select(r => r[0]).ToHashSet();
-        var named = FilesThatNameIt();
+        var named = FilesThatName(Name);
         var extra = named.Where(f => !listed.Contains(f)).ToList();
         Assert.True(extra.Count == 0, "these files name raylib and are not in tools/client/raylib_files.txt: use GameWindow, UserInput, Draw2D, Draw3D " +
             "and the types of Rts.Platform (python3 -I tools/client/doors.py does it):\n" + string.Join("\n", extra));
         var done = listed.Except(named).Order().ToList();
         Assert.True(done.Count == 0, "these files do not name raylib any more (or are gone): take them off tools/client/raylib_files.txt:\n" + string.Join("\n", done));
+    }
+
+    /// <summary>
+    /// (VK4; track R, rule 9) The libraries that come after it stay each behind its own project: SDL3 in Rts.Platform, Vulkan's binding in
+    /// Rts.Gpu. Beside them only their tests, and the tool that compiles the shaders.
+    /// </summary>
+    [Fact]
+    public void SdlAndVulkanStayBehindTheirProjects()
+    {
+        // Names in two pieces, as above.
+        string[] sdl = FilesThatName("using " + "SDL", "using static " + "SDL", "ppy." + "SDL").Where(f => !f.StartsWith("src/Rts.Platform/Sdl/")).Order().ToArray();
+        Assert.Equal(["src/Rts.Platform/Rts.Platform.csproj", "tests/Rts.Client.Tests/Rts.Client.Tests.csproj", "tests/Rts.Client.Tests/SdlInputTests.cs"], sdl);
+        string[] homes = ["src/Rts.Gpu/", "tests/Rts.Gpu.Tests/", "tools/Rts.ShaderBuild/"];
+        var vulkan = FilesThatName("Vor" + "tice");
+        Assert.All(homes, h => Assert.Contains(vulkan, f => f.StartsWith(h))); // the name is still the right one
+        Assert.Equal([], vulkan.Where(f => !homes.Any(f.StartsWith)));
     }
 
     [Fact]

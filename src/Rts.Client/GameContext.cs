@@ -16,7 +16,10 @@ public sealed class GameContext
     public required SimRunner Runner;
     public required SnapshotInterpolator Snapshots;
     public required RtsCamera Camera;
+    /// <summary>null with <c>--gfx vk</c>, like every renderer that is not ported yet.</summary>
     public required TerrainRenderer TerrainRenderer;
+    /// <summary>The look of the map (8b-3).</summary>
+    public Biome Biome;
     public required FeedbackMarkers Feedback;
     public int LocalArmy;
     /// <summary>(I1) <see cref="UI.TopBar.ObjectiveLine"/> of this game's options (set by the session; pause menu, F4).</summary>
@@ -61,7 +64,7 @@ public sealed class GameContext
     public Vector3? PickGround(Vector2 screen)
     {
         var ray = Draw3D.ScreenToWorldRay(screen, Camera.Camera);
-        return TerrainRenderer.Pick(ray, Camera.Distance * 4f + 200f);
+        return GroundPick.Hit(Terrain, ray, Camera.Distance * 4f + 200f);
     }
 }
 

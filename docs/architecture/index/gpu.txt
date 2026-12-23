@@ -23,4 +23,3 @@ src/Rts.Gpu/GpuUse.cs: GpuUse{Undefined ColorTarget DepthTarget Sampled ShaderRe
 src/Rts.Gpu/HandlePool.cs: HandlePool -- Records named by an index and a generation.
 src/Rts.Gpu/Handles.cs: BufferHandle, TextureHandle, SamplerHandle, PipelineHandle -- A buffer by number.
 src/Rts.Gpu/PipelineFile.cs: PipelineFile -- The driver's compiled pipelines on disk, one file per card and driver:
-src/Rts.Gpu/PngFile.cs: PngFile -- Pictures to disk without a library:

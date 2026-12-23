@@ -45,12 +45,13 @@ public sealed partial class GameSession : IDisposable
     public bool KeyboardCaptured;
     private readonly SnapshotInterpolator _interp;
     private readonly RtsCamera _camera;
-    private readonly TerrainRenderer _terrainR;
-    private readonly UnitRenderer _unitR;
-    private readonly EffectsRenderer _fx;
+    // (VK4) null with --gfx vk, where nothing makes them: TerrainRenderer, UnitRenderer, EffectsRenderer, PropRenderer, ShieldRenderer.
+    private readonly TerrainRenderer _terrainR = null!;
+    private readonly UnitRenderer _unitR = null!;
+    private readonly EffectsRenderer _fx = null!;
     private readonly FogRenderer _fog;
-    private readonly PropRenderer _props;
-    private readonly ShieldRenderer _shields;
+    private readonly PropRenderer _props = null!;
+    private readonly ShieldRenderer _shields = null!;
     private readonly StrategicHud _stratHud;
     private readonly ExperimentalAlert _expAlert;
     private readonly AlertMonitor _alerts; // (7b) notifications: toasts, alert sounds, minimap flashes
@@ -96,18 +97,18 @@ public sealed partial class GameSession : IDisposable
         _wrapped = wrapHooks != null; // a network game, or a scenario
         _interp = new SnapshotInterpolator(Runner) { Poses = new PoseTable(db, terrain) }; // (R3)
         _camera = new RtsCamera(terrain) { InputEnabled = opt.ScreenshotPath == null };
-        _terrainR = new TerrainRenderer(terrain, cfg.EffectiveBiome); // (8b-3)
+        if (!Gfx.Vulkan) _terrainR = new TerrainRenderer(terrain, cfg.EffectiveBiome); // (8b-3)
         GpuMemory.Claim("ground+water"); // (R1)
-        _unitR = new UnitRenderer(db, terrain);
+        if (!Gfx.Vulkan) _unitR = new UnitRenderer(db, terrain);
         GpuMemory.Claim("units"); // (R1)
-        _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
+        if (!Gfx.Vulkan) _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;
         Ctx = new GameContext
         {
             Db = db, Terrain = terrain, Runner = Runner, Snapshots = _interp, Camera = _camera,
-            TerrainRenderer = _terrainR, Feedback = new FeedbackMarkers(), LocalArmy = localArmy,
+            TerrainRenderer = _terrainR, Biome = cfg.EffectiveBiome, Feedback = new FeedbackMarkers(), LocalArmy = localArmy,
             LobbyArmyColors = sim.World.Armies.Select(a => ColorUtil.FromRgba(a.Color)).ToArray(), // (I5) ArmyColors via the team palette
-            ReadOnly = replay != null, CadAnim = _unitR.CadAnim,
+            ReadOnly = replay != null, CadAnim = Gfx.Vulkan ? null : _unitR.CadAnim,
         };
         Ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette);
         UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin
@@ -116,7 +117,7 @@ public sealed partial class GameSession : IDisposable
         GpuMemory.Claim("fog"); // (R1)
         Ctx.Fog = _fog;
         Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
-        _fx = new EffectsRenderer(Ctx, opt.FxTest);
+        if (!Gfx.Vulkan) _fx = new EffectsRenderer(Ctx, opt.FxTest);
         GpuMemory.Claim("effects"); // (R1)
         _perf = new PerfOverlay();
         _aiIntent = new AiIntentOverlay(Ctx, opt.AiIntent);
@@ -128,19 +129,22 @@ public sealed partial class GameSession : IDisposable
         Cursors.Configure(opt.ScreenshotPath != null, opt.UiCursor); // (I3)
         UnitCard.Configure(Ctx.Db, opt.UnitCard, worldHover: opt.ScreenshotPath == null); // (I4) --unit-card, the live hover
         _stratHud = new StrategicHud(Ctx, _selection);
-        _props = new PropRenderer(Ctx, _fx.Particles);
+        if (!Gfx.Vulkan) _props = new PropRenderer(Ctx, _fx.Particles);
         GpuMemory.Claim("props"); // (R1)
-        _shields = new ShieldRenderer(Ctx);
-        CpuMemory.Track(("map", terrain), ("blueprints", db), ("snapshots", _interp), ("ground+water", _terrainR), ("units", _unitR), ("props", _props), ("effects", _fx), ("fog", _fog)); // (R1)
+        if (!Gfx.Vulkan) _shields = new ShieldRenderer(Ctx);
+        if (!Gfx.Vulkan) CpuMemory.Track(("map", terrain), ("blueprints", db), ("snapshots", _interp), ("ground+water", _terrainR), ("units", _unitR), ("props", _props), ("effects", _fx), ("fog", _fog)); // (R1)
         UiSounds.Drain(); // drop clicks queued by the menus
         _audio = audio != null ? new GameAudio(Ctx, audio) : new GameAudio(Ctx, opt.Audio, automated: opt.ScreenshotPath != null);
         _audio.Selection = _selection.Selected; // (I9) unit responses
         _audio.Biome = cfg.EffectiveBiome; // (I10) ambience bed
         _expAlert = new ExperimentalAlert(Ctx, _audio.PlayExperimentalAlert);
         _alerts = new AlertMonitor(Ctx.Db, _selection.Alerts);
+        if (!Gfx.Vulkan)
+        {
         _unitR.Fx = _props.DeathFx = _fx.Deaths; // (9b) death sequences + ACU warp-in: Rendering/DeathAnimator.cs
         _unitR.Drones = _fx.Drones; // (12b-2) Kennel drones: Rendering/StationDrones.cs
         _fx.Units = _unitR; // (V6) build beam emitters from the model parts
+        }
 
         _opt = opt;
         if (cfg.Sandbox) _sandbox = new SandboxController(Ctx, _selection, opt);
@@ -207,12 +211,12 @@ public sealed partial class GameSession : IDisposable
         _sandbox?.Dispose();
         _audio.Dispose();
         _hud.Dispose();
-        _props.Dispose();
-        _shields.Dispose();
-        _fx.Dispose();
+        _props?.Dispose();
+        _shields?.Dispose();
+        _fx?.Dispose();
         _fog.Dispose();
-        _unitR.Dispose();
+        _unitR?.Dispose();
         _interp.Poses?.Dispose();
-        _terrainR.Dispose();
+        _terrainR?.Dispose();
     }
 }
