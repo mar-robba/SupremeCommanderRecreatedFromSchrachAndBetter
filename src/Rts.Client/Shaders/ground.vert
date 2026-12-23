@@ -7,7 +7,7 @@
 #include "sky.glsl"
 #include "ground.glsl"
 layout(push_constant) uniform GroundParameters {
-    View view; Sun sun; Fog fog; Sky sky; Ground ground; GroundCorners corners; GroundPieces pieces;
+    View view; Sun sun; Fog fog; Sky sky; uvec2 lights; Ground ground; GroundCorners corners; GroundPieces pieces;
     uint shadowMap, shadowSampler;
 };
 layout(location = 0) out vec3 fromCamera;

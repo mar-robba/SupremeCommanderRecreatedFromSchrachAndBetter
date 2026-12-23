@@ -33,7 +33,7 @@ public sealed class ScenePasses : IDisposable
     private struct FrameBlock { public View View; public Sun Sun; public Fog Fog; public Sky Sky; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct GroundParameters { public ulong View, Sun, Fog, Sky, Ground, Corners, Pieces; public uint ShadowMap, ShadowSampler; }
+    private struct GroundParameters { public ulong View, Sun, Fog, Sky, Lights, Ground, Corners, Pieces; public uint ShadowMap, ShadowSampler; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct DepositParameters { public ulong View, Fog, Ground, Corners, Deposits; public float PixelAtOne; }
@@ -44,7 +44,8 @@ public sealed class ScenePasses : IDisposable
     private const int DepositVertices = 6 * 6 * 6; // deposits.vert: 6 x 6 cells
 
     private readonly GpuDevice _device;
-    private readonly BufferHandle _frame;
+    private readonly BufferHandle _frame, _lights;
+    private readonly ShaderData.Lights[] _lightBlock = new ShaderData.Lights[1];
     private readonly PipelineHandle _ground, _ground4, _deposits, _deposits4, _sky, _sky4;
     private readonly TextureHandle _noise;
     private readonly SamplerHandle _repeating;
@@ -69,6 +70,7 @@ public sealed class ScenePasses : IDisposable
         _noise = device.CreateTexture("scene", "noise", WaterSkyMath.NoiseSize, WaterSkyMath.NoiseSize, GpuFormat.Rgba8, GpuTextureUse.Sampled);
         device.UploadTexture(_noise, WaterSkyMath.NoiseLattice());
         _frame = device.CreateBuffer("scene", "frame", Unsafe.SizeOf<FrameBlock>());
+        _lights = device.CreateBuffer("scene", "lights", Unsafe.SizeOf<ShaderData.Lights>());
         _repeating = device.CreateSampler("scene layers", linear: true, repeat: true, anisotropy: 8);
         _smooth = device.CreateSampler("scene smooth", linear: true, repeat: false);
         _picture = device.CreateTarget("scene", "world", WorldFormat, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
@@ -87,6 +89,7 @@ public sealed class ScenePasses : IDisposable
     public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome, bool deposits = true)
     {
         _boxes?.Place(terrain);
+        Lights.Clear();
         return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits);
     }
 
@@ -96,6 +99,9 @@ public sealed class ScenePasses : IDisposable
         ShadowMap.Frame++; // the number of the frame, for the clouds' clock and the lights
         TerrainRenderer.ApplyBiome(map.Biome);
         map.Update(FrameView.Current);
+        (Lights.Terrain, Lights.MapSize) = (map.Terrain, new Vector2(map.Terrain.Width, map.Terrain.Height));
+        if (Lights.Fill(ref _lightBlock[0])) _device.Upload<ShaderData.Lights>(_lights, 0, _lightBlock);
+        else _device.Upload<Vector4>(_lights, 0, [Vector4.Zero]);
         bool shadows = ShadowMap.Enabled && _boxes != null && ShadowBoxes.Cast; // or when a caster of R4 is there: without one there is nothing to draw or to read
         Vector3 offset = camera.Position - camera.Target;
         var (middle, half) = SunShadowFit.LitSquare(FrameView.Current, camera.Target, offset.Length());
@@ -171,7 +177,7 @@ public sealed class ScenePasses : IDisposable
         pass = _sampleCount > 1 ? pass.Color(_samples, Vector4.Zero, resolve: _picture) : pass.Color(_picture, Vector4.Zero);
         if (shadows) pass.Reads(_shadowMap);
         _boxes?.Declare(pass);
-        map.Declare(pass.Depth(_depth).Reads(_frame)).Begin();
+        map.Declare(pass.Depth(_depth).Reads(_frame).Reads(_lights)).Begin();
         commands.Area(width, height);
         var (view, sun, fog, sky) = Blocks(commands);
         (uint Map, uint Sampler) shadow = shadows ? (commands.NumberOf(_shadowMap), _device.NumberOf(_comparing)) : default;
@@ -179,7 +185,7 @@ public sealed class ScenePasses : IDisposable
         commands.SetPipeline(_sampleCount > 1 ? _ground4 : _ground);
         commands.Push(new GroundParameters
         {
-            View = view, Sun = sun, Fog = fog, Sky = sky, Ground = ground, Corners = corners, Pieces = pieces, ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler,
+            View = view, Sun = sun, Fog = fog, Sky = sky, Lights = commands.AddressOf(_lights), Ground = ground, Corners = corners, Pieces = pieces, ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler,
         });
         map.DrawGround(commands);
         if (map.DepositCount > 0)
@@ -225,6 +231,7 @@ public sealed class ScenePasses : IDisposable
         _device.Destroy(_noise);
         _device.Destroy(_picture);
         _device.Destroy(_frame);
+        _device.Destroy(_lights);
         foreach (SamplerHandle sampler in (SamplerHandle[])[_smooth, _repeating, _comparing]) _device.Destroy(sampler);
         foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _ground, _ground4, _deposits, _deposits4, _sky, _sky4]) _device.Destroy(pipeline);
     }

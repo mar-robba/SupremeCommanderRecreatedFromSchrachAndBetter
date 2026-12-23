@@ -55,6 +55,7 @@ public sealed class SceneMap : IDisposable
     private readonly int[] _drawn = new int[Levels];
     private Ground _now;
 
+    public Terrain Terrain => _terrain;
     public Biome Biome { get; }
     public float WaterLevel => _now.WaterLevel;
     /// <summary>What the biome's sky sends down, by direction.</summary>

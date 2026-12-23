@@ -5,10 +5,11 @@
 #include "sun.glsl"
 #include "fog.glsl"
 #include "sky.glsl"
+#include "lights.glsl"
 #include "ground.glsl"
 #include "world.glsl"
 layout(push_constant) uniform GroundParameters {
-    View view; Sun sun; Fog fog; Sky sky; Ground ground; GroundCorners corners; GroundPieces pieces;
+    View view; Sun sun; Fog fog; Sky sky; Lights lights; Ground ground; GroundCorners corners; GroundPieces pieces;
     uint shadowMap, shadowSampler;
 };
 layout(location = 0) in vec3 fromCamera;
@@ -31,6 +32,7 @@ void main() {
     c *= openAndLit.x;
     float shadow = min(SunShadow(sun, uvec2(shadowMap, shadowSampler), fromCamera, n), mix(1, openAndLit.y, ground.ownShadow)) * SunThroughClouds(sky, onMap.xz);
     vec3 light = c * (SkyLight(sun, bent) * 0.95 + sun.color.rgb * max(dot(bent, sun.direction.xyz), 0) * mix(0.45, 1, shadow));
+    light += c * LightsOn(lights, onMap, bent);
     light += c * sun.color.rgb * (Caustics(sky, onMap.xz, -h) * 0.6 * shadow);
     float gloss = 1 - rough;
     light += sun.color.rgb * (gloss * gloss * 0.35 * shadow) * pow(max(dot(bent, normalize(sun.direction.xyz - normalize(fromCamera))), 0), mix(8, 60, gloss));

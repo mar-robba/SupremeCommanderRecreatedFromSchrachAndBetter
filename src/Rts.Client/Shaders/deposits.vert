@@ -31,7 +31,7 @@ void main() {
     beat = 0.5 + 0.5 * sin(ground.time * 2 + deposit.place.x);
     if (!Explored(deposit.place)) { gl_Position = vec4(0); return; } // nothing of it is left
     float pixel = pixelAtOne * length(FromCamera(view, vec3(deposit.place.x, HeightAt(deposit.place), deposit.place.y)));
-    float reach = kind == 0 ? max(0.95, 2.5 * pixel) : max(2, 4 * pixel);
+    float reach = kind == 0 ? max(0.95, 2.5 * pixel) : max(2, 5 * pixel);
     across = 2 * reach / pixel;
     const vec2 Corner[6] = vec2[6](vec2(0, 0), vec2(0, 1), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(1, 0));
     int cell = gl_VertexIndex / 6;

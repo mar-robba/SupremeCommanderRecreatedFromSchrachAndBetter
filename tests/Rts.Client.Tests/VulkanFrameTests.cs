@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Rts.Platform;
 using Rts.Platform.Media;
+using Rts.Client.Rendering;
 
 namespace Rts.Client.Tests;
 
@@ -116,6 +117,83 @@ public class VulkanFrameTests
             if (part > 1.05f) brighter++;
         }
         Assert.True(darker > 6000 && brighter > 4000, $"in the shade {darker}, in the net {brighter}"); // 11576 and 8412
+    }
+
+    /// <summary>(VK5) Signs lie where something was explored and nowhere else, green for mass and yellow for hydrocarbon.</summary>
+    [Fact]
+    public void DepositsShowOnlyWhereSomethingWasExplored()
+    {
+        string[] view = ["--frames", "30", "--camera", "128,128,300"];
+        byte[] open = Picture("signs", [.. view, "--nofog"]), fog = Picture("signs-fog", view);
+        var (mass, oil) = Signs(open);
+        var (massInFog, oilInFog) = Signs(fog);
+        Assert.True(mass.Count > 150 && oil.Count > 10, $"mass {mass.Count}, hydrocarbon {oil.Count}");
+        Assert.InRange(massInFog.Count, 10, mass.Count / 2);
+        Assert.True(oilInFog.Count < oil.Count, $"hydrocarbon in the fog {oilInFog.Count} of {oil.Count}");
+        Assert.True(massInFog.IsSubsetOf(mass) && oilInFog.IsSubsetOf(oil), "the fog moves or colours no sign");
+    }
+
+    /// <summary>The pixels of a mass sign's green and of a hydrocarbon's yellow.</summary>
+    private static (HashSet<int> Mass, HashSet<int> Oil) Signs(byte[] rgba)
+    {
+        var (mass, oil) = (new HashSet<int>(), new HashSet<int>());
+        for (int i = 0; i < rgba.Length; i += 4)
+        {
+            int r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+            if (g > 170 && g > r + 70 && g > b + 50) mass.Add(i);
+            else if (r > 190 && g > 140 && b < g - 70) oil.Add(i);
+        }
+        return (mass, oil);
+    }
+
+    /// <summary>(VK5) What the shaders read of the frame's lights: under each light its cell names it, with its place and strength; a light out of
+    /// view takes no row.</summary>
+    [Fact]
+    public void TheCellUnderALightNamesIt()
+    {
+        var (terrain, size) = (Lights.Terrain, Lights.MapSize);
+        try
+        {
+            Lights.Clear();
+            (Lights.Terrain, Lights.MapSize) = (null, new Vector2(256, 200));
+            FrameView.Of(new Camera3(new Vector3(130, 60, 140), new Vector3(120, 0, 100), Vector3.UnitY, 45, Projection.Perspective), 0.5f, 4000, 1280, 720);
+            Atmosphere.Update(73);
+            PointLight[] lights = [new(new(120, 2, 100), 9, new(1, 0.6f, 0.3f)), new(new(96, 1, 81), 5, new(0.2f, 0.4f, 2)), new(new(121, 2, 180), 6, new(3, 3, 3))];
+            foreach (var l in lights) Lights.AddFrame(l.Pos, l.Radius, l.Color);
+            var block = new ShaderData.Lights();
+            Assert.True(Lights.Fill(ref block));
+            for (int i = 0; i < 2; i++)
+            {
+                Vector2 at = (new Vector2(lights[i].Pos.X, lights[i].Pos.Z) - block.Corner) * block.CellsPerUnit; // as lights.glsl
+                Assert.InRange(at.X, 0, 31.99f);
+                Assert.InRange(at.Y, 0, 31.99f);
+                var row = block.Rows[(int)block.Cells[((int)at.Y * 32 + (int)at.X) * 8]];
+                Assert.Equal((new Vector4(lights[i].Pos, lights[i].Radius), new Vector4(lights[i].Color, 0)), (row.PlaceAndRadius, row.Color));
+            }
+            Assert.Equal(2, Lights.ActiveCount);
+            Assert.False(Lights.Fill(ref block)); // a light of one frame
+            Assert.Equal(0, block.CellsPerUnit.X);
+        }
+        finally { Lights.Clear(); (Lights.Terrain, Lights.MapSize) = (terrain, size); }
+    }
+
+    /// <summary>(VK5) Lights brighten the ground round their places in their own warm colour and leave the rest as it was.</summary>
+    [Fact]
+    public void LightsBrightenTheGroundRoundThem()
+    {
+        string[] view = ["--nofog", "--camera", "128,128,60", "--light-stress", "12", "--lights"];
+        byte[] with = Picture("lights", [.. view, "on"]), without = Picture("no-lights", [.. view, "off"]);
+        int lit = 0, same = 0;
+        Vector3 more = default;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            var d = new Vector3(with[i] - without[i], with[i + 1] - without[i + 1], with[i + 2] - without[i + 2]);
+            Assert.True(d.X >= -3 && d.Y >= -3 && d.Z >= -3, $"a light never darkens: {d}");
+            if (d.X > 12) { lit++; more += d; }
+            else if (d.X <= 3) same++;
+        }
+        Assert.True(lit > 1500 && same > 30000, $"lit {lit}, as before {same}");
+        Assert.True(more.X > more.Y * 1.2f && more.Y > more.Z * 1.2f, $"the colour of the light: {more / lit}");
     }
 
     /// <summary>The empty map at 320 x 200 on the processor-only driver, always at the same time of the game.</summary>
