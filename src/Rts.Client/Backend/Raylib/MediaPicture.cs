@@ -18,8 +18,9 @@ public static unsafe class MediaPicture
     /// <summary>What a texture holds; that of a render target comes upside down.</summary>
     public static Picture FromTexture(Texture2D texture) => Taken(Raylib.LoadImageFromTexture(texture));
 
-    /// <summary>The window as it is now, without its alpha.</summary>
-    public static Picture FromScreen() => Taken(Raylib.LoadImageFromScreen());
+    /// <summary>The window as it is now, without its alpha, with the 2D that still waits in raylib's batch. Only before
+    /// <c>EndDrawing</c>: see <see cref="ShotCapture.ReadScreen"/>, the one door to the screen.</summary>
+    public static Picture FromScreen() => Taken(ShotCapture.ReadScreen());
 
     private static Picture Taken(Image image)
     {
