@@ -1,13 +1,12 @@
-# The files that may still name raylib (Raylib_cs), each with the module of track R that ends it. It only gets shorter.
+# The files that may still name raylib (Raylib_cs), each with the module of track R that ends it: the one that draws on Vulkan what the file draws today
+# (docs/roadmap2/track-R-render-core.md); VK8 then deletes the OpenGL files. It only gets shorter: RaylibFilesTests holds it to the code.
 # join = the pictures, fonts, mesh data and sound of VK1 part (b), when the two branches meet. "raylib itself" = compares with raylib: the script skips it.
 # path | module
 src/Rts.Client/Rendering/IconAtlas.cs | VK4
-src/Rts.Client/Rendering/IconRenderer.cs | VK4
-src/Rts.Client/Rendering/QuadBatch.cs | VK4
 src/Rts.Client/UI/RectBatch.cs | VK4
-src/Rts.Client/Rendering/DetailTextures.cs | VK5
 src/Rts.Client/Rendering/FogRenderer.cs | VK5
 src/Rts.Client/Rendering/FrameView.cs | VK5
+src/Rts.Client/Rendering/Lights.cs | VK5
 src/Rts.Client/Rendering/Materials/SkyLightGpu.cs | VK5
 src/Rts.Client/Rendering/Materials/TerrainStrataGpu.cs | VK5
 src/Rts.Client/Rendering/PostFx.cs | VK5
@@ -19,20 +18,22 @@ src/Rts.Client/Rendering/TerrainRenderer.Sky.cs | VK5
 src/Rts.Client/Rendering/TerrainRenderer.Strata.cs | VK5
 src/Rts.Client/Rendering/TerrainRenderer.cs | VK5
 src/Rts.Client/Rendering/EffectsRenderer.cs | VK6
-src/Rts.Client/Rendering/Lights.cs | VK6
 src/Rts.Client/Rendering/ParticleInstances.cs | VK6
+src/Rts.Client/Rendering/QuadBatch.cs | VK6
+src/Rts.Client/Rendering/SelectionRangeOverlay.cs | VK6
 src/Rts.Client/Rendering/ShieldRenderer.cs | VK6
 src/Rts.Client/Rendering/TerrainRenderer.Water.cs | VK6
+src/Rts.Client/Rendering/DetailTextures.cs | R4
 src/Rts.Client/Rendering/Cad/CadStage.cs | VK7
 src/Rts.Client/Rendering/InstancedMesh.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.cs | VK7
-src/Rts.Client/Rendering/SelectionRangeOverlay.cs | VK7
-src/Rts.Client/Rendering/UnitRenderer.Lod.cs | VK7
-src/Rts.Client/Rendering/UnitRenderer.Materials.cs | VK7
-src/Rts.Client/Rendering/UnitRenderer.Status.cs | VK7
-src/Rts.Client/Rendering/UnitRenderer.Submerged.cs | VK7
-src/Rts.Client/Rendering/UnitRenderer.cs | VK7
+src/Rts.Client/Rendering/UnitRenderer.Lod.cs | R5
+src/Rts.Client/Rendering/UnitRenderer.Materials.cs | R5
+src/Rts.Client/Rendering/UnitRenderer.Status.cs | R5
+src/Rts.Client/Rendering/UnitRenderer.Submerged.cs | R5
+src/Rts.Client/Rendering/UnitRenderer.cs | R5
+src/Rts.Client/Rendering/IconRenderer.cs | R6
 src/Rts.Client/Backend/Raylib/RaylibDraw2D.cs | VK8
 src/Rts.Client/Backend/Raylib/RaylibDraw3D.cs | VK8
 src/Rts.Client/Backend/Raylib/RaylibInput.cs | VK8
