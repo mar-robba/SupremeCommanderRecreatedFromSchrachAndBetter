@@ -12,8 +12,7 @@ public enum ScenePart { None = 0, Units = 1, Props = 2, Water = 4, Effects = 8, 
 public static class BareScene
 {
     /// <summary>The parts that <c>--gfx vk</c> does not draw. <see cref="ScenePart.Flat"/> = icons, text and panels.</summary>
-    public const ScenePart NotOnVulkan = ScenePart.Units | ScenePart.Props | ScenePart.Water | ScenePart.Effects | ScenePart.Shields
-        | ScenePart.Overlays | ScenePart.Flat;
+    public const ScenePart NotOnVulkan = ScenePart.Units | ScenePart.Props | ScenePart.Water | ScenePart.Effects | ScenePart.Shields | ScenePart.Flat;
 
     /// <summary>The flag of the command line.</summary>
     public static bool On;

@@ -19,7 +19,6 @@ src/Rts.Client/Rendering/TerrainRenderer.cs | VK5
 src/Rts.Client/Rendering/EffectsRenderer.cs | VK6
 src/Rts.Client/Rendering/ParticleInstances.cs | VK6
 src/Rts.Client/Rendering/QuadBatch.cs | VK6
-src/Rts.Client/Rendering/SelectionRangeOverlay.cs | VK6
 src/Rts.Client/Rendering/ShieldRenderer.cs | VK6
 src/Rts.Client/Rendering/TerrainRenderer.Water.cs | VK6
 src/Rts.Client/Rendering/DetailTextures.cs | R4

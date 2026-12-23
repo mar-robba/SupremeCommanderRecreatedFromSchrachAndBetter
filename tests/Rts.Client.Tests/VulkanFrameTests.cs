@@ -212,6 +212,27 @@ public class VulkanFrameTests
         Assert.True(bright.Glowing > 4000 && bright.InTheDark > 1000, $"{bright}"); // 6774 and 1892
     }
 
+    /// <summary>(VK5) What <see cref="Draw3D"/> draws lies over the world: hills hide a part of the range rings, nothing hides the yellow boxes of the hits.</summary>
+    [Fact]
+    public void ShapesLieOverTheWorld()
+    {
+        string[] view = ["--nofog", "--frames", "12", "--camera", "100,100,60,8"];
+        byte[] plain = Picture("shapes-none", view), with = Picture("shapes", [.. view, "--hitboxes", "--select", "everything"]);
+        int yellow = 0, red = 0, blue = 0, same = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            var d = new Vector3(with[i] - plain[i], with[i + 1] - plain[i + 1], with[i + 2] - plain[i + 2]);
+            if (d.Length() < 3) same++;
+            else if (d.X > 20 && d.Y > 20) yellow++;
+            else if (d.X > 20 && d.Y < 0) red++;
+            else if (d.Z > 20 && d.Z > d.X) blue++;
+        }
+        string counted = $"yellow {yellow}, red {red}, blue {blue}, as before {same}"; // 366, 399, 294, 62350
+        Assert.True(yellow > 330, counted + ": the ground hides boxes"); // 296 then
+        Assert.True(red > 250 && blue is > 200 and < 500, counted + ": rings missing, or seen through the hills"); // blue 776 then
+        Assert.True(same > 61000, counted);
+    }
+
     /// <summary>Pixels that a glow makes brighter, and those of them that are not bright themselves.</summary>
     private static (int Glowing, int InTheDark) Glow(byte[] with, byte[] without)
     {

@@ -26,6 +26,8 @@ public sealed class VulkanFrame : IDisposable
     public readonly TextureHandle Target;
     /// <summary>(VK5) The world's passes.</summary>
     public readonly Rendering.ScenePasses Scene;
+    /// <summary>(VK5) What <see cref="Draw3D"/> collects for the world of this frame.</summary>
+    public readonly VulkanDraw3D Solid = Draw3D.Backend as VulkanDraw3D ?? new VulkanDraw3D();
     private readonly VulkanDraw2D _flat;
     private readonly GpuSwapchain? _chain;
     private readonly PipelineHandle _present;
@@ -85,6 +87,7 @@ public sealed class VulkanFrame : IDisposable
         Device.ResizeTargets(Width, Height);
         _commands = Device.BeginFrame();
         Clear(Colour.Black);
+        Solid.Clear();
     }
 
     /// <summary><see cref="Draw2D.Clear"/>: what was drawn before it in this frame is gone.</summary>

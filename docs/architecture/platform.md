@@ -21,7 +21,7 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process) but its sound, which has imports of its own (`MediaSound.cs`);
   `RaylibTypes.Refuse` turns any other call into an exception with the caller in its stack.
 - Vulkan's side is `src/Rts.Client/Backend/Vulkan/`: `VulkanWindow.cs` (a window whose picture is Vulkan's), `VulkanFrame.cs` (gpu.md "The game's frame"), `VulkanDraw2D.cs` and
-  `VulkanDraw2D.Pictures.cs` (the shapes, pictures and letters of a frame: gpu.md "The interface"), `VulkanDraw3D.cs` (world to screen and back; its shapes draw nothing until VK5). `GroundPick.cs` finds the ground under a pixel from the map alone.
+  `VulkanDraw2D.Pictures.cs` (the shapes, pictures and letters of a frame: gpu.md "The interface"), `VulkanDraw3D.cs` (world to screen and back; the shapes in the world are only collected here: rendering.md "The scene on Vulkan"). `GroundPick.cs` finds the ground under a pixel from the map alone.
 - `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. Every other run opens `SdlWindow` with `SdlInput`:
   `SdlInput.Take` turns events into the state of a frame without a window; `SdlKeys.cs` holds SDL's places on the keyboard as `Key`; `WindowSurface.cs` gives the window to `Rts.Gpu`, which does not know `Rts.Platform`. X11 or Wayland is SDL's choice, `SDL_VIDEO_DRIVER` is stronger.
 - **Two sizes of the window.** `Width` / `Height` and `MonitorWidth` / `MonitorHeight` are window pixels: interface, pointer, picking, the camera's shape. `RenderWidth` / `RenderHeight`

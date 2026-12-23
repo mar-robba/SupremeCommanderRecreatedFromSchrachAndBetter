@@ -122,6 +122,11 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   pass "sun shadow", 2048 x 2048 depth, before "world", and only when something casts: without a caster there is no pass and shaders get number 0. The
   place for R4's units is marked in `ScenePasses.SunShadow`. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
   does not move with the camera's height. `Scene/ShadowBoxes.cs` (`--shadow-boxes on|off`): boxes that cast, until the units do.
+- What `Draw3D` draws (range rings, order markers, ferry routes, building ghosts, hit boxes): `VulkanDraw3D` collects one `WorldShape` a line, disc or triangle,
+  `VulkanFrame.Begin` empties the list, `Scene/WorldShapes.cs` draws it in one instanced draw. So every `DrawWorld` of the frame comes **before**
+  `ScenePasses.Record`, and what comes after it does not show. `ScenePasses.Overlays` is the last draw of the world, over sky, water and effects; it tests
+  depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
+  Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
   brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
 - `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the

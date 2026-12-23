@@ -66,6 +66,7 @@ public sealed class ScenePasses : IDisposable
     private readonly TextureHandle _shadowMap;
     private readonly SamplerHandle _comparing;
     private readonly ShadowBoxes? _boxes;
+    private readonly WorldShapes _shapes;
 
     /// <summary>In the constructor of <see cref="VulkanFrame"/>, before EndLoading: every pipeline of the scene is made here.</summary>
     public ScenePasses(GpuDevice device)
@@ -86,6 +87,7 @@ public sealed class ScenePasses : IDisposable
         _shadowMap = device.CreateTexture("scene", "sun shadow", ShadowSide, ShadowSide, DepthFormat, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
         _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
         if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
+        _shapes = new WorldShapes(device);
     }
 
     private TextureHandle Level(string name, int level) =>
@@ -105,7 +107,7 @@ public sealed class ScenePasses : IDisposable
         return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits);
     }
 
-    /// <summary>Records every pass of the world, the last one into <see cref="VulkanFrame.Target"/>.</summary>
+    /// <summary>Records every pass of the world, the last one into <see cref="VulkanFrame.Target"/>. What <see cref="Draw3D"/> draws comes before this call.</summary>
     public void Record(VulkanFrame frame, SceneMap map, in Camera3 camera, float near, float part)
     {
         ShadowMap.Frame++; // the number of the frame, for the clouds' clock and the lights
@@ -130,6 +132,7 @@ public sealed class ScenePasses : IDisposable
             },
             Fog = haze, Sky = SceneSky.Of(map.Biome, map.WaterLevel, _device.NumberOf(_noise), _device.NumberOf(_repeating)),
         }]);
+        _shapes.Upload(frame.Solid.Shapes);
         var quality = PostFx.Current;
         int samples = quality is { Enabled: true, Msaa: true } ? 4 : 1;
         SampleTargets(samples);
@@ -184,13 +187,14 @@ public sealed class ScenePasses : IDisposable
     }
 
     /// <summary>What is solid first, then the sky where nothing covers it, then what is blended over both (VK6): there this pass can end and
-    /// begin again.</summary>
+    /// begin again. <see cref="Overlays"/> stays the last.</summary>
     private void World(GpuCommands commands, SceneMap map, int width, int height, bool shadows)
     {
         GpuPass pass = commands.Pass("world");
         pass = _sampleCount > 1 ? pass.Color(_samples, Vector4.Zero, resolve: _picture) : pass.Color(_picture, Vector4.Zero);
         if (shadows) pass.Reads(_shadowMap);
         _boxes?.Declare(pass);
+        _shapes.Declare(pass);
         map.Declare(pass.Depth(_depth).Reads(_frame).Reads(_lights)).Begin();
         commands.Area(width, height);
         var (view, sun, fog, sky) = Blocks(commands);
@@ -215,8 +219,14 @@ public sealed class ScenePasses : IDisposable
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
         commands.Draw(3);
+        // WATER AND EFFECTS (VK6) come here.
+        Overlays(commands, view, width, height);
         commands.EndPass();
     }
+
+    /// <summary>What <see cref="Draw3D"/> collected: rings, markers, routes, ghosts. Last in the world, so that no water or smoke covers what the
+    /// player must read; the pass must have declared it (<see cref="WorldShapes.Declare"/>).</summary>
+    private void Overlays(GpuCommands commands, ulong view, int width, int height) => _shapes.Draw(commands, view, width, height, _sampleCount);
 
     /// <summary>The glow of what is brighter than 1, ready in <c>_up[0]</c> at half the size: down through the levels, and up again.</summary>
     private void Bloom(VulkanFrame frame, int width, int height)
@@ -276,6 +286,7 @@ public sealed class ScenePasses : IDisposable
     {
         FreeSampleTargets();
         _boxes?.Dispose();
+        _shapes.Dispose();
         _device.Destroy(_shadowMap);
         _device.Destroy(_noise);
         _device.Destroy(_picture);
