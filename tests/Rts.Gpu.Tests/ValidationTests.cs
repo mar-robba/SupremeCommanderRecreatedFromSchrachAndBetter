@@ -14,8 +14,8 @@ public class ValidationTests
         List<GpuMessage> faults = CpuDevice.Faults(device =>
         {
             TextureHandle target = device.CreateTexture("test", "picture", 16, 16, GpuFormat.Rgba8, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
-            device.UploadTexture(target, new byte[16 * 16 * 4]);
-            device.Read(target, GpuUse.ColorTarget); // it is in use Sampled
+            device.Get(target).Last = GpuUse.Sampled; // a lie: it was never used
+            device.Read(target);
             device.Destroy(target);
         });
         Assert.Contains(faults, f => f.Validation && f.Severity == GpuSeverity.Error && f.Text.Contains("VUID-"));
@@ -28,10 +28,10 @@ public class ValidationTests
         {
             TextureHandle target = device.CreateTexture("test", "picture", 16, 16, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
             GpuCommands commands = device.BeginFrame();
-            commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
             for (int pass = 0; pass < 2; pass++)
             {
-                commands.BeginPass("clear", target, System.Numerics.Vector4.One);
+                commands.Pass("clear").Color(target, System.Numerics.Vector4.One).Begin();
+                device.Get(target).Last = GpuUse.Sampled; // a lie: the next barrier waits for the wrong thing
                 commands.EndPass();
             }
             device.EndFrame();

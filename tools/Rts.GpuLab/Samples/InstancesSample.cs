@@ -4,7 +4,7 @@ using Rts.Gpu;
 
 namespace Rts.GpuLab.Samples;
 
-/// <summary>A field of cubes in one draw: rows by address, a texture with a sampler, reversed depth.</summary>
+/// <summary>A field of cubes in one draw: rows by address, a texture by number, reversed depth.</summary>
 public sealed class InstancesSample : Sample
 {
     const int Side = 12;
@@ -13,7 +13,7 @@ public sealed class InstancesSample : Sample
     record struct CubeRow(Vector4 PlaceAndSize, Vector4 Color);
 
     [StructLayout(LayoutKind.Sequential)]
-    record struct CubesParameters(Matrix4x4 Camera, ulong Table);
+    record struct CubesParameters(Matrix4x4 Camera, ulong Table, uint Pattern, uint Smoothing);
 
     PipelineHandle _pipeline;
     BufferHandle _rows;
@@ -45,12 +45,9 @@ public sealed class InstancesSample : Sample
             if (_depth.IsValid) Device.Destroy(_depth);
             _depth = Device.CreateTexture("lab", "depth", width, height, GpuFormat.Depth32, GpuTextureUse.DepthTarget);
         }
-        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
-        commands.Barrier(_depth, GpuUse.Undefined, GpuUse.DepthTarget);
-        commands.BeginPass("cubes", target, Background, _depth);
+        commands.Pass("cubes").Color(target, Background).Depth(_depth).Reads(_rows).Begin();
         commands.SetPipeline(_pipeline);
-        commands.BindTexture(_pattern, _sampler);
-        commands.Push(new CubesParameters(Camera(width / (float)height, frame * 0.01f), Device.AddressOf(_rows)));
+        commands.Push(new CubesParameters(Camera(width / (float)height, frame * 0.01f), commands.AddressOf(_rows), Device.NumberOf(_pattern), Device.NumberOf(_sampler)));
         commands.Draw(36, Side * Side);
         commands.EndPass();
     }

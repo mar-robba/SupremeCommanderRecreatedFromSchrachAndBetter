@@ -11,6 +11,7 @@ namespace Rts.Gpu.Tests;
 /// </summary>
 internal static unsafe class StandIn
 {
+    public delegate VkResult Submit(nint queue, uint count, nint infos, ulong fence);
     public delegate VkResult Wait(nint queueOrDevice);
     public delegate VkResult Present(nint queue, nint info);
     public delegate VkResult Acquire(nint device, ulong chain, ulong timeout, ulong semaphore, ulong fence, nint image);

@@ -1,4 +1,4 @@
-using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text;
 using Vortice.Vulkan;
 
@@ -7,70 +7,59 @@ namespace Rts.Gpu;
 /// <summary>
 /// The commands of the frame being recorded; valid from <see cref="GpuDevice.BeginFrame"/> to
 /// <see cref="GpuDevice.EndFrame"/>. Everything drawn or computed is inside a named pass, which gives it a GPU time, a
-/// label in RenderDoc and a line in the report of a lost device. Barriers are explicit and stand between passes.
+/// label in RenderDoc and a line in the report of a lost device. What a pass declares (<see cref="GpuPass"/>) makes the barriers.
 /// </summary>
 public sealed unsafe class GpuCommands
 {
     readonly GpuDevice _device;
     readonly VkDeviceApi _api;
+    readonly GpuPass _pass;
+    CommandList _uses = null!;
     VkCommandBuffer _list;
-    bool _open, _inPass, _drawing;
+    bool _open, _declaring, _inPass, _drawing;
 
-    internal GpuCommands(GpuDevice device) => (_device, _api) = (device, device.Api);
+    internal GpuCommands(GpuDevice device) => (_device, _api, _pass) = (device, device.Api, new GpuPass(device, this));
 
-    internal void Start(VkCommandBuffer list) => (_list, _open, _inPass) = (list, true, false);
+    internal void Start(CommandList list)
+    {
+        (_uses, _list, _open, _declaring, _inPass) = (list, list.Buffer, true, false, false);
+        VkDescriptorSet table = _device.Table;
+        foreach (VkPipelineBindPoint point in (ReadOnlySpan<VkPipelineBindPoint>)[VkPipelineBindPoint.Graphics, VkPipelineBindPoint.Compute])
+            _api.vkCmdBindDescriptorSets(_list, point, _device.PipelineLayout, 0, 1, &table, 0, null);
+    }
 
     internal void Stop()
     {
         if (_inPass) throw new GpuException($"the pass '{_device.Slot.Passes[_device.Slot.PassCount - 1]}' was not ended");
+        if (_declaring) throw new GpuException($"the pass '{_pass.Name}' was declared and never begun");
         _open = false;
     }
 
     /// <summary>
-    /// A pass that draws. A null clear keeps what the target holds. Depth is reversed: cleared to 0 (far), nearer is
-    /// greater. The targets must be in use ColorTarget and DepthTarget.
+    /// Declares a pass: <c>commands.Pass("cubes").Color(picture, black).Depth(depth).Reads(rows).Begin()</c>, then its commands
+    /// and <see cref="EndPass"/>.
     /// </summary>
-    public void BeginPass(string name, TextureHandle color, Vector4? clear, TextureHandle depth = default, bool clearDepth = true)
-    {
-        TextureRecord target = _device.Get(color);
-        TextureRecord? depthTarget = depth.IsValid ? _device.Get(depth) : null;
-        Begin(name, drawing: true);
-        var colorInfo = new VkRenderingAttachmentInfo
-        {
-            imageView = target.View, imageLayout = VkImageLayout.ColorAttachmentOptimal, storeOp = VkAttachmentStoreOp.Store,
-            loadOp = clear is null ? VkAttachmentLoadOp.Load : VkAttachmentLoadOp.Clear,
-        };
-        if (clear is { } c) colorInfo.clearValue = new VkClearValue(c.X, c.Y, c.Z, c.W);
-        var depthInfo = new VkRenderingAttachmentInfo
-        {
-            imageView = depthTarget?.View ?? default, imageLayout = VkImageLayout.DepthStencilAttachmentOptimal, storeOp = VkAttachmentStoreOp.Store,
-            loadOp = clearDepth ? VkAttachmentLoadOp.Clear : VkAttachmentLoadOp.Load, clearValue = new VkClearValue(0f, 0u),
-        };
-        var area = new VkRect2D(0, 0, (uint)target.Width, (uint)target.Height);
-        var info = new VkRenderingInfo
-        {
-            renderArea = area, layerCount = 1, colorAttachmentCount = 1, pColorAttachments = &colorInfo,
-            pDepthAttachment = depthTarget == null ? null : &depthInfo,
-        };
-        _api.vkCmdBeginRendering(_list, &info);
-        var viewport = new VkViewport(0, 0, target.Width, target.Height, 0, 1);
-        _api.vkCmdSetViewport(_list, 0, 1, &viewport);
-        _api.vkCmdSetScissor(_list, 0, 1, &area);
-    }
-
-    /// <summary>A pass that computes or copies.</summary>
-    public void BeginCompute(string name) => Begin(name, drawing: false);
-
-    void Begin(string name, bool drawing)
+    public GpuPass Pass(string name)
     {
         _device.OwnThread();
         if (!_open) throw new GpuException($"pass '{name}' outside a frame");
         if (_inPass) throw new GpuException($"pass '{name}' inside another pass");
+        _declaring = true;
+        return _pass.Restart(name);
+    }
+
+    internal void Begin(GpuPass pass)
+    {
+        _device.OwnThread();
+        if (!_declaring) throw new GpuException($"Begin of pass '{pass.Name}' without Pass");
+        (string name, bool drawing) = (pass.Name, pass.ColorTarget != null || pass.DepthTarget != null);
+        if (drawing && pass.Uses.Exists(u => u.Use == GpuUse.ComputeWrite)) throw new GpuException($"pass '{name}' draws: it cannot write a buffer");
         FrameSlot slot = _device.Slot;
         if (slot.PassCount == FrameSlot.MaxPasses) throw new GpuException($"more than {FrameSlot.MaxPasses} passes in a frame");
-        int pass = slot.PassCount++;
-        slot.Passes[pass] = name;
-        (_inPass, _drawing) = (true, drawing);
+        int index = slot.PassCount++;
+        slot.Passes[index] = name;
+        _device.Follow(_uses, CollectionsMarshal.AsSpan(pass.Uses));
+        (_declaring, _inPass, _drawing) = (false, true, drawing);
         if (_device.HasDebugNames)
         {
             Span<byte> text = stackalloc byte[Encoding.UTF8.GetMaxByteCount(name.Length) + 1];
@@ -81,8 +70,36 @@ public sealed unsafe class GpuCommands
                 _device.InstanceApi.vkCmdBeginDebugUtilsLabelEXT(_list, &label);
             }
         }
-        _device.Mark(_list, slot, pass, end: false);
-        if (_device.HasPassTimes) _api.vkCmdWriteTimestamp2(_list, VkPipelineStageFlags2.TopOfPipe, slot.Clock, (uint)pass * 2);
+        _device.Mark(_list, slot, index, end: false);
+        if (_device.HasPassTimes) _api.vkCmdWriteTimestamp2(_list, VkPipelineStageFlags2.TopOfPipe, slot.Clock, (uint)index * 2);
+        if (drawing) BeginDrawing(pass);
+    }
+
+    void BeginDrawing(GpuPass pass)
+    {
+        TextureRecord? color = pass.ColorTarget, depth = pass.DepthTarget;
+        TextureRecord size = color ?? depth!;
+        var colorInfo = new VkRenderingAttachmentInfo
+        {
+            imageView = color?.View ?? default, imageLayout = VkImageLayout.ColorAttachmentOptimal, storeOp = VkAttachmentStoreOp.Store,
+            loadOp = pass.ColorClear is null ? VkAttachmentLoadOp.Load : VkAttachmentLoadOp.Clear,
+        };
+        if (pass.ColorClear is { } c) colorInfo.clearValue = new VkClearValue(c.X, c.Y, c.Z, c.W);
+        var depthInfo = new VkRenderingAttachmentInfo
+        {
+            imageView = depth?.View ?? default, imageLayout = VkImageLayout.DepthStencilAttachmentOptimal, storeOp = VkAttachmentStoreOp.Store,
+            loadOp = pass.DepthClear ? VkAttachmentLoadOp.Clear : VkAttachmentLoadOp.Load, clearValue = new VkClearValue(0f, 0u),
+        };
+        var area = new VkRect2D(0, 0, (uint)size.Width, (uint)size.Height);
+        var info = new VkRenderingInfo
+        {
+            renderArea = area, layerCount = 1, colorAttachmentCount = color == null ? 0u : 1u, pColorAttachments = &colorInfo,
+            pDepthAttachment = depth == null ? null : &depthInfo,
+        };
+        _api.vkCmdBeginRendering(_list, &info);
+        var viewport = new VkViewport(0, 0, size.Width, size.Height, 0, 1);
+        _api.vkCmdSetViewport(_list, 0, 1, &viewport);
+        _api.vkCmdSetScissor(_list, 0, 1, &area);
     }
 
     public void EndPass()
@@ -98,24 +115,16 @@ public sealed unsafe class GpuCommands
         _inPass = false;
     }
 
-    public void Barrier(TextureHandle texture, GpuUse from, GpuUse to)
-    {
-        NotDrawing();
-        TextureRecord record = _device.Get(texture);
-        _device.ImageBarrier(_list, record, from, to, 0, record.Mips);
-    }
+    /// <summary>The address shaders read this buffer by: only for the pass that declared it, because no layer sees a use that hides behind an address.</summary>
+    public ulong AddressOf(BufferHandle buffer) => Declared(_device.Get(buffer), "address").Address;
 
-    public void Barrier(BufferHandle buffer, GpuUse from, GpuUse to)
-    {
-        NotDrawing();
-        _device.Get(buffer);
-        _device.Order(_list, from, to);
-    }
+    /// <summary>The number shaders read a target by (<see cref="GpuDevice.NumberOf(TextureHandle)"/>), in the pass that declared to read it.</summary>
+    public uint NumberOf(TextureHandle texture) => Declared(_device.Get(texture), "number").Number;
 
-    void NotDrawing()
+    T Declared<T>(T record, string what) where T : UsedRecord
     {
-        _device.OwnThread();
-        if (!_open || (_inPass && _drawing)) throw new GpuException("a barrier stands between passes, inside a frame");
+        InPass("the " + what + " of a resource");
+        return _pass.Declares(record) ? record : throw new GpuException($"pass '{_pass.Name}' asks for the {what} of '{record.Name}', which it does not declare");
     }
 
     public void SetPipeline(PipelineHandle pipeline)
@@ -143,13 +152,6 @@ public sealed unsafe class GpuCommands
         if (sizeof(T) > GpuDevice.MaxPushBytes || sizeof(T) % 4 != 0) throw new GpuException($"{typeof(T).Name} has {sizeof(T)} bytes: at most {GpuDevice.MaxPushBytes}, multiple of 4");
         fixed (T* p = &parameters)
             _api.vkCmdPushConstants(_list, _device.PipelineLayout, GpuDevice.AllStages, 0, (uint)sizeof(T), p);
-    }
-
-    /// <summary>One texture for the current pipeline. For VK2's samples only: VK3's table of textures by number replaces it.</summary>
-    public void BindTexture(TextureHandle texture, SamplerHandle sampler)
-    {
-        InPass("BindTexture");
-        _device.BindTexture(_list, BindPoint, _device.Get(texture), _device.Get(sampler));
     }
 
     public void Draw(int vertices, int instances = 1)

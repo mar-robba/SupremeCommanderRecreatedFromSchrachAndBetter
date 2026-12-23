@@ -10,25 +10,19 @@ internal sealed class PipelineRecord
 }
 
 /// <summary>
-/// Pipelines, as plain as the samples need. All share one layout: 128 bytes of parameters, and one texture in set 0.
-/// The description by record, the file on disk and the table of textures are VK3's.
+/// Pipelines, as plain as the samples need. All share one layout: 128 bytes of parameters and the table of textures.
 /// </summary>
 public sealed unsafe partial class GpuDevice
 {
     /// <summary>What every Vulkan driver guarantees.</summary>
     public const int MaxPushBytes = 128;
-    internal const int MaxTextureBinds = 64;
     internal const VkShaderStageFlags AllStages = VkShaderStageFlags.Vertex | VkShaderStageFlags.Fragment | VkShaderStageFlags.Compute;
 
     readonly HandlePool<PipelineRecord> _pipelines = new("pipeline");
-    VkDescriptorSetLayout _setLayout;
     internal VkPipelineLayout PipelineLayout;
 
     void StartPipelines()
     {
-        var binding = new VkDescriptorSetLayoutBinding { binding = 0, descriptorType = VkDescriptorType.CombinedImageSampler, descriptorCount = 1, stageFlags = AllStages };
-        var set = new VkDescriptorSetLayoutCreateInfo { bindingCount = 1, pBindings = &binding };
-        Check(Api.vkCreateDescriptorSetLayout(&set, out _setLayout), "vkCreateDescriptorSetLayout");
         var push = new VkPushConstantRange { stageFlags = AllStages, offset = 0, size = MaxPushBytes };
         VkDescriptorSetLayout layout = _setLayout;
         var info = new VkPipelineLayoutCreateInfo { setLayoutCount = 1, pSetLayouts = &layout, pushConstantRangeCount = 1, pPushConstantRanges = &push };
@@ -119,21 +113,8 @@ public sealed unsafe partial class GpuDevice
         }
     }
 
-    internal void BindTexture(VkCommandBuffer list, VkPipelineBindPoint point, TextureRecord texture, SamplerRecord sampler)
-    {
-        VkDescriptorSetLayout layout = _setLayout;
-        var allocate = new VkDescriptorSetAllocateInfo { descriptorPool = Slot.Sets, descriptorSetCount = 1, pSetLayouts = &layout };
-        VkDescriptorSet set;
-        Check(Api.vkAllocateDescriptorSets(&allocate, &set), $"more than {MaxTextureBinds} textures bound in a frame");
-        var image = new VkDescriptorImageInfo { sampler = sampler.Sampler, imageView = texture.View, imageLayout = VkImageLayout.ShaderReadOnlyOptimal };
-        var write = new VkWriteDescriptorSet { dstSet = set, dstBinding = 0, descriptorCount = 1, descriptorType = VkDescriptorType.CombinedImageSampler, pImageInfo = &image };
-        Api.vkUpdateDescriptorSets(1, &write, 0, null);
-        Api.vkCmdBindDescriptorSets(list, point, PipelineLayout, 0, 1, &set, 0, null);
-    }
-
     void EndPipelines()
     {
         Api.vkDestroyPipelineLayout(PipelineLayout);
-        Api.vkDestroyDescriptorSetLayout(_setLayout);
     }
 }

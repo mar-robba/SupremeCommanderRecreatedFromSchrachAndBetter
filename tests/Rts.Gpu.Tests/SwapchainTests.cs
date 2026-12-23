@@ -15,11 +15,7 @@ public class SwapchainTests
     {
         GpuCommands commands = device.BeginFrame();
         TextureHandle? image = chain.Acquire();
-        if (image is { } drawn)
-        {
-            sample.Draw(commands, drawn, (int)device.FrameNumber);
-            commands.Barrier(drawn, GpuUse.ColorTarget, GpuUse.Present);
-        }
+        if (image is { } drawn) sample.Draw(commands, drawn, (int)device.FrameNumber);
         device.EndFrame(chain);
         return image != null;
     }

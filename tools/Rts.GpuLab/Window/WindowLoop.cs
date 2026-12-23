@@ -38,7 +38,6 @@ public static class WindowLoop
             if (chain.Acquire() is { } image)
             {
                 drawing.Draw(commands, image, (int)device.FrameNumber);
-                commands.Barrier(image, GpuUse.ColorTarget, GpuUse.Present);
                 modes.Add(chain.PresentMode);
                 screens.Add(window.Screen);
                 shown++;

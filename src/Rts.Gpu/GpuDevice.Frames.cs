@@ -8,9 +8,26 @@ internal sealed class CommandList
     public VkCommandPool Pool;
     public VkCommandBuffer Buffer;
     public ulong DoneAt;
+
+    /// <summary>The uses its commands changed, with the use before: they never came to be if the list is not sent.</summary>
+    readonly List<(UsedRecord Record, GpuUse Before)> _uses = [];
+
+    public void Clear() => _uses.Clear();
+
+    public void Use(UsedRecord record, GpuUse use)
+    {
+        _uses.Add((record, record.Last));
+        record.Last = use;
+    }
+
+    public void Undo()
+    {
+        for (int i = _uses.Count - 1; i >= 0; i--) _uses[i].Record.Last = _uses[i].Before;
+        _uses.Clear();
+    }
 }
 
-/// <summary>What belongs to one of the frames in flight: its passes with their GPU clock, its descriptor sets.</summary>
+/// <summary>What belongs to one of the frames in flight: its passes with their GPU clock.</summary>
 internal sealed class FrameSlot
 {
     public const int MaxPasses = 64;
@@ -18,7 +35,6 @@ internal sealed class FrameSlot
     public ulong DoneAt;
     public long Frame;
     public VkQueryPool Clock;
-    public VkDescriptorPool Sets;
     public readonly string[] Passes = new string[MaxPasses];
     public int PassCount;
 
@@ -70,9 +86,6 @@ public sealed unsafe partial class GpuDevice
             var slot = _slots[i] = new FrameSlot { Index = i };
             var clock = new VkQueryPoolCreateInfo { queryType = VkQueryType.Timestamp, queryCount = FrameSlot.MaxPasses * 2 };
             Check(Api.vkCreateQueryPool(&clock, out slot.Clock), "vkCreateQueryPool");
-            var size = new VkDescriptorPoolSize { type = VkDescriptorType.CombinedImageSampler, descriptorCount = MaxTextureBinds };
-            var sets = new VkDescriptorPoolCreateInfo { maxSets = MaxTextureBinds, poolSizeCount = 1, pPoolSizes = &size };
-            Check(Api.vkCreateDescriptorPool(&sets, out slot.Sets), "vkCreateDescriptorPool");
         }
         _commands = new GpuCommands(this);
     }
@@ -90,10 +103,9 @@ public sealed unsafe partial class GpuDevice
         slot.PassCount = 0;
         slot.Frame = FrameNumber;
         slot.Open = true;
-        Check(Api.vkResetDescriptorPool(slot.Sets, 0), "vkResetDescriptorPool");
         _frameList = RentList("frame");
         Api.vkCmdResetQueryPool(_frameList.Buffer, slot.Clock, 0, FrameSlot.MaxPasses * 2);
-        _commands.Start(_frameList.Buffer);
+        _commands.Start(_frameList);
         return _commands;
     }
 
@@ -108,6 +120,7 @@ public sealed unsafe partial class GpuDevice
         _commands.Stop();
         _frameList = null;
         bool shows = swapchain is { HasImage: true };
+        if (shows) Follow(frame, [(Get(swapchain!.Image), GpuUse.Present, false)]);
         Submit(TakeUploads(), frame, shows ? swapchain!.ImageReady : default, shows ? swapchain!.DrawingDone : default);
         (Slot.DoneAt, Slot.Open) = (_submitted, false);
         if (shows) swapchain!.Present(_queue);
@@ -137,6 +150,7 @@ public sealed unsafe partial class GpuDevice
         }
         else Check(Api.vkResetCommandPool(list.Pool, 0), "vkResetCommandPool");
         list.DoneAt = ulong.MaxValue;
+        list.Clear();
         Name(VkObjectType.CommandBuffer, (ulong)list.Buffer.Handle, name);
         var begin = new VkCommandBufferBeginInfo { flags = VkCommandBufferUsageFlags.OneTimeSubmit };
         Check(Api.vkBeginCommandBuffer(list.Buffer, &begin), "vkBeginCommandBuffer");
@@ -164,7 +178,13 @@ public sealed unsafe partial class GpuDevice
             commandBufferInfoCount = count, pCommandBufferInfos = buffers,
             signalSemaphoreInfoCount = signal.IsNull ? 1u : 2u, pSignalSemaphoreInfos = signals,
         };
-        Check(_simulatedLoss ? VkResult.ErrorDeviceLost : Api.vkQueueSubmit2(_queue, 1, &info, VkFence.Null), "vkQueueSubmit2");
+        VkResult sent = _simulatedLoss ? VkResult.ErrorDeviceLost : Api.vkQueueSubmit2(_queue, 1, &info, VkFence.Null);
+        if (sent != VkResult.Success)
+        {
+            second?.Undo();
+            first?.Undo();
+        }
+        Check(sent, "vkQueueSubmit2");
         _submitted = value;
         if (first != null) first.DoneAt = value;
         if (second != null) second.DoneAt = value;
@@ -246,7 +266,6 @@ public sealed unsafe partial class GpuDevice
         {
             if (slot == null) continue;
             Api.vkDestroyQueryPool(slot.Clock);
-            Api.vkDestroyDescriptorPool(slot.Sets);
         }
         Api.vkDestroySemaphore(_timeline);
     }

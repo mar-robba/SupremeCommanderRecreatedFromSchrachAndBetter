@@ -16,27 +16,24 @@ public class MisuseTests
     {
         TextureHandle target = device.CreateTexture("test", "target", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
         TextureHandle picture = device.CreateTexture("test", "picture", 8, 8, GpuFormat.Rgba8, GpuTextureUse.Sampled);
-        SamplerHandle sampler = device.CreateSampler("test", linear: false, repeat: false);
         GpuCommands commands = device.BeginFrame();
         OutsideAPass();
-        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
-        commands.BeginPass("draws", target, Vector4.One);
+        commands.Pass("draws").Color(target, Vector4.One).Begin();
         Assert.Equal("Dispatch in a pass that draws", Refused(() => commands.Dispatch(1)));
         commands.EndPass();
         OutsideAPass();
-        commands.BeginCompute("computes");
+        commands.Pass("computes").Begin();
         Assert.Equal("Draw in a pass that computes", Refused(() => commands.Draw(3)));
         commands.EndPass();
         device.EndFrame();
         OutsideAPass();
         device.Destroy(target);
         device.Destroy(picture);
-        device.Destroy(sampler);
 
         void OutsideAPass()
         {
             Assert.Equal("Push outside a pass", Refused(() => commands.Push(1)));
-            Assert.Equal("BindTexture outside a pass", Refused(() => commands.BindTexture(picture, sampler)));
+            Assert.Equal("the number of a resource outside a pass", Refused(() => commands.NumberOf(picture)));
             Assert.Equal("Draw outside a pass", Refused(() => commands.Draw(3)));
             Assert.Equal("Dispatch outside a pass", Refused(() => commands.Dispatch(1)));
         }
@@ -77,15 +74,15 @@ public class MisuseTests
         FromAnotherThread(() => device.CreateSwapchain(new NoWindow()));
         FromAnotherThread(() => device.Upload<int>(buffer, 0, [1]));
         FromAnotherThread(() => device.UploadTexture(target, new byte[8 * 8 * 4]));
-        FromAnotherThread(() => device.Read(target, GpuUse.ColorTarget));
+        FromAnotherThread(() => device.Read(target));
         FromAnotherThread(() => device.Destroy(buffer));
         FromAnotherThread(() => device.Destroy(target));
         FromAnotherThread(() => device.Destroy(sampler));
         GpuCommands commands = device.BeginFrame();
-        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
-        FromAnotherThread(() => commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget));
-        FromAnotherThread(() => commands.BeginPass("late", target, Vector4.One));
-        commands.BeginPass("clear", target, Vector4.One);
+        FromAnotherThread(() => commands.Pass("late"));
+        GpuPass pass = commands.Pass("clear").Color(target, Vector4.One);
+        FromAnotherThread(pass.Begin);
+        pass.Begin();
         FromAnotherThread(() => commands.Draw(3));
         FromAnotherThread(commands.EndPass);
         commands.EndPass();

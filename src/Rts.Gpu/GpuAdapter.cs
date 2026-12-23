@@ -86,6 +86,7 @@ internal sealed unsafe class GpuAdapter
         {
             timelineSemaphore = true, bufferDeviceAddress = true, descriptorIndexing = true, runtimeDescriptorArray = true,
             descriptorBindingPartiallyBound = true, descriptorBindingSampledImageUpdateAfterBind = true, shaderSampledImageArrayNonUniformIndexing = true,
+            descriptorBindingUpdateUnusedWhilePending = true,
         };
     }
 
@@ -98,7 +99,7 @@ internal sealed unsafe class GpuAdapter
         Need(f12.timelineSemaphore, "timeline semaphores");
         Need(f12.bufferDeviceAddress, "buffer device address");
         Need(f12.descriptorIndexing && f12.runtimeDescriptorArray && f12.descriptorBindingPartiallyBound
-            && f12.descriptorBindingSampledImageUpdateAfterBind && f12.shaderSampledImageArrayNonUniformIndexing, "descriptor indexing");
+            && f12.descriptorBindingSampledImageUpdateAfterBind && f12.descriptorBindingUpdateUnusedWhilePending && f12.shaderSampledImageArrayNonUniformIndexing, "descriptor indexing");
         return missing;
 
         void Need(bool has, string name) { if (!has) missing.Add(name); }

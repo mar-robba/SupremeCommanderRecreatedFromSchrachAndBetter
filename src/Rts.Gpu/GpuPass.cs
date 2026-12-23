@@ -1,0 +1,83 @@
+using System.Numerics;
+
+namespace Rts.Gpu;
+
+/// <summary>What the card uses one pass after the other: a buffer or a texture, with its last use.</summary>
+internal abstract class UsedRecord
+{
+    public required string Name, Owner;
+
+    /// <summary>The use the next barrier starts from. <see cref="GpuUse.Undefined"/>: nothing was written into it yet.</summary>
+    public GpuUse Last;
+}
+
+/// <summary>
+/// A pass while it is declared: what it draws into, reads and writes; then <see cref="Begin"/>, the commands,
+/// <see cref="GpuCommands.EndPass"/>. The order of the passes is the order of the code, and the barriers follow from what
+/// they declare. With a target it draws, without one it computes. Only what is declared gives its address or number inside
+/// the pass (<see cref="GpuCommands.AddressOf"/>, <see cref="GpuCommands.NumberOf"/>).
+/// INSIDE a pass there is no barrier: two dispatches, the second reading what the first wrote, are two passes.
+/// </summary>
+public sealed class GpuPass
+{
+    readonly GpuDevice _device;
+    readonly GpuCommands _commands;
+    internal readonly List<(UsedRecord Record, GpuUse Use, bool Discards)> Uses = [];
+    internal string Name = "";
+    internal TextureRecord? ColorTarget, DepthTarget;
+    internal Vector4? ColorClear;
+    internal bool DepthClear;
+
+    internal GpuPass(GpuDevice device, GpuCommands commands) => (_device, _commands) = (device, commands);
+
+    internal GpuPass Restart(string name)
+    {
+        Uses.Clear();
+        (Name, ColorTarget, DepthTarget) = (name, null, null);
+        return this;
+    }
+
+    /// <summary>The picture it draws into. A null clear keeps what the picture holds.</summary>
+    public GpuPass Color(TextureHandle texture, Vector4? clear)
+    {
+        if (ColorTarget != null) throw new GpuException($"pass '{Name}' has two color targets");
+        (ColorTarget, ColorClear) = (_device.Get(texture), clear);
+        return Declare(Usable(ColorTarget, GpuTextureUse.ColorTarget), GpuUse.ColorTarget, discards: clear != null);
+    }
+
+    /// <summary>Its depth. Reversed: cleared to 0 (far), nearer is greater.</summary>
+    public GpuPass Depth(TextureHandle texture, bool clear = true)
+    {
+        if (DepthTarget != null) throw new GpuException($"pass '{Name}' has two depth targets");
+        (DepthTarget, DepthClear) = (_device.Get(texture), clear);
+        return Declare(Usable(DepthTarget, GpuTextureUse.DepthTarget), GpuUse.DepthTarget, discards: clear);
+    }
+
+    /// <summary>A target of an earlier pass, read with a sampler. A texture filled by upload needs no declaration.</summary>
+    public GpuPass Reads(TextureHandle texture) => Declare(Usable(_device.Get(texture), GpuTextureUse.Sampled), GpuUse.Sampled);
+
+    public GpuPass Reads(BufferHandle buffer) => Declare(_device.Get(buffer), GpuUse.ShaderRead);
+
+    /// <summary>A buffer that shaders of this pass write, and may read. Only a pass that computes: no card is asked to write from a draw.</summary>
+    public GpuPass Writes(BufferHandle buffer) => Declare(_device.Get(buffer), GpuUse.ComputeWrite);
+
+    public void Begin() => _commands.Begin(this);
+
+    internal bool Declares(UsedRecord record)
+    {
+        foreach (var use in Uses)
+            if (use.Record == record) return true;
+        return false;
+    }
+
+    TextureRecord Usable(TextureRecord texture, GpuTextureUse use) =>
+        (texture.Use & use) != 0 ? texture : throw new GpuException($"pass '{Name}': texture '{texture.Name}' was not made as {use}");
+
+    GpuPass Declare(UsedRecord record, GpuUse use, bool discards = false)
+    {
+        if (Declares(record)) throw new GpuException($"pass '{Name}' declares '{record.Name}' twice (Writes reads too; a target is not read by its own pass)");
+        if (record.Last == GpuUse.Undefined && !discards && use != GpuUse.ComputeWrite) throw new GpuException($"pass '{Name}' needs what '{record.Name}' holds, and nothing was written into it");
+        Uses.Add((record, use, discards));
+        return this;
+    }
+}

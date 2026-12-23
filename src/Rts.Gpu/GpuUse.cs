@@ -3,12 +3,11 @@ using Vortice.Vulkan;
 namespace Rts.Gpu;
 
 /// <summary>
-/// What a pass does with a buffer or a texture. A barrier goes from one use to the next; the list of passes (VK3) will
-/// derive the barriers from the same words.
+/// What the card does with a buffer or a texture. A barrier goes from one use to the next (<see cref="GpuDevice.Follow"/>).
 /// </summary>
-public enum GpuUse
+internal enum GpuUse
 {
-    /// <summary>From: the content is thrown away, whatever used it is waited for.</summary>
+    /// <summary>Nothing was written yet. From: the content is thrown away, whatever used it is waited for.</summary>
     Undefined,
     ColorTarget,
     DepthTarget,
@@ -49,6 +48,36 @@ public sealed unsafe partial class GpuDevice
 
     const VkPipelineStageFlags2 AnyShader = VkPipelineStageFlags2.VertexShader | VkPipelineStageFlags2.FragmentShader | VkPipelineStageFlags2.ComputeShader;
 
+    /// <summary>
+    /// The barriers between what used these resources last and what the next pass declares, in one call. The last use is the
+    /// one of an earlier frame too: one queue. Reading again what is read already needs none.
+    /// </summary>
+    internal void Follow(CommandList list, ReadOnlySpan<(UsedRecord Record, GpuUse Use, bool Discards)> uses)
+    {
+        var images = stackalloc VkImageMemoryBarrier2[uses.Length];
+        uint count = 0;
+        var memory = new VkMemoryBarrier2();
+        foreach (var (record, use, discards) in uses)
+        {
+            GpuUse last = record.Last;
+            if (last == use && use is (GpuUse.Sampled or GpuUse.ShaderRead)) continue;
+            if (record is TextureRecord texture) images[count++] = Transition(texture, last, use, 0, texture.Mips, discards);
+            else
+            {
+                var (a, b) = (Native(last), Native(use));
+                memory.srcStageMask |= a.Stage;
+                memory.srcAccessMask |= a.Access;
+                memory.dstStageMask |= b.Stage;
+                memory.dstAccessMask |= b.Access;
+            }
+            list.Use(record, use);
+        }
+        uint memories = memory.dstStageMask == 0 ? 0u : 1u;
+        if (count + memories == 0) return;
+        var info = new VkDependencyInfo { memoryBarrierCount = memories, pMemoryBarriers = &memory, imageMemoryBarrierCount = count, pImageMemoryBarriers = images };
+        Api.vkCmdPipelineBarrier2(list.Buffer, &info);
+    }
+
     /// <summary>A barrier for buffers: a memory barrier, which costs drivers the same as one per buffer.</summary>
     internal void Order(VkCommandBuffer list, GpuUse from, GpuUse to)
     {
@@ -60,14 +89,20 @@ public sealed unsafe partial class GpuDevice
 
     internal void ImageBarrier(VkCommandBuffer list, TextureRecord texture, GpuUse from, GpuUse to, int mip, int mips)
     {
+        VkImageMemoryBarrier2 barrier = Transition(texture, from, to, mip, mips);
+        var info = new VkDependencyInfo { imageMemoryBarrierCount = 1, pImageMemoryBarriers = &barrier };
+        Api.vkCmdPipelineBarrier2(list, &info);
+    }
+
+    /// <param name="discards">What the texture holds is thrown away, its last use still waited for.</param>
+    static VkImageMemoryBarrier2 Transition(TextureRecord texture, GpuUse from, GpuUse to, int mip, int mips, bool discards = false)
+    {
         var (a, b) = (Native(from), Native(to));
-        var barrier = new VkImageMemoryBarrier2
+        return new VkImageMemoryBarrier2
         {
-            srcStageMask = a.Stage, srcAccessMask = a.Access, oldLayout = a.Layout, dstStageMask = b.Stage, dstAccessMask = b.Access, newLayout = b.Layout,
+            srcStageMask = a.Stage, srcAccessMask = a.Access, oldLayout = discards ? VkImageLayout.Undefined : a.Layout, dstStageMask = b.Stage, dstAccessMask = b.Access, newLayout = b.Layout,
             srcQueueFamilyIndex = Vulkan.VK_QUEUE_FAMILY_IGNORED, dstQueueFamilyIndex = Vulkan.VK_QUEUE_FAMILY_IGNORED,
             image = texture.Image, subresourceRange = new VkImageSubresourceRange(Aspect(texture.Format), (uint)mip, (uint)mips, 0, 1),
         };
-        var info = new VkDependencyInfo { imageMemoryBarrierCount = 1, pImageMemoryBarriers = &barrier };
-        Api.vkCmdPipelineBarrier2(list, &info);
     }
 }

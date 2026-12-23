@@ -4,7 +4,7 @@ using Rts.Gpu;
 
 namespace Rts.GpuLab.Samples;
 
-/// <summary>A compute pass fills a buffer, a drawing pass shows it: the barrier between the two is the point.</summary>
+/// <summary>A compute pass fills a buffer, a drawing pass shows it: the barrier between the two, which follows from what they declare, is the point.</summary>
 public sealed class ComputeSample : Sample
 {
     public const int Side = 128;
@@ -24,19 +24,14 @@ public sealed class ComputeSample : Sample
 
     public override void Draw(GpuCommands commands, TextureHandle target, int frame)
     {
-        var parameters = new CellsParameters(Device.AddressOf(_cells), Side, (uint)frame);
-        commands.Barrier(_cells, GpuUse.Undefined, GpuUse.ComputeWrite);
-        commands.BeginCompute("fill cells");
+        commands.Pass("fill cells").Writes(_cells).Begin();
         commands.SetPipeline(_fill);
-        commands.Push(parameters);
+        commands.Push(new CellsParameters(commands.AddressOf(_cells), Side, (uint)frame));
         commands.Dispatch(Side / 8, Side / 8);
         commands.EndPass();
-        // Validation does not see a forgotten one: the shaders reach the buffer by its address.
-        commands.Barrier(_cells, GpuUse.ComputeWrite, GpuUse.ShaderRead);
-        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
-        commands.BeginPass("show cells", target, Vector4.Zero);
+        commands.Pass("show cells").Color(target, Vector4.Zero).Reads(_cells).Begin();
         commands.SetPipeline(_show);
-        commands.Push(parameters);
+        commands.Push(new CellsParameters(commands.AddressOf(_cells), Side, (uint)frame));
         commands.Draw(3);
         commands.EndPass();
     }

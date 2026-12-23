@@ -10,13 +10,13 @@ public abstract class Sample : IDisposable
     /// <summary>Behind the cubes. The reference pictures have this one; a window takes a dark one, it stands on someone's desktop.</summary>
     public System.Numerics.Vector4 Background { get; set; } = new(0.3f, 0.5f, 0.8f, 1);
 
-    public static readonly string[] Names = ["triangle", "instances", "compute"];
+    public static readonly string[] Names = ["triangle", "instances", "compute", "textures"];
 
     public static Sample Create(string name, GpuDevice device, GpuFormat color)
     {
         Sample sample = name switch
         {
-            "triangle" => new TriangleSample(), "instances" => new InstancesSample(), "compute" => new ComputeSample(),
+            "triangle" => new TriangleSample(), "instances" => new InstancesSample(), "compute" => new ComputeSample(), "textures" => new TexturesSample(),
             _ => throw new ArgumentException($"no sample '{name}': {string.Join(", ", Names)}"),
         };
         sample.Device = device;
@@ -26,7 +26,7 @@ public abstract class Sample : IDisposable
 
     protected abstract void Load(GpuFormat color);
 
-    /// <summary>Draws into a target whose content may be lost, and leaves it in use ColorTarget.</summary>
+    /// <summary>Draws into a target whose content may be lost.</summary>
     public abstract void Draw(GpuCommands commands, TextureHandle target, int frame);
 
     public abstract void Dispose();
@@ -46,7 +46,7 @@ public abstract class Sample : IDisposable
         using Sample sample = Create(name, device, GpuFormat.Rgba8Srgb);
         sample.Draw(device.BeginFrame(), target, frame);
         device.EndFrame();
-        byte[] pixels = device.Read(target, GpuUse.ColorTarget);
+        byte[] pixels = device.Read(target);
         device.Destroy(target);
         return pixels;
     }

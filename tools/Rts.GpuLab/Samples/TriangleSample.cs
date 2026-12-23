@@ -12,8 +12,7 @@ public sealed class TriangleSample : Sample
 
     public override void Draw(GpuCommands commands, TextureHandle target, int frame)
     {
-        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
-        commands.BeginPass("triangle", target, new Vector4(0.02f, 0.02f, 0.05f, 1));
+        commands.Pass("triangle").Color(target, new Vector4(0.02f, 0.02f, 0.05f, 1)).Begin();
         commands.SetPipeline(_pipeline);
         commands.Draw(3);
         commands.EndPass();

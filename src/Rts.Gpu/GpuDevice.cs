@@ -52,6 +52,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
                 physicalDevice = _adapter.Handle, device = _device, instance = _instance.Handle, vulkanApiVersion = VkVersion.Version_1_3,
             };
             Check(Vma.vmaCreateAllocator(in info, out _allocator), "vmaCreateAllocator");
+            StartTable();
             StartFrames();
             StartTransfers(options.UploadRingBytes);
             StartPipelines();
@@ -146,6 +147,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
         EndTransfers();
         EndFrames();
         EndResources();
+        EndTable();
         if (_allocator.IsNotNull) Vma.vmaDestroyAllocator(_allocator);
         Api.vkDestroyDevice();
     }

@@ -9,9 +9,9 @@ public static class Program
 {
     const string Usage = """
         Rts.GpuLab list                              the graphics cards, and what each lacks
-        Rts.GpuLab triangle|instances|compute        draw one picture without a window
+        Rts.GpuLab triangle|instances|compute|textures        draw one picture without a window
             [--out FILE.png] [--size WxH] [--frame N]
-        Rts.GpuLab window [triangle|instances|compute] [--seconds N]      the same in a small window
+        Rts.GpuLab window [SAMPLE] [--seconds N]      the same in a small window
         Rts.GpuLab resize [--events N]               200 window events in a row; takes the whole screen for a moment
             both: [--system x11|wayland]
         Rts.GpuLab lost                              simulate a lost device and print its report
@@ -49,7 +49,7 @@ public static class Program
             case "list":
                 foreach (GpuAdapterInfo card in GpuDevice.ListAdapters()) Console.WriteLine(card);
                 return 0;
-            case "triangle" or "instances" or "compute":
+            case var name when Sample.Names.Contains(name):
                 using (var device = new GpuDevice(options))
                 {
                     byte[] pixels = Sample.Render(device, command, size[0], size[1], int.Parse(Value("--frame") ?? "0"));

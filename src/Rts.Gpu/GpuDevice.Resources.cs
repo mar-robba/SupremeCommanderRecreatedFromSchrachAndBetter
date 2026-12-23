@@ -11,9 +11,8 @@ public enum GpuTextureUse { Sampled = 1, ColorTarget = 2, DepthTarget = 4 }
 /// <summary>Bytes of card and system memory taken by one owner.</summary>
 public readonly record struct GpuOwnerMemory(string Owner, long Bytes, int Allocations);
 
-internal sealed class BufferRecord
+internal sealed class BufferRecord : UsedRecord
 {
-    public required string Name, Owner;
     public VkBuffer Buffer;
     public VmaAllocation Allocation;
     public long Size, AllocatedBytes;
@@ -22,13 +21,16 @@ internal sealed class BufferRecord
     public ulong LastUpload;
 }
 
-internal sealed class TextureRecord
+internal sealed class TextureRecord : UsedRecord
 {
-    public required string Name, Owner;
     public VkImage Image;
     public VkImageView View;
     public VmaAllocation Allocation;
     public GpuFormat Format;
+    public GpuTextureUse Use;
+
+    /// <summary>In the table of textures; 0 without <see cref="GpuTextureUse.Sampled"/>.</summary>
+    public uint Number;
     public int Width, Height, Mips;
     public long AllocatedBytes;
     public bool OfSwapchain;
@@ -38,6 +40,7 @@ internal sealed class SamplerRecord
 {
     public required string Name;
     public VkSampler Sampler;
+    public uint Number;
 }
 
 /// <summary>Buffers, textures, samplers and who owns their memory. Every allocation has a name and an owner.</summary>
@@ -107,7 +110,7 @@ public sealed unsafe partial class GpuDevice
             samples = VkSampleCountFlags.Count1, tiling = VkImageTiling.Optimal, usage = usage, sharingMode = VkSharingMode.Exclusive,
         };
         var allocation = new VmaAllocationCreateInfo { usage = VmaMemoryUsage.Auto };
-        var record = new TextureRecord { Name = name, Owner = owner, Width = width, Height = height, Mips = mips, Format = format };
+        var record = new TextureRecord { Name = name, Owner = owner, Width = width, Height = height, Mips = mips, Format = format, Use = use };
         VmaAllocationInfo got;
         Check(Vma.vmaCreateImage(_allocator, &info, &allocation, out record.Image, out record.Allocation, out got), $"texture '{name}' of {owner}, {width}x{height}");
         Account(owner, record.AllocatedBytes = (long)got.size, 1);
@@ -131,6 +134,7 @@ public sealed unsafe partial class GpuDevice
         Check(Api.vkCreateImageView(&view, out record.View), $"view of texture '{record.Name}'");
         Name(VkObjectType.Image, record.Image.Handle, $"{record.Owner}/{record.Name}");
         Name(VkObjectType.ImageView, record.View.Handle, $"{record.Owner}/{record.Name}");
+        if ((record.Use & GpuTextureUse.Sampled) != 0) Enlist(record);
         var (index, generation) = _textures.Add(record);
         return new TextureHandle(index, generation);
     }
@@ -149,12 +153,15 @@ public sealed unsafe partial class GpuDevice
         var record = new SamplerRecord { Name = name };
         Check(Api.vkCreateSampler(&info, out record.Sampler), $"sampler '{name}'");
         Name(VkObjectType.Sampler, record.Sampler.Handle, name);
+        try { Enlist(record); }
+        catch
+        {
+            Free(record);
+            throw;
+        }
         var (index, generation) = _samplers.Add(record);
         return new SamplerHandle(index, generation);
     }
-
-    /// <summary>The number a shader reads this buffer by.</summary>
-    public ulong AddressOf(BufferHandle buffer) => Get(buffer).Address;
 
     public (int Width, int Height, GpuFormat Format) Describe(TextureHandle texture) => Get(texture) is var t ? (t.Width, t.Height, t.Format) : default;
 
@@ -190,11 +197,15 @@ public sealed unsafe partial class GpuDevice
                 break;
             case TextureRecord t:
                 Api.vkDestroyImageView(t.View);
+                _textureNumbers.Back(t.Number);
                 if (t.OfSwapchain) break;
                 Vma.vmaDestroyImage(_allocator, t.Image, t.Allocation);
                 Account(t.Owner, -t.AllocatedBytes, -1);
                 break;
-            case SamplerRecord s: Api.vkDestroySampler(s.Sampler); break;
+            case SamplerRecord s:
+                Api.vkDestroySampler(s.Sampler);
+                _samplerNumbers.Back(s.Number);
+                break;
             case PipelineRecord p: Api.vkDestroyPipeline(p.Pipeline); break;
         }
     }
