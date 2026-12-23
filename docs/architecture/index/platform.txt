@@ -1,7 +1,7 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area platform: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
-src/Rts.Client/Backend/Draw2D.cs: Blend{Alpha Additive Multiplied AddColors SubtractColors AlphaPremultiply Custom CustomSeparate}, IDraw2D, Draw2D -- How a colour meets what is under it.
+src/Rts.Client/Backend/Draw2D.cs: Blend{Alpha Additive Multiplied AddColors SubtractColors AlphaPremultiply Custom CustomSeparate}, Smoothing{None Linear Mipmaps}, FlatTexture, FlatLetters, FlatRect, IDraw2D, Draw2D -- How a colour meets what is under it.
 src/Rts.Client/Backend/Draw3D.cs: IDraw3D, Draw3D -- (VK1) What draws for Draw3D:
 src/Rts.Client/Backend/GameWindow.cs: GameWindow -- (VK1) The door to the window:
 src/Rts.Client/Backend/Gfx.cs: Gfx -- (VK4) Which library draws:
@@ -16,7 +16,8 @@ src/Rts.Client/Backend/Raylib/RaylibTypes.cs: RaylibTypes -- (VK1) Between the g
 src/Rts.Client/Backend/Raylib/RaylibWindow.cs: RaylibWindow -- (VK1) The window on raylib (GLFW).
 src/Rts.Client/Backend/SoundOut.cs: SoundOut -- (VK1) The door to the loudspeakers.
 src/Rts.Client/Backend/UserInput.cs: UserInput -- (VK1) The door to keyboard, mouse, pointer and clipboard:
-src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs: VulkanDraw2D -- (VK4) Draw2D on Vulkan.
+src/Rts.Client/Backend/Vulkan/VulkanDraw2D.Pictures.cs: VulkanDraw2D -- (VK4) The textures of Draw2D by our own number (0 = none), and the letters.
+src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs: FlatShape, FlatParameters, VulkanDraw2D -- (VK4) One shape of the interface, as ui-flat.vert reads it.
 src/Rts.Client/Backend/Vulkan/VulkanDraw3D.cs: VulkanDraw3D -- (VK4) Draw3D on Vulkan:
 src/Rts.Client/Backend/Vulkan/VulkanFrame.cs: VulkanFrame -- (VK4) The game's frame on Vulkan:
 src/Rts.Client/Backend/Vulkan/VulkanWindow.cs: VulkanWindow -- (VK4) A window that is drawn by Vulkan:
