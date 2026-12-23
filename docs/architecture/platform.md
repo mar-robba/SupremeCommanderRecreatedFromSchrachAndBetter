@@ -16,6 +16,12 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   without a caller in the game: a new shape enters its interface together with the code that needs it.
 - raylib's side is `src/Rts.Client/Backend/Raylib/` alone (`RaylibWindow.cs`, `RaylibInput.cs`, `RaylibDraw2D.cs`, `RaylibDraw3D.cs`, `RaylibTypes.cs`, `Media*.cs`), and
   VK8 deletes it. `RaylibTypes` (`Rl()`, `Ours()`) is for the files that still hold raylib's own things: textures, render targets, meshes.
+- **Which library is behind the doors** is chosen once, first thing in `GameApp.Run`, by `Gfx.Choose`: `--gfx gl` (raylib, the default until VK8) or `--gfx vk`;
+  no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process) but its sound, whose device needs no window; when a picture is
+  taken without sound, `RaylibTypes.Refuse` turns the first call into an exception with the caller in its stack.
+- Vulkan's side is `src/Rts.Client/Backend/Vulkan/`: `VulkanWindow.cs` (a window whose picture is Vulkan's), `VulkanFrame.cs` (gpu.md "The game's frame"), `VulkanDraw2D.cs` (collects
+  the shapes of a frame; only the background until VK4 b), `VulkanDraw3D.cs` (world to screen and back; its shapes draw nothing until VK5). `GroundPick.cs` finds the ground under a pixel from the map alone.
+- `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. The window of SDL3 is VK4's step b.
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
 ## Media: fonts, pictures, meshes, sound

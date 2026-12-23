@@ -106,8 +106,8 @@ public sealed partial class GameSession
         _audio.DrawOverlay();
         Cursors.Frame(ctx, _selection, overUi, interactive); // (I3) context cursor sprite, last 2D draw
         _prof.Lap("alerts");
-        PerfLog.Tick(_prof, _perf, cur); // PerfOverlay.Draw wants the renderers' counts (R4)
-        _prof.End();
+        _prof.End(); // no PerfOverlay.Draw: it wants the renderers' counts (R4)
+        PerfLog.Tick(_prof, _perf, cur);
         _studio?.AfterFrame();
         _shot?.AfterFrame(_prof);
     }

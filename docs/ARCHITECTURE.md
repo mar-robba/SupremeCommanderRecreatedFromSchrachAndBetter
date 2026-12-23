@@ -17,7 +17,7 @@ purpose. Read it whole, then read only the area files of the code you touch.
 ## Projects
 
 <!-- arch:projects -->
-- `src/Rts.Client` → Rts.Sim, Rts.Net, Rts.Platform; packages: Raylib-cs
+- `src/Rts.Client` → Rts.Sim, Rts.Net, Rts.Platform, Rts.Gpu; packages: Raylib-cs
 - `src/Rts.Gpu` → no project; packages: Vortice.Vulkan, Vortice.VulkanMemoryAllocator
 - `src/Rts.Net` → Rts.Sim
 - `src/Rts.Platform` → no project
