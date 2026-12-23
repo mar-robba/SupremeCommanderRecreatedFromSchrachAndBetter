@@ -249,6 +249,8 @@ public sealed unsafe partial class GpuDevice
     public GpuSwapchain CreateSwapchain(IGpuSurfaceSource source, bool vsync = true)
     {
         Enter();
+        // Without it the window extensions are off, and their functions are not there to call.
+        if (!_forWindow) throw new GpuException("CreateSwapchain on a device made without GpuOptions.Surface");
         return new GpuSwapchain(this, _instance, source, vsync);
     }
 

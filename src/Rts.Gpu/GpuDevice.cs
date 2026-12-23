@@ -21,6 +21,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     internal VkInstanceApi InstanceApi => _instance.Api;
     readonly VmaAllocator _allocator;
     readonly int _thread = Environment.CurrentManagedThreadId;
+    readonly bool _forWindow;
     bool _disposed;
 
     public GpuAdapterInfo Adapter => _adapter.Info;
@@ -41,7 +42,8 @@ public sealed unsafe partial class GpuDevice : IDisposable
         {
             List<GpuAdapter> adapters = _instance.Adapters();
             _adapter = adapters[GpuAdapter.Choose(adapters.Select(a => a.Info).ToList(), options.Adapter, options.Kind)];
-            _device = CreateDevice(options.Surface != null);
+            _forWindow = options.Surface != null;
+            _device = CreateDevice(_forWindow);
             Api = new VkDeviceApi(_instance.Api, _device);
             Api.vkGetDeviceQueue(_adapter.QueueFamily, 0, out _queue);
             var info = new VmaAllocatorCreateInfo

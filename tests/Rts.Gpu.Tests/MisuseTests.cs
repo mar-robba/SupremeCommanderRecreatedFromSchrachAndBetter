@@ -1,0 +1,108 @@
+using System.Numerics;
+using Rts.Gpu;
+
+namespace Rts.Gpu.Tests;
+
+/// <summary>
+/// Calls at the wrong moment or from the wrong thread: refused by the layer with words, before they reach the driver
+/// (<see cref="CpuDevice.Run"/> fails a test at the first message of the validation layer).
+/// </summary>
+public class MisuseTests
+{
+    static string Refused(Action call) => Assert.Throws<GpuException>(call).Message;
+
+    [Fact]
+    public void ACallOutsideAPassOrInAPassOfTheOtherKindIsRefused() => CpuDevice.Run(device =>
+    {
+        TextureHandle target = device.CreateTexture("test", "target", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
+        TextureHandle picture = device.CreateTexture("test", "picture", 8, 8, GpuFormat.Rgba8, GpuTextureUse.Sampled);
+        SamplerHandle sampler = device.CreateSampler("test", linear: false, repeat: false);
+        GpuCommands commands = device.BeginFrame();
+        OutsideAPass();
+        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
+        commands.BeginPass("draws", target, Vector4.One);
+        Assert.Equal("Dispatch in a pass that draws", Refused(() => commands.Dispatch(1)));
+        commands.EndPass();
+        OutsideAPass();
+        commands.BeginCompute("computes");
+        Assert.Equal("Draw in a pass that computes", Refused(() => commands.Draw(3)));
+        commands.EndPass();
+        device.EndFrame();
+        OutsideAPass();
+        device.Destroy(target);
+        device.Destroy(picture);
+        device.Destroy(sampler);
+
+        void OutsideAPass()
+        {
+            Assert.Equal("Push outside a pass", Refused(() => commands.Push(1)));
+            Assert.Equal("BindTexture outside a pass", Refused(() => commands.BindTexture(picture, sampler)));
+            Assert.Equal("Draw outside a pass", Refused(() => commands.Draw(3)));
+            Assert.Equal("Dispatch outside a pass", Refused(() => commands.Dispatch(1)));
+        }
+    });
+
+    [Fact]
+    public void AnImageOutsideAFrameIsRefused()
+    {
+        var window = new NoWindow();
+        CpuDevice.Run(device =>
+        {
+            using GpuSwapchain chain = device.CreateSwapchain(window);
+            Assert.Equal("Acquire outside a frame", Refused(() => chain.Acquire()));
+            device.BeginFrame();
+            device.EndFrame();
+            Assert.Equal("Acquire outside a frame", Refused(() => chain.Acquire()));
+        }, surface: window);
+    }
+
+    [Fact]
+    public void ASwapchainOnADeviceMadeWithoutAWindowIsRefused() => CpuDevice.Run(device =>
+        Assert.Contains("GpuOptions.Surface", Refused(() => device.CreateSwapchain(new NoWindow()))));
+
+#if DEBUG
+    [Fact]
+    public void AnotherThreadIsRefused() => CpuDevice.Run(device =>
+    {
+        BufferHandle buffer = device.CreateBuffer("test", "b", 64);
+        TextureHandle target = device.CreateTexture("test", "t", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
+        SamplerHandle sampler = device.CreateSampler("test", linear: false, repeat: false);
+        FromAnotherThread(() => device.BeginFrame());
+        FromAnotherThread(device.WaitIdle);
+        FromAnotherThread(() => device.CreateBuffer("test", "late", 4));
+        FromAnotherThread(() => device.CreateTexture("test", "late", 4, 4, GpuFormat.Rgba8, GpuTextureUse.Sampled));
+        FromAnotherThread(() => device.CreateSampler("late", linear: false, repeat: false));
+        FromAnotherThread(() => device.CreatePipeline("late", [], [], GpuFormat.Rgba8));
+        FromAnotherThread(() => device.CreateComputePipeline("late", []));
+        FromAnotherThread(() => device.CreateSwapchain(new NoWindow()));
+        FromAnotherThread(() => device.Upload<int>(buffer, 0, [1]));
+        FromAnotherThread(() => device.UploadTexture(target, new byte[8 * 8 * 4]));
+        FromAnotherThread(() => device.Read(target, GpuUse.ColorTarget));
+        FromAnotherThread(() => device.Destroy(buffer));
+        FromAnotherThread(() => device.Destroy(target));
+        FromAnotherThread(() => device.Destroy(sampler));
+        GpuCommands commands = device.BeginFrame();
+        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
+        FromAnotherThread(() => commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget));
+        FromAnotherThread(() => commands.BeginPass("late", target, Vector4.One));
+        commands.BeginPass("clear", target, Vector4.One);
+        FromAnotherThread(() => commands.Draw(3));
+        FromAnotherThread(commands.EndPass);
+        commands.EndPass();
+        FromAnotherThread(() => device.EndFrame());
+        device.EndFrame();
+        device.Destroy(buffer);
+        device.Destroy(target);
+        device.Destroy(sampler);
+    });
+
+    static void FromAnotherThread(Action call)
+    {
+        Exception? thrown = null;
+        var thread = new Thread(() => thrown = Record.Exception(call));
+        thread.Start();
+        thread.Join();
+        Assert.Contains("another thread", Assert.IsType<GpuException>(thrown).Message);
+    }
+#endif
+}

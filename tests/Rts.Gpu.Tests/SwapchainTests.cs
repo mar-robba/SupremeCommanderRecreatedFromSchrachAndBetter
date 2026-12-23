@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Rts.Gpu;
 using Rts.GpuLab.Samples;
 using Vortice.Vulkan;
@@ -11,24 +10,6 @@ namespace Rts.Gpu.Tests;
 /// </summary>
 public class SwapchainTests
 {
-    sealed unsafe class NoWindow : IGpuSurfaceSource
-    {
-        public (int Width, int Height) PixelSize { get; set; } = (64, 48);
-        public IReadOnlyList<string> InstanceExtensions => ["VK_KHR_surface", "VK_EXT_headless_surface"];
-
-        [DllImport("libvulkan.so.1")]
-        static extern nint vkGetInstanceProcAddr(nint instance, [MarshalAs(UnmanagedType.LPUTF8Str)] string name);
-
-        public ulong CreateSurface(nint instance)
-        {
-            var create = (delegate* unmanaged<nint, VkHeadlessSurfaceCreateInfoEXT*, void*, ulong*, int>)vkGetInstanceProcAddr(instance, "vkCreateHeadlessSurfaceEXT");
-            var info = new VkHeadlessSurfaceCreateInfoEXT();
-            ulong surface;
-            Assert.Equal(0, create(instance, &info, null, &surface));
-            return surface;
-        }
-    }
-
     /// <summary>One frame; false when there was no image to draw into.</summary>
     static bool Show(GpuDevice device, GpuSwapchain chain, Sample sample)
     {
