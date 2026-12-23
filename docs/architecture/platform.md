@@ -23,8 +23,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - Fonts: `Media/TrueTypeFont.cs` reads the file (TrueType outlines only; anything else = null), `Media/GlyphCoverage.cs` and
   `Media/GlyphDistance.cs` draw a letter as coverage or as distances from its edge, `Media/FontAtlas.cs` puts the letters on one picture.
   They are ports of stb_truetype and stb_rect_pack, which raylib contains: the order of the float operations is part of the contract,
-  `MediaFontTests` compares every byte and place with raylib. `Ui.cs` still loads through raylib until the join of VK1.
-  `FontAtlas.Measure` gives the size of a text without a window; `Media/BuiltInFont.cs` is raylib's small pixel font, for when no file is found.
+  `MediaFontTests` compares every byte and place with raylib.
+  `FontAtlas.Measure` gives the size of a text without a window; `Media/BuiltInFont.cs` is raylib's small pixel font, for when no file is found or it is broken.
 - Pictures: `Media/Picture.cs`, always RGBA with straight alpha, rows from the top. What a card gives back from a render target starts from
   the bottom: the caller turns it. `Media/Png.cs` throws on what it cannot read (raylib gave an empty image). `Media/PictureResize.cs` is a
   port of stb_image_resize2. `MediaPictureTests` compares each operation with raylib, byte by byte.

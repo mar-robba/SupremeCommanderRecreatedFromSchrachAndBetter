@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.UI;
 
@@ -105,12 +106,20 @@ public static partial class Ui
     // (I5) One font everywhere: the DejaVu Sans of data/fonts (system TTFs only when the file is missing, UiFont).
     // Text below UiFont.SdfMinPx px: a bitmap atlas per (size, weight), rasterised at that size. Larger text: one SDF
     // atlas per weight drawn with Shaders.UiTextFs, which stays bound (it draws every other texture like the default).
-    private static readonly Dictionary<(int, bool), Font> _fonts = new();
+    private static readonly Dictionary<(int, bool), LoadedFont> _fonts = new();
     private static string? _regularPath, _boldPath;
     private static bool _searched, _sdfTried;
-    private static Font _sdfRegular, _sdfBold;
+    private static TrueTypeFont? _regularOutlines, _boldOutlines;
+    private static LoadedFont _sdfRegular, _sdfBold;
+    private static LoadedFont? _builtIn;
     private static Shader _sdfShader;
     private static bool _sdfOk;
+
+    /// <summary>The letters in memory, which measure, and the same on the card, which draws.</summary>
+    private readonly record struct LoadedFont(FontAtlas Atlas, Font Font)
+    {
+        public LoadedFont(FontAtlas atlas, (int, int)? canvas = null) : this(atlas, MediaFont.Load(atlas, canvas)) { }
+    }
 
     private static void FindFontFiles()
     {
@@ -120,75 +129,51 @@ public static partial class Ui
         try { root = Rts.Sim.Data.DataPaths.FindDataRoot(); } catch (Exception) { }
         _regularPath = UiFont.Candidates(root, false).FirstOrDefault(File.Exists);
         _boldPath = UiFont.Candidates(root, true).FirstOrDefault(File.Exists) ?? _regularPath;
+        _regularOutlines = Outlines(_regularPath);
+        _boldOutlines = _boldPath == _regularPath ? _regularOutlines : Outlines(_boldPath);
         if (_regularPath == null) Console.Error.WriteLine("WARNING: no interface font found (data/fonts/" + UiFont.RegularFile + " is missing)");
     }
 
+    /// <summary>null for a file that cannot be read or is no font: its text gets the built-in letters.</summary>
+    private static TrueTypeFont? Outlines(string? path)
+    {
+        try { return path == null ? null : TrueTypeFont.Load(File.ReadAllBytes(path)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>The font for a real pixel size; sdf = drawn with the SDF shader.</summary>
-    private static Font GetFont(int px, bool bold, out bool sdf)
+    private static LoadedFont GetFont(int px, bool bold, out bool sdf)
     {
         sdf = false;
         FindFontFiles();
-        if (_regularPath == null) return Raylib.GetFontDefault(); // no TTF at all: last resort, same draw path
+        if (_regularPath == null) return _builtIn ??= new LoadedFont(FontAtlas.BuiltIn); // no TTF at all: last resort, same draw path
         if (UiFont.UsesSdf(px) && LoadSdf()) { sdf = true; return bold ? _sdfBold : _sdfRegular; }
         if (_fonts.TryGetValue((px, bold), out var f)) return f;
         if (_fonts.Count >= UiFont.MaxBitmapFonts)
         {
-            foreach (var old in _fonts.Values) Raylib.UnloadFont(old);
+            foreach (var old in _fonts.Values) Raylib.UnloadFont(old.Font);
             _fonts.Clear();
         }
-        f = Raylib.LoadFontEx(bold ? _boldPath! : _regularPath, px, UiFont.Codepoints, UiFont.Codepoints.Length);
-        if (!Raylib.IsFontValid(f)) { _regularPath = null; return Raylib.GetFontDefault(); }
-        Raylib.SetTextureFilter(f.Texture, TextureFilter.Bilinear);
+        var outlines = bold ? _boldOutlines : _regularOutlines;
+        f = new LoadedFont(outlines == null ? FontAtlas.BuiltIn : FontAtlas.Coverage(outlines, px, UiFont.Codepoints));
         _fonts[(px, bold)] = f;
         return f;
     }
 
     /// <summary>Builds both SDF atlases and the text shader once; false (bitmap fonts at every size) if either fails.</summary>
-    private static unsafe bool LoadSdf()
+    private static bool LoadSdf()
     {
         if (_sdfTried) return _sdfOk;
         _sdfTried = true;
-        var reg = LoadSdfImage(_regularPath!, out var regGlyphs, out var regRecs, out int regCount);
-        var bold = LoadSdfImage(_boldPath!, out var boldGlyphs, out var boldRecs, out int boldCount);
-        if (regGlyphs == null || boldGlyphs == null) return false;
-        var (w, h) = UiFont.SdfCanvas(reg.Width, reg.Height, bold.Width, bold.Height);
-        Raylib.ImageResizeCanvas(ref reg, w, h, 0, 0, new Colour(255, 255, 255, 0).Rl());
-        Raylib.ImageResizeCanvas(ref bold, w, h, 0, 0, new Colour(255, 255, 255, 0).Rl());
-        _sdfRegular = MakeSdfFont(reg, regGlyphs, regRecs, regCount);
-        _sdfBold = MakeSdfFont(bold, boldGlyphs, boldRecs, boldCount);
+        if (_regularOutlines == null || _boldOutlines == null) return false;
+        var regular = FontAtlas.Distance(_regularOutlines, UiFont.SdfBaseSize, UiFont.Codepoints, UiFont.SdfAtlasPadding);
+        var bold = FontAtlas.Distance(_boldOutlines, UiFont.SdfBaseSize, UiFont.Codepoints, UiFont.SdfAtlasPadding);
+        var (w, h) = UiFont.SdfCanvas(regular.Width, regular.Height, bold.Width, bold.Height);
+        (_sdfRegular, _sdfBold) = (new LoadedFont(regular, (w, h)), new LoadedFont(bold, (w, h)));
         _sdfShader = Raylib.LoadShaderFromMemory(null, Rendering.Shaders.UiTextFs);
         if (_sdfShader.Id == Rlgl.GetShaderIdDefault()) { Console.Error.WriteLine("WARNING: SDF text shader failed, bitmap text only"); return false; }
         Raylib.SetShaderValue(_sdfShader, Raylib.GetShaderLocation(_sdfShader, "sdfAtlas"), new Vector2(w, h), ShaderUniformDataType.Vec2);
         return _sdfOk = true;
-    }
-
-    private static unsafe Image LoadSdfImage(string path, out GlyphInfo* glyphs, out RectF* recs, out int count)
-    {
-        glyphs = null;
-        recs = null;
-        count = 0;
-        byte[] data;
-        try { data = File.ReadAllBytes(path); } catch (IOException) { return default; }
-        var cps = UiFont.Codepoints;
-        int n = 0;
-        fixed (byte* d = data)
-        fixed (int* cp = cps)
-            glyphs = Raylib.LoadFontData(d, data.Length, UiFont.SdfBaseSize, cp, cps.Length, FontType.Sdf, &n);
-        if (glyphs == null || n == 0) { glyphs = null; return default; }
-        count = n;
-        RectF* r = null;
-        var img = Raylib.GenImageFontAtlas(glyphs, RaylibTypes.Rl(&r), n, UiFont.SdfBaseSize, UiFont.SdfAtlasPadding, 1);
-        recs = r;
-        Raylib.ImageFormat(ref img, PixelFormat.UncompressedR8G8B8A8);
-        return img;
-    }
-
-    private static unsafe Font MakeSdfFont(Image atlas, GlyphInfo* glyphs, RectF* recs, int count)
-    {
-        var tex = Raylib.LoadTextureFromImage(atlas);
-        Raylib.UnloadImage(atlas);
-        Raylib.SetTextureFilter(tex, TextureFilter.Bilinear);
-        return new Font { BaseSize = UiFont.SdfBaseSize, GlyphCount = count, GlyphPadding = 0, Texture = tex, Recs = RaylibTypes.Rl(recs), Glyphs = glyphs };
     }
 
     /// <summary>Draws text with its top-left at (x, y). size is in real pixels (use F()).</summary>
@@ -197,7 +182,7 @@ public static partial class Ui
         if (string.IsNullOrEmpty(s)) return;
         var f = GetFont(size, bold, out bool sdf);
         if (sdf) Raylib.BeginShaderMode(_sdfShader); // no flush when already bound; never ended inside the 2D pass
-        Raylib.DrawTextEx(f, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c.Rl());
+        Raylib.DrawTextEx(f.Font, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c.Rl());
     }
 
     /// <summary>Text with a 1px dark shadow (for text over the 3D world).</summary>
@@ -210,7 +195,7 @@ public static partial class Ui
     public static float Measure(string s, int size, bool bold = false)
     {
         if (string.IsNullOrEmpty(s)) return 0;
-        return Raylib.MeasureTextEx(GetFont(size, bold, out _), s, size, 0).X;
+        return GetFont(size, bold, out _).Atlas.Measure(s, size).X;
     }
 
     public static void TextCentered(string s, RectF r, int size, Colour c, bool bold = false)
