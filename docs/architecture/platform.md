@@ -4,7 +4,8 @@ What the game says to the machine, in types and calls of its own, so that the li
 from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core.md) sections 4.1 (rule 9) and "VK1".
 
 **Contracts of this area**
-- `src/Rts.Platform` has no package, no reference to the game, and names no library and no unit.
+- `src/Rts.Platform` has no reference to the game and names no unit. Its one package is SDL3 (`ppy.SDL3-CS`), named only in `src/Rts.Platform/Sdl/`; who refers to the project
+  gets the libraries but cannot compile against SDL (`PrivateAssets`).
 - `Colour` is 4 bytes R G B A, `RectF` 4 floats, `Camera3` and `Ray3` have the memory of raylib's; `Key` and `MouseKey` have the names and the numbers of
   raylib (GLFW). A backend converts by reinterpreting. `PlatformTypesTests` compares all of it with raylib while raylib is here.
 - The names of `Key` are a file format (saved key bindings), its rows (0-9, A-Z, F1-F12, keypad 0-9) are counted on. A backend
@@ -17,11 +18,12 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - raylib's side is `src/Rts.Client/Backend/Raylib/` alone (`RaylibWindow.cs`, `RaylibInput.cs`, `RaylibDraw2D.cs`, `RaylibDraw3D.cs`, `RaylibTypes.cs`, `Media*.cs`), and
   VK8 deletes it. `RaylibTypes` (`Rl()`, `Ours()`) is for the files that still hold raylib's own things: textures, render targets, meshes.
 - **Which library is behind the doors** is chosen once, first thing in `GameApp.Run`, by `Gfx.Choose`: `--gfx gl` (raylib, the default until VK8) or `--gfx vk`;
-  no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process) but its sound, whose device needs no window; when a picture is
-  taken without sound, `RaylibTypes.Refuse` turns the first call into an exception with the caller in its stack.
+  no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process) but its sound, which has imports of its own (`MediaSound.cs`);
+  `RaylibTypes.Refuse` turns any other call into an exception with the caller in its stack.
 - Vulkan's side is `src/Rts.Client/Backend/Vulkan/`: `VulkanWindow.cs` (a window whose picture is Vulkan's), `VulkanFrame.cs` (gpu.md "The game's frame"), `VulkanDraw2D.cs` (collects
   the shapes of a frame; only the background until VK4 b), `VulkanDraw3D.cs` (world to screen and back; its shapes draw nothing until VK5). `GroundPick.cs` finds the ground under a pixel from the map alone.
-- `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. The window of SDL3 is VK4's step b.
+- `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. Every other run opens `SdlWindow` with `SdlInput`:
+  `SdlInput.Take` turns events into the state of a frame without a window; `SdlKeys.cs` holds SDL's places on the keyboard as `Key`; `WindowSurface.cs` gives the window to `Rts.Gpu`, which does not know `Rts.Platform`. X11 or Wayland is SDL's choice, `SDL_VIDEO_DRIVER` is stronger.
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
 ## Media: fonts, pictures, meshes, sound
