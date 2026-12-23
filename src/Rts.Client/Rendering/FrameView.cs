@@ -47,6 +47,13 @@ public sealed class FrameView
     /// depth, so it also holds where the far plane is at infinity.</summary>
     public Vector3 Ray(float x, float y) => Vector3.Normalize(CamForward + CamRight * (x / Proj.M11) + CamUp * (y / Proj.M22));
 
+    /// <summary>The rays through the four corners of the screen, into <paramref name="four"/>.</summary>
+    public ReadOnlySpan<Vector3> CornerRays(Span<Vector3> four)
+    {
+        (four[0], four[1], four[2], four[3]) = (Ray(-1, -1), Ray(1, -1), Ray(1, 1), Ray(-1, 1));
+        return four;
+    }
+
     private FrameView Derive(float width, float height)
     {
         var f = this;

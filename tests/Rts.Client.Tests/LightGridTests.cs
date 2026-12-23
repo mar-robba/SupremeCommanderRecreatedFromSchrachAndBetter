@@ -159,14 +159,14 @@ public class LightGridTests
     {
         var cam = new Vector3(100, 80, 100);
         var view = FrameView.Of(new Camera3(cam, new Vector3(100, 0, 100.01f), Vector3.UnitY, 60, Projection.Perspective), 0.5f, 2000f, 1600, 900);
-        var (min, max) = LightGrid.ViewBounds(view, -5, 10, 1000, new Vector2(-40), new Vector2(296));
+        var (min, max) = LightGrid.ViewBounds(cam, view.CornerRays(new Vector3[4]), -5, 10, 1000, new Vector2(-40), new Vector2(296));
         // at y = -5 the half height of the view is 85 * tan(30°) = 49, the half width 87
         Assert.InRange(min.X, 100 - 90, 100 - 84);
         Assert.InRange(max.X, 100 + 84, 100 + 90);
         Assert.InRange(min.Y, 100 - 52, 100 - 46);
         Assert.InRange(max.Y, 100 + 46, 100 + 52);
         // clamped to the map rectangle
-        var (cmin, cmax) = LightGrid.ViewBounds(view, -5, 10, 1000, new Vector2(60), new Vector2(140));
+        var (cmin, cmax) = LightGrid.ViewBounds(cam, view.CornerRays(new Vector3[4]), -5, 10, 1000, new Vector2(60), new Vector2(140));
         Assert.Equal(new Vector2(60), cmin);
         Assert.Equal(new Vector2(140), cmax);
     }

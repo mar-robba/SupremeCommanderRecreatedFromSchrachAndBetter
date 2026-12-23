@@ -11,6 +11,28 @@ public class PassTests
     static TextureHandle Target(GpuDevice device, string name = "target", GpuTextureUse use = GpuTextureUse.ColorTarget | GpuTextureUse.Sampled) =>
         device.CreateTexture("test", name, 8, 8, GpuFormat.Rgba8, use);
 
+    /// <summary>(VK5) A target of several levels, a pass without its own pipeline, sizes that are none; and a target smaller than the picture.</summary>
+    [Fact]
+    public void WhatWouldGoWrongInSilenceIsRefused() => CpuDevice.Run(device =>
+    {
+        Assert.Contains("has 3 levels", Refused(() => device.CreateTexture("test", "levels", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget, mips: 3)));
+        TextureHandle half = device.CreateTarget("test", "half", GpuFormat.R11G11B10F, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled, divisor: 2);
+        device.ResizeTargets(9, 6);
+        Assert.Equal((5, 3, GpuFormat.R11G11B10F), device.Describe(half));
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("draws").Color(half, Vector4.One).Begin();
+        Assert.Contains("before SetPipeline", Refused(() => commands.Draw(3)));
+        Assert.Contains("6x3 of 5x3", Refused(() => commands.Area(6, 3)));
+        commands.Area(4, 2);
+        commands.EndPass();
+        commands.Pass("computes").Begin();
+        Assert.Contains("before SetPipeline", Refused(() => commands.Dispatch(1)));
+        Assert.Contains("none can be below zero", Refused(() => commands.Dispatch(1, -1)));
+        commands.EndPass();
+        device.EndFrame();
+        device.Destroy(half);
+    });
+
     [Fact]
     public void AHiddenUseIsRefused() => CpuDevice.Run(device =>
     {

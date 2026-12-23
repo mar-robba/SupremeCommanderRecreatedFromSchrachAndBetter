@@ -15,7 +15,7 @@ public sealed unsafe class GpuCommands
     readonly VkDeviceApi _api;
     readonly GpuPass _pass;
     VkCommandBuffer _list;
-    bool _open, _declaring, _inPass, _drawing;
+    bool _open, _declaring, _inPass, _drawing, _piped;
     long _indices;
 
     internal GpuCommands(GpuDevice device) => (_device, _api, _pass) = (device, device.Api, new GpuPass(device, this));
@@ -66,7 +66,7 @@ public sealed unsafe class GpuCommands
         int index = slot.PassCount++;
         slot.Passes[index] = name;
         _device.Follow(_list, CollectionsMarshal.AsSpan(pass.Uses));
-        (_declaring, _inPass, _drawing, _indices) = (false, true, drawing, 0);
+        (_declaring, _inPass, _drawing, _indices, _piped) = (false, true, drawing, 0, false);
         if (_device.HasDebugNames)
         {
             Span<byte> text = stackalloc byte[Encoding.UTF8.GetMaxByteCount(name.Length) + 1];
@@ -115,6 +115,19 @@ public sealed unsafe class GpuCommands
         _api.vkCmdSetScissor(_list, 0, 1, &area);
     }
 
+    /// <summary>The next draws reach only this part of the target, from its first corner: a scene drawn smaller than its targets.</summary>
+    public void Area(int width, int height)
+    {
+        InPass("Area", drawing: true);
+        TextureRecord target = _pass.ColorTarget ?? _pass.DepthTarget!;
+        if (width < 1 || height < 1 || width > target.Width || height > target.Height)
+            throw new GpuException($"Area in pass '{_pass.Name}': {width}x{height} of {target.Width}x{target.Height}");
+        var viewport = new VkViewport(0, 0, width, height, 0, 1);
+        var scissor = new VkRect2D(0, 0, (uint)width, (uint)height);
+        _api.vkCmdSetViewport(_list, 0, 1, &viewport);
+        _api.vkCmdSetScissor(_list, 0, 1, &scissor);
+    }
+
     public void EndPass()
     {
         _device.OwnThread();
@@ -149,6 +162,7 @@ public sealed unsafe class GpuCommands
         PipelineRecord record = _device.Get(pipeline);
         if (!_inPass || _drawing == record.Compute) throw new GpuException($"pipeline '{record.Name}' does not fit this pass");
         _api.vkCmdBindPipeline(_list, BindPoint, record.Pipeline);
+        _piped = true;
     }
 
     VkPipelineBindPoint BindPoint => _drawing ? VkPipelineBindPoint.Graphics : VkPipelineBindPoint.Compute;
@@ -170,6 +184,12 @@ public sealed unsafe class GpuCommands
             _api.vkCmdPushConstants(_list, _device.PipelineLayout, GpuDevice.AllStages, 0, (uint)sizeof(T), p);
     }
 
+    /// <summary>The card still holds the pipeline of the pass before: drawing with it would be an accident.</summary>
+    void HasPipeline(string call)
+    {
+        if (!_piped) throw new GpuException($"{call} in pass '{_pass.Name}' before SetPipeline");
+    }
+
     /// <summary>A number below zero would reach the card as one of thousands of millions.</summary>
     void CanDraw(string call, int corners, int instances, int firstCorner = 0, int firstInstance = 0)
     {
@@ -181,6 +201,7 @@ public sealed unsafe class GpuCommands
     public void Draw(int vertices, int instances = 1)
     {
         CanDraw("Draw", vertices, instances);
+        HasPipeline("Draw");
         _api.vkCmdDraw(_list, (uint)vertices, (uint)instances, 0, 0);
     }
 
@@ -199,12 +220,15 @@ public sealed unsafe class GpuCommands
     {
         CanDraw("DrawIndexed", indices, instances, firstIndex, firstInstance);
         if ((long)firstIndex + indices > _indices) throw new GpuException($"DrawIndexed in pass '{_pass.Name}': corners {firstIndex} to {(long)firstIndex + indices} of {_indices}");
+        HasPipeline("DrawIndexed");
         _api.vkCmdDrawIndexed(_list, (uint)indices, (uint)instances, (uint)firstIndex, 0, (uint)firstInstance);
     }
 
     public void Dispatch(int x, int y = 1, int z = 1)
     {
         InPass("Dispatch", drawing: false);
+        if (x < 0 || y < 0 || z < 0) throw new GpuException($"Dispatch in pass '{_pass.Name}': {x} x {y} x {z} groups: none can be below zero");
+        HasPipeline("Dispatch");
         _api.vkCmdDispatch(_list, (uint)x, (uint)y, (uint)z);
     }
 }

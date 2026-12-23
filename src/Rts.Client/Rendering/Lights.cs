@@ -167,7 +167,7 @@ public static unsafe class Lights
         var fv = FrameView.Current;
         float dist = Atmosphere.CameraDistance;
         var target = fv.CamPos + fv.CamForward * dist;
-        var (min, max) = LightGrid.ViewBounds(fv, target.Y - 12f, target.Y + 24f, dist * 3f + 150f,
+        var (min, max) = LightGrid.ViewBounds(fv.CamPos, fv.CornerRays(stackalloc Vector3[4]), target.Y - 12f, target.Y + 24f, dist * 3f + 150f,
             new Vector2(-40f), MapSize + new Vector2(40f));
         if (Stress > 0) AddStress(min, max);
         int frameLights = _frameCount;

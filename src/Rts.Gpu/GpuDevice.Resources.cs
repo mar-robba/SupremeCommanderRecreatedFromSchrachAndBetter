@@ -3,8 +3,8 @@ using Vortice.Vulkan;
 
 namespace Rts.Gpu;
 
-/// <summary><c>Rgba16F</c>: light before the tone map.</summary>
-public enum GpuFormat { Rgba8, Rgba8Srgb, Bgra8, Bgra8Srgb, Rgba16F, Depth32 }
+/// <summary><c>Rgba16F</c> and, with half its bytes, no alpha and nothing below zero, <c>R11G11B10F</c>: light before the tone map. <c>R8</c>: one value, as the fog of war.</summary>
+public enum GpuFormat { Rgba8, Rgba8Srgb, Bgra8, Bgra8Srgb, Rgba16F, Depth32, R11G11B10F, R8 }
 
 [Flags]
 public enum GpuTextureUse { Sampled = 1, ColorTarget = 2, DepthTarget = 4 }
@@ -38,6 +38,7 @@ internal sealed class TextureRecord : UsedRecord
 
     /// <summary>Remade by <see cref="GpuDevice.ResizeTargets"/>.</summary>
     public bool FollowsSize;
+    public int Divisor = 1;
 
     /// <summary>Its content ended where it was resolved; <see cref="UsedRecord.Last"/> still says what to wait for.</summary>
     public bool Ended;
@@ -110,14 +111,19 @@ public sealed unsafe partial class GpuDevice
     /// A target as large as the picture: <see cref="ResizeTargets"/> gives it its size, until then it has one pixel. With 4
     /// <paramref name="samples"/> it cannot be read by a shader: a pass resolves it (<see cref="GpuPass.Color"/>).
     /// </summary>
-    public TextureHandle CreateTarget(string owner, string name, GpuFormat format, GpuTextureUse use, int samples = 1)
+    /// <param name="divisor">2 = half as wide and as high as the picture, rounded up, and so on: the levels of a bloom.</param>
+    public TextureHandle CreateTarget(string owner, string name, GpuFormat format, GpuTextureUse use, int samples = 1, int divisor = 1)
     {
+        if (divisor < 1) throw new GpuException($"target '{name}' of {owner}: divisor {divisor}");
         if (samples is not (1 or 4) || samples == 4 && (use & GpuTextureUse.Sampled) != 0) throw new GpuException($"target '{name}' of {owner}: 1 sample, or 4 and not Sampled");
         return ToHandle(MakeTexture(new TextureRecord
         {
-            Name = name, Owner = owner, Width = _targetSize.Width, Height = _targetSize.Height, Mips = 1, Format = format, Use = use, Samples = samples, FollowsSize = true,
+            Name = name, Owner = owner, Width = Part(_targetSize.Width, divisor), Height = Part(_targetSize.Height, divisor), Mips = 1, Format = format, Use = use,
+            Samples = samples, FollowsSize = true, Divisor = divisor,
         }));
     }
+
+    static int Part(int size, int divisor) => (size + divisor - 1) / divisor;
 
     (int Width, int Height) _targetSize = (1, 1);
 
@@ -135,7 +141,8 @@ public sealed unsafe partial class GpuDevice
         {
             _textures.Replace(old, MakeTexture(new TextureRecord
             {
-                Name = old.Name, Owner = old.Owner, Width = width, Height = height, Mips = 1, Format = old.Format, Use = old.Use, Samples = old.Samples, FollowsSize = true,
+                Name = old.Name, Owner = old.Owner, Width = Part(width, old.Divisor), Height = Part(height, old.Divisor), Mips = 1, Format = old.Format, Use = old.Use,
+                Samples = old.Samples, FollowsSize = true, Divisor = old.Divisor,
             }));
             _dying.Add(old);
         }
@@ -147,6 +154,8 @@ public sealed unsafe partial class GpuDevice
         Enter();
         var (owner, name, width, height, use) = (record.Owner, record.Name, record.Width, record.Height, record.Use);
         if (width <= 0 || height <= 0) throw new GpuException($"texture '{name}' of {owner}: size {width}x{height}");
+        if (record.Mips > 1 && (use & (GpuTextureUse.ColorTarget | GpuTextureUse.DepthTarget)) != 0)
+            throw new GpuException($"target '{name}' of {owner} has {record.Mips} levels: a pass draws into one, make a target for each (CreateTarget with a divisor)");
         var usage = record.Samples > 1 ? 0 : VkImageUsageFlags.TransferSrc | VkImageUsageFlags.TransferDst;
         if ((use & GpuTextureUse.Sampled) != 0) usage |= VkImageUsageFlags.Sampled;
         if ((use & GpuTextureUse.ColorTarget) != 0) usage |= VkImageUsageFlags.ColorAttachment;
@@ -295,10 +304,12 @@ public sealed unsafe partial class GpuDevice
         GpuFormat.Bgra8Srgb => VkFormat.B8G8R8A8Srgb,
         GpuFormat.Rgba16F => VkFormat.R16G16B16A16Sfloat,
         GpuFormat.Depth32 => VkFormat.D32Sfloat,
+        GpuFormat.R11G11B10F => VkFormat.B10G11R11UfloatPack32,
+        GpuFormat.R8 => VkFormat.R8Unorm,
         _ => throw new GpuException("unknown format " + format),
     };
 
     internal static VkImageAspectFlags Aspect(GpuFormat format) => format == GpuFormat.Depth32 ? VkImageAspectFlags.Depth : VkImageAspectFlags.Color;
 
-    static int PixelBytes(GpuFormat format) => format == GpuFormat.Rgba16F ? 8 : 4;
+    static int PixelBytes(GpuFormat format) => format switch { GpuFormat.Rgba16F => 8, GpuFormat.R8 => 1, _ => 4 };
 }
