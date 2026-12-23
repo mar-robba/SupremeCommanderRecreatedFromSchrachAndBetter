@@ -57,7 +57,7 @@ src/Rts.Client/Rendering/FogDirtyRows.cs: FogDirtyRows -- (E4) Where one fog tex
 src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog of war (sim:
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
 src/Rts.Client/Rendering/FrameTimes.cs: FrameTimes -- (R1) Times of the last frames and their percentiles.
-src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame (captured inside BeginMode3D from rlgl, so they always match raylib), frustum planes for culling and world-to-screen projection fo...
+src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame (captured inside Draw3D.Begin / End from rlgl, so they always match raylib), frustum planes for culling and world-to-screen projec...
 src/Rts.Client/Rendering/GpuMemory.cs: GpuMemory -- (R1) GPU memory by owner in a measured run.
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
 src/Rts.Client/Rendering/HitboxFit.cs: HitboxFit -- (owner session 2026-12-16) The collision boxes of every unit, fitted to its drawn 3D model (combat.md "Hitboxes", rendering.md "Hitboxes from the models").
@@ -130,7 +130,7 @@ src/Rts.Client/Rendering/TerrainRenderer.Strata.cs: TerrainRenderer -- (V2) Terr
 src/Rts.Client/Rendering/TerrainRenderer.Water.cs: TerrainRenderer -- (V9) The water surface (rendering.md "Water and sky").
 src/Rts.Client/Rendering/TerrainRenderer.cs: TerrainRenderer -- Terrain as 64x64-cell chunk meshes (16-bit indices) shaded per pixel (height/slope/noise material blend, baked cavity AO in vertex colors, sun + sky lighting, unit sha...
 src/Rts.Client/Rendering/TerrainShadowBake.cs: TerrainShadowBake -- (9b-2) Terrain self-shadows baked from the heightmap (pure, no GL;
-src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside BeginMode3D):
+src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside Draw3D.Begin / End):
 src/Rts.Client/Rendering/UnitLod.cs: UnitLod -- (9b-2) Which units use the low-poly mesh:
 src/Rts.Client/Rendering/UnitModels.Cad.cs: UnitModels -- (Track C, C2) The shape cad:NAME:
 src/Rts.Client/Rendering/UnitModels.Cybran.cs: UnitModels -- Cybran faction models (every "cy_*" Visual.Shape):

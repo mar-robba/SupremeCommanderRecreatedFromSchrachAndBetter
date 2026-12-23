@@ -57,7 +57,7 @@ public sealed partial class PropRenderer : IDisposable
         return (h & 0xFFFFFF) / 16777216f;
     }
 
-    /// <summary>Draws wrecks. Call inside BeginMode3D after the units (before water). dt is the real frame time;
+    /// <summary>Draws wrecks. Call inside Draw3D.Begin / End after the units (before water). dt is the real frame time;
     /// embers cool and smoke rises in game time (frozen while paused).</summary>
     public void Draw(SimSnapshot cur, float dt)
     {

@@ -28,7 +28,7 @@ public static class AppIcon
         return true;
     }
 
-    /// <summary>Sets the window icon (after InitWindow).</summary>
+    /// <summary>Sets the window icon (after GameWindow.Open).</summary>
     public static void SetWindowIcon()
     {
         var img = Build(Size);

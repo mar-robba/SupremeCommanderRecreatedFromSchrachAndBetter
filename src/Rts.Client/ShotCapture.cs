@@ -63,7 +63,7 @@ public sealed class ShotCapture
         return false;
     }
 
-    /// <summary>(R1) The picture of the frame being drawn. Only before <c>EndDrawing</c>: the buffer swap leaves the back
+    /// <summary>(R1) The picture of the frame being drawn. Only before <c>GameWindow.EndFrame</c>: the buffer swap leaves the back
     /// buffer undefined, and a read after it gave the frame of one or two frames before, which one depending on the
     /// machine's load. The flush: 2D that still waits in raylib's batch belongs to the picture.</summary>
     public static Image ReadScreen()

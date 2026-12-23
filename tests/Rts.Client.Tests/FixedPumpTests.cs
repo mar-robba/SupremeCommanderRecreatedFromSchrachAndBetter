@@ -56,7 +56,7 @@ public class FixedPumpTests
     }
 
     /// <summary>What made two equal commands draw different pictures: a clock that is not the frame's, and a read of the screen
-    /// after the buffer swap (the read has one door, <c>ShotCapture.ReadScreen</c>, called before <c>EndDrawing</c>).</summary>
+    /// after the buffer swap (the read has one door, <c>ShotCapture.ReadScreen</c>, called before <c>GameWindow.EndFrame</c>).</summary>
     [Fact]
     public void TheDrawingHasOneClockAndThePicturesOneDoor()
     {

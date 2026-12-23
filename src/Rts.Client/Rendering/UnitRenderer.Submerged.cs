@@ -25,7 +25,7 @@ public sealed unsafe partial class UnitRenderer
         _terrain != null && !model.Structure && !model.Air && pos.Y < _terrain.WaterLevel - 0.5f;
 
     /// <summary>Draws the submerged units collected by <see cref="Draw"/>. Call right after the water (inside
-    /// BeginMode3D, same frame).</summary>
+    /// Draw3D.Begin, same frame).</summary>
     public void DrawSubmerged()
     {
         if (_submerged.Count == 0 || _terrain == null) return;

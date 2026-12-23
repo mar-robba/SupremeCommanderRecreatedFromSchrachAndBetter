@@ -112,7 +112,7 @@ public sealed partial class EffectsRenderer : IDisposable
         }
     }
 
-    /// <summary>Updates and draws projectiles + effects. Call inside BeginMode3D after opaque geometry/water.
+    /// <summary>Updates and draws projectiles + effects. Call inside Draw3D.Begin / End after opaque geometry/water.
     /// dt is the real frame time; particles advance in game time (frozen while paused, faster at 2x).</summary>
     public void Draw(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, List<EffectEvent> newEffects)
     {
@@ -283,7 +283,7 @@ public sealed partial class EffectsRenderer : IDisposable
         Lights.Add(e.Pos + new Vector3(0, r * 0.5f, 0), r * 2.2f, new Vector3(1.6f, 0.7f, 0.25f), 7f);
     }
 
-    /// <summary>2D screen flash of nuke detonations: call after EndMode3D, before the HUD.</summary>
+    /// <summary>2D screen flash of nuke detonations: call after Draw3D.End, before the HUD.</summary>
     public void DrawOverlay() => _nuke.DrawOverlay();
 
     // ------------------------------------------------------------------ debug

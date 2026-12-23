@@ -18,7 +18,7 @@ namespace Rts.Client;
 public sealed partial class GameSession
 {
     /// <summary>
-    /// One frame (call between BeginDrawing/EndDrawing). interactive = false (pause menu / end screen open):
+    /// One frame (call between GameWindow.BeginFrame/EndFrame). interactive = false (pause menu / end screen open):
     /// no camera/selection/HUD input and the HUD is hidden; the world keeps rendering.
     /// </summary>
     public void Frame(float dt, bool interactive = true)

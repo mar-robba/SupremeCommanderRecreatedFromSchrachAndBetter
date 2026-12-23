@@ -54,7 +54,7 @@ public sealed class StrategicHud
         }
     }
 
-    // ------------------------------------------------------------------ 3D (inside BeginMode3D)
+    // ------------------------------------------------------------------ 3D (inside Draw3D.Begin / End)
 
     public void DrawWorld(SimSnapshot snap)
     {
@@ -111,7 +111,7 @@ public sealed class StrategicHud
 
     // ------------------------------------------------------------------ 2D
 
-    /// <summary>Updates launch tracking and draws the banner (after EndMode3D; works while the HUD is hidden too).</summary>
+    /// <summary>Updates launch tracking and draws the banner (after Draw3D.End; works while the HUD is hidden too).</summary>
     public void DrawScreen(SimSnapshot snap, float dt)
     {
         Poll(snap, dt);

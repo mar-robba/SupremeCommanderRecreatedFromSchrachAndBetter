@@ -12,7 +12,7 @@ namespace Rts.Client.Rendering;
 /// and allied complete structure in view (dimmer). Rings follow the terrain; equal rings merge and overlapping rings
 /// of one kind and radius draw only their union outline (<see cref="RangeRingSet"/>), capped at
 /// <see cref="RangeRingSet.DefaultCap"/> merged rings. Toggle: <see cref="Hotkeys.RangeRings"/> (I) and the
-/// Gameplay setting "Range rings" (<see cref="Enabled"/>). Drawn inside BeginMode3D; no allocation per frame.
+/// Gameplay setting "Range rings" (<see cref="Enabled"/>). Drawn inside Draw3D.Begin / End; no allocation per frame.
 /// </summary>
 public sealed class SelectionRangeOverlay
 {

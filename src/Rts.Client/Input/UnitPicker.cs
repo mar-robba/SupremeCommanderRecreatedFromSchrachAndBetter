@@ -8,7 +8,7 @@ namespace Rts.Client.Input;
 
 /// <summary>
 /// (R1) The unit under the cursor. The units are projected in C#, once per snapshot, camera and window size (so at most once a frame,
-/// however many callers ask), and every question walks the projected list: raylib's <c>GetWorldToScreen</c> cost three native calls per
+/// however many callers ask), and every question walks the projected list: <c>Draw3D.WorldToScreen</c> cost three native calls per
 /// unit and per caller. A unit answers within its own radius on the screen, never less than <see cref="MinRadiusPx"/>; the nearest
 /// centre wins, the first unit on a tie. A point behind the camera is no answer (raylib's function mirrors it onto the screen): the
 /// unit is left out, or keeps the least radius when only its edge is behind.

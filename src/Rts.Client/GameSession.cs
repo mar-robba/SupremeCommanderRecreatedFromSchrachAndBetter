@@ -18,7 +18,7 @@ namespace Rts.Client;
 /// One running game: the simulation + runner thread and every per-game client object (camera, renderers, input,
 /// HUD). Created on the main thread (GPU resources) from a <see cref="Simulation"/> that may have been built on
 /// a background thread (<see cref="CreateSimulation"/>). <see cref="Frame"/> is the old in-game frame loop body:
-/// update + draw between BeginDrawing/EndDrawing. Overlays (pause menu, end screen) are drawn by
+/// update + draw between GameWindow.BeginFrame/EndFrame. Overlays (pause menu, end screen) are drawn by
 /// <see cref="Menus.InGameScreen"/> on top.
 /// To add a per-game client module: field + construct in the constructor + call in <see cref="Frame"/> + dispose.
 /// Partial: lifetime here (fields, constructor, Outcome, Dispose); GameSession.Scenes.cs (CreateSimulation),

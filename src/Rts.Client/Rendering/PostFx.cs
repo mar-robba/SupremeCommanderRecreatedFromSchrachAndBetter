@@ -111,7 +111,7 @@ public sealed unsafe class PostFx
         _ok = _vao != 0;
     }
 
-    /// <summary>Binds the scene target (call after ClearBackground, before BeginMode3D). False = post-fx off or
+    /// <summary>Binds the scene target (call after Draw2D.Clear, before Draw3D.Begin). False = post-fx off or
     /// unavailable: draw as before, straight into the window.</summary>
     public static bool BeginScene(Colour clear)
     {
@@ -223,7 +223,7 @@ public sealed unsafe class PostFx
         return (_waterColor, _depthCopyTex);
     }
 
-    /// <summary>Resolves, blooms and composites the scene into the window (call right after EndMode3D).</summary>
+    /// <summary>Resolves, blooms and composites the scene into the window (call right after Draw3D.End).</summary>
     public static void EndScene()
     {
         if (!Active || _inst == null) return;

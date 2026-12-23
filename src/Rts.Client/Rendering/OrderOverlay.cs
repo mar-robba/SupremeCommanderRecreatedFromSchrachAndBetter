@@ -25,7 +25,7 @@ public static class OrderOverlay
     /// <summary>Screenshot hook (--ui-orders): draw as if Shift were held.</summary>
     public static bool ForceShift;
 
-    /// <summary>World → window pixels with one view-projection matrix (same maths as raylib GetWorldToScreen). Pure.</summary>
+    /// <summary>World → window pixels with one view-projection matrix (same maths as Draw3D.WorldToScreen). Pure.</summary>
     public readonly struct ScreenProjector
     {
         private readonly Matrix4x4 _vp;

@@ -8,7 +8,7 @@ using Mode = Rts.Client.Input.SelectionController.CommandMode;
 namespace Rts.Client.Rendering;
 
 /// <summary>
-/// 3D overlay for the cargo mechanic (inside BeginMode3D): ferry routes of the local army
+/// 3D overlay for the cargo mechanic (inside Draw3D.Begin / End): ferry routes of the local army
 /// (<see cref="SimSnapshot.Ferries"/>: beacon at the pickup, animated chevrons to the drop point, drop marker; brighter
 /// when a selected unit has that ferry order) and the preview of the Ferry / Unload / Transport-to order modes.
 /// Lines of selected units with Load / Dock orders are the regular order lines. Owned by the transport UI.

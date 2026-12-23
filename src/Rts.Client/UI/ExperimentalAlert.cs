@@ -72,7 +72,7 @@ public sealed class ExperimentalAlert
         return found;
     }
 
-    /// <summary>Polls and draws the banner and pings (after EndMode3D; also while the HUD is hidden).</summary>
+    /// <summary>Polls and draws the banner and pings (after Draw3D.End; also while the HUD is hidden).</summary>
     public void DrawScreen(SimSnapshot snap, float dt)
     {
         Poll(snap);

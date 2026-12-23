@@ -6,7 +6,7 @@ namespace Rts.Client.Rendering;
 
 /// <summary>
 /// Dynamic quad buffer drawn with one DrawMesh per 16k-quad page. Used for particles, projectiles, decals
-/// (world space, inside BeginMode3D) and strategic icons (screen space, outside 3D mode).
+/// (world space, inside Draw3D.Begin / End) and strategic icons (screen space, outside 3D mode).
 /// Vertex layout: position, texcoord (quad uv), texcoord2 (shape id, seed), color.
 /// </summary>
 public sealed unsafe class QuadBatch : IDisposable
@@ -96,7 +96,7 @@ public sealed unsafe class QuadBatch : IDisposable
         Add(c - r - u, c + r - u, c + r + u, c - r + u, col, shape, seed);
     }
 
-    /// <summary>Screen-space quad (pixels), for use outside BeginMode3D.</summary>
+    /// <summary>Screen-space quad (pixels), for use outside Draw3D.Begin / End.</summary>
     public void Screen(Vector2 center, float size, Colour col, Vector4 uvRect)
     {
         float h = size * 0.5f;

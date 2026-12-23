@@ -19,7 +19,7 @@ public static class TeleportHud
     private static readonly Colour Ring = new(110, 225, 255, 210);
     private static readonly Colour RingDim = new(110, 225, 255, 120);
 
-    /// <summary>Inside BeginMode3D (after the selection lines).</summary>
+    /// <summary>Inside Draw3D.Begin / End (after the selection lines).</summary>
     public static void DrawWorld(GameContext ctx, SelectionController sel, SimSnapshot snap)
     {
         float t = (float)FrameClock.Time;

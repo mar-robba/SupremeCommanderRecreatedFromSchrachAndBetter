@@ -13,8 +13,8 @@ public enum BindResult : byte { Ok, Clash, Fixed, Invalid }
 /// ONE key + modifiers; a row of slots (arrows, 0-9, 1-5, Z X C V B N, Ctrl+Shift+L A N E) rebinds as a whole row (the
 /// same number of distinct keys, one modifier set); entries on Esc stay fixed. The table is kept clash-free
 /// (<see cref="Clashes"/>: same key + mods in overlapping scopes without a common Share tag). Persisted as one string in
-/// <c>AppSettings.KeyBindings</c>: <c>"v1;Stop=Ctrl+X;BuildSlots=Q W E R T Y"</c> (only non-default entries; raylib key
-/// names, digits also "1"); unknown ids, bad keys and clashing entries are ignored, never a crash.
+/// <c>AppSettings.KeyBindings</c>: <c>"v1;Stop=Ctrl+X;BuildSlots=Q W E R T Y"</c> (only non-default entries; names of
+/// <see cref="Key"/>, digits also "1"); unknown ids, bad keys and clashing entries are ignored, never a crash.
 /// </summary>
 public static partial class Hotkeys
 {
@@ -138,7 +138,7 @@ public static partial class Hotkeys
 
     // ------------------------------------------------------------------ text form (settings file, --bind)
 
-    /// <summary>"Ctrl+Shift+Z", "Q W E R T Y", "Alt+One Two" (raylib names; parsed by <see cref="TryParseSpec"/>).</summary>
+    /// <summary>"Ctrl+Shift+Z", "Q W E R T Y", "Alt+One Two" (names of <see cref="Key"/>; parsed by <see cref="TryParseSpec"/>).</summary>
     public static string Spec(Key[] keys, KeyMods mods) => ModsPrefix(mods) + string.Join(" ", keys.Select(k => k.ToString()));
 
     public static bool TryParseSpec(string s, out Key[] keys, out KeyMods mods)

@@ -83,7 +83,7 @@ public static class PerfRun
         if (_prof is { } prof && last != 0)
         {
             if (_frames == 0) { _drv0 = _drvW = DriverTimer.Totals; _gc = gc; _probe!.Restart(); }
-            // EndDrawing first draws what raylib still holds: that part is ours, not the swap.
+            // GameWindow.EndFrame first draws what raylib still holds: that part is ours, not the swap.
             long flush = DriverTimer.Ticks - _swapDriver, swap = now - _beforeSwap - flush;
             double k = 1000.0 / Stopwatch.Frequency, cpu = (now - last - swap) * k, interval = (now - last) * k;
             _swapTicks += swap;

@@ -27,7 +27,7 @@ public sealed unsafe partial class UnitRenderer
     public int StatusUnits => _cloaked.Count + _stunned.Count + _fields.Count;
 
     /// <summary>Draws the status visuals of the units in <paramref name="cur"/>. Call right after
-    /// <see cref="DrawSubmerged"/> (inside BeginMode3D, same frame as <see cref="Draw"/>).</summary>
+    /// <see cref="DrawSubmerged"/> (inside Draw3D.Begin / End, same frame as <see cref="Draw"/>).</summary>
     public void DrawStatus(SimSnapshot cur, SimSnapshot? prev, float alpha, Colour[] armyColors)
     {
         _cloaked.Clear();

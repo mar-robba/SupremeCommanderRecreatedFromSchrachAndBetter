@@ -108,7 +108,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         return ao;
     }
 
-    /// <summary>Draws the sky/void background and the terrain. Call first inside BeginMode3D.</summary>
+    /// <summary>Draws the sky/void background and the terrain. Call first inside Draw3D.Begin / End.</summary>
     public void Draw(Camera3 cam)
     {
         ShadowMap.Frame++;

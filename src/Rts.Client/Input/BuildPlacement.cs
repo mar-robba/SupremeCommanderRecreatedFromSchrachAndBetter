@@ -244,7 +244,7 @@ public sealed class BuildPlacement
         }
     }
 
-    /// <summary>2D summary next to the ghost (call after EndMode3D).</summary>
+    /// <summary>2D summary next to the ghost (call after Draw3D.End).</summary>
     public void DrawOverlay()
     {
         if (!Active || !HasPos || LineActive || Adjacency is not { } adj) return;
@@ -262,7 +262,7 @@ public sealed class BuildPlacement
         }
     }
 
-    // ------------------------------------------------------------------ drawing (inside BeginMode3D)
+    // ------------------------------------------------------------------ drawing (inside Draw3D.Begin / End)
 
     private static readonly Colour OkFill = new(60, 230, 90, 120), OkLine = new(110, 255, 140, 230);
     private static readonly Colour BadFill = new(240, 60, 50, 130), BadLine = new(255, 90, 80, 240);

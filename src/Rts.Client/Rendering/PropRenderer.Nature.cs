@@ -126,7 +126,7 @@ public sealed partial class PropRenderer
         return cz * _natGw + cx;
     }
 
-    /// <summary>Draws trees and rocks (inside BeginMode3D). <paramref name="fade"/> = unit mesh fade (strategic zoom).</summary>
+    /// <summary>Draws trees and rocks (inside Draw3D.Begin / End). <paramref name="fade"/> = unit mesh fade (strategic zoom).</summary>
     private void DrawNature(SimSnapshot cur, SnapshotMirror mirror, float gameDt, float fade, FrameView fv)
     {
         DrawnNature = 0;

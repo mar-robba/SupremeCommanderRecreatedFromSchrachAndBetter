@@ -102,7 +102,7 @@ public sealed class AppHost : IDisposable
 
     public void StartGame(GameConfig cfg, ClientOptions opt) => Go(new LoadingScreen(this, cfg.Clone(), opt));
 
-    /// <summary>Applies a pending screen switch. Call after EndDrawing.</summary>
+    /// <summary>Applies a pending screen switch. Call after GameWindow.EndFrame.</summary>
     public void EndFrame()
     {
         if (_next == null) return;
