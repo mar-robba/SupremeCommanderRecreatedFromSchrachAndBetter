@@ -49,7 +49,7 @@ public sealed partial class GameSession
             _selection.Update(overUi);
         }
         _audio.Update(dt, _interp, _selection.Selected.Count, inputBlocked: !interactive || _selection.InputBlocked);
-        _alerts.Poll(_interp.Prev, _interp.Current, _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, FrameClock.Time, _audio.Notify);
+        _alerts.Poll(_interp.Prev, _interp.Current, _interp.Poses!.Lists[UnitList.Hit], _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, FrameClock.Time, _audio.Notify);
         if (interactive && _sandbox?.TextFocused != true && !ctx.ReadOnly && !KeyboardCaptured)
         {
             if (NetKeys != null) NetKeys();
@@ -62,23 +62,22 @@ public sealed partial class GameSession
         var cur = _interp.Current;
         var prev = _interp.Prev;
         float alpha = _interp.Alpha;
-        _selectedSet.Clear();
-        foreach (var h in _selection.Selected) _selectedSet.Add(((long)h.Index << 32) | (uint)h.Generation);
+        _selectedSet.Fill(cur, _selection.Selected);
 
         Draw2D.Clear(new Colour(118, 150, 185, 255));
         // THE SCENE (VK5): its passes are recorded here, through Gfx.Frame.Commands, the last one into Gfx.Frame.Target
         // (how: VulkanFrame). In: ctx, cur, prev, alpha, dt, _interp.NewEffects, _camera.Camera.
         _prof.Lap("scene");
 
-        OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, prev, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
+        OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
         _prof.Lap("orders");
-        SelectionBrackets.DrawScreen(ctx, _selection, cur, prev, alpha); // (I3) corner brackets + control group digits
+        SelectionBrackets.DrawScreen(ctx, _selection, cur, alpha); // (I3) corner brackets + control group digits
         _prof.Lap("brackets");
 
         _prof.Lap("icons");
         _fog.DrawBlips(cur, alpha);
-        HealthBars.Draw(ctx, _selectedSet, cur, prev, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
-        UpgradeOverlay.Draw(ctx, cur, prev, alpha);
+        HealthBars.Draw(ctx, _selectedSet, cur, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
+        UpgradeOverlay.Draw(ctx, _interp.Poses!, cur, alpha);
         Rendering.Cad.CadDebug.DrawJoints(ctx.Camera.Camera); // (track C, C3) --cad-joints
         PingMarkers.DrawScreen(ctx, cur); // (7b) map pings
         if (_shot == null) _aiIntent.DrawScreen(cur); // (A8) AI intent overlay

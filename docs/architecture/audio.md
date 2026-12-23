@@ -82,6 +82,7 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   hums, `Music.cs` the calm pad (Markov chain over D-minor chords; in the menus, `Menu` = true, the menu theme's own
   D-major chords, switched at the next chord), bells and the score's reverb, `Music.Layers.cs` the adaptive layers and
   the stingers (mixer path only; the old stream path keeps the pre-I10 pad + bells).
+- Which units sound comes from `UnitLists` (rendering.md: `Working`, `MotionSounds`, `Hit`), not from a loop over the snapshot.
 - Adaptive music: `GameAudio.Music.cs` reads each new snapshot (consecutive ones; a seek or a load resets to calm): own
   units whose health dropped (a rate per second), the mass of enemy units within 40 + 1.2 × camera distance of the
   focus, the own commander damaged → `MusicDirector` (pure): intensity = the strongest of damaged / 4 per s, 0.6 × mass /

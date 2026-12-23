@@ -8,7 +8,7 @@ The older text of this file (resume notes since October, the first plan phase by
 
 > ⏸ **THE ENGINE FIRST (owner, 2026-12-22).** Only track R runs. Every other job waits at the **⚑ RESTART POINT: VK8's switch** (Vulkan draws
 > everything and is the game's normal engine). What waits, what happens to the open branches and how to start again:
-> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1 and VK1 to VK3 merged 2026-12-23; next VK4, VK5 and R3.**
+> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, R3 and VK1 to VK3 merged 2026-12-23; next VK4 and VK5.**
 
 - ⏸ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
   `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **I6a** build input and **V14** the client at 40 and 81 km. Then the wave closing
@@ -17,7 +17,7 @@ The older text of this file (resume notes since October, the first plan phase by
 - ▶ **Track R** (render core **on Vulkan**, owner's decision of 2026-12-22; its own session): **R1 (a)** merged 2026-12-23 (reference pictures, instruments;
   the ground now takes the light of explosions), **VK2** merged 2026-12-23 (the Vulkan layer `src/Rts.Gpu`; the game does not use it yet). **R1 (b)** merged 2026-12-23 (the
   numbers every later module must beat), **VK3** merged 2026-12-23 (shaders, passes, the proof scene), **VK1** merged 2026-12-23 (the doors: raylib
-  stands behind interfaces of the game). Next: VK4, VK5 and R3: [track-R-render-core.md](roadmap2/track-R-render-core.md).
+  stands behind interfaces of the game), **R3** merged 2026-12-23 (poses and unit lists once per tick). Next: VK4 and VK5, then R4: [track-R-render-core.md](roadmap2/track-R-render-core.md).
 - ⏸ **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 
@@ -70,6 +70,10 @@ writing a brief, search here for the files it touches)
 - `tests/Rts.Client.Tests/Allocations.cs`, an allocation made only in the first pass is not found by any test (VK1; whoever edits it next).
 - `src/Rts.Client/Rendering/MeshBuilder.cs:314`, the colours are copied before `BakeAo` applies the faction palette: bodies and turrets never get it, the near body of
   units with moving parts does (V13; found in VK1 by reading, not looked at in the game; a repair of its own, before / after pictures to the owner first).
+- `tests/Rts.Client.Tests/UnitLoopsTests.cs`, does not see `IconRenderer.Draw` walk every unit through the four icon lists (a list chosen by a variable), nor a `for (` split over lines (R3; for R4, the icons R6).
+- `src/Rts.Client/UI/Minimap.cs`, the dots of 16k units cost 1.4-1.7 ms a frame: keep them between ticks (R3; for R6).
+- `src/Rts.Client/Rendering/Core/PoseTable.cs`, without vsync the sim's tick at 16k units is about 4 ms longer than before R3 (19 -> 23 ms), with vsync it is not: the laptop's power
+  budget or the client's 3 workers, not proven (R3; measure again at VK8, with 2 and 4 workers).
 
 **Wave 6+ plan (audit 2026-10-23)**
 

@@ -23,7 +23,7 @@ src/Rts.Client/Input/SharedHotkeys.cs: SharedHotkeys -- D and E are shared by th
 src/Rts.Client/Input/StrategicOrders.cs: StrategicOrders -- Launch orders for tactical/strategic missile launchers (CommandMode.Launch, hotkey L):
 src/Rts.Client/Input/TeleportInput.cs: TeleportInput -- ACU Personal Teleporter order (SelectionController.CommandMode.Teleport, hotkey Hotkeys.Teleport, orders panel button):
 src/Rts.Client/Input/TransportInput.cs: CargoSelection, TransportButtons{None Unload Launch TransportTo Ferry Dock}, TransportInput -- What the selection holds, as far as transports are concerned (own, finished units only).
-src/Rts.Client/Input/UnitPicker.cs: UnitPicker -- (R1) The unit under the cursor.
+src/Rts.Client/Input/UnitPicker.cs: UnitPicker, ScreenSelection -- (R1, R3) The unit under the cursor, where it is DRAWN:
 src/Rts.Client/Input/UnitToggles.Overcharge.cs: UnitToggles -- ACU Overcharge toggle (OverchargeHotkey, orders panel button):
 src/Rts.Client/Input/UnitToggles.cs: UnitToggles -- Toggle orders for the selection:
 src/Rts.Client/Input/WaypointEditor.cs: WaypointEditor -- (7b) Waypoint editing (SupCom):

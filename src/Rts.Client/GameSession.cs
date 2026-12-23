@@ -73,7 +73,7 @@ public sealed partial class GameSession : IDisposable
     private readonly OrdersUiDemo? _ordersDemo; // (7b) --ui-formation / --ui-waypoints
     /// <summary>(6b) F9/F10 pressed in a cheats-on game: 1 = open the panel, 2 = the console, once the sim enabled the tools.</summary>
     private int _cheatToolsPending;
-    private readonly HashSet<long> _selectedSet = new();
+    private readonly SlotSet _selectedSet = new();
     private bool _disposed;
     private bool _faultLogged; // sim-thread fault written to the crash log once (CrashLog)
 
@@ -95,7 +95,7 @@ public sealed partial class GameSession : IDisposable
         else Runner.Hooks = Recording = recording ?? GameRecording.ForNewGame(cfg, sim, localArmy);
         if (wrapHooks != null) Runner.Hooks = wrapHooks(Runner.Hooks!);
         _wrapped = wrapHooks != null; // a network game, or a scenario
-        _interp = new SnapshotInterpolator(Runner);
+        _interp = new SnapshotInterpolator(Runner) { Poses = new PoseTable(db, terrain) }; // (R3)
         _camera = new RtsCamera(terrain) { InputEnabled = opt.ScreenshotPath == null };
         if (!Gfx.Vulkan) _terrainR = new TerrainRenderer(terrain, cfg.EffectiveBiome); // (8b-3)
         GpuMemory.Claim("ground+water"); // (R1)
@@ -216,6 +216,7 @@ public sealed partial class GameSession : IDisposable
         _fx?.Dispose();
         _fog.Dispose();
         _unitR?.Dispose();
+        _interp.Poses?.Dispose();
         _terrainR?.Dispose();
     }
 }

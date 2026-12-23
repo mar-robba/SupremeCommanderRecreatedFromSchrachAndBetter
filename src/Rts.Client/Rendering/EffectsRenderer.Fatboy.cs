@@ -13,28 +13,22 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public sealed partial class EffectsRenderer
 {
-    private bool[]? _fatboyBp;
     private float _fatboySmoke;
     private static readonly Vector4 FatboySmokeCol = new(0.2f, 0.2f, 0.22f, 0.32f);
 
-    private void FatboyFrame(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
+    private void FatboyFrame(float dt, PoseTable poses, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
     {
-        if (_fatboyBp == null)
-        {
-            _fatboyBp = new bool[_ctx.Db.Count];
-            for (int i = 0; i < _fatboyBp.Length; i++) _fatboyBp[i] = _ctx.Db[i].Visual.Shape == "fatboy";
-        }
         _fatboySmoke += dt;
         int puffs = 0;
         while (_fatboySmoke > 0.11f) { _fatboySmoke -= 0.11f; puffs++; }
         float zs = Math.Clamp(Atmosphere.CameraDistance / 90f, 1f, 3f), t = Atmosphere.Time;
         using (LoopTimer.Time(UnitLoop.Fatboy)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
+        foreach (int slot in poses.Lists[UnitList.Fatboys])
         {
-            ref var v = ref cur.Units[k];
-            if ((uint)v.Bp >= (uint)_fatboyBp.Length || !_fatboyBp[v.Bp] || (v.Flags & UnitFlags.UnderConstruction) != 0) continue;
-            var (pos, h) = UnitRenderer.Interpolate(v, prev, alpha);
+            ref var v = ref cur.At(slot);
+            var pos = poses.PlaceAt(slot, alpha);
             if (!fv.SphereVisible(pos + new Vector3(0, 2f, 0), 7f)) continue;
+            float h = poses.HeadingAt(slot, alpha);
             var size = _ctx.Db[v.Bp].Visual.Size;
             var frame = FatboyFrameMatrix(pos, h, size);
             if (v.WorkProgress >= 0 && v.WorkProgress < 1 && v.WorkMode is BuilderMode.None or BuilderMode.Build)

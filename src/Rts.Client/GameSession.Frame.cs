@@ -50,7 +50,7 @@ public sealed partial class GameSession
             _selection.Update(overUi);
         }
         _audio.Update(dt, _interp, _selection.Selected.Count, inputBlocked: !interactive || _selection.InputBlocked);
-        _alerts.Poll(_interp.Prev, _interp.Current, _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, FrameClock.Time, _audio.Notify);
+        _alerts.Poll(_interp.Prev, _interp.Current, _interp.Poses!.Lists[UnitList.Hit], _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, FrameClock.Time, _audio.Notify);
         if (interactive && _sandbox?.TextFocused != true && !ctx.ReadOnly && !KeyboardCaptured)
         {
             if (NetKeys != null) NetKeys();
@@ -63,8 +63,7 @@ public sealed partial class GameSession
         var cur = _interp.Current;
         var prev = _interp.Prev;
         float alpha = _interp.Alpha;
-        _selectedSet.Clear();
-        foreach (var h in _selection.Selected) _selectedSet.Add(((long)h.Index << 32) | (uint)h.Generation);
+        _selectedSet.Fill(cur, _selection.Selected);
 
         Draw2D.Clear(new Colour(118, 150, 185, 255));
         PostFx.BeginScene(new Colour(118, 150, 185, 255)); // (V1) HDR scene target (off = straight into the window)
@@ -73,26 +72,26 @@ public sealed partial class GameSession
         _terrainR.Draw(_camera.Camera);
         _terrainR.DrawDeposits(_fog.Active ? _interp.Mirror : null); // (10b-2) unexplored deposits hidden
         _prof.Lap("terrain");
-        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
+        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(_interp.Poses!, cur, prev, alpha, ctx.ArmyColors);
         _prof.Lap("units");
         _props.Draw(cur, dt);
-        SelectionBrackets.DrawWorld(ctx, _selection, cur, prev, alpha); // (I3) structures: ground circle; mobile units: 2D brackets
+        SelectionBrackets.DrawWorld(ctx, _selection, cur, alpha); // (I3) structures: ground circle; mobile units: 2D brackets
         _prof.Lap("props+sel3d");
-        _rangeRings.Draw(ctx, _selection, cur, prev, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (10b-2)
+        _rangeRings.Draw(ctx, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (10b-2)
         _prof.Lap("rings");
         OrderMarkers.DrawWorld(ctx, _selection); // (7b) waypoint markers, formation drag preview
-        TransportOverlay.DrawWorld(ctx, _selectedSet, cur, prev, alpha); // ferry routes, cargo/dock lines
-        HitboxOverlay.DrawWorld(ctx, cur, prev, alpha); // (owner session 2026-12-16) --hitboxes / Ctrl+F8
+        TransportOverlay.DrawWorld(ctx, _selectedSet, cur); // ferry routes, cargo/dock lines
+        HitboxOverlay.DrawWorld(ctx, cur, alpha); // (owner session 2026-12-16) --hitboxes / Ctrl+F8
         ctx.Feedback.Draw();
         _stratHud.DrawWorld(cur);
         TeleportHud.DrawWorld(ctx, _selection, cur);
         _prof.Lap("props+sel3d");
         _terrainR.DrawWater();
         if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawSubmerged(); // subs seen through the water
-        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawStatus(cur, prev, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
+        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawStatus(_interp.Poses!, cur, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
         _prof.Lap("water+subs");
         _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
-        if (_studio == null) _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);
+        if (_studio == null) _shields.Draw(dt, cur, alpha, _interp.NewEffects);
         Draw3D.End();
         _prof.Lap("effects");
         if (interactive) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); } // (V1) 3D overlays inside the scene target
@@ -100,17 +99,17 @@ public sealed partial class GameSession
         PostFx.EndScene(); // (V1) resolve, bloom, tone map, grading, upscale into the window
         _prof.Lap("postfx");
         _fx.DrawOverlay(); // nuke screen flash (NukeFx), 2D in window pixels: after the composite
-        OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, prev, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
+        OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
         _prof.Lap("orders");
-        SelectionBrackets.DrawScreen(ctx, _selection, cur, prev, alpha); // (I3) corner brackets + control group digits
+        SelectionBrackets.DrawScreen(ctx, _selection, cur, alpha); // (I3) corner brackets + control group digits
         _prof.Lap("brackets");
 
         _props.DrawStrategic(cur);
-        IconRenderer.Draw(ctx, cur, prev, alpha, _selectedSet);
+        IconRenderer.Draw(ctx, _interp.Poses!, cur, alpha, _selectedSet);
         _prof.Lap("icons");
         _fog.DrawBlips(cur, alpha);
-        HealthBars.Draw(ctx, _selectedSet, cur, prev, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
-        UpgradeOverlay.Draw(ctx, cur, prev, alpha);
+        HealthBars.Draw(ctx, _selectedSet, cur, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
+        UpgradeOverlay.Draw(ctx, _interp.Poses!, cur, alpha);
         Rendering.Cad.CadDebug.DrawJoints(ctx.Camera.Camera); // (track C, C3) --cad-joints
         PingMarkers.DrawScreen(ctx, cur); // (7b) map pings
         if (_shot == null) _aiIntent.DrawScreen(cur); // (A8) AI intent overlay

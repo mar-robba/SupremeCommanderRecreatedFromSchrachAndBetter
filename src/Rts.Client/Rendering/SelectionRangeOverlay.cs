@@ -43,34 +43,34 @@ public sealed class SelectionRangeOverlay
         _ => Colour.White,
     };
 
-    public void Draw(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha, bool shift)
+    public void Draw(GameContext ctx, SelectionController sel, SimSnapshot cur, float alpha, bool shift)
     {
         if (!Enabled || ctx.Camera.Distance > IconRenderer.HideMeshDistance * 2.5f) return;
         if (sel.Selected.Count == 0 && !shift) return;
-        Rebuild(ctx, sel, cur, prev, alpha, shift); // every frame: interpolated positions, culling (~0.1 ms at 500 units)
+        Rebuild(ctx, sel, cur, alpha, shift); // every frame: interpolated positions, culling (~0.1 ms at 500 units)
         DrawSegments(ctx);
     }
 
-    private void Rebuild(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha, bool shift)
+    private void Rebuild(GameContext ctx, SelectionController sel, SimSnapshot cur, float alpha, bool shift)
     {
         var db = ctx.Db;
+        var poses = ctx.Snapshots.Poses!;
         _set.Clear();
         foreach (var h in sel.Selected)
         {
             if (!cur.TryGetUnit(h.Index, h.Generation, out var v) || (uint)v.Bp >= (uint)db.Count) continue;
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
+            var pos = poses.PlaceAt(v.Index, alpha);
             _set.AddUnit(db[v.Bp], new Vector2(pos.X, pos.Z), 0);
         }
         if (shift)
         {
             var fv = FrameView.Current;
             using (LoopTimer.Time(UnitLoop.RangesShift)) // (R1)
-            for (int k = 0; k < cur.UnitCount; k++)
+            foreach (int slot in poses.Lists[UnitList.Structures])
             {
-                ref var v = ref cur.Units[k];
-                if ((uint)v.Bp >= (uint)db.Count || (v.Flags & Rts.Sim.World.UnitFlags.UnderConstruction) != 0) continue;
+                ref var v = ref cur.At(slot);
+                if ((v.Flags & Rts.Sim.World.UnitFlags.UnderConstruction) != 0 || ctx.IsEnemy(v.Army)) continue;
                 var bp = db[v.Bp];
-                if (!bp.IsStructure || ctx.IsEnemy(v.Army)) continue;
                 if (!fv.SphereVisible(v.Pos, 60f)) continue;
                 _set.AddUnit(bp, new Vector2(v.Pos.X, v.Pos.Z), 1);
             }
