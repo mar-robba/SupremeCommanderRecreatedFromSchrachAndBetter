@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Raylib_cs;
 using Rts.Client.Audio;
 using Rts.Platform.Media;
+using Xunit.Abstractions;
 
 namespace Rts.Client.Tests;
 
@@ -200,7 +201,7 @@ public class MediaSoundTests
 /// (VK1) <see cref="RaylibSoundOut"/> gives the device the same samples as raylib's own calls. The samples are read from raylib's mix, before the
 /// master volume, which is 0 here: nothing is heard. Without an audio device there is nothing to compare. Goes when raylib goes (VK8).
 /// </summary>
-public unsafe class MediaSoundDeviceTests
+public unsafe class MediaSoundDeviceTests(ITestOutputHelper log)
 {
     private const int Kept = 2 * 10000;
     private static readonly float[] s_heard = new float[Kept];
@@ -253,7 +254,11 @@ public unsafe class MediaSoundDeviceTests
         Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
         var output = new RaylibSoundOut();
         output.Open();
-        if (!output.IsOpen) return;
+        if (!output.IsOpen)
+        {
+            log.WriteLine("NOTHING WAS CHECKED: this machine has no audio device");
+            return;
+        }
         output.SetMasterVolume(0);
         Raylib.AttachAudioMixedProcessor(&Listen);
         try

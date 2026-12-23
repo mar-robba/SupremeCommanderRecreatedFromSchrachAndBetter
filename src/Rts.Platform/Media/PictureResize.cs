@@ -85,6 +85,7 @@ internal static class PictureResize
             // from four weights on stb adds the even and the odd ones apart; at the right edge it starts further left, with weights of zero
             int reach = axis.Widest, rest = reach & 3, odd = 0;
             if (reach > 12) reach = Math.Max(8, (weights.Length - rest + 3) & ~3) + rest;
+            // stb's rule for the right edge: no test here goes red without it
             if (axis.Widest > 3) odd = Math.Max(0, axis.First[x] + reach - width) & 1;
             for (int i = 0; i < 2 * height; i++)
             {
