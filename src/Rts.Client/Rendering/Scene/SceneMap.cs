@@ -39,11 +39,14 @@ public sealed class SceneMap : IDisposable
         public float Cliffs, OwnShadow, Time, Unused1, Unused2, Unused3;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private record struct Deposit(Vector2 Place, uint Kind, uint Unused);
+
     private readonly record struct Piece(int X, int Z, float Drop, Vector3 Low, Vector3 High);
 
     private readonly GpuDevice _device;
     private readonly Terrain _terrain;
-    private readonly BufferHandle _corners, _indices, _ground, _pieces;
+    private readonly BufferHandle _corners, _indices, _ground, _pieces, _deposits;
     private readonly List<TextureHandle> _textures = [];
     private readonly (int First, int Count)[] _levels = new (int, int)[Levels];
     private readonly Piece[] _all;
@@ -57,7 +60,7 @@ public sealed class SceneMap : IDisposable
     /// <summary>What the biome's sky sends down, by direction.</summary>
     public SkyBands SkyLight { get; }
 
-    public SceneMap(GpuDevice device, Terrain terrain, Biome biome, SamplerHandle smooth, SamplerHandle repeating)
+    public SceneMap(GpuDevice device, Terrain terrain, Biome biome, SamplerHandle smooth, SamplerHandle repeating, bool deposits = true)
     {
         long start = Stopwatch.GetTimestamp();
         (_device, _terrain, Biome) = (device, terrain, biome);
@@ -66,6 +69,8 @@ public sealed class SceneMap : IDisposable
         _corners = Filled<GroundCorner>("ground corners", Corners(terrain));
         _indices = Filled<uint>("ground indices", Indices());
         _all = Pieces(terrain);
+        DepositCount = deposits ? terrain.Deposits.Length : 0;
+        _deposits = Filled<Deposit>("deposits", [.. terrain.Deposits.Select(d => new Deposit(d.Pos, d.Type == DepositType.Mass ? 0u : 1, 0)).DefaultIfEmpty()]);
         (_seen, _order) = (new GroundPiece[_all.Length], new (float, int, int)[_all.Length]);
         _pieces = device.CreateBuffer("map", "ground pieces", _all.Length * Unsafe.SizeOf<GroundPiece>());
         _ground = device.CreateBuffer("map", "ground", Unsafe.SizeOf<Ground>());
@@ -242,10 +247,14 @@ public sealed class SceneMap : IDisposable
     }
 
     /// <summary>Declares what <see cref="DrawGround"/> reads.</summary>
-    public GpuPass Declare(GpuPass pass) => pass.Reads(_corners).Reads(_ground).Reads(_pieces).Indices(_indices);
+    public GpuPass Declare(GpuPass pass) => pass.Reads(_corners).Reads(_ground).Reads(_pieces).Reads(_deposits).Indices(_indices);
 
     /// <summary>The addresses of ground, corners and pieces, in the pass that declared them.</summary>
     public (ulong Ground, ulong Corners, ulong Pieces) Addresses(GpuCommands commands) => (commands.AddressOf(_ground), commands.AddressOf(_corners), commands.AddressOf(_pieces));
+
+    /// <summary>All deposits of the map, 0 = none to draw: the shader leaves out what was never explored.</summary>
+    public int DepositCount { get; }
+    public ulong Deposits(GpuCommands commands) => commands.AddressOf(_deposits);
 
     public void DrawGround(GpuCommands commands)
     {
@@ -257,6 +266,6 @@ public sealed class SceneMap : IDisposable
     public void Dispose()
     {
         foreach (TextureHandle texture in _textures) _device.Destroy(texture);
-        foreach (BufferHandle buffer in (BufferHandle[])[_corners, _indices, _ground, _pieces]) _device.Destroy(buffer);
+        foreach (BufferHandle buffer in (BufferHandle[])[_corners, _indices, _ground, _pieces, _deposits]) _device.Destroy(buffer);
     }
 }

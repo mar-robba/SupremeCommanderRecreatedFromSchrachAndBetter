@@ -91,9 +91,11 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
   steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
-  map (`SceneSky.Light`). Still missing: deposits, lights, bloom.
+  map (`SceneSky.Light`). Still missing: lights, bloom.
 - The sky (`Scene/SceneSky.cs`, `sky.glsl`) is the last thing in "world", at depth 0 with `GpuPipeline.DepthKept` (tests depth, writes none), so only where no
   ground is. One sky at every quality level, also below the horizon, where it is what lies round the map: from the haze to the biome's dark `Abyss`.
+- Deposits (`deposits.vert/.frag`, the list in `SceneMap`): one instance each, a net of 6 x 6 cells that takes its heights from the ground's corners, so it
+  lies on slopes too. Never smaller than 5 (mass) or 8 pixels (hydrocarbon). The vertex shader reads the fog grid and drops what was never explored.
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):

@@ -29,7 +29,7 @@ public sealed class MenuBackdrop : IDisposable
         if (_terrain == null && _gen.IsCompletedSuccessfully)
         {
             _terrain = _gen.Result;
-            if (Gfx.Vulkan) _scene = Gfx.Frame.Scene.Load(_terrain, Biome.Temperate);
+            if (Gfx.Vulkan) _scene = Gfx.Frame.Scene.Load(_terrain, Biome.Temperate, deposits: false);
             else _renderer = new TerrainRenderer(_terrain);
         }
         Draw2D.Clear(new Colour(14, 19, 26, 255));

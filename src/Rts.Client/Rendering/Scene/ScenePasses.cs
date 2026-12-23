@@ -36,11 +36,16 @@ public sealed class ScenePasses : IDisposable
     private struct GroundParameters { public ulong View, Sun, Fog, Sky, Ground, Corners, Pieces; public uint ShadowMap, ShadowSampler; }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct DepositParameters { public ulong View, Fog, Ground, Corners, Deposits; public float PixelAtOne; }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct SkyParameters { public ulong View, Sun, Sky; }
+
+    private const int DepositVertices = 6 * 6 * 6; // deposits.vert: 6 x 6 cells
 
     private readonly GpuDevice _device;
     private readonly BufferHandle _frame;
-    private readonly PipelineHandle _ground, _ground4, _sky, _sky4;
+    private readonly PipelineHandle _ground, _ground4, _deposits, _deposits4, _sky, _sky4;
     private readonly TextureHandle _noise;
     private readonly SamplerHandle _repeating;
     private readonly PipelineHandle _composite;
@@ -60,7 +65,7 @@ public sealed class ScenePasses : IDisposable
     {
         _device = device;
         _composite = device.CreatePipeline(new GpuPipeline("composite") { Vertex = VulkanFrame.Shader("present.vert"), Fragment = VulkanFrame.Shader("scene-composite.frag"), Color = VulkanFrame.TargetFormat });
-        (_ground, _ground4, _sky, _sky4) = (Ground(1), Ground(4), Sky(1), Sky(4));
+        (_ground, _ground4, _deposits, _deposits4, _sky, _sky4) = (Solid("ground", 1), Solid("ground", 4), Solid("deposits", 1), Solid("deposits", 4), Sky(1), Sky(4));
         _noise = device.CreateTexture("scene", "noise", WaterSkyMath.NoiseSize, WaterSkyMath.NoiseSize, GpuFormat.Rgba8, GpuTextureUse.Sampled);
         device.UploadTexture(_noise, WaterSkyMath.NoiseLattice());
         _frame = device.CreateBuffer("scene", "frame", Unsafe.SizeOf<FrameBlock>());
@@ -72,17 +77,17 @@ public sealed class ScenePasses : IDisposable
         if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
     }
 
-    private PipelineHandle Ground(int samples) => _device.CreatePipeline(new GpuPipeline("ground " + samples)
-        { Vertex = VulkanFrame.Shader("ground.vert"), Fragment = VulkanFrame.Shader("ground.frag"), Color = WorldFormat, Depth = true, Samples = samples });
+    private PipelineHandle Solid(string shaders, int samples) => _device.CreatePipeline(new GpuPipeline(shaders + " " + samples)
+        { Vertex = VulkanFrame.Shader(shaders + ".vert"), Fragment = VulkanFrame.Shader(shaders + ".frag"), Color = WorldFormat, Depth = true, Samples = samples });
 
     private PipelineHandle Sky(int samples) => _device.CreatePipeline(new GpuPipeline("sky " + samples)
         { Vertex = VulkanFrame.Shader("sky.vert"), Fragment = VulkanFrame.Shader("sky.frag"), Color = WorldFormat, Depth = true, DepthKept = true, Samples = samples });
 
-    /// <summary>The half that belongs to a map; the session frees it.</summary>
-    public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome)
+    /// <summary>The half that belongs to a map; the session frees it. The menus' map shows no deposits.</summary>
+    public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome, bool deposits = true)
     {
         _boxes?.Place(terrain);
-        return new SceneMap(_device, terrain, biome, _smooth, _repeating);
+        return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits);
     }
 
     /// <summary>Records every pass of the world, the last one into <see cref="VulkanFrame.Target"/>.</summary>
@@ -177,6 +182,15 @@ public sealed class ScenePasses : IDisposable
             View = view, Sun = sun, Fog = fog, Sky = sky, Ground = ground, Corners = corners, Pieces = pieces, ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler,
         });
         map.DrawGround(commands);
+        if (map.DepositCount > 0)
+        {
+            commands.SetPipeline(_sampleCount > 1 ? _deposits4 : _deposits);
+            commands.Push(new DepositParameters
+            {
+                View = view, Fog = fog, Ground = ground, Corners = corners, Deposits = map.Deposits(commands), PixelAtOne = 2 / (FrameView.Current.ScreenH * FrameView.Current.Proj.M22),
+            });
+            commands.Draw(DepositVertices, map.DepositCount);
+        }
         _boxes?.Draw(commands, view, sun, fog, fromSun: false, _sampleCount, shadow);
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
@@ -212,6 +226,6 @@ public sealed class ScenePasses : IDisposable
         _device.Destroy(_picture);
         _device.Destroy(_frame);
         foreach (SamplerHandle sampler in (SamplerHandle[])[_smooth, _repeating, _comparing]) _device.Destroy(sampler);
-        foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _ground, _ground4, _sky, _sky4]) _device.Destroy(pipeline);
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _ground, _ground4, _deposits, _deposits4, _sky, _sky4]) _device.Destroy(pipeline);
     }
 }
