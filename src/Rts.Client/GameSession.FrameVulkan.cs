@@ -66,9 +66,20 @@ public sealed partial class GameSession
         foreach (var h in _selection.Selected) _selectedSet.Add(((long)h.Index << 32) | (uint)h.Generation);
 
         Draw2D.Clear(new Colour(118, 150, 185, 255));
-        // THE SCENE (VK5): its passes are recorded here, through Gfx.Frame.Commands, the last one into Gfx.Frame.Target
-        // (how: VulkanFrame). In: ctx, cur, prev, alpha, dt, _interp.NewEffects, _camera.Camera.
+        // THE SCENE (VK5): its passes, the last one into Gfx.Frame.Target.
+        FrameView.Of(_camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far, GameWindow.Width(), GameWindow.Height());
+        Atmosphere.Update(_camera.Distance);
+        Atmosphere.Biome = ctx.Biome;
+        Gfx.Frame.Scene.Record(Gfx.Frame);
         _prof.Lap("scene");
+        if (!BareScene.Shows(ScenePart.Flat)) // (VK5) --bare
+        {
+            _prof.End();
+            PerfLog.Tick(_prof, _perf, cur);
+            _studio?.AfterFrame();
+            _shot?.AfterFrame(_prof);
+            return;
+        }
 
         OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, prev, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
         _prof.Lap("orders");

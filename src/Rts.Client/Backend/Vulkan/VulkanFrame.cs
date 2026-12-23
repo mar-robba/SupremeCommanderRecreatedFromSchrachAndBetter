@@ -24,6 +24,8 @@ public sealed class VulkanFrame : IDisposable
 
     public readonly GpuDevice Device;
     public readonly TextureHandle Target;
+    /// <summary>(VK5) The world's passes.</summary>
+    public readonly Rendering.ScenePasses Scene;
     private readonly VulkanDraw2D _flat;
     private readonly GpuSwapchain? _chain;
     private readonly PipelineHandle _present;
@@ -49,7 +51,7 @@ public sealed class VulkanFrame : IDisposable
             _present = Device.CreatePipeline(new GpuPipeline("present") { Vertex = Shader("present.vert"), Fragment = Shader("present.frag"), Color = _chain.Format });
         }
         flat.Load(this);
-        // The scene's pipelines (VK5) are made here.
+        Scene = new Rendering.ScenePasses(Device); // (VK5)
         Device.EndLoading();
     }
 
@@ -122,6 +124,7 @@ public sealed class VulkanFrame : IDisposable
     public void Dispose()
     {
         _flat.Dispose();
+        Scene.Dispose();
         if (_chain != null)
         {
             Device.Destroy(_present);
