@@ -10,9 +10,9 @@ namespace Rts.Platform;
 /// (VK4) Keyboard, mouse, pointer and clipboard on SDL3. <see cref="Take"/> turns the system's events into the state of a frame and asks
 /// nothing of a window, so the tests feed it by hand; what it must keep: docs/architecture/platform.md "What a library behind the doors must keep".
 /// <para>
-/// <b>The pointer in free look.</b> From the first <see cref="MoveTo"/> of a hidden pointer until <see cref="ShowCursor"/> the pointer is
-/// ours: the system gives only movements (SDL's relative mode) and the position is their sum. A move asked of the system would come a few
-/// events late, and on Wayland a program may not be allowed to move the pointer at all.
+/// <b>The pointer in free look.</b> From <see cref="Hold"/> until <see cref="ShowCursor"/> the pointer is ours: the system gives only
+/// movements (SDL's relative mode) and the position is their sum. The system's own pointer would leave the window in one slow frame, and
+/// Wayland tells nothing of it out there; a move asked of the system would come a few events late, or not at all.
 /// </para>
 /// </summary>
 public sealed unsafe class SdlInput : IInput, ICursor, IClipboard
@@ -22,7 +22,7 @@ public sealed unsafe class SdlInput : IInput, ICursor, IClipboard
     private SDL_Window* _window;
     private Vector2 _pointer, _moved;
     private float _wheel;
-    private bool _hidden, _over, _focused, _ours, _relative;
+    private bool _hidden, _over, _focused, _ours;
     private Key _exit;
 
     /// <summary>Size of the window in its own pixels: our pointer stays inside.</summary>
@@ -45,7 +45,6 @@ public sealed unsafe class SdlInput : IInput, ICursor, IClipboard
         _queue.Clear();
         _characters.Clear();
         (_wheel, _moved) = (0, Vector2.Zero);
-        if (_ours != _relative) Relative(_ours);
     }
 
     internal void Take(in SDL_Event e)
@@ -121,33 +120,35 @@ public sealed unsafe class SdlInput : IInput, ICursor, IClipboard
         if (_window != null) SDL_HideCursor();
     }
 
+    public void Hold()
+    {
+        (_hidden, _ours) = (true, true);
+        if (_window != null) SDL_SetWindowRelativeMouseMode(_window, true);
+    }
+
     public void ShowCursor()
     {
-        bool place = _ours;
+        bool held = _ours;
         (_hidden, _ours) = (false, false);
         if (_window == null) return;
-        if (_relative) Relative(false);
-        if (place) Warp();
+        if (held)
+        {
+            SDL_SetWindowRelativeMouseMode(_window, false);
+            Warp();
+        }
         SDL_ShowCursor();
     }
 
     public void MoveTo(int x, int y)
     {
         _pointer = new Vector2(x, y);
-        if (_hidden) _ours = true; // the system hears of it at the end of the frame: a look that ends now needs no relative mode
-        else Warp();
+        if (!_ours) Warp(); // a held one is put there when it is given back
     }
 
     /// <summary>Not while the player works in another window: it is their pointer.</summary>
     private void Warp()
     {
         if (_window != null && _focused) SDL_WarpMouseInWindow(_window, _pointer.X, _pointer.Y);
-    }
-
-    private void Relative(bool on)
-    {
-        _relative = on;
-        if (_window != null) SDL_SetWindowRelativeMouseMode(_window, on);
     }
 
     public string? ClipboardText()

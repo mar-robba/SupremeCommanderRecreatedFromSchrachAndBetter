@@ -346,7 +346,7 @@ public sealed unsafe class SdlInputTests : IDisposable
         Down(SDL_Scancode.SDL_SCANCODE_W);
         Frame();
         Assert.True(cam.FreeLooking && UserInput.IsCursorHidden());
-        MouseTo(1245, 300, 45); // near the edge: the pointer goes back to the start and is ours from here on
+        MouseTo(1245, 300, 45); // near the edge: the pointer goes back to the start
         Frame();
         Assert.Equal(new Vector2(1200, 300), UserInput.MousePosition());
         Window(SDL_EventType.SDL_EVENT_WINDOW_MOUSE_LEAVE); // what some systems say of a pointer that is held
@@ -366,10 +366,15 @@ public sealed unsafe class SdlInputTests : IDisposable
     [Fact]
     public void AHeldPointerStaysInTheWindow()
     {
-        UserInput.HideCursor();
-        UserInput.MovePointer(1270, 10);
+        MouseTo(1270, 10);
+        _in.NextFrame();
+        UserInput.HoldPointer(); // from this moment, without a move
         MouseTo(0, 0, 500, -500);
         Assert.Equal((new Vector2(1279, 0), new Vector2(500, -500)), (UserInput.MousePosition(), UserInput.MouseDelta()));
+        UserInput.ShowCursor();
+        UserInput.HideCursor(); // hidden for a cursor drawn by the game: still the system's
+        MouseTo(30, 40, 9, 9);
+        Assert.Equal(new Vector2(30, 40), UserInput.MousePosition());
     }
 
     [Fact]

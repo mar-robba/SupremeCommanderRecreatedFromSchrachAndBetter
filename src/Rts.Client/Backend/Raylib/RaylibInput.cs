@@ -24,6 +24,8 @@ public sealed class RaylibInput : IInput, ICursor, IClipboard
 
     public void ShowCursor() => Raylib.ShowCursor();
     public void HideCursor() => Raylib.HideCursor();
+    /// <summary>Only hidden: who holds it brings it back at the window's edge (RtsCamera).</summary>
+    public void Hold() => Raylib.HideCursor();
     public bool IsCursorHidden() => Raylib.IsCursorHidden();
     public bool IsCursorOnScreen() => Raylib.IsCursorOnScreen();
     public void MoveTo(int x, int y) => Raylib.SetMousePosition(x, y);

@@ -31,6 +31,8 @@ public interface ICursor
 {
     void ShowCursor();
     void HideCursor();
+    /// <summary>Hides the pointer and takes it: every movement of the hand counts, wherever the pointer would have gone, until <see cref="ShowCursor"/>.</summary>
+    void Hold();
     bool IsCursorHidden();
     bool IsCursorOnScreen();
     /// <summary>Puts the pointer at a pixel of the window.</summary>

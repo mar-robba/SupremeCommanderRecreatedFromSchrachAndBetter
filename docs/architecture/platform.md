@@ -77,9 +77,13 @@ it holds the game's half, whatever the library.
 - **Characters** (`NextChar`): all those of the frame, in order, after layout and dead keys, repeats included. A field that opens throws away those of its
   own frame, or the hotkey that opened it would be its first letter. SDL3 sends characters only while its text input is on.
 - **Wheel**: away from the hand is positive; one step is 1, a touchpad gives fractions, and the zoom takes them (0.82 to the power of the steps).
-- **Pointer**: free look hides it and reads where it is, frame after frame; it is moved back only within 40 pixels of the window's edge and at the end
-  of the look, never every frame, because some systems lose motion after a move. A hidden pointer therefore still has a position; after
+- **Pointer**: free look holds it (`HoldPointer`) and reads where it is, frame after frame; it is moved back only within 40 pixels of the window's edge and
+  at the end of the look, never every frame, because some systems lose motion after a move. A held pointer therefore still has a position; after
   `MovePointer` the position is the new one at once, or the camera turns back, and `MouseDelta` does not count the jump.
+  Held: raylib only hides it, SDL3 gives the movements alone, at the speed of the ordinary pointer (`SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE`: accelerated,
+  on X11 and Wayland). On Wayland the first event of a look is sometimes missing (one of the mouse's many a second; seen on a headless screen).
+  A pointer that is only hidden (the game draws its own over the world) stays the system's.
+- X11: of the first steps of the wheel after the pointer comes in, one can be lost (seen once, cause unknown).
 - **Edge scroll** wants the pointer over the window (`IsCursorOnScreen`) and the window in front (`IsFocused`).
 - **Exit key**: none (`SetExitKey(Key.Null)`); Escape belongs to the menus. **Clipboard**: null for "nothing" and for "not text".
 - **Drawing**: `Draw2D.Triangle` draws nothing for clockwise corners; scissors do not nest; blending goes back to alpha at `EndBlend`.
