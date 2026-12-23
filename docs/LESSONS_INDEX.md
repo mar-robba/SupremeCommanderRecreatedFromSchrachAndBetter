@@ -132,6 +132,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una lista svuotata a mano in più posti**: svuotare e liberare passano da un metodo solo, che elenca tutto; un test per riflessione trova il campo dimenticato.
 - **Attese di Vulkan senza una fine**: ogni attesa su qualcosa di esterno ha un massimo e un significato suo quando scade.
 - **Una toppa che causava il guasto che doveva coprire**: prima di aggirare "il sistema" si registra la sequenza degli stati, nostra parte compresa.
+- **Un margine dell'ombra legato alla profondità della luce**: una costante si scrive nell'unità di ciò che deve coprire, non come parte di un intervallo che può cambiare.
 
 ## 10. Interfaccia, tasti, opzioni
 - **Conflitti tra tasti rapidi**: un tasto con più usi si decide in base alla selezione (`Input/SharedHotkeys.cs`).
@@ -197,6 +198,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Miniature prese da una finestra tagliata dal desktop**: di un'immagine di riferimento si controlla la misura ottenuta, non quella chiesta.
 - **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
 - **Strade d'errore che nessun test poteva percorrere**: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive.
+- **Un file incluso rinominato e la compilazione restava verde**: una compilazione che salta il lavoro si prova con un file cambiato, uno aggiunto e uno tolto.
 - **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.
 
 ## 15. Mappe e terreno

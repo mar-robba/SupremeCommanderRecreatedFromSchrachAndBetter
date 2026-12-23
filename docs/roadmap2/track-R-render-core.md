@@ -350,6 +350,7 @@ feature is not added to the OpenGL path.**
 - **Risks**: over-building. No feature enters without a pass of this plan that needs it.
 - **DV1's numbers** (2026-12-23, `LAB proof --no-validation`, Release; Radeon 780M, radv Mesa 26.2.4; 1920x1080, 4 samples, 16,384 tanks, 594 frames a run, no window;
   each cell the median of three runs taken in turns with 35 s of pause). The machine was **not quiet**: other agents' builds or tests beside every run, load 4.4 at the first, 2.0 at the last, card's clock 1,750-2,020 MHz (median of a run).
+  **Taken on battery** (profile `performance`): provisional, the two row cells are taken again on mains. The 0.5 ms is for the frame with the rows already filled: filling them and the 1 MB upload at a tick are apart (below).
 
   | ms | row, 300 triangles | matrix, 300 | row, 60 | matrix, 60 |
   |---|---|---|---|---|

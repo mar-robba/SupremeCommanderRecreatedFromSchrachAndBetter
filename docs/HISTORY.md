@@ -4326,6 +4326,29 @@ measurable. 78 reference pictures taken again: 0 different pixels.
 **Not done.** The far corner of the 4096 map (memory: 6.3 GB free of the 7 wanted); CAD crowds (S1 not merged, R7).
 **Known issue.** `PerfLog.Tick` prints inside a frame once a second: every `max` of a `--perf-log` run is that print (about 36 ms). VK1 repairs it.
 
+### (VK3) Shaders, pipelines, the list of passes — report (merged 2026-12-23, 07a0dd62)
+Third module of track R; **the game does not use it yet** (VK4 and VK5 do). Six agent runs on Opus (the last one repaired what two reviews found: five
+defects repaired, the others in ROADMAP "Review findings left open"), 95 files, +3,191 against 1,600 planned: the proof scene and the tests are the
+difference. Merge gate: 14 pass, 1 fail in 5:55 (1006 sim + 1160 client + 82 gpu + 51 net tests, 32 soak games, 78 coverage keys): `BackwardSeeksOnAFortyMinuteReplayAreInstant`, on its ratio of times only (2.88, limit 2.5) beside a run of 246 pictures at load 15-20; alone on the same build it is green (1.55). Reference values unchanged.
+
+**What works.** Shaders are files with includes, compiled by the build only when something changed; an error stops the build with file and line; in Debug the laboratory
+takes a changed shader while it runs. Structures shared by C# and shaders are compared by test. Textures by number, buffers by address, pipelines
+from a record and kept on disk, passes that declare what they use and get their barriers from it, 4 samples, targets that follow the window, the includes of view, unit
+row, sun, fog and lights. How to write a pass: architecture/gpu.md. **The proof scene**: 16,384 tanks between two ticks, sun shadow, tone map, a line of text.
+**Try it:** COMMANDS, "GPU laboratory".
+
+**DV1: go on.** The scene is right on the card and on the processor-only driver (0.13 % of the pixels differ by more than 8 of 255), without messages, and under Wine
+equal to Linux to the bit (without a window). Numbers and what they leave out: track R, "### VK3". Unit rows, not matrices.
+
+**Chosen.** The compiler is a package of the build tool (`Vortice.ShaderCompiler`), nothing to install. Two row buffers that change places, not three. One thread
+makes the pipelines (looked at again in VK5).
+
+**Design errors found** (LESSONS 2026-12-23). A renamed include still built green; the shadow's bias grew with the light's depth range. The small proof
+scene compared pictures without a tank in view: the lesson of R1 again ("Controlli verdi che non avevano confrontato niente").
+
+**Known issues / follow-ups.** `gpu tests` takes 11-15 s, not 5. Fog of war and point lights have tests but no scene; no turret turns in the proof
+scene (R4 measures it). The compiler never ran on Windows. A window under Wine: VK4.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
