@@ -39,10 +39,9 @@ public sealed unsafe partial class UnitRenderer
         float time = Atmosphere.Time;
 
         using (LoopTimer.Time(UnitLoop.Status)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
+        foreach (int slot in poses.Lists[UnitList.Status])
         {
-            ref var v = ref cur.Units[k];
-            if (v.Status == UnitStatus.None) continue;
+            ref var v = ref cur.At(slot);
             var vis = StatusFx.VisualsFor(v.Status, (v.Flags & UnitFlags.UnderConstruction) != 0);
             if (vis == StatusVisual.None) continue;
             var model = Model(v.Bp);

@@ -23,8 +23,6 @@ public static unsafe class IconRenderer
     private static QuadBatch? _batch;
     private static int[] _kind = [];
     private static float[] _size = [];
-    private static int[] _layer = [];
-    private static readonly List<int>[] Buckets = [new(), new(), new(), new()];
 
     /// <summary>(Owner session 2026-12-01) Strategic icons on (default) / off (<see cref="Input.Hotkeys.StrategicIcons"/>,
     /// F2): off = no icons nor wreck dots, and units stay 3D models at any zoom (<see cref="MeshesVisible"/>,
@@ -39,6 +37,12 @@ public static unsafe class IconRenderer
 
     public static bool MeshesVisible(float camDistance) => !Enabled || camDistance < HideMeshDistance;
 
+    /// <summary>Which icons lie on which.</summary>
+    public static UnitList LayerOf(UnitBlueprint bp) =>
+        bp.Has(UnitCategory.Commander) || bp.Has(UnitCategory.Experimental) || bp.Visual.Icon == "scu" ? UnitList.IconCommand
+        : bp.IsStructure ? UnitList.IconStructures
+        : bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital ? UnitList.IconAir : UnitList.IconGround;
+
     private static void Init(BlueprintDb db)
     {
         _batch ??= new QuadBatch(Shaders.Icon.Shader);
@@ -46,7 +50,6 @@ public static unsafe class IconRenderer
         int n = db.Count;
         _kind = new int[n];
         _size = new float[n];
-        _layer = new int[n];
         for (int i = 0; i < n; i++)
         {
             var bp = db[i];
@@ -57,25 +60,15 @@ public static unsafe class IconRenderer
                 : bp.IsStructure ? (bp.Has(UnitCategory.Factory) ? 34 : 28)
                 : 23 + (bp.Tech - 1) * 4;
             _size[i] = s;
-            _layer[i] = bp.Has(UnitCategory.Commander) || bp.Has(UnitCategory.Experimental) || bp.Visual.Icon == "scu" ? 3
-                : bp.IsStructure ? 0
-                : bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital ? 2 : 1;
         }
     }
 
-    public static void Draw(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha, HashSet<long> selected)
+    public static void Draw(GameContext ctx, PoseTable poses, SimSnapshot cur, float alpha, HashSet<long> selected)
     {
         float fade = IconFade(ctx.Camera.Distance);
         if (fade <= 0.001f) return;
         if (_batch == null || _kind.Length != ctx.Db.Count) Init(ctx.Db);
         var fv = FrameView.Current;
-        foreach (var b in Buckets) b.Clear();
-        using (LoopTimer.Time(UnitLoop.Icons)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
-        {
-            int bp = cur.Units[k].Bp;
-            Buckets[(uint)bp < (uint)_layer.Length ? _layer[bp] : 1].Add(k);
-        }
 
         var batch = _batch!;
         batch.Begin();
@@ -89,12 +82,11 @@ public static unsafe class IconRenderer
             batch.Screen(new Vector2(MathF.Round(gp.X), MathF.Round(gp.Y)), _size[g.Bp], ColorUtil.WithAlpha(gcol, (byte)(a * 0.75f)), IconAtlas.Uv(_kind[g.Bp], ctx.Db[g.Bp].Tech, false));
         }
         using (LoopTimer.Time(UnitLoop.Icons)) // (R1)
-        foreach (var bucket in Buckets)
-        foreach (int k in bucket)
+        for (var layer = UnitList.IconStructures; layer <= UnitList.IconCommand; layer++)
+        foreach (int slot in poses.Lists[layer])
         {
-            ref var v = ref cur.Units[k];
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
-            if (!fv.WorldToScreen(pos, out var sp)) continue;
+            if (!fv.WorldToScreen(poses.PlaceAt(slot, alpha), out var sp)) continue;
+            ref var v = ref cur.At(slot);
             float s = _size[v.Bp];
             if (sp.X < -s || sp.Y < -s || sp.X > fv.ScreenW + s || sp.Y > fv.ScreenH + s) continue;
             bool sel = selected.Contains(((long)v.Index << 32) | (uint)v.Gen);

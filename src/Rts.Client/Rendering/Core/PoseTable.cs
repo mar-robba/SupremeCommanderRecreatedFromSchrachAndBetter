@@ -52,9 +52,13 @@ public sealed class PoseTable : IDisposable
         _terrain = terrain;
         _kinds = new PoseKind[db.Count];
         for (int i = 0; i < _kinds.Length; i++) _kinds[i] = PoseRules.KindOf(db[i]);
+        Lists = new UnitLists(db);
         _pool = new ParPool(workers);
         _fill = new ParBody(Fill);
     }
+
+    /// <summary>The units of the current snapshot by what a frame looks for.</summary>
+    public UnitLists Lists { get; }
 
     /// <summary>The rows of the previous and of the current snapshot, by slot.</summary>
     public ReadOnlySpan<UnitRow> Before => _before;
@@ -84,7 +88,9 @@ public sealed class PoseTable : IDisposable
         (_before, _now) = (_now, _before);
         (_cur, _prev) = (cur, prev);
         int n = cur.UnitCount, chunks = (n + ChunkSize - 1) / ChunkSize;
+        Lists.Begin(n);
         if (chunks < 2 || !_pool.TryRun(_fill, n, ChunkSize, chunks)) Fill(0, 0, n);
+        Lists.Gather(n);
         (_cur, _prev) = (null!, null);
     }
 
@@ -94,6 +100,7 @@ public sealed class PoseTable : IDisposable
         for (int k = start; k < end; k++)
         {
             ref readonly var v = ref cur.Units[k];
+            Lists.Ask(k, in v);
             int slot = v.Index;
             var bp = _db[v.Bp];
             var kind = _kinds[v.Bp];

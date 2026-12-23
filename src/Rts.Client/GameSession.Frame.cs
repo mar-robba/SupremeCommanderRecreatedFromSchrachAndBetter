@@ -91,7 +91,7 @@ public sealed partial class GameSession
         if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawStatus(_interp.Poses!, cur, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
         _prof.Lap("water+subs");
         _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
-        if (_studio == null) _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);
+        if (_studio == null) _shields.Draw(dt, cur, alpha, _interp.NewEffects);
         Draw3D.End();
         _prof.Lap("effects");
         if (interactive) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); } // (V1) 3D overlays inside the scene target
@@ -105,11 +105,11 @@ public sealed partial class GameSession
         _prof.Lap("brackets");
 
         _props.DrawStrategic(cur);
-        IconRenderer.Draw(ctx, cur, prev, alpha, _selectedSet);
+        IconRenderer.Draw(ctx, _interp.Poses!, cur, alpha, _selectedSet);
         _prof.Lap("icons");
         _fog.DrawBlips(cur, alpha);
         HealthBars.Draw(ctx, _selectedSet, cur, prev, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
-        UpgradeOverlay.Draw(ctx, cur, prev, alpha);
+        UpgradeOverlay.Draw(ctx, _interp.Poses!, cur, alpha);
         Rendering.Cad.CadDebug.DrawJoints(ctx.Camera.Camera); // (track C, C3) --cad-joints
         PingMarkers.DrawScreen(ctx, cur); // (7b) map pings
         if (_shot == null) _aiIntent.DrawScreen(cur); // (A8) AI intent overlay
