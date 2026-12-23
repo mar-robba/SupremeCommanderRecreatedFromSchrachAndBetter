@@ -5,13 +5,6 @@ using Rts.Platform.Media;
 
 namespace Rts.Client;
 
-/// <summary>(VK1) The loudspeakers of the game.</summary>
-public static class SoundOut
-{
-    /// <summary>The library behind the door.</summary>
-    public static ISoundOut Backend = new RaylibSoundOut();
-}
-
 /// <summary>(VK1) <see cref="ISoundOut"/> on raylib.</summary>
 public sealed unsafe class RaylibSoundOut : ISoundOut
 {

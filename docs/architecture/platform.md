@@ -9,16 +9,16 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   raylib (GLFW). A backend converts by reinterpreting. `PlatformTypesTests` compares all of it with raylib while raylib is here.
 - The names of `Key` are a file format (saved key bindings), its rows (0-9, A-Z, F1-F12, keypad 0-9) are counted on. A backend
   with other numbers translates, `Key` never changes.
-- The client speaks to static doors in `src/Rts.Client/Backend/`: `GameWindow`, `UserInput` (keys, mouse, pointer, clipboard), `Draw2D`, `Draw3D`. Each
-  forwards to an interface (`IWindow`, `IInput`, `ICursor`, `IClipboard`, `IDraw2D`, `IDraw3D`), whose comments say what a call means.
+- The client speaks to static doors in `src/Rts.Client/Backend/`: `GameWindow`, `UserInput` (keys, mouse, pointer, clipboard), `Draw2D`, `Draw3D`,
+  `SoundOut.cs`. Each forwards to an interface (`IWindow`, `IInput`, `ICursor`, `IClipboard`, `IDraw2D`, `IDraw3D`, `ISoundOut`), whose comments say what a call means.
 - **A call through a door allocates nothing** (`DoorCostTests`): the interface makes thousands per frame. The one exception is the text of the clipboard.
 - Shapes keep the order and the meaning of raylib's parameters, so that the change of VK1 was a change of names and no pixel moved. No call
   without a caller in the game: a new shape enters its interface together with the code that needs it.
-- raylib's side is `src/Rts.Client/Backend/Raylib/` alone (`RaylibWindow.cs`, `RaylibInput.cs`, `RaylibDraw2D.cs`, `RaylibDraw3D.cs`, `RaylibTypes.cs`), and VK8
-  deletes it. `RaylibTypes` (`Rl()`, `Ours()`) is for the files that still hold raylib's own things: textures, pictures, meshes.
+- raylib's side is `src/Rts.Client/Backend/Raylib/` alone (`RaylibWindow.cs`, `RaylibInput.cs`, `RaylibDraw2D.cs`, `RaylibDraw3D.cs`, `RaylibTypes.cs`, `Media*.cs`), and
+  VK8 deletes it. `RaylibTypes` (`Rl()`, `Ours()`) is for the files that still hold raylib's own things: textures, render targets, meshes.
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
-## Media: fonts, pictures, meshes, sound (VK1 part b)
+## Media: fonts, pictures, meshes, sound
 
 - Fonts: `Media/TrueTypeFont.cs` reads the file (TrueType outlines only; anything else = null), `Media/GlyphCoverage.cs` and
   `Media/GlyphDistance.cs` draw a letter as coverage or as distances from its edge, `Media/FontAtlas.cs` puts the letters on one picture.
@@ -26,14 +26,18 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   `MediaFontTests` compares every byte and place with raylib.
   `FontAtlas.Measure` gives the size of a text without a window; `Media/BuiltInFont.cs` is raylib's small pixel font, for when no file is found or it is broken.
 - Pictures: `Media/Picture.cs`, always RGBA with straight alpha, rows from the top. What a card gives back from a render target starts from
-  the bottom: the caller turns it. `Media/Png.cs` throws on what it cannot read (raylib gave an empty image). `Media/PictureResize.cs` is a
-  port of stb_image_resize2. `MediaPictureTests` compares each operation with raylib, byte by byte.
+  the bottom: the caller turns it. `Media/PictureResize.cs` is a port of stb_image_resize2. `MediaPictureTests` compares
+  each operation with raylib, byte by byte.
+- PNG files: `Media/Png.cs` reads 8 bits a channel, not interlaced, and always writes PNG, whatever the name of the file ends with. `Load` and `Save` throw;
+  `TryLoad` (null) and `TrySave` (false) are for a picture the game can do without: **a missing or broken file never ends the game** (no detail
+  atlas = plain units, an empty tile on a sheet, `PICTURE NOT WRITTEN` and exit code 1 for a screenshot somebody asked for).
+- The screen is read by `ShotCapture.ReadScreen` alone, before `GameWindow.EndFrame` ([rendering.md](rendering.md), "Comparing pictures").
 - Meshes: `Media/MeshData.cs`, what a builder makes before any card has it; a stream that is null is one the mesh does not have. Streams of
   different lengths, indices outside and more than 65,535 vertices are refused at the making. `MeshBuilder.Build` makes it,
   `InstancedMesh` takes it to the card.
 - Sound: `Media/ISoundOut.cs` is the only door to the loudspeakers; `Audio/` speaks to nothing else ([audio.md](audio.md)). No device is no error.
-- Raylib's side is `src/Rts.Client/Backend/Raylib/Media*.cs` (`MediaFont`, `MediaPicture`, `MediaMesh`, `RaylibSoundOut`), the only files that hand
-  these types to raylib. They and the tests that compare with raylib go with it (VK8). What needs a window (textures, the screen, the upload of
+- Raylib's side: `MediaFont` (until VK4), `MediaPicture` and `MediaMesh` (VK7), `RaylibSoundOut` in `MediaSound.cs` (VK8), the only files that hand
+  these types to raylib. The tests that compare with raylib go when it goes (VK8). What needs a window (textures, the screen, the upload of
   a font and of a mesh, raylib's own `ImageDrawText`) was compared once, on 2026-12-23, in a hidden one: 0 bytes different.
 
 Files and top-level types of this area: [index/platform.txt](index/platform.txt) (generated).
@@ -57,6 +61,8 @@ needs another way in, the expected answers stay. `InputDoorTests` plays into `Fa
 - **State changes once per frame**, in `GameWindow.EndFrame`; pressed and released last exactly one frame.
 - **Keys** are places on the keyboard, not letters: `Key.Q` is right of Tab on every layout. `KeyPressed` ignores the system's repeat, `KeyRepeated` is
   only that repeat. Backspace takes one letter at the press and one per repeat; Enter and Escape never count at a repeat, or a held Enter would send twice.
+  A key that goes down **and up** between two frames is lost for `KeyPressed` in raylib (it compares the state at two frames) but is in the key queue: SDL3
+  gives both events, so VK4 can count it as pressed; nothing in the game relies on the loss.
 - **Key queue** (`NextKey`): all the keys of the frame, in order, 0 at the end. The key editor empties it when a capture begins.
 - **Characters** (`NextChar`): all those of the frame, in order, after layout and dead keys, repeats included. A field that opens throws away those of its
   own frame, or the hotkey that opened it would be its first letter. SDL3 sends characters only while its text input is on.

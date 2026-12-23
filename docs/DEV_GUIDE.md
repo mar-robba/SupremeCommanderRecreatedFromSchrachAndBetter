@@ -289,7 +289,7 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 - (Track C, C2) Sandbox spawns face the map centre (`SandboxSystem`), and a group spawned ON the centre gets
   heading 0 (+X): two groups spawned at 128,128 and 128,136 on a 256 map face +X and -Z. Before calling a model
   turned, spawn both on one line away from the centre (e.g. 128,144 and 128,153).
-- (Track C, C3) `LoadImageFromScreen` does not flush raylib's batch: 2D drawn just before (lines, text) is missing
+- (Track C, C3) raylib's `LoadImageFromScreen` does not flush its batch: 2D drawn just before (lines, text) is missing
   from the picture though it is on the screen. Read the screen with `ShotCapture.ReadScreen()`, which flushes first.
 - (Track C, G1) A segmentation fault with no message comes from the GL driver, often calls later than its cause (a pending draw runs at the
   next read-back or swap). `gdb -batch -ex run -ex 'bt 14' -ex 'info registers' --args dotnet .../Rts.Client.dll ...` gives the faulting copy:

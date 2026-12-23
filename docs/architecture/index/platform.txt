@@ -7,12 +7,13 @@ src/Rts.Client/Backend/GameWindow.cs: GameWindow -- (VK1) The door to the window
 src/Rts.Client/Backend/Raylib/MediaFont.cs: MediaFont -- (VK1) Hands the letters of a FontAtlas to raylib, as the font its LoadFontEx would have made.
 src/Rts.Client/Backend/Raylib/MediaMesh.cs: MediaMesh -- (VK1) Meshes from the game to raylib.
 src/Rts.Client/Backend/Raylib/MediaPicture.cs: MediaPicture -- (VK1) Pictures between the game and raylib:
-src/Rts.Client/Backend/Raylib/MediaSound.cs: SoundOut, RaylibSoundOut -- (VK1) The loudspeakers of the game.
+src/Rts.Client/Backend/Raylib/MediaSound.cs: RaylibSoundOut -- (VK1) ISoundOut on raylib.
 src/Rts.Client/Backend/Raylib/RaylibDraw2D.cs: RaylibDraw2D -- (VK1) Draw2D on raylib.
 src/Rts.Client/Backend/Raylib/RaylibDraw3D.cs: RaylibDraw3D -- (VK1) Draw3D on raylib.
 src/Rts.Client/Backend/Raylib/RaylibInput.cs: RaylibInput -- (VK1) Keyboard, mouse, pointer and clipboard on raylib (GLFW).
 src/Rts.Client/Backend/Raylib/RaylibTypes.cs: RaylibTypes -- (VK1) Between the game's types and raylib's:
 src/Rts.Client/Backend/Raylib/RaylibWindow.cs: RaylibWindow -- (VK1) The window on raylib (GLFW).
+src/Rts.Client/Backend/SoundOut.cs: SoundOut -- (VK1) The door to the loudspeakers.
 src/Rts.Client/Backend/UserInput.cs: UserInput -- (VK1) The door to keyboard, mouse, pointer and clipboard:
 src/Rts.Platform/Camera3.cs: Projection{Perspective}, Camera3, Ray3 -- How a Camera3 draws depth.
 src/Rts.Platform/Colour.cs: Colour -- A colour on the screen (sRGB, straight alpha):

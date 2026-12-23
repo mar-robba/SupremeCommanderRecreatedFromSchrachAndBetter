@@ -9,7 +9,7 @@ namespace Rts.Client.Tests;
 public class RaylibFilesTests
 {
     private const string Name = "Raylib" + "_cs"; // in two pieces: this file does not name it
-    private static readonly string[] Modules = ["join", "VK4", "VK5", "VK6", "VK7", "VK8", "R4", "R5", "R6", "raylib itself"];
+    private static readonly string[] Modules = ["VK4", "VK5", "VK6", "VK7", "VK8", "R4", "R5", "R6", "raylib itself"];
     private static readonly string Root = Path.GetFullPath(Path.Combine(DataPaths.FindDataRoot(), ".."));
 
     private static List<string[]> Rows() => File.ReadLines(Path.Combine(Root, "tools", "client", "raylib_files.txt"))

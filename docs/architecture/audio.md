@@ -155,7 +155,7 @@ language Italian, every on-screen text stays English. Client only: no sim change
   + `Gap` 0.3 s; the highest waiting priority goes next (ties: older), a line being spoken is never cut; waiting longer
   than its maxWait = dropped; per-line cooldown from the moment it is accepted; at most 4 waiting (a new line pushes out
   a less important one).
-- `VoiceAnnouncer.cs` (owned by `AudioSystem.Voice`, updated in `AudioSystem.Update` with `Raylib.GetTime`): table read at
+- `VoiceAnnouncer.cs` (owned by `AudioSystem.Voice`, updated in `AudioSystem.Update` with `FrameClock.Time`): table read at
   once, files decoded on a worker thread, each uploaded (`ISoundOut.Load`) the first time it is spoken. Missing /
   broken / not yet decoded file = duration 0 = silence (the beep stays). Volume = `AudioSettings.Voice` per sound under the
   engine master volume (Mute, `--nosound` also silence it); `VoiceOn` off clears the queue. Without a device it is inert

@@ -1,6 +1,6 @@
 # The files that may still name raylib (Raylib_cs), each with the module of track R that ends it: the one that draws on Vulkan what the file draws today
 # (docs/roadmap2/track-R-render-core.md); VK8 then deletes the OpenGL files. It only gets shorter: RaylibFilesTests holds it to the code.
-# join = the pictures, fonts, mesh data and sound of VK1 part (b), when the two branches meet. "raylib itself" = compares with raylib: the script skips it.
+# "raylib itself" = compares with raylib: the script skips it.
 # path | module
 src/Rts.Client/Rendering/IconAtlas.cs | VK4
 src/Rts.Client/Backend/Raylib/MediaFont.cs | VK4
@@ -35,6 +35,8 @@ src/Rts.Client/Backend/Raylib/MediaMesh.cs | VK7
 src/Rts.Client/UI/UiGallery.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.cs | VK7
+tests/Rts.Client.Tests/CadStageTests.cs | VK7
+tests/Rts.Client.Tests/UnitModelMeshTests.cs | VK7
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs | R5
 src/Rts.Client/Rendering/UnitRenderer.Materials.cs | R5
 src/Rts.Client/Rendering/UnitRenderer.Status.cs | R5
@@ -51,8 +53,6 @@ src/Rts.Client/Rendering/DriverTimer.cs | VK8
 src/Rts.Client/Rendering/GpuMemory.cs | VK8
 src/Rts.Client/Rendering/GpuTimer.cs | VK8
 tests/Rts.Client.Tests/InputHabitsTests.cs | VK8
-tests/Rts.Client.Tests/CadStageTests.cs | join
-tests/Rts.Client.Tests/UnitModelMeshTests.cs | join
 tests/Rts.Client.Tests/PlatformTypesTests.cs | raylib itself
 tests/Rts.Client.Tests/MediaFontTests.cs | raylib itself
 tests/Rts.Client.Tests/MediaMeshTests.cs | raylib itself
