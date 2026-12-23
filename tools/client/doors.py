@@ -95,6 +95,8 @@ def holes(s, i, end, n, out):
 NOT_A_TYPE_BEFORE = set("new return is as in ref out params this static public private protected internal readonly const case else await throw sealed override virtual required event "
                         "abstract using scoped stackalloc and or not when yield unsafe extern partial async record struct class volatile".split())
 
+MODIFIERS = set("static public private protected internal readonly override virtual sealed abstract async unsafe partial extern".split())
+
 def judge(tk, i):
     """Is the word at i the type of raylib (True), a member with the same name (False), or unknown (None)?"""
     at = lambda k: tk[k] if 0 <= k < len(tk) else ["op", "", -1]
@@ -119,7 +121,9 @@ def judge(tk, i):
             t = tk[k][1]
             if t in (")", "]"): d += 1
             elif t in ("(", "[", "{"):
-                if d == 0: return True if tk[k - 1][1] == "<" else False if tk[k - 1][0] == "word" else None
+                if d == 0: # after a modifier: the tuple a method gives back; after another word: the arguments of a call
+                    w = tk[k - 1]
+                    return True if w[1] == "<" or w[1] in MODIFIERS and t == "(" else False if w[0] == "word" else None
                 d -= 1
             elif t == "<" and d == 0: return True
             k -= 1
