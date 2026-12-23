@@ -89,6 +89,7 @@ public sealed class Picture
         var font = FontAtlas.BuiltIn;
         var measured = font.Measure(text, font.Size, 1);
         if (measured.X < 1) return;
+        if (colour.A is > 0 and < 255) colour.A++; // raylib blends each letter over nothing first, which rounds this way
         var line = new Picture((int)measured.X, (int)measured.Y);
         int pen = 0;
         foreach (var rune in text.EnumerateRunes())

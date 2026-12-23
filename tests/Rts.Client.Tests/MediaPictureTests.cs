@@ -154,19 +154,19 @@ public unsafe class MediaPictureTests
             var font = new Font { BaseSize = atlas.Size, GlyphCount = letters.Length, Texture = new Texture2D { Id = 1 }, Glyphs = g, Recs = r };
             foreach (string text in new[] { "forest  near  GPU 3.25 ms", "FAIL 12.5%  ÀÈìòù ÿ €?", "x", " ", "" })
                 foreach (int size in new[] { 10, 18, 40, 25 })
-                    foreach (var (x, y) in new[] { (6, 3), (-9, -4), (100, 30) })
+                    foreach (var (x, y, a255) in new[] { (6, 3, 255), (-9, -4, 255), (100, 30, 255), (6, 3, 130), (6, 3, 1), (6, 3, 254), (6, 3, 0) })
                     {
                         var ours = Noise(300, 60, 10);
                         var expected = InRaylib(ours, (ref Image i) =>
                         {
-                            var line = Raylib.ImageTextEx(font, text, atlas.Size, 1, new Color(240, 60, 50, 255));
+                            var line = Raylib.ImageTextEx(font, text, atlas.Size, 1, new Color(240, 60, 50, a255));
                             if (line.Width == 0) return;
                             Raylib.ImageResizeNN(ref line, (int)(line.Width * (size / 10f)), (int)(line.Height * (size / 10f)));
                             Raylib.ImageDraw(ref i, line, new Rectangle(0, 0, line.Width, line.Height), new Rectangle(x, y, line.Width, line.Height), Color.White);
                             Raylib.UnloadImage(line);
                         });
-                        ours.DrawText(text, x, y, size, new Colour(240, 60, 50));
-                        Same(expected, ours, $"'{text}' {size} at {x},{y}");
+                        ours.DrawText(text, x, y, size, new Colour(240, 60, 50, a255));
+                        Same(expected, ours, $"'{text}' {size} at {x},{y}, alpha {a255}");
                     }
             foreach (var letter in letters) Raylib.UnloadImage(letter.Image);
         }
