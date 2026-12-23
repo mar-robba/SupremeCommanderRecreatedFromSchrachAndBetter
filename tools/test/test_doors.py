@@ -153,7 +153,16 @@ class RunTests(unittest.TestCase):
         self.assertIn("tests/T.cs: still names raylib: Raylib.TakeScreenshot", out)
         self.assertEqual(self.read("tests/T.cs"), USING + "Raylib.TakeScreenshot(p); Draw2D.Line(0, 0, 1, 1, c);")
         self.assertEqual(self.run_script()[0], 1) # still to do: never silent
-        self.assertEqual(self.run_script(listed={"tests/T.cs": "VK5"})[0], 0) # on the list it may
+        code, out = self.run_script(listed={"tests/T.cs": "VK5"}) # on the list it may, but not in silence
+        self.assertEqual(code, 0)
+        self.assertIn("0 left to do by hand", out)
+        self.assertIn("tests/T.cs (VK5): Raylib.TakeScreenshot\n", out)
+
+    def test_the_calls_a_listed_file_keeps_are_words_of_code_and_not_the_doors_own(self):
+        self.write("tests/T.cs", USING + 'Rlgl.PushMatrix(); Rlgl.SetTexture(1); /* Raylib.InComment( */ F("Raylib.InString", $"{Raylib.LoadShader(a, b)}");')
+        self.assertIn("tests/T.cs (VK5): Raylib.LoadShader, Rlgl.SetTexture\n", self.run_script(listed={"tests/T.cs": "VK5"})[1])
+        self.write("tests/T.cs", USING + "Texture2D t;") # types alone are no call
+        self.assertEqual(self.run_script(listed={"tests/T.cs": "VK5"}), (0, "doors: 0 files changed, 0 left to do by hand\n"))
 
     def test_a_word_it_cannot_judge_is_reported_with_its_line(self):
         self.write("tests/T.cs", USING + "\nx = [Color];")

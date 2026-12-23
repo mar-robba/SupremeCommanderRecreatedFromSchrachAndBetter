@@ -58,5 +58,6 @@ needs another way in, the expected answers stay. `InputDoorTests` plays into `Fa
 - The rows of `Rendering/` are the files that speak to the card (shaders, meshes, textures, `Rlgl`); in their signatures the types are ours already, so
   the rest of the client does not see raylib through them.
 - `tools/client/doors.py` turns raylib's names into the doors' (COMMANDS "Build, tests, gates"; tests: `tools/test/test_doors.py`). It ends with the list of what it
-  could not convert, exit 1. A second run changes nothing. **A branch opened before VK1** is converted by it too, but only in the order of merges at
+  could not convert, exit 1, and with the calls that the files on the list keep (no error; new ones in a branch want a door by hand). A second run
+  changes nothing. **A branch opened before VK1** is converted by it too, but only in the order of merges at
   the head of the script: merging main first gives a conflict in every file both sides changed.

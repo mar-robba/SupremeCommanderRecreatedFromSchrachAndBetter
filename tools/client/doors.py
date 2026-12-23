@@ -10,6 +10,8 @@ A branch opened before VK1, in this order (tried on one: no conflict but its own
   git merge -s ours 19ea5c29              (the script's commit on main: the branch has just done the same)
   git merge main
 It ends with what it could not convert (exit 1): names of raylib in files that are not in tools/client/raylib_files.txt, and words it could not judge.
+Of a file on that list it prints the calls it does not know, with the file's module, and the exit code stays: a renderer keeps them until its module, but a
+call that an old branch brought into a file whose drawing and input are ours already (a new Raylib.SetMouseCursor in UI/Ui.cs) wants a door.
 """
 import os, re, sys
 
@@ -194,6 +196,11 @@ def convert(text, unsure, menu=False):
         text = text[:a] + new + (text[b:] if new else text[b:].removeprefix("\r").removeprefix("\n"))
     return text
 
+def calls(text):
+    """The calls of raylib and rlgl left in the code of a file, each once: Raylib.LoadShader, Rlgl.SetTexture, ..."""
+    tk, _ = lex(text)
+    return sorted({f"{a[1]}.{c[1]}" for a, b, c in zip(tk, tk[1:], tk[2:]) if a[1] in ("Raylib", "Rlgl") and b[1] == "." and c[0] == "word"})
+
 def files(root):
     for top in ("src/Rts.Client", "tests", "tools"):
         for d, dirs, names in os.walk(os.path.join(root, top)):
@@ -208,7 +215,7 @@ def allowed(root):
 
 def main(argv):
     root = os.path.abspath(next((a for a in argv if not a.startswith("--")), os.path.join(HERE, "..", "..")))
-    listed, changed, left = allowed(root), 0, []
+    listed, changed, left, kept = allowed(root), 0, [], []
     for path in files(root):
         if listed.get(path) == "raylib itself": continue
         full = os.path.join(root, path)
@@ -220,11 +227,14 @@ def main(argv):
             if "--dry" not in argv:
                 with open(full, "w", encoding="utf-8", newline="") as f: f.write(new)
         left += [f"{path}:{line}: is this {w} raylib's or a member of the game?" for line, w in unsure]
-        if "Raylib_cs" in new and path not in listed:
-            names = sorted({new[m.start():].split("(")[0][:40].split()[0] for m in re.finditer(r"\b(?:Raylib|Rlgl)\.\w+", new)})
-            left.append(f"{path}: still names raylib: {', '.join(names) or 'its types'}")
+        if "Raylib_cs" not in new: continue
+        names = calls(new)
+        if path not in listed: left.append(f"{path}: still names raylib: {', '.join(names) or 'its types'}")
+        elif names := [n for n in names if n.removeprefix("Rlgl.") not in RLGL]: kept.append(f"{path} ({listed[path]}): {', '.join(names)}")
     print(f"doors: {changed} files changed, {len(left)} left to do by hand")
     for l in left: print("  " + l)
+    if kept: print(f"doors: {len(kept)} files on the list keep calls of raylib that no door has; new in a branch = give it a door by hand")
+    for l in kept: print("  " + l)
     return 1 if left else 0
 
 if __name__ == "__main__":
