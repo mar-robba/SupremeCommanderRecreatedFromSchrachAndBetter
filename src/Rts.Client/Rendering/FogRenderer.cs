@@ -2,6 +2,7 @@ using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
 using Rts.Platform.Media;
+using Rts.Gpu;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -29,6 +30,7 @@ public sealed class FogRenderer : IDisposable
 
     private readonly GameContext _ctx;
     private Texture2D _prev, _cur;
+    private TextureHandle _before, _now; // (VK5) the same two on Vulkan
     private int _cols, _rows;
     private float _cell = 1;
     private int _tick = int.MinValue, _fogVersion = int.MinValue;
@@ -72,15 +74,15 @@ public sealed class FogRenderer : IDisposable
         var m = interp.Mirror;
         _alpha = interp.Alpha;
         _hasFog = m.HasFog && m.FogCols > 0 && m.Fog.Length >= m.FogCols * m.FogRows;
-        if (!_hasFog || !Enabled || Gfx.Vulkan) return; // (VK5) fills the textures there
+        if (!_hasFog || !Enabled) return;
 
         if (m.FogCols != _cols || m.FogRows != _rows)
         {
             Unload();
             _cols = m.FogCols;
             _rows = m.FogRows;
-            _prev = Create(_cols, _rows);
-            _cur = Create(_cols, _rows);
+            if (Gfx.Vulkan) (_before, _now) = (CreateVulkan("fog of war, one"), CreateVulkan("fog of war, other"));
+            else (_prev, _cur) = (Create(_cols, _rows), Create(_cols, _rows));
             _tick = int.MinValue;
         }
         _cell = m.FogCellSize;
@@ -93,28 +95,46 @@ public sealed class FogRenderer : IDisposable
             else { _dirtyPrev.MarkAll(); _dirtyCur.MarkAll(); }
             _fogVersion = m.FogVersion;
         }
-        if (_tick == int.MinValue) { _dirtyPrev.MarkAll(); _dirtyCur.MarkAll(); Upload(_prev, _dirtyPrev, m); }
+        if (_tick == int.MinValue) { _dirtyPrev.MarkAll(); _dirtyCur.MarkAll(); Upload(_prev, _before, _dirtyPrev, m); }
         else if (cur.Tick != _tick)
         {
             // The old current texture becomes the previous one (it keeps its stale strips for later).
             (_prev, _cur) = (_cur, _prev);
+            (_before, _now) = (_now, _before);
             (_dirtyPrev, _dirtyCur) = (_dirtyCur, _dirtyPrev);
         }
         _tick = cur.Tick;
-        if (_dirtyCur.Any) Upload(_cur, _dirtyCur, m);
+        if (_dirtyCur.Any) Upload(_cur, _now, _dirtyCur, m);
     }
 
-    private void Upload(Texture2D tex, FogDirtyRows dirty, SnapshotMirror m)
+    private void Upload(Texture2D tex, TextureHandle onVulkan, FogDirtyRows dirty, SnapshotMirror m)
     {
         dirty.Take(_rects);
         foreach (var (x, y, w, h) in _rects)
         {
-            if (w == _cols && h == _rows) { Raylib.UpdateTexture(tex, m.Fog); continue; }
+            if (w == _cols && h == _rows) 
+            {
+                if (Gfx.Vulkan) Gfx.Frame.Device.UploadTexture(onVulkan, m.Fog.AsSpan(0, w * h)); else Raylib.UpdateTexture(tex, m.Fog);
+                continue;
+            }
             if (_strip.Length < w * h) _strip = new byte[Math.Max(w * h, _strip.Length * 2)];
             for (int r = 0; r < h; r++) m.Fog.AsSpan((y + r) * _cols + x, w).CopyTo(_strip.AsSpan(r * w, w));
-            Raylib.UpdateTextureRec(tex, new RectF(x, y, w, h).Rl(), _strip);
+            if (Gfx.Vulkan) Gfx.Frame.Device.UploadTexture(onVulkan, _strip.AsSpan(0, w * h), x, y, w, h);
+            else Raylib.UpdateTextureRec(tex, new RectF(x, y, w, h).Rl(), _strip);
             UploadedCells += w * h;
         }
+    }
+
+    private TextureHandle CreateVulkan(string name) => Gfx.Frame.Device.CreateTexture("map", name, _cols, _rows, GpuFormat.R8, GpuTextureUse.Sampled);
+
+    /// <summary>(VK5) The number of the current grid in the shaders' table; 0 = no fog of war.</summary>
+    public static uint VulkanFogNumber => Current is { Active: true } f && f._now != default ? Gfx.Frame.Device.NumberOf(f._now) : 0;
+
+    /// <summary>(VK5) <see cref="Bind"/> on Vulkan: what fog.glsl reads. Without fog of war <paramref name="fog"/> stays as it is.</summary>
+    public static void Fill(ref ShaderData.Fog fog)
+    {
+        if (VulkanFogNumber is var now and not 0 && Current is { } f)
+            (fog.Now, fog.Before, fog.Part, fog.GridsPerUnit) = (now, Gfx.Frame.Device.NumberOf(f._before), f._alpha, new Vector2(1f / (f._cols * f._cell), 1f / (f._rows * f._cell)));
     }
 
     private static unsafe Texture2D Create(int w, int h)
@@ -308,6 +328,8 @@ public sealed class FogRenderer : IDisposable
 
     private void Unload()
     {
+        foreach (TextureHandle texture in (TextureHandle[])[_before, _now]) if (texture != default) Gfx.Frame.Device.Destroy(texture);
+        (_before, _now) = (default, default);
         if (_prev.Id != 0) Raylib.UnloadTexture(_prev);
         if (_cur.Id != 0) Raylib.UnloadTexture(_cur);
         _prev = default;

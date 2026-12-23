@@ -48,6 +48,25 @@ public class TransferTests
     }, ringBytes: 4096);
 
     [Fact]
+    public void APartOfATextureIsFilledAndTheRestStays() => CpuDevice.Run(device =>
+    {
+        TextureHandle texture = device.CreateTexture("test", "parts", 21, 9, GpuFormat.R8, GpuTextureUse.Sampled);
+        Assert.Throws<GpuException>(() => device.UploadTexture(texture, new byte[6], 1, 1, 3, 2)); // not filled whole yet
+        byte[] all = Enumerable.Range(0, 21 * 9).Select(i => (byte)i).ToArray();
+        device.UploadTexture(texture, all);
+        foreach (var (x, y, w, h) in ((int, int, int, int)[])[(5, 2, 7, 3), (18, 8, 3, 1), (6, 3, 2, 6)])
+        {
+            byte[] part = Enumerable.Range(0, w * h).Select(i => (byte)(200 + i + x)).ToArray();
+            device.UploadTexture(texture, part, x, y, w, h);
+            for (int i = 0; i < part.Length; i++) all[(y + i / w) * 21 + x + i % w] = part[i];
+        }
+        Assert.Equal(all, device.Read(texture));
+        Assert.Throws<GpuException>(() => device.UploadTexture(texture, new byte[6], 19, 1, 3, 2));
+        Assert.Throws<GpuException>(() => device.UploadTexture(texture, new byte[5], 1, 1, 3, 2));
+        device.Destroy(texture);
+    });
+
+    [Fact]
     public void EveryLevelOfATextureKeepsItsPixels() => CpuDevice.Run(device =>
     {
         TextureHandle texture = device.CreateTexture("test", "levels", 64, 16, GpuFormat.Rgba8, GpuTextureUse.Sampled, mips: 7);

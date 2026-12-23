@@ -84,6 +84,8 @@ public sealed class ScenePasses : IDisposable
         bool shadows = ShadowMap.Enabled && _boxes != null && ShadowBoxes.Cast; // or when a caster of R4 is there: without one there is nothing to draw or to read
         Vector3 offset = camera.Position - camera.Target;
         var (middle, half) = SunShadowFit.LitSquare(FrameView.Current, camera.Target, offset.Length());
+        var haze = new Fog { HazeColor = Atmosphere.FogColor, HazeFrom = Atmosphere.FogRange.X, HazeTo = Atmosphere.FogRange.Y, Smoothing = _device.NumberOf(_smooth) };
+        FogRenderer.Fill(ref haze);
         _device.Upload<FrameBlock>(_frame, 0, [new FrameBlock
         {
             View = View.Of(camera.Target, offset, camera.Up, camera.FovY * MathF.PI / 180, (float)frame.Width / frame.Height, near, part),
@@ -93,7 +95,7 @@ public sealed class ScenePasses : IDisposable
                 Direction = new Vector4(Atmosphere.SunDir, 2 * half / ShadowSide), Color = new Vector4(Atmosphere.SunColor, 1 / SunShadowFit.Range),
                 Sky = SkyBands.Hemisphere(Atmosphere.SkyAmbient, Atmosphere.GroundAmbient),
             },
-            Fog = new Fog { HazeColor = Atmosphere.FogColor, HazeFrom = Atmosphere.FogRange.X, HazeTo = Atmosphere.FogRange.Y },
+            Fog = haze,
         }]);
         var quality = PostFx.Current;
         int samples = quality is { Enabled: true, Msaa: true } ? 4 : 1;

@@ -64,6 +64,31 @@ public class VulkanFrameTests
         Assert.True(changed < 4000, "2551 and the 3047 of the boxes' tops: something shades itself");
     }
 
+    /// <summary>(VK5) Beside the own base the ground is dark and gray until something has seen it, and only there: the sight around the base is as without fog.</summary>
+    [Fact]
+    public void TheFogOfWarCoversWhatNothingSees()
+    {
+        var pictures = new byte[2][];
+        for (int i = 0; i < 2; i++)
+        {
+            string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-fog{i}.png");
+            try
+            {
+                Run(["--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--seed", "42", "--fixed-clock", "--frames", "30", "--size", "320x200", "--camera", "128,128,300", "--screenshot", file, .. (string[])(i == 0 ? ["--nofog"] : [])]);
+                pictures[i] = Png.Load(file).Rgba;
+            }
+            finally { File.Delete(file); }
+        }
+        int same = 0, dark = 0;
+        for (int i = 0; i < pictures[0].Length; i += 4)
+        {
+            int open = pictures[0][i] + pictures[0][i + 1] + pictures[0][i + 2], covered = pictures[1][i] + pictures[1][i + 1] + pictures[1][i + 2];
+            if (Math.Abs(open - covered) <= 9) same++;
+            else if (covered < open * 0.6f) dark++;
+        }
+        Assert.True(same > 1500 && dark > 15000, $"in sight {same}, never seen {dark}");
+    }
+
     private static byte[] Boxes(string shadows)
     {
         string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-boxes-{shadows}.png");
