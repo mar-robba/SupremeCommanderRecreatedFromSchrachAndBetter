@@ -35,6 +35,7 @@ public static class Program
         string command = args.FirstOrDefault() ?? "";
         string? Value(string flag) => Array.IndexOf(args, flag) is var i and > 0 && i + 1 < args.Length ? args[i + 1] : null;
         int faults = 0;
+        bool validated = !args.Contains("--no-validation");
         var options = new GpuOptions
         {
             Adapter = Value("--gpu") is { } n ? int.Parse(n) : null,
@@ -42,6 +43,7 @@ public static class Program
             PipelineFolder = Path.Combine(AppContext.BaseDirectory, "pipelines"),
             OnMessage = m =>
             {
+                if (m.Text.StartsWith("validation is off")) validated = false;
                 if (m.Validation || m.Severity == GpuSeverity.Error) Interlocked.Increment(ref faults);
                 Console.WriteLine($"[{m.Severity}] {m.Text}");
             },
@@ -83,7 +85,7 @@ public static class Program
                 Console.WriteLine(Usage);
                 return command == "" ? 0 : 1;
         }
-        Console.WriteLine(faults == 0 ? "no faults" : $"{faults} faults");
+        Console.WriteLine((faults == 0 ? "no faults" : $"{faults} faults") + (validated ? "" : " seen WITHOUT the validation layer, which finds most of them"));
         return faults == 0 ? 0 : 1;
 
         bool Keep(byte[] pixels)
