@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Client.Rendering.Materials;
 using Rts.Client.ShaderData;
 using Rts.Sim.Map;
 
@@ -8,6 +9,15 @@ namespace Rts.Client.Rendering;
 /// the light on the sea bed. One sky at every quality level; the two on the ground follow <see cref="WaterSky.On"/>.</summary>
 public static class SceneSky
 {
+    /// <summary>The light of the current biome's sky on a surface, by its normal. It integrates over the whole sky: once per map, not per frame.</summary>
+    public static SkyBands Light()
+    {
+        Vector3[] irradiance = SkyLight.Irradiance(new SkyParams(Atmosphere.SunDir, Atmosphere.SunColor, Atmosphere.SkyAmbient, Atmosphere.GroundAmbient));
+        var bands = new SkyBands();
+        for (int i = 0; i < irradiance.Length; i++) bands[i] = new Vector4(irradiance[i], 0);
+        return bands;
+    }
+
     public static Sky Of(Biome biome, float waterLevel, uint noise, uint repeating)
     {
         SkyLook look = SkyLook.For(biome);

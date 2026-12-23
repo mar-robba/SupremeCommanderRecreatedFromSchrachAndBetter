@@ -90,8 +90,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
-  steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). Still missing: the biome's sky light, cloud shade and
-  caustics on the ground, deposits, lights, bloom.
+  steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
+  map (`SceneSky.Light`). Still missing: deposits, lights, bloom.
 - The sky (`Scene/SceneSky.cs`, `sky.glsl`) is the last thing in "world", at depth 0 with `GpuPipeline.DepthKept` (tests depth, writes none), so only where no
   ground is. One sky at every quality level, also below the horizon, where it is what lies round the map: from the haze to the biome's dark `Abyss`.
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and

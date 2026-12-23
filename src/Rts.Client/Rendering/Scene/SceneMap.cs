@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Rts.Client.Rendering.Materials;
+using Rts.Client.ShaderData;
 using Rts.Gpu;
 using Rts.Sim.Map;
 
@@ -53,12 +54,15 @@ public sealed class SceneMap : IDisposable
 
     public Biome Biome { get; }
     public float WaterLevel => _now.WaterLevel;
+    /// <summary>What the biome's sky sends down, by direction.</summary>
+    public SkyBands SkyLight { get; }
 
     public SceneMap(GpuDevice device, Terrain terrain, Biome biome, SamplerHandle smooth, SamplerHandle repeating)
     {
         long start = Stopwatch.GetTimestamp();
         (_device, _terrain, Biome) = (device, terrain, biome);
         TerrainRenderer.ApplyBiome(biome);
+        SkyLight = SceneSky.Light();
         _corners = Filled<GroundCorner>("ground corners", Corners(terrain));
         _indices = Filled<uint>("ground indices", Indices());
         _all = Pieces(terrain);

@@ -101,6 +101,23 @@ public class VulkanFrameTests
         Assert.True(hills.Y > hills.Z + 20, $"the hills {hills}");
     }
 
+    /// <summary>(VK5) A cloud takes a part of the sun from the ground below it, the waves throw a net of light on the bed beside it; <c>--watersky off</c> has neither.</summary>
+    [Fact]
+    public void CloudsShadeTheGroundAndWavesLightTheBed()
+    {
+        string[] coast = ["--nofog", "--preset", "archipelago", "--camera", "30,230,60", "--watersky"];
+        byte[] with = Picture("clouds", [.. coast, "on"]), without = Picture("no-clouds", [.. coast, "off"]);
+        int darker = 0, brighter = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            float part = (with[i] + with[i + 1] + with[i + 2]) / (without[i] + without[i + 1] + without[i + 2] + 1f);
+            Assert.True(part > 0.6f, $"a cloud leaves {part} of the light: the sky's own stays");
+            if (part < 0.95f) darker++;
+            if (part > 1.05f) brighter++;
+        }
+        Assert.True(darker > 6000 && brighter > 4000, $"in the shade {darker}, in the net {brighter}"); // 11576 and 8412
+    }
+
     /// <summary>The empty map at 320 x 200 on the processor-only driver, always at the same time of the game.</summary>
     private static byte[] Picture(string name, params string[] args)
     {

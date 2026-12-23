@@ -33,7 +33,7 @@ public sealed class ScenePasses : IDisposable
     private struct FrameBlock { public View View; public Sun Sun; public Fog Fog; public Sky Sky; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct GroundParameters { public ulong View, Sun, Fog, Ground, Corners, Pieces; public uint ShadowMap, ShadowSampler; }
+    private struct GroundParameters { public ulong View, Sun, Fog, Sky, Ground, Corners, Pieces; public uint ShadowMap, ShadowSampler; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct SkyParameters { public ulong View, Sun, Sky; }
@@ -103,7 +103,7 @@ public sealed class ScenePasses : IDisposable
             {
                 ToShadow = SunShadowFit.ToShadow(camera.Target, offset, middle, half, Atmosphere.SunDir, ShadowSide),
                 Direction = new Vector4(Atmosphere.SunDir, 2 * half / ShadowSide), Color = new Vector4(Atmosphere.SunColor, 1 / SunShadowFit.Range),
-                Sky = SkyBands.Hemisphere(Atmosphere.SkyAmbient, Atmosphere.GroundAmbient),
+                Sky = map.SkyLight,
             },
             Fog = haze, Sky = SceneSky.Of(map.Biome, map.WaterLevel, _device.NumberOf(_noise), _device.NumberOf(_repeating)),
         }]);
@@ -174,7 +174,7 @@ public sealed class ScenePasses : IDisposable
         commands.SetPipeline(_sampleCount > 1 ? _ground4 : _ground);
         commands.Push(new GroundParameters
         {
-            View = view, Sun = sun, Fog = fog, Ground = ground, Corners = corners, Pieces = pieces, ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler,
+            View = view, Sun = sun, Fog = fog, Sky = sky, Ground = ground, Corners = corners, Pieces = pieces, ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler,
         });
         map.DrawGround(commands);
         _boxes?.Draw(commands, view, sun, fog, fromSun: false, _sampleCount, shadow);
