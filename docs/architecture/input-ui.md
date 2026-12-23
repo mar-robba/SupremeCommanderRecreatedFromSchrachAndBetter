@@ -72,7 +72,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   unit-tested by `OrderEditMathTests`. `Input/OrdersUiDemo.cs` (created by `GameSession` from `ClientOptions`): the
   `--ui-formation` / `--ui-waypoints` / `--ui-pings` screenshot hooks (spawn tanks, freeze the preview, raise pings).
 - **Notifications:** `AlertMonitor.Poll` (GameSession, every frame, with or without an audio device) compares the
-  previous and current snapshot + new effects: own / allied health drops, own complete structure `UnitDeath`, own
+  previous and current snapshot + new effects: own / allied health drops (the list `UnitList.Hit`, passed in by the caller), own complete structure `UnitDeath`, own
   structure `BuildComplete` (an upgrade keeps the unit handle, so "same handle, other blueprint in prev" = upgrade done),
   unit cap reached, new pings. Every alert with a position goes to `SelectionController.Alerts` (`AlertLog`: merges a
   kind within 30 u / 8 s, minimap flash 4 s, Backspace cycle); toasts + sounds go through `GameAudio.Notify` with
@@ -164,6 +164,8 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
   (`SelectionController.Group`, first group in keyboard order 1..9, 0: `BuildTags`) at the top-right corner (at most
   `MaxTags` per frame). Brackets fade out with the icon crossfade (icons mark selection themselves). Structures keep a
   green ground circle (`SelectionBrackets.Draw3D`, 3D pass).
+- (R3) The overlays, bars, avatars, minimap dots and the placement ghost take their units from `UnitLists` and the selection as a `SlotSet`
+  (rendering.md), filled once per frame by `GameSession`; dead handles fall out of it there.
 - **Health bars** (`UI/HealthBars.cs`, 2D lap "overlays2d", after the icons): a bar above the bracket box, width by unit
   size within a band that follows the screen size (`HealthBars.Width`), height by `Ui.S`; green / amber / red
   (`Ui.Good` / `Warn` / `Bad`); a blue build bar (`Ui.BuildBlue`) while under construction; the shield bar above it
