@@ -18,6 +18,7 @@ public class PictureTests
     [InlineData("triangle")]
     [InlineData("instances")]
     [InlineData("compute")]
+    [InlineData("proof")]
     public void ASampleDrawsItsReference(string sample)
     {
         string driver = "";

@@ -23,6 +23,7 @@ purpose. Read it whole, then read only the area files of the code you touch.
 - `src/Rts.Sim` → no project
 - `tools/Rts.Bench` → Rts.Sim, Rts.Net
 - `tools/Rts.GpuLab` → Rts.Gpu; packages: ppy.SDL3-CS
+- `tools/Rts.ShaderBuild` → no project; packages: Vortice.ShaderCompiler
 <!-- /arch:projects -->
 
 `Rts.Sim` is the deterministic simulation and has no rendering dependency. `Rts.Net` is the lockstep multiplayer and
@@ -138,7 +139,7 @@ what `tools/arch/arch.py` reads.
 | [rendering](architecture/rendering.md) | `src/Rts.Client/Rendering/` | Terrain, units, effects, fog, props, shadows, LOD. |
 | [input-ui](architecture/input-ui.md) | `src/Rts.Client/Input/` `src/Rts.Client/UI/` | Selection, orders input, hotkeys, HUD, minimap, alerts. |
 | [audio](architecture/audio.md) | `src/Rts.Client/Audio/` | Sound synthesis, alerts, voice announcer. |
-| [gpu](architecture/gpu.md) | `src/Rts.Gpu/` | The small Vulkan layer (track R) and its laboratory, tools/Rts.GpuLab; not used by the game yet. |
+| [gpu](architecture/gpu.md) | `src/Rts.Gpu/`, `src/Rts.Client/Shaders/` | The small Vulkan layer (track R), the includes the game's Vulkan shaders will share, and the laboratory, tools/Rts.GpuLab; not used by the game yet. |
 | [tools](architecture/tools.md) | `tools/Rts.Bench/` | The headless bench tool. |
 | [testing](architecture/testing.md) | `src/Rts.Sim/Testing/` | Mechanic coverage counters, their report and gate. |
 | [scenario](architecture/scenario.md) | `src/Rts.Sim/Scenario/` | Console grammar, scenario files, scenario runner. |

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Vortice.Vulkan;
 
 namespace Rts.Gpu;
@@ -10,7 +11,7 @@ internal sealed class CommandList
     public ulong DoneAt;
 }
 
-/// <summary>What belongs to one of the frames in flight: its passes with their GPU clock, its descriptor sets.</summary>
+/// <summary>What belongs to one of the frames in flight: its passes with their GPU clock.</summary>
 internal sealed class FrameSlot
 {
     public const int MaxPasses = 64;
@@ -18,7 +19,6 @@ internal sealed class FrameSlot
     public ulong DoneAt;
     public long Frame;
     public VkQueryPool Clock;
-    public VkDescriptorPool Sets;
     public readonly string[] Passes = new string[MaxPasses];
     public int PassCount;
 
@@ -53,6 +53,10 @@ public sealed unsafe partial class GpuDevice
     /// <summary>GPU time per pass of the last finished frame, in the order of its passes.</summary>
     public IReadOnlyList<GpuPassTime> PassTimes => _times;
 
+    /// <summary>How long this program has stood still for the card so far: what a measure of its own work subtracts.</summary>
+    public TimeSpan Waited => Stopwatch.GetElapsedTime(0, _waited);
+    long _waited;
+
     internal FrameSlot Slot => _slots[FrameNumber % FramesInFlight];
     internal bool InFrame => _frameList != null;
 
@@ -70,9 +74,6 @@ public sealed unsafe partial class GpuDevice
             var slot = _slots[i] = new FrameSlot { Index = i };
             var clock = new VkQueryPoolCreateInfo { queryType = VkQueryType.Timestamp, queryCount = FrameSlot.MaxPasses * 2 };
             Check(Api.vkCreateQueryPool(&clock, out slot.Clock), "vkCreateQueryPool");
-            var size = new VkDescriptorPoolSize { type = VkDescriptorType.CombinedImageSampler, descriptorCount = MaxTextureBinds };
-            var sets = new VkDescriptorPoolCreateInfo { maxSets = MaxTextureBinds, poolSizeCount = 1, pPoolSizes = &size };
-            Check(Api.vkCreateDescriptorPool(&sets, out slot.Sets), "vkCreateDescriptorPool");
         }
         _commands = new GpuCommands(this);
     }
@@ -90,7 +91,6 @@ public sealed unsafe partial class GpuDevice
         slot.PassCount = 0;
         slot.Frame = FrameNumber;
         slot.Open = true;
-        Check(Api.vkResetDescriptorPool(slot.Sets, 0), "vkResetDescriptorPool");
         _frameList = RentList("frame");
         Api.vkCmdResetQueryPool(_frameList.Buffer, slot.Clock, 0, FrameSlot.MaxPasses * 2);
         _commands.Start(_frameList.Buffer);
@@ -99,7 +99,7 @@ public sealed unsafe partial class GpuDevice
 
     /// <summary>
     /// Sends the frame: first what was uploaded since the last one, then its passes. With a swapchain whose
-    /// <see cref="GpuSwapchain.Acquire"/> gave an image, shows it.
+    /// <see cref="GpuSwapchain.Acquire"/> gave an image, shows it. An exception out of here ends the device: dispose it.
     /// </summary>
     public void EndFrame(GpuSwapchain? swapchain = null)
     {
@@ -108,6 +108,7 @@ public sealed unsafe partial class GpuDevice
         _commands.Stop();
         _frameList = null;
         bool shows = swapchain is { HasImage: true };
+        if (shows) Follow(frame.Buffer, [(Get(swapchain!.Image), GpuUse.Present, false)]);
         Submit(TakeUploads(), frame, shows ? swapchain!.ImageReady : default, shows ? swapchain!.DrawingDone : default);
         (Slot.DoneAt, Slot.Open) = (_submitted, false);
         if (shows) swapchain!.Present(_queue);
@@ -189,7 +190,9 @@ public sealed unsafe partial class GpuDevice
         if (value <= _completed) return;
         VkSemaphore timeline = _timeline;
         var info = new VkSemaphoreWaitInfo { semaphoreCount = 1, pSemaphores = &timeline, pValues = &value };
+        long from = Stopwatch.GetTimestamp();
         VkResult result = Api.vkWaitSemaphores(&info, (ulong)(HangSeconds * 1e9));
+        _waited += Stopwatch.GetTimestamp() - from;
         ulong completed;
         if (result == VkResult.Timeout)
         {
@@ -246,7 +249,6 @@ public sealed unsafe partial class GpuDevice
         {
             if (slot == null) continue;
             Api.vkDestroyQueryPool(slot.Clock);
-            Api.vkDestroyDescriptorPool(slot.Sets);
         }
         Api.vkDestroySemaphore(_timeline);
     }

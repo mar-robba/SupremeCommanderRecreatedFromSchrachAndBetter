@@ -8,8 +8,11 @@ public class ContractTests
 {
     const string Binding = "Vortice";
 
+    /// <summary>The compiler of the build: a sister package, about shaders and not about Vulkan. No program of ours refers to it.</summary>
+    const string ShaderCompiler = "Vortice.ShaderCompiler";
+
     /// <summary>The tests that stand where a window system or a driver stands, and this file.</summary>
-    static readonly string[] MayNameIt = ["SwapchainTests.cs", "NoWindow.cs", "StandIn.cs", "DriverFailureTests.cs", "ContractTests.cs"];
+    static readonly string[] MayNameIt = ["SwapchainTests.cs", "NoWindow.cs", "StandIn.cs", "DriverFailureTests.cs", "BarrierTests.cs", "ContractTests.cs"];
 
     [Fact]
     public void NoPublicMemberShowsATypeOfTheBinding()
@@ -51,7 +54,9 @@ public class ContractTests
             {
                 string path = Path.GetRelativePath(root, file);
                 if (path.Split(Path.DirectorySeparatorChar) is var parts && (parts.Contains("obj") || parts.Contains("bin"))) continue;
-                if (!File.ReadAllText(file).Contains(Binding, StringComparison.Ordinal)) continue;
+                string text = File.ReadAllText(file);
+                if (parts.Contains("Rts.ShaderBuild")) text = text.Replace(ShaderCompiler, "");
+                if (!text.Contains(Binding, StringComparison.Ordinal)) continue;
                 if (file.StartsWith(layer, StringComparison.Ordinal)) inside++;
                 else if (!file.StartsWith(own, StringComparison.Ordinal) || !MayNameIt.Contains(parts[^1])) naming.Add(path);
             }

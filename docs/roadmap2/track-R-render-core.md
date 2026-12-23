@@ -258,7 +258,8 @@ S2 uses it. A change after that needs both sessions.
 | **Model row** | about 256 B, fixed | bounds · up to six levels (first index, count, error in units) · turret pivots, rest pose of the bones · material style and scale (today per-model uniforms, `UnitRenderer.Materials.cs`) |
 | **Vertex** | 24 B + 16 B for skinned faces | position, packed normal, colour + material tag, **one** bone number of 16 bits (a CAD model has up to 258 joints) · second stream: skin position, layer, distances to the edges (today 60 B, `MeshBuilder.Skin.cs:242`) |
 
-- "Previous" is last tick's buffer: buffers rotate (three of them, so none is written while the GPU reads it), about 1 MB per tick at 16k units.
+- "Previous" is last tick's buffer. **Two buffers that change places are enough** (VK3's proof scene, 2026-12-23): `GpuDevice.Upload` copies through a ring, and the
+  card orders the copy after the frame that still reads the older buffer. A third one serves only who writes mapped memory directly. About 1 MB per tick at 16k units.
 - A flag says "no previous pose": new unit, teleport (a jump above `SnapshotInterpolator.SnapDistance`), slot reused by another generation.
 - Angles are stored unwrapped, so that both sides need only a linear mix.
 - **A bone is a rotation and a position, not a matrix.** A 3 × 4 matrix takes 48 B instead of 32, and the mix of two matrices shrinks a part that
@@ -347,6 +348,25 @@ feature is not added to the OpenGL path.**
 - **Checks**: a deliberate error in a shader stops the build with file and line; a wrong offset fails a test; a missing barrier written on purpose is
   reported; the proof scene without messages on both drivers, its CPU time at most 0.5 ms per frame.
 - **Risks**: over-building. No feature enters without a pass of this plan that needs it.
+- **DV1's numbers** (2026-12-23, `LAB proof --no-validation`, Release; Radeon 780M, radv Mesa 26.2.4; 1920x1080, 4 samples, 16,384 tanks, 594 frames a run, no window;
+  each cell the median of three runs taken in turns with 35 s of pause). The machine was **not quiet**: other agents' builds or tests beside every run, load 4.4 at the first, 2.0 at the last, card's clock 1,750-2,020 MHz (median of a run).
+
+  | ms | row, 300 triangles | matrix, 300 | row, 60 | matrix, 60 |
+  |---|---|---|---|---|
+  | processor, a frame: median | 0.29 | 0.31 | 0.26 | 0.33 |
+  | the same, 99th percentile (the three runs) | 0.45 / 0.59 / 0.87 | 0.60 / 0.74 / 2.96 | 0.63 / 0.66 / 1.88 | 0.66 / 1.01 / 1.20 |
+  | card, sun shadow | 3.22 | 3.28 | 1.89 | 1.60 |
+  | card, tanks and resolve | 5.39 | 5.57 | 3.56 | 3.67 |
+  | card, both (the three runs) | 8.61 / 8.62 / 8.80 | 8.73 / 8.83 / 8.87 | 5.04 / 5.45 / 5.58 | 5.04 / 5.35 / 5.57 |
+  | processor, matrices and their upload, not in the frame above | - | 0.99 | - | 1.55 |
+
+  Tone map 0.23-0.27, text 0.005. Of the processor's 0.29: begin 0.045, record 0.144, send 0.096; the wait for the card is 8-9 ms, not counted. On top, at a tick only:
+  `Upload` of 1 MB of rows, median 0.10 with 300 triangles, 0.10 to 0.41 with 60; the formula that makes the rows, 1.2 (the scene's, not the engine's).
+  - The aim of 0.5 ms holds for the median, not for the 99th percentile; whether other programs cause that was not separated.
+  - Row against matrix: 2 % less with 300 triangles, 2 % more with 60, both inside the spread of the runs: far from the 10 % that would change R4. The tank is rigid, so
+    the turret's turn of R4 (a sine and a cosine a corner) is **not** in the row's cell.
+  - Pictures at 1280x720: matrix like row but for 0.008 % of the pixels; the processor-only driver against the card: 0.13 % differ by more than 8 of 255. No validation message on either.
+  - Under Wine 10 on the same card, without a window (20 frames, 1280x720): equal to Linux to the last bit.
 
 ### VK4 Window, input, 2D and text (M, ~1,700)
 - **Goal**: `--gfx vk` opens the game's menus, complete, without raylib.

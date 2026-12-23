@@ -32,6 +32,7 @@ public sealed unsafe partial class GpuDevice
             CommandList list = Uploads();
             if (target.LastUpload == _uploadSerial) Order(list.Buffer, GpuUse.CopyTarget, GpuUse.CopyTarget);
             target.LastUpload = _uploadSerial;
+            if (target.Last == GpuUse.Undefined) target.Last = GpuUse.CopyTarget;
             var region = new VkBufferCopy { srcOffset = (ulong)at, dstOffset = (ulong)offset, size = (ulong)piece };
             Api.vkCmdCopyBuffer(list.Buffer, _ring.Buffer, target.Buffer, 1, &region);
             bytes = bytes[piece..];
@@ -39,17 +40,20 @@ public sealed unsafe partial class GpuDevice
         }
     }
 
-    /// <summary>Fills one level of a texture. After it that level is in use <see cref="GpuUse.Sampled"/>.</summary>
+    /// <summary>Fills one level of a texture that no pass draws into. After the first level its number can be read.</summary>
     public void UploadTexture(TextureHandle texture, ReadOnlySpan<byte> pixels, int mip = 0)
     {
         Enter();
         TextureRecord target = Get(texture);
-        int width = Math.Max(1, target.Width >> mip), height = Math.Max(1, target.Height >> mip), row = width * PixelBytes;
+        if (target.Use != GpuTextureUse.Sampled) throw new GpuException($"upload into '{target.Name}': only a texture made as Sampled alone is filled by upload");
+        int width = Math.Max(1, target.Width >> mip), height = Math.Max(1, target.Height >> mip), row = width * PixelBytes(target.Format);
         if (mip < 0 || mip >= target.Mips || pixels.Length != row * height)
             throw new GpuException($"upload of {pixels.Length} bytes into level {mip} of texture '{target.Name}', {width}x{height}");
         int rows = (int)Math.Min(height, _ring!.Size / 2 / row);
         if (rows == 0) throw new GpuException("the upload ring is smaller than two rows of the texture");
-        ImageBarrier(Uploads().Buffer, target, GpuUse.Undefined, GpuUse.CopyTarget, mip, 1);
+        // The first time every level: a shader reads a texture as a whole, and all its levels must be in one layout.
+        var (from, levels) = target.Last == GpuUse.Undefined ? (0, target.Mips) : (mip, 1);
+        ImageBarrier(Uploads().Buffer, target, GpuUse.Undefined, GpuUse.CopyTarget, from, levels);
         for (int y = 0; y < height; y += rows)
         {
             rows = Math.Min(rows, height - y);
@@ -61,7 +65,8 @@ public sealed unsafe partial class GpuDevice
             };
             Api.vkCmdCopyBufferToImage(Uploads().Buffer, _ring.Buffer, target.Image, VkImageLayout.TransferDstOptimal, 1, &region);
         }
-        ImageBarrier(Uploads().Buffer, target, GpuUse.CopyTarget, GpuUse.Sampled, mip, 1);
+        ImageBarrier(Uploads().Buffer, target, GpuUse.CopyTarget, GpuUse.Sampled, from, levels);
+        if (target.Last == GpuUse.Undefined) target.Last = GpuUse.Sampled;
     }
 
     /// <summary>Copies into the ring and returns the place. May send the open list: call it before <see cref="Uploads"/>.</summary>
@@ -114,39 +119,43 @@ public sealed unsafe partial class GpuDevice
         if (TakeUploads() is { } list) Submit(list, null);
     }
 
-    /// <summary>The bytes of a buffer. <paramref name="use"/>: its last use.</summary>
-    public byte[] Read(BufferHandle buffer, GpuUse use)
+    public byte[] Read(BufferHandle buffer)
     {
-        BufferRecord source = Get(buffer);
+        Enter();
+        BufferRecord source = Written(Get(buffer));
         return ReadBack(source.Size, (list, target) =>
         {
-            Order(list, use, GpuUse.CopySource);
+            Order(list, source.Last, GpuUse.CopySource);
             var region = new VkBufferCopy { size = (ulong)source.Size };
             Api.vkCmdCopyBuffer(list, source.Buffer, target, 1, &region);
         });
     }
 
-    /// <summary>The pixels of one level of a texture, four bytes each, rows from the top. It stays in <paramref name="use"/>.</summary>
-    public byte[] Read(TextureHandle texture, GpuUse use, int mip = 0)
+    /// <summary>The pixels of one level of a texture as its format has them (four bytes, Rgba16F eight), rows from the top.</summary>
+    public byte[] Read(TextureHandle texture, int mip = 0)
     {
-        TextureRecord source = Get(texture);
+        Enter();
+        TextureRecord source = Written(Get(texture));
+        if (source.Samples > 1) throw new GpuException($"read back of '{source.Name}', which has {source.Samples} samples: read what it is resolved into");
         if (mip < 0 || mip >= source.Mips) throw new GpuException($"texture '{source.Name}' has no level {mip}");
         int width = Math.Max(1, source.Width >> mip), height = Math.Max(1, source.Height >> mip);
-        return ReadBack((long)width * height * PixelBytes, (list, target) =>
+        return ReadBack((long)width * height * PixelBytes(source.Format), (list, target) =>
         {
-            ImageBarrier(list, source, use, GpuUse.CopySource, mip, 1);
+            ImageBarrier(list, source, source.Last, GpuUse.CopySource, mip, 1);
             var region = new VkBufferImageCopy
             {
                 imageSubresource = new VkImageSubresourceLayers(Aspect(source.Format), (uint)mip, 0, 1), imageExtent = new VkExtent3D(width, height, 1),
             };
             Api.vkCmdCopyImageToBuffer(list, source.Image, VkImageLayout.TransferSrcOptimal, target, 1, &region);
-            ImageBarrier(list, source, GpuUse.CopySource, use, mip, 1);
+            ImageBarrier(list, source, GpuUse.CopySource, source.Last, mip, 1);
         });
     }
 
+    static T Written<T>(T record) where T : UsedRecord =>
+        record.Last != GpuUse.Undefined ? record : throw new GpuException($"read back of '{record.Name}', and nothing was written into it");
+
     byte[] ReadBack(long size, Action<VkCommandBuffer, VkBuffer> copy)
     {
-        Enter();
         if (_frameList != null) throw new GpuException("a read back waits for the card: not inside a frame");
         BufferRecord target = MakeBuffer("Rts.Gpu", "read back", size, VmaAllocationCreateFlags.HostAccessRandom);
         try

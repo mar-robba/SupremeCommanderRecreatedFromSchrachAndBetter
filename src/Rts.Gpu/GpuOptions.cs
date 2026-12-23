@@ -66,4 +66,7 @@ public sealed record GpuOptions
 
     /// <summary>The memory uploads pass through. A larger upload is cut in pieces.</summary>
     public int UploadRingBytes { get; init; } = 16 << 20;
+
+    /// <summary>Where compiled pipelines are kept between runs; null: nowhere.</summary>
+    public string? PipelineFolder { get; init; }
 }

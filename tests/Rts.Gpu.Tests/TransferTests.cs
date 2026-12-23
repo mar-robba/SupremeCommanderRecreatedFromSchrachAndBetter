@@ -14,7 +14,7 @@ public class TransferTests
         byte[] data = Bytes(99_000, 1);
         device.Upload<byte>(buffer, 0, new byte[100_000]);
         device.Upload<byte>(buffer, 1000, data);
-        Assert.Equal([.. new byte[1000], .. data], device.Read(buffer, GpuUse.CopyTarget));
+        Assert.Equal([.. new byte[1000], .. data], device.Read(buffer));
         Assert.Contains("upload of 2 bytes at 99999", Assert.Throws<GpuException>(() => device.Upload<byte>(buffer, 99_999, [1, 2])).Message);
         device.Destroy(buffer);
     }, ringBytes: 4096);
@@ -26,7 +26,7 @@ public class TransferTests
         BufferHandle buffer = device.CreateBuffer("test", "twice", 256);
         device.Upload<byte>(buffer, 0, Bytes(256, 1));
         device.Upload<byte>(buffer, 0, Bytes(256, 2));
-        Assert.Equal(Bytes(256, 2), device.Read(buffer, GpuUse.CopyTarget));
+        Assert.Equal(Bytes(256, 2), device.Read(buffer));
         device.Destroy(buffer);
     });
 
@@ -43,7 +43,7 @@ public class TransferTests
             device.EndFrame();
         }
         // Frame 39 filled buffers 0 to 4; frame 34 was the last to fill 5 and 6.
-        for (int i = 0; i < 7; i++) Assert.Equal(Bytes(1000, (i <= 4 ? 39 : 34) + i), device.Read(buffers[i], GpuUse.CopyTarget));
+        for (int i = 0; i < 7; i++) Assert.Equal(Bytes(1000, (i <= 4 ? 39 : 34) + i), device.Read(buffers[i]));
         foreach (BufferHandle buffer in buffers) device.Destroy(buffer);
     }, ringBytes: 4096);
 
@@ -52,7 +52,7 @@ public class TransferTests
     {
         TextureHandle texture = device.CreateTexture("test", "levels", 64, 16, GpuFormat.Rgba8, GpuTextureUse.Sampled, mips: 7);
         for (int mip = 0; mip < 7; mip++) device.UploadTexture(texture, Bytes((64 >> mip) * Math.Max(1, 16 >> mip) * 4, mip), mip);
-        for (int mip = 6; mip >= 0; mip--) Assert.Equal(Bytes((64 >> mip) * Math.Max(1, 16 >> mip) * 4, mip), device.Read(texture, GpuUse.Sampled, mip));
+        for (int mip = 6; mip >= 0; mip--) Assert.Equal(Bytes((64 >> mip) * Math.Max(1, 16 >> mip) * 4, mip), device.Read(texture, mip));
         Assert.Throws<GpuException>(() => device.UploadTexture(texture, new byte[4], 7));
         device.Destroy(texture);
     }, ringBytes: 1024); // the first level alone takes 4,096 bytes

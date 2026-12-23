@@ -15,11 +15,7 @@ public class SwapchainTests
     {
         GpuCommands commands = device.BeginFrame();
         TextureHandle? image = chain.Acquire();
-        if (image is { } drawn)
-        {
-            sample.Draw(commands, drawn, (int)device.FrameNumber);
-            commands.Barrier(drawn, GpuUse.ColorTarget, GpuUse.Present);
-        }
+        if (image is { } drawn) sample.Draw(commands, drawn, (int)device.FrameNumber);
         device.EndFrame(chain);
         return image != null;
     }
@@ -54,6 +50,33 @@ public class SwapchainTests
         for (int i = 0; i < 3; i++) Assert.True(show());
         Assert.Equal(3, chain.Generation);
         Assert.NotEqual("Fifo", chain.PresentMode);
+    });
+
+    /// <summary>The frame goes to the card all the same: its passes count as the last use of what they declared.</summary>
+    [Fact]
+    public void AFrameWithoutAnImageKeepsItsUses() => WithChain((device, chain, window, _) =>
+    {
+        TextureHandle scene = device.CreateTexture("test", "scene", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
+        bool late = false;
+        StandIn.For<StandIn.Acquire>(device.Api, "vkAcquireNextImageKHR", real => (d, c, time, semaphore, fence, image) => late ? VkResult.Timeout : real(d, c, time, semaphore, fence, image));
+        foreach (string frame in (string[])["seen", "out of sight", "seen", "late", "seen"])
+        {
+            window.PixelSize = frame == "out of sight" ? (0, 0) : (64, 48);
+            late = frame == "late";
+            GpuCommands commands = device.BeginFrame();
+            commands.Pass("scene").Color(scene, System.Numerics.Vector4.One).Begin();
+            commands.EndPass();
+            TextureHandle? image = chain.Acquire();
+            Assert.Equal(frame == "seen", image != null);
+            if (image is { } drawn)
+            {
+                commands.Pass("show").Color(drawn, System.Numerics.Vector4.Zero).Reads(scene).Begin();
+                commands.EndPass();
+            }
+            device.EndFrame(chain);
+            Assert.Equal(frame == "seen" ? GpuUse.Sampled : GpuUse.ColorTarget, device.Get(scene).Last);
+        }
+        device.Destroy(scene);
     });
 
     [Fact]

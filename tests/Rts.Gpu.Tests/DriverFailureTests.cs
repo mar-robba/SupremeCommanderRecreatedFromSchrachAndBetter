@@ -163,7 +163,7 @@ public unsafe class DriverFailureTests
         view = null;
 
         wait = VkResult.ErrorOutOfHostMemory;
-        Assert.Throws<GpuException>(() => device.Read(picture, GpuUse.Sampled));
+        Assert.Throws<GpuException>(() => device.Read(picture));
         wait = null;
         device.WaitIdle();
         Assert.Equal(live, device.LiveResourceCount);

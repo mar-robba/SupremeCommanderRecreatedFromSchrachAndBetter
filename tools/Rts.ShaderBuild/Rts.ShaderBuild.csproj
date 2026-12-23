@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="RuntimeIdentifier;SelfContained;PublishSingleFile">
+
+  <!-- The shader compiler of the build (tools/gpu/Shaders.targets calls it). Never referenced by the game or the laboratory. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Only the library of the machine that builds, not those of eight systems, also when a Windows build asks for this tool. -->
+    <RuntimeIdentifier>$(NETCoreSdkPortableRuntimeIdentifier)</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MIT; brings Silk.NET.Shaderc.Native (Apache 2.0): Google's shaderc for linux-x64 and win-x64. -->
+    <PackageReference Include="Vortice.ShaderCompiler" Version="1.10.0" />
+  </ItemGroup>
+
+</Project>

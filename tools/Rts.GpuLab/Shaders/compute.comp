@@ -3,7 +3,7 @@
 // One color per cell, whole numbers only: the same result on every card.
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(buffer_reference, std430) writeonly buffer Cells { uint cells[]; };
-layout(push_constant) uniform Parameters { Cells grid; uint side; uint frame; };
+layout(push_constant) uniform CellsParameters { Cells grid; uint side; uint frame; };
 void main() {
     uvec2 at = gl_GlobalInvocationID.xy;
     if (at.x >= side || at.y >= side) return;
