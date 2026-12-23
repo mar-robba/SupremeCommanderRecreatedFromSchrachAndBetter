@@ -22,6 +22,7 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
 ## Projects
 - `src/Rts.Sim` — deterministic simulation, NO rendering deps. Systems in `Systems/`, data model in `World/`, `Data/`, `Map/`.
 - `src/Rts.Client` — raylib renderer/UI/input (Raylib-cs 8.1 = raylib 6.0, OpenGL 3.3+ core, GLSL 330).
+- `src/Rts.Platform` — the game's own types and doors to the machine; client code uses `GameWindow`, `UserInput`, `Draw2D`, `Draw3D`, `Colour`, `RectF`, `Key`, never `Raylib_cs` (test: `RaylibFilesTests`).
 - `src/Rts.Net` — lockstep multiplayer (TCP lobby/turns, LAN discovery, headless peer); no raylib. Tests: `tests/Rts.Net.Tests`.
 - `tests/Rts.Sim.Tests` — xUnit (test parallelization disabled because `Par.MaxThreads` is global).
 - `tools/Rts.Bench` — perf benchmark.

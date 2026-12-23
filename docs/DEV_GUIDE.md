@@ -451,6 +451,8 @@ the desktop uses ~0.1-0.3 cores. `--force` measures anyway (functional checks on
 (`powerprofilesctl get`: `power-saver`, `balanced`, `performance`) and the source (`/sys/class/power_supply/ACAD/online`, 1 = mains). Two numbers are compared only when both have the same state, above all
 when they come from different days; the plan's targets and reference numbers are for mains with `performance`. A run on battery, or during which the state changed, is taken again. A number
 without its state is of unknown state (the rows of `docs/perf/history.csv` until now). `perf.py` and `--perf-log` do not look at it yet (R3 adds it).
+**The same state is not enough** (VK1): this laptop's processor falls from about 3.3 to 1.4 GHz at 84-90 degrees, and some minutes later the card halves its speed, with profile and mains
+unchanged. Write the clock of the core that draws (`scaling_cur_freq`) and the temperature too, alternate the two builds (A B B A) and compare only runs of the same clock and the same interval.
 
 Fallback by hand (what `perf.py` automates; e.g. to time a load it does not run):
 1. Build a main copy outside your worktree, e.g. `git worktree add --detach <scratch>/mainbench main`, then

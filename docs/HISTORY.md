@@ -4349,6 +4349,23 @@ scene compared pictures without a tank in view: the lesson of R1 again ("Control
 **Known issues / follow-ups.** `gpu tests` takes 11-15 s, not 5. Fog of war and point lights have tests but no scene; no turret turns in the proof
 scene (R4 measures it). The compiler never ran on Windows. A window under Wine: VK4.
 
+### (VK1) Our own doors: raylib stands behind interfaces of the game — report (merged 2026-12-23, dfb78813)
+Fourth module of track R. **Nothing visible changes**: raylib still opens the window and draws, behind our own interfaces. Twelve agent runs on Opus in three
+parts (a: window, input, shapes; b: fonts, pictures, meshes, sound; then the join) and three reviews; 280 files, +7,071 -2,511, most of it changed by a script.
+Merge gate on 40eb3eef, alone on the machine: 15 pass, 0 fail in 6:53 (1006 sim, 1221 client, 82 gpu, 51 net tests, 32 soak games).
+
+**What works.** `src/Rts.Platform` holds the types and the doors (architecture/platform.md); the client's files use them, and `tools/client/raylib_files.txt` lists the
+files that may still name raylib, each with the module that ends it (`RaylibFilesTests`: the list only gets shorter). TrueType letters, atlases, PNG, resizing and mesh
+data are our own code, equal to raylib's to the byte. `tools/client/doors.py` converts a branch opened before: the steps are in its head; it needs 4b22fd45 and
+19ea5c29 in the history, so this branch is never squashed.
+
+**Checked.** The 246 reference pictures, key and mouse habits written as tests on the old code first, an old settings file, the window, sound in a real start, a
+missing or broken font file (the old game stopped with a crash on a broken one, this one starts with the built-in letters). Frame time (mains, `performance`, crowd of 5,000 and full HUD, 42 runs in both orders): no slowdown that repeats, -3 to +4 % with the heat of the laptop; by count 3,564 door calls a frame cost 0.019 ms, about 0.5 %. A game starts about 0.1 s later (our PNG code, open line).
+
+**Design errors found** (LESSONS 2026-12-23). An allocation test that measured silence; what no picture says of keys and mouse; a script's change and an older branch.
+
+**Known issues / follow-ups.** ROADMAP "Review findings left open". Windows not tried (parked by the owner).
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

@@ -1276,3 +1276,16 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: ~InputHabitsTests~ scritto e fatto girare sul gioco di prima (~ada112a0~), poi lasciato uguale sul gioco nuovo; il resto (ripetizione, caratteri,
   puntatore) in ~InputDoorTests~, provato con guasti messi apposta. Lezione: prima di cambiare uno strato si elenca che cosa la prova scelta non vede, e per
   quello si scrive un test che passa già sul codice vecchio: scritto dopo, descrive il codice nuovo.
+
+** Un test sulle allocazioni che misurava il silenzio
+- Errore: (VK1) il test "il mixer non alloca" tiene la lettura migliore di cinque passate, per non cadere quando altri test girano accanto. I suoni duravano 1 s e una passata
+  1,8 s: dalla seconda in poi non suonava più niente, e un'allocazione per ogni voce dava 0, cioè verde. L'ha trovato la revisione, non un test.
+- Soluzione: un suono di 15 s, e il test controlla che alla fine le dieci voci suonino ancora (~c1dc287f~); provato con un'allocazione messa apposta. Lezione: chi ripete una misura e
+  tiene la migliore deve dimostrare che ogni ripetizione fa lo stesso lavoro, e il test si prova con il guasto che deve trovare.
+
+** Stesso profilo, stessa corrente, e i tempi saltano lo stesso
+- Errore: (VK1) la stessa versione del gioco dava 2,84 e poi 4,60 ms per fotogramma, con il profilo "prestazioni", la presa attaccata e la macchina scarica. Prima è sembrato un
+  rallentamento di VK1, poi il vantaggio di chi gira per secondo; al proprietario è stato detto "non più lento" e subito dopo ritirato.
+- Soluzione: letto il clock del core su cui gira il gioco: a 84-90 gradi il processore scende da circa 3,3 a 1,4 GHz fissi, e dopo qualche minuto anche la scheda grafica dimezza
+  la velocità (intervallo da 9 a 17 ms). Lezione: accanto a un tempo si scrivono clock e temperatura, non solo profilo e corrente; due versioni si alternano (A B B A) e si
+  confrontano solo giri con lo stesso clock e lo stesso intervallo; una differenza sotto il 5 % qui si dimostra contando le chiamate, non con l'orologio.
