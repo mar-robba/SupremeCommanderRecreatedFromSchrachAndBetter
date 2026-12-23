@@ -25,7 +25,7 @@ public sealed partial class ClientOptions
             string a = args[i];
             string Next() => i + 1 < args.Length ? args[++i] : throw new ArgumentException("missing value for " + a);
             // Window/audio/fog flags don't force a direct game (they also apply to games started from the menus).
-            if (a is not ("--size" or "--gfx" or "--gpu" or "--novsync" or "--menu" or "--setup" or "--settings" or "--autostart" or "--flow-test"
+            if (a is not ("--size" or "--gfx" or "--gpu" or "--lose-device" or "--novsync" or "--menu" or "--setup" or "--settings" or "--autostart" or "--flow-test"
                 or "--nofog" or "--nosound" or "--sound" or "--volume" or "--sfx-volume" or "--music-volume" or "--nomusic" or "--name"
                 or "--perf-log" or "--perf-plain" or "--fixed-clock" or "--hidden" or "--mouse" or "--terrain-lod" or "--settings-tab" or "--render-scale" or "--postfx"
                 or "--terrain-shadows" or "--strata" or "--unit-lod" or "--sun-elevation" or "--minimap" or "--hud" or "--detail"
@@ -126,6 +126,7 @@ public sealed partial class ClientOptions
                     o.Gpu = Next();
                     if (o.Gpu != "cpu" && !int.TryParse(o.Gpu, out _)) throw new ArgumentException("--gpu " + o.Gpu + ": a number or cpu");
                     break;
+                case "--lose-device": o.LoseDevice = int.Parse(Next()); break; // (VK4)
                 case "--perf-log": Rendering.PerfLog.Enabled = true; break;
                 case "--perf-plain": Rendering.PerfLog.Enabled = Rendering.PerfRun.Plain = true; break; // (R1)
                 case "--terrain-lod": Rendering.TerrainRenderer.ForceLod = int.Parse(Next()); break;

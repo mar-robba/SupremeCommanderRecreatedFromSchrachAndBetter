@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Gpu;
 using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.Input;
@@ -94,10 +95,13 @@ public static partial class GameApp
         };
 
         int frame = 0;
+        try // (VK4) a lost card ends the loop: the catch below
+        {
         while (!GameWindow.ShouldClose() && !app.QuitRequested)
         {
             FrameClock.NextFrame();
             float dt = FrameClock.Dt;
+            if (frame == opt.LoseDevice) Gfx.Frame.Device.SimulateLoss(); // (VK4)
             GameWindow.BeginFrame();
             app.Current.Frame(dt);
             bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
@@ -116,10 +120,24 @@ public static partial class GameApp
             }
             app.EndFrame();
         }
+        }
+        catch (GpuDeviceLostException e)
+        {
+            string? save = null;
+            try { app.Current.SaveAtTheEnd(path => save = path); Close(); }
+            catch (Exception second) { CrashLog.Record(second, "closing after a lost card", fatal: false); }
+            Ending.Tell(e, save);
+            return;
+        }
         if (opt.ScreenshotPath == null && Rendering.PerfRun.On) Console.WriteLine("perf-log: end of the run" + Rendering.PerfRun.Summary()); // (R1)
-        app.Dispose();
-        Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)); // replay/save files still being written
-        audio.Dispose();
-        GameWindow.Close();
+        Close();
+
+        void Close()
+        {
+            app.Dispose();
+            Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)); // replay/save files still being written
+            audio.Dispose();
+            GameWindow.Close();
+        }
     }
 }

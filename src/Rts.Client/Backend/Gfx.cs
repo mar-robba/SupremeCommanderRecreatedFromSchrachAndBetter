@@ -24,6 +24,7 @@ public static class Gfx
     public static void Choose(ClientOptions opt)
     {
         Vulkan = opt.Vulkan;
+        if (!Vulkan && opt.LoseDevice >= 0) throw new ArgumentException("--lose-device needs --gfx vk");
         if (!Vulkan) return;
         if (opt.UiGallery != null || opt.Stage != null) throw new ArgumentException("--ui-gallery and --stage are not drawn by --gfx vk yet (track R, VK7)");
         var flat = new VulkanDraw2D();

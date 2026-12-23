@@ -40,6 +40,45 @@ public class EndingTests
         Assert.False(File.Exists(Path.Combine(folder.Path, "crash.log")), "a crash log");
     }
 
+    /// <summary>The whole way out in a running game: the save under the rules of the autosave (which only <c>--autosave-every</c> allows in a
+    /// run with <c>--screenshot</c>), the report, exit code 1, and nothing else goes wrong. The save opens again.</summary>
+    [Fact]
+    public void ALostCardSavesTheGameAndLeavesAReport()
+    {
+        using var folder = new UserFolder();
+        string[] game = ["--gfx", "vk", "--gpu", "cpu", "--hidden", "--size", "320x200", "--screenshot", Path.Combine(folder.Path, "no.png"), "--fixed-clock"];
+        var (exit, output) = VulkanFrameTests.Start(folder.Environment, [.. game, "--demo", "--frames", "400", "--autosave-every", "3000", "--lose-device", "60"]);
+        string save = Path.Combine(folder.Path, "saves", "autosave_1.rtssave"), report = Path.Combine(folder.Path, "graphics-lost.log");
+        Assert.True(File.Exists(save) && File.Exists(report), output);
+        Assert.Contains(save, output);
+        Assert.Contains(report, output);
+        Assert.Contains("GRAPHICS DEVICE LOST", File.ReadAllText(report));
+        Assert.Equal(1, exit);
+        Assert.False(File.Exists(Path.Combine(folder.Path, "crash.log")), output);
+        Assert.Equal([save], Directory.GetFiles(Path.Combine(folder.Path, "saves"))); // no half-written file beside it
+
+        (exit, output) = VulkanFrameTests.Start(folder.Environment, [.. game, "--load", save, "--frames", "30"]);
+        Assert.True(exit == 0, output);
+    }
+
+    [Theory]
+    [InlineData("--menu")]
+    [InlineData("--demo")] // a --screenshot run autosaves only when told to: the rule holds here too
+    public void WhereNothingIsAutosavedALostCardSavesNothing(string screen)
+    {
+        using var folder = new UserFolder();
+        var (exit, output) = VulkanFrameTests.Start(folder.Environment, "--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--size", "320x200", "--frames", "60", "--screenshot",
+            Path.Combine(folder.Path, "no.png"), "--lose-device", "5");
+        Assert.Contains("No game was saved.", output);
+        Assert.Equal(1, exit);
+        Assert.False(Directory.Exists(Path.Combine(folder.Path, "saves")), output);
+        Assert.False(File.Exists(Path.Combine(folder.Path, "crash.log")), output);
+    }
+
+    [Fact]
+    public void OnlyVulkanLosesACard() =>
+        Assert.Throws<ArgumentException>(() => Gfx.Choose(ClientOptions.Parse(["--lose-device", "5"])));
+
     /// <summary>A folder of the player's for one run (<c>RTS_USER_DIR</c>): saves, reports and the crash log go there.</summary>
     private sealed class UserFolder : IDisposable
     {

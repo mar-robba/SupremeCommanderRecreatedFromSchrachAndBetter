@@ -9,6 +9,9 @@ public interface IScreen : IDisposable
     void Frame(float dt);
     /// <summary>Extra text printed after an automated screenshot.</summary>
     string ScreenshotInfo => "";
+    /// <summary>(VK4) The card is lost: saves what would be autosaved, under the same rules, and gives the file (null: not saved).
+    /// The answer has come when the screen is disposed and the pending writes are done; without a game to save it never comes.</summary>
+    void SaveAtTheEnd(Action<string?> done) { }
 }
 
 /// <summary>
