@@ -1,4 +1,4 @@
-# GPU: Rts.Gpu, the small Vulkan layer (track R, VK2)
+# GPU: Rts.Gpu, the small Vulkan layer (track R, VK2 and VK3)
 
 `src/Rts.Gpu` draws with Vulkan 1.3 and knows nothing of the game; `tools/Rts.GpuLab` is the program that shows it, `tests/Rts.Gpu.Tests`
 the proof. **The game does not use it yet** (VK4 on). Design and decisions: [track R](../roadmap2/track-R-render-core.md) sections 4.1-4.3.
@@ -44,6 +44,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
 | `PngFile.cs` | pictures of samples and tests |
 | `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`, `sun.glsl`, `fog.glsl`, `lights.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
+| `tools/Rts.GpuLab/`: `Samples/ProofSample.cs`, `ProofRun.cs`, `Shaders/proof*` | the proof scene (16,384 tanks from unit rows, sun shadow, 4 samples, tone map, a line of text) and what draws it without a window and measures it |
 
 **Shaders**
 - GLSL 4.6 in `Shaders/*.vert|.frag|.comp` of the project that uses them; a project that imports `tools/gpu/Shaders.targets` gets them compiled by
@@ -68,6 +69,8 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
   side by side: who changes one changes the other. The size of a grid or of the shadow map is asked of the texture; "off" is number 0, or a grid without cells.
 - A block that is filled before the frame can hold the number of an uploaded texture, never the address of a buffer or the number of a target, which only
   a pass gives: hence the shadow of `sun.glsl` takes the map's number from its caller (a pushed parameter), and `Lights` holds rows and grid in itself.
+- The bias of `sun.glsl` is 0.0015 of the depth range of the light's matrix: a caster nearer than that to the surface below it gives no shadow, one at just
+  that distance gives stripes. Keep the range as short as the lit field allows (the proof scene: 210 units for a field of 260).
 - Not there: the mirrored sky (the table has no cube textures yet: VK5), the materials of units (R4), noise.
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)
@@ -108,5 +111,5 @@ the answers no healthy driver gives through `StandIn` (it swaps single functions
 - Mutter 50.1 `--headless` stops showing a window with vsync when nothing else on that screen is drawn: images late for ever
   (seen in about half of the runs; with another window drawing beside it, never). On the real screen single images come late: 8 of 490 frames in the last
   `resize` run, 3 of them with nothing changing; whether pictures came again after those 3 was not recorded. VK4 must watch this.
-- Wine 10: samples without a window equal to Linux to the pixel. In a window with vsync `vkAcquireNextImageKHR` gives no image any more after 17 pictures
+- Wine 10: samples and proof scene without a window equal to Linux to the pixel, and `tools/Rts.ShaderBuild` compiles there to the same code. In a window with vsync `vkAcquireNextImageKHR` gives no image any more after 17 pictures
   (seen only on the headless screen, with and without another window drawing). Open, for VK4.

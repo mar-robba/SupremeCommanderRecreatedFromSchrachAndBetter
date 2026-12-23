@@ -366,6 +366,7 @@ feature is not added to the OpenGL path.**
   - Row against matrix: 2 % less with 300 triangles, 2 % more with 60, both inside the spread of the runs: far from the 10 % that would change R4. The tank is rigid, so
     the turret's turn of R4 (a sine and a cosine a corner) is **not** in the row's cell.
   - Pictures at 1280x720: matrix like row but for 0.008 % of the pixels; the processor-only driver against the card: 0.13 % differ by more than 8 of 255. No validation message on either.
+  - Under Wine 10 on the same card, without a window (20 frames, 1280x720): equal to Linux to the last bit.
 
 ### VK4 Window, input, 2D and text (M, ~1,700)
 - **Goal**: `--gfx vk` opens the game's menus, complete, without raylib.
