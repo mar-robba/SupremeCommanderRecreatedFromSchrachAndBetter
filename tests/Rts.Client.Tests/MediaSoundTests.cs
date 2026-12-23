@@ -130,8 +130,17 @@ public class MediaSoundTests
         Assert.Equal(["stream gone", .. Enumerable.Repeat("sound0twin gone", voices - 1), "sound0 gone", "close"], book.Take());
     }
 
+    /// <summary>Five equal passes, and every block must read 0 bytes in one of them: the counter is not exact beside other tests (while
+    /// another thread allocates large arrays, a window with nothing in it can read some KB). What the fill itself allocates is there in each pass.</summary>
     [Fact]
     public void TheMixerFillsTheStreamWithoutAllocating()
+    {
+        var clean = new bool[40];
+        for (int pass = 0; pass < 5; pass++) FillThroughTheMixer(clean);
+        Assert.Equal([], Enumerable.Range(0, clean.Length).Where(block => !clean[block]));
+    }
+
+    private static void FillThroughTheMixer(bool[] clean)
     {
         var book = new Notebook();
         var engine = new AudioEngine(book);
@@ -148,11 +157,11 @@ public class MediaSoundTests
         var ours = new float[2 * 470];
         var expected = new float[2 * 470];
         float loudest = 0;
-        for (int block = 0; block < 40; block++)
+        for (int block = 0; block < clean.Length; block++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
             book.Fill!(ours);
-            if (block > 0) Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            clean[block] |= GC.GetAllocatedBytesForCurrentThread() == before;
             alone.Render(expected, 470);
             Assert.Equal(expected, ours);
             loudest = Math.Max(loudest, ours.Max());
