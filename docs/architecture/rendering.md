@@ -18,6 +18,7 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
   `UnitList` per question (burning, builders, wakes, the four icon layers, ...), as sim slots in slot order; `snapshot.At(slot)` gives the view.
   A list knows only what the tick decides: in view, selected, submerged, whose units they are stay with the reader. No new loop over
   `SimSnapshot.Units` in the frame path: a new question is a new list, with its old condition in `UnitListsTests`.
+  `UnitLoopsTests` counts the loops that stay, each file with its reason (the card's instances, the minimap, once per tick, on a click).
   "Is this unit selected?" and "these or those, nobody twice" are a `SlotSet` (same file): one bit per slot of the units of ONE snapshot, read
   in slot order with `Next`; never ask `Selected.Contains` for each unit.
 - Units are GPU-instanced, one draw per blueprint mesh. Vertex colour alpha is a material tag (255 metal, 0 team
