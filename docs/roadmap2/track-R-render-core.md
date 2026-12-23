@@ -191,9 +191,11 @@ open code and published talks: the two pages named at the top.
    cards without Vulkan 1.3: a clear message instead. "Low" is a look, not another renderer.
 5. **As good as today or better, not a copy of it** (owner, 2026-12-23: WORKFLOW "Owner decisions"). OpenGL against Vulkan: the same frozen frame on
    both, looked at side by side to find **faults**: something missing, wrong, unreadable or flickering, or a picture that looks worse. Those are
-   repaired. What is only different stays: no cause is searched, no tolerance is fixed, and a simpler or better way may be taken even if the look
-   changes. It is no order to restyle either. Vulkan against Vulkan: zero different pixels, on the processor-only driver (automatic, finds what a
-   change broke).
+   repaired. What is only different stays: no cause is searched, no tolerance is fixed. **What Vulkan can do better, in look or speed, is done the
+   better way** ("soprattutto se qualcosa si può fare meglio con vulkan la si faccia"): whoever writes a part asks first how it is best done on
+   Vulkan, and does not carry over a way that was only OpenGL's or raylib's. A better way that would make its module clearly larger is a line in
+   the report, and the orchestrator places it. The game itself stays (CLAUDE.md hard rule 12). Vulkan against Vulkan: zero different pixels, on the
+   processor-only driver (automatic, finds what a change broke).
 6. **What stands still is sent once.** Models, props, ground: only changes travel.
 7. **Detail follows the size on screen**, with one rule for every model: the error in pixels. Triangles, material, animation rate and shadow detail
    all read it.
