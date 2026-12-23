@@ -66,15 +66,18 @@ public sealed class GpuPass
 
     public GpuPass Reads(BufferHandle buffer) => Declare(_device.Get(buffer), GpuUse.ShaderRead);
 
+    /// <summary>The corners of this pass's indexed draws, 32 bits each (<see cref="GpuCommands.BindIndices"/>).</summary>
+    public GpuPass Indices(BufferHandle buffer) => Declare(_device.Get(buffer), GpuUse.IndexInput);
+
     /// <summary>A buffer that shaders of this pass write, and may read. Only a pass that computes: no card is asked to write from a draw.</summary>
     public GpuPass Writes(BufferHandle buffer) => Declare(_device.Get(buffer), GpuUse.ComputeWrite);
 
     public void Begin() => _commands.Begin(this);
 
-    internal bool Declares(UsedRecord record)
+    internal bool Declares(UsedRecord record, GpuUse? use = null)
     {
-        foreach (var use in Uses)
-            if (use.Record == record) return true;
+        foreach (var one in Uses)
+            if (one.Record == record && (use == null || one.Use == use)) return true;
         return false;
     }
 

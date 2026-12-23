@@ -70,6 +70,19 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
   a pass gives: hence the shadow of `sun.glsl` takes the map's number from its caller (a pushed parameter), and `Lights` holds rows and grid in itself.
 - Not there: the mirrored sky (the table has no cube textures yet: VK5), the materials of units (R4), noise.
 
+**How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)
+1. Loading: `GpuDevice.CreatePipeline` from a `GpuPipeline` record, targets with `CreateTarget`, buffers with `CreateBuffer` and `Upload`, a texture with
+   `UploadTexture`; then `EndLoading`. The parameters are a C# struct with the name of the shader's push block, at most 128 bytes.
+2. Each frame: `ResizeTargets`; `Upload` of one block with what changes at every frame (`View`, `Sun`, `Fog`: multiples of 16 bytes, read at an offset
+   from one address); then `commands.Pass(name)`, its declarations (`Color`, `Depth`, `Reads`, `Writes`, `Indices`), `Begin`, `SetPipeline`, `BindIndices`,
+   `Push`, `DrawIndexed`, `EndPass`.
+3. The address of a buffer or the number of a target is asked for between `Begin` and `EndPass`, and **pushed**: a block uploaded before the frame cannot
+   hold it, because only the pass that declares the use gives it. The number of an uploaded texture or of a sampler may stand anywhere.
+4. The corners of a mesh are read by address with the vertex number (no vertex format in the pipeline); indices have 32 bits; `firstInstance` counts in the instance number the shader sees.
+5. A buffer filled again while the frame before may read it needs no copy of its own: `Upload` is ordered with the frames by the card. The proof
+   scene's two row buffers change places at each tick, and `ProofTests` compares the picture with one drawn afresh.
+6. The new sample goes into `Sample.Names`, its picture into `PictureTests`; the card against the reference driver: `--like`.
+
 **Pipelines**
 - A `GpuPipeline` record names everything that changes one; equal records make the same pipeline. All are made while loading, then `EndLoading`: one made
   later works and is a Warning with its name and milliseconds.

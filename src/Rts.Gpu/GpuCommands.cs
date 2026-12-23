@@ -16,6 +16,7 @@ public sealed unsafe class GpuCommands
     readonly GpuPass _pass;
     VkCommandBuffer _list;
     bool _open, _declaring, _inPass, _drawing;
+    long _indices;
 
     internal GpuCommands(GpuDevice device) => (_device, _api, _pass) = (device, device.Api, new GpuPass(device, this));
 
@@ -63,7 +64,7 @@ public sealed unsafe class GpuCommands
         int index = slot.PassCount++;
         slot.Passes[index] = name;
         _device.Follow(_list, CollectionsMarshal.AsSpan(pass.Uses));
-        (_declaring, _inPass, _drawing) = (false, true, drawing);
+        (_declaring, _inPass, _drawing, _indices) = (false, true, drawing, 0);
         if (_device.HasDebugNames)
         {
             Span<byte> text = stackalloc byte[Encoding.UTF8.GetMaxByteCount(name.Length) + 1];
@@ -168,6 +169,24 @@ public sealed unsafe class GpuCommands
     {
         InPass("Draw", drawing: true);
         _api.vkCmdDraw(_list, (uint)vertices, (uint)instances, 0, 0);
+    }
+
+    /// <summary>The corners of the next indexed draws of this pass, 32 bits each: a buffer it declared with <see cref="GpuPass.Indices"/>.</summary>
+    public void BindIndices(BufferHandle buffer)
+    {
+        InPass("BindIndices", drawing: true);
+        BufferRecord record = _device.Get(buffer);
+        if (!_pass.Declares(record, GpuUse.IndexInput)) throw new GpuException($"pass '{_pass.Name}' takes its corners from '{record.Name}', which it does not declare as Indices");
+        _api.vkCmdBindIndexBuffer(_list, record.Buffer, 0, VkIndexType.Uint32);
+        _indices = record.Size / sizeof(uint);
+    }
+
+    /// <param name="firstInstance">Counts in gl_InstanceIndex: the row a shader reads first.</param>
+    public void DrawIndexed(int indices, int instances = 1, int firstIndex = 0, int firstInstance = 0)
+    {
+        InPass("DrawIndexed", drawing: true);
+        if (firstIndex < 0 || (long)firstIndex + indices > _indices) throw new GpuException($"DrawIndexed in pass '{_pass.Name}': corners {firstIndex} to {(long)firstIndex + indices} of {_indices}");
+        _api.vkCmdDrawIndexed(_list, (uint)indices, (uint)instances, (uint)firstIndex, 0, (uint)firstInstance);
     }
 
     public void Dispatch(int x, int y = 1, int z = 1)

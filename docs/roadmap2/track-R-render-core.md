@@ -258,7 +258,8 @@ S2 uses it. A change after that needs both sessions.
 | **Model row** | about 256 B, fixed | bounds · up to six levels (first index, count, error in units) · turret pivots, rest pose of the bones · material style and scale (today per-model uniforms, `UnitRenderer.Materials.cs`) |
 | **Vertex** | 24 B + 16 B for skinned faces | position, packed normal, colour + material tag, **one** bone number of 16 bits (a CAD model has up to 258 joints) · second stream: skin position, layer, distances to the edges (today 60 B, `MeshBuilder.Skin.cs:242`) |
 
-- "Previous" is last tick's buffer: buffers rotate (three of them, so none is written while the GPU reads it), about 1 MB per tick at 16k units.
+- "Previous" is last tick's buffer. **Two buffers that change places are enough** (VK3's proof scene, 2026-12-23): `GpuDevice.Upload` copies through a ring, and the
+  card orders the copy after the frame that still reads the older buffer. A third one serves only who writes mapped memory directly. About 1 MB per tick at 16k units.
 - A flag says "no previous pose": new unit, teleport (a jump above `SnapshotInterpolator.SnapDistance`), slot reused by another generation.
 - Angles are stored unwrapped, so that both sides need only a linear mix.
 - **A bone is a rotation and a position, not a matrix.** A 3 × 4 matrix takes 48 B instead of 32, and the mix of two matrices shrinks a part that

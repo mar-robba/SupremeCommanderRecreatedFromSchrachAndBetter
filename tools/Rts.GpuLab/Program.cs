@@ -10,7 +10,9 @@ public static class Program
     const string Usage = """
         Rts.GpuLab list                              the graphics cards, and what each lacks
         Rts.GpuLab triangle|instances|compute|textures        draw one picture without a window
-            [--out FILE.png] [--size WxH] [--frame N]
+            [--out FILE.png] [--size WxH] [--frame N] [--like FILE.png: compares, fails when it differs]
+        Rts.GpuLab proof                             the proof scene without a window, with its times (docs/roadmap2, DV1)
+            [--out FILE.png] [--size WxH] [--frames N] [--row table|matrix] [--tank 300|60] [--like FILE.png]
         Rts.GpuLab window [SAMPLE] [--seconds N]      the same in a small window
         Rts.GpuLab resize [--events N]               200 window events in a row; takes the whole screen for a moment
             both: [--system x11|wayland]
@@ -44,17 +46,25 @@ public static class Program
                 Console.WriteLine($"[{m.Severity}] {m.Text}");
             },
         };
-        int[] size = (Value("--size") ?? "640x360").Split('x').Select(int.Parse).ToArray();
+        int[] size = (Value("--size") ?? (command == "proof" ? "1920x1080" : "640x360")).Split('x').Select(int.Parse).ToArray();
         switch (command)
         {
             case "list":
                 foreach (GpuAdapterInfo card in GpuDevice.ListAdapters()) Console.WriteLine(card);
                 return 0;
+            case "proof":
+                using (var device = new GpuDevice(options))
+                {
+                    var proof = new ProofSample { Matrices = Value("--row") == "matrix", Detailed = Value("--tank") != "60" };
+                    byte[] pixels = ProofRun.Run(device, proof, size[0], size[1], int.Parse(Value("--frames") ?? "660"));
+                    if (!Keep(pixels)) faults++;
+                }
+                break;
             case var name when Sample.Names.Contains(name):
                 using (var device = new GpuDevice(options))
                 {
                     byte[] pixels = Sample.Render(device, command, size[0], size[1], int.Parse(Value("--frame") ?? "0"));
-                    if (Value("--out") is { } file) PngFile.Write(file, size[0], size[1], pixels);
+                    if (!Keep(pixels)) faults++;
                     device.BeginFrame();
                     device.EndFrame();
                     device.BeginFrame(); // its slot is the one of the picture: its times are read here
@@ -75,6 +85,33 @@ public static class Program
         }
         Console.WriteLine(faults == 0 ? "no faults" : $"{faults} faults");
         return faults == 0 ? 0 : 1;
+
+        bool Keep(byte[] pixels)
+        {
+            if (Value("--out") is { } file) PngFile.Write(file, size[0], size[1], pixels);
+            return Value("--like") is not { } other || Like(pixels, size[0], size[1], other);
+        }
+    }
+
+    /// <summary>
+    /// Two cards may round the edge of a triangle otherwise: at most one pixel in a hundred differs by more than 8 of 255.
+    /// </summary>
+    static bool Like(byte[] pixels, int width, int height, string file)
+    {
+        var (otherWidth, otherHeight, other) = PngFile.Read(file);
+        if ((width, height) != (otherWidth, otherHeight)) throw new GpuException($"{file} is {otherWidth}x{otherHeight}, this picture {width}x{height}");
+        int far = 0, any = 0, most = 0;
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            int off = 0;
+            for (int c = i; c < i + 4; c++) off = Math.Max(off, Math.Abs(pixels[c] - other[c]));
+            if (off > 0) any++;
+            if (off > 8) far++;
+            most = Math.Max(most, off);
+        }
+        bool like = far * 100L <= width * height;
+        Console.WriteLine($"{(like ? "like" : "NOT like")} {file}: {any * 100.0 / (width * height):0.000} % of the pixels differ, {far * 100.0 / (width * height):0.000} % by more than 8, at most by {most}");
+        return like;
     }
 
     /// <summary>Only simulated: a real hang would take the desktop with it.</summary>

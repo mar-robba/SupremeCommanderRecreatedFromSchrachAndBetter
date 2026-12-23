@@ -16,10 +16,18 @@ public class MisuseTests
     {
         TextureHandle target = device.CreateTexture("test", "target", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
         TextureHandle picture = device.CreateTexture("test", "picture", 8, 8, GpuFormat.Rgba8, GpuTextureUse.Sampled);
+        BufferHandle corners = device.CreateBuffer("test", "corners", 6 * sizeof(uint));
+        device.Upload<uint>(corners, 0, [0, 1, 2, 2, 1, 3]);
         GpuCommands commands = device.BeginFrame();
         OutsideAPass();
         commands.Pass("draws").Color(target, Vector4.One).Begin();
         Assert.Equal("Dispatch in a pass that draws", Refused(() => commands.Dispatch(1)));
+        Assert.Contains("'corners', which it does not declare as Indices", Refused(() => commands.BindIndices(corners)));
+        commands.EndPass();
+        commands.Pass("corners").Color(target, Vector4.One).Indices(corners).Begin();
+        Assert.Contains("corners 0 to 3 of 0", Refused(() => commands.DrawIndexed(3)));
+        commands.BindIndices(corners);
+        Assert.Contains("corners 3 to 9 of 6", Refused(() => commands.DrawIndexed(6, firstIndex: 3)));
         commands.EndPass();
         OutsideAPass();
         commands.Pass("computes").Begin();
@@ -29,12 +37,15 @@ public class MisuseTests
         OutsideAPass();
         device.Destroy(target);
         device.Destroy(picture);
+        device.Destroy(corners);
 
         void OutsideAPass()
         {
             Assert.Equal("Push outside a pass", Refused(() => commands.Push(1)));
             Assert.Equal("the number of a resource outside a pass", Refused(() => commands.NumberOf(picture)));
             Assert.Equal("Draw outside a pass", Refused(() => commands.Draw(3)));
+            Assert.Equal("DrawIndexed outside a pass", Refused(() => commands.DrawIndexed(3)));
+            Assert.Equal("BindIndices outside a pass", Refused(() => commands.BindIndices(corners)));
             Assert.Equal("Dispatch outside a pass", Refused(() => commands.Dispatch(1)));
         }
     });

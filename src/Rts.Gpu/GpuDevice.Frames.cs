@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Vortice.Vulkan;
 
 namespace Rts.Gpu;
@@ -51,6 +52,10 @@ public sealed unsafe partial class GpuDevice
 
     /// <summary>GPU time per pass of the last finished frame, in the order of its passes.</summary>
     public IReadOnlyList<GpuPassTime> PassTimes => _times;
+
+    /// <summary>How long this program has stood still for the card so far: what a measure of its own work subtracts.</summary>
+    public TimeSpan Waited => Stopwatch.GetElapsedTime(0, _waited);
+    long _waited;
 
     internal FrameSlot Slot => _slots[FrameNumber % FramesInFlight];
     internal bool InFrame => _frameList != null;
@@ -185,7 +190,9 @@ public sealed unsafe partial class GpuDevice
         if (value <= _completed) return;
         VkSemaphore timeline = _timeline;
         var info = new VkSemaphoreWaitInfo { semaphoreCount = 1, pSemaphores = &timeline, pValues = &value };
+        long from = Stopwatch.GetTimestamp();
         VkResult result = Api.vkWaitSemaphores(&info, (ulong)(HangSeconds * 1e9));
+        _waited += Stopwatch.GetTimestamp() - from;
         ulong completed;
         if (result == VkResult.Timeout)
         {

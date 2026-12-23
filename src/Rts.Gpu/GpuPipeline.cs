@@ -24,7 +24,7 @@ public sealed class GpuShader : IEquatable<GpuShader>
 
 /// <summary>
 /// What a pipeline is made from. It draws triangles (<see cref="Vertex"/>, and <see cref="Fragment"/> unless only depth is
-/// written), without culling or blending, or it computes (<see cref="Compute"/>). Two equal records make the same pipeline.
+/// written), without culling, or it computes (<see cref="Compute"/>). Two equal records make the same pipeline.
 /// </summary>
 public sealed record GpuPipeline(string Name)
 {
@@ -37,6 +37,9 @@ public sealed record GpuPipeline(string Name)
 
     /// <summary>Tests and writes depth; the nearer (greater) wins.</summary>
     public bool Depth { get; init; }
+
+    /// <summary>Lays its color over what the target holds, by its alpha. Otherwise it replaces it.</summary>
+    public bool Blend { get; init; }
 
     /// <summary>1, or 4 with anti-aliasing: the same as its targets.</summary>
     public int Samples { get; init; } = 1;

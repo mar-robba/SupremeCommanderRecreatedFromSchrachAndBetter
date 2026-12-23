@@ -92,8 +92,8 @@ public sealed unsafe partial class GpuDevice
 
     VkPipeline Compile(GpuPipeline made)
     {
-        bool draws = made is { Vertex: not null, Compute: null }, fits = made.Color.HasValue == (made.Fragment != null) && (made.Color.HasValue || made.Depth) && made.Samples is 1 or 4;
-        if (draws ? !fits : made is not { Compute: not null, Vertex: null, Fragment: null, Color: null, Depth: false, Samples: 1 })
+        bool draws = made is { Vertex: not null, Compute: null }, fits = made.Color.HasValue == (made.Fragment != null) && (made.Color.HasValue || made is { Depth: true, Blend: false }) && made.Samples is 1 or 4;
+        if (draws ? !fits : made is not { Compute: not null, Vertex: null, Fragment: null, Color: null, Depth: false, Blend: false, Samples: 1 })
             throw new GpuException($"pipeline '{made.Name}' neither draws (a vertex shader, with a fragment shader and a color format or with depth alone, 1 or 4 samples) nor computes (a compute shader and nothing else)");
         VkFormat format = made.Color is { } color ? Native(color) : VkFormat.Undefined;
         VkShaderModule first = Module(made.Vertex ?? made.Compute!), second = default;
@@ -127,7 +127,12 @@ public sealed unsafe partial class GpuDevice
             var raster = new VkPipelineRasterizationStateCreateInfo { polygonMode = VkPolygonMode.Fill, cullMode = VkCullModeFlags.None, lineWidth = 1 };
             var samples = new VkPipelineMultisampleStateCreateInfo { rasterizationSamples = (VkSampleCountFlags)made.Samples };
             var depthState = new VkPipelineDepthStencilStateCreateInfo { depthTestEnable = made.Depth, depthWriteEnable = made.Depth, depthCompareOp = VkCompareOp.Greater };
-            var target = new VkPipelineColorBlendAttachmentState { colorWriteMask = VkColorComponentFlags.All };
+            var target = new VkPipelineColorBlendAttachmentState
+            {
+                colorWriteMask = VkColorComponentFlags.All, blendEnable = made.Blend,
+                srcColorBlendFactor = VkBlendFactor.SrcAlpha, dstColorBlendFactor = VkBlendFactor.OneMinusSrcAlpha,
+                srcAlphaBlendFactor = VkBlendFactor.One, dstAlphaBlendFactor = VkBlendFactor.OneMinusSrcAlpha,
+            };
             uint colors = made.Color.HasValue ? 1u : 0u;
             var blend = new VkPipelineColorBlendStateCreateInfo { attachmentCount = colors, pAttachments = &target };
             var changing = stackalloc VkDynamicState[2] { VkDynamicState.Viewport, VkDynamicState.Scissor };
