@@ -32,7 +32,7 @@ public static class ResourceBar
         float efficiency, bool mass)
     {
         bool stall = demand > 0.01f && efficiency < 0.999f;
-        bool blink = ((int)(Raylib.GetTime() * 3) & 1) == 0;
+        bool blink = ((int)(FrameClock.Time * 3) & 1) == 0;
         if (stall)
         {
             var bg = blink ? new Color(170, 30, 25, 200) : new Color(90, 20, 18, 160);

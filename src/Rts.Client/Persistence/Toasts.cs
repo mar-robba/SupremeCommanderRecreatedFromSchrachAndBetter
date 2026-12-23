@@ -26,7 +26,7 @@ public static class Toasts
 
     public static void Draw()
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         while (_incoming.TryDequeue(out var m)) _shown.Add((m.text, m.error, now));
         _shown.RemoveAll(m => now - m.t > Duration);
         if (_shown.Count > 4) _shown.RemoveRange(0, _shown.Count - 4);

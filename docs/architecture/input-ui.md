@@ -15,6 +15,8 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 ## Selection, hotkeys, gameplay toggles (from "Client")
 
 - `Input/SelectionController`: selection, control groups, right-click orders, attack-move and patrol modes;
+  (R1) The unit under the cursor: `SelectionController.PickUnit` over `Input/UnitPicker.cs` (all units projected once per snapshot,
+  camera and window size, shared by every caller: ask it as often as needed, never project units one by one with raylib).
   `Input/ContextOrders` (engineers: wreck → reclaim, damaged/unfinished → repair, factory → assist) + `UI/CursorHint`.
   Builders for these context orders (`ContextOrders.IsBuilder`) = mobile units or engineering stations with build power;
   capturers (`IsCapturer`, the context Capture and the E toggle in `UnitToggles`) = mobile builders only: a station

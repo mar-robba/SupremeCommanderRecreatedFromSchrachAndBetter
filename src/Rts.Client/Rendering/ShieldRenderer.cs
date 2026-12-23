@@ -68,6 +68,7 @@ public sealed class ShieldRenderer : IDisposable
         _frame++;
         // Interpolated unit positions for mobile shields.
         _unitSlot.Clear();
+        using (LoopTimer.Time(UnitLoop.Shields)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
             if ((uint)cur.Units[k].Bp < (uint)_hasShield.Length && _hasShield[cur.Units[k].Bp]) _unitSlot[cur.Units[k].Index] = k;
 

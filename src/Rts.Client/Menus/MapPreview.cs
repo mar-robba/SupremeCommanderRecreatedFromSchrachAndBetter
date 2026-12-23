@@ -60,6 +60,7 @@ public sealed class MapPreview : IDisposable
     /// <summary>Call once per frame on the main thread.</summary>
     public void Update()
     {
+        FrameClock.Await(_task);
         if (_task is { IsCompleted: true })
         {
             if (_task.IsCompletedSuccessfully)
@@ -68,7 +69,7 @@ public sealed class MapPreview : IDisposable
                 Upload(px, res);
                 Terrain = t;
                 _shownKey = _taskKey;
-                LastGenMs = (Raylib.GetTime() - _taskStart) * 1000;
+                LastGenMs = (FrameClock.Time - _taskStart) * 1000;
             }
             else Console.Error.WriteLine("Map preview failed: " + _task.Exception?.GetBaseException().Message);
             _task = null;
@@ -84,7 +85,7 @@ public sealed class MapPreview : IDisposable
             _taskKey = _pendingKey;
             _pending = null;
             _pendingKey = "";
-            _taskStart = Raylib.GetTime();
+            _taskStart = FrameClock.Time;
             _task = Task.Run(() =>
             {
                 var t = file != null ? GameStarts(MapFileCache.Get(file), players) : MapGenerator.Generate(s!);

@@ -96,7 +96,7 @@ public sealed class AudioSystem : IDisposable
             mix.BusVolume[(int)MixBus.Ui] = Settings.Ui;
             mix.BusVolume[(int)MixBus.Voice] = Settings.Voice;
         }
-        Voice.Update(Raylib_cs.Raylib.GetTime());
+        Voice.Update(FrameClock.Time);
         MusicFade = MathF.Min(1f, MusicFade + dt / 2.5f);
         if (Rendering.PerfLog.Enabled && Engine.Mixer is { } m && (_perfT += dt) >= 1f) PrintMixerStats(m);
     }

@@ -256,7 +256,7 @@ public sealed partial class GameAudio : IDisposable
                 bool mobile = validBp && db[e.BlueprintIndex].IsMobile;
                 if (own && mobile)
                 {
-                    double now = Raylib.GetTime();
+                    double now = FrameClock.Time;
                     if (now - _lastReady > 1.2) { PlayUi(SoundId.UnitReady); _lastReady = now; }
                 }
                 else At(SoundId.BuildComplete, e.Pos, own ? 1f : 0.6f, 1f, minGain: own ? 0.35f : 0f);
@@ -297,7 +297,7 @@ public sealed partial class GameAudio : IDisposable
         var a = cur.Armies[_ctx.LocalArmy];
         _massLowTicks = a.MassEfficiency < 0.95f && a.MassDemand > 0.01f ? _massLowTicks + 1 : 0;
         _energyLowTicks = a.EnergyEfficiency < 0.95f && a.EnergyDemand > 0.01f ? _energyLowTicks + 1 : 0;
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         if (_massLowTicks >= 15 && now - _lastMassWarn > 30)
         {
             PlayUi(SoundId.WarnMass);
@@ -329,6 +329,7 @@ public sealed partial class GameAudio : IDisposable
         float rg = 0, rp = 0, bg = 0, bpan = 0;
         if (!paused)
         {
+            using (Rendering.LoopTimer.Time(Rendering.UnitLoop.AudioLoops)) // (R1)
             for (int k = 0; k < cur.UnitCount; k++)
             {
                 ref var v = ref cur.Units[k];
@@ -436,7 +437,7 @@ public sealed partial class GameAudio : IDisposable
 
     private void Toast(string text, Color color, double seconds)
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         _toasts.RemoveAll(t => t.text == text);
         _toasts.Add((text, color, now + seconds));
         if (_toasts.Count > 3) _toasts.RemoveAt(0);
@@ -446,7 +447,7 @@ public sealed partial class GameAudio : IDisposable
     public void DrawOverlay()
     {
         if (_toasts.Count == 0) return;
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         _toasts.RemoveAll(t => t.until < now);
         int fs = Ui.F(14);
         float y = Ui.P(30) + Ui.P(44);

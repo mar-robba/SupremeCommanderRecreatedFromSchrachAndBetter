@@ -60,6 +60,7 @@ public sealed class AlertMonitor
     private void CheckDamage(SimSnapshot prev, SimSnapshot cur, int me, Func<int, bool> isEnemy, Func<Vector3, bool> onScreen,
         double now, Notify raise)
     {
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.AlertDamage)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

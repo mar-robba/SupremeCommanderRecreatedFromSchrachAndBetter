@@ -36,6 +36,7 @@ public sealed class SnapshotInterpolator
 
     public void Update()
     {
+        Pump?.Frame();
         NewEffects.Clear();
         var s = _runner.TakeLatest();
         if (s == null) return;
@@ -58,12 +59,16 @@ public sealed class SnapshotInterpolator
         return dx * dx + dz * dz > SnapDistance * SnapDistance ? b : Vector3.Lerp(a, b, t);
     }
 
+    /// <summary>(R1) Fixed clock: steps the runner and gives the factor; null = the real clock.</summary>
+    public FixedPump? Pump;
+
     /// <summary>0..1 between Prev and Current.</summary>
     public float Alpha
     {
         get
         {
             if (Prev == null) return 1f;
+            if (Pump != null) return _runner.Paused ? 1f : Pump.Alpha;
             double tickSec = 1.0 / (SimWorld.TicksPerSecond * Math.Max(0.05f, _runner.Speed));
             double elapsed = (Stopwatch.GetTimestamp() - Current.PublishedAt) / (double)Stopwatch.Frequency;
             return _runner.Paused ? 1f : (float)Math.Clamp(elapsed / tickSec, 0, 1);

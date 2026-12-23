@@ -26,12 +26,12 @@ public readonly record struct ThumbCompare(ThumbVerdict Verdict, double MeanAbsD
 
 /// <summary>
 /// (A6) The thumbnail check of the shot list, pure (tested without raylib): each view is box-filtered down to
-/// <see cref="ThumbW"/> x <see cref="ThumbH"/> RGB (1920x1080 = 8x8 boxes) and compared with the stored one. Loose on purpose: particles, the
-/// water and the GPU driver move pixels between runs; only a blank / near-black frame, a missing image or a large
+/// <see cref="ThumbW"/> x <see cref="ThumbH"/> RGB (1920x1080 = 8x8 boxes) and compared with the stored one. Loose on purpose: two runs of
+/// the same code give the same pixels (R1), another GPU or driver does not; only a blank / near-black frame, a missing image or a large
 /// change (a missing model, a broken shader, a wrong camera) fails. Whole-frame numbers alone miss a broken unit
 /// shader (the units vanish: 3-6 % of the pixels), so a view also fails when more than <see cref="MaxHotBlocks"/>
 /// blocks of <see cref="BlockSize"/> px moved by more than <see cref="BlockDiff"/> on average. A view marked
-/// <c>loose</c> in the shot list (fire, smoke, waves: 30 % of its pixels move between two runs of the same code) is
+/// <c>loose</c> in the shot list (one that does not repeat; none since R1's fixed clock) is
 /// judged by the whole-frame <see cref="LooseMeanAbsDiff"/> / <see cref="LooseChangedShare"/> only.
 /// </summary>
 public static partial class ShotList
@@ -47,10 +47,10 @@ public static partial class ShotList
     public const int BlockSize = 15;
     /// <summary>... count as hot above this mean absolute channel difference (0-255) ...</summary>
     public const double BlockDiff = 12;
-    /// <summary>... and a view fails with more hot blocks than this (two runs of the same code on a quiet machine: at
-    /// most 2; the unit shader broken: 5-28 in 6 views, the battle close views and cybran_lineup close / mid).</summary>
+    /// <summary>... and a view fails with more hot blocks than this (two runs of the same code: 0 since
+    /// R1; the unit shader broken: 5-28 in 6 views, the battle close views and cybran_lineup close / mid).</summary>
     public const int MaxHotBlocks = 3;
-    /// <summary>A <c>loose</c> view fails only above these whole-frame numbers (two runs of the same code: up to 33 / 29 %).</summary>
+    /// <summary>A <c>loose</c> view fails only above these whole-frame numbers (chosen before R1, when fire and waves moved up to 33 / 29 %).</summary>
     public const double LooseMeanAbsDiff = 45, LooseChangedShare = 0.5;
     /// <summary>Blank: mean luma under this (near-black) or a luma spread (standard deviation) under
     /// <see cref="BlankSpread"/> (one flat colour: no scene drawn).</summary>

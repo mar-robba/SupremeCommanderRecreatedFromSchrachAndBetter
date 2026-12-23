@@ -84,7 +84,7 @@ public sealed class SandboxTextField
         string shown = Text;
         while (shown.Length > 0 && Ui.Measure(shown, fs) > avail - Ui.P(6)) shown = shown[1..];
         Ui.Text(shown, x, y, fs, Ui.TextColor);
-        if (Focused && (Raylib.GetTime() % 1.0) < 0.55)
+        if (Focused && (FrameClock.Time % 1.0) < 0.55)
         {
             float cx = x + Ui.Measure(shown, fs) + 1;
             Raylib.DrawRectangle((int)cx, (int)(y + 1), Math.Max(1, (int)Ui.P(1.5f)), fs, Ui.Accent);

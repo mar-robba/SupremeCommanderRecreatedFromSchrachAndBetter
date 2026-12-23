@@ -51,11 +51,13 @@ public sealed partial class EffectsRenderer
             }
         }
         int builders = 0;
+        using (LoopTimer.Time(UnitLoop.Builders)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
             if (BuilderWorking(in cur.Units[k]) && fv.SphereVisible(cur.Units[k].Pos, 30f)) builders++;
         if (builders == 0) return;
         int motes = BuildFxMath.MotesPerBuilder(builders), lights = 0;
         float zs = Math.Clamp(Atmosphere.CameraDistance / 90f, 1f, 3f), t = Atmosphere.Time;
+        using (LoopTimer.Time(UnitLoop.BuilderFx)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

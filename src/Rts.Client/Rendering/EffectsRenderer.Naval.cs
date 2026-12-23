@@ -328,6 +328,7 @@ public sealed partial class EffectsRenderer
         float tickDt = TickSeconds * Math.Max(1, cur.Tick - prev.Tick);
         float water = Water;
         float k = step / 0.08f * _ps.Lod;
+        using (LoopTimer.Time(UnitLoop.Wakes)) // (R1)
         for (int i = 0; i < cur.UnitCount; i++)
         {
             ref var v = ref cur.Units[i];

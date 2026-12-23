@@ -99,9 +99,13 @@ public sealed unsafe partial class UnitRenderer
         return mesh;
     }
 
-    /// <summary>Opaque passes done: drop the LOD instances so the later passes (cloak, submerged...) only see full meshes.</summary>
+    /// <summary>(R1) The opaque passes are done: whoever is drawn from here on (cloak, submerged) gets its full mesh.</summary>
+    private bool _fullOnly;
+
+    /// <summary>Opaque passes done: counts their triangles and drops their instances; the later passes gather full meshes only.</summary>
     private void EndLod()
     {
+        _fullOnly = true;
         long lt = 0, ft = 0;
         foreach (var m in _active)
         {
@@ -109,13 +113,10 @@ public sealed unsafe partial class UnitRenderer
             if (m.LodTurret != null) lt += (long)m.LodTurret.Count * m.LodTurret.Mesh.TriangleCount;
             ft += (long)m.Body.Count * m.Body.Mesh.TriangleCount;
             if (m.Turret != null) ft += (long)m.Turret.Count * m.Turret.Mesh.TriangleCount;
-            m.LodBody?.Clear();
-            m.LodTurret?.Clear();
         }
         LodTriangles = lt;
         FullTriangles = ft;
+        ClearActive();
         _lodGather = false;
     }
-
-    private static int LodCount(UnitModel m) => (m.LodBody?.Count ?? 0) + (m.LodTurret?.Count ?? 0);
 }

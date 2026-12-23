@@ -16,6 +16,7 @@ public static class UpgradeOverlay
     public static void Draw(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha)
     {
         if (ctx.Camera.Distance > IconRenderer.IconDistance) return;
+        using (LoopTimer.Time(UnitLoop.Upgrades)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

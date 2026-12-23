@@ -205,7 +205,7 @@ public sealed class InGameScreen : IScreen
                 _end = null;
                 // Defeated player keeps watching as an observer: no fog of war.
                 if (_s.Outcome() is (true, false)) _s.Fog.SetEnabled(false);
-                _s.Runner.Start();
+                _s.StartRunner();
                 _state = State.Playing;
                 break;
             case EndScreen.Action.Restart:

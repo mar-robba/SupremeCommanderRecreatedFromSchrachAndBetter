@@ -61,6 +61,11 @@ public static partial class ShotList
                 }
                 Console.WriteLine($"THUMB {s.Name} {v.Zoom} {c.Describe()}{note}");
             }
+        if (!bless && verdicts.Values.All(c => c.Verdict == ThumbVerdict.New)) // a wrong DIR: nothing was compared
+        {
+            Console.WriteLine($"shotlist compare: no stored thumbnail of these views in {thumbDir}");
+            failed = true;
+        }
         var stored = Directory.Exists(thumbDir) ? Directory.GetFiles(thumbDir, "*.png") : [];
         long bytes = stored.Sum(f => new FileInfo(f).Length);
         int nBad = verdicts.Values.Count(c => bless ? c.Verdict is ThumbVerdict.Blank or ThumbVerdict.Missing : c.Failed);
