@@ -138,6 +138,15 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (C3) joints: `--cad-pose JOINT=V[,...]` (hold values, degrees / mm), `--cad-clip NAME[@T]` (every CAD unit loops the clip, or holds it at T s), `--cad-joints` (pivots, axes, names and values over the model),
   studio `--studio-clip NAME@T[,T...]` or `NAME@FROM-TO:FPS` (every view at every clip time); golden values: `python3 -I tools/models/cad_golden.py [--check]`
 
+## GPU laboratory
+`src/Rts.Gpu` on its own ([gpu.md](architecture/gpu.md)); below, LAB = `dotnet run --project tools/Rts.GpuLab --`.
+- Tests: `dotnet test tests/Rts.Gpu.Tests` (no window, no card; needs Ubuntu's `vulkan-validationlayers`, `mesa-vulkan-drivers`). `RTS_GPU_BLESS=1` remakes the reference pictures: look at them.
+- `LAB list` (the cards) · `LAB triangle|instances|compute [--out F.png] [--size WxH] [--frame N]` (no window) · `LAB lost` (report of a simulated loss) · all: `[--gpu N] [--no-validation]`
+- `LAB window [SAMPLE] [--seconds N]` · `LAB resize [--events N]`: 200 window events in a row; both `[--system x11|wayland]`. **`resize` takes the whole screen for a moment**: never several in a row on a desktop in use.
+- On a screen of its own (GNOME 50): in a private `XDG_RUNTIME_DIR` and `HOME`, `dbus-run-session -- gnome-shell --headless --wayland-display lab --virtual-monitor 1280x720 --virtual-monitor 1024x600`;
+  give LAB that `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=lab`, and for X11 the `DISPLAY` its log names with `XAUTHORITY` = `.mutter-Xwaylandauth.*` there. Wayland also needs something that keeps drawing beside it (`vkcube --wsi wayland`), see the limits in gpu.md.
+- Shaders: `python3 -I tools/gpu/shaders.py` (needs `glslc`, `spirv-tools`).
+
 ## Visual checks
 - `--hidden` (R1, only with `--screenshot`): no window on the desktop, same pixels, same times; `--ab` / `--reference` / `--shotlist` runs always use it. **Every automatic run in a loop uses it**: windows that open and close disturb whoever works at the machine.
 - Comparing pictures (R1, exit 1 = different, missing or another size; 2 = wrong arguments): `Rts.Client --ab A B [--tolerance 0-255] [--share 0-1] [--out DIR]` (two PNGs or two folders); `--reference [data/visual/reference.txt] [--only a,b*] [--line "name | args | tick | view"] [--list] [--out DIR]` takes the reference set and names the lines that draw one and the same picture (`same picture: A = B`: a hook of the list that does nothing?), `--against DIR` compares it with an earlier one, `--a "ARGS" --b "ARGS"` takes each picture with both sets of extra arguments ("" = none) and compares them; differences are drawn in `OUT/diff`.

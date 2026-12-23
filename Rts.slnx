@@ -1,15 +1,18 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Rts.Client/Rts.Client.csproj" />
+    <Project Path="src/Rts.Gpu/Rts.Gpu.csproj" />
     <Project Path="src/Rts.Net/Rts.Net.csproj" />
     <Project Path="src/Rts.Sim/Rts.Sim.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Rts.Client.Tests/Rts.Client.Tests.csproj" />
+    <Project Path="tests/Rts.Gpu.Tests/Rts.Gpu.Tests.csproj" />
     <Project Path="tests/Rts.Net.Tests/Rts.Net.Tests.csproj" />
     <Project Path="tests/Rts.Sim.Tests/Rts.Sim.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Rts.Bench/Rts.Bench.csproj" />
+    <Project Path="tools/Rts.GpuLab/Rts.GpuLab.csproj" />
   </Folder>
 </Solution>

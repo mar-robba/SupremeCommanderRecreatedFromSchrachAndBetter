@@ -3,7 +3,7 @@
   python3 -I tools/test/check.py <fast|merge|nightly> [--base main] [--jobs N] [--only LINE[,LINE]] [--record]
                                  [--list] [--no-build] [--keep] [--log DIR] [--summary-file FILE]
 
-fast (~1 min): build, the sim tests not marked slow, the client suite, the reference match.
+fast (~1 min): build, the sim tests not marked slow, the client suite, the GPU tests, the reference match.
 merge (~3-4 min): full suites, the soak (16 AI matches x 1 and 4 threads, invariants, coverage), two replays, mp save,
   scenario all (A2), coverage gate, architecture check (+ review against --base), bench hash, reference match.
 nightly (~12 min, the merge lines + ~8 min): the 96-game NvN matrix, fuzz 50 seeds, mp rejoin / late / obs, net suite x5 (flaky
@@ -289,6 +289,13 @@ def eval_tests(tasks):
     return "pass", f"{passed} passed" + (f" in {len(tasks)} shards" if len(tasks) > 1 else ""), f"{passed}"
 
 
+def eval_gpu(tasks):
+    """The GPU tests need a driver and a validation layer of the system: a red line names the package that is missing."""
+    status, detail, value = eval_tests(tasks)
+    missing = sorted({m for t in tasks for m in re.findall(r"is missing: install ([a-z0-9-]+)", t.out)})
+    return status, "".join(f"install the package {m}; " for m in missing) + detail, value
+
+
 def bench(*args):
     return BENCH + list(args)
 
@@ -388,6 +395,7 @@ def make_lines(tmp, base, ref):
                for i, f in enumerate(shard_filters(sim_test_classes(load_durations()), 4, "Category!=soak"))]
     L.append(Line("sim tests", ("merge", "nightly"), full_sh, eval_tests))
     L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", est=15)], eval_tests))
+    L.append(Line("gpu tests", ("fast", "merge"), [test_task("gpu", "Rts.Gpu.Tests", est=5)], eval_gpu))  # no window, no graphics card
     L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
 
     def eval_ref(ts):

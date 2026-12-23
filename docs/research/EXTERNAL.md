@@ -148,12 +148,13 @@ The owner asked not to reinvent the wheel and to download code where useful. The
 **Unreal**: its source needs a licence that was not accepted, so it was not downloaded; its ideas may be used, its code may not. **Unity**: its
 licences do not allow this use of its source.
 
-**Libraries for Vulkan from C#** (pages read 2026-12-22, nothing tried; the choice is in track R section 4.2):
+**Libraries for Vulkan from C#** (pages read 2026-12-22; VK2 runs the first and ppy.SDL3-CS, the others were not tried; the choice is in track R section 4.2):
 - [Vortice.Vulkan](https://www.nuget.org/packages/Vortice.Vulkan/) 3.4.0 (24 November 2026): MIT, .NET 10 and 11, no dependencies, headers 1.4.363;
-  bindings for Vulkan, Vulkan Memory Allocator, SPIRV-Cross, shaderc. Whether the native libraries for Linux and Windows are inside is not stated.
+  bindings for Vulkan, Vulkan Memory Allocator, SPIRV-Cross, shaderc. The native library of the Memory Allocator package is inside for linux-x64 and win-x64 (VK2 ran both, the second under Wine).
 - [Silk.NET](https://github.com/dotnet/Silk.NET): 2.x updated "ad hoc" by volunteers, 3.0 being written.
 - [SDL3-CS](https://github.com/edwardgushchin/SDL3-CS): zlib licence, SDL 3.4.20, native libraries in the packages `SDL3-CS.Linux` and
-  `SDL3-CS.Windows`. [ppy.SDL3-CS](https://github.com/ppy/SDL3-CS): MIT, linux-x64 and win-x64.
+  `SDL3-CS.Windows`. [ppy.SDL3-CS](https://github.com/ppy/SDL3-CS): MIT, the libraries of linux-x64
+  and win-x64 in one package. **Chosen by VK2** (2026.1217.0): it worked at once on X11 and Wayland, so the other was not tried; under Wine its window opens, with an open fault ([gpu.md](../architecture/gpu.md) "Limits").
 - [SDL's own GPU layer](https://wiki.libsdl.org/SDL3/CategoryGPU): aims at what most hardware shares, and says so to who needs more.
 - [DXVK's driver page](https://github.com/doitsujin/dxvk/wiki/Driver-support) (June 2026): its version 3 asks for Vulkan 1.4 drivers.
 - [Arm's account of a port](https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/porting-a-graphics-engine-to-the-vulkan-api)
