@@ -23,7 +23,7 @@ public static class HitboxOverlay
     private static readonly Colour Other = new(255, 140, 40, 255);
     private static readonly Colour Aim = new(255, 70, 60, 255);
 
-    public static void DrawWorld(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void DrawWorld(GameContext ctx, SimSnapshot cur, float alpha)
     {
         if (Input.Hotkeys.Hitboxes.Pressed()) On = !On;
         if (!On) return;
@@ -35,13 +35,14 @@ public static class HitboxOverlay
         }
         Draw3D.Flush();
         Draw3D.DisableDepthTest();
+        var poses = ctx.Snapshots.Poses!;
         Span<Vector3> c = stackalloc Vector3[8];
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];
             if ((uint)v.Bp >= (uint)_boxes.Length) continue;
-            var (pos, heading) = UnitRenderer.Interpolate(in v, prev, alpha);
-            var (s, co) = MathF.SinCos(heading);
+            var pos = poses.PlaceAt(v.Index, alpha);
+            var (s, co) = MathF.SinCos(poses.HeadingAt(v.Index, alpha));
             var p2 = new Vector2(pos.X, pos.Z);
             var boxes = _boxes[v.Bp];
             int main = Hitbox.MainBox(boxes);

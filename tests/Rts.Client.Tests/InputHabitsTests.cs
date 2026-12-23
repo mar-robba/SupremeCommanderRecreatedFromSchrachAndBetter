@@ -62,6 +62,9 @@ public unsafe class InputHabitsTests : IDisposable
         Assert.False(Hotkeys.Stop.Pressed());
     }
 
+    [Fact]
+    public void EveryBindingOfTheTableFires() => SdlInputTests.PlayTheTable(k => Play(KeyDown, (int)k), k => Play(KeyUp, (int)k), Empty);
+
     /// <summary>The key editor empties the queue at the click, then takes the first key and the modifiers held with it.</summary>
     [Fact]
     public void KeysQueueInTheOrderTheyWerePressedAndEndWithZero()

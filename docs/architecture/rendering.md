@@ -8,6 +8,19 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
 - A signature takes `Colour` and `RectF`, never raylib's colour and rectangle: the callers do not name raylib for them. Which renderers still
   speak to the card through raylib, and the module that moves each to Vulkan: `tools/client/raylib_files.txt` (platform.md).
 - raylib matrices are built with System.Numerics and transposed before `DrawMesh` (CLAUDE.md hard rule 5).
+- **Where a unit stands comes from one table** (R3), `PoseTable` (`Rendering/Core/PoseTable.cs`, in `SnapshotInterpolator.Poses`): a `UnitRow` per
+  sim slot for the previous and one for the current snapshot, written when a snapshot arrives, on a pool of the client's own (`ParPool`, never
+  `Par`: that one is the sim's). A frame asks `At(slot, alpha)` / `PlaceAt` / `HeadingAt`, only for units of the current snapshot, and never mixes
+  two `UnitView`s by itself. How a unit leans is in `PoseRules` (`Rendering/Core/PoseRules.cs`), in two halves: per tick and in the row (ground
+  tilt, bank, flight pitch), and per frame for what is drawn (bob, waves). Also of the frame, not in the table: a near walker's stand on the
+  ground, the Salem's lift and legs, recoil, warp-in, death. `UnitRow.Built` and `Damage` are drawn with the current row's value, not mixed.
+- **What a frame looks for among all units is found once per tick** (R3): `UnitLists` (`Rendering/Core/UnitLists.cs`, in `PoseTable.Lists`), one
+  `UnitList` per question (burning, builders, wakes, the four icon layers, ...), as sim slots in slot order; `snapshot.At(slot)` gives the view.
+  A list knows only what the tick decides: in view, selected, submerged, whose units they are stay with the reader. No new loop over
+  `SimSnapshot.Units` in the frame path: a new question is a new list, with its old condition in `UnitListsTests`.
+  `UnitLoopsTests` counts the loops that stay, each file with its reason (the card's instances, the minimap, once per tick, on a click).
+  "Is this unit selected?" and "these or those, nobody twice" are a `SlotSet` (same file): one bit per slot of the units of ONE snapshot, read
+  in slot order with `Next`; never ask `Selected.Contains` for each unit.
 - Units are GPU-instanced, one draw per blueprint mesh. Vertex colour alpha is a material tag (255 metal, 0 team
   colour, 128 glow); skinned faces also carry detail-atlas data ("Unit detail textures").
 - A new unit model goes in a new partial file, with one `case` line in `UnitModels` (a shared file).
@@ -60,8 +73,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - (R1) Instruments, on with `--perf-log` and in every `--screenshot` run, all off otherwise (a timer that is off costs about 2 ns): `PerfRun.cs` (the `perf-run:` line with the
   conditions of the run, the summary at exit), `FrameTimes.cs` (p50 / p95 / p99 and the worst frame with its stage), `LoopTimer.cs` (one
   `UnitLoop` per loop over all units; a new loop of that kind gets a value and one `using` line), `DriverTimer.cs` (time inside OpenGL
-  calls: the function pointers of raylib's library are replaced by timed ones), `MachineProbe.cs` (GPU clock and driver threads,
-  from `/sys` and `/proc`), `GpuMemory.cs` / `CpuMemory.cs` (MB by owner, and the memory of the process). Limits: with Mesa's glthread the driver time is only
+  calls: the function pointers of raylib's library are replaced by timed ones), `MachineProbe.cs` (GPU clock, driver threads, clock of the main
+  thread's core, temperature, from `/sys` and `/proc`), `MachineState.cs` (mains or battery and power profile, at both ends of a run), `GpuMemory.cs` / `CpuMemory.cs` (MB by owner, and the memory of the process). Limits: with Mesa's glthread the driver time is only
   the queueing, the work is on the line `driver threads`; the sim world is not walked (hard rule 3), so it is in `rest`. The wrappers
   cost time themselves: `--perf-plain` leaves them and the loop timers out. Reading and comparing the logs: `tools/test/client_log.py`.
 - (R1) The unit passes share the meshes' instance lists: opaque (`Draw`), then submerged and cloaked. A pass that gathers units starts with

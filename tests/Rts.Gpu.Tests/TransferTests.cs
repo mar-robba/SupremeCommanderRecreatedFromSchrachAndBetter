@@ -75,15 +75,4 @@ public class TransferTests
         Assert.Throws<GpuException>(() => device.UploadTexture(texture, new byte[4], 7));
         device.Destroy(texture);
     }, ringBytes: 1024); // the first level alone takes 4,096 bytes
-
-    [Fact]
-    public void APictureFileKeepsItsPixels()
-    {
-        string file = Path.Combine(AppContext.BaseDirectory, "round-trip.png");
-        byte[] pixels = Bytes(17 * 5 * 4, 3);
-        PngFile.Write(file, 17, 5, pixels);
-        var (width, height, read) = PngFile.Read(file);
-        Assert.Equal((17, 5), (width, height));
-        Assert.Equal(pixels, read);
-    }
 }

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -14,6 +15,34 @@ internal static class SpirvStructs
 {
     const int Name = 5, MemberName = 6, TypeInt = 21, TypeFloat = 22, TypeVector = 23, TypeMatrix = 24, TypeArray = 28, TypeRuntimeArray = 29,
         TypeStruct = 30, TypePointer = 32, Constant = 43, Decorate = 71, MemberDecorate = 72, ArrayStride = 6, MatrixStride = 7, Offset = 35;
+
+    /// <summary>What the compiled shaders inside a program share with its code.</summary>
+    public static IEnumerable<(string Shader, SpirvStruct Struct)> Shared(Assembly assembly) =>
+        assembly.GetManifestResourceNames().Where(n => n.EndsWith(".spv", StringComparison.Ordinal)).SelectMany(name =>
+        {
+            using Stream stream = assembly.GetManifestResourceStream(name)!;
+            byte[] bytes = new byte[stream.Length];
+            stream.ReadExactly(bytes);
+            // A block that is only "Thing things[]" is the door to an array: its element is compared, not the door.
+            return Read(bytes).Where(s => s.Members is not [{ Size: 0 }]).Select(s => (name, s));
+        });
+
+    /// <summary>Where a C# struct is not its twin in a shader.</summary>
+    public static List<string> Differences(SpirvStruct shader, Type twin)
+    {
+        var wrong = new List<string>();
+        FieldInfo[] fields = twin.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        if (fields.Length != shader.Members.Count) wrong.Add($"{twin.Name} has {fields.Length} fields, the shader {shader.Members.Count}");
+        foreach (SpirvMember member in shader.Members)
+        {
+            FieldInfo? field = fields.FirstOrDefault(f => f.Name.TrimStart('<').Split('>')[0].Equals(member.Name, StringComparison.OrdinalIgnoreCase));
+            if (field == null) wrong.Add($"{twin.Name} lacks '{member.Name}'");
+            else if ((int)Marshal.OffsetOf(twin, field.Name) is var offset && Marshal.SizeOf(field.FieldType.IsEnum ? Enum.GetUnderlyingType(field.FieldType) : field.FieldType) is var size && (offset, size) != (member.Offset, member.Size))
+                wrong.Add($"{twin.Name}.{member.Name}: {size} bytes at {offset}, in the shader {member.Size} at {member.Offset}");
+        }
+        if (shader.Stride != 0 && shader.Stride != Marshal.SizeOf(twin)) wrong.Add($"{twin.Name} takes {Marshal.SizeOf(twin)} bytes, a row in the shader {shader.Stride}");
+        return wrong;
+    }
 
     public static List<SpirvStruct> Read(ReadOnlySpan<byte> spirv)
     {

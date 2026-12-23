@@ -26,6 +26,7 @@ the bench's print threshold then. New stages add columns (the header is the unio
 
 - `commit` (short sha, `+dirty` = uncommitted changes), `date`, `load`, `runs`, `noisy` (runs kept although other
   processes were busy: 0 for a recorded row unless `--force`), `busy` (most cores other processes used during a run),
+  `power` (R3: `mains, profile performance`; older rows `unknown`; only rows of the same state are compared),
   `hash` (the run's final state hash: a change means the sim changed, so the numbers changed for a reason);
 - `tick_avg`, `tick_p50`, `tick_p95`: ms per sim tick;
 - `<Stage>_avg`, `<Stage>_p50`, `<Stage>_p95`: ms per tick of each `SimProfile` stage (Movement, Path, Ai, ...);

@@ -18,7 +18,7 @@ layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer Gr
 
 struct GroundCorner { float height; uint normal; uint lit; float open; }; // normal x and z; lit by the sun at strides 1, 2, 4, 8
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer GroundCorners { GroundCorner rows[]; };
-struct GroundPiece { ivec2 corner; int level; float drop; };
+struct GroundPiece { int x; int z; int level; float drop; };
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer GroundPieces { GroundPiece rows[]; };
 
 struct Surface { vec3 color; vec3 normal; float rough; vec2 macro; }; // macro: two wide noises

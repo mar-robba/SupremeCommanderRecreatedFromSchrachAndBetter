@@ -14,6 +14,9 @@ public sealed class SizeOnlyWindow : IWindow
     private int _width, _height;
     private bool _open;
 
+    /// <summary>Pixels of the card in one of the window, as on a screen with a scale.</summary>
+    public float CardScale { get; init; } = 1;
+
     public void Open(int width, int height, string title) => (_width, _height, _open) = (width, height, true);
     public void Close() => _open = false;
     public bool ShouldClose() => false;
@@ -26,8 +29,8 @@ public sealed class SizeOnlyWindow : IWindow
     public void ToggleBorderless() => _flags ^= WindowFlags.BorderlessWindowMode;
     public int Width() => _width;
     public int Height() => _height;
-    public int RenderWidth() => _width;
-    public int RenderHeight() => _height;
+    public int RenderWidth() => (int)(_width * CardScale);
+    public int RenderHeight() => (int)(_height * CardScale);
     public void SetSize(int width, int height) => (_width, _height) = (width, height);
     public void SetPosition(int x, int y) { }
     public void SetIcon(Picture icon) { }

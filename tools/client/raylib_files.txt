@@ -2,13 +2,7 @@
 # (docs/roadmap2/track-R-render-core.md); VK8 then deletes the OpenGL files. It only gets shorter: RaylibFilesTests holds it to the code.
 # "raylib itself" = compares with raylib: the script skips it.
 # path | module
-src/Rts.Client/Rendering/IconAtlas.cs | VK4
-src/Rts.Client/Backend/Raylib/MediaFont.cs | VK4
 src/Rts.Client/Backend/Raylib/MediaPicture.cs | VK7
-src/Rts.Client/Menus/MapPreview.cs | VK4
-src/Rts.Client/UI/Minimap.cs | VK4
-src/Rts.Client/UI/RectBatch.cs | VK4
-src/Rts.Client/UI/Ui.cs | VK4
 src/Rts.Client/Rendering/FogRenderer.cs | VK5
 src/Rts.Client/Rendering/FrameView.cs | VK5
 src/Rts.Client/Rendering/Lights.cs | VK5
@@ -44,6 +38,7 @@ src/Rts.Client/Rendering/UnitRenderer.Status.cs | R5
 src/Rts.Client/Rendering/UnitRenderer.Submerged.cs | R5
 src/Rts.Client/Rendering/UnitRenderer.cs | R5
 src/Rts.Client/Rendering/IconRenderer.cs | R6
+src/Rts.Client/Backend/Raylib/MediaFont.cs | VK8
 src/Rts.Client/Backend/Raylib/RaylibDraw2D.cs | VK8
 src/Rts.Client/Backend/Raylib/RaylibDraw3D.cs | VK8
 src/Rts.Client/Backend/Raylib/RaylibInput.cs | VK8

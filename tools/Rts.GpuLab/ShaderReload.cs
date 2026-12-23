@@ -13,7 +13,7 @@ namespace Rts.GpuLab;
 public sealed class ShaderReload(GpuDevice device, IReadOnlyList<string> shaders, IReadOnlyList<string> folders, Action<string> say) : IDisposable
 {
     readonly string _made = Directory.CreateTempSubdirectory("rts-reload-").FullName;
-    DateTime _seen = Newest(shaders, folders);
+    string _seen = State(shaders, folders);
     Task<(int Code, string Text)>? _compiling;
 
     /// <summary>The shaders of this program, where its build found them.</summary>
@@ -22,10 +22,11 @@ public sealed class ShaderReload(GpuDevice device, IReadOnlyList<string> shaders
     static string[] Built(string key) =>
         typeof(ShaderReload).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().First(a => a.Key == key).Value!.Split(';', StringSplitOptions.RemoveEmptyEntries);
 
-    static DateTime Newest(IEnumerable<string> shaders, IEnumerable<string> folders)
+    /// <summary>Every file with its time: also a file that comes back with an older one (git, a copy) is a change.</summary>
+    internal static string State(IEnumerable<string> shaders, IEnumerable<string> folders)
     {
         IEnumerable<string> includes = folders.Concat(shaders.Select(s => Path.GetDirectoryName(s)!)).Distinct().Where(Directory.Exists).SelectMany(f => Directory.EnumerateFiles(f, "*.glsl"));
-        return shaders.Concat(includes).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty().Max();
+        return string.Join('\n', shaders.Concat(includes).Order(StringComparer.Ordinal).Select(f => $"{f} {File.GetLastWriteTimeUtc(f).Ticks}"));
     }
 
     /// <summary>Between two frames, as often as wanted: never waits. True when pipelines were made again.</summary>
@@ -33,7 +34,7 @@ public sealed class ShaderReload(GpuDevice device, IReadOnlyList<string> shaders
     {
         if (_compiling == null)
         {
-            DateTime now = Newest(shaders, folders);
+            string now = State(shaders, folders);
             if (now == _seen) return false;
             _seen = now;
             _compiling = Task.Run(Compile);

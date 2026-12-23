@@ -80,7 +80,7 @@ public sealed partial class EffectsRenderer
     /// <summary>Emits wakes and builds the underwater particle quads (after the main particle build).</summary>
     private void NavalFrame(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
     {
-        EmitWakes(dt, cur, prev, alpha, fv);
+        EmitWakes(dt, _ctx.Snapshots.Poses!, cur, prev, alpha, fv);
         if (_uwCount == 0) return;
         var right = fv.CamRight;
         var up = fv.CamUp;
@@ -316,7 +316,7 @@ public sealed partial class EffectsRenderer
     /// <summary>Foam wakes behind moving surface ships (game time, ~12 emissions per second, pooled particles within
     /// 300 u of the camera); (V9) ships and hover units over water also stamp the water's wake texture at any zoom
     /// (<see cref="WaterSky.Stamp"/>: bow, hull and stern discs that fade over ~20 s).</summary>
-    private void EmitWakes(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
+    private void EmitWakes(float dt, PoseTable poses, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
     {
         if (prev == null || dt <= 0) return;
         _wakeAcc += dt;
@@ -329,21 +329,19 @@ public sealed partial class EffectsRenderer
         float water = Water;
         float k = step / 0.08f * _ps.Lod;
         using (LoopTimer.Time(UnitLoop.Wakes)) // (R1)
-        for (int i = 0; i < cur.UnitCount; i++)
+        foreach (int slot in poses.Lists[UnitList.Wakes])
         {
-            ref var v = ref cur.Units[i];
-            if ((uint)v.Bp >= (uint)_ctx.Db.All.Count) continue;
+            ref var v = ref cur.At(slot);
             var bp = _ctx.Db[v.Bp];
             var layer = bp.Movement.Layer;
-            if (layer is not (MotionLayer.Water or MotionLayer.Hover) || (v.Flags & UnitFlags.UnderConstruction) != 0) continue;
             if (layer == MotionLayer.Hover && (!stamps || _ctx.Terrain.GetHeight(v.Pos.X, v.Pos.Z) > water - 0.05f)) continue;
             if (!prev.TryGetUnit(v.Index, v.Gen, out var pv)) continue;
             var vel = new Vector2(v.Pos.X - pv.Pos.X, v.Pos.Z - pv.Pos.Z) / tickDt;
             float speed = vel.Length();
             if (speed < 0.25f) continue;
-            var pos = Vector3.Lerp(pv.Pos, v.Pos, alpha);
+            var pos = poses.PlaceAt(slot, alpha);
             float len = MathF.Max(1.5f, bp.Visual.Size.Z), wid = MathF.Max(0.8f, bp.Visual.Size.X);
-            float h = pv.Heading + Rts.Sim.Core.DMath.AngleDiff(pv.Heading, v.Heading) * alpha;
+            float h = poses.HeadingAt(slot, alpha);
             var fwd = new Vector3(MathF.Cos(h), 0, MathF.Sin(h));
             var right = new Vector3(-fwd.Z, 0, fwd.X);
             float sf = Math.Clamp(speed / MathF.Max(1f, bp.Movement.MaxSpeed), 0.25f, 1f);

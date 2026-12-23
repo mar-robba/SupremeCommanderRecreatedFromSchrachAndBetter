@@ -69,12 +69,7 @@ public sealed class SaveListScreen : IScreen
         bool canOpen = sel?.Info != null && !modal;
         if (MenuUi.BigButton(Ui.R(x, by, bw, bh), _returnTo != null ? "Back to Game" : "Back", !modal) || (!modal && MenuUi.KeyPressed(Key.Escape)))
         {
-            if (_returnTo != null)
-            {
-                _returned = true;
-                _app.Go(_returnTo);
-            }
-            else _app.ToMainMenu();
+            Back();
             return;
         }
         var openR = Ui.R(panel.X + panel.Width - bw, by, bw, bh);
@@ -199,6 +194,16 @@ public sealed class SaveListScreen : IScreen
     {
         _app.Go(new FileLoadingScreen(_app, e.Path, _replays, _app.MenuGameOptions(), fromList: true));
     }
+
+    /// <summary>The Back button.</summary>
+    public void Back()
+    {
+        _returned = _returnTo != null;
+        if (_returnTo != null) _app.Go(_returnTo);
+        else _app.ToMainMenu();
+    }
+
+    public string? SaveAtTheEnd(Action<string?> done) => _returned ? null : _returnTo?.SaveAtTheEnd(done);
 
     /// <summary>Disposes the paused game it was opened from, unless Back returned to it.</summary>
     public void Dispose()

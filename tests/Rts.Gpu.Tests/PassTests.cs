@@ -132,6 +132,20 @@ public class PassTests
     });
 
     /// <summary>A triangle of opaque pixels on nothing: at its edge the resolved picture holds quarters, inside it is whole.</summary>
+    /// <summary>A minimised window has no size: nothing is made again, and the picture is still there when it comes back.</summary>
+    [Fact]
+    public void TargetsKeepTheirSizeWhenTheWindowHasNone() => CpuDevice.Run(device =>
+    {
+        TextureHandle target = device.CreateTarget("test", "picture", GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
+        foreach (var (width, height) in new[] { (32, 16), (0, 0), (0, 16), (32, 0) }) device.ResizeTargets(width, height);
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("clear").Color(target, Vector4.One).Begin();
+        commands.EndPass();
+        device.EndFrame();
+        Assert.Equal(32 * 16 * 4, device.Read(target).Length);
+        device.Destroy(target);
+    });
+
     [Fact]
     public void FourSamplesBecomeOneAndEndThere() => CpuDevice.Run(device =>
     {

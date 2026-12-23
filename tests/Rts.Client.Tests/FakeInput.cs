@@ -62,6 +62,7 @@ public sealed class FakeInput : IInput, ICursor, IClipboard, IDisposable
     public float Wheel() => WheelSteps;
     public void ShowCursor() => Hidden = false;
     public void HideCursor() => Hidden = true;
+    public void Hold() => Hidden = true;
     public bool IsCursorHidden() => Hidden;
     public bool IsCursorOnScreen() => OnScreen;
     public void MoveTo(int x, int y) { Mouse = new(x, y); Moves.Add(Mouse); }

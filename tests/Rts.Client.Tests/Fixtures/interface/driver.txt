@@ -1,0 +1,1 @@
+llvmpipe (LLVM 22.1.2, 256 bits), llvmpipe Mesa 26.2.4-1ubuntu1~26.04.1 (LLVM 22.1.2)

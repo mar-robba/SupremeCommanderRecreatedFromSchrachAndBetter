@@ -16,8 +16,12 @@ public sealed class Autosave
     public const int Slots = 3;
     public const string NamePrefix = "autosave_";
 
+    /// <summary>(VK4) A game this short (one minute) does not replace an autosave when a lost card ends it.</summary>
+    public const int MinTicksAtTheEnd = 600;
+    public const string LeftOutAtTheEnd = "You had played for less than a minute, so your three autosaves were not replaced.";
+
     public readonly int IntervalTicks;
-    private int _lastTick = -1;
+    private int _firstTick = -1, _lastTick = -1;
     private string? _lastSlot;
 
     public Autosave(int intervalTicks = DefaultIntervalTicks) => IntervalTicks = Math.Max(1, intervalTicks);
@@ -33,7 +37,7 @@ public sealed class Autosave
     {
         if (_lastTick < 0 || tick < _lastTick)
         {
-            _lastTick = tick;
+            _firstTick = _lastTick = tick;
             return false;
         }
         if (tick - _lastTick < IntervalTicks) return false;
@@ -46,6 +50,14 @@ public sealed class Autosave
     {
         _lastSlot = PickSlot(_lastSlot);
         return _lastSlot;
+    }
+
+    /// <summary>(VK4) Slot for the save of a game that a lost card ends: an empty one, or the oldest when the game has run
+    /// <see cref="MinTicksAtTheEnd"/> since the first tick seen; else null. A card that fails at every start leaves the good autosaves alone.</summary>
+    public string? SlotAtTheEnd(int tick)
+    {
+        bool longEnough = _firstTick >= 0 && tick - _firstTick >= MinTicksAtTheEnd;
+        return longEnough || !File.Exists(SaveStore.SavePath(PickSlot(_lastSlot))) ? NextSlot() : null;
     }
 
     /// <summary>Save name of slot 1..3: "autosave_1".</summary>

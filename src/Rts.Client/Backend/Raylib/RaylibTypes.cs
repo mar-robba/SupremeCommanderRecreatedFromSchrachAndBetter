@@ -19,6 +19,9 @@ public static unsafe class RaylibTypes
     public static BlendMode Rl(this Blend b) => (BlendMode)b;
     public static ConfigFlags Rl(this WindowFlags f) => (ConfigFlags)f;
 
+    /// <summary>The number is raylib's own; always RGBA.</summary>
+    public static Texture2D Rl(this FlatTexture t) => new() { Id = t.Number, Width = t.Width, Height = t.Height, Mipmaps = 1, Format = PixelFormat.UncompressedR8G8B8A8 };
+
     public static Colour Ours(this Color c) => Unsafe.BitCast<Color, Colour>(c);
     public static Rectangle* Rl(RectF* r) => (Rectangle*)r;
     public static Rectangle** Rl(RectF** r) => (Rectangle**)r;

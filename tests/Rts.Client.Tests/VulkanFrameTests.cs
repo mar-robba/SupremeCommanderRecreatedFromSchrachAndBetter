@@ -11,20 +11,25 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class VulkanFrameTests
 {
-    /// <summary>The menus' moving map (VK5) without its texts: VK4 (b) changes this together with what it draws.</summary>
-    [Fact]
-    public void ThePictureComesWithoutAWindow()
+    /// <summary>The interface over the menus' moving map and over a game's (VK5): both are there, in many colours, with the letters and lines of the interface.</summary>
+    [Theory]
+    [InlineData("--menu")]
+    [InlineData("--demo")]
+    public void ThePictureComesWithoutAWindow(string screen)
     {
-        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-menu.png");
+        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}{screen}.png");
         try
         {
-            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--menu", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
+            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
 #if DEBUG
             Assert.True(output.Contains("validation on"), "the validation layer is missing: vulkan-validationlayers\n" + output);
 #endif
             var picture = Png.Load(file);
             Assert.Equal((320, 200), (picture.Width, picture.Height));
             Assert.True(Colours(picture.Rgba) > 2000, output);
+            int letters = 0;
+            for (int i = 0; i < picture.Rgba.Length; i += 4) letters += Math.Min(picture.Rgba[i], Math.Min(picture.Rgba[i + 1], picture.Rgba[i + 2])) > 170 ? 1 : 0;
+            Assert.True(letters > 500, $"only {letters} pixels of letters and lines"); // 752 in the menu
         }
         finally { File.Delete(file); }
     }
@@ -257,16 +262,22 @@ public class VulkanFrameTests
     /// <summary>Exit code 1 = also a message of the validation layer (Gfx.Say).</summary>
     private static string Run(params string[] args)
     {
+        var (exit, output) = Start([], args);
+        Assert.True(exit == 0, $"exit code {exit}\n{output}");
+        return output;
+    }
+
+    internal static (int Exit, string Output) Start((string Name, string Value)[] environment, params string[] args)
+    {
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Rts.Client.dll"));
         foreach (string a in args) start.ArgumentList.Add(a);
+        foreach (var (name, value) in environment) start.Environment[name] = value;
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEndAsync();
         var output = process.StandardOutput.ReadToEndAsync();
         if (!process.WaitForExit(120_000)) { process.Kill(); Assert.Fail("no end after two minutes"); }
-        string all = output.Result + errors.Result;
-        Assert.True(process.ExitCode == 0, $"exit code {process.ExitCode}\n{all}");
-        return all;
+        return (process.ExitCode, output.Result + errors.Result);
     }
 
     private static readonly Camera3 Camera = new(new Vector3(40, 55, 90), new Vector3(60, 3, 30), Vector3.UnitY, 45, Projection.Perspective);

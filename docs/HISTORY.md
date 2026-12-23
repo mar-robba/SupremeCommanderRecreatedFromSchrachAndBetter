@@ -4366,6 +4366,60 @@ missing or broken font file (the old game stopped with a crash on a broken one, 
 
 **Known issues / follow-ups.** ROADMAP "Review findings left open". Windows not tried (parked by the owner).
 
+### (R3) Poses once per tick, lists instead of loops — report (merged 2026-12-23, 0370d96b)
+Fifth module of track R. Six agent runs on Opus and one review (merge, nothing blocked); 75 files, +2,134 -543.
+Merge gate on c9a78a00, alone on the machine: 15 pass, 0 fail in 4:38 (1006 sim, 1271 client, 82 gpu, 51 net tests, 32 soak games); the
+architecture review was red at first for a line without a reason in an old commit message, and green once that message had one (26b54869, the same files).
+
+**What works.** How every unit stands (place, tilt, bob, bank, walking ship) is worked out once when a snapshot arrives, on a small pool of the client's own
+(`PoseTable`, `PoseRules`); a frame only mixes the two ticks. What a frame looks for (damaged, builders, aircraft, shields, icons by layer ...) stands in 24 lists
+made once per tick (`UnitLists`), read by the loops of `Rendering/`, `UI/` and `Audio/`. `UnitLoopsTests` counts the loops over all units, each with its reason, and is
+red for a new one. **A click, a box and a double-click go by the place a unit is drawn at**, no longer by its place at the last tick.
+
+**Checked.** Each list against the old loop's condition; the old picking rule asked about the drawn places, at 5 cameras; hover and selection seen in the game; 60
+pictures against `reference-r1`: 43 differ, the four worst looked at enlarged, nothing to see. Click, box and double-click only by tests (no hook in the game).
+
+**Numbers** (16k units, camera 200, 1920x1080, mains, `performance`, 69-81 C, load 0.6-2, one run each in the order old, new, new, old; ms, both runs):
+
+| | fight, old | fight, new | march, old | march, new |
+|---|---|---|---|---|
+| CPU frame p50, no vsync | 16.4 / 14.8 | 13.9 / 13.5 | 11.4 / 11.3 | 8.9 / 9.3 |
+| CPU frame p95, no vsync | 22.2 / 21.0 | 19.1 / 19.0 | 15.9 / 16.2 | 12.9 / 14.5 |
+| Loops over units, no vsync | 10.8 / 10.1 | 8.3 / 8.0 | 9.3 / 9.3 | 7.0 / 7.4 |
+| Sim tick p50, no vsync | 19.3 / 18.4 | 23.1 / 23.0 | 19.1 / 18.7 | 22.9 / 23.2 |
+| CPU frame p50, vsync | 11.0 / 12.0 | 9.2 / 9.5 | 4.7 / 4.5 | 3.4 / 3.3 |
+| **Sim tick p50, vsync** | 12.2 / 14.3 | 13.0 / 14.2 | 9.1 / 8.4 | 8.7 / 8.5 |
+
+With vsync, as a player has it, the tick is not longer. Without vsync it is about 4 ms longer in every pair, and the cause is not proven: the client draws more frames
+beside it, and its core's clock was lower too (open line in ROADMAP). A frame with a tick is 1.3-2.2 ms longer than the others (aim 2). What is left is the
+renderer's gathering, 3.7-4.6 ms (R4), the icons 1.5-1.9 and the minimap's dots 1.4-1.7 (R6): so "half the frame" was not reached here and is not this module's aim any more.
+
+**Known issues / follow-ups.** ROADMAP "Review findings left open".
+
+### (VK4) The game's window, input and interface on Vulkan — report (merged 2026-12-23, ab72011b)
+Sixth module of track R, in two parts made side by side. (a) window and input: six agent runs on Opus, one review that sent it back for two repairs (lost card and saves). (b) the
+interface: three agent runs, one review (merge). 95 files, +3,480 -628. One merge gate for both, on 250a05dc, in 5:10: 13 of 15 lines
+green; `client tests` and `net tests` were ended by the system because the machine had no memory left (no test had failed), and passed when run again on the same commit (1325 and 51 tests).
+**Nothing changes for the player yet**: OpenGL stays the default.
+
+**What works.** `--gfx vk` opens the game in SDL3's window and shows its frame through `Rts.Gpu`: every menu, the panels, the letters, the minimap. Behind the interface there is one colour until
+VK5 brings the world. Keys, mouse, wheel, text, free look, full screen, screens, vsync, scaled Wayland screens, minimising. Without a driver or a card the player reads one message. A card
+lost while playing ends the game with an autosave, a report file and a message; a game under a minute replaces no good autosave. One PNG code is left of three.
+**Try it:** COMMANDS, `--gfx vk`, `--gfx vk --hidden --screenshot F.png`, `--lose-device N`.
+
+**Checked.** The habits of the input on SDL's own events; window, sizes and endings on a private GNOME screen, X11 and Wayland; the 36 pictures of menus and panels looked at, at two scales; a
+fault put on purpose in one corner of a triangle, seen; OpenGL against `reference-r1` (246 pictures) for (b): only the version text of four menus and one known pixel differ; for (a):
+the same five; one visible window of 12 s on the desktop.
+
+**Numbers** (under load, `performance`, mains). 5,000 rectangles and 2,000 letters: 0.12-0.16 ms of processor (aim 0.5), on the processor-only driver, so the card's own memory is not in it.
+`detail.png` read in 92-121 ms (was 284-334), a 1280x720 screenshot written in 44-47 ms (was 304-317; the file is 20 % larger).
+
+**Changed on OpenGL too, on purpose.** A window keeps its place on its own screen when full screen or resolution changes; the title has a plain dash; a fault while closing no longer skips the other parts.
+
+**The join.** Git joined `GameSession.FrameVulkan.cs` without a word and it did not compile: it is the second copy of the frame, and R3 had changed what the first one calls.
+
+**Known issues / follow-ups.** A window under Wine stops after 17 pictures (VK8). To be tried by hand: typed text, wheel, free look, clipboard. The rest: ROADMAP "Review findings left open".
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

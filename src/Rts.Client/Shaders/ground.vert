@@ -16,7 +16,7 @@ layout(location = 2) out vec2 openAndLit;
 void main() {
     GroundPiece piece = pieces.rows[gl_InstanceIndex];
     int number = gl_VertexIndex % 4225; // 65 x 65; those above hang below the edge and hide the cracks between two levels
-    ivec2 at = min(piece.corner + ivec2(number % 65, number / 65), ivec2(ground.mapSize));
+    ivec2 at = min(ivec2(piece.x, piece.z) + ivec2(number % 65, number / 65), ivec2(ground.mapSize));
     GroundCorner c = corners.rows[at.y * (int(ground.mapSize.x) + 1) + at.x];
     bool hangs = gl_VertexIndex >= 4225 && all(greaterThan(at, ivec2(0))) && all(lessThan(at, ivec2(ground.mapSize))); // nothing hangs at the end of the map
     fromCamera = FromCamera(view, vec3(at.x, c.height - (hangs ? piece.drop : 0), at.y));

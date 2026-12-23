@@ -25,7 +25,7 @@ public sealed partial class EffectsRenderer
 {
     /// <summary>Model source for the emitters (set by GameSession; null = the model-top fallback from the blueprint size).</summary>
     public UnitRenderer? Units;
-    private byte[]? _bxStyle; // per blueprint: 0 = own beams elsewhere, 1 = UEF-style beams, 2 = Cybran nanites
+    private byte[]? _bxStyle; // per blueprint: 1 = UEF-style beams, 2 = Cybran nanites
     private readonly Vector3[] _bxCand = new Vector3[12];
     private readonly int[] _bxPick = new int[3];
 
@@ -33,36 +33,27 @@ public sealed partial class EffectsRenderer
     private static readonly Vector4 CaptureCol = new(1f, 0.82f, 0.3f, 1), MatterCol = new(0.5f, 1f, 0.35f, 1), UnitMatterCol = new(1f, 0.6f, 0.25f, 1);
     private static readonly Vector3 BayLamp = new(1.6f, 0.9f, 0.3f);
 
-    private bool BuilderWorking(in UnitView v) =>
-        v.WorkTarget != -1 && v.WorkTarget != v.Index && (uint)v.Bp < (uint)_bxStyle!.Length && _bxStyle[v.Bp] != 0
-        && (v.Flags & UnitFlags.UnderConstruction) == 0;
-
-    private void BuildFrame(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
+    private void BuildFrame(float dt, PoseTable poses, SimSnapshot cur, float alpha, FrameView fv)
     {
         if (!BuildFx.On) return;
         if (_bxStyle == null)
         {
             _bxStyle = new byte[_ctx.Db.Count];
-            for (int i = 0; i < _bxStyle.Length; i++)
-            {
-                var bp = _ctx.Db[i];
-                bool own = bp.Visual.Shape == "fatboy" || Drones.KindOf(i).Item1 != StationDrones.Kind.None;
-                _bxStyle[i] = own ? (byte)0 : UnitModels.IsCybranShape(bp.Visual.Shape) ? (byte)2 : (byte)1;
-            }
+            for (int i = 0; i < _bxStyle.Length; i++) _bxStyle[i] = UnitModels.IsCybranShape(_ctx.Db[i].Visual.Shape) ? (byte)2 : (byte)1;
         }
         int builders = 0;
         using (LoopTimer.Time(UnitLoop.Builders)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
-            if (BuilderWorking(in cur.Units[k]) && fv.SphereVisible(cur.Units[k].Pos, 30f)) builders++;
+        foreach (int slot in poses.Lists[UnitList.Builders])
+            if (fv.SphereVisible(cur.At(slot).Pos, 30f)) builders++;
         if (builders == 0) return;
         int motes = BuildFxMath.MotesPerBuilder(builders), lights = 0;
         float zs = Math.Clamp(Atmosphere.CameraDistance / 90f, 1f, 3f), t = Atmosphere.Time;
         using (LoopTimer.Time(UnitLoop.BuilderFx)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
+        foreach (int slot in poses.Lists[UnitList.Builders])
         {
-            ref var v = ref cur.Units[k];
-            if (!BuilderWorking(in v)) continue;
-            var (pos, h) = UnitRenderer.Interpolate(v, prev, alpha);
+            ref var v = ref cur.At(slot);
+            var pos = poses.PlaceAt(slot, alpha);
+            float h = poses.HeadingAt(slot, alpha);
             if (!fv.SphereVisible((pos + v.WorkPos) * 0.5f, Vector3.Distance(pos, v.WorkPos) * 0.5f + 4f)) continue;
             var bp = _ctx.Db[v.Bp];
             var model = Units?.ModelFor(bp);
@@ -76,7 +67,7 @@ public sealed partial class EffectsRenderer
             if (tv >= 0)
             {
                 ref var tu = ref cur.Units[tv];
-                (tPos, th) = UnitRenderer.Interpolate(tu, prev, alpha);
+                (tPos, th) = (poses.PlaceAt(tu.Index, alpha), poses.HeadingAt(tu.Index, alpha));
                 var tbp = _ctx.Db[tu.Bp];
                 var size = tbp.Visual.Size;
                 var tm = Units?.ModelFor(tbp);

@@ -1,7 +1,7 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area platform: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
-src/Rts.Client/Backend/Draw2D.cs: Blend{Alpha Additive Multiplied AddColors SubtractColors AlphaPremultiply Custom CustomSeparate}, IDraw2D, Draw2D -- How a colour meets what is under it.
+src/Rts.Client/Backend/Draw2D.cs: Blend{Alpha Additive Multiplied AddColors SubtractColors AlphaPremultiply Custom CustomSeparate}, Smoothing{None Linear Mipmaps}, FlatTexture, FlatLetters, FlatRect, IDraw2D, Draw2D -- How a colour meets what is under it.
 src/Rts.Client/Backend/Draw3D.cs: IDraw3D, Draw3D -- (VK1) What draws for Draw3D:
 src/Rts.Client/Backend/GameWindow.cs: GameWindow -- (VK1) The door to the window:
 src/Rts.Client/Backend/Gfx.cs: Gfx -- (VK4) Which library draws:
@@ -16,10 +16,12 @@ src/Rts.Client/Backend/Raylib/RaylibTypes.cs: RaylibTypes -- (VK1) Between the g
 src/Rts.Client/Backend/Raylib/RaylibWindow.cs: RaylibWindow -- (VK1) The window on raylib (GLFW).
 src/Rts.Client/Backend/SoundOut.cs: SoundOut -- (VK1) The door to the loudspeakers.
 src/Rts.Client/Backend/UserInput.cs: UserInput -- (VK1) The door to keyboard, mouse, pointer and clipboard:
-src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs: VulkanDraw2D -- (VK4) Draw2D on Vulkan.
+src/Rts.Client/Backend/Vulkan/VulkanDraw2D.Pictures.cs: VulkanDraw2D -- (VK4) The textures of Draw2D by our own number (0 = none), and the letters.
+src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs: FlatShape, FlatParameters, VulkanDraw2D -- (VK4) One shape of the interface, as ui-flat.vert reads it.
 src/Rts.Client/Backend/Vulkan/VulkanDraw3D.cs: VulkanDraw3D -- (VK4) Draw3D on Vulkan:
 src/Rts.Client/Backend/Vulkan/VulkanFrame.cs: VulkanFrame -- (VK4) The game's frame on Vulkan:
 src/Rts.Client/Backend/Vulkan/VulkanWindow.cs: VulkanWindow -- (VK4) A window that is drawn by Vulkan:
+src/Rts.Client/Backend/Vulkan/WindowSurface.cs: WindowSurface -- (VK4) The window as Rts.Gpu asks for it:
 src/Rts.Platform/Camera3.cs: Projection{Perspective}, Camera3, Ray3 -- How a Camera3 draws depth.
 src/Rts.Platform/Colour.cs: Colour -- A colour on the screen (sRGB, straight alpha):
 src/Rts.Platform/IInput.cs: IInput, ICursor, IClipboard -- Keyboard and mouse as they are in this frame.
@@ -37,4 +39,8 @@ src/Rts.Platform/Media/Png.cs: Png -- (VK1) PNG files.
 src/Rts.Platform/Media/TrueTypeFont.cs: OutlineStep, OutlineKind{Move Line Curve}, TrueTypeFont -- One step of a glyph's outline in font units:
 src/Rts.Platform/NoInput.cs: NoInput -- (VK4) No keyboard, no mouse, an empty clipboard:
 src/Rts.Platform/RectF.cs: RectF -- A rectangle in pixels:
+src/Rts.Platform/Sdl/SdlInput.cs: SdlInput -- (VK4) Keyboard, mouse, pointer and clipboard on SDL3.
+src/Rts.Platform/Sdl/SdlKeys.cs: SdlKeys -- (VK4) SDL3's places on the keyboard as Key.
+src/Rts.Platform/Sdl/SdlMessage.cs: SdlMessage -- (VK4) A message of the system's own, for when the game has no window to write in.
+src/Rts.Platform/Sdl/SdlWindow.cs: WindowException, SdlWindow -- The window system refuses:
 src/Rts.Platform/SizeOnlyWindow.cs: SizeOnlyWindow, FramePace -- (VK4) A window that is only a size:

@@ -64,6 +64,9 @@ public sealed class VulkanFrame : IDisposable
         return new GpuShader(name, bytes);
     }
 
+    /// <summary>The window shows each picture with the screen's refresh; can change at any frame.</summary>
+    internal bool Vsync { set { if (_chain != null) _chain.Vsync = value; } }
+
     /// <summary>Records the passes of the frame that is open.</summary>
     public GpuCommands Commands => _commands ?? throw new GpuException("drawing outside GameWindow.BeginFrame / EndFrame");
 
@@ -77,7 +80,8 @@ public sealed class VulkanFrame : IDisposable
 
     internal void Begin(int width, int height)
     {
-        (Width, Height) = (Math.Max(1, width), Math.Max(1, height)); // a minimised window has no size
+        // A window out of sight keeps the size it had (SdlWindow), and Acquire gives no image: the frame is drawn into Target and not shown.
+        (Width, Height) = (width, height);
         Device.ResizeTargets(Width, Height);
         _commands = Device.BeginFrame();
         Clear(Colour.Black);

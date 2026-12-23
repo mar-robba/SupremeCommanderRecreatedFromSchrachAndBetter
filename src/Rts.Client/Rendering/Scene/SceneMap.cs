@@ -28,7 +28,7 @@ public sealed class SceneMap : IDisposable
     private struct LayerNumbers { private uint _first; }
 
     /// <summary>ground.glsl.</summary>
-    [StructLayout(LayoutKind.Sequential)]
+    [StructLayout(LayoutKind.Sequential, Size = 144)]
     private struct Ground
     {
         public Vector2 MapSize;
@@ -36,7 +36,7 @@ public sealed class SceneMap : IDisposable
         public Vector4 ShoreGlow;
         public LayerNumbers Layers;
         public uint Weights1, Weights2, Macro, Far, Smoothing, Repeating;
-        public float Cliffs, OwnShadow, Time, Unused1, Unused2, Unused3;
+        public float Cliffs, OwnShadow, Time;
     }
 
     [StructLayout(LayoutKind.Sequential)]

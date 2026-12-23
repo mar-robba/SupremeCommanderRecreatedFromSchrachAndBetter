@@ -135,7 +135,7 @@ public sealed unsafe partial class GpuDevice
     public void ResizeTargets(int width, int height)
     {
         Enter();
-        if ((width, height) == _targetSize) return;
+        if ((width, height) == _targetSize || width <= 0 || height <= 0) return; // 0: a window out of sight, the pictures keep their size
         if (_frameList != null) _commands.BetweenPasses("ResizeTargets");
         foreach (TextureRecord old in _textures.Live.Where(t => t.FollowsSize).ToList())
         {

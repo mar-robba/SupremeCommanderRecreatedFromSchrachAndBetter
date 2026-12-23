@@ -110,6 +110,7 @@ public sealed unsafe class GpuCommands
             pDepthAttachment = depth == null ? null : &depthInfo,
         };
         _api.vkCmdBeginRendering(_list, &info);
+        _area = (size.Width, size.Height);
         var viewport = new VkViewport(0, 0, size.Width, size.Height, 0, 1);
         _api.vkCmdSetViewport(_list, 0, 1, &viewport);
         _api.vkCmdSetScissor(_list, 0, 1, &area);
@@ -164,6 +165,17 @@ public sealed unsafe class GpuCommands
         _api.vkCmdBindPipeline(_list, BindPoint, record.Pipeline);
         _piped = true;
     }
+
+    /// <summary>The draws after it, in this pass, change only this part of the target. What lies outside the target is cut off.</summary>
+    public void Scissor(int x, int y, int width, int height)
+    {
+        InPass("Scissor", drawing: true);
+        int left = Math.Clamp(x, 0, _area.Width), top = Math.Clamp(y, 0, _area.Height);
+        var area = new VkRect2D(left, top, (uint)(Math.Clamp(x + width, left, _area.Width) - left), (uint)(Math.Clamp(y + height, top, _area.Height) - top));
+        _api.vkCmdSetScissor(_list, 0, 1, &area);
+    }
+
+    (int Width, int Height) _area;
 
     VkPipelineBindPoint BindPoint => _drawing ? VkPipelineBindPoint.Graphics : VkPipelineBindPoint.Compute;
 

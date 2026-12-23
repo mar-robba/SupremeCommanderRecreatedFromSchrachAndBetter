@@ -118,8 +118,9 @@ public class PipelineTests
             }
         }
         byte[] before = Picture();
+        string first = File.ReadAllText(files[1]);
         Assert.False(reload.Check()); // nothing changed
-        Change(File.ReadAllText(files[1]).Replace("vec4(color, 1)", "vec4(1, 0, 1, 1)"), 1);
+        Change(first.Replace("vec4(color, 1)", "vec4(1, 0, 1, 1)"), 1);
         Assert.Equal("shaders reloaded, pipelines made again: 1", Assert.Single(said));
         byte[] after = Picture();
         Assert.NotEqual(before, after);
@@ -127,6 +128,9 @@ public class PipelineTests
         Change("#version 460\nlayout(location = 0) out vec4 result;\nvoid main() { result = nothing; }\n", 2);
         Assert.Contains("triangle.frag(3): error SHADER: 'nothing'", Assert.Single(said));
         Assert.Equal(after, Picture());
+        Change(first, -60); // git or a copy brings the file back with its old time
+        Assert.Equal("shaders reloaded, pipelines made again: 1", Assert.Single(said));
+        Assert.Equal(before, Picture());
         device.Destroy(target);
     }));
 #endif

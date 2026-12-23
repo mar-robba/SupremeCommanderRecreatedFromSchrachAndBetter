@@ -24,20 +24,30 @@ public static class Gfx
     public static void Choose(ClientOptions opt)
     {
         Vulkan = opt.Vulkan;
+        if (!Vulkan && opt.LoseDevice >= 0) throw new ArgumentException("--lose-device needs --gfx vk");
         if (!Vulkan) return;
         if (opt.UiGallery != null || opt.Stage != null) throw new ArgumentException("--ui-gallery and --stage are not drawn by --gfx vk yet (track R, VK7)");
-        if (!opt.Hidden || opt.ScreenshotPath == null) throw new ArgumentException("--gfx vk has no window yet: add --hidden --screenshot FILE.png");
         var flat = new VulkanDraw2D();
         var options = new GpuOptions
         {
             Adapter = int.TryParse(opt.Gpu, out int card) ? card : null, Kind = opt.Gpu == "cpu" ? GpuKind.Cpu : null, OnMessage = Say,
         };
-        GameWindow.Backend = new VulkanWindow(new SizeOnlyWindow(), options, flat);
-        var input = new NoInput();
-        (UserInput.Backend, UserInput.Cursor, UserInput.Clipboard) = (input, input, input);
+        if (opt.Hidden && opt.ScreenshotPath != null)
+        {
+            GameWindow.Backend = new VulkanWindow(new SizeOnlyWindow(), options, flat);
+            var none = new NoInput();
+            (UserInput.Backend, UserInput.Cursor, UserInput.Clipboard) = (none, none, none);
+        }
+        else
+        {
+            var window = new SdlWindow();
+            string kept = Path.Combine(Rts.Sim.Persistence.UserDirs.Current.ConfigDir, "pipelines"); // beside the settings
+            GameWindow.Backend = new VulkanWindow(window, options with { Surface = new WindowSurface(window), PipelineFolder = kept }, flat);
+            (UserInput.Backend, UserInput.Cursor, UserInput.Clipboard) = (window.Input, window.Input, window.Input);
+        }
         Draw2D.Backend = flat;
         Draw3D.Backend = new VulkanDraw3D();
-        if (!opt.Audio.Enabled || !opt.Audio.ForceOn) RaylibTypes.Refuse(); // a picture is taken without sound
+        RaylibTypes.Refuse();
     }
 
     /// <summary>A message of the validation layer is a fault of ours: the program ends with exit code 1.</summary>
