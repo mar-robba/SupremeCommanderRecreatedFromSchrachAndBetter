@@ -2,9 +2,9 @@
 # Area audio: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
 src/Rts.Client/Audio/Ambience.cs: AmbientSynth -- (I10) The ambience layers of AmbientSynth:
-src/Rts.Client/Audio/AmbientSynth.cs: AmbientSynth -- Real-time generator for the continuous layers (pure C#, rendered in blocks into a raylib AudioStream):
+src/Rts.Client/Audio/AmbientSynth.cs: AmbientSynth -- Real-time generator for the continuous layers (pure C#, rendered in blocks into a stream):
 src/Rts.Client/Audio/AudioDump.cs: AudioDump -- --audio-dump DIR [--audio-only id,id] (no window, no device):
-src/Rts.Client/Audio/AudioEngine.cs: AudioEngine -- Thin raylib audio layer:
+src/Rts.Client/Audio/AudioEngine.cs: AudioEngine -- Thin layer over the loudspeakers (ISoundOut):
 src/Rts.Client/Audio/AudioMetrics.cs: AudioStats, AudioMetrics -- Measured properties of one mono buffer (AudioMetrics.Measure).
 src/Rts.Client/Audio/AudioSystem.cs: AudioSystem -- App-wide audio:
 src/Rts.Client/Audio/GameAudio.Acks.cs: GameAudio -- (I9) Unit responses (UnitAcks):

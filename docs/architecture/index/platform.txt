@@ -4,6 +4,10 @@
 src/Rts.Client/Backend/Draw2D.cs: Blend{Alpha Additive Multiplied AddColors SubtractColors AlphaPremultiply Custom CustomSeparate}, IDraw2D, Draw2D -- How a colour meets what is under it.
 src/Rts.Client/Backend/Draw3D.cs: IDraw3D, Draw3D -- (VK1) What draws for Draw3D:
 src/Rts.Client/Backend/GameWindow.cs: GameWindow -- (VK1) The door to the window:
+src/Rts.Client/Backend/Raylib/MediaFont.cs: MediaFont -- (VK1) Hands the letters of a FontAtlas to raylib, as the font its LoadFontEx would have made.
+src/Rts.Client/Backend/Raylib/MediaMesh.cs: MediaMesh -- (VK1) Meshes from the game to raylib.
+src/Rts.Client/Backend/Raylib/MediaPicture.cs: MediaPicture -- (VK1) Pictures between the game and raylib:
+src/Rts.Client/Backend/Raylib/MediaSound.cs: SoundOut, RaylibSoundOut -- (VK1) The loudspeakers of the game.
 src/Rts.Client/Backend/Raylib/RaylibDraw2D.cs: RaylibDraw2D -- (VK1) Draw2D on raylib.
 src/Rts.Client/Backend/Raylib/RaylibDraw3D.cs: RaylibDraw3D -- (VK1) Draw3D on raylib.
 src/Rts.Client/Backend/Raylib/RaylibInput.cs: RaylibInput -- (VK1) Keyboard, mouse, pointer and clipboard on raylib (GLFW).
@@ -15,4 +19,14 @@ src/Rts.Platform/Colour.cs: Colour -- A colour on the screen (sRGB, straight alp
 src/Rts.Platform/IInput.cs: IInput, ICursor, IClipboard -- Keyboard and mouse as they are in this frame.
 src/Rts.Platform/IWindow.cs: WindowFlags{None ResizableWindow Msaa4xHint VSyncHint HiddenWindow BorderlessWindowMode}, IWindow -- What the window is asked to be.
 src/Rts.Platform/Key.cs: Key{Null Back Menu VolumeUp VolumeDown Space Apostrophe Comma Minus Period Slash Zero One Two Three Four Five Six Seven Eight Nine Semicolon Equal A B C D E F G H I J K L M N O P Q R S T U V W X Y Z LeftBracket Backslash RightBracket Grave Escape Enter Tab Backspace Insert Delete Right Left Down Up PageUp PageDown Home End CapsLock ScrollLock NumLock PrintScreen Pause F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Kp0 Kp1 Kp2 Kp3 Kp4 Kp5 Kp6 Kp7 Kp8 Kp9 KpDecimal KpDivide KpMultiply KpSubtract KpAdd KpEnter KpEqual LeftShift LeftControl LeftAlt LeftSuper RightShift RightControl RightAlt RightSuper KeyboardMenu}, MouseKey{Left Right Middle Side Extra Forward Back} -- A key of the keyboard, by its place on a US keyboard (Q is the key right of Tab, whatever is printed on it).
+src/Rts.Platform/Media/BuiltInFont.cs: BuiltInFont -- The small pixel font drawn when no font file is found and on the contact sheets:
+src/Rts.Platform/Media/FontAtlas.cs: Glyph, FontAtlas -- A letter in a FontAtlas, in pixels at the atlas' size:
+src/Rts.Platform/Media/GlyphCoverage.cs: GlyphCoverage -- The picture of a glyph as "how much of each pixel the letter covers" (0-255), exact areas, no samples.
+src/Rts.Platform/Media/GlyphDistance.cs: GlyphDistance -- The picture of a glyph as distances from its edge, so that one picture serves every size:
+src/Rts.Platform/Media/ISoundOut.cs: ISoundOut, ISound, ISoundStream -- (VK1) The door to the loudspeakers:
+src/Rts.Platform/Media/MeshData.cs: MeshData -- (VK1) A mesh in memory, as a builder makes it and before any card has it:
+src/Rts.Platform/Media/Picture.cs: Picture -- (VK1) A picture in memory:
+src/Rts.Platform/Media/PictureResize.cs: PictureResize -- Makes a picture smaller (Mitchell) or larger (Catmull-Rom);
+src/Rts.Platform/Media/Png.cs: Png -- (VK1) PNG files.
+src/Rts.Platform/Media/TrueTypeFont.cs: OutlineStep, OutlineKind{Move Line Curve}, TrueTypeFont -- One step of a glyph's outline in font units:
 src/Rts.Platform/RectF.cs: RectF -- A rectangle in pixels:

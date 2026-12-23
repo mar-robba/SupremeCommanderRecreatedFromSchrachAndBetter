@@ -3,6 +3,8 @@
 # join = the pictures, fonts, mesh data and sound of VK1 part (b), when the two branches meet. "raylib itself" = compares with raylib: the script skips it.
 # path | module
 src/Rts.Client/Rendering/IconAtlas.cs | VK4
+src/Rts.Client/Backend/Raylib/MediaFont.cs | VK4
+src/Rts.Client/Backend/Raylib/MediaPicture.cs | VK7
 src/Rts.Client/UI/RectBatch.cs | VK4
 src/Rts.Client/Rendering/FogRenderer.cs | VK5
 src/Rts.Client/Rendering/FrameView.cs | VK5
@@ -26,6 +28,7 @@ src/Rts.Client/Rendering/TerrainRenderer.Water.cs | VK6
 src/Rts.Client/Rendering/DetailTextures.cs | R4
 src/Rts.Client/Rendering/Cad/CadStage.cs | VK7
 src/Rts.Client/Rendering/InstancedMesh.cs | VK7
+src/Rts.Client/Backend/Raylib/MediaMesh.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.cs | VK7
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs | R5
@@ -39,14 +42,12 @@ src/Rts.Client/Backend/Raylib/RaylibDraw3D.cs | VK8
 src/Rts.Client/Backend/Raylib/RaylibInput.cs | VK8
 src/Rts.Client/Backend/Raylib/RaylibTypes.cs | VK8
 src/Rts.Client/Backend/Raylib/RaylibWindow.cs | VK8
+src/Rts.Client/Backend/Raylib/MediaSound.cs | VK8
 src/Rts.Client/Rendering/DriverTimer.cs | VK8
 src/Rts.Client/Rendering/GpuMemory.cs | VK8
 src/Rts.Client/Rendering/GpuTimer.cs | VK8
 tests/Rts.Client.Tests/InputHabitsTests.cs | VK8
 src/Rts.Client/AppIcon.cs | join
-src/Rts.Client/Audio/AudioEngine.cs | join
-src/Rts.Client/Audio/VoiceAnnouncer.cs | join
-src/Rts.Client/Audio/VoiceTest.cs | join
 src/Rts.Client/Menus/MapPreview.cs | join
 src/Rts.Client/ModelStudio.cs | join
 src/Rts.Client/Rendering/MeshBuilder.Skin.cs | join
@@ -61,3 +62,7 @@ src/Rts.Client/UI/UiGallery.cs | join
 tests/Rts.Client.Tests/CadStageTests.cs | join
 tests/Rts.Client.Tests/UnitModelMeshTests.cs | join
 tests/Rts.Client.Tests/PlatformTypesTests.cs | raylib itself
+tests/Rts.Client.Tests/MediaFontTests.cs | raylib itself
+tests/Rts.Client.Tests/MediaMeshTests.cs | raylib itself
+tests/Rts.Client.Tests/MediaPictureTests.cs | raylib itself
+tests/Rts.Client.Tests/MediaSoundTests.cs | raylib itself
