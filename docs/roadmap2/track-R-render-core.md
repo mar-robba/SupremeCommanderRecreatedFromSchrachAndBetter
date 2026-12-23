@@ -85,19 +85,48 @@ Counted 2026-12-22 on 5bd73d0.
 ### 1.5 Numbers (Ryzen 7 8840U, Radeon 780M; 1080p, High, Release, no vsync unless said)
 | What | Value | Source |
 |---|---|---|
-| `--demo` | 2.7-3.0 ms GPU: ground 1.81, post 0.6-0.9 | V2, V13 |
-| 4,800 tanks, camera 110 | 7.1 ms GPU: units 3.6 (**2.0 without V3's materials**), ground 2.25, post 1.1, unit shadows 0.28 | V3, V5 |
+| `--demo` | 3.9 ms GPU: ground 1.72, post 0.62; CPU frame 0.4 ms | R1, 2026-12-23 |
+| 5,000 mixed units, camera 110 (3,085 drawn) | 8.6 ms GPU: units 2.7, ground 2.4, post 0.87, unit shadows 0.52; CPU frame 3.1 ms. Before, 4,800 tanks: units 3.6, **2.0 without V3's materials** | R1, 2026-12-23; V3, V5 |
 | the same, camera 200 (4,794 low-poly units, 393k triangles) | units 1.7-1.9 ms GPU; CPU gather 2.0 ms; whole CPU frame 4.2 ms (at 960×540) | V3, V5, 9b-2 |
-| **16,384 units on screen** | gather about 7 ms, whole CPU frame up to about 14 ms, units about 6 ms GPU: **(est.) by proportion** | — |
-| Shot list, 30 shots | 2.9-8.9 ms GPU; at wave 16 naval close 9.8, burning base 9.2 | V13, wave 16 |
-| Ground with Low's old shader | 3.1-3.4 ms against High's 2.25: **Low pays more than High** | V2 |
+| **16,000 units, camera 200** (8,400-10,100 drawn: no camera shows them all as models) | marching / fighting: gather 3.2 / 3.7 ms, whole CPU frame 8.4 / 12.2 ms, units 3.7 / 4.5 ms GPU, GPU total 10.6 / 13.4 ms | R1, 2026-12-23 |
+| Shot list, 30 shots | 3.3-9.2 ms GPU, dearest: naval close 9.2 | R1, 2026-12-23 |
+| Presets on 5,000 units, camera 110: Low / Medium / High / Ultra | GPU total 5.0 / 4.0 / 8.6 / 10.1 ms, ground 2.21 / 0.85 / 2.40 / 2.98: Low no longer pays more than High, but **more than Medium** | R1, 2026-12-23 |
 | CAD tank, 739,500 triangles | 1 / 10 / 50 units = 183 / 84 / 27 fps: about 0.87 ms per million triangles, its shadow pass included | track C, C2 |
 | **The price of small triangles** | 1.25 ms per million, lit pass alone: full mesh against low mesh, 4,794 tanks at camera 200, 960×540, before V3's materials. 4.7 with everything inside, at 1080p with V3's materials. So a cost worked out from a big model is **several times too low** for small units: each of their triangles covers about one pixel, and the card shades pixels in blocks of 2 × 2 | derived from 9b-2, V5 |
-| 4096 map, client, Debug build | first frame 19 s, 4.5 GB (2048: 5.5 s, 1.4 GB) | E1 |
+| 4096 map, 16,000 marching units, camera 110 / 200 | CPU frame 7.0 / 9.4 ms, GPU 9.7 / 11.2 ms (one cool run each). Process 2.9 GB: 1.03 GB of ground meshes in its memory, and the same 1.03 GB again as GPU buffers (1.9 GB of GPU memory in all). First frame, Debug build: 19 s (2048: 5.5 s) | R1, 2026-12-23; E1 |
 | Sim, 16k marching units | 4.5 / 5.0 / 8.5 ms a tick at 1024 / 2048 / 4096 | E1 |
 
-The GPU **totals** above are too low (found by R1, repaired 2026-12-22): `GpuTimer` had room for 32 marks a frame, and the stages after the 32nd (icons, health
-bars, HUD) got no time and were in no total. The times of the single stages hold. New totals come with R1's measuring run.
+**The crowds** (R1's measuring run, 2026-12-23, commit abcae72; `--scene crowd`, 900 frames, ms). Mesa 26.2.4, kernel 7.0.0-48, mains power, profile
+"performance". Each run starts after a 35 s pause; mean GPU clock 1,650-2,100 MHz (800 at rest, 2,700 at most). "Hot" = the same line after minutes of runs back to
+back: the laptop then holds the GPU at 920-1,420 MHz and the CPU near 2 GHz. **A player's long battle is nearer to "hot"**; modules are compared cool against cool.
+
+| Units, what they do, camera | Drawn | CPU frame mean / p99 | Gather | Icons | Minimap dots | Driver | GPU total | Units GPU | Ground GPU | Hot: CPU / GPU |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5k march 40 | 808 | **2.5** / 7.7 | 1.00 | 0.00 | 0.56 | 0.37 | **7.6** | 2.32 | 2.44 | 4.9 / 9.0 |
+| 5k march 110 | 3,084 | **3.1** / 7.8 | 1.31 | 0.00 | 0.63 | 0.48 | **8.6** | 2.66 | 2.37 | 5.5 / 10.3 |
+| 5k march 200 | 4,936 | **4.0** / 9.8 | 1.48 | 0.47 | 0.65 | 0.56 | **8.8** | 2.08 | 2.81 | 6.9 / 10.2 |
+| 5k march 700 | 0 | **1.8** / 4.3 | 0.00 | 0.55 | 0.62 | 0.20 | **3.0** | 0.00 | 1.19 | 3.0 / 3.2 |
+| 5k fight 40 | 612 | **3.7** / 9.7 | 1.02 | 0.00 | 0.58 | 0.60 | **8.9** | 2.27 | 2.69 | 7.2 / 13.7 |
+| 5k fight 110 | 3,179 | **5.4** / 12.0 | 1.68 | 0.00 | 0.66 | 0.82 | **10.5** | 3.25 | 2.62 | 8.7 / 13.8 |
+| 5k fight 200 | 4,624 | **6.1** / 13.5 | 1.58 | 0.51 | 0.65 | 0.90 | **9.9** | 2.16 | 3.05 | 10.3 / 12.4 |
+| 5k fight 700 | 0 | **2.2** / 5.5 | 0.00 | 0.49 | 0.50 | 0.36 | **3.2** | 0.00 | 1.30 | 3.8 / 3.6 |
+| 16k march 40 | 718 | **4.3** / 10.8 | 1.68 | 0.00 | 1.01 | 0.40 | **6.9** | 2.27 | 1.82 | 7.7 / 9.2 |
+| 16k march 110 | 3,518 | **6.2** / 13.7 | 2.92 | 0.00 | 1.19 | 0.71 | **9.0** | 3.42 | 2.08 | 9.8 / 13.0 |
+| 16k march 200 | 8,383 | **8.4** / 16.1 | 3.15 | 1.62 | 1.25 | 0.81 | **10.6** | 3.65 | 2.68 | 12.7 / 13.5 |
+| 16k march 700 | 0 | **4.2** / 9.9 | 0.00 | 2.02 | 0.87 | 0.35 | **4.8** | 0.00 | 2.08 | 6.3 / 5.9 |
+| 16k fight 40 | 398 | **5.6** / 10.9 | 1.59 | 0.00 | 1.02 | 0.59 | **7.4** | 1.48 | 2.15 | 9.5 / 11.0 |
+| 16k fight 110 | 3,849 | **9.5** / 17.7 | 3.14 | 0.00 | 1.40 | 1.18 | **11.4** | 4.04 | 2.46 | 13.8 / 16.6 |
+| 16k fight 200 | 10,148 | **12.2** / 22.8 | 3.70 | 2.01 | 1.21 | 1.32 | **13.4** | 4.50 | 3.06 | 17.2 / 17.0 |
+| 16k fight 700 | 0 | **5.7** / 10.8 | 0.00 | 1.97 | 0.90 | 0.59 | **5.5** | 0.00 | 2.46 | 7.7 / 6.6 |
+
+- Means of two or three cool runs, within 5 % on CPU frame and GPU total except: 5k march 700 (CPU 1.58-2.25, 3 runs), 16k fight 110 (CPU 8.46-11.20, 3 runs), 16k fight 700 (CPU 5.39-6.11, 3 runs).
+  Left out: the first run of 5k march 40 / 110 / 200 and 5k fight 40, made while the CPU was still held at 2 GHz (4.5 / 5.3 / 6.5 / 5.1 ms).
+- Driver = time on our thread, with Mesa's own thread on. Without it (`mesa_glthread=false`, camera 110) our thread spends 0.40 ms at 5k and 0.49 at 16k, and the
+  whole CPU frame is 3.45 against 3.12 ms at 5k, the same at 16k (6.14 and 6.18): **the driver is a small part of the frame**.
+- The instruments cost nothing measurable: 5k march at 110, three runs each in turn, CPU frame 3.09 ms with them and 3.14 with `--perf-plain`.
+- The `max` of a `--perf-log` run is not the game: the lines printed once a second make a frame of about 36 ms (`PerfLog.Tick`). Without `--perf-log` the
+  worst frame is 10-13 ms at 5k and 18-21 ms at 16k (march, cameras 110 and 200); means move by 3 % at most.
+- Not measured: the far corner of the 4096 map at the closest zoom (does it tremble?). It wants 7,000 MB free and the machine had 6,300-6,400.
 
 ### 1.6 A fault found while reading, confirmed and repaired: the ground did not receive the dynamic lights
 `TerrainRenderer.Draw` bound the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
