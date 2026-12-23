@@ -77,6 +77,41 @@ public sealed class Picture
         return new(Mix(over.R, under.R), Mix(over.G, under.G), Mix(over.B, under.B), (byte)a);
     }
 
+    /// <summary>This picture in another size, as raylib's ImageResize makes it: smooth, each pixel weighs by its alpha.</summary>
+    public Picture Resized(int width, int height) => width == Width && height == Height ? Copy() : PictureResize.Run(this, width, height);
+
+    /// <summary>
+    /// One line of text in the built-in pixel font, its top left corner at (x, y), <paramref name="size"/> pixels high (from 10 up) and with
+    /// hard edges, for contact sheets. Port of raylib's ImageDrawText (zlib licence, as in BuiltInFont.cs).
+    /// </summary>
+    public void DrawText(string text, int x, int y, int size, Colour colour)
+    {
+        var font = FontAtlas.BuiltIn;
+        var measured = font.Measure(text, font.Size, 1);
+        if (measured.X < 1) return;
+        var line = new Picture((int)measured.X, (int)measured.Y);
+        int pen = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            var letter = font.Glyphs[font.IndexOf(rune.Value)].Rect;
+            for (int gy = 0; gy < (int)letter.Height; gy++)
+                for (int gx = 0; gx < (int)letter.Width && pen + gx < line.Width; gx++)
+                    if (font.Alpha[((int)letter.Y + gy) * font.Width + (int)letter.X + gx] != 0) line[pen + gx, gy] = colour;
+            pen += (int)letter.Width + 1;
+        }
+        float scale = size / measured.Y;
+        Draw(line.Nearest((int)(measured.X * scale), (int)(measured.Y * scale)), x, y);
+    }
+
+    private Picture Nearest(int width, int height)
+    {
+        var result = new Picture(width, height);
+        int stepX = (Width << 16) / width + 1, stepY = (Height << 16) / height + 1;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++) result[x, y] = this[x * stepX >> 16, y * stepY >> 16];
+        return result;
+    }
+
     /// <summary>Overwrites a rectangle, alpha included.</summary>
     public void Fill(int x, int y, int width, int height, Colour colour)
     {

@@ -9,6 +9,7 @@ public unsafe class MediaPictureTests
 {
     private static readonly string Data = Rts.Sim.Data.DataPaths.FindDataRoot();
     private static readonly string[] Files = Directory.GetFiles(Data, "*.png", SearchOption.AllDirectories);
+    private static readonly Picture[] Whole = [.. Files.Select(Png.Load)];
 
     /// <summary>Every colour next to every alpha, with whole areas of alpha 0 and 255; the seed changes the picture.</summary>
     private static Picture Noise(int width, int height, int seed)
@@ -21,12 +22,20 @@ public unsafe class MediaPictureTests
         return p;
     }
 
-    /// <summary>The game's pictures (the icon, the PNGs of data/) and odd sizes.</summary>
+    /// <summary>The top left corner of a picture, at most this large.</summary>
+    private static Picture Cut(Picture p, int width, int height)
+    {
+        var cut = new Picture(Math.Min(width, p.Width), Math.Min(height, p.Height));
+        cut.Draw(p, 0, 0);
+        return cut;
+    }
+
+    /// <summary>The game's pictures (the icon, a piece of each PNG of data/) and odd sizes.</summary>
     private static List<Picture> Pictures()
     {
         var all = new List<Picture> { Noise(1, 1, 1), Noise(1, 7, 2), Noise(7, 1, 3), Noise(5, 3, 4), Noise(6, 6, 5), Noise(131, 77, 6), new(9, 4) };
         foreach (int size in new[] { 16, 33, 64, 256 }) all.Add(Taken(AppIcon.Build(size)));
-        all.AddRange(Files.Select(Png.Load));
+        all.AddRange(Whole.Select(p => Cut(p, 203, 150)));
         return all;
     }
 
@@ -85,7 +94,7 @@ public unsafe class MediaPictureTests
     [Fact]
     public void DrawingOverIsRaylibs()
     {
-        var pictures = Pictures().Where(p => p.Width <= 256).ToList();
+        var pictures = Pictures();
         foreach (var under in new[] { new Picture(150, 90, new Colour(24, 26, 30)), Noise(150, 90, 7), new Picture(150, 90) })
             foreach (var over in pictures)
                 foreach (var (x, y) in new[] { (0, 0), (17, 11), (-3, -2), (140, 80) })
@@ -100,6 +109,66 @@ public unsafe class MediaPictureTests
                         Same(expected, ours, $"{over.Width}x{over.Height} at {x},{y}");
                     }
                 }
+    }
+
+    /// <summary>The contact sheets make pictures 2 or 3 times smaller; the other sizes are there for the edges and the repeated weights.</summary>
+    [Fact]
+    public void ResizingIsRaylibs()
+    {
+        foreach (var p in Pictures())
+            foreach (var (w, h) in new[]
+                     {
+                         (p.Width / 2, p.Height / 2), (p.Width / 3, p.Height / 3), (p.Width * 2, p.Height * 2), (p.Width * 3 / 2, p.Height * 5 / 4),
+                         (p.Width, p.Height), (p.Width, p.Height / 2), (p.Width * 2 / 7, p.Height * 5 / 3), (p.Width / 11, p.Height / 12), (13, 9), (1, 1),
+                     })
+                if (w > 0 && h > 0) Resize(p, w, h);
+        var shot = Cut(Whole.MaxBy(p => p.Width)!, 1280, 720);
+        shot.MakeOpaque();
+        Resize(shot, 640, 360);
+        Resize(shot, 427, 240);
+
+        static void Resize(Picture p, int w, int h) =>
+            Same(InRaylib(p, (ref Image i) => Raylib.ImageResize(ref i, w, h)), p.Resized(w, h), $"{p.Width}x{p.Height} to {w}x{h}");
+    }
+
+    /// <summary>raylib's own steps of ImageDrawText: without a window it has no default font, so it gets one made of our letters.</summary>
+    [Fact]
+    public void TextIsRaylibs()
+    {
+        var atlas = FontAtlas.BuiltIn;
+        var letters = new GlyphInfo[atlas.Glyphs.Length];
+        var places = new Rectangle[letters.Length];
+        var alpha = new Picture(atlas.Width, atlas.Height);
+        for (int i = 0; i < atlas.Alpha.Length; i++) alpha.Pixels[i] = new Colour(255, 255, 255, (int)atlas.Alpha[i]);
+        fixed (GlyphInfo* g = letters)
+        fixed (Rectangle* r = places)
+        fixed (byte* a = alpha.Rgba)
+        {
+            for (int i = 0; i < letters.Length; i++)
+            {
+                var at = atlas.Glyphs[i].Rect;
+                places[i] = new Rectangle(at.X, at.Y, at.Width, at.Height);
+                letters[i] = new GlyphInfo { Value = atlas.Glyphs[i].Codepoint, Image = Raylib.ImageFromImage(MediaPicture.Borrow(alpha, a), places[i]) };
+            }
+            var font = new Font { BaseSize = atlas.Size, GlyphCount = letters.Length, Texture = new Texture2D { Id = 1 }, Glyphs = g, Recs = r };
+            foreach (string text in new[] { "forest  near  GPU 3.25 ms", "FAIL 12.5%  ÀÈìòù ÿ €?", "x", " ", "" })
+                foreach (int size in new[] { 10, 18, 40, 25 })
+                    foreach (var (x, y) in new[] { (6, 3), (-9, -4), (100, 30) })
+                    {
+                        var ours = Noise(300, 60, 10);
+                        var expected = InRaylib(ours, (ref Image i) =>
+                        {
+                            var line = Raylib.ImageTextEx(font, text, atlas.Size, 1, new Color(240, 60, 50, 255));
+                            if (line.Width == 0) return;
+                            Raylib.ImageResizeNN(ref line, (int)(line.Width * (size / 10f)), (int)(line.Height * (size / 10f)));
+                            Raylib.ImageDraw(ref i, line, new Rectangle(0, 0, line.Width, line.Height), new Rectangle(x, y, line.Width, line.Height), Color.White);
+                            Raylib.UnloadImage(line);
+                        });
+                        ours.DrawText(text, x, y, size, new Colour(240, 60, 50));
+                        Same(expected, ours, $"'{text}' {size} at {x},{y}");
+                    }
+            foreach (var letter in letters) Raylib.UnloadImage(letter.Image);
+        }
     }
 
     /// <summary>Every alpha over every alpha, for some colours.</summary>
@@ -129,7 +198,7 @@ public unsafe class MediaPictureTests
         string dir = Directory.CreateTempSubdirectory("rts-png").FullName;
         try
         {
-            foreach (var file in Files) Same(Taken(Raylib.LoadImage(file)), Png.Load(file), file);
+            for (int i = 0; i < Files.Length; i++) Same(Taken(Raylib.LoadImage(Files[i])), Whole[i], Files[i]);
             int n = 0;
             foreach (var p in Pictures())
             {
