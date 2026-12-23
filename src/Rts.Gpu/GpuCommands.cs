@@ -138,9 +138,11 @@ public sealed unsafe class GpuCommands
     /// <summary>Another use than those asked for does not count: its barrier does not order what a shader does.</summary>
     T Declared<T>(T record, string what, params ReadOnlySpan<GpuUse> asked) where T : UsedRecord
     {
-        InPass("the " + what + " of a resource");
+        if (!_inPass) InPass("the " + what + " of a resource"); // words only for a refusal: every pass asks several times a frame
+        _device.OwnThread();
         GpuUse? declared = _pass.UseOf(record);
-        if (declared is { } use && asked.Contains(use)) return record;
+        foreach (GpuUse use in asked)
+            if (use == declared) return record;
         throw new GpuException($"pass '{_pass.Name}' asks for the {what} of '{record.Name}', which it {(declared == null ? "does not declare" : $"declares as {declared}")}: it needs {string.Join(" or ", asked.ToArray())}");
     }
 
@@ -222,13 +224,14 @@ public sealed unsafe class GpuCommands
     {
         InPass("DrawIndexedIndirect", drawing: true);
         BufferRecord record = _device.Get(draws);
-        string call = $"DrawIndexedIndirect in pass '{_pass.Name}'";
-        if (_pass.UseOf(record) != GpuUse.IndirectRead) throw new GpuException($"{call} takes its draws from '{record.Name}', which it does not declare as Draws");
-        if (_indices == 0) throw new GpuException($"{call}: no corners bound (BindIndices)");
+        if (_pass.UseOf(record) != GpuUse.IndirectRead) throw new GpuException($"{InWords()} takes its draws from '{record.Name}', which it does not declare as Draws");
+        if (_indices == 0) throw new GpuException($"{InWords()}: no corners bound (BindIndices)");
         if (first < 0 || count < 0 || ((long)first + count) * sizeof(IndexedDraw) > record.Size)
-            throw new GpuException($"{call}: draws {first} to {(long)first + count} of {record.Size / sizeof(IndexedDraw)}");
-        if (count > _device.MaxIndirectDraws) throw new GpuException($"{call}: {count} draws, the card takes {_device.MaxIndirectDraws} in one call");
+            throw new GpuException($"{InWords()}: draws {first} to {(long)first + count} of {record.Size / sizeof(IndexedDraw)}");
+        if (count > _device.MaxIndirectDraws) throw new GpuException($"{InWords()}: {count} draws, the card takes {_device.MaxIndirectDraws} in one call");
         _api.vkCmdDrawIndexedIndirect(_list, record.Buffer, (ulong)first * (ulong)sizeof(IndexedDraw), (uint)count, (uint)sizeof(IndexedDraw));
+
+        string InWords() => $"DrawIndexedIndirect in pass '{_pass.Name}'"; // only for a refusal: every frame comes here
     }
 
     public void Dispatch(int x, int y = 1, int z = 1)

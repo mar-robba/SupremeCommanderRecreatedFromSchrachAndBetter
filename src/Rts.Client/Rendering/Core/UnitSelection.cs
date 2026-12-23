@@ -1,0 +1,182 @@
+using System.Numerics;
+using Rts.Client.ShaderData;
+using Rts.Gpu;
+using Rts.Sim.Map;
+using Rts.Sim.Snapshot;
+using Rts.Sim.World;
+
+namespace Rts.Client.Rendering;
+
+/// <summary>How a unit of the snapshot is drawn: <see cref="Solid"/> by <see cref="UnitPass"/>, each of the others in a way of its own.</summary>
+public enum UnitLook { Solid, Building, WarpingIn, Submerged, Cloaked, Cad }
+
+/// <summary>
+/// Who is in view, on one thread. Once a tick <see cref="Update"/> puts a sphere around each solid unit that holds it from this tick to the next, side by
+/// side; a frame then sets the level of detail of each (<see cref="SetLevels"/>, from the camera) and asks for as many lists as it has passes
+/// (<see cref="Select"/>): the sun's list has the camera's levels, so a shadow is that of the model on the screen.
+/// </summary>
+public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
+{
+    /// <summary>Under this height below the water a unit is seen through it.</summary>
+    const float Depth = 0.5f;
+
+    /// <summary>The most the shader moves a model beside its pose (<c>Stand</c>): the bob of ships and aircraft, and the tilt of a ship, radians.</summary>
+    const float Bob = 0.08f, Tilt = 0.037f;
+
+    Vector4[] _spheres = []; // on the map, and the radius
+    uint[] _slots = [];
+    ushort[] _models = [];
+    byte[] _levels = [];     // by slot: a unit keeps its level from frame to frame
+    PoseTable? _from;
+    int _writes;
+
+    /// <summary>The solid units of the tick.</summary>
+    public int Count { get; private set; }
+
+    /// <summary>Whether the unit of this slot and generation is still a hologram that warps in (<c>DeathAnimator.WarpFrac</c>). Null: none is.</summary>
+    public Func<int, int, bool>? WarpsIn { get; set; }
+
+    /// <summary>The one place that says which units are not solid. Moving parts are not a case: until R5 those units are drawn with their rigid model.</summary>
+    public UnitLook LookOf(in UnitView unit)
+    {
+        var blueprint = pool.Blueprints[unit.Bp];
+        if ((unit.Flags & UnitFlags.UnderConstruction) != 0) return UnitLook.Building;
+        if (WarpsIn != null && WarpsIn(unit.Index, unit.Gen)) return UnitLook.WarpingIn;
+        if (terrain != null && unit.Pos.Y < terrain.WaterLevel - Depth && !blueprint.IsStructure && !PoseRules.IsAir(blueprint)) return UnitLook.Submerged;
+        if ((unit.Status & UnitStatus.Cloaked) != 0) return UnitLook.Cloaked;
+        if (UnitRenderer.CadOn && UnitModels.IsCadShape(UnitModels.ShapeOf(blueprint), out _)) return UnitLook.Cad;
+        return UnitLook.Solid;
+    }
+
+    /// <summary>After <see cref="PoseTable.Build"/> for <paramref name="cur"/>, before a pass is declared: it brings models into the pool.</summary>
+    public void Update(PoseTable poses, SimSnapshot cur)
+    {
+        if (ReferenceEquals(poses, _from) && poses.Writes == _writes) return;
+        (_from, _writes) = (poses, poses.Writes);
+        if (_spheres.Length < cur.UnitCount)
+        {
+            int room = Math.Max(cur.UnitCount, _spheres.Length * 2);
+            (_spheres, _slots, _models) = (new Vector4[room], new uint[room], new ushort[room]);
+        }
+        if (_levels.Length < poses.Now.Length) Array.Resize(ref _levels, poses.Now.Length);
+        Count = 0;
+        for (int k = 0; k < cur.UnitCount; k++)
+        {
+            ref readonly UnitView unit = ref cur.Units[k];
+            if (LookOf(unit) != UnitLook.Solid) continue;
+            _spheres[Count] = Around(pool[unit.Bp], poses.Before[unit.Index], poses.Now[unit.Index]);
+            _slots[Count] = (uint)unit.Index;
+            _models[Count++] = (ushort)unit.Bp;
+        }
+    }
+
+    /// <summary>The model moves on a line and turns on an arc: half of what each does in the tick is the farthest it is from the middle.</summary>
+    static Vector4 Around(in ModelRow model, in UnitRow before, in UnitRow now)
+    {
+        ref readonly UnitRow from = ref (now.Flags & UnitRow.NoPreviousPose) != 0 ? ref now : ref before;
+        Vector3 a = from.Placed(model.Middle), b = now.Placed(model.Middle), moved = now.Position - from.Position;
+        float travel = (moved.Length() + (b - a - moved).Length()) / 2, scale = Math.Max(from.Scale, now.Scale);
+        return new Vector4((a + b) / 2, (model.Radius + Tilt * model.Middle.Length()) * scale + travel + Bob);
+    }
+
+    /// <summary>The coarsest level whose error is under a pixel, with a band so that a unit at the border does not flicker.</summary>
+    /// <param name="was">The level of the frame before.</param>
+    /// <param name="pixels">Of one map unit at distance 1 (<see cref="UnitLod.PixelsAtUnitDistance"/>).</param>
+    public static int LevelAt(in ModelRow model, int was, float distance, float pixels)
+    {
+        int level = (int)model.LevelCount - 1;
+        while (level > 0 && !UnitLod.UseLod(was >= level, UnitLod.ProjectedRadius(model.Levels[level].Error, distance, pixels), 1)) level--;
+        return level;
+    }
+
+    /// <summary>Once a frame, before the lists: the level of every unit, in view or not (the shadow of one that is not may be).</summary>
+    public void SetLevels(in View view, float pixels)
+    {
+        for (int i = 0; i < Count; i++)
+        {
+            Vector4 sphere = _spheres[i];
+            ref byte level = ref _levels[_slots[i]];
+            level = (byte)LevelAt(pool[_models[i]], level, view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)).Length(), pixels);
+        }
+    }
+
+    /// <summary>The units whose sphere touches what a matrix shows, by model and level.</summary>
+    /// <param name="view">Its focus and offset only: every matrix of the frame starts at the camera.</param>
+    /// <param name="toTarget"><see cref="View.ToScreen"/>, or <see cref="Sun.ToShadow"/>.</param>
+    public void Select(in View view, in Matrix4x4 toTarget, UnitDraws into)
+    {
+        Span<Vector4> planes = stackalloc Vector4[6];
+        planes = planes[..Planes(toTarget, planes)];
+        into.Begin(Count);
+        for (int i = 0; i < Count; i++)
+        {
+            Vector4 sphere = _spheres[i];
+            var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
+            bool seen = true;
+            foreach (ref readonly Vector4 plane in planes) seen &= Vector4.Dot(plane, middle) >= -sphere.W;
+            if (seen) into.Add(_slots[i], _models[i], _levels[_slots[i]]);
+        }
+        into.End(pool);
+    }
+
+    /// <summary>The sides of what a matrix shows, inside positive. A camera without a far plane has five: its sixth has no direction.</summary>
+    static int Planes(in Matrix4x4 m, Span<Vector4> planes)
+    {
+        Vector4 x = new(m.M11, m.M21, m.M31, m.M41), y = new(m.M12, m.M22, m.M32, m.M42), z = new(m.M13, m.M23, m.M33, m.M43), w = new(m.M14, m.M24, m.M34, m.M44);
+        int count = 0;
+        foreach (Vector4 side in (ReadOnlySpan<Vector4>)[w + x, w - x, w + y, w - y, w - z, z])
+        {
+            float length = new Vector3(side.X, side.Y, side.Z).Length();
+            if (length > 1e-9f) planes[count++] = side / length;
+        }
+        return count;
+    }
+}
+
+/// <summary>What one pass draws of the units: their numbers, those of a model and level together, and one draw for each such group.</summary>
+public sealed class UnitDraws
+{
+    uint[] _found = [], _entries = [];
+    int[] _groupOf = [], _next = [];
+    IndexedDraw[] _draws = [];
+
+    /// <summary>How many units and how many groups of them.</summary>
+    public int Units { get; private set; }
+    public int Groups { get; private set; }
+
+    /// <summary>The list the shader reads with the instance's number (<see cref="UnitEntry"/>).</summary>
+    public ReadOnlySpan<uint> Entries => _entries.AsSpan(0, Units);
+    public ReadOnlySpan<IndexedDraw> Draws => _draws.AsSpan(0, Groups);
+
+    internal void Begin(int most)
+    {
+        Units = 0;
+        if (_found.Length < most) (_found, _entries, _groupOf) = (new uint[most], new uint[most], new int[most]);
+    }
+
+    internal void Add(uint entry, int model, int level)
+    {
+        _groupOf[Units] = model * ModelRow.MaxLevels + level;
+        _found[Units++] = entry;
+    }
+
+    internal void End(MeshPool pool)
+    {
+        int groups = pool.Blueprints.Count * ModelRow.MaxLevels;
+        if (_next.Length < groups) (_next, _draws) = (new int[groups], new IndexedDraw[groups]);
+        Array.Clear(_next);
+        for (int i = 0; i < Units; i++) _next[_groupOf[i]]++;
+        Groups = 0;
+        int first = 0;
+        for (int group = 0; group < groups; group++)
+        {
+            int count = _next[group];
+            if (count == 0) continue;
+            LevelRow level = pool[group / ModelRow.MaxLevels].Levels[group % ModelRow.MaxLevels];
+            _draws[Groups++] = new IndexedDraw { Indices = level.IndexCount, Instances = (uint)count, FirstIndex = level.FirstIndex, FirstVertex = (int)level.FirstVertex, FirstInstance = (uint)first };
+            _next[group] = first;
+            first += count;
+        }
+        for (int i = 0; i < Units; i++) _entries[_next[_groupOf[i]]++] = _found[i];
+    }
+}

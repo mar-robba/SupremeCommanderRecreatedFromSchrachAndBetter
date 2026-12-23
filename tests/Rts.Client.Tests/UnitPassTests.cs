@@ -1,0 +1,214 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using Rts.Client.Rendering;
+using Rts.Client.ShaderData;
+using Rts.Gpu;
+using Rts.Sim.Data;
+using Rts.Sim.Snapshot;
+
+namespace Rts.Client.Tests;
+
+/// <summary>
+/// The solid units drawn from the tables on the processor-only driver: the camera and the sun from the same rows, two ticks and what is between them.
+/// With RTS_PICTURES = a folder each picture is also written there (raw, 4 bytes a pixel, <see cref="Width"/> wide).
+/// </summary>
+public class UnitPassTests
+{
+    const int Width = 480, Height = 270, ShadowSide = 1024;
+    static readonly BlueprintDb Db = PoseTableTests.Db;
+    static readonly int Tank = Db.IndexOf("uef_t1_tank"), Tower = Db.IndexOf("uef_t1_land_factory");
+    static readonly Vector3 ToSun = Vector3.Normalize(new(-5, 1, 0));
+    static readonly Vector4[] Armies = [new(0.1f, 0.3f, 0.9f, 1), new(0.9f, 0.2f, 0.1f, 1)];
+
+    /// <summary>A small scene with the two passes of the game: the sun's shadow map, then the picture.</summary>
+    sealed class Stage : IDisposable
+    {
+        readonly GpuDevice _device;
+        readonly TextureHandle _picture, _depth, _shadowMap;
+        readonly SamplerHandle _comparing;
+        readonly BufferHandle _frame;
+        readonly MeshPool _pool;
+        public readonly PoseTable Poses = new(Db, null, 0);
+        public readonly UnitPass Units;
+
+        public Stage(GpuDevice device)
+        {
+            _device = device;
+            _picture = device.CreateTexture("test", "picture", Width, Height, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
+            _depth = device.CreateTexture("test", "depth", Width, Height, GpuFormat.Depth32, GpuTextureUse.DepthTarget);
+            _shadowMap = device.CreateTexture("test", "shadow map", ShadowSide, ShadowSide, GpuFormat.Depth32, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
+            _comparing = device.CreateSampler("shadow", linear: false, repeat: false, compare: true);
+            _frame = device.CreateBuffer("test", "frame", Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>());
+            _pool = new MeshPool(device, Db);
+            Units = new UnitPass(device, _pool, null, GpuFormat.Rgba8);
+            Units.SetArmies(Armies);
+            device.EndLoading();
+        }
+
+        /// <summary>Looks at the middle of the map from the south, from above.</summary>
+        public static View Camera(float part, float away = 1) => View.Of(new(1000, 0, 1000), new Vector3(0, 14, 16) * away, Vector3.UnitY, 0.8f, (float)Width / Height, 0.1f, part);
+
+        /// <returns>What the calls of <see cref="UnitPass"/> allocated.</returns>
+        public long Frame(SimSnapshot cur, SimSnapshot? prev, in View view, bool shadows, float time = 0)
+        {
+            Poses.Build(cur, prev);
+            var sun = new Sun { ToShadow = FromSun(view), Direction = new(ToSun, 0), Color = new(1.1f, 1.05f, 0.95f, 1), Sky = SkyBands.Hemisphere(new(0.35f, 0.4f, 0.5f), new(0.2f, 0.18f, 0.15f)) };
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Units.Update(Poses, cur);
+            Units.Choose(view, shadows ? sun.ToShadow : null, Height);
+            long made = GC.GetAllocatedBytesForCurrentThread() - before;
+            _device.Upload<View>(_frame, 0, [view]);
+            _device.Upload<Sun>(_frame, Unsafe.SizeOf<View>(), [sun]);
+            GpuCommands commands = _device.BeginFrame();
+            if (shadows)
+            {
+                GpuPass casters = commands.Pass("sun shadow").Depth(_shadowMap).Reads(_frame);
+                before = GC.GetAllocatedBytesForCurrentThread();
+                Units.Declare(casters, fromSun: true);
+                made += GC.GetAllocatedBytesForCurrentThread() - before;
+                casters.Begin();
+                before = GC.GetAllocatedBytesForCurrentThread();
+                Units.Draw(commands, commands.AddressOf(_frame), commands.AddressOf(_frame) + (ulong)Unsafe.SizeOf<View>(), fromSun: true, 1, default, time);
+                made += GC.GetAllocatedBytesForCurrentThread() - before;
+                commands.EndPass();
+            }
+            GpuPass world = commands.Pass("world").Color(_picture, Vector4.Zero).Depth(_depth).Reads(_frame);
+            if (shadows) world.Reads(_shadowMap);
+            before = GC.GetAllocatedBytesForCurrentThread();
+            Units.Declare(world, fromSun: false);
+            made += GC.GetAllocatedBytesForCurrentThread() - before;
+            world.Begin();
+            before = GC.GetAllocatedBytesForCurrentThread();
+            Units.Draw(commands, commands.AddressOf(_frame), commands.AddressOf(_frame) + (ulong)Unsafe.SizeOf<View>(), fromSun: false, 1,
+                shadows ? (commands.NumberOf(_shadowMap), _device.NumberOf(_comparing)) : default, time);
+            made += GC.GetAllocatedBytesForCurrentThread() - before;
+            commands.EndPass();
+            _device.EndFrame();
+            return made;
+        }
+
+        public uint[] Picture(string name, SimSnapshot cur, SimSnapshot? prev, in View view, bool shadows = true, float time = 0)
+        {
+            Frame(cur, prev, view, shadows, time);
+            byte[] pixels = _device.Read(_picture);
+            if (Environment.GetEnvironmentVariable("RTS_PICTURES") is { } folder) File.WriteAllBytes(Path.Combine(folder, name + ".rgba"), pixels);
+            return System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(pixels).ToArray();
+        }
+
+        /// <summary>From the camera's place to the shadow map, 80 map units wide around the focus: near the sun 1, far 0.</summary>
+        static Matrix4x4 FromSun(in View view)
+        {
+            const float half = 40, near = 1, far = 200;
+            var flat = new Matrix4x4(1 / half, 0, 0, 0, 0, -1 / half, 0, 0, 0, 0, 1 / (far - near), 0, 0, 0, far / (far - near), 1);
+            return Matrix4x4.CreateLookAt(-view.Offset + ToSun * 100, -view.Offset, Vector3.UnitY) * flat;
+        }
+
+        public void Dispose()
+        {
+            Units.Dispose();
+            Poses.Dispose();
+            _pool.Dispose();
+            foreach (TextureHandle texture in (TextureHandle[])[_picture, _depth, _shadowMap]) _device.Destroy(texture);
+            _device.Destroy(_comparing);
+            _device.Destroy(_frame);
+        }
+    }
+
+    /// <param name="part">0 = where the units stand at the first tick, 1 = at the second. They move on lines and turn, body and turret apart.</param>
+    static SimSnapshot At(int tick, float part)
+    {
+        SimSnapshot s = UnitSelectionTests.Few((Tank, new(996 + part * 1.5f, 0, 1003)), (Tank, new(1004, 0, 1004 - part)), (Tower, new(1000, 0, 996)), (Tank, new(1008, part * 0.4f, 1000)));
+        s.Tick = tick;
+        for (int k = 0; k < s.UnitCount; k++)
+        {
+            ref UnitView unit = ref s.Units[k];
+            unit.Army = k % 2;
+            if (unit.Bp == Tower) continue;
+            unit.Heading = 0.3f + k + part * 0.5f;
+            unit.TurretHeading = 3 + k * 0.1f + part * 0.6f; // over half a turn for some
+        }
+        return s;
+    }
+
+    static int Different(uint[] a, uint[] b, int by = 8) =>
+        a.Zip(b).Count(p => Enumerable.Range(0, 3).Any(c => Math.Abs((int)(p.First >> c * 8 & 255) - (int)(p.Second >> c * 8 & 255)) > by));
+
+    /// <summary>The picture at a part of the tick is that of units that stand there and do not move.</summary>
+    [Fact]
+    public void AFrameBetweenTwoTicksIsBetweenThem() => UnitGpu.Run(device =>
+    {
+        using var stage = new Stage(device);
+        SimSnapshot first = At(1, 0), second = At(2, 1);
+        uint[][] moving = [.. new[] { 0, 0.5f, 1 }.Select(part => stage.Picture($"moving-{part}", second, first, Stage.Camera(part)))];
+        for (int i = 0; i < 3; i++)
+        {
+            SimSnapshot still = At(10 + i * 2, i / 2f), same = At(11 + i * 2, i / 2f);
+            stage.Frame(still, null, Stage.Camera(1), shadows: false);
+            int off = Different(moving[i], stage.Picture($"still-{i}", same, still, Stage.Camera(0.3f)));
+            Assert.True(off < 40, $"part {i / 2f}: {off} pixels are not where units that stand there have them");
+        }
+        Assert.True(Different(moving[0], moving[1]) > 500 && Different(moving[1], moving[2]) > 500, "nothing moves: the test sees nothing");
+        Assert.InRange(moving[0].Count(p => p != 0), Width * Height / 40, Width * Height);
+    });
+
+    /// <summary>Where a unit stands on the screen, and how large, from the angles of the camera.</summary>
+    static bool Near(in View view, Vector3 place, float radius, int pixel)
+    {
+        Vector4 clip = Vector4.Transform(new Vector4(view.FromCamera(place), 1), view.ToScreen);
+        var middle = new Vector2((clip.X / clip.W + 1) / 2 * Width, (clip.Y / clip.W + 1) / 2 * Height);
+        return Vector2.Distance(middle, new(pixel % Width + 0.5f, pixel / Width + 0.5f)) < radius * Height / 2 / MathF.Tan(0.4f) / clip.W * 1.3f;
+    }
+
+    [Fact]
+    public void AnArmysColorIsOnItsUnitsOnly() => UnitGpu.Run(device =>
+    {
+        using var stage = new Stage(device);
+        SimSnapshot scene = At(1, 0);
+        View view = Stage.Camera(1);
+        uint[] before = stage.Picture("army-red", scene, null, view, shadows: false);
+        stage.Units.SetArmies([Armies[0], new(0.1f, 0.9f, 0.1f, 1)]);
+        uint[] after = stage.Picture("army-green", scene, null, view, shadows: false);
+        int[] changed = [.. Enumerable.Range(0, before.Length).Where(i => before[i] != after[i])];
+        foreach (int k in (int[])[1, 3])
+            Assert.True(changed.Count(i => Near(view, scene.Units[k].Pos, 1.5f, i)) > 20, $"unit {k} of army 1 keeps its color");
+        Assert.All(changed, i => Assert.True(Near(view, scene.Units[1].Pos, 1.5f, i) || Near(view, scene.Units[3].Pos, 1.5f, i), $"pixel {i % Width}, {i / Width} is not of army 1"));
+        stage.Units.SetArmies(Armies);
+        Assert.Equal(before, stage.Picture("army-red-again", scene, null, view, shadows: false));
+    });
+
+    /// <summary>The sun has a list of its own: what stands outside the picture throws its shadow into it.</summary>
+    [Fact]
+    public void AShadowComesFromWhatIsNotInThePicture() => UnitGpu.Run(device =>
+    {
+        using var stage = new Stage(device);
+        View view = View.Of(new(1000, 0, 1000), new(0, 3, 4), Vector3.UnitY, 0.2f, (float)Width / Height, 0.1f, 1);
+        int Light(int tick, float towerX, bool shadows)
+        {
+            SimSnapshot s = UnitSelectionTests.Few((Tower, new(towerX, 0, 1000)), (Tank, new(1000, 0, 1000))); // the one in view is not the first of the table
+            s.Tick = tick;
+            uint[] picture = stage.Picture($"shade-{towerX}-{shadows}", s, null, view, shadows);
+            Assert.Equal((1, shadows ? 2 : stage.Units.Shading.Units), (stage.Units.Seen.Units, stage.Units.Shading.Units));
+            return picture.Sum(p => (int)(p & 255) + (int)(p >> 8 & 255) + (int)(p >> 16 & 255)) / picture.Count(p => p != 0);
+        }
+        int free = Light(1, 993.5f, false), away = Light(2, 1008, true), under = Light(3, 993.5f, true);
+        Assert.True(under < free * 0.9f, $"in the shade {under}, without shadows {free}");
+        Assert.True(away > under * 1.05f && away <= free, $"beside the shade {away}, in it {under}, without shadows {free}");
+    });
+
+    [Fact]
+    public void AFrameAllocatesNothing() => UnitGpu.Run(device =>
+    {
+        using var stage = new Stage(device);
+        SimSnapshot[] ticks = [.. Enumerable.Range(0, 8).Select(i => At(i, i % 2))];
+        for (int i = 0; i < ticks.Length; i++)
+            foreach (float part in (float[])[0.2f, 0.7f])
+            {
+                long made = stage.Frame(ticks[i], i > 0 ? ticks[i - 1] : null, Stage.Camera(part), shadows: true);
+                if (i > 1) Assert.True(made == 0, $"tick {i}: {made} bytes allocated");
+            }
+        long bytes = stage.Units.FrameBytes;
+        stage.Frame(ticks[^1], ticks[^2], Stage.Camera(0.5f), shadows: true);
+        Assert.Equal(2 * (4 * 4 + 2 * 20), stage.Units.FrameBytes - bytes); // four units, two models, two lists
+        stage.Frame(UnitSelectionTests.Few(), null, Stage.Camera(0.5f), shadows: true); // nobody: no list, nothing to declare
+    });
+}

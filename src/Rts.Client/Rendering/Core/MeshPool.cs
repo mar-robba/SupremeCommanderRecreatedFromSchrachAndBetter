@@ -31,6 +31,7 @@ public sealed class MeshPool : IDisposable
         device.Upload<ModelRow>(Models, 0, _rows);
     }
 
+    public BlueprintDb Blueprints => _blueprints;
     public BufferHandle Vertices { get; private set; }
     public BufferHandle Skins { get; private set; }
     public BufferHandle Indices { get; private set; }

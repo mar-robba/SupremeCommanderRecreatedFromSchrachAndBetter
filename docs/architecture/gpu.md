@@ -102,6 +102,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - `UnitTable`: the two tables of `PoseTable` on the card, one sent a tick, both when both are new (`PoseTable.Writes` says it). Its handles change places at
   every tick: ask for them after `Update`. A row whose unit is not in the current snapshot is an old one, never to be drawn.
 - Bodies have the tone of the faction's palette (`ModelMesh.ToneFirst`), gl's do not: its `MeshBuilder.Build` copies the colours before the tone (V13).
+- `UnitSelection`: a sphere a solid unit, once a tick (`LookOf` names what is not solid); a frame sets the levels from the camera, then each pass has a list of its own (`UnitDraws`).
+- `UnitPass` draws them: `Update` after the poses, `Choose` before the passes, `Declare` and `Draw` inside the sun's pass and the picture's. Shaders: `units.vert`, `units.frag`, `units-shadow.vert`, `units-pass.glsl`.
 - Shaders that only a test runs live in `tests/Rts.Client.Tests/Shaders/` and are compiled into the test program.
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)

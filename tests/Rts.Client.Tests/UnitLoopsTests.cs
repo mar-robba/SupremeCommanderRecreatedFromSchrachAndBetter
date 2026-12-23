@@ -24,6 +24,7 @@ public class UnitLoopsTests
         ("UI/UnitPanel.cs", 1, "what the engineer of the panel captures"),
         // Once per tick.
         ("Rendering/Core/PoseTable.cs", 1, "writes the table and the lists, on the client's pool"),
+        ("Rendering/Core/UnitSelection.cs", 1, "the spheres around the solid units, from which each frame's lists are made"),
         ("Input/UnitPicker.cs", 3, "the picker's list, once per snapshot, camera and window; box and type selection, on the click"),
         ("Input/PlacementGrid.cs", 1, "what is occupied, while a building is being placed or planned ones are shown"),
         ("Audio/GameAudio.Music.cs", 1, "the enemies near the camera"),
