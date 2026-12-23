@@ -6,15 +6,20 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 **Contracts of this area**
 - Only `src/Rts.Gpu` names Vulkan, and no public type of it shows a type of the binding. It does not name the window library: a window is an
   `IGpuSurfaceSource` (instance extensions, a surface, the size in pixels; size zero = nothing to draw to).
-- One thread records and submits. One graphics queue, two frames in flight, one timeline semaphore that counts submissions; whatever waits for
+  `ContractTests` checks both; the binding is named on purpose in it and in the tests that stand for a window or a driver: `SwapchainTests`, `NoWindow`, `StandIn`, `DriverFailureTests`.
+- One thread records and submits: the one that made the device; a Debug build throws at a call from another. One graphics queue, two frames in flight, one timeline semaphore that counts submissions; whatever waits for
   the card keeps the number it waits for. What is destroyed is freed when the frames that may use it are over.
 - Resources are numbered handles with an owner's name; a use after the end throws, a forgotten one is an error at `GpuDevice.Dispose`.
+  A call at the wrong moment (a draw outside a pass, an image outside a frame) throws before it reaches the driver.
 - Every barrier is written by hand as a pair of `GpuUse` until VK3 derives them from the list of passes.
 - **Every wait has an end.** The card: `GpuDevice.HangSeconds` (20 s), then it counts as lost; the waits of Vulkan without a limit (queue,
   device) come only after that one. An image of the window: 250 ms, then `GpuSwapchain.Acquire` gives null and the frame goes on without a picture.
-- A lost device is an ending: `GpuDevice.Lost` once with a `GpuLostReport`, then `GpuDeviceLostException` from every call. After a hang nothing is
-  freed. The size asked of a window is compared with the size asked before, never with the size given.
-- One message of the validation layer = a red test. A machine without the layer or without the processor-only driver: red, with the package's name.
+- A lost device is an ending: `GpuDevice.Lost` once with a `GpuLostReport`, then `GpuDeviceLostException` from every call. A handler that
+  throws becomes a message, the others still run. The `Dispose` of device and swapchain reports a failure of the card and goes on freeing, without an
+  exception; after a hang nothing is freed. The size asked of a window is compared with the size asked before, never with the size given; a driver that keeps answering Suboptimal gets new images once for a size. A window's surface that is lost costs the
+  picture of the frame, and the next frame makes another.
+- One message of the validation layer = a red test. A machine without the loader, the layer or the processor-only driver: red, with the
+  package's name in the words `tools/test/check.py` reads.
 
 **Files**
 | File | Holds |
@@ -30,7 +35,8 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 
 Shaders: GLSL beside the samples, SPIR-V committed; `tools/gpu/shaders.py` compiles and checks them. The tests need no shader tool.
 Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names the driver), the swapchain through a surface without a window
-(`VK_EXT_headless_surface`). Window events only in the laboratory (`resize`, [COMMANDS](../COMMANDS.md) "GPU laboratory").
+(`VK_EXT_headless_surface`),
+the answers no healthy driver gives through `StandIn` (it swaps single functions in the binding's table of a device). Window events only in the laboratory (`resize`, [COMMANDS](../COMMANDS.md) "GPU laboratory").
 
 **Limits**
 - Validation (1.4.341) never sees a missing barrier on a buffer that shaders reach by its **address**. VK3: a pass gets the address only by declaring the use.
