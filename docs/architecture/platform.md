@@ -19,8 +19,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - **Which library is behind the doors** is chosen once, first thing in `GameApp.Run`, by `Gfx.Choose`: `--gfx gl` (raylib, the default until VK8) or `--gfx vk`;
   no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process) but its sound, whose device needs no window; when a picture is
   taken without sound, `RaylibTypes.Refuse` turns the first call into an exception with the caller in its stack.
-- Vulkan's side is `src/Rts.Client/Backend/Vulkan/`: `VulkanWindow.cs` (a window whose picture is Vulkan's), `VulkanFrame.cs` (gpu.md "The game's frame"), `VulkanDraw2D.cs` (collects
-  the shapes of a frame; only the background until VK4 b), `VulkanDraw3D.cs` (world to screen and back; its shapes draw nothing until VK5). `GroundPick.cs` finds the ground under a pixel from the map alone.
+- Vulkan's side is `src/Rts.Client/Backend/Vulkan/`: `VulkanWindow.cs` (a window whose picture is Vulkan's), `VulkanFrame.cs` (gpu.md "The game's frame"), `VulkanDraw2D.cs` and
+  `VulkanDraw2D.Pictures.cs` (the shapes, pictures and letters of a frame: gpu.md "The interface"), `VulkanDraw3D.cs` (world to screen and back; its shapes draw nothing until VK5). `GroundPick.cs` finds the ground under a pixel from the map alone.
 - `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. The window of SDL3 is VK4's step b.
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
@@ -42,7 +42,9 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   different lengths, indices outside and more than 65,535 vertices are refused at the making. `MeshBuilder.Build` makes it,
   `InstancedMesh` takes it to the card.
 - Sound: `Media/ISoundOut.cs` is the only door to the loudspeakers; `Audio/` speaks to nothing else ([audio.md](audio.md)). No device is no error.
-- Raylib's side: `MediaFont` (until VK4), `MediaPicture` and `MediaMesh` (VK7), `RaylibSoundOut` in `MediaSound.cs` (VK8), the only files that hand
+- Textures and letters of the interface go through `Draw2D` too: made from a `Picture` or a `FontAtlas`, written again, freed, drawn by a number of our own. **Who makes one frees
+  it**; the door frees what is left when the window closes. A texture drawn in this frame may be freed or written at once, on Vulkan nothing waits for it.
+- Raylib's side: `MediaFont`, `MediaPicture` and `MediaMesh` (VK7), `RaylibSoundOut` in `MediaSound.cs` (VK8), the only files that hand
   these types to raylib. The tests that compare with raylib go when it goes (VK8). What needs a window (textures, the screen, the upload of
   a font and of a mesh, raylib's own `ImageDrawText`) was compared once, on 2026-12-23, in a hidden one: 0 bytes different.
 

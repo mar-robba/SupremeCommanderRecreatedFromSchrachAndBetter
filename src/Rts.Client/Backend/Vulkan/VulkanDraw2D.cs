@@ -14,7 +14,7 @@ namespace Rts.Client;
 [StructLayout(LayoutKind.Sequential)]
 public struct FlatShape
 {
-    public enum Kinds : uint { Box, BoxAcross, Fan, Triangle, Poly, Ring, Line, Picture, PictureNearest, PictureClamped, Letter, FogOfMinimap }
+    public enum Kinds : uint { Box, BoxAcross, Fan, Triangle, Poly, Ring, Line, Picture, PictureNearest, Letter, FogOfMinimap }
 
     public Vector4 A, B;
     public Colour First, Second;
@@ -28,7 +28,7 @@ public struct FlatParameters
     public ulong Stream;
     public Vector2 Size;
     public float Scale;
-    public uint Nearest, Smoothing, Clamped;
+    public uint Nearest, Smoothing;
 }
 
 /// <summary>
@@ -47,7 +47,8 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
     private PipelineHandle _pipeline;
     private BufferHandle _stream;
     private int _room;
-    private SamplerHandle _nearest, _smoothing, _clamped;
+    private SamplerHandle _nearest, _smoothing;
+    private long _recorded = -1;
 
     /// <summary>Pipelines, buffers, samplers: before the frames begin.</summary>
     internal void Load(VulkanFrame frame)
@@ -58,8 +59,7 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
         {
             Vertex = VulkanFrame.Shader("ui-flat.vert"), Fragment = VulkanFrame.Shader("ui-flat.frag"), Color = VulkanFrame.TargetFormat, Blend = true,
         });
-        (_nearest, _smoothing) = (device.CreateSampler("interface, by pixel", linear: false, repeat: true), device.CreateSampler("interface", linear: true, repeat: true));
-        _clamped = device.CreateSampler("interface, no repeat", linear: true, repeat: false);
+        (_nearest, _smoothing) = (device.CreateSampler("interface, by pixel", linear: false, repeat: false), device.CreateSampler("interface", linear: true, repeat: false));
         MakeRoom(_shapes.Length);
     }
 
@@ -69,11 +69,14 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
         (_stream, _room) = (_frame!.Device.CreateBuffer("interface", "shapes", (long)shapes * sizeof(FlatShape)), shapes);
     }
 
-    /// <summary>One pass over <see cref="VulkanFrame.Target"/> with what was collected, then nothing is collected any more. May come twice in
-    /// a frame (a screenshot in the middle of it); a scissor that is open stays open.</summary>
+    /// <summary>One pass over <see cref="VulkanFrame.Target"/> with what was collected, then nothing is collected any more; a scissor that is open
+    /// stays open. Once in a frame of the device: every upload into the one buffer runs before that frame's passes, so a second one would change what
+    /// the first pass draws. A screenshot in the middle of the game's frame ends the device's frame between the two (<see cref="VulkanFrame.ReadScreen"/>).</summary>
     internal unsafe void Record(VulkanFrame frame)
     {
         if (_count == 0) return;
+        if (_recorded == frame.Device.FrameNumber) throw new GpuException("the interface is recorded twice in one frame of the device");
+        _recorded = frame.Device.FrameNumber;
         if (_count > _room) MakeRoom(_shapes.Length);
         frame.Device.Upload<FlatShape>(_stream, 0, _shapes.AsSpan(0, _count));
         var commands = frame.Commands;
@@ -84,7 +87,7 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
         var parameters = new FlatParameters
         {
             Size = window, Scale = across,
-            Nearest = frame.Device.NumberOf(_nearest), Smoothing = frame.Device.NumberOf(_smoothing), Clamped = frame.Device.NumberOf(_clamped),
+            Nearest = frame.Device.NumberOf(_nearest), Smoothing = frame.Device.NumberOf(_smoothing),
         };
         ulong stream = commands.AddressOf(_stream);
         for (int i = 0; i < _pieces.Count; i++)
@@ -122,8 +125,7 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
         device.Destroy(_pipeline);
         device.Destroy(_nearest);
         device.Destroy(_smoothing);
-        device.Destroy(_clamped);
-        (_frame, _room) = (null, 0);
+        (_frame, _room, _recorded) = (null, 0, -1);
     }
 
     private void Add(FlatShape.Kinds kind, Vector4 a, Vector4 b, Colour first, Colour second, uint picture = 0)

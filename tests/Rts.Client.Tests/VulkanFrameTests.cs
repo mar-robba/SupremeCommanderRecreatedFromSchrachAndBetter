@@ -9,7 +9,7 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class VulkanFrameTests
 {
-    /// <summary>One colour while nothing draws: VK4 (b) and VK5 change this together with what they draw.</summary>
+    /// <summary>The interface over one colour: VK5 changes the point of the background together with what it draws there.</summary>
     [Theory]
     [InlineData("--menu", 14, 19, 26)]
     [InlineData("--demo", 118, 150, 185)]
@@ -24,8 +24,10 @@ public class VulkanFrameTests
 #endif
             var picture = Png.Load(file);
             Assert.Equal((320, 200), (picture.Width, picture.Height));
-            for (int i = 0; i < picture.Rgba.Length; i += 4)
-                Assert.True(picture.Rgba[i] == r && picture.Rgba[i + 1] == g && picture.Rgba[i + 2] == b && picture.Rgba[i + 3] == 255, $"pixel {i / 4 % 320},{i / 4 / 320}: {string.Join(' ', picture.Rgba[i..(i + 4)])}");
+            Assert.Equal((r, g, b), (picture[310, 60].R, picture[310, 60].G, picture[310, 60].B));
+            int drawn = 0;
+            for (int i = 0; i < picture.Rgba.Length; i += 4) drawn += Math.Abs(picture.Rgba[i] - r) > 40 ? 1 : 0;
+            Assert.True(drawn > 1000, $"only {drawn} pixels of the interface");
         }
         finally { File.Delete(file); }
     }

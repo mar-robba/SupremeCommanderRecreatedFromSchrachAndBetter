@@ -24,6 +24,8 @@
   <ItemGroup>
     <!-- The architecture docs check runs in every test project (docs/ARCHITECTURE.md "Keeping these docs true"). -->
     <Compile Include="..\Shared\ArchitectureDocsTests.cs" Link="ArchitectureDocsTests.cs" />
+    <!-- Compares the structures of the game's own shaders with their twins (InterfaceSheetTests). -->
+    <Compile Include="..\Rts.Gpu.Tests\SpirvStructs.cs" Link="SpirvStructs.cs" />
   </ItemGroup>
 
 </Project>

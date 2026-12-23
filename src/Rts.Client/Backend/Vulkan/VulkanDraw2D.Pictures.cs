@@ -18,7 +18,7 @@ public sealed partial class VulkanDraw2D
     public FlatTexture MakeTexture(Picture picture, Smoothing smoothing)
     {
         int mips = smoothing == Smoothing.Mipmaps ? 1 + BitOperations.Log2((uint)Math.Max(picture.Width, picture.Height)) : 1;
-        var kind = smoothing switch { Smoothing.None => FlatShape.Kinds.PictureNearest, Smoothing.Linear => FlatShape.Kinds.Picture, _ => FlatShape.Kinds.PictureClamped };
+        var kind = smoothing == Smoothing.None ? FlatShape.Kinds.PictureNearest : FlatShape.Kinds.Picture;
         return new FlatTexture((uint)Keep(picture, mips, kind, null), picture.Width, picture.Height);
     }
 

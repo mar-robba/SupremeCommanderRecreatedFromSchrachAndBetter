@@ -10,14 +10,15 @@ public enum Blend
     Alpha = 0, Additive = 1, Multiplied = 2, AddColors = 3, SubtractColors = 4, AlphaPremultiply = 5, Custom = 6, CustomSeparate = 7,
 }
 
-/// <summary>How a texture is read where it is not drawn pixel on pixel. Outside its edges it repeats, but with <see cref="Mipmaps"/>.</summary>
+/// <summary>How a texture is read where it is not drawn pixel on pixel. Never draw a part outside its edges: raylib repeats the texture there, but with
+/// <see cref="Mipmaps"/>, Vulkan the pixel of the edge.</summary>
 public enum Smoothing
 {
     /// <summary>The nearest pixel.</summary>
     None,
     /// <summary>The four nearest pixels, mixed.</summary>
     Linear,
-    /// <summary>For a picture drawn much smaller than it is: also from halves of it, made once. The edges do not repeat.</summary>
+    /// <summary>For a picture drawn much smaller than it is: also from halves of it, made once.</summary>
     Mipmaps,
 }
 

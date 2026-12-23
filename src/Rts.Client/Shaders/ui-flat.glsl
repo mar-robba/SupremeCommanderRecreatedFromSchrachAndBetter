@@ -6,6 +6,6 @@ layout(push_constant) uniform FlatParameters {
     FlatShapes stream;
     vec2 size;      // of the window, in its pixels
     float scale;    // pixels of the card in one of the window
-    uint nearest, smoothing, clamped;
+    uint nearest, smoothing;
 };
-const uint Box = 0, BoxAcross = 1, Fan = 2, Triangle = 3, Poly = 4, Ring = 5, Line = 6, Picture = 7, PictureNearest = 8, PictureClamped = 9, Letter = 10, FogOfMinimap = 11;
+const uint Box = 0, BoxAcross = 1, Fan = 2, Triangle = 3, Poly = 4, Ring = 5, Line = 6, Picture = 7, PictureNearest = 8, Letter = 9, FogOfMinimap = 10;

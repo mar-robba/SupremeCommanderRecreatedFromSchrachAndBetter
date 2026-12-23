@@ -49,7 +49,6 @@ void main() {
         }
         case Picture: result *= texture(FromTable(what.y, smoothing), uv); break;
         case PictureNearest: result *= texture(FromTable(what.y, nearest), uv); break;
-        case PictureClamped: result *= texture(FromTable(what.y, clamped), uv); break;
         case Letter: { // distances: 0.5 = the edge, about one pixel of the screen soft
             float d = texture(FromTable(what.y, smoothing), uv).a - 0.5;
             float w = max(length(vec2(dFdx(d), dFdy(d))) * 0.75, 1e-4);
@@ -57,7 +56,7 @@ void main() {
             break;
         }
         case FogOfMinimap: { // unexplored almost black, explored dimmed
-            float v = texture(FromTable(what.y, clamped), uv).r;
+            float v = texture(FromTable(what.y, smoothing), uv).r;
             result = vec4(0.015, 0.02, 0.035, mix(mix(0.86, 0.5, smoothstep(0.0, 0.5, v)), 0.0, smoothstep(0.5, 1.0, v)));
             break;
         }

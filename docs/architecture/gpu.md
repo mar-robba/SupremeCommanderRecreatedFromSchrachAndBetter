@@ -67,6 +67,14 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - `VulkanFrame.ReadScreen` sends the frame so far, reads `Target` and opens the frame again over the same picture: a screenshot in the middle of a frame costs nothing of what follows.
 - The renderers of OpenGL are not made (`GameSession`: their fields are null); a message of the validation layer gives exit code 1.
 
+**The interface** (VK4 b; `VulkanDraw2D.cs`, `ui-flat.vert` / `.frag`)
+- One row of 48 bytes for each shape, letter or picture (`FlatShape`), in the order of the calls, read by address; six corners each; one pipeline, one draw for each piece between two changes of the scissor.
+  Coordinates are pixels of the window, the shader alone knows the scale of the card.
+- Circles, rings, polygons, triangles and slanted lines get their edge from the distance to it, soft over one pixel of the card. Boxes and lines parallel to the screen stay hard: a
+  soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch.
+- Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
+- `InterfaceSheetTests` draws every call on the processor-only driver, at two scales of the card, and allows no pixel to differ from the pictures beside it.
+
 **Common includes** (`src/Rts.Client/Shaders/`, for the game's Vulkan shaders; compiled today only by the laboratory)
 - An include reads what it needs from a structure behind an address and keeps nothing global; it does not know who calls it. Its C# twin has the same
   names, in the namespace `Rts.Client.ShaderData`; the laboratory links those files.
