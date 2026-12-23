@@ -13,6 +13,8 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 - Architecture docs (hard rule 11, DEV_GUIDE "Architecture docs gate"): `python3 -I tools/arch/arch.py check` (also a
   test in every suite) | `sync` (regenerate the indexes after adding/renaming files, types, enum values) | `where FILE`
   (which doc describes it) | `review [main] [branch]` (a branch against its docs, before a merge)
+- (VK1) raylib's names into the client's doors: `python3 -I tools/client/doors.py [ROOT] [--dry]` (default: this checkout; a second run changes nothing; exit 1 = the list of what it
+  could not convert). For a branch opened before VK1 the order of the merges matters: head of the script. Tests: `python3 -I tools/test/test_doors.py`
 - Replay corpus (A6, architecture/testing.md "Replay corpus"): `python3 -I tools/test/rebless.py [--check] [--only NAME,...]` (re-simulates the 12 golden entries of `tests/Rts.Sim.Tests/Fixtures/replays`, a table of what moved: facts old -> new, systems by sub-hash; without `--check` rewrites them: a module that moves the reference values runs it in its re-baseline commit; bench `corpus check|record`)
 
 ## Benches and headless games
