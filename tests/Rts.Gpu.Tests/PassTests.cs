@@ -62,6 +62,35 @@ public class PassTests
         foreach (TextureHandle t in (TextureHandle[])[target, single]) device.Destroy(t);
     });
 
+    /// <summary>(VK5) What is drawn with <see cref="GpuPipeline.DepthKept"/> comes where nothing nearer is, also at the same depth, and leaves the depth as it was.</summary>
+    [Fact]
+    public void KeptDepthHidesAndStaysAsItWas() => CpuDevice.Run(device =>
+    {
+        TextureHandle target = Target(device), depth = device.CreateTexture("test", "depth", 8, 8, GpuFormat.Depth32, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
+        var solid = new GpuPipeline("solid") { Vertex = Sample.Shader("check-depth.vert"), Depth = true };
+        PipelineHandle first = device.CreatePipeline(solid), kept = device.CreatePipeline(solid with { Name = "kept", Fragment = Sample.Shader("check-depth.frag"), Color = GpuFormat.Rgba8, DepthKept = true });
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("solid").Depth(depth).Begin();
+        commands.SetPipeline(first);
+        commands.Draw(6);
+        commands.EndPass();
+        commands.Pass("kept").Color(target, Vector4.Zero).Depth(depth, clear: false).Begin();
+        commands.SetPipeline(kept);
+        commands.Draw(6, 3); // equally near on the left, behind it all over, nearer in the upper half
+        commands.EndPass();
+        device.EndFrame();
+        byte[] drawn = device.Read(target);
+        float[] left = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(device.Read(depth)).ToArray();
+        for (int i = 0; i < 64; i++)
+        {
+            bool onLeft = i % 8 < 4, upper = i < 32;
+            Assert.Equal((upper ? 191 : onLeft ? 128 : 0, 255), (drawn[i * 4], drawn[i * 4 + 3]));
+            Assert.Equal(onLeft ? 0.5f : 0, left[i]);
+        }
+        foreach (PipelineHandle p in (PipelineHandle[])[first, kept]) device.Destroy(p);
+        foreach (TextureHandle t in (TextureHandle[])[target, depth]) device.Destroy(t);
+    });
+
     [Fact]
     public void AHiddenUseIsRefused() => CpuDevice.Run(device =>
     {

@@ -44,7 +44,7 @@ vec3 SkyColor(Sky sky, Sun sun, vec2 from, vec3 dir) {
     float thick = 0;
     for (int octave = 0; octave < 4; octave++, p = p * 2.03 + CloudStep) thick += Noises(sky, p)[octave] * exp2(-1 - octave);
     float cloud = Cover(sky, thick * 0.72 + ThinClouds(sky, at) * 0.28) * smoothstep(0, 0.22, y);
-    vec3 lit = mix(sky.cloudThin, sky.cloudThick, smoothstep(0.55, 1, cloud) * 0.6) * (0.82 + 0.35 * pow(toSun, 3));
+    vec3 lit = mix(sky.cloudThin, sky.cloudThick, smoothstep(0.55, 1, cloud) * 0.3) * (0.82 + 0.35 * pow(toSun, 3));
     return mix(c, mix(sky.horizon, lit, smoothstep(0, 0.3, y) * 0.5 + 0.5), cloud * 0.92);
 }
 

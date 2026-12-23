@@ -89,6 +89,37 @@ public class VulkanFrameTests
         Assert.True(same > 1500 && dark > 15000, $"in sight {same}, never seen {dark}");
     }
 
+    /// <summary>(VK5) Round the map lies the biome's dark, not the black of an empty target; a low camera sees blue sky above the hills.</summary>
+    [Fact]
+    public void WhereNoGroundIsThereIsSky()
+    {
+        byte[] above = Picture("above", "--nofog", "--camera", "128,128,700"), low = Picture("low", "--nofog", "--camera", "128,128,40,8");
+        Vector3 beside = Mean(above, 0, 60, 40, 80), middle = Mean(above, 130, 60, 60, 80), top = Mean(low, 0, 0, 320, 40), hills = Mean(low, 0, 150, 320, 50);
+        Assert.True(beside.Z is > 25 and < 80 && beside.Z > beside.X, $"beside the map {beside}");
+        Assert.True(middle.Y > middle.Z + 20, $"the map {middle}");
+        Assert.True(top.Z > 150 && top.Z > top.X + 25, $"the sky {top}");
+        Assert.True(hills.Y > hills.Z + 20, $"the hills {hills}");
+    }
+
+    /// <summary>The empty map at 320 x 200 on the processor-only driver, always at the same time of the game.</summary>
+    private static byte[] Picture(string name, params string[] args)
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-{name}.png");
+        try
+        {
+            Run(["--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file, .. args]);
+            return Png.Load(file).Rgba;
+        }
+        finally { File.Delete(file); }
+    }
+
+    private static Vector3 Mean(byte[] rgba, int x, int y, int width, int height)
+    {
+        Vector3 sum = default;
+        for (int i = 0; i < width * height; i++) { int at = ((y + i / width) * 320 + x + i % width) * 4; sum += new Vector3(rgba[at], rgba[at + 1], rgba[at + 2]); }
+        return sum / (width * height);
+    }
+
     private static byte[] Boxes(string shadows)
     {
         string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-boxes-{shadows}.png");
