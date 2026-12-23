@@ -33,7 +33,15 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
 | `PngFile.cs` | pictures of samples and tests |
 
-Shaders: GLSL beside the samples, SPIR-V committed; `tools/gpu/shaders.py` compiles and checks them. The tests need no shader tool.
+**Shaders**
+- GLSL 4.6 in `Shaders/*.vert|.frag|.comp` of the project that uses them; a project that imports `tools/gpu/Shaders.targets` gets them compiled by
+  its build and embedded as `FILE.spv`. Includes (`*.glsl`) are looked for beside the shader, then in the folder `Shaders/` of Rts.Gpu and of Rts.Client (their first files come with VK3's next steps).
+- `tools/Rts.ShaderBuild` compiles, with the compiler inside a package: no tool of the system. It starts only when a file is newer than its result and
+  compiles only what changed by content (source, includes, its own version). A fault stops the build with file and line, also inside an include;
+  `spirv-val` runs where it is installed. No program of ours refers to it: the game holds no compiler.
+- Names stay in the SPIR-V (compiled with `-g`): the twin of a shader's structure or parameter block is the C# struct **of the same name**, unique in
+  the project. `SharedStructTests` compares members, offsets and sizes with what the compiler wrote, for every shader of the laboratory.
+
 Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names the driver), the swapchain through a surface without a window
 (`VK_EXT_headless_surface`),
 the answers no healthy driver gives through `StandIn` (it swaps single functions in the binding's table of a device). Window events only in the laboratory (`resize`, [COMMANDS](../COMMANDS.md) "GPU laboratory").

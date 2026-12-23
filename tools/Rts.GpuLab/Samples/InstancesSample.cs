@@ -10,10 +10,10 @@ public sealed class InstancesSample : Sample
     const int Side = 12;
 
     [StructLayout(LayoutKind.Sequential)]
-    record struct Row(Vector4 PlaceAndSize, Vector4 Color);
+    record struct CubeRow(Vector4 PlaceAndSize, Vector4 Color);
 
     [StructLayout(LayoutKind.Sequential)]
-    record struct Parameters(Matrix4x4 Camera, ulong Rows);
+    record struct CubesParameters(Matrix4x4 Camera, ulong Table);
 
     PipelineHandle _pipeline;
     BufferHandle _rows;
@@ -23,14 +23,14 @@ public sealed class InstancesSample : Sample
     protected override void Load(GpuFormat color)
     {
         _pipeline = Device.CreatePipeline("instances", Shader("instances.vert"), Shader("instances.frag"), color, depth: true);
-        var rows = new Row[Side * Side];
+        var rows = new CubeRow[Side * Side];
         for (int i = 0; i < rows.Length; i++)
         {
             int x = i % Side, z = i / Side;
-            rows[i] = new Row(new Vector4(x - Side / 2, (x * 7 + z * 3) % 5 * 0.3f, z - Side / 2, 0.75f), new Vector4(x / (float)Side, 0.6f, z / (float)Side, 1));
+            rows[i] = new CubeRow(new Vector4(x - Side / 2, (x * 7 + z * 3) % 5 * 0.3f, z - Side / 2, 0.75f), new Vector4(x / (float)Side, 0.6f, z / (float)Side, 1));
         }
-        _rows = Device.CreateBuffer("lab", "cube rows", Marshal.SizeOf<Row>() * rows.Length);
-        Device.Upload<Row>(_rows, 0, rows);
+        _rows = Device.CreateBuffer("lab", "cube rows", Marshal.SizeOf<CubeRow>() * rows.Length);
+        Device.Upload<CubeRow>(_rows, 0, rows);
 
         _pattern = Device.CreateTexture("lab", "pattern", 2, 2, GpuFormat.Rgba8, GpuTextureUse.Sampled);
         Device.UploadTexture(_pattern, [255, 255, 255, 255, 128, 128, 128, 255, 128, 128, 128, 255, 255, 255, 255, 255]);
@@ -50,7 +50,7 @@ public sealed class InstancesSample : Sample
         commands.BeginPass("cubes", target, Background, _depth);
         commands.SetPipeline(_pipeline);
         commands.BindTexture(_pattern, _sampler);
-        commands.Push(new Parameters(Camera(width / (float)height, frame * 0.01f), Device.AddressOf(_rows)));
+        commands.Push(new CubesParameters(Camera(width / (float)height, frame * 0.01f), Device.AddressOf(_rows)));
         commands.Draw(36, Side * Side);
         commands.EndPass();
     }

@@ -23,6 +23,7 @@ purpose. Read it whole, then read only the area files of the code you touch.
 - `src/Rts.Sim` → no project
 - `tools/Rts.Bench` → Rts.Sim, Rts.Net
 - `tools/Rts.GpuLab` → Rts.Gpu; packages: ppy.SDL3-CS
+- `tools/Rts.ShaderBuild` → no project; packages: Vortice.ShaderCompiler
 <!-- /arch:projects -->
 
 `Rts.Sim` is the deterministic simulation and has no rendering dependency. `Rts.Net` is the lockstep multiplayer and

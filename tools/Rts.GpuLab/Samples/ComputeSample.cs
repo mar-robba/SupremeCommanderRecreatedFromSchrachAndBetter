@@ -10,7 +10,7 @@ public sealed class ComputeSample : Sample
     public const int Side = 128;
 
     [StructLayout(LayoutKind.Sequential)]
-    record struct Parameters(ulong Cells, uint Side, uint Frame);
+    record struct CellsParameters(ulong Grid, uint Side, uint Frame);
 
     PipelineHandle _fill, _show;
     BufferHandle _cells;
@@ -24,7 +24,7 @@ public sealed class ComputeSample : Sample
 
     public override void Draw(GpuCommands commands, TextureHandle target, int frame)
     {
-        var parameters = new Parameters(Device.AddressOf(_cells), Side, (uint)frame);
+        var parameters = new CellsParameters(Device.AddressOf(_cells), Side, (uint)frame);
         commands.Barrier(_cells, GpuUse.Undefined, GpuUse.ComputeWrite);
         commands.BeginCompute("fill cells");
         commands.SetPipeline(_fill);

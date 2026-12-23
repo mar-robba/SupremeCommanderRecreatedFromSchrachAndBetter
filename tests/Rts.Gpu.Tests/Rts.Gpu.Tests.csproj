@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rts.Gpu\Rts.Gpu.csproj" />
     <ProjectReference Include="..\..\tools\Rts.GpuLab\Rts.GpuLab.csproj" />
+    <ProjectReference Include="..\..\tools\Rts.ShaderBuild\Rts.ShaderBuild.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -145,7 +145,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 - `LAB window [SAMPLE] [--seconds N]` · `LAB resize [--events N]`: 200 window events in a row; both `[--system x11|wayland]`. **`resize` takes the whole screen for a moment**: never several in a row on a desktop in use.
 - On a screen of its own (GNOME 50): in a private `XDG_RUNTIME_DIR` and `HOME`, `dbus-run-session -- gnome-shell --headless --wayland-display lab --virtual-monitor 1280x720 --virtual-monitor 1024x600`;
   give LAB that `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=lab`, and for X11 the `DISPLAY` its log names with `XAUTHORITY` = `.mutter-Xwaylandauth.*` there. Wayland also needs something that keeps drawing beside it (`vkcube --wsi wayland`), see the limits in gpu.md.
-- Shaders: `python3 -I tools/gpu/shaders.py` (needs `glslc`, `spirv-tools`).
+- Shaders: compiled by the build ([gpu.md](architecture/gpu.md) "Shaders"); by hand `dotnet run --project tools/Rts.ShaderBuild -- --out DIR [--include DIR]... FILE...`.
 
 ## Visual checks
 - `--hidden` (R1, only with `--screenshot`): no window on the desktop, same pixels, same times; `--ab` / `--reference` / `--shotlist` runs always use it. **Every automatic run in a loop uses it**: windows that open and close disturb whoever works at the machine.

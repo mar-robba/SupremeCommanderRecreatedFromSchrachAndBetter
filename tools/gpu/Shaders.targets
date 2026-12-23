@@ -1,0 +1,32 @@
+<Project>
+  <!--
+    Imported by a project that has shaders (docs/architecture/gpu.md "Shaders"): Shaders/*.vert, *.frag, *.comp become SPIR-V in
+    obj/ and embedded resources named FILE.spv. Nothing changed: the compiler does not even start. An error stops the build with
+    file and line.
+  -->
+  <PropertyGroup>
+    <ShaderRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</ShaderRoot>
+    <ShaderTool>$(ShaderRoot)tools/Rts.ShaderBuild/bin/$(Configuration)/net10.0/Rts.ShaderBuild.dll</ShaderTool>
+  </PropertyGroup>
+  <ItemGroup>
+    <Shader Include="Shaders/*.vert;Shaders/*.frag;Shaders/*.comp" />
+    <ShaderFolder Include="$(ShaderRoot)src/Rts.Gpu/Shaders;$(ShaderRoot)src/Rts.Client/Shaders" />
+    <ShaderInclude Include="Shaders/*.glsl;$(ShaderRoot)src/Rts.Gpu/Shaders/*.glsl;$(ShaderRoot)src/Rts.Client/Shaders/*.glsl" />
+    <!-- Built for the machine that builds, also when the project itself is made for Windows. -->
+    <ProjectReference Include="$(ShaderRoot)tools/Rts.ShaderBuild/Rts.ShaderBuild.csproj" ReferenceOutputAssembly="false" Private="false"
+                      SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishSingleFile" />
+  </ItemGroup>
+
+  <Target Name="NameShaders" BeforeTargets="CompileShaders">
+    <PropertyGroup><ShaderOut>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)shaders/</ShaderOut></PropertyGroup>
+    <ItemGroup><ShaderMade Include="@(Shader->'$(ShaderOut)%(Filename)%(Extension).spv')" /></ItemGroup>
+  </Target>
+
+  <Target Name="CompileShaders" DependsOnTargets="ResolveProjectReferences" Inputs="@(Shader);@(ShaderInclude);$(ShaderTool)" Outputs="@(ShaderMade)">
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(ShaderTool)&quot; --out &quot;$(ShaderOut)&quot; @(ShaderFolder->'--include &quot;%(FullPath)&quot;', ' ') @(Shader->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
+  </Target>
+
+  <Target Name="EmbedShaders" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileShaders">
+    <ItemGroup><EmbeddedResource Include="@(ShaderMade)" LogicalName="%(Filename)%(Extension)" /></ItemGroup>
+  </Target>
+</Project>
