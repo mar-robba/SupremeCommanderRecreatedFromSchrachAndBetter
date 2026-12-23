@@ -23,7 +23,7 @@ purpose. Read it whole, then read only the area files of the code you touch.
 - `src/Rts.Platform` → no project
 - `src/Rts.Sim` → no project
 - `tools/Rts.Bench` → Rts.Sim, Rts.Net
-- `tools/Rts.GpuLab` → Rts.Gpu; packages: ppy.SDL3-CS
+- `tools/Rts.GpuLab` → Rts.Gpu, Rts.Platform; packages: ppy.SDL3-CS
 - `tools/Rts.ShaderBuild` → no project; packages: Vortice.ShaderCompiler
 <!-- /arch:projects -->
 

@@ -34,7 +34,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - Pictures: `Media/Picture.cs`, always RGBA with straight alpha, rows from the top. What a card gives back from a render target starts from
   the bottom: the caller turns it. `Media/PictureResize.cs` is a port of stb_image_resize2. `MediaPictureTests` compares
   each operation with raylib, byte by byte.
-- PNG files: `Media/Png.cs` reads 8 bits a channel, not interlaced, and always writes PNG, whatever the name of the file ends with. `Load` and `Save` throw;
+- PNG files: `Media/Png.cs` is the only PNG code (game, laboratory of `Rts.Gpu`, tests). It reads 8 bits a channel, not interlaced, and always writes PNG,
+  whatever the name of the file ends with, packed at zlib's fastest level (the usual one costs a screenshot 0.25 s for a file 16 % smaller). `Load` and `Save` throw;
   `TryLoad` (null) and `TrySave` (false) are for a picture the game can do without: **a missing or broken file never ends the game** (no detail
   atlas = plain units, an empty tile on a sheet, `PICTURE NOT WRITTEN` and exit code 1 for a screenshot somebody asked for).
 - The screen is read by `ShotCapture.ReadScreen` alone, before `GameWindow.EndFrame` ([rendering.md](rendering.md), "Comparing pictures").

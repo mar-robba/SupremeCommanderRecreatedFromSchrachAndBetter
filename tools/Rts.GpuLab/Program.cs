@@ -1,6 +1,7 @@
 using Rts.Gpu;
 using Rts.GpuLab.Samples;
 using Rts.GpuLab.Window;
+using Rts.Platform.Media;
 
 namespace Rts.GpuLab;
 
@@ -88,7 +89,7 @@ public static class Program
 
         bool Keep(byte[] pixels)
         {
-            if (Value("--out") is { } file) PngFile.Write(file, size[0], size[1], pixels);
+            if (Value("--out") is { } file) Png.Save(new Picture(size[0], size[1], pixels), file);
             return Value("--like") is not { } other || Like(pixels, size[0], size[1], other);
         }
     }
@@ -98,8 +99,9 @@ public static class Program
     /// </summary>
     static bool Like(byte[] pixels, int width, int height, string file)
     {
-        var (otherWidth, otherHeight, other) = PngFile.Read(file);
-        if ((width, height) != (otherWidth, otherHeight)) throw new GpuException($"{file} is {otherWidth}x{otherHeight}, this picture {width}x{height}");
+        var picture = Png.Load(file);
+        byte[] other = picture.Rgba;
+        if ((width, height) != (picture.Width, picture.Height)) throw new GpuException($"{file} is {picture.Width}x{picture.Height}, this picture {width}x{height}");
         int far = 0, any = 0, most = 0;
         for (int i = 0; i < pixels.Length; i += 4)
         {
