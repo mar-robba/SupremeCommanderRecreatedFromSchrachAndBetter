@@ -15,9 +15,7 @@ public class DoorCostTests
     private static long Allocated(Action call)
     {
         for (int i = 0; i < 100; i++) call(); // compiled, caches filled
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++) call();
-        return GC.GetAllocatedBytesForCurrentThread() - before;
+        return Allocations.Of(() => { for (int i = 0; i < 1000; i++) call(); });
     }
 
     /// <summary>The call with zeros for its arguments.</summary>

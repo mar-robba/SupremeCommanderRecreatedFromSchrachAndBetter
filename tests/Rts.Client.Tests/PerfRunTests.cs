@@ -55,10 +55,11 @@ public class PerfRunTests
     {
         Assert.False(LoopTimer.Enabled); // only PerfRun.Start turns it on
         using (LoopTimer.Time(UnitLoop.Gather)) { }
-        long a = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++)
-            using (LoopTimer.Time(UnitLoop.Gather)) { }
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - a);
+        Assert.Equal(0, Allocations.Of(() =>
+        {
+            for (int i = 0; i < 1000; i++)
+                using (LoopTimer.Time(UnitLoop.Gather)) { }
+        }));
         Assert.DoesNotContain("Gather", LoopTimer.Summary());
         Assert.False(DriverTimer.Installed); // the driver's own functions are in place
     }

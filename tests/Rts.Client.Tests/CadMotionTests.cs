@@ -305,8 +305,10 @@ public class CadMotionTests
     {
         var w = Weapons(new CadShot(8, 0, 2), engaged: true);
         for (int i = 0; i < 50; i++) At(i * 0.2, w, 40 + i * 0.01f, 1);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 50; i < 250; i++) At(i * 0.2, w, 40 + i * 0.01f, 1);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        int next = 50;
+        Assert.Equal(0, Allocations.Of(() =>
+        {
+            for (int end = next + 200; next < end; next++) At(next * 0.2, w, 40 + next * 0.01f, 1);
+        }));
     }
 }

@@ -205,10 +205,7 @@ public class MixerTests
         var m = Make();
         var buf = new float[2 * 512];
         m.Render(buf, 512); // warm-up (first-call JIT)
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 200; i++) m.Render(buf, 300 + i % 200);
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(0, bytes);
+        Assert.Equal(0, Allocations.Of(() => { for (int i = 0; i < 200; i++) m.Render(buf, 300 + i % 200); }));
     }
 
     [Fact]
