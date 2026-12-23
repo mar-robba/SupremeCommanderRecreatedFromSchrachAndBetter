@@ -15,10 +15,10 @@ layout(location = 0) out vec4 result;
 
 vec3 At(vec2 p, vec2 texel) { return textureLod(FromTable(source, smoothing), clamp(p, texel * 0.5, part - texel * 0.5), 0).rgb; }
 
-// What is above the threshold, from half of it on softly: a noon ground stays under it.
+// What is above the threshold, from three quarters of it on softly. From half of it on, sand at noon laid a veil over everything dark on it.
 vec3 Bright(vec3 seen) {
     vec3 c = pow(max(seen, vec3(0)), vec3(2.2)) * exposure;
-    float most = max(c.r, max(c.g, c.b)), knee = threshold * 0.5, soft = clamp(most - threshold + knee, 0, 2 * knee);
+    float most = max(c.r, max(c.g, c.b)), knee = threshold * 0.25, soft = clamp(most - threshold + knee, 0, 2 * knee);
     return c * (max(soft * soft / (4 * knee), most - threshold) / max(most, 1e-4));
 }
 

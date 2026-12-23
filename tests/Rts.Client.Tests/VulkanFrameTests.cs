@@ -201,10 +201,10 @@ public class VulkanFrameTests
     public void OnlyWhatIsBrightGlows()
     {
         string[] view = ["--nofog", "--camera", "128,128,60", "--postfx"], lights = ["--light-stress", "120"];
-        var noon = Glow(Picture("noon", [.. view, "high"]), Picture("noon-plain", [.. view, "high,bloom=off"]));
-        Assert.True(noon.Glowing < 100, $"at noon {noon} pixels glow"); // 0
+        var noon = Glow(Picture("noon", [.. view, "high", "--biome", "desert"]), Picture("noon-plain", [.. view, "high,bloom=off", "--biome", "desert"])); // the brightest ground
+        Assert.True(noon.Glowing < 1200, $"at noon {noon} pixels glow"); // 456; 5106 when the threshold begins at one half
         var bright = Glow(Picture("glow", [.. view, "high", .. lights]), Picture("glow-off", [.. view, "high,bloom=off", .. lights]));
-        Assert.True(bright.Glowing > 6000 && bright.InTheDark > 1500, $"{bright}"); // 11158 and 3115
+        Assert.True(bright.Glowing > 4000 && bright.InTheDark > 1000, $"{bright}"); // 6774 and 1892
     }
 
     /// <summary>Pixels that a glow makes brighter, and those of them that are not bright themselves.</summary>

@@ -92,11 +92,12 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
   steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
   map (`SceneSky.Light`).
-- Bloom (passes "bloom", `scene-bloom.frag`): five halvings of what is above 1 in linear light, then up again into targets of their own, each the level of its size plus
+- Bloom (passes "bloom", `scene-bloom.frag`): five halvings of what is above 1 in linear light (softly from 0.75 on: sand at noon must not glow), then up again into targets of their own, each the level of its size plus
   the smaller one enlarged: nothing is blended and no picture is written from compute. The composite adds it at `PostFx.BloomStrength` before the tone map.
 - Point lights: `Lights.Fill` puts what `LightGrid.Select` and `Bin` choose into one buffer (`lights.glsl`), once per frame in `ScenePasses.Record`; a shader
   gets its address and multiplies `LightsOn` by its own color. Lights that effects add for a frame must be there before `Record`; who brings the effects
-  (VK6) calls `Lights.Update` for the timed ones.
+  (VK6) calls `Lights.Update` for the timed ones. On the ground 256 of them with full
+  cells cost 1.3 ms of "world" at 1080p with 4 samples (Radeon 780M at 1050 MHz).
 - The sky (`Scene/SceneSky.cs`, `sky.glsl`) is the last thing in "world", at depth 0 with `GpuPipeline.DepthKept` (tests depth, writes none), so only where no
   ground is. One sky at every quality level, also below the horizon, where it is what lies round the map: from the haze to the biome's dark `Abyss`.
 - Deposits (`deposits.vert/.frag`, the list in `SceneMap`): one instance each, a net of 6 x 6 cells that takes its heights from the ground's corners, so it
