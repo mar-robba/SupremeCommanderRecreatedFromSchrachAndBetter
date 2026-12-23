@@ -196,8 +196,11 @@ public sealed unsafe partial class GpuDevice
         if ((record.Use & GpuTextureUse.Sampled) != 0) Enlist(record);
     }
 
-    /// <summary>How a texture is read: smooth or by pixel, repeated or held at the edge.</summary>
-    public SamplerHandle CreateSampler(string name, bool linear, bool repeat)
+    /// <summary>
+    /// How a texture is read: smooth or by pixel, repeated or held at the edge. One that compares is for a shadow map
+    /// (FromTableCompared in table.glsl): 1 where the depth given is the nearer (greater) one, or the same; else 0.
+    /// </summary>
+    public SamplerHandle CreateSampler(string name, bool linear, bool repeat, bool compare = false)
     {
         Enter();
         var filter = linear ? VkFilter.Linear : VkFilter.Nearest;
@@ -206,6 +209,7 @@ public sealed unsafe partial class GpuDevice
         {
             magFilter = filter, minFilter = filter, mipmapMode = linear ? VkSamplerMipmapMode.Linear : VkSamplerMipmapMode.Nearest,
             addressModeU = address, addressModeV = address, addressModeW = address, maxLod = 16,
+            compareEnable = compare, compareOp = compare ? VkCompareOp.GreaterOrEqual : VkCompareOp.Never,
         };
         var record = new SamplerRecord { Name = name };
         Check(Api.vkCreateSampler(&info, out record.Sampler), $"sampler '{name}'");

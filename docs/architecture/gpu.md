@@ -43,7 +43,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 | `GpuPipeline.cs`, `PipelineFile.cs` | the record a pipeline is made from, and its shaders; the file of compiled pipelines |
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
 | `PngFile.cs` | pictures of samples and tests |
-| `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
+| `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`, `sun.glsl`, `fog.glsl`, `lights.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
 
 **Shaders**
 - GLSL 4.6 in `Shaders/*.vert|.frag|.comp` of the project that uses them; a project that imports `tools/gpu/Shaders.targets` gets them compiled by
@@ -51,6 +51,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 - `tools/Rts.ShaderBuild` compiles, with the compiler inside a package: no tool of the system. It starts only when a file is newer than its result and
   compiles only what changed by content (source, includes, its own version). A fault stops the build with file and line, also inside an include;
   `spirv-val` runs where it is installed. No program of ours refers to it: the game holds no compiler.
+- A shadow map is read with `FromTableCompared` and a sampler made with `compare`: 1 where the depth given is the nearer (greater) one or the same.
 - Names stay in the SPIR-V (compiled with `-g`): the twin of a shader's structure or parameter block is the C# struct **of the same name**, unique in
   the project. `SharedStructTests` compares members, offsets and sizes with what the compiler wrote, for every shader of the laboratory.
 - **Reload**, only in a Debug build: the laboratory's `ShaderReload` looks at the files' times, runs the build's compiler as a process and gives the
@@ -63,6 +64,11 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 - **The camera is subtracted first**, focus and offset one after the other (`FromCamera`), from both poses of a row, before anything else is done with
   them; the matrix moves nothing. The result is `precise`: a compiler that may reorder would add focus and offset first, which is the error to avoid.
 - The rule between two ticks exists twice, `Between` in `row.glsl` and `UnitRow.Between`; `IncludeTests` runs the shader and compares.
+- Sun, haze, fog of war and point lights are the formulas and constants of today's OpenGL shaders, tested against them. Until VK8 the two texts live
+  side by side: who changes one changes the other. The size of a grid or of the shadow map is asked of the texture; "off" is number 0, or a grid without cells.
+- A block that is filled before the frame can hold the number of an uploaded texture, never the address of a buffer or the number of a target, which only
+  a pass gives: hence the shadow of `sun.glsl` takes the map's number from its caller (a pushed parameter), and `Lights` holds rows and grid in itself.
+- Not there: the mirrored sky (the table has no cube textures yet: VK5), the materials of units (R4), noise.
 
 **Pipelines**
 - A `GpuPipeline` record names everything that changes one; equal records make the same pipeline. All are made while loading, then `EndLoading`: one made

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace Rts.Client.ShaderData;
@@ -28,3 +29,62 @@ public struct View
 
     public readonly Vector3 FromCamera(Vector3 onMap) => (onMap - Focus) - Offset;
 }
+
+/// <summary>Sun and sky as shaders read them (sun.glsl). The number of the shadow map is not here: a pass asks for it, and pushes it.</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct Sun
+{
+    /// <summary>From the camera, not from the map.</summary>
+    public Matrix4x4 ToShadow;
+    public Vector4 Direction, Color;
+    public SkyBands Sky;
+}
+
+/// <summary>The light of the sky by direction: SH9, irradiance / pi, in the order of SkyLight.ToIrradiance.</summary>
+[InlineArray(9)]
+public struct SkyBands
+{
+    Vector4 _first;
+
+    /// <summary>The plain sky of two colors: <paramref name="ground"/> from below, <paramref name="sky"/> from above.</summary>
+    public static SkyBands Hemisphere(Vector3 sky, Vector3 ground)
+    {
+        var bands = new SkyBands();
+        bands[0] = new Vector4((sky + ground) / 2 / 0.282095f, 0);
+        bands[1] = new Vector4((sky - ground) / 2 / 0.488603f, 0);
+        return bands;
+    }
+}
+
+/// <summary>Haze and fog of war as shaders read them (fog.glsl).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct Fog
+{
+    public Vector3 HazeColor;
+    public float HazeFrom, HazeTo, Part;
+    public Vector2 GridsPerUnit;
+    public uint Before, Now, Smoothing, Unused;
+}
+
+/// <summary>A point light on the map (lights.glsl), its color times its intensity.</summary>
+[StructLayout(LayoutKind.Sequential)]
+public record struct LightRow(Vector4 PlaceAndRadius, Vector4 Color);
+
+/// <summary>The grid of point lights as shaders read it: one block, so that a pass declares one buffer. 41 KB: pass it by reference.</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct Lights
+{
+    public const int MaxLights = 256, CellsPerSide = 32, PerCell = 8;
+
+    public Vector2 Corner, CellsPerUnit;
+    public LightRows Rows;
+
+    /// <summary>What LightGrid.Bin writes.</summary>
+    public LightCells Cells;
+}
+
+[InlineArray(Lights.MaxLights)]
+public struct LightRows { LightRow _first; }
+
+[InlineArray(Lights.CellsPerSide * Lights.CellsPerSide * Lights.PerCell)]
+public struct LightCells { float _first; }

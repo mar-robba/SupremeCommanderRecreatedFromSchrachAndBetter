@@ -28,6 +28,8 @@
   <ItemGroup>
     <!-- The architecture docs check runs in every test project (docs/ARCHITECTURE.md "Keeping these docs true"). -->
     <Compile Include="..\Shared\ArchitectureDocsTests.cs" Link="ArchitectureDocsTests.cs" />
+    <!-- The C# rule of lights.glsl: IncludeTests compares the two. -->
+    <Compile Include="..\..\src\Rts.Client\Rendering\LightGrid.cs" Link="LightGrid.cs" />
   </ItemGroup>
 
 </Project>
