@@ -27,7 +27,7 @@ public class EffectRowsTests
         [
             new EffectRow { Pos = Place, Size = 3, Rot = 0.5f, Kind = Kind(PShape.Smoke, PMode.Billboard), Seed = 0.25f, Col = Red },
             new EffectRow { Pos = Place, Size = 4, Rot = 1.5f, Kind = Kind(PShape.Scorch, PMode.Flat), Seed = 0.75f, Col = Red },
-            new EffectRow { Pos = Place, Size = 0.4f, Dir = Vector3.UnitZ, Length = 6, Kind = Kind(PShape.Streak, PMode.Streak), Seed = 0.1f, Col = Red },
+            new EffectRow { Pos = Place, Size = 0.4f, Dir = Vector3.UnitZ, Stretch = 6, Kind = Kind(PShape.Streak, PMode.Streak), Seed = 0.1f, Col = Red },
         ], rows.Rows.ToArray());
     }
 
@@ -45,7 +45,7 @@ public class EffectRowsTests
         var plain = new EffectRow { Pos = Place, Size = 0.5f, Rot = 0.7f, Seed = 0.3f, Col = Red };
         Assert.Equal(plain with { Kind = Kind(PShape.Chunk, PMode.Billboard) }, Row(PMode.Billboard, 5));
         Assert.Equal(plain with { Kind = Kind(PShape.Chunk, PMode.Flat) }, Row(PMode.Flat, 5));
-        Assert.Equal(plain with { Kind = Kind(PShape.Chunk, PMode.Streak), Dir = Vector3.UnitZ, Length = 2, Rot = 0 }, Row(PMode.Streak, 5));
+        Assert.Equal(plain with { Kind = Kind(PShape.Chunk, PMode.Streak), Dir = Vector3.UnitZ, Stretch = 2, Rot = 0 }, Row(PMode.Streak, 5));
         Assert.Equal(plain with { Kind = Kind(PShape.Glow, PMode.Billboard), Rot = 0 }, Row(PMode.Streak, 0)); // a streak that has stopped
     }
 
@@ -67,7 +67,7 @@ public class EffectRowsTests
         rows.Net(Place, 8, 6, 0.2f, Red, PShape.Scorch, 0.5f);
         Assert.Equal(0, rows.Count);
         var net = Assert.Single(rows.Nets.ToArray());
-        Assert.Equal((16f, 6f, 0.2f, (uint)PShape.Scorch | EffectRow.Net << 8), (net.Size, net.Length, net.Dir.X, net.Kind));
+        Assert.Equal((16f, 6f, 0.2f, (uint)PShape.Scorch | EffectRow.Net << 8), (net.Size, net.Stretch, net.Dir.X, net.Kind));
     }
 
     [Fact]

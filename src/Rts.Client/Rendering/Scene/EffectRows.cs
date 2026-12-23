@@ -15,7 +15,7 @@ public struct EffectRow
     /// <summary>Of a streak: the way it flies, length 1. Of a net: x = how far it lies over the ground.</summary>
     public Vector3 Dir;
     /// <summary>Of a streak: head to tail. Of a net: cells along a side.</summary>
-    public float Length;
+    public float Stretch; // "length" is a word of GLSL
     /// <summary><see cref="PShape"/> | mode &lt;&lt; 8 | <see cref="AddsLight"/>.</summary>
     public uint Kind;
     public float Seed;
@@ -50,12 +50,12 @@ public sealed class EffectRows(bool addsLight) : EffectQuads
         Square(PMode.Flat, c, size, rot, col, shape, seed);
 
     public override void Streak(Vector3 head, Vector3 dir, float length, float width, Vector3 camPos, Colour col, float shape, float seed) =>
-        Next(ref _rows, ref _count) = new EffectRow { Pos = head, Size = width, Dir = dir, Length = length, Kind = KindOf(shape, (uint)PMode.Streak), Seed = seed, Col = col };
+        Next(ref _rows, ref _count) = new EffectRow { Pos = head, Size = width, Dir = dir, Stretch = length, Kind = KindOf(shape, (uint)PMode.Streak), Seed = seed, Col = col };
 
     /// <summary>A square of half-size <paramref name="half"/> laid over the ground, <paramref name="lift"/> above it, as
     /// <paramref name="cells"/> x <paramref name="cells"/> cells: the vertex shader reads the heights.</summary>
     public void Net(Vector3 c, float half, int cells, float lift, Colour col, float shape, float seed) =>
-        Next(ref _nets, ref _netCount) = new EffectRow { Pos = c, Size = half * 2f, Dir = new Vector3(lift, 0, 0), Length = cells, Kind = KindOf(shape, EffectRow.Net), Seed = seed, Col = col };
+        Next(ref _nets, ref _netCount) = new EffectRow { Pos = c, Size = half * 2f, Dir = new Vector3(lift, 0, 0), Stretch = cells, Kind = KindOf(shape, EffectRow.Net), Seed = seed, Col = col };
 
     private void Square(PMode mode, Vector3 c, float size, float rot, Colour col, float shape, float seed) =>
         Next(ref _rows, ref _count) = new EffectRow { Pos = c, Size = size, Kind = KindOf(shape, (uint)mode), Seed = seed, Rot = rot, Col = col };
