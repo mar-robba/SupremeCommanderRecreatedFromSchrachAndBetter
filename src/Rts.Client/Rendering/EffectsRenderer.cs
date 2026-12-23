@@ -118,6 +118,7 @@ public sealed partial class EffectsRenderer : IDisposable
     {
         dt = GameDt(_ctx, dt);
         _frame++;
+        var poses = _ctx.Snapshots.Poses!;
         var fv = FrameView.Capture();
         _ps.Lod = Math.Clamp(110f / MathF.Max(1f, Atmosphere.CameraDistance), 0.3f, 1f) * (_ps.Count > ParticleSystem.Capacity * 0.7f ? 0.4f : 1f) * ParticleSystem.Quality;
         HandleDebugKeys();
@@ -126,7 +127,7 @@ public sealed partial class EffectsRenderer : IDisposable
         foreach (var e in newEffects) Spawn(AtMuzzle(e, cur));
         UpdateDeaths(dt);
         if (FakeBattle) UpdateFakeBattle(dt, cur);
-        _damage.Update(dt, cur, prev, alpha, fv); // (V7) smoke / fire of damaged units
+        _damage.Update(dt, poses, cur, alpha, fv); // (V7) smoke / fire of damaged units
 
         FrameProfiler.Sub("fx:spawn");
         _ps.Update(dt);
@@ -148,10 +149,10 @@ public sealed partial class EffectsRenderer : IDisposable
         EndShots();
         // Client-side fake projectiles (debug).
         foreach (var f in _fake) DrawProjectile(f.Id, f.Pos, f.Vel, f.Visual, f.Army, fv, dt);
-        TeleportFrame(dt, cur, prev, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
-        BeamsFrame(dt, cur, prev, alpha, fv); // (12b-2) station work beams, Kennel drones, weapon beams (EffectsRenderer.Beams.cs)
-        FatboyFrame(dt, cur, prev, alpha, fv); // (owner session) Fatboy build beams and stack smoke (EffectsRenderer.Fatboy.cs)
-        BuildFrame(dt, cur, prev, alpha, fv); // (V6) build / reclaim / capture beams, nanite streams (EffectsRenderer.Build.cs)
+        TeleportFrame(dt, poses, cur, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
+        BeamsFrame(dt, poses, cur, alpha, fv); // (12b-2) station work beams, Kennel drones, weapon beams (EffectsRenderer.Beams.cs)
+        FatboyFrame(dt, poses, cur, prev, alpha, fv); // (owner session) Fatboy build beams and stack smoke (EffectsRenderer.Fatboy.cs)
+        BuildFrame(dt, poses, cur, alpha, fv); // (V6) build / reclaim / capture beams, nanite streams (EffectsRenderer.Build.cs)
         BeamWeaponsFrame(dt, fv); // (V6) weapon beams (EffectsRenderer.Beam.cs)
 
         // Forget trails of projectiles that disappeared.
@@ -164,7 +165,7 @@ public sealed partial class EffectsRenderer : IDisposable
         _ps.Alpha.Begin();
         _ps.Decals.Begin();
         _ps.Build(fv);
-        _ribbons.Frame(dt, cur, prev, alpha, fv); // (V7) ribbon trails into the alpha batch
+        _ribbons.Frame(dt, poses, cur, prev, alpha, fv); // (V7) ribbon trails into the alpha batch
         FrameProfiler.Sub("fx:build");
         CadFrame(prev == null ? cur.Tick : prev.Tick + alpha * (cur.Tick - prev.Tick), fv); // (track C, C4) thrusters of the CAD models (EffectsRenderer.Cad.cs)
         NavalFrame(dt, cur, prev, alpha, fv); // wakes + underwater particles (EffectsRenderer.Naval.cs)

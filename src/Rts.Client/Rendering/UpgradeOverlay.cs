@@ -13,17 +13,16 @@ public static class UpgradeOverlay
 {
     private static readonly Colour Green = new(120, 235, 130, 255);
 
-    public static void Draw(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void Draw(GameContext ctx, PoseTable poses, SimSnapshot cur, float alpha)
     {
         if (ctx.Camera.Distance > IconRenderer.IconDistance) return;
         using (LoopTimer.Time(UnitLoop.Upgrades)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
+        foreach (int slot in poses.Lists[UnitList.Upgrading])
         {
-            ref var v = ref cur.Units[k];
-            if (v.UpgradeBp < 0 || (uint)v.UpgradeBp >= (uint)ctx.Db.Count) continue;
+            ref var v = ref cur.At(slot);
+            if ((uint)v.UpgradeBp >= (uint)ctx.Db.Count) continue;
             var to = ctx.Db[v.UpgradeBp];
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
-            var sp = Draw3D.WorldToScreen(pos + new Vector3(0, ctx.Db[v.Bp].Visual.Size.Y + 1.0f, 0), ctx.Camera.Camera);
+            var sp = Draw3D.WorldToScreen(poses.PlaceAt(slot, alpha) + new Vector3(0, ctx.Db[v.Bp].Visual.Size.Y + 1.0f, 0), ctx.Camera.Camera);
             if (sp.X < -50 || sp.Y < -50 || sp.X > GameWindow.Width() + 50 || sp.Y > GameWindow.Height() + 50) continue;
             float w = Math.Clamp(to.Visual.Size.X * 2400f / ctx.Camera.Distance / 40f, 24f, 72f);
             int x = (int)(sp.X - w / 2), y = (int)sp.Y + 6;

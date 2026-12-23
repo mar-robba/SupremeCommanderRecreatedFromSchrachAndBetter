@@ -95,7 +95,7 @@ public static class Par
 }
 
 /// <summary>The body of one <see cref="Par"/> call: exactly one of the delegates is set.</summary>
-internal readonly struct ParBody
+public readonly struct ParBody
 {
     private readonly Action<int, int, int>? _range;
     private readonly Action<int>? _item;

@@ -55,21 +55,21 @@ public static class SelectionBrackets
     private static readonly List<(Vector2 At, int Digit, Colour Col)> TagList = new();
 
     /// <summary>3D pass: a ground circle under each selected structure (mobile units get brackets in 2D).</summary>
-    public static void DrawWorld(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void DrawWorld(GameContext ctx, SelectionController sel, SimSnapshot cur, float alpha)
     {
         foreach (var h in sel.Selected)
         {
             if (!cur.TryGetUnit(h.Index, h.Generation, out var v)) continue;
             var bp = ctx.Db[v.Bp];
             if (bp.IsMobile) continue;
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
+            var pos = ctx.Snapshots.Poses!.PlaceAt(v.Index, alpha);
             float r = Radius(bp) + 0.3f;
             Draw3D.Circle(pos + new Vector3(0, 0.15f, 0), r, Vector3.UnitX, 90, new Colour(80, 255, 80, 255));
         }
     }
 
     /// <summary>2D pass, after the scene composite: brackets and group digits of the selected mobile units.</summary>
-    public static void DrawScreen(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void DrawScreen(GameContext ctx, SelectionController sel, SimSnapshot cur, float alpha)
     {
         if (sel.Selected.Count == 0 || !IconRenderer.MeshesVisible(ctx.Camera.Distance)) return;
         float fade = 1f - IconRenderer.IconFade(ctx.Camera.Distance);
@@ -87,7 +87,7 @@ public static class SelectionBrackets
             if (!cur.TryGetUnit(h.Index, h.Generation, out var v)) continue;
             var bp = ctx.Db[v.Bp];
             if (!bp.IsMobile) continue;
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
+            var pos = ctx.Snapshots.Poses!.PlaceAt(v.Index, alpha);
             var centre = pos + new Vector3(0, bp.Visual.Size.Y * 0.5f, 0);
             if (!pj.Project(centre, out var s) || !pj.OnScreen(s, 60)) continue;
             var box = Size(Radius(bp) * pj.PixelsPerUnit(centre, right), Ui.S);

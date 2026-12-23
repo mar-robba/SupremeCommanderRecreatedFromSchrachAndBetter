@@ -450,7 +450,9 @@ the desktop uses ~0.1-0.3 cores. `--force` measures anyway (functional checks on
 **The state of the machine stands beside every number** (owner, 2026-12-23: the profile may differ from one day to another): before and after a measurement of time read the power profile
 (`powerprofilesctl get`: `power-saver`, `balanced`, `performance`) and the source (`/sys/class/power_supply/ACAD/online`, 1 = mains). Two numbers are compared only when both have the same state, above all
 when they come from different days; the plan's targets and reference numbers are for mains with `performance`. A run on battery, or during which the state changed, is taken again. A number
-without its state is of unknown state (the rows of `docs/perf/history.csv` until now). `perf.py` and `--perf-log` do not look at it yet (R3 adds it).
+without its state is of unknown state (the rows of `docs/perf/history.csv` before R3). The tools say it (R3): the summary of `--perf-log` has the lines `power:` (start of the run, and
+the end when it changed) and `main thread's core MHz: ... | cpu temperature C: ...`; `perf.py` prints it in its header, measures nothing on battery without `--force` (exit 2), keeps it in the column
+`power` and says NOT COMPARED for history rows of another or of unknown state; `client_log.py` refuses two runs of different states. A system without these files or without the program: `n/a`.
 **The same state is not enough** (VK1): this laptop's processor falls from about 3.3 to 1.4 GHz at 84-90 degrees, and some minutes later the card halves its speed, with profile and mains
 unchanged. Write the clock of the core that draws (`scaling_cur_freq`) and the temperature too, alternate the two builds (A B B A) and compare only runs of the same clock and the same interval.
 

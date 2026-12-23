@@ -6,7 +6,7 @@
 A log is the output of `Rts.Client ... --perf-log` (COMMANDS.md). Runs at different GPU clocks are not compared: the laptop lowers the
 clock when it is hot or idle, and the same frame then costs more ms. A gap of the mean clocks over CLOCK_LIMIT % refuses the comparison
 (exit 2; --force prints it, marked); a log without a clock (another card, a client before R1) is compared and marked. Other conditions
-that differ (window, vsync, driver, switches: the `perf-run:` line) are listed. perf.py uses the same rules for its client loads.
+that differ (window, vsync, driver, switches: the `perf-run:` line; since R3 the `power:` line, also refused) are listed. perf.py uses the same rules for its client loads.
 Tests: tools/test/test_perf.py.
 """
 import re
@@ -38,7 +38,8 @@ def last(pattern, out):
 
 def parse(out):
     """The final summary of a client run: frame_ms, cpu_ms, gpu_ms, cpu:<stage>, gpu:<stage> (mean ms); since R1 also cpu_p50 / _p95 /
-    _p99 (ms of a frame), driver_ms, loop:<unit loop>, frame_kb, gpu_mhz (mean clock) and the texts `run` (conditions), all when printed."""
+    _p99 (ms of a frame), driver_ms, loop:<unit loop>, frame_kb, gpu_mhz (mean clock) and the texts `run` (conditions); since R3 cpu_mhz (median of the main
+    thread's core), cpu_c (highest temperature) and the text `power`, all when printed."""
     m = {}
     p = last(r"^perf: avg frame ([\d.]+) ms .*avg cpu ([\d.]+) ms", out)
     if p:
@@ -62,6 +63,13 @@ def parse(out):
     c = last(r"^gpu clock MHz: .*\bmean=([\d.]+)", out)
     if c:
         m["gpu_mhz"] = float(c[0])
+    for key, line in (("cpu_mhz", r"^main thread's core MHz: p50=([\d.]+)"), ("cpu_c", r"^main thread's core MHz: .*\| cpu temperature C: max=([\d.]+)")):
+        v = last(line, out)
+        if v:
+            m[key] = float(v[0])
+    w = last(r"^power: (.*)$", out)
+    if w:
+        m["power"] = w[0].strip()
     r = last(r"^perf-run: (.*)$", out)
     if r:
         m["run"] = r[0].strip()
@@ -75,7 +83,11 @@ def clock_gap(ref, head):
 
 
 def clock_verdict(ref, head, limit=CLOCK_LIMIT):
-    """(comparable, text): False = the clocks differ by more than `limit` percent; the text is empty when there is nothing to say."""
+    """(comparable, text): False = the clocks differ by more than `limit` percent, or the power states differ, or one of them changed
+    during its run; the text is empty when there is nothing to say."""
+    pa, pb = (re.sub(r"battery \d+ %", "battery", m.get("power", "")) for m in (ref, head))
+    if "CHANGED" in pa + pb or (pa and pb and pa != pb):
+        return False, f"power states differ: {ref.get('power')} and {head.get('power')}"
     gap = clock_gap(ref, head)
     if gap is None:
         return True, "GPU clock unknown on one side: the ms may come from different clocks"
@@ -93,6 +105,7 @@ def condition_changes(ref, head):
 def rows(ref, head, least=0.02):
     """[(key, ref, head)]: totals first, then what costs at least `least` on one side, the dearest first."""
     first = [k for k in ("gpu_mhz", "gpu_ms", "cpu_ms", "cpu_p50", "cpu_p95", "cpu_p99", "driver_ms", "loops_ms", "frame_ms", "frame_kb") if k in ref or k in head]
+    first[1:1] = [k for k in ("cpu_mhz", "cpu_c") if k in ref or k in head]
     rest = sorted((k for k in set(ref) | set(head) if ":" in k and max(ref.get(k, 0.0), head.get(k, 0.0)) >= least),
                   key=lambda k: (k.split(":")[0], -max(ref.get(k, 0.0), head.get(k, 0.0))))
     return [(k, ref.get(k), head.get(k)) for k in first + rest]

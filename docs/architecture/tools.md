@@ -41,7 +41,7 @@ from the same filesystem), `--base last` (the commit of the newest row of `docs/
 median of the last 3 rows of the load in the history (fallback: drift-scaled by head / reference tick p50, so only shares
 of the tick compare). Flag = the tick's and each stage's p50 (means for a base without the p50 line) more than 10 % and more
 than a per-kind floor slower, a sim stage also with a reference of at least `STAGE_SHARE` (5 %) of the reference tick; exit 0 / 1 flagged / 2 cannot measure, last line `PERF: ...`. A load check
-(cores used by other processes = `/proc/stat` busy minus our children's rusage) gates the start and every run.
+(cores used by other processes = `/proc/stat` busy minus our children's rusage) gates the start and every run; so does the power state (never on battery, no change during the runs).
 `--record` appends one row per load to `history.csv` (the header is the union of the columns), `--plot` draws
 `history.png` with its own PNG writer. `tools/test/test_perf.py` tests the pure parts (run by `CheckPyTests`);
 `check.py nightly` line `perf (A5)` calls it with `--base last`. Columns and the post-merge routine: `docs/perf/README.md`.
