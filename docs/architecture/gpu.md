@@ -39,6 +39,8 @@ Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names
   resizes and maps before the program can draw. The layer remakes its images in the first frame that knows the size. By reading, not measured.
 - SDL keeps "minimised" over a hide: hide + show brings a minimised window back **minimised**. Restore it while hidden.
 - Wayland: a program can neither bring its window back from minimised nor move it to another screen.
-- Mutter 50.1 `--headless` stops showing a window with vsync when nothing else on that screen is drawn: images late for ever. Not seen on a real screen.
+- Mutter 50.1 `--headless` stops showing a window with vsync when nothing else on that screen is drawn: images late for ever
+  (seen in about half of the runs; with another window drawing beside it, never). On the real screen single images come late: 8 of 490 frames in the last
+  `resize` run, 3 of them with nothing changing; whether pictures came again after those 3 was not recorded. VK4 must watch this.
 - Wine 10: samples without a window equal to Linux to the pixel. In a window with vsync `vkAcquireNextImageKHR` gives no image any more after 17 pictures
   (seen only on the headless screen, with and without another window drawing). Open, for VK4.
