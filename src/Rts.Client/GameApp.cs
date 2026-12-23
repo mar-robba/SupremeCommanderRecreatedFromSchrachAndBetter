@@ -24,6 +24,8 @@ public static partial class GameApp
     public static void Run(ClientOptions opt)
     {
         if (opt.Stage != null) { Rendering.Cad.CadStage.Run(opt); return; } // (track C, G1) a model alone, no game
+        FrameClock.Fixed = opt.FixedClock; // (R1)
+        if (opt.MousePos is Vector2 mouse) FrameClock.FixedMouse = mouse;
         AppSettings.Persist = opt.ScreenshotPath == null;
         MenuUi.Automated = opt.ScreenshotPath != null;
         Persistence.GameRecording.AutoWriteReplays = opt.ScreenshotPath == null || opt.WriteReplay;
@@ -53,12 +55,14 @@ public static partial class GameApp
         int width = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Width : settings.Width;
         int height = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Height : settings.Height;
         // (V1) the window is multisampled only for the no-post-fx path (Low): the HDR scene target has its own MSAA.
-        Raylib.SetConfigFlags((GraphicsSettings.WindowMsaa(settings) ? ConfigFlags.Msaa4xHint : 0) | ConfigFlags.ResizableWindow | (opt.NoVsync ? 0 : ConfigFlags.VSyncHint));
+        Raylib.SetConfigFlags((GraphicsSettings.WindowMsaa(settings) ? ConfigFlags.Msaa4xHint : 0) | ConfigFlags.ResizableWindow | (opt.Hidden && opt.ScreenshotPath != null ? ConfigFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : ConfigFlags.VSyncHint));
         Rendering.FrameProfiler.GpuEnabled = opt.ScreenshotPath != null || Rendering.PerfLog.Enabled; // GPU stage timings
         Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
         Raylib.InitWindow(width, height, "RTS — Supreme Commander-like");
+        if (Rendering.FrameProfiler.GpuEnabled) Rendering.PerfRun.Start(); // (R1) before anybody loads a GL function
         AppIcon.SetWindowIcon();
         GraphicsSettings.Init(settings, opt); // shadows, particles, terrain detail, UI scale, VSync, FPS cap, camera (CLI wins)
+        Rendering.PerfRun.PrintHeader("postfx=" + settings.PostFxQuality); // (R1)
         Raylib.SetExitKey(KeyboardKey.Null);
         Rlgl.SetClipPlanes(CameraZoomMath.DefaultNear, CameraZoomMath.Far);
         if (opt.ScreenshotPath == null && settings.Fullscreen) settings.ApplyFullscreen();
@@ -91,23 +95,27 @@ public static partial class GameApp
         int frame = 0;
         while (!Raylib.WindowShouldClose() && !app.QuitRequested)
         {
-            float dt = Raylib.GetFrameTime();
+            FrameClock.NextFrame();
+            float dt = FrameClock.Dt;
             Raylib.BeginDrawing();
             app.Current.Frame(dt);
+            bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
+            bool saved = false;
+            if (shot) Rendering.PerfRun.Outside(() => saved = ShotCapture.SaveScreen(opt.ScreenshotPath!)); // (R1) before the swap, never after
+            Rendering.PerfRun.BeforeSwap(); // (R1)
             Raylib.EndDrawing();
+            Rendering.PerfRun.AfterSwap();
             if (app.Current is not (InGameScreen or NetInGameScreen)) audio.MenuUpdate(dt); // in game GameAudio drives the device
 
             frame++;
-            if (opt.ScreenshotPath != null && (frame >= opt.Frames || ShotCapture.Finished)) // (V13) shot list child ends itself
+            if (shot)
             {
-                var img = Raylib.LoadImageFromScreen();
-                Raylib.ExportImage(img, opt.ScreenshotPath);
-                Raylib.UnloadImage(img);
-                Console.WriteLine($"Screenshot saved: {opt.ScreenshotPath} {app.Current.ScreenshotInfo}");
+                if (saved) Console.WriteLine($"Screenshot saved: {opt.ScreenshotPath} {app.Current.ScreenshotInfo}");
                 break;
             }
             app.EndFrame();
         }
+        if (opt.ScreenshotPath == null && Rendering.PerfRun.On) Console.WriteLine("perf-log: end of the run" + Rendering.PerfRun.Summary()); // (R1)
         app.Dispose();
         Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)); // replay/save files still being written
         audio.Dispose();

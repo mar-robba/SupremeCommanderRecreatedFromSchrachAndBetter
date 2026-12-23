@@ -62,6 +62,7 @@ public sealed class FileLoadingScreen : IScreen
             if (MessageBox.Draw(_replay ? "Cannot play this replay" : "Cannot load this game", _error, ["Back"], error: true) >= 0) Back();
             return;
         }
+        FrameClock.Await(_task);
         string stage = _task.IsCompleted ? "Preparing graphics…" : _replay ? "Reading the replay…" : "Restoring the world…";
         MenuUi.Spinner(new Vector2(x + Ui.P(10), y + Ui.P(10)), Ui.P(9), Ui.Accent);
         Ui.Text(stage, x + Ui.P(30), y + Ui.P(2), Ui.F(13), Ui.TextColor);

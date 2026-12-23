@@ -87,6 +87,7 @@ public static class HealthBars
         for (int i = 0; i < cur.ShieldCount; i++) ShieldOf[SelectionBrackets.Key(cur.Shields[i].Unit, cur.Shields[i].Gen)] = i;
         float S = Ui.S, h = Height(S), sh2 = MathF.Max(2f, MathF.Round(2f * S)), pip = MathF.Max(2f, MathF.Round(3f * S));
         RectBatch.Begin();
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.HealthBars)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];
@@ -139,6 +140,7 @@ public static class HealthBars
         float th = MathF.Max(2f, MathF.Round(2f * Ui.S));
         byte a = (byte)(230 * fade);
         RectBatch.Begin();
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.HealthTicks)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

@@ -978,8 +978,9 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   ~30) una vista cambia fino a 19 blocchi tra due esecuzioni dello stesso codice; fuoco, fumo e onde cambiano circa il
   30 % di una vista anche a macchina scarica.
 - Soluzione: parziale: le viste con fuoco e acqua sono ~loose~ (giudicate solo su tutta l'immagine, 45 / 50 %), la riga
-  notturna ~shot thumbs~ gira da sola e dice "machine busy" se fallisce sotto carico. Aperto: un orologio dei fotogrammi
-  fisso in ~ShotCapture~ (file di V13). Lezione: una cattura di immagini da confrontare deve avere un tempo
+  notturna ~shot thumbs~ gira da sola e dice "machine busy" se fallisce sotto carico. Chiuso da R1: ~--fixed-clock~ (un fotogramma
+  dura 1/60 s e fa avanzare lui la simulazione), più una seconda causa che l'orologio non toglieva, vedi "Lo schermo letto
+  dopo lo scambio dei buffer" (2026-12-22). Lezione: una cattura di immagini da confrontare deve avere un tempo
   deterministico, come la simulazione; un tempo reale rende il confronto una misura del carico.
 
 ** Lo sterzo di E5 ha tolto lo schiacciamento agli sperimentali che camminano
@@ -1153,3 +1154,41 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: il segno si gira solo alle bocche; un test con un modello tutto da un lato confronta riquadro e bocca con il
   disegno, a due direzioni (~bcdd0bc~). Lezione: un errore di segno o di lato non si vede su una forma simmetrica; il test di un
   sistema di coordinate usa un pezzo fuori centro su ogni asse.
+
+** Due texture sullo stesso posto: le luci non arrivavano al terreno
+- Errore: (V7, trovato da R1) le due texture delle luci dinamiche stavano sui posti 12 e 13; il terreno, dopo averle
+  legate, metteva sugli stessi posti due texture dei suoi strati (V2). Lo shader leggeva maschere di terreno come se fossero
+  luci: nessun errore, nessun avviso, solo erba mai illuminata dalle esplosioni. Due indizi erano già scritti (il costo delle
+  luci uguale con 16 o 48, l'erba spenta accanto alle palle di fuoco) e nessuno li aveva seguiti.
+- Soluzione: posti 16 e 17, e un test (~LightSlotTests~) che confronta i posti di tutto ciò che il terreno legge insieme.
+  Lezione: un numero scelto a mano in una risorsa condivisa (posto di texture, canale, indice) vuole un elenco unico o un test
+  che ne controlli i doppioni; e un effetto si guarda su ogni superficie che lo deve ricevere, non solo sulle unità.
+
+** Lo schermo letto dopo lo scambio dei buffer
+- Errore: (R1) ~--screenshot~ leggeva lo schermo dopo ~EndDrawing~, cioè dopo lo scambio dei buffer, quando OpenGL non promette
+  più nulla sul contenuto: il driver restituiva il fotogramma di uno o di due prima, secondo il carico della macchina. Due
+  esecuzioni uguali differivano di 69.030 pixel, con lo stesso tick, le stesse unità e la stessa ~StateHash~. A macchina
+  scarica la differenza era 0, e la prova era stata fatta solo lì: una volta per scena.
+- Soluzione: si legge prima dello scambio, da un solo punto (~ShotCapture.ReadScreen~), e un test sul sorgente lo tiene fermo; la
+  riga dopo l'immagine porta la ~StateHash~, che dice subito se la colpa è della simulazione o del disegno. Lezione: una
+  ripetizione a macchina scarica non prova che un risultato si ripete: più coppie, e sotto carico. E quando il numero dei pixel
+  diversi è identico in due prove lontane (69.030 due volte), la causa è uno scarto fisso, non un disturbo.
+
+** Un limite per cella scelto con un ordine globale fa vedere le celle
+- Errore: (V7, trovato da R1) una cella della griglia delle luci ne tiene al massimo 8 e, quando erano di più, teneva le più
+  forti di tutta la scena, non quelle che le davano più luce. Due celle vicine lasciavano fuori luci diverse a pieno
+  valore: appena il terreno ha cominciato a ricevere le luci, sull'erba si vedevano i bordi dritti delle celle.
+- Soluzione: la cella tiene le luci che danno più luce dentro di lei (~LightGrid.Bin~), così ciò che scarta è sempre il
+  contributo più piccolo: lo scalino medio ai bordi si è circa dimezzato. Celle più capienti sono state provate e misurate: con
+  256 luci costano troppo. Lezione: un
+  limite per cella (luci, unità, effetti) si applica con una misura presa nella cella; e un difetto di luce si misura
+  come scalino ai bordi, perché l'occhio vede la linea, non la quantità.
+
+** Una lista svuotata a mano in più posti
+- Errore: (V5, trovato da R1) tre passaggi di disegno svuotavano a mano la lista dei modelli attivi, ognuno con il suo elenco di mesh.
+  V5 aggiunse le mesh vicine (corpo senza parti, canne, gambe) e aggiornò un posto solo: con una sola unità sommersa o occultata sullo
+  schermo, ogni modello con parti mobili entro 110 unità spariva per sempre e le sue istanze crescevano a ogni fotogramma. Lo stesso
+  elenco a mano, in altri due posti, non liberava quelle mesh alla fine della partita.
+- Soluzione: un metodo solo (~UnitRenderer.ClearActive~), un elenco solo delle mesh (~UnitModel.MeshAt~) e un test che cerca i campi per
+  riflessione (~UnitModelMeshTests~). Lezione: una lista svuotata a mano in più posti dimentica ciò che si aggiunge dopo; "è attivo" si
+  scrive in un campo, non si deduce dai conteggi.

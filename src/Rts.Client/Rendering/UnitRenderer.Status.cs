@@ -37,6 +37,7 @@ public sealed unsafe partial class UnitRenderer
         var fv = FrameView.Current;
         float time = Atmosphere.Time;
 
+        using (LoopTimer.Time(UnitLoop.Status)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];
@@ -102,8 +103,7 @@ public sealed unsafe partial class UnitRenderer
     private void DrawCloaked(FrameView fv, float fade, float time)
     {
         // The earlier passes are done: reuse the instance buffers (as DrawSubmerged does).
-        foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); }
-        _active.Clear();
+        ClearActive();
         foreach (var (model, index, pos, heading, turret, turn, col) in _cloaked)
             AddUnit(model, index, pos, heading, turret, turn, col, false, 1f, time);
 

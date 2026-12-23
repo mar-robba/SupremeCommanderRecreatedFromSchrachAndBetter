@@ -83,7 +83,7 @@ public static class Cursors
     {
         if (_forced != null) { DrawForced(); return; }
         if (_screenshot) return;
-        var m = Raylib.GetMousePosition();
+        var m = FrameClock.Mouse;
         bool onMap = sel.Mode == Mode.Normal || ctx.PickGround(m) != null;
         var kind = Choose(new CursorInput(interactive, overUi, ctx.Camera.FreeLooking, sel.Selected.Count > 0, ctx.ReadOnly,
             sel.Placement.Active, sel.Mode, sel.HoverAction.Kind, onMap));

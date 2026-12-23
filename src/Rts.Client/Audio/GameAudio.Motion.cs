@@ -38,6 +38,7 @@ public sealed partial class GameAudio
         if (!paused && sfx > 1e-3f)
         {
             const UnitFlags skip = UnitFlags.Dead | UnitFlags.UnderConstruction | UnitFlags.Carried | UnitFlags.RadarOnly;
+            using (Rendering.LoopTimer.Time(Rendering.UnitLoop.AudioMotion)) // (R1)
             for (int k = 0; k < cur.UnitCount; k++)
             {
                 ref var v = ref cur.Units[k];

@@ -21,6 +21,7 @@ public sealed partial class GameSession
     public static Simulation CreateSimulation(BlueprintDb db, GameConfig cfg, out int localArmy)
     {
         if (cfg.Scene != null) NavalScene.Configure(cfg);
+        if (CrowdScene.Matches(cfg.Scene)) CrowdScene.Configure(cfg, db.Factions); // (R1)
         var settings = cfg.ToSkirmish(out localArmy);
         // AI slots: Army.IsAI + Army.AiDifficulty → driven by the in-sim skirmish AI (Rts.Sim/AI).
         // Sandbox: the other armies are passive unless "Enemy AI" is on (the sandbox panel/console can switch it later).
@@ -32,16 +33,19 @@ public sealed partial class GameSession
             GameApp.SpawnDemo(sim, cfg.Stress);
             FogRenderer.SpawnDemoRadars(sim);
         }
-        if (cfg.Scene?.StartsWith("strategic") == true) cfg.SceneCamera = StrategicScene.Setup(sim, cfg.Scene);
+        string? name = cfg.Scene?.Split(':')[0];
+        if (name == StrategicScene.Name) cfg.SceneCamera = StrategicScene.Setup(sim, cfg.Scene!);
         else if (cfg.Scene == NavalScene.Name) NavalScene.Spawn(sim, cfg);
-        else if (cfg.Scene?.StartsWith(ExperimentalScene.Name) == true) ExperimentalScene.Setup(sim, cfg);
+        else if (name == ExperimentalScene.Name) ExperimentalScene.Setup(sim, cfg);
         else if (cfg.Scene == TransportScene.Name) TransportScene.Spawn(sim, cfg);
-        else if (cfg.Scene?.StartsWith(CybranScene.Name) == true) CybranScene.Setup(sim, cfg);
-        else if (cfg.Scene?.StartsWith(Units8aScene.Name) == true) Units8aScene.Setup(sim, cfg);
+        else if (name == CybranScene.Name) CybranScene.Setup(sim, cfg);
+        else if (name == Units8aScene.Name) Units8aScene.Setup(sim, cfg);
         else if (FaScene.Matches(cfg.Scene)) FaScene.Setup(sim, cfg); // (12b-1)
-        else if (cfg.Scene?.StartsWith(PropsScene.Name) == true) PropsScene.Setup(sim, cfg); // (8b) map props
-        else if (cfg.Scene?.StartsWith(DeathScene.Name) == true) DeathScene.Setup(sim, cfg); // (9b)
+        else if (name == PropsScene.Name) PropsScene.Setup(sim, cfg); // (8b) map props
+        else if (name == DeathScene.Name) DeathScene.Setup(sim, cfg); // (9b)
+        else if (CrowdScene.Matches(cfg.Scene)) CrowdScene.Setup(sim, cfg); // (R1)
         else if (ModelStudio.Matches(cfg.Scene)) ModelStudio.Setup(sim, cfg); // (owner session) model photo studio
+        else if (cfg.Scene != null) throw new ArgumentException("unknown scene " + cfg.Scene); // (R1) else it drew the plain demo, and a picture of it
         return sim;
     }
 }

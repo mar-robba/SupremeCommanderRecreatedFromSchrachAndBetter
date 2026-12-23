@@ -96,15 +96,19 @@ Counted 2026-12-22 on 5bd73d0.
 | 4096 map, client, Debug build | first frame 19 s, 4.5 GB (2048: 5.5 s, 1.4 GB) | E1 |
 | Sim, 16k marching units | 4.5 / 5.0 / 8.5 ms a tick at 1024 / 2048 / 4096 | E1 |
 
-### 1.6 A probable fault found while reading: the ground does not receive the dynamic lights
-`TerrainRenderer.Draw` binds the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
-96-101`), then `BindStrata` puts two strata textures on the same slots (`R/TerrainRenderer.cs:133`, `R/TerrainRenderer.Strata.cs:18, 82-83`). From
-Medium up both are on. The ground shader then reads terrain masks as if they were lights: it finds no light, and never meets the "no more lights" mark
+The GPU **totals** above are too low (found by R1, repaired 2026-12-22): `GpuTimer` had room for 32 marks a frame, and the stages after the 32nd (icons, health
+bars, HUD) got no time and were in no total. The times of the single stages hold. New totals come with R1's measuring run.
+
+### 1.6 A fault found while reading, confirmed and repaired: the ground did not receive the dynamic lights
+`TerrainRenderer.Draw` bound the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
+96-101`), then `BindStrata` put two strata textures on the same slots (`R/TerrainRenderer.cs:133`, `R/TerrainRenderer.Strata.cs:18, 82-83`). From
+Medium up both are on. The ground shader then read terrain masks as if they were lights: it found no light, and never met the "no more lights" mark
 that ends its loop.
-- It would explain two old observations: the light cost of about 1 ms is the same with 16 or 48 lights (HISTORY, V6 report), and the grass beside the
+- It explains two old observations: the light cost of about 1 ms is the same with 16 or 48 lights (HISTORY, V6 report), and the grass beside the
   fireballs is not lit in `screenshots/v7/v7_final_fxtest_1280x720.png` (owner's disk, not in git).
-- Expected remedy: two slot numbers of 16 or more, in `R/Lights.cs:22`. Explosions would light the ground, probably for less than today.
-- **Not confirmed by a run.** First item of R1. In the new path the fault cannot exist: textures are chosen by number (section 4.2).
+- **Confirmed by a run and repaired in R1** (2026-12-22): slots 16 and 17 in `R/Lights.cs`. Same command before and after (`--demo --fxtest`, frame
+  120, 1280×720): the grass round the fireballs was flat green, now it takes their orange and yellow light. `LightSlotTests` keeps the slots apart.
+  The strength of the light on the grass had never been seen, so never tuned. In the new path the fault cannot exist: textures are chosen by number (section 4.2).
 
 ### 1.7 Verdict
 The simulation is ready for the scale; the drawing code is a good renderer for about 5,000 units that asks the CPU about each of them again at every
@@ -333,6 +337,8 @@ feature is not added to the OpenGL path.**
 - **Checks**: comparison on the empty shots of every biome and at every quality level; GPU time per pass not above today's; no pipeline made after
   loading.
 - **Risks**: the picture is the sum of many small choices (gamma, clamp, order): one pass at a time, each with its own comparison.
+- **Measure again here**: a light grid of 32 cells × 16 lights in place of 32 × 8. It halves the step at the cell borders, and cost +0.51 ms GPU with 256
+  lights on OpenGL (rendering.md "Size of the light grid").
 
 ### VK6 Water, particles, effects (M, ~1,900)
 - **Goal**: what moves and shines, equal to today's.
@@ -571,7 +577,7 @@ section 5a, which holds the split).
 | Ray-traced or Lumen-style light | far beyond an integrated GPU | a different minimum hardware, decided by the owner |
 | Particles on the GPU | 60,000 on the CPU hold today | particles above 1.5 ms of CPU and upload |
 | Temporal upscaling (FSR 2+, TSR) | needs motion vectors; smears small moving units | R13 cannot hold 60 fps. The tables already contain the motion |
-| Deferred or visibility-buffer shading | 4× anti-aliasing and memory bandwidth on an integrated GPU | more than 8 lights per cell needed |
+| Deferred or visibility-buffer shading | 4× anti-aliasing and memory bandwidth on an integrated GPU | more than 8 lights per cell needed (R1: 16 cost +0.1 ms GPU in a fight, +0.5 with 256 lights) |
 | Recorded vertex animation | rigid machines are bones; a recording cannot aim or stand on a slope | crowds of soft-bodied creatures |
 | Merged meshes for far groups (HLOD) | icons take over at camera 260 | icons off as the default view |
 | Pictures in place of the smallest units (impostors) | a mesh of 60 triangles keeps light, shadow, turret angle and team colour | R7's far scene above 4 ms with the smallest level |

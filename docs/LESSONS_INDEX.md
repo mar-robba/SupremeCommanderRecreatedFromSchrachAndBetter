@@ -122,11 +122,14 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **La profondità della scena in un renderbuffer**: un framebuffer condiviso si progetta anche per chi lo leggerà dopo.
 - **Funzioni OpenGL caricate solo al primo uso**: le funzioni native si caricano all'inizializzazione, non nel primo percorso che le usa.
 - **Una sola pila di matrici**: un passaggio di disegno fuori dal percorso normale rimette lo stato di raylib con chiamate esplicite, non con push / pop.
+- **Un limite per cella scelto con un ordine globale fa vedere le celle**: ciò che non entra in una cella si sceglie con una misura presa nella cella, non con la forza globale.
+- **Due texture sullo stesso posto: le luci non arrivavano al terreno**: un posto di texture scelto a mano vuole un test sui doppioni; un effetto si guarda su ogni superficie che lo riceve.
 - **Un orologio fatto di fotogrammi**: ciò che si anima si lega al tempo di gioco, non al tempo reale.
 - **Un'animazione legata all'ultimo cambiamento**: un'animazione parte dal tick del suo evento, non da un "ultima modifica" che altri eventi spostano.
 - **Parti mobili segnate come intervalli di vertici**: una parte si nomina quando la si costruisce, non si ricava dopo dall'ordine dei vertici.
 - **Un modello pieno di dettagli che da lontano è un mattone grigio**: un modello si giudica prima alla distanza di gioco; togliere dettagli ripetuti prima di aggiungerne.
 - **Una regola di aspetto unica per famiglie che si vedono da distanze diverse**: una regola "per famiglia" vuole la famiglia giusta (per il terreno: strato × bioma); lo mostra `--shotlist`.
+- **Una lista svuotata a mano in più posti**: svuotare e liberare passano da un metodo solo, che elenca tutto; un test per riflessione trova il campo dimenticato.
 
 ## 10. Interfaccia, tasti, opzioni
 - **Conflitti tra tasti rapidi**: un tasto con più usi si decide in base alla selezione (`Input/SharedHotkeys.cs`).
@@ -186,6 +189,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una scena di scenario ferma la simulazione**: uno scatto di scenario mostra lo stato, non gli effetti che durano un tick. (aperto)
 - **Una tolleranza su tutta l'immagine non vede le unità sparite**: un controllo visivo si prova con il guasto che deve trovare prima di fissarne le soglie.
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
+- **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.
 
 ## 15. Mappe e terreno
 - **Il pacchetto di mappe non si rigenera più uguale**: riesportare le mappe cambia il loro hash e fa rifiutare salvataggi e replay fatti lì. (aperto)

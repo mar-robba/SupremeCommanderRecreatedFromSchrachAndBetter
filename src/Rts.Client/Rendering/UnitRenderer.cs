@@ -100,7 +100,17 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
     private void Use(UnitModel m)
     {
-        if (m.Body.Count == 0 && (m.Turret == null || m.Turret.Count == 0) && LodCount(m) == 0 && NearCount(m) == 0) _active.Add(m);
+        if (m.Listed) return;
+        m.Listed = true;
+        _active.Add(m);
+    }
+
+    /// <summary>Empties every mesh of the models in <see cref="_active"/> and the list: each pass that gathers units starts here. Never
+    /// clear the list or single meshes by hand: what is left in a mesh is drawn again by the next pass that uses the model.</summary>
+    private void ClearActive()
+    {
+        foreach (var m in _active) { m.ClearInstances(); m.Listed = false; }
+        _active.Clear();
     }
 
     public void Draw(SimSnapshot cur, SimSnapshot? prev, float alpha, Color[] armyColors)
@@ -115,8 +125,8 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         if (fade <= 0.001f) return;
         float time = Atmosphere.Time;
 
-        foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); m.LodBody?.Clear(); m.LodTurret?.Clear(); ClearNear(m); }
-        _active.Clear();
+        ClearActive();
+        _fullOnly = false;
         BeginLod(fv); // (9b-2) far units use the low-poly meshes: UnitRenderer.Lod.cs
         BeginParts(fv, cur, prev, alpha); // (V5) part rigs of near units: UnitRenderer.Parts.cs
         BeginCad(); // (track C, C2) jointed CAD models: UnitRenderer.Cad.cs
@@ -126,6 +136,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         for (int a = 0; a < armyColors.Length; a++)
             teamCols[a] = new Vector4(armyColors[a].R / 255f, armyColors[a].G / 255f, armyColors[a].B / 255f, 0);
 
+        using (LoopTimer.Time(UnitLoop.Gather)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];
@@ -229,7 +240,6 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         // 3) Construction holograms (translucent, no depth writes).
         if (_holo.Count > 0)
         {
-            foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); }
             var used = new HashSet<InstancedMesh>();
             foreach (var (model, isTurret, mtx, data) in _holo)
             {
@@ -255,8 +265,8 @@ public sealed unsafe partial class UnitRenderer : IDisposable
                          Vector4 teamCol, bool building, float buildFrac, float time)
     {
         bool cad = CadFor(model, building); // (track C, C2) the jointed CAD model: UnitRenderer.Cad.cs
-        bool lod = !building && !cad && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
-        bool near = !building && !lod && !cad && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
+        bool lod = !building && !cad && !_fullOnly && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
+        bool near = !building && !lod && !cad && !_fullOnly && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
         var fwd = new Vector3(MathF.Cos(heading), 0, MathF.Sin(heading));
         var up = Vector3.UnitY;
         if (model.Air)
@@ -373,13 +383,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
     public void Dispose()
     {
-        foreach (var m in _models.Values)
-        {
-            m.Body.Dispose();
-            m.Turret?.Dispose();
-            m.LodBody?.Dispose();
-            m.LodTurret?.Dispose();
-        }
+        foreach (var m in _models.Values) m.DisposeMeshes();
         _models.Clear();
         _shadow.Dispose();
     }

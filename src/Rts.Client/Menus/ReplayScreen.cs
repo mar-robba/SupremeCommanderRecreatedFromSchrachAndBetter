@@ -292,7 +292,7 @@ public sealed class ReplayScreen : IScreen
     /// <summary>(E13) Game seconds per wall second over the last ~0.5 s (the HUD's real rate at high speeds).</summary>
     private float RealRate(int tick)
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         if (_rateTick < 0 || tick < _rateTick) { _rateTick = tick; _rateClock = now; return _rate; }
         if (now - _rateClock >= 0.5)
         {

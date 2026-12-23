@@ -26,7 +26,7 @@ public static class TeleportButton
         var to = c + new Vector2(0.55f * r, -0.45f * r);
         if (s.Charging > 0)
         {
-            float pulse = 0.5f + 0.5f * MathF.Sin((float)Raylib.GetTime() * 6f);
+            float pulse = 0.5f + 0.5f * MathF.Sin((float)FrameClock.Time * 6f);
             Raylib.DrawCircleV(to, r * (0.75f + 0.15f * pulse), new Color((byte)90, (byte)210, (byte)255, (byte)(45 + 45 * pulse)));
         }
         Raylib.DrawRing(from, r * 0.28f, r * 0.28f + t * 0.7f, 0, 360, 20, new Color(col.R, col.G, col.B, (byte)170));

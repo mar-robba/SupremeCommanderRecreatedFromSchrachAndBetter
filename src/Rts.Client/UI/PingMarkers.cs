@@ -45,7 +45,7 @@ public static class PingMarkers
         if (s.PingCount == 0) return;
         var fv = FrameView.Current;
         if (fv.ScreenW <= 0) return;
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         for (int i = 0; i < s.PingCount; i++)
         {
             ref var p = ref s.Pings[i];
@@ -101,7 +101,7 @@ public static class PingMarkers
     /// <summary>Minimap: alert flashes (two expanding rings) and pings (pulsing ring + dot). Inside the minimap scissor.</summary>
     public static void DrawMinimap(SimSnapshot s, AlertLog log, Func<float, float, Vector2> toScreen)
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         foreach (var (e, age) in log.Flashes(now))
         {
             if (e.Kind == AlertKind.Ping) continue; // drawn below from the snapshot

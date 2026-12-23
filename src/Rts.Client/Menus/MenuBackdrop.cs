@@ -24,6 +24,7 @@ public sealed class MenuBackdrop : IDisposable
 
     public void Draw(float dt, float leftShade = 0.62f)
     {
+        FrameClock.Await(_gen);
         if (_renderer == null && _gen.IsCompletedSuccessfully)
         {
             _terrain = _gen.Result;
