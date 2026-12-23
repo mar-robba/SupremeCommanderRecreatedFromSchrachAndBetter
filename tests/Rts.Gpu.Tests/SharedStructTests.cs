@@ -16,7 +16,7 @@ public class SharedStructTests
     /// </summary>
     static readonly string[] Compared =
     [
-        "BoardParameters", "CellsParameters", "CheckLightParameters", "CheckRowsParameters", "CheckSkyParameters", "CubeRow", "CubesParameters", "Fog", "GlyphRow", "LightRow", "Lights",
+        "BoardParameters", "CellsParameters", "CheckBehindParameters", "CheckLightParameters", "CheckRowsParameters", "CheckSkyParameters", "CubeRow", "CubesParameters", "Fog", "GlyphRow", "LightRow", "Lights",
         "LitPoint", "LitResult", "ProofMatrix", "ProofParameters", "ProofVertex", "Sky", "SkyPoint", "SkyResult", "Sun", "TextParameters", "ToneParameters", "UnitRow", "View",
     ];
 

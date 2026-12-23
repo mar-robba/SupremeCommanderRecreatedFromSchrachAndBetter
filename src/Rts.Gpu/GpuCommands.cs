@@ -103,6 +103,13 @@ public sealed unsafe class GpuCommands
             imageView = depth?.View ?? default, imageLayout = VkImageLayout.DepthStencilAttachmentOptimal, storeOp = VkAttachmentStoreOp.Store,
             loadOp = pass.DepthClear ? VkAttachmentLoadOp.Clear : VkAttachmentLoadOp.Load, clearValue = new VkClearValue(0f, 0u),
         };
+        if (pass.DepthOnlyTested) (depthInfo.imageLayout, depthInfo.storeOp) = (VkImageLayout.DepthStencilReadOnlyOptimal, VkAttachmentStoreOp.None);
+        if (pass.DepthResolveTarget is { } solid)
+        {
+            (depthInfo.resolveMode, depthInfo.resolveImageView, depthInfo.resolveImageLayout) = (_device.DepthResolve, solid.View, VkImageLayout.DepthStencilAttachmentOptimal);
+            depthInfo.storeOp = VkAttachmentStoreOp.DontCare;
+            depth!.Ended = true;
+        }
         var area = new VkRect2D(0, 0, (uint)size.Width, (uint)size.Height);
         var info = new VkRenderingInfo
         {
@@ -162,6 +169,7 @@ public sealed unsafe class GpuCommands
         _device.OwnThread();
         PipelineRecord record = _device.Get(pipeline);
         if (!_inPass || _drawing == record.Compute) throw new GpuException($"pipeline '{record.Name}' does not fit this pass");
+        if (_pass.DepthOnlyTested && record.Made is { Depth: true, DepthKept: false }) throw new GpuException($"pipeline '{record.Name}' writes depth, and the pass '{_pass.Name}' only tests it");
         _api.vkCmdBindPipeline(_list, BindPoint, record.Pipeline);
         _piped = true;
     }

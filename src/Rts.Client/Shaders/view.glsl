@@ -27,5 +27,8 @@ vec3 Ray(View view, vec2 onScreen) {
     return ahead + right * (onScreen.x / dot(right, right)) + down * (onScreen.y / dot(down, down));
 }
 
+// How far ahead of the camera, along the middle of its view, lies what left this depth: gl_Position.w of it. Nothing there (depth 0): very far.
+float AheadOf(View view, float depth) { return view.toScreen[3][2] / max(depth, 1e-12); }
+
 vec4 ToScreen(View view, vec3 fromCamera) { return view.toScreen * vec4(fromCamera, 1); }
 #endif

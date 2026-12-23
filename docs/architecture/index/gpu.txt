@@ -17,9 +17,9 @@ src/Rts.Gpu/GpuInstance.cs: GpuInstance -- The Vulkan loader, the instance, its 
 src/Rts.Gpu/GpuLostReport.cs: GpuPassState{Unknown NotStarted Running Finished}, GpuLostPass, GpuLostReport -- How far the card got with a pass.
 src/Rts.Gpu/GpuOptions.cs: GpuKind{Other Integrated Discrete Virtual Cpu}, GpuValidation{Off IfPresent Required}, GpuSeverity{Info Warning Error}, GpuMessage, GpuAdapterInfo, GpuFeatures, IGpuSurfaceSource, GpuOptions
 src/Rts.Gpu/GpuPass.cs: UsedRecord, GpuPass -- What the card uses one pass after the other:
-src/Rts.Gpu/GpuPipeline.cs: GpuShader, GpuPipeline, PipelineRecord -- A compiled shader (SPIR-V) under the name of its file.
+src/Rts.Gpu/GpuPipeline.cs: GpuShader, GpuBlend, GpuPipeline, PipelineRecord -- A compiled shader (SPIR-V) under the name of its file.
 src/Rts.Gpu/GpuSwapchain.cs: GpuSwapchain, GpuDevice -- The images of a window.
-src/Rts.Gpu/GpuUse.cs: GpuUse{Undefined ColorTarget DepthTarget Sampled ShaderRead ComputeWrite IndexInput CopySource CopyTarget HostRead Present}, GpuDevice -- What the card does with a buffer or a texture.
+src/Rts.Gpu/GpuUse.cs: GpuUse{Undefined ColorTarget DepthTarget DepthResolve Sampled ShaderRead ComputeWrite IndexInput CopySource CopyTarget HostRead Present}, GpuDevice -- What the card does with a buffer or a texture.
 src/Rts.Gpu/HandlePool.cs: HandlePool -- Records named by an index and a generation.
 src/Rts.Gpu/Handles.cs: BufferHandle, TextureHandle, SamplerHandle, PipelineHandle -- A buffer by number.
 src/Rts.Gpu/PipelineFile.cs: PipelineFile -- The driver's compiled pipelines on disk, one file per card and driver:
