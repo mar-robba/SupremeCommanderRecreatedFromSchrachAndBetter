@@ -83,6 +83,13 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   reason at the top of the file. The `state hash` line after a fixed-clock picture tells the sim from the client: equal hashes and
   different pixels = the fault is in the drawing.
 
+## The scene on Vulkan (VK5: `Rendering/Scene/`)
+
+- `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
+  brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
+- `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
+  frame); a point of the screen becomes a direction only through `FrameView.Ray`, which needs no far plane.
+
 ## Frame pipeline (V1: `Rendering/PostFx.cs`, `Rendering/PostFxMath.cs`, `Rendering/Shaders/Shaders.PostFx.cs`, client only)
 
 - Order in `GameSession.Frame`: `Draw2D.Clear` → `PostFx.BeginScene` (binds the scene target and clears it) → the 3D

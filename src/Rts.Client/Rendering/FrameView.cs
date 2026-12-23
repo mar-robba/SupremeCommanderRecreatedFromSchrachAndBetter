@@ -1,11 +1,13 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
 /// <summary>
-/// Camera matrices of the current frame (captured inside Draw3D.Begin / End from rlgl, so they always match raylib),
-/// frustum planes for culling and world-to-screen projection for icons/labels.
+/// Camera matrices of the current frame, frustum planes for culling and world-to-screen projection for icons/labels.
+/// OpenGL captures them inside Draw3D.Begin / End from rlgl, so they always match raylib; Vulkan makes the same ones from the camera
+/// (<see cref="Of"/>), and what its shaders read is <see cref="ShaderData.View"/>, not these.
 /// Matrices are in System.Numerics row-vector convention (v * M); use <see cref="ViewProjGl"/> for shader uniforms.
 /// </summary>
 public sealed class FrameView
@@ -27,6 +29,27 @@ public sealed class FrameView
         // rlgl matrices are column-vector math matrices; transpose to row-vector.
         f.View = Matrix4x4.Transpose(Rlgl.GetMatrixModelview());
         f.Proj = Matrix4x4.Transpose(Rlgl.GetMatrixProjection());
+        return f.Derive(GameWindow.Width(), GameWindow.Height());
+    }
+
+    /// <summary>(VK5) The same view from the camera itself, without raylib: once, at the start of a frame of Vulkan. Depth as OpenGL
+    /// has it, -1 to 1: only the planes and the unprojection of today's code read it.</summary>
+    public static FrameView Of(in Camera3 camera, float near, float far, float width, float height)
+    {
+        var f = Current;
+        float scale = 1f / MathF.Tan(camera.FovY * MathF.PI / 360f);
+        f.View = Matrix4x4.CreateLookAt(camera.Position, camera.Target, camera.Up);
+        f.Proj = new Matrix4x4(scale * height / width, 0, 0, 0, 0, scale, 0, 0, 0, 0, -(far + near) / (far - near), -1, 0, 0, -2 * far * near / (far - near), 0);
+        return f.Derive(width, height);
+    }
+
+    /// <summary>The direction, length 1, from the camera through a point of the screen: x and y from -1 to 1, y up. It needs no
+    /// depth, so it also holds where the far plane is at infinity.</summary>
+    public Vector3 Ray(float x, float y) => Vector3.Normalize(CamForward + CamRight * (x / Proj.M11) + CamUp * (y / Proj.M22));
+
+    private FrameView Derive(float width, float height)
+    {
+        var f = this;
         f.ViewProj = f.View * f.Proj;
         Matrix4x4.Invert(f.ViewProj, out f.InvViewProj);
         f.ViewProjGl = Matrix4x4.Transpose(f.ViewProj);
@@ -36,8 +59,8 @@ public sealed class FrameView
         f.CamUp = Vector3.Normalize(new Vector3(inv.M21, inv.M22, inv.M23));
         f.CamForward = -Vector3.Normalize(new Vector3(inv.M31, inv.M32, inv.M33));
         f.CamPos = new Vector3(inv.M41, inv.M42, inv.M43);
-        f.ScreenW = GameWindow.Width();
-        f.ScreenH = GameWindow.Height();
+        f.ScreenW = width;
+        f.ScreenH = height;
 
         var m = f.ViewProj;
         var c1 = new Vector4(m.M11, m.M21, m.M31, m.M41);

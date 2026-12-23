@@ -36,6 +36,7 @@ src/Rts.Client/UI/UiGallery.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.cs | VK7
 tests/Rts.Client.Tests/CadStageTests.cs | VK7
+tests/Rts.Client.Tests/FrameViewTests.cs | VK8
 tests/Rts.Client.Tests/UnitModelMeshTests.cs | VK7
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs | R5
 src/Rts.Client/Rendering/UnitRenderer.Materials.cs | R5

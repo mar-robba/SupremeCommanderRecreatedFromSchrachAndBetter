@@ -1,0 +1,27 @@
+# (VK5) The empty map on both paths: `Rts.Client --reference data/visual/bare.txt --a "--gfx gl" --b "--gfx vk" --out DIR --tolerance T --share S`
+# (the format: reference.txt; the tolerance: docs/architecture/rendering.md "Comparing pictures"). `--bare` leaves out what Vulkan does not
+# draw yet (Rendering/Scene/BareScene.cs). Every biome at every quality level, from near, middle and far; a coast, fog of war, crowded lights.
+[1920x1080]
+temperate_low | --bare --demo --nofog --seed 42 --biome temperate --postfx low | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+temperate_medium | --bare --demo --nofog --seed 42 --biome temperate --postfx medium | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+temperate_high | --bare --demo --nofog --seed 42 --biome temperate --postfx high | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+temperate_ultra | --bare --demo --nofog --seed 42 --biome temperate --postfx ultra | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+desert_low | --bare --demo --nofog --seed 42 --biome desert --postfx low | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+desert_medium | --bare --demo --nofog --seed 42 --biome desert --postfx medium | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+desert_high | --bare --demo --nofog --seed 42 --biome desert --postfx high | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+desert_ultra | --bare --demo --nofog --seed 42 --biome desert --postfx ultra | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+tundra_low | --bare --demo --nofog --seed 42 --biome tundra --postfx low | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+tundra_medium | --bare --demo --nofog --seed 42 --biome tundra --postfx medium | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+tundra_high | --bare --demo --nofog --seed 42 --biome tundra --postfx high | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+tundra_ultra | --bare --demo --nofog --seed 42 --biome tundra --postfx ultra | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+lava_low | --bare --demo --nofog --seed 42 --biome lava --postfx low | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+lava_medium | --bare --demo --nofog --seed 42 --biome lava --postfx medium | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+lava_high | --bare --demo --nofog --seed 42 --biome lava --postfx high | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+lava_ultra | --bare --demo --nofog --seed 42 --biome lava --postfx ultra | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+tropical_low | --bare --demo --nofog --seed 42 --biome tropical --postfx low | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+tropical_medium | --bare --demo --nofog --seed 42 --biome tropical --postfx medium | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+tropical_high | --bare --demo --nofog --seed 42 --biome tropical --postfx high | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+tropical_ultra | --bare --demo --nofog --seed 42 --biome tropical --postfx ultra | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+coast  | --bare --demo --nofog --seed 42 --preset archipelago | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+fog    | --bare --demo --seed 42 | 400 | near=128,128,40 | mid=128,128,200 | far=128,128,700
+lights | --bare --demo --nofog --seed 42 --light-stress 256 | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700

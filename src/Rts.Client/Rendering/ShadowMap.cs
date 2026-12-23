@@ -45,11 +45,8 @@ public sealed class ShadowMap : IDisposable
         int k = 0;
         foreach (var (nx, ny) in (ReadOnlySpan<(float, float)>)[(-1, -1), (1, -1), (1, 1), (-1, 1)])
         {
-            var a = Vector4.Transform(new Vector4(nx, ny, -1, 1), fv.InvViewProj);
-            var b = Vector4.Transform(new Vector4(nx, ny, 1, 1), fv.InvViewProj);
-            var p0 = new Vector3(a.X, a.Y, a.Z) / a.W;
-            var p1 = new Vector3(b.X, b.Y, b.Z) / b.W;
-            var d = Vector3.Normalize(p1 - p0);
+            var p0 = fv.CamPos;
+            var d = fv.Ray(nx, ny);
             float t = d.Y < -1e-3f ? (focus.Y - p0.Y) / d.Y : float.MaxValue;
             var hit = p0 + d * MathF.Min(t, maxReach * 2);
             var off = hit - focus;
