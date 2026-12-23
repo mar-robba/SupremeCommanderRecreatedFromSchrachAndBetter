@@ -37,6 +37,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 | `GpuCommands.cs`, `GpuDevice.Table.cs` | what a frame records: passes, draws, addresses and numbers; the table behind the numbers |
 | `GpuSwapchain.cs` | the images of a window: resize, vsync, lost surface |
 | `GpuLostReport.cs` | the report's text and how far each pass got |
+| `GpuPipeline.cs`, `PipelineFile.cs` | the record a pipeline is made from, and its shaders; the file of compiled pipelines |
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
 | `PngFile.cs` | pictures of samples and tests |
 
@@ -48,6 +49,17 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
   `spirv-val` runs where it is installed. No program of ours refers to it: the game holds no compiler.
 - Names stay in the SPIR-V (compiled with `-g`): the twin of a shader's structure or parameter block is the C# struct **of the same name**, unique in
   the project. `SharedStructTests` compares members, offsets and sizes with what the compiler wrote, for every shader of the laboratory.
+- **Reload**, only in a Debug build: the laboratory's `ShaderReload` looks at the files' times, runs the build's compiler as a process and gives the
+  device what came out (`GpuDevice.ReplaceShaders`: same handles, all pipelines or none). A broken shader keeps the old ones and prints its error. The paths
+  it needs are attributes that `Shaders.targets` writes into Debug assemblies alone.
+
+**Pipelines**
+- A `GpuPipeline` record names everything that changes one; equal records make the same pipeline. All are made while loading, then `EndLoading`: one made
+  later works and is a Warning with its name and milliseconds.
+- `GpuOptions.PipelineFolder` keeps what the driver compiled, a file per card and driver. A file that is cut, damaged, of another card or driver, or a
+  folder that cannot be written: a Warning, everything compiled again. It is written beside and renamed, so two programs at once do not damage it.
+- Made by one thread. Radeon 780M, radv 26.2.4, 64 small pipelines, load 6-7, caches of Mesa off: 68-137 ms with one thread, 41-88 with two, 16-21 with
+  eight; from the file 1.1-1.3 ms. Threads would save under 0.1 s, once per driver. Measure again when the game's own shaders are here (VK5).
 
 Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names the driver), the swapchain through a surface without a window
 (`VK_EXT_headless_surface`),

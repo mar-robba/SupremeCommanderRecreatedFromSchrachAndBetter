@@ -32,4 +32,13 @@
   <Target Name="EmbedShaders" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileShaders">
     <ItemGroup><EmbeddedResource Include="@(ShaderMade)" LogicalName="%(Filename)%(Extension)" /></ItemGroup>
   </Target>
+
+  <!-- For the reload while it runs: where compiler, folders and shaders are on this machine. Debug only: they must not leave it. -->
+  <Target Name="TellShaderPaths" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="NameShaders" Condition="'$(Configuration)' == 'Debug'">
+    <ItemGroup>
+      <AssemblyMetadata Include="ShaderTool" Value="$(DOTNET_HOST_PATH);$(ShaderTool)" />
+      <AssemblyMetadata Include="ShaderFolders" Value="@(ShaderFolder->'%(FullPath)')" />
+      <AssemblyMetadata Include="Shaders" Value="@(Shader->'%(FullPath)')" />
+    </ItemGroup>
+  </Target>
 </Project>

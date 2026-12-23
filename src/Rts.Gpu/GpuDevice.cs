@@ -55,7 +55,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
             StartTable();
             StartFrames();
             StartTransfers(options.UploadRingBytes);
-            StartPipelines();
+            StartPipelines(options.PipelineFolder);
             _instance.Say(GpuSeverity.Info, $"graphics card {Adapter}");
             _instance.Say(GpuSeverity.Info, $"optional features: {Features}; validation: {(Validating ? "on" : "off")}");
         }

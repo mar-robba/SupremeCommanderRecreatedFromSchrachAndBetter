@@ -22,6 +22,10 @@ public static class WindowLoop
         using GpuSwapchain chain = device.CreateSwapchain(window);
         using Sample drawing = Sample.Create(sample, device, chain.Format);
         drawing.Background = new(0.05f, 0.06f, 0.08f, 1);
+        device.EndLoading();
+#if DEBUG
+        using var reload = new ShaderReload(device, Console.WriteLine);
+#endif
         var modes = new SortedSet<string>();
         var screens = new SortedSet<uint>();
         int shown = 0, skipped = 0, late = 0;
@@ -34,6 +38,9 @@ public static class WindowLoop
         {
             long start = Stopwatch.GetTimestamp();
             window.Pump();
+#if DEBUG
+            reload.Check();
+#endif
             GpuCommands commands = device.BeginFrame();
             if (chain.Acquire() is { } image)
             {

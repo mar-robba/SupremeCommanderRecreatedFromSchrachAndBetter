@@ -17,8 +17,8 @@ public sealed class ComputeSample : Sample
 
     protected override void Load(GpuFormat color)
     {
-        _fill = Device.CreateComputePipeline("fill cells", Shader("compute.comp"));
-        _show = Device.CreatePipeline("show cells", Shader("cells.vert"), Shader("cells.frag"), color);
+        _fill = Device.CreatePipeline(new GpuPipeline("fill cells") { Compute = Shader("compute.comp") });
+        _show = Device.CreatePipeline(new GpuPipeline("show cells") { Vertex = Shader("cells.vert"), Fragment = Shader("cells.frag"), Color = color });
         _cells = Device.CreateBuffer("lab", "cells", Side * Side * 4);
     }
 

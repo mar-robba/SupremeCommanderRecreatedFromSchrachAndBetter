@@ -74,11 +74,10 @@ public class ResourceTests
     public void APipelineWithABadShaderLeavesNothing() => CpuDevice.Run(device =>
     {
         // What stays behind is named by the validation layer at the end of the device.
-        using Stream stream = typeof(Rts.GpuLab.Samples.Sample).Assembly.GetManifestResourceStream("triangle.vert.spv")!;
-        byte[] vertex = new byte[stream.Length];
-        stream.ReadExactly(vertex);
-        Assert.Contains("not SPIR-V", Refused(() => device.CreatePipeline("broken", vertex, [], GpuFormat.Rgba8)));
-        Assert.Throws<GpuException>(() => device.CreatePipeline("broken", vertex, vertex, (GpuFormat)99));
+        GpuShader vertex = Rts.GpuLab.Samples.Sample.Shader("triangle.vert");
+        Assert.Contains("not SPIR-V", Refused(() => new GpuShader("broken", new byte[24])));
+        Assert.Contains("neither draws", Refused(() => device.CreatePipeline(new GpuPipeline("half") { Vertex = vertex, Color = GpuFormat.Rgba8 })));
+        Assert.Throws<GpuException>(() => device.CreatePipeline(new GpuPipeline("broken") { Vertex = vertex, Fragment = vertex, Color = (GpuFormat)99 }));
     });
 
     [Fact]

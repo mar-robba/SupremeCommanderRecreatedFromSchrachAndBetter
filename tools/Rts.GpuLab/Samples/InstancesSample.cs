@@ -22,7 +22,7 @@ public sealed class InstancesSample : Sample
 
     protected override void Load(GpuFormat color)
     {
-        _pipeline = Device.CreatePipeline("instances", Shader("instances.vert"), Shader("instances.frag"), color, depth: true);
+        _pipeline = Device.CreatePipeline(new GpuPipeline("instances") { Vertex = Shader("instances.vert"), Fragment = Shader("instances.frag"), Color = color, Depth = true });
         var rows = new CubeRow[Side * Side];
         for (int i = 0; i < rows.Length; i++)
         {

@@ -37,6 +37,7 @@ public static class Program
         {
             Adapter = Value("--gpu") is { } n ? int.Parse(n) : null,
             Validation = args.Contains("--no-validation") ? GpuValidation.Off : GpuValidation.IfPresent,
+            PipelineFolder = Path.Combine(AppContext.BaseDirectory, "pipelines"),
             OnMessage = m =>
             {
                 if (m.Validation || m.Severity == GpuSeverity.Error) Interlocked.Increment(ref faults);

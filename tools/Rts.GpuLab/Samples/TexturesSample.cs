@@ -18,7 +18,7 @@ public sealed class TexturesSample : Sample
 
     protected override void Load(GpuFormat color)
     {
-        _pipeline = Device.CreatePipeline("textures", Shader("textures.vert"), Shader("textures.frag"), color);
+        _pipeline = Device.CreatePipeline(new GpuPipeline("textures") { Vertex = Shader("textures.vert"), Fragment = Shader("textures.frag"), Color = color });
         _red = OnePixel("red", [255, 0, 0, 255]);
         _green = OnePixel("green", [0, 255, 0, 255]);
         _sampler = Device.CreateSampler("nearest", linear: false, repeat: false);

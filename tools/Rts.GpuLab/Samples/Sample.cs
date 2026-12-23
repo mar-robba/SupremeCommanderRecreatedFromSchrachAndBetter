@@ -31,12 +31,12 @@ public abstract class Sample : IDisposable
 
     public abstract void Dispose();
 
-    protected static byte[] Shader(string name)
+    public static GpuShader Shader(string name)
     {
         using Stream stream = typeof(Sample).Assembly.GetManifestResourceStream(name + ".spv") ?? throw new FileNotFoundException("no shader " + name);
         byte[] bytes = new byte[stream.Length];
         stream.ReadExactly(bytes);
-        return bytes;
+        return new GpuShader(name, bytes);
     }
 
     /// <summary>Draws one frame without a window and returns its pixels, RGBA from the top row.</summary>
@@ -44,6 +44,7 @@ public abstract class Sample : IDisposable
     {
         TextureHandle target = device.CreateTexture("lab", "picture", width, height, GpuFormat.Rgba8Srgb, GpuTextureUse.ColorTarget);
         using Sample sample = Create(name, device, GpuFormat.Rgba8Srgb);
+        device.EndLoading();
         sample.Draw(device.BeginFrame(), target, frame);
         device.EndFrame();
         byte[] pixels = device.Read(target);

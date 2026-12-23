@@ -14,6 +14,10 @@ internal sealed unsafe class GpuAdapter
     public readonly GpuFeatures Features;
     public readonly uint QueueFamily;
     public readonly VkPhysicalDeviceLimits Limits;
+
+    /// <summary>What compiled pipelines belong to: the card's maker, the card, the driver's own number.</summary>
+    public readonly uint Vendor, Device;
+    public readonly byte[] PipelineDriver;
     public readonly bool TimestampsValid;
     public readonly HashSet<string> Extensions = [];
 
@@ -24,6 +28,8 @@ internal sealed unsafe class GpuAdapter
         var props = new VkPhysicalDeviceProperties2 { pNext = &driver };
         api.vkGetPhysicalDeviceProperties2(handle, &props);
         Limits = props.properties.limits;
+        (Vendor, Device) = (props.properties.vendorID, props.properties.deviceID);
+        PipelineDriver = new ReadOnlySpan<byte>(props.properties.pipelineCacheUUID, 16).ToArray();
         VkVersion version = props.properties.apiVersion;
 
         uint count = 0;

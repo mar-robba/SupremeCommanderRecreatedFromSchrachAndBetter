@@ -69,8 +69,8 @@ public class MisuseTests
         FromAnotherThread(() => device.CreateBuffer("test", "late", 4));
         FromAnotherThread(() => device.CreateTexture("test", "late", 4, 4, GpuFormat.Rgba8, GpuTextureUse.Sampled));
         FromAnotherThread(() => device.CreateSampler("late", linear: false, repeat: false));
-        FromAnotherThread(() => device.CreatePipeline("late", [], [], GpuFormat.Rgba8));
-        FromAnotherThread(() => device.CreateComputePipeline("late", []));
+        FromAnotherThread(() => device.CreatePipeline(new GpuPipeline("late")));
+        FromAnotherThread(device.EndLoading);
         FromAnotherThread(() => device.CreateSwapchain(new NoWindow()));
         FromAnotherThread(() => device.Upload<int>(buffer, 0, [1]));
         FromAnotherThread(() => device.UploadTexture(target, new byte[8 * 8 * 4]));
