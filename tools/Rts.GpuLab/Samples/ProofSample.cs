@@ -22,6 +22,9 @@ public sealed class ProofSample : Sample
 
     public int Tanks { get; init; } = Side * Side;
 
+    /// <summary>Where a smaller field begins in the grid of the whole one: the camera looks at row 108 of its 128.</summary>
+    public int FirstSlot { get; init; }
+
     /// <summary>300 triangles a tank; otherwise 60.</summary>
     public bool Detailed { get; init; } = true;
 
@@ -163,7 +166,7 @@ public sealed class ProofSample : Sample
     {
         long start = Stopwatch.GetTimestamp();
         (_before, _now, _rowsBefore, _rowsNow) = (_now, _before, _rowsNow, _rowsBefore);
-        for (int slot = 0; slot < Tanks; slot++) _rowsNow[slot] = Row(slot, tick);
+        for (int slot = 0; slot < Tanks; slot++) _rowsNow[slot] = Row(FirstSlot + slot, tick);
         _rowsNow[Tanks] = new UnitRow { Position = Focus, Scale = 1, Rotation = Quaternion.Identity, Built = 1, Tint = uint.MaxValue };
         Filling = Stopwatch.GetElapsedTime(start);
         start = Stopwatch.GetTimestamp();

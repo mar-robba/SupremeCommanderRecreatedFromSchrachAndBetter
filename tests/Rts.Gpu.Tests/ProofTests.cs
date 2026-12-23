@@ -17,7 +17,7 @@ public class ProofTests
         const int last = 3 * ProofSample.FramesPerTick + 2;
         byte[] afterTicks = Sample.Render(device, Small(), Side, Side, last, first: 0), fresh = Sample.Render(device, Small(), Side, Side, last);
         Assert.True(fresh.AsSpan().SequenceEqual(afterTicks), "the rows of another tick were drawn");
-        Assert.False(fresh.AsSpan().SequenceEqual(Sample.Render(device, Small(), Side, Side, last - 1)), "nothing moves");
+        HoldsTanks(device, fresh, last);
     });
 
     /// <summary>The poses calculated by the processor, which DV1 measures the rows against, draw the same picture but for the rounding.</summary>
@@ -25,9 +25,20 @@ public class ProofTests
     public void RowsAndMatricesDrawTheSame() => CpuDevice.Run(device =>
     {
         byte[] rows = Sample.Render(device, Small(), Side, Side, 9), matrices = Sample.Render(device, Small(matrices: true), Side, Side, 9);
-        int different = Enumerable.Range(0, rows.Length).Count(i => Math.Abs(rows[i] - matrices[i]) > 8);
-        Assert.True(different < rows.Length / 100, $"{different} of {rows.Length} values differ");
+        int different = Different(rows, matrices);
+        Assert.True(different < rows.Length / 1000, $"{different} of {rows.Length} values differ");
+        HoldsTanks(device, rows, 9);
     });
 
-    static ProofSample Small(bool matrices = false) => new() { Tanks = 512, Detailed = false, Matrices = matrices };
+    /// <summary>Four rows of the field, two on each side of the place the camera looks at.</summary>
+    static ProofSample Small(bool matrices = false, int tanks = 512) => new() { Tanks = tanks, FirstSlot = 106 * 128, Detailed = false, Matrices = matrices };
+
+    /// <summary>Without tanks in the picture these comparisons would say nothing.</summary>
+    static void HoldsTanks(GpuDevice device, byte[] picture, int frame)
+    {
+        int different = Different(picture, Sample.Render(device, Small(tanks: 0), Side, Side, frame));
+        Assert.True(different > picture.Length / 20, $"only {different} of {picture.Length} values are of tanks or their shadows");
+    }
+
+    static int Different(byte[] a, byte[] b) => Enumerable.Range(0, a.Length).Count(i => Math.Abs(a[i] - b[i]) > 8);
 }
