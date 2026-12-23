@@ -23,7 +23,7 @@ public static class Program
     public static int Main(string[] args)
     {
         try { return Run(args); }
-        catch (GpuException e)
+        catch (Exception e) when (e is GpuException or Rts.Platform.WindowException)
         {
             Console.Error.WriteLine(e.Message);
             return 1;

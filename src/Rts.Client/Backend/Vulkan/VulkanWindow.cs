@@ -10,7 +10,8 @@ public sealed class VulkanWindow(IWindow inside, GpuOptions options, VulkanDraw2
     public void Open(int width, int height, string title)
     {
         inside.Open(width, height, title);
-        Gfx.Frame = new VulkanFrame(options, flat, inside.HasFlag(WindowFlags.VSyncHint));
+        try { Gfx.Frame = new VulkanFrame(options, flat, inside.HasFlag(WindowFlags.VSyncHint)); }
+        catch { inside.Close(); throw; }
     }
 
     public void Close()
@@ -23,6 +24,7 @@ public sealed class VulkanWindow(IWindow inside, GpuOptions options, VulkanDraw2
     public void BeginFrame()
     {
         inside.BeginFrame();
+        Gfx.Frame.Vsync = inside.HasFlag(WindowFlags.VSyncHint);
         Gfx.Frame.Begin(inside.RenderWidth(), inside.RenderHeight());
     }
 
