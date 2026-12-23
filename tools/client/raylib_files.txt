@@ -6,6 +6,7 @@ src/Rts.Client/Rendering/IconAtlas.cs | VK4
 src/Rts.Client/Backend/Raylib/MediaFont.cs | VK4
 src/Rts.Client/Backend/Raylib/MediaPicture.cs | VK7
 src/Rts.Client/UI/RectBatch.cs | VK4
+src/Rts.Client/UI/Ui.cs | VK4
 src/Rts.Client/Rendering/FogRenderer.cs | VK5
 src/Rts.Client/Rendering/FrameView.cs | VK5
 src/Rts.Client/Rendering/Lights.cs | VK5
@@ -55,7 +56,6 @@ src/Rts.Client/ShotList.Reference.cs | join
 src/Rts.Client/ShotList.Run.cs | join
 src/Rts.Client/ShotList.Thumbs.cs | join
 src/Rts.Client/UI/Minimap.cs | join
-src/Rts.Client/UI/Ui.cs | join
 src/Rts.Client/UI/UiGallery.cs | join
 tests/Rts.Client.Tests/CadStageTests.cs | join
 tests/Rts.Client.Tests/UnitModelMeshTests.cs | join
