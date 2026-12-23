@@ -129,7 +129,7 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `EncodePng` (its own PNG writer, per-row filter + zlib smallest: raylib's writer made 1.7x larger files). Compare
   writes the new thumbnails to `OUT/thumbs/` and exits 1 on a Missing / Blank / Changed view, or when every view is New; bless overwrites the
   stored ones except a blank or missing view. Failing tiles get a red frame and their verdict on `sheet.png`; every
-  label shows `thumb ok D`. All 30 thumbnails take 736 KB in git (budget 1 MB). Why blocks: with the unit shader
+  label shows `thumb ok D`. All 30 thumbnails take 758 KB in git (budget 1 MB). Why blocks: with the unit shader
   broken the units vanish, 2-6 % of a frame, under any whole-frame tolerance; the blocks fail 6 of the 30 views (5-28 hot
   blocks: the four battle close views, cybran_lineup close / mid)
   while two runs of the same code give the same pixels in all 30 views (R1: fixed clock, picture read before the swap; two whole
