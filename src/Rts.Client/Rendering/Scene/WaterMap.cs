@@ -173,15 +173,15 @@ public sealed class WaterMap : IDisposable
     }
 
     /// <summary>What water.glsl reads of this frame; after <see cref="TakeStamps"/>.</summary>
-    internal void Update()
+    public void Update()
     {
         (_now.Wakes, _now.Time, _now.Plain) = (_wakes, WaterSky.CloudTime, WaterSky.On ? 0 : 1);
         _device.Upload<Water>(_block, 0, [_now]);
     }
 
     /// <summary>Declares what the surface reads, beside the ground's corners.</summary>
-    internal GpuPass Declare(GpuPass pass) => pass.Reads(_block).Reads(_tileRows).Reads(_cells);
-    internal (ulong Water, ulong Tiles, ulong Cells) Addresses(GpuCommands commands) => (commands.AddressOf(_block), commands.AddressOf(_tileRows), commands.AddressOf(_cells));
+    public GpuPass Declare(GpuPass pass) => pass.Reads(_block).Reads(_tileRows).Reads(_cells);
+    public (ulong Water, ulong Tiles, ulong Cells) Addresses(GpuCommands commands) => (commands.AddressOf(_block), commands.AddressOf(_tileRows), commands.AddressOf(_cells));
 
     internal GpuPass DeclareStamps(GpuPass pass) => pass.Reads(_stamps).Writes(_cells);
     internal (ulong Cells, ulong Stamps) StampAddresses(GpuCommands commands) => (commands.AddressOf(_cells), commands.AddressOf(_stamps));

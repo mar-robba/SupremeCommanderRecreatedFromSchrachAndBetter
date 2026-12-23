@@ -102,6 +102,59 @@ public class WaterMapTests
         Assert.InRange(foamy, 450, 650); // a disc of radius 6 is 452 cells
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WakeReadParameters { public ulong Cells, Points, Foam; public WakeGrid Grid; }
+
+    /// <summary>What the surface reads: full in the middle, half way at the rim, between two cells the mean of them, gone after its life, none beside it.</summary>
+    [Fact]
+    public void TheFoamIsReadWithItsStrengthAndFadesInItsLife()
+    {
+        using var device = new GpuDevice(new GpuOptions { Kind = GpuKind.Cpu });
+        using var passes = new WaterPasses(device);
+        SamplerHandle smooth = device.CreateSampler("smooth", linear: true, repeat: false);
+        WaterSky.SyncClock(1, 0);
+        using WaterMap map = WaterMap.Of(device, Lake(), Biome.Temperate, Level, smooth)!;
+        using Stream code = typeof(WaterMapTests).Assembly.GetManifestResourceStream("wake-read.comp.spv")!;
+        var bytes = new byte[code.Length];
+        code.ReadExactly(bytes);
+        PipelineHandle read = device.CreatePipeline(new GpuPipeline("wake read") { Compute = new GpuShader("wake-read.comp", bytes) });
+        // A disc of radius 10 round 80.25, 20.25, the middle of a cell: whole up to 3.5, 0 at 10. Then: its middle, the middle of a cell in the fading part, the
+        // line between that and the next, beside it, far beyond the map.
+        Vector2[] points = [new(80.25f, 20.25f), new(86.75f, 20.25f), new(87, 20.25f), new(87.25f, 20.25f), new(91, 20.25f), new(-900, 4000)];
+        BufferHandle places = device.CreateBuffer("test", "points", points.Length * 8), found = device.CreateBuffer("test", "foam", points.Length * 4);
+        device.Upload<Vector2>(places, 0, points);
+
+        float[] At(float seconds, bool stamp)
+        {
+            WaterSky.SyncClock(1 + (int)MathF.Round(seconds * 10), 0);
+            if (stamp) WaterSky.Stamp(new Vector3(80.25f, Level, 20.25f), 10, 1);
+            GpuCommands commands = device.BeginFrame();
+            passes.Wakes(commands, map);
+            map.Update();
+            map.Declare(commands.Pass("read").Reads(places)).Writes(found).Begin();
+            commands.SetPipeline(read);
+            commands.Push(new WakeReadParameters { Cells = map.Addresses(commands).Cells, Points = commands.AddressOf(places), Foam = commands.AddressOf(found), Grid = map.Wakes });
+            commands.Dispatch(points.Length);
+            commands.EndPass();
+            device.EndFrame();
+            return MemoryMarshal.Cast<byte, float>(device.Read(found)).ToArray();
+        }
+        static float Disc(float distance) { float r = Math.Clamp((distance / 10 - 0.35f) / 0.65f, 0, 1); return 1 - r * r * (3 - 2 * r); }
+        float[] whole = [1, Disc(6.5f), (Disc(6.5f) + Disc(7)) / 2, Disc(7), 0, 0];
+        for (int step = 0; step < 5; step++)
+        {
+            float age = step * 5, left = step < 4 ? WaterSkyMath.WakeDecay(age) : 0;
+            float[] foam = At(3 + age, stamp: step == 0);
+            for (int i = 0; i < points.Length; i++)
+            {
+                // A weak stamp is gone sooner: what has sunk below the floor counts as none.
+                float expected = whole[i] * left;
+                if (expected < WaterSkyMath.WakeFloor * 1.02f) Assert.InRange(foam[i], 0, WaterSkyMath.WakeFloor * 1.02f);
+                else Assert.True(MathF.Abs(foam[i] - expected) < 0.004f, $"point {i}, {age} s old: {foam[i]}, expected {expected}");
+            }
+        }
+    }
+
     /// <summary>The cells after stamps at 10 s and at 13 s of game time, and a frame without any between them.</summary>
     private static uint[] Cells(params (Vector2 At, float Radius, float Strength)[][] stamps)
     {

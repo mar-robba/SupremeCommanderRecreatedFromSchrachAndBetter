@@ -51,6 +51,21 @@ float ShoreWaves(vec2 onMap, float fine) {
     return sum * (1 - smoothstep(3, 9, far)) * smoothstep(0.3, 0.8, gaps * 0.75 + late * 0.45) * (0.7 + 0.45 * fine);
 }
 
+// Four noises, each the sum of four sizes: 0 to 0.94.
+vec4 Layered(vec2 p) {
+    vec4 sum = vec4(0);
+    for (int i = 0; i < 4; i++, p = p * 2.03 + CloudStep) sum += Noises(sky, p) * exp2(-1 - i);
+    return sum;
+}
+
+// Molten rock under plates of crust that drift slowly.
+vec3 Lava(vec2 p, float time, float murky, vec3 n) {
+    float hot = Layered(p * 0.07 + time * vec2(0.011, 0.007) + Layered(p * 0.03 - time * 0.004).yz * 1.6).x;
+    vec3 molten = mix(water.shallow, water.deep, smoothstep(0.25, 0.55, hot)) * (1.15 + 0.15 * sin(time * 0.8 + hot * 14));
+    vec3 rock = vec3(0.07, 0.045, 0.035) * (0.6 + 0.5 * max(dot(n, sun.direction.xyz), 0)) + water.deep * 0.35 * (1 - smoothstep(0.6, 0.75, hot));
+    return mix(molten, rock, smoothstep(0.47, 0.6, hot) * (0.55 + 0.45 * murky));
+}
+
 void main() {
     vec3 onMap = OnMap(view, fromCamera);
     vec2 p = onMap.xz;
@@ -61,7 +76,8 @@ void main() {
     float beyond = AheadOf(view, texelFetch(FromTable(solidDepth, water.smoothing), ivec2(gl_FragCoord.xy), 0).r) * gl_FragCoord.w - 1;
     float thick = max(beyond, 0) / gl_FragCoord.w, depth = max(-fromCamera.y * beyond, 0), path = min(length(fromCamera) * max(beyond, 0), 200);
 
-    float wake = water.plain > 0 ? 0 : WakeAt(wakes, water.wakes, p);
+    bool simple = water.plain + water.glow > 0;
+    float wake = simple ? 0 : WakeAt(wakes, water.wakes, p);
     vec2 slope = Slope(p * 0.45 + time * vec2(0.21, 0.13), cells * 0.45) * 0.27 + Slope(p * 1.1 + time * vec2(-0.17, 0.23) + 31, cells * 1.1) * 0.33
         + Slope(p * 2.7 + time * vec2(-0.4, 0.31) + 77, cells * 2.7) * 0.27;
     slope *= 0.28 + min(wake, 1) * 0.35;
@@ -71,14 +87,20 @@ void main() {
 
     float murky = 1 - exp(-depth * 0.32), through = exp(-path * 0.2);
     vec3 body = mix(water.shallow, water.deep, murky) * (0.62 + 0.4 * max(dot(n, sun.direction.xyz), 0) * inSun);
-    vec3 above = min(SkyColor(sky, sun, p, mirrored), vec3(1)); // the sun's own light comes below, wider than its disc
-    float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9);
-    vec3 own = body * (1 - through) * (1 - mirror) + above * mirror + sun.color.rgb * (pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun);
+    vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : min(SkyColor(sky, sun, p, mirrored), vec3(1)); // the sun's own light comes below, wider than its disc
+    float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9), glitter = pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun;
+    if (water.glow > 0) {
+        body = mix(body, Lava(p, time, murky, n), water.glow);
+        through = mix(through, max(0.14 - murky, 0), water.glow);
+        mirror *= 1 - 0.85 * water.glow;
+        glitter *= 1 - 0.8 * water.glow;
+    }
+    vec3 own = body * (1 - through) * (1 - mirror) + above * mirror + sun.color.rgb * glitter;
     own += LightsOn(lights, onMap, n) * (0.22 + 0.5 * fresnel);
 
     // Foam: where something solid is just below or breaks through, at the shore, behind ships.
     vec4 noise = Noises(sky, p * 2.2 + time * vec2(0.35, -0.25));
-    float foam = (1 - smoothstep(0, 0.55, min(thick, max(deep, 0) + 0.6))) * (0.45 + 0.7 * noise.r) + ShoreWaves(p, noise.r) * 0.5 + smoothstep(0.04, 0.7, wake) * (0.55 + 0.6 * noise.b);
+    float foam = (1 - smoothstep(0, 0.55, min(thick, max(deep, 0) + 0.6))) * (0.45 + 0.7 * noise.r) + (simple ? 0 : ShoreWaves(p, noise.r) * 0.5) + smoothstep(0.04, 0.7, wake) * (0.55 + 0.6 * noise.b);
     foam = clamp(foam, 0, 1) * 0.85;
     own = mix(own, water.foam * (0.75 + 0.3 * inSun), foam);
 
