@@ -68,7 +68,9 @@ public sealed partial class GameSession
         // THE SCENE (VK5): its passes, the last one into Gfx.Frame.Target.
         FrameView.Of(_camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far, GameWindow.Width(), GameWindow.Height());
         Atmosphere.Update(_camera.Distance);
-        WaterSky.SyncClock(cur.Tick, alpha); // the clouds' clock; with VK6 the effects set it, as in the other frame
+        _fx.Collect(dt, cur, prev, alpha, _interp.NewEffects); // (VK6) also the lights and the clock of clouds and water: before Record
+        if (BareScene.Shows(ScenePart.Effects)) _fx.Upload(Gfx.Frame.Scene.EffectsDraw);
+        _prof.Lap("effects");
         // What Draw3D draws, collected for the world's last draw: the calls of the other frame, in its order.
         SelectionBrackets.DrawWorld(ctx, _selection, cur, alpha);
         _rangeRings.Draw(ctx, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift)));

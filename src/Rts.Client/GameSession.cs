@@ -120,7 +120,7 @@ public sealed partial class GameSession : IDisposable
         GpuMemory.Claim("fog"); // (R1)
         Ctx.Fog = _fog;
         Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
-        if (!Gfx.Vulkan) _fx = new EffectsRenderer(Ctx, opt.FxTest);
+        _fx = new EffectsRenderer(Ctx, opt.FxTest);
         GpuMemory.Claim("effects"); // (R1)
         _perf = new PerfOverlay();
         _aiIntent = new AiIntentOverlay(Ctx, opt.AiIntent);
