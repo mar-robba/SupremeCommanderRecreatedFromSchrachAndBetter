@@ -14,6 +14,7 @@ src/Rts.Client/CrossOsVerify.cs: CrossOsVerify -- (E12) Headless cross-OS checks
 src/Rts.Client/CrowdScene.cs: CrowdScene -- (R1) --scene crowd[:5k|:16k][:march|:fight|:corner]:
 src/Rts.Client/CybranScene.cs: CybranScene -- --scene cybran[:land|:air|:naval|:structures1|:structures2|:structures3|:experimental]:
 src/Rts.Client/DeathScene.cs: DeathScene -- --scene deaths[:air|:naval|:structures|:big|:acu|:warp][:N]:
+src/Rts.Client/Ending.cs: Ending -- (VK4) The ends of the game that are no fault of its code:
 src/Rts.Client/ExperimentalScene.cs: ExperimentalScene -- --scene experimental[:mavor|:fog]:
 src/Rts.Client/FaScene.cs: FaScene -- --scene fa[:air|:land|:megalith]:
 src/Rts.Client/FrameClock.cs: FrameClock, FixedPump -- (R1) The one clock of everything drawn:

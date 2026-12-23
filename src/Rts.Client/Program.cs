@@ -51,4 +51,5 @@ try
 GameApp.Run(ClientOptions.Parse(args));
 }
 catch (Rts.Client.Rendering.Cad.StageError e) { Console.Error.WriteLine(e.Message); Environment.ExitCode = 1; } // (track C, G1) a usage error of --stage
+catch (Exception e) when (Ending.Is(e)) { Ending.Tell(e, interactive: !args.Contains("--screenshot")); } // (VK4)
 catch (Exception e) { CrashLog.Record(e, "main thread"); throw; }

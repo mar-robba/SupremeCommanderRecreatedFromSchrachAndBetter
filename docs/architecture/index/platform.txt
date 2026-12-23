@@ -40,5 +40,6 @@ src/Rts.Platform/NoInput.cs: NoInput -- (VK4) No keyboard, no mouse, an empty cl
 src/Rts.Platform/RectF.cs: RectF -- A rectangle in pixels:
 src/Rts.Platform/Sdl/SdlInput.cs: SdlInput -- (VK4) Keyboard, mouse, pointer and clipboard on SDL3.
 src/Rts.Platform/Sdl/SdlKeys.cs: SdlKeys -- (VK4) SDL3's places on the keyboard as Key.
+src/Rts.Platform/Sdl/SdlMessage.cs: SdlMessage -- (VK4) A message of the system's own, for when the game has no window to write in.
 src/Rts.Platform/Sdl/SdlWindow.cs: WindowException, SdlWindow -- The window system refuses:
 src/Rts.Platform/SizeOnlyWindow.cs: SizeOnlyWindow, FramePace -- (VK4) A window that is only a size:
