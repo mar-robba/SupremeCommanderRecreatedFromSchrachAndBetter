@@ -47,6 +47,11 @@ public sealed unsafe class GpuCommands
         return _pass.Restart(name);
     }
 
+    internal void BetweenPasses(string call)
+    {
+        if (_inPass || _declaring) throw new GpuException($"{call} inside the pass '{_pass.Name}'");
+    }
+
     internal void Begin(GpuPass pass)
     {
         _device.OwnThread();
@@ -83,6 +88,12 @@ public sealed unsafe class GpuCommands
             imageView = color?.View ?? default, imageLayout = VkImageLayout.ColorAttachmentOptimal, storeOp = VkAttachmentStoreOp.Store,
             loadOp = pass.ColorClear is null ? VkAttachmentLoadOp.Load : VkAttachmentLoadOp.Clear,
         };
+        if (pass.ResolveTarget is { } single)
+        {
+            (colorInfo.resolveMode, colorInfo.resolveImageView, colorInfo.resolveImageLayout) = (VkResolveModeFlags.Average, single.View, VkImageLayout.ColorAttachmentOptimal);
+            colorInfo.storeOp = VkAttachmentStoreOp.DontCare;
+            color!.Ended = true;
+        }
         if (pass.ColorClear is { } c) colorInfo.clearValue = new VkClearValue(c.X, c.Y, c.Z, c.W);
         var depthInfo = new VkRenderingAttachmentInfo
         {

@@ -24,7 +24,7 @@ public sealed class GpuPass
     readonly GpuCommands _commands;
     internal readonly List<(UsedRecord Record, GpuUse Use, bool Discards)> Uses = [];
     internal string Name = "";
-    internal TextureRecord? ColorTarget, DepthTarget;
+    internal TextureRecord? ColorTarget, DepthTarget, ResolveTarget;
     internal Vector4? ColorClear;
     internal bool DepthClear;
 
@@ -33,16 +33,24 @@ public sealed class GpuPass
     internal GpuPass Restart(string name)
     {
         Uses.Clear();
-        (Name, ColorTarget, DepthTarget) = (name, null, null);
+        (Name, ColorTarget, DepthTarget, ResolveTarget) = (name, null, null, null);
         return this;
     }
 
-    /// <summary>The picture it draws into. A null clear keeps what the picture holds.</summary>
-    public GpuPass Color(TextureHandle texture, Vector4? clear)
+    /// <summary>
+    /// The picture it draws into. A null clear keeps what the picture holds. A target of 4 samples ends at the pass that
+    /// resolves it: <paramref name="resolve"/> gets the mean of the samples of each pixel, and what the target held is gone.
+    /// </summary>
+    public GpuPass Color(TextureHandle texture, Vector4? clear, TextureHandle? resolve = null)
     {
         if (ColorTarget != null) throw new GpuException($"pass '{Name}' has two color targets");
         (ColorTarget, ColorClear) = (_device.Get(texture), clear);
-        return Declare(Usable(ColorTarget, GpuTextureUse.ColorTarget), GpuUse.ColorTarget, discards: clear != null);
+        Declare(Usable(ColorTarget, GpuTextureUse.ColorTarget), GpuUse.ColorTarget, discards: clear != null);
+        if (resolve is not { } single) return this;
+        TextureRecord from = ColorTarget, to = ResolveTarget = Usable(_device.Get(single), GpuTextureUse.ColorTarget);
+        if (from.Samples == 1 || to.Samples != 1 || (from.Format, from.Width, from.Height) != (to.Format, to.Width, to.Height))
+            throw new GpuException($"pass '{Name}' cannot resolve '{from.Name}' into '{to.Name}': it goes from 4 samples to 1, in the same format and size");
+        return Declare(to, GpuUse.ColorTarget, discards: true);
     }
 
     /// <summary>Its depth. Reversed: cleared to 0 (far), nearer is greater.</summary>
@@ -76,6 +84,7 @@ public sealed class GpuPass
     GpuPass Declare(UsedRecord record, GpuUse use, bool discards = false)
     {
         if (Declares(record)) throw new GpuException($"pass '{Name}' declares '{record.Name}' twice (Writes reads too; a target is not read by its own pass)");
+        if (record is TextureRecord { Ended: true } && !discards) throw new GpuException($"pass '{Name}' needs what '{record.Name}' holds, and that ended where it was resolved");
         if (record.Last == GpuUse.Undefined && !discards && use != GpuUse.ComputeWrite) throw new GpuException($"pass '{Name}' needs what '{record.Name}' holds, and nothing was written into it");
         Uses.Add((record, use, discards));
         return this;

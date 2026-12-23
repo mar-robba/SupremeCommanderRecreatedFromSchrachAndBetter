@@ -12,7 +12,7 @@ public class ContractTests
     const string ShaderCompiler = "Vortice.ShaderCompiler";
 
     /// <summary>The tests that stand where a window system or a driver stands, and this file.</summary>
-    static readonly string[] MayNameIt = ["SwapchainTests.cs", "NoWindow.cs", "StandIn.cs", "DriverFailureTests.cs", "ContractTests.cs"];
+    static readonly string[] MayNameIt = ["SwapchainTests.cs", "NoWindow.cs", "StandIn.cs", "DriverFailureTests.cs", "BarrierTests.cs", "ContractTests.cs"];
 
     [Fact]
     public void NoPublicMemberShowsATypeOfTheBinding()

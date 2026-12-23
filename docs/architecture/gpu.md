@@ -6,7 +6,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 **Contracts of this area**
 - Only `src/Rts.Gpu` names Vulkan, and no public type of it shows a type of the binding. It does not name the window library: a window is an
   `IGpuSurfaceSource` (instance extensions, a surface, the size in pixels; size zero = nothing to draw to).
-  `ContractTests` checks both; the binding is named on purpose in it and in the tests that stand for a window or a driver: `SwapchainTests`, `NoWindow`, `StandIn`, `DriverFailureTests`.
+  `ContractTests` checks both; the binding is named on purpose in it and in the tests that stand for a window or a driver: `SwapchainTests`, `NoWindow`, `StandIn`, `DriverFailureTests`, `BarrierTests`.
 - One thread records and submits: the one that made the device; a Debug build throws at a call from another. One graphics queue, two frames in flight, one timeline semaphore that counts submissions; whatever waits for
   the card keeps the number it waits for. What is destroyed is freed when the frames that may use it are over.
 - Resources are numbered handles with an owner's name; a use after the end throws, a forgotten one is an error at `GpuDevice.Dispose`.
@@ -14,6 +14,9 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 - **A frame is a list of passes; each declares what it draws into, reads and writes, and the barriers follow** from that and from the last use of
   each resource, the frame before included. The order of the passes is the order of the code. Inside a pass there is no barrier: a dispatch that reads what
   another wrote is a pass of its own. Reading what nobody wrote, or keeping a content that is not there, is refused by name.
+- **A target as large as the picture** (`CreateTarget`) keeps its handle when `ResizeTargets` gives it another size, and is a new image with another
+  number and nothing in it: take the number in the pass, never keep it. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
+  color only); a later pass that wants to keep it is refused by name.
 - **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
   parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared the resource; a texture filled by upload needs no
   declaration and keeps its number (`GpuDevice.NumberOf`). A number is used again only when no frame reads it.
@@ -63,6 +66,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 
 Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names the driver), the swapchain through a surface without a window
 (`VK_EXT_headless_surface`),
+each barrier as the driver receives it (`BarrierTests`),
 the answers no healthy driver gives through `StandIn` (it swaps single functions in the binding's table of a device). Window events only in the laboratory (`resize`, [COMMANDS](../COMMANDS.md) "GPU laboratory").
 
 **Limits**

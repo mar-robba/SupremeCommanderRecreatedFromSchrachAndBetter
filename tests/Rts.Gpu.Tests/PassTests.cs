@@ -50,4 +50,63 @@ public class PassTests
         for (int i = 0; i < 64 * 64; i++)
             Assert.Equal((i % 64 / 4 + i / 64 / 4) % 2 == 0 ? [255, 0, 0, 255] : new byte[] { 0, 255, 0, 255 }, pixels.AsSpan(i * 4, 4).ToArray());
     });
+
+    /// <summary>A triangle of opaque pixels on nothing: at its edge the resolved picture holds quarters, inside it is whole.</summary>
+    [Fact]
+    public void FourSamplesBecomeOneAndEndThere() => CpuDevice.Run(device =>
+    {
+        PipelineHandle pipeline = device.CreatePipeline(new GpuPipeline("triangle") { Vertex = Sample.Shader("triangle.vert"), Fragment = Sample.Shader("triangle.frag"), Color = GpuFormat.Rgba16F, Samples = 4 });
+        TextureHandle many = device.CreateTarget("test", "many", GpuFormat.Rgba16F, GpuTextureUse.ColorTarget, samples: 4), one = device.CreateTarget("test", "one", GpuFormat.Rgba16F, GpuTextureUse.ColorTarget);
+        TextureHandle small = device.CreateTexture("test", "small", 8, 8, GpuFormat.Rgba16F, GpuTextureUse.ColorTarget);
+        for (int frame = 0; frame < 3; frame++)
+        {
+            GpuCommands commands = device.BeginFrame();
+            device.ResizeTargets(32, 32);
+            commands.Pass("triangle").Color(many, Vector4.Zero, resolve: one).Begin();
+            commands.SetPipeline(pipeline);
+            commands.Draw(3);
+            commands.EndPass();
+            Assert.Equal("pass 'after' needs what 'many' holds, and that ended where it was resolved", Refused(() => commands.Pass("after").Color(many, clear: null)));
+            Assert.Contains("cannot resolve 'many' into 'small'", Refused(() => commands.Pass("p").Color(many, Vector4.Zero, resolve: small)));
+            Assert.Contains("cannot resolve 'one' into 'small'", Refused(() => commands.Pass("p").Color(one, Vector4.Zero, resolve: small)));
+            commands.Pass("kept").Color(one, clear: null).Begin();
+            commands.EndPass();
+            device.EndFrame();
+        }
+        float[] alpha = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, Half>(device.Read(one)).ToArray().Where((_, i) => i % 4 == 3).Select(a => (float)a).ToArray();
+        Assert.Equal(32 * 32, alpha.Length);
+        Assert.Equal([0, 0.25f, 0.5f, 0.75f, 1], alpha.Distinct().Order());
+        Assert.Contains("samples", Refused(() => device.Read(many)));
+        Assert.Contains("not Sampled", Refused(() => device.CreateTarget("test", "p", GpuFormat.Rgba8, GpuTextureUse.Sampled | GpuTextureUse.ColorTarget, samples: 4)));
+        device.Destroy(pipeline);
+        foreach (TextureHandle t in (TextureHandle[])[many, one, small]) device.Destroy(t);
+    });
+
+    [Fact]
+    public void TargetsFollowTheSizeWhileTheirFramesAreInFlight() => CpuDevice.Run(device =>
+    {
+        TextureHandle scene = device.CreateTarget("test", "scene", GpuFormat.Rgba8, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled), picture = Target(device, "picture");
+        var numbers = new List<uint>();
+        for (int frame = 0; frame < 8; frame++)
+        {
+            GpuCommands commands = device.BeginFrame();
+            int side = 16 + frame / 2 * 16;
+            device.ResizeTargets(side, side / 2);
+            Assert.Equal((side, side / 2, GpuFormat.Rgba8), device.Describe(scene));
+            if (frame % 2 == 0) Assert.Contains("nothing was written", Refused(() => commands.Pass("p").Reads(scene)));
+            commands.Pass("scene").Color(scene, Vector4.One).Begin();
+            Assert.Contains("inside the pass 'scene'", Refused(() => device.ResizeTargets(5, 5)));
+            commands.EndPass();
+            commands.Pass("show").Color(picture, Vector4.Zero).Reads(scene).Begin();
+            numbers.Add(commands.NumberOf(scene));
+            commands.EndPass();
+            device.EndFrame();
+        }
+        for (int i = 1; i < 8; i++) Assert.Equal(i % 2 == 1, numbers[i] == numbers[i - 1]); // the old number is still read by a frame
+        Assert.Equal(64 * 32 * 4, device.Read(scene).Length);
+        device.WaitIdle();
+        Assert.Equal(2, device.MemoryByOwner().Single(m => m.Owner == "test").Allocations);
+        device.Destroy(scene);
+        device.Destroy(picture);
+    });
 }

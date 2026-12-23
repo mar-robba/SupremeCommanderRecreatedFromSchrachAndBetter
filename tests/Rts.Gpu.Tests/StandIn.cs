@@ -21,6 +21,7 @@ internal static unsafe class StandIn
     public delegate VkResult Support(nint card, uint family, ulong surface, uint* supported);
     public delegate VkResult ListOfSurface(nint card, ulong surface, uint* count, nint list);
     public delegate void DestroySurface(nint instance, ulong surface, nint allocator);
+    public delegate void Barriers(nint commands, nint info);
     public delegate void WriteTime(nint commands, ulong stage, ulong clock, uint query);
 
     static readonly List<Delegate> Kept = []; // the driver's table holds only the address

@@ -34,17 +34,14 @@ public sealed class InstancesSample : Sample
 
         _pattern = Device.CreateTexture("lab", "pattern", 2, 2, GpuFormat.Rgba8, GpuTextureUse.Sampled);
         Device.UploadTexture(_pattern, [255, 255, 255, 255, 128, 128, 128, 255, 128, 128, 128, 255, 255, 255, 255, 255]);
+        _depth = Device.CreateTarget("lab", "depth", GpuFormat.Depth32, GpuTextureUse.DepthTarget);
         _sampler = Device.CreateSampler("pattern", linear: false, repeat: true);
     }
 
     public override void Draw(GpuCommands commands, TextureHandle target, int frame)
     {
         var (width, height, _) = Device.Describe(target);
-        if (!_depth.IsValid || Device.Describe(_depth) is var d && (d.Width != width || d.Height != height))
-        {
-            if (_depth.IsValid) Device.Destroy(_depth);
-            _depth = Device.CreateTexture("lab", "depth", width, height, GpuFormat.Depth32, GpuTextureUse.DepthTarget);
-        }
+        Device.ResizeTargets(width, height);
         commands.Pass("cubes").Color(target, Background).Depth(_depth).Reads(_rows).Begin();
         commands.SetPipeline(_pipeline);
         commands.Push(new CubesParameters(Camera(width / (float)height, frame * 0.01f), commands.AddressOf(_rows), Device.NumberOf(_pattern), Device.NumberOf(_sampler)));
@@ -66,6 +63,6 @@ public sealed class InstancesSample : Sample
         Device.Destroy(_rows);
         Device.Destroy(_pattern);
         Device.Destroy(_sampler);
-        if (_depth.IsValid) Device.Destroy(_depth);
+        Device.Destroy(_depth);
     }
 }

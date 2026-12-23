@@ -46,7 +46,7 @@ public sealed unsafe partial class GpuDevice
         Enter();
         TextureRecord target = Get(texture);
         if (target.Use != GpuTextureUse.Sampled) throw new GpuException($"upload into '{target.Name}': only a texture made as Sampled alone is filled by upload");
-        int width = Math.Max(1, target.Width >> mip), height = Math.Max(1, target.Height >> mip), row = width * PixelBytes;
+        int width = Math.Max(1, target.Width >> mip), height = Math.Max(1, target.Height >> mip), row = width * PixelBytes(target.Format);
         if (mip < 0 || mip >= target.Mips || pixels.Length != row * height)
             throw new GpuException($"upload of {pixels.Length} bytes into level {mip} of texture '{target.Name}', {width}x{height}");
         int rows = (int)Math.Min(height, _ring!.Size / 2 / row);
@@ -131,14 +131,15 @@ public sealed unsafe partial class GpuDevice
         });
     }
 
-    /// <summary>The pixels of one level of a texture, four bytes each, rows from the top.</summary>
+    /// <summary>The pixels of one level of a texture as its format has them (four bytes, Rgba16F eight), rows from the top.</summary>
     public byte[] Read(TextureHandle texture, int mip = 0)
     {
         Enter();
         TextureRecord source = Written(Get(texture));
+        if (source.Samples > 1) throw new GpuException($"read back of '{source.Name}', which has {source.Samples} samples: read what it is resolved into");
         if (mip < 0 || mip >= source.Mips) throw new GpuException($"texture '{source.Name}' has no level {mip}");
         int width = Math.Max(1, source.Width >> mip), height = Math.Max(1, source.Height >> mip);
-        return ReadBack((long)width * height * PixelBytes, (list, target) =>
+        return ReadBack((long)width * height * PixelBytes(source.Format), (list, target) =>
         {
             ImageBarrier(list, source, source.Last, GpuUse.CopySource, mip, 1);
             var region = new VkBufferImageCopy

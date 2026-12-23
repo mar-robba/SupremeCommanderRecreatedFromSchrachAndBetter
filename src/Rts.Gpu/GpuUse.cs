@@ -61,7 +61,11 @@ public sealed unsafe partial class GpuDevice
         {
             GpuUse last = record.Last;
             if (last == use && use is (GpuUse.Sampled or GpuUse.ShaderRead)) continue;
-            if (record is TextureRecord texture) images[count++] = Transition(texture, last, use, 0, texture.Mips, discards);
+            if (record is TextureRecord texture)
+            {
+                images[count++] = Transition(texture, last, use, 0, texture.Mips, discards);
+                texture.Ended = false;
+            }
             else
             {
                 var (a, b) = (Native(last), Native(use));

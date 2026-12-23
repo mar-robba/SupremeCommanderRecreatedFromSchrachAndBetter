@@ -3,7 +3,8 @@ using Vortice.Vulkan;
 
 namespace Rts.Gpu;
 
-public enum GpuFormat { Rgba8, Rgba8Srgb, Bgra8, Bgra8Srgb, Depth32 }
+/// <summary><c>Rgba16F</c>: light before the tone map.</summary>
+public enum GpuFormat { Rgba8, Rgba8Srgb, Bgra8, Bgra8Srgb, Rgba16F, Depth32 }
 
 [Flags]
 public enum GpuTextureUse { Sampled = 1, ColorTarget = 2, DepthTarget = 4 }
@@ -31,9 +32,15 @@ internal sealed class TextureRecord : UsedRecord
 
     /// <summary>In the table of textures; 0 without <see cref="GpuTextureUse.Sampled"/>.</summary>
     public uint Number;
-    public int Width, Height, Mips;
+    public int Width, Height, Mips, Samples = 1;
     public long AllocatedBytes;
     public bool OfSwapchain;
+
+    /// <summary>Remade by <see cref="GpuDevice.ResizeTargets"/>.</summary>
+    public bool FollowsSize;
+
+    /// <summary>Its content ended where it was resolved; <see cref="UsedRecord.Last"/> still says what to wait for.</summary>
+    public bool Ended;
 }
 
 internal sealed class SamplerRecord
@@ -96,35 +103,87 @@ public sealed unsafe partial class GpuDevice
         return record;
     }
 
-    public TextureHandle CreateTexture(string owner, string name, int width, int height, GpuFormat format, GpuTextureUse use, int mips = 1)
+    public TextureHandle CreateTexture(string owner, string name, int width, int height, GpuFormat format, GpuTextureUse use, int mips = 1) =>
+        ToHandle(MakeTexture(new TextureRecord { Name = name, Owner = owner, Width = width, Height = height, Mips = mips, Format = format, Use = use }));
+
+    /// <summary>
+    /// A target as large as the picture: <see cref="ResizeTargets"/> gives it its size, until then it has one pixel. With 4
+    /// <paramref name="samples"/> it cannot be read by a shader: a pass resolves it (<see cref="GpuPass.Color"/>).
+    /// </summary>
+    public TextureHandle CreateTarget(string owner, string name, GpuFormat format, GpuTextureUse use, int samples = 1)
+    {
+        if (samples is not (1 or 4) || samples == 4 && (use & GpuTextureUse.Sampled) != 0) throw new GpuException($"target '{name}' of {owner}: 1 sample, or 4 and not Sampled");
+        return ToHandle(MakeTexture(new TextureRecord
+        {
+            Name = name, Owner = owner, Width = _targetSize.Width, Height = _targetSize.Height, Mips = 1, Format = format, Use = use, Samples = samples, FollowsSize = true,
+        }));
+    }
+
+    (int Width, int Height) _targetSize = (1, 1);
+
+    /// <summary>
+    /// The picture's size, told before the passes of a frame; nothing happens while it stays the same. Otherwise every target
+    /// of <see cref="CreateTarget"/> is a new image under its old handle, with another number and nothing written into it;
+    /// the old image waits for its frames.
+    /// </summary>
+    public void ResizeTargets(int width, int height)
     {
         Enter();
+        if ((width, height) == _targetSize) return;
+        if (_frameList != null) _commands.BetweenPasses("ResizeTargets");
+        foreach (TextureRecord old in _textures.Live.Where(t => t.FollowsSize).ToList())
+        {
+            _textures.Replace(old, MakeTexture(new TextureRecord
+            {
+                Name = old.Name, Owner = old.Owner, Width = width, Height = height, Mips = 1, Format = old.Format, Use = old.Use, Samples = old.Samples, FollowsSize = true,
+            }));
+            _dying.Add(old);
+        }
+        _targetSize = (width, height);
+    }
+
+    TextureRecord MakeTexture(TextureRecord record)
+    {
+        Enter();
+        var (owner, name, width, height, use) = (record.Owner, record.Name, record.Width, record.Height, record.Use);
         if (width <= 0 || height <= 0) throw new GpuException($"texture '{name}' of {owner}: size {width}x{height}");
-        var usage = VkImageUsageFlags.TransferSrc | VkImageUsageFlags.TransferDst;
+        var usage = record.Samples > 1 ? 0 : VkImageUsageFlags.TransferSrc | VkImageUsageFlags.TransferDst;
         if ((use & GpuTextureUse.Sampled) != 0) usage |= VkImageUsageFlags.Sampled;
         if ((use & GpuTextureUse.ColorTarget) != 0) usage |= VkImageUsageFlags.ColorAttachment;
         if ((use & GpuTextureUse.DepthTarget) != 0) usage |= VkImageUsageFlags.DepthStencilAttachment;
         var info = new VkImageCreateInfo
         {
-            imageType = VkImageType.Image2D, format = Native(format), extent = new VkExtent3D(width, height, 1), mipLevels = (uint)mips, arrayLayers = 1,
-            samples = VkSampleCountFlags.Count1, tiling = VkImageTiling.Optimal, usage = usage, sharingMode = VkSharingMode.Exclusive,
+            imageType = VkImageType.Image2D, format = Native(record.Format), extent = new VkExtent3D(width, height, 1), mipLevels = (uint)record.Mips, arrayLayers = 1,
+            samples = (VkSampleCountFlags)record.Samples, tiling = VkImageTiling.Optimal, usage = usage, sharingMode = VkSharingMode.Exclusive,
         };
         var allocation = new VmaAllocationCreateInfo { usage = VmaMemoryUsage.Auto };
-        var record = new TextureRecord { Name = name, Owner = owner, Width = width, Height = height, Mips = mips, Format = format, Use = use };
         VmaAllocationInfo got;
         Check(Vma.vmaCreateImage(_allocator, &info, &allocation, out record.Image, out record.Allocation, out got), $"texture '{name}' of {owner}, {width}x{height}");
         Account(owner, record.AllocatedBytes = (long)got.size, 1);
         Vma.vmaSetAllocationName(_allocator, record.Allocation, $"{owner}/{name}");
-        try { return AddTexture(record); }
+        try { Complete(record); }
         catch
         {
             Free(record);
             throw;
         }
+        return record;
+    }
+
+    TextureHandle ToHandle(TextureRecord record)
+    {
+        var (index, generation) = _textures.Add(record);
+        return new TextureHandle(index, generation);
+    }
+
+    internal TextureHandle AddTexture(TextureRecord record)
+    {
+        Complete(record);
+        return ToHandle(record);
     }
 
     /// <summary>The common end of a texture of ours and of a swapchain image: view, names, number.</summary>
-    internal TextureHandle AddTexture(TextureRecord record)
+    void Complete(TextureRecord record)
     {
         var view = new VkImageViewCreateInfo
         {
@@ -135,8 +194,6 @@ public sealed unsafe partial class GpuDevice
         Name(VkObjectType.Image, record.Image.Handle, $"{record.Owner}/{record.Name}");
         Name(VkObjectType.ImageView, record.View.Handle, $"{record.Owner}/{record.Name}");
         if ((record.Use & GpuTextureUse.Sampled) != 0) Enlist(record);
-        var (index, generation) = _textures.Add(record);
-        return new TextureHandle(index, generation);
     }
 
     /// <summary>How a texture is read: smooth or by pixel, repeated or held at the edge.</summary>
@@ -232,12 +289,12 @@ public sealed unsafe partial class GpuDevice
         GpuFormat.Rgba8Srgb => VkFormat.R8G8B8A8Srgb,
         GpuFormat.Bgra8 => VkFormat.B8G8R8A8Unorm,
         GpuFormat.Bgra8Srgb => VkFormat.B8G8R8A8Srgb,
+        GpuFormat.Rgba16F => VkFormat.R16G16B16A16Sfloat,
         GpuFormat.Depth32 => VkFormat.D32Sfloat,
         _ => throw new GpuException("unknown format " + format),
     };
 
     internal static VkImageAspectFlags Aspect(GpuFormat format) => format == GpuFormat.Depth32 ? VkImageAspectFlags.Depth : VkImageAspectFlags.Color;
 
-    /// <summary>Every format of <see cref="GpuFormat"/> takes four bytes a pixel.</summary>
-    internal const int PixelBytes = 4;
+    static int PixelBytes(GpuFormat format) => format == GpuFormat.Rgba16F ? 8 : 4;
 }
