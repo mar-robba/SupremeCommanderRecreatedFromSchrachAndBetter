@@ -184,6 +184,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una chiave di copertura che dipende dai numeri delle unità**: chi cambia i numeri guarda prima quante volte scatta ogni chiave (`--coverage`).
 - **Una regola nuova cambia la partita, e un test di copertura perde il suo unico caso**: se una chiave sparisce, si confronta subito la stessa partita su main e sul ramo.
 - **Una partita a seme fisso cambia e un requisito di copertura sparisce**: una chiave legata a una partita sola va coperta anche da uno scenario, prima di toglierla dai requisiti.
+- **Quello che nessuna immagine dice di tasti e mouse**: prima di cambiare uno strato si scrive, sul codice vecchio, il test di ciò che la prova scelta non vede.
 
 ## 14. Strumenti di prova
 - **Lo strumento di prova con regole sue**: uno strumento che crea stato usa le stesse regole del gioco, tolta solo quella che deve togliere.
@@ -214,3 +215,4 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Un'attesa che trova sé stessa**: per un comando lungo `run_in_background` e la sua notifica; un `pgrep -f` in un ciclo trova anche sé stesso.
 - **La descrizione dell'architettura si allontanava dal codice**: il documento dell'area cambia nello stesso commit del codice (regola rigida 11).
 - **I fatti scritti nei docs invecchiano senza che il controllo se ne accorga**: chi cambia un numero o una regola cerca il vecchio valore nei docs con `grep`: nessun controllo lo fa.
+- **Un cambio di nomi fatto da uno script e un ramo aperto prima**: il risultato dello script sta da solo in un commit; l'ordine delle unioni si prova su un ramo vecchio.
