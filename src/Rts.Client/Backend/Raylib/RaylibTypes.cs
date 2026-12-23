@@ -20,6 +20,8 @@ public static unsafe class RaylibTypes
     public static ConfigFlags Rl(this WindowFlags f) => (ConfigFlags)f;
 
     public static Colour Ours(this Color c) => Unsafe.BitCast<Color, Colour>(c);
+    public static Rectangle* Rl(RectF* r) => (Rectangle*)r;
+    public static Rectangle** Rl(RectF** r) => (Rectangle**)r;
     public static Ray3 Ours(this Ray r) => Unsafe.BitCast<Ray, Ray3>(r);
 
     public static void DrawTexturePro(Texture2D texture, RectF source, RectF dest, Vector2 origin, float rotation, Colour tint) => Raylib.DrawTexturePro(texture, source.Rl(), dest.Rl(), origin, rotation, tint.Rl());

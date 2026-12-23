@@ -187,11 +187,11 @@ public static partial class ShotList
                     if (failed) // the A6 mark: a red frame and the verdict over the tile
                     {
                         var red = new Colour(240, 60, 50, 255);
-                        Raylib.ImageDrawRectangleLines(ref sheet, new RectF(x + 2, y + 2, tw - 4, th - 4), 6, red);
-                        Raylib.ImageDrawText(ref sheet, ThumbTag(c), x + 16, y + 14, 40, red);
+                        Raylib.ImageDrawRectangleLines(ref sheet, new RectF(x + 2, y + 2, tw - 4, th - 4).Rl(), 6, red.Rl());
+                        Raylib.ImageDrawText(ref sheet, ThumbTag(c), x + 16, y + 14, 40, red.Rl());
                     }
                 }
-                Raylib.ImageDrawText(ref sheet, label, x + 6, y + th + 3, 18, ok && !failed ? new Colour(225, 228, 232, 255) : new Colour(240, 90, 80, 255));
+                Raylib.ImageDrawText(ref sheet, label, x + 6, y + th + 3, 18, (ok && !failed ? new Colour(225, 228, 232, 255) : new Colour(240, 90, 80, 255)).Rl());
             }
         Raylib.ExportImage(sheet, path);
         Raylib.UnloadImage(sheet);

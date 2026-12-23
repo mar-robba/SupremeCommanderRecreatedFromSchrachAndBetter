@@ -111,7 +111,7 @@ public sealed class FogRenderer : IDisposable
             if (w == _cols && h == _rows) { Raylib.UpdateTexture(tex, m.Fog); continue; }
             if (_strip.Length < w * h) _strip = new byte[Math.Max(w * h, _strip.Length * 2)];
             for (int r = 0; r < h; r++) m.Fog.AsSpan((y + r) * _cols + x, w).CopyTo(_strip.AsSpan(r * w, w));
-            Raylib.UpdateTextureRec(tex, new RectF(x, y, w, h), _strip);
+            Raylib.UpdateTextureRec(tex, new RectF(x, y, w, h).Rl(), _strip);
             UploadedCells += w * h;
         }
     }

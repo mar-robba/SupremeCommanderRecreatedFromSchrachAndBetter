@@ -169,7 +169,7 @@ def convert(text, unsure, menu=False):
                 yes = True if q else judge(tk, i)
                 if yes: put(i, last, JUDGED[w])
                 elif yes is None: unsure.append((text.count("\n", 0, at) + 1, w))
-            elif w in RAYLIB and (q or seq[1:2] == ["."] and w not in MEMBERS or judge(tk, i) is not False): left.add(w)
+            elif w in RAYLIB and (q or (judge(tk, i) is True if w in MEMBERS else seq[1:2] == ["."] or judge(tk, i) is not False)): left.add(w)
         i = last + 1
     if left or any(f not in RLGL for _, _, f in rl): left.add("Rlgl") if rl else None
     else:

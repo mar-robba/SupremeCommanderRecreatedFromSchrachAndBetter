@@ -152,8 +152,8 @@ public static partial class Ui
         var bold = LoadSdfImage(_boldPath!, out var boldGlyphs, out var boldRecs, out int boldCount);
         if (regGlyphs == null || boldGlyphs == null) return false;
         var (w, h) = UiFont.SdfCanvas(reg.Width, reg.Height, bold.Width, bold.Height);
-        Raylib.ImageResizeCanvas(ref reg, w, h, 0, 0, new Colour(255, 255, 255, 0));
-        Raylib.ImageResizeCanvas(ref bold, w, h, 0, 0, new Colour(255, 255, 255, 0));
+        Raylib.ImageResizeCanvas(ref reg, w, h, 0, 0, new Colour(255, 255, 255, 0).Rl());
+        Raylib.ImageResizeCanvas(ref bold, w, h, 0, 0, new Colour(255, 255, 255, 0).Rl());
         _sdfRegular = MakeSdfFont(reg, regGlyphs, regRecs, regCount);
         _sdfBold = MakeSdfFont(bold, boldGlyphs, boldRecs, boldCount);
         _sdfShader = Raylib.LoadShaderFromMemory(null, Rendering.Shaders.UiTextFs);
@@ -177,7 +177,7 @@ public static partial class Ui
         if (glyphs == null || n == 0) { glyphs = null; return default; }
         count = n;
         RectF* r = null;
-        var img = Raylib.GenImageFontAtlas(glyphs, &r, n, UiFont.SdfBaseSize, UiFont.SdfAtlasPadding, 1);
+        var img = Raylib.GenImageFontAtlas(glyphs, RaylibTypes.Rl(&r), n, UiFont.SdfBaseSize, UiFont.SdfAtlasPadding, 1);
         recs = r;
         Raylib.ImageFormat(ref img, PixelFormat.UncompressedR8G8B8A8);
         return img;
@@ -188,7 +188,7 @@ public static partial class Ui
         var tex = Raylib.LoadTextureFromImage(atlas);
         Raylib.UnloadImage(atlas);
         Raylib.SetTextureFilter(tex, TextureFilter.Bilinear);
-        return new Font { BaseSize = UiFont.SdfBaseSize, GlyphCount = count, GlyphPadding = 0, Texture = tex, Recs = recs, Glyphs = glyphs };
+        return new Font { BaseSize = UiFont.SdfBaseSize, GlyphCount = count, GlyphPadding = 0, Texture = tex, Recs = RaylibTypes.Rl(recs), Glyphs = glyphs };
     }
 
     /// <summary>Draws text with its top-left at (x, y). size is in real pixels (use F()).</summary>
@@ -197,7 +197,7 @@ public static partial class Ui
         if (string.IsNullOrEmpty(s)) return;
         var f = GetFont(size, bold, out bool sdf);
         if (sdf) Raylib.BeginShaderMode(_sdfShader); // no flush when already bound; never ended inside the 2D pass
-        Raylib.DrawTextEx(f, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c);
+        Raylib.DrawTextEx(f, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c.Rl());
     }
 
     /// <summary>Text with a 1px dark shadow (for text over the 3D world).</summary>

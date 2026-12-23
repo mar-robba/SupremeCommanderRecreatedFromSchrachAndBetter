@@ -108,7 +108,7 @@ public class HotkeyTableTests
             string rel = Path.GetRelativePath(src, file);
             if (rel.StartsWith("bin") || rel.StartsWith("obj") || Skipped(rel)) continue;
             files++;
-            foreach (Match m in Regex.Matches(File.ReadAllText(file), @"KeyboardKey\.(\w+)"))
+            foreach (Match m in Regex.Matches(File.ReadAllText(file), @"(?<![\w.])Key\.(\w+)"))
             {
                 string key = m.Groups[1].Value;
                 if (Modifiers.Contains(key) || inTable.Contains(key)) continue;
