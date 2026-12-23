@@ -162,6 +162,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Un registro per vittima che alloca a ogni colpo**: lo stato per unità che cresce in partita sta in un pool unico dal primo disegno; lo trova `perf.py`, non i test.
 - **Il lavoro pesante sul filo sbagliato**: ciò che si può fare in anticipo va su un thread a parte; una cache si controlla da tutti i percorsi che la potrebbero usare.
 - **Lo strumento che misura finisce dentro la misura**: unendo cattura e misura si guarda quale sta dentro l'altra; un "fotogramma peggiore" sempre nello stesso punto è lo strumento.
+- **Misure prese di fila su un portatile che si scalda**: fresco si confronta con fresco, una pausa prima di ogni giro, gli orologi accanto al numero.
+- **Lo strumento che stampa dentro il fotogramma che misura**: un massimo uguale in scene diverse è lo strumento, non il gioco.
 
 ## 13. Test, gate, copertura
 - **Un controllo che prova la versione di prima**: se un errore corretto "torna", guardare prima quale eseguibile ha girato e quando è stato compilato.
