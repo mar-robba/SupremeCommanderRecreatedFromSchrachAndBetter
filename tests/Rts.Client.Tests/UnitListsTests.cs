@@ -74,7 +74,7 @@ public class UnitListsTests
             {
                 Index = slot, Gen = 1, Bp = k % Db.Count, Army = rng.Next(4), Pos = new Vector3(rng.Next(100), 1, rng.Next(100)),
                 HealthFrac = One(0f, 0.1f, 0.249f, 0.4f, 0.5f, 0.9985f, 0.999f, 1f), BuildFrac = rng.NextSingle(),
-                Flags = (UnitFlags)rng.Next(1 << 15) & (rng.Next(2) == 0 ? ~UnitFlags.UnderConstruction : (UnitFlags)~0),
+                Flags = (UnitFlags)rng.Next(1 << 15) & ~One(UnitFlags.UnderConstruction, UnitFlags.None),
                 Status = rng.Next(3) == 0 ? UnitStatus.None : (UnitStatus)rng.Next(32),
                 WorkTarget = One(-1, UnitView.WorkOnProp, slot, 0, 7), WorkMode = One(Enum.GetValues<BuilderMode>()), WorkProgress = One(-1f, 0f, 0.5f),
                 OrderCount = One(0, 0, 2), QueueCount = One(0, 0, 3), TeleportFrac = One(-1f, 0f, 0.7f), UpgradeBp = One(-1, 0, 5),
@@ -88,7 +88,12 @@ public class UnitListsTests
     public void EveryStatusIsFoundAsBefore()
     {
         SimSnapshot? prev = null;
-        for (int seed = 1; seed <= 3; seed++) SameAsTheOldLoops(prev = Everything(seed), prev, allFull: true);
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            var cur = Everything(seed);
+            SameAsTheOldLoops(cur, prev, allFull: true);
+            prev = cur;
+        }
     }
 
     [Fact]
