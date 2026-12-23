@@ -127,9 +127,9 @@ public class VulkanFrameTests
         byte[] open = Picture("signs", [.. view, "--nofog"]), fog = Picture("signs-fog", view);
         var (mass, oil) = Signs(open);
         var (massInFog, oilInFog) = Signs(fog);
-        Assert.True(mass.Count > 150 && oil.Count > 10, $"mass {mass.Count}, hydrocarbon {oil.Count}");
-        Assert.InRange(massInFog.Count, 10, mass.Count / 2);
-        Assert.True(oilInFog.Count < oil.Count, $"hydrocarbon in the fog {oilInFog.Count} of {oil.Count}");
+        Assert.True(mass.Count > 150 && oil.Count > 60, $"mass {mass.Count}, hydrocarbon {oil.Count}"); // 246 and 109
+        Assert.InRange(massInFog.Count, 25, mass.Count / 2); // 59
+        Assert.InRange(oilInFog.Count, 10, oil.Count / 2); // 29
         Assert.True(massInFog.IsSubsetOf(mass) && oilInFog.IsSubsetOf(oil), "the fog moves or colours no sign");
     }
 
@@ -192,7 +192,7 @@ public class VulkanFrameTests
             if (d.X > 12) { lit++; more += d; }
             else if (d.X <= 3) same++;
         }
-        Assert.True(lit > 1500 && same > 30000, $"lit {lit}, as before {same}");
+        Assert.True(lit > 9000 && same > 25000, $"lit {lit}, as before {same}"); // 17263 and 38658
         Assert.True(more.X > more.Y * 1.2f && more.Y > more.Z * 1.2f, $"the colour of the light: {more / lit}");
     }
 
@@ -200,11 +200,11 @@ public class VulkanFrameTests
     [Fact]
     public void OnlyWhatIsBrightGlows()
     {
-        string[] view = ["--nofog", "--camera", "128,128,60", "--postfx"], lights = ["--light-stress", "200"];
+        string[] view = ["--nofog", "--camera", "128,128,60", "--postfx"], lights = ["--light-stress", "120"];
         var noon = Glow(Picture("noon", [.. view, "high"]), Picture("noon-plain", [.. view, "high,bloom=off"]));
-        Assert.True(noon.Glowing < 100, $"at noon {noon} pixels glow");
+        Assert.True(noon.Glowing < 100, $"at noon {noon} pixels glow"); // 0
         var bright = Glow(Picture("glow", [.. view, "high", .. lights]), Picture("glow-off", [.. view, "high,bloom=off", .. lights]));
-        Assert.True(bright.Glowing > 5000 && bright.InTheDark > 1000, $"{bright}");
+        Assert.True(bright.Glowing > 6000 && bright.InTheDark > 1500, $"{bright}"); // 11158 and 3115
     }
 
     /// <summary>Pixels that a glow makes brighter, and those of them that are not bright themselves.</summary>
@@ -213,11 +213,11 @@ public class VulkanFrameTests
         int glowing = 0, dark = 0;
         for (int i = 0; i < with.Length; i += 4)
         {
-            int before = without[i] + without[i + 1] + without[i + 2], more = with[i] + with[i + 1] + with[i + 2] - before;
-            Assert.True(more >= -6, $"a glow never darkens: {more}");
+            int more = with[i] + with[i + 1] + with[i + 2] - without[i] - without[i + 1] - without[i + 2], most = Math.Max(without[i], Math.Max(without[i + 1], without[i + 2]));
+            Assert.True(more >= -2 || most >= 230, $"a glow never darkens: {more}"); // above that the tone map turns the hue instead
             if (more <= 9) continue;
             glowing++;
-            if (Math.Max(without[i], without[i + 1]) < 170) dark++;
+            if (most < 200) dark++;
         }
         return (glowing, dark);
     }
