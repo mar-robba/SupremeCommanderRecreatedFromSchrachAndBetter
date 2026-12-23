@@ -11,6 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- What the game's shaders and C# share: the laboratory proves it before the game draws with it. -->
+    <Compile Include="..\..\src\Rts.Client\Shaders\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Named only in Window/, which VK4 moves to src/Rts.Platform. -->
     <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" />
   </ItemGroup>

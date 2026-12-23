@@ -24,7 +24,7 @@ public class SharedStructTests
     public void EveryStructureOfAShaderIsItsTwinInCSharp()
     {
         Assembly lab = typeof(Sample).Assembly;
-        ILookup<string, Type> twins = lab.GetTypes().Where(t => t.IsValueType).ToLookup(t => t.Name);
+        ILookup<string, Type> twins = lab.GetTypes().Concat(typeof(SharedStructTests).Assembly.GetTypes()).Where(t => t.IsValueType).ToLookup(t => t.Name);
         var wrong = new List<string>();
         int seen = 0;
         foreach (var (shader, structure) in Shared(lab))

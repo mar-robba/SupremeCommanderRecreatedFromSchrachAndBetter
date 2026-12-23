@@ -1,0 +1,24 @@
+// From the map to the screen. The C# twin: FrameData.cs.
+#ifndef VIEW_GLSL
+#define VIEW_GLSL
+#extension GL_EXT_buffer_reference : require
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer View {
+    mat4 toScreen; // turns and projects, moves nothing: y down, depth 1 near and 0 far away
+    vec3 focus;    // the camera stands at focus + offset
+    float part;    // of the tick now running, 0 to 1
+    vec3 offset;
+    float unused;
+};
+
+// Where a place of the map is from the camera: the first thing to do with a position. On an 81 km map a float32 step is a
+// visible part of a pixel, and only this difference is exact. "precise": no compiler may add focus and offset first.
+vec3 FromCamera(View view, vec3 onMap) {
+    precise vec3 place = (onMap - view.focus) - view.offset;
+    return place;
+}
+
+// Back, for what is read from a grid of the map (fog of war, lights): never for a place on the screen.
+vec3 OnMap(View view, vec3 fromCamera) { return fromCamera + view.offset + view.focus; }
+
+vec4 ToScreen(View view, vec3 fromCamera) { return view.toScreen * vec4(fromCamera, 1); }
+#endif

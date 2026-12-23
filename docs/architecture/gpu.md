@@ -43,6 +43,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 | `GpuPipeline.cs`, `PipelineFile.cs` | the record a pipeline is made from, and its shaders; the file of compiled pipelines |
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
 | `PngFile.cs` | pictures of samples and tests |
+| `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
 
 **Shaders**
 - GLSL 4.6 in `Shaders/*.vert|.frag|.comp` of the project that uses them; a project that imports `tools/gpu/Shaders.targets` gets them compiled by
@@ -55,6 +56,13 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 - **Reload**, only in a Debug build: the laboratory's `ShaderReload` looks at the files' times, runs the build's compiler as a process and gives the
   device what came out (`GpuDevice.ReplaceShaders`: same handles, all pipelines or none). A broken shader keeps the old ones and prints its error. The paths
   it needs are attributes that `Shaders.targets` writes into Debug assemblies alone.
+
+**Common includes** (`src/Rts.Client/Shaders/`, for the game's Vulkan shaders; compiled today only by the laboratory)
+- An include reads what it needs from a structure behind an address and keeps nothing global; it does not know who calls it. Its C# twin has the same
+  names, in the namespace `Rts.Client.ShaderData`; the laboratory links those files.
+- **The camera is subtracted first**, focus and offset one after the other (`FromCamera`), from both poses of a row, before anything else is done with
+  them; the matrix moves nothing. The result is `precise`: a compiler that may reorder would add focus and offset first, which is the error to avoid.
+- The rule between two ticks exists twice, `Between` in `row.glsl` and `UnitRow.Between`; `IncludeTests` runs the shader and compares.
 
 **Pipelines**
 - A `GpuPipeline` record names everything that changes one; equal records make the same pipeline. All are made while loading, then `EndLoading`: one made
