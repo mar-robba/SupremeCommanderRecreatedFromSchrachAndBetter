@@ -35,8 +35,6 @@ public sealed class ShieldRenderer : IDisposable
     private readonly GameContext _ctx;
     private readonly Dictionary<long, Fx> _fx = new();
     private readonly List<Fx> _draw = new();
-    private readonly Dictionary<int, int> _unitSlot = new();
-    private readonly bool[] _hasShield;
     private ShaderProgram? _prog;
     private Mesh _mesh;
     private Material _mat;
@@ -46,7 +44,6 @@ public sealed class ShieldRenderer : IDisposable
     public ShieldRenderer(GameContext ctx)
     {
         _ctx = ctx;
-        _hasShield = ctx.Db.All.Select(b => b.Shield != null).ToArray();
     }
 
     private void EnsureGpu()
@@ -62,17 +59,12 @@ public sealed class ShieldRenderer : IDisposable
     private static long Key(int unit, int gen) => ((long)unit << 32) | (uint)gen;
 
     /// <summary>Updates dome states from the snapshot + new effects and draws them (inside the 3D pass, after opaque geometry).</summary>
-    public void Draw(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, List<EffectEvent> newEffects)
+    public void Draw(float dt, SimSnapshot cur, float alpha, List<EffectEvent> newEffects)
     {
         if (cur.ShieldCount == 0 && _fx.Count == 0) return;
         float gdt = EffectsRenderer.GameDt(_ctx, dt);
         _frame++;
-        // Interpolated unit positions for mobile shields.
-        _unitSlot.Clear();
-        using (LoopTimer.Time(UnitLoop.Shields)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
-            if ((uint)cur.Units[k].Bp < (uint)_hasShield.Length && _hasShield[cur.Units[k].Bp]) _unitSlot[cur.Units[k].Index] = k;
-
+        var poses = _ctx.Snapshots.Poses!;
         for (int k = 0; k < cur.ShieldCount; k++)
         {
             ref var s = ref cur.Shields[k];
@@ -86,12 +78,7 @@ public sealed class ShieldRenderer : IDisposable
             if (f.Up && !s.Up) f.Flash = 1f; // collapse flash
             f.Up = s.Up;
             f.Center = s.Center;
-            if (_unitSlot.TryGetValue(s.Unit, out int slot))
-            {
-                ref var v = ref cur.Units[slot];
-                var (pos, _) = Rendering.UnitRenderer.Interpolate(v, prev, alpha);
-                f.Center = pos + (s.Center - v.Pos);
-            }
+            if (cur.SlotToView[s.Unit] >= 0) f.Center = poses.PlaceAt(s.Unit, alpha) + (s.Center - cur.At(s.Unit).Pos); // it moves with its unit
             f.Radius = s.Radius; f.HeightScale = s.HeightScale; f.HpFrac = s.HpFrac; f.RechargeFrac = s.RechargeFrac;
             f.Army = s.Army; f.Unit = s.Unit; f.Gen = s.Gen; f.Bp = s.Bp;
         }

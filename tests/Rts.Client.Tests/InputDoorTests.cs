@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Client.Input;
 using Rts.Client.Menus;
+using Rts.Client.Rendering;
 using Rts.Platform;
 using Rts.Sim;
 using Rts.Sim.Data;
@@ -260,9 +261,10 @@ public sealed class InputDoorTests : IDisposable
         var runner = new SimRunner(sim);
         var cam = new RtsCamera(sim.World.Terrain);
         cam.LookAt(64, 64, 60);
+        using var poses = new PoseTable(db, sim.World.Terrain); // as in the game: a click falls on the place a unit is drawn at
         var ctx = new GameContext
         {
-            Db = db, Terrain = sim.World.Terrain, Runner = runner, Snapshots = new SnapshotInterpolator(runner), Camera = cam,
+            Db = db, Terrain = sim.World.Terrain, Runner = runner, Snapshots = new SnapshotInterpolator(runner) { Poses = poses }, Camera = cam,
             TerrainRenderer = null!, Feedback = new FeedbackMarkers(), ReadOnly = true, // no orders: the pointer over the ground asks nothing
         };
         var control = new SelectionController(ctx);

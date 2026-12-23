@@ -18,10 +18,10 @@ public sealed unsafe partial class UnitRenderer
     /// <summary>Kennel drone flight state (set by GameSession from <see cref="EffectsRenderer.Drones"/>; null = no drones).</summary>
     public StationDrones? Drones;
 
-    private void AddDrones(SimSnapshot cur, SimSnapshot? prev, float alpha, ReadOnlySpan<Vector4> teamCols, FrameView fv)
+    private void AddDrones(PoseTable poses, SimSnapshot cur, float alpha, ReadOnlySpan<Vector4> teamCols, FrameView fv)
     {
         if (Drones == null) return;
-        Drones.Update(cur, prev, alpha);
+        Drones.Update(poses, cur, alpha);
         if (Drones.List.Count == 0) return;
         _droneModel ??= UnitModels.KennelDrone();
         Use(_droneModel);

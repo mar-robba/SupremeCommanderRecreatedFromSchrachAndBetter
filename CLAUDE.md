@@ -56,3 +56,7 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
    class works goes in its `///` header. At the merge every changed area needs a doc change or a line `Arch: <area> - <why the docs still
    hold>` (a git hook), and `ArchitectureDocsTests` is red while the docs name things that do not exist. Never `--no-verify`,
    `git commit -n` or a change of `core.hooksPath`.
+12. **We are rewriting the engine, not the game** (owner, 2026-12-23: "assolutamente importantissima"): engine work (ROADMAP2 track R) changes how
+   the game draws and talks to the machine. Rules of play, units, controls and what the menus do stay as they are; no feature and no redesign is
+   added on the way. The old picture is not copied either: as good or better is enough, only real errors are repaired, and **what Vulkan can do
+   better, in look or speed, is done the better way** (track R, 4.1 rule 5).

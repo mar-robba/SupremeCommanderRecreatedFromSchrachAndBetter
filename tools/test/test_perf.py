@@ -95,6 +95,16 @@ class ClientLogTests(unittest.TestCase):
             self.assertIn("NOT COMPARABLE", text)
             self.assertEqual(run(ref, cut)[0], 2)
 
+    def test_power_and_processor_are_read(self):
+        text = "power: battery 67 %, profile balanced\nmain thread's core MHz: p50=3290 min=1400 samples=41 | cpu temperature C: max=84\n"
+        a = client_log.parse(CLIENT_R1 + text)
+        self.assertEqual((a["power"], a["cpu_mhz"], a["cpu_c"]), ("battery 67 %, profile balanced", 3290.0, 84.0))
+        self.assertTrue(client_log.clock_verdict(a, client_log.parse(CLIENT_R1 + text.replace("67", "66")))[0])
+        for other in (text.replace("battery 67 %", "mains"), text.replace("balanced", "balanced | CHANGED during the run to mains")):
+            ok, why = client_log.clock_verdict(a, client_log.parse(CLIENT_R1 + other))
+            self.assertFalse(ok)
+            self.assertIn("power", why)
+
     def test_perf_flags_the_client_totals_and_stages(self):
         ref, head = client_log.parse(CLIENT_R1), client_log.parse(CLIENT_R1.replace("units=2.79", "units=3.79").replace("30.5 KB", "60.5 KB"))
         self.assertEqual({f[0] for f in perf.flags(ref, head)}, {"gpu:units", "frame_kb"})
@@ -219,6 +229,33 @@ class RuleTests(unittest.TestCase):
                 {"load": "x", "tick_avg": "2.0"}]
         self.assertEqual(perf.history_ref(rows, "x"), {"tick_avg": 2.0})
         self.assertEqual(perf.history_ref(rows, "z"), {})
+
+    def test_supply(self):
+        mains, battery = ("Mains", "", "1", ""), ("Battery", "", "", "67")
+        for given, want in (([mains, battery], "mains"), ([("Mains", "", "0", ""), battery], "battery 67 %"),
+                            ([("Mains", "", "0", ""), battery, ("USB", "System", "1", "")], "mains"),
+                            ([("Battery", "Device", "", "80")], "n/a"), ([], "n/a")):
+            self.assertEqual(perf.supply(given), want)
+
+    def test_history_of_another_state_is_not_compared(self):
+        rows = [{"load": "x", "tick_avg": "9"}, {"load": "x", "tick_avg": "2", "power": "mains, profile performance"},
+                {"load": "x", "tick_avg": "4", "power": "battery 80 %, profile balanced"}]
+        self.assertEqual(perf.history_state(rows, "x", "mains, profile performance"), ([rows[1]], ""))
+        self.assertEqual(perf.history_state(rows, "x", "battery 12 %, profile balanced"), ([rows[2]], ""))
+        same, why = perf.history_state(rows, "x", "mains, profile balanced")
+        self.assertEqual((same, "unknown" in why), (rows, True))
+        self.assertTrue(perf.history_state(rows[:1], "x", "n/a, profile n/a")[1])  # unknown is not a state
+        self.assertEqual(perf.history_state(rows, "z", "mains, profile performance"), ([], ""))
+
+    def test_on_battery_nothing_is_measured(self):
+        out = io.StringIO()
+        with mock.patch.object(perf, "machine_state", return_value="battery 67 %, profile balanced"), \
+             mock.patch.object(perf, "sample_others", return_value=0.0), mock.patch.object(perf, "head_copy") as copied, contextlib.redirect_stdout(out):
+            with mock.patch.object(sys, "stdout", out):
+                out.reconfigure = lambda **_: None
+                self.assertEqual(perf.main([]), 2)
+        copied.assert_not_called()
+        self.assertIn("PERF: n/a, on battery", out.getvalue())
 
     def test_busy_check(self):
         self.assertTrue(perf.busy_check(0.4, 1.5)[0])

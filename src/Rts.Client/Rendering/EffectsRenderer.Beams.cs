@@ -33,7 +33,7 @@ public sealed partial class EffectsRenderer
         _ => hive ? HiveBuild : KennelBuild,
     };
 
-    private void BeamsFrame(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
+    private void BeamsFrame(float dt, PoseTable poses, SimSnapshot cur, float alpha, FrameView fv)
     {
         float zs = Math.Clamp(Atmosphere.CameraDistance / 90f, 1f, 3f);
         float t = Atmosphere.Time;
@@ -43,7 +43,8 @@ public sealed partial class EffectsRenderer
             if (!cur.TryGetUnit(j.Unit, j.Gen, out var v)) continue;
             var (kind, tier) = Drones.KindOf(v.Bp);
             if (kind != StationDrones.Kind.Hive) continue;
-            var (pos, h) = UnitRenderer.Interpolate(v, prev, alpha);
+            var pos = poses.PlaceAt(v.Index, alpha);
+            float h = poses.HeadingAt(v.Index, alpha);
             if (!fv.SphereVisible((pos + j.To) * 0.5f, Vector3.Distance(pos, j.To) * 0.5f + 3f)) continue;
             int n = HiveTips(pos, h, _ctx.Db[v.Bp].Visual.Size, tier);
             for (int k = 0; k < n; k++) _hiveDist[k] = Vector3.DistanceSquared(_hiveTips[k], j.To);
@@ -57,7 +58,7 @@ public sealed partial class EffectsRenderer
             }
         }
 
-        Drones.Update(cur, prev, alpha);
+        Drones.Update(poses, cur, alpha);
         for (int i = 0; i < Drones.List.Count; i++)
         {
             var d = Drones.List[i];

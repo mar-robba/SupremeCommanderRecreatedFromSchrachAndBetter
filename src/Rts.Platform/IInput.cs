@@ -6,7 +6,7 @@ namespace Rts.Platform;
 public interface IInput
 {
     bool KeyDown(Key key);
-    /// <summary>Went down in this frame; the system's repeat of a held key does not count.</summary>
+    /// <summary>Went down in this frame; the system's repeat of a held key does not count. A key that went down and up again between two frames counts as pressed.</summary>
     bool KeyPressed(Key key);
     /// <summary>The system repeated a held key in this frame (its delay and rate); the first press does not count.</summary>
     bool KeyRepeated(Key key);
@@ -31,6 +31,8 @@ public interface ICursor
 {
     void ShowCursor();
     void HideCursor();
+    /// <summary>Hides the pointer and takes it: every movement of the hand counts, wherever the pointer would have gone, until <see cref="ShowCursor"/>.</summary>
+    void Hold();
     bool IsCursorHidden();
     bool IsCursorOnScreen();
     /// <summary>Puts the pointer at a pixel of the window.</summary>

@@ -1289,3 +1289,15 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: letto il clock del core su cui gira il gioco: a 84-90 gradi il processore scende da circa 3,3 a 1,4 GHz fissi, e dopo qualche minuto anche la scheda grafica dimezza
   la velocità (intervallo da 9 a 17 ms). Lezione: accanto a un tempo si scrivono clock e temperatura, non solo profilo e corrente; due versioni si alternano (A B B A) e si
   confrontano solo giri con lo stesso clock e lo stesso intervallo; una differenza sotto il 5 % qui si dimostra contando le chiamate, non con l'orologio.
+
+** Il passo della simulazione più lungo solo quando si misura senza vsync
+- Errore: (R3) misurato con ~--novsync~, il passo della simulazione a 16k unità sembrava più lungo di 4 ms (19 -> 23) in tutte le coppie, e l'unione del modulo è stata fermata.
+  Senza vsync il client disegna senza pause accanto alla simulazione: si misura un gioco che nessuno gioca.
+- Soluzione: le stesse due versioni alternate con vsync: 12,2 / 14,3 contro 13,0 / 14,2 ms in battaglia, 9,1 / 8,4 contro 8,7 / 8,5 in marcia, nessuna differenza. Lezione: ~--novsync~
+  serve per il costo di un fotogramma; quello che gira accanto (simulazione, audio) si misura con vsync, come lo ha il giocatore. La causa dei 4 ms non è provata (riga in ROADMAP).
+
+** Una riga "Arch:" senza ragione in un commit vecchio blocca l'unione
+- Errore: (R3) un commit a metà ramo diceva ~Arch: audio - the same~. Il controllo rilegge i messaggi di tutto il ramo, quindi una riga giusta nel commit di unione non bastava, al contrario
+  di quanto scriveva la revisione; il gate lo ha detto solo alla fine del modulo.
+- Soluzione: riscritto quel solo messaggio, con gli stessi contenuti (~git commit-tree~, ramo locale mai spedito). Lezione: dopo ogni commit con una riga ~Arch:~ si lancia
+  ~python3 -I tools/arch/arch.py review~, che dura un secondo.

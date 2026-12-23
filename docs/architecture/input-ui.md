@@ -17,11 +17,14 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 - `Input/SelectionController`: selection, control groups, right-click orders, attack-move and patrol modes;
   (R1) The unit under the cursor: `SelectionController.PickUnit` over `Input/UnitPicker.cs` (all units projected once per snapshot,
   camera and window size, shared by every caller: ask it as often as needed, never project units one by one with `Draw3D.WorldToScreen`).
+  (R3) A click, a box, the on-screen keys and "nearest unit" go by the place a unit is DRAWN at (`PoseTable.PlaceAt`), not by the tick's: the
+  picker's list holds for the whole tick, with how far each unit can get in it, and only the few within reach of the mouse are placed for the
+  frame. Box, double-click and keys: `ScreenSelection` (same file), on the click only; a unit behind the camera is on no part of the screen.
   `Input/ContextOrders` (engineers: wreck → reclaim, damaged/unfinished → repair, factory → assist) + `UI/CursorHint`.
   Builders for these context orders (`ContextOrders.IsBuilder`) = mobile units or engineering stations with build power;
   capturers (`IsCapturer`, the context Capture and the E toggle in `UnitToggles`) = mobile builders only: a station
-  never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D snapshot
-  position (`SelectionController.PickUnit` / `BoxSelect`, `UI/SelectionBrackets`), so no special case for height.
+  never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D
+  place (`SelectionController.PickUnit` / `BoxSelect`, `UI/SelectionBrackets`), so no special case for height.
   `UI/UnitIcons` (strategic icon colour + label): stations take the engineer colour; an Orbital unit is labelled "SAT".
 - `UI/Hud`: resources, selection summary, help. `UI/ResourceBar.cs` (drawn by `Hud`): the top mass / energy bar
   (stored/max, income, expense, net, flashing STALL below 100 % efficiency, hover tooltip; `RightEdge` = where the
@@ -72,7 +75,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   unit-tested by `OrderEditMathTests`. `Input/OrdersUiDemo.cs` (created by `GameSession` from `ClientOptions`): the
   `--ui-formation` / `--ui-waypoints` / `--ui-pings` screenshot hooks (spawn tanks, freeze the preview, raise pings).
 - **Notifications:** `AlertMonitor.Poll` (GameSession, every frame, with or without an audio device) compares the
-  previous and current snapshot + new effects: own / allied health drops, own complete structure `UnitDeath`, own
+  previous and current snapshot + new effects: own / allied health drops (the list `UnitList.Hit`, passed in by the caller), own complete structure `UnitDeath`, own
   structure `BuildComplete` (an upgrade keeps the unit handle, so "same handle, other blueprint in prev" = upgrade done),
   unit cap reached, new pings. Every alert with a position goes to `SelectionController.Alerts` (`AlertLog`: merges a
   kind within 30 u / 8 s, minimap flash 4 s, Backspace cycle); toasts + sounds go through `GameAudio.Notify` with
@@ -164,6 +167,8 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
   (`SelectionController.Group`, first group in keyboard order 1..9, 0: `BuildTags`) at the top-right corner (at most
   `MaxTags` per frame). Brackets fade out with the icon crossfade (icons mark selection themselves). Structures keep a
   green ground circle (`SelectionBrackets.Draw3D`, 3D pass).
+- (R3) The overlays, bars, avatars, minimap dots and the placement ghost take their units from `UnitLists` and the selection as a `SlotSet`
+  (rendering.md), filled once per frame by `GameSession`; dead handles fall out of it there.
 - **Health bars** (`UI/HealthBars.cs`, 2D lap "overlays2d", after the icons): a bar above the bracket box, width by unit
   size within a band that follows the screen size (`HealthBars.Width`), height by `Ui.S`; green / amber / red
   (`Ui.Good` / `Warn` / `Bad`); a blue build bar (`Ui.BuildBlue`) while under construction; the shield bar above it

@@ -17,7 +17,7 @@ namespace Rts.Sim.Core;
 /// second thread): <see cref="Par"/> then runs that call inline.</item>
 /// </list>
 /// </summary>
-internal sealed class ParPool
+public sealed class ParPool
 {
     /// <summary>How long an idle worker spins for the next job before it sleeps (µs; <see cref="Par.WorkerSpinMicroseconds"/>).</summary>
     [Persistence.NoSave] public static int SpinMicroseconds = 100;

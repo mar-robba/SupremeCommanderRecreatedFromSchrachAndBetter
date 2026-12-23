@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Client.Rendering;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -37,15 +38,11 @@ public sealed partial class GameAudio
         var focus = new Vector2(_ctx.Camera.Focus.X, _ctx.Camera.Focus.Z);
         if (!paused && sfx > 1e-3f)
         {
-            const UnitFlags skip = UnitFlags.Dead | UnitFlags.UnderConstruction | UnitFlags.Carried | UnitFlags.RadarOnly;
             using (Rendering.LoopTimer.Time(Rendering.UnitLoop.AudioMotion)) // (R1)
-            for (int k = 0; k < cur.UnitCount; k++)
+            foreach (int slot in interp.Poses!.Lists[UnitList.MotionSounds])
             {
-                ref var v = ref cur.Units[k];
-                if ((uint)v.Bp >= (uint)_loopKind.Length) continue;
+                ref var v = ref cur.At(slot);
                 var kind = _loopKind[v.Bp];
-                if (kind == LoopKind.None || (v.Flags & skip) != 0) continue;
-                if (kind == LoopKind.Wake && db[v.Bp].Movement.Layer == MotionLayer.Sub && (v.Flags & UnitFlags.Surfaced) == 0) continue;
                 if (!Spatial(v.Pos, MotionSounds.Range(kind), out float g, out float pan)) continue;
                 var vel = Vector2.Zero;
                 if (ticks > 0 && prev!.TryGetUnit(v.Index, v.Gen, out var pv))

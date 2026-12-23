@@ -18,7 +18,7 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public sealed unsafe partial class UnitRenderer
 {
-    private readonly List<(UnitModel model, int index, Vector3 pos, float heading, float turret, float turn, Vector4 col)> _cloaked = new();
+    private readonly List<(UnitModel model, int index, Stance stance, Vector4 col)> _cloaked = new();
     private readonly List<(int index, Vector3 center, float radius)> _stunned = new();
     private readonly List<(Vector3 center, float radius)> _fields = new();
     private static ShaderProgram? _cloakShader; // shared by every game (like Shaders.*)
@@ -28,7 +28,7 @@ public sealed unsafe partial class UnitRenderer
 
     /// <summary>Draws the status visuals of the units in <paramref name="cur"/>. Call right after
     /// <see cref="DrawSubmerged"/> (inside Draw3D.Begin / End, same frame as <see cref="Draw"/>).</summary>
-    public void DrawStatus(SimSnapshot cur, SimSnapshot? prev, float alpha, Colour[] armyColors)
+    public void DrawStatus(PoseTable poses, SimSnapshot cur, float alpha, Colour[] armyColors)
     {
         _cloaked.Clear();
         _stunned.Clear();
@@ -39,23 +39,13 @@ public sealed unsafe partial class UnitRenderer
         float time = Atmosphere.Time;
 
         using (LoopTimer.Time(UnitLoop.Status)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
+        foreach (int slot in poses.Lists[UnitList.Status])
         {
-            ref var v = ref cur.Units[k];
-            if (v.Status == UnitStatus.None) continue;
+            ref var v = ref cur.At(slot);
             var vis = StatusFx.VisualsFor(v.Status, (v.Flags & UnitFlags.UnderConstruction) != 0);
             if (vis == StatusVisual.None) continue;
             var model = Model(v.Bp);
-            Vector3 pos;
-            float heading, turret, turn = 0;
-            if (prev != null && prev.TryGetUnit(v.Index, v.Gen, out var pv))
-            {
-                pos = SnapshotInterpolator.LerpPos(pv.Pos, v.Pos, alpha);
-                turn = Rts.Sim.Core.DMath.AngleDiff(pv.Heading, v.Heading);
-                heading = pv.Heading + turn * alpha;
-                turret = pv.TurretHeading + Rts.Sim.Core.DMath.AngleDiff(pv.TurretHeading, v.TurretHeading) * alpha;
-            }
-            else { pos = v.Pos; heading = v.Heading; turret = v.TurretHeading; }
+            var pos = poses.PlaceAt(v.Index, alpha);
 
             if ((vis & StatusVisual.Field) != 0)
             {
@@ -69,7 +59,7 @@ public sealed unsafe partial class UnitRenderer
                 var col = (uint)v.Army < (uint)armyColors.Length
                     ? new Vector4(armyColors[v.Army].R / 255f, armyColors[v.Army].G / 255f, armyColors[v.Army].B / 255f, 0)
                     : new Vector4(0.7f, 0.7f, 0.7f, 0);
-                _cloaked.Add((model, v.Index, pos, heading, turret, turn, col));
+                _cloaked.Add((model, v.Index, StanceOf(poses, v.Index, alpha), col));
             }
             if ((vis & StatusVisual.Stun) != 0) _stunned.Add((v.Index, center, MathF.Max(0.5f, model.Radius * 0.75f)));
         }
@@ -105,8 +95,8 @@ public sealed unsafe partial class UnitRenderer
     {
         // The earlier passes are done: reuse the instance buffers (as DrawSubmerged does).
         ClearActive();
-        foreach (var (model, index, pos, heading, turret, turn, col) in _cloaked)
-            AddUnit(model, index, pos, heading, turret, turn, col, false, 1f, time);
+        foreach (var (model, index, stance, col) in _cloaked)
+            AddUnit(model, index, stance, col, false, 1f, time);
 
         var sp = _cloakShader ??= new ShaderProgram(CloakVs, CloakFs);
         sp.Use();

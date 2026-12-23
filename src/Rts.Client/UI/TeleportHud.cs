@@ -49,7 +49,7 @@ public static class TeleportHud
             var tp = ctx.Db[v.Bp].Teleport!;
             var from = queue && v.OrderCount > 0
                 ? TeleportInput.StartPoint(snap, v, true)
-                : Flat(UnitRenderer.Interpolate(v, ctx.Snapshots.Prev, ctx.Snapshots.Alpha).pos);
+                : Flat(ctx.Snapshots.Poses!.PlaceAt(v.Index, ctx.Snapshots.Alpha));
             var dest = TeleportInput.Destination(tp, from, p);
             if (tp.MaxRange > 0) GroundRing(ctx, from, tp.MaxRange, RingDim, 128);
             Arc(ctx, from, dest, Ring);

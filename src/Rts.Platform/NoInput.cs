@@ -23,6 +23,7 @@ public sealed class NoInput : IInput, ICursor, IClipboard
 
     public void ShowCursor() => _hidden = false;
     public void HideCursor() => _hidden = true;
+    public void Hold() => _hidden = true;
     public bool IsCursorHidden() => _hidden;
     public bool IsCursorOnScreen() => false;
     public void MoveTo(int x, int y) => _pointer = new Vector2(x, y);

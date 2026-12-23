@@ -7,9 +7,9 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 - Build all: `dotnet build Rts.slnx`
 - Tests: `dotnet test tests/Rts.Sim.Tests`, `dotnet test tests/Rts.Client.Tests` and `dotnet test tests/Rts.Net.Tests` (headless, must stay green)
 - Test tiers (DEV_GUIDE "Tests"): `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~3-4 / ~12 min on 16 threads, a 20-30 line summary, exit 1 = a line failed; `merge` = the merge gate, `tools/agents/merge-check.sh <log>` wraps it)
-- (R1) Client logs: `python3 -I tools/test/client_log.py LOG | REF HEAD [--force]` (numbers of a `--perf-log` run, or two compared; refused when the GPU clocks differ by more than 10 %)
+- (R1) Client logs: `python3 -I tools/test/client_log.py LOG | REF HEAD [--force]` (numbers of a `--perf-log` run, or two compared; refused when the GPU clocks differ by more than 10 % or the power states differ: mains / battery, profile)
 - Perf history (A5, DEV_GUIDE "Perf check", `docs/perf/README.md`): `python3 -I tools/test/perf.py [--base main] [--runs 3] [--loads units2000,armies8,ai8] [--client] [--record] [--plot]`
-  (~4 min with `--base`: three bench loads interleaved with a main copy, median per stage, flagged stages first (> +10 % and > a floor); exit 1 = flagged, 2 = machine busy / nothing to compare; orchestrator after each merge: `--record --plot`)
+  (~4 min with `--base`: three bench loads interleaved with a main copy, median per stage, flagged stages first (> +10 % and > a floor); exit 1 = flagged, 2 = machine busy / on battery / nothing to compare; orchestrator after each merge: `--record --plot`)
 - Architecture docs (hard rule 11, DEV_GUIDE "Architecture docs gate"): `python3 -I tools/arch/arch.py check` (also a
   test in every suite) | `sync` (regenerate the indexes after adding/renaming files, types, enum values) | `where FILE`
   (which doc describes it) | `review [main] [branch]` (a branch against its docs, before a merge)
@@ -59,6 +59,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (`--menu` / `--setup` / `--settings` open a menu screen, e.g. for screenshots; `--settings-tab audio|graphics|gameplay|minimap|keys`; (10b-1) `--keys-capture ID` (Keys tab with the capture prompt for that entry), `--bind "Stop=F11,Patrol=Ctrl+G"` (key bindings for this run, ids = `Hotkeys` field names); `--pause-menu` / `--endscreen` / `--help-overlay` (F1) show overlays;
   `--gfx vk --hidden --screenshot F.png` (VK4): the frame drawn by Vulkan, without a window or a desktop (`--gfx gl` = raylib, the default); `--gpu N|cpu` = the card by its number, or the processor-only driver;
   every menu, panel and `--hud` / `--ui-*` hook works with it but `--ui-gallery` and `--stage` (refused, VK7); behind the interface there is one colour until VK5 brings the world;
+  `--lose-device N` (VK4, only with `--gfx vk`): from frame N the card answers as a lost one does: autosave, report, message, exit code 1; nothing real is broken;
   `--autostart` with `--setup` starts the game when the preview is ready; `--nofog`, `--nosound` see `Program.cs`; perf: `--perf-log` (fps, frame stages, allocations, sim tick once per second), `--terrain-lod 0..3` (force a terrain LOD), `--novsync`; (R1) `--perf-plain` (`--perf-log` without the driver and unit loop timers: what the instruments cost); (R1) `--fixed-clock` (a frame is always 1/60 s and steps the sim: the same command gives the same pixels; the pointer is off the window unless `--mouse x,y`);
   (V1) `--postfx on|off|low|medium|high|ultra[,msaa=on|off,fxaa=..,bloom=..,grading=..,fp16=..,scale=X,sharpen=X]` (HDR frame pipeline preset / switches; off = the old path), `--render-scale 0.5..1`;
   (V2) `--strata on|off` (terrain strata: generated textures, height blend, triplanar cliffs; off = Low's pre-strata shader),

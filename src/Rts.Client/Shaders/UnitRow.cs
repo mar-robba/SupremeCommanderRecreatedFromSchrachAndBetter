@@ -37,10 +37,9 @@ public struct UnitRow
     public static UnitRow Between(in View view, in UnitRow before, in UnitRow now)
     {
         UnitRow pose = now;
-        pose.Position = view.FromCamera(now.Position);
+        pose.Position = PlaceBetween(view, before, now);
         if ((now.Flags & NoPreviousPose) != 0) return pose;
         float t = view.Part;
-        pose.Position = view.FromCamera(before.Position) * (1 - t) + pose.Position * t;
         pose.Scale = Mix(before.Scale, now.Scale, t);
         Quaternion nearer = Quaternion.Dot(before.Rotation, now.Rotation) < 0 ? -before.Rotation : before.Rotation;
         pose.Rotation = Quaternion.Normalize(nearer * (1 - t) + now.Rotation * t);
@@ -49,6 +48,13 @@ public struct UnitRow
         pose.Damage = Mix(before.Damage, now.Damage, t);
         pose.Built = Mix(before.Built, now.Built, t);
         return pose;
+    }
+
+    /// <summary>Only the position of <see cref="Between"/>: enough to know who is in view.</summary>
+    public static Vector3 PlaceBetween(in View view, in UnitRow before, in UnitRow now)
+    {
+        Vector3 place = view.FromCamera(now.Position);
+        return (now.Flags & NoPreviousPose) != 0 ? place : view.FromCamera(before.Position) * (1 - view.Part) + place * view.Part;
     }
 
     static float Mix(float a, float b, float t) => a * (1 - t) + b * t;

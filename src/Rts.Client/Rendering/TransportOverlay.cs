@@ -17,7 +17,7 @@ public static class TransportOverlay
 {
     private static readonly Colour Dim = new(90, 190, 220, 150);
 
-    public static void DrawWorld(GameContext ctx, HashSet<long> selected, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void DrawWorld(GameContext ctx, SlotSet selected, SimSnapshot cur)
     {
         float time = (float)FrameClock.Time;
         for (int k = 0; k < cur.FerryCount; k++)
@@ -39,11 +39,11 @@ public static class TransportOverlay
     }
 
     /// <summary>Is a selected unit following this ferry route (front order or queued)?</summary>
-    private static bool RouteSelected(SimSnapshot snap, HashSet<long> selected, in FerryView f)
+    private static bool RouteSelected(SimSnapshot snap, SlotSet selected, in FerryView f)
     {
-        foreach (long key in selected)
+        for (int s = selected.Next(0); s >= 0; s = selected.Next(s + 1))
         {
-            if (!snap.TryGetUnit((int)(key >> 32), (int)(uint)key, out var v)) continue;
+            ref var v = ref snap.At(s);
             for (int i = 0; i < v.OrderCount; i++)
             {
                 ref var o = ref snap.Orders[v.OrderStart + i];

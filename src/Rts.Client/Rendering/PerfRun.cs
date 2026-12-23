@@ -123,7 +123,7 @@ public static class PerfRun
         sb.Append($"\nrun frames: {_frames}\ncpu frame ms: {_cpu} | worst {_worstCpu}\ninterval ms: {_interval} | worst {_worstInterval}");
         sb.Append($"\nswap ms: {_swapTicks * 1000.0 / Stopwatch.Frequency / _frames:F2} (swap, FPS cap and vsync wait, events)");
         sb.Append('\n').Append(Driver(_drv0, _frames)).Append('\n').Append(_probe!.Threads(_frames)).Append('\n').Append(Plain ? LoopTimer.OffCost() : LoopTimer.Summary());
-        sb.Append('\n').Append(_probe.Clock()).Append('\n').Append(GpuMemory.Report()).Append('\n').Append(CpuMemory.Report());
+        sb.Append('\n').Append(_probe.Clock()).Append('\n').Append(_probe.Machine()).Append('\n').Append(GpuMemory.Report()).Append('\n').Append(CpuMemory.Report());
         return sb.ToString();
     }
 }
