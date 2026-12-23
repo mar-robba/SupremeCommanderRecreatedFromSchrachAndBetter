@@ -3,7 +3,12 @@
 
 It changes the C# files of src/Rts.Client, tests and tools of ROOT (default: this checkout) that name Raylib_cs: types (Color -> Colour,
 KeyboardKey -> Key, ...), calls (Raylib.DrawLineEx -> Draw2D.LineEx, ...) and the using line. Words of code only: comments and strings stay,
-the code inside an interpolated string is code. A second run changes nothing; a branch opened before VK1 merges main, then runs it.
+the code inside an interpolated string is code. A second run changes nothing.
+A branch opened before VK1, in this order (tried on one: no conflict but its own with main):
+  git merge 4b22fd45                      (main before VK1, with the doors and without the script's commit)
+  python3 -I <main>/tools/client/doors.py <the branch's folder>, then commit
+  git merge -s ours 19ea5c29              (the script's commit on main: the branch has just done the same)
+  git merge main
 It ends with what it could not convert (exit 1): names of raylib in files that are not in tools/client/raylib_files.txt, and words it could not judge.
 """
 import os, re, sys
