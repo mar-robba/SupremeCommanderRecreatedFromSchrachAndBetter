@@ -28,6 +28,10 @@ public sealed class ScenePasses : IDisposable
         public float Exposure, BloomStrength, Sharpen, Saturation;
     }
 
+    /// <summary>scene-bloom.frag.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BloomParameters { public Vector2 Part; public uint Source, Smoothing, Same, Way; public float Exposure, Threshold; }
+
     /// <summary>What changes at each frame, in one buffer.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct FrameBlock { public View View; public Sun Sun; public Fog Fog; public Sky Sky; }
@@ -49,7 +53,9 @@ public sealed class ScenePasses : IDisposable
     private readonly PipelineHandle _ground, _ground4, _deposits, _deposits4, _sky, _sky4;
     private readonly TextureHandle _noise;
     private readonly SamplerHandle _repeating;
-    private readonly PipelineHandle _composite;
+    private readonly PipelineHandle _composite, _bloom;
+    /// <summary>Halves of halves of the picture; the way up has targets of its own, so nothing is added by blending.</summary>
+    private readonly TextureHandle[] _down = new TextureHandle[PostFxMath.BloomMips], _up = new TextureHandle[PostFxMath.BloomMips - 1];
     private readonly SamplerHandle _smooth;
     private readonly TextureHandle _picture;
     private TextureHandle _samples, _depth;
@@ -66,6 +72,7 @@ public sealed class ScenePasses : IDisposable
     {
         _device = device;
         _composite = device.CreatePipeline(new GpuPipeline("composite") { Vertex = VulkanFrame.Shader("present.vert"), Fragment = VulkanFrame.Shader("scene-composite.frag"), Color = VulkanFrame.TargetFormat });
+        _bloom = device.CreatePipeline(new GpuPipeline("bloom") { Vertex = VulkanFrame.Shader("present.vert"), Fragment = VulkanFrame.Shader("scene-bloom.frag"), Color = WorldFormat });
         (_ground, _ground4, _deposits, _deposits4, _sky, _sky4) = (Solid("ground", 1), Solid("ground", 4), Solid("deposits", 1), Solid("deposits", 4), Sky(1), Sky(4));
         _noise = device.CreateTexture("scene", "noise", WaterSkyMath.NoiseSize, WaterSkyMath.NoiseSize, GpuFormat.Rgba8, GpuTextureUse.Sampled);
         device.UploadTexture(_noise, WaterSkyMath.NoiseLattice());
@@ -74,10 +81,15 @@ public sealed class ScenePasses : IDisposable
         _repeating = device.CreateSampler("scene layers", linear: true, repeat: true, anisotropy: 8);
         _smooth = device.CreateSampler("scene smooth", linear: true, repeat: false);
         _picture = device.CreateTarget("scene", "world", WorldFormat, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
+        for (int i = 0; i < _down.Length; i++) _down[i] = Level("bloom down", i);
+        for (int i = 0; i < _up.Length; i++) _up[i] = Level("bloom up", i);
         _shadowMap = device.CreateTexture("scene", "sun shadow", ShadowSide, ShadowSide, DepthFormat, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
         _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
         if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
     }
+
+    private TextureHandle Level(string name, int level) =>
+        _device.CreateTarget("scene", $"{name} {level}", WorldFormat, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled, divisor: 2 << level);
 
     private PipelineHandle Solid(string shaders, int samples) => _device.CreatePipeline(new GpuPipeline(shaders + " " + samples)
         { Vertex = VulkanFrame.Shader(shaders + ".vert"), Fragment = VulkanFrame.Shader(shaders + ".frag"), Color = WorldFormat, Depth = true, Samples = samples });
@@ -127,7 +139,9 @@ public sealed class ScenePasses : IDisposable
 
         if (shadows) SunShadow(commands);
         World(commands, map, width, height, shadows);
-        Composite(frame, quality, width, height);
+        bool glow = quality is { Enabled: true, Bloom: true };
+        if (glow) Bloom(frame, width, height);
+        Composite(frame, quality, width, height, glow);
     }
 
     /// <summary>The targets that depend on anti-aliasing: made again only when the player changes it.</summary>
@@ -204,19 +218,54 @@ public sealed class ScenePasses : IDisposable
         commands.EndPass();
     }
 
+    /// <summary>The glow of what is brighter than 1, ready in <c>_up[0]</c> at half the size: down through the levels, and up again.</summary>
+    private void Bloom(VulkanFrame frame, int width, int height)
+    {
+        Span<(int W, int H)> drawn = stackalloc (int, int)[_down.Length];
+        PostFxMath.BloomMipSizes(width, height, drawn);
+        float exposure = PostFxMath.GradeFor(Atmosphere.Biome).Exposure;
+        // The part of level i (-1 = the world) that holds this frame.
+        Vector2 Part(int i, Span<(int W, int H)> drawn) => i < 0 ? new((float)width / frame.Width, (float)height / frame.Height)
+            : new((float)drawn[i].W / Divided(frame.Width, 2 << i), (float)drawn[i].H / Divided(frame.Height, 2 << i));
+
+        for (int i = 0; i < _down.Length; i++) Step(_down[i], drawn[i], i == 0 ? _picture : _down[i - 1], Part(i - 1, drawn), null);
+        for (int i = _up.Length - 1; i >= 0; i--) Step(_up[i], drawn[i], i == _up.Length - 1 ? _down[i + 1] : _up[i + 1], Part(i + 1, drawn), _down[i]);
+
+        void Step(TextureHandle to, (int W, int H) size, TextureHandle from, Vector2 part, TextureHandle? same)
+        {
+            GpuCommands commands = frame.Commands;
+            GpuPass pass = commands.Pass("bloom").Color(to, Vector4.Zero).Reads(from);
+            if (same is { } level) pass.Reads(level);
+            pass.Begin();
+            commands.Area(size.W, size.H);
+            commands.SetPipeline(_bloom);
+            commands.Push(new BloomParameters
+            {
+                Part = part, Source = commands.NumberOf(from), Smoothing = _device.NumberOf(_smooth), Same = same is { } other ? commands.NumberOf(other) : 0,
+                Way = same != null ? 2u : from.Equals(_picture) ? 0u : 1, Exposure = exposure, Threshold = PostFx.BloomThreshold,
+            });
+            commands.Draw(3);
+            commands.EndPass();
+        }
+    }
+
+    private static int Divided(int size, int divisor) => (size + divisor - 1) / divisor;
+
     /// <summary>To the screen: anti-aliasing by eye or a sharp enlargement, exposure, bloom, tone map, grading, a grain against bands.</summary>
-    private void Composite(VulkanFrame frame, in PostFxMath.Switches quality, int width, int height)
+    private void Composite(VulkanFrame frame, in PostFxMath.Switches quality, int width, int height, bool glow)
     {
         GpuCommands commands = frame.Commands;
         bool scaled = width != frame.Width || height != frame.Height, smoothed = _sampleCount == 1 && (quality.Fxaa || !quality.Enabled);
         var grade = quality.Grading || !quality.Enabled ? PostFxMath.GradeFor(Atmosphere.Biome) : PostFxMath.GradeFor(Rts.Sim.Map.Biome.Temperate);
-        commands.Pass("composite").Color(frame.Target, frame.Background()).Reads(_picture).Begin();
+        GpuPass pass = commands.Pass("composite").Color(frame.Target, frame.Background()).Reads(_picture);
+        if (glow) pass.Reads(_up[0]);
+        pass.Begin();
         commands.SetPipeline(_composite);
         commands.Push(new CompositeParameters
         {
             Lift = new Vector4(grade.Lift, 0), Gamma = new Vector4(Vector3.One / grade.Gamma, 0), Gain = new Vector4(grade.Gain, 0),
             Texel = new Vector2(1f / frame.Width, 1f / frame.Height), Part = new Vector2((float)width / frame.Width, (float)height / frame.Height),
-            Picture = commands.NumberOf(_picture), Smoothing = _device.NumberOf(_smooth), Mode = scaled ? 2u : smoothed ? 1u : 0,
+            Picture = commands.NumberOf(_picture), Bloom = glow ? commands.NumberOf(_up[0]) : 0, BloomStrength = PostFx.BloomStrength, Smoothing = _device.NumberOf(_smooth), Mode = scaled ? 2u : smoothed ? 1u : 0,
             Exposure = PostFxMath.GradeFor(Atmosphere.Biome).Exposure, Sharpen = quality.Sharpen, Saturation = grade.Saturation,
         });
         commands.Draw(3);
@@ -230,9 +279,10 @@ public sealed class ScenePasses : IDisposable
         _device.Destroy(_shadowMap);
         _device.Destroy(_noise);
         _device.Destroy(_picture);
+        foreach (TextureHandle level in (TextureHandle[])[.. _down, .. _up]) _device.Destroy(level);
         _device.Destroy(_frame);
         _device.Destroy(_lights);
         foreach (SamplerHandle sampler in (SamplerHandle[])[_smooth, _repeating, _comparing]) _device.Destroy(sampler);
-        foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _ground, _ground4, _deposits, _deposits4, _sky, _sky4]) _device.Destroy(pipeline);
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _bloom, _ground, _ground4, _deposits, _deposits4, _sky, _sky4]) _device.Destroy(pipeline);
     }
 }

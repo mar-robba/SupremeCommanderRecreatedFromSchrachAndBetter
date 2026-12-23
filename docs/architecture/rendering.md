@@ -91,7 +91,9 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
   steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
-  map (`SceneSky.Light`). Still missing: bloom.
+  map (`SceneSky.Light`).
+- Bloom (passes "bloom", `scene-bloom.frag`): five halvings of what is above 1 in linear light, then up again into targets of their own, each the level of its size plus
+  the smaller one enlarged: nothing is blended and no picture is written from compute. The composite adds it at `PostFx.BloomStrength` before the tone map.
 - Point lights: `Lights.Fill` puts what `LightGrid.Select` and `Bin` choose into one buffer (`lights.glsl`), once per frame in `ScenePasses.Record`; a shader
   gets its address and multiplies `LightsOn` by its own color. Lights that effects add for a frame must be there before `Record`; who brings the effects
   (VK6) calls `Lights.Update` for the timed ones.

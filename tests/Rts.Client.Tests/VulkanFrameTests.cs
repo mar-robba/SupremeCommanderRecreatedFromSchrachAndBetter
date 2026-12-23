@@ -151,11 +151,11 @@ public class VulkanFrameTests
     [Fact]
     public void TheCellUnderALightNamesIt()
     {
-        var (terrain, size) = (Lights.Terrain, Lights.MapSize);
+        var (terrain, size, on) = (Lights.Terrain, Lights.MapSize, Lights.Cli);
         try
         {
             Lights.Clear();
-            (Lights.Terrain, Lights.MapSize) = (null, new Vector2(256, 200));
+            (Lights.Terrain, Lights.MapSize, Lights.Cli) = (null, new Vector2(256, 200), true);
             FrameView.Of(new Camera3(new Vector3(130, 60, 140), new Vector3(120, 0, 100), Vector3.UnitY, 45, Projection.Perspective), 0.5f, 4000, 1280, 720);
             Atmosphere.Update(73);
             PointLight[] lights = [new(new(120, 2, 100), 9, new(1, 0.6f, 0.3f)), new(new(96, 1, 81), 5, new(0.2f, 0.4f, 2)), new(new(121, 2, 180), 6, new(3, 3, 3))];
@@ -174,7 +174,7 @@ public class VulkanFrameTests
             Assert.False(Lights.Fill(ref block)); // a light of one frame
             Assert.Equal(0, block.CellsPerUnit.X);
         }
-        finally { Lights.Clear(); (Lights.Terrain, Lights.MapSize) = (terrain, size); }
+        finally { Lights.Clear(); (Lights.Terrain, Lights.MapSize, Lights.Cli) = (terrain, size, on); }
     }
 
     /// <summary>(VK5) Lights brighten the ground round their places in their own warm colour and leave the rest as it was.</summary>
@@ -194,6 +194,32 @@ public class VulkanFrameTests
         }
         Assert.True(lit > 1500 && same > 30000, $"lit {lit}, as before {same}");
         Assert.True(more.X > more.Y * 1.2f && more.Y > more.Z * 1.2f, $"the colour of the light: {more / lit}");
+    }
+
+    /// <summary>(VK5) What is brighter than the screen can show glows on what lies round it; the ground at noon alone does not.</summary>
+    [Fact]
+    public void OnlyWhatIsBrightGlows()
+    {
+        string[] view = ["--nofog", "--camera", "128,128,60", "--postfx"], lights = ["--light-stress", "200"];
+        var noon = Glow(Picture("noon", [.. view, "high"]), Picture("noon-plain", [.. view, "high,bloom=off"]));
+        Assert.True(noon.Glowing < 100, $"at noon {noon} pixels glow");
+        var bright = Glow(Picture("glow", [.. view, "high", .. lights]), Picture("glow-off", [.. view, "high,bloom=off", .. lights]));
+        Assert.True(bright.Glowing > 5000 && bright.InTheDark > 1000, $"{bright}");
+    }
+
+    /// <summary>Pixels that a glow makes brighter, and those of them that are not bright themselves.</summary>
+    private static (int Glowing, int InTheDark) Glow(byte[] with, byte[] without)
+    {
+        int glowing = 0, dark = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            int before = without[i] + without[i + 1] + without[i + 2], more = with[i] + with[i + 1] + with[i + 2] - before;
+            Assert.True(more >= -6, $"a glow never darkens: {more}");
+            if (more <= 9) continue;
+            glowing++;
+            if (Math.Max(without[i], without[i + 1]) < 170) dark++;
+        }
+        return (glowing, dark);
     }
 
     /// <summary>The empty map at 320 x 200 on the processor-only driver, always at the same time of the game.</summary>

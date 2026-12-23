@@ -65,7 +65,7 @@ void main() {
     vec2 p = place * part;
     vec3 seen = mode == 2 ? Enlarged(p) : mode == 1 ? SoftEdges(p) : texelFetch(FromTable(picture, smoothing), ivec2(gl_FragCoord.xy), 0).rgb;
     vec3 light = pow(max(seen, vec3(0)), vec3(2.2)) * exposure;
-    if (bloom != 0) light += textureLod(FromTable(bloom, smoothing), p, 0).rgb * bloomStrength;
+    if (bloom != 0) light += textureLod(FromTable(bloom, smoothing), min(p, part - texel), 0).rgb * bloomStrength; // half as large: its last texel ends there
     vec3 c = Graded(pow(ToneMap(light), vec3(1 / 2.2)));
     vec3 h = fract(gl_FragCoord.xyx * 0.1031);
     h += dot(h, h.yzx + 33.33);
