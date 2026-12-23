@@ -5,7 +5,7 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 
 **Contracts of this area**
 - `src/Rts.Platform` has no reference to the game and names no unit. Its one package is SDL3 (`ppy.SDL3-CS`), named only in `src/Rts.Platform/Sdl/`; who refers to the project
-  gets the libraries but cannot compile against SDL (`PrivateAssets`).
+  gets the libraries but cannot compile against SDL (`PrivateAssets`); `RaylibFilesTests` holds it, as it holds Vulkan's binding in `src/Rts.Gpu`.
 - `Colour` is 4 bytes R G B A, `RectF` 4 floats, `Camera3` and `Ray3` have the memory of raylib's; `Key` and `MouseKey` have the names and the numbers of
   raylib (GLFW). A backend converts by reinterpreting. `PlatformTypesTests` compares all of it with raylib while raylib is here.
 - The names of `Key` are a file format (saved key bindings), its rows (0-9, A-Z, F1-F12, keypad 0-9) are counted on. A backend
@@ -64,13 +64,15 @@ Files and top-level types of this area: [index/platform.txt](index/platform.txt)
 
 ## What a library behind the doors must keep (for VK4)
 
-Habits of the game that no picture shows. `InputHabitsTests` was written on the game before the doors and plays into raylib's own state: with SDL3 it
-needs another way in, the expected answers stay. `InputDoorTests` plays into `FakeInput`: it holds the game's half, whatever the library.
+Habits of the game that no picture shows. `InputHabitsTests` was written on the game before the doors and plays into raylib's own state;
+`SdlInputTests` gives SDL's events by hand to `SdlInput.Take`, without a window, and expects the same answers; `InputDoorTests` plays into `FakeInput`:
+it holds the game's half, whatever the library.
 - **State changes once per frame**, in `GameWindow.EndFrame`; pressed and released last exactly one frame.
 - **Keys** are places on the keyboard, not letters: `Key.Q` is right of Tab on every layout. `KeyPressed` ignores the system's repeat, `KeyRepeated` is
   only that repeat. Backspace takes one letter at the press and one per repeat; Enter and Escape never count at a repeat, or a held Enter would send twice.
-  A key that goes down **and up** between two frames is lost for `KeyPressed` in raylib (it compares the state at two frames) but is in the key queue: SDL3
-  gives both events, so VK4 can count it as pressed; nothing in the game relies on the loss.
+  A key or button that goes down **and up** between two frames counts as pressed, and its release comes with the next frame (SDL3). raylib loses it for
+  `KeyPressed` (it compares the state at two frames) and has it only in the key queue; nothing in the game relies on the loss.
+- **The window goes behind**: every key and button held is let go at once, because the system sends their release to another window.
 - **Key queue** (`NextKey`): all the keys of the frame, in order, 0 at the end. The key editor empties it when a capture begins.
 - **Characters** (`NextChar`): all those of the frame, in order, after layout and dead keys, repeats included. A field that opens throws away those of its
   own frame, or the hotkey that opened it would be its first letter. SDL3 sends characters only while its text input is on.

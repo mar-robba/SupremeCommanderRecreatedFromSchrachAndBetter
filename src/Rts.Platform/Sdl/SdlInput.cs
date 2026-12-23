@@ -88,7 +88,11 @@ public sealed unsafe class SdlInput : IInput, ICursor, IClipboard
             case SDL_EventType.SDL_EVENT_WINDOW_MOUSE_ENTER: _over = true; break;
             case SDL_EventType.SDL_EVENT_WINDOW_MOUSE_LEAVE: _over = false; break;
             case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_GAINED: _focused = true; break;
-            case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST: _focused = false; break;
+            case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST:
+                _focused = false;
+                _keys.LiftAll(); // their release goes to the window that is in front now
+                _buttons.LiftAll();
+                break;
         }
     }
 
@@ -167,6 +171,11 @@ public sealed unsafe class SdlInput : IInput, ICursor, IClipboard
         {
             if (Pressed[i]) _lift[i] = true;
             else if (Down[i]) (Down[i], Released[i]) = (false, true);
+        }
+
+        public void LiftAll()
+        {
+            for (int i = 0; i < Down.Length; i++) Lift(i);
         }
 
         public void NextFrame()
