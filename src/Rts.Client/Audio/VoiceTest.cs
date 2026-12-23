@@ -23,10 +23,10 @@ public static class VoiceTest
         if (device)
         {
             Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-            Raylib.InitAudioDevice();
-            device = Raylib.IsAudioDeviceReady();
+            SoundOut.Backend.Open();
+            device = SoundOut.Backend.IsOpen;
             if (!device) Console.WriteLine("No audio device: printing only.");
-            else Raylib.SetMasterVolume(settings.Master);
+            else SoundOut.Backend.SetMasterVolume(settings.Master);
         }
         try
         {
@@ -59,7 +59,7 @@ public static class VoiceTest
         }
         finally
         {
-            if (device) Raylib.CloseAudioDevice();
+            if (device) SoundOut.Backend.Close();
         }
         return true;
     }
