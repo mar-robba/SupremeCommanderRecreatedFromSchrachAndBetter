@@ -34,7 +34,7 @@ CALLS = {
             "GetMonitorHeight:MonitorHeight BeginDrawing:BeginFrame EndDrawing:EndFrame SetTargetFPS:SetTargetFps GetFPS:Fps GetFrameTime:FrameTime GetTime:Time"),
     **table("UserInput", "IsKeyDown:KeyDown IsKeyPressed:KeyPressed IsKeyPressedRepeat:KeyRepeated GetKeyPressed:NextKey GetCharPressed:NextChar SetExitKey:SetExitKey "
             "IsMouseButtonDown:MouseDown IsMouseButtonPressed:MousePressed IsMouseButtonReleased:MouseReleased GetMousePosition:MousePosition GetMouseDelta:MouseDelta "
-            "GetMouseWheelMove:Wheel ShowCursor:ShowCursor HideCursor:HideCursor IsCursorHidden:IsCursorHidden IsCursorOnScreen:IsCursorOnScreen SetMousePosition:MoveTo "
+            "GetMouseWheelMove:Wheel ShowCursor:ShowCursor HideCursor:HideCursor IsCursorHidden:IsCursorHidden IsCursorOnScreen:IsCursorOnScreen SetMousePosition:MovePointer "
             "GetClipboardText_:ClipboardText"),
     "CheckCollisionPointRec": "RectF.Contains",
     # Raylib's own textures and pictures with our colours and rectangles: such a file stays on the list.
@@ -127,11 +127,22 @@ def judge(tk, i):
     if n in (";", "+", "-", "/", "==", "!="): return False
     return None
 
-def convert(text, unsure):
-    """The new text of one file. Without a using line of raylib there is nothing to do."""
-    if "Raylib_cs" not in text: return text
+METHODS = {"Draw2D": "DrawScreen", "Draw3D": "DrawWorld", "Key": "KeyPressed"}
+MEMBERS = {"Model", "Material", "Image", "Font", "Mesh", "Shader", "Sound", "Wave", "Music", "Transform"} # also names of the game's members
+
+def replaced(text, edits):
+    for a, b, new in sorted(edits, reverse=True): text = text[:a] + new + text[b:]
+    return text
+
+def convert(text, unsure, menu=False):
+    """The new text of one file."""
     tk, _ = lex(text)
     edits, left, rl = [], set(), []
+    for k, (kind, t, at) in enumerate(tk[:-1]): # the game's own methods with the name of a door or of a type make room for it
+        if kind != "word" or t not in METHODS: continue
+        call, menu_key = tk[k + 1][1] == "(" and tk[k - 1][1] != "new", t == "Key" and [x[1] for x in tk[max(0, k - 2):k]] == ["MenuUi", "."]
+        if menu_key or call and (t != "Key" or menu and tk[k - 1][1] != "."): edits.append((at, at + len(t), METHODS[t]))
+    if "Raylib_cs" not in text: return replaced(text, edits)
     def put(a, b, new): edits.append((tk[a][2], tk[b][2] + len(tk[b][1]), new))
     using, i = None, 0
     while i < len(tk):
@@ -158,14 +169,16 @@ def convert(text, unsure):
                 yes = True if q else judge(tk, i)
                 if yes: put(i, last, JUDGED[w])
                 elif yes is None: unsure.append((text.count("\n", 0, at) + 1, w))
-            elif w in RAYLIB and (q or judge(tk, i) is not False): left.add(w)
+            elif w in RAYLIB and (q or seq[1:2] == ["."] and w not in MEMBERS or judge(tk, i) is not False): left.add(w)
         i = last + 1
     if left or any(f not in RLGL for _, _, f in rl): left.add("Rlgl") if rl else None
     else:
         for a, b, f in rl: put(a, b, RLGL[f])
-    for a, b, new in sorted(edits, reverse=True): text = text[:a] + new + text[b:]
+    text = replaced(text, edits)
+    ours = "using Rts.Platform;" if re.search(r"\b(" + "|".join(PLATFORM) + r")\b", text) and "using Rts.Platform;" not in text else ""
+    if not using and ours: # raylib's names were written with their namespace
+        text = "\ufeff" * text.startswith("\ufeff") + ours + "\n" + ("" if text.lstrip("\ufeff").startswith("using") else "\n") + text.lstrip("\ufeff")
     if using:
-        ours = "using Rts.Platform;" if re.search(r"\b(" + "|".join(PLATFORM) + r")\b", text) and "using Rts.Platform;" not in text else ""
         a, b = using
         keep = text[a:b] if left else ""
         new = "\n".join(x for x in (keep, ours) if x)
@@ -192,7 +205,7 @@ def main(argv):
         full = os.path.join(root, path)
         with open(full, encoding="utf-8", newline="") as f: old = f.read()
         unsure = []
-        new = convert(old, unsure)
+        new = convert(old, unsure, os.path.basename(path).startswith("MenuUi"))
         if new != old:
             changed += 1
             if "--dry" not in argv:
