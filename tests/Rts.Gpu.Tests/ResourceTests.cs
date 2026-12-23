@@ -73,6 +73,17 @@ public class ResourceTests
     }, ringBytes: 4096);
 
     [Fact]
+    public void APipelineWithABadShaderLeavesNothing() => CpuDevice.Run(device =>
+    {
+        // What stays behind is named by the validation layer at the end of the device.
+        using Stream stream = typeof(Rts.GpuLab.Samples.Sample).Assembly.GetManifestResourceStream("triangle.vert.spv")!;
+        byte[] vertex = new byte[stream.Length];
+        stream.ReadExactly(vertex);
+        Assert.Contains("not SPIR-V", Refused(() => device.CreatePipeline("broken", vertex, [], GpuFormat.Rgba8)));
+        Assert.Throws<GpuException>(() => device.CreatePipeline("broken", vertex, vertex, (GpuFormat)99));
+    });
+
+    [Fact]
     public void AForgottenResourceIsNamedAtTheEnd()
     {
         List<GpuMessage> faults = CpuDevice.Faults(device => Buffer(device, "forgotten"));

@@ -55,6 +55,43 @@ public class FrameTests
     }
 
     [Fact]
+    public void AHandlerOfTheLossThatFailsHidesNothing()
+    {
+        int told = 0;
+        List<GpuMessage> faults = CpuDevice.Faults(device =>
+        {
+            device.Lost += _ => throw new IOException("the disk is full");
+            device.Lost += _ => told++;
+            device.SimulateLoss();
+            Assert.Throws<GpuDeviceLostException>(() => DrawFrames(device, 1));
+        });
+        Assert.Equal(1, told);
+        Assert.Equal(2, faults.Count);
+        Assert.Contains("GRAPHICS DEVICE LOST", faults[0].Text);
+        Assert.Contains("the disk is full", faults[1].Text);
+    }
+
+    [Fact]
+    public void APassThatEndedIsNoSuspectOfALossOutsideAFrame() => CpuDevice.Faults(device =>
+    {
+        TextureHandle target = device.CreateTexture("test", "t", 8, 8, GpuFormat.Rgba8Srgb, GpuTextureUse.ColorTarget);
+        DrawFrames(device, 1);
+        device.WaitIdle();
+        device.SimulateLoss();
+        Assert.Empty(Assert.Throws<GpuDeviceLostException>(() => device.Read(target, GpuUse.ColorTarget)).Report.Passes);
+        device.Destroy(target);
+    });
+
+    [Fact]
+    public void APassThatEndedIsNoSuspectOfASilence() => CpuDevice.Faults(device =>
+    {
+        DrawFrames(device, 1);
+        device.SimulateHang();
+        device.HangSeconds = 2; // the picture of 32 pixels ends in it, and nothing asked the card since
+        Assert.Empty(Assert.Throws<GpuDeviceLostException>(device.WaitIdle).Report.Passes);
+    });
+
+    [Fact]
     public void ASilentCardIsALossNotAFreeze()
     {
         var clock = Stopwatch.StartNew();
