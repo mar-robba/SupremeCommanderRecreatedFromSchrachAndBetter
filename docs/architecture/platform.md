@@ -10,4 +10,12 @@ VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core.md) 
 - The names of `Key` are a file format (saved key bindings), its rows (0-9, A-Z, F1-F12, keypad 0-9) are counted on. A backend
   with other numbers translates, `Key` never changes.
 
+- The client speaks to static doors in `src/Rts.Client/Backend/`: `GameWindow`, `UserInput` (keys, mouse, pointer, clipboard), `Draw2D`, `Draw3D`. Each
+  forwards to an interface (`IWindow`, `IInput`, `ICursor`, `IClipboard`, `IDraw2D`, `IDraw3D`), whose comments say what a call means; a
+  call allocates nothing. Shapes keep the order and the meaning of raylib's parameters. No call without a caller in the game.
+- raylib's side is `src/Rts.Client/Backend/Raylib/` alone (`RaylibWindow.cs`, `RaylibInput.cs`, `RaylibDraw2D.cs`, `RaylibDraw3D.cs`, `RaylibTypes.cs`), and VK8 deletes it. `RaylibTypes` (`Rl()`, `Ours()`) is for the files that still
+  hold raylib's own things: textures, pictures, meshes.
+- `tools/client/doors.py` turns raylib's names into the doors', also on a branch opened before them; `tools/client/raylib_files.txt` lists the
+  files that may still name raylib, each with the module that ends it.
+
 Files and top-level types of this area: [index/platform.txt](index/platform.txt) (generated).
