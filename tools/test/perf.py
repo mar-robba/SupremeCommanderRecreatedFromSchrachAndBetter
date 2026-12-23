@@ -22,6 +22,9 @@ stages are noise: a 0.05 ms stage swung +60-110 % with no change), or the tick p
 more than 10 % AND more than a floor above the reference (FLOORS). Load check: the CPU used by OTHER processes (/proc/stat minus our children) before
 the start (waits --wait s, then refuses) and during each run (a noisy run is repeated twice, then kept and marked).
 --record appends one row per load to docs/perf/history.csv (refused when a run was noisy, unless --force);
+The state of the machine (mains or battery, power profile) is read before and after and written in the column `power`: on
+battery nothing is measured (exit 2, --force measures anyway), a change on the way is exit 2 too, and history rows of
+another or of unknown state are printed as NOT COMPARED.
 --plot writes docs/perf/history.png (the last 20 rows per load). Exit 0 = no flag, 1 = flags, 2 = cannot measure.
 The last line `PERF: ...` is the summary (the nightly line of check.py shows it). Docs: docs/perf/README.md,
 DEV_GUIDE "Perf check"; tests: tools/test/test_perf.py.
@@ -60,7 +63,8 @@ STAGE_SHARE = 5.0  # percent: a sim stage flags only when its reference is at le
 # floor (absolute rise that must also be passed) per metric kind; None = stored, never flagged
 FLOORS = (("tick_p50", 0.02), ("alloc_kb", 1.0), ("ai_ms", 0.005), ("cpu_ms", 0.05), ("gpu_ms", 0.05), ("frame_kb", 1.0),
           ("alloc_", 0.5), ("cpu:", 0.05), ("gpu:", 0.05), ("_p50", 0.05))
-FIRST_COLS = ["commit", "date", "load", "runs", "noisy", "busy", "hash", "tick_avg", "tick_p50", "tick_p95",
+UNKNOWN = "n/a"
+FIRST_COLS = ["commit", "date", "load", "runs", "noisy", "busy", "power", "hash", "tick_avg", "tick_p50", "tick_p95",
               "alloc_kb", "ai_ms", "ai_max_ms", "frame_ms", "cpu_ms", "gpu_ms"]
 
 
@@ -172,7 +176,7 @@ def history_ref(rows, load, last=3):
     vals = {}
     for r in mine:
         for k, v in r.items():
-            if k in ("commit", "date", "load", "hash") or v in ("", None):
+            if k in ("commit", "date", "load", "hash", "power") or v in ("", None):
                 continue
             try:
                 vals.setdefault(k, []).append(float(v))
@@ -193,6 +197,34 @@ def last_history_commit(rows, exists=None):
     return None
 
 
+def supply(supplies):
+    """'mains', 'battery N %' or 'n/a' from (type, scope, online, capacity) of every power supply (the client's
+    Rendering/MachineState.cs has the same rule). The battery of a mouse has scope Device and says nothing."""
+    mine = [s for s in supplies if s[1] != "Device"]
+    if any(s[0] != "Battery" and s[2] == "1" for s in mine):
+        return "mains"
+    battery = [s[3] for s in mine if s[0] == "Battery"]
+    if battery or any(s[0] == "Mains" for s in mine):
+        return f"battery {(battery or ['0'])[-1] or '0'} %"
+    return UNKNOWN
+
+
+def state_key(state):
+    """What two states are compared by: a battery that lost one percent is the same state."""
+    return re.sub(r"^battery \d+ %", "battery", state or "")
+
+
+def history_state(rows, load, state):
+    """(rows to compare with, reason): the rows of this load recorded in this state; when there is none, all of them and
+    why they are not compared. A state that is not known (rows before R3) equals no other, not even itself."""
+    mine = [r for r in rows if r.get("load") == load]
+    same = [r for r in mine if UNKNOWN not in state and state_key(r.get("power")) == state_key(state)]
+    if same or not mine:
+        return same, ""
+    seen = sorted({r.get("power") or "unknown" for r in mine[-3:]})
+    return mine, f"power state differs: now {state}, the rows {', '.join(seen)}"
+
+
 def busy_check(others, max_busy):
     """(ok, text) for the cores used by other processes."""
     ok = others <= max_busy
@@ -210,6 +242,26 @@ def merge_header(old, rows):
 # ---------------------------------------------------------------- machine load
 
 HZ = os.sysconf("SC_CLK_TCK")
+
+
+def machine_state():
+    """'mains, profile performance': beside every number (owner, 2026-12-23). What the system does not say is n/a."""
+    def text(*p):
+        try:
+            with open(os.path.join("/sys/class/power_supply", *p)) as f:
+                return f.read().strip()
+        except OSError:
+            return ""
+    try:
+        names = sorted(os.listdir("/sys/class/power_supply"))
+    except OSError:
+        names = []
+    try:
+        p = subprocess.run(["powerprofilesctl", "get"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
+        profile = p.stdout.strip() if p.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        profile = ""
+    return f"{supply([tuple(text(n, k) for k in ('type', 'scope', 'online', 'capacity')) for n in names])}, profile {profile or UNKNOWN}"
 
 
 def _busy_jiffies():
@@ -521,7 +573,11 @@ def main(argv):
     ok, text = busy_check(others, max_busy)
     with open("/proc/loadavg") as f:
         la = f.read().split()[0]
-    print(f"perf: {text}, load average {la}" + (f", waited {waited:.0f} s" if waited else ""))
+    state = machine_state()
+    print(f"perf: {text}, load average {la}" + (f", waited {waited:.0f} s" if waited else "") + f"; power: {state}")
+    if state.startswith("battery") and "--force" not in on:
+        print(f"PERF: n/a, on battery ({state}): the clocks are not those of the other numbers; retry on mains or --force")
+        return 2
     if not ok and "--force" not in on:
         print(f"PERF: n/a, machine busy: other processes use {others:.1f} cores (limit {max_busy:g}); retry later or --force")
         return 2
@@ -543,6 +599,12 @@ def main(argv):
         print(f"PERF: n/a, {str(e)[:160]}")
         return 2
 
+    state_end = machine_state()
+    changed = state_key(state_end) != state_key(state)
+    if changed:
+        print(f"perf: power CHANGED during the runs: {state} -> {state_end}")
+        state = f"changed: {state} -> {state_end}"
+
     for why in missing.values():
         print(f"PERF: n/a, {why}")
     loads = [l for l in loads if l not in missing]
@@ -556,10 +618,14 @@ def main(argv):
             med[s][l].update({k: v for k, v in a.items() if k.startswith("alloc") and isinstance(v, float)})
     if base:
         refs, against = {l: med["base"][l] for l in loads}, f"base {base} {base_sha}"
+        other_state = {}
     else:
-        refs, against = {l: history_ref(hist, l) for l in loads}, "the median of the last 3 history rows (shares of the tick)"
+        same = {l: history_state(hist, l, state) for l in loads}
+        other_state = {l: why for l, (_, why) in same.items() if why}
+        refs, against = {l: history_ref(same[l][0], l) for l in loads}, "the median of the last 3 history rows (shares of the tick)"
     clocks = {l: client_log.clock_verdict(refs[l], med["head"][l]) for l in loads if l in CLIENT_LOADS and refs[l]}
-    apart = [l for l, (same, _) in clocks.items() if not same]  # other GPU clocks: printed, never flagged
+    clocks.update({l: (False, why) for l, why in other_state.items()})
+    apart = [l for l, (same, _) in clocks.items() if not same]  # other GPU clocks or power state: printed, never flagged
     allflags = [(l, *f) for l in loads if refs[l] and l not in apart for f in flags(refs[l], med["head"][l], float(opts["--threshold"]), normalise=not base)]
 
     print(f"perf: head {head_commit} vs {against}; {runs} runs per side, {time.time() - t0:.0f} s; "
@@ -588,14 +654,14 @@ def main(argv):
 
     rc = 1 if allflags else 0
     if "--record" in on:
-        if noisy and "--force" not in on:
-            print("perf: not recorded: noisy runs (--force records anyway)")
+        if (noisy or changed) and "--force" not in on:
+            print(f"perf: not recorded: {'noisy runs' if noisy else 'the power state changed'} (--force records anyway)")
         else:
             date = time.strftime("%Y-%m-%d %H:%M")
             rows = []
             for l in loads:
                 row = {"commit": head_commit, "date": date, "load": l, "runs": runs, "noisy": len([n for n in noisy if n.startswith(l + "/head")]),
-                       "busy": round(worst, 2), "hash": res["head"][l][0].get("hash", "")}
+                       "busy": round(worst, 2), "power": state, "hash": res["head"][l][0].get("hash", "")}
                 row.update({k: round(v, 4) for k, v in med["head"][l].items() if not k.startswith(NOT_RECORDED)})
                 rows.append(row)
             append_history(opts["--history"], rows)
@@ -606,6 +672,9 @@ def main(argv):
     if noisy and "--force" not in on:
         print(f"PERF: n/a, machine busy during {len(noisy)} runs (others up to {worst:.1f} cores): "
               + (f"{len(allflags)} flags not trusted" if allflags else "numbers not trusted") + "; retry later or --force")
+        return 2
+    if changed and "--force" not in on:
+        print(f"PERF: n/a, the power state {state}: take the numbers again")
         return 2
     if apart and not allflags:
         print(f"PERF: n/a, {', '.join(apart)} not compared: {clocks[apart[0]][1]}; retry later, no flag in the other loads")

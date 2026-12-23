@@ -69,6 +69,7 @@ src/Rts.Client/Rendering/LightGrid.cs: PointLight, LightGrid -- (V7) A point lig
 src/Rts.Client/Rendering/Lights.cs: Lights -- (V7) Dynamic point lights of explosions, muzzle flashes, glowing projectiles, burning wrecks / trees / damaged units and nukes.
 src/Rts.Client/Rendering/LoopTimer.cs: UnitLoop{Gather Status DamageFx Contrails Shields Drones Teleport Builders BuilderFx Fatboy Icons HealthBars HealthTicks Upgrades MinimapDots AudioMotion AudioLoops Avatars ExpAlert Wakes Music AlertDamage OrdersShift RangesShift Picking}, LoopTimer -- (R1) The loops of the frame path that visit every unit of the snapshot (plan track R, 1.1).
 src/Rts.Client/Rendering/MachineProbe.cs: MachineProbe -- (R1) What the machine does during a measured run, read by a thread of its own four times a second, so that no frame pays for it:
+src/Rts.Client/Rendering/MachineState.cs: MachineState -- (R3) The machine's state beside every measured number (owner, 2026-12-23):
 src/Rts.Client/Rendering/Materials/SkyLight.cs: SkyParams, SkyLight -- (V3) The lighting inputs of a biome's sky (Atmosphere:
 src/Rts.Client/Rendering/Materials/SkyLightGpu.cs: SkyLightGpu -- (V3) GL side of SkyLight:
 src/Rts.Client/Rendering/Materials/TerrainNoise.cs: TerrainNoise -- (V2) Periodic noise for the generated terrain strata textures (pure, no raylib, deterministic for a seed):

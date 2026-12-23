@@ -60,8 +60,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - (R1) Instruments, on with `--perf-log` and in every `--screenshot` run, all off otherwise (a timer that is off costs about 2 ns): `PerfRun.cs` (the `perf-run:` line with the
   conditions of the run, the summary at exit), `FrameTimes.cs` (p50 / p95 / p99 and the worst frame with its stage), `LoopTimer.cs` (one
   `UnitLoop` per loop over all units; a new loop of that kind gets a value and one `using` line), `DriverTimer.cs` (time inside OpenGL
-  calls: the function pointers of raylib's library are replaced by timed ones), `MachineProbe.cs` (GPU clock and driver threads,
-  from `/sys` and `/proc`), `GpuMemory.cs` / `CpuMemory.cs` (MB by owner, and the memory of the process). Limits: with Mesa's glthread the driver time is only
+  calls: the function pointers of raylib's library are replaced by timed ones), `MachineProbe.cs` (GPU clock, driver threads, clock of the main
+  thread's core, temperature, from `/sys` and `/proc`), `MachineState.cs` (mains or battery and power profile, at both ends of a run), `GpuMemory.cs` / `CpuMemory.cs` (MB by owner, and the memory of the process). Limits: with Mesa's glthread the driver time is only
   the queueing, the work is on the line `driver threads`; the sim world is not walked (hard rule 3), so it is in `rest`. The wrappers
   cost time themselves: `--perf-plain` leaves them and the loop timers out. Reading and comparing the logs: `tools/test/client_log.py`.
 - (R1) The unit passes share the meshes' instance lists: opaque (`Draw`), then submerged and cloaked. A pass that gathers units starts with
