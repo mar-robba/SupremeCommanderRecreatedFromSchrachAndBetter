@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Rts.Platform;
 using Rts.Platform.Media;
 
@@ -9,10 +10,9 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class VulkanFrameTests
 {
-    /// <summary>One colour while nothing draws: VK4 (b) and VK5 change this together with what they draw.</summary>
+    /// <summary>One colour while nothing draws: VK4 (b) changes this together with what it draws.</summary>
     [Theory]
     [InlineData("--menu", 14, 19, 26)]
-    [InlineData("--demo", 118, 150, 185)]
     public void ThePictureComesWithoutAWindow(string screen, byte r, byte g, byte b)
     {
         string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}{screen}.png");
@@ -28,6 +28,25 @@ public class VulkanFrameTests
                 Assert.True(picture.Rgba[i] == r && picture.Rgba[i + 1] == g && picture.Rgba[i + 2] == b && picture.Rgba[i + 3] == 255, $"pixel {i / 4 % 320},{i / 4 / 320}: {string.Join(' ', picture.Rgba[i..(i + 4)])}");
         }
         finally { File.Delete(file); }
+    }
+
+    /// <summary>(VK5) The empty map: ground in many colours, and the same picture to the bit when it is drawn again.</summary>
+    [Fact]
+    public void TheEmptyMapIsDrawnAndIsTheSameTwice()
+    {
+        var pictures = new byte[2][];
+        for (int i = 0; i < 2; i++)
+        {
+            string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-map{i}.png");
+            try
+            {
+                Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--camera", "128,128,40", "--screenshot", file);
+                pictures[i] = Png.Load(file).Rgba;
+            }
+            finally { File.Delete(file); }
+        }
+        Assert.Equal(pictures[0], pictures[1]);
+        Assert.True(MemoryMarshal.Cast<byte, uint>(pictures[0]).ToArray().Distinct().Count() > 2000);
     }
 
     /// <summary>Exit code 1 = also a message of the validation layer (Gfx.Say).</summary>
