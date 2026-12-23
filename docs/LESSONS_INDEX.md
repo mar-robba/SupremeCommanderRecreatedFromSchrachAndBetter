@@ -201,6 +201,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Un test sulle allocazioni che misurava il silenzio**: chi ripete una misura e tiene la migliore dimostra che ogni ripetizione fa lo stesso lavoro.
 - **Stesso profilo, stessa corrente, e i tempi saltano lo stesso**: accanto a un tempo stanno clock e temperatura; versioni alternate, giri con lo stesso clock.
 - **Il passo della simulazione più lungo solo quando si misura senza vsync**: `--novsync` misura il fotogramma; quello che gira accanto si misura con vsync.
+- **Due suite rosse con zero test falliti: la memoria era finita**: un processo di test che muore da solo si cerca prima in `journalctl` (`earlyoom`); file grossi mai in `/tmp`, che sta in memoria.
 - **Strade d'errore che nessun test poteva percorrere**: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive.
 - **Un file incluso rinominato e la compilazione restava verde**: una compilazione che salta il lavoro si prova con un file cambiato, uno aggiunto e uno tolto.
 - **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.

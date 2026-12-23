@@ -1301,3 +1301,11 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   di quanto scriveva la revisione; il gate lo ha detto solo alla fine del modulo.
 - Soluzione: riscritto quel solo messaggio, con gli stessi contenuti (~git commit-tree~, ramo locale mai spedito). Lezione: dopo ogni commit con una riga ~Arch:~ si lancia
   ~python3 -I tools/arch/arch.py review~, che dura un secondo.
+
+** Due suite rosse con zero test falliti: la memoria era finita
+- Errore: (VK4) il gate era rosso su ~client tests~ e ~net tests~ con "0 failed": tutti i test eseguiti erano passati, poi il processo che li ospita era morto. Sembrava un crash del
+  codice nuovo (finestra SDL, Vulkan). Era ~earlyoom~, il guardiano della memoria: con 14 GB e lo swap pieno chiude il processo più grosso, e prima dei test aveva chiuso due schede
+  del browser del proprietario. ~/tmp~ sta in memoria, e vi erano rimasti 2,4 GB di cartelle Wine di agenti finiti il giorno prima.
+- Soluzione: cartelle spostate sul disco, le due righe ripetute sullo stesso commit, verdi. Lezione: un processo di test che muore senza un test fallito si cerca prima in
+  ~journalctl --since ORA | grep earlyoom~, poi nel codice; prima del gate si guardano ~free -m~ e ~df -h /tmp~ (le due suite insieme arrivano a circa 4 GB); i file grossi
+  degli agenti stanno sotto ~.claude/~ del loro albero, mai in ~/tmp~.
