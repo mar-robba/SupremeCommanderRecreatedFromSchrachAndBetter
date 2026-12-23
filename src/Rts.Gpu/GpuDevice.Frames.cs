@@ -57,6 +57,8 @@ public sealed unsafe partial class GpuDevice
     public TimeSpan Waited => Stopwatch.GetElapsedTime(0, _waited);
     long _waited;
 
+    internal void StoodStill(long from) => _waited += Stopwatch.GetTimestamp() - from;
+
     internal FrameSlot Slot => _slots[FrameNumber % FramesInFlight];
     internal bool InFrame => _frameList != null;
 
@@ -192,7 +194,7 @@ public sealed unsafe partial class GpuDevice
         var info = new VkSemaphoreWaitInfo { semaphoreCount = 1, pSemaphores = &timeline, pValues = &value };
         long from = Stopwatch.GetTimestamp();
         VkResult result = Api.vkWaitSemaphores(&info, (ulong)(HangSeconds * 1e9));
-        _waited += Stopwatch.GetTimestamp() - from;
+        StoodStill(from);
         ulong completed;
         if (result == VkResult.Timeout)
         {

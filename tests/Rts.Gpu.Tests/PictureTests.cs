@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Rts.Gpu;
 using Rts.GpuLab.Samples;
+using Rts.Platform.Media;
 
 namespace Rts.Gpu.Tests;
 
@@ -40,14 +41,15 @@ public class PictureTests
         if (Environment.GetEnvironmentVariable("RTS_GPU_BLESS") == "1")
         {
             Directory.CreateDirectory(Folder());
-            PngFile.Write(reference, Side, Side, first);
+            Png.Save(new Picture(Side, Side, first), reference);
             File.WriteAllText(madeWith, driver + "\n");
         }
-        var (width, height, expected) = PngFile.Read(reference);
-        Assert.Equal((Side, Side), (width, height));
+        var picture = Png.Load(reference);
+        Assert.Equal((Side, Side), (picture.Width, picture.Height));
+        byte[] expected = picture.Rgba;
         if (first.AsSpan().SequenceEqual(expected)) return;
         string drawn = Path.Combine(AppContext.BaseDirectory, sample + "-drawn.png");
-        PngFile.Write(drawn, Side, Side, first);
+        Png.Save(new Picture(Side, Side, first), drawn);
         Assert.Fail($"'{sample}' differs from its reference in {Different(first, expected)} pixels: look at {drawn}. "
             + $"This driver: {driver}. The references were made with: {File.ReadAllText(madeWith).Trim()}.");
     }

@@ -177,35 +177,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
     }
 
     /// <summary>Ray vs heightmap: marches along the ray then refines by bisection. Returns null if no hit.</summary>
-    public Vector3? Pick(Ray3 ray, float maxDist)
-    {
-        float step = 1.0f;
-        float prevT = 0;
-        bool prevAbove = Above(ray.Position);
-        for (float t = step; t < maxDist; t += step)
-        {
-            var p = ray.Position + ray.Direction * t;
-            bool above = Above(p);
-            if (prevAbove && !above)
-            {
-                float lo = prevT, hi = t;
-                for (int i = 0; i < 12; i++)
-                {
-                    float mid = (lo + hi) * 0.5f;
-                    if (Above(ray.Position + ray.Direction * mid)) lo = mid; else hi = mid;
-                }
-                var hit = ray.Position + ray.Direction * hi;
-                if (hit.X < 0 || hit.Z < 0 || hit.X > _t.Width || hit.Z > _t.Height) return null;
-                return hit;
-            }
-            prevAbove = above;
-            prevT = t;
-            if (t > 50) step = 2f;
-        }
-        return null;
-    }
-
-    private bool Above(Vector3 p) => p.Y > MathF.Max(_t.GetHeight(p.X, p.Z), _t.WaterLevel);
+    public Vector3? Pick(Ray3 ray, float maxDist) => GroundPick.Hit(_t, ray, maxDist);
 
     public void Dispose()
     {

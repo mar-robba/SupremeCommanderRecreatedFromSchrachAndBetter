@@ -1,6 +1,7 @@
 using Rts.Gpu;
 using Rts.GpuLab.Samples;
 using Rts.GpuLab.Window;
+using Rts.Platform.Media;
 
 namespace Rts.GpuLab;
 
@@ -23,7 +24,7 @@ public static class Program
     public static int Main(string[] args)
     {
         try { return Run(args); }
-        catch (GpuException e)
+        catch (Exception e) when (e is GpuException or Rts.Platform.WindowException)
         {
             Console.Error.WriteLine(e.Message);
             return 1;
@@ -35,6 +36,7 @@ public static class Program
         string command = args.FirstOrDefault() ?? "";
         string? Value(string flag) => Array.IndexOf(args, flag) is var i and > 0 && i + 1 < args.Length ? args[i + 1] : null;
         int faults = 0;
+        bool validated = !args.Contains("--no-validation");
         var options = new GpuOptions
         {
             Adapter = Value("--gpu") is { } n ? int.Parse(n) : null,
@@ -42,6 +44,7 @@ public static class Program
             PipelineFolder = Path.Combine(AppContext.BaseDirectory, "pipelines"),
             OnMessage = m =>
             {
+                if (m.Text.StartsWith("validation is off")) validated = false;
                 if (m.Validation || m.Severity == GpuSeverity.Error) Interlocked.Increment(ref faults);
                 Console.WriteLine($"[{m.Severity}] {m.Text}");
             },
@@ -83,12 +86,12 @@ public static class Program
                 Console.WriteLine(Usage);
                 return command == "" ? 0 : 1;
         }
-        Console.WriteLine(faults == 0 ? "no faults" : $"{faults} faults");
+        Console.WriteLine((faults == 0 ? "no faults" : $"{faults} faults") + (validated ? "" : " seen WITHOUT the validation layer, which finds most of them"));
         return faults == 0 ? 0 : 1;
 
         bool Keep(byte[] pixels)
         {
-            if (Value("--out") is { } file) PngFile.Write(file, size[0], size[1], pixels);
+            if (Value("--out") is { } file) Png.Save(new Picture(size[0], size[1], pixels), file);
             return Value("--like") is not { } other || Like(pixels, size[0], size[1], other);
         }
     }
@@ -98,8 +101,9 @@ public static class Program
     /// </summary>
     static bool Like(byte[] pixels, int width, int height, string file)
     {
-        var (otherWidth, otherHeight, other) = PngFile.Read(file);
-        if ((width, height) != (otherWidth, otherHeight)) throw new GpuException($"{file} is {otherWidth}x{otherHeight}, this picture {width}x{height}");
+        var picture = Png.Load(file);
+        byte[] other = picture.Rgba;
+        if ((width, height) != (picture.Width, picture.Height)) throw new GpuException($"{file} is {picture.Width}x{picture.Height}, this picture {width}x{height}");
         int far = 0, any = 0, most = 0;
         for (int i = 0; i < pixels.Length; i += 4)
         {

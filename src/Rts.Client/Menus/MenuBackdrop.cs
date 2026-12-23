@@ -25,7 +25,7 @@ public sealed class MenuBackdrop : IDisposable
     public void Draw(float dt, float leftShade = 0.62f)
     {
         FrameClock.Await(_gen);
-        if (_renderer == null && _gen.IsCompletedSuccessfully)
+        if (_renderer == null && _gen.IsCompletedSuccessfully && !Gfx.Vulkan) // (VK5) fills this
         {
             _terrain = _gen.Result;
             _renderer = new TerrainRenderer(_terrain);

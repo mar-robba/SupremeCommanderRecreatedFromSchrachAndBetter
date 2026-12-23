@@ -23,6 +23,7 @@ public sealed partial class GameSession
     /// </summary>
     public void Frame(float dt, bool interactive = true)
     {
+        if (Gfx.Vulkan) { FrameVulkan(dt, interactive); return; } // (VK4) GameSession.FrameVulkan.cs
         var ctx = Ctx;
         ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette); // (I5) team colours option (also changed in game)
         if (!_faultLogged && Runner.Fault is Exception fault) { _faultLogged = true; CrashLog.Record(fault, "sim thread", fatal: false); }

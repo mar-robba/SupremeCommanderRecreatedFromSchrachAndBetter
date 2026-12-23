@@ -1,6 +1,7 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Text;
+using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Audio;
 
@@ -8,7 +9,7 @@ namespace Rts.Client.Audio;
 /// <c>--audio-dump DIR [--audio-only id,id]</c> (no window, no device): synthesizes the sound bank on one thread (time
 /// printed), writes a WAV per sound × variant, 60 s of music and of ambience, <c>metrics.csv</c> and one spectrogram
 /// sheet <c>spectrograms.png</c> (log frequency 40 Hz - 18 kHz, one cell per sound, variant 0), and prints every
-/// metric with the result of <see cref="SoundChecks"/> (exit 1 = a sound breaks a rule). Pure C# (own WAV / PNG writers,
+/// metric with the result of <see cref="SoundChecks"/> (exit 1 = a sound breaks a rule). Pure C# (own WAV writer,
 /// a 3×5 pixel font), so an agent can read the sheet.
 /// </summary>
 public static class AudioDump
@@ -243,7 +244,9 @@ public static class AudioDump
                 }
             }
         }
-        WritePng(path, img, w, h);
+        var picture = new Picture(w, h);
+        for (int i = 0; i < w * h; i++) picture.Pixels[i] = new Colour(img[3 * i], img[3 * i + 1], img[3 * i + 2]);
+        Png.Save(picture, path);
     }
 
     private static (byte, byte, byte) Heat(float t)
@@ -291,50 +294,5 @@ public static class AudioDump
                                 }
             x += 8;
         }
-    }
-
-    /// <summary>Minimal PNG writer: 8-bit RGB, filter 0, one zlib IDAT chunk.</summary>
-    public static void WritePng(string path, byte[] rgb, int w, int h)
-    {
-        using var raw = new MemoryStream();
-        using (var z = new ZLibStream(raw, CompressionLevel.Optimal, leaveOpen: true))
-            for (int y = 0; y < h; y++) { z.WriteByte(0); z.Write(rgb, y * w * 3, w * 3); }
-        using var f = File.Create(path);
-        f.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
-        var ihdr = new byte[13];
-        BE(ihdr, 0, w); BE(ihdr, 4, h);
-        ihdr[8] = 8; ihdr[9] = 2;
-        Chunk(f, "IHDR", ihdr);
-        Chunk(f, "IDAT", raw.ToArray());
-        Chunk(f, "IEND", []);
-    }
-
-    private static void BE(byte[] b, int o, int v) { b[o] = (byte)(v >> 24); b[o + 1] = (byte)(v >> 16); b[o + 2] = (byte)(v >> 8); b[o + 3] = (byte)v; }
-
-    private static void Chunk(Stream s, string type, byte[] data)
-    {
-        var head = new byte[8];
-        BE(head, 0, data.Length);
-        Encoding.ASCII.GetBytes(type, 0, 4, head, 4);
-        s.Write(head);
-        s.Write(data);
-        uint crc = Crc(Crc(0xFFFFFFFFu, head.AsSpan(4)), data) ^ 0xFFFFFFFFu;
-        var c = new byte[4];
-        BE(c, 0, (int)crc);
-        s.Write(c);
-    }
-
-    private static uint[]? _crcTable;
-
-    private static uint Crc(uint crc, ReadOnlySpan<byte> data)
-    {
-        var t = _crcTable ??= Enumerable.Range(0, 256).Select(n =>
-        {
-            uint c = (uint)n;
-            for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
-            return c;
-        }).ToArray();
-        foreach (byte b in data) crc = t[(crc ^ b) & 0xFF] ^ (crc >> 8);
-        return crc;
     }
 }

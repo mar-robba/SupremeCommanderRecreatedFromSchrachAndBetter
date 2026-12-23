@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Gpu;
 using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.Input;
@@ -23,6 +24,7 @@ public static partial class GameApp
 {
     public static void Run(ClientOptions opt)
     {
+        Gfx.Choose(opt); // (VK4) before any door is used
         if (opt.Stage != null) { Rendering.Cad.CadStage.Run(opt); return; } // (track C, G1) a model alone, no game
         FrameClock.Fixed = opt.FixedClock; // (R1)
         if (opt.MousePos is Vector2 mouse) FrameClock.FixedMouse = mouse;
@@ -56,9 +58,9 @@ public static partial class GameApp
         int height = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Height : settings.Height;
         // (V1) the window is multisampled only for the no-post-fx path (Low): the HDR scene target has its own MSAA.
         GameWindow.SetFlagsBeforeOpen((GraphicsSettings.WindowMsaa(settings) ? WindowFlags.Msaa4xHint : 0) | WindowFlags.ResizableWindow | (opt.Hidden && opt.ScreenshotPath != null ? WindowFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : WindowFlags.VSyncHint));
-        Rendering.FrameProfiler.GpuEnabled = opt.ScreenshotPath != null || Rendering.PerfLog.Enabled; // GPU stage timings
+        Rendering.FrameProfiler.GpuEnabled = !Gfx.Vulkan && (opt.ScreenshotPath != null || Rendering.PerfLog.Enabled); // GPU stage timings
         GameWindow.WarningsOnly();
-        GameWindow.Open(width, height, "RTS — Supreme Commander-like");
+        GameWindow.Open(width, height, "RTS - Supreme Commander-like");
         if (Rendering.FrameProfiler.GpuEnabled) Rendering.PerfRun.Start(); // (R1) before anybody loads a GL function
         AppIcon.SetWindowIcon();
         GraphicsSettings.Init(settings, opt); // shadows, particles, terrain detail, UI scale, VSync, FPS cap, camera (CLI wins)
@@ -92,11 +94,21 @@ public static partial class GameApp
             _ => new MainMenuScreen(app),
         };
 
+        Action[] closing =
+        [
+            app.Dispose,
+            () => Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)), // replay/save files still being written
+            audio.Dispose,
+            GameWindow.Close,
+        ];
         int frame = 0;
+        try // (VK4) a lost card ends the loop: the catch below
+        {
         while (!GameWindow.ShouldClose() && !app.QuitRequested)
         {
             FrameClock.NextFrame();
             float dt = FrameClock.Dt;
+            if (frame == opt.LoseDevice) Gfx.Frame.Device.SimulateLoss(); // (VK4)
             GameWindow.BeginFrame();
             app.Current.Frame(dt);
             bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
@@ -115,10 +127,16 @@ public static partial class GameApp
             }
             app.EndFrame();
         }
+        }
+        catch (GpuDeviceLostException e)
+        {
+            string? save = null, notSaved = null;
+            try { Ending.RunAll([() => notSaved = app.SaveAtTheEnd(path => save = path), .. closing]); }
+            catch (Exception second) { CrashLog.Record(second, "closing after a lost card", fatal: false); }
+            Ending.Tell(e, save, notSaved);
+            return;
+        }
         if (opt.ScreenshotPath == null && Rendering.PerfRun.On) Console.WriteLine("perf-log: end of the run" + Rendering.PerfRun.Summary()); // (R1)
-        app.Dispose();
-        Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)); // replay/save files still being written
-        audio.Dispose();
-        GameWindow.Close();
+        Ending.RunAll(closing);
     }
 }

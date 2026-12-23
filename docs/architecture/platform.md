@@ -4,7 +4,8 @@ What the game says to the machine, in types and calls of its own, so that the li
 from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core.md) sections 4.1 (rule 9) and "VK1".
 
 **Contracts of this area**
-- `src/Rts.Platform` has no package, no reference to the game, and names no library and no unit.
+- `src/Rts.Platform` has no reference to the game and names no unit. Its one package is SDL3 (`ppy.SDL3-CS`), named only in `src/Rts.Platform/Sdl/`; who refers to the project
+  gets the libraries but cannot compile against SDL (`PrivateAssets`); `RaylibFilesTests` holds it, as it holds Vulkan's binding in `src/Rts.Gpu`.
 - `Colour` is 4 bytes R G B A, `RectF` 4 floats, `Camera3` and `Ray3` have the memory of raylib's; `Key` and `MouseKey` have the names and the numbers of
   raylib (GLFW). A backend converts by reinterpreting. `PlatformTypesTests` compares all of it with raylib while raylib is here.
 - The names of `Key` are a file format (saved key bindings), its rows (0-9, A-Z, F1-F12, keypad 0-9) are counted on. A backend
@@ -16,6 +17,26 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   without a caller in the game: a new shape enters its interface together with the code that needs it.
 - raylib's side is `src/Rts.Client/Backend/Raylib/` alone (`RaylibWindow.cs`, `RaylibInput.cs`, `RaylibDraw2D.cs`, `RaylibDraw3D.cs`, `RaylibTypes.cs`, `Media*.cs`), and
   VK8 deletes it. `RaylibTypes` (`Rl()`, `Ours()`) is for the files that still hold raylib's own things: textures, render targets, meshes.
+- **Which library is behind the doors** is chosen once, first thing in `GameApp.Run`, by `Gfx.Choose`: `--gfx gl` (raylib, the default until VK8) or `--gfx vk`;
+  no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process) but its sound, which has imports of its own (`MediaSound.cs`);
+  `RaylibTypes.Refuse` turns any other call into an exception with the caller in its stack.
+- Vulkan's side is `src/Rts.Client/Backend/Vulkan/`: `VulkanWindow.cs` (a window whose picture is Vulkan's), `VulkanFrame.cs` (gpu.md "The game's frame"), `VulkanDraw2D.cs` and
+  `VulkanDraw2D.Pictures.cs` (the shapes, pictures and letters of a frame: gpu.md "The interface"), `VulkanDraw3D.cs` (world to screen and back; its shapes draw nothing until VK5). `GroundPick.cs` finds the ground under a pixel from the map alone.
+- `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. Every other run opens `SdlWindow` with `SdlInput`:
+  `SdlInput.Take` turns events into the state of a frame without a window; `SdlKeys.cs` holds SDL's places on the keyboard as `Key`; `WindowSurface.cs` gives the window to `Rts.Gpu`, which does not know `Rts.Platform`. X11 or Wayland is SDL's choice, `SDL_VIDEO_DRIVER` is stronger.
+- **Two sizes of the window.** `Width` / `Height` and `MonitorWidth` / `MonitorHeight` are window pixels: interface, pointer, picking, the camera's shape. `RenderWidth` / `RenderHeight`
+  are the card's pixels: every picture that is drawn (`VulkanFrame.Target`, `PostFx` on raylib). They differ on a scaled Wayland screen (at 1.33: 600x360 and 800x480) and the game
+  is sharp there; on X11 they are equal and the desktop does the scaling.
+- SDL3's window as the desktop knows it: application id `rtsgame` (X11 and Wayland), so GNOME finds the icon of the installed `rtsgame.desktop`; without that file GNOME 50 shows
+  a generic icon, whatever `SetIcon` gave (raylib's window too, which it never finds).
+- Out of sight (`SdlWindow.Unseen`: minimised, or covered and the system says so) the frame is drawn and not shown, at 60 a second at most. Size of a maximised window: the
+  resolution chosen in the settings comes with the way back to a normal window.
+- No window, or no card for it: `Ending.cs` tells the player once, on the console and through `SdlMessage.cs` (a message window of the system's, which SDL shows also after its own end),
+  exit code 1, nothing in the crash log. `Ending.PlayerIsThere` is the one place that says whether a window may wait for an answer: not with `--screenshot`, `--hidden` or `--frames`, nor in a test.
+- The card is lost while playing (`GpuDeviceLostException` out of the loop of `GameApp.Run`): one more autosave where an autosave is allowed (`IScreen.SaveAtTheEnd`: not in a
+  multiplayer game, a replay, a sandbox, or with the setting off; a screen that owns a paused game passes the call on) and only into an empty slot or after a minute of play
+  (`Autosave.SlotAtTheEnd`: a card that fails at every start must not replace the good ones), then everything closes as at any end, each part also after a fault in another, then the
+  report goes to `graphics-lost.log` beside the crash log and the message names both files, or says why no game was saved; exit code 1. The game does not go on: nothing makes the device again. `--lose-device N` simulates it (COMMANDS).
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
 ## Media: fonts, pictures, meshes, sound
@@ -28,7 +49,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - Pictures: `Media/Picture.cs`, always RGBA with straight alpha, rows from the top. What a card gives back from a render target starts from
   the bottom: the caller turns it. `Media/PictureResize.cs` is a port of stb_image_resize2. `MediaPictureTests` compares
   each operation with raylib, byte by byte.
-- PNG files: `Media/Png.cs` reads 8 bits a channel, not interlaced, and always writes PNG, whatever the name of the file ends with. `Load` and `Save` throw;
+- PNG files: `Media/Png.cs` is the only PNG code (game, laboratory of `Rts.Gpu`, tests). It reads 8 bits a channel, not interlaced, and always writes PNG,
+  whatever the name of the file ends with, packed at zlib's fastest level (the usual one costs a screenshot 0.25 s for a file 16 % smaller). `Load` and `Save` throw;
   `TryLoad` (null) and `TrySave` (false) are for a picture the game can do without: **a missing or broken file never ends the game** (no detail
   atlas = plain units, an empty tile on a sheet, `PICTURE NOT WRITTEN` and exit code 1 for a screenshot somebody asked for).
 - The screen is read by `ShotCapture.ReadScreen` alone, before `GameWindow.EndFrame` ([rendering.md](rendering.md), "Comparing pictures").
@@ -36,7 +58,9 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   different lengths, indices outside and more than 65,535 vertices are refused at the making. `MeshBuilder.Build` makes it,
   `InstancedMesh` takes it to the card.
 - Sound: `Media/ISoundOut.cs` is the only door to the loudspeakers; `Audio/` speaks to nothing else ([audio.md](audio.md)). No device is no error.
-- Raylib's side: `MediaFont` (until VK4), `MediaPicture` and `MediaMesh` (VK7), `RaylibSoundOut` in `MediaSound.cs` (VK8), the only files that hand
+- Textures and letters of the interface go through `Draw2D` too: made from a `Picture` or a `FontAtlas`, written again, freed, drawn by a number of our own. **Who makes one frees
+  it**; the door frees what is left when the window closes. A texture drawn in this frame may be freed or written at once, on Vulkan nothing waits for it.
+- Raylib's side: `MediaFont`, `MediaPicture` and `MediaMesh` (VK7), `RaylibSoundOut` in `MediaSound.cs` (VK8), the only files that hand
   these types to raylib. The tests that compare with raylib go when it goes (VK8). What needs a window (textures, the screen, the upload of
   a font and of a mesh, raylib's own `ImageDrawText`) was compared once, on 2026-12-23, in a hidden one: 0 bytes different.
 
@@ -56,20 +80,26 @@ Files and top-level types of this area: [index/platform.txt](index/platform.txt)
 
 ## What a library behind the doors must keep (for VK4)
 
-Habits of the game that no picture shows. `InputHabitsTests` was written on the game before the doors and plays into raylib's own state: with SDL3 it
-needs another way in, the expected answers stay. `InputDoorTests` plays into `FakeInput`: it holds the game's half, whatever the library.
+Habits of the game that no picture shows. `InputHabitsTests` was written on the game before the doors and plays into raylib's own state;
+`SdlInputTests` gives SDL's events by hand to `SdlInput.Take`, without a window, and expects the same answers; `InputDoorTests` plays into `FakeInput`:
+it holds the game's half, whatever the library.
 - **State changes once per frame**, in `GameWindow.EndFrame`; pressed and released last exactly one frame.
 - **Keys** are places on the keyboard, not letters: `Key.Q` is right of Tab on every layout. `KeyPressed` ignores the system's repeat, `KeyRepeated` is
   only that repeat. Backspace takes one letter at the press and one per repeat; Enter and Escape never count at a repeat, or a held Enter would send twice.
-  A key that goes down **and up** between two frames is lost for `KeyPressed` in raylib (it compares the state at two frames) but is in the key queue: SDL3
-  gives both events, so VK4 can count it as pressed; nothing in the game relies on the loss.
+  A key or button that goes down **and up** between two frames counts as pressed, and its release comes with the next frame (SDL3). raylib loses it for
+  `KeyPressed` (it compares the state at two frames) and has it only in the key queue; nothing in the game relies on the loss.
+- **The window goes behind**: every key and button held is let go at once, because the system sends their release to another window.
 - **Key queue** (`NextKey`): all the keys of the frame, in order, 0 at the end. The key editor empties it when a capture begins.
 - **Characters** (`NextChar`): all those of the frame, in order, after layout and dead keys, repeats included. A field that opens throws away those of its
   own frame, or the hotkey that opened it would be its first letter. SDL3 sends characters only while its text input is on.
 - **Wheel**: away from the hand is positive; one step is 1, a touchpad gives fractions, and the zoom takes them (0.82 to the power of the steps).
-- **Pointer**: free look hides it and reads where it is, frame after frame; it is moved back only within 40 pixels of the window's edge and at the end
-  of the look, never every frame, because some systems lose motion after a move. A hidden pointer therefore still has a position; after
+- **Pointer**: free look holds it (`HoldPointer`) and reads where it is, frame after frame; it is moved back only within 40 pixels of the window's edge and
+  at the end of the look, never every frame, because some systems lose motion after a move. A held pointer therefore still has a position; after
   `MovePointer` the position is the new one at once, or the camera turns back, and `MouseDelta` does not count the jump.
+  Held: raylib only hides it, SDL3 gives the movements alone, at the speed of the ordinary pointer (`SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE`: accelerated,
+  on X11 and Wayland). On Wayland the first event of a look is sometimes missing (one of the mouse's many a second; seen on a headless screen).
+  A pointer that is only hidden (the game draws its own over the world) stays the system's.
+- X11: of the first steps of the wheel after the pointer comes in, one can be lost (seen once, cause unknown).
 - **Edge scroll** wants the pointer over the window (`IsCursorOnScreen`) and the window in front (`IsFocused`).
 - **Exit key**: none (`SetExitKey(Key.Null)`); Escape belongs to the menus. **Clipboard**: null for "nothing" and for "not text".
 - **Drawing**: `Draw2D.Triangle` draws nothing for clockwise corners; scissors do not nest; blending goes back to alpha at `EndBlend`.

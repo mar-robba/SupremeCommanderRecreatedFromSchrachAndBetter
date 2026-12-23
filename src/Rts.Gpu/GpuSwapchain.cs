@@ -101,7 +101,9 @@ public sealed unsafe class GpuSwapchain : IDisposable
             if (width <= 0 || height <= 0) return null;
             // Against what was asked, not what was given: a size the driver corrects would be asked for ever.
             if ((_stale || _asked != (width, height)) && !Rebuild(width, height)) return null;
+            long from = System.Diagnostics.Stopwatch.GetTimestamp();
             VkResult result = _device.Api.vkAcquireNextImageKHR(_chain, ImageWait, ImageReady, VkFence.Null, out _image);
+            _device.StoodStill(from); // with vsync the frame waits for the screen here
             if (result is VkResult.ErrorOutOfDateKHR or VkResult.ErrorSurfaceLostKHR)
             {
                 _stale = true;

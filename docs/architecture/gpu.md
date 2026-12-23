@@ -1,7 +1,7 @@
 # GPU: Rts.Gpu, the small Vulkan layer (track R, VK2 and VK3)
 
 `src/Rts.Gpu` draws with Vulkan 1.3 and knows nothing of the game; `tools/Rts.GpuLab` is the program that shows it, `tests/Rts.Gpu.Tests`
-the proof. **The game does not use it yet** (VK4 on). Design and decisions: [track R](../roadmap2/track-R-render-core.md) sections 4.1-4.3.
+the proof. The game draws its frame with it only with `--gfx vk` ("The game's frame" below). Design and decisions: [track R](../roadmap2/track-R-render-core.md) sections 4.1-4.3.
 
 **Contracts of this area**
 - Only `src/Rts.Gpu` names Vulkan, and no public type of it shows a type of the binding. It does not name the window library: a window is an
@@ -42,7 +42,6 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 | `GpuLostReport.cs` | the report's text and how far each pass got |
 | `GpuPipeline.cs`, `PipelineFile.cs` | the record a pipeline is made from, and its shaders; the file of compiled pipelines |
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
-| `PngFile.cs` | pictures of samples and tests |
 | `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`, `sun.glsl`, `fog.glsl`, `lights.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
 | `tools/Rts.GpuLab/`: `Samples/ProofSample.cs`, `ProofRun.cs`, `Shaders/proof*` | the proof scene (16,384 tanks from unit rows, sun shadow, 4 samples, tone map, a line of text) and what draws it without a window and measures it |
 
@@ -59,6 +58,21 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 - **Reload**, only in a Debug build: the laboratory's `ShaderReload` looks at the files' times, runs the build's compiler as a process and gives the
   device what came out (`GpuDevice.ReplaceShaders`: same handles, all pipelines or none). A broken shader keeps the old ones and prints its error. The paths
   it needs are attributes that `Shaders.targets` writes into Debug assemblies alone.
+
+**The game's frame** (`--gfx vk`, VK4; `src/Rts.Client/Backend/Vulkan/`)
+- `VulkanWindow` opens and closes the frame at `GameWindow.BeginFrame` / `EndFrame`; `VulkanFrame` holds the device, one picture of the window's size (`Target`, display-encoded colours) and its copy to
+  the window. Order: the scene, at its marked place in `GameSession.FrameVulkan.cs`, then what `Draw2D` collected, then the copy.
+- A pass into `Target` declares `Color(frame.Target, frame.Background())`: the colour of `Draw2D.Clear` for the first pass of the frame, keep for the others.
+- `VulkanFrame.ReadScreen` sends the frame so far, reads `Target` and opens the frame again over the same picture: a screenshot in the middle of a frame costs nothing of what follows.
+- The renderers of OpenGL are not made (`GameSession`: their fields are null); a message of the validation layer gives exit code 1.
+
+**The interface** (VK4 b; `VulkanDraw2D.cs`, `ui-flat.vert` / `.frag`)
+- One row of 48 bytes for each shape, letter or picture (`FlatShape`), in the order of the calls, read by address; six corners each; one pipeline, one draw for each piece between two changes of the scissor.
+  Coordinates are pixels of the window, the shader alone knows the scale of the card.
+- Circles, rings, polygons, triangles and slanted lines get their edge from the distance to it, soft over one pixel of the card. Boxes and lines parallel to the screen stay hard: a
+  soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch.
+- Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
+- `InterfaceSheetTests` draws every call on the processor-only driver, at two scales of the card, and allows no pixel to differ from the pictures beside it.
 
 **Common includes** (`src/Rts.Client/Shaders/`, for the game's Vulkan shaders; compiled today only by the laboratory)
 - An include reads what it needs from a structure behind an address and keeps nothing global; it does not know who calls it. Its C# twin has the same
@@ -112,5 +126,7 @@ the answers no healthy driver gives through `StandIn` (it swaps single functions
 - Mutter 50.1 `--headless` stops showing a window with vsync when nothing else on that screen is drawn: images late for ever
   (seen in about half of the runs; with another window drawing beside it, never). On the real screen single images come late: 8 of 490 frames in the last
   `resize` run, 3 of them with nothing changing; whether pictures came again after those 3 was not recorded. VK4 must watch this.
+  The game's own window (`SdlWindow`, 2026-12-23, `LAB resize`, headless, Wayland): alone 42 late images and exit 1, with another window drawing beside it
+  6 and no fault. Alone it also stops the game's loop for 0.2 to 0.3 s now and then, and what is typed meanwhile comes in one frame; X11 on the same screen does not.
 - Wine 10: samples and proof scene without a window equal to Linux to the pixel, and `tools/Rts.ShaderBuild` compiles there to the same code. In a window with vsync `vkAcquireNextImageKHR` gives no image any more after 17 pictures
   (seen only on the headless screen, with and without another window drawing). Open, for VK4.
