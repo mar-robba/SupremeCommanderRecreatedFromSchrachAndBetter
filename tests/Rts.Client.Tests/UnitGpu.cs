@@ -3,7 +3,7 @@ using Rts.Gpu;
 
 namespace Rts.Client.Tests;
 
-/// <summary>A device on the processor-only driver for the tests of the unit tables: one message of the validation layer fails the test.</summary>
+/// <summary>A device on the processor-only driver for the tests of the unit tables: one message of the validation layer fails the test, or a pipeline made after loading.</summary>
 internal static class UnitGpu
 {
     public static void Run(Action<GpuDevice> body)
@@ -12,9 +12,9 @@ internal static class UnitGpu
         using (var device = new GpuDevice(new GpuOptions
         {
             Kind = GpuKind.Cpu, Validation = GpuValidation.Required, UploadRingBytes = 4 << 20,
-            OnMessage = m => { if (m.Validation || m.Severity == GpuSeverity.Error) lock (faults) faults.Add(m.Text); },
+            OnMessage = m => { if (m.Validation || m.Severity == GpuSeverity.Error || m.Text.Contains("made after loading")) lock (faults) faults.Add(m.Text); },
         })) body(device);
-        Assert.True(faults.Count == 0, "messages of the validation layer:\n" + string.Join("\n", faults));
+        Assert.True(faults.Count == 0, "messages of the device:\n" + string.Join("\n", faults));
     }
 
     public static GpuShader Shader(string name)

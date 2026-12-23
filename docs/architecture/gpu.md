@@ -104,6 +104,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - Bodies have the tone of the faction's palette (`ModelMesh.ToneFirst`), gl's do not: its `MeshBuilder.Build` copies the colours before the tone (V13).
 - `UnitSelection`: a sphere a solid unit, once a tick (`LookOf` names what is not solid); a frame sets the levels from the camera, then each pass has a list of its own (`UnitDraws`).
 - `UnitPass` draws them: `Update` after the poses, `Choose` before the passes, `Declare` and `Draw` inside the sun's pass and the picture's. Shaders: `units.vert`, `units.frag`, `units-shadow.vert`, `units-pass.glsl`.
+- What 16,000 units cost (`UnitNumbersTests`, how to run it in its header; Release, 2026-12-23, load 17 to 20, mains, profile performance): levels and both lists 0.29 to 0.44 ms on one
+  thread, a tick 0.5 to 1.9 ms and 1.02 MB. Sent a frame: 5 KB near, 38 KB at 200 units, 127 KB when both lists hold all of them. Allocated: nothing.
 - Shaders that only a test runs live in `tests/Rts.Client.Tests/Shaders/` and are compiled into the test program.
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)
