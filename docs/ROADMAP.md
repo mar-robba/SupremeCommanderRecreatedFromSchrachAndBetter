@@ -46,6 +46,11 @@ A **wave** is a batch of modules built by agents and merged before the next one 
 As written when each module closed; some were done since by Roadmap 2 modules, so check the code before starting one. A module that leaves
 something out adds its line here; who does one deletes it.
 
+**Review findings left open** (WORKFLOW "Lifecycle of a wave" step 6; one line each: `file:line`, the defect, the module reviewed. Before
+writing a brief, search here for the files it touches)
+
+- none yet (rule of 2026-12-23).
+
 **Wave 6+ plan (audit 2026-10-23)**
 
 - (7b): G20 range/intel overlays for the selection (done in 10b-2); bookmarks are per session (not saved) with no on-screen list; class filters (Ctrl+Shift+L/A/N/E) have no "add" variant; Ctrl+A/Z/C, Alt+1-5, Backspace, Y and Alt+click pings were tested by unit tests and screenshot hooks only, not by hand in a game window (a desktop may grab Alt+digit / Alt+click); "structure lost" also fires on self-destruct (fixed in 10b-2); wall-sized structures toast "×N".
