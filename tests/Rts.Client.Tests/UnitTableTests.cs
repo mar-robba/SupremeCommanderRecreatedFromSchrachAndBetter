@@ -15,7 +15,7 @@ public class UnitTableTests
     record struct CheckedCorner(Vector4 Place, Vector4 Normal, Vector4 OnBone, Vector4 Skin);
 
     [StructLayout(LayoutKind.Sequential)]
-    record struct CheckUnitsParameters(ulong View, ulong Before, ulong Now, ulong OfFrame, ulong Models, ulong Vertices, ulong Skins, ulong Bones, ulong Entries, ulong Made, float Time);
+    internal record struct CheckUnitsParameters(ulong View, ulong Before, ulong Now, ulong OfFrame, ulong Models, ulong Vertices, ulong Skins, ulong Bones, ulong Entries, ulong Made, float Time);
 
     [Fact]
     public void TheTablesAreTheirTwins()

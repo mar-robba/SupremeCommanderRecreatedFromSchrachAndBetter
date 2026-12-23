@@ -14,7 +14,7 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
   two `UnitView`s by itself. How a unit leans is in `PoseRules` (`Rendering/Core/PoseRules.cs`), in two halves: per tick and in the row (ground
   tilt, bank, flight pitch), and per frame for what is drawn (bob, waves). Also of the frame, not in the table: a near walker's stand on the
   ground, the Salem's lift and legs, recoil, warp-in, death. `UnitRow.Built` and `Damage` are drawn with the current row's value, not mixed.
-- **The models on the card for Vulkan** (R4): `Rendering/Core/ModelMesh.cs` (levels, turret copied per pivot, skins, sphere) and `Rendering/Core/MeshPool.cs`; [gpu.md](gpu.md) "Units".
+- **The models on the card for Vulkan** (R4): `Rendering/Core/ModelMesh.cs` (levels, turret copied per pivot, skins, sphere) and `Rendering/Core/MeshPool.cs`; the poses of every tick: `Rendering/Core/UnitTable.cs`; [gpu.md](gpu.md) "Units".
 - **What a frame looks for among all units is found once per tick** (R3): `UnitLists` (`Rendering/Core/UnitLists.cs`, in `PoseTable.Lists`), one
   `UnitList` per question (burning, builders, wakes, the four icon layers, ...), as sim slots in slot order; `snapshot.At(slot)` gives the view.
   A list knows only what the tick decides: in view, selected, submerged, whose units they are stay with the reader. No new loop over

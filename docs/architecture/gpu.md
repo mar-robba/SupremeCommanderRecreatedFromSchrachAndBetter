@@ -97,6 +97,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   under the blueprint's number. Full: twice as large by `GpuDevice.Copy`, and the **handles change**, so ask for them after the last model of the frame. Start 24 MB, all 356 models
   36 MB. A model at its first use costs its thread 1.2 to 1.7 ms, the largest 17 to 24, before the compiler is warm 4.2 and 61 (Release, load 12): whoever loads
   a game calls `Fill` with the models of its factions (all: 0.2 to 0.6 s on 16 threads). No copy stays in memory: picking and hit boxes never read a drawn mesh.
+- `UnitTable`: the two tables of `PoseTable` on the card, one sent a tick, both when both are new (`PoseTable.Writes` says it). Its handles change places at
+  every tick: ask for them after `Update`. A row whose unit is not in the current snapshot is an old one, never to be drawn.
 - Bodies have the tone of the faction's palette (`ModelMesh.ToneFirst`), gl's do not: its `MeshBuilder.Build` copies the colours before the tone (V13).
 - Shaders that only a test runs live in `tests/Rts.Client.Tests/Shaders/` and are compiled into the test program.
 
