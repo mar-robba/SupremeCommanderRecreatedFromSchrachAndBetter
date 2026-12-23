@@ -35,7 +35,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 
 **Shaders**
 - GLSL 4.6 in `Shaders/*.vert|.frag|.comp` of the project that uses them; a project that imports `tools/gpu/Shaders.targets` gets them compiled by
-  its build and embedded as `FILE.spv`. Includes (`*.glsl`) are looked for beside the shader, then in the folder `Shaders/` of Rts.Gpu and of Rts.Client (their first files come with VK3's next steps).
+  its build and embedded as `FILE.spv`. The paths come from the build (the tool's from its project reference), so an artifacts folder works too. Includes (`*.glsl`) are looked for beside the shader, then in the folder `Shaders/` of Rts.Gpu and of Rts.Client (their first files come with VK3's next steps).
 - `tools/Rts.ShaderBuild` compiles, with the compiler inside a package: no tool of the system. It starts only when a file is newer than its result and
   compiles only what changed by content (source, includes, its own version). A fault stops the build with file and line, also inside an include;
   `spirv-val` runs where it is installed. No program of ours refers to it: the game holds no compiler.
