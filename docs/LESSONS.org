@@ -1192,3 +1192,25 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: un metodo solo (~UnitRenderer.ClearActive~), un elenco solo delle mesh (~UnitModel.MeshAt~) e un test che cerca i campi per
   riflessione (~UnitModelMeshTests~). Lezione: una lista svuotata a mano in più posti dimentica ciò che si aggiunge dopo; "è attivo" si
   scrive in un campo, non si deduce dai conteggi.
+
+** Miniature prese da una finestra tagliata dal desktop
+- Errore: (V13, trovato da R1) le 30 miniature di riferimento venivano da una finestra visibile: chiesta a 1920x1080, i pannelli del desktop
+  la tagliavano a 1920x1024, e nessuno lo diceva. Con la finestra nascosta la misura è quella vera, le proporzioni cambiano e tutte le 30 viste
+  risultavano diverse, anche quelle in cui il gioco non era cambiato: la causa vera restava coperta dalle altre.
+- Soluzione: ogni cattura automatica è nascosta (~--hidden~) e il confronto rifiuta immagini di misura diversa (~3d2e2e1~). Lezione: chi salva
+  un'immagine di riferimento controlla la misura ottenuta, non quella chiesta; un riferimento non dipende dal desktop di chi lo prende.
+
+** Controlli verdi che non avevano confrontato niente
+- Errore: (R1) più strade portavano a "tutto uguale" senza un confronto: ~--against~ senza cartella, ~--only~ con un nome sbagliato, un client
+  caduto dopo l'ultima vista, un'immagine non scritta con quella vecchia ancora al suo posto. E nove righe della lista di riferimento
+  fotografavano una scena in cui il comando non aveva selezionato niente, o il soggetto era fuori dall'inquadratura.
+- Soluzione: le immagini vecchie si tolgono prima, il codice d'uscita del client conta, un nome o un valore che non esiste è un errore (~333a047~);
+  guardando un campione di immagini si sono trovate e corrette le nove righe (~73fcc82~). Lezione: un controllo dice quante cose ha confrontato e fallisce se
+  sono zero; di una lista di immagini nuova si guarda ogni riga almeno una volta.
+
+** Lo strumento che misura finisce dentro la misura
+- Errore: (R1) unendo le due metà del modulo, la lettura dell'immagine è passata prima dello scambio dei buffer, cioè dentro il fotogramma
+  misurato: scrivere il PNG diventava sempre il fotogramma peggiore di ogni prova. Le due metà, da sole, erano giuste.
+- Soluzione: ~PerfRun.Outside~ toglie quel tempo dal fotogramma e dal tempo del driver, e un test sul sorgente lo tiene fermo (~156d455~).
+  Lezione: quando si uniscono uno strumento di cattura e uno di misura si guarda quale dei due sta dentro l'altro; un "fotogramma peggiore" che
+  cade sempre nello stesso punto è lo strumento, non il gioco.

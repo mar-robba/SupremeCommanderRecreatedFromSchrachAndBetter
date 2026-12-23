@@ -159,6 +159,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una chiamata nativa per unità non regge 500 unità**: ciò che si disegna per unità si misura con 500 selezionate; un lotto solo, non una chiamata nativa per unità.
 - **Un registro per vittima che alloca a ogni colpo**: lo stato per unità che cresce in partita sta in un pool unico dal primo disegno; lo trova `perf.py`, non i test.
 - **Il lavoro pesante sul filo sbagliato**: ciò che si può fare in anticipo va su un thread a parte; una cache si controlla da tutti i percorsi che la potrebbero usare.
+- **Lo strumento che misura finisce dentro la misura**: unendo cattura e misura si guarda quale sta dentro l'altra; un "fotogramma peggiore" sempre nello stesso punto è lo strumento.
 
 ## 13. Test, gate, copertura
 - **Un controllo che prova la versione di prima**: se un errore corretto "torna", guardare prima quale eseguibile ha girato e quando è stato compilato.
@@ -189,6 +190,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una scena di scenario ferma la simulazione**: uno scatto di scenario mostra lo stato, non gli effetti che durano un tick. (aperto)
 - **Una tolleranza su tutta l'immagine non vede le unità sparite**: un controllo visivo si prova con il guasto che deve trovare prima di fissarne le soglie.
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
+- **Miniature prese da una finestra tagliata dal desktop**: di un'immagine di riferimento si controlla la misura ottenuta, non quella chiesta.
+- **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
 - **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.
 
 ## 15. Mappe e terreno
