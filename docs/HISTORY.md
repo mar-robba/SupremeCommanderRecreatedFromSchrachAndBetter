@@ -4291,6 +4291,30 @@ games do not repeat to the pixel (their simulation has its own thread). A hook t
 with a core dump. The line `shot thumbs` of `check.py` still blames the load when it fails. `client_log.py` refuses runs whose GPU clocks differ:
 on this laptop it may refuse often. `SyncCadModels` (`UnitRenderer.Cad.cs`) keeps its own list of meshes to free: use `DisposeMeshes()` (track C).
 
+### (VK2) The device: a small Vulkan layer and its laboratory — report (merged 2026-12-23, d4d951a)
+Second module of track R, new folders only; **the game does not use it yet** (VK4 on). Five agent runs on Opus xhigh (three built it, two repaired what
+one review found: "merge", 11 small defects), 68 files, +4,053, 1,060 of them tests. Merge gate: 15 pass, 0 fail in 5:06 (1006 sim + 1160 client + 59 gpu + 51 net tests).
+
+**What works.** `src/Rts.Gpu`: choice of the card (`--gpu <n>`) with the message when something is missing, swapchain, memory, buffers, textures and samplers behind numbered handles, uploads and reads back,
+two frames in flight, GPU times and names per pass, the report of a lost device. No public type shows Vulkan. `tools/Rts.GpuLab`: three samples (triangle,
+instances, compute) and the window loop (`resize`: 200 events in a row, on X11 and Wayland), with or without a window. Contracts and limits: architecture/gpu.md.
+**Try it:** COMMANDS, "GPU laboratory".
+
+**Tests.** `tests/Rts.Gpu.Tests`: 59 on the processor-only driver, without screen or card, as the line `gpu tests` of `check.py` (fast and merge, about 5 s).
+Pictures equal to the last bit; one message of the validation layer = red; `StandIn` puts a test's own function in the place of one of the driver's, for the
+answers a healthy driver never gives. Under Wine the samples are equal to Linux to the pixel.
+
+**Chosen.** Window library SDL3 through `ppy.SDL3-CS` (both systems' libraries in one package); it stays in the laboratory until VK4. SPIR-V is committed
+until VK3 puts the compiler in the build.
+
+**Design errors found** (LESSONS 2026-12-23). Waits of Vulkan without an end; a workaround that caused the fault it was there for (SDL); error
+paths no test could reach. Open by design: the pass that was running at a loss is exact only with an AMD extension; validation does not see a missing
+barrier on a buffer reached by address (VK3: the address only by declaring the use).
+
+**Known issues / follow-ups (VK4).** Under Wine a window with vsync gets no image after 17 pictures; on a headless Mutter images stop in about half of the
+runs, on the real desktop 8 of 490 came late: no cause found in the layer. Not tried: real Windows, two real screens. An image acquired and not given to
+`EndFrame` makes the next `Acquire` say "twice in a frame". A machine without Vulkan's loader is tested only for the text of its message.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
