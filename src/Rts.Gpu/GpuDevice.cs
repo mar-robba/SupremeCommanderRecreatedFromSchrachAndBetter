@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Vortice.Vulkan;
@@ -5,7 +6,8 @@ using Vortice.Vulkan;
 namespace Rts.Gpu;
 
 /// <summary>
-/// The door to the graphics card: one queue, two frames in flight, recorded by one thread (the one that made it).
+/// The door to the graphics card: one queue, two frames in flight, recorded by one thread (the one that made it; a Debug
+/// build throws at a call from another).
 /// This file: start and end. Frames and late deletion: GpuDevice.Frames.cs. Buffers, textures, samplers, memory:
 /// GpuDevice.Resources.cs. Uploads and reads back: GpuDevice.Transfers.cs. Loss and its report: GpuDevice.Lost.cs.
 /// </summary>
@@ -18,6 +20,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     internal readonly VkDeviceApi Api;
     internal VkInstanceApi InstanceApi => _instance.Api;
     readonly VmaAllocator _allocator;
+    readonly int _thread = Environment.CurrentManagedThreadId;
     bool _disposed;
 
     public GpuAdapterInfo Adapter => _adapter.Info;
@@ -74,16 +77,10 @@ public sealed unsafe partial class GpuDevice : IDisposable
         if (Features.PassMarkers) names.Add("VK_AMD_buffer_marker");
 
         var faults = new VkPhysicalDeviceFaultFeaturesEXT { deviceFault = true };
-        var f13 = new VkPhysicalDeviceVulkan13Features
-        {
-            pNext = Features.FaultReport ? &faults : null, dynamicRendering = true, synchronization2 = true,
-        };
-        var f12 = new VkPhysicalDeviceVulkan12Features
-        {
-            pNext = &f13, timelineSemaphore = true, bufferDeviceAddress = true, descriptorIndexing = true, runtimeDescriptorArray = true,
-            descriptorBindingPartiallyBound = true, descriptorBindingSampledImageUpdateAfterBind = true,
-            shaderSampledImageArrayNonUniformIndexing = true, drawIndirectCount = Features.DrawIndirectCount,
-        };
+        GpuAdapter.Required(out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13);
+        f13.pNext = Features.FaultReport ? &faults : null;
+        f12.pNext = &f13;
+        f12.drawIndirectCount = Features.DrawIndirectCount;
         float priority = 1;
         var queue = new VkDeviceQueueCreateInfo { queueFamilyIndex = _adapter.QueueFamily, queueCount = 1, pQueuePriorities = &priority };
         using var extensions = new VkStringArray(names);
@@ -112,16 +109,30 @@ public sealed unsafe partial class GpuDevice : IDisposable
         }
     }
 
+    /// <summary>Every call that makes, records, uploads or sends starts here.</summary>
+    internal void Enter()
+    {
+        OwnThread();
+        ThrowIfLost();
+    }
+
+    [Conditional("DEBUG")]
+    internal void OwnThread()
+    {
+        if (Environment.CurrentManagedThreadId != _thread) throw new GpuException("the graphics device was called from another thread than the one that made it");
+    }
+
     /// <summary>
     /// Waits for the card, reports every resource still alive as an error (its maker forgot it) and frees everything.
-    /// After a hang without an answer nothing is freed: the driver would wait for ever, and the program is ending.
+    /// After a hang without an answer nothing is freed: the driver would wait for ever, and the program is ending. No
+    /// failure of the card leaves as an exception.
     /// </summary>
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
         if (!Answers()) return;
-        Api.vkDeviceWaitIdle();
+        CheckAtEnd(Api.vkDeviceWaitIdle(), "vkDeviceWaitIdle");
         foreach (string leak in LiveResources()) _instance.Say(GpuSeverity.Error, "never destroyed: " + leak);
         End();
         _instance.Dispose();

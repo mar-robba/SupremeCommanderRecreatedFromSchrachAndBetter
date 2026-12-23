@@ -20,7 +20,7 @@ public sealed unsafe partial class GpuDevice
 
     public void Upload<T>(BufferHandle buffer, long offset, ReadOnlySpan<T> data) where T : unmanaged
     {
-        ThrowIfLost();
+        Enter();
         BufferRecord target = Get(buffer);
         ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(data);
         if (offset < 0 || offset + bytes.Length > target.Size)
@@ -42,7 +42,7 @@ public sealed unsafe partial class GpuDevice
     /// <summary>Fills one level of a texture. After it that level is in use <see cref="GpuUse.Sampled"/>.</summary>
     public void UploadTexture(TextureHandle texture, ReadOnlySpan<byte> pixels, int mip = 0)
     {
-        ThrowIfLost();
+        Enter();
         TextureRecord target = Get(texture);
         int width = Math.Max(1, target.Width >> mip), height = Math.Max(1, target.Height >> mip), row = width * PixelBytes;
         if (mip < 0 || mip >= target.Mips || pixels.Length != row * height)
@@ -146,22 +146,27 @@ public sealed unsafe partial class GpuDevice
 
     byte[] ReadBack(long size, Action<VkCommandBuffer, VkBuffer> copy)
     {
-        ThrowIfLost();
+        Enter();
         if (_frameList != null) throw new GpuException("a read back waits for the card: not inside a frame");
-        BufferHandle handle = CreateBuffer("Rts.Gpu", "read back", size, GpuMemory.ReadBack);
-        BufferRecord target = Get(handle);
-        FlushUploads();
-        CommandList list = RentList("read back");
-        copy(list.Buffer, target.Buffer);
-        Order(list.Buffer, GpuUse.CopyTarget, GpuUse.HostRead);
-        Submit(list, null);
-        WaitFor(_submitted);
-        Check(Vma.vmaInvalidateAllocation(_allocator, target.Allocation, 0, (ulong)size), "vmaInvalidateAllocation");
-        byte[] bytes = new ReadOnlySpan<byte>((void*)target.Mapped, (int)size).ToArray();
-        Destroy(handle);
-        MarkDead();
-        Collect();
-        return bytes;
+        BufferRecord target = MakeBuffer("Rts.Gpu", "read back", size, VmaAllocationCreateFlags.HostAccessRandom);
+        try
+        {
+            FlushUploads();
+            CommandList list = RentList("read back");
+            copy(list.Buffer, target.Buffer);
+            Order(list.Buffer, GpuUse.CopyTarget, GpuUse.HostRead);
+            Submit(list, null);
+            WaitFor(_submitted);
+            Check(Vma.vmaInvalidateAllocation(_allocator, target.Allocation, 0, (ulong)size), "vmaInvalidateAllocation");
+            return new ReadOnlySpan<byte>((void*)target.Mapped, (int)size).ToArray();
+        }
+        finally
+        {
+            // Also after a loss: it must not be reported as a resource somebody forgot.
+            _dying.Add(target);
+            MarkDead();
+            Collect();
+        }
     }
 
     void EndTransfers()

@@ -15,7 +15,6 @@ public sealed unsafe class GpuCommands
     readonly VkDeviceApi _api;
     VkCommandBuffer _list;
     bool _open, _inPass, _drawing;
-    VkPipelineBindPoint _bindPoint;
 
     internal GpuCommands(GpuDevice device) => (_device, _api) = (device, device.Api);
 
@@ -64,6 +63,7 @@ public sealed unsafe class GpuCommands
 
     void Begin(string name, bool drawing)
     {
+        _device.OwnThread();
         if (!_open) throw new GpuException($"pass '{name}' outside a frame");
         if (_inPass) throw new GpuException($"pass '{name}' inside another pass");
         FrameSlot slot = _device.Slot;
@@ -82,16 +82,17 @@ public sealed unsafe class GpuCommands
             }
         }
         _device.Mark(_list, slot, pass, end: false);
-        _api.vkCmdWriteTimestamp2(_list, VkPipelineStageFlags2.TopOfPipe, slot.Clock, (uint)pass * 2);
+        if (_device.HasPassTimes) _api.vkCmdWriteTimestamp2(_list, VkPipelineStageFlags2.TopOfPipe, slot.Clock, (uint)pass * 2);
     }
 
     public void EndPass()
     {
+        _device.OwnThread();
         if (!_inPass) throw new GpuException("EndPass without a pass");
         if (_drawing) _api.vkCmdEndRendering(_list);
         FrameSlot slot = _device.Slot;
         int pass = slot.PassCount - 1;
-        _api.vkCmdWriteTimestamp2(_list, VkPipelineStageFlags2.BottomOfPipe, slot.Clock, (uint)pass * 2 + 1);
+        if (_device.HasPassTimes) _api.vkCmdWriteTimestamp2(_list, VkPipelineStageFlags2.BottomOfPipe, slot.Clock, (uint)pass * 2 + 1);
         _device.Mark(_list, slot, pass, end: true);
         if (_device.HasDebugNames) _device.InstanceApi.vkCmdEndDebugUtilsLabelEXT(_list);
         _inPass = false;
@@ -113,30 +114,53 @@ public sealed unsafe class GpuCommands
 
     void NotDrawing()
     {
+        _device.OwnThread();
         if (!_open || (_inPass && _drawing)) throw new GpuException("a barrier stands between passes, inside a frame");
     }
 
     public void SetPipeline(PipelineHandle pipeline)
     {
+        _device.OwnThread();
         PipelineRecord record = _device.Get(pipeline);
         if (!_inPass || _drawing == record.Compute) throw new GpuException($"pipeline '{record.Name}' does not fit this pass");
-        _bindPoint = record.Compute ? VkPipelineBindPoint.Compute : VkPipelineBindPoint.Graphics;
-        _api.vkCmdBindPipeline(_list, _bindPoint, record.Pipeline);
+        _api.vkCmdBindPipeline(_list, BindPoint, record.Pipeline);
+    }
+
+    VkPipelineBindPoint BindPoint => _drawing ? VkPipelineBindPoint.Graphics : VkPipelineBindPoint.Compute;
+
+    /// <summary>What <paramref name="call"/> needs: a pass, and for a draw or a dispatch one of its own kind.</summary>
+    void InPass(string call, bool? drawing = null)
+    {
+        _device.OwnThread();
+        if (!_inPass) throw new GpuException($"{call} outside a pass");
+        if (drawing is { } kind && kind != _drawing) throw new GpuException($"{call} in a pass that {(_drawing ? "draws" : "computes")}");
     }
 
     /// <summary>The parameters of the next draw or dispatch, at most 128 bytes: numbers and buffer addresses.</summary>
     public void Push<T>(in T parameters) where T : unmanaged
     {
+        InPass("Push");
         if (sizeof(T) > GpuDevice.MaxPushBytes || sizeof(T) % 4 != 0) throw new GpuException($"{typeof(T).Name} has {sizeof(T)} bytes: at most {GpuDevice.MaxPushBytes}, multiple of 4");
         fixed (T* p = &parameters)
             _api.vkCmdPushConstants(_list, _device.PipelineLayout, GpuDevice.AllStages, 0, (uint)sizeof(T), p);
     }
 
     /// <summary>One texture for the current pipeline. For VK2's samples only: VK3's table of textures by number replaces it.</summary>
-    public void BindTexture(TextureHandle texture, SamplerHandle sampler) =>
-        _device.BindTexture(_list, _bindPoint, _device.Get(texture), _device.Get(sampler));
+    public void BindTexture(TextureHandle texture, SamplerHandle sampler)
+    {
+        InPass("BindTexture");
+        _device.BindTexture(_list, BindPoint, _device.Get(texture), _device.Get(sampler));
+    }
 
-    public void Draw(int vertices, int instances = 1) => _api.vkCmdDraw(_list, (uint)vertices, (uint)instances, 0, 0);
+    public void Draw(int vertices, int instances = 1)
+    {
+        InPass("Draw", drawing: true);
+        _api.vkCmdDraw(_list, (uint)vertices, (uint)instances, 0, 0);
+    }
 
-    public void Dispatch(int x, int y = 1, int z = 1) => _api.vkCmdDispatch(_list, (uint)x, (uint)y, (uint)z);
+    public void Dispatch(int x, int y = 1, int z = 1)
+    {
+        InPass("Dispatch", drawing: false);
+        _api.vkCmdDispatch(_list, (uint)x, (uint)y, (uint)z);
+    }
 }

@@ -8,7 +8,10 @@ namespace Rts.Gpu;
 internal sealed unsafe class GpuInstance : IDisposable
 {
     const string ValidationLayer = "VK_LAYER_KHRONOS_validation";
+    // "is missing: install <package of Ubuntu>": tools/test/check.py reads the package from these words.
     public const string ValidationPackage = "vulkan-validationlayers (Ubuntu) or the Vulkan SDK";
+    public const string LoaderMissing = "Vulkan's loader (libvulkan.so.1, vulkan-1.dll) is missing: install libvulkan1 (Ubuntu) or update the graphics driver.";
+    public const string DriverMissing = "No graphics card answers to Vulkan: its driver is missing: install mesa-vulkan-drivers (Ubuntu) or update the graphics driver.";
 
     public readonly VkInstance Handle;
     public readonly VkInstanceApi Api;
@@ -23,7 +26,7 @@ internal sealed unsafe class GpuInstance : IDisposable
     {
         _onMessage = options.OnMessage;
         if (vkInitialize() != VkResult.Success)
-            throw new GpuUnavailableException("Vulkan is not installed: its loader (libvulkan.so.1, vulkan-1.dll) was not found. Update the graphics driver.");
+            throw new GpuUnavailableException(LoaderMissing);
 
         Validating = options.Validation != GpuValidation.Off && LayerPresent(ValidationLayer);
         if (options.Validation == GpuValidation.Required && !Validating)
@@ -68,7 +71,8 @@ internal sealed unsafe class GpuInstance : IDisposable
             if (result != VkResult.Success)
             {
                 if (_self.IsAllocated) _self.Free();
-                throw new GpuUnavailableException($"Vulkan did not start ({result}). Update the graphics driver.");
+                // The loader's answer when it finds no driver at all.
+                throw new GpuUnavailableException(result == VkResult.ErrorIncompatibleDriver ? DriverMissing : $"Vulkan did not start ({result}). Update the graphics driver.");
             }
             Api = new VkInstanceApi(Handle);
             if (HasDebugNames) Api.vkCreateDebugUtilsMessengerEXT(&messenger, out _messenger);
@@ -109,7 +113,12 @@ internal sealed unsafe class GpuInstance : IDisposable
         return 0;
     }
 
-    public void Say(GpuSeverity severity, string text) => _onMessage?.Invoke(new GpuMessage(severity, false, text));
+    /// <summary>Never throws: a log that fails (a full disk) must hide neither a loss nor an end.</summary>
+    public void Say(GpuSeverity severity, string text)
+    {
+        try { _onMessage?.Invoke(new GpuMessage(severity, false, text)); }
+        catch (Exception e) { Console.Error.WriteLine("gpu message callback: " + e.Message); }
+    }
 
     static bool LayerPresent(string name)
     {

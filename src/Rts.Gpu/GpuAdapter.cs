@@ -46,12 +46,7 @@ internal sealed unsafe class GpuAdapter
             if (Extensions.Contains("VK_EXT_device_fault")) f13.pNext = &faults;
             var f = new VkPhysicalDeviceFeatures2 { pNext = &f12 };
             api.vkGetPhysicalDeviceFeatures2(handle, &f);
-            Need(f13.dynamicRendering, "dynamic rendering");
-            Need(f13.synchronization2, "synchronization2");
-            Need(f12.timelineSemaphore, "timeline semaphores");
-            Need(f12.bufferDeviceAddress, "buffer device address");
-            Need(f12.runtimeDescriptorArray && f12.descriptorBindingPartiallyBound && f12.descriptorBindingSampledImageUpdateAfterBind
-                && f12.shaderSampledImageArrayNonUniformIndexing, "descriptor indexing");
+            missing.AddRange(Lacking(f12, f13));
             indirectCount = f12.drawIndirectCount;
             fault = faults.deviceFault;
         }
@@ -67,7 +62,7 @@ internal sealed unsafe class GpuAdapter
                 QueueFamily = i;
                 TimestampsValid = queues[i].timestampValidBits > 0;
             }
-        Need(QueueFamily != uint.MaxValue, "a graphics queue");
+        if (QueueFamily == uint.MaxValue) missing.Add("a graphics queue");
 
         Features = new GpuFeatures(indirectCount, Extensions.Contains("VK_EXT_memory_budget"), fault, Extensions.Contains("VK_AMD_buffer_marker"));
         var kind = props.properties.deviceType switch
@@ -81,6 +76,30 @@ internal sealed unsafe class GpuAdapter
         string driverText = $"{Marshal.PtrToStringUTF8((nint)driver.driverName)} {Marshal.PtrToStringUTF8((nint)driver.driverInfo)}".Trim();
         Info = new GpuAdapterInfo(index, Marshal.PtrToStringUTF8((nint)props.properties.deviceName) ?? "?", kind,
             $"{version.Major}.{version.Minor}.{version.Patch}", driverText, missing);
+    }
+
+    /// <summary>The features enabled on every card. <see cref="Lacking"/> asks for each of them (AdapterTests compares the two).</summary>
+    internal static void Required(out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13)
+    {
+        f13 = new VkPhysicalDeviceVulkan13Features { dynamicRendering = true, synchronization2 = true };
+        f12 = new VkPhysicalDeviceVulkan12Features
+        {
+            timelineSemaphore = true, bufferDeviceAddress = true, descriptorIndexing = true, runtimeDescriptorArray = true,
+            descriptorBindingPartiallyBound = true, descriptorBindingSampledImageUpdateAfterBind = true, shaderSampledImageArrayNonUniformIndexing = true,
+        };
+    }
+
+    /// <summary>What of <see cref="Required"/> a card lacks, in words.</summary>
+    internal static List<string> Lacking(in VkPhysicalDeviceVulkan12Features f12, in VkPhysicalDeviceVulkan13Features f13)
+    {
+        var missing = new List<string>();
+        Need(f13.dynamicRendering, "dynamic rendering");
+        Need(f13.synchronization2, "synchronization2");
+        Need(f12.timelineSemaphore, "timeline semaphores");
+        Need(f12.bufferDeviceAddress, "buffer device address");
+        Need(f12.descriptorIndexing && f12.runtimeDescriptorArray && f12.descriptorBindingPartiallyBound
+            && f12.descriptorBindingSampledImageUpdateAfterBind && f12.shaderSampledImageArrayNonUniformIndexing, "descriptor indexing");
+        return missing;
 
         void Need(bool has, string name) { if (!has) missing.Add(name); }
     }
@@ -89,7 +108,7 @@ internal sealed unsafe class GpuAdapter
     public static int Choose(IReadOnlyList<GpuAdapterInfo> cards, int? wanted, GpuKind? kind)
     {
         string list = string.Concat(cards.Select(c => "\n  " + c));
-        if (cards.Count == 0) throw new GpuUnavailableException("No graphics card answers to Vulkan. Update the graphics driver.");
+        if (cards.Count == 0) throw new GpuUnavailableException(GpuInstance.DriverMissing);
         if (wanted is int index)
         {
             if (index < 0 || index >= cards.Count) throw new GpuUnavailableException($"There is no graphics card number {index}. The cards are:{list}");

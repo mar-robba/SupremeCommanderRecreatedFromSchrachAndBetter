@@ -21,6 +21,9 @@ internal sealed class FrameSlot
     public VkDescriptorPool Sets;
     public readonly string[] Passes = new string[MaxPasses];
     public int PassCount;
+
+    /// <summary>Begun and not sent: <see cref="DoneAt"/> is still that of the frame before.</summary>
+    public bool Open;
 }
 
 /// <summary>The time a pass took on the card, in a frame that is finished.</summary>
@@ -51,6 +54,10 @@ public sealed unsafe partial class GpuDevice
     public IReadOnlyList<GpuPassTime> PassTimes => _times;
 
     internal FrameSlot Slot => _slots[FrameNumber % FramesInFlight];
+    internal bool InFrame => _frameList != null;
+
+    /// <summary>Whether the card's queue has a clock: without one Vulkan forbids to write a time.</summary>
+    internal bool HasPassTimes => _adapter.TimestampsValid;
 
     void StartFrames()
     {
@@ -73,7 +80,7 @@ public sealed unsafe partial class GpuDevice
     /// <summary>Starts a frame: waits for the one before the last, frees what no frame uses any more, reads its GPU times.</summary>
     public GpuCommands BeginFrame()
     {
-        ThrowIfLost();
+        Enter();
         if (_frameList != null) throw new GpuException("BeginFrame twice without EndFrame");
         FrameNumber++;
         FrameSlot slot = Slot;
@@ -82,6 +89,7 @@ public sealed unsafe partial class GpuDevice
         Collect();
         slot.PassCount = 0;
         slot.Frame = FrameNumber;
+        slot.Open = true;
         Check(Api.vkResetDescriptorPool(slot.Sets, 0), "vkResetDescriptorPool");
         _frameList = RentList("frame");
         Api.vkCmdResetQueryPool(_frameList.Buffer, slot.Clock, 0, FrameSlot.MaxPasses * 2);
@@ -95,20 +103,20 @@ public sealed unsafe partial class GpuDevice
     /// </summary>
     public void EndFrame(GpuSwapchain? swapchain = null)
     {
-        ThrowIfLost();
+        Enter();
         CommandList frame = _frameList ?? throw new GpuException("EndFrame without BeginFrame");
         _commands.Stop();
         _frameList = null;
         bool shows = swapchain is { HasImage: true };
         Submit(TakeUploads(), frame, shows ? swapchain!.ImageReady : default, shows ? swapchain!.DrawingDone : default);
-        Slot.DoneAt = _submitted;
+        (Slot.DoneAt, Slot.Open) = (_submitted, false);
         if (shows) swapchain!.Present(_queue);
     }
 
     /// <summary>Waits until the card has nothing left to do, and frees what was destroyed.</summary>
     public void WaitIdle()
     {
-        ThrowIfLost();
+        Enter();
         if (_frameList != null) throw new GpuException("WaitIdle inside a frame");
         FlushUploads();
         WaitFor(_submitted);
@@ -121,7 +129,7 @@ public sealed unsafe partial class GpuDevice
         CommandList? list = _lists.Find(l => l.DoneAt <= _completed);
         if (list == null)
         {
-            list = new CommandList();
+            list = new CommandList { DoneAt = ulong.MaxValue }; // not free before it is whole
             var info = new VkCommandPoolCreateInfo { flags = VkCommandPoolCreateFlags.Transient, queueFamilyIndex = _adapter.QueueFamily };
             Check(Api.vkCreateCommandPool(&info, out list.Pool), "vkCreateCommandPool");
             _lists.Add(list);
@@ -182,9 +190,14 @@ public sealed unsafe partial class GpuDevice
         VkSemaphore timeline = _timeline;
         var info = new VkSemaphoreWaitInfo { semaphoreCount = 1, pSemaphores = &timeline, pValues = &value };
         VkResult result = Api.vkWaitSemaphores(&info, (ulong)(HangSeconds * 1e9));
-        if (result == VkResult.Timeout) Lose($"the card did not answer for {HangSeconds:0.##} seconds", hung: true);
-        Check(result, "vkWaitSemaphores");
         ulong completed;
+        if (result == VkResult.Timeout)
+        {
+            // What did end is no suspect. Only a silent card is asked: one that is lost may signal everything.
+            if (Api.vkGetSemaphoreCounterValue(_timeline, &completed) == VkResult.Success && completed <= _submitted) _completed = completed;
+            Lose($"the card did not answer for {HangSeconds:0.##} seconds", hung: true);
+        }
+        Check(result, "vkWaitSemaphores");
         Check(Api.vkGetSemaphoreCounterValue(_timeline, &completed), "vkGetSemaphoreCounterValue");
         // A driver that lost the device may signal everything, with a number never submitted, before any call says so.
         if (completed > _submitted) Lose("the timeline passed what was submitted", hung: false);
@@ -193,7 +206,8 @@ public sealed unsafe partial class GpuDevice
 
     /// <summary>
     /// Whether the card ended what was sent, within <see cref="HangSeconds"/>. Asked before every wait of Vulkan that has no
-    /// limit of its own (queue, device), or a silent card would freeze the program there. Does not throw: the loss is reported.
+    /// limit of its own (queue, device), or a silent card would freeze the program there. Does not throw: the failure is
+    /// reported, and a wait that failed is no answer.
     /// </summary>
     bool Answers()
     {
@@ -201,6 +215,11 @@ public sealed unsafe partial class GpuDevice
         {
             try { WaitFor(_submitted); }
             catch (GpuDeviceLostException) { }
+            catch (GpuException e)
+            {
+                _instance.Say(GpuSeverity.Error, e.Message);
+                return false;
+            }
         }
         return !_hung;
     }
@@ -208,10 +227,12 @@ public sealed unsafe partial class GpuDevice
     void ReadTimes(FrameSlot slot)
     {
         _times.Clear();
-        if (slot.PassCount == 0 || !_adapter.TimestampsValid) return;
+        if (slot.PassCount == 0 || !HasPassTimes) return;
         ulong* ticks = stackalloc ulong[FrameSlot.MaxPasses * 2];
         uint queries = (uint)slot.PassCount * 2;
-        if (Api.vkGetQueryPoolResults(slot.Clock, 0, queries, queries * sizeof(ulong), ticks, sizeof(ulong), VkQueryResultFlags.Bit64) != VkResult.Success) return;
+        VkResult result = Api.vkGetQueryPoolResults(slot.Clock, 0, queries, queries * sizeof(ulong), ticks, sizeof(ulong), VkQueryResultFlags.Bit64);
+        if (result == VkResult.NotReady) return;
+        Check(result, "vkGetQueryPoolResults");
         for (int i = 0; i < slot.PassCount; i++)
             _times.Add(new GpuPassTime(slot.Passes[i], (ticks[i * 2 + 1] - ticks[i * 2]) * (double)_adapter.Limits.timestampPeriod / 1e6));
     }

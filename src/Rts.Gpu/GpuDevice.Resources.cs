@@ -5,16 +5,6 @@ namespace Rts.Gpu;
 
 public enum GpuFormat { Rgba8, Rgba8Srgb, Bgra8, Bgra8Srgb, Depth32 }
 
-/// <summary>What a buffer is for. Every buffer can be read and written by a shader through its address, and copied.</summary>
-public enum GpuMemory
-{
-    /// <summary>On the card; filled with <see cref="GpuDevice.Upload{T}"/>.</summary>
-    Device,
-
-    /// <summary>In system memory, written by the card and read by us.</summary>
-    ReadBack,
-}
-
 [Flags]
 public enum GpuTextureUse { Sampled = 1, ColorTarget = 2, DepthTarget = 4 }
 
@@ -69,17 +59,20 @@ public sealed unsafe partial class GpuDevice
             .Concat(_samplers.Live.Select(s => $"sampler '{s.Name}'"))
             .Concat(_pipelines.Live.Select(p => $"pipeline '{p.Name}'"));
 
-    /// <summary>A buffer. Its <paramref name="owner"/> is the part of the program the memory is counted to ("terrain", "units").</summary>
-    public BufferHandle CreateBuffer(string owner, string name, long size, GpuMemory memory = GpuMemory.Device)
+    /// <summary>
+    /// A buffer on the card, filled with <see cref="Upload{T}"/>, read and written by shaders through its address, and copied.
+    /// Its <paramref name="owner"/> is the part of the program the memory is counted to ("terrain", "units").
+    /// </summary>
+    public BufferHandle CreateBuffer(string owner, string name, long size)
     {
-        BufferRecord record = MakeBuffer(owner, name, size, memory == GpuMemory.ReadBack ? VmaAllocationCreateFlags.HostAccessRandom : 0);
-        var (index, generation) = _buffers.Add(record);
+        var (index, generation) = _buffers.Add(MakeBuffer(owner, name, size, host: 0));
         return new BufferHandle(index, generation);
     }
 
+    /// <summary>With <paramref name="host"/> flags: in system memory and mapped, for this layer's own use.</summary>
     BufferRecord MakeBuffer(string owner, string name, long size, VmaAllocationCreateFlags host)
     {
-        ThrowIfLost();
+        Enter();
         if (size <= 0) throw new GpuException($"buffer '{name}' of {owner}: size {size}");
         var info = new VkBufferCreateInfo
         {
@@ -102,7 +95,7 @@ public sealed unsafe partial class GpuDevice
 
     public TextureHandle CreateTexture(string owner, string name, int width, int height, GpuFormat format, GpuTextureUse use, int mips = 1)
     {
-        ThrowIfLost();
+        Enter();
         if (width <= 0 || height <= 0) throw new GpuException($"texture '{name}' of {owner}: size {width}x{height}");
         var usage = VkImageUsageFlags.TransferSrc | VkImageUsageFlags.TransferDst;
         if ((use & GpuTextureUse.Sampled) != 0) usage |= VkImageUsageFlags.Sampled;
@@ -119,7 +112,12 @@ public sealed unsafe partial class GpuDevice
         Check(Vma.vmaCreateImage(_allocator, &info, &allocation, out record.Image, out record.Allocation, out got), $"texture '{name}' of {owner}, {width}x{height}");
         Account(owner, record.AllocatedBytes = (long)got.size, 1);
         Vma.vmaSetAllocationName(_allocator, record.Allocation, $"{owner}/{name}");
-        return AddTexture(record);
+        try { return AddTexture(record); }
+        catch
+        {
+            Free(record);
+            throw;
+        }
     }
 
     /// <summary>The common end of a texture of ours and of a swapchain image: view, names, number.</summary>
@@ -140,7 +138,7 @@ public sealed unsafe partial class GpuDevice
     /// <summary>How a texture is read: smooth or by pixel, repeated or held at the edge.</summary>
     public SamplerHandle CreateSampler(string name, bool linear, bool repeat)
     {
-        ThrowIfLost();
+        Enter();
         var filter = linear ? VkFilter.Linear : VkFilter.Nearest;
         var address = repeat ? VkSamplerAddressMode.Repeat : VkSamplerAddressMode.ClampToEdge;
         var info = new VkSamplerCreateInfo
@@ -161,14 +159,20 @@ public sealed unsafe partial class GpuDevice
     public (int Width, int Height, GpuFormat Format) Describe(TextureHandle texture) => Get(texture) is var t ? (t.Width, t.Height, t.Format) : default;
 
     // The handle ends here; the memory when no frame uses it (GpuDevice.Frames.cs).
-    public void Destroy(BufferHandle handle) => _dying.Add(_buffers.Remove(handle.Index, handle.Generation));
+    public void Destroy(BufferHandle handle) => Retire(_buffers, handle.Index, handle.Generation);
     public void Destroy(TextureHandle handle)
     {
         if (Get(handle).OfSwapchain) throw new GpuException("a swapchain image ends with its swapchain");
-        _dying.Add(_textures.Remove(handle.Index, handle.Generation));
+        Retire(_textures, handle.Index, handle.Generation);
     }
-    public void Destroy(SamplerHandle handle) => _dying.Add(_samplers.Remove(handle.Index, handle.Generation));
-    public void Destroy(PipelineHandle handle) => _dying.Add(_pipelines.Remove(handle.Index, handle.Generation));
+    public void Destroy(SamplerHandle handle) => Retire(_samplers, handle.Index, handle.Generation);
+    public void Destroy(PipelineHandle handle) => Retire(_pipelines, handle.Index, handle.Generation);
+
+    void Retire<T>(HandlePool<T> pool, uint index, uint generation) where T : class
+    {
+        OwnThread();
+        _dying.Add(pool.Remove(index, generation));
+    }
 
     internal BufferRecord Get(BufferHandle handle) => _buffers.Get(handle.Index, handle.Generation);
     internal TextureRecord Get(TextureHandle handle) => _textures.Get(handle.Index, handle.Generation);

@@ -7,7 +7,8 @@ namespace Rts.Gpu;
 /// <summary>
 /// The loss of the device: an ending, not a freeze. Every result of the driver passes through <see cref="Check"/>; the
 /// first loss writes the report, raises <see cref="Lost"/> once and throws <see cref="GpuDeviceLostException"/>, and every
-/// later call throws it too.
+/// later call throws it too. The two Dispose (device, swapchain) report through <see cref="CheckAtEnd"/> instead: the report
+/// and <see cref="Lost"/> as anywhere, then they go on and free, because an exception there would hide the one that ended the frame.
 /// </summary>
 public sealed unsafe partial class GpuDevice
 {
@@ -20,7 +21,8 @@ public sealed unsafe partial class GpuDevice
     /// <summary>The report, once the device is lost.</summary>
     public GpuLostReport? LostReport { get; private set; }
 
-    /// <summary>Raised once, on the thread that noticed, before the exception: the place to write the report and save the game.</summary>
+    /// <summary>Raised once, on the thread that noticed, before the exception: the place to write the report and save
+    /// the game. A handler that throws becomes a message; the others still run.</summary>
     public event Action<GpuLostReport>? Lost;
 
     /// <summary>How long the card may stay silent before it counts as lost.</summary>
@@ -53,13 +55,25 @@ public sealed unsafe partial class GpuDevice
         throw new GpuException($"{call}: {result}");
     }
 
+    /// <summary>For a Dispose: every failure is reported, none leaves as an exception.</summary>
+    void CheckAtEnd(VkResult result, string call)
+    {
+        try { Check(result, call); }
+        catch (GpuDeviceLostException) { } // reported by Lose
+        catch (GpuException e) { _instance.Say(GpuSeverity.Error, e.Message); }
+    }
+
     void Lose(string reason, bool hung)
     {
         ThrowIfLost();
         _hung = hung;
         LostReport = new GpuLostReport(reason, Adapter, hung || _simulatedLoss ? null : ReadFault(), FrameNumber, UnfinishedPasses(), MemoryByOwner(), RecentBreadcrumbs());
         _instance.Say(GpuSeverity.Error, LostReport.ToText());
-        Lost?.Invoke(LostReport);
+        foreach (Action<GpuLostReport> handler in Lost?.GetInvocationList() ?? [])
+        {
+            try { handler(LostReport); }
+            catch (Exception e) { _instance.Say(GpuSeverity.Error, "a handler of the lost device failed: " + e); }
+        }
         throw new GpuDeviceLostException(LostReport);
     }
 
@@ -80,8 +94,7 @@ public sealed unsafe partial class GpuDevice
         if (_markers != null) Vma.vmaInvalidateAllocation(_allocator, _markers.Allocation, 0, (ulong)_markers.Size);
         foreach (FrameSlot slot in _slots.OrderBy(s => s.Frame))
         {
-            // The frame whose submission failed has no number yet: DoneAt is still that of the slot's frame before.
-            bool finished = slot.DoneAt <= _completed && slot.Frame != FrameNumber;
+            bool finished = !slot.Open && slot.DoneAt <= _completed;
             for (int i = 0; i < slot.PassCount && !finished; i++)
             {
                 uint* mark = _markers == null ? null : (uint*)_markers.Mapped + MarkIndex(slot, i);

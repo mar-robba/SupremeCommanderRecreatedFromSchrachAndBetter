@@ -19,8 +19,8 @@ public sealed unsafe class GpuSwapchain : IDisposable
     VkSemaphore[] _drawn = [];
     readonly VkSemaphore[] _acquired = new VkSemaphore[GpuDevice.FramesInFlight];
     uint _image;
-    bool _stale = true, _vsync, _surfaceLost;
-    (int Width, int Height) _asked;
+    bool _stale = true, _vsync, _surfaceLost, _suboptimal, _disposed;
+    (int Width, int Height) _asked, _settled;
 
     /// <summary>
     /// How long a frame waits for an image. Short: a window that is covered may give none, and that is no hang of the card
@@ -54,9 +54,17 @@ public sealed unsafe class GpuSwapchain : IDisposable
     internal GpuSwapchain(GpuDevice device, GpuInstance instance, IGpuSurfaceSource source, bool vsync)
     {
         (_device, _instance, _source, _vsync) = (device, instance, source, vsync);
-        MakeSurface();
-        PickFormat();
-        for (int i = 0; i < _acquired.Length; i++) _acquired[i] = Semaphore();
+        try
+        {
+            MakeSurface();
+            PickFormat();
+            for (int i = 0; i < _acquired.Length; i++) _acquired[i] = Semaphore();
+        }
+        catch
+        {
+            Free();
+            throw;
+        }
     }
 
     void MakeSurface()
@@ -82,6 +90,8 @@ public sealed unsafe class GpuSwapchain : IDisposable
     /// <summary>The image to draw into, in use Undefined; null when there is nothing to show this frame.</summary>
     public TextureHandle? Acquire()
     {
+        _device.Enter();
+        if (!_device.InFrame) throw new GpuException("Acquire outside a frame");
         if (HasImage) throw new GpuException("Acquire twice in a frame");
         for (int attempt = 0; attempt < 3; attempt++)
         {
@@ -99,7 +109,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
             // No image for a while (a hidden window on some systems): skip the picture, not the frame.
             if (result is VkResult.Timeout or VkResult.NotReady) return null;
             _device.Check(result, "vkAcquireNextImageKHR");
-            _stale = result == VkResult.SuboptimalKHR;
+            _suboptimal = result == VkResult.SuboptimalKHR;
             HasImage = true;
             return _images[_image];
         }
@@ -114,26 +124,33 @@ public sealed unsafe class GpuSwapchain : IDisposable
         uint image = _image;
         var info = new VkPresentInfoKHR { waitSemaphoreCount = 1, pWaitSemaphores = &drawn, swapchainCount = 1, pSwapchains = &chain, pImageIndices = &image };
         VkResult result = _device.Api.vkQueuePresentKHR(queue, &info);
-        if (result is VkResult.SuboptimalKHR or VkResult.ErrorOutOfDateKHR) _stale = true;
+        if (result == VkResult.ErrorOutOfDateKHR) _stale = true;
         else if (result == VkResult.ErrorSurfaceLostKHR) _stale = _surfaceLost = true;
         else _device.Check(result, "vkQueuePresentKHR");
+
+        // Suboptimal: the images are made again once for a size; a driver that then says it again is left to say it, until a
+        // frame without it.
+        _suboptimal |= result == VkResult.SuboptimalKHR;
+        if (!_suboptimal) _settled = default;
+        else if (_settled != _asked) (_settled, _stale) = (_asked, true);
     }
 
     bool Rebuild(int width, int height)
     {
         _device.WaitForPresents();
-        _device.ThrowIfLost();
+        // Until the end of this method: after an exception the next Acquire starts again.
+        _stale = true;
         _asked = (width, height);
         if (_surfaceLost)
         {
             Clear();
-            _instance.Api.vkDestroySurfaceKHR(_surface);
+            FreeSurface();
             MakeSurface();
             _surfaceLost = false;
         }
         VkSurfaceCapabilitiesKHR can;
         VkResult asked = _instance.Api.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(_device.PhysicalDevice, _surface, &can);
-        if (asked == VkResult.ErrorSurfaceLostKHR) { _surfaceLost = _stale = true; return false; }
+        if (asked == VkResult.ErrorSurfaceLostKHR) { _surfaceLost = true; return false; }
         _device.Check(asked, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
         // X11 and Windows dictate the size; Wayland (uint.MaxValue) takes the window's.
         if (can.currentExtent.width != uint.MaxValue) (width, height) = ((int)can.currentExtent.width, (int)can.currentExtent.height);
@@ -151,8 +168,9 @@ public sealed unsafe class GpuSwapchain : IDisposable
             imageSharingMode = VkSharingMode.Exclusive, preTransform = can.currentTransform, presentMode = mode, clipped = true, oldSwapchain = old,
             compositeAlpha = (can.supportedCompositeAlpha & VkCompositeAlphaFlagsKHR.Opaque) != 0 ? VkCompositeAlphaFlagsKHR.Opaque : VkCompositeAlphaFlagsKHR.Inherit,
         };
-        _device.Check(_device.Api.vkCreateSwapchainKHR(&info, out VkSwapchainKHR chain), "vkCreateSwapchainKHR");
-        Clear();
+        VkResult made = _device.Api.vkCreateSwapchainKHR(&info, out VkSwapchainKHR chain);
+        Clear(); // also after a failure: the old one cannot be used again
+        _device.Check(made, "vkCreateSwapchainKHR");
         _chain = chain;
         uint count = 0;
         _device.Api.vkGetSwapchainImagesKHR(chain, &count, null);
@@ -191,7 +209,8 @@ public sealed unsafe class GpuSwapchain : IDisposable
 
     void Clear()
     {
-        foreach (TextureHandle image in _images) _device.ReleaseSwapchainImage(image);
+        foreach (TextureHandle image in _images)
+            if (image.IsValid) _device.ReleaseSwapchainImage(image);
         foreach (VkSemaphore semaphore in _drawn) _device.Api.vkDestroySemaphore(semaphore);
         (_images, _drawn) = ([], []);
         if (_chain.IsNull) return;
@@ -201,11 +220,22 @@ public sealed unsafe class GpuSwapchain : IDisposable
 
     public void Dispose()
     {
-        if (_surface.IsNull) return;
-        if (!_device.WaitForPresents()) return;
+        if (_disposed) return;
+        _disposed = true;
+        if (_device.PresentsEnded()) Free();
+    }
+
+    /// <summary>Frees what there is: after a failure some of it was never made.</summary>
+    void Free()
+    {
         Clear();
         foreach (VkSemaphore semaphore in _acquired) _device.Api.vkDestroySemaphore(semaphore);
-        _instance.Api.vkDestroySurfaceKHR(_surface);
+        FreeSurface();
+    }
+
+    void FreeSurface()
+    {
+        if (_surface.IsNotNull) _instance.Api.vkDestroySurfaceKHR(_surface);
         _surface = default;
     }
 }
@@ -216,15 +246,25 @@ public sealed unsafe partial class GpuDevice
     internal uint QueueFamily => _adapter.QueueFamily;
 
     /// <summary>The images of a window; the device was made with the same source in <see cref="GpuOptions.Surface"/>.</summary>
-    public GpuSwapchain CreateSwapchain(IGpuSurfaceSource source, bool vsync = true) => new(this, _instance, source, vsync);
+    public GpuSwapchain CreateSwapchain(IGpuSurfaceSource source, bool vsync = true)
+    {
+        Enter();
+        return new GpuSwapchain(this, _instance, source, vsync);
+    }
 
-    /// <summary>
-    /// Waits for the queue, presents included, which the timeline does not count. False after a hang: nothing may be freed.
-    /// </summary>
-    internal bool WaitForPresents()
+    /// <summary>Waits for the queue, presents included, which the timeline does not count.</summary>
+    internal void WaitForPresents()
+    {
+        ThrowIfLost();
+        WaitFor(_submitted);
+        Check(Api.vkQueueWaitIdle(_queue), "vkQueueWaitIdle");
+    }
+
+    /// <summary>The same at an end, without an exception. False when the card is silent: nothing may be freed.</summary>
+    internal bool PresentsEnded()
     {
         if (!Answers()) return false;
-        Api.vkQueueWaitIdle(_queue);
+        CheckAtEnd(Api.vkQueueWaitIdle(_queue), "vkQueueWaitIdle");
         return true;
     }
 }

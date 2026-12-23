@@ -38,8 +38,15 @@ public sealed unsafe partial class GpuDevice
     /// <summary>A pipeline that draws triangles without culling or blending; with depth, the nearer (greater) wins.</summary>
     public PipelineHandle CreatePipeline(string name, ReadOnlySpan<byte> vertex, ReadOnlySpan<byte> fragment, GpuFormat color, bool depth = false)
     {
-        ThrowIfLost();
-        VkShaderModule vertexModule = Module(vertex, name), fragmentModule = Module(fragment, name);
+        Enter();
+        VkFormat format = Native(color);
+        VkShaderModule vertexModule = Module(vertex, name), fragmentModule;
+        try { fragmentModule = Module(fragment, name); }
+        catch
+        {
+            Api.vkDestroyShaderModule(vertexModule);
+            throw;
+        }
         fixed (byte* main = "main\0"u8)
         {
             var stages = stackalloc VkPipelineShaderStageCreateInfo[2];
@@ -55,7 +62,6 @@ public sealed unsafe partial class GpuDevice
             var blend = new VkPipelineColorBlendStateCreateInfo { attachmentCount = 1, pAttachments = &target };
             var changing = stackalloc VkDynamicState[2] { VkDynamicState.Viewport, VkDynamicState.Scissor };
             var dynamic = new VkPipelineDynamicStateCreateInfo { dynamicStateCount = 2, pDynamicStates = changing };
-            VkFormat format = Native(color);
             var rendering = new VkPipelineRenderingCreateInfo
             {
                 colorAttachmentCount = 1, pColorAttachmentFormats = &format, depthAttachmentFormat = depth ? VkFormat.D32Sfloat : VkFormat.Undefined,
@@ -76,7 +82,7 @@ public sealed unsafe partial class GpuDevice
 
     public PipelineHandle CreateComputePipeline(string name, ReadOnlySpan<byte> compute)
     {
-        ThrowIfLost();
+        Enter();
         VkShaderModule module = Module(compute, name);
         fixed (byte* main = "main\0"u8)
         {
