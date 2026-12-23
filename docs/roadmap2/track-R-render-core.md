@@ -189,8 +189,11 @@ open code and published talks: the two pages named at the top.
    Then the CPU one stays as the reference.
 4. **One path at the end.** OpenGL lives only while the new path is incomplete, frozen: no feature is added to it, and VK8 deletes it. No fallback for
    cards without Vulkan 1.3: a clear message instead. "Low" is a look, not another renderer.
-5. **Each step is compared with a reference.** OpenGL against Vulkan: the same frozen frame, two runs, a small tolerance fixed by R1 and VK5 (two APIs
-   do not round alike) and the difference image looked at. Vulkan against Vulkan: zero different pixels, on the processor-only driver.
+5. **As good as today or better, not a copy of it** (owner, 2026-12-23: WORKFLOW "Owner decisions"). OpenGL against Vulkan: the same frozen frame on
+   both, looked at side by side to find **faults**: something missing, wrong, unreadable or flickering, or a picture that looks worse. Those are
+   repaired. What is only different stays: no cause is searched, no tolerance is fixed, and a simpler or better way may be taken even if the look
+   changes. It is no order to restyle either. Vulkan against Vulkan: zero different pixels, on the processor-only driver (automatic, finds what a
+   change broke).
 6. **What stands still is sent once.** Models, props, ground: only changes travel.
 7. **Detail follows the size on screen**, with one rule for every model: the error in pixels. Triangles, material, animation rate and shadow detail
    all read it.
@@ -284,7 +287,7 @@ Two families: **VK1-VK8** build the base and carry the game over; **R1, R3-R13**
 VK2 and VK3 take its place. The other numbers did not change, because other files name them.
 
 Sizes: S about 700 lines, M about 1,500. Rules for every brief of this track, besides ROADMAP2 section 8: client only, no change to the sim or to
-`StateHash`; the comparison of rule 5 for every change that must not alter the picture; numbers before and after from the same session, with the GPU
+`StateHash`; the look for faults of rule 5 ("comparison" in the modules below means this) for every change that touches the picture; numbers before and after from the same session, with the GPU
 clock in the log; Low never costs more than before; no validation message; the LESSONS_INDEX sections 9 and 12 read first. **Until VK8, a new drawing
 feature is not added to the OpenGL path.**
 
@@ -375,26 +378,25 @@ feature is not added to the OpenGL path.**
   scale; (2) `Draw2D` on Vulkan: one vertex stream per frame, one pipeline, textures by number, scissor, blend modes; (3) distance-field text as
   today; (4) icons, minimap picture, thumbnails; (5) screenshots and `--ui-*` flags without a window; (6) all menus and the empty HUD.
 - **Owns**: the Vulkan side of `Draw2D`, the SDL3 side of `Rts.Platform`. **Depends on**: VK1, VK3.
-- **Checks**: comparison of every menu and panel within the tolerance, text looked at enlarged; 5,000 rectangles and 2,000 letters at most 0.5 ms of
+- **Checks**: every menu and panel complete and usable (rule 5), text looked at enlarged; 5,000 rectangles and 2,000 letters at most 0.5 ms of
   CPU; every key binding tested on both window libraries; Wayland and X11.
 - **Risks**: Wayland does not let a program move the pointer freely: the camera's mouse capture must use the relative mode.
 
 ### VK5 The frame: sun, ground, fog, sky (M, ~1,900)
-- **Goal**: an empty map drawn by Vulkan, equal to today's.
+- **Goal**: an empty map drawn by Vulkan, as good as today's or better.
 - **Must-haves**: (1) the scene as a list of passes (`R/Scene/`), beside today's order in `GameSession.Frame.cs`, chosen by `--gfx`; (2) HDR target,
   4× anti-aliasing, bloom, tone map, grading, FXAA, render scale inside targets of fixed size (R13 needs it); (3) sun shadow map, light grid; (4) the
   strata ground, with what depends only on the place in **one** shader function (R11 needs it), drawn after what covers it; a cheaper path for Low,
-  which today pays more than Medium (ground 2.21 against 0.85 ms, R1); (5) fog of war, sky, deposits; (6) `Draw3D` for the overlays; (7) the tolerance of rule 5, fixed on the real
-  differences.
+  which today pays more than Medium (ground 2.21 against 0.85 ms, R1); (5) fog of war, sky, deposits; (6) `Draw3D` for the overlays.
 - **Owns**: new `R/Scene/*.cs` and the shaders; the OpenGL files are read, not changed. **Depends on**: VK3. Beside VK4.
-- **Checks**: comparison on the empty shots of every biome and at every quality level; GPU time per pass not above today's; no pipeline made after
+- **Checks**: every biome and every quality level looked at once for faults (rule 5); GPU time per pass not above today's; no pipeline made after
   loading.
-- **Risks**: the picture is the sum of many small choices (gamma, clamp, order): one pass at a time, each with its own comparison.
+- **Risks**: the picture is the sum of many small choices (gamma, clamp, order): one pass at a time, each looked at before the next.
 - **Measure again here**: a light grid of 32 cells × 16 lights in place of 32 × 8. It halves the step at the cell borders, and cost +0.51 ms GPU with 256
   lights on OpenGL (rendering.md "Size of the light grid").
 
 ### VK6 Water, particles, effects (M, ~1,900)
-- **Goal**: what moves and shines, equal to today's.
+- **Goal**: what moves and shines, as good as today's or better.
 - **Must-haves**: water with reflection and refraction, particles, ribbons, beams, shields, nuke, build and reclaim effects, decals, projectiles as
   they are today, selection rings and range rings, order lines.
 - **Owns**: the drawing side of `R/EffectsRenderer*.cs`, `R/TerrainRenderer.Water.cs`, `R/ParticleInstances.cs`, `R/ShieldRenderer.cs`,
@@ -402,7 +404,7 @@ feature is not added to the OpenGL path.**
 - **Checks**: comparison on the effect scenes with frozen particles; a battle filmed on both paths and looked at.
 - **Measured by R1**: the copy of the screen that refraction reads costs 1.0 ms a frame at camera 200, the water itself 0.3. Copy only where water shows, and nothing
   when none is in view.
-- **Risks**: blended effects depend on their order: keep today's.
+- **Risks**: blended effects depend on their order: a wrong one is seen as a fault; today's is known to work.
 
 ### VK7 Props and everything else that draws (M, ~1,300)
 - **Goal**: `--gfx vk` does all that the game does.
@@ -421,7 +423,7 @@ feature is not added to the OpenGL path.**
   deletion**: (5) the OpenGL files, the raylib side of the doors and the package `Raylib-cs` go; (6) CLAUDE.md (rule 5, the project list),
   ARCHITECTURE, `architecture/rendering.md` and DEV_GUIDE lose what spoke of them; LESSONS.
 - **Depends on**: VK7, R5, R6. **Needs the owner's yes** for the deletion.
-- **Checks**: whole reference set; nightly tier; a two-hour game and a one-hour replay without a validation message or growing memory; every row of
+- **Checks**: whole reference set looked at for faults, then taken again on Vulkan as the new reference; nightly tier; a two-hour game and a one-hour replay without a validation message or growing memory; every row of
   R1's table not worse, and the CPU rows at 16k units better.
 - **Risks**: a fault only other cards show. The fault report and the message of section 4.3 are there for that.
 
@@ -450,7 +452,7 @@ feature is not added to the OpenGL path.**
   levels of a pass in one indirect call; (7) per-model uniforms moved into the model row; V3's materials with their textures by number.
 - **Owns**: new `R/Core/{UnitRows,UnitTable,MeshPool,UnitPass}.cs`, the unit shaders, `R/UnitLod.cs`. **Depends on**: R3, VK5. Beside VK6. Research:
   Recoil's transforms (EXTERNAL section 6), Total War's selection (README).
-- **Checks**: comparison within the tolerance for the solid units of all 180 blueprints at cameras 20 / 110 / 200; at 16k units at most 100 KB per
+- **Checks**: the solid units of all 180 blueprints looked at for faults at cameras 20 / 110 / 200; at 16k units at most 100 KB per
   frame and about 1 MB per tick; selection at most 0.5 ms on one thread; GPU `units` not slower than R1's (± 5 %).
 - **Risks**: the vertex shader reads up to eight table entries per vertex: VK3's proof scene measures it first. If it costs more than 10 %, compute
   the final transform once per visible unit instead.
@@ -586,7 +588,7 @@ S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK8's switch = ⚑ RESTART PO
 - **Never together**: VK1 and any other module that edits client files; two modules on the unit shaders or on the list of passes.
 - **A point of no regret at every step**: until VK8 the default game is the OpenGL one, whole. R1, VK1 and R3 are worth having alone.
 - **What the owner sees, and when**: R1 explosions that light the ground (if section 1.6 is confirmed); R3 smoother large battles; VK4 the menus on
-  Vulkan (`--gfx vk`); VK5 an empty map; R4 the first units; VK8 the whole game, the same as today to the eye; then R7 armies of thousands without
+  Vulkan (`--gfx vk`); VK5 an empty map; R4 the first units; VK8 the whole game, as good to the eye as today or better; then R7 armies of thousands without
   slowdown; R8 legs and rotors that move at every distance; R12 a ground that keeps roads and scars; R13 steady 60 fps.
 - **To install before VK2** (Ubuntu's own packages, present in its archive on 2026-12-22): `vulkan-validationlayers`, `vulkan-tools`, `glslc`,
   `glslang-tools`, `spirv-tools`; RenderDoc from its site. They need the administrator's password: the owner runs one command.
