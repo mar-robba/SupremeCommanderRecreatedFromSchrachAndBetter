@@ -139,7 +139,7 @@ what `tools/arch/arch.py` reads.
 | [rendering](architecture/rendering.md) | `src/Rts.Client/Rendering/` | Terrain, units, effects, fog, props, shadows, LOD. |
 | [input-ui](architecture/input-ui.md) | `src/Rts.Client/Input/` `src/Rts.Client/UI/` | Selection, orders input, hotkeys, HUD, minimap, alerts. |
 | [audio](architecture/audio.md) | `src/Rts.Client/Audio/` | Sound synthesis, alerts, voice announcer. |
-| [platform](architecture/platform.md) | `src/Rts.Platform/` | The doors to the machine: colour, rectangle, keys, camera, window and input, without a library's name. |
+| [platform](architecture/platform.md) | `src/Rts.Platform/` `src/Rts.Client/Backend/` | The doors to the machine: colour, rectangle, keys, camera, window and input, fonts, pictures, meshes, sound, without a library's name. |
 | [gpu](architecture/gpu.md) | `src/Rts.Gpu/` | The small Vulkan layer (track R) and its laboratory, tools/Rts.GpuLab; not used by the game yet. |
 | [tools](architecture/tools.md) | `tools/Rts.Bench/` | The headless bench tool. |
 | [testing](architecture/testing.md) | `src/Rts.Sim/Testing/` | Mechanic coverage counters, their report and gate. |
