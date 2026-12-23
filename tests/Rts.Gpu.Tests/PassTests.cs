@@ -33,6 +33,35 @@ public class PassTests
         device.Destroy(half);
     });
 
+    /// <summary>(VK5) A drawing area is the part of the target from the top left: a render scale draws only there. A single value goes in and comes out.</summary>
+    [Fact]
+    public void ADrawingAreaKeepsTheRestOfTheTarget() => CpuDevice.Run(device =>
+    {
+        TextureHandle target = Target(device), single = device.CreateTexture("test", "single", 8, 8, GpuFormat.R8, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
+        PipelineHandle[] pipelines = [.. new[] { GpuFormat.Rgba8, GpuFormat.R8 }.Select(f => device.CreatePipeline(new GpuPipeline("fill " + f)
+            { Vertex = Sample.Shader("triangle.vert"), Fragment = Sample.Shader("triangle.frag"), Color = f }))];
+        GpuCommands commands = device.BeginFrame();
+        foreach (var (into, pipeline) in new[] { (target, pipelines[0]), (single, pipelines[1]) })
+        {
+            commands.Pass("part").Color(into, Vector4.Zero).Begin();
+            commands.Area(6, 4);
+            commands.SetPipeline(pipeline);
+            commands.Draw(3);
+            commands.EndPass();
+        }
+        device.EndFrame();
+        byte[] pixels = device.Read(target), values = device.Read(single);
+        Assert.Equal(64, values.Length);
+        Assert.Contains(Enumerable.Range(0, 64), i => pixels[i * 4 + 3] != 0);
+        for (int i = 0; i < 64; i++)
+        {
+            if (i % 8 >= 6 || i / 8 >= 4) Assert.Equal(0u, BitConverter.ToUInt32(pixels, i * 4));
+            Assert.Equal(pixels[i * 4], values[i]);
+        }
+        foreach (PipelineHandle p in pipelines) device.Destroy(p);
+        foreach (TextureHandle t in (TextureHandle[])[target, single]) device.Destroy(t);
+    });
+
     [Fact]
     public void AHiddenUseIsRefused() => CpuDevice.Run(device =>
     {

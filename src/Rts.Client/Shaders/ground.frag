@@ -5,6 +5,7 @@
 #include "sun.glsl"
 #include "fog.glsl"
 #include "ground.glsl"
+#include "world.glsl"
 layout(push_constant) uniform GroundParameters {
     View view; Sun sun; Fog fog; Ground ground; GroundCorners corners; GroundPieces pieces;
     uint shadowMap, shadowSampler;
@@ -33,5 +34,5 @@ void main() {
     light += sun.color.rgb * (gloss * gloss * 0.35 * shadow) * pow(max(dot(bent, normalize(sun.direction.xyz - normalize(fromCamera))), 0), mix(8, 60, gloss));
     light += ground.shoreGlow.rgb * (1 - smoothstep(-0.3, 1, h + (macro.y - 0.5) * 0.8)) * (0.8 + 0.2 * sin(ground.time * 0.9 + macro.x * 9));
     light = InFogOfWar(fog, light, onMap.xz);
-    result = vec4(InHaze(fog, light, fromCamera), 1);
+    result = ToWorld(InHaze(fog, light, fromCamera));
 }

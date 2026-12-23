@@ -14,8 +14,9 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public sealed class ScenePasses : IDisposable
 {
-    /// <summary>The colours of the world before the composite, at every quality level.</summary>
-    public const GpuFormat WorldFormat = GpuFormat.Rgba16F;
+    /// <summary>The colours of the world before the composite, at every quality level. Rgba16F cost 0.5 ms more at 1080p with 4 samples; what
+    /// this one lacks in steps, world.glsl hides in a grain.</summary>
+    public const GpuFormat WorldFormat = GpuFormat.R11G11B10F;
     public const GpuFormat DepthFormat = GpuFormat.Depth32;
 
     [StructLayout(LayoutKind.Sequential)]

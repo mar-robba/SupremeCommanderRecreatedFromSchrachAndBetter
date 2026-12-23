@@ -10,22 +10,20 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class VulkanFrameTests
 {
-    /// <summary>One colour while nothing draws: VK4 (b) changes this together with what it draws.</summary>
-    [Theory]
-    [InlineData("--menu", 14, 19, 26)]
-    public void ThePictureComesWithoutAWindow(string screen, byte r, byte g, byte b)
+    /// <summary>The menus' moving map (VK5) without its texts: VK4 (b) changes this together with what it draws.</summary>
+    [Fact]
+    public void ThePictureComesWithoutAWindow()
     {
-        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}{screen}.png");
+        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-menu.png");
         try
         {
-            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--frames", "3", "--size", "320x200", "--screenshot", file);
+            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--menu", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
 #if DEBUG
             Assert.True(output.Contains("validation on"), "the validation layer is missing: vulkan-validationlayers\n" + output);
 #endif
             var picture = Png.Load(file);
             Assert.Equal((320, 200), (picture.Width, picture.Height));
-            for (int i = 0; i < picture.Rgba.Length; i += 4)
-                Assert.True(picture.Rgba[i] == r && picture.Rgba[i + 1] == g && picture.Rgba[i + 2] == b && picture.Rgba[i + 3] == 255, $"pixel {i / 4 % 320},{i / 4 / 320}: {string.Join(' ', picture.Rgba[i..(i + 4)])}");
+            Assert.True(Colours(picture.Rgba) > 2000, output);
         }
         finally { File.Delete(file); }
     }
@@ -46,8 +44,10 @@ public class VulkanFrameTests
             finally { File.Delete(file); }
         }
         Assert.Equal(pictures[0], pictures[1]);
-        Assert.True(MemoryMarshal.Cast<byte, uint>(pictures[0]).ToArray().Distinct().Count() > 2000);
+        Assert.True(Colours(pictures[0]) > 2000);
     }
+
+    private static int Colours(byte[] rgba) => MemoryMarshal.Cast<byte, uint>(rgba).ToArray().Distinct().Count();
 
     /// <summary>Exit code 1 = also a message of the validation layer (Gfx.Say).</summary>
     private static string Run(params string[] args)

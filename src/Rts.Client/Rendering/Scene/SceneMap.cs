@@ -181,7 +181,7 @@ public sealed class SceneMap : IDisposable
     }
 
     /// <summary>The next level of a texture: each texel the mean of four, rounded.</summary>
-    internal static byte[] Halved(ReadOnlySpan<byte> pixels, int width, int height)
+    public static byte[] Halved(ReadOnlySpan<byte> pixels, int width, int height)
     {
         int w = Math.Max(1, width / 2), h = Math.Max(1, height / 2), right = width > 1 ? 4 : 0, down = height > 1 ? width * 4 : 0;
         var half = new byte[w * h * 4];
@@ -228,7 +228,7 @@ public sealed class SceneMap : IDisposable
     }
 
     /// <summary>The coarsest level whose cells still cover at most <see cref="TerrainRenderer.LodCellPixels"/>.</summary>
-    internal static int LevelAt(float distance, float pixelsAtOne)
+    public static int LevelAt(float distance, float pixelsAtOne)
     {
         if (TerrainRenderer.ForceLod >= 0) return Math.Min(TerrainRenderer.ForceLod, Levels - 1);
         int level = 0;
