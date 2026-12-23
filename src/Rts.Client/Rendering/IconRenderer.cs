@@ -63,7 +63,7 @@ public static unsafe class IconRenderer
         }
     }
 
-    public static void Draw(GameContext ctx, PoseTable poses, SimSnapshot cur, float alpha, HashSet<long> selected)
+    public static void Draw(GameContext ctx, PoseTable poses, SimSnapshot cur, float alpha, SlotSet selected)
     {
         float fade = IconFade(ctx.Camera.Distance);
         if (fade <= 0.001f) return;
@@ -89,7 +89,7 @@ public static unsafe class IconRenderer
             ref var v = ref cur.At(slot);
             float s = _size[v.Bp];
             if (sp.X < -s || sp.Y < -s || sp.X > fv.ScreenW + s || sp.Y > fv.ScreenH + s) continue;
-            bool sel = selected.Contains(((long)v.Index << 32) | (uint)v.Gen);
+            bool sel = selected.Contains(slot);
             var bp = ctx.Db[v.Bp];
             var col = ctx.ArmyColors[v.Army];
             if ((v.Flags & UnitFlags.UnderConstruction) != 0) col = ColorUtil.Lerp(col, new Colour(150, 210, 255, 255), 0.6f);

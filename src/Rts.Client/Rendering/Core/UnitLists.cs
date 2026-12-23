@@ -1,5 +1,8 @@
 using System.Numerics;
+using Rts.Client.Audio;
+using Rts.Client.Input;
 using Rts.Client.UI;
+using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -29,6 +32,21 @@ public enum UnitList
     Wakes,
     /// <summary>The strategic icons from the lowest to the highest: every unit is in exactly one of the four.</summary>
     IconStructures, IconGround, IconAir, IconCommand,
+    /// <summary>Damaged (<see cref="HealthBars.DamagedBelow"/>) or under construction: health bars and ticks.</summary>
+    Hurt,
+    /// <summary>Lost <see cref="UnitLists.HitLoss"/> of its health or more since the snapshot before: alerts, music.</summary>
+    Hit,
+    /// <summary>With the flag Building: the sounds of building and reclaiming.</summary>
+    Working,
+    /// <summary>What <see cref="MotionSounds.KindOf"/> gives a sound to, built, on the map, seen, not under water.</summary>
+    MotionSounds,
+    Commanders, Experimentals,
+    /// <summary><see cref="SelectionMath.IsIdleEngineer"/>; the factories that are not one of those: <see cref="SelectionMath.IsIdleFactory"/>.</summary>
+    IdleEngineers, IdleFactories,
+    /// <summary>With orders in its queue.</summary>
+    Ordered,
+    /// <summary>Every unit is in one of the two.</summary>
+    Structures, Mobiles,
 }
 
 /// <summary>
@@ -48,9 +66,13 @@ public sealed class UnitLists
     private static readonly int N = Enum.GetValues<UnitList>().Length;
     private static uint Bit(UnitList list) => 1u << (int)list;
 
+    /// <summary>Part of the full health; less is no hit (an alert, the music).</summary>
+    public const float HitLoss = 0.002f;
+
     private static readonly uint OnlyBuilt = Bit(UnitList.Burning) | Bit(UnitList.Builders) | Bit(UnitList.Fatboys) | Bit(UnitList.Kennels) | Bit(UnitList.Wakes);
     private static readonly uint OnlySeen = Bit(UnitList.Burning) | Bit(UnitList.Aircraft);
 
+    private readonly BlueprintDb _db;
     private readonly uint[] _ofBlueprint;                 // the lists a unit of the blueprint can be in
     private (int Slot, uint In)[] _units = [];            // by place in the snapshot
     private readonly int[][] _slots = new int[N][];
@@ -58,6 +80,7 @@ public sealed class UnitLists
 
     public UnitLists(BlueprintDb db)
     {
+        _db = db;
         _ofBlueprint = new uint[db.Count];
         for (int i = 0; i < _ofBlueprint.Length; i++) _ofBlueprint[i] = OfBlueprint(db[i]);
         Array.Fill(_slots, []);
@@ -70,12 +93,18 @@ public sealed class UnitLists
     {
         var station = StationDrones.KindOf(bp).Kind;
         bool fatboy = bp.Visual.Shape == "fatboy";
-        uint lists = Bit(UnitList.Status) | Bit(UnitList.Burning) | Bit(UnitList.Teleporting) | Bit(UnitList.Upgrading) | Bit(IconRenderer.LayerOf(bp));
+        uint lists = Bit(UnitList.Status) | Bit(UnitList.Burning) | Bit(UnitList.Teleporting) | Bit(UnitList.Upgrading) | Bit(IconRenderer.LayerOf(bp))
+            | Bit(UnitList.Hurt) | Bit(UnitList.Hit) | Bit(UnitList.Working) | Bit(UnitList.Ordered) | Bit(bp.IsStructure ? UnitList.Structures : UnitList.Mobiles);
         if (fatboy) lists |= Bit(UnitList.Fatboys);
         if (station == StationDrones.Kind.Kennel) lists |= Bit(UnitList.Kennels);
         if (!fatboy && station == StationDrones.Kind.None) lists |= Bit(UnitList.Builders);
         if (bp.Movement.Layer == MotionLayer.Air) lists |= Bit(UnitList.Aircraft);
         if (bp.Movement.Layer is MotionLayer.Water or MotionLayer.Hover) lists |= Bit(UnitList.Wakes);
+        if (MotionSounds.KindOf(bp) != LoopKind.None) lists |= Bit(UnitList.MotionSounds);
+        if (bp.Has(UnitCategory.Commander)) lists |= Bit(UnitList.Commanders);
+        if (bp.Has(UnitCategory.Experimental)) lists |= Bit(UnitList.Experimentals);
+        if (bp.Has(UnitCategory.Engineer)) lists |= Bit(UnitList.IdleEngineers);
+        if (bp.Has(UnitCategory.Factory)) lists |= Bit(UnitList.IdleFactories);
         return lists;
     }
 
@@ -85,8 +114,9 @@ public sealed class UnitLists
         if (_units.Length < units) Array.Resize(ref _units, Math.Max(units, _units.Length * 2));
     }
 
-    /// <summary>The lists of the unit at place <paramref name="k"/> of the snapshot. Any thread, each place once.</summary>
-    internal void Ask(int k, in UnitView v)
+    /// <summary>The lists of the unit at place <paramref name="k"/> of the snapshot, which had <paramref name="lost"/> more health in the one
+    /// before. Any thread, each place once.</summary>
+    internal void Ask(int k, in UnitView v, float lost)
     {
         uint x = _ofBlueprint[v.Bp];
         if ((v.Flags & UnitFlags.UnderConstruction) != 0) x &= ~OnlyBuilt;
@@ -96,8 +126,19 @@ public sealed class UnitLists
         if (v.WorkTarget == -1 || v.WorkTarget == v.Index) x &= ~Bit(UnitList.Builders);
         if (v.TeleportFrac < 0) x &= ~Bit(UnitList.Teleporting);
         if (v.UpgradeBp < 0) x &= ~Bit(UnitList.Upgrading);
+        if (v.HealthFrac >= HealthBars.DamagedBelow && (v.Flags & UnitFlags.UnderConstruction) == 0) x &= ~Bit(UnitList.Hurt);
+        if (!(lost >= HitLoss)) x &= ~Bit(UnitList.Hit);
+        if ((v.Flags & UnitFlags.Building) == 0) x &= ~Bit(UnitList.Working);
+        if (v.OrderCount == 0) x &= ~Bit(UnitList.Ordered);
+        if ((x & Bit(UnitList.MotionSounds)) != 0 && !Sounds(in v)) x &= ~Bit(UnitList.MotionSounds);
+        if ((x & Bit(UnitList.IdleEngineers)) != 0) x &= ~Bit(SelectionMath.IsIdleEngineer(_db[v.Bp], v) ? UnitList.IdleFactories : UnitList.IdleEngineers);
+        if ((x & Bit(UnitList.IdleFactories)) != 0 && !SelectionMath.IsIdleFactory(_db[v.Bp], v)) x &= ~Bit(UnitList.IdleFactories);
         _units[k] = (v.Index, x);
     }
+
+    private bool Sounds(in UnitView v) =>
+        (v.Flags & (UnitFlags.Dead | UnitFlags.UnderConstruction | UnitFlags.Carried | UnitFlags.RadarOnly)) == 0
+        && ((v.Flags & UnitFlags.Surfaced) != 0 || _db[v.Bp].Movement.Layer != MotionLayer.Sub);
 
     /// <summary>Writes the lists from the answers of the first <paramref name="units"/> places.</summary>
     internal void Gather(int units)
@@ -110,6 +151,51 @@ public sealed class UnitLists
                 if (n == _slots[i].Length) Array.Resize(ref _slots[i], Math.Max(64, n * 2));
                 _slots[i][n] = slot;
             }
+    }
+}
+
+/// <summary>
+/// (R3) Some units of one snapshot, one bit for each sim slot: which are selected, asked for every icon and dot, and "these or those"
+/// without a unit twice. Read in slot order, as the snapshot is: <c>for (int s = set.Next(0); s >= 0; s = set.Next(s + 1))</c>.
+/// </summary>
+public sealed class SlotSet
+{
+    private ulong[] _bits = [];
+
+    public void Clear() => Array.Clear(_bits);
+
+    public void Add(int slot)
+    {
+        int i = slot >> 6;
+        if (i >= _bits.Length) Array.Resize(ref _bits, Math.Max(i + 1, _bits.Length * 2));
+        _bits[i] |= 1UL << slot;
+    }
+
+    public void Add(ReadOnlySpan<int> slots)
+    {
+        foreach (int slot in slots) Add(slot);
+    }
+
+    /// <summary>Becomes the units among <paramref name="units"/> that are in the snapshot.</summary>
+    public void Fill(SimSnapshot s, List<UnitHandle> units)
+    {
+        Clear();
+        foreach (var h in units)
+            if ((uint)h.Index < (uint)s.SlotToView.Length && s.SlotToView[h.Index] is >= 0 and var k && s.Units[k].Gen == h.Generation) Add(h.Index);
+    }
+
+    public bool Contains(int slot) => (uint)(slot >> 6) < (uint)_bits.Length && (_bits[slot >> 6] >> slot & 1) != 0;
+
+    /// <summary>The first slot of the set from <paramref name="slot"/> on, -1 = none.</summary>
+    public int Next(int slot)
+    {
+        int i = slot >> 6;
+        if (i >= _bits.Length) return -1;
+        ulong x = _bits[i] & ulong.MaxValue << slot;
+        while (x == 0)
+            if (++i == _bits.Length) return -1;
+            else x = _bits[i];
+        return i << 6 | BitOperations.TrailingZeroCount(x);
     }
 }
 

@@ -1,3 +1,4 @@
+using Rts.Client.Rendering;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 
@@ -30,17 +31,18 @@ public sealed partial class GameAudio
             var cam = _ctx.Camera;
             float view = 40f + cam.Distance * 1.2f, view2 = view * view;
             using (Rendering.LoopTimer.Time(Rendering.UnitLoop.Music)) // (R1)
-            for (int k = 0; k < cur.UnitCount; k++)
             {
-                ref var v = ref cur.Units[k];
-                if (v.Army == me)
+                foreach (int slot in interp.Poses!.Lists[UnitList.Hit])
                 {
-                    if (!prev.TryGetUnit(v.Index, v.Gen, out var pv) || pv.HealthFrac - v.HealthFrac < 0.002f) continue;
+                    ref var v = ref cur.At(slot);
+                    if (v.Army != me) continue;
                     damaged++;
                     if (_ctx.Db[v.Bp].Has(UnitCategory.Commander)) commander = true;
                 }
-                else if (v.Army >= 0 && _ctx.IsEnemy(v.Army))
+                for (int k = 0; k < cur.UnitCount; k++) // every enemy near the camera, once per tick
                 {
+                    ref var v = ref cur.Units[k];
+                    if (v.Army == me || v.Army < 0 || !_ctx.IsEnemy(v.Army)) continue;
                     float dx = v.Pos.X - cam.Focus.X, dz = v.Pos.Z - cam.Focus.Z;
                     if (dx * dx + dz * dz <= view2) enemyMass += _ctx.Db[v.Bp].Economy.BuildCostMass;
                 }

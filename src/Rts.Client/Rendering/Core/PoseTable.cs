@@ -100,14 +100,15 @@ public sealed class PoseTable : IDisposable
         for (int k = start; k < end; k++)
         {
             ref readonly var v = ref cur.Units[k];
-            Lists.Ask(k, in v);
             int slot = v.Index;
             var bp = _db[v.Bp];
             var kind = _kinds[v.Bp];
             uint flags = UnitRow.NoPreviousPose;
             float turn = 0, pitch = 0, from = v.Heading, yaw = v.TurretHeading;
             int p = prev != null && (uint)slot < (uint)prev.SlotToView.Length ? prev.SlotToView[slot] : -1;
-            if (p >= 0 && prev!.Units[p].Gen == v.Gen && !SnapshotInterpolator.Jumped(prev.Units[p].Pos, v.Pos))
+            bool known = p >= 0 && prev!.Units[p].Gen == v.Gen;
+            Lists.Ask(k, in v, known ? prev!.Units[p].HealthFrac - v.HealthFrac : 0);
+            if (known && !SnapshotInterpolator.Jumped(prev!.Units[p].Pos, v.Pos))
             {
                 ref readonly var pv = ref prev.Units[p];
                 flags = 0;
@@ -132,6 +133,9 @@ public sealed class PoseTable : IDisposable
             };
         }
     }
+
+    /// <summary>What <see cref="UnitRow.ModelAndArmy"/> holds: the model is the blueprint's number.</summary>
+    public static (int Bp, int Army) Who(in UnitRow row) => ((int)(row.ModelAndArmy & 0xFFFF), (int)(row.ModelAndArmy >> 16));
 
     /// <summary>The row of a unit at <paramref name="part"/> (0 to 1) of the tick, on the map (not from the camera).</summary>
     public UnitRow At(int slot, float part) => UnitRow.Between(new View { Part = part }, _before[slot], _now[slot]);

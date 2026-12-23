@@ -72,7 +72,7 @@ public sealed partial class GameSession : IDisposable
     private readonly OrdersUiDemo? _ordersDemo; // (7b) --ui-formation / --ui-waypoints
     /// <summary>(6b) F9/F10 pressed in a cheats-on game: 1 = open the panel, 2 = the console, once the sim enabled the tools.</summary>
     private int _cheatToolsPending;
-    private readonly HashSet<long> _selectedSet = new();
+    private readonly SlotSet _selectedSet = new();
     private bool _disposed;
     private bool _faultLogged; // sim-thread fault written to the crash log once (CrashLog)
 

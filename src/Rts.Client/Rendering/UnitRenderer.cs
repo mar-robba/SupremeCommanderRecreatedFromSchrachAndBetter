@@ -43,17 +43,6 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         _shadow = new ShadowMap();
     }
 
-    /// <summary>Interpolated world position/heading of a unit view.</summary>
-    public static (Vector3 pos, float heading) Interpolate(in UnitView cur, SimSnapshot? prev, float alpha)
-    {
-        if (prev != null && prev.TryGetUnit(cur.Index, cur.Gen, out var pv))
-        {
-            float dh = Rts.Sim.Core.DMath.AngleDiff(pv.Heading, cur.Heading);
-            return (SnapshotInterpolator.LerpPos(pv.Pos, cur.Pos, alpha), pv.Heading + dh * alpha);
-        }
-        return (cur.Pos, cur.Heading);
-    }
-
     public static Matrix4x4 ModelMatrix(Vector3 pos, float heading, Vector3 size)
     {
         // Model forward is +Z; heading h points along (cos h, sin h) in the (x, z) plane.
