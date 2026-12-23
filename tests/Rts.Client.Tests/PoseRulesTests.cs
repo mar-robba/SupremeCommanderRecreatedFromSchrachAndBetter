@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Client.Rendering;
+using Rts.Client.ShaderData;
 using Rts.Sim.Data;
 using Rts.Sim.Map;
 
@@ -7,7 +8,7 @@ namespace Rts.Client.Tests;
 
 /// <summary>(R3) <see cref="PoseRules"/> against the code they were taken from: <see cref="Old"/> is a copy of the lines of
 /// <c>UnitRenderer.AddUnit</c> before R3 (2026-12-23), and stays as it is.</summary>
-public class PoseRulesTests
+public class PoseRulesTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static readonly BlueprintDb Db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
     private static readonly Terrain Hills = MakeHills();
@@ -128,4 +129,38 @@ public class PoseRulesTests
         var t = PoseRules.Turret(body, 0);
         Assert.Equal(new Vector3(0, 0, -1), new Vector3(t.M31, t.M32, t.M33));
     }
+
+    /// <summary>The tilt is taken at the two ends of a tick and mixed, before R3 it was taken where the unit is. How far apart the two are
+    /// on generated maps, where a unit can stand, for a hull 1.4 long: its end.</summary>
+    [Fact]
+    public void TiltMixedBetweenTwoTicksStaysNearTheGround()
+    {
+        float most = 0, degrees = 0; string where = "";
+        int over = 0, asked = 0;
+        foreach (var preset in Enum.GetValues<MapPreset>())
+        {
+            var map = MapGenerator.Generate(new MapGenSettings { Seed = 42, Preset = preset });
+            var rng = new Random(9);
+            bool Steep(Vector3 p) => map.GetNormal(p.X, p.Z).Y < 1 / MathF.Sqrt(1 + Terrain.DefaultMaxSlope * Terrain.DefaultMaxSlope); // nobody stands there
+            for (int i = 0; i < 40_000; i++)
+            {
+                float heading = rng.NextSingle() * MathF.Tau;
+                var a = new Vector3(4 + rng.NextSingle() * (map.Width - 8), 0, 4 + rng.NextSingle() * (map.Height - 8));
+                var b = a + PoseRules.Forward(heading) * 0.48f; // 4.8 a second, the fastest on land
+                if (Steep(a) || Steep(b) || Steep((a + b) / 2)) continue;
+                UnitRow At(Vector3 p) => new() { Rotation = PoseRules.Rotation(heading, PoseRules.Up(PoseKind.Ground, p, heading, 0, 0, map)) };
+                var mixed = UnitRow.Between(new View { Part = 0.5f }, At(a), At(b)).Rotation;
+                var (deg, _) = Apart(PoseRules.Body(default, At((a + b) / 2).Rotation), PoseRules.Body(default, mixed));
+                float units = deg * MathF.PI / 180 * 0.7f;
+                asked++;
+                if (units > OnePixelAt40) over++;
+                if (units > most) (most, degrees, where) = (units, deg, $"{preset} {a.X:F1},{a.Z:F1}");
+            }
+        }
+        output.WriteLine($"largest {most:F4} units = {most / OnePixelAt40:F2} pixels at camera 40, {degrees:F2} degrees, {where}; over one pixel {over} of {asked}");
+        Assert.True(most < 0.25f && over < asked / 100, where); // 2026-12-23: 0.23 units on one edge of Highlands, 0.8 % of the places over a pixel
+    }
+
+    /// <summary>1080 lines, 45 degrees.</summary>
+    private static readonly float OnePixelAt40 = 40 * 2 * MathF.Tan(MathF.PI / 8) / 1080;
 }
