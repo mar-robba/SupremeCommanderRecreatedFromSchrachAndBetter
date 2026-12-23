@@ -302,7 +302,7 @@ public sealed partial class PropRenderer
             }
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Upload()), maxY);
+        return (new InstancedMesh(b.Build()), maxY);
     }
 
     private static (InstancedMesh, float) BuildRock(int v, bool far, NatureLook look)
@@ -324,7 +324,7 @@ public sealed partial class PropRenderer
             else b.Sphere(new Vector3(0, 0.1f * sz, 0), radii, 3 + Math.Min(sd, 0), 6 + (i & 1) + sd, col, xf);
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Upload()), maxY);
+        return (new InstancedMesh(b.Build()), maxY);
     }
 
     private void DisposeNature()

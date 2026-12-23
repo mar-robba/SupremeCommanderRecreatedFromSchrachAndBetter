@@ -1,6 +1,6 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Rendering;
 
@@ -306,23 +306,15 @@ public sealed partial class MeshBuilder
         return _pos.Count == 0 ? (0, 0, 0) : (minY, maxY, MathF.Sqrt(r2));
     }
 
-    public unsafe Mesh Upload()
+    /// <summary>The mesh, copied out of the builder; <see cref="InstancedMesh"/> takes it to the card. The streams of the skin (detail UVs, skin, edge
+    /// distances: MeshBuilder.Skin.cs) are there only when a face has a skin.</summary>
+    public MeshData Build()
     {
         if (_pos.Count == 0) Box(new Vector3(0, 0.5f, 0), Vector3.One, Mat.M(128, 128, 128));
-        var mesh = new Mesh { VertexCount = _pos.Count, TriangleCount = _idx.Count / 3 };
-        mesh.AllocVertices();
-        mesh.AllocNormals();
-        mesh.AllocColors();
-        mesh.AllocIndices();
-        var v = mesh.VerticesAs<Vector3>();
-        var n = mesh.NormalsAs<Vector3>();
-        var c = mesh.ColorsAs<Colour>();
-        var ix = mesh.IndicesAs<ushort>();
-        for (int i = 0; i < _pos.Count; i++) { v[i] = _pos[i]; n[i] = _nrm[i]; c[i] = _col[i]; }
-        for (int i = 0; i < _idx.Count; i++) ix[i] = _idx[i];
+        var colours = _col.ToArray(); // before BakeAo, which tones _col too: the first Build has the colours without the tone, a second one with it
         BakeAo(); // (V3) baked AO, unit materials on only (MeshBuilder.Skin.cs)
-        UploadSkin(ref mesh); // MeshBuilder.Skin.cs: detail UVs, skin and edge distances, only when a face has a skin
-        Raylib.UploadMesh(ref mesh, false);
-        return mesh;
+        return _hasSkin
+            ? new MeshData(_pos.ToArray(), _nrm.ToArray(), colours, _idx.ToArray(), _uv.ToArray(), _sk.ToArray(), _edge.ToArray())
+            : new MeshData(_pos.ToArray(), _nrm.ToArray(), colours, _idx.ToArray());
     }
 }

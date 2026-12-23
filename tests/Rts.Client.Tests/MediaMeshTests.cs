@@ -1,7 +1,7 @@
 using System.Numerics;
-using System.Reflection;
 using Raylib_cs;
 using Rts.Client.Rendering;
+using Rts.Client.Rendering.Materials;
 using Rts.Platform;
 using Rts.Platform.Media;
 
@@ -30,17 +30,8 @@ public unsafe class MediaMeshTests
         return b;
     }
 
-    /// <summary>What the builder will return at the join.</summary>
-    private static MeshData DataOf(MeshBuilder b)
-    {
-        var all = Enumerable.Range(0, b.VertexCount).ToArray();
-        return new MeshData([.. b.Positions], [.. all.Select(b.NormalAt)], [.. all.Select(b.ColorAt).Select(c => new Colour(c.R, c.G, c.B, c.A))], [.. b.Indices],
-            b.HasSkin ? [.. all.Select(i => b.SkinData(i).Uv)] : null, b.HasSkin ? [.. all.Select(i => b.SkinData(i).Skin)] : null,
-            b.HasSkin ? [.. all.Select(i => b.SkinData(i).Edges)] : null);
-    }
-
-    /// <summary>The mesh of <see cref="MeshBuilder.Upload"/> just before raylib's upload: the four first streams by its lines, the skin's by its own method.</summary>
-    private static Mesh Todays(MeshBuilder b)
+    /// <summary>The raylib mesh the game filled by hand before it had <see cref="MeshData"/>, from what the builder holds.</summary>
+    private static Mesh ByHand(MeshBuilder b)
     {
         var mesh = new Mesh { VertexCount = b.VertexCount, TriangleCount = b.TriangleCount };
         mesh.AllocVertices();
@@ -50,9 +41,13 @@ public unsafe class MediaMeshTests
         for (int i = 0; i < b.VertexCount; i++)
             (mesh.VerticesAs<Vector3>()[i], mesh.NormalsAs<Vector3>()[i], mesh.ColorsAs<Colour>()[i]) = (b.Positions[i], b.NormalAt(i), b.ColorAt(i));
         for (int i = 0; i < b.Indices.Count; i++) mesh.IndicesAs<ushort>()[i] = b.Indices[i];
-        object[] boxed = [mesh];
-        typeof(MeshBuilder).GetMethod("UploadSkin", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(b, boxed);
-        return (Mesh)boxed[0];
+        if (!b.HasSkin) return mesh;
+        mesh.AllocTexCoords();
+        mesh.AllocTexCoords2();
+        mesh.AllocTangents();
+        for (int i = 0; i < b.VertexCount; i++)
+            (mesh.TexCoordsAs<Vector2>()[i], mesh.TexCoords2As<Vector2>()[i], mesh.TangentsAs<Vector4>()[i]) = b.SkinData(i);
+        return mesh;
     }
 
     /// <summary>Every stream of a mesh as bytes, null where raylib's pointer is null.</summary>
@@ -83,7 +78,7 @@ public unsafe class MediaMeshTests
     {
         var b = skinned ? Skinned() : Plain();
         Assert.Equal(skinned, b.HasSkin);
-        Mesh expected = Todays(b), ours = MediaMesh.InMemory(DataOf(b));
+        Mesh expected = ByHand(b), ours = MediaMesh.InMemory(b.Build());
         Assert.Equal((expected.VertexCount, expected.TriangleCount, 0u), (ours.VertexCount, ours.TriangleCount, ours.VaoId));
         var streams = Streams(expected);
         Assert.Equal(skinned ? 7 : 4, streams.Count(s => s.Bytes != null));
@@ -91,6 +86,22 @@ public unsafe class MediaMeshTests
             Assert.True(want == null ? got == null : got != null && want.AsSpan().SequenceEqual(got), name);
         Free(expected);
         Free(ours);
+    }
+
+    /// <summary>With the unit materials on, BakeAo changes colours and skin inside Build: the skin of the first mesh is baked, its colours are not
+    /// toned yet; a second mesh of the same builder has both. The other order would repaint every unit.</summary>
+    [Fact]
+    public void TheFirstMeshOfABuilderHasItsColoursFromBeforeTheBake()
+    {
+        using var _ = MeshBuilder.BeginAuto(MaterialStyle.Uef, 2f);
+        var b = Plain();
+        var before = Enumerable.Range(0, b.VertexCount).Select(b.ColorAt).ToArray();
+        var skin = Enumerable.Range(0, b.VertexCount).Select(i => b.SkinData(i).Skin).ToArray();
+        MeshData first = b.Build(), second = b.Build();
+        Assert.Equal(before, first.Colours!);
+        Assert.NotEqual(before, second.Colours!);
+        Assert.NotEqual(skin, first.Uv2!);
+        Assert.Equal(first.Uv2!, second.Uv2!);
     }
 
     /// <summary>The sky's one triangle: positions and nothing else.</summary>

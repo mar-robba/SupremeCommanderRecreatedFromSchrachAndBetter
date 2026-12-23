@@ -109,8 +109,8 @@ public static partial class UnitModels
         bool air = bp.Movement.Layer == MotionLayer.Air || (bp.Has(UnitCategory.Air) && bp.IsMobile);
         var model = new UnitModel
         {
-            Body = new InstancedMesh(b.Upload()),
-            Turret = t != null ? new InstancedMesh(t.Upload()) : null,
+            Body = new InstancedMesh(b.Build()),
+            Turret = t != null ? new InstancedMesh(t.Build()) : null,
             TurretPivots = mb.Pivots,
             TurretMode = mb.Mode,
             SpinSpeed = mb.Spin,

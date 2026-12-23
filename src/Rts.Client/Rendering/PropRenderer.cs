@@ -218,7 +218,7 @@ public sealed partial class PropRenderer : IDisposable
             b.Box(Vector3.Zero, size, i % 3 == 0 ? rust : dark, null, xf);
         }
         var (minY, maxY, _) = b.Bounds();
-        return new UnitModel { Body = new InstancedMesh(b.Upload()), MinY = minY, MaxY = maxY, Radius = 1.2f };
+        return new UnitModel { Body = new InstancedMesh(b.Build()), MinY = minY, MaxY = maxY, Radius = 1.2f };
     }
 
     public void Dispose()

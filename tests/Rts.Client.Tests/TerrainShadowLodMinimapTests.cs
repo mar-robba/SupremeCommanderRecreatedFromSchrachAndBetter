@@ -83,10 +83,10 @@ public class TerrainShadowLodMinimapTests
         var (pos, nrm, col, idx) = Sphere(24, 48);
         var lod = MeshLod.Simplify(pos, nrm, col, idx);
         Assert.InRange(lod.Triangles, 20, idx.Length / 3 / 4);
-        Assert.Contains(lod.Col, c => c.A == 255);
-        Assert.Contains(lod.Col, c => c.A == 0);
-        Assert.All(lod.Idx, i => Assert.InRange(i, 0, lod.Pos.Length - 1));
-        Assert.Empty(MeshLod.Simplify([], [], [], []).Idx);
+        Assert.Contains(lod.Colours!, c => c.A == 255);
+        Assert.Contains(lod.Colours!, c => c.A == 0);
+        Assert.All(lod.Indices!, i => Assert.InRange(i, 0, lod.Positions.Length - 1));
+        Assert.Empty(MeshLod.Simplify([], [], [], []).Indices!);
     }
 
     [Fact]

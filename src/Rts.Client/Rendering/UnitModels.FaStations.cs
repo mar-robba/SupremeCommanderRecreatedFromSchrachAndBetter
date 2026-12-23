@@ -55,7 +55,7 @@ public static partial class UnitModels
             }
         }
         b.Box(V(0, 0.005f, 0.12f), V(0.06f, 0.03f, 0.06f), GlowY);
-        return new UnitModel { Body = new InstancedMesh(b.Upload()) };
+        return new UnitModel { Body = new InstancedMesh(b.Build()) };
     }
 
     /// <summary>Kennel: a square plated pad with a hangar tower at the back (dark door with a yellow lintel facing +Z,

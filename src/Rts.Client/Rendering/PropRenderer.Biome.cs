@@ -196,6 +196,6 @@ public sealed partial class PropRenderer
                 break;
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Upload()), maxY);
+        return (new InstancedMesh(b.Build()), maxY);
     }
 }

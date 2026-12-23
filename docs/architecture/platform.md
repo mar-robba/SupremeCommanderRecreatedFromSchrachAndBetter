@@ -29,8 +29,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   the bottom: the caller turns it. `Media/Png.cs` throws on what it cannot read (raylib gave an empty image). `Media/PictureResize.cs` is a
   port of stb_image_resize2. `MediaPictureTests` compares each operation with raylib, byte by byte.
 - Meshes: `Media/MeshData.cs`, what a builder makes before any card has it; a stream that is null is one the mesh does not have. Streams of
-  different lengths, indices outside and more than 65,535 vertices are refused at the making. The builders of `Rendering/` still fill raylib's
-  `Mesh` until the join.
+  different lengths, indices outside and more than 65,535 vertices are refused at the making. `MeshBuilder.Build` makes it,
+  `InstancedMesh` takes it to the card.
 - Sound: `Media/ISoundOut.cs` is the only door to the loudspeakers; `Audio/` speaks to nothing else ([audio.md](audio.md)). No device is no error.
 - Raylib's side is `src/Rts.Client/Backend/Raylib/Media*.cs` (`MediaFont`, `MediaPicture`, `MediaMesh`, `RaylibSoundOut`), the only files that hand
   these types to raylib. They and the tests that compare with raylib go with it (VK8). What needs a window (textures, the screen, the upload of

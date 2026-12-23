@@ -100,6 +100,6 @@ public sealed unsafe partial class UnitRenderer
         var lower = new MeshBuilder();
         lower.Box(new Vector3(0, 0, 0.5f), new Vector3(1, 1, 1), dark, Mat.T(205));
         lower.Box(new Vector3(0, 0, 0.97f), new Vector3(1.5f, 1.5f, 0.06f), Mat.G(255, 38, 26)); // glowing foot pad
-        return new UnitModel { Body = new InstancedMesh(upper.Upload()), Turret = new InstancedMesh(lower.Upload()) };
+        return new UnitModel { Body = new InstancedMesh(upper.Build()), Turret = new InstancedMesh(lower.Build()) };
     }
 }

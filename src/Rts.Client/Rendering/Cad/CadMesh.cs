@@ -15,7 +15,7 @@ public sealed record CadChunk(int Node, InstancedMesh Mesh, int Vertices, int Tr
 /// (Track C, C2) The GPU side of a CAD model at one scale (rendering.md "CAD models"): per pose node of
 /// <see cref="CadAsset.Nodes"/> its pieces packed greedily, whole pieces in piece order (a piece too big for one
 /// chunk by its faces), into chunks of at most 65,535 vertices, each an <see cref="InstancedMesh"/> with the vertex
-/// layout of <see cref="MeshBuilder.Upload"/> (positions, smooth normals from the glb, colour = palette entry + material
+/// layout of <see cref="MeshBuilder.Build"/> (positions, smooth normals from the glb, colour = palette entry + material
 /// tag, no skin, no AO). <see cref="World"/> = each node's matrix in the model frame (identity = rest), scratch the
 /// renderer fills with the pose of the unit it is adding (C3: <see cref="Pose"/>, <see cref="CadAnimator"/>) before it adds
 /// one instance per node, <c>World[node] · unit matrix</c>. Shared by every blueprint drawn with the same asset at the same scale.
@@ -105,7 +105,7 @@ public sealed class CadMesh : IDisposable
         foreach (var c in data)
         {
             ofNode[c.Node].Add(chunks.Count);
-            chunks.Add(new CadChunk(c.Node, new InstancedMesh(c.Builder.Upload()), c.Builder.VertexCount, c.Builder.TriangleCount));
+            chunks.Add(new CadChunk(c.Node, new InstancedMesh(c.Builder.Build()), c.Builder.VertexCount, c.Builder.TriangleCount));
             m.Vertices += c.Builder.VertexCount;
             m.Triangles += c.Builder.TriangleCount;
         }

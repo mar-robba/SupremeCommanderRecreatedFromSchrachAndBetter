@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Raylib_cs;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Rendering;
 
@@ -45,6 +46,9 @@ public sealed unsafe class InstancedMesh : IDisposable
     /// <summary>The mesh has an index buffer. raylib's <c>GenMeshSphere</c> and other round shapes have none: an indexed draw of
     /// one reads its indices from address 0 and the driver crashes.</summary>
     public readonly bool Indexed;
+
+    /// <summary>Takes the mesh to the card (needs the window); what a builder makes comes in here.</summary>
+    public InstancedMesh(MeshData data, bool wide = false) : this(MediaMesh.Upload(data), wide) { }
 
     public InstancedMesh(Mesh mesh, bool wide = false)
     {

@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Sim.Map;
 
 namespace Rts.Client.Rendering;
@@ -59,11 +60,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         _waterMat.Shader = Shaders.Water.Shader;
         _waterMat.Maps[(int)MaterialMapIndex.Albedo].Texture = _heightTex;
 
-        _sky = new Mesh { VertexCount = 3, TriangleCount = 1 };
-        _sky.AllocVertices();
-        var sv = _sky.VerticesAs<Vector3>();
-        sv[0] = new Vector3(-1, -1, 0); sv[1] = new Vector3(3, -1, 0); sv[2] = new Vector3(-1, 3, 0);
-        Raylib.UploadMesh(ref _sky, false);
+        _sky = MediaMesh.Upload(new MeshData([new Vector3(-1, -1, 0), new Vector3(3, -1, 0), new Vector3(-1, 3, 0)]));
         _skyMat = Raylib.LoadMaterialDefault();
         _skyMat.Shader = Shaders.Sky.Shader;
         InitSelfShadow(); // (9b-2) TerrainRenderer.Shadow.cs
@@ -71,17 +68,10 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
 
     private static Mesh Quad(Vector3 a, Vector3 b)
     {
-        var m = new Mesh { VertexCount = 4, TriangleCount = 2 };
-        m.AllocVertices(); m.AllocNormals(); m.AllocColors(); m.AllocIndices();
-        var v = m.VerticesAs<Vector3>();
-        v[0] = new Vector3(a.X, a.Y, a.Z); v[1] = new Vector3(b.X, a.Y, a.Z); v[2] = new Vector3(b.X, a.Y, b.Z); v[3] = new Vector3(a.X, a.Y, b.Z);
-        var n = m.NormalsAs<Vector3>();
-        var c = m.ColorsAs<Colour>();
-        for (int i = 0; i < 4; i++) { n[i] = Vector3.UnitY; c[i] = Colour.White; }
-        var ix = m.IndicesAs<ushort>();
-        ix[0] = 0; ix[1] = 2; ix[2] = 1; ix[3] = 0; ix[4] = 3; ix[5] = 2;
-        Raylib.UploadMesh(ref m, false);
-        return m;
+        Vector3[] v = [new(a.X, a.Y, a.Z), new(b.X, a.Y, a.Z), new(b.X, a.Y, b.Z), new(a.X, a.Y, b.Z)];
+        Vector3[] n = [Vector3.UnitY, Vector3.UnitY, Vector3.UnitY, Vector3.UnitY];
+        Colour[] c = [Colour.White, Colour.White, Colour.White, Colour.White];
+        return MediaMesh.Upload(new MeshData(v, n, c, [0, 2, 1, 0, 3, 2]));
     }
 
     /// <summary>Cavity ambient occlusion: vertices lower than their neighbourhood get darker.</summary>

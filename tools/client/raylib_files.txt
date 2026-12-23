@@ -50,8 +50,6 @@ tests/Rts.Client.Tests/InputHabitsTests.cs | VK8
 src/Rts.Client/AppIcon.cs | join
 src/Rts.Client/Menus/MapPreview.cs | join
 src/Rts.Client/ModelStudio.cs | join
-src/Rts.Client/Rendering/MeshBuilder.Skin.cs | join
-src/Rts.Client/Rendering/MeshBuilder.cs | join
 src/Rts.Client/ShotCapture.cs | join
 src/Rts.Client/ShotList.Reference.cs | join
 src/Rts.Client/ShotList.Run.cs | join
