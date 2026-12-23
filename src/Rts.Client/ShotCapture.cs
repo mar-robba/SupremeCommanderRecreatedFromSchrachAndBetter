@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform.Media;
 using Rts.Sim;
 
 namespace Rts.Client;
@@ -65,27 +65,17 @@ public sealed class ShotCapture
 
     /// <summary>(R1) The picture of the frame being drawn. Only before <c>GameWindow.EndFrame</c>: the buffer swap leaves the back
     /// buffer undefined, and a read after it gave the frame of one or two frames before, which one depending on the
-    /// machine's load. The flush: 2D that still waits in raylib's batch belongs to the picture.</summary>
-    public static Image ReadScreen()
-    {
-        Rlgl.DrawRenderBatchActive();
-        return Raylib.LoadImageFromScreen();
-    }
+    /// machine's load.</summary>
+    public static Picture ReadScreen() => MediaPicture.FromScreen();
 
     /// <summary><see cref="ReadScreen"/> to a file (<see cref="Export"/>).</summary>
-    public static bool SaveScreen(string path)
-    {
-        var img = ReadScreen();
-        bool saved = Export(img, path);
-        Raylib.UnloadImage(img);
-        return saved;
-    }
+    public static bool SaveScreen(string path) => Export(ReadScreen(), path);
 
     /// <summary>(R1) A picture somebody asked for that cannot be written (no such folder, disk full) ends the client with exit
     /// code 1: who compares pictures would else take the one of an earlier run.</summary>
-    public static bool Export(Image img, string path)
+    public static bool Export(Picture picture, string path)
     {
-        if (Raylib.ExportImage(img, path)) return true;
+        if (Png.TrySave(picture, path)) return true;
         Console.WriteLine($"PICTURE NOT WRITTEN: {path}");
         Environment.ExitCode = 1;
         return false;

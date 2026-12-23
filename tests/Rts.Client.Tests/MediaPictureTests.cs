@@ -34,7 +34,7 @@ public unsafe class MediaPictureTests
     private static List<Picture> Pictures()
     {
         var all = new List<Picture> { Noise(1, 1, 1), Noise(1, 7, 2), Noise(7, 1, 3), Noise(5, 3, 4), Noise(6, 6, 5), Noise(131, 77, 6), new(9, 4) };
-        foreach (int size in new[] { 16, 33, 64, 256 }) all.Add(Taken(AppIcon.Build(size)));
+        foreach (int size in new[] { 16, 33, 64, 256 }) all.Add(AppIcon.Build(size));
         all.AddRange(Whole.Select(p => Cut(p, 203, 150)));
         return all;
     }
@@ -234,5 +234,39 @@ public unsafe class MediaPictureTests
         }
         Assert.Throws<ArgumentException>(() => new Picture(3, 3, new byte[35]));
         Assert.Throws<ArgumentException>(() => new Picture(0, 3));
+    }
+
+    /// <summary>raylib gave an empty picture for a file that is missing or broken, and false for one it could not write; the callers went on.
+    /// Theirs is the same now: a tile without a picture, a thumbnail that is missing, exit code 1 for a picture somebody asked for.</summary>
+    [Fact]
+    public void WhoCanDoWithoutAPictureGoesOn()
+    {
+        string dir = Directory.CreateTempSubdirectory("rts_pictures_").FullName;
+        int exit = Environment.ExitCode;
+        try
+        {
+            var picture = Noise(9, 7, 8);
+            string good = Path.Combine(dir, "good.png"), cut = Path.Combine(dir, "cut.png"), text = Path.Combine(dir, "text.png"), nowhere = Path.Combine(dir, "no such folder", "p.png");
+            Assert.True(ShotCapture.Export(picture, good));
+            Same(picture, Png.TryLoad(good)!, "written and read");
+            Assert.NotNull(ShotList.LoadThumb(good));
+            File.WriteAllBytes(cut, File.ReadAllBytes(good)[..60]);
+            File.WriteAllText(text, "no picture");
+            foreach (string bad in new[] { cut, text, nowhere, dir })
+            {
+                Assert.Null(Png.TryLoad(bad));
+                Assert.Null(ShotList.LoadThumb(bad));
+            }
+            Assert.False(Png.TrySave(picture, nowhere));
+            Assert.False(Png.TrySave(picture, dir)); // a folder: no right to write it
+            Environment.ExitCode = 0;
+            Assert.False(ShotCapture.Export(picture, nowhere));
+            Assert.Equal(1, Environment.ExitCode);
+        }
+        finally
+        {
+            Environment.ExitCode = exit;
+            Directory.Delete(dir, true);
+        }
     }
 }

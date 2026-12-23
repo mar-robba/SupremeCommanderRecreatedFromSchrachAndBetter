@@ -45,7 +45,7 @@ CALLS = {
             "GetClipboardText_:ClipboardText"),
     "CheckCollisionPointRec": "RectF.Contains",
     # Raylib's own textures and pictures with our colours and rectangles: such a file stays on the list.
-    **table("RaylibTypes", "DrawTexturePro:DrawTexturePro GenImageColor:GenImageColor ImageDraw:ImageDraw"),
+    **table("RaylibTypes", "DrawTexturePro:DrawTexturePro"),
 }
 # State of the card: through the door only where it frees a file of raylib; a renderer that stays keeps its Rlgl calls together.
 RLGL = table("Draw3D", "SetClipPlanes:ClipPlanes DrawRenderBatchActive:Flush DisableDepthTest:DisableDepthTest EnableDepthTest:EnableDepthTest "

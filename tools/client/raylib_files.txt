@@ -5,6 +5,8 @@
 src/Rts.Client/Rendering/IconAtlas.cs | VK4
 src/Rts.Client/Backend/Raylib/MediaFont.cs | VK4
 src/Rts.Client/Backend/Raylib/MediaPicture.cs | VK7
+src/Rts.Client/Menus/MapPreview.cs | VK4
+src/Rts.Client/UI/Minimap.cs | VK4
 src/Rts.Client/UI/RectBatch.cs | VK4
 src/Rts.Client/UI/Ui.cs | VK4
 src/Rts.Client/Rendering/FogRenderer.cs | VK5
@@ -30,6 +32,7 @@ src/Rts.Client/Rendering/DetailTextures.cs | R4
 src/Rts.Client/Rendering/Cad/CadStage.cs | VK7
 src/Rts.Client/Rendering/InstancedMesh.cs | VK7
 src/Rts.Client/Backend/Raylib/MediaMesh.cs | VK7
+src/Rts.Client/UI/UiGallery.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.cs | VK7
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs | R5
@@ -48,15 +51,6 @@ src/Rts.Client/Rendering/DriverTimer.cs | VK8
 src/Rts.Client/Rendering/GpuMemory.cs | VK8
 src/Rts.Client/Rendering/GpuTimer.cs | VK8
 tests/Rts.Client.Tests/InputHabitsTests.cs | VK8
-src/Rts.Client/AppIcon.cs | join
-src/Rts.Client/Menus/MapPreview.cs | join
-src/Rts.Client/ModelStudio.cs | join
-src/Rts.Client/ShotCapture.cs | join
-src/Rts.Client/ShotList.Reference.cs | join
-src/Rts.Client/ShotList.Run.cs | join
-src/Rts.Client/ShotList.Thumbs.cs | join
-src/Rts.Client/UI/Minimap.cs | join
-src/Rts.Client/UI/UiGallery.cs | join
 tests/Rts.Client.Tests/CadStageTests.cs | join
 tests/Rts.Client.Tests/UnitModelMeshTests.cs | join
 tests/Rts.Client.Tests/PlatformTypesTests.cs | raylib itself

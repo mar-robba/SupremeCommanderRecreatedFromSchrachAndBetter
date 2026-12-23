@@ -20,6 +20,20 @@ public static class Png
 
     public static void Save(Picture picture, string path) => File.WriteAllBytes(path, Write(picture));
 
+    /// <summary><see cref="Load"/> for a picture the game can do without: null = no file, or one that cannot be read.</summary>
+    public static Picture? TryLoad(string path)
+    {
+        try { return Load(path); }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary><see cref="Save"/>; false = not written (no such folder, no right to, disk full).</summary>
+    public static bool TrySave(Picture picture, string path)
+    {
+        try { Save(picture, path); return true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     public static Picture Read(ReadOnlySpan<byte> file)
     {
         if (!file.StartsWith(Signature)) throw new InvalidDataException("not a PNG file");

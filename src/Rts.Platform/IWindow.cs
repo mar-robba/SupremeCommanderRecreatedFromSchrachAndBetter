@@ -1,3 +1,5 @@
+using Rts.Platform.Media;
+
 namespace Rts.Platform;
 
 /// <summary>What the window is asked to be. The numbers are GLFW's through raylib; a backend with others translates.</summary>
@@ -34,6 +36,8 @@ public interface IWindow
     int RenderHeight();
     void SetSize(int width, int height);
     void SetPosition(int x, int y);
+    /// <summary>The icon in the title bar and the task list, where the desktop shows one.</summary>
+    void SetIcon(Picture icon);
     int Monitor();
     int MonitorWidth(int monitor);
     int MonitorHeight(int monitor);

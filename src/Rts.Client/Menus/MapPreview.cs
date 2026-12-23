@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Client.UI;
 using Rts.Sim.Map;
 
@@ -116,9 +117,7 @@ public sealed class MapPreview : IDisposable
         }
         if (!_hasTex)
         {
-            var img = RaylibTypes.GenImageColor(res, res, Colour.Black);
-            _tex = Raylib.LoadTextureFromImage(img);
-            Raylib.UnloadImage(img);
+            _tex = MediaPicture.ToTexture(new Picture(res, res, Colour.Black));
             Raylib.SetTextureFilter(_tex, TextureFilter.Bilinear);
             _hasTex = true;
         }

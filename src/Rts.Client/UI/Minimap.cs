@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Client.Input;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
@@ -63,9 +64,7 @@ public sealed partial class Minimap : IDisposable
             }
             pixels[z * w + x] = new Colour((byte)Math.Clamp(c.X * 255, 0, 255), (byte)Math.Clamp(c.Y * 255, 0, 255), (byte)Math.Clamp(c.Z * 255, 0, 255), (byte)255);
         }
-        var img = RaylibTypes.GenImageColor(w, h, Colour.Black);
-        _tex = Raylib.LoadTextureFromImage(img);
-        Raylib.UnloadImage(img);
+        _tex = MediaPicture.ToTexture(new Picture(w, h, Colour.Black));
         Raylib.UpdateTexture(_tex, pixels);
         Raylib.SetTextureFilter(_tex, TextureFilter.Bilinear);
     }

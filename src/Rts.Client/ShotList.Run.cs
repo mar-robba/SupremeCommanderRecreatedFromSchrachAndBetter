@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
-using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -154,16 +154,13 @@ public static partial class ShotList
         lock (lines) return lines.ToList();
     }
 
-    /// <summary>Tiles every view's PNG into the sheet with its label (a hidden window gives raylib its default font).</summary>
+    /// <summary>Tiles every view's PNG into the sheet with its label; one that cannot be read leaves its place empty.</summary>
     private static void WriteSheet(string path, List<ShotScene> scenes, List<ShotResult> results, int shotW, int shotH, int tileW,
         Dictionary<(string Scene, string Zoom), ThumbCompare>? verdicts = null)
     {
         int cols = scenes.Count == 0 ? 1 : scenes.Max(s => s.Views.Length);
         var (sw, sh, tw, th) = SheetSize(scenes.Count, cols, shotW, shotH, tileW);
-        GameWindow.WarningsOnly();
-        GameWindow.SetFlagsBeforeOpen(WindowFlags.HiddenWindow);
-        GameWindow.Open(320, 200, "shotlist");
-        var sheet = RaylibTypes.GenImageColor(sw, sh, new Colour(24, 26, 30, 255));
+        var sheet = new Picture(sw, sh, new Colour(24, 26, 30, 255));
         for (int row = 0; row < scenes.Count; row++)
             for (int col = 0; col < scenes[row].Views.Length; col++)
             {
@@ -171,13 +168,7 @@ public static partial class ShotList
                 string zoom = scenes[row].Views[col].Zoom;
                 int k = results.FindIndex(r => r.Scene == scenes[row].Name && r.Zoom == zoom);
                 bool ok = k >= 0 && File.Exists(results[k].Path);
-                if (ok)
-                {
-                    var tile = Raylib.LoadImage(results[k].Path);
-                    Raylib.ImageResize(ref tile, tw, th);
-                    RaylibTypes.ImageDraw(ref sheet, tile, new RectF(0, 0, tw, th), new RectF(x, y, tw, th), Colour.White);
-                    Raylib.UnloadImage(tile);
-                }
+                if (ok && Png.TryLoad(results[k].Path) is { } shot) sheet.Draw(shot.Resized(tw, th), x, y);
                 string label = Label(scenes[row].Name, zoom, ok ? results[k].GpuMs : null);
                 bool failed = false;
                 if (verdicts != null && verdicts.TryGetValue((scenes[row].Name, zoom), out var c))
@@ -187,14 +178,12 @@ public static partial class ShotList
                     if (failed) // the A6 mark: a red frame and the verdict over the tile
                     {
                         var red = new Colour(240, 60, 50, 255);
-                        Raylib.ImageDrawRectangleLines(ref sheet, new RectF(x + 2, y + 2, tw - 4, th - 4).Rl(), 6, red.Rl());
-                        Raylib.ImageDrawText(ref sheet, ThumbTag(c), x + 16, y + 14, 40, red.Rl());
+                        sheet.Frame(x + 2, y + 2, tw - 4, th - 4, 6, red);
+                        sheet.DrawText(ThumbTag(c), x + 16, y + 14, 40, red);
                     }
                 }
-                Raylib.ImageDrawText(ref sheet, label, x + 6, y + th + 3, 18, (ok && !failed ? new Colour(225, 228, 232, 255) : new Colour(240, 90, 80, 255)).Rl());
+                sheet.DrawText(label, x + 6, y + th + 3, 18, ok && !failed ? new Colour(225, 228, 232, 255) : new Colour(240, 90, 80, 255));
             }
-        Raylib.ExportImage(sheet, path);
-        Raylib.UnloadImage(sheet);
-        GameWindow.Close();
+        if (!Png.TrySave(sheet, path)) Console.WriteLine($"PICTURE NOT WRITTEN: {path}");
     }
 }

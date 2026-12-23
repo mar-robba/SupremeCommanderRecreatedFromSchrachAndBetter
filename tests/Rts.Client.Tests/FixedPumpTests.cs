@@ -68,7 +68,8 @@ public class FixedPumpTests
             string name = Path.GetFileName(file), dir = file.Replace('\\', '/');
             if (dir.Contains("/obj/") || dir.Contains("/bin/")) continue;
             string code = File.ReadAllText(file);
-            if (name != "ShotCapture.cs") Assert.False(code.Contains("LoadImageFromScreen("), $"{name}: read the screen with ShotCapture.ReadScreen");
+            if (name != "MediaPicture.cs") Assert.False(code.Contains("LoadImageFromScreen("), $"{name}: read the screen with ShotCapture.ReadScreen");
+            if (name != "ShotCapture.cs") Assert.False(code.Contains("MediaPicture.FromScreen("), $"{name}: read the screen with ShotCapture.ReadScreen");
             if (realTime.Contains(name)) continue;
             foreach (string call in new[] { "GameWindow.Time(", "GameWindow.FrameTime(", "UserInput.MousePosition(" })
                 Assert.False(code.Contains(call), $"{name}: {call}) is not repeatable, use FrameClock");

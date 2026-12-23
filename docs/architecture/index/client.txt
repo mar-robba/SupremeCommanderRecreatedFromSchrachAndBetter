@@ -59,7 +59,7 @@ src/Rts.Client/ShotCapture.cs: ShotCapture -- (V13) The capture of one shot-list
 src/Rts.Client/ShotList.Compare.cs: ThumbVerdict{Pass New Missing Blank Changed}, ThumbCompare, ShotList -- (A6) Verdict of one shot-list view against its stored thumbnail.
 src/Rts.Client/ShotList.Reference.cs: RefShot, ShotList -- One line of the reference list for one window size and interface scale.
 src/Rts.Client/ShotList.Run.cs: ShotList -- (V13) The --shotlist [FILE] [--shot-size WxH] [--out DIR] [--only a,b] [--tile W] driver:
-src/Rts.Client/ShotList.Thumbs.cs: ShotList -- (A6) The thumbnail pass of --shotlist --compare [DIR] / --bless [DIR] (raylib CPU image functions only, no window):
+src/Rts.Client/ShotList.Thumbs.cs: ShotList -- (A6) The thumbnail pass of --shotlist --compare [DIR] / --bless [DIR] (no window):
 src/Rts.Client/ShotList.cs: ShotView, ShotScene, ShotResult, ShotList -- (V13) One camera of a shot:
 src/Rts.Client/SnapshotInterpolator.cs: SnapshotInterpolator -- Holds the previous and current sim snapshots and computes the interpolation factor so units move smoothly at any framerate even though the sim ticks at 10 Hz (renderin...
 src/Rts.Client/StrategicScene.cs: StrategicScene -- --scene strategic[:shields|:tml|:nuke]:

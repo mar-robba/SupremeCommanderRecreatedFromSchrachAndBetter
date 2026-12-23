@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Client.UI;
 
 namespace Rts.Client.Rendering.Cad;
@@ -80,7 +81,7 @@ public sealed class CadStage : IDisposable
 
     private void Sheet(List<(string Name, string Dir)> models, string path, double dt)
     {
-        var tiles = new List<Image>();
+        var tiles = new List<Picture>();
         int cols = 0, w = 0, h = 0;
         foreach (var model in models)
         {
@@ -89,22 +90,16 @@ public sealed class CadStage : IDisposable
         }
         if (tiles.Count == 0) throw new StageError("stage: no model could be drawn");
         int rows = (tiles.Count + cols - 1) / cols;
-        var sheet = RaylibTypes.GenImageColor(cols * w, rows * h, Back);
-        for (int k = 0; k < tiles.Count; k++)
-        {
-            RaylibTypes.ImageDraw(ref sheet, tiles[k], new RectF(0, 0, w, h), new RectF(k % cols * w, k / cols * h, w, h), Colour.White);
-            Raylib.UnloadImage(tiles[k]);
-        }
+        var sheet = new Picture(cols * w, rows * h, Back);
+        for (int k = 0; k < tiles.Count; k++) sheet.Draw(tiles[k], k % cols * w, k / cols * h);
         MakeFolderOf(path);
-        bool saved = Raylib.ExportImage(sheet, path);
-        Raylib.UnloadImage(sheet);
-        Console.WriteLine(saved ? $"stage: sheet of {tiles.Count} tiles saved: {path}" : throw new StageError($"stage: cannot write {path}"));
+        Console.WriteLine(Png.TrySave(sheet, path) ? $"stage: sheet of {tiles.Count} tiles saved: {path}" : throw new StageError($"stage: cannot write {path}"));
     }
 
     /// <summary>One model's tiles, and the size every tile has; null = it cannot load. Its own frame, never inlined: a Debug build keeps
     /// a method's locals alive to its end, so in the caller the collect would not free the model.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private (int Cols, int W, int H)? Tiles((string Name, string Dir) model, int models, double dt, List<Image> tiles)
+    private (int Cols, int W, int H)? Tiles((string Name, string Dir) model, int models, double dt, List<Picture> tiles)
     {
         using var m = Load(model, alone: models == 1);
         if (m == null) return null;
@@ -149,9 +144,7 @@ public sealed class CadStage : IDisposable
                 {
                     m.Player.To(i / (double)fps);
                     Picture(m, w, h, StageCamera.Toward(), 1, running: true, m.Program.Steps[m.Program.StepAt(m.Player.Time)].Label, m.Name);
-                    var image = Raylib.LoadImageFromTexture(_small.Texture);
-                    pipe.Write(new ReadOnlySpan<byte>(image.Data, w * h * 4));
-                    Raylib.UnloadImage(image);
+                    pipe.Write(MediaPicture.FromTexture(_small.Texture).Rgba);
                 }
             }
             catch (IOException) { } // ffmpeg stopped: its exit code says so below
@@ -359,12 +352,12 @@ public sealed class CadStage : IDisposable
         _flash.Draw();
     }
 
-    private Image Read()
+    private Picture Read()
     {
-        var image = Raylib.LoadImageFromTexture(_small.Texture);
-        Raylib.ImageFlipVertical(ref image);
-        Raylib.ImageFormat(ref image, PixelFormat.UncompressedR8G8B8); // text leaves alpha under 1 behind
-        return image;
+        var picture = MediaPicture.FromTexture(_small.Texture);
+        picture.FlipVertical();
+        picture.MakeOpaque(); // text leaves alpha under 1 behind
+        return picture;
     }
 
     private void Unload()

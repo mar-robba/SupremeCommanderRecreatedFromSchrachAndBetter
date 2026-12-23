@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -177,9 +178,7 @@ public sealed class FogRenderer : IDisposable
             byte c = (byte)(a > 0 ? 255 * w / a : 0);
             px[y * n + x] = new Colour(c, c, c, (byte)(255 * a));
         }
-        var img = RaylibTypes.GenImageColor(n, n, Colour.Blank);
-        _blipTex = Raylib.LoadTextureFromImage(img);
-        Raylib.UnloadImage(img);
+        _blipTex = MediaPicture.ToTexture(new Picture(n, n));
         Raylib.UpdateTexture(_blipTex, px);
         Raylib.SetTextureFilter(_blipTex, TextureFilter.Bilinear);
         return _blipTex;

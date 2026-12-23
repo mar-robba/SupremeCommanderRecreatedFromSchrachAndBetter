@@ -1,4 +1,5 @@
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -24,6 +25,7 @@ public static class GameWindow
     public static int RenderHeight() => Backend.RenderHeight();
     public static void SetSize(int width, int height) => Backend.SetSize(width, height);
     public static void SetPosition(int x, int y) => Backend.SetPosition(x, y);
+    public static void SetIcon(Picture icon) => Backend.SetIcon(icon);
     public static int Monitor() => Backend.Monitor();
     public static int MonitorWidth(int monitor) => Backend.MonitorWidth(monitor);
     public static int MonitorHeight(int monitor) => Backend.MonitorHeight(monitor);

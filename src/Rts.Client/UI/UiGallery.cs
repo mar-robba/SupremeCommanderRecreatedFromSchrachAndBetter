@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.UI;
 
@@ -18,7 +19,7 @@ public static class UiGallery
         int tw = GameWindow.Width(), th = GameWindow.Height();
         int cols = UiLayout.LayoutNames.Length, rows = Math.Max(1, factionIds.Count);
         int sw = tw / 2, sh = th / 2, pad = 8;
-        var sheet = RaylibTypes.GenImageColor(cols * (sw + pad) + pad, rows * (sh + pad) + pad, new Colour(12, 14, 18, 255));
+        var sheet = new Picture(cols * (sw + pad) + pad, rows * (sh + pad) + pad, new Colour(12, 14, 18, 255));
         var rt = Raylib.LoadRenderTexture(tw, th);
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < cols; col++)
@@ -29,18 +30,14 @@ public static class UiGallery
                 Ui.BeginDraw();
                 Tile((HudLayout)col, $"{UiLayout.LayoutNames[col]}  ·  {fid ?? "default"}  ·  UI scale {Ui.S:0.##}");
                 Raylib.EndTextureMode();
-                var img = Raylib.LoadImageFromTexture(rt.Texture);
-                Raylib.ImageFlipVertical(ref img);
-                Raylib.ImageResize(ref img, sw, sh);
-                RaylibTypes.ImageDraw(ref sheet, img, new RectF(0, 0, sw, sh),
-                    new RectF(pad + col * (sw + pad), pad + row * (sh + pad), sw, sh), Colour.White);
-                Raylib.UnloadImage(img);
+                var img = MediaPicture.FromTexture(rt.Texture);
+                img.FlipVertical();
+                sheet.Draw(img.Resized(sw, sh), pad + col * (sw + pad), pad + row * (sh + pad));
             }
         Raylib.UnloadRenderTexture(rt);
         string? dir = Path.GetDirectoryName(Path.GetFullPath(path));
         if (dir != null) Directory.CreateDirectory(dir);
-        Raylib.ExportImage(sheet, path);
-        Raylib.UnloadImage(sheet);
+        if (!Png.TrySave(sheet, path)) Console.WriteLine($"PICTURE NOT WRITTEN: {path}");
         UiSkin.Use(null);
         Console.WriteLine($"UI gallery saved: {Path.GetFullPath(path)} ({cols} layouts × {rows} skins)");
     }

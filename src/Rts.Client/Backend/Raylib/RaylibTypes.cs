@@ -6,8 +6,8 @@ using Rts.Platform;
 namespace Rts.Client;
 
 /// <summary>
-/// (VK1) Between the game's types and raylib's: the same memory (PlatformTypesTests), so nothing is computed. Also the raylib calls that take a
-/// colour or a rectangle together with raylib's own textures and pictures: only for the files that still name raylib.
+/// (VK1) Between the game's types and raylib's: the same memory (PlatformTypesTests), so nothing is computed. Also the raylib call that takes a
+/// colour and rectangles together with raylib's own texture: only for the files that still name raylib.
 /// </summary>
 public static unsafe class RaylibTypes
 {
@@ -25,6 +25,4 @@ public static unsafe class RaylibTypes
     public static Ray3 Ours(this Ray r) => Unsafe.BitCast<Ray, Ray3>(r);
 
     public static void DrawTexturePro(Texture2D texture, RectF source, RectF dest, Vector2 origin, float rotation, Colour tint) => Raylib.DrawTexturePro(texture, source.Rl(), dest.Rl(), origin, rotation, tint.Rl());
-    public static Image GenImageColor(int width, int height, Colour colour) => Raylib.GenImageColor(width, height, colour.Rl());
-    public static void ImageDraw(ref Image dst, Image src, RectF srcRect, RectF dstRect, Colour tint) => Raylib.ImageDraw(ref dst, src, srcRect.Rl(), dstRect.Rl(), tint.Rl());
 }
