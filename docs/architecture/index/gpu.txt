@@ -6,7 +6,7 @@ src/Rts.Gpu/GpuCommands.cs: GpuCommands -- The commands of the frame being recor
 src/Rts.Gpu/GpuDevice.Frames.cs: CommandList, FrameSlot, GpuPassTime, GpuDevice -- One command buffer with its pool.
 src/Rts.Gpu/GpuDevice.Lost.cs: GpuDevice -- The loss of the device:
 src/Rts.Gpu/GpuDevice.Pipelines.cs: PipelineRecord, GpuDevice
-src/Rts.Gpu/GpuDevice.Resources.cs: GpuFormat{Rgba8 Rgba8Srgb Bgra8 Bgra8Srgb Depth32}, GpuMemory{}, GpuTextureUse{Sampled ColorTarget DepthTarget}, GpuOwnerMemory, BufferRecord, TextureRecord, SamplerRecord, GpuDevice
+src/Rts.Gpu/GpuDevice.Resources.cs: GpuFormat{Rgba8 Rgba8Srgb Bgra8 Bgra8Srgb Depth32}, GpuTextureUse{Sampled ColorTarget DepthTarget}, GpuOwnerMemory, BufferRecord, TextureRecord, SamplerRecord, GpuDevice
 src/Rts.Gpu/GpuDevice.Transfers.cs: GpuDevice -- Data to the card and back.
 src/Rts.Gpu/GpuDevice.cs: GpuDevice -- The door to the graphics card:
 src/Rts.Gpu/GpuException.cs: GpuException, GpuUnavailableException, GpuDeviceLostException -- A call of the graphics driver failed, or this layer was used wrongly.
