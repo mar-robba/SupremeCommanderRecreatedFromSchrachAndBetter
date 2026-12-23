@@ -40,4 +40,5 @@ Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names
 - SDL keeps "minimised" over a hide: hide + show brings a minimised window back **minimised**. Restore it while hidden.
 - Wayland: a program can neither bring its window back from minimised nor move it to another screen.
 - Mutter 50.1 `--headless` stops showing a window with vsync when nothing else on that screen is drawn: images late for ever. Not seen on a real screen.
-- Wine: samples without a window equal to Linux to the pixel; in a window the images stop after 17 pictures. Open, for VK4.
+- Wine 10: samples without a window equal to Linux to the pixel. In a window with vsync `vkAcquireNextImageKHR` gives no image any more after 17 pictures
+  (seen only on the headless screen, with and without another window drawing). Open, for VK4.

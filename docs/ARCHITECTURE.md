@@ -138,7 +138,7 @@ what `tools/arch/arch.py` reads.
 | [rendering](architecture/rendering.md) | `src/Rts.Client/Rendering/` | Terrain, units, effects, fog, props, shadows, LOD. |
 | [input-ui](architecture/input-ui.md) | `src/Rts.Client/Input/` `src/Rts.Client/UI/` | Selection, orders input, hotkeys, HUD, minimap, alerts. |
 | [audio](architecture/audio.md) | `src/Rts.Client/Audio/` | Sound synthesis, alerts, voice announcer. |
-| [gpu](architecture/gpu.md) | `src/Rts.Gpu/`, `tools/Rts.GpuLab/` | The small Vulkan layer and its laboratory (track R); not used by the game yet. |
+| [gpu](architecture/gpu.md) | `src/Rts.Gpu/` | The small Vulkan layer (track R) and its laboratory, tools/Rts.GpuLab; not used by the game yet. |
 | [tools](architecture/tools.md) | `tools/Rts.Bench/` | The headless bench tool. |
 | [testing](architecture/testing.md) | `src/Rts.Sim/Testing/` | Mechanic coverage counters, their report and gate. |
 | [scenario](architecture/scenario.md) | `src/Rts.Sim/Scenario/` | Console grammar, scenario files, scenario runner. |
