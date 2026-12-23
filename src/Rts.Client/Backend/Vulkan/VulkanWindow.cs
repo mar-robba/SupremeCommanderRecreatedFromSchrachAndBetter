@@ -9,7 +9,12 @@ public sealed class VulkanWindow(IWindow inside, GpuOptions options, VulkanDraw2
 {
     public void Open(int width, int height, string title)
     {
-        inside.Open(width, height, title);
+        try { inside.Open(width, height, title); }
+        catch (WindowException)
+        {
+            GpuDevice.ListAdapters(); // without any driver SDL names a missing extension; this names the driver, and what to install
+            throw;
+        }
         try { Gfx.Frame = new VulkanFrame(options, flat, inside.HasFlag(WindowFlags.VSyncHint)); }
         catch { inside.Close(); throw; }
     }

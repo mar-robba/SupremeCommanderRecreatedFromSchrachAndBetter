@@ -33,16 +33,22 @@ public class VulkanFrameTests
     /// <summary>Exit code 1 = also a message of the validation layer (Gfx.Say).</summary>
     private static string Run(params string[] args)
     {
+        var (exit, output) = Start([], args);
+        Assert.True(exit == 0, $"exit code {exit}\n{output}");
+        return output;
+    }
+
+    internal static (int Exit, string Output) Start((string Name, string Value)[] environment, params string[] args)
+    {
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Rts.Client.dll"));
         foreach (string a in args) start.ArgumentList.Add(a);
+        foreach (var (name, value) in environment) start.Environment[name] = value;
         using var process = Process.Start(start)!;
         var errors = process.StandardError.ReadToEndAsync();
         var output = process.StandardOutput.ReadToEndAsync();
         if (!process.WaitForExit(120_000)) { process.Kill(); Assert.Fail("no end after two minutes"); }
-        string all = output.Result + errors.Result;
-        Assert.True(process.ExitCode == 0, $"exit code {process.ExitCode}\n{all}");
-        return all;
+        return (process.ExitCode, output.Result + errors.Result);
     }
 
     private static readonly Camera3 Camera = new(new Vector3(40, 55, 90), new Vector3(60, 3, 30), Vector3.UnitY, 45, Projection.Perspective);

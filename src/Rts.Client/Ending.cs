@@ -11,11 +11,18 @@ public static class Ending
 {
     public static bool Is(Exception e) => e is WindowException or GpuUnavailableException;
 
-    /// <param name="interactive">False: a run without a player (<c>--screenshot</c>), where nobody would close the window.</param>
-    public static void Tell(Exception e, bool interactive)
+    /// <summary>False: an automatic run, or a test. A window that waits for an answer would wait forever.</summary>
+    public static bool PlayerIsThere { get; private set; }
+
+    /// <summary>The one place that says which runs are automatic. Called once, by Program.cs.</summary>
+    public static void Start(string[] args) => PlayerIsThere = IsForAPlayer(args);
+
+    public static bool IsForAPlayer(string[] args) => !args.Any(a => a is "--screenshot" or "--hidden" or "--frames");
+
+    public static void Tell(Exception e)
     {
         Console.Error.WriteLine(e.Message);
         Environment.ExitCode = 1;
-        if (interactive) SdlMessage.Show("RTS", e.Message);
+        if (PlayerIsThere) SdlMessage.Show("RTS", e.Message); // also after SDL's end, on X11 and Wayland
     }
 }

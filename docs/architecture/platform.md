@@ -31,8 +31,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   a generic icon, whatever `SetIcon` gave (raylib's window too, which it never finds).
 - Out of sight (`SdlWindow.Unseen`: minimised, or covered and the system says so) the frame is drawn and not shown, at 60 a second at most. Size of a maximised window: the
   resolution chosen in the settings comes with the way back to a normal window.
-- No window, or no card for it: `Ending.cs` tells the player once, on the console and through `SdlMessage.cs` (a message window of the system's, not in a run with `--screenshot`),
-  exit code 1, nothing in the crash log.
+- No window, or no card for it: `Ending.cs` tells the player once, on the console and through `SdlMessage.cs` (a message window of the system's, which SDL shows also after its own end),
+  exit code 1, nothing in the crash log. `Ending.PlayerIsThere` is the one place that says whether a window may wait for an answer: not with `--screenshot`, `--hidden` or `--frames`, nor in a test.
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
 ## Media: fonts, pictures, meshes, sound
