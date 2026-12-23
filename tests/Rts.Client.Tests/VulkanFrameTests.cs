@@ -11,7 +11,8 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class VulkanFrameTests
 {
-    /// <summary>The interface over the menus' moving map and over a game's (VK5): both are there, in many colours, with the letters and lines of the interface.</summary>
+    /// <summary>The interface over the menus' moving map and over a game's (VK5): the world in many colours, and in their places the letters of a
+    /// button and of the clock, and the picture of the minimap. Every kind of shape by itself: <see cref="InterfaceSheetTests"/>.</summary>
     [Theory]
     [InlineData("--menu")]
     [InlineData("--demo")]
@@ -20,16 +21,24 @@ public class VulkanFrameTests
         string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}{screen}.png");
         try
         {
-            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
+            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
 #if DEBUG
             Assert.True(output.Contains("validation on"), "the validation layer is missing: vulkan-validationlayers\n" + output);
 #endif
             var picture = Png.Load(file);
             Assert.Equal((320, 200), (picture.Width, picture.Height));
             Assert.True(Colours(picture.Rgba) > 2000, output);
-            int letters = 0;
-            for (int i = 0; i < picture.Rgba.Length; i += 4) letters += Math.Min(picture.Rgba[i], Math.Min(picture.Rgba[i + 1], picture.Rgba[i + 2])) > 170 ? 1 : 0;
-            Assert.True(letters > 500, $"only {letters} pixels of letters and lines"); // 752 in the menu
+            if (screen == "--menu") Assert.True(Letters(70, 25, 165, 13) > 250, $"UNIT DATABASE: {Letters(70, 25, 165, 13)} pixels of letters"); // 394
+            else
+            {
+                Assert.True(Letters(230, 2, 50, 14) > 45, $"the clock: {Letters(230, 2, 50, 14)} pixels of letters"); // 73
+                int colours = Colours(Part(8, 100, 82, 70));
+                Assert.True(colours > 1000, $"the minimap: {colours} colours"); // 2181; 73 with its signs alone
+            }
+
+            byte[] Part(int x, int y, int width, int height) =>
+                Enumerable.Range(y, height).SelectMany(row => picture.Rgba.AsSpan((row * 320 + x) * 4, width * 4).ToArray()).ToArray();
+            int Letters(int x, int y, int width, int height) => Part(x, y, width, height).Chunk(4).Count(p => p[0] > 170 && p[1] > 170 && p[2] > 170);
         }
         finally { File.Delete(file); }
     }
