@@ -24,6 +24,13 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   the shapes of a frame; only the background until VK4 b), `VulkanDraw3D.cs` (world to screen and back; its shapes draw nothing until VK5). `GroundPick.cs` finds the ground under a pixel from the map alone.
 - `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. Every other run opens `SdlWindow` with `SdlInput`:
   `SdlInput.Take` turns events into the state of a frame without a window; `SdlKeys.cs` holds SDL's places on the keyboard as `Key`; `WindowSurface.cs` gives the window to `Rts.Gpu`, which does not know `Rts.Platform`. X11 or Wayland is SDL's choice, `SDL_VIDEO_DRIVER` is stronger.
+- **Two sizes of the window.** `Width` / `Height` and `MonitorWidth` / `MonitorHeight` are window pixels: interface, pointer, picking, the camera's shape. `RenderWidth` / `RenderHeight`
+  are the card's pixels: every picture that is drawn (`VulkanFrame.Target`, `PostFx` on raylib). They differ on a scaled Wayland screen (at 1.33: 600x360 and 800x480) and the game
+  is sharp there; on X11 they are equal and the desktop does the scaling.
+- SDL3's window as the desktop knows it: application id `rtsgame` (X11 and Wayland), so GNOME finds the icon of the installed `rtsgame.desktop`; without that file GNOME 50 shows
+  a generic icon, whatever `SetIcon` gave (raylib's window too, which it never finds).
+- Out of sight (`SdlWindow.Unseen`: minimised, or covered and the system says so) the frame is drawn and not shown, at 60 a second at most. Size of a maximised window: the
+  resolution chosen in the settings comes with the way back to a normal window.
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
 ## Media: fonts, pictures, meshes, sound

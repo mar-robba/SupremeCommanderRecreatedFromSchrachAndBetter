@@ -120,7 +120,11 @@ public sealed unsafe class SdlWindow : IWindow, IDisposable
     public int RenderHeight() => _pixelHeight;
     // The system may refuse these two or do them later.
     public void SetSize(int width, int height) => SDL_SetWindowSize(_window, width, height);
-    public void SetPosition(int x, int y) => SDL_SetWindowPosition(_window, x, y);
+    public void SetPosition(int x, int y)
+    {
+        SDL_Rect screen = Area(Monitor());
+        SDL_SetWindowPosition(_window, screen.x + x, screen.y + y);
+    }
 
     public void SetIcon(Picture icon)
     {
@@ -219,7 +223,7 @@ public sealed unsafe class SdlWindow : IWindow, IDisposable
         int count = Screens().Length;
         if (count < 2) return false;
         SDL_Rect area = Area((Monitor() + 1) % count);
-        SetPosition(area.x + 40, area.y + 40);
+        SDL_SetWindowPosition(_window, area.x + 40, area.y + 40);
         return true;
     }
 }

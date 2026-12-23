@@ -59,7 +59,7 @@ public static partial class GameApp
         GameWindow.SetFlagsBeforeOpen((GraphicsSettings.WindowMsaa(settings) ? WindowFlags.Msaa4xHint : 0) | WindowFlags.ResizableWindow | (opt.Hidden && opt.ScreenshotPath != null ? WindowFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : WindowFlags.VSyncHint));
         Rendering.FrameProfiler.GpuEnabled = !Gfx.Vulkan && (opt.ScreenshotPath != null || Rendering.PerfLog.Enabled); // GPU stage timings
         GameWindow.WarningsOnly();
-        GameWindow.Open(width, height, "RTS — Supreme Commander-like");
+        GameWindow.Open(width, height, "RTS - Supreme Commander-like");
         if (Rendering.FrameProfiler.GpuEnabled) Rendering.PerfRun.Start(); // (R1) before anybody loads a GL function
         AppIcon.SetWindowIcon();
         GraphicsSettings.Init(settings, opt); // shadows, particles, terrain detail, UI scale, VSync, FPS cap, camera (CLI wins)

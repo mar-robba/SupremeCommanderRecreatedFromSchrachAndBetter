@@ -17,7 +17,7 @@ public enum WindowFlags
 /// <summary>The one window of the program, its frames and its real clock.</summary>
 public interface IWindow
 {
-    /// <summary>Opens the window; the flags for it are given before with <see cref="SetFlagsBeforeOpen"/>.</summary>
+    /// <summary>Opens the window; the flags for it are given before with <see cref="SetFlagsBeforeOpen"/>. The title in ASCII: SDL3 garbles the rest on X11.</summary>
     void Open(int width, int height, string title);
     void Close();
     bool ShouldClose();
@@ -35,6 +35,7 @@ public interface IWindow
     int RenderWidth();
     int RenderHeight();
     void SetSize(int width, int height);
+    /// <summary>Puts the window at a place of the screen it is on, counted from that screen's corner. Wayland lets no program do it.</summary>
     void SetPosition(int x, int y);
     /// <summary>The icon in the title bar and the task list, where the desktop shows one.</summary>
     void SetIcon(Picture icon);
