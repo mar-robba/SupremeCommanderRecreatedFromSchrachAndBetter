@@ -26,6 +26,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
 
     public GpuAdapterInfo Adapter => _adapter.Info;
     public GpuFeatures Features => _adapter.Features;
+    internal uint MaxIndirectDraws => _adapter.Limits.maxDrawIndirectCount;
     public bool Validating => _instance.Validating;
 
     /// <summary>The cards of this machine, those that cannot be used included.</summary>
@@ -80,7 +81,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
         if (Features.PassMarkers) names.Add("VK_AMD_buffer_marker");
 
         var faults = new VkPhysicalDeviceFaultFeaturesEXT { deviceFault = true };
-        GpuAdapter.Required(out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13);
+        GpuAdapter.Required(out VkPhysicalDeviceFeatures core, out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13);
         f13.pNext = Features.FaultReport ? &faults : null;
         f12.pNext = &f13;
         f12.drawIndirectCount = Features.DrawIndirectCount;
@@ -89,7 +90,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
         using var extensions = new VkStringArray(names);
         var info = new VkDeviceCreateInfo
         {
-            pNext = &f12, queueCreateInfoCount = 1, pQueueCreateInfos = &queue,
+            pNext = &f12, pEnabledFeatures = &core, queueCreateInfoCount = 1, pQueueCreateInfos = &queue,
             enabledExtensionCount = extensions.Length, ppEnabledExtensionNames = extensions,
         };
         VkResult result = _instance.Api.vkCreateDevice(_adapter.Handle, &info, out VkDevice device);

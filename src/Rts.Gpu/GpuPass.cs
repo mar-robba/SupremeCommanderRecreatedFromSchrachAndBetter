@@ -71,6 +71,9 @@ public sealed class GpuPass
     /// <summary>The corners of this pass's indexed draws, 32 bits each (<see cref="GpuCommands.BindIndices"/>).</summary>
     public GpuPass Indices(BufferHandle buffer) => Declare(_device.Get(buffer), GpuUse.IndexInput);
 
+    /// <summary>The draws of this pass's indirect calls, rows of <see cref="IndexedDraw"/> (<see cref="GpuCommands.DrawIndexedIndirect"/>).</summary>
+    public GpuPass Draws(BufferHandle buffer) => Declare(_device.Get(buffer), GpuUse.IndirectRead);
+
     /// <summary>A buffer that shaders of this pass write, and may read. Only a pass that computes: no card is asked to write from a draw.</summary>
     public GpuPass Writes(BufferHandle buffer) => Declare(_device.Get(buffer), GpuUse.ComputeWrite);
 

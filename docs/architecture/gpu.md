@@ -18,8 +18,10 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   number and nothing in it: take the number in the pass, never keep it. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
   color only); a later pass that wants to keep it is refused by name.
 - **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
-  parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared, before `Begin`, to read or write the resource in a shader (as a target or as `Indices` is not enough); a texture filled by upload needs no
+  parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared, before `Begin`, to read or write the resource in a shader (as a target, as `Indices` or as `Draws` is not enough); a texture filled by upload needs no
   declaration and keeps its number (`GpuDevice.NumberOf`). A number is used again only when no frame reads it.
+- **Many draws in one call**: `GpuCommands.DrawIndexedIndirect` reads rows of `IndexedDraw` (20 bytes) from a buffer the pass declares with `Draws`. The layer checks
+  that the rows exist, not what they say. Two features for it are asked of every card (`GpuAdapter.Required`).
 - An exception out of `EndFrame` or of an upload ends the device: dispose it. A frame without an image of the window (late, out of sight) is sent like any other.
 - **Every wait has an end.** The card: `GpuDevice.HangSeconds` (20 s), then it counts as lost; the waits of Vulkan without a limit (queue,
   device) come only after that one. An image of the window: 250 ms, then `GpuSwapchain.Acquire` gives null and the frame goes on without a picture.
@@ -37,7 +39,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 | `GpuInstance.cs`, `GpuAdapter.cs` | loader, validation and its messages; what each card has or lacks, and the choice (`--gpu`, or by kind) |
 | `GpuDevice.cs` | start and end; its parts: `GpuDevice.Frames.cs` (frames, submissions, late deletion, GPU times), `GpuDevice.Resources.cs` (memory, buffers, textures, samplers), `GpuDevice.Transfers.cs` (upload ring, reading back), `GpuDevice.Pipelines.cs`, `GpuDevice.Lost.cs` (breadcrumbs, markers, the report) |
 | `GpuPass.cs`, `GpuUse.cs` | what a pass declares, and what it is refused; the uses, and the barriers between them |
-| `GpuCommands.cs`, `GpuDevice.Table.cs` | what a frame records: passes, draws, addresses and numbers; the table behind the numbers |
+| `GpuCommands.cs`, `IndexedDraw.cs`, `GpuDevice.Table.cs` | what a frame records: passes, draws, addresses and numbers; the table behind the numbers |
 | `GpuSwapchain.cs` | the images of a window: resize, vsync, lost surface |
 | `GpuLostReport.cs` | the report's text and how far each pass got |
 | `GpuPipeline.cs`, `PipelineFile.cs` | the record a pipeline is made from, and its shaders; the file of compiled pipelines |
@@ -106,8 +108,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 1. Loading: `GpuDevice.CreatePipeline` from a `GpuPipeline` record, targets with `CreateTarget`, buffers with `CreateBuffer` and `Upload`, a texture with
    `UploadTexture`; then `EndLoading`. The parameters are a C# struct with the name of the shader's push block, at most 128 bytes.
 2. Each frame: `ResizeTargets`; `Upload` of one block with what changes at every frame (`View`, `Sun`, `Fog`: multiples of 16 bytes, read at an offset
-   from one address); then `commands.Pass(name)`, its declarations (`Color`, `Depth`, `Reads`, `Writes`, `Indices`), `Begin`, `SetPipeline`, `BindIndices`,
-   `Push`, `DrawIndexed`, `EndPass`.
+   from one address); then `commands.Pass(name)`, its declarations (`Color`, `Depth`, `Reads`, `Writes`, `Indices`, `Draws`), `Begin`, `SetPipeline`, `BindIndices`,
+   `Push`, `DrawIndexed` or `DrawIndexedIndirect`, `EndPass`.
 3. The address of a buffer or the number of a target is asked for between `Begin` and `EndPass`, and **pushed**: a block uploaded before the frame cannot
    hold it, because only the pass that declares the use gives it. The number of an uploaded texture or of a sampler may stand anywhere.
 4. The corners of a mesh are read by address with the vertex number (no vertex format in the pipeline); indices have 32 bits; `firstInstance` counts in the instance number the shader sees.

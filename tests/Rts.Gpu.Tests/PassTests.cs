@@ -51,6 +51,35 @@ public class PassTests
             Assert.Equal((i % 64 / 4 + i / 64 / 4) % 2 == 0 ? [255, 0, 0, 255] : new byte[] { 0, 255, 0, 255 }, pixels.AsSpan(i * 4, 4).ToArray());
     });
 
+    /// <summary>Three draws of one call, the first row skipped: each takes its own corners, its own mesh and its own instances.</summary>
+    [Fact]
+    public void OneIndirectCallDrawsEveryRowItIsGiven() => CpuDevice.Run(device =>
+    {
+        PipelineHandle pipeline = device.CreatePipeline(new GpuPipeline("indirect") { Vertex = Sample.Shader("check-indirect.vert"), Fragment = Sample.Shader("check-indirect.frag"), Color = GpuFormat.Rgba8 });
+        TextureHandle target = Target(device);
+        BufferHandle corners = device.CreateBuffer("test", "corners", 12 * sizeof(uint)), draws = device.CreateBuffer("test", "draws", 4 * 20);
+        device.Upload<uint>(corners, 0, [9, 9, 9, 9, 9, 9, 0, 1, 2, 2, 1, 3]);
+        IndexedDraw Square(int mesh, uint first, uint instances = 1) => new() { Indices = 6, Instances = instances, FirstIndex = 6, FirstVertex = mesh * 4, FirstInstance = first };
+        device.Upload<IndexedDraw>(draws, 0, [Square(9, 0, 4), Square(5, 3), Square(2, 0, instances: 2), Square(7, 2, instances: 0)]);
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("indirect").Color(target, Vector4.Zero).Indices(corners).Draws(draws).Begin();
+        commands.SetPipeline(pipeline);
+        commands.BindIndices(corners);
+        commands.DrawIndexedIndirect(draws, 1, 3);
+        commands.EndPass();
+        device.EndFrame();
+        byte[] pixels = device.Read(target);
+        byte[] At(int x, int y) => pixels.AsSpan((y * 8 + x) * 4, 4).ToArray();
+        Assert.Equal([2, 0, 0, 255], At(1, 1));
+        Assert.Equal([2, 1, 0, 255], At(6, 1));
+        Assert.Equal([0, 0, 0, 0], At(1, 6)); // no instance: nothing
+        Assert.Equal([5, 3, 0, 255], At(6, 6));
+        device.Destroy(pipeline);
+        device.Destroy(target);
+        device.Destroy(corners);
+        device.Destroy(draws);
+    });
+
     /// <summary>A triangle of opaque pixels on nothing: at its edge the resolved picture holds quarters, inside it is whole.</summary>
     /// <summary>A minimised window has no size: nothing is made again, and the picture is still there when it comes back.</summary>
     [Fact]
