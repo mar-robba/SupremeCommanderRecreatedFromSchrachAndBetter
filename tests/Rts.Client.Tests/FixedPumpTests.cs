@@ -77,5 +77,8 @@ public class FixedPumpTests
         int read = app.IndexOf("ShotCapture.SaveScreen(", StringComparison.Ordinal);
         Assert.InRange(read, 0, app.IndexOf("Raylib.EndDrawing()", StringComparison.Ordinal));
         Assert.Contains("PerfRun.Outside(() => saved = ShotCapture.SaveScreen(", app); // else writing the PNG is the worst frame of every measured run
+        string log = File.ReadAllText(Path.Combine(root, "src/Rts.Client/Rendering/PerfLog.cs")); // and so the line --perf-log prints every second
+        Assert.Matches(@"PerfRun\.Outside\(\(\) =>\s+Console\.WriteLine\(", log);
+        Assert.Equal(1, log.Split("Console.Write").Length - 1);
     }
 }
