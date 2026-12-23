@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import client_log  # noqa: E402
@@ -224,6 +225,39 @@ class RuleTests(unittest.TestCase):
         ok, text = perf.busy_check(6.2, 1.5)
         self.assertFalse(ok)
         self.assertIn("6.2 cores", text)
+
+
+class MeasureTests(unittest.TestCase):
+    """The loop over loads and sides, with a run_once that starts nothing."""
+    LOADS = ["units2000", "client-novsync", "crowd5k"]
+
+    def measure(self, run_once):
+        with mock.patch.object(perf, "run_once", run_once):
+            return perf.measure({"base": "B", "head": "H"}, ["base", "head"], self.LOADS, 2, "w", 1.5, 0, False)
+
+    def test_a_load_the_base_does_not_know_is_the_only_one_missing(self):
+        def run_once(where, load, work, alloc=False):
+            if load == "crowd5k" and where == "B":
+                raise perf.NoSuchLoad("crowd5k: older than R1")
+            return {"v": 1.0}, 0.1
+        res, allocs, noisy, _, missing = self.measure(run_once)
+        self.assertEqual(missing, {"crowd5k": "crowd5k: older than R1"})
+        for side in ("base", "head"):
+            self.assertEqual([len(res[side][l]) for l in self.LOADS[:2]], [2, 2])
+            self.assertEqual(list(allocs[side]), ["units2000"])
+        self.assertEqual(noisy, [])
+
+    def test_a_client_that_crashes_still_ends_the_measure(self):
+        def run_once(where, load, work, alloc=False):
+            raise RuntimeError("exited 134")
+        with self.assertRaises(RuntimeError):
+            self.measure(run_once)
+
+    def test_an_old_client_that_drew_another_scene_is_told_from_one_that_failed(self):
+        for code, error in ((0, perf.NoSuchLoad), (1, RuntimeError)):
+            with mock.patch.object(perf, "sh", return_value=(code, "perf: avg frame 16.91 ms\n")), self.assertRaises(RuntimeError) as c:
+                perf.run_once("old", "crowd5k", "w")
+            self.assertIs(type(c.exception), error)
 
 
 class FileTests(unittest.TestCase):

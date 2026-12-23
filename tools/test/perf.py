@@ -306,6 +306,10 @@ def commit_of(tree):
         return "nogit"
 
 
+class NoSuchLoad(RuntimeError):
+    """This client cannot run the load (older than its scene): the load is n/a, the others are measured."""
+
+
 def run_once(where, load, work, alloc=False):
     if load in CLIENT_LOADS:
         cmd = ["dotnet", os.path.join(CLIENT_BIN, "Rts.Client.dll")] + CLIENT_LOADS[load] + CLIENT_ARGS + ["--screenshot", os.path.join(work, "client.png")]
@@ -322,8 +326,36 @@ def run_once(where, load, work, alloc=False):
         return parse_bench(out), others
     m = client_log.parse(out)
     if "run" not in m and load != "client-novsync":  # it does not know the scene: it would measure another one
-        raise RuntimeError(f"{load}: the client in {where} is older than R1 and has no such scene")
+        raise NoSuchLoad(f"{load}: the client in {where} is older than R1 and has no such scene")
     return m, others
+
+
+def measure(sides, order, loads, runs, work, max_busy, wait, force):
+    """Every load, the sides interleaved: (metrics per side and load, allocations, noisy runs, most cores used by others,
+    {load: why it is n/a}). Any other failure of a run ends the measure."""
+    res, allocs = {s: {l: [] for l in loads} for s in order}, {s: {} for s in order}
+    noisy, worst, missing = [], 0.0, {}
+    for load in loads:
+        try:
+            for r in range(runs):
+                for s in (order if r % 2 == 0 else order[::-1]):
+                    for attempt in range(3):
+                        if attempt:  # the run was noisy: wait for a quiet machine before the next try
+                            wait_quiet(max_busy, wait)
+                        m, o = run_once(sides[s], load, work)
+                        if o <= max_busy or force:
+                            break
+                    worst = max(worst, o)
+                    if o > max_busy:
+                        noisy.append(f"{load}/{s}")
+                    res[s][load].append(m)
+            if load not in CLIENT_LOADS:
+                for s in order:
+                    allocs[s][load] = run_once(sides[s], load, work, alloc=True)[0]
+        except NoSuchLoad as e:
+            missing[load] = str(e)
+            noisy = [n for n in noisy if not n.startswith(load + "/")]
+    return res, allocs, noisy, worst, missing
 
 
 # ---------------------------------------------------------------- history and chart
@@ -504,29 +536,17 @@ def main(argv):
         return 2
     head_commit = commit_of(tree)
     order = ["base", "head"] if base else ["head"]
-    res = {s: {l: [] for l in loads} for s in order}
-    allocs = {s: {} for s in order}
-    noisy, worst = [], 0.0
     t0 = time.time()
     try:
-        for load in loads:
-            for r in range(runs):
-                for s in (order if r % 2 == 0 else order[::-1]):
-                    for attempt in range(3):
-                        if attempt:  # the run was noisy: wait for a quiet machine before the next try
-                            wait_quiet(max_busy, float(opts["--wait"]))
-                        m, o = run_once(sides[s], load, work)
-                        if o <= max_busy or "--force" in on:
-                            break
-                    worst = max(worst, o)
-                    if o > max_busy:
-                        noisy.append(f"{load}/{s}")
-                    res[s][load].append(m)
-            if load not in CLIENT_LOADS:
-                for s in order:
-                    allocs[s][load] = run_once(sides[s], load, work, alloc=True)[0]
+        res, allocs, noisy, worst, missing = measure(sides, order, loads, runs, work, max_busy, float(opts["--wait"]), "--force" in on)
     except (RuntimeError, subprocess.TimeoutExpired) as e:
         print(f"PERF: n/a, {str(e)[:160]}")
+        return 2
+
+    for why in missing.values():
+        print(f"PERF: n/a, {why}")
+    loads = [l for l in loads if l not in missing]
+    if not loads:
         return 2
 
     # medians, references, flags

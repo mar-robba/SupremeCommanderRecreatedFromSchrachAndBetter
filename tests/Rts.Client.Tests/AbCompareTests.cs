@@ -123,6 +123,62 @@ public class AbCompareTests
                     Assert.True(Enumerable.Range(0, db.Count).Any(b => Rts.Client.UI.UiStartup.Matches(what, db[b])), $"{args[i]} {what}: no unit answers to it");
     }
 
+    // Review 2 of R1: ways in which a run passed without having compared what it was asked to compare.
+    [Fact]
+    public void AClientThatFailedIsNotSavedByItsPictures()
+    {
+        Assert.Null(ShotList.ClientFault(3, 3, 0, ["SHOT a close 1.0 a.png"]));
+        Assert.Equal("exit 139", ShotList.ClientFault(3, 3, 139, []));
+        Assert.Equal("SIM FAULT", ShotList.ClientFault(3, 3, 0, ["stderr: SIM FAULT at tick 40"]));
+        Assert.Equal("SOME MISSING", ShotList.ClientFault(2, 3, 0, []));
+    }
+
+    [Theory]
+    [InlineData("--reference --against", "--against")]
+    [InlineData("--reference --against --out x", "--against")]
+    [InlineData("--reference --a x --b", "--b")]
+    [InlineData("--reference --a --b x", "--a")]
+    [InlineData("--shotlist --only", "--only")]
+    public void AFlagWithoutItsValueIsAnError(string args, string flag) =>
+        Assert.Contains(flag, Assert.Throws<ArgumentException>(() => ShotList.Value(args.Split(' '), flag)).Message);
+
+    [Fact]
+    public void AnEmptyValueAndAClientFlagAreValues()
+    {
+        Assert.Equal("", ShotList.Value(["--a", "", "--b", "--nofog"], "--a"));
+        Assert.Equal("--nofog", ShotList.Value(["--a", "", "--b", "--nofog"], "--b"));
+        Assert.Null(ShotList.Value(["--reference"], "--against"));
+    }
+
+    [Fact]
+    public void ANameThatMatchesNoLineIsNamed()
+    {
+        List<string> lines = ["battle", "battle_far", "menu"];
+        Assert.Equal(lines, ShotList.Pick(lines, null, l => l));
+        Assert.Equal(["battle", "battle_far"], ShotList.Pick(lines, "battle*", l => l));
+        Assert.Equal(["menu"], ShotList.Pick(lines, " menu ", l => l));
+        string message = Assert.Throws<ArgumentException>(() => ShotList.Pick(lines, "menu,typo,hud*", l => l)).Message;
+        Assert.Contains("typo, hud*", message);
+        Assert.Throws<ArgumentException>(() => ShotList.Pick(lines, "", l => l));
+    }
+
+    /// <summary>A scene that is not there is never drawn as another one: the variant is checked when the options are read, a longer
+    /// first word by <see cref="GameSession.CreateSimulation"/>.</summary>
+    [Theory]
+    [InlineData("strategic")]
+    [InlineData("experimental")]
+    [InlineData("cybran")]
+    [InlineData("units8a")]
+    [InlineData("fa")]
+    [InlineData("props")]
+    [InlineData("deaths")]
+    [InlineData("deaths:air")]
+    public void AnUnknownVariantOfASceneIsAnError(string scene)
+    {
+        ClientOptions.Parse(["--scene", scene]);
+        Assert.Contains("unknown scene", Assert.Throws<ArgumentException>(() => ClientOptions.Parse(["--scene", scene + ":typo"])).Message);
+    }
+
     [Fact]
     public void LinesThatDrawOnePictureAreNamed() =>
         Assert.Equal(["hud = hud_engineer"], ShotList.SamePictures([("hud", [1, 2]), ("menu", [1, 3]), ("hud_engineer", [1, 2])]));

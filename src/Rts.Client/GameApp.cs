@@ -100,7 +100,8 @@ public static partial class GameApp
             Raylib.BeginDrawing();
             app.Current.Frame(dt);
             bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
-            if (shot) Rendering.PerfRun.Outside(() => ShotCapture.SaveScreen(opt.ScreenshotPath!)); // (R1) before the swap, never after
+            bool saved = false;
+            if (shot) Rendering.PerfRun.Outside(() => saved = ShotCapture.SaveScreen(opt.ScreenshotPath!)); // (R1) before the swap, never after
             Rendering.PerfRun.BeforeSwap(); // (R1)
             Raylib.EndDrawing();
             Rendering.PerfRun.AfterSwap();
@@ -109,7 +110,7 @@ public static partial class GameApp
             frame++;
             if (shot)
             {
-                Console.WriteLine($"Screenshot saved: {opt.ScreenshotPath} {app.Current.ScreenshotInfo}");
+                if (saved) Console.WriteLine($"Screenshot saved: {opt.ScreenshotPath} {app.Current.ScreenshotInfo}");
                 break;
             }
             app.EndFrame();

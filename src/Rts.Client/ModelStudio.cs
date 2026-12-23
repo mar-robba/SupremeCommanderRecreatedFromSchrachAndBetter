@@ -187,7 +187,7 @@ public sealed class ModelStudio
         int k = rel / Step - 1;
         if (_done || k != _saved || k >= Shots) return;
         var img = ShotCapture.ReadScreen(); // with the 2D drawn over the scene (--cad-joints)
-        Raylib.ExportImage(img, Numbered((k + 1).ToString()));
+        ShotCapture.Export(img, Numbered((k + 1).ToString()));
         _saved++;
         if (Shots > SheetShots) Raylib.UnloadImage(img); // a frame sequence: too many images for one sheet
         else _shots.Add(img);
@@ -214,7 +214,7 @@ public sealed class ModelStudio
             Raylib.UnloadImage(tile);
         }
         string path = Numbered("sheet");
-        Raylib.ExportImage(sheet, path);
+        ShotCapture.Export(sheet, path);
         Raylib.UnloadImage(sheet);
         foreach (var s in _shots) Raylib.UnloadImage(s);
         _shots.Clear();

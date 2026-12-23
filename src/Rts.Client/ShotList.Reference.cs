@@ -42,17 +42,12 @@ public static partial class ShotList
         bool ab = args.Contains("--ab"), reference = args.Contains("--reference");
         if (!ab && !reference) return false;
         Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-        try
+        exit = OrBadArguments("ab", () =>
         {
             var tol = new AbTolerance(int.Parse(Value(args, "--tolerance") ?? "0", CultureInfo.InvariantCulture),
                 double.Parse(Value(args, "--share") ?? "0", CultureInfo.InvariantCulture));
-            exit = (ab ? ComparePaths(args, tol) : RunReference(args, tol)) ? 0 : 1;
-        }
-        catch (Exception e) when (e is FormatException or ArgumentException or IOException or UnauthorizedAccessException)
-        {
-            Console.WriteLine("ab: " + e.Message);
-            exit = 2;
-        }
+            return (ab ? ComparePaths(args, tol) : RunReference(args, tol)) ? 0 : 1;
+        });
         return true;
     }
 
@@ -82,10 +77,7 @@ public static partial class ShotList
         if (against != null && !Directory.Exists(against)) throw new ArgumentException($"--against: no folder {against}");
         if (against != null && Path.GetFullPath(against) == Path.GetFullPath(outDir)) throw new ArgumentException("--against and --out are the same folder");
         string text = line == null ? File.ReadAllText(file) : $"[{Value(args, "--shot-size") ?? "1280x720"}]\n{line}";
-        var shots = ParseReference(text, name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file) ?? "", name)));
-        var only = Value(args, "--only")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (only != null) shots = shots.Where(s => only.Any(o => o.EndsWith('*') ? s.Scene.Name.StartsWith(o[..^1], StringComparison.Ordinal) : s.Scene.Name == o)).ToList();
-        if (shots.Count == 0) throw new ArgumentException("--reference: no line to take");
+        var shots = Pick(ParseReference(text, name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(file) ?? "", name))), Value(args, "--only"), s => s.Scene.Name);
         if (args.Contains("--list"))
         {
             foreach (var s in shots) Console.WriteLine($"{s.Width}x{s.Height} {string.Join(' ', s.Files)}  {string.Join(' ', s.Scene.Args)}");
@@ -100,13 +92,13 @@ public static partial class ShotList
             if (two)
             {
                 string da = Path.Combine(outDir, "a"), db = Path.Combine(outDir, "b");
-                ok &= Take(s, da, SplitArgs(a ?? ""), clock);
-                ok &= Take(s, db, SplitArgs(b ?? ""), clock);
+                ok &= Take(s, da, SplitArgs(a ?? ""), clock, out _);
+                ok &= Take(s, db, SplitArgs(b ?? ""), clock, out _);
                 foreach (var f in s.Files) tally.Add(f, Path.Combine(da, f), Path.Combine(db, f));
             }
             else
             {
-                ok &= Take(s, outDir, [], clock);
+                ok &= Take(s, outDir, [], clock, out _);
                 if (against != null) foreach (var f in s.Files) tally.Add(f, Path.Combine(against, f), Path.Combine(outDir, f));
             }
         }
@@ -124,18 +116,23 @@ public static partial class ShotList
         [.. pictures.GroupBy(p => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(p.File)), p => p.Name)
             .Where(g => g.Count() > 1).Select(g => string.Join(" = ", g))];
 
-    /// <summary>Runs one line's client. False (and its last lines printed) = a picture is missing or the client failed.</summary>
-    private static bool Take(RefShot s, string dir, string[] extra, System.Diagnostics.Stopwatch clock)
+    /// <summary>What is wrong with a client that has ended; null = nothing. All its pictures there is not enough: one that crashed
+    /// after its last picture, or whose sim thread stopped, drew something else than it was asked for.</summary>
+    public static string? ClientFault(int got, int want, int code, IEnumerable<string> lines) =>
+        code != 0 ? $"exit {code}" : lines.Any(l => l.Contains("SIM FAULT")) ? "SIM FAULT" : got < want ? "SOME MISSING" : null;
+
+    /// <summary>Runs one line's client, of either list; its own old pictures go first. False (and its last lines printed) = <see cref="ClientFault"/>.</summary>
+    private static bool Take(RefShot s, string dir, string[] extra, System.Diagnostics.Stopwatch clock, out List<string> lines)
     {
         Directory.CreateDirectory(dir);
-        foreach (var f in s.Files) File.Delete(Path.Combine(dir, f));
+        foreach (var f in s.Files.Append(s.Scene.Name + ".png")) File.Delete(Path.Combine(dir, f));
         double t0 = clock.Elapsed.TotalSeconds;
-        var lines = RunChild(s.Scene with { Args = [.. s.Scene.Args, .. extra] }, dir, s.Width, s.Height, out int code);
+        lines = RunChild(s.Scene with { Args = [.. s.Scene.Args, .. extra] }, dir, s.Width, s.Height, out int code);
         int got = s.Files.Count(f => File.Exists(Path.Combine(dir, f)));
-        bool ok = got == s.Files.Count() && code == 0 && !lines.Any(l => l.Contains("SIM FAULT"));
-        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"take {s.Scene.Name}: {got}/{s.Files.Count()} pictures in {clock.Elapsed.TotalSeconds - t0:F0} s{(code == 0 ? "" : $", exit {code}")}"));
-        if (!ok) foreach (var l in lines.TakeLast(12)) Console.WriteLine("  | " + l);
-        return ok;
+        string? fault = ClientFault(got, s.Files.Count(), code, lines);
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"take {s.Scene.Name}: {got}/{s.Files.Count()} pictures in {clock.Elapsed.TotalSeconds - t0:F0} s{(fault == null ? "" : ", " + fault)}"));
+        if (fault != null) foreach (var l in lines.TakeLast(12)) Console.WriteLine("  | " + l);
+        return fault == null;
     }
 
     /// <summary>The reference list: the shot list's lines plus three things. <c>[1280x720 1920x1080@1.5]</c> = the lines

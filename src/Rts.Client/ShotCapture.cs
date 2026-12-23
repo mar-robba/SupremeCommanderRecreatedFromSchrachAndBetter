@@ -72,12 +72,23 @@ public sealed class ShotCapture
         return Raylib.LoadImageFromScreen();
     }
 
-    /// <summary><see cref="ReadScreen"/> to a file.</summary>
-    public static void SaveScreen(string path)
+    /// <summary><see cref="ReadScreen"/> to a file (<see cref="Export"/>).</summary>
+    public static bool SaveScreen(string path)
     {
         var img = ReadScreen();
-        Raylib.ExportImage(img, path);
+        bool saved = Export(img, path);
         Raylib.UnloadImage(img);
+        return saved;
+    }
+
+    /// <summary>(R1) A picture somebody asked for that cannot be written (no such folder, disk full) ends the client with exit
+    /// code 1: who compares pictures would else take the one of an earlier run.</summary>
+    public static bool Export(Image img, string path)
+    {
+        if (Raylib.ExportImage(img, path)) return true;
+        Console.WriteLine($"PICTURE NOT WRITTEN: {path}");
+        Environment.ExitCode = 1;
+        return false;
     }
 
     /// <summary>End of a frame (back buffer complete): saves the view after its measured frames.</summary>
@@ -88,9 +99,9 @@ public sealed class ShotCapture
         double ms = prof.GpuWindowMs;
         string stages = prof.TakeWindow().Split('\n').FirstOrDefault(l => l.StartsWith("gpu ms")) ?? "";
         string path = Path.Combine(_dir, $"{_name}_{v.Zoom}.png");
-        SaveScreen(path);
+        bool saved = SaveScreen(path);
         Console.WriteLine($"STAGES {_name} {v.Zoom} {stages}");
-        Console.WriteLine(ShotList.ResultLine(new ShotResult(_name, v.Zoom, ms, path)));
+        if (saved) Console.WriteLine(ShotList.ResultLine(new ShotResult(_name, v.Zoom, ms, path)));
         if (_view == _views.Length - 1) Finished = true;
     }
 }
