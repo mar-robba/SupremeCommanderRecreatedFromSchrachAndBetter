@@ -16,7 +16,9 @@ public sealed class ProofSample : Sample
 {
     public const int FramesPerTick = 6;
     const int Side = 128, ShadowSide = 2048;
-    const float Spacing = 3.5f, ShadowReach = 130, ShadowDepth = 260;
+    // The depth is hardly more than the lit field needs under this sun (205). The include's bias is a part of it: with 260 a gun lay just
+    // that far above its hull, and its shadow there came and went in stripes.
+    const float Spacing = 3.5f, ShadowReach = 130, ShadowDepth = 210;
 
     public int Tanks { get; init; } = Side * Side;
 

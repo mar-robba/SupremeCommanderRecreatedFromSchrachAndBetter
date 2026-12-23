@@ -165,9 +165,17 @@ public sealed unsafe class GpuCommands
             _api.vkCmdPushConstants(_list, _device.PipelineLayout, GpuDevice.AllStages, 0, (uint)sizeof(T), p);
     }
 
+    /// <summary>A number below zero would reach the card as one of thousands of millions.</summary>
+    void CanDraw(string call, int corners, int instances, int firstCorner = 0, int firstInstance = 0)
+    {
+        InPass(call, drawing: true);
+        if (corners < 0 || instances < 0 || firstCorner < 0 || firstInstance < 0)
+            throw new GpuException($"{call} in pass '{_pass.Name}': {corners} corners from {firstCorner}, {instances} instances from {firstInstance}: none can be below zero");
+    }
+
     public void Draw(int vertices, int instances = 1)
     {
-        InPass("Draw", drawing: true);
+        CanDraw("Draw", vertices, instances);
         _api.vkCmdDraw(_list, (uint)vertices, (uint)instances, 0, 0);
     }
 
@@ -184,8 +192,8 @@ public sealed unsafe class GpuCommands
     /// <param name="firstInstance">Counts in gl_InstanceIndex: the row a shader reads first.</param>
     public void DrawIndexed(int indices, int instances = 1, int firstIndex = 0, int firstInstance = 0)
     {
-        InPass("DrawIndexed", drawing: true);
-        if (firstIndex < 0 || (long)firstIndex + indices > _indices) throw new GpuException($"DrawIndexed in pass '{_pass.Name}': corners {firstIndex} to {(long)firstIndex + indices} of {_indices}");
+        CanDraw("DrawIndexed", indices, instances, firstIndex, firstInstance);
+        if ((long)firstIndex + indices > _indices) throw new GpuException($"DrawIndexed in pass '{_pass.Name}': corners {firstIndex} to {(long)firstIndex + indices} of {_indices}");
         _api.vkCmdDrawIndexed(_list, (uint)indices, (uint)instances, (uint)firstIndex, 0, (uint)firstInstance);
     }
 

@@ -16,7 +16,7 @@ static class ProofRun
         TextureHandle target = device.CreateTexture("lab", "picture", width, height, GpuFormat.Rgba8Srgb, GpuTextureUse.ColorTarget);
         using Sample sample = Sample.Start(proof, device, GpuFormat.Rgba8Srgb);
         device.EndLoading();
-        List<double> whole = [], begin = [], record = [], send = [], waits = [], filling = [], sending = [], posing = [];
+        List<double> whole = [], begin = [], record = [], send = [], waits = [], drawWaits = [], sendWaits = [], filling = [], sending = [], posing = [];
         var passes = new List<(string Name, List<double> Times)>();
         for (int frame = 0; frame < frames; frame++)
         {
@@ -24,19 +24,23 @@ static class ProofRun
             long start = Stopwatch.GetTimestamp();
             GpuCommands commands = device.BeginFrame();
             long begun = Stopwatch.GetTimestamp();
-            TimeSpan wait = device.Waited - waited;
+            TimeSpan waitedBegin = device.Waited;
             sample.Draw(commands, target, frame);
             long recorded = Stopwatch.GetTimestamp();
+            TimeSpan waitedDraw = device.Waited;
             device.EndFrame();
             long sent = Stopwatch.GetTimestamp();
             if (frame < frames / 10) continue;
 
             TimeSpan own = proof.Filling + proof.Sending + proof.Posing;
-            begin.Add((Stopwatch.GetElapsedTime(start, begun) - wait).TotalMilliseconds);
+            begin.Add((Stopwatch.GetElapsedTime(start, begun) - (waitedBegin - waited)).TotalMilliseconds);
             record.Add((Stopwatch.GetElapsedTime(begun, recorded) - own).TotalMilliseconds);
             send.Add(Stopwatch.GetElapsedTime(recorded, sent).TotalMilliseconds);
             whole.Add(begin[^1] + record[^1] + send[^1]);
-            waits.Add((device.Waited - waited).TotalMilliseconds);
+            // Only BeginFrame waits: the other two are zero on the card (2026-12-23), so nothing is taken off there; the line printed below would show a change.
+            waits.Add((waitedBegin - waited).TotalMilliseconds);
+            drawWaits.Add((waitedDraw - waitedBegin).TotalMilliseconds);
+            sendWaits.Add((device.Waited - waitedDraw).TotalMilliseconds);
             if (proof.Filling > TimeSpan.Zero) (filling, sending) = ([.. filling, proof.Filling.TotalMilliseconds], [.. sending, proof.Sending.TotalMilliseconds]);
             if (proof.Matrices) posing.Add(proof.Posing.TotalMilliseconds);
             for (int i = 0; i < device.PassTimes.Count; i++)
@@ -48,7 +52,8 @@ static class ProofRun
         Console.WriteLine($"{device.Adapter.Name}, {device.Adapter.Driver}; {width}x{height}, {proof.Tanks} tanks of {(proof.Detailed ? 300 : 60)} triangles, {(proof.Matrices ? "a matrix from the processor" : "rows of two ticks")}, {whole.Count} frames measured, validation {(device.Validating ? "ON" : "off")}");
         Say("processor, a frame", whole);
         Console.WriteLine($"    of it, medians: begin {At(begin, 0.5):0.000}, record {At(record, 0.5):0.000}, send {At(send, 0.5):0.000}");
-        Say("waits for the card", waits);
+        Say("waits for the card in BeginFrame", waits);
+        Console.WriteLine($"    the longest while recording {drawWaits.Max():0.000} ms, in EndFrame {sendWaits.Max():0.000} ms");
         Say("a tick: rows by formula", filling);
         Say("a tick: Upload of the rows", sending);
         Say("each frame: matrices and their Upload", posing);

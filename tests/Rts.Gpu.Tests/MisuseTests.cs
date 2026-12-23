@@ -28,6 +28,9 @@ public class MisuseTests
         Assert.Contains("corners 0 to 3 of 0", Refused(() => commands.DrawIndexed(3)));
         commands.BindIndices(corners);
         Assert.Contains("corners 3 to 9 of 6", Refused(() => commands.DrawIndexed(6, firstIndex: 3)));
+        foreach (Action below in (Action[])[() => commands.Draw(-3), () => commands.Draw(3, -1), () => commands.DrawIndexed(-3), () => commands.DrawIndexed(3, -1),
+            () => commands.DrawIndexed(3, firstIndex: -1), () => commands.DrawIndexed(3, firstInstance: -1)])
+            Assert.Contains("none can be below zero", Refused(below));
         commands.EndPass();
         OutsideAPass();
         commands.Pass("computes").Begin();
