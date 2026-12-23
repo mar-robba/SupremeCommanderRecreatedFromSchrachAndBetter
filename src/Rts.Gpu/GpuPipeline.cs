@@ -38,6 +38,10 @@ public sealed record GpuPipeline(string Name)
     /// <summary>Tests and writes depth; the nearer (greater) wins.</summary>
     public bool Depth { get; init; }
 
+    /// <summary>Of <see cref="Depth"/> only the test: what is drawn leaves no depth, and what is equally near is drawn too. So a sky at depth 0 comes only
+    /// where nothing is, and what is blended does not hide what comes after it.</summary>
+    public bool DepthKept { get; init; }
+
     /// <summary>Lays its color over what the target holds, by its alpha. Otherwise it replaces it.</summary>
     public bool Blend { get; init; }
 

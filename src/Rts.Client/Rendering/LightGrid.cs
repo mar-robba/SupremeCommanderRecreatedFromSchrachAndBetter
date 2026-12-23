@@ -188,18 +188,12 @@ public static class LightGrid
     /// row-vector System.Numerics convention) cut the planes y = <paramref name="yLow"/> and y = <paramref name="yHigh"/>;
     /// a ray that misses a plane (above the horizon) or reaches past <paramref name="maxDist"/> stops at that distance.
     /// Clamped to [<paramref name="clampMin"/>, <paramref name="clampMax"/>] (the map with a margin).</summary>
-    public static (Vector2 Min, Vector2 Max) ViewBounds(Matrix4x4 invViewProj, Vector3 camPos, float yLow, float yHigh, float maxDist, Vector2 clampMin, Vector2 clampMax)
+    public static (Vector2 Min, Vector2 Max) ViewBounds(Vector3 camPos, ReadOnlySpan<Vector3> corners, float yLow, float yHigh, float maxDist, Vector2 clampMin, Vector2 clampMax)
     {
         var min = new Vector2(float.MaxValue);
         var max = new Vector2(float.MinValue);
-        Span<Vector2> corners = [new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)];
-        foreach (var s in corners)
+        foreach (var dir in corners)
         {
-            var far = Vector4.Transform(new Vector4(s.X, s.Y, 1f, 1f), invViewProj);
-            var dir = new Vector3(far.X, far.Y, far.Z) / far.W - camPos;
-            float len = dir.Length();
-            if (len < 1e-5f) continue;
-            dir /= len;
             for (int pl = 0; pl < 2; pl++)
             {
                 float y = pl == 0 ? yLow : yHigh;

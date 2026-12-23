@@ -4396,6 +4396,30 @@ renderer's gathering, 3.7-4.6 ms (R4), the icons 1.5-1.9 and the minimap's dots 
 
 **Known issues / follow-ups.** ROADMAP "Review findings left open".
 
+### (VK4) The game's window, input and interface on Vulkan — report (merged 2026-12-23, ab72011b)
+Sixth module of track R, in two parts made side by side. (a) window and input: six agent runs on Opus, one review that sent it back for two repairs (lost card and saves). (b) the
+interface: three agent runs, one review (merge). 95 files, +3,480 -628. One merge gate for both, on 250a05dc, in 5:10: 13 of 15 lines
+green; `client tests` and `net tests` were ended by the system because the machine had no memory left (no test had failed), and passed when run again on the same commit (1325 and 51 tests).
+**Nothing changes for the player yet**: OpenGL stays the default.
+
+**What works.** `--gfx vk` opens the game in SDL3's window and shows its frame through `Rts.Gpu`: every menu, the panels, the letters, the minimap. Behind the interface there is one colour until
+VK5 brings the world. Keys, mouse, wheel, text, free look, full screen, screens, vsync, scaled Wayland screens, minimising. Without a driver or a card the player reads one message. A card
+lost while playing ends the game with an autosave, a report file and a message; a game under a minute replaces no good autosave. One PNG code is left of three.
+**Try it:** COMMANDS, `--gfx vk`, `--gfx vk --hidden --screenshot F.png`, `--lose-device N`.
+
+**Checked.** The habits of the input on SDL's own events; window, sizes and endings on a private GNOME screen, X11 and Wayland; the 36 pictures of menus and panels looked at, at two scales; a
+fault put on purpose in one corner of a triangle, seen; OpenGL against `reference-r1` (246 pictures) for (b): only the version text of four menus and one known pixel differ; for (a):
+the same five; one visible window of 12 s on the desktop.
+
+**Numbers** (under load, `performance`, mains). 5,000 rectangles and 2,000 letters: 0.12-0.16 ms of processor (aim 0.5), on the processor-only driver, so the card's own memory is not in it.
+`detail.png` read in 92-121 ms (was 284-334), a 1280x720 screenshot written in 44-47 ms (was 304-317; the file is 20 % larger).
+
+**Changed on OpenGL too, on purpose.** A window keeps its place on its own screen when full screen or resolution changes; the title has a plain dash; a fault while closing no longer skips the other parts.
+
+**The join.** Git joined `GameSession.FrameVulkan.cs` without a word and it did not compile: it is the second copy of the frame, and R3 had changed what the first one calls.
+
+**Known issues / follow-ups.** A window under Wine stops after 17 pictures (VK8). To be tried by hand: typed text, wheel, free look, clipboard. The rest: ROADMAP "Review findings left open".
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

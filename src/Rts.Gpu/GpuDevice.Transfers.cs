@@ -87,6 +87,27 @@ public sealed unsafe partial class GpuDevice
         if (target.Last == GpuUse.Undefined) target.Last = GpuUse.Sampled;
     }
 
+    /// <summary>Fills a rectangle of a texture that was filled whole before; the rest of it stays. Only the first level: for a texture that has one.</summary>
+    public void UploadTexture(TextureHandle texture, ReadOnlySpan<byte> pixels, int x, int y, int width, int height)
+    {
+        Enter();
+        TextureRecord target = Get(texture);
+        if (target.Last != GpuUse.Sampled || target.Mips > 1) throw new GpuException($"upload into a part of '{target.Name}': it must have one level, and be filled whole first");
+        int row = width * PixelBytes(target.Format);
+        if (x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > target.Width || y + height > target.Height || pixels.Length != row * height || pixels.Length > _ring!.Size / 2)
+            throw new GpuException($"upload of {pixels.Length} bytes into {width}x{height} at {x},{y} of texture '{target.Name}', {target.Width}x{target.Height}");
+        long at = Stage(pixels);
+        VkCommandBuffer list = Uploads().Buffer;
+        ImageBarrier(list, target, GpuUse.Sampled, GpuUse.CopyTarget, 0, 1); // not from Undefined: that would lose the rest
+        var region = new VkBufferImageCopy
+        {
+            bufferOffset = (ulong)at, imageSubresource = new VkImageSubresourceLayers(Aspect(target.Format), 0, 0, 1),
+            imageOffset = new VkOffset3D(x, y, 0), imageExtent = new VkExtent3D(width, height, 1),
+        };
+        Api.vkCmdCopyBufferToImage(list, _ring.Buffer, target.Image, VkImageLayout.TransferDstOptimal, 1, &region);
+        ImageBarrier(list, target, GpuUse.CopyTarget, GpuUse.Sampled, 0, 1);
+    }
+
     /// <summary>Copies into the ring and returns the place. May send the open list: call it before <see cref="Uploads"/>.</summary>
     long Stage(ReadOnlySpan<byte> bytes)
     {

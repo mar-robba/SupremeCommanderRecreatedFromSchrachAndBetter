@@ -47,6 +47,8 @@ public sealed partial class GameSession : IDisposable
     private readonly RtsCamera _camera;
     // (VK4) null with --gfx vk, where nothing makes them: TerrainRenderer, UnitRenderer, EffectsRenderer, PropRenderer, ShieldRenderer.
     private readonly TerrainRenderer _terrainR = null!;
+    /// <summary>(VK5) Ground and fog on Vulkan; null on OpenGL.</summary>
+    private readonly SceneMap? _sceneMap;
     private readonly UnitRenderer _unitR = null!;
     private readonly EffectsRenderer _fx = null!;
     private readonly FogRenderer _fog;
@@ -98,6 +100,7 @@ public sealed partial class GameSession : IDisposable
         _interp = new SnapshotInterpolator(Runner) { Poses = new PoseTable(db, terrain) }; // (R3)
         _camera = new RtsCamera(terrain) { InputEnabled = opt.ScreenshotPath == null };
         if (!Gfx.Vulkan) _terrainR = new TerrainRenderer(terrain, cfg.EffectiveBiome); // (8b-3)
+        else _sceneMap = Gfx.Frame.Scene.Load(terrain, cfg.EffectiveBiome); // (VK5)
         GpuMemory.Claim("ground+water"); // (R1)
         if (!Gfx.Vulkan) _unitR = new UnitRenderer(db, terrain);
         GpuMemory.Claim("units"); // (R1)
@@ -218,5 +221,6 @@ public sealed partial class GameSession : IDisposable
         _unitR?.Dispose();
         _interp.Poses?.Dispose();
         _terrainR?.Dispose();
+        _sceneMap?.Dispose();
     }
 }

@@ -65,7 +65,7 @@ src/Rts.Client/Rendering/FogDirtyRows.cs: FogDirtyRows -- (E4) Where one fog tex
 src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog of war (sim:
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
 src/Rts.Client/Rendering/FrameTimes.cs: FrameTimes -- (R1) Times of the last frames and their percentiles.
-src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame (captured inside Draw3D.Begin / End from rlgl, so they always match raylib), frustum planes for culling and world-to-screen projec...
+src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame, frustum planes for culling and world-to-screen projection for icons/labels.
 src/Rts.Client/Rendering/GpuMemory.cs: GpuMemory -- (R1) GPU memory by owner in a measured run.
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
 src/Rts.Client/Rendering/HitboxFit.cs: HitboxFit -- (owner session 2026-12-16) The collision boxes of every unit, fitted to its drawn 3D model (combat.md "Hitboxes", rendering.md "Hitboxes from the models").
@@ -111,6 +111,13 @@ src/Rts.Client/Rendering/PropRenderer.cs: PropRenderer -- Wrecks (SimSnapshot.Pr
 src/Rts.Client/Rendering/QuadBatch.cs: QuadBatch -- Dynamic quad buffer drawn with one DrawMesh per 16k-quad page.
 src/Rts.Client/Rendering/RangeRingSet.cs: RingKind{Weapon AntiAir MinRange Radar Sonar Omni Shield StealthField MissileDefense}, RangeRing, RangeRingSet -- (10b-2) What a range / intel ring shows.
 src/Rts.Client/Rendering/Ribbons.cs: RibbonRules, RibbonTrail, Ribbons -- (V7) Pure rules of the ribbon trails (no raylib, RibbonTests):
+src/Rts.Client/Rendering/Scene/BareScene.cs: ScenePart{None Units Props Water Effects Shields Overlays Flat}, BareScene -- What a frame shows beside the empty map, for BareScene.
+src/Rts.Client/Rendering/Scene/SceneMap.cs: SceneMap -- (VK5) The world on Vulkan, the half that belongs to one map:
+src/Rts.Client/Rendering/Scene/ScenePasses.cs: ScenePasses -- (VK5) The world on Vulkan, the half that lives as long as the device:
+src/Rts.Client/Rendering/Scene/SceneSky.cs: SceneSky -- (VK5) What sky.glsl reads for this frame:
+src/Rts.Client/Rendering/Scene/ShadowBoxes.cs: ShadowBoxes -- (VK5) --shadow-boxes on|off:
+src/Rts.Client/Rendering/Scene/SunShadowFit.cs: SunShadowFit -- Which part of the ground the sun's shadow map covers, and the matrix into it.
+src/Rts.Client/Rendering/Scene/WorldShapes.cs: WorldShapes -- (VK5) Range rings, order markers, ferry routes, ghosts of buildings:
 src/Rts.Client/Rendering/SelectionRangeOverlay.cs: SelectionRangeOverlay -- (10b-2, G20) Range and intel rings of the selected units and structures:
 src/Rts.Client/Rendering/Shaders/Atmosphere.cs: Atmosphere -- Global lighting / haze parameters shared by every world shader (SupCom-like warm sun, cool sky).
 src/Rts.Client/Rendering/Shaders/ShaderProgram.cs: ShaderProgram -- A loaded shader with cached uniform locations.

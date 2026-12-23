@@ -24,6 +24,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     readonly bool _forWindow;
     bool _disposed;
 
+    bool _anisotropic, _smoothDepth;
     public GpuAdapterInfo Adapter => _adapter.Info;
     public GpuFeatures Features => _adapter.Features;
     internal uint MaxIndirectDraws => _adapter.Limits.maxDrawIndirectCount;
@@ -85,6 +86,13 @@ public sealed unsafe partial class GpuDevice : IDisposable
         f13.pNext = Features.FaultReport ? &faults : null;
         f12.pNext = &f13;
         f12.drawIndirectCount = Features.DrawIndirectCount;
+        var can = new VkPhysicalDeviceFeatures2();
+        _instance.Api.vkGetPhysicalDeviceFeatures2(_adapter.Handle, &can);
+        _anisotropic = can.features.samplerAnisotropy;
+        VkFormatProperties depth;
+        _instance.Api.vkGetPhysicalDeviceFormatProperties(_adapter.Handle, VkFormat.D32Sfloat, &depth);
+        _smoothDepth = (depth.optimalTilingFeatures & VkFormatFeatureFlags.SampledImageFilterLinear) != 0;
+        core.samplerAnisotropy = _anisotropic;
         float priority = 1;
         var queue = new VkDeviceQueueCreateInfo { queueFamilyIndex = _adapter.QueueFamily, queueCount = 1, pQueuePriorities = &priority };
         using var extensions = new VkStringArray(names);

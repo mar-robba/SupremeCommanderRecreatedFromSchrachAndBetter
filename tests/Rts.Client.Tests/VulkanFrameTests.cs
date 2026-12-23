@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Rts.Platform;
 using Rts.Platform.Media;
+using Rts.Client.Rendering;
 
 namespace Rts.Client.Tests;
 
@@ -9,28 +11,285 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class VulkanFrameTests
 {
-    /// <summary>The interface over one colour: VK5 changes the point of the background together with what it draws there.</summary>
+    /// <summary>The interface over the menus' moving map and over a game's (VK5): both are there, in many colours, with the letters and lines of the interface.</summary>
     [Theory]
-    [InlineData("--menu", 14, 19, 26)]
-    [InlineData("--demo", 118, 150, 185)]
-    public void ThePictureComesWithoutAWindow(string screen, byte r, byte g, byte b)
+    [InlineData("--menu")]
+    [InlineData("--demo")]
+    public void ThePictureComesWithoutAWindow(string screen)
     {
         string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}{screen}.png");
         try
         {
-            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--frames", "3", "--size", "320x200", "--screenshot", file);
+            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
 #if DEBUG
             Assert.True(output.Contains("validation on"), "the validation layer is missing: vulkan-validationlayers\n" + output);
 #endif
             var picture = Png.Load(file);
             Assert.Equal((320, 200), (picture.Width, picture.Height));
-            Assert.Equal((r, g, b), (picture[310, 60].R, picture[310, 60].G, picture[310, 60].B));
-            int drawn = 0;
-            for (int i = 0; i < picture.Rgba.Length; i += 4) drawn += Math.Abs(picture.Rgba[i] - r) > 40 ? 1 : 0;
-            Assert.True(drawn > 1000, $"only {drawn} pixels of the interface");
+            Assert.True(Colours(picture.Rgba) > 2000, output);
+            int letters = 0;
+            for (int i = 0; i < picture.Rgba.Length; i += 4) letters += Math.Min(picture.Rgba[i], Math.Min(picture.Rgba[i + 1], picture.Rgba[i + 2])) > 170 ? 1 : 0;
+            Assert.True(letters > 500, $"only {letters} pixels of letters and lines"); // 752 in the menu
         }
         finally { File.Delete(file); }
     }
+
+    /// <summary>(VK5) The empty map: ground in many colours, and the same picture to the bit when it is drawn again.</summary>
+    [Fact]
+    public void TheEmptyMapIsDrawnAndIsTheSameTwice()
+    {
+        var pictures = new byte[2][];
+        for (int i = 0; i < 2; i++)
+        {
+            string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-map{i}.png");
+            try
+            {
+                Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--camera", "128,128,40", "--screenshot", file);
+                pictures[i] = Png.Load(file).Rgba;
+            }
+            finally { File.Delete(file); }
+        }
+        Assert.Equal(pictures[0], pictures[1]);
+        Assert.True(Colours(pictures[0]) > 2000);
+    }
+
+    /// <summary>(VK5) The boxes of <c>--shadow-boxes</c> shade the ground on the side away from the sun and not the other; without shadows neither.</summary>
+    [Fact]
+    public void ABoxShadesTheGroundBehindIt()
+    {
+        var (with, without) = (Boxes("on"), Boxes("off"));
+        int shaded = 0, changed = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            int before = without[i] + without[i + 1] + without[i + 2], after = with[i] + with[i + 1] + with[i + 2];
+            Assert.True(after <= before + 6, "a shadow never brightens");
+            if (after < before - 6) changed++;
+            if (after < before * 0.8f) shaded++;
+        }
+        Assert.InRange(shaded, 1500, 3000); // 2296, the driver's rounding aside
+        Assert.True(changed < 4000, "2551 and the 3047 of the boxes' tops: something shades itself");
+    }
+
+    /// <summary>(VK5) Beside the own base the ground is dark and gray until something has seen it, and only there: the sight around the base is as without fog.</summary>
+    [Fact]
+    public void TheFogOfWarCoversWhatNothingSees()
+    {
+        var pictures = new byte[2][];
+        for (int i = 0; i < 2; i++)
+        {
+            string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-fog{i}.png");
+            try
+            {
+                Run(["--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--seed", "42", "--fixed-clock", "--frames", "30", "--size", "320x200", "--camera", "128,128,300", "--screenshot", file, .. (string[])(i == 0 ? ["--nofog"] : [])]);
+                pictures[i] = Png.Load(file).Rgba;
+            }
+            finally { File.Delete(file); }
+        }
+        int same = 0, dark = 0;
+        for (int i = 0; i < pictures[0].Length; i += 4)
+        {
+            int open = pictures[0][i] + pictures[0][i + 1] + pictures[0][i + 2], covered = pictures[1][i] + pictures[1][i + 1] + pictures[1][i + 2];
+            if (Math.Abs(open - covered) <= 9) same++;
+            else if (covered < open * 0.6f) dark++;
+        }
+        Assert.True(same > 1500 && dark > 15000, $"in sight {same}, never seen {dark}");
+    }
+
+    /// <summary>(VK5) Round the map lies the biome's dark, not the black of an empty target; a low camera sees blue sky above the hills.</summary>
+    [Fact]
+    public void WhereNoGroundIsThereIsSky()
+    {
+        byte[] above = Picture("above", "--nofog", "--camera", "128,128,700"), low = Picture("low", "--nofog", "--camera", "128,128,40,8");
+        Vector3 beside = Mean(above, 0, 60, 40, 80), middle = Mean(above, 130, 60, 60, 80), top = Mean(low, 0, 0, 320, 40), hills = Mean(low, 0, 150, 320, 50);
+        Assert.True(beside.Z is > 25 and < 80 && beside.Z > beside.X, $"beside the map {beside}");
+        Assert.True(middle.Y > middle.Z + 20, $"the map {middle}");
+        Assert.True(top.Z > 150 && top.Z > top.X + 25, $"the sky {top}");
+        Assert.True(hills.Y > hills.Z + 20, $"the hills {hills}");
+    }
+
+    /// <summary>(VK5) A cloud takes a part of the sun from the ground below it, the waves throw a net of light on the bed beside it; <c>--watersky off</c> has neither.</summary>
+    [Fact]
+    public void CloudsShadeTheGroundAndWavesLightTheBed()
+    {
+        string[] coast = ["--nofog", "--preset", "archipelago", "--camera", "30,230,60", "--watersky"];
+        byte[] with = Picture("clouds", [.. coast, "on"]), without = Picture("no-clouds", [.. coast, "off"]);
+        int darker = 0, brighter = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            float part = (with[i] + with[i + 1] + with[i + 2]) / (without[i] + without[i + 1] + without[i + 2] + 1f);
+            Assert.True(part > 0.6f, $"a cloud leaves {part} of the light: the sky's own stays");
+            if (part < 0.95f) darker++;
+            if (part > 1.05f) brighter++;
+        }
+        Assert.True(darker > 6000 && brighter > 4000, $"in the shade {darker}, in the net {brighter}"); // 11576 and 8412
+    }
+
+    /// <summary>(VK5) Signs lie where something was explored and nowhere else, green for mass and yellow for hydrocarbon.</summary>
+    [Fact]
+    public void DepositsShowOnlyWhereSomethingWasExplored()
+    {
+        string[] view = ["--frames", "30", "--camera", "128,128,300"];
+        byte[] open = Picture("signs", [.. view, "--nofog"]), fog = Picture("signs-fog", view);
+        var (mass, oil) = Signs(open);
+        var (massInFog, oilInFog) = Signs(fog);
+        Assert.True(mass.Count > 150 && oil.Count > 60, $"mass {mass.Count}, hydrocarbon {oil.Count}"); // 246 and 109
+        Assert.InRange(massInFog.Count, 25, mass.Count / 2); // 59
+        Assert.InRange(oilInFog.Count, 10, oil.Count / 2); // 29
+        Assert.True(massInFog.IsSubsetOf(mass) && oilInFog.IsSubsetOf(oil), "the fog moves or colours no sign");
+    }
+
+    /// <summary>The pixels of a mass sign's green and of a hydrocarbon's yellow.</summary>
+    private static (HashSet<int> Mass, HashSet<int> Oil) Signs(byte[] rgba)
+    {
+        var (mass, oil) = (new HashSet<int>(), new HashSet<int>());
+        for (int i = 0; i < rgba.Length; i += 4)
+        {
+            int r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+            if (g > 170 && g > r + 70 && g > b + 50) mass.Add(i);
+            else if (r > 190 && g > 140 && b < g - 70) oil.Add(i);
+        }
+        return (mass, oil);
+    }
+
+    /// <summary>(VK5) What the shaders read of the frame's lights: under each light its cell names it, with its place and strength; a light out of
+    /// view takes no row.</summary>
+    [Fact]
+    public void TheCellUnderALightNamesIt()
+    {
+        var (terrain, size, on) = (Lights.Terrain, Lights.MapSize, Lights.Cli);
+        try
+        {
+            Lights.Clear();
+            (Lights.Terrain, Lights.MapSize, Lights.Cli) = (null, new Vector2(256, 200), true);
+            FrameView.Of(new Camera3(new Vector3(130, 60, 140), new Vector3(120, 0, 100), Vector3.UnitY, 45, Projection.Perspective), 0.5f, 4000, 1280, 720);
+            Atmosphere.Update(73);
+            PointLight[] lights = [new(new(120, 2, 100), 9, new(1, 0.6f, 0.3f)), new(new(96, 1, 81), 5, new(0.2f, 0.4f, 2)), new(new(121, 2, 180), 6, new(3, 3, 3))];
+            foreach (var l in lights) Lights.AddFrame(l.Pos, l.Radius, l.Color);
+            var block = new ShaderData.Lights();
+            Assert.True(Lights.Fill(ref block));
+            for (int i = 0; i < 2; i++)
+            {
+                Vector2 at = (new Vector2(lights[i].Pos.X, lights[i].Pos.Z) - block.Corner) * block.CellsPerUnit; // as lights.glsl
+                Assert.InRange(at.X, 0, 31.99f);
+                Assert.InRange(at.Y, 0, 31.99f);
+                var row = block.Rows[(int)block.Cells[((int)at.Y * 32 + (int)at.X) * 8]];
+                Assert.Equal((new Vector4(lights[i].Pos, lights[i].Radius), new Vector4(lights[i].Color, 0)), (row.PlaceAndRadius, row.Color));
+            }
+            Assert.Equal(2, Lights.ActiveCount);
+            Assert.False(Lights.Fill(ref block)); // a light of one frame
+            Assert.Equal(0, block.CellsPerUnit.X);
+        }
+        finally { Lights.Clear(); (Lights.Terrain, Lights.MapSize, Lights.Cli) = (terrain, size, on); }
+    }
+
+    /// <summary>(VK5) Lights brighten the ground round their places in their own warm colour and leave the rest as it was.</summary>
+    [Fact]
+    public void LightsBrightenTheGroundRoundThem()
+    {
+        string[] view = ["--nofog", "--camera", "128,128,60", "--light-stress", "12", "--lights"];
+        byte[] with = Picture("lights", [.. view, "on"]), without = Picture("no-lights", [.. view, "off"]);
+        int lit = 0, same = 0;
+        Vector3 more = default;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            var d = new Vector3(with[i] - without[i], with[i + 1] - without[i + 1], with[i + 2] - without[i + 2]);
+            Assert.True(d.X >= -3 && d.Y >= -3 && d.Z >= -3, $"a light never darkens: {d}");
+            if (d.X > 12) { lit++; more += d; }
+            else if (d.X <= 3) same++;
+        }
+        Assert.True(lit > 9000 && same > 25000, $"lit {lit}, as before {same}"); // 17263 and 38658
+        Assert.True(more.X > more.Y * 1.2f && more.Y > more.Z * 1.2f, $"the colour of the light: {more / lit}");
+    }
+
+    /// <summary>(VK5) What is brighter than the screen can show glows on what lies round it; the ground at noon alone does not.</summary>
+    [Fact]
+    public void OnlyWhatIsBrightGlows()
+    {
+        string[] view = ["--nofog", "--camera", "128,128,60", "--postfx"], lights = ["--light-stress", "120"];
+        var noon = Glow(Picture("noon", [.. view, "high", "--biome", "desert"]), Picture("noon-plain", [.. view, "high,bloom=off", "--biome", "desert"])); // the brightest ground
+        Assert.True(noon.Glowing < 1200, $"at noon {noon} pixels glow"); // 456; 5106 when the threshold begins at one half
+        var bright = Glow(Picture("glow", [.. view, "high", .. lights]), Picture("glow-off", [.. view, "high,bloom=off", .. lights]));
+        Assert.True(bright.Glowing > 4000 && bright.InTheDark > 1000, $"{bright}"); // 6774 and 1892
+    }
+
+    /// <summary>(VK5) What <see cref="Draw3D"/> draws lies over the world: hills hide a part of the range rings, nothing hides the yellow boxes of the hits.</summary>
+    [Fact]
+    public void ShapesLieOverTheWorld()
+    {
+        string[] view = ["--nofog", "--frames", "12", "--camera", "100,100,60,8"];
+        byte[] plain = Picture("shapes-none", view), with = Picture("shapes", [.. view, "--hitboxes", "--select", "everything"]);
+        int yellow = 0, red = 0, blue = 0, same = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            var d = new Vector3(with[i] - plain[i], with[i + 1] - plain[i + 1], with[i + 2] - plain[i + 2]);
+            if (d.Length() < 3) same++;
+            else if (d.X > 20 && d.Y > 20) yellow++;
+            else if (d.X > 20 && d.Y < 0) red++;
+            else if (d.Z > 20 && d.Z > d.X) blue++;
+        }
+        string counted = $"yellow {yellow}, red {red}, blue {blue}, as before {same}"; // 366, 399, 294, 62350
+        Assert.True(yellow > 330, counted + ": the ground hides boxes"); // 296 then
+        Assert.True(red > 250 && blue is > 200 and < 500, counted + ": rings missing, or seen through the hills"); // blue 776 then
+        Assert.True(same > 61000, counted);
+    }
+
+    /// <summary>(VK5) More shapes in a frame than <see cref="WorldShapes"/> has room for at the start (4096): the 12 edges of 626 units are all there.</summary>
+    [Fact]
+    public void ACrowdedFrameLosesNoShape()
+    {
+        string[] view = ["--nofog", "--frames", "12", "--camera", "128,128,150", "--exec", "spawn tank 500 me at 128,128"];
+        byte[] plain = Picture("crowd-none", view), with = Picture("crowd", [.. view, "--hitboxes"]);
+        int yellow = 0;
+        for (int i = 0; i < with.Length; i += 4) yellow += with[i] - plain[i] > 20 && with[i + 1] - plain[i + 1] > 20 ? 1 : 0;
+        Assert.True(yellow > 3300, $"yellow {yellow}"); // 3645; 1222 when only the first 4096 are drawn
+    }
+
+    /// <summary>Pixels that a glow makes brighter, and those of them that are not bright themselves.</summary>
+    private static (int Glowing, int InTheDark) Glow(byte[] with, byte[] without)
+    {
+        int glowing = 0, dark = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            int more = with[i] + with[i + 1] + with[i + 2] - without[i] - without[i + 1] - without[i + 2], most = Math.Max(without[i], Math.Max(without[i + 1], without[i + 2]));
+            Assert.True(more >= -2 || most >= 230, $"a glow never darkens: {more}"); // above that the tone map turns the hue instead
+            if (more <= 9) continue;
+            glowing++;
+            if (most < 200) dark++;
+        }
+        return (glowing, dark);
+    }
+
+    /// <summary>The empty map at 320 x 200 on the processor-only driver, always at the same time of the game.</summary>
+    private static byte[] Picture(string name, params string[] args)
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-{name}.png");
+        try
+        {
+            Run(["--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file, .. args]);
+            return Png.Load(file).Rgba;
+        }
+        finally { File.Delete(file); }
+    }
+
+    private static Vector3 Mean(byte[] rgba, int x, int y, int width, int height)
+    {
+        Vector3 sum = default;
+        for (int i = 0; i < width * height; i++) { int at = ((y + i / width) * 320 + x + i % width) * 4; sum += new Vector3(rgba[at], rgba[at + 1], rgba[at + 2]); }
+        return sum / (width * height);
+    }
+
+    private static byte[] Boxes(string shadows)
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-boxes-{shadows}.png");
+        try
+        {
+            Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--nofog", "--shadow-boxes", shadows, "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--camera", "128,128,40", "--screenshot", file);
+            return Png.Load(file).Rgba;
+        }
+        finally { File.Delete(file); }
+    }
+
+    private static int Colours(byte[] rgba) => MemoryMarshal.Cast<byte, uint>(rgba).ToArray().Distinct().Count();
 
     /// <summary>Exit code 1 = also a message of the validation layer (Gfx.Say).</summary>
     private static string Run(params string[] args)

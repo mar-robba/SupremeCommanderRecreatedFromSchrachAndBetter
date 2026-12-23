@@ -15,7 +15,9 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   each resource, the frame before included. The order of the passes is the order of the code. Inside a pass there is no barrier: a dispatch that reads what
   another wrote is a pass of its own. Reading what nobody wrote, or keeping a content that is not there, is refused by name.
 - **A target as large as the picture** (`CreateTarget`) keeps its handle when `ResizeTargets` gives it another size, and is a new image with another
-  number and nothing in it: take the number in the pass, never keep it. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
+  number and nothing in it: take the number in the pass, never keep it. A `divisor` makes it a part of that size (the levels of a bloom, each a target of
+  its own: a target has one level). A scene drawn smaller than its targets sets `GpuCommands.Area` in the pass. Each pass sets its own pipeline: a draw
+  before `SetPipeline` is refused; pushed parameters are not checked, push them in every pass. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
   color only); a later pass that wants to keep it is refused by name.
 - **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
   parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared, before `Begin`, to read or write the resource in a shader (as a target, as `Indices` or as `Draws` is not enough); a texture filled by upload needs no
@@ -58,6 +60,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - Names stay in the SPIR-V (compiled with `-g`): the twin of a shader's structure or parameter block is the C# struct **of the same name**, unique in
   the project. `SharedStructTests` compares members, offsets and sizes with what the compiler wrote, for every shader of the laboratory,
   and names the structures that must be there: one that is gone, or new, is red until the list says so.
+  The game's own shaders: `InterfaceSheetTests` does the same with a list of its own; where two C# structs have the name, that of `ShaderData` counts.
 - **Reload**, only in a Debug build: the laboratory's `ShaderReload` looks at the files' times, runs the build's compiler as a process and gives the
   device what came out (`GpuDevice.ReplaceShaders`: same handles, all pipelines or none). A broken shader keeps the old ones and prints its error. The paths
   it needs are attributes that `Shaders.targets` writes into Debug assemblies alone.
@@ -120,6 +123,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 5. A buffer filled again while the frame before may read it needs no copy of its own: `Upload` is ordered with the frames by the card. `Copy` (a table that grows) goes in the same
    order: after the uploads before it, before the whole frame. The proof
    scene's two row buffers change places at each tick, and `ProofTests` compares the picture with one drawn afresh.
+   A surface seen at a flat angle: `CreateSampler(anisotropy: 8)`, without effect on a card that cannot do it.
 6. The new sample goes into `Sample.Names`, its picture into `PictureTests`; the card against the reference driver: `--like`.
 
 **Pipelines**

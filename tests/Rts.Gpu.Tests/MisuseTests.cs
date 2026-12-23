@@ -76,6 +76,7 @@ public class MisuseTests
         Assert.Contains("draws 2147483647 to 4294967294 of 3", Refused(() => commands.DrawIndexedIndirect(draws, int.MaxValue, int.MaxValue)));
         Assert.Contains("draws -1 to 0 of 3", Refused(() => commands.DrawIndexedIndirect(draws, -1, 1)));
         Assert.Contains("draws 1 to 0 of 3", Refused(() => commands.DrawIndexedIndirect(draws, 1, -1)));
+        Assert.Equal("DrawIndexedIndirect in pass 'draws' before SetPipeline", Refused(() => commands.DrawIndexedIndirect(draws, 0, 1)));
         commands.EndPass();
         device.EndFrame();
         device.Destroy(target);

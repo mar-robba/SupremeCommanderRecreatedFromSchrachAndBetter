@@ -11,6 +11,7 @@ using Rts.Sim;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Persistence;
+using Rts.Sim.Snapshot;
 using Rts.Sim.Systems;
 
 namespace Rts.Client;
@@ -72,32 +73,47 @@ public sealed partial class GameSession
         _terrainR.Draw(_camera.Camera);
         _terrainR.DrawDeposits(_fog.Active ? _interp.Mirror : null); // (10b-2) unexplored deposits hidden
         _prof.Lap("terrain");
-        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(_interp.Poses!, cur, prev, alpha, ctx.ArmyColors);
+        bool meshes = IconRenderer.MeshesVisible(_camera.Distance) && BareScene.Shows(ScenePart.Units); // (VK5) BareScene: --bare
+        if (meshes) _unitR.Draw(_interp.Poses!, cur, prev, alpha, ctx.ArmyColors);
         _prof.Lap("units");
-        _props.Draw(cur, dt);
-        SelectionBrackets.DrawWorld(ctx, _selection, cur, alpha); // (I3) structures: ground circle; mobile units: 2D brackets
+        if (BareScene.Shows(ScenePart.Props)) _props.Draw(cur, dt);
+        if (BareScene.Shows(ScenePart.Overlays))
+        {
+            SelectionBrackets.DrawWorld(ctx, _selection, cur, alpha); // (I3) structures: ground circle; mobile units: 2D brackets
+            _prof.Lap("props+sel3d");
+            _rangeRings.Draw(ctx, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (10b-2)
+            _prof.Lap("rings");
+            OrderMarkers.DrawWorld(ctx, _selection); // (7b) waypoint markers, formation drag preview
+            TransportOverlay.DrawWorld(ctx, _selectedSet, cur); // ferry routes, cargo/dock lines
+            HitboxOverlay.DrawWorld(ctx, cur, alpha); // (owner session 2026-12-16) --hitboxes / Ctrl+F8
+            ctx.Feedback.Draw();
+            _stratHud.DrawWorld(cur);
+            TeleportHud.DrawWorld(ctx, _selection, cur);
+        }
         _prof.Lap("props+sel3d");
-        _rangeRings.Draw(ctx, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (10b-2)
-        _prof.Lap("rings");
-        OrderMarkers.DrawWorld(ctx, _selection); // (7b) waypoint markers, formation drag preview
-        TransportOverlay.DrawWorld(ctx, _selectedSet, cur); // ferry routes, cargo/dock lines
-        HitboxOverlay.DrawWorld(ctx, cur, alpha); // (owner session 2026-12-16) --hitboxes / Ctrl+F8
-        ctx.Feedback.Draw();
-        _stratHud.DrawWorld(cur);
-        TeleportHud.DrawWorld(ctx, _selection, cur);
-        _prof.Lap("props+sel3d");
-        _terrainR.DrawWater();
-        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawSubmerged(); // subs seen through the water
-        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawStatus(_interp.Poses!, cur, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
+        if (BareScene.Shows(ScenePart.Water)) _terrainR.DrawWater();
+        if (meshes) _unitR.DrawSubmerged(); // subs seen through the water
+        if (meshes) _unitR.DrawStatus(_interp.Poses!, cur, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
         _prof.Lap("water+subs");
-        _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
-        if (_studio == null) _shields.Draw(dt, cur, alpha, _interp.NewEffects);
+        if (BareScene.Shows(ScenePart.Effects)) _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
+        if (_studio == null && BareScene.Shows(ScenePart.Shields)) _shields.Draw(dt, cur, alpha, _interp.NewEffects);
         Draw3D.End();
         _prof.Lap("effects");
-        if (interactive) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); } // (V1) 3D overlays inside the scene target
+        if (interactive && BareScene.Shows(ScenePart.Overlays)) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); } // (V1) 3D overlays inside the scene target
         _prof.Lap("hud:placement");
         PostFx.EndScene(); // (V1) resolve, bloom, tone map, grading, upscale into the window
         _prof.Lap("postfx");
+        if (BareScene.Shows(ScenePart.Flat)) FlatOfFrame(dt, interactive, overUi, cur, prev, alpha);
+        _prof.End();
+        PerfLog.Tick(_prof, _perf, cur);
+        _studio?.AfterFrame();
+        _shot?.AfterFrame(_prof);
+    }
+
+    /// <summary>What is drawn over the finished picture of the scene, in pixels of the window.</summary>
+    private void FlatOfFrame(float dt, bool interactive, bool overUi, SimSnapshot cur, SimSnapshot prev, float alpha)
+    {
+        var ctx = Ctx;
         _fx.DrawOverlay(); // nuke screen flash (NukeFx), 2D in window pixels: after the composite
         OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
         _prof.Lap("orders");
@@ -138,9 +154,5 @@ public sealed partial class GameSession
         Cursors.Frame(ctx, _selection, overUi, interactive); // (I3) context cursor sprite, last 2D draw
         _prof.Lap("alerts");
         _perf.Draw(_unitR, _fx, cur, _hud.TopBarRect.Height, _hud.HelpOpen || _hud.DiplomacyOpen); // (I1) fps / tick / sim ms live here
-        _prof.End();
-        PerfLog.Tick(_prof, _perf, cur);
-        _studio?.AfterFrame();
-        _shot?.AfterFrame(_prof);
     }
 }

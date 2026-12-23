@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Snapshot;
@@ -18,6 +17,9 @@ public sealed class SelectionRangeOverlay
 {
     /// <summary>On / off (setting "Range rings", key I flips it for the session).</summary>
     public static bool Enabled = true;
+
+    /// <summary>Map units between two points of a ring that lie on the ground.</summary>
+    private const float PieceLength = 3;
 
     private readonly RangeRingSet _set = new();
     private readonly Func<Vector2, float, bool> _visible;
@@ -86,8 +88,6 @@ public sealed class SelectionRangeOverlay
         var pts = _set.SegmentPoints;
         var rings = _set.Rings;
         var terrain = ctx.Terrain;
-        Rlgl.CheckRenderBatchLimit(n * 2 + 2);
-        Rlgl.Begin(DrawMode.Lines);
         int lastRing = -1;
         Colour col = Colour.White;
         for (int s = 0; s < n; s++)
@@ -104,10 +104,16 @@ public sealed class SelectionRangeOverlay
             if (ring.Kind == RingKind.MinRange && (s & 1) == 1) continue;
             var a = pts[s * 2];
             var b = pts[s * 2 + 1];
-            Rlgl.Color4ub(col.R, col.G, col.B, col.A);
-            Rlgl.Vertex3f(a.X, terrain.GetSurfaceHeight(a) + 0.35f, a.Y);
-            Rlgl.Vertex3f(b.X, terrain.GetSurfaceHeight(b) + 0.35f, b.Y);
+            // On Vulkan a long side of the ring is cut, so that no hill between its ends hides it.
+            int pieces = Gfx.Vulkan ? Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(a, b) / PieceLength)) : 1;
+            var from = new Vector3(a.X, terrain.GetSurfaceHeight(a) + 0.35f, a.Y);
+            for (int i = 1; i <= pieces; i++)
+            {
+                var p = i == pieces ? b : Vector2.Lerp(a, b, (float)i / pieces);
+                var to = new Vector3(p.X, terrain.GetSurfaceHeight(p) + 0.35f, p.Y);
+                Draw3D.Line(from, to, col);
+                from = to;
+            }
         }
-        Rlgl.End();
     }
 }

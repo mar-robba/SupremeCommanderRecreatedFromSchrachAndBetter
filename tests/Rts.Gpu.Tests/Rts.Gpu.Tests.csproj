@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rts.Gpu\Rts.Gpu.csproj" />
+    <ProjectReference Include="..\..\src\Rts.Sim\Rts.Sim.csproj" />
     <ProjectReference Include="..\..\tools\Rts.GpuLab\Rts.GpuLab.csproj" />
     <ProjectReference Include="..\..\tools\Rts.ShaderBuild\Rts.ShaderBuild.csproj" />
   </ItemGroup>
@@ -28,8 +29,9 @@
   <ItemGroup>
     <!-- The architecture docs check runs in every test project (docs/ARCHITECTURE.md "Keeping these docs true"). -->
     <Compile Include="..\Shared\ArchitectureDocsTests.cs" Link="ArchitectureDocsTests.cs" />
-    <!-- The C# rule of lights.glsl: IncludeTests compares the two. -->
+    <!-- The C# rules of lights.glsl and sky.glsl: IncludeTests compares them. The second names the biomes of Rts.Sim. -->
     <Compile Include="..\..\src\Rts.Client\Rendering\LightGrid.cs" Link="LightGrid.cs" />
+    <Compile Include="..\..\src\Rts.Client\Rendering\WaterSkyMath.cs" Link="WaterSkyMath.cs" />
   </ItemGroup>
 
 </Project>

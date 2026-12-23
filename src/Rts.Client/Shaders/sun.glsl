@@ -5,23 +5,25 @@
 #include "table.glsl"
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer Sun {
     mat4 toShadow;  // from the camera to the shadow map: x and y from -1 to 1, depth 1 near the sun and 0 far from it
-    vec4 direction; // towards the sun, length 1
-    vec4 color;
+    vec4 direction; // towards the sun, length 1; w: a texel of the shadow map, map units
+    vec4 color;     // w: 1 / the map units between depth 0 and 1 of the shadow map
     vec4 sky[9];    // the light of the sky by direction: SH9, irradiance / pi
 };
 
 // 1 in the sun, 0 in the shade: five readings of the shadow map. map: its number and that of a sampler that compares, asked
-// for in the pass that declares to read it; number 0 = no shadows.
+// for in the pass that declares to read it; number 0 = no shadows. No surface shades itself: the place moves out along its normal by
+// what the readings spread over, 1.5 texels, and a hair towards the sun. All of it in map units, whatever the map covers.
 float SunShadow(Sun sun, uvec2 map, vec3 fromCamera, vec3 n) {
     if (map.x == 0) return 1;
-    vec4 at = sun.toShadow * vec4(fromCamera + n * 0.06, 1);
-    vec3 p = vec3(at.xy / at.w * 0.5 + 0.5, at.z / at.w);
-    if (p.x <= 0 || p.x >= 1 || p.y <= 0 || p.y >= 1 || p.z <= 0) return 1;
-    p.z += 0.0015;
+    vec3 p = (sun.toShadow * vec4(fromCamera + n * (0.02 + 1.5 * sun.direction.w), 1)).xyz;
+    float inside = 1 - smoothstep(0.9, 1, max(abs(p.x), abs(p.y))); // at the end of the map the shadows fade
+    if (inside <= 0 || p.z <= 0) return 1;
+    p = vec3(p.xy * 0.5 + 0.5, p.z + (0.03 + 0.5 * sun.direction.w) * sun.color.w);
     vec2 o = 1 / vec2(textureSize(FromTable(map.x, map.y), 0));
-    return (textureLod(FromTableCompared(map.x, map.y), p, 0)
+    float lit = (textureLod(FromTableCompared(map.x, map.y), p, 0)
         + textureLod(FromTableCompared(map.x, map.y), p + vec3(o.x, 0, 0), 0) + textureLod(FromTableCompared(map.x, map.y), p - vec3(o.x, 0, 0), 0)
         + textureLod(FromTableCompared(map.x, map.y), p + vec3(0, o.y, 0), 0) + textureLod(FromTableCompared(map.x, map.y), p - vec3(0, o.y, 0), 0)) / 5;
+    return mix(1, lit, inside);
 }
 
 vec3 SkyLight(Sun sun, vec3 n) {
