@@ -24,6 +24,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     readonly bool _forWindow;
     bool _disposed;
 
+    bool _anisotropic;
     public GpuAdapterInfo Adapter => _adapter.Info;
     public GpuFeatures Features => _adapter.Features;
     public bool Validating => _instance.Validating;
@@ -84,12 +85,16 @@ public sealed unsafe partial class GpuDevice : IDisposable
         f13.pNext = Features.FaultReport ? &faults : null;
         f12.pNext = &f13;
         f12.drawIndirectCount = Features.DrawIndirectCount;
+        var can = new VkPhysicalDeviceFeatures2();
+        _instance.Api.vkGetPhysicalDeviceFeatures2(_adapter.Handle, &can);
+        _anisotropic = can.features.samplerAnisotropy;
+        var basic = new VkPhysicalDeviceFeatures { samplerAnisotropy = _anisotropic };
         float priority = 1;
         var queue = new VkDeviceQueueCreateInfo { queueFamilyIndex = _adapter.QueueFamily, queueCount = 1, pQueuePriorities = &priority };
         using var extensions = new VkStringArray(names);
         var info = new VkDeviceCreateInfo
         {
-            pNext = &f12, queueCreateInfoCount = 1, pQueueCreateInfos = &queue,
+            pNext = &f12, pEnabledFeatures = &basic, queueCreateInfoCount = 1, pQueueCreateInfos = &queue,
             enabledExtensionCount = extensions.Length, ppEnabledExtensionNames = extensions,
         };
         VkResult result = _instance.Api.vkCreateDevice(_adapter.Handle, &info, out VkDevice device);

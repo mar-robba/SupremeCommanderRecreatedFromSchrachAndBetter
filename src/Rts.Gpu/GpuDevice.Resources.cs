@@ -209,7 +209,8 @@ public sealed unsafe partial class GpuDevice
     /// How a texture is read: smooth or by pixel, repeated or held at the edge. One that compares is for a shadow map
     /// (FromTableCompared in table.glsl): 1 where the depth given is the nearer (greater) one, or the same; else 0.
     /// </summary>
-    public SamplerHandle CreateSampler(string name, bool linear, bool repeat, bool compare = false)
+    /// <param name="anisotropy">Up to this many readings along a surface seen at a flat angle, where the card can (all but the smallest do).</param>
+    public SamplerHandle CreateSampler(string name, bool linear, bool repeat, bool compare = false, int anisotropy = 1)
     {
         Enter();
         var filter = linear ? VkFilter.Linear : VkFilter.Nearest;
@@ -218,6 +219,7 @@ public sealed unsafe partial class GpuDevice
         {
             magFilter = filter, minFilter = filter, mipmapMode = linear ? VkSamplerMipmapMode.Linear : VkSamplerMipmapMode.Nearest,
             addressModeU = address, addressModeV = address, addressModeW = address, maxLod = 16,
+            anisotropyEnable = anisotropy > 1 && _anisotropic, maxAnisotropy = anisotropy,
             compareEnable = compare, compareOp = compare ? VkCompareOp.GreaterOrEqual : VkCompareOp.Never,
         };
         var record = new SamplerRecord { Name = name };

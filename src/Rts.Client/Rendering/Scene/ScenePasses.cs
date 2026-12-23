@@ -1,5 +1,7 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Rts.Platform;
 using Rts.Gpu;
 using Rts.Client.ShaderData;
 
@@ -25,7 +27,17 @@ public sealed class ScenePasses : IDisposable
         public float Exposure, BloomStrength, Sharpen, Saturation;
     }
 
+    /// <summary>What changes at each frame, in one buffer.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FrameBlock { public View View; public Sun Sun; public Fog Fog; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GroundParameters { public ulong View, Sun, Fog, Ground, Corners, Pieces; public uint ShadowMap, ShadowSampler; }
+
     private readonly GpuDevice _device;
+    private readonly BufferHandle _frame;
+    private readonly PipelineHandle _ground, _ground4;
+    private readonly SamplerHandle _repeating;
     private readonly PipelineHandle _composite;
     private readonly SamplerHandle _smooth;
     private readonly TextureHandle _picture;
@@ -37,13 +49,30 @@ public sealed class ScenePasses : IDisposable
     {
         _device = device;
         _composite = device.CreatePipeline(new GpuPipeline("composite") { Vertex = VulkanFrame.Shader("present.vert"), Fragment = VulkanFrame.Shader("scene-composite.frag"), Color = VulkanFrame.TargetFormat });
+        (_ground, _ground4) = (Ground(1), Ground(4));
+        _frame = device.CreateBuffer("scene", "frame", Unsafe.SizeOf<FrameBlock>());
+        _repeating = device.CreateSampler("scene layers", linear: true, repeat: true, anisotropy: 8);
         _smooth = device.CreateSampler("scene smooth", linear: true, repeat: false);
         _picture = device.CreateTarget("scene", "world", WorldFormat, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
     }
 
+    private PipelineHandle Ground(int samples) => _device.CreatePipeline(new GpuPipeline("ground " + samples)
+        { Vertex = VulkanFrame.Shader("ground.vert"), Fragment = VulkanFrame.Shader("ground.frag"), Color = WorldFormat, Depth = true, Samples = samples });
+
+    /// <summary>The half that belongs to a map; the session frees it.</summary>
+    public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome) => new(_device, terrain, biome, _smooth, _repeating);
+
     /// <summary>Records every pass of the world, the last one into <see cref="VulkanFrame.Target"/>.</summary>
-    public void Record(VulkanFrame frame)
+    public void Record(VulkanFrame frame, SceneMap map, in Camera3 camera, float near, float part)
     {
+        TerrainRenderer.ApplyBiome(map.Biome);
+        map.Update(FrameView.Current);
+        _device.Upload<FrameBlock>(_frame, 0, [new FrameBlock
+        {
+            View = View.Of(camera.Target, camera.Position - camera.Target, camera.Up, camera.FovY * MathF.PI / 180, (float)frame.Width / frame.Height, near, part),
+            Sun = new Sun { Direction = new Vector4(Atmosphere.SunDir, 0), Color = new Vector4(Atmosphere.SunColor, 0), Sky = SkyBands.Hemisphere(Atmosphere.SkyAmbient, Atmosphere.GroundAmbient) },
+            Fog = new Fog { HazeColor = Atmosphere.FogColor, HazeFrom = Atmosphere.FogRange.X, HazeTo = Atmosphere.FogRange.Y },
+        }]);
         var quality = PostFx.Current;
         int samples = quality is { Enabled: true, Msaa: true } ? 4 : 1;
         SampleTargets(samples);
@@ -51,7 +80,7 @@ public sealed class ScenePasses : IDisposable
         var (width, height) = PostFxMath.SceneSize(frame.Width, frame.Height, scale);
         GpuCommands commands = frame.Commands;
 
-        World(commands, width, height);
+        World(commands, map, width, height);
         Composite(frame, quality, width, height);
     }
 
@@ -75,13 +104,22 @@ public sealed class ScenePasses : IDisposable
 
     /// <summary>What is solid first, then the sky where nothing covers it, then what is blended over both (VK6): there this pass can end and
     /// begin again.</summary>
-    private void World(GpuCommands commands, int width, int height)
+    private void World(GpuCommands commands, SceneMap map, int width, int height)
     {
         var sky = new Vector4(Atmosphere.FogColor, 1);
         GpuPass pass = commands.Pass("world");
         pass = _sampleCount > 1 ? pass.Color(_samples, sky, resolve: _picture) : pass.Color(_picture, sky);
-        pass.Depth(_depth).Begin();
+        map.Declare(pass.Depth(_depth).Reads(_frame)).Begin();
         commands.Area(width, height);
+        ulong block = commands.AddressOf(_frame);
+        var (ground, corners, pieces) = map.Addresses(commands);
+        commands.SetPipeline(_sampleCount > 1 ? _ground4 : _ground);
+        commands.Push(new GroundParameters
+        {
+            View = block, Sun = block + (ulong)Unsafe.SizeOf<View>(), Fog = block + (ulong)(Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>()),
+            Ground = ground, Corners = corners, Pieces = pieces,
+        });
+        map.DrawGround(commands);
         commands.EndPass();
     }
 
@@ -108,7 +146,8 @@ public sealed class ScenePasses : IDisposable
     {
         FreeSampleTargets();
         _device.Destroy(_picture);
-        _device.Destroy(_smooth);
-        _device.Destroy(_composite);
+        _device.Destroy(_frame);
+        foreach (SamplerHandle sampler in (SamplerHandle[])[_smooth, _repeating]) _device.Destroy(sampler);
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _ground, _ground4]) _device.Destroy(pipeline);
     }
 }
