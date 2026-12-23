@@ -19,6 +19,7 @@ public class PassTests
         TextureHandle half = device.CreateTarget("test", "half", GpuFormat.R11G11B10F, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled, divisor: 2);
         device.ResizeTargets(9, 6);
         Assert.Equal((5, 3, GpuFormat.R11G11B10F), device.Describe(half));
+        PipelineHandle cells = device.CreatePipeline(new GpuPipeline("cells") { Compute = Sample.Shader("compute.comp") });
         GpuCommands commands = device.BeginFrame();
         commands.Pass("draws").Color(half, Vector4.One).Begin();
         Assert.Contains("before SetPipeline", Refused(() => commands.Draw(3)));
@@ -28,8 +29,16 @@ public class PassTests
         commands.Pass("computes").Begin();
         Assert.Contains("before SetPipeline", Refused(() => commands.Dispatch(1)));
         Assert.Contains("none can be below zero", Refused(() => commands.Dispatch(1, -1)));
+        commands.SetPipeline(cells);
+        Assert.Contains("before Push", Refused(() => commands.Dispatch(1)));
+        commands.Push(0L);
+        commands.EndPass();
+        commands.Pass("computes again").Begin(); // what the pass before pushed does not count
+        commands.SetPipeline(cells);
+        Assert.Contains("before Push", Refused(() => commands.Dispatch(1)));
         commands.EndPass();
         device.EndFrame();
+        device.Destroy(cells);
         device.Destroy(half);
     });
 
