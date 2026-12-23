@@ -38,7 +38,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - `Rendering/`: `TerrainRenderer` (chunk meshes + per-pixel terrain shader (the strata, "Terrain strata" below), sky and water ("Water and sky" below), picking),
   `UnitRenderer` (GPU-instanced procedural models from `UnitModels`/`MeshBuilder`, one draw per blueprint mesh,
   team color per instance, turrets, construction holograms, sun `ShadowMap`), `EffectsRenderer` (projectiles +
-  pooled `ParticleSystem` for `EffectEvent`s, `QuadBatch` quads), `IconRenderer` + `IconAtlas` (procedural
+  pooled `ParticleSystem` for `EffectEvent`s; the door to the card is `EffectQuads`, see "The effects' door"), `IconRenderer` + `IconAtlas` (procedural
   strategic icons, crossfade with meshes; owner session 2026-12-01: F2 = `Hotkeys.StrategicIcons` / `--icons on|off`
   toggles `IconRenderer.Enabled`: off = no icons nor wreck dots, unit meshes at any distance (`MeshesVisible`,
   `UnitRenderer.UnitMeshFade`), props keep `MeshFade`), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
@@ -665,7 +665,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   carries a flickering frame light. 1 / 2 / 3 emitter spots for footprints < 5 / < 12 / larger, at a hash of the unit
   index on the upper part of its `Visual.Size` box (always the same spots); smoke rate grows with damage and size;
   aircraft leave thinner, shorter-lived smoke (a trail as they fly). `DamageFx.Update` (called by
-  `EffectsRenderer.Draw`) is stateless: a Poisson draw per frame from the rates, scaled by the particle LOD (capacity
+  `EffectsRenderer.Collect`) is stateless: a Poisson draw per frame from the rates, scaled by the particle LOD (capacity
   unchanged); skips units under construction, cloaked, submerged or past 320 u. The char is the unit shader's: the
   team colour's instance w carries `DamageRules.ShaderW` = -damage (0 at half health, -1 dead), **negative** so it
   never collides with the death sequence's packed w (`DeathAnim.PackShaderW`, ≥ 0); the shader reads
@@ -675,6 +675,10 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   camera), a wrapped sun term (× 0.58 .. 1.18) and the dynamic lights scaled by the smoke's own brightness (dark smoke
   only tints near fires). `Lights.ApplyParticles` sets the camera basis, `sunDir`, `smokeLit` (= `Lights.On`) and the
   light textures for both programs.
+- **The effects' door** (VK6). The rules (`EffectsRenderer.Collect`: spawn, age, lights, clock of the water) write quads into `EffectQuads` lists: decals, under
+  water, alpha, additive, projectiles and beams. Behind them stands `QuadBatch` on OpenGL (four corners a quad; pool particles go to `ParticleInstances`) or `EffectRows`
+  on Vulkan: a row of 48 bytes a quad (`EffectRow`), the vertex shader makes the corners. A row has no camera and no free corners: `Billboard` / `Streak` always face the
+  frame's camera, and the nuke's draped squares are rows of their own (`EffectRows.Net`, cells and lift; heights in the shader). `EffectsRenderer.Draw` is OpenGL's half only.
 - **Soft particles.** `EffectsRenderer.Draw` calls `Lights.CaptureDepth` once a frame after the opaque pass and the
   water, before the particles: `PostFx.CopyDepth` blits the scene depth (a renderbuffer, MSAA or not) into a
   DEPTH_COMPONENT24 texture of the scene size (its own FBO, `_color` as a never-written colour attachment for GL 3.3

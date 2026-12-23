@@ -95,7 +95,7 @@ public sealed partial class GameSession
         if (meshes) _unitR.DrawSubmerged(); // subs seen through the water
         if (meshes) _unitR.DrawStatus(_interp.Poses!, cur, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
         _prof.Lap("water+subs");
-        if (BareScene.Shows(ScenePart.Effects)) _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
+        if (BareScene.Shows(ScenePart.Effects)) { _fx.Collect(dt, cur, prev, alpha, _interp.NewEffects); _fx.Draw(); }
         if (_studio == null && BareScene.Shows(ScenePart.Shields)) _shields.Draw(dt, cur, alpha, _interp.NewEffects);
         Draw3D.End();
         _prof.Lap("effects");
