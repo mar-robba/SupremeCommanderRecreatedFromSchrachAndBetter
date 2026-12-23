@@ -200,6 +200,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
 - **Un test sulle allocazioni che misurava il silenzio**: chi ripete una misura e tiene la migliore dimostra che ogni ripetizione fa lo stesso lavoro.
 - **Stesso profilo, stessa corrente, e i tempi saltano lo stesso**: accanto a un tempo stanno clock e temperatura; versioni alternate, giri con lo stesso clock.
+- **Il passo della simulazione più lungo solo quando si misura senza vsync**: `--novsync` misura il fotogramma; quello che gira accanto si misura con vsync.
 - **Strade d'errore che nessun test poteva percorrere**: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive.
 - **Un file incluso rinominato e la compilazione restava verde**: una compilazione che salta il lavoro si prova con un file cambiato, uno aggiunto e uno tolto.
 - **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.
@@ -218,5 +219,6 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **La misura di sé che si ferma dopo un /clear**: un agente si segue per id, non per file: dopo il `/clear` di chi l'ha lanciato scrive in una trascrizione nuova.
 - **Un'attesa che trova sé stessa**: per un comando lungo `run_in_background` e la sua notifica; un `pgrep -f` in un ciclo trova anche sé stesso.
 - **La descrizione dell'architettura si allontanava dal codice**: il documento dell'area cambia nello stesso commit del codice (regola rigida 11).
+- **Una riga "Arch:" senza ragione in un commit vecchio blocca l'unione**: `arch.py review` dopo ogni commit con una riga `Arch:`, non solo alla fine.
 - **I fatti scritti nei docs invecchiano senza che il controllo se ne accorga**: chi cambia un numero o una regola cerca il vecchio valore nei docs con `grep`: nessun controllo lo fa.
 - **Un cambio di nomi fatto da uno script e un ramo aperto prima**: il risultato dello script sta da solo in un commit; l'ordine delle unioni si prova su un ramo vecchio.
