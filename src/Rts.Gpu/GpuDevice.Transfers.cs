@@ -40,6 +40,24 @@ public sealed unsafe partial class GpuDevice
         }
     }
 
+    /// <summary>The first <paramref name="bytes"/> of a buffer into another, on the card: how a table grows. In the order of the uploads: with what was
+    /// uploaded before it, and before the whole frame that is recorded.</summary>
+    public void Copy(BufferHandle from, BufferHandle to, long bytes)
+    {
+        Enter();
+        BufferRecord source = Written(Get(from)), target = Get(to);
+        if (source == target) throw new GpuException($"buffer '{source.Name}' copied into itself");
+        if (bytes <= 0 || bytes > source.Size || bytes > target.Size)
+            throw new GpuException($"copy of {bytes} bytes from buffer '{source.Name}' of {source.Size} into '{target.Name}' of {target.Size}");
+        CommandList list = Uploads();
+        Order(list.Buffer, GpuUse.Undefined, GpuUse.CopySource); // whatever wrote it, the uploads of this list too
+        Order(list.Buffer, GpuUse.Undefined, GpuUse.CopyTarget);
+        var region = new VkBufferCopy { size = (ulong)bytes };
+        Api.vkCmdCopyBuffer(list.Buffer, source.Buffer, target.Buffer, 1, &region);
+        source.LastUpload = target.LastUpload = _uploadSerial; // an upload into either waits for this copy
+        if (target.Last == GpuUse.Undefined) target.Last = GpuUse.CopyTarget;
+    }
+
     /// <summary>Fills one level of a texture that no pass draws into. After the first level its number can be read.</summary>
     public void UploadTexture(TextureHandle texture, ReadOnlySpan<byte> pixels, int mip = 0)
     {

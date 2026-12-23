@@ -33,6 +33,8 @@ src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints
 src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
+src/Rts.Client/Rendering/Core/MeshPool.cs: MeshPool -- The models of all blueprints on the card:
+src/Rts.Client/Rendering/Core/ModelMesh.cs: ModelMesh -- A blueprint's model as the card wants it (units.glsl), before any card has it:
 src/Rts.Client/Rendering/Core/PoseRules.cs: PoseKind{Ground Hover Structure Naval Air}, PoseRules -- What a unit leans on:
 src/Rts.Client/Rendering/Core/PoseTable.cs: PoseTable -- (R3) How every unit stands at the last two snapshots:
 src/Rts.Client/Rendering/Core/UnitLists.cs: UnitList{Status Burning Builders Fatboys Teleporting Aircraft Kennels Upgrading Wakes IconStructures IconGround IconAir IconCommand Hurt Hit Working MotionSounds Commanders Experimentals IdleEngineers IdleFactories Ordered Structures Mobiles}, UnitLists, SlotSet, SnapshotSlots -- What the code of a frame looks for among all units, one name for each question.

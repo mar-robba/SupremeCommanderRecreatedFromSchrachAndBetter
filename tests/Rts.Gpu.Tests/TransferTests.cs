@@ -30,6 +30,32 @@ public class TransferTests
         device.Destroy(buffer);
     });
 
+    /// <summary>All in one list: without the order between them validation reports it.</summary>
+    [Fact]
+    public void ACopyTakesWhatWasUploadedBeforeIt() => CpuDevice.Run(device =>
+    {
+        BufferHandle small = device.CreateBuffer("test", "small", 256), large = device.CreateBuffer("test", "large", 512);
+        device.Upload<byte>(large, 0, Bytes(512, 9));
+        device.Upload<byte>(small, 0, Bytes(256, 1));
+        device.Copy(small, large, 200);
+        device.Upload<byte>(small, 0, Bytes(256, 2));
+        device.Upload<byte>(large, 100, Bytes(50, 3));
+        Assert.Equal([.. Bytes(256, 1)[..100], .. Bytes(50, 3), .. Bytes(256, 1)[150..200], .. Bytes(512, 9)[200..]], device.Read(large));
+        Assert.Equal(Bytes(256, 2), device.Read(small));
+
+        // Into a new buffer, and the old one goes at once: it lives until the card has copied.
+        BufferHandle grown = device.CreateBuffer("test", "grown", 1024), empty = device.CreateBuffer("test", "empty", 256);
+        device.Copy(small, grown, 256);
+        device.Destroy(small);
+        Assert.Equal(Bytes(256, 2), device.Read(grown)[..256]);
+
+        Assert.Equal("buffer 'large' copied into itself", Assert.Throws<GpuException>(() => device.Copy(large, large, 8)).Message);
+        Assert.Equal("copy of 600 bytes from buffer 'large' of 512 into 'grown' of 1024", Assert.Throws<GpuException>(() => device.Copy(large, grown, 600)).Message);
+        Assert.Equal("copy of 300 bytes from buffer 'large' of 512 into 'empty' of 256", Assert.Throws<GpuException>(() => device.Copy(large, empty, 300)).Message);
+        Assert.Contains("nothing was written into it", Assert.Throws<GpuException>(() => device.Copy(empty, large, 8)).Message);
+        foreach (BufferHandle buffer in (BufferHandle[])[large, grown, empty]) device.Destroy(buffer);
+    });
+
     [Fact]
     public void TheRingWrapsManyTimes() => CpuDevice.Run(device =>
     {
