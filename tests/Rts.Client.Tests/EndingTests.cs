@@ -1,3 +1,5 @@
+using Rts.Client.Menus;
+using Rts.Client.Persistence;
 using Rts.Gpu;
 using Rts.Platform;
 
@@ -73,6 +75,94 @@ public class EndingTests
         Assert.Equal(1, exit);
         Assert.False(Directory.Exists(Path.Combine(folder.Path, "saves")), output);
         Assert.False(File.Exists(Path.Combine(folder.Path, "crash.log")), output);
+    }
+
+    /// <summary>A card that fails at every start: the fourth start does not touch the three games saved before.</summary>
+    [Fact]
+    public void InTheFirstMinuteALostCardLeavesThreeAutosavesAlone()
+    {
+        using var folder = new UserFolder();
+        string saves = Directory.CreateDirectory(Path.Combine(folder.Path, "saves")).FullName;
+        for (int slot = 1; slot <= Autosave.Slots; slot++) File.WriteAllText(Path.Combine(saves, $"autosave_{slot}.rtssave"), "good " + slot);
+        var (exit, output) = VulkanFrameTests.Start(folder.Environment, "--gfx", "vk", "--gpu", "cpu", "--hidden", "--demo", "--size", "320x200", "--frames", "400", "--screenshot",
+            Path.Combine(folder.Path, "no.png"), "--fixed-clock", "--autosave-every", "3000", "--lose-device", "60");
+        Assert.Contains("No game was saved. " + Autosave.LeftOutAtTheEnd, output);
+        Assert.Equal(1, exit);
+        Assert.Equal(["good 1", "good 2", "good 3"], Directory.GetFiles(saves).Order().Select(File.ReadAllText));
+        Assert.False(File.Exists(Path.Combine(folder.Path, "crash.log")), output);
+    }
+
+    /// <summary>Settings and Load Game, opened from the pause menu, hold the only way to the game; it is asked once, wherever it is at that moment.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AScreenThatOwnsThePausedGamePassesTheSaveOn(bool settings)
+    {
+        var app = new AppHost(null!, new ClientOptions(), null!);
+        var game = new PausedGame();
+        int Asked()
+        {
+            game.Asked = 0;
+            string? file = null;
+            Assert.Equal("why", app.SaveAtTheEnd(path => file = path));
+            Assert.Equal("file", file);
+            return game.Asked;
+        }
+        app.Current = game;
+        IScreen owner = settings ? new SettingsScreen(app, returnTo: game) : new SaveListScreen(app, replays: false, returnTo: game);
+        app.Go(owner, keepOld: true);
+        Assert.Equal(1, Asked()); // the frame of the click
+        app.EndFrame();
+        Assert.Same(owner, app.Current);
+        Assert.Equal(1, Asked());
+        if (owner is SettingsScreen s) s.Back(); else ((SaveListScreen)owner).Back();
+        Assert.Null(owner.SaveAtTheEnd(_ => { }));
+        Assert.Equal(1, Asked()); // the frame of Back: the game is the next screen
+        app.EndFrame();
+        Assert.Same(game, app.Current);
+        Assert.Equal(1, Asked());
+        Assert.False(game.Disposed);
+    }
+
+    private sealed class PausedGame : IScreen
+    {
+        public int Asked;
+        public bool Disposed;
+        public string? Why = "why";
+        public void Frame(float dt) { }
+        public void Dispose() => Disposed = true;
+        public string? SaveAtTheEnd(Action<string?> done)
+        {
+            Asked++;
+            done("file");
+            return Why;
+        }
+    }
+
+    /// <summary>A game that is saved gives no reason: the click that opens Settings must not make it save twice.</summary>
+    [Fact]
+    public void ASavedGameIsNotAskedAgainThroughTheNextScreen()
+    {
+        var app = new AppHost(null!, new ClientOptions(), null!);
+        var game = new PausedGame { Why = null };
+        app.Current = game;
+        app.Go(new SettingsScreen(app, returnTo: game), keepOld: true);
+        Assert.Null(app.SaveAtTheEnd(_ => { }));
+        Assert.Equal(1, game.Asked);
+    }
+
+    [Fact]
+    public void AFaultWhileClosingSkipsNoOtherPart()
+    {
+        var ran = new List<string>();
+        void Part(string name, bool fails = false)
+        {
+            ran.Add(name);
+            if (fails) throw new IOException(name);
+        }
+        var fault = Assert.Throws<IOException>(() => Ending.RunAll(() => Part("save"), () => Part("game", fails: true), () => Part("writes"), () => Part("sound", fails: true), () => Part("window")));
+        Assert.Equal("game", fault.Message);
+        Assert.Equal(["save", "game", "writes", "sound", "window"], ran);
     }
 
     [Fact]

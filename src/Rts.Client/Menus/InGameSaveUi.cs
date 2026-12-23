@@ -72,10 +72,15 @@ public sealed class InGameSaveUi
             _s.Config.Sandbox, _s.Config.Scene != null, _opt.ScreenshotPath != null, ended || snap.WinningTeam >= 0);
 
     /// <summary>(VK4) One autosave more, now, also in the pause menu: <see cref="IScreen.SaveAtTheEnd"/>.</summary>
-    public void SaveAtTheEnd(bool ended, Action<string?> done)
+    public string? SaveAtTheEnd(bool ended, Action<string?> done)
     {
+        if (!MayAutosave(ended)) return null;
+        _s.Runner.Stop(); // so Save takes the world at once: a fault while the game closes cannot lose it
         // A sim that stopped on an error stands still between two systems: it never reached another autosave either.
-        if (_s.Runner.Fault == null && MayAutosave(ended)) Save((_autosave ?? new Autosave()).NextSlot(), done: done);
+        if (_s.Runner.Fault != null) return null;
+        if ((_autosave ?? new Autosave()).SlotAtTheEnd(_s.Runner.Tick) is not { } slot) return Autosave.LeftOutAtTheEnd;
+        Save(slot, done: done);
+        return null;
     }
 
     /// <summary>Loads the quicksave (its header is checked first so a bad file doesn't end the current game).</summary>

@@ -78,15 +78,7 @@ public sealed partial class SettingsScreen : IScreen
         }
 
         string back = _returnTo != null ? "Back to Game" : "Back";
-        if (MenuUi.BigButton(Ui.R(x, panel.Y + panel.Height + Ui.P(20), Ui.P(160), Ui.P(40)), back, !keysBusy) && !keysBusy || !keysBusy && !_keys.Capturing && MenuUi.KeyPressed(Key.Escape))
-        {
-            if (_returnTo != null)
-            {
-                _returned = true;
-                _app.Go(_returnTo);
-            }
-            else _app.ToMainMenu();
-        }
+        if (MenuUi.BigButton(Ui.R(x, panel.Y + panel.Height + Ui.P(20), Ui.P(160), Ui.P(40)), back, !keysBusy) && !keysBusy || !keysBusy && !_keys.Capturing && MenuUi.KeyPressed(Key.Escape)) Back();
         Ui.DrawTooltip();
     }
 
@@ -349,6 +341,16 @@ public sealed partial class SettingsScreen : IScreen
         if (MathF.Abs(nt - t) <= 1e-4f) return value;
         return MathF.Round((0.5f + 1.5f * nt) * 10f) / 10f;
     }
+
+    /// <summary>The Back button.</summary>
+    public void Back()
+    {
+        _returned = _returnTo != null;
+        if (_returnTo != null) _app.Go(_returnTo);
+        else _app.ToMainMenu();
+    }
+
+    public string? SaveAtTheEnd(Action<string?> done) => _returned ? null : _returnTo?.SaveAtTheEnd(done);
 
     public void Dispose()
     {

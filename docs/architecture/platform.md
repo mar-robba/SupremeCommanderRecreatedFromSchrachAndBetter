@@ -34,8 +34,9 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - No window, or no card for it: `Ending.cs` tells the player once, on the console and through `SdlMessage.cs` (a message window of the system's, which SDL shows also after its own end),
   exit code 1, nothing in the crash log. `Ending.PlayerIsThere` is the one place that says whether a window may wait for an answer: not with `--screenshot`, `--hidden` or `--frames`, nor in a test.
 - The card is lost while playing (`GpuDeviceLostException` out of the loop of `GameApp.Run`): one more autosave where an autosave is allowed (`IScreen.SaveAtTheEnd`: not in a
-  multiplayer game, a replay, a sandbox, or with the setting off), then everything closes as at any end, then the report goes to `graphics-lost.log` beside the crash log and the message
-  names both files; exit code 1. The game does not go on: nothing makes the device again. `--lose-device N` simulates it (COMMANDS).
+  multiplayer game, a replay, a sandbox, or with the setting off; a screen that owns a paused game passes the call on) and only into an empty slot or after a minute of play
+  (`Autosave.SlotAtTheEnd`: a card that fails at every start must not replace the good ones), then everything closes as at any end, each part also after a fault in another, then the
+  report goes to `graphics-lost.log` beside the crash log and the message names both files, or says why no game was saved; exit code 1. The game does not go on: nothing makes the device again. `--lose-device N` simulates it (COMMANDS).
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
 ## Media: fonts, pictures, meshes, sound

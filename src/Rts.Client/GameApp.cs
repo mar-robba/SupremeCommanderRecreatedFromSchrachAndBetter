@@ -94,6 +94,13 @@ public static partial class GameApp
             _ => new MainMenuScreen(app),
         };
 
+        Action[] closing =
+        [
+            app.Dispose,
+            () => Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)), // replay/save files still being written
+            audio.Dispose,
+            GameWindow.Close,
+        ];
         int frame = 0;
         try // (VK4) a lost card ends the loop: the catch below
         {
@@ -123,21 +130,13 @@ public static partial class GameApp
         }
         catch (GpuDeviceLostException e)
         {
-            string? save = null;
-            try { app.Current.SaveAtTheEnd(path => save = path); Close(); }
+            string? save = null, notSaved = null;
+            try { Ending.RunAll([() => notSaved = app.SaveAtTheEnd(path => save = path), .. closing]); }
             catch (Exception second) { CrashLog.Record(second, "closing after a lost card", fatal: false); }
-            Ending.Tell(e, save);
+            Ending.Tell(e, save, notSaved);
             return;
         }
         if (opt.ScreenshotPath == null && Rendering.PerfRun.On) Console.WriteLine("perf-log: end of the run" + Rendering.PerfRun.Summary()); // (R1)
-        Close();
-
-        void Close()
-        {
-            app.Dispose();
-            Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)); // replay/save files still being written
-            audio.Dispose();
-            GameWindow.Close();
-        }
+        Ending.RunAll(closing);
     }
 }

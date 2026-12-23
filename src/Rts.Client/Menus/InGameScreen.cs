@@ -44,7 +44,7 @@ public sealed class InGameScreen : IScreen
 
     public string ScreenshotInfo => _s.ScreenshotInfo();
 
-    public void SaveAtTheEnd(Action<string?> done) => _saveUi.SaveAtTheEnd(_shownDefeat, done);
+    public string? SaveAtTheEnd(Action<string?> done) => _saveUi.SaveAtTheEnd(_shownDefeat, done);
 
     public void Frame(float dt)
     {
