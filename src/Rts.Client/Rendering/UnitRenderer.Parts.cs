@@ -147,20 +147,12 @@ public sealed unsafe partial class UnitRenderer
         p.Lower?.Add(lower * m, col);
     }
 
-    /// <summary>(V5) Aircraft: nose up / down with the climb, a gunship (hovering flight) nose down with its forward
-    /// speed; from the unit's previous and current snapshot views.</summary>
-    private void FlightPitch(ref Vector3 up, Vector3 fwd)
+    /// <summary>(V5) <see cref="PoseRules.FlightPitch"/> of the unit being drawn; 0 without two snapshot views of it.</summary>
+    private float FlightPitch()
     {
-        if (_rigK < 0 || _rigCur == null || _rigPrev == null) return;
+        if (_rigK < 0 || _rigCur == null || _rigPrev == null) return 0;
         ref var v = ref _rigCur.Units[_rigK];
-        if (!_rigPrev.TryGetUnit(v.Index, v.Gen, out var pv)) return;
-        var bp = _db[v.Bp];
-        float vh = new Vector2(v.Pos.X - pv.Pos.X, v.Pos.Z - pv.Pos.Z).Length() / UnitRig.TickSeconds;
-        float vy = (v.Pos.Y - pv.Pos.Y) / UnitRig.TickSeconds;
-        float pitch = bp.Has(Rts.Sim.Data.UnitCategory.Gunship) || bp.IsVtol
-            ? -UnitRig.HoverTilt(vh, bp.Movement.MaxSpeed) : UnitRig.ClimbPitch(vy, vh);
-        if (MathF.Abs(pitch) < 1e-3f) return;
-        up = Vector3.Normalize(up * MathF.Cos(pitch) - fwd * MathF.Sin(pitch));
+        return _rigPrev.TryGetUnit(v.Index, v.Gen, out var pv) ? PoseRules.FlightPitch(_db[v.Bp], pv.Pos, v.Pos) : 0;
     }
 
     /// <summary>A near walker stands on the ground plane under its footprint (<see cref="UnitRig.GroundPlane"/>): its
@@ -171,7 +163,7 @@ public sealed unsafe partial class UnitRenderer
         _hFn ??= _terrain.GetHeight;
         var (h, n) = UnitRig.GroundPlane(_hFn, pos.X, pos.Z, model.FootSpan);
         pos.Y += h - _terrain.GetHeight(pos.X, pos.Z);
-        up = Vector3.Normalize(Vector3.Lerp(Vector3.UnitY, n, 0.85f));
+        up = PoseRules.Lean(n);
     }
     private Func<float, float, float>? _hFn;
 

@@ -268,32 +268,12 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         bool cad = CadFor(model, building); // (track C, C2) the jointed CAD model: UnitRenderer.Cad.cs
         bool lod = !building && !cad && !_fullOnly && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
         bool near = !building && !lod && !cad && !_fullOnly && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
-        var fwd = new Vector3(MathF.Cos(heading), 0, MathF.Sin(heading));
-        var up = Vector3.UnitY;
-        if (model.Air)
-        {
-            pos.Y += MathF.Sin(time * 1.7f + index * 0.37f) * 0.08f;
-            float bank = Math.Clamp(turnPerTick * 4.5f, -0.75f, 0.75f);
-            var side0 = Vector3.Cross(up, fwd);
-            up = Vector3.Normalize(up * MathF.Cos(bank) - side0 * MathF.Sin(bank));
-            if (_animFrame) FlightPitch(ref up, fwd); // (V5) climb pitch / hover tilt: UnitRenderer.Parts.cs
-        }
-        else if (model.Naval)
-        {
-            float t = time * 1.3f + index * 0.61f;
-            pos.Y += MathF.Sin(t) * 0.05f;
-            var side0 = Vector3.Cross(up, fwd);
-            up = Vector3.Normalize(up + side0 * (MathF.Sin(t * 0.8f) * 0.03f) + fwd * (MathF.Sin(t * 1.1f) * 0.02f));
-        }
-        else if (!model.Structure && _terrain != null)
-        {
-            var n = _terrain.GetNormal(pos.X, pos.Z);
-            if (pos.Y > _terrain.WaterLevel + 0.05f || model.Hover == false) up = Vector3.Normalize(Vector3.Lerp(Vector3.UnitY, n, 0.85f));
-            if (near && model.LegCycle > 0) FitWalker(model, ref pos, ref up); // (V5) UnitRenderer.Parts.cs
-        }
-        var z = Vector3.Normalize(fwd - up * Vector3.Dot(fwd, up));
-        var x = Vector3.Cross(up, z);
-        var m = new Matrix4x4(x.X, x.Y, x.Z, 0, up.X, up.Y, up.Z, 0, z.X, z.Y, z.Z, 0, pos.X, pos.Y, pos.Z, 1);
+        float pitch = model.Kind == PoseKind.Air && _animFrame ? FlightPitch() : 0; // (V5) UnitRenderer.Parts.cs
+        var up = model.Kind == PoseKind.Naval ? PoseRules.Rock(heading, time, index)
+            : PoseRules.Up(model.Kind, pos, heading, PoseRules.Bank(turnPerTick), pitch, _terrain);
+        pos.Y += PoseRules.Bob(model.Kind, time, index);
+        if (near && model.LegCycle > 0 && model.Kind is PoseKind.Ground or PoseKind.Hover) FitWalker(model, ref pos, ref up); // (V5) UnitRenderer.Parts.cs
+        var m = PoseRules.Body(pos, heading, up);
 
         float height = model.MaxY - model.MinY;
         float cut = model.MinY + Math.Clamp(buildFrac, 0, 1) * height;
@@ -308,17 +288,14 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
         if (model.Turret == null) return;
         float yaw = model.TurretMode == TurretMode.Spin ? (building ? heading : time * model.SpinSpeed + index * 0.7f) : (building ? heading : turretYaw);
-        var tf = new Vector3(MathF.Cos(yaw), 0, MathF.Sin(yaw));
-        var tz = tf - up * Vector3.Dot(tf, up);
-        tz = tz.LengthSquared() > 1e-6f ? Vector3.Normalize(tz) : z;
-        var tx = Vector3.Cross(up, tz);
-        if (!building) RecordMuzzlePose(model, index, m, up, tz, near); // shots leave the barrel tip: UnitRenderer.Muzzle.cs
+        var tm = PoseRules.Turret(m, yaw);
+        if (!building) RecordMuzzlePose(model, index, m, up, new Vector3(tm.M31, tm.M32, tm.M33), near); // shots leave the barrel tip: UnitRenderer.Muzzle.cs
         if (cad) return; // (track C, C2) the jointed model drew the turret
         for (int pi = 0; pi < model.TurretPivots.Length; pi++)
         {
             var pivot = model.TurretPivots[pi];
             var wp = Vector3.Transform(pivot, m);
-            var tm = new Matrix4x4(tx.X, tx.Y, tx.Z, 0, up.X, up.Y, up.Z, 0, tz.X, tz.Y, tz.Z, 0, wp.X, wp.Y, wp.Z, 1);
+            tm.M41 = wp.X; tm.M42 = wp.Y; tm.M43 = wp.Z;
             if (building) _holo.Add((model, true, tm, new Vector4(teamCol.X, teamCol.Y, teamCol.Z, cut - pivot.Y)));
             else if (near) { (model.TurretNear ?? model.Turret).Add(tm, teamCol); AddTurretParts(model, index, pi, tm, teamCol, time); }
             else (lod ? model.LodTurret! : model.Turret).Add(tm, teamCol);

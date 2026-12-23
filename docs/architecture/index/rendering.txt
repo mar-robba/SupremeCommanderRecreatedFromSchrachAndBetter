@@ -33,6 +33,7 @@ src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints
 src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
+src/Rts.Client/Rendering/Core/PoseRules.cs: PoseKind{Ground Hover Structure Naval Air}, PoseRules -- What a unit leans on:
 src/Rts.Client/Rendering/CpuMemory.cs: CpuMemory -- (R1) CPU memory by owner in a measured run.
 src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):
 src/Rts.Client/Rendering/DeathAnim.cs: DeathKind{None AirCrash ShipSink Collapse BigFall CommanderFall}, DeathStart, DeathPose, DeathPlan, DeathAnim -- Death sequence of a unit that left the snapshot (DeathAnimator).

@@ -61,30 +61,10 @@ public sealed unsafe partial class UnitRenderer
     /// <see cref="AddUnit"/>: air units bob and bank, ships bob and roll, structures stay level.</summary>
     private Matrix4x4 CarrierFrame(UnitModel model, int index, Vector3 pos, float heading, float turnPerTick, float time)
     {
-        var fwd = new Vector3(MathF.Cos(heading), 0, MathF.Sin(heading));
-        var up = Vector3.UnitY;
-        if (model.Air)
-        {
-            pos.Y += MathF.Sin(time * 1.7f + index * 0.37f) * 0.08f;
-            float bank = Math.Clamp(turnPerTick * 4.5f, -0.75f, 0.75f);
-            var side0 = Vector3.Cross(up, fwd);
-            up = Vector3.Normalize(up * MathF.Cos(bank) - side0 * MathF.Sin(bank));
-        }
-        else if (model.Naval)
-        {
-            float t = time * 1.3f + index * 0.61f;
-            pos.Y += MathF.Sin(t) * 0.05f;
-            var side0 = Vector3.Cross(up, fwd);
-            up = Vector3.Normalize(up + side0 * (MathF.Sin(t * 0.8f) * 0.03f) + fwd * (MathF.Sin(t * 1.1f) * 0.02f));
-        }
-        else if (!model.Structure && _terrain != null)
-        {
-            var nrm = _terrain.GetNormal(pos.X, pos.Z);
-            up = Vector3.Normalize(Vector3.Lerp(Vector3.UnitY, nrm, 0.85f));
-        }
-        var z = Vector3.Normalize(fwd - up * Vector3.Dot(fwd, up));
-        var x = Vector3.Cross(up, z);
-        return new Matrix4x4(x.X, x.Y, x.Z, 0, up.X, up.Y, up.Z, 0, z.X, z.Y, z.Z, 0, pos.X, pos.Y, pos.Z, 1);
+        var up = model.Kind == PoseKind.Naval ? PoseRules.Rock(heading, time, index)
+            : PoseRules.Up(model.Kind, pos, heading, PoseRules.Bank(turnPerTick), 0, _terrain);
+        pos.Y += PoseRules.Bob(model.Kind, time, index);
+        return PoseRules.Body(pos, heading, up);
     }
 
     /// <summary>Land units clamped under a transport: up to 3 columns (as many as fit the hull width), each unit goes
