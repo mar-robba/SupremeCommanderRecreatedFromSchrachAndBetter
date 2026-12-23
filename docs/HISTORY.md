@@ -4262,6 +4262,35 @@ include such games. (3) M7's `ChangeLog` is cleared before the snapshot writer r
 **Known issues / follow-ups.** Units are still sent whole (732 KB per tick to an observer at 2048); the shot
 `burning_base close` moves 37 % between runs (fire particles; the compare passes); V14 can now build on the mirror.
 
+### (R1 a) Reference pictures and instruments — report (merged 2026-12-23, 0cbe217)
+First module of track R, part (a): the tools; part (b), the measuring run, follows alone on the machine. Eight agent runs on Opus xhigh in two
+halves (pictures; instruments) and a join, two reviews ("merge" both times), 164 files, +3,179 / -359. Merge gate: 14 pass, 0 fail in 4:23 (1006 sim + 1160 client + 51 net tests, 32 soak games, all 78 coverage keys).
+
+**What works.** The same command draws the same pixels, on a loaded machine too. `--fixed-clock` ties animation and simulation to the frame count;
+the picture is read before the buffer swap. `--reference` takes the whole set (216 runs, 246 pictures: scenes, menus, panels, orders, two sizes, two
+interface scales, listed in `data/visual/reference.txt`), `--against DIR` and `--ab DIR1 DIR2` compare pixel by pixel. `--perf-log` shows the time in the driver
+apart from ours, each loop over units, the worst frames, memory by owner and the GPU clock; `--scene crowd:5k|16k:march|fight` and `crowd:corner` are the
+fixed crowds; `perf.py --client` has the loads `client-novsync` and `crowd5k`.
+**Try it:** COMMANDS, "Visual checks"; `dotnet run --project src/Rts.Client -- --demo --fxtest` for the light on the ground.
+
+**What the player sees.** (1) Shots and explosions light the ground: the light textures shared two slots with the ground's own (V2 and V7), so the
+grass never took them. Strength, colour and grid (32 x 8) stay as they are (owner, 2026-12-23). (2) After one submerged or cloaked unit on screen, models
+with moving parts within 110 units of the camera vanished for the rest of the game: repaired. (3) A light grid cell keeps the lights that give it the
+most light, no longer the strongest of the scene: the step at the cell borders is about halved, a faint edge is left (VK5 measures 32 x 16 again).
+
+**Tests.** 1,160 client tests (`LightSlotTests`, `UnitModelMeshTests`, `AbCompareTests`, `PerfRunTests`, `FixedPumpTests`, crowd scene, picker) and
+`test_perf.py`; 16 planted faults, all found by the comparison. The 30 thumbnails were blessed again and no view is `loose` any more.
+Simulation, network, `data/blueprints` and the reference values are untouched.
+
+**Design errors found** (LESSONS 2026-12-22). Two textures on one slot; the screen read after the swap; a limit per cell chosen by a global
+order; a list emptied by hand in three places; `GpuTimer` had room for 32 marks, so the older GPU totals are too low (track R section 1.5); thumbnails
+taken from a window the desktop had cut; checks that passed without having compared; the PNG written inside the measured frame.
+
+**Known issues / follow-ups.** At interface scale 1.5 the main menu (1280x720) and the end screen (1920x1080) are cut off (older than R1). Network
+games do not repeat to the pixel (their simulation has its own thread). A hook that selects nothing still says nothing. An unknown `--scene` ends
+with a core dump. The line `shot thumbs` of `check.py` still blames the load when it fails. `client_log.py` refuses runs whose GPU clocks differ:
+on this laptop it may refuse often. `SyncCadModels` (`UnitRenderer.Cad.cs`) keeps its own list of meshes to free: use `DisposeMeshes()` (track C).
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
