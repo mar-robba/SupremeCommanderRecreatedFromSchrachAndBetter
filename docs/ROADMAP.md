@@ -8,7 +8,7 @@ The older text of this file (resume notes since October, the first plan phase by
 
 > ⏸ **THE ENGINE FIRST (owner, 2026-12-22).** Only track R runs. Every other job waits at the **⚑ RESTART POINT: VK8's switch** (Vulkan draws
 > everything and is the game's normal engine). What waits, what happens to the open branches and how to start again:
-> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1 and VK2 merged 2026-12-23; next VK1 beside VK3.**
+> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, VK2 and VK3 merged 2026-12-23; VK1 in its closing steps.**
 
 - ⏸ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
   `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **I6a** build input and **V14** the client at 40 and 81 km. Then the wave closing
@@ -16,7 +16,8 @@ The older text of this file (resume notes since October, the first plan phase by
 - ⏸ **Track C** (CAD models, its own session): C1-C4 merged (2026-12-22); the owner corrected the goal (a general method that gives motion to any model, no playable unit: plan section 0a), C5 cancelled; G1 part a merged (neutral signals, the stage `--stage`: any model folder shown moving). G1 part b merged (`--cad-test`: any model folder as a unit that fights in the sandbox). In progress: the last step of G1 (a small simulation on the stage) and S1 (the shell tool). Simplification planned 2026-12-22 (S1 shell per joint, S2 game bones, S3 LODs, S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes): [track-C-simplify.md](roadmap2/track-C-simplify.md).
 - ▶ **Track R** (render core **on Vulkan**, owner's decision of 2026-12-22; its own session): **R1 (a)** merged 2026-12-23 (reference pictures, instruments;
   the ground now takes the light of explosions), **VK2** merged 2026-12-23 (the Vulkan layer `src/Rts.Gpu`; the game does not use it yet). **R1 (b)** merged 2026-12-23 (the
-  numbers every later module must beat). Next: **VK1** (two agents) and **VK3** side by side: [track-R-render-core.md](roadmap2/track-R-render-core.md).
+  numbers every later module must beat), **VK3** merged 2026-12-23 (shaders, passes, the proof scene). In its closing steps: **VK1** (the doors). Then VK4, VK5
+  and R3: [track-R-render-core.md](roadmap2/track-R-render-core.md).
 - ⏸ **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 
@@ -49,7 +50,17 @@ something out adds its line here; who does one deletes it.
 **Review findings left open** (WORKFLOW "Lifecycle of a wave" step 6; one line each: `file:line`, the defect, the module reviewed. Before
 writing a brief, search here for the files it touches)
 
-- none yet (rule of 2026-12-23).
+- `src/Rts.Gpu/GpuCommands.cs:58`, `Begin` does not forget the last pipeline and parameters: a pass without `SetPipeline` or `Push` draws with those of the pass before (VK3; for VK5).
+- `src/Rts.Gpu/GpuCommands.cs:205`, `Dispatch` accepts negative counts (VK3; for VK5).
+- `src/Rts.Gpu/GpuDevice.Resources.cs:129`, `ResizeTargets(0, 0)` (a minimised window) throws as soon as one target exists (VK3; for VK4).
+- `src/Rts.Gpu/GpuDevice.Resources.cs:191`, one view covers all mips: a texture with `ColorTarget` and more than one mip is an invalid attachment (VK3; for VK5).
+- `src/Rts.Gpu/GpuDevice.Frames.cs:57`, `Waited` leaves out the wait of up to 250 ms in `GpuSwapchain.Acquire`: a CPU time measured in a window includes it (VK3; for VK4).
+- `src/Rts.Gpu/GpuDevice.Pipelines.cs:51`, the file of pipelines never drops those of changed shaders and grows (VK3, plausible; for VK5).
+- `src/Rts.Client/Shaders/sun.glsl:20`, the bias is a part of the light's depth range: stripes on near surfaces (VK3; VK5 decides it for the game's distances).
+- `tests/Rts.Gpu.Tests/BarrierTests.cs:43`, no row for depth target -> sampled, nor for `Upload` before and after a pass (VK3; for VK5).
+- `tools/Rts.GpuLab/ShaderReload.cs:25`, only the newest file time is compared: a file put back with an older time is not noticed (VK3; for VK4).
+- `tools/Rts.GpuLab/ProofRun.cs:54`, `--frames 0` ends in an exception (VK3; for R4).
+- `tools/Rts.GpuLab/Program.cs:86`, says "no faults" also without the validation layer (VK3, plausible; for VK4).
 
 **Wave 6+ plan (audit 2026-10-23)**
 
