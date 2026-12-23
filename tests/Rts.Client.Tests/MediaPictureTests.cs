@@ -126,6 +126,7 @@ public unsafe class MediaPictureTests
         shot.MakeOpaque();
         Resize(shot, 640, 360);
         Resize(shot, 427, 240);
+        for (int w = 5; w < 90; w++) Resize(Noise(41, 2000, w), w, 2000); // many right edges, where stb starts further left
 
         static void Resize(Picture p, int w, int h) =>
             Same(InRaylib(p, (ref Image i) => Raylib.ImageResize(ref i, w, h)), p.Resized(w, h), $"{p.Width}x{p.Height} to {w}x{h}");
