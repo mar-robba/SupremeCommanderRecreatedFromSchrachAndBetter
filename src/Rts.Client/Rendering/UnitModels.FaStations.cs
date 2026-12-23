@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Experimental;
 
 namespace Rts.Client.Rendering;
@@ -15,7 +15,7 @@ namespace Rts.Client.Rendering;
 public static partial class UnitModels
 {
     /// <summary>A straight strut of <paramref name="sides"/> sides and radius r from a to c.</summary>
-    private static void FaStrut(MeshBuilder b, Vector3 a, Vector3 c, float r, Color col, int sides = 4)
+    private static void FaStrut(MeshBuilder b, Vector3 a, Vector3 c, float r, Colour col, int sides = 4)
     {
         var d = c - a;
         float len = d.Length();

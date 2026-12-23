@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.UI;
 
@@ -14,10 +15,10 @@ public static class UiGallery
 {
     public static void Render(string path, IReadOnlyList<string> factionIds)
     {
-        int tw = Raylib.GetScreenWidth(), th = Raylib.GetScreenHeight();
+        int tw = GameWindow.Width(), th = GameWindow.Height();
         int cols = UiLayout.LayoutNames.Length, rows = Math.Max(1, factionIds.Count);
         int sw = tw / 2, sh = th / 2, pad = 8;
-        var sheet = Raylib.GenImageColor(cols * (sw + pad) + pad, rows * (sh + pad) + pad, new Color(12, 14, 18, 255));
+        var sheet = RaylibTypes.GenImageColor(cols * (sw + pad) + pad, rows * (sh + pad) + pad, new Colour(12, 14, 18, 255));
         var rt = Raylib.LoadRenderTexture(tw, th);
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < cols; col++)
@@ -31,8 +32,8 @@ public static class UiGallery
                 var img = Raylib.LoadImageFromTexture(rt.Texture);
                 Raylib.ImageFlipVertical(ref img);
                 Raylib.ImageResize(ref img, sw, sh);
-                Raylib.ImageDraw(ref sheet, img, new Rectangle(0, 0, sw, sh),
-                    new Rectangle(pad + col * (sw + pad), pad + row * (sh + pad), sw, sh), Color.White);
+                RaylibTypes.ImageDraw(ref sheet, img, new RectF(0, 0, sw, sh),
+                    new RectF(pad + col * (sw + pad), pad + row * (sh + pad), sw, sh), Colour.White);
                 Raylib.UnloadImage(img);
             }
         Raylib.UnloadRenderTexture(rt);
@@ -47,8 +48,8 @@ public static class UiGallery
     /// <summary>One mock screen: a ground gradient and every HUD panel of <paramref name="layout"/> in the current skin.</summary>
     private static void Tile(HudLayout layout, string caption)
     {
-        Raylib.ClearBackground(new Color(40, 52, 36, 255));
-        Raylib.DrawRectangleGradientV(0, 0, Ui.Sw, Ui.Sh, new Color(58, 74, 48, 255), new Color(34, 44, 30, 255));
+        Draw2D.Clear(new Colour(40, 52, 36, 255));
+        Draw2D.RectangleGradientV(0, 0, Ui.Sw, Ui.Sh, new Colour(58, 74, 48, 255), new Colour(34, 44, 30, 255));
         var r = UiLayout.Compute(new HudLayoutInput(Ui.Sw, Ui.Sh, Ui.S, layout, Selection: true,
             OrdersWidth: Ui.P(4 * 54 + 12), EnhHeight: Ui.P(80)));
         Ui.TopBar(r.Top, UiSkin.Current, r.Top.X + Ui.P(420), r.Top.X + r.Top.Width - Ui.P(130));
@@ -60,7 +61,7 @@ public static class UiGallery
         {
             Ui.Panel(r.Minimap);
             var m = Ui.Inset(r.Minimap, Ui.P(6));
-            Raylib.DrawRectangleGradientV((int)m.X, (int)m.Y, (int)m.Width, (int)m.Height, new Color(76, 96, 60, 255), new Color(52, 66, 44, 255));
+            Draw2D.RectangleGradientV((int)m.X, (int)m.Y, (int)m.Width, (int)m.Height, new Colour(76, 96, 60, 255), new Colour(52, 66, 44, 255));
         }
         if (r.Info.Width > 0)
         {
@@ -97,11 +98,11 @@ public static class UiGallery
         }
         if (r.Enh.Width > 0)
         {
-            var e = new Rectangle(r.EnhX, r.Enh.Y, MathF.Min(r.Enh.Width - (r.EnhX - r.Enh.X), Ui.P(360)), r.Enh.Height);
+            var e = new RectF(r.EnhX, r.Enh.Y, MathF.Min(r.Enh.Width - (r.EnhX - r.Enh.X), Ui.P(360)), r.Enh.Height);
             Ui.Panel(e);
             Ui.PanelTitle(e, "Enhancements");
         }
         TopBarGallery.Tile(r); // (I1) avatars, control groups, players strip
-        Raylib.DrawRectangleLinesEx(new Rectangle(0, 0, Ui.Sw, Ui.Sh), 1, new Color(0, 0, 0, 255));
+        Draw2D.RectangleLinesEx(new RectF(0, 0, Ui.Sw, Ui.Sh), 1, new Colour(0, 0, 0, 255));
     }
 }

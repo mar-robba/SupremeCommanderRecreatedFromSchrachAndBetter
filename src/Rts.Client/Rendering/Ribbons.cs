@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -147,7 +147,7 @@ public sealed class Ribbons
                 float age = _now - 0.5f * (t.Time(i - 1) + t.Time(i));
                 float o = a0 * RibbonRules.Fade(age, life);
                 if (o < 0.01f || !fv.SphereVisible(b, len + 2f)) continue;
-                var col = new Color((byte)(rgb.X * 255), (byte)(rgb.Y * 255), (byte)(rgb.Z * 255), (byte)(Math.Min(o, 1f) * 255));
+                var col = new Colour((byte)(rgb.X * 255), (byte)(rgb.Y * 255), (byte)(rgb.Z * 255), (byte)(Math.Min(o, 1f) * 255));
                 _ps.Alpha.Streak(b, d / len, len, RibbonRules.Width(w0, age, life), cam, col, PShape.Ribbon, 0);
             }
         }

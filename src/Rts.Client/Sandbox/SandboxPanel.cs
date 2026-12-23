@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
@@ -23,8 +23,8 @@ public sealed partial class SandboxPanel
     public bool Visible = true;
     /// <summary>The open tab (session state of the panel, never saved).</summary>
     public SandboxPanelTab Tab = SandboxPanelTab.Units;
-    public Rectangle Rect;
-    private Rectangle _listRect, _searchRect;
+    public RectF Rect;
+    private RectF _listRect, _searchRect;
     private readonly SandboxTextField _search = new() { MaxLength = 40 };
     private float _scroll, _contentH;
     /// <summary>Faction filter of the Units tab: null = the target army's faction (default), <see cref="AllFactions"/> =
@@ -63,7 +63,7 @@ public sealed partial class SandboxPanel
     {
         if (!Visible) return;
         Layout();
-        if (Raylib.IsMouseButtonPressed(MouseButton.Left) && !Ui.Hover(_searchRect)) _search.Focused = false;
+        if (UserInput.MousePressed(MouseKey.Left) && !Ui.Hover(_searchRect)) _search.Focused = false;
         if (_search.HandleInput())
         {
             // Enter: arm the best match.
@@ -73,7 +73,7 @@ public sealed partial class SandboxPanel
         }
         if (Ui.Hover(_listRect))
         {
-            float wheel = Raylib.GetMouseWheelMove();
+            float wheel = UserInput.Wheel();
             if (wheel != 0) _scroll -= wheel * Ui.P(20) * 3;
         }
     }
@@ -84,16 +84,16 @@ public sealed partial class SandboxPanel
 
     // ------------------------------------------------------------------ draw
 
-    private static bool Btn(Rectangle r, string label, bool active = false, bool enabled = true, Color? tint = null, string? tip = null, Color? text = null)
+    private static bool Btn(RectF r, string label, bool active = false, bool enabled = true, Colour? tint = null, string? tip = null, Colour? text = null)
     {
         var st = Ui.Button(r, enabled, active, tint);
-        Ui.TextCentered(Ui.Fit(label, r.Width - 4, Ui.F(10.5f), true), r, Ui.F(10.5f), enabled ? text ?? (active ? Color.White : Ui.TextColor) : Ui.TextFaint, true);
+        Ui.TextCentered(Ui.Fit(label, r.Width - 4, Ui.F(10.5f), true), r, Ui.F(10.5f), enabled ? text ?? (active ? Colour.White : Ui.TextColor) : Ui.TextFaint, true);
         if (tip != null && st.Hover) Ui.Tooltip(r, "", tip, above: false);
         return st.Left;
     }
 
     /// <summary>Equal-width cells of a row (after the label column).</summary>
-    private static Rectangle Cell(float x, float y, float w, float h, int i, int n, float gap)
+    private static RectF Cell(float x, float y, float w, float h, int i, int n, float gap)
     {
         float cw = (w - gap * (n - 1)) / n;
         return Ui.R(x + i * (cw + gap), y, cw, h);
@@ -135,13 +135,13 @@ public sealed partial class SandboxPanel
         for (int a = 0; a < snap.Armies.Length; a++)
         {
             var r = Cell(cx, y, cw, rowH, a, n, gap);
-            var col = (uint)a < (uint)ctx.ArmyColors.Length ? ctx.ArmyColors[a] : Color.Gray;
+            var col = (uint)a < (uint)ctx.ArmyColors.Length ? ctx.ArmyColors[a] : Colour.Gray;
             if (Btn(r, _c.ArmyShort(a), a == t, tint: ColorUtil.Scale(col, 0.45f), tip: $"Spawns, cheats and \"Give\" act on {_c.ArmyLabel(a)}"))
             {
                 _c.TargetArmy = a;
                 _c.RefreshSpawnTool();
             }
-            Raylib.DrawRectangle((int)r.X + 2, (int)(r.Y + r.Height - 3), (int)r.Width - 4, 2, col);
+            Draw2D.Rectangle((int)r.X + 2, (int)(r.Y + r.Height - 3), (int)r.Width - 4, 2, col);
         }
         y += rowH + gap * 2;
 
@@ -158,7 +158,7 @@ public sealed partial class SandboxPanel
                 _ => "Cheats, AI, game speed, actions on the selection, nuke / blast / clear",
             };
             if (Btn(Cell(x, y, w, rowH, i, tabs.Length, gap), tab.ToString().ToUpperInvariant(), Tab == tab,
-                    tint: Tab == tab ? new Color(50, 90, 140, 255) : null, tip: tip) && Tab != tab)
+                    tint: Tab == tab ? new Colour(50, 90, 140, 255) : null, tip: tip) && Tab != tab)
             {
                 Tab = tab;
                 _scroll = 0;
@@ -166,7 +166,7 @@ public sealed partial class SandboxPanel
             }
         }
         y += rowH + gap * 3;
-        Raylib.DrawLine((int)x, (int)(y - gap * 2), (int)(x + w), (int)(y - gap * 2), new Color(70, 90, 110, 160));
+        Draw2D.Line((int)x, (int)(y - gap * 2), (int)(x + w), (int)(y - gap * 2), new Colour(70, 90, 110, 160));
         _listRect = default;
         _searchRect = default;
         float bottom = Rect.Y + Rect.Height - pad;

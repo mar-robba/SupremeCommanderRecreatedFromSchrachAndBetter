@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Menus;
@@ -32,10 +32,10 @@ public sealed class NetTextField
     }
 
     /// <summary>Mouse focus handling + this frame's typing. Returns true when Enter was pressed while focused.</summary>
-    public bool Update(Rectangle r, bool enabled = true)
+    public bool Update(RectF r, bool enabled = true)
     {
         if (!enabled) { Focused = false; return false; }
-        if (!MenuUi.Automated && Raylib.IsMouseButtonPressed(MouseButton.Left))
+        if (!MenuUi.Automated && UserInput.MousePressed(MouseKey.Left))
         {
             if (Ui.Hover(r)) { Focus(); Ui.LeftClickIn(r); }
             else Focused = false;
@@ -47,15 +47,15 @@ public sealed class NetTextField
     public bool HandleKeys()
     {
         if (!Focused || MenuUi.Automated) return false;
-        bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
+        bool ctrl = UserInput.KeyDown(Key.LeftControl) || UserInput.KeyDown(Key.RightControl);
         if (_skipChars)
         {
             _skipChars = false;
-            while (Raylib.GetCharPressed() != 0) { }
+            while (UserInput.NextChar() != 0) { }
         }
         else
         {
-            for (int ch = Raylib.GetCharPressed(); ch != 0; ch = Raylib.GetCharPressed())
+            for (int ch = UserInput.NextChar(); ch != 0; ch = UserInput.NextChar())
             {
                 if (ch < 32 || ch == 127 || ch > 0xFFFF) continue;
                 char c = (char)ch;
@@ -63,7 +63,7 @@ public sealed class NetTextField
                 if (Text.Length < MaxLength) Text += c;
             }
         }
-        if (Raylib.IsKeyPressed(KeyboardKey.Backspace) || Raylib.IsKeyPressedRepeat(KeyboardKey.Backspace))
+        if (UserInput.KeyPressed(Key.Backspace) || UserInput.KeyRepeated(Key.Backspace))
         {
             if (ctrl)
             {
@@ -73,21 +73,21 @@ public sealed class NetTextField
             }
             else if (Text.Length > 0) Text = Text[..^1];
         }
-        if (ctrl && Raylib.IsKeyPressed(KeyboardKey.V))
+        if (ctrl && UserInput.KeyPressed(Key.V))
         {
-            string clip = (Raylib.GetClipboardText_() ?? "").Replace("\r", "").Replace('\n', ' ');
+            string clip = (UserInput.ClipboardText() ?? "").Replace("\r", "").Replace('\n', ' ');
             foreach (char c in clip)
                 if (Text.Length < MaxLength && !char.IsControl(c) && (Allow == null || Allow(c))) Text += c;
         }
-        if (Raylib.IsKeyPressed(KeyboardKey.Escape)) Focused = false;
-        return Raylib.IsKeyPressed(KeyboardKey.Enter) || Raylib.IsKeyPressed(KeyboardKey.KpEnter);
+        if (UserInput.KeyPressed(Key.Escape)) Focused = false;
+        return UserInput.KeyPressed(Key.Enter) || UserInput.KeyPressed(Key.KpEnter);
     }
 
     /// <summary>Frame, text (the end of long text), blinking caret, placeholder when empty and unfocused.</summary>
-    public void Draw(Rectangle r, string placeholder = "", string prefix = "", float fontSize = 13, bool enabled = true)
+    public void Draw(RectF r, string placeholder = "", string prefix = "", float fontSize = 13, bool enabled = true)
     {
-        Raylib.DrawRectangleRec(r, Focused ? new Color(8, 12, 18, 240) : new Color(10, 14, 20, 225));
-        Raylib.DrawRectangleLinesEx(r, Focused ? 2 : 1, Focused ? Ui.Accent : Ui.PanelBorder);
+        Draw2D.RectangleRec(r, Focused ? new Colour(8, 12, 18, 240) : new Colour(10, 14, 20, 225));
+        Draw2D.RectangleLinesEx(r, Focused ? 2 : 1, Focused ? Ui.Accent : Ui.PanelBorder);
         int fs = Ui.F(fontSize);
         float x = r.X + Ui.P(8), y = r.Y + (r.Height - fs) * 0.5f - 1;
         if (prefix.Length > 0)
@@ -107,7 +107,7 @@ public sealed class NetTextField
         if (Focused && FrameClock.Time % 1.0 < 0.55)
         {
             float cx = x + Ui.Measure(shown, fs) + 1;
-            Raylib.DrawRectangle((int)cx, (int)(y + 1), Math.Max(1, (int)Ui.P(1.5f)), fs, Ui.Accent);
+            Draw2D.Rectangle((int)cx, (int)(y + 1), Math.Max(1, (int)Ui.P(1.5f)), fs, Ui.Accent);
         }
     }
 

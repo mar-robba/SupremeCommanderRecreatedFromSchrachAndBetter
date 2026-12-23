@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Rendering.Cad;
@@ -114,22 +114,22 @@ public static class CadDebug
 
     /// <summary>Pivots (dots), positive axes (lines) and, in a column right of the model, "name value", over the
     /// finished scene and through the model.</summary>
-    public static void DrawJoints(Camera3D cam)
+    public static void DrawJoints(Camera3 cam)
     {
         if (!Joints) return;
         var forward = cam.Target - cam.Position;
         foreach (var unit in Marks.Where(k => Vector3.Dot(k.Pivot - cam.Position, forward) > 0)
-                     .Select(k => (Mark: k, A: Raylib.GetWorldToScreen(k.Pivot, cam), B: Raylib.GetWorldToScreen(k.End, cam))).GroupBy(k => k.Mark.Unit))
+                     .Select(k => (Mark: k, A: Draw3D.WorldToScreen(k.Pivot, cam), B: Draw3D.WorldToScreen(k.End, cam))).GroupBy(k => k.Mark.Unit))
         {
             float x = unit.Max(k => MathF.Max(k.A.X, k.B.X)) + Ui.F(70), labelY = float.MinValue;
             foreach (var (k, a, b) in unit.OrderBy(k => k.A.Y))
             {
-                var c = k.Virtual ? new Color(255, 120, 220, 255) : new Color(255, 220, 60, 255);
-                Raylib.DrawLineEx(a, b, 2, c);
-                Raylib.DrawCircleV(a, 4, c);
+                var c = k.Virtual ? new Colour(255, 120, 220, 255) : new Colour(255, 220, 60, 255);
+                Draw2D.LineEx(a, b, 2, c);
+                Draw2D.CircleV(a, 4, c);
                 labelY = MathF.Max(a.Y - Ui.F(6), labelY + Ui.F(14)); // names never overlap: each at least a line below the last
-                Raylib.DrawLineEx(a, new Vector2(x - 4, labelY + Ui.F(6)), 1, new Color(c.R, c.G, c.B, (byte)110));
-                Raylib.DrawRectangleRec(new Rectangle(x - 4, labelY - 1, Ui.Measure(k.Text, Ui.F(11), true) + 8, Ui.F(14)), new Color(12, 16, 22, 190));
+                Draw2D.LineEx(a, new Vector2(x - 4, labelY + Ui.F(6)), 1, new Colour(c.R, c.G, c.B, (byte)110));
+                Draw2D.RectangleRec(new RectF(x - 4, labelY - 1, Ui.Measure(k.Text, Ui.F(11), true) + 8, Ui.F(14)), new Colour(12, 16, 22, 190));
                 Ui.Text(k.Text, x, labelY, Ui.F(11), c, true);
             }
         }

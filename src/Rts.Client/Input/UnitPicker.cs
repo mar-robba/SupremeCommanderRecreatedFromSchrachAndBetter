@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
@@ -24,14 +24,14 @@ public sealed class UnitPicker
     // The key of the list. Snapshots are pooled: the same object comes back with other content, so its publishing time is in the key.
     private SimSnapshot? _snap;
     private long _stamp;
-    private Camera3D _cam;
+    private Camera3 _cam;
     private int _w, _h;
 
     /// <summary>Times the list was built (tests).</summary>
     public int Builds { get; private set; }
 
     /// <summary>Index in <c>snap.Units</c> of the unit under <paramref name="mouse"/>, -1 = none.</summary>
-    public int Pick(SimSnapshot snap, BlueprintDb db, in Camera3D cam, int w, int h, Vector2 mouse)
+    public int Pick(SimSnapshot snap, BlueprintDb db, in Camera3 cam, int w, int h, Vector2 mouse)
     {
         using var _ = LoopTimer.Time(UnitLoop.Picking);
         if (snap != _snap || snap.PublishedAt != _stamp || w != _w || h != _h || !Same(cam, _cam)) Build(snap, db, cam, w, h);
@@ -45,7 +45,7 @@ public sealed class UnitPicker
         return result;
     }
 
-    private void Build(SimSnapshot snap, BlueprintDb db, in Camera3D cam, int w, int h)
+    private void Build(SimSnapshot snap, BlueprintDb db, in Camera3 cam, int w, int h)
     {
         (_snap, _stamp, _cam, _w, _h) = (snap, snap.PublishedAt, cam, w, h);
         Builds++;
@@ -64,6 +64,6 @@ public sealed class UnitPicker
         }
     }
 
-    private static bool Same(in Camera3D a, in Camera3D b) =>
+    private static bool Same(in Camera3 a, in Camera3 b) =>
         a.Position == b.Position && a.Target == b.Target && a.Up == b.Up && a.FovY == b.FovY && a.Projection == b.Projection;
 }

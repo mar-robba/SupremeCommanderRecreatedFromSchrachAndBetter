@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 
 namespace Rts.Client.Rendering;
@@ -13,20 +13,20 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public static partial class UnitModels
 {
-    private static readonly Color CyHull = Mat.M(76, 72, 82);
-    private static readonly Color CyHullLight = Mat.M(110, 104, 116);
-    private static readonly Color CyHullDark = Mat.M(52, 49, 57);
-    private static readonly Color CyBlack = Mat.M(27, 25, 30);
-    private static readonly Color CyTrackLinks = new((byte)27, (byte)25, (byte)30, Materials.UnitMaterials.TagTread); // (V5) link layer
-    private static readonly Color CyTrim = Mat.M(146, 132, 132);
-    private static readonly Color CyPad = Mat.M(66, 63, 70);
-    private static readonly Color CyTeam = Mat.T(205);
-    private static readonly Color CyTeamDim = Mat.T(160);
-    private static readonly Color CyRed = Mat.G(255, 38, 26);
-    private static readonly Color CyRedDim = Mat.G(175, 26, 22);
-    private static readonly Color CyViolet = Mat.G(196, 80, 255);
-    private static readonly Color CyGreen = Mat.G(120, 255, 110);
-    private static readonly Color CyAmber = Mat.G(255, 140, 40);
+    private static readonly Colour CyHull = Mat.M(76, 72, 82);
+    private static readonly Colour CyHullLight = Mat.M(110, 104, 116);
+    private static readonly Colour CyHullDark = Mat.M(52, 49, 57);
+    private static readonly Colour CyBlack = Mat.M(27, 25, 30);
+    private static readonly Colour CyTrackLinks = new((byte)27, (byte)25, (byte)30, Materials.UnitMaterials.TagTread); // (V5) link layer
+    private static readonly Colour CyTrim = Mat.M(146, 132, 132);
+    private static readonly Colour CyPad = Mat.M(66, 63, 70);
+    private static readonly Colour CyTeam = Mat.T(205);
+    private static readonly Colour CyTeamDim = Mat.T(160);
+    private static readonly Colour CyRed = Mat.G(255, 38, 26);
+    private static readonly Colour CyRedDim = Mat.G(175, 26, 22);
+    private static readonly Colour CyViolet = Mat.G(196, 80, 255);
+    private static readonly Colour CyGreen = Mat.G(120, 255, 110);
+    private static readonly Colour CyAmber = Mat.G(255, 140, 40);
 
     /// <summary>True for Cybran model shapes (all start with "cy_").</summary>
     public static bool IsCybranShape(string shape) => shape.StartsWith("cy_", StringComparison.Ordinal);
@@ -182,7 +182,7 @@ public static partial class UnitModels
     }
 
     /// <summary>Faceted spike (cone with <paramref name="sides"/> faces) from base center a to the tip.</summary>
-    private static void Spike(MeshBuilder b, Vector3 a, Vector3 tip, float r, Color col, int sides = 4)
+    private static void Spike(MeshBuilder b, Vector3 a, Vector3 tip, float r, Colour col, int sides = 4)
     {
         var d = tip - a;
         float len = d.Length();
@@ -191,7 +191,7 @@ public static partial class UnitModels
     }
 
     /// <summary>Two-segment leg hip → knee → foot with a joint block and a claw tip on the ground.</summary>
-    private static void CyLeg(MeshBuilder b, Vector3 hip, Vector3 knee, Vector3 foot, float r, Color upper, Color lower, Color joint)
+    private static void CyLeg(MeshBuilder b, Vector3 hip, Vector3 knee, Vector3 foot, float r, Colour upper, Colour lower, Colour joint)
     {
         int u0 = b.VertexCount; // (V5) upper bone (limb + joint), then lower bone (limb + claw): a walking leg
         Limb(b, hip, knee, r, upper);
@@ -208,7 +208,7 @@ public static partial class UnitModels
     /// side axis; hip/knee/foot radii are fractions of the half-extent (x by w, z by l), heights fractions of h.
     /// </summary>
     private static void CyLegSet(MeshBuilder b, int perSide, float w, float h, float l, float hipY, float kneeY, float spread,
-                                 float hipR, float kneeR, float footR, float r, Color upper, Color lower, Color joint, float zOff = 0)
+                                 float hipR, float kneeR, float footR, float r, Colour upper, Colour lower, Colour joint, float zOff = 0)
     {
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
             for (int i = 0; i < perSide; i++)
@@ -224,7 +224,7 @@ public static partial class UnitModels
 
     /// <summary>Angular Cybran hull lofted along Z: flat belly at y0, sloped flanks, a narrow (optionally offset) ridge;
     /// the nose (z1) is lower and narrower than the body, the tail slightly pinched.</summary>
-    private static void CyWedge(MeshBuilder b, float cx, float y0, float hw, float hh, float z0, float z1, Color side, Color? cap = null,
+    private static void CyWedge(MeshBuilder b, float cx, float y0, float hw, float hh, float z0, float z1, Colour side, Colour? cap = null,
                                 float skew = 0, float nose = 0.45f)
     {
         Vector2[] prof = [V2(-0.5f, 0), V2(0.5f, 0), V2(0.5f, 0.42f), V2(0.17f + skew, 1f), V2(-0.17f + skew, 1f), V2(-0.5f, 0.42f)];
@@ -235,7 +235,7 @@ public static partial class UnitModels
     }
 
     /// <summary>Thin triangular fin in the ZY plane at x (thickness th): base from z0 to z1 at y0, apex at (zt, yt).</summary>
-    private static void Fin(MeshBuilder b, float x, float th, float y0, float z0, float z1, float zt, float yt, Color col, Matrix4x4? xf = null)
+    private static void Fin(MeshBuilder b, float x, float th, float y0, float z0, float z1, float zt, float yt, Colour col, Matrix4x4? xf = null)
     {
         Vector2[] tri = [V2(z0, y0), V2(z1, y0), V2(zt, yt)];
         b.SideSlab(tri, x - th * 0.5f, x + th * 0.5f, col, null, xf);

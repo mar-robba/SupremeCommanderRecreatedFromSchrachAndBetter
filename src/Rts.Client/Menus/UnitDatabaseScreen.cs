@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Sandbox;
 using Rts.Client.UI;
 using Rts.Sim.Data;
@@ -44,12 +44,12 @@ public sealed class UnitDatabaseScreen : IScreen
 public sealed class UnitDatabaseView
 {
     private static readonly string[] TierNames = ["", "T1", "T2", "T3", "EXP"];
-    private static readonly Color BeatColor = new(120, 225, 120, 255), BeatenColor = new(255, 140, 110, 255);
+    private static readonly Colour BeatColor = new(120, 225, 120, 255), BeatenColor = new(255, 140, 110, 255);
 
     private readonly BlueprintDb _db;
     private readonly SandboxCatalog _catalog;
     private readonly SandboxTextField _search = new() { MaxLength = 40 };
-    private readonly Dictionary<string, Color> _factionColor = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Colour> _factionColor = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _subtitle;
 
     private string? _faction; // null = every faction
@@ -146,8 +146,8 @@ public sealed class UnitDatabaseView
     {
         if (_search.Focused)
         {
-            if (MenuUi.Key(KeyboardKey.Escape)) { _search.Focused = false; return false; }
-            if (Raylib.IsMouseButtonPressed(MouseButton.Left) && !Ui.Hover(_searchRect)) _search.Focused = false;
+            if (MenuUi.KeyPressed(Key.Escape)) { _search.Focused = false; return false; }
+            if (UserInput.MousePressed(MouseKey.Left) && !Ui.Hover(_searchRect)) _search.Focused = false;
             if (_search.HandleInput())
             {
                 _search.Focused = false;
@@ -155,8 +155,8 @@ public sealed class UnitDatabaseView
                 if (r.Count > 0) Select(r[0].Index);
             }
         }
-        else if (MenuUi.Key(KeyboardKey.Escape)) return true;
-        int step = MenuUi.Key(KeyboardKey.Down) ? 1 : MenuUi.Key(KeyboardKey.Up) ? -1 : 0;
+        else if (MenuUi.KeyPressed(Key.Escape)) return true;
+        int step = MenuUi.KeyPressed(Key.Down) ? 1 : MenuUi.KeyPressed(Key.Up) ? -1 : 0;
         if (step != 0)
         {
             var list = Results();
@@ -167,12 +167,12 @@ public sealed class UnitDatabaseView
         return false;
     }
 
-    private Rectangle _searchRect;
+    private RectF _searchRect;
 
     // ------------------------------------------------------------------ left: filters + list
 
     /// <summary>Returns the blueprint of the row hovered with Alt held (compare), or -1.</summary>
-    private int DrawFiltersAndList(Rectangle area, List<UnitBlueprint> list)
+    private int DrawFiltersAndList(RectF area, List<UnitBlueprint> list)
     {
         Ui.Panel(area);
         float pad = Ui.P(8), gap = Ui.P(3), chipH = Ui.P(20);
@@ -184,7 +184,7 @@ public sealed class UnitDatabaseView
         for (int i = 0; i < factions.Count; i++)
         {
             var f = factions[i];
-            Color? tint = f.ColorRgba != 0 ? ColorUtil.Scale(ColorUtil.FromRgba(f.ColorRgba), 0.45f) : null;
+            Colour? tint = f.ColorRgba != 0 ? ColorUtil.Scale(ColorUtil.FromRgba(f.ColorRgba), 0.45f) : null;
             if (Btn(Cell(x, y, w, chipH, i + 1, nf, gap), f.Name, string.Equals(_faction, f.Id, StringComparison.OrdinalIgnoreCase),
                     tint: tint, tip: $"Only {f.Name} units")) _faction = f.Id;
         }
@@ -232,15 +232,15 @@ public sealed class UnitDatabaseView
             }
             _scrollToSel = false;
         }
-        if (Ui.Hover(r0) && Raylib.GetMouseWheelMove() is float wh && wh != 0) _listScroll -= wh * rowH * 3;
+        if (Ui.Hover(r0) && UserInput.Wheel() is float wh && wh != 0) _listScroll -= wh * rowH * 3;
         _listScroll = Math.Clamp(_listScroll, 0, MathF.Max(0, contentH - r0.Height));
 
         int hover = -1;
-        bool alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);
+        bool alt = UserInput.KeyDown(Key.LeftAlt) || UserInput.KeyDown(Key.RightAlt);
         int fs = Ui.F(11.5f), small = Ui.F(10);
         int first = Math.Max(0, (int)(_listScroll / rowH)), last = Math.Min(list.Count, first + (int)(r0.Height / rowH) + 2);
         bool inList = Ui.Hover(r0);
-        Raylib.BeginScissorMode((int)r0.X, (int)r0.Y, (int)r0.Width, (int)r0.Height);
+        Draw2D.BeginScissor((int)r0.X, (int)r0.Y, (int)r0.Width, (int)r0.Height);
         for (int i = first; i < last; i++)
         {
             var b = list[i];
@@ -248,7 +248,7 @@ public sealed class UnitDatabaseView
             bool sel = b.Index == _sel;
             var st = Ui.Button(row, inList, sel, sel ? MenuUi.PrimaryTint : null);
             if (_factionColor.TryGetValue(b.Faction, out var fc))
-                Raylib.DrawRectangle((int)row.X + 2, (int)row.Y + 3, (int)Ui.P(3), (int)row.Height - 6, fc);
+                Draw2D.Rectangle((int)row.X + 2, (int)row.Y + 3, (int)Ui.P(3), (int)row.Height - 6, fc);
             int tier = SandboxCatalog.TierOf(b);
             string kind = SandboxCatalog.KindLabel(SandboxCatalog.KindOf(b));
             float kindW = Ui.Measure(kind, small), tierW = Ui.Measure("EXP", small, true);
@@ -258,18 +258,18 @@ public sealed class UnitDatabaseView
             Ui.Text(TierNames[Math.Clamp(tier, 0, 4)], tx - tierW, row.Y + (row.Height - small) * 0.5f, small, Ui.TextDim, true);
             float nameW = tx - tierW - Ui.P(6) - (row.X + Ui.P(10));
             Ui.Text(Ui.Fit(b.Name, nameW, fs, sel), row.X + Ui.P(10), row.Y + (row.Height - fs) * 0.5f, fs,
-                sel ? Color.White : Ui.TextColor, sel);
+                sel ? Colour.White : Ui.TextColor, sel);
             if (inList && st.Left) Select(b.Index);
             if (inList && st.Hover && alt) hover = b.Index;
         }
-        Raylib.EndScissorMode();
+        Draw2D.EndScissor();
         if (list.Count == 0) Ui.Text("No unit matches the filters.", r0.X + Ui.P(6), r0.Y + Ui.P(6), fs, Ui.TextDim);
         return hover;
     }
 
     // ------------------------------------------------------------------ middle: the card
 
-    private void DrawCardColumn(Rectangle area)
+    private void DrawCardColumn(RectF area)
     {
         Ui.Panel(area);
         if (_sel < 0) return;
@@ -280,23 +280,23 @@ public sealed class UnitDatabaseView
             _cardKey = (_sel, w, Ui.S);
         }
         float max = MathF.Max(0, _card.Height - area.Height);
-        if (Ui.Hover(area) && Raylib.GetMouseWheelMove() is float wh && wh != 0) _cardScroll -= wh * Ui.P(60);
+        if (Ui.Hover(area) && UserInput.Wheel() is float wh && wh != 0) _cardScroll -= wh * Ui.P(60);
         _cardScroll = Math.Clamp(_cardScroll, 0, max);
-        Raylib.BeginScissorMode((int)area.X, (int)area.Y + 2, (int)area.Width, (int)area.Height - 4);
+        Draw2D.BeginScissor((int)area.X, (int)area.Y + 2, (int)area.Width, (int)area.Height - 4);
         _card.Draw(area.X, area.Y - _cardScroll, frame: false);
-        Raylib.EndScissorMode();
+        Draw2D.EndScissor();
         if (max > 0) // scroll bar
         {
             float trackH = area.Height - Ui.P(8), barH = MathF.Max(Ui.P(20), trackH * area.Height / _card.Height);
             float by = area.Y + Ui.P(4) + (trackH - barH) * (_cardScroll / max);
-            Raylib.DrawRectangle((int)(area.X + area.Width - Ui.P(5)), (int)by, (int)Ui.P(3), (int)barH, ColorUtil.WithAlpha(UiSkin.Current.Edge, 160));
+            Draw2D.Rectangle((int)(area.X + area.Width - Ui.P(5)), (int)by, (int)Ui.P(3), (int)barH, ColorUtil.WithAlpha(UiSkin.Current.Edge, 160));
         }
     }
 
     // ------------------------------------------------------------------ right: beats / beaten by
 
     /// <summary>Returns the blueprint of the hovered matchup entry, or -1.</summary>
-    private int DrawMatchups(Rectangle area)
+    private int DrawMatchups(RectF area)
     {
         Ui.Panel(area);
         if (_sel < 0) return -1;
@@ -335,7 +335,7 @@ public sealed class UnitDatabaseView
         return hover;
     }
 
-    private float Section(string title, Matchup[] items, string[] texts, Color c, float x, float y, float w, ref int hover)
+    private float Section(string title, Matchup[] items, string[] texts, Colour c, float x, float y, float w, ref int hover)
     {
         int fs = Ui.F(11.5f), head = Ui.F(12);
         Ui.Text(title, x, y, head, c, true);
@@ -361,7 +361,7 @@ public sealed class UnitDatabaseView
     }
 
     /// <summary>The side-by-side compare of the selected unit and <paramref name="other"/>, left of the matchup column.</summary>
-    private void DrawCompare(int other, Rectangle right)
+    private void DrawCompare(int other, RectF right)
     {
         float w = MathF.Min(Ui.P(400), Ui.Sw * 0.45f);
         if (_cmp == null || _cmpKey != (_sel, other, w, Ui.S))
@@ -376,15 +376,15 @@ public sealed class UnitDatabaseView
 
     // ------------------------------------------------------------------ helpers (as the sandbox panel's chips)
 
-    private static bool Btn(Rectangle r, string label, bool active = false, Color? tint = null, string? tip = null)
+    private static bool Btn(RectF r, string label, bool active = false, Colour? tint = null, string? tip = null)
     {
         var st = Ui.Button(r, true, active, tint);
-        Ui.TextCentered(Ui.Fit(label, r.Width - 4, Ui.F(10.5f), true), r, Ui.F(10.5f), active ? Color.White : Ui.TextColor, true);
+        Ui.TextCentered(Ui.Fit(label, r.Width - 4, Ui.F(10.5f), true), r, Ui.F(10.5f), active ? Colour.White : Ui.TextColor, true);
         if (tip != null && st.Hover) Ui.Tooltip(r, "", tip, above: false);
         return st.Left;
     }
 
-    private static Rectangle Cell(float x, float y, float w, float h, int i, int n, float gap)
+    private static RectF Cell(float x, float y, float w, float h, int i, int n, float gap)
     {
         float cw = (w - gap * (n - 1)) / n;
         return Ui.R(x + i * (cw + gap), y, cw, h);

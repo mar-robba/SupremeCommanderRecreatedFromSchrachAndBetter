@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Persistence;
 using Rts.Client.UI;
 using Rts.Sim.Orders;
@@ -36,9 +36,9 @@ public sealed class PingInput
     public bool HandleWorld(bool mouseOverUi)
     {
         if (mouseOverUi || _ctx.ReadOnly) return false;
-        bool alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);
-        bool left = Raylib.IsMouseButtonPressed(MouseButton.Left), right = Raylib.IsMouseButtonPressed(MouseButton.Right);
-        bool shift = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
+        bool alt = UserInput.KeyDown(Key.LeftAlt) || UserInput.KeyDown(Key.RightAlt);
+        bool left = UserInput.MousePressed(MouseKey.Left), right = UserInput.MousePressed(MouseKey.Right);
+        bool shift = UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift);
         if (alt && (left || right))
         {
             if (_ctx.PickGround(FrameClock.Mouse) is Vector3 g) Send(KindFor(right, shift), new Vector2(g.X, g.Z));

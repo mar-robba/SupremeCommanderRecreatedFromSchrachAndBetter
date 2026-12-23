@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.Input;
 using Rts.Client.Menus;
@@ -23,7 +23,7 @@ public sealed partial class GameSession
     /// </summary>
     public bool HandleEscapeForPause()
     {
-        if (!MenuUi.Key(KeyboardKey.Escape)) return false;
+        if (!MenuUi.KeyPressed(Key.Escape)) return false;
         if (_sandbox != null && _sandbox.WantsEscape) return false; // closes the console / cancels the sandbox tool
         if (_hud.HelpOpen) return false; // Esc closes the F1 help (Hud)
         if (_hud.DiplomacyOpen) { _hud.CloseDiplomacy(); return false; } // (6b) Esc closes the F4 diplomacy panel

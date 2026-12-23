@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.Data;
 using Rts.Sim.Scenario;
@@ -193,12 +193,12 @@ public sealed partial class SandboxController
         if (other != null) DrawPlacements(other, ArmyColor(enemy));
     }
 
-    private Color ArmyColor(int army) => (uint)army < (uint)Ctx.ArmyColors.Length ? Ctx.ArmyColors[army] : Color.White;
+    private Colour ArmyColor(int army) => (uint)army < (uint)Ctx.ArmyColors.Length ? Ctx.ArmyColors[army] : Colour.White;
 
-    private void DrawPlacements(List<GroupPlacement> list, Color col)
+    private void DrawPlacements(List<GroupPlacement> list, Colour col)
     {
         var ok = ColorUtil.WithAlpha(col, 220);
-        var bad = new Color(255, 60, 50, 230);
+        var bad = new Colour(255, 60, 50, 230);
         foreach (var pl in list)
         {
             var bp = Ctx.Db[pl.Blueprint];
@@ -208,14 +208,14 @@ public sealed partial class SandboxController
         }
     }
 
-    private void GroundRect(Vector2 c, float hx, float hz, Color col)
+    private void GroundRect(Vector2 c, float hx, float hz, Colour col)
     {
         Span<Vector2> k = [new(c.X - hx, c.Y - hz), new(c.X + hx, c.Y - hz), new(c.X + hx, c.Y + hz), new(c.X - hx, c.Y + hz)];
         for (int i = 0; i < 4; i++)
         {
             var a = Ctx.Terrain.Clamp(k[i]);
             var b = Ctx.Terrain.Clamp(k[(i + 1) % 4]);
-            Raylib.DrawLine3D(new Vector3(a.X, Ctx.Terrain.GetSurfaceHeight(a) + 0.35f, a.Y),
+            Draw3D.Line(new Vector3(a.X, Ctx.Terrain.GetSurfaceHeight(a) + 0.35f, a.Y),
                 new Vector3(b.X, Ctx.Terrain.GetSurfaceHeight(b) + 0.35f, b.Y), col);
         }
     }

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Map;
 
 namespace Rts.Client.Rendering;
@@ -341,7 +341,7 @@ public sealed class ParticleSystem : IDisposable
             c4 = Vector4.Clamp(c4 * 255f, Vector4.Zero, new Vector4(255f));
             var list = p.Blend switch { PBlend.Additive => InstAdditive, PBlend.Alpha => InstAlpha, _ => InstDecals };
             ref var q = ref list.Add();
-            q.Col = new Color((byte)c4.X, (byte)c4.Y, (byte)c4.Z, (byte)c4.W);
+            q.Col = new Colour((byte)c4.X, (byte)c4.Y, (byte)c4.Z, (byte)c4.W);
             if (p.Mode == PMode.Streak && sp >= 1e-3f)
             {
                 var dir = p.Vel / sp;

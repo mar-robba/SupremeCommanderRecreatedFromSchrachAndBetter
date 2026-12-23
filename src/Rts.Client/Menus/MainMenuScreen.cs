@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Menus;
@@ -22,7 +22,7 @@ public sealed class MainMenuScreen : IScreen
 
         Ui.TextShadow("RTS", x, y, big, Ui.TextColor, true);
         float tw = Ui.Measure("RTS", big, true);
-        Raylib.DrawRectangle((int)x, (int)(y + big + Ui.P(4)), (int)(tw + Ui.P(150)), (int)Ui.P(3), Ui.Accent);
+        Draw2D.Rectangle((int)x, (int)(y + big + Ui.P(4)), (int)(tw + Ui.P(150)), (int)Ui.P(3), Ui.Accent);
         Ui.TextShadow("SUPREME COMMANDER-LIKE STRATEGY", x, y + big + Ui.P(14), Ui.F(14), Ui.TextDim, true);
 
         float w = Ui.P(330), h = Ui.P(56), gap = Ui.P(10);
@@ -49,7 +49,7 @@ public sealed class MainMenuScreen : IScreen
             Ui.Text("Prototype · C# / .NET 10 · raylib", x, Ui.Sh - Ui.P(34), Ui.F(11), Ui.TextFaint);
         string version = AppVersion.Label;
         Ui.Text(version, Ui.Sw - Ui.Measure(version, Ui.F(11)) - Ui.P(24), Ui.Sh - Ui.P(34), Ui.F(11), Ui.TextFaint);
-        if (MenuUi.Key(KeyboardKey.Enter) || MenuUi.Key(KeyboardKey.KpEnter) || (_app.Options.FlowTest && ++_frames == 20))
+        if (MenuUi.KeyPressed(Key.Enter) || MenuUi.KeyPressed(Key.KpEnter) || (_app.Options.FlowTest && ++_frames == 20))
             _app.Go(new SkirmishSetupScreen(_app));
         Ui.DrawTooltip();
     }

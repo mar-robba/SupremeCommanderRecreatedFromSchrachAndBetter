@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 
 namespace Rts.Client.Rendering;
@@ -76,21 +76,21 @@ public sealed class UnitModel
 /// </summary>
 public static partial class UnitModels
 {
-    private static readonly Color Hull = Mat.M(116, 122, 131);
-    private static readonly Color HullLight = Mat.M(146, 152, 160);
-    private static readonly Color HullDark = Mat.M(78, 83, 92);
-    private static readonly Color Dark = Mat.M(46, 49, 54);
-    private static readonly Color Black = Mat.M(32, 33, 36);
-    private static readonly Color Glass = new((byte)40, (byte)62, (byte)84, Materials.UnitMaterials.TagGlass); // (V3) appended tag: smooth glass
-    private static readonly Color TrackLinks = new((byte)32, (byte)33, (byte)36, Materials.UnitMaterials.TagTread); // (V5) track faces: link layer, scrolled
-    private static readonly Color Pad = Mat.M(92, 96, 104);
-    private static readonly Color Team = Mat.T(215);
-    private static readonly Color TeamDim = Mat.T(175);
-    private static readonly Color GlowY = Mat.G(255, 205, 90);
-    private static readonly Color GlowC = Mat.G(120, 220, 255);
-    private static readonly Color GlowG = Mat.G(110, 255, 130);
-    private static readonly Color GlowR = Mat.G(255, 70, 50);
-    private static readonly Color GlowO = Mat.G(255, 150, 60);
+    private static readonly Colour Hull = Mat.M(116, 122, 131);
+    private static readonly Colour HullLight = Mat.M(146, 152, 160);
+    private static readonly Colour HullDark = Mat.M(78, 83, 92);
+    private static readonly Colour Dark = Mat.M(46, 49, 54);
+    private static readonly Colour Black = Mat.M(32, 33, 36);
+    private static readonly Colour Glass = new((byte)40, (byte)62, (byte)84, Materials.UnitMaterials.TagGlass); // (V3) appended tag: smooth glass
+    private static readonly Colour TrackLinks = new((byte)32, (byte)33, (byte)36, Materials.UnitMaterials.TagTread); // (V5) track faces: link layer, scrolled
+    private static readonly Colour Pad = Mat.M(92, 96, 104);
+    private static readonly Colour Team = Mat.T(215);
+    private static readonly Colour TeamDim = Mat.T(175);
+    private static readonly Colour GlowY = Mat.G(255, 205, 90);
+    private static readonly Colour GlowC = Mat.G(120, 220, 255);
+    private static readonly Colour GlowG = Mat.G(110, 255, 130);
+    private static readonly Colour GlowR = Mat.G(255, 70, 50);
+    private static readonly Colour GlowO = Mat.G(255, 150, 60);
 
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
     private static Matrix4x4 T(float x, float y, float z) => Matrix4x4.CreateTranslation(x, y, z);
@@ -488,7 +488,7 @@ public static partial class UnitModels
 
     // ================================================================ structures
 
-    private static void Foundation(MeshBuilder b, float w, float l, float top, Color col, float inset = 0.04f)
+    private static void Foundation(MeshBuilder b, float w, float l, float top, Colour col, float inset = 0.04f)
     {
         b.Frustum(V(0, -0.35f, 0), w, l, w * (1 - inset), l * (1 - inset), 0.35f + top, col, Pad, null, 0.06f);
     }
@@ -817,7 +817,7 @@ public static partial class UnitModels
         b.Box(V(0, 0.5f * h, 0.3f * l), V(0.2f * w, 0.05f * h, 0.03f * l), GlowR);
     }
 
-    private static void Limb(MeshBuilder b, Vector3 a, Vector3 c, float r, Color col)
+    private static void Limb(MeshBuilder b, Vector3 a, Vector3 c, float r, Colour col)
     {
         var d = c - a;
         float len = d.Length();

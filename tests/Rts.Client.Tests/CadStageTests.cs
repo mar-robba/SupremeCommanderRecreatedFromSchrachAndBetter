@@ -1,3 +1,4 @@
+using Rts.Platform;
 using System.Numerics;
 using Rts.Client.Rendering.Cad;
 using Xunit;

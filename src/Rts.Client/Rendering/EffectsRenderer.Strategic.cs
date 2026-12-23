@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.World;
 
 namespace Rts.Client.Rendering;
@@ -36,37 +36,37 @@ public sealed partial class EffectsRenderer
             case "tactical": // cruise missile
             {
                 var noz = pos - dir * (0.35f * zs);
-                _proj.Streak(noz, dir, 1.7f * zs * flicker, 0.45f * zs, cam, new Color(255, 160, 70, 210), PShape.Streak, 0);
-                _proj.Billboard(noz, 1.2f * zs * flicker, 0, right, up, new Color(255, 232, 175, 255), PShape.Glow, 0);
-                _proj.Billboard(noz, 2.6f * zs, 0, right, up, new Color(255, 140, 60, 90), PShape.Glow, 0);
-                _proj.Streak(pos + dir * (0.55f * zs), dir, 0.9f * zs, 0.2f * zs, cam, new Color(205, 205, 215, 210), PShape.Streak, 0);
+                _proj.Streak(noz, dir, 1.7f * zs * flicker, 0.45f * zs, cam, new Colour(255, 160, 70, 210), PShape.Streak, 0);
+                _proj.Billboard(noz, 1.2f * zs * flicker, 0, right, up, new Colour(255, 232, 175, 255), PShape.Glow, 0);
+                _proj.Billboard(noz, 2.6f * zs, 0, right, up, new Colour(255, 140, 60, 90), PShape.Glow, 0);
+                _proj.Streak(pos + dir * (0.55f * zs), dir, 0.9f * zs, 0.2f * zs, cam, new Colour(205, 205, 215, 210), PShape.Streak, 0);
                 Trail(id, noz, 0.3f, new Vector4(0.74f, 0.73f, 0.72f, 0.42f), 0.3f * ts, 1.8f);
                 break;
             }
             case "nuke": // strategic missile
             {
                 var noz = pos - dir * (1.4f * zs);
-                _proj.Streak(noz, dir, 5.5f * zs * flicker, 1.4f * zs, cam, new Color(255, 165, 75, 220), PShape.Streak, 0);
-                _proj.Streak(noz, dir, 3f * zs * flicker, 0.55f * zs, cam, new Color(255, 245, 220, 255), PShape.Streak, 0);
-                _proj.Billboard(noz, 2.8f * zs * flicker, 0, right, up, new Color(255, 245, 225, 255), PShape.Glow, 0);
-                _proj.Billboard(noz, 6.5f * zs, 0, right, up, new Color(255, 150, 60, 110), PShape.Glow, 0);
-                _proj.Streak(pos + dir * (1.6f * zs), dir, 3f * zs, 0.55f * zs, cam, new Color(225, 225, 235, 230), PShape.Streak, 0);
+                _proj.Streak(noz, dir, 5.5f * zs * flicker, 1.4f * zs, cam, new Colour(255, 165, 75, 220), PShape.Streak, 0);
+                _proj.Streak(noz, dir, 3f * zs * flicker, 0.55f * zs, cam, new Colour(255, 245, 220, 255), PShape.Streak, 0);
+                _proj.Billboard(noz, 2.8f * zs * flicker, 0, right, up, new Colour(255, 245, 225, 255), PShape.Glow, 0);
+                _proj.Billboard(noz, 6.5f * zs, 0, right, up, new Colour(255, 150, 60, 110), PShape.Glow, 0);
+                _proj.Streak(pos + dir * (1.6f * zs), dir, 3f * zs, 0.55f * zs, cam, new Colour(225, 225, 235, 230), PShape.Streak, 0);
                 Trail(id, noz, 0.7f, new Vector4(0.84f, 0.82f, 0.8f, 0.5f), 0.8f * ts, 7f);
                 break;
             }
             case "interceptor": // TMD shot
-                _proj.Streak(pos, dir, 2.2f * zs, 0.22f * zs, cam, new Color(120, 220, 255, 255), PShape.Streak, 0);
-                _proj.Streak(pos, dir, 1.4f * zs, 0.08f * zs, cam, new Color(255, 255, 255, 240), PShape.Streak, 0);
-                _proj.Billboard(pos, 0.55f * zs, 0, right, up, new Color(170, 240, 255, 255), PShape.Glow, 0);
+                _proj.Streak(pos, dir, 2.2f * zs, 0.22f * zs, cam, new Colour(120, 220, 255, 255), PShape.Streak, 0);
+                _proj.Streak(pos, dir, 1.4f * zs, 0.08f * zs, cam, new Colour(255, 255, 255, 240), PShape.Streak, 0);
+                _proj.Billboard(pos, 0.55f * zs, 0, right, up, new Colour(170, 240, 255, 255), PShape.Glow, 0);
                 Trail(id, pos, 0.45f, new Vector4(0.8f, 0.9f, 1f, 0.2f), 0.1f, 0.45f);
                 break;
             default: // "antinuke": strategic missile defense
             {
                 var noz = pos - dir * (0.8f * zs);
-                _proj.Streak(noz, dir, 3f * zs * flicker, 0.7f * zs, cam, new Color(130, 190, 255, 220), PShape.Streak, 0);
-                _proj.Billboard(noz, 1.6f * zs * flicker, 0, right, up, new Color(215, 235, 255, 255), PShape.Glow, 0);
-                _proj.Billboard(noz, 3.4f * zs, 0, right, up, new Color(80, 140, 255, 120), PShape.Glow, 0);
-                _proj.Streak(pos + dir * (1.0f * zs), dir, 1.8f * zs, 0.32f * zs, cam, new Color(225, 230, 245, 225), PShape.Streak, 0);
+                _proj.Streak(noz, dir, 3f * zs * flicker, 0.7f * zs, cam, new Colour(130, 190, 255, 220), PShape.Streak, 0);
+                _proj.Billboard(noz, 1.6f * zs * flicker, 0, right, up, new Colour(215, 235, 255, 255), PShape.Glow, 0);
+                _proj.Billboard(noz, 3.4f * zs, 0, right, up, new Colour(80, 140, 255, 120), PShape.Glow, 0);
+                _proj.Streak(pos + dir * (1.0f * zs), dir, 1.8f * zs, 0.32f * zs, cam, new Colour(225, 230, 245, 225), PShape.Streak, 0);
                 Trail(id, noz, 0.8f, new Vector4(0.86f, 0.89f, 0.95f, 0.4f), 0.45f * ts, 2.5f);
                 break;
             }

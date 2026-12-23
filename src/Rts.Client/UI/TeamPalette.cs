@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.UI;
 
@@ -17,14 +17,14 @@ public static class TeamPalette
     public const int Lobby = 0, ColourBlind = 1;
 
     /// <summary>Okabe-Ito: orange, sky blue, bluish green, yellow, blue, vermillion, reddish purple, light grey (for black).</summary>
-    public static readonly Color[] OkabeIto =
+    public static readonly Colour[] OkabeIto =
     [
         new(0xE6, 0x9F, 0x00, 255), new(0x56, 0xB4, 0xE9, 255), new(0x00, 0x9E, 0x73, 255), new(0xF0, 0xE4, 0x42, 255),
         new(0x00, 0x72, 0xB2, 255), new(0xD5, 0x5E, 0x00, 255), new(0xCC, 0x79, 0xA7, 255), new(0xBB, 0xBB, 0xBB, 255),
     ];
 
     /// <summary>The colour the client draws army <paramref name="army"/> with.</summary>
-    public static Color ArmyColor(int palette, int army, Color lobby) =>
+    public static Colour ArmyColor(int palette, int army, Colour lobby) =>
         palette == ColourBlind && army >= 0 ? OkabeIto[army % OkabeIto.Length] : lobby;
 
     /// <summary>Minimap dot shape: by team when the army has one (allies share the shape), else by army.</summary>

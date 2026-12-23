@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Menus;
 
@@ -10,9 +10,9 @@ public class KeyBindingTests
 {
     private sealed class FakeKeys : IKeyState
     {
-        public readonly HashSet<KeyboardKey> Held = [], Hit = [];
-        public bool Down(KeyboardKey k) => Held.Contains(k) || Hit.Contains(k);
-        public bool Pressed(KeyboardKey k) => Hit.Contains(k);
+        public readonly HashSet<Key> Held = [], Hit = [];
+        public bool Down(Key k) => Held.Contains(k) || Hit.Contains(k);
+        public bool Pressed(Key k) => Hit.Contains(k);
     }
 
     /// <summary>Runs <paramref name="body"/> and always restores the defaults and raylib input.</summary>
@@ -43,36 +43,36 @@ public class KeyBindingTests
     {
         var keys = new FakeKeys();
         Hotkeys.Input = keys;
-        keys.Hit.Add(KeyboardKey.S);
+        keys.Hit.Add(Key.S);
         Assert.True(Hotkeys.Stop.Pressed());
-        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.Stop, [KeyboardKey.F11], KeyMods.Shift, out _));
+        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.Stop, [Key.F11], KeyMods.Shift, out _));
         Assert.False(Hotkeys.Stop.Pressed());
         Assert.Equal("Shift+F11", Hotkeys.Stop.Label);
         keys.Hit.Clear();
-        keys.Hit.Add(KeyboardKey.F11);
+        keys.Hit.Add(Key.F11);
         Assert.False(Hotkeys.Stop.Pressed()); // Shift not held
-        keys.Held.Add(KeyboardKey.LeftShift);
+        keys.Held.Add(Key.LeftShift);
         Assert.True(Hotkeys.Stop.Pressed());
         // A row rebinds as a whole: slot index follows the new keys.
-        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.BuildSlots, [KeyboardKey.Q, KeyboardKey.W, KeyboardKey.E, KeyboardKey.R, KeyboardKey.T, KeyboardKey.Y], KeyMods.Alt, out _));
+        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.BuildSlots, [Key.Q, Key.W, Key.E, Key.R, Key.T, Key.Y], KeyMods.Alt, out _));
         keys.Held.Clear();
         keys.Hit.Clear();
-        keys.Held.Add(KeyboardKey.LeftAlt);
-        keys.Hit.Add(KeyboardKey.E);
+        keys.Held.Add(Key.LeftAlt);
+        keys.Hit.Add(Key.E);
         Assert.Equal(2, Hotkeys.BuildSlots.PressedIndex());
         Assert.Equal("Alt+Q W E R T Y", Hotkeys.BuildSlots.Label);
-        Assert.False(Hotkeys.ValidBinding(Hotkeys.BuildSlots, [KeyboardKey.Q])); // a row needs every slot
-        Assert.False(Hotkeys.ValidBinding(Hotkeys.Stop, [KeyboardKey.LeftShift]));
+        Assert.False(Hotkeys.ValidBinding(Hotkeys.BuildSlots, [Key.Q])); // a row needs every slot
+        Assert.False(Hotkeys.ValidBinding(Hotkeys.Stop, [Key.LeftShift]));
     });
 
     [Fact]
     public void ClashIsRefusedAndSwapExchangesTheKeys() => Clean(() =>
     {
         // A = attack-move (Units scope): binding Stop to A clashes.
-        Assert.Equal(BindResult.Clash, Hotkeys.TryBind(Hotkeys.Stop, [KeyboardKey.A], KeyMods.None, out var clashes));
+        Assert.Equal(BindResult.Clash, Hotkeys.TryBind(Hotkeys.Stop, [Key.A], KeyMods.None, out var clashes));
         Assert.Contains(Hotkeys.AttackMove, clashes);
         Assert.True(Hotkeys.Stop.IsDefault);
-        Assert.True(Hotkeys.TrySwap(Hotkeys.Stop, [KeyboardKey.A], KeyMods.None, out _));
+        Assert.True(Hotkeys.TrySwap(Hotkeys.Stop, [Key.A], KeyMods.None, out _));
         Assert.Equal("A", Hotkeys.Stop.Label);
         Assert.Equal("S", Hotkeys.AttackMove.Label);
         Assert.Empty(Hotkeys.Clashes(Hotkeys.All));
@@ -81,24 +81,24 @@ public class KeyBindingTests
         Assert.True(Hotkeys.TrySwap(Hotkeys.Stop, Hotkeys.Stop.DefaultKeys, Hotkeys.Stop.DefaultMods, out _));
         Assert.True(Hotkeys.Stop.IsDefault && Hotkeys.AttackMove.IsDefault);
         // A row cannot swap with a single key; fixed entries never rebind.
-        Assert.False(Hotkeys.TrySwap(Hotkeys.Ferry, [KeyboardKey.Z], KeyMods.None, out var why));
+        Assert.False(Hotkeys.TrySwap(Hotkeys.Ferry, [Key.Z], KeyMods.None, out var why));
         Assert.NotNull(why);
         Assert.True(Hotkeys.Ferry.IsDefault && Hotkeys.BuildSlots.IsDefault);
-        Assert.Equal(BindResult.Fixed, Hotkeys.TryBind(Hotkeys.Menu, [KeyboardKey.F12], KeyMods.None, out _));
+        Assert.Equal(BindResult.Fixed, Hotkeys.TryBind(Hotkeys.Menu, [Key.F12], KeyMods.None, out _));
         // Shared keys: D stays shared by dive and dock (no clash) while both are on it.
         Assert.True(Hotkeys.SameBinding(Hotkeys.Dive, Hotkeys.Dock));
-        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.Dive, [KeyboardKey.F11], KeyMods.Alt, out _));
+        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.Dive, [Key.F11], KeyMods.Alt, out _));
         Assert.False(Hotkeys.SameBinding(Hotkeys.Dive, Hotkeys.Dock));
-        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.Dock, [KeyboardKey.F11], KeyMods.Alt, out _));
+        Assert.Equal(BindResult.Ok, Hotkeys.TryBind(Hotkeys.Dock, [Key.F11], KeyMods.Alt, out _));
     });
 
     [Fact]
     public void BindingsRoundTripThroughTheSettingsFile() => Clean(() =>
     {
         Assert.Equal("", Hotkeys.ExportBindings());
-        Hotkeys.TryBind(Hotkeys.Stop, [KeyboardKey.F11], KeyMods.Ctrl, out _);
-        Hotkeys.TrySwap(Hotkeys.Patrol, [KeyboardKey.G], KeyMods.None, out _); // Patrol <-> Guard
-        Hotkeys.TryBind(Hotkeys.FactorySlots, [KeyboardKey.Q, KeyboardKey.W, KeyboardKey.E, KeyboardKey.R, KeyboardKey.T, KeyboardKey.Y], KeyMods.Alt, out _);
+        Hotkeys.TryBind(Hotkeys.Stop, [Key.F11], KeyMods.Ctrl, out _);
+        Hotkeys.TrySwap(Hotkeys.Patrol, [Key.G], KeyMods.None, out _); // Patrol <-> Guard
+        Hotkeys.TryBind(Hotkeys.FactorySlots, [Key.Q, Key.W, Key.E, Key.R, Key.T, Key.Y], KeyMods.Alt, out _);
         string saved = Hotkeys.ExportBindings();
         Assert.StartsWith("v1;", saved);
         string path = Path.Combine(Path.GetTempPath(), $"rts_keys_{Guid.NewGuid():N}.json");
@@ -136,13 +136,13 @@ public class KeyBindingTests
     public void SpecParsesNamesDigitsAndModifiers()
     {
         Assert.True(Hotkeys.TryParseSpec("ctrl+shift+z", out var k, out var m));
-        Assert.Equal([KeyboardKey.Z], k);
+        Assert.Equal([Key.Z], k);
         Assert.Equal(KeyMods.Ctrl | KeyMods.Shift, m);
         Assert.True(Hotkeys.TryParseSpec("Alt+1 Two F3", out k, out m));
-        Assert.Equal([KeyboardKey.One, KeyboardKey.Two, KeyboardKey.F3], k);
+        Assert.Equal([Key.One, Key.Two, Key.F3], k);
         Assert.Equal(KeyMods.Alt, m);
         Assert.False(Hotkeys.TryParseSpec("Escape", out _, out _));
         Assert.False(Hotkeys.TryParseSpec("", out _, out _));
-        Assert.Equal("Ctrl+Shift+Z", Hotkeys.Spec([KeyboardKey.Z], KeyMods.Ctrl | KeyMods.Shift));
+        Assert.Equal("Ctrl+Shift+Z", Hotkeys.Spec([Key.Z], KeyMods.Ctrl | KeyMods.Shift));
     }
 }

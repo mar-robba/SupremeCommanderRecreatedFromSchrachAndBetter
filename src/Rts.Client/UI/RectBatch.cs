@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 
 namespace Rts.Client.UI;
@@ -23,7 +24,7 @@ public static unsafe class RectBatch
     }
 
     /// <summary>A filled rectangle in window pixels.</summary>
-    public static void Rect(float x, float y, float w, float h, Color c)
+    public static void Rect(float x, float y, float w, float h, Colour c)
     {
         if (w <= 0f || h <= 0f || c.A == 0) return;
         _batch!.Add(new Vector3(x, y, 0), new Vector3(x + w, y, 0), new Vector3(x + w, y + h, 0), new Vector3(x, y + h, 0), c, 0, 0, WhiteUv);

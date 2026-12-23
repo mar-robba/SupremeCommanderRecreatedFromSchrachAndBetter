@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -13,7 +13,7 @@ namespace Rts.Client.Rendering;
 public static partial class UnitModels
 {
     /// <summary>Cybran plinth: a chamfered (octagonal) block sunk into the ground with its deck at y = top.</summary>
-    private static void CyFoundation(MeshBuilder b, float w, float l, float top, Color col, float chamfer = 0.16f)
+    private static void CyFoundation(MeshBuilder b, float w, float l, float top, Colour col, float chamfer = 0.16f)
         => b.Frustum(V(0, -0.35f, 0), w, l, w * 0.96f, l * 0.96f, 0.35f + top, col, CyPad, null, chamfer);
 
     /// <summary>A point rotated about Y by <paramref name="a"/> rad (a = 0: unchanged).</summary>
@@ -21,7 +21,7 @@ public static partial class UnitModels
 
     /// <summary>Faceted Cybran hall block lofted along X: vertical front (+Z) up to 0.72 of the height, a ridge set
     /// back, a steep rear slope; chamfered ends. (hz, hd) = depth center/extent, y0 = base, hw = half width.</summary>
-    private static void CyHall(MeshBuilder b, float hw, float y0, float hH, float hz, float hd, Color side, Color cap)
+    private static void CyHall(MeshBuilder b, float hw, float y0, float hH, float hz, float hd, Colour side, Colour cap)
     {
         Vector2[] prof = [V2(-0.5f, 0), V2(0.5f, 0), V2(0.5f, 0.72f), V2(0.16f, 1f), V2(-0.3f, 1f), V2(-0.5f, 0.62f)];
         b.Loft(prof, [new Station(-hw, 0.86f * hd, 0.8f * hH, hz, y0), new Station(-0.8f * hw, hd, hH, hz, y0),
@@ -248,7 +248,7 @@ public static partial class UnitModels
 
     /// <summary>Hex reactor core at base c: tapering faceted body, team collar, three red glow slits, a dark cap with a
     /// red disc and a short spike.</summary>
-    private static void CyReactorCore(MeshBuilder b, Vector3 c, float r, float hgt, Color glow)
+    private static void CyReactorCore(MeshBuilder b, Vector3 c, float r, float hgt, Colour glow)
     {
         b.Cylinder(c, Axis.Y, 0.62f * hgt, r, 0.8f * r, 6, CyHull);
         b.Cylinder(c + V(0, 0.62f * hgt, 0), Axis.Y, 0.22f * hgt, 0.8f * r, 0.5f * r, 6, CyHullLight, CyHullDark);
@@ -261,7 +261,7 @@ public static partial class UnitModels
 
     /// <summary>Raked claw buttress (blade fin) at angle a around the center: base from radius r0 to r1 on y0, apex
     /// at radius ra / height ya; red light at the apex.</summary>
-    private static void CyClawFin(MeshBuilder b, float a, float y0, float r0, float r1, float ra, float ya, float th, Color col)
+    private static void CyClawFin(MeshBuilder b, float a, float y0, float r0, float r1, float ra, float ya, float th, Colour col)
     {
         var r = RotY(a);
         Fin(b, 0, th, y0, r0, r1, ra, ya, col, r);

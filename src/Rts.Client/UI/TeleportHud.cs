@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Rendering;
 using Rts.Sim.Orders;
@@ -16,11 +16,11 @@ namespace Rts.Client.UI;
 /// </summary>
 public static class TeleportHud
 {
-    private static readonly Color Ring = new(110, 225, 255, 210);
-    private static readonly Color RingDim = new(110, 225, 255, 120);
+    private static readonly Colour Ring = new(110, 225, 255, 210);
+    private static readonly Colour RingDim = new(110, 225, 255, 120);
 
     /// <summary>Inside BeginMode3D (after the selection lines).</summary>
-    public static void Draw3D(GameContext ctx, SelectionController sel, SimSnapshot snap)
+    public static void DrawWorld(GameContext ctx, SelectionController sel, SimSnapshot snap)
     {
         float t = (float)FrameClock.Time;
         foreach (var h in sel.Selected)
@@ -36,7 +36,7 @@ public static class TeleportHud
                 if (o == 0 && v.TeleportFrac >= 0)
                 {
                     float pulse = 0.5f + 0.5f * MathF.Sin(t * 7f);
-                    GroundRing(ctx, c, MathF.Max(0.3f, r * v.TeleportFrac), new Color(215, 250, 255, (int)(170 + 80 * pulse)), 32);
+                    GroundRing(ctx, c, MathF.Max(0.3f, r * v.TeleportFrac), new Colour(215, 250, 255, (int)(170 + 80 * pulse)), 32);
                 }
             }
         }
@@ -60,7 +60,7 @@ public static class TeleportHud
     }
 
     /// <summary>2D, after the cursor hint: "Teleport: N E · T s" next to the mouse.</summary>
-    public static void Draw2D(GameContext ctx, SelectionController sel, bool mouseOverUi)
+    public static void DrawScreen(GameContext ctx, SelectionController sel, bool mouseOverUi)
     {
         if (mouseOverUi || sel.Mode != Mode.Teleport || ctx.PickGround(FrameClock.Mouse) is not Vector3 g) return;
         var p = ctx.Terrain.Clamp(new Vector2(g.X, g.Z), 1f);
@@ -76,7 +76,7 @@ public static class TeleportHud
     private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
 
     /// <summary>A parabolic arc above the terrain from a to b.</summary>
-    private static void Arc(GameContext ctx, Vector2 a, Vector2 b, Color col)
+    private static void Arc(GameContext ctx, Vector2 a, Vector2 b, Colour col)
     {
         var terrain = ctx.Terrain;
         float lift = Math.Clamp(Vector2.Distance(a, b) * 0.18f, 2f, 30f);
@@ -91,13 +91,13 @@ public static class TeleportHud
         for (int k = 1; k <= seg; k++)
         {
             var cur = Pt(k);
-            if ((k & 1) == 1) Raylib.DrawLine3D(prev, cur, col); // dashed
+            if ((k & 1) == 1) Draw3D.Line(prev, cur, col); // dashed
             prev = cur;
         }
     }
 
     /// <summary>Terrain-following circle (as StrategicHud.GroundRing).</summary>
-    private static void GroundRing(GameContext ctx, Vector2 c, float r, Color col, int seg)
+    private static void GroundRing(GameContext ctx, Vector2 c, float r, Colour col, int seg)
     {
         var terrain = ctx.Terrain;
         Vector3 Pt(int k)
@@ -110,7 +110,7 @@ public static class TeleportHud
         for (int k = 1; k <= seg; k++)
         {
             var cur = Pt(k);
-            Raylib.DrawLine3D(prev, cur, col);
+            Draw3D.Line(prev, cur, col);
             prev = cur;
         }
     }

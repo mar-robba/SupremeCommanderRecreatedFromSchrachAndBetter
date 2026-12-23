@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Persistence;
 using Rts.Client.UI;
 using Rts.Sim.Persistence;
@@ -67,7 +67,7 @@ public sealed class SaveListScreen : IScreen
         float bh = Ui.P(40), by = panel.Y + panel.Height + Ui.P(18), bw = Ui.P(150);
         var sel = (uint)_selected < (uint)_entries.Count ? _entries[_selected] : null;
         bool canOpen = sel?.Info != null && !modal;
-        if (MenuUi.BigButton(Ui.R(x, by, bw, bh), _returnTo != null ? "Back to Game" : "Back", !modal) || (!modal && MenuUi.Key(KeyboardKey.Escape)))
+        if (MenuUi.BigButton(Ui.R(x, by, bw, bh), _returnTo != null ? "Back to Game" : "Back", !modal) || (!modal && MenuUi.KeyPressed(Key.Escape)))
         {
             if (_returnTo != null)
             {
@@ -80,9 +80,9 @@ public sealed class SaveListScreen : IScreen
         var openR = Ui.R(panel.X + panel.Width - bw, by, bw, bh);
         var delR = Ui.R(openR.X - bw - Ui.P(12), by, bw, bh);
         if (MenuUi.BigButton(openR, _replays ? "Play" : "Load", canOpen, primary: true) ||
-            (canOpen && (MenuUi.Key(KeyboardKey.Enter) || MenuUi.Key(KeyboardKey.KpEnter))))
+            (canOpen && (MenuUi.KeyPressed(Key.Enter) || MenuUi.KeyPressed(Key.KpEnter))))
             Open(sel!);
-        if (MenuUi.BigButton(delR, "Delete", sel != null && !modal) || (sel != null && !modal && MenuUi.Key(KeyboardKey.Delete)))
+        if (MenuUi.BigButton(delR, "Delete", sel != null && !modal) || (sel != null && !modal && MenuUi.KeyPressed(Key.Delete)))
             _confirmDelete = sel;
         string folder = $"Folder: {Path.GetFullPath(_replays ? SaveStore.ReplaysDir : SaveStore.SavesDir)}";
         Ui.Text(Ui.Fit(folder, delR.X - x - bw - Ui.P(32), Ui.F(10.5f)), x + bw + Ui.P(16), by + (bh - Ui.F(10.5f)) * 0.5f, Ui.F(10.5f), Ui.TextFaint);
@@ -92,7 +92,7 @@ public sealed class SaveListScreen : IScreen
         Ui.DrawTooltip();
     }
 
-    private void DrawList(Rectangle panel, bool modal)
+    private void DrawList(RectF panel, bool modal)
     {
         float rowH = Ui.P(50), pad = Ui.P(8);
         var inner = Ui.Inset(panel, pad);
@@ -106,19 +106,19 @@ public sealed class SaveListScreen : IScreen
         }
         int visible = Math.Max(1, (int)(inner.Height / rowH));
         float maxScroll = Math.Max(0, _entries.Count - visible);
-        if (!modal && Ui.Hover(panel)) _scroll -= Raylib.GetMouseWheelMove() * 3;
+        if (!modal && Ui.Hover(panel)) _scroll -= UserInput.Wheel() * 3;
         _scroll = Math.Clamp(_scroll, 0, maxScroll);
         int first = (int)_scroll;
 
-        Raylib.BeginScissorMode((int)inner.X, (int)inner.Y, (int)inner.Width, (int)inner.Height);
+        Draw2D.BeginScissor((int)inner.X, (int)inner.Y, (int)inner.Width, (int)inner.Height);
         for (int i = first; i < _entries.Count && i < first + visible + 1; i++)
         {
             var e = _entries[i];
             var r = Ui.R(inner.X, inner.Y + (i - first) * rowH, inner.Width - (maxScroll > 0 ? Ui.P(10) : 0), rowH - Ui.P(4));
             bool hover = !modal && Ui.Hover(r) && Ui.Hover(inner);
             bool sel = i == _selected;
-            Raylib.DrawRectangleRec(r, sel ? new Color(38, 62, 92, 235) : hover ? new Color(30, 42, 58, 220) : new Color(18, 25, 34, 200));
-            Raylib.DrawRectangleLinesEx(r, 1, sel ? Ui.Accent : new Color(52, 66, 84, 255));
+            Draw2D.RectangleRec(r, sel ? new Colour(38, 62, 92, 235) : hover ? new Colour(30, 42, 58, 220) : new Colour(18, 25, 34, 200));
+            Draw2D.RectangleLinesEx(r, 1, sel ? Ui.Accent : new Colour(52, 66, 84, 255));
             DrawRow(r, e);
             if (hover && Ui.LeftClickIn(r))
             {
@@ -130,16 +130,16 @@ public sealed class SaveListScreen : IScreen
                 if (dbl && e.Info != null) Open(e);
             }
         }
-        Raylib.EndScissorMode();
+        Draw2D.EndScissor();
         if (maxScroll > 0)
         {
             float th = inner.Height * visible / _entries.Count;
             float ty = inner.Y + (inner.Height - th) * (_scroll / maxScroll);
-            Raylib.DrawRectangle((int)(inner.X + inner.Width - Ui.P(6)), (int)ty, (int)Ui.P(5), (int)th, new Color(90, 110, 132, 200));
+            Draw2D.Rectangle((int)(inner.X + inner.Width - Ui.P(6)), (int)ty, (int)Ui.P(5), (int)th, new Colour(90, 110, 132, 200));
         }
     }
 
-    private void DrawRow(Rectangle r, SaveEntry e)
+    private void DrawRow(RectF r, SaveEntry e)
     {
         bool ok = e.Info != null;
         int f1 = Ui.F(14), f2 = Ui.F(11.5f);
@@ -157,7 +157,7 @@ public sealed class SaveListScreen : IScreen
             if (tx + tw > r.X + r.Width - dateW - Ui.P(24)) break;
             var tr = Ui.R(tx, y1 + (f1 - tf) * 0.5f - Ui.P(2), tw, tf + Ui.P(4));
             var c = tag == "SANDBOX" ? Ui.EnergyColor : tag == "OTHER BUILD" ? Ui.Warn : tag.StartsWith("WINNER") ? Ui.Good : Ui.Accent;
-            Raylib.DrawRectangleLinesEx(tr, 1, c);
+            Draw2D.RectangleLinesEx(tr, 1, c);
             Ui.TextCentered(tag, tr, tf, c, true);
             tx += tw + Ui.P(6);
         }
@@ -168,8 +168,8 @@ public sealed class SaveListScreen : IScreen
     private void KeyboardNavigation()
     {
         if (_entries.Count == 0) return;
-        if (MenuUi.Key(KeyboardKey.Down)) _selected = Math.Min(_entries.Count - 1, _selected + 1);
-        if (MenuUi.Key(KeyboardKey.Up)) _selected = Math.Max(0, _selected - 1);
+        if (MenuUi.KeyPressed(Key.Down)) _selected = Math.Min(_entries.Count - 1, _selected + 1);
+        if (MenuUi.KeyPressed(Key.Up)) _selected = Math.Max(0, _selected - 1);
     }
 
     private void DrawModal()

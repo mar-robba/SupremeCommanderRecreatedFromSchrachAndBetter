@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -45,7 +46,7 @@ public sealed unsafe class QuadBatch : IDisposable
     public void Begin() => _count = 0;
 
     /// <summary>Adds a quad a-b-c-d with uv (0,0),(1,0),(1,1),(0,1) or the given uv rectangle.</summary>
-    public void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color col, float shape, float seed, Vector4? uvRect = null)
+    public void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Colour col, float shape, float seed, Vector4? uvRect = null)
     {
         int page = _count / QuadsPerPage;
         if (page >= 8) return; // hard cap: 131k quads
@@ -55,7 +56,7 @@ public sealed unsafe class QuadBatch : IDisposable
         var pos = (Vector3*)m.Vertices;
         var uv = (Vector2*)m.TexCoords;
         var uv2 = (Vector2*)m.TexCoords2;
-        var cl = (Color*)m.Colors;
+        var cl = (Colour*)m.Colors;
         pos[v] = a; pos[v + 1] = b; pos[v + 2] = c; pos[v + 3] = d;
         var r = uvRect ?? new Vector4(0, 0, 1, 1);
         uv[v] = new Vector2(r.X, r.Y); uv[v + 1] = new Vector2(r.Z, r.Y); uv[v + 2] = new Vector2(r.Z, r.W); uv[v + 3] = new Vector2(r.X, r.W);
@@ -66,7 +67,7 @@ public sealed unsafe class QuadBatch : IDisposable
     }
 
     /// <summary>Camera-facing square billboard.</summary>
-    public void Billboard(Vector3 c, float size, float rot, Vector3 right, Vector3 up, Color col, float shape, float seed)
+    public void Billboard(Vector3 c, float size, float rot, Vector3 right, Vector3 up, Colour col, float shape, float seed)
     {
         float cs = MathF.Cos(rot) * size * 0.5f, sn = MathF.Sin(rot) * size * 0.5f;
         var r = right * cs + up * sn;
@@ -75,7 +76,7 @@ public sealed unsafe class QuadBatch : IDisposable
     }
 
     /// <summary>Quad stretched along a world axis (v along the axis, head at +v), facing the camera.</summary>
-    public void Streak(Vector3 head, Vector3 dir, float length, float width, Vector3 camPos, Color col, float shape, float seed)
+    public void Streak(Vector3 head, Vector3 dir, float length, float width, Vector3 camPos, Colour col, float shape, float seed)
     {
         var toCam = camPos - head;
         var side = Vector3.Cross(dir, toCam);
@@ -87,7 +88,7 @@ public sealed unsafe class QuadBatch : IDisposable
     }
 
     /// <summary>Horizontal (ground-aligned) quad.</summary>
-    public void Flat(Vector3 c, float size, float rot, Color col, float shape, float seed)
+    public void Flat(Vector3 c, float size, float rot, Colour col, float shape, float seed)
     {
         float cs = MathF.Cos(rot) * size * 0.5f, sn = MathF.Sin(rot) * size * 0.5f;
         var r = new Vector3(cs, 0, sn);
@@ -96,7 +97,7 @@ public sealed unsafe class QuadBatch : IDisposable
     }
 
     /// <summary>Screen-space quad (pixels), for use outside BeginMode3D.</summary>
-    public void Screen(Vector2 center, float size, Color col, Vector4 uvRect)
+    public void Screen(Vector2 center, float size, Colour col, Vector4 uvRect)
     {
         float h = size * 0.5f;
         Add(new Vector3(center.X - h, center.Y - h, 0), new Vector3(center.X + h, center.Y - h, 0),
@@ -115,7 +116,7 @@ public sealed unsafe class QuadBatch : IDisposable
             Raylib.UpdateMeshBuffer(m, Mesh.VboIdIndexVertices, m.Vertices, n * 4 * sizeof(Vector3), 0);
             Raylib.UpdateMeshBuffer(m, Mesh.VboIdIndexTexCoords, m.TexCoords, n * 4 * sizeof(Vector2), 0);
             Raylib.UpdateMeshBuffer(m, Mesh.VboIdIndexTexCoords2, m.TexCoords2, n * 4 * sizeof(Vector2), 0);
-            Raylib.UpdateMeshBuffer(m, Mesh.VboIdIndexColors, m.Colors, n * 4 * sizeof(Color), 0);
+            Raylib.UpdateMeshBuffer(m, Mesh.VboIdIndexColors, m.Colors, n * 4 * sizeof(Colour), 0);
             var draw = m;
             draw.TriangleCount = n * 2;
             Raylib.DrawMesh(draw, Material, Matrix4x4.Identity);

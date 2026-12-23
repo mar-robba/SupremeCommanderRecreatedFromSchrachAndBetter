@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.Scenario;
 
@@ -20,7 +20,7 @@ public sealed class SandboxConsole
     private List<string> _suggestions = new();
     private string _suggestFor = "\0";
     public bool Open;
-    public Rectangle Rect;
+    public RectF Rect;
 
     public bool Focused => Open && _input.Focused;
 
@@ -59,21 +59,21 @@ public sealed class SandboxConsole
         if (!Open) return null;
         Layout();
         // Click inside focuses, click outside gives the keyboard back to the game (the console stays visible).
-        if (Raylib.IsMouseButtonPressed(MouseButton.Left)) { if (Ui.Hover(Rect)) _input.Focus(); else _input.Focused = false; }
+        if (UserInput.MousePressed(MouseKey.Left)) { if (Ui.Hover(Rect)) _input.Focus(); else _input.Focused = false; }
         if (!_input.Focused) return null;
 
-        if (Raylib.IsKeyPressed(KeyboardKey.Up) && _history.Count > 0)
+        if (UserInput.KeyPressed(Key.Up) && _history.Count > 0)
         {
             _historyPos = _historyPos < 0 ? _history.Count - 1 : Math.Max(0, _historyPos - 1);
             _input.Text = _history[_historyPos];
         }
-        if (Raylib.IsKeyPressed(KeyboardKey.Down) && _historyPos >= 0)
+        if (UserInput.KeyPressed(Key.Down) && _historyPos >= 0)
         {
             _historyPos++;
             if (_historyPos >= _history.Count) { _historyPos = -1; _input.Text = ""; }
             else _input.Text = _history[_historyPos];
         }
-        if (Raylib.IsKeyPressed(KeyboardKey.Tab))
+        if (UserInput.KeyPressed(Key.Tab))
         {
             var done = SandboxConsoleParser.Complete(_input.Text, ctx);
             if (done != null) _input.Text = done;
@@ -102,8 +102,8 @@ public sealed class SandboxConsole
         Layout();
         var r = Rect;
         byte alpha = (byte)(_input.Focused ? 235 : 170);
-        Raylib.DrawRectangleRec(r, new Color(6, 10, 16, (int)alpha));
-        Raylib.DrawRectangleLinesEx(r, 1, _input.Focused ? Ui.Accent : Ui.PanelBorder);
+        Draw2D.RectangleRec(r, new Colour(6, 10, 16, (int)alpha));
+        Draw2D.RectangleLinesEx(r, 1, _input.Focused ? Ui.Accent : Ui.PanelBorder);
         int fs = Ui.F(12);
         float lh = fs + Ui.P(3);
         Ui.Text("SANDBOX CONSOLE", r.X + Ui.P(8), r.Y + Ui.P(5), Ui.F(10), Ui.TextFaint, true);
@@ -128,8 +128,8 @@ public sealed class SandboxConsole
         {
             float sh = _suggestions.Count * lh + Ui.P(8);
             var sr = Ui.R(r.X, r.Y + r.Height + Ui.P(2), r.Width, sh);
-            Raylib.DrawRectangleRec(sr, new Color(10, 16, 24, 230));
-            Raylib.DrawRectangleLinesEx(sr, 1, Ui.PanelBorder);
+            Draw2D.RectangleRec(sr, new Colour(10, 16, 24, 230));
+            Draw2D.RectangleLinesEx(sr, 1, Ui.PanelBorder);
             float sy = sr.Y + Ui.P(4);
             foreach (var s in _suggestions)
             {

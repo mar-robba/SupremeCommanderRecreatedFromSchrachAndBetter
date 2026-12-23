@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Sim.Snapshot;
 
 namespace Rts.Client.Rendering;

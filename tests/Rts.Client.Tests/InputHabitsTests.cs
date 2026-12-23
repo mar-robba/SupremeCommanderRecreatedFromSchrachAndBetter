@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Menus;
 
@@ -26,28 +27,28 @@ public unsafe class InputHabitsTests : IDisposable
 
     public void Dispose()
     {
-        foreach (KeyboardKey k in Enum.GetValues<KeyboardKey>()) Play(KeyUp, (int)k);
-        foreach (MouseButton m in Enum.GetValues<MouseButton>()) Play(ButtonUp, (int)m);
+        foreach (Key k in Enum.GetValues<Key>()) Play(KeyUp, (int)k);
+        foreach (MouseKey m in Enum.GetValues<MouseKey>()) Play(ButtonUp, (int)m);
         Play(Wheel, 0);
         Empty();
     }
 
     private static void Empty()
     {
-        while (Raylib.GetKeyPressed() != 0) { }
+        while (UserInput.NextKey() != 0) { }
     }
 
     [Fact]
     public void AKeyIsPressedOnceAndDownWhileHeld()
     {
-        Assert.False(MenuUi.Key(KeyboardKey.Enter));
-        Play(KeyDown, (int)KeyboardKey.Enter);
-        Assert.True(MenuUi.Key(KeyboardKey.Enter));
-        Assert.True(Raylib.IsKeyDown(KeyboardKey.Enter));
-        Assert.False(Raylib.IsKeyDown(KeyboardKey.KpEnter)); // two keys, two numbers
-        Play(KeyUp, (int)KeyboardKey.Enter);
-        Assert.False(MenuUi.Key(KeyboardKey.Enter));
-        Assert.False(Raylib.IsKeyDown(KeyboardKey.Enter));
+        Assert.False(MenuUi.KeyPressed(Key.Enter));
+        Play(KeyDown, (int)Key.Enter);
+        Assert.True(MenuUi.KeyPressed(Key.Enter));
+        Assert.True(UserInput.KeyDown(Key.Enter));
+        Assert.False(UserInput.KeyDown(Key.KpEnter)); // two keys, two numbers
+        Play(KeyUp, (int)Key.Enter);
+        Assert.False(MenuUi.KeyPressed(Key.Enter));
+        Assert.False(UserInput.KeyDown(Key.Enter));
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public unsafe class InputHabitsTests : IDisposable
         Assert.False(Hotkeys.Stop.Pressed());
         Play(KeyDown, (int)Hotkeys.Stop.Key);
         Assert.True(Hotkeys.Stop.Pressed());
-        Play(KeyDown, (int)KeyboardKey.RightControl); // either Control counts, and Control must match
+        Play(KeyDown, (int)Key.RightControl); // either Control counts, and Control must match
         Assert.False(Hotkeys.Stop.Pressed());
     }
 
@@ -64,28 +65,28 @@ public unsafe class InputHabitsTests : IDisposable
     [Fact]
     public void KeysQueueInTheOrderTheyWerePressedAndEndWithZero()
     {
-        foreach (var k in new[] { KeyboardKey.LeftShift, KeyboardKey.G, KeyboardKey.Kp7 }) Play(KeyDown, (int)k);
-        Assert.Equal([340, 71, 327, 0, 0], new[] { Raylib.GetKeyPressed(), Raylib.GetKeyPressed(), Raylib.GetKeyPressed(), Raylib.GetKeyPressed(), Raylib.GetKeyPressed() });
+        foreach (var k in new[] { Key.LeftShift, Key.G, Key.Kp7 }) Play(KeyDown, (int)k);
+        Assert.Equal([340, 71, 327, 0, 0], new[] { UserInput.NextKey(), UserInput.NextKey(), UserInput.NextKey(), UserInput.NextKey(), UserInput.NextKey() });
     }
 
     [Fact]
     public void TheWheelAwayFromTheHandIsPositive()
     {
-        Assert.Equal(0f, Raylib.GetMouseWheelMove());
+        Assert.Equal(0f, UserInput.Wheel());
         Play(Wheel, 0, 1);
-        Assert.Equal(1f, Raylib.GetMouseWheelMove());
+        Assert.Equal(1f, UserInput.Wheel());
         Play(Wheel, 0, -2);
-        Assert.Equal(-2f, Raylib.GetMouseWheelMove());
+        Assert.Equal(-2f, UserInput.Wheel());
     }
 
     [Fact]
     public void MouseButtonsHaveTheirOwnState()
     {
-        Play(ButtonDown, (int)MouseButton.Right);
-        Assert.Equal((true, true), ((bool)Raylib.IsMouseButtonPressed(MouseButton.Right), (bool)Raylib.IsMouseButtonDown(MouseButton.Right)));
-        Assert.Equal((false, false), ((bool)Raylib.IsMouseButtonDown(MouseButton.Left), (bool)Raylib.IsMouseButtonDown(MouseButton.Middle)));
-        Play(ButtonUp, (int)MouseButton.Right);
-        Assert.Equal((false, false), ((bool)Raylib.IsMouseButtonDown(MouseButton.Right), (bool)Raylib.IsMouseButtonReleased(MouseButton.Left)));
+        Play(ButtonDown, (int)MouseKey.Right);
+        Assert.Equal((true, true), ((bool)UserInput.MousePressed(MouseKey.Right), (bool)UserInput.MouseDown(MouseKey.Right)));
+        Assert.Equal((false, false), ((bool)UserInput.MouseDown(MouseKey.Left), (bool)UserInput.MouseDown(MouseKey.Middle)));
+        Play(ButtonUp, (int)MouseKey.Right);
+        Assert.Equal((false, false), ((bool)UserInput.MouseDown(MouseKey.Right), (bool)UserInput.MouseReleased(MouseKey.Left)));
     }
 
     /// <summary>Written by the game of 2026-12-22, before the doors: the text stays, whatever the types are called.</summary>

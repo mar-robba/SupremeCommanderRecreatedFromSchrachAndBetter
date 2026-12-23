@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client;
 
@@ -56,7 +57,7 @@ public static partial class ShotList
         Dictionary<(string Scene, string Zoom), ThumbCompare>? verdicts = null;
         if (compare)
         {
-            Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
+            GameWindow.WarningsOnly();
             verdicts = CompareThumbsOfRun(scenes, results, thumbDir, outDir, bless, out bool thumbsFailed);
             if (thumbsFailed) exit = 1;
         }
@@ -159,10 +160,10 @@ public static partial class ShotList
     {
         int cols = scenes.Count == 0 ? 1 : scenes.Max(s => s.Views.Length);
         var (sw, sh, tw, th) = SheetSize(scenes.Count, cols, shotW, shotH, tileW);
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-        Raylib.SetConfigFlags(ConfigFlags.HiddenWindow);
-        Raylib.InitWindow(320, 200, "shotlist");
-        var sheet = Raylib.GenImageColor(sw, sh, new Color(24, 26, 30, 255));
+        GameWindow.WarningsOnly();
+        GameWindow.SetFlagsBeforeOpen(WindowFlags.HiddenWindow);
+        GameWindow.Open(320, 200, "shotlist");
+        var sheet = RaylibTypes.GenImageColor(sw, sh, new Colour(24, 26, 30, 255));
         for (int row = 0; row < scenes.Count; row++)
             for (int col = 0; col < scenes[row].Views.Length; col++)
             {
@@ -174,7 +175,7 @@ public static partial class ShotList
                 {
                     var tile = Raylib.LoadImage(results[k].Path);
                     Raylib.ImageResize(ref tile, tw, th);
-                    Raylib.ImageDraw(ref sheet, tile, new Rectangle(0, 0, tw, th), new Rectangle(x, y, tw, th), Color.White);
+                    RaylibTypes.ImageDraw(ref sheet, tile, new RectF(0, 0, tw, th), new RectF(x, y, tw, th), Colour.White);
                     Raylib.UnloadImage(tile);
                 }
                 string label = Label(scenes[row].Name, zoom, ok ? results[k].GpuMs : null);
@@ -185,15 +186,15 @@ public static partial class ShotList
                     failed = c.Failed;
                     if (failed) // the A6 mark: a red frame and the verdict over the tile
                     {
-                        var red = new Color(240, 60, 50, 255);
-                        Raylib.ImageDrawRectangleLines(ref sheet, new Rectangle(x + 2, y + 2, tw - 4, th - 4), 6, red);
+                        var red = new Colour(240, 60, 50, 255);
+                        Raylib.ImageDrawRectangleLines(ref sheet, new RectF(x + 2, y + 2, tw - 4, th - 4), 6, red);
                         Raylib.ImageDrawText(ref sheet, ThumbTag(c), x + 16, y + 14, 40, red);
                     }
                 }
-                Raylib.ImageDrawText(ref sheet, label, x + 6, y + th + 3, 18, ok && !failed ? new Color(225, 228, 232, 255) : new Color(240, 90, 80, 255));
+                Raylib.ImageDrawText(ref sheet, label, x + 6, y + th + 3, 18, ok && !failed ? new Colour(225, 228, 232, 255) : new Colour(240, 90, 80, 255));
             }
         Raylib.ExportImage(sheet, path);
         Raylib.UnloadImage(sheet);
-        Raylib.CloseWindow();
+        GameWindow.Close();
     }
 }

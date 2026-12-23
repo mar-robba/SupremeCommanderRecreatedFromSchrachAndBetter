@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Menus;
@@ -78,7 +78,7 @@ public sealed partial class SettingsScreen : IScreen
         }
 
         string back = _returnTo != null ? "Back to Game" : "Back";
-        if (MenuUi.BigButton(Ui.R(x, panel.Y + panel.Height + Ui.P(20), Ui.P(160), Ui.P(40)), back, !keysBusy) && !keysBusy || !keysBusy && !_keys.Capturing && MenuUi.Key(KeyboardKey.Escape))
+        if (MenuUi.BigButton(Ui.R(x, panel.Y + panel.Height + Ui.P(20), Ui.P(160), Ui.P(40)), back, !keysBusy) && !keysBusy || !keysBusy && !_keys.Capturing && MenuUi.KeyPressed(Key.Escape))
         {
             if (_returnTo != null)
             {

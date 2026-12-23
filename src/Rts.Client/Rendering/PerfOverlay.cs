@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -31,7 +31,7 @@ public sealed class PerfOverlay
         // Record the previous frame (raylib measures the full frame time, including the vsync wait).
         if (_start != 0)
         {
-            float frame = Raylib.GetFrameTime() * 1000f;
+            float frame = GameWindow.FrameTime() * 1000f;
             _frame[_i] = frame;
             _i = (_i + 1) % _frame.Length;
             _n = Math.Min(_n + 1, _frame.Length);
@@ -61,14 +61,14 @@ public sealed class PerfOverlay
         avg /= _n;
         cpu /= _n;
         string s = $"frame {avg:F1} ms ({1000f / MathF.Max(0.01f, avg):F0} fps, max {max:F1})  cpu {cpu:F1} ms  |  units drawn {units.DrawnUnits}  draws {units.DrawCalls}  |  particles {fx.ParticleCount}  proj {fx.ProjectileCount}  terrain {TerrainRenderer.TrianglesDrawn / 1000}k tris";
-        string g = $"{Raylib.GetFPS()} fps  ·  tick {snap.Tick}  ·  sim {snap.TickDurationMs:F1} ms  ·  units {snap.UnitCount}";
+        string g = $"{GameWindow.Fps()} fps  ·  tick {snap.Tick}  ·  sim {snap.TickDurationMs:F1} ms  ·  units {snap.UnitCount}";
         int fs = UI.Ui.F(11);
-        float sw = Raylib.GetScreenWidth(), rowH = fs + UI.Ui.P(6), pad = UI.Ui.P(6);
+        float sw = GameWindow.Width(), rowH = fs + UI.Ui.P(6), pad = UI.Ui.P(6);
         y += UI.Ui.P(4);
-        foreach (var (text, col) in new[] { (g, new Color(200, 215, 230, 255)), (s, avg > 20f ? new Color(255, 170, 90, 255) : new Color(170, 230, 170, 255)) })
+        foreach (var (text, col) in new[] { (g, new Colour(200, 215, 230, 255)), (s, avg > 20f ? new Colour(255, 170, 90, 255) : new Colour(170, 230, 170, 255)) })
         {
             float w = MathF.Ceiling(UI.Ui.Measure(text, fs));
-            Raylib.DrawRectangleRec(new Rectangle(sw - w - 2 * pad - UI.Ui.P(4), y, w + 2 * pad, rowH), new Color(15, 20, 28, 170));
+            Draw2D.RectangleRec(new RectF(sw - w - 2 * pad - UI.Ui.P(4), y, w + 2 * pad, rowH), new Colour(15, 20, 28, 170));
             UI.Ui.Text(text, sw - w - pad - UI.Ui.P(4), y + UI.Ui.P(3), fs, col);
             y += rowH;
         }

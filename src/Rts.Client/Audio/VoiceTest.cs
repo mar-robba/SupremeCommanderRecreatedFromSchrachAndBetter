@@ -22,7 +22,7 @@ public static class VoiceTest
         bool device = !args.Contains("--nosound");
         if (device)
         {
-            Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
+            GameWindow.WarningsOnly();
             Raylib.InitAudioDevice();
             device = Raylib.IsAudioDeviceReady();
             if (!device) Console.WriteLine("No audio device: printing only.");

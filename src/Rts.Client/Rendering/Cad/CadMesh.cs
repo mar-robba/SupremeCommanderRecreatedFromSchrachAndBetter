@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering.Cad;
 
@@ -45,7 +45,7 @@ public sealed class CadMesh : IDisposable
 
     /// <summary>The CPU chunks of <paramref name="a"/> at <paramref name="scale"/> game units per metre, each vertex
     /// coloured by <paramref name="pieceColors"/> (headless: tests check them without a GPU).</summary>
-    public static List<CadChunkData> BuildChunks(CadAsset a, float scale, Color[] pieceColors)
+    public static List<CadChunkData> BuildChunks(CadAsset a, float scale, Colour[] pieceColors)
     {
         var chunks = new List<CadChunkData>();
         for (int n = 0; n < a.Nodes.Length; n++)
@@ -90,7 +90,7 @@ public sealed class CadMesh : IDisposable
     }
 
     /// <summary>Builds and uploads the chunks (needs the GL context).</summary>
-    public static CadMesh Build(CadAsset a, float scale, Color[] pieceColors)
+    public static CadMesh Build(CadAsset a, float scale, Colour[] pieceColors)
     {
         var sw = Stopwatch.StartNew();
         var data = BuildChunks(a, scale, pieceColors);

@@ -1,10 +1,10 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
 /// <summary>Simplified mesh arrays (16-bit indices, the vertex layout of <see cref="MeshBuilder"/>).</summary>
-public sealed record LodMeshData(Vector3[] Pos, Vector3[] Nrm, Color[] Col, ushort[] Idx)
+public sealed record LodMeshData(Vector3[] Pos, Vector3[] Nrm, Colour[] Col, ushort[] Idx)
 {
     public int Triangles => Idx.Length / 3;
 }
@@ -21,7 +21,7 @@ public static class MeshLod
     /// <summary>Default grid resolution along the longest model axis.</summary>
     public const int DefaultCells = 7;
 
-    public static LodMeshData Simplify(ReadOnlySpan<Vector3> pos, ReadOnlySpan<Vector3> nrm, ReadOnlySpan<Color> col,
+    public static LodMeshData Simplify(ReadOnlySpan<Vector3> pos, ReadOnlySpan<Vector3> nrm, ReadOnlySpan<Colour> col,
                                        ReadOnlySpan<ushort> idx, int cellsPerAxis = DefaultCells)
     {
         int n = pos.Length;
@@ -85,7 +85,7 @@ public static class MeshLod
         Array.Fill(used, -1);
         var fPos = new List<Vector3>();
         var fNrm = new List<Vector3>();
-        var fCol = new List<Color>();
+        var fCol = new List<Colour>();
         for (int t = 0; t + 2 < idx.Length; t += 3)
         {
             int a = idx[t], b = idx[t + 1], c = idx[t + 2];
@@ -108,7 +108,7 @@ public static class MeshLod
                 fNrm.Add(nn.LengthSquared() > 1e-12f ? Vector3.Normalize(nn) : Vector3.UnitY);
                 var cc = oCol[o] / oCnt[o];
                 // The tag (alpha) is the bucket key: identical for every member, so it survives exactly.
-                fCol.Add(new Color((byte)MathF.Round(cc.X), (byte)MathF.Round(cc.Y), (byte)MathF.Round(cc.Z), (byte)MathF.Round(cc.W)));
+                fCol.Add(new Colour((byte)MathF.Round(cc.X), (byte)MathF.Round(cc.Y), (byte)MathF.Round(cc.Z), (byte)MathF.Round(cc.W)));
             }
             return (ushort)used[o];
         }

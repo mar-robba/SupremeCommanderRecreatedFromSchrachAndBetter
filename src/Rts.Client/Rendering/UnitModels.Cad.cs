@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering.Cad;
 using Rts.Sim.Data;
 
@@ -20,13 +20,13 @@ public static partial class UnitModels
 
     /// <summary>The game palette of the manifest's <c>materials</c> (<see cref="CadManifest.PaletteNames"/>):
     /// colour + material tag of the unit shader.</summary>
-    public static Color CadPalette(string entry) => entry switch
+    public static Colour CadPalette(string entry) => entry switch
     {
         "hull" => Hull,
         "hull_dark" => HullDark,
-        "dark" => new Color((byte)50, (byte)53, (byte)58, Materials.UnitMaterials.TagDark),
+        "dark" => new Colour((byte)50, (byte)53, (byte)58, Materials.UnitMaterials.TagDark),
         "metal_light" => HullLight,
-        "barrel" => new Color((byte)62, (byte)65, (byte)70, Materials.UnitMaterials.TagDark),
+        "barrel" => new Colour((byte)62, (byte)65, (byte)70, Materials.UnitMaterials.TagDark),
         "black" => Black,
         "hazard" => Mat.M(196, 158, 52),
         "glow_warm" => GlowY,
@@ -37,7 +37,7 @@ public static partial class UnitModels
 
     /// <summary>Per piece its vertex colour: the team colour for the manifest's <c>team</c> pieces, else its
     /// material's palette entry.</summary>
-    public static Color[] CadColors(CadAsset a) =>
+    public static Colour[] CadColors(CadAsset a) =>
         a.Glb.Pieces.Select(p => a.TeamPiece[p.Index] ? Team : CadPalette(a.Manifest.PaletteOf(p.Material) ?? "hull")).ToArray();
 
     /// <summary>The asset name of a <c>cad:NAME</c> shape (false = another shape).</summary>
@@ -116,7 +116,7 @@ public static partial class UnitModels
         int n = src.VertexCount;
         var pos = new Vector3[n];
         var nrm = new Vector3[n];
-        var col = new Color[n];
+        var col = new Colour[n];
         for (int i = 0; i < n; i++) { pos[i] = src.Positions[i] + lift; nrm[i] = src.NormalAt(i); col[i] = src.ColorAt(i); }
         var idx = new int[src.Indices.Count];
         for (int i = 0; i < idx.Length; i++) idx[i] = src.Indices[i];

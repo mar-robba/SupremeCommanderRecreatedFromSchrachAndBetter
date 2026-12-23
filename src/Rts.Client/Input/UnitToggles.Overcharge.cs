@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
@@ -17,7 +17,7 @@ namespace Rts.Client.Input;
 /// </summary>
 public static partial class UnitToggles
 {
-    public static KeyboardKey OverchargeHotkey => Hotkeys.Overcharge.Key;
+    public static Key OverchargeHotkey => Hotkeys.Overcharge.Key;
     public static string OverchargeKeyName => Hotkeys.Overcharge.Label;
 
     /// <summary>Overcharge state of a selection. Count = controllable units with an Overcharge weapon, On = how many
