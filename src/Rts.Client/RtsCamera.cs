@@ -279,7 +279,7 @@ public sealed class RtsCamera
         if (CameraZoomMath.Arrived(Distance, TargetDistance)) _zoomAnchor = null;
     }
 
-    /// <summary>Ends a free look (key released, cinematic camera, input off): shows the cursor again.</summary>
+    /// <summary>Ends a free look (key released, cinematic camera, input off, a menu or the end of the game): shows the cursor again.</summary>
     public void EndFreeLook()
     {
         if (!FreeLooking) return;

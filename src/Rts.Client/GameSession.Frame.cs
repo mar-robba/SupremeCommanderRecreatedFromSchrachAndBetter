@@ -24,6 +24,7 @@ public sealed partial class GameSession
     /// </summary>
     public void Frame(float dt, bool interactive = true)
     {
+        if (!interactive) _camera.EndFreeLook(); // a menu or the end of the game comes while the key is held: it needs the pointer
         if (Gfx.Vulkan) { FrameVulkan(dt, interactive); return; } // (VK4) GameSession.FrameVulkan.cs
         var ctx = Ctx;
         ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette); // (I5) team colours option (also changed in game)
