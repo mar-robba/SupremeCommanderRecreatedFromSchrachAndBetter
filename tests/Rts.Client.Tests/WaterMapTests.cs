@@ -112,7 +112,8 @@ public class WaterMapTests
         });
         WaterSky.SyncClock(1, 0); // game time 0
         using var passes = new WaterPasses(device);
-        using WaterMap map = WaterMap.Of(device, Lake(), Level, foam: true)!;
+        SamplerHandle smooth = device.CreateSampler("smooth", linear: true, repeat: false);
+        using WaterMap map = WaterMap.Of(device, Lake(), Biome.Temperate, Level, smooth)!;
         for (int i = 0; i < stamps.Length; i++)
         {
             WaterSky.SyncClock(i == 0 ? 101 : 131, 0);

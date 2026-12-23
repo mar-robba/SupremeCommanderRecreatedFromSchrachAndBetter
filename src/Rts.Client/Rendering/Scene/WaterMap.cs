@@ -20,28 +20,46 @@ public sealed class WaterMap : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     public record struct WaterTile(Vector2 Corner, Vector2 Size);
 
+    /// <summary>water.glsl.</summary>
+    [StructLayout(LayoutKind.Sequential, Size = 112)]
+    private struct Water
+    {
+        public Vector3 Shallow;
+        public float Level;
+        public Vector3 Deep;
+        public float Glow;
+        public Vector3 Foam;
+        public float Plain;
+        public Vector2 MapSize, ShorePerUnit, ShoreFrom;
+        public float ShoreRange;
+        public uint Shore, Smoothing;
+        public float Time;
+        public WakeGrid Wakes;
+    }
+
     private const int Side = TerrainRenderer.ChunkSize, MostCells = 2048;
 
     private readonly GpuDevice _device;
     private readonly Tile[] _tiles;
-    private readonly BufferHandle _tileRows, _cells, _stamps;
+    private readonly BufferHandle _tileRows, _cells, _stamps, _block;
     private readonly TextureHandle _shore;
     private readonly float _level;
     private WakeGrid _wakes;
     private double _time;
+    private Water _now;
 
     public int TileCount => _tiles.Length;
     /// <summary>The foam's grid, with the time of this frame.</summary>
     public WakeGrid Wakes => _wakes;
 
     /// <summary>Null when no square of the map is wet.</summary>
-    public static WaterMap? Of(GpuDevice device, Terrain terrain, float level, bool foam)
+    public static WaterMap? Of(GpuDevice device, Terrain terrain, Biome biome, float level, SamplerHandle smooth)
     {
         Tile[] tiles = level > 0 ? Wet(terrain.Heights, terrain.Width, terrain.Height, level) : [];
-        return tiles.Length > 0 ? new WaterMap(device, terrain, level, tiles, foam) : null;
+        return tiles.Length > 0 ? new WaterMap(device, terrain, BiomePalettes.For(biome), level, tiles, smooth) : null;
     }
 
-    private WaterMap(GpuDevice device, Terrain terrain, float level, Tile[] tiles, bool foam)
+    private WaterMap(GpuDevice device, Terrain terrain, BiomePalette colors, float level, Tile[] tiles, SamplerHandle smooth)
     {
         (_device, _tiles, _level) = (device, tiles, level);
         _tileRows = device.CreateBuffer("map", "water tiles", tiles.Length * Unsafe.SizeOf<WaterTile>());
@@ -53,12 +71,21 @@ public sealed class WaterMap : IDisposable
         device.UploadTexture(_shore, shore);
 
         float cells = MathF.Min(2, (float)MostCells / Math.Max(terrain.Width, terrain.Height));
-        var (across, down) = foam ? ((int)MathF.Ceiling(terrain.Width * cells), (int)MathF.Ceiling(terrain.Height * cells)) : (1, 1);
+        var (across, down) = colors.WaterGlow <= 0 ? ((int)MathF.Ceiling(terrain.Width * cells), (int)MathF.Ceiling(terrain.Height * cells)) : (1, 1);
         _wakes = new WakeGrid { CellsPerUnit = cells, Across = across, Down = down, Life = WaterSkyMath.WakeLife, LogFloor = MathF.Log(WaterSkyMath.WakeFloor) };
         _cells = device.CreateBuffer("map", "wake cells", (long)across * down * sizeof(uint));
         device.Upload<uint>(_cells, 0, new uint[across * down]);
         _stamps = device.CreateBuffer("map", "wake stamps", WaterSky.MaxStamps * Unsafe.SizeOf<WaterSky.WakeStamp>());
         WaterSky.ResetQueue();
+
+        _block = device.CreateBuffer("map", "water", Unsafe.SizeOf<Water>());
+        Vector2 texels = new(terrain.Width / stride + 1, terrain.Height / stride + 1);
+        _now = new Water
+        {
+            Shallow = colors.Shallow, Deep = colors.Deep, Foam = colors.Foam, Glow = colors.WaterGlow, Level = level, MapSize = new Vector2(terrain.Width, terrain.Height),
+            ShorePerUnit = Vector2.One / (texels * stride), ShoreFrom = new Vector2(0.5f) / texels, ShoreRange = WaterSkyMath.ShoreRange,
+            Shore = device.NumberOf(_shore), Smoothing = device.NumberOf(smooth),
+        };
     }
 
     /// <summary>The squares of 64 x 64 cells that hold water. The wet part goes a little over the shore, as the water does (water.frag).</summary>
@@ -145,6 +172,17 @@ public sealed class WaterMap : IDisposable
         return count;
     }
 
+    /// <summary>What water.glsl reads of this frame; after <see cref="TakeStamps"/>.</summary>
+    internal void Update()
+    {
+        (_now.Wakes, _now.Time, _now.Plain) = (_wakes, WaterSky.CloudTime, WaterSky.On ? 0 : 1);
+        _device.Upload<Water>(_block, 0, [_now]);
+    }
+
+    /// <summary>Declares what the surface reads, beside the ground's corners.</summary>
+    internal GpuPass Declare(GpuPass pass) => pass.Reads(_block).Reads(_tileRows).Reads(_cells);
+    internal (ulong Water, ulong Tiles, ulong Cells) Addresses(GpuCommands commands) => (commands.AddressOf(_block), commands.AddressOf(_tileRows), commands.AddressOf(_cells));
+
     internal GpuPass DeclareStamps(GpuPass pass) => pass.Reads(_stamps).Writes(_cells);
     internal (ulong Cells, ulong Stamps) StampAddresses(GpuCommands commands) => (commands.AddressOf(_cells), commands.AddressOf(_stamps));
 
@@ -154,6 +192,6 @@ public sealed class WaterMap : IDisposable
     public void Dispose()
     {
         _device.Destroy(_shore);
-        foreach (BufferHandle buffer in (BufferHandle[])[_tileRows, _cells, _stamps]) _device.Destroy(buffer);
+        foreach (BufferHandle buffer in (BufferHandle[])[_tileRows, _cells, _stamps, _block]) _device.Destroy(buffer);
     }
 }

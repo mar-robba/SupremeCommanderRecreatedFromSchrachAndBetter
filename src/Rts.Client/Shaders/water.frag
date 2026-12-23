@@ -1,0 +1,90 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// What lies behind is already in the picture: this gives the light of the water itself, and in alpha how much of the picture it covers.
+#include "view.glsl"
+#include "sun.glsl"
+#include "fog.glsl"
+#include "sky.glsl"
+#include "lights.glsl"
+#include "ground.glsl"
+#include "water.glsl"
+layout(push_constant) uniform WaterParameters {
+    View view; Sun sun; Fog fog; Sky sky; Lights lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes; uint solidDepth;
+};
+layout(location = 0) in vec3 fromCamera;
+layout(location = 0) out vec4 result;
+
+// Of the triangles that ground.vert draws close to the camera; far away they are coarser and may lie lower than this.
+float GroundHeight(vec2 onMap) {
+    ivec2 cell = clamp(ivec2(floor(onMap)), ivec2(0), ivec2(water.mapSize) - 1);
+    vec2 f = onMap - cell;
+    int at = cell.y * (int(water.mapSize.x) + 1) + cell.x, below = at + int(water.mapSize.x) + 1;
+    float right = corners.rows[at + 1].height, down = corners.rows[below].height;
+    if (f.x + f.y <= 1) {
+        float first = corners.rows[at].height;
+        return first + (right - first) * f.x + (down - first) * f.y;
+    }
+    float last = corners.rows[below + 1].height;
+    return last + (down - last) * (1 - f.x) + (right - last) * (1 - f.y);
+}
+
+// How steep the noise is, for each of its cells: from the four corners, so one reading. It fades where a pixel holds half a cell or more: there it would only flicker.
+vec2 Slope(vec2 p, float cellsPerPixel) {
+    float kept = 1 - smoothstep(0.4, 1, cellsPerPixel);
+    if (kept <= 0) return vec2(0);
+    vec2 cell = floor(p), f = p - cell, u = f * f * (3 - 2 * f), du = 6 * f * (1 - f);
+    vec4 c = textureGather(FromTable(sky.noise, sky.repeating), (cell + 1) / 256, 0); // 0 1, 1 1, 1 0, 0 0
+    return kept * du * vec2(mix(c.z - c.w, c.y - c.x, u.y), mix(c.x - c.w, c.y - c.z, u.x));
+}
+
+// Three crests that run to the shore, one behind the other, each broken up by noise.
+float ShoreWaves(vec2 onMap, float fine) {
+    float far = textureLod(FromTable(water.shore, water.smoothing), onMap * water.shorePerUnit + water.shoreFrom, 0).r * water.shoreRange;
+    if (far >= 9) return 0;
+    float late = Noises(sky, onMap * 0.045).g, sum = 0;
+    for (int i = 0; i < 3; i++) {
+        float way = fract(water.time * 0.075 + i / 3.0 + late * 0.6), x = (far - (1 - way) * 9) / (0.5 + 0.4 * way);
+        sum += exp(-x * x) * smoothstep(0, 0.25, way) * (0.35 + 0.65 * way);
+    }
+    vec2 turned = mat2(0.8, -0.6, 0.6, 0.8) * onMap; // along the axes of the map the gaps would be squares
+    float gaps = Noises(sky, turned * 0.42 + vec2(sky.time * 0.05, 0)).b * 0.65 + Noises(sky, turned * 1.13 - vec2(0, sky.time * 0.07)).a * 0.35;
+    return sum * (1 - smoothstep(3, 9, far)) * smoothstep(0.3, 0.8, gaps * 0.75 + late * 0.45) * (0.7 + 0.45 * fine);
+}
+
+void main() {
+    vec3 onMap = OnMap(view, fromCamera);
+    vec2 p = onMap.xz;
+    float time = sky.time, deep = water.level - GroundHeight(p), pixel = fwidth(deep), cells = length(fwidth(p));
+    if (deep < -0.02) discard; // before the ground close by, or over a coarse piece of it that lies too low
+
+    // The solid thing behind this pixel: how deep it lies, and how far the light goes through the water to it.
+    float beyond = AheadOf(view, texelFetch(FromTable(solidDepth, water.smoothing), ivec2(gl_FragCoord.xy), 0).r) * gl_FragCoord.w - 1;
+    float thick = max(beyond, 0) / gl_FragCoord.w, depth = max(-fromCamera.y * beyond, 0), path = min(length(fromCamera) * max(beyond, 0), 200);
+
+    float wake = water.plain > 0 ? 0 : WakeAt(wakes, water.wakes, p);
+    vec2 slope = Slope(p * 0.45 + time * vec2(0.21, 0.13), cells * 0.45) * 0.27 + Slope(p * 1.1 + time * vec2(-0.17, 0.23) + 31, cells * 1.1) * 0.33
+        + Slope(p * 2.7 + time * vec2(-0.4, 0.31) + 77, cells * 2.7) * 0.27;
+    slope *= 0.28 + min(wake, 1) * 0.35;
+    vec3 n = normalize(vec3(-slope.x, 1, -slope.y)), toEye = -normalize(fromCamera), mirrored = reflect(-toEye, n);
+    mirrored.y = abs(mirrored.y);
+    float fresnel = 0.02 + 0.98 * pow(1 - max(dot(n, toEye), 0), 5), inSun = SunThroughClouds(sky, p);
+
+    float murky = 1 - exp(-depth * 0.32), through = exp(-path * 0.2);
+    vec3 body = mix(water.shallow, water.deep, murky) * (0.62 + 0.4 * max(dot(n, sun.direction.xyz), 0) * inSun);
+    vec3 above = min(SkyColor(sky, sun, p, mirrored), vec3(1)); // the sun's own light comes below, wider than its disc
+    float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9);
+    vec3 own = body * (1 - through) * (1 - mirror) + above * mirror + sun.color.rgb * (pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun);
+    own += LightsOn(lights, onMap, n) * (0.22 + 0.5 * fresnel);
+
+    // Foam: where something solid is just below or breaks through, at the shore, behind ships.
+    vec4 noise = Noises(sky, p * 2.2 + time * vec2(0.35, -0.25));
+    float foam = (1 - smoothstep(0, 0.55, min(thick, max(deep, 0) + 0.6))) * (0.45 + 0.7 * noise.r) + ShoreWaves(p, noise.r) * 0.5 + smoothstep(0.04, 0.7, wake) * (0.55 + 0.6 * noise.b);
+    foam = clamp(foam, 0, 1) * 0.85;
+    own = mix(own, water.foam * (0.75 + 0.3 * inSun), foam);
+
+    vec3 left = mix(vec3(1), water.shallow * 1.7, 0.4) * (through * (1 - mirror) * (1 - foam)); // of the picture behind
+    float seen = dot(left, vec3(1 / 3.0)), covers = max(1 - through * (1 - mirror) * (1 - foam), 1e-3);
+    own = InHaze(fog, InFogOfWar(fog, own / covers, p), fromCamera) * covers;
+    float edge = clamp(deep / max(pixel, 1e-4), 0, 1); // the line of the water ends within a pixel, not in steps
+    result = vec4(own, 1 - seen) * edge;
+}

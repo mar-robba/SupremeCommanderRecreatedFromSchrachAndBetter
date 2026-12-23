@@ -83,7 +83,7 @@ public sealed class SceneMap : IDisposable
             ShoreGlow = new Vector4(BiomePalettes.For(biome).ShoreGlow, 0), Smoothing = device.NumberOf(smooth), Repeating = device.NumberOf(repeating),
         };
         Textures();
-        Water = WaterMap.Of(device, terrain, _now.WaterLevel, foam: BiomePalettes.For(biome).WaterGlow <= 0);
+        Water = WaterMap.Of(device, terrain, biome, _now.WaterLevel, smooth);
         Console.WriteLine($"ground: {_all.Length} pieces, {_textures.Count} textures in {Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0} ms");
     }
 

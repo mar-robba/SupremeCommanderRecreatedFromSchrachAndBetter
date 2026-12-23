@@ -148,6 +148,7 @@ public sealed class ScenePasses : IDisposable
 
         if (shadows) SunShadow(commands);
         if (map.Water is { } wet) _water.Wakes(commands, wet);
+        _water.Look(map.Water, FrameView.Current);
         World(commands, map, width, height, shadows);
         Blended(commands, map, width, height);
         bool glow = quality is { Enabled: true, Bloom: true };
@@ -256,10 +257,11 @@ public sealed class ScenePasses : IDisposable
     }
 
     /// <summary>(VK6 a) What <see cref="Water"/> reads beside the map, the frame, the lights and <see cref="_solidDepth"/>.</summary>
-    private void DeclareWater(GpuPass pass, SceneMap map) { }
+    private void DeclareWater(GpuPass pass, SceneMap map) => _water.Declare(pass);
 
     /// <summary>(VK6 a)</summary>
-    private void Water(GpuCommands commands, SceneMap map, int width, int height) { }
+    private void Water(GpuCommands commands, SceneMap map, int width, int height) =>
+        _water.Draw(commands, Blocks(commands), commands.AddressOf(_lights), map.Addresses(commands).Corners, commands.NumberOf(_solidDepth));
 
     /// <summary>(VK6 b) What <see cref="Effects"/> reads beside the map, the frame, the lights and <see cref="_solidDepth"/>.</summary>
     private void DeclareEffects(GpuPass pass) { }
