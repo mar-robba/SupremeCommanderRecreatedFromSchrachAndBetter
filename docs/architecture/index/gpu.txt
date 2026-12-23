@@ -3,6 +3,7 @@
 # of its doc comment.
 src/Rts.Client/Shaders/FrameData.cs: View, Sun, SkyBands, Fog, LightRow, Lights, LightRows, LightCells -- The camera as shaders read it (view.glsl).
 src/Rts.Client/Shaders/UnitRow.cs: UnitRow -- One unit at one tick as shaders read it (row.glsl):
+src/Rts.Client/Shaders/UnitTables.cs: BoneRow, LevelRow, ModelRow, LevelRows, PivotRows, UnitVertex, SkinVertex, UnitEntry -- A bone at one tick, in model space (units.glsl):
 src/Rts.Gpu/GpuAdapter.cs: GpuAdapter -- One card:
 src/Rts.Gpu/GpuCommands.cs: GpuCommands -- The commands of the frame being recorded;
 src/Rts.Gpu/GpuDevice.Frames.cs: CommandList, FrameSlot, GpuPassTime, GpuDevice -- One command buffer with its pool.

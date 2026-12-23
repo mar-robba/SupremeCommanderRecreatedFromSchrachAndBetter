@@ -43,6 +43,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 | `GpuPipeline.cs`, `PipelineFile.cs` | the record a pipeline is made from, and its shaders; the file of compiled pipelines |
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
 | `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`, `sun.glsl`, `fog.glsl`, `lights.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
+| `units.glsl`, `UnitTables.cs` in the same folder | R4: bones, models, vertices and the list of visible units, and `Stand`: where a corner of a unit stands at this frame ("Units" below) |
 | `tools/Rts.GpuLab/`: `Samples/ProofSample.cs`, `ProofRun.cs`, `Shaders/proof*` | the proof scene (16,384 tanks from unit rows, sun shadow, 4 samples, tone map, a line of text) and what draws it without a window and measures it |
 
 **Shaders**
@@ -87,6 +88,12 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - The bias of `sun.glsl` is 0.0015 of the depth range of the light's matrix: a caster nearer than that to the surface below it gives no shadow, one at just
   that distance gives stripes. Keep the range as short as the lit field allows (the proof scene: 210 units for a field of 260).
 - Not there: the mirrored sky (the table has no cube textures yet: VK5), the materials of units (R4), noise.
+
+**Units** (R4; the tables: [track R](../roadmap2/track-R-render-core.md) section 5)
+- A list of visible units holds a slot, or with `UnitEntry.FrameRow` a row of the frame's own table; `units.glsl` gives the row at this frame for both.
+- `Stand` is the one place where a vertex shader puts a corner, for the picture and for the shadow: bob, waves and the turret's plane are the rules of `PoseRules`, and
+  `UnitTableTests` runs both and compares them for every kind of unit and use of the turret. Who changes one changes the other.
+- Shaders that only a test runs live in `tests/Rts.Client.Tests/Shaders/` and are compiled into the test program.
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)
 1. Loading: `GpuDevice.CreatePipeline` from a `GpuPipeline` record, targets with `CreateTarget`, buffers with `CreateBuffer` and `Upload`, a texture with

@@ -30,4 +30,7 @@
     <Compile Include="..\Rts.Gpu.Tests\SpirvStructs.cs" Link="SpirvStructs.cs" />
   </ItemGroup>
 
+  <!-- Shaders that only a test runs, with the game's own includes. -->
+  <Import Project="..\..\tools\gpu\Shaders.targets" />
+
 </Project>
