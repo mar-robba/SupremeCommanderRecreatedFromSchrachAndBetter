@@ -62,7 +62,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 - `GpuOptions.PipelineFolder` keeps what the driver compiled, a file per card and driver. A file that is cut, damaged, of another card or driver, or a
   folder that cannot be written: a Warning, everything compiled again. It is written beside and renamed, so two programs at once do not damage it.
 - Made by one thread. Radeon 780M, radv 26.2.4, 64 small pipelines, load 6-7, caches of Mesa off: 68-137 ms with one thread, 41-88 with two, 16-21 with
-  eight; from the file 1.1-1.3 ms. Threads would save under 0.1 s, once per driver. Measure again when the game's own shaders are here (VK5).
+  eight. The file, measured apart with only Mesa's cache on disk off: 22.9 ms without it, 1.1-1.3 with it. Threads would save under 0.1 s, once per driver. Measure again when the game's own shaders are here (VK5).
 
 Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names the driver), the swapchain through a surface without a window
 (`VK_EXT_headless_surface`),
