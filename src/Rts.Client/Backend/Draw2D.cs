@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -8,6 +9,30 @@ public enum Blend
 {
     Alpha = 0, Additive = 1, Multiplied = 2, AddColors = 3, SubtractColors = 4, AlphaPremultiply = 5, Custom = 6, CustomSeparate = 7,
 }
+
+/// <summary>How a texture is read where it is not drawn pixel on pixel. Outside its edges it repeats, but with <see cref="Mipmaps"/>.</summary>
+public enum Smoothing
+{
+    /// <summary>The nearest pixel.</summary>
+    None,
+    /// <summary>The four nearest pixels, mixed.</summary>
+    Linear,
+    /// <summary>For a picture drawn much smaller than it is: also from halves of it, made once. The edges do not repeat.</summary>
+    Mipmaps,
+}
+
+/// <summary>(VK4) A picture on the card: made by <see cref="Draw2D.MakeTexture"/>, freed by <see cref="Draw2D.Free(FlatTexture)"/>. The default value is none.</summary>
+public readonly record struct FlatTexture(uint Number, int Width, int Height)
+{
+    public bool Exists => Number != 0;
+    public RectF Whole => new(0, 0, Width, Height);
+}
+
+/// <summary>(VK4) The letters of a <see cref="FontAtlas"/> on the card. The default value is none.</summary>
+public readonly record struct FlatLetters(int Number);
+
+/// <summary>A filled rectangle of <see cref="Draw2D.Rectangles"/>.</summary>
+public readonly record struct FlatRect(float X, float Y, float Width, float Height, Colour Colour);
 
 /// <summary>(VK1) What draws for <see cref="Draw2D"/>: raylib today, Vulkan from VK4.</summary>
 public interface IDraw2D
@@ -30,6 +55,23 @@ public interface IDraw2D
     void CircleV(Vector2 centre, float radius, Colour colour);
     void CircleLinesV(Vector2 centre, float radius, Colour colour);
     void Ring(Vector2 centre, float inner, float outer, float startAngle, float endAngle, int segments, Colour colour);
+    /// <summary>Many rectangles with one call.</summary>
+    void Rectangles(ReadOnlySpan<FlatRect> rects);
+
+    FlatTexture MakeTexture(Picture picture, Smoothing smoothing);
+    /// <summary>The whole texture again, rows from the top. What was drawn with it before, also in this frame, may get the new picture.</summary>
+    void WriteTexture(FlatTexture texture, ReadOnlySpan<Colour> pixels);
+    void Free(FlatTexture texture);
+    /// <summary>A part of a texture, in its pixels, stretched over a rectangle and multiplied by a colour.</summary>
+    void Texture(FlatTexture texture, RectF source, RectF dest, Colour tint);
+
+    FlatLetters MakeLetters(FontAtlas atlas);
+    /// <summary>Two weights of <see cref="FontAtlas.Distance"/>, for text of any size; null = it cannot draw them.</summary>
+    (FlatLetters Regular, FlatLetters Bold)? MakeDistanceLetters(FontAtlas regular, FontAtlas bold);
+    void Free(FlatLetters letters);
+    /// <summary>One text, its top left at a position, as high as <paramref name="size"/>; its measures are <see cref="FontAtlas.Measure"/>'s.</summary>
+    void Text(FlatLetters letters, string text, Vector2 position, int size, Colour colour);
+
     /// <summary>Only inside this rectangle until <see cref="EndScissor"/>; not nested.</summary>
     void BeginScissor(int x, int y, int width, int height);
     void EndScissor();
@@ -38,7 +80,7 @@ public interface IDraw2D
 }
 
 /// <summary>
-/// (VK1) The flat shapes of the interface and of the overlays, in pixels of the window, in the order they are drawn. Shapes, parameters and
+/// (VK1) The flat shapes, pictures and letters of the interface and of the overlays, in pixels of the window, in the order they are drawn. Shapes, parameters and
 /// their order are raylib's, only those the game uses: a new one goes in <see cref="IDraw2D"/> together with its first caller.
 /// </summary>
 public static class Draw2D
@@ -62,6 +104,15 @@ public static class Draw2D
     public static void CircleV(Vector2 centre, float radius, Colour colour) => Backend.CircleV(centre, radius, colour);
     public static void CircleLinesV(Vector2 centre, float radius, Colour colour) => Backend.CircleLinesV(centre, radius, colour);
     public static void Ring(Vector2 centre, float inner, float outer, float startAngle, float endAngle, int segments, Colour colour) => Backend.Ring(centre, inner, outer, startAngle, endAngle, segments, colour);
+    public static void Rectangles(ReadOnlySpan<FlatRect> rects) => Backend.Rectangles(rects);
+    public static FlatTexture MakeTexture(Picture picture, Smoothing smoothing = Smoothing.Linear) => Backend.MakeTexture(picture, smoothing);
+    public static void WriteTexture(FlatTexture texture, ReadOnlySpan<Colour> pixels) => Backend.WriteTexture(texture, pixels);
+    public static void Free(FlatTexture texture) => Backend.Free(texture);
+    public static void Texture(FlatTexture texture, RectF source, RectF dest, Colour tint) => Backend.Texture(texture, source, dest, tint);
+    public static FlatLetters MakeLetters(FontAtlas atlas) => Backend.MakeLetters(atlas);
+    public static (FlatLetters Regular, FlatLetters Bold)? MakeDistanceLetters(FontAtlas regular, FontAtlas bold) => Backend.MakeDistanceLetters(regular, bold);
+    public static void Free(FlatLetters letters) => Backend.Free(letters);
+    public static void Text(FlatLetters letters, string text, Vector2 position, int size, Colour colour) => Backend.Text(letters, text, position, size, colour);
     public static void BeginScissor(int x, int y, int width, int height) => Backend.BeginScissor(x, y, width, height);
     public static void EndScissor() => Backend.EndScissor();
     public static void BeginBlend(Blend blend) => Backend.BeginBlend(blend);

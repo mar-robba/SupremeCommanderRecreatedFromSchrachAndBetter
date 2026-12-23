@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Platform;
 using Rts.Platform.Media;
 using Rts.Client.Input;
@@ -20,7 +19,7 @@ public sealed partial class Minimap : IDisposable
 {
     private readonly GameContext _ctx;
     private readonly SelectionController _sel;
-    private Texture2D _tex;
+    private FlatTexture _tex;
     private bool _baked;
     private bool _dragging;
 
@@ -37,7 +36,8 @@ public sealed partial class Minimap : IDisposable
         _baked = true;
         var t = _ctx.Terrain;
         int w = t.Width, h = t.Height;
-        var pixels = new Colour[w * h];
+        var picture = new Picture(w, h);
+        var pixels = picture.Pixels;
         var sun = Vector3.Normalize(new Vector3(-0.5f, 0.75f, -0.45f));
         var pal = Rendering.BiomePalettes.Minimap(_ctx.Biome); // (8b-3) biome colours
         float maxH = 1;
@@ -64,10 +64,7 @@ public sealed partial class Minimap : IDisposable
             }
             pixels[z * w + x] = new Colour((byte)Math.Clamp(c.X * 255, 0, 255), (byte)Math.Clamp(c.Y * 255, 0, 255), (byte)Math.Clamp(c.Z * 255, 0, 255), (byte)255);
         }
-        if (Gfx.Vulkan) return; // (VK4 b) fills this
-        _tex = MediaPicture.ToTexture(new Picture(w, h, Colour.Black));
-        Raylib.UpdateTexture(_tex, pixels);
-        Raylib.SetTextureFilter(_tex, TextureFilter.Bilinear);
+        _tex = Draw2D.MakeTexture(picture);
     }
 
     /// <summary>Inner map area of the panel rectangle (keeps the map aspect ratio).</summary>
@@ -117,7 +114,7 @@ public sealed partial class Minimap : IDisposable
         Ui.Panel(panel);
         Draw2D.RectangleRec(Ui.Inset(vis, -1), Colour.Black);
         Draw2D.BeginScissor((int)vis.X, (int)vis.Y, (int)vis.Width, (int)vis.Height);
-        if (!Gfx.Vulkan) RaylibTypes.DrawTexturePro(_tex, new RectF(0, 0, _tex.Width, _tex.Height), m, Vector2.Zero, 0, Colour.White);
+        Draw2D.Texture(_tex, _tex.Whole, m, Colour.White);
         _ctx.Fog?.DrawMinimapFog(m);
         float k = m.Width / _ctx.Terrain.Width;
         var opt = Settings;
@@ -298,6 +295,6 @@ public sealed partial class Minimap : IDisposable
 
     public void Dispose()
     {
-        if (_baked && !Gfx.Vulkan) Raylib.UnloadTexture(_tex);
+        if (_baked) Draw2D.Free(_tex);
     }
 }

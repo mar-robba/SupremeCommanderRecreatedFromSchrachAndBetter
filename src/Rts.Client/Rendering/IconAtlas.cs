@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Rendering;
 
@@ -9,7 +9,7 @@ namespace Rts.Client.Rendering;
 /// diamond commander, blunt diamond support commander, octagon experimental) + white role glyph + tech pips, in a normal and a selected
 /// (white border) variant. Channels: R = fill (tinted with the army color by the shader), G = white, B = dark border.
 /// </summary>
-public static unsafe class IconAtlas
+public static class IconAtlas
 {
     public const int Cell = 64;
     public const int Cols = 16;
@@ -24,11 +24,11 @@ public static unsafe class IconAtlas
     ];
 
     private static readonly Dictionary<string, int> KindIndex = Kinds.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i);
-    private static Texture2D? _tex;
+    private static FlatTexture _tex;
 
     public static int KindOf(string icon) => KindIndex.TryGetValue(icon, out int i) ? i : KindIndex["unknown"];
 
-    public static Texture2D Texture => _tex ??= Build();
+    public static FlatTexture Texture => _tex.Exists ? _tex : _tex = Build();
 
     /// <summary>UV rectangle (u0, v0, u1, v1) of a cell. tech: 1..3 (0 = no pips).</summary>
     public static Vector4 Uv(int kind, int tech, bool selected)
@@ -39,7 +39,7 @@ public static unsafe class IconAtlas
         return new Vector4(cx * s, cy * s, (cx + 1) * s, (cy + 1) * s);
     }
 
-    private static Texture2D Build()
+    private static FlatTexture Build()
     {
         var px = new byte[TexSize * TexSize * 4];
         for (int k = 0; k < Kinds.Length; k++)
@@ -49,16 +49,7 @@ public static unsafe class IconAtlas
             int idx = (k * 4 + tech) * 2 + sel;
             RasterCell(px, (idx % Cols) * Cell, (idx / Cols) * Cell, Kinds[k], tech, sel == 1);
         }
-        Texture2D tex;
-        fixed (byte* p = px)
-        {
-            var img = new Image { Data = p, Width = TexSize, Height = TexSize, Mipmaps = 1, Format = PixelFormat.UncompressedR8G8B8A8 };
-            tex = Raylib.LoadTextureFromImage(img);
-        }
-        Raylib.GenTextureMipmaps(ref tex);
-        Raylib.SetTextureFilter(tex, TextureFilter.Trilinear);
-        Raylib.SetTextureWrap(tex, TextureWrap.Clamp);
-        return tex;
+        return Draw2D.MakeTexture(new Picture(TexSize, TexSize, px), Smoothing.Mipmaps);
     }
 
     // ------------------------------------------------------------------ SDF helpers (pixel units, y down)

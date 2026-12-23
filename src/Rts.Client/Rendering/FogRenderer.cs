@@ -158,14 +158,14 @@ public sealed class FogRenderer : IDisposable
     public static Vector3 BlipPos(in BlipView b, float alpha) =>
         b.Pos - new Vector3(b.Vel.X, 0, b.Vel.Y) * (TickSeconds * (1f - alpha));
 
-    private Texture2D _blipTex;
+    private FlatTexture _blipTex;
 
     /// <summary>64x64 blip sprite: white ring + center dot on a soft dark halo (tinted with the army color).</summary>
-    private Texture2D BlipTexture()
+    private FlatTexture BlipTexture()
     {
-        if (_blipTex.Id != 0) return _blipTex;
+        if (_blipTex.Exists) return _blipTex;
         const int n = 64;
-        var px = new Colour[n * n];
+        var picture = new Picture(n, n);
         for (int y = 0; y < n; y++)
         for (int x = 0; x < n; x++)
         {
@@ -176,18 +176,15 @@ public sealed class FogRenderer : IDisposable
             float halo = Math.Clamp((30f - d) / 6f, 0, 1) * 0.45f;
             float a = w + halo * (1 - w);
             byte c = (byte)(a > 0 ? 255 * w / a : 0);
-            px[y * n + x] = new Colour(c, c, c, (byte)(255 * a));
+            picture[x, y] = new Colour(c, c, c, (byte)(255 * a));
         }
-        _blipTex = MediaPicture.ToTexture(new Picture(n, n));
-        Raylib.UpdateTexture(_blipTex, px);
-        Raylib.SetTextureFilter(_blipTex, TextureFilter.Bilinear);
-        return _blipTex;
+        return _blipTex = Draw2D.MakeTexture(picture);
     }
 
     private void DrawBlipSprite(Vector2 s, float size, Colour col)
     {
         var tex = BlipTexture();
-        RaylibTypes.DrawTexturePro(tex, new RectF(0, 0, tex.Width, tex.Height), new RectF(s.X - size * 0.5f, s.Y - size * 0.5f, size, size), Vector2.Zero, 0, col);
+        Draw2D.Texture(tex, tex.Whole, new RectF(s.X - size * 0.5f, s.Y - size * 0.5f, size, size), col);
     }
 
     /// <summary>Radar contacts: army-colored pulsing rings with a dot (no type information), constant screen size.
@@ -317,7 +314,7 @@ public sealed class FogRenderer : IDisposable
     public void Dispose()
     {
         Unload();
-        if (_blipTex.Id != 0) Raylib.UnloadTexture(_blipTex);
+        if (_blipTex.Exists) Draw2D.Free(_blipTex);
         if (_minimapShader != null) Raylib.UnloadShader(_minimapShader.Shader);
         if (Current == this) Current = null;
     }

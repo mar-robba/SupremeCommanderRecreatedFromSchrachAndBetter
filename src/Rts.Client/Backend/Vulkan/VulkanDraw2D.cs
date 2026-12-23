@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -34,6 +35,15 @@ public sealed class VulkanDraw2D : IDraw2D, IDisposable
     public void CircleV(Vector2 centre, float radius, Colour colour) { }
     public void CircleLinesV(Vector2 centre, float radius, Colour colour) { }
     public void Ring(Vector2 centre, float inner, float outer, float startAngle, float endAngle, int segments, Colour colour) { }
+    public void Rectangles(ReadOnlySpan<FlatRect> rects) { }
+    public FlatTexture MakeTexture(Picture picture, Smoothing smoothing) => new(1, picture.Width, picture.Height);
+    public void WriteTexture(FlatTexture texture, ReadOnlySpan<Colour> pixels) { }
+    public void Free(FlatTexture texture) { }
+    public void Texture(FlatTexture texture, RectF source, RectF dest, Colour tint) { }
+    public FlatLetters MakeLetters(FontAtlas atlas) => default;
+    public (FlatLetters Regular, FlatLetters Bold)? MakeDistanceLetters(FontAtlas regular, FontAtlas bold) => (default, default);
+    public void Free(FlatLetters letters) { }
+    public void Text(FlatLetters letters, string text, Vector2 position, int size, Colour colour) { }
     public void BeginScissor(int x, int y, int width, int height) { }
     public void EndScissor() { }
     public void BeginBlend(Blend blend) { }

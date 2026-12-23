@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Platform;
 using Rts.Platform.Media;
 
@@ -105,20 +104,19 @@ public static partial class Ui
 
     // (I5) One font everywhere: the DejaVu Sans of data/fonts (system TTFs only when the file is missing, UiFont).
     // Text below UiFont.SdfMinPx px: a bitmap atlas per (size, weight), rasterised at that size. Larger text: one SDF
-    // atlas per weight drawn with Shaders.UiTextFs, which stays bound (it draws every other texture like the default).
+    // atlas per weight. Draw2D holds the letters on the card and draws them.
     private static readonly Dictionary<(int, bool), LoadedFont> _fonts = new();
     private static string? _regularPath, _boldPath;
     private static bool _searched, _sdfTried;
     private static TrueTypeFont? _regularOutlines, _boldOutlines;
     private static LoadedFont _sdfRegular, _sdfBold;
     private static LoadedFont? _builtIn;
-    private static Shader _sdfShader;
     private static bool _sdfOk;
 
     /// <summary>The letters in memory, which measure, and the same on the card, which draws.</summary>
-    private readonly record struct LoadedFont(FontAtlas Atlas, Font Font)
+    private readonly record struct LoadedFont(FontAtlas Atlas, FlatLetters Letters)
     {
-        public LoadedFont(FontAtlas atlas, (int, int)? canvas = null) : this(atlas, Gfx.Vulkan ? default : MediaFont.Load(atlas, canvas)) { }
+        public LoadedFont(FontAtlas atlas) : this(atlas, Draw2D.MakeLetters(atlas)) { }
     }
 
     private static void FindFontFiles()
@@ -141,17 +139,16 @@ public static partial class Ui
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>The font for a real pixel size; sdf = drawn with the SDF shader.</summary>
-    private static LoadedFont GetFont(int px, bool bold, out bool sdf)
+    /// <summary>The font for a real pixel size.</summary>
+    private static LoadedFont GetFont(int px, bool bold)
     {
-        sdf = false;
         FindFontFiles();
         if (_regularPath == null) return _builtIn ??= new LoadedFont(FontAtlas.BuiltIn); // no TTF at all: last resort, same draw path
-        if (UiFont.UsesSdf(px) && LoadSdf()) { sdf = true; return bold ? _sdfBold : _sdfRegular; }
+        if (UiFont.UsesSdf(px) && LoadSdf()) return bold ? _sdfBold : _sdfRegular;
         if (_fonts.TryGetValue((px, bold), out var f)) return f;
         if (_fonts.Count >= UiFont.MaxBitmapFonts)
         {
-            if (!Gfx.Vulkan) foreach (var old in _fonts.Values) Raylib.UnloadFont(old.Font);
+            foreach (var old in _fonts.Values) Draw2D.Free(old.Letters);
             _fonts.Clear();
         }
         var outlines = bold ? _boldOutlines : _regularOutlines;
@@ -160,7 +157,7 @@ public static partial class Ui
         return f;
     }
 
-    /// <summary>Builds both SDF atlases and the text shader once; false (bitmap fonts at every size) if either fails.</summary>
+    /// <summary>Builds both SDF atlases once; false (bitmap fonts at every size) without them or if they cannot be drawn.</summary>
     private static bool LoadSdf()
     {
         if (_sdfTried) return _sdfOk;
@@ -168,12 +165,8 @@ public static partial class Ui
         if (_regularOutlines == null || _boldOutlines == null) return false;
         var regular = FontAtlas.Distance(_regularOutlines, UiFont.SdfBaseSize, UiFont.Codepoints, UiFont.SdfAtlasPadding);
         var bold = FontAtlas.Distance(_boldOutlines, UiFont.SdfBaseSize, UiFont.Codepoints, UiFont.SdfAtlasPadding);
-        var (w, h) = UiFont.SdfCanvas(regular.Width, regular.Height, bold.Width, bold.Height);
-        (_sdfRegular, _sdfBold) = (new LoadedFont(regular, (w, h)), new LoadedFont(bold, (w, h)));
-        if (Gfx.Vulkan) return _sdfOk = true;
-        _sdfShader = Raylib.LoadShaderFromMemory(null, Rendering.Shaders.UiTextFs);
-        if (_sdfShader.Id == Rlgl.GetShaderIdDefault()) { Console.Error.WriteLine("WARNING: SDF text shader failed, bitmap text only"); return false; }
-        Raylib.SetShaderValue(_sdfShader, Raylib.GetShaderLocation(_sdfShader, "sdfAtlas"), new Vector2(w, h), ShaderUniformDataType.Vec2);
+        if (Draw2D.MakeDistanceLetters(regular, bold) is not { } letters) { Console.Error.WriteLine("WARNING: SDF text shader failed, bitmap text only"); return false; }
+        (_sdfRegular, _sdfBold) = (new LoadedFont(regular, letters.Regular), new LoadedFont(bold, letters.Bold));
         return _sdfOk = true;
     }
 
@@ -181,10 +174,7 @@ public static partial class Ui
     public static void Text(string s, float x, float y, int size, Colour c, bool bold = false)
     {
         if (string.IsNullOrEmpty(s)) return;
-        var f = GetFont(size, bold, out bool sdf);
-        if (Gfx.Vulkan) return; // (VK4 b) fills this
-        if (sdf) Raylib.BeginShaderMode(_sdfShader); // no flush when already bound; never ended inside the 2D pass
-        Raylib.DrawTextEx(f.Font, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c.Rl());
+        Draw2D.Text(GetFont(size, bold).Letters, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, c);
     }
 
     /// <summary>Text with a 1px dark shadow (for text over the 3D world).</summary>
@@ -197,7 +187,7 @@ public static partial class Ui
     public static float Measure(string s, int size, bool bold = false)
     {
         if (string.IsNullOrEmpty(s)) return 0;
-        return GetFont(size, bold, out _).Atlas.Measure(s, size).X;
+        return GetFont(size, bold).Atlas.Measure(s, size).X;
     }
 
     public static void TextCentered(string s, RectF r, int size, Colour c, bool bold = false)

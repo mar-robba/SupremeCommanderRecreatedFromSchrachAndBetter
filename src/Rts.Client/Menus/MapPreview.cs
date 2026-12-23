@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using System.Runtime.InteropServices;
 using Rts.Platform;
 using Rts.Platform.Media;
 using Rts.Client.UI;
@@ -19,8 +19,7 @@ public sealed class MapPreview : IDisposable
     private MapGenSettings? _pending;
     private string _pendingKey = "";
     private string _shownKey = "";
-    private Texture2D _tex;
-    private bool _hasTex;
+    private FlatTexture _tex;
     private double _taskStart;
 
     public Terrain? Terrain { get; private set; }
@@ -110,19 +109,9 @@ public sealed class MapPreview : IDisposable
 
     private void Upload(Colour[] px, int res)
     {
-        if (Gfx.Vulkan) return; // (VK4 b) fills this
-        if (_hasTex && _tex.Width != res)
-        {
-            Raylib.UnloadTexture(_tex);
-            _hasTex = false;
-        }
-        if (!_hasTex)
-        {
-            _tex = MediaPicture.ToTexture(new Picture(res, res, Colour.Black));
-            Raylib.SetTextureFilter(_tex, TextureFilter.Bilinear);
-            _hasTex = true;
-        }
-        Raylib.UpdateTexture(_tex, px);
+        if (_tex.Exists && _tex.Width != res) Dispose();
+        if (_tex.Exists) Draw2D.WriteTexture(_tex, px);
+        else _tex = Draw2D.MakeTexture(new Picture(res, res, MemoryMarshal.AsBytes(px.AsSpan()).ToArray()));
     }
 
     /// <summary>Hill-shaded color image of the terrain (same palette as the in-game minimap, per biome).</summary>
@@ -166,10 +155,10 @@ public sealed class MapPreview : IDisposable
     public void Draw(RectF r, IReadOnlyList<Colour> startColors)
     {
         Draw2D.RectangleRec(Ui.Inset(r, -1), Colour.Black);
-        if (_hasTex) RaylibTypes.DrawTexturePro(_tex, new RectF(0, 0, _tex.Width, _tex.Height), r, Vector2.Zero, 0, Colour.White);
+        if (_tex.Exists) Draw2D.Texture(_tex, _tex.Whole, r, Colour.White);
         else Draw2D.RectangleRec(r, new Colour(20, 26, 34, 255));
         var t = Terrain;
-        if (t != null && _hasTex)
+        if (t != null && _tex.Exists)
         {
             float k = r.Width / t.Width;
             foreach (var d in t.Deposits)
@@ -202,7 +191,7 @@ public sealed class MapPreview : IDisposable
 
     public void Dispose()
     {
-        if (_hasTex) Raylib.UnloadTexture(_tex);
-        _hasTex = false;
+        if (_tex.Exists) Draw2D.Free(_tex);
+        _tex = default;
     }
 }

@@ -42,7 +42,7 @@ public static unsafe class IconRenderer
     private static void Init(BlueprintDb db)
     {
         _batch ??= new QuadBatch(Shaders.Icon.Shader);
-        _batch.Material.Maps[(int)MaterialMapIndex.Albedo].Texture = IconAtlas.Texture;
+        _batch.Material.Maps[(int)MaterialMapIndex.Albedo].Texture = IconAtlas.Texture.Rl();
         int n = db.Count;
         _kind = new int[n];
         _size = new float[n];
