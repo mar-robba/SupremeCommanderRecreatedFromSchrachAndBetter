@@ -67,6 +67,7 @@ public sealed class ScenePasses : IDisposable
     private readonly SamplerHandle _comparing;
     private readonly ShadowBoxes? _boxes;
     private readonly WorldShapes _shapes;
+    private readonly WaterPasses _water;
 
     /// <summary>In the constructor of <see cref="VulkanFrame"/>, before EndLoading: every pipeline of the scene is made here.</summary>
     public ScenePasses(GpuDevice device)
@@ -88,6 +89,7 @@ public sealed class ScenePasses : IDisposable
         _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
         if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
         _shapes = new WorldShapes(device);
+        _water = new WaterPasses(device);
     }
 
     private TextureHandle Level(string name, int level) =>
@@ -141,6 +143,7 @@ public sealed class ScenePasses : IDisposable
         GpuCommands commands = frame.Commands;
 
         if (shadows) SunShadow(commands);
+        if (map.Water is { } wet) _water.Wakes(commands, wet);
         World(commands, map, width, height, shadows);
         bool glow = quality is { Enabled: true, Bloom: true };
         if (glow) Bloom(frame, width, height);
@@ -287,6 +290,7 @@ public sealed class ScenePasses : IDisposable
         FreeSampleTargets();
         _boxes?.Dispose();
         _shapes.Dispose();
+        _water.Dispose();
         _device.Destroy(_shadowMap);
         _device.Destroy(_noise);
         _device.Destroy(_picture);

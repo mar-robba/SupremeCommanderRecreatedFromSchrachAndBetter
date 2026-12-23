@@ -60,6 +60,8 @@ public sealed class SceneMap : IDisposable
     public float WaterLevel => _now.WaterLevel;
     /// <summary>What the biome's sky sends down, by direction.</summary>
     public SkyBands SkyLight { get; }
+    /// <summary>Null on a dry map.</summary>
+    public WaterMap? Water { get; }
 
     public SceneMap(GpuDevice device, Terrain terrain, Biome biome, SamplerHandle smooth, SamplerHandle repeating, bool deposits = true)
     {
@@ -81,6 +83,7 @@ public sealed class SceneMap : IDisposable
             ShoreGlow = new Vector4(BiomePalettes.For(biome).ShoreGlow, 0), Smoothing = device.NumberOf(smooth), Repeating = device.NumberOf(repeating),
         };
         Textures();
+        Water = WaterMap.Of(device, terrain, _now.WaterLevel, foam: BiomePalettes.For(biome).WaterGlow <= 0);
         Console.WriteLine($"ground: {_all.Length} pieces, {_textures.Count} textures in {Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0} ms");
     }
 
@@ -266,6 +269,7 @@ public sealed class SceneMap : IDisposable
 
     public void Dispose()
     {
+        Water?.Dispose();
         foreach (TextureHandle texture in _textures) _device.Destroy(texture);
         foreach (BufferHandle buffer in (BufferHandle[])[_corners, _indices, _ground, _pieces, _deposits]) _device.Destroy(buffer);
     }

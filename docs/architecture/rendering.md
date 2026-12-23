@@ -116,6 +116,12 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   ground is. One sky at every quality level, also below the horizon, where it is what lies round the map: from the haze to the biome's dark `Abyss`.
 - Deposits (`deposits.vert/.frag`, the list in `SceneMap`): one instance each, a net of 6 x 6 cells that takes its heights from the ground's corners, so it
   lies on slopes too. Never smaller than 5 (mass) or 10 pixels (hydrocarbon). The vertex shader reads the fog grid and drops what was never explored.
+- Water (VK6): `Scene/WaterMap.cs` holds what belongs to a map (null on a dry one), `Scene/WaterPasses.cs` the passes. `WaterMap.OnScreen` answers first, on the
+  processor, whether water can show at all and in which rectangle of the screen: from the wet part of each square of 64 x 64 cells. The foam of ships
+  (`wake.glsl`) is a grid of cells that hold **the moment at which their foam is gone**: nothing fades it, a stamp only moves that moment forward
+  (the greater wins, so the order does not matter), and a frame without stamps has no pass. OpenGL fades a texture 20 times a second instead, and blurs it. The stamps
+  and their clock are those of `WaterSky`; `WaterPasses.Wakes` takes them, so effects must queue them before `ScenePasses.Record`. Two cells a map unit, at
+  most 2048 on a side.
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
