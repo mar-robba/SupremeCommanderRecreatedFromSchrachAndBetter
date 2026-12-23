@@ -19,8 +19,8 @@ public class PassTests
         TextureHandle target = Target(device), other = Target(device, "other"), blank = device.CreateTexture("test", "blank", 1, 1, GpuFormat.Rgba8, GpuTextureUse.Sampled);
         GpuCommands commands = device.BeginFrame();
         commands.Pass("hides").Color(target, Vector4.One).Begin();
-        Assert.Equal("pass 'hides' asks for the address of 'rows', which it does not declare", Refused(() => commands.AddressOf(rows)));
-        Assert.Equal("pass 'hides' asks for the number of 'other', which it does not declare", Refused(() => commands.NumberOf(other)));
+        Assert.Equal("pass 'hides' asks for the address of 'rows', which it does not declare: it needs ShaderRead or ComputeWrite", Refused(() => commands.AddressOf(rows)));
+        Assert.Equal("pass 'hides' asks for the number of 'other', which it does not declare: it needs Sampled", Refused(() => commands.NumberOf(other)));
         Assert.Contains("is a target", Refused(() => device.NumberOf(other)));
         commands.EndPass();
         commands.Pass("reads").Reads(rows).Reads(target).Begin(); // filled by upload counts as written

@@ -18,7 +18,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
   number and nothing in it: take the number in the pass, never keep it. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
   color only); a later pass that wants to keep it is refused by name.
 - **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
-  parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared the resource; a texture filled by upload needs no
+  parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared, before `Begin`, to read or write the resource in a shader (as a target or as `Indices` is not enough); a texture filled by upload needs no
   declaration and keeps its number (`GpuDevice.NumberOf`). A number is used again only when no frame reads it.
 - An exception out of `EndFrame` or of an upload ends the device: dispose it. A frame without an image of the window (late, out of sight) is sent like any other.
 - **Every wait has an end.** The card: `GpuDevice.HangSeconds` (20 s), then it counts as lost; the waits of Vulkan without a limit (queue,
@@ -49,12 +49,13 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 **Shaders**
 - GLSL 4.6 in `Shaders/*.vert|.frag|.comp` of the project that uses them; a project that imports `tools/gpu/Shaders.targets` gets them compiled by
   its build and embedded as `FILE.spv`. The paths come from the build (the tool's from its project reference), so an artifacts folder works too. Includes (`*.glsl`) are looked for beside the shader, then in the folder `Shaders/` of Rts.Gpu and of Rts.Client.
-- `tools/Rts.ShaderBuild` compiles, with the compiler inside a package: no tool of the system. It starts only when a file is newer than its result and
+- `tools/Rts.ShaderBuild` compiles, with the compiler inside a package: no tool of the system. It starts only when a file is newer than its result, or one was added, renamed or deleted, and
   compiles only what changed by content (source, includes, its own version). A fault stops the build with file and line, also inside an include;
   `spirv-val` runs where it is installed. No program of ours refers to it: the game holds no compiler.
 - A shadow map is read with `FromTableCompared` and a sampler made with `compare`: 1 where the depth given is the nearer (greater) one or the same.
 - Names stay in the SPIR-V (compiled with `-g`): the twin of a shader's structure or parameter block is the C# struct **of the same name**, unique in
-  the project. `SharedStructTests` compares members, offsets and sizes with what the compiler wrote, for every shader of the laboratory.
+  the project. `SharedStructTests` compares members, offsets and sizes with what the compiler wrote, for every shader of the laboratory,
+  and names the structures that must be there: one that is gone, or new, is red until the list says so.
 - **Reload**, only in a Debug build: the laboratory's `ShaderReload` looks at the files' times, runs the build's compiler as a process and gives the
   device what came out (`GpuDevice.ReplaceShaders`: same handles, all pipelines or none). A broken shader keeps the old ones and prints its error. The paths
   it needs are attributes that `Shaders.targets` writes into Debug assemblies alone.

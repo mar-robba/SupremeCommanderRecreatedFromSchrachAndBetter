@@ -48,6 +48,8 @@ public sealed unsafe class GpuCommands
         return _pass.Restart(name);
     }
 
+    internal bool Declaring => _declaring;
+
     internal void BetweenPasses(string call)
     {
         if (_inPass || _declaring) throw new GpuException($"{call} inside the pass '{_pass.Name}'");
@@ -126,16 +128,19 @@ public sealed unsafe class GpuCommands
         _inPass = false;
     }
 
-    /// <summary>The address shaders read this buffer by: only for the pass that declared it, because no layer sees a use that hides behind an address.</summary>
-    public ulong AddressOf(BufferHandle buffer) => Declared(_device.Get(buffer), "address").Address;
+    /// <summary>The address shaders read this buffer by: only for the pass that declared to read or write it there, because no layer sees a use that hides behind an address.</summary>
+    public ulong AddressOf(BufferHandle buffer) => Declared(_device.Get(buffer), "address", GpuUse.ShaderRead, GpuUse.ComputeWrite).Address;
 
     /// <summary>The number shaders read a target by (<see cref="GpuDevice.NumberOf(TextureHandle)"/>), in the pass that declared to read it.</summary>
-    public uint NumberOf(TextureHandle texture) => Declared(_device.Get(texture), "number").Number;
+    public uint NumberOf(TextureHandle texture) => Declared(_device.Get(texture), "number", GpuUse.Sampled).Number;
 
-    T Declared<T>(T record, string what) where T : UsedRecord
+    /// <summary>Another use than those asked for does not count: its barrier does not order what a shader does.</summary>
+    T Declared<T>(T record, string what, params ReadOnlySpan<GpuUse> asked) where T : UsedRecord
     {
         InPass("the " + what + " of a resource");
-        return _pass.Declares(record) ? record : throw new GpuException($"pass '{_pass.Name}' asks for the {what} of '{record.Name}', which it does not declare");
+        GpuUse? declared = _pass.UseOf(record);
+        if (declared is { } use && asked.Contains(use)) return record;
+        throw new GpuException($"pass '{_pass.Name}' asks for the {what} of '{record.Name}', which it {(declared == null ? "does not declare" : $"declares as {declared}")}: it needs {string.Join(" or ", asked.ToArray())}");
     }
 
     public void SetPipeline(PipelineHandle pipeline)
@@ -184,7 +189,7 @@ public sealed unsafe class GpuCommands
     {
         InPass("BindIndices", drawing: true);
         BufferRecord record = _device.Get(buffer);
-        if (!_pass.Declares(record, GpuUse.IndexInput)) throw new GpuException($"pass '{_pass.Name}' takes its corners from '{record.Name}', which it does not declare as Indices");
+        if (_pass.UseOf(record) != GpuUse.IndexInput) throw new GpuException($"pass '{_pass.Name}' takes its corners from '{record.Name}', which it does not declare as Indices");
         _api.vkCmdBindIndexBuffer(_list, record.Buffer, 0, VkIndexType.Uint32);
         _indices = record.Size / sizeof(uint);
     }

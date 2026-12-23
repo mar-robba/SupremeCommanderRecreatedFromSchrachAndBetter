@@ -2,7 +2,7 @@
   <!--
     Imported by a project that has shaders (docs/architecture/gpu.md "Shaders"): Shaders/*.vert, *.frag, *.comp become SPIR-V in
     obj/ and embedded resources named FILE.spv. Nothing changed: the compiler does not even start. An error stops the build with
-    file and line.
+    file and line. A file that is gone makes no input newer, so the list of their names is an input too.
   -->
   <PropertyGroup>
     <ShaderRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</ShaderRoot>
@@ -25,7 +25,11 @@
     <ItemGroup><ShaderMade Include="@(Shader->'$(ShaderOut)%(Filename)%(Extension).spv')" /></ItemGroup>
   </Target>
 
-  <Target Name="CompileShaders" DependsOnTargets="NameShaders" Inputs="@(Shader);@(ShaderInclude);$(ShaderTool)" Outputs="@(ShaderMade)">
+  <Target Name="ListShaders" DependsOnTargets="NameShaders">
+    <WriteLinesToFile File="$(ShaderOut)inputs.txt" Lines="@(Shader->'%(FullPath)');@(ShaderFolder->'%(FullPath)');@(ShaderInclude->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="CompileShaders" DependsOnTargets="ListShaders" Inputs="@(Shader);@(ShaderInclude);$(ShaderOut)inputs.txt;$(ShaderTool)" Outputs="@(ShaderMade)">
     <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(ShaderTool)&quot; --out &quot;$(ShaderOut)&quot; @(ShaderFolder->'--include &quot;%(FullPath)&quot;', ' ') @(Shader->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
   </Target>
 

@@ -43,6 +43,7 @@ public sealed class GpuPass
     /// </summary>
     public GpuPass Color(TextureHandle texture, Vector4? clear, TextureHandle? resolve = null)
     {
+        StillDeclared();
         if (ColorTarget != null) throw new GpuException($"pass '{Name}' has two color targets");
         (ColorTarget, ColorClear) = (_device.Get(texture), clear);
         Declare(Usable(ColorTarget, GpuTextureUse.ColorTarget), GpuUse.ColorTarget, discards: clear != null);
@@ -56,6 +57,7 @@ public sealed class GpuPass
     /// <summary>Its depth. Reversed: cleared to 0 (far), nearer is greater.</summary>
     public GpuPass Depth(TextureHandle texture, bool clear = true)
     {
+        StillDeclared();
         if (DepthTarget != null) throw new GpuException($"pass '{Name}' has two depth targets");
         (DepthTarget, DepthClear) = (_device.Get(texture), clear);
         return Declare(Usable(DepthTarget, GpuTextureUse.DepthTarget), GpuUse.DepthTarget, discards: clear);
@@ -74,11 +76,18 @@ public sealed class GpuPass
 
     public void Begin() => _commands.Begin(this);
 
-    internal bool Declares(UsedRecord record, GpuUse? use = null)
+    /// <summary>A pass declares a resource once, so it has one use of it at most.</summary>
+    internal GpuUse? UseOf(UsedRecord record)
     {
         foreach (var one in Uses)
-            if (one.Record == record && (use == null || one.Use == use)) return true;
-        return false;
+            if (one.Record == record) return one.Use;
+        return null;
+    }
+
+    /// <summary>Between Pass and Begin only: a use named later would give its address or number, and no barrier. The object is the same for every pass of the device.</summary>
+    void StillDeclared()
+    {
+        if (!_commands.Declaring) throw new GpuException($"pass '{Name}' is not being declared any more: targets and uses are named between Pass and Begin");
     }
 
     TextureRecord Usable(TextureRecord texture, GpuTextureUse use) =>
@@ -86,7 +95,8 @@ public sealed class GpuPass
 
     GpuPass Declare(UsedRecord record, GpuUse use, bool discards = false)
     {
-        if (Declares(record)) throw new GpuException($"pass '{Name}' declares '{record.Name}' twice (Writes reads too; a target is not read by its own pass)");
+        StillDeclared();
+        if (UseOf(record) != null) throw new GpuException($"pass '{Name}' declares '{record.Name}' twice (Writes reads too; a target is not read by its own pass)");
         if (record is TextureRecord { Ended: true } && !discards) throw new GpuException($"pass '{Name}' needs what '{record.Name}' holds, and that ended where it was resolved");
         if (record.Last == GpuUse.Undefined && !discards && use != GpuUse.ComputeWrite) throw new GpuException($"pass '{Name}' needs what '{record.Name}' holds, and nothing was written into it");
         Uses.Add((record, use, discards));

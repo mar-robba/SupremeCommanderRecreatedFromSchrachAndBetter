@@ -53,6 +53,41 @@ public class MisuseTests
         }
     });
 
+    /// <summary>Each of these would let a shader reach a resource with no barrier made for it, and the validation layer cannot see that.</summary>
+    [Fact]
+    public void AnAddressOrANumberWithoutItsBarrierIsRefused() => CpuDevice.Run(device =>
+    {
+        TextureHandle target = device.CreateTexture("test", "target", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
+        TextureHandle depth = device.CreateTexture("test", "depth", 8, 8, GpuFormat.Depth32, GpuTextureUse.DepthTarget);
+        BufferHandle corners = device.CreateBuffer("test", "corners", 6 * sizeof(uint)), rows = device.CreateBuffer("test", "rows", 64);
+        device.Upload<uint>(corners, 0, [0, 1, 2, 2, 1, 3]);
+        device.Upload<int>(rows, 0, [1]);
+        GpuCommands commands = device.BeginFrame();
+        GpuPass kept = commands.Pass("draws").Color(target, Vector4.One).Indices(corners);
+        kept.Begin();
+        Assert.Equal("pass 'draws' asks for the address of 'corners', which it declares as IndexInput: it needs ShaderRead or ComputeWrite", Refused(() => commands.AddressOf(corners)));
+        Assert.Equal("pass 'draws' asks for the number of 'target', which it declares as ColorTarget: it needs Sampled", Refused(() => commands.NumberOf(target)));
+        NothingMore();
+        commands.EndPass();
+        NothingMore();
+        commands.Pass("computes").Begin();
+        NothingMore();
+        Assert.Contains("which it does not declare", Refused(() => commands.AddressOf(rows)));
+        commands.EndPass();
+        device.EndFrame();
+        NothingMore();
+        device.Destroy(target);
+        device.Destroy(depth);
+        device.Destroy(corners);
+        device.Destroy(rows);
+
+        void NothingMore()
+        {
+            foreach (Action late in (Action[])[() => kept.Reads(rows), () => kept.Writes(rows), () => kept.Indices(rows), () => kept.Reads(target), () => kept.Color(target, null), () => kept.Depth(depth)])
+                Assert.Contains("is not being declared any more", Refused(late));
+        }
+    });
+
     [Fact]
     public void AnImageOutsideAFrameIsRefused()
     {

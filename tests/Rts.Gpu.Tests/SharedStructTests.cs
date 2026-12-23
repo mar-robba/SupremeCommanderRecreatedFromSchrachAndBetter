@@ -20,20 +20,31 @@ public class SharedStructTests
             return SpirvStructs.Read(bytes).Where(s => s.Members is not [{ Size: 0 }]).Select(s => (name, s));
         });
 
+    /// <summary>
+    /// Every structure the shaders of the laboratory share. A shader that goes away takes the comparison of its structures with
+    /// it, unnoticed: so the names are written here, and a new one is added.
+    /// </summary>
+    static readonly string[] Compared =
+    [
+        "BoardParameters", "CellsParameters", "CheckLightParameters", "CheckRowsParameters", "CubeRow", "CubesParameters", "Fog", "GlyphRow", "LightRow", "Lights",
+        "LitPoint", "LitResult", "ProofMatrix", "ProofParameters", "ProofVertex", "Sun", "TextParameters", "ToneParameters", "UnitRow", "View",
+    ];
+
     [Fact]
     public void EveryStructureOfAShaderIsItsTwinInCSharp()
     {
         Assembly lab = typeof(Sample).Assembly;
         ILookup<string, Type> twins = lab.GetTypes().Concat(typeof(SharedStructTests).Assembly.GetTypes()).Where(t => t.IsValueType).ToLookup(t => t.Name);
         var wrong = new List<string>();
-        int seen = 0;
+        var seen = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var (shader, structure) in Shared(lab))
         {
-            seen++;
+            seen.Add(structure.Name);
             if (twins[structure.Name].ToList() is not [var twin]) wrong.Add($"{shader}: '{structure.Name}' has {twins[structure.Name].Count()} C# structs of its name");
             else wrong.AddRange(Differences(structure, twin).Select(d => $"{shader}: {d}"));
         }
-        Assert.True(seen >= 4, $"only {seen} shared structures seen");
+        string gone = string.Join(" ", Compared.Except(seen)), added = string.Join(" ", seen.Except(Compared));
+        Assert.True(gone + added == "", $"in no shader any more, so not compared: '{gone}'; to add to the list: '{added}'");
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
     }
 
