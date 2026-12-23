@@ -30,7 +30,7 @@ public class SwapchainTests
         CpuDevice.Run(device => Body(device, window, body), surface: window);
     }
 
-    static void Body(GpuDevice device, NoWindow window, Action<GpuDevice, GpuSwapchain, NoWindow, Func<bool>> body)
+    internal static void Body(GpuDevice device, NoWindow window, Action<GpuDevice, GpuSwapchain, NoWindow, Func<bool>> body)
     {
         using GpuSwapchain chain = device.CreateSwapchain(window);
         using Sample sample = Sample.Create("triangle", device, chain.Format);

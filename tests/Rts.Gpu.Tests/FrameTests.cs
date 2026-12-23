@@ -7,7 +7,7 @@ namespace Rts.Gpu.Tests;
 /// <summary>GPU times, and the end of a device that is lost or silent. Both are simulated: never provoke a real one.</summary>
 public class FrameTests
 {
-    static void DrawFrames(GpuDevice device, int count)
+    internal static void DrawFrames(GpuDevice device, int count)
     {
         TextureHandle target = device.CreateTexture("test", "picture", 32, 32, GpuFormat.Rgba8Srgb, GpuTextureUse.ColorTarget);
         using Sample sample = Sample.Create("compute", device, GpuFormat.Rgba8Srgb);

@@ -9,7 +9,7 @@ public class ContractTests
     const string Binding = "Vortice";
 
     /// <summary>The tests that stand where a window system or a driver stands, and this file.</summary>
-    static readonly string[] MayNameIt = ["SwapchainTests.cs", "NoWindow.cs", "StandIn.cs", "ContractTests.cs"];
+    static readonly string[] MayNameIt = ["SwapchainTests.cs", "NoWindow.cs", "StandIn.cs", "DriverFailureTests.cs", "ContractTests.cs"];
 
     [Fact]
     public void NoPublicMemberShowsATypeOfTheBinding()

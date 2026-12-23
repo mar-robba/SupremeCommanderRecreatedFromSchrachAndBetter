@@ -5,7 +5,7 @@ using Vortice.Vulkan;
 namespace Rts.Gpu;
 
 /// <summary>
-/// The loss of the device: an ending, not a freeze. Every result of the driver passes through <see cref="Check"/>; the
+/// The loss of the device: an ending, not a freeze. Every result of a device's calls passes through <see cref="Check"/>; the
 /// first loss writes the report, raises <see cref="Lost"/> once and throws <see cref="GpuDeviceLostException"/>, and every
 /// later call throws it too. The two Dispose (device, swapchain) report through <see cref="CheckAtEnd"/> instead: the report
 /// and <see cref="Lost"/> as anywhere, then they go on and free, because an exception there would hide the one that ended the frame.

@@ -79,9 +79,10 @@ public sealed unsafe class GpuSwapchain : IDisposable
     void PickFormat()
     {
         uint count = 0;
-        _instance.Api.vkGetPhysicalDeviceSurfaceFormatsKHR(_device.PhysicalDevice, _surface, &count, null);
+        _device.Check(_instance.Api.vkGetPhysicalDeviceSurfaceFormatsKHR(_device.PhysicalDevice, _surface, &count, null), "vkGetPhysicalDeviceSurfaceFormatsKHR");
         var formats = new VkSurfaceFormatKHR[count];
-        fixed (VkSurfaceFormatKHR* p = formats) _instance.Api.vkGetPhysicalDeviceSurfaceFormatsKHR(_device.PhysicalDevice, _surface, &count, p);
+        fixed (VkSurfaceFormatKHR* p = formats)
+            _device.Check(_instance.Api.vkGetPhysicalDeviceSurfaceFormatsKHR(_device.PhysicalDevice, _surface, &count, p), "vkGetPhysicalDeviceSurfaceFormatsKHR");
         foreach (GpuFormat format in (ReadOnlySpan<GpuFormat>)[GpuFormat.Bgra8Srgb, GpuFormat.Rgba8Srgb, GpuFormat.Bgra8, GpuFormat.Rgba8])
             if (formats.Any(f => f.format == GpuDevice.Native(format) && f.colorSpace == VkColorSpaceKHR.SrgbNonLinear)) { Format = format; return; }
         throw new GpuUnavailableException($"The graphics card {_device.Adapter.Name} offers no common picture format for this window.");
@@ -149,9 +150,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
             _surfaceLost = false;
         }
         VkSurfaceCapabilitiesKHR can;
-        VkResult asked = _instance.Api.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(_device.PhysicalDevice, _surface, &can);
-        if (asked == VkResult.ErrorSurfaceLostKHR) { _surfaceLost = true; return false; }
-        _device.Check(asked, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+        if (!SurfaceThere(_instance.Api.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(_device.PhysicalDevice, _surface, &can), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")) return false;
         // X11 and Windows dictate the size; Wayland (uint.MaxValue) takes the window's.
         if (can.currentExtent.width != uint.MaxValue) (width, height) = ((int)can.currentExtent.width, (int)can.currentExtent.height);
         else (width, height) = (Math.Clamp(width, (int)can.minImageExtent.width, (int)can.maxImageExtent.width), Math.Clamp(height, (int)can.minImageExtent.height, (int)can.maxImageExtent.height));
@@ -159,7 +158,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
 
         uint images = Math.Max(3, can.minImageCount);
         if (can.maxImageCount > 0) images = Math.Min(images, can.maxImageCount);
-        VkPresentModeKHR mode = PickMode();
+        if (PickMode() is not { } mode) return false;
         VkSwapchainKHR old = _chain;
         var info = new VkSwapchainCreateInfoKHR
         {
@@ -170,10 +169,10 @@ public sealed unsafe class GpuSwapchain : IDisposable
         };
         VkResult made = _device.Api.vkCreateSwapchainKHR(&info, out VkSwapchainKHR chain);
         Clear(); // also after a failure: the old one cannot be used again
-        _device.Check(made, "vkCreateSwapchainKHR");
+        if (!SurfaceThere(made, "vkCreateSwapchainKHR")) return false;
         _chain = chain;
         uint count = 0;
-        _device.Api.vkGetSwapchainImagesKHR(chain, &count, null);
+        _device.Check(_device.Api.vkGetSwapchainImagesKHR(chain, &count, null), "vkGetSwapchainImagesKHR");
         var native = new VkImage[count];
         fixed (VkImage* p = native) _device.Check(_device.Api.vkGetSwapchainImagesKHR(chain, &count, p), "vkGetSwapchainImagesKHR");
         _images = new TextureHandle[count];
@@ -189,13 +188,24 @@ public sealed unsafe class GpuSwapchain : IDisposable
         return true;
     }
 
-    VkPresentModeKHR PickMode()
+    /// <summary>A surface lost while the images are made costs this frame its picture; the next frame makes another surface.</summary>
+    bool SurfaceThere(VkResult result, string call)
     {
+        if (result == VkResult.ErrorSurfaceLostKHR) _surfaceLost = true;
+        else _device.Check(result, call);
+        return !_surfaceLost;
+    }
+
+    /// <summary>Null when the surface is lost.</summary>
+    VkPresentModeKHR? PickMode()
+    {
+        const string call = "vkGetPhysicalDeviceSurfacePresentModesKHR";
         if (_vsync) return VkPresentModeKHR.Fifo;
         uint count = 0;
-        _instance.Api.vkGetPhysicalDeviceSurfacePresentModesKHR(_device.PhysicalDevice, _surface, &count, null);
+        if (!SurfaceThere(_instance.Api.vkGetPhysicalDeviceSurfacePresentModesKHR(_device.PhysicalDevice, _surface, &count, null), call)) return null;
         var modes = new VkPresentModeKHR[count];
-        fixed (VkPresentModeKHR* p = modes) _instance.Api.vkGetPhysicalDeviceSurfacePresentModesKHR(_device.PhysicalDevice, _surface, &count, p);
+        fixed (VkPresentModeKHR* p = modes)
+            if (!SurfaceThere(_instance.Api.vkGetPhysicalDeviceSurfacePresentModesKHR(_device.PhysicalDevice, _surface, &count, p), call)) return null;
         return modes.Contains(VkPresentModeKHR.Immediate) ? VkPresentModeKHR.Immediate
             : modes.Contains(VkPresentModeKHR.Mailbox) ? VkPresentModeKHR.Mailbox : VkPresentModeKHR.Fifo;
     }
