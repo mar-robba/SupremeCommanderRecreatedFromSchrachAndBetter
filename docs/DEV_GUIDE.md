@@ -447,6 +447,11 @@ processes before (waits up to `--wait 60` s for them to drop under `--max-busy 1
 during every run (a noisy run is repeated twice, then kept and reported; `--record` refuses noisy results). Idle,
 the desktop uses ~0.1-0.3 cores. `--force` measures anyway (functional checks only).
 
+**The state of the machine stands beside every number** (owner, 2026-12-23: the profile may differ from one day to another): before and after a measurement of time read the power profile
+(`powerprofilesctl get`: `power-saver`, `balanced`, `performance`) and the source (`/sys/class/power_supply/ACAD/online`, 1 = mains). Two numbers are compared only when both have the same state, above all
+when they come from different days; the plan's targets and reference numbers are for mains with `performance`. A run on battery, or during which the state changed, is taken again. A number
+without its state is of unknown state (the rows of `docs/perf/history.csv` until now). `perf.py` and `--perf-log` do not look at it yet (R3 adds it).
+
 Fallback by hand (what `perf.py` automates; e.g. to time a load it does not run):
 1. Build a main copy outside your worktree, e.g. `git worktree add --detach <scratch>/mainbench main`, then
    `dotnet build -c Release tools/Rts.Bench` in both trees.
@@ -687,7 +692,7 @@ architecture/rendering.md). The images come from a CC0 library outside git and f
 |---|---|
 | `tools/arch/arch.py` | Architecture docs gate: checks, generated indexes, git commit hook, branch review (section above). |
 | `tools/Rts.Bench` | Headless benchmark, AI matches, replay verification, save/load timings (commands in CLAUDE.md). AI debug switches: ARCHITECTURE "Skirmish AI". |
-| `tools/Rts.GpuLab`, `tools/gpu/shaders.py` | The Vulkan layer on its own and its shaders (COMMANDS "GPU laboratory"). Packages (VK2): `Vortice.Vulkan` 3.4.0 (binding), `Vortice.VulkanMemoryAllocator` 1.9.0 (GPU memory), `ppy.SDL3-CS` 2026.1217.0 (window; laboratory only), all MIT, with their linux-x64 and win-x64 libraries inside. System, Ubuntu: `vulkan-validationlayers` for the tests; `glslc`, `spirv-tools` only to change a shader. |
+| `tools/Rts.GpuLab`, `tools/Rts.ShaderBuild` | The Vulkan layer on its own and its shaders (COMMANDS "GPU laboratory"). Packages (VK2): `Vortice.Vulkan` 3.4.0 (binding), `Vortice.VulkanMemoryAllocator` 1.9.0 (GPU memory), `Vortice.ShaderCompiler` 1.10.0 (VK3, only in the build tool: MIT, with `Silk.NET.Shaderc.Native` 2.23.0, Apache 2.0, the compiler itself), `ppy.SDL3-CS` 2026.1217.0 (window; laboratory only), the others MIT too, with their linux-x64 and win-x64 libraries inside. System, Ubuntu: `vulkan-validationlayers` for the tests; `spirv-tools` if wanted: the build then checks each shader with `spirv-val`. The compiler is in the package. |
 | `Rts.Bench -- duel` / `duelmatrix` | Unit balance: equal-mass duels of two unit types on flat ground (real sim), and role x role grids of the surviving-mass share per faction pair, ~5 s per matrix on 16 threads (`Duel.cs`; method and BEFORE grids in [AI_TUNING.md](AI_TUNING.md) "Unit balance"). |
 | `Rts.Bench -- mp` | Headless lockstep self-test: host + clients over TCP loopback in one process (DEV_GUIDE "Multiplayer checks"). |
 | `tools/client/doors.py` | Turns raylib's names in C# files into the client's doors, for a branch opened before VK1 or code written the old way (COMMANDS "Build, tests, gates"; architecture/platform.md). |

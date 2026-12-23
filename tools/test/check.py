@@ -395,7 +395,7 @@ def make_lines(tmp, base, ref):
                for i, f in enumerate(shard_filters(sim_test_classes(load_durations()), 4, "Category!=soak"))]
     L.append(Line("sim tests", ("merge", "nightly"), full_sh, eval_tests))
     L.append(Line("client tests", TIERS, [test_task("client", "Rts.Client.Tests", est=15)], eval_tests))
-    L.append(Line("gpu tests", ("fast", "merge"), [test_task("gpu", "Rts.Gpu.Tests", est=5)], eval_gpu))  # no window, no graphics card
+    L.append(Line("gpu tests", ("fast", "merge"), [test_task("gpu", "Rts.Gpu.Tests", est=15)], eval_gpu))  # no window, no graphics card
     L.append(Line("net tests", ("merge",), [test_task("net", "Rts.Net.Tests", group="net", est=60)], eval_tests))
 
     def eval_ref(ts):

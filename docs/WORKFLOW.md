@@ -54,6 +54,8 @@ These are the owner's instructions so far. They are binding. Add new ones here, 
 | 2026-12-22 | **Roadmap 2 adapted to the model library and to tracks C and R** ("secondo il nuovi moduli per la genrazione grafico artistica [modelli3dRTS] e al porting cad e alla traccia per il miglioramento del motore di gioco riscrivi la roadmap 2 adattandola alle novità togliendo quello che sarebbe fatto dagli altro moduli"): what those three do is no longer built in the waves. V4 is out; U6-U8 give each new unit one simple model; U10, V10 and V14 are reduced. The split is ROADMAP2 section 5a, the questions it opens are 8 and 9 of its section 14. |
 | 2026-12-22 | **Up to 5 agents at a time for the engine, until the restart point** ("in via eccezionale per quanto riguarda il motore fino al segnaposto gli orchestratore in questo caso tu, avrai la possibilità di spounare fino a 5 sottoagenti contemporaneamete"): an exception for track R's orchestrator only, sub-agents and review agents counted; it ends with VK8's switch, then 2 again. The other orchestrators stay at 2. How the five are used: track R, section 7, "Who runs it". |
 | 2026-12-23 | **The light on the ground stays as it is** ("la luce va bene così continua", after two pictures and the orchestrator's advice to halve it): since R1 shots and explosions light the ground; strength, colour and light grid (32 x 8) are not changed. VK5 must draw the same. |
+| 2026-12-23 | **After a review, only what blocks is repaired at once** ("si", to the proposal made after a look at the first seven reviews: two of them stopped serious faults the tests did not see, but the repairs often cost more than the review, about a quarter of VK2's tokens, by estimate, for defects none of which was urgent): review agents stay, one for each module; the other defects go to a list and are repaired when a later module touches those files. The rule: "Lifecycle of a wave" step 6. |
+| 2026-12-23 | **Performance tests look at the state of the machine** ("quando fai i test di performanc controlla anche la condizione della macchina : se è un risparmio energetico, se è in bilanciato o se è in prestazioni"): power profile and mains / battery are read before and after, and written beside the numbers; then "cioè in differenti giornate il profilo delle prestazioni del pc potrebbe cambiare". So: numbers are compared only with numbers taken in the same state. How: DEV_GUIDE, "Perf check". The first look found the laptop on battery since 07:51: VK1's frame times and VK3's DV1 are taken again. |
 
 ## Waves
 
@@ -121,8 +123,12 @@ state: ROADMAP "NEXT STEPS".
    branch, the path of the brief and these tasks: `git diff main...<branch>` against the brief and the hard rules; the sections of
    LESSONS_INDEX of the module's situation; `python3 -I tools/arch/arch.py review main <branch>` with the doc diffs, saying where a doc no
    longer says what the code does or an `Arch:` reason hides a change the docs describe. It answers in **at most 20 lines**: merge / send back,
-   each defect with `file:line` and why, what it did not check. The orchestrator opens only the lines it names, and sends the branch back
-   when a finding holds. The merge commit runs the same check through the git hook, plus `arch.py check`. Then
+   each defect with `file:line` and why, what it did not check. The orchestrator opens only the lines it names.
+   **What is repaired before the merge** (owner, 2026-12-23): a defect that **blocks** (wrong behaviour in normal use, lost or overwritten data, a crash,
+   a broken hard rule) and one that makes a **check unreliable** (a test, comparison or gate that can pass without having checked). For these the
+   branch goes back. Every other defect that holds (rare error paths, misuse, stale words) gets one line in ROADMAP "Later", "Review findings
+   left open", and no repair agent of its own: **the brief of the next module that touches the file carries it**, and that module deletes the line.
+   The review agent sorts its defects in these two groups. The merge commit runs the same check through the git hook, plus `arch.py check`. Then
    `git merge --no-ff <branch>`, then run `python3 -I tools/test/check.py merge` (or `bash tools/agents/merge-check.sh
    <log> [screenshot args]`, its wrapper: build, the three suites including `SimulationIsDeterministicAcrossThreadCounts`,
    `SaveCoverageTests`, `PersistenceTests`, the soak matrix, replays, mp save, the coverage gate, `arch.py check`, the

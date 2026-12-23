@@ -1251,6 +1251,18 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   strumento; ciò che uno strumento scrive sta fuori dal tempo che misura.
 
 * 2026-12-23
+** Un file incluso rinominato e la compilazione restava verde
+- Errore: (VK3) la compilazione degli shader ripartiva quando un file era più nuovo del risultato. Un file incluso rinominato o tolto non rende più nuovo niente: tutto verde
+  sulla macchina di chi l'aveva tolto, rosso alla prima compilazione da zero.
+- Soluzione: anche l'elenco dei nomi dei file è un ingresso della compilazione (~a9e46036~, ~tools/gpu/Shaders.targets~). Lezione: una compilazione che salta il lavoro si prova con un
+  file cambiato, uno aggiunto e uno tolto; confrontare le date non basta.
+
+** Un margine dell'ombra legato alla profondità della luce
+- Errore: (VK3) il margine che evita l'ombra di una superficie su se stessa era 0,0015 della profondità coperta dalla luce. Con 260 unità di profondità era lungo quanto la
+  distanza tra il cannone e lo scafo: l'ombra del cannone appariva a strisce. Il numero era giusto nella scena in cui era nato.
+- Soluzione: profondità portata a 210 unità nella scena di prova (~b28671f9~); per il gioco decide VK5, forse con un margine in unità di mondo. Lezione: una
+  costante espressa come parte di un intervallo cambia significato quando l'intervallo cambia: si scrive nell'unità di ciò che deve coprire, o si dice accanto per quale intervallo vale.
+
 ** Un cambio di nomi fatto da uno script e un ramo aperto prima
 - Errore: (VK1) il piano per i rami vecchi era "unisci main, poi lancia lo script". Lo script aveva cambiato su main circa 200 file, quindi unire main per primo dava un
   conflitto in ogni file toccato da tutte e due le parti, da risolvere a mano: proprio il lavoro che lo script doveva evitare.
