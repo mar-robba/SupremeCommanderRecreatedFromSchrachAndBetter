@@ -1,11 +1,12 @@
 # Client shell: app, session, screens, settings
 
-The raylib application around a game: options and window, the screen loop, one running game (`GameSession`), the
+The application around a game: options and window, the screen loop, one running game (`GameSession`), the
 camera, the menus, the settings, user folders and release builds. Rendering, input / UI and audio have their own files.
 
 **Contracts of this area**
 - The client reads `SimSnapshot`s and writes `Command`s. It never touches `SimWorld` while the runner runs
   (CLAUDE.md hard rule 3); `Terrain` and `BlueprintDb` are immutable and may be read.
+- The client speaks to the machine (window, keys, pointer, clipboard, simple shapes) through the doors: [platform.md](platform.md).
 - Per-game client modules live in `GameSession`: a field, the constructor, `Frame`, `Dispose`.
 - Screens are `IScreen`s run by `AppHost`.
 - A setting's missing field means its default, which is the behavior before the setting existed.
@@ -112,7 +113,7 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   20 frames settle, 30 are measured (`FrameProfiler.GpuWindowMs`), the PNG `NAME_zoom.png` is saved; no HUD, no
   input, the strategic / experimental banners skipped. 30 shots take 80-120 s.
 - **The clock of everything drawn** (R1, `FrameClock.cs`): code that draws, animates or reads the pointer asks `FrameClock.Time` /
-  `Dt` / `Mouse`, never raylib's `GetTime` / `GetFrameTime` / `GetMousePosition`, and a screen that waits for a background
+  `Dt` / `Mouse`, never the doors behind it (`GameWindow.Time` / `FrameTime`, `UserInput.MousePosition`), and a screen that waits for a background
   `Task` calls `FrameClock.Await` before it looks at it. With `--fixed-clock` a frame is then 1/60 s, `FixedPump` steps the sim
   from the frame (no sim thread, a tick every 6 frames at speed 1) and two runs of a command give the same pixels, on a
   loaded machine too. The shot list always uses it. A network game keeps its thread, so it does not repeat. Test: `FixedPumpTests`.
@@ -158,10 +159,10 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `HudLayout` / `HudCentreBand` / `HudHide` / `TeamPalette` (input-ui.md "Interface look"), (I9) `UnitResponses` (row "Unit
   responses" beside the voice rows, `AudioSettings.UnitResponses`, audio.md "Sound identity"). `LoadFrom`
   clamps (`Normalize`); missing fields = defaults = the behavior before the settings existed. `Menus/GraphicsSettings`
-  (`Init` after InitWindow, `Apply` on every change, all live) writes static switches read by the renderers:
+  (`Init` after `GameWindow.Open`, `Apply` on every change, all live) writes static switches read by the renderers:
   `ShadowMap.Enabled` (skips the unit depth pass, `shadowOn = 0`), `ParticleSystem.Quality` (folded into `Lod`),
   `TerrainRenderer.ForceLod`, `Ui.UserScale` (× automatic `Ui.S`), `CameraSettings` (read by `RtsCamera`), plus
-  VSync (`SetWindowState/ClearWindowState`) and `SetTargetFPS` (only called once a cap is chosen). Precedence:
+  VSync (`GameWindow.AddFlag` / `RemoveFlag`) and `GameWindow.SetTargetFps` (only called once a cap is chosen). Precedence:
   `--novsync` and `--terrain-lod` win for that run (the screen shows a note); `--screenshot` runs use defaults.
 
 The other bullets of the old "Client" section are in [rendering.md](rendering.md), [input-ui.md](input-ui.md) and
