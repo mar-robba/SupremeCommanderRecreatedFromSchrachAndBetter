@@ -14,15 +14,14 @@ public sealed unsafe class GpuCommands
     readonly GpuDevice _device;
     readonly VkDeviceApi _api;
     readonly GpuPass _pass;
-    CommandList _uses = null!;
     VkCommandBuffer _list;
     bool _open, _declaring, _inPass, _drawing;
 
     internal GpuCommands(GpuDevice device) => (_device, _api, _pass) = (device, device.Api, new GpuPass(device, this));
 
-    internal void Start(CommandList list)
+    internal void Start(VkCommandBuffer list)
     {
-        (_uses, _list, _open, _declaring, _inPass) = (list, list.Buffer, true, false, false);
+        (_list, _open, _declaring, _inPass) = (list, true, false, false);
         VkDescriptorSet table = _device.Table;
         foreach (VkPipelineBindPoint point in (ReadOnlySpan<VkPipelineBindPoint>)[VkPipelineBindPoint.Graphics, VkPipelineBindPoint.Compute])
             _api.vkCmdBindDescriptorSets(_list, point, _device.PipelineLayout, 0, 1, &table, 0, null);
@@ -58,7 +57,7 @@ public sealed unsafe class GpuCommands
         if (slot.PassCount == FrameSlot.MaxPasses) throw new GpuException($"more than {FrameSlot.MaxPasses} passes in a frame");
         int index = slot.PassCount++;
         slot.Passes[index] = name;
-        _device.Follow(_uses, CollectionsMarshal.AsSpan(pass.Uses));
+        _device.Follow(_list, CollectionsMarshal.AsSpan(pass.Uses));
         (_declaring, _inPass, _drawing) = (false, true, drawing);
         if (_device.HasDebugNames)
         {

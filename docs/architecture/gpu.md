@@ -11,7 +11,13 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
   the card keeps the number it waits for. What is destroyed is freed when the frames that may use it are over.
 - Resources are numbered handles with an owner's name; a use after the end throws, a forgotten one is an error at `GpuDevice.Dispose`.
   A call at the wrong moment (a draw outside a pass, an image outside a frame) throws before it reaches the driver.
-- Every barrier is written by hand as a pair of `GpuUse` until VK3 derives them from the list of passes.
+- **A frame is a list of passes; each declares what it draws into, reads and writes, and the barriers follow** from that and from the last use of
+  each resource, the frame before included. The order of the passes is the order of the code. Inside a pass there is no barrier: a dispatch that reads what
+  another wrote is a pass of its own. Reading what nobody wrote, or keeping a content that is not there, is refused by name.
+- **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
+  parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared the resource; a texture filled by upload needs no
+  declaration and keeps its number (`GpuDevice.NumberOf`). A number is used again only when no frame reads it.
+- An exception out of `EndFrame` or of an upload ends the device: dispose it. A frame without an image of the window (late, out of sight) is sent like any other.
 - **Every wait has an end.** The card: `GpuDevice.HangSeconds` (20 s), then it counts as lost; the waits of Vulkan without a limit (queue,
   device) come only after that one. An image of the window: 250 ms, then `GpuSwapchain.Acquire` gives null and the frame goes on without a picture.
 - A lost device is an ending: `GpuDevice.Lost` once with a `GpuLostReport`, then `GpuDeviceLostException` from every call. A handler that
@@ -27,7 +33,8 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 | `GpuOptions.cs`, `GpuException.cs` | what a device is made with, the cards as listed, the surface source; the errors |
 | `GpuInstance.cs`, `GpuAdapter.cs` | loader, validation and its messages; what each card has or lacks, and the choice (`--gpu`, or by kind) |
 | `GpuDevice.cs` | start and end; its parts: `GpuDevice.Frames.cs` (frames, submissions, late deletion, GPU times), `GpuDevice.Resources.cs` (memory, buffers, textures, samplers), `GpuDevice.Transfers.cs` (upload ring, reading back), `GpuDevice.Pipelines.cs`, `GpuDevice.Lost.cs` (breadcrumbs, markers, the report) |
-| `GpuCommands.cs`, `GpuUse.cs` | what a frame records: passes, draws, barriers; the uses a barrier goes between |
+| `GpuPass.cs`, `GpuUse.cs` | what a pass declares, and what it is refused; the uses, and the barriers between them |
+| `GpuCommands.cs`, `GpuDevice.Table.cs` | what a frame records: passes, draws, addresses and numbers; the table behind the numbers |
 | `GpuSwapchain.cs` | the images of a window: resize, vsync, lost surface |
 | `GpuLostReport.cs` | the report's text and how far each pass got |
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
@@ -35,7 +42,7 @@ the proof. **The game does not use it yet** (VK4 on). Design and decisions: [tra
 
 **Shaders**
 - GLSL 4.6 in `Shaders/*.vert|.frag|.comp` of the project that uses them; a project that imports `tools/gpu/Shaders.targets` gets them compiled by
-  its build and embedded as `FILE.spv`. The paths come from the build (the tool's from its project reference), so an artifacts folder works too. Includes (`*.glsl`) are looked for beside the shader, then in the folder `Shaders/` of Rts.Gpu and of Rts.Client (their first files come with VK3's next steps).
+  its build and embedded as `FILE.spv`. The paths come from the build (the tool's from its project reference), so an artifacts folder works too. Includes (`*.glsl`) are looked for beside the shader, then in the folder `Shaders/` of Rts.Gpu and of Rts.Client.
 - `tools/Rts.ShaderBuild` compiles, with the compiler inside a package: no tool of the system. It starts only when a file is newer than its result and
   compiles only what changed by content (source, includes, its own version). A fault stops the build with file and line, also inside an include;
   `spirv-val` runs where it is installed. No program of ours refers to it: the game holds no compiler.
@@ -47,7 +54,9 @@ Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names
 the answers no healthy driver gives through `StandIn` (it swaps single functions in the binding's table of a device). Window events only in the laboratory (`resize`, [COMMANDS](../COMMANDS.md) "GPU laboratory").
 
 **Limits**
-- Validation (1.4.341) never sees a missing barrier on a buffer that shaders reach by its **address**. VK3: a pass gets the address only by declaring the use.
+- Validation (1.4.341) never sees a missing barrier on a buffer that shaders reach by its **address**: hence the declared use. An address or a number
+  KEPT from an earlier pass is not noticed: ask for it in the pass that pushes it.
+- A pass that draws cannot write a buffer: no pass of the plan needs it, and it asks the card for two features more.
 - Which pass was running at a loss is exact only with `VK_AMD_buffer_marker`; elsewhere "unknown".
 - X11: a growing window shows its new strip black until the next picture, and a window shown again is black before its first one: the X server
   resizes and maps before the program can draw. The layer remakes its images in the first frame that knows the size. By reading, not measured.

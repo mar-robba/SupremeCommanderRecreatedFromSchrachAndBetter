@@ -32,7 +32,7 @@ public sealed unsafe partial class GpuDevice
             CommandList list = Uploads();
             if (target.LastUpload == _uploadSerial) Order(list.Buffer, GpuUse.CopyTarget, GpuUse.CopyTarget);
             target.LastUpload = _uploadSerial;
-            if (target.Last == GpuUse.Undefined) list.Use(target, GpuUse.CopyTarget);
+            if (target.Last == GpuUse.Undefined) target.Last = GpuUse.CopyTarget;
             var region = new VkBufferCopy { srcOffset = (ulong)at, dstOffset = (ulong)offset, size = (ulong)piece };
             Api.vkCmdCopyBuffer(list.Buffer, _ring.Buffer, target.Buffer, 1, &region);
             bytes = bytes[piece..];
@@ -66,7 +66,7 @@ public sealed unsafe partial class GpuDevice
             Api.vkCmdCopyBufferToImage(Uploads().Buffer, _ring.Buffer, target.Image, VkImageLayout.TransferDstOptimal, 1, &region);
         }
         ImageBarrier(Uploads().Buffer, target, GpuUse.CopyTarget, GpuUse.Sampled, from, levels);
-        if (target.Last == GpuUse.Undefined) Uploads().Use(target, GpuUse.Sampled);
+        if (target.Last == GpuUse.Undefined) target.Last = GpuUse.Sampled;
     }
 
     /// <summary>Copies into the ring and returns the place. May send the open list: call it before <see cref="Uploads"/>.</summary>
@@ -121,6 +121,7 @@ public sealed unsafe partial class GpuDevice
 
     public byte[] Read(BufferHandle buffer)
     {
+        Enter();
         BufferRecord source = Written(Get(buffer));
         return ReadBack(source.Size, (list, target) =>
         {
@@ -133,6 +134,7 @@ public sealed unsafe partial class GpuDevice
     /// <summary>The pixels of one level of a texture, four bytes each, rows from the top.</summary>
     public byte[] Read(TextureHandle texture, int mip = 0)
     {
+        Enter();
         TextureRecord source = Written(Get(texture));
         if (mip < 0 || mip >= source.Mips) throw new GpuException($"texture '{source.Name}' has no level {mip}");
         int width = Math.Max(1, source.Width >> mip), height = Math.Max(1, source.Height >> mip);
@@ -153,7 +155,6 @@ public sealed unsafe partial class GpuDevice
 
     byte[] ReadBack(long size, Action<VkCommandBuffer, VkBuffer> copy)
     {
-        Enter();
         if (_frameList != null) throw new GpuException("a read back waits for the card: not inside a frame");
         BufferRecord target = MakeBuffer("Rts.Gpu", "read back", size, VmaAllocationCreateFlags.HostAccessRandom);
         try

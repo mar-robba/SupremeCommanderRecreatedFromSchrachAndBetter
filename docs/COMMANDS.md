@@ -141,7 +141,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 ## GPU laboratory
 `src/Rts.Gpu` on its own ([gpu.md](architecture/gpu.md)); below, LAB = `dotnet run --project tools/Rts.GpuLab --`.
 - Tests: `dotnet test tests/Rts.Gpu.Tests` (no window, no card; needs Ubuntu's `vulkan-validationlayers`, `mesa-vulkan-drivers`). `RTS_GPU_BLESS=1` remakes the reference pictures: look at them.
-- `LAB list` (the cards) · `LAB triangle|instances|compute [--out F.png] [--size WxH] [--frame N]` (no window) · `LAB lost` (report of a simulated loss) · all: `[--gpu N] [--no-validation]`
+- `LAB list` (the cards) · `LAB triangle|instances|compute|textures [--out F.png] [--size WxH] [--frame N]` (no window) · `LAB lost` (report of a simulated loss) · all: `[--gpu N] [--no-validation]`
 - `LAB window [SAMPLE] [--seconds N]` · `LAB resize [--events N]`: 200 window events in a row; both `[--system x11|wayland]`. **`resize` takes the whole screen for a moment**: never several in a row on a desktop in use.
 - On a screen of its own (GNOME 50): in a private `XDG_RUNTIME_DIR` and `HOME`, `dbus-run-session -- gnome-shell --headless --wayland-display lab --virtual-monitor 1280x720 --virtual-monitor 1024x600`;
   give LAB that `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=lab`, and for X11 the `DISPLAY` its log names with `XAUTHORITY` = `.mutter-Xwaylandauth.*` there. Wayland also needs something that keeps drawing beside it (`vkcube --wsi wayland`), see the limits in gpu.md.

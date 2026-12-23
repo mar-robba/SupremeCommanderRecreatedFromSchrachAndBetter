@@ -52,7 +52,7 @@ public sealed unsafe partial class GpuDevice
     /// The barriers between what used these resources last and what the next pass declares, in one call. The last use is the
     /// one of an earlier frame too: one queue. Reading again what is read already needs none.
     /// </summary>
-    internal void Follow(CommandList list, ReadOnlySpan<(UsedRecord Record, GpuUse Use, bool Discards)> uses)
+    internal void Follow(VkCommandBuffer list, ReadOnlySpan<(UsedRecord Record, GpuUse Use, bool Discards)> uses)
     {
         var images = stackalloc VkImageMemoryBarrier2[uses.Length];
         uint count = 0;
@@ -70,12 +70,12 @@ public sealed unsafe partial class GpuDevice
                 memory.dstStageMask |= b.Stage;
                 memory.dstAccessMask |= b.Access;
             }
-            list.Use(record, use);
+            record.Last = use;
         }
         uint memories = memory.dstStageMask == 0 ? 0u : 1u;
         if (count + memories == 0) return;
         var info = new VkDependencyInfo { memoryBarrierCount = memories, pMemoryBarriers = &memory, imageMemoryBarrierCount = count, pImageMemoryBarriers = images };
-        Api.vkCmdPipelineBarrier2(list.Buffer, &info);
+        Api.vkCmdPipelineBarrier2(list, &info);
     }
 
     /// <summary>A barrier for buffers: a memory barrier, which costs drivers the same as one per buffer.</summary>

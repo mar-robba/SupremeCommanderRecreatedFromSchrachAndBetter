@@ -1,6 +1,5 @@
 using System.Numerics;
 using Rts.GpuLab.Samples;
-using Vortice.Vulkan;
 
 namespace Rts.Gpu.Tests;
 
@@ -50,36 +49,5 @@ public class PassTests
         byte[] pixels = Sample.Render(device, "textures", 64, 64);
         for (int i = 0; i < 64 * 64; i++)
             Assert.Equal((i % 64 / 4 + i / 64 / 4) % 2 == 0 ? [255, 0, 0, 255] : new byte[] { 0, 255, 0, 255 }, pixels.AsSpan(i * 4, 4).ToArray());
-    });
-
-    /// <summary>A frame the driver refuses leaves no use behind: the next barrier would start from a state the card never saw.</summary>
-    [Fact]
-    public void AFrameThatWasNotSentLeavesNoUse() => CpuDevice.Run(device =>
-    {
-        TextureHandle target = Target(device), kept = Target(device, "kept");
-        BufferHandle rows = device.CreateBuffer("test", "rows", 64);
-        void Draw(TextureHandle texture)
-        {
-            GpuCommands commands = device.BeginFrame();
-            commands.Pass("clear").Color(texture, Vector4.One).Begin();
-            device.Upload<int>(rows, 0, [1]);
-            commands.EndPass();
-            commands.Pass("reads").Reads(texture).Begin();
-            commands.EndPass();
-            device.EndFrame();
-        }
-        Draw(kept);
-        bool refuse = true;
-        StandIn.For<StandIn.Submit>(device.Api, "vkQueueSubmit2", driver => (queue, count, infos, fence) => refuse ? VkResult.ErrorOutOfDeviceMemory : driver(queue, count, infos, fence));
-        Assert.Contains("vkQueueSubmit2", Refused(() => Draw(target)));
-        refuse = false;
-        Assert.Equal(GpuUse.Undefined, device.Get(target).Last);
-        Assert.Contains("nothing was written", Refused(() => device.Read(target)));
-        Draw(target);
-        Assert.Equal(255, device.Read(target)[0]);
-        Draw(kept);
-        device.Destroy(target);
-        device.Destroy(kept);
-        device.Destroy(rows);
     });
 }
