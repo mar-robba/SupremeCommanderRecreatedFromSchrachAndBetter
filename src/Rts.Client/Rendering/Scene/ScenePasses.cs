@@ -30,14 +30,18 @@ public sealed class ScenePasses : IDisposable
 
     /// <summary>What changes at each frame, in one buffer.</summary>
     [StructLayout(LayoutKind.Sequential)]
-    private struct FrameBlock { public View View; public Sun Sun; public Fog Fog; }
+    private struct FrameBlock { public View View; public Sun Sun; public Fog Fog; public Sky Sky; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct GroundParameters { public ulong View, Sun, Fog, Ground, Corners, Pieces; public uint ShadowMap, ShadowSampler; }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SkyParameters { public ulong View, Sun, Sky; }
+
     private readonly GpuDevice _device;
     private readonly BufferHandle _frame;
-    private readonly PipelineHandle _ground, _ground4;
+    private readonly PipelineHandle _ground, _ground4, _sky, _sky4;
+    private readonly TextureHandle _noise;
     private readonly SamplerHandle _repeating;
     private readonly PipelineHandle _composite;
     private readonly SamplerHandle _smooth;
@@ -56,7 +60,9 @@ public sealed class ScenePasses : IDisposable
     {
         _device = device;
         _composite = device.CreatePipeline(new GpuPipeline("composite") { Vertex = VulkanFrame.Shader("present.vert"), Fragment = VulkanFrame.Shader("scene-composite.frag"), Color = VulkanFrame.TargetFormat });
-        (_ground, _ground4) = (Ground(1), Ground(4));
+        (_ground, _ground4, _sky, _sky4) = (Ground(1), Ground(4), Sky(1), Sky(4));
+        _noise = device.CreateTexture("scene", "noise", WaterSkyMath.NoiseSize, WaterSkyMath.NoiseSize, GpuFormat.Rgba8, GpuTextureUse.Sampled);
+        device.UploadTexture(_noise, WaterSkyMath.NoiseLattice());
         _frame = device.CreateBuffer("scene", "frame", Unsafe.SizeOf<FrameBlock>());
         _repeating = device.CreateSampler("scene layers", linear: true, repeat: true, anisotropy: 8);
         _smooth = device.CreateSampler("scene smooth", linear: true, repeat: false);
@@ -69,6 +75,9 @@ public sealed class ScenePasses : IDisposable
     private PipelineHandle Ground(int samples) => _device.CreatePipeline(new GpuPipeline("ground " + samples)
         { Vertex = VulkanFrame.Shader("ground.vert"), Fragment = VulkanFrame.Shader("ground.frag"), Color = WorldFormat, Depth = true, Samples = samples });
 
+    private PipelineHandle Sky(int samples) => _device.CreatePipeline(new GpuPipeline("sky " + samples)
+        { Vertex = VulkanFrame.Shader("sky.vert"), Fragment = VulkanFrame.Shader("sky.frag"), Color = WorldFormat, Depth = true, DepthKept = true, Samples = samples });
+
     /// <summary>The half that belongs to a map; the session frees it.</summary>
     public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome)
     {
@@ -79,6 +88,7 @@ public sealed class ScenePasses : IDisposable
     /// <summary>Records every pass of the world, the last one into <see cref="VulkanFrame.Target"/>.</summary>
     public void Record(VulkanFrame frame, SceneMap map, in Camera3 camera, float near, float part)
     {
+        ShadowMap.Frame++; // the number of the frame, for the clouds' clock and the lights
         TerrainRenderer.ApplyBiome(map.Biome);
         map.Update(FrameView.Current);
         bool shadows = ShadowMap.Enabled && _boxes != null && ShadowBoxes.Cast; // or when a caster of R4 is there: without one there is nothing to draw or to read
@@ -95,7 +105,7 @@ public sealed class ScenePasses : IDisposable
                 Direction = new Vector4(Atmosphere.SunDir, 2 * half / ShadowSide), Color = new Vector4(Atmosphere.SunColor, 1 / SunShadowFit.Range),
                 Sky = SkyBands.Hemisphere(Atmosphere.SkyAmbient, Atmosphere.GroundAmbient),
             },
-            Fog = haze,
+            Fog = haze, Sky = SceneSky.Of(map.Biome, map.WaterLevel, _device.NumberOf(_noise), _device.NumberOf(_repeating)),
         }]);
         var quality = PostFx.Current;
         int samples = quality is { Enabled: true, Msaa: true } ? 4 : 1;
@@ -133,7 +143,7 @@ public sealed class ScenePasses : IDisposable
         GpuPass pass = commands.Pass("sun shadow").Depth(_shadowMap).Reads(_frame);
         _boxes?.Declare(pass);
         pass.Begin();
-        var (view, sun, fog) = Blocks(commands);
+        var (view, sun, fog, _) = Blocks(commands);
         _boxes?.Draw(commands, view, sun, fog, fromSun: true, samples: 1, default);
         // THE CASTERS (R4) come here, and `shadows` in Record asks for them. Their pipeline: a vertex shader alone, Depth = true, no colour, 1 sample.
         // gl_Position = sun.toShadow * vec4(FromCamera(view, place), 1): the matrix starts at the camera, like every other place in a shader.
@@ -141,25 +151,24 @@ public sealed class ScenePasses : IDisposable
         commands.EndPass();
     }
 
-    /// <summary>The three parts of the frame's block, in a pass that declared it.</summary>
-    private (ulong View, ulong Sun, ulong Fog) Blocks(GpuCommands commands)
+    /// <summary>The parts of the frame's block, in a pass that declared it.</summary>
+    private (ulong View, ulong Sun, ulong Fog, ulong Sky) Blocks(GpuCommands commands)
     {
-        ulong view = commands.AddressOf(_frame), sun = view + (ulong)Unsafe.SizeOf<View>();
-        return (view, sun, sun + (ulong)Unsafe.SizeOf<Sun>());
+        ulong view = commands.AddressOf(_frame), sun = view + (ulong)Unsafe.SizeOf<View>(), fog = sun + (ulong)Unsafe.SizeOf<Sun>();
+        return (view, sun, fog, fog + (ulong)Unsafe.SizeOf<Fog>());
     }
 
     /// <summary>What is solid first, then the sky where nothing covers it, then what is blended over both (VK6): there this pass can end and
     /// begin again.</summary>
     private void World(GpuCommands commands, SceneMap map, int width, int height, bool shadows)
     {
-        var sky = new Vector4(Atmosphere.FogColor, 1);
         GpuPass pass = commands.Pass("world");
-        pass = _sampleCount > 1 ? pass.Color(_samples, sky, resolve: _picture) : pass.Color(_picture, sky);
+        pass = _sampleCount > 1 ? pass.Color(_samples, Vector4.Zero, resolve: _picture) : pass.Color(_picture, Vector4.Zero);
         if (shadows) pass.Reads(_shadowMap);
         _boxes?.Declare(pass);
         map.Declare(pass.Depth(_depth).Reads(_frame)).Begin();
         commands.Area(width, height);
-        var (view, sun, fog) = Blocks(commands);
+        var (view, sun, fog, sky) = Blocks(commands);
         (uint Map, uint Sampler) shadow = shadows ? (commands.NumberOf(_shadowMap), _device.NumberOf(_comparing)) : default;
         var (ground, corners, pieces) = map.Addresses(commands);
         commands.SetPipeline(_sampleCount > 1 ? _ground4 : _ground);
@@ -169,6 +178,9 @@ public sealed class ScenePasses : IDisposable
         });
         map.DrawGround(commands);
         _boxes?.Draw(commands, view, sun, fog, fromSun: false, _sampleCount, shadow);
+        commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
+        commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
+        commands.Draw(3);
         commands.EndPass();
     }
 
@@ -196,9 +208,10 @@ public sealed class ScenePasses : IDisposable
         FreeSampleTargets();
         _boxes?.Dispose();
         _device.Destroy(_shadowMap);
+        _device.Destroy(_noise);
         _device.Destroy(_picture);
         _device.Destroy(_frame);
         foreach (SamplerHandle sampler in (SamplerHandle[])[_smooth, _repeating, _comparing]) _device.Destroy(sampler);
-        foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _ground, _ground4]) _device.Destroy(pipeline);
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _ground, _ground4, _sky, _sky4]) _device.Destroy(pipeline);
     }
 }

@@ -52,6 +52,7 @@ public sealed class SceneMap : IDisposable
     private Ground _now;
 
     public Biome Biome { get; }
+    public float WaterLevel => _now.WaterLevel;
 
     public SceneMap(GpuDevice device, Terrain terrain, Biome biome, SamplerHandle smooth, SamplerHandle repeating)
     {

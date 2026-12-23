@@ -69,6 +69,7 @@ public sealed partial class GameSession
         // THE SCENE (VK5): its passes, the last one into Gfx.Frame.Target.
         FrameView.Of(_camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far, GameWindow.Width(), GameWindow.Height());
         Atmosphere.Update(_camera.Distance);
+        WaterSky.SyncClock(cur.Tick, alpha); // the clouds' clock; with VK6 the effects set it, as in the other frame
         Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha);
         _prof.Lap("scene");
         if (!BareScene.Shows(ScenePart.Flat)) // (VK5) --bare

@@ -1,7 +1,7 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area gpu: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
-src/Rts.Client/Shaders/FrameData.cs: View, Sun, SkyBands, Fog, LightRow, Lights, LightRows, LightCells -- The camera as shaders read it (view.glsl).
+src/Rts.Client/Shaders/FrameData.cs: View, Sun, SkyBands, Fog, Sky, LightRow, Lights, LightRows, LightCells -- The camera as shaders read it (view.glsl).
 src/Rts.Client/Shaders/UnitRow.cs: UnitRow -- One unit at one tick as shaders read it (row.glsl):
 src/Rts.Gpu/GpuAdapter.cs: GpuAdapter -- One card:
 src/Rts.Gpu/GpuCommands.cs: GpuCommands -- The commands of the frame being recorded;
