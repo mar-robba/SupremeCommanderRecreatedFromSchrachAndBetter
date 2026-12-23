@@ -136,14 +136,13 @@ public sealed unsafe class GpuCommands
     public uint NumberOf(TextureHandle texture) => Declared(_device.Get(texture), "number", GpuUse.Sampled).Number;
 
     /// <summary>Another use than those asked for does not count: its barrier does not order what a shader does.</summary>
-    T Declared<T>(T record, string what, params ReadOnlySpan<GpuUse> asked) where T : UsedRecord
+    T Declared<T>(T record, string what, GpuUse asked, GpuUse? orAsked = null) where T : UsedRecord
     {
         if (!_inPass) InPass("the " + what + " of a resource"); // words only for a refusal: every pass asks several times a frame
         _device.OwnThread();
         GpuUse? declared = _pass.UseOf(record);
-        foreach (GpuUse use in asked)
-            if (use == declared) return record;
-        throw new GpuException($"pass '{_pass.Name}' asks for the {what} of '{record.Name}', which it {(declared == null ? "does not declare" : $"declares as {declared}")}: it needs {string.Join(" or ", asked.ToArray())}");
+        if (declared == asked || (declared != null && declared == orAsked)) return record;
+        throw new GpuException($"pass '{_pass.Name}' asks for the {what} of '{record.Name}', which it {(declared == null ? "does not declare" : $"declares as {declared}")}: it needs {asked}{(orAsked == null ? "" : $" or {orAsked}")}");
     }
 
     public void SetPipeline(PipelineHandle pipeline)

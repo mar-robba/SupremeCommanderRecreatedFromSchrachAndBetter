@@ -12,5 +12,5 @@ void main() {
     if (abs(color.a - 128 / 255.0) < 0.05) { result = vec4(own, 1); return; }
     if (color.a < 0.25) own = armies.colors[min(army, 31)].rgb * own.r;
     vec3 n = normalize(normal);
-    result = vec4(own * SunAndSky(sun, n, SunShadow(sun, shadow, place, n)), 1);
+    result = vec4(own * SunAndSky(sun, n, SunShadow(sun, uvec2(shadowMap, shadowSampler), place, n)), 1);
 }

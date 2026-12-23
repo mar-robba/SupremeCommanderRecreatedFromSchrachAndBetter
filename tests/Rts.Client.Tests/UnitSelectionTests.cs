@@ -149,5 +149,9 @@ public class UnitSelectionTests
         Assert.Equal(UnitLook.Cloaked, selection.LookOf(Unit(tank, 20) with { Status = UnitStatus.Cloaked }));
         Assert.Equal(UnitLook.Solid, selection.LookOf(Unit(tank, 20) with { Status = UnitStatus.RadarStealth }));
         Assert.Equal(UnitLook.WarpingIn, selection.LookOf(Unit(tank, 20) with { Gen = 2 }));
+        Assert.Equal(UnitLook.Solid, selection.LookOf(Unit(plane, 20)));
+        UnitModels.SetSwap(Db[plane].Id, UnitModels.CadPrefix + "any");
+        try { Assert.Equal(UnitRenderer.CadOn ? UnitLook.Cad : UnitLook.Solid, selection.LookOf(Unit(plane, 20))); }
+        finally { UnitModels.SetSwap(Db[plane].Id, ""); }
     });
 }

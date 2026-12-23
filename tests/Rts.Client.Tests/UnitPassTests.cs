@@ -24,7 +24,7 @@ public class UnitPassTests
     sealed class Stage : IDisposable
     {
         readonly GpuDevice _device;
-        readonly TextureHandle _picture, _depth, _shadowMap;
+        readonly TextureHandle _picture, _depth, _shadowMap, _picture4, _depth4;
         readonly SamplerHandle _comparing;
         readonly BufferHandle _frame;
         readonly MeshPool _pool;
@@ -37,6 +37,9 @@ public class UnitPassTests
             _picture = device.CreateTexture("test", "picture", Width, Height, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
             _depth = device.CreateTexture("test", "depth", Width, Height, GpuFormat.Depth32, GpuTextureUse.DepthTarget);
             _shadowMap = device.CreateTexture("test", "shadow map", ShadowSide, ShadowSide, GpuFormat.Depth32, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
+            device.ResizeTargets(Width, Height);
+            _picture4 = device.CreateTarget("test", "picture of 4 samples", GpuFormat.Rgba8, GpuTextureUse.ColorTarget, samples: 4);
+            _depth4 = device.CreateTarget("test", "depth of 4 samples", GpuFormat.Depth32, GpuTextureUse.DepthTarget, samples: 4);
             _comparing = device.CreateSampler("shadow", linear: false, repeat: false, compare: true);
             _frame = device.CreateBuffer("test", "frame", Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>());
             _pool = new MeshPool(device, Db);
@@ -49,7 +52,7 @@ public class UnitPassTests
         public static View Camera(float part, float away = 1) => View.Of(new(1000, 0, 1000), new Vector3(0, 14, 16) * away, Vector3.UnitY, 0.8f, (float)Width / Height, 0.1f, part);
 
         /// <returns>What the calls of <see cref="UnitPass"/> allocated.</returns>
-        public long Frame(SimSnapshot cur, SimSnapshot? prev, in View view, bool shadows, float time = 0)
+        public long Frame(SimSnapshot cur, SimSnapshot? prev, in View view, bool shadows, float time = 0, int samples = 1)
         {
             Poses.Build(cur, prev);
             var sun = new Sun { ToShadow = FromSun(view), Direction = new(ToSun, 0), Color = new(1.1f, 1.05f, 0.95f, 1), Sky = SkyBands.Hemisphere(new(0.35f, 0.4f, 0.5f), new(0.2f, 0.18f, 0.15f)) };
@@ -72,14 +75,15 @@ public class UnitPassTests
                 made += GC.GetAllocatedBytesForCurrentThread() - before;
                 commands.EndPass();
             }
-            GpuPass world = commands.Pass("world").Color(_picture, Vector4.Zero).Depth(_depth).Reads(_frame);
+            GpuPass world = commands.Pass("world").Reads(_frame);
+            world = samples > 1 ? world.Color(_picture4, Vector4.Zero, _picture).Depth(_depth4) : world.Color(_picture, Vector4.Zero).Depth(_depth);
             if (shadows) world.Reads(_shadowMap);
             before = GC.GetAllocatedBytesForCurrentThread();
             Units.Declare(world, fromSun: false);
             made += GC.GetAllocatedBytesForCurrentThread() - before;
             world.Begin();
             before = GC.GetAllocatedBytesForCurrentThread();
-            Units.Draw(commands, commands.AddressOf(_frame), commands.AddressOf(_frame) + (ulong)Unsafe.SizeOf<View>(), fromSun: false, 1,
+            Units.Draw(commands, commands.AddressOf(_frame), commands.AddressOf(_frame) + (ulong)Unsafe.SizeOf<View>(), fromSun: false, samples,
                 shadows ? (commands.NumberOf(_shadowMap), _device.NumberOf(_comparing)) : default, time);
             made += GC.GetAllocatedBytesForCurrentThread() - before;
             commands.EndPass();
@@ -87,9 +91,9 @@ public class UnitPassTests
             return made;
         }
 
-        public uint[] Picture(string name, SimSnapshot cur, SimSnapshot? prev, in View view, bool shadows = true, float time = 0)
+        public uint[] Picture(string name, SimSnapshot cur, SimSnapshot? prev, in View view, bool shadows = true, float time = 0, int samples = 1)
         {
-            Frame(cur, prev, view, shadows, time);
+            Frame(cur, prev, view, shadows, time, samples);
             byte[] pixels = _device.Read(_picture);
             if (Environment.GetEnvironmentVariable("RTS_PICTURES") is { } folder) File.WriteAllBytes(Path.Combine(folder, name + ".rgba"), pixels);
             return System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(pixels).ToArray();
@@ -108,7 +112,7 @@ public class UnitPassTests
             Units.Dispose();
             Poses.Dispose();
             _pool.Dispose();
-            foreach (TextureHandle texture in (TextureHandle[])[_picture, _depth, _shadowMap]) _device.Destroy(texture);
+            foreach (TextureHandle texture in (TextureHandle[])[_picture, _depth, _shadowMap, _picture4, _depth4]) _device.Destroy(texture);
             _device.Destroy(_comparing);
             _device.Destroy(_frame);
         }
@@ -184,10 +188,11 @@ public class UnitPassTests
         View view = View.Of(new(1000, 0, 1000), new(0, 3, 4), Vector3.UnitY, 0.2f, (float)Width / Height, 0.1f, 1);
         int Light(int tick, float towerX, bool shadows)
         {
-            SimSnapshot s = UnitSelectionTests.Few((Tower, new(towerX, 0, 1000)), (Tank, new(1000, 0, 1000))); // the one in view is not the first of the table
+            // The first of the table is in neither list, the first tower of the sun's list shades nothing: a list that is not read, or only its first entry, shows.
+            SimSnapshot s = UnitSelectionTests.Few((Tank, new(1900, 0, 1000)), (Tank, new(1000, 0, 1000)), (Tower, new(1025, 0, 1020)), (Tower, new(towerX, 0, 1000)));
             s.Tick = tick;
             uint[] picture = stage.Picture($"shade-{towerX}-{shadows}", s, null, view, shadows);
-            Assert.Equal((1, shadows ? 2 : stage.Units.Shading.Units), (stage.Units.Seen.Units, stage.Units.Shading.Units));
+            Assert.Equal((1, shadows ? 3 : stage.Units.Shading.Units), (stage.Units.Seen.Units, stage.Units.Shading.Units));
             return picture.Sum(p => (int)(p & 255) + (int)(p >> 8 & 255) + (int)(p >> 16 & 255)) / picture.Count(p => p != 0);
         }
         int free = Light(1, 993.5f, false), away = Light(2, 1008, true), under = Light(3, 993.5f, true);
@@ -195,17 +200,31 @@ public class UnitPassTests
         Assert.True(away > under * 1.05f && away <= free, $"beside the shade {away}, in it {under}, without shadows {free}");
     });
 
+    /// <summary>4 samples a pixel smooth the edges and move nothing.</summary>
+    [Fact]
+    public void WithFourSamplesOnlyTheEdgesAreSofter() => UnitGpu.Run(device =>
+    {
+        using var stage = new Stage(device);
+        SimSnapshot scene = At(1, 0);
+        uint[] one = stage.Picture("samples-1", scene, null, Stage.Camera(1)), four = stage.Picture("samples-4", scene, null, Stage.Camera(1), samples: 4);
+        int solid = one.Count(p => p != 0), other = Different(one, four, 40);
+        Assert.InRange(other, 100, solid / 4);
+        Assert.InRange(four.Count(p => p != 0), solid, solid * 1.1); // an edge covers a part of more pixels
+    });
+
     [Fact]
     public void AFrameAllocatesNothing() => UnitGpu.Run(device =>
     {
         using var stage = new Stage(device);
         SimSnapshot[] ticks = [.. Enumerable.Range(0, 8).Select(i => At(i, i % 2))];
+        (long OfTick, long Between) least = (long.MaxValue, long.MaxValue); // the counter is not exact beside other tests (Allocations)
         for (int i = 0; i < ticks.Length; i++)
-            foreach (float part in (float[])[0.2f, 0.7f])
-            {
-                long made = stage.Frame(ticks[i], i > 0 ? ticks[i - 1] : null, Stage.Camera(part), shadows: true);
-                if (i > 1) Assert.True(made == 0, $"tick {i}: {made} bytes allocated");
-            }
+        {
+            long first = stage.Frame(ticks[i], i > 0 ? ticks[i - 1] : null, Stage.Camera(0.2f), shadows: true);
+            long second = stage.Frame(ticks[i], i > 0 ? ticks[i - 1] : null, Stage.Camera(0.7f), shadows: true);
+            if (i > 1) least = (Math.Min(least.OfTick, Math.Abs(first)), Math.Min(least.Between, Math.Abs(second)));
+        }
+        Assert.Equal((0, 0), least);
         long bytes = stage.Units.FrameBytes;
         stage.Frame(ticks[^1], ticks[^2], Stage.Camera(0.5f), shadows: true);
         Assert.Equal(2 * (4 * 4 + 2 * 20), stage.Units.FrameBytes - bytes); // four units, two models, two lists

@@ -129,7 +129,9 @@ public sealed unsafe partial class GpuDevice
 
     CommandList RentList(string name)
     {
-        CommandList? list = _lists.Find(l => l.DoneAt <= _completed);
+        CommandList? list = null;
+        foreach (CommandList one in _lists) // no lambda: it would be made anew every frame
+            if (one.DoneAt <= _completed) { list = one; break; }
         if (list == null)
         {
             list = new CommandList { DoneAt = ulong.MaxValue }; // not free before it is whole

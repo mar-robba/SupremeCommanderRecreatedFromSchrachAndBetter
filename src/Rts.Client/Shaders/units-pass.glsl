@@ -12,7 +12,8 @@ layout(push_constant) uniform UnitsParameters {
     ModelRows models;
     UnitVertices vertices;
     Armies armies;
-    uvec2 shadow; // number of the shadow map and of its sampler
+    uint shadowMap; // its number, 0 = no shadows, and that of its sampler
+    uint shadowSampler;
     float time;
     uint unused;
 };

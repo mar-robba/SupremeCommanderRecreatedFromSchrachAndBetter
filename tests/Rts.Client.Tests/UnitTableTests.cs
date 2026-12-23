@@ -20,7 +20,7 @@ public class UnitTableTests
     [Fact]
     public void TheTablesAreTheirTwins()
     {
-        var twins = typeof(ModelRow).Assembly.GetTypes().Where(t => t.Namespace == typeof(ModelRow).Namespace).Concat(typeof(UnitTableTests).GetNestedTypes(System.Reflection.BindingFlags.NonPublic)).Where(t => t.IsValueType).ToLookup(t => t.Name);
+        var twins = typeof(ModelRow).Assembly.GetTypes().Where(t => t.Namespace == typeof(ModelRow).Namespace || t.DeclaringType == typeof(UnitPass)).Concat(typeof(UnitTableTests).GetNestedTypes(System.Reflection.BindingFlags.NonPublic)).Where(t => t.IsValueType).ToLookup(t => t.Name);
         var wrong = new List<string>();
         var seen = new HashSet<string>();
         foreach (var (shader, structure) in SpirvStructs.Shared(typeof(UnitTableTests).Assembly).Concat(SpirvStructs.Shared(typeof(ModelRow).Assembly).Where(s => s.Shader.StartsWith("unit"))))
@@ -30,7 +30,7 @@ public class UnitTableTests
             else wrong.AddRange(SpirvStructs.Differences(structure, twin).Select(d => $"{shader}: {d}"));
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
-        Assert.Superset(new HashSet<string> { "UnitRow", "BoneRow", "ModelRow", "LevelRow", "UnitVertex", "SkinVertex", "View", "CheckUnitsParameters" }, seen);
+        Assert.Superset(new HashSet<string> { "UnitRow", "BoneRow", "ModelRow", "LevelRow", "UnitVertex", "SkinVertex", "View", "CheckUnitsParameters", "UnitsParameters" }, seen);
         // The sizes of the contract: a list of structures cannot say them.
         Assert.Equal((64, 32, 256, 16, 24, 16), (Marshal.SizeOf<UnitRow>(), Marshal.SizeOf<BoneRow>(), Marshal.SizeOf<ModelRow>(), Marshal.SizeOf<LevelRow>(), Marshal.SizeOf<UnitVertex>(), Marshal.SizeOf<SkinVertex>()));
     }
