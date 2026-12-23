@@ -119,5 +119,7 @@ the answers no healthy driver gives through `StandIn` (it swaps single functions
 - Mutter 50.1 `--headless` stops showing a window with vsync when nothing else on that screen is drawn: images late for ever
   (seen in about half of the runs; with another window drawing beside it, never). On the real screen single images come late: 8 of 490 frames in the last
   `resize` run, 3 of them with nothing changing; whether pictures came again after those 3 was not recorded. VK4 must watch this.
+  The game's own window (`SdlWindow`, 2026-12-23, `LAB resize`, headless, Wayland): alone 42 late images and exit 1, with another window drawing beside it
+  6 and no fault. Alone it also stops the game's loop for 0.2 to 0.3 s now and then, and what is typed meanwhile comes in one frame; X11 on the same screen does not.
 - Wine 10: samples and proof scene without a window equal to Linux to the pixel, and `tools/Rts.ShaderBuild` compiles there to the same code. In a window with vsync `vkAcquireNextImageKHR` gives no image any more after 17 pictures
   (seen only on the headless screen, with and without another window drawing). Open, for VK4.
