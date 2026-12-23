@@ -28,6 +28,7 @@ public class PipelineTests
         ];
         Assert.Equal(typeof(GpuPipeline).GetProperties().Length, others.Length); // a field added is compared here too
         Assert.All(others, other => Assert.NotEqual(one, other));
+        Assert.NotEqual(one with { Blend = GpuBlend.ByAlpha }, one with { Blend = GpuBlend.Premultiplied });
     }
 
     [Fact]

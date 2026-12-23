@@ -18,7 +18,11 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   number and nothing in it: take the number in the pass, never keep it. A `divisor` makes it a part of that size (the levels of a bloom, each a target of
   its own: a target has one level). A scene drawn smaller than its targets sets `GpuCommands.Area` in the pass. Each pass sets its own pipeline: a draw
   before `SetPipeline` is refused; pushed parameters are not checked, push them in every pass. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
-  color only); a later pass that wants to keep it is refused by name.
+  `Depth(.., resolve:)`); a later pass that wants to keep it is refused by name. A resolved depth is one that was there, never a mean: the farthest of the
+  pixel's samples, or the first on a card that cannot choose (the processor-only driver).
+- **Hidden by a depth and reading it in one pass**: `GpuPass.Behind(depth)` tests against an earlier pass's depth and writes none; its shaders may read the same depth
+  (`NumberOf`). A pipeline that writes depth is refused there. For this a depth that shaders read is always in the arrangement `DepthStencilReadOnlyOptimal`.
+- `GpuPipeline.Blend` has two ways: `GpuBlend.ByAlpha` (`true`; the interface, `Draw3D`) and `GpuBlend.Premultiplied` (effects, water): with alpha 0 it only adds light.
 - **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
   parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared, before `Begin`, to read or write the resource in a shader (as a target or as `Indices` is not enough); a texture filled by upload needs no
   declaration and keeps its number (`GpuDevice.NumberOf`). A number is used again only when no frame reads it.
