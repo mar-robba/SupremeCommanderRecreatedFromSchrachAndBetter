@@ -8,6 +8,12 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
 - A signature takes `Colour` and `RectF`, never raylib's colour and rectangle: the callers do not name raylib for them. Which renderers still
   speak to the card through raylib, and the module that moves each to Vulkan: `tools/client/raylib_files.txt` (platform.md).
 - raylib matrices are built with System.Numerics and transposed before `DrawMesh` (CLAUDE.md hard rule 5).
+- **Where a unit stands comes from one table** (R3), `PoseTable` (`Rendering/Core/PoseTable.cs`, in `SnapshotInterpolator.Poses`): a `UnitRow` per
+  sim slot for the previous and one for the current snapshot, written when a snapshot arrives, on a pool of the client's own (`ParPool`, never
+  `Par`: that one is the sim's). A frame asks `At(slot, alpha)` / `PlaceAt` / `HeadingAt`, only for units of the current snapshot, and never mixes
+  two `UnitView`s by itself. How a unit leans is in `PoseRules` (`Rendering/Core/PoseRules.cs`), in two halves: per tick and in the row (ground
+  tilt, bank, flight pitch), and per frame for what is drawn (bob, waves). Also of the frame, not in the table: a near walker's stand on the
+  ground, the Salem's lift and legs, recoil, warp-in, death. `UnitRow.Built` and `Damage` are drawn with the current row's value, not mixed.
 - Units are GPU-instanced, one draw per blueprint mesh. Vertex colour alpha is a material tag (255 metal, 0 team
   colour, 128 glow); skinned faces also carry detail-atlas data ("Unit detail textures").
 - A new unit model goes in a new partial file, with one `case` line in `UnitModels` (a shared file).

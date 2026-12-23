@@ -72,7 +72,7 @@ public sealed partial class GameSession
         _terrainR.Draw(_camera.Camera);
         _terrainR.DrawDeposits(_fog.Active ? _interp.Mirror : null); // (10b-2) unexplored deposits hidden
         _prof.Lap("terrain");
-        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(cur, prev, alpha, ctx.ArmyColors);
+        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.Draw(_interp.Poses!, cur, prev, alpha, ctx.ArmyColors);
         _prof.Lap("units");
         _props.Draw(cur, dt);
         SelectionBrackets.DrawWorld(ctx, _selection, cur, prev, alpha); // (I3) structures: ground circle; mobile units: 2D brackets
@@ -88,7 +88,7 @@ public sealed partial class GameSession
         _prof.Lap("props+sel3d");
         _terrainR.DrawWater();
         if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawSubmerged(); // subs seen through the water
-        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawStatus(cur, prev, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
+        if (IconRenderer.MeshesVisible(_camera.Distance)) _unitR.DrawStatus(_interp.Poses!, cur, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
         _prof.Lap("water+subs");
         _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
         if (_studio == null) _shields.Draw(dt, cur, prev, alpha, _interp.NewEffects);

@@ -147,23 +147,17 @@ public sealed unsafe partial class UnitRenderer
         p.Lower?.Add(lower * m, col);
     }
 
-    /// <summary>(V5) <see cref="PoseRules.FlightPitch"/> of the unit being drawn; 0 without two snapshot views of it.</summary>
-    private float FlightPitch()
-    {
-        if (_rigK < 0 || _rigCur == null || _rigPrev == null) return 0;
-        ref var v = ref _rigCur.Units[_rigK];
-        return _rigPrev.TryGetUnit(v.Index, v.Gen, out var pv) ? PoseRules.FlightPitch(_db[v.Bp], pv.Pos, v.Pos) : 0;
-    }
-
     /// <summary>A near walker stands on the ground plane under its footprint (<see cref="UnitRig.GroundPlane"/>): its
-    /// height and 85 % of its tilt, like the terrain normal of the rigid path; the feet then reach the residual.</summary>
-    private void FitWalker(UnitModel model, ref Vector3 pos, ref Vector3 up)
+    /// height and 85 % of its tilt, like the terrain normal of the rigid path; the feet then reach the residual. False = this one stands as its row says.</summary>
+    private bool FitWalker(UnitModel model, ref Vector3 pos, out Vector3 up)
     {
-        if (_terrain == null || model.FootSpan < 0.8f || pos.Y < _terrain.WaterLevel) return;
+        up = Vector3.UnitY;
+        if (_terrain == null || model.FootSpan < 0.8f || pos.Y < _terrain.WaterLevel) return false;
         _hFn ??= _terrain.GetHeight;
         var (h, n) = UnitRig.GroundPlane(_hFn, pos.X, pos.Z, model.FootSpan);
         pos.Y += h - _terrain.GetHeight(pos.X, pos.Z);
         up = PoseRules.Lean(n);
+        return true;
     }
     private Func<float, float, float>? _hFn;
 

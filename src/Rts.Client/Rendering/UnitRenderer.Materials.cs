@@ -27,6 +27,7 @@ public sealed unsafe partial class UnitRenderer
         ClearActive(); // before the meshes go
         foreach (var m in _models.Values) m.DisposeMeshes();
         _models.Clear();
+        Array.Clear(_modelOf);
         _gallery = null;
     }
 

@@ -93,6 +93,7 @@ public sealed unsafe partial class UnitRenderer
             m.BodyNear?.Dispose(); m.TurretNear?.Dispose();
             foreach (var p in m.Parts) { p.Mesh.Dispose(); p.Lower?.Dispose(); }
             _models.Remove(bp.Index);
+            _modelOf[bp.Index] = null;
             _active.Remove(m);
         }
     }

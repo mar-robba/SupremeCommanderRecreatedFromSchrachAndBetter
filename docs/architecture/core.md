@@ -103,6 +103,8 @@ Files and top-level types of this area: [index/core.txt](index/core.txt) (genera
 - Where a new snapshot field goes: DEV_GUIDE "Where new code goes".
 
 ## Worker pool (`Core/ParPool.cs`, `Par.cs`)
+- `ParPool` and `ParBody` are public (R3): the client owns a second pool for its pose table. The sim's own code goes through `Par`.
+
 Persistent threads, the caller participates, no allocation per call. A call made while the pool is busy (nested, or
 from a second thread such as the warm-up or a loading thread) runs inline on the caller with the same chunks, so
 results never depend on it. Hot call sites pass static lambdas with the world as an argument

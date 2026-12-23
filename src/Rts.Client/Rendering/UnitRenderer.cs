@@ -20,6 +20,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
     private readonly BlueprintDb _db;
     private readonly Terrain? _terrain;
     private readonly Dictionary<int, UnitModel> _models = new();
+    private readonly UnitModel?[] _modelOf; // the same by blueprint number: every unit asks at every frame
     private readonly List<UnitModel> _active = new();
     private readonly List<(UnitModel model, bool turret, Matrix4x4 m, Vector4 data)> _holo = new();
     private readonly ShadowMap _shadow;
@@ -37,6 +38,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
     public UnitRenderer(BlueprintDb db, Terrain? terrain)
     {
         _db = db;
+        _modelOf = new UnitModel?[db.Count];
         _terrain = terrain;
         _shadow = new ShadowMap();
     }
@@ -77,7 +79,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         return m;
     }
 
-    private UnitModel Model(int bpIndex) => ModelFor(_db[bpIndex]);
+    private UnitModel Model(int bpIndex) => _modelOf[bpIndex] ??= ModelFor(_db[bpIndex]);
 
     /// <summary>(V3) Builds the model of every blueprint and prints the build times (<c>model build:</c> total, mean,
     /// slowest), the number the unit materials (baked AO) are checked against.</summary>
@@ -114,7 +116,8 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         _active.Clear();
     }
 
-    public void Draw(SimSnapshot cur, SimSnapshot? prev, float alpha, Colour[] armyColors)
+    /// <param name="poses">Built for <paramref name="cur"/> and <paramref name="prev"/>.</param>
+    public void Draw(PoseTable poses, SimSnapshot cur, SimSnapshot? prev, float alpha, Colour[] armyColors)
     {
         SyncMaterialModels(); // (V3) UnitRenderer.Materials.cs
         _poseFrame++; // barrel tips: this frame's turret poses (UnitRenderer.Muzzle.cs)
@@ -142,37 +145,23 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         {
             ref var v = ref cur.Units[k];
             var model = Model(v.Bp);
-            Vector3 pos;
-            float heading, turret, turn = 0;
-            if (prev != null && prev.TryGetUnit(v.Index, v.Gen, out var pv))
-            {
-                pos = SnapshotInterpolator.LerpPos(pv.Pos, v.Pos, alpha); // snaps on teleports
-                turn = Rts.Sim.Core.DMath.AngleDiff(pv.Heading, v.Heading);
-                heading = pv.Heading + turn * alpha;
-                turret = pv.TurretHeading + Rts.Sim.Core.DMath.AngleDiff(pv.TurretHeading, v.TurretHeading) * alpha;
-            }
-            else
-            {
-                pos = v.Pos;
-                heading = v.Heading;
-                turret = v.TurretHeading;
-            }
             float midY = (model.MinY + model.MaxY) * 0.5f;
-            if (!fv.SphereVisible(pos + new Vector3(0, midY, 0), model.Radius)) continue;
+            if (!fv.SphereVisible(poses.PlaceAt(v.Index, alpha) + new Vector3(0, midY, 0), model.Radius)) continue;
+            var stance = StanceOf(poses, v.Index, alpha);
             DrawnUnits++;
             var col = (uint)v.Army < (uint)teamCols.Length ? teamCols[v.Army] : new Vector4(0.7f, 0.7f, 0.7f, 0);
             bool building = (v.Flags & UnitFlags.UnderConstruction) != 0;
             float buildFrac = building ? v.BuildFrac : 1f;
             if (!building && _fx != null && _fx.WarpFrac(v.Index, v.Gen, out float warp)) { building = true; buildFrac = warp; } // (9b) ACU warp-in hologram
-            if (!building && IsSubmerged(model, pos)) { _submerged.Add((model, v.Index, pos, heading, turret, col)); continue; } // UnitRenderer.Submerged.cs
+            if (!building && IsSubmerged(model, stance.Pos)) { _submerged.Add((model, v.Index, stance, col)); continue; } // UnitRenderer.Submerged.cs
             if (!building && (v.Status & UnitStatus.Cloaked) != 0) continue; // translucent shimmer in DrawStatus (UnitRenderer.Status.cs)
-            if (!building) pos = WalkingShip(model, in v, prev, pos, heading, col, time); // Salem ashore: UnitRenderer.WalkingShip.cs
+            if (!building) stance.Pos = WalkingShip(model, in v, prev, stance.Pos, stance.Heading, col, time); // Salem ashore: UnitRenderer.WalkingShip.cs
             _rigK = k; // (V5) the view the part rigs read
             if (!building && DamageFx.On) col.W = DamageRules.ShaderW(v.HealthFrac); // (V7) panel char: DamageFx.cs
-            AddUnit(model, v.Index, pos, heading, turret, turn, col, building, buildFrac, time);
+            AddUnit(model, v.Index, stance, col, building, buildFrac, time);
             _rigK = -1;
             // In-place upgrade: the target model grows around the structure as a construction hologram.
-            if (v.UpgradeBp >= 0) AddUnit(Model(v.UpgradeBp), v.Index, pos, heading, turret, turn, col, true, MathF.Max(0.02f, v.UpgradeFrac), time);
+            if (v.UpgradeBp >= 0) AddUnit(Model(v.UpgradeBp), v.Index, stance, col, true, MathF.Max(0.02f, v.UpgradeFrac), time);
         }
 
         AddCargo(cur, prev, alpha, teamCols, fv, time); // units inside transports / docked aircraft: UnitRenderer.Cargo.cs
@@ -186,7 +175,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
             var model = Model(g.Bp);
             if (!fv.SphereVisible(g.Pos + new Vector3(0, (model.MinY + model.MaxY) * 0.5f, 0), model.Radius)) continue;
             var tc = (uint)g.Army < (uint)teamCols.Length ? teamCols[g.Army] : new Vector4(0.7f, 0.7f, 0.7f, 0);
-            AddUnit(model, -1 - k, g.Pos, g.Heading, g.Heading, 0, Vector4.Lerp(tc, new Vector4(0.45f, 0.45f, 0.45f, 0), 0.5f), false, 1f, time);
+            AddUnit(model, -1 - k, StanceAt(model, g.Pos, g.Heading, g.Heading), Vector4.Lerp(tc, new Vector4(0.45f, 0.45f, 0.45f, 0), 0.5f), false, 1f, time);
         }
 
         if (Gallery) AddGallery(time, teamCols);
@@ -262,18 +251,42 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         Rlgl.DisableShader();
     }
 
-    private void AddUnit(UnitModel model, int index, Vector3 pos, float heading, float turretYaw, float turnPerTick,
-                         Vector4 teamCol, bool building, float buildFrac, float time)
+    /// <summary>One unit as it stands at this frame, without what follows the clock (bob, waves).</summary>
+    private struct Stance
     {
+        public Vector3 Pos;
+        public Quaternion Rotation;
+        public float Heading, TurretYaw;
+    }
+
+    private static Stance StanceOf(PoseTable poses, int slot, float alpha)
+    {
+        var row = poses.At(slot, alpha);
+        return new Stance { Pos = row.Position, Rotation = row.Rotation, Heading = poses.HeadingAt(slot, alpha), TurretYaw = row.TurretYaw };
+    }
+
+    /// <summary>What has no slot and does not move: ghosts, the gallery.</summary>
+    private Stance StanceAt(UnitModel model, Vector3 pos, float heading, float turretYaw) => new()
+    {
+        Pos = pos, Heading = heading, TurretYaw = turretYaw,
+        Rotation = PoseRules.Rotation(heading, PoseRules.Up(model.Kind, pos, heading, 0, 0, _terrain)),
+    };
+
+    private void AddUnit(UnitModel model, int index, in Stance stance, Vector4 teamCol, bool building, float buildFrac, float time)
+    {
+        var (pos, heading) = (stance.Pos, stance.Heading);
         bool cad = CadFor(model, building); // (track C, C2) the jointed CAD model: UnitRenderer.Cad.cs
         bool lod = !building && !cad && !_fullOnly && LodFor(model, index, pos); // (9b-2) UnitRenderer.Lod.cs
         bool near = !building && !lod && !cad && !_fullOnly && NearFor(model, pos); // (V5) parts: UnitRenderer.Parts.cs
-        float pitch = model.Kind == PoseKind.Air && _animFrame ? FlightPitch() : 0; // (V5) UnitRenderer.Parts.cs
-        var up = model.Kind == PoseKind.Naval ? PoseRules.Rock(heading, time, index)
-            : PoseRules.Up(model.Kind, pos, heading, PoseRules.Bank(turnPerTick), pitch, _terrain);
-        pos.Y += PoseRules.Bob(model.Kind, time, index);
-        if (near && model.LegCycle > 0 && model.Kind is PoseKind.Ground or PoseKind.Hover) FitWalker(model, ref pos, ref up); // (V5) UnitRenderer.Parts.cs
-        var m = PoseRules.Body(pos, heading, up);
+        bool walker = near && model.LegCycle > 0 && model.Kind is PoseKind.Ground or PoseKind.Hover;
+        Matrix4x4 m;
+        if (walker && FitWalker(model, ref pos, out var up)) m = PoseRules.Body(pos, heading, up); // (V5) UnitRenderer.Parts.cs
+        else
+        {
+            pos.Y += PoseRules.Bob(model.Kind, time, index);
+            m = model.Kind == PoseKind.Naval ? PoseRules.Body(pos, heading, PoseRules.Rock(heading, time, index)) : PoseRules.Body(pos, stance.Rotation);
+            up = new Vector3(m.M21, m.M22, m.M23);
+        }
 
         float height = model.MaxY - model.MinY;
         float cut = model.MinY + Math.Clamp(buildFrac, 0, 1) * height;
@@ -287,7 +300,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         }
 
         if (model.Turret == null) return;
-        float yaw = model.TurretMode == TurretMode.Spin ? (building ? heading : time * model.SpinSpeed + index * 0.7f) : (building ? heading : turretYaw);
+        float yaw = model.TurretMode == TurretMode.Spin ? (building ? heading : time * model.SpinSpeed + index * 0.7f) : (building ? heading : stance.TurretYaw);
         var tm = PoseRules.Turret(m, yaw);
         if (!building) RecordMuzzlePose(model, index, m, up, new Vector3(tm.M31, tm.M32, tm.M33), near); // shots leave the barrel tip: UnitRenderer.Muzzle.cs
         if (cad) return; // (track C, C2) the jointed model drew the turret
@@ -354,7 +367,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
             var model = ModelFor(bp);
             float h = MathF.PI * 0.5f - 0.6f;
             bool holo = n == 2;
-            AddUnit(model, n, pos, h, h + MathF.Sin(time) * 0.8f, 0, teamCols[n % teamCols.Length], holo, holo ? 0.25f + 0.5f * (MathF.Sin(time) * 0.5f + 0.5f) : 1f, time);
+            AddUnit(model, n, StanceAt(model, pos, h, h + MathF.Sin(time) * 0.8f), teamCols[n % teamCols.Length], holo, holo ? 0.25f + 0.5f * (MathF.Sin(time) * 0.5f + 0.5f) : 1f, time);
             n++;
         }
     }
@@ -363,6 +376,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
     {
         foreach (var m in _models.Values) m.DisposeMeshes();
         _models.Clear();
+        Array.Clear(_modelOf);
         _shadow.Dispose();
     }
 }
