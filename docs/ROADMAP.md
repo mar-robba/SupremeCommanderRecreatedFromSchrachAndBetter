@@ -77,6 +77,7 @@ writing a brief, search here for the files it touches)
 - `src/Rts.Client/Backend/Vulkan/VulkanDraw2D.Pictures.cs`, `Free`: a number without a generation: a second `Free` throws, or frees the texture that took the number; `Minimap` and `FogRenderer` keep theirs after `Dispose` (VK4; for VK5).
 - `src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs`, `Box`: a negative width or height is drawn, raylib leaves it out; no caller found (VK4, plausible; for VK6).
 - `src/Rts.Platform/Media/Png.cs`, `Read`: a crafted header of 2^30 x 2^30 overflows and `TryLoad` does not catch it (VK1; for VK7).
+- `tools/test/check.py`, a test host ended from outside is shown as "0 failed": it should say that the host died, and print the free memory at the start (VK4's gate; whoever edits it next).
 
 **Wave 6+ plan (audit 2026-10-23)**
 

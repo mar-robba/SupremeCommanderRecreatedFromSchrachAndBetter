@@ -4396,9 +4396,10 @@ renderer's gathering, 3.7-4.6 ms (R4), the icons 1.5-1.9 and the minimap's dots 
 
 **Known issues / follow-ups.** ROADMAP "Review findings left open".
 
-### (VK4) The game's window, input and interface on Vulkan — report (merged 2026-12-23, @MERGE@)
+### (VK4) The game's window, input and interface on Vulkan — report (merged 2026-12-23, ab72011b)
 Sixth module of track R, in two parts made side by side. (a) window and input: six agent runs on Opus, one review that sent it back for two repairs (lost card and saves). (b) the
-interface: three agent runs, one review (merge). 95 files, +3,480 -628. One merge gate for both, on 250a05dc, alone on the machine: @GATE@.
+interface: three agent runs, one review (merge). 95 files, +3,480 -628. One merge gate for both, on 250a05dc, in 5:10: 13 of 15 lines
+green; `client tests` and `net tests` were ended by the system because the machine had no memory left (no test had failed), and passed when run again on the same commit (1325 and 51 tests).
 **Nothing changes for the player yet**: OpenGL stays the default.
 
 **What works.** `--gfx vk` opens the game in SDL3's window and shows its frame through `Rts.Gpu`: every menu, the panels, the letters, the minimap. Behind the interface there is one colour until
@@ -4408,7 +4409,7 @@ lost while playing ends the game with an autosave, a report file and a message; 
 
 **Checked.** The habits of the input on SDL's own events; window, sizes and endings on a private GNOME screen, X11 and Wayland; the 36 pictures of menus and panels looked at, at two scales; a
 fault put on purpose in one corner of a triangle, seen; OpenGL against `reference-r1` (246 pictures) for (b): only the version text of four menus and one known pixel differ; for (a):
-@REF@; one visible window of 12 s on the desktop.
+the same five; one visible window of 12 s on the desktop.
 
 **Numbers** (under load, `performance`, mains). 5,000 rectangles and 2,000 letters: 0.12-0.16 ms of processor (aim 0.5), on the processor-only driver, so the card's own memory is not in it.
 `detail.png` read in 92-121 ms (was 284-334), a 1280x720 screenshot written in 44-47 ms (was 304-317; the file is 20 % larger).
