@@ -90,7 +90,11 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
-  steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). Still missing: sun shadow, fog of war, sky, deposits, lights, bloom.
+  steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). Still missing: fog of war, sky, deposits, lights, bloom.
+- The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
+  pass "sun shadow", 2048 x 2048 depth, before "world", and only when something casts: without a caster there is no pass and shaders get number 0. The
+  place for R4's units is marked in `ScenePasses.SunShadow`. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
+  does not move with the camera's height. `Scene/ShadowBoxes.cs` (`--shadow-boxes on|off`): boxes that cast, until the units do.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
   brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
 - `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the

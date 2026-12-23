@@ -207,12 +207,14 @@ public sealed unsafe partial class GpuDevice
 
     /// <summary>
     /// How a texture is read: smooth or by pixel, repeated or held at the edge. One that compares is for a shadow map
-    /// (FromTableCompared in table.glsl): 1 where the depth given is the nearer (greater) one, or the same; else 0.
+    /// (FromTableCompared in table.glsl): 1 where the depth given is the nearer (greater) one, or the same; else 0. Smooth, it is
+    /// the mean of the four answers around the place, where the card can: Vulkan does not promise it, and without it the nearest texel answers.
     /// </summary>
     /// <param name="anisotropy">Up to this many readings along a surface seen at a flat angle, where the card can (all but the smallest do).</param>
     public SamplerHandle CreateSampler(string name, bool linear, bool repeat, bool compare = false, int anisotropy = 1)
     {
         Enter();
+        linear &= !compare || _smoothDepth;
         var filter = linear ? VkFilter.Linear : VkFilter.Nearest;
         var address = repeat ? VkSamplerAddressMode.Repeat : VkSamplerAddressMode.ClampToEdge;
         var info = new VkSamplerCreateInfo

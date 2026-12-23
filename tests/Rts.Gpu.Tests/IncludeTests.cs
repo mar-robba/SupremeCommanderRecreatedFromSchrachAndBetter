@@ -222,12 +222,13 @@ public class IncludeTests
         (float X, float Z, float Lit)[] cases =
         [
             (-0.5f, 0.7f, 1), (-0.5f, 0.3f, 0), (0.5f, 0.3f, 1), // over what casts, under it, beside it
-            (-0.5f, 0.499f, 1), (-0.5f, 0.498f, 0),              // the tolerance, 0.0015
+            (-0.5f, 0.4986f, 1), (-0.5f, 0.4984f, 0),            // the tolerance: 0.03 map units and half a texel of 0.01, of a depth of 23.333
+            (-0.925f, 0.3f, 0.15625f), (-0.95f, 0.3f, 0.5f),     // the shade fades over the last tenth of the map
             (-1.5f * texel, 0.3f, 0), (-0.5f * texel, 0.3f, 0.2f), (0.5f * texel, 0.3f, 0.8f), (1.5f * texel, 0.3f, 1), // over the edge
             (-1.2f, 0.3f, 1), (-0.5f, 0, 1), (-0.5f, -0.1f, 1),  // outside the map, behind it
         ];
         var points = cases.Select(c => Point(c.X, 0, c.Z, Vector3.UnitY, Vector3.One)).ToArray();
-        var sun = new Sun { ToShadow = Matrix4x4.Identity, Direction = Vector4.UnitY, Color = Vector4.One };
+        var sun = new Sun { ToShadow = Matrix4x4.Identity, Direction = new(0, 1, 0, 0.01f), Color = new(1, 1, 1, 0.0015f / 0.035f) };
         LitResult[] made = Light(device, sun, default, default, points, map, comparing, commands =>
         {
             commands.Pass("cast").Depth(map).Begin();
@@ -241,8 +242,8 @@ public class IncludeTests
             Near(new Vector3(0.3f + 0.65f * cases[i].Lit), made[i].Dull, $"{cases[i]}");
         }
         Assert.Equal(1, Light(device, sun, default, default, [points[1]])[0].ShadowAndVisibility.X); // no shadow map
-        // The normal moves the place by 0.06: from under the middle, along x, out of the shade.
-        Assert.Equal(1, Light(device, sun, default, default, [Point(-0.01f, 0, 0.3f, Vector3.UnitX, Vector3.One)], map, comparing, commands =>
+        // The normal moves the place by 0.02 and 1.5 texels, here 0.065: from under the middle, along x, out of the shade.
+        Assert.Equal(1, Light(device, sun with { Direction = new(0, 1, 0, 0.03f) }, default, default, [Point(-0.01f, 0, 0.3f, Vector3.UnitX, Vector3.One)], map, comparing, commands =>
         {
             commands.Pass("kept").Depth(map, clear: false).Begin();
             commands.EndPass();

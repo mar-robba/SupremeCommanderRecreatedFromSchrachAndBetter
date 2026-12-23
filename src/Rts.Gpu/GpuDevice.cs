@@ -24,7 +24,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     readonly bool _forWindow;
     bool _disposed;
 
-    bool _anisotropic;
+    bool _anisotropic, _smoothDepth;
     public GpuAdapterInfo Adapter => _adapter.Info;
     public GpuFeatures Features => _adapter.Features;
     public bool Validating => _instance.Validating;
@@ -88,6 +88,9 @@ public sealed unsafe partial class GpuDevice : IDisposable
         var can = new VkPhysicalDeviceFeatures2();
         _instance.Api.vkGetPhysicalDeviceFeatures2(_adapter.Handle, &can);
         _anisotropic = can.features.samplerAnisotropy;
+        VkFormatProperties depth;
+        _instance.Api.vkGetPhysicalDeviceFormatProperties(_adapter.Handle, VkFormat.D32Sfloat, &depth);
+        _smoothDepth = (depth.optimalTilingFeatures & VkFormatFeatureFlags.SampledImageFilterLinear) != 0;
         var basic = new VkPhysicalDeviceFeatures { samplerAnisotropy = _anisotropic };
         float priority = 1;
         var queue = new VkDeviceQueueCreateInfo { queueFamilyIndex = _adapter.QueueFamily, queueCount = 1, pQueuePriorities = &priority };

@@ -36,6 +36,8 @@ public struct Sun
 {
     /// <summary>From the camera, not from the map.</summary>
     public Matrix4x4 ToShadow;
+
+    /// <summary>The fourth numbers belong to the shadow map: a texel in map units, and 1 / the map units of its depth.</summary>
     public Vector4 Direction, Color;
     public SkyBands Sky;
 }

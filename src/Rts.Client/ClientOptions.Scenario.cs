@@ -21,6 +21,7 @@ public sealed partial class ClientOptions
             case "--fixed-clock": o.FixedClock = true; return true;
             case "--hidden": o.Hidden = true; return true;
             case "--bare": Rendering.BareScene.On = true; return true; // (VK5)
+            case "--shadow-boxes": (Rendering.ShadowBoxes.On, Rendering.ShadowBoxes.Cast) = (true, Rendering.UnitLod.ParseOnOff(next(), a)); return true; // (VK5)
             case "--at": o.ScenarioAt = int.Parse(next()); return true;
             case "--live": o.ScenarioLive = Math.Max(0, int.Parse(next())); return true;
             default: return false;

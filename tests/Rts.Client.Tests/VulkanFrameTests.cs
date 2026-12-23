@@ -47,6 +47,34 @@ public class VulkanFrameTests
         Assert.True(Colours(pictures[0]) > 2000);
     }
 
+    /// <summary>(VK5) The boxes of <c>--shadow-boxes</c> shade the ground on the side away from the sun and not the other; without shadows neither.</summary>
+    [Fact]
+    public void ABoxShadesTheGroundBehindIt()
+    {
+        var (with, without) = (Boxes("on"), Boxes("off"));
+        int shaded = 0, changed = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            int before = without[i] + without[i + 1] + without[i + 2], after = with[i] + with[i + 1] + with[i + 2];
+            Assert.True(after <= before + 6, "a shadow never brightens");
+            if (after < before - 6) changed++;
+            if (after < before * 0.8f) shaded++;
+        }
+        Assert.InRange(shaded, 1500, 3000); // 2296, the driver's rounding aside
+        Assert.True(changed < 4000, "2551 and the 3047 of the boxes' tops: something shades itself");
+    }
+
+    private static byte[] Boxes(string shadows)
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-boxes-{shadows}.png");
+        try
+        {
+            Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--nofog", "--shadow-boxes", shadows, "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--camera", "128,128,40", "--screenshot", file);
+            return Png.Load(file).Rgba;
+        }
+        finally { File.Delete(file); }
+    }
+
     private static int Colours(byte[] rgba) => MemoryMarshal.Cast<byte, uint>(rgba).ToArray().Distinct().Count();
 
     /// <summary>Exit code 1 = also a message of the validation layer (Gfx.Say).</summary>

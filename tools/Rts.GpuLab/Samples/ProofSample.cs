@@ -16,8 +16,6 @@ public sealed class ProofSample : Sample
 {
     public const int FramesPerTick = 6;
     const int Side = 128, ShadowSide = 2048;
-    // The depth is hardly more than the lit field needs under this sun (205). The include's bias is a part of it: with 260 a gun lay just
-    // that far above its hull, and its shadow there came and went in stripes.
     const float Spacing = 3.5f, ShadowReach = 130, ShadowDepth = 210;
 
     public int Tanks { get; init; } = Side * Side;
@@ -218,7 +216,7 @@ public sealed class ProofSample : Sample
         return new ProofFrame
         {
             View = View.Of(Focus, offset, Vector3.UnitY, fovY: 0.9f, aspect, near: 0.5f, part: frame % FramesPerTick / (float)FramesPerTick),
-            Sun = new Sun { ToShadow = toShadow, Direction = new Vector4(toSun, 0), Color = new Vector4(1.05f, 0.98f, 0.88f, 0), Sky = SkyBands.Hemisphere(new(0.40f, 0.46f, 0.56f), new(0.26f, 0.24f, 0.21f)) },
+            Sun = new Sun { ToShadow = toShadow, Direction = new Vector4(toSun, 2 * ShadowReach / ShadowSide), Color = new Vector4(1.05f, 0.98f, 0.88f, 1 / ShadowDepth), Sky = SkyBands.Hemisphere(new(0.40f, 0.46f, 0.56f), new(0.26f, 0.24f, 0.21f)) },
             Fog = new Fog { HazeColor = new(0.63f, 0.71f, 0.79f), HazeFrom = far * 1.25f + 30, HazeTo = far * 4.5f + 260 },
         };
     }

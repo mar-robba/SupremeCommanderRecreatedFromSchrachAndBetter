@@ -45,6 +45,12 @@ public sealed class ScenePasses : IDisposable
     private TextureHandle _samples, _depth;
     private int _sampleCount;
 
+    /// <summary>Texels of the sun's shadow map on a side.</summary>
+    public const int ShadowSide = 2048;
+    private readonly TextureHandle _shadowMap;
+    private readonly SamplerHandle _comparing;
+    private readonly ShadowBoxes? _boxes;
+
     /// <summary>In the constructor of <see cref="VulkanFrame"/>, before EndLoading: every pipeline of the scene is made here.</summary>
     public ScenePasses(GpuDevice device)
     {
@@ -55,23 +61,38 @@ public sealed class ScenePasses : IDisposable
         _repeating = device.CreateSampler("scene layers", linear: true, repeat: true, anisotropy: 8);
         _smooth = device.CreateSampler("scene smooth", linear: true, repeat: false);
         _picture = device.CreateTarget("scene", "world", WorldFormat, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
+        _shadowMap = device.CreateTexture("scene", "sun shadow", ShadowSide, ShadowSide, DepthFormat, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
+        _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
+        if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
     }
 
     private PipelineHandle Ground(int samples) => _device.CreatePipeline(new GpuPipeline("ground " + samples)
         { Vertex = VulkanFrame.Shader("ground.vert"), Fragment = VulkanFrame.Shader("ground.frag"), Color = WorldFormat, Depth = true, Samples = samples });
 
     /// <summary>The half that belongs to a map; the session frees it.</summary>
-    public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome) => new(_device, terrain, biome, _smooth, _repeating);
+    public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome)
+    {
+        _boxes?.Place(terrain);
+        return new SceneMap(_device, terrain, biome, _smooth, _repeating);
+    }
 
     /// <summary>Records every pass of the world, the last one into <see cref="VulkanFrame.Target"/>.</summary>
     public void Record(VulkanFrame frame, SceneMap map, in Camera3 camera, float near, float part)
     {
         TerrainRenderer.ApplyBiome(map.Biome);
         map.Update(FrameView.Current);
+        bool shadows = ShadowMap.Enabled && _boxes != null && ShadowBoxes.Cast; // or when a caster of R4 is there: without one there is nothing to draw or to read
+        Vector3 offset = camera.Position - camera.Target;
+        var (middle, half) = SunShadowFit.LitSquare(FrameView.Current, camera.Target, offset.Length());
         _device.Upload<FrameBlock>(_frame, 0, [new FrameBlock
         {
-            View = View.Of(camera.Target, camera.Position - camera.Target, camera.Up, camera.FovY * MathF.PI / 180, (float)frame.Width / frame.Height, near, part),
-            Sun = new Sun { Direction = new Vector4(Atmosphere.SunDir, 0), Color = new Vector4(Atmosphere.SunColor, 0), Sky = SkyBands.Hemisphere(Atmosphere.SkyAmbient, Atmosphere.GroundAmbient) },
+            View = View.Of(camera.Target, offset, camera.Up, camera.FovY * MathF.PI / 180, (float)frame.Width / frame.Height, near, part),
+            Sun = new Sun
+            {
+                ToShadow = SunShadowFit.ToShadow(camera.Target, offset, middle, half, Atmosphere.SunDir, ShadowSide),
+                Direction = new Vector4(Atmosphere.SunDir, 2 * half / ShadowSide), Color = new Vector4(Atmosphere.SunColor, 1 / SunShadowFit.Range),
+                Sky = SkyBands.Hemisphere(Atmosphere.SkyAmbient, Atmosphere.GroundAmbient),
+            },
             Fog = new Fog { HazeColor = Atmosphere.FogColor, HazeFrom = Atmosphere.FogRange.X, HazeTo = Atmosphere.FogRange.Y },
         }]);
         var quality = PostFx.Current;
@@ -81,7 +102,8 @@ public sealed class ScenePasses : IDisposable
         var (width, height) = PostFxMath.SceneSize(frame.Width, frame.Height, scale);
         GpuCommands commands = frame.Commands;
 
-        World(commands, map, width, height);
+        if (shadows) SunShadow(commands);
+        World(commands, map, width, height, shadows);
         Composite(frame, quality, width, height);
     }
 
@@ -103,24 +125,48 @@ public sealed class ScenePasses : IDisposable
         _sampleCount = 0;
     }
 
+    /// <summary>What stands between the sun and the ground, as the sun sees it: depth alone, the nearer to the sun wins.</summary>
+    private void SunShadow(GpuCommands commands)
+    {
+        GpuPass pass = commands.Pass("sun shadow").Depth(_shadowMap).Reads(_frame);
+        _boxes?.Declare(pass);
+        pass.Begin();
+        var (view, sun, fog) = Blocks(commands);
+        _boxes?.Draw(commands, view, sun, fog, fromSun: true, samples: 1, default);
+        // THE CASTERS (R4) come here, and `shadows` in Record asks for them. Their pipeline: a vertex shader alone, Depth = true, no colour, 1 sample.
+        // gl_Position = sun.toShadow * vec4(FromCamera(view, place), 1): the matrix starts at the camera, like every other place in a shader.
+        // They may read this frame's block and what is written before it: the unit rows of the two ticks, never a target of this frame.
+        commands.EndPass();
+    }
+
+    /// <summary>The three parts of the frame's block, in a pass that declared it.</summary>
+    private (ulong View, ulong Sun, ulong Fog) Blocks(GpuCommands commands)
+    {
+        ulong view = commands.AddressOf(_frame), sun = view + (ulong)Unsafe.SizeOf<View>();
+        return (view, sun, sun + (ulong)Unsafe.SizeOf<Sun>());
+    }
+
     /// <summary>What is solid first, then the sky where nothing covers it, then what is blended over both (VK6): there this pass can end and
     /// begin again.</summary>
-    private void World(GpuCommands commands, SceneMap map, int width, int height)
+    private void World(GpuCommands commands, SceneMap map, int width, int height, bool shadows)
     {
         var sky = new Vector4(Atmosphere.FogColor, 1);
         GpuPass pass = commands.Pass("world");
         pass = _sampleCount > 1 ? pass.Color(_samples, sky, resolve: _picture) : pass.Color(_picture, sky);
+        if (shadows) pass.Reads(_shadowMap);
+        _boxes?.Declare(pass);
         map.Declare(pass.Depth(_depth).Reads(_frame)).Begin();
         commands.Area(width, height);
-        ulong block = commands.AddressOf(_frame);
+        var (view, sun, fog) = Blocks(commands);
+        (uint Map, uint Sampler) shadow = shadows ? (commands.NumberOf(_shadowMap), _device.NumberOf(_comparing)) : default;
         var (ground, corners, pieces) = map.Addresses(commands);
         commands.SetPipeline(_sampleCount > 1 ? _ground4 : _ground);
         commands.Push(new GroundParameters
         {
-            View = block, Sun = block + (ulong)Unsafe.SizeOf<View>(), Fog = block + (ulong)(Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>()),
-            Ground = ground, Corners = corners, Pieces = pieces,
+            View = view, Sun = sun, Fog = fog, Ground = ground, Corners = corners, Pieces = pieces, ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler,
         });
         map.DrawGround(commands);
+        _boxes?.Draw(commands, view, sun, fog, fromSun: false, _sampleCount, shadow);
         commands.EndPass();
     }
 
@@ -146,9 +192,11 @@ public sealed class ScenePasses : IDisposable
     public void Dispose()
     {
         FreeSampleTargets();
+        _boxes?.Dispose();
+        _device.Destroy(_shadowMap);
         _device.Destroy(_picture);
         _device.Destroy(_frame);
-        foreach (SamplerHandle sampler in (SamplerHandle[])[_smooth, _repeating]) _device.Destroy(sampler);
+        foreach (SamplerHandle sampler in (SamplerHandle[])[_smooth, _repeating, _comparing]) _device.Destroy(sampler);
         foreach (PipelineHandle pipeline in (PipelineHandle[])[_composite, _ground, _ground4]) _device.Destroy(pipeline);
     }
 }
