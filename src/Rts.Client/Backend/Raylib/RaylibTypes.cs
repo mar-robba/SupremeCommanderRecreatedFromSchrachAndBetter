@@ -24,5 +24,9 @@ public static unsafe class RaylibTypes
     public static Rectangle** Rl(RectF** r) => (Rectangle**)r;
     public static Ray3 Ours(this Ray r) => Unsafe.BitCast<Ray, Ray3>(r);
 
+    /// <summary>(VK4) From now on the first call of raylib throws, with the caller in its stack, instead of ending the process.</summary>
+    public static void Refuse() => System.Runtime.InteropServices.NativeLibrary.SetDllImportResolver(typeof(Raylib).Assembly,
+        (library, _, _) => throw new InvalidOperationException($"a call of raylib ({library}) while Vulkan draws: it needs a guard, or its Vulkan side"));
+
     public static void DrawTexturePro(Texture2D texture, RectF source, RectF dest, Vector2 origin, float rotation, Colour tint) => Raylib.DrawTexturePro(texture, source.Rl(), dest.Rl(), origin, rotation, tint.Rl());
 }

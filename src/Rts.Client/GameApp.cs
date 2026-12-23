@@ -23,6 +23,7 @@ public static partial class GameApp
 {
     public static void Run(ClientOptions opt)
     {
+        Gfx.Choose(opt); // (VK4) before any door is used
         if (opt.Stage != null) { Rendering.Cad.CadStage.Run(opt); return; } // (track C, G1) a model alone, no game
         FrameClock.Fixed = opt.FixedClock; // (R1)
         if (opt.MousePos is Vector2 mouse) FrameClock.FixedMouse = mouse;
@@ -56,7 +57,7 @@ public static partial class GameApp
         int height = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Height : settings.Height;
         // (V1) the window is multisampled only for the no-post-fx path (Low): the HDR scene target has its own MSAA.
         GameWindow.SetFlagsBeforeOpen((GraphicsSettings.WindowMsaa(settings) ? WindowFlags.Msaa4xHint : 0) | WindowFlags.ResizableWindow | (opt.Hidden && opt.ScreenshotPath != null ? WindowFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : WindowFlags.VSyncHint));
-        Rendering.FrameProfiler.GpuEnabled = opt.ScreenshotPath != null || Rendering.PerfLog.Enabled; // GPU stage timings
+        Rendering.FrameProfiler.GpuEnabled = !Gfx.Vulkan && (opt.ScreenshotPath != null || Rendering.PerfLog.Enabled); // GPU stage timings
         GameWindow.WarningsOnly();
         GameWindow.Open(width, height, "RTS — Supreme Commander-like");
         if (Rendering.FrameProfiler.GpuEnabled) Rendering.PerfRun.Start(); // (R1) before anybody loads a GL function

@@ -39,7 +39,7 @@ public sealed partial class Minimap : IDisposable
         int w = t.Width, h = t.Height;
         var pixels = new Colour[w * h];
         var sun = Vector3.Normalize(new Vector3(-0.5f, 0.75f, -0.45f));
-        var pal = Rendering.BiomePalettes.Minimap(_ctx.TerrainRenderer.Biome); // (8b-3) biome colours
+        var pal = Rendering.BiomePalettes.Minimap(_ctx.Biome); // (8b-3) biome colours
         float maxH = 1;
         foreach (var v in t.Heights) maxH = MathF.Max(maxH, v - t.WaterLevel);
         for (int z = 0; z < h; z++)
@@ -64,6 +64,7 @@ public sealed partial class Minimap : IDisposable
             }
             pixels[z * w + x] = new Colour((byte)Math.Clamp(c.X * 255, 0, 255), (byte)Math.Clamp(c.Y * 255, 0, 255), (byte)Math.Clamp(c.Z * 255, 0, 255), (byte)255);
         }
+        if (Gfx.Vulkan) return; // (VK4 b) fills this
         _tex = MediaPicture.ToTexture(new Picture(w, h, Colour.Black));
         Raylib.UpdateTexture(_tex, pixels);
         Raylib.SetTextureFilter(_tex, TextureFilter.Bilinear);
@@ -116,7 +117,7 @@ public sealed partial class Minimap : IDisposable
         Ui.Panel(panel);
         Draw2D.RectangleRec(Ui.Inset(vis, -1), Colour.Black);
         Draw2D.BeginScissor((int)vis.X, (int)vis.Y, (int)vis.Width, (int)vis.Height);
-        RaylibTypes.DrawTexturePro(_tex, new RectF(0, 0, _tex.Width, _tex.Height), m, Vector2.Zero, 0, Colour.White);
+        if (!Gfx.Vulkan) RaylibTypes.DrawTexturePro(_tex, new RectF(0, 0, _tex.Width, _tex.Height), m, Vector2.Zero, 0, Colour.White);
         _ctx.Fog?.DrawMinimapFog(m);
         float k = m.Width / _ctx.Terrain.Width;
         var opt = Settings;
@@ -297,6 +298,6 @@ public sealed partial class Minimap : IDisposable
 
     public void Dispose()
     {
-        if (_baked) Raylib.UnloadTexture(_tex);
+        if (_baked && !Gfx.Vulkan) Raylib.UnloadTexture(_tex);
     }
 }

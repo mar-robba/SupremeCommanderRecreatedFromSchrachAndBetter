@@ -110,6 +110,7 @@ public sealed class MapPreview : IDisposable
 
     private void Upload(Colour[] px, int res)
     {
+        if (Gfx.Vulkan) return; // (VK4 b) fills this
         if (_hasTex && _tex.Width != res)
         {
             Raylib.UnloadTexture(_tex);

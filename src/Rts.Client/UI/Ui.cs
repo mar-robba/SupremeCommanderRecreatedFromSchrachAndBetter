@@ -118,7 +118,7 @@ public static partial class Ui
     /// <summary>The letters in memory, which measure, and the same on the card, which draws.</summary>
     private readonly record struct LoadedFont(FontAtlas Atlas, Font Font)
     {
-        public LoadedFont(FontAtlas atlas, (int, int)? canvas = null) : this(atlas, MediaFont.Load(atlas, canvas)) { }
+        public LoadedFont(FontAtlas atlas, (int, int)? canvas = null) : this(atlas, Gfx.Vulkan ? default : MediaFont.Load(atlas, canvas)) { }
     }
 
     private static void FindFontFiles()
@@ -151,7 +151,7 @@ public static partial class Ui
         if (_fonts.TryGetValue((px, bold), out var f)) return f;
         if (_fonts.Count >= UiFont.MaxBitmapFonts)
         {
-            foreach (var old in _fonts.Values) Raylib.UnloadFont(old.Font);
+            if (!Gfx.Vulkan) foreach (var old in _fonts.Values) Raylib.UnloadFont(old.Font);
             _fonts.Clear();
         }
         var outlines = bold ? _boldOutlines : _regularOutlines;
@@ -170,6 +170,7 @@ public static partial class Ui
         var bold = FontAtlas.Distance(_boldOutlines, UiFont.SdfBaseSize, UiFont.Codepoints, UiFont.SdfAtlasPadding);
         var (w, h) = UiFont.SdfCanvas(regular.Width, regular.Height, bold.Width, bold.Height);
         (_sdfRegular, _sdfBold) = (new LoadedFont(regular, (w, h)), new LoadedFont(bold, (w, h)));
+        if (Gfx.Vulkan) return _sdfOk = true;
         _sdfShader = Raylib.LoadShaderFromMemory(null, Rendering.Shaders.UiTextFs);
         if (_sdfShader.Id == Rlgl.GetShaderIdDefault()) { Console.Error.WriteLine("WARNING: SDF text shader failed, bitmap text only"); return false; }
         Raylib.SetShaderValue(_sdfShader, Raylib.GetShaderLocation(_sdfShader, "sdfAtlas"), new Vector2(w, h), ShaderUniformDataType.Vec2);
@@ -181,6 +182,7 @@ public static partial class Ui
     {
         if (string.IsNullOrEmpty(s)) return;
         var f = GetFont(size, bold, out bool sdf);
+        if (Gfx.Vulkan) return; // (VK4 b) fills this
         if (sdf) Raylib.BeginShaderMode(_sdfShader); // no flush when already bound; never ended inside the 2D pass
         Raylib.DrawTextEx(f.Font, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c.Rl());
     }

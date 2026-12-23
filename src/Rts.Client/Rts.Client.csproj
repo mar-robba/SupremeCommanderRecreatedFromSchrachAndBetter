@@ -20,6 +20,10 @@
     <ProjectReference Include="..\Rts.Sim\Rts.Sim.csproj" />
     <ProjectReference Include="..\Rts.Net\Rts.Net.csproj" />
     <ProjectReference Include="..\Rts.Platform\Rts.Platform.csproj" />
+    <ProjectReference Include="..\Rts.Gpu\Rts.Gpu.csproj" />
   </ItemGroup>
+
+  <!-- Shaders/*.vert|.frag|.comp to SPIR-V inside the program (docs/architecture/gpu.md "Shaders"). -->
+  <Import Project="..\..\tools\gpu\Shaders.targets" />
 
 </Project>

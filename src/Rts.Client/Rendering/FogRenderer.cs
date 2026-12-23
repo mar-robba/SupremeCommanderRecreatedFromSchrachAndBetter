@@ -72,7 +72,7 @@ public sealed class FogRenderer : IDisposable
         var m = interp.Mirror;
         _alpha = interp.Alpha;
         _hasFog = m.HasFog && m.FogCols > 0 && m.Fog.Length >= m.FogCols * m.FogRows;
-        if (!_hasFog || !Enabled) return;
+        if (!_hasFog || !Enabled || Gfx.Vulkan) return; // (VK5) fills the textures there
 
         if (m.FogCols != _cols || m.FogRows != _rows)
         {
@@ -194,6 +194,7 @@ public sealed class FogRenderer : IDisposable
     /// One batched textured quad per blip (thousands are cheap).</summary>
     public void DrawBlips(SimSnapshot cur, float alpha)
     {
+        if (Gfx.Vulkan) return; // (VK4 b)
         if (cur.BlipCount == 0) return;
         var fv = FrameView.Current;
         float t = (float)FrameClock.Time;
@@ -256,6 +257,7 @@ public sealed class FogRenderer : IDisposable
     /// <summary>Darkens the minimap terrain: unexplored almost black, explored dimmed. Call after the terrain image.</summary>
     public void DrawMinimapFog(RectF m)
     {
+        if (Gfx.Vulkan) return; // (VK5)
         if (!Active || _cur.Id == 0) return;
         _minimapShader ??= new ShaderProgram(MinimapVs, MinimapFs);
         Raylib.BeginShaderMode(_minimapShader.Shader);

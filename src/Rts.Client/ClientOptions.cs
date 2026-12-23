@@ -104,6 +104,9 @@ public sealed partial class ClientOptions
     /// <summary>(Track C, G1b) <c>--cad-test NAME[,NAME...]|all</c>: the sandbox gets test units made from CAD models (Rendering/Cad/CadTestUnits.cs).</summary>
     public string? CadTest;
     public bool NoVsync;
+    /// <summary>(VK4) <c>--gfx gl|vk</c>: which library draws (Backend/Gfx.cs); <c>--gpu N|cpu</c>: the card by its number, or the processor-only driver.</summary>
+    public bool Vulkan;
+    public string? Gpu;
     /// <summary>Audio options: --nosound, --sound (keep audio in screenshot runs), --volume F, --sfx-volume F,
     /// --music-volume F, --nomusic (see Audio/GameAudio.cs).</summary>
     public AudioSettings Audio = new();
