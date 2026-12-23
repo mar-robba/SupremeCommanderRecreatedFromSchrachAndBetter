@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -15,7 +16,7 @@ public struct ParticleInstance
     public Vector4 Dir;
     /// <summary>x = shape (<see cref="PShape"/>), y = seed, z = mode (<see cref="PMode"/>), w = rotation.</summary>
     public Vector4 Params;
-    public Color Col;
+    public Colour Col;
 }
 
 /// <summary>

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
@@ -94,7 +94,7 @@ public sealed class OrdersPanel
         b.Add((Btn.SelfDestruct, "Destruct", "^K", true, _sel.PendingSelfDestruct != null));
     }
 
-    public void Draw(Rectangle r, SimSnapshot snap)
+    public void Draw(RectF r, SimSnapshot snap)
     {
         Ui.Panel(r);
         float y = Ui.PanelTitle(r, "Orders");
@@ -108,8 +108,8 @@ public sealed class OrdersPanel
         for (int i = 0; i < _buttons.Count; i++)
         {
             var b = _buttons[i];
-            var br = new Rectangle(MathF.Round(r.X + pad + (i % cols) * (bw + pad)), MathF.Round(y + pad * 0.5f + (i / cols) * (bh + pad)), MathF.Round(bw), MathF.Round(bh));
-            var tint = b.id == Btn.SelfDestruct ? new Color(80, 36, 34, 255) : (Color?)null;
+            var br = new RectF(MathF.Round(r.X + pad + (i % cols) * (bw + pad)), MathF.Round(y + pad * 0.5f + (i / cols) * (bh + pad)), MathF.Round(bw), MathF.Round(bh));
+            var tint = b.id == Btn.SelfDestruct ? new Colour(80, 36, 34, 255) : (Colour?)null;
             var st = Ui.Button(br, b.enabled, b.active, tint);
             if (b.id == Btn.Overcharge) OverchargeButton.DrawGlyph(br, _oc, _ocAuto);
             else if (b.id == Btn.Teleport) TeleportButton.DrawGlyph(br, _tp, b.active);
@@ -193,39 +193,39 @@ public sealed class OrdersPanel
         _ => "",
     };
 
-    private static void DrawGlyph(Btn id, Rectangle br, bool enabled, bool paused, bool submerged, UnitToggles.FireSelection fire)
+    private static void DrawGlyph(Btn id, RectF br, bool enabled, bool paused, bool submerged, UnitToggles.FireSelection fire)
     {
         float labelH = Ui.F(10) + Ui.P(4);
         var c = new Vector2(br.X + br.Width * 0.5f, br.Y + (br.Height - labelH) * 0.5f + Ui.P(2));
         float s = MathF.Min(br.Width, br.Height - labelH) * 0.28f;
-        var col = enabled ? new Color(220, 230, 240, 255) : new Color(90, 95, 105, 255);
+        var col = enabled ? new Colour(220, 230, 240, 255) : new Colour(90, 95, 105, 255);
         float t = MathF.Max(2f, s * 0.2f);
         switch (id)
         {
-            case Btn.FireState: DrawFireGlyph(c, s, t, enabled ? fire.Mixed ? new Color(200, 200, 210, 255) : FireColor(fire.State) : col, fire.Mixed ? FireState.FireAtWill : fire.State); break;
+            case Btn.FireState: DrawFireGlyph(c, s, t, enabled ? fire.Mixed ? new Colour(200, 200, 210, 255) : FireColor(fire.State) : col, fire.Mixed ? FireState.FireAtWill : fire.State); break;
             case Btn.Launch: StrategicHud.DrawLaunchGlyph(c, s, t, enabled, col); break;
             case Btn.Capture: CursorHint.DrawFlag(c, s * 0.9f, enabled ? CursorHint.CaptureColor : col); break;
             case Btn.Pause:
                 if (paused) // resume: play triangle
-                    Raylib.DrawTriangle(c + new Vector2(-s * 0.6f, -s * 0.8f), c + new Vector2(-s * 0.6f, s * 0.8f), c + new Vector2(s * 0.8f, 0), Ui.Good);
+                    Draw2D.Triangle(c + new Vector2(-s * 0.6f, -s * 0.8f), c + new Vector2(-s * 0.6f, s * 0.8f), c + new Vector2(s * 0.8f, 0), Ui.Good);
                 else
                 {
-                    var amber = enabled ? new Color(245, 200, 90, 255) : col;
-                    Raylib.DrawRectangleV(c + new Vector2(-s * 0.7f, -s * 0.8f), new Vector2(s * 0.5f, s * 1.6f), amber);
-                    Raylib.DrawRectangleV(c + new Vector2(s * 0.2f, -s * 0.8f), new Vector2(s * 0.5f, s * 1.6f), amber);
+                    var amber = enabled ? new Colour(245, 200, 90, 255) : col;
+                    Draw2D.RectangleV(c + new Vector2(-s * 0.7f, -s * 0.8f), new Vector2(s * 0.5f, s * 1.6f), amber);
+                    Draw2D.RectangleV(c + new Vector2(s * 0.2f, -s * 0.8f), new Vector2(s * 0.5f, s * 1.6f), amber);
                 }
                 break;
             case Btn.Dive:
             {
-                var sea = enabled ? new Color(90, 170, 255, 255) : col;
+                var sea = enabled ? new Colour(90, 170, 255, 255) : col;
                 // Wave line, arrow down (dive) or up (surface).
                 for (int k = 0; k < 3; k++)
-                    Raylib.DrawRing(c + new Vector2(-s * 0.7f + k * s * 0.7f, -s * 0.05f), s * 0.3f, s * 0.3f + t * 0.7f, 0, 180, 8, sea);
+                    Draw2D.Ring(c + new Vector2(-s * 0.7f + k * s * 0.7f, -s * 0.05f), s * 0.3f, s * 0.3f + t * 0.7f, 0, 180, 8, sea);
                 float dir = submerged ? -1 : 1;
                 var tip = c + new Vector2(0, dir * s * 1.05f);
-                Raylib.DrawLineEx(c - new Vector2(0, dir * s * 0.75f), tip - new Vector2(0, dir * s * 0.3f), t, Color.White);
-                if (dir > 0) Raylib.DrawTriangle(tip, tip + new Vector2(s * 0.4f, -s * 0.45f), tip + new Vector2(-s * 0.4f, -s * 0.45f), Color.White);
-                else Raylib.DrawTriangle(tip, tip + new Vector2(-s * 0.4f, s * 0.45f), tip + new Vector2(s * 0.4f, s * 0.45f), Color.White);
+                Draw2D.LineEx(c - new Vector2(0, dir * s * 0.75f), tip - new Vector2(0, dir * s * 0.3f), t, Colour.White);
+                if (dir > 0) Draw2D.Triangle(tip, tip + new Vector2(s * 0.4f, -s * 0.45f), tip + new Vector2(-s * 0.4f, -s * 0.45f), Colour.White);
+                else Draw2D.Triangle(tip, tip + new Vector2(-s * 0.4f, s * 0.45f), tip + new Vector2(s * 0.4f, s * 0.45f), Colour.White);
                 break;
             }
             case Btn.Unload or Btn.TransportTo or Btn.Ferry or Btn.Dock: TransportGlyphs.Draw(id switch
@@ -234,75 +234,75 @@ public sealed class OrdersPanel
                 Btn.Ferry => TransportButtons.Ferry, _ => TransportButtons.Dock,
             }, c, s, t, enabled ? TransportInput.Cyan : col); break;
             case Btn.Stop:
-                Raylib.DrawRectangleV(c - new Vector2(s * 0.8f, s * 0.8f), new Vector2(s * 1.6f, s * 1.6f), enabled ? new Color(230, 80, 70, 255) : col);
+                Draw2D.RectangleV(c - new Vector2(s * 0.8f, s * 0.8f), new Vector2(s * 1.6f, s * 1.6f), enabled ? new Colour(230, 80, 70, 255) : col);
                 break;
             case Btn.Move:
-                Raylib.DrawLineEx(c + new Vector2(-s, s * 0.6f), c + new Vector2(s * 0.5f, -s * 0.4f), t, enabled ? Ui.Good : col);
-                Raylib.DrawTriangle(c + new Vector2(s, -s * 0.9f), c + new Vector2(s * 0.05f, -s * 0.75f), c + new Vector2(s * 0.75f, -s * 0.05f), enabled ? Ui.Good : col);
+                Draw2D.LineEx(c + new Vector2(-s, s * 0.6f), c + new Vector2(s * 0.5f, -s * 0.4f), t, enabled ? Ui.Good : col);
+                Draw2D.Triangle(c + new Vector2(s, -s * 0.9f), c + new Vector2(s * 0.05f, -s * 0.75f), c + new Vector2(s * 0.75f, -s * 0.05f), enabled ? Ui.Good : col);
                 break;
             case Btn.AttackMove:
             {
-                var red = enabled ? new Color(240, 90, 80, 255) : col;
-                Raylib.DrawRing(c, s * 0.62f, s * 0.62f + t, 0, 360, 24, red);
-                Raylib.DrawLineEx(c - new Vector2(s, 0), c + new Vector2(s, 0), t, red);
-                Raylib.DrawLineEx(c - new Vector2(0, s), c + new Vector2(0, s), t, red);
+                var red = enabled ? new Colour(240, 90, 80, 255) : col;
+                Draw2D.Ring(c, s * 0.62f, s * 0.62f + t, 0, 360, 24, red);
+                Draw2D.LineEx(c - new Vector2(s, 0), c + new Vector2(s, 0), t, red);
+                Draw2D.LineEx(c - new Vector2(0, s), c + new Vector2(0, s), t, red);
                 break;
             }
             case Btn.Patrol:
             {
-                var blue = enabled ? new Color(110, 180, 255, 255) : col;
-                Raylib.DrawRing(c, s * 0.7f, s * 0.7f + t, 20, 160, 16, blue);
-                Raylib.DrawRing(c, s * 0.7f, s * 0.7f + t, 200, 340, 16, blue);
-                Raylib.DrawTriangle(c + new Vector2(-s * 1.05f, -s * 0.05f), c + new Vector2(-s * 0.35f, -s * 0.05f), c + new Vector2(-s * 0.7f, s * 0.45f), blue);
-                Raylib.DrawTriangle(c + new Vector2(s * 1.05f, s * 0.05f), c + new Vector2(s * 0.35f, s * 0.05f), c + new Vector2(s * 0.7f, -s * 0.45f), blue);
+                var blue = enabled ? new Colour(110, 180, 255, 255) : col;
+                Draw2D.Ring(c, s * 0.7f, s * 0.7f + t, 20, 160, 16, blue);
+                Draw2D.Ring(c, s * 0.7f, s * 0.7f + t, 200, 340, 16, blue);
+                Draw2D.Triangle(c + new Vector2(-s * 1.05f, -s * 0.05f), c + new Vector2(-s * 0.35f, -s * 0.05f), c + new Vector2(-s * 0.7f, s * 0.45f), blue);
+                Draw2D.Triangle(c + new Vector2(s * 1.05f, s * 0.05f), c + new Vector2(s * 0.35f, s * 0.05f), c + new Vector2(s * 0.7f, -s * 0.45f), blue);
                 break;
             }
             case Btn.Guard:
             {
-                var g = enabled ? new Color(240, 210, 90, 255) : col;
+                var g = enabled ? new Colour(240, 210, 90, 255) : col;
                 Vector2[] pts =
                 [
                     c + new Vector2(0, -s), c + new Vector2(-s * 0.85f, -s * 0.6f), c + new Vector2(-s * 0.7f, s * 0.3f),
                     c + new Vector2(0, s), c + new Vector2(s * 0.7f, s * 0.3f), c + new Vector2(s * 0.85f, -s * 0.6f),
                 ];
-                for (int i = 0; i < pts.Length; i++) Raylib.DrawLineEx(pts[i], pts[(i + 1) % pts.Length], t, g);
+                for (int i = 0; i < pts.Length; i++) Draw2D.LineEx(pts[i], pts[(i + 1) % pts.Length], t, g);
                 break;
             }
             case Btn.SelfDestruct:
             {
-                var red = enabled ? new Color(255, 110, 90, 255) : col;
-                Raylib.DrawCircleV(c, s * 0.75f, red);
-                Raylib.DrawLineEx(c - new Vector2(s * 0.4f, s * 0.4f), c + new Vector2(s * 0.4f, s * 0.4f), t, Color.Black);
-                Raylib.DrawLineEx(c + new Vector2(-s * 0.4f, s * 0.4f), c + new Vector2(s * 0.4f, -s * 0.4f), t, Color.Black);
-                Raylib.DrawLineEx(c + new Vector2(s * 0.55f, -s * 0.55f), c + new Vector2(s * 0.95f, -s * 0.95f), t * 0.8f, red);
+                var red = enabled ? new Colour(255, 110, 90, 255) : col;
+                Draw2D.CircleV(c, s * 0.75f, red);
+                Draw2D.LineEx(c - new Vector2(s * 0.4f, s * 0.4f), c + new Vector2(s * 0.4f, s * 0.4f), t, Colour.Black);
+                Draw2D.LineEx(c + new Vector2(-s * 0.4f, s * 0.4f), c + new Vector2(s * 0.4f, -s * 0.4f), t, Colour.Black);
+                Draw2D.LineEx(c + new Vector2(s * 0.55f, -s * 0.55f), c + new Vector2(s * 0.95f, -s * 0.95f), t * 0.8f, red);
                 break;
             }
         }
     }
 
-    public static Color FireColor(FireState s) => s switch
+    public static Colour FireColor(FireState s) => s switch
     {
-        FireState.ReturnFire => new Color(245, 190, 70, 255),
-        FireState.HoldFire => new Color(240, 90, 80, 255),
-        _ => new Color(120, 225, 120, 255),
+        FireState.ReturnFire => new Colour(245, 190, 70, 255),
+        FireState.HoldFire => new Colour(240, 90, 80, 255),
+        _ => new Colour(120, 225, 120, 255),
     };
 
     /// <summary>Crosshair (fire at will), crosshair inside a shield (return fire), crossed-out crosshair (hold fire).</summary>
-    public static void DrawFireGlyph(Vector2 c, float s, float t, Color col, FireState state)
+    public static void DrawFireGlyph(Vector2 c, float s, float t, Colour col, FireState state)
     {
-        Raylib.DrawRing(c, s * 0.55f, s * 0.55f + t, 0, 360, 24, col);
-        Raylib.DrawLineEx(c - new Vector2(s * 0.95f, 0), c - new Vector2(s * 0.3f, 0), t, col);
-        Raylib.DrawLineEx(c + new Vector2(s * 0.3f, 0), c + new Vector2(s * 0.95f, 0), t, col);
-        Raylib.DrawLineEx(c - new Vector2(0, s * 0.95f), c - new Vector2(0, s * 0.3f), t, col);
-        Raylib.DrawLineEx(c + new Vector2(0, s * 0.3f), c + new Vector2(0, s * 0.95f), t, col);
+        Draw2D.Ring(c, s * 0.55f, s * 0.55f + t, 0, 360, 24, col);
+        Draw2D.LineEx(c - new Vector2(s * 0.95f, 0), c - new Vector2(s * 0.3f, 0), t, col);
+        Draw2D.LineEx(c + new Vector2(s * 0.3f, 0), c + new Vector2(s * 0.95f, 0), t, col);
+        Draw2D.LineEx(c - new Vector2(0, s * 0.95f), c - new Vector2(0, s * 0.3f), t, col);
+        Draw2D.LineEx(c + new Vector2(0, s * 0.3f), c + new Vector2(0, s * 0.95f), t, col);
         if (state == FireState.ReturnFire)
         {
             // Return arrow around the crosshair.
-            Raylib.DrawRing(c, s * 1.05f, s * 1.05f + t * 0.8f, 200, 340, 12, col);
+            Draw2D.Ring(c, s * 1.05f, s * 1.05f + t * 0.8f, 200, 340, 12, col);
             var tip = c + new Vector2(MathF.Cos(MathF.PI * 340 / 180) * s * 1.1f, MathF.Sin(MathF.PI * 340 / 180) * s * 1.1f);
-            Raylib.DrawTriangle(tip + new Vector2(s * 0.3f, -s * 0.15f), tip + new Vector2(-s * 0.25f, -s * 0.2f), tip + new Vector2(0, s * 0.3f), col);
+            Draw2D.Triangle(tip + new Vector2(s * 0.3f, -s * 0.15f), tip + new Vector2(-s * 0.25f, -s * 0.2f), tip + new Vector2(0, s * 0.3f), col);
         }
         else if (state == FireState.HoldFire)
-            Raylib.DrawLineEx(c + new Vector2(-s * 0.85f, s * 0.85f), c + new Vector2(s * 0.85f, -s * 0.85f), t * 1.2f, col);
+            Draw2D.LineEx(c + new Vector2(-s * 0.85f, s * 0.85f), c + new Vector2(s * 0.85f, -s * 0.85f), t * 1.2f, col);
     }
 }

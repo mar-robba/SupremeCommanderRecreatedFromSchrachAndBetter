@@ -249,7 +249,7 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 
 ## Client pitfalls
 - (10b-1) Keys: read game keys only through `Hotkeys.X.Pressed()` / `PressedIndex()` / `Down(i)` (never
-  `IsKeyPressed(Hotkeys.X.Key)`: that ignores the modifiers and the second key of a rebound row). Tests that rebind
+  `UserInput.KeyPressed(Hotkeys.X.Key)`: that ignores the modifiers and the second key of a rebound row). Tests that rebind
   must `Hotkeys.ResetAll()` in a finally and sit in `[Collection("HotkeyTable")]` (the table is global). Screenshot
   runs never read settings.json: preset bindings with `--bind`.
 
@@ -257,7 +257,6 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   enhancement variant gets its own mesh with its attachments.
 - Sounds longer than 4 s fail `SynthTests` (the nuke explosion is 3.9 s played at a lower pitch to sound longer).
 - The perf overlay is on in screenshots and covers the right end of the sandbox console header.
-- In the model partials (`UnitModels.*.cs`) `Color` is ambiguous inside local functions: write `Raylib_cs.Color`.
 - A unit that jumps between two snapshots (teleport) slides across the map with `Vector3.Lerp`: unit positions go
   through `SnapshotInterpolator.LerpPos` (snaps beyond 20 units) (wave 6a).
 - (8b) Trees/rocks are not wrecks: wreck code in `PropRenderer` must skip `Kind != Wreck` (ages, strategic dots).
@@ -290,8 +289,8 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 - (Track C, C2) Sandbox spawns face the map centre (`SandboxSystem`), and a group spawned ON the centre gets
   heading 0 (+X): two groups spawned at 128,128 and 128,136 on a 256 map face +X and -Z. Before calling a model
   turned, spawn both on one line away from the centre (e.g. 128,144 and 128,153).
-- (Track C, C3) `LoadImageFromScreen` does not flush raylib's batch: 2D drawn just before (lines, text) is missing
-  from the picture though it is on the screen. Call `Rlgl.DrawRenderBatchActive()` first (`ModelStudio.AfterFrame`).
+- (Track C, C3) raylib's `LoadImageFromScreen` does not flush its batch: 2D drawn just before (lines, text) is missing
+  from the picture though it is on the screen. Read the screen with `ShotCapture.ReadScreen()`, which flushes first.
 - (Track C, G1) A segmentation fault with no message comes from the GL driver, often calls later than its cause (a pending draw runs at the
   next read-back or swap). `gdb -batch -ex run -ex 'bt 14' -ex 'info registers' --args dotnet .../Rts.Client.dll ...` gives the faulting copy:
   its size (`rdx`) names the buffer. That one was an indexed draw of a mesh without indices (raylib's `GenMeshSphere` has none).
@@ -696,6 +695,7 @@ architecture/rendering.md). The images come from a CC0 library outside git and f
 | `tools/Rts.GpuLab`, `tools/Rts.ShaderBuild` | The Vulkan layer on its own and its shaders (COMMANDS "GPU laboratory"). Packages (VK2): `Vortice.Vulkan` 3.4.0 (binding), `Vortice.VulkanMemoryAllocator` 1.9.0 (GPU memory), `Vortice.ShaderCompiler` 1.10.0 (VK3, only in the build tool: MIT, with `Silk.NET.Shaderc.Native` 2.23.0, Apache 2.0, the compiler itself), `ppy.SDL3-CS` 2026.1217.0 (window; laboratory only), the others MIT too, with their linux-x64 and win-x64 libraries inside. System, Ubuntu: `vulkan-validationlayers` for the tests; `spirv-tools` if wanted: the build then checks each shader with `spirv-val`. The compiler is in the package. |
 | `Rts.Bench -- duel` / `duelmatrix` | Unit balance: equal-mass duels of two unit types on flat ground (real sim), and role x role grids of the surviving-mass share per faction pair, ~5 s per matrix on 16 threads (`Duel.cs`; method and BEFORE grids in [AI_TUNING.md](AI_TUNING.md) "Unit balance"). |
 | `Rts.Bench -- mp` | Headless lockstep self-test: host + clients over TCP loopback in one process (DEV_GUIDE "Multiplayer checks"). |
+| `tools/client/doors.py` | Turns raylib's names in C# files into the client's doors, for a branch opened before VK1 or code written the old way (COMMANDS "Build, tests, gates"; architecture/platform.md). |
 | `tools/agents/dn.sh` | dotnet with the per-worktree build lock (above). |
 | `tools/test/check.py` | The test tiers `fast` / `merge` / `nightly`: one command, a 20-30 line summary, exit 1 on a failed line ("Tests" above). |
 | `tools/agents/merge-check.sh` | Merge checks in one run, a wrapper of `check.py merge` in the checkout it lives in: `bash tools/agents/merge-check.sh <log> [client screenshot args...]` writes the merge summary to `<log>` and appends the screenshot's last lines; env `CHECK_ARGS` passes more `check.py` arguments (WORKFLOW "Lifecycle of a wave" step 6). |
@@ -730,7 +730,7 @@ downloaded from NuGet), 36 MB tar.gz / 37 MB zip.
   `crash.pending`; the next interactive start shows "The game crashed last time: <path>" in the main-menu footer.
   Sim-thread faults: `SimRunner` catches them (`Fault`, shown by the HUD); `GameSession.Frame` logs the first one
   (non-fatal entry "sim thread").
-- **Icon**: `AppIcon` draws it procedurally (SDFs, CPU `Image`, no window): window icon after InitWindow, and
+- **Icon**: `AppIcon` draws it procedurally (SDFs, CPU `Image`, no window): window icon after the window opens, and
   `Rts.Client --export-icon FILE.png` (alone; no window) which the script uses. The Windows exe gets it too
   (`ApplicationIcon` = an .ico wrapping the PNG, only with `all`, since the PNG comes from the linux build).
 - **Screenshots (F12)**: raylib's built-in capture (SUPPORT_SCREEN_CAPTURE is on in Raylib-cs 8.1) writes

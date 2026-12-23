@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
@@ -16,10 +16,10 @@ namespace Rts.Client.UI;
 /// </summary>
 public sealed class BuildMenu
 {
-    public static KeyboardKey[] SlotKeys => Hotkeys.BuildSlots.Keys;
+    public static Key[] SlotKeys => Hotkeys.BuildSlots.Keys;
     public static readonly string[] SlotNames = ["Z", "X", "C", "V", "B", "N"];
     /// <summary>Cycles the tech tier filter (T1/T2/T3) in the build menu and factory panel.</summary>
-    public static KeyboardKey TierKey => Hotkeys.BuildTier.Key;
+    public static Key TierKey => Hotkeys.BuildTier.Key;
     private static readonly BuildTab[] MainTabs = [BuildTab.Economy, BuildTab.Factory, BuildTab.Defense, BuildTab.Intel];
 
     private readonly GameContext _ctx;
@@ -148,7 +148,7 @@ public sealed class BuildMenu
         _sel.Placement.Begin(bp);
     }
 
-    public void Draw(Rectangle r, SimSnapshot snap)
+    public void Draw(RectF r, SimSnapshot snap)
     {
         Ui.Panel(r);
         // Tabs row.
@@ -160,14 +160,14 @@ public sealed class BuildMenu
         foreach (var t in Tabs())
         {
             int count = _byTab[t].Count;
-            var tr = new Rectangle(MathF.Round(x), MathF.Round(y), MathF.Round(TabWidth(t)), th);
+            var tr = new RectF(MathF.Round(x), MathF.Round(y), MathF.Round(TabWidth(t)), th);
             var st = Ui.Button(tr, count > 0, t == _tab, t == _tab ? Ui.TabActive : null);
             int fs = Ui.F(11.5f);
             string name = TabLabel(t);
             float w = Ui.Measure(name + " ", fs, true);
             float total = w + Ui.Measure(count.ToString(), fs, true);
             float tx = tr.X + (tr.Width - total) * 0.5f, ty = tr.Y + (tr.Height - fs) * 0.5f - 1;
-            Ui.Text(name, tx, ty, fs, count > 0 ? (t == _tab ? Color.White : Ui.TextColor) : Ui.TextFaint, true);
+            Ui.Text(name, tx, ty, fs, count > 0 ? (t == _tab ? Colour.White : Ui.TextColor) : Ui.TextFaint, true);
             Ui.Text(count.ToString(), tx + w, ty, fs, count > 0 ? Ui.Accent : Ui.TextFaint, true);
             if (st.Left) _tab = t;
             if (st.Hover) Ui.Tooltip(tr, $"{UnitIcons.TabName(t)} structures", "Tab / Shift+Tab: next / previous category");
@@ -182,11 +182,11 @@ public sealed class BuildMenu
             if (px < hintX) px = hintX;
             foreach (int t in _tiers)
             {
-                var pr = new Rectangle(MathF.Round(px), MathF.Round(y), PillWidth(t), th);
+                var pr = new RectF(MathF.Round(px), MathF.Round(y), PillWidth(t), th);
                 bool on = t == _tier;
-                var tint = t >= 4 ? (on ? new Color(120, 62, 48, 255) : new Color(70, 44, 40, 255)) : on ? new Color(70, 96, 60, 255) : (Color?)null;
+                var tint = t >= 4 ? (on ? new Colour(120, 62, 48, 255) : new Colour(70, 44, 40, 255)) : on ? new Colour(70, 96, 60, 255) : (Colour?)null;
                 var ps = Ui.Button(pr, true, on, tint);
-                Ui.TextCentered(TierLabel(t), pr, Ui.F(11.5f), on ? Color.White : Ui.TextDim, true);
+                Ui.TextCentered(TierLabel(t), pr, Ui.F(11.5f), on ? Colour.White : Ui.TextDim, true);
                 if (ps.Left) _tier = t;
                 if (ps.Hover) Ui.Tooltip(pr, t >= 4 ? "Experimental" : $"Tech {t}", "T / Shift+T: next / previous tier");
                 px += PillWidth(t) + Ui.P(3);
@@ -206,7 +206,7 @@ public sealed class BuildMenu
         {
             int bpi = items[i];
             var bp = _ctx.Db[bpi];
-            var br = new Rectangle(MathF.Round(r.X + Pad + (i % cols) * (bs + Gap)), MathF.Round(y + (i / cols) * (bs + Gap)), bs, bs);
+            var br = new RectF(MathF.Round(r.X + Pad + (i % cols) * (bs + Gap)), MathF.Round(y + (i / cols) * (bs + Gap)), bs, bs);
             if (br.Y + br.Height > r.Y + r.Height - Ui.P(2)) break;
             var st = Ui.Button(br, true, bpi == placing);
             UnitIcons.Draw(br, bp);

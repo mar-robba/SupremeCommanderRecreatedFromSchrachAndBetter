@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Sim.Orders;
 using Rts.Sim.Snapshot;
@@ -14,21 +14,21 @@ namespace Rts.Client.UI;
 /// </summary>
 public static class PingMarkers
 {
-    public static Color KindColor(PingKind k) => k switch
+    public static Colour KindColor(PingKind k) => k switch
     {
-        PingKind.Move => new Color(90, 190, 255, 255),
-        PingKind.Attack => new Color(255, 80, 70, 255),
-        _ => new Color(255, 210, 60, 255),
+        PingKind.Move => new Colour(90, 190, 255, 255),
+        PingKind.Attack => new Colour(255, 80, 70, 255),
+        _ => new Colour(255, 210, 60, 255),
     };
 
     public static string KindName(PingKind k) => k switch { PingKind.Move => "move here", PingKind.Attack => "attack here", _ => "alert" };
 
     /// <summary>Flash color of an alert on the minimap.</summary>
-    public static Color AlertColor(AlertKind k) => k switch
+    public static Colour AlertColor(AlertKind k) => k switch
     {
-        AlertKind.ConstructionDone or AlertKind.UpgradeDone => new Color(130, 230, 140, 255),
-        AlertKind.AllyUnderAttack => new Color(255, 200, 90, 255),
-        _ => new Color(255, 90, 60, 255),
+        AlertKind.ConstructionDone or AlertKind.UpgradeDone => new Colour(130, 230, 140, 255),
+        AlertKind.AllyUnderAttack => new Colour(255, 200, 90, 255),
+        _ => new Colour(255, 90, 60, 255),
     };
 
     /// <summary>Ping age in seconds (tick based) and its fade (1 → 0 over the last 2 s).</summary>
@@ -40,7 +40,7 @@ public static class PingMarkers
     }
 
     /// <summary>Map markers (after the 3D pass, under the HUD).</summary>
-    public static void Draw2D(GameContext ctx, SimSnapshot s)
+    public static void DrawScreen(GameContext ctx, SimSnapshot s)
     {
         if (s.PingCount == 0) return;
         var fv = FrameView.Current;
@@ -59,41 +59,41 @@ public static class PingMarkers
                 {
                     float u = (age / 0.75f + k * 0.5f) % 1f;
                     float r = Ui.P(14) + u * Ui.P(46);
-                    Raylib.DrawRing(c, r - MathF.Max(2f, Ui.P(2.5f)), r, 0, 360, 40, ColorUtil.WithAlpha(col, A(1 - u)));
+                    Draw2D.Ring(c, r - MathF.Max(2f, Ui.P(2.5f)), r, 0, 360, 40, ColorUtil.WithAlpha(col, A(1 - u)));
                 }
             float pulse = 1f + 0.12f * MathF.Sin(t * 6f);
             float R = Ui.P(13) * pulse;
-            Raylib.DrawCircleV(c, R + 2, new Color(0, 0, 0, (int)A(0.55f)));
-            Raylib.DrawRing(c, R - MathF.Max(2f, Ui.P(2.5f)), R, 0, 360, 32, ColorUtil.WithAlpha(col, A(1)));
+            Draw2D.CircleV(c, R + 2, new Colour(0, 0, 0, (int)A(0.55f)));
+            Draw2D.Ring(c, R - MathF.Max(2f, Ui.P(2.5f)), R, 0, 360, 32, ColorUtil.WithAlpha(col, A(1)));
             DrawGlyph(p.Kind, c, R * 0.62f, ColorUtil.WithAlpha(col, A(1)));
             if (p.Army != ctx.LocalArmy && (uint)p.Army < (uint)s.Armies.Length)
             {
                 string name = s.Armies[p.Army].Name;
                 int fs = Ui.F(11);
                 float w = Ui.Measure(name, fs);
-                var ac = (uint)p.Army < (uint)ctx.ArmyColors.Length ? ctx.ArmyColors[p.Army] : Color.White;
+                var ac = (uint)p.Army < (uint)ctx.ArmyColors.Length ? ctx.ArmyColors[p.Army] : Colour.White;
                 Ui.Text(name, c.X - w / 2, c.Y + R + Ui.P(3), fs, ColorUtil.WithAlpha(ac, A(1)));
             }
         }
     }
 
-    private static void DrawGlyph(PingKind k, Vector2 c, float r, Color col)
+    private static void DrawGlyph(PingKind k, Vector2 c, float r, Colour col)
     {
         float th = MathF.Max(2f, r * 0.28f);
         switch (k)
         {
             case PingKind.Move: // chevron pointing down
-                Raylib.DrawLineEx(c + new Vector2(-r, -r * 0.45f), c + new Vector2(0, r * 0.55f), th, col);
-                Raylib.DrawLineEx(c + new Vector2(r, -r * 0.45f), c + new Vector2(0, r * 0.55f), th, col);
+                Draw2D.LineEx(c + new Vector2(-r, -r * 0.45f), c + new Vector2(0, r * 0.55f), th, col);
+                Draw2D.LineEx(c + new Vector2(r, -r * 0.45f), c + new Vector2(0, r * 0.55f), th, col);
                 break;
             case PingKind.Attack: // crosshair
-                Raylib.DrawLineEx(c + new Vector2(-r, 0), c + new Vector2(r, 0), th, col);
-                Raylib.DrawLineEx(c + new Vector2(0, -r), c + new Vector2(0, r), th, col);
-                Raylib.DrawCircleV(c, th * 0.9f, col);
+                Draw2D.LineEx(c + new Vector2(-r, 0), c + new Vector2(r, 0), th, col);
+                Draw2D.LineEx(c + new Vector2(0, -r), c + new Vector2(0, r), th, col);
+                Draw2D.CircleV(c, th * 0.9f, col);
                 break;
             default: // "!"
-                Raylib.DrawLineEx(c + new Vector2(0, -r), c + new Vector2(0, r * 0.3f), th * 1.15f, col);
-                Raylib.DrawCircleV(c + new Vector2(0, r * 0.82f), th * 0.7f, col);
+                Draw2D.LineEx(c + new Vector2(0, -r), c + new Vector2(0, r * 0.3f), th * 1.15f, col);
+                Draw2D.CircleV(c + new Vector2(0, r * 0.82f), th * 0.7f, col);
                 break;
         }
     }
@@ -111,7 +111,7 @@ public static class PingMarkers
             {
                 float u = (age * 4f + k * 0.5f) % 1f;
                 float r = Ui.P(3) + u * Ui.P(13);
-                Raylib.DrawRing(c, r - MathF.Max(1.5f, Ui.P(1.5f)), r, 0, 360, 24, ColorUtil.WithAlpha(col, (byte)(235 * (1 - u) * (1 - age * 0.5f))));
+                Draw2D.Ring(c, r - MathF.Max(1.5f, Ui.P(1.5f)), r, 0, 360, 24, ColorUtil.WithAlpha(col, (byte)(235 * (1 - u) * (1 - age * 0.5f))));
             }
         }
         float t = (float)now;
@@ -124,9 +124,9 @@ public static class PingMarkers
             var col = KindColor(p.Kind);
             float u = (t * 1.3f) % 1f;
             float r = Ui.P(4) + u * Ui.P(8);
-            Raylib.DrawRing(c, r - MathF.Max(1.5f, Ui.P(1.5f)), r, 0, 360, 24, ColorUtil.WithAlpha(col, (byte)(240 * (1 - u) * fade)));
-            Raylib.DrawCircleV(c, MathF.Max(2.5f, Ui.P(2.5f)) + 1, new Color(0, 0, 0, (int)(200 * fade)));
-            Raylib.DrawCircleV(c, MathF.Max(2.5f, Ui.P(2.5f)), ColorUtil.WithAlpha(col, (byte)(255 * fade)));
+            Draw2D.Ring(c, r - MathF.Max(1.5f, Ui.P(1.5f)), r, 0, 360, 24, ColorUtil.WithAlpha(col, (byte)(240 * (1 - u) * fade)));
+            Draw2D.CircleV(c, MathF.Max(2.5f, Ui.P(2.5f)) + 1, new Colour(0, 0, 0, (int)(200 * fade)));
+            Draw2D.CircleV(c, MathF.Max(2.5f, Ui.P(2.5f)), ColorUtil.WithAlpha(col, (byte)(255 * fade)));
         }
     }
 }

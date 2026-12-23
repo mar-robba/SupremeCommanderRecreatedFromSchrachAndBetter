@@ -1,5 +1,6 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -18,36 +19,26 @@ public static class AppIcon
         if (args.Length != 2 || args[0] != "--export-icon") return false;
         string path = Path.GetFullPath(args[1]);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-        var img = Build(Size);
-        bool ok = Raylib.ExportImage(img, path);
-        Raylib.UnloadImage(img);
-        if (!ok) throw new IOException("could not write the icon " + path);
+        if (!Png.TrySave(Build(Size), path)) throw new IOException("could not write the icon " + path);
         Console.WriteLine("Icon saved: " + path);
         return true;
     }
 
-    /// <summary>Sets the window icon (after InitWindow).</summary>
-    public static void SetWindowIcon()
-    {
-        var img = Build(Size);
-        Raylib.SetWindowIcon(img);
-        Raylib.UnloadImage(img);
-    }
+    /// <summary>Sets the window icon (after GameWindow.Open).</summary>
+    public static void SetWindowIcon() => GameWindow.SetIcon(Build(Size));
 
-    /// <summary>A CPU image (R8G8B8A8) of the icon; no window needed.</summary>
-    public static unsafe Image Build(int size)
+    /// <summary>The icon as a picture; no window needed.</summary>
+    public static Picture Build(int size)
     {
-        var img = Raylib.GenImageColor(size, size, Color.Blank);
-        var px = (Color*)img.Data;
+        var img = new Picture(size, size);
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
-                px[y * size + x] = Pixel(x, y, size);
+                img[x, y] = Pixel(x, y, size);
         return img;
     }
 
     /// <summary>Colour of pixel (x, y) of a size×size icon.</summary>
-    public static Color Pixel(int x, int y, int size)
+    public static Colour Pixel(int x, int y, int size)
     {
         float s = size * 0.5f;
         var p = new Vector2((x + 0.5f - s) / s, (y + 0.5f - s) / s); // -1..1, y down
@@ -86,8 +77,8 @@ public static class AppIcon
         c = Over(c, new Vector4(1, 0.95f, 0.75f, 1), Cover(upper + 0.05f, aa) * MathF.Max(0, -p.Y - 0.1f) * 0.6f);
 
         float a = c.W;
-        if (a <= 0) return new Color(0, 0, 0, 0);
-        return new Color((byte)(c.X / a * 255 + 0.5f), (byte)(c.Y / a * 255 + 0.5f), (byte)(c.Z / a * 255 + 0.5f), (byte)(a * 255 + 0.5f));
+        if (a <= 0) return new Colour(0, 0, 0, 0);
+        return new Colour((byte)(c.X / a * 255 + 0.5f), (byte)(c.Y / a * 255 + 0.5f), (byte)(c.Z / a * 255 + 0.5f), (byte)(a * 255 + 0.5f));
     }
 
     /// <summary>Signed distance to a rounded square of half-size <paramref name="h"/> and corner radius <paramref name="r"/>.</summary>

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Snapshot;
 
@@ -11,7 +12,7 @@ namespace Rts.Client.Rendering;
 /// and allied complete structure in view (dimmer). Rings follow the terrain; equal rings merge and overlapping rings
 /// of one kind and radius draw only their union outline (<see cref="RangeRingSet"/>), capped at
 /// <see cref="RangeRingSet.DefaultCap"/> merged rings. Toggle: <see cref="Hotkeys.RangeRings"/> (I) and the
-/// Gameplay setting "Range rings" (<see cref="Enabled"/>). Drawn inside BeginMode3D; no allocation per frame.
+/// Gameplay setting "Range rings" (<see cref="Enabled"/>). Drawn inside Draw3D.Begin / End; no allocation per frame.
 /// </summary>
 public sealed class SelectionRangeOverlay
 {
@@ -28,18 +29,18 @@ public sealed class SelectionRangeOverlay
         _visible = static (c, r) => FrameView.Current.SphereVisible(new Vector3(c.X, 0, c.Y), r + 8f);
     }
 
-    public static Color ColorOf(RingKind k) => k switch
+    public static Colour ColorOf(RingKind k) => k switch
     {
-        RingKind.Weapon => new Color(235, 80, 60, 210),
-        RingKind.AntiAir => new Color(110, 175, 255, 210),
-        RingKind.MinRange => new Color(170, 40, 40, 200),
-        RingKind.Radar => new Color(90, 210, 230, 190),
-        RingKind.Sonar => new Color(70, 120, 255, 200),
-        RingKind.Omni => new Color(205, 140, 255, 200),
-        RingKind.Shield => new Color(140, 255, 200, 200),
-        RingKind.StealthField => new Color(175, 175, 195, 190),
-        RingKind.MissileDefense => new Color(245, 215, 80, 200),
-        _ => Color.White,
+        RingKind.Weapon => new Colour(235, 80, 60, 210),
+        RingKind.AntiAir => new Colour(110, 175, 255, 210),
+        RingKind.MinRange => new Colour(170, 40, 40, 200),
+        RingKind.Radar => new Colour(90, 210, 230, 190),
+        RingKind.Sonar => new Colour(70, 120, 255, 200),
+        RingKind.Omni => new Colour(205, 140, 255, 200),
+        RingKind.Shield => new Colour(140, 255, 200, 200),
+        RingKind.StealthField => new Colour(175, 175, 195, 190),
+        RingKind.MissileDefense => new Colour(245, 215, 80, 200),
+        _ => Colour.White,
     };
 
     public void Draw(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha, bool shift)
@@ -88,7 +89,7 @@ public sealed class SelectionRangeOverlay
         Rlgl.CheckRenderBatchLimit(n * 2 + 2);
         Rlgl.Begin(DrawMode.Lines);
         int lastRing = -1;
-        Color col = Color.White;
+        Colour col = Colour.White;
         for (int s = 0; s < n; s++)
         {
             int r = _set.SegmentRing(s);

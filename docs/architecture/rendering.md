@@ -5,6 +5,8 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
 
 **Contracts of this area**
 - Renderers draw from snapshots, blueprints and the terrain only; none of this changes the sim.
+- A signature takes `Colour` and `RectF`, never raylib's colour and rectangle: the callers do not name raylib for them. Which renderers still
+  speak to the card through raylib, and the module that moves each to Vulkan: `tools/client/raylib_files.txt` (platform.md).
 - raylib matrices are built with System.Numerics and transposed before `DrawMesh` (CLAUDE.md hard rule 5).
 - Units are GPU-instanced, one draw per blueprint mesh. Vertex colour alpha is a material tag (255 metal, 0 team
   colour, 128 glow); skinned faces also carry detail-atlas data ("Unit detail textures").
@@ -83,7 +85,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 
 ## Frame pipeline (V1: `Rendering/PostFx.cs`, `Rendering/PostFxMath.cs`, `Rendering/Shaders/Shaders.PostFx.cs`, client only)
 
-- Order in `GameSession.Frame`: `ClearBackground` → `PostFx.BeginScene` (binds the scene target and clears it) → the 3D
+- Order in `GameSession.Frame`: `Draw2D.Clear` → `PostFx.BeginScene` (binds the scene target and clears it) → the 3D
   pass (terrain … effects, shields), then the 3D overlays `Hud.Draw3D` (placement + queued build ghosts) and
   `SandboxController.DrawTool3D` still inside the target → `PostFx.EndScene` (stage `postfx`) → the 2D in window pixels:
   `NukeFx` flash overlay, icons, health bars, HUD, cursor, `--screenshot`. Nothing 3D draws after the composite: the
@@ -715,7 +717,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   water draw consumes them in a ping-pong R16 texture over the map (`WakeSize`): a decay pass every 0.05 game seconds
   (`WakeDecay`: down to `WakeFloor` 2 % over `WakeLife` 20 s, a slight blur), then the stamps with MAX blending. The
   stamp pass sets its ortho matrices with `Rlgl.SetMatrixProjection` / `SetMatrixModelView` and restores them:
-  never `rlPushMatrix` / `rlPopMatrix` of both modes inside `BeginMode3D` (rlgl has one stack and a modelview push
+  never `rlPushMatrix` / `rlPopMatrix` of both modes inside `Draw3D.Begin` (rlgl has one stack and a modelview push
   redirects to its CPU transform: the pops came back swapped and the rest of the frame's raylib-MVP draws vanished).
   Clock: `WaterSky.SyncClock(tick, alpha)` from `EffectsRenderer.BeginNaval` = `WaterSkyMath.GameClock`, the drawn
   snapshot's game time (tick and render alpha, never the frame rate: a held shot-list tick draws the same clouds and

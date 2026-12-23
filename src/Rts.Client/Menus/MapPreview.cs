@@ -1,5 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Client.UI;
 using Rts.Sim.Map;
 
@@ -12,7 +14,7 @@ namespace Rts.Client.Menus;
 /// </summary>
 public sealed class MapPreview : IDisposable
 {
-    private Task<(Terrain t, Color[] px, int res)>? _task;
+    private Task<(Terrain t, Colour[] px, int res)>? _task;
     private string _taskKey = "";
     private MapGenSettings? _pending;
     private string _pendingKey = "";
@@ -106,7 +108,7 @@ public sealed class MapPreview : IDisposable
         return new Terrain(f.Terrain.Width, f.Terrain.Height, f.Terrain.Heights, f.Terrain.WaterLevel, f.Terrain.Deposits, order, f.Terrain.Seed);
     }
 
-    private void Upload(Color[] px, int res)
+    private void Upload(Colour[] px, int res)
     {
         if (_hasTex && _tex.Width != res)
         {
@@ -115,9 +117,7 @@ public sealed class MapPreview : IDisposable
         }
         if (!_hasTex)
         {
-            var img = Raylib.GenImageColor(res, res, Color.Black);
-            _tex = Raylib.LoadTextureFromImage(img);
-            Raylib.UnloadImage(img);
+            _tex = MediaPicture.ToTexture(new Picture(res, res, Colour.Black));
             Raylib.SetTextureFilter(_tex, TextureFilter.Bilinear);
             _hasTex = true;
         }
@@ -125,10 +125,10 @@ public sealed class MapPreview : IDisposable
     }
 
     /// <summary>Hill-shaded color image of the terrain (same palette as the in-game minimap, per biome).</summary>
-    public static Color[] Bake(Terrain t, int res, Biome biome = Biome.Temperate)
+    public static Colour[] Bake(Terrain t, int res, Biome biome = Biome.Temperate)
     {
         var pal = Rendering.BiomePalettes.Minimap(biome); // (8b-3)
-        var px = new Color[res * res];
+        var px = new Colour[res * res];
         var sun = Vector3.Normalize(new Vector3(-0.5f, 0.75f, -0.45f));
         float maxH = 1;
         foreach (var v in t.Heights) maxH = MathF.Max(maxH, v - t.WaterLevel);
@@ -155,18 +155,18 @@ public sealed class MapPreview : IDisposable
                     c = Vector3.Lerp(c, pal.Slope, Math.Clamp((slope - 0.12f) * 4f, 0, 1));
                     c *= 0.55f + 0.6f * MathF.Max(0, Vector3.Dot(n, sun));
                 }
-                px[z * res + x] = new Color((byte)Math.Clamp(c.X * 255, 0, 255), (byte)Math.Clamp(c.Y * 255, 0, 255), (byte)Math.Clamp(c.Z * 255, 0, 255), (byte)255);
+                px[z * res + x] = new Colour((byte)Math.Clamp(c.X * 255, 0, 255), (byte)Math.Clamp(c.Y * 255, 0, 255), (byte)Math.Clamp(c.Z * 255, 0, 255), (byte)255);
             }
         });
         return px;
     }
 
     /// <summary>Draws the thumbnail into r (square), with start markers in the given colors.</summary>
-    public void Draw(Rectangle r, IReadOnlyList<Color> startColors)
+    public void Draw(RectF r, IReadOnlyList<Colour> startColors)
     {
-        Raylib.DrawRectangleRec(Ui.Inset(r, -1), Color.Black);
-        if (_hasTex) Raylib.DrawTexturePro(_tex, new Rectangle(0, 0, _tex.Width, _tex.Height), r, Vector2.Zero, 0, Color.White);
-        else Raylib.DrawRectangleRec(r, new Color(20, 26, 34, 255));
+        Draw2D.RectangleRec(Ui.Inset(r, -1), Colour.Black);
+        if (_hasTex) RaylibTypes.DrawTexturePro(_tex, new RectF(0, 0, _tex.Width, _tex.Height), r, Vector2.Zero, 0, Colour.White);
+        else Draw2D.RectangleRec(r, new Colour(20, 26, 34, 255));
         var t = Terrain;
         if (t != null && _hasTex)
         {
@@ -174,29 +174,29 @@ public sealed class MapPreview : IDisposable
             foreach (var d in t.Deposits)
             {
                 var p = new Vector2(r.X + d.Pos.X * k, r.Y + d.Pos.Y * k);
-                var c = d.Type == DepositType.Mass ? new Color(140, 255, 120, 255) : new Color(255, 205, 70, 255);
+                var c = d.Type == DepositType.Mass ? new Colour(140, 255, 120, 255) : new Colour(255, 205, 70, 255);
                 float s = MathF.Max(2f, Ui.P(d.Type == DepositType.Mass ? 2f : 3f));
-                Raylib.DrawRectangleRec(new Rectangle(p.X - s * 0.5f, p.Y - s * 0.5f, s, s), c);
+                Draw2D.RectangleRec(new RectF(p.X - s * 0.5f, p.Y - s * 0.5f, s, s), c);
             }
             for (int i = 0; i < t.StartPositions.Length; i++)
             {
                 var sp = t.StartPositions[i];
                 var p = new Vector2(r.X + sp.X * k, r.Y + sp.Y * k);
                 float rad = Ui.P(9);
-                var col = i < startColors.Count ? startColors[i] : Color.White;
-                Raylib.DrawCircleV(p, rad + 2, new Color(0, 0, 0, 200));
-                Raylib.DrawCircleV(p, rad, col);
-                Raylib.DrawCircleLinesV(p, rad, Color.White);
+                var col = i < startColors.Count ? startColors[i] : Colour.White;
+                Draw2D.CircleV(p, rad + 2, new Colour(0, 0, 0, 200));
+                Draw2D.CircleV(p, rad, col);
+                Draw2D.CircleLinesV(p, rad, Colour.White);
                 string s = (i + 1).ToString();
                 int fs = Ui.F(11);
-                Ui.Text(s, p.X - Ui.Measure(s, fs, true) * 0.5f, p.Y - fs * 0.5f - 1, fs, Color.White, true);
+                Ui.Text(s, p.X - Ui.Measure(s, fs, true) * 0.5f, p.Y - fs * 0.5f - 1, fs, Colour.White, true);
             }
         }
         if (Busy)
         {
-            MenuUi.Spinner(new Vector2(r.X + r.Width - Ui.P(18), r.Y + Ui.P(18)), Ui.P(8), Color.White);
+            MenuUi.Spinner(new Vector2(r.X + r.Width - Ui.P(18), r.Y + Ui.P(18)), Ui.P(8), Colour.White);
         }
-        Raylib.DrawRectangleLinesEx(Ui.Inset(r, -1), 1, Ui.PanelBorder);
+        Draw2D.RectangleLinesEx(Ui.Inset(r, -1), 1, Ui.PanelBorder);
     }
 
     public void Dispose()

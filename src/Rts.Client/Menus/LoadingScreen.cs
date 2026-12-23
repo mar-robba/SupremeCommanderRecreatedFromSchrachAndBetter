@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim;
 using Rts.Sim.Map;
@@ -34,10 +34,10 @@ public sealed class LoadingScreen : IScreen
     public void Frame(float dt)
     {
         _time += dt;
-        Raylib.ClearBackground(new Color(10, 14, 20, 255));
+        Draw2D.Clear(new Colour(10, 14, 20, 255));
         MenuUi.BeginFrame();
         int sw = Ui.Sw, sh = Ui.Sh;
-        Raylib.DrawRectangleGradientV(0, 0, sw, sh, new Color(18, 26, 36, 255), new Color(6, 9, 13, 255));
+        Draw2D.RectangleGradientV(0, 0, sw, sh, new Colour(18, 26, 36, 255), new Colour(6, 9, 13, 255));
 
         float w = Ui.P(520), h = Ui.P(210);
         var p = Ui.R((sw - w) * 0.5f, (sh - h) * 0.45f, w, h);
@@ -55,7 +55,7 @@ public sealed class LoadingScreen : IScreen
         {
             var c = ColorUtil.FromRgba(GameSetup.ArmyColors[s.ColorIndex % GameSetup.ArmyColors.Length]);
             string name = s.Kind == SlotKind.Human ? "You" : $"AI {s.Difficulty}";
-            Raylib.DrawRectangle((int)px, (int)(y + Ui.P(3)), (int)Ui.P(10), (int)Ui.P(10), c);
+            Draw2D.Rectangle((int)px, (int)(y + Ui.P(3)), (int)Ui.P(10), (int)Ui.P(10), c);
             Ui.Text(name, px + Ui.P(14), y, Ui.F(12), Ui.TextDim);
             px += Ui.P(14) + Ui.Measure(name, Ui.F(12)) + Ui.P(14);
             if (++a >= 6 && _cfg.Players > 6) { Ui.Text($"+{_cfg.Players - 6}", px, y, Ui.F(12), Ui.TextDim); break; }

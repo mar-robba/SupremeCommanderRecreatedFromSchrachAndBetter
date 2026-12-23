@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 
 namespace Rts.Client.Menus;
@@ -205,17 +205,17 @@ public sealed class AppSettings
     /// <summary>Applies fullscreen (borderless) on/off.</summary>
     public void ApplyFullscreen()
     {
-        bool isFs = Raylib.IsWindowState(ConfigFlags.BorderlessWindowMode);
-        if (isFs != Fullscreen) Raylib.ToggleBorderlessWindowed();
+        bool isFs = GameWindow.HasFlag(WindowFlags.BorderlessWindowMode);
+        if (isFs != Fullscreen) GameWindow.ToggleBorderless();
     }
 
     /// <summary>Applies the window resolution (ignored while fullscreen).</summary>
     public void ApplyResolution()
     {
         if (Fullscreen) return;
-        Raylib.SetWindowSize(Width, Height);
-        int m = Raylib.GetCurrentMonitor();
-        int mw = Raylib.GetMonitorWidth(m), mh = Raylib.GetMonitorHeight(m);
-        if (mw > 0 && mh > 0) Raylib.SetWindowPosition(Math.Max(0, (mw - Width) / 2), Math.Max(0, (mh - Height) / 2));
+        GameWindow.SetSize(Width, Height);
+        int m = GameWindow.Monitor();
+        int mw = GameWindow.MonitorWidth(m), mh = GameWindow.MonitorHeight(m);
+        if (mw > 0 && mh > 0) GameWindow.SetPosition(Math.Max(0, (mw - Width) / 2), Math.Max(0, (mh - Height) / 2));
     }
 }

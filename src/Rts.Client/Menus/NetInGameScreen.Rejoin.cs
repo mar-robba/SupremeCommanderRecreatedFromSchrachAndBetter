@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Net.Session;
 
@@ -25,7 +25,7 @@ public sealed partial class NetInGameScreen
         if (_opt.NetLostDemo && _lostReason == null && _frames > 30) _lostReason = "connection reset by peer";
         if (_lostReason == null || _lostDismissed || _net.IsHost || _state == State.Stats) return false;
         int sw = Ui.Sw, sh = Ui.Sh;
-        Raylib.DrawRectangle(0, 0, sw, sh, new Color(0, 0, 0, 120));
+        Draw2D.Rectangle(0, 0, sw, sh, new Colour(0, 0, 0, 120));
         float w = Ui.P(440), h = Ui.P(190);
         var p = Ui.R((sw - w) * 0.5f, (sh - h) * 0.4f, w, h);
         Ui.Panel(p);

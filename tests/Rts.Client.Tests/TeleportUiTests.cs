@@ -1,3 +1,4 @@
+using Rts.Platform;
 using System.Numerics;
 using Rts.Client.Input;
 using Rts.Client.Sandbox;
@@ -113,7 +114,7 @@ public class TeleportUiTests
     [Fact]
     public void TeleportHotkeyIsJInOrders()
     {
-        Assert.Equal(Raylib_cs.KeyboardKey.J, Hotkeys.Teleport.Key);
+        Assert.Equal(Key.J, Hotkeys.Teleport.Key);
         Assert.Contains(Hotkeys.Teleport, Hotkeys.All);
     }
 

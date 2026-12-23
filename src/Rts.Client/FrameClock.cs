@@ -1,12 +1,11 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Sim;
 
 namespace Rts.Client;
 
 /// <summary>
 /// (R1) The one clock of everything drawn: <see cref="Time"/>, <see cref="Dt"/> and <see cref="Mouse"/> in place of
-/// raylib's GetTime / GetFrameTime / GetMousePosition. Normally it is raylib's. With <c>--fixed-clock</c>
+/// GameWindow.Time / FrameTime and UserInput.MousePosition. Normally it is theirs. With <c>--fixed-clock</c>
 /// (<see cref="Fixed"/>, set once before the window opens) a frame lasts 1/60 s whatever the machine does, the sim has
 /// no thread but is stepped by the frames (<see cref="FixedPump"/>), background loads are waited for
 /// (<see cref="Await"/>) and the pointer stays where <c>--mouse</c> puts it (else off the window): the same command
@@ -24,10 +23,10 @@ public static class FrameClock
     private static long _frame;
 
     /// <summary>Seconds since the window opened.</summary>
-    public static double Time => Fixed ? _frame * Step : Raylib.GetTime();
+    public static double Time => Fixed ? _frame * Step : GameWindow.Time();
     /// <summary>Seconds of the last frame.</summary>
-    public static float Dt => Fixed ? (float)Step : Raylib.GetFrameTime();
-    public static Vector2 Mouse => Fixed ? FixedMouse : Raylib.GetMousePosition();
+    public static float Dt => Fixed ? (float)Step : GameWindow.FrameTime();
+    public static Vector2 Mouse => Fixed ? FixedMouse : UserInput.MousePosition();
 
     /// <summary>Once per turn of the main loop.</summary>
     public static void NextFrame() => _frame++;

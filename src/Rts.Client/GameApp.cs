@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.Input;
 using Rts.Client.Menus;
@@ -55,16 +55,16 @@ public static partial class GameApp
         int width = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Width : settings.Width;
         int height = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Height : settings.Height;
         // (V1) the window is multisampled only for the no-post-fx path (Low): the HDR scene target has its own MSAA.
-        Raylib.SetConfigFlags((GraphicsSettings.WindowMsaa(settings) ? ConfigFlags.Msaa4xHint : 0) | ConfigFlags.ResizableWindow | (opt.Hidden && opt.ScreenshotPath != null ? ConfigFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : ConfigFlags.VSyncHint));
+        GameWindow.SetFlagsBeforeOpen((GraphicsSettings.WindowMsaa(settings) ? WindowFlags.Msaa4xHint : 0) | WindowFlags.ResizableWindow | (opt.Hidden && opt.ScreenshotPath != null ? WindowFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : WindowFlags.VSyncHint));
         Rendering.FrameProfiler.GpuEnabled = opt.ScreenshotPath != null || Rendering.PerfLog.Enabled; // GPU stage timings
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-        Raylib.InitWindow(width, height, "RTS — Supreme Commander-like");
+        GameWindow.WarningsOnly();
+        GameWindow.Open(width, height, "RTS — Supreme Commander-like");
         if (Rendering.FrameProfiler.GpuEnabled) Rendering.PerfRun.Start(); // (R1) before anybody loads a GL function
         AppIcon.SetWindowIcon();
         GraphicsSettings.Init(settings, opt); // shadows, particles, terrain detail, UI scale, VSync, FPS cap, camera (CLI wins)
         Rendering.PerfRun.PrintHeader("postfx=" + settings.PostFxQuality); // (R1)
-        Raylib.SetExitKey(KeyboardKey.Null);
-        Rlgl.SetClipPlanes(CameraZoomMath.DefaultNear, CameraZoomMath.Far);
+        UserInput.SetExitKey(Key.Null);
+        Draw3D.ClipPlanes(CameraZoomMath.DefaultNear, CameraZoomMath.Far);
         if (opt.ScreenshotPath == null && settings.Fullscreen) settings.ApplyFullscreen();
         // Saved volumes, unless given on the command line; one audio device for the whole app (menus + games).
         if (!opt.VolumeGiven) settings.ApplyVolume(opt.Audio);
@@ -72,7 +72,7 @@ public static partial class GameApp
         if (opt.UiGallery != null) // (I5) interface contact sheet, then exit
         {
             UI.UiGallery.Render(opt.UiGallery, db.Factions.All.Select(f => f.Id).ToList());
-            Raylib.CloseWindow();
+            GameWindow.Close();
             return;
         }
         var audio = new AudioSystem(opt.Audio, automated: opt.ScreenshotPath != null);
@@ -93,17 +93,17 @@ public static partial class GameApp
         };
 
         int frame = 0;
-        while (!Raylib.WindowShouldClose() && !app.QuitRequested)
+        while (!GameWindow.ShouldClose() && !app.QuitRequested)
         {
             FrameClock.NextFrame();
             float dt = FrameClock.Dt;
-            Raylib.BeginDrawing();
+            GameWindow.BeginFrame();
             app.Current.Frame(dt);
             bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
             bool saved = false;
             if (shot) Rendering.PerfRun.Outside(() => saved = ShotCapture.SaveScreen(opt.ScreenshotPath!)); // (R1) before the swap, never after
             Rendering.PerfRun.BeforeSwap(); // (R1)
-            Raylib.EndDrawing();
+            GameWindow.EndFrame();
             Rendering.PerfRun.AfterSwap();
             if (app.Current is not (InGameScreen or NetInGameScreen)) audio.MenuUpdate(dt); // in game GameAudio drives the device
 
@@ -119,6 +119,6 @@ public static partial class GameApp
         app.Dispose();
         Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)); // replay/save files still being written
         audio.Dispose();
-        Raylib.CloseWindow();
+        GameWindow.Close();
     }
 }

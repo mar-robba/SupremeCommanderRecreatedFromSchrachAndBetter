@@ -3,6 +3,7 @@
     <Project Path="src/Rts.Client/Rts.Client.csproj" />
     <Project Path="src/Rts.Gpu/Rts.Gpu.csproj" />
     <Project Path="src/Rts.Net/Rts.Net.csproj" />
+    <Project Path="src/Rts.Platform/Rts.Platform.csproj" />
     <Project Path="src/Rts.Sim/Rts.Sim.csproj" />
   </Folder>
   <Folder Name="/tests/">

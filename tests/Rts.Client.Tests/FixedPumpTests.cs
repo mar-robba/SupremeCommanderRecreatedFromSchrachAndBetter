@@ -56,7 +56,7 @@ public class FixedPumpTests
     }
 
     /// <summary>What made two equal commands draw different pictures: a clock that is not the frame's, and a read of the screen
-    /// after the buffer swap (the read has one door, <c>ShotCapture.ReadScreen</c>, called before <c>EndDrawing</c>).</summary>
+    /// after the buffer swap (the read has one door, <c>ShotCapture.ReadScreen</c>, called before <c>GameWindow.EndFrame</c>).</summary>
     [Fact]
     public void TheDrawingHasOneClockAndThePicturesOneDoor()
     {
@@ -68,14 +68,18 @@ public class FixedPumpTests
             string name = Path.GetFileName(file), dir = file.Replace('\\', '/');
             if (dir.Contains("/obj/") || dir.Contains("/bin/")) continue;
             string code = File.ReadAllText(file);
-            if (name != "ShotCapture.cs") Assert.False(code.Contains("LoadImageFromScreen("), $"{name}: read the screen with ShotCapture.ReadScreen");
+            if (name != "MediaPicture.cs") Assert.False(code.Contains("LoadImageFromScreen("), $"{name}: read the screen with ShotCapture.ReadScreen");
+            if (name != "ShotCapture.cs") Assert.False(code.Contains("MediaPicture.FromScreen("), $"{name}: read the screen with ShotCapture.ReadScreen");
             if (realTime.Contains(name)) continue;
-            foreach (string call in new[] { "Raylib.GetTime(", "Raylib.GetFrameTime(", "Raylib.GetMousePosition(" })
+            foreach (string call in new[] { "GameWindow.Time(", "GameWindow.FrameTime(", "UserInput.MousePosition(" })
                 Assert.False(code.Contains(call), $"{name}: {call}) is not repeatable, use FrameClock");
         }
         string app = File.ReadAllText(Path.Combine(root, "src/Rts.Client/GameApp.cs"));
         int read = app.IndexOf("ShotCapture.SaveScreen(", StringComparison.Ordinal);
-        Assert.InRange(read, 0, app.IndexOf("Raylib.EndDrawing()", StringComparison.Ordinal));
+        Assert.InRange(read, 0, app.IndexOf("GameWindow.EndFrame()", StringComparison.Ordinal));
         Assert.Contains("PerfRun.Outside(() => saved = ShotCapture.SaveScreen(", app); // else writing the PNG is the worst frame of every measured run
+        string log = File.ReadAllText(Path.Combine(root, "src/Rts.Client/Rendering/PerfLog.cs")); // and so the line --perf-log prints every second
+        Assert.Matches(@"PerfRun\.Outside\(\(\) =>\s+Console\.WriteLine\(", log);
+        Assert.Equal(1, log.Split("Console.Write").Length - 1);
     }
 }

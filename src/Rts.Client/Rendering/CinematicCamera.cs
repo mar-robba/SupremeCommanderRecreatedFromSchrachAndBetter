@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.World;
 
@@ -81,11 +81,11 @@ public sealed class CinematicCamera
     /// <summary>Black bars top and bottom (2.39:1 inside the window).</summary>
     public static void DrawLetterbox()
     {
-        int sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
+        int sw = GameWindow.Width(), sh = GameWindow.Height();
         int bar = CinematicLetterbox(sw, sh);
         if (bar <= 0) return;
-        Raylib.DrawRectangle(0, 0, sw, bar, Color.Black);
-        Raylib.DrawRectangle(0, sh - bar, sw, bar, Color.Black);
+        Draw2D.Rectangle(0, 0, sw, bar, Colour.Black);
+        Draw2D.Rectangle(0, sh - bar, sw, bar, Colour.Black);
     }
 
     /// <summary>Height of each letterbox bar for a 2.39:1 picture (0 when the window is already that wide).</summary>

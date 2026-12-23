@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.UI;
 
@@ -36,16 +36,16 @@ public static class MinimapView
 
     /// <summary>Square minimap panel of side <paramref name="baseSide"/>·<paramref name="size"/>, left edge at
     /// <paramref name="x"/>, bottom edge at <paramref name="bottom"/> (it grows upwards).</summary>
-    public static Rectangle Panel(float x, float bottom, float baseSide, float size)
+    public static RectF Panel(float x, float bottom, float baseSide, float size)
     {
         float s = MathF.Round(baseSide * Math.Clamp(size, Sizes[0], Sizes[^1]));
-        return new Rectangle(x, bottom - s, s, s);
+        return new RectF(x, bottom - s, s, s);
     }
 
     /// <summary>Screen rectangle of the WHOLE map for a visible map rectangle <paramref name="m"/>, a zoom and the
     /// camera focus in map fractions (0..1): zoom 1 = <paramref name="m"/>; otherwise the focus is centred and the
     /// rectangle clamped so it always covers <paramref name="m"/>.</summary>
-    public static Rectangle Virtual(Rectangle m, float zoom, Vector2 focus01)
+    public static RectF Virtual(RectF m, float zoom, Vector2 focus01)
     {
         if (zoom <= 1.0001f) return m;
         float w = m.Width * zoom, h = m.Height * zoom;
@@ -53,7 +53,7 @@ public static class MinimapView
         float y = m.Y + m.Height * 0.5f - Math.Clamp(focus01.Y, 0f, 1f) * h;
         x = Math.Clamp(x, m.X + m.Width - w, m.X);
         y = Math.Clamp(y, m.Y + m.Height - h, m.Y);
-        return new Rectangle(x, y, w, h);
+        return new RectF(x, y, w, h);
     }
 
     /// <summary>CLI <c>--minimap size=1.5,zoom=3,resources=off,units=on,trees=on,buttons=on</c> → settings (any subset of
@@ -87,10 +87,10 @@ public static class MinimapView
     }
 
     /// <summary>World (x, z) → minimap screen point through the virtual map rectangle <paramref name="v"/>.</summary>
-    public static Vector2 ToScreen(Rectangle v, float mapW, float mapH, float x, float z) =>
+    public static Vector2 ToScreen(RectF v, float mapW, float mapH, float x, float z) =>
         new(v.X + x / mapW * v.Width, v.Y + z / mapH * v.Height);
 
     /// <summary>Minimap screen point → world (x, z), clamped to the map.</summary>
-    public static Vector2 ToWorld(Rectangle v, float mapW, float mapH, Vector2 p) =>
+    public static Vector2 ToWorld(RectF v, float mapW, float mapH, Vector2 p) =>
         new(Math.Clamp((p.X - v.X) / v.Width, 0, 1) * mapW, Math.Clamp((p.Y - v.Y) / v.Height, 0, 1) * mapH);
 }

@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Client.Rendering.Cad;
 using Rts.Client.UI;
@@ -80,7 +80,7 @@ public sealed partial class SandboxPanel
         if (_cadEntries.Count == 0) Ui.Text("No CAD models (--cad-dir DIR adds a folder)", x, y, Ui.F(11), Ui.TextDim, true);
         // (G1b) the list scrolls like the other tabs, by rows that are whole: nothing half hidden takes a click
         float top = y;
-        _listRect = new Rectangle(x, top, w, MathF.Max(1, bottom - top));
+        _listRect = new RectF(x, top, w, MathF.Max(1, bottom - top));
         _scroll = Math.Clamp(_scroll, 0, MathF.Max(0, _contentH - _listRect.Height));
         y -= _scroll;
         float y0 = y;
@@ -94,7 +94,7 @@ public sealed partial class SandboxPanel
                 if (clips) y = ClipsAt(e.Name, y);
                 continue;
             }
-            var r = new Rectangle(x, y, w, rowH);
+            var r = new RectF(x, y, w, rowH);
             bool picked = e.Blueprint != null && _c.Tool == SandboxTool.Spawn && _c.SpawnBlueprint == e.Blueprint.Index;
             string tip = CadLine(e) + (e.Blueprint == null ? "" : "\nClick, then click on the map to place it");
             if (Btn(r, "", picked, enabled: e.Blueprint != null, tip: tip)) PickCad(e);
@@ -138,13 +138,13 @@ public sealed partial class SandboxPanel
         {
             var c = a.Sheet.Clips[k];
             if (k > 0 && k % perRow == 0) y += h + gap;
-            if (Btn(new Rectangle(x + k % perRow * (bw + gap), y, bw, h), c.Name, now.Clip == c.Name, tip: $"Play on a loop, {c.Duration:0.#} s, {c.Tracks.Count} joints ({whom})"))
+            if (Btn(new RectF(x + k % perRow * (bw + gap), y, bw, h), c.Name, now.Clip == c.Name, tip: $"Play on a loop, {c.Duration:0.#} s, {c.Tracks.Count} joints ({whom})"))
                 _c.PlayCad(model, c.Name, float.NaN);
         }
         y += h + gap;
-        if (Btn(new Rectangle(x, y, bw, h), held ? "Go on" : "Hold", held, playing, tip: held ? "Go on from here" : "Hold the pose of this moment"))
+        if (Btn(new RectF(x, y, bw, h), held ? "Go on" : "Hold", held, playing, tip: held ? "Go on from here" : "Hold the pose of this moment"))
             _c.PlayCad(model, now.Clip, held ? float.NaN : CadClipRequest.Here);
-        if (Btn(new Rectangle(x + bw + gap, y, bw, h), "Stop", false, playing, tip: "Back to rest")) _c.PlayCad(model, "", float.NaN);
+        if (Btn(new RectF(x + bw + gap, y, bw, h), "Stop", false, playing, tip: "Back to rest")) _c.PlayCad(model, "", float.NaN);
         string at = index >= 0 && anim.StateOf(index, gen) is { Clip: { } clip } s ? $"{whom}, {s.ClipTime:0.0} / {clip.Duration:0.#} s" : whom;
         Ui.Text(Ui.Fit(at, bw, Ui.F(10), false), x + 2 * (bw + gap), y + Ui.F(6), Ui.F(10), Ui.TextDim, false);
         return y + h;

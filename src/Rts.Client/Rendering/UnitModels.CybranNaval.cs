@@ -1,3 +1,4 @@
+using Rts.Platform;
 using System.Numerics;
 using Rts.Sim.Data;
 
@@ -80,7 +81,7 @@ public static partial class UnitModels
             float s0 = z0 + 0.25f * (z1 - z0);
             Strip(s0, s0 + 0.7f * (z1 - z0), 0.01f * w, 0.012f * h, deck - 0.12f * h, CyRedDim);
 
-            void Strip(float a, float c, float thick, float ht, float y, Raylib_cs.Color col)
+            void Strip(float a, float c, float thick, float ht, float y, Colour col)
             {
                 var st = new List<Station>();
                 void Add(float zf)

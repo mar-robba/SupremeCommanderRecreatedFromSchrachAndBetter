@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
@@ -115,7 +115,7 @@ public sealed class BuildPlacement
         var builders = Builders(selected, snap);
         if (builders.Length == 0) { Cancel(); return; }
 
-        if (Raylib.IsKeyPressed(KeyboardKey.Escape)) { Cancel(); return; }
+        if (UserInput.KeyPressed(Key.Escape)) { Cancel(); return; }
         if (Hotkeys.Rotate90.Pressed()) Heading = DMath.WrapAngle(Heading + MathF.PI * 0.5f);
         // SupCom: after shift-placing, releasing Shift leaves placement mode.
         if (_placedWithShift && !shift && _lineAnchor == null) { Cancel(); return; }
@@ -136,14 +136,14 @@ public sealed class BuildPlacement
             if (HasPos) LayoutLine(bp, anchor);
             if (_lineHold) return;
             // Right click drops the line (placement mode stays); releasing the left button anywhere commits it.
-            if (Raylib.IsMouseButtonPressed(MouseButton.Right)) { _lineAnchor = null; return; }
-            if (!Raylib.IsMouseButtonDown(MouseButton.Left)) CommitLine(builders);
+            if (UserInput.MousePressed(MouseKey.Right)) { _lineAnchor = null; return; }
+            if (!UserInput.MouseDown(MouseKey.Left)) CommitLine(builders);
             return;
         }
 
         if (mouseOverUi) return;
-        if (Raylib.IsMouseButtonPressed(MouseButton.Right)) { Cancel(); return; }
-        if (Raylib.IsMouseButtonPressed(MouseButton.Left) && HasPos)
+        if (UserInput.MousePressed(MouseKey.Right)) { Cancel(); return; }
+        if (UserInput.MousePressed(MouseKey.Left) && HasPos)
         {
             // Shift: the press starts a line; a release without dragging places the single ghost (= shift-click).
             if (shift && CanLine(bp)) { _lineAnchor = Pos; LayoutLine(bp, Pos); return; }
@@ -217,9 +217,9 @@ public sealed class BuildPlacement
         return r.IsEmpty ? null : r;
     }
 
-    private static readonly Color AdjReceive = new(120, 255, 150, 235), AdjGive = new(255, 215, 90, 235), AdjBoth = new(120, 230, 255, 235);
+    private static readonly Colour AdjReceive = new(120, 255, 150, 235), AdjGive = new(255, 215, 90, 235), AdjBoth = new(120, 230, 255, 235);
 
-    private static Color AdjColor(in AdjacencyLink l) =>
+    private static Colour AdjColor(in AdjacencyLink l) =>
         !l.Gives.IsZero && !l.Receives.IsZero ? AdjBoth : l.Receives.IsZero ? AdjGive : AdjReceive;
 
     /// <summary>Outlines touching structures that exchange a bonus with the ghost and links them to it (no depth test).</summary>
@@ -235,16 +235,16 @@ public sealed class BuildPlacement
             float y1 = _ctx.Terrain.GetSurfaceHeight(l.Pos) + l.Bp.Visual.Size.Y * 0.35f;
             var a = new Vector3(Pos.X, y0, Pos.Y);
             var b = new Vector3(l.Pos.X, y1, l.Pos.Y);
-            Raylib.DrawLine3D(a, b, col);
+            Draw3D.Line(a, b, col);
             // A pulse travels the way the bonus flows (both ways: alternating).
             float k = (t * 1.2f) % 1f;
             bool toGhost = l.Gives.IsZero || (!l.Receives.IsZero && ((int)(t * 1.2f) & 1) == 1);
             var dot = toGhost ? Vector3.Lerp(b, a, k) : Vector3.Lerp(a, b, k);
-            Raylib.DrawSphereEx(dot, 0.22f, 6, 6, col);
+            Draw3D.SphereEx(dot, 0.22f, 6, 6, col);
         }
     }
 
-    /// <summary>2D summary next to the ghost (call after EndMode3D).</summary>
+    /// <summary>2D summary next to the ghost (call after Draw3D.End).</summary>
     public void DrawOverlay()
     {
         if (!Active || !HasPos || LineActive || Adjacency is not { } adj) return;
@@ -252,7 +252,7 @@ public sealed class BuildPlacement
         if (lines.Count == 0) return;
         var bp = _ctx.Db[BpIndex];
         var anchor = new Vector3(Pos.X, _ctx.Terrain.GetSurfaceHeight(Pos) + bp.Visual.Size.Y, Pos.Y);
-        var sp = Raylib.GetWorldToScreen(anchor, _ctx.Camera.Camera);
+        var sp = Draw3D.WorldToScreen(anchor, _ctx.Camera.Camera);
         int fs = UI.Ui.F(12);
         float x = sp.X + UI.Ui.P(14), y = sp.Y - lines.Count * (fs + 2) - UI.Ui.P(4);
         foreach (var line in lines)
@@ -262,19 +262,19 @@ public sealed class BuildPlacement
         }
     }
 
-    // ------------------------------------------------------------------ drawing (inside BeginMode3D)
+    // ------------------------------------------------------------------ drawing (inside Draw3D.Begin / End)
 
-    private static readonly Color OkFill = new(60, 230, 90, 120), OkLine = new(110, 255, 140, 230);
-    private static readonly Color BadFill = new(240, 60, 50, 130), BadLine = new(255, 90, 80, 240);
-    private static readonly Color PlannedFill = new(240, 210, 60, 60), PlannedLine = new(250, 220, 90, 200);
+    private static readonly Colour OkFill = new(60, 230, 90, 120), OkLine = new(110, 255, 140, 230);
+    private static readonly Colour BadFill = new(240, 60, 50, 130), BadLine = new(255, 90, 80, 240);
+    private static readonly Colour PlannedFill = new(240, 210, 60, 60), PlannedLine = new(250, 220, 90, 200);
 
     /// <summary>Ghost of the structure being placed, plus queued build ghosts of the selected builders.</summary>
-    public void Draw3D(IReadOnlyList<UnitHandle> selected)
+    public void DrawWorld(IReadOnlyList<UnitHandle> selected)
     {
         var snap = _ctx.Snapshots.Current;
         // GL state changes apply to the whole pending batch: flush before toggling.
-        Rlgl.DrawRenderBatchActive();
-        Rlgl.DisableBackfaceCulling();
+        Draw3D.Flush();
+        Draw3D.DisableBackfaceCulling();
         DrawQueuedGhosts(selected, snap);
         if (LineActive) DrawLine3D();
         else if (Active && HasPos)
@@ -282,20 +282,20 @@ public sealed class BuildPlacement
             var bp = _ctx.Db[BpIndex];
             bool ok = Error == PlacementError.None;
             bool flash = !ok && FrameClock.Time < _rejectFlashUntil && ((int)(FrameClock.Time * 16) & 1) == 0;
-            DrawRangeRings(bp, Pos, ok ? new Color(255, 120, 100, 160) : new Color(255, 120, 100, 90));
+            DrawRangeRings(bp, Pos, ok ? new Colour(255, 120, 100, 160) : new Colour(255, 120, 100, 90));
             // The ghost is drawn on top of everything so it stays visible inside/behind other structures.
-            Rlgl.DrawRenderBatchActive();
-            Rlgl.DisableDepthTest();
+            Draw3D.Flush();
+            Draw3D.DisableDepthTest();
             DrawFootprint(bp, Pos, Error);
-            var fill = ok ? new Color(120, 240, 140, 60) : new Color(250, 90, 80, flash ? 150 : 70);
+            var fill = ok ? new Colour(120, 240, 140, 60) : new Colour(250, 90, 80, flash ? 150 : 70);
             var line = ok ? OkLine : BadLine;
             DrawGhostBox(bp, Pos, Heading, fill, line);
             DrawAdjacency3D(bp);
-            Rlgl.DrawRenderBatchActive();
-            Rlgl.EnableDepthTest();
+            Draw3D.Flush();
+            Draw3D.EnableDepthTest();
         }
-        Rlgl.DrawRenderBatchActive();
-        Rlgl.EnableBackfaceCulling();
+        Draw3D.Flush();
+        Draw3D.EnableBackfaceCulling();
     }
 
     /// <summary>Ghosts of the Shift+drag line: green = will be queued, red = blocked (skipped).</summary>
@@ -303,17 +303,17 @@ public sealed class BuildPlacement
     {
         var bp = _ctx.Db[BpIndex];
         bool flash = FrameClock.Time < _rejectFlashUntil && ((int)(FrameClock.Time * 16) & 1) == 0;
-        Rlgl.DrawRenderBatchActive();
-        Rlgl.DisableDepthTest();
+        Draw3D.Flush();
+        Draw3D.DisableDepthTest();
         for (int i = 0; i < LinePos.Count; i++)
         {
             bool ok = LineErr[i] == PlacementError.None;
             DrawFootprint(bp, LinePos[i], LineErr[i]);
-            var fill = ok ? new Color(120, 240, 140, 60) : new Color(250, 90, 80, flash ? 150 : 70);
+            var fill = ok ? new Colour(120, 240, 140, 60) : new Colour(250, 90, 80, flash ? 150 : 70);
             DrawGhostBox(bp, LinePos[i], Heading, fill, ok ? OkLine : BadLine);
         }
-        Rlgl.DrawRenderBatchActive();
-        Rlgl.EnableDepthTest();
+        Draw3D.Flush();
+        Draw3D.EnableDepthTest();
     }
 
     private void DrawQueuedGhosts(IReadOnlyList<UnitHandle> selected, SimSnapshot snap)
@@ -369,7 +369,7 @@ public sealed class BuildPlacement
         {
             var e = Grid.CellError(bp, x, z);
             if (err is PlacementError.NeedsMassDeposit or PlacementError.NeedsHydroDeposit) e = err;
-            var col = e == PlacementError.None ? OkFill : e == PlacementError.Planned ? new Color(240, 160, 40, 120) : BadFill;
+            var col = e == PlacementError.None ? OkFill : e == PlacementError.Planned ? new Colour(240, 160, 40, 120) : BadFill;
             var a = new Vector3(x, SurfaceY(x, z, naval) + lift, z);
             var b = new Vector3(x + 1, SurfaceY(x + 1, z, naval) + lift, z);
             var c = new Vector3(x, SurfaceY(x, z + 1, naval) + lift, z + 1);
@@ -377,13 +377,13 @@ public sealed class BuildPlacement
             // Slightly inset cells so the grid is visible.
             const float k = 0.06f;
             a += new Vector3(k, 0, k); b += new Vector3(-k, 0, k); c += new Vector3(k, 0, -k); d += new Vector3(-k, 0, -k);
-            Raylib.DrawTriangle3D(a, c, b, col);
-            Raylib.DrawTriangle3D(b, c, d, col);
+            Draw3D.Triangle(a, c, b, col);
+            Draw3D.Triangle(b, c, d, col);
         }
         DrawFootprintOutline(bp, pos, err == PlacementError.None ? OkLine : BadLine);
     }
 
-    private void DrawFootprintOutline(UnitBlueprint bp, Vector2 pos, Color col)
+    private void DrawFootprintOutline(UnitBlueprint bp, Vector2 pos, Colour col)
     {
         var (x0, z0, x1, z1) = OccupancyGrid.Footprint(bp, pos);
         bool naval = bp.HasAny(UnitCategory.Naval);
@@ -391,49 +391,49 @@ public sealed class BuildPlacement
         Vector3 P(int x, int z) => new(x, SurfaceY(x, z, naval) + lift, z);
         for (int x = x0; x <= x1; x++)
         {
-            Raylib.DrawLine3D(P(x, z0), P(x + 1, z0), col);
-            Raylib.DrawLine3D(P(x, z1 + 1), P(x + 1, z1 + 1), col);
+            Draw3D.Line(P(x, z0), P(x + 1, z0), col);
+            Draw3D.Line(P(x, z1 + 1), P(x + 1, z1 + 1), col);
         }
         for (int z = z0; z <= z1; z++)
         {
-            Raylib.DrawLine3D(P(x0, z), P(x0, z + 1), col);
-            Raylib.DrawLine3D(P(x1 + 1, z), P(x1 + 1, z + 1), col);
+            Draw3D.Line(P(x0, z), P(x0, z + 1), col);
+            Draw3D.Line(P(x1 + 1, z), P(x1 + 1, z + 1), col);
         }
     }
 
-    private void DrawGhostBox(UnitBlueprint bp, Vector2 pos, float heading, Color fill, Color line, bool wireOnly = false)
+    private void DrawGhostBox(UnitBlueprint bp, Vector2 pos, float heading, Colour fill, Colour line, bool wireOnly = false)
     {
         float y = bp.HasAny(UnitCategory.Naval) ? _ctx.Terrain.GetSurfaceHeight(pos) : _ctx.Terrain.GetHeight(pos);
         var size = bp.Visual.Size;
-        Rlgl.PushMatrix();
-        Rlgl.Translatef(pos.X, y + size.Y * 0.5f, pos.Y);
-        Rlgl.Rotatef((MathF.PI * 0.5f - heading) * 180f / MathF.PI, 0, 1, 0);
-        if (!wireOnly) Raylib.DrawCubeV(Vector3.Zero, size, fill);
-        Raylib.DrawCubeWiresV(Vector3.Zero, size, line);
+        Draw3D.PushMatrix();
+        Draw3D.Translate(pos.X, y + size.Y * 0.5f, pos.Y);
+        Draw3D.Rotate((MathF.PI * 0.5f - heading) * 180f / MathF.PI, 0, 1, 0);
+        if (!wireOnly) Draw3D.CubeV(Vector3.Zero, size, fill);
+        Draw3D.CubeWiresV(Vector3.Zero, size, line);
         if (!wireOnly)
         {
             // Facing marker (front = +Z in model space).
             var tip = new Vector3(0, -size.Y * 0.5f + 0.1f, size.Z * 0.5f + 0.9f);
-            Raylib.DrawLine3D(new Vector3(0, -size.Y * 0.5f + 0.1f, size.Z * 0.5f), tip, line);
-            Raylib.DrawLine3D(tip, tip + new Vector3(-0.4f, 0, -0.4f), line);
-            Raylib.DrawLine3D(tip, tip + new Vector3(0.4f, 0, -0.4f), line);
+            Draw3D.Line(new Vector3(0, -size.Y * 0.5f + 0.1f, size.Z * 0.5f), tip, line);
+            Draw3D.Line(tip, tip + new Vector3(-0.4f, 0, -0.4f), line);
+            Draw3D.Line(tip, tip + new Vector3(0.4f, 0, -0.4f), line);
         }
-        Rlgl.PopMatrix();
+        Draw3D.PopMatrix();
     }
 
-    private void DrawRangeRings(UnitBlueprint bp, Vector2 pos, Color col)
+    private void DrawRangeRings(UnitBlueprint bp, Vector2 pos, Colour col)
     {
         float y = _ctx.Terrain.GetSurfaceHeight(pos) + 0.3f;
         foreach (var w in bp.Weapons)
-            if (w.Range > 0) Raylib.DrawCircle3D(new Vector3(pos.X, y, pos.Y), w.Range, Vector3.UnitX, 90, col);
+            if (w.Range > 0) Draw3D.Circle(new Vector3(pos.X, y, pos.Y), w.Range, Vector3.UnitX, 90, col);
         if (bp.Intel.RadarRadius > 0)
-            Raylib.DrawCircle3D(new Vector3(pos.X, y, pos.Y), bp.Intel.RadarRadius, Vector3.UnitX, 90, new Color(90, 200, 230, 150));
+            Draw3D.Circle(new Vector3(pos.X, y, pos.Y), bp.Intel.RadarRadius, Vector3.UnitX, 90, new Colour(90, 200, 230, 150));
         if (bp.Intel.SonarRadius > 0)
         {
             // Sonar: deeper blue, drawn twice (slightly apart) so it reads as a different ring from the radar.
-            var sonar = new Color(70, 120, 255, 170);
-            Raylib.DrawCircle3D(new Vector3(pos.X, y, pos.Y), bp.Intel.SonarRadius, Vector3.UnitX, 90, sonar);
-            Raylib.DrawCircle3D(new Vector3(pos.X, y, pos.Y), bp.Intel.SonarRadius - 0.35f, Vector3.UnitX, 90, sonar with { A = 90 });
+            var sonar = new Colour(70, 120, 255, 170);
+            Draw3D.Circle(new Vector3(pos.X, y, pos.Y), bp.Intel.SonarRadius, Vector3.UnitX, 90, sonar);
+            Draw3D.Circle(new Vector3(pos.X, y, pos.Y), bp.Intel.SonarRadius - 0.35f, Vector3.UnitX, 90, sonar with { A = 90 });
         }
     }
 

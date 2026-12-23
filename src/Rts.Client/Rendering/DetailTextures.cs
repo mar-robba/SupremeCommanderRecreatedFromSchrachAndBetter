@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Sim.Data;
 
 namespace Rts.Client.Rendering;
@@ -123,15 +125,15 @@ public sealed unsafe class DetailTextures
         var layers = DetailLayers.All;
         string path = DetailLayers.AtlasPath;
         if (layers.Count == 0 || !File.Exists(path)) return;
-        var img = Raylib.LoadImage(path);
-        if (img.Width <= 0 || img.Height < img.Width) { Raylib.UnloadImage(img); return; }
-        Raylib.ImageFormat(ref img, PixelFormat.UncompressedR8G8B8A8);
+        var img = Png.TryLoad(path);
+        if (img == null) Console.WriteLine($"detail atlas not read: {path}");
+        if (img == null || img.Height < img.Width) return;
         int size = img.Width, n = img.Height / img.Width;
         uint tex;
         _genTex(1, &tex);
         Rlgl.ActiveTextureSlot(TextureSlot);
         _bindTex(Tex2DArray, tex);
-        _texImage3D(Tex2DArray, 0, 0x8058 /* RGBA8 */, size, size, n, 0, 0x1908 /* RGBA */, 0x1401 /* UNSIGNED_BYTE */, img.Data);
+        fixed (byte* p = img.Rgba) _texImage3D(Tex2DArray, 0, 0x8058 /* RGBA8 */, size, size, n, 0, 0x1908 /* RGBA */, 0x1401 /* UNSIGNED_BYTE */, p);
         _genMipmap(Tex2DArray);
         _texParam(Tex2DArray, 0x2801, 0x2703); // MIN_FILTER = LINEAR_MIPMAP_LINEAR
         _texParam(Tex2DArray, 0x2800, 0x2601); // MAG_FILTER = LINEAR
@@ -140,7 +142,6 @@ public sealed unsafe class DetailTextures
         _texParamF(Tex2DArray, 0x84FE, 8f);    // MAX_ANISOTROPY (core in 4.6, an extension everywhere else)
         _bindTex(Tex2DArray, 0);
         Rlgl.ActiveTextureSlot(0);
-        Raylib.UnloadImage(img);
         _tex = tex;
         Layers = n;
         foreach (var l in layers)

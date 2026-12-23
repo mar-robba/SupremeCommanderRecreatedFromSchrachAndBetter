@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Raylib_cs;
 
 namespace Rts.Client.Audio;
 
@@ -22,11 +21,11 @@ public static class VoiceTest
         bool device = !args.Contains("--nosound");
         if (device)
         {
-            Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-            Raylib.InitAudioDevice();
-            device = Raylib.IsAudioDeviceReady();
+            GameWindow.WarningsOnly();
+            SoundOut.Backend.Open();
+            device = SoundOut.Backend.IsOpen;
             if (!device) Console.WriteLine("No audio device: printing only.");
-            else Raylib.SetMasterVolume(settings.Master);
+            else SoundOut.Backend.SetMasterVolume(settings.Master);
         }
         try
         {
@@ -59,7 +58,7 @@ public static class VoiceTest
         }
         finally
         {
-            if (device) Raylib.CloseAudioDevice();
+            if (device) SoundOut.Backend.Close();
         }
         return true;
     }

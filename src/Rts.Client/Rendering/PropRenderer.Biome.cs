@@ -1,14 +1,14 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Map;
 
 namespace Rts.Client.Rendering;
 
 /// <summary>(8b-3) Per-biome look of the map props: rock colours/shape and the NatureFs top-surface tint (moss, sand
 /// dust, snow, ash) plus an emissive crack glow on rocks (lava).</summary>
-public sealed record NatureLook(Color[] Rocks, int RockSidesDelta, float RockHeight, Vector3 Moss, float MossAmount, Vector3 RockGlow)
+public sealed record NatureLook(Colour[] Rocks, int RockSidesDelta, float RockHeight, Vector3 Moss, float MossAmount, Vector3 RockGlow)
 {
-    private static Color S(byte r, byte g, byte b) => new(r, g, b, (byte)0);
+    private static Colour S(byte r, byte g, byte b) => new(r, g, b, (byte)0);
 
     public static readonly NatureLook Temperate = new([S(118, 112, 104), S(104, 100, 96), S(128, 118, 100), S(96, 92, 88)], 0, 1f, new(0.30f, 0.36f, 0.22f), 0.6f, Vector3.Zero);
     public static readonly NatureLook Desert = new([S(176, 128, 90), S(150, 108, 78), S(190, 150, 106), S(132, 96, 70)], -1, 0.85f, new(0.74f, 0.60f, 0.42f), 0.55f, Vector3.Zero);
@@ -32,7 +32,7 @@ public sealed partial class PropRenderer
         Matrix4x4.CreateRotationZ(tilt) * Matrix4x4.CreateRotationY(yaw) * Matrix4x4.CreateTranslation(at);
 
     /// <summary>A tapering limb from <paramref name="at"/>, tilted <paramref name="tilt"/> from vertical towards yaw.</summary>
-    private static void Limb(MeshBuilder b, Vector3 at, float yaw, float tilt, float len, float r, int sides, Color c) =>
+    private static void Limb(MeshBuilder b, Vector3 at, float yaw, float tilt, float len, float r, int sides, Colour c) =>
         b.Cylinder(Vector3.Zero, Axis.Y, len, r, r * 0.45f, sides, c, xf: Tilt(at, yaw, tilt));
 
     /// <summary>Tree variant <paramref name="v"/> (0..3) of a biome; Temperate = the original 8b species.</summary>
@@ -196,6 +196,6 @@ public sealed partial class PropRenderer
                 break;
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Upload()), maxY);
+        return (new InstancedMesh(b.Build()), maxY);
     }
 }

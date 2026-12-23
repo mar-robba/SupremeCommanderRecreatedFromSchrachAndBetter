@@ -1,3 +1,4 @@
+using Rts.Platform;
 using System.Numerics;
 using Rts.Client.Rendering;
 using Rts.Client.Rendering.Materials;
@@ -83,7 +84,7 @@ public class NitrousModelTests
     {
         using var auto = MeshBuilder.BeginAuto(MaterialStyle.Uef, 10f);
         var control = new MeshBuilder();
-        control.Box(Vector3.Zero, new Vector3(4, 4, 4), new Raylib_cs.Color((byte)116, (byte)122, (byte)131, (byte)255));
+        control.Box(Vector3.Zero, new Vector3(4, 4, 4), new Colour((byte)116, (byte)122, (byte)131, (byte)255));
         Assert.NotEqual(Vector2.Zero, control.SkinData(0).Skin); // the same scope skins an ordinary builder
         var (hull, turret, _) = UnitModels.NitrousBuilders(UnitModels.NitrousWidth, 3f, UnitModels.NitrousLength);
         foreach (var m in new[] { hull, turret })

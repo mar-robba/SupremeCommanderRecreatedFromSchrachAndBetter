@@ -1,5 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Rendering;
 
@@ -92,15 +94,11 @@ public sealed unsafe partial class TerrainRenderer
             skirtVerts += len * 2;
             skirtTris += (len - 1) * 4;
         }
-        var mesh = new Mesh { VertexCount = vw * vh + skirtVerts, TriangleCount = (vw - 1) * (vh - 1) * 2 + skirtTris };
-        mesh.AllocVertices();
-        mesh.AllocNormals();
-        mesh.AllocColors();
-        mesh.AllocIndices();
-        var verts = mesh.VerticesAs<Vector3>();
-        var norms = mesh.NormalsAs<Vector3>();
-        var cols = mesh.ColorsAs<Color>();
-        var idx = mesh.IndicesAs<ushort>();
+        int count = vw * vh + skirtVerts;
+        var verts = new Vector3[count];
+        var norms = new Vector3[count];
+        var cols = new Colour[count];
+        var idx = new ushort[3 * ((vw - 1) * (vh - 1) * 2 + skirtTris)];
 
         for (int z = 0; z < vh; z++)
         for (int x = 0; x < vw; x++)
@@ -146,18 +144,17 @@ public sealed unsafe partial class TerrainRenderer
             }
             next += len * 2;
         }
-        Raylib.UploadMesh(ref mesh, false);
-        return mesh;
+        return MediaMesh.Upload(new MeshData(verts, norms, cols, idx));
     }
 
     /// <summary>Vertex colour: R = cavity AO, G = (9b-2) ground lit factor of the terrain self-shadows, B = AO.</summary>
-    private void SetVertex(Span<Vector3> verts, Span<Vector3> norms, Span<Color> cols, float[] ao, int v, int wx, int wz, float drop, int stride)
+    private void SetVertex(Span<Vector3> verts, Span<Vector3> norms, Span<Colour> cols, float[] ao, int v, int wx, int wz, float drop, int stride)
     {
         float y = _t.VertexHeight(wx, wz);
         verts[v] = new Vector3(wx, y - drop, wz);
         norms[v] = _t.GetNormal(wx, wz);
         byte a = (byte)Math.Clamp(ao[wz * (_t.Width + 1) + wx] / 1.06f * 255f, 0, 255);
-        cols[v] = new Color(a, GroundLitByte(wx, wz, stride), a, (byte)255);
+        cols[v] = new Colour(a, GroundLitByte(wx, wz, stride), a, (byte)255);
     }
 
     /// <summary>LOD level for a chunk: the coarsest stride whose cell projects to ≤ <see cref="LodCellPixels"/>.</summary>

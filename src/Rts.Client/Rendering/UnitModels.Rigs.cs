@@ -37,8 +37,8 @@ public static partial class UnitModels
         }
         if (b.Parts == null && t?.Parts == null) return;
         var parts = new List<UnitPart>();
-        if (b.Parts != null) { SplitParts(b, false, parts); model.BodyNear = new InstancedMesh(b.Upload()); }
-        if (t?.Parts != null) { SplitParts(t, true, parts); model.TurretNear = new InstancedMesh(t.Upload()); }
+        if (b.Parts != null) { SplitParts(b, false, parts); model.BodyNear = new InstancedMesh(b.Build()); }
+        if (t?.Parts != null) { SplitParts(t, true, parts); model.TurretNear = new InstancedMesh(t.Build()); }
         NameLegs(parts, model);
         model.Parts = parts.ToArray();
     }
@@ -91,7 +91,7 @@ public static partial class UnitModels
         {
             var piece = src.SplitOff(mk.V0, mk.V1);
             if (piece.TriangleCount == 0) continue;
-            var mesh = new InstancedMesh(piece.Upload(), wide: mk.Channel == RigChannel.Tread);
+            var mesh = new InstancedMesh(piece.Build(), wide: mk.Channel == RigChannel.Tread);
             if (mk.Channel == RigChannel.Leg && mk.Name.EndsWith(".lower") && leg != null) { leg.Lower = mesh; leg = null; continue; }
             var p = new UnitPart { Name = mk.Name, Mesh = mesh, OnTurret = onTurret, Channel = mk.Channel, Pivot = mk.Pivot, Amount = mk.Amount };
             if (mk.Channel == RigChannel.Leg)

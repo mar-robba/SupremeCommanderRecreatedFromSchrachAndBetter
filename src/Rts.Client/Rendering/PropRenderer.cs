@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 
 namespace Rts.Client.Rendering;
@@ -56,7 +57,7 @@ public sealed partial class PropRenderer : IDisposable
         return (h & 0xFFFFFF) / 16777216f;
     }
 
-    /// <summary>Draws wrecks. Call inside BeginMode3D after the units (before water). dt is the real frame time;
+    /// <summary>Draws wrecks. Call inside Draw3D.Begin / End after the units (before water). dt is the real frame time;
     /// embers cool and smoke rises in game time (frozen while paused).</summary>
     public void Draw(SimSnapshot cur, float dt)
     {
@@ -184,8 +185,8 @@ public sealed partial class PropRenderer : IDisposable
         if (fade <= 0.001f || _ctx.Snapshots.Mirror.PropCount == 0) return;
         var fv = FrameView.Current;
         byte a = (byte)(200 * fade);
-        var col = new Color((byte)150, (byte)146, (byte)136, a);
-        var edge = new Color((byte)20, (byte)20, (byte)20, (byte)(160 * fade));
+        var col = new Colour((byte)150, (byte)146, (byte)136, a);
+        var edge = new Colour((byte)20, (byte)20, (byte)20, (byte)(160 * fade));
         FogMemory.Update(_ctx.Snapshots.Mirror); // (10b-2) fog memory (no-op when Draw already updated it)
         var wrecks = FogMemory.Wrecks; // only wrecks (8b: no dots for trees/rocks)
         for (int k = 0; k < wrecks.Length; k++)
@@ -195,8 +196,8 @@ public sealed partial class PropRenderer : IDisposable
             if (s.X < -4 || s.Y < -4 || s.X > fv.ScreenW + 4 || s.Y > fv.ScreenH + 4) continue;
             int size = p.Radius >= 2f ? 4 : 3;
             int x = (int)s.X - size / 2, y = (int)s.Y - size / 2;
-            Raylib.DrawRectangle(x - 1, y - 1, size + 2, size + 2, edge);
-            Raylib.DrawRectangle(x, y, size, size, col);
+            Draw2D.Rectangle(x - 1, y - 1, size + 2, size + 2, edge);
+            Draw2D.Rectangle(x, y, size, size, col);
         }
     }
 
@@ -217,7 +218,7 @@ public sealed partial class PropRenderer : IDisposable
             b.Box(Vector3.Zero, size, i % 3 == 0 ? rust : dark, null, xf);
         }
         var (minY, maxY, _) = b.Bounds();
-        return new UnitModel { Body = new InstancedMesh(b.Upload()), MinY = minY, MaxY = maxY, Radius = 1.2f };
+        return new UnitModel { Body = new InstancedMesh(b.Build()), MinY = minY, MaxY = maxY, Radius = 1.2f };
     }
 
     public void Dispose()

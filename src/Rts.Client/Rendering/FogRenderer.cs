@@ -1,5 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -110,7 +112,7 @@ public sealed class FogRenderer : IDisposable
             if (w == _cols && h == _rows) { Raylib.UpdateTexture(tex, m.Fog); continue; }
             if (_strip.Length < w * h) _strip = new byte[Math.Max(w * h, _strip.Length * 2)];
             for (int r = 0; r < h; r++) m.Fog.AsSpan((y + r) * _cols + x, w).CopyTo(_strip.AsSpan(r * w, w));
-            Raylib.UpdateTextureRec(tex, new Rectangle(x, y, w, h), _strip);
+            Raylib.UpdateTextureRec(tex, new RectF(x, y, w, h).Rl(), _strip);
             UploadedCells += w * h;
         }
     }
@@ -163,7 +165,7 @@ public sealed class FogRenderer : IDisposable
     {
         if (_blipTex.Id != 0) return _blipTex;
         const int n = 64;
-        var px = new Color[n * n];
+        var px = new Colour[n * n];
         for (int y = 0; y < n; y++)
         for (int x = 0; x < n; x++)
         {
@@ -174,20 +176,18 @@ public sealed class FogRenderer : IDisposable
             float halo = Math.Clamp((30f - d) / 6f, 0, 1) * 0.45f;
             float a = w + halo * (1 - w);
             byte c = (byte)(a > 0 ? 255 * w / a : 0);
-            px[y * n + x] = new Color(c, c, c, (byte)(255 * a));
+            px[y * n + x] = new Colour(c, c, c, (byte)(255 * a));
         }
-        var img = Raylib.GenImageColor(n, n, Color.Blank);
-        _blipTex = Raylib.LoadTextureFromImage(img);
-        Raylib.UnloadImage(img);
+        _blipTex = MediaPicture.ToTexture(new Picture(n, n));
         Raylib.UpdateTexture(_blipTex, px);
         Raylib.SetTextureFilter(_blipTex, TextureFilter.Bilinear);
         return _blipTex;
     }
 
-    private void DrawBlipSprite(Vector2 s, float size, Color col)
+    private void DrawBlipSprite(Vector2 s, float size, Colour col)
     {
         var tex = BlipTexture();
-        Raylib.DrawTexturePro(tex, new Rectangle(0, 0, tex.Width, tex.Height), new Rectangle(s.X - size * 0.5f, s.Y - size * 0.5f, size, size), Vector2.Zero, 0, col);
+        RaylibTypes.DrawTexturePro(tex, new RectF(0, 0, tex.Width, tex.Height), new RectF(s.X - size * 0.5f, s.Y - size * 0.5f, size, size), Vector2.Zero, 0, col);
     }
 
     /// <summary>Radar contacts: army-colored pulsing rings with a dot (no type information), constant screen size.
@@ -202,8 +202,8 @@ public sealed class FogRenderer : IDisposable
             ref var b = ref cur.Blips[k];
             if (!fv.WorldToScreen(BlipPos(b, alpha) + new Vector3(0, 0.6f, 0), out var s)) continue;
             if (s.X < -20 || s.Y < -20 || s.X > fv.ScreenW + 20 || s.Y > fv.ScreenH + 20) continue;
-            var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Color.Red;
-            col = ColorUtil.Lerp(col, Color.White, 0.2f);
+            var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Colour.Red;
+            col = ColorUtil.Lerp(col, Colour.White, 0.2f);
             float pulse = 0.5f + 0.5f * MathF.Sin(t * 4f + b.Id * 1.7f);
             if ((uint)b.Bp < (uint)_ctx.Db.Count) { DrawIdentified(s, _ctx.Db[b.Bp], col, pulse); continue; } // (M7)
             DrawBlipSprite(s, 20f + pulse * 3f, ColorUtil.WithAlpha(col, 240));
@@ -213,12 +213,12 @@ public sealed class FogRenderer : IDisposable
 
     /// <summary>(M7) An identified contact: the unit's role glyph and tech pips in the army colour inside a faint
     /// radar ring (still a blip: no health, no selection).</summary>
-    private void DrawIdentified(Vector2 s, Rts.Sim.Data.UnitBlueprint bp, Color col, float pulse)
+    private void DrawIdentified(Vector2 s, Rts.Sim.Data.UnitBlueprint bp, Colour col, float pulse)
     {
         DrawBlipSprite(s, 30f + pulse * 6f, ColorUtil.WithAlpha(col, (byte)(70 + 50 * pulse)));
-        UI.UnitIcons.DrawGlyph(s, 13f, bp, ColorUtil.WithAlpha(col, 235), new Color(8, 10, 14, 220));
+        UI.UnitIcons.DrawGlyph(s, 13f, bp, ColorUtil.WithAlpha(col, 235), new Colour(8, 10, 14, 220));
         for (int k = 0; k < bp.Tech && k < 4; k++)
-            Raylib.DrawRectangleV(new Vector2(s.X - 1.5f + (k - (bp.Tech - 1) * 0.5f) * 5f, s.Y + 15f), new Vector2(3, 3), ColorUtil.WithAlpha(col, 235)); // under the glyph disc
+            Draw2D.RectangleV(new Vector2(s.X - 1.5f + (k - (bp.Tech - 1) * 0.5f) * 5f, s.Y + 15f), new Vector2(3, 3), ColorUtil.WithAlpha(col, 235)); // under the glyph disc
     }
 
     // ------------------------------------------------------------------ minimap
@@ -254,17 +254,17 @@ public sealed class FogRenderer : IDisposable
         """;
 
     /// <summary>Darkens the minimap terrain: unexplored almost black, explored dimmed. Call after the terrain image.</summary>
-    public void DrawMinimapFog(Rectangle m)
+    public void DrawMinimapFog(RectF m)
     {
         if (!Active || _cur.Id == 0) return;
         _minimapShader ??= new ShaderProgram(MinimapVs, MinimapFs);
         Raylib.BeginShaderMode(_minimapShader.Shader);
-        Raylib.DrawTexturePro(_cur, new Rectangle(0, 0, _cols, _rows), m, Vector2.Zero, 0, Color.White);
+        RaylibTypes.DrawTexturePro(_cur, new RectF(0, 0, _cols, _rows), m, Vector2.Zero, 0, Colour.White);
         Raylib.EndShaderMode();
     }
 
     /// <summary>Ghost structures (dim outlined squares) and radar blips (rings) on the minimap.</summary>
-    public void DrawMinimapContacts(Rectangle m, SimSnapshot snap, float dot)
+    public void DrawMinimapContacts(RectF m, SimSnapshot snap, float dot)
     {
         var t = _ctx.Terrain;
         float k = m.Width / t.Width;
@@ -275,14 +275,14 @@ public sealed class FogRenderer : IDisposable
             var p = new Vector2(m.X + g.Pos.X / t.Width * m.Width, m.Y + g.Pos.Z / t.Height * m.Height);
             float s = MathF.Max(dot + 1, MathF.Max(bp.FootprintX, bp.FootprintZ) * k);
             var col = ColorUtil.Scale(_ctx.ArmyColors[g.Army], 0.6f);
-            Raylib.DrawRectangleV(p - new Vector2(s * 0.5f, s * 0.5f), new Vector2(s, s), ColorUtil.WithAlpha(col, 150));
-            Raylib.DrawRectangleLinesEx(new Rectangle(p.X - s * 0.5f - 1, p.Y - s * 0.5f - 1, s + 2, s + 2), 1, new Color(0, 0, 0, 160));
+            Draw2D.RectangleV(p - new Vector2(s * 0.5f, s * 0.5f), new Vector2(s, s), ColorUtil.WithAlpha(col, 150));
+            Draw2D.RectangleLinesEx(new RectF(p.X - s * 0.5f - 1, p.Y - s * 0.5f - 1, s + 2, s + 2), 1, new Colour(0, 0, 0, 160));
         }
         for (int i = 0; i < snap.BlipCount; i++)
         {
             ref var b = ref snap.Blips[i];
             var p = new Vector2(m.X + b.Pos.X / t.Width * m.Width, m.Y + b.Pos.Z / t.Height * m.Height);
-            var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Color.Red;
+            var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Colour.Red;
             DrawBlipSprite(p, dot * 2.6f + 4f, col);
         }
     }

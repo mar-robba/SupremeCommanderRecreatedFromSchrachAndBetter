@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 
 namespace Rts.Client.UI;
@@ -31,7 +31,7 @@ public sealed class CardLayout
         public string Text;
         public float X, Y, W, H;
         public int Size;
-        public Color Color;
+        public Colour Color;
         public bool Bold;
     }
 
@@ -44,12 +44,12 @@ public sealed class CardLayout
         x = MathF.Round(x); y = MathF.Round(y);
         if (frame)
         {
-            Raylib.DrawRectangleRec(new Rectangle(x + 3, y + 3, Width, Height), new Color(0, 0, 0, 90));
-            Ui.Panel(new Rectangle(x, y, Width, Height));
+            Draw2D.RectangleRec(new RectF(x + 3, y + 3, Width, Height), new Colour(0, 0, 0, 90));
+            Ui.Panel(new RectF(x, y, Width, Height));
         }
         foreach (ref readonly var o in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Ops))
         {
-            if (o.Kind == Kind.Fill) Raylib.DrawRectangleRec(new Rectangle(x + o.X, y + o.Y, o.W, o.H), o.Color);
+            if (o.Kind == Kind.Fill) Draw2D.RectangleRec(new RectF(x + o.X, y + o.Y, o.W, o.H), o.Color);
             else Ui.Text(o.Text, x + o.X, y + o.Y, o.Size, o.Color, o.Bold);
         }
     }
@@ -58,14 +58,14 @@ public sealed class CardLayout
 
     internal float Pad, Y;
 
-    internal void Text(string s, float x, float y, int size, Color c, bool bold = false) =>
+    internal void Text(string s, float x, float y, int size, Colour c, bool bold = false) =>
         Ops.Add(new Op { Kind = Kind.Text, Text = s, X = x, Y = y, Size = size, Color = c, Bold = bold });
 
-    internal void Fill(float x, float y, float w, float h, Color c) =>
+    internal void Fill(float x, float y, float w, float h, Colour c) =>
         Ops.Add(new Op { Kind = Kind.Fill, Text = "", X = x, Y = y, W = w, H = h, Color = c });
 
     /// <summary>Wrapped text across the inner width from x; advances <see cref="Y"/>.</summary>
-    internal void Para(string s, float x, int size, Color c, bool bold = false)
+    internal void Para(string s, float x, int size, Colour c, bool bold = false)
     {
         foreach (var line in Ui.Wrap(s, Width - Pad - x, size, bold))
         {
@@ -75,7 +75,7 @@ public sealed class CardLayout
     }
 
     /// <summary>A label in the left column and a wrapped value beside it.</summary>
-    internal void Row(string label, string value, float valueX, int size, Color c)
+    internal void Row(string label, string value, float valueX, int size, Colour c)
     {
         Text(label, Pad, Y, size, Ui.TextDim);
         Para(value, valueX, size, c);
@@ -93,7 +93,7 @@ public sealed class CardLayout
     }
 
     /// <summary>Colour segments on one line from x (cost lines).</summary>
-    internal void Segments(float x, int size, bool bold, params (string Text, Color Color)[] segs)
+    internal void Segments(float x, int size, bool bold, params (string Text, Colour Color)[] segs)
     {
         foreach (var (t, c) in segs)
         {
@@ -107,11 +107,11 @@ public sealed class CardLayout
 /// <summary>(I4) Card layouts: the single card and the side-by-side compare.</summary>
 public static partial class UnitCard
 {
-    private static readonly Color DpsColor = new(255, 150, 120, 255);
-    private static readonly Color DescColor = new(200, 215, 230, 255);
-    private static readonly Color KeyColor = new(255, 230, 150, 255);
+    private static readonly Colour DpsColor = new(255, 150, 120, 255);
+    private static readonly Colour DescColor = new(200, 215, 230, 255);
+    private static readonly Colour KeyColor = new(255, 230, 150, 255);
 
-    private static Color RowColor(CardRowKind k) => k switch
+    private static Colour RowColor(CardRowKind k) => k switch
     {
         CardRowKind.Mass => Ui.MassColor,
         CardRowKind.Energy => Ui.EnergyColor,
@@ -216,11 +216,11 @@ public static partial class UnitCard
         L.Y += small + Ui.P(3);
         // Health bar with the value.
         float bh = body + Ui.P(3), frac = lv.MaxHealth > 0 ? Math.Clamp(lv.Health / (float)lv.MaxHealth, 0, 1) : 0;
-        L.Fill(pad, L.Y, inner, bh, new Color(10, 12, 16, 255));
+        L.Fill(pad, L.Y, inner, bh, new Colour(10, 12, 16, 255));
         var hc = frac > 0.6f ? Ui.Good : frac > 0.3f ? Ui.Warn : Ui.Bad;
         if (frac > 0) L.Fill(pad, L.Y, MathF.Max(1, inner * frac), bh, ColorUtil.Scale(hc, 0.8f));
         string ht = $"{lv.Health} / {lv.MaxHealth}";
-        L.Text(ht, pad + (inner - Ui.Measure(ht, body, true)) * 0.5f, L.Y + Ui.P(1), body, Color.White, true);
+        L.Text(ht, pad + (inner - Ui.Measure(ht, body, true)) * 0.5f, L.Y + Ui.P(1), body, Colour.White, true);
         L.Y += bh + Ui.P(4);
         string line = lv.BuildPct < 100 ? $"Under construction {lv.BuildPct}%" : "";
         if (lv.VetLevel > 0 || lv.Kills > 0)
@@ -231,7 +231,7 @@ public static partial class UnitCard
             px += Ui.Measure("Veterancy", small) + Ui.P(6);
             for (int i = 0; i < 5; i++)
             {
-                L.Fill(px, L.Y + (small - ps) * 0.5f + 1, ps, ps, i < lv.VetLevel ? KeyColor : new Color(60, 66, 76, 255));
+                L.Fill(px, L.Y + (small - ps) * 0.5f + 1, ps, ps, i < lv.VetLevel ? KeyColor : new Colour(60, 66, 76, 255));
                 px += ps + Ui.P(3);
             }
             L.Text($"{lv.Kills} kill{(lv.Kills == 1 ? "" : "s")}", px + Ui.P(6), L.Y, small, Ui.TextColor);
@@ -255,7 +255,7 @@ public static partial class UnitCard
         float colB = L.Width - pad, colW = (L.Width - 2 * pad - Ui.P(96)) * 0.5f, colA = colB - colW - Ui.P(4);
         L.Text("COMPARE", pad, L.Y, Ui.F(9.5f), ColorUtil.Lerp(Ui.TextDim, UiSkin.Current.Edge, 0.35f), true);
         L.Y += Ui.F(9.5f) + Ui.P(4);
-        void Right(string s, float right, int size, Color col, bool bold = false)
+        void Right(string s, float right, int size, Colour col, bool bold = false)
         {
             s = Ui.Fit(s, colW - Ui.P(4), size, bold);
             L.Text(s, right - Ui.Measure(s, size, bold), L.Y, size, col, bold);

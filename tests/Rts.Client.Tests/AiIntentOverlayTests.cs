@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim;
 using Rts.Sim.AI;
@@ -12,7 +12,7 @@ namespace Rts.Client.Tests;
 /// a second column opens, and the card lines say the plan, objective and choices.</summary>
 public class AiIntentOverlayTests
 {
-    private static bool Overlap(Rectangle a, Rectangle b) =>
+    private static bool Overlap(RectF a, RectF b) =>
         a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
 
     [Theory]

@@ -1,5 +1,6 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Rendering;
 
@@ -13,9 +14,9 @@ public static class Mat
     public const byte Team = 0;
     public const byte Glow = 128;
 
-    public static Color M(byte r, byte g, byte b) => new(r, g, b, Metal);
-    public static Color T(byte k) => new(k, k, k, Team);
-    public static Color G(byte r, byte g, byte b) => new(r, g, b, Glow);
+    public static Colour M(byte r, byte g, byte b) => new(r, g, b, Metal);
+    public static Colour T(byte k) => new(k, k, k, Team);
+    public static Colour G(byte r, byte g, byte b) => new(r, g, b, Glow);
 }
 
 /// <summary>A cross-section of a loft: profile point p maps to (Off.X + p.X*Scale.X, Off.Y + p.Y*Scale.Y, Z).</summary>
@@ -35,7 +36,7 @@ public sealed partial class MeshBuilder
 {
     private readonly List<Vector3> _pos = new();
     private readonly List<Vector3> _nrm = new();
-    private readonly List<Color> _col = new();
+    private readonly List<Colour> _col = new();
     private readonly List<ushort> _idx = new();
 
     /// <summary>Extra transform applied to every part (row-vector, applied after the part transform).</summary>
@@ -50,7 +51,7 @@ public sealed partial class MeshBuilder
 
     // ---------------------------------------------------------------- core
 
-    private void Face(ReadOnlySpan<Vector3> pts, Color c, Vector3 centroid)
+    private void Face(ReadOnlySpan<Vector3> pts, Colour c, Vector3 centroid)
     {
         if (pts.Length < 3) return;
         var center = Vector3.Zero;
@@ -107,7 +108,7 @@ public sealed partial class MeshBuilder
     /// Lofts a convex 2D profile through stations along an axis. For Axis.Z the profile is (x, y);
     /// Axis.Y: (x, z); Axis.X: (z, y). Ends are capped (capColor defaults to the side color).
     /// </summary>
-    public void Loft(ReadOnlySpan<Vector2> profile, ReadOnlySpan<Station> stations, Axis axis, Color side, Color? cap = null, Matrix4x4? xf = null, bool capStart = true, bool capEnd = true)
+    public void Loft(ReadOnlySpan<Vector2> profile, ReadOnlySpan<Station> stations, Axis axis, Colour side, Colour? cap = null, Matrix4x4? xf = null, bool capStart = true, bool capEnd = true)
     {
         var m = (xf ?? Matrix4x4.Identity) * Transform;
         int n = profile.Length;
@@ -151,7 +152,7 @@ public sealed partial class MeshBuilder
     /// length is the ring's point count; a single entry colours every band). Faces are turned outward via the part
     /// centroid, so the solid should be star-shaped round it. Ends are capped (capColor defaults to the first side).
     /// </summary>
-    public void LoftRings(ReadOnlySpan<Vector3[]> rings, ReadOnlySpan<Color> sides, Color? cap = null, Matrix4x4? xf = null, bool capStart = true, bool capEnd = true)
+    public void LoftRings(ReadOnlySpan<Vector3[]> rings, ReadOnlySpan<Colour> sides, Colour? cap = null, Matrix4x4? xf = null, bool capStart = true, bool capEnd = true)
     {
         var m = (xf ?? Matrix4x4.Identity) * Transform;
         int n = rings[0].Length;
@@ -221,10 +222,10 @@ public sealed partial class MeshBuilder
     }
 
     /// <summary>Axis-aligned box: center, size (x, y, z).</summary>
-    public void Box(Vector3 c, Vector3 size, Color col, Color? top = null, Matrix4x4? xf = null)
+    public void Box(Vector3 c, Vector3 size, Colour col, Colour? top = null, Matrix4x4? xf = null)
     {
         Loft(Rect(size.X, size.Y), [new Station(c.Z - size.Z / 2, 1, 1, c.X, c.Y), new Station(c.Z + size.Z / 2, 1, 1, c.X, c.Y)], Axis.Z, col, null, xf);
-        if (top is Color t)
+        if (top is Colour t)
         {
             // Thin colored plate on top.
             var plate = new Vector3(size.X * 0.999f, 0.002f, size.Z * 0.999f);
@@ -233,23 +234,23 @@ public sealed partial class MeshBuilder
     }
 
     /// <summary>Box from min corner to max corner.</summary>
-    public void BoxMinMax(Vector3 min, Vector3 max, Color col, Matrix4x4? xf = null) => Box((min + max) * 0.5f, max - min, col, null, xf);
+    public void BoxMinMax(Vector3 min, Vector3 max, Colour col, Matrix4x4? xf = null) => Box((min + max) * 0.5f, max - min, col, null, xf);
 
     /// <summary>Box with chamfered long edges (along Z).</summary>
-    public void BevelBox(Vector3 c, Vector3 size, float bevel, Color col, Color? cap = null, Matrix4x4? xf = null)
+    public void BevelBox(Vector3 c, Vector3 size, float bevel, Colour col, Colour? cap = null, Matrix4x4? xf = null)
     {
         Loft(Chamfered(size.X, size.Y, bevel), [new Station(c.Z - size.Z / 2, 1, 1, c.X, c.Y), new Station(c.Z + size.Z / 2, 1, 1, c.X, c.Y)], Axis.Z, col, cap, xf);
     }
 
     /// <summary>Vertical tapered block: bottom footprint (bx, bz) at y0, top footprint (tx, tz) at y1.</summary>
-    public void Frustum(Vector3 bottomCenter, float bx, float bz, float tx, float tz, float height, Color col, Color? top = null, Matrix4x4? xf = null, float chamfer = 0)
+    public void Frustum(Vector3 bottomCenter, float bx, float bz, float tx, float tz, float height, Colour col, Colour? top = null, Matrix4x4? xf = null, float chamfer = 0)
     {
         var prof = chamfer > 0 ? Chamfered(1, 1, chamfer) : Rect(1, 1);
         Loft(prof, [new Station(bottomCenter.Y, bx, bz, bottomCenter.X, bottomCenter.Z), new Station(bottomCenter.Y + height, tx, tz, bottomCenter.X, bottomCenter.Z)], Axis.Y, col, top, xf);
     }
 
     /// <summary>Cylinder/cone along an axis, from 'from' center with radii r0..r1 over 'length'.</summary>
-    public void Cylinder(Vector3 from, Axis axis, float length, float r0, float r1, int sides, Color col, Color? cap = null, Matrix4x4? xf = null, float phase = -1)
+    public void Cylinder(Vector3 from, Axis axis, float length, float r0, float r1, int sides, Colour col, Colour? cap = null, Matrix4x4? xf = null, float phase = -1)
     {
         if (phase < 0) phase = MathF.PI / sides;
         var prof = NGon(sides, 1, phase);
@@ -263,7 +264,7 @@ public sealed partial class MeshBuilder
     }
 
     /// <summary>Low-poly sphere (or ellipsoid with scale).</summary>
-    public void Sphere(Vector3 c, Vector3 radii, int rings, int sides, Color col, Matrix4x4? xf = null, float minLat = 0f)
+    public void Sphere(Vector3 c, Vector3 radii, int rings, int sides, Colour col, Matrix4x4? xf = null, float minLat = 0f)
     {
         var prof = NGon(sides, 1, MathF.PI / sides);
         var st = new List<Station>();
@@ -280,13 +281,13 @@ public sealed partial class MeshBuilder
     }
 
     /// <summary>Flat convex polygon in the XZ plane extruded vertically from y0 to y1 (e.g. wings).</summary>
-    public void Slab(ReadOnlySpan<Vector2> xz, float y0, float y1, Color col, Color? cap = null, Matrix4x4? xf = null)
+    public void Slab(ReadOnlySpan<Vector2> xz, float y0, float y1, Colour col, Colour? cap = null, Matrix4x4? xf = null)
     {
         Loft(xz, [new Station(y0, 1, 1), new Station(y1, 1, 1)], Axis.Y, col, cap, xf);
     }
 
     /// <summary>Flat convex polygon in the ZY plane extruded along X (e.g. tail fins, track sides).</summary>
-    public void SideSlab(ReadOnlySpan<Vector2> zy, float x0, float x1, Color col, Color? cap = null, Matrix4x4? xf = null)
+    public void SideSlab(ReadOnlySpan<Vector2> zy, float x0, float x1, Colour col, Colour? cap = null, Matrix4x4? xf = null)
     {
         Loft(zy, [new Station(x0, 1, 1), new Station(x1, 1, 1)], Axis.X, col, cap, xf);
     }
@@ -305,23 +306,15 @@ public sealed partial class MeshBuilder
         return _pos.Count == 0 ? (0, 0, 0) : (minY, maxY, MathF.Sqrt(r2));
     }
 
-    public unsafe Mesh Upload()
+    /// <summary>The mesh, copied out of the builder; <see cref="InstancedMesh"/> takes it to the card. The streams of the skin (detail UVs, skin, edge
+    /// distances: MeshBuilder.Skin.cs) are there only when a face has a skin.</summary>
+    public MeshData Build()
     {
         if (_pos.Count == 0) Box(new Vector3(0, 0.5f, 0), Vector3.One, Mat.M(128, 128, 128));
-        var mesh = new Mesh { VertexCount = _pos.Count, TriangleCount = _idx.Count / 3 };
-        mesh.AllocVertices();
-        mesh.AllocNormals();
-        mesh.AllocColors();
-        mesh.AllocIndices();
-        var v = mesh.VerticesAs<Vector3>();
-        var n = mesh.NormalsAs<Vector3>();
-        var c = mesh.ColorsAs<Color>();
-        var ix = mesh.IndicesAs<ushort>();
-        for (int i = 0; i < _pos.Count; i++) { v[i] = _pos[i]; n[i] = _nrm[i]; c[i] = _col[i]; }
-        for (int i = 0; i < _idx.Count; i++) ix[i] = _idx[i];
+        var colours = _col.ToArray(); // before BakeAo, which tones _col too: the first Build has the colours without the tone, a second one with it
         BakeAo(); // (V3) baked AO, unit materials on only (MeshBuilder.Skin.cs)
-        UploadSkin(ref mesh); // MeshBuilder.Skin.cs: detail UVs, skin and edge distances, only when a face has a skin
-        Raylib.UploadMesh(ref mesh, false);
-        return mesh;
+        return _hasSkin
+            ? new MeshData(_pos.ToArray(), _nrm.ToArray(), colours, _idx.ToArray(), _uv.ToArray(), _sk.ToArray(), _edge.ToArray())
+            : new MeshData(_pos.ToArray(), _nrm.ToArray(), colours, _idx.ToArray());
     }
 }

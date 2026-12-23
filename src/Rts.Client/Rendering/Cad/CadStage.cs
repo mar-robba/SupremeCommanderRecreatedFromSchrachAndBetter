@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Client.UI;
 
 namespace Rts.Client.Rendering.Cad;
@@ -20,7 +22,7 @@ public sealed class StageError(string message) : Exception(message);
 public sealed class CadStage : IDisposable
 {
     private const int SheetWidth = 1920, Super = 2, DefaultFps = 30;
-    private static readonly Color Back = new(188, 193, 199, 255);
+    private static readonly Colour Back = new(188, 193, 199, 255);
     private static readonly Vector3 Sun = Vector3.Normalize(new Vector3(0.55f, 1f, 0.25f));
 
     private readonly ShaderProgram _shader = new(StageShader.Vertex, StageShader.Fragment);
@@ -40,10 +42,10 @@ public sealed class CadStage : IDisposable
         int fps = opt.StageFps ?? DefaultFps;
 
         bool window = opt.ScreenshotPath == null && opt.StageVideo == null;
-        Raylib.SetConfigFlags(window ? ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint : ConfigFlags.HiddenWindow);
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-        Raylib.InitWindow(opt.Width, opt.Height, "RTS - stage");
-        Raylib.SetExitKey(KeyboardKey.Null);
+        GameWindow.SetFlagsBeforeOpen(window ? WindowFlags.ResizableWindow | WindowFlags.VSyncHint : WindowFlags.HiddenWindow);
+        GameWindow.WarningsOnly();
+        GameWindow.Open(opt.Width, opt.Height, "RTS - stage");
+        UserInput.SetExitKey(Key.Null);
         try
         {
             using var stage = new CadStage();
@@ -51,7 +53,7 @@ public sealed class CadStage : IDisposable
             if (opt.StageVideo != null) stage.Video(models[0], opt.StageVideo, fps, opt.Width & ~1, opt.Height & ~1);
             if (window) stage.Window(models);
         }
-        finally { Raylib.CloseWindow(); }
+        finally { GameWindow.Close(); }
     }
 
     /// <summary>The value of <c>--stage-fps</c>.</summary>
@@ -79,7 +81,7 @@ public sealed class CadStage : IDisposable
 
     private void Sheet(List<(string Name, string Dir)> models, string path, double dt)
     {
-        var tiles = new List<Image>();
+        var tiles = new List<Picture>();
         int cols = 0, w = 0, h = 0;
         foreach (var model in models)
         {
@@ -88,22 +90,16 @@ public sealed class CadStage : IDisposable
         }
         if (tiles.Count == 0) throw new StageError("stage: no model could be drawn");
         int rows = (tiles.Count + cols - 1) / cols;
-        var sheet = Raylib.GenImageColor(cols * w, rows * h, Back);
-        for (int k = 0; k < tiles.Count; k++)
-        {
-            Raylib.ImageDraw(ref sheet, tiles[k], new Rectangle(0, 0, w, h), new Rectangle(k % cols * w, k / cols * h, w, h), Color.White);
-            Raylib.UnloadImage(tiles[k]);
-        }
+        var sheet = new Picture(cols * w, rows * h, Back);
+        for (int k = 0; k < tiles.Count; k++) sheet.Draw(tiles[k], k % cols * w, k / cols * h);
         MakeFolderOf(path);
-        bool saved = Raylib.ExportImage(sheet, path);
-        Raylib.UnloadImage(sheet);
-        Console.WriteLine(saved ? $"stage: sheet of {tiles.Count} tiles saved: {path}" : throw new StageError($"stage: cannot write {path}"));
+        Console.WriteLine(Png.TrySave(sheet, path) ? $"stage: sheet of {tiles.Count} tiles saved: {path}" : throw new StageError($"stage: cannot write {path}"));
     }
 
     /// <summary>One model's tiles, and the size every tile has; null = it cannot load. Its own frame, never inlined: a Debug build keeps
     /// a method's locals alive to its end, so in the caller the collect would not free the model.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private (int Cols, int W, int H)? Tiles((string Name, string Dir) model, int models, double dt, List<Image> tiles)
+    private (int Cols, int W, int H)? Tiles((string Name, string Dir) model, int models, double dt, List<Picture> tiles)
     {
         using var m = Load(model, alone: models == 1);
         if (m == null) return null;
@@ -148,9 +144,7 @@ public sealed class CadStage : IDisposable
                 {
                     m.Player.To(i / (double)fps);
                     Picture(m, w, h, StageCamera.Toward(), 1, running: true, m.Program.Steps[m.Program.StepAt(m.Player.Time)].Label, m.Name);
-                    var image = Raylib.LoadImageFromTexture(_small.Texture);
-                    pipe.Write(new ReadOnlySpan<byte>(image.Data, w * h * 4));
-                    Raylib.UnloadImage(image);
+                    pipe.Write(MediaPicture.FromTexture(_small.Texture).Rgba);
                 }
             }
             catch (IOException) { } // ffmpeg stopped: its exit code says so below
@@ -190,11 +184,11 @@ public sealed class CadStage : IDisposable
         double owed = 0;
         int frame = 0;
         go = 0;
-        while (go == 0 && !Raylib.WindowShouldClose() && !Raylib.IsKeyPressed(KeyboardKey.Escape))
+        while (go == 0 && !GameWindow.ShouldClose() && !UserInput.KeyPressed(Key.Escape))
         {
-            if (Raylib.IsKeyPressed(KeyboardKey.Space)) _paused = !_paused;
-            if (models.Count > 1) go = (Raylib.IsKeyPressed(KeyboardKey.Right) ? 1 : 0) - (Raylib.IsKeyPressed(KeyboardKey.Left) ? 1 : 0);
-            int jump = (Raylib.IsKeyPressed(KeyboardKey.Down) ? 1 : 0) - (Raylib.IsKeyPressed(KeyboardKey.Up) ? 1 : 0);
+            if (UserInput.KeyPressed(Key.Space)) _paused = !_paused;
+            if (models.Count > 1) go = (UserInput.KeyPressed(Key.Right) ? 1 : 0) - (UserInput.KeyPressed(Key.Left) ? 1 : 0);
+            int jump = (UserInput.KeyPressed(Key.Down) ? 1 : 0) - (UserInput.KeyPressed(Key.Up) ? 1 : 0);
             int step = m.Program.StepAt(m.Player.Time), count = m.Program.Steps.Length;
             if (jump != 0) // the pose depends on what came before it: played again from the start
             {
@@ -203,26 +197,26 @@ public sealed class CadStage : IDisposable
                 for (frame = 0; frame * dt < to; frame++) m.Player.To(frame * dt);
                 m.Player.To(frame * dt);
             }
-            owed = _paused ? 0 : Math.Min(owed + Raylib.GetFrameTime(), 0.25);
+            owed = _paused ? 0 : Math.Min(owed + GameWindow.FrameTime(), 0.25);
             for (; owed >= dt; owed -= dt)
             {
                 if (++frame * dt >= m.Program.Duration) { frame = 0; m.Restart(); }
                 m.Player.To(frame * dt);
             }
-            if (Raylib.IsMouseButtonDown(MouseButton.Left) || Raylib.IsMouseButtonDown(MouseButton.Right))
+            if (UserInput.MouseDown(MouseKey.Left) || UserInput.MouseDown(MouseKey.Right))
             {
-                var d = Raylib.GetMouseDelta();
+                var d = UserInput.MouseDelta();
                 _turn -= d.X * 0.35f;
                 _up = Math.Clamp(_up + d.Y * 0.35f, 2, 88);
             }
-            _zoom = Math.Clamp(_zoom * MathF.Pow(0.9f, Raylib.GetMouseWheelMove()), 0.15f, 6);
-            int w = Math.Max(64, Raylib.GetScreenWidth()), h = Math.Max(64, Raylib.GetScreenHeight());
+            _zoom = Math.Clamp(_zoom * MathF.Pow(0.9f, UserInput.Wheel()), 0.15f, 6);
+            int w = Math.Max(64, GameWindow.Width()), h = Math.Max(64, GameWindow.Height());
             step = m.Program.StepAt(m.Player.Time);
             Picture(m, w, h, StageCamera.Toward(_turn, _up), _zoom, running: true, $"{step + 1}/{count}  {m.Program.Steps[step].Label}{(_paused ? "  (paused)" : "")}",
                 $"{m.Name}  -  drag, wheel: camera   left / right: model   up / down: step   space: pause");
-            Raylib.BeginDrawing();
-            Raylib.DrawTexturePro(_small.Texture, new Rectangle(0, 0, w, -h), new Rectangle(0, 0, w, h), Vector2.Zero, 0, Color.White);
-            Raylib.EndDrawing();
+            GameWindow.BeginFrame();
+            RaylibTypes.DrawTexturePro(_small.Texture, new RectF(0, 0, w, -h), new RectF(0, 0, w, h), Vector2.Zero, 0, Colour.White);
+            GameWindow.EndFrame();
         }
         return (at, go);
     }
@@ -280,7 +274,7 @@ public sealed class CadStage : IDisposable
         float grid = StageCamera.GridStep(m.Length);
 
         Raylib.BeginTextureMode(_big);
-        Raylib.ClearBackground(Back);
+        Draw2D.Clear(Back);
         Rlgl.DrawRenderBatchActive();
         Rlgl.EnableDepthTest();
         _shader.SetMatrix("uViewProj", Matrix4x4.Transpose(camera.ViewProjection));
@@ -315,9 +309,9 @@ public sealed class CadStage : IDisposable
         Raylib.EndTextureMode();
 
         Raylib.BeginTextureMode(_small);
-        Raylib.DrawTexturePro(_big.Texture, new Rectangle(0, 0, w * Super, -h * Super), new Rectangle(0, 0, w, h), Vector2.Zero, 0, Color.White);
+        RaylibTypes.DrawTexturePro(_big.Texture, new RectF(0, 0, w * Super, -h * Super), new RectF(0, 0, w, h), Vector2.Zero, 0, Colour.White);
         int size = Math.Clamp(h / 18, 13, 30), small = Math.Max(11, size * 3 / 4);
-        var ink = new Color(24, 28, 34, 255);
+        var ink = new Colour(24, 28, 34, 255);
         Ui.Text(title, size * 0.6f, size * 0.4f, Fit(title, size, w - size * 1.2f, bold: true), ink, bold: true);
         Ui.Text(under, size * 0.6f, size * 1.6f, Fit(under, small, w - size * 1.2f), ink);
         Ui.Text(string.Create(CultureInfo.InvariantCulture, $"grid {grid:0.###} m"), size * 0.6f, h - small * 1.6f, small, ink);
@@ -358,12 +352,12 @@ public sealed class CadStage : IDisposable
         _flash.Draw();
     }
 
-    private Image Read()
+    private Picture Read()
     {
-        var image = Raylib.LoadImageFromTexture(_small.Texture);
-        Raylib.ImageFlipVertical(ref image);
-        Raylib.ImageFormat(ref image, PixelFormat.UncompressedR8G8B8); // text leaves alpha under 1 behind
-        return image;
+        var picture = MediaPicture.FromTexture(_small.Texture);
+        picture.FlipVertical();
+        picture.MakeOpaque(); // text leaves alpha under 1 behind
+        return picture;
     }
 
     private void Unload()

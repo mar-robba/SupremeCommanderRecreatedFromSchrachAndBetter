@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -65,7 +66,7 @@ public sealed partial class EffectsRenderer : IDisposable
 
     private Vector4 ArmyTint(int army, float boost = 1.3f)
     {
-        var c = (uint)army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[army] : Color.White;
+        var c = (uint)army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[army] : Colour.White;
         return new Vector4(MathF.Min(1, c.R / 255f * boost + 0.25f), MathF.Min(1, c.G / 255f * boost + 0.25f), MathF.Min(1, c.B / 255f * boost + 0.25f), 1);
     }
 
@@ -111,7 +112,7 @@ public sealed partial class EffectsRenderer : IDisposable
         }
     }
 
-    /// <summary>Updates and draws projectiles + effects. Call inside BeginMode3D after opaque geometry/water.
+    /// <summary>Updates and draws projectiles + effects. Call inside Draw3D.Begin / End after opaque geometry/water.
     /// dt is the real frame time; particles advance in game time (frozen while paused, faster at 2x).</summary>
     public void Draw(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, List<EffectEvent> newEffects)
     {
@@ -178,7 +179,7 @@ public sealed partial class EffectsRenderer : IDisposable
         Rlgl.DrawRenderBatchActive();
         Rlgl.DisableBackfaceCulling();
         Rlgl.DisableDepthMask();
-        Raylib.BeginBlendMode(BlendMode.Alpha);
+        Draw2D.BeginBlend(Blend.Alpha);
         ParticleInstances.BindShader(fv);
         _ps.InstDecals.Draw();
         _ps.Decals.Draw();
@@ -186,14 +187,14 @@ public sealed partial class EffectsRenderer : IDisposable
         ParticleInstances.BindShader(fv);
         _ps.InstAlpha.Draw();
         _ps.Alpha.Draw();
-        Raylib.EndBlendMode();
-        Raylib.BeginBlendMode(BlendMode.Additive);
+        Draw2D.EndBlend();
+        Draw2D.BeginBlend(Blend.Additive);
         ParticleInstances.BindShader(fv);
         _ps.InstAdditive.Draw();
         _ps.Additive.Draw();
         _uwAdd?.Draw();
         _proj.Draw();
-        Raylib.EndBlendMode();
+        Draw2D.EndBlend();
         Rlgl.DisableShader();
         Rlgl.EnableDepthMask();
         Rlgl.EnableBackfaceCulling();
@@ -214,36 +215,36 @@ public sealed partial class EffectsRenderer : IDisposable
             case "laser":
             {
                 var tint = ArmyTint(army, 1.5f);
-                var col = new Color((byte)(tint.X * 255), (byte)(tint.Y * 255), (byte)(tint.Z * 255), (byte)255);
+                var col = new Colour((byte)(tint.X * 255), (byte)(tint.Y * 255), (byte)(tint.Z * 255), (byte)255);
                 _proj.Streak(pos, dir, MathF.Min(2.6f * zs, tail), 0.32f * zs, cam, col, PShape.Streak, 0);
-                _proj.Streak(pos, dir, MathF.Min(2.2f * zs, tail), 0.1f * zs, cam, new Color(255, 255, 255, 230), PShape.Streak, 0);
+                _proj.Streak(pos, dir, MathF.Min(2.2f * zs, tail), 0.1f * zs, cam, new Colour(255, 255, 255, 230), PShape.Streak, 0);
                 Lights.AddFrame(pos, 4f, new Vector3(tint.X, tint.Y, tint.Z) * 0.9f); // (V7)
                 break;
             }
             case "missile":
             {
-                _proj.Billboard(pos, 0.7f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 220, 150, 255), PShape.Glow, 0);
-                _proj.Streak(pos, dir, MathF.Min(0.6f * zs, tail), 0.12f * zs, cam, new Color(200, 200, 210, 200), PShape.Streak, 0);
+                _proj.Billboard(pos, 0.7f * zs, 0, fv.CamRight, fv.CamUp, new Colour(255, 220, 150, 255), PShape.Glow, 0);
+                _proj.Streak(pos, dir, MathF.Min(0.6f * zs, tail), 0.12f * zs, cam, new Colour(200, 200, 210, 200), PShape.Streak, 0);
                 Trail(id, pos, 0.3f, new Vector4(0.72f, 0.72f, 0.72f, 0.3f), 0.2f, 0.75f);
                 _ribbons.Missile(id, pos); // (V7) ribbon trail
                 Lights.AddFrame(pos, 4f, new Vector3(1.2f, 0.8f, 0.45f)); // (V7) the motor
                 break;
             }
             case "flak":
-                _proj.Billboard(pos, 0.45f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 170, 80, 255), PShape.Glow, 0);
+                _proj.Billboard(pos, 0.45f * zs, 0, fv.CamRight, fv.CamUp, new Colour(255, 170, 80, 255), PShape.Glow, 0);
                 break;
             case "torpedo": DrawTorpedo(id, pos, dir, fv); break;
             case "bomb":
-                _proj.Streak(pos, dir, 0.5f * zs, 0.22f * zs, cam, new Color(255, 120, 60, 160), PShape.Streak, 0);
-                _proj.Billboard(pos, 0.3f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 80, 40, 255), PShape.Glow, 0);
+                _proj.Streak(pos, dir, 0.5f * zs, 0.22f * zs, cam, new Colour(255, 120, 60, 160), PShape.Streak, 0);
+                _proj.Billboard(pos, 0.3f * zs, 0, fv.CamRight, fv.CamUp, new Colour(255, 80, 40, 255), PShape.Glow, 0);
                 break;
             case "tactical" or "nuke" or "interceptor" or "antinuke":
                 DrawStrategicProjectile(id, pos, dir, visual, fv, zs); // EffectsRenderer.Strategic.cs
                 break;
             default: // shell (ballistic shells get a faint trail)
             {
-                _proj.Streak(pos, dir, MathF.Min(1.3f * zs, tail), 0.26f * zs, cam, new Color(255, 205, 120, 255), PShape.Streak, 0);
-                _proj.Billboard(pos, 0.55f * zs, 0, fv.CamRight, fv.CamUp, new Color(255, 180, 90, 200), PShape.Glow, 0);
+                _proj.Streak(pos, dir, MathF.Min(1.3f * zs, tail), 0.26f * zs, cam, new Colour(255, 205, 120, 255), PShape.Streak, 0);
+                _proj.Billboard(pos, 0.55f * zs, 0, fv.CamRight, fv.CamUp, new Colour(255, 180, 90, 200), PShape.Glow, 0);
                 Lights.AddFrame(pos, 2.6f, new Vector3(0.9f, 0.6f, 0.3f)); // (V7) hot shell / plasma bolt
                 if (MathF.Abs(dir.Y) > 0.35f) Trail(id, pos, 0.7f, new Vector4(0.6f, 0.58f, 0.55f, 0.12f), 0.18f, 0.45f);
                 break;
@@ -282,7 +283,7 @@ public sealed partial class EffectsRenderer : IDisposable
         Lights.Add(e.Pos + new Vector3(0, r * 0.5f, 0), r * 2.2f, new Vector3(1.6f, 0.7f, 0.25f), 7f);
     }
 
-    /// <summary>2D screen flash of nuke detonations: call after EndMode3D, before the HUD.</summary>
+    /// <summary>2D screen flash of nuke detonations: call after Draw3D.End, before the HUD.</summary>
     public void DrawOverlay() => _nuke.DrawOverlay();
 
     // ------------------------------------------------------------------ debug
@@ -291,7 +292,7 @@ public sealed partial class EffectsRenderer : IDisposable
     {
         if (!DebugKeysEnabled) return;
         if (Input.Hotkeys.DebugFakeBattle.Pressed()) FakeBattle = !FakeBattle;
-        bool shift = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
+        bool shift = UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift);
         if (Input.Hotkeys.DebugExplosion.Pressed() && _ctx.PickGround(FrameClock.Mouse) is Vector3 g)
             Spawn(new EffectEvent { Kind = shift ? EffectKind.Nuke : EffectKind.UnitDeath, Pos = g, Size = shift ? 40f : 4f, Army = 0, BlueprintIndex = -1 });
     }

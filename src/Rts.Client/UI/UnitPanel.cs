@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Combat;
 using Rts.Sim.Commander;
@@ -30,7 +30,7 @@ public sealed class UnitPanel
         _sel = sel;
     }
 
-    public void Draw(Rectangle r, SimSnapshot snap)
+    public void Draw(RectF r, SimSnapshot snap)
     {
         Ui.Panel(r);
         var views = _views; // (10b-2) reused: with 500 selected the old per-frame list + LINQ grouping cost ~180 KB/frame
@@ -42,21 +42,21 @@ public sealed class UnitPanel
         else DrawMulti(r, snap, views);
     }
 
-    private void DrawSingle(Rectangle r, SimSnapshot snap, UnitView v)
+    private void DrawSingle(RectF r, SimSnapshot snap, UnitView v)
     {
         var bp = _ctx.Db[v.Bp];
         float pad = Ui.P(8);
         float icon = Ui.P(52);
-        var iconR = new Rectangle(r.X + pad, r.Y + pad, icon, icon);
-        Raylib.DrawRectangleRec(iconR, new Color(8, 10, 14, 255));
+        var iconR = new RectF(r.X + pad, r.Y + pad, icon, icon);
+        Draw2D.RectangleRec(iconR, new Colour(8, 10, 14, 255));
         UnitIcons.Draw(iconR, bp);
-        Raylib.DrawRectangleLinesEx(iconR, 1, Ui.PanelBorder);
+        Draw2D.RectangleLinesEx(iconR, 1, Ui.PanelBorder);
         // Army color strip under the icon.
-        Raylib.DrawRectangleRec(new Rectangle(iconR.X, iconR.Y + icon + Ui.P(3), icon, Ui.P(3)), _ctx.ArmyColors[v.Army]);
+        Draw2D.RectangleRec(new RectF(iconR.X, iconR.Y + icon + Ui.P(3), icon, Ui.P(3)), _ctx.ArmyColors[v.Army]);
         // Veterancy stars on the icon.
         int vet = v.VetLevel; // (M5) FAF experience level
         for (int i = 0; i < vet; i++)
-            DrawStar(new Vector2(iconR.X + Ui.P(7) + i * Ui.P(10), iconR.Y + Ui.P(7)), Ui.P(5), new Color(255, 215, 80, 255));
+            DrawStar(new Vector2(iconR.X + Ui.P(7) + i * Ui.P(10), iconR.Y + Ui.P(7)), Ui.P(5), new Colour(255, 215, 80, 255));
         bool paused = (v.Flags & UnitFlags.Paused) != 0;
         if (paused) DrawPausedBadge(iconR);
 
@@ -69,7 +69,7 @@ public sealed class UnitPanel
         bool compact = !underConstruction && ExtraRows(snap, v, bp) >= 2;
         Ui.Text(Ui.Fit(bp.Name, tw, fsName, true), tx, r.Y + pad, fsName, Ui.TextColor, true);
         float y = r.Y + pad + fsName + Ui.P(4);
-        if (Ui.Hover(new Rectangle(iconR.X, iconR.Y, r.Width - 2 * pad, fsName + Ui.P(4) + (compact ? 0 : icon - fsName))))
+        if (Ui.Hover(new RectF(iconR.X, iconR.Y, r.Width - 2 * pad, fsName + Ui.P(4) + (compact ? 0 : icon - fsName))))
             Ui.Tooltip(iconR, IconTip(bp, v));
         if (!compact)
         {
@@ -89,28 +89,28 @@ public sealed class UnitPanel
         // Health (effective max health: veterancy raises it).
         float maxHp = MaxHealthOf(v, bp);
         float hp = v.HealthFrac * maxHp;
-        var hpCol = v.HealthFrac > 0.5f ? new Color(70, 200, 70, 255) : v.HealthFrac > 0.25f ? new Color(230, 190, 40, 255) : new Color(220, 50, 40, 255);
+        var hpCol = v.HealthFrac > 0.5f ? new Colour(70, 200, 70, 255) : v.HealthFrac > 0.25f ? new Colour(230, 190, 40, 255) : new Colour(220, 50, 40, 255);
         if (compact)
         {
-            Ui.Bar(new Rectangle(tx, y, tw, barH), v.HealthFrac, hpCol, $"{hp:0} / {maxHp:0}");
+            Ui.Bar(new RectF(tx, y, tw, barH), v.HealthFrac, hpCol, $"{hp:0} / {maxHp:0}");
             y += barH + Ui.P(4);
             DrawOrderLine(snap, v, bp, paused, tx, y, tw, fs);
         }
         y = MathF.Max(y, iconR.Y + icon + Ui.P(10));
         if (!compact)
         {
-            Ui.Bar(new Rectangle(r.X + pad, y, bw, barH), v.HealthFrac, hpCol, $"{hp:0} / {maxHp:0}");
+            Ui.Bar(new RectF(r.X + pad, y, bw, barH), v.HealthFrac, hpCol, $"{hp:0} / {maxHp:0}");
             y += barH + Ui.P(5);
         }
         if (v.CaptureFrac > 0)
         {
-            Ui.Bar(new Rectangle(r.X + pad, y, bw, barH), v.CaptureFrac, new Color(200, 70, 60, 255), $"Being captured  {v.CaptureFrac * 100:0}%");
+            Ui.Bar(new RectF(r.X + pad, y, bw, barH), v.CaptureFrac, new Colour(200, 70, 60, 255), $"Being captured  {v.CaptureFrac * 100:0}%");
             y += barH + Ui.P(5);
         }
 
         if (underConstruction)
         {
-            Ui.Bar(new Rectangle(r.X + pad, y, bw, barH), v.BuildFrac, Ui.BuildBlue, $"Under construction  {v.BuildFrac * 100:0}%");
+            Ui.Bar(new RectF(r.X + pad, y, bw, barH), v.BuildFrac, Ui.BuildBlue, $"Under construction  {v.BuildFrac * 100:0}%");
             y += barH + Ui.P(5);
         }
         else if (v.UpgradeBp >= 0 && (uint)v.UpgradeBp < (uint)_ctx.Db.Count)
@@ -118,20 +118,20 @@ public sealed class UnitPanel
             int enh = EnhancementCatalog.Added(_ctx.Db, v.Bp, v.UpgradeBp);
             string label = enh >= 0 ? $"Enhancing: {bp.Enhancements[enh].Name}  {v.UpgradeFrac * 100:0}%"
                 : $"Upgrading to {_ctx.Db[v.UpgradeBp].Name}  {v.UpgradeFrac * 100:0}%";
-            Ui.Bar(new Rectangle(r.X + pad, y, bw, barH), v.UpgradeFrac, enh >= 0 ? EnhancementPanel.EnhanceColor : UpgradeUi.UpgradeGreen, label);
+            Ui.Bar(new RectF(r.X + pad, y, bw, barH), v.UpgradeFrac, enh >= 0 ? EnhancementPanel.EnhanceColor : UpgradeUi.UpgradeGreen, label);
             y += barH + Ui.P(5);
         }
         else if (v.WorkMode == BuilderMode.Capture)
         {
             string what = CaptureTargetName(snap, v);
             float f = Math.Clamp(v.WorkProgress, 0, 1);
-            Ui.Bar(new Rectangle(r.X + pad, y, bw, barH), f, CursorHint.CaptureColor, what.Length > 0 ? $"Capturing {what}  {f * 100:0}%" : $"Capturing  {f * 100:0}%");
+            Ui.Bar(new RectF(r.X + pad, y, bw, barH), f, CursorHint.CaptureColor, what.Length > 0 ? $"Capturing {what}  {f * 100:0}%" : $"Capturing  {f * 100:0}%");
             y += barH + Ui.P(5);
         }
         else if (v.WorkProgress >= 0)
         {
             string what = WorkTargetName(snap, v);
-            Ui.Bar(new Rectangle(r.X + pad, y, bw, barH), v.WorkProgress, Ui.BuildBlue, $"Building {what}  {v.WorkProgress * 100:0}%");
+            Ui.Bar(new RectF(r.X + pad, y, bw, barH), v.WorkProgress, Ui.BuildBlue, $"Building {what}  {v.WorkProgress * 100:0}%");
             y += barH + Ui.P(5);
         }
 
@@ -147,13 +147,13 @@ public sealed class UnitPanel
         }
 
         // Veterancy bonus and adjacency bonuses (structures next to power generators / storages): full-width lines.
-        if (vet > 0) y = InfoLine($"Veteran {vet}:", VeterancyBonusText(bp, vet), new Color(255, 215, 80, 255), r.X + pad, y, bw, fs);
+        if (vet > 0) y = InfoLine($"Veteran {vet}:", VeterancyBonusText(bp, vet), new Colour(255, 215, 80, 255), r.X + pad, y, bw, fs);
         if (AdjacencyText(v) is string adj) y = InfoLine("Adjacency:", adj, Ui.Good, r.X + pad, y, bw, fs);
 
         // Key stats (two compact columns).
         var stats = KeyStats(bp, v);
         if (bp.Weapons.Length > 0 || v.Kills > 0)
-            stats.Insert(0, ("Kills", vet > 0 ? $"{v.Kills} (vet {vet})" : v.Kills.ToString(), vet > 0 ? new Color(255, 215, 80, 255) : Ui.TextColor));
+            stats.Insert(0, ("Kills", vet > 0 ? $"{v.Kills} (vet {vet})" : v.Kills.ToString(), vet > 0 ? new Colour(255, 215, 80, 255) : Ui.TextColor));
         float colW = bw * 0.5f;
         for (int i = 0; i < stats.Count; i++)
         {
@@ -246,7 +246,7 @@ public sealed class UnitPanel
         return text;
     }
 
-    private static float InfoLine(string label, string value, Color col, float x, float y, float w, int fs)
+    private static float InfoLine(string label, string value, Colour col, float x, float y, float w, int fs)
     {
         float lw = Ui.Measure(label, fs, true) + Ui.P(5);
         Ui.Text(label, x, y, fs, Ui.TextFaint, true);
@@ -266,15 +266,15 @@ public sealed class UnitPanel
         AdjacencyPreview.Describe(new Rts.Sim.Systems.AdjacencyEffect(v.AdjMassProd, v.AdjEnergyProd, v.AdjEnergyUse)) is { Length: > 0 } s ? s : null;
 
     /// <summary>Pause glyph in the icon's bottom-right corner.</summary>
-    private static void DrawPausedBadge(Rectangle iconR)
+    private static void DrawPausedBadge(RectF iconR)
     {
         float s = Ui.P(14);
-        var b = new Rectangle(iconR.X + iconR.Width - s - Ui.P(2), iconR.Y + iconR.Height - s - Ui.P(2), s, s);
-        Raylib.DrawRectangleRec(b, new Color(0, 0, 0, 200));
-        Raylib.DrawRectangleLinesEx(b, 1, Ui.Warn);
+        var b = new RectF(iconR.X + iconR.Width - s - Ui.P(2), iconR.Y + iconR.Height - s - Ui.P(2), s, s);
+        Draw2D.RectangleRec(b, new Colour(0, 0, 0, 200));
+        Draw2D.RectangleLinesEx(b, 1, Ui.Warn);
         float bw = s * 0.22f, bh = s * 0.6f;
-        Raylib.DrawRectangleV(new Vector2(b.X + s * 0.24f, b.Y + s * 0.2f), new Vector2(bw, bh), Ui.Warn);
-        Raylib.DrawRectangleV(new Vector2(b.X + s * 0.54f, b.Y + s * 0.2f), new Vector2(bw, bh), Ui.Warn);
+        Draw2D.RectangleV(new Vector2(b.X + s * 0.24f, b.Y + s * 0.2f), new Vector2(bw, bh), Ui.Warn);
+        Draw2D.RectangleV(new Vector2(b.X + s * 0.54f, b.Y + s * 0.2f), new Vector2(bw, bh), Ui.Warn);
     }
 
     /// <summary>Name of the unit an engineer is capturing: the unit at its capture order's target position, else the
@@ -299,18 +299,18 @@ public sealed class UnitPanel
         return best >= 0 ? _ctx.Db[snap.Units[best].Bp].Name : "";
     }
 
-    private static List<(string label, string value, Color color)> KeyStats(UnitBlueprint bp, in UnitView v)
+    private static List<(string label, string value, Colour color)> KeyStats(UnitBlueprint bp, in UnitView v)
     {
-        var l = new List<(string, string, Color)>();
+        var l = new List<(string, string, Colour)>();
         var e = bp.Economy;
         if (bp.Weapons.Length > 0)
         {
-            l.Add(("DPS", Ui.Num(UnitIcons.Dps(bp)), new Color(240, 150, 130, 255)));
-            l.Add(("Range", Ui.Num(UnitIcons.MaxRange(bp)), new Color(240, 150, 130, 255)));
+            l.Add(("DPS", Ui.Num(UnitIcons.Dps(bp)), new Colour(240, 150, 130, 255)));
+            l.Add(("Range", Ui.Num(UnitIcons.MaxRange(bp)), new Colour(240, 150, 130, 255)));
         }
         if (bp.IsMobile && bp.Movement.MaxSpeed > 0) l.Add(("Speed", bp.Movement.MaxSpeed.ToString("0.#"), Ui.TextColor));
         l.Add(("Vision", Ui.Num(bp.Intel.VisionRadius), Ui.TextColor));
-        if (bp.Intel.RadarRadius > 0) l.Add(("Radar", Ui.Num(bp.Intel.RadarRadius), new Color(120, 210, 230, 255)));
+        if (bp.Intel.RadarRadius > 0) l.Add(("Radar", Ui.Num(bp.Intel.RadarRadius), new Colour(120, 210, 230, 255)));
         if (e.BuildRate > 0) l.Add(("Build power", Ui.Num(e.BuildRate), Ui.BuildBlue));
         // Production / upkeep including the adjacency bonuses.
         if (e.ProductionMass > 0) l.Add(("Mass", "+" + Ui.Num(e.ProductionMass * (1 + v.AdjMassProd)) + "/s", Ui.MassColor));
@@ -338,7 +338,7 @@ public sealed class UnitPanel
 
     private static readonly float[] TypeButtonSizes = [46f, 38f, 31f];
 
-    private void DrawMulti(Rectangle r, SimSnapshot snap, List<UnitView> views)
+    private void DrawMulti(RectF r, SimSnapshot snap, List<UnitView> views)
     {
         // Group by blueprint: commander first, then engineers, then mobile, then structures; stable by bp index.
         var groups = BuildGroups(views);
@@ -348,7 +348,7 @@ public sealed class UnitPanel
         float totalHp = 0, totalMax = 0;
         foreach (var g in groups) { totalHp += g.Hp; totalMax += g.Max; }
         float barH = Ui.P(12);
-        Ui.Bar(new Rectangle(r.X + pad, y, r.Width - 2 * pad, barH), totalMax > 0 ? totalHp / totalMax : 0, new Color(70, 200, 70, 255), $"Health {totalHp / MathF.Max(1, totalMax) * 100:0}%");
+        Ui.Bar(new RectF(r.X + pad, y, r.Width - 2 * pad, barH), totalMax > 0 ? totalHp / totalMax : 0, new Colour(70, 200, 70, 255), $"Health {totalHp / MathF.Max(1, totalMax) * 100:0}%");
         y += barH + Ui.P(5);
         y = DrawMultiSummary(r.X + pad, y, r.Width - 2 * pad, views);
         y = CargoPanel.DrawMulti(_ctx, snap, views, r.X + pad, y, r.Width - 2 * pad, barH);
@@ -369,7 +369,7 @@ public sealed class UnitPanel
         {
             var g = groups[i];
             var bp = _ctx.Db[g.Bp];
-            var br = new Rectangle(r.X + pad + (i % cols) * (btn + gap), y + (i / cols) * (btn + gap), btn, btn);
+            var br = new RectF(r.X + pad + (i % cols) * (btn + gap), y + (i / cols) * (btn + gap), btn, btn);
             if (i == maxShown - 1 && groups.Count > maxShown)
             {
                 Ui.Button(br, enabled: false);
@@ -382,12 +382,12 @@ public sealed class UnitPanel
             string cnt = g.Count.ToString();
             int fs = Ui.F(small ? 9.5f : 11);
             float cw = Ui.Measure(cnt, fs, true) + Ui.P(6);
-            var badge = new Rectangle(br.X + br.Width - cw - 2, br.Y + 2, cw, fs + Ui.P(2));
-            Raylib.DrawRectangleRec(badge, new Color(0, 0, 0, 190));
-            Ui.Text(cnt, badge.X + Ui.P(3), badge.Y + Ui.P(1) - 1, fs, Color.White, true);
+            var badge = new RectF(br.X + br.Width - cw - 2, br.Y + 2, cw, fs + Ui.P(2));
+            Draw2D.RectangleRec(badge, new Colour(0, 0, 0, 190));
+            Ui.Text(cnt, badge.X + Ui.P(3), badge.Y + Ui.P(1) - 1, fs, Colour.White, true);
             // Health sliver.
             float hf = g.Max > 0 ? g.Hp / g.Max : 0;
-            Raylib.DrawRectangle((int)br.X + 2, (int)(br.Y + br.Height - 4), (int)((br.Width - 4) * hf), 2, hf > 0.5f ? Ui.Good : hf > 0.25f ? Ui.Warn : Ui.Bad);
+            Draw2D.Rectangle((int)br.X + 2, (int)(br.Y + br.Height - 4), (int)((br.Width - 4) * hf), 2, hf > 0.5f ? Ui.Good : hf > 0.25f ? Ui.Warn : Ui.Bad);
 
             if (st.Left)
             {
@@ -453,7 +453,7 @@ public sealed class UnitPanel
         }
         int fs = Ui.F(11);
         float cx = x;
-        void Part(string text, Color col)
+        void Part(string text, Colour col)
         {
             if (cx + Ui.Measure(text, fs) > x + w) return;
             Ui.Text(text, cx, y, fs, col);
@@ -470,7 +470,7 @@ public sealed class UnitPanel
     }
 
     /// <summary>Filled five-pointed star (dark outline) centered at c.</summary>
-    public static void DrawStar(Vector2 c, float r, Color col)
+    public static void DrawStar(Vector2 c, float r, Colour col)
     {
         Span<Vector2> pts = stackalloc Vector2[10];
         for (int i = 0; i < 10; i++)
@@ -479,11 +479,11 @@ public sealed class UnitPanel
             float rr = i % 2 == 0 ? r : r * 0.45f;
             pts[i] = c + new Vector2(MathF.Cos(a), MathF.Sin(a)) * rr;
         }
-        Raylib.DrawCircleV(c, r * 0.55f, new Color(0, 0, 0, 120));
+        Draw2D.CircleV(c, r * 0.55f, new Colour(0, 0, 0, 120));
         for (int i = 0; i < 10; i++)
         {
             // Screen space (y down): (c, p[i+1], p[i]) is counter-clockwise on screen.
-            Raylib.DrawTriangle(c, pts[(i + 1) % 10], pts[i], col);
+            Draw2D.Triangle(c, pts[(i + 1) % 10], pts[i], col);
         }
     }
 

@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Menus;
 using Rts.Client.UI;
 using Xunit;
@@ -40,7 +40,7 @@ public class UiLayoutTests
         }
     }
 
-    private static bool Overlap(Rectangle a, Rectangle b) =>
+    private static bool Overlap(RectF a, RectF b) =>
         a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
 
     [Fact]
@@ -94,8 +94,8 @@ public class UiLayoutTests
     [Fact]
     public void CentreBandIsSixteenByNineOnUltrawide()
     {
-        Assert.Equal(new Rectangle(0, 0, 1920, 1080), UiLayout.Band(1920, 1080, true));
-        Assert.Equal(new Rectangle(0, 0, 2560, 1080), UiLayout.Band(2560, 1080, false));
+        Assert.Equal(new RectF(0, 0, 1920, 1080), UiLayout.Band(1920, 1080, true));
+        Assert.Equal(new RectF(0, 0, 2560, 1080), UiLayout.Band(2560, 1080, false));
         var b = UiLayout.Band(3440, 1440, true);
         Assert.Equal(2560, b.Width);
         Assert.Equal(440, b.X);
@@ -106,13 +106,13 @@ public class UiLayoutTests
     {
         // SupCom bottom at 1280x720, scale 1, an engineer selected: the pre-I5 rectangles.
         var r = UiLayout.Compute(new HudLayoutInput(1280, 720, 1f, Selection: true, OrdersWidth: OrdersPanelWidth3(1f), EnhHeight: EnhHeight(1f)));
-        Assert.Equal(new Rectangle(0, 0, 1280, 30), r.Top);
-        Assert.Equal(new Rectangle(4, 544, 172, 172), r.Minimap);
-        Assert.Equal(new Rectangle(181, 544, 272, 172), r.Info);
-        Assert.Equal(new Rectangle(458, 544, 168, 172), r.Orders);
+        Assert.Equal(new RectF(0, 0, 1280, 30), r.Top);
+        Assert.Equal(new RectF(4, 544, 172, 172), r.Minimap);
+        Assert.Equal(new RectF(181, 544, 272, 172), r.Info);
+        Assert.Equal(new RectF(458, 544, 168, 172), r.Orders);
         Assert.Equal(631, r.Build.X);
         Assert.Equal(1276, r.Build.X + r.Build.Width);
-        Assert.Equal(new Rectangle(4, 34, 44, 142), r.Avatars); // (I1) commander + idle avatars under the top bar
+        Assert.Equal(new RectF(4, 34, 44, 142), r.Avatars); // (I1) commander + idle avatars under the top bar
         Assert.Equal(53, r.Groups.X);
     }
 

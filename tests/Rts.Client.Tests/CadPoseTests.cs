@@ -258,11 +258,15 @@ public sealed class CadPoseTests(ITestOutputHelper output)
         double t = 0;
         for (; t < 20; t += 0.1) Frame(t); // 200 frames: tiered compilation, the states, the first pruning
         var clock = new System.Diagnostics.Stopwatch();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        clock.Start();
-        for (int f = 0; f < frames; f++) Frame(t += 0.1);
-        double us = clock.Elapsed.TotalMicroseconds / (frames * units);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        int drawn = 0;
+        long bytes = Allocations.Of(() =>
+        {
+            clock.Start();
+            for (int f = 0; f < frames; f++, drawn++) Frame(t += 0.1);
+            clock.Stop();
+        });
+        double us = clock.Elapsed.TotalMicroseconds / (drawn * units);
+        Assert.Equal(0, bytes);
         output.WriteLine($"pose of carro_hover ({world.Length} nodes, a clip of {CadClip.Of(Tank.Value, "dimostrazione")!.Nodes.Length} tracks): {us:0.00} us per unit and frame");
     }
 }

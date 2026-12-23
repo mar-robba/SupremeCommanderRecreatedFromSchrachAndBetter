@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Xunit;
 
@@ -46,8 +46,8 @@ public class UiSkinTests
             }
             """);
         Assert.Equal(UiSkin.Default.Panel, s.Panel);
-        Assert.Equal(new Color(16, 32, 48, 255), s.Edge);
-        Assert.Equal(new Color(16, 32, 48, 64), s.Accent);
+        Assert.Equal(new Colour(16, 32, 48, 255), s.Edge);
+        Assert.Equal(new Colour(16, 32, 48, 64), s.Accent);
         Assert.Equal(UiSkin.Default.Style, s.Style);
         Assert.Equal(16f, s.Notch);
         Assert.Equal(UiSkin.Default, UiSkin.Parse(JsonDocument.Parse("[]").RootElement));
@@ -66,14 +66,14 @@ public class UiSkinTests
     public void FrameNotchesStayInsideSmallPanels()
     {
         var cyb = FactionSkin("cybran.json");
-        var (tl, tr, br, bl) = Ui.FrameNotches(new Rectangle(0, 0, 400, 200), cyb, 1.5f);
+        var (tl, tr, br, bl) = Ui.FrameNotches(new RectF(0, 0, 400, 200), cyb, 1.5f);
         Assert.Equal(MathF.Round(cyb.Notch * 1.5f), tl);
         Assert.Equal(tl, br);
         Assert.Equal(0, tr);
         Assert.Equal(0, bl);
-        var small = Ui.FrameNotches(new Rectangle(0, 0, 400, 20), cyb, 2f);
+        var small = Ui.FrameNotches(new RectF(0, 0, 400, 20), cyb, 2f);
         Assert.True(small.Tl <= 5, "a quarter of the shorter side at most");
-        var uef = Ui.FrameNotches(new Rectangle(0, 0, 300, 300), FactionSkin("uef.json"), 1f);
+        var uef = Ui.FrameNotches(new RectF(0, 0, 300, 300), FactionSkin("uef.json"), 1f);
         Assert.True(uef.Tl == 0 && uef.Br == 0 && uef.Tr > 0 && uef.Bl > 0);
     }
 }

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.Data;
 
@@ -65,7 +65,7 @@ public sealed partial class SandboxPanel
         for (int i = 0; i < factions.Count; i++)
         {
             var f = factions[i];
-            Color? tint = f.ColorRgba != 0 ? ColorUtil.Scale(ColorUtil.FromRgba(f.ColorRgba), 0.45f) : null;
+            Colour? tint = f.ColorRgba != 0 ? ColorUtil.Scale(ColorUtil.FromRgba(f.ColorRgba), 0.45f) : null;
             if (Btn(Cell(x, y, w, chipH, i + 1, nf, gap), f.Name, string.Equals(_faction, f.Id, StringComparison.OrdinalIgnoreCase),
                     tint: tint, tip: $"Only {f.Name} blueprints")) _faction = f.Id;
         }
@@ -122,7 +122,7 @@ public sealed partial class SandboxPanel
         if (recentH > 0) DrawRecent(Ui.R(x, bottom - recentH, w, recentH));
     }
 
-    private void DrawUnitGrid(Rectangle r)
+    private void DrawUnitGrid(RectF r)
     {
         _listRect = r;
         var list = UnitResults();
@@ -132,10 +132,10 @@ public sealed partial class SandboxPanel
         int rows = (list.Count + cols - 1) / cols;
         _contentH = rows * (cellH + gap);
         _scroll = Math.Clamp(_scroll, 0, MathF.Max(0, _contentH - r.Height));
-        Raylib.DrawRectangleRec(r, new Color(8, 12, 18, 150));
-        Raylib.BeginScissorMode((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
+        Draw2D.RectangleRec(r, new Colour(8, 12, 18, 150));
+        Draw2D.BeginScissor((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
         UnitBlueprint? hovered = null;
-        Rectangle hoveredR = default;
+        RectF hoveredR = default;
         bool inList = Ui.Hover(r);
         for (int i = 0; i < list.Count; i++)
         {
@@ -151,23 +151,23 @@ public sealed partial class SandboxPanel
                 if (Ui.LeftClickIn(cell)) PickBlueprint(b);
             }
         }
-        Raylib.EndScissorMode();
+        Draw2D.EndScissor();
         if (list.Count == 0) Ui.TextCentered("No unit matches the filters", Ui.R(r.X, r.Y + Ui.P(10), r.Width, Ui.P(20)), Ui.F(11), Ui.TextFaint);
         DrawScrollbar(r);
-        if (hovered != null) UnitTooltip(new Rectangle(r.X, hoveredR.Y, r.Width, hoveredR.Height), hovered,
+        if (hovered != null) UnitTooltip(new RectF(r.X, hoveredR.Y, r.Width, hoveredR.Height), hovered,
             "Click: pick it, then left clicks on the map spawn it (right click / Esc stops)");
     }
 
     /// <summary>One result cell: the strategic icon on a tile in the role colour, an army-colour bar, tech and a short name.</summary>
-    private void DrawUnitCell(Rectangle cell, UnitBlueprint b, bool hov)
+    private void DrawUnitCell(RectF cell, UnitBlueprint b, bool hov)
     {
         bool picked = _c.Tool == SandboxTool.Spawn && _c.SpawnBlueprint == b.Index;
-        Raylib.DrawRectangleRec(cell, picked ? new Color(40, 80, 130, 230) : hov ? new Color(40, 54, 72, 220) : new Color(20, 28, 38, 220));
-        if (picked) Raylib.DrawRectangleLinesEx(cell, 1, new Color(150, 200, 255, 255));
+        Draw2D.RectangleRec(cell, picked ? new Colour(40, 80, 130, 230) : hov ? new Colour(40, 54, 72, 220) : new Colour(20, 28, 38, 220));
+        if (picked) Draw2D.RectangleLinesEx(cell, 1, new Colour(150, 200, 255, 255));
         var icon = Ui.R(cell.X + Ui.P(2), cell.Y + Ui.P(2), cell.Height - Ui.P(4), cell.Height - Ui.P(4));
         UnitIcons.Draw(icon, b, compact: true);
-        var army = (uint)_c.TargetArmy < (uint)_c.Ctx.ArmyColors.Length ? _c.Ctx.ArmyColors[_c.TargetArmy] : Color.Gray;
-        Raylib.DrawRectangle((int)icon.X + 2, (int)(icon.Y + icon.Height - 4), (int)icon.Width - 4, 2, army);
+        var army = (uint)_c.TargetArmy < (uint)_c.Ctx.ArmyColors.Length ? _c.Ctx.ArmyColors[_c.TargetArmy] : Colour.Gray;
+        Draw2D.Rectangle((int)icon.X + 2, (int)(icon.Y + icon.Height - 4), (int)icon.Width - 4, 2, army);
         float tx = icon.X + icon.Width + Ui.P(4), tw = cell.X + cell.Width - tx - Ui.P(2);
         int fs = Ui.F(10);
         int tier = SandboxCatalog.TierOf(b);
@@ -178,8 +178,8 @@ public sealed partial class SandboxPanel
         {
             var f = _c.Ctx.Db.Factions.Get(b.Faction);
             var fc = f != null && f.ColorRgba != 0 ? ColorUtil.FromRgba(f.ColorRgba) : Ui.TextDim;
-            var tagC = ColorUtil.Lerp(fc, Color.White, 0.35f);
-            Raylib.DrawRectangle((int)(cell.X + cell.Width - 3), (int)cell.Y, 3, (int)cell.Height, ColorUtil.WithAlpha(fc, 220));
+            var tagC = ColorUtil.Lerp(fc, Colour.White, 0.35f);
+            Draw2D.Rectangle((int)(cell.X + cell.Width - 3), (int)cell.Y, 3, (int)cell.Height, ColorUtil.WithAlpha(fc, 220));
             string fn = (f?.Name ?? b.Faction).ToUpperInvariant();
             Ui.Text(fn, tx + Ui.Measure(tl, ts, true) + Ui.P(5), cell.Y + Ui.P(2), ts, tagC, true);
         }
@@ -188,7 +188,7 @@ public sealed partial class SandboxPanel
         for (int k = 0; k < Math.Min(2, lines.Count); k++)
         {
             string s = k == 1 && lines.Count > 2 ? Ui.Fit(lines[1] + " " + lines[2], tw, fs) : lines[k];
-            Ui.Text(s, tx, ly + k * (fs + Ui.P(1)), fs, picked ? Color.White : Ui.TextColor);
+            Ui.Text(s, tx, ly + k * (fs + Ui.P(1)), fs, picked ? Colour.White : Ui.TextColor);
         }
     }
 
@@ -203,14 +203,14 @@ public sealed partial class SandboxPanel
     private (int Bp, string Hint, string Text) _tipCache = (-1, "", "");
 
     /// <summary>(I4) The unit card beside the panel, with the blueprint id, kind and the click hint (cached string).</summary>
-    private void UnitTooltip(Rectangle anchor, UnitBlueprint b, string hint)
+    private void UnitTooltip(RectF anchor, UnitBlueprint b, string hint)
     {
         if (_tipCache.Bp != b.Index || !ReferenceEquals(_tipCache.Hint, hint))
             _tipCache = (b.Index, hint, $"{b.Id} · {SandboxCatalog.KindTip(SandboxCatalog.KindOf(b))}\n{hint}");
         UnitCard.Request(_c.Ctx.Db, anchor, b.Index, hint: _tipCache.Text, place: CardPlace.Side);
     }
 
-    private void DrawRecent(Rectangle r)
+    private void DrawRecent(RectF r)
     {
         Ui.Text("RECENT", r.X, r.Y + (r.Height - Ui.F(9)) * 0.5f, Ui.F(9), Ui.TextDim, true);
         float lx = r.X + Ui.P(48), gap = Ui.P(3);
@@ -221,20 +221,20 @@ public sealed partial class SandboxPanel
             var cell = Ui.R(lx + i * (s + gap), r.Y + (r.Height - s) * 0.5f, s, s);
             bool hov = Ui.Hover(cell);
             UnitIcons.Draw(cell, b, compact: true);
-            if (_c.Tool == SandboxTool.Spawn && _c.SpawnBlueprint == b.Index) Raylib.DrawRectangleLinesEx(cell, 1, new Color(150, 200, 255, 255));
-            else if (hov) Raylib.DrawRectangleLinesEx(cell, 1, Ui.TextDim);
+            if (_c.Tool == SandboxTool.Spawn && _c.SpawnBlueprint == b.Index) Draw2D.RectangleLinesEx(cell, 1, new Colour(150, 200, 255, 255));
+            else if (hov) Draw2D.RectangleLinesEx(cell, 1, Ui.TextDim);
             if (!hov) continue;
             UnitTooltip(cell, b, "Click: pick it again");
             if (Ui.LeftClickIn(cell)) { PickBlueprint(b); break; }
         }
     }
 
-    private void DrawScrollbar(Rectangle r)
+    private void DrawScrollbar(RectF r)
     {
         if (_contentH <= r.Height) return;
         float k = r.Height / _contentH;
         float bh = MathF.Max(Ui.P(16), r.Height * k);
         float by = r.Y + (r.Height - bh) * (_scroll / MathF.Max(1, _contentH - r.Height));
-        Raylib.DrawRectangle((int)(r.X + r.Width - Ui.P(3)), (int)by, (int)Ui.P(3), (int)bh, new Color(140, 170, 200, 160));
+        Draw2D.Rectangle((int)(r.X + r.Width - Ui.P(3)), (int)by, (int)Ui.P(3), (int)bh, new Colour(140, 170, 200, 160));
     }
 }

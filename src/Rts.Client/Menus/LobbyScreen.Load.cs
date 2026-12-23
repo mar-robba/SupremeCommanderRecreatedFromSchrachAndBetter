@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Net.Lobby;
 using Rts.Sim;
@@ -13,7 +13,7 @@ namespace Rts.Client.Menus;
 /// </summary>
 public sealed partial class LobbyScreen
 {
-    private void DrawLoadPlayers(Rectangle p, LobbyState l)
+    private void DrawLoadPlayers(RectF p, LobbyState l)
     {
         var load = l.Load!;
         Ui.Panel(p);
@@ -40,7 +40,7 @@ public sealed partial class LobbyScreen
             if (!s.IsArmy && !LobbyState.IsFreeSavedSlot(s)) continue;
             bool mine = s.Kind == NetSlotKind.Human && s.PlayerId == _s.PlayerId;
             var row = Ui.R(p.X + Ui.P(6), y - Ui.P(3), p.Width - Ui.P(12), rowH + Ui.P(6));
-            Raylib.DrawRectangleRec(row, mine ? new Color(34, 58, 84, 150) : new Color(30, 42, 56, 120));
+            Draw2D.RectangleRec(row, mine ? new Colour(34, 58, 84, 150) : new Colour(30, 42, 56, 120));
             float ty = y + (rowH - Ui.F(13)) * 0.5f - 1, sy = y + (rowH - Ui.F(12)) * 0.5f - 1;
             Ui.Text((++armyNo).ToString(), x + Ui.P(4), ty, Ui.F(13), Ui.TextColor, true);
 

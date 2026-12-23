@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.UI;
 
@@ -22,14 +22,14 @@ public sealed class KeyBindingsScreen
     public bool Capturing => _cap != null || _pending != null;
 
     private Hotkey? _cap;
-    private readonly List<KeyboardKey> _capKeys = [];
+    private readonly List<Key> _capKeys = [];
     private KeyMods _capMods;
     private Hotkey? _pending;
-    private KeyboardKey[] _pendKeys = [];
+    private Key[] _pendKeys = [];
     private KeyMods _pendMods;
     private List<Hotkey> _pendClash = [];
     private string _status = "";
-    private Color _statusColor = Ui.TextDim;
+    private Colour _statusColor = Ui.TextDim;
     private float _scroll;
 
     private static readonly (string? Group, Hotkey? Key)[] Items =
@@ -41,7 +41,7 @@ public sealed class KeyBindingsScreen
         CaptureCli = null;
     }
 
-    public void Draw(Rectangle panel)
+    public void Draw(RectF panel)
     {
         float pad = Ui.P(14);
         int fs = Ui.F(12);
@@ -57,10 +57,10 @@ public sealed class KeyBindingsScreen
         var list = Ui.R(panel.X + Ui.P(6), panel.Y + Ui.P(38), panel.Width - Ui.P(12), panel.Height - Ui.P(38) - Ui.P(30));
         float rowH = Ui.P(23);
         float content = Items.Length * rowH;
-        if (!Capturing && Ui.Hover(list)) _scroll -= Raylib.GetMouseWheelMove() * rowH * 3;
+        if (!Capturing && Ui.Hover(list)) _scroll -= UserInput.Wheel() * rowH * 3;
         _scroll = Math.Clamp(_scroll, 0, MathF.Max(0, content - list.Height));
 
-        Raylib.BeginScissorMode((int)list.X, (int)list.Y, (int)list.Width, (int)list.Height);
+        Draw2D.BeginScissor((int)list.X, (int)list.Y, (int)list.Width, (int)list.Height);
         bool inList = Ui.Hover(list) && !Capturing;
         float keyX = list.X + list.Width - Ui.P(300), keyW = Ui.P(210);
         for (int i = 0; i < Items.Length; i++)
@@ -74,7 +74,7 @@ public sealed class KeyBindingsScreen
                 continue;
             }
             var row = Ui.R(list.X, y, list.Width - Ui.P(10), rowH - Ui.P(2));
-            if (inList && Ui.Hover(row)) Raylib.DrawRectangleRec(row, new Color(40, 56, 76, 120));
+            if (inList && Ui.Hover(row)) Draw2D.RectangleRec(row, new Colour(40, 56, 76, 120));
             Ui.Text(Ui.Fit(h!.Action, keyX - list.X - Ui.P(30), fs), list.X + Ui.P(20), y + (rowH - fs) * 0.5f - 1, fs, Ui.TextColor);
             var kr = Ui.R(keyX, y + Ui.P(1), keyW, rowH - Ui.P(4));
             bool active = ReferenceEquals(_cap, h) || ReferenceEquals(_pending, h);
@@ -94,11 +94,11 @@ public sealed class KeyBindingsScreen
                 if (MenuUi.BigButton(rr, "Reset", inList, false, 11) && inList) ResetOne(h);
             }
         }
-        Raylib.EndScissorMode();
+        Draw2D.EndScissor();
         if (content > list.Height)
         {
             float bh = list.Height * list.Height / content, by = list.Y + (list.Height - bh) * (_scroll / (content - list.Height));
-            Raylib.DrawRectangleRec(Ui.R(list.X + list.Width - Ui.P(4), by, Ui.P(3), bh), Ui.PanelBorder);
+            Draw2D.RectangleRec(Ui.R(list.X + list.Width - Ui.P(4), by, Ui.P(3), bh), Ui.PanelBorder);
         }
         Ui.Text(_status, panel.X + pad, panel.Y + panel.Height - Ui.P(22), Ui.F(11.5f), _statusColor);
 
@@ -113,24 +113,24 @@ public sealed class KeyBindingsScreen
         _cap = h;
         _capKeys.Clear();
         _pending = null;
-        while (Raylib.GetKeyPressed() != 0) { } // drop keys queued before the click
+        while (UserInput.NextKey() != 0) { } // drop keys queued before the click
     }
 
-    private void CapturePrompt(Rectangle panel)
+    private void CapturePrompt(RectF panel)
     {
         var h = _cap!;
         int need = h.IsRow ? h.DefaultKeys.Length : 1;
         if (!MenuUi.Automated)
         {
-            if (Raylib.IsKeyPressed(KeyboardKey.Escape))
+            if (UserInput.KeyPressed(Key.Escape))
             {
                 _cap = null;
                 SetStatus("Cancelled.", Ui.TextDim);
                 return;
             }
-            for (int k = Raylib.GetKeyPressed(); k != 0 && _cap != null; k = Raylib.GetKeyPressed())
+            for (int k = UserInput.NextKey(); k != 0 && _cap != null; k = UserInput.NextKey())
             {
-                var key = (KeyboardKey)k;
+                var key = (Key)k;
                 if (!Hotkeys.Bindable(key)) continue;
                 if (_capKeys.Count == 0) _capMods = HeldMods();
                 if (_capKeys.Contains(key)) { SetStatus(Hotkeys.KeyName(key) + " is already in this row.", Ui.Warn); continue; }
@@ -151,7 +151,7 @@ public sealed class KeyBindingsScreen
             Ui.TextCentered("Group: " + h.Group, Ui.R(box.X, box.Y + Ui.P(118), box.Width, Ui.P(16)), Ui.F(11), Ui.TextFaint);
     }
 
-    private void Finish(Hotkey h, KeyboardKey[] keys, KeyMods mods)
+    private void Finish(Hotkey h, Key[] keys, KeyMods mods)
     {
         _cap = null;
         switch (Hotkeys.TryBind(h, keys, mods, out var clashes))
@@ -175,7 +175,7 @@ public sealed class KeyBindingsScreen
         Finish(h, h.DefaultKeys, h.DefaultMods);
     }
 
-    private void ClashPrompt(Rectangle panel)
+    private void ClashPrompt(RectF panel)
     {
         var h = _pending!;
         var box = Modal(panel, Ui.P(170));
@@ -190,7 +190,7 @@ public sealed class KeyBindingsScreen
         Ui.TextCentered($"Swap: they get {h.Label}, \"{Ui.Fit(h.Action, Ui.P(200), Ui.F(11))}\" gets {keys}.", Ui.R(box.X, box.Y + Ui.P(98), box.Width, Ui.P(16)), Ui.F(11), Ui.TextFaint);
         float bw = Ui.P(110), bx = box.X + box.Width * 0.5f - bw - Ui.P(6), byy = box.Y + box.Height - Ui.P(42);
         bool swap = MenuUi.BigButton(Ui.R(bx, byy, bw, Ui.P(30)), "Swap", true, true, 13);
-        bool cancel = MenuUi.BigButton(Ui.R(bx + bw + Ui.P(12), byy, bw, Ui.P(30)), "Cancel", true, false, 13) || MenuUi.Key(KeyboardKey.Escape);
+        bool cancel = MenuUi.BigButton(Ui.R(bx + bw + Ui.P(12), byy, bw, Ui.P(30)), "Cancel", true, false, 13) || MenuUi.KeyPressed(Key.Escape);
         if (swap)
         {
             _pending = null;
@@ -204,22 +204,22 @@ public sealed class KeyBindingsScreen
         }
     }
 
-    private static Rectangle Modal(Rectangle panel, float h)
+    private static RectF Modal(RectF panel, float h)
     {
-        Raylib.DrawRectangleRec(panel, new Color(4, 7, 11, 150));
+        Draw2D.RectangleRec(panel, new Colour(4, 7, 11, 150));
         var box = Ui.R(panel.X + panel.Width * 0.5f - Ui.P(230), panel.Y + panel.Height * 0.5f - h * 0.5f, Ui.P(460), h);
         Ui.Panel(box);
         return box;
     }
 
     private static KeyMods HeldMods() =>
-        (Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl) ? KeyMods.Ctrl : 0)
-        | (Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift) ? KeyMods.Shift : 0)
-        | (Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt) ? KeyMods.Alt : 0);
+        (UserInput.KeyDown(Key.LeftControl) || UserInput.KeyDown(Key.RightControl) ? KeyMods.Ctrl : 0)
+        | (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift) ? KeyMods.Shift : 0)
+        | (UserInput.KeyDown(Key.LeftAlt) || UserInput.KeyDown(Key.RightAlt) ? KeyMods.Alt : 0);
 
-    private static string Preview(KeyboardKey[] keys, KeyMods mods) => Hotkeys.ModsPrefix(mods) + string.Join(" ", keys.Select(Hotkeys.KeyName));
+    private static string Preview(Key[] keys, KeyMods mods) => Hotkeys.ModsPrefix(mods) + string.Join(" ", keys.Select(Hotkeys.KeyName));
 
     private static string DefaultLabel(Hotkey h) => Preview(h.DefaultKeys, h.DefaultMods);
 
-    private void SetStatus(string s, Color c) => (_status, _statusColor) = (s, c);
+    private void SetStatus(string s, Colour c) => (_status, _statusColor) = (s, c);
 }

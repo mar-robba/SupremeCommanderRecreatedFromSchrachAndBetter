@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Sim.AI;
 using Rts.Sim.Snapshot;
@@ -38,7 +38,7 @@ public sealed class AiIntentOverlay
     }
 
     /// <summary>Map markers and cards (2D, after the 3D pass, under the HUD's tooltips).</summary>
-    public void Draw2D(SimSnapshot cur)
+    public void DrawScreen(SimSnapshot cur)
     {
         if (!Visible) return;
         float top = Ui.P(Hud.TopBarHeight) + Ui.P(28); // under the top bar and the F8 perf line
@@ -56,7 +56,7 @@ public sealed class AiIntentOverlay
         for (int i = 0; i < lay.Shown; i++) DrawCard(lay, lay.Cards[i], views[i], cur);
     }
 
-    private Color ArmyColor(int a) => (uint)a < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[a] : Ui.Accent;
+    private Colour ArmyColor(int a) => (uint)a < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[a] : Ui.Accent;
 
     private static string ArmyName(SimSnapshot cur, int a) => (uint)a < (uint)cur.Armies.Length ? cur.Armies[a].Name : "AI " + a;
 
@@ -72,26 +72,26 @@ public sealed class AiIntentOverlay
         if (v.HasMainArmy && v.ArmyMembers > 0)
         {
             var from = new Vector3(v.ArmyCentroid.X, t.GetHeight(v.ArmyCentroid), v.ArmyCentroid.Y);
-            if (fv.WorldToScreen(from, out var f)) Raylib.DrawLineEx(f, c, Ui.P(2), col with { A = 150 });
+            if (fv.WorldToScreen(from, out var f)) Draw2D.LineEx(f, c, Ui.P(2), col with { A = 150 });
         }
         float r = Ui.P(16);
-        Raylib.DrawCircleLinesV(c, r, col);
-        Raylib.DrawCircleLinesV(c, r - Ui.P(3), col with { A = 160 });
-        Raylib.DrawLineEx(c - new Vector2(r * 0.5f, 0), c + new Vector2(r * 0.5f, 0), Ui.P(1), col);
-        Raylib.DrawLineEx(c - new Vector2(0, r * 0.5f), c + new Vector2(0, r * 0.5f), Ui.P(1), col);
+        Draw2D.CircleLinesV(c, r, col);
+        Draw2D.CircleLinesV(c, r - Ui.P(3), col with { A = 160 });
+        Draw2D.LineEx(c - new Vector2(r * 0.5f, 0), c + new Vector2(r * 0.5f, 0), Ui.P(1), col);
+        Draw2D.LineEx(c - new Vector2(0, r * 0.5f), c + new Vector2(0, r * 0.5f), Ui.P(1), col);
         float ratio = AiIntentLines.Ratio(v);
         string label = $"{ArmyName(cur, v.Army)}  {ratio:0.00}x";
         Ui.TextShadow(label, c.X + r + Ui.P(4), c.Y - Ui.F(12) * 0.5f, Ui.F(12), ratio >= 1f ? Ui.Good : Ui.Warn, true);
     }
 
-    private void DrawCard(AiIntentLayout lay, Rectangle r, AiIntentView v, SimSnapshot cur)
+    private void DrawCard(AiIntentLayout lay, RectF r, AiIntentView v, SimSnapshot cur)
     {
         var col = ArmyColor(v.Army);
         Ui.Panel(r);
         float y = Ui.PanelTitle(r, ArmyName(cur, v.Army), col);
         float x = r.X + lay.Pad, w = r.Width - 2 * lay.Pad;
         int fs = Ui.F(12);
-        void Line(string s, Color c) { Ui.Text(Ui.Fit(s, w, fs), x, y, fs, c); y += lay.LineH; }
+        void Line(string s, Colour c) { Ui.Text(Ui.Fit(s, w, fs), x, y, fs, c); y += lay.LineH; }
 
         Line(AiIntentLines.Plan(v), Ui.TextColor);
 

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.Input;
 using Rts.Sim.Core;
@@ -18,10 +18,10 @@ namespace Rts.Client.UI;
 /// </summary>
 public static class UpgradeUi
 {
-    public static KeyboardKey Hotkey => Hotkeys.Upgrade.Key;
+    public static Key Hotkey => Hotkeys.Upgrade.Key;
     public static string HotkeyName => Hotkeys.Upgrade.Label;
-    public static readonly Color UpgradeTint = new(56, 82, 60, 255);
-    public static readonly Color UpgradeGreen = new(120, 235, 130, 255);
+    public static readonly Colour UpgradeTint = new(56, 82, 60, 255);
+    public static readonly Colour UpgradeGreen = new(120, 235, 130, 255);
 
     /// <summary>Own selected structures that can start an upgrade (complete, has UpgradesTo, not upgrading) and the ones
     /// upgrading. factories: true = only factories, false = only non-factories, null = both.</summary>
@@ -89,7 +89,7 @@ public static class UpgradeUi
     /// Upgrade tile: the target blueprint's icon with a green up-arrow, U badge and the progress when upgrading.
     /// Left click (or U): upgrade the ready structures · right click: cancel the running upgrades (refund).
     /// </summary>
-    public static void DrawTile(Rectangle r, GameContext ctx, SimSnapshot snap, List<UnitHandle> ready, List<UnitHandle> upgrading)
+    public static void DrawTile(RectF r, GameContext ctx, SimSnapshot snap, List<UnitHandle> ready, List<UnitHandle> upgrading)
     {
         if (Target(ctx, snap, ready, upgrading) is not var (from, to)) return;
         bool busy = upgrading.Count > 0;
@@ -98,11 +98,11 @@ public static class UpgradeUi
         // Up-arrow badge (bottom-left of the glyph area).
         float s = Ui.P(7);
         var c = new Vector2(r.X + Ui.P(10), r.Y + r.Height * 0.5f);
-        Raylib.DrawTriangle(c + new Vector2(0, -s), c + new Vector2(-s, 0), c + new Vector2(s, 0), UpgradeGreen);
-        Raylib.DrawRectangleV(c + new Vector2(-s * 0.4f, 0), new Vector2(s * 0.8f, s * 0.9f), UpgradeGreen);
+        Draw2D.Triangle(c + new Vector2(0, -s), c + new Vector2(-s, 0), c + new Vector2(s, 0), UpgradeGreen);
+        Draw2D.RectangleV(c + new Vector2(-s * 0.4f, 0), new Vector2(s * 0.8f, s * 0.9f), UpgradeGreen);
         Ui.HotkeyBadge(r, HotkeyName);
         float avg = AverageProgress(snap, upgrading);
-        if (busy) Ui.Bar(new Rectangle(r.X + 2, r.Y + r.Height - Ui.P(7) - 2, r.Width - 4, Ui.P(7)), avg, UpgradeGreen);
+        if (busy) Ui.Bar(new RectF(r.X + 2, r.Y + r.Height - Ui.P(7) - 2, r.Width - 4, Ui.P(7)), avg, UpgradeGreen);
         if (st.Left && ready.Count > 0) Start(ctx, ready);
         if (st.Right && busy) Cancel(ctx, upgrading);
         if (st.Hover) Ui.Tooltip(r, TooltipLines(ctx.Db, from, to, ready.Count, upgrading.Count, avg));
@@ -125,7 +125,7 @@ public static class UpgradeUi
             ]),
             new($"≈ {Ui.Seconds(e.BuildTime / rate)} with its own build power {Ui.Num(rate)} · engineers can assist (Guard)", Ui.TextDim, 11.5f),
         };
-        foreach (var d in StatChanges(db, from, to)) lines.Add(new TipLine(d, new Color(170, 230, 175, 255), 11.5f));
+        foreach (var d in StatChanges(db, from, to)) lines.Add(new TipLine(d, new Colour(170, 230, 175, 255), 11.5f));
         lines.Add(new TipLine(from.Has(UnitCategory.Factory)
             ? "Production pauses while upgrading (the queue is kept and resumes afterwards)."
             : "Keeps working at its current level while upgrading.", Ui.TextDim, 11.5f));

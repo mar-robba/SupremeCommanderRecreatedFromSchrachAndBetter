@@ -4,7 +4,7 @@ using Raylib_cs;
 namespace Rts.Client.Rendering;
 
 /// <summary>
-/// Camera matrices of the current frame (captured inside BeginMode3D from rlgl, so they always match raylib),
+/// Camera matrices of the current frame (captured inside Draw3D.Begin / End from rlgl, so they always match raylib),
 /// frustum planes for culling and world-to-screen projection for icons/labels.
 /// Matrices are in System.Numerics row-vector convention (v * M); use <see cref="ViewProjGl"/> for shader uniforms.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed class FrameView
     /// <summary>Last captured view (valid after the 3D pass; used by 2D passes such as icons).</summary>
     public static readonly FrameView Current = new();
 
-    /// <summary>Call inside BeginMode3D.</summary>
+    /// <summary>Call inside Draw3D.Begin / End.</summary>
     public static FrameView Capture()
     {
         var f = Current;
@@ -36,8 +36,8 @@ public sealed class FrameView
         f.CamUp = Vector3.Normalize(new Vector3(inv.M21, inv.M22, inv.M23));
         f.CamForward = -Vector3.Normalize(new Vector3(inv.M31, inv.M32, inv.M33));
         f.CamPos = new Vector3(inv.M41, inv.M42, inv.M43);
-        f.ScreenW = Raylib.GetScreenWidth();
-        f.ScreenH = Raylib.GetScreenHeight();
+        f.ScreenW = GameWindow.Width();
+        f.ScreenH = GameWindow.Height();
 
         var m = f.ViewProj;
         var c1 = new Vector4(m.M11, m.M21, m.M31, m.M41);

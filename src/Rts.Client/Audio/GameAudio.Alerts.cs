@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Audio;
@@ -8,7 +8,7 @@ public sealed partial class GameAudio
 {
     /// <summary>Toast (under the top bar) + the kind's alert sound. Callers rate-limit (AlertLog cooldowns).
     /// A "text ×N" toast replaces the earlier toast of the same text.</summary>
-    public void Notify(AlertKind kind, string text, Color color)
+    public void Notify(AlertKind kind, string text, Colour color)
     {
         int cut = text.IndexOf(" ×", StringComparison.Ordinal);
         string key = cut > 0 ? text[..cut] : text;

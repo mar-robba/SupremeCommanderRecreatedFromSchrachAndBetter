@@ -1,6 +1,6 @@
 using System.Globalization;
-using Raylib_cs;
 using Rts.Client.Rendering;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -41,7 +41,7 @@ public static partial class ShotList
         exit = 0;
         bool ab = args.Contains("--ab"), reference = args.Contains("--reference");
         if (!ab && !reference) return false;
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
+        GameWindow.WarningsOnly();
         exit = OrBadArguments("ab", () =>
         {
             var tol = new AbTolerance(int.Parse(Value(args, "--tolerance") ?? "0", CultureInfo.InvariantCulture),
@@ -188,16 +188,7 @@ public static partial class ShotList
     }
 
     /// <summary>Any PNG as RGBA; null = missing or unreadable.</summary>
-    private static unsafe AbImage? LoadAb(string path)
-    {
-        if (!File.Exists(path)) return null;
-        var img = Raylib.LoadImage(path);
-        if (img.Width <= 0 || img.Height <= 0 || img.Data == null) { Raylib.UnloadImage(img); return null; }
-        Raylib.ImageFormat(ref img, PixelFormat.UncompressedR8G8B8A8);
-        var res = new AbImage(img.Width, img.Height, new ReadOnlySpan<byte>(img.Data, img.Width * img.Height * 4).ToArray());
-        Raylib.UnloadImage(img);
-        return res;
-    }
+    private static AbImage? LoadAb(string path) => Png.TryLoad(path) is { } p ? new AbImage(p.Width, p.Height, p.Rgba) : null;
 
     /// <summary>The comparisons of one run: a line each, a picture of the differences in <c>OUT/diff</c>, the count.</summary>
     private sealed class Tally(string outDir, AbTolerance tol)

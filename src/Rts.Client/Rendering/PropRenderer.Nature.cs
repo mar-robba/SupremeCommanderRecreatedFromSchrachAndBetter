@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -125,7 +126,7 @@ public sealed partial class PropRenderer
         return cz * _natGw + cx;
     }
 
-    /// <summary>Draws trees and rocks (inside BeginMode3D). <paramref name="fade"/> = unit mesh fade (strategic zoom).</summary>
+    /// <summary>Draws trees and rocks (inside Draw3D.Begin / End). <paramref name="fade"/> = unit mesh fade (strategic zoom).</summary>
     private void DrawNature(SimSnapshot cur, SnapshotMirror mirror, float gameDt, float fade, FrameView fv)
     {
         DrawnNature = 0;
@@ -251,9 +252,9 @@ public sealed partial class PropRenderer
     // ------------------------------------------------------------------ meshes
 
     // Vertex alpha = material: 255 foliage, 128 bark, 0 rock.
-    private static Color Leaf(byte r, byte g, byte b) => new(r, g, b, (byte)255);
-    private static Color Bark(byte r, byte g, byte b) => new(r, g, b, (byte)128);
-    private static Color Stone(byte r, byte g, byte b) => new(r, g, b, (byte)0);
+    private static Colour Leaf(byte r, byte g, byte b) => new(r, g, b, (byte)255);
+    private static Colour Bark(byte r, byte g, byte b) => new(r, g, b, (byte)128);
+    private static Colour Stone(byte r, byte g, byte b) => new(r, g, b, (byte)0);
 
     private void EnsureNatureMeshes()
     {
@@ -301,7 +302,7 @@ public sealed partial class PropRenderer
             }
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Upload()), maxY);
+        return (new InstancedMesh(b.Build()), maxY);
     }
 
     private static (InstancedMesh, float) BuildRock(int v, bool far, NatureLook look)
@@ -323,7 +324,7 @@ public sealed partial class PropRenderer
             else b.Sphere(new Vector3(0, 0.1f * sz, 0), radii, 3 + Math.Min(sd, 0), 6 + (i & 1) + sd, col, xf);
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Upload()), maxY);
+        return (new InstancedMesh(b.Build()), maxY);
     }
 
     private void DisposeNature()

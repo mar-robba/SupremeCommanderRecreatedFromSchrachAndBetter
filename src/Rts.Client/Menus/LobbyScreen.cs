@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.UI;
 using Rts.Net.Lobby;
@@ -153,7 +153,7 @@ public sealed partial class LobbyScreen : IScreen
         else _client?.Request(new LobbyRequest { MoveToSlot = slot });
     }
 
-    private void DrawPlayers(Rectangle p, LobbyState l)
+    private void DrawPlayers(RectF p, LobbyState l)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, $"Players ({l.ArmyCount} / {LobbyState.MaxSlots})");
@@ -177,7 +177,7 @@ public sealed partial class LobbyScreen : IScreen
             var s = l.Slots[i];
             bool army = s.IsArmy, mine = s.Kind == NetSlotKind.Human && s.PlayerId == _s.PlayerId, edit = CanEdit(l, i);
             var row = Ui.R(p.X + Ui.P(6), y - Ui.P(3), p.Width - Ui.P(12), rowH + Ui.P(6));
-            if (army) Raylib.DrawRectangleRec(row, mine ? new Color(34, 58, 84, 150) : new Color(30, 42, 56, 120));
+            if (army) Draw2D.RectangleRec(row, mine ? new Colour(34, 58, 84, 150) : new Colour(30, 42, 56, 120));
             Ui.Text(army ? (++armyNo).ToString() : "–", x + Ui.P(4), y + (rowH - Ui.F(13)) * 0.5f - 1, Ui.F(13), army ? Ui.TextColor : Ui.TextFaint, true);
 
             // Player column: the host cycles non-human slots Open → AI → Closed; anybody may take an open slot.
@@ -258,7 +258,7 @@ public sealed partial class LobbyScreen : IScreen
 
     private static string FactionOrDefault(string id) => string.IsNullOrWhiteSpace(id) ? FactionDb.DefaultFaction : id;
 
-    private (string Name, Color Color) FactionLabel(string id)
+    private (string Name, Colour Color) FactionLabel(string id)
     {
         id = FactionOrDefault(id);
         if (string.Equals(id, FactionDb.Random, StringComparison.OrdinalIgnoreCase)) return ("Random", Ui.TextDim);
@@ -282,7 +282,7 @@ public sealed partial class LobbyScreen : IScreen
 
     // ------------------------------------------------------------------ map
 
-    private void DrawMap(Rectangle p, LobbyState l)
+    private void DrawMap(RectF p, LobbyState l)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, "Map");
@@ -378,7 +378,7 @@ public sealed partial class LobbyScreen : IScreen
     // ------------------------------------------------------------------ game options
 
     /// <summary>Victory, cap, resources, fog, speed, cheats, prebuilt: the host edits a clone (→ SetOptions), clients read.</summary>
-    private void DrawGameOptions(Rectangle p, LobbyState l)
+    private void DrawGameOptions(RectF p, LobbyState l)
     {
         if (_host == null)
         {
@@ -391,7 +391,7 @@ public sealed partial class LobbyScreen : IScreen
 
     // ------------------------------------------------------------------ chat
 
-    private void DrawChat(Rectangle p)
+    private void DrawChat(RectF p)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, "Chat");
@@ -399,7 +399,7 @@ public sealed partial class LobbyScreen : IScreen
         var input = Ui.R(x, p.Y + p.Height - Ui.P(36), w, Ui.P(28));
         float top = p.Y + Ui.P(28), bottom = input.Y - Ui.P(6);
         int maxLines = Math.Max(0, (int)((bottom - top) / lineH));
-        var lines = new List<(string who, string text, Color c)>();
+        var lines = new List<(string who, string text, Colour c)>();
         var lobby = _s.Lobby;
         foreach (var l in _s.ChatLog)
         {
@@ -434,7 +434,7 @@ public sealed partial class LobbyScreen : IScreen
     private void DrawBottom(float x0, float y, float right, LobbyState l)
     {
         float bh = Ui.P(42);
-        if (MenuUi.BigButton(Ui.R(x0, y, Ui.P(150), bh), "Leave") || (MenuUi.Key(KeyboardKey.Escape) && !_escBlocked && _frames > 1))
+        if (MenuUi.BigButton(Ui.R(x0, y, Ui.P(150), bh), "Leave") || (MenuUi.KeyPressed(Key.Escape) && !_escBlocked && _frames > 1))
         {
             _app.Go(new MultiplayerScreen(_app));
             return;

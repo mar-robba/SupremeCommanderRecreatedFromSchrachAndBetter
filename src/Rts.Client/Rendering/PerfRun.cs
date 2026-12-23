@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Text;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -36,7 +36,7 @@ public static class PerfRun
     /// <summary>The run's header. After the settings are applied.</summary>
     public static void PrintHeader(string preset)
     {
-        if (On) Console.WriteLine($"perf-run: {GpuMemory.DriverInfo()} | window {Raylib.GetScreenWidth()}x{Raylib.GetScreenHeight()} | render scale {(PostFx.RenderScaleCli > 0 ? PostFx.RenderScaleCli.ToString("F2") : "preset")} | preset {preset} | vsync {(Raylib.IsWindowState(ConfigFlags.VSyncHint) ? "asked" : "off")} | fixed clock {(FrameClock.Fixed ? "on" : "off")} | instruments {(Plain ? "plain" : "full")} | build {(IsDebug ? "Debug" : "Release")}");
+        if (On) Console.WriteLine($"perf-run: {GpuMemory.DriverInfo()} | window {GameWindow.Width()}x{GameWindow.Height()} | render scale {(PostFx.RenderScaleCli > 0 ? PostFx.RenderScaleCli.ToString("F2") : "preset")} | preset {preset} | vsync {(GameWindow.HasFlag(WindowFlags.VSyncHint) ? "asked" : "off")} | fixed clock {(FrameClock.Fixed ? "on" : "off")} | instruments {(Plain ? "plain" : "full")} | build {(IsDebug ? "Debug" : "Release")}");
     }
 
 #if DEBUG
@@ -58,7 +58,7 @@ public static class PerfRun
     public static void Outside(Action work)
     {
         if (!On) { work(); return; }
-        Rlgl.DrawRenderBatchActive();
+        Draw3D.Flush();
         long from = Stopwatch.GetTimestamp();
         DriverTimer.Paused = true;
         work();
@@ -83,7 +83,7 @@ public static class PerfRun
         if (_prof is { } prof && last != 0)
         {
             if (_frames == 0) { _drv0 = _drvW = DriverTimer.Totals; _gc = gc; _probe!.Restart(); }
-            // EndDrawing first draws what raylib still holds: that part is ours, not the swap.
+            // GameWindow.EndFrame first draws what raylib still holds: that part is ours, not the swap.
             long flush = DriverTimer.Ticks - _swapDriver, swap = now - _beforeSwap - flush;
             double k = 1000.0 / Stopwatch.Frequency, cpu = (now - last - swap) * k, interval = (now - last) * k;
             _swapTicks += swap;
