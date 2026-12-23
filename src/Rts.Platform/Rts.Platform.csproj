@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The doors to the machine: window, input, clipboard, cursor, and the plain types that go through them
+       (docs/architecture/platform.md). No package and no reference to the game; SDL3 enters here in VK4. -->
+
+</Project>
