@@ -17,11 +17,14 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 - `Input/SelectionController`: selection, control groups, right-click orders, attack-move and patrol modes;
   (R1) The unit under the cursor: `SelectionController.PickUnit` over `Input/UnitPicker.cs` (all units projected once per snapshot,
   camera and window size, shared by every caller: ask it as often as needed, never project units one by one with `Draw3D.WorldToScreen`).
+  (R3) A click, a box, the on-screen keys and "nearest unit" go by the place a unit is DRAWN at (`PoseTable.PlaceAt`), not by the tick's: the
+  picker's list holds for the whole tick, with how far each unit can get in it, and only the few within reach of the mouse are placed for the
+  frame. Box, double-click and keys: `ScreenSelection` (same file), on the click only; a unit behind the camera is on no part of the screen.
   `Input/ContextOrders` (engineers: wreck → reclaim, damaged/unfinished → repair, factory → assist) + `UI/CursorHint`.
   Builders for these context orders (`ContextOrders.IsBuilder`) = mobile units or engineering stations with build power;
   capturers (`IsCapturer`, the context Capture and the E toggle in `UnitToggles`) = mobile builders only: a station
-  never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D snapshot
-  position (`SelectionController.PickUnit` / `BoxSelect`, `UI/SelectionBrackets`), so no special case for height.
+  never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D
+  place (`SelectionController.PickUnit` / `BoxSelect`, `UI/SelectionBrackets`), so no special case for height.
   `UI/UnitIcons` (strategic icon colour + label): stations take the engineer colour; an Orbital unit is labelled "SAT".
 - `UI/Hud`: resources, selection summary, help. `UI/ResourceBar.cs` (drawn by `Hud`): the top mass / energy bar
   (stored/max, income, expense, net, flashing STALL below 100 % efficiency, hover tooltip; `RightEdge` = where the

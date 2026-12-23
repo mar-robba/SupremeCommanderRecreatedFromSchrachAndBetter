@@ -50,6 +50,23 @@ public static class OrderOverlay
             return true;
         }
 
+        /// <summary>For everything within <paramref name="near"/> world units of <paramref name="p"/>: a point one unit from it is at most
+        /// <paramref name="perUnit"/> pixels from <paramref name="s"/> (the place of p), infinite where the plane of the camera may lie
+        /// between. False when all of it is behind the camera.</summary>
+        public bool ProjectAround(Vector3 p, float near, out Vector2 s, out float perUnit)
+        {
+            var clip = Vector4.Transform(new Vector4(p, 1f), _vp);
+            (s, perUnit) = (default, float.PositiveInfinity);
+            if (clip.W <= -near) return false;
+            if (clip.W <= near + 1e-3f) return true;
+            // From the centre: a step d on the screen's plane moves the point by focal * d / depth, one in depth by its own distance * d / depth.
+            var fromCentre = new Vector2(clip.X * _w, -clip.Y * _h) * (0.5f / clip.W);
+            float focal = new Vector3(_vp.M12, _vp.M22, _vp.M32).Length() * _h * 0.5f;
+            s = fromCentre + new Vector2(_w, _h) * 0.5f;
+            perUnit = MathF.Sqrt(focal * focal + fromCentre.LengthSquared()) / (clip.W - near);
+            return true;
+        }
+
         /// <summary>Pixels per world unit at <paramref name="p"/> (screen radius of a unit = radius × this).</summary>
         public float PixelsPerUnit(Vector3 p, Vector3 cameraRight)
             => Project(p, out var a) && Project(p + cameraRight, out var b) ? Vector2.Distance(a, b) : 0f;
