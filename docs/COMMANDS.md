@@ -136,6 +136,15 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (C3) joints: `--cad-pose JOINT=V[,...]` (hold values, degrees / mm), `--cad-clip NAME[@T]` (every CAD unit loops the clip, or holds it at T s), `--cad-joints` (pivots, axes, names and values over the model),
   studio `--studio-clip NAME@T[,T...]` or `NAME@FROM-TO:FPS` (every view at every clip time); golden values: `python3 -I tools/models/cad_golden.py [--check]`
 
+## GPU laboratory
+`src/Rts.Gpu` on its own ([gpu.md](architecture/gpu.md)); below, LAB = `dotnet run --project tools/Rts.GpuLab --`.
+- Tests: `dotnet test tests/Rts.Gpu.Tests` (no window, no card; needs Ubuntu's `vulkan-validationlayers`, `mesa-vulkan-drivers`). `RTS_GPU_BLESS=1` remakes the reference pictures: look at them.
+- `LAB list` (the cards) · `LAB triangle|instances|compute [--out F.png] [--size WxH] [--frame N]` (no window) · `LAB lost` (report of a simulated loss) · all: `[--gpu N] [--no-validation]`
+- `LAB window [SAMPLE] [--seconds N]` · `LAB resize [--events N]`: 200 window events in a row; both `[--system x11|wayland]`. **`resize` takes the whole screen for a moment**: never several in a row on a desktop in use.
+- On a screen of its own (GNOME 50): in a private `XDG_RUNTIME_DIR` and `HOME`, `dbus-run-session -- gnome-shell --headless --wayland-display lab --virtual-monitor 1280x720 --virtual-monitor 1024x600`;
+  give LAB that `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=lab`, and for X11 the `DISPLAY` its log names with `XAUTHORITY` = `.mutter-Xwaylandauth.*` there. Wayland also needs something that keeps drawing beside it (`vkcube --wsi wayland`), see the limits in gpu.md.
+- Shaders: `python3 -I tools/gpu/shaders.py` (needs `glslc`, `spirv-tools`).
+
 ## Visual checks
 - Shot list (V13, visual regression set, architecture/rendering.md "Art direction"): `dotnet build -c Release src/Rts.Client` then `dotnet run -c Release --no-build --project src/Rts.Client -- --shotlist [data/visual/shotlist.txt] [--shot-size 1920x1080] [--out screenshots/shotlist] [--only a,b] [--tile 640] [--compare|--bless [DIR]]` (~2 min: every scene × close / mid / far at fixed seeds, ticks, cameras → `OUT/sheet.png` labelled with GPU ms + `OUT/shots.txt`; Read only the sheet; every wave closing runs it; (A6) `--compare` = thumbnail check against `tests/Rts.Client.Tests/Fixtures/shots`, exit 1 = a blank / missing / changed view, framed red on the sheet; `--bless` rewrites the thumbnails after an intended look change; nightly line `shot thumbs`)
 - **Visual check (agents must use this after client changes):**

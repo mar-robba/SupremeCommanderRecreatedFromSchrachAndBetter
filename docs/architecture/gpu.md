@@ -1,0 +1,43 @@
+# GPU: Rts.Gpu, the small Vulkan layer (track R, VK2)
+
+`src/Rts.Gpu` draws with Vulkan 1.3 and knows nothing of the game; `tools/Rts.GpuLab` is the program that shows it, `tests/Rts.Gpu.Tests`
+the proof. **The game does not use it yet** (VK4 on). Design and decisions: [track R](../roadmap2/track-R-render-core.md) sections 4.1-4.3.
+
+**Contracts of this area**
+- Only `src/Rts.Gpu` names Vulkan, and no public type of it shows a type of the binding. It does not name the window library: a window is an
+  `IGpuSurfaceSource` (instance extensions, a surface, the size in pixels; size zero = nothing to draw to).
+- One thread records and submits. One graphics queue, two frames in flight, one timeline semaphore that counts submissions; whatever waits for
+  the card keeps the number it waits for. What is destroyed is freed when the frames that may use it are over.
+- Resources are numbered handles with an owner's name; a use after the end throws, a forgotten one is an error at `GpuDevice.Dispose`.
+- Every barrier is written by hand as a pair of `GpuUse` until VK3 derives them from the list of passes.
+- **Every wait has an end.** The card: `GpuDevice.HangSeconds` (20 s), then it counts as lost; the waits of Vulkan without a limit (queue,
+  device) come only after that one. An image of the window: 250 ms, then `GpuSwapchain.Acquire` gives null and the frame goes on without a picture.
+- A lost device is an ending: `GpuDevice.Lost` once with a `GpuLostReport`, then `GpuDeviceLostException` from every call. After a hang nothing is
+  freed. The size asked of a window is compared with the size asked before, never with the size given.
+- One message of the validation layer = a red test. A machine without the layer or without the processor-only driver: red, with the package's name.
+
+**Files**
+| File | Holds |
+|---|---|
+| `GpuOptions.cs`, `GpuException.cs` | what a device is made with, the cards as listed, the surface source; the errors |
+| `GpuInstance.cs`, `GpuAdapter.cs` | loader, validation and its messages; what each card has or lacks, and the choice (`--gpu`, or by kind) |
+| `GpuDevice.cs` | start and end; its parts: `GpuDevice.Frames.cs` (frames, submissions, late deletion, GPU times), `GpuDevice.Resources.cs` (memory, buffers, textures, samplers), `GpuDevice.Transfers.cs` (upload ring, reading back), `GpuDevice.Pipelines.cs`, `GpuDevice.Lost.cs` (breadcrumbs, markers, the report) |
+| `GpuCommands.cs`, `GpuUse.cs` | what a frame records: passes, draws, barriers; the uses a barrier goes between |
+| `GpuSwapchain.cs` | the images of a window: resize, vsync, lost surface |
+| `GpuLostReport.cs` | the report's text and how far each pass got |
+| `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
+| `PngFile.cs` | pictures of samples and tests |
+
+Shaders: GLSL beside the samples, SPIR-V committed; `tools/gpu/shaders.py` compiles and checks them. The tests need no shader tool.
+Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names the driver), the swapchain through a surface without a window
+(`VK_EXT_headless_surface`). Window events only in the laboratory (`resize`, [COMMANDS](../COMMANDS.md) "GPU laboratory").
+
+**Limits**
+- Validation (1.4.341) never sees a missing barrier on a buffer that shaders reach by its **address**. VK3: a pass gets the address only by declaring the use.
+- Which pass was running at a loss is exact only with `VK_AMD_buffer_marker`; elsewhere "unknown".
+- X11: a growing window shows its new strip black until the next picture, and a window shown again is black before its first one: the X server
+  resizes and maps before the program can draw. The layer remakes its images in the first frame that knows the size. By reading, not measured.
+- SDL keeps "minimised" over a hide: hide + show brings a minimised window back **minimised**. Restore it while hidden.
+- Wayland: a program can neither bring its window back from minimised nor move it to another screen.
+- Mutter 50.1 `--headless` stops showing a window with vsync when nothing else on that screen is drawn: images late for ever. Not seen on a real screen.
+- Wine: samples without a window equal to Linux to the pixel; in a window the images stop after 17 pictures. Open, for VK4.
