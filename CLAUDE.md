@@ -58,4 +58,5 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
    `git commit -n` or a change of `core.hooksPath`.
 12. **We are rewriting the engine, not the game** (owner, 2026-12-23: "assolutamente importantissima"): engine work (ROADMAP2 track R) changes how
    the game draws and talks to the machine. Rules of play, units, controls and what the menus do stay as they are; no feature and no redesign is
-   added on the way. The old picture is not copied either: as good or better is enough, only real errors are repaired (track R, 4.1 rule 5).
+   added on the way. The old picture is not copied either: as good or better is enough, only real errors are repaired, and **what Vulkan can do
+   better, in look or speed, is done the better way** (track R, 4.1 rule 5).
