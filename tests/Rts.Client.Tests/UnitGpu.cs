@@ -6,7 +6,16 @@ namespace Rts.Client.Tests;
 /// <summary>A device on the processor-only driver for the tests of the unit tables: one message of the validation layer fails the test, or a pipeline made after loading.</summary>
 internal static class UnitGpu
 {
+    /// <summary>One device at a time: Vulkan's loader walks its list of all instances and devices without a lock when an object gets its name
+    /// (loader_get_icd_and_device), and dies when another thread of the test program makes or frees a device in that moment. The game has one.</summary>
+    static readonly Lock Alone = new();
+
     public static void Run(Action<GpuDevice> body)
+    {
+        lock (Alone) RunAlone(body);
+    }
+
+    static void RunAlone(Action<GpuDevice> body)
     {
         var faults = new List<string>();
         using (var device = new GpuDevice(new GpuOptions

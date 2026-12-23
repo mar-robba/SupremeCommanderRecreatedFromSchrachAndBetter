@@ -40,9 +40,9 @@ public class UnitNumbersTests(ITestOutputHelper output)
     [InlineData("all", 900)]
     public void OfABattle(string name, float away) => UnitGpu.Run(device =>
     {
-        using var pool = new MeshPool(device, PoseTableTests.Db);
-        pool.Fill(Enumerable.Range(0, PoseTableTests.Db.Count));
-        using var units = new UnitPass(device, pool, null, GpuFormat.Rgba8);
+        using var pipelines = new UnitPipelines(device, GpuFormat.Rgba8);
+        using var units = new UnitPass(device, pipelines, PoseTableTests.Db, null);
+        units.Pool.Fill(Enumerable.Range(0, PoseTableTests.Db.Count));
         using var poses = new PoseTable(PoseTableTests.Db, null, 0);
         device.EndLoading();
         SimSnapshot[] ticks = [Battle(1), Battle(2), Battle(3)];
@@ -81,7 +81,7 @@ public class UnitNumbersTests(ITestOutputHelper output)
         long sent = units.FrameBytes - before;
         output.WriteLine($"{name}: {units.Selection.Count} solid, {units.Seen.Units} seen in {units.Seen.Groups} groups; a frame's selection {times[Frames / 2]:0.000} ms (95 of 100 under {times[Frames * 95 / 100]:0.000}), {sent / 1024.0:0.0} KB; a tick {tick:0.00} ms, {Count * Unsafe.SizeOf<UnitRow>() / 1e6:0.00} MB");
         Assert.Equal(0, allocated);
-        Assert.InRange(sent, 1, 2 * (Count * sizeof(uint) + 2 * pool.Blueprints.Count * Unsafe.SizeOf<IndexedDraw>()));
+        Assert.InRange(sent, 1, 2 * (Count * sizeof(uint) + 2 * PoseTableTests.Db.Count * Unsafe.SizeOf<IndexedDraw>()));
         device.BeginFrame();
         device.EndFrame();
     });

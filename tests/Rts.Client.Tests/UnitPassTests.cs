@@ -27,7 +27,7 @@ public class UnitPassTests
         readonly TextureHandle _picture, _depth, _shadowMap, _picture4, _depth4;
         readonly SamplerHandle _comparing;
         readonly BufferHandle _frame;
-        readonly MeshPool _pool;
+        readonly UnitPipelines _pipelines;
         public readonly PoseTable Poses = new(Db, null, 0);
         public readonly UnitPass Units;
 
@@ -41,11 +41,18 @@ public class UnitPassTests
             _picture4 = device.CreateTarget("test", "picture of 4 samples", GpuFormat.Rgba8, GpuTextureUse.ColorTarget, samples: 4);
             _depth4 = device.CreateTarget("test", "depth of 4 samples", GpuFormat.Depth32, GpuTextureUse.DepthTarget, samples: 4);
             _comparing = device.CreateSampler("shadow", linear: false, repeat: false, compare: true);
-            _frame = device.CreateBuffer("test", "frame", Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>());
-            _pool = new MeshPool(device, Db);
-            Units = new UnitPass(device, _pool, null, GpuFormat.Rgba8);
+            _frame = device.CreateBuffer("test", "frame", Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>() + Unsafe.SizeOf<Fog>());
+            device.Upload<Fog>(_frame, Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>(), [new Fog { HazeFrom = 1e6f, HazeTo = 2e6f }]); // clear, and no fog of war
+            _pipelines = new UnitPipelines(device, GpuFormat.Rgba8);
+            Units = new UnitPass(device, _pipelines, Db, null);
             Units.SetArmies(Armies);
             device.EndLoading();
+        }
+
+        FrameAddresses Blocks(GpuCommands commands)
+        {
+            ulong view = commands.AddressOf(_frame), sun = view + (ulong)Unsafe.SizeOf<View>();
+            return new(view, sun, sun + (ulong)Unsafe.SizeOf<Sun>());
         }
 
         /// <summary>Looks at the middle of the map from the south, from above.</summary>
@@ -71,7 +78,7 @@ public class UnitPassTests
                 made += GC.GetAllocatedBytesForCurrentThread() - before;
                 casters.Begin();
                 before = GC.GetAllocatedBytesForCurrentThread();
-                Units.Draw(commands, commands.AddressOf(_frame), commands.AddressOf(_frame) + (ulong)Unsafe.SizeOf<View>(), fromSun: true, 1, default, time);
+                Units.Draw(commands, Blocks(commands), fromSun: true, 1, default, time);
                 made += GC.GetAllocatedBytesForCurrentThread() - before;
                 commands.EndPass();
             }
@@ -83,7 +90,7 @@ public class UnitPassTests
             made += GC.GetAllocatedBytesForCurrentThread() - before;
             world.Begin();
             before = GC.GetAllocatedBytesForCurrentThread();
-            Units.Draw(commands, commands.AddressOf(_frame), commands.AddressOf(_frame) + (ulong)Unsafe.SizeOf<View>(), fromSun: false, samples,
+            Units.Draw(commands, Blocks(commands), fromSun: false, samples,
                 shadows ? (commands.NumberOf(_shadowMap), _device.NumberOf(_comparing)) : default, time);
             made += GC.GetAllocatedBytesForCurrentThread() - before;
             commands.EndPass();
@@ -111,7 +118,7 @@ public class UnitPassTests
         {
             Units.Dispose();
             Poses.Dispose();
-            _pool.Dispose();
+            _pipelines.Dispose();
             foreach (TextureHandle texture in (TextureHandle[])[_picture, _depth, _shadowMap, _picture4, _depth4]) _device.Destroy(texture);
             _device.Destroy(_comparing);
             _device.Destroy(_frame);

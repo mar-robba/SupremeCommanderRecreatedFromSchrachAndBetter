@@ -80,7 +80,11 @@ public sealed partial class GameSession
         TeleportHud.DrawWorld(ctx, _selection, cur);
         if (interactive) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); }
         _prof.Lap("shapes3d");
-        Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha);
+        UnitPass? units = IconRenderer.MeshesVisible(_camera.Distance) && BareScene.Shows(ScenePart.Units) ? _units : null;
+        units?.SetArmies(ctx.ArmyColors);
+        units?.Update(_interp.Poses!, cur);
+        _prof.Lap("units");
+        Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha, units);
         _prof.Lap("scene");
         if (!BareScene.Shows(ScenePart.Flat)) // (VK5) --bare
         {

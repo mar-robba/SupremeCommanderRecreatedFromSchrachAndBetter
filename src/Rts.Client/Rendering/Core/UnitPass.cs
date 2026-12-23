@@ -3,15 +3,42 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Rts.Client.ShaderData;
 using Rts.Gpu;
+using Rts.Platform;
+using Rts.Sim.Data;
 using Rts.Sim.Map;
 using Rts.Sim.Snapshot;
 
 namespace Rts.Client.Rendering;
 
+/// <summary>The pipelines of <see cref="UnitPass"/>: they live as long as the device, a game only borrows them (made before <c>EndLoading</c>).</summary>
+public sealed class UnitPipelines : IDisposable
+{
+    readonly GpuDevice _device;
+    internal readonly PipelineHandle FromSun, Seen, Seen4;
+
+    /// <param name="color">The format of the picture; its depth is that of the layer.</param>
+    public UnitPipelines(GpuDevice device, GpuFormat color)
+    {
+        _device = device;
+        var seen = new GpuPipeline("units 1") { Vertex = VulkanFrame.Shader("units.vert"), Fragment = VulkanFrame.Shader("units.frag"), Color = color, Depth = true };
+        FromSun = device.CreatePipeline(new GpuPipeline("unit shadows") { Vertex = VulkanFrame.Shader("units-shadow.vert"), Depth = true });
+        Seen = device.CreatePipeline(seen);
+        Seen4 = device.CreatePipeline(seen with { Name = "units 4", Samples = 4 });
+    }
+
+    public void Dispose()
+    {
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, Seen, Seen4]) _device.Destroy(pipeline);
+    }
+}
+
+/// <summary>Where the blocks of a frame are on the card: asked for in the pass that declares to read them.</summary>
+public readonly record struct FrameAddresses(ulong View, ulong Sun, ulong Fog);
+
 /// <summary>
 /// The solid units of a frame from tables: one indirect call for the sun's shadow and one for the picture, whatever their number and models. In this order:
 /// <see cref="Update"/> when the poses are built, <see cref="Choose"/> once a frame, then in each of the two passes <see cref="Declare"/> before
-/// <c>Begin</c> and <see cref="Draw"/> after it. Other looks (<see cref="UnitLook"/>) are not drawn here.
+/// <c>Begin</c> and <see cref="Draw"/> after it. It lives as long as a game, with the models in it (<see cref="Pool"/>). Other looks (<see cref="UnitLook"/>) are not drawn here.
 /// </summary>
 public sealed class UnitPass : IDisposable
 {
@@ -19,7 +46,7 @@ public sealed class UnitPass : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     public struct UnitsParameters
     {
-        public ulong View, Sun, Before, Now, OfFrame, Seen, Models, Vertices, Armies;
+        public ulong View, Sun, Fog, Before, Now, OfFrame, Seen, Models, Vertices, Armies;
         public uint ShadowMap, ShadowSampler;
         public float Time;
         public uint Unused;
@@ -37,29 +64,25 @@ public sealed class UnitPass : IDisposable
     }
 
     readonly GpuDevice _device;
-    readonly MeshPool _pool;
+    readonly UnitPipelines _pipelines;
     readonly UnitTable _table;
-    readonly PipelineHandle _fromSun, _seen, _seen4;
     readonly BufferHandle _armies;
     readonly Vector4[] _colors = new Vector4[MaxArmies];
     readonly Listed _camera = new(), _sun = new();
 
-    /// <param name="color">The format of the picture; its depth is that of the layer.</param>
-    public UnitPass(GpuDevice device, MeshPool pool, Terrain? terrain, GpuFormat color)
+    public UnitPass(GpuDevice device, UnitPipelines pipelines, BlueprintDb blueprints, Terrain? terrain)
     {
-        (_device, _pool, _table, Selection) = (device, pool, new UnitTable(device), new UnitSelection(pool, terrain));
-        var shadow = new GpuPipeline("unit shadows") { Vertex = VulkanFrame.Shader("units-shadow.vert"), Depth = true };
-        var seen = new GpuPipeline("units 1") { Vertex = VulkanFrame.Shader("units.vert"), Fragment = VulkanFrame.Shader("units.frag"), Color = color, Depth = true };
-        _fromSun = device.CreatePipeline(shadow);
-        _seen = device.CreatePipeline(seen);
-        _seen4 = device.CreatePipeline(seen with { Name = "units 4", Samples = 4 });
+        (_device, _pipelines, _table, Pool) = (device, pipelines, new UnitTable(device), new MeshPool(device, blueprints));
+        Selection = new UnitSelection(Pool, terrain);
         _armies = device.CreateBuffer("units", "army colors", MaxArmies * Unsafe.SizeOf<Vector4>());
         Array.Fill(_colors, new Vector4(0.7f, 0.7f, 0.7f, 1));
         device.Upload<Vector4>(_armies, 0, _colors);
         foreach (Listed list in (Listed[])[_camera, _sun])
-            list.Draws = device.CreateBuffer("units", "draws", (long)pool.Blueprints.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
+            list.Draws = device.CreateBuffer("units", "draws", (long)blueprints.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
     }
 
+    /// <summary>Empty at first: whoever loads a game fills it with the models of its factions.</summary>
+    public MeshPool Pool { get; }
     public UnitSelection Selection { get; }
 
     /// <summary>What <see cref="Choose"/> found last.</summary>
@@ -71,6 +94,13 @@ public sealed class UnitPass : IDisposable
     public long FrameBytes { get; private set; }
 
     /// <summary>Sends the colors when one is another.</summary>
+    public void SetArmies(ReadOnlySpan<Colour> colors)
+    {
+        Span<Vector4> made = stackalloc Vector4[Math.Min(colors.Length, MaxArmies)];
+        for (int i = 0; i < made.Length; i++) made[i] = new Vector4(colors[i].R, colors[i].G, colors[i].B, 255) / 255;
+        SetArmies(made);
+    }
+
     public void SetArmies(ReadOnlySpan<Vector4> colors)
     {
         colors = colors[..Math.Min(colors.Length, MaxArmies)];
@@ -120,31 +150,29 @@ public sealed class UnitPass : IDisposable
     {
         Listed list = fromSun ? _sun : _camera;
         if (list.Of.Units == 0) return pass;
-        pass.Reads(_table.Before).Reads(_table.Now).Reads(list.Entries).Draws(list.Draws).Reads(_pool.Models).Reads(_pool.Vertices).Indices(_pool.Indices);
+        pass.Reads(_table.Before).Reads(_table.Now).Reads(list.Entries).Draws(list.Draws).Reads(Pool.Models).Reads(Pool.Vertices).Indices(Pool.Indices);
         return fromSun ? pass : pass.Reads(_armies);
     }
 
-    /// <param name="view">The address of this frame's <see cref="View"/>, and of its <see cref="Sun"/>.</param>
     /// <param name="fromSun">In a pass with only depth, one sample; else in the picture.</param>
     /// <param name="shadow">Number of the shadow map and of the sampler that compares; 0 = no shadows.</param>
     /// <param name="time">Seconds, for what moves by itself.</param>
-    public void Draw(GpuCommands commands, ulong view, ulong sun, bool fromSun, int samples, (uint Map, uint Sampler) shadow, float time)
+    public void Draw(GpuCommands commands, in FrameAddresses frame, bool fromSun, int samples, (uint Map, uint Sampler) shadow, float time)
     {
         Listed list = fromSun ? _sun : _camera;
         if (list.Of.Units == 0) return;
-        commands.SetPipeline(fromSun ? _fromSun : samples > 1 ? _seen4 : _seen);
-        commands.BindIndices(_pool.Indices);
+        commands.SetPipeline(fromSun ? _pipelines.FromSun : samples > 1 ? _pipelines.Seen4 : _pipelines.Seen);
+        commands.BindIndices(Pool.Indices);
         commands.Push(new UnitsParameters
         {
-            View = view, Sun = sun, Before = commands.AddressOf(_table.Before), Now = commands.AddressOf(_table.Now), Seen = commands.AddressOf(list.Entries), Models = commands.AddressOf(_pool.Models),
-            Vertices = commands.AddressOf(_pool.Vertices), Armies = fromSun ? 0 : commands.AddressOf(_armies), ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler, Time = time,
+            View = frame.View, Sun = frame.Sun, Fog = frame.Fog, Before = commands.AddressOf(_table.Before), Now = commands.AddressOf(_table.Now), Seen = commands.AddressOf(list.Entries), Models = commands.AddressOf(Pool.Models),
+            Vertices = commands.AddressOf(Pool.Vertices), Armies = fromSun ? 0 : commands.AddressOf(_armies), ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler, Time = time,
         });
         commands.DrawIndexedIndirect(list.Draws, 0, list.Of.Groups);
     }
 
     public void Dispose()
     {
-        foreach (PipelineHandle pipeline in (PipelineHandle[])[_fromSun, _seen, _seen4]) _device.Destroy(pipeline);
         foreach (Listed list in (Listed[])[_camera, _sun])
         {
             _device.Destroy(list.Draws);
@@ -152,5 +180,6 @@ public sealed class UnitPass : IDisposable
         }
         _device.Destroy(_armies);
         _table.Dispose();
+        Pool.Dispose();
     }
 }
