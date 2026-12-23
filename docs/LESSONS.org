@@ -1237,3 +1237,15 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: ~StandIn~ mette una funzione del test al posto di una del driver, e ogni riparazione è stata vista rossa senza la sua correzione
   (~1fbe86d~). Lezione: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive; "tutto è controllato" in
   un'intestazione vuole un test o un grep che lo dimostri.
+
+** Misure prese di fila su un portatile che si scalda
+- Errore: (R1 b) 32 giri uno dopo l'altro davano fotogrammi da 1,2 a 2 volte più lunghi di quelli presi con la macchina fresca: processore e scheda abbassano gli
+  orologi dopo pochi minuti, e i primi giri della lista non erano confrontabili con gli ultimi.
+- Soluzione: una pausa di 35 secondi prima di ogni giro e gli orologi scritti accanto a ogni numero; i giri di fila sono una colonna a parte ("hot"),
+  più vicina a una partita lunga. Lezione: fresco si confronta con fresco; una lista lunga di misure si prova prima con la stessa riga all'inizio e alla fine.
+
+** Lo strumento che stampa dentro il fotogramma che misura
+- Errore: (R1 b) il fotogramma peggiore di ogni giro con ~--perf-log~ era sempre di circa 36 ms: era la riga stampata una volta al secondo da ~PerfLog.Tick~, non il gioco
+  (10-13 ms con 5.000 unità).
+- Soluzione: lo stesso giro ripetuto senza stampe ha mostrato il valore vero; la riparazione (~PerfRun.Outside~) è di VK1. Lezione: un massimo uguale in scene molto diverse è lo
+  strumento; ciò che uno strumento scrive sta fuori dal tempo che misura.

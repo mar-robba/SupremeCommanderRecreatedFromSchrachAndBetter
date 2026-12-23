@@ -4315,6 +4315,17 @@ barrier on a buffer reached by address (VK3: the address only by declaring the u
 runs, on the real desktop 8 of 490 came late: no cause found in the layer. Not tried: real Windows, two real screens. An image acquired and not given to
 `EndFrame` makes the next `Acquire` say "twice in a frame". A machine without Vulkan's loader is tested only for the text of its message.
 
+### (R1 b) The measuring run — report (merged 2026-12-23, 545716f)
+One agent, 2 h 17 min (est. one hour: half of the runs were taken again after a pause, see below), docs and five rows of `docs/perf/history.csv`, no source. The numbers are in
+track R section 1.5, the targets drawn from them in section 10.
+
+**Found.** At 16k units in the dearest view the card needs 13.4 ms and the processor 12.2; on a hot laptop 17.0 and 17.2. The driver is a small part (0.2-1.3 ms). The instruments cost nothing
+measurable. 78 reference pictures taken again: 0 different pixels.
+**Plan corrected.** "The CPU gives in first" was wrong: both do; the order of the modules stands (D1). R7's targets are brought to the units a camera really shows (about 10,000 of
+16,000). The copy of the screen for the water (1.0 ms a frame) goes to VK6.
+**Not done.** The far corner of the 4096 map (memory: 6.3 GB free of the 7 wanted); CAD crowds (S1 not merged, R7).
+**Known issue.** `PerfLog.Tick` prints inside a frame once a second: every `max` of a `--perf-log` run is that print (about 36 ms). VK1 repairs it.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
