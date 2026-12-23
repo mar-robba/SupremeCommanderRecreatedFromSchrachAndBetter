@@ -1214,3 +1214,26 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
 - Soluzione: ~PerfRun.Outside~ toglie quel tempo dal fotogramma e dal tempo del driver, e un test sul sorgente lo tiene fermo (~156d455~).
   Lezione: quando si uniscono uno strumento di cattura e uno di misura si guarda quale dei due sta dentro l'altro; un "fotogramma peggiore" che
   cade sempre nello stesso punto è lo strumento, non il gioco.
+
+** Attese di Vulkan senza una fine
+- Errore: (VK2) lo strato aspettava la coda e il dispositivo con le chiamate di Vulkan che non hanno un limite, e chiedeva un'immagine alla
+  finestra con lo stesso limite di 20 secondi della scheda. Una scheda muta avrebbe bloccato il programma per sempre alla chiusura; una finestra coperta lo fermava
+  20 secondi e poi sembrava una scheda persa.
+- Soluzione: ogni attesa ha una fine e un significato suo (~272ffb7~): prima si aspetta il contatore con un limite, solo dopo la chiamata senza
+  limite; una finestra che non dà immagini salta la figura, non il fotogramma. Lezione: di ogni attesa su qualcosa di esterno si scrive quanto dura al
+  massimo e che cosa vuol dire quando scade; due cause diverse non dividono lo stesso limite.
+
+** Una toppa che causava il guasto che doveva coprire
+- Errore: (VK2, X11) dopo "nascondi e mostra" la finestra tornava ridotta a icona. La colpa fu data al gestore delle finestre e il ciclo di prova la
+  riportava su da solo; ma SDL ricorda "ridotta" anche attraverso il nascondere, ed era il nostro stesso ripristino a ridurla di nuovo.
+- Soluzione: scritti nel log gli stati della finestra, la causa si è vista subito: si ripristina mentre è nascosta, e la toppa è stata tolta (~272ffb7~).
+  Lezione: prima di aggirare un comportamento "del sistema" si registra la sequenza degli stati, nostra parte compresa; una toppa si toglie e si
+  riprova quando la causa è trovata.
+
+** Strade d'errore che nessun test poteva percorrere
+- Errore: (VK2) 28 test verdi e nessun messaggio di Vulkan, ma la revisione ha trovato 11 difetti e la loro riparazione altri 4, tutti dove il driver risponde
+  male: risposte buttate mentre l'intestazione del file diceva "ogni risultato è controllato", oggetti non liberati quando il secondo non nasce, una
+  superficie distrutta due volte. Un driver sano quelle risposte non le dà mai.
+- Soluzione: ~StandIn~ mette una funzione del test al posto di una del driver, e ogni riparazione è stata vista rossa senza la sua correzione
+  (~1fbe86d~). Lezione: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive; "tutto è controllato" in
+  un'intestazione vuole un test o un grep che lo dimostri.

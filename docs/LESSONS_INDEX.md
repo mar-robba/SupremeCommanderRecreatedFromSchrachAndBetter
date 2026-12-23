@@ -130,6 +130,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Un modello pieno di dettagli che da lontano è un mattone grigio**: un modello si giudica prima alla distanza di gioco; togliere dettagli ripetuti prima di aggiungerne.
 - **Una regola di aspetto unica per famiglie che si vedono da distanze diverse**: una regola "per famiglia" vuole la famiglia giusta (per il terreno: strato × bioma); lo mostra `--shotlist`.
 - **Una lista svuotata a mano in più posti**: svuotare e liberare passano da un metodo solo, che elenca tutto; un test per riflessione trova il campo dimenticato.
+- **Attese di Vulkan senza una fine**: ogni attesa su qualcosa di esterno ha un massimo e un significato suo quando scade.
+- **Una toppa che causava il guasto che doveva coprire**: prima di aggirare "il sistema" si registra la sequenza degli stati, nostra parte compresa.
 
 ## 10. Interfaccia, tasti, opzioni
 - **Conflitti tra tasti rapidi**: un tasto con più usi si decide in base alla selezione (`Input/SharedHotkeys.cs`).
@@ -192,6 +194,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
 - **Miniature prese da una finestra tagliata dal desktop**: di un'immagine di riferimento si controlla la misura ottenuta, non quella chiesta.
 - **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
+- **Strade d'errore che nessun test poteva percorrere**: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive.
 - **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.
 
 ## 15. Mappe e terreno

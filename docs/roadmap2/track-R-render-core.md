@@ -610,7 +610,7 @@ The default stands until answered. **Closed**: whether to go to Vulkan (yes, imp
 because the reference pictures need them right); R-Q5, Unreal's source (no licence); R-Q6, whether the modules that draw wait for the base (yes, and
 all the others with them: ROADMAP2 section 5b).
 - **R-Q1 Start.** R1 now, in its own session? It needs the machine quiet while it measures. Default: only after the owner's yes.
-- **R-Q3 Old graphics cards.** The game will ask for Vulkan 1.3. From memory, to be checked in VK2: NVIDIA since about 2014, AMD since about 2016,
+- **R-Q3 Old graphics cards.** The game will ask for Vulkan 1.3. From memory, not checked (VK2 had one card and the processor-only driver): NVIDIA since about 2014, AMD since about 2016,
   Intel since about 2015, with recent drivers; older ones no longer start the game, and there is no Mac version. Default: accepted, it follows from
   the decision.
 - **R-Q4 The corrections to S2 and S3** of the CAD track (section 8). May they go to that session? With Vulkan there is one more: their drawing part
