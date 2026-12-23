@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Rts.Platform.Media;
 
 /// <summary>A letter in a <see cref="FontAtlas"/>, in pixels at the atlas' size: its picture, where it goes from the pen (which
@@ -20,14 +22,33 @@ public sealed class FontAtlas
     public byte[] Alpha { get; private set; }
     public Glyph[] Glyphs { get; }
 
+    /// <summary>How many pixels around the picture of a letter are drawn with it (its soft edge when the size is not the atlas').</summary>
+    public int DrawnPadding { get; private init; }
+    /// <summary>The texture shows its pixels as squares, without mixing neighbours.</summary>
+    public bool Pixelated { get; private init; }
+
     /// <summary>Space around each picture of a <see cref="Coverage"/> atlas.</summary>
     public const int CoveragePadding = 4;
 
+    /// <summary>Pixels between the lines of a text with line breaks.</summary>
+    public const int LineSpacing = 2;
+
     /// <summary>The letters as they are at <paramref name="size"/> pixels, row after row.</summary>
-    public static FontAtlas Coverage(TrueTypeFont font, int size, ReadOnlySpan<int> codepoints) => new(font, size, codepoints, false, CoveragePadding);
+    public static FontAtlas Coverage(TrueTypeFont font, int size, ReadOnlySpan<int> codepoints) =>
+        new(font, size, codepoints, false, CoveragePadding) { DrawnPadding = CoveragePadding };
 
     /// <summary>The distances from the edges of the letters, packed tightly with <paramref name="padding"/> around each.</summary>
     public static FontAtlas Distance(TrueTypeFont font, int size, ReadOnlySpan<int> codepoints, int padding) => new(font, size, codepoints, true, padding);
+
+    /// <summary>The small pixel font that needs no file, 10 pixels high.</summary>
+    public static FontAtlas BuiltIn { get; } = new();
+
+    private FontAtlas()
+    {
+        (Size, Width, Height, Pixelated) = (BuiltInFont.LetterHeight, BuiltInFont.Side, BuiltInFont.Side, true);
+        (Alpha, Glyphs) = BuiltInFont.Build();
+        IndexGlyphs();
+    }
 
     private FontAtlas(TrueTypeFont font, int size, ReadOnlySpan<int> codepoints, bool distance, int padding)
     {
@@ -57,6 +78,11 @@ public sealed class FontAtlas
                 if (w > 0) pictures[i].AsSpan(y * (int)r.Width, w).CopyTo(Alpha.AsSpan(((int)r.Y + y) * Width + x));
         }
         for (int y = Height - 3; y < Height; y++) Alpha.AsSpan(y * Width + Width - 3, 3).Fill(255); // raylib's white corner, for shapes
+        IndexGlyphs();
+    }
+
+    private void IndexGlyphs()
+    {
         for (int i = Glyphs.Length - 1; i >= 0; i--) _indexOf[Glyphs[i].Codepoint] = i;
     }
 
@@ -123,4 +149,34 @@ public sealed class FontAtlas
 
     /// <summary>The place in <see cref="Glyphs"/> of a character; a character the font does not have shows the question mark.</summary>
     public int IndexOf(int codepoint) => _indexOf.TryGetValue(codepoint, out int i) ? i : _indexOf.GetValueOrDefault('?');
+
+    /// <summary>
+    /// Width and height in pixels of a text drawn <paramref name="size"/> pixels high with <paramref name="spacing"/> pixels between the
+    /// letters. '\n' starts a new line, '\0' ends the text; nothing to draw = (0, 0). The result is raylib's (MeasureTextEx) to the bit.
+    /// </summary>
+    public Vector2 Measure(ReadOnlySpan<char> text, float size, float spacing = 0)
+    {
+        int end = text.IndexOf('\0');
+        if (end >= 0) text = text[..end];
+        if (text.IsEmpty) return default;
+        float width = 0, widest = 0, height = size;
+        int letters = 0, most = 0; // the spaces are counted on the line with the most letters, even if it is not the widest
+        foreach (var rune in text.EnumerateRunes())
+        {
+            letters++;
+            if (rune.Value != '\n')
+            {
+                ref readonly var g = ref Glyphs[IndexOf(rune.Value)];
+                width += g.Advance > 0 ? g.Advance : g.Rect.Width + g.OffsetX;
+            }
+            else
+            {
+                widest = Math.Max(widest, width);
+                (letters, width) = (0, 0);
+                height += size + LineSpacing;
+            }
+            most = Math.Max(most, letters);
+        }
+        return new(Math.Max(widest, width) * (size / Size) + (most - 1) * spacing, height);
+    }
 }

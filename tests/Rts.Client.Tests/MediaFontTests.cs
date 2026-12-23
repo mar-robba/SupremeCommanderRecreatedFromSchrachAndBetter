@@ -92,6 +92,63 @@ public unsafe class MediaFontTests
         Assert.Null(TrueTypeFont.Load(FontFile(false)[..3000]));
     }
 
+    /// <summary>raylib's MeasureTextEx, bit for bit, on a font of raylib's own (it asks for a texture number, never for a window).</summary>
+    [Fact]
+    public void TextIsAsWideAsRaylibsToTheBit()
+    {
+        string[] texts =
+        [
+            "", " ", "A", "Massa +12,5  Energia −340", "Perché l'unità è già lì: più di 100 €", "due\nrighe", "la prima è lunga\ncorta\n", "\n", "\n\nx",
+            "iiiiiiii\nMMMM", "a\0b", "\0", "中文 non c'è", "tab\tqui", "😀 fuori", "meta\uD83D", "→ • … — – ≈", new string('W', 300),
+        ];
+        int compared = 0;
+        foreach (bool bold in new[] { false, true })
+        {
+            var file = FontFile(bold);
+            var ttf = TrueTypeFont.Load(file)!;
+            foreach (var (type, atlasSize) in new[] { (FontType.Default, 9), (FontType.Default, 13), (FontType.Default, 19), (FontType.Sdf, UiFont.SdfBaseSize) })
+            {
+                var ours = type == FontType.Sdf ? FontAtlas.Distance(ttf, atlasSize, UiFont.Codepoints, UiFont.SdfAtlasPadding)
+                    : FontAtlas.Coverage(ttf, atlasSize, UiFont.Codepoints);
+                int n = 0;
+                GlyphInfo* glyphs;
+                fixed (byte* d = file)
+                fixed (int* cp = UiFont.Codepoints)
+                    glyphs = Raylib.LoadFontData(d, file.Length, atlasSize, cp, UiFont.Codepoints.Length, type, &n);
+                Rectangle* recs = null;
+                Raylib.UnloadImage(Raylib.GenImageFontAtlas(glyphs, &recs, n, atlasSize, type == FontType.Sdf ? UiFont.SdfAtlasPadding : 4, type == FontType.Sdf ? 1 : 0));
+                var theirs = new Font { BaseSize = atlasSize, GlyphCount = n, Texture = new Texture2D { Id = 1 }, Recs = recs, Glyphs = glyphs };
+                foreach (var text in texts)
+                    foreach (float size in type == FontType.Sdf ? [20, 23, 40, 71] : new float[] { atlasSize })
+                        foreach (float spacing in new[] { 0, 1, 2.5f })
+                        {
+                            Assert.Equal((text, size, spacing, Raylib.MeasureTextEx(theirs, text, size, spacing)), (text, size, spacing, ours.Measure(text, size, spacing)));
+                            compared++;
+                        }
+                Raylib.UnloadFontData(glyphs, n);
+                Raylib.MemFree(recs);
+            }
+        }
+        Assert.Equal(2 * (3 + 4) * 3 * texts.Length, compared);
+    }
+
+    /// <summary>raylib makes its built-in font only with a window: this is the digest of its letters, places and pixels, read from raylib 6.0
+    /// (2026-12-23) in a hidden one.</summary>
+    [Fact]
+    public void TheBuiltInFontIsRaylibs()
+    {
+        var font = FontAtlas.BuiltIn;
+        Assert.Equal((10, 128, 128, 224), (font.Size, font.Width, font.Height, font.Glyphs.Length));
+        Assert.Equal("F9CE82BD2E2BB9E7", Digest(font));
+    }
+
+    /// <summary>One line per letter, then the alpha of the atlas.</summary>
+    internal static string Digest(FontAtlas font)
+    {
+        var text = string.Join("\n", font.Glyphs.Select(g => FormattableString.Invariant($"{g.Codepoint} {g.OffsetX} {g.OffsetY} {g.Advance} {g.Rect.X} {g.Rect.Y} {g.Rect.Width} {g.Rect.Height}")));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData([.. System.Text.Encoding.ASCII.GetBytes(text), .. font.Alpha]))[..16];
+    }
+
     [Fact]
     public void AMissingCharacterShowsTheQuestionMark()
     {
