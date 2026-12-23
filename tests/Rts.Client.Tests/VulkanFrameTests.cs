@@ -233,6 +233,17 @@ public class VulkanFrameTests
         Assert.True(same > 61000, counted);
     }
 
+    /// <summary>(VK5) More shapes in a frame than <see cref="WorldShapes"/> has room for at the start (4096): the 12 edges of 626 units are all there.</summary>
+    [Fact]
+    public void ACrowdedFrameLosesNoShape()
+    {
+        string[] view = ["--nofog", "--frames", "12", "--camera", "128,128,150", "--exec", "spawn tank 500 me at 128,128"];
+        byte[] plain = Picture("crowd-none", view), with = Picture("crowd", [.. view, "--hitboxes"]);
+        int yellow = 0;
+        for (int i = 0; i < with.Length; i += 4) yellow += with[i] - plain[i] > 20 && with[i + 1] - plain[i + 1] > 20 ? 1 : 0;
+        Assert.True(yellow > 3300, $"yellow {yellow}"); // 3645; 1222 when only the first 4096 are drawn
+    }
+
     /// <summary>Pixels that a glow makes brighter, and those of them that are not bright themselves.</summary>
     private static (int Glowing, int InTheDark) Glow(byte[] with, byte[] without)
     {

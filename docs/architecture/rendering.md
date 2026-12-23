@@ -126,7 +126,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   `VulkanFrame.Begin` empties the list, `Scene/WorldShapes.cs` draws it in one instanced draw. So every `DrawWorld` of the frame comes **before**
   `ScenePasses.Record`, and what comes after it does not show. `ScenePasses.Overlays` is the last draw of the world, over sky, water and effects; it tests
   depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
-  Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground.
+  Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground. A circle has only the pieces that
+  the camera of `FrameView.Current` can tell from an arc (12 to 256).
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
   brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
 - `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
