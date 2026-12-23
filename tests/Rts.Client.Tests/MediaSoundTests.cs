@@ -274,28 +274,27 @@ public unsafe class MediaSoundDeviceTests(ITestOutputHelper log)
         {
             var pcm = Enumerable.Range(1, 60000).Select(i => (short)(32767 * Tone(i))).ToArray();
             foreach (var (rate, channels) in new[] { (44100, 1), (22050, 1), (44100, 2) })
+            foreach (var (volume, pan, pitch) in new[] { (1f, 0f, 1f), (0.7f, -0.4f, 0.8f) })
             {
+                // new sounds for each setting: raylib's resampler begins a second play with what it held when the first was stopped, a matter of chance
                 Sound theirs;
                 fixed (short* p = pcm) theirs = Raylib.LoadSoundFromWave(new Wave { FrameCount = (uint)(pcm.Length / channels), SampleRate = (uint)rate, SampleSize = 16, Channels = (uint)channels, Data = p });
                 var ours = output.Load(pcm, rate, channels)!;
                 var twin = ours.Twin()!;
-                foreach (var (volume, pan, pitch) in new[] { (1f, 0f, 1f), (0.7f, -0.4f, 0.8f) })
+                Raylib.SetSoundVolume(theirs, volume);
+                Raylib.SetSoundPan(theirs, pan);
+                Raylib.SetSoundPitch(theirs, pitch);
+                var expected = Hear(() => Raylib.PlaySound(theirs), () => Raylib.StopSound(theirs));
+                Assert.True(expected.Max() > 0.05f);
+                foreach (var voice in new[] { ours, twin })
                 {
-                    Raylib.SetSoundVolume(theirs, volume);
-                    Raylib.SetSoundPan(theirs, pan);
-                    Raylib.SetSoundPitch(theirs, pitch);
-                    var expected = Hear(() => Raylib.PlaySound(theirs), () => Raylib.StopSound(theirs));
-                    Assert.True(expected.Max() > 0.05f);
-                    foreach (var voice in new[] { ours, twin })
-                    {
-                        voice.SetVolume(volume);
-                        voice.SetPan(pan);
-                        voice.SetPitch(pitch);
-                        Assert.False(voice.IsPlaying);
-                        var heard = Hear(() => { voice.Play(); Assert.True(voice.IsPlaying); }, voice.Stop);
-                        Assert.False(voice.IsPlaying);
-                        Assert.Equal((rate, channels, volume, 0), (rate, channels, volume, Differences(expected, heard)));
-                    }
+                    voice.SetVolume(volume);
+                    voice.SetPan(pan);
+                    voice.SetPitch(pitch);
+                    Assert.False(voice.IsPlaying);
+                    var heard = Hear(() => { voice.Play(); Assert.True(voice.IsPlaying); }, voice.Stop);
+                    Assert.False(voice.IsPlaying);
+                    Assert.Equal((rate, channels, volume, 0), (rate, channels, volume, Differences(expected, heard)));
                 }
                 twin.Dispose();
                 ours.Dispose();
