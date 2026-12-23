@@ -198,6 +198,8 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
 - **Miniature prese da una finestra tagliata dal desktop**: di un'immagine di riferimento si controlla la misura ottenuta, non quella chiesta.
 - **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
+- **Un test sulle allocazioni che misurava il silenzio**: chi ripete una misura e tiene la migliore dimostra che ogni ripetizione fa lo stesso lavoro.
+- **Stesso profilo, stessa corrente, e i tempi saltano lo stesso**: accanto a un tempo stanno clock e temperatura; versioni alternate, giri con lo stesso clock.
 - **Strade d'errore che nessun test poteva percorrere**: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive.
 - **Un file incluso rinominato e la compilazione restava verde**: una compilazione che salta il lavoro si prova con un file cambiato, uno aggiunto e uno tolto.
 - **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.
