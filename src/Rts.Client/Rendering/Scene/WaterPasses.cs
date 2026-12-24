@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Rts.Client.ShaderData;
 using Rts.Gpu;
@@ -11,17 +12,27 @@ public sealed class WaterPasses : IDisposable
     private struct WakeParameters { public ulong Cells, Stamps; public WakeGrid Grid; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct WaterParameters { public ulong View, Sun, Fog, Sky, Lights, Water, Tiles, Corners, Wakes; public uint SolidDepth, Repeating; }
+    private struct WaterParameters { public ulong View, Sun, Fog, Sky, Lights, Water, Tiles, Corners, Wakes; public Vector2 Pixels; public Vector4 Copied; public uint SolidDepth, Repeating, Behind; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BehindParameters { public uint Picture, Smoothing; }
 
     private readonly GpuDevice _device;
-    private readonly PipelineHandle _stamps, _surface;
+    private readonly PipelineHandle _stamps, _surface, _copy;
     private readonly SamplerHandle _repeating;
+    /// <summary>What is solid as the pass "world" left it, only where water can show (<see cref="Copy"/>).</summary>
+    private readonly TextureHandle _behind;
     /// <summary>This frame's water: null = none in sight, and nothing of it is declared or drawn.</summary>
     private WaterMap? _shown;
+    /// <summary>The rectangle of the screen that can show it, from 0,0 to 1,1, and in pixels: the middle of the first and of the last.</summary>
+    private (Vector2 From, Vector2 To) _part;
+    private Vector4 _copied;
 
     public WaterPasses(GpuDevice device)
     {
         _device = device;
+        _behind = device.CreateTarget("scene", "behind the water", ScenePasses.WorldFormat, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
+        _copy = device.CreatePipeline(new GpuPipeline("behind the water") { Vertex = VulkanFrame.Shader("present.vert"), Fragment = VulkanFrame.Shader("water-behind.frag"), Color = ScenePasses.WorldFormat });
         _repeating = device.CreateSampler("water waves", linear: true, repeat: true);
         _stamps = device.CreatePipeline(new GpuPipeline("wake stamps") { Compute = VulkanFrame.Shader("wake-stamps.comp") });
         _surface = device.CreatePipeline(new GpuPipeline("water")
@@ -47,15 +58,33 @@ public sealed class WaterPasses : IDisposable
     /// <summary>Before the passes that show the water: is any in sight.</summary>
     public void Look(WaterMap? map, FrameView view)
     {
-        _shown = map?.OnScreen(view) != null ? map : null;
-        _shown?.Update();
+        _shown = null;
+        if (map?.OnScreen(view) is not { } part) return;
+        (_shown, _part) = (map, part);
+        map.Update();
+    }
+
+    /// <summary>After the solid world, before what is blended over it: what the water will show again, bent and tinted. No pass without water in sight.</summary>
+    public void Copy(GpuCommands commands, TextureHandle picture, SamplerHandle any, int width, int height)
+    {
+        if (_shown == null) return;
+        int left = (int)(_part.From.X * width), top = (int)(_part.From.Y * height);
+        int right = Math.Clamp((int)MathF.Ceiling(_part.To.X * width), left + 1, width), bottom = Math.Clamp((int)MathF.Ceiling(_part.To.Y * height), top + 1, height);
+        _copied = new Vector4(left + 0.5f, top + 0.5f, right - 0.5f, bottom - 0.5f);
+        commands.Pass("behind the water").Color(_behind, Vector4.Zero).Reads(picture).Begin();
+        commands.Area(width, height);
+        commands.Scissor(left, top, right - left, bottom - top);
+        commands.SetPipeline(_copy);
+        commands.Push(new BehindParameters { Picture = commands.NumberOf(picture), Smoothing = _device.NumberOf(any) });
+        commands.Draw(3);
+        commands.EndPass();
     }
 
     /// <summary>What <see cref="Draw"/> reads beside the map's ground, the frame and the lights.</summary>
-    public void Declare(GpuPass pass) => _shown?.Declare(pass);
+    public void Declare(GpuPass pass) => _shown?.Declare(pass).Reads(_behind);
 
     /// <summary>The surface, over what is solid and under all else that is blended: one draw of all wet squares.</summary>
-    public void Draw(GpuCommands commands, (ulong View, ulong Sun, ulong Fog, ulong Sky) frame, ulong lights, ulong corners, uint solidDepth)
+    public void Draw(GpuCommands commands, (ulong View, ulong Sun, ulong Fog, ulong Sky) frame, ulong lights, ulong corners, uint solidDepth, int width, int height)
     {
         if (_shown is not { } map) return;
         var (water, tiles, cells) = map.Addresses(commands);
@@ -63,6 +92,7 @@ public sealed class WaterPasses : IDisposable
         commands.Push(new WaterParameters
         {
             View = frame.View, Sun = frame.Sun, Fog = frame.Fog, Sky = frame.Sky, Lights = lights, Water = water, Tiles = tiles, Corners = corners, Wakes = cells, SolidDepth = solidDepth, Repeating = _device.NumberOf(_repeating),
+            Pixels = new Vector2(width, height), Copied = _copied, Behind = commands.NumberOf(_behind),
         });
         commands.Draw(6, map.TileCount);
     }
@@ -71,6 +101,8 @@ public sealed class WaterPasses : IDisposable
     {
         _device.Destroy(_stamps);
         _device.Destroy(_surface);
+        _device.Destroy(_copy);
         _device.Destroy(_repeating);
+        _device.Destroy(_behind);
     }
 }

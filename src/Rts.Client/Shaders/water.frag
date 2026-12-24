@@ -1,6 +1,6 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
-// What lies behind is already in the picture: this gives the light of the water itself, and in alpha how much of the picture it covers.
+// It covers what lies behind and shows it again from a copy: bent by the waves, and with less of its red than of its blue.
 #include "view.glsl"
 #include "sun.glsl"
 #include "fog.glsl"
@@ -11,7 +11,9 @@
 #include "world.glsl"
 layout(push_constant) uniform WaterParameters {
     View view; Sun sun; Fog fog; Sky sky; Lights lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes;
-    uint solidDepth, repeating; // the sampler sky.repeating would do, but with its anisotropy the processor-only driver gathers other texels
+    vec2 pixels; // of the frame
+    vec4 copied; // the pixels that `behind` holds: the middle of the first and of the last
+    uint solidDepth, repeating, behind; // repeating: the sampler sky.repeating would do, but with its anisotropy the processor-only driver gathers other texels
 };
 layout(location = 0) in vec3 fromCamera;
 layout(location = 0) out vec4 result;
@@ -73,15 +75,23 @@ vec3 Lava(vec2 p, float time, float murky, vec3 n) {
     return mix(molten, rock, smoothstep(0.47, 0.6, hot) * (0.55 + 0.45 * murky));
 }
 
+// How much farther than the surface the solid thing in this pixel is, as a part of the way to the surface; below 0: before it.
+float Beyond(vec2 pixel) { return AheadOf(view, texelFetch(FromTable(solidDepth, water.smoothing), ivec2(pixel), 0).r) * gl_FragCoord.w - 1; }
+
+// The pixel whose solid thing is seen here: the waves move it on the map, less where the water is thin. What stands before the water is never seen in it.
+vec2 Bent(vec3 n, float thick) {
+    vec4 at = ToScreen(view, fromCamera + vec3(n.x, 0, n.z) * (0.75 * clamp(thick * 0.4, 0, 1)));
+    vec2 pixel = clamp((at.xy / at.w * 0.5 + 0.5) * pixels, copied.xy, copied.zw);
+    return Beyond(pixel) > 0 ? pixel : gl_FragCoord.xy;
+}
+
 void main() {
     vec3 onMap = OnMap(view, fromCamera);
     vec2 p = onMap.xz;
     float time = sky.time, deep = water.level - GroundHeight(p), pixel = fwidth(deep), cells = length(fwidth(p));
     if (deep < -0.02) discard; // before the ground close by, or over a coarse piece of it that lies too low
 
-    // The solid thing behind this pixel: how far the light goes through the water to it.
-    float beyond = AheadOf(view, texelFetch(FromTable(solidDepth, water.smoothing), ivec2(gl_FragCoord.xy), 0).r) * gl_FragCoord.w - 1;
-    float thick = max(beyond, 0) / gl_FragCoord.w, path = min(length(fromCamera) * max(beyond, 0), 200);
+    float thick = max(Beyond(gl_FragCoord.xy), 0) / gl_FragCoord.w; // of the water, to the solid thing behind this pixel
 
     bool simple = water.plain + water.glow > 0;
     float wake = simple ? 0 : WakeAt(wakes, water.wakes, p);
@@ -94,8 +104,9 @@ void main() {
     calm.y = abs(calm.y);
     float fresnel = 0.02 + 0.98 * pow(1 - max(dot(n, toEye), 0), 5), inSun = SunThroughClouds(sky, p);
 
+    vec2 seen = Bent(n, thick);
     float murky = 1 - exp(-max(deep, 0) * 0.32), // of the water below, not to what the eye meets: from low down each ridge of the bed would be an edge in it
-         through = exp(-path * 0.2);
+         path = min(length(fromCamera) * max(Beyond(seen), 0), 200), through = exp(-path * 0.2);
     vec3 body = mix(water.shallow, water.deep, murky) * (0.62 + 0.4 * max(dot(n, sun.direction.xyz), 0) * inSun);
     vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : min(SkyColor(sky, sun, p, calm), vec3(1)); // the sun's own light comes below, wider than its disc
     float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9), glitter = pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun;
@@ -115,8 +126,9 @@ void main() {
     own = mix(own, water.foam * (0.75 + 0.3 * inSun), foam);
 
     vec3 left = mix(vec3(1), water.shallow * 1.7, 0.4) * (through * (1 - mirror) * (1 - foam)); // of the picture behind
-    float seen = dot(left, vec3(1 / 3.0)), covers = max(1 - through * (1 - mirror) * (1 - foam), 1e-3);
+    float covers = max(1 - through * (1 - mirror) * (1 - foam), 1e-3);
     own = InHaze(fog, InFogOfWar(fog, own / covers, p), fromCamera) * covers;
     float edge = clamp(deep / max(pixel, 1e-4), 0, 1); // the line of the water ends within a pixel, not in steps
-    result = vec4(max(own + BlendedGrain(own), vec3(0)), 1 - seen) * edge;
+    own += left * textureLod(FromTable(behind, water.smoothing), seen / textureSize(FromTable(behind, water.smoothing), 0), 0).rgb;
+    result = vec4(max(own + BlendedGrain(own), vec3(0)), 1) * edge;
 }
