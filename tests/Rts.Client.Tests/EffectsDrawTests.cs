@@ -61,7 +61,7 @@ public class EffectsDrawTests
         Vector3 left = new(20, 14, 32), right = new(44, 14, 32), under = new(20, 5, 44);
         var cover = Billboard(false, left, 4, Black, PShape.Disk);
         cover.Billboard(under, 4, 0, default, default, Black, PShape.Disk, 0);
-        var light = Billboard(true, right, 4, new Colour(255, 255, 255, 60), PShape.Disk);
+        var light = Billboard(true, right, 4, new Colour(60, 60, 60, 255), PShape.Disk);
         light.Billboard(left, 2, 0, default, default, new Colour(0, 0, 255, 255), PShape.Disk, 0);
         Picture without = Frame(frame, map, Slanted, null, null), with = Frame(frame, map, Slanted, cover, light), again = Frame(frame, map, Slanted, cover, light), after = Frame(frame, map, Slanted, null, null);
         Assert.Equal(with.Rgba, again.Rgba);
@@ -139,6 +139,7 @@ public class EffectsDrawTests
             GameWindow.EndFrame();
             if (measured) Assert.Equal(0, bytes);
         }
+        Frame(frame, map, Slanted, null, null); // the targets of the scene come with its first frame
         int before = frame.Device.LiveResourceCount;
         for (int i = 0; i < 4; i++) Whole(measured: false);
         Assert.Equal(before, frame.Device.LiveResourceCount);

@@ -679,6 +679,11 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   water, alpha, additive, projectiles and beams. Behind them stands `QuadBatch` on OpenGL (four corners a quad; pool particles go to `ParticleInstances`) or `EffectRows`
   on Vulkan: a row of 48 bytes a quad (`EffectRow`), the vertex shader makes the corners. A row has no camera and no free corners: `Billboard` / `Streak` always face the
   frame's camera, and the nuke's draped squares are rows of their own (`EffectRows.Net`, cells and lift; heights in the shader). `EffectsRenderer.Draw` is OpenGL's half only.
+  Vulkan's is `EffectsRenderer.Upload` -> `Scene/EffectsDraw`: all lists in one buffer, one premultiplied pipeline (`effects.vert` / `.frag`), rows that add light write alpha 0,
+  so smoke and glow are one draw. Order: what lies on the ground among the covering lists, every standing quad (covering lists, then light), what lies on the ground and adds light.
+  What lies flat has cells that take the ground's height (`HeightAt` in `ground.glsl`, or the water's), so a scorch never sinks into a hill: `EffectRows.Flats` 4 x 4 in one draw,
+  a square over 10 units is a draw of its own among the `Nets`. Smoke, fire and glow fade over 0.35 of their size (at most 1.5 / 0.8 units) where they meet `_solidDepth`.
+  `Collect` runs before `ScenePasses.Record` (it sets lights and clock), `Upload` between the two; a frame forgets its rows once drawn, so a menu's map shows none.
 - **Soft particles.** `EffectsRenderer.Draw` calls `Lights.CaptureDepth` once a frame after the opaque pass and the
   water, before the particles: `PostFx.CopyDepth` blits the scene depth (a renderbuffer, MSAA or not) into a
   DEPTH_COMPONENT24 texture of the scene size (its own FBO, `_color` as a never-written colour attachment for GL 3.3
