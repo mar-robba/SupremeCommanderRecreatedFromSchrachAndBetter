@@ -18,7 +18,8 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
 - **Icons and health ticks on Vulkan** (R6): `Rendering/Core/UnitMarks.cs`, `marks.vert` / `.frag`: one instance a unit from the poses on the card, a list of slots sent once a tick, drawn
   inside the interface's pass at its place in the order (`VulkanDraw2D.Insert`). The list names only units of the current snapshot and its last-seen structures. gl keeps `IconRenderer`.
   Bars near the camera (`UnitMarks.Bars.cs`): one instance a bar or row of rank marks, the dark edge and the empty part made in the pixel; who has which follows `HealthBars.Candidates`, written
-  again when the tick, the selection, the zoom band or the option changes. In 2D calls the option "always" cost 1.4 to 1.6 ms a frame with 16,000 units (camera 90 and 130, under load).
+  again when the tick, the selection, the zoom band or the option changes. In 2D calls the option "always" cost 1.4 to 1.6 ms a frame with 16,000 units (camera 90 and 130, load average 6); on the
+  card the same stage takes about 0.2 ms, measured only on a much busier machine (load average 44), so an upper bound and no factor between the two.
 - **What a frame looks for among all units is found once per tick** (R3): `UnitLists` (`Rendering/Core/UnitLists.cs`, in `PoseTable.Lists`), one
   `UnitList` per question (burning, builders, wakes, the four icon layers, ...), as sim slots in slot order; `snapshot.At(slot)` gives the view.
   A list knows only what the tick decides: in view, selected, submerged, whose units they are stay with the reader. No new loop over
