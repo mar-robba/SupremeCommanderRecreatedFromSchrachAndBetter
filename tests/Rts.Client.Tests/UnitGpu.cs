@@ -8,7 +8,7 @@ internal static class UnitGpu
 {
     /// <summary>One device at a time: Vulkan's loader walks its list of all instances and devices without a lock when an object gets its name
     /// (loader_get_icd_and_device), and dies when another thread of the test program makes or frees a device in that moment. The game has one.</summary>
-    static readonly Lock Alone = new();
+    internal static readonly Lock Alone = new();
 
     public static void Run(Action<GpuDevice> body)
     {

@@ -187,7 +187,7 @@ public sealed class ScenePasses : IDisposable
         units?.Declare(pass, fromSun: true);
         pass.Begin();
         var (view, sun, fog, _) = Blocks(commands);
-        _boxes?.Draw(commands, view, sun, fog, fromSun: true, samples: 1, default);
+        if (ShadowBoxes.Cast) _boxes?.Draw(commands, view, sun, fog, fromSun: true, samples: 1, default);
         // Who casts beside the units comes here (VK7's trees): a vertex shader alone, Depth = true, no colour, 1 sample, and never a target of this frame read.
         units?.Draw(commands, new(view, sun, fog), fromSun: true, samples: 1, default, Atmosphere.Time);
         commands.EndPass();

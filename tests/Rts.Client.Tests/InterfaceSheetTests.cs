@@ -19,14 +19,19 @@ public class InterfaceSheetTests
     private static readonly Colour Ground = new(24, 32, 44, 255), Ice = new(150, 205, 255, 255), Amber = new(255, 190, 70, 255), Red = new(230, 70, 60, 255), Glass = new(90, 200, 120, 110), Blue = new(0, 0, 255, 255);
 
     /// <summary>Opens a window that is only a size, runs the body and closes it. One message of the validation layer fails the test.</summary>
-    private static void Run(int width, int height, Action<VulkanFrame> body, float scale = 1)
+    internal static void Run(int width, int height, Action<VulkanFrame> body, float scale = 1)
+    {
+        lock (UnitGpu.Alone) RunAlone(width, height, body, scale);
+    }
+
+    private static void RunAlone(int width, int height, Action<VulkanFrame> body, float scale)
     {
         var faults = new List<string>();
         var (window, draw) = (GameWindow.Backend, Draw2D.Backend);
         var flat = new VulkanDraw2D();
         var options = new GpuOptions
         {
-            Kind = GpuKind.Cpu, Validation = GpuValidation.Required, OnMessage = m => { if (m.Validation || m.Severity == GpuSeverity.Error) lock (faults) faults.Add(m.Text); },
+            Kind = GpuKind.Cpu, Validation = GpuValidation.Required, OnMessage = m => { if (m.Validation || m.Severity == GpuSeverity.Error || m.Text.Contains("made after loading")) lock (faults) faults.Add(m.Text); },
         };
         try
         {
@@ -41,7 +46,7 @@ public class InterfaceSheetTests
     }
 
     /// <summary>One frame, read at its end.</summary>
-    private static Picture Frame(VulkanFrame frame, Action draw)
+    internal static Picture Frame(VulkanFrame frame, Action draw)
     {
         GameWindow.BeginFrame();
         Draw2D.Clear(Ground);

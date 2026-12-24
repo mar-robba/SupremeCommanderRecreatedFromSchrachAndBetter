@@ -120,8 +120,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
-  pass "sun shadow", 2048 x 2048 depth, before "world", and only when something casts: without a caster there is no pass and shaders get number 0. The
-  place for R4's units is marked in `ScenePasses.SunShadow`. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
+  pass "sun shadow", 2048 x 2048 depth, before "world", and only when something can cast (units, that is a game nearer than the icons' distance): else there is no pass and shaders get number 0. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
   does not move with the camera's height. `Scene/ShadowBoxes.cs` (`--shadow-boxes on|off`): boxes that cast, until the units do.
 - What `Draw3D` draws (range rings, order markers, ferry routes, building ghosts, hit boxes): `VulkanDraw3D` collects one `WorldShape` a line, disc or triangle,
   `VulkanFrame.Begin` empties the list, `Scene/WorldShapes.cs` draws it in one instanced draw. So every `DrawWorld` of the frame comes **before**
@@ -129,6 +128,10 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
   Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground. A circle has only the pieces that
   the camera of `FrameView.Current` can tell from an arc (12 to 256).
+- Units (R4): `GameSession` holds a `UnitPass` (`ScenePasses.LoadUnits`: the models of the game's factions), `FrameVulkan` brings it to the tick, `ScenePasses.Record` chooses who is seen with
+  the frame's own `View` and shadow matrix and draws them before the sky; the menus pass none. **Fog of war: only `SimSnapshot.Units` is drawn**, which the runner has filtered for the
+  player; the table on the card keeps old rows of units that went out of sight, and no list may name them (`SceneUnitsTests`). Not shown yet: every `UnitLook` that is not solid, last-seen
+  structures, cargo, drones, the dying, the gallery (R5, VK6). A commander that warps in is solid until VK6 brings `DeathAnimator`.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
   brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
 - `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
