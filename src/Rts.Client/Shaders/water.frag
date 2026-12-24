@@ -10,7 +10,8 @@
 #include "water.glsl"
 #include "world.glsl"
 layout(push_constant) uniform WaterParameters {
-    View view; Sun sun; Fog fog; Sky sky; Lights lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes; uint solidDepth;
+    View view; Sun sun; Fog fog; Sky sky; Lights lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes;
+    uint solidDepth, repeating; // the sampler sky.repeating would do, but with its anisotropy the processor-only driver gathers other texels
 };
 layout(location = 0) in vec3 fromCamera;
 layout(location = 0) out vec4 result;
@@ -34,8 +35,13 @@ vec2 Slope(vec2 p, float cellsPerPixel) {
     float kept = 1 - smoothstep(0.4, 1, cellsPerPixel);
     if (kept <= 0) return vec2(0);
     vec2 cell = floor(p), f = p - cell, u = f * f * (3 - 2 * f), du = 6 * f * (1 - f);
-    vec4 c = textureGather(FromTable(sky.noise, sky.repeating), (cell + 1) / 256, 0); // 0 1, 1 1, 1 0, 0 0
+    vec4 c = textureGather(FromTable(sky.noise, repeating), (cell + 1) / 256, 0); // 0 1, 1 1, 1 0, 0 0
     return kept * du * vec2(mix(c.z - c.w, c.y - c.x, u.y), mix(c.x - c.w, c.y - c.z, u.x));
+}
+
+// One size of waves. Each lies turned on the map: with the cells of all of them along one axis the sun's glitter is a grid.
+vec2 Waves(vec2 onMap, mat2 turn, float cellsPerUnit, vec2 moved, float unitsPerPixel) {
+    return Slope(turn * onMap * cellsPerUnit + moved, unitsPerPixel * cellsPerUnit) * turn; // * turn: turned back
 }
 
 // Three crests that run to the shore, one behind the other, each broken up by noise.
@@ -73,14 +79,14 @@ void main() {
     float time = sky.time, deep = water.level - GroundHeight(p), pixel = fwidth(deep), cells = length(fwidth(p));
     if (deep < -0.02) discard; // before the ground close by, or over a coarse piece of it that lies too low
 
-    // The solid thing behind this pixel: how deep it lies, and how far the light goes through the water to it.
+    // The solid thing behind this pixel: how far the light goes through the water to it.
     float beyond = AheadOf(view, texelFetch(FromTable(solidDepth, water.smoothing), ivec2(gl_FragCoord.xy), 0).r) * gl_FragCoord.w - 1;
-    float thick = max(beyond, 0) / gl_FragCoord.w, depth = max(-fromCamera.y * beyond, 0), path = min(length(fromCamera) * max(beyond, 0), 200);
+    float thick = max(beyond, 0) / gl_FragCoord.w, path = min(length(fromCamera) * max(beyond, 0), 200);
 
     bool simple = water.plain + water.glow > 0;
     float wake = simple ? 0 : WakeAt(wakes, water.wakes, p);
-    vec2 slope = Slope(p * 0.45 + time * vec2(0.21, 0.13), cells * 0.45) * 0.27 + Slope(p * 1.1 + time * vec2(-0.17, 0.23) + 31, cells * 1.1) * 0.33
-        + Slope(p * 2.7 + time * vec2(-0.4, 0.31) + 77, cells * 2.7) * 0.27;
+    vec2 slope = Waves(p, mat2(0.8, 0.6, -0.6, 0.8), 0.45, time * vec2(0.21, 0.13), cells) * 0.27 + Waves(p, mat2(-0.28, 0.96, -0.96, -0.28), 1.1, time * vec2(-0.17, 0.23) + 31, cells) * 0.33
+        + Waves(p, mat2(0.96, -0.28, 0.28, 0.96), 2.7, time * vec2(-0.4, 0.31) + 77, cells) * 0.27;
     slope *= 0.28 + min(wake, 1) * 0.35;
     vec3 n = normalize(vec3(-slope.x, 1, -slope.y)), toEye = -normalize(fromCamera), mirrored = reflect(-toEye, n);
     mirrored.y = abs(mirrored.y);
@@ -88,7 +94,8 @@ void main() {
     calm.y = abs(calm.y);
     float fresnel = 0.02 + 0.98 * pow(1 - max(dot(n, toEye), 0), 5), inSun = SunThroughClouds(sky, p);
 
-    float murky = 1 - exp(-depth * 0.32), through = exp(-path * 0.2);
+    float murky = 1 - exp(-max(deep, 0) * 0.32), // of the water below, not to what the eye meets: from low down each ridge of the bed would be an edge in it
+         through = exp(-path * 0.2);
     vec3 body = mix(water.shallow, water.deep, murky) * (0.62 + 0.4 * max(dot(n, sun.direction.xyz), 0) * inSun);
     vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : min(SkyColor(sky, sun, p, calm), vec3(1)); // the sun's own light comes below, wider than its disc
     float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9), glitter = pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun;

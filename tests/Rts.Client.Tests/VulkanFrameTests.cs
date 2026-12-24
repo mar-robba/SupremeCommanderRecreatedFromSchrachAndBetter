@@ -235,6 +235,22 @@ public class VulkanFrameTests
         Assert.True(waves is > 3000 and < 12000, counted);
     }
 
+    /// <summary>(VK6) Lights shine on the water itself, not only on the bed that shows through it: counted where the water is deep.</summary>
+    [Fact]
+    public void LightsShineOnDeepWater()
+    {
+        string[] view = ["--nofog", "--preset", "archipelago", "--camera", "215,145,60", "--light-stress", "12", "--lights"];
+        byte[] with = Picture("water-lights", [.. view, "on"]), without = Picture("water-no-lights", [.. view, "off"]);
+        int deep = 0, lit = 0;
+        for (int i = 0; i < with.Length; i += 4)
+        {
+            if (without[i] >= 45 || without[i + 2] <= 60 || without[i + 2] <= 2 * without[i]) continue;
+            deep++;
+            if (with[i] - without[i] > 9) lit++;
+        }
+        Assert.True(deep > 12000 && lit > 500, $"deep {deep}, lit {lit}"); // 17160 and 884
+    }
+
     /// <summary>(VK5) What <see cref="Draw3D"/> draws lies over the world: hills hide a part of the range rings, nothing hides the yellow boxes of the hits.</summary>
     [Fact]
     public void ShapesLieOverTheWorld()

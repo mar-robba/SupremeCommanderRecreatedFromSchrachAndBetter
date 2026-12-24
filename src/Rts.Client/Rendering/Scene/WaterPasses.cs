@@ -11,16 +11,18 @@ public sealed class WaterPasses : IDisposable
     private struct WakeParameters { public ulong Cells, Stamps; public WakeGrid Grid; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct WaterParameters { public ulong View, Sun, Fog, Sky, Lights, Water, Tiles, Corners, Wakes; public uint SolidDepth; }
+    private struct WaterParameters { public ulong View, Sun, Fog, Sky, Lights, Water, Tiles, Corners, Wakes; public uint SolidDepth, Repeating; }
 
     private readonly GpuDevice _device;
     private readonly PipelineHandle _stamps, _surface;
+    private readonly SamplerHandle _repeating;
     /// <summary>This frame's water: null = none in sight, and nothing of it is declared or drawn.</summary>
     private WaterMap? _shown;
 
     public WaterPasses(GpuDevice device)
     {
         _device = device;
+        _repeating = device.CreateSampler("water waves", linear: true, repeat: true);
         _stamps = device.CreatePipeline(new GpuPipeline("wake stamps") { Compute = VulkanFrame.Shader("wake-stamps.comp") });
         _surface = device.CreatePipeline(new GpuPipeline("water")
         {
@@ -60,7 +62,7 @@ public sealed class WaterPasses : IDisposable
         commands.SetPipeline(_surface);
         commands.Push(new WaterParameters
         {
-            View = frame.View, Sun = frame.Sun, Fog = frame.Fog, Sky = frame.Sky, Lights = lights, Water = water, Tiles = tiles, Corners = corners, Wakes = cells, SolidDepth = solidDepth,
+            View = frame.View, Sun = frame.Sun, Fog = frame.Fog, Sky = frame.Sky, Lights = lights, Water = water, Tiles = tiles, Corners = corners, Wakes = cells, SolidDepth = solidDepth, Repeating = _device.NumberOf(_repeating),
         });
         commands.Draw(6, map.TileCount);
     }
@@ -69,5 +71,6 @@ public sealed class WaterPasses : IDisposable
     {
         _device.Destroy(_stamps);
         _device.Destroy(_surface);
+        _device.Destroy(_repeating);
     }
 }
