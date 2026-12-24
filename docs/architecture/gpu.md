@@ -108,7 +108,10 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - `UnitSelection`: a sphere a solid unit, once a tick (`LookOf` names what is not solid); a frame sets the levels from the camera, then each pass has a list of its own (`UnitDraws`).
 - `UnitPass` draws them: `Update` after the poses, `Choose` before the passes, `Declare` and `Draw` inside the sun's pass and the picture's. It belongs to a game, with its pool and tables;
   its pipelines (`UnitPipelines`) belong to the device and are made with `ScenePasses`, so a second game makes none. `FrameAddresses`: the blocks of the frame it reads: one address for `View`, `Sun`, `Fog` and `Sky`, which lie one behind the other in
-  `ScenePasses.FrameBlock` (`units-pass.glsl` adds the offsets, `UnitPassTests` compares them), one for the lights. The push block has 112 of 128 bytes, 16 stay free for R5. Shaders: `units.vert`, `units.frag` and `units-fading.frag` (the look of both: `units-lit.glsl`), `units-shadow.vert`, `units-pass.glsl`.
+  `ScenePasses.FrameBlock` (`units-pass.glsl` adds the offsets, `UnitPassTests` compares them), one for the lights. The push block has 112 of 128 bytes, 16 stay free for R5. Shaders: `units-pass.glsl` (what all of them are given), `units-shadow.vert`, and two pipelines for the picture, each with a twin that fades out:
+  near the camera `units.vert` and `units.frag` (`units-lit.glsl`), and for what is **small in the picture** `units-small.vert` and `units-small.frag` (`units-small.glsl`). Small is a far level, or a unit whose nearest point has 0.1 map units or more
+  a pixel (`UnitSelection.SmallPixel`): there bevels, rivets and dirt are gone anyway. Its triangles are about as large as pixels, so the corner hands over 4 places in place of 9 and the far levels do not read `SkinVertex`. The light is one function for both
+  (`Lit` in `units-light.glsl`; `units-look.glsl`: colors, skins, burnt patches, for corners and pixels), so no color jumps at the switch (`UnitLookTests`). In `UnitDraws` the groups of the near units come first (`Large`): the picture is two indirect calls, the sun's shadow one.
   Only fronts are drawn in the picture (`GpuPipeline.FrontOnly`; front = against the clock on the screen, seen from where the normals point): every model must be closed and turn that way (`ModelFacesTests`).
   `UnitPass.Shown` below 1 = the zoom goes over to the icons: a pipeline of its own discards that part of the pixels, so that the normal one never discards. A model that `Fill` did not bring
   (a unit of another faction) is made by `Update` in the tick that shows the unit first, on the calling thread, at the cost above, once.
@@ -118,9 +121,10 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   `--materials` are bits of the push block (`UnitsParameters.Looks`) and change in a game without a new model; `UnitPass` without skins draws plain colors.
 - What 16,000 units cost (`UnitNumbersTests`, how to run it in its header; Release, 2026-12-23, load 17 to 20, mains, profile performance): levels and both lists 0.29 to 0.44 ms on one
   thread, a tick 0.5 to 1.9 ms and 1.02 MB. Sent a frame: 5 KB near, 38 KB at 200 units, 127 KB when both lists hold all of them. Allocated: nothing.
-- On the card (`UnitCardTimeTests`, how to run it in its header; integrated card, 1920x1080, 4 samples, Release, 2026-12-24, load 7 to 15, mains, profile performance), the picture without and with the materials: 14,244 units seen
-  4.1 to 5.6 and 10.1 to 10.5 ms, 2,402 at 200 units 2.0 to 2.2 and 4.6 to 5.1, 120 near 0.5 to 1.0 and 1.3 to 2.1; the sun's shadow as before. With the patterns, the surface classes and the shade of clouds
-  turned off the far and middle ones cost the same as with them: it is not these formulas that cost there. What is left is what every corner reads and hands over (`SkinVertex`, nine outputs), not measured on its own.
+- On the card (`UnitCardTimeTests`, how to run it in its header; integrated card, 1920x1080, 4 samples, Release, 2026-12-24, load 6 to 15, mains, profile performance), the picture without and with the materials: 14,244 units seen
+  4.7 to 5.0 and 6.9 to 7.7 ms, 2,402 at 200 units 2.2 to 2.6 and 3.6 to 4.1, 120 near 0.6 to 0.7 and 1.9 to 2.1 (two and three runs in turn, one disturbed run left out); the sun's shadow as before. So the materials cost 1.5 times the plain picture with
+  all in view and 1.6 at 200 units. With one pipeline for all it was 2.4 to 2.5. Why (throwaway shaders, one run each): of 12.4 ms the short corner alone took 6.0 away, the short pixel alone 4.2: on triangles this small what a corner reads and hands over costs more than
+  the formulas of the light. Light made at the corners (8.4 ms) was dearer than by pixel. At 200 units only 397 of 2,402 units are in a far level, 76,000 of 2 million triangles: a pipeline for the far levels alone would change nothing there.
 - Shaders that only a test runs live in `tests/Rts.Client.Tests/Shaders/` and are compiled into the test program.
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)

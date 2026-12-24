@@ -48,6 +48,38 @@ public class UnitLookTests
         finally { (DetailTextures.Enabled, UnitRenderer.MaterialsCli) = (patterns, surfaces); }
     });
 
+    /// <summary>Where a unit goes from the pipeline of the near units to that of the small ones (<see cref="UnitSelection.SmallPixel"/>) its color does not jump: every
+    /// fourth model, whole and damaged, drawn by both from the same place. Burnt patches are found at the
+    /// corners of a small unit, so on large faces they lie a little elsewhere: a wider border.</summary>
+    [Fact]
+    public void NoColorJumpsWhereAUnitBecomesSmall() => UnitGpu.Run(device =>
+    {
+        using var stage = new UnitPassTests.Stage(device, skins: true);
+        var (lod, border, tick, wrong) = (UnitRenderer.LodCli, stage.Units.Selection.SmallPixel, 1, new List<string>());
+        UnitRenderer.LodCli = false; // the full model for both
+        try
+        {
+            for (int model = 0; model < PoseTableTests.Db.Count; model += 4)
+            {
+                SimSnapshot Now() { var s = UnitSelectionTests.Few((model, Middle)); (s.Tick, s.Units[0].Heading, s.Units[0].HealthFrac) = (tick++, 0.6f, model % 8 == 0 ? 1 : 0.25f); return s; }
+                stage.Units.Selection.SmallPixel = border;
+                stage.Frame(Now(), null, UnitPassTests.Stage.Camera(1, 4), shadows: true);
+                Assert.Equal((1, 0), (stage.Units.Seen.Groups, stage.Units.Seen.Large));
+                uint[] small = stage.Picture($"small-{model}", Now(), null, UnitPassTests.Stage.Camera(1, 4));
+                stage.Units.Selection.SmallPixel = float.MaxValue;
+                uint[] near = stage.Picture($"near-{model}", Now(), null, UnitPassTests.Stage.Camera(1, 4));
+                Assert.Equal((1, 1), (stage.Units.Seen.Groups, stage.Units.Seen.Large));
+                Assert.Equal(near.Select(p => p != 0), small.Select(p => p != 0));
+                float[] of = [Mean(near, 0) - Mean(small, 0), Mean(near, 8) - Mean(small, 8), Mean(near, 16) - Mean(small, 16)];
+                if (of.Max(Math.Abs) > (model % 8 == 0 ? 4 : 10)) wrong.Add($"{PoseTableTests.Db[model].Id}: {of[0]:0.0} {of[1]:0.0} {of[2]:0.0} of 255, {near.Count(p => p != 0)} pixels{(model % 8 == 0 ? "" : ", damaged")}");
+            }
+        }
+        finally { UnitRenderer.LodCli = lod; }
+        Assert.True(wrong.Count == 0, $"{wrong.Count} models change:\n{string.Join("\n", wrong)}");
+
+        static float Mean(uint[] picture, int channel) => picture.Where(p => p != 0).Select(p => (float)(p >> channel & 255)).DefaultIfEmpty().Average();
+    });
+
     [Fact]
     public void APointLightShinesOnWhatIsNearIt() => UnitGpu.Run(device =>
     {

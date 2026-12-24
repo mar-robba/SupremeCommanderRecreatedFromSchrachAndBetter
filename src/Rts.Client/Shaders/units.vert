@@ -1,13 +1,14 @@
 #version 460
 // A solid unit in the picture. The instance is a place in the list of visible units, the vertex one in the pool of all models.
 #include "units-pass.glsl"
+#include "units-look.glsl"
 layout(location = 0) out vec3 place; // from the camera
 layout(location = 1) out vec3 normal;
 layout(location = 2) out vec4 color; // the material tag on top
 layout(location = 3) out vec4 inModel; // of a turret from its pivot; on top how high it is above the foot of the model
 layout(location = 4) out vec3 normalInModel;
 layout(location = 5) out vec4 edges; // how far four edges of the face are, map units; 1000 = no edge
-layout(location = 6) out vec2 onFace; // of a skin chosen by hand
+layout(location = 6) out vec3 onFace; // the place of a skin chosen by hand; on top OpenOf, which goes from corner to corner
 layout(location = 7) flat out uvec2 skinAndArmy;
 layout(location = 8) flat out vec4 surface; // rough, metal, the scale of bevels and rivets, damage
 void main() {
@@ -25,7 +26,7 @@ void main() {
     inModel = vec4(corner.x, corner.y, corner.z, corner.y + (ofTurret ? models.rows[model].pivots[corner.boneAndPivot >> 16].y : 0));
     normalInModel = UnpackedNormal(corner.normal);
     edges = vec4(unpackHalf2x16(skin.edges01), unpackHalf2x16(skin.edges23));
-    onFace = unpackHalf2x16(skin.place);
+    onFace = vec3(unpackHalf2x16(skin.place), OpenOf(skin.skin));
     skinAndArmy = uvec2(skin.skin, ArmyOf(pose));
     vec2 made = (looks & WithSurfaces) != 0 ? materials.surfaces[models.rows[model].style * SurfaceKinds + SurfaceKind(corner.color)].xy : vec2(1, 0);
     surface = vec4(made, models.rows[model].detail, clamp(pose.damage * 2 - 1, 0, 1)); // DamageRules.Damage: from half on it shows

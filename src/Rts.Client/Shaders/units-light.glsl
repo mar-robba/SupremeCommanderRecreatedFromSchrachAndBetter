@@ -1,43 +1,28 @@
-// What the surface of a unit makes of the light: by pixel for the units near the camera (units-lit.glsl), by corner for those that are
-// small in the picture (units-small.vert). Include units-pass.glsl first.
-struct Surface {
+// What a pixel of a unit looks like once its face is known: the same for the units near the camera (units-lit.glsl) and for those that are
+// small in the picture (units-small.glsl), so that no unit changes its color where it goes from one to the other.
+#include "units-look.glsl"
+#include "world.glsl"
+struct Face {
     vec3 color;
-    float gloss; // of what it mirrors
-    float rough;
-    float metal;
-    float open;  // to the light from all sides; the rest is shaded by the model itself
-};
-struct Light {
-    vec3 still;
-    vec3 ofSun; // times what shadow and clouds leave of the sun
+    float gloss; // of what the surface mirrors
+    float bare;  // paint gone, steel shows
+    float glow;
+    vec2 rise;   // how much what lies on the face lifts it from this pixel to the next, right and down the screen, map units
 };
 
-// Mat, in MeshBuilder.cs: below 64 the army's color, to 192 a light, the others the model's own color.
-bool OfArmy(float tag) { return tag < 64; }
-bool OfLamp(float tag) { return tag >= 64 && tag < 192; }
-vec3 OwnColor(vec4 color, uint army) { return OfArmy(color.a * 255) ? armies.colors[min(army, 31)].rgb * (color.r * 1.08) : color.rgb; }
-vec3 LampColor(vec4 color) { return color.rgb * (1.6 * emissive); }
+vec3 Steel(float light) { return vec3(0.42, 0.41, 0.39) * (0.6 + 0.4 * light); }
 
-// SkinVertex.PackedSkin: number of the layer, occlusion, automatic, and on top how often it repeats on a map unit.
-bool Skinned(uint skin) {
-    uint needed = (skin & 0x8000u) != 0 ? WithPatterns | WithSurfaces : WithPatterns; // without --materials only the skins chosen by hand
-    return (skin & 0xffu) != 0 && (looks & needed) == needed;
-}
-float OpenOf(uint skin) { return 1 - min(float(skin >> 8 & 0x7fu) * (1.3 / 127), 0.85); }
-
-// A place of the model on the plane that looks along an axis. On the side of a track its links lie along the track.
-vec2 Along(int axis, vec3 p, bool track) { return axis == 1 ? p.xz : axis == 2 ? vec2(p.x, -p.y) : track ? vec2(-p.y, p.z) : vec2(p.z, -p.y); }
-int MainAxis(vec3 n) { vec3 a = abs(n); return a.y >= max(a.x, a.z) ? 1 : a.x >= a.z ? 0 : 2; }
-bool IsTrack(vec4 color) { return abs(color.a * 255 - 220) < 4; }
-
-// Dust from the ground, by the height above the foot of the model.
-float Dusty(float height) { return looks != 0 ? mix(0.55, 1, smoothstep(0.05, 1.2, height)) : 1; }
-
-// Burnt patches that grow with the damage: how much of a place is burnt.
-const vec3 Soot = vec3(0.055, 0.05, 0.045);
-float Burnt(vec3 p, float damage) {
-    vec4 spots = Noises(sky, p.xz * 1.4 + vec2(p.y * 0.8, 3.1)), small = Noises(sky, p.zy * 3.3 + vec2(7, 1));
-    return smoothstep(1.02 - damage * 0.62, 1.12 - damage * 0.62, spots.r * 0.6 + small.g * 0.4 + small.b * 0.12);
+// What the pattern of a layer does to a face. mode, automatic, ofArmy and holes: as PatternBits packs them.
+void Patterned(inout Face c, float light, float mask, uint bits) {
+    uint mode = bits >> 12 & 3u;
+    bool automatic = (bits & AutomaticBit) != 0;
+    if ((bits & HolesBit) != 0) c.color *= mix(0.1, 1, smoothstep(0.35, 0.65, mask));
+    else if (mode == 1) {
+        c.bare = mask * ((bits & OfArmyBit) != 0 ? 1 : 0.5);
+        c.color = mix(c.color, Steel(light), c.bare);
+    } else if (mode == 2) c.glow *= automatic ? mix(0.6, 1, mask) : mask;
+    c.color *= light;
+    c.gloss *= mix(0.45, 1, min(light, 1));
 }
 
 // What a smooth surface shows of the sky in a direction; the rougher, the more only its light.
@@ -47,17 +32,21 @@ vec3 SkyMirrored(vec3 dir, float rough) {
     return clear > 0 ? mix(dull, mix(sky.horizon, sky.top, pow(max(dir.y, 0), 0.55)), clear) : dull;
 }
 
-// place: from the camera. Without surface classes a face is dull and mirrors nothing.
-Light LightOf(Surface s, vec3 n, vec3 place, vec3 onMap) {
-    bool mirrors = (looks & WithSurfaces) != 0;
-    if (!mirrors) s.metal = 0, s.open = 1;
-    vec3 dull = s.color * (1 - 0.75 * s.metal), sunny = sun.color.rgb * (max(dot(n, sun.direction.xyz), 0) * (0.65 + 0.35 * s.open));
-    Light light = Light(dull * (SkyLight(sun, n) * (0.95 * s.open) + sunny * 0.3 + LightsOn(lights, onMap, n)), dull * sunny * 0.65);
-    if (mirrors) {
-        vec3 toEye = -normalize(place), head = mix(vec3(0.04), s.color, s.metal);
-        vec3 mirrored = head + (max(vec3(1 - s.rough), head) - head) * pow(1 - max(dot(n, toEye), 0), 5);
-        light.still += SkyMirrored(reflect(-toEye, n), s.rough) * mirrored * (s.gloss * s.open);
-        light.ofSun += SunGloss(sun, n, toEye, head, s.rough) * (s.gloss * s.open);
-    }
-    return light;
+// The last step of every unit. n: as the face leans; flat_: as the model has it; made: rough and metal; open: to the light from all sides, the
+// rest is shaded by the model itself; lamp: the color of a light. It takes steps between pixels: never in a branch.
+vec4 Lit(Face c, vec3 n, vec3 flat_, vec2 made, float open, vec3 lamp) {
+    vec3 onMap = OnMap(view, place), turnX = dFdx(n), turnY = dFdy(n), light;
+    float lit = SunShadow(sun, uvec2(shadowMap, shadowSampler), place, flat_) * SunThroughClouds(sky, onMap.xz);
+    if ((looks & WithSurfaces) != 0) {
+        vec3 toEye = -normalize(place);
+        float metal = mix(made.y, 0.85, c.bare), rough = mix(made.x, 0.32, c.bare);
+        // What turns much within a pixel mirrors like something rougher: no sparks that come and go.
+        rough = sqrt(sqrt(rough * rough * rough * rough + min(0.25 * (dot(turnX, turnX) + dot(turnY, turnY)), 0.18)));
+        vec3 dull = c.color * (1 - 0.75 * metal), head = mix(vec3(0.04), c.color, metal);
+        vec3 mirrored = head + (max(vec3(1 - rough), head) - head) * pow(1 - max(dot(n, toEye), 0), 5);
+        light = dull * (SkyLight(sun, n) * (0.95 * open) + sun.color.rgb * (max(dot(n, sun.direction.xyz), 0) * mix(0.3, 0.95, lit) * (0.65 + 0.35 * open)) + LightsOn(lights, onMap, n))
+            + (SunGloss(sun, n, toEye, head, rough) * lit + SkyMirrored(reflect(-toEye, n), rough) * mirrored) * (c.gloss * open);
+    } else light = c.color * (SunAndSky(sun, n, lit) + LightsOn(lights, onMap, n));
+    light = mix(light, lamp * (1.6 * emissive), c.glow);
+    return ToWorld(InHaze(fog, InFogOfWar(fog, light, onMap.xz), place));
 }
