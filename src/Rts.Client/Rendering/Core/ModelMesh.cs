@@ -24,6 +24,9 @@ public sealed class ModelMesh
     /// <summary>Its levels count from the beginning of this mesh; the pool adds the place it gives them.</summary>
     public ModelRow Row;
 
+    /// <summary>Its moving parts, bones of the finest level only; null: none.</summary>
+    public ModelRig? Rig { get; private set; }
+
     public ReadOnlySpan<UnitVertex> Vertices => CollectionsMarshal.AsSpan(_vertices);
     public ReadOnlySpan<SkinVertex> Skins => CollectionsMarshal.AsSpan(_skins);
     public ReadOnlySpan<uint> Indices => CollectionsMarshal.AsSpan(_indices);
@@ -56,8 +59,12 @@ public sealed class ModelMesh
         row.Turret = (uint)made.Mode;
         row.Spin = made.Spin;
         for (int i = 0; i < made.Pivots.Length; i++) row.Pivots[i] = new Vector4(made.Pivots[i], 0);
-        mesh.Add(body, turret, made.Pivots, error: 0);
+        var moving = UnitModels.RigOf(made, still: blueprint.IsStructure || PoseRules.IsNaval(blueprint));
+        mesh.Rig = moving?.Rig;
+        mesh.Add(body, turret, made.Pivots, error: 0, moving?.Body, moving?.Turret);
         (row.Middle, row.Radius) = mesh.Sphere(made.Pivots);
+        row.Radius += mesh.Rig?.Slack ?? 0;
+        row.BoneCount = (uint)(mesh.Rig?.Bones ?? 0);
 
         // The far level only when it saves something (as gl). It switches where gl's does; R7 measures real errors.
         var (farBody, farTurret) = (Simplified(body), turret == null ? null : Simplified(turret));
@@ -97,17 +104,19 @@ public sealed class ModelMesh
 
     static MeshData Simplified(MeshData mesh) => MeshLod.Simplify(mesh.Positions, mesh.Normals, mesh.Colours, mesh.Indices);
 
-    void Add(MeshData body, MeshData? turret, Vector3[] pivots, float error)
+    void Add(MeshData body, MeshData? turret, Vector3[] pivots, float error, ushort[]? bodyBones = null, ushort[]? turretBones = null)
     {
         var level = new LevelRow { FirstVertex = (uint)_vertices.Count, FirstIndex = (uint)_indices.Count, Error = error };
-        Add(body, 0, level.FirstVertex);
-        for (int pivot = 0; turret != null && pivot < pivots.Length; pivot++) Add(turret, UnitVertex.TurretBone | (uint)pivot << 16, level.FirstVertex);
+        Add(body, -1, level.FirstVertex, bodyBones);
+        for (int pivot = 0; turret != null && pivot < pivots.Length; pivot++) Add(turret, pivot, level.FirstVertex, turretBones);
         level.IndexCount = (uint)_indices.Count - level.FirstIndex;
         Row.Levels[(int)Row.LevelCount++] = level;
     }
 
-    void Add(MeshData mesh, uint boneAndPivot, uint levelStart)
+    /// <param name="pivot">Of the turret; -1: the body.</param>
+    void Add(MeshData mesh, int pivot, uint levelStart, ushort[]? bones)
     {
+        uint further = (uint)(Math.Max(pivot, 0) * (Rig?.PerPivot ?? 0));
         uint first = (uint)_vertices.Count - levelStart;
         for (int i = 0; i < mesh.Positions.Length; i++)
         {
@@ -115,7 +124,7 @@ public sealed class ModelMesh
             _vertices.Add(new UnitVertex
             {
                 Position = mesh.Positions[i], Normal = UnitVertex.PackedNormal(mesh.Normals![i]), Color = (uint)(c.R | c.G << 8 | c.B << 16) | (uint)c.A << 24,
-                BoneAndPivot = boneAndPivot,
+                BoneAndPivot = pivot < 0 ? bones?[i] ?? 0u : UnitVertex.OnTurret(pivot, bones != null && bones[i] >= UnitVertex.FirstMoving ? bones[i] + further : UnitVertex.TurretBone),
             });
             _skins.Add(Skin(mesh, i));
         }
@@ -155,8 +164,8 @@ public sealed class ModelMesh
         (float Aside, float Up) Reach(in UnitVertex v)
         {
             float aside = MathF.Sqrt(v.X * v.X + v.Z * v.Z);
-            if (v.BoneAndPivot == 0) return (aside, v.Y);
-            Vector3 pivot = pivots[v.BoneAndPivot >> 16];
+            if (v.Pivot < 0) return (aside, v.Y);
+            Vector3 pivot = pivots[v.Pivot];
             return (aside + MathF.Sqrt(pivot.X * pivot.X + pivot.Z * pivot.Z), v.Y + pivot.Y);
         }
     }

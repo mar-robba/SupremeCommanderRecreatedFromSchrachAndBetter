@@ -24,6 +24,7 @@ public static class SpecialUnits
     {
         FrameUnits rows = units.OfFrame;
         rows.Clear();
+        units.Bones.Begin(poses, prev, cur, alpha, time);
         for (int i = 0; i < cur.GhostCount; i++)
         {
             ref readonly GhostView ghost = ref cur.Ghosts[i];

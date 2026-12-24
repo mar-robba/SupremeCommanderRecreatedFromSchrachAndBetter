@@ -1,0 +1,185 @@
+using System.Numerics;
+using Rts.Client.ShaderData;
+using Rts.Sim.Data;
+using Rts.Sim.Map;
+using Rts.Sim.Snapshot;
+using Rts.Sim.World;
+
+namespace Rts.Client.Rendering;
+
+/// <summary>What moves the parts of one unit in one frame, beside where it stands.</summary>
+/// <param name="Slot">Only shifts what repeats, so that units do not move in step.</param>
+/// <param name="Travelled">Map units on its way: the step of its legs, its treads.</param>
+/// <param name="Walk">0 to 1: how much of a whole step its legs make.</param>
+/// <param name="Works">A factory that builds.</param>
+/// <param name="Runs">An extractor that is not paused.</param>
+public readonly record struct PartsMotion(int Slot, float Time, float Travelled, float Walk, bool Works, bool Runs);
+
+/// <summary>
+/// (R5) The moving parts of the units near the camera (V5's rigs, the rules of <see cref="UnitRig"/>): a unit in view that has any is drawn from a row of
+/// the frame (<see cref="FrameUnits"/>) with a run of <see cref="BoneRow"/>, one a part, instead of from its row of the tick. The model is the same one,
+/// so nothing jumps where that begins. <see cref="Begin"/> once a frame; <see cref="UnitSelection"/> then asks for the units it draws (<see cref="Take"/>).
+/// </summary>
+public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
+{
+    /// <summary>Per slot: how far this unit came since it was first seen near.</summary>
+    struct Way { public int Gen; public Vector3 At; public float Length; }
+
+    BoneRow[] _rows = new BoneRow[256];
+    Way[] _ways = [];
+    PoseTable? _poses;
+    SimSnapshot? _before, _now;
+    float _part, _time;
+
+    public int Count { get; private set; }
+    public ReadOnlySpan<BoneRow> Rows => _rows.AsSpan(0, Count);
+
+    /// <summary>Whether parts move this frame; false without <see cref="Begin"/>, or with <c>--anim off</c>.</summary>
+    public bool On => _poses != null && UnitRenderer.AnimOn;
+
+    /// <param name="part">Of the tick, 0 to 1.</param>
+    /// <param name="time">As <see cref="UnitPass.Draw"/> gets it.</param>
+    public void Begin(PoseTable poses, SimSnapshot? before, SimSnapshot now, float part, float time) =>
+        (_poses, _before, _now, _part, _time, Count) = (poses, before, now, part, time, 0);
+
+    /// <summary>The snapshots are not kept past the frame.</summary>
+    public void End() => (_poses, _before, _now) = (null, null, null);
+
+    /// <summary>Writes the unit's row and bones; returns its entry for the list of visible units.</summary>
+    public uint Take(int slot)
+    {
+        ref readonly UnitView unit = ref _now!.At(slot);
+        ref readonly ModelRow model = ref pool[unit.Bp];
+        ModelRig rig = pool.RigOf(unit.Bp)!;
+        UnitRow row = SpecialUnits.Moving(_poses!.At(slot, _part), model, _time, slot);
+        if (model.Turret == (uint)TurretMode.Spin) row.TurretYaw = _time * model.Spin + slot * 0.7f; // as Stand of units.glsl
+        if (rig.LegCycle > 0 && (PoseKind)model.Kind is PoseKind.Ground or PoseKind.Hover) StandOnFeet(rig, terrain, ref row);
+
+        float walk = 0;
+        bool known = _before != null && _before.TryGetUnit(slot, unit.Gen, out _);
+        if (rig.LegCycle > 0 && known)
+        {
+            Vector3 moved = unit.Pos - _before!.At(slot).Pos;
+            walk = UnitRenderer.WalkAmplitude(new Vector2(moved.X, moved.Z).Length() / UnitRig.TickSeconds, pool.Blueprints[unit.Bp].Movement.MaxSpeed);
+        }
+        bool paused = (unit.Flags & UnitFlags.Paused) != 0;
+        var motion = new PartsMotion(slot, _time, Travelled(slot, unit.Gen, row.Position), walk, unit.WorkMode == BuilderMode.Build && unit.WorkProgress >= 0 && !paused, !paused);
+
+        while (_rows.Length < Count + rig.Bones) Array.Resize(ref _rows, _rows.Length * 2);
+        Span<BoneRow> bones = _rows.AsSpan(Count, rig.Bones);
+        Body(rig, row, motion, terrain, bones);
+        int weapons = Math.Min(pool.Blueprints[unit.Bp].Weapons.Length, UnitStore.MaxWeapons);
+        for (int pivot = 0; rig.PerPivot > 0 && pivot * rig.PerPivot < rig.Bones; pivot++)
+        {
+            if ((pivot + 1) * rig.PerPivot > rig.Bones) break;
+            float pitch = 0, since = float.PositiveInfinity;
+            if (weapons > 0)
+            {
+                int weapon = Math.Min(pivot, weapons - 1);
+                WeaponView aims = _now.WeaponOf(_now.SlotToView[slot], weapon);
+                pitch = known ? UnitRig.LerpAngle(_before!.WeaponOf(_before.SlotToView[slot], weapon).Pitch, aims.Pitch, _part) : aims.Pitch;
+                since = UnitRig.SinceShot(aims.ShotTick, _before != null ? _before.Tick + _part : _now.Tick);
+            }
+            Turret(rig, pivot, motion, pitch, since, bones);
+        }
+
+        ref UnitRow drawn = ref frame.Add(unit.Bp, unit.Army, row.Position, row.Rotation, scale: row.Scale);
+        (drawn.TurretYaw, drawn.TurretPitch, drawn.Damage, drawn.Built, drawn.Tint) = (row.TurretYaw, row.TurretPitch, row.Damage, row.Built, row.Tint);
+        drawn.Bones = (uint)Count | (uint)rig.Bones << 22;
+        Count += rig.Bones;
+        return UnitEntry.FrameRow | (uint)(frame.Count - 1);
+    }
+
+    float Travelled(int slot, int gen, Vector3 at)
+    {
+        if (slot >= _ways.Length) Array.Resize(ref _ways, Math.Max(slot + 1, _ways.Length * 2));
+        ref Way way = ref _ways[slot];
+        if (way.Gen != gen) way = new Way { Gen = gen, At = at };
+        float moved = new Vector2(at.X - way.At.X, at.Z - way.At.Z).Length();
+        if (moved < 8) way.Length += moved; // a jump (teleport, back from far) does not spin the legs
+        way.At = at;
+        return way.Length;
+    }
+
+    /// <summary>A walker stands on the plane under its feet (<see cref="UnitRig.GroundPlane"/>), not on the bump under its middle; the feet reach the rest.</summary>
+    public static void StandOnFeet(ModelRig rig, Terrain? terrain, ref UnitRow row)
+    {
+        if (terrain == null || rig.FootSpan < 0.8f || row.Position.Y < terrain.WaterLevel) return;
+        var (height, normal) = UnitRig.GroundPlane(terrain.GetHeight, row.Position.X, row.Position.Z, rig.FootSpan);
+        row.Position.Y += height - terrain.GetHeight(row.Position.X, row.Position.Z);
+        Vector3 ahead = Vector3.Transform(Vector3.UnitZ, row.Rotation), up = Vector3.Transform(Vector3.UnitY, row.Rotation);
+        ahead -= up * (ahead.Y / up.Y); // the level direction that the tilt was laid on
+        row.Rotation = PoseRules.Rotation(MathF.Atan2(ahead.Z, ahead.X), PoseRules.Lean(normal));
+    }
+
+    /// <summary>The bones that hang on the body, in the model's space.</summary>
+    public static void Body(ModelRig rig, UnitRow row, in PartsMotion motion, Terrain? terrain, Span<BoneRow> bones)
+    {
+        foreach (UnitPart part in rig.Parts)
+        {
+            if (part.OnTurret) continue;
+            ref BoneRow bone = ref bones[part.Bone - (int)UnitVertex.FirstMoving];
+            bone = BoneRow.Rest;
+            float phase = UnitRig.PartPhase(part.Pivot);
+            switch (part.Channel)
+            {
+                case RigChannel.Leg when part.TwoBones:
+                    float cycle = MathF.Max(0.05f, rig.LegCycle), hip = part.Pivot.Y;
+                    Vector3 foot = UnitRig.Foot(part.Foot, Vector3.UnitZ, 0.5f * cycle, 0.35f * hip, motion.Walk, UnitRig.GaitPhase(motion.Travelled, cycle, part.Amount), Ground);
+                    Vector3 knee = UnitRig.Knee(part.Pivot, ref foot, part.UpperLen, part.LowerLen, part.Bend);
+                    bone = Between(part.Pivot, part.Knee, part.Pivot, knee);
+                    bones[part.Bone + 1 - (int)UnitVertex.FirstMoving] = Between(part.Knee, part.Foot, knee, foot);
+                    float Ground(float x, float z)
+                    {
+                        if (terrain == null) return 0;
+                        Vector3 at = row.Placed(new(x, 0, z)), up = Vector3.Transform(Vector3.UnitY, row.Rotation);
+                        return UnitRig.FootGround((terrain.GetHeight(at.X, at.Z) - at.Y) / MathF.Max(0.3f, up.Y), hip);
+                    }
+                    break;
+                case RigChannel.Spin:
+                    bone = Spun(part, motion);
+                    break;
+                case RigChannel.Work:
+                    bone.Position.Z = UnitRig.WorkSlide(motion.Time, part.Amount, motion.Slot, motion.Works);
+                    break;
+                case RigChannel.Blink: // a light that is off is not there
+                    bone.Scale = UnitRig.LightOn(motion.Time, motion.Slot, phase, motion.Works) ? 1 : 0;
+                    break;
+                case RigChannel.Pump:
+                    bone.Position.Y = UnitRig.PumpLift(motion.Time, part.Amount, motion.Slot, phase, motion.Runs);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The bones that hang on the turret at one pivot, from that pivot.</summary>
+    /// <param name="since">Seconds since its weapon's last shot.</param>
+    public static void Turret(ModelRig rig, int pivot, in PartsMotion motion, float pitch, float since, Span<BoneRow> bones)
+    {
+        foreach (UnitPart part in rig.Parts)
+        {
+            if (!part.OnTurret) continue;
+            bones[part.Bone + pivot * rig.PerPivot - (int)UnitVertex.FirstMoving] = part.Channel switch
+            {
+                RigChannel.Pitch => Slid(part, Quaternion.CreateFromAxisAngle(Vector3.UnitX, -pitch), since),
+                RigChannel.Recoil => Slid(part, Quaternion.Identity, since),
+                RigChannel.Spin => Spun(part, motion),
+                _ => BoneRow.Rest,
+            };
+        }
+    }
+
+    /// <summary>Back along its own barrel, then up.</summary>
+    static BoneRow Slid(UnitPart part, Quaternion up, float since) =>
+        BoneRow.About(part.Pivot, up, Vector3.Transform(new Vector3(0, 0, -UnitRig.Recoil(since, part.Amount)), up));
+
+    static BoneRow Spun(UnitPart part, in PartsMotion motion) =>
+        BoneRow.About(part.Pivot, Quaternion.CreateFromAxisAngle(Vector3.UnitY, UnitRig.Spin(motion.Time, part.Amount, motion.Slot)));
+
+    /// <summary><see cref="UnitRig.Bone"/> as a row.</summary>
+    static BoneRow Between(Vector3 from, Vector3 end, Vector3 to, Vector3 newEnd)
+    {
+        Quaternion turn = UnitRig.FromTo(Vector3.Normalize(end - from), Vector3.Normalize(newEnd - to));
+        return new BoneRow { Rotation = turn, Position = to - Vector3.Transform(from, turn), Scale = 1 };
+    }
+}

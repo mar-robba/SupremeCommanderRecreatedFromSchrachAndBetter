@@ -9,5 +9,5 @@ void main() {
     UnitVertex corner = vertices.vertices[gl_VertexIndex];
     inModel = vec3(corner.x, corner.y, corner.z);
     gone = 1 - row.built;
-    gl_Position = sun.toShadow * vec4(Stand(row, models, entry, time, corner).place, 1);
+    gl_Position = sun.toShadow * vec4(Stand(row, models, bones, entry, time, corner).place, 1);
 }

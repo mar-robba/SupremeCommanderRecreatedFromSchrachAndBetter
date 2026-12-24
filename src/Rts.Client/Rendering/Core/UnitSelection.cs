@@ -35,6 +35,9 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     /// <summary>Under this height below the water a unit is seen through it.</summary>
     const float Depth = 0.5f;
 
+    /// <summary>In <c>_drawn</c>: its parts move, and its row of the frame is written when the first list asks (<see cref="Bones"/>).</summary>
+    const uint Moving = uint.MaxValue;
+
     /// <summary>The most the shader moves a model beside its pose (<c>Stand</c>): the bob of ships and aircraft, and the tilt of a ship, radians.</summary>
     const float Bob = 0.08f, Tilt = 0.037f;
 
@@ -42,6 +45,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     uint[] _slots = [];
     ushort[] _models = [];
     UnitWay[] _ways = [];
+    uint[] _drawn = [];      // what a list gets of each: the slot, a row of the frame, or Moving
     byte[] _levels = [];     // by slot: a unit keeps its level from frame to frame
     byte[] _frameLevels = [];
     int _all;                // the units of the tick, then the rows of the frame's own table
@@ -60,7 +64,10 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     /// <summary>Whether the unit of this slot and generation is still a hologram that warps in (<c>DeathAnimator.WarpFrac</c>). Null: none is.</summary>
     public Func<int, int, bool>? WarpsIn { get; set; }
 
-    /// <summary>The one place that says which units are not solid. Moving parts are not a case: until R5 those units are drawn with their rigid model.</summary>
+    /// <summary>Writes the moving parts of the units near the camera; null: all are rigid.</summary>
+    public UnitBones? Bones { get; set; }
+
+    /// <summary>The one place that says which units are not solid. Moving parts are not a case (<see cref="Bones"/>).</summary>
     public UnitLook LookOf(in UnitView unit)
     {
         var blueprint = pool.Blueprints[unit.Bp];
@@ -105,6 +112,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         most = Math.Max(most, _spheres.Length * 2);
         Array.Resize(ref _spheres, most);
         Array.Resize(ref _slots, most);
+        Array.Resize(ref _drawn, most);
         Array.Resize(ref _models, most);
         Array.Resize(ref _ways, most);
     }
@@ -165,15 +173,20 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     {
         // How large a pixel is hangs on the depth along the view (w on the screen), not on the distance: that is up to 1.3 times as long at the edge of the picture.
         var deep = new Vector4(view.ToScreen.M14, view.ToScreen.M24, view.ToScreen.M34, view.ToScreen.M44);
+        bool parts = Bones is { On: true };
         for (int i = 0; i < _all; i++)
         {
             Vector4 sphere = _spheres[i];
             ref byte level = ref LevelOf(_slots[i]);
             Vector3 middle = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z));
             level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, middle.Length(), pixels);
+            _drawn[i] = parts && level == 0 && i < Count && (_ways[i] is UnitWay.Near or UnitWay.Small or UnitWay.Cloaked)
+                && middle.LengthSquared() <= UnitRenderer.AnimNearDistance * UnitRenderer.AnimNearDistance && pool.RigOf(_models[i]) != null ? Moving : _slots[i];
             if (_ways[i] <= UnitWay.Small) _ways[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels ? UnitWay.Small : UnitWay.Near;
         }
     }
+
+    uint Drawn(int i) => _drawn[i] != Moving ? _drawn[i] : _drawn[i] = Bones!.Take((int)_slots[i]);
 
     /// <summary>The units whose sphere touches the picture, by model and level. The groups stand in the order of <see cref="UnitWay"/>.</summary>
     public void Select(in View view, UnitDraws into)
@@ -187,7 +200,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
             bool seen = true;
             foreach (ref readonly Vector4 plane in planes) seen &= Vector4.Dot(plane, middle) >= -sphere.W;
-            if (seen) into.Add(_slots[i], _models[i], LevelOf(_slots[i]), _ways[i]);
+            if (seen) into.Add(Drawn(i), _models[i], LevelOf(_slots[i]), _ways[i]);
         }
         into.End(pool);
     }
@@ -216,7 +229,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             for (int p = 0; p < picture.Length; p++) casts &= Vector4.Dot(picture[p], middle) + nearer[p] * down >= -sphere.W;
             if (!casts) continue;
             int level = LevelOf(_slots[i]);
-            into.Add(_slots[i], _models[i], far ? Math.Max(level, LevelFor(pool[_models[i]], sun.Direction.W)) : level, _ways[i] == UnitWay.Burning ? UnitWay.Burning : UnitWay.Near);
+            into.Add(Drawn(i), _models[i], far ? Math.Max(level, LevelFor(pool[_models[i]], sun.Direction.W)) : level, _ways[i] == UnitWay.Burning ? UnitWay.Burning : UnitWay.Near);
         }
         into.End(pool);
     }

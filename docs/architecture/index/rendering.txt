@@ -40,6 +40,7 @@ src/Rts.Client/Rendering/Core/ModelMesh.cs: ModelMesh -- A blueprint's model as 
 src/Rts.Client/Rendering/Core/PoseRules.cs: PoseKind{Ground Hover Structure Naval Air}, PoseRules -- What a unit leans on:
 src/Rts.Client/Rendering/Core/PoseTable.cs: PoseTable -- (R3) How every unit stands at the last two snapshots:
 src/Rts.Client/Rendering/Core/SpecialUnits.cs: SpecialUnits -- (R5) Writes what a frame shows of units beside the units of the snapshot, before UnitPass.Choose.
+src/Rts.Client/Rendering/Core/UnitBones.cs: PartsMotion, UnitBones -- What moves the parts of one unit in one frame, beside where it stands.
 src/Rts.Client/Rendering/Core/UnitLists.cs: UnitList{Status Burning Builders Fatboys Teleporting Aircraft Kennels Upgrading Wakes IconStructures IconGround IconAir IconCommand Hurt Hit Working MotionSounds Commanders Experimentals IdleEngineers IdleFactories Ordered Structures Mobiles}, UnitLists, SlotSet, SnapshotSlots -- What the code of a frame looks for among all units, one name for each question.
 src/Rts.Client/Rendering/Core/UnitMarks.Bars.cs: UnitMarks -- Health, build, shield and fuel bars and the marks of rank near the camera.
 src/Rts.Client/Rendering/Core/UnitMarks.Dots.cs: UnitMarks -- The dots of the minimap and the radar contacts (marks.vert, "UnitDot" and "Blip").
@@ -184,7 +185,7 @@ src/Rts.Client/Rendering/UnitModels.FaStations.cs: UnitModels -- (12b-2) Forged 
 src/Rts.Client/Rendering/UnitModels.Fatboy.cs: UnitModels -- (Owner session 2026-12-01) The UEF Fatboy from the owner's mesh data/models/fatboy.stl (one welded mesh, about 18,600 triangles, no colours;
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
 src/Rts.Client/Rendering/UnitModels.Nitrous.cs: UnitModels -- (Owner session 2026-12-12) "Nitrous":
-src/Rts.Client/Rendering/UnitModels.Rigs.cs: UnitPart, UnitModels -- (V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
+src/Rts.Client/Rendering/UnitModels.Rigs.cs: UnitPart, ModelRig, UnitModels -- (V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
 src/Rts.Client/Rendering/UnitModels.Swap.cs: UnitModels -- (Owner session 2026-12-12) --model-swap BP=SHAPE[,BP=SHAPE...]:
 src/Rts.Client/Rendering/UnitModels.Tech.cs: UnitModels -- T2/T3 shapes (wave 3, tech tiers).
