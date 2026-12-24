@@ -71,6 +71,8 @@ public sealed class ScenePasses : IDisposable
     private readonly SamplerHandle _comparing;
     private readonly ShadowBoxes? _boxes;
     private readonly WorldShapes _shapes;
+    private readonly WaterPasses _water;
+    private readonly SkyPicture _skyPicture;
     /// <summary>(VK6) Takes the effects of the frame before <see cref="Record"/>.</summary>
     public EffectsDraw EffectsDraw { get; }
     /// <summary>(VK6) Takes the domes of the frame before <see cref="Record"/>.</summary>
@@ -97,6 +99,8 @@ public sealed class ScenePasses : IDisposable
         _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
         if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
         _shapes = new WorldShapes(device);
+        _water = new WaterPasses(device);
+        _skyPicture = new SkyPicture(device);
         EffectsDraw = new EffectsDraw(device);
         ShieldsDraw = new ShieldsDraw(device);
     }
@@ -152,7 +156,12 @@ public sealed class ScenePasses : IDisposable
         GpuCommands commands = frame.Commands;
 
         if (shadows) SunShadow(commands);
+        if (map.Water is { } wet) _water.Wakes(commands, wet);
+        _water.Look(map.Water, FrameView.Current);
         World(commands, map, width, height, shadows);
+        if (_water.Mirrors) MirroredSky(commands, new Vector2(camera.Target.X, camera.Target.Z));
+        _water.Copy(commands, _picture, _smooth, width, height);
+        _water.Mirror(commands, _picture, _solidDepth, _smooth, _frame, width, height);
         Blended(commands, map, width, height);
         bool glow = quality is { Enabled: true, Bloom: true };
         if (glow) Bloom(frame, width, height);
@@ -259,11 +268,25 @@ public sealed class ScenePasses : IDisposable
         commands.EndPass();
     }
 
+    /// <summary>(VK6 a) The sky for what mirrors it: the water today.</summary>
+    private void MirroredSky(GpuCommands commands, Vector2 from)
+    {
+        commands.Pass("sky by direction").Color(_skyPicture.Texture, Vector4.Zero).Reads(_frame).Begin();
+        var (_, sun, _, sky) = Blocks(commands);
+        _skyPicture.Draw(commands, sun, sky, from);
+        commands.EndPass();
+    }
+
     /// <summary>(VK6 a) What <see cref="Water"/> reads beside the map, the frame, the lights and <see cref="_solidDepth"/>.</summary>
-    private void DeclareWater(GpuPass pass, SceneMap map) { }
+    private void DeclareWater(GpuPass pass, SceneMap map)
+    {
+        _water.Declare(pass);
+        if (_water.Mirrors) pass.Reads(_skyPicture.Texture);
+    }
 
     /// <summary>(VK6 a)</summary>
-    private void Water(GpuCommands commands, SceneMap map, int width, int height) { }
+    private void Water(GpuCommands commands, SceneMap map, int width, int height) =>
+        _water.Draw(commands, Blocks(commands), commands.AddressOf(_lights), map.Addresses(commands).Corners, commands.NumberOf(_solidDepth), _water.Mirrors ? commands.NumberOf(_skyPicture.Texture) : 0, width, height);
 
     /// <summary>(VK6 b) What <see cref="Effects"/> reads beside the map, the frame, the lights and <see cref="_solidDepth"/>.</summary>
     private void DeclareEffects(GpuPass pass)
@@ -340,6 +363,8 @@ public sealed class ScenePasses : IDisposable
         FreeSampleTargets();
         _boxes?.Dispose();
         _shapes.Dispose();
+        _water.Dispose();
+        _skyPicture.Dispose();
         EffectsDraw.Dispose();
         ShieldsDraw.Dispose();
         _device.Destroy(_shadowMap);

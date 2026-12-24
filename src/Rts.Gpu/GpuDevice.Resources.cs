@@ -64,7 +64,8 @@ public sealed unsafe partial class GpuDevice
     /// <summary>Memory by owner. What was destroyed counts until no frame uses it.</summary>
     public IReadOnlyList<GpuOwnerMemory> MemoryByOwner() => _memory.Select(m => new GpuOwnerMemory(m.Key, m.Value.Bytes, m.Value.Count)).ToList();
 
-    IEnumerable<string> LiveResources() =>
+    /// <summary>What <see cref="LiveResourceCount"/> counts, by name, and the pictures of the swapchain.</summary>
+    public IEnumerable<string> LiveResources() =>
         _buffers.Live.Select(b => $"buffer '{b.Name}' of {b.Owner}")
             .Concat(_textures.Live.Select(t => $"texture '{t.Name}' of {t.Owner}"))
             .Concat(_samplers.Live.Select(s => $"sampler '{s.Name}'"))

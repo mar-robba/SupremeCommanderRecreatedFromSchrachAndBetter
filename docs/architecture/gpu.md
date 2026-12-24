@@ -81,7 +81,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch.
 - Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
 - `InterfaceSheetTests` draws every call on the processor-only driver, at two scales of the card, and allows no pixel to differ from the pictures beside it.
-- `GamesInARowTests` (slow) plays eleven whole `GameSession`s one after the other on the same driver, as player, replay and observer in turn: after each the card holds as many things
+- `GamesInARowTests` (slow) plays eleven whole `GameSession`s one after the other on the same driver, as player, replay and observer in turn, shields on a dry map and fleets at sea by turns: after each the card holds as many things
   as after the first (`LiveResourceCount`), no pipeline is made after loading, and a warm frame allocates nothing but what is named in the test (delegates of code shared with OpenGL). In
   code of a frame: no lambda that captures, no text built before it is needed, no list of constants (`[a, b]`) walked, which allocates in Debug.
 
@@ -111,7 +111,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 4. The corners of a mesh are read by address with the vertex number (no vertex format in the pipeline); indices have 32 bits; `firstInstance` counts in the instance number the shader sees.
 5. A buffer filled again while the frame before may read it needs no copy of its own: `Upload` is ordered with the frames by the card. The proof
    scene's two row buffers change places at each tick, and `ProofTests` compares the picture with one drawn afresh.
-   A surface seen at a flat angle: `CreateSampler(anisotropy: 8)`, without effect on a card that cannot do it.
+   A surface seen at a flat angle: `CreateSampler(anisotropy: 8)`, without effect on a card that cannot do it. Not for GLSL's textureGather: through a sampler with
+   anisotropy the processor-only driver gathers other texels than the card, so the picture tests see another picture (`WaterPasses` has a sampler without it for this).
 6. The new sample goes into `Sample.Names`, its picture into `PictureTests`; the card against the reference driver: `--like`.
 
 **Pipelines**

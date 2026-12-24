@@ -48,6 +48,17 @@ vec3 SkyColor(Sky sky, Sun sun, vec2 from, vec3 dir) {
     return mix(c, mix(sky.horizon, lit, smoothstep(0, 0.3, y) * 0.5 + 0.5), cloud * 0.92);
 }
 
+// A direction above the horizon as a place in the sky's picture (sky-picture.frag), from 0,0 to 1,1, and back: the horizon is the edge, straight up the
+// middle, and no direction gets many more texels than another.
+vec2 SkyPlace(vec3 dir) {
+    vec2 p = dir.xz / (abs(dir.x) + abs(dir.y) + abs(dir.z));
+    return vec2(p.x + p.y, p.y - p.x) * 0.5 + 0.5;
+}
+vec3 SkyDirection(vec2 place) {
+    vec2 q = place * 2 - 1, p = vec2(q.x - q.y, q.x + q.y) * 0.5;
+    return normalize(vec3(p.x, 1 - abs(p.x) - abs(p.y), p.y));
+}
+
 // What the clouds leave of the sun on the ground, 1 = all: the same clouds, with two octaves of the four.
 float SunThroughClouds(Sky sky, vec2 onMap) {
     if (sky.shade <= 0) return 1;
