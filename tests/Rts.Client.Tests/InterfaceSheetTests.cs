@@ -26,7 +26,7 @@ public class InterfaceSheetTests
         var flat = new VulkanDraw2D();
         var options = new GpuOptions
         {
-            Kind = GpuKind.Cpu, Validation = GpuValidation.Required, OnMessage = m => { if (m.Validation || m.Severity == GpuSeverity.Error) lock (faults) faults.Add(m.Text); },
+            Kind = GpuKind.Cpu, Validation = GpuValidation.Required, OnMessage = m => { if (m.Validation || m.Severity == GpuSeverity.Error || m.Text.Contains("made after loading")) lock (faults) faults.Add(m.Text); },
         };
         try
         {

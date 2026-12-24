@@ -163,7 +163,7 @@ public class ShieldsDrawTests
     });
 
     /// <summary><see cref="Gfx.Vulkan"/> as with <c>--gfx vk</c>: without it the fog of war calls raylib, which has no window here and ends the process.</summary>
-    private sealed class OnVulkan : IDisposable
+    internal sealed class OnVulkan : IDisposable
     {
         public OnVulkan() => Set(true);
         public void Dispose() => Set(false);
