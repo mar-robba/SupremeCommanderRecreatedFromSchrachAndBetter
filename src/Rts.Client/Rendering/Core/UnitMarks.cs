@@ -63,7 +63,7 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
     MarkContact[] _contacts = [];
     ulong[] _selected = new ulong[1];
     BufferHandle _entriesOnCard, _contactsOnCard, _selectedOnCard;
-    int _entryRoom, _contactRoom, _selectedRoom, _count, _writes = -1;
+    int _entryRoom, _contactRoom, _selectedRoom, _count, _ghosts, _writes = -1;
 
     public static PipelineHandle Pipeline(GpuDevice device) => device.CreatePipeline(new GpuPipeline("marks")
         { Vertex = VulkanFrame.Shader("marks.vert"), Fragment = VulkanFrame.Shader("marks.frag"), Color = VulkanFrame.TargetFormat, Blend = GpuBlend.ByAlpha });
@@ -106,7 +106,7 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
 
     void List(UnitLists lists, SimSnapshot cur)
     {
-        int ghosts = cur.GhostCount;
+        int ghosts = _ghosts = cur.GhostCount;
         if (_entries.Length < ghosts + cur.UnitCount) _entries = new uint[Math.Max(4096, (int)BitOperations.RoundUpToPowerOf2((uint)(ghosts + cur.UnitCount)))];
         if (_contacts.Length < ghosts) _contacts = new MarkContact[Math.Max(256, (int)BitOperations.RoundUpToPowerOf2((uint)ghosts))];
         _count = 0;
@@ -196,8 +196,11 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
     }
     float _shown;
 
-    public void Declare(GpuPass pass) =>
-        pass.Reads(_view).Reads(_poses.Before).Reads(_poses.Now).Reads(_entriesOnCard).Reads(_contactsOnCard).Reads(_looks).Reads(_colorsOnCard).Reads(_selectedOnCard);
+    public void Declare(GpuPass pass)
+    {
+        pass.Reads(_view).Reads(_poses.Before).Reads(_poses.Now).Reads(_entriesOnCard).Reads(_looks).Reads(_colorsOnCard).Reads(_selectedOnCard);
+        if (_ghosts > 0) pass.Reads(_contactsOnCard);
+    }
 
     public void Draw(GpuCommands commands, VulkanFrame frame, int what)
     {
