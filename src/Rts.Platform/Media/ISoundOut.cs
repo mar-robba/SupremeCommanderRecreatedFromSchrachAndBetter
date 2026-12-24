@@ -13,6 +13,8 @@ public interface ISoundOut
     bool IsOpen { get; }
     /// <summary>Opens the default device; look at <see cref="IsOpen"/> for the result.</summary>
     void Open();
+    /// <summary>Why the last <see cref="Open"/> found no device, in the library's words; null = it did, or the library does not say.</summary>
+    string? Error => null;
     /// <summary>After every sound and stream has been disposed of.</summary>
     void Close();
     /// <summary>0 to 1, over everything that plays.</summary>

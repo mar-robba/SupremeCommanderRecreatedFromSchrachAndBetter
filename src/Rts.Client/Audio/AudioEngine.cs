@@ -47,7 +47,7 @@ public sealed class AudioEngine(ISoundOut? output = null) : IDisposable
                 _ownsDevice = true;
             }
             Ready = _out.IsOpen;
-            Status = Ready ? "ok" : "no audio device";
+            Status = Ready ? "ok" : "no audio device" + (_out.Error is { } why ? $" ({why})" : "");
         }
         catch (Exception e)
         {

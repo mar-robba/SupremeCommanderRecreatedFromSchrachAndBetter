@@ -13,7 +13,7 @@ namespace Rts.Platform;
 /// </summary>
 public sealed unsafe class SdlSoundOut : ISoundOut
 {
-    /// <summary>10 ms, as raylib asks for; SDL's own choice is 1,024 frames.</summary>
+    /// <summary>10 ms of a device at 44,100, as raylib asks for (the device's own frames: 9.2 ms at 48,000); SDL's own choice is 1,024.</summary>
     public const int BlockFrames = 441;
 
     private readonly float[] _block = GC.AllocateArray<float>(2 * 4096, pinned: true);
@@ -22,18 +22,26 @@ public sealed unsafe class SdlSoundOut : ISoundOut
     private GCHandle _self; // what SDL gives back to the callback
 
     public bool IsOpen => _stream != null;
+    public string? Error { get; private set; }
 
     public void Open()
     {
         if (IsOpen) return;
+        Error = null;
         SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, BlockFrames.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (!SdlLibrary.Start(SDL_InitFlags.SDL_INIT_AUDIO)) return;
+        if (!SdlLibrary.Start(SDL_InitFlags.SDL_INIT_AUDIO))
+        {
+            Error = SDL_GetError();
+            return;
+        }
         OutputMixer.WarmUp();
         _mixer = new OutputMixer();
         _self = GCHandle.Alloc(this);
         var ours = new SDL_AudioSpec { format = SDL_AUDIO_F32, channels = 2, freq = OutputMixer.Rate };
         _stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &ours, &Fill, GCHandle.ToIntPtr(_self));
-        if (_stream == null || !SDL_ResumeAudioStreamDevice(_stream)) End();
+        if (_stream != null && SDL_ResumeAudioStreamDevice(_stream)) return;
+        Error = SDL_GetError(); // before the end of SDL, which forgets it
+        End();
     }
 
     public void Close()

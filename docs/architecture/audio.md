@@ -38,7 +38,7 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 - `Mixer` (`Mixer.cs` voices + commands + render, `Mixer.Dsp.cs` reverb / ducking / limiter, `Mixer.Classes.cs`
   `MixBus`, `MixPriority`, `MixClasses`; pure C#, tested without raylib by `MixerTests`): rendered on the
   audio device's thread by the `SoundFill` that `AudioEngine` gives to `ISoundOut.OpenStream` (an exception there is a block of silence). Blocks
-  of 256 frames (5.8 ms at 44.1 kHz; the device asks 441 frames per callback, 10 ms, with SDL3, ~470 with raylib); a callback of any size is
+  of 256 frames (5.8 ms at 44.1 kHz; the device asks 441 frames per callback, 10 ms, with SDL3 on a device at 44,100, fewer on one at 48,000; ~470 with raylib); a callback of any size is
   served from the carried block. No allocation and no lock in the render: the main thread enqueues `Play` / `Stop(tag)` / `StopAll` / `NukeFlash` into a single-producer /
   single-consumer ring of 1,024 commands and writes plain targets (`BusVolume[]`, `Sources[]`); samples are mono float
   buffers registered once (`AddSample`, the whole bank at load).

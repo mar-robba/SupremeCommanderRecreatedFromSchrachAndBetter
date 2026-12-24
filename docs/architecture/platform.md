@@ -62,8 +62,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - `Media/OutputMixer.cs` (VK8) makes what the loudspeakers get, without a library: voices, streams, master volume, at 44,100 a second. Between the game's thread and the
   device's there is no lock: a change is one field, taken at the next block. Loudness is raylib's: a sound **or stream** in the centre comes out at 11/16 (-3.25 dB), one at the side
   whole on that side. That is not the law inside the game's own mixer (centre whole, `Mixer.cs`), which goes through this one as a stream.
-- `Sdl/SdlSoundOut.cs` (VK8, `--gfx vk`): one SDL stream to the default device, 44,100 float stereo, in blocks of 441 frames (10 ms); SDL converts for the device and follows it when the
-  default changes. The variables `SDL_AUDIO_DRIVER` and `SDL_AUDIO_DEVICE_SAMPLE_FRAMES` are stronger. A test opens only `dummy` or `disk`, and gives the hint before **every** opening:
+- `Sdl/SdlSoundOut.cs` (VK8, `--gfx vk`): one SDL stream to the default device, 44,100 float stereo, in blocks of 441 of the device's frames (10 ms at 44,100, 9.2 ms at 48,000); SDL converts for the device and follows it when the
+  default changes. When it finds none, `ISoundOut.Error` is SDL's reason, printed in the line that says there is no sound. The variables `SDL_AUDIO_DRIVER` and `SDL_AUDIO_DEVICE_SAMPLE_FRAMES` are stronger. A test opens only `dummy` or `disk`, and gives the hint before **every** opening:
   the end of SDL forgets hints, and the next opening would be on the loudspeakers. `disk` waits 10 ms **and** the time of the work, so a game reads there 37,000 to 41,000
   frames a second, not 44,100: that is the driver, no hole (a hole = zeros in the file while something plays).
   The Windows package holds `SDL3.dll` with WASAPI and DirectSound; under Wine the packaged game opened `dummy` and played two voice lines (`--voice-test --gfx vk`).

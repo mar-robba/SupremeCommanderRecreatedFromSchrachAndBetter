@@ -67,6 +67,12 @@ public class SdlSoundOutTests
     {
         var output = OpenOn("nosuchdriver");
         Assert.False(output.IsOpen);
+        Assert.Contains("nosuchdriver", output.Error); // SDL's reason, in the one line the player's log has
+        using (var engine = new Rts.Client.Audio.AudioEngine(OpenOn("nosuchdriver", output)))
+        {
+            Assert.False(engine.Init());
+            Assert.Equal($"no audio device ({output.Error})", engine.Status);
+        }
         output.SetMasterVolume(1);
         Assert.Null(output.Load([1, 2], 44100, 1));
         Assert.Null(output.OpenStream(44100, _ => { }));
@@ -74,6 +80,7 @@ public class SdlSoundOutTests
         output.Close();
         OpenOn("dummy", output); // a device that comes later
         Assert.True(output.IsOpen);
+        Assert.Null(output.Error);
         output.Close();
         Assert.Equal(0u, (uint)SDL_WasInit(0));
     }

@@ -24,7 +24,7 @@ public static class VoiceTest
             Gfx.ChooseSound(Opt("--gfx") is { } gfx ? gfx == "vk" : new ClientOptions().Vulkan);
             SoundOut.Backend.Open();
             device = SoundOut.Backend.IsOpen;
-            if (!device) Console.WriteLine("No audio device: printing only.");
+            if (!device) Console.WriteLine($"No audio device{(SoundOut.Backend.Error is { } why ? $" ({why})" : "")}: printing only.");
             else SoundOut.Backend.SetMasterVolume(settings.Master);
         }
         try
