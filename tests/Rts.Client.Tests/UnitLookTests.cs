@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Client.Rendering;
+using Rts.Client.ShaderData;
 using Rts.Sim.Snapshot;
 
 namespace Rts.Client.Tests;
@@ -48,11 +49,12 @@ public class UnitLookTests
         finally { (DetailTextures.Enabled, UnitRenderer.MaterialsCli) = (patterns, surfaces); }
     });
 
-    /// <summary>Where a unit goes from the pipeline of the near units to that of the small ones (<see cref="UnitSelection.SmallPixel"/>) its color does not jump: every
-    /// fourth model, whole and damaged, drawn by both from the same place. Burnt patches are found at the
-    /// corners of a small unit, so on large faces they lie a little elsewhere: a wider border.</summary>
+    /// <summary>Where a unit goes from the pipeline of the near units to that of the small ones (<see cref="UnitSelection.SmallPixel"/>) nothing jumps: every fourth
+    /// model, whole and damaged, in the middle of the picture and in its corner, drawn by both from the first place where <see cref="UnitSelection.SetLevels"/> calls it
+    /// small. Bevels and dirt must be gone there: they are not if a pixel is smaller than 0.1 map units, as in the corner if the border went by the distance.
+    /// Burnt patches are found at the corners of a small unit, so on large faces they lie a little elsewhere: a wider border.</summary>
     [Fact]
-    public void NoColorJumpsWhereAUnitBecomesSmall() => UnitGpu.Run(device =>
+    public void NothingJumpsWhereAUnitBecomesSmall() => UnitGpu.Run(device =>
     {
         using var stage = new UnitPassTests.Stage(device, skins: true);
         var (lod, border, tick, wrong) = (UnitRenderer.LodCli, stage.Units.Selection.SmallPixel, 1, new List<string>());
@@ -60,25 +62,72 @@ public class UnitLookTests
         try
         {
             for (int model = 0; model < PoseTableTests.Db.Count; model += 4)
-            {
-                SimSnapshot Now() { var s = UnitSelectionTests.Few((model, Middle)); (s.Tick, s.Units[0].Heading, s.Units[0].HealthFrac) = (tick++, 0.6f, model % 8 == 0 ? 1 : 0.25f); return s; }
-                stage.Units.Selection.SmallPixel = border;
-                stage.Frame(Now(), null, UnitPassTests.Stage.Camera(1, 4), shadows: true);
-                Assert.Equal((1, 0), (stage.Units.Seen.Groups, stage.Units.Seen.Large));
-                uint[] small = stage.Picture($"small-{model}", Now(), null, UnitPassTests.Stage.Camera(1, 4));
-                stage.Units.Selection.SmallPixel = float.MaxValue;
-                uint[] near = stage.Picture($"near-{model}", Now(), null, UnitPassTests.Stage.Camera(1, 4));
-                Assert.Equal((1, 1), (stage.Units.Seen.Groups, stage.Units.Seen.Large));
-                Assert.Equal(near.Select(p => p != 0), small.Select(p => p != 0));
-                float[] of = [Mean(near, 0) - Mean(small, 0), Mean(near, 8) - Mean(small, 8), Mean(near, 16) - Mean(small, 16)];
-                if (of.Max(Math.Abs) > (model % 8 == 0 ? 4 : 10)) wrong.Add($"{PoseTableTests.Db[model].Id}: {of[0]:0.0} {of[1]:0.0} {of[2]:0.0} of 255, {near.Count(p => p != 0)} pixels{(model % 8 == 0 ? "" : ", damaged")}");
-            }
+                foreach (bool corner in (bool[])[false, true])
+                {
+                    bool whole = model % 8 == 0;
+                    View Camera(float away) => UnitPassTests.Stage.Camera(1, away);
+                    SimSnapshot Now(float away)
+                    {
+                        SimSnapshot s = UnitSelectionTests.Few((model, corner ? InCorner(stage, model, away) : Middle));
+                        (s.Tick, s.Units[0].Heading, s.Units[0].HealthFrac) = (tick++, 0.6f, whole ? 1 : 0.25f);
+                        return s;
+                    }
+                    bool Small(float away)
+                    {
+                        stage.Units.Selection.SmallPixel = border;
+                        stage.Frame(Now(away), null, Camera(away), shadows: false);
+                        Assert.Equal(1, stage.Units.Seen.Groups);
+                        return stage.Units.Seen.Large == 0;
+                    }
+                    float near = 1, far = 4;
+                    Assert.True(Small(far));
+                    for (int half = 0; half < 9; half++) (near, far) = Small((near + far) / 2) ? (near, (near + far) / 2) : ((near + far) / 2, far);
+
+                    Assert.True(Small(far));
+                    uint[] small = stage.Picture($"small-{model}-{corner}", Now(far), null, Camera(far));
+                    stage.Units.Selection.SmallPixel = float.MaxValue;
+                    uint[] large = stage.Picture($"near-{model}-{corner}", Now(far), null, Camera(far));
+                    Assert.Equal((1, 1), (stage.Units.Seen.Groups, stage.Units.Seen.Large));
+                    Assert.Equal(large.Select(p => p != 0), small.Select(p => p != 0));
+                    int solid = large.Count(p => p != 0);
+                    float[] of = [Mean(large, 0) - Mean(small, 0), Mean(large, 8) - Mean(small, 8), Mean(large, 16) - Mean(small, 16)];
+                    float pixel = Light(large).Zip(Light(small)).Sum(p => Math.Abs(p.First - p.Second)) / solid; // 0.09 at most; with the border by the distance 1.1, in the corner
+                    if (of.Max(Math.Abs) > (whole ? 0.5f : 10) || whole && pixel > 0.2f)
+                        wrong.Add($"{PoseTableTests.Db[model].Id}{(corner ? ", in the corner" : "")}{(whole ? "" : ", damaged")}: {of[0]:0.0} {of[1]:0.0} {of[2]:0.0} of 255, a pixel {pixel:0.00}, {solid} pixels");
+                }
         }
         finally { UnitRenderer.LodCli = lod; }
         Assert.True(wrong.Count == 0, $"{wrong.Count} models change:\n{string.Join("\n", wrong)}");
 
         static float Mean(uint[] picture, int channel) => picture.Where(p => p != 0).Select(p => (float)(p >> channel & 255)).DefaultIfEmpty().Average();
     });
+
+    /// <summary>The number of a pattern comes whole to the pixels of a triangle thin as a splinter. As a float between the corners it came out as another one, that of
+    /// an empty place in the table of textures: llvmpipe died in just this picture.</summary>
+    [Fact]
+    public void AThinTriangleKeepsItsPattern() => UnitGpu.Run(device =>
+    {
+        using var stage = new UnitPassTests.Stage(device, skins: true);
+        bool? lod = UnitRenderer.LodCli;
+        (stage.Units.Selection.SmallPixel, UnitRenderer.LodCli) = (0, false);
+        try
+        {
+            int model = PoseTableTests.Db.IndexOf("uef_t3_mass_fabricator");
+            SimSnapshot now = UnitSelectionTests.Few((model, InCorner(stage, model, 1.5625f)));
+            now.Units[0].Heading = 0.6f;
+            Assert.Contains(stage.Picture("thin", now, null, UnitPassTests.Stage.Camera(1, 1.5625f)), p => p != 0);
+            Assert.Equal((1, 0), (stage.Units.Seen.Groups, stage.Units.Seen.Large));
+        }
+        finally { UnitRenderer.LodCli = lod; }
+    });
+
+    /// <summary>Where a model stands whole in the corner of <see cref="UnitPassTests.Stage.Camera"/>, as deep in the picture as its focus.</summary>
+    static Vector3 InCorner(UnitPassTests.Stage stage, int model, float away)
+    {
+        ModelRow row = stage.Units.Pool[model];
+        float radius = row.Radius + row.Middle.Length() + 1, up = MathF.Tan(0.4f) * new Vector2(14, 16).Length() * away, right = up * 480 / 270;
+        return Middle + new Vector3(right - radius, 0, 0) + Vector3.Normalize(new(0, 16, -14)) * (up - radius);
+    }
 
     [Fact]
     public void APointLightShinesOnWhatIsNearIt() => UnitGpu.Run(device =>

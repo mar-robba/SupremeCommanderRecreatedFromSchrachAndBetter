@@ -257,7 +257,7 @@ VK3 and R3), `UnitTables.cs` + `units.glsl` (the other tables, and where a corne
 
 | Table | Size | Content |
 |---|---|---|
-| **Unit row**, index = sim unit slot | 64 B, previous and current tick | position, scale · rotation (quaternion: heading, tilt, bank) · turret yaw (of the map) and pitch, damage, build fraction · model (= the blueprint's number) and army, flags, first bone and count, tint (its alpha = how much, 0 = none) |
+| **Unit row**, index = sim unit slot | 64 B, previous and current tick | position, scale · rotation (quaternion: heading, tilt, bank) · turret yaw (of the map) and pitch, damage, build fraction · model (= the blueprint's number) and army, flags, first bone and count, tint (its alpha = how much, 0 = none). **Filled, not applied yet**: no shader reads the tint, `Stand` leaves the turret's pitch out (R5) |
 | **Frame row** | the same 64 B, rewritten every frame | what has no slot or is animated by the client: dying units, drones, ghosts, gallery, projectiles. The list of visible units names it with the top bit of the entry (`UnitEntry.FrameRow`) |
 | **Bone row** | 32 B, previous and current tick | quaternion, position, scale, in model space. The shader does not care who wrote it (CPU now, a compute pass later). Not a matrix: see below |
 | **Model row**, index = the model of the unit row | 256 B, fixed | sphere, lowest and highest point · up to six levels (first index, count, first vertex, error in units) · up to six turret pivots (today's most: 5, Soul Ripper) · kind (waves, air), use and speed of the turret · material style and scale (today per-model uniforms, `UnitRenderer.Materials.cs`) · where its bones at rest are in the table of bones |

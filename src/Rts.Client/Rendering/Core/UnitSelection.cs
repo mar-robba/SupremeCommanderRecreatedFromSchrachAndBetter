@@ -110,13 +110,15 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     /// <param name="far">False: everyone has the full model (<c>--unit-lod off</c>, the setting "Unit LOD").</param>
     public void SetLevels(in View view, float pixels, bool far = true)
     {
+        // How large a pixel is hangs on the depth along the view (w on the screen), not on the distance: that is up to 1.3 times as long at the edge of the picture.
+        var deep = new Vector4(view.ToScreen.M14, view.ToScreen.M24, view.ToScreen.M34, view.ToScreen.M44);
         for (int i = 0; i < Count; i++)
         {
             Vector4 sphere = _spheres[i];
             ref byte level = ref _levels[_slots[i]];
-            float distance = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)).Length();
-            level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, distance, pixels);
-            _small[i] = level > 0 || distance - sphere.W >= SmallPixel * pixels;
+            Vector3 middle = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z));
+            level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, middle.Length(), pixels);
+            _small[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels;
         }
     }
 
@@ -201,7 +203,9 @@ public sealed class UnitDraws
     internal void Begin(int most, int models)
     {
         (Units, _half) = (0, models * ModelRow.MaxLevels);
-        if (_found.Length < most) (_found, _entries, _groupOf) = (new uint[most], new uint[most], new int[most]);
+        if (_found.Length >= most) return;
+        most = Math.Max(most, _found.Length * 2); // an army that grows does not allocate at every new unit
+        (_found, _entries, _groupOf) = (new uint[most], new uint[most], new int[most]);
     }
 
     internal void Add(uint entry, int model, int level, bool small)

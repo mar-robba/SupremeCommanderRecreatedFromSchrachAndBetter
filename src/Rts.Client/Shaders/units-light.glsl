@@ -43,7 +43,7 @@ vec4 Lit(Face c, vec3 n, vec3 flat_, vec2 made, float open, vec3 lamp) {
         // What turns much within a pixel mirrors like something rougher: no sparks that come and go.
         rough = sqrt(sqrt(rough * rough * rough * rough + min(0.25 * (dot(turnX, turnX) + dot(turnY, turnY)), 0.18)));
         vec3 dull = c.color * (1 - 0.75 * metal), head = mix(vec3(0.04), c.color, metal);
-        vec3 mirrored = head + (max(vec3(1 - rough), head) - head) * pow(1 - max(dot(n, toEye), 0), 5);
+        vec3 mirrored = head + (max(vec3(1 - rough), head) - head) * pow(1 - clamp(dot(n, toEye), 0, 1), 5);
         light = dull * (SkyLight(sun, n) * (0.95 * open) + sun.color.rgb * (max(dot(n, sun.direction.xyz), 0) * mix(0.3, 0.95, lit) * (0.65 + 0.35 * open)) + LightsOn(lights, onMap, n))
             + (SunGloss(sun, n, toEye, head, rough) * lit + SkyMirrored(reflect(-toEye, n), rough) * mirrored) * (c.gloss * open);
     } else light = c.color * (SunAndSky(sun, n, lit) + LightsOn(lights, onMap, n));

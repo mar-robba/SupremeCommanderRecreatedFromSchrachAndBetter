@@ -6,7 +6,8 @@
 layout(location = 0) out vec4 placeAndRough; // from the camera
 layout(location = 1) out vec4 normalAndMetal; // metal below 0: a lamp, and how much of it still glows
 layout(location = 2) out vec4 colorAndOpen;
-layout(location = 3) out vec4 onFace; // the place on the pattern, PatternBits (0 = no pattern), and the height above the foot of the model
+layout(location = 3) out vec3 onFace; // the place on the pattern, and the height above the foot of the model
+layout(location = 4) flat out uint pattern; // PatternBits, 0 = none
 void main() {
     uint entry = seen.entries[gl_InstanceIndex];
     UnitRow pose = RowOf(view, before, now, ofFrame, entry);
@@ -22,12 +23,13 @@ void main() {
     placeAndRough = vec4(at.place, mix(made.x, 1, burnt * 0.7));
     normalAndMetal = vec4(at.normal, OfLamp(color.a * 255) ? burnt - 1 : made.y);
     colorAndOpen = vec4(mix(OwnColor(color, ArmyOf(pose)), Soot, burnt * 0.88), OpenOf(skin));
-    onFace = vec4(0, 0, 0, inModel.y + ((corner.boneAndPivot & 0xffffu) == TurretBone ? models.rows[model].pivots[corner.boneAndPivot >> 16].y : 0));
+    pattern = 0;
+    onFace = vec3(0, 0, inModel.y + ((corner.boneAndPivot & 0xffffu) == TurretBone ? models.rows[model].pivots[corner.boneAndPivot >> 16].y : 0));
     if (Skinned(skin)) {
         SkinLayer layer = materials.layers[(skin & 0xffu) - 1];
         float repeats = unpackHalf2x16(skin).y;
         onFace.xy = (skin & 0x8000u) != 0 ? Along(MainAxis(UnpackedNormal(corner.normal)), inModel, IsTrack(color)) * repeats
             : unpackHalf2x16(skins.vertices[gl_VertexIndex].place) * vec2(1, -1) * abs(repeats); // the rows of the atlas run from the top
-        if (layer.pattern != 0) onFace.z = float(PatternBits(skin, layer, OfArmy(color.a * 255)));
+        if (layer.pattern != 0) pattern = PatternBits(skin, layer, OfArmy(color.a * 255));
     }
 }
