@@ -14,7 +14,7 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 
 - `Audio/`: everything synthesized at startup (no asset files, except the voice lines: "Voice announcer (11b-1: files)"). `Synth` (DSP layers) + `SoundBank` (recipes, variants,
   gains/voice limits) → the `Mixer` (default, "Mixer, buses and adaptive music") or, with the mixer off, sounds of the
-  device with pools of twin voices (`AudioEngine`); all of it through `ISoundOut` ([platform.md](platform.md), Media: SDL3 with `--gfx vk`, raylib with `--gfx gl`); `AmbientSynth` renders wind, generative music and reclaim/build hums into a
+  device with pools of twin voices (`AudioEngine`); all of it through `ISoundOut` ([platform.md](platform.md), Media: SDL3, or raylib with `--gfx gl`); `AmbientSynth` renders wind, generative music and reclaim/build hums into a
   real-time AudioStream (mixer off: pumped from the main thread, 2 × 4096 frames; mixer on: a mixer source); `GameAudio` maps snapshot `EffectEvent`s (incl.
   `WeaponIndex`) to positional one-shots (listener = camera focus, zoom ducking, pan, per-frame merging) and raises
   alerts (under attack, stall, unit ready). `UiSounds` = click/confirm/error requests. `--nosound`; no device = silent.

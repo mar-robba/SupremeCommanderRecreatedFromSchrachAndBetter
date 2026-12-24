@@ -29,13 +29,13 @@ purpose. Read it whole, then read only the area files of the code you touch.
 
 `Rts.Sim` is the deterministic simulation and has no rendering dependency. `Rts.Net` is the lockstep multiplayer and
 has no raylib either. `Rts.Platform` is the game's own types and interfaces for the machine (colour, rectangle, keys, window, input) and names
-no library ([platform.md](architecture/platform.md)). `Rts.Client` is the renderer, UI and input, on raylib behind those interfaces (Raylib-cs 8.1 =
-raylib 6.0, OpenGL 3.3 core, GLSL 330). Units are data: `data/blueprints/units/*.json`, factions `data/factions/*.json`. The list above is
+no library ([platform.md](architecture/platform.md)). `Rts.Client` is the renderer, UI and input behind those interfaces, on two engines:
+Vulkan 1.3 (`Rts.Gpu`, the normal one) and, with `--gfx gl`, raylib (OpenGL 3.3 core), which leaves. Units are data: `data/blueprints/units/*.json`, factions `data/factions/*.json`. The list above is
 generated from the project files.
 
 ## Threads
 ```
-Main thread (raylib)                    Sim thread (SimRunner)               Worker pool
+Main thread (window)                    Sim thread (SimRunner)               Worker pool
 ---------------------                   ----------------------               -----------
 input -> Command ----ConcurrentQueue--> drain, sort (army, seq)
                                         Simulation.Step(commands)  ------->  Par.For chunks of systems

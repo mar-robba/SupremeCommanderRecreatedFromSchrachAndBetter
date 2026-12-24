@@ -737,8 +737,8 @@ downloaded from NuGet), 36 MB tar.gz / 37 MB zip.
 - **Icon**: `AppIcon` draws it procedurally (SDFs, CPU `Image`, no window): window icon after the window opens, and
   `Rts.Client --export-icon FILE.png` (alone; no window) which the script uses. The Windows exe gets it too
   (`ApplicationIcon` = an .ico wrapping the PNG, only with `all`, since the PNG comes from the linux build).
-- **Screenshots (F12)**: raylib's built-in capture (SUPPORT_SCREEN_CAPTURE is on in Raylib-cs 8.1) writes
-  `screenshotNNN.png` into the working directory and cannot be redirected without rebuilding raylib; the desktop
+- **Screenshots (F12)**: `screenshotNNN.png` in the working directory, the first free number, with what was on the screen before
+  the unit database opens (`ShotCapture.Keep`; with `--gfx gl` raylib does it, from 000 in each run and over older files); the desktop
   entry sets `Path=` to the user screenshots folder, so launcher starts put them there. `--screenshot path` is
   unchanged (relative to the cwd).
 - **install-desktop.sh** (in the package): menu entry `$XDG_DATA_HOME/applications/rtsgame.desktop`, icon in

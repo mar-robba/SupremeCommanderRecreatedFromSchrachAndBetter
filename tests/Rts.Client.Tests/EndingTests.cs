@@ -37,8 +37,9 @@ public class EndingTests
     {
         using var folder = new UserFolder();
         var environment = folder.Environment.Concat(drivers == null ? [] : [("VK_DRIVER_FILES", drivers)]).ToArray();
-        var (exit, output) = VulkanFrameTests.Start(environment, "--gfx", "vk", "--gpu", card, "--hidden", "--menu", "--frames", "2", "--screenshot", Path.Combine(folder.Path, "no.png"));
+        var (exit, output) = VulkanFrameTests.Start(environment, "--gpu", card, "--hidden", "--menu", "--frames", "2", "--screenshot", Path.Combine(folder.Path, "no.png"));
         Assert.Contains(expected, output);
+        Assert.Contains("--gfx gl", output); // (VK8) the way back until OpenGL is deleted
         Assert.Equal(1, exit);
         Assert.False(File.Exists(Path.Combine(folder.Path, "crash.log")), "a crash log");
     }

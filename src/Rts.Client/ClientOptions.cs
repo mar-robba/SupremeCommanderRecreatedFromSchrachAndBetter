@@ -104,10 +104,10 @@ public sealed partial class ClientOptions
     /// <summary>(Track C, G1b) <c>--cad-test NAME[,NAME...]|all</c>: the sandbox gets test units made from CAD models (Rendering/Cad/CadTestUnits.cs).</summary>
     public string? CadTest;
     public bool NoVsync;
-    /// <summary>(VK4) <c>--gfx gl|vk</c>: which library draws (Backend/Gfx.cs); <c>--gpu N|cpu</c>: the card by its number, or the processor-only driver.</summary>
-    public bool Vulkan;
+    /// <summary>(VK4) <c>--gfx vk|gl</c>: which library draws (Backend/Gfx.cs), Vulkan since VK8; <c>--gpu N|cpu</c>: the card by its number, or the processor-only driver.</summary>
+    public bool Vulkan = true;
     public string? Gpu;
-    /// <summary>(VK4) <c>--lose-device N</c>, only with <c>--gfx vk</c>: at frame N the card answers as a lost one does (nothing is broken); -1 = never.</summary>
+    /// <summary>(VK4) <c>--lose-device N</c>, only with Vulkan: at frame N the card answers as a lost one does (nothing is broken); -1 = never.</summary>
     public int LoseDevice = -1;
     /// <summary>(VK8) <c>--lose-window N</c>, only with Vulkan and a window: at frame N the desktop takes its surface away for good; -1 = never.</summary>
     public int LoseWindow = -1;

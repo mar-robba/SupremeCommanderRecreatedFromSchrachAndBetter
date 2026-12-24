@@ -109,7 +109,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 
 ## The scene on Vulkan (VK5: `Rendering/Scene/`)
 
-- `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan, `--gfx vk`. `ScenePasses.Record` is
+- `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan. `ScenePasses.Record` is
   the order of the passes: "sun shadow" (when something casts), the foam of ships, "world" (what is solid, then the sky; 4 samples or 1, color and depth resolved in the pass),
   what the water mirrors and shows (only with water in sight, "Water" below), "blended" (over it, below), "bloom", then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so

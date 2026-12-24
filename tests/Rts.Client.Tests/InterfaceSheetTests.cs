@@ -283,6 +283,37 @@ public class InterfaceSheetTests
         Assert.Equal((Colour.Red, Blue, Ground), (picture[5, 5], picture[15, 5], picture[25, 5]));
     });
 
+    /// <summary>(VK8) F12 writes what the player sees into the folder the game was started from, as raylib does; two presses are two files, and one
+    /// that was there stays (raylib writes over it).</summary>
+    [Fact]
+    public void EachPressOfF12IsAPictureOfItsOwn()
+    {
+        using var keys = new FakeInput();
+        string before = Directory.GetCurrentDirectory(), folder = Directory.CreateTempSubdirectory("rts-f12-").FullName;
+        try
+        {
+            Directory.SetCurrentDirectory(folder);
+            File.WriteAllText("screenshot000.png", "older");
+            Run(40, 20, _ =>
+            {
+                foreach (var seen in new[] { Colour.Red, Blue })
+                {
+                    GameWindow.BeginFrame();
+                    Draw2D.Rectangle(0, 0, 40, 20, seen);
+                    keys.Press(Key.F12);
+                    GameWindow.EndFrame();
+                    keys.NextFrame();
+                    GameWindow.BeginFrame(); // not pressed: no file
+                    GameWindow.EndFrame();
+                }
+            });
+            Assert.Equal(["screenshot000.png", "screenshot001.png", "screenshot002.png"], Directory.GetFiles(folder).Select(Path.GetFileName).Order());
+            Assert.Equal("older", File.ReadAllText("screenshot000.png"));
+            Assert.Equal((Colour.Red, Blue), (Png.Read(File.ReadAllBytes("screenshot001.png"))[5, 5], Png.Read(File.ReadAllBytes("screenshot002.png"))[5, 5]));
+        }
+        finally { Directory.SetCurrentDirectory(before); Directory.Delete(folder, recursive: true); }
+    }
+
     /// <summary>Sizes of letters that come and go while the game runs, and a map preview written at every frame: the device holds no more at the end.</summary>
     [Fact]
     public void FontsAndPicturesOfARunningGameLeaveNothing() => Run(64, 32, frame =>

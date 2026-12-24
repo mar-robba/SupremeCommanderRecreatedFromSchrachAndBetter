@@ -125,9 +125,16 @@ public sealed class VulkanFrame : IDisposable
     {
         Finish();
         Device.EndFrame();
+        var picture = LastScreen();
+        _commands = Device.BeginFrame();
+        return picture;
+    }
+
+    /// <summary>(VK8) Between two frames: the picture the player sees.</summary>
+    public Picture LastScreen()
+    {
         byte[] pixels = Device.Read(Target);
         for (int i = 3; i < pixels.Length; i += 4) pixels[i] = 255; // a screen is not transparent
-        _commands = Device.BeginFrame();
         return new Picture(Width, Height, pixels);
     }
 

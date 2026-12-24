@@ -45,12 +45,16 @@ public static class Ending
         {
             GpuDeviceLostException lost => LostText("The graphics card stopped answering", save, notSaved, WriteReport(lost.Report)),
             GpuSurfaceLostException => LostText("The desktop took the game's window away", save, notSaved, report: null) + $"\n\n({e.Message})",
+            GpuUnavailableException => e.Message + OtherEngine,
             _ => e.Message,
         };
         Console.Error.WriteLine(text);
         Environment.ExitCode = 1;
         if (PlayerIsThere) SdlMessage.Show("RTS", text); // also after SDL's end, on X11 and Wayland
     }
+
+    /// <summary>(VK8) The way back until OpenGL is deleted; the game never takes it by itself.</summary>
+    public const string OtherEngine = "\n\nThe game needs Vulkan 1.3. On this computer it can still start with OpenGL: add --gfx gl to the command that starts it.";
 
     public static string LostText(string what, string? save, string? notSaved, string? report) =>
         what + ", and the game had to end.\n\n" +
