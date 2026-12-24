@@ -6,6 +6,7 @@ using Rts.Platform;
 namespace Rts.Client.Tests;
 
 /// <summary>(VK5) What the sun's shadow map covers, and that it lies still on the ground.</summary>
+[Collection("HotkeyTable")] // FrameView.Current is shared by the whole process
 public class SunShadowTests
 {
     private const int Side = ScenePasses.ShadowSide;

@@ -98,10 +98,11 @@ public class VulkanFrameTests
         for (int i = 0; i < pictures[0].Length; i += 4)
         {
             int open = pictures[0][i] + pictures[0][i + 1] + pictures[0][i + 2], covered = pictures[1][i] + pictures[1][i + 1] + pictures[1][i + 2];
-            if (Math.Abs(open - covered) <= 9) same++;
+            int x = i / 4 % 320, y = i / 4 / 320;
+            if (Math.Abs(open - covered) <= 9) { if (x is >= 65 and < 150 && y is >= 10 and < 74) same++; } // the ground round the own base: the sky beside the map is always the same
             else if (covered < open * 0.6f) dark++;
         }
-        Assert.True(same > 1500 && dark > 15000, $"in sight {same}, never seen {dark}");
+        Assert.True(same > 2500 && dark > 30000, $"in sight {same}, never seen {dark}"); // 2811 and 36849
     }
 
     /// <summary>(VK5) Round the map lies the biome's dark, not the black of an empty target; a low camera sees blue sky above the hills.</summary>
