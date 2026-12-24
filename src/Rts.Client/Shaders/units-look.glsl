@@ -21,9 +21,6 @@ vec2 Along(int axis, vec3 p, bool track) { return axis == 1 ? p.xz : axis == 2 ?
 int MainAxis(vec3 n) { vec3 a = abs(n); return a.y >= max(a.x, a.z) ? 1 : a.x >= a.z ? 0 : 2; }
 bool IsTrack(vec4 color) { return abs(color.a * 255 - 220) < 4; }
 
-// A unit's up, packed as its x and z: no unit stands on its head.
-vec3 UpOf(uint xz) { vec2 v = unpackSnorm2x16(xz); return vec3(v.x, sqrt(max(1 - dot(v, v), 0)), v.y); }
-
 // Dust from the ground, by the height above the foot of the model.
 float Dusty(float height) { return looks != 0 ? mix(0.55, 1, smoothstep(0.05, 1.2, height)) : 1; }
 

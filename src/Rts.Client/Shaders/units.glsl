@@ -82,7 +82,6 @@ mat3 Axes(vec3 up, vec3 asked, vec3 otherwise) {
 struct UnitCorner {
     vec3 place; // from the camera
     vec3 normal;
-    vec3 up; // of the whole unit: how high a place of it is goes along this
 };
 
 // A corner of a unit's model at this frame. "pose": from RowOf. "entry" only shifts what repeats, so that units do not move in step.
@@ -103,7 +102,7 @@ UnitCorner Stand(UnitRow pose, ModelRows models, uint entry, float time, UnitVer
         float yaw = models.rows[model].turret == TurretSpins ? time * models.rows[model].spin + phase * 0.7 : pose.turretYaw;
         axes = Axes(up, vec3(cos(yaw), 0, sin(yaw)), axes[2]);
     }
-    return UnitCorner(pose.position + axes * (inModel * pose.scale), axes * UnpackedNormal(corner.normal), up);
+    return UnitCorner(pose.position + axes * (inModel * pose.scale), axes * UnpackedNormal(corner.normal));
 }
 
 // A point that hangs on a bone, in model space.
