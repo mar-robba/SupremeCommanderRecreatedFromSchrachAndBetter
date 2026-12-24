@@ -33,7 +33,8 @@ void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
     if (automatic) {
         bool track = IsTrack(color);
         vec3 p = inModel.xyz, stepX = dFdx(p), stepY = dFdy(p), a = abs(normalInModel);
-        if (track) p.z -= p.y > onFace.y ? onFace.x : -onFace.x; // the links run, the hull does not
+        float ran = track ? onFace.x : 0; // the links run, the hull does not: ahead on top, down in front, back below, up behind
+        vec2 links = vec2(0, p.y > onFace.y ? -ran : ran), ends = vec2(0, normalInModel.z > 0 ? -ran : ran);
         int main_ = MainAxis(normalInModel);
         vec3 parts = vec3(0);
         parts[main_] = 1;
@@ -43,8 +44,8 @@ void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
             parts /= dot(parts, vec3(1));
         }
         for (int i = 0; i < 3; i++)
-            if (parts[i] > 0) read += parts[i] * Pattern(layer, Along(i, p, track) * repeats, Along(i, stepX, track) * repeats, Along(i, stepY, track) * repeats, parts[i] * fine, c.rise);
-        flat_ = Along(main_, p, track);
+            if (parts[i] > 0) read += parts[i] * Pattern(layer, (Along(i, p, track) + (i == 2 ? ends : links)) * repeats, Along(i, stepX, track) * repeats, Along(i, stepY, track) * repeats, parts[i] * fine, c.rise);
+        flat_ = Along(main_, p, track) + (main_ == 2 ? ends : links);
         flatX = Along(main_, stepX, track);
         flatY = Along(main_, stepY, track);
     } else {
@@ -56,6 +57,10 @@ void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
     }
     Patterned(c, read.x, read.y, PatternBits(skin, layer, ofArmy));
     if (fine <= 0) return;
+    if (automatic && IsTrack(color) && onFace.y > 0) { // wide links: the small ones pass by faster than a frame can show
+        float link = fract(flat_.y / (0.9 * onFace.y));
+        c.color *= mix(1, mix(0.45, 1.3, smoothstep(0.08, 0.22, link) * (1 - smoothstep(0.7, 0.86, link))), fine);
+    }
 
     // Towards the nearest edge the face bends down, and the paint is worn there; a dark line along the inside sets the plates apart.
     vec4 edgesX = dFdx(edges), edgesY = dFdy(edges);

@@ -31,11 +31,13 @@ public class SceneUnitsTests
     internal static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, params SimSnapshot[] ticks) => World(frame, units, drones, null, ticks);
 
     /// <param name="more">Rows of the frame that no snapshot gives.</param>
-    internal static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, Action<FrameUnits>? more, params SimSnapshot[] ticks)
+    internal static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, Action<FrameUnits>? more, params SimSnapshot[] ticks) =>
+        World(frame, units, drones, more, new() { Position = new(64, 24, 76), Target = new(64, 10, 64), Up = Vector3.UnitY, FovY = 45, Projection = Projection.Perspective }, ticks);
+
+    static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, Action<FrameUnits>? more, Camera3 camera, params SimSnapshot[] ticks)
     {
         using SceneMap map = frame.Scene.Load(Flat, Biome.Temperate, deposits: false);
         using var poses = new PoseTable(Db, Flat, 0);
-        var camera = new Camera3 { Position = new(64, 24, 76), Target = new(64, 10, 64), Up = Vector3.UnitY, FovY = 45, Projection = Projection.Perspective };
         Picture last = null!;
         for (int i = 0; i < Math.Max(1, ticks.Length); i++)
             last = InterfaceSheetTests.Frame(frame, () =>
@@ -120,4 +122,48 @@ public class SceneUnitsTests
         Assert.InRange(Changed(alone, seen), 100, 20000);
         Assert.InRange(Changed(alone, gone), 0, 20);
     });
+
+    /// <summary>A tank that went a quarter of a link ahead, beside one that just came into view at the same place: only the links differ. On the tread's side they
+    /// run ahead above its middle and back below it, in front they run down; a turn to the right on the spot runs the right tread back.</summary>
+    [Fact]
+    public void TheLinksRunRoundTheTread() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        using UnitPass units = frame.Scene.LoadUnits(Db, Flat, ["uef"]);
+        Vector3 tread = units.Pool.RigOf(Db.IndexOf("uef_t1_tank"))!.Parts.First(p => p.Channel == RigChannel.Tread).Pivot, at = new(64, 10, 64);
+        int seen = 1;
+        SimSnapshot Of(Vector3 place, float heading = 0)
+        {
+            SimSnapshot s = Tick(1000, place);
+            (s.Units[0].Gen, s.Units[0].Heading) = (seen, heading);
+            return s;
+        }
+        (Picture Still, Picture Ran) From(Vector3 side, Vector3 target, Func<SimSnapshot> before)
+        {
+            var camera = new Camera3 { Position = target + 9 * side, Target = target, Up = Vector3.UnitY, FovY = 5, Projection = Projection.Perspective };
+            Picture still = World(frame, units, null, null, camera, Of(at));
+            seen++; // the way of a unit is counted from where it was first seen
+            Picture ran = World(frame, units, null, null, camera, before(), Of(at));
+            seen++;
+            return (still, ran);
+        }
+        SimSnapshot Behind() => Of(at - new Vector3(0.01f, 0, 0));
+        var (still, ran) = From(Vector3.UnitZ, at + new Vector3(0, tread.Y, 0), Behind); // its right side
+        Assert.InRange(Shift(still, ran, (60, 66), (200, 18), (1, 0)), 1, 3);
+        Assert.InRange(Shift(still, ran, (60, 96), (200, 18), (1, 0)), -3, -1);
+        (still, ran) = From(Vector3.UnitX, at + new Vector3(0, tread.Y, tread.X), Behind);
+        Assert.InRange(Shift(still, ran, (150, 70), (20, 40), (0, 1)), 1, 3);
+        (still, ran) = From(Vector3.UnitZ, at + new Vector3(0, tread.Y, 0), () => Of(at, -0.01f / MathF.Abs(tread.X)));
+        Assert.InRange(Shift(still, ran, (60, 66), (200, 18), (1, 0)), -3, -1);
+    });
+
+    /// <summary>By how many pixels along <paramref name="way"/> the lines across it moved, less than half the way from one to the next.</summary>
+    static int Shift(Picture from, Picture to, (int X, int Y) corner, (int X, int Y) size, (int X, int Y) way)
+    {
+        int Step(Picture p, int x, int y) => p[x + way.X, y + way.Y].B - p[x - way.X, y - way.Y].B;
+        return Enumerable.Range(-4, 9).MinBy(s => Enumerable.Range(0, size.X * size.Y).Sum(i =>
+        {
+            int x = corner.X + i % size.X, y = corner.Y + i / size.X;
+            return Math.Abs(Step(to, x + s * way.X, y + s * way.Y) - Step(from, x, y));
+        }));
+    }
 }
