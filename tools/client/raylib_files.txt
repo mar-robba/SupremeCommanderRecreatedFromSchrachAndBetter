@@ -22,7 +22,7 @@ src/Rts.Client/Rendering/QuadBatch.cs | VK6
 src/Rts.Client/Rendering/ShieldRenderer.cs | VK6
 src/Rts.Client/Rendering/TerrainRenderer.Water.cs | VK6
 src/Rts.Client/Rendering/DetailTextures.cs | R4
-src/Rts.Client/Rendering/Cad/CadStage.cs | VK7
+src/Rts.Client/Rendering/Cad/StageGl.cs | VK8
 src/Rts.Client/Rendering/InstancedMesh.cs | VK7
 src/Rts.Client/Backend/Raylib/MediaMesh.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
