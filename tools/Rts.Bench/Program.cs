@@ -30,6 +30,7 @@ if (args.Length > 0 && args[0] == "coverage") { Environment.ExitCode = Coverage.
 if (args.Length > 0 && args[0] == "scale") { Environment.ExitCode = ScaleProbe.Run(args[1..]); return; } // (E1) ScaleProbe.cs: bytes and times per structure
 if (args.Length > 0 && args[0] == "fuzz") { Environment.ExitCode = Fuzz.Run(args[1..]); return; } // (A3) Fuzz.cs
 if (args.Length > 0 && args[0] == "aimatrix") { Environment.ExitCode = AiMatrix.Run(args[1..]); return; } // (A8) AiMatrix.cs: named AI matrices, 10-line summary
+if (args.Length > 0 && args[0] == "roster") { Environment.ExitCode = RosterBench.Run(args[1..]); return; } // (A14) Roster.cs
 if (args.Length > 0 && args[0] == "scenario") { Environment.ExitCode = ScenarioBench.Run(args[1..]); return; } // (A2) Scenario.cs
 if (args.Length > 0 && args[0] == "corpus") { Environment.ExitCode = ReplayCorpusBench.Run(args[1..]); return; } // (A6) ReplayCorpusBench.cs
 if (args.Length > 0 && args[0] == "movebench") { Environment.ExitCode = MoveBenchCmd.Run(args[1..]); return; } // (E5) MoveBench.cs: crowd movement scenarios
