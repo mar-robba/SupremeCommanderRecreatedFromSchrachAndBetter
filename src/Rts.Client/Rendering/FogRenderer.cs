@@ -57,14 +57,6 @@ public sealed class FogRenderer : IDisposable
         SetEnabled(enabled);
     }
 
-    /// <summary>Shows a game through the eyes of an army from its first snapshot on; before anyone has taken one. The runner's own first one is
-    /// unfiltered, and what is remembered from it (the arriving commanders, <see cref="DeathAnimator"/>) told where the enemy stands.</summary>
-    public static void FilterFromTheStart(Rts.Sim.SimRunner runner, Rts.Sim.Simulation sim, int army)
-    {
-        runner.ViewArmy = army;
-        runner.ReplaceSimulation(sim);
-    }
-
     public void SetEnabled(bool on)
     {
         Enabled = on;

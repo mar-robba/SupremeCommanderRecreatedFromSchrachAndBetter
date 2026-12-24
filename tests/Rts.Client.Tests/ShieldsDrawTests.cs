@@ -179,9 +179,8 @@ public class ShieldsDrawTests
 
     private static (GameContext Context, SimSnapshot First) Game(Simulation sim, int local, bool fog)
     {
-        var runner = new SimRunner(sim);
-        if (fog) FogRenderer.FilterFromTheStart(runner, sim, local);
-        var snapshots = new SnapshotInterpolator(runner) { Poses = new PoseTable(Db, sim.World.Terrain) };
+        var (runner, snapshots) = GameSession.Watch(sim, local, new ClientOptions { NoFog = !fog }, replay: false, observer: false);
+        snapshots.Poses = new PoseTable(Db, sim.World.Terrain);
         return (new GameContext
         {
             Db = Db, Terrain = sim.World.Terrain, Runner = runner, Snapshots = snapshots, Camera = new RtsCamera(sim.World.Terrain), TerrainRenderer = null!, Feedback = new FeedbackMarkers(), LocalArmy = local,
@@ -195,6 +194,24 @@ public class ShieldsDrawTests
         Picture without = Frame(frame, map, Slanted), with = Frame(frame, map, Slanted, Dome(new Vector3(32, 11, 32), 8)), after = Frame(frame, map, Slanted, rows: null);
         Assert.Contains(Enumerable.Range(0, Width * Height), i => Apart(without, with, i % Width, i / Width) > 20);
         Assert.Equal(without.Rgba, after.Rgba);
+    });
+
+    /// <summary>From the middle of a ball every wall is seen head on: no rim there, and no pixel without a number because of the rounding.</summary>
+    [Fact]
+    public void FromItsMiddleADomeIsAnEvenVeil() => OnTheMap((frame, map) =>
+    {
+        ShieldRow ball = Dome(new Vector3(32, 40, 32), 8) with { HeightScale = 1 };
+        Camera3 middle = From(ball.Center, new Vector3(45, 30, 32));
+        Picture without = Frame(frame, map, middle), with = Frame(frame, map, middle, ball);
+        int darker = 0, brighter = 0;
+        for (int i = 0; i < Width * Height; i++)
+        {
+            int more = with[i % Width, i / Width].R - without[i % Width, i / Width].R;
+            if (more < -2) darker++;
+            if (more > 60) brighter++;
+        }
+        Assert.True(darker == 0 && brighter == 0, $"darker {darker}, brighter {brighter}");
+        Assert.True(Enumerable.Range(0, Width * Height).Count(i => Apart(without, with, i % Width, i / Width) > 0) > Width * Height * 9 / 10);
     });
 
     [Fact]

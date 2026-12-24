@@ -21,7 +21,7 @@ float FromEdge(vec2 uv) {
 // One wall. ball: the place on the ball of radius 1; at: how far ahead; pixel: how wide a pixel is there, map units.
 vec4 Wall(ShieldRow row, vec3 ball, float at, float solid, float pixel) {
     vec3 radii = Radii(row), n = normalize(ball / radii), fromCamera = ray * at, fromCenter = ball * radii;
-    float facing = abs(dot(n, normalize(ray))), rim = pow(1 - facing, 2.4);
+    float facing = abs(dot(n, normalize(ray))), rim = pow(max(0, 1 - facing), 2.4); // rounded, facing may lie above 1
     // The lattice from above near the top, round the wall on the sides; a whole number of cells goes round.
     float round_ = atan(ball.z, ball.x) / Turn, girth = Turn * row.radius;
     float sides = FromEdge(vec2(round_ * max(1, round(girth / Cell)), fromCenter.y / Cell)), top = FromEdge(fromCenter.xz / Cell);

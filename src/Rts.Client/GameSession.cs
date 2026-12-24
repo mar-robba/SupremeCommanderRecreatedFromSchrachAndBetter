@@ -83,23 +83,22 @@ public sealed partial class GameSession : IDisposable
     /// <param name="recording">Recording of a loaded game (null = a new recording of this game).</param>
     /// <param name="replay">Watch this replay instead (read-only; <paramref name="sim"/> = its simulation).</param>
     /// <param name="wrapHooks">Multiplayer: wraps the recording hooks (lockstep), before the runner starts.</param>
+    /// <param name="observer">Multiplayer: whoever sits here has no army; <paramref name="localArmy"/> only says where the camera begins.</param>
     public GameSession(BlueprintDb db, Simulation sim, GameConfig cfg, int localArmy, ClientOptions opt, AudioSystem? audio = null,
-        GameRecording? recording = null, ReplayPlayer? replay = null, Func<ITickHooks, ITickHooks>? wrapHooks = null)
+        GameRecording? recording = null, ReplayPlayer? replay = null, Func<ITickHooks, ITickHooks>? wrapHooks = null, bool observer = false)
     {
         Db = db;
         Sim = sim;
         Config = cfg;
         LocalArmy = localArmy;
         var terrain = sim.World.Terrain;
-        Runner = new SimRunner(sim);
-        bool fog = !opt.NoFog && sim.World.Options.Fog != FogMode.None; // (6b) fog option None = no fog
-        if (fog) FogRenderer.FilterFromTheStart(Runner, sim, localArmy);
+        (Runner, _interp) = Watch(sim, localArmy, opt, replay != null, observer);
         // Replays: playback hooks. Games: replay recording (+ saving), see Rts.Client/Persistence.
         if (replay != null) Runner.Hooks = Replay = replay;
         else Runner.Hooks = Recording = recording ?? GameRecording.ForNewGame(cfg, sim, localArmy);
         if (wrapHooks != null) Runner.Hooks = wrapHooks(Runner.Hooks!);
         _wrapped = wrapHooks != null; // a network game, or a scenario
-        _interp = new SnapshotInterpolator(Runner) { Poses = new PoseTable(db, terrain) }; // (R3)
+        _interp.Poses = new PoseTable(db, terrain); // (R3)
         _camera = new RtsCamera(terrain) { InputEnabled = opt.ScreenshotPath == null };
         if (!Gfx.Vulkan) _terrainR = new TerrainRenderer(terrain, cfg.EffectiveBiome); // (8b-3)
         else _sceneMap = Gfx.Frame.Scene.Load(terrain, cfg.EffectiveBiome); // (VK5)
@@ -118,7 +117,7 @@ public sealed partial class GameSession : IDisposable
         Ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette);
         UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin
         // Fog of war: the runner filters snapshots for the local (human) army; --nofog / F7 reveal all.
-        _fog = new FogRenderer(Ctx, fog);
+        _fog = new FogRenderer(Ctx, Runner.ViewArmy >= 0);
         GpuMemory.Claim("fog"); // (R1)
         Ctx.Fog = _fog;
         Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
@@ -167,6 +166,20 @@ public sealed partial class GameSession : IDisposable
         if (opt.ShotViews != null && opt.ScreenshotPath != null) { _shot = new ShotCapture(opt, new Vector2(_camera.Focus.X, _camera.Focus.Z)); _perf.Visible = false; } // (V13)
 
         StartRunner();
+    }
+
+    /// <summary>The runner of a game and what the client reads from it, from the first snapshot on through the right eyes: a player has those of the own
+    /// army; a replay, an observer of a network game and a game without fog of war show everything (<see cref="SimRunner.ViewArmy"/> -1). The filter comes
+    /// before the interpolator takes that snapshot: what remembers from it (the arriving commanders, <see cref="DeathAnimator"/>) would tell where the enemy stands.</summary>
+    public static (SimRunner Runner, SnapshotInterpolator Snapshots) Watch(Simulation sim, int localArmy, ClientOptions opt, bool replay, bool observer)
+    {
+        var runner = new SimRunner(sim);
+        if (!opt.NoFog && sim.World.Options.Fog != FogMode.None && !replay && !observer) // (6b) fog option None = no fog
+        {
+            runner.ViewArmy = localArmy;
+            runner.ReplaceSimulation(sim); // publishes again: the runner's own first snapshot is unfiltered
+        }
+        return (runner, new SnapshotInterpolator(runner));
     }
 
     private readonly bool _wrapped;
