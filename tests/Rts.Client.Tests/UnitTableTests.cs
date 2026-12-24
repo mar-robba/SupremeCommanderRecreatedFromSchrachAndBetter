@@ -61,7 +61,7 @@ public class UnitTableTests
             int model = i % models.Length;
             float heading = Next(3);
             var up = (PoseKind)(model % 5) is PoseKind.Naval or PoseKind.Structure ? Vector3.UnitY : Vector3.Normalize(new Vector3(Next(0.5f), 1, Next(0.5f)));
-            before[i] = new UnitRow { Position = new(1500 + Next(60), Next(5), 2100 + Next(60)), Scale = 1, Built = 1, Rotation = PoseRules.Rotation(heading, up), TurretYaw = Next(9), ModelAndArmy = (uint)(model | i % 7 << 16) };
+            before[i] = new UnitRow { Position = new(1500 + Next(60), Next(5), 2100 + Next(60)), Scale = 1, Built = i % 7 == 3 ? 0.6f : 1, Rotation = PoseRules.Rotation(heading, up), TurretYaw = Next(9), ModelAndArmy = (uint)(model | i % 7 << 16) };
             now[i] = before[i];
             now[i].Position += new Vector3(Next(2), 0, Next(2));
             now[i].Rotation = PoseRules.Rotation(heading + Next(0.5f), up);
@@ -103,8 +103,8 @@ public class UnitTableTests
             var kind = (PoseKind)model.Kind;
             Vector3 ahead = Vector3.Transform(Vector3.UnitZ, pose.Rotation);
             float heading = MathF.Atan2(ahead.Z, ahead.X);
-            bool still = OfFrame(i); // a frame row stands as it was written
-            var pressed = new Vector3(1, still ? 0.6f : 1, 1);
+            bool still = OfFrame(i) || pose.Built < 1; // a frame row stands as it was written, and what is being built keeps still
+            var pressed = new Vector3(1, OfFrame(i) ? 0.6f : 1, 1);
             Vector3 place = pose.Position + new Vector3(0, still ? 0 : PoseRules.Bob(kind, time, i), 0);
             Matrix4x4 body = kind == PoseKind.Naval && !still ? PoseRules.Body(place, heading, PoseRules.Rock(heading, time, i)) : PoseRules.Body(place, pose.Rotation);
             if (i % 2 == 1)

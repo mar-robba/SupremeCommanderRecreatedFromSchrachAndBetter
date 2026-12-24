@@ -97,19 +97,24 @@ public class SpecialUnitsTests
     public void WhoStandsDeepUnderWaterGlows() => InterfaceSheetTests.Run(Width, Height, frame =>
     {
         int walker = Db.IndexOf("cybran_x_megalith");
-        Picture Under(float water, int glows)
+        Picture Under(float water, int glows, int bp)
         {
             var sea = new Terrain(128, 128, Enumerable.Repeat(10f, 129 * 129).ToArray(), water, [], [new Vector2(20, 20), new Vector2(100, 100)], 1);
             using UnitPass units = frame.Scene.LoadUnits(Db, sea, ["cybran"]);
-            SimSnapshot tick = Tick(1, (walker, Middle));
+            SimSnapshot tick = Tick(1, (bp, Middle));
             (tick.Units[0].Heading, tick.Units[0].TurretHeading) = (0.7f, 1.9f);
             Picture picture = World(frame, units, tick);
-            foreach (UnitRow light in units.OfFrame.Rows) Assert.Equal(1.9f, light.TurretYaw, 0.001f); // on the solid unit's turret, wherever the body looks
+            foreach (UnitRow light in units.OfFrame.Rows)
+            {
+                Assert.Equal(1.9f, light.TurretYaw, 0.001f); // on the solid unit's turret, wherever the body looks
+                Assert.Equal(Middle.Y + PoseRules.Bob(PoseRules.KindOf(Db[bp]), Atmosphere.Time, 0), light.Position.Y, 0.001f); // and it goes up and down with it
+            }
             var (from, to) = units.Seen.Of(UnitWay.Cloaked);
             Assert.Equal((glows, 1), (to - from, units.Shading.Units));
             return picture;
         }
-        Picture shallow = Under(12, 0), deep = Under(22, 1);
+        Picture shallow = Under(12, 0, walker), deep = Under(22, 1, walker);
+        Under(22, 1, Db.IndexOf("cybran_t1_sub"));
         Assert.InRange(Changed(shallow, deep), 100, 40000);
         Assert.True(Bright(deep) > Bright(shallow), "the light over a deep unit makes it darker");
     });

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Client.Rendering;
+using Rts.Client.ShaderData;
 using Rts.Platform;
 using Rts.Platform.Media;
 using Rts.Sim.Data;
@@ -32,9 +33,9 @@ public class SceneUnitsTests
 
     /// <param name="more">Rows of the frame that no snapshot gives.</param>
     internal static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, Action<FrameUnits>? more, params SimSnapshot[] ticks) =>
-        World(frame, units, drones, more, new() { Position = new(64, 24, 76), Target = new(64, 10, 64), Up = Vector3.UnitY, FovY = 45, Projection = Projection.Perspective }, ticks);
+        World(frame, units, drones, more, new() { Position = new(64, 24, 76), Target = new(64, 10, 64), Up = Vector3.UnitY, FovY = 45, Projection = Projection.Perspective }, 1, ticks);
 
-    static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, Action<FrameUnits>? more, Camera3 camera, params SimSnapshot[] ticks)
+    static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, Action<FrameUnits>? more, Camera3 camera, float part, params SimSnapshot[] ticks)
     {
         using SceneMap map = frame.Scene.Load(Flat, Biome.Temperate, deposits: false);
         using var poses = new PoseTable(Db, Flat, 0);
@@ -48,10 +49,10 @@ public class SceneUnitsTests
                 {
                     poses.Build(ticks[i], i > 0 ? ticks[i - 1] : null);
                     units.Update(poses, ticks[i]);
-                    SpecialUnits.Collect(units, poses, i > 0 ? ticks[i - 1] : null, ticks[i], 1, Atmosphere.Time, drones, null);
+                    SpecialUnits.Collect(units, poses, i > 0 ? ticks[i - 1] : null, ticks[i], part, Atmosphere.Time, drones, null);
                     more?.Invoke(units.OfFrame);
                 }
-                frame.Scene.Record(frame, map, camera, CameraZoomMath.DefaultNear, part: 1, units);
+                frame.Scene.Record(frame, map, camera, CameraZoomMath.DefaultNear, part, units);
             });
         return last;
     }
@@ -123,6 +124,38 @@ public class SceneUnitsTests
         Assert.InRange(Changed(alone, gone), 0, 20);
     });
 
+    /// <summary>In the middle of a tick an upgrade is half as far on as its tick brings it, and the cargo hangs under the transport where that is by then.</summary>
+    [Fact]
+    public void WhatTheFrameAddsMovesBetweenTheTicks() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        int extractor = Db.IndexOf("uef_t1_mass_extractor"), next = Db.IndexOf("uef_t2_mass_extractor"), transport = Db.IndexOf("uef_t1_transport"), tank = Db.IndexOf("uef_t1_tank");
+        SimSnapshot At(int tick, float upgraded, float x)
+        {
+            SimSnapshot s = UnitSelectionTests.Few((extractor, new(60, 10, 64)), (transport, new(x, 15, 64)));
+            (s.Tick, s.Units[0].UpgradeBp, s.Units[0].UpgradeFrac) = (tick, next, upgraded);
+            (s.CargoViews, s.CargoUnits) = ([new CargoView { Unit = 1, Gen = 1, Layer = (byte)CargoLayer.Land, Count = 1 }], [new CargoUnitView { Bp = tank, HealthFrac = 1 }]);
+            (s.CargoViewCount, s.CargoUnitCount) = (1, 1);
+            return s;
+        }
+        using UnitPass units = frame.Scene.LoadUnits(Db, Flat, ["uef"]);
+        (UnitRow Upgrade, UnitRow Cargo, Picture Picture) Seen(float part, params SimSnapshot[] ticks)
+        {
+            var camera = new Camera3 { Position = new(64, 24, 76), Target = new(64, 12, 64), Up = Vector3.UnitY, FovY = 45, Projection = Projection.Perspective };
+            Picture picture = World(frame, units, null, null, camera, part, ticks);
+            UnitRow Of(int bp) => units.OfFrame.Rows.ToArray().Single(r => PoseTable.Who(r).Bp == bp);
+            return (Of(next), Of(tank), picture);
+        }
+        var before = Seen(1, At(1, 0.2f, 66));
+        var middle = Seen(0.5f, At(1, 0.2f, 66), At(2, 0.6f, 69));
+        var after = Seen(1, At(1, 0.2f, 66), At(2, 0.6f, 69));
+        Assert.Equal((0.2f, 0.4f, 0.6f), (before.Upgrade.Built, MathF.Round(middle.Upgrade.Built, 4), after.Upgrade.Built));
+        float way = after.Cargo.Position.X - before.Cargo.Position.X;
+        Assert.InRange(way, 2.8f, 3); // the transport's 3, less what its nose goes down by
+        Assert.Equal(way / 2, middle.Cargo.Position.X - before.Cargo.Position.X, 0.01f);
+        Assert.InRange(Changed(before.Picture, middle.Picture), 100, 20000);
+        Assert.InRange(Changed(middle.Picture, after.Picture), 100, 20000);
+    });
+
     /// <summary>A tank that went a quarter of a link ahead, beside one that just came into view at the same place: only the links differ. On the tread's side they
     /// run ahead above its middle and back below it, in front they run down; a turn to the right on the spot runs the right tread back.</summary>
     [Fact]
@@ -140,9 +173,9 @@ public class SceneUnitsTests
         (Picture Still, Picture Ran) From(Vector3 side, Vector3 target, Func<SimSnapshot> before)
         {
             var camera = new Camera3 { Position = target + 9 * side, Target = target, Up = Vector3.UnitY, FovY = 5, Projection = Projection.Perspective };
-            Picture still = World(frame, units, null, null, camera, Of(at));
+            Picture still = World(frame, units, null, null, camera, 1, Of(at));
             seen++; // the way of a unit is counted from where it was first seen
-            Picture ran = World(frame, units, null, null, camera, before(), Of(at));
+            Picture ran = World(frame, units, null, null, camera, 1, before(), Of(at));
             seen++;
             return (still, ran);
         }
