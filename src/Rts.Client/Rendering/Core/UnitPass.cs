@@ -14,7 +14,7 @@ namespace Rts.Client.Rendering;
 public sealed class UnitPipelines : IDisposable
 {
     readonly GpuDevice _device;
-    internal readonly PipelineHandle FromSun;
+    internal readonly PipelineHandle FromSun, FromSunBurning;
 
     /// <summary>Those of the picture, by samples, size and whether units fade out.</summary>
     readonly PipelineHandle[] _seen = new PipelineHandle[8];
@@ -34,6 +34,7 @@ public sealed class UnitPipelines : IDisposable
         _device = device;
         var seen = new GpuPipeline("units 1") { Vertex = VulkanFrame.Shader("units.vert"), Fragment = VulkanFrame.Shader("units.frag"), Color = color, Depth = true, FrontOnly = !bothSides };
         FromSun = device.CreatePipeline(new GpuPipeline("unit shadows") { Vertex = VulkanFrame.Shader("units-shadow.vert"), Depth = true, FrontOnly = !bothSides });
+        FromSunBurning = device.CreatePipeline(new GpuPipeline("unit shadows with holes") { Vertex = VulkanFrame.Shader("units-shadow-burning.vert"), Fragment = VulkanFrame.Shader("units-shadow-burning.frag"), Depth = true });
         for (int i = 0; i < _seen.Length; i++)
         {
             var (samples, name) = (i >= 4 ? 4 : 1, ((i & 2) != 0 ? "units-small" : "units") + ((i & 1) != 0 ? "-fading" : ""));
@@ -61,7 +62,7 @@ public sealed class UnitPipelines : IDisposable
 
     public void Dispose()
     {
-        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, .. _seen, .. _partial, Hologram, Cloaked]) _device.Destroy(pipeline);
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, FromSunBurning, .. _seen, .. _partial, Hologram, Cloaked]) _device.Destroy(pipeline);
     }
 }
 
@@ -227,7 +228,13 @@ public sealed class UnitPass : IDisposable
         if (list.Of.Units == 0) return;
         commands.BindIndices(Pool.Indices);
         commands.Push(Given(commands, list, frame, fromSun, shadow, time));
-        if (fromSun) { DrawGroups(commands, list, _pipelines.FromSun, (0, list.Of.Groups)); return; }
+        if (fromSun)
+        {
+            var (whole, all) = list.Of.Of(UnitWay.Burning);
+            DrawGroups(commands, list, _pipelines.FromSun, (0, whole));
+            DrawGroups(commands, list, _pipelines.FromSunBurning, (whole, all));
+            return;
+        }
         DrawGroups(commands, list, _pipelines.Seen(samples, small: false, Shown < 1), list.Of.Of(UnitWay.Near));
         DrawGroups(commands, list, _pipelines.Seen(samples, small: true, Shown < 1), list.Of.Of(UnitWay.Small));
         DrawGroups(commands, list, _pipelines.Partial(samples), (list.Of.Of(UnitWay.Burning).From, list.Of.Of(UnitWay.Rising).To));

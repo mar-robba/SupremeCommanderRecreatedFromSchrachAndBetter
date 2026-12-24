@@ -70,6 +70,16 @@ void main() {
     } else if (shape == Ribbon) {
         a = 1 - smoothstep(0.2, 1, abs(p.x));
         if (litSmoke != 0) c *= mix(0.8, 1.1, clamp(sun.direction.y, 0, 1));
+    } else if (shape == Spark) { // a piece of lightning: a white core in a blue glow
+        float along = p.y * 3 + seed, crooked = (Noise(vec2(along, seed)) + 0.5 * Noise(vec2(along * 2.7, seed + 9)) - 0.75) * 1.3 * (1 - p.y * p.y); // both ends stay where the next piece begins
+        float x = min(abs(p.x - crooked), 1), core = Fades(0.16, 0.03, x);
+        a = (0.45 * pow(1 - x, 3) + 0.55 * core) * Fades(1, 0.6, abs(p.x)) * Fades(1, 0.9, abs(p.y));
+        c = mix(c, vec3(0.85, 0.93, 1) * hot, core);
+    } else if (shape == Field) { // of a stealth field, in map units: a fill that rises to the line, the line 0.35 inside the edge of the net, a slow shimmer along it
+        float reach = size / 2 - 0.35, past = r * size / 2 - reach, line = clamp(past / 1.1 + 1, 0, 1);
+        if (past < -0.28 * reach || past > 0.35) discard;
+        float shimmer = 0.7 + 0.3 * sin(atan(p.y, p.x) * 10 - time * 1.3);
+        a = (0.17 * smoothstep(-0.28 * reach, -1.1, past) + 0.83 * line * line * shimmer) * Fades(0.35, 0, past);
     } else {
         a = Fades(1, 0.7, max(abs(p.x), abs(p.y)));
     }

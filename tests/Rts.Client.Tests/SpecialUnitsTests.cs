@@ -135,6 +135,7 @@ public class SpecialUnitsTests
         Assert.True(Bright(black) < Bright(fresh) && Bright(fresh) < Bright(whole), $"{Bright(black)} {Bright(fresh)} {Bright(whole)}");
         Assert.InRange(Changed(black, half), all / 10, all);
         Assert.InRange(Changed(whole, last), all / 4, all * 2);
+        Assert.InRange(Changed(empty, Fallen(6, 1, 0.001f)), 0, all / 50); // its shadow goes with it
     });
 
     static long Bright(Picture a)

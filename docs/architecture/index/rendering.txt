@@ -128,6 +128,7 @@ src/Rts.Client/Rendering/Scene/SceneProps.cs: SceneProps -- (VK7) The trees and 
 src/Rts.Client/Rendering/Scene/SceneSky.cs: SceneSky -- (VK5) What sky.glsl reads for this frame:
 src/Rts.Client/Rendering/Scene/ShieldsDraw.cs: ShieldRow, ShieldsDraw -- One dome of a frame, from ShieldRenderer.Collect, and as the card reads it (shields.glsl, the same fields).
 src/Rts.Client/Rendering/Scene/SkyPicture.cs: SkyPicture -- (VK6) The upper half of the sky by direction, small and without the sun's disc, for what mirrors it (SkyPlace of sky.glsl).
+src/Rts.Client/Rendering/Scene/StatusRows.cs: StatusRows -- (R5) What the status of a unit adds round it on Vulkan, as rows of the effects:
 src/Rts.Client/Rendering/Scene/SunShadowFit.cs: SunShadowFit -- Which part of the ground the sun's shadow map covers, and the matrix into it.
 src/Rts.Client/Rendering/Scene/WaterMap.cs: WaterMap -- (VK6) The water of one map:
 src/Rts.Client/Rendering/Scene/WaterPasses.cs: WaterPasses -- (VK6) The passes of the water, as long as the device:

@@ -205,7 +205,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             for (int p = 0; p < picture.Length; p++) casts &= Vector4.Dot(picture[p], middle) + nearer[p] * down >= -sphere.W;
             if (!casts) continue;
             int level = LevelOf(_slots[i]);
-            into.Add(_slots[i], _models[i], far ? Math.Max(level, LevelFor(pool[_models[i]], sun.Direction.W)) : level, UnitWay.Near);
+            into.Add(_slots[i], _models[i], far ? Math.Max(level, LevelFor(pool[_models[i]], sun.Direction.W)) : level, _ways[i] == UnitWay.Burning ? UnitWay.Burning : UnitWay.Near);
         }
         into.End(pool);
     }
