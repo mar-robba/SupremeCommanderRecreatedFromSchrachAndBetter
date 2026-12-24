@@ -105,6 +105,9 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 
 **Units** (R4; the tables: [track R](../roadmap2/track-R-render-core.md) section 5)
 - A list of visible units holds a slot, or with `UnitEntry.FrameRow` a row of the frame's own table; `units.glsl` gives the row at this frame for both.
+- **The frame's own table** (R5; `FrameUnits`, sent by `UnitPass.Choose`): solid things without a slot. `SpecialUnits.Collect` writes it anew every frame, after `UnitPass.Update` and before `Record`,
+  from the snapshot and what the client made of it: last-seen structures (from `SimSnapshot.Ghosts` alone, half gray by `UnitRow.Tint`) and the Kennel's drones. A row is a pose of this frame on the map and stands as written: `Stand` gives it no bob and no waves, and
+  a turret that would spin has the yaw of the row. `UnitSelection.Take` puts the rows behind the units of the tick, so they have levels, a place in both lists and a shadow in the same calls. `MeshPool.Drone` is the one model without a blueprint, after the last of them.
 - `Stand` is the one place where a vertex shader puts a corner, for the picture and for the shadow: bob, waves and the turret's plane are the rules of `PoseRules`, and
   `UnitTableTests` runs both and compares them for every kind of unit and use of the turret. Who changes one changes the other.
 - `MeshPool` (`ModelMesh` makes a model, on any thread): the models of all blueprints in one buffer of vertices, one of skins, one of indices with 32 bits, a model row
@@ -147,10 +150,10 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - **What a pass of R5 finds ready** (the looks that are not solid, parts that move near the camera, the dying, cargo, drones, last-seen structures):
   - Who it is: `UnitSelection.LookOf` names the look of every unit of the snapshot (`UnitLook`), and only `Solid` gets a sphere and a place in the lists. `WarpsIn` asks `DeathAnimator`: a unit that arrives is left out until it is solid, and nothing draws it meanwhile.
   - A thing that is no unit of the snapshot, or stands elsewhere than its unit: a row in the frame's own table, named in a list as `UnitEntry.FrameRow` plus its number. The shaders read it already (`units.glsl`), the address is
-    `UnitsParameters.OfFrame`. **Not there: the buffer itself**, nobody fills or declares it yet; a row there holds one pose, so whoever writes it has already gone from tick to frame.
-  - The corners: `Stand` with the unit's row and its model row, for any pass that must lie exactly on the solid model (a ghost, a shield skin, a dissolve). Two fields of the row only travel so far: no shader of the units applies `tint`, and `Stand` turns a turret but does not raise its barrel (`UnitRow.TurretPitch`). The colors: `Lit` of `units-light.glsl` and the skins of `units-look.glsl`.
+    `UnitsParameters.OfFrame`. The table and its buffer are there (above): add a row in `SpecialUnits`. The bones of units that move (R5 b) are another buffer, not there yet: its place is beside `_ofFrame` in `UnitPass`.
+  - The corners: `Stand` with the unit's row and its model row, for any pass that must lie exactly on the solid model (a ghost, a shield skin, a dissolve). `UnitRow.Tint` lies over the color of both pipelines and dims the lamps; one field only travels so far: `Stand` turns a turret but does not raise its barrel (`UnitRow.TurretPitch`). The colors: `Lit` of `units-light.glsl` and the skins of `units-look.glsl`.
   - Models: `MeshPool` under the blueprint's number, all levels; the draws of any list by `UnitDraws` (`Begin`, `Add`, `End`). The push block has 16 bytes free. What is blended is drawn after the sky, never in the two calls of the solid units.
-  - The sun: `SelectCasters` takes its casters from the solid units alone. Who must also cast (the dying, cargo) needs a sphere there, and closed models, because that pipeline draws fronts only.
+  - The sun: `SelectCasters` takes its casters from the solid units and from the frame's own table, all of it. They need closed models, because that pipeline draws fronts only.
   - `ModelFacesTests` with `RTS_PICTURES` puts every model close up on sheets of 8 x 8: look at them after a change to the models or to the look.
 - Shaders that only a test runs live in `tests/Rts.Client.Tests/Shaders/` and are compiled into the test program.
 

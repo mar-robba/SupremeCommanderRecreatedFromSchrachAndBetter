@@ -126,7 +126,7 @@ public sealed class ScenePasses : IDisposable
     public UnitPass LoadUnits(Rts.Sim.Data.BlueprintDb blueprints, Rts.Sim.Map.Terrain terrain, IReadOnlyCollection<string> factions)
     {
         var units = new UnitPass(_device, _unitPipelines, blueprints, terrain, _skins ??= new UnitSkins(_device));
-        units.Pool.Fill(MeshPool.Of(blueprints, factions));
+        units.Pool.Fill(MeshPool.Of(blueprints, factions).Append(units.Pool.Drone));
         return units;
     }
 

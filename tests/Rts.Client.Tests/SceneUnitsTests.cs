@@ -12,9 +12,9 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the window, FrameView and the biome are shared by the whole process
 public class SceneUnitsTests
 {
-    const int Width = 320, Height = 180;
+    internal const int Width = 320, Height = 180;
     static readonly BlueprintDb Db = PoseTableTests.Db;
-    static readonly Terrain Flat = new(128, 128, Enumerable.Repeat(10f, 129 * 129).ToArray(), 0f, [], [new Vector2(20, 20), new Vector2(100, 100)], 1);
+    internal static readonly Terrain Flat = new(128, 128, Enumerable.Repeat(10f, 129 * 129).ToArray(), 0f, [], [new Vector2(20, 20), new Vector2(100, 100)], 1);
 
     static SimSnapshot Tick(int tick, params Vector3[] places)
     {
@@ -25,7 +25,10 @@ public class SceneUnitsTests
     }
 
     /// <summary>The map from above its middle; with units, those of the last of some ticks.</summary>
-    static Picture World(VulkanFrame frame, UnitPass? units, params SimSnapshot[] ticks)
+    internal static Picture World(VulkanFrame frame, UnitPass? units, params SimSnapshot[] ticks) => World(frame, units, null, ticks);
+
+    /// <param name="drones">Null: the special units are written without them.</param>
+    internal static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, params SimSnapshot[] ticks)
     {
         using SceneMap map = frame.Scene.Load(Flat, Biome.Temperate, deposits: false);
         using var poses = new PoseTable(Db, Flat, 0);
@@ -40,13 +43,14 @@ public class SceneUnitsTests
                 {
                     poses.Build(ticks[i], i > 0 ? ticks[i - 1] : null);
                     units.Update(poses, ticks[i]);
+                    SpecialUnits.Collect(units, poses, ticks[i], 1, drones);
                 }
                 frame.Scene.Record(frame, map, camera, CameraZoomMath.DefaultNear, part: 1, units);
             });
         return last;
     }
 
-    static int Changed(Picture a, Picture b)
+    internal static int Changed(Picture a, Picture b)
     {
         int changed = 0;
         for (int y = 0; y < Height; y++)

@@ -67,6 +67,22 @@ public sealed class ModelMesh
         return mesh;
     }
 
+    /// <summary>The drone of the Kennel, a machine of the UEF.</summary>
+    public static ModelMesh OfDrone()
+    {
+        const float longest = 0.56f;
+        var style = UnitMaterials.StyleOf("uef", "");
+        MeshData body;
+        using (MeshBuilder.BeginAuto(style, longest)) body = UnitModels.KennelDroneMesh().Build(ToneFirst);
+        var mesh = new ModelMesh();
+        ref ModelRow row = ref mesh.Row;
+        (row.MinY, row.MaxY) = (body.Positions.Min(p => p.Y), body.Positions.Max(p => p.Y));
+        (row.Detail, row.Style, row.Kind) = (UnitMaterials.DetailScale(longest), (uint)style, (uint)PoseKind.Structure);
+        mesh.Add(body, null, [], error: 0);
+        (row.Middle, row.Radius) = mesh.Sphere([]);
+        return mesh;
+    }
+
     static MeshData Simplified(MeshData mesh) => MeshLod.Simplify(mesh.Positions, mesh.Normals, mesh.Colours, mesh.Indices);
 
     void Add(MeshData body, MeshData? turret, Vector3[] pivots, float error)

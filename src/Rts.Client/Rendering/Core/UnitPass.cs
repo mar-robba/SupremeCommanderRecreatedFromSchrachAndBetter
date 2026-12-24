@@ -53,7 +53,8 @@ public readonly record struct FrameAddresses(ulong Frame, ulong Lights);
 /// <summary>
 /// The solid units of a frame from tables: one indirect call for the sun's shadow and two for the picture (<see cref="UnitDraws.Large"/>), whatever their number and models. In this order:
 /// <see cref="Update"/> when the poses are built, <see cref="Choose"/> once a frame, then in each of the two passes <see cref="Declare"/> before
-/// <c>Begin</c> and <see cref="Draw"/> after it. It lives as long as a game, with the models in it (<see cref="Pool"/>). Other looks (<see cref="UnitLook"/>) are not drawn here.
+/// <c>Begin</c> and <see cref="Draw"/> after it. It lives as long as a game, with the models in it (<see cref="Pool"/>). What is solid and has no slot
+/// (<see cref="OfFrame"/>) goes into the same calls. Other looks (<see cref="UnitLook"/>) are not drawn here.
 /// </summary>
 public sealed class UnitPass : IDisposable
 {
@@ -88,6 +89,8 @@ public sealed class UnitPass : IDisposable
     readonly BufferHandle _armies;
     readonly Vector4[] _colors = new Vector4[MaxArmies];
     readonly Listed _camera = new(), _sun = new();
+    BufferHandle _ofFrame; // the rows of OfFrame; R5 (b)'s bones of units that move get a buffer of their own beside it
+    int _ofFrameRoom;
 
     /// <param name="skins">Borrowed, as the pipelines; null: plain colors.</param>
     public UnitPass(GpuDevice device, UnitPipelines pipelines, BlueprintDb blueprints, Terrain? terrain, UnitSkins? skins = null)
@@ -98,12 +101,15 @@ public sealed class UnitPass : IDisposable
         Array.Fill(_colors, new Vector4(0.7f, 0.7f, 0.7f, 1));
         device.Upload<Vector4>(_armies, 0, _colors);
         foreach (Listed list in (Listed[])[_camera, _sun])
-            list.Draws = device.CreateBuffer("units", "draws", 2L * blueprints.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
+            list.Draws = device.CreateBuffer("units", "draws", 2L * Pool.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
     }
 
     /// <summary>Empty at first: whoever loads a game fills it with the models of its factions.</summary>
     public MeshPool Pool { get; }
     public UnitSelection Selection { get; }
+
+    /// <summary>Solid things without a slot: whoever writes them does it before <see cref="Choose"/>, every frame anew (<see cref="SpecialUnits"/>).</summary>
+    public FrameUnits OfFrame { get; } = new();
 
     /// <summary>What <see cref="Choose"/> found last.</summary>
     public UnitDraws Seen => _camera.Of;
@@ -147,6 +153,13 @@ public sealed class UnitPass : IDisposable
     {
         // The second column of the matrix is as long as the projection's scale: the turn before it changes no length.
         float scale = new Vector3(view.ToScreen.M12, view.ToScreen.M22, view.ToScreen.M32).Length();
+        Selection.Take(OfFrame);
+        if (OfFrame.Count > 0)
+        {
+            Room(ref _ofFrame, ref _ofFrameRoom, OfFrame.Count, 64, Unsafe.SizeOf<UnitRow>(), "units of the frame");
+            _device.Upload(_ofFrame, 0, OfFrame.Rows);
+            FrameBytes += (long)OfFrame.Count * Unsafe.SizeOf<UnitRow>();
+        }
         Selection.SetLevels(view, UnitLod.PixelsAtUnitDistance(height, scale), UnitRenderer.LodActive);
         Selection.Select(view, _camera.Of);
         Send(_camera);
@@ -158,15 +171,19 @@ public sealed class UnitPass : IDisposable
     void Send(Listed list)
     {
         if (list.Of.Units == 0) return;
-        if (list.Room < list.Of.Units)
-        {
-            if (list.Room > 0) _device.Destroy(list.Entries);
-            list.Room = Math.Max(4096, (int)BitOperations.RoundUpToPowerOf2((uint)list.Of.Units));
-            list.Entries = _device.CreateBuffer("units", "units in view", (long)list.Room * sizeof(uint));
-        }
+        Room(ref list.Entries, ref list.Room, list.Of.Units, 4096, sizeof(uint), "units in view");
         _device.Upload(list.Entries, 0, list.Of.Entries);
         _device.Upload(list.Draws, 0, list.Of.Draws);
         FrameBytes += (long)list.Of.Units * sizeof(uint) + (long)list.Of.Groups * Unsafe.SizeOf<IndexedDraw>();
+    }
+
+    /// <summary>A buffer that is filled again every frame, made larger when it must be.</summary>
+    void Room(ref BufferHandle buffer, ref int room, int count, int least, int size, string name)
+    {
+        if (room >= count) return;
+        if (room > 0) _device.Destroy(buffer);
+        room = Math.Max(least, (int)BitOperations.RoundUpToPowerOf2((uint)count));
+        buffer = _device.CreateBuffer("units", name, (long)room * size);
     }
 
     /// <summary>What <see cref="Draw"/> reads, for the pass that will call it.</summary>
@@ -175,6 +192,7 @@ public sealed class UnitPass : IDisposable
         Listed list = fromSun ? _sun : _camera;
         if (list.Of.Units == 0) return pass;
         pass.Reads(_table.Before).Reads(_table.Now).Reads(list.Entries).Draws(list.Draws).Reads(Pool.Models).Reads(Pool.Vertices).Indices(Pool.Indices);
+        if (OfFrame.Count > 0) pass.Reads(_ofFrame);
         if (fromSun) return pass;
         if (_skins != null) pass.Reads(_skins.Block);
         return pass.Reads(_armies).Reads(Pool.Skins);
@@ -191,7 +209,7 @@ public sealed class UnitPass : IDisposable
         var given = new UnitsParameters
         {
             Frame = frame.Frame, Before = commands.AddressOf(_table.Before), Now = commands.AddressOf(_table.Now), Seen = commands.AddressOf(list.Entries), Models = commands.AddressOf(Pool.Models),
-            Vertices = commands.AddressOf(Pool.Vertices), Time = time,
+            Vertices = commands.AddressOf(Pool.Vertices), Time = time, OfFrame = OfFrame.Count > 0 ? commands.AddressOf(_ofFrame) : 0,
         };
         if (!fromSun)
         {
@@ -220,6 +238,7 @@ public sealed class UnitPass : IDisposable
             _device.Destroy(list.Draws);
             if (list.Room > 0) _device.Destroy(list.Entries);
         }
+        if (_ofFrameRoom > 0) _device.Destroy(_ofFrame);
         _device.Destroy(_armies);
         _table.Dispose();
         Pool.Dispose();

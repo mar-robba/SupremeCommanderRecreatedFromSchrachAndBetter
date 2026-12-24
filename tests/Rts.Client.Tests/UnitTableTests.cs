@@ -99,11 +99,12 @@ public class UnitTableTests
             var kind = (PoseKind)model.Kind;
             Vector3 ahead = Vector3.Transform(Vector3.UnitZ, pose.Rotation);
             float heading = MathF.Atan2(ahead.Z, ahead.X);
-            Vector3 place = pose.Position + new Vector3(0, PoseRules.Bob(kind, time, i), 0);
-            Matrix4x4 body = kind == PoseKind.Naval ? PoseRules.Body(place, heading, PoseRules.Rock(heading, time, i)) : PoseRules.Body(place, pose.Rotation);
+            bool still = i % 8 == 7; // a frame row stands as it was written
+            Vector3 place = pose.Position + new Vector3(0, still ? 0 : PoseRules.Bob(kind, time, i), 0);
+            Matrix4x4 body = kind == PoseKind.Naval && !still ? PoseRules.Body(place, heading, PoseRules.Rock(heading, time, i)) : PoseRules.Body(place, pose.Rotation);
             if (i % 2 == 1)
             {
-                float yaw = model.Turret == (uint)TurretMode.Spin ? time * model.Spin + i * 0.7f : pose.TurretYaw;
+                float yaw = model.Turret == (uint)TurretMode.Spin && !still ? time * model.Spin + i * 0.7f : pose.TurretYaw;
                 Vector3 pivot = Vector3.Transform(model.Pivots[i % 6].AsVector3(), body);
                 body = PoseRules.Turret(body, yaw) * Matrix4x4.CreateTranslation(pivot);
             }

@@ -29,6 +29,8 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     ushort[] _models = [];
     bool[] _small = [];
     byte[] _levels = [];     // by slot: a unit keeps its level from frame to frame
+    byte[] _frameLevels = [];
+    int _all;                // the units of the tick, then the rows of the frame's own table
     readonly float _lowest = terrain == null ? 0 : terrain.Heights.Min(); // no shadow falls below it
     PoseTable? _from;
     int _writes;
@@ -56,11 +58,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     {
         if (ReferenceEquals(poses, _from) && poses.Writes == _writes) return;
         (_from, _writes) = (poses, poses.Writes);
-        if (_spheres.Length < cur.UnitCount)
-        {
-            int room = Math.Max(cur.UnitCount, _spheres.Length * 2);
-            (_spheres, _slots, _models, _small) = (new Vector4[room], new uint[room], new ushort[room], new bool[room]);
-        }
+        Room(cur.UnitCount);
         if (_levels.Length < poses.Now.Length) Array.Resize(ref _levels, poses.Now.Length);
         Count = 0;
         for (int k = 0; k < cur.UnitCount; k++)
@@ -71,7 +69,34 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             _slots[Count] = (uint)unit.Index;
             _models[Count++] = (ushort)unit.Bp;
         }
+        _all = Count;
     }
+
+    void Room(int most)
+    {
+        if (_spheres.Length >= most) return;
+        most = Math.Max(most, _spheres.Length * 2);
+        Array.Resize(ref _spheres, most);
+        Array.Resize(ref _slots, most);
+        Array.Resize(ref _models, most);
+        Array.Resize(ref _small, most);
+    }
+
+    /// <summary>Once a frame, before <see cref="SetLevels"/>: the rows of the frame's own table are chosen and cast shadows as the units do.</summary>
+    public void Take(FrameUnits frame)
+    {
+        Room(_all = Count + frame.Count);
+        if (_frameLevels.Length < frame.Count) Array.Resize(ref _frameLevels, Math.Max(frame.Count, _frameLevels.Length * 2));
+        for (int k = 0; k < frame.Count; k++)
+        {
+            ref readonly UnitRow row = ref frame.Rows[k];
+            int model = (int)(row.ModelAndArmy & 0xFFFF);
+            (_spheres[Count + k], _slots[Count + k], _models[Count + k]) = (Around(pool[model], row, row), UnitEntry.FrameRow | (uint)k, (ushort)model);
+        }
+    }
+
+    /// <summary>A row of the frame has the level of the row that stood there in the frame before: mostly the same thing.</summary>
+    ref byte LevelOf(uint entry) => ref (entry & UnitEntry.FrameRow) == 0 ? ref _levels[entry] : ref _frameLevels[entry & ~UnitEntry.FrameRow];
 
     /// <summary>The model moves on a line and turns on an arc: half of what each does in the tick is the farthest it is from the middle.</summary>
     static Vector4 Around(in ModelRow model, in UnitRow before, in UnitRow now)
@@ -112,10 +137,10 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     {
         // How large a pixel is hangs on the depth along the view (w on the screen), not on the distance: that is up to 1.3 times as long at the edge of the picture.
         var deep = new Vector4(view.ToScreen.M14, view.ToScreen.M24, view.ToScreen.M34, view.ToScreen.M44);
-        for (int i = 0; i < Count; i++)
+        for (int i = 0; i < _all; i++)
         {
             Vector4 sphere = _spheres[i];
-            ref byte level = ref _levels[_slots[i]];
+            ref byte level = ref LevelOf(_slots[i]);
             Vector3 middle = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z));
             level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, middle.Length(), pixels);
             _small[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels;
@@ -127,14 +152,14 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     {
         Span<Vector4> planes = stackalloc Vector4[6];
         planes = planes[..Planes(view.ToScreen, planes)];
-        into.Begin(Count, pool.Blueprints.Count);
-        for (int i = 0; i < Count; i++)
+        into.Begin(_all, pool.Count);
+        for (int i = 0; i < _all; i++)
         {
             Vector4 sphere = _spheres[i];
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
             bool seen = true;
             foreach (ref readonly Vector4 plane in planes) seen &= Vector4.Dot(plane, middle) >= -sphere.W;
-            if (seen) into.Add(_slots[i], _models[i], _levels[_slots[i]], _small[i]);
+            if (seen) into.Add(_slots[i], _models[i], LevelOf(_slots[i]), _small[i]);
         }
         into.End(pool);
     }
@@ -151,8 +176,8 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         Span<float> nearer = stackalloc float[picture.Length]; // to the inside of each plane, for every map unit the shadow goes down
         for (int p = 0; p < picture.Length; p++)
             nearer[p] = MathF.Max(0, -Vector3.Dot(new(picture[p].X, picture[p].Y, picture[p].Z), toSun)) / MathF.Max(toSun.Y, 0.05f);
-        into.Begin(Count, pool.Blueprints.Count);
-        for (int i = 0; i < Count; i++)
+        into.Begin(_all, pool.Count);
+        for (int i = 0; i < _all; i++)
         {
             Vector4 sphere = _spheres[i];
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
@@ -161,7 +186,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             foreach (ref readonly Vector4 plane in map) casts &= Vector4.Dot(plane, middle) >= -sphere.W;
             for (int p = 0; p < picture.Length; p++) casts &= Vector4.Dot(picture[p], middle) + nearer[p] * down >= -sphere.W;
             if (!casts) continue;
-            int level = _levels[_slots[i]];
+            int level = LevelOf(_slots[i]);
             into.Add(_slots[i], _models[i], far ? Math.Max(level, LevelFor(pool[_models[i]], sun.Direction.W)) : level, false);
         }
         into.End(pool);

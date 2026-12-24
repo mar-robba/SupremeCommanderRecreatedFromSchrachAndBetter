@@ -7,7 +7,7 @@ layout(location = 3) in vec4 inModel;
 layout(location = 4) in vec3 normalInModel;
 layout(location = 5) in vec4 edges;
 layout(location = 6) in vec3 onFace;
-layout(location = 7) flat in uvec2 skinAndArmy;
+layout(location = 7) flat in uvec3 skinArmyTint;
 layout(location = 8) flat in vec4 surface;
 layout(location = 0) out vec4 result;
 #include "units-light.glsl"
@@ -93,9 +93,9 @@ vec3 Leaning(vec3 n, vec2 rise) {
 }
 
 void Shade() {
-    uint skin = skinAndArmy.x;
+    uint skin = skinArmyTint.x;
     float tag = color.a * 255;
-    Face c = Face(OwnColor(color, skinAndArmy.y), 1, 0, OfLamp(tag) ? 1 : 0, vec2(0));
+    Face c = Face(OwnColor(color, skinArmyTint.y), 1, 0, OfLamp(tag) ? 1 : 0, vec2(0));
     vec3 n = normalize(normal);
     // The same for the four pixels that are shaded together: what follows takes steps between them. UnitSelection.SmallPixel counts on the 0.1.
     float fine = 1 - smoothstep(0.05, 0.1, max(length(dFdxCoarse(place)), length(dFdyCoarse(place))));
@@ -109,6 +109,10 @@ void Shade() {
         c.color = mix(c.color, Soot, burnt * 0.88);
         c.glow *= 1 - burnt;
         c.gloss *= 1 - 0.7 * burnt;
+    }
+    if (skinArmyTint.z != 0) {
+        c.color = Tinted(c.color, skinArmyTint.z);
+        c.glow *= Untinted(skinArmyTint.z);
     }
     result = Lit(c, n, normalize(normal), surface.xy, onFace.z, color.rgb);
 }

@@ -9,7 +9,7 @@ layout(location = 3) out vec4 inModel; // of a turret from its pivot; on top how
 layout(location = 4) out vec3 normalInModel;
 layout(location = 5) out vec4 edges; // how far four edges of the face are, map units; 1000 = no edge
 layout(location = 6) out vec3 onFace; // the place of a skin chosen by hand; on top OpenOf, which goes from corner to corner
-layout(location = 7) flat out uvec2 skinAndArmy;
+layout(location = 7) flat out uvec3 skinArmyTint;
 layout(location = 8) flat out vec4 surface; // rough, metal, the scale of bevels and rivets, damage
 void main() {
     uint entry = seen.entries[gl_InstanceIndex];
@@ -27,7 +27,7 @@ void main() {
     normalInModel = UnpackedNormal(corner.normal);
     edges = vec4(unpackHalf2x16(skin.edges01), unpackHalf2x16(skin.edges23));
     onFace = vec3(unpackHalf2x16(skin.place), OpenOf(skin.skin));
-    skinAndArmy = uvec2(skin.skin, ArmyOf(pose));
+    skinArmyTint = uvec3(skin.skin, ArmyOf(pose), pose.tint);
     vec2 made = (looks & WithSurfaces) != 0 ? materials.surfaces[models.rows[model].style * SurfaceKinds + SurfaceKind(corner.color)].xy : vec2(1, 0);
     surface = vec4(made, models.rows[model].detail, clamp(pose.damage * 2 - 1, 0, 1)); // DamageRules.Damage: from half on it shows
 }

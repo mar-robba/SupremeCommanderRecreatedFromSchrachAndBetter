@@ -89,7 +89,11 @@ public sealed partial class GameSession
         _prof.Lap("shapes3d");
         UnitPass? units = IconRenderer.MeshesVisible(_camera.Distance) && BareScene.Shows(ScenePart.Units) ? _units : null;
         units?.SetArmies(ctx.ArmyColors);
-        units?.Update(_interp.Poses!, cur);
+        if (units != null)
+        {
+            units.Update(_interp.Poses!, cur);
+            SpecialUnits.Collect(units, _interp.Poses!, cur, alpha, _fx.Drones);
+        }
         _prof.Lap("units");
         Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha, units);
         _prof.Lap("scene");
