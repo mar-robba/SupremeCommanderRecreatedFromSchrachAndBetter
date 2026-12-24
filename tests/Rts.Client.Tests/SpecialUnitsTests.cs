@@ -4,6 +4,7 @@ using Rts.Client.ShaderData;
 using Rts.Platform;
 using Rts.Platform.Media;
 using Rts.Sim.Data;
+using Rts.Sim.Map;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 using static Rts.Client.Tests.SceneUnitsTests;
@@ -89,6 +90,25 @@ public class SpecialUnitsTests
         Assert.InRange(cloaked, 50, solid - 200);
         Assert.Equal((0, 1), units.Seen.Of(UnitWay.Cloaked));
         Assert.Equal(0, units.Shading.Units);
+    });
+
+    /// <summary>Deep water hides the solid unit, so it has a light of its own over the water; near the surface it has none. (No water in the picture here.)</summary>
+    [Fact]
+    public void WhoStandsDeepUnderWaterGlows() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        int walker = Db.IndexOf("cybran_x_megalith");
+        Picture Under(float water, int glows)
+        {
+            var sea = new Terrain(128, 128, Enumerable.Repeat(10f, 129 * 129).ToArray(), water, [], [new Vector2(20, 20), new Vector2(100, 100)], 1);
+            using UnitPass units = frame.Scene.LoadUnits(Db, sea, ["cybran"]);
+            Picture picture = World(frame, units, Tick(1, (walker, Middle)));
+            var (from, to) = units.Seen.Of(UnitWay.Cloaked);
+            Assert.Equal((glows, 1), (to - from, units.Shading.Units));
+            return picture;
+        }
+        Picture shallow = Under(12, 0), deep = Under(22, 1);
+        Assert.InRange(Changed(shallow, deep), 100, 40000);
+        Assert.True(Bright(deep) > Bright(shallow), "the light over a deep unit makes it darker");
     });
 
     static readonly DeathStart Falls = new() { Pos = Middle, End = Middle, EndTime = 0.1f, Vel = new(3, 0, 1), Heading = 0.7f, Height = 5, Radius = 4, Floor = 10, Water = 0, Seed = 0.3f, BlastDelay = 1 };

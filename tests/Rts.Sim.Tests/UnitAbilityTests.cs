@@ -53,6 +53,11 @@ public class UnitAbilityTests
         t.Run(20);
         Assert.False(t.W.Intel.IsVisible(1, mole.Index), "cloaked: not seen by the tank beside it");
         Assert.False(t.W.Intel.IsDetected(1, mole.Index));
+        var seen = new Rts.Sim.Snapshot.SimSnapshot();
+        t.Sim.WriteSnapshot(seen, 1);
+        Assert.False(seen.TryGetUnit(mole.Index, mole.Generation, out _), "what the enemy's client gets does not hold it");
+        t.Sim.WriteSnapshot(seen, 0);
+        Assert.True(seen.TryGetUnit(mole.Index, mole.Generation, out var own) && (own.Status & Rts.Sim.Snapshot.UnitStatus.Cloaked) != 0, "the owner sees it, cloaked");
         t.Unit("uef:omni_t3", new Vector2(80, 128), army: 1);
         t.Run(5);
         Assert.True(t.W.Intel.IsVisible(1, mole.Index), "omni + vision reveal the Mole");

@@ -20,7 +20,7 @@ public enum UnitWay : byte
     Burning,
     /// <summary>Under construction or arriving: solid up to <see cref="UnitRow.Built"/>, a hologram above.</summary>
     Rising,
-    /// <summary>Not solid at all: a shimmer over the picture.</summary>
+    /// <summary>Not solid at all: a shimmer over the picture. Also the glow of who stands deep under water (<see cref="UnitSelection.Deep"/>).</summary>
     Cloaked,
 }
 
@@ -67,6 +67,10 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         return UnitLook.Solid;
     }
 
+    /// <summary>How much a submerged unit needs a light of its own, 0 to 1: from about six map units down the water hides the solid one.</summary>
+    public float Deep(in UnitView unit) =>
+        terrain == null || unit.Pos.Y > terrain.WaterLevel - 3 || LookOf(unit) != UnitLook.Submerged ? 0 : MathF.Min((terrain.WaterLevel - 3 - unit.Pos.Y) / 4, 1);
+
     /// <summary>After <see cref="PoseTable.Build"/> for <paramref name="cur"/>, before a pass is declared: it brings models into the pool.</summary>
     public void Update(PoseTable poses, SimSnapshot cur)
     {
@@ -108,7 +112,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             ref readonly UnitRow row = ref frame.Rows[k];
             int model = (int)(row.ModelAndArmy & 0xFFFF);
             (_spheres[Count + k], _slots[Count + k], _models[Count + k]) = (Around(pool[model], row, row), UnitEntry.FrameRow | (uint)k, (ushort)model);
-            _ways[Count + k] = (row.Flags & UnitRow.BurnsAway) != 0 ? UnitWay.Burning : row.Built < 1 ? UnitWay.Rising : UnitWay.Near;
+            _ways[Count + k] = (row.Flags & UnitRow.BurnsAway) != 0 ? UnitWay.Burning : (row.Flags & UnitRow.Drowned) != 0 ? UnitWay.Cloaked : row.Built < 1 ? UnitWay.Rising : UnitWay.Near;
         }
     }
 

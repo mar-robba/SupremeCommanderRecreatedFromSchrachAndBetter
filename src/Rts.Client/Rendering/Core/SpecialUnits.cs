@@ -37,6 +37,13 @@ public static class SpecialUnits
                 float was = prev != null && prev.TryGetUnit(unit.Index, unit.Gen, out UnitView before) && before.UpgradeBp == unit.UpgradeBp ? before.UpgradeFrac : unit.UpgradeFrac;
                 Rising(unit, unit.UpgradeBp, MathF.Max(0.02f, was + (unit.UpgradeFrac - was) * alpha), 1.012f); // a little larger: their walls would flicker in one another
             }
+            if (units.Selection.Deep(unit) is > 0 and float deep)
+            {
+                UnitRow at = poses.At(unit.Index, alpha);
+                ref UnitRow glow = ref rows.Add(unit.Bp, unit.Army, at.Position, at.Rotation, at.TurretYaw, 1.012f);
+                glow.Flags |= UnitRow.Drowned;
+                glow.Damage = deep;
+            }
             if (deaths != null && deaths.WarpCount > 0 && deaths.WarpFrac(unit.Index, unit.Gen, out float there)) Rising(unit, unit.Bp, there, 1);
         }
         for (int i = 0; i < (deaths?.Count ?? 0); i++)

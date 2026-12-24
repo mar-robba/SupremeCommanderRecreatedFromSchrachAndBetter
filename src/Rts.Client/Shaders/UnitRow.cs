@@ -17,7 +17,7 @@ public struct UnitRow
     /// <summary>In <see cref="Flags"/>: <see cref="Built"/> is what is left of a thing that burns away, not how high it is built.</summary>
     public const uint BurnsAway = 2;
 
-    /// <summary>In <see cref="Flags"/>, beside <see cref="BurnsAway"/>: it goes under water, so there are no embers.</summary>
+    /// <summary>In <see cref="Flags"/>, beside <see cref="BurnsAway"/>: it goes under water, so there are no embers. Alone: the glow of who stands deep (<see cref="Damage"/> = how strong).</summary>
     public const uint Drowned = 4;
 
     /// <summary>In the upper half of <see cref="Flags"/>: how far a model is pressed together from above, as a building that falls in. The rest of the row turns it.</summary>
