@@ -25,13 +25,13 @@ public class ShieldsDrawTests
         return row;
     }
 
-    private static Picture Frame(VulkanFrame frame, SceneMap map, Camera3 camera, params ShieldRow[] rows)
+    private static Picture Frame(VulkanFrame frame, SceneMap map, Camera3 camera, params ShieldRow[]? rows)
     {
         GameWindow.BeginFrame();
         FrameView.Of(camera, 0.5f, 5000, Width, Height);
         Atmosphere.Update(Vector3.Distance(camera.Position, camera.Target));
         Atmosphere.Time = 1; // the lattice of a dome moves with it
-        frame.Scene.ShieldsDraw.Upload(rows);
+        if (rows != null) frame.Scene.ShieldsDraw.Upload(rows);
         bool bloom = PostFx.Bloom;
         PostFx.Bloom = false; // the light of a dome stays where the dome is
         try { frame.Scene.Record(frame, map, camera, 0.5f, 0); }
@@ -187,6 +187,15 @@ public class ShieldsDrawTests
             Db = Db, Terrain = sim.World.Terrain, Runner = runner, Snapshots = snapshots, Camera = new RtsCamera(sim.World.Terrain), TerrainRenderer = null!, Feedback = new FeedbackMarkers(), LocalArmy = local,
         }, snapshots.Current);
     }
+
+    /// <summary>Where nobody brings domes (the studio), those of the frame before are gone.</summary>
+    [Fact]
+    public void AFrameThatBringsNoDomesShowsNone() => OnTheMap((frame, map) =>
+    {
+        Picture without = Frame(frame, map, Slanted), with = Frame(frame, map, Slanted, Dome(new Vector3(32, 11, 32), 8)), after = Frame(frame, map, Slanted, rows: null);
+        Assert.Contains(Enumerable.Range(0, Width * Height), i => Apart(without, with, i % Width, i / Width) > 20);
+        Assert.Equal(without.Rgba, after.Rgba);
+    });
 
     [Fact]
     public void MoreDomesThanTheRoomHoldsGrowItOnceAndAllocateNothingWarm() => OnTheMap((frame, map) =>
