@@ -199,4 +199,18 @@ public class SceneUnitsTests
             return Math.Abs(Step(to, x + s * way.X, y + s * way.Y) - Step(from, x, y));
         }));
     }
+
+    /// <summary>(VK7) <c>--gallery</c>: models that no blueprint of the game has are drawn in the calls of the units, each under its own number.</summary>
+    [Fact]
+    public void TheGalleryStandsBesideTheUnits() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        var gallery = new UnitGallery(Flat);
+        using UnitPass units = frame.Scene.LoadUnits(Db, Flat, [], gallery.Blueprints);
+        Assert.Equal(units.Pool.FirstExtra + gallery.Things.Length, units.Pool.Count);
+        for (int i = 0; i < gallery.Things.Length; i++)
+            Assert.Equal((i, ModelMesh.Of(gallery.Blueprints[i]).Row.Radius), (i, units.Pool[units.Pool.FirstExtra + i].Radius));
+        Picture empty = World(frame, units, Tick(1)), full = World(frame, units, null, rows => gallery.AddTo(rows, units.Pool, 2, 1), Tick(2));
+        Assert.Equal(gallery.Things.Length, units.OfFrame.Count);
+        Assert.InRange(Changed(empty, full), 400, 30000);
+    });
 }

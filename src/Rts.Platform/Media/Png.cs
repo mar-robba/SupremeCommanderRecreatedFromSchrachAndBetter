@@ -56,7 +56,7 @@ public static class Png
                 if (length != 13) throw new InvalidDataException("the header is wrong");
                 (width, height) = (BinaryPrimitives.ReadInt32BigEndian(data), BinaryPrimitives.ReadInt32BigEndian(data[4..]));
                 channels = data[9] switch { 0 => 1, 2 => 3, 4 => 2, 6 => 4, _ => 0 };
-                if (width <= 0 || height <= 0 || 4L * width * height > Array.MaxLength) throw new InvalidDataException($"a size of {width}x{height}");
+                if (width <= 0 || height <= 0 || (long)width * height > Array.MaxLength / 4) throw new InvalidDataException($"a size of {width}x{height}");
                 if (data[8] != 8 || channels == 0 || data[12] != 0)
                     throw new InvalidDataException($"{data[8]} bits, colour type {data[9]}, interlace {data[12]}: only 8 bits, grey or RGB with or without alpha, not interlaced");
             }

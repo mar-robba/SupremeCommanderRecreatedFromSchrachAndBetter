@@ -114,9 +114,10 @@ public sealed class UnitPass : IDisposable
     int _ofFrameRoom, _bonesRoom;
 
     /// <param name="skins">Borrowed, as the pipelines; null: plain colors.</param>
-    public UnitPass(GpuDevice device, UnitPipelines pipelines, BlueprintDb blueprints, Terrain? terrain, UnitSkins? skins = null)
+    /// <param name="extra">Of <see cref="MeshPool"/>.</param>
+    public UnitPass(GpuDevice device, UnitPipelines pipelines, BlueprintDb blueprints, Terrain? terrain, UnitSkins? skins = null, UnitBlueprint[]? extra = null)
     {
-        (_device, _pipelines, _skins, _table, Pool) = (device, pipelines, skins, new UnitTable(device), new MeshPool(device, blueprints));
+        (_device, _pipelines, _skins, _table, Pool) = (device, pipelines, skins, new UnitTable(device), new MeshPool(device, blueprints, extra: extra));
         Bones = new UnitBones(Pool, OfFrame, terrain);
         Selection = new UnitSelection(Pool, terrain) { Bones = Bones };
         _armies = device.CreateBuffer("units", "army colors", MaxArmies * Unsafe.SizeOf<Vector4>());

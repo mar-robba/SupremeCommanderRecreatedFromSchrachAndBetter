@@ -1,7 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Rts.Client.Rendering;
 
 namespace Rts.Client.ShaderData;
 
@@ -82,7 +81,7 @@ public struct PivotRows { Vector4 _first; }
 [StructLayout(LayoutKind.Sequential)]
 public struct UnitVertex
 {
-    /// <summary>Bone 0 is the body; from <see cref="FirstMoving"/> on each is a part that moves (<see cref="UnitBones"/>).</summary>
+    /// <summary>Bone 0 is the body; from <see cref="FirstMoving"/> on each is a part that moves (<c>UnitBones</c>).</summary>
     public const uint TurretBone = 1, FirstMoving = 2;
 
     /// <summary><see cref="Position"/>, three numbers because a vec3 of the shader would begin at a multiple of 16 bytes.</summary>

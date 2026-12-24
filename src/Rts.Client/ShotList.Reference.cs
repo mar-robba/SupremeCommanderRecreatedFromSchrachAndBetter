@@ -73,6 +73,7 @@ public static partial class ShotList
         string file = OptionalValue(args, "--reference") ?? ReferenceFile, outDir = Value(args, "--out") ?? "screenshots/reference";
         string? a = Value(args, "--a"), b = Value(args, "--b"), against = Value(args, "--against"), line = Value(args, "--line");
         bool two = a != null || b != null;
+        _engine = EngineOf(args);
         if (two && against != null) throw new ArgumentException("--against compares with an earlier run, --a / --b two new ones: not both");
         if (against != null && !Directory.Exists(against)) throw new ArgumentException($"--against: no folder {against}");
         if (against != null && Path.GetFullPath(against) == Path.GetFullPath(outDir)) throw new ArgumentException("--against and --out are the same folder");

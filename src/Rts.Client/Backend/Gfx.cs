@@ -10,7 +10,7 @@ namespace Rts.Client;
 /// </summary>
 public static class Gfx
 {
-    /// <summary>True: nothing may call raylib but its sound, because without raylib's window its other calls end the process.</summary>
+    /// <summary>True: nothing may call raylib, because without raylib's window most calls end the process.</summary>
     public static bool Vulkan { get; private set; }
 
     private static VulkanFrame? _frame;
@@ -24,15 +24,15 @@ public static class Gfx
     public static void Choose(ClientOptions opt)
     {
         Vulkan = opt.Vulkan;
+        ChooseSound(Vulkan);
         if (!Vulkan && opt.LoseDevice >= 0) throw new ArgumentException("--lose-device needs --gfx vk");
         if (!Vulkan) return;
-        if (opt.UiGallery != null || opt.Stage != null) throw new ArgumentException("--ui-gallery and --stage are not drawn by --gfx vk yet (track R, VK7)");
         var flat = new VulkanDraw2D();
         var options = new GpuOptions
         {
             Adapter = int.TryParse(opt.Gpu, out int card) ? card : null, Kind = opt.Gpu == "cpu" ? GpuKind.Cpu : null, OnMessage = Say,
         };
-        if (opt.Hidden && opt.ScreenshotPath != null)
+        if ((opt.Hidden || opt.Stage != null) && (opt.ScreenshotPath ?? opt.UiGallery ?? opt.StageVideo) != null) // the stage shows a window only when it writes no file
         {
             GameWindow.Backend = new VulkanWindow(new SizeOnlyWindow(), options, flat);
             var none = new NoInput();
@@ -49,6 +49,9 @@ public static class Gfx
         Draw3D.Backend = new VulkanDraw3D();
         RaylibTypes.Refuse();
     }
+
+    /// <summary>(VK8) Alone for a run without a picture (<c>--voice-test</c>); no device is opened here.</summary>
+    public static void ChooseSound(bool vulkan) => SoundOut.Backend = vulkan ? new SdlSoundOut() : new RaylibSoundOut();
 
     /// <summary>A message of the validation layer is a fault of ours: the program ends with exit code 1.</summary>
     private static void Say(GpuMessage message)

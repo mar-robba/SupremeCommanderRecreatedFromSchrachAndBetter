@@ -15,6 +15,8 @@ public class VulkanFrameTests
     /// button and of the clock, and the picture of the minimap. Every kind of shape by itself: <see cref="InterfaceSheetTests"/>.</summary>
     [Theory]
     [InlineData("--menu")]
+    [InlineData("--setup")]
+    [InlineData("--settings")]
     [InlineData("--demo")]
     public void ThePictureComesWithoutAWindow(string screen)
     {
@@ -29,6 +31,8 @@ public class VulkanFrameTests
             Assert.Equal((320, 200), (picture.Width, picture.Height));
             Assert.True(Colours(picture.Rgba) > 2000, output);
             if (screen == "--menu") Assert.True(Letters(70, 25, 165, 13) > 250, $"UNIT DATABASE: {Letters(70, 25, 165, 13)} pixels of letters"); // 394
+            else if (screen == "--setup") Assert.True(Letters(30, 26, 110, 16) > 300, $"SKIRMISH: {Letters(30, 26, 110, 16)} pixels of letters");
+            else if (screen == "--settings") Assert.True(Letters(55, 8, 110, 16) > 300, $"SETTINGS: {Letters(55, 8, 110, 16)} pixels of letters");
             else
             {
                 Assert.True(Letters(230, 2, 50, 14) > 45, $"the clock: {Letters(230, 2, 50, 14)} pixels of letters"); // 73

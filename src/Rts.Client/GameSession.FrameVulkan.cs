@@ -100,6 +100,7 @@ public sealed partial class GameSession
         {
             units.Update(_interp.Poses!, cur);
             SpecialUnits.Collect(units, _interp.Poses!, prev, cur, alpha, Atmosphere.Time, _fx.Drones, _fx.Deaths);
+            _gallery?.AddTo(units.OfFrame, units.Pool, Math.Max(1, ctx.ArmyColors.Length), Atmosphere.Time);
         }
         _prof.Lap("units");
         Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha, units);
@@ -156,7 +157,8 @@ public sealed partial class GameSession
         _audio.DrawOverlay();
         Cursors.Frame(ctx, _selection, overUi, interactive); // (I3) context cursor sprite, last 2D draw
         _prof.Lap("alerts");
-        _prof.End(); // no PerfOverlay.Draw: it wants the renderers' counts (R4)
+        _perf.Draw(units == null ? default : (units.Seen.Units, units.Seen.Groups), _fx, cur, _hud.TopBarRect.Height, _hud.HelpOpen || _hud.DiplomacyOpen); // (I1) fps / tick / sim ms live here
+        _prof.End();
         PerfLog.Tick(_prof, _perf, cur);
         _studio?.AfterFrame();
         _shot?.AfterFrame(_prof);

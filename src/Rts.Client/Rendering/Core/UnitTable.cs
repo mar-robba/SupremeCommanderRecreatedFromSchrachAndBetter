@@ -23,14 +23,14 @@ public sealed class UnitTable(GpuDevice device) : IDisposable
     public void Update(PoseTable poses)
     {
         int slots = poses.Now.Length;
-        if (slots == 0 || ReferenceEquals(poses, _from) && poses.Writes == _writes) return;
+        if (slots == 0 && _room > 0 || ReferenceEquals(poses, _from) && poses.Writes == _writes) return;
         if (ReferenceEquals(poses, _from) && poses.Writes == _writes + 1 && slots == _slots) (Before, Now) = (Now, Before);
         else
         {
-            if (slots > _room)
+            if (slots > _room || _room == 0) // also before the first unit: what has no slot (ghosts, the gallery) is drawn by calls that name both tables
             {
                 Free();
-                _room = slots;
+                _room = Math.Max(slots, 1);
                 Before = device.CreateBuffer("units", "poses a", (long)_room * Unsafe.SizeOf<UnitRow>());
                 Now = device.CreateBuffer("units", "poses b", (long)_room * Unsafe.SizeOf<UnitRow>());
             }
@@ -42,6 +42,7 @@ public sealed class UnitTable(GpuDevice device) : IDisposable
 
     void Send(BufferHandle table, ReadOnlySpan<UnitRow> rows)
     {
+        if (rows.IsEmpty) rows = new UnitRow[1]; // a pass may only read what was written
         device.Upload(table, 0, rows);
         BytesSent += (long)rows.Length * Unsafe.SizeOf<UnitRow>();
     }

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Raylib_cs;
 using Rts.Platform;
 using Rts.Platform.Media;
@@ -231,6 +232,17 @@ public unsafe class MediaPictureTests
             bad[i] ^= 0x41;
             Assert.Throws<InvalidDataException>(() => Png.Read(bad));
             Assert.Throws<InvalidDataException>(() => Png.Read(good.AsSpan(0, i)));
+        }
+        // a header with a right check sum and a size whose bytes do not fit a long
+        foreach (int side in new[] { int.MaxValue, 1 << 30, 40000 })
+        {
+            var huge = (byte[])good.Clone();
+            BinaryPrimitives.WriteInt32BigEndian(huge.AsSpan(16), side);
+            BinaryPrimitives.WriteInt32BigEndian(huge.AsSpan(20), side);
+            uint sum = uint.MaxValue;
+            foreach (byte b in huge.AsSpan(12, 17)) { sum ^= b; for (int bit = 0; bit < 8; bit++) sum = sum >> 1 ^ (0u - (sum & 1) & 0xEDB88320); }
+            BinaryPrimitives.WriteUInt32BigEndian(huge.AsSpan(29), ~sum);
+            Assert.Throws<InvalidDataException>(() => Png.Read(huge));
         }
         Assert.Throws<ArgumentException>(() => new Picture(3, 3, new byte[35]));
         Assert.Throws<ArgumentException>(() => new Picture(0, 3));
