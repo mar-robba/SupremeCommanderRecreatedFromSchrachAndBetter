@@ -128,7 +128,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - The surface (`water.vert/.frag`) is the first draw of the pass "blended", one instanced draw of whole squares, and none when `OnScreen` finds nothing. How far
   the light goes through the water comes from the depth behind the pixel (`_solidDepth`), at every distance; its color and where it ends from the ground's corners, softened
   over one pixel by the shader because the pass has one sample. It covers what lies behind (alpha 1) and shows it again from a copy, bent by the waves and tinted for each color: the pass "behind the water"
-  (`WaterPasses.Copy`, only the rectangle of `OnScreen`, 0.17 ms at 1080p on the Radeon 780M). Haze and fog of war fall on its own light only, the picture behind has had them. The reflected sky is read with a third
+  (`WaterPasses.Copy`, only the rectangle of `OnScreen`). Haze and fog of war fall on its own light only, the picture behind has had them. The reflected sky is read with a third
   of the waves' slope (with all of it the clouds tear into spots); waves finer than a pixel fade out. Lava and the plain water of Low (`--watersky off`) are branches
   of the same shader: a two-color sky, no wakes, no waves at the shore.
 - The sky for what mirrors it (`Scene/SkyPicture.cs`, pass "sky by direction"): the sky's own function for the upper half, by direction (`sky.glsl`), 128 x 128, without the
@@ -137,8 +137,15 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - What stands beside the water shows in it (`WaterPasses.Mirror`, `water-mirror.frag`, pass "water mirror"): a picture half the size, found by following the mirrored
   ray of the still surface over `_picture` and `_solidDepth`, 16 steps up to `WaterMap.Highest` and then halved; its alpha says where something was found, and the waves move
   the place where `water.frag` reads it. Only what the screen shows can be in it, and only what is solid: elsewhere the water keeps the sky. All pixels take the same steps: a different
-  start for each made a comb of the upper edges and cost half as much again, because neighbours no longer read neighbouring depths. Its price is the reading of the depth
-  (0.6 ms at camera 40, 0.35 at 200, at 1080p on the Radeon 780M); a quarter of its pixels still took 0.6 of the time.
+  start for each made a comb of the upper edges and cost half as much again, because neighbours no longer read neighbouring depths. Its price is the reading of the depth; a quarter of its pixels
+  still took 0.6 of the time. `--wake x,z,radius` lays foam by hand, for the pictures of the tests.
+- What the water costs, card ms at 1080p on the Radeon 780M (archipelago, `--bare`, Release, 2026-12-24, mains, profile `performance`, quiet machine, three runs within 0.05). The
+  water of Vulkan is cheaper than OpenGL's near and far; its pass "world" is dearer near the ground:
+
+  | camera | Vulkan | OpenGL |
+  |---|---|---|
+  | 40 | 7.42: world 5.33, blended (the surface) 0.93, water mirror 0.47, composite 0.30, bloom 0.22, behind the water 0.15 | 6.83: ground 3.89, water with its copy and mirror 2.20, resolve 0.27, post effects with bloom 0.41, sky 0.07 |
+  | 200 | 5.11: world 3.60, blended 0.57, water mirror 0.23, behind the water 0.16 | 5.75: ground 2.61, water 2.07, sky 0.35, resolve 0.30 |
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
