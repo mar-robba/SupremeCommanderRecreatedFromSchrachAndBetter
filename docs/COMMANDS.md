@@ -47,7 +47,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
   `dotnet run --project src/Rts.Client -- [--demo] [--map 256|512|1024|2048|4096] [--seed N] [--players N] [--preset plains|lakes|highlands|canyon|archipelago] [--water 0..1]`
 - The new engine (track R), as far as it is: `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog` (the whole game: ground, its light, sky, water, units in all their looks, trees, rocks and wrecks, effects, shields,
-  strategic icons, interface; not yet: parts of units that move near the camera, a unit with a jointed model (`--model-swap` to a `cad:` shape: not drawn at all); without `--nofog` the fog of war). The same line with `--demo --nofog` alone is the game as it is today.
+  strategic icons, interface; not yet: a unit with a jointed model (`--model-swap` to a `cad:` shape: not drawn at all); without `--nofog` the fog of war). The same line with `--demo --nofog` alone is the game as it is today.
   More about playing:
   (`--mapfile NAME` = play on the map file `data/maps/NAME.rtsmap` (or a path) instead of a generated map; also presets `--setup`)
   (`--biome temperate|desert|tundra|lava|tropical` = visual biome (terrain/water/sky/trees, no sim effect; default = the map file's or temperate); also presets `--setup`)
@@ -70,7 +70,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (V2) `--strata on|off` (terrain strata: generated textures, height blend, triplanar cliffs; off = Low's pre-strata shader),
   (V9) `--watersky on|off` (water depth, refraction, screen-space reflections, shore waves, wakes and foam, a sky dome with clouds and cloud shadows; off = Low's pre-V9 water and sky),
   (V3) `--materials on|off` (unit materials: automatic detail layers on every model, baked AO, PBR-lite with sky light; off = Low's pre-V3 unit path; `--gallery --perf-log` prints the model build time),
-  (V5) `--anim on|off` (unit parts: walking legs with ground IK, barrel pitch + recoil, tread scroll, rotors, factory arms + build lights, mex pistons, within 110 u of the camera; off = Low's rigid path; `--perf-log` prints the unit draw calls),
+  (V5) `--anim on|off` (unit parts: walking legs with ground IK, barrel pitch + recoil, tread scroll, rotors, factory arms + build lights, mex pistons, within 110 u of the camera; off = Low's rigid path; `--perf-log` prints the unit draw calls, with `--gfx vk` also how many parts moved in a frame),
   (V7) `--lights on|off` (dynamic point lights of explosions / flashes / projectiles / fires on terrain, units, water, props; off = Low's path), `--light-stress N` (N extra lights over the view, perf check), `--damage on|off` (damaged units smoke / burn, panel char; off = Low's path), `--trails on|off` (missile ribbons, aircraft contrails), `--soft on|off` (soft smoke edges, High+),
   (V6) `--buildfx on|off` (builder and beam effects: UEF build beams with a scanning hit point, Cybran nanite streams, reclaim matter blobs, capture pulses, layered weapon beams from muzzle to target; Medium+; off = Low's pre-V6 path),
   (9b-2) `--terrain-shadows on|off`, `--unit-lod on|off|PIXELS` (a number = LOD below that projected radius, shows LOD meshes up close), `--sun-elevation DEG` (testing),
