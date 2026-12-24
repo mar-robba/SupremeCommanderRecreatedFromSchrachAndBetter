@@ -63,7 +63,7 @@ public class GamesInARowTests
             InterfaceSheetTests.Run(320, 200, frame =>
             {
                 using var asInTheGame = new ShieldsDrawTests.OnVulkan();
-                int after = 0;
+                List<string> after = [];
                 for (int game = 0; game <= 10; game++)
                 {
                     var who = (Who)(game % 3);
@@ -84,8 +84,10 @@ public class GamesInARowTests
                         Assert.Equal(fog, session.Fog.Active);
                         if (game < 2) AWarmFrameAllocatesNothing(session);
                     }
-                    if (game == 0) after = frame.Device.LiveResourceCount; // the first game brings what the program keeps
-                    Assert.True(after == frame.Device.LiveResourceCount, $"after game {game}: {frame.Device.LiveResourceCount} things on the card, {after} after the first");
+                    // Letters are made when a size is first written (an alert may come in any game), and the program keeps them.
+                    List<string> now = [.. frame.Device.LiveResources().Where(thing => !thing.StartsWith("texture 'letters "))], gone = [.. after];
+                    if (game == 0) after = [.. now]; // the first game brings what the program keeps
+                    else Assert.True(now.RemoveAll(gone.Remove) == after.Count && now.Count == 0, $"after game {game} there is also {string.Join(", ", now)}; no more: {string.Join(", ", gone)}");
                 }
             });
         }
