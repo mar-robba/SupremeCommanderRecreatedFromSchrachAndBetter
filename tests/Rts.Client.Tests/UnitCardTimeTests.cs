@@ -85,7 +85,25 @@ public class UnitCardTimeTests(ITestOutputHelper output)
             }
             Array.Sort(world);
             Array.Sort(shadow);
+            long whole = 0, far = 0; // triangles
+            int farUnits = 0;
+            foreach (IndexedDraw draw in units.Seen.Draws)
+            {
+                bool plain = FarLevel(units.Pool, draw);
+                (plain ? ref far : ref whole) += (long)draw.Indices / 3 * draw.Instances;
+                if (plain) farUnits += (int)draw.Instances;
+            }
+            output.WriteLine($"{name}: {units.Seen.Units} seen, {farUnits} of them in a far level; {(whole + far) / 1000}k triangles, {far / 1000}k of them in far levels");
             output.WriteLine($"{name}: {units.Seen.Units} seen, {units.Shading.Units} cast; world {world[Frames / 2]:0.000} ms (5 of 100 under {world[Frames / 20]:0.000}), sun shadow {shadow[Frames / 2]:0.000} ms (5 of 100 under {shadow[Frames / 20]:0.000})");
         }
+    }
+
+    static bool FarLevel(MeshPool pool, IndexedDraw draw)
+    {
+        for (int i = 0; i < pool.Blueprints.Count; i++)
+            if (pool.Has(i))
+                for (int level = 1; level < pool[i].LevelCount; level++)
+                    if (pool[i].Levels[level].FirstIndex == draw.FirstIndex) return true;
+        return false;
     }
 }

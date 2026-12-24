@@ -14,7 +14,13 @@ namespace Rts.Client.Rendering;
 public sealed class UnitPipelines : IDisposable
 {
     readonly GpuDevice _device;
-    internal readonly PipelineHandle FromSun, Seen, Seen4, Fading, Fading4;
+    internal readonly PipelineHandle FromSun;
+
+    /// <summary>Those of the picture, by samples, size and whether units fade out.</summary>
+    readonly PipelineHandle[] _seen = new PipelineHandle[8];
+
+    /// <param name="small">For the units that are small in the picture (<see cref="UnitSelection.SmallPixel"/>).</param>
+    internal PipelineHandle Seen(int samples, bool small, bool fading) => _seen[(samples > 1 ? 4 : 0) + (small ? 2 : 0) + (fading ? 1 : 0)];
 
     /// <param name="color">The format of the picture; its depth is that of the layer.</param>
     /// <param name="bothSides">Draws the triangles seen from behind too: only a test asks for it (<c>ModelFacesTests</c>, no model shows one).</param>
@@ -23,16 +29,19 @@ public sealed class UnitPipelines : IDisposable
         _device = device;
         var seen = new GpuPipeline("units 1") { Vertex = VulkanFrame.Shader("units.vert"), Fragment = VulkanFrame.Shader("units.frag"), Color = color, Depth = true, FrontOnly = !bothSides };
         FromSun = device.CreatePipeline(new GpuPipeline("unit shadows") { Vertex = VulkanFrame.Shader("units-shadow.vert"), Depth = true });
-        Seen = device.CreatePipeline(seen);
-        Seen4 = device.CreatePipeline(seen with { Name = "units 4", Samples = 4 });
-        GpuPipeline fading = seen with { Name = "units fading 1", Fragment = VulkanFrame.Shader("units-fading.frag") };
-        Fading = device.CreatePipeline(fading);
-        Fading4 = device.CreatePipeline(fading with { Name = "units fading 4", Samples = 4 });
+        for (int i = 0; i < _seen.Length; i++)
+        {
+            var (samples, name) = (i >= 4 ? 4 : 1, ((i & 2) != 0 ? "units-small" : "units") + ((i & 1) != 0 ? "-fading" : ""));
+            _seen[i] = device.CreatePipeline(seen with
+            {
+                Name = $"{name} {samples}", Samples = samples, Vertex = VulkanFrame.Shader((i & 2) != 0 ? "units-small.vert" : "units.vert"), Fragment = VulkanFrame.Shader(name + ".frag"),
+            });
+        }
     }
 
     public void Dispose()
     {
-        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, Seen, Seen4, Fading, Fading4]) _device.Destroy(pipeline);
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, .. _seen]) _device.Destroy(pipeline);
     }
 }
 
@@ -42,7 +51,7 @@ public sealed class UnitPipelines : IDisposable
 public readonly record struct FrameAddresses(ulong Frame, ulong Lights);
 
 /// <summary>
-/// The solid units of a frame from tables: one indirect call for the sun's shadow and one for the picture, whatever their number and models. In this order:
+/// The solid units of a frame from tables: one indirect call for the sun's shadow and two for the picture (<see cref="UnitDraws.Large"/>), whatever their number and models. In this order:
 /// <see cref="Update"/> when the poses are built, <see cref="Choose"/> once a frame, then in each of the two passes <see cref="Declare"/> before
 /// <c>Begin</c> and <see cref="Draw"/> after it. It lives as long as a game, with the models in it (<see cref="Pool"/>). Other looks (<see cref="UnitLook"/>) are not drawn here.
 /// </summary>
@@ -89,7 +98,7 @@ public sealed class UnitPass : IDisposable
         Array.Fill(_colors, new Vector4(0.7f, 0.7f, 0.7f, 1));
         device.Upload<Vector4>(_armies, 0, _colors);
         foreach (Listed list in (Listed[])[_camera, _sun])
-            list.Draws = device.CreateBuffer("units", "draws", (long)blueprints.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
+            list.Draws = device.CreateBuffer("units", "draws", 2L * blueprints.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
     }
 
     /// <summary>Empty at first: whoever loads a game fills it with the models of its factions.</summary>
@@ -139,7 +148,7 @@ public sealed class UnitPass : IDisposable
         // The second column of the matrix is as long as the projection's scale: the turn before it changes no length.
         float scale = new Vector3(view.ToScreen.M12, view.ToScreen.M22, view.ToScreen.M32).Length();
         Selection.SetLevels(view, UnitLod.PixelsAtUnitDistance(height, scale), UnitRenderer.LodActive);
-        Selection.Select(view, view.ToScreen, _camera.Of);
+        Selection.Select(view, view.ToScreen, _camera.Of, bySize: true);
         Send(_camera);
         if (toShadow is not { } matrix) return;
         Selection.Select(view, matrix, _sun.Of);
@@ -178,8 +187,6 @@ public sealed class UnitPass : IDisposable
     {
         Listed list = fromSun ? _sun : _camera;
         if (list.Of.Units == 0) return;
-        bool whole = Shown >= 1;
-        commands.SetPipeline(fromSun ? _pipelines.FromSun : samples > 1 ? whole ? _pipelines.Seen4 : _pipelines.Fading4 : whole ? _pipelines.Seen : _pipelines.Fading);
         commands.BindIndices(Pool.Indices);
         var given = new UnitsParameters
         {
@@ -194,7 +201,16 @@ public sealed class UnitPass : IDisposable
                 (given.Materials, given.Looks) = (commands.AddressOf(_skins.Block), (DetailTextures.Enabled ? UnitsParameters.Patterns : 0) | (UnitRenderer.MaterialsOn ? UnitsParameters.Surfaces : 0));
         }
         commands.Push(given);
-        commands.DrawIndexedIndirect(list.Draws, 0, list.Of.Groups);
+        if (fromSun) { DrawGroups(_pipelines.FromSun, 0, list.Of.Groups); return; }
+        DrawGroups(_pipelines.Seen(samples, small: false, Shown < 1), 0, list.Of.Large);
+        DrawGroups(_pipelines.Seen(samples, small: true, Shown < 1), list.Of.Large, list.Of.Groups);
+
+        void DrawGroups(PipelineHandle pipeline, int from, int to)
+        {
+            if (from == to) return;
+            commands.SetPipeline(pipeline);
+            commands.DrawIndexedIndirect(list.Draws, from, to - from);
+        }
     }
 
     public void Dispose()

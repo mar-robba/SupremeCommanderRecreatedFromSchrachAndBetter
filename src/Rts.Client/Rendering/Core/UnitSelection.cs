@@ -26,6 +26,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     Vector4[] _spheres = []; // on the map, and the radius
     uint[] _slots = [];
     ushort[] _models = [];
+    bool[] _small = [];
     byte[] _levels = [];     // by slot: a unit keeps its level from frame to frame
     PoseTable? _from;
     int _writes;
@@ -56,7 +57,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         if (_spheres.Length < cur.UnitCount)
         {
             int room = Math.Max(cur.UnitCount, _spheres.Length * 2);
-            (_spheres, _slots, _models) = (new Vector4[room], new uint[room], new ushort[room]);
+            (_spheres, _slots, _models, _small) = (new Vector4[room], new uint[room], new ushort[room], new bool[room]);
         }
         if (_levels.Length < poses.Now.Length) Array.Resize(ref _levels, poses.Now.Length);
         Count = 0;
@@ -89,6 +90,10 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         return level;
     }
 
+    /// <summary>Map units: where a pixel shows as much or more, a unit is small. From there on units-lit.glsl leaves out bevels, rivets and dirt ("fine"), so
+    /// that both ways to draw a unit look the same there; the far levels, which have none of them, are always small. Only a test changes it.</summary>
+    public float SmallPixel { get; set; } = 0.1f;
+
     /// <summary>Once a frame, before the lists: the level of every unit, in view or not (the shadow of one that is not may be).</summary>
     /// <param name="far">False: everyone has the full model (<c>--unit-lod off</c>, the setting "Unit LOD").</param>
     public void SetLevels(in View view, float pixels, bool far = true)
@@ -97,25 +102,28 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         {
             Vector4 sphere = _spheres[i];
             ref byte level = ref _levels[_slots[i]];
-            level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)).Length(), pixels);
+            float distance = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)).Length();
+            level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, distance, pixels);
+            _small[i] = level > 0 || distance - sphere.W >= SmallPixel * pixels;
         }
     }
 
     /// <summary>The units whose sphere touches what a matrix shows, by model and level.</summary>
     /// <param name="view">Its focus and offset only: every matrix of the frame starts at the camera.</param>
     /// <param name="toTarget"><see cref="View.ToScreen"/>, or <see cref="Sun.ToShadow"/>.</param>
-    public void Select(in View view, in Matrix4x4 toTarget, UnitDraws into)
+    /// <param name="bySize">The groups of the small units come after all others (<see cref="UnitDraws.Large"/>).</param>
+    public void Select(in View view, in Matrix4x4 toTarget, UnitDraws into, bool bySize = false)
     {
         Span<Vector4> planes = stackalloc Vector4[6];
         planes = planes[..Planes(toTarget, planes)];
-        into.Begin(Count);
+        into.Begin(Count, pool.Blueprints.Count);
         for (int i = 0; i < Count; i++)
         {
             Vector4 sphere = _spheres[i];
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
             bool seen = true;
             foreach (ref readonly Vector4 plane in planes) seen &= Vector4.Dot(plane, middle) >= -sphere.W;
-            if (seen) into.Add(_slots[i], _models[i], _levels[_slots[i]]);
+            if (seen) into.Add(_slots[i], _models[i], _levels[_slots[i]], bySize && _small[i]);
         }
         into.End(pool);
     }
@@ -139,42 +147,47 @@ public sealed class UnitDraws
 {
     uint[] _found = [], _entries = [];
     int[] _groupOf = [], _next = [];
+    int _half; // the groups that there can be of one size
     IndexedDraw[] _draws = [];
 
     /// <summary>How many units and how many groups of them.</summary>
     public int Units { get; private set; }
     public int Groups { get; private set; }
 
+    /// <summary>How many of the groups are of units that are not small: they come first.</summary>
+    public int Large { get; private set; }
+
     /// <summary>The list the shader reads with the instance's number (<see cref="UnitEntry"/>).</summary>
     public ReadOnlySpan<uint> Entries => _entries.AsSpan(0, Units);
     public ReadOnlySpan<IndexedDraw> Draws => _draws.AsSpan(0, Groups);
 
-    internal void Begin(int most)
+    internal void Begin(int most, int models)
     {
-        Units = 0;
+        (Units, _half) = (0, models * ModelRow.MaxLevels);
         if (_found.Length < most) (_found, _entries, _groupOf) = (new uint[most], new uint[most], new int[most]);
     }
 
-    internal void Add(uint entry, int model, int level)
+    internal void Add(uint entry, int model, int level, bool small)
     {
-        _groupOf[Units] = model * ModelRow.MaxLevels + level;
+        _groupOf[Units] = (small ? _half : 0) + model * ModelRow.MaxLevels + level;
         _found[Units++] = entry;
     }
 
     internal void End(MeshPool pool)
     {
-        int groups = pool.Blueprints.Count * ModelRow.MaxLevels;
+        int groups = 2 * _half;
         if (_next.Length < groups) (_next, _draws) = (new int[groups], new IndexedDraw[groups]);
         Array.Clear(_next);
         for (int i = 0; i < Units; i++) _next[_groupOf[i]]++;
-        Groups = 0;
+        Groups = Large = 0;
         int first = 0;
         for (int group = 0; group < groups; group++)
         {
             int count = _next[group];
             if (count == 0) continue;
-            LevelRow level = pool[group / ModelRow.MaxLevels].Levels[group % ModelRow.MaxLevels];
+            LevelRow level = pool[group % _half / ModelRow.MaxLevels].Levels[group % ModelRow.MaxLevels];
             _draws[Groups++] = new IndexedDraw { Indices = level.IndexCount, Instances = (uint)count, FirstIndex = level.FirstIndex, FirstVertex = (int)level.FirstVertex, FirstInstance = (uint)first };
+            if (group < _half) Large = Groups;
             _next[group] = first;
             first += count;
         }

@@ -1,5 +1,6 @@
 // What a solid unit looks like: the whole of units.frag and of units-fading.frag.
 #include "units-pass.glsl"
+#include "units-light.glsl"
 #include "world.glsl"
 layout(location = 0) in vec3 place;
 layout(location = 1) in vec3 normal;
@@ -28,9 +29,6 @@ vec2 Pattern(SkinLayer layer, vec2 at, vec2 stepX, vec2 stepY, float part, inout
     return vec2(read.r * LightestSkin, read.a);
 }
 
-// A place of the model on the plane that looks along an axis. On the side of a track its links lie along the track.
-vec2 Along(int axis, vec3 p, bool track) { return axis == 1 ? p.xz : axis == 2 ? vec2(p.x, -p.y) : track ? vec2(-p.y, p.z) : vec2(p.z, -p.y); }
-
 // Panels, rivets, worn edges and dirt. fine: 1 near, 0 where a pixel is as large as a bevel and only light and dark are left.
 void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
     SkinLayer layer = materials.layers[(skin & 0xffu) - 1];
@@ -39,9 +37,9 @@ void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
     float repeats = unpackHalf2x16(skin).y, scale = automatic ? surface.z : 1;
     vec2 flat_, flatX, flatY, read = vec2(0); // the place on the face, map units, and its steps
     if (automatic) {
-        bool track = abs(color.a * 255 - 220) < 4;
+        bool track = IsTrack(color);
         vec3 p = inModel.xyz, stepX = dFdx(p), stepY = dFdy(p), a = abs(normalInModel);
-        int main_ = a.y >= max(a.x, a.z) ? 1 : a.x >= a.z ? 0 : 2;
+        int main_ = MainAxis(normalInModel);
         vec3 parts = vec3(0);
         parts[main_] = 1;
         if (fine > 0) {
@@ -95,10 +93,11 @@ void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
         c.rise += vec2(dot(slope, vec2(edgesX[beside], edgesX[near])), dot(slope, vec2(edgesY[beside], edgesY[near])));
         c.color *= 1 + 0.35 * dome;
     }
-    // Dirt runs down the walls.
+    // Dirt runs down the walls. The steps before the branch: on a round body it can differ between neighbours.
+    float downX = dFdx(inModel.w), downY = dFdy(inModel.w);
     if (abs(normalInModel.y) < 0.75 && materials.grime != 0) {
         vec2 down = vec2(1, -1) * 0.3;
-        float dirt = textureGrad(FromTable(materials.grime, materials.smoothing), vec2(flat_.x, inModel.w) * down, vec2(flatX.x, dFdx(inModel.w)) * down, vec2(flatY.x, dFdy(inModel.w)) * down).a;
+        float dirt = textureGrad(FromTable(materials.grime, materials.smoothing), vec2(flat_.x, inModel.w) * down, vec2(flatX.x, downX) * down, vec2(flatY.x, downY) * down).a;
         c.color *= mix(1, clamp(2.1 - 2.2 * dirt, 0.55, 1.15), fine);
     }
 }
@@ -110,50 +109,30 @@ vec3 Leaning(vec3 n, vec2 rise) {
     return normalize(abs(size) * n - sign(size) * (rise.x * x + rise.y * y) + n * 1e-12);
 }
 
-// What a smooth surface shows of the sky in a direction; the rougher, the more only its light.
-vec3 SkyMirrored(vec3 dir, float rough) {
-    vec3 dull = SkyLight(sun, dir);
-    float clear = (1 - smoothstep(0.1, 0.6, rough)) * smoothstep(-0.05, 0.15, dir.y);
-    return clear > 0 ? mix(dull, mix(sky.horizon, sky.top, pow(max(dir.y, 0), 0.55)), clear) : dull;
-}
-
 void Shade() {
-    // Mat, in MeshBuilder.cs: below 64 the army's color, to 192 a light, the others the model's own color.
     uint skin = skinAndArmy.x;
     float tag = color.a * 255;
-    bool ofArmy = tag < 64;
-    Face c = Face(ofArmy ? armies.colors[min(skinAndArmy.y, 31)].rgb * (color.r * 1.08) : color.rgb, 1, 0, !ofArmy && tag < 192 ? 1 : 0, vec2(0));
+    Face c = Face(OwnColor(color, skinAndArmy.y), 1, 0, OfLamp(tag) ? 1 : 0, vec2(0));
     vec3 n = normalize(normal), onMap = OnMap(view, place);
-    // The same for the four pixels that are shaded together: what follows takes steps between them.
+    // The same for the four pixels that are shaded together: what follows takes steps between them. UnitSelection.SmallPixel counts on the 0.1.
     float fine = 1 - smoothstep(0.05, 0.1, max(length(dFdxCoarse(place)), length(dFdyCoarse(place))));
-    uint needed = (skin & 0x8000u) != 0 ? WithPatterns | WithSurfaces : WithPatterns; // without --materials only the skins chosen by hand
-    if ((skin & 0xffu) != 0 && (looks & needed) == needed) {
-        Covered(c, skin, ofArmy, fine);
+    if (Skinned(skin)) {
+        Covered(c, skin, OfArmy(tag), fine);
         if (fine > 0) n = Leaning(n, c.rise);
     }
-    if (looks != 0) c.color *= mix(0.55, 1, smoothstep(0.05, 1.2, inModel.w)); // dust from the ground
-    float damage = surface.w;
-    if (damage > 0) { // burnt patches that grow
-        vec3 p = inModel.xyz;
-        vec4 spots = Noises(sky, p.xz * 1.4 + vec2(p.y * 0.8, 3.1)), small = Noises(sky, p.zy * 3.3 + vec2(7, 1));
-        float burnt = smoothstep(1.02 - damage * 0.62, 1.12 - damage * 0.62, spots.r * 0.6 + small.g * 0.4 + small.b * 0.12);
-        c.color = mix(c.color, vec3(0.055, 0.05, 0.045), burnt * 0.88);
+    c.color *= Dusty(inModel.w);
+    if (surface.w > 0) {
+        float burnt = Burnt(inModel.xyz, surface.w);
+        c.color = mix(c.color, Soot, burnt * 0.88);
         c.glow *= 1 - burnt;
         c.gloss *= 1 - 0.7 * burnt;
     }
-
+    // What turns much within a pixel mirrors like something rougher: no sparks that come and go.
+    vec3 turnX = dFdx(n), turnY = dFdy(n);
+    float rough = mix(surface.x, 0.32, c.bare);
+    rough = sqrt(sqrt(rough * rough * rough * rough + min(0.25 * (dot(turnX, turnX) + dot(turnY, turnY)), 0.18)));
+    Light light = LightOf(Surface(c.color, c.gloss, rough, mix(surface.y, 0.85, c.bare), OpenOf(skin)), n, place, onMap);
     float lit = SunShadow(sun, uvec2(shadowMap, shadowSampler), place, normalize(normal)) * SunThroughClouds(sky, onMap.xz);
-    vec3 light;
-    if ((looks & WithSurfaces) != 0) {
-        vec3 toEye = -normalize(place), turnX = dFdx(n), turnY = dFdy(n);
-        float open = 1 - min(float(skin >> 8 & 0x7fu) * (1.3 / 127), 0.85), metal = mix(surface.y, 0.85, c.bare), rough = mix(surface.x, 0.32, c.bare);
-        // What turns much within a pixel mirrors like something rougher: no sparks that come and go.
-        rough = sqrt(sqrt(rough * rough * rough * rough + min(0.25 * (dot(turnX, turnX) + dot(turnY, turnY)), 0.18)));
-        vec3 dull = c.color * (1 - 0.75 * metal), head = mix(vec3(0.04), c.color, metal);
-        vec3 mirrored = head + (max(vec3(1 - rough), head) - head) * pow(1 - max(dot(n, toEye), 0), 5);
-        light = dull * (SkyLight(sun, n) * (0.95 * open) + sun.color.rgb * (max(dot(n, sun.direction.xyz), 0) * mix(0.3, 0.95, lit) * (0.65 + 0.35 * open)) + LightsOn(lights, onMap, n))
-            + (SunGloss(sun, n, toEye, head, rough) * lit + SkyMirrored(reflect(-toEye, n), rough) * mirrored) * (c.gloss * open);
-    } else light = c.color * (SunAndSky(sun, n, lit) + LightsOn(lights, onMap, n));
-    light = mix(light, color.rgb * (1.6 * emissive), c.glow);
-    result = ToWorld(InHaze(fog, InFogOfWar(fog, light, onMap.xz), place));
+    vec3 whole = mix(light.still + light.ofSun * lit, LampColor(color), c.glow);
+    result = ToWorld(InHaze(fog, InFogOfWar(fog, whole, onMap.xz), place));
 }
