@@ -1,7 +1,7 @@
 # GPU: Rts.Gpu, the small Vulkan layer (track R, VK2 and VK3)
 
 `src/Rts.Gpu` draws with Vulkan 1.3 and knows nothing of the game; `tools/Rts.GpuLab` is the program that shows it, `tests/Rts.Gpu.Tests`
-the proof. The game draws its frame with it only with `--gfx vk` ("The game's frame" below). Design and decisions: [track R](../roadmap2/track-R-render-core.md) sections 4.1-4.3.
+the proof. The game draws its frame with it unless `--gfx gl` is given ("The game's frame" below). Design and decisions: [track R](../roadmap2/track-R-render-core.md) sections 4.1-4.3.
 
 **Contracts of this area**
 - Only `src/Rts.Gpu` names Vulkan, and no public type of it shows a type of the binding. It does not name the window library: a window is an
@@ -36,7 +36,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - A lost device is an ending: `GpuDevice.Lost` once with a `GpuLostReport`, then `GpuDeviceLostException` from every call. A handler that
   throws becomes a message, the others still run. The `Dispose` of device and swapchain reports a failure of the card and goes on freeing, without an
   exception; after a hang nothing is freed. The size asked of a window is compared with the size asked before, never with the size given; a driver that keeps answering Suboptimal gets new images once for a size. A window's surface that is lost costs the
-  picture of the frame, and the next frame makes another.
+  picture of the frame, and the next frame makes another; when the window gives none: `GpuSurfaceLostException`, an ending of the game like a lost device.
 - One message of the validation layer = a red test. A machine without the loader, the layer or the processor-only driver: red, with the
   package's name in the words `tools/test/check.py` reads.
 
@@ -71,7 +71,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   device what came out (`GpuDevice.ReplaceShaders`: same handles, all pipelines or none). A broken shader keeps the old ones and prints its error. The paths
   it needs are attributes that `Shaders.targets` writes into Debug assemblies alone.
 
-**The game's frame** (`--gfx vk`, VK4; `src/Rts.Client/Backend/Vulkan/`)
+**The game's frame** (VK4; `src/Rts.Client/Backend/Vulkan/`)
 - `VulkanWindow` opens and closes the frame at `GameWindow.BeginFrame` / `EndFrame`; `VulkanFrame` holds the device, one picture of the window's size (`Target`, display-encoded colours) and its copy to
   the window. Order: the scene, at its marked place in `GameSession.FrameVulkan.cs`, then what `Draw2D` collected, then the copy.
 - A pass into `Target` declares `Color(frame.Target, frame.Background())`: the colour of `Draw2D.Clear` for the first pass of the frame, keep for the others.

@@ -110,9 +110,10 @@ class ClientLogTests(unittest.TestCase):
         self.assertEqual({f[0] for f in perf.flags(ref, head)}, {"gpu:units", "frame_kb"})
 
     def test_new_loads_have_new_names(self):
-        self.assertNotIn(perf.OLD_CLIENT, perf.CLIENT_LOADS)  # its rows were recorded with vsync
+        self.assertFalse(set(perf.OLD_CLIENTS) & set(perf.CLIENT_LOADS))  # their rows: with vsync, on OpenGL
+        self.assertTrue(all(args[:2] == ["--gfx", "vk"] for args in perf.CLIENT_LOADS.values()))
         self.assertIn("--novsync", perf.CLIENT_ARGS)
-        self.assertEqual(perf.history_ref([{"load": "client", "gpu_ms": "4.8"}], "client-novsync"), {})
+        self.assertEqual(perf.history_ref([{"load": "client-novsync", "gpu_ms": "4.8"}], "vk-demo"), {})
 
 
 class ParseTests(unittest.TestCase):
@@ -266,7 +267,7 @@ class RuleTests(unittest.TestCase):
 
 class MeasureTests(unittest.TestCase):
     """The loop over loads and sides, with a run_once that starts nothing."""
-    LOADS = ["units2000", "client-novsync", "crowd5k"]
+    LOADS = ["units2000", "vk-demo", "vk-crowd5k"]
 
     def measure(self, run_once):
         with mock.patch.object(perf, "run_once", run_once):
@@ -274,11 +275,11 @@ class MeasureTests(unittest.TestCase):
 
     def test_a_load_the_base_does_not_know_is_the_only_one_missing(self):
         def run_once(where, load, work, alloc=False):
-            if load == "crowd5k" and where == "B":
-                raise perf.NoSuchLoad("crowd5k: older than R1")
+            if load == "vk-crowd5k" and where == "B":
+                raise perf.NoSuchLoad("vk-crowd5k: older than R1")
             return {"v": 1.0}, 0.1
         res, allocs, noisy, _, missing = self.measure(run_once)
-        self.assertEqual(missing, {"crowd5k": "crowd5k: older than R1"})
+        self.assertEqual(missing, {"vk-crowd5k": "vk-crowd5k: older than R1"})
         for side in ("base", "head"):
             self.assertEqual([len(res[side][l]) for l in self.LOADS[:2]], [2, 2])
             self.assertEqual(list(allocs[side]), ["units2000"])
@@ -293,7 +294,7 @@ class MeasureTests(unittest.TestCase):
     def test_an_old_client_that_drew_another_scene_is_told_from_one_that_failed(self):
         for code, error in ((0, perf.NoSuchLoad), (1, RuntimeError)):
             with mock.patch.object(perf, "sh", return_value=(code, "perf: avg frame 16.91 ms\n")), self.assertRaises(RuntimeError) as c:
-                perf.run_once("old", "crowd5k", "w")
+                perf.run_once("old", "vk-crowd5k", "w")
             self.assertIs(type(c.exception), error)
 
 

@@ -102,6 +102,8 @@ public sealed unsafe partial class GpuDevice
         bool draws = made is { Vertex: not null, Compute: null }, fits = (made.Color.HasValue ? made.Fragment != null : made is { Depth: true, DepthKept: false, Blend.Blends: false }) && (made.Depth || !made.DepthKept) && made.Samples is 1 or 4;
         if (draws ? !fits : made is not { Compute: not null, Vertex: null, Fragment: null, Color: null, Depth: false, DepthKept: false, Blend.Blends: false, Samples: 1 })
             throw new GpuException($"pipeline '{made.Name}' neither draws (a vertex shader, with a fragment shader and a color format, or with depth alone and a fragment shader only if it makes holes, 1 or 4 samples) nor computes (a compute shader and nothing else)");
+        if (draws && made.Color == null && made.Fragment?.HasOutput() == true)
+            throw new GpuException($"pipeline '{made.Name}' has no color format, and its fragment shader '{made.Fragment.Name}' gives a color");
         VkFormat format = made.Color is { } color ? Native(color) : VkFormat.Undefined;
         VkShaderModule first = Module(made.Vertex ?? made.Compute!), second = default;
         VkResult result;

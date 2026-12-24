@@ -44,11 +44,11 @@ public class WreckRowsTests
         Pos = new Vector3(_random.NextSingle() * Side, _random.NextSingle() * 16, _random.NextSingle() * Side), Mass = 10, MassMax = 10,
     };
 
-    private void Send(IEnumerable<PropView>? changed = null, IEnumerable<int>? removed = null)
+    private void Send(IEnumerable<PropView>? changed = null, IEnumerable<int>? removed = null, int view = 0)
     {
         PropView[] props = [.. changed ?? _world.Values];
         int[] gone = [.. removed ?? []];
-        Assert.True(_mirror.Apply(new SimSnapshot { PropsFull = changed == null, FogFull = true, PropBaseSeq = _seq, StreamSeq = ++_seq, Props = props, PropCount = props.Length, PropRemoved = gone, PropRemovedCount = gone.Length }));
+        Assert.True(_mirror.Apply(new SimSnapshot { PropsFull = changed == null, FogFull = true, ViewArmy = view, PropBaseSeq = _seq, StreamSeq = ++_seq, Props = props, PropCount = props.Length, PropRemoved = gone, PropRemovedCount = gone.Length }));
     }
 
     private void Fill(int count)
@@ -198,6 +198,51 @@ public class WreckRowsTests
         rows.Settle(906, 0, null);
         Assert.Equal((1, -1, 0), (rows.Count, rows.RowOf(old.Id), rows.Young.Count));
         Assert.Equal(rows.RowOf(other.Id), (int)Assert.Single(Listed(rows)));
+    }
+
+    /// <summary>The player shown changes, or everything is revealed: what the new eyes know already lay there. What comes after is fresh again.</summary>
+    [Theory, InlineData(1), InlineData(-1)]
+    public void OtherEyesMakeNoOldWreckNew(int view)
+    {
+        var rows = Made();
+        PropView mine = New() with { Bp = 0, Pos = new(50, 0, 50) }, theirs = New() with { Bp = 0, Pos = new(90, 0, 90) }, next = New() with { Pos = new(20, 12, 20) };
+        _world[mine.Id] = mine;
+        Send();
+        rows.Follow(_mirror, 1000);
+        rows.Settle(1000, 0, null);
+        _world[theirs.Id] = theirs;
+        Send(view: view);
+        rows.Follow(_mirror, 1001);
+        rows.Settle(1001, 0, null);
+        Assert.Empty(rows.Young);
+        Assert.True(rows.IsHidden(rows.RowOf(theirs.Id)), "it sinks again");
+        Assert.Equal(0, rows.Rows[rows.RowOf(theirs.Id)].At(1001, 0).Ember);
+        Send([next], view: view);
+        rows.Follow(_mirror, 1002);
+        rows.Settle(1002, 0, null);
+        Assert.Equal(rows.RowOf(next.Id), Assert.Single(rows.Young));
+    }
+
+    /// <summary>A replay jumps back to a moment when the ship was already sinking: it sinks, from where it was.</summary>
+    [Fact]
+    public void AJumpBackShowsTheShipThatSinks()
+    {
+        var rows = Made();
+        PropView ship = New() with { Bp = 0, Pos = new(50, 0, 50) };
+        Send();
+        rows.Follow(_mirror, 1000);
+        Send([ship]);
+        rows.Follow(_mirror, 1001);
+        rows.Settle(1001, 0, null);
+        rows.Follow(_mirror, 1400);
+        rows.Settle(1400, 0, null);
+        Assert.True(rows.IsHidden(rows.RowOf(ship.Id)) && rows.Young.Count == 0);
+        _world[ship.Id] = ship;
+        Send();
+        rows.Follow(_mirror, 1010);
+        rows.Settle(1010, 0, null);
+        Assert.Equal(1001, rows.Rows[Assert.Single(rows.Young)].Born);
+        Assert.False(rows.IsHidden(rows.RowOf(ship.Id)), "the ship is hidden");
     }
 
     /// <summary>A few wrecks all light the ground; of many the same number does, none of them jumps when one more burns, and the frame keeps room for other lights.</summary>

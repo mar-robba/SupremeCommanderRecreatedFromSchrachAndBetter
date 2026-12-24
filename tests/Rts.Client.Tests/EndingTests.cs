@@ -13,6 +13,7 @@ public class EndingTests
     {
         Assert.True(Ending.Is(new WindowException("no desktop")));
         Assert.True(Ending.Is(new GpuUnavailableException("no card")));
+        Assert.True(Ending.Is(new GpuSurfaceLostException("no surface")));
         Assert.False(Ending.Is(new GpuException("a call failed")));
         Assert.False(Ending.Is(new InvalidOperationException()));
     }
@@ -36,8 +37,9 @@ public class EndingTests
     {
         using var folder = new UserFolder();
         var environment = folder.Environment.Concat(drivers == null ? [] : [("VK_DRIVER_FILES", drivers)]).ToArray();
-        var (exit, output) = VulkanFrameTests.Start(environment, "--gfx", "vk", "--gpu", card, "--hidden", "--menu", "--frames", "2", "--screenshot", Path.Combine(folder.Path, "no.png"));
+        var (exit, output) = VulkanFrameTests.Start(environment, "--gpu", card, "--hidden", "--menu", "--frames", "2", "--screenshot", Path.Combine(folder.Path, "no.png"));
         Assert.Contains(expected, output);
+        Assert.Contains("--gfx gl", output); // (VK8) the way back until OpenGL is deleted
         Assert.Equal(1, exit);
         Assert.False(File.Exists(Path.Combine(folder.Path, "crash.log")), "a crash log");
     }
@@ -61,6 +63,24 @@ public class EndingTests
 
         (exit, output) = VulkanFrameTests.Start(folder.Environment, [.. game, "--load", save, "--frames", "30"]);
         Assert.True(exit == 0, output);
+    }
+
+    /// <summary>(VK8) The desktop takes the window's surface away and gives no other: the same way out, and the text does not speak of a window that cannot be
+    /// opened. The window is a real one of SDL's, on its "offscreen" driver.</summary>
+    [Fact]
+    public void ALostWindowSavesTheGameToo()
+    {
+        using var folder = new UserFolder();
+        string[] game = ["--gfx", "vk", "--gpu", "cpu", "--validation", "--nosound", "--size", "320x200", "--fixed-clock", "--screenshot", Path.Combine(folder.Path, "no.png")];
+        var (exit, output) = VulkanFrameTests.Start([.. folder.Environment, ("SDL_VIDEO_DRIVER", "offscreen")], [.. game, "--demo", "--frames", "400", "--autosave-every", "3000", "--lose-window", "60"]);
+        string save = Path.Combine(folder.Path, "saves", "autosave_1.rtssave");
+        Assert.True(File.Exists(save), output);
+        Assert.Contains("The desktop took the game's window away, and the game had to end.", output);
+        Assert.Contains(save, output);
+        Assert.DoesNotContain("cannot be opened", output);
+        Assert.DoesNotContain("vulkan VALIDATION", output);
+        Assert.Equal(1, exit);
+        Assert.False(File.Exists(Path.Combine(folder.Path, "crash.log")), output);
     }
 
     [Theory]
@@ -166,8 +186,20 @@ public class EndingTests
     }
 
     [Fact]
-    public void OnlyVulkanLosesACard() =>
-        Assert.Throws<ArgumentException>(() => Gfx.Choose(ClientOptions.Parse(["--lose-device", "5"])));
+    public void OnlyVulkanLosesACard()
+    {
+        foreach (string[] flag in (string[][])[["--lose-device", "5"], ["--lose-window", "5"], ["--validation"]])
+            Assert.Throws<ArgumentException>(() => Gfx.Choose(ClientOptions.Parse(["--gfx", "gl", .. flag])));
+    }
+
+    /// <summary>(VK8) The settings and the resize of the window ask whether it is borderless: a full screen that was refused is none.</summary>
+    [Fact]
+    public void ARefusedFullScreenLeavesTheFlag()
+    {
+        var window = new SdlWindow(); // never opened: SDL refuses
+        window.ToggleBorderless();
+        Assert.False(window.HasFlag(WindowFlags.BorderlessWindowMode));
+    }
 
     /// <summary>A folder of the player's for one run (<c>RTS_USER_DIR</c>): saves, reports and the crash log go there.</summary>
     private sealed class UserFolder : IDisposable

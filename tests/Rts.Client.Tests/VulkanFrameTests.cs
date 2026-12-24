@@ -24,9 +24,7 @@ public class VulkanFrameTests
         try
         {
             string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
-#if DEBUG
-            Assert.True(output.Contains("validation on"), "the validation layer is missing: vulkan-validationlayers\n" + output);
-#endif
+            Assert.Contains("validation on", output); // else an exit code of 0 says nothing
             var picture = Png.Load(file);
             Assert.Equal((320, 200), (picture.Width, picture.Height));
             Assert.True(Colours(picture.Rgba) > 2000, output);
@@ -443,7 +441,7 @@ public class VulkanFrameTests
     /// <summary>Exit code 1 = also a message of the validation layer (Gfx.Say).</summary>
     private static string Run(params string[] args)
     {
-        var (exit, output) = Start([], args);
+        var (exit, output) = Start([], [.. args, "--validation"]); // also in a Release build; without the layer the program ends and names the package
         Assert.True(exit == 0, $"exit code {exit}\n{output}");
         return output;
     }

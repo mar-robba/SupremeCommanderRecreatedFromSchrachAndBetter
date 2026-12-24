@@ -4,9 +4,9 @@ using Rts.Platform;
 namespace Rts.Client;
 
 /// <summary>
-/// (VK4) Which library draws: raylib on OpenGL (<c>--gfx gl</c>, the default until VK8) or <c>Rts.Gpu</c> (<c>--gfx vk</c>).
-/// The one place that knows; it puts the objects behind the doors before any door is used. There is no way back from
-/// Vulkan to OpenGL when Vulkan fails: a message, and the end.
+/// (VK4) Which library draws: <c>Rts.Gpu</c> on Vulkan (the default since VK8, <c>--gfx vk</c>) or raylib on OpenGL (<c>--gfx gl</c>, until it is
+/// deleted). The one place that knows; it puts the objects behind the doors before any door is used. When Vulkan fails the game never
+/// goes on with OpenGL by itself: a message that names <c>--gfx gl</c> (<see cref="Ending.Tell"/>), and the end.
 /// </summary>
 public static class Gfx
 {
@@ -25,11 +25,12 @@ public static class Gfx
     {
         Vulkan = opt.Vulkan;
         ChooseSound(Vulkan);
-        if (!Vulkan && opt.LoseDevice >= 0) throw new ArgumentException("--lose-device needs --gfx vk");
+        if (!Vulkan && (opt.LoseDevice >= 0 || opt.LoseWindow >= 0 || opt.Validation)) throw new ArgumentException("--lose-device, --lose-window and --validation need Vulkan, not --gfx gl");
         if (!Vulkan) return;
         var flat = new VulkanDraw2D();
         var options = new GpuOptions
         {
+            Validation = opt.Validation ? GpuValidation.Required : new GpuOptions().Validation,
             Adapter = int.TryParse(opt.Gpu, out int card) ? card : null, Kind = opt.Gpu == "cpu" ? GpuKind.Cpu : null, OnMessage = Say,
         };
         if ((opt.Hidden || opt.Stage != null) && (opt.ScreenshotPath ?? opt.UiGallery ?? opt.StageVideo) != null) // the stage shows a window only when it writes no file

@@ -28,7 +28,7 @@ exe="$dir/Rts.Client"
 chmod +x "$exe" 2>/dev/null || true
 mkdir -p "$apps" "$icons" "$desktop_dir" "$user_data/screenshots"
 cp "$dir/rtsgame.png" "$icons/rtsgame.png"
-# Path= is the working directory: raylib's built-in F12 screenshots land in the user screenshots folder.
+# Path= is the working directory: the screenshots of F12 land in the user screenshots folder.
 sed -e "s|@EXEC@|$exe|" -e "s|@PATH@|$user_data/screenshots|" -e "s|@ICON@|$icons/rtsgame.png|" \
     "$dir/rtsgame.desktop" > "$apps/rtsgame.desktop"
 chmod +x "$apps/rtsgame.desktop"

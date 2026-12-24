@@ -53,7 +53,8 @@ RTS $label - a Supreme Commander-like real-time strategy game.
 Run: ./Rts.Client (Linux) or Rts.Client.exe (Windows). Keep data/ and release.txt next to it.
 Linux menu entry + desktop shortcut: ./install-desktop.sh (remove: ./install-desktop.sh --uninstall).
 Your files: saves, replays, screenshots, crash.log in ~/.local/share/RtsGame (Windows: %APPDATA%\\RtsGame);
-settings in ~/.config/RtsGame/settings.json. F12 in game = screenshot (into the folder the game was started from;
+settings in ~/.config/RtsGame/settings.json. The game needs a graphics driver with Vulkan 1.3; without one it still
+starts with OpenGL: add --gfx gl. F12 in game = screenshot (into the folder the game was started from;
 the desktop shortcut starts it in ~/.local/share/RtsGame/screenshots).
 EOF
 }

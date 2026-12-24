@@ -33,9 +33,8 @@ public static class UiGallery
             }
         string? dir = Path.GetDirectoryName(Path.GetFullPath(path));
         if (dir != null) Directory.CreateDirectory(dir);
-        if (!Png.TrySave(sheet, path)) Console.WriteLine($"PICTURE NOT WRITTEN: {path}");
         UiSkin.Use(null);
-        Console.WriteLine($"UI gallery saved: {Path.GetFullPath(path)} ({cols} layouts × {rows} skins)");
+        if (ShotCapture.Export(sheet, path)) Console.WriteLine($"UI gallery saved: {Path.GetFullPath(path)} ({cols} layouts × {rows} skins)");
     }
 
     /// <summary>One mock screen: a ground gradient and every HUD panel of <paramref name="layout"/> in the current skin.</summary>

@@ -81,6 +81,17 @@ public sealed class ShotCapture
         return false;
     }
 
+    /// <summary>(VK8) F12: <c>screenshotNNN.png</c> in the current folder, as raylib names it, with the first number that is free (raylib counts
+    /// from 0 in every run and writes over older ones). A folder that cannot be written is a line on the console, and the game goes on.</summary>
+    public static void Keep(Picture picture)
+    {
+        int n = 0;
+        while (File.Exists(KeptName(n))) n++;
+        if (!Png.TrySave(picture, KeptName(n))) Console.Error.WriteLine($"Screenshot not written: {Path.GetFullPath(KeptName(n))}");
+    }
+
+    private static string KeptName(int n) => $"screenshot{n:000}.png";
+
     /// <summary>End of a frame (back buffer complete): saves the view after its measured frames.</summary>
     public void AfterFrame(Rendering.FrameProfiler prof)
     {
