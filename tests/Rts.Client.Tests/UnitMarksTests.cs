@@ -226,6 +226,6 @@ public class UnitMarksTests
                     IconAtlas.RasterCell(cell, side, side, 0, 0, kind, tech, chosen == 1);
                     all.Write(cell);
                 }
-        Assert.Equal("", Convert.ToHexString(SHA256.HashData(all.ToArray())));
+        Assert.Equal("E07D68DC60A4CC7FF4EEC7C489094E2686DB45F271E1C3CD6F852DEC3B3015B3", Convert.ToHexString(SHA256.HashData(all.ToArray())));
     }
 }

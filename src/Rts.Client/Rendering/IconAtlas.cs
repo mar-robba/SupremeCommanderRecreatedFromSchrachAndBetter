@@ -147,7 +147,7 @@ public static class IconAtlas
     }
 
     /// <summary>Draws a cell of <paramref name="side"/> pixels into a picture <paramref name="stride"/> pixels wide; edges are one pixel soft at any side.</summary>
-    internal static void RasterCell(byte[] px, int stride, int side, int x0, int y0, string kind, int tech, bool selected)
+    public static void RasterCell(byte[] px, int stride, int side, int x0, int y0, string kind, int tech, bool selected)
     {
         bool hasPips = tech > 1 && kind != "experimental" && kind != "commander" && kind != "scu" && kind != "air_satellite";
         float border = selected ? 3.6f : 2.4f;

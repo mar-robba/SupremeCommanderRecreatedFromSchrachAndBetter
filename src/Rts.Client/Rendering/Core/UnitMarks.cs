@@ -207,7 +207,7 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
         commands.SetPipeline(_pipeline);
         commands.Push(new MarksParameters
         {
-            View = commands.AddressOf(_view), Before = commands.AddressOf(_poses.Before), Now = commands.AddressOf(_poses.Now), Contacts = commands.AddressOf(_contactsOnCard),
+            View = commands.AddressOf(_view), Before = commands.AddressOf(_poses.Before), Now = commands.AddressOf(_poses.Now), Contacts = _ghosts > 0 ? commands.AddressOf(_contactsOnCard) : 0,
             Entries = commands.AddressOf(_entriesOnCard), Looks = commands.AddressOf(_looks), Colors = commands.AddressOf(_colorsOnCard), Selected = commands.AddressOf(_selectedOnCard),
             Size = new Vector2(frame.Width, frame.Height), Scale = _scale, Shown = _shown, Sheet = _device.NumberOf(_sheet), Nearest = _device.NumberOf(_nearest),
             Thick = MathF.Round(MathF.Max(2, MathF.Round(2 * Ui.S)) * _scale), What = (uint)what, Count = (uint)_count,
