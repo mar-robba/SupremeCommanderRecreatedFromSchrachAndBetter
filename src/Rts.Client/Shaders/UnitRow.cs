@@ -72,4 +72,7 @@ public struct UnitRow
 
     /// <summary>A point of the model, from the camera; <c>this</c> is a pose of <see cref="Between"/>.</summary>
     public readonly Vector3 Placed(Vector3 inModel) => Position + Vector3.Transform(inModel * Scale, Rotation);
+
+    /// <summary>The way back from <see cref="Placed"/>.</summary>
+    public readonly Vector3 InModel(Vector3 placed) => Vector3.Transform(placed - Position, Quaternion.Conjugate(Rotation)) / Scale;
 }

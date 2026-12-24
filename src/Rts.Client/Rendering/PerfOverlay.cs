@@ -51,10 +51,11 @@ public sealed class PerfOverlay
 
     /// <param name="y">Top of the first line (the top bar's bottom); <paramref name="covered"/> = help / diplomacy open.</param>
     /// <param name="units">How many units are in the picture, and in how many draws.</param>
-    public void Draw((int Drawn, int Draws) units, EffectsRenderer fx, Rts.Sim.Snapshot.SimSnapshot snap, float y, bool covered)
+    /// <param name="parts">How many parts of units moved near the camera (<see cref="UnitBones.Count"/>); null: not counted, as on gl, where they show in the draws.</param>
+    public void Draw((int Drawn, int Draws) units, EffectsRenderer fx, Rts.Sim.Snapshot.SimSnapshot snap, float y, bool covered, int? parts = null)
     {
         MarkCpu();
-        if (_measured > 0) { _sumDraws += units.Draws; _sumDrawn += units.Drawn; _drawFrames++; } // (V5) --perf-log summary
+        if (_measured > 0) { _sumDraws += units.Draws; _sumDrawn += units.Drawn; _drawFrames++; if (parts is { } moved) _sumParts = (_sumParts ?? 0) + moved; } // (V5) --perf-log summary
         ShownHeight = !Visible || covered || _n == 0 ? 0 : LinesHeight; // (I1) the players strip goes below it
         if (ShownHeight <= 0) return;
         float avg = 0, max = 0, cpu = 0;
@@ -76,10 +77,12 @@ public sealed class PerfOverlay
     }
 
     private long _sumDraws, _sumDrawn;
+    private long? _sumParts;
     private int _drawFrames;
 
     public string Summary() =>
         _measured == 0 ? "perf: not enough frames"
             : $"perf: avg frame {_sumFrame / _measured:F2} ms ({1000.0 / (_sumFrame / _measured):F1} fps), max {_maxFrame:F1} ms, avg cpu {_sumCpu / _measured:F2} ms over {_measured} frames" +
-              (_drawFrames > 0 ? $", units drawn {(double)_sumDrawn / _drawFrames:F0}, unit draw calls {(double)_sumDraws / _drawFrames:F0}" : "");
+              (_drawFrames > 0 ? $", units drawn {(double)_sumDrawn / _drawFrames:F0}, unit draw calls {(double)_sumDraws / _drawFrames:F0}" : "") +
+              (_sumParts is { } sum ? $", moving parts {(double)sum / _drawFrames:F0}" : "");
 }

@@ -178,7 +178,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Units (R4): `GameSession` holds a `UnitPass` (`ScenePasses.LoadUnits`: the models of the game's factions), `FrameVulkan` brings it to the tick, `ScenePasses.Record` chooses who is seen with
   the frame's own `View` and shadow matrix and draws them before the sky; the menus pass none. **Fog of war: only `SimSnapshot.Units` is drawn**, which the runner has filtered for the
   player; the table on the card keeps old rows of units that went out of sight, and no list may name them (`SceneUnitsTests`). What is not in that list of units or not solid (last-seen
-  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Not shown yet: parts that move near the camera and jointed models (`UnitLook.Cad`: no unit of the game has one, only a model swap; R5 b). `--gallery` (`UnitGallery`, one list for both engines) adds rows of the frame too, with models that `MeshPool` takes beside those of the blueprints (`extra`).
+  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Parts that move near the camera: gpu.md "Moving parts". Not shown yet: jointed models (`UnitLook.Cad`: no unit of the game has one, only a model swap). `--gallery` (`UnitGallery`, one list for both engines) adds rows of the frame too, with models that `MeshPool` takes beside those of the blueprints (`extra`).
   Contract, tables, levels, numbers and what R5 finds ready: gpu.md "Units". Unlike gl, an aircraft beside the picture throws its shadow into it (gl casts only what is in the picture), and
   what is small on the screen is drawn by a shorter pipeline, chosen by map units a pixel and not by the level of detail.
 - Trees and rocks (VK7): `Scene/PropRow.cs` is one row of 48 bytes, `Scene/PropRows.cs` gives each prop of the `SnapshotMirror` a row for
@@ -662,7 +662,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   and the camera is within `AnimNearDistance` 110 u; a near unit draws `BodyNear` / `TurretNear` + each part's
   instance (per-slot `Motion` keeps the distance travelled for the gait and the treads; `FitWalker` tilts a walker
   onto `GroundPlane`); everything else takes the rigid path unchanged (the LOD path included). Draw calls grow by
-  the part meshes in use (one per part per model, instanced); `--perf-log` prints the average unit draw calls.
+  the part meshes in use (one per part per model, instanced); `--perf-log` prints the average unit draw calls. `--gfx vk`
+  draws the same rigs by the same rules from one buffer of bones, no draw more: gpu.md "Moving parts".
 - Tread scroll: tread parts are wide meshes (`InstancedMesh(mesh, wide: true)`, `InstanceDataWide`: + `Data2` at
   attribute location 15, stride 96 bytes; other meshes leave location 15 disabled = (0,0,0,1)). `Data2` = (phase,
   1, half track height, 0); the unit vertex shader passes it as `vTread`, the fragment shader shifts the object

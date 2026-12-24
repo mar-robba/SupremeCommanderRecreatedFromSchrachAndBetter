@@ -7,11 +7,19 @@ namespace Rts.Client.ShaderData;
 /// <summary>
 /// A bone at one tick, in model space (units.glsl): 32 bytes, a table for the previous tick and one for the current. A rotation and a
 /// place, not a matrix: half the bytes, and the mix of two does not shrink the part (docs/roadmap2/track-R-render-core.md section 5).
-/// Bones 0 (body) and 1 (turret) have no row: the unit row moves them.
+/// Bones 0 (body) and 1 (turret) have no row: the unit row moves them. The rows of a unit that has any stand one behind the other for the bones
+/// from <see cref="UnitVertex.FirstMoving"/> on (<see cref="UnitRow.Bones"/>); each says where its part goes from where it was built, in the space of
+/// what it hangs on: the model, or the turret from its pivot. <see cref="Rest"/> = as it was built.
+/// A tread does not move but its links: its rotation is (0, 0, 0, how far they ran), which turns nothing whatever the last number is.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct BoneRow
 {
+    public static readonly BoneRow Rest = new() { Rotation = Quaternion.Identity, Scale = 1 };
+
+    /// <summary>Turned about a point and then moved.</summary>
+    public static BoneRow About(Vector3 pivot, Quaternion turn, Vector3 moved = default) => new() { Rotation = turn, Position = pivot - Vector3.Transform(pivot, turn) + moved, Scale = 1 };
+
     public Quaternion Rotation;
     public Vector3 Position;
     public float Scale;
@@ -48,9 +56,15 @@ public struct ModelRow
     public float Spin;
     public uint LevelCount;
 
-    /// <summary>Its bones at rest in the table of bones, for a unit without rows of its own. 0 bones = body and turret only.</summary>
-    public uint FirstBone, BoneCount;
-    public uint Unused0, Unused1;
+    /// <summary>How many rows of bones a unit of this model gets near the camera. 0 = body and turret only.</summary>
+    public uint BoneCount;
+
+    /// <summary>How far its moving parts get out of the sphere, at most: whether it is in view asks for it; its size does not.</summary>
+    public float Slack;
+
+    /// <summary>Half the height of its tracks (the pivot of a tread): above it the links run ahead, below it back. 0 = none that move.</summary>
+    public float TrackMiddle;
+    public uint Unused;
     public LevelRows Levels;
 
     /// <summary>Where each turret turns, in model space.</summary>
@@ -67,7 +81,8 @@ public struct PivotRows { Vector4 _first; }
 [StructLayout(LayoutKind.Sequential)]
 public struct UnitVertex
 {
-    public const uint TurretBone = 1;
+    /// <summary>Bone 0 is the body; from <see cref="FirstMoving"/> on each is a part that moves (<c>UnitBones</c>).</summary>
+    public const uint TurretBone = 1, FirstMoving = 2;
 
     /// <summary><see cref="Position"/>, three numbers because a vec3 of the shader would begin at a multiple of 16 bytes.</summary>
     public float X, Y, Z;
@@ -78,10 +93,16 @@ public struct UnitVertex
     /// <summary>Red in the low byte, green, blue; on top the material tag (<c>Mat</c>), which is no transparency.</summary>
     public uint Color;
 
-    /// <summary>The bone in the low 16 bits, the pivot of a turret above.</summary>
+    /// <summary>The bone in the low 16 bits; above, the turret it hangs on: the number of its pivot + 1, 0 = none.</summary>
     public uint BoneAndPivot;
 
-    /// <summary>In model space; of a turret, from its pivot.</summary>
+    public static uint OnTurret(int pivot, uint bone = TurretBone) => bone | (uint)(pivot + 1) << 16;
+    public readonly uint Bone => BoneAndPivot & 0xFFFF;
+
+    /// <summary>The pivot of the turret it hangs on; below 0: on the body.</summary>
+    public readonly int Pivot => (int)(BoneAndPivot >> 16) - 1;
+
+    /// <summary>In model space; of a turret, from its pivot. Both as it was built.</summary>
     public Vector3 Position
     {
         readonly get => new(X, Y, Z);

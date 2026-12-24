@@ -13,6 +13,7 @@ layout(push_constant) uniform UnitsParameters {
     UnitRows before;
     UnitRows now;
     UnitRows ofFrame; // none until there are units without a slot
+    BoneRows bones; // of those rows; none until a part moves
     UnitEntries seen;
     ModelRows models;
     UnitVertices vertices;

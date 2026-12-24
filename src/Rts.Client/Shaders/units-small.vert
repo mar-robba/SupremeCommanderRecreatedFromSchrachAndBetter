@@ -12,7 +12,7 @@ void main() {
     uint entry = seen.entries[gl_InstanceIndex];
     UnitRow pose = RowOf(view, before, now, ofFrame, entry);
     UnitVertex corner = vertices.vertices[gl_VertexIndex];
-    UnitCorner at = Stand(pose, models, entry, time, corner);
+    UnitCorner at = Stand(pose, models, bones, entry, time, corner);
     uint model = ModelOf(pose), farther = models.rows[model].levels[1].firstVertex;
     uint skin = models.rows[model].levelCount > 1 && gl_VertexIndex >= farther ? 0 : skins.vertices[gl_VertexIndex].skin; // the far levels have none: not even read
     vec3 inModel = vec3(corner.x, corner.y, corner.z);
@@ -24,7 +24,7 @@ void main() {
     normalAndMetal = vec4(at.normal, OfLamp(color.a * 255) ? (burnt - 1) * Untinted(pose.tint) : made.y);
     colorAndOpen = vec4(Tinted(mix(OwnColor(color, ArmyOf(pose)), Soot, burnt * 0.88), pose.tint), OpenOf(skin));
     pattern = 0;
-    onFace = vec3(0, 0, inModel.y + ((corner.boneAndPivot & 0xffffu) == TurretBone ? models.rows[model].pivots[corner.boneAndPivot >> 16].y : 0));
+    onFace = vec3(0, 0, HeightOf(models, model, corner));
     if (Skinned(skin)) {
         SkinLayer layer = materials.layers[(skin & 0xffu) - 1];
         float repeats = unpackHalf2x16(skin).y;

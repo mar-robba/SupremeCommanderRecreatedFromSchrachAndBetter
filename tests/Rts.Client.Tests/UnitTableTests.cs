@@ -52,6 +52,8 @@ public class UnitTableTests
             models[m] = new ModelRow { Kind = (uint)(m % 5), Turret = (uint)(m / 5), Spin = 1.3f + m * 0.1f };
             for (int p = 0; p < ModelRow.MaxPivots; p++) models[m].Pivots[p] = new Vector4(Next(2), Next(2), Next(2), 0);
         }
+        static bool OfFrame(int i) => i % 8 is 7 or 2;
+        static uint Part(int i) => OfFrame(i) || i % 8 == 3 ? UnitVertex.FirstMoving : 0;
         var (before, now, ofFrame) = (new UnitRow[n], new UnitRow[n], new UnitRow[n]);
         var (vertices, skins, bones, entries, normals) = (new UnitVertex[n], new SkinVertex[n], new BoneRow[n], new uint[n], new Vector3[n]);
         for (int i = 0; i < n; i++)
@@ -59,7 +61,7 @@ public class UnitTableTests
             int model = i % models.Length;
             float heading = Next(3);
             var up = (PoseKind)(model % 5) is PoseKind.Naval or PoseKind.Structure ? Vector3.UnitY : Vector3.Normalize(new Vector3(Next(0.5f), 1, Next(0.5f)));
-            before[i] = new UnitRow { Position = new(1500 + Next(60), Next(5), 2100 + Next(60)), Scale = 1, Built = 1, Rotation = PoseRules.Rotation(heading, up), TurretYaw = Next(9), ModelAndArmy = (uint)(model | i % 7 << 16) };
+            before[i] = new UnitRow { Position = new(1500 + Next(60), Next(5), 2100 + Next(60)), Scale = 1, Built = i % 7 == 3 ? 0.6f : 1, Rotation = PoseRules.Rotation(heading, up), TurretYaw = Next(9), ModelAndArmy = (uint)(model | i % 7 << 16) };
             now[i] = before[i];
             now[i].Position += new Vector3(Next(2), 0, Next(2));
             now[i].Rotation = PoseRules.Rotation(heading + Next(0.5f), up);
@@ -68,9 +70,10 @@ public class UnitTableTests
             ofFrame[i] = now[i];
             ofFrame[i].Position += new Vector3(100, 0, 0);
             ofFrame[i].Flags |= UnitRow.Pressed(0.6f);
-            entries[i] = (uint)i | (i % 8 == 7 ? UnitEntry.FrameRow : 0);
+            if (i % 16 is 7 or 2) ofFrame[i].Bones = (uint)i | 1u << 22; // the other rows of the frame have parts and no bones: they stand as they were built
+            entries[i] = (uint)i | (OfFrame(i) ? UnitEntry.FrameRow : 0);
             normals[i] = i switch { < 6 => new Vector3 { [i / 2] = i % 2 * 2 - 1 }, _ => Direction() };
-            vertices[i] = new UnitVertex { Position = new(Next(3), Next(3), Next(3)), Normal = UnitVertex.PackedNormal(normals[i]), BoneAndPivot = i % 2 == 0 ? 0 : UnitVertex.TurretBone | (uint)(i % 6) << 16 };
+            vertices[i] = new UnitVertex { Position = new(Next(3), Next(3), Next(3)), Normal = UnitVertex.PackedNormal(normals[i]), BoneAndPivot = i % 2 == 0 ? Part(i) : UnitVertex.OnTurret(i % 6, Math.Max(Part(i), UnitVertex.TurretBone)) };
             bones[i] = new BoneRow { Rotation = Quaternion.CreateFromAxisAngle(Direction(), Next(3)), Position = Direction(), Scale = 1 + Next(0.5f) };
             skins[i] = new SkinVertex { Place = SkinVertex.Halves(1.5f, -2.25f), Edges01 = SkinVertex.Halves(0.125f, 1000), Edges23 = SkinVertex.Halves(3, 1000) };
         }
@@ -95,13 +98,13 @@ public class UnitTableTests
 
         for (int i = 0; i < n; i++)
         {
-            UnitRow pose = i % 8 == 7 ? UnitRow.Between(view, ofFrame[i], ofFrame[i]) : UnitRow.Between(view, before[i], now[i]);
+            UnitRow pose = OfFrame(i) ? UnitRow.Between(view, ofFrame[i], ofFrame[i]) : UnitRow.Between(view, before[i], now[i]);
             ref ModelRow model = ref models[i % models.Length];
             var kind = (PoseKind)model.Kind;
             Vector3 ahead = Vector3.Transform(Vector3.UnitZ, pose.Rotation);
             float heading = MathF.Atan2(ahead.Z, ahead.X);
-            bool still = i % 8 == 7; // a frame row stands as it was written
-            var pressed = new Vector3(1, still ? 0.6f : 1, 1);
+            bool still = OfFrame(i) || pose.Built < 1; // a frame row stands as it was written, and what is being built keeps still
+            var pressed = new Vector3(1, OfFrame(i) ? 0.6f : 1, 1);
             Vector3 place = pose.Position + new Vector3(0, still ? 0 : PoseRules.Bob(kind, time, i), 0);
             Matrix4x4 body = kind == PoseKind.Naval && !still ? PoseRules.Body(place, heading, PoseRules.Rock(heading, time, i)) : PoseRules.Body(place, pose.Rotation);
             if (i % 2 == 1)
@@ -110,9 +113,11 @@ public class UnitTableTests
                 Vector3 pivot = Vector3.Transform(model.Pivots[i % 6].AsVector3() * pressed, body);
                 body = PoseRules.Turret(body, yaw) * Matrix4x4.CreateTranslation(pivot);
             }
-            Vector3 expected = Vector3.Transform(vertices[i].Position * pressed, body), at0 = corners[i].Place.AsVector3();
+            bool parts = i % 16 is 7 or 2;
+            Vector3 own = parts ? bones[i].Position + Vector3.Transform(vertices[i].Position * bones[i].Scale, bones[i].Rotation) : vertices[i].Position;
+            Vector3 expected = Vector3.Transform(own * pressed, body), at0 = corners[i].Place.AsVector3();
             Assert.True(Vector3.Distance(expected, at0) < 0.002f, $"corner {i}, {kind}, {(TurretMode)model.Turret}: {at0}, not {expected}");
-            Assert.True(Vector3.Distance(Vector3.TransformNormal(normals[i], body), corners[i].Normal.AsVector3()) < 0.001f, $"normal {i}, {normals[i]}");
+            Assert.True(Vector3.Distance(Vector3.TransformNormal(parts ? Vector3.Transform(normals[i], bones[i].Rotation) : normals[i], body), corners[i].Normal.AsVector3()) < 0.001f, $"normal {i}, {normals[i]}");
             Assert.Equal((i % models.Length, i % 7), ((int)corners[i].Place.W, (int)corners[i].Normal.W));
             Assert.True(Vector3.Distance(bones[i].Position + Vector3.Transform(at0 * bones[i].Scale, bones[i].Rotation), corners[i].OnBone.AsVector3()) < 0.001f, $"bone {i}");
             Assert.Equal(new Vector4(1.5f, -2.25f, 0.125f, 1000), corners[i].Skin);

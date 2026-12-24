@@ -24,6 +24,7 @@ public static class SpecialUnits
     {
         FrameUnits rows = units.OfFrame;
         rows.Clear();
+        units.Bones.Begin(poses, prev, cur, alpha, time);
         for (int i = 0; i < cur.GhostCount; i++)
         {
             ref readonly GhostView ghost = ref cur.Ghosts[i];
@@ -51,6 +52,7 @@ public static class SpecialUnits
                 (whole.TurretYaw, whole.Damage) = (at.TurretYaw, at.Damage);
                 continue;
             }
+            at = Moving(at, units.Pool[unit.Bp], time, slot);
             ref UnitRow glow = ref rows.Add(unit.Bp, unit.Army, at.Position, at.Rotation, scale: 1.012f);
             glow.TurretYaw = at.TurretYaw; // of the map; Add wants one from the front of the body
             glow.Flags |= UnitRow.Drowned;

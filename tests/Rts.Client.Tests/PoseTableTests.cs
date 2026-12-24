@@ -52,7 +52,11 @@ public class PoseTableTests
     {
         Assert.True(prev.TryGetUnit(v.Index, v.Gen, out var pv));
         float turn = DMath.AngleDiff(pv.Heading, v.Heading);
-        return PoseRulesTests.Old(Db[v.Bp], v.Index, SnapshotInterpolator.LerpPos(pv.Pos, v.Pos, part), pv.Heading + turn * part,
+        UnitBlueprint bp = Db[v.Bp];
+        Vector3 place = SnapshotInterpolator.LerpPos(pv.Pos, v.Pos, part);
+        if (Rts.Sim.Naval.WalkingShips.IsWalkingShip(bp)) // (R5) in the table it stands on its legs, which gl added when it drew
+            place.Y = UnitRenderer.WalkingShipY(place.Y, terrain.GetHeight(place.X, place.Z), -UnitRenderer.WalkDraft * bp.Visual.Size.Y, bp.Visual.Size.Y);
+        return PoseRulesTests.Old(bp, v.Index, place, pv.Heading + turn * part,
             pv.TurretHeading + DMath.AngleDiff(pv.TurretHeading, v.TurretHeading) * part, turn, UnitRenderer.AnimOn ? (pv.Pos, v.Pos) : null, time, terrain);
     }
 
