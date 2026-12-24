@@ -104,7 +104,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   what the water mirrors and shows (only with water in sight, "Water" below), "blended" (over it, below), "bloom", then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
-  steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
+  steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11); it reads only the
+  layers that can show, between two limits of weight (0.19, 0.81) that follow from `HeightStrength` and `BlendDepth` of `TerrainStrataRules`: who changes those changes these (`TerrainStrataTests` holds them). The light of the biome's sky is integrated once per
   map (`SceneSky.Light`).
 - "blended" (VK6, `ScenePasses.Blended`): one sample, into the resolved picture. Order: water, what lies under it, effects, shields, last what `Draw3D` collected.
   `_solidDepth` hides what is behind it and may be read in the same pass (`AheadOf` in `view.glsl` makes map units of it); nobody writes depth there. Edges are made soft by
