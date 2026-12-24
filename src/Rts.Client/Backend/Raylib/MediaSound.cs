@@ -1,13 +1,14 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Platform.Media;
 
 namespace Rts.Client;
 
 /// <summary>
-/// (VK1) <see cref="ISoundOut"/> on raylib. Its device needs no window, so it plays also while Vulkan draws: the calls go through
-/// <see cref="Native"/>, not through Raylib_cs, whose every call <see cref="RaylibTypes.Refuse"/> then refuses (VK4).
+/// (VK1) <see cref="ISoundOut"/> on raylib, for <c>--gfx gl</c> alone (VK8: Vulkan's is <see cref="SdlSoundOut"/>). The calls go through
+/// <see cref="Native"/>, not through Raylib_cs: while VK4 to VK7 were built it played beside Vulkan too.
 /// </summary>
 public sealed unsafe class RaylibSoundOut : ISoundOut
 {

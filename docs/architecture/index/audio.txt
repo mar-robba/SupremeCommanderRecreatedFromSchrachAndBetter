@@ -42,5 +42,5 @@ src/Rts.Client/Audio/UnitFxSounds.cs: UnitFxSounds -- (9b) Positional sound requ
 src/Rts.Client/Audio/VoiceAnnouncer.cs: VoiceAnnouncer -- (11b-1) The voice announcer:
 src/Rts.Client/Audio/VoiceLines.cs: VoiceLine, VoiceIds, VoiceLineTable -- One spoken line of data/audio/voice/lines.json (the generator tools/voice/generate.py reads the same file).
 src/Rts.Client/Audio/VoiceQueue.cs: VoiceQueue -- (11b-1) The announcer's queue:
-src/Rts.Client/Audio/VoiceTest.cs: VoiceTest -- (11b-1) --voice-test [--voice-only id,id] [--voice-lang it] [--volume F] [--nosound]:
+src/Rts.Client/Audio/VoiceTest.cs: VoiceTest -- (11b-1) --voice-test [--voice-only id,id] [--voice-lang it] [--volume F] [--nosound] [--gfx vk]:
 src/Rts.Client/Audio/VoiceWav.cs: VoiceWav -- A decoded 16-bit PCM WAV file (interleaved samples).
