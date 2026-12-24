@@ -27,7 +27,7 @@ public sealed class PropPass : IDisposable
     public PropPass(GpuDevice device)
     {
         _device = device;
-        var made = new GpuPipeline("props 1") { Vertex = VulkanFrame.Shader("props.vert"), Fragment = VulkanFrame.Shader("props.frag"), Color = ScenePasses.WorldFormat, Depth = true };
+        var made = new GpuPipeline("props 1") { Vertex = VulkanFrame.Shader("props.vert"), Fragment = VulkanFrame.Shader("props.frag"), Color = ScenePasses.WorldFormat, Depth = true, FrontOnly = true };
         (_one, _four) = (device.CreatePipeline(made), device.CreatePipeline(made with { Name = "props 4", Samples = 4 }));
     }
 
