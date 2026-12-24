@@ -92,6 +92,8 @@ public sealed partial class GameSession : IDisposable
         LocalArmy = localArmy;
         var terrain = sim.World.Terrain;
         Runner = new SimRunner(sim);
+        bool fog = !opt.NoFog && sim.World.Options.Fog != FogMode.None; // (6b) fog option None = no fog
+        if (fog) FogRenderer.FilterFromTheStart(Runner, sim, localArmy);
         // Replays: playback hooks. Games: replay recording (+ saving), see Rts.Client/Persistence.
         if (replay != null) Runner.Hooks = Replay = replay;
         else Runner.Hooks = Recording = recording ?? GameRecording.ForNewGame(cfg, sim, localArmy);
@@ -116,7 +118,7 @@ public sealed partial class GameSession : IDisposable
         Ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette);
         UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin
         // Fog of war: the runner filters snapshots for the local (human) army; --nofog / F7 reveal all.
-        _fog = new FogRenderer(Ctx, !opt.NoFog && sim.World.Options.Fog != FogMode.None); // (6b) fog option None = no fog
+        _fog = new FogRenderer(Ctx, fog);
         GpuMemory.Claim("fog"); // (R1)
         Ctx.Fog = _fog;
         Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here

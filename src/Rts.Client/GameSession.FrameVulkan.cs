@@ -93,6 +93,7 @@ public sealed partial class GameSession
             return;
         }
 
+        _fx.DrawOverlay(); // the nuke's white flash, over the finished picture
         OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
         _prof.Lap("orders");
         SelectionBrackets.DrawScreen(ctx, _selection, cur, alpha); // (I3) corner brackets + control group digits
