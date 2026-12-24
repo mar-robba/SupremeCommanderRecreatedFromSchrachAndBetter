@@ -4513,11 +4513,12 @@ How and why: rendering.md "CAD models", gpu.md "How to write a pass", audio.md, 
 **Different from OpenGL on purpose.** The stage's grid lines are finer and its flash is a disc; units in gallery and studio have shadow and lamps where OpenGL's are weaker. `--postfx off|low`, `--strata off`, `--watersky off` change less: one look by design.
 
 **Checked.** The reference pictures of menu, unit database, naval scene, low sun and studio taken twice on Vulkan: 0 different pixels. The stage's window on a screen without a monitor: mouse, wheel, keys and a new size right.
+OpenGL's whole reference run after the merge, against the run before it: of 246 pictures 6 differ (four by the version text of the menu, two by one pixel, both known), no harm.
 Sound: 29 s of battle music equal, sample by sample, what `--audio-dump` writes at the door's level; 221 s of battle without a hole; six games in a row; the Windows package starts under Wine.
 **Found by the whole suite, repaired before the gate.** Four shadow tests were red: a test that lowered the sun left it low for the tests after it (`--sun-elevation` holds for the whole process; `TerrainRenderer.SetSunElevation(null)` gives the biome's sun back).
 **Known issues.** The studio shows only empty ground for a CAD model with joints on Vulkan, and `--anim off` does nothing there yet: both wait for R5 (b). The menu at 1280x720 with interface scale 1.5 loses its title and first rows, on both engines.
 One callback of 13 ms while the bank loads (7 to 8 with raylib): a click is possible while a game loads. A sound wholly at one side is 3.25 dB quieter than on raylib's old path (the `Mixer`'s law since AUDIO, older than this module).
-Nobody has heard the new path on real loudspeakers yet.
+Heard by the owner: "il suono va bene" (2026-12-24, told to the session that watches the orchestrator).
 
 ### (R6, VK7 a wrecks, R5 a, VK6 c) Strategic zoom, wrecks, special looks and what is near the water, on Vulkan — report (merged 2026-12-24, 02940248)
 Twelfth to fifteenth module of track R, joined in one tree and merged together. Five agent runs for R6, four for the wrecks, seven for R5 (a), three for VK6 (c), three for the join, all on Opus; one review each. 100 files, +4,195 -273.
