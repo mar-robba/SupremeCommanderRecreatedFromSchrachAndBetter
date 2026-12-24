@@ -27,8 +27,8 @@ struct ModelRow {
     uint levelCount;
     uint boneCount;
     float slack;
-    uint unused0;
-    uint unused1;
+    float trackMiddle;
+    uint unused;
     LevelRow levels[6];
     vec4 pivots[6];
 };

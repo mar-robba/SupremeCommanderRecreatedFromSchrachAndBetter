@@ -11,6 +11,7 @@ namespace Rts.Client.ShaderData;
 /// Bones 0 (body) and 1 (turret) have no row: the unit row moves them. The rows of a unit that has any stand one behind the other for the bones
 /// from <see cref="UnitVertex.FirstMoving"/> on (<see cref="UnitRow.Bones"/>); each says where its part goes from where it was built, in the space of
 /// what it hangs on: the model, or the turret from its pivot. <see cref="Rest"/> = as it was built.
+/// A tread does not move but its links: its rotation is (0, 0, 0, how far they ran), which turns nothing whatever the last number is.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct BoneRow
@@ -61,7 +62,10 @@ public struct ModelRow
 
     /// <summary>How far its moving parts get out of the sphere, at most: whether it is in view asks for it; its size does not.</summary>
     public float Slack;
-    public uint Unused0, Unused1;
+
+    /// <summary>Half the height of its tracks (the pivot of a tread): above it the links run ahead, below it back. 0 = none that move.</summary>
+    public float TrackMiddle;
+    public uint Unused;
     public LevelRows Levels;
 
     /// <summary>Where each turret turns, in model space.</summary>

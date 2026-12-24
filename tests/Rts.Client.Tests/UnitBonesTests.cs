@@ -95,6 +95,12 @@ public class UnitBonesTests
                         Same(lower, Matrix(own[p.Bone + 1 - (int)UnitVertex.FirstMoving]), p.Foot, who + " below the knee");
                         continue;
                     }
+                    if (p.Channel == RigChannel.Tread)
+                    {
+                        Assert.Equal((Vector3.Zero, Vector3.Zero, 1f), (new Vector3(bone.Rotation.X, bone.Rotation.Y, bone.Rotation.Z), bone.Position, bone.Scale));
+                        Assert.InRange(bone.Rotation.W, 0, UnitRig.TreadWrap);
+                        continue;
+                    }
                     if (p.Channel == RigChannel.Blink)
                     {
                         Assert.Equal(UnitRig.LightOn(time, slot, phase, works) ? BoneRow.Rest : BoneRow.Rest with { Scale = 0 }, bone);
@@ -172,13 +178,30 @@ public class UnitBonesTests
             var bones = new BoneRow[rig.Bones];
             UnitBones.Body(rig, new UnitRow { Rotation = Quaternion.Identity, Scale = 1 }, still, null, bones);
             for (int pivot = 0; pivot < rig.Pivots; pivot++) UnitBones.Turret(rig, pivot, still, 0, float.PositiveInfinity, bones);
-            foreach (UnitPart part in rig.Parts.Where(p => p.Channel != RigChannel.Spin))
+            foreach (UnitPart part in rig.Parts.Where(p => p.Channel is not (RigChannel.Spin or RigChannel.Tread)))
                 for (int pivot = 0; pivot < (part.OnTurret ? rig.Pivots : 1); pivot++)
                     for (int half = 0; half < (part.TwoBones ? 2 : 1); half++)
                         Same(Matrix4x4.Identity, Matrix(bones[part.Bone + half + pivot * rig.PerPivot - (int)UnitVertex.FirstMoving]), part.Pivot, $"{bp.Id}, {part.Name}");
             moving++;
         }
         Assert.True(moving > 60, $"{moving} models with moving parts");
+    }
+
+    /// <summary>Ahead both run ahead, back both back; a turn to the right runs the left one ahead and the right one back.</summary>
+    [Fact]
+    public void TreadsRunAsTheirSideOfTheHullMoves()
+    {
+        UnitPart Of(int bone, float x) => new() { Name = "tread", Bone = bone, Channel = RigChannel.Tread, Pivot = new(x, 0.3f, 0) };
+        var rig = new ModelRig([Of(2, 0.5f), Of(3, -0.5f)], 0, 0, Bones: 2, Pivots: 1, PerPivot: 0, Slack: 0);
+        (float Left, float Right) Run(float ahead, float turned)
+        {
+            var bones = new BoneRow[2];
+            UnitBones.Body(rig, new UnitRow { Rotation = Quaternion.Identity, Scale = 1 }, new PartsMotion(1, 5, 0, 0, false, false, ahead, turned), null, bones);
+            return (bones[0].Rotation.W, bones[1].Rotation.W);
+        }
+        Assert.Equal((3f, 3f), Run(3, 0));
+        Assert.Equal((UnitRig.TreadWrap - 3, UnitRig.TreadWrap - 3), Run(-3, 0));
+        Assert.Equal((0.5f, UnitRig.TreadWrap - 0.5f), Run(0, 1));
     }
 
     /// <summary>No model of today has several turrets with parts and parts on the body: the rows of the body come first, then each turret's.</summary>

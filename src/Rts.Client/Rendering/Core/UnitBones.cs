@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Client.ShaderData;
+using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Map;
 using Rts.Sim.Snapshot;
@@ -9,11 +10,13 @@ namespace Rts.Client.Rendering;
 
 /// <summary>What moves the parts of one unit in one frame, beside where it stands.</summary>
 /// <param name="Slot">Only shifts what repeats, so that units do not move in step.</param>
-/// <param name="Travelled">Map units on its way: the step of its legs, its treads.</param>
+/// <param name="Travelled">Map units on its way: the step of its legs.</param>
+/// <param name="Ahead">Map units ahead, less those back.</param>
+/// <param name="Turned">Radians to the right, less those to the left: with <paramref name="Ahead"/> how far each tread ran.</param>
 /// <param name="Walk">0 to 1: how much of a whole step its legs make.</param>
 /// <param name="Works">A factory that builds.</param>
 /// <param name="Runs">An extractor that is not paused.</param>
-public readonly record struct PartsMotion(int Slot, float Time, float Travelled, float Walk, bool Works, bool Runs);
+public readonly record struct PartsMotion(int Slot, float Time, float Travelled, float Walk, bool Works, bool Runs, float Ahead = 0, float Turned = 0);
 
 /// <summary>
 /// (R5) The moving parts of the units near the camera (V5's rigs, the rules of <see cref="UnitRig"/>): a unit in view that has any is drawn from a row of
@@ -23,7 +26,7 @@ public readonly record struct PartsMotion(int Slot, float Time, float Travelled,
 public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
 {
     /// <summary>Per slot: how far this unit came since it was first seen near.</summary>
-    struct Way { public int Gen; public Vector3 At; public float Length; }
+    struct Way { public int Gen; public Vector3 At; public float Heading, Length, Ahead, Turned; }
 
     BoneRow[] _rows = new BoneRow[256];
     Way[] _ways = [];
@@ -64,7 +67,8 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
             walk = UnitRenderer.WalkAmplitude(new Vector2(moved.X, moved.Z).Length() / UnitRig.TickSeconds, pool.Blueprints[unit.Bp].Movement.MaxSpeed);
         }
         bool paused = (unit.Flags & UnitFlags.Paused) != 0;
-        var motion = new PartsMotion(slot, _time, Travelled(slot, unit.Gen, row.Position), walk, unit.WorkMode == BuilderMode.Build && unit.WorkProgress >= 0 && !paused, !paused);
+        Way way = Travelled(slot, unit.Gen, row.Position, _poses.HeadingAt(slot, _part));
+        var motion = new PartsMotion(slot, _time, way.Length, walk, unit.WorkMode == BuilderMode.Build && unit.WorkProgress >= 0 && !paused, !paused, way.Ahead, way.Turned);
 
         while (_rows.Length < Count + rig.Bones) Array.Resize(ref _rows, _rows.Length * 2);
         Span<BoneRow> bones = _rows.AsSpan(Count, rig.Bones);
@@ -90,15 +94,20 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
         return UnitEntry.FrameRow | (uint)(frame.Count - 1);
     }
 
-    float Travelled(int slot, int gen, Vector3 at)
+    Way Travelled(int slot, int gen, Vector3 at, float heading)
     {
         if (slot >= _ways.Length) Array.Resize(ref _ways, Math.Max(slot + 1, _ways.Length * 2));
         ref Way way = ref _ways[slot];
-        if (way.Gen != gen) way = new Way { Gen = gen, At = at };
-        float moved = new Vector2(at.X - way.At.X, at.Z - way.At.Z).Length();
-        if (moved < 8) way.Length += moved; // a jump (teleport, back from far) does not spin the legs
-        way.At = at;
-        return way.Length;
+        if (way.Gen != gen) way = new Way { Gen = gen, At = at, Heading = heading };
+        var moved = new Vector2(at.X - way.At.X, at.Z - way.At.Z);
+        if (moved.Length() < 8) // a jump (teleport, back from far) does not spin the legs
+        {
+            way.Length += moved.Length();
+            way.Ahead += moved.X * MathF.Cos(heading) + moved.Y * MathF.Sin(heading);
+            way.Turned += DMath.AngleDiff(way.Heading, heading);
+        }
+        (way.At, way.Heading) = (at, heading);
+        return way;
     }
 
     /// <summary>A walker stands on the plane under its feet (<see cref="UnitRig.GroundPlane"/>), not on the bump under its middle; the feet reach the rest.</summary>
@@ -138,6 +147,9 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
                     break;
                 case RigChannel.Spin:
                     bone = Spun(part, motion);
+                    break;
+                case RigChannel.Tread: // +X is its left: the outer one runs further, and on the spot the two run against each other
+                    bone.Rotation.W = UnitRig.TreadPhase(motion.Ahead + motion.Turned * part.Pivot.X);
                     break;
                 case RigChannel.Work:
                     bone.Position.Z = UnitRig.WorkSlide(motion.Time, part.Amount, motion.Slot, motion.Works);

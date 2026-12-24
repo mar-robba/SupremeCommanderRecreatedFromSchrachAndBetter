@@ -33,6 +33,7 @@ void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
     if (automatic) {
         bool track = IsTrack(color);
         vec3 p = inModel.xyz, stepX = dFdx(p), stepY = dFdy(p), a = abs(normalInModel);
+        if (track) p.z -= p.y > onFace.y ? onFace.x : -onFace.x; // the links run, the hull does not
         int main_ = MainAxis(normalInModel);
         vec3 parts = vec3(0);
         parts[main_] = 1;
