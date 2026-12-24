@@ -319,6 +319,17 @@ public class VulkanFrameTests
         Assert.True(More(dark, none, 150) is > 8 and < 40 && MathF.Abs(More(dark, none, 200)) < 0.5f, counted);
     }
 
+    /// <summary>(VK6 c) Foam shows no grid: from above, no row of the picture has many more edges than another. The cells of a single size of noise along the
+    /// axes of the map have none on their borders and most between them.</summary>
+    [Fact]
+    public void FoamIsNoMosaicOfSquares()
+    {
+        byte[] foam = Picture("foam-above", "--preset", "archipelago", "--nofog", "--camera", "215,145,12,85", "--wake", "215,145,30");
+        double[] edges = [.. Enumerable.Range(50, 100).Select(y => Enumerable.Range(20, 280).Average(x => (double)Math.Abs(foam[((y + 1) * 320 + x) * 4 + 1] - foam[((y - 1) * 320 + x) * 4 + 1])))];
+        double mean = edges.Average(), spread = Math.Sqrt(edges.Average(e => (e - mean) * (e - mean))) / mean;
+        Assert.True(mean > 2 && spread < 0.27, $"edges of a row {mean}, their spread {spread}");
+    }
+
     /// <summary>(VK6) The waves bend what lies under the water: the straight end of a slipway under it is not straight any more.</summary>
     [Fact]
     public void WavesBendWhatLiesUnderWater()
