@@ -157,6 +157,7 @@ public class SettingsOnVulkanTests
             var old = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(before)!;
             foreach (string option in Seen.Select(o => o.Option).Concat(NotSeen)) Property(option).SetValue(AppSettings.Current, Property(option).GetValue(old));
             GraphicsSettings.Apply(AppSettings.Current);
+            TerrainRenderer.SetSunElevation(null); // --sun-elevation stays for the whole process: the shadows of later tests would fall elsewhere
         }
     }
 

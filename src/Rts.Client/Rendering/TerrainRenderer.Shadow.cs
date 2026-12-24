@@ -33,11 +33,12 @@ public sealed unsafe partial class TerrainRenderer
     private bool _shadowBaked;
 
     /// <summary>Debug (CLI <c>--sun-elevation DEG</c>): lowers or raises the sun (same azimuth) for every light, the
-    /// unit shadow map and the terrain shadows. Call before the renderers are built (visual testing only).</summary>
-    public static void SetSunElevation(float degrees)
+    /// unit shadow map and the terrain shadows. Call before the renderers are built (visual testing only).
+    /// null = the biome's own sun again: a test puts it back, it is the whole process's.</summary>
+    public static void SetSunElevation(float? degrees)
     {
         SunElevationCli = degrees;
-        SunDir = WithElevation(SunDir, degrees);
+        SunDir = degrees is float el ? WithElevation(SunDir, el) : BiomePalettes.For(Atmosphere.Biome).SunDirection;
     }
 
     /// <summary>CLI <c>--sun-elevation</c>: kept so the biome sun (TerrainRenderer.Biome.cs) keeps its azimuth only.</summary>
