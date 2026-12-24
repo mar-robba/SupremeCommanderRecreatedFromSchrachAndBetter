@@ -13,7 +13,7 @@ public class BarrierTests
     const VkPipelineStageFlags2 Shaders = VertexShader | FragmentShader | ComputeShader, Tested = EarlyFragmentTests | LateFragmentTests;
     const VkAccessFlags2 Written = ShaderStorageRead | ShaderStorageWrite, Drawn = ColorAttachmentRead | ColorAttachmentWrite, Depths = DepthStencilAttachmentRead | DepthStencilAttachmentWrite;
 
-    const VkImageLayout nothing = VkImageLayout.Undefined, target = VkImageLayout.ColorAttachmentOptimal, sampled = VkImageLayout.ShaderReadOnlyOptimal, depth = VkImageLayout.DepthStencilAttachmentOptimal;
+    const VkImageLayout nothing = VkImageLayout.Undefined, target = VkImageLayout.ColorAttachmentOptimal, sampled = VkImageLayout.ShaderReadOnlyOptimal, depth = VkImageLayout.DepthStencilAttachmentOptimal, depthRead = VkImageLayout.DepthStencilReadOnlyOptimal;
 
     /// <summary>The barriers the device records from here on, each as <see cref="Text"/>.</summary>
     static unsafe List<string> Listen(GpuDevice device)
@@ -64,13 +64,21 @@ public class BarrierTests
         Pass("sampled -> target, kept", p => p.Color(picture, null), Text(Shaders, ShaderSampledRead, ColorAttachmentOutput, Drawn, sampled, target));
         Pass("first depth", p => p.Depth(far), Text(AllCommands, MemoryRead | MemoryWrite, Tested, Depths, nothing, depth));
         Pass("depth -> depth, kept", p => p.Depth(far, clear: false), Text(Tested, Depths, Tested, Depths, depth, depth));
-        Pass("depth -> sampled", p => p.Reads(far), Text(Tested, Depths, Shaders, ShaderSampledRead, depth, sampled));
-        Pass("sampled -> depth, kept", p => p.Depth(far, clear: false), Text(Shaders, ShaderSampledRead, Tested, Depths, sampled, depth));
+        Pass("depth -> sampled", p => p.Reads(far), Text(Tested, Depths, Shaders | Tested, ShaderSampledRead | DepthStencilAttachmentRead, depth, depthRead));
+        Pass("sampled -> depth, kept", p => p.Depth(far, clear: false), Text(Shaders | Tested, ShaderSampledRead | DepthStencilAttachmentRead, Tested, Depths, depthRead, depth));
         device.EndFrame();
         commands = device.BeginFrame();
         Pass("both, after the frame before", p => p.Reads(rows).Reads(picture), Text(ComputeShader, Written, Shaders, ShaderStorageRead), toSampled);
         Pass("sampled -> target, cleared", p => p.Color(picture, System.Numerics.Vector4.Zero), Text(Shaders, ShaderSampledRead, ColorAttachmentOutput, Drawn, nothing, target));
+        TextureHandle many = device.CreateTarget("test", "many", GpuFormat.Depth32, GpuTextureUse.DepthTarget, samples: 4), solid = device.CreateTarget("test", "solid", GpuFormat.Depth32, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
+        string made = Text(AllCommands, MemoryRead | MemoryWrite, Tested | ColorAttachmentOutput, Depths | Drawn, nothing, depth);
+        Pass("depth resolved", p => p.Depth(many, resolve: solid), made, made); // the card resolves where it writes colors
+        Pass("resolved -> tested", p => p.Behind(solid), Text(Tested | ColorAttachmentOutput, Depths | Drawn, Shaders | Tested, ShaderSampledRead | DepthStencilAttachmentRead, depth, depthRead));
+        Pass("tested -> sampled", p => p.Reads(solid)); // one barrier made it visible to both
+        Pass("sampled -> tested", p => p.Behind(solid));
+        Pass("sampled -> depth", p => p.Depth(solid), Text(Shaders | Tested, ShaderSampledRead | DepthStencilAttachmentRead, Tested, Depths, nothing, depth));
         device.EndFrame();
+        foreach (TextureHandle t in (TextureHandle[])[many, solid]) device.Destroy(t);
         device.Destroy(rows);
         device.Destroy(picture);
         device.Destroy(far);

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Rts.Platform;
 using Rts.Gpu;
+using Rts.Client.Rendering.Scene;
 using Rts.Client.ShaderData;
 
 namespace Rts.Client.Rendering;
@@ -58,6 +59,9 @@ public sealed class ScenePasses : IDisposable
     private readonly TextureHandle[] _down = new TextureHandle[PostFxMath.BloomMips], _up = new TextureHandle[PostFxMath.BloomMips - 1];
     private readonly SamplerHandle _smooth;
     private readonly TextureHandle _picture;
+    /// <summary>The depth of what is solid, one sample: what is blended is hidden by it, and may read it (soft edges, how deep the water is).</summary>
+    private readonly TextureHandle _solidDepth;
+    /// <summary>Four samples, only with anti-aliasing: they live inside the pass "world".</summary>
     private TextureHandle _samples, _depth;
     private int _sampleCount;
 
@@ -68,6 +72,10 @@ public sealed class ScenePasses : IDisposable
     private readonly ShadowBoxes? _boxes;
     private readonly WorldShapes _shapes;
     private readonly PropPass _props;
+    /// <summary>(VK6) Takes the effects of the frame before <see cref="Record"/>.</summary>
+    public EffectsDraw EffectsDraw { get; }
+    /// <summary>(VK6) Takes the domes of the frame before <see cref="Record"/>.</summary>
+    public ShieldsDraw ShieldsDraw { get; }
 
     /// <summary>In the constructor of <see cref="VulkanFrame"/>, before EndLoading: every pipeline of the scene is made here.</summary>
     public ScenePasses(GpuDevice device)
@@ -83,6 +91,7 @@ public sealed class ScenePasses : IDisposable
         _repeating = device.CreateSampler("scene layers", linear: true, repeat: true, anisotropy: 8);
         _smooth = device.CreateSampler("scene smooth", linear: true, repeat: false);
         _picture = device.CreateTarget("scene", "world", WorldFormat, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
+        _solidDepth = device.CreateTarget("scene", "solid depth", DepthFormat, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
         for (int i = 0; i < _down.Length; i++) _down[i] = Level("bloom down", i);
         for (int i = 0; i < _up.Length; i++) _up[i] = Level("bloom up", i);
         _shadowMap = device.CreateTexture("scene", "sun shadow", ShadowSide, ShadowSide, DepthFormat, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
@@ -90,6 +99,8 @@ public sealed class ScenePasses : IDisposable
         if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
         _shapes = new WorldShapes(device);
         _props = new PropPass(device);
+        EffectsDraw = new EffectsDraw(device);
+        ShieldsDraw = new ShieldsDraw(device);
     }
 
     private TextureHandle Level(string name, int level) =>
@@ -144,6 +155,7 @@ public sealed class ScenePasses : IDisposable
 
         if (shadows) SunShadow(commands);
         World(commands, map, width, height, shadows);
+        Blended(commands, map, width, height);
         bool glow = quality is { Enabled: true, Bloom: true };
         if (glow) Bloom(frame, width, height);
         Composite(frame, quality, width, height, glow);
@@ -154,16 +166,21 @@ public sealed class ScenePasses : IDisposable
     {
         if (samples == _sampleCount) return;
         FreeSampleTargets();
-        if (samples > 1) _samples = _device.CreateTarget("scene", "samples", WorldFormat, GpuTextureUse.ColorTarget, samples);
-        _depth = _device.CreateTarget("scene", "depth", DepthFormat, GpuTextureUse.DepthTarget, samples);
+        if (samples > 1)
+        {
+            _samples = _device.CreateTarget("scene", "samples", WorldFormat, GpuTextureUse.ColorTarget, samples);
+            _depth = _device.CreateTarget("scene", "depth", DepthFormat, GpuTextureUse.DepthTarget, samples);
+        }
         _sampleCount = samples;
     }
 
     private void FreeSampleTargets()
     {
-        if (_sampleCount == 0) return;
-        if (_sampleCount > 1) _device.Destroy(_samples);
-        _device.Destroy(_depth);
+        if (_sampleCount > 1)
+        {
+            _device.Destroy(_samples);
+            _device.Destroy(_depth);
+        }
         _sampleCount = 0;
     }
 
@@ -188,17 +205,15 @@ public sealed class ScenePasses : IDisposable
         return (view, sun, fog, fog + (ulong)Unsafe.SizeOf<Fog>());
     }
 
-    /// <summary>What is solid first, then the sky where nothing covers it, then what is blended over both (VK6): there this pass can end and
-    /// begin again. <see cref="Overlays"/> stays the last.</summary>
+    /// <summary>What is solid, then the sky where nothing covers it. Color and depth leave with one sample a pixel, and the four end here.</summary>
     private void World(GpuCommands commands, SceneMap map, int width, int height, bool shadows)
     {
         GpuPass pass = commands.Pass("world");
-        pass = _sampleCount > 1 ? pass.Color(_samples, Vector4.Zero, resolve: _picture) : pass.Color(_picture, Vector4.Zero);
+        pass = _sampleCount > 1 ? pass.Color(_samples, Vector4.Zero, resolve: _picture).Depth(_depth, resolve: _solidDepth) : pass.Color(_picture, Vector4.Zero).Depth(_solidDepth);
         if (shadows) pass.Reads(_shadowMap);
         _boxes?.Declare(pass);
-        _shapes.Declare(pass);
         map.Props?.Declare(pass);
-        map.Declare(pass.Depth(_depth).Reads(_frame).Reads(_lights)).Begin();
+        map.Declare(pass.Reads(_frame).Reads(_lights)).Begin();
         commands.Area(width, height);
         var (view, sun, fog, sky) = Blocks(commands);
         (uint Map, uint Sampler) shadow = shadows ? (commands.NumberOf(_shadowMap), _device.NumberOf(_comparing)) : default;
@@ -223,14 +238,52 @@ public sealed class ScenePasses : IDisposable
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
         commands.Draw(3);
-        // WATER AND EFFECTS (VK6) come here.
-        Overlays(commands, view, width, height);
         commands.EndPass();
     }
 
-    /// <summary>What <see cref="Draw3D"/> collected: rings, markers, routes, ghosts. Last in the world, so that no water or smoke covers what the
-    /// player must read; the pass must have declared it (<see cref="WorldShapes.Declare"/>).</summary>
-    private void Overlays(GpuCommands commands, ulong view, int width, int height) => _shapes.Draw(commands, view, width, height, _sampleCount);
+    /// <summary>
+    /// (VK6) Over the finished world, in this order: water, what lies under it, effects, shields, and last the overlays. One sample: a shader makes
+    /// its own edges soft. <see cref="_solidDepth"/> hides what is behind it, nothing writes into it, and a shader finds the solid thing behind its
+    /// pixel there: <c>texelFetch</c> at gl_FragCoord, then <c>AheadOf</c> of view.glsl. Pipelines: <c>Depth, DepthKept</c>,
+    /// <see cref="GpuBlend.Premultiplied"/>, 1 sample; they write color and alpha as they are, never <c>ToWorld</c>. A part that needs a pass of its own
+    /// ends this one and begins another of the same name.
+    /// </summary>
+    private void Blended(GpuCommands commands, SceneMap map, int width, int height)
+    {
+        GpuPass pass = commands.Pass("blended").Color(_picture, clear: null).Behind(_solidDepth).Reads(_frame).Reads(_lights);
+        DeclareWater(map.Declare(pass), map);
+        DeclareEffects(pass);
+        _shapes.Declare(pass).Begin();
+        commands.Area(width, height);
+        ulong view = Blocks(commands).View;
+        Water(commands, map, width, height);
+        // Submerged units (R5) come here.
+        Effects(commands, map, width, height);
+        _shapes.Draw(commands, view, width, height); // what Draw3D collected: no water or smoke covers what the player must read
+        commands.EndPass();
+    }
+
+    /// <summary>(VK6 a) What <see cref="Water"/> reads beside the map, the frame, the lights and <see cref="_solidDepth"/>.</summary>
+    private void DeclareWater(GpuPass pass, SceneMap map) { }
+
+    /// <summary>(VK6 a)</summary>
+    private void Water(GpuCommands commands, SceneMap map, int width, int height) { }
+
+    /// <summary>(VK6 b) What <see cref="Effects"/> reads beside the map, the frame, the lights and <see cref="_solidDepth"/>.</summary>
+    private void DeclareEffects(GpuPass pass)
+    {
+        EffectsDraw.Declare(pass);
+        ShieldsDraw.Declare(pass);
+    }
+
+    /// <summary>(VK6 b) Decals, what is under water, smoke, glow, projectiles, shields.</summary>
+    private void Effects(GpuCommands commands, SceneMap map, int width, int height)
+    {
+        var (view, sun, fog, _) = Blocks(commands);
+        var (ground, corners, _) = map.Addresses(commands);
+        EffectsDraw.Draw(commands, view, sun, commands.AddressOf(_lights), ground, corners, commands.NumberOf(_solidDepth), _device.NumberOf(_smooth));
+        ShieldsDraw.Draw(commands, view, fog, ground, commands.NumberOf(_solidDepth), _device.NumberOf(_smooth));
+    }
 
     /// <summary>The glow of what is brighter than 1, ready in <c>_up[0]</c> at half the size: down through the levels, and up again.</summary>
     private void Bloom(VulkanFrame frame, int width, int height)
@@ -292,9 +345,12 @@ public sealed class ScenePasses : IDisposable
         _boxes?.Dispose();
         _shapes.Dispose();
         _props.Dispose();
+        EffectsDraw.Dispose();
+        ShieldsDraw.Dispose();
         _device.Destroy(_shadowMap);
         _device.Destroy(_noise);
         _device.Destroy(_picture);
+        _device.Destroy(_solidDepth);
         foreach (TextureHandle level in (TextureHandle[])[.. _down, .. _up]) _device.Destroy(level);
         _device.Destroy(_frame);
         _device.Destroy(_lights);

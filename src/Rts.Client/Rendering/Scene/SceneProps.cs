@@ -66,7 +66,7 @@ public sealed class SceneProps : IDisposable
         device.Upload<uint>(_indices, 0, CollectionsMarshal.AsSpan(indices));
     }
 
-    /// <summary>Before the passes of the frame, once: takes over the changes, chooses what is in sight, and gives the burning trees their light and
+    /// <summary>Once a frame, before the effects are collected: takes over the changes, chooses what is in sight, and gives the burning trees their light and
     /// their puffs (<paramref name="particles"/>, null = none).</summary>
     public void Update(SnapshotMirror mirror, SimSnapshot? prev, SimSnapshot cur, float alpha, FrameView view, ParticleSystem? particles)
     {

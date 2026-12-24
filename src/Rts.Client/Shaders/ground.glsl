@@ -18,6 +18,14 @@ layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer Gr
 
 struct GroundCorner { float height; uint normal; uint lit; float open; }; // normal x and z; lit by the sun at strides 1, 2, 4, 8
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer GroundCorners { GroundCorner rows[]; };
+
+float HeightAt(Ground g, GroundCorners corners, vec2 onMap) {
+    ivec2 size = ivec2(g.mapSize), at = clamp(ivec2(onMap), ivec2(0), size - 1);
+    vec2 f = clamp(onMap - at, 0, 1);
+    int first = at.y * (size.x + 1) + at.x, next = first + size.x + 1;
+    return mix(mix(corners.rows[first].height, corners.rows[first + 1].height, f.x), mix(corners.rows[next].height, corners.rows[next + 1].height, f.x), f.y);
+}
+
 struct GroundPiece { int x; int z; int level; float drop; };
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer GroundPieces { GroundPiece rows[]; };
 

@@ -96,8 +96,8 @@ public sealed unsafe partial class GpuDevice
 
     VkPipeline Compile(GpuPipeline made)
     {
-        bool draws = made is { Vertex: not null, Compute: null }, fits = made.Color.HasValue == (made.Fragment != null) && (made.Color.HasValue || made is { Depth: true, DepthKept: false, Blend: false }) && (made.Depth || !made.DepthKept) && made.Samples is 1 or 4;
-        if (draws ? !fits : made is not { Compute: not null, Vertex: null, Fragment: null, Color: null, Depth: false, DepthKept: false, Blend: false, Samples: 1 })
+        bool draws = made is { Vertex: not null, Compute: null }, fits = made.Color.HasValue == (made.Fragment != null) && (made.Color.HasValue || made is { Depth: true, DepthKept: false, Blend.Blends: false }) && (made.Depth || !made.DepthKept) && made.Samples is 1 or 4;
+        if (draws ? !fits : made is not { Compute: not null, Vertex: null, Fragment: null, Color: null, Depth: false, DepthKept: false, Blend.Blends: false, Samples: 1 })
             throw new GpuException($"pipeline '{made.Name}' neither draws (a vertex shader, with a fragment shader and a color format or with depth alone, 1 or 4 samples) nor computes (a compute shader and nothing else)");
         VkFormat format = made.Color is { } color ? Native(color) : VkFormat.Undefined;
         VkShaderModule first = Module(made.Vertex ?? made.Compute!), second = default;
@@ -133,8 +133,8 @@ public sealed unsafe partial class GpuDevice
             var depthState = new VkPipelineDepthStencilStateCreateInfo { depthTestEnable = made.Depth, depthWriteEnable = made.Depth && !made.DepthKept, depthCompareOp = made.DepthKept ? VkCompareOp.GreaterOrEqual : VkCompareOp.Greater };
             var target = new VkPipelineColorBlendAttachmentState
             {
-                colorWriteMask = VkColorComponentFlags.All, blendEnable = made.Blend,
-                srcColorBlendFactor = VkBlendFactor.SrcAlpha, dstColorBlendFactor = VkBlendFactor.OneMinusSrcAlpha,
+                colorWriteMask = VkColorComponentFlags.All, blendEnable = made.Blend.Blends,
+                srcColorBlendFactor = made.Blend.Source, dstColorBlendFactor = VkBlendFactor.OneMinusSrcAlpha,
                 srcAlphaBlendFactor = VkBlendFactor.One, dstAlphaBlendFactor = VkBlendFactor.OneMinusSrcAlpha,
             };
             uint colors = made.Color.HasValue ? 1u : 0u;

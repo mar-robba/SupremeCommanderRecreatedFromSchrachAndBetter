@@ -324,18 +324,20 @@ public class InterfaceSheetTests
     {
         var types = typeof(VulkanDraw2D).Assembly.GetTypes().Where(t => t.IsValueType).ToLookup(t => t.Name);
         var compared = new HashSet<string>();
-        var wrong = new List<string>();
+        var (wrong, without) = (new List<string>(), new SortedSet<string>());
         foreach (var (shader, structure) in SpirvStructs.Shared(typeof(VulkanDraw2D).Assembly))
         {
             var named = types[structure.Name].ToList();
             if (named.Count > 1) named.RemoveAll(t => t.Namespace != typeof(ShaderData.View).Namespace); // the model studio has a View too
-            if (named is not [var twin]) continue;
+            if (named is not [var twin]) { without.Add(structure.Name); continue; }
             wrong.AddRange(SpirvStructs.Differences(structure, twin).Select(d => $"{shader}: {d}"));
             compared.Add(structure.Name);
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         string[] all = ["FlatShape", "FlatParameters", "View", "Sun", "Fog", "Sky", "Lights", "Ground", "GroundCorner", "GroundPiece", "Deposit", "GroundParameters", "DepositParameters", "SkyParameters", "WorldShape", "WorldShapeParameters",
-            "BloomParameters", "CompositeParameters", "PropRow", "PropCorner", "PropParameters"];
-        Assert.True(!all.Except(compared).Any(), "without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
+            "BloomParameters", "CompositeParameters", "EffectRow", "EffectParameters", "ShieldRow", "ShieldParameters", "PropRow", "PropCorner", "PropParameters"];
+        Assert.True(!all.Except(compared).Any(), "in no shader, or without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
+        without.Remove("Box"); // of the test's boxes: two more structs of C# have that name
+        Assert.True(without.Count == 0, "structures of shaders without one C# struct of their name: " + string.Join(" ", without));
     }
 }
