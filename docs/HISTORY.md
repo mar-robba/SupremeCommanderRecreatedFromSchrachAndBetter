@@ -4483,6 +4483,39 @@ leave foam. Effects and shield domes stand over it. When no water is in sight no
 **Numbers** (archipelago, `--bare`, 1080p, card's time, mains, `performance`, quiet, taken before the join with the effects): camera 200, frame 5.11 ms against 5.75; camera 40, 7.42 against 6.83. The water alone is
 cheaper in both; the ground's pass "world" near the ground is what costs more, and is a job of its own after R4 and VK7.
 
+### (R4) Units from tables on Vulkan — report (merged 2026-12-24, 0b1afa70)
+Tenth module of track R. Fifteen agent runs on Opus (short ones: the usage limits and the context rule cut them) and two reviews, each of a part: one merge, one sent back for a weak test that hid a
+small fault; both repaired. 78 files, +3,548 -249, about half of it tests. Merge gate on b234ed58 (one gate for this and VK7 a) in 11:15: 15 lines green (1,458 client tests, 94 of the card). **Nothing changes for the player on OpenGL.**
+
+**What works.** `--gfx vk` draws every solid unit of a real game with its materials, in the sun's shadow, under the fog of war, standing in the water and seen in its mirror. The models of all
+blueprints lie once on the card, the poses of a tick are sent once, and the whole army is two indirect draw calls. How it is done and why: gpu.md, "Units".
+**Try it:** `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog`.
+**Not shown there yet** (R5): construction sites, cloaked, submerged, dying and carried units, units that warp in, drones, last-seen structures, parts that move near the camera, CAD models, the gallery.
+
+**Different from OpenGL on purpose.** Bodies and turrets have the tone of the faction's palette (UEF steel blue, not warm grey; shown to the owner, no word yet); an aircraft beside the picture throws its
+shadow into it; what is small in the picture is drawn by a shorter pipeline.
+
+**Checked.** All 360 models looked at close and in a game; vk beside gl in a battle of 70 units with domes, an explosion, ships and gunships. The rules of the poses run in C# and in the shader and are
+compared for every kind of unit. OpenGL's reference run: no difference that was not there before R4.
+
+**Numbers** (integrated card, 1080p, Release, under load, from gpu.md): 16,000 units cost the processor 0.29 to 0.44 ms a frame; the card 6.9 to 7.7 ms with 14,244 in view, 3.6 to 4.1 with 2,402, 1.9 to 2.1 with
+120 near. A pattern's number that went from corner to pixel as a float came out as another texture on thin triangles; the repair (`flat`, a fifth place) made "world" about 17 % longer with all in view.
+
+### (VK7 a) Trees and rocks on Vulkan — report (merged 2026-12-24, d2545c11)
+Eleventh module of track R, first half of VK7 (a); the wrecks are the second and not begun. Six agent runs on Opus and one review (merge). 25 files, +1,272 -22. Merge gate on b234ed58 (one gate for this and R4) in 11:15: 15 lines green (1,458 client tests, 94 of the card).
+
+**What works.** `--gfx vk` draws the trees and rocks of all five biomes: falling, burning with flames, smoke and light, charred, under the fog of war, in the water's mirror, fading out at the strategic zoom; loaded
+games and replays that jump back too. Only a prop that changes is sent to the card. How it is done and why: rendering.md, "The scene on Vulkan".
+**Try it:** `dotnet run -c Release --project src/Rts.Client -- --gfx vk --scene props:fire`, or `--gfx vk --demo --biome desert`.
+
+**Changed on OpenGL too, one repair.** The light of explosions and fires ended in a straight line near the lower edge of the picture (`LightGrid.ViewBounds`).
+**Different from OpenGL on purpose.** The light of a burning tree is steady; on OpenGL it is there in one frame of five.
+
+**Checked.** The rule of a fall and a fire runs in C# and in the shader and is compared. OpenGL's reference run against VK6's pictures: 12 of 260 differ: five by the repair above, four by the version text, three by
+a few pixels (`deaths_acu`: cause not looked for).
+
+**Numbers** (1080p, Release, beside other work, a hint only): processor 0.01 ms a frame (OpenGL 0.1 to 0.7), card 0.1 to 0.3 (0 to 0.4).
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
