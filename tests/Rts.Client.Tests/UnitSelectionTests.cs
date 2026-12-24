@@ -36,7 +36,7 @@ public class UnitSelectionTests
         poses.Build(before, null);
         poses.Build(now, before);
         selection.Update(poses, now);
-        Assert.Equal(1800, selection.Count); // one in ten is under construction
+        Assert.Equal(2000, selection.Count); // one in ten is under construction: it is in the list too, as what rises
         var list = new UnitDraws();
         int most = 0, least = int.MaxValue;
         foreach (Vector3 offset in (Vector3[])[new(0, 60, 40), new(20, 9, -12), new(-3, 2, 5), new(-70, 160, 10)])
@@ -50,7 +50,6 @@ public class UnitSelectionTests
                 for (int k = 0; k < now.UnitCount; k++)
                 {
                     ref var unit = ref now.Units[k];
-                    if ((unit.Flags & UnitFlags.UnderConstruction) != 0) continue;
                     ref readonly ModelRow model = ref pool[unit.Bp];
                     UnitRow pose = UnitRow.Between(view, poses.Before[unit.Index], poses.Now[unit.Index]);
                     float outside = Outside(view, pose.Placed(model.Middle));
@@ -72,11 +71,13 @@ public class UnitSelectionTests
     static void GroupsHold(UnitDraws list, MeshPool pool, SimSnapshot now, PoseTable poses, in View view)
     {
         uint next = 0;
-        var seen = new HashSet<(uint, uint)>();
+        var seen = new HashSet<(uint, uint, bool)>();
+        int at = 0;
         foreach (IndexedDraw draw in list.Draws)
         {
+            bool rises = at++ >= list.Of(UnitWay.Rising).From;
             Assert.True(draw.Instances > 0 && draw.FirstInstance == next, "the draws follow each other in the list, none is empty");
-            Assert.True(seen.Add((draw.FirstIndex, draw.Indices)), "two draws of one model and level");
+            Assert.True(seen.Add((draw.FirstIndex, draw.Indices, rises)), "two draws of one model and level");
             foreach (uint slot in list.Entries.Slice((int)next, (int)draw.Instances))
             {
                 ref var unit = ref now.Units[now.SlotToView[slot]];
@@ -160,7 +161,8 @@ public class UnitSelectionTests
                 selection.Select(view, seen);
                 selection.SelectCasters(view, new Sun { ToShadow = Matrix4x4.CreateLookAt(-view.Offset + toSun * 500, -view.Offset, Vector3.UnitY) * flat, Direction = new(toSun, 0) }, casting);
                 var found = casting.Entries.ToArray().ToHashSet();
-                Assert.Superset(seen.Entries.ToArray().ToHashSet(), found);
+                int solid = seen.Draws[..seen.Of(UnitWay.Small).To].ToArray().Sum(draw => (int)draw.Instances); // the others throw none
+                Assert.Superset(seen.Entries[..solid].ToArray().ToHashSet(), found);
                 for (int k = 0; k < now.UnitCount; k++)
                 {
                     ref var unit = ref now.Units[k];
@@ -172,7 +174,7 @@ public class UnitSelectionTests
                     if (wanted) Assert.True(found.Contains((uint)unit.Index), $"sun {toSun}, offset {offset}: unit {k} at {unit.Pos} shades the picture and is not in the list");
                     else if (!found.Contains((uint)unit.Index)) left++;
                 }
-                beside += found.Count - seen.Units;
+                beside += found.Count - solid;
             }
         Assert.True(beside > 100 && left > 1000, $"{beside} cast from beside the picture, {left} left out: the cameras try nothing");
     });

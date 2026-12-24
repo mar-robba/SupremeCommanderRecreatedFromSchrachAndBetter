@@ -4,6 +4,7 @@ using Rts.Client.Persistence;
 using Rts.Client.Rendering;
 using Rts.Platform;
 using Rts.Sim;
+using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Persistence;
 using Rts.Sim.Systems;
@@ -22,10 +23,13 @@ public class GamesInARowTests
 
     private enum Who { Player, Replay, Observer }
 
-    /// <summary>Shields under fire on a dry map, or two fleets at sea, seen by <paramref name="who"/>; a screenshot's options: no sound, nothing of the mouse.</summary>
-    private static GameSession Start(Who who, bool sea)
+    /// <summary>Shields under fire on a dry map, two fleets at sea, and units in all their looks: being built, cloaked, carried, remembered.</summary>
+    private static readonly string[] Scenes = ["strategic:shields", "naval", "looks"];
+
+    /// <summary>One of <see cref="Scenes"/>, seen by <paramref name="who"/>; a screenshot's options: no sound, nothing of the mouse.</summary>
+    private static GameSession Start(Who who, string scene)
     {
-        var opt = ClientOptions.Parse(["--scene", sea ? "naval" : "strategic:shields", "--seed", "42", "--hidden", "--screenshot", "none.png"]);
+        var opt = ClientOptions.Parse(["--scene", scene, "--seed", "42", "--hidden", "--screenshot", "none.png"]);
         var cfg = GameConfig.FromOptions(opt);
         Simulation sim = GameSession.CreateSimulation(Db, cfg, out int local);
         ReplayPlayer? replay = null;
@@ -72,25 +76,31 @@ public class GamesInARowTests
                 List<string> after = [];
                 for (int game = 0; game <= 10; game++)
                 {
-                    var who = (Who)(game % 3);
-                    bool sea = game % 2 == 1, fog = who == Who.Player && !sea; // the fleets are shown without fog
-                    using (GameSession session = Start(who, sea))
+                    string scene = Scenes[game % 3];
+                    var who = (Who)((game + game / 3) % 3); // each scene by each of them in nine games
+                    bool sea = scene == "naval", looks = scene == "looks", fog = who == Who.Player && !sea; // the fleets are shown without fog
+                    using (GameSession session = Start(who, scene))
                     {
                         for (int i = 0; i < 25 * FrameClock.FramesPerTick; i++) session.Snapshots.Update(); // the domes are up, the ships move
+                        if (looks) SomebodyFalls(session);
                         var passes = new HashSet<string>();
-                        for (int i = 0; i < (sea ? 10 : 4); i++) // a ship leaves foam every 0.08 s
+                        var ways = new HashSet<UnitWay>();
+                        for (int i = 0; i < (sea ? 10 : looks ? 3 * FrameClock.FramesPerTick : 4); i++) // a ship leaves foam every 0.08 s
                         {
                             Frames(session, 1);
+                            foreach (UnitWay way in Enum.GetValues<UnitWay>())
+                                if (session.Units!.Seen.Of(way) is var (from, to) && to > from) ways.Add(way);
                             foreach (var pass in frame.Device.PassTimes) passes.Add(pass.Pass);
                         }
                         var seen = session.Snapshots.Current;
                         if (sea) Assert.True(passes.Contains("wakes") && passes.Contains("water mirror"), $"game {game}: no foam or no water, only {string.Join(", ", passes)}");
+                        else if (looks) Assert.True(ways.IsSupersetOf([UnitWay.Rising, UnitWay.Cloaked, UnitWay.Burning]), $"game {game}: only {string.Join(", ", ways)} in the picture");
                         else Assert.True(seen.ShieldCount > 0 && seen.Shields[0].Up, $"game {game}: no dome in the picture");
                         Assert.True(session.Units!.Seen.Groups > 0 && session.Units.Shading.Groups > 0, $"game {game}: no unit in the picture, or none in the sun's shadow map");
                         Assert.True(Math.Min(session.Wrecks!.Seen.Groups, session.Wrecks.Shading.Groups) >= (sea ? 1 : 2), $"game {game}: {session.Wrecks.Seen.Groups} kinds of wrecks in the picture, {session.Wrecks.Shading.Groups} in the sun's shadow map");
                         Assert.True(seen.ViewArmy == (fog ? session.LocalArmy : -1), $"game {game}, {who}: seen by army {seen.ViewArmy}");
                         Assert.Equal(fog, session.Fog.Active);
-                        if (game < 2) AWarmFrameAllocatesNothing(session);
+                        if (game < 3) AWarmFrameAllocatesNothing(session);
                     }
                     // Letters are made when a size is first written (an alert may come in any game), and the program keeps them.
                     List<string> now = [.. frame.Device.LiveResources().Where(thing => !thing.StartsWith("texture 'letters "))], gone = [.. after];
@@ -100,6 +110,14 @@ public class GamesInARowTests
             });
         }
         finally { GameRecording.AutoWriteReplays = writes; }
+    }
+
+    /// <summary>The transport over the start is shot down, its cargo with it.</summary>
+    private static void SomebodyFalls(GameSession session)
+    {
+        var world = session.Runner.Simulation.World;
+        foreach (int i in world.Units.AliveList.ToArray())
+            if (world.BpOf(i).Id == "uef_t1_transport") world.KillUnit(i, UnitHandle.None);
     }
 
     /// <summary>Per frame, older than this path and the same on OpenGL, all of them delegates and closures made at the call: AlertMonitor.Poll 128,

@@ -65,7 +65,7 @@ public record struct WreckRow
 /// (VK7) The wrecks the player knows, as numbered rows that follow the <see cref="SnapshotMirror"/>, without the card. The mirror holds only what the fog
 /// of war lets the player know, in the state last seen: nothing here asks anyone else. A wreck keeps its row as long as it exists.
 /// </summary>
-/// <param name="models">The model of a number (<see cref="MeshPool"/>); behind the last blueprint's: rubble.</param>
+/// <param name="models">The model of a number (<see cref="MeshPool"/>); <see cref="MeshPool.RubbleOf"/>: that of no blueprint.</param>
 public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, float width, float height, float water)
 {
     public delegate ref readonly ModelRow ModelOf(int model);
@@ -159,7 +159,7 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
         }
         else if (_rows[row].Born is var before && before <= _tick) born = before; // else a replay jumped back to before it was seen
         UnitBlueprint? bp = (uint)p.Bp < (uint)blueprints.Count ? blueprints[p.Bp] : null;
-        int number = bp == null ? blueprints.Count : p.Bp;
+        int number = bp == null ? MeshPool.RubbleOf(blueprints) : p.Bp;
         ref readonly ModelRow model = ref models(number);
         WreckRow made = WreckRow.Of(p, bp, number, model.MaxY - model.MinY, water, born);
         ref Beside beside = ref _beside[row];
@@ -225,7 +225,7 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
     /// <param name="texel">Of the shadow map, map units: a level may be as coarse as that. 0: the picture.</param>
     public void Choose(in View view, ReadOnlySpan<Vector4> planes, float pixels, float texel, bool far, UnitDraws into)
     {
-        into.Begin(Count, blueprints.Count + 1);
+        into.Begin(Count, MeshPool.CountOf(blueprints));
         foreach (int cell in _cellList)
         {
             Held held = _cells[cell];
@@ -242,7 +242,7 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
                 int number = _rows[row].Number;
                 ref readonly ModelRow model = ref models(number);
                 beside.Level = far ? (byte)UnitSelection.LevelAt(model, beside.Level, place.Length(), pixels) : (byte)0;
-                into.Add((uint)row | (uint)beside.Gone << 24, number, far && texel > 0 ? Math.Max(beside.Level, UnitSelection.LevelFor(model, texel)) : beside.Level, small: false);
+                into.Add((uint)row | (uint)beside.Gone << 24, number, far && texel > 0 ? Math.Max(beside.Level, UnitSelection.LevelFor(model, texel)) : beside.Level, UnitWay.Near);
             }
         }
     }

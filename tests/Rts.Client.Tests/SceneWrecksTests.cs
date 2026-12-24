@@ -40,7 +40,7 @@ public class SceneWrecksTests
         // A tank, a rubble heap; a ship that sinks where the sea is 8 deep.
         PropView onLand = Wreck(1, tank, 58, 10, 62), rubble = Wreck(2, -1, 54, 10, 66), sinks = Wreck(3, ship, 74, 0, 64);
         using var pool = new MeshPool(frame.Device, Db);
-        _ = (pool[tank].LevelCount, pool[ship].LevelCount, pool[Db.Count].LevelCount);
+        _ = (pool[tank].LevelCount, pool[ship].LevelCount, pool[pool.Rubble].LevelCount);
         using (frame.Scene.Load(Coast, Biome.Temperate, deposits: false)) { }
 
         // Shown at a tick after they appeared at tick 100, on a map of its own; the last frame of three, so that a list is reused too.

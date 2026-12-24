@@ -51,7 +51,7 @@ public sealed class SceneWrecks : IDisposable
         (_device, Pool, _water) = (device, pool, TerrainRenderer.DebugWaterLevel ?? terrain.WaterLevel);
         Rows = new WreckRows(pool.Blueprints, (int model) => ref pool[model], terrain.Width, terrain.Height, _water);
         foreach (Listed list in (Listed[])[_camera, _sun])
-            list.Draws = device.CreateBuffer("scene", "wreck draws", 2L * (pool.Blueprints.Count + 1) * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
+            list.Draws = device.CreateBuffer("scene", "wreck draws", (long)pool.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
     }
 
     /// <summary>Takes over the changes, and gives the fresh wrecks their light, smoke and foam.</summary>

@@ -27,7 +27,7 @@ public class WreckRowsTests
 
     private static ModelRow[] MadeModels()
     {
-        var models = new ModelRow[Db.Count + 1];
+        var models = new ModelRow[MeshPool.CountOf(Db)];
         for (int m = 0; m < models.Length; m++)
         {
             models[m] = new ModelRow { Middle = new(0, 1, 0), Radius = 1.5f + m % 4, MinY = 0, MaxY = 1 + m % 5, LevelCount = 1 };
@@ -279,8 +279,8 @@ public class WreckRowsTests
         {
             PropView p = New() with { Mass = i % 3 * 5 };
             UnitBlueprint? bp = p.Bp < 0 ? null : Db[p.Bp];
-            ref ModelRow model = ref Models[bp == null ? Db.Count : p.Bp];
-            rows[i] = WreckRow.Of(p, bp, bp == null ? Db.Count : p.Bp, model.MaxY - model.MinY, Water, i % 9 == 8 ? WreckRow.LongAgo : now - ages[i % 8]);
+            ref ModelRow model = ref Models[bp == null ? MeshPool.RubbleOf(Db) : p.Bp];
+            rows[i] = WreckRow.Of(p, bp, bp == null ? MeshPool.RubbleOf(Db) : p.Bp, model.MaxY - model.MinY, Water, i % 9 == 8 ? WreckRow.LongAgo : now - ages[i % 8]);
             normals[i] = Vector3.Normalize(new Vector3(_random.NextSingle() - 0.5f, _random.NextSingle() - 0.5f, _random.NextSingle() - 0.5f));
             corners[i] = new UnitVertex { Position = new(_random.NextSingle() * 3 - 1, _random.NextSingle() * 2, _random.NextSingle() * 3 - 1), Normal = UnitVertex.PackedNormal(normals[i]), BoneAndPivot = i % 2 == 0 ? 0 : UnitVertex.TurretBone | (uint)(i % 6) << 16 };
         }

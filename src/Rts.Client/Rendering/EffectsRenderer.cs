@@ -171,6 +171,7 @@ public sealed partial class EffectsRenderer : IDisposable
         CadFrame(prev == null ? cur.Tick : prev.Tick + alpha * (cur.Tick - prev.Tick), fv); // (track C, C4) thrusters of the CAD models (EffectsRenderer.Cad.cs)
         NavalFrame(dt, cur, prev, alpha, fv); // wakes + underwater particles (EffectsRenderer.Naval.cs)
         _nuke.Build(fv);
+        if (Gfx.Vulkan) Scene.StatusRows.Collect((Scene.EffectRows)_ps.Alpha, (Scene.EffectRows)_ps.Additive, poses, cur, alpha, _ctx.Db, fv); // (R5) OpenGL: UnitRenderer.DrawStatus
         FrameProfiler.Sub("fx:naval");
     }
 

@@ -14,6 +14,16 @@ public struct UnitRow
     /// <summary>In <see cref="Flags"/>: a new unit, a teleport, a slot used again. Only the current row counts; its writer sets it.</summary>
     public const uint NoPreviousPose = 1;
 
+    /// <summary>In <see cref="Flags"/>: <see cref="Built"/> is what is left of a thing that burns away, not how high it is built.</summary>
+    public const uint BurnsAway = 2;
+
+    /// <summary>In <see cref="Flags"/>, beside <see cref="BurnsAway"/>: it goes under water, so there are no embers. Alone: the glow of who stands deep (<see cref="Damage"/> = how strong).</summary>
+    public const uint Drowned = 4;
+
+    /// <summary>In the upper half of <see cref="Flags"/>: how far a model is pressed together from above, as a building that falls in. The rest of the row turns it.</summary>
+    /// <param name="left">Of its height.</param>
+    public static uint Pressed(float left) => (uint)MathF.Round(Math.Clamp(1 - left, 0, 1) * 65535) << 16;
+
     public Vector3 Position;
     public float Scale;
     public Quaternion Rotation;
