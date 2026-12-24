@@ -4501,6 +4501,24 @@ compared for every kind of unit. OpenGL's reference run: no difference that was 
 **Numbers** (integrated card, 1080p, Release, under load, from gpu.md): 16,000 units cost the processor 0.29 to 0.44 ms a frame; the card 6.9 to 7.7 ms with 14,244 in view, 3.6 to 4.1 with 2,402, 1.9 to 2.1 with
 120 near. A pattern's number that went from corner to pixel as a float came out as another texture on thin triangles; the repair (`flat`, a fifth place) made "world" about 17 % longer with all in view.
 
+### (R6, VK7 a wrecks, R5 a, VK6 c) Strategic zoom, wrecks, special looks and what is near the water, on Vulkan — report (merged 2026-12-24, 02940248)
+Twelfth to fifteenth module of track R, joined in one tree and merged together. Five agent runs for R6, four for the wrecks, seven for R5 (a), three for VK6 (c), three for the join, all on Opus; one review each. 100 files, +4,195 -273.
+Merge gate on 34a32c0d in 10:44: 15 lines green (1006 sim, 1505 client, 94 gpu, 51 net).
+
+**What works on `--gfx vk`.** Strategic zoom: icons, health ticks, bars near the camera, minimap dots, radar contacts, dots of wrecks. Wrecks: cooling with glowing cracks, smoke and light, sinking ships, their shadow, the fog of war.
+Special looks: building sites, upgrades, commanders arriving, cloaked, submerged, dying, cargo, drones, last-seen structures, lightning over the stunned, stealth fields.
+Near the water: foam torn by three sizes of noise (no mosaic of squares), a lake seen from far is pale water and no white mirror, many fires in one place are seen one by one, debris is a broken piece; the ground reads only the layers that show, the same picture to the bit.
+How and why: rendering.md, "The scene on Vulkan".
+**Try it:** `dotnet run -c Release --project src/Rts.Client -- --gfx vk --nofog --scene strategic --camera 128,128,230`; `--gfx vk --scene looks`; `--gfx vk --scene deaths`; `--gfx vk --demo` and zoom out; `--gfx vk --demo --nofog --seed 42 --map 4096 --camera 2048,2048,700` (a lake).
+
+**Different from OpenGL on purpose.** Rings and icons are sharper; a contact seen before keeps the small icon inside its ring; building sites neither spin nor bob and throw no shadow; the dying show burnt patches; lightning is thin and
+crooked; stealth fields are true circles; who stands deep under water has a faint light of its own.
+**Repaired on the way.** On Vulkan the sandbox panel at interface scale 1.5 lay under a dark veil (a box with a height below 0 was drawn).
+**What the reviews found, repaired before the merge.** Radar contacts with no unit and no last-seen structure ended the game (R6); the commander was gone for up to 0.1 s at the end of its arrival, at every start of a game (R5 a).
+
+**Checked.** Every new test was seen red once with a fault made on purpose. OpenGL's whole reference run (against the set taken before the join) was started right after the merge, 18:24; its result is written here when it is over.
+**Numbers.** Bars with the option "always", 16,000 units: 1.4 to 1.6 ms of the processor a frame in 2D calls, about 0.2 on the card's path (another load: an upper bound). The rest is not timed yet, nor what "world" wins since the ground reads fewer layers.
+
 ### (VK7 a) Trees and rocks on Vulkan — report (merged 2026-12-24, d2545c11)
 Eleventh module of track R, first half of VK7 (a); the wrecks are the second and not begun. Six agent runs on Opus and one review (merge). 25 files, +1,272 -22. Merge gate on b234ed58 (one gate for this and R4) in 11:15: 15 lines green (1,458 client tests, 94 of the card).
 
