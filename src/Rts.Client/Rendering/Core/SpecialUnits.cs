@@ -29,22 +29,31 @@ public static class SpecialUnits
             ref readonly GhostView ghost = ref cur.Ghosts[i];
             rows.Add(ghost.Bp, ghost.Army, ghost.Pos, PoseRules.Rotation(ghost.Heading, Vector3.UnitY)).Tint = LastSeen;
         }
-        for (int k = 0; k < cur.UnitCount; k++)
+        // Never all units in a frame: both lists are found once a tick.
+        foreach (int slot in poses.Lists[UnitList.Upgrading])
         {
-            ref readonly UnitView unit = ref cur.Units[k];
-            if (unit.UpgradeBp >= 0)
+            ref readonly UnitView unit = ref cur.At(slot);
+            float was = prev != null && prev.TryGetUnit(unit.Index, unit.Gen, out UnitView before) && before.UpgradeBp == unit.UpgradeBp ? before.UpgradeFrac : unit.UpgradeFrac;
+            Rising(unit, unit.UpgradeBp, MathF.Max(0.02f, was + (unit.UpgradeFrac - was) * alpha), 1.012f); // a little larger: their walls would flicker in one another
+        }
+        foreach (var (slot, look) in units.Selection.Special)
+        {
+            ref readonly UnitView unit = ref cur.At(slot);
+            if (look == UnitLook.WarpingIn && deaths != null && deaths.WarpFrac(slot, unit.Gen, out float there))
             {
-                float was = prev != null && prev.TryGetUnit(unit.Index, unit.Gen, out UnitView before) && before.UpgradeBp == unit.UpgradeBp ? before.UpgradeFrac : unit.UpgradeFrac;
-                Rising(unit, unit.UpgradeBp, MathF.Max(0.02f, was + (unit.UpgradeFrac - was) * alpha), 1.012f); // a little larger: their walls would flicker in one another
+                Rising(unit, unit.Bp, there, 1);
+                continue;
             }
-            if (units.Selection.Deep(unit) is > 0 and float deep)
+            UnitRow at = poses.At(slot, alpha);
+            if (look == UnitLook.WarpingIn) // over in the middle of a tick: solid, with its shadow, until the next one puts it into the lists
             {
-                UnitRow at = poses.At(unit.Index, alpha);
-                ref UnitRow glow = ref rows.Add(unit.Bp, unit.Army, at.Position, at.Rotation, at.TurretYaw, 1.012f);
-                glow.Flags |= UnitRow.Drowned;
-                glow.Damage = deep;
+                ref UnitRow whole = ref rows.Add(unit.Bp, unit.Army, at.Position, at.Rotation);
+                (whole.TurretYaw, whole.Damage) = (at.TurretYaw, at.Damage);
+                continue;
             }
-            if (deaths != null && deaths.WarpCount > 0 && deaths.WarpFrac(unit.Index, unit.Gen, out float there)) Rising(unit, unit.Bp, there, 1);
+            ref UnitRow glow = ref rows.Add(unit.Bp, unit.Army, at.Position, at.Rotation, at.TurretYaw, 1.012f);
+            glow.Flags |= UnitRow.Drowned;
+            glow.Damage = units.Selection.Deep(unit);
         }
         for (int i = 0; i < (deaths?.Count ?? 0); i++)
             if (deaths!.TryGetPose(i, out DeathPose pose, out int model, out int army, out float turn)) Dying(rows, pose, model, army, turn, deaths.Sinks(i));

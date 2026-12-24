@@ -46,11 +46,16 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     byte[] _frameLevels = [];
     int _all;                // the units of the tick, then the rows of the frame's own table
     readonly float _lowest = terrain == null ? 0 : terrain.Heights.Min(); // no shadow falls below it
+    readonly List<(int Slot, UnitLook Look)> _special = [];
     PoseTable? _from;
     int _writes;
 
     /// <summary>The units of the tick that this class puts into lists: all but those that warp in (a row of the frame's table) and the jointed models.</summary>
     public int Count { get; private set; }
+
+    /// <summary>Found once a tick for <see cref="SpecialUnits"/>, as sim slots: who warps in, so that no list has it until the next tick, whenever its sequence
+    /// begins or ends; and who stands <see cref="Deep"/> (Submerged), which is in the lists too.</summary>
+    public List<(int Slot, UnitLook Look)> Special => _special;
 
     /// <summary>Whether the unit of this slot and generation is still a hologram that warps in (<c>DeathAnimator.WarpFrac</c>). Null: none is.</summary>
     public Func<int, int, bool>? WarpsIn { get; set; }
@@ -79,10 +84,12 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         Room(cur.UnitCount);
         if (_levels.Length < poses.Now.Length) Array.Resize(ref _levels, poses.Now.Length);
         Count = 0;
+        _special.Clear();
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref readonly UnitView unit = ref cur.Units[k];
             UnitLook look = LookOf(unit);
+            if (look == UnitLook.WarpingIn || look == UnitLook.Submerged && Deep(unit) > 0) _special.Add((unit.Index, look));
             if (look is UnitLook.WarpingIn or UnitLook.Cad) continue;
             _ways[Count] = look switch { UnitLook.Building => UnitWay.Rising, UnitLook.Cloaked => UnitWay.Cloaked, _ => UnitWay.Near };
             _spheres[Count] = Around(pool[unit.Bp], poses.Before[unit.Index], poses.Now[unit.Index]);
