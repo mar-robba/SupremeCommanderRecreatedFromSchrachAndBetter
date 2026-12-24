@@ -67,7 +67,7 @@ public sealed class ProofSample : Sample
         _shadowPipeline = Device.CreatePipeline(new GpuPipeline("proof shadow") { Vertex = Shader($"proof-shadow{kind}.vert"), Depth = true });
         _tankPipeline = Device.CreatePipeline(new GpuPipeline("proof tanks") { Vertex = Shader($"proof{kind}.vert"), Fragment = Shader("proof.frag"), Color = GpuFormat.Rgba16F, Depth = true, Samples = 4 });
         _tonePipeline = Device.CreatePipeline(new GpuPipeline("proof tone map") { Vertex = Shader("cells.vert"), Fragment = Shader("proof-tone.frag"), Color = color });
-        _textPipeline = Device.CreatePipeline(new GpuPipeline("proof text") { Vertex = Shader("proof-text.vert"), Fragment = Shader("proof-text.frag"), Color = color, Blend = true });
+        _textPipeline = Device.CreatePipeline(new GpuPipeline("proof text") { Vertex = Shader("proof-text.vert"), Fragment = Shader("proof-text.frag"), Color = color, Blend = GpuBlend.ByAlpha });
 
         _shadowMap = Device.CreateTexture("lab", "sun shadow", ShadowSide, ShadowSide, GpuFormat.Depth32, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
         _samples = Device.CreateTarget("lab", "samples", GpuFormat.Rgba16F, GpuTextureUse.ColorTarget, samples: 4);

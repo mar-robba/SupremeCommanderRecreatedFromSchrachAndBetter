@@ -46,6 +46,9 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 ## Play and client flags
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
   `dotnet run --project src/Rts.Client -- [--demo] [--map 256|512|1024|2048|4096] [--seed N] [--players N] [--preset plains|lakes|highlands|canyon|archipelago] [--water 0..1]`
+- The new engine (track R), as far as it is: `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog --shadow-boxes on` (ground, its light, sky, water, effects, shields, interface; no units and trees yet:
+  R4, VK7. The gray boxes in the middle of the map show the sun's shadow; without `--nofog` the fog of war). The same line with `--demo --nofog` alone is the game as it is today.
+  More about playing:
   (`--mapfile NAME` = play on the map file `data/maps/NAME.rtsmap` (or a path) instead of a generated map; also presets `--setup`)
   (`--biome temperate|desert|tundra|lava|tropical` = visual biome (terrain/water/sky/trees, no sim effect; default = the map file's or temperate); also presets `--setup`)
   (`--faction ID` = local player's faction, `--factions a,b,...` = per slot in order, `random` allowed; ids = `data/factions/*.json`;
@@ -58,9 +61,9 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (A8) `--ai-intent` = the AI intent overlay (F11) at start: per AI army the plan, objective + strength ratio, eco state, last decisions; observer / replay / sandbox / cheats on only;
   (`--menu` / `--setup` / `--settings` open a menu screen, e.g. for screenshots; `--settings-tab audio|graphics|gameplay|minimap|keys`; (10b-1) `--keys-capture ID` (Keys tab with the capture prompt for that entry), `--bind "Stop=F11,Patrol=Ctrl+G"` (key bindings for this run, ids = `Hotkeys` field names); `--pause-menu` / `--endscreen` / `--help-overlay` (F1) show overlays;
   `--gfx vk --hidden --screenshot F.png` (VK4): the frame drawn by Vulkan, without a window or a desktop (`--gfx gl` = raylib, the default); `--gpu N|cpu` = the card by its number, or the processor-only driver;
-  every menu, panel and `--hud` / `--ui-*` hook works with it but `--ui-gallery` and `--stage` (refused, VK7); behind the interface there is the ground with its light, fog of war, sky (VK5) and water (VK6); units, props and effects come with R4, VK7 and VK6;
+  every menu, panel and `--hud` / `--ui-*` hook works with it but `--ui-gallery` and `--stage` (refused, VK7); behind the interface there is the ground with its light, fog of war, sky (VK5), water, effects and shields (VK6); units and props come with R4 and VK7;
   `--lose-device N` (VK4, only with `--gfx vk`): from frame N the card answers as a lost one does: autosave, report, message, exit code 1; nothing real is broken;
-  `--bare` (VK5): both paths leave out what Vulkan does not draw yet (units, props, effects, everything flat; the shapes of `Draw3D` stay), so `--reference data/visual/bare.txt --a "--gfx gl" --b "--gfx vk" --out DIR` gives the empty maps of both paths, to look at side by side;
+  `--bare` (VK5): both paths leave out what Vulkan does not draw yet (units, props, everything flat; the shapes of `Draw3D` stay), so `--reference data/visual/bare.txt --a "--gfx gl" --b "--gfx vk" --out DIR` gives the empty maps of both paths, to look at side by side;
   `--shadow-boxes on|off` (VK5, only with `--gfx vk`): gray boxes around the middle of the map, which cast the sun's shadow or do not, until the units are drawn there (R4);
   `--wake x,z,radius` (VK6, only with `--gfx vk`): foam on the water there, laid again at each frame, to look at it without a ship;
   `--autostart` with `--setup` starts the game when the preview is ready; `--nofog`, `--nosound` see `Program.cs`; perf: `--perf-log` (fps, frame stages, allocations, sim tick once per second; with `--gfx vk` the GPU times are those of the passes), `--terrain-lod 0..3` (force a terrain LOD), `--novsync`; (R1) `--perf-plain` (`--perf-log` without the driver and unit loop timers: what the instruments cost); (R1) `--fixed-clock` (a frame is always 1/60 s and steps the sim: the same command gives the same pixels; the pointer is off the window unless `--mouse x,y`);
@@ -148,7 +151,8 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 
 ## GPU laboratory
 `src/Rts.Gpu` on its own ([gpu.md](architecture/gpu.md)); below, LAB = `dotnet run --project tools/Rts.GpuLab --`.
-- Tests: `dotnet test tests/Rts.Gpu.Tests` (no window, no card; needs Ubuntu's `vulkan-validationlayers`, `mesa-vulkan-drivers`). `RTS_GPU_BLESS=1` remakes the reference pictures: look at them.
+- Tests: `dotnet test tests/Rts.Gpu.Tests` (no window, no card; needs Ubuntu's `vulkan-validationlayers`, `mesa-vulkan-drivers`). `RTS_GPU_BLESS=1` remakes the reference pictures (here and in the `InterfaceSheet` tests of the client) and ends red: look at them, then run again without it. A picture whose
+  pixels did not change is written with other bytes: `git checkout` it.
 - `LAB list` (the cards) · `LAB triangle|instances|compute|textures [--out F.png] [--size WxH] [--frame N]` (no window) · `LAB lost` (report of a simulated loss) · all: `[--gpu N] [--no-validation]`
 - `LAB proof [--frames N] [--row table|matrix] [--tank 300|60] [--size WxH] [--out F.png]`: the proof scene without a window, with the processor's time a frame, the waits and the card's time by pass. Measure in Release
   (`dotnet run -c Release ...`) with `--no-validation`; 660 frames, the first tenth not counted. With `--row matrix` the processor's work on the matrices is printed apart.

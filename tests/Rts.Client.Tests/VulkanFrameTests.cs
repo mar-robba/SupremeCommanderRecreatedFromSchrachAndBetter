@@ -11,7 +11,8 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class VulkanFrameTests
 {
-    /// <summary>The interface over the menus' moving map and over a game's (VK5): both are there, in many colours, with the letters and lines of the interface.</summary>
+    /// <summary>The interface over the menus' moving map and over a game's (VK5): the world in many colours, and in their places the letters of a
+    /// button and of the clock, and the picture of the minimap. Every kind of shape by itself: <see cref="InterfaceSheetTests"/>.</summary>
     [Theory]
     [InlineData("--menu")]
     [InlineData("--demo")]
@@ -20,16 +21,24 @@ public class VulkanFrameTests
         string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}{screen}.png");
         try
         {
-            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
+            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
 #if DEBUG
             Assert.True(output.Contains("validation on"), "the validation layer is missing: vulkan-validationlayers\n" + output);
 #endif
             var picture = Png.Load(file);
             Assert.Equal((320, 200), (picture.Width, picture.Height));
             Assert.True(Colours(picture.Rgba) > 2000, output);
-            int letters = 0;
-            for (int i = 0; i < picture.Rgba.Length; i += 4) letters += Math.Min(picture.Rgba[i], Math.Min(picture.Rgba[i + 1], picture.Rgba[i + 2])) > 170 ? 1 : 0;
-            Assert.True(letters > 500, $"only {letters} pixels of letters and lines"); // 752 in the menu
+            if (screen == "--menu") Assert.True(Letters(70, 25, 165, 13) > 250, $"UNIT DATABASE: {Letters(70, 25, 165, 13)} pixels of letters"); // 394
+            else
+            {
+                Assert.True(Letters(230, 2, 50, 14) > 45, $"the clock: {Letters(230, 2, 50, 14)} pixels of letters"); // 73
+                int colours = Colours(Part(8, 100, 82, 70));
+                Assert.True(colours > 1000, $"the minimap: {colours} colours"); // 2181; 73 with its signs alone
+            }
+
+            byte[] Part(int x, int y, int width, int height) =>
+                Enumerable.Range(y, height).SelectMany(row => picture.Rgba.AsSpan((row * 320 + x) * 4, width * 4).ToArray()).ToArray();
+            int Letters(int x, int y, int width, int height) => Part(x, y, width, height).Chunk(4).Count(p => p[0] > 170 && p[1] > 170 && p[2] > 170);
         }
         finally { File.Delete(file); }
     }
@@ -89,10 +98,11 @@ public class VulkanFrameTests
         for (int i = 0; i < pictures[0].Length; i += 4)
         {
             int open = pictures[0][i] + pictures[0][i + 1] + pictures[0][i + 2], covered = pictures[1][i] + pictures[1][i + 1] + pictures[1][i + 2];
-            if (Math.Abs(open - covered) <= 9) same++;
+            int x = i / 4 % 320, y = i / 4 / 320;
+            if (Math.Abs(open - covered) <= 9) { if (x is >= 65 and < 150 && y is >= 10 and < 74) same++; } // the ground round the own base: the sky beside the map is always the same
             else if (covered < open * 0.6f) dark++;
         }
-        Assert.True(same > 1500 && dark > 15000, $"in sight {same}, never seen {dark}");
+        Assert.True(same > 2500 && dark > 30000, $"in sight {same}, never seen {dark}"); // 2811 and 36849
     }
 
     /// <summary>(VK5) Round the map lies the biome's dark, not the black of an empty target; a low camera sees blue sky above the hills.</summary>
@@ -346,6 +356,17 @@ public class VulkanFrameTests
         Assert.True(yellow > 330, counted + ": the ground hides boxes"); // 296 then
         Assert.True(red > 250 && blue is > 200 and < 500, counted + ": rings missing, or seen through the hills"); // blue 776 then
         Assert.True(same > 61000, counted);
+    }
+
+    /// <summary>(VK5) More shapes in a frame than <see cref="WorldShapes"/> has room for at the start (4096): the 12 edges of 626 units are all there.</summary>
+    [Fact]
+    public void ACrowdedFrameLosesNoShape()
+    {
+        string[] view = ["--nofog", "--frames", "12", "--camera", "128,128,150", "--exec", "spawn tank 500 me at 128,128"];
+        byte[] plain = Picture("crowd-none", view), with = Picture("crowd", [.. view, "--hitboxes"]);
+        int yellow = 0;
+        for (int i = 0; i < with.Length; i += 4) yellow += with[i] - plain[i] > 20 && with[i + 1] - plain[i + 1] > 20 ? 1 : 0;
+        Assert.True(yellow > 3300, $"yellow {yellow}"); // 3645; 1222 when only the first 4096 are drawn
     }
 
     /// <summary>Pixels that a glow makes brighter, and those of them that are not bright themselves.</summary>

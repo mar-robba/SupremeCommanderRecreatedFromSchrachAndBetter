@@ -35,7 +35,7 @@ void main() {
         gl_Position.xy += vec2(-along.y, along.x) * fromMiddle.x * 2 / size * gl_Position.w;
     } else if (kind == Disc) {
         float away = length(a), nearest = ToScreen(view, a).w - shape.radius;
-        if (nearest <= 0) return;
+        if (nearest <= 0 || shape.radius <= 0) return;
         vec3 right = normalize(cross(a, vec3(view.toScreen[0][1], view.toScreen[1][1], view.toScreen[2][1]))), up = cross(right, a / away);
         reach = shape.radius / away * length(vec3(view.toScreen[0][1], view.toScreen[1][1], view.toScreen[2][1])) * size.y / 2;
         float seen = max(reach, 1);

@@ -57,7 +57,7 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
         var device = frame.Device;
         _pipeline = device.CreatePipeline(new GpuPipeline("interface")
         {
-            Vertex = VulkanFrame.Shader("ui-flat.vert"), Fragment = VulkanFrame.Shader("ui-flat.frag"), Color = VulkanFrame.TargetFormat, Blend = true,
+            Vertex = VulkanFrame.Shader("ui-flat.vert"), Fragment = VulkanFrame.Shader("ui-flat.frag"), Color = VulkanFrame.TargetFormat, Blend = GpuBlend.ByAlpha,
         });
         (_nearest, _smoothing) = (device.CreateSampler("interface, by pixel", linear: false, repeat: false), device.CreateSampler("interface", linear: true, repeat: false));
         MakeRoom(_shapes.Length);

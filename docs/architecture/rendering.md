@@ -38,7 +38,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - `Rendering/`: `TerrainRenderer` (chunk meshes + per-pixel terrain shader (the strata, "Terrain strata" below), sky and water ("Water and sky" below), picking),
   `UnitRenderer` (GPU-instanced procedural models from `UnitModels`/`MeshBuilder`, one draw per blueprint mesh,
   team color per instance, turrets, construction holograms, sun `ShadowMap`), `EffectsRenderer` (projectiles +
-  pooled `ParticleSystem` for `EffectEvent`s, `QuadBatch` quads), `IconRenderer` + `IconAtlas` (procedural
+  pooled `ParticleSystem` for `EffectEvent`s; the door to the card is `EffectQuads`, see "The effects' door"), `IconRenderer` + `IconAtlas` (procedural
   strategic icons, crossfade with meshes; owner session 2026-12-01: F2 = `Hotkeys.StrategicIcons` / `--icons on|off`
   toggles `IconRenderer.Enabled`: off = no icons nor wreck dots, unit meshes at any distance (`MeshesVisible`,
   `UnitRenderer.UnitMeshFade`), props keep `MeshFade`), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
@@ -99,8 +99,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 ## The scene on Vulkan (VK5: `Rendering/Scene/`)
 
 - `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan, `--gfx vk`. `ScenePasses.Record` is
-  the order of the passes: "world" (what is solid, then the sky; 4 samples or 1, color and depth resolved in the pass), "blended" (over it, below), then
-  "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
+  the order of the passes: "sun shadow" (when something casts), the foam of ships, "world" (what is solid, then the sky; 4 samples or 1, color and depth resolved in the pass),
+  what the water mirrors and shows (only with water in sight, "Water" below), "blended" (over it, below), "bloom", then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
   steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
@@ -108,6 +108,10 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - "blended" (VK6, `ScenePasses.Blended`): one sample, into the resolved picture. Order: water, what lies under it, effects, shields, last what `Draw3D` collected.
   `_solidDepth` hides what is behind it and may be read in the same pass (`AheadOf` in `view.glsl` makes map units of it); nobody writes depth there. Edges are made soft by
   the shader. Its pipelines are premultiplied, 1 sample, and never end with `ToWorld`: the card rounds again after blending.
+  **Who adds to it** fills its own two functions, `Declare...` (what it reads, before `Begin`) and the draw, with a pipeline of its own. The water (`DeclareWater`,
+  `Water`) draws first, over what is solid. It leaves no depth, so what stands in it asks the water's level itself: a dome's wall, a flat square of the effects. What is under water is a list
+  of the effects (`EffectQuads`) and is drawn over the water, as smoke is. The clock of the waves is set by `EffectsRenderer.Collect`, once a frame, which also
+  leaves the stamps of the foam.
 - Bloom (passes "bloom", `scene-bloom.frag`): five halvings of what is above 1 in linear light (softly from 0.75 on: sand at noon must not glow), then up again
   into targets of their own, each the level of its size plus the smaller one enlarged: nothing is blended and no picture is written from compute. The composite
   adds it at `PostFx.BloomStrength` before the tone map.
@@ -123,7 +127,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   processor, whether water can show at all and in which rectangle of the screen: from the wet part of each square of 64 x 64 cells. The foam of ships
   (`wake.glsl`) is a grid of cells that hold **the moment at which their foam is gone**: nothing fades it, a stamp only moves that moment forward
   (the greater wins, so the order does not matter), and a frame without stamps has no pass. OpenGL fades a texture 20 times a second instead, and blurs it. The stamps
-  and their clock are those of `WaterSky`; `WaterPasses.Wakes` takes them, so effects must queue them before `ScenePasses.Record`. Two cells a map unit, at
+  and their clock are those of `WaterSky`; `EffectsRenderer.Collect` queues them before `ScenePasses.Record`, `WaterPasses.Wakes` takes them there. Two cells a map unit, at
   most 2048 on a side.
 - The surface (`water.vert/.frag`) is the first draw of the pass "blended", one instanced draw of whole squares, and none when `OnScreen` finds nothing. How far
   the light goes through the water comes from the depth behind the pixel (`_solidDepth`), at every distance; its color and where it ends from the ground's corners, softened
@@ -156,9 +160,12 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   `VulkanFrame.Begin` empties the list, `Scene/WorldShapes.cs` draws it in one instanced draw. So every `DrawWorld` of the frame comes **before**
   `ScenePasses.Record`, and what comes after it does not show. It is the last draw of the pass "blended", over sky, water and effects; it tests
   depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
-  Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground.
+  Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground. A circle has only the pieces that
+  the camera of `FrameView.Current` can tell from an arc (12 to 256).
+- **Who adds to "world"** (R4, VK7: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
+  "blended" and cannot end with `ToWorld`: the grain is for solid things; the shapes of `Draw3D` stay the last draw there.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
-  brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
+  brings a part takes it out there, and out of the list by hand in `FrameViewTests`. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
 - `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
   frame); a point of the screen becomes a direction only through `FrameView.Ray`, which needs no far plane.
 
@@ -692,7 +699,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   carries a flickering frame light. 1 / 2 / 3 emitter spots for footprints < 5 / < 12 / larger, at a hash of the unit
   index on the upper part of its `Visual.Size` box (always the same spots); smoke rate grows with damage and size;
   aircraft leave thinner, shorter-lived smoke (a trail as they fly). `DamageFx.Update` (called by
-  `EffectsRenderer.Draw`) is stateless: a Poisson draw per frame from the rates, scaled by the particle LOD (capacity
+  `EffectsRenderer.Collect`) is stateless: a Poisson draw per frame from the rates, scaled by the particle LOD (capacity
   unchanged); skips units under construction, cloaked, submerged or past 320 u. The char is the unit shader's: the
   team colour's instance w carries `DamageRules.ShaderW` = -damage (0 at half health, -1 dead), **negative** so it
   never collides with the death sequence's packed w (`DeathAnim.PackShaderW`, ≥ 0); the shader reads
@@ -702,6 +709,20 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   camera), a wrapped sun term (× 0.58 .. 1.18) and the dynamic lights scaled by the smoke's own brightness (dark smoke
   only tints near fires). `Lights.ApplyParticles` sets the camera basis, `sunDir`, `smokeLit` (= `Lights.On`) and the
   light textures for both programs.
+- **The effects' door** (VK6). The rules (`EffectsRenderer.Collect`: spawn, age, lights, clock of the water) write quads into `EffectQuads` lists: decals, under
+  water, alpha, additive, projectiles and beams. Behind them stands `QuadBatch` on OpenGL (four corners a quad; pool particles go to `ParticleInstances`) or `EffectRows`
+  on Vulkan: a row of 48 bytes a quad (`EffectRow`), the vertex shader makes the corners. A row has no camera and no free corners: `Billboard` / `Streak` always face the
+  frame's camera, and the nuke's draped squares are rows of their own (`EffectRows.Net`, cells and lift; heights in the shader). `EffectsRenderer.Draw` is OpenGL's half only.
+  Vulkan's is `EffectsRenderer.Upload` -> `Scene/EffectsDraw`: all lists in one buffer, one premultiplied pipeline (`effects.vert` / `.frag`), rows that add light write alpha 0,
+  so smoke and glow are one draw. Order: what lies on the ground among the covering lists, every standing quad (covering lists, then light), what lies on the ground and adds light.
+  What lies flat has cells that take the ground's height (`HeightAt` in `ground.glsl`, or the water's), so a scorch never sinks into a hill: `EffectRows.Flats` 4 x 4 in one draw,
+  a square over 10 units is a draw of its own among the `Nets`. Smoke, fire and glow fade over 0.35 of their size (at most 1.5 / 0.8 units) where they meet `_solidDepth`.
+  `Collect` runs before `ScenePasses.Record` (it sets lights and clock), `Upload` between the two; a frame forgets its rows once drawn, so a menu's map shows none.
+- **Shield domes** (VK6). `ShieldRenderer.Collect` holds the rules for both paths (comes up, collapses, hits, order far to near) and leaves `Rows` (`ShieldRow`, one a dome);
+  `ShieldRenderer.Draw` is OpenGL's half, `Scene/ShieldsDraw` Vulkan's: one instanced draw in the pass `blended`, after the effects. There is no mesh: `shields.vert` makes the smallest
+  upright square of the screen that holds the dome, `shields.frag` finds where the ray of the pixel enters it and leaves it, so both walls come in the right order in one draw, the
+  outline is round and smooth without samples, and the camera may stand inside. A wall fades over 0.7 units before `_solidDepth` or the water's level (water leaves no depth), and with the
+  fog of war (`Visibility`, as on OpenGL). A row carries `ShieldRow.Hits` = 6 ripples; `shields.glsl` and `shields.frag` have the 6 written out.
 - **Soft particles.** `EffectsRenderer.Draw` calls `Lights.CaptureDepth` once a frame after the opaque pass and the
   water, before the particles: `PostFx.CopyDepth` blits the scene depth (a renderbuffer, MSAA or not) into a
   DEPTH_COMPONENT24 texture of the scene size (its own FBO, `_color` as a never-written colour attachment for GL 3.3

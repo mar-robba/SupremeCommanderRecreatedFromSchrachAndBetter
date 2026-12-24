@@ -4418,7 +4418,54 @@ the same five; one visible window of 12 s on the desktop.
 
 **The join.** Git joined `GameSession.FrameVulkan.cs` without a word and it did not compile: it is the second copy of the frame, and R3 had changed what the first one calls.
 
-**Known issues / follow-ups.** A window under Wine stops after 17 pictures (VK8). To be tried by hand: typed text, wheel, free look, clipboard. The rest: ROADMAP "Review findings left open".
+**Known issues / follow-ups.** A window under Wine stops after 17 pictures (VK8). The rest: ROADMAP "Review findings left open".
+
+**Tried with real input after the merge** (private screen, validation on, no message). X11: typed text, shift, held backspace, paste with accents, wheel in a list, zoom: right. Wayland: text, paste and
+wheel right, held backspace slower there. Free look not judged (no world to look at yet). "€" shows as "?" on both engines: the letter is not in `UiFont.Codepoints`.
+
+### (VK5) The frame: sun, ground, fog, sky, lights on Vulkan — report (merged 2026-12-24, fa7ef6e5)
+Seventh module of track R. Thirteen agent runs on Opus (short ones: the 5-hour limit and the 160k rule cut them) and three reviews, each of a part: no fault in the code, two weak tests sent back.
+81 files, +2,834 -221. Merge gate on f4cb1fcc in 4:47: 15 lines green.
+**Nothing changes for the player yet**: OpenGL stays the default.
+
+**What works.** `--gfx vk` shows the map: strata ground, sun shadow, fog of war, sky, dynamic lights, deposits, bloom, tone map, anti-aliasing, and what `Draw3D` draws (rings, order
+markers, ferry routes, ghosts, hit boxes). No unit, no water, no effect yet (R4, VK6), no props (VK7). **Try it:** COMMANDS "Play and client flags", `--gfx vk --demo --nofog --shadow-boxes on`.
+
+**Better than OpenGL, on purpose.** Sky at every quality; one sun shadow map of 2048 with its bias in map units; circles with as many pieces as the camera sees; bloom without additive
+blending, its threshold at 0.75 (0.5 veiled what is dark on sand at noon); the world in `R11G11B10F` with a grain (`Rgba16F` cost 0.5 ms more).
+**Changed on OpenGL too.** A menu or the end of the game during free look gives the pointer back; range rings go through `Draw3D.Line`.
+
+**Checked.** Every biome and quality looked at once; 17 games in a row leave the same 102 card objects; OpenGL against `reference-r1`: 246 pictures compared, 176 differ, 16 of them looked at
+enlarged: version text, single texels of shadows, units moved by parts of a pixel (the reference is older than R3), one light cell in a crowd.
+
+**Numbers** (empty map, 1080p, High; card's time in ms, three runs in turn, machine alone, mains, `performance`, card at 1850-1970 MHz, 65-72 degrees):
+
+| Camera | OpenGL | Vulkan |
+|---|---|---|
+| 40 | 2.53 · 2.53 · 2.52 | 2.54 · 2.55 · 2.45 |
+| 200 | 3.05 · 2.98 · 3.01 | 2.84 · 2.76 · 2.73 |
+
+Equal near, 8 % cheaper far. The processor's part is the same (about 0.1 ms for the scene). Taken once, under load: a 4096 map loads in 11 s against 16-21, card memory 867 MB against 1965;
+256 lights 1.8 ms.
+
+**Known issues / follow-ups.** ROADMAP "Review findings left open".
+
+### (VK6 b) Effects on Vulkan — report (merged 2026-12-24, 5ab1cb3b)
+Eighth module of track R, second half of VK6 (the water is the first, beside it). Nine agent runs on Opus and one review (three small faults, repaired). 58 files, +1,807 -159.
+Merge gate on 9184fd70 in 7:37: 15 lines green. **Nothing changes for the player on OpenGL but one repair**, below.
+
+**What works.** `--gfx vk` draws decals, smoke, fire, glow, projectiles, ribbons, beams, the nuke with its flash, and the shield domes. One buffer of rows of 48 bytes and one pipeline for all
+effects, one draw for all domes (a ray through each); they go into the pass "blended", over the picture with one sample. The rules of the effects are the same code on both engines
+(`Collect` before the frame). **Try it:** `--gfx vk --scene strategic:shields --nofog`, or `--gfx vk --demo --fxtest`.
+
+**Repaired for both engines.** The first snapshot of a game was not filtered by the fog of war: the ring of the enemy commander's arrival showed where the enemy stands, and a scene's
+"EXPERIMENTAL DETECTED" came before the sighting. Whose eyes a game has (player, replay, observer) is one tested function (`GameSession.Watch`).
+
+**Checked.** Eleven games in a row (player, replay, observer) leave nothing on the card, make no pipeline after loading, and a warm frame allocates nothing of its own (`GamesInARowTests`).
+OpenGL against `reference-r1`: 180 of 246 pictures differ (VK5: 176); with the first snapshot unfiltered again all twelve in question return to VK5's counts, so that repair explains them.
+
+**Numbers** (`strategic:shields`, 1080p, card's time, three runs in turn within 0.05 ms, mains, `performance`): effects, domes and overlays 0.06 ms against 0.50; the processor's part 0.02 against
+0.04. The whole frame 4.0 against 5.1, but OpenGL also draws units, trees and water there.
 
 ## Engine area docs: history moved out by (E14)
 

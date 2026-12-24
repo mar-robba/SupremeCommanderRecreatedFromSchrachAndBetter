@@ -19,20 +19,21 @@ public class InterfaceSheetTests
     private static readonly Colour Ground = new(24, 32, 44, 255), Ice = new(150, 205, 255, 255), Amber = new(255, 190, 70, 255), Red = new(230, 70, 60, 255), Glass = new(90, 200, 120, 110), Blue = new(0, 0, 255, 255);
 
     /// <summary>Opens a window that is only a size, runs the body and closes it. One message of the validation layer fails the test.</summary>
-    private static void Run(int width, int height, Action<VulkanFrame> body, float scale = 1)
+    internal static void Run(int width, int height, Action<VulkanFrame> body, float scale = 1)
     {
         var faults = new List<string>();
         var (window, draw) = (GameWindow.Backend, Draw2D.Backend);
         var flat = new VulkanDraw2D();
         var options = new GpuOptions
         {
-            Kind = GpuKind.Cpu, Validation = GpuValidation.Required, OnMessage = m => { if (m.Validation || m.Severity == GpuSeverity.Error) lock (faults) faults.Add(m.Text); },
+            Kind = GpuKind.Cpu, Validation = GpuValidation.Required, OnMessage = m => { if (m.Validation || m.Severity == GpuSeverity.Error || m.Text.Contains("made after loading")) lock (faults) faults.Add(m.Text); },
         };
         try
         {
             GameWindow.Backend = new VulkanWindow(new SizeOnlyWindow { CardScale = scale }, options, flat);
             Draw2D.Backend = flat;
             GameWindow.Open(width, height, "");
+            Rendering.ShadowMap.Frame += 3; // the clouds no longer follow the game clock that another test left (WaterSky.CloudTime)
             try { body(Gfx.Frame); }
             finally { GameWindow.Close(); }
         }
@@ -204,6 +205,7 @@ public class InterfaceSheetTests
             Directory.CreateDirectory(References);
             Png.Save(first, reference);
             File.WriteAllText(madeWith, driver + "\n");
+            Assert.Fail($"'{name}' has a new reference: look at it, then run again without RTS_GPU_BLESS");
         }
         var expected = Png.Load(reference);
         Assert.Equal((expected.Width, expected.Height), (first.Width, first.Height));
@@ -323,18 +325,21 @@ public class InterfaceSheetTests
     {
         var types = typeof(VulkanDraw2D).Assembly.GetTypes().Where(t => t.IsValueType).ToLookup(t => t.Name);
         var compared = new HashSet<string>();
-        var wrong = new List<string>();
+        var (wrong, without) = (new List<string>(), new SortedSet<string>());
         foreach (var (shader, structure) in SpirvStructs.Shared(typeof(VulkanDraw2D).Assembly))
         {
             var named = types[structure.Name].ToList();
             if (named.Count > 1) named.RemoveAll(t => t.Namespace != typeof(ShaderData.View).Namespace); // the model studio has a View too
-            if (named is not [var twin]) continue;
+            if (named is not [var twin]) { without.Add(structure.Name); continue; }
             wrong.AddRange(SpirvStructs.Differences(structure, twin).Select(d => $"{shader}: {d}"));
             compared.Add(structure.Name);
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         string[] all = ["FlatShape", "FlatParameters", "View", "Sun", "Fog", "Sky", "Lights", "Ground", "GroundCorner", "GroundPiece", "Deposit", "GroundParameters", "DepositParameters", "SkyParameters", "WorldShape", "WorldShapeParameters",
-            "BloomParameters", "CompositeParameters", "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "MirrorParameters", "SkyPictureParameters"];
-        Assert.True(!all.Except(compared).Any(), "without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
+            "BloomParameters", "CompositeParameters", "EffectRow", "EffectParameters", "ShieldRow", "ShieldParameters",
+            "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "MirrorParameters", "SkyPictureParameters"];
+        Assert.True(!all.Except(compared).Any(), "in no shader, or without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
+        without.Remove("Box"); // of the test's boxes: two more structs of C# have that name
+        Assert.True(without.Count == 0, "structures of shaders without one C# struct of their name: " + string.Join(" ", without));
     }
 }

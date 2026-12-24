@@ -360,6 +360,13 @@ public sealed unsafe class SdlInputTests : IDisposable
         Assert.Equal(new Vector2(1200, 300), UserInput.MousePosition());
         MouseTo(1190, 310, -10, 10); // the system's again
         Assert.Equal(new Vector2(1190, 310), UserInput.MousePosition());
+
+        Down(SDL_Scancode.SDL_SCANCODE_W);
+        Frame();
+        Assert.True(cam.FreeLooking && UserInput.IsCursorHidden());
+        Window(SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST); // Alt+Tab with the key held: no release comes
+        Frame();
+        Assert.False(cam.FreeLooking || UserInput.IsCursorHidden());
         Assert.False(UserInput.IsCursorOnScreen());
     }
 

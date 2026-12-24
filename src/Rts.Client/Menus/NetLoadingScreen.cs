@@ -104,7 +104,7 @@ public sealed partial class NetLoadingScreen : IScreen
             var rec = loaded != null ? LoadedRecording(loaded, cfg, army) : NetGameConfig.Recording(start, cfg, sim, army, map);
             _game.CaptureSave = rec.CaptureForNet; // (10a-3) this peer's file of a multiplayer save
             _session = new GameSession(_app.Db, sim, cfg, army, _opt, _app.Audio, rec,
-                wrapHooks: inner => _game.CreateHooks(inner));
+                wrapHooks: inner => _game.CreateHooks(inner), observer: _game.IsObserver);
             _game.AttachRunner(_session.Runner);
             _game.ReportLoaded(hash);
         }

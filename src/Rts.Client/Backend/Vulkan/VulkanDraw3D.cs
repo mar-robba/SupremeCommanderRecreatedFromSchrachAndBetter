@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Rts.Platform;
+using Rts.Client.Rendering;
 
 namespace Rts.Client;
 
@@ -40,8 +41,15 @@ public sealed class VulkanDraw3D : IDraw3D
 
     // ---------------------------------------------------------------- shapes
 
-    /// <summary>Straight pieces of a circle: a corner of it is nowhere far enough from the arc to be seen.</summary>
-    private const int CirclePieces = 96;
+    /// <summary>Straight pieces of a circle: as few as keep each of them within half a pixel of the arc, where the circle is nearest to the camera of
+    /// <see cref="FrameView.Current"/>. A selected structure far away needs 12, a radar's range round the camera the most.</summary>
+    private static int PiecesOf(Vector3 centre, float radius)
+    {
+        var view = FrameView.Current;
+        float away = MathF.Max(MathF.Abs(Vector3.Distance(view.CamPos, centre) - radius), 0.01f);
+        float pixels = radius / away * view.ScreenH * view.Proj.M22 / 2; // the radius; a piece lies radius * angle^2 / 8 inside the arc
+        return (int)Math.Clamp(MathF.Ceiling(MathF.PI * MathF.Sqrt(pixels)), 12, 256);
+    }
 
     private readonly List<WorldShape> _shapes = [];
     private readonly Stack<Matrix4x4> _kept = [];
@@ -76,9 +84,10 @@ public sealed class VulkanDraw3D : IDraw3D
     {
         var turn = Quaternion.CreateFromAxisAngle(Vector3.Normalize(axis), angle * MathF.PI / 180);
         Vector3 right = Vector3.Transform(Vector3.UnitX * radius, turn), up = Vector3.Transform(Vector3.UnitY * radius, turn), before = centre + right;
-        for (int i = 1; i <= CirclePieces; i++)
+        int pieces = PiecesOf(Placed(centre), radius);
+        for (int i = 1; i <= pieces; i++)
         {
-            var (sin, cos) = MathF.SinCos(i % CirclePieces * MathF.Tau / CirclePieces);
+            var (sin, cos) = MathF.SinCos(i % pieces * MathF.Tau / pieces);
             var next = centre + right * cos + up * sin;
             Line(before, next, colour);
             before = next;

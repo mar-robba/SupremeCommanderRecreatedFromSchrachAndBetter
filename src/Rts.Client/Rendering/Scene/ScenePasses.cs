@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Rts.Platform;
 using Rts.Gpu;
+using Rts.Client.Rendering.Scene;
 using Rts.Client.ShaderData;
 
 namespace Rts.Client.Rendering;
@@ -72,6 +73,10 @@ public sealed class ScenePasses : IDisposable
     private readonly WorldShapes _shapes;
     private readonly WaterPasses _water;
     private readonly SkyPicture _skyPicture;
+    /// <summary>(VK6) Takes the effects of the frame before <see cref="Record"/>.</summary>
+    public EffectsDraw EffectsDraw { get; }
+    /// <summary>(VK6) Takes the domes of the frame before <see cref="Record"/>.</summary>
+    public ShieldsDraw ShieldsDraw { get; }
 
     /// <summary>In the constructor of <see cref="VulkanFrame"/>, before EndLoading: every pipeline of the scene is made here.</summary>
     public ScenePasses(GpuDevice device)
@@ -96,6 +101,8 @@ public sealed class ScenePasses : IDisposable
         _shapes = new WorldShapes(device);
         _water = new WaterPasses(device);
         _skyPicture = new SkyPicture(device);
+        EffectsDraw = new EffectsDraw(device);
+        ShieldsDraw = new ShieldsDraw(device);
     }
 
     private TextureHandle Level(string name, int level) =>
@@ -282,10 +289,20 @@ public sealed class ScenePasses : IDisposable
         _water.Draw(commands, Blocks(commands), commands.AddressOf(_lights), map.Addresses(commands).Corners, commands.NumberOf(_solidDepth), _water.Mirrors ? commands.NumberOf(_skyPicture.Texture) : 0, width, height);
 
     /// <summary>(VK6 b) What <see cref="Effects"/> reads beside the map, the frame, the lights and <see cref="_solidDepth"/>.</summary>
-    private void DeclareEffects(GpuPass pass) { }
+    private void DeclareEffects(GpuPass pass)
+    {
+        EffectsDraw.Declare(pass);
+        ShieldsDraw.Declare(pass);
+    }
 
     /// <summary>(VK6 b) Decals, what is under water, smoke, glow, projectiles, shields.</summary>
-    private void Effects(GpuCommands commands, SceneMap map, int width, int height) { }
+    private void Effects(GpuCommands commands, SceneMap map, int width, int height)
+    {
+        var (view, sun, fog, _) = Blocks(commands);
+        var (ground, corners, _) = map.Addresses(commands);
+        EffectsDraw.Draw(commands, view, sun, commands.AddressOf(_lights), ground, corners, commands.NumberOf(_solidDepth), _device.NumberOf(_smooth));
+        ShieldsDraw.Draw(commands, view, fog, ground, commands.NumberOf(_solidDepth), _device.NumberOf(_smooth));
+    }
 
     /// <summary>The glow of what is brighter than 1, ready in <c>_up[0]</c> at half the size: down through the levels, and up again.</summary>
     private void Bloom(VulkanFrame frame, int width, int height)
@@ -348,6 +365,8 @@ public sealed class ScenePasses : IDisposable
         _shapes.Dispose();
         _water.Dispose();
         _skyPicture.Dispose();
+        EffectsDraw.Dispose();
+        ShieldsDraw.Dispose();
         _device.Destroy(_shadowMap);
         _device.Destroy(_noise);
         _device.Destroy(_picture);
