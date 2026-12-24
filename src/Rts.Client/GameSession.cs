@@ -198,6 +198,8 @@ public sealed partial class GameSession : IDisposable
     public SelectionController Selection => _selection;
     public SnapshotInterpolator Snapshots => _interp;
     public FogRenderer Fog => _fog;
+    /// <summary>(R4) What draws the units on Vulkan; null on OpenGL.</summary>
+    public UnitPass? Units => _units;
     /// <summary>True in sandbox mode (snapshots carry <c>Sandbox</c> status).</summary>
     public bool IsSandbox => _sandbox != null;
 

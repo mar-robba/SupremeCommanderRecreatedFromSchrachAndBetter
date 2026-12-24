@@ -4,7 +4,7 @@
 layout(location = 0) in vec4 placeAndOpen;
 layout(location = 1) in vec4 normalAndAlong;
 layout(location = 2) in vec4 colorAndAlong;
-layout(location = 3) flat in uvec2 made; // the number of a pattern never goes as a float between the corners: on a splinter of a triangle that comes out as another texture's
+layout(location = 3) flat in uvec4 made; // the number of a pattern never goes as a float between the corners: on a splinter of a triangle that comes out as another texture's
 layout(location = 0) out vec4 result;
 vec3 place = placeAndOpen.xyz;
 #include "units-light.glsl"
@@ -17,5 +17,6 @@ void Shade() {
         vec4 read = texture(FromTable(made.x & 0xfffu, materials.smoothing), vec2(normalAndAlong.w, colorAndAlong.w));
         Patterned(c, read.r * LightestSkin, read.a, made.x);
     }
+    c.color *= Dusty(dot(UpOf(made.z), place) - uintBitsToFloat(made.w));
     result = Lit(c, n, n, surface.xy, placeAndOpen.w, colorAndAlong.rgb);
 }
