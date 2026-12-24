@@ -248,6 +248,25 @@ public sealed unsafe class GpuCommands
         _api.vkCmdDrawIndexed(_list, (uint)indices, (uint)instances, (uint)firstIndex, 0, (uint)firstInstance);
     }
 
+    /// <summary>
+    /// One call for many indexed draws, whose numbers the card reads from rows <paramref name="first"/> onwards of a buffer declared with
+    /// <see cref="GpuPass.Draws"/>. What the rows say cannot be checked here: a row past the corners bound is the caller's fault.
+    /// </summary>
+    public void DrawIndexedIndirect(BufferHandle draws, int first, int count)
+    {
+        InPass("DrawIndexedIndirect", drawing: true);
+        BufferRecord record = _device.Get(draws);
+        if (_pass.UseOf(record) != GpuUse.IndirectRead) throw new GpuException($"{InWords()} takes its draws from '{record.Name}', which it does not declare as Draws");
+        if (_indices == 0) throw new GpuException($"{InWords()}: no corners bound (BindIndices)");
+        if (first < 0 || count < 0 || ((long)first + count) * sizeof(IndexedDraw) > record.Size)
+            throw new GpuException($"{InWords()}: draws {first} to {(long)first + count} of {record.Size / sizeof(IndexedDraw)}");
+        if (count > _device.MaxIndirectDraws) throw new GpuException($"{InWords()}: {count} draws, the card takes {_device.MaxIndirectDraws} in one call");
+        HasPipeline("DrawIndexedIndirect");
+        _api.vkCmdDrawIndexedIndirect(_list, record.Buffer, (ulong)first * (ulong)sizeof(IndexedDraw), (uint)count, (uint)sizeof(IndexedDraw));
+
+        string InWords() => $"DrawIndexedIndirect in pass '{_pass.Name}'"; // only for a refusal: every frame comes here
+    }
+
     public void Dispatch(int x, int y = 1, int z = 1)
     {
         InPass("Dispatch", drawing: false);

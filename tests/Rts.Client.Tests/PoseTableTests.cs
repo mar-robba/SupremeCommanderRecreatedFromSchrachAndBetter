@@ -14,12 +14,12 @@ namespace Rts.Client.Tests;
 public class PoseTableTests
 {
     private const int Slots = 4096;
-    private static readonly BlueprintDb Db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
-    private static readonly Terrain Hills = PoseRulesTests.MakeHills();
+    internal static readonly BlueprintDb Db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+    internal static readonly Terrain Hills = PoseRulesTests.MakeHills();
     private static readonly Terrain Flat = new(128, 128, Enumerable.Repeat(10f, 129 * 129).ToArray(), 0f, [], [new Vector2(20, 20), new Vector2(100, 100)], 1);
 
     /// <summary>Every other slot, so that slot and place in the snapshot differ.</summary>
-    private static SimSnapshot Crowd(int tick, int n, Terrain terrain, int seed = 3)
+    internal static SimSnapshot Crowd(int tick, int n, Terrain terrain, int seed = 3)
     {
         var s = new SimSnapshot { Tick = tick, SlotToView = new int[Slots], Units = new UnitView[n], Weapons = new WeaponView[n * UnitStore.MaxWeapons], UnitCount = n };
         Array.Fill(s.SlotToView, -1);

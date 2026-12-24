@@ -49,6 +49,7 @@ public sealed partial class GameSession : IDisposable
     private readonly TerrainRenderer _terrainR = null!;
     /// <summary>(VK5) Ground and fog on Vulkan; null on OpenGL.</summary>
     private readonly SceneMap? _sceneMap;
+    private readonly UnitPass? _units; // (R4) the units on Vulkan
     private readonly UnitRenderer _unitR = null!;
     private readonly EffectsRenderer _fx = null!;
     private readonly FogRenderer _fog;
@@ -104,6 +105,7 @@ public sealed partial class GameSession : IDisposable
         else _sceneMap = Gfx.Frame.Scene.Load(terrain, cfg.EffectiveBiome); // (VK5)
         GpuMemory.Claim("ground+water"); // (R1)
         if (!Gfx.Vulkan) _unitR = new UnitRenderer(db, terrain);
+        else _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
         GpuMemory.Claim("units"); // (R1)
         if (!Gfx.Vulkan) _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;
@@ -122,6 +124,7 @@ public sealed partial class GameSession : IDisposable
         Ctx.Fog = _fog;
         Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
         _fx = new EffectsRenderer(Ctx, opt.FxTest);
+        if (_units != null) _units.Selection.WarpsIn = (unit, gen) => _fx.Deaths.WarpFrac(unit, gen, out _);
         GpuMemory.Claim("effects"); // (R1)
         _perf = new PerfOverlay();
         _aiIntent = new AiIntentOverlay(Ctx, opt.AiIntent);
@@ -195,6 +198,8 @@ public sealed partial class GameSession : IDisposable
     public SelectionController Selection => _selection;
     public SnapshotInterpolator Snapshots => _interp;
     public FogRenderer Fog => _fog;
+    /// <summary>(R4) What draws the units on Vulkan; null on OpenGL.</summary>
+    public UnitPass? Units => _units;
     /// <summary>True in sandbox mode (snapshots carry <c>Sandbox</c> status).</summary>
     public bool IsSandbox => _sandbox != null;
 
@@ -236,6 +241,7 @@ public sealed partial class GameSession : IDisposable
         _unitR?.Dispose();
         _interp.Poses?.Dispose();
         _terrainR?.Dispose();
+        _units?.Dispose();
         _sceneMap?.Dispose();
     }
 }

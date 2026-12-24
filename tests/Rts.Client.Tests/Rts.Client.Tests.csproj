@@ -32,5 +32,7 @@
     <Compile Include="..\Rts.Gpu.Tests\CpuDevice.cs" Link="CpuDevice.cs" />
   </ItemGroup>
 
+  <!-- Shaders that only a test runs, with the game's own includes: some run a function of them on the processor-only driver. -->
   <Import Project="..\..\tools\gpu\Shaders.targets" />
+
 </Project>

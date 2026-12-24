@@ -26,6 +26,9 @@ internal enum GpuUse
 
     /// <summary>The corners of an indexed draw.</summary>
     IndexInput,
+
+    /// <summary>The draws themselves: rows of <see cref="IndexedDraw"/> that an indirect call reads.</summary>
+    IndirectRead,
     CopySource,
     CopyTarget,
     HostRead,
@@ -54,6 +57,7 @@ public sealed unsafe partial class GpuDevice
         GpuUse.ShaderRead => (AnyShader, VkAccessFlags2.ShaderStorageRead, VkImageLayout.General),
         GpuUse.ComputeWrite => (VkPipelineStageFlags2.ComputeShader, VkAccessFlags2.ShaderStorageRead | VkAccessFlags2.ShaderStorageWrite, VkImageLayout.General),
         GpuUse.IndexInput => (VkPipelineStageFlags2.IndexInput, VkAccessFlags2.IndexRead, VkImageLayout.General),
+        GpuUse.IndirectRead => (VkPipelineStageFlags2.DrawIndirect, VkAccessFlags2.IndirectCommandRead, VkImageLayout.General),
         GpuUse.CopySource => (VkPipelineStageFlags2.Copy, VkAccessFlags2.TransferRead, VkImageLayout.TransferSrcOptimal),
         GpuUse.CopyTarget => (VkPipelineStageFlags2.Copy, VkAccessFlags2.TransferWrite, VkImageLayout.TransferDstOptimal),
         GpuUse.HostRead => (VkPipelineStageFlags2.Host, VkAccessFlags2.HostRead, VkImageLayout.General),
@@ -76,7 +80,7 @@ public sealed unsafe partial class GpuDevice
         foreach (var (record, use, discards) in uses)
         {
             GpuUse last = record.Last;
-            if (last == use && use is GpuUse.Sampled or GpuUse.ShaderRead or GpuUse.IndexInput) continue;
+            if (last == use && use is GpuUse.Sampled or GpuUse.ShaderRead or GpuUse.IndexInput or GpuUse.IndirectRead) continue;
             if (record is TextureRecord texture)
             {
                 images[count++] = Transition(texture, last, use, 0, texture.Mips, discards);

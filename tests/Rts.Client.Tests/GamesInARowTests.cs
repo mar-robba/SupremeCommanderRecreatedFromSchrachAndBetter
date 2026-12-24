@@ -9,7 +9,7 @@ using Rts.Sim.Persistence;
 namespace Rts.Client.Tests;
 
 /// <summary>
-/// (VK6) Whole games one after the other on Vulkan as the menus start and end them (<see cref="GameSession"/>: ground, fog of war, effects, shields, what lies
+/// (VK6) Whole games one after the other on Vulkan as the menus start and end them (<see cref="GameSession"/>: ground, water, fog of war, units, effects, shields, what lies
 /// flat on the screen), on the processor-only driver, without a window. <see cref="InterfaceSheetTests.Run"/> fails on a pipeline made after loading.
 /// </summary>
 [Collection("HotkeyTable")] // the doors are shared by the whole process
@@ -20,10 +20,10 @@ public class GamesInARowTests
 
     private enum Who { Player, Replay, Observer }
 
-    /// <summary>Shields under fire, seen by <paramref name="who"/>; a screenshot's options: no sound, nothing of the mouse.</summary>
-    private static GameSession Start(Who who)
+    /// <summary>Shields under fire on a dry map, or two fleets at sea, seen by <paramref name="who"/>; a screenshot's options: no sound, nothing of the mouse.</summary>
+    private static GameSession Start(Who who, bool sea)
     {
-        var opt = ClientOptions.Parse(["--scene", "strategic:shields", "--seed", "42", "--hidden", "--screenshot", "none.png"]);
+        var opt = ClientOptions.Parse(["--scene", sea ? "naval" : "strategic:shields", "--seed", "42", "--hidden", "--screenshot", "none.png"]);
         var cfg = GameConfig.FromOptions(opt);
         Simulation sim = GameSession.CreateSimulation(Db, cfg, out int local);
         ReplayPlayer? replay = null;
@@ -63,22 +63,32 @@ public class GamesInARowTests
             InterfaceSheetTests.Run(320, 200, frame =>
             {
                 using var asInTheGame = new ShieldsDrawTests.OnVulkan();
-                int after = 0;
+                List<string> after = [];
                 for (int game = 0; game <= 10; game++)
                 {
                     var who = (Who)(game % 3);
-                    using (GameSession session = Start(who))
+                    bool sea = game % 2 == 1, fog = who == Who.Player && !sea; // the fleets are shown without fog
+                    using (GameSession session = Start(who, sea))
                     {
-                        for (int i = 0; i < 25 * FrameClock.FramesPerTick; i++) session.Snapshots.Update(); // the domes are up
-                        Frames(session, 4);
+                        for (int i = 0; i < 25 * FrameClock.FramesPerTick; i++) session.Snapshots.Update(); // the domes are up, the ships move
+                        var passes = new HashSet<string>();
+                        for (int i = 0; i < (sea ? 10 : 4); i++) // a ship leaves foam every 0.08 s
+                        {
+                            Frames(session, 1);
+                            foreach (var pass in frame.Device.PassTimes) passes.Add(pass.Pass);
+                        }
                         var seen = session.Snapshots.Current;
-                        Assert.True(seen.ShieldCount > 0 && seen.Shields[0].Up, $"game {game}: no dome in the picture");
-                        Assert.True(seen.ViewArmy == (who == Who.Player ? session.LocalArmy : -1), $"game {game}, {who}: seen by army {seen.ViewArmy}");
-                        Assert.Equal(who == Who.Player, session.Fog.Active);
-                        if (game == 0) AWarmFrameAllocatesNothing(session);
+                        if (sea) Assert.True(passes.Contains("wakes") && passes.Contains("water mirror"), $"game {game}: no foam or no water, only {string.Join(", ", passes)}");
+                        else Assert.True(seen.ShieldCount > 0 && seen.Shields[0].Up, $"game {game}: no dome in the picture");
+                        Assert.True(session.Units!.Seen.Groups > 0 && session.Units.Shading.Groups > 0, $"game {game}: no unit in the picture, or none in the sun's shadow map");
+                        Assert.True(seen.ViewArmy == (fog ? session.LocalArmy : -1), $"game {game}, {who}: seen by army {seen.ViewArmy}");
+                        Assert.Equal(fog, session.Fog.Active);
+                        if (game < 2) AWarmFrameAllocatesNothing(session);
                     }
-                    if (game == 0) after = frame.Device.LiveResourceCount; // the first game brings what the program keeps
-                    Assert.True(after == frame.Device.LiveResourceCount, $"after game {game}: {frame.Device.LiveResourceCount} things on the card, {after} after the first");
+                    // Letters are made when a size is first written (an alert may come in any game), and the program keeps them.
+                    List<string> now = [.. frame.Device.LiveResources().Where(thing => !thing.StartsWith("texture 'letters "))], gone = [.. after];
+                    if (game == 0) after = [.. now]; // the first game brings what the program keeps
+                    else Assert.True(now.RemoveAll(gone.Remove) == after.Count && now.Count == 0, $"after game {game} there is also {string.Join(", ", now)}; no more: {string.Join(", ", gone)}");
                 }
             });
         }

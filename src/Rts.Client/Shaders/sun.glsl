@@ -42,7 +42,7 @@ vec3 SunAndSky(Sun sun, vec3 n, float shadow) {
 // The sun mirrored by a rough surface (GGX, Schlick-Smith, Schlick), times N.L; toEye has length 1, f0 is the color seen head-on.
 vec3 SunGloss(Sun sun, vec3 n, vec3 toEye, vec3 f0, float rough) {
     vec3 l = sun.direction.xyz, h = normalize(l + toEye);
-    float ndl = max(dot(n, l), 0), ndv = max(dot(n, toEye), 1e-3), ndh = max(dot(n, h), 0), vdh = max(dot(toEye, h), 0);
+    float ndl = max(dot(n, l), 0), ndv = max(dot(n, toEye), 1e-3), ndh = max(dot(n, h), 0), vdh = clamp(dot(toEye, h), 0, 1);
     float a = max(rough * rough, 0.002), a2 = a * a;
     float d = ndh * ndh * (a2 - 1) + 1;
     float k = (rough + 1) * (rough + 1) * 0.125;

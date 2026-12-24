@@ -33,9 +33,15 @@ src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints
 src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
+src/Rts.Client/Rendering/Core/MeshPool.cs: MeshPool -- The models of all blueprints on the card:
+src/Rts.Client/Rendering/Core/ModelMesh.cs: ModelMesh -- A blueprint's model as the card wants it (units.glsl), before any card has it:
 src/Rts.Client/Rendering/Core/PoseRules.cs: PoseKind{Ground Hover Structure Naval Air}, PoseRules -- What a unit leans on:
 src/Rts.Client/Rendering/Core/PoseTable.cs: PoseTable -- (R3) How every unit stands at the last two snapshots:
 src/Rts.Client/Rendering/Core/UnitLists.cs: UnitList{Status Burning Builders Fatboys Teleporting Aircraft Kennels Upgrading Wakes IconStructures IconGround IconAir IconCommand Hurt Hit Working MotionSounds Commanders Experimentals IdleEngineers IdleFactories Ordered Structures Mobiles}, UnitLists, SlotSet, SnapshotSlots -- What the code of a frame looks for among all units, one name for each question.
+src/Rts.Client/Rendering/Core/UnitPass.cs: UnitPipelines, FrameAddresses, UnitPass -- The pipelines of UnitPass:
+src/Rts.Client/Rendering/Core/UnitSelection.cs: UnitLook{Solid Building WarpingIn Submerged Cloaked Cad}, UnitSelection, UnitDraws -- How a unit of the snapshot is drawn:
+src/Rts.Client/Rendering/Core/UnitSkins.cs: UnitSkins -- What the surfaces of units are made of, on the card:
+src/Rts.Client/Rendering/Core/UnitTable.cs: UnitTable -- The two tables of a PoseTable on the card.
 src/Rts.Client/Rendering/CpuMemory.cs: CpuMemory -- (R1) CPU memory by owner in a measured run.
 src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):
 src/Rts.Client/Rendering/DeathAnim.cs: DeathKind{None AirCrash ShipSink Collapse BigFall CommanderFall}, DeathStart, DeathPose, DeathPlan, DeathAnim -- Death sequence of a unit that left the snapshot (DeathAnimator).
@@ -117,9 +123,11 @@ src/Rts.Client/Rendering/Scene/SceneMap.cs: SceneMap -- (VK5) The world on Vulka
 src/Rts.Client/Rendering/Scene/ScenePasses.cs: ScenePasses -- (VK5) The world on Vulkan, the half that lives as long as the device:
 src/Rts.Client/Rendering/Scene/SceneProps.cs: SceneProps -- (VK7) The trees and rocks of one map on the card:
 src/Rts.Client/Rendering/Scene/SceneSky.cs: SceneSky -- (VK5) What sky.glsl reads for this frame:
-src/Rts.Client/Rendering/Scene/ShadowBoxes.cs: ShadowBoxes -- (VK5) --shadow-boxes on|off:
 src/Rts.Client/Rendering/Scene/ShieldsDraw.cs: ShieldRow, ShieldsDraw -- One dome of a frame, from ShieldRenderer.Collect, and as the card reads it (shields.glsl, the same fields).
+src/Rts.Client/Rendering/Scene/SkyPicture.cs: SkyPicture -- (VK6) The upper half of the sky by direction, small and without the sun's disc, for what mirrors it (SkyPlace of sky.glsl).
 src/Rts.Client/Rendering/Scene/SunShadowFit.cs: SunShadowFit -- Which part of the ground the sun's shadow map covers, and the matrix into it.
+src/Rts.Client/Rendering/Scene/WaterMap.cs: WaterMap -- (VK6) The water of one map:
+src/Rts.Client/Rendering/Scene/WaterPasses.cs: WaterPasses -- (VK6) The passes of the water, as long as the device:
 src/Rts.Client/Rendering/Scene/WorldShapes.cs: WorldShapes -- (VK5) Range rings, order markers, ferry routes, ghosts of buildings:
 src/Rts.Client/Rendering/SelectionRangeOverlay.cs: SelectionRangeOverlay -- (10b-2, G20) Range and intel rings of the selected units and structures:
 src/Rts.Client/Rendering/Shaders/Atmosphere.cs: Atmosphere -- Global lighting / haze parameters shared by every world shader (SupCom-like warm sun, cool sky).

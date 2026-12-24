@@ -57,7 +57,7 @@ internal sealed unsafe class GpuAdapter
             if (Extensions.Contains("VK_EXT_device_fault")) f13.pNext = &faults;
             var f = new VkPhysicalDeviceFeatures2 { pNext = &f12 };
             api.vkGetPhysicalDeviceFeatures2(handle, &f);
-            missing.AddRange(Lacking(f12, f13));
+            missing.AddRange(Lacking(f.features, f12, f13));
             indirectCount = f12.drawIndirectCount;
             fault = faults.deviceFault;
         }
@@ -90,8 +90,9 @@ internal sealed unsafe class GpuAdapter
     }
 
     /// <summary>The features enabled on every card. <see cref="Lacking"/> asks for each of them (AdapterTests compares the two).</summary>
-    internal static void Required(out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13)
+    internal static void Required(out VkPhysicalDeviceFeatures core, out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13)
     {
+        core = new VkPhysicalDeviceFeatures { multiDrawIndirect = true, drawIndirectFirstInstance = true };
         f13 = new VkPhysicalDeviceVulkan13Features { dynamicRendering = true, synchronization2 = true };
         f12 = new VkPhysicalDeviceVulkan12Features
         {
@@ -102,9 +103,11 @@ internal sealed unsafe class GpuAdapter
     }
 
     /// <summary>What of <see cref="Required"/> a card lacks, in words.</summary>
-    internal static List<string> Lacking(in VkPhysicalDeviceVulkan12Features f12, in VkPhysicalDeviceVulkan13Features f13)
+    internal static List<string> Lacking(in VkPhysicalDeviceFeatures core, in VkPhysicalDeviceVulkan12Features f12, in VkPhysicalDeviceVulkan13Features f13)
     {
         var missing = new List<string>();
+        Need(core.multiDrawIndirect, "many draws in one indirect call");
+        Need(core.drawIndirectFirstInstance, "a first instance in an indirect draw");
         Need(f13.dynamicRendering, "dynamic rendering");
         Need(f13.synchronization2, "synchronization2");
         Need(f12.timelineSemaphore, "timeline semaphores");

@@ -57,6 +57,11 @@ public class BarrierTests
         Pass("write -> corners", p => p.Indices(rows), Text(ComputeShader, Written, IndexInput, IndexRead));
         Pass("corners -> corners", p => p.Indices(rows));
         Pass("corners -> write", p => p.Writes(rows), Text(IndexInput, IndexRead, ComputeShader, Written));
+        Pass("write -> draws", p => p.Draws(rows), Text(ComputeShader, Written, DrawIndirect, IndirectCommandRead));
+        Pass("draws -> draws", p => p.Draws(rows));
+        Pass("draws -> read", p => p.Reads(rows), Text(DrawIndirect, IndirectCommandRead, Shaders, ShaderStorageRead));
+        Pass("read -> draws", p => p.Draws(rows), Text(Shaders, ShaderStorageRead, DrawIndirect, IndirectCommandRead));
+        Pass("draws -> write", p => p.Writes(rows), Text(DrawIndirect, IndirectCommandRead, ComputeShader, Written));
         Pass("first target", p => p.Color(picture, System.Numerics.Vector4.One), Text(AllCommands, MemoryRead | MemoryWrite, ColorAttachmentOutput, Drawn, nothing, target));
         Pass("target -> target, kept", p => p.Color(picture, null), Text(ColorAttachmentOutput, Drawn, ColorAttachmentOutput, Drawn, target, target));
         Pass("target -> sampled", p => p.Reads(picture), toSampled);

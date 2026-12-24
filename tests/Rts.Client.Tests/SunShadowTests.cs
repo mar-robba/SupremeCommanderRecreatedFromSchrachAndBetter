@@ -61,6 +61,21 @@ public class SunShadowTests
         }
     }
 
+    /// <summary>A triangle turns the same way round in the map as in the picture: both draw only fronts.</summary>
+    [Fact]
+    public void AFrontStaysAFront()
+    {
+        var fit = Fit(new Vector3(300, 4, 200), 50, out _);
+        Vector3[] flat = [new(300, 4, 200), new(300, 4, 210), new(310, 4, 200)]; // seen from above by both
+        float Turn(Matrix4x4 to)
+        {
+            Vector2[] at = [.. flat.Select(p => { Vector4 c = Vector4.Transform(new Vector4(fit.View.FromCamera(p), 1), to); return new Vector2(c.X, c.Y) / c.W; })];
+            var (a, b) = (at[1] - at[0], at[2] - at[0]);
+            return a.X * b.Y - a.Y * b.X;
+        }
+        Assert.True(Turn(fit.Map) * Turn(fit.View.ToScreen) > 0);
+    }
+
     [Fact]
     public void NearerToTheSunIsDeeper()
     {

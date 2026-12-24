@@ -42,12 +42,13 @@ public class AdapterTests
     [Fact]
     public void EveryFeatureThatIsEnabledIsAskedOfTheCard()
     {
-        GpuAdapter.Required(out var f12, out var f13);
-        Assert.Empty(GpuAdapter.Lacking(f12, f13));
-        FieldInfo[] in12 = On(f12), in13 = On(f13);
-        Assert.True(in12.Length >= 7 && in13.Length >= 2, $"{in12.Length} and {in13.Length} features seen");
-        foreach (FieldInfo feature in in12) Assert.True(GpuAdapter.Lacking(Without(f12, feature), f13).Count == 1, feature.Name + " is enabled, a card without it is accepted");
-        foreach (FieldInfo feature in in13) Assert.True(GpuAdapter.Lacking(f12, Without(f13, feature)).Count == 1, feature.Name + " is enabled, a card without it is accepted");
+        GpuAdapter.Required(out var core, out var f12, out var f13);
+        Assert.Empty(GpuAdapter.Lacking(core, f12, f13));
+        FieldInfo[] inCore = On(core), in12 = On(f12), in13 = On(f13);
+        Assert.True(inCore.Length >= 2 && in12.Length >= 7 && in13.Length >= 2, $"{inCore.Length}, {in12.Length} and {in13.Length} features seen");
+        foreach (FieldInfo feature in inCore) Assert.True(GpuAdapter.Lacking(Without(core, feature), f12, f13).Count == 1, feature.Name + " is enabled, a card without it is accepted");
+        foreach (FieldInfo feature in in12) Assert.True(GpuAdapter.Lacking(core, Without(f12, feature), f13).Count == 1, feature.Name + " is enabled, a card without it is accepted");
+        foreach (FieldInfo feature in in13) Assert.True(GpuAdapter.Lacking(core, f12, Without(f13, feature)).Count == 1, feature.Name + " is enabled, a card without it is accepted");
 
         static FieldInfo[] On<T>(T features) where T : struct =>
             typeof(T).GetFields().Where(f => f.FieldType.Name == "VkBool32" && !f.GetValue(features)!.Equals(Activator.CreateInstance(f.FieldType))).ToArray();

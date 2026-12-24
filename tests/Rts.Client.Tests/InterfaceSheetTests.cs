@@ -21,6 +21,11 @@ public class InterfaceSheetTests
     /// <summary>Opens a window that is only a size, runs the body and closes it. One message of the validation layer fails the test.</summary>
     internal static void Run(int width, int height, Action<VulkanFrame> body, float scale = 1)
     {
+        lock (UnitGpu.Alone) RunAlone(width, height, body, scale);
+    }
+
+    private static void RunAlone(int width, int height, Action<VulkanFrame> body, float scale)
+    {
         var faults = new List<string>();
         var (window, draw) = (GameWindow.Backend, Draw2D.Backend);
         var flat = new VulkanDraw2D();
@@ -33,6 +38,7 @@ public class InterfaceSheetTests
             GameWindow.Backend = new VulkanWindow(new SizeOnlyWindow { CardScale = scale }, options, flat);
             Draw2D.Backend = flat;
             GameWindow.Open(width, height, "");
+            Rendering.ShadowMap.Frame += 3; // the clouds no longer follow the game clock that another test left (WaterSky.CloudTime)
             try { body(Gfx.Frame); }
             finally { GameWindow.Close(); }
         }
@@ -335,7 +341,8 @@ public class InterfaceSheetTests
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         string[] all = ["FlatShape", "FlatParameters", "View", "Sun", "Fog", "Sky", "Lights", "Ground", "GroundCorner", "GroundPiece", "Deposit", "GroundParameters", "DepositParameters", "SkyParameters", "WorldShape", "WorldShapeParameters",
-            "BloomParameters", "CompositeParameters", "EffectRow", "EffectParameters", "ShieldRow", "ShieldParameters", "PropRow", "PropCorner", "PropParameters"];
+            "BloomParameters", "CompositeParameters", "EffectRow", "EffectParameters", "ShieldRow", "ShieldParameters",
+            "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "MirrorParameters", "SkyPictureParameters", "PropRow", "PropCorner", "PropParameters"];
         Assert.True(!all.Except(compared).Any(), "in no shader, or without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
         without.Remove("Box"); // of the test's boxes: two more structs of C# have that name
         Assert.True(without.Count == 0, "structures of shaders without one C# struct of their name: " + string.Join(" ", without));
