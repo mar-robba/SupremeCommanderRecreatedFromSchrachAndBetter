@@ -100,9 +100,9 @@ UnitCorner Stand(UnitRow pose, ModelRows models, uint entry, float time, UnitVer
         up = normalize(vec3(0, 1, 0) + cross(vec3(0, 1, 0), ahead) * (sin(t * 0.8) * 0.03) + ahead * (sin(t * 1.1) * 0.02));
     }
     mat3 axes = Axes(up, ahead, ahead);
-    vec3 inModel = vec3(corner.x, corner.y, corner.z);
+    vec3 pressed = vec3(1, 1 - float(pose.flags >> 16) / 65535, 1), inModel = vec3(corner.x, corner.y, corner.z) * pressed;
     if ((corner.boneAndPivot & 0xffffu) == TurretBone) {
-        pose.position += axes * (models.rows[model].pivots[corner.boneAndPivot >> 16].xyz * pose.scale);
+        pose.position += axes * (models.rows[model].pivots[corner.boneAndPivot >> 16].xyz * pressed * pose.scale);
         float yaw = models.rows[model].turret == TurretSpins && !still ? time * models.rows[model].spin + phase * 0.7 : pose.turretYaw;
         axes = Axes(up, vec3(cos(yaw), 0, sin(yaw)), axes[2]);
     }

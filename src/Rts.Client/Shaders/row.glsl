@@ -17,7 +17,7 @@ struct UnitRow {
 };
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer UnitRows { UnitRow rows[]; };
 
-const uint NoPreviousPose = 1, BurnsAway = 2; // BurnsAway: "built" is what is left of it
+const uint NoPreviousPose = 1, BurnsAway = 2, Drowned = 4; // BurnsAway: "built" is what is left of it; the upper half: UnitRow.Pressed
 
 // The row at view.part of the way between two ticks, with its position FROM THE CAMERA.
 UnitRow Between(View view, UnitRow before, UnitRow now) {

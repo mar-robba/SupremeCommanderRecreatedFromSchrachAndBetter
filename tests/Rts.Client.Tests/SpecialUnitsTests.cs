@@ -91,6 +91,129 @@ public class SpecialUnitsTests
         Assert.Equal(0, units.Shading.Units);
     });
 
+    static readonly DeathStart Falls = new() { Pos = Middle, End = Middle, EndTime = 0.1f, Vel = new(3, 0, 1), Heading = 0.7f, Height = 5, Radius = 4, Floor = 10, Water = 0, Seed = 0.3f, BlastDelay = 1 };
+
+    /// <summary>Every kind of death, at every moment: a corner of the body and one of the turret stand where the matrices of <see cref="DeathAnim"/> put them.</summary>
+    [Theory]
+    [InlineData(DeathKind.AirCrash), InlineData(DeathKind.ShipSink), InlineData(DeathKind.Collapse), InlineData(DeathKind.BigFall), InlineData(DeathKind.CommanderFall)]
+    public void TheDyingLieAsTheirSequenceSays(DeathKind kind)
+    {
+        DeathStart start = Falls with { Kind = kind, Pos = kind == DeathKind.AirCrash ? Middle + new Vector3(0, 20, 0) : Middle };
+        DeathPlan plan = DeathAnim.Plan(start);
+        var rows = new FrameUnits();
+        for (int i = 0; i < 40; i++)
+        {
+            DeathPose pose = DeathAnim.Pose(plan, plan.Duration * i / 40);
+            float turn = i * 0.4f - 3;
+            UnitRow row = SpecialUnits.Dying(rows, pose, 3, 1, turn, kind == DeathKind.ShipSink);
+            Matrix4x4 body = DeathAnim.Matrix(pose);
+            var pressed = new Vector3(1, 1 - (row.Flags >> 16) / 65535f, 1);
+            Vector3 corner = new(1, 2, 3);
+            Assert.True(Vector3.Distance(Vector3.Transform(corner, body), row.Placed(corner * pressed)) < 0.001f, $"body at {i}");
+            // The turret in the plane of the body: as Axes of units.glsl lays the row's yaw into it.
+            Matrix4x4 straight = PoseRules.Body(default, row.Rotation);
+            Vector3 shot = Vector3.TransformNormal(Vector3.UnitZ, PoseRules.Turret(straight, row.TurretYaw)), asked = Vector3.TransformNormal(Vector3.UnitZ, Matrix4x4.CreateRotationY(-turn) * DeathAnim.Matrix(pose with { Squash = 1 }));
+            Assert.True(Vector3.Distance(asked, shot) < 0.01f, $"turret at {i}: {shot}, not {asked}");
+            Assert.Equal(pose.Visible, row.Built);
+        }
+    }
+
+    /// <summary>A falling structure is solid and throws its shadow, gets darker, and goes out in holes.</summary>
+    [Fact]
+    public void AFallenStructureBurnsAway() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        int factory = Db.IndexOf("uef_t1_land_factory");
+        using UnitPass units = frame.Scene.LoadUnits(Db, Flat, ["uef"]);
+        Picture Fallen(int tick, float burnt, float visible) => World(frame, units, null, rows =>
+            SpecialUnits.Dying(rows, new DeathPose { Pos = Middle, Squash = 1, Char = burnt, Visible = visible }, factory, 0, 0, sinks: false), Tick(tick));
+        Picture empty = World(frame, null), whole = World(frame, units, Tick(1, (factory, Middle))), fresh = Fallen(2, 0, 1), black = Fallen(3, 1, 1);
+        Assert.Equal((0, 1), units.Seen.Of(UnitWay.Burning));
+        Assert.Equal(1, units.Shading.Units);
+        Picture half = Fallen(4, 1, 0.5f), last = Fallen(5, 1, 0.02f);
+        int all = Changed(empty, whole);
+        Assert.InRange(Changed(empty, black), all / 2, all * 2);
+        Assert.True(Bright(black) < Bright(fresh) && Bright(fresh) < Bright(whole), $"{Bright(black)} {Bright(fresh)} {Bright(whole)}");
+        Assert.InRange(Changed(black, half), all / 10, all);
+        Assert.InRange(Changed(whole, last), all / 4, all * 2);
+    });
+
+    static long Bright(Picture a)
+    {
+        long sum = 0;
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++) sum += a[x, y].R + a[x, y].G + a[x, y].B;
+        return sum;
+    }
+
+    /// <summary>What a carrier holds: everything has a place, nothing stands in its neighbour, and what hangs is under the belly and no longer than the hull.</summary>
+    [Fact]
+    public void CargoHasRoom() => UnitGpu.Run(device =>
+    {
+        using var pool = new MeshPool(device, Db);
+        var places = new (Vector3 At, float Scale)[CargoPlaces.Most];
+        int[] land = [Db.IndexOf("uef_t1_tank"), Db.IndexOf("uef_t1_engineer")];
+        foreach (var (id, count) in ((string, int)[])[("uef_t1_transport", 6), ("uef_t2_transport", 12)])
+        {
+            int carrier = Db.IndexOf(id);
+            CargoUnitView[] cargo = [.. Enumerable.Range(0, count).Select(k => new CargoUnitView { Bp = land[k % 2], HealthFrac = 1 })];
+            Assert.Equal(count, CargoPlaces.Of(pool, carrier, land: true, cargo, places));
+            for (int k = 0; k < count; k++)
+            {
+                Vector3 Half(int i) => Db[cargo[i].Bp].Visual.Size * places[i].Scale / 2;
+                Assert.Equal(pool[carrier].MinY + 0.03f, places[k].At.Y + pool[cargo[k].Bp].MaxY * places[k].Scale, 0.001f);
+                Assert.InRange(MathF.Abs(places[k].At.Z) + Half(k).Z, 0, Db[carrier].Visual.Size.Z / 2);
+                for (int i = 0; i < k; i++)
+                {
+                    Vector3 between = Vector3.Abs(places[k].At - places[i].At), touch = Half(k) + Half(i);
+                    Assert.True(between.X >= touch.X || between.Z >= touch.Z, $"{id}: {i} and {k}");
+                }
+            }
+        }
+        int plane = Db.IndexOf("uef_t1_interceptor"), staging = Enumerable.Range(0, Db.Count).First(i => UnitModels.BaseShape(Db[i].Visual.Shape) == "air_staging");
+        CargoUnitView[] parked = [.. Enumerable.Repeat(new CargoUnitView { Bp = plane, HealthFrac = 1 }, 5)];
+        Assert.Equal(4, CargoPlaces.Of(pool, staging, land: false, parked, places)); // four pads
+        Assert.Equal(4, places.Take(4).Select(p => p.At).Distinct().Count());
+    });
+
+    /// <summary>Tanks under a transport: in the picture and in the sun's map, and exactly as high as the transport that bobs in the air.</summary>
+    [Fact]
+    public void CargoHangsUnderItsTransport() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        int transport = Db.IndexOf("uef_t1_transport"), tank = Db.IndexOf("uef_t1_tank");
+        SimSnapshot Loaded(int tick, int count)
+        {
+            SimSnapshot s = Tick(tick, (transport, Middle + new Vector3(0, 5, 0)));
+            (s.CargoViews[0], s.CargoViewCount, s.CargoUnitCount) = (new CargoView { Unit = 0, Gen = 1, Layer = (byte)CargoLayer.Land, Count = count }, 1, count);
+            for (int k = 0; k < count; k++) s.CargoUnits[k] = new CargoUnitView { Bp = tank, HealthFrac = 1 };
+            return s;
+        }
+        using UnitPass units = frame.Scene.LoadUnits(Db, Flat, ["uef"]);
+        Picture without = World(frame, units, Loaded(1, 0)), with = World(frame, units, Loaded(2, 4));
+        Assert.Equal((4, 5, 5), (units.OfFrame.Count, units.Seen.Units, units.Shading.Units));
+        Assert.InRange(Changed(without, with), 50, 20000);
+        UnitRow row = units.OfFrame.Rows[0];
+        float top = row.Position.Y + units.Pool[tank].MaxY * row.Scale, belly = Middle.Y + 5 + PoseRules.Bob(PoseKind.Air, Atmosphere.Time, 0) + units.Pool[transport].MinY;
+        Assert.Equal(belly + 0.03f, top, 0.001f);
+    });
+
+    /// <summary>Who stands on a ship stands on the ship of the shader, which <c>UnitTableTests</c> compares with the same rules.</summary>
+    [Fact]
+    public void ACarrierMovesAsItsRules()
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            float heading = i * 0.7f, time = i * 3.1f;
+            foreach (PoseKind kind in (PoseKind[])[PoseKind.Naval, PoseKind.Air, PoseKind.Structure])
+            {
+                var at = new UnitRow { Position = Middle, Scale = 1, Rotation = PoseRules.Rotation(heading, Vector3.UnitY) };
+                UnitRow moved = SpecialUnits.Moving(at, new ModelRow { Kind = (uint)kind }, time, i);
+                Vector3 up = kind == PoseKind.Naval ? PoseRules.Rock(heading, time, i) : Vector3.UnitY, corner = new(3, 2, -20);
+                Vector3 asked = Vector3.Transform(corner, PoseRules.Body(Middle + Vector3.UnitY * PoseRules.Bob(kind, time, i), heading, up));
+                Assert.True(Vector3.Distance(asked, moved.Placed(corner)) < 0.001f, $"{kind} {i}");
+            }
+        }
+    }
+
     /// <summary>The Kennel's drones rest on its pads: they are in the picture, and without them the Kennel alone is.</summary>
     [Fact]
     public void ADroneRestsOnEveryPadOfAKennel() => InterfaceSheetTests.Run(Width, Height, frame =>

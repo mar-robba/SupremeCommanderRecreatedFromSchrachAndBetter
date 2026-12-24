@@ -7,12 +7,14 @@ void main() {
     Shade(); // first: it takes steps between pixels
     float under = part.x - inModel.w, wide = fwidth(inModel.w);
     vec3 made = InHaze(fog, InFogOfWar(fog, BuildLight, OnMap(view, place).xz), place);
-    if (part.y > 0) { // burning away: holes that grow, with an ember at their edge
-        float left = Noises(sky, inModel.xz * 2.3 + vec2(inModel.y * 1.9, 0)).r * 0.65 + Noises(sky, inModel.zy * 5.1 + inModel.x).g * 0.35 - part.y;
+    if (part.y != 0) { // burning away: holes that grow, with an ember at their edge; inside it is dark
+        float gone = abs(part.y), left = Noises(sky, inModel.xz * 2.3 + vec2(inModel.y * 1.9, 0)).r * 0.65 + Noises(sky, inModel.zy * 5.1 + inModel.x).g * 0.35 - gone;
         if (left < 0) discard;
-        result.rgb += vec3(2.2, 0.55, 0.08) * (1 - smoothstep(0, 0.08, left)) * min(part.y * 6, 1);
+        if (!gl_FrontFacing) result.rgb *= 0.25;
+        if (part.y > 0) result.rgb += vec3(2.2, 0.55, 0.08) * (1 - smoothstep(0, 0.08, left)) * min(gone * 6, 1);
     }
     if (under < 0 || Faded()) discard;
+    if (part.y != 0) return;
     if (!gl_FrontFacing) result.rgb = made * 0.42;
     else result.rgb += made * exp(-under / max(0.05, 1.5 * wide));
 }

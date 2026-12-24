@@ -28,7 +28,10 @@ public class SceneUnitsTests
     internal static Picture World(VulkanFrame frame, UnitPass? units, params SimSnapshot[] ticks) => World(frame, units, null, ticks);
 
     /// <param name="drones">Null: the special units are written without them.</param>
-    internal static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, params SimSnapshot[] ticks)
+    internal static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, params SimSnapshot[] ticks) => World(frame, units, drones, null, ticks);
+
+    /// <param name="more">Rows of the frame that no snapshot gives.</param>
+    internal static Picture World(VulkanFrame frame, UnitPass? units, StationDrones? drones, Action<FrameUnits>? more, params SimSnapshot[] ticks)
     {
         using SceneMap map = frame.Scene.Load(Flat, Biome.Temperate, deposits: false);
         using var poses = new PoseTable(Db, Flat, 0);
@@ -43,7 +46,8 @@ public class SceneUnitsTests
                 {
                     poses.Build(ticks[i], i > 0 ? ticks[i - 1] : null);
                     units.Update(poses, ticks[i]);
-                    SpecialUnits.Collect(units, poses, i > 0 ? ticks[i - 1] : null, ticks[i], 1, drones, null);
+                    SpecialUnits.Collect(units, poses, i > 0 ? ticks[i - 1] : null, ticks[i], 1, Atmosphere.Time, drones, null);
+                    more?.Invoke(units.OfFrame);
                 }
                 frame.Scene.Record(frame, map, camera, CameraZoomMath.DefaultNear, part: 1, units);
             });

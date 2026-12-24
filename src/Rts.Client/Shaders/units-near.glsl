@@ -11,7 +11,7 @@ layout(location = 6) out vec3 onFace; // the place of a skin chosen by hand; on 
 layout(location = 7) flat out uvec3 skinArmyTint;
 layout(location = 8) flat out vec4 surface; // rough, metal, the scale of bevels and rivets, damage
 #ifdef PARTIAL
-layout(location = 9) flat out vec2 part; // up to which height of the model it is there; how much of it is burnt away
+layout(location = 9) flat out vec2 part; // up to which height of the model it is there; how much of it is burnt away, below 0 without embers
 #endif
 void main() {
     uint entry = seen.entries[gl_InstanceIndex];
@@ -34,7 +34,7 @@ void main() {
     surface = vec4(made, models.rows[model].detail, clamp(pose.damage * 2 - 1, 0, 1)); // DamageRules.Damage: from half on it shows
 #ifdef PARTIAL
     bool burns = (pose.flags & BurnsAway) != 0;
-    part = vec2(burns ? 1e9 : CutOf(models.rows[model], pose.built), burns ? 1 - pose.built : 0);
+    part = vec2(burns ? 1e9 : CutOf(models.rows[model], pose.built), burns ? (1 - pose.built) * ((pose.flags & Drowned) != 0 ? -1 : 1) : 0);
     if (!burns) surface.w = 0; // what is being built has little health and is not burnt
 #endif
 }

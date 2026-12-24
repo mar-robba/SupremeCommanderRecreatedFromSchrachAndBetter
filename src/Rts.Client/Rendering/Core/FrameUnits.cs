@@ -18,16 +18,25 @@ public sealed class FrameUnits
     public void Clear() => Count = 0;
 
     /// <param name="model">A number of <see cref="MeshPool"/>.</param>
-    /// <param name="yaw">Of the turret, on the map.</param>
-    public ref UnitRow Add(int model, int army, Vector3 position, Quaternion rotation, float yaw, float scale = 1)
+    /// <param name="turn">Of the turret, from the front of the body, counted as headings are.</param>
+    public ref UnitRow Add(int model, int army, Vector3 position, Quaternion rotation, float turn = 0, float scale = 1)
     {
         if (Count == _rows.Length) Array.Resize(ref _rows, Count * 2);
         ref UnitRow row = ref _rows[Count++];
         row = new UnitRow
         {
-            Position = position, Rotation = rotation, TurretYaw = yaw, Scale = scale, Built = 1, ModelAndArmy = (uint)model & 0xFFFF | (uint)army << 16, Flags = UnitRow.NoPreviousPose,
+            Position = position, Rotation = rotation, TurretYaw = YawOf(rotation, turn), Scale = scale, Built = 1, ModelAndArmy = (uint)model & 0xFFFF | (uint)army << 16, Flags = UnitRow.NoPreviousPose,
         };
         return ref row;
+    }
+
+    /// <summary>The yaw on the map of a turret that is turned from the front of its body, however that lies, on its back too: the level direction that the
+    /// shader (<c>Axes</c> of units.glsl) lays onto the turret's own.</summary>
+    static float YawOf(Quaternion body, float turn)
+    {
+        Vector3 ahead = Vector3.Transform(new Vector3(-MathF.Sin(turn), 0, MathF.Cos(turn)), body), up = Vector3.Transform(Vector3.UnitY, body);
+        Vector3 level = ahead - up * (ahead.Y / MathF.CopySign(MathF.Max(MathF.Abs(up.Y), 1e-3f), up.Y));
+        return MathF.Atan2(level.Z, level.X);
     }
 
     /// <summary><see cref="UnitRow.Tint"/>.</summary>

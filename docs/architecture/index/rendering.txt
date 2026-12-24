@@ -33,6 +33,7 @@ src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints
 src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
+src/Rts.Client/Rendering/Core/CargoPlaces.cs: CargoPlaces -- (R5) Where the units a carrier holds are on it, in the space of its model:
 src/Rts.Client/Rendering/Core/FrameUnits.cs: FrameUnits -- The frame's own table:
 src/Rts.Client/Rendering/Core/MeshPool.cs: MeshPool -- The models of all blueprints on the card:
 src/Rts.Client/Rendering/Core/ModelMesh.cs: ModelMesh -- A blueprint's model as the card wants it (units.glsl), before any card has it:

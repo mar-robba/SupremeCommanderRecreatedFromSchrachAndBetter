@@ -67,6 +67,7 @@ public class UnitTableTests
             now[i].Flags = i % 6 == 5 ? UnitRow.NoPreviousPose : 0;
             ofFrame[i] = now[i];
             ofFrame[i].Position += new Vector3(100, 0, 0);
+            ofFrame[i].Flags |= UnitRow.Pressed(0.6f);
             entries[i] = (uint)i | (i % 8 == 7 ? UnitEntry.FrameRow : 0);
             normals[i] = i switch { < 6 => new Vector3 { [i / 2] = i % 2 * 2 - 1 }, _ => Direction() };
             vertices[i] = new UnitVertex { Position = new(Next(3), Next(3), Next(3)), Normal = UnitVertex.PackedNormal(normals[i]), BoneAndPivot = i % 2 == 0 ? 0 : UnitVertex.TurretBone | (uint)(i % 6) << 16 };
@@ -100,15 +101,16 @@ public class UnitTableTests
             Vector3 ahead = Vector3.Transform(Vector3.UnitZ, pose.Rotation);
             float heading = MathF.Atan2(ahead.Z, ahead.X);
             bool still = i % 8 == 7; // a frame row stands as it was written
+            var pressed = new Vector3(1, still ? 0.6f : 1, 1);
             Vector3 place = pose.Position + new Vector3(0, still ? 0 : PoseRules.Bob(kind, time, i), 0);
             Matrix4x4 body = kind == PoseKind.Naval && !still ? PoseRules.Body(place, heading, PoseRules.Rock(heading, time, i)) : PoseRules.Body(place, pose.Rotation);
             if (i % 2 == 1)
             {
                 float yaw = model.Turret == (uint)TurretMode.Spin && !still ? time * model.Spin + i * 0.7f : pose.TurretYaw;
-                Vector3 pivot = Vector3.Transform(model.Pivots[i % 6].AsVector3(), body);
+                Vector3 pivot = Vector3.Transform(model.Pivots[i % 6].AsVector3() * pressed, body);
                 body = PoseRules.Turret(body, yaw) * Matrix4x4.CreateTranslation(pivot);
             }
-            Vector3 expected = Vector3.Transform(vertices[i].Position, body), at0 = corners[i].Place.AsVector3();
+            Vector3 expected = Vector3.Transform(vertices[i].Position * pressed, body), at0 = corners[i].Place.AsVector3();
             Assert.True(Vector3.Distance(expected, at0) < 0.002f, $"corner {i}, {kind}, {(TurretMode)model.Turret}: {at0}, not {expected}");
             Assert.True(Vector3.Distance(Vector3.TransformNormal(normals[i], body), corners[i].Normal.AsVector3()) < 0.001f, $"normal {i}, {normals[i]}");
             Assert.Equal((i % models.Length, i % 7), ((int)corners[i].Place.W, (int)corners[i].Normal.W));
