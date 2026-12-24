@@ -30,6 +30,7 @@ public class ShieldsDrawTests
         GameWindow.BeginFrame();
         FrameView.Of(camera, 0.5f, 5000, Width, Height);
         Atmosphere.Update(Vector3.Distance(camera.Position, camera.Target));
+        Atmosphere.Time = 1; // the lattice of a dome moves with it
         frame.Scene.ShieldsDraw.Upload(rows);
         bool bloom = PostFx.Bloom;
         PostFx.Bloom = false; // the light of a dome stays where the dome is
@@ -59,7 +60,7 @@ public class ShieldsDrawTests
             if (place.X is >= 0 and <= 64 && place.Z is >= 0 and <= 64 && place.Y < HeightAt(place.X)) { ground = t; break; }
         }
         float best = -9;
-        foreach (float t in (float[])[(-b - MathF.Sqrt(c)) / a, (-b + MathF.Sqrt(c)) / a]) if (t > 0.6f) best = MathF.Max(best, ground - t);
+        foreach (float t in (float[])[(-b - MathF.Sqrt(c)) / a, (-b + MathF.Sqrt(c)) / a]) if (t > 0.4f) best = MathF.Max(best, t < 0.6f ? 0 : ground - t); // at the near plane: either
         return best;
     }
 
@@ -74,6 +75,7 @@ public class ShieldsDrawTests
     {
         ShieldRow dome = Dome(new Vector3(32, 11, 32), 12, flash: 1);
         Camera3 camera = From(new Vector3(x, y, z), new Vector3(toX, toY, toZ));
+        Frame(frame, map, camera); // the haze of a biome comes with its second frame
         Picture without = Frame(frame, map, camera), with = Frame(frame, map, camera, dome), again = Frame(frame, map, camera, dome);
         Assert.Equal(with.Rgba, again.Rgba);
         Assert.Equal(without.Rgba, Frame(frame, map, camera).Rgba); // the rows of a frame are gone with it
@@ -138,7 +140,9 @@ public class ShieldsDrawTests
     public void TheFogOfWarHidesADome() => InterfaceSheetTests.Run(Width, Height, frame =>
     {
         var sim = GameSession.CreateSimulation(Db, new GameConfig { Seed = 3, MapSize = 256 }, out int local);
+        for (int i = 0; i < 20; i++) sim.Step(); // who sees what is worked out as the game runs
         var (context, _) = Game(sim, local, fog: true);
+        using var asInTheGame = new OnVulkan(); // before the fog: its Dispose asks too
         using var fog = new FogRenderer(context, enabled: true);
         fog.Update(context.Snapshots, keys: false);
         using SceneMap map = frame.Scene.Load(sim.World.Terrain, context.Biome, deposits: false);
@@ -153,10 +157,18 @@ public class ShieldsDrawTests
         if (Vector2.Distance(own, Commander(sim, local)) > Vector2.Distance(enemy, Commander(sim, local))) (own, enemy) = (enemy, own);
         Assert.True(fog.Active);
         Assert.Equal(0, Changed(enemy));
-        Assert.True(Changed(own) > 3000, $"{Changed(own)}");
+        Assert.True(Changed(own) > 3000, $"{Changed(own)} at {own}, the commander at {Commander(sim, local)}");
         fog.SetEnabled(false);
         Assert.True(Changed(enemy) > 3000, $"without fog of war {Changed(enemy)}");
     });
+
+    /// <summary><see cref="Gfx.Vulkan"/> as with <c>--gfx vk</c>: without it the fog of war calls raylib, which has no window here and ends the process.</summary>
+    private sealed class OnVulkan : IDisposable
+    {
+        public OnVulkan() => Set(true);
+        public void Dispose() => Set(false);
+        private static void Set(bool on) => typeof(Gfx).GetProperty(nameof(Gfx.Vulkan))!.GetSetMethod(nonPublic: true)!.Invoke(null, [on]);
+    }
 
     private static Vector2 Commander(Simulation sim, int army)
     {
