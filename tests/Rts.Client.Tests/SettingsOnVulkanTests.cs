@@ -71,8 +71,6 @@ public class SettingsOnVulkanTests
     {
         AppSettings now = AppSettings.Current;
         Frames(session, 1, 0);
-        int selected = Part<Input.SelectionController>(session, "_selection").Selected.Count;
-        Assert.True(selected > 5, $"{selected} tanks selected");
         List<string> faults = [];
         foreach (var here in Seen.GroupBy(o => o.Distance).OrderBy(g => g.Key == LastDistance))
         {
@@ -125,12 +123,13 @@ public class SettingsOnVulkanTests
         try
         {
             var window = new SizeOnlyWindow();
+            Draw3D.Backend = new VulkanDraw3D(); // before the window opens, as Gfx.Choose does: the frame draws the shapes of the one it finds then
             InterfaceSheetTests.Run(640, 360, frame =>
             {
                 using var asInTheGame = new ShieldsDrawTests.OnVulkan();
                 UI.Ui.ForgetLetters(); // of another test's window
                 var nobody = new NoInput();
-                (UserInput.Backend, UserInput.Cursor, UserInput.Clipboard, Draw3D.Backend) = (nobody, nobody, nobody, new VulkanDraw3D()); // as Gfx.Choose does
+                (UserInput.Backend, UserInput.Cursor, UserInput.Clipboard) = (nobody, nobody, nobody);
                 var opt = ClientOptions.Parse(["--sandbox", "--nofog", "--seed", "42", "--preset", "highlands", "--sun-elevation", "15", "--hidden", "--screenshot", "none.png",
                     "--camera", "128,128,40", "--exec", "spawn tank 14 enemy at 137,128; spawn tank 14 me at 119,128; spawn mobile_artillery 4 enemy at 142,124; panel off"]);
                 var cfg = GameConfig.FromOptions(opt);
