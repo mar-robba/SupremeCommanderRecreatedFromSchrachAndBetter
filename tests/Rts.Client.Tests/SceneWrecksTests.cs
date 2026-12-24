@@ -44,7 +44,7 @@ public class SceneWrecksTests
         using (frame.Scene.Load(Coast, Biome.Temperate, deposits: false)) { }
 
         // Shown at a tick after they appeared at tick 100, on a map of its own; the last frame of three, so that a list is reused too.
-        Picture Show(PropView[] wrecks, int tick, float shown = 1, bool old = false)
+        Picture Show(PropView[] wrecks, int tick, float shown = 1, bool old = false, UnitPass? units = null)
         {
             using SceneMap map = frame.Scene.Load(Coast, Biome.Temperate, deposits: false);
             map.Wrecks = new SceneWrecks(frame.Device, pool, Coast) { DeathShows = (_, _, _) => shown };
@@ -62,7 +62,7 @@ public class SceneWrecksTests
                     Atmosphere.Update(Vector3.Distance(camera.Position, camera.Target));
                     Atmosphere.Time = 3;
                     map.Wrecks.Update(mirror, 100, tick, 0, FrameView.Current, null);
-                    frame.Scene.Record(frame, map, camera, CameraZoomMath.DefaultNear, part: 1);
+                    frame.Scene.Record(frame, map, camera, CameraZoomMath.DefaultNear, part: 1, units);
                 });
             Assert.Equal(0, map.Wrecks.Sent.Rows); // the rows went in the first of the three
             Assert.Equal(0, map.Wrecks.Sent.Lists);
@@ -86,5 +86,27 @@ public class SceneWrecksTests
         Assert.True(Glowing(fresh) > 20 && Glowing(cold) == 0, $"glowing cracks: {Glowing(fresh)} pixels fresh, {Glowing(cold)} cold");
         Assert.Equal(Show(all, 5000).Rgba, Show(all, 100, old: true).Rgba); // a loaded game: neither glows nor sinks again
         Assert.InRange(Changed(cold, Show([onLand with { Mass = 2 }, rubble with { Mass = 2 }], 400), 0, 160), 60, Width * Height); // reclaimed: deeper in the ground and gray
+
+        // They shade themselves and the ground beside them, where no pixel is theirs. The sun's shadow is drawn only with a list of units: an empty one.
+        using UnitPass nobody = frame.Scene.LoadUnits(Db, Coast, []);
+        using var poses = new PoseTable(Db, Coast, 0);
+        PropView[] factory = [Wreck(4, Model(b => b.IsStructure && b.Has(UnitCategory.Factory)), 54, 10, 64) with { Radius = 4 }]; // a tall one: a tank's shadow is a dozen pixels here
+        SimSnapshot empty = UnitSelectionTests.Few();
+        poses.Build(empty, null);
+        nobody.Update(poses, empty);
+        bool was = ShadowMap.Enabled;
+        Picture bare, open, shaded;
+        try
+        {
+            ShadowMap.Enabled = false;
+            (bare, open) = (Show([], 400, units: nobody), Show(factory, 400, units: nobody));
+            ShadowMap.Enabled = true;
+            shaded = Show(factory, 400, units: nobody);
+        }
+        finally { ShadowMap.Enabled = was; }
+        int Light(Picture picture, int i) => picture[i % Width, i / Width] is var c ? c.R + c.G + c.B : 0;
+        int[] darker = [.. Enumerable.Range(0, Width * Height).Where(i => Light(shaded, i) < Light(open, i) - 30)];
+        int beside = darker.Count(i => bare[i % Width, i / Width].Equals(open[i % Width, i / Width]));
+        Assert.True(darker.Length > 50 && beside > 15, $"in the shadow: {darker.Length} pixels, {beside} of them on the ground");
     });
 }
