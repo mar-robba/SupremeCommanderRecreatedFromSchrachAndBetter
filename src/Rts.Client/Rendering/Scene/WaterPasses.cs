@@ -12,7 +12,7 @@ public sealed class WaterPasses : IDisposable
     private struct WakeParameters { public ulong Cells, Stamps; public WakeGrid Grid; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct WaterParameters { public ulong View, Sun, Fog, Sky, Lights, Water, Tiles, Corners, Wakes; public Vector2 Pixels; public Vector4 Copied; public uint SolidDepth, Repeating, Behind; }
+    private struct WaterParameters { public ulong View, Sun, Fog, Sky, Lights, Water, Tiles, Corners, Wakes; public Vector2 Pixels; public Vector4 Copied; public uint SolidDepth, Repeating, Behind, SkyPicture; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct BehindParameters { public uint Picture, Smoothing; }
@@ -27,6 +27,9 @@ public sealed class WaterPasses : IDisposable
     /// <summary>The rectangle of the screen that can show it, from 0,0 to 1,1, and in pixels: the middle of the first and of the last.</summary>
     private (Vector2 From, Vector2 To) _part;
     private Vector4 _copied;
+
+    /// <summary>Is water in sight that mirrors what lies round it: not lava, not the plain water of Low.</summary>
+    public bool Mirrors => _shown is { Mirrors: true };
 
     public WaterPasses(GpuDevice device)
     {
@@ -84,7 +87,7 @@ public sealed class WaterPasses : IDisposable
     public void Declare(GpuPass pass) => _shown?.Declare(pass).Reads(_behind);
 
     /// <summary>The surface, over what is solid and under all else that is blended: one draw of all wet squares.</summary>
-    public void Draw(GpuCommands commands, (ulong View, ulong Sun, ulong Fog, ulong Sky) frame, ulong lights, ulong corners, uint solidDepth, int width, int height)
+    public void Draw(GpuCommands commands, (ulong View, ulong Sun, ulong Fog, ulong Sky) frame, ulong lights, ulong corners, uint solidDepth, uint skyPicture, int width, int height)
     {
         if (_shown is not { } map) return;
         var (water, tiles, cells) = map.Addresses(commands);
@@ -92,7 +95,7 @@ public sealed class WaterPasses : IDisposable
         commands.Push(new WaterParameters
         {
             View = frame.View, Sun = frame.Sun, Fog = frame.Fog, Sky = frame.Sky, Lights = lights, Water = water, Tiles = tiles, Corners = corners, Wakes = cells, SolidDepth = solidDepth, Repeating = _device.NumberOf(_repeating),
-            Pixels = new Vector2(width, height), Copied = _copied, Behind = commands.NumberOf(_behind),
+            Pixels = new Vector2(width, height), Copied = _copied, Behind = commands.NumberOf(_behind), SkyPicture = skyPicture,
         });
         commands.Draw(6, map.TileCount);
     }

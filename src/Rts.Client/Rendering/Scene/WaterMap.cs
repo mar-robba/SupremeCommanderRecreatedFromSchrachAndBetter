@@ -52,6 +52,9 @@ public sealed class WaterMap : IDisposable
     /// <summary>The foam's grid, with the time of this frame.</summary>
     public WakeGrid Wakes => _wakes;
 
+    /// <summary>What lava and the plain water of Low do not: <c>simple</c> in water.frag.</summary>
+    public bool Mirrors => _now is { Glow: <= 0, Plain: <= 0 };
+
     /// <summary>Null when no square of the map is wet.</summary>
     public static WaterMap? Of(GpuDevice device, Terrain terrain, Biome biome, float level, SamplerHandle smooth)
     {

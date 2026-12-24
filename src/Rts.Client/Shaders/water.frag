@@ -13,7 +13,7 @@ layout(push_constant) uniform WaterParameters {
     View view; Sun sun; Fog fog; Sky sky; Lights lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes;
     vec2 pixels; // of the frame
     vec4 copied; // the pixels that `behind` holds: the middle of the first and of the last
-    uint solidDepth, repeating, behind; // repeating: the sampler sky.repeating would do, but with its anisotropy the processor-only driver gathers other texels
+    uint solidDepth, repeating, behind, skyPicture; // repeating: the sampler sky.repeating would do, but with its anisotropy the processor-only driver gathers other texels
 };
 layout(location = 0) in vec3 fromCamera;
 layout(location = 0) out vec4 result;
@@ -108,7 +108,7 @@ void main() {
     float murky = 1 - exp(-max(deep, 0) * 0.32), // of the water below, not to what the eye meets: from low down each ridge of the bed would be an edge in it
          path = min(length(fromCamera) * max(Beyond(seen), 0), 200), through = exp(-path * 0.2);
     vec3 body = mix(water.shallow, water.deep, murky) * (0.62 + 0.4 * max(dot(n, sun.direction.xyz), 0) * inSun);
-    vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : min(SkyColor(sky, sun, p, calm), vec3(1)); // the sun's own light comes below, wider than its disc
+    vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : textureLod(FromTable(skyPicture, water.smoothing), SkyPlace(calm), 0).rgb; // the sun's own light comes below, wider than its disc
     float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9), glitter = pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun;
     if (water.glow > 0) {
         body = mix(body, Lava(p, time, murky, n), water.glow);
