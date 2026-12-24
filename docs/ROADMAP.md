@@ -8,7 +8,7 @@ The older text of this file (resume notes since October, the first plan phase by
 
 > ⏸ **THE ENGINE FIRST (owner, 2026-12-22).** Only track R runs. Every other job waits at the **⚑ RESTART POINT: VK8's switch** (Vulkan draws
 > everything and is the game's normal engine). What waits, what happens to the open branches and how to start again:
-> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, R3, VK1 to VK5 and VK6's effects merged; in progress R4, VK6's water and VK7.**
+> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, R3 and VK1 to VK6 merged; in progress R4 and VK7.**
 
 - ⏸ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
   `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **I6a** build input and **V14** the client at 40 and 81 km. Then the wave closing
@@ -19,7 +19,7 @@ The older text of this file (resume notes since October, the first plan phase by
   numbers every later module must beat), **VK3** merged 2026-12-23 (shaders, passes, the proof scene), **VK1** merged 2026-12-23 (the doors: raylib
   stands behind interfaces of the game), **R3** merged 2026-12-23 (poses and unit lists once per tick), **VK4** merged 2026-12-23
   (`--gfx vk`: window, input and interface on Vulkan), **VK5** merged 2026-12-24 (the empty map: ground, shadow, fog, sky, lights),
-  **VK6 (b)** merged 2026-12-24 (effects, projectiles, shields). In progress: VK6 (a) (water), R4 (units), VK7 (props): [track-R-render-core.md](roadmap2/track-R-render-core.md).
+  **VK6** merged 2026-12-24 (effects, projectiles, shields; water). In progress: R4 (units), VK7 (props): [track-R-render-core.md](roadmap2/track-R-render-core.md).
 - ⏸ **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 
@@ -62,6 +62,9 @@ writing a brief, search here for the files it touches)
 - `tests/Rts.Client.Tests/VulkanFrameTests.cs:65-80`, the side of the shade is claimed, not checked: a mirrored shadow passes (VK5; for R4).
 - `AlertMonitor.Poll` 128, `FeedbackMarkers.Draw` 88, `GameAudio.DrawOverlay` 88, `CadDebug.DrawJoints` 88 bytes a frame on both engines: delegates and closures made at the call; `GamesInARowTests` allows exactly them (VK6; whoever edits one of them).
 - `src/Rts.Client/Rendering/ShieldRenderer.cs:246`, OpenGL's shield shader takes `pow` of a negative number: a black dot in a dome is possible (VK6; leaves at VK8).
+- `src/Rts.Client/Shaders/water.frag`, no test for the guard of `Moved` at the nearest zoom, the bounds of the two `pow`, the steeper waves in a wake (VK6; whoever edits it next).
+- `tests/Rts.Client.Tests/GamesInARowTests.cs`, a leak of the pictures of letters would not be seen: they are left out of the count (VK6; whoever edits it next).
+- Pass "world" near the ground costs about 1.1 ms more than OpenGL's ground, sky and resolve (archipelago, camera 40, 1080p) (VK6; one agent, after R4 and VK7 (a)).
 - `AlertMonitor`, no test says that "EXPERIMENTAL DETECTED" comes at the sighting and not before; seen by hand (VK6; whoever edits it next).
 - `src/Rts.Client/Rendering/MeshBuilder.cs:314`, the colours are copied before `BakeAo` applies the faction palette: bodies and turrets never get it, the near body of
   units with moving parts does (V13; found in VK1 by reading, not looked at in the game; a repair of its own, before / after pictures to the owner first).
