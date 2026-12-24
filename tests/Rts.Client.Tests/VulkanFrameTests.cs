@@ -284,6 +284,18 @@ public class VulkanFrameTests
         Assert.True(most is > 1.2f and < 5, $"at most {most} pixels beside the straight line"); // 1.9; 0.5 when nothing is bent
     }
 
+    /// <summary>(VK6) What stands before the water is never seen in it, however the waves bend: from close by, no gray beside the edge of a box that breaks through.</summary>
+    [Fact]
+    public void WhatStandsBeforeTheWaterIsNotSeenInIt()
+    {
+        byte[] picture = Picture("before-water", "--nofog", "--preset", "archipelago", "--camera", "161,131,8,12", "--postfx", "high,bloom=off", "--shadow-boxes", "on");
+        int Blue(int x, int y) { int at = (y * 320 + x) * 4; return picture[at + 2] - picture[at]; }
+        Assert.True(Blue(158, 20) < 25, "no box there");
+        int gray = 0;
+        for (int y = 0; y < 50; y++) for (int x = 152; x < 156; x++) if (Blue(x, y) < 52) gray++;
+        Assert.True(gray == 0, $"{gray} gray pixels in the water before the box's edge"); // 26 without the check in Bent
+    }
+
     /// <summary>(VK5) What <see cref="Draw3D"/> draws lies over the world: hills hide a part of the range rings, nothing hides the yellow boxes of the hits.</summary>
     [Fact]
     public void ShapesLieOverTheWorld()
