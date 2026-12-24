@@ -33,6 +33,7 @@ src/Rts.Platform/Media/GlyphCoverage.cs: GlyphCoverage -- The picture of a glyph
 src/Rts.Platform/Media/GlyphDistance.cs: GlyphDistance -- The picture of a glyph as distances from its edge, so that one picture serves every size:
 src/Rts.Platform/Media/ISoundOut.cs: ISoundOut, ISound, ISoundStream -- (VK1) The door to the loudspeakers:
 src/Rts.Platform/Media/MeshData.cs: MeshData -- (VK1) A mesh in memory, as a builder makes it and before any card has it:
+src/Rts.Platform/Media/OutputMixer.cs: OutputMixer -- (VK8) Everything the loudspeakers get, made in plain C#:
 src/Rts.Platform/Media/Picture.cs: Picture -- (VK1) A picture in memory:
 src/Rts.Platform/Media/PictureResize.cs: PictureResize -- Makes a picture smaller (Mitchell) or larger (Catmull-Rom);
 src/Rts.Platform/Media/Png.cs: Png -- (VK1) PNG files.

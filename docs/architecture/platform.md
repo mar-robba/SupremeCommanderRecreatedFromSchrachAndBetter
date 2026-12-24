@@ -58,6 +58,9 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   different lengths, indices outside and more than 65,535 vertices are refused at the making. `MeshBuilder.Build` makes it,
   `InstancedMesh` takes it to the card.
 - Sound: `Media/ISoundOut.cs` is the only door to the loudspeakers; `Audio/` speaks to nothing else ([audio.md](audio.md)). No device is no error.
+- `Media/OutputMixer.cs` (VK8) makes what the loudspeakers get, without a library: voices, streams, master volume, at 44,100 a second. Between the game's thread and the
+  device's there is no lock: a change is one field, taken at the next block. Loudness is raylib's: a sound **or stream** in the centre comes out at 11/16 (-3.25 dB), one at the side
+  whole on that side. That is not the law inside the game's own mixer (centre whole, `Mixer.cs`), which goes through this one as a stream.
 - Textures and letters of the interface go through `Draw2D` too: made from a `Picture` or a `FontAtlas`, written again, freed, drawn by a number of our own. **Who makes one frees
   it**; the door frees what is left when the window closes. A texture drawn in this frame may be freed or written at once, on Vulkan nothing waits for it.
 - Raylib's side: `MediaFont`, `MediaPicture` and `MediaMesh` (VK7), `RaylibSoundOut` in `MediaSound.cs` (VK8), the only files that hand
