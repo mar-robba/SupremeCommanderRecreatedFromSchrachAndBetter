@@ -170,10 +170,34 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
     public static bool StandOnFeet(ModelRig rig, Terrain? terrain, float heading, ref UnitRow row)
     {
         if (terrain == null || rig.FootSpan < 0.8f || row.Position.Y < terrain.WaterLevel) return false;
-        var (height, normal) = UnitRig.GroundPlane(terrain.GetHeight, row.Position.X, row.Position.Z, rig.FootSpan);
+        Footing feet = Footing.Mine;
+        feet.Terrain = terrain;
+        var (height, normal) = UnitRig.GroundPlane(feet.Height, row.Position.X, row.Position.Z, rig.FootSpan);
+        feet.Terrain = null;
         row.Position.Y += height - terrain.GetHeight(row.Position.X, row.Position.Z);
         row.Rotation = PoseRules.Rotation(heading, PoseRules.Lean(normal));
         return true;
+    }
+
+    /// <summary>The ground as <see cref="UnitRig"/> asks for it: one object a thread, filled before a question. A closure at the call would allocate for each unit in each frame.</summary>
+    sealed class Footing
+    {
+        [ThreadStatic] static Footing? _mine;
+        public static Footing Mine => _mine ??= new();
+
+        public readonly Func<float, float, float> Height, UnderFoot;
+        public Terrain? Terrain; // not kept past the question
+        public UnitRow Row;
+        public float Hip;
+
+        Footing() => (Height, UnderFoot) = ((x, z) => Terrain!.GetHeight(x, z), Under);
+
+        float Under(float x, float z)
+        {
+            if (Terrain == null) return 0;
+            Vector3 at = Row.Placed(new(x, 0, z)), up = Vector3.Transform(Vector3.UnitY, Row.Rotation);
+            return UnitRig.FootGround((Terrain.GetHeight(at.X, at.Z) - at.Y) / MathF.Max(0.3f, up.Y), Hip);
+        }
     }
 
     /// <summary>The bones that hang on the body, in the model's space.</summary>
@@ -189,16 +213,13 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
             {
                 case RigChannel.Leg when part.TwoBones:
                     float cycle = MathF.Max(0.05f, rig.LegCycle), hip = part.Pivot.Y;
-                    Vector3 foot = UnitRig.Foot(part.Foot, Vector3.UnitZ, 0.5f * cycle, 0.35f * hip, motion.Walk, UnitRig.GaitPhase(motion.Travelled, cycle, part.Amount), Ground);
+                    Footing feet = Footing.Mine;
+                    (feet.Terrain, feet.Row, feet.Hip) = (terrain, row, hip);
+                    Vector3 foot = UnitRig.Foot(part.Foot, Vector3.UnitZ, 0.5f * cycle, 0.35f * hip, motion.Walk, UnitRig.GaitPhase(motion.Travelled, cycle, part.Amount), feet.UnderFoot);
+                    feet.Terrain = null;
                     Vector3 knee = UnitRig.Knee(part.Pivot, ref foot, part.UpperLen, part.LowerLen, part.Bend);
                     bone = Between(part.Pivot, part.Knee, part.Pivot, knee);
                     bones[part.Bone + 1 - (int)UnitVertex.FirstMoving] = Between(part.Knee, part.Foot, knee, foot);
-                    float Ground(float x, float z)
-                    {
-                        if (terrain == null) return 0;
-                        Vector3 at = row.Placed(new(x, 0, z)), up = Vector3.Transform(Vector3.UnitY, row.Rotation);
-                        return UnitRig.FootGround((terrain.GetHeight(at.X, at.Z) - at.Y) / MathF.Max(0.3f, up.Y), hip);
-                    }
                     break;
                 case RigChannel.Reach:
                     Reach(rig, part, row, motion, terrain, bones[(part.Bone - (int)UnitVertex.FirstMoving)..]);
