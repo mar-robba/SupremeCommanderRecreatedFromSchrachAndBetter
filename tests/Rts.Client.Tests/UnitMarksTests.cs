@@ -15,7 +15,7 @@ namespace Rts.Client.Tests;
 
 /// <summary>(R6) What <see cref="UnitMarks"/> puts on the screen for the units, on the processor-only driver, from straight above.</summary>
 [Collection("HotkeyTable")] // the window, FrameView and the biome are shared by the whole process
-public class UnitMarksTests
+public partial class UnitMarksTests
 {
     const int Width = 320, Height = 180;
     static readonly BlueprintDb Db = PoseTableTests.Db;
@@ -33,15 +33,23 @@ public class UnitMarksTests
         public readonly SlotSet Selected = new();
 
         /// <summary>One frame with icons and ticks; a new snapshot is a new tick.</summary>
-        public Picture Frame(SimSnapshot now, SimSnapshot? before = null, float part = 1) => InterfaceSheetTests.Frame(frame, () =>
+        public Picture Frame(SimSnapshot now, SimSnapshot? before = null, float part = 1) => Frame(now, before, part, () =>
+        {
+            Marks.Add(UnitMarks.Marks.Icons, 1);
+            Marks.Add(UnitMarks.Marks.Ticks, 1);
+        });
+
+        public UnitLists Lists => _poses.Lists;
+
+        /// <summary>One frame with what <paramref name="add"/> puts into the interface.</summary>
+        public Picture Frame(SimSnapshot now, SimSnapshot? before, float part, Action add) => InterfaceSheetTests.Frame(frame, () =>
         {
             var camera = new Camera3 { Position = new(64, 110, 64), Target = new(64, 10, 64), Up = -Vector3.UnitZ, FovY = 45, Projection = Projection.Perspective };
             FrameView.Of(camera, CameraZoomMath.DefaultNear, CameraZoomMath.Far, Width, Height);
             _poses.Build(now, before);
             frame.Scene.Record(frame, _map, camera, CameraZoomMath.DefaultNear, part, null);
             Marks.Update(_poses, now, Selected, Armies, 1);
-            Marks.Add(UnitMarks.Marks.Icons, 1);
-            Marks.Add(UnitMarks.Marks.Ticks, 1);
+            add();
         });
 
         public void Dispose()

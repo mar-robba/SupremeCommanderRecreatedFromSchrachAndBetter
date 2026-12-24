@@ -4,11 +4,42 @@
 layout(location = 0) out vec4 color;
 layout(location = 1) out vec2 texel;
 layout(location = 2) flat out uint kind;
+layout(location = 3) flat out vec4 box; // Bar: width, height, filled width. PipRow: side of a pip, their distance, the end of the last
 
 const vec2 Corners[6] = vec2[](vec2(0, 0), vec2(0, 1), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(1, 0));
 
 void Rectangle(vec2 from, vec2 sides) {
     gl_Position = vec4((from + Corners[gl_VertexIndex % 6] * sides) / size * 2 - 1, 0, 1);
+}
+
+// The health bar over a unit, the shield's above it, the fuel's below it, the marks of rank at its right end: one rectangle each, with its dark edge.
+void BarOver(MarkLook look, vec3 place, uint piece) {
+    vec4 clip = ToScreen(view, place + vec3(0, look.middle, 0));
+    if (clip.w <= 0) return;
+    vec2 at = (clip.xy / clip.w * 0.5 + 0.5) * size;
+    float radius = look.radius * length(vec3(view.toScreen[0][0], view.toScreen[1][0], view.toScreen[2][0])) * size.x * 0.5 / clip.w;
+    float ui = form.x, high = form.y, thin = form.z, pip = form.w, edge = max(1, round(scale));
+    // As wide as HealthBars.Width says, just above the bracket of the selection (HealthBars.BarOrigin).
+    float wide = clamp(14 + look.radius * 6, 18, 60) * ui;
+    wide = round(clamp(radius * 1.2, wide * 0.5, wide * 1.6));
+    vec2 from = round(vec2(at.x - wide * 0.5, at.y - max(radius * 1.1, 6 * ui) - round(2 * ui) - high)), sides;
+    uint line = piece >> 24;
+    float part = float(piece & 0xFFFF);
+    color = vec4(colors.of[piece >> 16 & 0xFF].rgb, 1);
+    if (line == Pips) {
+        kind = PipRow;
+        from += vec2(wide + 2 * edge, round((high - pip) * 0.5));
+        sides = vec2(part * (pip + edge) - edge, pip);
+        box = vec4(pip, pip + edge, sides.x, 0);
+    } else {
+        kind = Bar;
+        sides = vec2(wide, line == HealthLine ? high : thin);
+        if (line == ShieldLine) from.y -= thin + 2 * edge;
+        if (line == FuelLine) from.y += high + 2 * edge;
+        box = vec4(sides, round(wide * part / 65535), 0);
+    }
+    texel = Corners[gl_VertexIndex] * (sides + 2 * edge) - edge;
+    Rectangle(from - edge, sides + 2 * edge);
 }
 
 bool Selected(uint slot) { return (selected.of[slot >> 5] >> (slot & 31) & 1) != 0; }
@@ -18,6 +49,12 @@ void main() {
     color = vec4(0);
     texel = vec2(0);
     kind = Plain;
+    box = vec4(0);
+    if (what == Bars) {
+        uint unit = entries.of[2 * gl_InstanceIndex];
+        BarOver(looks.of[now.rows[unit].modelAndArmy & 0xFFFF], PlaceBetween(view, before.rows[unit], now.rows[unit]), entries.of[2 * gl_InstanceIndex + 1]);
+        return;
+    }
     uint entry = entries.of[gl_InstanceIndex % count], slot = entry & Slot;
     bool contact = (entry & Contact) != 0, building = (entry & Building) != 0;
     uint who = contact ? contacts.of[slot].modelAndArmy : now.rows[slot].modelAndArmy;

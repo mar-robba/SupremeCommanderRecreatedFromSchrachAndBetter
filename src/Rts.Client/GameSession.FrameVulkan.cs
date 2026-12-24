@@ -114,8 +114,9 @@ public sealed partial class GameSession
         _marks.Add(UnitMarks.Marks.Icons, icons);
         _prof.Lap("icons");
         _fog.DrawBlips(cur, alpha);
-        if (HealthBars.ZoomOf(_camera.Distance, IconRenderer.MeshesVisible(_camera.Distance)) == HealthBars.Zoom.Icon) _marks.Add(UnitMarks.Marks.Ticks, icons); // (R6)
-        else HealthBars.Draw(ctx, _selectedSet, cur, alpha); // (I3) health / shield / build bars, veterancy
+        HealthBars.Zoom zoom = HealthBars.ZoomOf(_camera.Distance, IconRenderer.MeshesVisible(_camera.Distance)); // (R6)
+        if (zoom == HealthBars.Zoom.Icon) _marks.Add(UnitMarks.Marks.Ticks, icons);
+        else _marks.AddBars(_interp.Poses!.Lists, cur, _selectedSet, zoom, Menus.AppSettings.Current.AlwaysHealthBars); // (I3) health / shield / build bars, veterancy
         UpgradeOverlay.Draw(ctx, _interp.Poses!, cur, alpha);
         Rendering.Cad.CadDebug.DrawJoints(ctx.Camera.Camera); // (track C, C3) --cad-joints
         PingMarkers.DrawScreen(ctx, cur); // (7b) map pings

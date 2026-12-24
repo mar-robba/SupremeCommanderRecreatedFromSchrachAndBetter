@@ -10,16 +10,16 @@ using Rts.Sim.World;
 
 namespace Rts.Client.Rendering;
 
-/// <summary>How the marks of a blueprint look (marks.glsl): its cell in the sheet, the selected one to the right of it.</summary>
+/// <summary>How the marks of a blueprint look (marks.glsl): its cell in the sheet, the selected one to the right of it; its sizes on the map.</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct MarkLook { public uint Cell, Side; public float Footprint; public uint Kind; }
+public struct MarkLook { public uint Cell, Side; public float Footprint; public uint Kind; public float Radius, Middle; }
 
 /// <summary>Something seen that is no unit of the snapshot: a last-seen structure, a radar contact.</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct MarkContact { public Vector3 Position; public uint ModelAndArmy; public Vector2 Velocity; public float Phase; public uint Flags; }
 
 /// <summary>
-/// (R6) What stands for a unit on the flat screen, on Vulkan: strategic icons and the health ticks under them. One instance a unit, which the card reads
+/// (R6) What stands for a unit on the flat screen, on Vulkan: strategic icons and the health ticks under them, bars near the camera (UnitMarks.Bars.cs). One instance a unit, which the card reads
 /// from the poses of <see cref="UnitTable"/>: the processor sends a list of slots once a tick, and which are selected when that changes.
 /// <list type="bullet">
 /// <item><see cref="Update"/> once a frame, before the interface is recorded; then <see cref="Add"/> at the place in the order of <see cref="Draw2D"/>.</item>
@@ -28,9 +28,9 @@ public struct MarkContact { public Vector3 Position; public uint ModelAndArmy; p
 /// <item>The icons are drawn for the pixels they cover (<see cref="IconAtlas.RasterCell"/> at the blueprint's side), not made smaller from a large picture.</item>
 /// </list>
 /// </summary>
-public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
+public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
 {
-    public enum Marks { Icons, Ticks }
+    public enum Marks { Icons, Ticks, Bars }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct MarksParameters
@@ -38,7 +38,7 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
         public ulong View, Before, Now, Contacts, Entries, Looks, Colors, Selected;
         public Vector2 Size;
         public float Scale, Shown;
-        public Vector4 Map;
+        public Vector4 Form;
         public uint Sheet, Nearest;
         public float Thick, Dot;
         public uint What, Count;
@@ -48,7 +48,7 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
 
     /// <summary>In an entry of the list: a row of the contacts and no slot; under construction.</summary>
     public const uint Contact = 0x80000000, Building = 0x40000000;
-    const int MaxArmies = 32, Colors = MaxArmies + 4, SheetWidth = 512;
+    const int MaxArmies = 32, Colors = MaxArmies + 9, SheetWidth = 512;
 
     readonly GpuDevice _device;
     readonly PipelineHandle _pipeline;
@@ -63,7 +63,7 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
     MarkContact[] _contacts = [];
     ulong[] _selected = new ulong[1];
     BufferHandle _entriesOnCard, _contactsOnCard, _selectedOnCard;
-    int _entryRoom, _contactRoom, _selectedRoom, _count, _ghosts, _writes = -1;
+    int _entryRoom, _contactRoom, _selectedRoom, _count, _ghosts, _writes = -1, _selections;
 
     public static PipelineHandle Pipeline(GpuDevice device) => device.CreatePipeline(new GpuPipeline("marks")
         { Vertex = VulkanFrame.Shader("marks.vert"), Fragment = VulkanFrame.Shader("marks.frag"), Color = VulkanFrame.TargetFormat, Blend = GpuBlend.ByAlpha });
@@ -90,7 +90,7 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
         if (scale != _scale) MakeSheet(scale);
         Array.Fill(_newColors, new Vector4(0.7f, 0.7f, 0.7f, 0));
         for (int i = 0; i < Math.Min(armies.Length, MaxArmies); i++) _newColors[i] = Of(armies[i]);
-        (_newColors[MaxArmies], _newColors[MaxArmies + 1], _newColors[MaxArmies + 2], _newColors[MaxArmies + 3]) = (Of(Ui.Good), Of(Ui.Warn), Of(Ui.Bad), Of(Ui.BuildBlue));
+        for (int i = 0; i < Shades.Length; i++) _newColors[MaxArmies + i] = Of(Shades[i]);
         if (!_newColors.AsSpan().SequenceEqual(_colors))
         {
             _newColors.CopyTo(_colors, 0);
@@ -138,7 +138,9 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
             changed |= now != _selected[i];
             _selected[i] = now;
         }
-        if (changed) Send<ulong>(_selectedOnCard, _selected);
+        if (!changed) return;
+        _selections++;
+        Send<ulong>(_selectedOnCard, _selected);
     }
 
     void Room(ref BufferHandle buffer, ref int room, int wanted, int size, string name)
@@ -175,7 +177,7 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
             looks[i] = new MarkLook
             {
                 Cell = (uint)at.X | (uint)at.Y << 16, Side = (uint)cell.Side, Footprint = MathF.Max(bp.FootprintX, bp.FootprintZ),
-                Kind = (bp.IsStructure ? 1u : 0) | (bp.Has(UnitCategory.Commander) ? 2u : 0),
+                Kind = (bp.IsStructure ? 1u : 0) | (bp.Has(UnitCategory.Commander) ? 2u : 0), Radius = SelectionBrackets.Radius(bp), Middle = bp.Visual.Size.Y * 0.5f,
             };
         }
         int height = Math.Max(1, y + row);
@@ -198,7 +200,9 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
 
     public void Declare(GpuPass pass)
     {
-        pass.Reads(_view).Reads(_poses.Before).Reads(_poses.Now).Reads(_entriesOnCard).Reads(_looks).Reads(_colorsOnCard).Reads(_selectedOnCard);
+        pass.Reads(_view).Reads(_poses.Before).Reads(_poses.Now).Reads(_looks).Reads(_colorsOnCard).Reads(_selectedOnCard);
+        if (_count > 0) pass.Reads(_entriesOnCard);
+        if (_bars > 0) pass.Reads(_barsOnCard);
         if (_ghosts > 0) pass.Reads(_contactsOnCard);
     }
 
@@ -208,11 +212,13 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
         commands.Push(new MarksParameters
         {
             View = commands.AddressOf(_view), Before = commands.AddressOf(_poses.Before), Now = commands.AddressOf(_poses.Now), Contacts = _ghosts > 0 ? commands.AddressOf(_contactsOnCard) : 0,
-            Entries = commands.AddressOf(_entriesOnCard), Looks = commands.AddressOf(_looks), Colors = commands.AddressOf(_colorsOnCard), Selected = commands.AddressOf(_selectedOnCard),
+            Entries = commands.AddressOf(what == (int)Marks.Bars ? _barsOnCard : _entriesOnCard), Looks = commands.AddressOf(_looks), Colors = commands.AddressOf(_colorsOnCard), Selected = commands.AddressOf(_selectedOnCard),
             Size = new Vector2(frame.Width, frame.Height), Scale = _scale, Shown = _shown, Sheet = _device.NumberOf(_sheet), Nearest = _device.NumberOf(_nearest),
             Thick = MathF.Round(MathF.Max(2, MathF.Round(2 * Ui.S)) * _scale), What = (uint)what, Count = (uint)_count,
+            Form = what == (int)Marks.Bars ? SizesOfBars() : default,
         });
-        commands.Draw(what == (int)Marks.Icons ? 6 : 12, _count);
+        if (what == (int)Marks.Bars) commands.Draw(6, _bars);
+        else commands.Draw(what == (int)Marks.Icons ? 6 : 12, _count);
     }
 
     public void Dispose()
@@ -224,5 +230,6 @@ public sealed unsafe class UnitMarks : IDrawInInterface, IDisposable
         if (_entryRoom > 0) _device.Destroy(_entriesOnCard);
         if (_contactRoom > 0) _device.Destroy(_contactsOnCard);
         if (_selectedRoom > 0) _device.Destroy(_selectedOnCard);
+        if (_barRoom > 0) _device.Destroy(_barsOnCard);
     }
 }

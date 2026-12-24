@@ -1,7 +1,8 @@
-// (R6) What stands for a unit on the flat screen: strategic icons, health ticks, minimap dots, contacts. The C# twin: Rendering/Core/UnitMarks.cs.
+// (R6) What stands for a unit on the flat screen: strategic icons, health ticks, bars, minimap dots, contacts. The C# twin: Rendering/Core/UnitMarks.cs.
 #extension GL_EXT_buffer_reference : require
 #include "row.glsl"
-struct MarkLook { uint cell; uint side; float footprint; uint kind; }; // cell: its corner in the sheet, x and y << 16; side in pixels of the card
+// cell: its corner in the sheet, x and y << 16; side in pixels of the card; radius and middle: what the bars stand clear of, half its height, on the map.
+struct MarkLook { uint cell; uint side; float footprint; uint kind; float radius; float middle; };
 struct MarkContact { vec3 position; uint modelAndArmy; vec2 velocity; float phase; uint flags; };
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer MarkLooks { MarkLook of[]; };
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer MarkContacts { MarkContact of[]; };
@@ -19,7 +20,7 @@ layout(push_constant) uniform MarksParameters {
     vec2 size;          // of the picture, in pixels of the card, as everything here
     float scale;        // pixels of the card in one of the window
     float shown;        // 1, less while icons and units share the screen
-    vec4 map;           // the minimap: where the map begins, pixels a map unit
+    vec4 form;          // Dots: where the map begins, pixels a map unit. Bars: size of the interface, heights of the health bar, of the thin ones, side of a pip
     uint sheet, nearest;
     float thick;        // of a health tick
     float dot;          // side of a dot
@@ -28,8 +29,10 @@ layout(push_constant) uniform MarksParameters {
     float time;
     uint teams;         // 1: the shape of a dot says the team
 };
-const uint Icons = 0, Ticks = 1, Dots = 2;                          // what
+const uint Icons = 0, Ticks = 1, Bars = 2, Dots = 3;                // what
 const uint Contact = 0x80000000, Building = 0x40000000, Slot = 0x0FFFFFFF; // an entry
 const uint IsStructure = 1, IsCommander = 2;                        // MarkLook.kind
-const uint Plain = 0, FromSheet = 1;                                // what a pixel does
+// Bars: an entry is two words, the slot and what to draw of it: how full in 65535ths (Pips: how many), its color << 16, its line << 24.
+const uint HealthLine = 0, ShieldLine = 1, FuelLine = 2, Pips = 3;
+const uint Plain = 0, FromSheet = 1, Bar = 2, PipRow = 3;            // what a pixel does
 const uint MaxArmies = 32, Good = 32, Warn = 33, Bad = 34, Built = 35;
