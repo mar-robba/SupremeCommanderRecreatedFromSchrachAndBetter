@@ -55,7 +55,7 @@ public class UnitSelectionTests
                     float outside = Outside(view, pose.Placed(model.Middle));
                     if (outside < model.Radius) wanted.Add((uint)unit.Index);
                     float moved = poses.Now[unit.Index].Flags == 0 ? Vector3.Distance(before.Units[k].Pos, unit.Pos) : 0;
-                    if (outside < model.Radius + moved + model.Middle.Length() * 0.3f + 0.3f) near.Add((uint)unit.Index);
+                    if (outside < model.Radius + model.Slack + moved + model.Middle.Length() * 0.3f + 0.3f) near.Add((uint)unit.Index);
                 }
                 uint[] found = list.Entries.ToArray();
                 Assert.Equal(found.Length, found.Distinct().Count());

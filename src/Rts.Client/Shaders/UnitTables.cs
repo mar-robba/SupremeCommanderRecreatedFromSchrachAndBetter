@@ -56,8 +56,11 @@ public struct ModelRow
     public float Spin;
     public uint LevelCount;
 
-    /// <summary>Its bones at rest in the table of bones, for a unit without rows of its own. 0 bones = body and turret only.</summary>
-    public uint FirstBone, BoneCount;
+    /// <summary>How many rows of bones a unit of this model gets near the camera. 0 = body and turret only.</summary>
+    public uint BoneCount;
+
+    /// <summary>How far its moving parts get out of the sphere, at most: whether it is in view asks for it; its size does not.</summary>
+    public float Slack;
     public uint Unused0, Unused1;
     public LevelRows Levels;
 

@@ -63,7 +63,7 @@ public sealed class ModelMesh
         mesh.Rig = moving?.Rig;
         mesh.Add(body, turret, made.Pivots, error: 0, moving?.Body, moving?.Turret);
         (row.Middle, row.Radius) = mesh.Sphere(made.Pivots);
-        row.Radius += mesh.Rig?.Slack ?? 0;
+        row.Slack = mesh.Rig?.Slack ?? 0;
         row.BoneCount = (uint)(mesh.Rig?.Bones ?? 0);
 
         // The far level only when it saves something (as gl). It switches where gl's does; R7 measures real errors.

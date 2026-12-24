@@ -1,0 +1,197 @@
+using System.Numerics;
+using Rts.Client.Rendering;
+using Rts.Client.ShaderData;
+using Rts.Sim.Data;
+using Rts.Sim.Snapshot;
+using Rts.Sim.World;
+
+namespace Rts.Client.Tests;
+
+/// <summary>(R5) The moving parts of the units near the camera: every row of <see cref="UnitBones"/> against the matrix that <see cref="UnitRig"/>'s rules give.</summary>
+public class UnitBonesTests
+{
+    static readonly BlueprintDb Db = PoseTableTests.Db;
+
+    /// <summary>All models that have moving parts, on hills, each on its way and with weapons that aim and have just shot.</summary>
+    [Fact]
+    public void EveryPartStandsWhereItsRuleSays() => UnitGpu.Run(device =>
+    {
+        var hills = PoseTableTests.Hills;
+        using var pool = new MeshPool(device, Db);
+        pool.Fill(Enumerable.Range(0, Db.Count));
+        using var poses = new PoseTable(Db, hills, 0);
+        SimSnapshot before = PoseTableTests.Crowd(4, 1200, hills), now = PoseTableTests.Crowd(5, 1200, hills);
+        var random = new Random(8); // a test of the client, not the sim
+        for (int w = 0; w < now.Weapons.Length; w++)
+            before.Weapons[w] = now.Weapons[w] = new WeaponView { Pitch = random.NextSingle() * 1.2f - 0.2f, ShotTick = 1 + w % 5 };
+        for (int k = 0; k < now.UnitCount; k++)
+            if (k % 2 == 0) (now.Units[k].WorkMode, now.Units[k].WorkProgress) = (BuilderMode.Build, 0.3f);
+        poses.Build(before, null);
+        poses.Build(now, before);
+        const float part = 0.4f, time = 7.3f;
+        var frame = new FrameUnits();
+        var bones = new UnitBones(pool, frame, hills);
+        var way = new Vector3[now.UnitCount];
+        int walkers = 0;
+        foreach (float at in (float[])[0.1f, part]) // two frames: the second knows how far each came
+        {
+            frame.Clear();
+            bones.Begin(poses, before, now, at, time);
+            for (int k = 0; k < now.UnitCount; k++)
+            {
+                if (pool.RigOf(now.Units[k].Bp) == null) continue;
+                Assert.Equal(UnitEntry.FrameRow | (uint)frame.Count, bones.Take(now.Units[k].Index));
+                if (at < part) way[k] = frame.Rows[^1].Position;
+                else Compare(k, frame.Rows[^1]);
+            }
+        }
+        // The kinds of parts that were compared (no model of today has a barrel that only slides).
+        Assert.Superset(new HashSet<RigChannel> { RigChannel.Leg, RigChannel.Pitch, RigChannel.Spin, RigChannel.Work, RigChannel.Pump, RigChannel.Blink, RigChannel.Tread }, _seen);
+        Assert.True(walkers > 10, $"only {walkers} walkers on their feet");
+
+        void Compare(int k, UnitRow row)
+        {
+            ref readonly UnitView unit = ref now.Units[k];
+            UnitBlueprint bp = Db[unit.Bp];
+            ModelRig rig = pool.RigOf(unit.Bp)!;
+            int slot = unit.Index;
+            ReadOnlySpan<BoneRow> own = bones.Rows.Slice((int)(row.Bones & 0x3FFFFF), rig.Bones);
+            Assert.Equal((uint)rig.Bones, row.Bones >> 22);
+            var kind = (PoseKind)pool[unit.Bp].Kind;
+            Vector3 place = poses.At(slot, part).Position;
+            float heading = poses.HeadingAt(slot, part);
+            Matrix4x4 body;
+            if (rig.LegCycle > 0 && rig.FootSpan >= 0.8f && kind is PoseKind.Ground or PoseKind.Hover && place.Y >= hills.WaterLevel)
+            {
+                var (height, normal) = UnitRig.GroundPlane(hills.GetHeight, place.X, place.Z, rig.FootSpan);
+                body = PoseRules.Body(place with { Y = place.Y + height - hills.GetHeight(place.X, place.Z) }, heading, PoseRules.Lean(normal));
+                Same(body, PoseRules.Body(row.Position, row.Rotation), Vector3.Zero, $"{bp.Id}, its body");
+                walkers++;
+            }
+            else body = PoseRules.Body(row.Position, row.Rotation);
+
+            float distance = new Vector2(row.Position.X - way[k].X, row.Position.Z - way[k].Z).Length();
+            Vector3 moved = unit.Pos - before.Units[k].Pos;
+            float walk = UnitRenderer.WalkAmplitude(new Vector2(moved.X, moved.Z).Length() / UnitRig.TickSeconds, bp.Movement.MaxSpeed);
+            bool works = unit.WorkMode == BuilderMode.Build;
+            foreach (UnitPart p in rig.Parts)
+            {
+                _seen.Add(p.Channel);
+                string who = $"{bp.Id}, {p.Name}";
+                float phase = UnitRig.PartPhase(p.Pivot);
+                if (!p.OnTurret)
+                {
+                    BoneRow bone = own[p.Bone - (int)UnitVertex.FirstMoving];
+                    if (p.Channel == RigChannel.Leg && p.TwoBones)
+                    {
+                        float cycle = MathF.Max(0.05f, rig.LegCycle);
+                        Vector3 foot = UnitRig.Foot(p.Foot, Vector3.UnitZ, 0.5f * cycle, 0.35f * p.Pivot.Y, walk, UnitRig.GaitPhase(distance, cycle, p.Amount), (x, z) =>
+                        {
+                            Vector3 at = Vector3.Transform(new Vector3(x, 0, z), body);
+                            return UnitRig.FootGround((hills.GetHeight(at.X, at.Z) - at.Y) / MathF.Max(0.3f, body.M22), p.Pivot.Y);
+                        });
+                        var (upper, lower) = UnitRig.LegPose(p.Pivot, p.Knee, p.Foot, p.Bend, p.UpperLen, p.LowerLen, ref foot);
+                        Same(upper, Matrix(bone), p.Pivot, who);
+                        Same(lower, Matrix(own[p.Bone + 1 - (int)UnitVertex.FirstMoving]), p.Foot, who + " below the knee");
+                        continue;
+                    }
+                    if (p.Channel == RigChannel.Blink)
+                    {
+                        Assert.Equal(UnitRig.LightOn(time, slot, phase, works) ? BoneRow.Rest : BoneRow.Rest with { Scale = 0 }, bone);
+                        continue;
+                    }
+                    Same(p.Channel switch
+                    {
+                        RigChannel.Spin => UnitRig.About(p.Pivot, Matrix4x4.CreateRotationY(UnitRig.Spin(time, p.Amount, slot)), Matrix4x4.Identity),
+                        RigChannel.Work => Matrix4x4.CreateTranslation(0, 0, UnitRig.WorkSlide(time, p.Amount, slot, works)),
+                        RigChannel.Pump => Matrix4x4.CreateTranslation(0, UnitRig.PumpLift(time, p.Amount, slot, phase, true), 0),
+                        _ => Matrix4x4.Identity,
+                    }, Matrix(bone), p.Pivot, who);
+                    continue;
+                }
+                for (int pivot = 0; pivot < rig.Pivots; pivot++)
+                {
+                    WeaponView aims = bp.Weapons.Length == 0 ? default : now.WeaponOf(k, Math.Min(pivot, Math.Min(bp.Weapons.Length, UnitStore.MaxWeapons) - 1));
+                    float back = bp.Weapons.Length == 0 ? 0 : UnitRig.Recoil(UnitRig.SinceShot(aims.ShotTick, before.Tick + part), p.Amount);
+                    Same(p.Channel switch
+                    {
+                        RigChannel.Pitch => Matrix4x4.CreateTranslation(0, 0, -back) * UnitRig.About(p.Pivot, Matrix4x4.CreateRotationX(-aims.Pitch), Matrix4x4.Identity),
+                        RigChannel.Recoil => Matrix4x4.CreateTranslation(0, 0, -back),
+                        RigChannel.Spin => UnitRig.About(p.Pivot, Matrix4x4.CreateRotationY(UnitRig.Spin(time, p.Amount, slot)), Matrix4x4.Identity),
+                        _ => Matrix4x4.Identity,
+                    }, Matrix(own[p.Bone + pivot * rig.PerPivot - (int)UnitVertex.FirstMoving]), p.Pivot, $"{who} of turret {pivot}");
+                }
+            }
+        }
+    });
+
+    readonly HashSet<RigChannel> _seen = [];
+
+    static Matrix4x4 Matrix(BoneRow bone)
+    {
+        Assert.Equal(1, bone.Rotation.Length(), 0.0001f);
+        Assert.Equal(1, bone.Scale);
+        return Matrix4x4.CreateFromQuaternion(bone.Rotation) * Matrix4x4.CreateTranslation(bone.Position);
+    }
+
+    /// <summary>The place of a point to 0.001 map units, and of three points one unit from it: that is a turn of 0.05 degrees.</summary>
+    static void Same(Matrix4x4 rule, Matrix4x4 row, Vector3 about, string who)
+    {
+        foreach (Vector3 aside in (Vector3[])[Vector3.Zero, Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ])
+        {
+            Vector3 expected = Vector3.Transform(about + aside, rule), found = Vector3.Transform(about + aside, row);
+            Assert.True(Vector3.Distance(expected, found) < 0.00087f, $"{who}: {found}, not {expected}");
+        }
+    }
+
+    /// <summary>Where a unit begins to move its parts nothing jumps: a part belongs to one bone whole, its rows are in the run of its unit, and a unit that does
+    /// nothing on flat ground stands as it was built (what turns by itself turns there too).</summary>
+    [Fact]
+    public void AtRestAModelIsAsItWasBuilt()
+    {
+        int moving = 0;
+        var still = new PartsMotion(3, 5, 0, 0, false, false);
+        foreach (UnitBlueprint bp in Db.All)
+        {
+            ModelMesh mesh = ModelMesh.Of(bp);
+            LevelRow full = mesh.Row.Levels[0];
+            var used = new HashSet<uint>();
+            for (int i = 0; i < full.IndexCount; i += 3)
+            {
+                uint Bone(int corner) => mesh.Vertices[(int)(full.FirstVertex + mesh.Indices[(int)full.FirstIndex + i + corner])].BoneAndPivot;
+                Assert.True(Bone(0) == Bone(1) && Bone(0) == Bone(2), $"{bp.Id}: a triangle between two bones");
+                used.Add(Bone(0) & 0xFFFF);
+            }
+            if (mesh.Rig is not { } rig)
+            {
+                Assert.True(used.Max() < UnitVertex.FirstMoving, bp.Id);
+                continue;
+            }
+            Assert.True(used.Max() < UnitVertex.FirstMoving + rig.Bones, bp.Id);
+            Assert.Equal((uint)rig.Bones, mesh.Row.BoneCount);
+            var bones = new BoneRow[rig.Bones];
+            UnitBones.Body(rig, new UnitRow { Rotation = Quaternion.Identity, Scale = 1 }, still, null, bones);
+            for (int pivot = 0; pivot < rig.Pivots; pivot++) UnitBones.Turret(rig, pivot, still, 0, float.PositiveInfinity, bones);
+            foreach (UnitPart part in rig.Parts.Where(p => p.Channel != RigChannel.Spin))
+                for (int pivot = 0; pivot < (part.OnTurret ? rig.Pivots : 1); pivot++)
+                    for (int half = 0; half < (part.TwoBones ? 2 : 1); half++)
+                        Same(Matrix4x4.Identity, Matrix(bones[part.Bone + half + pivot * rig.PerPivot - (int)UnitVertex.FirstMoving]), part.Pivot, $"{bp.Id}, {part.Name}");
+            moving++;
+        }
+        Assert.True(moving > 60, $"{moving} models with moving parts");
+    }
+
+    /// <summary>No model of today has several turrets with parts and parts on the body: the rows of the body come first, then each turret's.</summary>
+    [Fact]
+    public void EachTurretHasItsOwnRows()
+    {
+        UnitPart Of(string name, int bone, bool onTurret) => new() { Name = name, Bone = bone, OnTurret = onTurret, Channel = onTurret ? RigChannel.Pitch : RigChannel.Spin, Pivot = new(0, 1, 0), Amount = 1 };
+        var rig = new ModelRig([Of("rotor", 2, false), Of("barrel", 3, true), Of("lower barrel", 4, true)], 0, 0, Bones: 7, Pivots: 3, PerPivot: 2, Slack: 0);
+        var bones = new BoneRow[7];
+        var still = new PartsMotion(1, 5, 0, 0, false, false);
+        UnitBones.Body(rig, new UnitRow { Rotation = Quaternion.Identity, Scale = 1 }, still, null, bones);
+        for (int pivot = 0; pivot < 3; pivot++) UnitBones.Turret(rig, pivot, still, 0.1f + 0.1f * pivot, float.PositiveInfinity, bones);
+        Assert.Equal([0.1f, 0.1f, 0.2f, 0.2f, 0.3f, 0.3f], bones[1..].Select(b => MathF.Round(2 * MathF.Asin(-b.Rotation.X), 4)));
+        Assert.Equal(1, bones[0].Scale);
+    }
+}

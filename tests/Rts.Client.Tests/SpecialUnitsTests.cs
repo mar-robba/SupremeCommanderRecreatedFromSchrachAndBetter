@@ -213,7 +213,7 @@ public class SpecialUnitsTests
         }
         using UnitPass units = frame.Scene.LoadUnits(Db, Flat, ["uef"]);
         Picture without = World(frame, units, Loaded(1, 0)), with = World(frame, units, Loaded(2, 4));
-        Assert.Equal((4, 5, 5), (units.OfFrame.Count, units.Seen.Units, units.Shading.Units));
+        Assert.Equal((5, 5, 5), (units.OfFrame.Count, units.Seen.Units, units.Shading.Units)); // the transport is a row of the frame too: it has parts that move
         Assert.InRange(Changed(without, with), 50, 20000);
         UnitRow row = units.OfFrame.Rows[0];
         float top = row.Position.Y + units.Pool[tank].MaxY * row.Scale, belly = Middle.Y + 5 + PoseRules.Bob(PoseKind.Air, Atmosphere.Time, 0) + units.Pool[transport].MinY;

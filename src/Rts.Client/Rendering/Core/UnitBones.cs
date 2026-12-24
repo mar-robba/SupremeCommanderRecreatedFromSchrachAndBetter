@@ -51,9 +51,10 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
         ref readonly UnitView unit = ref _now!.At(slot);
         ref readonly ModelRow model = ref pool[unit.Bp];
         ModelRig rig = pool.RigOf(unit.Bp)!;
-        UnitRow row = SpecialUnits.Moving(_poses!.At(slot, _part), model, _time, slot);
+        UnitRow row = _poses!.At(slot, _part);
+        bool onFeet = rig.LegCycle > 0 && (PoseKind)model.Kind is PoseKind.Ground or PoseKind.Hover && StandOnFeet(rig, terrain, _poses.HeadingAt(slot, _part), ref row);
+        if (!onFeet) row = SpecialUnits.Moving(row, model, _time, slot);
         if (model.Turret == (uint)TurretMode.Spin) row.TurretYaw = _time * model.Spin + slot * 0.7f; // as Stand of units.glsl
-        if (rig.LegCycle > 0 && (PoseKind)model.Kind is PoseKind.Ground or PoseKind.Hover) StandOnFeet(rig, terrain, ref row);
 
         float walk = 0;
         bool known = _before != null && _before.TryGetUnit(slot, unit.Gen, out _);
@@ -69,9 +70,8 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
         Span<BoneRow> bones = _rows.AsSpan(Count, rig.Bones);
         Body(rig, row, motion, terrain, bones);
         int weapons = Math.Min(pool.Blueprints[unit.Bp].Weapons.Length, UnitStore.MaxWeapons);
-        for (int pivot = 0; rig.PerPivot > 0 && pivot * rig.PerPivot < rig.Bones; pivot++)
+        for (int pivot = 0; rig.PerPivot > 0 && pivot < rig.Pivots; pivot++)
         {
-            if ((pivot + 1) * rig.PerPivot > rig.Bones) break;
             float pitch = 0, since = float.PositiveInfinity;
             if (weapons > 0)
             {
@@ -102,14 +102,14 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
     }
 
     /// <summary>A walker stands on the plane under its feet (<see cref="UnitRig.GroundPlane"/>), not on the bump under its middle; the feet reach the rest.</summary>
-    public static void StandOnFeet(ModelRig rig, Terrain? terrain, ref UnitRow row)
+    /// <returns>False: it stands as its row says.</returns>
+    public static bool StandOnFeet(ModelRig rig, Terrain? terrain, float heading, ref UnitRow row)
     {
-        if (terrain == null || rig.FootSpan < 0.8f || row.Position.Y < terrain.WaterLevel) return;
+        if (terrain == null || rig.FootSpan < 0.8f || row.Position.Y < terrain.WaterLevel) return false;
         var (height, normal) = UnitRig.GroundPlane(terrain.GetHeight, row.Position.X, row.Position.Z, rig.FootSpan);
         row.Position.Y += height - terrain.GetHeight(row.Position.X, row.Position.Z);
-        Vector3 ahead = Vector3.Transform(Vector3.UnitZ, row.Rotation), up = Vector3.Transform(Vector3.UnitY, row.Rotation);
-        ahead -= up * (ahead.Y / up.Y); // the level direction that the tilt was laid on
-        row.Rotation = PoseRules.Rotation(MathF.Atan2(ahead.Z, ahead.X), PoseRules.Lean(normal));
+        row.Rotation = PoseRules.Rotation(heading, PoseRules.Lean(normal));
+        return true;
     }
 
     /// <summary>The bones that hang on the body, in the model's space.</summary>

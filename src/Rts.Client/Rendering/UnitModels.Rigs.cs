@@ -31,9 +31,9 @@ public sealed class UnitPart
 
 /// <summary>(R5) The moving parts of a model without a mesh: what <see cref="UnitBones"/> moves.</summary>
 /// <param name="Bones">How many rows a unit of this model needs.</param>
-/// <param name="PerPivot">How many of them each turret has.</param>
+/// <param name="Pivots">How many turrets it has, each with its own <paramref name="PerPivot"/> rows behind those of the body.</param>
 /// <param name="Slack">How far a part gets out of the model as it was built, at most.</param>
-public sealed record ModelRig(UnitPart[] Parts, float LegCycle, float FootSpan, int Bones, int PerPivot, float Slack);
+public sealed record ModelRig(UnitPart[] Parts, float LegCycle, float FootSpan, int Bones, int Pivots, int PerPivot, float Slack);
 
 public static partial class UnitModels
 {
@@ -53,7 +53,7 @@ public static partial class UnitModels
             RigChannel.Work or RigChannel.Pump or RigChannel.Recoil => MathF.Abs(p.Amount),
             _ => 0,
         });
-        return (new ModelRig([.. parts], cycle, span, onBody + perPivot * made.Pivots.Length, perPivot, slack), body, turret);
+        return (new ModelRig([.. parts], cycle, span, onBody + perPivot * made.Pivots.Length, made.Pivots.Length, perPivot, slack), body, turret);
 
         ushort[] Bones(MeshBuilder of, bool onTurret)
         {

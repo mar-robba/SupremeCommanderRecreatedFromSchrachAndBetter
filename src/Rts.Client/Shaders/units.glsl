@@ -25,8 +25,8 @@ struct ModelRow {
     uint turret;
     float spin;
     uint levelCount;
-    uint firstBone;
     uint boneCount;
+    float slack;
     uint unused0;
     uint unused1;
     LevelRow levels[6];

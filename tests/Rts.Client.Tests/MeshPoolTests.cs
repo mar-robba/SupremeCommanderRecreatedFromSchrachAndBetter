@@ -82,12 +82,12 @@ public class MeshPoolTests
         LevelRow full = row.Levels[0];
         int corner = (int)full.FirstIndex;
         Same(body, 0, Vector3.Zero);
-        for (int p = 0; turret != null && p < made.Pivots.Length; p++) Same(turret, 1 | (uint)p << 16, made.Pivots[p]);
+        for (int p = 0; turret != null && p < made.Pivots.Length; p++) Same(turret, UnitVertex.OnTurret(p), made.Pivots[p]);
         Assert.Equal(full.FirstIndex + full.IndexCount, (uint)corner);
 
         void Same(MeshData mesh, uint boneAndPivot, Vector3 pivot)
         {
-            if (boneAndPivot != 0) Assert.Equal(new Vector4(pivot, 0), row.Pivots[(int)(boneAndPivot >> 16)]);
+            if (boneAndPivot != 0) Assert.Equal(new Vector4(pivot, 0), row.Pivots[(int)(boneAndPivot >> 16) - 1]);
             foreach (ushort i in mesh.Indices!)
             {
                 int at = (int)(full.FirstVertex + card.Indices[corner++]);
@@ -95,7 +95,7 @@ public class MeshPoolTests
                 SkinVertex s = card.Skins[at];
                 var c = mesh.Colours![i];
                 var (code, occlusion) = Client.Rendering.Materials.UnitAo.Unpack(mesh.Uv2![i].X);
-                Assert.Equal((mesh.Positions[i], (uint)(c.R | c.G << 8 | c.B << 16) | (uint)c.A << 24, boneAndPivot), (v.Position, v.Color, v.BoneAndPivot));
+                Assert.Equal((mesh.Positions[i], (uint)(c.R | c.G << 8 | c.B << 16) | (uint)c.A << 24, boneAndPivot), (v.Position, v.Color, v.Bone < UnitVertex.FirstMoving ? v.BoneAndPivot : v.BoneAndPivot & 0xFFFF0000 | boneAndPivot & 0xFFFF)); // which part it is: UnitBonesTests
                 Assert.Equal((MathF.Abs(code), code < 0), (s.Skin & 0xFF, (s.Skin >> 15 & 1) == 1));
                 Assert.Equal(occlusion, (s.Skin >> 8 & 127) / 127f, 0.005f);
                 Assert.Equal((float)(Half)mesh.Tangents![i].W, (float)BitConverter.UInt16BitsToHalf((ushort)(s.Edges23 >> 16)));
@@ -133,8 +133,8 @@ public class MeshPoolTests
             float most = 0;
             foreach (UnitVertex v in mesh.Vertices)
             {
-                if (v.BoneAndPivot == 0) { most = MathF.Max(most, (v.Position - mesh.Row.Middle).Length()); continue; }
-                Vector4 pivot = mesh.Row.Pivots[(int)(v.BoneAndPivot >> 16)];
+                if (v.Pivot < 0) { most = MathF.Max(most, (v.Position - mesh.Row.Middle).Length()); continue; }
+                Vector4 pivot = mesh.Row.Pivots[v.Pivot];
                 for (int step = 0; step < 16; step++)
                 {
                     var (sin, cos) = MathF.SinCos(step * MathF.PI / 8);

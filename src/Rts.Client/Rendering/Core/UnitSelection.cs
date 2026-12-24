@@ -140,7 +140,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         ref readonly UnitRow from = ref (now.Flags & UnitRow.NoPreviousPose) != 0 ? ref now : ref before;
         Vector3 a = from.Placed(model.Middle), b = now.Placed(model.Middle), moved = now.Position - from.Position;
         float travel = (moved.Length() + (b - a - moved).Length()) / 2, scale = Math.Max(from.Scale, now.Scale);
-        return new Vector4((a + b) / 2, (model.Radius + Tilt * model.Middle.Length()) * scale + travel + Bob);
+        return new Vector4((a + b) / 2, (model.Radius + model.Slack + Tilt * model.Middle.Length()) * scale + travel + Bob);
     }
 
     /// <summary>The coarsest level whose error is under a pixel, with a band so that a unit at the border does not flicker.</summary>
