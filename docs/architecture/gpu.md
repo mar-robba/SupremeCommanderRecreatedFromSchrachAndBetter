@@ -156,7 +156,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)
 1. Loading: `GpuDevice.CreatePipeline` from a `GpuPipeline` record, targets with `CreateTarget`, buffers with `CreateBuffer` and `Upload`, a texture with
-   `UploadTexture` (once whole; then also a rectangle of it, if it has one level: the grids of the fog of war); then `EndLoading`. The parameters are a C# struct with the name of the shader's push block, at most 128 bytes.
+   `UploadTexture` (once whole; then also a rectangle of it, if it has one level: the grids of the fog of war); then `EndLoading` (a tool that brings pipelines after the frame made the game's, like the CAD stage: `BeginLoading` before them, `EndLoading` again after). The parameters are a C# struct with the name of the shader's push block, at most 128 bytes.
 2. Each frame: `ResizeTargets`; `Upload` of one block with what changes at every frame (`View`, `Sun`, `Fog`: multiples of 16 bytes, read at an offset
    from one address); then `commands.Pass(name)`, its declarations (`Color`, `Depth`, `Reads`, `Writes`, `Indices`, `Draws`), `Begin`, `SetPipeline`, `BindIndices`,
    `Push`, `DrawIndexed` or `DrawIndexedIndirect`, `EndPass`.

@@ -6,10 +6,10 @@ using Rts.Platform.Media;
 namespace Rts.Client.Rendering.Cad;
 
 /// <summary>What one picture of the stage shows: its size, the camera, the model's place on the ground and the grid's step in metres.</summary>
-internal readonly record struct StageView(int Width, int Height, StageCamera Camera, Vector3 At, float Grid);
+public readonly record struct StageView(int Width, int Height, StageCamera Camera, Vector3 At, float Grid);
 
 /// <summary>(VK7) Who draws the stage's pictures. After each <see cref="Draw"/> comes <see cref="Read"/> or <see cref="Show"/>, once.</summary>
-internal interface IStagePicture : IDisposable
+public interface IStagePicture : IDisposable
 {
     /// <summary>How many times wider and higher than its picture it draws.</summary>
     int Super { get; }
@@ -25,7 +25,7 @@ internal interface IStagePicture : IDisposable
 }
 
 /// <summary>(Track C, G1) The stage on OpenGL: drawn at twice the size, then made smaller. Goes away with OpenGL (VK8).</summary>
-internal sealed class StageGl : IStagePicture
+public sealed class StageGl : IStagePicture
 {
     private readonly ShaderProgram _shader = new(StageShader.Vertex, StageShader.Fragment);
     private readonly InstancedMesh _ground = new(Raylib.GenMeshPlane(2, 2, 1, 1)), _flash = new(Raylib.GenMeshSphere(1, 10, 14));

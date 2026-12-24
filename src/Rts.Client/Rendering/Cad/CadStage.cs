@@ -21,10 +21,10 @@ public sealed class StageError(string message) : Exception(message);
 public sealed class CadStage : IDisposable
 {
     private const int SheetWidth = 1920, DefaultFps = 30;
-    internal static readonly Colour Back = new(188, 193, 199, 255);
-    internal static readonly Vector3 Sun = Vector3.Normalize(new Vector3(0.55f, 1f, 0.25f));
+    public static readonly Colour Back = new(188, 193, 199, 255);
+    public static readonly Vector3 Sun = Vector3.Normalize(new Vector3(0.55f, 1f, 0.25f));
 
-    private readonly IStagePicture _picture = new StageGl();
+    private readonly IStagePicture _picture = Gfx.Vulkan ? new StageVulkan(Gfx.Frame) : new StageGl();
     private readonly List<CadTip> _tips = [];
     private readonly List<Matrix4x4> _flashes = [];
     private float _turn = StageCamera.FrontDegrees, _up = StageCamera.UpDegrees, _zoom = 1; // the window's, kept from model to model
@@ -233,7 +233,7 @@ public sealed class CadStage : IDisposable
     /// <summary>A model; when its files cannot be read: null and a warning, or a <see cref="StageError"/> when it is the only one.</summary>
     private static StageModel? Load((string Name, string Dir) model, bool alone)
     {
-        try { return new StageModel(model.Name, model.Dir); }
+        try { return new StageModel(model.Name, model.Dir, keep: Gfx.Vulkan); }
         catch (Exception e) when (IsFileError(e))
         {
             if (alone) throw new StageError($"stage: {model.Name} cannot load: {e.Message}");
