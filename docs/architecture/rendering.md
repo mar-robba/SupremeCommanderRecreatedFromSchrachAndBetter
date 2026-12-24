@@ -108,6 +108,10 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - "blended" (VK6, `ScenePasses.Blended`): one sample, into the resolved picture. Order: water, what lies under it, effects, shields, last what `Draw3D` collected.
   `_solidDepth` hides what is behind it and may be read in the same pass (`AheadOf` in `view.glsl` makes map units of it); nobody writes depth there. Edges are made soft by
   the shader. Its pipelines are premultiplied, 1 sample, and never end with `ToWorld`: the card rounds again after blending.
+  **Who adds to it** fills its own two functions, `Declare...` (what it reads, before `Begin`) and the draw, with a pipeline of its own; the water has them empty and waiting (`DeclareWater`,
+  `Water`). It draws first, over what is solid. It leaves no depth, so what stands in it asks the water's level itself: a dome's wall, a flat square of the effects. What is under water is a list
+  of the effects (`EffectQuads`) and is drawn over the water, as smoke is. The clock of the waves is set by `EffectsRenderer.Collect`, once a frame. A pass the water needs before (wakes) comes
+  before "blended" in `Record`.
 - Bloom (passes "bloom", `scene-bloom.frag`): five halvings of what is above 1 in linear light (softly from 0.75 on: sand at noon must not glow), then up again
   into targets of their own, each the level of its size plus the smaller one enlarged: nothing is blended and no picture is written from compute. The composite
   adds it at `PostFx.BloomStrength` before the tone map.
@@ -134,7 +138,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - **Who adds to "world"** (R4, VK7: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
   "blended" and cannot end with `ToWorld`: the grain is for solid things; the shapes of `Draw3D` stay the last draw there.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
-  brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
+  brings a part takes it out there, and out of the list by hand in `FrameViewTests`. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
 - `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
   frame); a point of the screen becomes a direction only through `FrameView.Ray`, which needs no far plane.
 

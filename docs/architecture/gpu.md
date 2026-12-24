@@ -81,6 +81,9 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch.
 - Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
 - `InterfaceSheetTests` draws every call on the processor-only driver, at two scales of the card, and allows no pixel to differ from the pictures beside it.
+- `GamesInARowTests` (slow) plays eleven whole `GameSession`s one after the other on the same driver, as player, replay and observer in turn: after each the card holds as many things
+  as after the first (`LiveResourceCount`), no pipeline is made after loading, and a warm frame allocates nothing but what is named in the test (delegates of code shared with OpenGL). In
+  code of a frame: no lambda that captures, no text built before it is needed, no list of constants (`[a, b]`) walked, which allocates in Debug.
 
 **Common includes** (`src/Rts.Client/Shaders/`: the shaders of the game's world use them, and those of the laboratory, whose `check-*` shaders test them)
 - An include reads what it needs from a structure behind an address and keeps nothing global; it does not know who calls it. Its C# twin has the same
