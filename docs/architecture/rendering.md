@@ -99,8 +99,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 ## The scene on Vulkan (VK5: `Rendering/Scene/`)
 
 - `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan, `--gfx vk`. `ScenePasses.Record` is
-  the order of the passes: "world" (today the ground alone, 4 samples or 1, resolved in the pass), then "composite" (tone map, grading, soft
-  edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
+  the order of the passes: "sun shadow" (when something casts), "world" (ground, deposits, sky, then what `Draw3D` drew; 4 samples or 1, resolved in the pass), "bloom",
+  then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
   steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
@@ -128,6 +128,9 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
   Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground. A circle has only the pieces that
   the camera of `FrameView.Current` can tell from an arc (12 to 256).
+- **Who adds to "world"** (R4, VK6, VK7): each kind of thing sets its own pipeline and pushes again, also in a pass that ends "world" and begins it once more (water that reads
+  the depth); that pass must then call `_shapes.Declare` too, because the shapes stay last. What is blended cannot end with `ToWorld`: the grain is for solid things. Whoever brings the
+  effects sets the clock of the clouds with them, and `WaterSky.SyncClock` leaves `GameSession.FrameVulkan.cs`.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
   brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
 - `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
