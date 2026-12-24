@@ -68,7 +68,14 @@ public sealed partial class GameSession
         // THE SCENE (VK5): its passes, the last one into Gfx.Frame.Target.
         FrameView.Of(_camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far, GameWindow.Width(), GameWindow.Height());
         Atmosphere.Update(_camera.Distance);
-        WaterSky.SyncClock(cur.Tick, alpha); // the clouds' clock; with VK6 the effects set it, as in the other frame
+        _fx.Collect(dt, cur, prev, alpha, _interp.NewEffects); // (VK6) also the lights and the clock of clouds and water: before Record
+        if (BareScene.Shows(ScenePart.Effects)) _fx.Upload(Gfx.Frame.Scene.EffectsDraw);
+        if (_studio == null && BareScene.Shows(ScenePart.Shields))
+        {
+            _shields.Collect(dt, cur, alpha, _interp.NewEffects);
+            Gfx.Frame.Scene.ShieldsDraw.Upload(_shields.Rows);
+        }
+        _prof.Lap("effects");
         // What Draw3D draws, collected for the world's last draw: the calls of the other frame, in its order.
         SelectionBrackets.DrawWorld(ctx, _selection, cur, alpha);
         _rangeRings.Draw(ctx, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift)));
@@ -91,6 +98,7 @@ public sealed partial class GameSession
             return;
         }
 
+        _fx.DrawOverlay(); // the nuke's white flash, over the finished picture
         OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
         _prof.Lap("orders");
         SelectionBrackets.DrawScreen(ctx, _selection, cur, alpha); // (I3) corner brackets + control group digits

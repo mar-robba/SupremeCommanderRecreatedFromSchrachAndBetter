@@ -24,8 +24,8 @@ public sealed unsafe class GpuCommands
     {
         (_list, _open, _declaring, _inPass) = (list, true, false, false);
         VkDescriptorSet table = _device.Table;
-        foreach (VkPipelineBindPoint point in (ReadOnlySpan<VkPipelineBindPoint>)[VkPipelineBindPoint.Graphics, VkPipelineBindPoint.Compute])
-            _api.vkCmdBindDescriptorSets(_list, point, _device.PipelineLayout, 0, 1, &table, 0, null);
+        _api.vkCmdBindDescriptorSets(_list, VkPipelineBindPoint.Graphics, _device.PipelineLayout, 0, 1, &table, 0, null);
+        _api.vkCmdBindDescriptorSets(_list, VkPipelineBindPoint.Compute, _device.PipelineLayout, 0, 1, &table, 0, null);
     }
 
     internal void Stop()
@@ -103,6 +103,13 @@ public sealed unsafe class GpuCommands
             imageView = depth?.View ?? default, imageLayout = VkImageLayout.DepthStencilAttachmentOptimal, storeOp = VkAttachmentStoreOp.Store,
             loadOp = pass.DepthClear ? VkAttachmentLoadOp.Clear : VkAttachmentLoadOp.Load, clearValue = new VkClearValue(0f, 0u),
         };
+        if (pass.DepthOnlyTested) (depthInfo.imageLayout, depthInfo.storeOp) = (VkImageLayout.DepthStencilReadOnlyOptimal, VkAttachmentStoreOp.None);
+        if (pass.DepthResolveTarget is { } solid)
+        {
+            (depthInfo.resolveMode, depthInfo.resolveImageView, depthInfo.resolveImageLayout) = (_device.DepthResolve, solid.View, VkImageLayout.DepthStencilAttachmentOptimal);
+            depthInfo.storeOp = VkAttachmentStoreOp.DontCare;
+            depth!.Ended = true;
+        }
         var area = new VkRect2D(0, 0, (uint)size.Width, (uint)size.Height);
         var info = new VkRenderingInfo
         {
@@ -149,12 +156,13 @@ public sealed unsafe class GpuCommands
     public uint NumberOf(TextureHandle texture) => Declared(_device.Get(texture), "number", GpuUse.Sampled).Number;
 
     /// <summary>Another use than those asked for does not count: its barrier does not order what a shader does.</summary>
-    T Declared<T>(T record, string what, params ReadOnlySpan<GpuUse> asked) where T : UsedRecord
+    T Declared<T>(T record, string what, GpuUse asked, GpuUse? orAsked = null) where T : UsedRecord
     {
-        InPass("the " + what + " of a resource");
+        if (!_inPass) InPass("the " + what + " of a resource"); // words only for a refusal: every pass asks several times a frame
+        _device.OwnThread();
         GpuUse? declared = _pass.UseOf(record);
-        if (declared is { } use && asked.Contains(use)) return record;
-        throw new GpuException($"pass '{_pass.Name}' asks for the {what} of '{record.Name}', which it {(declared == null ? "does not declare" : $"declares as {declared}")}: it needs {string.Join(" or ", asked.ToArray())}");
+        if (declared == asked || (declared != null && declared == orAsked)) return record;
+        throw new GpuException($"pass '{_pass.Name}' asks for the {what} of '{record.Name}', which it {(declared == null ? "does not declare" : $"declares as {declared}")}: it needs {asked}{(orAsked == null ? "" : $" or {orAsked}")}");
     }
 
     public void SetPipeline(PipelineHandle pipeline)
@@ -162,6 +170,7 @@ public sealed unsafe class GpuCommands
         _device.OwnThread();
         PipelineRecord record = _device.Get(pipeline);
         if (!_inPass || _drawing == record.Compute) throw new GpuException($"pipeline '{record.Name}' does not fit this pass");
+        if (_pass.DepthOnlyTested && record.Made is { Depth: true, DepthKept: false }) throw new GpuException($"pipeline '{record.Name}' writes depth, and the pass '{_pass.Name}' only tests it");
         _api.vkCmdBindPipeline(_list, BindPoint, record.Pipeline);
         (_piped, _takesParameters) = (true, record.TakesParameters);
     }

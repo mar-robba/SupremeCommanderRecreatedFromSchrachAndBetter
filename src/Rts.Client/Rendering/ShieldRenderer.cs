@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Client.Rendering.Scene;
 using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
@@ -11,11 +12,11 @@ namespace Rts.Client.Rendering;
 /// Shield domes from <see cref="SimSnapshot.Shields"/>: translucent ellipsoids (fresnel rim + hex lattice, army-tinted
 /// blue), expanding ripples + flash where <see cref="EffectKind.ShieldHit"/> events land, a fade-out when a shield
 /// collapses and a fade-in when it comes back up; dimmed by the fog of war. Mobile domes follow the interpolated unit.
-/// Also draws the shield HP bars (2D, above the unit health bars).
+/// <see cref="Collect"/> holds these rules for both ways to draw: <see cref="Draw"/> with OpenGL, <see cref="ShieldsDraw"/> with Vulkan.
 /// </summary>
 public sealed class ShieldRenderer : IDisposable
 {
-    private const int MaxHits = 6;
+    private const int MaxHits = ShieldRow.Hits;
     private const float RippleLife = 1.1f;
 
     private sealed class Fx
@@ -40,6 +41,12 @@ public sealed class ShieldRenderer : IDisposable
     private Material _mat;
     private bool _gpu;
     private int _frame;
+    private ShieldRow[] _rows = new ShieldRow[16];
+    private int _rowCount;
+    private readonly Vector4[] _hits = new Vector4[MaxHits];
+
+    /// <summary>The domes to draw, the farthest first: after <see cref="Collect"/>.</summary>
+    public ReadOnlySpan<ShieldRow> Rows => _rows.AsSpan(0, _rowCount);
 
     public ShieldRenderer(GameContext ctx)
     {
@@ -58,9 +65,10 @@ public sealed class ShieldRenderer : IDisposable
 
     private static long Key(int unit, int gen) => ((long)unit << 32) | (uint)gen;
 
-    /// <summary>Updates dome states from the snapshot + new effects and draws them (inside the 3D pass, after opaque geometry).</summary>
-    public void Draw(float dt, SimSnapshot cur, float alpha, List<EffectEvent> newEffects)
+    /// <summary>Updates dome states from the snapshot + new effects; once a frame, then <see cref="Rows"/> holds what is to be drawn.</summary>
+    public void Collect(float dt, SimSnapshot cur, float alpha, List<EffectEvent> newEffects)
     {
+        _rowCount = 0;
         if (cur.ShieldCount == 0 && _fx.Count == 0) return;
         float gdt = EffectsRenderer.GameDt(_ctx, dt);
         _frame++;
@@ -126,28 +134,44 @@ public sealed class ShieldRenderer : IDisposable
             f.Dist = Vector3.DistanceSquared(cam, f.Center);
             _draw.Add(f);
         }
-        if (_draw.Count == 0) return;
         _draw.Sort((a, b) => b.Dist.CompareTo(a.Dist)); // far to near for blending
+        if (_draw.Count > _rows.Length) _rows = new ShieldRow[_draw.Count * 2];
+        foreach (var f in _draw)
+        {
+            var army = (uint)f.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[f.Army] : Colour.SkyBlue;
+            ref var row = ref _rows[_rowCount++];
+            row = new ShieldRow
+            {
+                Center = f.Center, Radius = f.Radius, HeightScale = f.HeightScale, Flash = f.Flash, Health = f.Up ? f.HpFrac : 0f, Shown = MathF.Min(1f, f.Vis + f.Flash * 0.5f),
+                Tint = Vector3.Lerp(new Vector3(0.35f, 0.62f, 1.0f), new Vector3(army.R, army.G, army.B) / 255f, 0.3f),
+            };
+            f.Hits.CopyTo(row.Struck);
+        }
+    }
+
+    /// <summary>With OpenGL: the domes of <see cref="Rows"/>, inside the 3D pass, after opaque geometry.</summary>
+    public void Draw()
+    {
+        if (_rowCount == 0) return;
         EnsureGpu();
         var p = _prog!;
         Rlgl.DrawRenderBatchActive();
-        p.Set("camPos", cam);
+        p.Set("camPos", FrameView.Current.CamPos);
         p.Set("time", Atmosphere.Time);
         FogRenderer.Bind(p);
         Rlgl.DisableDepthMask();
         Draw2D.BeginBlend(Blend.Alpha);
         int hitsLoc = p.Loc("hits");
-        foreach (var f in _draw)
+        foreach (ref readonly var f in Rows)
         {
-            var army = (uint)f.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[f.Army] : Colour.SkyBlue;
-            var tint = Vector3.Lerp(new Vector3(0.35f, 0.62f, 1.0f), new Vector3(army.R, army.G, army.B) / 255f, 0.3f);
-            p.Set("color", tint);
-            p.Set("alpha", MathF.Min(1f, f.Vis + f.Flash * 0.5f));
+            p.Set("color", f.Tint);
+            p.Set("alpha", f.Shown);
             p.Set("flash", f.Flash);
-            p.Set("hp", f.Up ? f.HpFrac : 0f);
+            p.Set("hp", f.Health);
             p.Set("radii", new Vector3(f.Radius, f.Radius * f.HeightScale, f.Radius));
             p.Set("center", f.Center);
-            if (hitsLoc >= 0) Raylib.SetShaderValueV(p.Shader, hitsLoc, f.Hits, ShaderUniformDataType.Vec4, MaxHits);
+            ((ReadOnlySpan<Vector4>)f.Struck).CopyTo(_hits);
+            if (hitsLoc >= 0) Raylib.SetShaderValueV(p.Shader, hitsLoc, _hits, ShaderUniformDataType.Vec4, MaxHits);
             var model = Matrix4x4.CreateScale(f.Radius, f.Radius * f.HeightScale, f.Radius) * Matrix4x4.CreateTranslation(f.Center);
             // Inner (back) faces first, dimmer, then the outer surface.
             Rlgl.SetCullFace(0);

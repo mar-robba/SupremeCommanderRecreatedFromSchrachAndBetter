@@ -22,7 +22,7 @@ public sealed partial class EffectsRenderer : IDisposable
     private readonly DamageFx _damage;
     private readonly Ribbons _ribbons; // (V7) missile ribbons, aircraft contrails
     private readonly NukeFx _nuke;
-    private readonly QuadBatch _proj;
+    private readonly EffectQuads _proj;
     private readonly Dictionary<int, (Vector3 pos, int frame)> _trails = new();
     private readonly List<int> _stale = new();
     private readonly List<FakeProjectile> _fake = new();
@@ -54,7 +54,7 @@ public sealed partial class EffectsRenderer : IDisposable
         _damage = new DamageFx(_ps, ctx.Db); // (V7) damage states
         _ribbons = new Ribbons(_ps, ctx.Db);
         _nuke = new NukeFx(_ps, ctx.Terrain);
-        _proj = new QuadBatch(Shaders.Particle.Shader);
+        _proj = EffectQuads.Make(addsLight: true);
         FakeBattle = fakeBattle;
         Lights.Clear(); // (V7) a new session starts without lights
         Lights.Terrain = ctx.Terrain;
@@ -112,14 +112,15 @@ public sealed partial class EffectsRenderer : IDisposable
         }
     }
 
-    /// <summary>Updates and draws projectiles + effects. Call inside Draw3D.Begin / End after opaque geometry/water.
-    /// dt is the real frame time; particles advance in game time (frozen while paused, faster at 2x).</summary>
-    public void Draw(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, List<EffectEvent> newEffects)
+    /// <summary>Advances the effects and fills their lists for this frame; nothing reaches the card here. Both paths call it once a
+    /// frame before anything reads <see cref="Lights"/> or the clock of water and clouds. dt is the real frame time; particles
+    /// advance in game time (frozen while paused, faster at 2x).</summary>
+    public void Collect(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, List<EffectEvent> newEffects)
     {
         dt = GameDt(_ctx, dt);
         _frame++;
         var poses = _ctx.Snapshots.Poses!;
-        var fv = FrameView.Capture();
+        var fv = Gfx.Vulkan ? FrameView.Current : FrameView.Capture();
         _ps.Lod = Math.Clamp(110f / MathF.Max(1f, Atmosphere.CameraDistance), 0.3f, 1f) * (_ps.Count > ParticleSystem.Capacity * 0.7f ? 0.4f : 1f) * ParticleSystem.Quality;
         HandleDebugKeys();
         Deaths.Sync(); // (9b) match this snapshot's deaths before spawning them: EffectsRenderer.Death.cs
@@ -171,7 +172,16 @@ public sealed partial class EffectsRenderer : IDisposable
         NavalFrame(dt, cur, prev, alpha, fv); // wakes + underwater particles (EffectsRenderer.Naval.cs)
         _nuke.Build(fv);
         FrameProfiler.Sub("fx:naval");
+    }
 
+    /// <summary>Vulkan: gives what <see cref="Collect"/> has filled to the frame that is recorded next.</summary>
+    public void Upload(Scene.EffectsDraw to) => to.Upload([(Scene.EffectRows)_ps.Decals, (Scene.EffectRows)_uwAlpha, (Scene.EffectRows)_ps.Alpha],
+        [(Scene.EffectRows)_ps.Additive, (Scene.EffectRows)_uwAdd, (Scene.EffectRows)_proj]);
+
+    /// <summary>OpenGL: draws what <see cref="Collect"/> has filled. Call inside Draw3D.Begin / End after opaque geometry/water.</summary>
+    public void Draw()
+    {
+        var fv = FrameView.Current;
         Lights.CaptureDepth(); // (V7) soft particles: the scene depth so far, readable by the particle shader
         var sp = Shaders.Particle;
         sp.Set("time", Atmosphere.Time);
@@ -183,18 +193,18 @@ public sealed partial class EffectsRenderer : IDisposable
         Draw2D.BeginBlend(Blend.Alpha);
         ParticleInstances.BindShader(fv);
         _ps.InstDecals.Draw();
-        _ps.Decals.Draw();
-        _uwAlpha?.Draw();
+        ((QuadBatch)_ps.Decals).Draw();
+        ((QuadBatch)_uwAlpha).Draw();
         ParticleInstances.BindShader(fv);
         _ps.InstAlpha.Draw();
-        _ps.Alpha.Draw();
+        ((QuadBatch)_ps.Alpha).Draw();
         Draw2D.EndBlend();
         Draw2D.BeginBlend(Blend.Additive);
         ParticleInstances.BindShader(fv);
         _ps.InstAdditive.Draw();
-        _ps.Additive.Draw();
-        _uwAdd?.Draw();
-        _proj.Draw();
+        ((QuadBatch)_ps.Additive).Draw();
+        ((QuadBatch)_uwAdd).Draw();
+        ((QuadBatch)_proj).Draw();
         Draw2D.EndBlend();
         Rlgl.DisableShader();
         Rlgl.EnableDepthMask();
@@ -385,7 +395,7 @@ public sealed partial class EffectsRenderer : IDisposable
     {
         _ps.Dispose();
         _proj.Dispose();
-        _uwAlpha?.Dispose();
-        _uwAdd?.Dispose();
+        _uwAlpha.Dispose();
+        _uwAdd.Dispose();
     }
 }

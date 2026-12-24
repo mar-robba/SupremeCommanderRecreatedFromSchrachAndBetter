@@ -18,7 +18,12 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   number and nothing in it: take the number in the pass, never keep it. A `divisor` makes it a part of that size (the levels of a bloom, each a target of
   its own: a target has one level). A scene drawn smaller than its targets sets `GpuCommands.Area` in the pass. Each pass sets its own pipeline: a draw
   before `SetPipeline` is refused, and before `Push` when a shader of the pipeline takes parameters: push them in every pass; within a pass they stay when the pipeline changes. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
-  color only); a later pass that wants to keep it is refused by name.
+  `Depth(.., resolve:)`); a later pass that wants to keep it is refused by name. A resolved depth is one that was there, never a mean: the farthest of the
+  pixel's samples, or the first on a card that cannot choose (the processor-only driver). Farthest, because smoke behind a hull then
+  covers the pixels of its edge too; with the nearest a line of bare ground stands between the two (seen enlarged, 2026-12-24).
+- **Hidden by a depth and reading it in one pass**: `GpuPass.Behind(depth)` tests against an earlier pass's depth and writes none; its shaders may read the same depth
+  (`NumberOf`). A pipeline that writes depth is refused there. For this a depth that shaders read is always in the arrangement `DepthStencilReadOnlyOptimal`.
+- `GpuPipeline.Blend` has two ways: `GpuBlend.ByAlpha` (the interface, `Draw3D`) and `GpuBlend.Premultiplied` (effects, water): with alpha 0 it only adds light.
 - **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
   parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared, before `Begin`, to read or write the resource in a shader (as a target or as `Indices` is not enough); a texture filled by upload needs no
   declaration and keeps its number (`GpuDevice.NumberOf`). A number is used again only when no frame reads it.
@@ -76,6 +81,9 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch.
 - Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
 - `InterfaceSheetTests` draws every call on the processor-only driver, at two scales of the card, and allows no pixel to differ from the pictures beside it.
+- `GamesInARowTests` (slow) plays eleven whole `GameSession`s one after the other on the same driver, as player, replay and observer in turn: after each the card holds as many things
+  as after the first (`LiveResourceCount`), no pipeline is made after loading, and a warm frame allocates nothing but what is named in the test (delegates of code shared with OpenGL). In
+  code of a frame: no lambda that captures, no text built before it is needed, no list of constants (`[a, b]`) walked, which allocates in Debug.
 
 **Common includes** (`src/Rts.Client/Shaders/`: the shaders of the game's world use them, and those of the laboratory, whose `check-*` shaders test them)
 - An include reads what it needs from a structure behind an address and keeps nothing global; it does not know who calls it. Its C# twin has the same

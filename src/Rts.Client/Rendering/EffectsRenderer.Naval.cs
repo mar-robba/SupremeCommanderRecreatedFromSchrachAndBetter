@@ -30,7 +30,7 @@ public sealed partial class EffectsRenderer
     private const int UwCapacity = 8192;
     private readonly UwParticle[] _uw = new UwParticle[UwCapacity];
     private int _uwCount;
-    private QuadBatch? _uwAlpha, _uwAdd;
+    private readonly EffectQuads _uwAlpha = EffectQuads.Make(addsLight: false), _uwAdd = EffectQuads.Make(addsLight: true);
     private float _wakeAcc;
     private Vector3 _uwCam;
     private static readonly Vector4 Foam = new(0.9f, 0.95f, 1f, 1f);
@@ -45,8 +45,6 @@ public sealed partial class EffectsRenderer
     /// the underwater particles; (V9) sets the water / cloud clock from the drawn snapshot's tick.</summary>
     private void BeginNaval(float dt, int tick, float alpha)
     {
-        _uwAlpha ??= new QuadBatch(Shaders.Particle.Shader);
-        _uwAdd ??= new QuadBatch(Shaders.Particle.Shader);
         _uwAlpha.Begin();
         _uwAdd.Begin();
         _uwCam = FrameView.Current.CamPos;
@@ -99,7 +97,7 @@ public sealed partial class EffectsRenderer
                 c = new Vector4(rgb, c.W * vis);
             }
             else c *= vis;
-            (p.Additive ? _uwAdd! : _uwAlpha!).Billboard(pos, size * scale, p.Seed * 6f, right, up, ToColor(c), p.Shape, p.Seed);
+            (p.Additive ? _uwAdd : _uwAlpha).Billboard(pos, size * scale, p.Seed * 6f, right, up, ToColor(c), p.Shape, p.Seed);
         }
     }
 
@@ -199,7 +197,7 @@ public sealed partial class EffectsRenderer
         if (pos.Y > water + 0.05f)
         {
             // Falling from a bomber / deck launcher: dark body in the air, no trail.
-            _uwAlpha!.Streak(pos + dir * 0.45f, dir, 0.9f, 0.2f, fv.CamPos, new Colour(40, 44, 48, 235), PShape.Disk, 0);
+            _uwAlpha.Streak(pos + dir * 0.45f, dir, 0.9f, 0.2f, fv.CamPos, new Colour(40, 44, 48, 235), PShape.Disk, 0);
             _trails[id] = (pos, _frame);
             return;
         }
@@ -207,7 +205,7 @@ public sealed partial class EffectsRenderer
         float zs = Math.Clamp(Atmosphere.CameraDistance / 70f, 1f, 3f);
         // Surface: a thin white streak of churned water trailing the torpedo (what you actually see from above).
         var top = new Vector3(pos.X, water + 0.07f, pos.Z);
-        _uwAlpha!.Streak(top - dir * 0.3f, dir, 3.2f * zs, 0.38f * zs, fv.CamPos, new Colour((byte)225, (byte)240, (byte)250, (byte)120), PShape.Streak, 0);
+        _uwAlpha.Streak(top - dir * 0.3f, dir, 3.2f * zs, 0.38f * zs, fv.CamPos, new Colour((byte)225, (byte)240, (byte)250, (byte)120), PShape.Streak, 0);
         // Body: a dark cigar under the water, seen through it.
         var head = PullAboveWater(pos + dir * 0.6f * zs, out float sh, out float vis);
         var tail = PullAboveWater(pos - dir * 0.6f * zs, out _, out _);

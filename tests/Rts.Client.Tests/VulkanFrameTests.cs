@@ -21,7 +21,7 @@ public class VulkanFrameTests
         string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}{screen}.png");
         try
         {
-            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
+            string output = Run("--gfx", "vk", "--gpu", "cpu", "--hidden", screen, "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--screenshot", file);
 #if DEBUG
             Assert.True(output.Contains("validation on"), "the validation layer is missing: vulkan-validationlayers\n" + output);
 #endif

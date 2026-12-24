@@ -31,6 +31,21 @@ public sealed class GpuShader : IEquatable<GpuShader>
     public override int GetHashCode() => HashCode.Combine(Name, Words.Length);
 }
 
+/// <summary>How a color comes over what the target holds; the default replaces it.</summary>
+public readonly record struct GpuBlend
+{
+    internal bool Blends { get; private init; }
+
+    /// <summary>What the color is multiplied by before it is added.</summary>
+    internal VkBlendFactor Source { get; private init; }
+
+    /// <summary>The shader gives a color, and how much of it covers what is there.</summary>
+    public static readonly GpuBlend ByAlpha = new() { Blends = true, Source = VkBlendFactor.SrcAlpha };
+
+    /// <summary>The shader gives the color already multiplied by its alpha. With alpha 0 it only adds light: so smoke and glow are one pipeline, and one draw in the order of its rows.</summary>
+    public static readonly GpuBlend Premultiplied = new() { Blends = true, Source = VkBlendFactor.One };
+}
+
 /// <summary>
 /// What a pipeline is made from. It draws triangles (<see cref="Vertex"/>, and <see cref="Fragment"/> unless only depth is
 /// written), without culling, or it computes (<see cref="Compute"/>). Two equal records make the same pipeline.
@@ -51,8 +66,8 @@ public sealed record GpuPipeline(string Name)
     /// where nothing is, and what is blended does not hide what comes after it.</summary>
     public bool DepthKept { get; init; }
 
-    /// <summary>Lays its color over what the target holds, by its alpha. Otherwise it replaces it.</summary>
-    public bool Blend { get; init; }
+    /// <summary>How its color comes over what the target holds; nothing said: it replaces it.</summary>
+    public GpuBlend Blend { get; init; }
 
     /// <summary>1, or 4 with anti-aliasing: the same as its targets.</summary>
     public int Samples { get; init; } = 1;

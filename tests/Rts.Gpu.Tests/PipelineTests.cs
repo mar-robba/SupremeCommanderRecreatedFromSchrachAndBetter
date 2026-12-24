@@ -24,10 +24,11 @@ public class PipelineTests
         GpuPipeline[] others =
         [
             one with { Name = "q" }, one with { Vertex = Shader("v", 2) }, one with { Fragment = Shader("f", 2) }, one with { Compute = Shader("c", 2) },
-            one with { Color = GpuFormat.Bgra8 }, one with { Depth = false }, one with { Samples = 1 }, one with { Blend = true }, one with { DepthKept = true },
+            one with { Color = GpuFormat.Bgra8 }, one with { Depth = false }, one with { Samples = 1 }, one with { Blend = GpuBlend.ByAlpha }, one with { DepthKept = true },
         ];
         Assert.Equal(typeof(GpuPipeline).GetProperties().Length, others.Length); // a field added is compared here too
         Assert.All(others, other => Assert.NotEqual(one, other));
+        Assert.NotEqual(one with { Blend = GpuBlend.ByAlpha }, one with { Blend = GpuBlend.Premultiplied });
     }
 
     [Fact]

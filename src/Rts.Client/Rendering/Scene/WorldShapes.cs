@@ -18,18 +18,17 @@ public sealed class WorldShapes : IDisposable
     private const float LineWidth = 1.5f;
 
     private readonly GpuDevice _device;
-    private readonly PipelineHandle _one, _four;
+    private readonly PipelineHandle _pipeline;
     private BufferHandle _rows;
     private int _room, _count;
 
     public WorldShapes(GpuDevice device)
     {
         _device = device;
-        var made = new GpuPipeline("world shapes 1")
+        _pipeline = device.CreatePipeline(new GpuPipeline("world shapes")
         {
-            Vertex = VulkanFrame.Shader("world-shapes.vert"), Fragment = VulkanFrame.Shader("world-shapes.frag"), Color = ScenePasses.WorldFormat, Depth = true, DepthKept = true, Blend = true,
-        };
-        (_one, _four) = (device.CreatePipeline(made), device.CreatePipeline(made with { Name = "world shapes 4", Samples = 4 }));
+            Vertex = VulkanFrame.Shader("world-shapes.vert"), Fragment = VulkanFrame.Shader("world-shapes.frag"), Color = ScenePasses.WorldFormat, Depth = true, DepthKept = true, Blend = GpuBlend.ByAlpha,
+        });
         MakeRoom(4096);
     }
 
@@ -51,10 +50,10 @@ public sealed class WorldShapes : IDisposable
     public GpuPass Declare(GpuPass pass) => _count > 0 ? pass.Reads(_rows) : pass;
 
     /// <summary>In a pass over the world's colour and depth, after all that it must lie on; <paramref name="width"/> and height = the part drawn.</summary>
-    public void Draw(GpuCommands commands, ulong view, int width, int height, int samples)
+    public void Draw(GpuCommands commands, ulong view, int width, int height)
     {
         if (_count == 0) return;
-        commands.SetPipeline(samples > 1 ? _four : _one);
+        commands.SetPipeline(_pipeline);
         commands.Push(new WorldShapeParameters
         {
             View = view, Shapes = commands.AddressOf(_rows), Size = new Vector2(width, height), LineWidth = MathF.Max(1, LineWidth * height / 1080),
@@ -64,8 +63,7 @@ public sealed class WorldShapes : IDisposable
 
     public void Dispose()
     {
-        _device.Destroy(_one);
-        _device.Destroy(_four);
+        _device.Destroy(_pipeline);
         _device.Destroy(_rows);
     }
 }

@@ -27,6 +27,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     bool _anisotropic, _smoothDepth;
     public GpuAdapterInfo Adapter => _adapter.Info;
     public GpuFeatures Features => _adapter.Features;
+    internal VkResolveModeFlags DepthResolve => _adapter.DepthResolve;
     public bool Validating => _instance.Validating;
 
     /// <summary>The cards of this machine, those that cannot be used included.</summary>
