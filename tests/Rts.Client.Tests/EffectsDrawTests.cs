@@ -120,6 +120,44 @@ public class EffectsDrawTests
         finally { (Lights.Cli, Lights.SoftCli) = (on, soft); }
     });
 
+    /// <summary>(VK6 c) Many fires in one place keep their color: the front ones hide a part of those behind. Added without end they were one white hole over half the screen when a fleet died.</summary>
+    [Fact]
+    public void ManyFiresInOnePlaceAreNotAWhiteHole() => OnTheMap((frame, map) =>
+    {
+        Vector3 place = new(20, 14, 32), side = place + new Vector3(3, 0, 0); // 0.6 of the way to the rim: beyond the hot core
+        EffectRows Fires(int count)
+        {
+            var rows = new EffectRows(addsLight: true);
+            for (int i = 0; i < count; i++) rows.Billboard(place, 10, 0, default, default, new Colour(255, 120, 40, 255), PShape.Glow, 0);
+            return rows;
+        }
+        Vector3 none = At(Frame(frame, map, Slanted, null, null), Slanted, side), one = At(Frame(frame, map, Slanted, null, Fires(1)), Slanted, side), many = At(Frame(frame, map, Slanted, null, Fires(24)), Slanted, side);
+        Assert.True(one.X > none.X + 10 && many.X > 240 && many.X - many.Z > 60, $"ground {none}, one fire {one}, many {many}");
+    });
+
+    /// <summary>(VK6 c) Debris is a broken piece, whole for most of its life: no square that the ground shows through.</summary>
+    [Fact]
+    public void DebrisIsNoPaleSquare() => OnTheMap((frame, map) =>
+    {
+        Vector3 place = new(16, 14, 32);
+        var above = From(place + new Vector3(0, 40, 0), place);
+        Picture without = Frame(frame, map, above, null, null);
+        int empty = 0;
+        for (int piece = 0; piece < 8; piece++)
+        {
+            var rows = new EffectRows(addsLight: false);
+            rows.Billboard(place, 8, 0, default, default, new Colour(0, 0, 0, 110), PShape.Chunk, piece / 8f);
+            Picture with = Frame(frame, map, above, rows, null);
+            Assert.True(At(with, above, place).Length() < 12, $"piece {piece}: the ground shows through it, {At(with, above, place)}");
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 corner = place + new Vector3(i % 2 * 7 - 3.5f, 0, i / 2 * 7 - 3.5f);
+                if (Vector3.Distance(At(with, above, corner), At(without, above, corner)) < 1) empty++;
+            }
+        }
+        Assert.True(empty > 24, $"{empty} of 32 corners are empty");
+    });
+
     [Fact]
     public void MoreThanTheRoomHoldsGrowsItOnceAndAllocatesNothingWarm() => OnTheMap((frame, map) =>
     {

@@ -1,6 +1,6 @@
 #version 460
 #extension GL_GOOGLE_include_directive : require
-// The shapes of the effects. Out: premultiplied, and alpha 0 for what adds its light.
+// The shapes of the effects. Out: premultiplied; what adds its light has a small alpha or none.
 #include "view.glsl"
 #include "sun.glsl"
 #include "lights.glsl"
@@ -70,13 +70,21 @@ void main() {
     } else if (shape == Ribbon) {
         a = 1 - smoothstep(0.2, 1, abs(p.x));
         if (litSmoke != 0) c *= mix(0.8, 1.1, clamp(sun.direction.y, 0, 1));
-    } else {
-        a = Fades(1, 0.7, max(abs(p.x), abs(p.y)));
+    } else { // debris: a broken piece, no two alike, of two faces; whole until the last third of its life, for a pale square is no piece
+        float inwards = 1;
+        for (int i = 0; i < 5; i++) {
+            float turn = (i + 0.5 * Hash(vec2(i, seed * 97))) * 1.2566;
+            inwards = min(inwards, 0.4 + 0.45 * Hash(vec2(seed * 53, i)) - dot(p, vec2(cos(turn), sin(turn))));
+        }
+        a = clamp(inwards / max(fwidth(inwards), 1e-4) + 0.5, 0, 1) * min(3, 1 / max(color.a, 0.01));
+        c *= p.x * (seed - 0.5) + p.y * 0.4 > 0.1 * seed ? 1.5 : 0.75;
     }
     if (solidDepth != 0 && (kind >> 8 & 1) == 0 && (shape == Smoke || shape == Fire || shape == Glow)) { // no hard line where it meets the ground or a hull
         float behind = AheadOf(view, texelFetch(FromTable(solidDepth, smoothing), ivec2(gl_FragCoord.xy), 0).r);
         a *= clamp((behind - AheadOf(view, gl_FragCoord.z)) / min(size * 0.35, shape == Smoke ? 1.5 : 0.8), 0, 1);
     }
     a = clamp(a * color.a, 0, 1);
-    result = vec4(c * a, (kind >> 16 & 1) != 0 ? 0 : a);
+    // Fire and glow add their light, and hide a part of what is behind them: of a hundred fires in one place the front ones are seen, not a white hole.
+    float hides = (kind >> 16 & 1) == 0 ? 1 : shape == Fire || shape == Glow ? 0.4 : 0;
+    result = vec4(c * a, a * hides);
 }
