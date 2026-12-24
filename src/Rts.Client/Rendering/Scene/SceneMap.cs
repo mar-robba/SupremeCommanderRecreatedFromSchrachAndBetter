@@ -57,6 +57,8 @@ public sealed class SceneMap : IDisposable
 
     public Terrain Terrain => _terrain;
     public Biome Biome { get; }
+    /// <summary>(VK7) Trees and rocks, null = none (the menus' map). Freed with the map.</summary>
+    public SceneProps? Props { get; init; }
     public float WaterLevel => _now.WaterLevel;
     /// <summary>What the biome's sky sends down, by direction.</summary>
     public SkyBands SkyLight { get; }
@@ -269,6 +271,7 @@ public sealed class SceneMap : IDisposable
 
     public void Dispose()
     {
+        Props?.Dispose();
         Water?.Dispose();
         foreach (TextureHandle texture in _textures) _device.Destroy(texture);
         foreach (BufferHandle buffer in (BufferHandle[])[_corners, _indices, _ground, _pieces, _deposits]) _device.Destroy(buffer);

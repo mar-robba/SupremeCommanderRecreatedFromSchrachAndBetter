@@ -342,8 +342,8 @@ public class InterfaceSheetTests
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         string[] all = ["FlatShape", "FlatParameters", "View", "Sun", "Fog", "Sky", "Lights", "Ground", "GroundCorner", "GroundPiece", "Deposit", "GroundParameters", "DepositParameters", "SkyParameters", "WorldShape", "WorldShapeParameters",
             "BloomParameters", "CompositeParameters", "EffectRow", "EffectParameters", "ShieldRow", "ShieldParameters",
-            "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "MirrorParameters", "SkyPictureParameters",
-            "MarkLook", "MarkContact", "MarksParameters"];
+            "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "MirrorParameters", "SkyPictureParameters", "PropRow", "PropCorner", "PropParameters",
+             "MarkLook", "MarkContact", "MarksParameters"];
         Assert.True(!all.Except(compared).Any(), "in no shader, or without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
         without.Remove("Box"); // of the test's boxes: two more structs of C# have that name
         Assert.True(without.Count == 0, "structures of shaders without one C# struct of their name: " + string.Join(" ", without));

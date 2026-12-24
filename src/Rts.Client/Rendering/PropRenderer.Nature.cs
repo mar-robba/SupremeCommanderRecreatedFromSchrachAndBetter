@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -21,7 +22,7 @@ public sealed partial class PropRenderer
     public const float NatureFarDistance = 150f;
     public const float TreeFallSeconds = 1.3f;
     /// <summary>Tree model radius at scale 1 (the sim's tree radius = 0.45 × size).</summary>
-    private const float TreeUnitRadius = 0.45f;
+    internal const float TreeUnitRadius = 0.45f;
 
     public int DrawnNature { get; private set; }
 
@@ -266,14 +267,18 @@ public sealed partial class PropRenderer
         _natFar = new InstancedMesh[8];
         for (int v = 0; v < 4; v++)
         {
-            (_natNear[v], _natHeight[v]) = BuildBiomeTree(_natBiome, v, false);
-            (_natFar[v], _) = BuildBiomeTree(_natBiome, v, true);
-            (_natNear[4 + v], _natHeight[4 + v]) = BuildRock(v, false, look);
-            (_natFar[4 + v], _) = BuildRock(v, true, look);
+            Take(v, BuildBiomeTree(_natBiome, v, false), BuildBiomeTree(_natBiome, v, true));
+            Take(4 + v, BuildRock(v, false, look), BuildRock(v, true, look));
+        }
+
+        void Take(int mesh, (MeshData Data, float Height) near, (MeshData Data, float) far)
+        {
+            (_natNear[mesh], _natHeight[mesh]) = (new InstancedMesh(near.Data), near.Height);
+            _natFar[mesh] = new InstancedMesh(far.Data);
         }
     }
 
-    private static (InstancedMesh, float) BuildTree(int v, bool far)
+    private static (MeshData, float) BuildTree(int v, bool far)
     {
         var b = new MeshBuilder();
         var bark = Bark(92, 70, 50);
@@ -302,10 +307,10 @@ public sealed partial class PropRenderer
             }
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Build()), maxY);
+        return (b.Build(), maxY);
     }
 
-    private static (InstancedMesh, float) BuildRock(int v, bool far, NatureLook look)
+    internal static (MeshData, float) BuildRock(int v, bool far, NatureLook look)
     {
         var b = new MeshBuilder();
         var col = look.Rocks[v & 3]; // (8b-3) Temperate = Stone(118,112,104), (104,100,96), (128,118,100), (96,92,88)
@@ -324,7 +329,7 @@ public sealed partial class PropRenderer
             else b.Sphere(new Vector3(0, 0.1f * sz, 0), radii, 3 + Math.Min(sd, 0), 6 + (i & 1) + sd, col, xf);
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Build()), maxY);
+        return (b.Build(), maxY);
     }
 
     private void DisposeNature()

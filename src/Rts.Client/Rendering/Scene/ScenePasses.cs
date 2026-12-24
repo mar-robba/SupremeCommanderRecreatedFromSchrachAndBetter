@@ -74,6 +74,7 @@ public sealed class ScenePasses : IDisposable
     private UnitSkins? _skins; // from the first game on
     private readonly WaterPasses _water;
     private readonly SkyPicture _skyPicture;
+    private readonly PropPass _props;
     /// <summary>(VK6) Takes the effects of the frame before <see cref="Record"/>.</summary>
     public EffectsDraw EffectsDraw { get; }
     /// <summary>(VK6) Takes the domes of the frame before <see cref="Record"/>.</summary>
@@ -103,6 +104,7 @@ public sealed class ScenePasses : IDisposable
         _marks = UnitMarks.Pipeline(device);
         _water = new WaterPasses(device);
         _skyPicture = new SkyPicture(device);
+        _props = new PropPass(device);
         EffectsDraw = new EffectsDraw(device);
         ShieldsDraw = new ShieldsDraw(device);
     }
@@ -116,11 +118,11 @@ public sealed class ScenePasses : IDisposable
     private PipelineHandle Sky(int samples) => _device.CreatePipeline(new GpuPipeline("sky " + samples)
         { Vertex = VulkanFrame.Shader("sky.vert"), Fragment = VulkanFrame.Shader("sky.frag"), Color = WorldFormat, Depth = true, DepthKept = true, Samples = samples });
 
-    /// <summary>The half that belongs to a map; the session frees it. The menus' map shows no deposits.</summary>
+    /// <summary>The half that belongs to a map; the session frees it. The menus' map shows no deposits, no trees and no rocks.</summary>
     public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome, bool deposits = true)
     {
         Lights.Clear();
-        return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits);
+        return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits) { Props = deposits ? new SceneProps(_device, terrain, biome) : null };
     }
 
     private readonly PipelineHandle _marks;
@@ -234,6 +236,7 @@ public sealed class ScenePasses : IDisposable
         pass = _sampleCount > 1 ? pass.Color(_samples, Vector4.Zero, resolve: _picture).Depth(_depth, resolve: _solidDepth) : pass.Color(_picture, Vector4.Zero).Depth(_solidDepth);
         if (shadows) pass.Reads(_shadowMap);
         units?.Declare(pass, fromSun: false);
+        map.Props?.Declare(pass);
         map.Declare(pass.Reads(_frame).Reads(_lights)).Begin();
         commands.Area(width, height);
         var (view, sun, fog, sky) = Blocks(commands);
@@ -255,6 +258,7 @@ public sealed class ScenePasses : IDisposable
             commands.Draw(DepositVertices, map.DepositCount);
         }
         units?.Draw(commands, new(view, commands.AddressOf(_lights)), fromSun: false, _sampleCount, shadow, Atmosphere.Time);
+        _props.Draw(commands, map.Props, (view, sun, fog, sky), commands.AddressOf(_lights), shadow, _sampleCount);
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
         commands.Draw(3);
@@ -377,6 +381,7 @@ public sealed class ScenePasses : IDisposable
     {
         FreeSampleTargets();
         _shapes.Dispose();
+        _props.Dispose();
         _unitPipelines.Dispose();
         _device.Destroy(_marks);
         _skins?.Dispose();
