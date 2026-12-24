@@ -59,7 +59,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   dock reclaim `armyN/WHAT`; reclaim `x,z`; build `UNIT x,z [heading]`), `stop`, `formation move|attack-move from to
   [facing x,z]`, `firestate fire-at-will|return-fire|hold-fire`, `submerge`/`paused`/`repeat on|off`, (M2) `priority high|normal|low`, `fabpolicy T` (threshold, 0 = off), (M5) `preset default|commander|engineers|structures|experimentals|antiair`, `autooc on|off`, (M6) `area reclaim|repair|assist|capture|attack x,z R [mass]` (one `AreaOrderCommand`), `toggle shield|intel|jamming|stealth|cloak|production on|off` (`SetToggleCommand`), `queue-edit front UNIT [n] | move I J | count I N` (`FactoryEditCommand`), `giveunits
   ARMY`, `giveres ARMY mass energy`, `ping alert|move|attack x,z`, `enqueue`/`dequeue UNIT [n]`, `selfdestruct`,
-  `enhance NAME`, `unenhance left|right|back`, `upgrade`, `cancelupgrade`, `waypoint-move from to`, `waypoint-delete
+  `enhance NAME`, `unenhance left|right|back`, `silo-auto on|off`, `upgrade`, `cancelupgrade`, `waypoint-move from to`, `waypoint-delete
   at`, `cheats`, `leave ai|defeat`, `return`, `debugspawn UNIT x,z [n]`. WHAT (`UnitSelector`) = `all`, `commander`
   (the army's tracked commander only, the one assassination counts: a second ACU spawned by a line is a unit name),
   `structures`, `mobile` or unit names (comma list); no `sel=` = the last `select`. A unit name of an army binds to
@@ -74,7 +74,7 @@ roles (`tank_t1`, `uef:tank_t1`) and survive blueprint changes. `#` starts a com
   before the spawn job placed the units is "never existed", not a pass (A7).
 
 ## Library (`data/scenarios/`)
-32 files, all green headless and as `ScenarioTests` cases (`scenario all` about 13 s on 16 threads): tank_skirmish,
+36 files, all green headless and as `ScenarioTests` cases (`scenario all` about 13 s on 16 threads): tank_skirmish,
 player_orders (formation, fire state, pings, queued moves, self-destruct), give_to_ally (give units / resources), island_drop (transport drop on an
 island), acu_snipe (bombers kill the ACU: assassination victory), overcharge_wave, teleport_assassination,
 nuke_vs_antinuke, carrier_dock (launch and dock), missile_sub, wall_siege (artillery vs walls), emp_stun,
@@ -91,11 +91,10 @@ column and burns a Fatboy with its beam), fa_units (A6: Broadswords vs Wailers, 
 a Kennel's drones repair a tank); these two are replay corpus entries ([testing.md](testing.md) "Replay corpus"), smart_targeting
 (M5: tanks with the Engineers target preset pass over nearer assault bots, six artillery do not all fire at one
 engineer (overkill avoidance), the commander's auto-Overcharge fires by itself), orders_automation (M6: an area reclaim, an engineer attack-move that repairs on its way, a factory assisting a factory, a queue edit, an Intel toggle). Victory modes: one
-file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). The library
-fires 58 of the 68 keys of `tools/coverage/scenario-only.txt`; never yet: the commands CancelUpgrade, DeleteWaypoint,
-FactoryDequeue, FactoryRepeat, RemoveEnhancement, SetSiloAuto and the events CloakActive, NovaxShot, CongestionDetour,
-CongestionReplan
-(`scenario all` prints the current list). A new file: `scenario NAME --notes` for start positions and
+file per mode (acu_snipe, victory_supremacy, victory_annihilation; sandbox = the default of the others). player_keys
+(A14) fires what no other file does (factory dequeue and repeat, cancelled upgrade, deleted waypoint, removed
+enhancement, silo auto off, the Novax beam). The library must fire every key of `tools/coverage/scenario-only.txt`:
+`scenario all` fails on one that never does. A new file: `scenario NAME --notes` for start positions and
 prop spots, `faction:role` names, a `camera` / `shot` for its client scene.
 
 ## Runner (`ScenarioRunner.cs`, `ScenarioRunner.Steps.cs`)

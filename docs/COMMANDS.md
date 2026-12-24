@@ -36,7 +36,8 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 - Fuzz (A3, architecture/testing.md "Fuzz run"): `dotnet run -c Release --project tools/Rts.Bench -- fuzz <seed> <ticks> [players] [map] [threads] [mixed|plausible|invalid] [--coverage]`
   (random valid and invalid commands of every type, invariants every 50 ticks, save/load and replay hash checks; exit 1 = crash / broken invariant / mismatch, with a replay in `/tmp/rts-fuzz/`);
   `... -- fuzz replay FILE [threads] [--trace UNIT[@TICK]]` re-simulates it with the invariants; `ai ... --invariants` checks them in an AI match
-- Scenarios (A2, architecture/scenario.md; files `data/scenarios/*.txt` = header, `at T: ...` lines, `expect ...`): `dotnet run -c Release --project tools/Rts.Bench -- scenario <name|file|all> [--notes]` (exit 1 = a failed expectation);
+- Roster check (A14, architecture/testing.md "Roster check"): `dotnet run -c Release --project tools/Rts.Bench -- roster [uef|cybran] [--only ID]` (every buildable unit is built, moves, shoots, dies; without filters also the battle; exit 1 = a failure)
+- Scenarios (A2, architecture/scenario.md; files `data/scenarios/*.txt` = header, `at T: ...` lines, `expect ...`): `dotnet run -c Release --project tools/Rts.Bench -- scenario <name|file|all> [--notes]` (exit 1 = a failed expectation, or with `all` a scenario-only coverage key that never fired);
   client scene `dotnet run --project src/Rts.Client -- --scenario NAME [--at TICK] [--live TICKS] --screenshot screenshots/<name>.png` (plays the file to TICK and holds there; `--live` = the last ticks played in the client, default 10: 80+ to see shots, recoil, dust)
 
 ## Map files

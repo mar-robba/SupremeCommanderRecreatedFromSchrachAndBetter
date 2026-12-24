@@ -84,6 +84,20 @@ commands); at the end the replay re-simulates the run and must meet every record
 at the first crash, broken check or mismatch; `RunResult.Replay` is the run so far (after a crash it ends at the
 crashing tick, so re-simulating it crashes there). Deterministic: the same arguments give the same run.
 
+## Roster check (`RosterCheck.cs`, `RosterCheck.Battle.cs`)
+Proof without the AI that every unit works, in place of an AI matrix (bench `roster`, `check.py` line `roster`). The
+list is every blueprint some blueprint can build, as `CoverageTotals` makes it: a new unit enters by itself, and
+builder, world and target come from the data, never from a unit id.
+- **Drill**, one small world per blueprint (left half land, right half water), side by side: `built` by its own builder
+  with a normal build order or factory queue, resources topped up; `moves` to a point; `shoots` (a kill or damage on a
+  weak target of a layer the weapon hits; missile defence must stop a missile); `dies`; `invariants`. A step a unit
+  cannot have by its data (no weapon, no speed) is skipped. Exceptions: `tools/coverage/roster-exceptions.txt`,
+  `id step  # reason`; one that passes again is a failure too.
+- **Battle** (only without filters): the first faction against the second, two of every mobile armed unit, a Lakes
+  map, attack-move (ships at a point on water), 3000 ticks: the same hash on 4 and 1 threads, save → load in the middle
+  continues equal, the replay meets its hashes, invariants every 50 ticks, and somebody must have died.
+- Limits: it proves that units work, not that they are balanced. Each drill has `Par.MaxThreads` = 1.
+
 ## Sim invariants (`SimInvariants.cs`, `SimInvariants.Fog.cs`)
 `new SimInvariants(fogArmy).Check(w)` → `InvariantReport` {`Tick`, `Failures`, `Expected`, `Stuck`, `Ok`}, each
 `InvariantFailure(Name, Detail, Count)` names the first offender. Off by default: callers check every
@@ -131,7 +145,8 @@ mismatch. Rule: a module that moves the reference values runs `rebless.py` in it
 moved entries in its report (DEV_GUIDE "Tests").
 
 ## Tests
-`ReplayCorpusTests` (every entry re-simulates to its facts; an old math version / a garbled log give the rebless
+`RosterCheckTests` (a few drills, two runs agree, a harmless and a motionless unit are named with their step, the drill
+list is the buildable list), `ReplayCorpusTests` (every entry re-simulates to its facts; an old math version / a garbled log give the rebless
 message; a moved fact is named with its system and numbers; every group present within the size budget), `CrossOsCheckTests` (a recorded replay verifies in sync, a missing file cannot run), `SimCoverageTests` (counters, totals, not saved / hashed, one test per hook group), `CoverageListsTests` (the gate
 lists), `FuzzTests` (two short fuzz runs, every kind generated, every concrete `Command` record a kind, the checker read-only and catching broken units, one
 regression test per command-validation fix the fuzz campaign made).

@@ -16,7 +16,7 @@ Files and top-level types of this area: [index/tools.txt](index/tools.txt) (gene
 
 ## Dispatch (`Program.cs`)
 The first argument picks the mode (`replay`, `savebench`, `parbench`, `duel` / `duelmatrix`, `mapexport`, `mp`,
-`ai` / `aipassive`, `coverage`, `fuzz`, `scenario`, `scale`, (E5) `movebench`: crowd scenarios with targets,
+`ai` / `aipassive`, `coverage`, `fuzz`, `scenario`, `roster`, `scale`, (E5) `movebench`: crowd scenarios with targets,
 architecture/pathing.md "Tests"); no mode = the default benchmark. Pool switches for A/B runs, read before any mode:
 `PAR_SPIN` (worker spin time), `PAR_TASKS=1` (the `Parallel.For` path instead of the pool).
 
@@ -119,7 +119,12 @@ each failure (`path:line: ...`), with `--notes` the lines that sent nothing, the
 army1=x,z ...`) and the five densest 16x16 prop cells left at the end (`props N, densest cells: x,z=n`: where a
 reclaim line can go), to aim a new file's lines. `all` = the library `data/scenarios`,
 then how many keys of `tools/coverage/scenario-only.txt` the library fired and which never did. Exit 1 on a parse
-error or a failed expectation (also a replay desync).
+error, a failed expectation (also a replay desync) or, with `all`, a scenario-only key that never fired.
+
+## Roster check (`Roster.cs`)
+`roster [faction] [--only ID]` (`RosterBench`; [testing.md](testing.md) "Roster check"): one line per failing or
+excepted unit (step and reason), a summary line and, without filters, the battle's line. Exit 1 on a failed battle,
+an unexcepted failure or a stale exception.
 
 ## Unit duels (`Duel.cs`)
 `duel <unitA> <unitB> [mass] [seed] [mapSize]`: equal mass of two unit types (blueprint id or `faction:role`) on flat
