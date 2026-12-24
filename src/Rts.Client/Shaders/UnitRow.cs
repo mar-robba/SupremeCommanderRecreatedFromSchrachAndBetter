@@ -14,6 +14,9 @@ public struct UnitRow
     /// <summary>In <see cref="Flags"/>: a new unit, a teleport, a slot used again. Only the current row counts; its writer sets it.</summary>
     public const uint NoPreviousPose = 1;
 
+    /// <summary>In <see cref="Flags"/>: <see cref="Built"/> is what is left of a thing that burns away, not how high it is built.</summary>
+    public const uint BurnsAway = 2;
+
     public Vector3 Position;
     public float Scale;
     public Quaternion Rotation;

@@ -93,7 +93,7 @@ public sealed partial class GameSession
         if (units != null)
         {
             units.Update(_interp.Poses!, cur);
-            SpecialUnits.Collect(units, _interp.Poses!, cur, alpha, _fx.Drones);
+            SpecialUnits.Collect(units, _interp.Poses!, prev, cur, alpha, _fx.Drones, _fx.Deaths);
         }
         _prof.Lap("units");
         Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha, units);

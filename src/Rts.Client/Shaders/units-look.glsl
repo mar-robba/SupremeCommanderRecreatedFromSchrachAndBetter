@@ -4,6 +4,9 @@ bool OfArmy(float tag) { return tag < 64; }
 bool OfLamp(float tag) { return tag >= 64 && tag < 192; }
 vec3 OwnColor(vec4 color, uint army) { return OfArmy(color.a * 255) ? armies.colors[min(army, 31)].rgb * (color.r * 1.08) : color.rgb; }
 
+// The light of what is built or arrives.
+const vec3 BuildLight = vec3(0.42, 0.95, 1.3);
+
 // UnitRow.Tint over a color: its own color on top of what the unit is made of. What is tinted glows less by the same part.
 vec3 Tinted(vec3 color, uint tint) {
     vec4 over = unpackUnorm4x8(tint);

@@ -63,6 +63,8 @@ UnitRow RowOf(View view, UnitRows before, UnitRows now, UnitRows ofFrame, uint e
 }
 
 uint ModelOf(UnitRow row) { return row.modelAndArmy & 0xffffu; }
+// The height in the model up to which a unit under construction is there.
+float CutOf(ModelRow model, float built) { return mix(model.minY - 0.01, model.maxY + 0.01, built); }
 uint ArmyOf(UnitRow row) { return row.modelAndArmy >> 16; }
 
 vec3 UnpackedNormal(uint packed) {
@@ -88,7 +90,7 @@ struct UnitCorner {
 // stands as it was written: what moves by itself is in it already (FrameUnits.cs).
 UnitCorner Stand(UnitRow pose, ModelRows models, uint entry, float time, UnitVertex corner) {
     uint model = ModelOf(pose), kind = models.rows[model].kind;
-    bool still = (entry & FrameRowEntry) != 0;
+    bool still = (entry & FrameRowEntry) != 0 || pose.built < 1; // nothing moves by itself before it is finished
     float phase = float(entry);
     vec3 up = Turned(pose.rotation, vec3(0, 1, 0)), ahead = Turned(pose.rotation, vec3(0, 0, 1));
     if (kind == KindAir && !still) pose.position.y += sin(time * 1.7 + phase * 0.37) * 0.08;

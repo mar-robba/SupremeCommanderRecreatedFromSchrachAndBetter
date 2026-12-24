@@ -176,7 +176,7 @@ public sealed class ScenePasses : IDisposable
         if (_water.Mirrors) MirroredSky(commands, new Vector2(camera.Target.X, camera.Target.Z));
         _water.Copy(commands, _picture, _smooth, width, height);
         _water.Mirror(commands, _picture, _solidDepth, _smooth, _frame, width, height);
-        Blended(commands, map, width, height);
+        Blended(commands, map, units, width, height);
         bool glow = quality is { Enabled: true, Bloom: true };
         if (glow) Bloom(frame, width, height);
         Composite(frame, quality, width, height, glow);
@@ -260,22 +260,23 @@ public sealed class ScenePasses : IDisposable
     }
 
     /// <summary>
-    /// (VK6) Over the finished world, in this order: water, what lies under it, effects, shields, and last the overlays. One sample: a shader makes
+    /// (VK6) Over the finished world, in this order: water, what lies under it, holograms and the cloaked (<see cref="UnitPass.DrawOver"/>), effects, shields, and last the overlays. One sample: a shader makes
     /// its own edges soft. <see cref="_solidDepth"/> hides what is behind it, nothing writes into it, and a shader finds the solid thing behind its
     /// pixel there: <c>texelFetch</c> at gl_FragCoord, then <c>AheadOf</c> of view.glsl. Pipelines: <c>Depth, DepthKept</c>,
     /// <see cref="GpuBlend.Premultiplied"/>, 1 sample; they write color and alpha as they are, never <c>ToWorld</c>. A part that needs a pass of its own
     /// ends this one and begins another of the same name.
     /// </summary>
-    private void Blended(GpuCommands commands, SceneMap map, int width, int height)
+    private void Blended(GpuCommands commands, SceneMap map, UnitPass? units, int width, int height)
     {
         GpuPass pass = commands.Pass("blended").Color(_picture, clear: null).Behind(_solidDepth).Reads(_frame).Reads(_lights);
         DeclareWater(map.Declare(pass), map);
         DeclareEffects(pass);
+        units?.DeclareOver(pass);
         _shapes.Declare(pass).Begin();
         commands.Area(width, height);
         ulong view = Blocks(commands).View;
         Water(commands, map, width, height);
-        // Submerged units (R5) come here.
+        units?.DrawOver(commands, new(view, commands.AddressOf(_lights)), Atmosphere.Time);
         Effects(commands, map, width, height);
         _shapes.Draw(commands, view, width, height); // what Draw3D collected: no water or smoke covers what the player must read
         commands.EndPass();

@@ -41,7 +41,7 @@ src/Rts.Client/Rendering/Core/PoseTable.cs: PoseTable -- (R3) How every unit sta
 src/Rts.Client/Rendering/Core/SpecialUnits.cs: SpecialUnits -- (R5) Writes what a frame shows of units beside the units of the snapshot, before UnitPass.Choose.
 src/Rts.Client/Rendering/Core/UnitLists.cs: UnitList{Status Burning Builders Fatboys Teleporting Aircraft Kennels Upgrading Wakes IconStructures IconGround IconAir IconCommand Hurt Hit Working MotionSounds Commanders Experimentals IdleEngineers IdleFactories Ordered Structures Mobiles}, UnitLists, SlotSet, SnapshotSlots -- What the code of a frame looks for among all units, one name for each question.
 src/Rts.Client/Rendering/Core/UnitPass.cs: UnitPipelines, FrameAddresses, UnitPass -- The pipelines of UnitPass:
-src/Rts.Client/Rendering/Core/UnitSelection.cs: UnitLook{Solid Building WarpingIn Submerged Cloaked Cad}, UnitSelection, UnitDraws -- How a unit of the snapshot is drawn:
+src/Rts.Client/Rendering/Core/UnitSelection.cs: UnitLook{Solid Building WarpingIn Submerged Cloaked Cad}, UnitWay{Near Small Burning Rising Cloaked}, UnitSelection, UnitDraws -- How a unit of the snapshot is drawn:
 src/Rts.Client/Rendering/Core/UnitSkins.cs: UnitSkins -- What the surfaces of units are made of, on the card:
 src/Rts.Client/Rendering/Core/UnitTable.cs: UnitTable -- The two tables of a PoseTable on the card.
 src/Rts.Client/Rendering/CpuMemory.cs: CpuMemory -- (R1) CPU memory by owner in a measured run.

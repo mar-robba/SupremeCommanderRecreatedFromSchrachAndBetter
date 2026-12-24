@@ -43,7 +43,7 @@ public class SceneUnitsTests
                 {
                     poses.Build(ticks[i], i > 0 ? ticks[i - 1] : null);
                     units.Update(poses, ticks[i]);
-                    SpecialUnits.Collect(units, poses, ticks[i], 1, drones);
+                    SpecialUnits.Collect(units, poses, i > 0 ? ticks[i - 1] : null, ticks[i], 1, drones, null);
                 }
                 frame.Scene.Record(frame, map, camera, CameraZoomMath.DefaultNear, part: 1, units);
             });

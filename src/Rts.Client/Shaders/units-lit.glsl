@@ -12,6 +12,9 @@ layout(location = 8) flat in vec4 surface;
 layout(location = 0) out vec4 result;
 #include "units-light.glsl"
 
+// The grain by which units go out where the icons take over: it stands still on the screen.
+bool Faded() { return shown < 1 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) >= shown; }
+
 // The pattern of a layer at a place counted in repeats, with its steps to the next pixels: how light, and the mask.
 vec2 Pattern(SkinLayer layer, vec2 at, vec2 stepX, vec2 stepY, float part, inout vec2 rise) {
     vec4 read = textureGrad(FromTable(layer.pattern, materials.smoothing), at, stepX, stepY);

@@ -10,6 +10,20 @@ namespace Rts.Client.Rendering;
 /// <summary>How a unit of the snapshot is drawn: <see cref="Solid"/> by <see cref="UnitPass"/>, each of the others in a way of its own.</summary>
 public enum UnitLook { Solid, Building, WarpingIn, Submerged, Cloaked, Cad }
 
+/// <summary>The ways to draw a unit of a list, each with pipelines of its own. The groups of a list stand in this order.</summary>
+public enum UnitWay : byte
+{
+    Near,
+    /// <summary>Small in the picture (<see cref="UnitSelection.SmallPixel"/>).</summary>
+    Small,
+    /// <summary>Burning away (<see cref="UnitRow.BurnsAway"/>), solid where it is still there. The last of those that throw a shadow.</summary>
+    Burning,
+    /// <summary>Under construction or arriving: solid up to <see cref="UnitRow.Built"/>, a hologram above.</summary>
+    Rising,
+    /// <summary>Not solid at all: a shimmer over the picture.</summary>
+    Cloaked,
+}
+
 /// <summary>
 /// Who is in view, on one thread. Once a tick <see cref="Update"/> puts a sphere around each solid unit that holds it from this tick to the next, side by
 /// side; a frame then sets the level of detail of each (<see cref="SetLevels"/>, from the camera) and asks for as many lists as it has passes
@@ -27,7 +41,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     Vector4[] _spheres = []; // on the map, and the radius
     uint[] _slots = [];
     ushort[] _models = [];
-    bool[] _small = [];
+    UnitWay[] _ways = [];
     byte[] _levels = [];     // by slot: a unit keeps its level from frame to frame
     byte[] _frameLevels = [];
     int _all;                // the units of the tick, then the rows of the frame's own table
@@ -35,7 +49,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     PoseTable? _from;
     int _writes;
 
-    /// <summary>The solid units of the tick.</summary>
+    /// <summary>The units of the tick that this class puts into lists: all but those that warp in (a row of the frame's table) and the jointed models.</summary>
     public int Count { get; private set; }
 
     /// <summary>Whether the unit of this slot and generation is still a hologram that warps in (<c>DeathAnimator.WarpFrac</c>). Null: none is.</summary>
@@ -64,7 +78,9 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref readonly UnitView unit = ref cur.Units[k];
-            if (LookOf(unit) != UnitLook.Solid) continue;
+            UnitLook look = LookOf(unit);
+            if (look is UnitLook.WarpingIn or UnitLook.Cad) continue;
+            _ways[Count] = look switch { UnitLook.Building => UnitWay.Rising, UnitLook.Cloaked => UnitWay.Cloaked, _ => UnitWay.Near };
             _spheres[Count] = Around(pool[unit.Bp], poses.Before[unit.Index], poses.Now[unit.Index]);
             _slots[Count] = (uint)unit.Index;
             _models[Count++] = (ushort)unit.Bp;
@@ -79,7 +95,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         Array.Resize(ref _spheres, most);
         Array.Resize(ref _slots, most);
         Array.Resize(ref _models, most);
-        Array.Resize(ref _small, most);
+        Array.Resize(ref _ways, most);
     }
 
     /// <summary>Once a frame, before <see cref="SetLevels"/>: the rows of the frame's own table are chosen and cast shadows as the units do.</summary>
@@ -92,6 +108,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             ref readonly UnitRow row = ref frame.Rows[k];
             int model = (int)(row.ModelAndArmy & 0xFFFF);
             (_spheres[Count + k], _slots[Count + k], _models[Count + k]) = (Around(pool[model], row, row), UnitEntry.FrameRow | (uint)k, (ushort)model);
+            _ways[Count + k] = (row.Flags & UnitRow.BurnsAway) != 0 ? UnitWay.Burning : row.Built < 1 ? UnitWay.Rising : UnitWay.Near;
         }
     }
 
@@ -143,11 +160,11 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             ref byte level = ref LevelOf(_slots[i]);
             Vector3 middle = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z));
             level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, middle.Length(), pixels);
-            _small[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels;
+            if (_ways[i] <= UnitWay.Small) _ways[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels ? UnitWay.Small : UnitWay.Near;
         }
     }
 
-    /// <summary>The units whose sphere touches the picture, by model and level. The groups of the small ones come last (<see cref="UnitDraws.Large"/>).</summary>
+    /// <summary>The units whose sphere touches the picture, by model and level. The groups stand in the order of <see cref="UnitWay"/>.</summary>
     public void Select(in View view, UnitDraws into)
     {
         Span<Vector4> planes = stackalloc Vector4[6];
@@ -159,7 +176,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
             bool seen = true;
             foreach (ref readonly Vector4 plane in planes) seen &= Vector4.Dot(plane, middle) >= -sphere.W;
-            if (seen) into.Add(_slots[i], _models[i], LevelOf(_slots[i]), _small[i]);
+            if (seen) into.Add(_slots[i], _models[i], LevelOf(_slots[i]), _ways[i]);
         }
         into.End(pool);
     }
@@ -179,6 +196,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         into.Begin(_all, pool.Count);
         for (int i = 0; i < _all; i++)
         {
+            if (_ways[i] > UnitWay.Burning) continue;
             Vector4 sphere = _spheres[i];
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
             float down = MathF.Max(0, sphere.Y + sphere.W - _lowest);
@@ -187,7 +205,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             for (int p = 0; p < picture.Length; p++) casts &= Vector4.Dot(picture[p], middle) + nearer[p] * down >= -sphere.W;
             if (!casts) continue;
             int level = LevelOf(_slots[i]);
-            into.Add(_slots[i], _models[i], far ? Math.Max(level, LevelFor(pool[_models[i]], sun.Direction.W)) : level, false);
+            into.Add(_slots[i], _models[i], far ? Math.Max(level, LevelFor(pool[_models[i]], sun.Direction.W)) : level, UnitWay.Near);
         }
         into.End(pool);
     }
@@ -211,15 +229,19 @@ public sealed class UnitDraws
 {
     uint[] _found = [], _entries = [];
     int[] _groupOf = [], _next = [];
-    int _half; // the groups that there can be of one size
+    int _each; // the groups that there can be of one way
+    readonly int[] _ends = new int[Ways];
     IndexedDraw[] _draws = [];
 
     /// <summary>How many units and how many groups of them.</summary>
     public int Units { get; private set; }
     public int Groups { get; private set; }
 
-    /// <summary>How many of the groups are of units that are not small: they come first.</summary>
-    public int Large { get; private set; }
+    public const int Ways = (int)UnitWay.Cloaked + 1;
+
+    /// <summary>The groups that are drawn in this way.</summary>
+    public (int From, int To) Of(UnitWay way) => (way == 0 ? 0 : _ends[(int)way - 1], _ends[(int)way]);
+    public int Large => _ends[0];
 
     /// <summary>The list the shader reads with the instance's number (<see cref="UnitEntry"/>).</summary>
     public ReadOnlySpan<uint> Entries => _entries.AsSpan(0, Units);
@@ -227,33 +249,34 @@ public sealed class UnitDraws
 
     internal void Begin(int most, int models)
     {
-        (Units, _half) = (0, models * ModelRow.MaxLevels);
+        (Units, _each) = (0, models * ModelRow.MaxLevels);
         if (_found.Length >= most) return;
         most = Math.Max(most, _found.Length * 2); // an army that grows does not allocate at every new unit
         (_found, _entries, _groupOf) = (new uint[most], new uint[most], new int[most]);
     }
 
-    internal void Add(uint entry, int model, int level, bool small)
+    internal void Add(uint entry, int model, int level, UnitWay way)
     {
-        _groupOf[Units] = (small ? _half : 0) + model * ModelRow.MaxLevels + level;
+        _groupOf[Units] = (int)way * _each + model * ModelRow.MaxLevels + level;
         _found[Units++] = entry;
     }
 
     internal void End(MeshPool pool)
     {
-        int groups = 2 * _half;
+        int groups = Ways * _each;
         if (_next.Length < groups) (_next, _draws) = (new int[groups], new IndexedDraw[groups]);
         Array.Clear(_next);
         for (int i = 0; i < Units; i++) _next[_groupOf[i]]++;
-        Groups = Large = 0;
+        Groups = 0;
         int first = 0;
         for (int group = 0; group < groups; group++)
         {
+            if (group % _each == 0) _ends.AsSpan(group / _each).Fill(Groups);
             int count = _next[group];
             if (count == 0) continue;
-            LevelRow level = pool[group % _half / ModelRow.MaxLevels].Levels[group % ModelRow.MaxLevels];
+            LevelRow level = pool[group % _each / ModelRow.MaxLevels].Levels[group % ModelRow.MaxLevels];
             _draws[Groups++] = new IndexedDraw { Indices = level.IndexCount, Instances = (uint)count, FirstIndex = level.FirstIndex, FirstVertex = (int)level.FirstVertex, FirstInstance = (uint)first };
-            if (group < _half) Large = Groups;
+            _ends[group / _each] = Groups;
             _next[group] = first;
             first += count;
         }
