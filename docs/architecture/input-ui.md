@@ -49,8 +49,11 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   engineers/commanders selected, at least one mobile) or attack; own finished unit → Load / Pick up / Dock (transport rules, local army
   only) before the builder actions; ground → reclaim a wreck, else Unload (loaded transports), else move. The unit
   panel shows veterancy and adjacency bonuses and capture bars; `Input/AdjacencyPreview` draws lines to neighbours
-  that would give/receive a bonus while placing a structure; `Input/PlacementLine`: Shift+drag lays a line of
-  structures (`--ui-place id@x,z` for screenshots).
+  that would give/receive a bonus while placing a structure; Structure drags
+  (`Input/BuildPlacement` = input and ghosts, `Input/PlacementShapes` = pure layout): Shift+drag a line, Shift+Alt+drag a
+  rectangle (`BuildGap` = 0 / 1 free cells), a drag with a wall section (with or without Shift) every cell to the cursor,
+  4-connected. A drag never lays more than the builders' free order places; a line goes to all builders together, a
+  rectangle or a wall is split among them, nearest first. Extractors are never dragged.
 - Commander toggles and their buttons: `Input/UnitToggles.Overcharge.cs` (O, `OverchargeSelection` of the selected
   commanders: count, armed, ready = army stores ≥ MinEnergy; sends `SetOverchargeCommand`, armed =
   `UnitFlags.Overcharge`; `OverchargeOf(bp)`); `UI/OverchargeButton.cs` and `UI/TeleportButton.cs` (glyph + tooltip of

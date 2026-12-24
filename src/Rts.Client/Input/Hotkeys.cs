@@ -76,7 +76,10 @@ public sealed class Hotkey
     /// <summary>Stable id (the field name in <see cref="Hotkeys"/>; "" for entries made outside the table).</summary>
     public string Id { get; internal set; } = "";
 
-    public Key Key => Keys[0];
+    public Key Key => Keys.Length > 0 ? Keys[0] : Key.Null;
+    /// <summary>The <see cref="Hotkeys.BindingsVersion"/> that added this entry. A player's older binding on its default
+    /// key wins: the entry is left with no key (<see cref="Keys"/> empty) until the player gives it one.</summary>
+    public int Since { get; init; } = 1;
     /// <summary>A row of slots (several keys, not alternatives).</summary>
     public bool IsRow => DefaultKeys.Length > 1 && !Alternatives;
     /// <summary>Entries on Esc stay fixed (Esc is the universal back key and cancels the key capture).</summary>
@@ -95,7 +98,7 @@ public sealed class Hotkey
         _label = MakeLabel();
     }
 
-    private string MakeLabel() => IsDefault && _defaultLabel != null ? _defaultLabel : Hotkeys.ModsPrefix(Mods) + string.Join(" ", Keys.Select(Hotkeys.KeyName));
+    private string MakeLabel() => Keys.Length == 0 ? "none" : IsDefault && _defaultLabel != null ? _defaultLabel : Hotkeys.ModsPrefix(Mods) + string.Join(" ", Keys.Select(Hotkeys.KeyName));
 
     /// <summary>
     /// Pressed this frame with the right modifiers: Ctrl must match exactly; Shift / Alt must be held when
@@ -210,7 +213,7 @@ public static partial class Hotkeys
     public static readonly Hotkey BuildCategory = new(Key.Tab, N, HotkeyScope.BuildMenu, "Building", "Next structure category (Shift: previous)");
     public static readonly Hotkey BuildTier = new(Key.T, N, HotkeyScope.BuildMenu, "Building", "Next tech tier (Shift: previous)");
     public static readonly Hotkey Rotate90 = new(Key.R, N, HotkeyScope.Placement, "Building", "Rotate the structure (placing; Shift+drag lays a line)");
-    public static readonly Hotkey BuildGap = new(Key.K, N, HotkeyScope.Placement, "Building", "Gap between the copies of a rectangle: 0 / 1 cell (placing)"); // (I6a)
+    public static readonly Hotkey BuildGap = new(Key.K, N, HotkeyScope.Placement, "Building", "Gap between the copies of a rectangle: 0 / 1 cell (placing)") { Since = 2 }; // (I6a)
     public static readonly Hotkey Upgrade = new(Key.U, N, U, "Building", "Upgrade the selected structures (factory, mex, radar…)", share: "U");
 
     // ---------------------------------------------------------------- factory

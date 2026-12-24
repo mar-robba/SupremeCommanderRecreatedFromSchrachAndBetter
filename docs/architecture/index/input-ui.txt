@@ -15,7 +15,7 @@ src/Rts.Client/Input/OrderEditMath.cs: OrderEditMath -- (7b) Pure helpers of the
 src/Rts.Client/Input/OrdersUiDemo.cs: OrdersUiDemo -- (7b) Screenshot hooks for the order-editing UI (cheats on, e.g.
 src/Rts.Client/Input/PingInput.cs: PingInput -- (7b) Map pings and the alert jump.
 src/Rts.Client/Input/PlacementGrid.cs: PlacementError{None OutOfMap Blocked Planned Terrain NeedsMassDeposit NeedsHydroDeposit NeedsDeepWater}, PlacementGrid -- Why a structure cannot be placed (None = OK).
-src/Rts.Client/Input/PlacementLine.cs: PlacementLine -- Pure layout math of Shift+drag structure lines (SupCom):
+src/Rts.Client/Input/PlacementShapes.cs: DragShape{Line Rectangle Wall}, ShapeSize, CopyShare, PlacementShapes -- What a left-drag lays while a structure is being placed.
 src/Rts.Client/Input/SelectionController.cs: SelectionController -- Selection (click / box / double-click same type), control groups, right-click orders, order modes (move / attack-move / patrol / guard / launch / capture) and structur...
 src/Rts.Client/Input/SelectionFilters.cs: SelectionFilter{SameTypes Land Air Naval Engineers Combat}, SelectionFilters -- Which units a selection key picks (see SelectionFilters.Matches).
 src/Rts.Client/Input/SelectionMath.cs: SelectionMath -- Pure selection helpers (unit-tested):

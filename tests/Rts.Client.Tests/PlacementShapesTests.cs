@@ -211,4 +211,27 @@ public class PlacementShapesTests
         Assert.Equal("4 × 3: 10 to build, 2 blocked (skipped)  ·  1,500 mass, 10,000 energy  ·  gap 1 (K)", s);
         Assert.Equal("nothing to build, 1 blocked (skipped)", PlacementShapes.Hint(DragShape.Line, default, 0, 1, 5, 5, 0, ""));
     }
+
+    [Theory]
+    [InlineData(false, false, false, true, null)]             // a plain click places one
+    [InlineData(false, true, false, true, null)]              // Alt without Shift: still one
+    [InlineData(true, false, false, true, DragShape.Line)]
+    [InlineData(true, true, false, true, DragShape.Rectangle)]
+    [InlineData(false, false, true, true, DragShape.Wall)]    // a wall drags without Shift
+    [InlineData(true, false, true, true, DragShape.Wall)]
+    [InlineData(true, true, true, true, DragShape.Rectangle)]
+    [InlineData(true, true, false, false, null)]              // extractors are never dragged
+    public void ThePressPicksTheShape(bool shift, bool alt, bool wall, bool canLine, DragShape? shape) =>
+        Assert.Equal(shape, PlacementShapes.OnPress(shift, alt, wall, canLine));
+
+    [Fact]
+    public void AltDuringADragMakesARectangleThatStays()
+    {
+        var s = PlacementShapes.WhileDragging(DragShape.Line, shift: true, alt: false);
+        Assert.Equal(DragShape.Line, s);
+        s = PlacementShapes.WhileDragging(s, shift: true, alt: true);
+        Assert.Equal(DragShape.Rectangle, s);
+        Assert.Equal(DragShape.Rectangle, PlacementShapes.WhileDragging(s, shift: true, alt: false));
+        Assert.Equal(DragShape.Wall, PlacementShapes.WhileDragging(DragShape.Wall, shift: false, alt: true));
+    }
 }

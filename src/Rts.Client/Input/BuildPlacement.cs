@@ -97,7 +97,7 @@ public sealed class BuildPlacement
     /// <summary>Deposit-bound structures (extractors) are placed one by one.</summary>
     private static bool CanLine(UnitBlueprint bp) => !bp.Economy.RequiresMassDeposit && !bp.Economy.RequiresHydroDeposit;
 
-    private static bool IsWall(UnitBlueprint bp) => bp.IsStructure && bp.Has(UnitCategory.Wall);
+    public static bool IsWall(UnitBlueprint bp) => bp.IsStructure && bp.Has(UnitCategory.Wall);
 
     private static bool AltDown => UserInput.KeyDown(Key.LeftAlt) || UserInput.KeyDown(Key.RightAlt);
 
@@ -155,7 +155,7 @@ public sealed class BuildPlacement
         if (_lineAnchor is Vector2 anchor)
         {
             // Alt pressed during the drag turns the line into a rectangle; letting go of it before the button does not turn it back.
-            if (shift && AltDown && !_lineHold) _shape = DragShape.Rectangle;
+            if (!_lineHold) _shape = PlacementShapes.WhileDragging(_shape, shift, AltDown);
             _room = Room(builders, snap, _dragQueues || _lineHold);
             if (HasPos) LayoutLine(bp, anchor);
             if (_lineHold) return;
@@ -171,16 +171,16 @@ public sealed class BuildPlacement
         {
             // Shift: the press starts a line; a release without dragging places the single ghost (= shift-click).
             // A wall section always starts a drag; without Shift its orders replace the queue, like a plain click.
-            if ((shift || IsWall(bp)) && CanLine(bp))
+            if (PlacementShapes.OnPress(shift, AltDown, IsWall(bp), CanLine(bp)) is DragShape shape)
             {
-                _shape = shift && AltDown ? DragShape.Rectangle : IsWall(bp) ? DragShape.Wall : DragShape.Line;
+                _shape = shape;
                 _dragQueues = shift;
                 _lineAnchor = Pos;
                 _room = Room(builders, snap, shift);
                 LayoutLine(bp, Pos);
                 return;
             }
-            if (Error != PlacementError.None) { _rejectFlashUntil = GameWindow.Time() + 0.35; UiSounds.Error(); return; }
+            if (Error != PlacementError.None) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
             SendBuild(builders, BpIndex, Pos, Heading, shift);
             UiSounds.Confirm();
             if (shift) _placedWithShift = true;
@@ -221,7 +221,7 @@ public sealed class BuildPlacement
             if (LineErr[i] == PlacementError.None) valid.Add(LinePos[i]);
         LinePos.Clear();
         LineErr.Clear();
-        if (valid.Count == 0) { _rejectFlashUntil = GameWindow.Time() + 0.35; UiSounds.Error(); return; }
+        if (valid.Count == 0) { _rejectFlashUntil = FrameClock.Time + 0.35; UiSounds.Error(); return; }
         if (_shape == DragShape.Line)
             foreach (var p in valid) SendBuild(builders, BpIndex, p, Heading, true);
         else
@@ -518,6 +518,6 @@ public sealed class BuildPlacement
         int bad = 0;
         foreach (var e in LineErr) if (e != PlacementError.None) bad++;
         var ec = _ctx.Db[BpIndex].Economy;
-        return PlacementShapes.Hint(_shape, _size, LinePos.Count - bad, bad, ec.BuildCostMass, ec.BuildCostEnergy, Gap, Hotkeys.BuildGap.Label);
+        return PlacementShapes.Hint(_shape, _size, LinePos.Count - bad, bad, ec.BuildCostMass, ec.BuildCostEnergy, Gap, Hotkeys.BuildGap.Keys.Length > 0 ? Hotkeys.BuildGap.Label : "");
     }
 }

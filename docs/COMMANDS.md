@@ -78,6 +78,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (9b-2) `--terrain-shadows on|off`, `--unit-lod on|off|PIXELS` (a number = LOD below that projected radius, shows LOD meshes up close), `--sun-elevation DEG` (testing),
   `--minimap size=1.5,zoom=3,resources=off,units=on,trees=on,buttons=on` (any subset; minimap wheel = zoom, hover buttons);
   (I5) `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle|none,scale=0.8..1.5,palette=lobby|cvd` (HUD layout, 16:9 centre band, hidden panels, UI scale, colour-blind team colours for this run); `--ui-gallery FILE.png` = a contact sheet of the HUD frames (3 layouts × faction skins) at `--size`, then exit;
+  (I6a) `--ui-place id@x,z[,rect|gap|wall]` = a placement ghost for that builder structure at the cursor (with `--mouse x,y`), or a drag held from the world point to the cursor: line, or rectangle / rectangle with gap 1 / wall;
   (7b) order-UI hooks: `--ui-formation x1,z1:x2,z2`, `--ui-waypoints x,z`, `--ui-pings x,z` (pings + an off-screen attack toast);
   (I3) `--ui-orders x,z` (queued orders of tanks / engineers / a factory rally, drawn as with Shift held), `--ui-cursor KIND|all` (a context cursor at the centre, `all` = a sheet of every cursor);
   (I4) `--unit-card BP[,BP2]|live` (a unit card pinned at the centre, a compare of two, or the live card of the unit nearest the centre), `--unit-db [BP]` (the unit database screen at that unit; with game flags, e.g. `--demo`, the F12 in-game overlay);

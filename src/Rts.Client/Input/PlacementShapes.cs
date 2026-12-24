@@ -42,6 +42,14 @@ public static class PlacementShapes
     /// <summary>tan(22.5 deg): above this minor/major ratio the drag snaps to a diagonal.</summary>
     private const float DiagonalRatio = 0.41421356f;
 
+    /// <summary>What a left press starts while a structure is being placed (null = no drag: it places the single ghost).
+    /// A wall section always drags; Shift+Alt asks for a rectangle. <paramref name="canLine"/> = false for extractors.</summary>
+    public static DragShape? OnPress(bool shift, bool alt, bool wall, bool canLine) =>
+        !canLine || !(shift || wall) ? null : shift && alt ? DragShape.Rectangle : wall ? DragShape.Wall : DragShape.Line;
+
+    /// <summary>The shape of a drag already open: Alt pressed with Shift turns it into a rectangle, and it stays one.</summary>
+    public static DragShape WhileDragging(DragShape current, bool shift, bool alt) => shift && alt ? DragShape.Rectangle : current;
+
     /// <summary>Fills <paramref name="into"/> with the ghost centers, anchor first; returns the count (at least 1).</summary>
     public static int Line(Vector2 anchor, Vector2 cursor, int footX, int footZ, List<Vector2> into, int max = MaxCount)
     {
