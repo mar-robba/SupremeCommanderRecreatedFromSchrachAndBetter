@@ -87,14 +87,20 @@ public class UnitPassTests
         /// <summary>Looks at the middle of the map from the south, from above.</summary>
         public static View Camera(float part, float away = 1) => View.Of(new(1000, 0, 1000), new Vector3(0, 14, 16) * away, Vector3.UnitY, 0.8f, (float)Width / Height, 0.1f, part);
 
+        /// <summary>What the shaders take for a texel of the shadow map, in map units, and what the choice of the levels takes for it when that is another.</summary>
+        public float Texel { get; set; }
+        public float? Grain { get; set; }
+        const float SunNear = 1, SunFar = 200;
+        public Vector3 Sun { get; set; } = ToSun;
+
         /// <returns>What the calls of <see cref="UnitPass"/> allocated.</returns>
         public long Frame(SimSnapshot cur, SimSnapshot? prev, in View view, bool shadows, float time = 0, int samples = 1)
         {
             Poses.Build(cur, prev);
-            var sun = new Sun { ToShadow = FromSun(view), Direction = new(ToSun, 0), Color = new(1.1f, 1.05f, 0.95f, 1), Sky = SkyBands.Hemisphere(new(0.35f, 0.4f, 0.5f), new(0.2f, 0.18f, 0.15f)) };
+            var sun = new Sun { ToShadow = FromSun(view), Direction = new(Sun, Texel), Color = new(1.1f, 1.05f, 0.95f, 1 / (SunFar - SunNear)), Sky = SkyBands.Hemisphere(new(0.35f, 0.4f, 0.5f), new(0.2f, 0.18f, 0.15f)) };
             long before = GC.GetAllocatedBytesForCurrentThread();
             Units.Update(Poses, cur);
-            Units.Choose(view, shadows ? sun.ToShadow : null, Height);
+            Units.Choose(view, shadows ? sun with { Direction = new(Sun, Grain ?? Texel) } : null, Height);
             long made = GC.GetAllocatedBytesForCurrentThread() - before;
             _device.Upload<View>(_frame, 0, [view]);
             _device.Upload<Sun>(_frame, Unsafe.SizeOf<View>(), [sun]);
@@ -136,11 +142,11 @@ public class UnitPassTests
         }
 
         /// <summary>From the camera's place to the shadow map, 80 map units wide around the focus: near the sun 1, far 0.</summary>
-        static Matrix4x4 FromSun(in View view)
+        Matrix4x4 FromSun(in View view)
         {
-            const float half = 40, near = 1, far = 200;
+            const float half = 40, near = SunNear, far = SunFar;
             var flat = new Matrix4x4(1 / half, 0, 0, 0, 0, -1 / half, 0, 0, 0, 0, 1 / (far - near), 0, 0, 0, far / (far - near), 1);
-            return Matrix4x4.CreateLookAt(-view.Offset + ToSun * 100, -view.Offset, Vector3.UnitY) * flat;
+            return Matrix4x4.CreateLookAt(-view.Offset + Sun * 100, -view.Offset, Vector3.UnitY) * flat;
         }
 
         public void Dispose()
@@ -225,18 +231,45 @@ public class UnitPassTests
     {
         using var stage = new Stage(device);
         View view = View.Of(new(1000, 0, 1000), new(0, 3, 4), Vector3.UnitY, 0.2f, (float)Width / Height, 0.1f, 1);
-        int Light(int tick, float towerX, bool shadows)
+        int Light(int tick, float towerX, int casters)
         {
-            // The first of the table is in neither list, the first tower of the sun's list shades nothing: a list that is not read, or only its first entry, shows.
-            SimSnapshot s = UnitSelectionTests.Few((Tank, new(1900, 0, 1000)), (Tank, new(1000, 0, 1000)), (Tower, new(1025, 0, 1020)), (Tower, new(towerX, 0, 1000)));
+            // The first of the table is in neither list, the shadow of the first tower goes through the picture beside the tank: a list that is not read, or only its
+            // first entries, shows. A tower behind the tank as the sun sees it is not in the list.
+            SimSnapshot s = UnitSelectionTests.Few((Tank, new(1900, 0, 1000)), (Tank, new(1000, 0, 1000)), (Tower, new(980, 0, 1006)), (Tower, new(towerX, 0, 1000)));
             s.Tick = tick;
-            uint[] picture = stage.Picture($"shade-{towerX}-{shadows}", s, null, view, shadows);
-            Assert.Equal((1, shadows ? 3 : stage.Units.Shading.Units), (stage.Units.Seen.Units, stage.Units.Shading.Units));
+            uint[] picture = stage.Picture($"shade-{towerX}-{casters}", s, null, view, casters > 0);
+            Assert.Equal((1, casters > 0 ? casters : stage.Units.Shading.Units), (stage.Units.Seen.Units, stage.Units.Shading.Units));
             return picture.Sum(p => (int)(p & 255) + (int)(p >> 8 & 255) + (int)(p >> 16 & 255)) / picture.Count(p => p != 0);
         }
-        int free = Light(1, 993.5f, false), away = Light(2, 1008, true), under = Light(3, 993.5f, true);
+        int free = Light(1, 993.5f, 0), away = Light(2, 1008, 2), under = Light(3, 993.5f, 3);
         Assert.True(under < free * 0.9f, $"in the shade {under}, without shadows {free}");
         Assert.True(away > under * 1.05f && away <= free, $"beside the shade {away}, in it {under}, without shadows {free}");
+    });
+
+    /// <summary>Where the shadow is that of the far model and the unit on the screen is the near one: the shadow lies where it lay, and no dark specks or
+    /// light lines come on the unit itself.</summary>
+    [Fact]
+    public void AShadowOfAnotherLevelLiesWhereItLay() => UnitGpu.Run(device =>
+    {
+        using var stage = new Stage(device);
+        ref readonly ModelRow tank = ref stage.Units.Pool[Tank];
+        Assert.Equal(2u, tank.LevelCount);
+        stage.Texel = tank.Levels[1].Error * 1.01f;
+        SimSnapshot scene = UnitSelectionTests.Few([.. Enumerable.Range(0, 12).Select(i => (Tank, new Vector3(997 + i % 4 * 2.2f, 0, 997 + i / 4 * 1.6f)))]); // each in the shade of the one before it
+        View view = Stage.Camera(1, 0.5f);
+        stage.Sun = Vector3.Normalize(new(-0.5f, 0.45f, 1));
+        uint[] Picture(float grain, bool shadows = true)
+        {
+            stage.Grain = grain;
+            uint[] picture = stage.Picture($"levels-{grain:0.00}-{shadows}", scene, null, view, shadows);
+            Assert.Equal(!shadows || grain == 0, !shadows || stage.Units.Shading.Draws.ToArray().All(d => d.FirstIndex != stage.Units.Pool[Tank].Levels[1].FirstIndex));
+            Assert.Contains(stage.Units.Seen.Draws.ToArray(), d => d.FirstIndex == stage.Units.Pool[Tank].Levels[0].FirstIndex);
+            return picture;
+        }
+        uint[] near = Picture(0), far = Picture(stage.Texel), none = Picture(0, shadows: false);
+        int shaded = Different(near, none, 12), other = Different(near, far, 12);
+        Assert.True(shaded > 400, $"{shaded} pixels in the shade: the scene tries nothing");
+        Assert.True(other < shaded / 10, $"{other} pixels are lit otherwise, of {shaded} in the shade");
     });
 
     /// <summary>4 samples a pixel smooth the edges and move nothing.</summary>

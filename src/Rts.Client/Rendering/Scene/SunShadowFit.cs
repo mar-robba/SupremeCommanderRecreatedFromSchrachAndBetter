@@ -33,12 +33,13 @@ public static class SunShadowFit
         return (middle, MathF.Ceiling(MathF.Min(half + 6f, 260f) / 8f) * 8f);
     }
 
-    /// <summary>From a place as the camera sees it (view.glsl, FromCamera) into the map: x and y from -1 to 1, depth 1 at the sun's side. The
+    /// <summary>From a place as the camera sees it (view.glsl, FromCamera) into the map: x and y from -1 to 1 (y down, as in a picture: fronts stay
+    /// fronts), depth 1 at the sun's side. The
     /// texels lie still on the ground while the camera moves: its place is summed in double, on an 81 km map a float would make them tremble.</summary>
     /// <param name="offset">From the focus to the camera, as in ShaderData.View.</param>
     public static Matrix4x4 ToShadow(Vector3 focus, Vector3 offset, Vector3 middle, float half, Vector3 toSun, int side)
     {
-        Vector3 x = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, toSun)), y = Vector3.Cross(toSun, x);
+        Vector3 x = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, toSun)), y = Vector3.Cross(x, toSun);
         double texel = 2.0 * half / side;
         double Along(Vector3 axis, Vector3 a) => (double)axis.X * a.X + (double)axis.Y * a.Y + (double)axis.Z * a.Z;
         float Moved(Vector3 axis) => (float)((Along(axis, focus) + Along(axis, offset) - Math.Round(Along(axis, middle) / texel) * texel) / half);

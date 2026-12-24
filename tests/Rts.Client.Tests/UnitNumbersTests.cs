@@ -66,18 +66,18 @@ public class UnitNumbersTests(ITestOutputHelper output)
             for (int frame = 0; frame < Frames; frame++)
             {
                 View view = At(frame);
-                Matrix4x4 fromSun = view.ToScreen; // as many again as the camera sees, about what the sun's box holds
+                var sun = new Sun { ToShadow = view.ToScreen, Direction = new(0, 1, 0, 0.2f) }; // as many again as the camera sees
                 long start = Stopwatch.GetTimestamp();
                 units.Selection.SetLevels(view, 1200);
-                units.Selection.Select(view, view.ToScreen, drawn);
-                units.Selection.Select(view, fromSun, shading);
+                units.Selection.Select(view, drawn);
+                units.Selection.SelectCasters(view, sun, shading);
                 times[frame] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             }
         });
         Array.Sort(times);
 
         long before = units.FrameBytes;
-        units.Choose(At(0), At(0).ToScreen, 1080);
+        units.Choose(At(0), new Sun { ToShadow = At(0).ToScreen, Direction = new(0, 1, 0, 0.2f) }, 1080);
         long sent = units.FrameBytes - before;
         output.WriteLine($"{name}: {units.Selection.Count} solid, {units.Seen.Units} seen in {units.Seen.Groups} groups; a frame's selection {times[Frames / 2]:0.000} ms (95 of 100 under {times[Frames * 95 / 100]:0.000}), {sent / 1024.0:0.0} KB; a tick {tick:0.00} ms, {Count * Unsafe.SizeOf<UnitRow>() / 1e6:0.00} MB");
         Assert.Equal(0, allocated);

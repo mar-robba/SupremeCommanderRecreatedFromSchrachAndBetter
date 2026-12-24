@@ -66,7 +66,7 @@ public class UnitCardTimeTests(ITestOutputHelper output)
                     ToShadow = Matrix4x4.CreateLookAt(-view.Offset + toSun * 500, -view.Offset, Vector3.UnitY) * flat, Direction = new(toSun, 2 * half / ShadowSide),
                     Color = new(1.1f, 1.05f, 0.95f, 1 / 1000f), Sky = SkyBands.Hemisphere(new(0.35f, 0.4f, 0.5f), new(0.2f, 0.18f, 0.15f)),
                 };
-                units.Choose(view, sun.ToShadow, Height);
+                units.Choose(view, sun, Height);
                 device.Upload<ScenePasses.FrameBlock>(block, 0, [new ScenePasses.FrameBlock
                 {
                     View = view, Sun = sun, Fog = new Fog { HazeFrom = 1e6f, HazeTo = 2e6f },

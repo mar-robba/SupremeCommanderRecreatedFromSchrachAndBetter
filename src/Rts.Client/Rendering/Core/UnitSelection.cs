@@ -13,7 +13,8 @@ public enum UnitLook { Solid, Building, WarpingIn, Submerged, Cloaked, Cad }
 /// <summary>
 /// Who is in view, on one thread. Once a tick <see cref="Update"/> puts a sphere around each solid unit that holds it from this tick to the next, side by
 /// side; a frame then sets the level of detail of each (<see cref="SetLevels"/>, from the camera) and asks for as many lists as it has passes
-/// (<see cref="Select"/>): the sun's list has the camera's levels, so a shadow is that of the model on the screen.
+/// (<see cref="Select"/>). The sun's list has only who throws a shadow into the picture, on a coarser level than the camera's where the shadow map cannot
+/// show the difference.
 /// </summary>
 public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
 {
@@ -28,6 +29,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     ushort[] _models = [];
     bool[] _small = [];
     byte[] _levels = [];     // by slot: a unit keeps its level from frame to frame
+    readonly float _lowest = terrain == null ? 0 : terrain.Heights.Min(); // no shadow falls below it
     PoseTable? _from;
     int _writes;
 
@@ -90,6 +92,16 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         return level;
     }
 
+    /// <summary>The coarsest level whose error is under one texel of a shadow map. It hangs on the model alone, and the texel changes in steps
+    /// (<see cref="SunShadowFit"/>): it needs no band. The bias of sun.glsl, larger than a texel, keeps such a shadow off the finer model on the screen.</summary>
+    /// <param name="texel">In map units.</param>
+    public static int LevelFor(in ModelRow model, float texel)
+    {
+        int level = (int)model.LevelCount - 1;
+        while (level > 0 && model.Levels[level].Error >= texel) level--;
+        return level;
+    }
+
     /// <summary>Map units: where a pixel shows as much or more, a unit is small. From there on units-lit.glsl leaves out bevels, rivets and dirt ("fine"), so
     /// that both ways to draw a unit look the same there; the far levels, which have none of them, are always small. Only a test changes it.</summary>
     public float SmallPixel { get; set; } = 0.1f;
@@ -108,14 +120,11 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         }
     }
 
-    /// <summary>The units whose sphere touches what a matrix shows, by model and level.</summary>
-    /// <param name="view">Its focus and offset only: every matrix of the frame starts at the camera.</param>
-    /// <param name="toTarget"><see cref="View.ToScreen"/>, or <see cref="Sun.ToShadow"/>.</param>
-    /// <param name="bySize">The groups of the small units come after all others (<see cref="UnitDraws.Large"/>).</param>
-    public void Select(in View view, in Matrix4x4 toTarget, UnitDraws into, bool bySize = false)
+    /// <summary>The units whose sphere touches the picture, by model and level. The groups of the small ones come last (<see cref="UnitDraws.Large"/>).</summary>
+    public void Select(in View view, UnitDraws into)
     {
         Span<Vector4> planes = stackalloc Vector4[6];
-        planes = planes[..Planes(toTarget, planes)];
+        planes = planes[..Planes(view.ToScreen, planes)];
         into.Begin(Count, pool.Blueprints.Count);
         for (int i = 0; i < Count; i++)
         {
@@ -123,7 +132,35 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
             bool seen = true;
             foreach (ref readonly Vector4 plane in planes) seen &= Vector4.Dot(plane, middle) >= -sphere.W;
-            if (seen) into.Add(_slots[i], _models[i], _levels[_slots[i]], bySize && _small[i]);
+            if (seen) into.Add(_slots[i], _models[i], _levels[_slots[i]], _small[i]);
+        }
+        into.End(pool);
+    }
+
+    /// <summary>The units in the shadow map whose shadow touches the picture, in it themselves or not: the way of the sphere away from the sun, down to
+    /// the lowest ground.</summary>
+    /// <param name="far">False: the camera's levels, whatever the shadow map shows.</param>
+    public void SelectCasters(in View view, in Sun sun, UnitDraws into, bool far = true)
+    {
+        Span<Vector4> map = stackalloc Vector4[6], picture = stackalloc Vector4[6];
+        map = map[..Planes(sun.ToShadow, map)];
+        picture = picture[..Planes(view.ToScreen, picture)];
+        var toSun = new Vector3(sun.Direction.X, sun.Direction.Y, sun.Direction.Z);
+        Span<float> nearer = stackalloc float[picture.Length]; // to the inside of each plane, for every map unit the shadow goes down
+        for (int p = 0; p < picture.Length; p++)
+            nearer[p] = MathF.Max(0, -Vector3.Dot(new(picture[p].X, picture[p].Y, picture[p].Z), toSun)) / MathF.Max(toSun.Y, 0.05f);
+        into.Begin(Count, pool.Blueprints.Count);
+        for (int i = 0; i < Count; i++)
+        {
+            Vector4 sphere = _spheres[i];
+            var middle = new Vector4(view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)), 1);
+            float down = MathF.Max(0, sphere.Y + sphere.W - _lowest);
+            bool casts = true;
+            foreach (ref readonly Vector4 plane in map) casts &= Vector4.Dot(plane, middle) >= -sphere.W;
+            for (int p = 0; p < picture.Length; p++) casts &= Vector4.Dot(picture[p], middle) + nearer[p] * down >= -sphere.W;
+            if (!casts) continue;
+            int level = _levels[_slots[i]];
+            into.Add(_slots[i], _models[i], far ? Math.Max(level, LevelFor(pool[_models[i]], sun.Direction.W)) : level, false);
         }
         into.End(pool);
     }

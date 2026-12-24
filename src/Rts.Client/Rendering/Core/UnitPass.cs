@@ -28,7 +28,7 @@ public sealed class UnitPipelines : IDisposable
     {
         _device = device;
         var seen = new GpuPipeline("units 1") { Vertex = VulkanFrame.Shader("units.vert"), Fragment = VulkanFrame.Shader("units.frag"), Color = color, Depth = true, FrontOnly = !bothSides };
-        FromSun = device.CreatePipeline(new GpuPipeline("unit shadows") { Vertex = VulkanFrame.Shader("units-shadow.vert"), Depth = true });
+        FromSun = device.CreatePipeline(new GpuPipeline("unit shadows") { Vertex = VulkanFrame.Shader("units-shadow.vert"), Depth = true, FrontOnly = !bothSides });
         for (int i = 0; i < _seen.Length; i++)
         {
             var (samples, name) = (i >= 4 ? 4 : 1, ((i & 2) != 0 ? "units-small" : "units") + ((i & 1) != 0 ? "-fading" : ""));
@@ -141,17 +141,17 @@ public sealed class UnitPass : IDisposable
     }
 
     /// <summary>Who is drawn this frame, before the first of the two passes is declared.</summary>
-    /// <param name="toShadow"><see cref="Sun.ToShadow"/>; null: no shadows this frame.</param>
+    /// <param name="sun">As it is sent to the shaders; null: no shadows this frame.</param>
     /// <param name="height">Of the picture, in pixels.</param>
-    public void Choose(in View view, Matrix4x4? toShadow, int height)
+    public void Choose(in View view, Sun? sun, int height)
     {
         // The second column of the matrix is as long as the projection's scale: the turn before it changes no length.
         float scale = new Vector3(view.ToScreen.M12, view.ToScreen.M22, view.ToScreen.M32).Length();
         Selection.SetLevels(view, UnitLod.PixelsAtUnitDistance(height, scale), UnitRenderer.LodActive);
-        Selection.Select(view, view.ToScreen, _camera.Of, bySize: true);
+        Selection.Select(view, _camera.Of);
         Send(_camera);
-        if (toShadow is not { } matrix) return;
-        Selection.Select(view, matrix, _sun.Of);
+        if (sun is not { } caster) return;
+        Selection.SelectCasters(view, caster, _sun.Of, UnitRenderer.LodActive);
         Send(_sun);
     }
 

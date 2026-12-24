@@ -31,7 +31,7 @@ public class UnitSelectionTests
         using var pool = new MeshPool(device, Db);
         pool.Fill(Enumerable.Range(0, Db.Count));
         using var poses = new PoseTable(Db, PoseTableTests.Hills, 0);
-        var selection = new UnitSelection(pool, null);
+        var selection = new UnitSelection(pool, null) { SmallPixel = 1e9f }; // no groups by size
         SimSnapshot before = PoseTableTests.Crowd(4, 2000, PoseTableTests.Hills), now = PoseTableTests.Crowd(5, 2000, PoseTableTests.Hills);
         poses.Build(before, null);
         poses.Build(now, before);
@@ -44,7 +44,7 @@ public class UnitSelectionTests
             {
                 View view = Camera(new(60, 10, 55), offset, part);
                 selection.SetLevels(view, 900);
-                selection.Select(view, view.ToScreen, list);
+                selection.Select(view, list);
                 var wanted = new HashSet<uint>();
                 var near = new HashSet<uint>();
                 for (int k = 0; k < now.UnitCount; k++)
@@ -101,30 +101,80 @@ public class UnitSelectionTests
         Assert.Equal([2, 2, 1, 1, 0], [At(2, 470), At(2, 370), At(2, 340), At(1, 95), At(1, 85)]);
     }
 
-    /// <summary>The sun looks from elsewhere and shows other units, with the levels that the camera set.</summary>
+    /// <summary>For the sun a level is good when its error is under a texel of the shadow map; it is never finer than the model on the screen.</summary>
     [Fact]
-    public void TheSunSeesTheLevelsOfTheCamera() => UnitGpu.Run(device =>
+    public void TheLevelOfAShadowFollowsTheTexel() => UnitGpu.Run(device =>
     {
+        var model = new ModelRow { LevelCount = 3 };
+        (model.Levels[1].Error, model.Levels[2].Error) = (0.1f, 0.4f);
+        Assert.Equal([0, 0, 1, 1, 2], new[] { 0, 0.09f, 0.11f, 0.39f, 0.41f }.Select(texel => UnitSelection.LevelFor(model, texel)));
+
         using var pool = new MeshPool(device, Db);
         using var poses = new PoseTable(Db, null, 0);
         var selection = new UnitSelection(pool, null);
         int tank = Enumerable.Range(0, Db.Count).First(i => !Db[i].IsStructure && pool[i].LevelCount > 1);
-        SimSnapshot now = Few((tank, new(0, 0, 0)), (tank, new(300, 0, 0)), (tank, new(0, 0, 80)));
+        SimSnapshot now = Few((tank, new(0, 0, 0)), (tank, new(300, 0, 0)), (tank, new(0, 0, -80)));
         poses.Build(now, null);
         selection.Update(poses, now);
         View view = Camera(Vector3.Zero, new(0, 8, 20), 1);
-        float pixels = 40 / pool[tank].Levels[1].Error; // the far level from 40 map units on
-        var (camera, sun) = (new UnitDraws(), new UnitDraws());
-        selection.SetLevels(view, pixels);
-        selection.Select(view, view.ToScreen, camera);
-        Matrix4x4 fromSun = Matrix4x4.CreateLookAt(new(0, 100, 0), Vector3.Zero, Vector3.UnitZ) * Matrix4x4.CreateOrthographic(800, 200, 0, 200);
-        for (int i = 0; i < 2; i++) selection.Select(view, fromSun, sun);
-        Assert.Equal([0u], camera.Entries.ToArray());
-        Assert.Equal([0u, 1u, 2u], sun.Entries.ToArray());
-        Assert.Equal([(pool[tank].Levels[0].FirstIndex, 1u), (pool[tank].Levels[1].FirstIndex, 2u)], sun.Draws.ToArray().Select(d => (d.FirstIndex, d.Instances)));
-        selection.SetLevels(view, pixels, far: false); // --unit-lod off
-        selection.Select(view, fromSun, sun);
-        Assert.Equal([(pool[tank].Levels[0].FirstIndex, 3u)], sun.Draws.ToArray().Select(d => (d.FirstIndex, d.Instances)));
+        float error = pool[tank].Levels[1].Error, pixels = 40 / error; // on the screen the far level from 40 map units on
+        var (camera, casting) = (new UnitDraws(), new UnitDraws());
+        (uint Level, uint Units)[] Casting(float texel, bool far = true)
+        {
+            var sun = new Sun
+            {
+                ToShadow = Matrix4x4.CreateLookAt(new(0, 100, 0), Vector3.Zero, Vector3.UnitZ) * Matrix4x4.CreateOrthographic(800, 200, 0, 200), Direction = new(0, 1, 0, texel),
+            };
+            selection.SetLevels(view, pixels, far);
+            selection.SelectCasters(view, sun, casting, far);
+            return [.. casting.Draws.ToArray().Select(d => (d.FirstIndex == pool[tank].Levels[1].FirstIndex ? 1u : 0u, d.Instances))];
+        }
+        Assert.Equal([(0u, 1u), (1u, 1u)], Casting(error * 0.9f));
+        Assert.Equal([0u, 2u], casting.Entries.ToArray()); // the one far to the side shades nothing that is seen
+        Assert.Equal([(1u, 2u)], Casting(error * 1.1f));
+        selection.Select(view, camera);
+        Assert.Equal([pool[tank].Levels[0].FirstIndex, pool[tank].Levels[1].FirstIndex], camera.Draws.ToArray().Select(d => d.FirstIndex)); // the screen keeps its own
+        Assert.Equal([(0u, 2u)], Casting(error * 1.1f, far: false)); // --unit-lod off
+    });
+
+    /// <summary>Every unit in the shadow map with a point of its sphere's shadow in view is in the list, on its way down to the lowest ground.</summary>
+    [Fact]
+    public void WhoThrowsAShadowIntoThePictureCasts() => UnitGpu.Run(device =>
+    {
+        using var pool = new MeshPool(device, Db);
+        pool.Fill(Enumerable.Range(0, Db.Count));
+        using var poses = new PoseTable(Db, PoseTableTests.Hills, 0);
+        var selection = new UnitSelection(pool, PoseTableTests.Hills);
+        SimSnapshot now = PoseTableTests.Crowd(5, 2000, PoseTableTests.Hills);
+        poses.Build(now, null);
+        selection.Update(poses, now);
+        float lowest = PoseTableTests.Hills.Heights.Min();
+        var (seen, casting) = (new UnitDraws(), new UnitDraws());
+        int beside = 0, left = 0;
+        foreach (Vector3 toSun in (Vector3[])[Vector3.Normalize(new(-1, 1.2f, 0.4f)), Vector3.Normalize(new(3, 1, -2))])
+            foreach (Vector3 offset in (Vector3[])[new(0, 12, 10), new(20, 9, -12), new(-3, 60, 50)])
+            {
+                View view = Camera(new(60, 10, 55), offset, 1);
+                var flat = new Matrix4x4(1 / 150f, 0, 0, 0, 0, -1 / 150f, 0, 0, 0, 0, 1 / 1000f, 0, 0, 0, 1, 1);
+                selection.SetLevels(view, 900);
+                selection.Select(view, seen);
+                selection.SelectCasters(view, new Sun { ToShadow = Matrix4x4.CreateLookAt(-view.Offset + toSun * 500, -view.Offset, Vector3.UnitY) * flat, Direction = new(toSun, 0) }, casting);
+                var found = casting.Entries.ToArray().ToHashSet();
+                Assert.Superset(seen.Entries.ToArray().ToHashSet(), found);
+                for (int k = 0; k < now.UnitCount; k++)
+                {
+                    ref var unit = ref now.Units[k];
+                    if (selection.LookOf(unit) != UnitLook.Solid) continue;
+                    ref readonly ModelRow model = ref pool[unit.Bp];
+                    Vector3 middle = poses.Now[unit.Index].Placed(model.Middle);
+                    bool wanted = false;
+                    for (float t = 0; middle.Y + model.Radius - t * toSun.Y > lowest; t += 0.5f) wanted |= Outside(view, view.FromCamera(middle - toSun * t)) < model.Radius;
+                    if (wanted) Assert.True(found.Contains((uint)unit.Index), $"sun {toSun}, offset {offset}: unit {k} at {unit.Pos} shades the picture and is not in the list");
+                    else if (!found.Contains((uint)unit.Index)) left++;
+                }
+                beside += found.Count - seen.Units;
+            }
+        Assert.True(beside > 100 && left > 1000, $"{beside} cast from beside the picture, {left} left out: the cameras try nothing");
     });
 
     internal static SimSnapshot Few(params (int Bp, Vector3 Place)[] units)

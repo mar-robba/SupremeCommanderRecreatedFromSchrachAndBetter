@@ -131,16 +131,15 @@ public sealed class ScenePasses : IDisposable
         var haze = new Fog { HazeColor = Atmosphere.FogColor, HazeFrom = Atmosphere.FogRange.X, HazeTo = Atmosphere.FogRange.Y, Smoothing = _device.NumberOf(_smooth) };
         FogRenderer.Fill(ref haze);
         View view = View.Of(camera.Target, offset, camera.Up, camera.FovY * MathF.PI / 180, (float)frame.Width / frame.Height, near, part);
-        Matrix4x4 toShadow = SunShadowFit.ToShadow(camera.Target, offset, middle, half, Atmosphere.SunDir, ShadowSide);
+        var sun = new Sun
+        {
+            ToShadow = SunShadowFit.ToShadow(camera.Target, offset, middle, half, Atmosphere.SunDir, ShadowSide),
+            Direction = new Vector4(Atmosphere.SunDir, 2 * half / ShadowSide), Color = new Vector4(Atmosphere.SunColor, 1 / SunShadowFit.Range),
+            Sky = map.SkyLight,
+        };
         _device.Upload<FrameBlock>(_frame, 0, [new FrameBlock
         {
-            View = view,
-            Sun = new Sun
-            {
-                ToShadow = toShadow,
-                Direction = new Vector4(Atmosphere.SunDir, 2 * half / ShadowSide), Color = new Vector4(Atmosphere.SunColor, 1 / SunShadowFit.Range),
-                Sky = map.SkyLight,
-            },
+            View = view, Sun = sun,
             Fog = haze, Sky = SceneSky.Of(map.Biome, map.WaterLevel, _device.NumberOf(_noise), _device.NumberOf(_repeating)),
         }]);
         _shapes.Upload(frame.Solid.Shapes);
@@ -152,7 +151,7 @@ public sealed class ScenePasses : IDisposable
         GpuCommands commands = frame.Commands;
 
         if (units != null) units.Shown = UnitRenderer.UnitMeshFade(Atmosphere.CameraDistance);
-        units?.Choose(view, shadows ? toShadow : null, height);
+        units?.Choose(view, shadows ? sun : null, height);
         if (shadows) SunShadow(commands, units);
         World(commands, map, units, width, height, shadows);
         bool glow = quality is { Enabled: true, Bloom: true };
