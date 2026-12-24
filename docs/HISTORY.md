@@ -4467,6 +4467,22 @@ OpenGL against `reference-r1`: 180 of 246 pictures differ (VK5: 176); with the f
 **Numbers** (`strategic:shields`, 1080p, card's time, three runs in turn within 0.05 ms, mains, `performance`): effects, domes and overlays 0.06 ms against 0.50; the processor's part 0.02 against
 0.04. The whole frame 4.0 against 5.1, but OpenGL also draws units, trees and water there.
 
+### (VK6 a) Water on Vulkan — report (merged 2026-12-24, 3eeaa242)
+Ninth module of track R, first half of VK6; with it VK6 is whole. Seven agent runs on Opus and one review (verdict merge, six small lines, repaired). 32 files, +1,157 -43.
+Merge gate on 5ac29119 in 8:04: 15 lines green. **Nothing changes for the player on OpenGL**: no file it draws with was touched.
+
+**What works.** `--gfx vk` draws the water of every biome: it bends and tints what lies below, mirrors the sky and what is solid beside it (a picture of half the size), breaks at the shores, and ships
+leave foam. Effects and shield domes stand over it. When no water is in sight none of its passes runs. How it is done and why: rendering.md, "Water (VK6)".
+**Try it:** `dotnet run -c Release --project src/Rts.Client -- --gfx vk --scene naval` (the ships themselves come with R4).
+
+**Different from OpenGL on purpose.** Foam is a grid of moments at which it is gone, not a texture faded 20 times a second: sharper and whiter.
+
+**Checked.** Five of the eleven games in a row are played at sea: nothing stays on the card, and a warm frame with water in sight allocates nothing of its own. The test names what is left on the card
+(`GpuDevice.LiveResources`); it leaves out the pictures of letters, which an alert may ask for in any game. Looked at beside OpenGL: a fight at sea, wakes, a dome reaching into the water, the coast near.
+
+**Numbers** (archipelago, `--bare`, 1080p, card's time, mains, `performance`, quiet, taken before the join with the effects): camera 200, frame 5.11 ms against 5.75; camera 40, 7.42 against 6.83. The water alone is
+cheaper in both; the ground's pass "world" near the ground is what costs more, and is a job of its own after R4 and VK7.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
