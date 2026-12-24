@@ -47,7 +47,7 @@ public static class IconAtlas
         for (int sel = 0; sel < 2; sel++)
         {
             int idx = (k * 4 + tech) * 2 + sel;
-            RasterCell(px, (idx % Cols) * Cell, (idx / Cols) * Cell, Kinds[k], tech, sel == 1);
+            RasterCell(px, TexSize, Cell, (idx % Cols) * Cell, (idx / Cols) * Cell, Kinds[k], tech, sel == 1);
         }
         return Draw2D.MakeTexture(new Picture(TexSize, TexSize, px), Smoothing.Mipmaps);
     }
@@ -146,32 +146,34 @@ public static class IconAtlas
         }
     }
 
-    private static void RasterCell(byte[] px, int x0, int y0, string kind, int tech, bool selected)
+    /// <summary>Draws a cell of <paramref name="side"/> pixels into a picture <paramref name="stride"/> pixels wide; edges are one pixel soft at any side.</summary>
+    internal static void RasterCell(byte[] px, int stride, int side, int x0, int y0, string kind, int tech, bool selected)
     {
         bool hasPips = tech > 1 && kind != "experimental" && kind != "commander" && kind != "scu" && kind != "air_satellite";
         float border = selected ? 3.6f : 2.4f;
-        for (int y = 0; y < Cell; y++)
-        for (int x = 0; x < Cell; x++)
+        float unit = Cell / (float)side, sharp = side / (float)Cell;
+        for (int y = 0; y < side; y++)
+        for (int x = 0; x < side; x++)
         {
-            var p = new Vector2(x + 0.5f - Cell / 2f, y + 0.5f - Cell / 2f + (hasPips ? -3f : 0f));
+            var p = new Vector2((x + 0.5f) * unit - Cell / 2f, (y + 0.5f) * unit - Cell / 2f + (hasPips ? -3f : 0f));
             float ds = Shape(kind, p);
             float dg = Glyph(kind, p);
             float pip = 99;
             if (hasPips)
             {
                 // Tech pips below the frame.
-                var q = new Vector2(x + 0.5f - Cell / 2f, y + 0.5f - (Cell - 7f));
+                var q = new Vector2((x + 0.5f) * unit - Cell / 2f, (y + 0.5f) * unit - (Cell - 7f));
                 float span = (tech - 1) * 8f;
                 for (int i = 0; i < tech; i++)
                     pip = MathF.Min(pip, Box(q - new Vector2(-span / 2 + i * 8f, 0), new Vector2(2.6f, 2.6f)));
             }
-            float aOuter = Math.Clamp(0.5f - (MathF.Min(ds, pip) - border), 0, 1);
-            float aFill = Math.Clamp(0.5f - ds, 0, 1);
-            float aGlyph = MathF.Max(Math.Clamp(0.5f - dg, 0, 1) * aFill, Math.Clamp(0.5f - pip, 0, 1));
+            float aOuter = Math.Clamp(0.5f - (MathF.Min(ds, pip) - border) * sharp, 0, 1);
+            float aFill = Math.Clamp(0.5f - ds * sharp, 0, 1);
+            float aGlyph = MathF.Max(Math.Clamp(0.5f - dg * sharp, 0, 1) * aFill, Math.Clamp(0.5f - pip * sharp, 0, 1));
             float g = aGlyph;
             float f = MathF.Max(0, aFill - g);
             float b = MathF.Max(0, aOuter - f - g);
-            int o = ((y0 + y) * TexSize + x0 + x) * 4;
+            int o = ((y0 + y) * stride + x0 + x) * 4;
             float white = g + (selected ? b : 0);
             float dark = selected ? 0 : b;
             px[o] = (byte)(f * 255);

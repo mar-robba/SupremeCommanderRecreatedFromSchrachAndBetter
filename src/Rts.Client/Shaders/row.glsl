@@ -35,6 +35,12 @@ UnitRow Between(View view, UnitRow before, UnitRow now) {
     return pose;
 }
 
+// Only the position of Between.
+vec3 PlaceBetween(View view, UnitRow before, UnitRow now) {
+    vec3 place = FromCamera(view, now.position);
+    return (now.flags & NoPreviousPose) != 0 ? place : mix(FromCamera(view, before.position), place, view.part);
+}
+
 vec3 Turned(vec4 rotation, vec3 v) { return v + 2 * cross(rotation.xyz, cross(rotation.xyz, v) + rotation.w * v); }
 
 // A point of the model, from the camera.

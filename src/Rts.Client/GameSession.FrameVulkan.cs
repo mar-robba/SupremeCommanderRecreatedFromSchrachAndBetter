@@ -108,9 +108,13 @@ public sealed partial class GameSession
         SelectionBrackets.DrawScreen(ctx, _selection, cur, alpha); // (I3) corner brackets + control group digits
         _prof.Lap("brackets");
 
+        float icons = IconRenderer.IconFade(_camera.Distance);
+        _marks!.Update(_interp.Poses!, cur, _selectedSet, ctx.ArmyColors, Gfx.Frame.Width / (float)Math.Max(1, GameWindow.Width()));
+        _marks.Add(UnitMarks.Marks.Icons, icons);
         _prof.Lap("icons");
         _fog.DrawBlips(cur, alpha);
-        HealthBars.Draw(ctx, _selectedSet, cur, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
+        if (HealthBars.ZoomOf(_camera.Distance, IconRenderer.MeshesVisible(_camera.Distance)) == HealthBars.Zoom.Icon) _marks.Add(UnitMarks.Marks.Ticks, icons); // (R6)
+        else HealthBars.Draw(ctx, _selectedSet, cur, alpha); // (I3) health / shield / build bars, veterancy
         UpgradeOverlay.Draw(ctx, _interp.Poses!, cur, alpha);
         Rendering.Cad.CadDebug.DrawJoints(ctx.Camera.Camera); // (track C, C3) --cad-joints
         PingMarkers.DrawScreen(ctx, cur); // (7b) map pings

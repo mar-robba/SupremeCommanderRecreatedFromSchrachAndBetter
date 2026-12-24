@@ -17,7 +17,7 @@ src/Rts.Client/Backend/Raylib/RaylibWindow.cs: RaylibWindow -- (VK1) The window 
 src/Rts.Client/Backend/SoundOut.cs: SoundOut -- (VK1) The door to the loudspeakers.
 src/Rts.Client/Backend/UserInput.cs: UserInput -- (VK1) The door to keyboard, mouse, pointer and clipboard:
 src/Rts.Client/Backend/Vulkan/VulkanDraw2D.Pictures.cs: VulkanDraw2D -- (VK4) The textures of Draw2D by our own number (0 = none), and the letters.
-src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs: FlatShape, FlatParameters, VulkanDraw2D -- (VK4) One shape of the interface, as ui-flat.vert reads it.
+src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs: FlatShape, FlatParameters, IDrawInInterface, VulkanDraw2D -- (VK4) One shape of the interface, as ui-flat.vert reads it.
 src/Rts.Client/Backend/Vulkan/VulkanDraw3D.cs: VulkanDraw3D, WorldShape -- (VK4, VK5) Draw3D on Vulkan:
 src/Rts.Client/Backend/Vulkan/VulkanFrame.cs: VulkanFrame -- (VK4) The game's frame on Vulkan:
 src/Rts.Client/Backend/Vulkan/VulkanWindow.cs: VulkanWindow -- (VK4) A window that is drawn by Vulkan:

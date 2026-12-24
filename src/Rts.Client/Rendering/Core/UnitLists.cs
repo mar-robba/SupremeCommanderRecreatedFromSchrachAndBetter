@@ -164,6 +164,9 @@ public sealed class SlotSet
 
     public void Clear() => Array.Clear(_bits);
 
+    /// <summary>Slot n is bit n % 64 of word n / 64.</summary>
+    public ReadOnlySpan<ulong> Bits => _bits;
+
     public void Add(int slot)
     {
         int i = slot >> 6;

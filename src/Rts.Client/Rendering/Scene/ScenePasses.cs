@@ -100,6 +100,7 @@ public sealed class ScenePasses : IDisposable
         _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
         _shapes = new WorldShapes(device);
         _unitPipelines = new UnitPipelines(device, WorldFormat);
+        _marks = UnitMarks.Pipeline(device);
         _water = new WaterPasses(device);
         _skyPicture = new SkyPicture(device);
         EffectsDraw = new EffectsDraw(device);
@@ -121,6 +122,11 @@ public sealed class ScenePasses : IDisposable
         Lights.Clear();
         return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits);
     }
+
+    private readonly PipelineHandle _marks;
+
+    /// <summary>(R6) Icons, ticks and dots of a game; the session frees them.</summary>
+    public UnitMarks LoadMarks(Rts.Sim.Data.BlueprintDb blueprints, UnitTable poses) => new(_device, _marks, _frame, poses, blueprints);
 
     /// <summary>The units of a game, with the models of its factions; the session frees it.</summary>
     public UnitPass LoadUnits(Rts.Sim.Data.BlueprintDb blueprints, Rts.Sim.Map.Terrain terrain, IReadOnlyCollection<string> factions)
@@ -372,6 +378,7 @@ public sealed class ScenePasses : IDisposable
         FreeSampleTargets();
         _shapes.Dispose();
         _unitPipelines.Dispose();
+        _device.Destroy(_marks);
         _skins?.Dispose();
         _water.Dispose();
         _skyPicture.Dispose();

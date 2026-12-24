@@ -113,6 +113,9 @@ public sealed class UnitPass : IDisposable
     /// drawn. Their shadows stay whole.</summary>
     public float Shown { get; set; } = 1;
 
+    /// <summary>(R6) The poses on the card, also for who draws no model.</summary>
+    public UnitTable Table => _table;
+
     /// <summary>What was sent since the start: the tables of the ticks, and the lists of the frames.</summary>
     public long TickBytes => _table.BytesSent;
     public long FrameBytes { get; private set; }

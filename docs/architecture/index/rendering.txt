@@ -38,6 +38,7 @@ src/Rts.Client/Rendering/Core/ModelMesh.cs: ModelMesh -- A blueprint's model as 
 src/Rts.Client/Rendering/Core/PoseRules.cs: PoseKind{Ground Hover Structure Naval Air}, PoseRules -- What a unit leans on:
 src/Rts.Client/Rendering/Core/PoseTable.cs: PoseTable -- (R3) How every unit stands at the last two snapshots:
 src/Rts.Client/Rendering/Core/UnitLists.cs: UnitList{Status Burning Builders Fatboys Teleporting Aircraft Kennels Upgrading Wakes IconStructures IconGround IconAir IconCommand Hurt Hit Working MotionSounds Commanders Experimentals IdleEngineers IdleFactories Ordered Structures Mobiles}, UnitLists, SlotSet, SnapshotSlots -- What the code of a frame looks for among all units, one name for each question.
+src/Rts.Client/Rendering/Core/UnitMarks.cs: MarkLook, MarkContact, UnitMarks -- How the marks of a blueprint look (marks.glsl):
 src/Rts.Client/Rendering/Core/UnitPass.cs: UnitPipelines, FrameAddresses, UnitPass -- The pipelines of UnitPass:
 src/Rts.Client/Rendering/Core/UnitSelection.cs: UnitLook{Solid Building WarpingIn Submerged Cloaked Cad}, UnitSelection, UnitDraws -- How a unit of the snapshot is drawn:
 src/Rts.Client/Rendering/Core/UnitSkins.cs: UnitSkins -- What the surfaces of units are made of, on the card:

@@ -83,6 +83,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - Circles, rings, polygons, triangles and slanted lines get their edge from the distance to it, soft over one pixel of the card. Boxes and lines parallel to the screen stay hard: a
   soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch.
 - Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
+- Another pipeline inside this pass (R6): `VulkanDraw2D.Insert` marks a place in the list, and there an `IDrawInInterface` draws under the open scissor; it declares its buffers before `Begin`,
+  sets its own pipeline and parameters, and the interface sets its own again after it. Its buffers are filled before the frame's end, once.
 - `InterfaceSheetTests` draws every call on the processor-only driver, at two scales of the card, and allows no pixel to differ from the pictures beside it.
 - `GamesInARowTests` (slow) plays eleven whole `GameSession`s one after the other on the same driver, as player, replay and observer in turn, shields on a dry map and fleets at sea by turns: after each the card holds as many things
   as after the first (`LiveResourceCount`), no pipeline is made after loading, and a warm frame allocates nothing but what is named in the test (delegates of code shared with OpenGL). In

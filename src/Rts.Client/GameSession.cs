@@ -50,6 +50,7 @@ public sealed partial class GameSession : IDisposable
     /// <summary>(VK5) Ground and fog on Vulkan; null on OpenGL.</summary>
     private readonly SceneMap? _sceneMap;
     private readonly UnitPass? _units; // (R4) the units on Vulkan
+    private readonly UnitMarks? _marks; // (R6) their icons, ticks and dots
     private readonly UnitRenderer _unitR = null!;
     private readonly EffectsRenderer _fx = null!;
     private readonly FogRenderer _fog;
@@ -106,6 +107,7 @@ public sealed partial class GameSession : IDisposable
         GpuMemory.Claim("ground+water"); // (R1)
         if (!Gfx.Vulkan) _unitR = new UnitRenderer(db, terrain);
         else _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
+        if (_units != null) _marks = Gfx.Frame.Scene.LoadMarks(db, _units.Table);
         GpuMemory.Claim("units"); // (R1)
         if (!Gfx.Vulkan) _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;
@@ -241,6 +243,7 @@ public sealed partial class GameSession : IDisposable
         _unitR?.Dispose();
         _interp.Poses?.Dispose();
         _terrainR?.Dispose();
+        _marks?.Dispose();
         _units?.Dispose();
         _sceneMap?.Dispose();
     }
