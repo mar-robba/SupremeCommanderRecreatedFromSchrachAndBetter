@@ -19,7 +19,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   its own: a target has one level). A scene drawn smaller than its targets sets `GpuCommands.Area` in the pass. Each pass sets its own pipeline: a draw
   before `SetPipeline` is refused; pushed parameters are not checked, push them in every pass. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
   `Depth(.., resolve:)`); a later pass that wants to keep it is refused by name. A resolved depth is one that was there, never a mean: the farthest of the
-  pixel's samples, or the first on a card that cannot choose (the processor-only driver).
+  pixel's samples, or the first on a card that cannot choose (the processor-only driver). Farthest, because smoke behind a hull then
+  covers the pixels of its edge too; with the nearest a line of bare ground stands between the two (seen enlarged, 2026-12-24).
 - **Hidden by a depth and reading it in one pass**: `GpuPass.Behind(depth)` tests against an earlier pass's depth and writes none; its shaders may read the same depth
   (`NumberOf`). A pipeline that writes depth is refused there. For this a depth that shaders read is always in the arrangement `DepthStencilReadOnlyOptimal`.
 - `GpuPipeline.Blend` has two ways: `GpuBlend.ByAlpha` (`true`; the interface, `Draw3D`) and `GpuBlend.Premultiplied` (effects, water): with alpha 0 it only adds light.

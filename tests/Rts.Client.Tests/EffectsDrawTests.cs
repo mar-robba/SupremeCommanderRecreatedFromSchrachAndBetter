@@ -33,6 +33,7 @@ public class EffectsDrawTests
     {
         GameWindow.BeginFrame();
         FrameView.Of(camera, near, 5000, Width, Height);
+        Atmosphere.Update(Vector3.Distance(camera.Position, camera.Target)); // the haze of this camera, not of the last test's
         if (cover != null || light != null) frame.Scene.EffectsDraw.Upload(cover != null ? [cover] : [], light != null ? [light] : []);
         frame.Scene.Record(frame, map, camera, near, 0);
         Picture picture = frame.ReadScreen();
