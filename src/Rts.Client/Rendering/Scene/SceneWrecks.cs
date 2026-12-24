@@ -32,6 +32,7 @@ public sealed class SceneWrecks : IDisposable
     private BufferHandle _rows;
     private int _rowRoom;
     private double _puffed;
+    private int _glowing;
 
     public MeshPool Pool { get; }
     public WreckRows Rows { get; }
@@ -85,12 +86,21 @@ public sealed class SceneWrecks : IDisposable
         }
     }
 
+    /// <summary>So many embers light the ground at once. A frame has room for <see cref="LightGrid.MaxLights"/> lights, of equal ones the first: a field of 1,000
+    /// fresh wrecks was lit in patches.</summary>
+    public const int MostLights = 96;
+
+    /// <summary>How much of its light one of so many glowing wrecks gives: all, but where there are too many most give none. Those that do lie evenly, and none jumps when the number changes.</summary>
+    public static float LightShare(int glowing, float random) =>
+        Math.Clamp(5 - 4 * random * glowing / MostLights, 0, 1);
+
     /// <summary>A light lives one frame, so it is given at every frame; smoke and foam live longer.</summary>
     private void Smoulder(FrameView view, ParticleSystem? particles)
     {
         double time = Tick + (double)Part;
         bool puffs = particles != null && Math.Abs(time - _puffed) >= SmokeEvery && Atmosphere.CameraDistance < SmokeDistance;
         if (puffs) _puffed = time;
+        int glowing = 0;
         for (int i = 0; i < Rows.Young.Count; i++)
         {
             int at = Rows.Young[i];
@@ -103,11 +113,14 @@ public sealed class SceneWrecks : IDisposable
             if (!view.SphereVisible(top, 2 + 2.5f * size)) continue;
             if (ember > 0.05f)
             {
-                Lights.AddFrame(top, 2 + 2.5f * size, new Vector3(1.1f, 0.45f, 0.12f) * ember);
+                glowing++;
+                float share = LightShare(_glowing, row.Random1); // of the last frame
+                if (share > 0) Lights.AddFrame(top, 2 + 2.5f * size, new Vector3(1.1f, 0.45f, 0.12f) * (ember * share));
                 if (puffs) particles!.Smoke(top, 0.35f * size, 2.2f + 1.5f * ember, new Vector4(0.16f, 0.15f, 0.14f, 0.35f * ember + 0.08f), new Vector3(0.25f, 0.9f, 0.1f), 2.6f);
             }
             if (puffs && row.Is(WreckRow.Deep) && sunk < 0.85f) Foam(particles!, row, sunk);
         }
+        _glowing = glowing;
     }
 
     private void Foam(ParticleSystem particles, in WreckRow row, float sunk)

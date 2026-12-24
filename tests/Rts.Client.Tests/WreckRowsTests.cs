@@ -200,6 +200,23 @@ public class WreckRowsTests
         Assert.Equal(rows.RowOf(other.Id), (int)Assert.Single(Listed(rows)));
     }
 
+    /// <summary>A few wrecks all light the ground; of many the same number does, none of them jumps when one more burns, and the frame keeps room for other lights.</summary>
+    [Fact]
+    public void ManyEmbersShareTheLights()
+    {
+        for (int glowing = 1; glowing <= 2000; glowing++)
+        {
+            int lit = 0;
+            for (int i = 0; i < glowing; i++)
+            {
+                float random = (i + 0.5f) / glowing, share = SceneWrecks.LightShare(glowing, random);
+                if (share > 0) lit++;
+                Assert.InRange(share - SceneWrecks.LightShare(glowing + 1, random), 0, 0.06f);
+            }
+            Assert.InRange(lit, Math.Min(glowing, SceneWrecks.MostLights), LightGrid.MaxLights / 2);
+        }
+    }
+
     [Fact]
     public void ADeathSequenceHidesTheWreckOfItsUnit()
     {
