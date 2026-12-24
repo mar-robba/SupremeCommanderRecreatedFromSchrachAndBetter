@@ -168,7 +168,21 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   structures, cargo, drones, the dying, the gallery (R5). A commander that warps in is not drawn until it is solid (`UnitSelection.WarpsIn`, from `DeathAnimator.WarpFrac`).
   Contract, tables, levels, numbers and what R5 finds ready: gpu.md "Units". Unlike gl, an aircraft beside the picture throws its shadow into it (gl casts only what is in the picture), and
   what is small on the screen is drawn by a shorter pipeline, chosen by map units a pixel and not by the level of detail.
-- **Who adds to "world"** (units, VK7: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
+- Trees and rocks (VK7): `Scene/PropRow.cs` is one row of 48 bytes, `Scene/PropRows.cs` gives each prop of the `SnapshotMirror` a row for
+  as long as it exists and says after `Follow` which runs of rows changed; only those go to the card. A fall, a fire and its embers are functions of the time from the
+  tick of the fall and the tick at which the fire ends, so a tree that burns out changes nothing in its row unless its mass does. The rule stands twice, `PropRow.At` and
+  `props.glsl`, and `PropRowsTests` compares them. After a full snapshot or a replay that jumps every prop is compared,
+  and still only what differs is sent. The cells of 32 units hold numbers of rows, grouped by mesh; `Choose` lists those of the visible cells, near or far by the middle of the cell.
+  `SceneProps.cs` (one per map, `SceneMap.Props`; none in the menus) holds the buffers and the 16 meshes and is updated by the session **before** `EffectsRenderer.Collect`: burning trees give
+  their light, flames and smoke there, for the same frame. It draws the time between the two snapshots, as the units do. `PropPass.cs` draws in "world" before the sky, at most 16 draws. The place of a corner is a
+  function of its own in `props.glsl` (`Placed`), for a second view as the sun's. Being solid there, they stand in the water's mirror and are seen through it with no line of their own. Wrecks are not there yet, so `Props` stays in `BareScene.NotOnVulkan`, and trees cast no shadow (V10).
+  Measured (2026-12-24, 1080p, Release, beside other work, so only a hint): choosing and drawing take the processor 0.01 ms a frame on maps of 1024 and 4096 (9,600 and 167,000 props), gl 0.1 to 0.7;
+  the card's part is 0.1 to 0.3 ms, on gl 0 to 0.4, hardly more than the scatter of the runs. Nothing is sent when nothing changes. A snapshot that changes more than 64 separate runs sends everything from the first to the last:
+  100 burning trees at once cost up to 256 KB (1024) or 1 MB (4096), 20 at once 1 KB. The comparison of every prop takes
+  7 ms on the full 4096 map, once; else only what a snapshot names is looked at, and a frame takes at most one snapshot. All 16 meshes of every biome are closed and wound outward, so they are drawn with the fronts alone (`GpuPipeline.FrontOnly`): through the holes of a burning crown
+  one sees what stands behind the tree, not the crown from within.
+  For the wrecks there is ready: the deltas of the mirror (`Follow` skips `PropKind.Wreck` in one place), the cells and `Choose`, the drawn time, the life of the buffers with the map; their models are those of R4.
+- **Who adds to "world"** (units, trees and rocks: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
   "blended" and cannot end with `ToWorld`: the grain is for solid things; the shapes of `Draw3D` stay the last draw there.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
   brings a part takes it out there, and out of the list by hand in `FrameViewTests`. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
@@ -672,7 +686,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
 ## Lights, smoke and damage states (V7, client only: `Rendering/LightGrid.cs`, `Rendering/Lights.cs`, `Rendering/DamageFx.cs`, `Rendering/Ribbons.cs`, `Shaders/Shaders.Lights.cs`)
 - **Dynamic point lights.** `LightGrid` is the pure maths (`LightGridTests`): struct `PointLight` (position, radius
   where the light reaches 0, colour premultiplied by intensity), `Fade` (fast rise over 8 % of the life, quadratic fall),
-  `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target,
+  `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target; from the camera itself when it is lower than the upper one,
   clamped to the map + 40 u), `Select` (the `MaxLights` = 256 strongest touching it, strength = luminance × radius,
   ties in input order) and `Bin` (32 × 32 world-XZ cells over the rectangle, at most `PerCell` = 8 lights per cell,
   those that give the most light inside the cell: a cap by global strength showed the cells' edges on lit ground, R1; in a crowd a faint edge still shows, `Lights.GridInfo` after a screenshot measures it; sizes tried: table below). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in

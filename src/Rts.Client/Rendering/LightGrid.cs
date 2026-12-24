@@ -186,7 +186,8 @@ public static class LightGrid
 
     /// <summary>The ground rectangle the grid covers: the four screen-corner rays (from <paramref name="invViewProj"/>,
     /// row-vector System.Numerics convention) cut the planes y = <paramref name="yLow"/> and y = <paramref name="yHigh"/>;
-    /// a ray that misses a plane (above the horizon) or reaches past <paramref name="maxDist"/> stops at that distance.
+    /// a ray that misses a plane (above the horizon) or reaches past <paramref name="maxDist"/> stops at that distance. A camera lower than
+    /// <paramref name="yHigh"/> looks down from below that plane: there the view begins at the camera itself.
     /// Clamped to [<paramref name="clampMin"/>, <paramref name="clampMax"/>] (the map with a margin).</summary>
     public static (Vector2 Min, Vector2 Max) ViewBounds(Vector3 camPos, ReadOnlySpan<Vector3> corners, float yLow, float yHigh, float maxDist, Vector2 clampMin, Vector2 clampMax)
     {
@@ -198,7 +199,8 @@ public static class LightGrid
             {
                 float y = pl == 0 ? yLow : yHigh;
                 float t = MathF.Abs(dir.Y) > 1e-5f ? (y - camPos.Y) / dir.Y : -1f;
-                if (t < 0f || t > maxDist) t = maxDist;
+                if (t < 0f && y > camPos.Y) t = 0f;
+                else if (t < 0f || t > maxDist) t = maxDist;
                 var p = camPos + dir * t;
                 min = Vector2.Min(min, new Vector2(p.X, p.Z));
                 max = Vector2.Max(max, new Vector2(p.X, p.Z));
