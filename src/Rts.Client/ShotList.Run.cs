@@ -31,6 +31,7 @@ public static partial class ShotList
     private static int RunShotList(string[] args)
     {
         int exit = 0;
+        _engine = EngineOf(args);
         string file = OptionalValue(args, "--shotlist") ?? DefaultFile;
         string outDir = Value(args, "--out") ?? "screenshots/shotlist";
         var (w, h) = ParseSize(Value(args, "--shot-size") ?? "1920x1080");
@@ -70,7 +71,14 @@ public static partial class ShotList
 
     /// <summary>The drivers' own flags: none of them is ever the value of another one.</summary>
     private static readonly string[] Flags = ["--shotlist", "--reference", "--ab", "--out", "--only", "--line", "--list", "--against", "--a", "--b",
-        "--tolerance", "--share", "--shot-size", "--tile", "--compare", "--bless"];
+        "--tolerance", "--share", "--shot-size", "--tile", "--compare", "--bless", "--gfx", "--gpu"];
+
+    /// <summary>(VK7) <c>--gfx</c> and <c>--gpu</c> beside a driver's flag are its clients': <c>--shotlist --gfx vk</c> takes the pictures with Vulkan. They come
+    /// before a line's own arguments and those of <c>--a</c> / <c>--b</c>, so that these win.</summary>
+    public static string[] EngineOf(string[] args) =>
+        [.. new[] { "--gfx", "--gpu" }.SelectMany(flag => Value(args, flag) is string v ? new[] { flag, v } : [])];
+
+    private static string[] _engine = [];
 
     /// <summary>The word after <paramref name="flag"/>; null = the flag is not there. A flag without its value is an error:
     /// <c>--against</c> as the last word would only take pictures, compare nothing and pass. "" is a value.</summary>
@@ -130,7 +138,7 @@ public static partial class ShotList
         var psi = new ProcessStartInfo(exe) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             psi.ArgumentList.Add(System.Reflection.Assembly.GetEntryAssembly()!.Location);
-        foreach (var a in scene.Args) psi.ArgumentList.Add(a);
+        foreach (var a in _engine.Concat(scene.Args)) psi.ArgumentList.Add(a);
         foreach (var a in new[] { "--size", $"{w}x{h}", "--nosound", "--novsync", "--fixed-clock", "--hidden", "--screenshot", Path.Combine(outDir, scene.Name + ".png") })
             psi.ArgumentList.Add(a);
         string[] when = scene.Views[0].Zoom switch

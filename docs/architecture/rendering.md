@@ -178,7 +178,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Units (R4): `GameSession` holds a `UnitPass` (`ScenePasses.LoadUnits`: the models of the game's factions), `FrameVulkan` brings it to the tick, `ScenePasses.Record` chooses who is seen with
   the frame's own `View` and shadow matrix and draws them before the sky; the menus pass none. **Fog of war: only `SimSnapshot.Units` is drawn**, which the runner has filtered for the
   player; the table on the card keeps old rows of units that went out of sight, and no list may name them (`SceneUnitsTests`). What is not in that list of units or not solid (last-seen
-  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Not shown yet: parts that move near the camera and jointed models (`UnitLook.Cad`: no unit of the game has one, only a model swap; R5 b), the gallery (VK7 b).
+  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Not shown yet: parts that move near the camera and jointed models (`UnitLook.Cad`: no unit of the game has one, only a model swap; R5 b). `--gallery` (`UnitGallery`, one list for both engines) adds rows of the frame too, with models that `MeshPool` takes beside those of the blueprints (`extra`).
   Contract, tables, levels, numbers and what R5 finds ready: gpu.md "Units". Unlike gl, an aircraft beside the picture throws its shadow into it (gl casts only what is in the picture), and
   what is small on the screen is drawn by a shorter pipeline, chosen by map units a pixel and not by the level of detail.
 - Trees and rocks (VK7): `Scene/PropRow.cs` is one row of 48 bytes, `Scene/PropRows.cs` gives each prop of the `SnapshotMirror` a row for
@@ -394,7 +394,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (choreography when the manifest has drivers; `JointParade` of the joints without
   one, copies together by name; all of them together; each clip) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
   `CadStage` (sheet, video through `ffmpeg`, window). A still frames the pose it shows and the rest pose; a running picture frames all that
-  its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Its shader (`StageShader`) is its own:
+  its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Who draws a picture stands behind `IStagePicture`: `StageGl` (twice the size, then smaller) or `StageVulkan` (4 samples;
+  a tile's size is the window's, which for a file is only a size; the whole model one draw, each corner with its node's number; `CadMesh.Build` keeps the chunks
+  for it instead of making raylib's meshes). A picture is read top row first on both. Its shader (`StageShader`, `Shaders/stage.*`) is its own:
   no terrain, shadow map or fog, so the stage judges shape and motion, not the game's look. Limits: thrusters and lights have no effect
   there, health only darkens the paint, nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
   What the user got wrong (arguments, files, `ffmpeg`) is a `StageError`: `Program.cs` prints its line and exits 1, no crash log; any

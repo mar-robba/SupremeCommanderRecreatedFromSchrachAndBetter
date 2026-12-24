@@ -27,7 +27,7 @@ public sealed unsafe partial class UnitRenderer : IDisposable
 
     /// <summary>Debug: draw one model of every shape near the first start position (CLI --gallery).</summary>
     public static bool Gallery;
-    private List<(UnitBlueprint bp, Vector3 pos)>? _gallery;
+    private UnitGallery? _gallery;
 
     // Stats (for the perf overlay).
     public int DrawnUnits { get; private set; }
@@ -69,26 +69,6 @@ public sealed unsafe partial class UnitRenderer : IDisposable
     }
 
     private UnitModel Model(int bpIndex) => _modelOf[bpIndex] ??= ModelFor(_db[bpIndex]);
-
-    /// <summary>(V3) Builds the model of every blueprint and prints the build times (<c>model build:</c> total, mean,
-    /// slowest), the number the unit materials (baked AO) are checked against.</summary>
-    private void PrintModelBuildTimes()
-    {
-        var sw = new System.Diagnostics.Stopwatch();
-        double total = 0, max = 0;
-        string slowest = "";
-        int n = 0;
-        foreach (var bp in _db.All)
-        {
-            if (_models.ContainsKey(bp.Index)) continue;
-            sw.Restart();
-            ModelFor(bp);
-            double ms = sw.Elapsed.TotalMilliseconds;
-            total += ms; n++;
-            if (ms > max) { max = ms; slowest = bp.Id; }
-        }
-        Console.WriteLine($"model build: {n} models, total {total:F0} ms, mean {total / Math.Max(1, n):F2} ms, slowest {max:F1} ms ({slowest}); ao raster {Materials.UnitAo.RasterTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms, march {Materials.UnitAo.MarchTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F0} ms");
-    }
 
     private void Use(UnitModel m)
     {
@@ -309,54 +289,15 @@ public sealed unsafe partial class UnitRenderer : IDisposable
         if (_terrain == null) return;
         if (_gallery == null)
         {
-            if (PerfLog.Enabled) PrintModelBuildTimes(); // (V3) --gallery --perf-log: build every blueprint's model once
-            _gallery = new();
-            var shapes = new (string shape, Vector3 size, UnitCategory cats)[]
-            {
-                ("commander", new(2, 2.6f, 2), UnitCategory.Commander), ("engineer", new(0.8f, 0.6f, 1), 0),
-                ("tank", new(1, 0.7f, 1.4f), 0), ("bot", new(0.9f, 1.2f, 0.8f), 0), ("artillery", new(1, 0.7f, 1.4f), 0),
-                ("aa", new(1, 0.8f, 1.3f), UnitCategory.AntiAir), ("scout", new(0.6f, 0.5f, 0.9f), 0),
-                ("fighter", new(1.4f, 0.5f, 1.6f), 0), ("bomber", new(1.8f, 0.6f, 2), 0), ("gunship", new(1.6f, 0.7f, 1.8f), 0),
-                ("transport", new(2.2f, 0.9f, 3.2f), 0), ("factory", new(6, 2.2f, 6), 0), ("factory", new(6, 1.8f, 6), UnitCategory.Air),
-                ("mex", new(1.8f, 1.2f, 1.8f), 0), ("pgen", new(1.8f, 1.6f, 1.8f), 0), ("pgen", new(3.6f, 2.4f, 3.6f), UnitCategory.HydroCarbon),
-                ("storage", new(1.8f, 1.0f, 1.8f), UnitCategory.MassStorage), ("storage", new(1.8f, 1.4f, 1.8f), UnitCategory.EnergyStorage),
-                ("defense", new(1.6f, 1.6f, 1.6f), 0), ("defense", new(1.6f, 1.4f, 1.6f), UnitCategory.AntiAir), ("radar", new(1.4f, 3, 1.4f), 0),
-                ("wall", new(1, 1, 1), 0), ("frigate", new(2.2f, 2.2f, 7), 0), ("destroyer", new(3, 2.6f, 10), 0), ("cruiser", new(3.4f, 3, 12), 0),
-                ("sub", new(1.6f, 1.2f, 6), 0), ("experimental", new(9, 7, 10), 0), ("box", new(1, 1, 1), 0),
-                ("battleship", new(5, 4.2f, 18), 0), ("sonar", new(1.4f, 2.2f, 1.4f), UnitCategory.Sonar), ("sonar", new(1.7f, 3, 1.7f), UnitCategory.Sonar | UnitCategory.Tech2),
-                ("torpedo_launcher", new(1.6f, 1, 1.6f), UnitCategory.AntiNaval), ("torpedo_bomber", new(1.9f, 0.6f, 2.2f), UnitCategory.Air | UnitCategory.AntiNaval),
-                ("naval_factory", new(10, 3.4f, 10), UnitCategory.Naval | UnitCategory.Tech3),
-            };
-            var origin = _terrain.StartPositions[0] + new Vector2(22, -10);
-            Console.WriteLine($"Gallery origin: {origin}");
-            int i = 0;
-            foreach (var (shape, size, cats) in shapes)
-            {
-                bool air = shape is "fighter" or "bomber" or "gunship" or "transport";
-                bool structure = shape is "factory" or "mex" or "pgen" or "storage" or "defense" or "radar" or "wall";
-                var bp = new UnitBlueprint
-                {
-                    Id = "gallery_" + i, Index = -1000 - i,
-                    Visual = new VisualBlueprint { Shape = shape, Size = size },
-                    CategoryFlags = cats | (structure ? UnitCategory.Structure : UnitCategory.Mobile) | (air ? UnitCategory.Air : 0),
-                    Weapons = shape is "engineer" or "factory" or "mex" or "pgen" or "storage" or "radar" or "wall" ? [] : [new WeaponBlueprint()],
-                };
-                if (air) bp.Movement.Layer = MotionLayer.Air;
-                int col = i % 7, row = i / 7;
-                var p = origin + new Vector2(col * 9f, row * 12f);
-                float y = _terrain.GetHeight(p) + (air ? 4f : 0f);
-                if (shape is "frigate" or "destroyer" or "cruiser" or "sub") y = MathF.Max(y, _terrain.WaterLevel);
-                _gallery.Add((bp, new Vector3(p.X, y, p.Y)));
-                i++;
-            }
+            if (PerfLog.Enabled) UnitGallery.PrintBuildTimes(_db.All.Where(bp => !_models.ContainsKey(bp.Index)), bp => ModelFor(bp));
+            _gallery = new UnitGallery(_terrain);
         }
         int n = 0;
-        foreach (var (bp, pos) in _gallery)
+        foreach (var (bp, pos) in _gallery.Things)
         {
             var model = ModelFor(bp);
-            float h = MathF.PI * 0.5f - 0.6f;
-            bool holo = n == 2;
-            AddUnit(model, n, StanceAt(model, pos, h, h + MathF.Sin(time) * 0.8f), teamCols[n % teamCols.Length], holo, holo ? 0.25f + 0.5f * (MathF.Sin(time) * 0.5f + 0.5f) : 1f, time);
+            float built = UnitGallery.Built(n, time);
+            AddUnit(model, n, StanceAt(model, pos, UnitGallery.Heading, UnitGallery.Heading + UnitGallery.Turn(time)), teamCols[n % teamCols.Length], built < 1, built, time);
             n++;
         }
     }

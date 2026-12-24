@@ -139,6 +139,13 @@ public static partial class Ui
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>For a program that opens a second window (the tests): the letters of the first were freed with its card, new ones are made when they are asked for.</summary>
+    public static void ForgetLetters()
+    {
+        _fonts.Clear();
+        (_builtIn, _sdfTried, _sdfOk) = (null, false, false);
+    }
+
     /// <summary>The font for a real pixel size.</summary>
     private static LoadedFont GetFont(int px, bool bold)
     {

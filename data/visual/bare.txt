@@ -1,6 +1,6 @@
 # (VK5) The empty map on both paths, to look at side by side for something missing, wrong or worse, not for equal pixels:
 #   Rts.Client --reference data/visual/bare.txt --a "--gfx gl" --b "--gfx vk" --out DIR
-# (the format: reference.txt). `--bare` leaves out what Vulkan does not draw yet (Rendering/Scene/BareScene.cs).
+# (the format: reference.txt). `--bare` leaves out icons, text and panels, so also the brackets of a selection (Rendering/Scene/BareScene.cs).
 [1920x1080]
 temperate        | --bare --demo --nofog --seed 42 --biome temperate | 40 | near=128,128,40 | mid=128,128,200 | far=128,128,700
 temperate_low    | --bare --demo --nofog --seed 42 --biome temperate --postfx low | 40 | mid=128,128,200
@@ -13,3 +13,4 @@ tropical         | --bare --demo --nofog --seed 42 --biome tropical | 40 | mid=1
 coast            | --bare --demo --nofog --seed 42 --preset archipelago | 40 | mid=128,128,200 | far=128,128,700
 fog              | --bare --demo --seed 42 | 400 | mid=128,128,200 | far=128,128,700
 lights           | --bare --demo --nofog --seed 42 --light-stress 256 | 40 | near=128,128,40
+scale            | --bare --demo --nofog --seed 42 --render-scale 0.6 | 40 | mid=128,128,200

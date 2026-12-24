@@ -5,7 +5,7 @@ namespace Rts.Platform.Media;
 public delegate void SoundFill(Span<float> samples);
 
 /// <summary>
-/// (VK1) The door to the loudspeakers: raylib today, SDL3 from VK4. A machine without an audio device is no error: <see cref="IsOpen"/> stays
+/// (VK1) The door to the loudspeakers: SDL3 with <c>--gfx vk</c> (VK8), raylib with <c>--gfx gl</c> until OpenGL goes. A machine without an audio device is no error: <see cref="IsOpen"/> stays
 /// false and the caller does not play. One thread uses it (the main one); only a <see cref="SoundFill"/> runs on the device's.
 /// </summary>
 public interface ISoundOut
@@ -13,6 +13,8 @@ public interface ISoundOut
     bool IsOpen { get; }
     /// <summary>Opens the default device; look at <see cref="IsOpen"/> for the result.</summary>
     void Open();
+    /// <summary>Why the last <see cref="Open"/> found no device, in the library's words; null = it did, or the library does not say.</summary>
+    string? Error => null;
     /// <summary>After every sound and stream has been disposed of.</summary>
     void Close();
     /// <summary>0 to 1, over everything that plays.</summary>

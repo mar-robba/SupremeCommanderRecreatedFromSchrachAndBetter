@@ -42,7 +42,9 @@ public sealed class SizeOnlyWindow : IWindow
     public void SetTargetFps(int fps) => _pace.Target = fps;
     public int Fps() => _pace.Fps;
     public float FrameTime() => _pace.FrameTime;
-    public double Time() => _pace.Time;
+    /// <summary>The clock stands at this second instead of going on (null = it goes).</summary>
+    public double? Stopped { get; set; }
+    public double Time() => Stopped ?? _pace.Time;
     public void WarningsOnly() { }
 }
 
