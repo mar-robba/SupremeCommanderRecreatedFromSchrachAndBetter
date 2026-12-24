@@ -31,7 +31,7 @@ public sealed class GpuShader : IEquatable<GpuShader>
     public override int GetHashCode() => HashCode.Combine(Name, Words.Length);
 }
 
-/// <summary>How a color comes over what the target holds. <c>true</c> is <see cref="ByAlpha"/>, <c>false</c> replaces it.</summary>
+/// <summary>How a color comes over what the target holds; the default replaces it.</summary>
 public readonly record struct GpuBlend
 {
     internal bool Blends { get; private init; }
@@ -44,8 +44,6 @@ public readonly record struct GpuBlend
 
     /// <summary>The shader gives the color already multiplied by its alpha. With alpha 0 it only adds light: so smoke and glow are one pipeline, and one draw in the order of its rows.</summary>
     public static readonly GpuBlend Premultiplied = new() { Blends = true, Source = VkBlendFactor.One };
-
-    public static implicit operator GpuBlend(bool byAlpha) => byAlpha ? ByAlpha : default;
 }
 
 /// <summary>
