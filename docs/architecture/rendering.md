@@ -131,7 +131,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   (`WaterPasses.Copy`, only the rectangle of `OnScreen`, 0.17 ms at 1080p on the Radeon 780M). Haze and fog of war fall on its own light only, the picture behind has had them. The reflected sky is read with a third
   of the waves' slope (with all of it the clouds tear into spots); waves finer than a pixel fade out. Lava and the plain water of Low (`--watersky off`) are branches
   of the same shader: a two-color sky, no wakes, no waves at the shore.
-- The sky for what mirrors it (`Scene/SkyPicture.cs`, pass "sky by direction"): `SkyColor` of the upper half by direction (`SkyPlace` in `sky.glsl`), 128 x 128, without the
+- The sky for what mirrors it (`Scene/SkyPicture.cs`, pass "sky by direction"): the sky's own function for the upper half, by direction (`sky.glsl`), 128 x 128, without the
   sun's disc, drawn only in a frame with water in sight that mirrors (`WaterPasses.Mirrors`): 0.02 ms, and about 0.12 ms less in the water at 1080p than the function in each pixel. All of it is seen from one place, the camera's focus: when the camera
   moves, the clouds in the water move on the screen as they would with a place of their own for each pixel. It belongs to the scene: the metals of the units (R4) may read it.
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
