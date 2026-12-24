@@ -4418,7 +4418,37 @@ the same five; one visible window of 12 s on the desktop.
 
 **The join.** Git joined `GameSession.FrameVulkan.cs` without a word and it did not compile: it is the second copy of the frame, and R3 had changed what the first one calls.
 
-**Known issues / follow-ups.** A window under Wine stops after 17 pictures (VK8). To be tried by hand: typed text, wheel, free look, clipboard. The rest: ROADMAP "Review findings left open".
+**Known issues / follow-ups.** A window under Wine stops after 17 pictures (VK8). The rest: ROADMAP "Review findings left open".
+
+**Tried with real input after the merge** (private screen, validation on, no message). X11: typed text, shift, held backspace, paste with accents, wheel in a list, zoom: right. Wayland: text, paste and
+wheel right, held backspace slower there. Free look not judged (no world to look at yet). "€" shows as "?" on both engines: the letter is not in `UiFont.Codepoints`.
+
+### (VK5) The frame: sun, ground, fog, sky, lights on Vulkan — report (merged 2026-12-24, fa7ef6e5)
+Seventh module of track R. Thirteen agent runs on Opus (short ones: the 5-hour limit and the 160k rule cut them) and three reviews, each of a part: no fault in the code, two weak tests sent back.
+81 files, +2,834 -221. Merge gate on f4cb1fcc in 4:47: 15 lines green.
+**Nothing changes for the player yet**: OpenGL stays the default.
+
+**What works.** `--gfx vk` shows the map: strata ground, sun shadow, fog of war, sky, dynamic lights, deposits, bloom, tone map, anti-aliasing, and what `Draw3D` draws (rings, order
+markers, ferry routes, ghosts, hit boxes). No unit, no water, no effect yet (R4, VK6), no props (VK7). **Try it:** COMMANDS "Play and client flags", `--gfx vk --demo --nofog --shadow-boxes on`.
+
+**Better than OpenGL, on purpose.** Sky at every quality; one sun shadow map of 2048 with its bias in map units; circles with as many pieces as the camera sees; bloom without additive
+blending, its threshold at 0.75 (0.5 veiled what is dark on sand at noon); the world in `R11G11B10F` with a grain (`Rgba16F` cost 0.5 ms more).
+**Changed on OpenGL too.** A menu or the end of the game during free look gives the pointer back; range rings go through `Draw3D.Line`.
+
+**Checked.** Every biome and quality looked at once; 17 games in a row leave the same 102 card objects; OpenGL against `reference-r1`: 246 pictures compared, 176 differ, 16 of them looked at
+enlarged: version text, single texels of shadows, units moved by parts of a pixel (the reference is older than R3), one light cell in a crowd.
+
+**Numbers** (empty map, 1080p, High; card's time in ms, three runs in turn, machine alone, mains, `performance`, card at 1850-1970 MHz, 65-72 degrees):
+
+| Camera | OpenGL | Vulkan |
+|---|---|---|
+| 40 | 2.53 · 2.53 · 2.52 | 2.54 · 2.55 · 2.45 |
+| 200 | 3.05 · 2.98 · 3.01 | 2.84 · 2.76 · 2.73 |
+
+Equal near, 8 % cheaper far. The processor's part is the same (about 0.1 ms for the scene). Taken once, under load: a 4096 map loads in 11 s against 16-21, card memory 867 MB against 1965;
+256 lights 1.8 ms.
+
+**Known issues / follow-ups.** ROADMAP "Review findings left open".
 
 ## Engine area docs: history moved out by (E14)
 
