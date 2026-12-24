@@ -42,8 +42,8 @@ public sealed class UnitSkins : IDisposable
         }
         foreach (var layer in DetailLayers.All)
         {
-            if (layer.Class == "paint_wear" && block.Wear == 0) block.Wear = block.Layers[layer.Index].Texture;
-            if (layer.Class == "grime_streaks" && block.Grime == 0) block.Grime = block.Layers[layer.Index].Texture;
+            if (layer.Class == "paint_wear" && block.Wear == 0) block.Wear = block.Layers[layer.Index].Pattern;
+            if (layer.Class == "grime_streaks" && block.Grime == 0) block.Grime = block.Layers[layer.Index].Pattern;
         }
         device.Upload<MaterialBlock>(Block, 0, [block]);
     }
@@ -65,7 +65,7 @@ public sealed class UnitSkins : IDisposable
             _device.UploadTexture(texture, pixels, level);
             pixels = SceneMap.Halved(pixels, side, side);
         }
-        return new SkinLayer { Texture = _device.NumberOf(texture), Mode = DetailLayers.Mode(layer), Bump = DetailLayers.BumpDepth(layer), Rivet = layer.Class == "panels_large" ? 1 : 0 };
+        return new SkinLayer { Pattern = _device.NumberOf(texture), Mode = DetailLayers.Mode(layer), Bump = DetailLayers.BumpDepth(layer), Rivet = layer.Class == "panels_large" ? 1 : 0 };
     }
 
     /// <summary>A layer as the shader reads it (unit-materials.glsl) from the atlas: red how light, green the height, blue the hollows, alpha the mask.</summary>

@@ -7,8 +7,8 @@ const int MaxSkinLayers = 32, SurfaceKinds = 6, SurfaceClasses = 2 * SurfaceKind
 // The texture of a layer: red how light it is, a full 1 = LightestSkin, its hollows darker; green and blue how steep it is along and down,
 // 128 = flat; alpha its mask (mode says of what), in the layer of dirt the dirt.
 const float LightestSkin = 1.4;
-struct SkinLayer { uint texture_; float mode; float bump; float rivet; };
-layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer Materials {
+struct SkinLayer { uint pattern; float mode; float bump; float rivet; };
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer MaterialBlock {
     uint smoothing;
     uint wear;
     uint grime;

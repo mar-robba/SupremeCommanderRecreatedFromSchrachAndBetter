@@ -11,10 +11,13 @@ namespace Rts.Client.Tests;
 /// <summary>
 /// (R4) What 16,000 units cost a real card, in a picture of 1920x1080 with 4 samples and nothing else in it. Only said, never asserted, and only when asked:
 /// <c>RTS_CARD=1 dotnet test tests/Rts.Client.Tests -c Release --filter UnitCardTimeTests --logger "console;verbosity=detailed"</c>.
+/// <c>RTS_CARD=plain</c> without patterns and surface classes, <c>RTS_CARD=surfaces</c> without the patterns alone, <c>RTS_CARD=clear</c> as plain and without the shade of clouds: what each of them costs.
 /// </summary>
 public class UnitCardTimeTests(ITestOutputHelper output)
 {
     const int Width = 1920, Height = 1080, ShadowSide = 2048, Warm = 60, Frames = 300;
+
+    sealed class Back(Action action) : IDisposable { public void Dispose() => action(); }
 
     [Theory]
     [InlineData("near", 40)]
@@ -22,9 +25,12 @@ public class UnitCardTimeTests(ITestOutputHelper output)
     [InlineData("all", 900)]
     public void OfABattle(string name, float away)
     {
-        if (Environment.GetEnvironmentVariable("RTS_CARD") is null) return;
+        if (Environment.GetEnvironmentVariable("RTS_CARD") is not { } looks) return;
         lock (UnitGpu.Alone)
         {
+            var (patterns, surfaces) = (DetailTextures.Enabled, UnitRenderer.MaterialsCli);
+            (DetailTextures.Enabled, UnitRenderer.MaterialsCli) = (looks is not ("plain" or "surfaces" or "clear"), looks is not ("plain" or "clear"));
+            using var after = new Back(() => (DetailTextures.Enabled, UnitRenderer.MaterialsCli) = (patterns, surfaces));
             using var device = new GpuDevice(new GpuOptions { Kind = GpuKind.Integrated, Validation = GpuValidation.Off, UploadRingBytes = 16 << 20 });
             using var pipelines = new UnitPipelines(device, ScenePasses.WorldFormat);
             using var skins = new UnitSkins(device);
@@ -64,7 +70,7 @@ public class UnitCardTimeTests(ITestOutputHelper output)
                 device.Upload<ScenePasses.FrameBlock>(block, 0, [new ScenePasses.FrameBlock
                 {
                     View = view, Sun = sun, Fog = new Fog { HazeFrom = 1e6f, HazeTo = 2e6f },
-                    Sky = new Sky { CloudsFrom = 0.5f, Shade = 0.4f, Noise = device.NumberOf(noise), Repeating = device.NumberOf(repeating), Horizon = new(0.6f, 0.7f, 0.8f), Top = new(0.2f, 0.4f, 0.8f) },
+                    Sky = new Sky { CloudsFrom = 0.5f, Shade = looks == "clear" ? 0 : 0.4f, Noise = device.NumberOf(noise), Repeating = device.NumberOf(repeating), Horizon = new(0.6f, 0.7f, 0.8f), Top = new(0.2f, 0.4f, 0.8f) },
                 }]);
                 GpuCommands commands = device.BeginFrame();
                 foreach (var (pass, milliseconds) in device.PassTimes)

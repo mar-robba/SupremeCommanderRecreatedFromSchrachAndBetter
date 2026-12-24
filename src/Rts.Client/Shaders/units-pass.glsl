@@ -18,7 +18,7 @@ layout(push_constant) uniform UnitsParameters {
     UnitVertices vertices;
     SkinVertices skins; // from here on only in the picture, not for the sun's shadow
     Armies armies;
-    Materials materials;
+    MaterialBlock materials;
     Lights lights;
     uint shadowMap; // its number, 0 = no shadows, and that of its sampler
     uint shadowSampler;

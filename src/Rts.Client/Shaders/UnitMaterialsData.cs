@@ -9,7 +9,7 @@ namespace Rts.Client.ShaderData;
 public struct SkinLayer
 {
     /// <summary>Its number in the table; 0 = there is none.</summary>
-    public uint Texture;
+    public uint Pattern;
 
     /// <summary>What its alpha says: 0 nothing, 1 wear, 2 light, 3 where a decal is (<c>DetailLayers.Mode</c>).</summary>
     public float Mode;

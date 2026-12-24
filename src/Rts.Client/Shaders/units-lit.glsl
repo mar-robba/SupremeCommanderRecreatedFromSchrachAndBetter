@@ -22,7 +22,7 @@ struct Face {
 
 // The pattern of a layer at a place counted in repeats, with its steps to the next pixels: how light, and the mask.
 vec2 Pattern(SkinLayer layer, vec2 at, vec2 stepX, vec2 stepY, float part, inout vec2 rise) {
-    vec4 read = textureGrad(FromTable(layer.texture_, materials.smoothing), at, stepX, stepY);
+    vec4 read = textureGrad(FromTable(layer.pattern, materials.smoothing), at, stepX, stepY);
     vec2 slope = (read.gb * 255 - 128) / 127 * (materials.steepest * layer.bump * part);
     rise += vec2(dot(slope, stepX), dot(slope, stepY));
     return vec2(read.r * LightestSkin, read.a);
@@ -34,7 +34,7 @@ vec2 Along(int axis, vec3 p, bool track) { return axis == 1 ? p.xz : axis == 2 ?
 // Panels, rivets, worn edges and dirt. fine: 1 near, 0 where a pixel is as large as a bevel and only light and dark are left.
 void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
     SkinLayer layer = materials.layers[(skin & 0xffu) - 1];
-    if (layer.texture_ == 0) return;
+    if (layer.pattern == 0) return;
     bool automatic = (skin & 0x8000u) != 0;
     float repeats = unpackHalf2x16(skin).y, scale = automatic ? surface.z : 1;
     vec2 flat_, flatX, flatY, read = vec2(0); // the place on the face, map units, and its steps
