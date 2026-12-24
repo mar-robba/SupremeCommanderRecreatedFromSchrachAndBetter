@@ -204,6 +204,8 @@ public sealed partial class GameSession : IDisposable
     public FogRenderer Fog => _fog;
     /// <summary>(R4) What draws the units on Vulkan; null on OpenGL.</summary>
     public UnitPass? Units => _units;
+    /// <summary>(VK7) The wrecks on Vulkan; null on OpenGL.</summary>
+    public SceneWrecks? Wrecks => _sceneMap?.Wrecks;
     /// <summary>True in sandbox mode (snapshots carry <c>Sandbox</c> status).</summary>
     public bool IsSandbox => _sandbox != null;
 

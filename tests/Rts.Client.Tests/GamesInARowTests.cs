@@ -1,3 +1,4 @@
+using System.Numerics;
 using Rts.Client.Menus;
 using Rts.Client.Persistence;
 using Rts.Client.Rendering;
@@ -5,11 +6,12 @@ using Rts.Platform;
 using Rts.Sim;
 using Rts.Sim.Data;
 using Rts.Sim.Persistence;
+using Rts.Sim.Systems;
 
 namespace Rts.Client.Tests;
 
 /// <summary>
-/// (VK6) Whole games one after the other on Vulkan as the menus start and end them (<see cref="GameSession"/>: ground, water, fog of war, units, effects, shields, what lies
+/// (VK6) Whole games one after the other on Vulkan as the menus start and end them (<see cref="GameSession"/>: ground, water, fog of war, units, wrecks, effects, shields, what lies
 /// flat on the screen), on the processor-only driver, without a window. <see cref="InterfaceSheetTests.Run"/> fails on a pipeline made after loading.
 /// </summary>
 [Collection("HotkeyTable")] // the doors are shared by the whole process
@@ -36,6 +38,10 @@ public class GamesInARowTests
             replay = new ReplayPlayer(info, recorder.Snapshot(), Db, sim.World.Terrain);
             sim = replay.Sim;
         }
+        // Wrecks among the units, in the middle of the picture: a tank's (at sea it sank long ago) and a rubble heap.
+        var middle = new Vector2(cfg.SceneCamera!.Value.X, cfg.SceneCamera.Value.Y);
+        ConstructionSystem.SpawnWreck(sim.World, Db[Db.IndexOf("uef_t2_heavy_tank")], middle, 0.7f, 50);
+        sim.World.Props.Spawn(middle + new Vector2(4, 2), 0, -1, 1.2f, 20, 0);
         var session = new GameSession(Db, sim, cfg, local, opt, replay: replay, observer: who == Who.Observer);
         // The frames step the sim, as with --fixed-clock: how many ticks a game has does not depend on the machine.
         session.Runner.Stop();
@@ -81,6 +87,7 @@ public class GamesInARowTests
                         if (sea) Assert.True(passes.Contains("wakes") && passes.Contains("water mirror"), $"game {game}: no foam or no water, only {string.Join(", ", passes)}");
                         else Assert.True(seen.ShieldCount > 0 && seen.Shields[0].Up, $"game {game}: no dome in the picture");
                         Assert.True(session.Units!.Seen.Groups > 0 && session.Units.Shading.Groups > 0, $"game {game}: no unit in the picture, or none in the sun's shadow map");
+                        Assert.True(Math.Min(session.Wrecks!.Seen.Groups, session.Wrecks.Shading.Groups) >= (sea ? 1 : 2), $"game {game}: {session.Wrecks.Seen.Groups} kinds of wrecks in the picture, {session.Wrecks.Shading.Groups} in the sun's shadow map");
                         Assert.True(seen.ViewArmy == (fog ? session.LocalArmy : -1), $"game {game}, {who}: seen by army {seen.ViewArmy}");
                         Assert.Equal(fog, session.Fog.Active);
                         if (game < 2) AWarmFrameAllocatesNothing(session);

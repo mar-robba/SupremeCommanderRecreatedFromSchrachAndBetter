@@ -13,7 +13,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   A call at the wrong moment (a draw outside a pass, an image outside a frame) throws before it reaches the driver.
 - **A frame is a list of passes; each declares what it draws into, reads and writes, and the barriers follow** from that and from the last use of
   each resource, the frame before included. The order of the passes is the order of the code. Inside a pass there is no barrier: a dispatch that reads what
-  another wrote is a pass of its own. Reading what nobody wrote, or keeping a content that is not there, is refused by name.
+  another wrote is a pass of its own. Reading what nobody wrote, or keeping a content that is not there, is refused by name. A resource has one use in a pass;
+  only the same reading of a buffer may be named again (units and wrecks both name the pool of models).
 - **A target as large as the picture** (`CreateTarget`) keeps its handle when `ResizeTargets` gives it another size, and is a new image with another
   number and nothing in it: take the number in the pass, never keep it. A `divisor` makes it a part of that size (the levels of a bloom, each a target of
   its own: a target has one level). A scene drawn smaller than its targets sets `GpuCommands.Area` in the pass. Each pass sets its own pipeline: a draw

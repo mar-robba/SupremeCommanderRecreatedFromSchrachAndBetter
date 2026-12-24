@@ -188,7 +188,7 @@ public class PassTests
         Assert.Equal("pass 'hides' asks for the number of 'other', which it does not declare: it needs Sampled", Refused(() => commands.NumberOf(other)));
         Assert.Contains("is a target", Refused(() => device.NumberOf(other)));
         commands.EndPass();
-        commands.Pass("reads").Reads(rows).Reads(target).Begin(); // filled by upload counts as written
+        commands.Pass("reads").Reads(rows).Reads(target).Reads(rows).Begin(); // filled by upload counts as written; two parts of a pass may read the same buffer
         Assert.NotEqual(0ul, commands.AddressOf(rows));
         Assert.NotEqual(0u, commands.NumberOf(target));
         commands.EndPass();
@@ -197,6 +197,7 @@ public class PassTests
         Assert.Contains("nothing was written", Refused(() => commands.Pass("p").Color(other, clear: null)));
         Assert.Contains("nothing was written", Refused(() => device.NumberOf(blank)));
         Assert.Contains("twice", Refused(() => commands.Pass("p").Reads(rows).Writes(rows)));
+        Assert.Contains("twice", Refused(() => commands.Pass("p").Reads(rows).Draws(rows)));
         Assert.Contains("twice", Refused(() => commands.Pass("p").Color(target, null).Reads(target)));
         Assert.Contains("it cannot write a buffer", Refused(() => commands.Pass("p").Color(target, null).Writes(rows).Begin()));
         Assert.Contains("was not made as DepthTarget", Refused(() => commands.Pass("p").Depth(target)));

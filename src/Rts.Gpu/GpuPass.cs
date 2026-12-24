@@ -123,6 +123,7 @@ public sealed class GpuPass
     GpuPass Declare(UsedRecord record, GpuUse use, bool discards = false)
     {
         StillDeclared();
+        if (use is GpuUse.ShaderRead or GpuUse.IndexInput && UseOf(record) == use) return this; // two parts of the pass read the same buffer: units and wrecks one pool of models
         if (UseOf(record) != null) throw new GpuException($"pass '{Name}' declares '{record.Name}' twice (Writes reads too; a target is not read by its own pass)");
         if (record is TextureRecord { Ended: true } && !discards) throw new GpuException($"pass '{Name}' needs what '{record.Name}' holds, and that ended where it was resolved");
         if (record.Last == GpuUse.Undefined && !discards && use != GpuUse.ComputeWrite) throw new GpuException($"pass '{Name}' needs what '{record.Name}' holds, and nothing was written into it");
