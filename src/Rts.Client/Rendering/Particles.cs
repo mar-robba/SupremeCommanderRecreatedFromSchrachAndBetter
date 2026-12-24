@@ -7,7 +7,7 @@ namespace Rts.Client.Rendering;
 /// <summary>Particle shapes understood by the particle fragment shader.</summary>
 public static class PShape
 {
-    public const float Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8;
+    public const float Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8, Spark = 9, Field = 10; // the last two: StatusRows, Vulkan only
 }
 
 public enum PMode : byte { Billboard, Flat, Streak }

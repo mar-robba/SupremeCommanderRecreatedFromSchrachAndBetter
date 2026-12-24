@@ -118,7 +118,6 @@ public sealed partial class Minimap : IDisposable
         _ctx.Fog?.DrawMinimapFog(m);
         float k = m.Width / _ctx.Terrain.Width;
         var opt = Settings;
-        var cull = Ui.Inset(vis, -4);
 
         // Deposits.
         if (opt.MinimapResources)
@@ -134,13 +133,39 @@ public sealed partial class Minimap : IDisposable
         if (_dotStamp.Length < gw * gh) { _dotStamp = new int[gw * gh]; _dotKey = new int[gw * gh]; }
         if (opt.MinimapTrees) DrawTrees(m, vis, gw, gh);
 
-        // Units: structures as squares, mobile units as dots; selected units white.
+        // Units: structures as squares, mobile units as dots; selected units white; last-seen structures and radar contacts.
         var snap = _ctx.Snapshots.Current;
+        float dot = MathF.Max(2f, Ui.P(2.5f));
+        if (_ctx.Marks is { } onCard) onCard.AddDots(m, new Vector2(_ctx.Terrain.Width, _ctx.Terrain.Height), dot, opt.MinimapUnits, opt.TeamPalette == TeamPalette.ColourBlind); // (R6)
+        else DrawUnits(m, vis, k, dot, gw, gh);
+        PingMarkers.DrawMinimap(snap, _sel.Alerts, (x, z) => ToScreen(m, x, z)); // (7b) alert flashes + map pings
+        DrawCameraView(m);
+        Draw2D.EndScissor();
+        Draw2D.RectangleLinesEx(Ui.Inset(vis, -1), 1, Ui.PanelBorder);
+        DrawButtons(panel, vis);
+
+        if (Ui.Hover(vis) && !_dragging && !buttonHover)
+            Ui.Tooltip(vis, new List<TipLine>
+            {
+                new("Minimap", Ui.TextColor, 13, true),
+                new("Left click / drag: move camera", Ui.TextDim, 11.5f),
+                new("Right click: move selection (factory: rally point)", Ui.TextDim, 11.5f),
+                new("Alt+left: alert ping · Alt+Shift+left: attack ping · Alt+right: move ping · Y: alert ping", Ui.TextDim, 11.5f),
+                new("In an order mode (attack, patrol, unload, launch, guard, capture…): left click gives it there", Ui.TextDim, 11.5f),
+                new("Mouse wheel: zoom · buttons (hover): size, zoom, resources, units, trees", Ui.TextDim, 11.5f),
+            }, above: true);
+    }
+
+    /// <summary>OpenGL's dots and contacts; on Vulkan <see cref="Rendering.UnitMarks"/> draws them.</summary>
+    private void DrawUnits(RectF m, RectF vis, float k, float dot, int gw, int gh)
+    {
+        var snap = _ctx.Snapshots.Current;
+        var opt = Settings;
+        var cull = Ui.Inset(vis, -4);
         var selected = _selected;
         selected.Fill(snap, _sel.Selected);
         var lists = _ctx.Snapshots.Poses!.Lists;
         var rows = _ctx.Snapshots.Poses.Now; // the place of the tick, not the drawn one: a dot is wider than the way of a tick
-        float dot = MathF.Max(2f, Ui.P(2.5f));
         // Mobile units overlap a lot at minimap scale (thousands of units in a few pixels): one dot per pixel and
         // color is enough. Structures first, mobile units on top.
         int stamp = ++_dotFrame;
@@ -192,22 +217,6 @@ public sealed partial class Minimap : IDisposable
             foreach (var (mp, mk, mc) in _marks) DrawMark(mp, mr, mk, mc, pass == 0);
 
         _ctx.Fog?.DrawMinimapContacts(m, snap, dot); // fog of war: ghosts + radar blips
-        PingMarkers.DrawMinimap(snap, _sel.Alerts, (x, z) => ToScreen(m, x, z)); // (7b) alert flashes + map pings
-        DrawCameraView(m);
-        Draw2D.EndScissor();
-        Draw2D.RectangleLinesEx(Ui.Inset(vis, -1), 1, Ui.PanelBorder);
-        DrawButtons(panel, vis);
-
-        if (Ui.Hover(vis) && !_dragging && !buttonHover)
-            Ui.Tooltip(vis, new List<TipLine>
-            {
-                new("Minimap", Ui.TextColor, 13, true),
-                new("Left click / drag: move camera", Ui.TextDim, 11.5f),
-                new("Right click: move selection (factory: rally point)", Ui.TextDim, 11.5f),
-                new("Alt+left: alert ping · Alt+Shift+left: attack ping · Alt+right: move ping · Y: alert ping", Ui.TextDim, 11.5f),
-                new("In an order mode (attack, patrol, unload, launch, guard, capture…): left click gives it there", Ui.TextDim, 11.5f),
-                new("Mouse wheel: zoom · buttons (hover): size, zoom, resources, units, trees", Ui.TextDim, 11.5f),
-            }, above: true);
     }
 
     private void HandleInput(RectF panel, RectF m)

@@ -176,7 +176,7 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
   of selected aircraft below. Zoom rule (`ZoomOf`, `Show`, pure): close (camera ≤ `CloseDistance` 95) = damaged,
   building and selected units; mid = selected only; icon zoom = no bars, a health tick under the icon of damaged units
   (`IconRenderer.SizeOf`). Settings → Gameplay "Always show health bars" (`AppSettings.AlwaysHealthBars`, read per
-  frame) = every unit at close and mid zoom.
+  frame) = every unit at close and mid zoom. On Vulkan the card draws the same bars (`UnitMarks`, rendering.md), by the pure rules of `HealthBars`.
 - `UI/RectBatch.cs`: the brackets' and bars' rectangles go into one managed `QuadBatch` drawn with raylib's default
   shader (one `DrawMesh` per pass instead of a `Draw2D.Rectangle` each).
 - Screenshot hooks (`Input/OrdersUiDemo.cs`, `ClientOptions.UiOrders` / `UiCursor`): `--ui-orders x,z` = 10 tanks with

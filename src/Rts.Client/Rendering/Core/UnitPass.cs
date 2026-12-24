@@ -14,10 +14,15 @@ namespace Rts.Client.Rendering;
 public sealed class UnitPipelines : IDisposable
 {
     readonly GpuDevice _device;
-    internal readonly PipelineHandle FromSun;
+    internal readonly PipelineHandle FromSun, FromSunBurning;
 
     /// <summary>Those of the picture, by samples, size and whether units fade out.</summary>
     readonly PipelineHandle[] _seen = new PipelineHandle[8];
+
+    /// <summary>Of what is there in part, by samples; and the two looks over the finished picture.</summary>
+    readonly PipelineHandle[] _partial = new PipelineHandle[2];
+    internal readonly PipelineHandle Hologram, Cloaked;
+    internal PipelineHandle Partial(int samples) => _partial[samples > 1 ? 1 : 0];
 
     /// <param name="small">For the units that are small in the picture (<see cref="UnitSelection.SmallPixel"/>).</param>
     internal PipelineHandle Seen(int samples, bool small, bool fading) => _seen[(samples > 1 ? 4 : 0) + (small ? 2 : 0) + (fading ? 1 : 0)];
@@ -29,6 +34,7 @@ public sealed class UnitPipelines : IDisposable
         _device = device;
         var seen = new GpuPipeline("units 1") { Vertex = VulkanFrame.Shader("units.vert"), Fragment = VulkanFrame.Shader("units.frag"), Color = color, Depth = true, FrontOnly = !bothSides };
         FromSun = device.CreatePipeline(new GpuPipeline("unit shadows") { Vertex = VulkanFrame.Shader("units-shadow.vert"), Depth = true, FrontOnly = !bothSides });
+        FromSunBurning = device.CreatePipeline(new GpuPipeline("unit shadows with holes") { Vertex = VulkanFrame.Shader("units-shadow-burning.vert"), Fragment = VulkanFrame.Shader("units-shadow-burning.frag"), Depth = true });
         for (int i = 0; i < _seen.Length; i++)
         {
             var (samples, name) = (i >= 4 ? 4 : 1, ((i & 2) != 0 ? "units-small" : "units") + ((i & 1) != 0 ? "-fading" : ""));
@@ -37,11 +43,26 @@ public sealed class UnitPipelines : IDisposable
                 Name = $"{name} {samples}", Samples = samples, Vertex = VulkanFrame.Shader((i & 2) != 0 ? "units-small.vert" : "units.vert"), Fragment = VulkanFrame.Shader(name + ".frag"),
             });
         }
+        for (int i = 0; i < _partial.Length; i++) // both sides: the inside shows through the cut
+        {
+            int samples = i > 0 ? 4 : 1;
+            _partial[i] = device.CreatePipeline(seen with
+            {
+                Name = $"units-partial {samples}", Samples = samples, Vertex = VulkanFrame.Shader("units-partial.vert"), Fragment = VulkanFrame.Shader("units-partial.frag"), FrontOnly = false,
+            });
+        }
+        Hologram = Over("units-hologram");
+        Cloaked = Over("units-cloaked");
+
+        PipelineHandle Over(string name) => device.CreatePipeline(new GpuPipeline(name)
+        {
+            Vertex = VulkanFrame.Shader("units-over.vert"), Fragment = VulkanFrame.Shader(name + ".frag"), Color = color, Depth = true, DepthKept = true, Blend = GpuBlend.Premultiplied, FrontOnly = true,
+        });
     }
 
     public void Dispose()
     {
-        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, .. _seen]) _device.Destroy(pipeline);
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, FromSunBurning, .. _seen, .. _partial, Hologram, Cloaked]) _device.Destroy(pipeline);
     }
 }
 
@@ -51,9 +72,10 @@ public sealed class UnitPipelines : IDisposable
 public readonly record struct FrameAddresses(ulong Frame, ulong Lights);
 
 /// <summary>
-/// The solid units of a frame from tables: one indirect call for the sun's shadow and two for the picture (<see cref="UnitDraws.Large"/>), whatever their number and models. In this order:
+/// The solid units of a frame from tables: one indirect call for the sun's shadow and one for each <see cref="UnitWay"/> in the picture, whatever their number and models. In this order:
 /// <see cref="Update"/> when the poses are built, <see cref="Choose"/> once a frame, then in each of the two passes <see cref="Declare"/> before
-/// <c>Begin</c> and <see cref="Draw"/> after it. It lives as long as a game, with the models in it (<see cref="Pool"/>). Other looks (<see cref="UnitLook"/>) are not drawn here.
+/// <c>Begin</c> and <see cref="Draw"/> after it. It lives as long as a game, with the models in it (<see cref="Pool"/>). What is solid and has no slot
+/// (<see cref="OfFrame"/>) goes into the same calls. What is not solid is drawn later, over the picture (<see cref="DrawOver"/>).
 /// </summary>
 public sealed class UnitPass : IDisposable
 {
@@ -88,6 +110,8 @@ public sealed class UnitPass : IDisposable
     readonly BufferHandle _armies;
     readonly Vector4[] _colors = new Vector4[MaxArmies];
     readonly Listed _camera = new(), _sun = new();
+    BufferHandle _ofFrame; // the rows of OfFrame; R5 (b)'s bones of units that move get a buffer of their own beside it
+    int _ofFrameRoom;
 
     /// <param name="skins">Borrowed, as the pipelines; null: plain colors.</param>
     public UnitPass(GpuDevice device, UnitPipelines pipelines, BlueprintDb blueprints, Terrain? terrain, UnitSkins? skins = null)
@@ -98,12 +122,15 @@ public sealed class UnitPass : IDisposable
         Array.Fill(_colors, new Vector4(0.7f, 0.7f, 0.7f, 1));
         device.Upload<Vector4>(_armies, 0, _colors);
         foreach (Listed list in (Listed[])[_camera, _sun])
-            list.Draws = device.CreateBuffer("units", "draws", 2L * blueprints.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
+            list.Draws = device.CreateBuffer("units", "draws", (long)UnitDraws.Ways * Pool.Count * ModelRow.MaxLevels * Unsafe.SizeOf<IndexedDraw>());
     }
 
     /// <summary>Empty at first: whoever loads a game fills it with the models of its factions.</summary>
     public MeshPool Pool { get; }
     public UnitSelection Selection { get; }
+
+    /// <summary>Solid things without a slot: whoever writes them does it before <see cref="Choose"/>, every frame anew (<see cref="SpecialUnits"/>).</summary>
+    public FrameUnits OfFrame { get; } = new();
 
     /// <summary>What <see cref="Choose"/> found last.</summary>
     public UnitDraws Seen => _camera.Of;
@@ -112,6 +139,9 @@ public sealed class UnitPass : IDisposable
     /// <summary>1, and less while the camera goes to where icons stand for the units (<see cref="UnitRenderer.UnitMeshFade"/>): that part of their pixels is
     /// drawn. Their shadows stay whole.</summary>
     public float Shown { get; set; } = 1;
+
+    /// <summary>(R6) The poses on the card, also for who draws no model.</summary>
+    public UnitTable Table => _table;
 
     /// <summary>What was sent since the start: the tables of the ticks, and the lists of the frames.</summary>
     public long TickBytes => _table.BytesSent;
@@ -147,6 +177,13 @@ public sealed class UnitPass : IDisposable
     {
         // The second column of the matrix is as long as the projection's scale: the turn before it changes no length.
         float scale = new Vector3(view.ToScreen.M12, view.ToScreen.M22, view.ToScreen.M32).Length();
+        Selection.Take(OfFrame);
+        if (OfFrame.Count > 0)
+        {
+            Room(ref _ofFrame, ref _ofFrameRoom, OfFrame.Count, 64, Unsafe.SizeOf<UnitRow>(), "units of the frame");
+            _device.Upload(_ofFrame, 0, OfFrame.Rows);
+            FrameBytes += (long)OfFrame.Count * Unsafe.SizeOf<UnitRow>();
+        }
         Selection.SetLevels(view, UnitLod.PixelsAtUnitDistance(height, scale), UnitRenderer.LodActive);
         Selection.Select(view, _camera.Of);
         Send(_camera);
@@ -158,15 +195,19 @@ public sealed class UnitPass : IDisposable
     void Send(Listed list)
     {
         if (list.Of.Units == 0) return;
-        if (list.Room < list.Of.Units)
-        {
-            if (list.Room > 0) _device.Destroy(list.Entries);
-            list.Room = Math.Max(4096, (int)BitOperations.RoundUpToPowerOf2((uint)list.Of.Units));
-            list.Entries = _device.CreateBuffer("units", "units in view", (long)list.Room * sizeof(uint));
-        }
+        Room(ref list.Entries, ref list.Room, list.Of.Units, 4096, sizeof(uint), "units in view");
         _device.Upload(list.Entries, 0, list.Of.Entries);
         _device.Upload(list.Draws, 0, list.Of.Draws);
         FrameBytes += (long)list.Of.Units * sizeof(uint) + (long)list.Of.Groups * Unsafe.SizeOf<IndexedDraw>();
+    }
+
+    /// <summary>A buffer that is filled again every frame, made larger when it must be.</summary>
+    void Room(ref BufferHandle buffer, ref int room, int count, int least, int size, string name)
+    {
+        if (room >= count) return;
+        if (room > 0) _device.Destroy(buffer);
+        room = Math.Max(least, (int)BitOperations.RoundUpToPowerOf2((uint)count));
+        buffer = _device.CreateBuffer("units", name, (long)room * size);
     }
 
     /// <summary>What <see cref="Draw"/> reads, for the pass that will call it.</summary>
@@ -175,6 +216,7 @@ public sealed class UnitPass : IDisposable
         Listed list = fromSun ? _sun : _camera;
         if (list.Of.Units == 0) return pass;
         pass.Reads(_table.Before).Reads(_table.Now).Reads(list.Entries).Draws(list.Draws).Reads(Pool.Models).Reads(Pool.Vertices).Indices(Pool.Indices);
+        if (OfFrame.Count > 0) pass.Reads(_ofFrame);
         if (fromSun) return pass;
         if (_skins != null) pass.Reads(_skins.Block);
         return pass.Reads(_armies).Reads(Pool.Skins);
@@ -188,10 +230,48 @@ public sealed class UnitPass : IDisposable
         Listed list = fromSun ? _sun : _camera;
         if (list.Of.Units == 0) return;
         commands.BindIndices(Pool.Indices);
+        commands.Push(Given(commands, list, frame, fromSun, shadow, time));
+        if (fromSun)
+        {
+            var (whole, all) = list.Of.Of(UnitWay.Burning);
+            DrawGroups(commands, list, _pipelines.FromSun, (0, whole));
+            DrawGroups(commands, list, _pipelines.FromSunBurning, (whole, all));
+            return;
+        }
+        DrawGroups(commands, list, _pipelines.Seen(samples, small: false, Shown < 1), list.Of.Of(UnitWay.Near));
+        DrawGroups(commands, list, _pipelines.Seen(samples, small: true, Shown < 1), list.Of.Of(UnitWay.Small));
+        DrawGroups(commands, list, _pipelines.Partial(samples), (list.Of.Of(UnitWay.Burning).From, list.Of.Of(UnitWay.Rising).To));
+    }
+
+    /// <summary>Whether <see cref="DrawOver"/> has anything to draw.</summary>
+    bool Over => _camera.Of.Groups > _camera.Of.Of(UnitWay.Burning).To;
+
+    /// <summary>What <see cref="DrawOver"/> reads.</summary>
+    public GpuPass DeclareOver(GpuPass pass) => Over ? Declare(pass, fromSun: false) : pass;
+
+    /// <summary>What is not solid, over the finished picture and in its one sample: the part of a unit that is still to be built, and who is cloaked.</summary>
+    public void DrawOver(GpuCommands commands, in FrameAddresses frame, float time)
+    {
+        if (!Over) return;
+        commands.BindIndices(Pool.Indices);
+        commands.Push(Given(commands, _camera, frame, fromSun: false, default, time));
+        DrawGroups(commands, _camera, _pipelines.Hologram, _camera.Of.Of(UnitWay.Rising));
+        DrawGroups(commands, _camera, _pipelines.Cloaked, _camera.Of.Of(UnitWay.Cloaked));
+    }
+
+    static void DrawGroups(GpuCommands commands, Listed list, PipelineHandle pipeline, (int From, int To) groups)
+    {
+        if (groups.From == groups.To) return;
+        commands.SetPipeline(pipeline);
+        commands.DrawIndexedIndirect(list.Draws, groups.From, groups.To - groups.From);
+    }
+
+    UnitsParameters Given(GpuCommands commands, Listed list, in FrameAddresses frame, bool fromSun, (uint Map, uint Sampler) shadow, float time)
+    {
         var given = new UnitsParameters
         {
             Frame = frame.Frame, Before = commands.AddressOf(_table.Before), Now = commands.AddressOf(_table.Now), Seen = commands.AddressOf(list.Entries), Models = commands.AddressOf(Pool.Models),
-            Vertices = commands.AddressOf(Pool.Vertices), Time = time,
+            Vertices = commands.AddressOf(Pool.Vertices), Time = time, OfFrame = OfFrame.Count > 0 ? commands.AddressOf(_ofFrame) : 0,
         };
         if (!fromSun)
         {
@@ -200,17 +280,7 @@ public sealed class UnitPass : IDisposable
             if (_skins != null)
                 (given.Materials, given.Looks) = (commands.AddressOf(_skins.Block), (DetailTextures.Enabled ? UnitsParameters.Patterns : 0) | (UnitRenderer.MaterialsOn ? UnitsParameters.Surfaces : 0));
         }
-        commands.Push(given);
-        if (fromSun) { DrawGroups(_pipelines.FromSun, 0, list.Of.Groups); return; }
-        DrawGroups(_pipelines.Seen(samples, small: false, Shown < 1), 0, list.Of.Large);
-        DrawGroups(_pipelines.Seen(samples, small: true, Shown < 1), list.Of.Large, list.Of.Groups);
-
-        void DrawGroups(PipelineHandle pipeline, int from, int to)
-        {
-            if (from == to) return;
-            commands.SetPipeline(pipeline);
-            commands.DrawIndexedIndirect(list.Draws, from, to - from);
-        }
+        return given;
     }
 
     public void Dispose()
@@ -220,6 +290,7 @@ public sealed class UnitPass : IDisposable
             _device.Destroy(list.Draws);
             if (list.Room > 0) _device.Destroy(list.Entries);
         }
+        if (_ofFrameRoom > 0) _device.Destroy(_ofFrame);
         _device.Destroy(_armies);
         _table.Dispose();
         Pool.Dispose();

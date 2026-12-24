@@ -20,7 +20,7 @@ public class UnitTableTests
     [Fact]
     public void TheTablesAreTheirTwins()
     {
-        var twins = typeof(ModelRow).Assembly.GetTypes().Where(t => t.Namespace == typeof(ModelRow).Namespace || t.DeclaringType == typeof(UnitPass) || t == typeof(PropRow)).Concat(typeof(UnitTableTests).Assembly.GetTypes()).Where(t => t.IsValueType).ToLookup(t => t.Name);
+        var twins = typeof(ModelRow).Assembly.GetTypes().Where(t => t.Namespace == typeof(ModelRow).Namespace || t.DeclaringType == typeof(UnitPass) || t == typeof(PropRow) || t == typeof(WreckRow)).Concat(typeof(UnitTableTests).Assembly.GetTypes()).Where(t => t.IsValueType).ToLookup(t => t.Name);
         var wrong = new List<string>();
         var seen = new HashSet<string>();
         foreach (var (shader, structure) in SpirvStructs.Shared(typeof(UnitTableTests).Assembly).Concat(SpirvStructs.Shared(typeof(ModelRow).Assembly).Where(s => s.Shader.StartsWith("unit"))))
@@ -59,7 +59,7 @@ public class UnitTableTests
             int model = i % models.Length;
             float heading = Next(3);
             var up = (PoseKind)(model % 5) is PoseKind.Naval or PoseKind.Structure ? Vector3.UnitY : Vector3.Normalize(new Vector3(Next(0.5f), 1, Next(0.5f)));
-            before[i] = new UnitRow { Position = new(1500 + Next(60), Next(5), 2100 + Next(60)), Scale = 1, Rotation = PoseRules.Rotation(heading, up), TurretYaw = Next(9), ModelAndArmy = (uint)(model | i % 7 << 16) };
+            before[i] = new UnitRow { Position = new(1500 + Next(60), Next(5), 2100 + Next(60)), Scale = 1, Built = 1, Rotation = PoseRules.Rotation(heading, up), TurretYaw = Next(9), ModelAndArmy = (uint)(model | i % 7 << 16) };
             now[i] = before[i];
             now[i].Position += new Vector3(Next(2), 0, Next(2));
             now[i].Rotation = PoseRules.Rotation(heading + Next(0.5f), up);
@@ -67,6 +67,7 @@ public class UnitTableTests
             now[i].Flags = i % 6 == 5 ? UnitRow.NoPreviousPose : 0;
             ofFrame[i] = now[i];
             ofFrame[i].Position += new Vector3(100, 0, 0);
+            ofFrame[i].Flags |= UnitRow.Pressed(0.6f);
             entries[i] = (uint)i | (i % 8 == 7 ? UnitEntry.FrameRow : 0);
             normals[i] = i switch { < 6 => new Vector3 { [i / 2] = i % 2 * 2 - 1 }, _ => Direction() };
             vertices[i] = new UnitVertex { Position = new(Next(3), Next(3), Next(3)), Normal = UnitVertex.PackedNormal(normals[i]), BoneAndPivot = i % 2 == 0 ? 0 : UnitVertex.TurretBone | (uint)(i % 6) << 16 };
@@ -99,15 +100,17 @@ public class UnitTableTests
             var kind = (PoseKind)model.Kind;
             Vector3 ahead = Vector3.Transform(Vector3.UnitZ, pose.Rotation);
             float heading = MathF.Atan2(ahead.Z, ahead.X);
-            Vector3 place = pose.Position + new Vector3(0, PoseRules.Bob(kind, time, i), 0);
-            Matrix4x4 body = kind == PoseKind.Naval ? PoseRules.Body(place, heading, PoseRules.Rock(heading, time, i)) : PoseRules.Body(place, pose.Rotation);
+            bool still = i % 8 == 7; // a frame row stands as it was written
+            var pressed = new Vector3(1, still ? 0.6f : 1, 1);
+            Vector3 place = pose.Position + new Vector3(0, still ? 0 : PoseRules.Bob(kind, time, i), 0);
+            Matrix4x4 body = kind == PoseKind.Naval && !still ? PoseRules.Body(place, heading, PoseRules.Rock(heading, time, i)) : PoseRules.Body(place, pose.Rotation);
             if (i % 2 == 1)
             {
-                float yaw = model.Turret == (uint)TurretMode.Spin ? time * model.Spin + i * 0.7f : pose.TurretYaw;
-                Vector3 pivot = Vector3.Transform(model.Pivots[i % 6].AsVector3(), body);
+                float yaw = model.Turret == (uint)TurretMode.Spin && !still ? time * model.Spin + i * 0.7f : pose.TurretYaw;
+                Vector3 pivot = Vector3.Transform(model.Pivots[i % 6].AsVector3() * pressed, body);
                 body = PoseRules.Turret(body, yaw) * Matrix4x4.CreateTranslation(pivot);
             }
-            Vector3 expected = Vector3.Transform(vertices[i].Position, body), at0 = corners[i].Place.AsVector3();
+            Vector3 expected = Vector3.Transform(vertices[i].Position * pressed, body), at0 = corners[i].Place.AsVector3();
             Assert.True(Vector3.Distance(expected, at0) < 0.002f, $"corner {i}, {kind}, {(TurretMode)model.Turret}: {at0}, not {expected}");
             Assert.True(Vector3.Distance(Vector3.TransformNormal(normals[i], body), corners[i].Normal.AsVector3()) < 0.001f, $"normal {i}, {normals[i]}");
             Assert.Equal((i % models.Length, i % 7), ((int)corners[i].Place.W, (int)corners[i].Normal.W));

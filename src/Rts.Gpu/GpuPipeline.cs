@@ -48,7 +48,7 @@ public readonly record struct GpuBlend
 
 /// <summary>
 /// What a pipeline is made from. It draws triangles (<see cref="Vertex"/>, and <see cref="Fragment"/> unless only depth is
-/// written), without culling, or it computes (<see cref="Compute"/>). Two equal records make the same pipeline.
+/// written; with depth alone it can make holes), without culling, or it computes (<see cref="Compute"/>). Two equal records make the same pipeline.
 /// </summary>
 public sealed record GpuPipeline(string Name)
 {
