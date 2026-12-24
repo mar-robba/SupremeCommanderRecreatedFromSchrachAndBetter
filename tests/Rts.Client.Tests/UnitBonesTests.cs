@@ -229,10 +229,18 @@ public class UnitBonesTests
     {
         var hills = PoseTableTests.Hills;
         using var pool = new MeshPool(device, Db);
+        int nitrous = Db.IndexOf("uef_t2_amphibious_tank");
+        UnitModels.SetSwap(Db[nitrous].Id, "nitrous"); // no unit is born with it
+        try { Assert.True(pool[nitrous].BoneCount > 0); }
+        finally { UnitModels.SetSwap(Db[nitrous].Id, ""); }
         pool.Fill(Enumerable.Range(0, Db.Count));
         using var poses = new PoseTable(Db, hills, 0);
         SimSnapshot before = PoseTableTests.Crowd(4, 1200, hills), now = PoseTableTests.Crowd(5, 1200, hills);
         const float part = 0.4f, time = 7.3f;
+        // Two builders make a barrel that is a part of its own (UnitModels.cs, UnitModels.Nitrous.cs): 12 of each unit that has one, whoever is in the crowd.
+        int[] guns = Enumerable.Range(0, Db.Count).Where(bp => pool[bp].Turret == (uint)TurretMode.Weapon && pool.RigOf(bp) is { } r && r.Parts.Any(p => p.OnTurret && p.Channel is RigChannel.Pitch or RigChannel.Recoil)).ToArray();
+        Assert.Superset(new HashSet<int> { Db.IndexOf("uef_t1_tank"), nitrous }, guns.ToHashSet());
+        for (int i = 0; i < guns.Length * 12; i++) before.Units[i].Bp = now.Units[i].Bp = guns[i % guns.Length];
         for (int k = 0; k < now.UnitCount; k++)
             for (int w = 0; w < UnitStore.MaxWeapons; w++)
                 before.Weapons[k * UnitStore.MaxWeapons + w] = now.Weapons[k * UnitStore.MaxWeapons + w] =
@@ -291,8 +299,7 @@ public class UnitBonesTests
                 return turned;
             }
         }
-        // Only two builders make a barrel that is a part of its own (UnitModels.cs, UnitModels.Nitrous.cs): few units of the crowd have one.
-        Assert.True(raised >= 2 && back >= 2 && plain > 20 && second > 5, $"{raised} raised, {back} sliding back, {plain} of a rigid turret, {second} on a second turret");
+        Assert.True(raised >= 8 * guns.Length && back >= 3 * guns.Length && plain > 20 && second > 5, $"{raised} raised, {back} sliding back, {plain} of a rigid turret, {second} on a second turret");
 
         static void Close(Vector3 rule, Vector3 found, string who) => Assert.True(Vector3.Distance(rule, found) < 0.01f, $"{who}: {found}, not {rule}");
     });
