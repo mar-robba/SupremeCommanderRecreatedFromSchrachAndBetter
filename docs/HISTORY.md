@@ -4501,6 +4501,32 @@ compared for every kind of unit. OpenGL's reference run: no difference that was 
 **Numbers** (integrated card, 1080p, Release, under load, from gpu.md): 16,000 units cost the processor 0.29 to 0.44 ms a frame; the card 6.9 to 7.7 ms with 14,244 in view, 3.6 to 4.1 with 2,402, 1.9 to 2.1 with
 120 near. A pattern's number that went from corner to pixel as a float came out as another texture on thin triangles; the repair (`flat`, a fifth place) made "world" about 17 % longer with all in view.
 
+### (VK8, the switch) Vulkan is the game's normal engine — report (merged 2026-12-24, 94c9eaa4)
+Part of VK8 (its sound was merged before): two agent runs on Opus, stopped by the owner before the long tests. 38 files, +291 -100, tests and docs included.
+**By the owner's word it went in without a review and without the merge gate** (WORKFLOW "Owner decisions"). The four suites were green on the branch alone (67e4c9ed); of its join with R5 (b) only the build was tried.
+**What was never tested, to be done in future:** [track R](roadmap2/track-R-render-core.md), VK8 "Not tested yet".
+
+**What changes.** The game starts on Vulkan; `--gfx gl` brings OpenGL back. A card without Vulkan 1.3 gets one message that names `--gfx gl`, never OpenGL by itself. F12 writes its picture on Vulkan too: the first free
+`screenshotNNN.png`, never over an older one (OpenGL counts from 000 in each run). `perf.py` has `vk-demo` and `vk-crowd5k`; rows of the two engines are never compared.
+**Repaired on the way** (lines gone from ROADMAP): old wrecks that glowed and sank again after a full snapshot; a wreck beside its dying unit after 4,096 of them; a pipeline whose color format was forgotten; a window
+surface lost in mid-game; three checks that could pass without checking (`gfx_options.py`, `UiGallery`, the amount of particles).
+
+### (R5 b) Moving parts on Vulkan — report (merged 2026-12-24, 4ae26fe3)
+Eighteenth module of track R. Six agent runs, all on Opus; one review (merge, nothing before it). 40 files, +1,145 -130, tests and docs included.
+Merge gate on 45afbe4c in 14:10 minutes: 15 lines green (1,547 client, 1,006 sim, 94 gpu, 51 net tests; soak, replays, scenarios, coverage).
+
+**What works on `--gfx vk`.** Units near the camera (110 map units, as on OpenGL) move their parts: legs, barrels (pitch and recoil), rotors, treads, pistons, the arms of factories. The Salem walks ashore on its own legs.
+Shots, flashes and beams leave the barrel as it is drawn. With this, all the game draws is on Vulkan but one thing: units with a jointed CAD model (`cad:NAME`, only in the sandbox): written, not tried, stopped by the owner (`owner/cad-vk`).
+How and why: gpu.md "Moving parts", "A ship that walks ashore", "Barrel tips".
+**Try it:** `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog`; `--gfx vk --scene units8a:salem`. `--perf-log` ends with "moving parts N".
+
+**Different from OpenGL on purpose.** The barrel's tip slides back with the barrel; a shot's light comes in the shot's own frame (one later on OpenGL); the Salem has its legs at every distance.
+Cybran's lamps are red, the faction's palette (OpenGL: amber or green).
+
+**Checked.** Rows of the parts against the rules of OpenGL's rig (`UnitRig`), number by number; each new test seen red once with a fault made on purpose; pictures beside OpenGL's. OpenGL's reference run: 246 pictures, six differ, no harm (four menus by the version text in the corner, `cybran_lineup_far` by the Salem's icon some pixels higher, `studio_factory_5` by one pixel).
+**Found by the whole suite, repaired before the review.** A walker's feet asked for the ground through a function made anew for each unit in each frame: 464 bytes a frame. `GamesInARowTests` saw it.
+**What stays open.** A Salem that dies ashore begins its wreck 1.7 map units under the hull (OpenGL too); the flash comes up to 0.1 s before the recoil (both engines); `--perf-log`'s "unit tris" says 0 on Vulkan. Lines in ROADMAP.
+
 ### (VK7 b, VK8 sound) Tools and every option on Vulkan, sound through SDL3 — report (merged 2026-12-24, c7cff5b9)
 Second half of VK7 and the sound of VK8, joined in one tree and merged together. Six agent runs for VK7 (b), two for the sound, all on Opus; one review each (merge, nothing before it). About 2,080 lines added in 63 files, tests and docs included.
 Merge gate on 4aec998b in 9:24 minutes: 15 lines green (Client 1,538, Gpu 94, Sim 1,006, Net 51).

@@ -6,9 +6,9 @@ The older text of this file (resume notes since October, the first plan phase by
 
 ## ▶ NEXT STEPS (2026-12-24)
 
-> ⏸ **THE ENGINE FIRST (owner, 2026-12-22).** Only track R runs. Every other job waits at the **⚑ RESTART POINT: VK8's switch** (Vulkan draws
-> everything and is the game's normal engine). What waits, what happens to the open branches and how to start again:
-> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, R3, R4, R6, VK1 to VK7, R5 (a) and VK8's sound merged; left before the switch: R5 (b), VK8.**
+> ⚑ **THE RESTART POINT IS PASSED (owner, 2026-12-24): other work may start again**, how: [ROADMAP2](ROADMAP2.md) section 5b. Vulkan draws the game and is its normal
+> engine since 94c9eaa4; `--gfx gl` = OpenGL, kept. ⚠ **The engine has NOT finished being tested**: by the owner's word the switch went in without its review, its merge gate and the
+> long tests. They must be done in future; the list: [track R](roadmap2/track-R-render-core.md), VK8 "Not tested yet". R7 to R13, D1 and OpenGL's deletion wait for the owner.
 
 - ⏸ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
   `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **I6a** build input and **V14** the client at 40 and 81 km. Then the wave closing
@@ -19,7 +19,7 @@ The older text of this file (resume notes since October, the first plan phase by
   numbers every later module must beat), **VK3** merged 2026-12-23 (shaders, passes, the proof scene), **VK1** merged 2026-12-23 (the doors: raylib
   stands behind interfaces of the game), **R3** merged 2026-12-23 (poses and unit lists once per tick), **VK4** merged 2026-12-23
   (`--gfx vk`: window, input and interface on Vulkan), **VK5** merged 2026-12-24 (the empty map: ground, shadow, fog, sky, lights),
-  **VK6** merged 2026-12-24 (effects, projectiles, shields; water). **R4** merged 2026-12-24 (units from tables). **VK7 (a)** trees, rocks and wrecks, **R6** (strategic zoom), **R5 (a)** (special looks of a unit) and **VK6 (c)** (what is near the water) merged 2026-12-24. **VK7 (b)** (gallery, studio, CAD stage, every option) and **VK8's sound** (through SDL3) merged 2026-12-24. In progress: R5 (b) (moving parts, `owner/r5-parts`), VK8's switch (`owner/vk8-switch`). Not begun: jointed CAD models on Vulkan (gl's `UnitRenderer.Cad.cs`, 157 lines), before OpenGL is deleted: [track-R-render-core.md](roadmap2/track-R-render-core.md).
+  **VK6** merged 2026-12-24 (effects, projectiles, shields; water). **R4** merged 2026-12-24 (units from tables). **VK7 (a)** trees, rocks and wrecks, **R6** (strategic zoom), **R5 (a)** (special looks of a unit) and **VK6 (c)** (what is near the water) merged 2026-12-24. **VK7 (b)** (gallery, studio, CAD stage, every option) and **VK8's sound** (through SDL3) merged 2026-12-24. **R5 (b)** (moving parts) and **VK8's switch** (Vulkan is the default) merged 2026-12-24, the switch not tested to the end. Stopped, kept on its branch: jointed CAD models on Vulkan (`owner/cad-vk`, 657fdf0e, never tried), needed before OpenGL is deleted: [track-R-render-core.md](roadmap2/track-R-render-core.md).
 - ⏸ **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 
@@ -42,7 +42,7 @@ A **wave** is a batch of modules built by agents and merged before the next one 
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16; adapted 2026-12-22), 74 modules in six tracks: the state of every module is in the wave tables of [ROADMAP2.md](ROADMAP2.md) | waves 13-17 ✅, 18 ⏸ (restart point) |
+| 13-22 | The second plan (owner, 2026-11-16; adapted 2026-12-22), 74 modules in six tracks: the state of every module is in the wave tables of [ROADMAP2.md](ROADMAP2.md) | waves 13-17 ✅, 18 may start again (restart point passed 2026-12-24) |
 
 ## Later (open items left by the waves 1-12)
 
@@ -66,14 +66,14 @@ writing a brief, search here for the files it touches)
 - `tests/Rts.Client.Tests/GamesInARowTests.cs`, a leak of the pictures of letters would not be seen: they are left out of the count (VK6; whoever edits it next).
 - `src/Rts.Client/Rendering/Scene/PropRows.cs`, `Follow`: a change of a prop is lost when a second snapshot without one is applied before the next `Follow`; not reachable while a frame takes one snapshot. The same rule in `PropRenderer.Nature.cs` and `WreckFogMemory.cs` (VK7; whoever edits it next).
 - `tests/Rts.Client.Tests/PropRowsTests.cs`, the list of visible cells is checked with the sphere of `Choose` itself: one too small stays green; and a tall tree felled outward at a cell's corner may lose its tip at the screen's edge (VK7, plausible; for R9).
-- `src/Rts.Client/Rendering/Scene/WreckRows.cs`: a full snapshot without a jump in time (the player shown changes, all revealed) makes old wrecks new: they glow and sink again, on both engines; and a replay that jumps back to
-  a wreck already seen at that tick leaves a ship that should still sink hidden (VK7; for VK8).
-- `src/Rts.Client/Rendering/DeathAnimator.cs`, after 4,096 remembered wrecks the memory is cleared: a wreck shows beside its dying unit; sooner on Vulkan (VK7; for VK8).
 - `wrecks-shadow.vert`: a wreck that fades in throws its whole shadow from 1 % on (VK7; for VK8).
 - Wrecks, no test for: the smoke and light of `SceneWrecks.Smoulder`, the far models, the real link to `DeathAnimator`, a change of the player shown (VK7; for VK8).
-- `src/Rts.Client/Rendering/Core/SpecialUnits.cs`: the light of who stands deep under water does not bob with the hull; `units-over.vert` knows "deep" by `inModel.w` > 0, which a cloaked unit's high turret may meet (R5; for R5 (b)).
-- `src/Rts.Gpu/GpuDevice.Pipelines.cs`: a picture pipeline whose color format was forgotten passes as one of depth alone (R5; for VK8).
-- `SceneUnitsTests`, `UnitTableTests`: no picture test of an upgrade between ticks, moving cargo, arriving and dying; "what is being built does not bob" is not tested (R5; for R5 (b)).
+- `src/Rts.Client/Rendering/Core/UnitBones.cs:126` against `UnitSelection.cs`, `SetLevels`: a ship ashore has its bones at any distance, `TryMuzzle` asks only for the 110 units: beyond them the Salem's shots start at the turret as built, off the drawn barrel (R5 b; the jointed CAD models, `owner/cad-vk`, make it one question).
+- `src/Rts.Client/Shaders/units-lit.glsl:60` with `UnitRig.TreadPhase`: the run wraps at 256, no multiple of the wide links (0.9 x `trackMiddle`): they jump by part of a link every 256 units and when the run crosses 0, for one frame (R5 b; R7).
+- `src/Rts.Client/Rendering/Core/UnitSelection.cs`, `SetLevels`: near or small is chosen with a sphere that holds `Slack`, against the comment of `ModelRow.Slack`: walkers and the Salem stay longer in the dearer pipeline (R5 b; R7).
+- `docs/architecture/gpu.md`, "Units": the push block has 8 bytes free, not 16; `Shaders/UnitTables.cs`, header of `BoneRow`: there is one table, of the frame (R5 b; whoever edits them next).
+- A Salem that dies ashore begins its wreck 1.7 map units under the hull, on both engines (R5 b, by reading; R7). `--perf-log`: "unit tris" are OpenGL's counters, 0 on Vulkan (R5 b, by reading; for VK8).
+- R5 (b)'s review did not read `SceneUnitsTests`, `UnitTableTests` nor whether both sides of a compare in `UnitBonesTests` use one function; nor whether two snapshots may lie more than a tick apart at speed 10, where recoil and step assume one (R7).
 - `tests/Rts.Client.Tests/TerrainStrataTests.cs`: calls only the C# `HeightAlpha` with its own 0.19 / 0.81: green when the same numbers in `ground.glsl` move; take the limits from the shader's text (VK6; R11 or whoever touches `ground.glsl`).
 - `src/Rts.Client/Shaders/effects.frag`, `hides` also covers what stands in front (rows are not sorted by depth): a fire behind a smoke column takes up to 0.4 of the smoke before it; how much it shows is not judged (VK6; R7).
 - `EffectsDrawTests`: `hides` is tested for `Glow` only, debris at one alpha only (a plain disc would pass); `VulkanFrameTests` measures the foam along rows only (VK6; for VK8).
@@ -88,16 +88,11 @@ writing a brief, search here for the files it touches)
 - Pass "world" is 1 to 3 ms longer by its own time stamps when the shadow pass before it is short, seen with one and the same build; cause not known (R4; R7).
 - `src/Rts.Client/Rendering/Core/PoseTable.cs`, without vsync the sim's tick at 16k units is about 4 ms longer than before R3 (19 -> 23 ms), with vsync it is not: the laptop's power
   budget or the client's 3 workers, not proven (R3; measure again at VK8, with 2 and 4 workers).
-- `src/Rts.Platform/Sdl/SdlWindow.cs`, `VulkanSurface`: a lost surface that cannot be made again in mid-game ends without an autosave and with the wrong text; `ToggleBorderless`: the flag flips also when SDL refuses full screen (VK4, plausible; for VK8).
-- `tests/Rts.Client.Tests/VulkanFrameTests.cs` asserts "validation on" only in Debug (VK4; for VK8).
 - `src/Rts.Gpu`, the validation layer does not know `syncval_load_op_after_store_op_validation`: that extra check probably does not run here (VK4; for VK8).
 - Not verified by anyone: input with a second window, `GpuSwapchain`'s lost surface and resize (VK4; for VK8); the sound of `--gfx vk` on real loudspeakers (VK8's sound: the owner's ear).
 - `src/Rts.Client/Backend/Vulkan/VulkanDraw2D.Pictures.cs`, `Free`: a number without a generation: a second `Free` throws, or frees the texture that took the number; `Minimap` and `FogRenderer` keep theirs after `Dispose` (VK4; for VK5).
 - `tools/test/check.py`, a test host ended from outside is shown as "0 failed": it should say that the host died, and print the free memory at the start (VK4's gate; whoever edits it next).
-- `tools/test/gfx_options.py`, `main()`: only the Vulkan half counts: when every OpenGL client crashes it exits 0 (seen only in the table); with `--only` and no base line the share is taken against a base picture of an earlier run in the same `--out` (VK7; for VK8).
-- `tests/Rts.Client.Tests/SettingsOnVulkanTests.cs`, `FewerParticlesAreMade`: "few" is measured after "all" and full quality never again: a `ParticleQuality` that does nothing passes when the fight dies down (VK7, plausible; for VK8).
 - `src/Rts.Client/Rendering/PerfOverlay.cs:64`: `TerrainRenderer.TrianglesDrawn` is set only by OpenGL: on Vulkan it always reads "terrain 0k tris" (VK7; for VK8).
-- `src/Rts.Client/UI/UiGallery.cs:36`: a sheet that cannot be written is said, and the exit code is 0 all the same (VK7, older; for VK8).
 - `docs/COMMANDS.md`, `--hidden`: says that `--ui-gallery` is hidden only with `--gfx vk`; `GameApp.cs:60` hides it on OpenGL too (VK7; for VK8).
 - `src/Rts.Platform/Media/OutputMixer.cs:37,64,108`: `Math.Clamp` lets NaN through: a NaN volume, pan or sample reaches the device, and a voice keeps it until its next `SetVolume` / `SetPan`; no caller seen that makes one (VK8's sound; for VK8).
 - `src/Rts.Client/Audio/Mixer.cs`: one callback of 13 ms at the bank's load, longer than a block: one click is possible while the game loads (7-8 ms with raylib; VK8's sound; whoever edits it next).

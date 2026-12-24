@@ -121,15 +121,16 @@ The owner: "ora fai un segnaposto nella roadmap dove gli altri compiti del proge
 fatto il motore". So one job at a time: the base of [track R](roadmap2/track-R-render-core.md), then everything else.
 
 ```
- NOW ─► R1 ─► VK1 ∥ VK2 ─► R3 ∥ VK3 ─► VK4 ∥ VK5 ─► VK6 ∥ R4 ─► VK7 ∥ R5 ─► R6 ─► VK8 switch ─► ⚑ RESTART POINT ─► waves 18-22, track C, tests
+ R1 ─► VK1 ∥ VK2 ─► R3 ∥ VK3 ─► VK4 ∥ VK5 ─► VK6 ∥ R4 ─► VK7 ∥ R5 ─► R6 ─► VK8 switch ─► ⚑ RESTART POINT (NOW) ─► waves 18-22, track C, tests
         only the engine moves                                                                     └► OpenGL deleted, R7-R13 (speed) beside them
 ```
 - **⚑ The restart point is the merge of the first part of VK8, the switch**: Vulkan draws everything and is the game's normal engine. Why there: before
   it, what draws would be written twice and about 200 client files change under everybody; after it, the ground no longer moves. Two things run beside
   the others from then on: the second part of VK8 (after a week of the owner's play, OpenGL and raylib are deleted: files nobody else uses) and the
-  speed modules R7-R13.
-- **What waits**: every open module of waves 18-22 (simulation, tools and AI too: the owner said the engine first, and they share its usage window and
-  its quiet machine), track C (G, S, L modules), the session on faster tests. **What does not wait**: a fault that stops the game or the engine, and
+  speed modules R7-R13. **Paused by the owner since 2026-12-24** (WORKFLOW "Owner decisions"): no R module starts until they say so.
+- **⚑ Passed on 2026-12-24** by the owner's word: the switch is in main without its long tests (to be done in future: track file, VK8 "Not tested yet"), other work goes on.
+- **What waited** until then: every open module of waves 18-22 (simulation, tools and AI too: the owner said the engine first, and they share its usage window and
+  its quiet machine), track C (G, S, L modules), the session on faster tests. **What did not wait**: a fault that stops the game or the engine, and
   what the owner asks for by name.
 - **Work already open** (2026-12-22, night) is not thrown away. E3 (`worktree-agent-a503471695c2d6f35`), I6a (`worktree-agent-a7126b974a1c8ec48`), the last
   step of G1 (`owner/cad-g1b`), S1 (`owner/cad-s1`): the step in progress ends at a clean commit, and no new step starts. A module that is finished,
@@ -138,7 +139,7 @@ fatto il motore". So one job at a time: the base of [track R](roadmap2/track-R-r
   runs VK1's script on itself; (3) the briefs already written are read again: file names under `Rendering/`, screenshots and perf rows have changed;
   (4) wave 18 goes on from E3, I6a, V14 (now written for Vulkan only), and track C from its own plan, with S2 and S3 on the tables of R4.
 - About 19,200 lines come before it (VK1-VK8, R1, R3-R6): some ten full usage windows, **one to two weeks** if nothing else runs (est.).
-  State 2026-12-24: R1, R3, R4, R6, VK1-VK6, VK7, R5 (a) and VK8's sound are in main, R5 (b) is in progress; at VK5's merge about 9,700 lines with tests were left, 3 to 4 windows (est.; track file, section 7).
+  State 2026-12-24: R1, R3-R6, VK1-VK7 and VK8's sound are in main, VK8's switch too (not tested to the end); at VK5's merge about 9,700 lines with tests were left, 3 to 4 windows (est.; track file, section 7).
 
 ## 6. The waves
 
@@ -225,7 +226,7 @@ other change of `MovementSystem`.
 The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not shuffle at a chokepoint.
 
 ### Wave 18 — Command and scale
-> ⏸ **Waiting at the restart point** (section 5b): what is not marked ✅ here, and waves 19-22 whole, start again after VK8's switch.
+> ⚑ **The restart point is passed (2026-12-24, section 5b)**: what is not marked ✅ here, and waves 19-22 whole, may start again. Which one comes first: the owner's word.
 
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|

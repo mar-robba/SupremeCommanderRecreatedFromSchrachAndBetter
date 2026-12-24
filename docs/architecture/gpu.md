@@ -97,7 +97,7 @@ the proof. The game draws its frame with it unless `--gfx gl` is given ("The gam
 - **The camera is subtracted first**, focus and offset one after the other (`FromCamera`), from both poses of a row, before anything else is done with
   them; the matrix moves nothing. The result is `precise`: a compiler that may reorder would add focus and offset first, which is the error to avoid.
 - The rule between two ticks exists twice, `Between` in `row.glsl` and `UnitRow.Between`; `IncludeTests` runs the shader and compares.
-- Sun, haze, fog of war and point lights are the formulas and constants of the OpenGL shaders, tested against them (`IncludeTests`); the bias of the shadow is Vulkan's own. Until VK8
+- Sun, haze, fog of war and point lights are the formulas and constants of the OpenGL shaders, tested against them (`IncludeTests`); the bias of the shadow is Vulkan's own. Until OpenGL is deleted
   the two texts live side by side: who changes a formula in one changes the other. The size of a grid or of the shadow map is asked of the texture; "off" is number 0, or a grid without cells.
 - A block that is filled before the frame can hold the number of an uploaded texture, never the address of a buffer or the number of a target, which only
   a pass gives: hence the shadow of `sun.glsl` takes the map's number from its caller (a pushed parameter), and `Lights` holds rows and grid in itself.

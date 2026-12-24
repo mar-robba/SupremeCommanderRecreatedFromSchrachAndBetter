@@ -25,7 +25,7 @@ refactoring verso vulcan il progetto deve essere robusto dalle proprie radici im
   The speed comes from R3-R9, which are kept. What Vulkan gives is the base: errors reported by name instead of a wrong picture, no hidden state,
   memory and loading under our control, tests that draw without a screen, and techniques that OpenGL does not give on every card (EXTERNAL section 6).
 - **Units are ported once.** They are not copied to Vulkan as they are and rewritten afterwards: they arrive already in the tables of section 5.
-- The game stays playable at every commit: the OpenGL path is the default, frozen, until VK8.
+- The game stays playable at every commit: the OpenGL path was the default until VK8's switch (2026-12-24); it stays, frozen, behind `--gfx gl` until it is deleted.
 - 20 modules, about 26,800 lines (24,100 if neither R10 nor R12 is needed), against 13 and 14,500 of the first plan.
 
 ## 1. Where the project is (evidence)
@@ -446,6 +446,13 @@ feature is not added to the OpenGL path.**
 - **Checks**: whole reference set looked at for faults, then taken again on Vulkan as the new reference; nightly tier; a two-hour game and a one-hour replay without a validation message or growing memory; every row of
   R1's table not worse, and the CPU rows at 16k units better.
 - **Risks**: a fault only other cards show. The fault report and the message of section 4.3 are there for that.
+- **State: the switch is in main since 2026-12-24 (94c9eaa4), parts 1 and 2 done; 3 and 4 not.** By the owner's word it went in without a review and without the merge gate.
+- **⚠ Not tested yet, to be done in future** (nothing here is optional before OpenGL is deleted). On the branch alone the four suites were green (67e4c9ed: Client 1,544, Gpu 94, Net 51,
+  Sim 1,006); of the join with R5 (b) only the build was tried. Missing: the review of 78c06554 and 67e4c9ed; `check.py merge` and `nightly` on main; the packages for Linux and Windows (a window
+  under Wine stopped after 17 pictures at VK2); the whole reference set and the thumbnails on Vulkan; a two-hour game and a one-hour replay (validation messages, memory that grows); `--validation`
+  seen red once in a Release build, and the layer missing there; `perf.py --client` with the Vulkan loads; the repaired `gfx_options.py` and `UiGallery`; cards other than the owner's.
+  **Jointed CAD models** (`owner/cad-vk` 657fdf0e, base R5 (b)): written, its last code and its tests never compiled, no picture seen, its docs already say that it works: not to be
+  merged before that is true.
 
 ### R3 Tick poses and unit lists (M, ~1,500)
 - **Goal**: a unit's pose is computed once per tick, and a frame visits only the units it needs. The largest CPU gain of the track, before any GPU
