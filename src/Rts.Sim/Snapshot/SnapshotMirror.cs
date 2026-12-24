@@ -24,9 +24,9 @@ public sealed class SnapshotMirror
     public bool Valid { get; private set; }
     /// <summary>Bumped by every apply that changed the props (or replaced them).</summary>
     public int PropVersion { get; private set; }
-    /// <summary>The last apply replaced every prop (rebuild whatever is cached over them).</summary>
+    /// <summary>The last apply that changed the props replaced every one (rebuild whatever is cached over them).</summary>
     public bool PropsReplaced { get; private set; }
-    /// <summary>Positions of the props added, changed or removed by the last apply (empty when replaced).</summary>
+    /// <summary>Positions of the props added, changed or removed by the last apply that changed any (empty when replaced).</summary>
     public readonly List<Vector3> ChangedAt = new();
     /// <summary>Kinds of the props of <see cref="ChangedAt"/> (same order).</summary>
     public readonly List<PropKind> ChangedKind = new();
@@ -67,10 +67,13 @@ public sealed class SnapshotMirror
     {
         if (s.StreamSeq != 0 && s.StreamSeq == Seq) return true;
         if ((!s.PropsFull || !s.FogFull) && (!Valid || s.PropBaseSeq > Seq)) { Valid = false; return false; }
-        ChangedAt.Clear();
-        ChangedKind.Clear();
-        ChangedId.Clear();
-        PropsReplaced = s.PropsFull;
+        if (s.PropsFull || s.PropCount + s.PropRemovedCount > 0) // else they still say what the last change was, for a reader that has not seen it yet
+        {
+            ChangedAt.Clear();
+            ChangedKind.Clear();
+            ChangedId.Clear();
+            PropsReplaced = s.PropsFull;
+        }
         if (s.PropsFull)
         {
             _index.Clear();

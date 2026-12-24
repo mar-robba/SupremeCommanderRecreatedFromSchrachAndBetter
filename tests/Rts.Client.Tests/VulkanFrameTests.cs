@@ -43,32 +43,27 @@ public class VulkanFrameTests
         finally { File.Delete(file); }
     }
 
-    /// <summary>(VK7) Trees stand where the empty map (<c>--bare</c>) shows ground, and the picture is the same to the bit when it is drawn again.</summary>
+    /// <summary>(VK7) The program draws trees: trunks and the undersides of crowns are darker than any ground; and the picture is the same to the bit when it
+    /// is drawn again. A tree beside no tree: <see cref="ScenePropsTests"/>.</summary>
     [Fact]
     public void TreesStandOnTheMapAndAreTheSameTwice()
     {
         const int width = 640, height = 360;
-        var pictures = new byte[3][];
-        for (int i = 0; i < 3; i++)
+        var pictures = new byte[2][];
+        for (int i = 0; i < 2; i++)
         {
             string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-trees{i}.png");
             try
             {
-                string[] bare = i == 2 ? ["--bare"] : [];
-                Run(["--gfx", "vk", "--gpu", "cpu", "--hidden", "--demo", "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", $"{width}x{height}", "--camera", "128,128,60", "--screenshot", file, .. bare]);
+                Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--demo", "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", $"{width}x{height}", "--camera", "128,128,60", "--screenshot", file);
                 pictures[i] = Png.Load(file).Rgba;
             }
             finally { File.Delete(file); }
         }
         Assert.Equal(pictures[0], pictures[1]);
-        int trees = 0;
-        for (int y = 45; y < 105; y++) // a group of eleven, away from units, signs and panels
-        for (int x = 185; x < 295; x++)
-        {
-            int at = (y * width + x) * 4;
-            if (Math.Abs(pictures[0][at] - pictures[2][at]) + Math.Abs(pictures[0][at + 1] - pictures[2][at + 1]) > 30) trees++;
-        }
-        Assert.InRange(trees, 300, 2000);
+        int trees = Dark(185, 45), ground = Dark(280, 110); // a group of eleven, and bare grass; both away from units, signs and panels
+        Assert.True(trees > 50 && ground == 0, $"{trees} dark pixels where the trees are, {ground} on the grass"); // 98 and 0
+        int Dark(int left, int top) => Enumerable.Range(0, 110 * 60).Select(i => ((top + i / 110) * width + left + i % 110) * 4).Count(at => pictures[0][at] + pictures[0][at + 1] + pictures[0][at + 2] < 130);
     }
 
     /// <summary>(VK5) The empty map: ground in many colours, and the same picture to the bit when it is drawn again.</summary>

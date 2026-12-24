@@ -200,6 +200,9 @@ public sealed class UnitDraws
     public ReadOnlySpan<uint> Entries => _entries.AsSpan(0, Units);
     public ReadOnlySpan<IndexedDraw> Draws => _draws.AsSpan(0, Groups);
 
+    /// <summary>What was added, in that order, before <see cref="End"/>.</summary>
+    public ReadOnlySpan<uint> Found => _found.AsSpan(0, Units);
+
     internal void Begin(int most, int models)
     {
         (Units, _half) = (0, models * ModelRow.MaxLevels);
