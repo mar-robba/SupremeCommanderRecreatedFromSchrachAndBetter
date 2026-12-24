@@ -73,6 +73,9 @@ public sealed partial class GameSession
             _sceneMap!.Props!.Update(_interp.Mirror, prev, cur, alpha, FrameView.Current, _fx.Particles);
             _sceneMap.Wrecks!.Update(_interp.Mirror, cur.Tick, _sceneMap.Props.Tick, _sceneMap.Props.Part, FrameView.Current, _fx.Particles);
         }
+        UnitPass? units = IconRenderer.MeshesVisible(_camera.Distance) && BareScene.Shows(ScenePart.Units) ? _units : null;
+        _fx.Bones = units?.Bones; // (R5) shots leave the barrels of this frame
+        units?.Bones.Begin(_interp.Poses!, prev, cur, alpha, Atmosphere.Time);
         _fx.Collect(dt, cur, prev, alpha, _interp.NewEffects); // (VK6) also the lights and the clock of clouds and water: before Record
         if (BareScene.Shows(ScenePart.Effects)) _fx.Upload(Gfx.Frame.Scene.EffectsDraw);
         if (_studio == null && BareScene.Shows(ScenePart.Shields))
@@ -92,7 +95,6 @@ public sealed partial class GameSession
         TeleportHud.DrawWorld(ctx, _selection, cur);
         if (interactive) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); }
         _prof.Lap("shapes3d");
-        UnitPass? units = IconRenderer.MeshesVisible(_camera.Distance) && BareScene.Shows(ScenePart.Units) ? _units : null;
         units?.SetArmies(ctx.ArmyColors);
         if (units != null)
         {

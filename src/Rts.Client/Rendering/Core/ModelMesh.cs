@@ -27,6 +27,9 @@ public sealed class ModelMesh
     /// <summary>Its moving parts, bones of the finest level only; null: none.</summary>
     public ModelRig? Rig { get; private set; }
 
+    /// <summary>The mouths of the barrels of one turret, from its pivot, and how many turrets there are.</summary>
+    public (MuzzleTip[] OfOne, int Turrets) Muzzles { get; private set; } = ([], 0);
+
     public ReadOnlySpan<UnitVertex> Vertices => CollectionsMarshal.AsSpan(_vertices);
     public ReadOnlySpan<SkinVertex> Skins => CollectionsMarshal.AsSpan(_skins);
     public ReadOnlySpan<uint> Indices => CollectionsMarshal.AsSpan(_indices);
@@ -61,7 +64,7 @@ public sealed class ModelMesh
         for (int i = 0; i < made.Pivots.Length; i++) row.Pivots[i] = new Vector4(made.Pivots[i], 0);
         var moving = UnitModels.RigOf(made, still: blueprint.IsStructure || PoseRules.IsNaval(blueprint),
             ship: Rts.Sim.Naval.WalkingShips.IsWalkingShip(blueprint) ? size : default);
-        mesh.Rig = moving?.Rig;
+        (mesh.Rig, mesh.Muzzles) = (moving?.Rig, (made.Muzzles, made.Pivots.Length));
         mesh.Add(body, turret, made.Pivots, error: 0, moving?.Body, moving?.Turret);
         (row.Middle, row.Radius) = mesh.Sphere(made.Pivots);
         (row.Slack, row.TrackMiddle) = (mesh.Rig?.Slack ?? 0, mesh.Rig?.Parts.FirstOrDefault(p => p.Channel == RigChannel.Tread)?.Pivot.Y ?? 0);

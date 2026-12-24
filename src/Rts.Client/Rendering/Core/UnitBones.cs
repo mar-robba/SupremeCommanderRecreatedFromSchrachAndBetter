@@ -54,9 +54,7 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
         ref readonly UnitView unit = ref _now!.At(slot);
         ref readonly ModelRow model = ref pool[unit.Bp];
         ModelRig rig = pool.RigOf(unit.Bp)!;
-        UnitRow row = _poses!.At(slot, _part);
-        bool onFeet = rig.LegCycle > 0 && (PoseKind)model.Kind is PoseKind.Ground or PoseKind.Hover && StandOnFeet(rig, terrain, _poses.HeadingAt(slot, _part), ref row);
-        if (!onFeet) row = SpecialUnits.Moving(row, model, _time, slot);
+        UnitRow row = Placed(slot, model, rig);
         if (model.Turret == (uint)TurretMode.Spin) row.TurretYaw = _time * model.Spin + slot * 0.7f; // as Stand of units.glsl
 
         float walk = 0;
@@ -68,7 +66,7 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
             walk = UnitRenderer.WalkAmplitude(new Vector2(moved.X, moved.Z).Length() / UnitRig.TickSeconds, how.MaxSpeed * how.LandSpeedFactor);
         }
         bool paused = (unit.Flags & UnitFlags.Paused) != 0;
-        Way way = Travelled(slot, unit.Gen, row.Position, _poses.HeadingAt(slot, _part));
+        Way way = Travelled(slot, unit.Gen, row.Position, _poses!.HeadingAt(slot, _part));
         var motion = new PartsMotion(slot, _time, way.Length, walk, unit.WorkMode == BuilderMode.Build && unit.WorkProgress >= 0 && !paused, !paused, way.Ahead, way.Turned);
 
         while (_rows.Length < Count + rig.Bones) Array.Resize(ref _rows, _rows.Length * 2);
@@ -78,13 +76,7 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
         for (int pivot = 0; rig.PerPivot > 0 && pivot < rig.Pivots; pivot++)
         {
             float pitch = 0, since = float.PositiveInfinity;
-            if (weapons > 0)
-            {
-                int weapon = Math.Min(pivot, weapons - 1);
-                WeaponView aims = _now.WeaponOf(_now.SlotToView[slot], weapon);
-                pitch = known ? UnitRig.LerpAngle(_before!.WeaponOf(_before.SlotToView[slot], weapon).Pitch, aims.Pitch, _part) : aims.Pitch;
-                since = UnitRig.SinceShot(aims.ShotTick, _before != null ? _before.Tick + _part : _now.Tick);
-            }
+            if (weapons > 0) (pitch, since) = Aim(slot, Math.Min(pivot, weapons - 1), known);
             Turret(rig, pivot, motion, pitch, since, bones);
         }
 
@@ -94,6 +86,68 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
         Count += rig.Bones;
         return UnitEntry.FrameRow | (uint)(frame.Count - 1);
     }
+
+    /// <summary>Where a unit near the camera stands in this frame, with what the shader adds to a row of the tick.</summary>
+    UnitRow Placed(int slot, in ModelRow model, ModelRig? rig)
+    {
+        UnitRow row = _poses!.At(slot, _part);
+        bool onFeet = rig is { LegCycle: > 0 } && (PoseKind)model.Kind is PoseKind.Ground or PoseKind.Hover && StandOnFeet(rig, terrain, _poses.HeadingAt(slot, _part), ref row);
+        return onFeet ? row : SpecialUnits.Moving(row, model, _time, slot);
+    }
+
+    (float Pitch, float Since) Aim(int slot, int weapon, bool known)
+    {
+        WeaponView aims = _now!.WeaponOf(_now.SlotToView[slot], weapon);
+        return (known ? UnitRig.LerpAngle(_before!.WeaponOf(_before.SlotToView[slot], weapon).Pitch, aims.Pitch, _part) : aims.Pitch,
+            UnitRig.SinceShot(aims.ShotTick, _before != null ? _before.Tick + _part : _now.Tick));
+    }
+
+    /// <summary>The mouth of a barrel in the pose of this frame, where a shot, its flash, its light and a beam begin. Worked out when one asks; only
+    /// <see cref="Begin"/> must have been called. Beyond <see cref="UnitRenderer.AnimNearDistance"/>, or without moving parts, on the turret as it was built.</summary>
+    /// <param name="barrel">Taken modulo the turret's barrels.</param>
+    /// <returns>False: no such unit or no barrels, or this weapon does not aim where the turret points (the shot then starts where the sim says).</returns>
+    public bool TryMuzzle(UnitHandle of, int weapon, int barrel, Vector3 camera, out Vector3 tip)
+    {
+        tip = default;
+        int slot = of.Index;
+        if (_poses == null || of.Generation == 0 || !_now!.TryGetUnit(slot, of.Generation, out UnitView unit)) return false;
+        ref readonly ModelRow model = ref pool[unit.Bp];
+        var (muzzles, pivots) = pool.MuzzlesOf(unit.Bp);
+        int weapons = Math.Min(pool.Blueprints[unit.Bp].Weapons.Length, UnitStore.MaxWeapons);
+        if (muzzles is not { Length: > 0 } || weapons == 0 || pivots == 0 || model.Turret != (uint)TurretMode.Weapon) return false;
+        weapon = Math.Clamp(weapon, 0, weapons - 1);
+        if (MathF.Abs(DMath.AngleDiff(_now.WeaponOf(_now.SlotToView[slot], weapon).Yaw, unit.TurretHeading)) > UnitRenderer.MuzzleYawTolerance) return false;
+
+        ModelRig? rig = pool.RigOf(unit.Bp);
+        UnitRow row = Placed(slot, model, null);
+        MuzzleTip muzzle = muzzles[(barrel % muzzles.Length + muzzles.Length) % muzzles.Length];
+        int pivot = Math.Min(weapon, pivots - 1);
+        Vector3 onTurret = muzzle.Tip;
+        if (rig != null && UnitRenderer.AnimOn && Vector3.DistanceSquared(row.Position, camera) <= UnitRenderer.AnimNearDistance * UnitRenderer.AnimNearDistance)
+        {
+            row = Placed(slot, model, rig);
+            bool known = _before != null && _before.TryGetUnit(slot, unit.Gen, out _);
+            var (pitch, since) = Aim(slot, Math.Min(pivot, weapons - 1), known);
+            onTurret = OnBarrel(rig, muzzle, pitch, since);
+        }
+        Vector4 at = model.Pivots[pivot];
+        tip = row.Placed(new(at.X, at.Y, at.Z)) + Vector3.TransformNormal(onTurret * row.Scale, PoseRules.Turret(PoseRules.Body(row.Position, row.Rotation), row.TurretYaw));
+        return true;
+    }
+
+    /// <summary>From its pivot, where its barrel has it: raised, and back after a shot.</summary>
+    public static Vector3 OnBarrel(ModelRig rig, in MuzzleTip muzzle, float pitch, float since)
+    {
+        foreach (UnitPart part in rig.Parts)
+        {
+            if (!part.OnTurret || part.Pivot != muzzle.Pivot || part.Channel is not (RigChannel.Pitch or RigChannel.Recoil)) continue;
+            BoneRow bone = Slid(part, part.Channel == RigChannel.Pitch ? Raised(pitch) : Quaternion.Identity, since);
+            return bone.Position + Vector3.Transform(muzzle.Tip, bone.Rotation);
+        }
+        return muzzle.Tip;
+    }
+
+    static Quaternion Raised(float pitch) => Quaternion.CreateFromAxisAngle(Vector3.UnitX, -pitch);
 
     Way Travelled(int slot, int gen, Vector3 at, float heading)
     {
@@ -194,7 +248,7 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
             if (!part.OnTurret) continue;
             bones[part.Bone + pivot * rig.PerPivot - (int)UnitVertex.FirstMoving] = part.Channel switch
             {
-                RigChannel.Pitch => Slid(part, Quaternion.CreateFromAxisAngle(Vector3.UnitX, -pitch), since),
+                RigChannel.Pitch => Slid(part, Raised(pitch), since),
                 RigChannel.Recoil => Slid(part, Quaternion.Identity, since),
                 RigChannel.Spin => Spun(part, motion),
                 _ => BoneRow.Rest,

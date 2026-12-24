@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Client.Rendering;
 using Rts.Client.ShaderData;
+using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -220,4 +221,79 @@ public class UnitBonesTests
         Assert.Equal([0.1f, 0.1f, 0.2f, 0.2f, 0.3f, 0.3f], bones[1..].Select(b => MathF.Round(2 * MathF.Asin(-b.Rotation.X), 4)));
         Assert.Equal(1, bones[0].Scale);
     }
+
+    /// <summary>The mouth of every barrel in the pose of the frame against the matrices of <see cref="UnitRig"/>: raised, sliding back, on the turret as built from afar; and
+    /// none where the weapon aims elsewhere than the turret.</summary>
+    [Fact]
+    public void AShotLeavesTheBarrelAsItIsDrawn() => UnitGpu.Run(device =>
+    {
+        var hills = PoseTableTests.Hills;
+        using var pool = new MeshPool(device, Db);
+        pool.Fill(Enumerable.Range(0, Db.Count));
+        using var poses = new PoseTable(Db, hills, 0);
+        SimSnapshot before = PoseTableTests.Crowd(4, 1200, hills), now = PoseTableTests.Crowd(5, 1200, hills);
+        const float part = 0.4f, time = 7.3f;
+        for (int k = 0; k < now.UnitCount; k++)
+            for (int w = 0; w < UnitStore.MaxWeapons; w++)
+                before.Weapons[k * UnitStore.MaxWeapons + w] = now.Weapons[k * UnitStore.MaxWeapons + w] =
+                    new WeaponView { Yaw = now.Units[k].TurretHeading, Pitch = 0.1f * (k % 7) - 0.1f, ShotTick = k % 3 == 0 ? 4 : k % 3 == 1 ? 3 : -1 };
+        poses.Build(before, null);
+        poses.Build(now, before);
+        var frame = new FrameUnits();
+        var bones = new UnitBones(pool, frame, hills);
+        bones.Begin(poses, before, now, part, time);
+        var (raised, back, plain, second) = (0, 0, 0, 0);
+        for (int k = 0; k < now.UnitCount; k++)
+        {
+            ref readonly UnitView unit = ref now.Units[k];
+            var of = new UnitHandle(unit.Index, unit.Gen);
+            var (muzzles, turrets) = pool.MuzzlesOf(unit.Bp);
+            int weapons = Math.Min(Db[unit.Bp].Weapons.Length, UnitStore.MaxWeapons);
+            if (muzzles!.Length == 0 || weapons == 0 || turrets == 0 || pool[unit.Bp].Turret != (uint)TurretMode.Weapon)
+            {
+                Assert.False(bones.TryMuzzle(of, 0, 0, unit.Pos, out _));
+                continue;
+            }
+            ModelRig? rig = pool.RigOf(unit.Bp);
+            UnitRow row = SpecialUnits.Moving(poses.At(unit.Index, part), pool[unit.Bp], time, unit.Index), far = row;
+            if (rig != null) { bones.Take(unit.Index); row = frame.Rows[^1]; }
+            for (int shot = 0; shot < weapons * muzzles.Length; shot++)
+            {
+                int weapon = shot % weapons, barrel = shot + muzzles.Length, turret = Math.Min(weapon, turrets - 1);
+                MuzzleTip muzzle = muzzles[shot % muzzles.Length];
+                WeaponView aims = now.WeaponOf(k, Math.Min(turret, weapons - 1));
+                UnitPart? gun = rig?.Parts.FirstOrDefault(p => p.OnTurret && p.Channel is RigChannel.Pitch or RigChannel.Recoil && p.Pivot == muzzle.Pivot);
+                Matrix4x4 moved = Matrix4x4.Identity;
+                Assert.Equal(muzzle.Pitches, gun?.Channel == RigChannel.Pitch); // no barrel misses its part
+                if (gun != null)
+                {
+                    float slide = UnitRig.Recoil(UnitRig.SinceShot(aims.ShotTick, before.Tick + part), gun.Amount);
+                    moved = Matrix4x4.CreateTranslation(0, 0, -slide) * UnitRig.About(gun.Pivot, Matrix4x4.CreateRotationX(-aims.Pitch), Matrix4x4.Identity);
+                    if (aims.Pitch != 0) raised++;
+                    if (slide > 0.02f) back++;
+                }
+                else plain++;
+                if (turret > 0) second++;
+                string who = $"{Db[unit.Bp].Id}, weapon {weapon}, barrel {barrel}";
+                Assert.True(bones.TryMuzzle(of, weapon, barrel, unit.Pos, out Vector3 near), who);
+                Close(Vector3.Transform(muzzle.Tip, moved * OnTurret(row, turret)), near, who);
+                Assert.True(bones.TryMuzzle(of, weapon, barrel, unit.Pos + new Vector3(0, 200, 0), out Vector3 distant), who);
+                Close(Vector3.Transform(muzzle.Tip, OnTurret(far, turret)), distant, who + " from afar");
+            }
+            now.Weapons[k * UnitStore.MaxWeapons].Yaw += 1;
+            Assert.False(bones.TryMuzzle(of, 0, 0, unit.Pos, out _));
+
+            Matrix4x4 OnTurret(UnitRow stands, int turret)
+            {
+                Matrix4x4 body = PoseRules.Body(stands.Position, stands.Rotation), turned = PoseRules.Turret(body, stands.TurretYaw);
+                Vector4 at = pool[now.Units[k].Bp].Pivots[turret];
+                turned.Translation = Vector3.Transform(new Vector3(at.X, at.Y, at.Z), body);
+                return turned;
+            }
+        }
+        // Only two builders make a barrel that is a part of its own (UnitModels.cs, UnitModels.Nitrous.cs): few units of the crowd have one.
+        Assert.True(raised >= 2 && back >= 2 && plain > 20 && second > 5, $"{raised} raised, {back} sliding back, {plain} of a rigid turret, {second} on a second turret");
+
+        static void Close(Vector3 rule, Vector3 found, string who) => Assert.True(Vector3.Distance(rule, found) < 0.01f, $"{who}: {found}, not {rule}");
+    });
 }
