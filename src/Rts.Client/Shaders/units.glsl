@@ -63,6 +63,8 @@ UnitRow RowOf(View view, UnitRows before, UnitRows now, UnitRows ofFrame, uint e
 }
 
 uint ModelOf(UnitRow row) { return row.modelAndArmy & 0xffffu; }
+// The height in the model up to which a unit under construction is there.
+float CutOf(ModelRow model, float built) { return mix(model.minY - 0.01, model.maxY + 0.01, built); }
 uint ArmyOf(UnitRow row) { return row.modelAndArmy >> 16; }
 
 vec3 UnpackedNormal(uint packed) {
@@ -84,22 +86,24 @@ struct UnitCorner {
     vec3 normal;
 };
 
-// A corner of a unit's model at this frame. "pose": from RowOf. "entry" only shifts what repeats, so that units do not move in step.
+// A corner of a unit's model at this frame. "pose": from RowOf. "entry" only shifts what repeats, so that units do not move in step. A frame row
+// stands as it was written: what moves by itself is in it already (FrameUnits.cs).
 UnitCorner Stand(UnitRow pose, ModelRows models, uint entry, float time, UnitVertex corner) {
     uint model = ModelOf(pose), kind = models.rows[model].kind;
-    float phase = float(entry & ~FrameRowEntry);
+    bool still = (entry & FrameRowEntry) != 0 || pose.built < 1; // nothing moves by itself before it is finished
+    float phase = float(entry);
     vec3 up = Turned(pose.rotation, vec3(0, 1, 0)), ahead = Turned(pose.rotation, vec3(0, 0, 1));
-    if (kind == KindAir) pose.position.y += sin(time * 1.7 + phase * 0.37) * 0.08;
-    if (kind == KindNaval) {
+    if (kind == KindAir && !still) pose.position.y += sin(time * 1.7 + phase * 0.37) * 0.08;
+    if (kind == KindNaval && !still) {
         float t = time * 1.3 + phase * 0.61;
         pose.position.y += sin(t) * 0.05;
         up = normalize(vec3(0, 1, 0) + cross(vec3(0, 1, 0), ahead) * (sin(t * 0.8) * 0.03) + ahead * (sin(t * 1.1) * 0.02));
     }
     mat3 axes = Axes(up, ahead, ahead);
-    vec3 inModel = vec3(corner.x, corner.y, corner.z);
+    vec3 pressed = vec3(1, 1 - float(pose.flags >> 16) / 65535, 1), inModel = vec3(corner.x, corner.y, corner.z) * pressed;
     if ((corner.boneAndPivot & 0xffffu) == TurretBone) {
-        pose.position += axes * (models.rows[model].pivots[corner.boneAndPivot >> 16].xyz * pose.scale);
-        float yaw = models.rows[model].turret == TurretSpins ? time * models.rows[model].spin + phase * 0.7 : pose.turretYaw;
+        pose.position += axes * (models.rows[model].pivots[corner.boneAndPivot >> 16].xyz * pressed * pose.scale);
+        float yaw = models.rows[model].turret == TurretSpins && !still ? time * models.rows[model].spin + phase * 0.7 : pose.turretYaw;
         axes = Axes(up, vec3(cos(yaw), 0, sin(yaw)), axes[2]);
     }
     return UnitCorner(pose.position + axes * (inModel * pose.scale), axes * UnpackedNormal(corner.normal));

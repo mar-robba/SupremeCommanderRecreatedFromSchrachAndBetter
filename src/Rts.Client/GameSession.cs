@@ -50,6 +50,7 @@ public sealed partial class GameSession : IDisposable
     /// <summary>(VK5) Ground and fog on Vulkan; null on OpenGL.</summary>
     private readonly SceneMap? _sceneMap;
     private readonly UnitPass? _units; // (R4) the units on Vulkan
+    private readonly UnitMarks? _marks; // (R6) their icons, ticks and dots
     private readonly UnitRenderer _unitR = null!;
     private readonly EffectsRenderer _fx = null!;
     private readonly FogRenderer _fog;
@@ -105,7 +106,12 @@ public sealed partial class GameSession : IDisposable
         else _sceneMap = Gfx.Frame.Scene.Load(terrain, cfg.EffectiveBiome); // (VK5)
         GpuMemory.Claim("ground+water"); // (R1)
         if (!Gfx.Vulkan) _unitR = new UnitRenderer(db, terrain);
-        else _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
+        else
+        {
+            _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
+            _marks = Gfx.Frame.Scene.LoadMarks(db, _units.Table); // (R6)
+            _sceneMap!.Wrecks = new SceneWrecks(Gfx.Frame.Device, _units.Pool, terrain) { DeathShows = (id, bp, place) => _fx.Deaths.WreckVisibility(id, bp, place) }; // (VK7)
+        }
         GpuMemory.Claim("units"); // (R1)
         if (!Gfx.Vulkan) _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;
@@ -122,6 +128,7 @@ public sealed partial class GameSession : IDisposable
         _fog = new FogRenderer(Ctx, Runner.ViewArmy >= 0);
         GpuMemory.Claim("fog"); // (R1)
         Ctx.Fog = _fog;
+        Ctx.Marks = _marks;
         Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
         _fx = new EffectsRenderer(Ctx, opt.FxTest);
         if (_units != null) _units.Selection.WarpsIn = (unit, gen) => _fx.Deaths.WarpFrac(unit, gen, out _);
@@ -200,6 +207,8 @@ public sealed partial class GameSession : IDisposable
     public FogRenderer Fog => _fog;
     /// <summary>(R4) What draws the units on Vulkan; null on OpenGL.</summary>
     public UnitPass? Units => _units;
+    /// <summary>(VK7) The wrecks on Vulkan; null on OpenGL.</summary>
+    public SceneWrecks? Wrecks => _sceneMap?.Wrecks;
     /// <summary>True in sandbox mode (snapshots carry <c>Sandbox</c> status).</summary>
     public bool IsSandbox => _sandbox != null;
 
@@ -241,6 +250,7 @@ public sealed partial class GameSession : IDisposable
         _unitR?.Dispose();
         _interp.Poses?.Dispose();
         _terrainR?.Dispose();
+        _marks?.Dispose();
         _units?.Dispose();
         _sceneMap?.Dispose();
     }

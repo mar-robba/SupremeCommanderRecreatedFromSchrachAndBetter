@@ -29,7 +29,7 @@ public class EffectsDrawTests
     internal static Camera3 From(Vector3 place, Vector3 to) => new(place, to, MathF.Abs(place.X - to.X) + MathF.Abs(place.Z - to.Z) < 0.1f ? -Vector3.UnitZ : Vector3.UnitY, 45, Projection.Perspective);
     internal static readonly Camera3 Slanted = From(new Vector3(32, 45, 62), new Vector3(32, Ground, 32));
 
-    private static Picture Frame(VulkanFrame frame, SceneMap map, Camera3 camera, EffectRows? cover, EffectRows? light, float near = 0.5f)
+    internal static Picture Frame(VulkanFrame frame, SceneMap map, Camera3 camera, EffectRows? cover, EffectRows? light, float near = 0.5f)
     {
         GameWindow.BeginFrame();
         FrameView.Of(camera, near, 5000, Width, Height);

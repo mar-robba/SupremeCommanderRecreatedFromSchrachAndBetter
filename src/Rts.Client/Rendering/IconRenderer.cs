@@ -43,6 +43,14 @@ public static unsafe class IconRenderer
         : bp.IsStructure ? UnitList.IconStructures
         : bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital ? UnitList.IconAir : UnitList.IconGround;
 
+    /// <summary>Side of its icon in pixels of the window.</summary>
+    public static float SideOf(UnitBlueprint bp) =>
+        bp.Has(UnitCategory.Experimental) ? 54
+        : bp.Has(UnitCategory.Commander) ? 40
+        : bp.Visual.Icon == "scu" ? 35
+        : bp.IsStructure ? (bp.Has(UnitCategory.Factory) ? 34 : 28)
+        : 23 + (bp.Tech - 1) * 4;
+
     private static void Init(BlueprintDb db)
     {
         _batch ??= new QuadBatch(Shaders.Icon.Shader);
@@ -54,12 +62,7 @@ public static unsafe class IconRenderer
         {
             var bp = db[i];
             _kind[i] = IconAtlas.KindOf(bp.Visual.Icon);
-            float s = bp.Has(UnitCategory.Experimental) ? 54
-                : bp.Has(UnitCategory.Commander) ? 40
-                : bp.Visual.Icon == "scu" ? 35
-                : bp.IsStructure ? (bp.Has(UnitCategory.Factory) ? 34 : 28)
-                : 23 + (bp.Tech - 1) * 4;
-            _size[i] = s;
+            _size[i] = SideOf(bp);
         }
     }
 

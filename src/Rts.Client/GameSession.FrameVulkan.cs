@@ -68,7 +68,11 @@ public sealed partial class GameSession
         // THE SCENE (VK5): its passes, the last one into Gfx.Frame.Target.
         FrameView.Of(_camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far, GameWindow.Width(), GameWindow.Height());
         Atmosphere.Update(_camera.Distance);
-        if (BareScene.Shows(ScenePart.Props)) _sceneMap!.Props!.Update(_interp.Mirror, prev, cur, alpha, FrameView.Current, _fx.Particles); // (VK7) before the effects: its flames show in this frame
+        if (BareScene.Shows(ScenePart.Props)) // (VK7) before the effects: its flames show in this frame
+        {
+            _sceneMap!.Props!.Update(_interp.Mirror, prev, cur, alpha, FrameView.Current, _fx.Particles);
+            _sceneMap.Wrecks!.Update(_interp.Mirror, cur.Tick, _sceneMap.Props.Tick, _sceneMap.Props.Part, FrameView.Current, _fx.Particles);
+        }
         _fx.Collect(dt, cur, prev, alpha, _interp.NewEffects); // (VK6) also the lights and the clock of clouds and water: before Record
         if (BareScene.Shows(ScenePart.Effects)) _fx.Upload(Gfx.Frame.Scene.EffectsDraw);
         if (_studio == null && BareScene.Shows(ScenePart.Shields))
@@ -90,7 +94,11 @@ public sealed partial class GameSession
         _prof.Lap("shapes3d");
         UnitPass? units = IconRenderer.MeshesVisible(_camera.Distance) && BareScene.Shows(ScenePart.Units) ? _units : null;
         units?.SetArmies(ctx.ArmyColors);
-        units?.Update(_interp.Poses!, cur);
+        if (units != null)
+        {
+            units.Update(_interp.Poses!, cur);
+            SpecialUnits.Collect(units, _interp.Poses!, prev, cur, alpha, Atmosphere.Time, _fx.Drones, _fx.Deaths);
+        }
         _prof.Lap("units");
         Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha, units);
         _prof.Lap("scene");
@@ -109,9 +117,15 @@ public sealed partial class GameSession
         SelectionBrackets.DrawScreen(ctx, _selection, cur, alpha); // (I3) corner brackets + control group digits
         _prof.Lap("brackets");
 
+        float icons = IconRenderer.IconFade(_camera.Distance);
+        _marks!.Update(_interp.Poses!, cur, _selectedSet, ctx.ArmyColors, Gfx.Frame.Width / (float)Math.Max(1, GameWindow.Width()));
+        _marks.AddWrecks(_sceneMap!.Wrecks!.Rows, icons); // (VK7) under the icons
+        _marks.Add(UnitMarks.Marks.Icons, icons);
         _prof.Lap("icons");
-        _fog.DrawBlips(cur, alpha);
-        HealthBars.Draw(ctx, _selectedSet, cur, alpha); // (I3) health / shield / build bars, veterancy, icon ticks
+        _marks.AddBlips(FrameClock.Time);
+        HealthBars.Zoom zoom = HealthBars.ZoomOf(_camera.Distance, IconRenderer.MeshesVisible(_camera.Distance)); // (R6)
+        if (zoom == HealthBars.Zoom.Icon) _marks.Add(UnitMarks.Marks.Ticks, icons);
+        else _marks.AddBars(_interp.Poses!.Lists, cur, _selectedSet, zoom, Menus.AppSettings.Current.AlwaysHealthBars); // (I3) health / shield / build bars, veterancy
         UpgradeOverlay.Draw(ctx, _interp.Poses!, cur, alpha);
         Rendering.Cad.CadDebug.DrawJoints(ctx.Camera.Camera); // (track C, C3) --cad-joints
         PingMarkers.DrawScreen(ctx, cur); // (7b) map pings

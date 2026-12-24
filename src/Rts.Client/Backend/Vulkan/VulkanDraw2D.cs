@@ -31,6 +31,13 @@ public struct FlatParameters
     public uint Nearest, Smoothing;
 }
 
+/// <summary>(R6) Something else that draws in the interface's pass, at a place in the list of <see cref="VulkanDraw2D.Insert"/>. It sets its own pipeline.</summary>
+public interface IDrawInInterface
+{
+    void Declare(GpuPass pass);
+    void Draw(GpuCommands commands, VulkanFrame frame, int what);
+}
+
 /// <summary>
 /// (VK4) <see cref="Draw2D"/> on Vulkan: the shapes of a frame are collected in window pixels, in the order they come, and
 /// <see cref="Record"/> draws them with one pipeline and one draw per scissor. Circles, rings, polygons and slanted lines get soft edges from the
@@ -38,7 +45,7 @@ public struct FlatParameters
 /// </summary>
 public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
 {
-    private readonly record struct Piece(int First, bool Cut, int X, int Y, int Width, int Height);
+    private readonly record struct Piece(int First, bool Cut, int X, int Y, int Width, int Height, IDrawInInterface? Before = null, int What = 0);
 
     private FlatShape[] _shapes = new FlatShape[4096];
     private int _count;
@@ -74,13 +81,21 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
     /// the first pass draws. A screenshot in the middle of the game's frame ends the device's frame between the two (<see cref="VulkanFrame.ReadScreen"/>).</summary>
     internal unsafe void Record(VulkanFrame frame)
     {
-        if (_count == 0) return;
+        if (_count == 0 && !_pieces.Exists(static p => p.Before != null)) return;
         if (_recorded == frame.Device.FrameNumber) throw new GpuException("the interface is recorded twice in one frame of the device");
         _recorded = frame.Device.FrameNumber;
         if (_count > _room) MakeRoom(_shapes.Length);
-        frame.Device.Upload<FlatShape>(_stream, 0, _shapes.AsSpan(0, _count));
         var commands = frame.Commands;
-        commands.Pass("interface").Color(frame.Target, frame.Background()).Reads(_stream).Begin();
+        GpuPass pass = commands.Pass("interface").Color(frame.Target, frame.Background());
+        if (_count > 0) // none: only marks of Insert
+        {
+            frame.Device.Upload<FlatShape>(_stream, 0, _shapes.AsSpan(0, _count));
+            pass.Reads(_stream);
+        }
+        IDrawInInterface? declared = null;
+        foreach (var p in _pieces)
+            if (p.Before is { } other && other != declared) (declared = other).Declare(pass);
+        pass.Begin();
         commands.SetPipeline(_pipeline);
         var window = new Vector2(Math.Max(1, GameWindow.Width()), Math.Max(1, GameWindow.Height()));
         float across = frame.Width / window.X, down = frame.Height / window.Y;
@@ -89,17 +104,23 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
             Size = window, Scale = across,
             Nearest = frame.Device.NumberOf(_nearest), Smoothing = frame.Device.NumberOf(_smoothing),
         };
-        ulong stream = commands.AddressOf(_stream);
+        ulong stream = _count > 0 ? commands.AddressOf(_stream) : 0;
         for (int i = 0; i < _pieces.Count; i++)
         {
             var p = _pieces[i];
             int shapes = (i + 1 < _pieces.Count ? _pieces[i + 1].First : _count) - p.First;
-            if (shapes == 0) continue;
+            if (shapes == 0 && p.Before == null) continue;
             if (!p.Cut) commands.Scissor(0, 0, frame.Width, frame.Height);
             else
             {
                 int x = (int)(p.X * across), y = (int)(p.Y * down);
                 commands.Scissor(x, y, (int)MathF.Ceiling((p.X + p.Width) * across) - x, (int)MathF.Ceiling((p.Y + p.Height) * down) - y);
+            }
+            if (p.Before != null)
+            {
+                p.Before.Draw(commands, frame, p.What);
+                commands.SetPipeline(_pipeline);
+                if (shapes == 0) continue;
             }
             parameters.Stream = stream + (ulong)p.First * (ulong)sizeof(FlatShape);
             commands.Push(parameters);
@@ -113,7 +134,7 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
     {
         var open = _pieces[^1];
         _pieces.Clear();
-        _pieces.Add(open with { First = 0 });
+        _pieces.Add(open with { First = 0, Before = null });
         _count = 0;
     }
 
@@ -134,8 +155,12 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
         _shapes[_count++] = new FlatShape { A = a, B = b, First = first, Second = second, Kind = kind, Picture = picture };
     }
 
-    private void Box(float x, float y, float width, float height, Colour colour) =>
-        Add(FlatShape.Kinds.Box, new Vector4(x, y, x + width, y + height), default, colour, colour);
+    private void Box(float x, float y, float width, float height, Colour colour) => Box(FlatShape.Kinds.Box, x, y, width, height, colour, colour);
+    /// <summary>Nothing for a side below 0: a panel too low for what it holds asks for such boxes.</summary>
+    private void Box(FlatShape.Kinds kind, float x, float y, float width, float height, Colour first, Colour second)
+    {
+        if (width > 0 && height > 0) Add(kind, new Vector4(x, y, x + width, y + height), default, first, second);
+    }
 
     /// <summary>What was drawn before it in this frame is gone.</summary>
     public void Clear(Colour colour)
@@ -176,9 +201,9 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
     }
 
     public void RectangleGradientV(int x, int y, int width, int height, Colour top, Colour bottom) =>
-        Add(FlatShape.Kinds.Box, new Vector4(x, y, x + width, y + height), default, top, bottom);
+        Box(FlatShape.Kinds.Box, x, y, width, height, top, bottom);
     public void RectangleGradientH(int x, int y, int width, int height, Colour left, Colour right) =>
-        Add(FlatShape.Kinds.BoxAcross, new Vector4(x, y, x + width, y + height), default, left, right);
+        Box(FlatShape.Kinds.BoxAcross, x, y, width, height, left, right);
 
     public void Triangle(Vector2 a, Vector2 b, Vector2 c, Colour colour) => Corners(FlatShape.Kinds.Triangle, a, b, c, colour);
 
@@ -217,6 +242,9 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
     }
 
     public void BeginScissor(int x, int y, int width, int height) => _pieces.Add(new Piece(_count, true, x, y, Math.Max(0, width), Math.Max(0, height)));
+    /// <summary>(R6) <paramref name="what"/> of <paramref name="other"/> is drawn here in the order, under the open scissor. All of a frame are of one object.</summary>
+    public void Insert(IDrawInInterface other, int what) => _pieces.Add(_pieces[^1] with { First = _count, Before = other, What = what });
+
     public void EndScissor() => _pieces.Add(new Piece(_count, false, 0, 0, 0, 0));
 
     /// <summary>The interface only lays its colours over what is there; the other modes are used by OpenGL's renderers in the world alone.</summary>

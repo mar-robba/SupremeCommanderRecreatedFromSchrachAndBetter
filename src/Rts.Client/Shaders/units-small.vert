@@ -21,8 +21,8 @@ void main() {
     float burnt = pose.damage > 0.5 ? Burnt(inModel, min(pose.damage * 2 - 1, 1)) : 0;
     vec2 made = (looks & WithSurfaces) != 0 ? materials.surfaces[models.rows[model].style * SurfaceKinds + SurfaceKind(corner.color)].xy : vec2(1, 0);
     placeAndRough = vec4(at.place, mix(made.x, 1, burnt * 0.7));
-    normalAndMetal = vec4(at.normal, OfLamp(color.a * 255) ? burnt - 1 : made.y);
-    colorAndOpen = vec4(mix(OwnColor(color, ArmyOf(pose)), Soot, burnt * 0.88), OpenOf(skin));
+    normalAndMetal = vec4(at.normal, OfLamp(color.a * 255) ? (burnt - 1) * Untinted(pose.tint) : made.y);
+    colorAndOpen = vec4(Tinted(mix(OwnColor(color, ArmyOf(pose)), Soot, burnt * 0.88), pose.tint), OpenOf(skin));
     pattern = 0;
     onFace = vec3(0, 0, inModel.y + ((corner.boneAndPivot & 0xffffu) == TurretBone ? models.rows[model].pivots[corner.boneAndPivot >> 16].y : 0));
     if (Skinned(skin)) {

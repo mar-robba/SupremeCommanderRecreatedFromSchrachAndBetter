@@ -9,5 +9,5 @@ layout(push_constant) uniform EffectParameters {
     float hot;       // the brightness of a glowing core
     uint litSmoke;   // 1 = sun and lights fall on smoke
 };
-const uint Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8; // PShape
+const uint Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8, Spark = 9, Field = 10; // PShape
 const uint Billboard = 0, Flat = 1, Along = 2, Net = 3;                                                     // PMode, EffectRow.Net; the odd ones lie on the ground

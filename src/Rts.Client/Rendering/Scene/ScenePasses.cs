@@ -75,6 +75,7 @@ public sealed class ScenePasses : IDisposable
     private readonly WaterPasses _water;
     private readonly SkyPicture _skyPicture;
     private readonly PropPass _props;
+    private readonly WreckPass _wrecks;
     /// <summary>(VK6) Takes the effects of the frame before <see cref="Record"/>.</summary>
     public EffectsDraw EffectsDraw { get; }
     /// <summary>(VK6) Takes the domes of the frame before <see cref="Record"/>.</summary>
@@ -101,9 +102,11 @@ public sealed class ScenePasses : IDisposable
         _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
         _shapes = new WorldShapes(device);
         _unitPipelines = new UnitPipelines(device, WorldFormat);
+        _marks = UnitMarks.Pipeline(device);
         _water = new WaterPasses(device);
         _skyPicture = new SkyPicture(device);
         _props = new PropPass(device);
+        _wrecks = new WreckPass(device);
         EffectsDraw = new EffectsDraw(device);
         ShieldsDraw = new ShieldsDraw(device);
     }
@@ -124,11 +127,16 @@ public sealed class ScenePasses : IDisposable
         return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits) { Props = deposits ? new SceneProps(_device, terrain, biome) : null };
     }
 
+    private readonly PipelineHandle _marks;
+
+    /// <summary>(R6) Icons, ticks and dots of a game; the session frees them.</summary>
+    public UnitMarks LoadMarks(Rts.Sim.Data.BlueprintDb blueprints, UnitTable poses) => new(_device, _marks, _frame, poses, blueprints);
+
     /// <summary>The units of a game, with the models of its factions; the session frees it.</summary>
     public UnitPass LoadUnits(Rts.Sim.Data.BlueprintDb blueprints, Rts.Sim.Map.Terrain terrain, IReadOnlyCollection<string> factions)
     {
         var units = new UnitPass(_device, _unitPipelines, blueprints, terrain, _skins ??= new UnitSkins(_device));
-        units.Pool.Fill(MeshPool.Of(blueprints, factions));
+        units.Pool.Fill(MeshPool.Of(blueprints, factions).Append(units.Pool.Drone));
         return units;
     }
 
@@ -169,14 +177,15 @@ public sealed class ScenePasses : IDisposable
 
         if (units != null) units.Shown = UnitRenderer.UnitMeshFade(Atmosphere.CameraDistance);
         units?.Choose(view, shadows ? sun : null, height);
-        if (shadows) SunShadow(commands, units);
+        map.Wrecks?.Choose(view, shadows ? sun : null, height);
+        if (shadows) SunShadow(commands, map, units);
         if (map.Water is { } wet) _water.Wakes(commands, wet);
         _water.Look(map.Water, FrameView.Current);
         World(commands, map, units, width, height, shadows);
         if (_water.Mirrors) MirroredSky(commands, new Vector2(camera.Target.X, camera.Target.Z));
         _water.Copy(commands, _picture, _smooth, width, height);
         _water.Mirror(commands, _picture, _solidDepth, _smooth, _frame, width, height);
-        Blended(commands, map, width, height);
+        Blended(commands, map, units, width, height);
         bool glow = quality is { Enabled: true, Bloom: true };
         if (glow) Bloom(frame, width, height);
         Composite(frame, quality, width, height, glow);
@@ -206,13 +215,15 @@ public sealed class ScenePasses : IDisposable
     }
 
     /// <summary>What stands between the sun and the ground, as the sun sees it: depth alone, the nearer to the sun wins.</summary>
-    private void SunShadow(GpuCommands commands, UnitPass? units)
+    private void SunShadow(GpuCommands commands, SceneMap map, UnitPass? units)
     {
         GpuPass pass = commands.Pass("sun shadow").Depth(_shadowMap).Reads(_frame);
         units?.Declare(pass, fromSun: true);
+        map.Wrecks?.Declare(pass, fromSun: true);
         pass.Begin();
         // Who casts beside the units comes here (VK7's trees): a vertex shader alone, Depth = true, no colour, 1 sample, and never a target of this frame read.
         units?.Draw(commands, new(commands.AddressOf(_frame), 0), fromSun: true, samples: 1, default, Atmosphere.Time);
+        _wrecks.Draw(commands, map.Wrecks, Blocks(commands), 0, fromSun: true, default, samples: 1);
         commands.EndPass();
     }
 
@@ -231,6 +242,7 @@ public sealed class ScenePasses : IDisposable
         if (shadows) pass.Reads(_shadowMap);
         units?.Declare(pass, fromSun: false);
         map.Props?.Declare(pass);
+        map.Wrecks?.Declare(pass, fromSun: false);
         map.Declare(pass.Reads(_frame).Reads(_lights)).Begin();
         commands.Area(width, height);
         var (view, sun, fog, sky) = Blocks(commands);
@@ -253,6 +265,7 @@ public sealed class ScenePasses : IDisposable
         }
         units?.Draw(commands, new(view, commands.AddressOf(_lights)), fromSun: false, _sampleCount, shadow, Atmosphere.Time);
         _props.Draw(commands, map.Props, (view, sun, fog, sky), commands.AddressOf(_lights), shadow, _sampleCount);
+        _wrecks.Draw(commands, map.Wrecks, (view, sun, fog, sky), commands.AddressOf(_lights), fromSun: false, shadow, _sampleCount);
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
         commands.Draw(3);
@@ -260,22 +273,23 @@ public sealed class ScenePasses : IDisposable
     }
 
     /// <summary>
-    /// (VK6) Over the finished world, in this order: water, what lies under it, effects, shields, and last the overlays. One sample: a shader makes
+    /// (VK6) Over the finished world, in this order: water, what lies under it, holograms and the cloaked (<see cref="UnitPass.DrawOver"/>), effects, shields, and last the overlays. One sample: a shader makes
     /// its own edges soft. <see cref="_solidDepth"/> hides what is behind it, nothing writes into it, and a shader finds the solid thing behind its
     /// pixel there: <c>texelFetch</c> at gl_FragCoord, then <c>AheadOf</c> of view.glsl. Pipelines: <c>Depth, DepthKept</c>,
     /// <see cref="GpuBlend.Premultiplied"/>, 1 sample; they write color and alpha as they are, never <c>ToWorld</c>. A part that needs a pass of its own
     /// ends this one and begins another of the same name.
     /// </summary>
-    private void Blended(GpuCommands commands, SceneMap map, int width, int height)
+    private void Blended(GpuCommands commands, SceneMap map, UnitPass? units, int width, int height)
     {
         GpuPass pass = commands.Pass("blended").Color(_picture, clear: null).Behind(_solidDepth).Reads(_frame).Reads(_lights);
         DeclareWater(map.Declare(pass), map);
         DeclareEffects(pass);
+        units?.DeclareOver(pass);
         _shapes.Declare(pass).Begin();
         commands.Area(width, height);
         ulong view = Blocks(commands).View;
         Water(commands, map, width, height);
-        // Submerged units (R5) come here.
+        units?.DrawOver(commands, new(view, commands.AddressOf(_lights)), Atmosphere.Time);
         Effects(commands, map, width, height);
         _shapes.Draw(commands, view, width, height); // what Draw3D collected: no water or smoke covers what the player must read
         commands.EndPass();
@@ -376,7 +390,9 @@ public sealed class ScenePasses : IDisposable
         FreeSampleTargets();
         _shapes.Dispose();
         _props.Dispose();
+        _wrecks.Dispose();
         _unitPipelines.Dispose();
+        _device.Destroy(_marks);
         _skins?.Dispose();
         _water.Dispose();
         _skyPicture.Dispose();
