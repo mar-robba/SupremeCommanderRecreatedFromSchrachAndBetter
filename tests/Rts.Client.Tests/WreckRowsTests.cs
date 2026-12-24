@@ -327,7 +327,7 @@ public class WreckRowsTests
             ref ModelRow model = ref Models[bp == null ? MeshPool.RubbleOf(Db) : p.Bp];
             rows[i] = WreckRow.Of(p, bp, bp == null ? MeshPool.RubbleOf(Db) : p.Bp, model.MaxY - model.MinY, Water, i % 9 == 8 ? WreckRow.LongAgo : now - ages[i % 8]);
             normals[i] = Vector3.Normalize(new Vector3(_random.NextSingle() - 0.5f, _random.NextSingle() - 0.5f, _random.NextSingle() - 0.5f));
-            corners[i] = new UnitVertex { Position = new(_random.NextSingle() * 3 - 1, _random.NextSingle() * 2, _random.NextSingle() * 3 - 1), Normal = UnitVertex.PackedNormal(normals[i]), BoneAndPivot = i % 2 == 0 ? 0 : UnitVertex.TurretBone | (uint)(i % 6) << 16 };
+            corners[i] = new UnitVertex { Position = new(_random.NextSingle() * 3 - 1, _random.NextSingle() * 2, _random.NextSingle() * 3 - 1), Normal = UnitVertex.PackedNormal(normals[i]), BoneAndPivot = i % 2 == 0 ? 0 : UnitVertex.OnTurret(i % 6) };
         }
         var camera = new Vector3(100, 40, 90);
         using Stream code = typeof(WreckRowsTests).Assembly.GetManifestResourceStream("check-wrecks.comp.spv")!;

@@ -48,9 +48,9 @@ UnitCorner Lie(View view, WreckRow row, ModelRows models, WreckPose pose, float 
     bool structure = (row.model & StructureWreck) != 0, air = (row.model & AirWreck) != 0;
     vec4 random = vec4(unpackUnorm2x16(row.random12), unpackUnorm2x16(row.random34));
     vec3 v = vec3(corner.x, corner.y, corner.z), n = UnpackedNormal(corner.normal);
-    if ((corner.boneAndPivot & 0xffffu) == TurretBone) {
+    if (TurretOf(corner) != 0) { // its moving parts lie as they were built
         uint model = row.model & 0xffffu;
-        vec3 pivot = models.rows[model].pivots[corner.boneAndPivot >> 16].xyz;
+        vec3 pivot = models.rows[model].pivots[TurretOf(corner) - 1].xyz;
         float yaw = (random.z * 2 - 1) * 3.14159265, side = random.x < 0.5 ? -1 : 1;
         v = AboutY(yaw, v);
         n = AboutY(yaw, n);

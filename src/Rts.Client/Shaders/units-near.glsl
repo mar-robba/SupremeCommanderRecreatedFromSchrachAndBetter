@@ -18,17 +18,18 @@ void main() {
     UnitRow pose = RowOf(view, before, now, ofFrame, entry);
     UnitVertex corner = vertices.vertices[gl_VertexIndex];
     SkinVertex skin = skins.vertices[gl_VertexIndex];
-    UnitCorner at = Stand(pose, models, entry, time, corner);
+    UnitCorner at = Stand(pose, models, bones, entry, time, corner);
     uint model = ModelOf(pose);
     gl_Position = ToScreen(view, at.place);
     place = at.place;
     normal = at.normal;
     color = unpackUnorm4x8(corner.color);
-    bool ofTurret = (corner.boneAndPivot & 0xffffu) == TurretBone;
-    inModel = vec4(corner.x, corner.y, corner.z, corner.y + (ofTurret ? models.rows[model].pivots[corner.boneAndPivot >> 16].y : 0));
+    inModel = vec4(corner.x, corner.y, corner.z, HeightOf(models, model, corner));
     normalInModel = UnpackedNormal(corner.normal);
     edges = vec4(unpackHalf2x16(skin.edges01), unpackHalf2x16(skin.edges23));
     onFace = vec3(unpackHalf2x16(skin.place), OpenOf(skin.skin));
+    if (IsTrack(color) && (skin.skin & 0x8000u) != 0) // an automatic skin has no place of its own: how far the links ran, and the height that parts the two runs
+        onFace.xy = BoneOf(corner) >= FirstMoving && pose.bones != 0 ? vec2(bones.rows[(pose.bones & 0x3fffffu) + BoneOf(corner) - FirstMoving].rotation.w, models.rows[model].trackMiddle) : vec2(0);
     skinArmyTint = uvec3(skin.skin, ArmyOf(pose), pose.tint);
     vec2 made = (looks & WithSurfaces) != 0 ? materials.surfaces[models.rows[model].style * SurfaceKinds + SurfaceKind(corner.color)].xy : vec2(1, 0);
     surface = vec4(made, models.rows[model].detail, clamp(pose.damage * 2 - 1, 0, 1)); // DamageRules.Damage: from half on it shows

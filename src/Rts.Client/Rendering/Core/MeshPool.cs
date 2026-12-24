@@ -18,6 +18,8 @@ public sealed class MeshPool : IDisposable
     readonly GpuDevice _device;
     readonly BlueprintDb _blueprints;
     readonly ModelRow[] _rows;
+    readonly ModelRig?[] _rigs;
+    readonly (MuzzleTip[] OfOne, int Turrets)[] _muzzles;
     readonly UnitBlueprint[] _extra;
     long _vertexRoom, _indexRoom;
 
@@ -26,6 +28,7 @@ public sealed class MeshPool : IDisposable
     {
         (_device, _blueprints, _vertexRoom, _indexRoom, _extra) = (device, blueprints, vertices, indices, extra ?? []);
         _rows = new ModelRow[FirstExtra + _extra.Length];
+        (_rigs, _muzzles) = (new ModelRig?[_rows.Length], new (MuzzleTip[], int)[_rows.Length]);
         Vertices = device.CreateBuffer("units", "model vertices", _vertexRoom * Unsafe.SizeOf<UnitVertex>());
         Skins = device.CreateBuffer("units", "model skins", _vertexRoom * Unsafe.SizeOf<SkinVertex>());
         Indices = device.CreateBuffer("units", "model indices", _indexRoom * sizeof(uint));
@@ -74,6 +77,11 @@ public sealed class MeshPool : IDisposable
         }
     }
 
+    /// <summary>The moving parts of a model that is here; null: none.</summary>
+    public ModelRig? RigOf(int model) => _rigs[model];
+    /// <summary>As <see cref="ModelMesh.Muzzles"/>; none before the model is here.</summary>
+    public (MuzzleTip[]? OfOne, int Turrets) MuzzlesOf(int model) => _muzzles[model];
+
     /// <summary>While a game loads: makes the models that are not here yet, on all threads, and places them in the order asked.</summary>
     public void Fill(IEnumerable<int> models)
     {
@@ -111,6 +119,7 @@ public sealed class MeshPool : IDisposable
         }
         _device.Upload<ModelRow>(Models, (long)model * Unsafe.SizeOf<ModelRow>(), [row]);
         _rows[model] = row;
+        (_rigs[model], _muzzles[model]) = (mesh.Rig, mesh.Muzzles);
         UsedVertices += mesh.Vertices.Length;
         UsedIndices += mesh.Indices.Length;
     }

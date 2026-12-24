@@ -97,19 +97,24 @@ public class SpecialUnitsTests
     public void WhoStandsDeepUnderWaterGlows() => InterfaceSheetTests.Run(Width, Height, frame =>
     {
         int walker = Db.IndexOf("cybran_x_megalith");
-        Picture Under(float water, int glows)
+        Picture Under(float water, int glows, int bp)
         {
             var sea = new Terrain(128, 128, Enumerable.Repeat(10f, 129 * 129).ToArray(), water, [], [new Vector2(20, 20), new Vector2(100, 100)], 1);
             using UnitPass units = frame.Scene.LoadUnits(Db, sea, ["cybran"]);
-            SimSnapshot tick = Tick(1, (walker, Middle));
+            SimSnapshot tick = Tick(1, (bp, Middle));
             (tick.Units[0].Heading, tick.Units[0].TurretHeading) = (0.7f, 1.9f);
             Picture picture = World(frame, units, tick);
-            foreach (UnitRow light in units.OfFrame.Rows) Assert.Equal(1.9f, light.TurretYaw, 0.001f); // on the solid unit's turret, wherever the body looks
+            foreach (UnitRow light in units.OfFrame.Rows)
+            {
+                Assert.Equal(1.9f, light.TurretYaw, 0.001f); // on the solid unit's turret, wherever the body looks
+                Assert.Equal(Middle.Y + PoseRules.Bob(PoseRules.KindOf(Db[bp]), Atmosphere.Time, 0), light.Position.Y, 0.001f); // and it goes up and down with it
+            }
             var (from, to) = units.Seen.Of(UnitWay.Cloaked);
             Assert.Equal((glows, 1), (to - from, units.Shading.Units));
             return picture;
         }
-        Picture shallow = Under(12, 0), deep = Under(22, 1);
+        Picture shallow = Under(12, 0, walker), deep = Under(22, 1, walker);
+        Under(22, 1, Db.IndexOf("cybran_t1_sub"));
         Assert.InRange(Changed(shallow, deep), 100, 40000);
         Assert.True(Bright(deep) > Bright(shallow), "the light over a deep unit makes it darker");
     });
@@ -213,7 +218,7 @@ public class SpecialUnitsTests
         }
         using UnitPass units = frame.Scene.LoadUnits(Db, Flat, ["uef"]);
         Picture without = World(frame, units, Loaded(1, 0)), with = World(frame, units, Loaded(2, 4));
-        Assert.Equal((4, 5, 5), (units.OfFrame.Count, units.Seen.Units, units.Shading.Units));
+        Assert.Equal((5, 5, 5), (units.OfFrame.Count, units.Seen.Units, units.Shading.Units)); // the transport is a row of the frame too: it has parts that move
         Assert.InRange(Changed(without, with), 50, 20000);
         UnitRow row = units.OfFrame.Rows[0];
         float top = row.Position.Y + units.Pool[tank].MaxY * row.Scale, belly = Middle.Y + 5 + PoseRules.Bob(PoseKind.Air, Atmosphere.Time, 0) + units.Pool[transport].MinY;

@@ -157,13 +157,13 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   the place where `water.frag` reads it. Only what the screen shows can be in it, and only what is solid: elsewhere the water keeps the sky. All pixels take the same steps: a different
   start for each made a comb of the upper edges and cost half as much again, because neighbours no longer read neighbouring depths. Its price is the reading of the depth; a quarter of its pixels
   still took 0.6 of the time. `--wake x,z,radius` lays foam by hand, for the pictures of the tests.
-- What the water costs, card ms at 1080p on the Radeon 780M (archipelago, `--bare`, Release, 2026-12-24, mains, profile `performance`, quiet machine, three runs within 0.05). The
-  water of Vulkan is cheaper than OpenGL's near and far; its pass "world" is dearer near the ground:
+- What the water costs, card ms at 1080p on the Radeon 780M (archipelago, `--bare`, Release, 2026-12-24, mains, profile `performance`, quiet machine, two or three runs within 0.12). The
+  water of Vulkan is cheaper than OpenGL's near and far, and so is its ground since it reads only the layers that show (before: "world" 5.51 and 3.84):
 
   | camera | Vulkan | OpenGL |
   |---|---|---|
-  | 40 | 7.42: world 5.33, blended (the surface) 0.93, water mirror 0.47, composite 0.30, bloom 0.22, behind the water 0.15 | 6.83: ground 3.89, water with its copy and mirror 2.20, resolve 0.27, post effects with bloom 0.41, sky 0.07 |
-  | 200 | 5.11: world 3.60, blended 0.57, water mirror 0.23, behind the water 0.16 | 5.75: ground 2.61, water 2.07, sky 0.35, resolve 0.30 |
+  | 40 | 5.2: world 3.09, blended (the surface) 0.96, water mirror 0.48, composite 0.30, bloom 0.22, behind the water 0.16 | 6.83: ground 3.89, water with its copy and mirror 2.20, resolve 0.27, post effects with bloom 0.41, sky 0.07 |
+  | 200 | 4.95: world 3.40, blended 0.61, composite 0.31, bloom 0.23, water mirror 0.22, behind the water 0.16 | 5.75: ground 2.61, water 2.07, sky 0.35, resolve 0.30 |
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
@@ -178,7 +178,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Units (R4): `GameSession` holds a `UnitPass` (`ScenePasses.LoadUnits`: the models of the game's factions), `FrameVulkan` brings it to the tick, `ScenePasses.Record` chooses who is seen with
   the frame's own `View` and shadow matrix and draws them before the sky; the menus pass none. **Fog of war: only `SimSnapshot.Units` is drawn**, which the runner has filtered for the
   player; the table on the card keeps old rows of units that went out of sight, and no list may name them (`SceneUnitsTests`). What is not in that list of units or not solid (last-seen
-  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Not shown yet: parts that move near the camera and jointed models (`UnitLook.Cad`: no unit of the game has one, only a model swap; R5 b). `--gallery` (`UnitGallery`, one list for both engines) adds rows of the frame too, with models that `MeshPool` takes beside those of the blueprints (`extra`).
+  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Parts that move near the camera: gpu.md "Moving parts". Not shown yet: jointed models (`UnitLook.Cad`: no unit of the game has one, only a model swap). `--gallery` (`UnitGallery`, one list for both engines) adds rows of the frame too, with models that `MeshPool` takes beside those of the blueprints (`extra`).
   Contract, tables, levels, numbers and what R5 finds ready: gpu.md "Units". Unlike gl, an aircraft beside the picture throws its shadow into it (gl casts only what is in the picture), and
   what is small on the screen is drawn by a shorter pipeline, chosen by map units a pixel and not by the level of detail.
 - Trees and rocks (VK7): `Scene/PropRow.cs` is one row of 48 bytes, `Scene/PropRows.cs` gives each prop of the `SnapshotMirror` a row for
@@ -662,7 +662,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   and the camera is within `AnimNearDistance` 110 u; a near unit draws `BodyNear` / `TurretNear` + each part's
   instance (per-slot `Motion` keeps the distance travelled for the gait and the treads; `FitWalker` tilts a walker
   onto `GroundPlane`); everything else takes the rigid path unchanged (the LOD path included). Draw calls grow by
-  the part meshes in use (one per part per model, instanced); `--perf-log` prints the average unit draw calls.
+  the part meshes in use (one per part per model, instanced); `--perf-log` prints the average unit draw calls. `--gfx vk`
+  draws the same rigs by the same rules from one buffer of bones, no draw more: gpu.md "Moving parts".
 - Tread scroll: tread parts are wide meshes (`InstancedMesh(mesh, wide: true)`, `InstanceDataWide`: + `Data2` at
   attribute location 15, stride 96 bytes; other meshes leave location 15 disabled = (0,0,0,1)). `Data2` = (phase,
   1, half track height, 0); the unit vertex shader passes it as `vTread`, the fragment shader shifts the object

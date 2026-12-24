@@ -86,7 +86,7 @@ public sealed class UnitPass : IDisposable
         /// <summary><see cref="Looks"/>: the patterns of the detail atlas (<c>--detail</c>), surface classes and automatic skins (<c>--materials</c>).</summary>
         public const uint Patterns = 1, Surfaces = 2;
 
-        public ulong Frame, Before, Now, OfFrame, Seen, Models, Vertices, Skins, Armies, Materials, Lights;
+        public ulong Frame, Before, Now, OfFrame, Bones, Seen, Models, Vertices, Skins, Armies, Materials, Lights;
         public uint ShadowMap, ShadowSampler;
         public float Time, Shown, Emissive;
         public uint Looks;
@@ -110,15 +110,16 @@ public sealed class UnitPass : IDisposable
     readonly BufferHandle _armies;
     readonly Vector4[] _colors = new Vector4[MaxArmies];
     readonly Listed _camera = new(), _sun = new();
-    BufferHandle _ofFrame; // the rows of OfFrame; R5 (b)'s bones of units that move get a buffer of their own beside it
-    int _ofFrameRoom;
+    BufferHandle _ofFrame, _bones; // the rows of OfFrame, and of Bones
+    int _ofFrameRoom, _bonesRoom;
 
     /// <param name="skins">Borrowed, as the pipelines; null: plain colors.</param>
     /// <param name="extra">Of <see cref="MeshPool"/>.</param>
     public UnitPass(GpuDevice device, UnitPipelines pipelines, BlueprintDb blueprints, Terrain? terrain, UnitSkins? skins = null, UnitBlueprint[]? extra = null)
     {
         (_device, _pipelines, _skins, _table, Pool) = (device, pipelines, skins, new UnitTable(device), new MeshPool(device, blueprints, extra: extra));
-        Selection = new UnitSelection(Pool, terrain);
+        Bones = new UnitBones(Pool, OfFrame, terrain);
+        Selection = new UnitSelection(Pool, terrain) { Bones = Bones };
         _armies = device.CreateBuffer("units", "army colors", MaxArmies * Unsafe.SizeOf<Vector4>());
         Array.Fill(_colors, new Vector4(0.7f, 0.7f, 0.7f, 1));
         device.Upload<Vector4>(_armies, 0, _colors);
@@ -132,6 +133,9 @@ public sealed class UnitPass : IDisposable
 
     /// <summary>Solid things without a slot: whoever writes them does it before <see cref="Choose"/>, every frame anew (<see cref="SpecialUnits"/>).</summary>
     public FrameUnits OfFrame { get; } = new();
+
+    /// <summary>The parts that move near the camera, for the frame that began them (<see cref="UnitBones.Begin"/>).</summary>
+    public UnitBones Bones { get; }
 
     /// <summary>What <see cref="Choose"/> found last.</summary>
     public UnitDraws Seen => _camera.Of;
@@ -179,18 +183,28 @@ public sealed class UnitPass : IDisposable
         // The second column of the matrix is as long as the projection's scale: the turn before it changes no length.
         float scale = new Vector3(view.ToScreen.M12, view.ToScreen.M22, view.ToScreen.M32).Length();
         Selection.Take(OfFrame);
-        if (OfFrame.Count > 0)
-        {
-            Room(ref _ofFrame, ref _ofFrameRoom, OfFrame.Count, 64, Unsafe.SizeOf<UnitRow>(), "units of the frame");
-            _device.Upload(_ofFrame, 0, OfFrame.Rows);
-            FrameBytes += (long)OfFrame.Count * Unsafe.SizeOf<UnitRow>();
-        }
         Selection.SetLevels(view, UnitLod.PixelsAtUnitDistance(height, scale), UnitRenderer.LodActive);
         Selection.Select(view, _camera.Of);
         Send(_camera);
-        if (sun is not { } caster) return;
-        Selection.SelectCasters(view, caster, _sun.Of, UnitRenderer.LodActive);
-        Send(_sun);
+        if (sun is { } caster)
+        {
+            Selection.SelectCasters(view, caster, _sun.Of, UnitRenderer.LodActive);
+            Send(_sun);
+        }
+        // Last: the lists ask for the rows of the units whose parts move.
+        Send(ref _ofFrame, ref _ofFrameRoom, OfFrame.Rows, 64, "units of the frame");
+        Send(ref _bones, ref _bonesRoom, On(Bones), 1024, "bones of the frame");
+        Bones.End();
+
+        static ReadOnlySpan<BoneRow> On(UnitBones bones) => bones.On ? bones.Rows : [];
+    }
+
+    void Send<T>(ref BufferHandle buffer, ref int room, ReadOnlySpan<T> rows, int least, string name) where T : unmanaged
+    {
+        if (rows.Length == 0) return;
+        Room(ref buffer, ref room, rows.Length, least, Unsafe.SizeOf<T>(), name);
+        _device.Upload(buffer, 0, rows);
+        FrameBytes += (long)rows.Length * Unsafe.SizeOf<T>();
     }
 
     void Send(Listed list)
@@ -218,6 +232,7 @@ public sealed class UnitPass : IDisposable
         if (list.Of.Units == 0) return pass;
         pass.Reads(_table.Before).Reads(_table.Now).Reads(list.Entries).Draws(list.Draws).Reads(Pool.Models).Reads(Pool.Vertices).Indices(Pool.Indices);
         if (OfFrame.Count > 0) pass.Reads(_ofFrame);
+        if (_bonesRoom > 0) pass.Reads(_bones);
         if (fromSun) return pass;
         if (_skins != null) pass.Reads(_skins.Block);
         return pass.Reads(_armies).Reads(Pool.Skins);
@@ -272,7 +287,7 @@ public sealed class UnitPass : IDisposable
         var given = new UnitsParameters
         {
             Frame = frame.Frame, Before = commands.AddressOf(_table.Before), Now = commands.AddressOf(_table.Now), Seen = commands.AddressOf(list.Entries), Models = commands.AddressOf(Pool.Models),
-            Vertices = commands.AddressOf(Pool.Vertices), Time = time, OfFrame = OfFrame.Count > 0 ? commands.AddressOf(_ofFrame) : 0,
+            Vertices = commands.AddressOf(Pool.Vertices), Time = time, OfFrame = OfFrame.Count > 0 ? commands.AddressOf(_ofFrame) : 0, Bones = _bonesRoom > 0 ? commands.AddressOf(_bones) : 0,
         };
         if (!fromSun)
         {
@@ -292,6 +307,7 @@ public sealed class UnitPass : IDisposable
             if (list.Room > 0) _device.Destroy(list.Entries);
         }
         if (_ofFrameRoom > 0) _device.Destroy(_ofFrame);
+        if (_bonesRoom > 0) _device.Destroy(_bones);
         _device.Destroy(_armies);
         _table.Dispose();
         Pool.Dispose();

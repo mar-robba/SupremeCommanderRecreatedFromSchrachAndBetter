@@ -29,7 +29,7 @@ public class UnitPassTests
         int At(string block) => (int)Marshal.OffsetOf<ScenePasses.FrameBlock>(block);
         Assert.Equal(0, At("View"));
         Assert.Contains($"SunAt = {At("Sun")}, FogAt = {At("Fog")}, SkyAt = {At("Sky")};", shader);
-        Assert.InRange(Unsafe.SizeOf<UnitPass.UnitsParameters>(), 1, 128 - 16); // room for one address more (R5)
+        Assert.InRange(Unsafe.SizeOf<UnitPass.UnitsParameters>(), 1, 128); // what every card has; the bones (R5) took the address that was kept free
     }
 
     /// <summary>A small scene with the two passes of the game: the sun's shadow map, then the picture.</summary>

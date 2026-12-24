@@ -11,13 +11,13 @@ void main() {
     uint entry = seen.entries[gl_InstanceIndex];
     UnitRow pose = RowOf(view, before, now, ofFrame, entry);
     UnitVertex corner = vertices.vertices[gl_VertexIndex];
-    UnitCorner at = Stand(pose, models, entry, time, corner);
+    UnitCorner at = Stand(pose, models, bones, entry, time, corner);
     uint model = ModelOf(pose);
     gl_Position = ToScreen(view, at.place);
     place = at.place;
     normal = at.normal;
     color = unpackUnorm4x8(corner.color);
-    float height = corner.y + ((corner.boneAndPivot & 0xffffu) == TurretBone ? models.rows[model].pivots[corner.boneAndPivot >> 16].y : 0);
+    float height = HeightOf(models, model, corner);
     inModel = vec4(corner.x, height, corner.z, (pose.flags & Drowned) != 0 ? pose.damage : height - CutOf(models.rows[model], pose.built));
     army = ArmyOf(pose);
 }
