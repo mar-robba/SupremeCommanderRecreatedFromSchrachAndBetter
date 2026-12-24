@@ -100,8 +100,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 ## The scene on Vulkan (VK5: `Rendering/Scene/`)
 
 - `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan, `--gfx vk`. `ScenePasses.Record` is
-  the order of the passes: "sun shadow" (when something casts), "world" (what is solid, then the sky; 4 samples or 1, color and depth resolved in the pass),
-  "blended" (over it, below), "bloom", then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
+  the order of the passes: "sun shadow" (when something casts), the foam of ships, "world" (what is solid, then the sky; 4 samples or 1, color and depth resolved in the pass),
+  what the water mirrors and shows (only with water in sight, "Water" below), "blended" (over it, below), "bloom", then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
   share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
   the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
   steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
@@ -109,10 +109,10 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - "blended" (VK6, `ScenePasses.Blended`): one sample, into the resolved picture. Order: water, what lies under it, effects, shields, last what `Draw3D` collected.
   `_solidDepth` hides what is behind it and may be read in the same pass (`AheadOf` in `view.glsl` makes map units of it); nobody writes depth there. Edges are made soft by
   the shader. Its pipelines are premultiplied, 1 sample, and never end with `ToWorld`: the card rounds again after blending.
-  **Who adds to it** fills its own two functions, `Declare...` (what it reads, before `Begin`) and the draw, with a pipeline of its own; the water has them empty and waiting (`DeclareWater`,
-  `Water`). It draws first, over what is solid. It leaves no depth, so what stands in it asks the water's level itself: a dome's wall, a flat square of the effects. What is under water is a list
-  of the effects (`EffectQuads`) and is drawn over the water, as smoke is. The clock of the waves is set by `EffectsRenderer.Collect`, once a frame. A pass the water needs before (wakes) comes
-  before "blended" in `Record`.
+  **Who adds to it** fills its own two functions, `Declare...` (what it reads, before `Begin`) and the draw, with a pipeline of its own. The water (`DeclareWater`,
+  `Water`) draws first, over what is solid. It leaves no depth, so what stands in it asks the water's level itself: a dome's wall, a flat square of the effects. What is under water is a list
+  of the effects (`EffectQuads`) and is drawn over the water, as smoke is. The clock of the waves is set by `EffectsRenderer.Collect`, once a frame, which also
+  leaves the stamps of the foam.
 - Bloom (passes "bloom", `scene-bloom.frag`): five halvings of what is above 1 in linear light (softly from 0.75 on: sand at noon must not glow), then up again
   into targets of their own, each the level of its size plus the smaller one enlarged: nothing is blended and no picture is written from compute. The composite
   adds it at `PostFx.BloomStrength` before the tone map.
@@ -124,6 +124,33 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   ground is. One sky at every quality level, also below the horizon, where it is what lies round the map: from the haze to the biome's dark `Abyss`.
 - Deposits (`deposits.vert/.frag`, the list in `SceneMap`): one instance each, a net of 6 x 6 cells that takes its heights from the ground's corners, so it
   lies on slopes too. Never smaller than 5 (mass) or 10 pixels (hydrocarbon). The vertex shader reads the fog grid and drops what was never explored.
+- Water (VK6): `Scene/WaterMap.cs` holds what belongs to a map (null on a dry one), `Scene/WaterPasses.cs` the passes. `WaterMap.OnScreen` answers first, on the
+  processor, whether water can show at all and in which rectangle of the screen: from the wet part of each square of 64 x 64 cells. The foam of ships
+  (`wake.glsl`) is a grid of cells that hold **the moment at which their foam is gone**: nothing fades it, a stamp only moves that moment forward
+  (the greater wins, so the order does not matter), and a frame without stamps has no pass. OpenGL fades a texture 20 times a second instead, and blurs it. The stamps
+  and their clock are those of `WaterSky`; `EffectsRenderer.Collect` queues them before `ScenePasses.Record`, `WaterPasses.Wakes` takes them there. Two cells a map unit, at
+  most 2048 on a side.
+- The surface (`water.vert/.frag`) is the first draw of the pass "blended", one instanced draw of whole squares, and none when `OnScreen` finds nothing. How far
+  the light goes through the water comes from the depth behind the pixel (`_solidDepth`), at every distance; its color and where it ends from the ground's corners, softened
+  over one pixel by the shader because the pass has one sample. It covers what lies behind (alpha 1) and shows it again from a copy, bent by the waves and tinted for each color: the pass "behind the water"
+  (`WaterPasses.Copy`, only the rectangle of `OnScreen`). Haze and fog of war fall on its own light only, the picture behind has had them. The reflected sky is read with a third
+  of the waves' slope (with all of it the clouds tear into spots); waves finer than a pixel fade out. Lava and the plain water of Low (`--watersky off`) are branches
+  of the same shader: a two-color sky, no wakes, no waves at the shore.
+- The sky for what mirrors it (`Scene/SkyPicture.cs`, pass "sky by direction"): the sky's own function for the upper half, by direction (`sky.glsl`), 128 x 128, without the
+  sun's disc, drawn only in a frame with water in sight that mirrors (`WaterPasses.Mirrors`): 0.02 ms, and about 0.12 ms less in the water at 1080p than the function in each pixel. All of it is seen from one place, the camera's focus: when the camera
+  moves, the clouds in the water move on the screen as they would with a place of their own for each pixel. It belongs to the scene: the metals of the units (R4) may read it.
+- What stands beside the water shows in it (`WaterPasses.Mirror`, `water-mirror.frag`, pass "water mirror"): a picture half the size, found by following the mirrored
+  ray of the still surface over `_picture` and `_solidDepth`, 16 steps up to `WaterMap.Highest` and then halved; its alpha says where something was found, and the waves move
+  the place where `water.frag` reads it. Only what the screen shows can be in it, and only what is solid: elsewhere the water keeps the sky. All pixels take the same steps: a different
+  start for each made a comb of the upper edges and cost half as much again, because neighbours no longer read neighbouring depths. Its price is the reading of the depth; a quarter of its pixels
+  still took 0.6 of the time. `--wake x,z,radius` lays foam by hand, for the pictures of the tests.
+- What the water costs, card ms at 1080p on the Radeon 780M (archipelago, `--bare`, Release, 2026-12-24, mains, profile `performance`, quiet machine, three runs within 0.05). The
+  water of Vulkan is cheaper than OpenGL's near and far; its pass "world" is dearer near the ground:
+
+  | camera | Vulkan | OpenGL |
+  |---|---|---|
+  | 40 | 7.42: world 5.33, blended (the surface) 0.93, water mirror 0.47, composite 0.30, bloom 0.22, behind the water 0.15 | 6.83: ground 3.89, water with its copy and mirror 2.20, resolve 0.27, post effects with bloom 0.41, sky 0.07 |
+  | 200 | 5.11: world 3.60, blended 0.57, water mirror 0.23, behind the water 0.16 | 5.75: ground 2.61, water 2.07, sky 0.35, resolve 0.30 |
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):

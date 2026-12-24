@@ -120,7 +120,10 @@ src/Rts.Client/Rendering/Scene/SceneMap.cs: SceneMap -- (VK5) The world on Vulka
 src/Rts.Client/Rendering/Scene/ScenePasses.cs: ScenePasses -- (VK5) The world on Vulkan, the half that lives as long as the device:
 src/Rts.Client/Rendering/Scene/SceneSky.cs: SceneSky -- (VK5) What sky.glsl reads for this frame:
 src/Rts.Client/Rendering/Scene/ShieldsDraw.cs: ShieldRow, ShieldsDraw -- One dome of a frame, from ShieldRenderer.Collect, and as the card reads it (shields.glsl, the same fields).
+src/Rts.Client/Rendering/Scene/SkyPicture.cs: SkyPicture -- (VK6) The upper half of the sky by direction, small and without the sun's disc, for what mirrors it (SkyPlace of sky.glsl).
 src/Rts.Client/Rendering/Scene/SunShadowFit.cs: SunShadowFit -- Which part of the ground the sun's shadow map covers, and the matrix into it.
+src/Rts.Client/Rendering/Scene/WaterMap.cs: WaterMap -- (VK6) The water of one map:
+src/Rts.Client/Rendering/Scene/WaterPasses.cs: WaterPasses -- (VK6) The passes of the water, as long as the device:
 src/Rts.Client/Rendering/Scene/WorldShapes.cs: WorldShapes -- (VK5) Range rings, order markers, ferry routes, ghosts of buildings:
 src/Rts.Client/Rendering/SelectionRangeOverlay.cs: SelectionRangeOverlay -- (10b-2, G20) Range and intel rings of the selected units and structures:
 src/Rts.Client/Rendering/Shaders/Atmosphere.cs: Atmosphere -- Global lighting / haze parameters shared by every world shader (SupCom-like warm sun, cool sky).

@@ -1,7 +1,7 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area gpu: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
-src/Rts.Client/Shaders/FrameData.cs: View, Sun, SkyBands, Fog, Sky, LightRow, Lights, LightRows, LightCells -- The camera as shaders read it (view.glsl).
+src/Rts.Client/Shaders/FrameData.cs: View, Sun, SkyBands, Fog, Sky, WakeGrid, LightRow, Lights, LightRows, LightCells -- The camera as shaders read it (view.glsl).
 src/Rts.Client/Shaders/UnitMaterialsData.cs: SkinLayer, MaterialBlock -- A layer of the detail atlas.
 src/Rts.Client/Shaders/UnitRow.cs: UnitRow -- One unit at one tick as shaders read it (row.glsl):
 src/Rts.Client/Shaders/UnitTables.cs: BoneRow, LevelRow, ModelRow, LevelRows, PivotRows, UnitVertex, SkinVertex, UnitEntry -- A bone at one tick, in model space (units.glsl):

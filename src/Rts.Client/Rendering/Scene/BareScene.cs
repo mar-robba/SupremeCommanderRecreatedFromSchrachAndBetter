@@ -7,12 +7,12 @@ public enum ScenePart { None = 0, Units = 1, Props = 2, Water = 4, Effects = 8, 
 /// <summary>
 /// (VK5) <c>--bare</c>: the frame of OpenGL without what the frame of Vulkan does not draw yet, so that the two can be compared to the
 /// pixel; no scene of the game is empty by itself. Who brings a part to Vulkan takes it out of <see cref="NotOnVulkan"/>:
-/// water VK6, props VK7. What Vulkan does not show of the units: rendering.md. Without the flag nothing is left out. It leaves with OpenGL (VK8).
+/// props VK7. What Vulkan does not show of the units: rendering.md. Without the flag nothing is left out. It leaves with OpenGL (VK8).
 /// </summary>
 public static class BareScene
 {
     /// <summary>The parts that <c>--gfx vk</c> does not draw. <see cref="ScenePart.Flat"/> = icons, text and panels.</summary>
-    public const ScenePart NotOnVulkan = ScenePart.Props | ScenePart.Water | ScenePart.Flat;
+    public const ScenePart NotOnVulkan = ScenePart.Props | ScenePart.Flat;
 
     /// <summary>The flag of the command line.</summary>
     public static bool On;

@@ -88,6 +88,15 @@ public struct Sky
     public Vector2 Unused;
 }
 
+/// <summary>The grid of the foam that ships leave (wake.glsl).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct WakeGrid
+{
+    public float CellsPerUnit;
+    public int Across, Down;
+    public float Time, Life, LogFloor;
+}
+
 /// <summary>A point light on the map (lights.glsl), its color times its intensity.</summary>
 [StructLayout(LayoutKind.Sequential)]
 public record struct LightRow(Vector4 PlaceAndRadius, Vector4 Color);
