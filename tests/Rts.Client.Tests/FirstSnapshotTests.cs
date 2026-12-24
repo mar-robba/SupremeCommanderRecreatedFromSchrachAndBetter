@@ -46,6 +46,7 @@ public class FirstSnapshotTests
         {
             if (i % 4 == 0)
             {
+                first.Tick++; // else the table and the lists stay as they are
                 stage.Poses.Build(first, null);
                 stage.Units.Update(stage.Poses, first);
                 deaths = arriving;

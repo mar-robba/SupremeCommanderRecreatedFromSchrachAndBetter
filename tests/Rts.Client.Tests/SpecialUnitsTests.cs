@@ -101,7 +101,10 @@ public class SpecialUnitsTests
         {
             var sea = new Terrain(128, 128, Enumerable.Repeat(10f, 129 * 129).ToArray(), water, [], [new Vector2(20, 20), new Vector2(100, 100)], 1);
             using UnitPass units = frame.Scene.LoadUnits(Db, sea, ["cybran"]);
-            Picture picture = World(frame, units, Tick(1, (walker, Middle)));
+            SimSnapshot tick = Tick(1, (walker, Middle));
+            (tick.Units[0].Heading, tick.Units[0].TurretHeading) = (0.7f, 1.9f);
+            Picture picture = World(frame, units, tick);
+            foreach (UnitRow light in units.OfFrame.Rows) Assert.Equal(1.9f, light.TurretYaw, 0.001f); // on the solid unit's turret, wherever the body looks
             var (from, to) = units.Seen.Of(UnitWay.Cloaked);
             Assert.Equal((glows, 1), (to - from, units.Shading.Units));
             return picture;
