@@ -23,7 +23,7 @@ public sealed class MeshPool : IDisposable
     public MeshPool(GpuDevice device, BlueprintDb blueprints, int vertices = StartVertices, int indices = StartIndices)
     {
         (_device, _blueprints, _vertexRoom, _indexRoom) = (device, blueprints, vertices, indices);
-        _rows = new ModelRow[blueprints.Count];
+        _rows = new ModelRow[blueprints.Count + 1]; // the last: rubble, that of no blueprint
         Vertices = device.CreateBuffer("units", "model vertices", _vertexRoom * Unsafe.SizeOf<UnitVertex>());
         Skins = device.CreateBuffer("units", "model skins", _vertexRoom * Unsafe.SizeOf<SkinVertex>());
         Indices = device.CreateBuffer("units", "model indices", _indexRoom * sizeof(uint));
@@ -49,7 +49,7 @@ public sealed class MeshPool : IDisposable
     {
         get
         {
-            if (!Has(model)) Place(model, ModelMesh.Of(_blueprints[model]));
+            if (!Has(model)) Place(model, model == _blueprints.Count ? ModelMesh.Rubble() : ModelMesh.Of(_blueprints[model]));
             return ref _rows[model];
         }
     }

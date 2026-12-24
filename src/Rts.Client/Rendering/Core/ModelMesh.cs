@@ -67,6 +67,18 @@ public sealed class ModelMesh
         return mesh;
     }
 
+    /// <summary>The wreck of no unit: a heap of plates, about 1 map unit around the origin.</summary>
+    public static ModelMesh Rubble()
+    {
+        MeshBuilder heap = PropRenderer.RubbleShape();
+        var (low, high, _) = heap.Bounds();
+        var mesh = new ModelMesh();
+        (mesh.Row.MinY, mesh.Row.MaxY, mesh.Row.Detail) = (low, high, 1);
+        mesh.Add(heap.Build(), null, [], error: 0);
+        (mesh.Row.Middle, mesh.Row.Radius) = mesh.Sphere([]);
+        return mesh;
+    }
+
     static MeshData Simplified(MeshData mesh) => MeshLod.Simplify(mesh.Positions, mesh.Normals, mesh.Colours, mesh.Indices);
 
     void Add(MeshData body, MeshData? turret, Vector3[] pivots, float error)

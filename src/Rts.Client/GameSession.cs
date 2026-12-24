@@ -105,7 +105,11 @@ public sealed partial class GameSession : IDisposable
         else _sceneMap = Gfx.Frame.Scene.Load(terrain, cfg.EffectiveBiome); // (VK5)
         GpuMemory.Claim("ground+water"); // (R1)
         if (!Gfx.Vulkan) _unitR = new UnitRenderer(db, terrain);
-        else _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
+        else
+        {
+            _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
+            _sceneMap!.Wrecks = new SceneWrecks(Gfx.Frame.Device, _units.Pool, terrain) { DeathShows = (id, bp, place) => _fx.Deaths.WreckVisibility(id, bp, place) }; // (VK7)
+        }
         GpuMemory.Claim("units"); // (R1)
         if (!Gfx.Vulkan) _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;

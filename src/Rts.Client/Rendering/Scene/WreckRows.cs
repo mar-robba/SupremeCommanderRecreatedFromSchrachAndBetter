@@ -203,10 +203,10 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
         {
             int row = _young[i];
             ref Beside beside = ref _beside[row];
-            float age = _rows[row].Age(tick, part), seen = _rows[row].At(tick, part).Visible;
-            if (visible != null && age <= DeathAnim.MaxDuration) seen = MathF.Min(seen, visible(beside.Id, beside.Bp, _rows[row].Place));
+            ref readonly WreckRow wreck = ref _rows[row];
+            float age = wreck.Age(tick, part), shown = visible != null && age <= DeathAnim.MaxDuration ? visible(beside.Id, beside.Bp, wreck.Place) : 1;
             // What fades because it sinks the shader knows by itself: here only whether anything is left.
-            beside.Gone = seen <= 0.01f ? Hidden : visible == null || age > DeathAnim.MaxDuration ? (byte)0 : (byte)Math.Min(254, (1 - visible(beside.Id, beside.Bp, _rows[row].Place)) * 255);
+            beside.Gone = shown * wreck.At(tick, part).Visible <= 0.01f ? Hidden : (byte)Math.Min(254, (1 - shown) * 255);
             if (age < PropRenderer.EmberSeconds) continue;
             beside.Young = false;
             _young[i] = _young[^1];

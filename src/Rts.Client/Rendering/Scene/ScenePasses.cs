@@ -75,6 +75,7 @@ public sealed class ScenePasses : IDisposable
     private readonly WaterPasses _water;
     private readonly SkyPicture _skyPicture;
     private readonly PropPass _props;
+    private readonly WreckPass _wrecks;
     /// <summary>(VK6) Takes the effects of the frame before <see cref="Record"/>.</summary>
     public EffectsDraw EffectsDraw { get; }
     /// <summary>(VK6) Takes the domes of the frame before <see cref="Record"/>.</summary>
@@ -104,6 +105,7 @@ public sealed class ScenePasses : IDisposable
         _water = new WaterPasses(device);
         _skyPicture = new SkyPicture(device);
         _props = new PropPass(device);
+        _wrecks = new WreckPass(device);
         EffectsDraw = new EffectsDraw(device);
         ShieldsDraw = new ShieldsDraw(device);
     }
@@ -169,7 +171,8 @@ public sealed class ScenePasses : IDisposable
 
         if (units != null) units.Shown = UnitRenderer.UnitMeshFade(Atmosphere.CameraDistance);
         units?.Choose(view, shadows ? sun : null, height);
-        if (shadows) SunShadow(commands, units);
+        map.Wrecks?.Choose(view, shadows ? sun : null, height);
+        if (shadows) SunShadow(commands, map, units);
         if (map.Water is { } wet) _water.Wakes(commands, wet);
         _water.Look(map.Water, FrameView.Current);
         World(commands, map, units, width, height, shadows);
@@ -206,13 +209,15 @@ public sealed class ScenePasses : IDisposable
     }
 
     /// <summary>What stands between the sun and the ground, as the sun sees it: depth alone, the nearer to the sun wins.</summary>
-    private void SunShadow(GpuCommands commands, UnitPass? units)
+    private void SunShadow(GpuCommands commands, SceneMap map, UnitPass? units)
     {
         GpuPass pass = commands.Pass("sun shadow").Depth(_shadowMap).Reads(_frame);
         units?.Declare(pass, fromSun: true);
+        map.Wrecks?.Declare(pass, fromSun: true);
         pass.Begin();
         // Who casts beside the units comes here (VK7's trees): a vertex shader alone, Depth = true, no colour, 1 sample, and never a target of this frame read.
         units?.Draw(commands, new(commands.AddressOf(_frame), 0), fromSun: true, samples: 1, default, Atmosphere.Time);
+        _wrecks.Draw(commands, map.Wrecks, Blocks(commands), 0, fromSun: true, default, samples: 1);
         commands.EndPass();
     }
 
@@ -231,6 +236,7 @@ public sealed class ScenePasses : IDisposable
         if (shadows) pass.Reads(_shadowMap);
         units?.Declare(pass, fromSun: false);
         map.Props?.Declare(pass);
+        map.Wrecks?.Declare(pass, fromSun: false);
         map.Declare(pass.Reads(_frame).Reads(_lights)).Begin();
         commands.Area(width, height);
         var (view, sun, fog, sky) = Blocks(commands);
@@ -253,6 +259,7 @@ public sealed class ScenePasses : IDisposable
         }
         units?.Draw(commands, new(view, commands.AddressOf(_lights)), fromSun: false, _sampleCount, shadow, Atmosphere.Time);
         _props.Draw(commands, map.Props, (view, sun, fog, sky), commands.AddressOf(_lights), shadow, _sampleCount);
+        _wrecks.Draw(commands, map.Wrecks, (view, sun, fog, sky), commands.AddressOf(_lights), fromSun: false, shadow, _sampleCount);
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
         commands.Draw(3);
@@ -376,6 +383,7 @@ public sealed class ScenePasses : IDisposable
         FreeSampleTargets();
         _shapes.Dispose();
         _props.Dispose();
+        _wrecks.Dispose();
         _unitPipelines.Dispose();
         _skins?.Dispose();
         _water.Dispose();

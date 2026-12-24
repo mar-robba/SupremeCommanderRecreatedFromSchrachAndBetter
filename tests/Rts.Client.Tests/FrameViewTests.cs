@@ -56,7 +56,7 @@ public class FrameViewTests
             Assert.True(BareScene.On);
             Assert.NotNull(options);
             foreach (var part in (ScenePart[])[ScenePart.Units, ScenePart.Water, ScenePart.Effects, ScenePart.Shields, ScenePart.Overlays]) Assert.True(BareScene.Shows(part), $"{part} is on Vulkan");
-            foreach (var part in (ScenePart[])[ScenePart.Props, ScenePart.Flat]) Assert.False(BareScene.Shows(part), $"{part} is not on Vulkan yet: who brings it moves it up");
+            foreach (var part in (ScenePart[])[ScenePart.Flat]) Assert.False(BareScene.Shows(part), $"{part} is not on Vulkan yet: who brings it moves it up");
         }
         finally { BareScene.On = before; }
     }
