@@ -142,7 +142,7 @@ public sealed class BuildPlacement
 
         Grid.Refresh(snap, _ctx.LocalArmy);
         var bp = _ctx.Db[BpIndex];
-        if (_ctx.PickGround(Raylib.GetMousePosition()) is Vector3 g)
+        if (_ctx.PickGround(FrameClock.Mouse) is Vector3 g)
         {
             Pos = SnapToCursor(bp, new Vector2(g.X, g.Z));
             HasPos = true;
@@ -290,7 +290,7 @@ public sealed class BuildPlacement
     private void DrawAdjacency3D(UnitBlueprint bp)
     {
         if (Adjacency is not { } adj) return;
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         float y0 = _ctx.Terrain.GetSurfaceHeight(Pos) + bp.Visual.Size.Y * 0.35f;
         foreach (var l in adj.Links)
         {
@@ -345,7 +345,7 @@ public sealed class BuildPlacement
         {
             var bp = _ctx.Db[BpIndex];
             bool ok = Error == PlacementError.None;
-            bool flash = !ok && Raylib.GetTime() < _rejectFlashUntil && ((int)(Raylib.GetTime() * 16) & 1) == 0;
+            bool flash = !ok && FrameClock.Time < _rejectFlashUntil && ((int)(FrameClock.Time * 16) & 1) == 0;
             DrawRangeRings(bp, Pos, ok ? new Color(255, 120, 100, 160) : new Color(255, 120, 100, 90));
             // The ghost is drawn on top of everything so it stays visible inside/behind other structures.
             Rlgl.DrawRenderBatchActive();
@@ -366,7 +366,7 @@ public sealed class BuildPlacement
     private void DrawLine3D()
     {
         var bp = _ctx.Db[BpIndex];
-        bool flash = Raylib.GetTime() < _rejectFlashUntil && ((int)(Raylib.GetTime() * 16) & 1) == 0;
+        bool flash = FrameClock.Time < _rejectFlashUntil && ((int)(FrameClock.Time * 16) & 1) == 0;
         Rlgl.DrawRenderBatchActive();
         Rlgl.DisableDepthTest();
         for (int i = 0; i < LinePos.Count; i++)

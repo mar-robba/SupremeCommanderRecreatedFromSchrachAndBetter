@@ -26,6 +26,17 @@ class SelectTests(unittest.TestCase):
             check.select_lines(self.lines(), "merge", "fuzz 50")
 
 
+class GpuTests(unittest.TestCase):
+    def test_a_red_line_names_the_missing_package(self):
+        task = check.Task("gpu", [])
+        task.code = 1
+        task.out = ("Rts.Gpu.GpuException : The Vulkan validation layer is missing: install vulkan-validationlayers.\n"
+                    "Non superato! - Non superati:     2. Superati:     1. Ignorati:     0. Totale:     3. Durata: 1 s")
+        status, detail, value = check.eval_gpu([task])
+        self.assertEqual((status, value), ("fail", "1/3"))
+        self.assertTrue(detail.startswith("install the package vulkan-validationlayers; 2 failed"), detail)
+
+
 class ParseTests(unittest.TestCase):
     def test_dotnet_summary_and_failed_names(self):
         out = ("  Non superato Rts.Sim.Tests.AiTests.Foo [12 ms]\n"

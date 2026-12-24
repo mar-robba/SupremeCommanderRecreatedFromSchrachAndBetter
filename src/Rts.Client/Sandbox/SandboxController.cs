@@ -143,7 +143,7 @@ public sealed partial class SandboxController : IDisposable
             Selection.InputBlocked = true;
             if (!overUi && !overMine)
             {
-                if (Raylib.IsMouseButtonPressed(MouseButton.Left) && Ctx.PickGround(Raylib.GetMousePosition()) is Vector3 g)
+                if (Raylib.IsMouseButtonPressed(MouseButton.Left) && Ctx.PickGround(FrameClock.Mouse) is Vector3 g)
                     ApplyTool(new Vector2(g.X, g.Z));
                 else if (Raylib.IsMouseButtonPressed(MouseButton.Right)) CancelTool();
             }
@@ -475,13 +475,13 @@ public sealed partial class SandboxController : IDisposable
         ConsoleUi.Print(msg, kind);
         _toast = msg;
         _toastColor = c;
-        _toastTime = Raylib.GetTime();
+        _toastTime = FrameClock.Time;
         System.Console.WriteLine("[sandbox] " + msg);
     }
 
     private void DrawToast()
     {
-        double age = Raylib.GetTime() - _toastTime;
+        double age = FrameClock.Time - _toastTime;
         if (age > 3.0 || _toast.Length == 0 || ConsoleUi.Open) return;
         byte a = (byte)(255 * Math.Clamp((3.0 - age) / 0.5, 0, 1));
         int fs = Ui.F(13);
@@ -498,10 +498,10 @@ public sealed partial class SandboxController : IDisposable
     public void DrawTool3D()
     {
         if (Tool == SandboxTool.None) return;
-        if (Ctx.PickGround(Raylib.GetMousePosition()) is not Vector3 g) return;
+        if (Ctx.PickGround(FrameClock.Mouse) is not Vector3 g) return;
         var p = new Vector2(g.X, g.Z);
         Raylib.BeginMode3D(Ctx.Camera.Camera);
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         switch (Tool)
         {
             case SandboxTool.Spawn:

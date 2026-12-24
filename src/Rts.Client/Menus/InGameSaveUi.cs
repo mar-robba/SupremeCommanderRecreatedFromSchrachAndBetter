@@ -96,7 +96,7 @@ public sealed class InGameSaveUi
 
     public void OpenDialog()
     {
-        _field = new SandboxTextField { Text = SaveText.DefaultSaveName(_s.Config, DateTime.Now), MaxLength = 60 };
+        _field = new SandboxTextField { Text = SaveText.DefaultSaveName(_s.Config, FrameClock.Fixed ? new DateTime(2026, 1, 1) : DateTime.Now), MaxLength = 60 };
         _field.Focus();
         try { _existing = SaveStore.ListSaves().Where(e => e.Info != null).ToList(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _existing = new(); }

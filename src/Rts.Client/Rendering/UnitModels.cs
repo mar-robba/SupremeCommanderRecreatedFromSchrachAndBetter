@@ -41,6 +41,32 @@ public sealed class UnitModel
     /// <summary>(Track C, C2) The jointed CAD model of a <c>cad:NAME</c> shape (UnitModels.Cad.cs; null = none): drawn
     /// instead of Body / Turret for live built units (UnitRenderer.Cad.cs), which are then its proxy.</summary>
     public Cad.CadMesh? Jointed;
+
+    /// <summary>In the renderer's list of the models drawn by the pass under way (<c>UnitRenderer.Use</c>).</summary>
+    public bool Listed;
+
+    /// <summary>Every mesh above, the one place that lists them (null = a mesh this model lacks): what empties or frees a model goes
+    /// through here, and a new kind of mesh is added here (<c>UnitModelMeshTests</c> looks for it). Not <see cref="Jointed"/>, which
+    /// has its own list and is shared.</summary>
+    public int MeshSlots => 6 + Parts.Length * 2;
+
+    public InstancedMesh? MeshAt(int slot) => slot switch
+    {
+        0 => Body, 1 => Turret, 2 => LodBody, 3 => LodTurret, 4 => BodyNear, 5 => TurretNear,
+        _ => (slot & 1) == 0 ? Parts[(slot - 6) >> 1].Mesh : Parts[(slot - 6) >> 1].Lower,
+    };
+
+    /// <summary>Drops the instances gathered in every mesh.</summary>
+    public void ClearInstances()
+    {
+        for (int i = 0, n = MeshSlots; i < n; i++) MeshAt(i)?.Clear();
+    }
+
+    /// <summary>Frees every mesh on the card. The model is not used again.</summary>
+    public void DisposeMeshes()
+    {
+        for (int i = 0, n = MeshSlots; i < n; i++) MeshAt(i)?.Dispose();
+    }
 }
 
 /// <summary>

@@ -318,6 +318,11 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   metrics and rule result and writes one spectrogram sheet PNG; the rules are `SoundBankTests` / `AudioMotionTests`.
 - Command: CLAUDE.md "Visual check". Use `--size 960x540` to save context. Every screenshot you Read costs context,
   so take a few good ones (an agent's whole run: at most ~6).
+- **Every automatic run carries `--hidden`** (loops, measures, comparisons): windows that flash disturb whoever works at the machine. Same pixels, same times,
+  and always the size asked for: the desktop cuts a visible 1920x1080 window to 1920x1024 (its panels), which is another aspect ratio.
+- "Did my change move a pixel?": `Rts.Client --reference --only "battle*,hud*" --out screenshots/before`, then after the change the same with
+  `--out screenshots/after --against screenshots/before` (exit 1 = different, a picture of the differences in `diff/`). One scene: `--fixed-clock` on both
+  runs, then `--ab A.png B.png`. The set and its rules: rendering.md "Comparing pictures"; every flag: COMMANDS.md.
 - Test scenes put things where the camera can see them: `--scene strategic[:shields|:tml|:nuke]`, `--scene naval`,
   `--scene experimental[:mavor|:fog]`, `--scene transport`, `--scene cybran[:group]`, `--tech-demo`. They print
   positions; aim with `--camera x,z,dist`.
@@ -331,8 +336,8 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   on the screenshot frame.
 - `--select <blueprint id>` (or `any:<id>` in the sandbox) pre-selects units; `--ui-place id@x,z` shows a placement
   ghost; the sandbox `--exec "spawn ...; wait 30; ..."` builds any situation.
-- `--screenshot screenshots/x.png` writes **nothing** (no error) if the `screenshots/` folder doesn't exist: a fresh
-  worktree has none, so `mkdir -p screenshots` first.
+- `--screenshot screenshots/x.png` writes **nothing** if the `screenshots/` folder doesn't exist (`PICTURE NOT WRITTEN`, exit
+  code 1): a fresh worktree has none, so `mkdir -p screenshots` first.
 - Screenshot hooks that act at a moment must wait on `snapshot.Tick`, not on frames: a `--demo` run was only at tick 5
   after 100 frames and tick ~72 after 420 (7b `--ui-pings`). Alert toasts last 2.5-3 s and minimap flashes 4 s.
 - Late-game screens (end-screen graphs, big bases) need game time a 120-frame run doesn't have: make a save with
@@ -683,6 +688,7 @@ architecture/rendering.md). The images come from a CC0 library outside git and f
 |---|---|
 | `tools/arch/arch.py` | Architecture docs gate: checks, generated indexes, git commit hook, branch review (section above). |
 | `tools/Rts.Bench` | Headless benchmark, AI matches, replay verification, save/load timings (commands in CLAUDE.md). AI debug switches: ARCHITECTURE "Skirmish AI". |
+| `tools/Rts.GpuLab`, `tools/gpu/shaders.py` | The Vulkan layer on its own and its shaders (COMMANDS "GPU laboratory"). Packages (VK2): `Vortice.Vulkan` 3.4.0 (binding), `Vortice.VulkanMemoryAllocator` 1.9.0 (GPU memory), `ppy.SDL3-CS` 2026.1217.0 (window; laboratory only), all MIT, with their linux-x64 and win-x64 libraries inside. System, Ubuntu: `vulkan-validationlayers` for the tests; `glslc`, `spirv-tools` only to change a shader. |
 | `Rts.Bench -- duel` / `duelmatrix` | Unit balance: equal-mass duels of two unit types on flat ground (real sim), and role x role grids of the surviving-mass share per faction pair, ~5 s per matrix on 16 threads (`Duel.cs`; method and BEFORE grids in [AI_TUNING.md](AI_TUNING.md) "Unit balance"). |
 | `Rts.Bench -- mp` | Headless lockstep self-test: host + clients over TCP loopback in one process (DEV_GUIDE "Multiplayer checks"). |
 | `tools/agents/dn.sh` | dotnet with the per-worktree build lock (above). |

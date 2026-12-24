@@ -24,7 +24,7 @@ public static class Atmosphere
     public static void Update(float cameraDistance)
     {
         CameraDistance = cameraDistance;
-        Time = (float)Raylib.GetTime();
+        Time = (float)FrameClock.Time;
         // Haze only affects what is much farther than the focus point (oblique close-up views), never the
         // strategic top-down view.
         FogRange = new Vector2(cameraDistance * 1.25f + 30f, cameraDistance * 4.5f + 260f);

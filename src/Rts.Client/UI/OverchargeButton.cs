@@ -32,7 +32,7 @@ public static class OverchargeButton
         var col = !s.Ready ? new Color(110, 112, 120, 255) : armed ? EnergyHot : Energy;
         if (armed && s.Ready)
         {
-            float pulse = 0.5f + 0.5f * MathF.Sin((float)Raylib.GetTime() * 5f);
+            float pulse = 0.5f + 0.5f * MathF.Sin((float)FrameClock.Time * 5f);
             Raylib.DrawCircleV(c, r * (1.25f + 0.1f * pulse), new Color((byte)255, (byte)200, (byte)60, (byte)(50 + 40 * pulse)));
         }
         Raylib.DrawRing(c, r * 1.0f, r * 1.0f + t * 0.8f, 0, 360, 28, armed ? col : new Color(col.R, col.G, col.B, (byte)170));

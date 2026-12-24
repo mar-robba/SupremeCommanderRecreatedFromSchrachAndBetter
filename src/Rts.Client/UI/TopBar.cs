@@ -122,7 +122,7 @@ public sealed class TopBar
         }
         if (paused)
         {
-            bool blink = ((int)(Raylib.GetTime() * 2) & 1) == 0;
+            bool blink = ((int)(FrameClock.Time * 2) & 1) == 0;
             var b = Ui.R(x, cy - fs * 0.5f - Ui.P(3), pw, fs + Ui.P(6));
             Raylib.DrawRectangleRec(b, blink ? new Color(150, 100, 20, 230) : new Color(110, 74, 16, 220));
             Raylib.DrawRectangleLinesEx(b, 1, Ui.Warn);

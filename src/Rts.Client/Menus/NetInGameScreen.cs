@@ -57,7 +57,7 @@ public sealed partial class NetInGameScreen : IScreen
         _opt = opt;
         _lastPaused = game.Paused;
         _s.NetKeys = SpeedKeys;
-        foreach (var l in net.ChatLog.TakeLast(3)) _feed.Add((l, Raylib.GetTime()));
+        foreach (var l in net.ChatLog.TakeLast(3)) _feed.Add((l, FrameClock.Time));
         InitObserver();
     }
 
@@ -68,7 +68,7 @@ public sealed partial class NetInGameScreen : IScreen
         _frames++;
         HandleEvents();
         SaveFrame(); // (10a-3) NetInGameScreen.Saves.cs
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
 
         switch (_state)
         {
@@ -147,7 +147,7 @@ public sealed partial class NetInGameScreen : IScreen
             switch (e)
             {
                 case ChatEvent c:
-                    _feed.Add((c.Line, Raylib.GetTime()));
+                    _feed.Add((c.Line, FrameClock.Time));
                     if (_feed.Count > 50) _feed.RemoveAt(0);
                     if (c.Line.PlayerId != _net.PlayerId) UiSounds.Chat(); // (10a-2, I9) chat sound
                     break;

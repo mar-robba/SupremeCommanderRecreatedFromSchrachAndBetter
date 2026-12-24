@@ -20,7 +20,8 @@ refactoring verso vulcan il progetto deve essere robusto dalle proprie radici im
   everything the old one draws, the old one is deleted (VK8).
 - Simulation, network, saves, the logic of the interface, the models, the look and the effects stay. What is rebuilt is everything between them and
   the machine: window, input, 2D drawing, text, shaders, GPU memory, the frame, and the way units, props and ground reach the graphics card.
-- **Vulkan alone does not make the game faster.** At 16k units the CPU gives in first (est., section 1.5), and that work is ours, not the driver's.
+- **Vulkan alone does not make the game faster.** At 16k units processor and card give in together (measured by R1, section 1.5: 12.2
+  and 13.4 ms in the dearest view, 17.2 and 17.0 once the laptop is hot, against the 16.6 of 60 fps), and the driver is 0.2-1.3 ms of it: the work is ours.
   The speed comes from R3-R9, which are kept. What Vulkan gives is the base: errors reported by name instead of a wrong picture, no hidden state,
   memory and loading under our control, tests that draw without a screen, and techniques that OpenGL does not give on every card (EXTERNAL section 6).
 - **Units are ported once.** They are not copied to Vulkan as they are and rewritten afterwards: they arrive already in the tables of section 5.
@@ -85,26 +86,61 @@ Counted 2026-12-22 on 5bd73d0.
 ### 1.5 Numbers (Ryzen 7 8840U, Radeon 780M; 1080p, High, Release, no vsync unless said)
 | What | Value | Source |
 |---|---|---|
-| `--demo` | 2.7-3.0 ms GPU: ground 1.81, post 0.6-0.9 | V2, V13 |
-| 4,800 tanks, camera 110 | 7.1 ms GPU: units 3.6 (**2.0 without V3's materials**), ground 2.25, post 1.1, unit shadows 0.28 | V3, V5 |
+| `--demo` | 3.9 ms GPU: ground 1.72, post 0.62; CPU frame 0.4 ms | R1, 2026-12-23 |
+| 5,000 mixed units, camera 110 (3,085 drawn) | 8.6 ms GPU: units 2.7, ground 2.4, post 0.87, unit shadows 0.52; CPU frame 3.1 ms. Before, 4,800 tanks: units 3.6, **2.0 without V3's materials** | R1, 2026-12-23; V3, V5 |
 | the same, camera 200 (4,794 low-poly units, 393k triangles) | units 1.7-1.9 ms GPU; CPU gather 2.0 ms; whole CPU frame 4.2 ms (at 960×540) | V3, V5, 9b-2 |
-| **16,384 units on screen** | gather about 7 ms, whole CPU frame up to about 14 ms, units about 6 ms GPU: **(est.) by proportion** | — |
-| Shot list, 30 shots | 2.9-8.9 ms GPU; at wave 16 naval close 9.8, burning base 9.2 | V13, wave 16 |
-| Ground with Low's old shader | 3.1-3.4 ms against High's 2.25: **Low pays more than High** | V2 |
+| **16,000 units, camera 200** (8,400-10,100 drawn: no camera shows them all as models) | marching / fighting: gather 3.2 / 3.7 ms, whole CPU frame 8.4 / 12.2 ms, units 3.7 / 4.5 ms GPU, GPU total 10.6 / 13.4 ms | R1, 2026-12-23 |
+| Shot list, 30 shots | 3.3-9.2 ms GPU, dearest: naval close 9.2 | R1, 2026-12-23 |
+| Presets on 5,000 units, camera 110: Low / Medium / High / Ultra | GPU total 5.0 / 4.0 / 8.6 / 10.1 ms, ground 2.21 / 0.85 / 2.40 / 2.98: Low no longer pays more than High, but **more than Medium** | R1, 2026-12-23 |
 | CAD tank, 739,500 triangles | 1 / 10 / 50 units = 183 / 84 / 27 fps: about 0.87 ms per million triangles, its shadow pass included | track C, C2 |
 | **The price of small triangles** | 1.25 ms per million, lit pass alone: full mesh against low mesh, 4,794 tanks at camera 200, 960×540, before V3's materials. 4.7 with everything inside, at 1080p with V3's materials. So a cost worked out from a big model is **several times too low** for small units: each of their triangles covers about one pixel, and the card shades pixels in blocks of 2 × 2 | derived from 9b-2, V5 |
-| 4096 map, client, Debug build | first frame 19 s, 4.5 GB (2048: 5.5 s, 1.4 GB) | E1 |
+| 4096 map, 16,000 marching units, camera 110 / 200 | CPU frame 7.0 / 9.4 ms, GPU 9.7 / 11.2 ms (one cool run each). Process 2.9 GB: 1.03 GB of ground meshes in its memory, and the same 1.03 GB again as GPU buffers (1.9 GB of GPU memory in all). First frame, Debug build: 19 s (2048: 5.5 s) | R1, 2026-12-23; E1 |
 | Sim, 16k marching units | 4.5 / 5.0 / 8.5 ms a tick at 1024 / 2048 / 4096 | E1 |
 
-### 1.6 A probable fault found while reading: the ground does not receive the dynamic lights
-`TerrainRenderer.Draw` binds the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
-96-101`), then `BindStrata` puts two strata textures on the same slots (`R/TerrainRenderer.cs:133`, `R/TerrainRenderer.Strata.cs:18, 82-83`). From
-Medium up both are on. The ground shader then reads terrain masks as if they were lights: it finds no light, and never meets the "no more lights" mark
+**The crowds** (R1's measuring run, 2026-12-23, commit abcae72; `--scene crowd`, 900 frames, ms). Mesa 26.2.4, kernel 7.0.0-48, mains power, profile
+"performance". Each run starts after a 35 s pause; mean GPU clock 1,650-2,100 MHz (800 at rest, 2,700 at most). "Hot" = the same line after minutes of runs back to
+back: the laptop then holds the GPU at 920-1,420 MHz and the CPU near 2 GHz. **A player's long battle is nearer to "hot"**; modules are compared cool against cool.
+
+| Units, what they do, camera | Drawn | CPU frame mean / p99 | Gather | Icons | Minimap dots | Driver | GPU total | Units GPU | Ground GPU | Hot: CPU / GPU |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5k march 40 | 808 | **2.5** / 7.7 | 1.00 | 0.00 | 0.56 | 0.37 | **7.6** | 2.32 | 2.44 | 4.9 / 9.0 |
+| 5k march 110 | 3,084 | **3.1** / 7.8 | 1.31 | 0.00 | 0.63 | 0.48 | **8.6** | 2.66 | 2.37 | 5.5 / 10.3 |
+| 5k march 200 | 4,936 | **4.0** / 9.8 | 1.48 | 0.47 | 0.65 | 0.56 | **8.8** | 2.08 | 2.81 | 6.9 / 10.2 |
+| 5k march 700 | 0 | **1.8** / 4.3 | 0.00 | 0.55 | 0.62 | 0.20 | **3.0** | 0.00 | 1.19 | 3.0 / 3.2 |
+| 5k fight 40 | 612 | **3.7** / 9.7 | 1.02 | 0.00 | 0.58 | 0.60 | **8.9** | 2.27 | 2.69 | 7.2 / 13.7 |
+| 5k fight 110 | 3,179 | **5.4** / 12.0 | 1.68 | 0.00 | 0.66 | 0.82 | **10.5** | 3.25 | 2.62 | 8.7 / 13.8 |
+| 5k fight 200 | 4,624 | **6.1** / 13.5 | 1.58 | 0.51 | 0.65 | 0.90 | **9.9** | 2.16 | 3.05 | 10.3 / 12.4 |
+| 5k fight 700 | 0 | **2.2** / 5.5 | 0.00 | 0.49 | 0.50 | 0.36 | **3.2** | 0.00 | 1.30 | 3.8 / 3.6 |
+| 16k march 40 | 718 | **4.3** / 10.8 | 1.68 | 0.00 | 1.01 | 0.40 | **6.9** | 2.27 | 1.82 | 7.7 / 9.2 |
+| 16k march 110 | 3,518 | **6.2** / 13.7 | 2.92 | 0.00 | 1.19 | 0.71 | **9.0** | 3.42 | 2.08 | 9.8 / 13.0 |
+| 16k march 200 | 8,383 | **8.4** / 16.1 | 3.15 | 1.62 | 1.25 | 0.81 | **10.6** | 3.65 | 2.68 | 12.7 / 13.5 |
+| 16k march 700 | 0 | **4.2** / 9.9 | 0.00 | 2.02 | 0.87 | 0.35 | **4.8** | 0.00 | 2.08 | 6.3 / 5.9 |
+| 16k fight 40 | 398 | **5.6** / 10.9 | 1.59 | 0.00 | 1.02 | 0.59 | **7.4** | 1.48 | 2.15 | 9.5 / 11.0 |
+| 16k fight 110 | 3,849 | **9.5** / 17.7 | 3.14 | 0.00 | 1.40 | 1.18 | **11.4** | 4.04 | 2.46 | 13.8 / 16.6 |
+| 16k fight 200 | 10,148 | **12.2** / 22.8 | 3.70 | 2.01 | 1.21 | 1.32 | **13.4** | 4.50 | 3.06 | 17.2 / 17.0 |
+| 16k fight 700 | 0 | **5.7** / 10.8 | 0.00 | 1.97 | 0.90 | 0.59 | **5.5** | 0.00 | 2.46 | 7.7 / 6.6 |
+
+- Means of two or three cool runs, within 5 % on CPU frame and GPU total except: 5k march 700 (CPU 1.58-2.25, 3 runs), 16k fight 110 (CPU 8.46-11.20, 3 runs), 16k fight 700 (CPU 5.39-6.11, 3 runs).
+  Left out: the first run of 5k march 40 / 110 / 200 and 5k fight 40, made while the CPU was still held at 2 GHz (4.5 / 5.3 / 6.5 / 5.1 ms).
+- Driver = time on our thread, with Mesa's own thread on. Without it (`mesa_glthread=false`, camera 110) our thread spends 0.40 ms at 5k and 0.49 at 16k, and the
+  whole CPU frame is 3.45 against 3.12 ms at 5k, the same at 16k (6.14 and 6.18): **the driver is a small part of the frame**.
+- The instruments cost nothing measurable: 5k march at 110, three runs each in turn, CPU frame 3.09 ms with them and 3.14 with `--perf-plain`.
+- The `max` of a `--perf-log` run is not the game: the lines printed once a second make a frame of about 36 ms (`PerfLog.Tick`). Without `--perf-log` the
+  worst frame is 10-13 ms at 5k and 18-21 ms at 16k (march, cameras 110 and 200); means move by 3 % at most.
+- Where the card's 13.4 ms go (16k fight, camera 200): units 4.5, ground 3.1, effects 1.5-2.4, **the copy of the screen for the water 1.0**, shadows of the units 0.9,
+  post 1.0, sky, props and icons about 0.35 each.
+- Not measured: the far corner of the 4096 map at the closest zoom (does it tremble?). It wants 7,000 MB free and the machine had 6,300-6,400.
+
+### 1.6 A fault found while reading, confirmed and repaired: the ground did not receive the dynamic lights
+`TerrainRenderer.Draw` bound the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
+96-101`), then `BindStrata` put two strata textures on the same slots (`R/TerrainRenderer.cs:133`, `R/TerrainRenderer.Strata.cs:18, 82-83`). From
+Medium up both are on. The ground shader then read terrain masks as if they were lights: it found no light, and never met the "no more lights" mark
 that ends its loop.
-- It would explain two old observations: the light cost of about 1 ms is the same with 16 or 48 lights (HISTORY, V6 report), and the grass beside the
+- It explains two old observations: the light cost of about 1 ms is the same with 16 or 48 lights (HISTORY, V6 report), and the grass beside the
   fireballs is not lit in `screenshots/v7/v7_final_fxtest_1280x720.png` (owner's disk, not in git).
-- Expected remedy: two slot numbers of 16 or more, in `R/Lights.cs:22`. Explosions would light the ground, probably for less than today.
-- **Not confirmed by a run.** First item of R1. In the new path the fault cannot exist: textures are chosen by number (section 4.2).
+- **Confirmed by a run and repaired in R1** (2026-12-22): slots 16 and 17 in `R/Lights.cs`. Same command before and after (`--demo --fxtest`, frame
+  120, 1280×720): the grass round the fireballs was flat green, now it takes their orange and yellow light. `LightSlotTests` keeps the slots apart.
+  The strength of the light on the grass had never been seen, so never tuned. In the new path the fault cannot exist: textures are chosen by number (section 4.2).
 
 ### 1.7 Verdict
 The simulation is ready for the scale; the drawing code is a good renderer for about 5,000 units that asks the CPU about each of them again at every
@@ -327,12 +363,14 @@ feature is not added to the OpenGL path.**
 - **Must-haves**: (1) the scene as a list of passes (`R/Scene/`), beside today's order in `GameSession.Frame.cs`, chosen by `--gfx`; (2) HDR target,
   4× anti-aliasing, bloom, tone map, grading, FXAA, render scale inside targets of fixed size (R13 needs it); (3) sun shadow map, light grid; (4) the
   strata ground, with what depends only on the place in **one** shader function (R11 needs it), drawn after what covers it; a cheaper path for Low,
-  which today pays more than High; (5) fog of war, sky, deposits; (6) `Draw3D` for the overlays; (7) the tolerance of rule 5, fixed on the real
+  which today pays more than Medium (ground 2.21 against 0.85 ms, R1); (5) fog of war, sky, deposits; (6) `Draw3D` for the overlays; (7) the tolerance of rule 5, fixed on the real
   differences.
 - **Owns**: new `R/Scene/*.cs` and the shaders; the OpenGL files are read, not changed. **Depends on**: VK3. Beside VK4.
 - **Checks**: comparison on the empty shots of every biome and at every quality level; GPU time per pass not above today's; no pipeline made after
   loading.
 - **Risks**: the picture is the sum of many small choices (gamma, clamp, order): one pass at a time, each with its own comparison.
+- **Measure again here**: a light grid of 32 cells × 16 lights in place of 32 × 8. It halves the step at the cell borders, and cost +0.51 ms GPU with 256
+  lights on OpenGL (rendering.md "Size of the light grid").
 
 ### VK6 Water, particles, effects (M, ~1,900)
 - **Goal**: what moves and shines, equal to today's.
@@ -341,6 +379,8 @@ feature is not added to the OpenGL path.**
 - **Owns**: the drawing side of `R/EffectsRenderer*.cs`, `R/TerrainRenderer.Water.cs`, `R/ParticleInstances.cs`, `R/ShieldRenderer.cs`,
   `R/Ribbons.cs`; the rules of the effects do not change. **Depends on**: VK5. Beside R4.
 - **Checks**: comparison on the effect scenes with frozen particles; a battle filmed on both paths and looked at.
+- **Measured by R1**: the copy of the screen that refraction reads costs 1.0 ms a frame at camera 200, the water itself 0.3. Copy only where water shows, and nothing
+  when none is in view.
 - **Risks**: blended effects depend on their order: keep today's.
 
 ### VK7 Props and everything else that draws (M, ~1,300)
@@ -354,11 +394,12 @@ feature is not added to the OpenGL path.**
 
 ### VK8 The switch: OpenGL and raylib leave (M, ~1,200 new, about 4,500 deleted)
 - **Goal**: one path.
-- **Must-haves**: (1) Vulkan is the default for **one week of the owner's play**, `--gfx gl` still there; (2) then the OpenGL files, the raylib side
-  of the doors and the package `Raylib-cs` are deleted; (3) sound through SDL3 with the project's own mixer, compared by the audio tests; (4) packages
-  for Linux and Windows with the new libraries, tried under Wine; (5) thumbnails and perf rows taken again; (6) CLAUDE.md (rule 5, the project list),
-  ARCHITECTURE, `architecture/rendering.md` and DEV_GUIDE say what is true now; LESSONS.
-- **Depends on**: VK7, R5, R6. **Needs the owner's yes** for step 2.
+- **Must-haves**, merged in two parts. **First, the switch = the ⚑ restart point** (ROADMAP2 section 5b): (1) Vulkan is the default, `--gfx gl` still
+  there; (2) sound through SDL3 with the project's own mixer, compared by the audio tests; (3) packages for Linux and Windows with the new libraries,
+  tried under Wine; (4) thumbnails and perf rows taken again; the docs say what is true now. **Then, after one week of the owner's play, the
+  deletion**: (5) the OpenGL files, the raylib side of the doors and the package `Raylib-cs` go; (6) CLAUDE.md (rule 5, the project list),
+  ARCHITECTURE, `architecture/rendering.md` and DEV_GUIDE lose what spoke of them; LESSONS.
+- **Depends on**: VK7, R5, R6. **Needs the owner's yes** for the deletion.
 - **Checks**: whole reference set; nightly tier; a two-hour game and a one-hour replay without a validation message or growing memory; every row of
   R1's table not worse, and the CPU rows at 16k units better.
 - **Risks**: a fault only other cards show. The fault report and the message of section 4.3 are there for that.
@@ -429,11 +470,11 @@ feature is not added to the OpenGL path.**
 - **Owns**: `R/MeshLod.cs`, new `R/Core/{LodChain,Simplify}.cs`, the material switch in the unit shader. **Depends on**: VK8; S1 for the CAD models.
   Research: meshoptimizer, Nanite's error rule.
 - **Checks**: error grows with each level and triangle counts stay in the budgets (test); two scenes judged apart, because they press on different
-  things: **far** (small triangles, shadow pass: 16k T1 tanks, then 5,000 CAD tanks, at camera 200: units at most 4 ms GPU) and **near and mixed**
+  things: **far** (small triangles, shadow pass: R1's 16k fight at camera 200, 10,100 units drawn: at most 2.5 ms GPU against 4.5; then 5,000 CAD tanks there: at most 4 ms) and **near and mixed**
   (bones, materials, overdraw: 1,000 CAD tanks at 60 fps); at the switch distance the outline moves by at most one pixel; a filmed zoom without pops.
 - **Risks**: a procedural model is made of many small closed pieces that cannot shrink below a few triangles each: the last level needs an outer shell
-  or a grid simplification, as `MeshLod` does today. The 4 ms ask for the lighter material and for fewer triangles together: without V3's materials
-  and with today's 82 triangles, 16k T1 tanks would still be 4.5 ms (est., from V3's 1.33 ms at camera 200).
+  or a grid simplification, as `MeshLod` does today. The 2.5 ms ask for the lighter material and for fewer triangles together: without V3's materials
+  and with today's 82 triangles, 10,100 T1 tanks would still be 2.8 ms (est., from V3's 1.33 ms at camera 200).
 
 ### R8 Bones for the game's units (S, ~1,000)
 - **Goal**: moving parts wherever they can be seen, not only within 110 units, with one draw per model and level: the same system as the CAD models.
@@ -501,19 +542,26 @@ feature is not added to the OpenGL path.**
 
 ## 7. Order, decisions, who runs it
 ```
-R1 ─► VK1 ∥ VK2 ─► R3 ∥ VK3 ─► DV1 ─► VK4 ∥ VK5 ─► VK6 ∥ R4 ─► VK7 ∥ R5 ─► R6 ─► VK8        one path, no OpenGL, no raylib
-VK8 ─► D1 ─► R7 ─► R8 ∥ R9 ─► D2 ─► (R10) ─► R13                                             the speed
-S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK5 ─► V14 ─► R9, R11     R11 ─► D3 ─► (R12), V8     VK8 ─► V8, V10, V13
+R1 ─► VK1 ∥ VK2 ─► R3 ∥ VK3 ─► DV1 ─► VK4 ∥ VK5 ─► VK6 ∥ R4 ─► VK7 ∥ R5 ─► R6 ─► VK8        ⚑ Vulkan is the normal engine
+VK8 ─► OpenGL and raylib deleted;  D1 ─► R7 ─► R8 ∥ R9 ─► D2 ─► (R10) ─► R13        the speed
+S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK8's switch = ⚑ RESTART POINT of all the other work     V14 ─► R9, R11     R11 ─► D3 ─► (R12), V8
 ```
 | Decision | When | Rule fixed now |
 |---|---|---|
 | **DV1** | after VK3, before the game is touched by Vulkan | The proof scene is right on both drivers, without messages, at most 0.5 ms of CPU, and starts under Wine: go on. A library fails (binding, SDL3, memory): it is replaced now, behind its door, and the proof is repeated. Whether to go to Vulkan is **not** open: the owner decided it |
-| **D1** | after VK8 | R1's scenes again. Which gives in first at 16k units? The CPU: R9, without its last level for forests, before R7. The GPU: the order above |
+| **D1** | after VK8 | R1's scenes again. Which gives in first at 16k units? The CPU: R9, without its last level for forests, before R7. The GPU: the order above. R1 (b), still on OpenGL: the card, by little (13.4 against 12.2 ms), and R3-R6 take work from the processor only: the order above stands |
 | **D2** | after R8 and R9 | R10 only under the condition written in it |
 | **D3** | after R11 | R12 only if the three conditions of R11 hold |
 
-- **Who runs it**: its own orchestrator session, like track C, with the rules of WORKFLOW (at most two agents, one per module, a review agent at each
-  merge; merged without asking when reviewed and green). Two things ask for the owner's yes: the start, and the deletion of OpenGL (VK8).
+- **Who runs it**: one orchestrator session, with the rules of WORKFLOW (a review agent at each merge; merged without asking when reviewed and
+  green). Two things ask for the owner's yes: the start (given 2026-12-22), and the deletion of OpenGL (VK8). Until VK8's switch it is the only track
+  that runs (ROADMAP2 section 5b).
+- **How many agents** (owner, 2026-12-22): up to **5 at a time until the restart point**, sub-agents and review agents counted. One level only: no
+  coordinator between the orchestrator and the module agents (it cost a third of 6a, 6b and 7a), no second orchestrator (the modules share one
+  contract, section 5). Five is a ceiling, not a target: a usage window holds a fixed amount of work (WORKFLOW "Usage limits"), so an agent starts
+  only when its files are its own and what it depends on is merged. Where there is room: VK2 beside R1 (a) and beside VK1 (new folders only);
+  R3 ∥ VK3; VK4 and VK5 in two parts each, VK6 in two beside R4, VK7 beside R5, the parts cut by files after the first commit has fixed the shared
+  types. R1 (b) and every timing run: alone on the machine. One full gate at a time.
 - **Never together**: VK1 and any other module that edits client files; two modules on the unit shaders or on the list of passes.
 - **A point of no regret at every step**: until VK8 the default game is the OpenGL one, whole. R1, VK1 and R3 are worth having alone.
 - **What the owner sees, and when**: R1 explosions that light the ground (if section 1.6 is confirmed); R3 smoother large battles; VK4 the menus on
@@ -524,18 +572,18 @@ S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK5 ─► V14 ─► R9, R11
 - **Size and cost**: base VK1-VK8 about 12,800 lines, R modules about 14,000; 24,100 in all without R10 and R12. The last 25 modules with a recorded
   cost took 12 $ per 1,000 lines on average at list price, from 5 to 19 (HISTORY): about **290-320 $**, and up to 450 if the ports cost like the
   dearest ones. The first plan's 90-130 $ used the older figure of 6-9 $ and was too low even for its own size. At about 2,000 merged lines per usage
-  window (WORKFLOW "What a module costs") it is 12-14 full windows, a week's allowance if nothing else runs: **three to five weeks** beside the other
-  sessions.
+  window (WORKFLOW "What a module costs") it is 12-14 full windows; the part before the restart point (19,200 lines, about 230 $) is some ten: **one to
+  two weeks** with nothing else running (est.).
 
 ## 8. Meeting points with the other tracks
-**The waves do not build this track's part** (owner, 2026-12-22: ROADMAP2 section 5a, which holds the split), and simulation, tools, network and AI
-modules never wait for it. **What is new with Vulkan: a module that draws would be written twice if it came before the base.** The column "When" is
-this track's proposal (R-Q6); until the owner answers, ROADMAP2's order holds.
+**The engine first** (owner, 2026-12-22): until VK8's switch, the **restart point** of ROADMAP2 section 5b, no other module of the project starts. The
+column "When" is what each one needs from this track, all of it there at the restart point. **The waves do not build this track's part** (ROADMAP2
+section 5a, which holds the split).
 
 | With | When | Who does what |
 |---|---|---|
-| All client modules | **no client branch open on the day of VK1** | VK1 touches about 200 files by script. A branch that must stay open runs the same script on itself |
-| **I2, I6a, I6b, I7, I8, I11** interface, menus, input | any time except that day | They use the doors of VK1 and work on both paths by themselves |
+| Branches open when VK1 starts | they wait | VK1 touches about 200 files by script. At the restart point each branch takes main in and runs the same script on itself |
+| **I2, I6a, I6b, I7, I8, I11** interface, menus, input | after VK1 | They use the doors of VK1 |
 | **V14** streamed terrain (wave 18) | **after VK5, on Vulkan only** | Its content does not change; the props of big maps are R9's. Two requests for its brief: choose the nodes on the CPU and draw them with one indirect call; keep what depends only on the place (albedo, normal, roughness) in the ONE shader function VK5 makes, apart from lights and shadows (R11 needs it) |
 | **V4** model detail | — | Out of the plan since 2026-12-22. The shapes are the model library's, their light shell is S1's; the chain of levels and "build LOD off the frame" are R7's |
 | **V8** battle scars (wave 20) | after VK8 | Stamps into the ground cache if D3 said "go" before it starts; otherwise its own scar map, as planned |
@@ -563,7 +611,7 @@ this track's proposal (R-Q6); until the owner answers, ROADMAP2's order holds.
 | Ray-traced or Lumen-style light | far beyond an integrated GPU | a different minimum hardware, decided by the owner |
 | Particles on the GPU | 60,000 on the CPU hold today | particles above 1.5 ms of CPU and upload |
 | Temporal upscaling (FSR 2+, TSR) | needs motion vectors; smears small moving units | R13 cannot hold 60 fps. The tables already contain the motion |
-| Deferred or visibility-buffer shading | 4× anti-aliasing and memory bandwidth on an integrated GPU | more than 8 lights per cell needed |
+| Deferred or visibility-buffer shading | 4× anti-aliasing and memory bandwidth on an integrated GPU | more than 8 lights per cell needed (R1: 16 cost +0.1 ms GPU in a fight, +0.5 with 256 lights) |
 | Recorded vertex animation | rigid machines are bones; a recording cannot aim or stand on a slope | crowds of soft-bodied creatures |
 | Merged meshes for far groups (HLOD) | icons take over at camera 260 | icons off as the default view |
 | Pictures in place of the smallest units (impostors) | a mesh of 60 triangles keeps light, shadow, turret angle and team colour | R7's far scene above 4 ms with the smallest level |
@@ -571,15 +619,15 @@ this track's proposal (R-Q6); until the owner answers, ROADMAP2's order holds.
 ## 10. Targets
 | What | Today | End of the track | Proved by |
 |---|---|---|---|
-| Whole CPU frame, 16k units on screen | about 14 ms (est.) | ≤ 4 ms | R3-R6 |
-| Whole CPU frame, strategic zoom, 16k units | not measured | ≤ 3 ms | R3, R6 |
-| GPU, units on screen: 16k at camera 200 · 4,800 at camera 110 | about 6 ms (est.) · 3.6 ms | ≤ 4 ms · ≤ 2.5 ms | R7 |
+| Whole CPU frame, 16k units at camera 200, marching / fighting | 8.4 / 12.2 ms | ≤ 4 ms | R3-R6 |
+| Whole CPU frame, strategic zoom, 16k units | 4.2 / 5.7 ms | ≤ 3 ms | R3, R6 |
+| GPU, units: 16k fight at camera 200 (10,100 drawn) · 5k march at camera 110 (3,084 drawn) | 4.5 · 2.7 ms | ≤ 2.5 · ≤ 1.9 ms (the old aims, 4 ms for 16,384 drawn and 2.5 for 4,800, brought to what a camera shows) | R7 |
 | Data sent per frame at 16k units | about 2.6 MB (est.) | ≤ 100 KB, plus about 1 MB per tick | R4 |
 | Moving parts | within 110 units | wherever larger than about 8 pixels | R8 |
 | CAD tanks at 60 fps | 50 of them = 27 fps | 1,000 at mixed distances; 5,000 at camera 200 | S1, R7 |
 | Props of a 4096 map, CPU | not measured | ≤ 0.3 ms | R9 |
 | Ground | 1.8-2.3 ms | 40 % less, or richer at the same cost | R12, if built |
-| Frames within 16.6 ms in a 16k fight | not measured | 99 % | R13 |
+| Frames within 16.6 ms in a 16k fight | 99th percentile of the CPU frame alone: 22.8 ms at camera 200; GPU mean 13.4 cool, 17.0 hot | 99 %, laptop hot | R13 |
 | Files of the client that name the graphics or window library | 201 of 380 | 0 (two folders of their own) | VK1, VK8 |
 | Validation messages in tests and in a two-hour game | no such check | 0 | VK2-VK8 |
 | Drawing tests that run without screen and graphics card | none | every pass, in the merge gate | VK2-VK7 |
@@ -588,19 +636,16 @@ this track's proposal (R-Q6); until the owner answers, ROADMAP2's order holds.
 **Risks of the track as a whole**: it replaces the code under every picture (hence rule 5 and small steps), and a wrong Vulkan call can hang a card
 where OpenGL would have drawn a wrong picture (hence section 4.3); for some weeks two paths live side by side, and what is added to the old one is
 lost (section 8); it depends on two C# packages kept by few people (hence the walls of rule 9); timings come from a shared laptop whose clocks move
-(R1); it runs on one graphics card and one processor-only driver, and Windows is parked by the owner: other cards stay unverified until someone tries
+(R1: after minutes of load frames take 1.2 to 2 times as long; cool is compared with cool); it runs on one graphics card and one processor-only driver, and Windows is parked by the owner: other cards stay unverified until someone tries
 them.
 
 ## 11. Questions for the owner
 The default stands until answered. **Closed**: whether to go to Vulkan (yes, imposed on 2026-12-22); R-Q2, the lights on the ground (inside R1, first,
-because the reference pictures need them right); R-Q5, Unreal's source (no licence).
+because the reference pictures need them right); R-Q5, Unreal's source (no licence); R-Q6, whether the modules that draw wait for the base (yes, and
+all the others with them: ROADMAP2 section 5b).
 - **R-Q1 Start.** R1 now, in its own session? It needs the machine quiet while it measures. Default: only after the owner's yes.
-- **R-Q3 Old graphics cards.** The game will ask for Vulkan 1.3. From memory, to be checked in VK2: NVIDIA since about 2014, AMD since about 2016,
+- **R-Q3 Old graphics cards.** The game will ask for Vulkan 1.3. From memory, not checked (VK2 had one card and the processor-only driver): NVIDIA since about 2014, AMD since about 2016,
   Intel since about 2015, with recent drivers; older ones no longer start the game, and there is no Mac version. Default: accepted, it follows from
   the decision.
 - **R-Q4 The corrections to S2 and S3** of the CAD track (section 8). May they go to that session? With Vulkan there is one more: their drawing part
   waits for R4, or it is written twice. Default: they wait.
-- **R-Q6 The modules that draw wait for the base** (section 8, column "When"): above all V14, the 81 km ground, which was the next client module of
-  wave
-18. Recommended: yes, V14 is built directly on Vulkan after VK5; meanwhile the waves go on with simulation, interface and AI. Default: ROADMAP2's
-      order holds, and V14 is written on OpenGL and then ported.

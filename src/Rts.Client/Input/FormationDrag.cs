@@ -54,7 +54,7 @@ public sealed class FormationDrag
     {
         if (_frozen) { RebuildSlots(); return Result.None; }
         if (_pressScreen is not Vector2 press) return Result.None;
-        var mouse = Raylib.GetMousePosition();
+        var mouse = FrameClock.Mouse;
         if (!Active && OrderEditMath.IsDrag(press, mouse)) Active = true;
         Type = mode == SelectionController.CommandMode.AttackMove ? OrderType.AttackMove : OrderType.Move;
         if (Active)

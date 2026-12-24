@@ -4262,6 +4262,70 @@ include such games. (3) M7's `ChangeLog` is cleared before the snapshot writer r
 **Known issues / follow-ups.** Units are still sent whole (732 KB per tick to an observer at 2048); the shot
 `burning_base close` moves 37 % between runs (fire particles; the compare passes); V14 can now build on the mirror.
 
+### (R1 a) Reference pictures and instruments — report (merged 2026-12-23, 0cbe217)
+First module of track R, part (a): the tools; part (b), the measuring run, follows alone on the machine. Eight agent runs on Opus xhigh in two
+halves (pictures; instruments) and a join, two reviews ("merge" both times), 164 files, +3,179 / -359. Merge gate: 14 pass, 0 fail in 4:23 (1006 sim + 1160 client + 51 net tests, 32 soak games, all 78 coverage keys).
+
+**What works.** The same command draws the same pixels, on a loaded machine too. `--fixed-clock` ties animation and simulation to the frame count;
+the picture is read before the buffer swap. `--reference` takes the whole set (216 runs, 246 pictures: scenes, menus, panels, orders, two sizes, two
+interface scales, listed in `data/visual/reference.txt`), `--against DIR` and `--ab DIR1 DIR2` compare pixel by pixel. `--perf-log` shows the time in the driver
+apart from ours, each loop over units, the worst frames, memory by owner and the GPU clock; `--scene crowd:5k|16k:march|fight` and `crowd:corner` are the
+fixed crowds; `perf.py --client` has the loads `client-novsync` and `crowd5k`.
+**Try it:** COMMANDS, "Visual checks"; `dotnet run --project src/Rts.Client -- --demo --fxtest` for the light on the ground.
+
+**What the player sees.** (1) Shots and explosions light the ground: the light textures shared two slots with the ground's own (V2 and V7), so the
+grass never took them. Strength, colour and grid (32 x 8) stay as they are (owner, 2026-12-23). (2) After one submerged or cloaked unit on screen, models
+with moving parts within 110 units of the camera vanished for the rest of the game: repaired. (3) A light grid cell keeps the lights that give it the
+most light, no longer the strongest of the scene: the step at the cell borders is about halved, a faint edge is left (VK5 measures 32 x 16 again).
+
+**Tests.** 1,160 client tests (`LightSlotTests`, `UnitModelMeshTests`, `AbCompareTests`, `PerfRunTests`, `FixedPumpTests`, crowd scene, picker) and
+`test_perf.py`; 16 planted faults, all found by the comparison. The 30 thumbnails were blessed again and no view is `loose` any more.
+Simulation, network, `data/blueprints` and the reference values are untouched.
+
+**Design errors found** (LESSONS 2026-12-22). Two textures on one slot; the screen read after the swap; a limit per cell chosen by a global
+order; a list emptied by hand in three places; `GpuTimer` had room for 32 marks, so the older GPU totals are too low (track R section 1.5); thumbnails
+taken from a window the desktop had cut; checks that passed without having compared; the PNG written inside the measured frame.
+
+**Known issues / follow-ups.** At interface scale 1.5 the main menu (1280x720) and the end screen (1920x1080) are cut off (older than R1). Network
+games do not repeat to the pixel (their simulation has its own thread). A hook that selects nothing still says nothing. An unknown `--scene` ends
+with a core dump. The line `shot thumbs` of `check.py` still blames the load when it fails. `client_log.py` refuses runs whose GPU clocks differ:
+on this laptop it may refuse often. `SyncCadModels` (`UnitRenderer.Cad.cs`) keeps its own list of meshes to free: use `DisposeMeshes()` (track C).
+
+### (VK2) The device: a small Vulkan layer and its laboratory — report (merged 2026-12-23, d4d951a)
+Second module of track R, new folders only; **the game does not use it yet** (VK4 on). Five agent runs on Opus xhigh (three built it, two repaired what
+one review found: "merge", 11 small defects), 68 files, +4,053, 1,060 of them tests. Merge gate: 15 pass, 0 fail in 5:06 (1006 sim + 1160 client + 59 gpu + 51 net tests).
+
+**What works.** `src/Rts.Gpu`: choice of the card (`--gpu <n>`) with the message when something is missing, swapchain, memory, buffers, textures and samplers behind numbered handles, uploads and reads back,
+two frames in flight, GPU times and names per pass, the report of a lost device. No public type shows Vulkan. `tools/Rts.GpuLab`: three samples (triangle,
+instances, compute) and the window loop (`resize`: 200 events in a row, on X11 and Wayland), with or without a window. Contracts and limits: architecture/gpu.md.
+**Try it:** COMMANDS, "GPU laboratory".
+
+**Tests.** `tests/Rts.Gpu.Tests`: 59 on the processor-only driver, without screen or card, as the line `gpu tests` of `check.py` (fast and merge, about 5 s).
+Pictures equal to the last bit; one message of the validation layer = red; `StandIn` puts a test's own function in the place of one of the driver's, for the
+answers a healthy driver never gives. Under Wine the samples are equal to Linux to the pixel.
+
+**Chosen.** Window library SDL3 through `ppy.SDL3-CS` (both systems' libraries in one package); it stays in the laboratory until VK4. SPIR-V is committed
+until VK3 puts the compiler in the build.
+
+**Design errors found** (LESSONS 2026-12-23). Waits of Vulkan without an end; a workaround that caused the fault it was there for (SDL); error
+paths no test could reach. Open by design: the pass that was running at a loss is exact only with an AMD extension; validation does not see a missing
+barrier on a buffer reached by address (VK3: the address only by declaring the use).
+
+**Known issues / follow-ups (VK4).** Under Wine a window with vsync gets no image after 17 pictures; on a headless Mutter images stop in about half of the
+runs, on the real desktop 8 of 490 came late: no cause found in the layer. Not tried: real Windows, two real screens. An image acquired and not given to
+`EndFrame` makes the next `Acquire` say "twice in a frame". A machine without Vulkan's loader is tested only for the text of its message.
+
+### (R1 b) The measuring run — report (merged 2026-12-23, 545716f)
+One agent, 2 h 17 min (est. one hour: half of the runs were taken again after a pause, see below), docs and five rows of `docs/perf/history.csv`, no source. The numbers are in
+track R section 1.5, the targets drawn from them in section 10.
+
+**Found.** At 16k units in the dearest view the card needs 13.4 ms and the processor 12.2; on a hot laptop 17.0 and 17.2. The driver is a small part (0.2-1.3 ms). The instruments cost nothing
+measurable. 78 reference pictures taken again: 0 different pixels.
+**Plan corrected.** "The CPU gives in first" was wrong: both do; the order of the modules stands (D1). R7's targets are brought to the units a camera really shows (about 10,000 of
+16,000). The copy of the screen for the water (1.0 ms a frame) goes to VK6.
+**Not done.** The far corner of the 4096 map (memory: 6.3 GB free of the 7 wanted); CAD crowds (S1 not merged, R7).
+**Known issue.** `PerfLog.Tick` prints inside a frame once a second: every `max` of a `--perf-log` run is that print (about 36 ms). VK1 repairs it.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each

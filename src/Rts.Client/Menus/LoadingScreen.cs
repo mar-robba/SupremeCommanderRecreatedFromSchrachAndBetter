@@ -70,6 +70,7 @@ public sealed class LoadingScreen : IScreen
                 _app.ToMainMenu();
             return;
         }
+        FrameClock.Await(_task);
         string stage = _task.IsCompleted ? "Preparing graphics…" : "Generating terrain and deposits…";
         MenuUi.Spinner(new Vector2(x + Ui.P(10), y + Ui.P(10)), Ui.P(9), Ui.Accent);
         Ui.Text(stage, x + Ui.P(30), y + Ui.P(2), Ui.F(13), Ui.TextColor);

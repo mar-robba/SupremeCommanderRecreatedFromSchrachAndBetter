@@ -33,7 +33,7 @@ public static class CursorHint
         }
         GroundRing(ctx, center, MathF.Max(0.8f, radius) + 0.5f, col);
 
-        var m = Raylib.GetMousePosition();
+        var m = FrameClock.Mouse;
         float r = Ui.P(9);
         var c = new Vector2(m.X + Ui.P(22), m.Y + Ui.P(20));
         Raylib.DrawCircleV(c, r + 2, new Color(0, 0, 0, 170));

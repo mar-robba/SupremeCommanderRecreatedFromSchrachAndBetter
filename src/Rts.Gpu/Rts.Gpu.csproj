@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The only project that names Vulkan (docs/architecture/gpu.md). No reference to the game. -->
+  <ItemGroup>
+    <PackageReference Include="Vortice.Vulkan" Version="3.4.0" />
+    <PackageReference Include="Vortice.VulkanMemoryAllocator" Version="1.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rts.Gpu.Tests" />
+  </ItemGroup>
+
+</Project>
