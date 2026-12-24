@@ -108,6 +108,10 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
     public IReadOnlyList<int> Young => _young;
     public int RowOf(int id) => _rowOf.GetValueOrDefault(id, -1);
     public bool IsHidden(int row) => _beside[row].Gone == Hidden;
+    /// <summary>A wreck has this row now; one that is gone leaves its row empty, and that is not in <see cref="Changed"/>.</summary>
+    public bool IsHeld(int row) => _beside[row].Cell >= 0;
+    /// <summary>Another number whenever a wreck came, changed or went.</summary>
+    public int Changes { get; private set; }
 
     /// <summary>Takes over what the mirror learned since the last call. A wreck that comes with a delta appears now; one that a loaded game, or a replay that
     /// jumped, already has lay there before.</summary>
@@ -119,6 +123,7 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
         if (same && mirror.PropVersion == _version) return;
         bool step = same && mirror.PropVersion == _version + 1 && !mirror.PropsReplaced;
         (_mirror, _version) = (mirror, mirror.PropVersion);
+        Changes++;
         if (step)
             for (int k = 0; k < mirror.ChangedId.Count; k++)
             {

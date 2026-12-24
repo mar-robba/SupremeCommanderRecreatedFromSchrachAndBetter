@@ -20,7 +20,7 @@ public struct MarkContact { public Vector3 Position; public uint ModelAndArmy; p
 
 /// <summary>
 /// (R6) What stands for a unit on the flat screen, on Vulkan: strategic icons and the health ticks under them, bars near the camera (UnitMarks.Bars.cs), dots of the minimap and
-/// radar contacts (UnitMarks.Dots.cs). One instance a unit, which the card reads
+/// radar contacts (UnitMarks.Dots.cs), dots of wrecks (UnitMarks.Wrecks.cs). One instance a unit, which the card reads
 /// from the poses of <see cref="UnitTable"/>: the processor sends a list of slots once a tick, and which are selected when that changes.
 /// <list type="bullet">
 /// <item><see cref="Update"/> once a frame, before the interface is recorded; then <see cref="Add"/> at the place in the order of <see cref="Draw2D"/>.</item>
@@ -31,7 +31,7 @@ public struct MarkContact { public Vector3 Position; public uint ModelAndArmy; p
 /// </summary>
 public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
 {
-    public enum Marks { Icons, Ticks, Bars, Dots, Blips, BlipDots }
+    public enum Marks { Icons, Ticks, Bars, Dots, Blips, BlipDots, Wrecks }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct MarksParameters
@@ -213,6 +213,7 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
         if (_count > 0) pass.Reads(_entriesOnCard);
         if (_bars > 0) pass.Reads(_barsOnCard);
         if (_ghosts + _blips > 0) pass.Reads(_contactsOnCard);
+        if (_wrecks > 0) pass.Reads(_wrecksOnCard);
     }
 
     public void Draw(GpuCommands commands, VulkanFrame frame, int what)
@@ -221,12 +222,12 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
         var parameters = new MarksParameters
         {
             View = commands.AddressOf(_view), Before = AnyPoses ? commands.AddressOf(_poses.Before) : 0, Now = AnyPoses ? commands.AddressOf(_poses.Now) : 0, Contacts = _ghosts + _blips > 0 ? commands.AddressOf(_contactsOnCard) : 0,
-            Entries = what == (int)Marks.Bars ? commands.AddressOf(_barsOnCard) : _count > 0 ? commands.AddressOf(_entriesOnCard) : 0, Looks = commands.AddressOf(_looks), Colors = commands.AddressOf(_colorsOnCard), Selected = commands.AddressOf(_selectedOnCard),
+            Entries = what == (int)Marks.Bars ? commands.AddressOf(_barsOnCard) : _count > 0 ? commands.AddressOf(_entriesOnCard) : 0, Looks = commands.AddressOf(_looks), Colors = commands.AddressOf(what == (int)Marks.Wrecks ? _wrecksOnCard : _colorsOnCard), Selected = commands.AddressOf(_selectedOnCard),
             Size = new Vector2(frame.Width, frame.Height), Scale = _scale, Shown = _shown, Sheet = _device.NumberOf(_sheet), Nearest = _device.NumberOf(_nearest),
             Thick = MathF.Round(MathF.Max(2, MathF.Round(2 * Ui.S)) * _scale), What = (uint)what, Count = (uint)_count,
             Form = what == (int)Marks.Bars ? SizesOfBars() : default,
         };
-        int instances = (Marks)what switch { Marks.Icons or Marks.Ticks => _count, Marks.Bars => _bars, _ => Dots(ref parameters) };
+        int instances = (Marks)what switch { Marks.Icons or Marks.Ticks => _count, Marks.Bars => _bars, Marks.Wrecks => _wrecks, _ => Dots(ref parameters) };
         commands.Push(parameters);
         commands.Draw(what == (int)Marks.Ticks ? 12 : 6, instances);
     }
@@ -241,5 +242,6 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
         if (_contactRoom > 0) _device.Destroy(_contactsOnCard);
         if (_selectedRoom > 0) _device.Destroy(_selectedOnCard);
         if (_barRoom > 0) _device.Destroy(_barsOnCard);
+        if (_wreckRoom > 0) _device.Destroy(_wrecksOnCard);
     }
 }

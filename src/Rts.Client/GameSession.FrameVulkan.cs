@@ -115,6 +115,7 @@ public sealed partial class GameSession
 
         float icons = IconRenderer.IconFade(_camera.Distance);
         _marks!.Update(_interp.Poses!, cur, _selectedSet, ctx.ArmyColors, Gfx.Frame.Width / (float)Math.Max(1, GameWindow.Width()));
+        _marks.AddWrecks(_sceneMap!.Wrecks!.Rows, icons); // (VK7) under the icons
         _marks.Add(UnitMarks.Marks.Icons, icons);
         _prof.Lap("icons");
         _marks.AddBlips(FrameClock.Time);

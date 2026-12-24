@@ -6,7 +6,7 @@ struct MarkLook { uint cell; uint side; float footprint; uint kind; float radius
 struct MarkContact { vec3 position; uint modelAndArmy; vec2 velocity; float phase; uint flags; };
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer MarkLooks { MarkLook of[]; };
 layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer MarkContacts { MarkContact of[]; };
-layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer MarkColors { vec4 of[]; }; // the armies (w = shape of the team), then the bars
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer MarkColors { vec4 of[]; }; // the armies (w = shape of the team), then the bars. Wrecks: place and side of each dot
 layout(buffer_reference, std430, buffer_reference_align = 8) readonly buffer MarkWords { uint of[]; };
 layout(push_constant) uniform MarksParameters {
     View view;
@@ -29,7 +29,7 @@ layout(push_constant) uniform MarksParameters {
     float time;
     uint teams;         // 1: the shape of a dot says the team
 };
-const uint Icons = 0, Ticks = 1, Bars = 2, Dots = 3, Blips = 4, BlipDots = 5; // what; blips = radar contacts, two instances each on the screen, one on the minimap
+const uint Icons = 0, Ticks = 1, Bars = 2, Dots = 3, Blips = 4, BlipDots = 5, Wrecks = 6; // what; blips = radar contacts, two instances each on the screen, one on the minimap
 const uint Contact = 0x80000000, Building = 0x40000000, Slot = 0x0FFFFFFF; // an entry
 const uint IsStructure = 1, IsCommander = 2;                        // MarkLook.kind
 // Bars: an entry is two words, the slot and what to draw of it: how full in 65535ths (Pips: how many), its color << 16, its line << 24.

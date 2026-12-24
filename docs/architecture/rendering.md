@@ -22,7 +22,9 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
   card the same stage takes about 0.2 ms, measured only on a much busier machine (load average 44), so an upper bound and no factor between the two.
   Dots of the minimap and radar contacts (`UnitMarks.Dots.cs`): the dots are the list of the icons drawn again at `map corner + place x pixels a map unit`, once a turn: structures and mobile
   units, with the shapes of teams their fills, then the selected, so what must be found lies on top; nothing more is sent. The contacts are rows after the last-seen structures, sent once a tick;
-  the card moves them along their velocity. `Minimap.Draw` and `FogRenderer.DrawBlips` keep the 2D calls for gl (`GameContext.Marks` is null there).
+  the card moves them along their velocity.
+  Dots of wrecks (`UnitMarks.Wrecks.cs`), under the icons: one for every wreck in `WreckRows`, also a sunk one, since its mass is still there; listed when `WreckRows.Changes` moves, sent only when the
+  list is another. A wreck that is gone is not in `WreckRows.Changed`: ask `IsHeld`. `Minimap.Draw` and `FogRenderer.DrawBlips` keep the 2D calls for gl (`GameContext.Marks` is null there).
 - **What a frame looks for among all units is found once per tick** (R3): `UnitLists` (`Rendering/Core/UnitLists.cs`, in `PoseTable.Lists`), one
   `UnitList` per question (burning, builders, wakes, the four icon layers, ...), as sim slots in slot order; `snapshot.At(slot)` gives the view.
   A list knows only what the tick decides: in view, selected, submerged, whose units they are stay with the reader. No new loop over

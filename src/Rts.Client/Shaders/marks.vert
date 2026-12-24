@@ -81,6 +81,13 @@ void UnitDot() {
     }
 }
 
+// A wreck at the strategic zoom, under the icons.
+void WreckDot(vec4 wreck) {
+    vec4 clip = ToScreen(view, FromCamera(view, wreck.xyz));
+    if (clip.w <= 0) return;
+    Dot(Square, (clip.xy / clip.w * 0.5 + 0.5) * size, round(wreck.w * scale) / 2, vec4(vec3(150, 146, 136), 200 * shown) / 255, 160 * shown / 255);
+}
+
 void RingAt(vec2 at, float side, vec4 fill) {
     kind = Ring;
     color = fill;
@@ -133,6 +140,7 @@ void main() {
         BarOver(looks.of[now.rows[unit].modelAndArmy & 0xFFFF], PlaceBetween(view, before.rows[unit], now.rows[unit]), entries.of[2 * gl_InstanceIndex + 1]);
         return;
     }
+    if (what == Wrecks) { WreckDot(colors.of[gl_InstanceIndex]); return; }
     if (what == Dots) { UnitDot(); return; }
     if (what >= Blips) { Blip(); return; }
     uint entry = entries.of[gl_InstanceIndex % count], slot = entry & Slot;
