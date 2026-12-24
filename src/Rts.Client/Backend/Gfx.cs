@@ -26,13 +26,13 @@ public static class Gfx
         Vulkan = opt.Vulkan;
         if (!Vulkan && opt.LoseDevice >= 0) throw new ArgumentException("--lose-device needs --gfx vk");
         if (!Vulkan) return;
-        if (opt.UiGallery != null || opt.Stage != null) throw new ArgumentException("--ui-gallery and --stage are not drawn by --gfx vk yet (track R, VK7)");
+        if (opt.Stage != null) throw new ArgumentException("--stage is not drawn by --gfx vk yet (track R, VK7)");
         var flat = new VulkanDraw2D();
         var options = new GpuOptions
         {
             Adapter = int.TryParse(opt.Gpu, out int card) ? card : null, Kind = opt.Gpu == "cpu" ? GpuKind.Cpu : null, OnMessage = Say,
         };
-        if (opt.Hidden && opt.ScreenshotPath != null)
+        if (opt.Hidden && (opt.ScreenshotPath ?? opt.UiGallery) != null)
         {
             GameWindow.Backend = new VulkanWindow(new SizeOnlyWindow(), options, flat);
             var none = new NoInput();

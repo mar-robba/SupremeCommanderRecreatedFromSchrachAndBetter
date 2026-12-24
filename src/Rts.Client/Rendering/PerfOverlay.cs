@@ -50,17 +50,18 @@ public sealed class PerfOverlay
     }
 
     /// <param name="y">Top of the first line (the top bar's bottom); <paramref name="covered"/> = help / diplomacy open.</param>
-    public void Draw(UnitRenderer units, EffectsRenderer fx, Rts.Sim.Snapshot.SimSnapshot snap, float y, bool covered)
+    /// <param name="units">How many units are in the picture, and in how many draws.</param>
+    public void Draw((int Drawn, int Draws) units, EffectsRenderer fx, Rts.Sim.Snapshot.SimSnapshot snap, float y, bool covered)
     {
         MarkCpu();
-        if (_measured > 0) { _sumDraws += units.DrawCalls; _sumDrawn += units.DrawnUnits; _drawFrames++; } // (V5) --perf-log summary
+        if (_measured > 0) { _sumDraws += units.Draws; _sumDrawn += units.Drawn; _drawFrames++; } // (V5) --perf-log summary
         ShownHeight = !Visible || covered || _n == 0 ? 0 : LinesHeight; // (I1) the players strip goes below it
         if (ShownHeight <= 0) return;
         float avg = 0, max = 0, cpu = 0;
         for (int k = 0; k < _n; k++) { avg += _frame[k]; max = MathF.Max(max, _frame[k]); cpu += _cpu[k]; }
         avg /= _n;
         cpu /= _n;
-        string s = $"frame {avg:F1} ms ({1000f / MathF.Max(0.01f, avg):F0} fps, max {max:F1})  cpu {cpu:F1} ms  |  units drawn {units.DrawnUnits}  draws {units.DrawCalls}  |  particles {fx.ParticleCount}  proj {fx.ProjectileCount}  terrain {TerrainRenderer.TrianglesDrawn / 1000}k tris";
+        string s = $"frame {avg:F1} ms ({1000f / MathF.Max(0.01f, avg):F0} fps, max {max:F1})  cpu {cpu:F1} ms  |  units drawn {units.Drawn}  draws {units.Draws}  |  particles {fx.ParticleCount}  proj {fx.ProjectileCount}  terrain {TerrainRenderer.TrianglesDrawn / 1000}k tris";
         string g = $"{GameWindow.Fps()} fps  ·  tick {snap.Tick}  ·  sim {snap.TickDurationMs:F1} ms  ·  units {snap.UnitCount}";
         int fs = UI.Ui.F(11);
         float sw = GameWindow.Width(), rowH = fs + UI.Ui.P(6), pad = UI.Ui.P(6);

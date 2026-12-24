@@ -25,7 +25,6 @@ src/Rts.Client/Rendering/DetailTextures.cs | R4
 src/Rts.Client/Rendering/Cad/CadStage.cs | VK7
 src/Rts.Client/Rendering/InstancedMesh.cs | VK7
 src/Rts.Client/Backend/Raylib/MediaMesh.cs | VK7
-src/Rts.Client/UI/UiGallery.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.cs | VK7
 tests/Rts.Client.Tests/CadStageTests.cs | VK7

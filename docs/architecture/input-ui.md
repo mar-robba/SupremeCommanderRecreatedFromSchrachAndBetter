@@ -322,6 +322,6 @@ slot in `UiLayout.Compute` (`Avatars`, `Groups`, `Players`), a `HudHide` flag (`
   `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle+commander+groups+players|none,scale=X,palette=lobby|cvd`
   The gallery `--ui-gallery FILE.png` (`UI/UiGallery.Render`, called by `GameApp.Run` right after the window opens,
   then exit): one tile per layout (columns) × faction skin (rows, every faction of the `BlueprintDb`), each a mock
-  screen at the window size and UI scale with the real frame set in the `UiLayout.Compute` rectangles, drawn into a
-  render texture and pasted at half size on the sheet.
+  screen at the window size and UI scale with the real frame set in the `UiLayout.Compute` rectangles, drawn as a frame of the
+  window, read back (so on either engine) and pasted at half size on the sheet.
   (`UiLayout.ApplySpec`, applied over the saved settings for that run by `GraphicsSettings.HudCli`).
