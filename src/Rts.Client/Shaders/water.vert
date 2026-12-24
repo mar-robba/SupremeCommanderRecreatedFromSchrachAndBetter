@@ -8,7 +8,7 @@
 #include "ground.glsl"
 #include "water.glsl"
 layout(push_constant) uniform WaterParameters {
-    View view; Sun sun; Fog fog; Sky sky; uvec2 lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes; vec2 pixels; vec4 copied; uint solidDepth, repeating, behind, skyPicture;
+    View view; Sun sun; Fog fog; Sky sky; uvec2 lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes; vec2 pixels; vec4 copied; uint solidDepth, repeating, behind, skyPicture, standing;
 };
 layout(location = 0) out vec3 fromCamera;
 void main() {

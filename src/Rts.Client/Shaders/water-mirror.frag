@@ -9,13 +9,6 @@ layout(location = 0) out vec4 result;
 const int Steps = 16, Halvings = 6;
 
 vec2 Pixel(vec4 at) { return clamp((at.xy / at.w * 0.5 + 0.5) * pixels, vec2(0.5), pixels - 0.5); }
-// 16 different parts of a step, each once in every 4 x 4 pixels: water.frag takes their mean.
-float Start() {
-    ivec2 at = ivec2(gl_FragCoord.xy);
-    int x = at.x ^ at.y;
-    return ((x & 1) * 8 + (at.y & 1) * 4 + (x & 2) + (at.y >> 1 & 1) + 0.5) / 16;
-}
-
 // How far behind the solid thing in its pixel a place lies, in map units; below 0: before it.
 float Behind(vec4 at) { return at.w - AheadOf(view, texelFetch(FromTable(solidDepth, smoothing), ivec2(Pixel(at)), 0).r); }
 
@@ -33,10 +26,10 @@ void main() {
     for (int i = 0; i < 4; i++) if (more[i] < 0) end = min(end, -inside[i] / more[i]);
     end *= 0.99;
 
-    float last = first.w + end * way.w, before = 0, start = Start();
+    float last = first.w + end * way.w, before = 0;
     bool hidden = false;
     for (int i = 0; i < Steps; i++) {
-        float k = (i + start) / Steps; // even on the screen, but shorter close to the water: what stands at the shore begins there
+        float k = (i + 0.5) / Steps; // even on the screen, but shorter close to the water: what stands at the shore begins there. The same for all pixels: with a grain in it the upper edge of a hill is a comb, and the pass takes half as long again
         k *= k;
         float now = end * k * first.w / mix(last, first.w, k), behind = Behind(first + way * now);
         bool entered = behind > 0 && !hidden;
