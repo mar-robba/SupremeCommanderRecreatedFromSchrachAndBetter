@@ -82,7 +82,8 @@ public class SceneWrecksTests
         Assert.InRange(Changed(fresh, Show(all, 101, shown: 0.5f)), 100, land + sea); // half of the pixels
         Picture cold = Show(all, 400);
         Assert.InRange(Changed(none, cold, 160), 0, 5); // sunk
-        Assert.InRange(Changed(fresh, cold, 0, 160), 20, Width * Height); // no longer glows
+        int Glowing(Picture picture) => Enumerable.Range(0, Width * Height).Count(i => picture[i % Width, i / Width] is { R: > 180, G: < 140, B: < 100 });
+        Assert.True(Glowing(fresh) > 20 && Glowing(cold) == 0, $"glowing cracks: {Glowing(fresh)} pixels fresh, {Glowing(cold)} cold");
         Assert.Equal(Show(all, 5000).Rgba, Show(all, 100, old: true).Rgba); // a loaded game: neither glows nor sinks again
         Assert.InRange(Changed(cold, Show([onLand with { Mass = 2 }, rubble with { Mass = 2 }], 400), 0, 160), 60, Width * Height); // reclaimed: deeper in the ground and gray
     });
