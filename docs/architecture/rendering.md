@@ -137,8 +137,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - What stands beside the water shows in it (`WaterPasses.Mirror`, `water-mirror.frag`, pass "water mirror"): a picture half the size, found by following the mirrored
   ray of the still surface over `_picture` and `_solidDepth`, 16 steps up to `WaterMap.Highest` and then halved; its alpha says where something was found, and the waves move
   the place where `water.frag` reads it. Only what the screen shows can be in it, and only what is solid: elsewhere the water keeps the sky. All pixels take the same steps: a different
-  start for each made a comb of the upper edges and cost half as much again, because neighbours no longer read neighbouring depths. Its price is the reading of the depth, not the number of pixels:
-  a quarter of them still takes half the time. PRICE
+  start for each made a comb of the upper edges and cost half as much again, because neighbours no longer read neighbouring depths. Its price is the reading of the depth
+  (0.6 ms at camera 40, 0.35 at 200, at 1080p on the Radeon 780M); a quarter of its pixels still took 0.6 of the time.
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
