@@ -423,6 +423,8 @@ def make_lines(tmp, base, ref):
         L.append(Line("scenario all", ("merge", "nightly"), [Task("scenario", bench("scenario", "all"), deps=("build-rel",), weight=4, est=30)], eval_exit))
     else:
         L.append(Line("scenario all", ("merge", "nightly"), [], lambda ts: ("n/a", "not available until (A2) is on main", "n/a")))
+    L.append(Line("roster", ("merge", "nightly"), [Task("roster", bench("roster"), deps=("build-rel",), weight=4, est=15)],
+                  lambda ts: eval_exit(ts, r"^roster battle: OK", r"\d+ units, \d+ passed|\d+ died, hash [0-9A-F]+")))
     L.append(Line("coverage gate", ("merge", "nightly"), [Task("coverage", bench("coverage", "standard", "--require"), deps=("build-rel",), weight=8, est=70)],
                   lambda ts: eval_exit(ts, r"^GATE OK", r"all \d+ required keys")))
     arch = [Task("arch", ["python3", "-I", os.path.join("tools", "arch", "arch.py"), "check"], est=5)]
