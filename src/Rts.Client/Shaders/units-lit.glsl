@@ -34,9 +34,10 @@ vec2 Along(int axis, vec3 p, bool track) { return axis == 1 ? p.xz : axis == 2 ?
 // Panels, rivets, worn edges and dirt. fine: 1 near, 0 where a pixel is as large as a bevel and only light and dark are left.
 void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
     SkinLayer layer = materials.layers[(skin & 0xffu) - 1];
+    if (layer.texture_ == 0) return;
     bool automatic = (skin & 0x8000u) != 0;
     float repeats = unpackHalf2x16(skin).y, scale = automatic ? surface.z : 1;
-    vec2 flat_, read = vec2(0);
+    vec2 flat_, flatX, flatY, read = vec2(0); // the place on the face, map units, and its steps
     if (automatic) {
         bool track = abs(color.a * 255 - 220) < 4;
         vec3 p = inModel.xyz, stepX = dFdx(p), stepY = dFdy(p), a = abs(normalInModel);
@@ -51,10 +52,14 @@ void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
         for (int i = 0; i < 3; i++)
             if (parts[i] > 0) read += parts[i] * Pattern(layer, Along(i, p, track) * repeats, Along(i, stepX, track) * repeats, Along(i, stepY, track) * repeats, parts[i] * fine, c.rise);
         flat_ = Along(main_, p, track);
+        flatX = Along(main_, stepX, track);
+        flatY = Along(main_, stepY, track);
     } else {
         flat_ = onFace;
+        flatX = dFdx(onFace);
+        flatY = dFdy(onFace);
         vec2 down = vec2(1, -1) * abs(repeats); // the rows of the atlas run from the top
-        read = Pattern(layer, onFace * down, dFdx(onFace) * down, dFdy(onFace) * down, fine, c.rise);
+        read = Pattern(layer, onFace * down, flatX * down, flatY * down, fine, c.rise);
     }
     float light = read.x, mask = read.y;
     vec3 steel = vec3(0.42, 0.41, 0.39) * (0.6 + 0.4 * light);
@@ -92,8 +97,9 @@ void Covered(inout Face c, uint skin, bool ofArmy, float fine) {
     }
     // Dirt runs down the walls.
     if (abs(normalInModel.y) < 0.75 && materials.grime != 0) {
-        vec2 down = vec2(flat_.x, -inModel.w) * 0.3;
-        c.color *= mix(1, clamp(2.1 - 2.2 * texture(FromTable(materials.grime, materials.smoothing), down).a, 0.55, 1.15), fine);
+        vec2 down = vec2(1, -1) * 0.3;
+        float dirt = textureGrad(FromTable(materials.grime, materials.smoothing), vec2(flat_.x, inModel.w) * down, vec2(flatX.x, dFdx(inModel.w)) * down, vec2(flatY.x, dFdy(inModel.w)) * down).a;
+        c.color *= mix(1, clamp(2.1 - 2.2 * dirt, 0.55, 1.15), fine);
     }
 }
 
@@ -118,7 +124,8 @@ void Shade() {
     bool ofArmy = tag < 64;
     Face c = Face(ofArmy ? armies.colors[min(skinAndArmy.y, 31)].rgb * (color.r * 1.08) : color.rgb, 1, 0, !ofArmy && tag < 192 ? 1 : 0, vec2(0));
     vec3 n = normalize(normal), onMap = OnMap(view, place);
-    float fine = 1 - smoothstep(0.05, 0.1, max(length(dFdx(place)), length(dFdy(place))));
+    // The same for the four pixels that are shaded together: what follows takes steps between them.
+    float fine = 1 - smoothstep(0.05, 0.1, max(length(dFdxCoarse(place)), length(dFdyCoarse(place))));
     uint needed = (skin & 0x8000u) != 0 ? WithPatterns | WithSurfaces : WithPatterns; // without --materials only the skins chosen by hand
     if ((skin & 0xffu) != 0 && (looks & needed) == needed) {
         Covered(c, skin, ofArmy, fine);
@@ -139,7 +146,7 @@ void Shade() {
     vec3 light;
     if ((looks & WithSurfaces) != 0) {
         vec3 toEye = -normalize(place), turnX = dFdx(n), turnY = dFdy(n);
-        float open = 1 - float(skin >> 8 & 0x7fu) / 127, metal = mix(surface.y, 0.85, c.bare), rough = mix(surface.x, 0.32, c.bare);
+        float open = 1 - min(float(skin >> 8 & 0x7fu) * (1.3 / 127), 0.85), metal = mix(surface.y, 0.85, c.bare), rough = mix(surface.x, 0.32, c.bare);
         // What turns much within a pixel mirrors like something rougher: no sparks that come and go.
         rough = sqrt(sqrt(rough * rough * rough * rough + min(0.25 * (dot(turnX, turnX) + dot(turnY, turnY)), 0.18)));
         vec3 dull = c.color * (1 - 0.75 * metal), head = mix(vec3(0.04), c.color, metal);

@@ -33,17 +33,19 @@ public class UnitPassTests
     }
 
     /// <summary>A small scene with the two passes of the game: the sun's shadow map, then the picture.</summary>
-    sealed class Stage : IDisposable
+    internal sealed class Stage : IDisposable
     {
         readonly GpuDevice _device;
-        readonly TextureHandle _picture, _depth, _shadowMap, _picture4, _depth4;
-        readonly SamplerHandle _comparing;
+        readonly TextureHandle _picture, _depth, _shadowMap, _picture4, _depth4, _noise;
+        readonly SamplerHandle _comparing, _repeating;
         readonly BufferHandle _frame, _lights;
         readonly UnitPipelines _pipelines;
+        readonly UnitSkins? _skins;
         public readonly PoseTable Poses = new(Db, null, 0);
         public readonly UnitPass Units;
 
-        public Stage(GpuDevice device)
+        /// <param name="skins">With the materials of the game; else plain colors.</param>
+        public Stage(GpuDevice device, bool skins = false)
         {
             _device = device;
             _picture = device.CreateTexture("test", "picture", Width, Height, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
@@ -53,14 +55,31 @@ public class UnitPassTests
             _picture4 = device.CreateTarget("test", "picture of 4 samples", GpuFormat.Rgba8, GpuTextureUse.ColorTarget, samples: 4);
             _depth4 = device.CreateTarget("test", "depth of 4 samples", GpuFormat.Depth32, GpuTextureUse.DepthTarget, samples: 4);
             _comparing = device.CreateSampler("shadow", linear: false, repeat: false, compare: true);
-            _frame = device.CreateBuffer("test", "frame", Unsafe.SizeOf<ScenePasses.FrameBlock>()); // the sky stays 0: no clouds
-            _lights = device.CreateBuffer("test", "lights", Unsafe.SizeOf<Vector4>());
+            _frame = device.CreateBuffer("test", "frame", Unsafe.SizeOf<ScenePasses.FrameBlock>());
+            _lights = device.CreateBuffer("test", "lights", Unsafe.SizeOf<ShaderData.Lights>());
+            _noise = device.CreateTexture("test", "noise", 256, 256, GpuFormat.Rgba8, GpuTextureUse.Sampled);
+            _repeating = device.CreateSampler("repeating", linear: true, repeat: true);
+            var grains = new byte[256 * 256 * 4];
+            new Random(1).NextBytes(grains);
+            device.UploadTexture(_noise, grains);
             device.Upload<Vector4>(_lights, 0, [Vector4.Zero]);
             device.Upload<Fog>(_frame, Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>(), [new Fog { HazeFrom = 1e6f, HazeTo = 2e6f }]); // clear, and no fog of war
+            device.Upload<Sky>(_frame, (int)Marshal.OffsetOf<ScenePasses.FrameBlock>("Sky"), [new Sky { Horizon = new(0.6f, 0.7f, 0.8f), Top = new(0.25f, 0.4f, 0.7f), Noise = device.NumberOf(_noise), Repeating = device.NumberOf(_repeating) }]); // no clouds
             _pipelines = new UnitPipelines(device, GpuFormat.Rgba8);
-            Units = new UnitPass(device, _pipelines, Db, null);
+            _skins = skins ? new UnitSkins(device) : null;
+            Units = new UnitPass(device, _pipelines, Db, null, _skins);
             Units.SetArmies(Armies);
             device.EndLoading();
+        }
+
+        /// <summary>One point light, in every cell of the grid; it stays on.</summary>
+        public void Light(Vector3 place, float radius, Vector3 color)
+        {
+            var block = new ShaderData.Lights[1];
+            (block[0].Corner, block[0].CellsPerUnit) = (new(place.X - 64, place.Z - 64), new(ShaderData.Lights.CellsPerSide / 128f));
+            block[0].Rows[0] = new LightRow(new(place, radius), new(color, 0));
+            for (int i = 0; i < ShaderData.Lights.CellsPerSide * ShaderData.Lights.CellsPerSide * ShaderData.Lights.PerCell; i++) block[0].Cells[i] = i % ShaderData.Lights.PerCell == 0 ? 0 : -1;
+            _device.Upload<ShaderData.Lights>(_lights, 0, block);
         }
 
         FrameAddresses Blocks(GpuCommands commands, bool fromSun) => new(commands.AddressOf(_frame), fromSun ? 0 : commands.AddressOf(_lights));
@@ -129,9 +148,12 @@ public class UnitPassTests
             Units.Dispose();
             Poses.Dispose();
             _pipelines.Dispose();
-            foreach (TextureHandle texture in (TextureHandle[])[_picture, _depth, _shadowMap, _picture4, _depth4]) _device.Destroy(texture);
+            foreach (TextureHandle texture in (TextureHandle[])[_picture, _depth, _shadowMap, _picture4, _depth4, _noise]) _device.Destroy(texture);
             _device.Destroy(_comparing);
+            _device.Destroy(_repeating);
             _device.Destroy(_frame);
+            _device.Destroy(_lights);
+            _skins?.Dispose();
         }
     }
 

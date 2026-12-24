@@ -52,13 +52,14 @@ public class ModelFacesTests
         device.Upload<Vector4>(lights, 0, [Vector4.Zero]);
         using var skins = new UnitSkins(device);
         using UnitPipelines both = new(device, GpuFormat.Rgba8, bothSides: true), fronts = new(device, GpuFormat.Rgba8);
-        using UnitPass withBacks = new(device, both, Db, null), without = new(device, fronts, Db, null);
+        using UnitPass withBacks = new(device, both, Db, null, skins), without = new(device, fronts, Db, null, skins);
         using var poses = new PoseTable(Db, null, 0);
         var sun = new Sun { Direction = new(Vector3.Normalize(new(1, 2, 1)), 0), Color = Vector4.One, Sky = SkyBands.Hemisphere(new(0.4f), new(0.3f)) };
         View view = View.Of(Vector3.Zero, new Vector3(0, 700, 500), Vector3.UnitY, 0.1f, 1, 1, 1);
         device.Upload<Sun>(blocks, Unsafe.SizeOf<View>(), [sun]);
         device.Upload<Fog>(blocks, Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>(), [new Fog { HazeFrom = 1e6f, HazeTo = 2e6f }]);
         device.Upload<View>(blocks, 0, [view]);
+        device.Upload<Sky>(blocks, Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>() + Unsafe.SizeOf<Fog>(), [new Sky { Horizon = new(0.6f, 0.7f, 0.8f), Top = new(0.25f, 0.4f, 0.7f) }]); // for what mirrors
         var wrong = new List<string>();
         for (int first = 0; first < Db.Count; first += across * across)
         {
@@ -97,6 +98,7 @@ public class ModelFacesTests
         device.Destroy(picture);
         device.Destroy(depth);
         device.Destroy(blocks);
+        device.Destroy(lights);
         Assert.True(wrong.Count == 0, $"{wrong.Count} models:\n" + string.Join("\n", wrong));
     });
 }

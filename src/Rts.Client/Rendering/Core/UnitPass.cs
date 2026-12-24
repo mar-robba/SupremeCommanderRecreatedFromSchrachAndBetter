@@ -189,7 +189,7 @@ public sealed class UnitPass : IDisposable
         if (!fromSun)
         {
             (given.Skins, given.Armies, given.Lights) = (commands.AddressOf(Pool.Skins), commands.AddressOf(_armies), frame.Lights);
-            (given.ShadowMap, given.ShadowSampler, given.Shown, given.Emissive) = (shadow.Map, shadow.Sampler, Shown, PostFx.EmissiveNow);
+            (given.ShadowMap, given.ShadowSampler, given.Shown, given.Emissive) = (shadow.Map, shadow.Sampler, Shown, PostFx.Enabled ? PostFx.Emissive : 1);
             if (_skins != null)
                 (given.Materials, given.Looks) = (commands.AddressOf(_skins.Block), (DetailTextures.Enabled ? UnitsParameters.Patterns : 0) | (UnitRenderer.MaterialsOn ? UnitsParameters.Surfaces : 0));
         }

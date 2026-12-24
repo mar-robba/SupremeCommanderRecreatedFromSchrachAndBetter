@@ -63,6 +63,7 @@ public class SceneUnitsTests
     public void AGameLeavesNothingForTheNext() => InterfaceSheetTests.Run(Width, Height, frame =>
     {
         Picture empty = World(frame, null);
+        using (frame.Scene.LoadUnits(Db, Flat, [])) { } // the first game brings what the program keeps (UnitSkins)
         int before = frame.Device.LiveResourceCount;
         var games = new Picture[2];
         for (int i = 0; i < 2; i++)
