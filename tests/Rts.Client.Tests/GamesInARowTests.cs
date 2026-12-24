@@ -75,6 +75,7 @@ public class GamesInARowTests
                         Assert.True(seen.ShieldCount > 0 && seen.Shields[0].Up, $"game {game}: no dome in the picture");
                         Assert.True(seen.ViewArmy == (who == Who.Player ? session.LocalArmy : -1), $"game {game}, {who}: seen by army {seen.ViewArmy}");
                         Assert.Equal(who == Who.Player, session.Fog.Active);
+                        if (game == 0) AWarmFrameAllocatesNothing(session);
                     }
                     if (game == 0) after = frame.Device.LiveResourceCount; // the first game brings what the program keeps
                     Assert.True(after == frame.Device.LiveResourceCount, $"after game {game}: {frame.Device.LiveResourceCount} things on the card, {after} after the first");
@@ -82,5 +83,18 @@ public class GamesInARowTests
             });
         }
         finally { GameRecording.AutoWriteReplays = writes; }
+    }
+
+    /// <summary>Per frame, older than this path and the same on OpenGL, all of them delegates and closures made at the call: AlertMonitor.Poll 128,
+    /// FeedbackMarkers.Draw 88, GameAudio.DrawOverlay 88, CadDebug.DrawJoints 88. Everything else of a frame allocates nothing.</summary>
+    private const int SharedWithOpenGl = 128 + 88 + 88 + 88;
+
+    /// <summary>The sim is held: a tick is not a part of the frame, it runs on its own thread in a game.</summary>
+    private static void AWarmFrameAllocatesNothing(GameSession session)
+    {
+        session.Runner.Paused = true;
+        Frames(session, 60);
+        long bytes = Allocations.Of(() => Frames(session, 10));
+        Assert.True(bytes <= 10 * SharedWithOpenGl, $"{bytes} bytes in ten frames, {10 * SharedWithOpenGl} of them known");
     }
 }
