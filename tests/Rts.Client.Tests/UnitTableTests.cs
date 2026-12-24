@@ -20,7 +20,7 @@ public class UnitTableTests
     [Fact]
     public void TheTablesAreTheirTwins()
     {
-        var twins = typeof(ModelRow).Assembly.GetTypes().Where(t => t.Namespace == typeof(ModelRow).Namespace || t.DeclaringType == typeof(UnitPass)).Concat(typeof(UnitTableTests).GetNestedTypes(System.Reflection.BindingFlags.NonPublic)).Where(t => t.IsValueType).ToLookup(t => t.Name);
+        var twins = typeof(ModelRow).Assembly.GetTypes().Where(t => t.Namespace == typeof(ModelRow).Namespace || t.DeclaringType == typeof(UnitPass)).Concat(typeof(UnitTableTests).Assembly.GetTypes()).Where(t => t.IsValueType).ToLookup(t => t.Name);
         var wrong = new List<string>();
         var seen = new HashSet<string>();
         foreach (var (shader, structure) in SpirvStructs.Shared(typeof(UnitTableTests).Assembly).Concat(SpirvStructs.Shared(typeof(ModelRow).Assembly).Where(s => s.Shader.StartsWith("unit"))))

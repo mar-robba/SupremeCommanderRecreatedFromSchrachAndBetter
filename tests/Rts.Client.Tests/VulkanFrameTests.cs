@@ -276,7 +276,7 @@ public class VulkanFrameTests
         with = Picture("mirror-odd", [.. smaller, "on"]);
         plain = Picture("mirror-odd-plain", [.. smaller, "off"]);
         float last = Mean(with, 180, 202, 80, 1, 321).Z - Mean(plain, 180, 202, 80, 1, 321).Z;
-        Assert.True(last < -11, $"more blue than the plain water in the mirrored tower, last row: {last}"); // -26; 0 when the water reads beyond what was drawn
+        Assert.True(last < -11, $"more blue than the plain water in the mirrored tower, last row: {last}"); // -26; 0 to -6 when the water reads beyond what was drawn
     }
 
     /// <summary>(VK6) The foam behind ships lies on the water as wide as it was laid and nowhere else, and in the fog of war it is as dark as the water round it.</summary>
