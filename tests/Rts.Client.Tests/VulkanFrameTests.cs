@@ -264,6 +264,18 @@ public class VulkanFrameTests
         Assert.True(left > 7 && right is > -5 and < 15, $"more light than the plain sky: left {left}, right {right}"); // 12 and 4; turned round 0 and 34
     }
 
+    /// <summary>(VK6) A box that stands in the water is seen in it, as far down as it stands up and nowhere else: less blue there than with the plain water, which mirrors no thing.</summary>
+    [Fact]
+    public void TheWaterMirrorsWhatStandsInIt()
+    {
+        string[] view = ["--nofog", "--preset", "archipelago", "--camera", "168,140,60,35", "--postfx", "high,bloom=off", "--shadow-boxes", "on", "--watersky"];
+        byte[] with = Picture("mirror-box", [.. view, "on"]), plain = Picture("mirror-box-plain", [.. view, "off"]);
+        float Blue(int x, int y, int width, int height) => Mean(with, x, y, width, height).Z - Mean(plain, x, y, width, height).Z;
+        // The box's front goes from row 30 down to its water line in row 79: mirrored it ends at about 113.
+        float box = Blue(142, 84, 36, 20), below = Blue(142, 119, 36, 17), beside = Blue(190, 84, 40, 20);
+        Assert.True(box < -10 && MathF.Abs(below) < 3 && MathF.Abs(beside) < 3, $"more blue than the plain water: in the mirrored box {box}, below it {below}, beside it {beside}"); // -17, 1 and 0
+    }
+
     /// <summary>(VK6) The waves bend what lies under the water: the straight edge of a white slab under it is not straight any more.</summary>
     [Fact]
     public void WavesBendWhatLiesUnderWater()
