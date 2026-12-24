@@ -6,8 +6,8 @@ namespace Rts.Client.Tests;
 /// <summary>A device on the processor-only driver for the tests of the unit tables: one message of the validation layer fails the test, or a pipeline made after loading.</summary>
 internal static class UnitGpu
 {
-    /// <summary>One device at a time: Vulkan's loader walks its list of all instances and devices without a lock when an object gets its name
-    /// (loader_get_icd_and_device), and dies when another thread of the test program makes or frees a device in that moment. The game has one.</summary>
+    /// <summary>One device at a time in the test program; the game has only one. Seen once, 2026-12-24: the test host died inside libvulkan.so, in code that
+    /// walks a list of devices. Probably another test class made or freed its own at that moment; it was not reproduced.</summary>
     internal static readonly Lock Alone = new();
 
     public static void Run(Action<GpuDevice> body)
