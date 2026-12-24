@@ -66,6 +66,7 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   default changes. The variables `SDL_AUDIO_DRIVER` and `SDL_AUDIO_DEVICE_SAMPLE_FRAMES` are stronger. A test opens only `dummy` or `disk`, and gives the hint before **every** opening:
   the end of SDL forgets hints, and the next opening would be on the loudspeakers. `disk` waits 10 ms **and** the time of the work, so a game reads there 37,000 to 41,000
   frames a second, not 44,100: that is the driver, no hole (a hole = zeros in the file while something plays).
+  The Windows package holds `SDL3.dll` with WASAPI and DirectSound; under Wine the packaged game opened `dummy` and played two voice lines (`--voice-test --gfx vk`).
 - SDL has two owners, window and sound: each starts and ends its part through `Sdl/SdlLibrary.cs`, never with a bare `SDL_Quit`, which would free what the other holds.
 - Textures and letters of the interface go through `Draw2D` too: made from a `Picture` or a `FontAtlas`, written again, freed, drawn by a number of our own. **Who makes one frees
   it**; the door frees what is left when the window closes. A texture drawn in this frame may be freed or written at once, on Vulkan nothing waits for it.
