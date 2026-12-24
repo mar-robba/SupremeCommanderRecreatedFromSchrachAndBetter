@@ -264,6 +264,26 @@ public class VulkanFrameTests
         Assert.True(left > 7 && right is > -5 and < 15, $"more light than the plain sky: left {left}, right {right}"); // 12 and 4; turned round 0 and 34
     }
 
+    /// <summary>(VK6) The waves bend what lies under the water: the straight edge of a white slab under it is not straight any more.</summary>
+    [Fact]
+    public void WavesBendWhatLiesUnderWater()
+    {
+        byte[] picture = Picture("bent", "--nofog", "--preset", "archipelago", "--camera", "130,138,9,85", "--postfx", "high,bloom=off", "--shadow-boxes", "on");
+        const int From = 105, Rows = 85;
+        var edge = new float[Rows]; // where the slab begins in each row, between two pixels
+        for (int i = 0; i < Rows; i++)
+        {
+            int Light(int x) { int at = ((From + i) * 320 + x) * 4; return picture[at] + picture[at + 1] + picture[at + 2]; }
+            int x = 0;
+            while (x < 150 && !(Light(x) <= 480 && Light(x + 1) > 480)) x++;
+            Assert.True(x < 150, $"no edge in row {From + i}");
+            edge[i] = x + (480f - Light(x)) / (Light(x + 1) - Light(x));
+        }
+        float middle = (Rows - 1) / 2f, mean = edge.Average(), slope = edge.Select((x, i) => (i - middle) * (x - mean)).Sum() / edge.Select((_, i) => (i - middle) * (i - middle)).Sum();
+        float most = edge.Select((x, i) => MathF.Abs(x - mean - slope * (i - middle))).Max();
+        Assert.True(most is > 1.2f and < 5, $"at most {most} pixels beside the straight line"); // 1.9; 0.5 when nothing is bent
+    }
+
     /// <summary>(VK5) What <see cref="Draw3D"/> draws lies over the world: hills hide a part of the range rings, nothing hides the yellow boxes of the hits.</summary>
     [Fact]
     public void ShapesLieOverTheWorld()
