@@ -16,7 +16,7 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class ShieldsDrawTests
 {
-    private static readonly BlueprintDb Db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+    internal static readonly BlueprintDb Db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
 
     private static ShieldRow Dome(Vector3 center, float radius, float flash = 0)
     {
@@ -170,14 +170,14 @@ public class ShieldsDrawTests
         private static void Set(bool on) => typeof(Gfx).GetProperty(nameof(Gfx.Vulkan))!.GetSetMethod(nonPublic: true)!.Invoke(null, [on]);
     }
 
-    private static Vector2 Commander(Simulation sim, int army)
+    internal static Vector2 Commander(Simulation sim, int army)
     {
         SimSnapshot first = new SimRunner(sim).TakeLatest()!;
         for (int i = 0; i < first.UnitCount; i++) if (first.Units[i].Army == army) return new Vector2(first.Units[i].Pos.X, first.Units[i].Pos.Z);
         throw new InvalidOperationException("no commander");
     }
 
-    private static (GameContext Context, SimSnapshot First) Game(Simulation sim, int local, bool fog)
+    internal static (GameContext Context, SimSnapshot First) Game(Simulation sim, int local, bool fog)
     {
         var (runner, snapshots) = GameSession.Watch(sim, local, new ClientOptions { NoFog = !fog }, replay: false, observer: false);
         snapshots.Poses = new PoseTable(Db, sim.World.Terrain);

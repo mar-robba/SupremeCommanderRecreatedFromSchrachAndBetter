@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rts.Client.Menus;
 using Rts.Client.Rendering;
 using Rts.Platform;
 using Rts.Platform.Media;
@@ -118,5 +119,58 @@ public class ScenePropsTests
             Assert.Equal(before, frame.Device.LiveResourceCount);
             if (i > 0) Assert.InRange(Changed(games[i - 1][0], games[i][0]), 1000, Width * Height);
         }
+    });
+
+    /// <summary>A real game's fog: a tree on ground that nobody has seen is dark, one beside the player's commander has its own colors.</summary>
+    [Fact]
+    public void TheFogOfWarLiesOnATree() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        var sim = GameSession.CreateSimulation(ShieldsDrawTests.Db, new GameConfig { Seed = 3, MapSize = 256 }, out int local);
+        for (int i = 0; i < 20; i++) sim.Step(); // who sees what is worked out as the game runs
+        Terrain land = sim.World.Terrain;
+        var (context, _) = ShieldsDrawTests.Game(sim, local, fog: true);
+        using var asInTheGame = new ShieldsDrawTests.OnVulkan(); // before the fog: its Dispose asks too
+        using var fog = new FogRenderer(context, enabled: true);
+        using SceneMap map = frame.Scene.Load(land, context.Biome);
+
+        Picture Show(Vector3 place, bool tree, bool dark)
+        {
+            fog.SetEnabled(dark);
+            fog.Update(context.Snapshots, keys: false);
+            Assert.Equal(dark, fog.Active);
+            PropView[] props = tree ? [new PropView { Id = 1, Bp = -1, Kind = PropKind.Tree, Variant = 2, Radius = 1.2f, Pos = place, Mass = 10, MassMax = 10 }] : [];
+            var now = new SimSnapshot { Tick = 1, PropsFull = true, FogFull = true, StreamSeq = 1, Props = props, PropCount = props.Length, PropRemoved = [] };
+            var mirror = new SnapshotMirror();
+            Assert.True(mirror.Apply(now));
+            var camera = new Camera3 { Position = place + new Vector3(0, 14, 10), Target = place, Up = Vector3.UnitY, FovY = 45, Projection = Projection.Perspective };
+            return InterfaceSheetTests.Frame(frame, () =>
+            {
+                FrameView.Of(camera, CameraZoomMath.DefaultNear, CameraZoomMath.Far, Width, Height);
+                Atmosphere.Update(Vector3.Distance(camera.Position, camera.Target));
+                Atmosphere.Time = 3;
+                map.Props!.Update(mirror, null, now, 0, FrameView.Current, null);
+                frame.Scene.Record(frame, map, camera, CameraZoomMath.DefaultNear, part: 1);
+            });
+        }
+
+        // How bright the pixels of the tree are in the fog, beside the same pixels without fog.
+        float Light(Vector2 at)
+        {
+            var place = new Vector3(at.X, land.GetHeight(at.X, at.Y), at.Y);
+            Picture bare = Show(place, tree: false, dark: false), clear = Show(place, tree: true, dark: false), foggy = Show(place, tree: true, dark: true);
+            var (pixels, with, without) = (0, 0, 0);
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    Colour a = clear[x, y], b = foggy[x, y];
+                    if (a == bare[x, y]) continue;
+                    (pixels, with, without) = (pixels + 1, with + b.R + b.G + b.B, without + a.R + a.G + a.B);
+                }
+            Assert.True(pixels > 500, $"no tree at {at}: {pixels} pixels");
+            return (float)with / without;
+        }
+        Vector2 own = ShieldsDrawTests.Commander(sim, local), enemy = land.StartPositions.MaxBy(p => Vector2.Distance(p, own));
+        float seen = Light(own + new Vector2(6, 0)), unseen = Light(enemy);
+        Assert.True(seen is > 0.99f and < 1.01f && unseen < 0.6f, $"beside the commander {seen}, on ground nobody has seen {unseen}");
     });
 }
