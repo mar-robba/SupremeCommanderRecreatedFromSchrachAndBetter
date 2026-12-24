@@ -12,7 +12,11 @@ import argparse, concurrent.futures as cf, glob, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W, H = 960, 540
-BATTLE = "--demo --fxtest --nofog --seed 42 --camera 128,128,60"
+# units, shots, a big blast, a damaged tank and its smoke in view at frame 260
+BATTLE = ('--sandbox --nofog --seed 42 --camera 132,128,26 --exec "spawn tank 14 enemy at 137,128; spawn tank 14 me at 119,128; '
+          'spawn mobile_artillery 4 enemy at 142,124; spawn bomber 3 me at 112,132; spawn uef_t2_mobile_missile 3 me at 112,124"')
+AIR = ('--sandbox --nofog --seed 42 --camera 128,128,40 --exec "spawn uef_t1_interceptor 8 enemy at 142,128; '
+       'spawn uef_t1_interceptor 8 me at 114,128; spawn uef_t1_mobile_aa 4 me at 128,120"')
 COAST = "--demo --nofog --seed 42 --preset archipelago --camera 128,128,90"
 STUDIO = "--scene studio:uef_t2_amphibious_tank --model-swap uef_t2_amphibious_tank=cad:carro_hover"
 SANDBOX = "--sandbox --nofog --seed 42 --camera 128,128,30"
@@ -21,44 +25,44 @@ CADLAB = "--cad-dir {cadlab}"
 # name | base ("" = none) | frames | arguments
 LINES = f"""
 # what a game shows
-battle            |            | 120 | {BATTLE}
+battle            |            | 260 | {BATTLE}
 coast             |            | 120 | {COAST}
 fog               |            | 300 | --demo --seed 42 --camera 128,128,110
 far               |            | 120 | --demo --nofog --seed 42 --camera 128,128,400
 crowd             |            |  60 | --scene crowd --nofog --camera 256,256,120
 # the frame: settings menu and command line
-postfx_off        | battle     | 120 | {BATTLE} --postfx off
-postfx_low        | battle     | 120 | {BATTLE} --postfx low
-postfx_medium     | battle     | 120 | {BATTLE} --postfx medium
-postfx_ultra      | battle     | 120 | {BATTLE} --postfx ultra
-msaa_off          | battle     | 120 | {BATTLE} --postfx high,msaa=off
-fxaa_on           | battle     | 120 | {BATTLE} --postfx high,msaa=off,fxaa=on
-bloom_off         | battle     | 120 | {BATTLE} --postfx high,bloom=off
-grading_off       | battle     | 120 | {BATTLE} --postfx high,grading=off
-fp16_on           | battle     | 120 | {BATTLE} --postfx high,fp16=on
-render_scale      | battle     | 120 | {BATTLE} --render-scale 0.5
-sharpen           | render_scale | 120 | {BATTLE} --postfx high,scale=0.5,sharpen=1
-strata_off        | battle     | 120 | {BATTLE} --strata off
+postfx_off        | battle     | 260 | {BATTLE} --postfx off
+postfx_low        | battle     | 260 | {BATTLE} --postfx low
+postfx_medium     | battle     | 260 | {BATTLE} --postfx medium
+postfx_ultra      | battle     | 260 | {BATTLE} --postfx ultra
+msaa_off          | battle     | 260 | {BATTLE} --postfx high,msaa=off
+fxaa_on           | battle     | 260 | {BATTLE} --postfx high,msaa=off,fxaa=on
+bloom_off         | battle     | 260 | {BATTLE} --postfx high,bloom=off
+grading_off       | biome_desert | 260 | {BATTLE} --biome desert --postfx high,grading=off
+fp16_on           | battle     | 260 | {BATTLE} --postfx high,fp16=on
+render_scale      | battle     | 260 | {BATTLE} --render-scale 0.5
+sharpen           | render_scale | 260 | {BATTLE} --postfx high,scale=0.5,sharpen=1
+strata_off        | battle     | 260 | {BATTLE} --strata off
 terrain_shadows_off | hills    | 120 | --demo --nofog --seed 42 --preset highlands --sun-elevation 15 --camera 128,128,200 --terrain-shadows off
 hills             |            | 120 | --demo --nofog --seed 42 --preset highlands --sun-elevation 15 --camera 128,128,200
-sun_elevation     | battle     | 120 | {BATTLE} --sun-elevation 15
+sun_elevation     | battle     | 260 | {BATTLE} --sun-elevation 15
 terrain_lod       | hills      | 120 | --demo --nofog --seed 42 --preset highlands --sun-elevation 15 --camera 128,128,200 --terrain-lod 3
 watersky_off      | coast      | 120 | {COAST} --watersky off
-debugwater        | battle     | 120 | {BATTLE} --debugwater 12
-materials_off     | battle     | 120 | {BATTLE} --materials off
-detail_off        | battle     | 120 | {BATTLE} --detail off
-anim_off          | battle     | 120 | {BATTLE} --anim off
+debugwater        | battle     | 260 | {BATTLE} --debugwater 12
+materials_off     | battle     | 260 | {BATTLE} --materials off
+detail_off        | battle     | 260 | {BATTLE} --detail off
+anim_off          | battle     | 260 | {BATTLE} --anim off
 unit_lod_off      | crowd      |  60 | --scene crowd --nofog --camera 256,256,120 --unit-lod off
-unit_lod_pixels   | battle     | 120 | {BATTLE} --unit-lod 400
-lights_off        | battle     | 120 | {BATTLE} --lights off
-light_stress      | battle     | 120 | {BATTLE} --light-stress 256
-damage            |            | 200 | {SANDBOX} --exec "spawn tank 12 at 128,128; damage 12 70 at 128,128"
-damage_off        | damage     | 200 | {SANDBOX} --exec "spawn tank 12 at 128,128; damage 12 70 at 128,128" --damage off
-trails_off        | fa_air     | 240 | --nofog --scene fa:air --trails off
+unit_lod_pixels   | battle     | 260 | {BATTLE} --unit-lod 400
+lights_off        | battle     | 260 | {BATTLE} --lights off
+light_stress      | battle     | 260 | {BATTLE} --light-stress 256
+damage_off        | battle     | 260 | {BATTLE} --damage off
+air_fight         |            | 240 | {AIR}
+trails_off        | air_fight  | 240 | {AIR} --trails off
 fa_air            |            | 240 | --nofog --scene fa:air
-soft_off          | battle     | 120 | {BATTLE} --soft off
-buildfx           |            | 400 | --demo --nofog --seed 42 --camera 40,40,40
-buildfx_off       | buildfx    | 400 | --demo --nofog --seed 42 --camera 40,40,40 --buildfx off
+soft_off          | battle     | 260 | {BATTLE} --soft off
+buildfx           |            | 900 | --demo --nofog --seed 42 --ui-orders 128,128 --camera 98,158,20
+buildfx_off       | buildfx    | 900 | --demo --nofog --seed 42 --ui-orders 128,128 --camera 98,158,20 --buildfx off
 cad_on            |            | 150 | {SANDBOX} --model-swap uef_t1_tank=cad:carro_hover --exec "spawn tank 4 at 128,128"
 cad_off           | cad_on     | 150 | {SANDBOX} --model-swap uef_t1_tank=cad:carro_hover --exec "spawn tank 4 at 128,128" --cad off
 cad_info          | cad_on     | 150 | {SANDBOX} --model-swap uef_t1_tank=cad:carro_hover --exec "spawn tank 4 at 128,128" --cad-info
@@ -66,16 +70,16 @@ cad_joints        | cad_on     | 150 | {SANDBOX} --model-swap uef_t1_tank=cad:ca
 cad_test          |            | 150 | {SANDBOX} {CADLAB} --cad-test zampa,carro_hover --exec "spawn cadtest_zampa 1 at 126,128; spawn cadtest_carro_hover 1 enemy at 134,128" --camera 130,128,12
 model_swap        | swap_base  | 150 | {SANDBOX} --exec "spawn tank 4 at 128,128" --model-swap uef_t1_tank=uef_t3_siege_bot
 swap_base         |            | 150 | {SANDBOX} --exec "spawn tank 4 at 128,128"
-hitboxes          | battle     | 120 | {BATTLE} --hitboxes
+hitboxes          | battle     | 260 | {BATTLE} --hitboxes
 icons_off         | far        | 120 | --demo --nofog --seed 42 --camera 128,128,400 --icons off
-bare              | battle     | 120 | {BATTLE} --bare
-biome_lava        | battle     | 120 | {BATTLE} --biome lava
-biome_tundra      | battle     | 120 | {BATTLE} --biome tundra
-biome_desert      | battle     | 120 | {BATTLE} --biome desert
-biome_tropical    | battle     | 120 | {BATTLE} --biome tropical
+bare              | battle     | 260 | {BATTLE} --bare
+biome_lava        | battle     | 260 | {BATTLE} --biome lava
+biome_tundra      | battle     | 260 | {BATTLE} --biome tundra
+biome_desert      | battle     | 260 | {BATTLE} --biome desert
+biome_tropical    | battle     | 260 | {BATTLE} --biome tropical
 mapfile           |            | 120 | --demo --nofog --mapfile great_lakes --camera 256,256,300
 map_4096          |            |  60 | --demo --nofog --seed 42 --map 4096 --camera 2048,2048,700
-camera_tilt       | battle     | 120 | --demo --fxtest --nofog --seed 42 --camera 128,128,60,12
+camera_tilt       | battle     | 260 | {BATTLE} --camera 132,128,26,12
 # the camera, replays, saves
 cinematic         |            | 300 | --replay {{replay}} --cinematic
 replay            |            | 200 | --replay {{replay}}
@@ -111,11 +115,11 @@ ui_demo           | hud        | 120 | --demo --nofog --seed 42 --ui-demo
 ui_place          | hud        | 120 | --demo --nofog --seed 42 --ui-place uef_t1_land_factory
 ui_formation      | hud        | 120 | --demo --nofog --seed 42 --select army --ui-formation 120,120:140,130
 ui_waypoints      | hud        | 120 | --demo --nofog --seed 42 --select army --ui-waypoints 140,140
-ui_pings          | hud        | 120 | --demo --nofog --seed 42 --ui-pings 130,130
+ui_pings          |            | 280 | --demo --nofog --seed 42 --ui-pings 130,130 --camera 130,130,60
 ui_orders         | hud        | 120 | --demo --nofog --seed 42 --ui-orders 128,128 --camera 128,128,60
 ui_cursor         | hud        | 120 | --demo --nofog --seed 42 --ui-cursor all
 unit_card         | hud        | 120 | --demo --nofog --seed 42 --unit-card uef_t1_tank,uef_t1_aa_tank
-ui_groups         | hud        | 120 | --demo --nofog --seed 42 --ui-groups 1=army,2=engineer
+ui_groups         |            | 240 | --demo --nofog --seed 42 --ui-groups 1=commander,2=tank
 ui_stall          | hud        | 120 | --demo --nofog --seed 42 --ui-stall mass
 select_rings      | hud        | 120 | --demo --nofog --seed 42 --select commander --camera 40,40,60
 # test scenes
