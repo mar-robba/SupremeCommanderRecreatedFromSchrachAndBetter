@@ -101,6 +101,26 @@ public partial class UnitMarksTests
         }
     });
 
+    /// <summary>Who has lost the last unit and never saw a structure still has radar contacts: with nothing in the list of units they are drawn, in a game without units so far and after one with a unit.</summary>
+    [Fact]
+    public void AContactAloneIsDrawn() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        using var game = new Game(frame);
+        Vector3 place = new(80, 10, 50);
+        foreach (int number in new[] { 3, 4, 5 })
+        {
+            SimSnapshot tick = number == 4 ? Tick(number, (Tank, 0, new(30, 10, 90))) : Tick(number);
+            tick.Blips = [new BlipView { Id = 1, Army = -1, Bp = -1, Pos = place }];
+            tick.BlipCount = 1;
+            Assert.InRange(400 - In(Dots(game, tick), Ground, OnMinimap(place) - new Vector2(10), new(20, 20)), 20, 300);
+            Picture world = game.Frame(tick, null, 1, () => game.Marks.AddBlips(1)), bare = game.Frame(tick, null, 1, () => { });
+            int changed = 0;
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++) if (world[x, y] != bare[x, y]) changed++;
+            Assert.InRange(changed, 150, 1500);
+        }
+    });
+
     /// <summary>A last-seen structure stays on the minimap, paler and also without units; a radar contact is a ring where it is drawn between two ticks, red when nobody knows whose it is.</summary>
     [Fact]
     public void ContactsAreOnTheMinimapAndInTheWorld() => InterfaceSheetTests.Run(Width, Height, frame =>

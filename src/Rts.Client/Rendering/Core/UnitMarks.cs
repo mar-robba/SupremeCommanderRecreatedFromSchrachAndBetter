@@ -221,7 +221,7 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
         var parameters = new MarksParameters
         {
             View = commands.AddressOf(_view), Before = AnyPoses ? commands.AddressOf(_poses.Before) : 0, Now = AnyPoses ? commands.AddressOf(_poses.Now) : 0, Contacts = _ghosts + _blips > 0 ? commands.AddressOf(_contactsOnCard) : 0,
-            Entries = commands.AddressOf(what == (int)Marks.Bars ? _barsOnCard : _entriesOnCard), Looks = commands.AddressOf(_looks), Colors = commands.AddressOf(_colorsOnCard), Selected = commands.AddressOf(_selectedOnCard),
+            Entries = what == (int)Marks.Bars ? commands.AddressOf(_barsOnCard) : _count > 0 ? commands.AddressOf(_entriesOnCard) : 0, Looks = commands.AddressOf(_looks), Colors = commands.AddressOf(_colorsOnCard), Selected = commands.AddressOf(_selectedOnCard),
             Size = new Vector2(frame.Width, frame.Height), Scale = _scale, Shown = _shown, Sheet = _device.NumberOf(_sheet), Nearest = _device.NumberOf(_nearest),
             Thick = MathF.Round(MathF.Max(2, MathF.Round(2 * Ui.S)) * _scale), What = (uint)what, Count = (uint)_count,
             Form = what == (int)Marks.Bars ? SizesOfBars() : default,
