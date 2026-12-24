@@ -13,7 +13,7 @@ layout(push_constant) uniform WaterParameters {
     View view; Sun sun; Fog fog; Sky sky; Lights lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes;
     vec2 pixels; // of the frame
     vec4 copied; // the pixels that `behind` holds: the middle of the first and of the last
-    uint solidDepth, repeating, behind, skyPicture; // repeating: the sampler sky.repeating would do, but with its anisotropy the processor-only driver gathers other texels
+    uint solidDepth, repeating, behind, skyPicture, standing; // standing: what stands above the water, half the size (water-mirror.frag). repeating: the sampler sky.repeating would do, but with its anisotropy the processor-only driver gathers other texels
 };
 layout(location = 0) in vec3 fromCamera;
 layout(location = 0) out vec4 result;
@@ -78,10 +78,15 @@ vec3 Lava(vec2 p, float time, float murky, vec3 n) {
 // How much farther than the surface the solid thing in this pixel is, as a part of the way to the surface; below 0: before it.
 float Beyond(vec2 pixel) { return AheadOf(view, texelFetch(FromTable(solidDepth, water.smoothing), ivec2(pixel), 0).r) * gl_FragCoord.w - 1; }
 
-// The pixel whose solid thing is seen here: the waves move it on the map, less where the water is thin. What stands before the water is never seen in it.
+// The pixel in which a place of the surface lies when a wave moves it on the map.
+vec2 Moved(vec3 n, float units) {
+    vec4 at = ToScreen(view, fromCamera + vec3(n.x, 0, n.z) * units);
+    return clamp((at.xy / at.w * 0.5 + 0.5) * pixels, copied.xy, copied.zw);
+}
+
+// The pixel whose solid thing is seen here: moved less where the water is thin. What stands before the water is never seen in it.
 vec2 Bent(vec3 n, float thick) {
-    vec4 at = ToScreen(view, fromCamera + vec3(n.x, 0, n.z) * (0.75 * clamp(thick * 0.4, 0, 1)));
-    vec2 pixel = clamp((at.xy / at.w * 0.5 + 0.5) * pixels, copied.xy, copied.zw);
+    vec2 pixel = Moved(n, 0.75 * clamp(thick * 0.4, 0, 1));
     return Beyond(pixel) > 0 ? pixel : gl_FragCoord.xy;
 }
 
@@ -109,7 +114,13 @@ void main() {
          path = min(length(fromCamera) * max(Beyond(seen), 0), 200), through = exp(-path * 0.2);
     vec3 body = mix(water.shallow, water.deep, murky) * (0.62 + 0.4 * max(dot(n, sun.direction.xyz), 0) * inSun);
     vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : textureLod(FromTable(skyPicture, water.smoothing), SkyPlace(calm), 0).rgb; // the sun's own light comes below, wider than its disc
-    float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9), glitter = pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun;
+    float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9);
+    if (!simple) {
+        vec4 stands = textureLod(FromTable(standing, water.smoothing), (Moved(n, 1.5) / 2 + 0.25) / textureSize(FromTable(standing, water.smoothing), 0), 0);
+        above = above * (1 - stands.a) + stands.rgb;
+        mirror = min(mirror + stands.a * 0.22, 0.95); // more than real water: a shore or a hull in it is to be seen from above too
+    }
+    float glitter = pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun;
     if (water.glow > 0) {
         body = mix(body, Lava(p, time, murky, n), water.glow);
         through = mix(through, max(0.14 - murky, 0), water.glow);

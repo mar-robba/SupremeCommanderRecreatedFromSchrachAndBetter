@@ -44,6 +44,11 @@ public sealed class WaterMap : IDisposable
     private readonly BufferHandle _tileRows, _cells, _stamps, _block;
     private readonly TextureHandle _shore;
     private readonly float _level;
+
+    public float Level => _level;
+
+    /// <summary>How far above the water the highest thing stands that shows in it: a hill, or an aircraft (they fly at 18 to 24; only one kind at 38 is left out).</summary>
+    public float Highest { get; }
     private WakeGrid _wakes;
     private double _time;
     private Water _now;
@@ -65,6 +70,7 @@ public sealed class WaterMap : IDisposable
     private WaterMap(GpuDevice device, Terrain terrain, BiomePalette colors, float level, Tile[] tiles, SamplerHandle smooth)
     {
         (_device, _tiles, _level) = (device, tiles, level);
+        Highest = MathF.Max(terrain.Heights.Max() - level, 25);
         _tileRows = device.CreateBuffer("map", "water tiles", tiles.Length * Unsafe.SizeOf<WaterTile>());
         device.Upload<WaterTile>(_tileRows, 0, [.. tiles.Select(t => new WaterTile(t.Corner, t.Size))]);
 

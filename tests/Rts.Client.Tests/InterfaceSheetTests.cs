@@ -334,7 +334,7 @@ public class InterfaceSheetTests
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         string[] all = ["FlatShape", "FlatParameters", "View", "Sun", "Fog", "Sky", "Lights", "Ground", "GroundCorner", "GroundPiece", "Deposit", "GroundParameters", "DepositParameters", "SkyParameters", "WorldShape", "WorldShapeParameters",
-            "BloomParameters", "CompositeParameters", "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "SkyPictureParameters"];
+            "BloomParameters", "CompositeParameters", "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "MirrorParameters", "SkyPictureParameters"];
         Assert.True(!all.Except(compared).Any(), "without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
     }
 }

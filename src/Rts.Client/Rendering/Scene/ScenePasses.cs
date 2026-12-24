@@ -154,6 +154,7 @@ public sealed class ScenePasses : IDisposable
         World(commands, map, width, height, shadows);
         if (_water.Mirrors) MirroredSky(commands, new Vector2(camera.Target.X, camera.Target.Z));
         _water.Copy(commands, _picture, _smooth, width, height);
+        _water.Mirror(commands, _picture, _solidDepth, _smooth, _frame, width, height);
         Blended(commands, map, width, height);
         bool glow = quality is { Enabled: true, Bloom: true };
         if (glow) Bloom(frame, width, height);

@@ -12,16 +12,21 @@ public sealed class WaterPasses : IDisposable
     private struct WakeParameters { public ulong Cells, Stamps; public WakeGrid Grid; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct WaterParameters { public ulong View, Sun, Fog, Sky, Lights, Water, Tiles, Corners, Wakes; public Vector2 Pixels; public Vector4 Copied; public uint SolidDepth, Repeating, Behind, SkyPicture; }
+    private struct WaterParameters { public ulong View, Sun, Fog, Sky, Lights, Water, Tiles, Corners, Wakes; public Vector2 Pixels; public Vector4 Copied; public uint SolidDepth, Repeating, Behind, SkyPicture, Standing; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct BehindParameters { public uint Picture, Smoothing; }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MirrorParameters { public ulong View; public Vector2 Pixels; public float Level, Highest; public uint Picture, SolidDepth, Smoothing; }
+
     private readonly GpuDevice _device;
-    private readonly PipelineHandle _stamps, _surface, _copy;
+    private readonly PipelineHandle _stamps, _surface, _copy, _mirror;
     private readonly SamplerHandle _repeating;
     /// <summary>What is solid as the pass "world" left it, only where water can show (<see cref="Copy"/>).</summary>
     private readonly TextureHandle _behind;
+    /// <summary>What stands above the water as it shows in it, half the size of the picture (<see cref="Mirror"/>).</summary>
+    private readonly TextureHandle _standing;
     /// <summary>This frame's water: null = none in sight, and nothing of it is declared or drawn.</summary>
     private WaterMap? _shown;
     /// <summary>The rectangle of the screen that can show it, from 0,0 to 1,1, and in pixels: the middle of the first and of the last.</summary>
@@ -36,6 +41,8 @@ public sealed class WaterPasses : IDisposable
         _device = device;
         _behind = device.CreateTarget("scene", "behind the water", ScenePasses.WorldFormat, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
         _copy = device.CreatePipeline(new GpuPipeline("behind the water") { Vertex = VulkanFrame.Shader("present.vert"), Fragment = VulkanFrame.Shader("water-behind.frag"), Color = ScenePasses.WorldFormat });
+        _standing = device.CreateTarget("scene", "water mirror", GpuFormat.Rgba16F, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled, divisor: 2);
+        _mirror = device.CreatePipeline(new GpuPipeline("water mirror") { Vertex = VulkanFrame.Shader("present.vert"), Fragment = VulkanFrame.Shader("water-mirror.frag"), Color = GpuFormat.Rgba16F });
         _repeating = device.CreateSampler("water waves", linear: true, repeat: true);
         _stamps = device.CreatePipeline(new GpuPipeline("wake stamps") { Compute = VulkanFrame.Shader("wake-stamps.comp") });
         _surface = device.CreatePipeline(new GpuPipeline("water")
@@ -83,8 +90,30 @@ public sealed class WaterPasses : IDisposable
         commands.EndPass();
     }
 
+    /// <summary>After <see cref="Copy"/>: what stands above the water, found again in the picture. Only what the screen shows can be in it; elsewhere the water keeps the sky.</summary>
+    public void Mirror(GpuCommands commands, TextureHandle picture, TextureHandle solidDepth, SamplerHandle any, BufferHandle frame, int width, int height)
+    {
+        if (!Mirrors) return;
+        commands.Pass("water mirror").Color(_standing, Vector4.Zero).Reads(picture).Reads(solidDepth).Reads(frame).Begin();
+        commands.Area((width + 1) / 2, (height + 1) / 2);
+        int left = (int)_copied.X / 2, top = (int)_copied.Y / 2;
+        commands.Scissor(left, top, (int)_copied.Z / 2 + 1 - left, (int)_copied.W / 2 + 1 - top);
+        commands.SetPipeline(_mirror);
+        commands.Push(new MirrorParameters
+        {
+            View = commands.AddressOf(frame), Pixels = new Vector2(width, height), Level = _shown!.Level, Highest = _shown.Highest,
+            Picture = commands.NumberOf(picture), SolidDepth = commands.NumberOf(solidDepth), Smoothing = _device.NumberOf(any),
+        });
+        commands.Draw(3);
+        commands.EndPass();
+    }
+
     /// <summary>What <see cref="Draw"/> reads beside the map's ground, the frame and the lights.</summary>
-    public void Declare(GpuPass pass) => _shown?.Declare(pass).Reads(_behind);
+    public void Declare(GpuPass pass)
+    {
+        _shown?.Declare(pass).Reads(_behind);
+        if (Mirrors) pass.Reads(_standing);
+    }
 
     /// <summary>The surface, over what is solid and under all else that is blended: one draw of all wet squares.</summary>
     public void Draw(GpuCommands commands, (ulong View, ulong Sun, ulong Fog, ulong Sky) frame, ulong lights, ulong corners, uint solidDepth, uint skyPicture, int width, int height)
@@ -95,7 +124,7 @@ public sealed class WaterPasses : IDisposable
         commands.Push(new WaterParameters
         {
             View = frame.View, Sun = frame.Sun, Fog = frame.Fog, Sky = frame.Sky, Lights = lights, Water = water, Tiles = tiles, Corners = corners, Wakes = cells, SolidDepth = solidDepth, Repeating = _device.NumberOf(_repeating),
-            Pixels = new Vector2(width, height), Copied = _copied, Behind = commands.NumberOf(_behind), SkyPicture = skyPicture,
+            Pixels = new Vector2(width, height), Copied = _copied, Behind = commands.NumberOf(_behind), SkyPicture = skyPicture, Standing = Mirrors ? commands.NumberOf(_standing) : 0,
         });
         commands.Draw(6, map.TileCount);
     }
@@ -105,7 +134,9 @@ public sealed class WaterPasses : IDisposable
         _device.Destroy(_stamps);
         _device.Destroy(_surface);
         _device.Destroy(_copy);
+        _device.Destroy(_mirror);
         _device.Destroy(_repeating);
         _device.Destroy(_behind);
+        _device.Destroy(_standing);
     }
 }
