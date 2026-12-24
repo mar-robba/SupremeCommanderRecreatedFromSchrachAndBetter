@@ -65,7 +65,6 @@ public sealed class ScenePasses : IDisposable
     public const int ShadowSide = 2048;
     private readonly TextureHandle _shadowMap;
     private readonly SamplerHandle _comparing;
-    private readonly ShadowBoxes? _boxes;
     private readonly WorldShapes _shapes;
     private readonly UnitPipelines _unitPipelines;
 
@@ -87,7 +86,6 @@ public sealed class ScenePasses : IDisposable
         for (int i = 0; i < _up.Length; i++) _up[i] = Level("bloom up", i);
         _shadowMap = device.CreateTexture("scene", "sun shadow", ShadowSide, ShadowSide, DepthFormat, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
         _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
-        if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
         _shapes = new WorldShapes(device);
         _unitPipelines = new UnitPipelines(device, WorldFormat);
     }
@@ -104,7 +102,6 @@ public sealed class ScenePasses : IDisposable
     /// <summary>The half that belongs to a map; the session frees it. The menus' map shows no deposits.</summary>
     public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome, bool deposits = true)
     {
-        _boxes?.Place(terrain);
         Lights.Clear();
         return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits);
     }
@@ -127,7 +124,7 @@ public sealed class ScenePasses : IDisposable
         (Lights.Terrain, Lights.MapSize) = (map.Terrain, new Vector2(map.Terrain.Width, map.Terrain.Height));
         if (Lights.Fill(ref _lightBlock[0])) _device.Upload<ShaderData.Lights>(_lights, 0, _lightBlock);
         else _device.Upload<Vector4>(_lights, 0, [Vector4.Zero]);
-        bool shadows = ShadowMap.Enabled && (units != null || _boxes != null && ShadowBoxes.Cast); // without a caster there is nothing to draw or to read
+        bool shadows = ShadowMap.Enabled && units != null; // without a caster there is nothing to draw or to read
         Vector3 offset = camera.Position - camera.Target;
         var (middle, half) = SunShadowFit.LitSquare(FrameView.Current, camera.Target, offset.Length());
         var haze = new Fog { HazeColor = Atmosphere.FogColor, HazeFrom = Atmosphere.FogRange.X, HazeTo = Atmosphere.FogRange.Y, Smoothing = _device.NumberOf(_smooth) };
@@ -183,11 +180,9 @@ public sealed class ScenePasses : IDisposable
     private void SunShadow(GpuCommands commands, UnitPass? units)
     {
         GpuPass pass = commands.Pass("sun shadow").Depth(_shadowMap).Reads(_frame);
-        _boxes?.Declare(pass);
         units?.Declare(pass, fromSun: true);
         pass.Begin();
         var (view, sun, fog, _) = Blocks(commands);
-        if (ShadowBoxes.Cast) _boxes?.Draw(commands, view, sun, fog, fromSun: true, samples: 1, default);
         // Who casts beside the units comes here (VK7's trees): a vertex shader alone, Depth = true, no colour, 1 sample, and never a target of this frame read.
         units?.Draw(commands, new(view, sun, fog), fromSun: true, samples: 1, default, Atmosphere.Time);
         commands.EndPass();
@@ -207,7 +202,6 @@ public sealed class ScenePasses : IDisposable
         GpuPass pass = commands.Pass("world");
         pass = _sampleCount > 1 ? pass.Color(_samples, Vector4.Zero, resolve: _picture) : pass.Color(_picture, Vector4.Zero);
         if (shadows) pass.Reads(_shadowMap);
-        _boxes?.Declare(pass);
         units?.Declare(pass, fromSun: false);
         _shapes.Declare(pass);
         map.Declare(pass.Depth(_depth).Reads(_frame).Reads(_lights)).Begin();
@@ -230,7 +224,6 @@ public sealed class ScenePasses : IDisposable
             });
             commands.Draw(DepositVertices, map.DepositCount);
         }
-        _boxes?.Draw(commands, view, sun, fog, fromSun: false, _sampleCount, shadow);
         units?.Draw(commands, new(view, sun, fog), fromSun: false, _sampleCount, shadow, Atmosphere.Time);
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
@@ -301,7 +294,6 @@ public sealed class ScenePasses : IDisposable
     public void Dispose()
     {
         FreeSampleTargets();
-        _boxes?.Dispose();
         _shapes.Dispose();
         _unitPipelines.Dispose();
         _device.Destroy(_shadowMap);

@@ -121,7 +121,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
   pass "sun shadow", 2048 x 2048 depth, before "world", and only when something can cast (units, that is a game nearer than the icons' distance): else there is no pass and shaders get number 0. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
-  does not move with the camera's height. `Scene/ShadowBoxes.cs` (`--shadow-boxes on|off`): boxes that cast, until the units do.
+  does not move with the camera's height.
 - What `Draw3D` draws (range rings, order markers, ferry routes, building ghosts, hit boxes): `VulkanDraw3D` collects one `WorldShape` a line, disc or triangle,
   `VulkanFrame.Begin` empties the list, `Scene/WorldShapes.cs` draws it in one instanced draw. So every `DrawWorld` of the frame comes **before**
   `ScenePasses.Record`, and what comes after it does not show. `ScenePasses.Overlays` is the last draw of the world, over sky, water and effects; it tests

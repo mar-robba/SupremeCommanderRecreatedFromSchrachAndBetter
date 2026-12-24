@@ -75,6 +75,32 @@ public class SceneUnitsTests
         Assert.InRange(Changed(games[0], games[1]), 0, 20);
     });
 
+    /// <summary>The units shade the ground on one side of them and nothing gets brighter; the open ground does not shade itself. Without shadows neither.</summary>
+    [Fact]
+    public void AUnitShadesTheGroundBesideIt() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        using UnitPass units = frame.Scene.LoadUnits(Db, Flat, ["uef"]);
+        SimSnapshot tick = Tick(1, new(61, 10, 64), new(67, 10, 64));
+        bool was = ShadowMap.Enabled;
+        var pictures = new Picture[2];
+        try
+        {
+            for (int i = 0; i < 2; i++) { ShadowMap.Enabled = i == 1; pictures[i] = World(frame, units, tick); }
+        }
+        finally { ShadowMap.Enabled = was; }
+        int darker = 0, brighter = 0;
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                Colour open = pictures[0][x, y], shaded = pictures[1][x, y];
+                int change = shaded.R + shaded.G + shaded.B - open.R - open.G - open.B;
+                if (change < -30) darker++;
+                if (change > 30) brighter++;
+            }
+        Assert.InRange(darker, 60, 3000);
+        Assert.InRange(brighter, 0, 10);
+    });
+
     /// <summary>An enemy that goes into the fog of war is not in the next snapshot: neither it nor its shadow is drawn, though the table on the card still has its old row.</summary>
     [Fact]
     public void WhoLeftTheSnapshotIsNotDrawn() => InterfaceSheetTests.Run(Width, Height, frame =>
