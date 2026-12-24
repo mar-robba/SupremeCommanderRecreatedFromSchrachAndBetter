@@ -3,8 +3,8 @@ using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Testing;
 
-/// <summary>(A14) <c>roster [faction] [--only ID]</c>: the drill of every buildable unit (architecture/tools.md
-/// "Roster check"). Exit 1 on a failure that <c>tools/coverage/roster-exceptions.txt</c> does not name, or on an
+/// <summary>(A14) <c>roster [faction] [--only ID]</c>: the drill of every buildable unit, and without
+/// filters the battle (architecture/testing.md "Roster check"). Exit 1 on a failed battle, a failure that <c>tools/coverage/roster-exceptions.txt</c> does not name, or on an
 /// exception that no longer fails.</summary>
 public static class RosterBench
 {
@@ -54,6 +54,14 @@ public static class RosterBench
         bool ok = failed == 0 && stale == 0;
         Console.WriteLine($"roster: {(ok ? "OK" : "FAILED")} {list.Count} units, {list.Count - failed - excepted} passed, {failed} failed, " +
                           $"{excepted} exceptions, {watch.ElapsedMilliseconds} ms");
+        if (faction == null && only == null)
+        {
+            watch.Restart();
+            var battle = RosterCheck.Battle(db);
+            Console.WriteLine($"roster battle: {(battle.Failure == null ? "OK" : "FAILED " + battle.Failure)} {battle.Units} units, {battle.Died} died, " +
+                              $"hash {battle.Hash:X16}, {watch.ElapsedMilliseconds} ms");
+            ok &= battle.Failure == null;
+        }
         return ok ? 0 : 1;
     }
 }

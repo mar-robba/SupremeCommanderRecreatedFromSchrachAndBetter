@@ -17,7 +17,7 @@ public sealed record RosterResult(string Id, string? Step, string Detail);
 /// its own builder, moves, shoots and dies, each in a small world of its own (left half land, right half water). Which
 /// builder, world and target come from the blueprint data, never from a unit id. Nothing in the sim calls it.
 /// </summary>
-public static class RosterCheck
+public static partial class RosterCheck
 {
     public const string Built = "built", Moves = "moves", Shoots = "shoots", Dies = "dies", Invariants = "invariants";
 
