@@ -57,7 +57,7 @@ public static partial class GameApp
         int width = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Width : settings.Width;
         int height = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Height : settings.Height;
         // (V1) the window is multisampled only for the no-post-fx path (Low): the HDR scene target has its own MSAA.
-        GameWindow.SetFlagsBeforeOpen((GraphicsSettings.WindowMsaa(settings) ? WindowFlags.Msaa4xHint : 0) | WindowFlags.ResizableWindow | (opt.Hidden && opt.ScreenshotPath != null ? WindowFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : WindowFlags.VSyncHint));
+        GameWindow.SetFlagsBeforeOpen((GraphicsSettings.WindowMsaa(settings) ? WindowFlags.Msaa4xHint : 0) | WindowFlags.ResizableWindow | (opt.Hidden && (opt.ScreenshotPath ?? opt.UiGallery) != null ? WindowFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : WindowFlags.VSyncHint));
         Rendering.FrameProfiler.GpuEnabled = !Gfx.Vulkan && (opt.ScreenshotPath != null || Rendering.PerfLog.Enabled); // GPU stage timings
         GameWindow.WarningsOnly();
         GameWindow.Open(width, height, "RTS - Supreme Commander-like");

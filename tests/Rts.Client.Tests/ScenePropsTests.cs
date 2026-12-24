@@ -38,7 +38,7 @@ public class ScenePropsTests
         return p;
     }
 
-    private sealed class Game(VulkanFrame frame, Biome biome) : IDisposable
+    private sealed class Game(VulkanFrame frame, Biome biome, bool near = false) : IDisposable
     {
         private readonly SceneMap _map = frame.Scene.Load(Flat, biome);
         private readonly SnapshotMirror _mirror = new();
@@ -47,21 +47,26 @@ public class ScenePropsTests
         public PropRows Rows => _map.Props!.Rows;
 
         /// <summary>One frame at a tick, after a snapshot that holds all trees or only those that changed.</summary>
-        public Picture Show(int tick, PropView[] props, bool all)
+        public Picture Show(int tick, PropView[] props, bool all, UnitPass? units = null, PoseTable? poses = null, SimSnapshot? withUnits = null)
         {
             var now = new SimSnapshot
             {
                 Tick = tick, PropsFull = all, FogFull = true, PropBaseSeq = _seq, StreamSeq = ++_seq, Props = props, PropCount = props.Length, PropRemoved = [],
             };
             Assert.True(_mirror.Apply(now));
-            var camera = new Camera3 { Position = new(64, 44, 100), Target = new(64, 10, 64), Up = Vector3.UnitY, FovY = 45, Projection = Projection.Perspective };
+            var camera = new Camera3 { Position = near ? new(54, 24, 70) : new(64, 44, 100), Target = new(64, 10, 64), Up = Vector3.UnitY, FovY = 45, Projection = Projection.Perspective };
             return InterfaceSheetTests.Frame(frame, () =>
             {
                 FrameView.Of(camera, CameraZoomMath.DefaultNear, CameraZoomMath.Far, Width, Height);
                 Atmosphere.Update(Vector3.Distance(camera.Position, camera.Target));
                 Atmosphere.Time = 3; // the clouds and the flicker of the fire
                 _map.Props!.Update(_mirror, null, now, 0, FrameView.Current, null);
-                frame.Scene.Record(frame, _map, camera, CameraZoomMath.DefaultNear, part: 1);
+                if (units != null)
+                {
+                    poses!.Build(withUnits!, null);
+                    units.Update(poses, withUnits!);
+                }
+                frame.Scene.Record(frame, _map, camera, CameraZoomMath.DefaultNear, part: 1, units);
             });
         }
 
@@ -119,6 +124,64 @@ public class ScenePropsTests
             Assert.Equal(before, frame.Device.LiveResourceCount);
             if (i > 0) Assert.InRange(Changed(games[i - 1][0], games[i][0]), 1000, Width * Height);
         }
+    });
+
+    private static PropView[] OneTree => [new PropView { Id = 1, Bp = -1, Kind = PropKind.Tree, Variant = 2, Radius = 1.2f, Pos = new Vector3(64, 10, 64), Mass = 10, MassMax = 10 }];
+
+    private static int Sum(Colour c) => c.R + c.G + c.B;
+
+    /// <summary>The shadow of a large unit falls on the tree under it (a tree casts none): only pixels of the tree that the unit does not cover are counted.</summary>
+    [Fact]
+    public void TheShadowOfAUnitFallsOnATree() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        using var game = new Game(frame, Biome.Temperate, near: true);
+        using UnitPass units = frame.Scene.LoadUnits(PoseTableTests.Db, Flat, ["uef"]);
+        using var poses = new PoseTable(PoseTableTests.Db, Flat, 0);
+        SimSnapshot fatboy = UnitSelectionTests.Few((PoseTableTests.Db.IndexOf("uef_x_fatboy"), new Vector3(64, 11, 64) + 9 * TerrainRenderer.SunDir)); // in the air: it is too low for the crown
+        bool was = ShadowMap.Enabled;
+        Picture ground, tree, open, shaded;
+        try
+        {
+            ShadowMap.Enabled = false;
+            (ground, tree) = (game.Show(10, [], all: true), game.Show(10, OneTree, all: true));
+            open = game.Show(10, OneTree, all: true, units, poses, fatboy);
+            ShadowMap.Enabled = true;
+            shaded = game.Show(10, OneTree, all: true, units, poses, fatboy);
+        }
+        finally { ShadowMap.Enabled = was; }
+        var (seen, darker) = (0, 0);
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                if (Sum(ground[x, y]) - Sum(tree[x, y]) is > -30 and < 30 || Sum(open[x, y]) != Sum(tree[x, y])) continue;
+                seen++;
+                if (Sum(shaded[x, y]) < Sum(open[x, y]) - 30) darker++;
+            }
+        Assert.True(seen > 50 && darker > seen / 4, $"{darker} of {seen} pixels of the tree are darker");
+    });
+
+    /// <summary>A light of an explosion falls on the tree, not only on the ground: the pixels of the tree alone are counted.</summary>
+    [Fact]
+    public void APointLightFallsOnATree() => InterfaceSheetTests.Run(Width, Height, frame =>
+    {
+        using var game = new Game(frame, Biome.Temperate, near: true);
+        var pictures = new Picture[3]; // the ground, the tree, the tree with a light
+        for (int i = 0; i < 3; i++)
+        {
+            if (i == 2) Rendering.Lights.AddFrame(new Vector3(64, 13, 68), 12, new Vector3(3, 1, 0.3f));
+            pictures[i] = game.Show(10, i == 0 ? [] : OneTree, all: true);
+        }
+        Rendering.Lights.Clear();
+        var (tree, lit) = (0, 0);
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                Colour ground = pictures[0][x, y], dark = pictures[1][x, y], bright = pictures[2][x, y];
+                if (Sum(ground) - Sum(dark) is > -30 and < 30) continue;
+                tree++;
+                if (bright.R > dark.R + 25) lit++;
+            }
+        Assert.True(tree > 50 && lit > tree / 4, $"{lit} of {tree} pixels of the tree are brighter");
     });
 
     /// <summary>A real game's fog: a tree on ground that nobody has seen is dark, one beside the player's commander has its own colors.</summary>

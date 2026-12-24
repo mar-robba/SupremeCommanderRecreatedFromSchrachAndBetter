@@ -50,6 +50,9 @@ public sealed unsafe partial class GpuDevice
         return new PipelineHandle(index, generation);
     }
 
+    /// <summary>Loading again, for a tool that brings pipelines of its own after the frame made the game's: no Warning until the next <see cref="EndLoading"/>.</summary>
+    public void BeginLoading() => _loaded = false;
+
     /// <summary>Loading is over: every pipeline is made. Keeps them in the file for the next start.</summary>
     public void EndLoading()
     {

@@ -37,14 +37,11 @@ public sealed unsafe class SdlWindow : IWindow, IDisposable
     public void Open(int width, int height, string title)
     {
         if (System != null) SDL_SetHint(SDL_HINT_VIDEO_DRIVER, System);
-        // The name of tools/package's rtsgame.desktop: with it a desktop finds the icon.
-        SDL_SetAppMetadata("RTS", (string?)null, "rtsgame");
-        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1"); // Ctrl+C in the terminal ends the program, as .NET does it
         SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1"); // the click that brings the window in front is a click
         SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1"); // free look keeps the speed of the pointer
         SDL_SetHint(SDL_HINT_MOUSE_EMULATE_WARP_WITH_RELATIVE, "0"); // SdlInput does it
         SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0"); // full screen stays while the player works on another screen
-        Ask(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO), "SDL_Init");
+        Ask(SdlLibrary.Start(SDL_InitFlags.SDL_INIT_VIDEO), "SDL_Init");
         var flags = SDL_WindowFlags.SDL_WINDOW_VULKAN | SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY;
         if (HasFlag(WindowFlags.ResizableWindow)) flags |= SDL_WindowFlags.SDL_WINDOW_RESIZABLE;
         if (HasFlag(WindowFlags.HiddenWindow)) flags |= SDL_WindowFlags.SDL_WINDOW_HIDDEN;
@@ -66,7 +63,7 @@ public sealed unsafe class SdlWindow : IWindow, IDisposable
         Input.Attach(null);
         SDL_DestroyWindow(_window);
         _window = null;
-        SDL_Quit();
+        SdlLibrary.End(SDL_InitFlags.SDL_INIT_VIDEO);
     }
 
     public void Dispose() => Close();

@@ -50,6 +50,7 @@ public sealed partial class GameSession : IDisposable
     /// <summary>(VK5) Ground and fog on Vulkan; null on OpenGL.</summary>
     private readonly SceneMap? _sceneMap;
     private readonly UnitPass? _units; // (R4) the units on Vulkan
+    private readonly UnitGallery? _gallery;
     private readonly UnitMarks? _marks; // (R6) their icons, ticks and dots
     private readonly UnitRenderer _unitR = null!;
     private readonly EffectsRenderer _fx = null!;
@@ -108,7 +109,9 @@ public sealed partial class GameSession : IDisposable
         if (!Gfx.Vulkan) _unitR = new UnitRenderer(db, terrain);
         else
         {
-            _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
+            if (opt.Gallery) _gallery = new UnitGallery(terrain); // (VK7) here, on OpenGL in UnitRenderer
+            if (opt.Gallery && PerfLog.Enabled) UnitGallery.PrintBuildTimes(db.All, bp => ModelMesh.Of(bp));
+            _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet(), _gallery?.Blueprints); // (R4)
             _marks = Gfx.Frame.Scene.LoadMarks(db, _units.Table); // (R6)
             _sceneMap!.Wrecks = new SceneWrecks(Gfx.Frame.Device, _units.Pool, terrain) { DeathShows = (id, bp, place) => _fx.Deaths.WreckVisibility(id, bp, place) }; // (VK7)
         }

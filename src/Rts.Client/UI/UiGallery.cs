@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Platform;
 using Rts.Platform.Media;
 
@@ -10,7 +9,7 @@ namespace Rts.Client.UI;
 /// (<see cref="UiLayout.LayoutNames"/>, columns) × faction skin (rows, <c>data/factions</c>), each the window size at the
 /// current UI scale, drawn with the real frame set (<see cref="Ui.TopBar"/>, <see cref="Ui.Panel"/>,
 /// <see cref="Ui.PanelTitle"/>, buttons, bars, tabs) into the rectangles of <see cref="UiLayout.Compute"/>, and scaled to
-/// half size on the sheet. No game, no sim.
+/// half size on the sheet. No game, no sim. Each tile is a frame of the window read back, on either engine (VK7).
 /// </summary>
 public static class UiGallery
 {
@@ -20,21 +19,18 @@ public static class UiGallery
         int cols = UiLayout.LayoutNames.Length, rows = Math.Max(1, factionIds.Count);
         int sw = tw / 2, sh = th / 2, pad = 8;
         var sheet = new Picture(cols * (sw + pad) + pad, rows * (sh + pad) + pad, new Colour(12, 14, 18, 255));
-        var rt = Raylib.LoadRenderTexture(tw, th);
         for (int row = 0; row < rows; row++)
             for (int col = 0; col < cols; col++)
             {
                 string? fid = factionIds.Count > 0 ? factionIds[row] : null;
                 UiSkin.Use(fid);
-                Raylib.BeginTextureMode(rt);
+                GameWindow.BeginFrame();
                 Ui.BeginDraw();
                 Tile((HudLayout)col, $"{UiLayout.LayoutNames[col]}  ·  {fid ?? "default"}  ·  UI scale {Ui.S:0.##}");
-                Raylib.EndTextureMode();
-                var img = MediaPicture.FromTexture(rt.Texture);
-                img.FlipVertical();
+                var img = ShotCapture.ReadScreen();
+                GameWindow.EndFrame();
                 sheet.Draw(img.Resized(sw, sh), pad + col * (sw + pad), pad + row * (sh + pad));
             }
-        Raylib.UnloadRenderTexture(rt);
         string? dir = Path.GetDirectoryName(Path.GetFullPath(path));
         if (dir != null) Directory.CreateDirectory(dir);
         if (!Png.TrySave(sheet, path)) Console.WriteLine($"PICTURE NOT WRITTEN: {path}");

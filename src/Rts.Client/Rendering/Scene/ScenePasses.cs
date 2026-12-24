@@ -133,10 +133,11 @@ public sealed class ScenePasses : IDisposable
     public UnitMarks LoadMarks(Rts.Sim.Data.BlueprintDb blueprints, UnitTable poses) => new(_device, _marks, _frame, poses, blueprints);
 
     /// <summary>The units of a game, with the models of its factions; the session frees it.</summary>
-    public UnitPass LoadUnits(Rts.Sim.Data.BlueprintDb blueprints, Rts.Sim.Map.Terrain terrain, IReadOnlyCollection<string> factions)
+    /// <param name="extra">Of <see cref="MeshPool"/>.</param>
+    public UnitPass LoadUnits(Rts.Sim.Data.BlueprintDb blueprints, Rts.Sim.Map.Terrain terrain, IReadOnlyCollection<string> factions, Rts.Sim.Data.UnitBlueprint[]? extra = null)
     {
-        var units = new UnitPass(_device, _unitPipelines, blueprints, terrain, _skins ??= new UnitSkins(_device));
-        units.Pool.Fill(MeshPool.Of(blueprints, factions).Append(units.Pool.Drone));
+        var units = new UnitPass(_device, _unitPipelines, blueprints, terrain, _skins ??= new UnitSkins(_device), extra);
+        units.Pool.Fill(MeshPool.Of(blueprints, factions).Append(units.Pool.Drone).Concat(Enumerable.Range(units.Pool.FirstExtra, extra?.Length ?? 0)));
         return units;
     }
 
