@@ -14,6 +14,7 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
   two `UnitView`s by itself. How a unit leans is in `PoseRules` (`Rendering/Core/PoseRules.cs`), in two halves: per tick and in the row (ground
   tilt, bank, flight pitch), and per frame for what is drawn (bob, waves). Also of the frame, not in the table: a near walker's stand on the
   ground, the Salem's lift and legs, recoil, warp-in, death. `UnitRow.Built` and `Damage` are drawn with the current row's value, not mixed.
+- **The models on the card for Vulkan** (R4): `Rendering/Core/ModelMesh.cs` (levels, turret copied per pivot, skins, sphere) and `Rendering/Core/MeshPool.cs`; the poses of every tick: `Rendering/Core/UnitTable.cs`; who is in view: `Rendering/Core/UnitSelection.cs`; the draw: `Rendering/Core/UnitPass.cs`; the detail atlas and the surface classes: `Rendering/Core/UnitSkins.cs` (no shader reads them yet); [gpu.md](gpu.md) "Units".
 - **What a frame looks for among all units is found once per tick** (R3): `UnitLists` (`Rendering/Core/UnitLists.cs`, in `PoseTable.Lists`), one
   `UnitList` per question (burning, builders, wakes, the four icon layers, ...), as sim slots in slot order; `snapshot.At(slot)` gives the view.
   A list knows only what the tick decides: in view, selected, submerged, whose units they are stay with the reader. No new loop over
@@ -153,16 +154,21 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
-  pass "sun shadow", 2048 x 2048 depth, before "world", and only when something casts: without a caster there is no pass and shaders get number 0. The
-  place for R4's units is marked in `ScenePasses.SunShadow`. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
-  does not move with the camera's height. `Scene/ShadowBoxes.cs` (`--shadow-boxes on|off`): boxes that cast, until the units do.
+  pass "sun shadow", 2048 x 2048 depth, before "world", and only when something can cast (units, that is a game nearer than the icons' distance): else there is no pass and shaders get number 0. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
+  does not move with the camera's height.
 - What `Draw3D` draws (range rings, order markers, ferry routes, building ghosts, hit boxes): `VulkanDraw3D` collects one `WorldShape` a line, disc or triangle,
   `VulkanFrame.Begin` empties the list, `Scene/WorldShapes.cs` draws it in one instanced draw. So every `DrawWorld` of the frame comes **before**
   `ScenePasses.Record`, and what comes after it does not show. It is the last draw of the pass "blended", over sky, water and effects; it tests
   depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
   Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground. A circle has only the pieces that
   the camera of `FrameView.Current` can tell from an arc (12 to 256).
-- **Who adds to "world"** (R4, VK7: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
+- Units (R4): `GameSession` holds a `UnitPass` (`ScenePasses.LoadUnits`: the models of the game's factions), `FrameVulkan` brings it to the tick, `ScenePasses.Record` chooses who is seen with
+  the frame's own `View` and shadow matrix and draws them before the sky; the menus pass none. **Fog of war: only `SimSnapshot.Units` is drawn**, which the runner has filtered for the
+  player; the table on the card keeps old rows of units that went out of sight, and no list may name them (`SceneUnitsTests`). Not shown yet: every `UnitLook` that is not solid, last-seen
+  structures, cargo, drones, the dying, the gallery (R5). A commander that warps in is not drawn until it is solid (`UnitSelection.WarpsIn`, from `DeathAnimator.WarpFrac`).
+  Contract, tables, levels, numbers and what R5 finds ready: gpu.md "Units". Unlike gl, an aircraft beside the picture throws its shadow into it (gl casts only what is in the picture), and
+  what is small on the screen is drawn by a shorter pipeline, chosen by map units a pixel and not by the level of detail.
+- **Who adds to "world"** (units, VK7: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
   "blended" and cannot end with `ToWorld`: the grain is for solid things; the shapes of `Draw3D` stay the last draw there.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
   brings a part takes it out there, and out of the list by hand in `FrameViewTests`. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
@@ -886,6 +892,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   brightness; UEF glows, glass, treads and the team faces are kept. The team colour stays where V3 puts it: only on
   the faces tagged by the alpha mask (the unit shader's `vColor.a < 0.25` branch). Strategic icons and the minimap
   colours are untouched.
+  On OpenGL bodies and turrets do not show this palette: `MeshBuilder.Build` copies the colours before `BakeAo` tones them. Vulkan tones first (`ModelMesh.ToneFirst`, R4): UEF bodies are
+  steel blue and not warm grey, Cybran ones hardly differ, and the white panels (the commander's top too) are white on both.
 - Biome presets, set together: exposure and grade (`PostFxMath.GradeFor(biome)`, frame pipeline on; Low has no
   grading), the sun direction, sun colour and ambients (`BiomePalettes`, every preset). Temperate = identity grade.
   Desert: saturation 0.80, neutral gain, exposure 0.94, a less orange sun (1.08, 0.99, 0.86) and ground bounce.

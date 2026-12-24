@@ -62,23 +62,6 @@ public class VulkanFrameTests
         Assert.True(Colours(pictures[0]) > 2000);
     }
 
-    /// <summary>(VK5) The boxes of <c>--shadow-boxes</c> shade the ground on the side away from the sun and not the other; without shadows neither.</summary>
-    [Fact]
-    public void ABoxShadesTheGroundBehindIt()
-    {
-        var (with, without) = (Boxes("on"), Boxes("off"));
-        int shaded = 0, changed = 0;
-        for (int i = 0; i < with.Length; i += 4)
-        {
-            int before = without[i] + without[i + 1] + without[i + 2], after = with[i] + with[i + 1] + with[i + 2];
-            Assert.True(after <= before + 6, "a shadow never brightens");
-            if (after < before - 6) changed++;
-            if (after < before * 0.8f) shaded++;
-        }
-        Assert.InRange(shaded, 1500, 3000); // 2296, the driver's rounding aside
-        Assert.True(changed < 4000, "2551 and the 3047 of the boxes' tops: something shades itself");
-    }
-
     /// <summary>(VK5) Beside the own base the ground is dark and gray until something has seen it, and only there: the sight around the base is as without fog.</summary>
     [Fact]
     public void TheFogOfWarCoversWhatNothingSees()
@@ -274,23 +257,26 @@ public class VulkanFrameTests
         Assert.True(left > 7 && right is > -5 and < 15, $"more light than the plain sky: left {left}, right {right}"); // 12 and 4; turned round 0 and 34
     }
 
-    /// <summary>(VK6) A box that stands in the water is seen in it, as far down as it stands up and nowhere else: less blue there than with the plain water, which mirrors no thing.
+    /// <summary>A shipyard in the water: its pier ends in it, its slipway lies under it. The spawn needs a tick.</summary>
+    private static readonly string[] Shipyard = ["--nofog", "--frames", "12", "--preset", "archipelago", "--postfx", "high,bloom=off", "--exec", "spawn uef_t1_naval_factory 1 at 168,128"];
+
+    /// <summary>(VK6, R4) A tower that stands in the water is seen in it, as far down as it stands up and nowhere else: less blue there than with the plain water, which mirrors no thing.
     /// The same to the last row of the screen, also when the world is drawn smaller than an odd window (241 x 152 of 321 x 203).</summary>
     [Fact]
     public void TheWaterMirrorsWhatStandsInIt()
     {
-        string[] view = ["--nofog", "--preset", "archipelago", "--postfx", "high,bloom=off", "--shadow-boxes", "on", "--camera"], whole = [.. view, "168,140,60,35", "--watersky"];
-        byte[] with = Picture("mirror-box", [.. whole, "on"]), plain = Picture("mirror-box-plain", [.. whole, "off"]);
+        string[] whole = [.. Shipyard, "--camera", "168,134,9,12", "--watersky"];
+        byte[] with = Picture("mirror-tower", [.. whole, "on"]), plain = Picture("mirror-tower-plain", [.. whole, "off"]);
         float Blue(int x, int y, int width, int height) => Mean(with, x, y, width, height).Z - Mean(plain, x, y, width, height).Z;
-        // The box's front goes from row 30 down to its water line in row 79: mirrored it ends at about 113.
-        float box = Blue(142, 84, 36, 20), below = Blue(142, 119, 36, 17), beside = Blue(190, 84, 40, 20);
-        Assert.True(box < -10 && MathF.Abs(below) < 3 && MathF.Abs(beside) < 3, $"more blue than the plain water: in the mirrored box {box}, below it {below}, beside it {beside}"); // -17, 1 and 0
+        // The tower goes from row 14 down to the pier's water line in row 80: mirrored it ends at about 124.
+        float tower = Blue(58, 86, 18, 30), below = Blue(58, 130, 60, 20), beside = Blue(285, 86, 30, 30);
+        Assert.True(tower < -35 && MathF.Abs(below) < 8 && MathF.Abs(beside) < 5, $"more blue than the plain water: in the mirrored tower {tower}, below it {below}, beside it {beside}"); // -56, 4 and 1
 
-        string[] smaller = [.. view, "168,112,60,35", "--size", "321x203", "--render-scale", "0.75", "--watersky"];
+        string[] smaller = [.. Shipyard, "--camera", "163,125,12,8", "--size", "321x203", "--render-scale", "0.75", "--watersky"];
         with = Picture("mirror-odd", [.. smaller, "on"]);
         plain = Picture("mirror-odd-plain", [.. smaller, "off"]);
-        float last = Mean(with, 130, 202, 40, 1, 321).Z - Mean(plain, 130, 202, 40, 1, 321).Z;
-        Assert.True(last < -11, $"more blue than the plain water in the mirrored box, last row: {last}"); // -15; 1 when the water reads beyond what was drawn
+        float last = Mean(with, 180, 202, 80, 1, 321).Z - Mean(plain, 180, 202, 80, 1, 321).Z;
+        Assert.True(last < -11, $"more blue than the plain water in the mirrored tower, last row: {last}"); // -26; 0 to -6 when the water reads beyond what was drawn
     }
 
     /// <summary>(VK6) The foam behind ships lies on the water as wide as it was laid and nowhere else, and in the fog of war it is as dark as the water round it.</summary>
@@ -305,36 +291,36 @@ public class VulkanFrameTests
         Assert.True(More(dark, none, 150) is > 8 and < 40 && MathF.Abs(More(dark, none, 200)) < 0.5f, counted);
     }
 
-    /// <summary>(VK6) The waves bend what lies under the water: the straight edge of a white slab under it is not straight any more.</summary>
+    /// <summary>(VK6) The waves bend what lies under the water: the straight end of a slipway under it is not straight any more.</summary>
     [Fact]
     public void WavesBendWhatLiesUnderWater()
     {
-        byte[] picture = Picture("bent", "--nofog", "--preset", "archipelago", "--camera", "130,138,9,85", "--postfx", "high,bloom=off", "--shadow-boxes", "on");
-        const int From = 105, Rows = 85;
-        var edge = new float[Rows]; // where the slab begins in each row, between two pixels
+        byte[] picture = Picture("bent", [.. Shipyard, "--camera", "172.8,128,5,85"]);
+        const int From = 36, Rows = 134, Between = 170; // the slipway is dark, 95 in all, the bed beside it 230
+        var edge = new float[Rows]; // where the slipway ends in each row, between two pixels
         for (int i = 0; i < Rows; i++)
         {
             int Light(int x) { int at = ((From + i) * 320 + x) * 4; return picture[at] + picture[at + 1] + picture[at + 2]; }
-            int x = 0;
-            while (x < 150 && !(Light(x) <= 480 && Light(x + 1) > 480)) x++;
-            Assert.True(x < 150, $"no edge in row {From + i}");
-            edge[i] = x + (480f - Light(x)) / (Light(x + 1) - Light(x));
+            int x = 140;
+            while (x < 190 && !(Light(x) <= Between && Light(x + 1) > Between)) x++;
+            Assert.True(x < 190, $"no edge in row {From + i}");
+            edge[i] = x + (float)(Between - Light(x)) / (Light(x + 1) - Light(x));
         }
         float middle = (Rows - 1) / 2f, mean = edge.Average(), slope = edge.Select((x, i) => (i - middle) * (x - mean)).Sum() / edge.Select((_, i) => (i - middle) * (i - middle)).Sum();
         float most = edge.Select((x, i) => MathF.Abs(x - mean - slope * (i - middle))).Max();
-        Assert.True(most is > 1.2f and < 5, $"at most {most} pixels beside the straight line"); // 1.9; 0.5 when nothing is bent
+        Assert.True(most is > 0.5f and < 3, $"at most {most} pixels beside the straight line"); // 1.0; 0.15 when nothing is bent
     }
 
-    /// <summary>(VK6) What stands before the water is never seen in it, however the waves bend: from close by, no gray beside the edge of a box that breaks through.</summary>
+    /// <summary>(VK6) What stands before the water is never seen in it, however the waves bend: from above, none of the pier's blue in the water beside its end.</summary>
     [Fact]
     public void WhatStandsBeforeTheWaterIsNotSeenInIt()
     {
-        byte[] picture = Picture("before-water", "--nofog", "--preset", "archipelago", "--camera", "161,131,8,12", "--postfx", "high,bloom=off", "--shadow-boxes", "on");
-        int Blue(int x, int y) { int at = (y * 320 + x) * 4; return picture[at + 2] - picture[at]; }
-        Assert.True(Blue(158, 20) < 25, "no box there");
-        int gray = 0;
-        for (int y = 0; y < 50; y++) for (int x = 152; x < 156; x++) if (Blue(x, y) < 52) gray++;
-        Assert.True(gray == 0, $"{gray} gray pixels in the water before the box's edge"); // 26 without the check in Bent
+        byte[] picture = Picture("before-water", [.. Shipyard, "--camera", "172,128,10,85"]);
+        int Blue(int x, int y) { int at = (y * 320 + x) * 4; return picture[at + 2] - picture[at + 1]; }
+        Assert.True(Blue(183, 20) > 20, "no pier there");
+        int blue = 0;
+        for (int x = 185; x < 190; x++) for (int y = 8; y < 36; y++) if (Blue(x, y) > 16) blue++;
+        Assert.True(blue == 0, $"{blue} pixels of the pier in the water beside it"); // 22 without the check in Bent
     }
 
     /// <summary>(VK5) What <see cref="Draw3D"/> draws lies over the world: hills hide a part of the range rings, nothing hides the yellow boxes of the hits.</summary>
@@ -401,17 +387,6 @@ public class VulkanFrameTests
         Vector3 sum = default;
         for (int i = 0; i < width * height; i++) { int at = ((y + i / width) * across + x + i % width) * 4; sum += new Vector3(rgba[at], rgba[at + 1], rgba[at + 2]); }
         return sum / (width * height);
-    }
-
-    private static byte[] Boxes(string shadows)
-    {
-        string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-boxes-{shadows}.png");
-        try
-        {
-            Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--bare", "--demo", "--nofog", "--shadow-boxes", shadows, "--seed", "42", "--fixed-clock", "--frames", "3", "--size", "320x200", "--camera", "128,128,40", "--screenshot", file);
-            return Png.Load(file).Rgba;
-        }
-        finally { File.Delete(file); }
     }
 
     private static int Colours(byte[] rgba) => MemoryMarshal.Cast<byte, uint>(rgba).ToArray().Distinct().Count();

@@ -9,7 +9,7 @@ using Rts.Sim.Persistence;
 namespace Rts.Client.Tests;
 
 /// <summary>
-/// (VK6) Whole games one after the other on Vulkan as the menus start and end them (<see cref="GameSession"/>: ground, water, fog of war, effects, shields, what lies
+/// (VK6) Whole games one after the other on Vulkan as the menus start and end them (<see cref="GameSession"/>: ground, water, fog of war, units, effects, shields, what lies
 /// flat on the screen), on the processor-only driver, without a window. <see cref="InterfaceSheetTests.Run"/> fails on a pipeline made after loading.
 /// </summary>
 [Collection("HotkeyTable")] // the doors are shared by the whole process
@@ -80,6 +80,7 @@ public class GamesInARowTests
                         var seen = session.Snapshots.Current;
                         if (sea) Assert.True(passes.Contains("wakes") && passes.Contains("water mirror"), $"game {game}: no foam or no water, only {string.Join(", ", passes)}");
                         else Assert.True(seen.ShieldCount > 0 && seen.Shields[0].Up, $"game {game}: no dome in the picture");
+                        Assert.True(session.Units!.Seen.Groups > 0 && session.Units.Shading.Groups > 0, $"game {game}: no unit in the picture, or none in the sun's shadow map");
                         Assert.True(seen.ViewArmy == (fog ? session.LocalArmy : -1), $"game {game}, {who}: seen by army {seen.ViewArmy}");
                         Assert.Equal(fog, session.Fog.Active);
                         if (game < 2) AWarmFrameAllocatesNothing(session);

@@ -308,10 +308,13 @@ public sealed partial class MeshBuilder
 
     /// <summary>The mesh, copied out of the builder; <see cref="InstancedMesh"/> takes it to the card. The streams of the skin (detail UVs, skin, edge
     /// distances: MeshBuilder.Skin.cs) are there only when a face has a skin.</summary>
-    public MeshData Build()
+    /// <param name="toneFirst">With the tone of the faction's palette (V13, <see cref="BakeAo"/>) in the colours. gl's meshes are made without: their
+    /// colours were always copied before the tone, and the first Build has them so, a second one toned.</param>
+    public MeshData Build(bool toneFirst = false)
     {
         if (_pos.Count == 0) Box(new Vector3(0, 0.5f, 0), Vector3.One, Mat.M(128, 128, 128));
-        var colours = _col.ToArray(); // before BakeAo, which tones _col too: the first Build has the colours without the tone, a second one with it
+        if (toneFirst) BakeAo();
+        var colours = _col.ToArray();
         BakeAo(); // (V3) baked AO, unit materials on only (MeshBuilder.Skin.cs)
         return _hasSkin
             ? new MeshData(_pos.ToArray(), _nrm.ToArray(), colours, _idx.ToArray(), _uv.ToArray(), _sk.ToArray(), _edge.ToArray())

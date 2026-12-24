@@ -5,7 +5,8 @@ namespace Rts.Client.ShaderData;
 
 /// <summary>
 /// One unit at one tick as shaders read it (row.glsl): 64 bytes, index = the unit's slot, a table for the previous tick and
-/// one for the current. The contract is section 5 of docs/roadmap2/track-R-render-core.md; R4 makes it final.
+/// one for the current. What has no slot (dying units, drones, ghosts) has the same row in a table of the frame's own, with
+/// <see cref="NoPreviousPose"/>. The contract is section 5 of docs/roadmap2/track-R-render-core.md; the other tables: UnitTables.cs.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct UnitRow
@@ -23,14 +24,14 @@ public struct UnitRow
     /// <summary>0 to 1 both: the damage taken, the part that is built.</summary>
     public float Damage, Built;
 
-    /// <summary>The model in the low 16 bits, the army above.</summary>
+    /// <summary>The model in the low 16 bits (the blueprint's number: <see cref="ModelRow"/>), the army above.</summary>
     public uint ModelAndArmy;
     public uint Flags;
 
     /// <summary>The first bone row in the low 22 bits, how many above.</summary>
     public uint Bones;
 
-    /// <summary>Red in the low byte, then green, blue, alpha.</summary>
+    /// <summary>A color over the unit's own: red in the low byte, green, blue, and how much of it on top. 0 = none.</summary>
     public uint Tint;
 
     /// <summary>The same rule as row.glsl: the row between two ticks, with its position from the camera.</summary>

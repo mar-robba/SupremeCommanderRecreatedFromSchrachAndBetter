@@ -64,6 +64,9 @@ public sealed class PoseTable : IDisposable
     public ReadOnlySpan<UnitRow> Before => _before;
     public ReadOnlySpan<UnitRow> Now => _now;
 
+    /// <summary>How many times a tick's rows were written: one more = <see cref="Before"/> is the <see cref="Now"/> of before, two more = both are new.</summary>
+    public int Writes { get; private set; }
+
     /// <summary>Writes the rows of <paramref name="cur"/>. Those of <paramref name="prev"/> are the ones of the last call, and are written
     /// again only when that call was for another snapshot (the first two of a game).</summary>
     public void Build(SimSnapshot cur, SimSnapshot? prev)
@@ -86,6 +89,7 @@ public sealed class PoseTable : IDisposable
     private void Write(SimSnapshot cur, SimSnapshot? prev)
     {
         (_before, _now) = (_now, _before);
+        Writes++;
         (_cur, _prev) = (cur, prev);
         int n = cur.UnitCount, chunks = (n + ChunkSize - 1) / ChunkSize;
         Lists.Begin(n);

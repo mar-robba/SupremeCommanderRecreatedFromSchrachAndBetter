@@ -35,6 +35,7 @@ public class MisuseTests
         OutsideAPass();
         commands.Pass("computes").Begin();
         Assert.Equal("Draw in a pass that computes", Refused(() => commands.Draw(3)));
+        Assert.Equal("DrawIndexedIndirect in a pass that computes", Refused(() => commands.DrawIndexedIndirect(corners, 0, 1)));
         commands.EndPass();
         device.EndFrame();
         OutsideAPass();
@@ -48,9 +49,39 @@ public class MisuseTests
             Assert.Equal("the number of a resource outside a pass", Refused(() => commands.NumberOf(picture)));
             Assert.Equal("Draw outside a pass", Refused(() => commands.Draw(3)));
             Assert.Equal("DrawIndexed outside a pass", Refused(() => commands.DrawIndexed(3)));
+            Assert.Equal("DrawIndexedIndirect outside a pass", Refused(() => commands.DrawIndexedIndirect(corners, 0, 1)));
             Assert.Equal("BindIndices outside a pass", Refused(() => commands.BindIndices(corners)));
             Assert.Equal("Dispatch outside a pass", Refused(() => commands.Dispatch(1)));
         }
+    });
+
+    /// <summary>The validation layer sees none of these when it does not look into the buffer: the card would read draws that are not there.</summary>
+    [Fact]
+    public void AnIndirectCallPastItsDrawsIsRefused() => CpuDevice.Run(device =>
+    {
+        TextureHandle target = device.CreateTexture("test", "target", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
+        BufferHandle corners = device.CreateBuffer("test", "corners", 6 * sizeof(uint)), draws = device.CreateBuffer("test", "draws", 3 * 20 + 19);
+        device.Upload<uint>(corners, 0, [0, 1, 2, 2, 1, 3]);
+        device.Upload<IndexedDraw>(draws, 0, new IndexedDraw[3]);
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("hides").Color(target, Vector4.One).Indices(corners).Reads(draws).Begin();
+        commands.BindIndices(corners);
+        Assert.Contains("takes its draws from 'draws', which it does not declare as Draws", Refused(() => commands.DrawIndexedIndirect(draws, 0, 1)));
+        commands.EndPass();
+        commands.Pass("draws").Color(target, Vector4.One).Indices(corners).Draws(draws).Begin();
+        Assert.Contains("no corners bound", Refused(() => commands.DrawIndexedIndirect(draws, 0, 1)));
+        commands.BindIndices(corners);
+        Assert.Contains("draws 0 to 4 of 3", Refused(() => commands.DrawIndexedIndirect(draws, 0, 4)));
+        Assert.Contains("draws 3 to 4 of 3", Refused(() => commands.DrawIndexedIndirect(draws, 3, 1)));
+        Assert.Contains("draws 2147483647 to 4294967294 of 3", Refused(() => commands.DrawIndexedIndirect(draws, int.MaxValue, int.MaxValue)));
+        Assert.Contains("draws -1 to 0 of 3", Refused(() => commands.DrawIndexedIndirect(draws, -1, 1)));
+        Assert.Contains("draws 1 to 0 of 3", Refused(() => commands.DrawIndexedIndirect(draws, 1, -1)));
+        Assert.Equal("DrawIndexedIndirect in pass 'draws' before SetPipeline", Refused(() => commands.DrawIndexedIndirect(draws, 0, 1)));
+        commands.EndPass();
+        device.EndFrame();
+        device.Destroy(target);
+        device.Destroy(corners);
+        device.Destroy(draws);
     });
 
     /// <summary>Each of these would let a shader reach a resource with no barrier made for it, and the validation layer cannot see that.</summary>

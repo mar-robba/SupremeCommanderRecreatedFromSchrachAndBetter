@@ -30,7 +30,7 @@
     <Compile Include="..\Rts.Gpu.Tests\SpirvStructs.cs" Link="SpirvStructs.cs" />
   </ItemGroup>
 
-  <!-- Shaders/*.comp: they run a function of the game's shaders on the processor-only driver. -->
+  <!-- Shaders that only a test runs, with the game's own includes: some run a function of them on the processor-only driver. -->
   <Import Project="..\..\tools\gpu\Shaders.targets" />
 
 </Project>

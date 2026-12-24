@@ -251,17 +251,17 @@ E4 changes ────────────► changed props only (R9) ─�
 8. **Nothing is compiled during a battle**: every pipeline is made while loading and kept on disk for the next start.
 9. **Everything has a name** in RenderDoc: passes, buffers, textures.
 
-## 5. The contract (draft)
-Shared with track C (S2, S3). **R4 turns it into code as its first commit** (`R/Core/UnitRows.cs` + one GLSL include + a test of sizes and offsets);
-S2 uses it. A change after that needs both sessions.
+## 5. The contract
+Shared with track C (S2, S3). **It is code since R4's first commit** (2026-12-23), which is the reference for every field: `src/Rts.Client/Shaders/UnitRow.cs` + `row.glsl` (the row,
+VK3 and R3), `UnitTables.cs` + `units.glsl` (the other tables, and where a corner stands); sizes and offsets: `UnitTableTests`. S2 uses it. A change after that needs both sessions.
 
 | Table | Size | Content |
 |---|---|---|
-| **Unit row**, index = sim unit slot | 64 B, previous and current tick | position, scale · rotation (quaternion: heading, tilt, bank) · turret yaw and pitch, damage, build fraction · model, army, flags, first bone and count, tint |
-| **Frame row** | the same 64 B, rewritten every frame | what has no slot or is animated by the client: dying units, drones, ghosts, gallery, projectiles |
+| **Unit row**, index = sim unit slot | 64 B, previous and current tick | position, scale · rotation (quaternion: heading, tilt, bank) · turret yaw (of the map) and pitch, damage, build fraction · model (= the blueprint's number) and army, flags, first bone and count, tint (its alpha = how much, 0 = none). **Filled, not applied yet**: no shader reads the tint, `Stand` leaves the turret's pitch out (R5) |
+| **Frame row** | the same 64 B, rewritten every frame | what has no slot or is animated by the client: dying units, drones, ghosts, gallery, projectiles. The list of visible units names it with the top bit of the entry (`UnitEntry.FrameRow`) |
 | **Bone row** | 32 B, previous and current tick | quaternion, position, scale, in model space. The shader does not care who wrote it (CPU now, a compute pass later). Not a matrix: see below |
-| **Model row** | about 256 B, fixed | bounds · up to six levels (first index, count, error in units) · turret pivots, rest pose of the bones · material style and scale (today per-model uniforms, `UnitRenderer.Materials.cs`) |
-| **Vertex** | 24 B + 16 B for skinned faces | position, packed normal, colour + material tag, **one** bone number of 16 bits (a CAD model has up to 258 joints) · second stream: skin position, layer, distances to the edges (today 60 B, `MeshBuilder.Skin.cs:242`) |
+| **Model row**, index = the model of the unit row | 256 B, fixed | sphere, lowest and highest point · up to six levels (first index, count, first vertex, error in units) · up to six turret pivots (today's most: 5, Soul Ripper) · kind (waves, air), use and speed of the turret · material style and scale (today per-model uniforms, `UnitRenderer.Materials.cs`) · where its bones at rest are in the table of bones |
+| **Vertex** | 24 B + 16 B in a second buffer | position (of a turret: from its pivot), normal folded on an octahedron, colour + material tag, **one** bone number of 16 bits (a CAD model has up to 258 joints), pivot number · second buffer, which a shadow does not read: place on the face (2 half floats), layer, occlusion, automatic or not, repeats, distances to four edges (4 half floats) |
 
 - "Previous" is last tick's buffer. **Two buffers that change places are enough** (VK3's proof scene, 2026-12-23): `GpuDevice.Upload` copies through a ring, and the
   card orders the copy after the frame that still reads the older buffer. A third one serves only who writes mapped memory directly. About 1 MB per tick at 16k units.
@@ -277,6 +277,7 @@ S2 uses it. A change after that needs both sessions.
   8 and less beyond. At the closest zoom (0.2 units, since 2026-12-17) the vertices of one model move by 1-3 pixels against each other and the whole
   picture by up to 5, differently at every frame: a tremble (under 1 pixel on a 20 km map). With the camera first: 0.0001 pixels. The camera travels
   as focus and offset: its own position in one float32 would be up to 0.8 pixels off at that zoom.
+- **A turret with several pivots is in the mesh once for each**, so a unit is one entry and body and turrets are one draw. Over all 356 blueprints that adds 5,400 vertices to 605,000.
 - Bone 0 = body, bone 1 = turret, driven by the unit row; further bones read bone rows, or the model's rest pose when the unit has none. So a far unit
   costs one row.
 - What repeats in time (rotors, radars, treads, bob) is a function of time and phase in the shader. Recoil is a function of the time since the shot:

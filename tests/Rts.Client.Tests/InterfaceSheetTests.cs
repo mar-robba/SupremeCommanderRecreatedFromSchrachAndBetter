@@ -21,6 +21,11 @@ public class InterfaceSheetTests
     /// <summary>Opens a window that is only a size, runs the body and closes it. One message of the validation layer fails the test.</summary>
     internal static void Run(int width, int height, Action<VulkanFrame> body, float scale = 1)
     {
+        lock (UnitGpu.Alone) RunAlone(width, height, body, scale);
+    }
+
+    private static void RunAlone(int width, int height, Action<VulkanFrame> body, float scale)
+    {
         var faults = new List<string>();
         var (window, draw) = (GameWindow.Backend, Draw2D.Backend);
         var flat = new VulkanDraw2D();
@@ -42,7 +47,7 @@ public class InterfaceSheetTests
     }
 
     /// <summary>One frame, read at its end.</summary>
-    private static Picture Frame(VulkanFrame frame, Action draw)
+    internal static Picture Frame(VulkanFrame frame, Action draw)
     {
         GameWindow.BeginFrame();
         Draw2D.Clear(Ground);

@@ -27,6 +27,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     bool _anisotropic, _smoothDepth;
     public GpuAdapterInfo Adapter => _adapter.Info;
     public GpuFeatures Features => _adapter.Features;
+    internal uint MaxIndirectDraws => _adapter.Limits.maxDrawIndirectCount;
     internal VkResolveModeFlags DepthResolve => _adapter.DepthResolve;
     public bool Validating => _instance.Validating;
 
@@ -82,7 +83,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
         if (Features.PassMarkers) names.Add("VK_AMD_buffer_marker");
 
         var faults = new VkPhysicalDeviceFaultFeaturesEXT { deviceFault = true };
-        GpuAdapter.Required(out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13);
+        GpuAdapter.Required(out VkPhysicalDeviceFeatures core, out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13);
         f13.pNext = Features.FaultReport ? &faults : null;
         f12.pNext = &f13;
         f12.drawIndirectCount = Features.DrawIndirectCount;
@@ -92,13 +93,13 @@ public sealed unsafe partial class GpuDevice : IDisposable
         VkFormatProperties depth;
         _instance.Api.vkGetPhysicalDeviceFormatProperties(_adapter.Handle, VkFormat.D32Sfloat, &depth);
         _smoothDepth = (depth.optimalTilingFeatures & VkFormatFeatureFlags.SampledImageFilterLinear) != 0;
-        var basic = new VkPhysicalDeviceFeatures { samplerAnisotropy = _anisotropic };
+        core.samplerAnisotropy = _anisotropic;
         float priority = 1;
         var queue = new VkDeviceQueueCreateInfo { queueFamilyIndex = _adapter.QueueFamily, queueCount = 1, pQueuePriorities = &priority };
         using var extensions = new VkStringArray(names);
         var info = new VkDeviceCreateInfo
         {
-            pNext = &f12, pEnabledFeatures = &basic, queueCreateInfoCount = 1, pQueueCreateInfos = &queue,
+            pNext = &f12, pEnabledFeatures = &core, queueCreateInfoCount = 1, pQueueCreateInfos = &queue,
             enabledExtensionCount = extensions.Length, ppEnabledExtensionNames = extensions,
         };
         VkResult result = _instance.Api.vkCreateDevice(_adapter.Handle, &info, out VkDevice device);
