@@ -47,7 +47,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
   `dotnet run --project src/Rts.Client -- [--demo] [--map 256|512|1024|2048|4096] [--seed N] [--players N] [--preset plains|lakes|highlands|canyon|archipelago] [--water 0..1]`
 - The new engine (track R), as far as it is: `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog` (the whole game: ground, its light, sky, water, units in all their looks, trees, rocks and wrecks, effects, shields,
-  strategic icons, interface; not yet: a unit with a jointed model (`--model-swap` to a `cad:` shape: not drawn at all); without `--nofog` the fog of war). The same line with `--demo --nofog` alone is the game as it is today.
+  strategic icons, interface; without `--nofog` the fog of war). The same line with `--demo --nofog` alone is the game as it is today.
   More about playing:
   (`--mapfile NAME` = play on the map file `data/maps/NAME.rtsmap` (or a path) instead of a generated map; also presets `--setup`)
   (`--biome temperate|desert|tundra|lava|tropical` = visual biome (terrain/water/sky/trees, no sim effect; default = the map file's or temperate); also presets `--setup`)
