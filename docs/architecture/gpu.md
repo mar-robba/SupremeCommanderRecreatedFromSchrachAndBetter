@@ -13,7 +13,8 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   A call at the wrong moment (a draw outside a pass, an image outside a frame) throws before it reaches the driver.
 - **A frame is a list of passes; each declares what it draws into, reads and writes, and the barriers follow** from that and from the last use of
   each resource, the frame before included. The order of the passes is the order of the code. Inside a pass there is no barrier: a dispatch that reads what
-  another wrote is a pass of its own. Reading what nobody wrote, or keeping a content that is not there, is refused by name.
+  another wrote is a pass of its own. Reading what nobody wrote, or keeping a content that is not there, is refused by name. A resource has one use in a pass;
+  only the same reading of a buffer may be named again (units and wrecks both name the pool of models).
 - **A target as large as the picture** (`CreateTarget`) keeps its handle when `ResizeTargets` gives it another size, and is a new image with another
   number and nothing in it: take the number in the pass, never keep it. A `divisor` makes it a part of that size (the levels of a bloom, each a target of
   its own: a target has one level). A scene drawn smaller than its targets sets `GpuCommands.Area` in the pass. Each pass sets its own pipeline: a draw
@@ -109,7 +110,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - A list of visible units holds a slot, or with `UnitEntry.FrameRow` a row of the frame's own table; `units.glsl` gives the row at this frame for both.
 - `Stand` is the one place where a vertex shader puts a corner, for the picture and for the shadow: bob, waves and the turret's plane are the rules of `PoseRules`, and
   `UnitTableTests` runs both and compares them for every kind of unit and use of the turret. Who changes one changes the other.
-- `MeshPool` (`ModelMesh` makes a model, on any thread): the models of all blueprints in one buffer of vertices, one of skins, one of indices with 32 bits, a model row
+- `MeshPool` (`ModelMesh` makes a model, on any thread): the models of all blueprints and, behind the last, rubble (the wreck of none), in one buffer of vertices, one of skins, one of indices with 32 bits, a model row
   under the blueprint's number. Full: twice as large by `GpuDevice.Copy`, and the **handles change**, so ask for them after the last model of the frame. Start 24 MB, all 356 models
   36 MB. A model at its first use costs its thread 1.2 to 1.7 ms, the largest 17 to 24, before the compiler is warm 4.2 and 61 (Release, load 12): whoever loads
   a game calls `Fill` with the models of its factions (all: 0.2 to 0.6 s on 16 threads). No copy stays in memory: picking and hit boxes never read a drawn mesh.

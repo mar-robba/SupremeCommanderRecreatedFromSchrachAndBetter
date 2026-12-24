@@ -68,7 +68,11 @@ public sealed partial class GameSession
         // THE SCENE (VK5): its passes, the last one into Gfx.Frame.Target.
         FrameView.Of(_camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far, GameWindow.Width(), GameWindow.Height());
         Atmosphere.Update(_camera.Distance);
-        if (BareScene.Shows(ScenePart.Props)) _sceneMap!.Props!.Update(_interp.Mirror, prev, cur, alpha, FrameView.Current, _fx.Particles); // (VK7) before the effects: its flames show in this frame
+        if (BareScene.Shows(ScenePart.Props)) // (VK7) before the effects: its flames show in this frame
+        {
+            _sceneMap!.Props!.Update(_interp.Mirror, prev, cur, alpha, FrameView.Current, _fx.Particles);
+            _sceneMap.Wrecks!.Update(_interp.Mirror, cur.Tick, _sceneMap.Props.Tick, _sceneMap.Props.Part, FrameView.Current, _fx.Particles);
+        }
         _fx.Collect(dt, cur, prev, alpha, _interp.NewEffects); // (VK6) also the lights and the clock of clouds and water: before Record
         if (BareScene.Shows(ScenePart.Effects)) _fx.Upload(Gfx.Frame.Scene.EffectsDraw);
         if (_studio == null && BareScene.Shows(ScenePart.Shields))

@@ -106,8 +106,12 @@ public sealed partial class GameSession : IDisposable
         else _sceneMap = Gfx.Frame.Scene.Load(terrain, cfg.EffectiveBiome); // (VK5)
         GpuMemory.Claim("ground+water"); // (R1)
         if (!Gfx.Vulkan) _unitR = new UnitRenderer(db, terrain);
-        else _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
-        if (_units != null) _marks = Gfx.Frame.Scene.LoadMarks(db, _units.Table);
+        else
+        {
+            _units = Gfx.Frame.Scene.LoadUnits(db, terrain, sim.World.Armies.Select(a => a.Faction).ToHashSet()); // (R4)
+            _marks = Gfx.Frame.Scene.LoadMarks(db, _units.Table); // (R6)
+            _sceneMap!.Wrecks = new SceneWrecks(Gfx.Frame.Device, _units.Pool, terrain) { DeathShows = (id, bp, place) => _fx.Deaths.WreckVisibility(id, bp, place) }; // (VK7)
+        }
         GpuMemory.Claim("units"); // (R1)
         if (!Gfx.Vulkan) _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;
@@ -203,6 +207,8 @@ public sealed partial class GameSession : IDisposable
     public FogRenderer Fog => _fog;
     /// <summary>(R4) What draws the units on Vulkan; null on OpenGL.</summary>
     public UnitPass? Units => _units;
+    /// <summary>(VK7) The wrecks on Vulkan; null on OpenGL.</summary>
+    public SceneWrecks? Wrecks => _sceneMap?.Wrecks;
     /// <summary>True in sandbox mode (snapshots carry <c>Sandbox</c> status).</summary>
     public bool IsSandbox => _sandbox != null;
 

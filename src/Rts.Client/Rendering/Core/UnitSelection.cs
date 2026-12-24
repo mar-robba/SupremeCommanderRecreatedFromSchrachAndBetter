@@ -168,7 +168,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     }
 
     /// <summary>The sides of what a matrix shows, inside positive. A camera without a far plane has five: its sixth has no direction.</summary>
-    static int Planes(in Matrix4x4 m, Span<Vector4> planes)
+    internal static int Planes(in Matrix4x4 m, Span<Vector4> planes)
     {
         Vector4 x = new(m.M11, m.M21, m.M31, m.M41), y = new(m.M12, m.M22, m.M32, m.M42), z = new(m.M13, m.M23, m.M33, m.M43), w = new(m.M14, m.M24, m.M34, m.M44);
         int count = 0;
@@ -199,6 +199,9 @@ public sealed class UnitDraws
     /// <summary>The list the shader reads with the instance's number (<see cref="UnitEntry"/>).</summary>
     public ReadOnlySpan<uint> Entries => _entries.AsSpan(0, Units);
     public ReadOnlySpan<IndexedDraw> Draws => _draws.AsSpan(0, Groups);
+
+    /// <summary>What was added, in that order, before <see cref="End"/>.</summary>
+    public ReadOnlySpan<uint> Found => _found.AsSpan(0, Units);
 
     internal void Begin(int most, int models)
     {

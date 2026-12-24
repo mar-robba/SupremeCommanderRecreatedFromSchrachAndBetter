@@ -183,13 +183,19 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   and still only what differs is sent. The cells of 32 units hold numbers of rows, grouped by mesh; `Choose` lists those of the visible cells, near or far by the middle of the cell.
   `SceneProps.cs` (one per map, `SceneMap.Props`; none in the menus) holds the buffers and the 16 meshes and is updated by the session **before** `EffectsRenderer.Collect`: burning trees give
   their light, flames and smoke there, for the same frame. It draws the time between the two snapshots, as the units do. `PropPass.cs` draws in "world" before the sky, at most 16 draws. The place of a corner is a
-  function of its own in `props.glsl` (`Placed`), for a second view as the sun's. Being solid there, they stand in the water's mirror and are seen through it with no line of their own. Wrecks are not there yet, so `Props` stays in `BareScene.NotOnVulkan`, and trees cast no shadow (V10).
+  function of its own in `props.glsl` (`Placed`), for a second view as the sun's. Being solid there, they stand in the water's mirror and are seen through it with no line of their own. Trees cast no shadow (V10).
   Measured (2026-12-24, 1080p, Release, beside other work, so only a hint): choosing and drawing take the processor 0.01 ms a frame on maps of 1024 and 4096 (9,600 and 167,000 props), gl 0.1 to 0.7;
   the card's part is 0.1 to 0.3 ms, on gl 0 to 0.4, hardly more than the scatter of the runs. Nothing is sent when nothing changes. A snapshot that changes more than 64 separate runs sends everything from the first to the last:
   100 burning trees at once cost up to 256 KB (1024) or 1 MB (4096), 20 at once 1 KB. The comparison of every prop takes
   7 ms on the full 4096 map, once; else only what a snapshot names is looked at, and a frame takes at most one snapshot. All 16 meshes of every biome are closed and wound outward, so they are drawn with the fronts alone (`GpuPipeline.FrontOnly`): through the holes of a burning crown
   one sees what stands behind the tree, not the crown from within.
-  For the wrecks there is ready: the deltas of the mirror (`Follow` skips `PropKind.Wreck` in one place), the cells and `Choose`, the drawn time, the life of the buffers with the map; their models are those of R4.
+- **Wrecks (VK7)**, `WreckRows.cs` (no card), `SceneWrecks.cs` (buffers, `WreckPass`), `wrecks*.glsl|vert|frag`; they hang on `SceneMap.Wrecks`, made by the game after its units.
+  - A row (`WreckRow`, 48 bytes) is written when the wreck appears or changes and never otherwise: place, heading, four numbers of its id, the mass left, the tick it appeared. How it leans, sinks, cools and fades is a function of row and time in the shader (`PoseOf`, `Lie`); C# has only `WreckRow.At`.
+  - **Who is known**: only what is in the `SnapshotMirror` has a row (the simulation filters by the fog of war), in the state last seen. **Who is seen**: `Settle` asks `DeathAnimator.WreckVisibility`, once a frame and only for the young.
+  - Order in a frame: `SceneWrecks.Update` before `EffectsRenderer.Collect` (smoke and light), `Choose` (with `Settle`) after it: `WreckVisibility` remembers "no sequence" for ever when it is asked before the sequence began, so a new row is hidden until `Settle`.
+  - What a loaded game or a replay that jumped brings is old (`LongAgo`): it does not glow or sink again.
+  - Embers light the ground with at most about 120 lights of the frame's 256 (`SceneWrecks.LightShare`): of a field of 1,000 fresh wrecks the first 256 took all, in patches.
+  - The models are the units' (`MeshPool`, all levels, chosen by size on the screen); rubble is the model behind the last blueprint. A list for the camera and one for the sun's shadow, sent only when another; one indirect call in each of the two passes. A list entry: the row, and in the upper 8 bits how much of it the death sequence hides.
 - **Who adds to "world"** (units, trees and rocks: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
   "blended" and cannot end with `ToWorld`: the grain is for solid things; the shapes of `Draw3D` stay the last draw there.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that

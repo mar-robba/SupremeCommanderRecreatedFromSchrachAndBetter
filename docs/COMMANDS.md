@@ -46,8 +46,8 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 ## Play and client flags
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
   `dotnet run --project src/Rts.Client -- [--demo] [--map 256|512|1024|2048|4096] [--seed N] [--players N] [--preset plains|lakes|highlands|canyon|archipelago] [--water 0..1]`
-- The new engine (track R), as far as it is: `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog` (ground, its light, sky, water, units, trees and rocks, effects, shields, interface; no wrecks yet:
-  VK7; of the units no construction sites, cloaked, submerged, dying and carried ones: R5; without `--nofog` the fog of war). The same line with `--demo --nofog` alone is the game as it is today.
+- The new engine (track R), as far as it is: `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog` (ground, its light, sky, water, units, trees, rocks and wrecks, effects, shields, interface;
+  of the units no construction sites, cloaked, submerged, dying and carried ones: R5; without `--nofog` the fog of war). The same line with `--demo --nofog` alone is the game as it is today.
   More about playing:
   (`--mapfile NAME` = play on the map file `data/maps/NAME.rtsmap` (or a path) instead of a generated map; also presets `--setup`)
   (`--biome temperate|desert|tundra|lava|tropical` = visual biome (terrain/water/sky/trees, no sim effect; default = the map file's or temperate); also presets `--setup`)
@@ -61,7 +61,7 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (A8) `--ai-intent` = the AI intent overlay (F11) at start: per AI army the plan, objective + strength ratio, eco state, last decisions; observer / replay / sandbox / cheats on only;
   (`--menu` / `--setup` / `--settings` open a menu screen, e.g. for screenshots; `--settings-tab audio|graphics|gameplay|minimap|keys`; (10b-1) `--keys-capture ID` (Keys tab with the capture prompt for that entry), `--bind "Stop=F11,Patrol=Ctrl+G"` (key bindings for this run, ids = `Hotkeys` field names); `--pause-menu` / `--endscreen` / `--help-overlay` (F1) show overlays;
   `--gfx vk --hidden --screenshot F.png` (VK4): the frame drawn by Vulkan, without a window or a desktop (`--gfx gl` = raylib, the default); `--gpu N|cpu` = the card by its number, or the processor-only driver;
-  every menu, panel and `--hud` / `--ui-*` hook works with it but `--ui-gallery` and `--stage` (refused, VK7); behind the interface there is the ground with its light, fog of war, sky (VK5), water, effects and shields (VK6), units (R4), trees and rocks (VK7); wrecks are not there yet;
+  every menu, panel and `--hud` / `--ui-*` hook works with it but `--ui-gallery` and `--stage` (refused, VK7); behind the interface there is the ground with its light, fog of war, sky (VK5), water, effects and shields (VK6), units (R4), trees, rocks and wrecks (VK7);
   `--lose-device N` (VK4, only with `--gfx vk`): from frame N the card answers as a lost one does: autosave, report, message, exit code 1; nothing real is broken;
   `--bare` (VK5): both paths leave out what Vulkan does not draw yet (props, everything flat; the shapes of `Draw3D` stay), so `--reference data/visual/bare.txt --a "--gfx gl" --b "--gfx vk" --out DIR` gives the empty maps of both paths, to look at side by side;
   `--wake x,z,radius` (VK6, only with `--gfx vk`): foam on the water there, laid again at each frame, to look at it without a ship;

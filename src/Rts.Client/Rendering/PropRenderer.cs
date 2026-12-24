@@ -202,7 +202,7 @@ public sealed partial class PropRenderer : IDisposable
     }
 
     /// <summary>Generic rubble: a pile of tilted dark chunks around the origin (unit radius ≈ 1).</summary>
-    private static UnitModel BuildRubble()
+    internal static MeshBuilder RubbleShape()
     {
         var b = new MeshBuilder();
         var dark = Mat.M(70, 66, 62);
@@ -217,6 +217,12 @@ public sealed partial class PropRenderer : IDisposable
                      * Matrix4x4.CreateTranslation(MathF.Cos(ang) * d, size.Y * 0.3f, MathF.Sin(ang) * d);
             b.Box(Vector3.Zero, size, i % 3 == 0 ? rust : dark, null, xf);
         }
+        return b;
+    }
+
+    private static UnitModel BuildRubble()
+    {
+        var b = RubbleShape();
         var (minY, maxY, _) = b.Bounds();
         return new UnitModel { Body = new InstancedMesh(b.Build()), MinY = minY, MaxY = maxY, Radius = 1.2f };
     }
