@@ -104,13 +104,14 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   a game calls `Fill` with the models of its factions (all: 0.2 to 0.6 s on 16 threads). No copy stays in memory: picking and hit boxes never read a drawn mesh.
 - `UnitTable`: the two tables of `PoseTable` on the card, one sent a tick, both when both are new (`PoseTable.Writes` says it). Its handles change places at
   every tick: ask for them after `Update`. A row whose unit is not in the current snapshot is an old one, never to be drawn.
-- Bodies have the tone of the faction's palette (`ModelMesh.ToneFirst`), gl's do not: its `MeshBuilder.Build` copies the colours before the tone (V13).
+- Bodies have the tone of the faction's palette (`ModelMesh.ToneFirst`), gl's do not: its `MeshBuilder.Build` copies the colours before the tone (rendering.md "Art direction").
 - `UnitSelection`: a sphere a solid unit, once a tick (`LookOf` names what is not solid); a frame sets the levels from the camera, then each pass has a list of its own (`UnitDraws`).
 - The sun's list (`SelectCasters`) has who is in the shadow map **and** throws a shadow into the picture: the sphere is followed away from the sun down to the lowest ground of the map.
   Its level is the camera's or a coarser one, as soon as that level's error is under one texel of the map (`LevelFor`, texel = `Sun.Direction.W`); the bias of `sun.glsl` (1.5 texels along the normal) keeps such a
   shadow off the finer model on the screen. The sun's pipeline draws fronts only, as the picture's: `SunShadowFit.ToShadow` therefore has y down, and whoever casts there with `FrontOnly` needs closed models.
   `crowd:16k` at 200, 1920x1080 (2026-12-24, three runs in turn, other agents at work): 15,700 casters with 3.78M triangles became 9,600 with 1.76M (gl: 8,450 with 2.25M); the pass 3.7 to 5.3 ms became 1.2 to 1.5 (gl 1.3 to 2.1).
-  **The whole frame gained only about 1 ms** (all passes together 11.2 to 15.4 before, 11.3 to 13.7 after): "world" is 1 to 3 ms longer by its own time stamps when the pass before it is short. Cause not known, seen with one and the same build too.
+  Judge it by the whole frame, not by one pass: "world" is 1 to 3 ms longer by its own time stamps when the pass before it is short (seen with one and the same build, cause not known, not pursued), so the frame gained about 1 ms (all passes
+  together 11.2 to 15.4 before, 11.3 to 13.7 after); it is under gl's in every run.
 - `UnitPass` draws them: `Update` after the poses, `Choose` before the passes, `Declare` and `Draw` inside the sun's pass and the picture's. It belongs to a game, with its pool and tables;
   its pipelines (`UnitPipelines`) belong to the device and are made with `ScenePasses`, so a second game makes none. `FrameAddresses`: the blocks of the frame it reads: one address for `View`, `Sun`, `Fog` and `Sky`, which lie one behind the other in
   `ScenePasses.FrameBlock` (`units-pass.glsl` adds the offsets, `UnitPassTests` compares them), one for the lights. The push block has 112 of 128 bytes, 16 stay free for R5. Shaders: `units-pass.glsl` (what all of them are given), `units-shadow.vert`, and two pipelines for the picture, each with a twin that fades out:
@@ -130,6 +131,14 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   4.7 to 5.0 and 6.9 to 7.7 ms, 2,402 at 200 units 2.2 to 2.6 and 3.6 to 4.1, 120 near 0.6 to 0.7 and 1.9 to 2.1 (two and three runs in turn, one disturbed run left out); the sun's shadow as before. So the materials cost 1.5 times the plain picture with
   all in view and 1.6 at 200 units. With one pipeline for all it was 2.4 to 2.5. Why (throwaway shaders, one run each): of 12.4 ms the short corner alone took 6.0 away, the short pixel alone 4.2: on triangles this small what a corner reads and hands over costs more than
   the formulas of the light. Light made at the corners (8.4 ms) was dearer than by pixel. At 200 units only 397 of 2,402 units are in a far level, 76,000 of 2 million triangles: a pipeline for the far levels alone would change nothing there.
+- **What a pass of R5 finds ready** (the looks that are not solid, parts that move near the camera, the dying, cargo, drones, last-seen structures):
+  - Who it is: `UnitSelection.LookOf` names the look of every unit of the snapshot (`UnitLook`), and only `Solid` gets a sphere and a place in the lists. `WarpsIn` waits for the one who knows the warp-ins (`DeathAnimator`).
+  - A thing that is no unit of the snapshot, or stands elsewhere than its unit: a row in the frame's own table, named in a list as `UnitEntry.FrameRow` plus its number. The shaders read it already (`units.glsl`), the address is
+    `UnitsParameters.OfFrame`. **Not there: the buffer itself**, nobody fills or declares it yet; a row there holds one pose, so whoever writes it has already gone from tick to frame.
+  - The corners: `Stand` with the unit's row and its model row, for any pass that must lie exactly on the solid model (a ghost, a shield skin, a dissolve). The colors: `Lit` of `units-light.glsl` and the skins of `units-look.glsl`.
+  - Models: `MeshPool` under the blueprint's number, all levels; the draws of any list by `UnitDraws` (`Begin`, `Add`, `End`). The push block has 16 bytes free. What is blended is drawn after the sky, never in the two calls of the solid units.
+  - The sun: `SelectCasters` takes its casters from the solid units alone. Who must also cast (the dying, cargo) needs a sphere there, and closed models, because that pipeline draws fronts only.
+  - `ModelFacesTests` with `RTS_PICTURES` puts every model close up on sheets of 8 x 8: look at them after a change to the models or to the look.
 - Shaders that only a test runs live in `tests/Rts.Client.Tests/Shaders/` and are compiled into the test program.
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)

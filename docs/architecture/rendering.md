@@ -132,6 +132,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   the frame's own `View` and shadow matrix and draws them before the sky; the menus pass none. **Fog of war: only `SimSnapshot.Units` is drawn**, which the runner has filtered for the
   player; the table on the card keeps old rows of units that went out of sight, and no list may name them (`SceneUnitsTests`). Not shown yet: every `UnitLook` that is not solid, last-seen
   structures, cargo, drones, the dying, the gallery (R5, VK6). A commander that warps in is solid until VK6 brings `DeathAnimator`.
+  Contract, tables, levels, numbers and what R5 finds ready: gpu.md "Units". Unlike gl, an aircraft beside the picture throws its shadow into it (gl casts only what is in the picture), and
+  what is small on the screen is drawn by a shorter pipeline, chosen by map units a pixel and not by the level of detail.
 - `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
   brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
 - `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
@@ -840,6 +842,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   brightness; UEF glows, glass, treads and the team faces are kept. The team colour stays where V3 puts it: only on
   the faces tagged by the alpha mask (the unit shader's `vColor.a < 0.25` branch). Strategic icons and the minimap
   colours are untouched.
+  On OpenGL bodies and turrets do not show this palette: `MeshBuilder.Build` copies the colours before `BakeAo` tones them. Vulkan tones first (`ModelMesh.ToneFirst`, R4): UEF bodies are
+  steel blue and not warm grey, Cybran ones hardly differ, and the white panels (the commander's top too) are white on both.
 - Biome presets, set together: exposure and grade (`PostFxMath.GradeFor(biome)`, frame pipeline on; Low has no
   grading), the sun direction, sun colour and ambients (`BiomePalettes`, every preset). Temperate = identity grade.
   Desert: saturation 0.80, neutral gain, exposure 0.94, a less orange sun (1.08, 0.99, 0.86) and ground bounce.
