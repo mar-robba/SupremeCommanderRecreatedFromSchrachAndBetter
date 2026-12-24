@@ -70,6 +70,11 @@ public sealed partial class GameSession
         Atmosphere.Update(_camera.Distance);
         _fx.Collect(dt, cur, prev, alpha, _interp.NewEffects); // (VK6) also the lights and the clock of clouds and water: before Record
         if (BareScene.Shows(ScenePart.Effects)) _fx.Upload(Gfx.Frame.Scene.EffectsDraw);
+        if (_studio == null && BareScene.Shows(ScenePart.Shields))
+        {
+            _shields.Collect(dt, cur, alpha, _interp.NewEffects);
+            Gfx.Frame.Scene.ShieldsDraw.Upload(_shields.Rows);
+        }
         _prof.Lap("effects");
         // What Draw3D draws, collected for the world's last draw: the calls of the other frame, in its order.
         SelectionBrackets.DrawWorld(ctx, _selection, cur, alpha);

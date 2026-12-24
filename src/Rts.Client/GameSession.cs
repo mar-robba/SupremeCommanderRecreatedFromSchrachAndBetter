@@ -45,7 +45,7 @@ public sealed partial class GameSession : IDisposable
     public bool KeyboardCaptured;
     private readonly SnapshotInterpolator _interp;
     private readonly RtsCamera _camera;
-    // (VK4) null with --gfx vk, where nothing makes them: TerrainRenderer, UnitRenderer, EffectsRenderer, PropRenderer, ShieldRenderer.
+    // (VK4) null with --gfx vk, where nothing makes them: TerrainRenderer, UnitRenderer, EffectsRenderer, PropRenderer.
     private readonly TerrainRenderer _terrainR = null!;
     /// <summary>(VK5) Ground and fog on Vulkan; null on OpenGL.</summary>
     private readonly SceneMap? _sceneMap;
@@ -136,7 +136,7 @@ public sealed partial class GameSession : IDisposable
         _stratHud = new StrategicHud(Ctx, _selection);
         if (!Gfx.Vulkan) _props = new PropRenderer(Ctx, _fx.Particles);
         GpuMemory.Claim("props"); // (R1)
-        if (!Gfx.Vulkan) _shields = new ShieldRenderer(Ctx);
+        _shields = new ShieldRenderer(Ctx);
         if (!Gfx.Vulkan) CpuMemory.Track(("map", terrain), ("blueprints", db), ("snapshots", _interp), ("ground+water", _terrainR), ("units", _unitR), ("props", _props), ("effects", _fx), ("fog", _fog)); // (R1)
         UiSounds.Drain(); // drop clicks queued by the menus
         _audio = audio != null ? new GameAudio(Ctx, audio) : new GameAudio(Ctx, opt.Audio, automated: opt.ScreenshotPath != null);
