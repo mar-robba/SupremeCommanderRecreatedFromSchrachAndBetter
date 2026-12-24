@@ -69,6 +69,9 @@ public sealed class VulkanFrame : IDisposable
     /// <summary>The window shows each picture with the screen's refresh; can change at any frame.</summary>
     internal bool Vsync { set { if (_chain != null) _chain.Vsync = value; } }
 
+    /// <summary>For tests: the desktop takes the window's surface away and gives no other.</summary>
+    internal void SimulateLostWindow() => (_chain ?? throw new GpuException("--lose-window needs a window")).SimulateLoss();
+
     /// <summary>Records the passes of the frame that is open.</summary>
     public GpuCommands Commands => _commands ?? throw new GpuException("drawing outside GameWindow.BeginFrame / EndFrame");
 

@@ -14,7 +14,7 @@ src/Rts.Gpu/GpuDevice.Resources.cs: GpuFormat{Rgba8 Rgba8Srgb Bgra8 Bgra8Srgb Rg
 src/Rts.Gpu/GpuDevice.Table.cs: GpuDevice -- The table of textures and samplers:
 src/Rts.Gpu/GpuDevice.Transfers.cs: GpuDevice -- Data to the card and back.
 src/Rts.Gpu/GpuDevice.cs: GpuDevice -- The door to the graphics card:
-src/Rts.Gpu/GpuException.cs: GpuException, GpuUnavailableException, GpuDeviceLostException -- A call of the graphics driver failed, or this layer was used wrongly.
+src/Rts.Gpu/GpuException.cs: GpuException, GpuUnavailableException, GpuSurfaceLostException, GpuDeviceLostException -- A call of the graphics driver failed, or this layer was used wrongly.
 src/Rts.Gpu/GpuInstance.cs: GpuInstance -- The Vulkan loader, the instance, its validation messages and the list of cards.
 src/Rts.Gpu/GpuLostReport.cs: GpuPassState{Unknown NotStarted Running Finished}, GpuLostPass, GpuLostReport -- How far the card got with a pass.
 src/Rts.Gpu/GpuOptions.cs: GpuKind{Other Integrated Discrete Virtual Cpu}, GpuValidation{Off IfPresent Required}, GpuSeverity{Info Warning Error}, GpuMessage, GpuAdapterInfo, GpuFeatures, IGpuSurfaceSource, GpuOptions

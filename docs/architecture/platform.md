@@ -38,6 +38,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
   multiplayer game, a replay, a sandbox, or with the setting off; a screen that owns a paused game passes the call on) and only into an empty slot or after a minute of play
   (`Autosave.SlotAtTheEnd`: a card that fails at every start must not replace the good ones), then everything closes as at any end, each part also after a fault in another, then the
   report goes to `graphics-lost.log` beside the crash log and the message names both files, or says why no game was saved; exit code 1. The game does not go on: nothing makes the device again. `--lose-device N` simulates it (COMMANDS).
+- The window's surface is lost and the window gives no other (`GpuSurfaceLostException`, VK8): the same way out and the same autosave, without a report; `--lose-window N` simulates it.
+- `WindowFlags.BorderlessWindowMode` says what is there, not what was asked: a full screen that the system refuses leaves it, one that the system ends by itself takes it away.
 - A new file of the client never names raylib: "The files that may still name raylib" below.
 
 ## Media: fonts, pictures, meshes, sound

@@ -25,11 +25,12 @@ public static class Gfx
     {
         Vulkan = opt.Vulkan;
         ChooseSound(Vulkan);
-        if (!Vulkan && opt.LoseDevice >= 0) throw new ArgumentException("--lose-device needs --gfx vk");
+        if (!Vulkan && (opt.LoseDevice >= 0 || opt.LoseWindow >= 0 || opt.Validation)) throw new ArgumentException("--lose-device, --lose-window and --validation need --gfx vk");
         if (!Vulkan) return;
         var flat = new VulkanDraw2D();
         var options = new GpuOptions
         {
+            Validation = opt.Validation ? GpuValidation.Required : new GpuOptions().Validation,
             Adapter = int.TryParse(opt.Gpu, out int card) ? card : null, Kind = opt.Gpu == "cpu" ? GpuKind.Cpu : null, OnMessage = Say,
         };
         if ((opt.Hidden || opt.Stage != null) && (opt.ScreenshotPath ?? opt.UiGallery ?? opt.StageVideo) != null) // the stage shows a window only when it writes no file

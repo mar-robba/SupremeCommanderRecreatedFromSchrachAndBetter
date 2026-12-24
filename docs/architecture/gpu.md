@@ -36,7 +36,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - A lost device is an ending: `GpuDevice.Lost` once with a `GpuLostReport`, then `GpuDeviceLostException` from every call. A handler that
   throws becomes a message, the others still run. The `Dispose` of device and swapchain reports a failure of the card and goes on freeing, without an
   exception; after a hang nothing is freed. The size asked of a window is compared with the size asked before, never with the size given; a driver that keeps answering Suboptimal gets new images once for a size. A window's surface that is lost costs the
-  picture of the frame, and the next frame makes another.
+  picture of the frame, and the next frame makes another; when the window gives none: `GpuSurfaceLostException`, an ending of the game like a lost device.
 - One message of the validation layer = a red test. A machine without the loader, the layer or the processor-only driver: red, with the
   package's name in the words `tools/test/check.py` reads.
 

@@ -62,6 +62,9 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
   (`--menu` / `--setup` / `--settings` open a menu screen, e.g. for screenshots; `--settings-tab audio|graphics|gameplay|minimap|keys`; (10b-1) `--keys-capture ID` (Keys tab with the capture prompt for that entry), `--bind "Stop=F11,Patrol=Ctrl+G"` (key bindings for this run, ids = `Hotkeys` field names); `--pause-menu` / `--endscreen` / `--help-overlay` (F1) show overlays;
   `--gfx vk --hidden --screenshot F.png` (VK4): the frame drawn by Vulkan, without a window or a desktop (`--gfx gl` = raylib, the default); `--gpu N|cpu` = the card by its number, or the processor-only driver;
   every menu, panel, `--hud` / `--ui-*` hook, `--ui-gallery` and `--stage` works with it; behind the interface there is the ground with its light, fog of war, sky (VK5), water, effects and shields (VK6), units (R4, R5), trees, rocks and wrecks (VK7), the strategic zoom (R6); what is not there yet: "Play" above;
+  `--validation` (VK8, only with Vulkan): the validation layer also in a Release build (a Debug build has it when it is installed); a machine without it is an error, one message = exit code 1;
+  `--lose-window N` (VK8, only with Vulkan and a window): at frame N the desktop takes the window's surface away for good: autosave, message, exit code 1;
+  a window without a desktop (tests, long runs): `SDL_VIDEO_DRIVER=offscreen`, without `--hidden`;
   `--lose-device N` (VK4, only with `--gfx vk`): from frame N the card answers as a lost one does: autosave, report, message, exit code 1; nothing real is broken;
   `--bare` (VK5): both paths leave out icons, text and panels (the shapes of `Draw3D` stay), so `--reference data/visual/bare.txt --a "--gfx gl" --b "--gfx vk" --out DIR` gives the empty maps of both paths, to look at side by side;
   `--wake x,z,radius` (VK6, only with `--gfx vk`): foam on the water there, laid again at each frame, to look at it without a ship;

@@ -210,7 +210,9 @@ public sealed partial class DeathAnimator
             if (a.WreckId >= 0) _wreckSerial.Remove(a.WreckId);
             _anims[i--] = _anims[--_count];
         }
-        if (_wreckSerial.Count > 4096) _wreckSerial.Clear(); // only resolved lazily: re-matched on the next query
+        if (_wreckSerial.Count <= 4096) return;
+        _wreckSerial.Clear(); // wrecks of no sequence are matched again on the next query; those of one stay hidden by it
+        for (int i = 0; i < _count; i++) if (_anims[i].WreckId >= 0) _wreckSerial[_anims[i].WreckId] = _anims[i].Serial;
     }
 
     /// <summary>Pose of sequence i (0..Count) for drawing.</summary>

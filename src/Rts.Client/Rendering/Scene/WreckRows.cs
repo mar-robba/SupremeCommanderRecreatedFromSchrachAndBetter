@@ -84,7 +84,7 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
     private readonly List<int> _cellList = new();
     private WreckRow[] _rows = new WreckRow[64];
     private Beside[] _beside = new Beside[64];
-    private int _end, _stamp, _version, _tick;
+    private int _end, _stamp, _version, _tick, _view;
     private SnapshotMirror? _mirror;
 
     /// <summary>The wrecks of a cell, and a box around what they fill.</summary>
@@ -114,12 +114,12 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
     public int Changes { get; private set; }
 
     /// <summary>Takes over what the mirror learned since the last call. A wreck that comes with a delta appears now; one that a loaded game, or a replay that
-    /// jumped, already has lay there before.</summary>
+    /// jumped, already has lay there before; so does what is seen because the eyes are those of another player (<see cref="SnapshotMirror.ViewArmy"/>).</summary>
     public void Follow(SnapshotMirror mirror, int tick)
     {
         _changed.Clear();
-        bool same = ReferenceEquals(mirror, _mirror), jumped = !same || tick < _tick || tick > _tick + 50;
-        _tick = tick;
+        bool same = ReferenceEquals(mirror, _mirror), jumped = !same || tick < _tick || tick > _tick + 50 || mirror.ViewArmy != _view;
+        (_tick, _view) = (tick, mirror.ViewArmy);
         if (same && mirror.PropVersion == _version) return;
         bool step = same && mirror.PropVersion == _version + 1 && !mirror.PropsReplaced;
         (_mirror, _version) = (mirror, mirror.PropVersion);
@@ -140,6 +140,7 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
                 if (p.Kind != PropKind.Wreck) continue;
                 int row = Put(p, jumped ? WreckRow.LongAgo : tick); // first: it may give _beside more room
                 _beside[row].Seen = _stamp;
+                if (jumped) Wake(row); // of a ship that had sunk, the time may be back at where it sinks
             }
             for (int row = 0; row < _end; row++)
                 if (_beside[row].Cell >= 0 && _beside[row].Seen != _stamp) Remove(row);
@@ -170,7 +171,7 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
         // Hidden until Settle has asked: the unit's death sequence begins after the snapshot is taken over.
         else (beside.Id, beside.Level, beside.Gone) = (p.Id, 0, Hidden);
         beside.Bp = p.Bp;
-        if (!beside.Young) { beside.Young = true; _young.Add(row); }
+        Wake(row);
 
         // Around the model however it leans, with a turret beside it, from where it floats down to where it lies.
         float reach = (model.Middle.Length() + model.Radius * 1.65f) * (bp == null ? MathF.Max(0.6f, p.Radius) : 1);
@@ -182,6 +183,14 @@ public sealed class WreckRows(BlueprintDb blueprints, WreckRows.ModelOf models, 
         held.Rows.Add(row);
         (held.Low, held.Top, held.Reach) = (MathF.Min(held.Low, low), MathF.Max(held.Top, top), MathF.Max(held.Reach, reach));
         return row;
+    }
+
+    /// <summary>The next <see cref="Settle"/> looks at it again.</summary>
+    private void Wake(int row)
+    {
+        if (_beside[row].Young) return;
+        _beside[row].Young = true;
+        _young.Add(row);
     }
 
     private void LetGo(int row)
