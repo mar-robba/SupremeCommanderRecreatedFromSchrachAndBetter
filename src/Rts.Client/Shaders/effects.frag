@@ -11,6 +11,7 @@ layout(location = 1) in vec3 fromCamera;
 layout(location = 2) flat in uint kind;
 layout(location = 3) flat in float seed;
 layout(location = 4) flat in vec4 color;
+layout(location = 5) flat in float size;
 layout(location = 0) out vec4 result;
 
 float Hash(vec2 p) {
@@ -72,9 +73,9 @@ void main() {
     } else {
         a = Fades(1, 0.7, max(abs(p.x), abs(p.y)));
     }
-    if (solidDepth != 0 && (shape == Smoke || shape == Fire)) { // no hard line where it meets the ground or a hull
+    if (solidDepth != 0 && (kind >> 8 & 1) == 0 && (shape == Smoke || shape == Fire || shape == Glow)) { // no hard line where it meets the ground or a hull
         float behind = AheadOf(view, texelFetch(FromTable(solidDepth, smoothing), ivec2(gl_FragCoord.xy), 0).r);
-        a *= clamp((behind - AheadOf(view, gl_FragCoord.z)) / (shape == Smoke ? 1.5 : 0.8), 0, 1);
+        a *= clamp((behind - AheadOf(view, gl_FragCoord.z)) / min(size * 0.35, shape == Smoke ? 1.5 : 0.8), 0, 1);
     }
     a = clamp(a * color.a, 0, 1);
     result = vec4(c * a, (kind >> 16 & 1) != 0 ? 0 : a);

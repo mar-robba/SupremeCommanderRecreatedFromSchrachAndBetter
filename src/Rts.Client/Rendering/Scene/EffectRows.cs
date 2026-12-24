@@ -14,7 +14,7 @@ public struct EffectRow
     public float Size;
     /// <summary>Of a streak: the way it flies, length 1. Of a net: x = how far it lies over the ground.</summary>
     public Vector3 Dir;
-    /// <summary>Of a streak: head to tail. Of a net: cells along a side.</summary>
+    /// <summary>Of a streak: head to tail. Of what lies flat and of a net: cells along a side.</summary>
     public float Stretch; // "length" is a word of GLSL
     /// <summary><see cref="PShape"/> | mode &lt;&lt; 8 | <see cref="AddsLight"/>.</summary>
     public uint Kind;
@@ -29,25 +29,36 @@ public struct EffectRow
 }
 
 /// <summary>The Vulkan half of <see cref="EffectQuads"/>: rows in a growing array, copied by the frame into its one buffer.
-/// Nets (<see cref="Net"/>) stand in a list of their own: they are drawn with more corners than a quad.</summary>
+/// What lies on the ground stands in lists of its own, for it is drawn in cells that follow the ground: <see cref="Flats"/> all in the same number
+/// of cells, so in one draw; <see cref="Nets"/> each in its own.</summary>
 public sealed class EffectRows(bool addsLight) : EffectQuads
 {
     private EffectRow[] _rows = new EffectRow[256];
-    private EffectRow[] _nets = new EffectRow[16];
-    private int _count, _netCount;
+    private EffectRow[] _flats = new EffectRow[64], _nets = new EffectRow[16];
+    private int _count, _flatCount, _netCount;
     private readonly uint _light = addsLight ? EffectRow.AddsLight : 0;
 
-    public override int Count => _count;
+    /// <summary>Cells along a side of a square in <see cref="Flats"/>, and the longest side of a cell there: a larger square becomes a net.</summary>
+    public const int FlatCells = 4;
+    private const float LongestCell = 2.5f, NetCell = 2;
+    private const int MostCells = 32;
+
+    public override int Count => _count + _flatCount + _netCount;
     public ReadOnlySpan<EffectRow> Rows => _rows.AsSpan(0, _count);
+    public ReadOnlySpan<EffectRow> Flats => _flats.AsSpan(0, _flatCount);
     public ReadOnlySpan<EffectRow> Nets => _nets.AsSpan(0, _netCount);
 
-    public override void Begin() => _count = _netCount = 0;
+    public override void Begin() => _count = _flatCount = _netCount = 0;
 
     public override void Billboard(Vector3 c, float size, float rot, Vector3 right, Vector3 up, Colour col, float shape, float seed) =>
-        Square(PMode.Billboard, c, size, rot, col, shape, seed);
+        Next(ref _rows, ref _count) = new EffectRow { Pos = c, Size = size, Kind = KindOf(shape, (uint)PMode.Billboard), Seed = seed, Rot = rot, Col = col };
 
-    public override void Flat(Vector3 c, float size, float rot, Colour col, float shape, float seed) =>
-        Square(PMode.Flat, c, size, rot, col, shape, seed);
+    public override void Flat(Vector3 c, float size, float rot, Colour col, float shape, float seed)
+    {
+        var row = new EffectRow { Pos = c, Size = size, Stretch = FlatCells, Kind = KindOf(shape, (uint)PMode.Flat), Seed = seed, Rot = rot, Col = col };
+        if (size <= FlatCells * LongestCell) Next(ref _flats, ref _flatCount) = row;
+        else Next(ref _nets, ref _netCount) = row with { Stretch = MathF.Min(MostCells, MathF.Ceiling(size / NetCell)) };
+    }
 
     public override void Streak(Vector3 head, Vector3 dir, float length, float width, Vector3 camPos, Colour col, float shape, float seed) =>
         Next(ref _rows, ref _count) = new EffectRow { Pos = head, Size = width, Dir = dir, Stretch = length, Kind = KindOf(shape, (uint)PMode.Streak), Seed = seed, Col = col };
@@ -56,9 +67,6 @@ public sealed class EffectRows(bool addsLight) : EffectQuads
     /// <paramref name="cells"/> x <paramref name="cells"/> cells: the vertex shader reads the heights.</summary>
     public void Net(Vector3 c, float half, int cells, float lift, Colour col, float shape, float seed) =>
         Next(ref _nets, ref _netCount) = new EffectRow { Pos = c, Size = half * 2f, Dir = new Vector3(lift, 0, 0), Stretch = cells, Kind = KindOf(shape, EffectRow.Net), Seed = seed, Col = col };
-
-    private void Square(PMode mode, Vector3 c, float size, float rot, Colour col, float shape, float seed) =>
-        Next(ref _rows, ref _count) = new EffectRow { Pos = c, Size = size, Kind = KindOf(shape, (uint)mode), Seed = seed, Rot = rot, Col = col };
 
     private uint KindOf(float shape, uint mode) => (uint)(shape + 0.5f) | mode << 8 | _light;
 

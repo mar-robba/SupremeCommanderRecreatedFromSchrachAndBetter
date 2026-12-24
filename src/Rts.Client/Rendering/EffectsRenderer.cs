@@ -175,8 +175,8 @@ public sealed partial class EffectsRenderer : IDisposable
     }
 
     /// <summary>Vulkan: gives what <see cref="Collect"/> has filled to the frame that is recorded next.</summary>
-    public void Upload(Scene.EffectsDraw to) => to.Upload((Scene.EffectRows)_ps.Decals, (Scene.EffectRows)_uwAlpha, (Scene.EffectRows)_ps.Alpha, (Scene.EffectRows)_ps.Additive,
-        (Scene.EffectRows)_uwAdd, (Scene.EffectRows)_proj);
+    public void Upload(Scene.EffectsDraw to) => to.Upload([(Scene.EffectRows)_ps.Decals, (Scene.EffectRows)_uwAlpha, (Scene.EffectRows)_ps.Alpha],
+        [(Scene.EffectRows)_ps.Additive, (Scene.EffectRows)_uwAdd, (Scene.EffectRows)_proj]);
 
     /// <summary>OpenGL: draws what <see cref="Collect"/> has filled. Call inside Draw3D.Begin / End after opaque geometry/water.</summary>
     public void Draw()

@@ -26,9 +26,24 @@ public class EffectRowsTests
         Assert.Equal(
         [
             new EffectRow { Pos = Place, Size = 3, Rot = 0.5f, Kind = Kind(PShape.Smoke, PMode.Billboard), Seed = 0.25f, Col = Red },
-            new EffectRow { Pos = Place, Size = 4, Rot = 1.5f, Kind = Kind(PShape.Scorch, PMode.Flat), Seed = 0.75f, Col = Red },
             new EffectRow { Pos = Place, Size = 0.4f, Dir = Vector3.UnitZ, Stretch = 6, Kind = Kind(PShape.Streak, PMode.Streak), Seed = 0.1f, Col = Red },
         ], rows.Rows.ToArray());
+        Assert.Equal([new EffectRow { Pos = Place, Size = 4, Stretch = EffectRows.FlatCells, Rot = 1.5f, Kind = Kind(PShape.Scorch, PMode.Flat), Seed = 0.75f, Col = Red }], rows.Flats.ToArray());
+        Assert.Equal(3, rows.Count);
+    }
+
+    [Theory]
+    [InlineData(10, 0)]
+    [InlineData(10.5f, 6)]
+    [InlineData(40, 20)]
+    [InlineData(500, 32)]
+    public void ALargeFlatSquareIsANetOfItsOwn(float size, float cells)
+    {
+        var rows = new EffectRows(addsLight: true);
+        rows.Flat(Place, size, 0.5f, Red, PShape.Ring, 0);
+        if (cells == 0) { Assert.Single(rows.Flats.ToArray()); return; }
+        var net = Assert.Single(rows.Nets.ToArray());
+        Assert.Equal((cells, 0.5f, Kind(PShape.Ring, PMode.Flat) | EffectRow.AddsLight), (net.Stretch, net.Rot, net.Kind));
     }
 
     [Fact]
@@ -40,11 +55,11 @@ public class EffectRowsTests
         {
             var rows = new EffectRows(addsLight: false);
             ParticleSystem.AddQuad(rows, particle with { Mode = mode }, 0.5f, speed, Red, view);
-            return Assert.Single(rows.Rows.ToArray());
+            return Assert.Single((mode == PMode.Flat ? rows.Flats : rows.Rows).ToArray());
         }
         var plain = new EffectRow { Pos = Place, Size = 0.5f, Rot = 0.7f, Seed = 0.3f, Col = Red };
         Assert.Equal(plain with { Kind = Kind(PShape.Chunk, PMode.Billboard) }, Row(PMode.Billboard, 5));
-        Assert.Equal(plain with { Kind = Kind(PShape.Chunk, PMode.Flat) }, Row(PMode.Flat, 5));
+        Assert.Equal(plain with { Kind = Kind(PShape.Chunk, PMode.Flat), Stretch = EffectRows.FlatCells }, Row(PMode.Flat, 5));
         Assert.Equal(plain with { Kind = Kind(PShape.Chunk, PMode.Streak), Dir = Vector3.UnitZ, Stretch = 2, Rot = 0 }, Row(PMode.Streak, 5));
         Assert.Equal(plain with { Kind = Kind(PShape.Glow, PMode.Billboard), Rot = 0 }, Row(PMode.Streak, 0)); // a streak that has stopped
     }
@@ -57,7 +72,7 @@ public class EffectRowsTests
         rows.Flat(Place, 1, 0, Red, PShape.Ring, 0);
         rows.Streak(Place, Vector3.UnitZ, 1, 1, default, Red, PShape.Streak, 0);
         rows.Net(Place, 8, 6, 0.2f, Red, PShape.Ring, 0);
-        foreach (var row in rows.Rows.ToArray().Concat(rows.Nets.ToArray())) Assert.Equal(EffectRow.AddsLight, row.Kind & EffectRow.AddsLight);
+        foreach (var row in rows.Rows.ToArray().Concat(rows.Flats.ToArray()).Concat(rows.Nets.ToArray())) Assert.Equal(EffectRow.AddsLight, row.Kind & EffectRow.AddsLight);
     }
 
     [Fact]
@@ -65,7 +80,7 @@ public class EffectRowsTests
     {
         var rows = new EffectRows(addsLight: false);
         rows.Net(Place, 8, 6, 0.2f, Red, PShape.Scorch, 0.5f);
-        Assert.Equal(0, rows.Count);
+        Assert.True(rows.Rows.IsEmpty && rows.Flats.IsEmpty);
         var net = Assert.Single(rows.Nets.ToArray());
         Assert.Equal((16f, 6f, 0.2f, (uint)PShape.Scorch | EffectRow.Net << 8), (net.Size, net.Stretch, net.Dir.X, net.Kind));
     }

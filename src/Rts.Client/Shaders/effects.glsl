@@ -10,4 +10,4 @@ layout(push_constant) uniform EffectParameters {
     uint litSmoke;   // 1 = sun and lights fall on smoke
 };
 const uint Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8; // PShape
-const uint Billboard = 0, Flat = 1, Along = 2, Net = 3;                                                     // PMode, EffectRow.Net
+const uint Billboard = 0, Flat = 1, Along = 2, Net = 3;                                                     // PMode, EffectRow.Net; the odd ones lie on the ground

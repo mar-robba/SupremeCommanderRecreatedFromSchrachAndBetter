@@ -44,30 +44,31 @@ public sealed class EffectsDraw : IDisposable
         (_rows, _room) = (_device.CreateBuffer("scene", "effects", (long)rows * Unsafe.SizeOf<EffectRow>()), rows);
     }
 
-    /// <summary>The lists in the order in which they are drawn; the first holds what lies on the ground under all the rest. A net has corners of its
-    /// own number and is a draw of its own: those of the first list right after it, the others last (they add light, so any order is right).</summary>
-    public void Upload(params ReadOnlySpan<EffectRows> lists)
+    /// <summary>The lists in the order in which they are drawn: first those that cover, then those that add light. What lies on the ground in a
+    /// covering list goes under all the rest; where light is added any order is right.</summary>
+    public void Upload(ReadOnlySpan<EffectRows> cover, ReadOnlySpan<EffectRows> light)
     {
         _count = 0;
         _draws.Clear();
         int all = 0;
-        foreach (EffectRows list in lists) all += list.Rows.Length + list.Nets.Length;
+        foreach (EffectRows list in cover) all += list.Count;
+        foreach (EffectRows list in light) all += list.Count;
         if (all > _room) MakeRoom(all + all / 2);
-        Quads(lists[..1]);
-        Nets(lists[..1]);
-        Quads(lists[1..]);
-        Nets(lists[1..]);
+        OnTheGround(cover);
+        int first = _count;
+        foreach (EffectRows list in cover) Copy(list.Rows);
+        foreach (EffectRows list in light) Copy(list.Rows);
+        Add(first, Quad);
+        OnTheGround(light);
     }
 
-    private void Quads(ReadOnlySpan<EffectRows> lists)
+    private void Add(int first, int vertices) { if (_count > first) _draws.Add((first, _count - first, vertices)); }
+
+    private void OnTheGround(ReadOnlySpan<EffectRows> lists)
     {
         int first = _count;
-        foreach (EffectRows list in lists) Copy(list.Rows);
-        if (_count > first) _draws.Add((first, _count - first, Quad));
-    }
-
-    private void Nets(ReadOnlySpan<EffectRows> lists)
-    {
+        foreach (EffectRows list in lists) Copy(list.Flats);
+        Add(first, Quad * EffectRows.FlatCells * EffectRows.FlatCells);
         foreach (EffectRows list in lists)
         {
             for (int i = 0; i < list.Nets.Length; i++) _draws.Add((_count + i, 1, Quad * (int)list.Nets[i].Stretch * (int)list.Nets[i].Stretch));
