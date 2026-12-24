@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -24,7 +24,7 @@ public sealed partial class MeshBuilder
     /// vectors; then <see cref="Transform"/>), normals through its rotation (normalised), one colour, the winding of
     /// <paramref name="indices"/> (counter-clockwise = front), no facing guess and no skin. Throws past 65,535 vertices
     /// (16-bit indices) like every face.</summary>
-    public void AddIndexed(ReadOnlySpan<Vector3> positions, ReadOnlySpan<Vector3> normals, ReadOnlySpan<int> indices, Color col, in Matrix4x4 xf)
+    public void AddIndexed(ReadOnlySpan<Vector3> positions, ReadOnlySpan<Vector3> normals, ReadOnlySpan<int> indices, Colour col, in Matrix4x4 xf)
     {
         if (_pos.Count + positions.Length > 65535) throw new InvalidOperationException("mesh too large for 16-bit indices");
         var m = xf * Transform;
@@ -43,7 +43,7 @@ public sealed partial class MeshBuilder
 
     /// <summary>(Track C, C2) Appends vertices with their own normals and colours (already in this builder's space)
     /// and triangles into them; no transform, no skin (the CAD proxy's clustered mesh).</summary>
-    public void AddVertices(ReadOnlySpan<Vector3> positions, ReadOnlySpan<Vector3> normals, ReadOnlySpan<Color> colors, ReadOnlySpan<int> indices)
+    public void AddVertices(ReadOnlySpan<Vector3> positions, ReadOnlySpan<Vector3> normals, ReadOnlySpan<Colour> colors, ReadOnlySpan<int> indices)
     {
         if (_pos.Count + positions.Length > 65535) throw new InvalidOperationException("mesh too large for 16-bit indices");
         int baseIdx = _pos.Count;
@@ -58,7 +58,7 @@ public sealed partial class MeshBuilder
     }
 
     /// <summary>(Track C, C2) The colour of vertex <paramref name="i"/> (tests, the proxy copy).</summary>
-    public Color ColorAt(int i) => _col[i];
+    public Colour ColorAt(int i) => _col[i];
 
     /// <summary>(Track C, C2) The normal of vertex <paramref name="i"/> (the proxy copy).</summary>
     public Vector3 NormalAt(int i) => _nrm[i];

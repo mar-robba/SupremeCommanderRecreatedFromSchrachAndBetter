@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Persistence;
 using Rts.Sim.Snapshot;
 
@@ -32,7 +32,7 @@ public sealed class UnitCapCounter
     }
 
     /// <summary>Draws the counter at <paramref name="x"/> in the top bar <paramref name="bar"/> (the alert: UI/AlertMonitor).</summary>
-    public void Draw(Rectangle bar, float x, SimSnapshot snap, in ArmyView a)
+    public void Draw(RectF bar, float x, SimSnapshot snap, in ArmyView a)
     {
         if (snap.Sandbox != null || a.UnitCap <= 0) return;
         var lv = LevelOf(a.UnitCount, a.UnitCap);

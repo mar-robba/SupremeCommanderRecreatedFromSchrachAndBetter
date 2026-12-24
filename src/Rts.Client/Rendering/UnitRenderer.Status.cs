@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -27,7 +28,7 @@ public sealed unsafe partial class UnitRenderer
 
     /// <summary>Draws the status visuals of the units in <paramref name="cur"/>. Call right after
     /// <see cref="DrawSubmerged"/> (inside BeginMode3D, same frame as <see cref="Draw"/>).</summary>
-    public void DrawStatus(SimSnapshot cur, SimSnapshot? prev, float alpha, Color[] armyColors)
+    public void DrawStatus(SimSnapshot cur, SimSnapshot? prev, float alpha, Colour[] armyColors)
     {
         _cloaked.Clear();
         _stunned.Clear();
@@ -79,22 +80,22 @@ public sealed unsafe partial class UnitRenderer
         Rlgl.DisableBackfaceCulling();
         if (_fields.Count > 0)
         {
-            Raylib.BeginBlendMode(BlendMode.Alpha);
+            Draw2D.BeginBlend(Blend.Alpha);
             foreach (var (c, r) in _fields) DrawFieldRing(c, r, time, fade);
             Rlgl.DrawRenderBatchActive();
-            Raylib.EndBlendMode();
+            Draw2D.EndBlend();
         }
         Rlgl.EnableBackfaceCulling();
         if (_cloaked.Count > 0) DrawCloaked(fv, fade, time);
         if (_stunned.Count > 0)
         {
             Rlgl.DisableBackfaceCulling();
-            Raylib.BeginBlendMode(BlendMode.Additive);
+            Draw2D.BeginBlend(Blend.Additive);
             int bucket = StatusFx.TimeBucket(time);
             Span<Vector3> pts = stackalloc Vector3[StatusFx.BoltPoints];
             foreach (var (index, c, r) in _stunned) DrawSparks(index, c, r, bucket, fv.CamPos, fade, pts);
             Rlgl.DrawRenderBatchActive();
-            Raylib.EndBlendMode();
+            Draw2D.EndBlend();
             Rlgl.EnableBackfaceCulling();
         }
         Rlgl.EnableDepthMask();
@@ -113,14 +114,14 @@ public sealed unsafe partial class UnitRenderer
         Atmosphere.Apply(sp, fv);
         sp.Set("fade", fade);
         sp.Use();
-        Raylib.BeginBlendMode(BlendMode.Alpha);
+        Draw2D.BeginBlend(Blend.Alpha);
         foreach (var m in _active)
         {
             m.Body.Draw();
             m.Turret?.Draw();
             DrawCalls += m.Turret != null ? 2 : 1;
         }
-        Raylib.EndBlendMode();
+        Draw2D.EndBlend();
         Rlgl.DisableShader();
     }
 

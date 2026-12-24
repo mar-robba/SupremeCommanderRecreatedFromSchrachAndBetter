@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Sim;
 
 namespace Rts.Client;
@@ -24,10 +23,10 @@ public static class FrameClock
     private static long _frame;
 
     /// <summary>Seconds since the window opened.</summary>
-    public static double Time => Fixed ? _frame * Step : Raylib.GetTime();
+    public static double Time => Fixed ? _frame * Step : GameWindow.Time();
     /// <summary>Seconds of the last frame.</summary>
-    public static float Dt => Fixed ? (float)Step : Raylib.GetFrameTime();
-    public static Vector2 Mouse => Fixed ? FixedMouse : Raylib.GetMousePosition();
+    public static float Dt => Fixed ? (float)Step : GameWindow.FrameTime();
+    public static Vector2 Mouse => Fixed ? FixedMouse : UserInput.MousePosition();
 
     /// <summary>Once per turn of the main loop.</summary>
     public static void NextFrame() => _frame++;

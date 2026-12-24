@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Client.Audio;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
@@ -217,8 +216,8 @@ public static class ContextOrders
             ref readonly var p = ref props[k];
             if (filter && (MathF.Abs(p.Pos.X - g.X) > reach + p.Radius || MathF.Abs(p.Pos.Z - g.Z) > reach + p.Radius)) continue;
             var c = p.Pos + new Vector3(0, p.Kind == Rts.Sim.World.PropKind.Tree ? 1.1f : 0.3f, 0);
-            var sp = Raylib.GetWorldToScreen(c, cam);
-            var edge = Raylib.GetWorldToScreen(c + new Vector3(MathF.Max(0.8f, p.Radius), 0, 0), cam);
+            var sp = Draw3D.WorldToScreen(c, cam);
+            var edge = Draw3D.WorldToScreen(c + new Vector3(MathF.Max(0.8f, p.Radius), 0, 0), cam);
             float rPx = MathF.Max(9f, Vector2.Distance(sp, edge));
             float d = Vector2.Distance(sp, mouse);
             if (d < rPx && d < best) { best = d; result = k; }

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -21,7 +21,7 @@ namespace Rts.Client.UI;
 /// </summary>
 public sealed class AlertMonitor
 {
-    public delegate void Notify(AlertKind kind, string text, Color color);
+    public delegate void Notify(AlertKind kind, string text, Colour color);
 
     /// <summary>The toast of an UnderAttack alert about structures (the voice says "base under attack" for it, 11b-1).</summary>
     public const string StructuresUnderAttackText = "Structures under attack";
@@ -38,7 +38,7 @@ public sealed class AlertMonitor
         _log = log;
     }
 
-    public static readonly Color AttackColor = new(255, 170, 90, 255), CommanderColor = new(255, 110, 90, 255),
+    public static readonly Colour AttackColor = new(255, 170, 90, 255), CommanderColor = new(255, 110, 90, 255),
         AllyColor = new(255, 200, 110, 255), LostColor = new(255, 120, 110, 255), DoneColor = new(150, 230, 160, 255);
 
     /// <summary>Checks a new snapshot (no-op while the tick is unchanged). <paramref name="onScreen"/>: is a world point

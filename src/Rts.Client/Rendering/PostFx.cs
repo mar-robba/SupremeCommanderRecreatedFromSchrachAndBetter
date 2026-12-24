@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Map;
 
 namespace Rts.Client.Rendering;
@@ -112,7 +113,7 @@ public sealed unsafe class PostFx
 
     /// <summary>Binds the scene target (call after ClearBackground, before BeginMode3D). False = post-fx off or
     /// unavailable: draw as before, straight into the window.</summary>
-    public static bool BeginScene(Color clear)
+    public static bool BeginScene(Colour clear)
     {
         Active = false;
         if (!Enabled || _failed) return false;
@@ -122,7 +123,7 @@ public sealed unsafe class PostFx
         Rlgl.DrawRenderBatchActive();
         Active = true;
         RebindAfterOffscreen();
-        Raylib.ClearBackground(clear);
+        Draw2D.Clear(clear);
         return true;
     }
 
@@ -137,7 +138,7 @@ public sealed unsafe class PostFx
         else
         {
             Rlgl.DisableFramebuffer();
-            Rlgl.Viewport(0, 0, Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
+            Rlgl.Viewport(0, 0, GameWindow.RenderWidth(), GameWindow.RenderHeight());
         }
     }
 
@@ -233,7 +234,7 @@ public sealed unsafe class PostFx
 
     private bool Prepare()
     {
-        var (w, h) = PostFxMath.SceneSize(Raylib.GetRenderWidth(), Raylib.GetRenderHeight(), RenderScale);
+        var (w, h) = PostFxMath.SceneSize(GameWindow.RenderWidth(), GameWindow.RenderHeight(), RenderScale);
         int samples = Msaa && _maxSamples >= 4 ? 4 : 0;
         if (w != _w || h != _h || samples != _samples || Fp16 != _fp16)
         {
@@ -356,12 +357,12 @@ public sealed unsafe class PostFx
             for (int i = 1; i < _mips.Length; i++) { Pass(_mipFbo[i], _mips[i], down, _mipTex[i - 1], _mips[i - 1].W, _mips[i - 1].H); Draw(); }
             FrameProfiler.Sub("postfx:bloomdown");
             var up = Shaders.BloomUp;
-            Raylib.BeginBlendMode(BlendMode.Additive);
+            Draw2D.BeginBlend(Blend.Additive);
             for (int i = _mips.Length - 2; i >= 0; i--) { Pass(_mipFbo[i], _mips[i], up, _mipTex[i + 1], _mips[i + 1].W, _mips[i + 1].H); Draw(); }
-            Raylib.EndBlendMode();
+            Draw2D.EndBlend();
             FrameProfiler.Sub("postfx:bloomup");
         }
-        int sw = Raylib.GetRenderWidth(), sh = Raylib.GetRenderHeight();
+        int sw = GameWindow.RenderWidth(), sh = GameWindow.RenderHeight();
         var c = Shaders.Composite;
         Pass(0, (sw, sh), c, _color, _w, _h);
         Bind(1, _mipTex[0]);

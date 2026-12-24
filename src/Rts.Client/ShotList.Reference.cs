@@ -41,7 +41,7 @@ public static partial class ShotList
         exit = 0;
         bool ab = args.Contains("--ab"), reference = args.Contains("--reference");
         if (!ab && !reference) return false;
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
+        GameWindow.WarningsOnly();
         exit = OrBadArguments("ab", () =>
         {
             var tol = new AbTolerance(int.Parse(Value(args, "--tolerance") ?? "0", CultureInfo.InvariantCulture),

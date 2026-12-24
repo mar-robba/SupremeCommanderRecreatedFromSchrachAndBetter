@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Net.Session;
 using Rts.Sim.Persistence;
@@ -9,7 +9,7 @@ namespace Rts.Client.Menus;
 /// and opens a load lobby on it; <c>--host [port] --load-mp FILE</c> does the same from the command line.</summary>
 public sealed partial class MultiplayerScreen
 {
-    private void DrawLoadButton(Rectangle r, bool busy)
+    private void DrawLoadButton(RectF r, bool busy)
     {
         if (MenuUi.BigButton(r, "Load Saved Game", !busy, false, 11))
         {

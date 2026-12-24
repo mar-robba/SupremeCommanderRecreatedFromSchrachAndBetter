@@ -1,3 +1,4 @@
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Data;
 
@@ -163,7 +164,7 @@ public class SelectionFilterTests
         Assert.Equal(KeyMods.Ctrl | KeyMods.Shift, Hotkeys.SelectDomain.Mods);
         Assert.Equal(CameraBookmarks.Slots, Hotkeys.BookmarkRecall.Keys.Length);
         Assert.Equal(CameraBookmarks.Slots, Hotkeys.BookmarkSave.Keys.Length);
-        Assert.Equal(Raylib_cs.KeyboardKey.One, Hotkeys.BookmarkRecall.Keys[0]);
+        Assert.Equal(Key.One, Hotkeys.BookmarkRecall.Keys[0]);
         Assert.Equal(KeyMods.Alt, Hotkeys.BookmarkRecall.Mods);
         Assert.Equal(KeyMods.Ctrl | KeyMods.Alt, Hotkeys.BookmarkSave.Mods);
     }

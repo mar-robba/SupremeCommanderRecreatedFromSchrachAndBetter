@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
@@ -123,7 +123,7 @@ public sealed class FactoryPanel
         if (Hotkeys.FactoryTier.Pressed()) CycleTier(Ui.Shift ? -1 : 1);
     }
 
-    public void Draw(Rectangle r, SimSnapshot snap)
+    public void Draw(RectF r, SimSnapshot snap)
     {
         Ui.Panel(r);
         // Title + repeat toggle.
@@ -136,12 +136,12 @@ public sealed class FactoryPanel
         int fs = Ui.F(11);
         string rl = repeat ? "Repeat: ON" : "Repeat: off";
         float rw = Ui.Measure(rl, fs, true) + Ui.P(30);
-        var rr = new Rectangle(MathF.Round(r.X + r.Width - Pad - rw), r.Y + Ui.P(4), MathF.Round(rw), Ui.P(20));
-        var rs = Ui.Button(rr, true, repeat, repeat ? new Color(50, 100, 60, 255) : null);
+        var rr = new RectF(MathF.Round(r.X + r.Width - Pad - rw), r.Y + Ui.P(4), MathF.Round(rw), Ui.P(20));
+        var rs = Ui.Button(rr, true, repeat, repeat ? new Colour(50, 100, 60, 255) : null);
         // Loop glyph.
         var lc = new Vector2(rr.X + Ui.P(11), rr.Y + rr.Height * 0.5f);
-        Raylib.DrawRing(lc, Ui.P(4), Ui.P(4) + 2, 30, 330, 16, repeat ? Ui.Good : Ui.TextDim);
-        Ui.Text(rl, rr.X + Ui.P(20), rr.Y + (rr.Height - fs) * 0.5f - 1, fs, repeat ? Color.White : Ui.TextDim, true);
+        Draw2D.Ring(lc, Ui.P(4), Ui.P(4) + 2, 30, 330, 16, repeat ? Ui.Good : Ui.TextDim);
+        Ui.Text(rl, rr.X + Ui.P(20), rr.Y + (rr.Height - fs) * 0.5f - 1, fs, repeat ? Colour.White : Ui.TextDim, true);
         if (rs.Left) ToggleRepeat(snap);
         if (rs.Hover) Ui.Tooltip(rr, "Repeat build  [R]", "When on, finished units are re-added to the end of the queue (infinite production).");
         if (_tiers.Count > 1)
@@ -150,9 +150,9 @@ public sealed class FactoryPanel
             float pw = Ui.P(30), px = rr.X - Ui.P(8) - _tiers.Count * (pw + Ui.P(3));
             foreach (int t in _tiers)
             {
-                var pr = new Rectangle(MathF.Round(px), rr.Y, pw, rr.Height);
+                var pr = new RectF(MathF.Round(px), rr.Y, pw, rr.Height);
                 var ps = Ui.Button(pr, true, t == _tier, t == _tier ? Ui.TabActive : null);
-                Ui.TextCentered("T" + t, pr, Ui.F(11), t == _tier ? Color.White : Ui.TextDim, true);
+                Ui.TextCentered("T" + t, pr, Ui.F(11), t == _tier ? Colour.White : Ui.TextDim, true);
                 if (ps.Left) _tier = t;
                 if (ps.Hover) Ui.Tooltip(pr, $"Tech {t} units", "T / Tab: next tier (Shift: previous)");
                 px += pw + Ui.P(3);
@@ -174,12 +174,12 @@ public sealed class FactoryPanel
         float bs = ButtonSize;
         int cols = Math.Max(1, (int)((r.Width - 2 * Pad + Gap - (HasUpgrade ? bs + Gap + Ui.P(10) : 0)) / (bs + Gap)));
         if (HasUpgrade)
-            UpgradeUi.DrawTile(new Rectangle(MathF.Round(r.X + r.Width - Pad - bs), MathF.Round(y), bs, bs), _ctx, snap, _upReady, _upBusy);
+            UpgradeUi.DrawTile(new RectF(MathF.Round(r.X + r.Width - Pad - bs), MathF.Round(y), bs, bs), _ctx, snap, _upReady, _upBusy);
         for (int i = 0; i < _shown.Count && i < cols; i++)
         {
             int bpi = _shown[i];
             var bp = _ctx.Db[bpi];
-            var br = new Rectangle(MathF.Round(r.X + Pad + i * (bs + Gap)), MathF.Round(y), bs, bs);
+            var br = new RectF(MathF.Round(r.X + Pad + i * (bs + Gap)), MathF.Round(y), bs, bs);
             var st = Ui.Button(br);
             UnitIcons.Draw(br, bp);
             string? key = i < BuildMenu.SlotNames.Length ? BuildMenu.SlotNames[i] : null;
@@ -189,10 +189,10 @@ public sealed class FactoryPanel
                 int cfs = Ui.F(13);
                 string cs = n.ToString();
                 float cw = Ui.Measure(cs, cfs, true) + Ui.P(8);
-                var badge = new Rectangle(br.X + 2, br.Y + br.Height - cfs - Ui.P(18), cw, cfs + Ui.P(3));
-                Raylib.DrawRectangleRec(badge, new Color(20, 70, 140, 230));
-                Raylib.DrawRectangleLinesEx(badge, 1, Ui.Accent);
-                Ui.Text(cs, badge.X + Ui.P(4), badge.Y + Ui.P(1), cfs, Color.White, true);
+                var badge = new RectF(br.X + 2, br.Y + br.Height - cfs - Ui.P(18), cw, cfs + Ui.P(3));
+                Draw2D.RectangleRec(badge, new Colour(20, 70, 140, 230));
+                Draw2D.RectangleLinesEx(badge, 1, Ui.Accent);
+                Ui.Text(cs, badge.X + Ui.P(4), badge.Y + Ui.P(1), cfs, Colour.White, true);
             }
             if (st.Left) Enqueue(snap, bpi, Ui.Shift ? 5 : 1);
             if (st.Right) Dequeue(FactoriesFor(snap, bpi), bpi, Ui.Shift ? 5 : 1);
@@ -219,7 +219,7 @@ public sealed class FactoryPanel
             // The (primary) factory is upgrading: progress bar instead of the queue label; production is paused.
             var uv = primary.UpgradeBp >= 0 ? primary : fv;
             var tbp = _ctx.Db[uv.UpgradeBp];
-            Ui.Bar(new Rectangle(r.X + Pad, y - Ui.P(2), r.Width - 2 * Pad, lfs + Ui.P(4)), uv.UpgradeFrac, UpgradeUi.UpgradeGreen,
+            Ui.Bar(new RectF(r.X + Pad, y - Ui.P(2), r.Width - 2 * Pad, lfs + Ui.P(4)), uv.UpgradeFrac, UpgradeUi.UpgradeGreen,
                 $"Upgrading to {tbp.Name}  {uv.UpgradeFrac * 100:0}%  ·  production paused");
         }
         else
@@ -250,7 +250,7 @@ public sealed class FactoryPanel
         for (int gi = 0; gi < groups.Count; gi++)
         {
             var g = groups[gi];
-            var tr = new Rectangle(MathF.Round(qx), MathF.Round(qy), tile, tile);
+            var tr = new RectF(MathF.Round(qx), MathF.Round(qy), tile, tile);
             if (tr.X + tr.Width > qmax)
             {
                 int rest = groups.Skip(gi).Sum(x => x.count);
@@ -264,10 +264,10 @@ public sealed class FactoryPanel
             {
                 int cfs = Ui.F(11);
                 string cs = "×" + g.count;
-                Ui.TextShadow(cs, tr.X + tr.Width - Ui.Measure(cs, cfs, true) - Ui.P(3), tr.Y + tr.Height - cfs - Ui.P(3), cfs, Color.White, true);
+                Ui.TextShadow(cs, tr.X + tr.Width - Ui.Measure(cs, cfs, true) - Ui.P(3), tr.Y + tr.Height - cfs - Ui.P(3), cfs, Colour.White, true);
             }
             if (g.front && primary.WorkProgress >= 0 && primary.UpgradeBp < 0)
-                Ui.Bar(new Rectangle(tr.X + 2, tr.Y + tr.Height - Ui.P(7) - 2, tr.Width - 4, Ui.P(7)), primary.WorkProgress, Ui.BuildBlue);
+                Ui.Bar(new RectF(tr.X + 2, tr.Y + tr.Height - Ui.P(7) - 2, tr.Width - 4, Ui.P(7)), primary.WorkProgress, Ui.BuildBlue);
             if (st.Right) Dequeue([primaryH], g.bp, Ui.Shift ? 5 : 1);
             if (st.Hover)
             {
@@ -281,7 +281,7 @@ public sealed class FactoryPanel
             {
                 // Separator arrow between "building now" and the rest of the queue.
                 var ac = new Vector2(qx + Ui.P(3), qy + tile * 0.5f);
-                Raylib.DrawTriangle(ac + new Vector2(-Ui.P(3), -Ui.P(5)), ac + new Vector2(-Ui.P(3), Ui.P(5)), ac + new Vector2(Ui.P(4), 0), Ui.TextDim);
+                Draw2D.Triangle(ac + new Vector2(-Ui.P(3), -Ui.P(5)), ac + new Vector2(-Ui.P(3), Ui.P(5)), ac + new Vector2(Ui.P(4), 0), Ui.TextDim);
                 qx += Ui.P(10);
             }
         }

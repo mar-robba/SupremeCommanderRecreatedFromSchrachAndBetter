@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.World;
 
 namespace Rts.Client.UI;
@@ -22,11 +22,11 @@ public sealed partial class Minimap
         "Show / hide resource deposits", "Show / hide units", "Show / hide trees",
     ];
 
-    private Rectangle ButtonRect(Rectangle vis, int i)
+    private RectF ButtonRect(RectF vis, int i)
     {
         float b = Ui.P(15), gap = Ui.P(2);
         float x0 = vis.X + vis.Width - ButtonLabels.Length * (b + gap) - Ui.P(2);
-        return new Rectangle(MathF.Round(x0 + i * (b + gap)), vis.Y + Ui.P(3), b, b);
+        return new RectF(MathF.Round(x0 + i * (b + gap)), vis.Y + Ui.P(3), b, b);
     }
 
     private static bool ButtonOn(int i)
@@ -48,13 +48,13 @@ public sealed partial class Minimap
 
     /// <summary>Wheel zoom and button clicks (before the map input, so a button click never moves the camera).
     /// Returns true when the mouse is over a button.</summary>
-    private bool HandleButtons(Rectangle panel, Rectangle vis)
+    private bool HandleButtons(RectF panel, RectF vis)
     {
         var s = Menus.AppSettings.Current;
         bool over = Ui.Hover(panel);
         if (over && !_dragging)
         {
-            float wheel = Raylib.GetMouseWheelMove();
+            float wheel = UserInput.Wheel();
             if (wheel != 0)
             {
                 float z = MinimapView.StepZoom(s.MinimapZoom, Math.Sign(wheel));
@@ -85,7 +85,7 @@ public sealed partial class Minimap
         return hover;
     }
 
-    private void DrawButtons(Rectangle panel, Rectangle vis)
+    private void DrawButtons(RectF panel, RectF vis)
     {
         float zoom = Menus.AppSettings.Current.MinimapZoom;
         if (zoom > 1.0001f)
@@ -95,20 +95,20 @@ public sealed partial class Minimap
         {
             var r = ButtonRect(vis, i);
             bool on = ButtonOn(i), hot = Ui.Hover(r);
-            Raylib.DrawRectangleRec(r, hot ? Ui.PanelBgLight : Ui.PanelBg);
-            Raylib.DrawRectangleLinesEx(r, 1, on ? Ui.Accent : Ui.PanelBorder);
+            Draw2D.RectangleRec(r, hot ? Ui.PanelBgLight : Ui.PanelBg);
+            Draw2D.RectangleLinesEx(r, 1, on ? Ui.Accent : Ui.PanelBorder);
             Ui.TextCentered(ButtonLabels[i], r, Ui.F(10), i >= 4 && !on ? Ui.TextFaint : Ui.TextColor, true);
         }
     }
 
     /// <summary>Tree layer: one dark dot per minimap pixel (the dedupe grid of the unit dots, its own stamp).</summary>
-    private void DrawTrees(Rectangle m, Rectangle vis, int gw, int gh)
+    private void DrawTrees(RectF m, RectF vis, int gw, int gh)
     {
         var props = _ctx.Snapshots.Mirror.Props; // (E4) props kept from the snapshot stream
         int stamp = ++_dotFrame;
         float k = m.Width / _ctx.Terrain.Width, d = MathF.Max(1f, MathF.Min(3f, k * 0.8f));
-        var alive = new Color(24, 58, 24, 255);
-        var burnt = new Color(28, 26, 24, 255);
+        var alive = new Colour(24, 58, 24, 255);
+        var burnt = new Colour(28, 26, 24, 255);
         for (int i = 0; i < props.Length; i++)
         {
             ref readonly var pv = ref props[i];
@@ -119,7 +119,7 @@ public sealed partial class Minimap
             if (_dotStamp[cell] == stamp) continue;
             _dotStamp[cell] = stamp;
             _dotKey[cell] = -2;
-            Raylib.DrawRectangleV(p - new Vector2(d * 0.5f, d * 0.5f), new Vector2(d, d), (pv.Flags & PropFlags.Burnt) != 0 ? burnt : alive);
+            Draw2D.RectangleV(p - new Vector2(d * 0.5f, d * 0.5f), new Vector2(d, d), (pv.Flags & PropFlags.Burnt) != 0 ? burnt : alive);
         }
     }
 }

@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Core;
 using Rts.Sim.Snapshot;
@@ -35,14 +35,14 @@ public sealed class UpgradePanel
 
     public float DesiredWidth() => Ui.P(400);
 
-    public void Draw(Rectangle r, SimSnapshot snap)
+    public void Draw(RectF r, SimSnapshot snap)
     {
         Ui.Panel(r);
         if (UpgradeUi.Target(_ctx, snap, _ready, _upgrading) is not var (from, to)) return;
         int n = _ready.Count + _upgrading.Count;
         float y = Ui.PanelTitle(r, (n == 1 ? from.Name : $"{n} structures") + "  ·  upgrade");
         float bs = ButtonSize;
-        var tile = new Rectangle(r.X + Pad, MathF.Round(y + Ui.P(4)), bs, bs);
+        var tile = new RectF(r.X + Pad, MathF.Round(y + Ui.P(4)), bs, bs);
         UpgradeUi.DrawTile(tile, _ctx, snap, _ready, _upgrading);
 
         float tx = tile.X + bs + Ui.P(10);
@@ -66,9 +66,9 @@ public sealed class UpgradePanel
             float avg = UpgradeUi.AverageProgress(snap, _upgrading);
             float cw = Ui.P(70);
             string label = $"Upgrading {avg * 100:0}%" + (_upgrading.Count > 1 ? $"  ({_upgrading.Count})" : "");
-            Ui.Bar(new Rectangle(r.X + Pad, by, r.Width - 2 * Pad - cw - Ui.P(6), barH), avg, UpgradeUi.UpgradeGreen, label);
-            var cr = new Rectangle(r.X + r.Width - Pad - cw, by, cw, barH);
-            var st = Ui.Button(cr, true, false, new Color(90, 40, 36, 255));
+            Ui.Bar(new RectF(r.X + Pad, by, r.Width - 2 * Pad - cw - Ui.P(6), barH), avg, UpgradeUi.UpgradeGreen, label);
+            var cr = new RectF(r.X + r.Width - Pad - cw, by, cw, barH);
+            var st = Ui.Button(cr, true, false, new Colour(90, 40, 36, 255));
             Ui.TextCentered("Cancel", cr, Ui.F(11), Ui.TextColor, true);
             if (st.Left) UpgradeUi.Cancel(_ctx, _upgrading);
             if (st.Hover) Ui.Tooltip(cr, "Cancel upgrade", "Stops the upgrade and refunds what was spent on it.");

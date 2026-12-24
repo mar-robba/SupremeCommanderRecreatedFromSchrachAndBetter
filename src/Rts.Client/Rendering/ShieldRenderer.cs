@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -147,11 +148,11 @@ public sealed class ShieldRenderer : IDisposable
         p.Set("time", Atmosphere.Time);
         FogRenderer.Bind(p);
         Rlgl.DisableDepthMask();
-        Raylib.BeginBlendMode(BlendMode.Alpha);
+        Draw2D.BeginBlend(Blend.Alpha);
         int hitsLoc = p.Loc("hits");
         foreach (var f in _draw)
         {
-            var army = (uint)f.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[f.Army] : Color.SkyBlue;
+            var army = (uint)f.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[f.Army] : Colour.SkyBlue;
             var tint = Vector3.Lerp(new Vector3(0.35f, 0.62f, 1.0f), new Vector3(army.R, army.G, army.B) / 255f, 0.3f);
             p.Set("color", tint);
             p.Set("alpha", MathF.Min(1f, f.Vis + f.Flash * 0.5f));
@@ -169,7 +170,7 @@ public sealed class ShieldRenderer : IDisposable
             p.Set("side", 1f);
             Raylib.DrawMesh(_mesh, _mat, Matrix4x4.Transpose(model));
         }
-        Raylib.EndBlendMode();
+        Draw2D.EndBlend();
         Rlgl.EnableDepthMask();
     }
 

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Core;
 using Rts.Sim.Snapshot;
@@ -26,7 +26,7 @@ public sealed class ControlGroupBar
     private readonly List<GroupChip> _chips = new(10);
     private readonly List<int> _bps = new();
     private readonly Dictionary<int, int> _counts = new();
-    private Rectangle _bar;
+    private RectF _bar;
     private List<(int Digit, string What)>? _startup;
 
     public ControlGroupBar(GameContext ctx, SelectionController sel)
@@ -41,7 +41,7 @@ public sealed class ControlGroupBar
     /// <summary>Bottom of the drawn bar (the mode-hint banner goes below it); 0 when hidden.</summary>
     public float Bottom => _bar.Width > 0 ? _bar.Y + _bar.Height : 0;
 
-    public bool Hit(Vector2 m) => _bar.Width > 0 && Raylib.CheckCollisionPointRec(m, _bar);
+    public bool Hit(Vector2 m) => _bar.Width > 0 && RectF.Contains(m, _bar);
 
     /// <summary><c>--ui-groups 1=army,2=engineer,3=uef_t1_tank</c>: digit = a <c>--select</c> matcher (UiStartup.Matches).</summary>
     public void SetStartupSpec(string? spec)
@@ -74,7 +74,7 @@ public sealed class ControlGroupBar
 
     /// <summary>Builds the chips from the selection controller's groups and places the bar in <paramref name="slot"/>
     /// (empty = hidden by the layout).</summary>
-    public void Layout(SimSnapshot snap, Rectangle slot)
+    public void Layout(SimSnapshot snap, RectF slot)
     {
         ApplyStartup(snap);
         _chips.Clear();
@@ -91,7 +91,7 @@ public sealed class ControlGroupBar
         float cw = Ui.P(UiLayout.ChipW), gap = Ui.P(3);
         int fit = Math.Max(0, (int)((slot.Width + gap) / (cw + gap)));
         if (_chips.Count > fit) _chips.RemoveRange(fit, _chips.Count - fit);
-        if (_chips.Count > 0) _bar = new Rectangle(slot.X, slot.Y, _chips.Count * (cw + gap) - gap, slot.Height);
+        if (_chips.Count > 0) _bar = new RectF(slot.X, slot.Y, _chips.Count * (cw + gap) - gap, slot.Height);
     }
 
     public void Draw(SimSnapshot snap)
@@ -102,10 +102,10 @@ public sealed class ControlGroupBar
         for (int k = 0; k < _chips.Count; k++)
         {
             var c = _chips[k];
-            var r = new Rectangle(_bar.X + k * (cw + gap), _bar.Y, cw, _bar.Height);
+            var r = new RectF(_bar.X + k * (cw + gap), _bar.Y, cw, _bar.Height);
             var st = Ui.Button(r, true, IsSelected(c.Digit));
             if ((uint)c.MainBp < (uint)_ctx.Db.Count)
-                UnitIcons.Draw(new Rectangle(r.X + Ui.P(9), r.Y + Ui.P(3), r.Width - Ui.P(12), r.Height - Ui.P(12)), _ctx.Db[c.MainBp], compact: true);
+                UnitIcons.Draw(new RectF(r.X + Ui.P(9), r.Y + Ui.P(3), r.Width - Ui.P(12), r.Height - Ui.P(12)), _ctx.Db[c.MainBp], compact: true);
             Ui.TextShadow(c.Digit.ToString(), r.X + Ui.P(3), r.Y + Ui.P(1), fd, Ui.Accent, true);
             string n = c.Count.ToString();
             Ui.TextShadow(n, r.X + r.Width - Ui.Measure(n, fc, true) - Ui.P(3), r.Y + r.Height - fc - Ui.P(2), fc, Ui.TextColor, true);

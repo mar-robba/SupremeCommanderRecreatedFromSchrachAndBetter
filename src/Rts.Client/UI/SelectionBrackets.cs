@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Rendering;
 using Rts.Sim.Core;
@@ -52,10 +52,10 @@ public static class SelectionBrackets
 
     private static readonly Dictionary<long, int> Tags = new();
     private static readonly string[] Digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-    private static readonly List<(Vector2 At, int Digit, Color Col)> TagList = new();
+    private static readonly List<(Vector2 At, int Digit, Colour Col)> TagList = new();
 
     /// <summary>3D pass: a ground circle under each selected structure (mobile units get brackets in 2D).</summary>
-    public static void Draw3D(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void DrawWorld(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha)
     {
         foreach (var h in sel.Selected)
         {
@@ -64,23 +64,23 @@ public static class SelectionBrackets
             if (bp.IsMobile) continue;
             var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
             float r = Radius(bp) + 0.3f;
-            Raylib.DrawCircle3D(pos + new Vector3(0, 0.15f, 0), r, Vector3.UnitX, 90, new Color(80, 255, 80, 255));
+            Draw3D.Circle(pos + new Vector3(0, 0.15f, 0), r, Vector3.UnitX, 90, new Colour(80, 255, 80, 255));
         }
     }
 
     /// <summary>2D pass, after the scene composite: brackets and group digits of the selected mobile units.</summary>
-    public static void Draw2D(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void DrawScreen(GameContext ctx, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha)
     {
         if (sel.Selected.Count == 0 || !IconRenderer.MeshesVisible(ctx.Camera.Distance)) return;
         float fade = 1f - IconRenderer.IconFade(ctx.Camera.Distance);
         if (fade <= 0.02f) return;
         var cam = ctx.Camera.Camera;
-        var pj = OrderOverlay.ScreenProjector.From(cam, Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+        var pj = OrderOverlay.ScreenProjector.From(cam, GameWindow.Width(), GameWindow.Height());
         var right = Vector3.Normalize(Vector3.Cross(cam.Target - cam.Position, cam.Up));
         BuildTags(sel.Group, Tags);
         TagList.Clear();
         bool shadow = sel.Selected.Count <= ShadowUpTo;
-        var shade = new Color((byte)0, (byte)0, (byte)0, (byte)(150 * fade));
+        var shade = new Colour((byte)0, (byte)0, (byte)0, (byte)(150 * fade));
         RectBatch.Begin();
         foreach (var h in sel.Selected)
         {
@@ -91,8 +91,8 @@ public static class SelectionBrackets
             var centre = pos + new Vector3(0, bp.Visual.Size.Y * 0.5f, 0);
             if (!pj.Project(centre, out var s) || !pj.OnScreen(s, 60)) continue;
             var box = Size(Radius(bp) * pj.PixelsPerUnit(centre, right), Ui.S);
-            var army = (uint)v.Army < (uint)ctx.ArmyColors.Length ? ctx.ArmyColors[v.Army] : Color.White;
-            var col = new Color((byte)((army.R + 255) / 2), (byte)((army.G + 255) / 2), (byte)((army.B + 255) / 2), (byte)(235 * fade));
+            var army = (uint)v.Army < (uint)ctx.ArmyColors.Length ? ctx.ArmyColors[v.Army] : Colour.White;
+            var col = new Colour((byte)((army.R + 255) / 2), (byte)((army.G + 255) / 2), (byte)((army.B + 255) / 2), (byte)(235 * fade));
             if (shadow) Corners(s + Vector2.One, box, shade);
             Corners(s, box, col);
             if (TagList.Count < MaxTags && box.Half >= 8f * Ui.S && Tags.TryGetValue(Key(h.Index, h.Generation), out int g))
@@ -104,7 +104,7 @@ public static class SelectionBrackets
     }
 
     /// <summary>The four L-shaped corners of a box centred on <paramref name="s"/> (eight rectangles).</summary>
-    private static void Corners(Vector2 s, Box b, Color c)
+    private static void Corners(Vector2 s, Box b, Colour c)
     {
         float x0 = s.X - b.Half, x1 = s.X + b.Half, y0 = s.Y - b.Half, y1 = s.Y + b.Half, t = b.Thick, a = b.Arm;
         RectBatch.Rect(x0, y0, a, t, c); RectBatch.Rect(x0, y0 + t, t, a - t, c);           // top-left

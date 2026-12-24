@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Persistence;
 using Rts.Client.Sandbox;
@@ -139,7 +139,7 @@ public sealed class InGameSaveUi
                 var e = _existing[i];
                 var r = Ui.R(p.X + pad, y, w - 2 * pad, rowH - Ui.P(3));
                 bool hover = Ui.Hover(r);
-                Raylib.DrawRectangleRec(r, hover ? new Color(36, 52, 72, 230) : new Color(18, 25, 34, 200));
+                Draw2D.RectangleRec(r, hover ? new Colour(36, 52, 72, 230) : new Colour(18, 25, 34, 200));
                 int fs = Ui.F(11.5f);
                 Ui.Text(Ui.Fit(SaveText.Title(e), r.Width * 0.62f, fs, true), r.X + Ui.P(8), r.Y + (r.Height - fs) * 0.5f - 1, fs, Ui.TextColor, true);
                 Ui.TextRight(SaveText.Date(e.Info!.CreatedUtc), r.X + r.Width - Ui.P(8), r.Y + (r.Height - fs) * 0.5f - 1, fs, Ui.TextDim);
@@ -158,6 +158,6 @@ public sealed class InGameSaveUi
             CloseDialog();
             return;
         }
-        if (MenuUi.BigButton(cancelR, "Cancel") || MenuUi.Key(KeyboardKey.Escape)) CloseDialog();
+        if (MenuUi.BigButton(cancelR, "Cancel") || MenuUi.KeyPressed(Key.Escape)) CloseDialog();
     }
 }

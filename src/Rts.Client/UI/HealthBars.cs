@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Sim.Combat;
 using Rts.Sim.Snapshot;
@@ -26,8 +26,8 @@ public static class HealthBars
     /// <summary>Health fraction below which a unit counts as damaged.</summary>
     public const float DamagedBelow = 0.999f;
 
-    public static readonly Color ShieldCol = new(90, 190, 255, 255);
-    public static readonly Color ShieldDownCol = new(120, 120, 150, 255);
+    public static readonly Colour ShieldCol = new(90, 190, 255, 255);
+    public static readonly Colour ShieldDownCol = new(120, 120, 150, 255);
 
     /// <summary>Zoom band of the camera (pure).</summary>
     public static Zoom ZoomOf(float camDistance, bool meshesVisible) =>
@@ -57,7 +57,7 @@ public static class HealthBars
     public static float Height(float uiScale) => MathF.Max(2f, MathF.Round(3f * uiScale));
 
     /// <summary>Health colour: green above half, amber above a quarter, red below (the HUD's Good / Warn / Bad).</summary>
-    public static Color HealthColor(float f) => f > 0.5f ? Ui.Good : f > 0.25f ? Ui.Warn : Ui.Bad;
+    public static Colour HealthColor(float f) => f > 0.5f ? Ui.Good : f > 0.25f ? Ui.Warn : Ui.Bad;
 
     /// <summary>Top-left of the health bar of a unit centred at <paramref name="s"/> with screen radius
     /// <paramref name="screenRadius"/>: just above its selection bracket (pure).</summary>
@@ -68,8 +68,8 @@ public static class HealthBars
     }
 
     private static readonly Dictionary<long, int> ShieldOf = new();
-    private static readonly Color Back = new(0, 0, 0, 200);
-    private static readonly Color Empty = new(40, 40, 40, 200);
+    private static readonly Colour Back = new(0, 0, 0, 200);
+    private static readonly Colour Empty = new(40, 40, 40, 200);
 
     /// <summary>2D pass, after the icons: bars or icon ticks of the units in <paramref name="cur"/>.</summary>
     public static void Draw(GameContext ctx, HashSet<long> selected, SimSnapshot cur, SimSnapshot? prev, float alpha)
@@ -78,7 +78,7 @@ public static class HealthBars
         var zoom = ZoomOf(dist, IconRenderer.MeshesVisible(dist));
         bool always = Menus.AppSettings.Current.AlwaysHealthBars;
         var cam = ctx.Camera.Camera;
-        float sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
+        float sw = GameWindow.Width(), sh = GameWindow.Height();
         var pj = OrderOverlay.ScreenProjector.From(cam, sw, sh);
         if (zoom == Zoom.Icon) { DrawTicks(ctx, cur, prev, alpha, pj); return; }
         if (!always && zoom == Zoom.Mid && selected.Count == 0) return;
@@ -126,7 +126,7 @@ public static class HealthBars
             {
                 float y = o.Y + h + 2;
                 RectBatch.Rect(o.X - 1, y - 1, w + 2, sh2 + 2, Back);
-                RectBatch.Rect(o.X, y, MathF.Round(w * Math.Clamp(v.Fuel, 0f, 1f)), sh2, v.Fuel > 0.25f ? new Color(235, 165, 60, 255) : new Color(235, 70, 50, 255));
+                RectBatch.Rect(o.X, y, MathF.Round(w * Math.Clamp(v.Fuel, 0f, 1f)), sh2, v.Fuel > 0.25f ? new Colour(235, 165, 60, 255) : new Colour(235, 70, 50, 255));
             }
         }
         RectBatch.End();
@@ -152,8 +152,8 @@ public static class HealthBars
             float x = MathF.Round(s.X - w * 0.5f), y = MathF.Round(s.Y + size * 0.5f + 1);
             float f = Math.Clamp(building ? v.BuildFrac : v.HealthFrac, 0f, 1f);
             var col = building ? Ui.BuildBlue : HealthColor(f);
-            RectBatch.Rect(x - 1, y - 1, w + 2, th + 2, new Color((byte)0, (byte)0, (byte)0, (byte)(180 * fade)));
-            RectBatch.Rect(x, y, MathF.Round(w * f), th, new Color(col.R, col.G, col.B, a));
+            RectBatch.Rect(x - 1, y - 1, w + 2, th + 2, new Colour((byte)0, (byte)0, (byte)0, (byte)(180 * fade)));
+            RectBatch.Rect(x, y, MathF.Round(w * f), th, new Colour(col.R, col.G, col.B, a));
         }
         RectBatch.End();
     }

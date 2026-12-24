@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
@@ -93,7 +93,7 @@ public sealed partial class GameAudio : IDisposable
     private double _lastMassWarn = -100, _lastEnergyWarn = -100, _lastReady = -100;
     private int _massLowTicks, _energyLowTicks;
     private float _combatRate, _startFade;
-    private readonly List<(string text, Color color, double until)> _toasts = new();
+    private readonly List<(string text, Colour color, double until)> _toasts = new();
 
     /// <summary>True when the audio device is open (sounds may still be loading for a moment).</summary>
     public bool Active => _engine.Ready;
@@ -390,7 +390,7 @@ public sealed partial class GameAudio : IDisposable
         var right = new Vector2(-fwd.Z, fwd.X);
         float rl = right.Length();
         right = rl > 1e-4f ? right / rl : Vector2.UnitX;
-        float aspect = Raylib.GetScreenWidth() / (float)Math.Max(1, Raylib.GetScreenHeight());
+        float aspect = GameWindow.Width() / (float)Math.Max(1, GameWindow.Height());
         float halfW = camDist * MathF.Tan(cam.Camera.FovY * MathF.PI / 360f) * aspect;
         pan = Math.Clamp((dx * right.X + dz * right.Y) / MathF.Max(8f, halfW * 1.1f), -1f, 1f) * 0.8f;
         return gain > 0.008f;
@@ -435,7 +435,7 @@ public sealed partial class GameAudio : IDisposable
 
     // ------------------------------------------------------------------ overlay
 
-    private void Toast(string text, Color color, double seconds)
+    private void Toast(string text, Colour color, double seconds)
     {
         double now = FrameClock.Time;
         _toasts.RemoveAll(t => t.text == text);
@@ -455,9 +455,9 @@ public sealed partial class GameAudio : IDisposable
         {
             float a = (float)Math.Clamp((until - now) / 0.4, 0, 1);
             float w = Ui.Measure(text, fs, true) + Ui.P(24);
-            var r = new Rectangle(MathF.Round((Ui.Sw - w) * 0.5f), y, MathF.Round(w), fs + Ui.P(10));
-            Raylib.DrawRectangleRec(r, new Color((byte)10, (byte)14, (byte)20, (byte)(200 * a)));
-            Raylib.DrawRectangleLinesEx(r, 1, ColorUtil.WithAlpha(color, (byte)(170 * a)));
+            var r = new RectF(MathF.Round((Ui.Sw - w) * 0.5f), y, MathF.Round(w), fs + Ui.P(10));
+            Draw2D.RectangleRec(r, new Colour((byte)10, (byte)14, (byte)20, (byte)(200 * a)));
+            Draw2D.RectangleLinesEx(r, 1, ColorUtil.WithAlpha(color, (byte)(170 * a)));
             Ui.Text(text, r.X + Ui.P(12), r.Y + Ui.P(5) - 1, fs, ColorUtil.WithAlpha(color, (byte)(255 * a)), true);
             y += r.Height + Ui.P(4);
         }

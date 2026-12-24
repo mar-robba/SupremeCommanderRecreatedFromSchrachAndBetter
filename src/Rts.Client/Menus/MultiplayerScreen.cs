@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Net.Session;
 using Rts.Net.Transport;
@@ -79,7 +79,7 @@ public sealed partial class MultiplayerScreen : IScreen
 
         float by = Ui.Sh - Ui.P(62);
         if (MenuUi.BigButton(Ui.R(x0, by, Ui.P(150), Ui.P(42)), "Back", !busy)
-            || (!busy && MenuUi.Key(KeyboardKey.Escape) && !focused))
+            || (!busy && MenuUi.KeyPressed(Key.Escape) && !focused))
         {
             _app.ToMainMenu();
             return;
@@ -96,7 +96,7 @@ public sealed partial class MultiplayerScreen : IScreen
 
     private bool AnyFocused => _name.Focused || _address.Focused || _port.Focused;
 
-    private void DrawConnect(Rectangle p, bool busy)
+    private void DrawConnect(RectF p, bool busy)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, "Connect");
@@ -136,7 +136,7 @@ public sealed partial class MultiplayerScreen : IScreen
         Ui.Text($"Default port {NetSession.DefaultPort}. Both players need the same game version.", x, y, Ui.F(10.5f), Ui.TextFaint);
     }
 
-    private void DrawLan(Rectangle p, bool busy)
+    private void DrawLan(RectF p, bool busy)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, "LAN games");

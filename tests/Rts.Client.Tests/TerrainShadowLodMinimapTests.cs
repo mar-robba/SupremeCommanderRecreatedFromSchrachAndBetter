@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Menus;
 using Rts.Client.Rendering;
 using Rts.Client.UI;
@@ -57,16 +57,16 @@ public class TerrainShadowLodMinimapTests
         Assert.Equal(1f, TerrainShadowBake.BoxMean(lit, w, h, 40, 0, 4), 3); // clamped at the grid corner, all lit
     }
 
-    private static (Vector3[] pos, Vector3[] nrm, Color[] col, ushort[] idx) Sphere(int rings, int segs)
+    private static (Vector3[] pos, Vector3[] nrm, Colour[] col, ushort[] idx) Sphere(int rings, int segs)
     {
-        var pos = new List<Vector3>(); var nrm = new List<Vector3>(); var col = new List<Color>(); var idx = new List<ushort>();
+        var pos = new List<Vector3>(); var nrm = new List<Vector3>(); var col = new List<Colour>(); var idx = new List<ushort>();
         for (int r = 0; r <= rings; r++)
         for (int s = 0; s <= segs; s++)
         {
             float th = MathF.PI * r / rings, ph = 2 * MathF.PI * s / segs;
             var p = new Vector3(MathF.Sin(th) * MathF.Cos(ph), MathF.Cos(th), MathF.Sin(th) * MathF.Sin(ph));
             pos.Add(p); nrm.Add(p);
-            col.Add(p.Y > 0 ? new Color(200, 200, 200, 255) : new Color(200, 200, 200, 0)); // two material tags
+            col.Add(p.Y > 0 ? new Colour(200, 200, 200, 255) : new Colour(200, 200, 200, 0)); // two material tags
         }
         for (int r = 0; r < rings; r++)
         for (int s = 0; s < segs; s++)
@@ -107,10 +107,10 @@ public class TerrainShadowLodMinimapTests
     [Fact]
     public void MinimapViewZoomsAroundTheFocusAndStaysOnTheMap()
     {
-        var m = new Rectangle(10, 20, 100, 100);
+        var m = new RectF(10, 20, 100, 100);
         Assert.Equal(m, MinimapView.Virtual(m, 1f, new Vector2(0.3f, 0.7f)));
         var c = MinimapView.Virtual(m, 2f, new Vector2(0.5f, 0.5f));
-        Assert.Equal(new Rectangle(-40, -30, 200, 200), c);
+        Assert.Equal(new RectF(-40, -30, 200, 200), c);
         var corner = MinimapView.Virtual(m, 4f, Vector2.Zero);
         Assert.Equal((10f, 20f), (corner.X, corner.Y)); // clamped: the map's corner stays in the panel's corner
         var far = MinimapView.Virtual(m, 4f, Vector2.One);
@@ -123,7 +123,7 @@ public class TerrainShadowLodMinimapTests
         Assert.Equal(8f, MinimapView.StepZoom(8f, +1));
         Assert.Equal(0.75f, MinimapView.StepSize(0.75f, -1));
         var panel = MinimapView.Panel(4, 500, 172, 1.5f);
-        Assert.Equal(new Rectangle(4, 242, 258, 258), panel);
+        Assert.Equal(new RectF(4, 242, 258, 258), panel);
     }
 
     [Fact]

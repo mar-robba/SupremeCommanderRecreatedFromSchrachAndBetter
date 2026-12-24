@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim;
 using Rts.Sim.Data;
@@ -65,7 +65,7 @@ public sealed class SkirmishSetupScreen : IScreen
 
     // ------------------------------------------------------------------ players
 
-    private void DrawPlayers(Rectangle p)
+    private void DrawPlayers(RectF p)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, $"Players ({_cfg.Players} / {GameConfig.MaxSlots})");
@@ -88,7 +88,7 @@ public sealed class SkirmishSetupScreen : IScreen
             var s = _cfg.Slots[i];
             bool open = s.Kind != SlotKind.Closed;
             var row = Ui.R(p.X + Ui.P(6), y - Ui.P(3), p.Width - Ui.P(12), rowH + Ui.P(6));
-            if (open) Raylib.DrawRectangleRec(row, new Color(30, 42, 56, 120));
+            if (open) Draw2D.RectangleRec(row, new Colour(30, 42, 56, 120));
             string num = open ? (++startNo).ToString() : "–";
             Ui.Text(num, x + Ui.P(4), y + (rowH - Ui.F(13)) * 0.5f - 1, Ui.F(13), open ? Ui.TextColor : Ui.TextFaint, true);
 
@@ -122,7 +122,7 @@ public sealed class SkirmishSetupScreen : IScreen
             p.X + Ui.P(12), p.Y + p.Height + Ui.P(8), Ui.F(10.5f), Ui.TextFaint);
     }
 
-    private (string Name, Color Color) FactionLabel(string id)
+    private (string Name, Colour Color) FactionLabel(string id)
     {
         if (string.Equals(id, FactionDb.Random, StringComparison.OrdinalIgnoreCase)) return ("Random", Ui.TextDim);
         var f = _app.Db.Factions.Get(id);
@@ -156,7 +156,7 @@ public sealed class SkirmishSetupScreen : IScreen
 
     // ------------------------------------------------------------------ map
 
-    private void DrawMap(Rectangle p)
+    private void DrawMap(RectF p)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, "Map");
@@ -248,7 +248,7 @@ public sealed class SkirmishSetupScreen : IScreen
     private void DrawBottom(float x0, float y, float right)
     {
         float bh = Ui.P(42);
-        if (MenuUi.BigButton(Ui.R(x0, y, Ui.P(150), bh), "Back") || (MenuUi.Key(KeyboardKey.Escape) && !MenuUi.FieldFocused))
+        if (MenuUi.BigButton(Ui.R(x0, y, Ui.P(150), bh), "Back") || (MenuUi.KeyPressed(Key.Escape) && !MenuUi.FieldFocused))
         {
             _app.ToMainMenu();
             return;
@@ -267,7 +267,7 @@ public sealed class SkirmishSetupScreen : IScreen
             _cfg.SandboxAi = MenuUi.Toggle(Ui.R(lx + Ui.P(84), y + Ui.P(5), Ui.P(64), bh - Ui.P(10)), _cfg.SandboxAi);
         }
         bool go = MenuUi.BigButton(start, _sandbox ? "Start Sandbox" : "Start Game", problem == null, true, 16)
-                  || (problem == null && !MenuUi.FieldFocused && (MenuUi.Key(KeyboardKey.Enter) || MenuUi.Key(KeyboardKey.KpEnter)))
+                  || (problem == null && !MenuUi.FieldFocused && (MenuUi.KeyPressed(Key.Enter) || MenuUi.KeyPressed(Key.KpEnter)))
                   || (_app.Options.AutoStart && problem == null && _preview.Terrain != null);
         if (go)
         {

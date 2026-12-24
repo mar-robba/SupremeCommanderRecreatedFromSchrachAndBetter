@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering.Materials;
 
 namespace Rts.Client.Rendering;
@@ -83,11 +84,11 @@ public sealed partial class MeshBuilder
 
     /// <summary>Faces of colour <paramref name="c"/> (rgb and material tag) get <paramref name="s"/>: a palette becomes a
     /// set of materials.</summary>
-    public void MapSkin(Color c, Skin s) => (_skinByColor ??= new())[Key(c)] = s;
+    public void MapSkin(Colour c, Skin s) => (_skinByColor ??= new())[Key(c)] = s;
 
-    private static uint Key(Color c) => (uint)c.R | (uint)c.G << 8 | (uint)c.B << 16 | (uint)c.A << 24;
+    private static uint Key(Colour c) => (uint)c.R | (uint)c.G << 8 | (uint)c.B << 16 | (uint)c.A << 24;
 
-    private Skin SkinFor(Color c) => _skinByColor != null && _skinByColor.TryGetValue(Key(c), out var s) ? s : Skin;
+    private Skin SkinFor(Colour c) => _skinByColor != null && _skinByColor.TryGetValue(Key(c), out var s) ? s : Skin;
 
     private void AddNoSkin()
     {
@@ -97,7 +98,7 @@ public sealed partial class MeshBuilder
     }
 
     /// <summary>(V3) A face under an automatic skin (see the type summary); <paramref name="area"/> in world units².</summary>
-    private void AutoFace(ReadOnlySpan<Vector3> pts, Color c, Vector3 n, bool flip, Vector3 center, float area)
+    private void AutoFace(ReadOnlySpan<Vector3> pts, Colour c, Vector3 n, bool flip, Vector3 center, float area)
     {
         var a = _auto!.Value;
         var auto = UnitMaterials.For(a.Style, UnitMaterials.KindOf(c.R, c.G, c.B, c.A), UnitMaterials.FacingOf(n), area, a.MaxDim);
@@ -126,13 +127,13 @@ public sealed partial class MeshBuilder
         return best == float.MaxValue ? 0 : best;
     }
 
-    private void SkinnedFace(ReadOnlySpan<Vector3> pts, Color c, Vector3 n, bool flip, Vector3 center, Skin skin)
+    private void SkinnedFace(ReadOnlySpan<Vector3> pts, Colour c, Vector3 n, bool flip, Vector3 center, Skin skin)
         => SkinnedFace(pts, c, n, flip, center, skin, new Vector2(skin.Layer, (skin.Paint ? -1f : 1f) / MathF.Max(1e-3f, skin.Tile)), true); // sign = paint mode
 
     /// <summary>Writes a skinned face: <paramref name="sk"/> = its texcoord2, <paramref name="edges"/> = edge
     /// distances (false: polygons of any size keep shared fan corners and get <see cref="NoEdge"/>). Planar UVs only
     /// for hand skins (skin.Layer &gt; 0).</summary>
-    private void SkinnedFace(ReadOnlySpan<Vector3> pts, Color c, Vector3 n, bool flip, Vector3 center, Skin skin, Vector2 sk, bool edges)
+    private void SkinnedFace(ReadOnlySpan<Vector3> pts, Colour c, Vector3 n, bool flip, Vector3 center, Skin skin, Vector2 sk, bool edges)
     {
         _hasSkin = true;
         int k = pts.Length;
@@ -231,7 +232,7 @@ public sealed partial class MeshBuilder
         {
             var c = _col[i];
             var (r, g, b) = UnitMaterials.Tone(style, c.R, c.G, c.B, c.A);
-            _col[i] = new Color(r, g, b, c.A);
+            _col[i] = new Colour(r, g, b, c.A);
         }
         _hasSkin = true;
     }

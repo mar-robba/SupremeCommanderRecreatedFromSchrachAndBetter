@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.World;
 
@@ -15,7 +15,7 @@ public sealed class ScoreGraph
     public enum Metric { Score, MassIncome, EnergyIncome, Units, Kills, MassCollected }
     public static readonly string[] MetricNames = ["Score", "Mass income", "Energy income", "Units", "Kills", "Mass collected"];
 
-    public sealed record Series(Color Color, bool Local, ScoreSample[] Samples);
+    public sealed record Series(Colour Color, bool Local, ScoreSample[] Samples);
 
     public readonly List<Series> Lines = new();
     public readonly int EndTick;
@@ -60,7 +60,7 @@ public sealed class ScoreGraph
         return $"{sec / 60}:{sec % 60:00}";
     }
 
-    public void Draw(Rectangle p)
+    public void Draw(RectF p)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, "Over time");
@@ -84,7 +84,7 @@ public sealed class ScoreGraph
         for (int g = 0; g <= 2; g++)
         {
             float gy = plot.Y + plot.Height * (1 - g * 0.5f);
-            Raylib.DrawLineEx(new Vector2(plot.X, gy), new Vector2(plot.X + plot.Width, gy), 1, new Color(70, 84, 104, g == 0 ? 200 : 90));
+            Draw2D.LineEx(new Vector2(plot.X, gy), new Vector2(plot.X + plot.Width, gy), 1, new Colour(70, 84, 104, g == 0 ? 200 : 90));
             Ui.TextRight(Ui.Num(max * g * 0.5f), plot.X - Ui.P(6), gy - fs * 0.5f, fs, Ui.TextFaint);
         }
         for (int g = 0; g <= 2; g++)
@@ -101,7 +101,7 @@ public sealed class ScoreGraph
             foreach (var s in l.Samples)
             {
                 var pt = new Vector2(plot.X + plot.Width * s.Tick / EndTick, plot.Y + plot.Height * (1 - ValueOf(s, Selected) / max));
-                if (prev is { } q) Raylib.DrawLineEx(q, pt, thick, l.Color);
+                if (prev is { } q) Draw2D.LineEx(q, pt, thick, l.Color);
                 prev = pt;
             }
         }

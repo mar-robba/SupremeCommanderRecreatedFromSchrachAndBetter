@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Menus;
 using Rts.Sim;
 using Rts.Sim.Data;
@@ -205,12 +206,12 @@ public sealed class ModelStudio
     {
         int n = _shots.Count, cols = Math.Min(3, n), rows = (n + cols - 1) / cols;
         int tw = _shots[0].Width / (n > 1 ? 2 : 1), th = _shots[0].Height / (n > 1 ? 2 : 1);
-        var sheet = Raylib.GenImageColor(cols * tw, rows * th, new Color(24, 26, 30, 255));
+        var sheet = Raylib.GenImageColor(cols * tw, rows * th, new Colour(24, 26, 30, 255));
         for (int k = 0; k < n; k++)
         {
             var tile = Raylib.ImageCopy(_shots[k]);
             Raylib.ImageResize(ref tile, tw, th);
-            Raylib.ImageDraw(ref sheet, tile, new Rectangle(0, 0, tw, th), new Rectangle((k % cols) * tw, (k / cols) * th, tw, th), Color.White);
+            Raylib.ImageDraw(ref sheet, tile, new RectF(0, 0, tw, th), new RectF((k % cols) * tw, (k / cols) * th, tw, th), Colour.White);
             Raylib.UnloadImage(tile);
         }
         string path = Numbered("sheet");

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -79,10 +80,10 @@ public sealed unsafe partial class UnitRenderer
     }
 
     private static LodMeshData Simplify(Mesh m) =>
-        MeshLod.Simplify(m.VerticesAs<Vector3>(), m.NormalsAs<Vector3>(), m.ColorsAs<Color>(), m.IndicesAs<ushort>());
+        MeshLod.Simplify(m.VerticesAs<Vector3>(), m.NormalsAs<Vector3>(), m.ColorsAs<Colour>(), m.IndicesAs<ushort>());
 
     private static LodMeshData CopyOf(Mesh m) =>
-        new(m.VerticesAs<Vector3>().ToArray(), m.NormalsAs<Vector3>().ToArray(), m.ColorsAs<Color>().ToArray(), m.IndicesAs<ushort>().ToArray());
+        new(m.VerticesAs<Vector3>().ToArray(), m.NormalsAs<Vector3>().ToArray(), m.ColorsAs<Colour>().ToArray(), m.IndicesAs<ushort>().ToArray());
 
     private static Mesh Upload(LodMeshData d)
     {
@@ -93,7 +94,7 @@ public sealed unsafe partial class UnitRenderer
         mesh.AllocIndices();
         d.Pos.CopyTo(mesh.VerticesAs<Vector3>());
         d.Nrm.CopyTo(mesh.NormalsAs<Vector3>());
-        d.Col.CopyTo(mesh.ColorsAs<Color>());
+        d.Col.CopyTo(mesh.ColorsAs<Colour>());
         d.Idx.CopyTo(mesh.IndicesAs<ushort>());
         Raylib.UploadMesh(ref mesh, false);
         return mesh;
