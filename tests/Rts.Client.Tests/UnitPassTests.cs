@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Rts.Client.Rendering;
 using Rts.Client.ShaderData;
 using Rts.Gpu;
@@ -20,13 +21,24 @@ public class UnitPassTests
     static readonly Vector3 ToSun = Vector3.Normalize(new(-5, 1, 0));
     static readonly Vector4[] Armies = [new(0.1f, 0.3f, 0.9f, 1), new(0.9f, 0.2f, 0.1f, 1)];
 
+    /// <summary>The shaders reach the sun, the fog and the sky from the address of the view alone.</summary>
+    [Fact]
+    public void TheBlocksOfAFrameBeginWhereTheShadersLook()
+    {
+        string shader = File.ReadAllText(Path.Combine(DataPaths.FindDataRoot(), "..", "src/Rts.Client/Shaders/units-pass.glsl"));
+        int At(string block) => (int)Marshal.OffsetOf<ScenePasses.FrameBlock>(block);
+        Assert.Equal(0, At("View"));
+        Assert.Contains($"SunAt = {At("Sun")}, FogAt = {At("Fog")}, SkyAt = {At("Sky")};", shader);
+        Assert.InRange(Unsafe.SizeOf<UnitPass.UnitsParameters>(), 1, 128 - 16); // room for one address more (R5)
+    }
+
     /// <summary>A small scene with the two passes of the game: the sun's shadow map, then the picture.</summary>
     sealed class Stage : IDisposable
     {
         readonly GpuDevice _device;
         readonly TextureHandle _picture, _depth, _shadowMap, _picture4, _depth4;
         readonly SamplerHandle _comparing;
-        readonly BufferHandle _frame;
+        readonly BufferHandle _frame, _lights;
         readonly UnitPipelines _pipelines;
         public readonly PoseTable Poses = new(Db, null, 0);
         public readonly UnitPass Units;
@@ -41,7 +53,9 @@ public class UnitPassTests
             _picture4 = device.CreateTarget("test", "picture of 4 samples", GpuFormat.Rgba8, GpuTextureUse.ColorTarget, samples: 4);
             _depth4 = device.CreateTarget("test", "depth of 4 samples", GpuFormat.Depth32, GpuTextureUse.DepthTarget, samples: 4);
             _comparing = device.CreateSampler("shadow", linear: false, repeat: false, compare: true);
-            _frame = device.CreateBuffer("test", "frame", Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>() + Unsafe.SizeOf<Fog>());
+            _frame = device.CreateBuffer("test", "frame", Unsafe.SizeOf<ScenePasses.FrameBlock>()); // the sky stays 0: no clouds
+            _lights = device.CreateBuffer("test", "lights", Unsafe.SizeOf<Vector4>());
+            device.Upload<Vector4>(_lights, 0, [Vector4.Zero]);
             device.Upload<Fog>(_frame, Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>(), [new Fog { HazeFrom = 1e6f, HazeTo = 2e6f }]); // clear, and no fog of war
             _pipelines = new UnitPipelines(device, GpuFormat.Rgba8);
             Units = new UnitPass(device, _pipelines, Db, null);
@@ -49,11 +63,7 @@ public class UnitPassTests
             device.EndLoading();
         }
 
-        FrameAddresses Blocks(GpuCommands commands)
-        {
-            ulong view = commands.AddressOf(_frame), sun = view + (ulong)Unsafe.SizeOf<View>();
-            return new(view, sun, sun + (ulong)Unsafe.SizeOf<Sun>());
-        }
+        FrameAddresses Blocks(GpuCommands commands, bool fromSun) => new(commands.AddressOf(_frame), fromSun ? 0 : commands.AddressOf(_lights));
 
         /// <summary>Looks at the middle of the map from the south, from above.</summary>
         public static View Camera(float part, float away = 1) => View.Of(new(1000, 0, 1000), new Vector3(0, 14, 16) * away, Vector3.UnitY, 0.8f, (float)Width / Height, 0.1f, part);
@@ -78,11 +88,11 @@ public class UnitPassTests
                 made += GC.GetAllocatedBytesForCurrentThread() - before;
                 casters.Begin();
                 before = GC.GetAllocatedBytesForCurrentThread();
-                Units.Draw(commands, Blocks(commands), fromSun: true, 1, default, time);
+                Units.Draw(commands, Blocks(commands, true), fromSun: true, 1, default, time);
                 made += GC.GetAllocatedBytesForCurrentThread() - before;
                 commands.EndPass();
             }
-            GpuPass world = commands.Pass("world").Reads(_frame);
+            GpuPass world = commands.Pass("world").Reads(_frame).Reads(_lights);
             world = samples > 1 ? world.Color(_picture4, Vector4.Zero, _picture).Depth(_depth4) : world.Color(_picture, Vector4.Zero).Depth(_depth);
             if (shadows) world.Reads(_shadowMap);
             before = GC.GetAllocatedBytesForCurrentThread();
@@ -90,7 +100,7 @@ public class UnitPassTests
             made += GC.GetAllocatedBytesForCurrentThread() - before;
             world.Begin();
             before = GC.GetAllocatedBytesForCurrentThread();
-            Units.Draw(commands, Blocks(commands), fromSun: false, samples,
+            Units.Draw(commands, Blocks(commands, false), fromSun: false, samples,
                 shadows ? (commands.NumberOf(_shadowMap), _device.NumberOf(_comparing)) : default, time);
             made += GC.GetAllocatedBytesForCurrentThread() - before;
             commands.EndPass();

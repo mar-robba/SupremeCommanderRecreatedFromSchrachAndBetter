@@ -48,7 +48,9 @@ public class ModelFacesTests
     {
         const int side = 1024, across = 6;
         TextureHandle picture = device.CreateTexture("test", "picture", side, side, GpuFormat.Rgba8, GpuTextureUse.ColorTarget), depth = device.CreateTexture("test", "depth", side, side, GpuFormat.Depth32, GpuTextureUse.DepthTarget);
-        BufferHandle blocks = device.CreateBuffer("test", "frame", Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>() + Unsafe.SizeOf<Fog>());
+        BufferHandle blocks = device.CreateBuffer("test", "frame", Unsafe.SizeOf<ScenePasses.FrameBlock>()), lights = device.CreateBuffer("test", "lights", Unsafe.SizeOf<Vector4>());
+        device.Upload<Vector4>(lights, 0, [Vector4.Zero]);
+        using var skins = new UnitSkins(device);
         using UnitPipelines both = new(device, GpuFormat.Rgba8, bothSides: true), fronts = new(device, GpuFormat.Rgba8);
         using UnitPass withBacks = new(device, both, Db, null), without = new(device, fronts, Db, null);
         using var poses = new PoseTable(Db, null, 0);
@@ -71,9 +73,8 @@ public class ModelFacesTests
                 units.Update(poses, scene);
                 units.Choose(view, null, 100000); // the near level of all
                 GpuCommands commands = device.BeginFrame();
-                units.Declare(commands.Pass("models").Color(picture, Vector4.Zero).Depth(depth).Reads(blocks), fromSun: false).Begin();
-                ulong at = commands.AddressOf(blocks);
-                units.Draw(commands, new(at, at + (ulong)Unsafe.SizeOf<View>(), at + (ulong)(Unsafe.SizeOf<View>() + Unsafe.SizeOf<Sun>())), fromSun: false, 1, default, 0);
+                units.Declare(commands.Pass("models").Color(picture, Vector4.Zero).Depth(depth).Reads(blocks).Reads(lights), fromSun: false).Begin();
+                units.Draw(commands, new(commands.AddressOf(blocks), commands.AddressOf(lights)), fromSun: false, 1, default, 0);
                 commands.EndPass();
                 device.EndFrame();
                 byte[] pixels = device.Read(picture);

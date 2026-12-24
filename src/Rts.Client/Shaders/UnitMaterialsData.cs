@@ -31,7 +31,10 @@ public struct MaterialBlock
     public struct SurfaceRows { Vector4 _first; }
 
     /// <summary>The sampler of the layers, and the textures of worn paint and of dirt that every surface shares (0 = none).</summary>
-    public uint Smoothing, Wear, Grime, Unused;
+    public uint Smoothing, Wear, Grime;
+
+    /// <summary>What a slope of 1 in the textures of the layers is: the pattern's whole height for each repeat (<c>UnitSkins</c>).</summary>
+    public float Steepest;
     public LayerRows Layers;
 
     /// <summary>x rough, y metal, by style and kind (<c>UnitMaterials.Surface</c>).</summary>

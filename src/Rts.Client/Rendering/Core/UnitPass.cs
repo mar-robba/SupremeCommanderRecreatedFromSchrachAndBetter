@@ -37,7 +37,9 @@ public sealed class UnitPipelines : IDisposable
 }
 
 /// <summary>Where the blocks of a frame are on the card: asked for in the pass that declares to read them.</summary>
-public readonly record struct FrameAddresses(ulong View, ulong Sun, ulong Fog);
+/// <param name="Frame"><see cref="View"/>, <see cref="Sun"/>, <see cref="Fog"/> and <see cref="Sky"/>, in this order and without a gap (units-pass.glsl).</param>
+/// <param name="Lights">Only read in the picture, not for the sun's shadow.</param>
+public readonly record struct FrameAddresses(ulong Frame, ulong Lights);
 
 /// <summary>
 /// The solid units of a frame from tables: one indirect call for the sun's shadow and one for the picture, whatever their number and models. In this order:
@@ -50,10 +52,13 @@ public sealed class UnitPass : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     public struct UnitsParameters
     {
-        public ulong View, Sun, Fog, Before, Now, OfFrame, Seen, Models, Vertices, Armies;
+        /// <summary><see cref="Looks"/>: the patterns of the detail atlas (<c>--detail</c>), surface classes and automatic skins (<c>--materials</c>).</summary>
+        public const uint Patterns = 1, Surfaces = 2;
+
+        public ulong Frame, Before, Now, OfFrame, Seen, Models, Vertices, Skins, Armies, Materials, Lights;
         public uint ShadowMap, ShadowSampler;
-        public float Time;
-        public float Shown;
+        public float Time, Shown, Emissive;
+        public uint Looks;
     }
 
     /// <summary>Colors of armies on the card; an army past them, or without a color, is gray.</summary>
@@ -69,14 +74,16 @@ public sealed class UnitPass : IDisposable
 
     readonly GpuDevice _device;
     readonly UnitPipelines _pipelines;
+    readonly UnitSkins? _skins;
     readonly UnitTable _table;
     readonly BufferHandle _armies;
     readonly Vector4[] _colors = new Vector4[MaxArmies];
     readonly Listed _camera = new(), _sun = new();
 
-    public UnitPass(GpuDevice device, UnitPipelines pipelines, BlueprintDb blueprints, Terrain? terrain)
+    /// <param name="skins">Borrowed, as the pipelines; null: plain colors.</param>
+    public UnitPass(GpuDevice device, UnitPipelines pipelines, BlueprintDb blueprints, Terrain? terrain, UnitSkins? skins = null)
     {
-        (_device, _pipelines, _table, Pool) = (device, pipelines, new UnitTable(device), new MeshPool(device, blueprints));
+        (_device, _pipelines, _skins, _table, Pool) = (device, pipelines, skins, new UnitTable(device), new MeshPool(device, blueprints));
         Selection = new UnitSelection(Pool, terrain);
         _armies = device.CreateBuffer("units", "army colors", MaxArmies * Unsafe.SizeOf<Vector4>());
         Array.Fill(_colors, new Vector4(0.7f, 0.7f, 0.7f, 1));
@@ -159,7 +166,9 @@ public sealed class UnitPass : IDisposable
         Listed list = fromSun ? _sun : _camera;
         if (list.Of.Units == 0) return pass;
         pass.Reads(_table.Before).Reads(_table.Now).Reads(list.Entries).Draws(list.Draws).Reads(Pool.Models).Reads(Pool.Vertices).Indices(Pool.Indices);
-        return fromSun ? pass : pass.Reads(_armies);
+        if (fromSun) return pass;
+        if (_skins != null) pass.Reads(_skins.Block);
+        return pass.Reads(_armies).Reads(Pool.Skins);
     }
 
     /// <param name="fromSun">In a pass with only depth, one sample; else in the picture.</param>
@@ -172,11 +181,19 @@ public sealed class UnitPass : IDisposable
         bool whole = Shown >= 1;
         commands.SetPipeline(fromSun ? _pipelines.FromSun : samples > 1 ? whole ? _pipelines.Seen4 : _pipelines.Fading4 : whole ? _pipelines.Seen : _pipelines.Fading);
         commands.BindIndices(Pool.Indices);
-        commands.Push(new UnitsParameters
+        var given = new UnitsParameters
         {
-            View = frame.View, Sun = frame.Sun, Fog = frame.Fog, Before = commands.AddressOf(_table.Before), Now = commands.AddressOf(_table.Now), Seen = commands.AddressOf(list.Entries), Models = commands.AddressOf(Pool.Models),
-            Vertices = commands.AddressOf(Pool.Vertices), Armies = fromSun ? 0 : commands.AddressOf(_armies), ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler, Time = time, Shown = Shown,
-        });
+            Frame = frame.Frame, Before = commands.AddressOf(_table.Before), Now = commands.AddressOf(_table.Now), Seen = commands.AddressOf(list.Entries), Models = commands.AddressOf(Pool.Models),
+            Vertices = commands.AddressOf(Pool.Vertices), Time = time,
+        };
+        if (!fromSun)
+        {
+            (given.Skins, given.Armies, given.Lights) = (commands.AddressOf(Pool.Skins), commands.AddressOf(_armies), frame.Lights);
+            (given.ShadowMap, given.ShadowSampler, given.Shown, given.Emissive) = (shadow.Map, shadow.Sampler, Shown, PostFx.EmissiveNow);
+            if (_skins != null)
+                (given.Materials, given.Looks) = (commands.AddressOf(_skins.Block), (DetailTextures.Enabled ? UnitsParameters.Patterns : 0) | (UnitRenderer.MaterialsOn ? UnitsParameters.Surfaces : 0));
+        }
+        commands.Push(given);
         commands.DrawIndexedIndirect(list.Draws, 0, list.Of.Groups);
     }
 

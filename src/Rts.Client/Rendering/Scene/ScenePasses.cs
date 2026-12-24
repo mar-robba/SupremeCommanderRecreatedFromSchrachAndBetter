@@ -34,7 +34,7 @@ public sealed class ScenePasses : IDisposable
 
     /// <summary>What changes at each frame, in one buffer.</summary>
     [StructLayout(LayoutKind.Sequential)]
-    private struct FrameBlock { public View View; public Sun Sun; public Fog Fog; public Sky Sky; }
+    public struct FrameBlock { public View View; public Sun Sun; public Fog Fog; public Sky Sky; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct GroundParameters { public ulong View, Sun, Fog, Sky, Lights, Ground, Corners, Pieces; public uint ShadowMap, ShadowSampler; }
@@ -67,6 +67,7 @@ public sealed class ScenePasses : IDisposable
     private readonly SamplerHandle _comparing;
     private readonly WorldShapes _shapes;
     private readonly UnitPipelines _unitPipelines;
+    private UnitSkins? _skins; // from the first game on
 
     /// <summary>In the constructor of <see cref="VulkanFrame"/>, before EndLoading: every pipeline of the scene is made here.</summary>
     public ScenePasses(GpuDevice device)
@@ -109,7 +110,7 @@ public sealed class ScenePasses : IDisposable
     /// <summary>The units of a game, with the models of its factions; the session frees it.</summary>
     public UnitPass LoadUnits(Rts.Sim.Data.BlueprintDb blueprints, Rts.Sim.Map.Terrain terrain, IReadOnlyCollection<string> factions)
     {
-        var units = new UnitPass(_device, _unitPipelines, blueprints, terrain);
+        var units = new UnitPass(_device, _unitPipelines, blueprints, terrain, _skins ??= new UnitSkins(_device));
         units.Pool.Fill(MeshPool.Of(blueprints, factions));
         return units;
     }
@@ -183,9 +184,8 @@ public sealed class ScenePasses : IDisposable
         GpuPass pass = commands.Pass("sun shadow").Depth(_shadowMap).Reads(_frame);
         units?.Declare(pass, fromSun: true);
         pass.Begin();
-        var (view, sun, fog, _) = Blocks(commands);
         // Who casts beside the units comes here (VK7's trees): a vertex shader alone, Depth = true, no colour, 1 sample, and never a target of this frame read.
-        units?.Draw(commands, new(view, sun, fog), fromSun: true, samples: 1, default, Atmosphere.Time);
+        units?.Draw(commands, new(commands.AddressOf(_frame), 0), fromSun: true, samples: 1, default, Atmosphere.Time);
         commands.EndPass();
     }
 
@@ -225,7 +225,7 @@ public sealed class ScenePasses : IDisposable
             });
             commands.Draw(DepositVertices, map.DepositCount);
         }
-        units?.Draw(commands, new(view, sun, fog), fromSun: false, _sampleCount, shadow, Atmosphere.Time);
+        units?.Draw(commands, new(view, commands.AddressOf(_lights)), fromSun: false, _sampleCount, shadow, Atmosphere.Time);
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
         commands.Draw(3);
@@ -297,6 +297,7 @@ public sealed class ScenePasses : IDisposable
         FreeSampleTargets();
         _shapes.Dispose();
         _unitPipelines.Dispose();
+        _skins?.Dispose();
         _device.Destroy(_shadowMap);
         _device.Destroy(_noise);
         _device.Destroy(_picture);

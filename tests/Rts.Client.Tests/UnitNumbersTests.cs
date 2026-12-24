@@ -20,7 +20,7 @@ public class UnitNumbersTests(ITestOutputHelper output)
     const int Count = 16_000, Frames = 400;
 
     /// <summary>Two armies of all models on 800 map units, a tenth not solid.</summary>
-    static SimSnapshot Battle(int tick)
+    internal static SimSnapshot Battle(int tick)
     {
         BlueprintDb db = PoseTableTests.Db;
         SimSnapshot s = UnitSelectionTests.Few([.. Enumerable.Range(0, Count).Select(k =>
