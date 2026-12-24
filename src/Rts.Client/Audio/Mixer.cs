@@ -339,7 +339,8 @@ public sealed partial class Mixer
             _voices[slot].Active = false; // the group count moves with the released copy
             StolenVoices++;
         }
-        // Balance law as raylib's sound pan (centre = full level on both sides), so a sound is as loud as on the old path.
+        // Balance: the centre whole on both sides. That is not raylib's pan law, but the stream that carries all this comes out at
+        // OutputMixer.Centre: a sound in the centre is as loud as on the old path, one at the side 3.25 dB quieter.
         float gl = c.Pan <= 0 ? 1f : 1f - c.Pan, gr = c.Pan >= 0 ? 1f : 1f + c.Pan;
         float far = c.Far, fc = MixClasses.Cutoff(far);
         float lpa = far < 0.02f ? 1f : 1f - MathF.Exp(-2f * MathF.PI * MathF.Min(fc, 0.45f * SampleRate) / SampleRate);

@@ -286,6 +286,20 @@ public unsafe class MediaSoundDeviceTests(ITestOutputHelper log)
                 Raylib.SetSoundPitch(theirs, pitch);
                 var expected = Hear(() => Raylib.PlaySound(theirs), () => Raylib.StopSound(theirs));
                 Assert.True(expected.Max() > 0.05f);
+                var mixer = new OutputMixer(); // (VK8) what --gfx vk plays instead: as loud on each side, another resampling
+                var there = mixer.Load(pcm, rate, channels)!;
+                there.SetVolume(volume);
+                there.SetPan(pan);
+                there.SetPitch(pitch);
+                there.Play();
+                var mixed = new float[Kept];
+                mixer.Render(mixed);
+                for (int side = 0; side < 2; side++)
+                {
+                    float level = Level(mixed, side) / Level(expected, side);
+                    log.WriteLine($"{rate} Hz, {channels} ch, volume {volume}, pan {pan}, pitch {pitch}, side {side}: OutputMixer / raylib = {level:F4}");
+                    Assert.InRange(level, 0.99f, 1.01f);
+                }
                 foreach (var voice in new[] { ours, twin })
                 {
                     voice.SetVolume(volume);
@@ -346,6 +360,8 @@ public unsafe class MediaSoundDeviceTests(ITestOutputHelper log)
         }
         Assert.False(output.IsOpen);
     }
+
+    private static float Level(float[] stereo, int side) => MathF.Sqrt(stereo.Where((_, i) => i % 2 == side).Average(x => x * x));
 
     private static int Differences(float[] a, float[] b)
     {
