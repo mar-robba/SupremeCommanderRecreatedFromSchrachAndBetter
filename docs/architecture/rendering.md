@@ -128,6 +128,10 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
   Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground. A circle has only the pieces that
   the camera of `FrameView.Current` can tell from an arc (12 to 256).
+- Trees and rocks (VK7 a; the rows are there, nothing draws them yet): `Scene/PropRow.cs` is one row of 48 bytes, `Scene/PropRows.cs` gives each prop of the `SnapshotMirror` a row for
+  as long as it exists and says after `Follow` which runs of rows changed; only those go to the card. A fall, a fire and its embers are functions of the time (`PropRow.At`) from the
+  tick of the fall and the tick at which the fire ends, so a tree that burns out changes nothing in its row unless its mass does. After a full snapshot or a replay that jumps every prop is compared,
+  and still only what differs is sent. The cells of 32 units hold numbers of rows, grouped by mesh; `Choose` lists those of the visible cells, near or far by the middle of the cell.
 - **Who adds to "world"** (R4, VK6, VK7): each kind of thing sets its own pipeline and pushes again, also in a pass that ends "world" and begins it once more (water that reads
   the depth); that pass must then call `_shapes.Declare` too, because the shapes stay last. What is blended cannot end with `ToWorld`: the grain is for solid things. Whoever brings the
   effects sets the clock of the clouds with them, and `WaterSky.SyncClock` leaves `GameSession.FrameVulkan.cs`.

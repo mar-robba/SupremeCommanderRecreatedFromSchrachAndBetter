@@ -21,7 +21,7 @@ public sealed partial class PropRenderer
     public const float NatureFarDistance = 150f;
     public const float TreeFallSeconds = 1.3f;
     /// <summary>Tree model radius at scale 1 (the sim's tree radius = 0.45 × size).</summary>
-    private const float TreeUnitRadius = 0.45f;
+    internal const float TreeUnitRadius = 0.45f;
 
     public int DrawnNature { get; private set; }
 
