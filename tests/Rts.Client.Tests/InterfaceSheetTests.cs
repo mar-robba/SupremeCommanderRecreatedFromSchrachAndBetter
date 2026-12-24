@@ -204,6 +204,7 @@ public class InterfaceSheetTests
             Directory.CreateDirectory(References);
             Png.Save(first, reference);
             File.WriteAllText(madeWith, driver + "\n");
+            Assert.Fail($"'{name}' has a new reference: look at it, then run again without RTS_GPU_BLESS");
         }
         var expected = Png.Load(reference);
         Assert.Equal((expected.Width, expected.Height), (first.Width, first.Height));
