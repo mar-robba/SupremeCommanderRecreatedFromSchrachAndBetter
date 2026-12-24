@@ -229,6 +229,8 @@ public class VulkanFrameTests
         string counted = $"deep {At(water)}, lava {At(lava)}, low {At(low)}, fog {At(fog)}, waves at the shore {waves}";
         // deep 26 52 81, lava 255 110 23, low 26 52 80, fog 13 14 17, 6446 pixels
         Assert.True(At(water) is { X: < 45, Z: > 60 and < 120 } deep && deep.Z > deep.X * 2, counted);
+        Vector3 shallow = Mean(water, 225, 90, 12, 8); // the bed through the water, less of its red than of its blue
+        Assert.True(shallow.Y > shallow.X * 1.45f && shallow.Z > shallow.Y, $"shallow {shallow}"); // 58 94 102; 67 90 98 when every color passes alike
         Assert.True(At(low) is { X: < 45, Z: > 60 and < 120 }, counted);
         Assert.True(At(lava) is { X: > 200, Y: < 190, Z: < 70 }, counted);
         Assert.True(At(fog) is { X: < 20, Z: > 8 and < 25 }, counted + ": the fog of war shows water nobody has seen");
