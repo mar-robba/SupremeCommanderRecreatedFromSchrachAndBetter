@@ -7,7 +7,8 @@ technical documentation in [research/](research/INDEX.md) each module builds on)
 file per track. [ROADMAP.md](ROADMAP.md) holds the current state only: "▶ NEXT STEPS", the
 "Waves at a glance" table and the open "later" items.
 
-State: waves 13-17 closed, wave 18 in progress (each module's state: section 6). The owner read the plan on 2026-11-16 and
+State: waves 13-17 closed, wave 18 in progress (each module's state: section 6). **Since 2026-12-24 the development of the AI is not to be done**: A9-A13 stay
+written here, marked ⛔, and nobody starts them; A14, a simple roster check, does their part of the testing (section 3). The owner read the plan on 2026-11-16 and
 answered its questions (sections 13 and 14). **Adapted on 2026-12-22** to the owner's model library and to tracks C and R:
 what they do has left the waves (section 5a).
 
@@ -39,7 +40,20 @@ unless a row says SC1.
 | E engine | 4k units cost 1.7-2.1 ms per tick, but 1 → 15 threads gives only 2.6×, and nothing is measured above 6k units or 1024 maps. 52 of 64 bytes of sim state per map cell are saved nav data (a 2048 save would be 218 MB raw). All aircraft orbit; formations hold shape only at the destination; a generator change kills old saves; the host is a single point of failure. |
 | A AI, tests | An AI match of 16 game minutes runs in 2.1 s and finds integration, determinism and load defects, but the AI issues 6 of 31 command types and ignores most mechanics added since wave 5. No tool says which mechanics a test run exercised. |
 
-## 3. The AI decision (the rule of 2026-11-11 is lifted)
+## 3. The AI decision (2026-12-24: no AI development; before it, 2026-11-16: the rule of 2026-11-11 lifted)
+
+**In force since 2026-12-24** (owner: "lo sviluppo dell'ai verrà ignorato: non cancellarla dal piano semplicemente segna che non deve essere fatta. in
+più devi compensare con un altro sistema di testing (non deve essere troppo complicato)"):
+- **A9, A10, A11a, A11b, A12 and A13 are not to be done.** Their texts stay, marked ⛔; only the owner takes the mark away.
+- **The AI of today stays in the game and in the tests as it is**: its matches still run in the merge gate and at night (crashes, determinism, saves, speed). A module
+  that makes them crash, desync or hang repairs that. A worse share of wins or more stalled games is written in the report and not repaired (the orchestrator's reading).
+- **What testing loses.** A11a and A11b would have made the AI use every unit and ability. Measured on 2026-12-24 (`coverage standard`, 7 matches): the AI never builds
+  **70 of the 162 units that can be built** (34 of 80 Cybran, 36 of 82 UEF), nearly all of T3, the big ships and the experimentals.
+- **What takes its place: A14, the roster check** (wave 18, first; [track A](roadmap2/track-A-ai-tests.md)): a test without AI in which every unit is built, moves, shoots
+  and dies, then all of them fight in one battle. The rest was never the AI's job: scenarios (A2), fuzz (A3) and the replay corpus (A6) go on as they are.
+
+The text of 2026-11-16, kept as the record:
+
 
 The owner asked to judge whether the AI serves the tests, and if so to put it back in the program and remove the rule
 that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Owner decisions", 2026-11-16).
@@ -68,11 +82,11 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 4. **Chains are kept**: M3 → M4 → U1 → U4 / U5; E1 → E2 → E5 → E6 → E7; V1 → V3 → V5 → V6; A1 → A8 → A9 →
    A10 (section 6).
 5. **What moves the balance lands before what is tuned on it**: weapon rules (M4), numbers (U3, U4), flight and
-   movement (E5-E8), maps (E9) come before the AI opponent (A9-A13); aircraft flight (E8) before the air numbers (U4).
+   movement (E5-E8), maps (E9) come before the AI opponent (A9-A13, ⛔ since 2026-12-24); aircraft flight (E8) before the air numbers (U4).
 6. **What breaks old data lands behind its guard**: saves embed their terrain (E13, wave 14) before the generator
    changes (E9, wave 20); seed-robust AI tests (A7, wave 15) before the movement changes (E5, wave 17).
 7. Process rules unchanged (WORKFLOW): modules of about 1,500 lines, one agent per module with successors, context cap
-   200k, agents on Opus 5.5, one reference-hash re-baseline per merge with the reason in the commit.
+   200k, orchestrator and agents on Sonnet at medium effort (owner, 2026-12-24), one reference-hash re-baseline per merge with the reason in the commit.
 8. **One owner per job** (2026-12-22): what the model library, track C or track R does is not built in a wave too (section 5a). No
    wave waits for them: until their part arrives the game keeps what it has today.
 
@@ -85,12 +99,11 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 | U units | [track-U-units.md](roadmap2/track-U-units.md) | U1-U10 | 12,600 | Every SC1 + FA unit of the two factions, FAF numbers, abilities, enhancements, hull sizes (new units with a simple model: section 5a) |
 | I interface, audio | [track-I-interface-audio.md](roadmap2/track-I-interface-audio.md) | I1-I5, I6a, I6b, I7-I12 | 17,900 | SupCom's HUD and order feedback, unit database, map browser, replay timeline, faction sound, own mixer, adaptive music |
 | E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E16 | 20,800 | 40 and 81 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
-| A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A7 (instruments), A8-A13 (opponent; A11 = A11a + A11b) | 19,400 | Coverage, fuzz, scenarios, tiers, perf history; an opponent that uses everything, with personalities, and an ally |
+| A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A8 (instruments), A14 (roster check); ⛔ A9-A13 (the opponent; A11 = A11a + A11b): not to be done | 11,100 | Coverage, fuzz, scenarios, tiers, perf history; every unit of the game proven at every merge without the AI |
 | C CAD models (owner session 2026-12-16, outside the waves) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C4 done, C5 cancelled, G1-G5 (G1 merged: the stage, the test unit that fights; its last step, a simulation on the stage, in progress), S1-S4 + L1 ([simplification](roadmap2/track-C-simplify.md)) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet) and a general, automatic method that gives motion to any of them; no playable unit (its section 0a) |
 | R render core on Vulkan (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | VK1-VK8 (the base: window, input, 2D, shaders and frame on Vulkan, then OpenGL and raylib deleted), R1 and R3-R13 (the speed), of which R10 and R12 only if measured numbers ask for them; **R1, R3 and VK1 to VK4 merged 2026-12-23** | 26,800 | One drawing path on Vulkan, tested without a screen; 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures |
 
-74 modules: 58 of size M (about 1,500 lines) and 16 of size S (about 700), about 98,500 lines (section 10); 44 are merged, 30 are
-left (2026-12-22). Tracks C and R are not counted: they run outside the waves, each on its own order (C: its section 0; R: its
+75 modules: 44 merged, **25 to do**, 6 not to be done (A9, A10, A11a, A11b, A12, A13); without those six about 90,200 lines (section 10; 2026-12-24). Tracks C and R are not counted: they run outside the waves, each on its own order (C: its section 0; R: its
 section 7).
 
 ### 5a. What the model library and tracks C and R do, and the waves no longer do (2026-12-22)
@@ -232,14 +245,17 @@ The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not 
 |---|---|---|---|---|
 | M6 Orders and automation ✅ 2026-12-09 (8f7dcbb) | M | S | Every SupCom order, area commands, engineer attack-move, toggles, factory queue edits | M1, M2 |
 | E6 Formations that hold ✅ 2026-12-10 (d1d3165) | M | S | Shape kept on the way, slowest speed, roles in the slots, a column through a choke, arrival together | E5 |
-| E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 (same wave) |
+| A14 Roster check | S | S | Without AI: every unit of both factions is built, moves, shoots and dies; then all of them fight in one battle, equal on 1 and 4 threads; every scenario-only key fires | A1-A4 |
+| E3 Sim throughput | M | S | 16k units on a 2048 map at avg ≤ 12 ms and p99 ≤ 30 ms per tick; 1 → 16 threads ≥ 5× | E2; after E6 and A14 (same wave) |
 | E4 Snapshot streams ✅ 2026-12-22 (d52c9c2) | S | S | Props and fog sent as deltas: the snapshot cost stops growing with the map | E1 |
 | V9 Water and sky ✅ 2026-12-09 (15966e8) | M | C | Water reflecting shores and ships, the sea bed in the shallows, foam; clouds and a sun | V1, V2 |
 | V14 The client at 40 and 81 km | M | C | Streamed terrain: 2048 and 4096 maps drawn inside the frame budget, with client memory that does not grow with the map; shadow bake, fog and minimap at those sizes (props: R9, section 5a) | V2, E1; after V9 and E4 (same wave) |
 | I4 Unit card and database ✅ 2026-12-09 (0ac003b) | M | C | SupCom's unit view with per-weapon rows, damage per armour class, abilities; an in-game unit database | U1 |
 | I6a Build input | M | C | Hotbuild key scheme, grid menu option, build grids, wall drag, saved templates | — |
 
-Pairs: M6 ∥ V9, E6 ∥ I4, E3 ∥ E4, I6a ∥ V14. Never together: E6 and E3 (group pace code); V9 and V14 (terrain
+Order of what is left (2026-12-24): **A14 ∥ I6a, then E3, then V14**. A14 comes before E3 because E3 rewrites the parallel stages, and A14's battle checks them with the units no
+AI match fields; E3 also wants a quiet machine.
+Pairs: M6 ∥ V9, E6 ∥ I4, E3 ∥ E4, A14 ∥ I6a. Never together: E6 and E3 (group pace code); V9 and V14 (terrain
 renderer).
 The owner sees: formations, 40 km maps and a first look at an 81 km one, water worth looking at, a base built from
 the keyboard.
@@ -268,35 +284,35 @@ the game.
 | U7 Missing FA land and air units | M | S | Mongoose, Sparky, Spearhead, Jester, Corsair, Fire Beetle (with its detonate order), Soothsayer, the Megalith eggs, each with a simple model (section 5a) | U2, U1, M3 |
 | U8 FAF additions | M | S | T3 mobile anti-air (simple models); HQ and support factories (the rule, the blueprints, variants of today's factory models) | U3 |
 | E9 Generator: layouts and erosion | M | S | Mirror and team layouts, expansion sites, designed chokes and ramps, reclaim fields, eroded relief (V12) | E13, E10 |
-| A9 AI map knowledge | M | S | Zones and layered threat / influence maps from the map markers; expansion, defence and attack routes from one structure | A8, E10; after E9 (same wave) |
+| A9 AI map knowledge ⛔ not to be done (owner, 2026-12-24) | M | S | Zones and layered threat / influence maps from the map markers; expansion, defence and attack routes from one structure | A8, E10; after E9 (same wave) |
 | V8 Battle scars | S | C | Scorch, craters, glassed nuke ground, tread marks that stay | V2 |
 | I6b Selection and order input | M | C | Area command drag, smart box select, auto-groups per factory, camera keys, the keys-editor leftovers | M6, V11, I6a |
 | I12 Unit portraits | S | C | Build buttons, selection panel and database show a picture baked from each model, made again by itself when a model changes | I5 |
 
-Pairs: U6 ∥ I6b, U7 ∥ V8, U8 ∥ I12, E9 then A9 beside a client agent. U6 ∥ U7 is safe (new files only).
+Pairs: U6 ∥ I6b, U7 ∥ V8, U8 ∥ I12, E9 beside a client agent. U6 ∥ U7 is safe (new files only).
 The owner sees: the full Forged Alliance roster (the new units with simple models), mirrored team maps with eroded valleys, a
 battlefield that keeps its scars.
 
-### Wave 21 — The opponent
+### Wave 21 — Reliability, replays, shadows (was "The opponent": its AI modules are not to be done)
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
-| A10 AI engagement, retreat, siege | M | S | Armies fight when they would win, pull back when they would lose, break a fortified front: lopsided games end | A8, A9 |
-| A11a AI roster by niche | M | S | Every role of both factions is built and used | A8, A9, U6-U8 |
-| A11b AI abilities | M | S | The AI uses every ability and mechanic through small handlers | A11a, A10 (same wave), U5 |
+| A10 AI engagement, retreat, siege ⛔ not to be done (owner, 2026-12-24) | M | S | Armies fight when they would win, pull back when they would lose, break a fortified front: lopsided games end | A8, A9 |
+| A11a AI roster by niche ⛔ not to be done (owner, 2026-12-24) | M | S | Every role of both factions is built and used | A8, A9, U6-U8 |
+| A11b AI abilities ⛔ not to be done (owner, 2026-12-24) | M | S | The AI uses every ability and mechanic through small handlers | A11a, A10 (same wave), U5 |
 | E11 Host migration | M | S | The host can leave or crash and the game goes on; the reconnect and load-lobby leftovers | — |
 | E15 Packaging and crash reports | S | S | "Report a problem" writes one bundle an agent can replay; the package tests itself | E12 |
 | V10 Shadows | S | C | Crisp stable shadows up close, trees and wrecks cast and receive them, a contact shadow under each unit (crossfade between levels: R7, section 5a) | V1 |
 | I7 Replays, observers, end screen | M | C | Replay timeline with event markers and graphs, observer panels, end-screen tabs | I5, A8, V11; not beside E11 |
 | I11 Announcer completion | S | C | Every SupCom announcement, in a radio voice | M1 |
 
-Pairs: A10 ∥ A11a, then A11b; E11 ∥ V10; E15 ∥ I7; I11 beside any sim agent.
-The owner sees: an opponent that retreats, sieges and uses everything; a game that survives the host.
+Pairs: E11 ∥ V10; E15 ∥ I7; I11 beside any sim agent.
+The owner sees: a game that survives the host, a replay timeline, crisp shadows.
 
-### Wave 22 — Personalities, allies, closing
+### Wave 22 — Closing (the personalities and the allied AI are not to be done)
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
-| A12 Personalities and difficulty | M | S | Rush, Turtle, Tech, Balanced, Adaptive at Easy / Normal / Hard, optional labelled AIx multipliers, with their lobby rows | A8, A11a, M8 |
-| A13 The AI as an ally | M | S | An allied AI answers pings, shares overflow, joins attacks and says what it does | A8, A9 |
+| A12 Personalities and difficulty ⛔ not to be done (owner, 2026-12-24) | M | S | Rush, Turtle, Tech, Balanced, Adaptive at Easy / Normal / Hard, optional labelled AIx multipliers, with their lobby rows | A8, A11a, M8 |
+| A13 The AI as an ally ⛔ not to be done (owner, 2026-12-24) | M | S | An allied AI answers pings, shares overflow, joins attacks and says what it does | A8, A9 |
 | V13 Art direction, second pass | S | C | One coherent look across factions and biomes (palettes, exposure, sun; no model is redrawn), judged on the fixed shot list | every V module of the waves |
 
 Closing of the plan (orchestrator): the nightly tier, both release packages, the fidelity, coverage and performance
@@ -305,23 +321,23 @@ reports into `docs/`, section 9 filled with the measured numbers.
 ## 7. Dependency chains (what blocks what)
 
 ```
-A1 ─► A3, A2 ─► A4 ─► A5, A7 ─► E5, E8          A2 ─► A6        A1 ─► A8 ─► A9 ─► A10 ∥ A11a ─► A11b ─► A12, A13
+A1 ─► A3, A2 ─► A4 ─► A5, A7 ─► E5, E8          A2 ─► A6        A1-A4 ─► A14 ─► E3, U6-U8        (⛔ A9-A13: not to be done)
 M1 ─► M2 ─► M6 ─► M9        M3 ─► M4 ─► U1 ─► U4 ─► E7 ◄─► U10        M4, U1 ─► M5, U5        M7 ─► U5, U9
-U2 ─► U3 ─► U4, U8          U1 ─► U6, U7 ─► A11a                      E8 ─► U4
-E1 ─► E2 ─► E3, E5 ─► E6 ─► E7        E1 ─► E4        E13 ─► E10 ─► E9 ─► A9        E12 ─► E15
+U2 ─► U3 ─► U4, U8          U1 ─► U6, U7                              E8 ─► U4
+E1 ─► E2 ─► E3, E5 ─► E6 ─► E7        E1 ─► E4        E13 ─► E10 ─► E9              E12 ─► E15
 E2, E3, E4, E13 ─► E16      V2, V9, E1, E4 ─► V14       (81 km maps: E16 + V14)
 V1 ─► V2 ─► V8, V9          V1 ─► V3 ─► V5 ─► V6        V3 ─► V7    V1 ─► V10
 VK8 ─► V14 ─► R9, R11       S1 ─► R7        (track R: its own chain is in its section 7; the waves wait for VK8's switch, section 5b, and for nothing else of R, C or the library)
 I5 ─► I1, I3, I7, I12       I9 ─► I10        M2, M5, M6, M8 ─► I2        M6, V11, I6a ─► I6b        M8 ─► I8
 ```
-The longest chain is M3 → M4 → U1 → U4 → E7 / U10 (waves 14-19), then the units and the AI on top of it (20-22).
+The longest chain is M3 → M4 → U1 → U4 → E7 / U10 (waves 14-19), then the units on top of it (20).
 A module that slips moves its chain, not the whole wave: the modules beside it have other needs.
 
 ## 8. Rules every brief of this plan carries
 
 Besides AGENT_RULES and the track file section of the module:
 1. **Coverage and scenario** (from wave 14): a module that adds or changes a sim mechanic adds its `CoverageEvent`
-   ids and one A2 scenario that exercises it; the coverage gate then keeps it alive.
+   ids and one A2 scenario that exercises it; the coverage gate then keeps it alive. A new or changed unit passes the roster check (from A14).
 2. **Reference hash**: one re-baseline per merge, the reason in the commit; from A6 on, the replay corpus says
    which behaviours changed: the re-baseline commit runs `python3 -I tools/test/rebless.py` and the report names the moved entries.
 3. **Performance**: sim modules print the standard bench before and after (budget ±10 % unless the module says
@@ -331,8 +347,8 @@ Besides AGENT_RULES and the track file section of the module:
    functions tested without raylib; screenshots at 1280×720 and 1920×1080.
 5. **Data**: roles, never unit ids, in code; a new blueprint field defaults to today's behaviour; a number comes from
    the reference sheet or is listed in `docs/balance/` "Exceptions" with its reason.
-6. **AI**: only A8-A13 change how the AI plays, under the rule of section 3. Any other module keeps AI matches
-   running (no crash, no stuck game) and leaves "the AI should use X" to A11a / A11b through the coverage report.
+6. **AI**: no module changes how the AI plays (owner, 2026-12-24; section 3). Every module keeps AI matches running (no crash, no desync, no hang)
+   and writes no "the AI should use X" line; that a new unit or mechanic works is proven by the roster check and by its scenario.
 7. **Sound and picture are judged by instruments first** (audio metrics, image checks, the shot list), then by the
    owner on the contact sheet of the wave.
 8. **Nothing of section 5a is built in a wave.** A new unit gets one simple model from the builders of its shape family
@@ -342,7 +358,7 @@ Where two tracks meet, one owns the work:
 
 | Meeting point | Owner | The other side |
 |---|---|---|
-| AI resource / build multipliers | M8 (the sim multiplier, the option) | A12: personalities, difficulty, the lobby label |
+| AI resource / build multipliers | M8 (the sim multiplier, the option) | (A12, ⛔ not to be done: personalities, difficulty, the lobby label) |
 | HQ and support-factory rule | U8 | — (no M module) |
 | Fire Beetle detonate order | U7 | I2 gives it a button |
 | Turret yaw and pitch per weapon, shot counter in the snapshot | V5 (additive snapshot fields) | U1 names the same parts in `Mount` / `Muzzles` |
@@ -352,14 +368,14 @@ Where two tracks meet, one owns the work:
 | Veterancy thresholds per unit | U1 (the field) | M5 (the rule) |
 | Snapshot leak of wrecks and deposits | M7 | A3 detects it |
 | Eroded terrain (was V12) | E9 | V2 reads the flow mask when it exists |
-| Map markers | E10 | A9 and I8 read them |
+| Map markers | E10 | I8 reads them (A9 is not to be done) |
 | Launch kind in the snapshot | M1 | I11 uses it |
 | Migration report on load; load-lobby read-only panels; chat during catch-up | E13; E11; E11 | I8 only styles |
 | Lines of structures | done (`Input/PlacementLine.cs`) | grids, walls, templates: I6a |
-| Rows for a new option in setup and lobby | the module that adds the option (M8, A12) | I8: the map browser and the layout |
+| Rows for a new option in setup and lobby | the module that adds the option (M8) | I8: the map browser and the layout |
 | Bench loads at 2048 / 16k units | E3 adds them to A5's set | — |
 | Cross-OS golden run | E12 (tool and instructions) | A4 (`check.py golden`), E15 (package smoke test) |
-| Maps of 40 and 81 km | sim: E1 (limits, probe), E2, E4, E16; client: V14 | A9 (AI maps at a reduced resolution), A5 (bench loads), I8 (the sizes in setup and lobby) |
+| Maps of 40 and 81 km | sim: E1 (limits, probe), E2, E4, E16; client: V14 | A5 (bench loads), I8 (the sizes in setup and lobby) |
 | How units, props, icons and ground are drawn; levels of detail | track R (section 5a here; the details in its section 8) | V8, V10, V14, I12, S2, S3; a wave module keeps only the part section 5a leaves it, whether its partner in track R is merged or not |
 
 ## 9. Targets (today → end of the plan)
@@ -375,9 +391,10 @@ Where two tracks meet, one owns the work:
 | Chokepoint | no test | 200 tanks through a 6-cell gap at ≥ 80 % of free flow, none stuck > 3 s | E5 |
 | Roster | 2 SC1 structures, 13 FA units and the eggs missing | none missing | U6, U7 |
 | Numbers | median drift from FAF: mass 22 %, health 26 %, range 18 % | drift only in the listed exceptions | U3, U4 |
-| Mechanics exercised by tests | unknown (AI: 6 of 31 command types) | every command type, order and ability fires in the merge gate or in a scenario | A1, A2 |
-| Lopsided AI games that stall | 21 of 69 | ≤ 6 of 69; finished games ≥ 80 of 96 | A10 |
-| AI roster | most units since wave 5 unused | every role built, every ability fired ≥ 3 times in the soak; ≥ 50 % wins against `Classic` | A11a, A11b |
+| Mechanics exercised by tests | unknown (AI: 6 of 31 command types) | every command type, order and ability fires in the merge gate or in a scenario | A1, A2, A14 |
+| Units exercised by tests (2026-12-24) | 92 of 162 built in the AI matrix | all of them built, moving, shooting and dying at every merge | A14 |
+| Lopsided AI games that stall | 21 of 69 | ⛔ dropped with A10 (was ≤ 6 of 69; finished games ≥ 80 of 96) | — |
+| AI roster | most units since wave 5 unused | ⛔ dropped with A11 (was every role built, every ability fired ≥ 3 times in the soak); the units are A14's row | — |
 | Sound | no test | every buffer inside its level, spectrum and length window | I9 |
 | Units on screen (track R) | 4,794 units: 4.2 ms of CPU per frame; 16k never measured | 16k units: CPU frame ≤ 4 ms, units ≤ 4 ms GPU, a fight at 60 FPS (track R section 10) | R1, R3-R7, R13 |
 | LAN | the host's loss ends the game; mixed OS unverified | host migration; a desync names its field; the Windows run recorded | E11, E12 |
@@ -398,7 +415,7 @@ keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopside
 
 ## 10. Size and cost
 
-- 74 modules, about 98,500 lines: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37
+- 75 modules (6 of them not to be done since 2026-12-24), about 98,500 lines when planned: the same order as the whole first plan (about 110,000 lines in waves 1-12, 37
   days).
 - At the cost measured on waves 6-11 (6-9 $ per 1,000 lines at list price): about
   **600-900 $ at list price**, on the subscription a matter of usage windows. One module takes 2-4 agents.
@@ -423,7 +440,7 @@ keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopside
   change, one-click problem reports (E11, E12, E13, E15).
 - **Sound and picture**: adaptive layered music instead of hard track switches, distance filtering (I10); persistent
   battle scars, a cinematic replay camera (V8, V11).
-- **AI**: an intent overlay that shows why the AI acts, personalities, an ally that answers pings (A8, A12, A13).
+- **AI**: an intent overlay that shows why the AI acts (A8, done). Personalities and an ally that answers pings (A12, A13): ⛔ not to be done.
 
 ## 12. Not planned, and why
 
@@ -452,7 +469,7 @@ keys and all fire. **AI games** (`aimatrix nvn`, 96 games): 78 finished, lopside
 4. Teams locked for the whole game; share condition default Full Share, Share Until Death selectable.
 5. HQ and support factories (FAF) as the factory rule; the plain upgrade stays possible on the HQ.
 6. AIx multipliers: resources and build rate only, labelled in the lobby, never map vision.
-7. The AI back in the program, under the rule of section 3.
+7. The AI back in the program, under the rule of section 3. (**Overruled by the owner on 2026-12-24**: no AI development.)
 8. Look: realistic materials with a slightly stylised palette and strong team colours.
 9. Map sizes: **40 km and 81 km, both full sizes of the game** (owner, 2026-11-16: "le mappe anche 80*80 devono
    essere"; the draft had 81 km decided at the end from measured numbers): modules E1, E2, E4, E16 and V14. Unit
@@ -527,3 +544,7 @@ the props of big maps stay as they are.
   R2 dropped, 14,500 → 26,800 lines; Vulkan left section 12. Which modules of the waves wait for it was question R-Q6 of track R.
 - 2026-12-22, night, the owner: the engine first, everything else waits at a restart point (new section 5b: VK8's switch to Vulkan). It answers R-Q6 and
   goes further. No module changed wave.
+- 2026-12-24, the owner: **no AI development** ("lo sviluppo dell'ai verrà ignorato: non cancellarla dal piano semplicemente segna che non deve essere fatta"): A9, A10,
+  A11a, A11b, A12, A13 marked ⛔, texts kept (section 3); the two AI targets of section 9 dropped. In exchange "un altro sistema di testing (non deve essere troppo
+  complicato)": new module **A14 Roster check** (S), first in wave 18. 74 → 75 modules, 25 left to do. **Orchestrator and agents on Sonnet at medium effort** (section 4,
+  item 7; WORKFLOW "Owner decisions").
