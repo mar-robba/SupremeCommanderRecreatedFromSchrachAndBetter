@@ -80,7 +80,6 @@ writing a brief, search here for the files it touches)
 - 4096 map from 700 up: the pale patches of the grass repeat in a regular pattern; not compared with OpenGL (VK6; R11).
 - `src/Rts.Client/Rendering/Scene/SceneWrecks.cs`, `Choose`: at the strategic zoom it still makes and sends the camera's list, though no wreck is drawn as a model (VK7; R9).
 - `src/Rts.Client/UI/ResourceBar.cs`, `barW`: 120 are kept behind the bar, but the two rates and "STALL" need about 145: the energy icon covers the end of the mass bar's "STALL"; on both engines, older than track R (the next interface module).
-- Pass "world" near the ground cost about 1.1 ms more than OpenGL's ground, sky and resolve (archipelago, camera 40, 1080p); since VK6 (c) the ground reads only the layers that show: not timed again yet (VK6; the orchestrator, on a quiet machine).
 - `AlertMonitor`, no test says that "EXPERIMENTAL DETECTED" comes at the sighting and not before; seen by hand (VK6; whoever edits it next).
 - `src/Rts.Client/Rendering/MeshBuilder.cs:314`, the colours are copied before `BakeAo` applies the faction palette: bodies and turrets never get it, the near body of
   units with moving parts does (V13; OpenGL only: Vulkan has the right colours, approved by the owner 2026-12-24; not repaired on its own, it goes with OpenGL in VK8).

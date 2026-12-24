@@ -4536,7 +4536,7 @@ crooked; stealth fields are true circles; who stands deep under water has a fain
 **What the reviews found, repaired before the merge.** Radar contacts with no unit and no last-seen structure ended the game (R6); the commander was gone for up to 0.1 s at the end of its arrival, at every start of a game (R5 a).
 
 **Checked.** Every new test was seen red once with a fault made on purpose. OpenGL's whole reference run after the merge: of the 211 pictures taken before the join too, 6 differ (four by the version text of the menu, two by one pixel); the other 49 were compared with `reference-r1`: at most 0.2 % of the pixels, the two that differ most looked at, no harm.
-**Numbers.** Bars with the option "always", 16,000 units: 1.4 to 1.6 ms of the processor a frame in 2D calls, about 0.2 on the card's path (another load: an upper bound). The rest is not timed yet, nor what "world" wins since the ground reads fewer layers.
+**Numbers.** Bars with the option "always", 16,000 units: 1.4 to 1.6 ms of the processor a frame in 2D calls, about 0.2 on the card's path (another load: an upper bound). Timed after the merge on a quiet machine (2026-12-24, 22:14): the ground that reads fewer layers takes the card's frame from 7.6 to 5.2 ms near the ground and from 5.4 to 4.95 at 200 (archipelago; OpenGL 6.8 and 5.75). Crowds of 16,000 on both engines: track R, 1.5.
 
 ### (VK7 a) Trees and rocks on Vulkan — report (merged 2026-12-24, d2545c11)
 Eleventh module of track R, first half of VK7 (a); the wrecks are the second and not begun. Six agent runs on Opus and one review (merge). 25 files, +1,272 -22. Merge gate on b234ed58 (one gate for this and R4) in 11:15: 15 lines green (1,458 client tests, 94 of the card).
