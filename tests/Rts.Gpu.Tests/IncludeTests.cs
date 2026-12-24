@@ -211,6 +211,93 @@ public class IncludeTests
         device.Destroy(nearest);
     });
 
+    record struct SkyPoint(Vector4 Direction, Vector4 PlaceAndScreen);
+    record struct SkyResult(Vector4 Color, Vector4 Ray, Vector4 OnGround);
+    record struct CheckSkyParameters(ulong View, ulong Sun, ulong Sky, ulong Points, ulong Results);
+
+    /// <summary>(VK5) The sky, the clouds' shade and the light on the sea bed after <see cref="WaterSkyMath"/> and the text of Shaders.Sky.cs and Shaders.Water.cs;
+    /// the ray of a point of the screen is that of FrameView.Ray, and leads back to the point.</summary>
+    [Fact]
+    public void TheSkyIsThatOfItsRuleAndRaysLeadToTheirPixel() => CpuDevice.Run(device =>
+    {
+        const int side = WaterSkyMath.NoiseSize;
+        byte[] lattice = WaterSkyMath.NoiseLattice();
+        TextureHandle noise = device.CreateTexture("test", "noise", side, side, GpuFormat.Rgba8, GpuTextureUse.Sampled);
+        device.UploadTexture(noise, lattice);
+        SamplerHandle repeating = device.CreateSampler("repeating", linear: true, repeat: true);
+        Vector3 toSun = Vector3.Normalize(new(0.5f, 0.7f, 0.3f)), offset = new(30, 45, -60), light = new(1.05f, 0.98f, 0.88f);
+        const float time = 37, wind = 4, fov = 0.8f, aspect = 1.6f, clouds = 220, seconds = 12;
+        var view = View.Of(new(500, 8, 300), offset, Vector3.UnitY, fov, aspect, 0.5f, 0);
+        var sun = new Sun { Direction = new(toSun, 0), Color = new(light, 0) };
+        var sky = new Sky
+        {
+            Horizon = new(0.63f, 0.71f, 0.79f), Top = new(0.2f, 0.4f, 0.75f), Abyss = new(0.03f, 0.05f, 0.09f), DiscFrom = 0.99965f, DiscGain = 5, CloudsFrom = 0.5f, CloudHeight = clouds,
+            CloudThin = new(1, 0.95f, 0.9f), CloudThick = new(0.4f, 0.42f, 0.5f), Shade = 0.42f, Drift0 = WaterSkyMath.Wind * (wind * time), Drift1 = WaterSkyMath.Wind * (wind * 1.6f * time),
+            ToCloud = -WaterSkyMath.ShadowXz(Vector2.Zero, toSun, clouds), Noise = device.NumberOf(noise), Repeating = device.NumberOf(repeating), Caustics = 0.8f, Time = seconds,
+        };
+        SkyPoint[] points = [.. Enumerable.Range(0, 400).Select(i => new SkyPoint(
+            new(i % 40 == 0 ? toSun : Vector3.Normalize(new(MathF.Sin(i * 2.4f), i % 7 / 4f - 0.3f, MathF.Cos(i * 2.4f))), i % 5 * 0.4f - 0.2f),
+            new(i * 13.7f - 900, i * 7.3f % 510, i % 9 / 4f - 1, i % 11 / 5f - 1)))];
+        SkyResult[] Sky(Sky given) => MemoryMarshal.Cast<byte, SkyResult>(Compute(device, "check-sky.comp", points.Length, [Bytes(view), Bytes(sun), Bytes(given), Bytes(points)],
+            [points.Length * Marshal.SizeOf<SkyResult>()], (a, _) => new CheckSkyParameters(a[0], a[1], a[2], a[3], a[4]))[0]).ToArray();
+        SkyResult[] made = Sky(sky), none = Sky(sky with { Shade = 0, Caustics = 0 });
+
+        float Noise(Vector2 p, int channel) => WaterSkyMath.NoiseAt(lattice, side, p, channel);
+        Vector2 step = new(17.1f, 9.7f);
+        float Thin(Vector2 at) { Vector2 p = WaterSkyMath.CloudUv(at, time, 1, wind); return Noise(p, 2) * 0.62f + Noise(p * 2.07f + new Vector2(5.2f, 1.3f), 3) * 0.38f; }
+        float Cover(float thick, Vector2 at) => Smooth(0.46f, 0.66f, thick * 0.72f + Thin(at) * 0.28f);
+        // The filter of a texture has weights in 256ths: at the steepest place of a cloud that is a few hundredths.
+        void Close(float expected, float value, string what) => Assert.True(MathF.Abs(expected - value) < 0.02f, $"{what}: {expected} by the rule, {value} in the shader");
+        int clouded = 0, bright = 0, shaded = 0, net = 0;
+        Vector3 forward = Vector3.Normalize(-offset), right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitY)), up = Vector3.Cross(right, forward);
+        for (int i = 0; i < points.Length; i++)
+        {
+            Vector3 dir = points[i].Direction.AsVector3();
+            Vector2 place = new(points[i].PlaceAndScreen.X, points[i].PlaceAndScreen.Y), onScreen = new(points[i].PlaceAndScreen.Z, points[i].PlaceAndScreen.W);
+            Vector3 color;
+            if (WaterSkyMath.DomeXz(dir, clouds) is not { } dome) color = Vector3.Lerp(sky.Horizon, sky.Abyss, MathF.Pow(MathF.Min(-dir.Y * 1.6f, 1), 0.6f));
+            else
+            {
+                float s = MathF.Max(Vector3.Dot(dir, toSun), 0), thick = 0;
+                Vector2 p = WaterSkyMath.CloudUv(place + dome, time, 0, wind);
+                for (int octave = 0; octave < 4; octave++, p = p * 2.03f + step) thick += Noise(p, octave) * (0.5f / (1 << octave));
+                float cloud = Cover(thick, place + dome) * Smooth(0, 0.22f, dir.Y);
+                color = Vector3.Lerp(sky.Horizon, sky.Top, MathF.Pow(dir.Y, 0.55f)) + light * (MathF.Pow(s, 6) * 0.14f + MathF.Pow(s, 48) * 0.3f + Smooth(0.9995f, 0.99969f, s) * 5);
+                Vector3 lit = Vector3.Lerp(sky.CloudThin, sky.CloudThick, Smooth(0.55f, 1, cloud) * 0.3f) * (0.82f + 0.35f * MathF.Pow(s, 3));
+                if (cloud > 0.5f) clouded++;
+                if (color.X > 3) bright++;
+                color = Vector3.Lerp(color, Vector3.Lerp(sky.Horizon, lit, 0.5f + 0.5f * Smooth(0, 0.3f, dir.Y)), cloud * 0.92f);
+            }
+            float close = 0.02f * MathF.Max(1, color.Length());
+            Assert.True(Vector3.Distance(color, made[i].Color.AsVector3()) < close, $"direction {dir}: {color} by the rule, {made[i].Color} in the shader");
+
+            Vector2 at = place + sky.ToCloud, q = WaterSkyMath.CloudUv(at, time, 0, wind);
+            float left = 1 - 0.42f * Cover((Noise(q, 0) * 0.5f + Noise(q * 2.03f + step, 1) * 0.25f) * 1.253f, at);
+            Close(left, made[i].OnGround.X, $"clouds over {place}");
+            float depth = points[i].Direction.W, a = 0, b = 0;
+            Vector2 w = place * 0.55f;
+            if (depth > 0)
+            {
+                a = 1 - MathF.Min(MathF.Abs(Noise(w + new Vector2(0.31f, 0.19f) * seconds, 0) - Noise(w * 1.37f + new Vector2(-0.23f, 0.29f) * seconds + new Vector2(3.7f), 1)) * 4.2f, 1);
+                b = 1 - MathF.Min(MathF.Abs(Noise(w * 2.3f + new Vector2(-0.41f, 0.27f) * seconds + new Vector2(9.1f), 2) - Noise(w * 2.9f + new Vector2(0.37f, 0.33f) * seconds + new Vector2(1.9f), 3)) * 5, 1);
+            }
+            float caught = (MathF.Pow(a, 4) + MathF.Pow(b, 4) * 0.5f) * Smooth(0, 0.35f, depth) * MathF.Exp(-depth * 0.22f) * 0.8f;
+            Assert.True(MathF.Abs(caught - made[i].OnGround.Y) < 0.08f, $"light on the bed at {place}, {depth} deep: {caught} by the rule, {made[i].OnGround.Y} in the shader");
+            Assert.Equal((1, 0), (none[i].OnGround.X, none[i].OnGround.Y));
+            if (left < 0.8f) shaded++;
+            if (caught > 0.3f) net++;
+
+            // FrameView.Ray has y up, the shader y down.
+            Vector3 ray = made[i].Ray.AsVector3(), expected = forward + (right * (onScreen.X * aspect) - up * onScreen.Y) * MathF.Tan(fov / 2);
+            Assert.True(Vector3.Distance(Vector3.Normalize(expected), Vector3.Normalize(ray)) < 1e-5f, $"ray of {onScreen}: {expected} by the rule, {ray} in the shader");
+            Vector4 back = Vector4.Transform(new Vector4(ray * 700, 1), view.ToScreen);
+            Assert.True(Vector2.Distance(onScreen, new Vector2(back.X, back.Y) / back.W) < 1e-4f, $"the ray of {onScreen} leads to {back / back.W}");
+        }
+        Assert.True(clouded > 40 && bright >= 4 && shaded > 40 && net > 40, $"clouded {clouded}, sun's disc {bright}, shaded {shaded}, net of light {net}: too little was compared");
+        device.Destroy(noise);
+        device.Destroy(repeating);
+    });
+
     /// <summary>A shadow map whose left half is covered at depth 0.5; the matrix leaves places as they are.</summary>
     [Fact]
     public void TheShadowMapIsReadFiveTimesWithItsTolerance() => CpuDevice.Run(device =>
@@ -222,12 +309,13 @@ public class IncludeTests
         (float X, float Z, float Lit)[] cases =
         [
             (-0.5f, 0.7f, 1), (-0.5f, 0.3f, 0), (0.5f, 0.3f, 1), // over what casts, under it, beside it
-            (-0.5f, 0.499f, 1), (-0.5f, 0.498f, 0),              // the tolerance, 0.0015
+            (-0.5f, 0.4986f, 1), (-0.5f, 0.4984f, 0),            // the tolerance: 0.03 map units and half a texel of 0.01, of a depth of 23.333
+            (-0.925f, 0.3f, 0.15625f), (-0.95f, 0.3f, 0.5f),     // the shade fades over the last tenth of the map
             (-1.5f * texel, 0.3f, 0), (-0.5f * texel, 0.3f, 0.2f), (0.5f * texel, 0.3f, 0.8f), (1.5f * texel, 0.3f, 1), // over the edge
             (-1.2f, 0.3f, 1), (-0.5f, 0, 1), (-0.5f, -0.1f, 1),  // outside the map, behind it
         ];
         var points = cases.Select(c => Point(c.X, 0, c.Z, Vector3.UnitY, Vector3.One)).ToArray();
-        var sun = new Sun { ToShadow = Matrix4x4.Identity, Direction = Vector4.UnitY, Color = Vector4.One };
+        var sun = new Sun { ToShadow = Matrix4x4.Identity, Direction = new(0, 1, 0, 0.01f), Color = new(1, 1, 1, 0.0015f / 0.035f) };
         LitResult[] made = Light(device, sun, default, default, points, map, comparing, commands =>
         {
             commands.Pass("cast").Depth(map).Begin();
@@ -241,8 +329,8 @@ public class IncludeTests
             Near(new Vector3(0.3f + 0.65f * cases[i].Lit), made[i].Dull, $"{cases[i]}");
         }
         Assert.Equal(1, Light(device, sun, default, default, [points[1]])[0].ShadowAndVisibility.X); // no shadow map
-        // The normal moves the place by 0.06: from under the middle, along x, out of the shade.
-        Assert.Equal(1, Light(device, sun, default, default, [Point(-0.01f, 0, 0.3f, Vector3.UnitX, Vector3.One)], map, comparing, commands =>
+        // The normal moves the place by 0.02 and 1.5 texels, here 0.065: from under the middle, along x, out of the shade.
+        Assert.Equal(1, Light(device, sun with { Direction = new(0, 1, 0, 0.03f) }, default, default, [Point(-0.01f, 0, 0.3f, Vector3.UnitX, Vector3.One)], map, comparing, commands =>
         {
             commands.Pass("kept").Depth(map, clear: false).Begin();
             commands.EndPass();

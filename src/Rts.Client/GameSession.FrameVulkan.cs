@@ -65,9 +65,31 @@ public sealed partial class GameSession
         _selectedSet.Fill(cur, _selection.Selected);
 
         Draw2D.Clear(new Colour(118, 150, 185, 255));
-        // THE SCENE (VK5): its passes are recorded here, through Gfx.Frame.Commands, the last one into Gfx.Frame.Target
-        // (how: VulkanFrame). In: ctx, cur, prev, alpha, dt, _interp.NewEffects, _camera.Camera.
+        // THE SCENE (VK5): its passes, the last one into Gfx.Frame.Target.
+        FrameView.Of(_camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), CameraZoomMath.Far, GameWindow.Width(), GameWindow.Height());
+        Atmosphere.Update(_camera.Distance);
+        WaterSky.SyncClock(cur.Tick, alpha); // the clouds' clock; with VK6 the effects set it, as in the other frame
+        // What Draw3D draws, collected for the world's last draw: the calls of the other frame, in its order.
+        SelectionBrackets.DrawWorld(ctx, _selection, cur, alpha);
+        _rangeRings.Draw(ctx, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift)));
+        OrderMarkers.DrawWorld(ctx, _selection);
+        TransportOverlay.DrawWorld(ctx, _selectedSet, cur);
+        HitboxOverlay.DrawWorld(ctx, cur, alpha);
+        ctx.Feedback.Draw();
+        _stratHud.DrawWorld(cur);
+        TeleportHud.DrawWorld(ctx, _selection, cur);
+        if (interactive) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); }
+        _prof.Lap("shapes3d");
+        Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha);
         _prof.Lap("scene");
+        if (!BareScene.Shows(ScenePart.Flat)) // (VK5) --bare
+        {
+            _prof.End();
+            PerfLog.Tick(_prof, _perf, cur);
+            _studio?.AfterFrame();
+            _shot?.AfterFrame(_prof);
+            return;
+        }
 
         OrderOverlay.DrawScreen(ctx, _selectedSet, _selection, cur, alpha, interactive && (UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift))); // (I3) order queues
         _prof.Lap("orders");

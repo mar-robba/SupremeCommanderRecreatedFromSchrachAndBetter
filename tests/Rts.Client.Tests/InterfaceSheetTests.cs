@@ -204,6 +204,7 @@ public class InterfaceSheetTests
             Directory.CreateDirectory(References);
             Png.Save(first, reference);
             File.WriteAllText(madeWith, driver + "\n");
+            Assert.Fail($"'{name}' has a new reference: look at it, then run again without RTS_GPU_BLESS");
         }
         var expected = Png.Load(reference);
         Assert.Equal((expected.Width, expected.Height), (first.Width, first.Height));
@@ -322,15 +323,19 @@ public class InterfaceSheetTests
     public void TheStructuresOfTheShadersAreTheirTwins()
     {
         var types = typeof(VulkanDraw2D).Assembly.GetTypes().Where(t => t.IsValueType).ToLookup(t => t.Name);
-        var seen = new HashSet<string>();
+        var compared = new HashSet<string>();
         var wrong = new List<string>();
         foreach (var (shader, structure) in SpirvStructs.Shared(typeof(VulkanDraw2D).Assembly))
         {
-            if (types[structure.Name].ToList() is [var twin]) wrong.AddRange(SpirvStructs.Differences(structure, twin).Select(d => $"{shader}: {d}"));
-            else if (structure.Name.StartsWith("Flat")) wrong.Add($"{shader}: '{structure.Name}' has no C# struct of its name");
-            seen.Add(structure.Name);
+            var named = types[structure.Name].ToList();
+            if (named.Count > 1) named.RemoveAll(t => t.Namespace != typeof(ShaderData.View).Namespace); // the model studio has a View too
+            if (named is not [var twin]) continue;
+            wrong.AddRange(SpirvStructs.Differences(structure, twin).Select(d => $"{shader}: {d}"));
+            compared.Add(structure.Name);
         }
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
-        Assert.Superset(new HashSet<string> { "FlatShape", "FlatParameters" }, seen);
+        string[] all = ["FlatShape", "FlatParameters", "View", "Sun", "Fog", "Sky", "Lights", "Ground", "GroundCorner", "GroundPiece", "Deposit", "GroundParameters", "DepositParameters", "SkyParameters", "WorldShape", "WorldShapeParameters",
+            "BloomParameters", "CompositeParameters"];
+        Assert.True(!all.Except(compared).Any(), "without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
     }
 }

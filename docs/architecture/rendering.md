@@ -96,6 +96,46 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   reason at the top of the file. The `state hash` line after a fixed-clock picture tells the sim from the client: equal hashes and
   different pixels = the fault is in the drawing.
 
+## The scene on Vulkan (VK5: `Rendering/Scene/`)
+
+- `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan, `--gfx vk`. `ScenePasses.Record` is
+  the order of the passes: "sun shadow" (when something casts), "world" (ground, deposits, sky, then what `Draw3D` drew; 4 samples or 1, resolved in the pass), "bloom",
+  then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
+  share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
+  the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
+  steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11). The light of the biome's sky is integrated once per
+  map (`SceneSky.Light`).
+- Bloom (passes "bloom", `scene-bloom.frag`): five halvings of what is above 1 in linear light (softly from 0.75 on: sand at noon must not glow), then up again
+  into targets of their own, each the level of its size plus the smaller one enlarged: nothing is blended and no picture is written from compute. The composite
+  adds it at `PostFx.BloomStrength` before the tone map.
+- Point lights: `Lights.Fill` puts what `LightGrid.Select` and `Bin` choose into one buffer (`lights.glsl`), once per frame in `ScenePasses.Record`; a shader
+  gets its address and multiplies `LightsOn` by its own color. Lights that effects add for a frame must be there before `Record`; who brings the effects (VK6)
+  calls `Lights.Update` for the timed ones. On the ground 256 of them with full cells cost about 1.8 ms of "world" at 1080p with 4 samples (Radeon 780M at 1050
+  MHz, under load), and 0.4 ms of the main thread to choose.
+- The sky (`Scene/SceneSky.cs`, `sky.glsl`) is the last thing in "world", at depth 0 with `GpuPipeline.DepthKept` (tests depth, writes none), so only where no
+  ground is. One sky at every quality level, also below the horizon, where it is what lies round the map: from the haze to the biome's dark `Abyss`.
+- Deposits (`deposits.vert/.frag`, the list in `SceneMap`): one instance each, a net of 6 x 6 cells that takes its heights from the ground's corners, so it
+  lies on slopes too. Never smaller than 5 (mass) or 10 pixels (hydrocarbon). The vertex shader reads the fog grid and drops what was never explored.
+- Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
+  `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
+- The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
+  pass "sun shadow", 2048 x 2048 depth, before "world", and only when something casts: without a caster there is no pass and shaders get number 0. The
+  place for R4's units is marked in `ScenePasses.SunShadow`. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
+  does not move with the camera's height. `Scene/ShadowBoxes.cs` (`--shadow-boxes on|off`): boxes that cast, until the units do.
+- What `Draw3D` draws (range rings, order markers, ferry routes, building ghosts, hit boxes): `VulkanDraw3D` collects one `WorldShape` a line, disc or triangle,
+  `VulkanFrame.Begin` empties the list, `Scene/WorldShapes.cs` draws it in one instanced draw. So every `DrawWorld` of the frame comes **before**
+  `ScenePasses.Record`, and what comes after it does not show. `ScenePasses.Overlays` is the last draw of the world, over sky, water and effects; it tests
+  depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
+  Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground. A circle has only the pieces that
+  the camera of `FrameView.Current` can tell from an arc (12 to 256).
+- **Who adds to "world"** (R4, VK6, VK7): each kind of thing sets its own pipeline and pushes again, also in a pass that ends "world" and begins it once more (water that reads
+  the depth); that pass must then call `_shapes.Declare` too, because the shapes stay last. What is blended cannot end with `ToWorld`: the grain is for solid things. Whoever brings the
+  effects sets the clock of the clouds with them, and `WaterSky.SyncClock` leaves `GameSession.FrameVulkan.cs`.
+- `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
+  brings a part takes it out there. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
+- `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
+  frame); a point of the screen becomes a direction only through `FrameView.Ray`, which needs no far plane.
+
 ## Frame pipeline (V1: `Rendering/PostFx.cs`, `Rendering/PostFxMath.cs`, `Rendering/Shaders/Shaders.PostFx.cs`, client only)
 
 - Order in `GameSession.Frame`: `Draw2D.Clear` → `PostFx.BeginScene` (binds the scene target and clears it) → the 3D

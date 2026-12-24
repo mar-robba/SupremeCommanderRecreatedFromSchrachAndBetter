@@ -37,7 +37,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         Palette = BiomePalettes.For(biome);
         ApplyBiome();
         _waterLevel = DebugWaterLevel ?? terrain.WaterLevel;
-        var ao = ComputeAo();
+        var ao = ComputeAo(_t);
         BakeSelfShadow(); // (9b-2) TerrainRenderer.Shadow.cs: the ground lit factor goes into the chunk vertex colours
         BuildLodChunks(ao); // TerrainRenderer.Lod.cs
         _groundLit = null;
@@ -75,7 +75,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
     }
 
     /// <summary>Cavity ambient occlusion: vertices lower than their neighbourhood get darker.</summary>
-    private float[] ComputeAo()
+    internal static float[] ComputeAo(Terrain _t)
     {
         int vw = _t.Width + 1, vh = _t.Height + 1;
         var ao = new float[vw * vh];

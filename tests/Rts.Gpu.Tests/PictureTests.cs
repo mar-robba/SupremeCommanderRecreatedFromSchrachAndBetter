@@ -43,6 +43,7 @@ public class PictureTests
             Directory.CreateDirectory(Folder());
             Png.Save(new Picture(Side, Side, first), reference);
             File.WriteAllText(madeWith, driver + "\n");
+            Assert.Fail($"'{sample}' has a new reference: look at it, then run again without RTS_GPU_BLESS");
         }
         var picture = Png.Load(reference);
         Assert.Equal((Side, Side), (picture.Width, picture.Height));

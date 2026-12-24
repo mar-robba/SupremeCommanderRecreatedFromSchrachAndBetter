@@ -19,7 +19,6 @@ src/Rts.Client/Rendering/TerrainRenderer.cs | VK5
 src/Rts.Client/Rendering/EffectsRenderer.cs | VK6
 src/Rts.Client/Rendering/ParticleInstances.cs | VK6
 src/Rts.Client/Rendering/QuadBatch.cs | VK6
-src/Rts.Client/Rendering/SelectionRangeOverlay.cs | VK6
 src/Rts.Client/Rendering/ShieldRenderer.cs | VK6
 src/Rts.Client/Rendering/TerrainRenderer.Water.cs | VK6
 src/Rts.Client/Rendering/DetailTextures.cs | R4
@@ -30,6 +29,7 @@ src/Rts.Client/UI/UiGallery.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
 src/Rts.Client/Rendering/PropRenderer.cs | VK7
 tests/Rts.Client.Tests/CadStageTests.cs | VK7
+tests/Rts.Client.Tests/FrameViewTests.cs | VK8
 tests/Rts.Client.Tests/UnitModelMeshTests.cs | VK7
 src/Rts.Client/Rendering/UnitRenderer.Lod.cs | R5
 src/Rts.Client/Rendering/UnitRenderer.Materials.cs | R5

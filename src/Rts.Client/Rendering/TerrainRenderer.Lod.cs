@@ -41,10 +41,10 @@ public sealed unsafe partial class TerrainRenderer
             int w = Math.Min(ChunkSize, _t.Width - cx), h = Math.Min(ChunkSize, _t.Height - cz);
             // Skirt depth per edge (W, E, N=z0, S=z0+h); 0 on the map border.
             var depth = new float[4];
-            if (cx > 0) depth[0] = SkirtDepth(cx, cz, 0, 1, h);
-            if (cx + w < _t.Width) depth[1] = SkirtDepth(cx + w, cz, 0, 1, h);
-            if (cz > 0) depth[2] = SkirtDepth(cx, cz, 1, 0, w);
-            if (cz + h < _t.Height) depth[3] = SkirtDepth(cx, cz + h, 1, 0, w);
+            if (cx > 0) depth[0] = SkirtDepth(_t, cx, cz, 0, 1, h);
+            if (cx + w < _t.Width) depth[1] = SkirtDepth(_t, cx + w, cz, 0, 1, h);
+            if (cz > 0) depth[2] = SkirtDepth(_t, cx, cz, 1, 0, w);
+            if (cz + h < _t.Height) depth[3] = SkirtDepth(_t, cx, cz + h, 1, 0, w);
             var lods = new Mesh[LodStrides.Length];
             float minY = float.MaxValue, maxY = float.MinValue;
             for (int l = 0; l < lods.Length; l++)
@@ -54,7 +54,7 @@ public sealed unsafe partial class TerrainRenderer
     }
 
     /// <summary>Twice the largest |fine − coarse| height along an edge of n cells starting at (x, z), over every stride.</summary>
-    private float SkirtDepth(int x, int z, int dx, int dz, int n)
+    internal static float SkirtDepth(Rts.Sim.Map.Terrain _t, int x, int z, int dx, int dz, int n)
     {
         float err = 0;
         foreach (int s in LodStrides)

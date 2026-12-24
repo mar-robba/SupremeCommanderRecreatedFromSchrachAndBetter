@@ -11,6 +11,95 @@ public class PassTests
     static TextureHandle Target(GpuDevice device, string name = "target", GpuTextureUse use = GpuTextureUse.ColorTarget | GpuTextureUse.Sampled) =>
         device.CreateTexture("test", name, 8, 8, GpuFormat.Rgba8, use);
 
+    /// <summary>(VK5) A target of several levels, a pass without its own pipeline, sizes that are none; and a target smaller than the picture.</summary>
+    [Fact]
+    public void WhatWouldGoWrongInSilenceIsRefused() => CpuDevice.Run(device =>
+    {
+        Assert.Contains("has 3 levels", Refused(() => device.CreateTexture("test", "levels", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget, mips: 3)));
+        TextureHandle half = device.CreateTarget("test", "half", GpuFormat.R11G11B10F, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled, divisor: 2);
+        device.ResizeTargets(9, 6);
+        Assert.Equal((5, 3, GpuFormat.R11G11B10F), device.Describe(half));
+        PipelineHandle cells = device.CreatePipeline(new GpuPipeline("cells") { Compute = Sample.Shader("compute.comp") });
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("draws").Color(half, Vector4.One).Begin();
+        Assert.Contains("before SetPipeline", Refused(() => commands.Draw(3)));
+        Assert.Contains("6x3 of 5x3", Refused(() => commands.Area(6, 3)));
+        commands.Area(4, 2);
+        commands.EndPass();
+        commands.Pass("computes").Begin();
+        Assert.Contains("before SetPipeline", Refused(() => commands.Dispatch(1)));
+        Assert.Contains("none can be below zero", Refused(() => commands.Dispatch(1, -1)));
+        commands.SetPipeline(cells);
+        Assert.Contains("before Push", Refused(() => commands.Dispatch(1)));
+        commands.Push(0L);
+        commands.EndPass();
+        commands.Pass("computes again").Begin(); // what the pass before pushed does not count
+        commands.SetPipeline(cells);
+        Assert.Contains("before Push", Refused(() => commands.Dispatch(1)));
+        commands.EndPass();
+        device.EndFrame();
+        device.Destroy(cells);
+        device.Destroy(half);
+    });
+
+    /// <summary>(VK5) A drawing area is the part of the target from the top left: a render scale draws only there. A single value goes in and comes out.</summary>
+    [Fact]
+    public void ADrawingAreaKeepsTheRestOfTheTarget() => CpuDevice.Run(device =>
+    {
+        TextureHandle target = Target(device), single = device.CreateTexture("test", "single", 8, 8, GpuFormat.R8, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled);
+        PipelineHandle[] pipelines = [.. new[] { GpuFormat.Rgba8, GpuFormat.R8 }.Select(f => device.CreatePipeline(new GpuPipeline("fill " + f)
+            { Vertex = Sample.Shader("triangle.vert"), Fragment = Sample.Shader("triangle.frag"), Color = f }))];
+        GpuCommands commands = device.BeginFrame();
+        foreach (var (into, pipeline) in new[] { (target, pipelines[0]), (single, pipelines[1]) })
+        {
+            commands.Pass("part").Color(into, Vector4.Zero).Begin();
+            commands.Area(6, 4);
+            commands.SetPipeline(pipeline);
+            commands.Draw(3);
+            commands.EndPass();
+        }
+        device.EndFrame();
+        byte[] pixels = device.Read(target), values = device.Read(single);
+        Assert.Equal(64, values.Length);
+        Assert.Contains(Enumerable.Range(0, 64), i => pixels[i * 4 + 3] != 0);
+        for (int i = 0; i < 64; i++)
+        {
+            if (i % 8 >= 6 || i / 8 >= 4) Assert.Equal(0u, BitConverter.ToUInt32(pixels, i * 4));
+            Assert.Equal(pixels[i * 4], values[i]);
+        }
+        foreach (PipelineHandle p in pipelines) device.Destroy(p);
+        foreach (TextureHandle t in (TextureHandle[])[target, single]) device.Destroy(t);
+    });
+
+    /// <summary>(VK5) What is drawn with <see cref="GpuPipeline.DepthKept"/> comes where nothing nearer is, also at the same depth, and leaves the depth as it was.</summary>
+    [Fact]
+    public void KeptDepthHidesAndStaysAsItWas() => CpuDevice.Run(device =>
+    {
+        TextureHandle target = Target(device), depth = device.CreateTexture("test", "depth", 8, 8, GpuFormat.Depth32, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
+        var solid = new GpuPipeline("solid") { Vertex = Sample.Shader("check-depth.vert"), Depth = true };
+        PipelineHandle first = device.CreatePipeline(solid), kept = device.CreatePipeline(solid with { Name = "kept", Fragment = Sample.Shader("check-depth.frag"), Color = GpuFormat.Rgba8, DepthKept = true });
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("solid").Depth(depth).Begin();
+        commands.SetPipeline(first);
+        commands.Draw(6);
+        commands.EndPass();
+        commands.Pass("kept").Color(target, Vector4.Zero).Depth(depth, clear: false).Begin();
+        commands.SetPipeline(kept);
+        commands.Draw(6, 3); // equally near on the left, behind it all over, nearer in the upper half
+        commands.EndPass();
+        device.EndFrame();
+        byte[] drawn = device.Read(target);
+        float[] left = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(device.Read(depth)).ToArray();
+        for (int i = 0; i < 64; i++)
+        {
+            bool onLeft = i % 8 < 4, upper = i < 32;
+            Assert.Equal((upper ? 191 : onLeft ? 128 : 0, 255), (drawn[i * 4], drawn[i * 4 + 3]));
+            Assert.Equal(onLeft ? 0.5f : 0, left[i]);
+        }
+        foreach (PipelineHandle p in (PipelineHandle[])[first, kept]) device.Destroy(p);
+        foreach (TextureHandle t in (TextureHandle[])[target, depth]) device.Destroy(t);
+    });
+
     [Fact]
     public void AHiddenUseIsRefused() => CpuDevice.Run(device =>
     {

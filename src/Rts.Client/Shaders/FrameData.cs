@@ -36,6 +36,8 @@ public struct Sun
 {
     /// <summary>From the camera, not from the map.</summary>
     public Matrix4x4 ToShadow;
+
+    /// <summary>The fourth numbers belong to the shadow map: a texel in map units, and 1 / the map units of its depth.</summary>
     public Vector4 Direction, Color;
     public SkyBands Sky;
 }
@@ -64,6 +66,26 @@ public struct Fog
     public float HazeFrom, HazeTo, Part;
     public Vector2 GridsPerUnit;
     public uint Before, Now, Smoothing, Unused;
+}
+
+/// <summary>Sky, clouds and the light on the sea bed as shaders read them (sky.glsl).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct Sky
+{
+    public Vector3 Horizon;
+    public float DiscFrom;
+    public Vector3 Top;
+    public float DiscGain;
+    public Vector3 Abyss;
+    public float CloudsFrom;
+    public Vector3 CloudThin;
+    public float CloudHeight;
+    public Vector3 CloudThick;
+    public float Shade;
+    public Vector2 Drift0, Drift1, ToCloud;
+    public uint Noise, Repeating;
+    public float Caustics, Time;
+    public Vector2 Unused;
 }
 
 /// <summary>A point light on the map (lights.glsl), its color times its intensity.</summary>

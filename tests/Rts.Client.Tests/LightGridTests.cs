@@ -1,3 +1,4 @@
+using Rts.Platform;
 using System.Numerics;
 using Rts.Client.Rendering;
 using Xunit;
@@ -6,6 +7,7 @@ namespace Rts.Client.Tests;
 
 /// <summary>(V7) The pure maths of the dynamic light grid (<see cref="LightGrid"/>): fade curve, the 256 cap with
 /// strongest-first selection inside the view rectangle, the per-cell cap of 8, and the view rectangle.</summary>
+[Collection("HotkeyTable")] // FrameView.Current is shared by the whole process
 public class LightGridTests
 {
     private static PointLight L(float x, float z, float r, float c) => new(new Vector3(x, 0, z), r, new Vector3(c));
@@ -157,17 +159,15 @@ public class LightGridTests
     public void ViewBoundsCoversTheGroundUnderATopDownCamera()
     {
         var cam = new Vector3(100, 80, 100);
-        var view = Matrix4x4.CreateLookAt(cam, new Vector3(100, 0, 100.01f), Vector3.UnitY);
-        var proj = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 3, 16f / 9f, 0.5f, 2000f);
-        Matrix4x4.Invert(view * proj, out var inv);
-        var (min, max) = LightGrid.ViewBounds(inv, cam, -5, 10, 1000, new Vector2(-40), new Vector2(296));
+        var view = FrameView.Of(new Camera3(cam, new Vector3(100, 0, 100.01f), Vector3.UnitY, 60, Projection.Perspective), 0.5f, 2000f, 1600, 900);
+        var (min, max) = LightGrid.ViewBounds(cam, view.CornerRays(new Vector3[4]), -5, 10, 1000, new Vector2(-40), new Vector2(296));
         // at y = -5 the half height of the view is 85 * tan(30°) = 49, the half width 87
         Assert.InRange(min.X, 100 - 90, 100 - 84);
         Assert.InRange(max.X, 100 + 84, 100 + 90);
         Assert.InRange(min.Y, 100 - 52, 100 - 46);
         Assert.InRange(max.Y, 100 + 46, 100 + 52);
         // clamped to the map rectangle
-        var (cmin, cmax) = LightGrid.ViewBounds(inv, cam, -5, 10, 1000, new Vector2(60), new Vector2(140));
+        var (cmin, cmax) = LightGrid.ViewBounds(cam, view.CornerRays(new Vector3[4]), -5, 10, 1000, new Vector2(60), new Vector2(140));
         Assert.Equal(new Vector2(60), cmin);
         Assert.Equal(new Vector2(140), cmax);
     }

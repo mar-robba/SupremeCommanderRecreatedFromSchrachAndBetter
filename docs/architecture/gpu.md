@@ -15,7 +15,9 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   each resource, the frame before included. The order of the passes is the order of the code. Inside a pass there is no barrier: a dispatch that reads what
   another wrote is a pass of its own. Reading what nobody wrote, or keeping a content that is not there, is refused by name.
 - **A target as large as the picture** (`CreateTarget`) keeps its handle when `ResizeTargets` gives it another size, and is a new image with another
-  number and nothing in it: take the number in the pass, never keep it. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
+  number and nothing in it: take the number in the pass, never keep it. A `divisor` makes it a part of that size (the levels of a bloom, each a target of
+  its own: a target has one level). A scene drawn smaller than its targets sets `GpuCommands.Area` in the pass. Each pass sets its own pipeline: a draw
+  before `SetPipeline` is refused, and before `Push` when a shader of the pipeline takes parameters: push them in every pass; within a pass they stay when the pipeline changes. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
   color only); a later pass that wants to keep it is refused by name.
 - **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
   parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared, before `Begin`, to read or write the resource in a shader (as a target or as `Indices` is not enough); a texture filled by upload needs no
@@ -42,7 +44,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 | `GpuLostReport.cs` | the report's text and how far each pass got |
 | `GpuPipeline.cs`, `PipelineFile.cs` | the record a pipeline is made from, and its shaders; the file of compiled pipelines |
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
-| `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`, `sun.glsl`, `fog.glsl`, `lights.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
+| `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`, `sun.glsl`, `fog.glsl`, `lights.glsl`, `sky.glsl`, `world.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
 | `tools/Rts.GpuLab/`: `Samples/ProofSample.cs`, `ProofRun.cs`, `Shaders/proof*` | the proof scene (16,384 tanks from unit rows, sun shadow, 4 samples, tone map, a line of text) and what draws it without a window and measures it |
 
 **Shaders**
@@ -55,6 +57,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - Names stay in the SPIR-V (compiled with `-g`): the twin of a shader's structure or parameter block is the C# struct **of the same name**, unique in
   the project. `SharedStructTests` compares members, offsets and sizes with what the compiler wrote, for every shader of the laboratory,
   and names the structures that must be there: one that is gone, or new, is red until the list says so.
+  The game's own shaders: `InterfaceSheetTests` does the same with a list of its own; where two C# structs have the name, that of `ShaderData` counts.
 - **Reload**, only in a Debug build: the laboratory's `ShaderReload` looks at the files' times, runs the build's compiler as a process and gives the
   device what came out (`GpuDevice.ReplaceShaders`: same handles, all pipelines or none). A broken shader keeps the old ones and prints its error. The paths
   it needs are attributes that `Shaders.targets` writes into Debug assemblies alone.
@@ -74,23 +77,24 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
 - `InterfaceSheetTests` draws every call on the processor-only driver, at two scales of the card, and allows no pixel to differ from the pictures beside it.
 
-**Common includes** (`src/Rts.Client/Shaders/`, for the game's Vulkan shaders; compiled today only by the laboratory)
+**Common includes** (`src/Rts.Client/Shaders/`: the shaders of the game's world use them, and those of the laboratory, whose `check-*` shaders test them)
 - An include reads what it needs from a structure behind an address and keeps nothing global; it does not know who calls it. Its C# twin has the same
   names, in the namespace `Rts.Client.ShaderData`; the laboratory links those files.
 - **The camera is subtracted first**, focus and offset one after the other (`FromCamera`), from both poses of a row, before anything else is done with
   them; the matrix moves nothing. The result is `precise`: a compiler that may reorder would add focus and offset first, which is the error to avoid.
 - The rule between two ticks exists twice, `Between` in `row.glsl` and `UnitRow.Between`; `IncludeTests` runs the shader and compares.
-- Sun, haze, fog of war and point lights are the formulas and constants of today's OpenGL shaders, tested against them. Until VK8 the two texts live
-  side by side: who changes one changes the other. The size of a grid or of the shadow map is asked of the texture; "off" is number 0, or a grid without cells.
+- Sun, haze, fog of war and point lights are the formulas and constants of the OpenGL shaders, tested against them (`IncludeTests`); the bias of the shadow is Vulkan's own. Until VK8
+  the two texts live side by side: who changes a formula in one changes the other. The size of a grid or of the shadow map is asked of the texture; "off" is number 0, or a grid without cells.
 - A block that is filled before the frame can hold the number of an uploaded texture, never the address of a buffer or the number of a target, which only
   a pass gives: hence the shadow of `sun.glsl` takes the map's number from its caller (a pushed parameter), and `Lights` holds rows and grid in itself.
-- The bias of `sun.glsl` is 0.0015 of the depth range of the light's matrix: a caster nearer than that to the surface below it gives no shadow, one at just
-  that distance gives stripes. Keep the range as short as the lit field allows (the proof scene: 210 units for a field of 260).
-- Not there: the mirrored sky (the table has no cube textures yet: VK5), the materials of units (R4), noise.
+- The bias of `sun.glsl` is in map units, whatever depth range the light's matrix has: the place moves 0.02 units and 1.5 texels of the shadow map out along its normal and 0.03 units and
+  half a texel towards the sun. So a caster nearer than about that to the surface below it gives no shadow. The caller says how large a texel is (`Sun.Direction.W`) and how
+  long the range (`Sun.Color.W` = 1 / units): a block that leaves them 0 keeps only the 0.02 along the normal.
+- Not there: the materials of units, and the blurred mirrored sky that metals need (R4). The table has no cube textures; `sky.glsl` gives the sharp sky of any direction (SkyColor).
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)
 1. Loading: `GpuDevice.CreatePipeline` from a `GpuPipeline` record, targets with `CreateTarget`, buffers with `CreateBuffer` and `Upload`, a texture with
-   `UploadTexture`; then `EndLoading`. The parameters are a C# struct with the name of the shader's push block, at most 128 bytes.
+   `UploadTexture` (once whole; then also a rectangle of it, if it has one level: the grids of the fog of war); then `EndLoading`. The parameters are a C# struct with the name of the shader's push block, at most 128 bytes.
 2. Each frame: `ResizeTargets`; `Upload` of one block with what changes at every frame (`View`, `Sun`, `Fog`: multiples of 16 bytes, read at an offset
    from one address); then `commands.Pass(name)`, its declarations (`Color`, `Depth`, `Reads`, `Writes`, `Indices`), `Begin`, `SetPipeline`, `BindIndices`,
    `Push`, `DrawIndexed`, `EndPass`.
@@ -99,6 +103,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 4. The corners of a mesh are read by address with the vertex number (no vertex format in the pipeline); indices have 32 bits; `firstInstance` counts in the instance number the shader sees.
 5. A buffer filled again while the frame before may read it needs no copy of its own: `Upload` is ordered with the frames by the card. The proof
    scene's two row buffers change places at each tick, and `ProofTests` compares the picture with one drawn afresh.
+   A surface seen at a flat angle: `CreateSampler(anisotropy: 8)`, without effect on a card that cannot do it.
 6. The new sample goes into `Sample.Names`, its picture into `PictureTests`; the card against the reference driver: `--like`.
 
 **Pipelines**
@@ -107,7 +112,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - `GpuOptions.PipelineFolder` keeps what the driver compiled, a file per card and driver. A file that is cut, damaged, of another card or driver, or a
   folder that cannot be written: a Warning, everything compiled again. It is written beside and renamed, so two programs at once do not damage it.
 - Made by one thread. Radeon 780M, radv 26.2.4, 64 small pipelines, load 6-7, caches of Mesa off: 68-137 ms with one thread, 41-88 with two, 16-21 with
-  eight. The file, measured apart with only Mesa's cache on disk off: 22.9 ms without it, 1.1-1.3 with it. Threads would save under 0.1 s, once per driver. Measure again when the game's own shaders are here (VK5).
+  eight. The file, measured apart with only Mesa's cache on disk off: 22.9 ms without it, 1.1-1.3 with it. Threads would save under 0.1 s, once per driver. The world and the interface have 12 pipelines (VK5); measure again with the materials of the units (R4).
 
 Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names the driver), the swapchain through a surface without a window
 (`VK_EXT_headless_surface`),

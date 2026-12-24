@@ -1,14 +1,14 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area gpu: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
-src/Rts.Client/Shaders/FrameData.cs: View, Sun, SkyBands, Fog, LightRow, Lights, LightRows, LightCells -- The camera as shaders read it (view.glsl).
+src/Rts.Client/Shaders/FrameData.cs: View, Sun, SkyBands, Fog, Sky, LightRow, Lights, LightRows, LightCells -- The camera as shaders read it (view.glsl).
 src/Rts.Client/Shaders/UnitRow.cs: UnitRow -- One unit at one tick as shaders read it (row.glsl):
 src/Rts.Gpu/GpuAdapter.cs: GpuAdapter -- One card:
 src/Rts.Gpu/GpuCommands.cs: GpuCommands -- The commands of the frame being recorded;
 src/Rts.Gpu/GpuDevice.Frames.cs: CommandList, FrameSlot, GpuPassTime, GpuDevice -- One command buffer with its pool.
 src/Rts.Gpu/GpuDevice.Lost.cs: GpuDevice -- The loss of the device:
 src/Rts.Gpu/GpuDevice.Pipelines.cs: GpuDevice -- Pipelines, made while the program loads, one after the other:
-src/Rts.Gpu/GpuDevice.Resources.cs: GpuFormat{Rgba8 Rgba8Srgb Bgra8 Bgra8Srgb Rgba16F Depth32}, GpuTextureUse{Sampled ColorTarget DepthTarget}, GpuOwnerMemory, BufferRecord, TextureRecord, SamplerRecord, GpuDevice -- Rgba16F:
+src/Rts.Gpu/GpuDevice.Resources.cs: GpuFormat{Rgba8 Rgba8Srgb Bgra8 Bgra8Srgb Rgba16F Depth32 R11G11B10F R8}, GpuTextureUse{Sampled ColorTarget DepthTarget}, GpuOwnerMemory, BufferRecord, TextureRecord, SamplerRecord, GpuDevice -- Rgba16F and, with half its bytes, no alpha and nothing below zero, R11G11B10F:
 src/Rts.Gpu/GpuDevice.Table.cs: GpuDevice -- The table of textures and samplers:
 src/Rts.Gpu/GpuDevice.Transfers.cs: GpuDevice -- Data to the card and back.
 src/Rts.Gpu/GpuDevice.cs: GpuDevice -- The door to the graphics card:

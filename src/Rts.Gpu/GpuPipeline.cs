@@ -17,6 +17,15 @@ public sealed class GpuShader : IEquatable<GpuShader>
         (Name, Words) = (name, MemoryMarshal.Cast<byte, uint>(spirv.ToArray()).ToArray());
     }
 
+    /// <summary>It reads parameters (GpuCommands.Push): one of its words declares a variable (OpVariable, 59) of the class PushConstant (9).</summary>
+    internal bool TakesParameters()
+    {
+        const int Header = 5, OpVariable = 59, PushConstant = 9;
+        for (int at = Header; at < Words.Length && Words[at] >> 16 > 0; at += (int)(Words[at] >> 16))
+            if ((Words[at] & 0xFFFF) == OpVariable && Words[at + 3] == PushConstant) return true;
+        return false;
+    }
+
     public bool Equals(GpuShader? other) => other != null && Name == other.Name && Words.AsSpan().SequenceEqual(other.Words);
     public override bool Equals(object? other) => Equals(other as GpuShader);
     public override int GetHashCode() => HashCode.Combine(Name, Words.Length);
@@ -38,6 +47,10 @@ public sealed record GpuPipeline(string Name)
     /// <summary>Tests and writes depth; the nearer (greater) wins.</summary>
     public bool Depth { get; init; }
 
+    /// <summary>Of <see cref="Depth"/> only the test: what is drawn leaves no depth, and what is equally near is drawn too. So a sky at depth 0 comes only
+    /// where nothing is, and what is blended does not hide what comes after it.</summary>
+    public bool DepthKept { get; init; }
+
     /// <summary>Lays its color over what the target holds, by its alpha. Otherwise it replaces it.</summary>
     public bool Blend { get; init; }
 
@@ -51,4 +64,6 @@ internal sealed class PipelineRecord
     public VkPipeline Pipeline;
     public string Name => Made.Name;
     public bool Compute => Made.Compute != null;
+    /// <summary>One of its shaders does.</summary>
+    public required bool TakesParameters;
 }
