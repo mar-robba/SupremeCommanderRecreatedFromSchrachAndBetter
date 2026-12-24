@@ -17,9 +17,33 @@ public sealed class GpuShader : IEquatable<GpuShader>
         (Name, Words) = (name, MemoryMarshal.Cast<byte, uint>(spirv.ToArray()).ToArray());
     }
 
+    /// <summary>It reads parameters (GpuCommands.Push): one of its words declares a variable (OpVariable, 59) of the class PushConstant (9).</summary>
+    internal bool TakesParameters()
+    {
+        const int Header = 5, OpVariable = 59, PushConstant = 9;
+        for (int at = Header; at < Words.Length && Words[at] >> 16 > 0; at += (int)(Words[at] >> 16))
+            if ((Words[at] & 0xFFFF) == OpVariable && Words[at + 3] == PushConstant) return true;
+        return false;
+    }
+
     public bool Equals(GpuShader? other) => other != null && Name == other.Name && Words.AsSpan().SequenceEqual(other.Words);
     public override bool Equals(object? other) => Equals(other as GpuShader);
     public override int GetHashCode() => HashCode.Combine(Name, Words.Length);
+}
+
+/// <summary>How a color comes over what the target holds; the default replaces it.</summary>
+public readonly record struct GpuBlend
+{
+    internal bool Blends { get; private init; }
+
+    /// <summary>What the color is multiplied by before it is added.</summary>
+    internal VkBlendFactor Source { get; private init; }
+
+    /// <summary>The shader gives a color, and how much of it covers what is there.</summary>
+    public static readonly GpuBlend ByAlpha = new() { Blends = true, Source = VkBlendFactor.SrcAlpha };
+
+    /// <summary>The shader gives the color already multiplied by its alpha. With alpha 0 it only adds light: so smoke and glow are one pipeline, and one draw in the order of its rows.</summary>
+    public static readonly GpuBlend Premultiplied = new() { Blends = true, Source = VkBlendFactor.One };
 }
 
 /// <summary>
@@ -42,8 +66,8 @@ public sealed record GpuPipeline(string Name)
     /// where nothing is, and what is blended does not hide what comes after it.</summary>
     public bool DepthKept { get; init; }
 
-    /// <summary>Lays its color over what the target holds, by its alpha. Otherwise it replaces it.</summary>
-    public bool Blend { get; init; }
+    /// <summary>How its color comes over what the target holds; nothing said: it replaces it.</summary>
+    public GpuBlend Blend { get; init; }
 
     /// <summary>Leaves out the triangles seen from behind: those whose corners go round with the clock on the screen. For models that are closed.</summary>
     public bool FrontOnly { get; init; }
@@ -58,4 +82,6 @@ internal sealed class PipelineRecord
     public VkPipeline Pipeline;
     public string Name => Made.Name;
     public bool Compute => Made.Compute != null;
+    /// <summary>One of its shaders does.</summary>
+    public required bool TakesParameters;
 }

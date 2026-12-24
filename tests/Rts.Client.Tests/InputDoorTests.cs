@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Rts.Client.Input;
 using Rts.Client.Menus;
 using Rts.Client.Rendering;
@@ -208,6 +210,22 @@ public sealed class InputDoorTests : IDisposable
         cam.InputEnabled = false; // the cinematic camera, a menu
         Frame(cam);
         Assert.False(cam.FreeLooking || _in.Hidden);
+    }
+
+    /// <summary>A pause menu or the end of the game while the key is held: the camera is not asked any more, the frame itself gives the pointer
+    /// back. A session without its renderers is enough: this comes first in its frame, before the two ways part.</summary>
+    [Fact]
+    public void AMenuOrTheEndDuringFreeLookGivesThePointerBack()
+    {
+        var cam = Camera();
+        _in.Press(Hotkeys.FreeLook.Key);
+        Frame(cam);
+        Assert.True(cam.FreeLooking && _in.Hidden);
+        var session = (GameSession)RuntimeHelpers.GetUninitializedObject(typeof(GameSession));
+        typeof(GameSession).GetField("_camera", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(session, cam);
+        Assert.Throws<NullReferenceException>(() => session.Frame(1 / 60f, interactive: false)); // the renderers it does not have
+        Assert.False(cam.FreeLooking || _in.Hidden);
+        Assert.Equal([new Vector2(640, 360)], _in.Moves);
     }
 
     [Fact]

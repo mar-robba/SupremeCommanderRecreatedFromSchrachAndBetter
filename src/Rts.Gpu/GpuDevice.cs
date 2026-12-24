@@ -28,6 +28,7 @@ public sealed unsafe partial class GpuDevice : IDisposable
     public GpuAdapterInfo Adapter => _adapter.Info;
     public GpuFeatures Features => _adapter.Features;
     internal uint MaxIndirectDraws => _adapter.Limits.maxDrawIndirectCount;
+    internal VkResolveModeFlags DepthResolve => _adapter.DepthResolve;
     public bool Validating => _instance.Validating;
 
     /// <summary>The cards of this machine, those that cannot be used included.</summary>

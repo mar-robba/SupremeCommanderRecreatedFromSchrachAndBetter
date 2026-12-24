@@ -7,6 +7,7 @@ namespace Rts.Client.Tests;
 
 /// <summary>(V7) The pure maths of the dynamic light grid (<see cref="LightGrid"/>): fade curve, the 256 cap with
 /// strongest-first selection inside the view rectangle, the per-cell cap of 8, and the view rectangle.</summary>
+[Collection("HotkeyTable")] // FrameView.Current is shared by the whole process
 public class LightGridTests
 {
     private static PointLight L(float x, float z, float r, float c) => new(new Vector3(x, 0, z), r, new Vector3(c));

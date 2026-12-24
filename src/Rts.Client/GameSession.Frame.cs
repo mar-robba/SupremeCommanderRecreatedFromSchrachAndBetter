@@ -24,6 +24,7 @@ public sealed partial class GameSession
     /// </summary>
     public void Frame(float dt, bool interactive = true)
     {
+        if (!interactive) _camera.EndFreeLook(); // a menu or the end of the game comes while the key is held: it needs the pointer
         if (Gfx.Vulkan) { FrameVulkan(dt, interactive); return; } // (VK4) GameSession.FrameVulkan.cs
         var ctx = Ctx;
         ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette); // (I5) team colours option (also changed in game)
@@ -95,8 +96,8 @@ public sealed partial class GameSession
         if (meshes) _unitR.DrawSubmerged(); // subs seen through the water
         if (meshes) _unitR.DrawStatus(_interp.Poses!, cur, alpha, ctx.ArmyColors); // cloak/EMP/stealth field
         _prof.Lap("water+subs");
-        if (BareScene.Shows(ScenePart.Effects)) _fx.Draw(dt, cur, prev, alpha, _interp.NewEffects);
-        if (_studio == null && BareScene.Shows(ScenePart.Shields)) _shields.Draw(dt, cur, alpha, _interp.NewEffects);
+        if (BareScene.Shows(ScenePart.Effects)) { _fx.Collect(dt, cur, prev, alpha, _interp.NewEffects); _fx.Draw(); }
+        if (_studio == null && BareScene.Shows(ScenePart.Shields)) { _shields.Collect(dt, cur, alpha, _interp.NewEffects); _shields.Draw(); }
         Draw3D.End();
         _prof.Lap("effects");
         if (interactive && BareScene.Shows(ScenePart.Overlays)) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); } // (V1) 3D overlays inside the scene target

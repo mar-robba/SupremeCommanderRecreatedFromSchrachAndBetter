@@ -5,6 +5,7 @@ using Rts.Client.Rendering;
 namespace Rts.Client.Tests;
 
 /// <summary>(VK5) What <see cref="VulkanDraw3D"/> collects of the shapes that the game draws in the world.</summary>
+[Collection("HotkeyTable")] // FrameView.Current is shared by the whole process
 public class WorldShapesTests
 {
     private static readonly Colour Green = new(80, 255, 80, 200);

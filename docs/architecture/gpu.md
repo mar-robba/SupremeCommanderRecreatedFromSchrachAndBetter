@@ -17,8 +17,13 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - **A target as large as the picture** (`CreateTarget`) keeps its handle when `ResizeTargets` gives it another size, and is a new image with another
   number and nothing in it: take the number in the pass, never keep it. A `divisor` makes it a part of that size (the levels of a bloom, each a target of
   its own: a target has one level). A scene drawn smaller than its targets sets `GpuCommands.Area` in the pass. Each pass sets its own pipeline: a draw
-  before `SetPipeline` is refused; pushed parameters are not checked, push them in every pass. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
-  color only); a later pass that wants to keep it is refused by name.
+  before `SetPipeline` is refused, and before `Push` when a shader of the pipeline takes parameters: push them in every pass; within a pass they stay when the pipeline changes. A target of 4 samples ends in the pass that resolves it (`Color(.., resolve:)`,
+  `Depth(.., resolve:)`); a later pass that wants to keep it is refused by name. A resolved depth is one that was there, never a mean: the farthest of the
+  pixel's samples, or the first on a card that cannot choose (the processor-only driver). Farthest, because smoke behind a hull then
+  covers the pixels of its edge too; with the nearest a line of bare ground stands between the two (seen enlarged, 2026-12-24).
+- **Hidden by a depth and reading it in one pass**: `GpuPass.Behind(depth)` tests against an earlier pass's depth and writes none; its shaders may read the same depth
+  (`NumberOf`). A pipeline that writes depth is refused there. For this a depth that shaders read is always in the arrangement `DepthStencilReadOnlyOptimal`.
+- `GpuPipeline.Blend` has two ways: `GpuBlend.ByAlpha` (the interface, `Draw3D`) and `GpuBlend.Premultiplied` (effects, water): with alpha 0 it only adds light.
 - **Textures by number, buffers by address.** One table of textures and samplers for the whole device (in GLSL the macro of `table.glsl`), 128 bytes of
   parameters a draw. `GpuCommands.AddressOf` and `NumberOf` answer only the pass that declared, before `Begin`, to read or write the resource in a shader (as a target, as `Indices` or as `Draws` is not enough); a texture filled by upload needs no
   declaration and keeps its number (`GpuDevice.NumberOf`). A number is used again only when no frame reads it.
@@ -46,7 +51,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 | `GpuLostReport.cs` | the report's text and how far each pass got |
 | `GpuPipeline.cs`, `PipelineFile.cs` | the record a pipeline is made from, and its shaders; the file of compiled pipelines |
 | `HandlePool.cs`, `Handles.cs` | numbers with a generation (adapted from s&box Borealis, MIT, notice in the file) |
-| `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`, `sun.glsl`, `fog.glsl`, `lights.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
+| `src/Rts.Client/Shaders/`: `view.glsl`, `row.glsl`, `sun.glsl`, `fog.glsl`, `lights.glsl`, `sky.glsl`, `world.glsl`; `FrameData.cs`, `UnitRow.cs` | the common includes, and their C# twins (below, "Common includes") |
 | `units.glsl`, `UnitTables.cs` in the same folder | R4: bones, models, vertices and the list of visible units, and `Stand`: where a corner of a unit stands at this frame ("Units" below) |
 | `tools/Rts.GpuLab/`: `Samples/ProofSample.cs`, `ProofRun.cs`, `Shaders/proof*` | the proof scene (16,384 tanks from unit rows, sun shadow, 4 samples, tone map, a line of text) and what draws it without a window and measures it |
 
@@ -79,20 +84,24 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch.
 - Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
 - `InterfaceSheetTests` draws every call on the processor-only driver, at two scales of the card, and allows no pixel to differ from the pictures beside it.
+- `GamesInARowTests` (slow) plays eleven whole `GameSession`s one after the other on the same driver, as player, replay and observer in turn: after each the card holds as many things
+  as after the first (`LiveResourceCount`), no pipeline is made after loading, and a warm frame allocates nothing but what is named in the test (delegates of code shared with OpenGL). In
+  code of a frame: no lambda that captures, no text built before it is needed, no list of constants (`[a, b]`) walked, which allocates in Debug.
 
-**Common includes** (`src/Rts.Client/Shaders/`, for the game's Vulkan shaders; compiled today only by the laboratory)
+**Common includes** (`src/Rts.Client/Shaders/`: the shaders of the game's world use them, and those of the laboratory, whose `check-*` shaders test them)
 - An include reads what it needs from a structure behind an address and keeps nothing global; it does not know who calls it. Its C# twin has the same
   names, in the namespace `Rts.Client.ShaderData`; the laboratory links those files.
 - **The camera is subtracted first**, focus and offset one after the other (`FromCamera`), from both poses of a row, before anything else is done with
   them; the matrix moves nothing. The result is `precise`: a compiler that may reorder would add focus and offset first, which is the error to avoid.
 - The rule between two ticks exists twice, `Between` in `row.glsl` and `UnitRow.Between`; `IncludeTests` runs the shader and compares.
-- Sun, haze, fog of war and point lights are the formulas and constants of today's OpenGL shaders, tested against them. Until VK8 the two texts live
-  side by side: who changes one changes the other. The size of a grid or of the shadow map is asked of the texture; "off" is number 0, or a grid without cells.
+- Sun, haze, fog of war and point lights are the formulas and constants of the OpenGL shaders, tested against them (`IncludeTests`); the bias of the shadow is Vulkan's own. Until VK8
+  the two texts live side by side: who changes a formula in one changes the other. The size of a grid or of the shadow map is asked of the texture; "off" is number 0, or a grid without cells.
 - A block that is filled before the frame can hold the number of an uploaded texture, never the address of a buffer or the number of a target, which only
   a pass gives: hence the shadow of `sun.glsl` takes the map's number from its caller (a pushed parameter), and `Lights` holds rows and grid in itself.
-- The bias of `sun.glsl` is 0.0015 of the depth range of the light's matrix: a caster nearer than that to the surface below it gives no shadow, one at just
-  that distance gives stripes. Keep the range as short as the lit field allows (the proof scene: 210 units for a field of 260).
-- Not there: the mirrored sky as a picture (the table has no cube textures; units mirror a formula, `units-lit.glsl`).
+- The bias of `sun.glsl` is in map units, whatever depth range the light's matrix has: the place moves 0.02 units and 1.5 texels of the shadow map out along its normal and 0.03 units and
+  half a texel towards the sun. So a caster nearer than about that to the surface below it gives no shadow. The caller says how large a texel is (`Sun.Direction.W`) and how
+  long the range (`Sun.Color.W` = 1 / units): a block that leaves them 0 keeps only the 0.02 along the normal.
+- Not there: the mirrored sky as a picture (the table has no cube textures; units mirror a formula, `units-light.glsl`); `sky.glsl` gives the sharp sky of any direction (SkyColor).
 
 **Units** (R4; the tables: [track R](../roadmap2/track-R-render-core.md) section 5)
 - A list of visible units holds a slot, or with `UnitEntry.FrameRow` a row of the frame's own table; `units.glsl` gives the row at this frame for both.
@@ -117,7 +126,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   `ScenePasses.FrameBlock` (`units-pass.glsl` adds the offsets, `UnitPassTests` compares them), one for the lights. The push block has 112 of 128 bytes, 16 stay free for R5. Shaders: `units-pass.glsl` (what all of them are given), `units-shadow.vert`, and two pipelines for the picture, each with a twin that fades out:
   near the camera `units.vert` and `units.frag` (`units-lit.glsl`), and for what is **small in the picture** `units-small.vert` and `units-small.frag` (`units-small.glsl`). Small is a far level, or a unit whose nearest point has 0.1 map units or more
   a pixel (`UnitSelection.SmallPixel`; by the depth along the view, not by the distance: that is longer beside the middle of the picture, and the border would come too early there): bevels, rivets and dirt are gone there anyway. Its triangles are about
-  as large as pixels, so the corner hands over 4 places and the pattern's number in place of 9, and the far levels do not read `SkinVertex`. That number is `flat`: between the corners of a triangle thin as a splinter a float comes out as the number of another texture, perhaps of an empty place. The light is one function for both
+  as large as pixels, so the corner hands over 4 places in place of 9 (dust is settled there, a fifth place cost 17 %), and the far levels do not read `SkinVertex`. The pattern's number is `flat`: between the corners of a triangle thin as a splinter a float comes out as the number of another texture, perhaps of an empty place. The light is one function for both
   (`Lit` in `units-light.glsl`; `units-look.glsl`: colors, skins, burnt patches, for corners and pixels), so nothing jumps at the switch: `UnitLookTests` draws every fourth model by both, just past the border as
   `SetLevels` finds it, in the middle of the picture and in its corner: whole ones differ by 0.09 of 255 a pixel at most, damaged ones by up to 9 in the mean color, because their burnt patches are found at the corners. The step from the full model to a far level is covered by no test (R7). In `UnitDraws` the groups of the near units come first (`Large`): the picture is two indirect calls, the sun's shadow one.
   Only fronts are drawn in the picture (`GpuPipeline.FrontOnly`; front = against the clock on the screen, seen from where the normals point): every model must be closed and turn that way (`ModelFacesTests`).
@@ -134,7 +143,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
   all in view and 1.6 at 200 units. With one pipeline for all it was 2.4 to 2.5. Why (throwaway shaders, one run each): of 12.4 ms the short corner alone took 6.0 away, the short pixel alone 4.2: on triangles this small what a corner reads and hands over costs more than
   the formulas of the light. Light made at the corners (8.4 ms) was dearer than by pixel. At 200 units only 397 of 2,402 units are in a far level, 76,000 of 2 million triangles: a pipeline for the far levels alone would change nothing there.
 - **What a pass of R5 finds ready** (the looks that are not solid, parts that move near the camera, the dying, cargo, drones, last-seen structures):
-  - Who it is: `UnitSelection.LookOf` names the look of every unit of the snapshot (`UnitLook`), and only `Solid` gets a sphere and a place in the lists. `WarpsIn` waits for the one who knows the warp-ins (`DeathAnimator`).
+  - Who it is: `UnitSelection.LookOf` names the look of every unit of the snapshot (`UnitLook`), and only `Solid` gets a sphere and a place in the lists. `WarpsIn` asks `DeathAnimator`: a unit that arrives is left out until it is solid, and nothing draws it meanwhile.
   - A thing that is no unit of the snapshot, or stands elsewhere than its unit: a row in the frame's own table, named in a list as `UnitEntry.FrameRow` plus its number. The shaders read it already (`units.glsl`), the address is
     `UnitsParameters.OfFrame`. **Not there: the buffer itself**, nobody fills or declares it yet; a row there holds one pose, so whoever writes it has already gone from tick to frame.
   - The corners: `Stand` with the unit's row and its model row, for any pass that must lie exactly on the solid model (a ghost, a shield skin, a dissolve). Two fields of the row only travel so far: no shader of the units applies `tint`, and `Stand` turns a turret but does not raise its barrel (`UnitRow.TurretPitch`). The colors: `Lit` of `units-light.glsl` and the skins of `units-look.glsl`.
@@ -145,7 +154,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 
 **How to write a pass** (the example: `ProofSample.cs` in the laboratory, about 40 lines a pass with its shaders)
 1. Loading: `GpuDevice.CreatePipeline` from a `GpuPipeline` record, targets with `CreateTarget`, buffers with `CreateBuffer` and `Upload`, a texture with
-   `UploadTexture`; then `EndLoading`. The parameters are a C# struct with the name of the shader's push block, at most 128 bytes.
+   `UploadTexture` (once whole; then also a rectangle of it, if it has one level: the grids of the fog of war); then `EndLoading`. The parameters are a C# struct with the name of the shader's push block, at most 128 bytes.
 2. Each frame: `ResizeTargets`; `Upload` of one block with what changes at every frame (`View`, `Sun`, `Fog`: multiples of 16 bytes, read at an offset
    from one address); then `commands.Pass(name)`, its declarations (`Color`, `Depth`, `Reads`, `Writes`, `Indices`, `Draws`), `Begin`, `SetPipeline`, `BindIndices`,
    `Push`, `DrawIndexed` or `DrawIndexedIndirect`, `EndPass`.
@@ -164,7 +173,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - `GpuOptions.PipelineFolder` keeps what the driver compiled, a file per card and driver. A file that is cut, damaged, of another card or driver, or a
   folder that cannot be written: a Warning, everything compiled again. It is written beside and renamed, so two programs at once do not damage it.
 - Made by one thread. Radeon 780M, radv 26.2.4, 64 small pipelines, load 6-7, caches of Mesa off: 68-137 ms with one thread, 41-88 with two, 16-21 with
-  eight. The file, measured apart with only Mesa's cache on disk off: 22.9 ms without it, 1.1-1.3 with it. Threads would save under 0.1 s, once per driver. Measure again when the game's own shaders are here (VK5).
+  eight. The file, measured apart with only Mesa's cache on disk off: 22.9 ms without it, 1.1-1.3 with it. Threads would save under 0.1 s, once per driver. The world and the interface have 12 pipelines (VK5); measure again with the materials of the units (R4).
 
 Tests: pictures equal to the last bit on llvmpipe (`References/driver.txt` names the driver), the swapchain through a surface without a window
 (`VK_EXT_headless_surface`),

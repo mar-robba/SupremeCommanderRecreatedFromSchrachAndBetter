@@ -19,15 +19,20 @@ internal sealed unsafe class GpuAdapter
     public readonly uint Vendor, Device;
     public readonly byte[] PipelineDriver;
     public readonly bool TimestampsValid;
+
+    /// <summary>What one sample keeps of four depths: the farthest (reversed: the smallest), or the first, which every card can do.</summary>
+    public readonly VkResolveModeFlags DepthResolve;
     public readonly HashSet<string> Extensions = [];
 
     public GpuAdapter(VkInstanceApi api, VkPhysicalDevice handle, int index)
     {
         Handle = handle;
-        var driver = new VkPhysicalDeviceDriverProperties();
+        var core = new VkPhysicalDeviceVulkan12Properties();
+        var driver = new VkPhysicalDeviceDriverProperties { pNext = &core };
         var props = new VkPhysicalDeviceProperties2 { pNext = &driver };
         api.vkGetPhysicalDeviceProperties2(handle, &props);
         Limits = props.properties.limits;
+        DepthResolve = (core.supportedDepthResolveModes & VkResolveModeFlags.Min) != 0 ? VkResolveModeFlags.Min : VkResolveModeFlags.SampleZero;
         (Vendor, Device) = (props.properties.vendorID, props.properties.deviceID);
         PipelineDriver = new ReadOnlySpan<byte>(props.properties.pipelineCacheUUID, 16).ToArray();
         VkVersion version = props.properties.apiVersion;

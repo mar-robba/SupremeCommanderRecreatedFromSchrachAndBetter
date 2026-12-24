@@ -12,13 +12,6 @@ layout(location = 3) flat out float across; // pixels
 layout(location = 4) flat out float beat;
 const int Cells = 6;
 
-float HeightAt(vec2 onMap) {
-    ivec2 size = ivec2(ground.mapSize), at = clamp(ivec2(onMap), ivec2(0), size - 1);
-    vec2 f = clamp(onMap - at, 0, 1);
-    int first = at.y * (size.x + 1) + at.x, next = first + size.x + 1;
-    return mix(mix(corners.rows[first].height, corners.rows[first + 1].height, f.x), mix(corners.rows[next].height, corners.rows[next + 1].height, f.x), f.y);
-}
-
 bool Explored(vec2 onMap) {
     if (fog.before == 0) return true;
     ivec2 cells = textureSize(FromTable(fog.now, fog.smoothing), 0);
@@ -30,7 +23,7 @@ void main() {
     kind = deposit.kind;
     beat = 0.5 + 0.5 * sin(ground.time * 2 + deposit.place.x);
     if (!Explored(deposit.place)) { gl_Position = vec4(0); return; } // nothing of it is left
-    float pixel = pixelAtOne * length(FromCamera(view, vec3(deposit.place.x, HeightAt(deposit.place), deposit.place.y)));
+    float pixel = pixelAtOne * length(FromCamera(view, vec3(deposit.place.x, HeightAt(ground, corners, deposit.place), deposit.place.y)));
     float reach = kind == 0 ? max(0.95, 2.5 * pixel) : max(2, 5 * pixel);
     across = 2 * reach / pixel;
     const vec2 Corner[6] = vec2[6](vec2(0, 0), vec2(0, 1), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(1, 0));
@@ -38,7 +31,7 @@ void main() {
     inside = (vec2(cell % Cells, cell / Cells) + Corner[gl_VertexIndex % 6]) / Cells * 2 - 1;
     if (kind == 1) inside *= max(abs(inside.x), abs(inside.y)) / max(length(inside), 1e-6); // the square becomes a disc
     vec2 onMap = deposit.place + inside * reach;
-    fromCamera = FromCamera(view, vec3(onMap.x, HeightAt(onMap) + 0.06, onMap.y));
+    fromCamera = FromCamera(view, vec3(onMap.x, HeightAt(ground, corners, onMap) + 0.06, onMap.y));
     gl_Position = ToScreen(view, fromCamera);
     gl_Position.z *= 1.002; // a five-hundredth nearer than it is: far away the ground has larger triangles than the map
 }

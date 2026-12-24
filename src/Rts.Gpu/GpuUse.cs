@@ -12,7 +12,10 @@ internal enum GpuUse
     ColorTarget,
     DepthTarget,
 
-    /// <summary>A texture read with a sampler, in any shader.</summary>
+    /// <summary>Depth of 4 samples that its pass resolves, and what it is resolved into: the card does it where it writes colors, after the last test.</summary>
+    DepthResolve,
+
+    /// <summary>A texture read with a sampler, in any shader. A depth also by the test of a pass that writes none (<see cref="GpuPass.Behind"/>), at the same time.</summary>
     Sampled,
 
     /// <summary>A buffer read by its address, in any shader.</summary>
@@ -36,12 +39,20 @@ internal enum GpuUse
 
 public sealed unsafe partial class GpuDevice
 {
+    /// <summary>How a shader finds a texture: a depth in the one arrangement that the test may read at the same time.</summary>
+    static VkImageLayout SampledLayout(GpuFormat format) => Aspect(format) == VkImageAspectFlags.Depth ? VkImageLayout.DepthStencilReadOnlyOptimal : VkImageLayout.ShaderReadOnlyOptimal;
+
+    static (VkPipelineStageFlags2 Stage, VkAccessFlags2 Access, VkImageLayout Layout) Native(GpuUse use, GpuFormat format) => use == GpuUse.Sampled && Aspect(format) == VkImageAspectFlags.Depth
+        ? (AnyShader | DepthTests, VkAccessFlags2.ShaderSampledRead | VkAccessFlags2.DepthStencilAttachmentRead, SampledLayout(format)) : Native(use);
+
     static (VkPipelineStageFlags2 Stage, VkAccessFlags2 Access, VkImageLayout Layout) Native(GpuUse use) => use switch
     {
         GpuUse.Undefined => (VkPipelineStageFlags2.AllCommands, VkAccessFlags2.MemoryRead | VkAccessFlags2.MemoryWrite, VkImageLayout.Undefined),
         GpuUse.ColorTarget => (VkPipelineStageFlags2.ColorAttachmentOutput, VkAccessFlags2.ColorAttachmentRead | VkAccessFlags2.ColorAttachmentWrite, VkImageLayout.ColorAttachmentOptimal),
-        GpuUse.DepthTarget => (VkPipelineStageFlags2.EarlyFragmentTests | VkPipelineStageFlags2.LateFragmentTests,
-            VkAccessFlags2.DepthStencilAttachmentRead | VkAccessFlags2.DepthStencilAttachmentWrite, VkImageLayout.DepthStencilAttachmentOptimal),
+        GpuUse.DepthTarget => (DepthTests, VkAccessFlags2.DepthStencilAttachmentRead | VkAccessFlags2.DepthStencilAttachmentWrite, VkImageLayout.DepthStencilAttachmentOptimal),
+        GpuUse.DepthResolve => (DepthTests | VkPipelineStageFlags2.ColorAttachmentOutput,
+            VkAccessFlags2.DepthStencilAttachmentRead | VkAccessFlags2.DepthStencilAttachmentWrite | VkAccessFlags2.ColorAttachmentRead | VkAccessFlags2.ColorAttachmentWrite,
+            VkImageLayout.DepthStencilAttachmentOptimal),
         GpuUse.Sampled => (AnyShader, VkAccessFlags2.ShaderSampledRead, VkImageLayout.ShaderReadOnlyOptimal),
         GpuUse.ShaderRead => (AnyShader, VkAccessFlags2.ShaderStorageRead, VkImageLayout.General),
         GpuUse.ComputeWrite => (VkPipelineStageFlags2.ComputeShader, VkAccessFlags2.ShaderStorageRead | VkAccessFlags2.ShaderStorageWrite, VkImageLayout.General),
@@ -55,6 +66,7 @@ public sealed unsafe partial class GpuDevice
     };
 
     const VkPipelineStageFlags2 AnyShader = VkPipelineStageFlags2.VertexShader | VkPipelineStageFlags2.FragmentShader | VkPipelineStageFlags2.ComputeShader;
+    const VkPipelineStageFlags2 DepthTests = VkPipelineStageFlags2.EarlyFragmentTests | VkPipelineStageFlags2.LateFragmentTests;
 
     /// <summary>
     /// The barriers between what used these resources last and what the next pass declares, in one call. The last use is the
@@ -109,7 +121,7 @@ public sealed unsafe partial class GpuDevice
     /// <param name="discards">What the texture holds is thrown away, its last use still waited for.</param>
     static VkImageMemoryBarrier2 Transition(TextureRecord texture, GpuUse from, GpuUse to, int mip, int mips, bool discards = false)
     {
-        var (a, b) = (Native(from), Native(to));
+        var (a, b) = (Native(from, texture.Format), Native(to, texture.Format));
         return new VkImageMemoryBarrier2
         {
             srcStageMask = a.Stage, srcAccessMask = a.Access, oldLayout = discards ? VkImageLayout.Undefined : a.Layout, dstStageMask = b.Stage, dstAccessMask = b.Access, newLayout = b.Layout,

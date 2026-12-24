@@ -600,6 +600,9 @@ S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK8's switch = ⚑ RESTART PO
   dearest ones. The first plan's 90-130 $ used the older figure of 6-9 $ and was too low even for its own size. At about 2,000 merged lines per usage
   window (WORKFLOW "What a module costs") it is 12-14 full windows; the part before the restart point (19,200 lines, about 230 $) is some ten: **one to
   two weeks** with nothing else running (est.).
+- **Size as it came out** (2026-12-24, at VK5's merge): the seven modules in main took 0.8 to 1.5 times their plan in code (R1 and VK1 three to four times, VK1
+  mostly by script) and 30-70 % on top in tests: 17,800 lines of code, 7,300 of tests. Left before the switch, in code: the rest of R4 and VK6 1,500, VK7 1,300, R5 1,500, R6 1,000, first
+  part of VK8 1,200 = 6,500, with tests about 9,700. The steps wait for each other (R4 + VK6, VK7 + R5, R6, VK8): **3 to 4 usage windows** from the night of 2026-12-24 (est.).
 
 ## 8. Meeting points with the other tracks
 **The engine first** (owner, 2026-12-22): until VK8's switch, the **restart point** of ROADMAP2 section 5b, no other module of the project starts. The

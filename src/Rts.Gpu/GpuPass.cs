@@ -24,16 +24,16 @@ public sealed class GpuPass
     readonly GpuCommands _commands;
     internal readonly List<(UsedRecord Record, GpuUse Use, bool Discards)> Uses = [];
     internal string Name = "";
-    internal TextureRecord? ColorTarget, DepthTarget, ResolveTarget;
+    internal TextureRecord? ColorTarget, DepthTarget, ResolveTarget, DepthResolveTarget;
     internal Vector4? ColorClear;
-    internal bool DepthClear;
+    internal bool DepthClear, DepthOnlyTested;
 
     internal GpuPass(GpuDevice device, GpuCommands commands) => (_device, _commands) = (device, commands);
 
     internal GpuPass Restart(string name)
     {
         Uses.Clear();
-        (Name, ColorTarget, DepthTarget, ResolveTarget) = (name, null, null, null);
+        (Name, ColorTarget, DepthTarget, ResolveTarget, DepthResolveTarget, DepthOnlyTested) = (name, null, null, null, null, false);
         return this;
     }
 
@@ -48,19 +48,43 @@ public sealed class GpuPass
         (ColorTarget, ColorClear) = (_device.Get(texture), clear);
         Declare(Usable(ColorTarget, GpuTextureUse.ColorTarget), GpuUse.ColorTarget, discards: clear != null);
         if (resolve is not { } single) return this;
-        TextureRecord from = ColorTarget, to = ResolveTarget = Usable(_device.Get(single), GpuTextureUse.ColorTarget);
-        if (from.Samples == 1 || to.Samples != 1 || (from.Format, from.Width, from.Height) != (to.Format, to.Width, to.Height))
-            throw new GpuException($"pass '{Name}' cannot resolve '{from.Name}' into '{to.Name}': it goes from 4 samples to 1, in the same format and size");
-        return Declare(to, GpuUse.ColorTarget, discards: true);
+        return Declare(ResolveTarget = Resolvable(ColorTarget, Usable(_device.Get(single), GpuTextureUse.ColorTarget)), GpuUse.ColorTarget, discards: true);
     }
 
-    /// <summary>Its depth. Reversed: cleared to 0 (far), nearer is greater.</summary>
-    public GpuPass Depth(TextureHandle texture, bool clear = true)
+    TextureRecord Resolvable(TextureRecord from, TextureRecord to) =>
+        from.Samples > 1 && to.Samples == 1 && (from.Format, from.Width, from.Height) == (to.Format, to.Width, to.Height) ? to
+            : throw new GpuException($"pass '{Name}' cannot resolve '{from.Name}' into '{to.Name}': it goes from 4 samples to 1, in the same format and size");
+
+    /// <summary>
+    /// Its depth. Reversed: cleared to 0 (far), nearer is greater. A depth of 4 samples ends at the pass that resolves it, like a color:
+    /// <paramref name="resolve"/> gets the farthest of the samples of each pixel, or the first where the card cannot choose. So at the edge of what
+    /// is solid counts what lies behind it, and nothing blended later leaves a rim round it.
+    /// </summary>
+    public GpuPass Depth(TextureHandle texture, bool clear = true, TextureHandle? resolve = null)
+    {
+        OneDepth(texture);
+        DepthClear = clear;
+        Declare(Usable(DepthTarget!, GpuTextureUse.DepthTarget), resolve == null ? GpuUse.DepthTarget : GpuUse.DepthResolve, discards: clear);
+        if (resolve is not { } single) return this;
+        return Declare(DepthResolveTarget = Resolvable(DepthTarget!, Usable(_device.Get(single), GpuTextureUse.DepthTarget)), GpuUse.DepthResolve, discards: true);
+    }
+
+    /// <summary>
+    /// The depth of an earlier pass, which hides what this one draws and stays as it was; the shaders may read it too
+    /// (<see cref="GpuCommands.NumberOf"/>). Its pipelines are made with <see cref="GpuPipeline.DepthKept"/>.
+    /// </summary>
+    public GpuPass Behind(TextureHandle texture)
+    {
+        OneDepth(texture);
+        (DepthClear, DepthOnlyTested) = (false, true);
+        return Declare(Usable(DepthTarget!, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled), GpuUse.Sampled);
+    }
+
+    void OneDepth(TextureHandle texture)
     {
         StillDeclared();
         if (DepthTarget != null) throw new GpuException($"pass '{Name}' has two depth targets");
-        (DepthTarget, DepthClear) = (_device.Get(texture), clear);
-        return Declare(Usable(DepthTarget, GpuTextureUse.DepthTarget), GpuUse.DepthTarget, discards: clear);
+        DepthTarget = _device.Get(texture);
     }
 
     /// <summary>A target of an earlier pass, read with a sampler. A texture filled by upload needs no declaration.</summary>
@@ -94,7 +118,7 @@ public sealed class GpuPass
     }
 
     TextureRecord Usable(TextureRecord texture, GpuTextureUse use) =>
-        (texture.Use & use) != 0 ? texture : throw new GpuException($"pass '{Name}': texture '{texture.Name}' was not made as {use}");
+        (texture.Use & use) == use ? texture : throw new GpuException($"pass '{Name}': texture '{texture.Name}' was not made as {use}");
 
     GpuPass Declare(UsedRecord record, GpuUse use, bool discards = false)
     {

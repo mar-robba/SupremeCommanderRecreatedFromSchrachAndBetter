@@ -50,7 +50,7 @@ public sealed unsafe partial class GpuDevice
     void Enlist(TextureRecord texture)
     {
         texture.Number = _textureNumbers.Take();
-        Write(0, texture.Number, VkDescriptorType.SampledImage, new VkDescriptorImageInfo { imageView = texture.View, imageLayout = VkImageLayout.ShaderReadOnlyOptimal });
+        Write(0, texture.Number, VkDescriptorType.SampledImage, new VkDescriptorImageInfo { imageView = texture.View, imageLayout = SampledLayout(texture.Format) });
     }
 
     void Enlist(SamplerRecord sampler)

@@ -19,6 +19,7 @@ public class PassTests
         TextureHandle half = device.CreateTarget("test", "half", GpuFormat.R11G11B10F, GpuTextureUse.ColorTarget | GpuTextureUse.Sampled, divisor: 2);
         device.ResizeTargets(9, 6);
         Assert.Equal((5, 3, GpuFormat.R11G11B10F), device.Describe(half));
+        PipelineHandle cells = device.CreatePipeline(new GpuPipeline("cells") { Compute = Sample.Shader("compute.comp") });
         GpuCommands commands = device.BeginFrame();
         commands.Pass("draws").Color(half, Vector4.One).Begin();
         Assert.Contains("before SetPipeline", Refused(() => commands.Draw(3)));
@@ -28,8 +29,16 @@ public class PassTests
         commands.Pass("computes").Begin();
         Assert.Contains("before SetPipeline", Refused(() => commands.Dispatch(1)));
         Assert.Contains("none can be below zero", Refused(() => commands.Dispatch(1, -1)));
+        commands.SetPipeline(cells);
+        Assert.Contains("before Push", Refused(() => commands.Dispatch(1)));
+        commands.Push(0L);
+        commands.EndPass();
+        commands.Pass("computes again").Begin(); // what the pass before pushed does not count
+        commands.SetPipeline(cells);
+        Assert.Contains("before Push", Refused(() => commands.Dispatch(1)));
         commands.EndPass();
         device.EndFrame();
+        device.Destroy(cells);
         device.Destroy(half);
     });
 
@@ -89,6 +98,82 @@ public class PassTests
         }
         foreach (PipelineHandle p in (PipelineHandle[])[first, kept]) device.Destroy(p);
         foreach (TextureHandle t in (TextureHandle[])[target, depth]) device.Destroy(t);
+    });
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    record struct CheckBehindParameters(uint SolidDepth, uint Smoothing);
+
+    /// <summary>(VK6) A pass may be hidden by the depth of an earlier one and read it at the same time, with 1 sample or after 4: the depth stays as it was.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void ASolidDepthHidesAndIsReadInOnePass(int samples) => CpuDevice.Run(device =>
+    {
+        TextureHandle target = device.CreateTarget("test", "target", GpuFormat.Rgba8, GpuTextureUse.ColorTarget), solid = device.CreateTarget("test", "solid", GpuFormat.Depth32, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
+        TextureHandle many = device.CreateTarget("test", "many", GpuFormat.Depth32, GpuTextureUse.DepthTarget, samples);
+        SamplerHandle smooth = device.CreateSampler("smooth", linear: false, repeat: false);
+        var made = new GpuPipeline("solid") { Vertex = Sample.Shader("check-depth.vert"), Depth = true, Samples = samples };
+        PipelineHandle first = device.CreatePipeline(made), behind = device.CreatePipeline(made with
+            { Name = "behind", Fragment = Sample.Shader("check-behind.frag"), Color = GpuFormat.Rgba8, DepthKept = true, Samples = 1, Blend = GpuBlend.Premultiplied });
+        for (int frame = 0; frame < 3; frame++)
+        {
+            GpuCommands commands = device.BeginFrame();
+            device.ResizeTargets(8, 8);
+            GpuPass pass = commands.Pass("solid");
+            (samples > 1 ? pass.Depth(many, resolve: solid) : pass.Depth(solid)).Begin();
+            commands.SetPipeline(first);
+            commands.Draw(6);
+            commands.EndPass();
+            if (samples > 1) Assert.Equal("pass 'after' needs what 'many' holds, and that ended where it was resolved", Refused(() => commands.Pass("after").Depth(many, clear: false)));
+            commands.Pass("behind").Color(target, new Vector4(0, 0, 0.2f, 1)).Behind(solid).Begin();
+            Assert.Contains("writes depth, and the pass 'behind' only tests it", Refused(() => commands.SetPipeline(first)));
+            commands.SetPipeline(behind);
+            commands.Push(new CheckBehindParameters { SolidDepth = commands.NumberOf(solid), Smoothing = device.NumberOf(smooth) });
+            commands.Draw(6, 3); // equally near on the left, behind it all over, nearer in the upper half
+            commands.EndPass();
+            device.EndFrame();
+        }
+        byte[] drawn = device.Read(target);
+        float[] left = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(device.Read(solid)).ToArray();
+        for (int i = 0; i < 64; i++)
+        {
+            bool onLeft = i % 8 < 4, upper = i < 32;
+            // Red: the solid depth, halved, from each area that is not hidden. Alpha 0 only adds: the blue of before stays, and red comes on top of it.
+            int seen = onLeft ? (upper ? 2 : 1) : 0;
+            Assert.Equal((seen * 64, 51), (drawn[i * 4], drawn[i * 4 + 2]));
+            Assert.Equal((onLeft ? 0 : upper ? 2 : 1) * 32, drawn[i * 4 + 1]); // green: seen where nothing solid is
+            Assert.Equal(onLeft ? 0.5f : 0, left[i]);
+        }
+        device.Destroy(smooth);
+        foreach (PipelineHandle p in (PipelineHandle[])[first, behind]) device.Destroy(p);
+        foreach (TextureHandle t in (TextureHandle[])[target, solid, many]) device.Destroy(t);
+    });
+
+    /// <summary>(VK6) At the edge of what is solid a pixel has samples before and behind: it keeps one of them, never a mean of the two.</summary>
+    [Fact]
+    public void AResolvedDepthIsADepthThatWasThere() => CpuDevice.Run(device =>
+    {
+        PipelineHandle pipeline = device.CreatePipeline(new GpuPipeline("triangle") { Vertex = Sample.Shader("check-edge.vert"), Depth = true, Samples = 4 });
+        TextureHandle many = device.CreateTarget("test", "many", GpuFormat.Depth32, GpuTextureUse.DepthTarget, samples: 4), solid = device.CreateTarget("test", "solid", GpuFormat.Depth32, GpuTextureUse.DepthTarget | GpuTextureUse.Sampled);
+        TextureHandle small = device.CreateTexture("test", "small", 8, 8, GpuFormat.Depth32, GpuTextureUse.DepthTarget), color = Target(device);
+        GpuCommands commands = device.BeginFrame();
+        device.ResizeTargets(32, 32);
+        Assert.Contains("nothing was written", Refused(() => commands.Pass("p").Behind(solid)));
+        Assert.Contains("cannot resolve 'many' into 'small'", Refused(() => commands.Pass("p").Depth(many, resolve: small)));
+        Assert.Contains("cannot resolve 'solid' into 'small'", Refused(() => commands.Pass("p").Depth(solid, resolve: small)));
+        Assert.Contains("two depth targets", Refused(() => commands.Pass("p").Depth(solid).Behind(many)));
+        Assert.Contains("'small' was not made as", Refused(() => commands.Pass("p").Behind(small)));
+        Assert.Contains("was not made as DepthTarget", Refused(() => commands.Pass("p").Depth(many, resolve: color)));
+        commands.Pass("edge").Depth(many, resolve: solid).Begin();
+        commands.SetPipeline(pipeline);
+        commands.Draw(3);
+        commands.EndPass();
+        device.EndFrame();
+        float[] depths = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(device.Read(solid)).ToArray();
+        Assert.Equal([0, 0.5f], depths.Distinct().Order());
+        Assert.InRange(depths.Count(d => d > 0), 400, 624); // half of the target, without or with its edge
+        device.Destroy(pipeline);
+        foreach (TextureHandle t in (TextureHandle[])[many, solid, small, color]) device.Destroy(t);
     });
 
     [Fact]
