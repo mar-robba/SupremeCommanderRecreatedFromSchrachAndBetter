@@ -19,12 +19,12 @@ public class InterfaceSheetTests
     private static readonly Colour Ground = new(24, 32, 44, 255), Ice = new(150, 205, 255, 255), Amber = new(255, 190, 70, 255), Red = new(230, 70, 60, 255), Glass = new(90, 200, 120, 110), Blue = new(0, 0, 255, 255);
 
     /// <summary>Opens a window that is only a size, runs the body and closes it. One message of the validation layer fails the test.</summary>
-    internal static void Run(int width, int height, Action<VulkanFrame> body, float scale = 1)
+    internal static void Run(int width, int height, Action<VulkanFrame> body, float scale = 1, SizeOnlyWindow? window = null)
     {
-        lock (UnitGpu.Alone) RunAlone(width, height, body, scale);
+        lock (UnitGpu.Alone) RunAlone(width, height, body, window ?? new SizeOnlyWindow { CardScale = scale });
     }
 
-    private static void RunAlone(int width, int height, Action<VulkanFrame> body, float scale)
+    private static void RunAlone(int width, int height, Action<VulkanFrame> body, SizeOnlyWindow size)
     {
         var faults = new List<string>();
         var (window, draw) = (GameWindow.Backend, Draw2D.Backend);
@@ -35,7 +35,7 @@ public class InterfaceSheetTests
         };
         try
         {
-            GameWindow.Backend = new VulkanWindow(new SizeOnlyWindow { CardScale = scale }, options, flat);
+            GameWindow.Backend = new VulkanWindow(size, options, flat);
             Draw2D.Backend = flat;
             GameWindow.Open(width, height, "");
             Rendering.ShadowMap.Frame += 3; // the clouds no longer follow the game clock that another test left (WaterSky.CloudTime)
