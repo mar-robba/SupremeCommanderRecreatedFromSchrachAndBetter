@@ -37,6 +37,9 @@ PropPose PoseOf(PropRow row, int tick, float part) {
     return pose;
 }
 
+// Leaves go in patches from a third of the fire on; at its end none is left, whatever the noise (0 to 1).
+bool LeafGone(float charred, float noise) { return charred > 0.35 && noise < (charred - 0.35) * 1.6; }
+
 // A direction of the model on the map: turned by its heading, then tipped over.
 vec3 Turned(PropRow row, PropPose pose, vec3 v) {
     float c = cos(row.heading), s = sin(row.heading);

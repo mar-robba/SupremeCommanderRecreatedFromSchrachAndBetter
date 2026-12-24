@@ -641,7 +641,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
 ## Lights, smoke and damage states (V7, client only: `Rendering/LightGrid.cs`, `Rendering/Lights.cs`, `Rendering/DamageFx.cs`, `Rendering/Ribbons.cs`, `Shaders/Shaders.Lights.cs`)
 - **Dynamic point lights.** `LightGrid` is the pure maths (`LightGridTests`): struct `PointLight` (position, radius
   where the light reaches 0, colour premultiplied by intensity), `Fade` (fast rise over 8 % of the life, quadratic fall),
-  `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target,
+  `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target; from the camera itself when it is lower than the upper one,
   clamped to the map + 40 u), `Select` (the `MaxLights` = 256 strongest touching it, strength = luminance × radius,
   ties in input order) and `Bin` (32 × 32 world-XZ cells over the rectangle, at most `PerCell` = 8 lights per cell,
   those that give the most light inside the cell: a cap by global strength showed the cells' edges on lit ground, R1; in a crowd a faint edge still shows, `Lights.GridInfo` after a screenshot measures it; sizes tried: table below). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in

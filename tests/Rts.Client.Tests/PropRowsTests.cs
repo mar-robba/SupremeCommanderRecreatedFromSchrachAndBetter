@@ -283,6 +283,8 @@ public class PropRowsTests
             Assert.True(Vector3.Distance(place, results[i].Place.AsVector3()) < 1e-3f, $"{rows[i]}: {place} by the rule, {results[i].Place} in the shader");
             Assert.True(Vector3.Distance(normal, results[i].Normal.AsVector3()) < 1e-3f, $"{rows[i]}: normal {normal} by the rule, {results[i].Normal} in the shader");
             Assert.True(Vector3.Distance(new Vector3(glow, charred, upright), results[i].Pose.AsVector3()) < 1e-4f, $"{rows[i]}: {glow} {charred} {upright} by the rule, {results[i].Pose} in the shader");
+            // 0 = all leaves there, 1 = some gone, 2 = all gone: a burnt crown leaves nothing hanging in the air.
+            Assert.Equal(charred <= 0.35f ? 0 : charred <= 0.975f ? 1 : 2, results[i].Pose.W);
         }
     });
 }
