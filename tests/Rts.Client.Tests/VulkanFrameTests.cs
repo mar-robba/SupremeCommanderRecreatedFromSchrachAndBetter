@@ -253,6 +253,17 @@ public class VulkanFrameTests
         Assert.True(deep > 12000 && lit > 500, $"deep {deep}, lit {lit}"); // 17160 and 884
     }
 
+    /// <summary>(VK6) The sky lies in the water the right way round: beside the plain sky of Low, the glow round the sun is seen where the sun is mirrored, on the left, and not in the deep water on the right.</summary>
+    [Fact]
+    public void TheWaterMirrorsTheSky()
+    {
+        string[] view = ["--nofog", "--preset", "archipelago", "--camera", "40,200,60", "--postfx", "high,bloom=off", "--watersky"];
+        byte[] with = Picture("mirror-sky", [.. view, "on"]), plain = Picture("mirror-plain", [.. view, "off"]);
+        float More(int x, int width) => Vector3.Dot(Mean(with, x, 80, width, 120) - Mean(plain, x, 80, width, 120), Vector3.One);
+        float left = More(80, 40), right = More(240, 80);
+        Assert.True(left > 7 && right is > -5 and < 15, $"more light than the plain sky: left {left}, right {right}"); // 12 and 4; turned round 0 and 34
+    }
+
     /// <summary>(VK5) What <see cref="Draw3D"/> draws lies over the world: hills hide a part of the range rings, nothing hides the yellow boxes of the hits.</summary>
     [Fact]
     public void ShapesLieOverTheWorld()

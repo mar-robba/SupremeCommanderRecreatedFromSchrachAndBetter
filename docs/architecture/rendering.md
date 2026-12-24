@@ -128,9 +128,12 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - The surface (`water.vert/.frag`) is the first draw of the pass "blended", one instanced draw of whole squares, and none when `OnScreen` finds nothing. How far
   the light goes through the water comes from the depth behind the pixel (`_solidDepth`), at every distance; its color and where it ends from the ground's corners, softened
   over one pixel by the shader because the pass has one sample. It covers what lies behind (alpha 1) and shows it again from a copy, bent by the waves and tinted for each color: the pass "behind the water"
-  (`WaterPasses.Copy`, only the rectangle of `OnScreen`, 0.17 ms at 1080p on the Radeon 780M). Haze and fog of war fall on its own light only, the picture behind has had them. The reflected sky is the sky's own function (`sky.glsl`), read with a third
+  (`WaterPasses.Copy`, only the rectangle of `OnScreen`, 0.17 ms at 1080p on the Radeon 780M). Haze and fog of war fall on its own light only, the picture behind has had them. The reflected sky is read with a third
   of the waves' slope (with all of it the clouds tear into spots); waves finer than a pixel fade out. Lava and the plain water of Low (`--watersky off`) are branches
   of the same shader: a two-color sky, no wakes, no waves at the shore.
+- The sky for what mirrors it (`Scene/SkyPicture.cs`, pass "sky by direction"): `SkyColor` of the upper half by direction (`SkyPlace` in `sky.glsl`), 128 x 128, without the
+  sun's disc, drawn only in a frame with water in sight that mirrors (`WaterPasses.Mirrors`): 0.02 ms, and about 0.12 ms less in the water at 1080p than the function in each pixel. All of it is seen from one place, the camera's focus: when the camera
+  moves, the clouds in the water move on the screen as they would with a place of their own for each pixel. It belongs to the scene: the metals of the units (R4) may read it.
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
