@@ -4450,6 +4450,23 @@ Equal near, 8 % cheaper far. The processor's part is the same (about 0.1 ms for 
 
 **Known issues / follow-ups.** ROADMAP "Review findings left open".
 
+### (VK6 b) Effects on Vulkan — report (merged 2026-12-24, 5ab1cb3b)
+Eighth module of track R, second half of VK6 (the water is the first, beside it). Nine agent runs on Opus and one review (three small faults, repaired). 58 files, +1,807 -159.
+Merge gate on 9184fd70 in 7:37: 15 lines green. **Nothing changes for the player on OpenGL but one repair**, below.
+
+**What works.** `--gfx vk` draws decals, smoke, fire, glow, projectiles, ribbons, beams, the nuke with its flash, and the shield domes. One buffer of rows of 48 bytes and one pipeline for all
+effects, one draw for all domes (a ray through each); they go into the pass "blended", over the picture with one sample. The rules of the effects are the same code on both engines
+(`Collect` before the frame). **Try it:** `--gfx vk --scene strategic:shields --nofog`, or `--gfx vk --demo --fxtest`.
+
+**Repaired for both engines.** The first snapshot of a game was not filtered by the fog of war: the ring of the enemy commander's arrival showed where the enemy stands, and a scene's
+"EXPERIMENTAL DETECTED" came before the sighting. Whose eyes a game has (player, replay, observer) is one tested function (`GameSession.Watch`).
+
+**Checked.** Eleven games in a row (player, replay, observer) leave nothing on the card, make no pipeline after loading, and a warm frame allocates nothing of its own (`GamesInARowTests`).
+OpenGL against `reference-r1`: 180 of 246 pictures differ (VK5: 176); with the first snapshot unfiltered again all twelve in question return to VK5's counts, so that repair explains them.
+
+**Numbers** (`strategic:shields`, 1080p, card's time, three runs in turn within 0.05 ms, mains, `performance`): effects, domes and overlays 0.06 ms against 0.50; the processor's part 0.02 against
+0.04. The whole frame 4.0 against 5.1, but OpenGL also draws units, trees and water there.
+
 ## Engine area docs: history moved out by (E14)
 
 (E14, wave 13, 2026-11-17) The engine area files were rewritten by system; the wave labels and the story of how each
