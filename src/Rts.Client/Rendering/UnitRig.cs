@@ -23,6 +23,8 @@ public enum RigChannel : byte
     Blink,
     /// <summary>Mass extractor piston: pumps up and down while the extractor runs (not paused).</summary>
     Pump,
+    /// <summary>(R5) The leg of a ship that walks ashore: folded at the hull or standing on the ground, its two limbs as long as that takes.</summary>
+    Reach,
 }
 
 /// <summary>

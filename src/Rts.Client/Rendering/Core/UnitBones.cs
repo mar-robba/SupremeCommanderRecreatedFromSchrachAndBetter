@@ -61,10 +61,11 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
 
         float walk = 0;
         bool known = _before != null && _before.TryGetUnit(slot, unit.Gen, out _);
-        if (rig.LegCycle > 0 && known)
+        if ((rig.LegCycle > 0 || rig.Ship != default) && known)
         {
             Vector3 moved = unit.Pos - _before!.At(slot).Pos;
-            walk = UnitRenderer.WalkAmplitude(new Vector2(moved.X, moved.Z).Length() / UnitRig.TickSeconds, pool.Blueprints[unit.Bp].Movement.MaxSpeed);
+            MovementBlueprint how = pool.Blueprints[unit.Bp].Movement;
+            walk = UnitRenderer.WalkAmplitude(new Vector2(moved.X, moved.Z).Length() / UnitRig.TickSeconds, how.MaxSpeed * how.LandSpeedFactor);
         }
         bool paused = (unit.Flags & UnitFlags.Paused) != 0;
         Way way = Travelled(slot, unit.Gen, row.Position, _poses.HeadingAt(slot, _part));
@@ -145,6 +146,9 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
                         return UnitRig.FootGround((terrain.GetHeight(at.X, at.Z) - at.Y) / MathF.Max(0.3f, up.Y), hip);
                     }
                     break;
+                case RigChannel.Reach:
+                    Reach(rig, part, row, motion, terrain, bones[(part.Bone - (int)UnitVertex.FirstMoving)..]);
+                    break;
                 case RigChannel.Spin:
                     bone = Spun(part, motion);
                     break;
@@ -162,6 +166,23 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
                     break;
             }
         }
+    }
+
+    /// <summary>A leg of a ship that walks ashore: the ends of its two limbs, folded as built (at sea) or where <see cref="UnitRenderer.WalkingShipLeg"/> says.</summary>
+    static void Reach(ModelRig rig, UnitPart part, in UnitRow row, in PartsMotion motion, Terrain? terrain, Span<BoneRow> bones)
+    {
+        Vector3 knee = part.Knee, foot = part.Foot, size = rig.Ship;
+        float down = terrain == null ? 0 : UnitRenderer.WalkingShipLegsDown(row.Position.Y, terrain.GetHeight(row.Position.X, row.Position.Z), size.Y);
+        if (down > 0)
+        {
+            Vector3 ahead = Vector3.Transform(Vector3.UnitZ, row.Rotation);
+            var stands = UnitRenderer.WalkingShipLeg(row.Position, MathF.Atan2(ahead.Z, ahead.X), row.Placed(part.Pivot), size, MathF.Sign(part.Pivot.X), part.Pivot.Z / size.Z,
+                motion.Walk, UnitRenderer.WalkingShipPhase(motion.Time, motion.Slot), terrain!);
+            (knee, foot) = (Vector3.Lerp(knee, row.InModel(stands.Knee), down), Vector3.Lerp(foot, row.InModel(stands.Foot), down));
+        }
+        Quaternion upper = UnitRig.FromTo(Vector3.Normalize(part.Knee - part.Pivot), Vector3.Normalize(knee - part.Pivot)),
+            lower = UnitRig.FromTo(Vector3.Normalize(part.Foot - part.Knee), Vector3.Normalize(foot - knee));
+        (bones[0], bones[1], bones[2], bones[3]) = (Onto(part.Pivot, part.Pivot, upper), Onto(part.Knee, knee, upper), Onto(part.Knee, knee, lower), Onto(part.Foot, foot, lower));
     }
 
     /// <summary>The bones that hang on the turret at one pivot, from that pivot.</summary>
@@ -191,7 +212,8 @@ public sealed class UnitBones(MeshPool pool, FrameUnits frame, Terrain? terrain)
     /// <summary><see cref="UnitRig.Bone"/> as a row.</summary>
     static BoneRow Between(Vector3 from, Vector3 end, Vector3 to, Vector3 newEnd)
     {
-        Quaternion turn = UnitRig.FromTo(Vector3.Normalize(end - from), Vector3.Normalize(newEnd - to));
-        return new BoneRow { Rotation = turn, Position = to - Vector3.Transform(from, turn), Scale = 1 };
+        return Onto(from, to, UnitRig.FromTo(Vector3.Normalize(end - from), Vector3.Normalize(newEnd - to)));
     }
+
+    static BoneRow Onto(Vector3 from, Vector3 to, Quaternion turn) => new() { Rotation = turn, Position = to - Vector3.Transform(from, turn), Scale = 1 };
 }

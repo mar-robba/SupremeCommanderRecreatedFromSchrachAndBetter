@@ -59,7 +59,8 @@ public sealed class ModelMesh
         row.Turret = (uint)made.Mode;
         row.Spin = made.Spin;
         for (int i = 0; i < made.Pivots.Length; i++) row.Pivots[i] = new Vector4(made.Pivots[i], 0);
-        var moving = UnitModels.RigOf(made, still: blueprint.IsStructure || PoseRules.IsNaval(blueprint));
+        var moving = UnitModels.RigOf(made, still: blueprint.IsStructure || PoseRules.IsNaval(blueprint),
+            ship: Rts.Sim.Naval.WalkingShips.IsWalkingShip(blueprint) ? size : default);
         mesh.Rig = moving?.Rig;
         mesh.Add(body, turret, made.Pivots, error: 0, moving?.Body, moving?.Turret);
         (row.Middle, row.Radius) = mesh.Sphere(made.Pivots);

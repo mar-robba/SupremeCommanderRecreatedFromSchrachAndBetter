@@ -77,6 +77,7 @@ public class UnitBonesTests
             foreach (UnitPart p in rig.Parts)
             {
                 _seen.Add(p.Channel);
+                if (p.Channel == RigChannel.Reach) continue; // WalkingShipRenderTests
                 string who = $"{bp.Id}, {p.Name}";
                 float phase = UnitRig.PartPhase(p.Pivot);
                 if (!p.OnTurret)
@@ -164,7 +165,9 @@ public class UnitBonesTests
             var used = new HashSet<uint>();
             for (int i = 0; i < full.IndexCount; i += 3)
             {
-                uint Bone(int corner) => mesh.Vertices[(int)(full.FirstVertex + mesh.Indices[(int)full.FirstIndex + i + corner])].BoneAndPivot;
+                uint Bone(int corner) => EndOfALimb(BoneAt(corner));
+                uint EndOfALimb(uint bone) => mesh.Rig?.Parts.Any(p => p.Channel == RigChannel.Reach && bone - p.Bone < 4) == true ? bone - (bone - (uint)mesh.Rig.Parts[0].Bone) % 2 : bone; // these stretch
+                uint BoneAt(int corner) => mesh.Vertices[(int)(full.FirstVertex + mesh.Indices[(int)full.FirstIndex + i + corner])].BoneAndPivot;
                 Assert.True(Bone(0) == Bone(1) && Bone(0) == Bone(2), $"{bp.Id}: a triangle between two bones");
                 used.Add(Bone(0) & 0xFFFF);
             }
@@ -180,7 +183,7 @@ public class UnitBonesTests
             for (int pivot = 0; pivot < rig.Pivots; pivot++) UnitBones.Turret(rig, pivot, still, 0, float.PositiveInfinity, bones);
             foreach (UnitPart part in rig.Parts.Where(p => p.Channel is not (RigChannel.Spin or RigChannel.Tread)))
                 for (int pivot = 0; pivot < (part.OnTurret ? rig.Pivots : 1); pivot++)
-                    for (int half = 0; half < (part.TwoBones ? 2 : 1); half++)
+                    for (int half = 0; half < part.Bones; half++)
                         Same(Matrix4x4.Identity, Matrix(bones[part.Bone + half + pivot * rig.PerPivot - (int)UnitVertex.FirstMoving]), part.Pivot, $"{bp.Id}, {part.Name}");
             moving++;
         }

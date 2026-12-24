@@ -181,7 +181,8 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
             Vector3 middle = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z));
             level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, middle.Length(), pixels);
             _drawn[i] = parts && level == 0 && i < Count && (_ways[i] is UnitWay.Near or UnitWay.Small or UnitWay.Cloaked)
-                && middle.LengthSquared() <= UnitRenderer.AnimNearDistance * UnitRenderer.AnimNearDistance && pool.RigOf(_models[i]) != null ? Moving : _slots[i];
+                && pool.RigOf(_models[i]) is { } rig // a ship ashore stands on its legs as far as they can be seen
+                && (rig.Ship != default || middle.LengthSquared() <= UnitRenderer.AnimNearDistance * UnitRenderer.AnimNearDistance) ? Moving : _slots[i];
             if (_ways[i] <= UnitWay.Small) _ways[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels ? UnitWay.Small : UnitWay.Near;
         }
     }

@@ -15,6 +15,8 @@ public sealed class UnitPart
     public int Bone;
     /// <summary>A leg that has its lower half.</summary>
     public bool TwoBones;
+    /// <summary>(R5) How many it has: of a leg that stretches each end of each half is one, and the triangles between the two follow.</summary>
+    public int Bones => Channel == RigChannel.Reach ? 4 : TwoBones ? 2 : 1;
     /// <summary>The lower bone of a leg (knee → foot); null for every other part.</summary>
     public InstancedMesh? Lower;
     /// <summary>Child of the turret (turret space, per pivot) instead of the body.</summary>
@@ -33,27 +35,34 @@ public sealed class UnitPart
 /// <param name="Bones">How many rows a unit of this model needs.</param>
 /// <param name="Pivots">How many turrets it has, each with its own <paramref name="PerPivot"/> rows behind those of the body.</param>
 /// <param name="Slack">How far a part gets out of the model as it was built, at most.</param>
-public sealed record ModelRig(UnitPart[] Parts, float LegCycle, float FootSpan, int Bones, int Pivots, int PerPivot, float Slack);
+public sealed record ModelRig(UnitPart[] Parts, float LegCycle, float FootSpan, int Bones, int Pivots, int PerPivot, float Slack)
+{
+    /// <summary>The size of a ship that walks ashore on its legs (<see cref="RigChannel.Reach"/>); zero: it is none.</summary>
+    public Vector3 Ship { get; init; }
+}
 
 public static partial class UnitModels
 {
     /// <summary>(R5) The parts marked on the builders of a model, and the bone of every vertex of the two (of a turret: at its first pivot). Null: nothing moves.</summary>
-    public static (ModelRig Rig, ushort[] Body, ushort[] Turret)? RigOf(ModelBuilders made, bool still)
+    /// <param name="still">Legs and treads never move.</param>
+    /// <param name="ship">As <see cref="ModelRig.Ship"/>.</param>
+    public static (ModelRig Rig, ushort[] Body, ushort[] Turret)? RigOf(ModelBuilders made, bool still, Vector3 ship = default)
     {
         int next = (int)ShaderData.UnitVertex.FirstMoving;
         var parts = new List<UnitPart>();
         ushort[] body = Bones(made.Body, false), turret = made.Turret == null ? [] : Bones(made.Turret, true);
         if (parts.Count == 0) return null;
         var (span, cycle) = NameLegs(parts);
-        int perPivot = parts.Where(p => p.OnTurret).Sum(p => p.TwoBones ? 2 : 1), onBody = next - perPivot - (int)ShaderData.UnitVertex.FirstMoving;
+        int perPivot = parts.Where(p => p.OnTurret).Sum(p => p.Bones), onBody = next - perPivot - (int)ShaderData.UnitVertex.FirstMoving;
         float slack = parts.Max(p => p.Channel switch
         {
             RigChannel.Leg => 0.25f * cycle + 0.6f * p.Pivot.Y, // a step, and ground that falls away
+            RigChannel.Reach => ship.X + ship.Y + 0.25f * ship.Z, // from the hull's side out and down to the ground
             RigChannel.Pitch => made.Muzzles.Length == 0 ? 0 : 0.8f * made.Muzzles.Max(m => Vector3.Distance(m.Tip, p.Pivot)),
             RigChannel.Work or RigChannel.Pump or RigChannel.Recoil => MathF.Abs(p.Amount),
             _ => 0,
         });
-        return (new ModelRig([.. parts], cycle, span, onBody + perPivot * made.Pivots.Length, made.Pivots.Length, perPivot, slack), body, turret);
+        return (new ModelRig([.. parts], cycle, span, onBody + perPivot * made.Pivots.Length, made.Pivots.Length, perPivot, slack) { Ship = ship }, body, turret);
 
         ushort[] Bones(MeshBuilder of, bool onTurret)
         {
@@ -62,7 +71,8 @@ public static partial class UnitModels
             UnitPart? leg = null;
             foreach (PartMark mark in of.Parts ?? [])
             {
-                if (still && (mark.Channel is RigChannel.Leg or RigChannel.Tread)) continue;
+                bool reaches = ship != default && mark.Channel == RigChannel.Leg;
+                if (still && !reaches && (mark.Channel is RigChannel.Leg or RigChannel.Tread)) continue;
                 if (mark.Channel == RigChannel.Leg && mark.Name.EndsWith(".lower"))
                 {
                     if (leg != null) leg.TwoBones = Take(mark) > 0;
@@ -70,6 +80,7 @@ public static partial class UnitModels
                     continue;
                 }
                 UnitPart part = PartOf(mark, onTurret);
+                if (reaches) part.Channel = RigChannel.Reach;
                 part.Bone = Take(mark);
                 parts.Add(part);
                 if (mark.Channel == RigChannel.Leg) leg = part;
@@ -79,8 +90,17 @@ public static partial class UnitModels
             int Take(PartMark mark)
             {
                 for (int v = mark.V0; v < mark.V1; v++) // as SplitOff: what two marks name belongs to the first
-                    if (bones[v] < ShaderData.UnitVertex.FirstMoving) bones[v] = (ushort)next;
-                return next++;
+                    if (bones[v] < ShaderData.UnitVertex.FirstMoving) bones[v] = (ushort)(next + (AtItsEnd(of.Positions[v]) ? 1 : 0));
+                int first = next;
+                next += ship != default && mark.Channel == RigChannel.Leg ? 2 : 1;
+                return first;
+
+                bool AtItsEnd(Vector3 at)
+                {
+                    if (ship == default || mark.Channel != RigChannel.Leg) return false;
+                    var (from, end) = mark.Name.EndsWith(".lower") ? (mark.Knee, mark.Foot) : (mark.Pivot, mark.Knee);
+                    return Vector3.DistanceSquared(at, end) < Vector3.DistanceSquared(at, from);
+                }
             }
         }
     }

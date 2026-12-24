@@ -125,7 +125,7 @@ public sealed class PoseTable : IDisposable
             _headings[slot] = new Heading { From = from, Turn = turn };
             _now[slot] = new UnitRow
             {
-                Position = v.Pos,
+                Position = kind == PoseKind.Naval && _terrain != null && Rts.Sim.Naval.WalkingShips.IsWalkingShip(bp) ? OnItsLegs(v.Pos, bp.Visual.Size.Y) : v.Pos,
                 Scale = 1,
                 Rotation = PoseRules.Rotation(v.Heading, PoseRules.Up(kind, v.Pos, v.Heading, PoseRules.Bank(turn), pitch, _terrain)),
                 TurretYaw = yaw,
@@ -137,6 +137,10 @@ public sealed class PoseTable : IDisposable
             };
         }
     }
+
+    /// <summary>Of a ship that walks ashore: what is drawn at its place (rings, bars, effects) rises with its hull.</summary>
+    private Vector3 OnItsLegs(Vector3 at, float height) =>
+        at with { Y = UnitRenderer.WalkingShipY(at.Y, _terrain!.GetHeight(at.X, at.Z), -UnitRenderer.WalkDraft * height, height) };
 
     /// <summary>What <see cref="UnitRow.ModelAndArmy"/> holds: the model is the blueprint's number.</summary>
     public static (int Bp, int Army) Who(in UnitRow row) => ((int)(row.ModelAndArmy & 0xFFFF), (int)(row.ModelAndArmy >> 16));
