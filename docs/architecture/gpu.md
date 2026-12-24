@@ -107,7 +107,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - A list of visible units holds a slot, or with `UnitEntry.FrameRow` a row of the frame's own table; `units.glsl` gives the row at this frame for both.
 - `Stand` is the one place where a vertex shader puts a corner, for the picture and for the shadow: bob, waves and the turret's plane are the rules of `PoseRules`, and
   `UnitTableTests` runs both and compares them for every kind of unit and use of the turret. Who changes one changes the other.
-- `MeshPool` (`ModelMesh` makes a model, on any thread): the models of all blueprints in one buffer of vertices, one of skins, one of indices with 32 bits, a model row
+- `MeshPool` (`ModelMesh` makes a model, on any thread): the models of all blueprints and, behind the last, rubble (the wreck of none), in one buffer of vertices, one of skins, one of indices with 32 bits, a model row
   under the blueprint's number. Full: twice as large by `GpuDevice.Copy`, and the **handles change**, so ask for them after the last model of the frame. Start 24 MB, all 356 models
   36 MB. A model at its first use costs its thread 1.2 to 1.7 ms, the largest 17 to 24, before the compiler is warm 4.2 and 61 (Release, load 12): whoever loads
   a game calls `Fill` with the models of its factions (all: 0.2 to 0.6 s on 16 threads). No copy stays in memory: picking and hit boxes never read a drawn mesh.
