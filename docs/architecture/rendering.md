@@ -128,7 +128,9 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - The surface (`water.vert/.frag`) is the first draw of the pass "blended", one instanced draw of whole squares, and none when `OnScreen` finds nothing. How deep
   the water is comes from the depth behind the pixel (`_solidDepth`), at every distance; where it ends, from the ground's corners, softened over one pixel by the
   shader because the pass has one sample. Its light is premultiplied, its alpha is what it covers of the picture behind: one mean for the three colors. Haze and fog of
-  war fall on its own light only, the picture behind has had them. The reflected sky is the sky's own function (`sky.glsl`); waves finer than a pixel fade out.
+  war fall on its own light only, the picture behind has had them. The reflected sky is the sky's own function (`sky.glsl`), read with a third
+  of the waves' slope (with all of it the clouds tear into spots); waves finer than a pixel fade out. Lava and the plain water of Low (`--watersky off`) are branches
+  of the same shader: a two-color sky, no wakes, no waves at the shore.
 - Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
   `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
 - The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):

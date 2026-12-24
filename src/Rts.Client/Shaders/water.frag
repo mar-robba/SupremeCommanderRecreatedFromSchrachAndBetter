@@ -8,6 +8,7 @@
 #include "lights.glsl"
 #include "ground.glsl"
 #include "water.glsl"
+#include "world.glsl"
 layout(push_constant) uniform WaterParameters {
     View view; Sun sun; Fog fog; Sky sky; Lights lights; Water water; WaterTiles tiles; GroundCorners corners; WakeCells wakes; uint solidDepth;
 };
@@ -83,11 +84,13 @@ void main() {
     slope *= 0.28 + min(wake, 1) * 0.35;
     vec3 n = normalize(vec3(-slope.x, 1, -slope.y)), toEye = -normalize(fromCamera), mirrored = reflect(-toEye, n);
     mirrored.y = abs(mirrored.y);
+    vec3 calm = reflect(-toEye, normalize(vec3(-slope.x * 0.3, 1, -slope.y * 0.3))); // a wave throws a cloud far away: with all of the slope, torn spots
+    calm.y = abs(calm.y);
     float fresnel = 0.02 + 0.98 * pow(1 - max(dot(n, toEye), 0), 5), inSun = SunThroughClouds(sky, p);
 
     float murky = 1 - exp(-depth * 0.32), through = exp(-path * 0.2);
     vec3 body = mix(water.shallow, water.deep, murky) * (0.62 + 0.4 * max(dot(n, sun.direction.xyz), 0) * inSun);
-    vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : min(SkyColor(sky, sun, p, mirrored), vec3(1)); // the sun's own light comes below, wider than its disc
+    vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : min(SkyColor(sky, sun, p, calm), vec3(1)); // the sun's own light comes below, wider than its disc
     float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9), glitter = pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun;
     if (water.glow > 0) {
         body = mix(body, Lava(p, time, murky, n), water.glow);
@@ -108,5 +111,5 @@ void main() {
     float seen = dot(left, vec3(1 / 3.0)), covers = max(1 - through * (1 - mirror) * (1 - foam), 1e-3);
     own = InHaze(fog, InFogOfWar(fog, own / covers, p), fromCamera) * covers;
     float edge = clamp(deep / max(pixel, 1e-4), 0, 1); // the line of the water ends within a pixel, not in steps
-    result = vec4(own, 1 - seen) * edge;
+    result = vec4(max(own + BlendedGrain(own), vec3(0)), 1 - seen) * edge;
 }

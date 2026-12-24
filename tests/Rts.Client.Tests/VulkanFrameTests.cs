@@ -111,7 +111,7 @@ public class VulkanFrameTests
     [Fact]
     public void CloudsShadeTheGroundAndWavesLightTheBed()
     {
-        string[] coast = ["--nofog", "--preset", "archipelago", "--camera", "30,230,60", "--watersky"];
+        string[] coast = ["--nofog", "--preset", "archipelago", "--camera", "30,230,60", "--postfx", "high,bloom=off", "--watersky"]; // the glow of the sun in the water, weaker under a cloud, reaches beyond the map
         byte[] with = Picture("clouds", [.. coast, "on"]), without = Picture("no-clouds", [.. coast, "off"]);
         int darker = 0, brighter = 0;
         for (int i = 0; i < with.Length; i += 4)
@@ -121,7 +121,7 @@ public class VulkanFrameTests
             if (part < 0.95f) darker++;
             if (part > 1.05f) brighter++;
         }
-        Assert.True(darker > 6000 && brighter > 4000, $"in the shade {darker}, in the net {brighter}"); // 11576 and 8412
+        Assert.True(darker > 2500 && brighter > 10000, $"in the shade {darker}, in the net {brighter}"); // 3946 and 11711; without shade 0, without the net 8119: the rest is foam at the shore
     }
 
     /// <summary>(VK5) Signs lie where something was explored and nowhere else, green for mass and yellow for hydrocarbon.</summary>
@@ -210,6 +210,29 @@ public class VulkanFrameTests
         Assert.True(noon.Glowing < 1200, $"at noon {noon} pixels glow"); // 456; 5106 when the threshold begins at one half
         var bright = Glow(Picture("glow", [.. view, "high", .. lights]), Picture("glow-off", [.. view, "high,bloom=off", .. lights]));
         Assert.True(bright.Glowing > 4000 && bright.InTheDark > 1000, $"{bright}"); // 6774 and 1892
+    }
+
+    /// <summary>(VK6) Water lies over its bed and ends at the shore; lava glows. Low has its cheap water without waves at the shore, and in the
+    /// fog of war it is dark and gray. The same picture to the bit when it is drawn again.</summary>
+    [Fact]
+    public void WaterLiesOverItsBed()
+    {
+        string[] view = ["--preset", "archipelago", "--camera", "100,128,200"], open = [.. view, "--nofog"];
+        byte[] water = Picture("water", open), lava = Picture("lava", [.. open, "--biome", "lava"]), low = Picture("water-low", [.. open, "--watersky", "off"]), fog = Picture("water-fog", [.. view, "--frames", "30"]);
+        Assert.Equal(water, Picture("water-again", open));
+        Vector3 At(byte[] picture) => Mean(picture, 280, 85, 20, 15); // deep, and no cloud or sun in it
+        int waves = 0;
+        for (int i = 0; i < water.Length; i += 4)
+        {
+            if (water[i] + water[i + 1] + water[i + 2] > low[i] + low[i + 1] + low[i + 2] + 30) waves++;
+        }
+        string counted = $"deep {At(water)}, lava {At(lava)}, low {At(low)}, fog {At(fog)}, waves at the shore {waves}";
+        // deep 26 52 81, lava 255 110 23, low 26 52 80, fog 13 14 17, 6446 pixels
+        Assert.True(At(water) is { X: < 45, Z: > 60 and < 120 } deep && deep.Z > deep.X * 2, counted);
+        Assert.True(At(low) is { X: < 45, Z: > 60 and < 120 }, counted);
+        Assert.True(At(lava) is { X: > 200, Y: < 190, Z: < 70 }, counted);
+        Assert.True(At(fog) is { X: < 20, Z: > 8 and < 25 }, counted + ": the fog of war shows water nobody has seen");
+        Assert.True(waves is > 3000 and < 12000, counted);
     }
 
     /// <summary>(VK5) What <see cref="Draw3D"/> draws lies over the world: hills hide a part of the range rings, nothing hides the yellow boxes of the hits.</summary>
