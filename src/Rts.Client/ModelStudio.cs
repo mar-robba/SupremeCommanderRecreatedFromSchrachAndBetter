@@ -162,6 +162,8 @@ public sealed class ModelStudio
         var c = cfg.SceneCamera ?? new Vector3(terrain.Width * 0.5f, terrain.Height * 0.5f, 20f);
         _focus = new Vector3(c.X, terrain.GetHeight(c.X, c.Y) + 0.4f * bp.Visual.Size.Y, c.Y);
         _defaultDist = c.Z;
+        if (Gfx.Vulkan && Rendering.UnitModels.IsCadShape(Rendering.UnitModels.ShapeOf(bp), out _))
+            Console.WriteLine($"studio: {bp.Id} has a jointed CAD model, which Vulkan does not draw yet (R5 b): the pictures show the empty place; --gfx gl draws it");
         _heading = UnitHeading();
         _views = ParseViews(ViewsCli);
         _out = outPath;

@@ -170,6 +170,7 @@ src/Rts.Client/Rendering/TerrainRenderer.Water.cs: TerrainRenderer -- (V9) The w
 src/Rts.Client/Rendering/TerrainRenderer.cs: TerrainRenderer -- Terrain as 64x64-cell chunk meshes (16-bit indices) shaded per pixel (height/slope/noise material blend, baked cavity AO in vertex colors, sun + sky lighting, unit sha...
 src/Rts.Client/Rendering/TerrainShadowBake.cs: TerrainShadowBake -- (9b-2) Terrain self-shadows baked from the heightmap (pure, no GL;
 src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside Draw3D.Begin / End):
+src/Rts.Client/Rendering/UnitGallery.cs: UnitGallery -- --gallery:
 src/Rts.Client/Rendering/UnitLod.cs: UnitLod -- (9b-2) Which units use the low-poly mesh:
 src/Rts.Client/Rendering/UnitModels.Cad.cs: UnitModels -- (Track C, C2) The shape cad:NAME:
 src/Rts.Client/Rendering/UnitModels.Cybran.cs: UnitModels -- Cybran faction models (every "cy_*" Visual.Shape):

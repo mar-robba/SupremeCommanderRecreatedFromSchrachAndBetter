@@ -18,12 +18,14 @@ public sealed class MeshPool : IDisposable
     readonly GpuDevice _device;
     readonly BlueprintDb _blueprints;
     readonly ModelRow[] _rows;
+    readonly UnitBlueprint[] _extra;
     long _vertexRoom, _indexRoom;
 
-    public MeshPool(GpuDevice device, BlueprintDb blueprints, int vertices = StartVertices, int indices = StartIndices)
+    /// <param name="extra">Models that no blueprint of the game has (<see cref="UnitGallery"/>): their numbers begin at <see cref="FirstExtra"/>.</param>
+    public MeshPool(GpuDevice device, BlueprintDb blueprints, int vertices = StartVertices, int indices = StartIndices, UnitBlueprint[]? extra = null)
     {
-        (_device, _blueprints, _vertexRoom, _indexRoom) = (device, blueprints, vertices, indices);
-        _rows = new ModelRow[CountOf(blueprints)];
+        (_device, _blueprints, _vertexRoom, _indexRoom, _extra) = (device, blueprints, vertices, indices, extra ?? []);
+        _rows = new ModelRow[FirstExtra + _extra.Length];
         Vertices = device.CreateBuffer("units", "model vertices", _vertexRoom * Unsafe.SizeOf<UnitVertex>());
         Skins = device.CreateBuffer("units", "model skins", _vertexRoom * Unsafe.SizeOf<SkinVertex>());
         Indices = device.CreateBuffer("units", "model indices", _indexRoom * sizeof(uint));
@@ -33,7 +35,7 @@ public sealed class MeshPool : IDisposable
 
     public BlueprintDb Blueprints => _blueprints;
 
-    /// <summary>How many models there can be: one a blueprint under its number, then <see cref="Drone"/> and <see cref="Rubble"/>.</summary>
+    /// <summary>How many models there can be: one a blueprint under its number, then <see cref="Drone"/> and <see cref="Rubble"/>, then the extra ones.</summary>
     public int Count => _rows.Length;
 
     /// <summary>The model of the Kennel's drones, which have no blueprint.</summary>
@@ -42,11 +44,13 @@ public sealed class MeshPool : IDisposable
     /// <summary>The model of a wreck that is of no blueprint.</summary>
     public int Rubble => RubbleOf(_blueprints);
 
-    /// <summary><see cref="Rubble"/> and <see cref="Count"/> for who has no pool.</summary>
+    public int FirstExtra => CountOf(_blueprints);
+
+    /// <summary><see cref="Rubble"/> and <see cref="Count"/> (without extra ones) for who has no pool.</summary>
     public static int RubbleOf(BlueprintDb blueprints) => blueprints.Count + 1;
     public static int CountOf(BlueprintDb blueprints) => blueprints.Count + 2;
 
-    ModelMesh Make(int model) => model == Drone ? ModelMesh.OfDrone() : model == Rubble ? ModelMesh.Rubble() : ModelMesh.Of(_blueprints[model]);
+    ModelMesh Make(int model) => model == Drone ? ModelMesh.OfDrone() : model == Rubble ? ModelMesh.Rubble() : ModelMesh.Of(model >= FirstExtra ? _extra[model - FirstExtra] : _blueprints[model]);
 
     public BufferHandle Vertices { get; private set; }
     public BufferHandle Skins { get; private set; }
