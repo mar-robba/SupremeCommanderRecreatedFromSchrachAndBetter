@@ -43,32 +43,27 @@ public class VulkanFrameTests
         finally { File.Delete(file); }
     }
 
-    /// <summary>(VK7) Trees stand where the empty map (<c>--bare</c>) shows ground, and the picture is the same to the bit when it is drawn again.</summary>
+    /// <summary>(VK7) The program draws trees: trunks and the undersides of crowns are darker than any ground; and the picture is the same to the bit when it
+    /// is drawn again. A tree beside no tree: <see cref="ScenePropsTests"/>.</summary>
     [Fact]
     public void TreesStandOnTheMapAndAreTheSameTwice()
     {
         const int width = 640, height = 360;
-        var pictures = new byte[3][];
-        for (int i = 0; i < 3; i++)
+        var pictures = new byte[2][];
+        for (int i = 0; i < 2; i++)
         {
             string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-trees{i}.png");
             try
             {
-                string[] bare = i == 2 ? ["--bare"] : [];
-                Run(["--gfx", "vk", "--gpu", "cpu", "--hidden", "--demo", "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", $"{width}x{height}", "--camera", "128,128,60", "--screenshot", file, .. bare]);
+                Run("--gfx", "vk", "--gpu", "cpu", "--hidden", "--demo", "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", $"{width}x{height}", "--camera", "128,128,60", "--screenshot", file);
                 pictures[i] = Png.Load(file).Rgba;
             }
             finally { File.Delete(file); }
         }
         Assert.Equal(pictures[0], pictures[1]);
-        int trees = 0;
-        for (int y = 45; y < 105; y++) // a group of eleven, away from units, signs and panels
-        for (int x = 185; x < 295; x++)
-        {
-            int at = (y * width + x) * 4;
-            if (Math.Abs(pictures[0][at] - pictures[2][at]) + Math.Abs(pictures[0][at + 1] - pictures[2][at + 1]) > 30) trees++;
-        }
-        Assert.InRange(trees, 300, 2000);
+        int trees = Dark(185, 45), ground = Dark(280, 110); // a group of eleven, and bare grass; both away from units, signs and panels
+        Assert.True(trees > 50 && ground == 0, $"{trees} dark pixels where the trees are, {ground} on the grass"); // 98 and 0
+        int Dark(int left, int top) => Enumerable.Range(0, 110 * 60).Select(i => ((top + i / 110) * width + left + i % 110) * 4).Count(at => pictures[0][at] + pictures[0][at + 1] + pictures[0][at + 2] < 130);
     }
 
     /// <summary>(VK5) The empty map: ground in many colours, and the same picture to the bit when it is drawn again.</summary>
@@ -317,6 +312,28 @@ public class VulkanFrameTests
         string counted = $"foam {More(with, without, 150)}, beside it {More(with, without, 200)}, in the fog {More(dark, none, 150)}, beside it {More(dark, none, 200)}"; // 149, 0, 21, 0
         Assert.True(More(with, without, 150) > 100 && MathF.Abs(More(with, without, 200)) < 0.5f, counted);
         Assert.True(More(dark, none, 150) is > 8 and < 40 && MathF.Abs(More(dark, none, 200)) < 0.5f, counted);
+    }
+
+    /// <summary>(VK6 c) Foam shows no grid: from above, no row of the picture has many more edges than another. The cells of a single size of noise along the
+    /// axes of the map have none on their borders and most between them.</summary>
+    [Fact]
+    public void FoamIsNoMosaicOfSquares()
+    {
+        byte[] foam = Picture("foam-above", "--preset", "archipelago", "--nofog", "--camera", "215,145,12,85", "--wake", "215,145,30");
+        double[] edges = [.. Enumerable.Range(50, 100).Select(y => Enumerable.Range(20, 280).Average(x => (double)Math.Abs(foam[((y + 1) * 320 + x) * 4 + 1] - foam[((y - 1) * 320 + x) * 4 + 1])))];
+        double mean = edges.Average(), spread = Math.Sqrt(edges.Average(e => (e - mean) * (e - mean))) / mean;
+        Assert.True(mean > 2 && spread < 0.27, $"edges of a row {mean}, their spread {spread}");
+    }
+
+    /// <summary>(VK6 c) From so far above that every wave is finer than a pixel, the sun lies on the sea as a wide pale light, not as one white mirror from shore to shore.</summary>
+    [Fact]
+    public void TheSunOnTheSeaFromFarAboveIsNoSnow()
+    {
+        byte[] far = Picture("sun-far", "--preset", "archipelago", "--map", "1024", "--nofog", "--camera", "512,512,700");
+        int white = 0;
+        for (int i = 0; i < far.Length; i += 4) if (Math.Min(far[i], Math.Min(far[i + 1], far[i + 2])) > 235) white++;
+        Vector3 sun = Mean(far, 8, 15, 12, 12), away = Mean(far, 205, 118, 12, 12);
+        Assert.True(white < 20 && sun.X > away.X + 25, $"{white} white pixels, the sea in the sun {sun}, away from it {away}");
     }
 
     /// <summary>(VK6) The waves bend what lies under the water: the straight end of a slipway under it is not straight any more.</summary>

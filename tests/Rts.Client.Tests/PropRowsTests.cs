@@ -100,6 +100,7 @@ public class PropRowsTests
             if (round % 50 == 49) Send(); // a full snapshot in the middle
             else Send(changed.Values, removed);
             if (round % 20 == 19) { var (id, p) = _world.First(); p.Mass *= 0.5f; _world[id] = p; Send([p]); } // two at once: the first is missed
+            if (round % 7 == 6) Send([]); // two at once, the second without a prop: the first still counts, also a full one
             rows.Follow(_mirror);
             Copy(rows, ref card);
             SameAsNew(rows, card);

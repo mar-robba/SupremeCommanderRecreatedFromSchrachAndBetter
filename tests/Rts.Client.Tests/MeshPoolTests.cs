@@ -49,6 +49,20 @@ public class MeshPoolTests
         foreach (int m in some) Compare(card, m);
     });
 
+    /// <summary>Neither has a blueprint, both stand behind the last one.</summary>
+    [Fact]
+    public void DroneAndRubbleAreTwoModels() => UnitGpu.Run(device =>
+    {
+        using var pool = new MeshPool(device, Blueprints);
+        ModelRow drone = pool[pool.Drone], rubble = pool[pool.Rubble], drones = ModelMesh.OfDrone().Row, heap = ModelMesh.Rubble().Row;
+        Assert.NotEqual(drones.Radius, heap.Radius);
+        Assert.Equal((drones.Radius, drones.MaxY, drones.Levels[0].IndexCount), (drone.Radius, drone.MaxY, drone.Levels[0].IndexCount));
+        Assert.Equal((heap.Radius, heap.MaxY, heap.Levels[0].IndexCount), (rubble.Radius, rubble.MaxY, rubble.Levels[0].IndexCount));
+        Assert.Equal((MeshPool.RubbleOf(Blueprints), MeshPool.CountOf(Blueprints)), (pool.Rubble, pool.Count));
+        var card = new Read(device, pool);
+        Assert.Equal((drone.Radius, rubble.Radius), (card.Models[pool.Drone].Radius, card.Models[pool.Rubble].Radius));
+    });
+
     /// <summary>Against the builders, not against <see cref="ModelMesh"/>, which filled the pool.</summary>
     static void Compare(Read card, int model)
     {

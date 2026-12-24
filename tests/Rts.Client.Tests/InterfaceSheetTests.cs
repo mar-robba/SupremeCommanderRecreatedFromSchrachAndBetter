@@ -237,6 +237,20 @@ public class InterfaceSheetTests
             for (int x = 0; x < 120; x++) Assert.Equal(new Colour(x, y, 7, 255), picture[x, y]);
     });
 
+    /// <summary>A panel that is too low for what it holds gives its last field a height below 0: such a box is not drawn, as on OpenGL, and does not cover what lies above it.</summary>
+    [Fact]
+    public void ABoxWithASideBelowZeroIsNotDrawn() => Run(32, 16, frame =>
+    {
+        var picture = Frame(frame, () =>
+        {
+            Draw2D.Rectangle(0, 0, 32, 16, Colour.Red);
+            Draw2D.RectangleRec(new RectF(0, 12, 16, -8), Blue);
+            Draw2D.RectangleGradientV(16, 12, 8, -8, Blue, Blue);
+            Draw2D.RectangleGradientH(32, 0, -8, 12, Blue, Blue);
+        });
+        foreach (int x in (ReadOnlySpan<int>)[4, 20, 28]) Assert.Equal(Colour.Red, picture[x, 8]);
+    });
+
     /// <summary>A texture freed in the frame that draws it keeps its place on the card; the one made after it gets our number again, not its picture.</summary>
     [Fact]
     public void ATextureFreedInItsFrameIsStillDrawn() => Run(32, 16, frame =>
@@ -342,7 +356,8 @@ public class InterfaceSheetTests
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         string[] all = ["FlatShape", "FlatParameters", "View", "Sun", "Fog", "Sky", "Lights", "Ground", "GroundCorner", "GroundPiece", "Deposit", "GroundParameters", "DepositParameters", "SkyParameters", "WorldShape", "WorldShapeParameters",
             "BloomParameters", "CompositeParameters", "EffectRow", "EffectParameters", "ShieldRow", "ShieldParameters",
-            "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "MirrorParameters", "SkyPictureParameters", "PropRow", "PropCorner", "PropParameters"];
+            "WakeGrid", "WakeStamp", "WakeParameters", "Water", "WaterTile", "WaterParameters", "BehindParameters", "MirrorParameters", "SkyPictureParameters", "PropRow", "PropCorner", "PropParameters",
+            "WreckRow", "WreckParameters", "MarkLook", "MarkContact", "MarksParameters"];
         Assert.True(!all.Except(compared).Any(), "in no shader, or without one C# struct of their name: " + string.Join(" ", all.Except(compared)));
         without.Remove("Box"); // of the test's boxes: two more structs of C# have that name
         Assert.True(without.Count == 0, "structures of shaders without one C# struct of their name: " + string.Join(" ", without));

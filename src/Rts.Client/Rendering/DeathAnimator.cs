@@ -224,6 +224,9 @@ public sealed partial class DeathAnimator
         return pose.Visible > 0.01f;
     }
 
+    /// <summary>Sequence i is a ship that goes down.</summary>
+    public bool Sinks(int i) => _anims[i].Plan.S.Kind == DeathKind.ShipSink;
+
     /// <summary>0..1 visibility of a fresh wreck: 0 while its unit's sequence hides it, 1 for wrecks of other deaths.</summary>
     public float WreckVisibility(int propId, int bp, Vector3 pos)
     {

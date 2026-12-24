@@ -1,0 +1,14 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "wrecks.glsl"
+// Not of the game: WreckRowsTests runs it and compares what comes out with WreckRow.At and with the matrices of a wreck.
+layout(local_size_x = 1) in;
+struct WreckResult { vec4 place, normal, pose; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer WreckResults { WreckResult rows[]; };
+layout(push_constant) uniform CheckWrecksParameters { View view; WreckRows rows; ModelRows models; UnitVertices corners; WreckResults results; int tick; float part; float water; };
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    WreckPose pose = PoseOf(rows.rows[i], tick, part);
+    UnitCorner at = Lie(view, rows.rows[i], models, pose, water, corners.vertices[i]);
+    results.rows[i] = WreckResult(vec4(at.place, 0), vec4(at.normal, 0), vec4(pose.ember, pose.sunk, pose.visible, 0));
+}

@@ -23,7 +23,8 @@ public static class TerrainStrataRules
     public const int MaskCount = 7;
     /// <summary>Array layer (palette order) of mask i: grass2, dry, dirt, sand, wet, rock2, rock1.</summary>
     public static readonly int[] Order = [1, 2, 3, 6, 7, 5, 4];
-    /// <summary>Height strength and transition half-width of <see cref="HeightAlpha"/> (the shader uses the same).</summary>
+    /// <summary>Height strength and transition half-width of <see cref="HeightAlpha"/> (the shader uses the same;
+    /// <c>GroundAt</c> in <c>ground.glsl</c> also takes from them which layers it does not read).</summary>
     public const float HeightStrength = 1.0f, BlendDepth = 0.22f;
 
     /// <summary>Strata level of a graphics preset (<c>PostFxMath.PresetNames</c>): Low 0 = off (the pre-V2 terrain shader

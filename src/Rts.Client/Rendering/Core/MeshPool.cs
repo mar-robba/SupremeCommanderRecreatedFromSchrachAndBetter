@@ -23,7 +23,7 @@ public sealed class MeshPool : IDisposable
     public MeshPool(GpuDevice device, BlueprintDb blueprints, int vertices = StartVertices, int indices = StartIndices)
     {
         (_device, _blueprints, _vertexRoom, _indexRoom) = (device, blueprints, vertices, indices);
-        _rows = new ModelRow[blueprints.Count];
+        _rows = new ModelRow[CountOf(blueprints)];
         Vertices = device.CreateBuffer("units", "model vertices", _vertexRoom * Unsafe.SizeOf<UnitVertex>());
         Skins = device.CreateBuffer("units", "model skins", _vertexRoom * Unsafe.SizeOf<SkinVertex>());
         Indices = device.CreateBuffer("units", "model indices", _indexRoom * sizeof(uint));
@@ -32,6 +32,22 @@ public sealed class MeshPool : IDisposable
     }
 
     public BlueprintDb Blueprints => _blueprints;
+
+    /// <summary>How many models there can be: one a blueprint under its number, then <see cref="Drone"/> and <see cref="Rubble"/>.</summary>
+    public int Count => _rows.Length;
+
+    /// <summary>The model of the Kennel's drones, which have no blueprint.</summary>
+    public int Drone => _blueprints.Count;
+
+    /// <summary>The model of a wreck that is of no blueprint.</summary>
+    public int Rubble => RubbleOf(_blueprints);
+
+    /// <summary><see cref="Rubble"/> and <see cref="Count"/> for who has no pool.</summary>
+    public static int RubbleOf(BlueprintDb blueprints) => blueprints.Count + 1;
+    public static int CountOf(BlueprintDb blueprints) => blueprints.Count + 2;
+
+    ModelMesh Make(int model) => model == Drone ? ModelMesh.OfDrone() : model == Rubble ? ModelMesh.Rubble() : ModelMesh.Of(_blueprints[model]);
+
     public BufferHandle Vertices { get; private set; }
     public BufferHandle Skins { get; private set; }
     public BufferHandle Indices { get; private set; }
@@ -49,7 +65,7 @@ public sealed class MeshPool : IDisposable
     {
         get
         {
-            if (!Has(model)) Place(model, ModelMesh.Of(_blueprints[model]));
+            if (!Has(model)) Place(model, Make(model));
             return ref _rows[model];
         }
     }
@@ -58,7 +74,7 @@ public sealed class MeshPool : IDisposable
     public void Fill(IEnumerable<int> models)
     {
         int[] missing = models.Distinct().Where(m => !Has(m)).ToArray();
-        foreach (var (model, mesh) in missing.AsParallel().AsOrdered().Select(m => (m, ModelMesh.Of(_blueprints[m])))) Place(model, mesh);
+        foreach (var (model, mesh) in missing.AsParallel().AsOrdered().Select(m => (m, Make(m)))) Place(model, mesh);
     }
 
     /// <summary>The models of some factions, those that a game between them can show.</summary>

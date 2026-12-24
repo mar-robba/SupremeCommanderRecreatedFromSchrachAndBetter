@@ -36,7 +36,7 @@ void main() {
     light += c * sun.color.rgb * (Caustics(sky, onMap.xz, -h) * 0.6 * shadow);
     float gloss = 1 - rough;
     light += sun.color.rgb * (gloss * gloss * 0.35 * shadow) * pow(max(dot(bent, normalize(sun.direction.xyz - normalize(fromCamera))), 0), mix(8, 60, gloss));
-    light += ground.shoreGlow.rgb * (1 - smoothstep(-0.3, 1, h + (macro.y - 0.5) * 0.8)) * (0.8 + 0.2 * sin(ground.time * 0.9 + macro.x * 9));
+    if (ground.shoreGlow.rgb != vec3(0)) light += ground.shoreGlow.rgb * (1 - smoothstep(-0.3, 1, h + (macro.y - 0.5) * 0.8)) * (0.8 + 0.2 * sin(ground.time * 0.9 + macro.x * 9));
     light = InFogOfWar(fog, light, onMap.xz);
     result = ToWorld(InHaze(fog, light, fromCamera));
 }

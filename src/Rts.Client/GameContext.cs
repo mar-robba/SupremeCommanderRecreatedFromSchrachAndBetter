@@ -40,6 +40,8 @@ public sealed class GameContext
     }
     /// <summary>Fog of war renderer (null before it is created).</summary>
     public FogRenderer? Fog;
+    /// <summary>(R6) The marks of the units on Vulkan; null on OpenGL.</summary>
+    public UnitMarks? Marks;
     /// <summary>(Track C, C3) The joint animator of the CAD models on screen (the sandbox's clip controls).</summary>
     public Rendering.Cad.CadAnimator? CadAnim;
     /// <summary>Watching a replay: no orders (selection and info panels only), see Rts.Client/Persistence.</summary>
