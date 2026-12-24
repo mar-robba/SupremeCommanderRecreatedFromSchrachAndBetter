@@ -54,7 +54,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     PoseTable? _from;
     int _writes;
 
-    /// <summary>The units of the tick that this class puts into lists: all but those that warp in (a row of the frame's table) and the jointed models.</summary>
+    /// <summary>The units of the tick that this class puts into lists: all but those that warp in (a row of the frame's table).</summary>
     public int Count { get; private set; }
 
     /// <summary>Found once a tick for <see cref="SpecialUnits"/>, as sim slots: who warps in, so that no list has it until the next tick, whenever its sequence
@@ -75,7 +75,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         if (WarpsIn != null && WarpsIn(unit.Index, unit.Gen)) return UnitLook.WarpingIn;
         if (terrain != null && unit.Pos.Y < terrain.WaterLevel - Depth && !blueprint.IsStructure && !PoseRules.IsAir(blueprint)) return UnitLook.Submerged;
         if ((unit.Status & UnitStatus.Cloaked) != 0) return UnitLook.Cloaked;
-        if (UnitRenderer.CadOn && UnitModels.IsCadShape(UnitModels.ShapeOf(blueprint), out _)) return UnitLook.Cad;
+        if (Bones?.Joints.Of(unit.Bp) != null) return UnitLook.Cad;
         return UnitLook.Solid;
     }
 
@@ -92,16 +92,24 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
         if (_levels.Length < poses.Now.Length) Array.Resize(ref _levels, poses.Now.Length);
         Count = 0;
         _special.Clear();
+        Bones?.Hovering.Clear();
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref readonly UnitView unit = ref cur.Units[k];
             UnitLook look = LookOf(unit);
             if (look == UnitLook.WarpingIn || look == UnitLook.Submerged && Deep(unit) > 0) _special.Add((unit.Index, look));
-            if (look is UnitLook.WarpingIn or UnitLook.Cad) continue;
+            if (look == UnitLook.WarpingIn) continue;
+            int model = unit.Bp;
+            if (Bones?.Joints.Of(unit.Bp) is { } jointed)
+            {
+                if (look == UnitLook.Building) Bones.Animator.SeenBuilding(unit.Index, unit.Gen); // its clip for the moment it is finished
+                if (look == UnitLook.Cad) model = jointed.Number;
+                if (look == UnitLook.Cad && jointed.Mesh.Jets.Count > 0) Bones.Hovering.Add(unit.Index);
+            }
             _ways[Count] = look switch { UnitLook.Building => UnitWay.Rising, UnitLook.Cloaked => UnitWay.Cloaked, _ => UnitWay.Near };
-            _spheres[Count] = Around(pool[unit.Bp], poses.Before[unit.Index], poses.Now[unit.Index]);
+            _spheres[Count] = Around(pool[model], poses.Before[unit.Index], poses.Now[unit.Index]);
             _slots[Count] = (uint)unit.Index;
-            _models[Count++] = (ushort)unit.Bp;
+            _models[Count++] = (ushort)model;
         }
         _all = Count;
     }
@@ -173,21 +181,18 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     {
         // How large a pixel is hangs on the depth along the view (w on the screen), not on the distance: that is up to 1.3 times as long at the edge of the picture.
         var deep = new Vector4(view.ToScreen.M14, view.ToScreen.M24, view.ToScreen.M34, view.ToScreen.M44);
-        bool parts = Bones is { On: true };
         for (int i = 0; i < _all; i++)
         {
             Vector4 sphere = _spheres[i];
             ref byte level = ref LevelOf(_slots[i]);
             Vector3 middle = view.FromCamera(new(sphere.X, sphere.Y, sphere.Z));
             level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, middle.Length(), pixels);
-            _drawn[i] = parts && level == 0 && i < Count && (_ways[i] is UnitWay.Near or UnitWay.Small or UnitWay.Cloaked)
-                && pool.RigOf(_models[i]) is { } rig // a ship ashore stands on its legs as far as they can be seen
-                && (rig.Ship != default || middle.LengthSquared() <= UnitRenderer.AnimNearDistance * UnitRenderer.AnimNearDistance) ? Moving : _slots[i];
+            _drawn[i] = level == 0 && i < Count && (_ways[i] is UnitWay.Near or UnitWay.Small or UnitWay.Cloaked) && Bones != null && Bones.Moves(_models[i], middle.LengthSquared()) ? Moving : _slots[i];
             if (_ways[i] <= UnitWay.Small) _ways[i] = level > 0 || Vector4.Dot(deep, new(middle, 1)) - sphere.W >= SmallPixel * pixels ? UnitWay.Small : UnitWay.Near;
         }
     }
 
-    uint Drawn(int i) => _drawn[i] != Moving ? _drawn[i] : _drawn[i] = Bones!.Take((int)_slots[i]);
+    uint Drawn(int i) => _drawn[i] != Moving ? _drawn[i] : _drawn[i] = Bones!.Take((int)_slots[i], _models[i]);
 
     /// <summary>The units whose sphere touches the picture, by model and level. The groups stand in the order of <see cref="UnitWay"/>.</summary>
     public void Select(in View view, UnitDraws into)

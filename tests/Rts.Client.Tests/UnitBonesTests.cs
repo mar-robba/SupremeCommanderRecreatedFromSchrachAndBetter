@@ -41,7 +41,7 @@ public class UnitBonesTests
             for (int k = 0; k < now.UnitCount; k++)
             {
                 if (pool.RigOf(now.Units[k].Bp) == null) continue;
-                Assert.Equal(UnitEntry.FrameRow | (uint)frame.Count, bones.Take(now.Units[k].Index));
+                Assert.Equal(UnitEntry.FrameRow | (uint)frame.Count, bones.Take(now.Units[k].Index, now.Units[k].Bp));
                 if (at < part) way[k] = frame.Rows[^1].Position;
                 else Compare(k, frame.Rows[^1]);
             }
@@ -264,7 +264,7 @@ public class UnitBonesTests
             }
             ModelRig? rig = pool.RigOf(unit.Bp);
             UnitRow row = SpecialUnits.Moving(poses.At(unit.Index, part), pool[unit.Bp], time, unit.Index), far = row;
-            if (rig != null) { bones.Take(unit.Index); row = frame.Rows[^1]; }
+            if (rig != null) { bones.Take(unit.Index, unit.Bp); row = frame.Rows[^1]; }
             for (int shot = 0; shot < weapons * muzzles.Length; shot++)
             {
                 int weapon = shot % weapons, barrel = shot + muzzles.Length, turret = Math.Min(weapon, turrets - 1);

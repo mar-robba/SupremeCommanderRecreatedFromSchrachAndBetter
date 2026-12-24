@@ -116,14 +116,14 @@ public sealed partial class GameSession : IDisposable
             _sceneMap!.Wrecks = new SceneWrecks(Gfx.Frame.Device, _units.Pool, terrain) { DeathShows = (id, bp, place) => _fx.Deaths.WreckVisibility(id, bp, place) }; // (VK7)
         }
         GpuMemory.Claim("units"); // (R1)
-        if (!Gfx.Vulkan) _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
+        if (_units != null) _units.Bones.Joints.Preload(); else _unitR.PreloadCad(); // (track C, C2) CAD models load at session start, not at first sight
         UnitRenderer.Gallery = opt.Gallery;
         Ctx = new GameContext
         {
             Db = db, Terrain = terrain, Runner = Runner, Snapshots = _interp, Camera = _camera,
             TerrainRenderer = _terrainR, Biome = cfg.EffectiveBiome, Feedback = new FeedbackMarkers(), LocalArmy = localArmy,
             LobbyArmyColors = sim.World.Armies.Select(a => ColorUtil.FromRgba(a.Color)).ToArray(), // (I5) ArmyColors via the team palette
-            ReadOnly = replay != null, CadAnim = Gfx.Vulkan ? null : _unitR.CadAnim,
+            ReadOnly = replay != null, CadAnim = _units?.Bones.Animator ?? _unitR.CadAnim,
         };
         Ctx.SyncTeamPalette(Menus.AppSettings.Current.TeamPalette);
         UI.UiSkin.Use((uint)localArmy < (uint)sim.World.Armies.Length ? sim.World.Armies[localArmy].Faction : null); // (I5) frames in the local faction's skin

@@ -78,6 +78,35 @@ public sealed class ModelMesh
         return mesh;
     }
 
+    /// <summary>A blueprint's jointed CAD model: every corner has the number of its pose node as bone, the still hull (node 0) too, whose matrix lifts the
+    /// model off the ground. So it is drawn with a row of bones a node or not at all. One level, no turret. Empties <see cref="Cad.CadMesh.Kept"/>.</summary>
+    public static ModelMesh Jointed(UnitBlueprint blueprint, Cad.CadMesh cad)
+    {
+        var size = blueprint.Visual.Size;
+        var mesh = new ModelMesh();
+        foreach (Cad.CadChunkData chunk in cad.Kept)
+        {
+            MeshData part = chunk.Builder.Build();
+            var bones = new ushort[part.Positions.Length];
+            Array.Fill(bones, (ushort)(UnitVertex.FirstMoving + chunk.Node));
+            mesh.Add(part, -1, 0, bones);
+        }
+        cad.Kept = []; // a heavy model has them by the hundred megabytes
+        ref ModelRow row = ref mesh.Row;
+        row.Levels[0] = new LevelRow { IndexCount = (uint)mesh._indices.Count };
+        row.LevelCount = 1;
+        row.BoneCount = (uint)cad.Pose.Asset.Nodes.Length;
+        row.Detail = UnitMaterials.DetailScale(MathF.Max(MathF.Max(size.X, size.Y), MathF.Max(size.Z, 0.1f)));
+        row.Style = (uint)UnitMaterials.StyleOf(blueprint.Faction, UnitModels.DrawnShape(blueprint));
+        row.Kind = (uint)PoseRules.KindOf(blueprint);
+        (row.Middle, row.Radius) = mesh.Sphere([]);
+        float up = cad.Pose.Root.Translation.Y;
+        (row.MinY, row.MaxY) = (mesh._vertices.Min(v => v.Y) + up, mesh._vertices.Max(v => v.Y) + up);
+        row.Middle.Y += up;
+        row.Slack = MathF.Max(0, UnitModels.CadRadius(blueprint, UnitModels.ShapeOf(blueprint), row.Middle.Y, row.Middle.Y) - row.Radius);
+        return mesh;
+    }
+
     /// <summary>The wreck of no unit: a heap of plates, about 1 map unit around the origin.</summary>
     public static ModelMesh Rubble()
     {

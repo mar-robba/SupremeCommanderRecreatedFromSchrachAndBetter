@@ -120,6 +120,7 @@ public sealed class UnitPass : IDisposable
         (_device, _pipelines, _skins, _table, Pool) = (device, pipelines, skins, new UnitTable(device), new MeshPool(device, blueprints, extra: extra));
         Bones = new UnitBones(Pool, OfFrame, terrain);
         Selection = new UnitSelection(Pool, terrain) { Bones = Bones };
+        Bones.LookOf = unit => Selection.LookOf(unit);
         _armies = device.CreateBuffer("units", "army colors", MaxArmies * Unsafe.SizeOf<Vector4>());
         Array.Fill(_colors, new Vector4(0.7f, 0.7f, 0.7f, 1));
         device.Upload<Vector4>(_armies, 0, _colors);
@@ -196,7 +197,7 @@ public sealed class UnitPass : IDisposable
         Send(ref _bones, ref _bonesRoom, On(Bones), 1024, "bones of the frame");
         Bones.End();
 
-        static ReadOnlySpan<BoneRow> On(UnitBones bones) => bones.On ? bones.Rows : [];
+        static ReadOnlySpan<BoneRow> On(UnitBones bones) => bones.Begun ? bones.Rows : [];
     }
 
     void Send<T>(ref BufferHandle buffer, ref int room, ReadOnlySpan<T> rows, int least, string name) where T : unmanaged
