@@ -176,20 +176,26 @@ public class UnitMarksTests
         sim.Step();
         SimSnapshot all = new(), fogged = new();
         sim.WriteSnapshot(all, -1);
+        sim.Step();
         sim.WriteSnapshot(fogged, 0);
         Assert.Equal((3, 0), (all.UnitCount, all.GhostCount));
         Assert.Equal((1, 1), (fogged.UnitCount, fogged.GhostCount));
-        Picture whole, mine;
-        using (var game = new Game(frame)) whole = game.Frame(all);
-        using (var game = new Game(frame)) mine = game.Frame(fogged);
+        using var game = new Game(frame);
+        Picture whole = game.Frame(all), mine = game.Frame(fogged, all); // the rows of the hidden ones are still on the card
         Assert.InRange(Count(whole, Armies[1]), 100, 2000);
         Assert.Equal(0, Count(mine, Armies[1]));
         Assert.InRange(Count(mine, Armies[0]), 40, 600);
-        int greyed = 0; // over the ground, so only about: reddish and dark
         Assert.True(FrameView.Current.WorldToScreen(fogged.Ghosts[0].Pos, out Vector2 at));
+        (fogged.GhostCount, fogged.Tick) = (0, fogged.Tick + 1);
+        Picture bare = game.Frame(fogged);
+        Colour pale = Mixed(Armies[1], new Colour(120, 120, 120, 255), 0.55f);
+        int greyed = 0;
         for (int y = (int)at.Y - 12; y < at.Y + 12; y++)
             for (int x = (int)at.X - 12; x < at.X + 12; x++)
-                if (mine[x, y] is var c && c.R > c.G + 25 && c.R > c.B + 25 && c.R < 200) greyed++;
+            {
+                Colour c = mine[x, y], under = bare[x, y];
+                if (Math.Abs(c.R - pale.R * 0.75f - under.R * 0.25f) < 4 && Math.Abs(c.G - pale.G * 0.75f - under.G * 0.25f) < 4) greyed++;
+            }
         Assert.InRange(greyed, 60, 576);
     });
 
