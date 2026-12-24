@@ -4516,7 +4516,7 @@ crooked; stealth fields are true circles; who stands deep under water has a fain
 **Repaired on the way.** On Vulkan the sandbox panel at interface scale 1.5 lay under a dark veil (a box with a height below 0 was drawn).
 **What the reviews found, repaired before the merge.** Radar contacts with no unit and no last-seen structure ended the game (R6); the commander was gone for up to 0.1 s at the end of its arrival, at every start of a game (R5 a).
 
-**Checked.** Every new test was seen red once with a fault made on purpose. OpenGL's whole reference run (against the set taken before the join) was started right after the merge, 18:24; its result is written here when it is over.
+**Checked.** Every new test was seen red once with a fault made on purpose. OpenGL's whole reference run after the merge: of the 211 pictures taken before the join too, 6 differ (four by the version text of the menu, two by one pixel); the other 49 were compared with `reference-r1`: at most 0.2 % of the pixels, the two that differ most looked at, no harm.
 **Numbers.** Bars with the option "always", 16,000 units: 1.4 to 1.6 ms of the processor a frame in 2D calls, about 0.2 on the card's path (another load: an upper bound). The rest is not timed yet, nor what "world" wins since the ground reads fewer layers.
 
 ### (VK7 a) Trees and rocks on Vulkan — report (merged 2026-12-24, d2545c11)
