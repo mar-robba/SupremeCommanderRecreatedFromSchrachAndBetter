@@ -107,7 +107,10 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - Bodies have the tone of the faction's palette (`ModelMesh.ToneFirst`), gl's do not: its `MeshBuilder.Build` copies the colours before the tone (V13).
 - `UnitSelection`: a sphere a solid unit, once a tick (`LookOf` names what is not solid); a frame sets the levels from the camera, then each pass has a list of its own (`UnitDraws`).
 - `UnitPass` draws them: `Update` after the poses, `Choose` before the passes, `Declare` and `Draw` inside the sun's pass and the picture's. It belongs to a game, with its pool and tables;
-  its pipelines (`UnitPipelines`) belong to the device and are made with `ScenePasses`, so a second game makes none. `FrameAddresses`: the blocks of the frame it reads. Shaders: `units.vert`, `units.frag`, `units-shadow.vert`, `units-pass.glsl`.
+  its pipelines (`UnitPipelines`) belong to the device and are made with `ScenePasses`, so a second game makes none. `FrameAddresses`: the blocks of the frame it reads. Shaders: `units.vert`, `units.frag` and `units-fading.frag` (the look of both: `units-lit.glsl`), `units-shadow.vert`, `units-pass.glsl`.
+  Only fronts are drawn in the picture (`GpuPipeline.FrontOnly`; front = against the clock on the screen, seen from where the normals point): every model must be closed and turn that way (`ModelFacesTests`).
+  `UnitPass.Shown` below 1 = the zoom goes over to the icons: a pipeline of its own discards that part of the pixels, so that the normal one never discards. A model that `Fill` did not bring
+  (a unit of another faction) is made by `Update` in the tick that shows the unit first, on the calling thread, at the cost above, once.
 - What 16,000 units cost (`UnitNumbersTests`, how to run it in its header; Release, 2026-12-23, load 17 to 20, mains, profile performance): levels and both lists 0.29 to 0.44 ms on one
   thread, a tick 0.5 to 1.9 ms and 1.02 MB. Sent a frame: 5 KB near, 38 KB at 200 units, 127 KB when both lists hold all of them. Allocated: nothing.
 - Shaders that only a test runs live in `tests/Rts.Client.Tests/Shaders/` and are compiled into the test program.

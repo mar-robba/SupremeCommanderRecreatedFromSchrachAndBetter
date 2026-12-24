@@ -122,6 +122,9 @@ public class UnitSelectionTests
         Assert.Equal([0u], camera.Entries.ToArray());
         Assert.Equal([0u, 1u, 2u], sun.Entries.ToArray());
         Assert.Equal([(pool[tank].Levels[0].FirstIndex, 1u), (pool[tank].Levels[1].FirstIndex, 2u)], sun.Draws.ToArray().Select(d => (d.FirstIndex, d.Instances)));
+        selection.SetLevels(view, pixels, far: false); // --unit-lod off
+        selection.Select(view, fromSun, sun);
+        Assert.Equal([(pool[tank].Levels[0].FirstIndex, 3u)], sun.Draws.ToArray().Select(d => (d.FirstIndex, d.Instances)));
     });
 
     internal static SimSnapshot Few(params (int Bp, Vector3 Place)[] units)

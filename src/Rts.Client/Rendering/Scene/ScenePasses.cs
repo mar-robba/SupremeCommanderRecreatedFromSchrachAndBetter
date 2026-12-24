@@ -150,6 +150,7 @@ public sealed class ScenePasses : IDisposable
         var (width, height) = PostFxMath.SceneSize(frame.Width, frame.Height, scale);
         GpuCommands commands = frame.Commands;
 
+        if (units != null) units.Shown = UnitRenderer.UnitMeshFade(Atmosphere.CameraDistance);
         units?.Choose(view, shadows ? toShadow : null, height);
         if (shadows) SunShadow(commands, units);
         World(commands, map, units, width, height, shadows);

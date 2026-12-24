@@ -17,5 +17,5 @@ layout(push_constant) uniform UnitsParameters {
     uint shadowMap; // its number, 0 = no shadows, and that of its sampler
     uint shadowSampler;
     float time;
-    uint unused;
+    float shown; // below 1 the units fade out, pixel by pixel (units-fading.frag)
 };

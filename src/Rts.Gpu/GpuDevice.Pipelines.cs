@@ -124,7 +124,7 @@ public sealed unsafe partial class GpuDevice
             var vertexInput = new VkPipelineVertexInputStateCreateInfo();
             var assembly = new VkPipelineInputAssemblyStateCreateInfo { topology = VkPrimitiveTopology.TriangleList };
             var viewport = new VkPipelineViewportStateCreateInfo { viewportCount = 1, scissorCount = 1 };
-            var raster = new VkPipelineRasterizationStateCreateInfo { polygonMode = VkPolygonMode.Fill, cullMode = VkCullModeFlags.None, lineWidth = 1 };
+            var raster = new VkPipelineRasterizationStateCreateInfo { polygonMode = VkPolygonMode.Fill, cullMode = made.FrontOnly ? VkCullModeFlags.Back : VkCullModeFlags.None, frontFace = VkFrontFace.CounterClockwise, lineWidth = 1 };
             var samples = new VkPipelineMultisampleStateCreateInfo { rasterizationSamples = (VkSampleCountFlags)made.Samples };
             var depthState = new VkPipelineDepthStencilStateCreateInfo { depthTestEnable = made.Depth, depthWriteEnable = made.Depth && !made.DepthKept, depthCompareOp = made.DepthKept ? VkCompareOp.GreaterOrEqual : VkCompareOp.Greater };
             var target = new VkPipelineColorBlendAttachmentState

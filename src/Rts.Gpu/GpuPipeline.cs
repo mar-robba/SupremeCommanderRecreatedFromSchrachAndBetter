@@ -45,6 +45,9 @@ public sealed record GpuPipeline(string Name)
     /// <summary>Lays its color over what the target holds, by its alpha. Otherwise it replaces it.</summary>
     public bool Blend { get; init; }
 
+    /// <summary>Leaves out the triangles seen from behind: those whose corners go round with the clock on the screen. For models that are closed.</summary>
+    public bool FrontOnly { get; init; }
+
     /// <summary>1, or 4 with anti-aliasing: the same as its targets.</summary>
     public int Samples { get; init; } = 1;
 }

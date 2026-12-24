@@ -90,13 +90,14 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     }
 
     /// <summary>Once a frame, before the lists: the level of every unit, in view or not (the shadow of one that is not may be).</summary>
-    public void SetLevels(in View view, float pixels)
+    /// <param name="far">False: everyone has the full model (<c>--unit-lod off</c>, the setting "Unit LOD").</param>
+    public void SetLevels(in View view, float pixels, bool far = true)
     {
         for (int i = 0; i < Count; i++)
         {
             Vector4 sphere = _spheres[i];
             ref byte level = ref _levels[_slots[i]];
-            level = (byte)LevelAt(pool[_models[i]], level, view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)).Length(), pixels);
+            level = !far ? (byte)0 : (byte)LevelAt(pool[_models[i]], level, view.FromCamera(new(sphere.X, sphere.Y, sphere.Z)).Length(), pixels);
         }
     }
 

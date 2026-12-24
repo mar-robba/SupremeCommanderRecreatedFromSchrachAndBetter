@@ -219,6 +219,58 @@ public class UnitPassTests
         Assert.InRange(four.Count(p => p != 0), solid, solid * 1.1); // an edge covers a part of more pixels
     });
 
+    /// <summary>On the way to the icons a part of each unit's pixels is drawn, those that are look as before.</summary>
+    [Theory]
+    [InlineData(1), InlineData(4)]
+    public void FarUnitsGoOutPixelByPixel(int samples) => UnitGpu.Run(device =>
+    {
+        using var stage = new Stage(device);
+        SimSnapshot scene = At(1, 0);
+        uint[] Shown(float part)
+        {
+            stage.Units.Shown = part;
+            return stage.Picture($"shown-{part}-{samples}", scene, null, Stage.Camera(1), samples: samples);
+        }
+        uint[] whole = Shown(1);
+        int solid = whole.Count(p => p != 0);
+        foreach (float part in (float[])[0.75f, 0.25f])
+        {
+            uint[] picture = Shown(part);
+            Assert.InRange(picture.Count(p => p != 0) / (float)solid, part - 0.08f, part + 0.08f);
+            int other = Enumerable.Range(0, whole.Length).Count(i => picture[i] != 0 && Different([whole[i]], [picture[i]]) > 0);
+            Assert.True(other < solid / 10, $"{other} of {solid} pixels that are drawn look otherwise"); // the edges, and what a gap lets see behind
+        }
+        Assert.DoesNotContain(Shown(0), p => p != 0);
+        Assert.Equal(whole, Shown(1));
+    });
+
+    /// <summary>A game starts with the models of its factions (<c>ScenePasses.LoadUnits</c>); the sandbox, a capture or a saved game bring others.</summary>
+    [Fact]
+    public void AUnitOfAnotherFactionIsDrawnFromItsFirstTick()
+    {
+        int stranger = Db.IndexOf("cybran_t1_light_bot");
+        uint[] Picture(params string[] factions)
+        {
+            uint[] picture = [];
+            UnitGpu.Run(device => picture = On(device, factions)); // each with a device of its own, as each loads
+            return picture;
+        }
+        uint[] On(GpuDevice device, string[] factions)
+        {
+            using var stage = new Stage(device);
+            stage.Units.Pool.Fill(MeshPool.Of(Db, factions));
+            Assert.Equal(factions.Contains(Db[stranger].Faction), stage.Units.Pool.Has(stranger));
+            SimSnapshot before = At(1, 0), now = UnitSelectionTests.Few((Tank, new(996, 0, 1003)), (stranger, new(1000, 0, 1002)));
+            stage.Picture("own", before, null, Stage.Camera(1));
+            now.Tick = 2;
+            uint[] picture = stage.Picture("stranger-" + factions.Length, now, before, Stage.Camera(1));
+            Assert.InRange(picture.Where((p, i) => p != 0 && Near(Stage.Camera(1), new(1000, 0, 1002), 0.7f, i)).Count(), 30, 1000); // it stands there
+            return picture;
+        }
+        string own = Db[Tank].Faction;
+        Assert.Equal(Picture(own, Db[stranger].Faction), Picture(own));
+    }
+
     [Fact]
     public void AFrameAllocatesNothing() => UnitGpu.Run(device =>
     {

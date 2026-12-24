@@ -14,21 +14,25 @@ namespace Rts.Client.Rendering;
 public sealed class UnitPipelines : IDisposable
 {
     readonly GpuDevice _device;
-    internal readonly PipelineHandle FromSun, Seen, Seen4;
+    internal readonly PipelineHandle FromSun, Seen, Seen4, Fading, Fading4;
 
     /// <param name="color">The format of the picture; its depth is that of the layer.</param>
-    public UnitPipelines(GpuDevice device, GpuFormat color)
+    /// <param name="bothSides">Draws the triangles seen from behind too: only a test asks for it (<c>ModelFacesTests</c>, no model shows one).</param>
+    public UnitPipelines(GpuDevice device, GpuFormat color, bool bothSides = false)
     {
         _device = device;
-        var seen = new GpuPipeline("units 1") { Vertex = VulkanFrame.Shader("units.vert"), Fragment = VulkanFrame.Shader("units.frag"), Color = color, Depth = true };
+        var seen = new GpuPipeline("units 1") { Vertex = VulkanFrame.Shader("units.vert"), Fragment = VulkanFrame.Shader("units.frag"), Color = color, Depth = true, FrontOnly = !bothSides };
         FromSun = device.CreatePipeline(new GpuPipeline("unit shadows") { Vertex = VulkanFrame.Shader("units-shadow.vert"), Depth = true });
         Seen = device.CreatePipeline(seen);
         Seen4 = device.CreatePipeline(seen with { Name = "units 4", Samples = 4 });
+        GpuPipeline fading = seen with { Name = "units fading 1", Fragment = VulkanFrame.Shader("units-fading.frag") };
+        Fading = device.CreatePipeline(fading);
+        Fading4 = device.CreatePipeline(fading with { Name = "units fading 4", Samples = 4 });
     }
 
     public void Dispose()
     {
-        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, Seen, Seen4]) _device.Destroy(pipeline);
+        foreach (PipelineHandle pipeline in (PipelineHandle[])[FromSun, Seen, Seen4, Fading, Fading4]) _device.Destroy(pipeline);
     }
 }
 
@@ -49,7 +53,7 @@ public sealed class UnitPass : IDisposable
         public ulong View, Sun, Fog, Before, Now, OfFrame, Seen, Models, Vertices, Armies;
         public uint ShadowMap, ShadowSampler;
         public float Time;
-        public uint Unused;
+        public float Shown;
     }
 
     /// <summary>Colors of armies on the card; an army past them, or without a color, is gray.</summary>
@@ -89,6 +93,10 @@ public sealed class UnitPass : IDisposable
     public UnitDraws Seen => _camera.Of;
     public UnitDraws Shading => _sun.Of;
 
+    /// <summary>1, and less while the camera goes to where icons stand for the units (<see cref="UnitRenderer.UnitMeshFade"/>): that part of their pixels is
+    /// drawn. Their shadows stay whole.</summary>
+    public float Shown { get; set; } = 1;
+
     /// <summary>What was sent since the start: the tables of the ticks, and the lists of the frames.</summary>
     public long TickBytes => _table.BytesSent;
     public long FrameBytes { get; private set; }
@@ -123,7 +131,7 @@ public sealed class UnitPass : IDisposable
     {
         // The second column of the matrix is as long as the projection's scale: the turn before it changes no length.
         float scale = new Vector3(view.ToScreen.M12, view.ToScreen.M22, view.ToScreen.M32).Length();
-        Selection.SetLevels(view, UnitLod.PixelsAtUnitDistance(height, scale));
+        Selection.SetLevels(view, UnitLod.PixelsAtUnitDistance(height, scale), UnitRenderer.LodActive);
         Selection.Select(view, view.ToScreen, _camera.Of);
         Send(_camera);
         if (toShadow is not { } matrix) return;
@@ -161,12 +169,13 @@ public sealed class UnitPass : IDisposable
     {
         Listed list = fromSun ? _sun : _camera;
         if (list.Of.Units == 0) return;
-        commands.SetPipeline(fromSun ? _pipelines.FromSun : samples > 1 ? _pipelines.Seen4 : _pipelines.Seen);
+        bool whole = Shown >= 1;
+        commands.SetPipeline(fromSun ? _pipelines.FromSun : samples > 1 ? whole ? _pipelines.Seen4 : _pipelines.Fading4 : whole ? _pipelines.Seen : _pipelines.Fading);
         commands.BindIndices(Pool.Indices);
         commands.Push(new UnitsParameters
         {
             View = frame.View, Sun = frame.Sun, Fog = frame.Fog, Before = commands.AddressOf(_table.Before), Now = commands.AddressOf(_table.Now), Seen = commands.AddressOf(list.Entries), Models = commands.AddressOf(Pool.Models),
-            Vertices = commands.AddressOf(Pool.Vertices), Armies = fromSun ? 0 : commands.AddressOf(_armies), ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler, Time = time,
+            Vertices = commands.AddressOf(Pool.Vertices), Armies = fromSun ? 0 : commands.AddressOf(_armies), ShadowMap = shadow.Map, ShadowSampler = shadow.Sampler, Time = time, Shown = Shown,
         });
         commands.DrawIndexedIndirect(list.Draws, 0, list.Of.Groups);
     }
