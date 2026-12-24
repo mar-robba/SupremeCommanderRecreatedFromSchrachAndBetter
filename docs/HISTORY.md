@@ -4492,7 +4492,7 @@ blueprints lie once on the card, the poses of a tick are sent once, and the whol
 **Try it:** `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog`.
 **Not shown there yet** (R5): construction sites, cloaked, submerged, dying and carried units, units that warp in, drones, last-seen structures, parts that move near the camera, CAD models, the gallery.
 
-**Different from OpenGL on purpose.** Bodies and turrets have the tone of the faction's palette (UEF steel blue, not warm grey; shown to the owner, no word yet); an aircraft beside the picture throws its
+**Different from OpenGL on purpose.** Bodies and turrets have the tone of the faction's palette (UEF steel blue, not warm grey; approved by the owner on 2026-12-24); an aircraft beside the picture throws its
 shadow into it; what is small in the picture is drawn by a shorter pipeline.
 
 **Checked.** All 360 models looked at close and in a game; vk beside gl in a battle of 70 units with domes, an explosion, ships and gunships. The rules of the poses run in C# and in the shader and are

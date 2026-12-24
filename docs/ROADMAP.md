@@ -70,7 +70,7 @@ writing a brief, search here for the files it touches)
 - Pass "world" near the ground costs about 1.1 ms more than OpenGL's ground, sky and resolve (archipelago, camera 40, 1080p) (VK6; one agent, after R4 and VK7 (a)).
 - `AlertMonitor`, no test says that "EXPERIMENTAL DETECTED" comes at the sighting and not before; seen by hand (VK6; whoever edits it next).
 - `src/Rts.Client/Rendering/MeshBuilder.cs:314`, the colours are copied before `BakeAo` applies the faction palette: bodies and turrets never get it, the near body of
-  units with moving parts does (V13; found in VK1 by reading, not looked at in the game; a repair of its own, before / after pictures to the owner first).
+  units with moving parts does (V13; OpenGL only: Vulkan has the right colours, approved by the owner 2026-12-24; not repaired on its own, it goes with OpenGL in VK8).
 - `tests/Rts.Client.Tests/UnitLoopsTests.cs`, does not see `IconRenderer.Draw` walk every unit through the four icon lists (a list chosen by a variable), nor a `for (` split over lines (R3; for R6).
 - `tests/Rts.Client.Tests/UnitLookTests.cs`, the step of the colour from the full model to a far level is covered by no test (R4; for R7).
 - Pass "world" is 1 to 3 ms longer by its own time stamps when the shadow pass before it is short, seen with one and the same build; cause not known (R4; R7).
