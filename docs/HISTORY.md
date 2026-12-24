@@ -4513,11 +4513,12 @@ How and why: rendering.md "CAD models", gpu.md "How to write a pass", audio.md, 
 **Different from OpenGL on purpose.** The stage's grid lines are finer and its flash is a disc; units in gallery and studio have shadow and lamps where OpenGL's are weaker. `--postfx off|low`, `--strata off`, `--watersky off` change less: one look by design.
 
 **Checked.** The reference pictures of menu, unit database, naval scene, low sun and studio taken twice on Vulkan: 0 different pixels. The stage's window on a screen without a monitor: mouse, wheel, keys and a new size right.
+OpenGL's whole reference run after the merge, against the run before it: of 246 pictures 6 differ (four by the version text of the menu, two by one pixel, both known), no harm.
 Sound: 29 s of battle music equal, sample by sample, what `--audio-dump` writes at the door's level; 221 s of battle without a hole; six games in a row; the Windows package starts under Wine.
 **Found by the whole suite, repaired before the gate.** Four shadow tests were red: a test that lowered the sun left it low for the tests after it (`--sun-elevation` holds for the whole process; `TerrainRenderer.SetSunElevation(null)` gives the biome's sun back).
 **Known issues.** The studio shows only empty ground for a CAD model with joints on Vulkan, and `--anim off` does nothing there yet: both wait for R5 (b). The menu at 1280x720 with interface scale 1.5 loses its title and first rows, on both engines.
 One callback of 13 ms while the bank loads (7 to 8 with raylib): a click is possible while a game loads. A sound wholly at one side is 3.25 dB quieter than on raylib's old path (the `Mixer`'s law since AUDIO, older than this module).
-Nobody has heard the new path on real loudspeakers yet.
+Heard by the owner: "il suono va bene" (2026-12-24, told to the session that watches the orchestrator).
 
 ### (R6, VK7 a wrecks, R5 a, VK6 c) Strategic zoom, wrecks, special looks and what is near the water, on Vulkan — report (merged 2026-12-24, 02940248)
 Twelfth to fifteenth module of track R, joined in one tree and merged together. Five agent runs for R6, four for the wrecks, seven for R5 (a), three for VK6 (c), three for the join, all on Opus; one review each. 100 files, +4,195 -273.
@@ -4535,7 +4536,7 @@ crooked; stealth fields are true circles; who stands deep under water has a fain
 **What the reviews found, repaired before the merge.** Radar contacts with no unit and no last-seen structure ended the game (R6); the commander was gone for up to 0.1 s at the end of its arrival, at every start of a game (R5 a).
 
 **Checked.** Every new test was seen red once with a fault made on purpose. OpenGL's whole reference run after the merge: of the 211 pictures taken before the join too, 6 differ (four by the version text of the menu, two by one pixel); the other 49 were compared with `reference-r1`: at most 0.2 % of the pixels, the two that differ most looked at, no harm.
-**Numbers.** Bars with the option "always", 16,000 units: 1.4 to 1.6 ms of the processor a frame in 2D calls, about 0.2 on the card's path (another load: an upper bound). The rest is not timed yet, nor what "world" wins since the ground reads fewer layers.
+**Numbers.** Bars with the option "always", 16,000 units: 1.4 to 1.6 ms of the processor a frame in 2D calls, about 0.2 on the card's path (another load: an upper bound). Timed after the merge on a quiet machine (2026-12-24, 22:14): the ground that reads fewer layers takes the card's frame from 7.6 to 5.2 ms near the ground and from 5.4 to 4.95 at 200 (archipelago; OpenGL 6.8 and 5.75). Crowds of 16,000 on both engines: track R, 1.5.
 
 ### (VK7 a) Trees and rocks on Vulkan — report (merged 2026-12-24, d2545c11)
 Eleventh module of track R, first half of VK7 (a); the wrecks are the second and not begun. Six agent runs on Opus and one review (merge). 25 files, +1,272 -22. Merge gate on b234ed58 (one gate for this and R4) in 11:15: 15 lines green (1,458 client tests, 94 of the card).
