@@ -116,7 +116,9 @@ void main() {
     vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : textureLod(FromTable(skyPicture, water.smoothing), SkyPlace(calm), 0).rgb; // the sun's own light comes below, wider than its disc
     float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9);
     if (!simple) {
-        vec4 stands = textureLod(FromTable(standing, water.smoothing), (Moved(n, 1.5) / 2 + 0.25) / textureSize(FromTable(standing, water.smoothing), 0), 0);
+        vec2 size = textureSize(FromTable(standing, water.smoothing), 0), corner = round(Moved(n, 1.5) / 2 + 0.25);
+        vec4 stands = vec4(0); // the mean of 4 x 4 texels, from the corner between them: water-mirror.frag starts each of 16 elsewhere, and the upper edge of a hill would be a comb
+        for (int i = 0; i < 4; i++) stands += textureLod(FromTable(standing, water.smoothing), (corner + vec2(i & 1, i >> 1) * 2 - 1) / size, 0) / 4;
         above = above * (1 - stands.a) + stands.rgb;
         mirror = min(mirror + stands.a * 0.22, 0.95); // more than real water: a shore or a hull in it is to be seen from above too
     }
