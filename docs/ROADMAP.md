@@ -8,7 +8,7 @@ The older text of this file (resume notes since October, the first plan phase by
 
 > ⏸ **THE ENGINE FIRST (owner, 2026-12-22).** Only track R runs. Every other job waits at the **⚑ RESTART POINT: VK8's switch** (Vulkan draws
 > everything and is the game's normal engine). What waits, what happens to the open branches and how to start again:
-> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, R3, VK1 to VK5 and VK6's effects merged; in progress R4, VK6's water and VK7.**
+> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, R3, R4, VK1 to VK6 and VK7's trees and rocks merged; R5 (a) and R6 begun on their branches.** Stopped by the owner on 2026-12-24, until they say to go on.
 
 - ⏸ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
   `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **I6a** build input and **V14** the client at 40 and 81 km. Then the wave closing
@@ -19,7 +19,7 @@ The older text of this file (resume notes since October, the first plan phase by
   numbers every later module must beat), **VK3** merged 2026-12-23 (shaders, passes, the proof scene), **VK1** merged 2026-12-23 (the doors: raylib
   stands behind interfaces of the game), **R3** merged 2026-12-23 (poses and unit lists once per tick), **VK4** merged 2026-12-23
   (`--gfx vk`: window, input and interface on Vulkan), **VK5** merged 2026-12-24 (the empty map: ground, shadow, fog, sky, lights),
-  **VK6 (b)** merged 2026-12-24 (effects, projectiles, shields). In progress: VK6 (a) (water), R4 (units), VK7 (props): [track-R-render-core.md](roadmap2/track-R-render-core.md).
+  **VK6** merged 2026-12-24 (effects, projectiles, shields; water). **R4** merged 2026-12-24 (units from tables). **VK7 (a)** trees and rocks merged 2026-12-24. Begun, not in main: R5 (a) (`owner/r5-looks`), R6 (`owner/r6-zoom`). Not begun: wrecks, R5 (b), VK7 (b), VK8: [track-R-render-core.md](roadmap2/track-R-render-core.md).
 - ⏸ **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 
@@ -53,19 +53,27 @@ something out adds its line here; who does one deletes it.
 writing a brief, search here for the files it touches)
 
 - `src/Rts.Gpu/GpuDevice.Pipelines.cs:51`, the file of pipelines never drops those of changed shaders and grows (VK3, plausible; for VK5).
-- `tools/Rts.GpuLab/ProofRun.cs:54`, `--frames 0` ends in an exception (VK3; for R4).
+- `tools/Rts.GpuLab/ProofRun.cs:54`, `--frames 0` ends in an exception (VK3; whoever edits it next).
 - `src/Rts.Client/Backend/Draw3D.cs:38`, `WorldToScreenEx` has no caller but tests (VK1; for VK5).
 - `src/Rts.Client/Rendering/Particles.cs:58` and `EffectsRenderer.Naval.cs:48` pass raylib's `Shader` on without naming raylib: `RaylibFilesTests` does not see them (VK1; for VK8, which deletes them).
 - `tests/Rts.Client.Tests/Allocations.cs`, an allocation made only in the first pass is not found by any test (VK1; whoever edits it next).
-- `src/Rts.Gpu/GpuCommands.cs`, `SetPipeline`: `_pushed` is reset only when a pass begins: in one pass a forgotten `Push` after `SetPipeline` draws with the parameters of the draw before (VK5; for R4).
+- `src/Rts.Gpu/GpuCommands.cs`, `SetPipeline`: `_pushed` is reset only when a pass begins: in one pass a forgotten `Push` after `SetPipeline` draws with the parameters of the draw before (VK5; whoever edits it next).
 - `data/visual/bare.txt`, no shot with shadow boxes, render scale below 1, a selection, a map that is not square (VK5; for VK7).
-- `tests/Rts.Client.Tests/VulkanFrameTests.cs:65-80`, the side of the shade is claimed, not checked: a mirrored shadow passes (VK5; for R4).
+- `tests/Rts.Client.Tests/SceneUnitsTests.cs`, `AUnitShadesTheGroundBesideIt` counts darker pixels, not on which side they lie: a mirrored shadow passes (VK5, R4; whoever edits it next).
 - `AlertMonitor.Poll` 128, `FeedbackMarkers.Draw` 88, `GameAudio.DrawOverlay` 88, `CadDebug.DrawJoints` 88 bytes a frame on both engines: delegates and closures made at the call; `GamesInARowTests` allows exactly them (VK6; whoever edits one of them).
 - `src/Rts.Client/Rendering/ShieldRenderer.cs:246`, OpenGL's shield shader takes `pow` of a negative number: a black dot in a dome is possible (VK6; leaves at VK8).
+- `src/Rts.Client/Shaders/water.frag`, no test for the guard of `Moved` at the nearest zoom, the bounds of the two `pow`, the steeper waves in a wake (VK6; whoever edits it next).
+- `tests/Rts.Client.Tests/GamesInARowTests.cs`, a leak of the pictures of letters would not be seen: they are left out of the count (VK6; whoever edits it next).
+- `src/Rts.Client/Rendering/Scene/PropRows.cs`, `Follow`: a change of a prop is lost when a second snapshot without one is applied before the next `Follow`; not reachable while a frame takes one snapshot. The same rule in `PropRenderer.Nature.cs` and `WreckFogMemory.cs` (VK7; for the wrecks).
+- No test names the sun's shadow or a point light on a tree (VK7; for VK7 (b)).
+- `tests/Rts.Client.Tests/PropRowsTests.cs`, the list of visible cells is checked with the sphere of `Choose` itself: one too small stays green; and a tall tree felled outward at a cell's corner may lose its tip at the screen's edge (VK7, plausible; for R9).
+- Pass "world" near the ground costs about 1.1 ms more than OpenGL's ground, sky and resolve (archipelago, camera 40, 1080p) (VK6; one agent, after R4 and VK7 (a)).
 - `AlertMonitor`, no test says that "EXPERIMENTAL DETECTED" comes at the sighting and not before; seen by hand (VK6; whoever edits it next).
 - `src/Rts.Client/Rendering/MeshBuilder.cs:314`, the colours are copied before `BakeAo` applies the faction palette: bodies and turrets never get it, the near body of
   units with moving parts does (V13; found in VK1 by reading, not looked at in the game; a repair of its own, before / after pictures to the owner first).
-- `tests/Rts.Client.Tests/UnitLoopsTests.cs`, does not see `IconRenderer.Draw` walk every unit through the four icon lists (a list chosen by a variable), nor a `for (` split over lines (R3; for R4, the icons R6).
+- `tests/Rts.Client.Tests/UnitLoopsTests.cs`, does not see `IconRenderer.Draw` walk every unit through the four icon lists (a list chosen by a variable), nor a `for (` split over lines (R3; for R6).
+- `tests/Rts.Client.Tests/UnitLookTests.cs`, the step of the colour from the full model to a far level is covered by no test (R4; for R7).
+- Pass "world" is 1 to 3 ms longer by its own time stamps when the shadow pass before it is short, seen with one and the same build; cause not known (R4; R7).
 - `src/Rts.Client/UI/Minimap.cs`, the dots of 16k units cost 1.4-1.7 ms a frame: keep them between ticks (R3; for R6).
 - `src/Rts.Client/Rendering/Core/PoseTable.cs`, without vsync the sim's tick at 16k units is about 4 ms longer than before R3 (19 -> 23 ms), with vsync it is not: the laptop's power
   budget or the client's 3 workers, not proven (R3; measure again at VK8, with 2 and 4 workers).

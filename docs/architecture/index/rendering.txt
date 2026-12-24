@@ -118,8 +118,12 @@ src/Rts.Client/Rendering/Ribbons.cs: RibbonRules, RibbonTrail, Ribbons -- (V7) P
 src/Rts.Client/Rendering/Scene/BareScene.cs: ScenePart{None Units Props Water Effects Shields Overlays Flat}, BareScene -- What a frame shows beside the empty map, for BareScene.
 src/Rts.Client/Rendering/Scene/EffectRows.cs: EffectRow, EffectRows -- One quad of the effects as the card reads it (effects.glsl, the same fields):
 src/Rts.Client/Rendering/Scene/EffectsDraw.cs: EffectsDraw -- (VK6) The effects of one frame on the card:
+src/Rts.Client/Rendering/Scene/PropPass.cs: PropPass -- (VK7) Draws the trees and rocks of a map (SceneProps) in the pass "world", among what is solid.
+src/Rts.Client/Rendering/Scene/PropRow.cs: PropRow -- (VK7) A tree or a rock as the shaders read it (props.glsl):
+src/Rts.Client/Rendering/Scene/PropRows.cs: PropRows -- (VK7) The trees and rocks of a map as numbered rows that follow the SnapshotMirror, without the card:
 src/Rts.Client/Rendering/Scene/SceneMap.cs: SceneMap -- (VK5) The world on Vulkan, the half that belongs to one map:
 src/Rts.Client/Rendering/Scene/ScenePasses.cs: ScenePasses -- (VK5) The world on Vulkan, the half that lives as long as the device:
+src/Rts.Client/Rendering/Scene/SceneProps.cs: SceneProps -- (VK7) The trees and rocks of one map on the card:
 src/Rts.Client/Rendering/Scene/SceneSky.cs: SceneSky -- (VK5) What sky.glsl reads for this frame:
 src/Rts.Client/Rendering/Scene/ShieldsDraw.cs: ShieldRow, ShieldsDraw -- One dome of a frame, from ShieldRenderer.Collect, and as the card reads it (shields.glsl, the same fields).
 src/Rts.Client/Rendering/Scene/SkyPicture.cs: SkyPicture -- (VK6) The upper half of the sky by direction, small and without the sun's disc, for what mirrors it (SkyPlace of sky.glsl).

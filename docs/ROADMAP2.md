@@ -138,7 +138,7 @@ fatto il motore". So one job at a time: the base of [track R](roadmap2/track-R-r
   runs VK1's script on itself; (3) the briefs already written are read again: file names under `Rendering/`, screenshots and perf rows have changed;
   (4) wave 18 goes on from E3, I6a, V14 (now written for Vulkan only), and track C from its own plan, with S2 and S3 on the tables of R4.
 - About 19,200 lines come before it (VK1-VK8, R1, R3-R6): some ten full usage windows, **one to two weeks** if nothing else runs (est.).
-  State 2026-12-24: R1, R3, VK1-VK5 and VK6's effects are in main; about 9,700 lines with tests are left, 3 to 4 windows (est.; track file, section 7).
+  State 2026-12-24: R1, R3, R4, VK1-VK6 and VK7's trees and rocks are in main, R5 (a) and R6 are begun, the owner has stopped the work for now; at VK5's merge about 9,700 lines with tests were left, 3 to 4 windows (est.; track file, section 7).
 
 ## 6. The waves
 

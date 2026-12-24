@@ -43,6 +43,34 @@ public class VulkanFrameTests
         finally { File.Delete(file); }
     }
 
+    /// <summary>(VK7) Trees stand where the empty map (<c>--bare</c>) shows ground, and the picture is the same to the bit when it is drawn again.</summary>
+    [Fact]
+    public void TreesStandOnTheMapAndAreTheSameTwice()
+    {
+        const int width = 640, height = 360;
+        var pictures = new byte[3][];
+        for (int i = 0; i < 3; i++)
+        {
+            string file = Path.Combine(Path.GetTempPath(), $"rts-vk-{Environment.ProcessId}-trees{i}.png");
+            try
+            {
+                string[] bare = i == 2 ? ["--bare"] : [];
+                Run(["--gfx", "vk", "--gpu", "cpu", "--hidden", "--demo", "--nofog", "--seed", "42", "--fixed-clock", "--frames", "3", "--size", $"{width}x{height}", "--camera", "128,128,60", "--screenshot", file, .. bare]);
+                pictures[i] = Png.Load(file).Rgba;
+            }
+            finally { File.Delete(file); }
+        }
+        Assert.Equal(pictures[0], pictures[1]);
+        int trees = 0;
+        for (int y = 45; y < 105; y++) // a group of eleven, away from units, signs and panels
+        for (int x = 185; x < 295; x++)
+        {
+            int at = (y * width + x) * 4;
+            if (Math.Abs(pictures[0][at] - pictures[2][at]) + Math.Abs(pictures[0][at + 1] - pictures[2][at + 1]) > 30) trees++;
+        }
+        Assert.InRange(trees, 300, 2000);
+    }
+
     /// <summary>(VK5) The empty map: ground in many colours, and the same picture to the bit when it is drawn again.</summary>
     [Fact]
     public void TheEmptyMapIsDrawnAndIsTheSameTwice()
@@ -276,7 +304,7 @@ public class VulkanFrameTests
         with = Picture("mirror-odd", [.. smaller, "on"]);
         plain = Picture("mirror-odd-plain", [.. smaller, "off"]);
         float last = Mean(with, 180, 202, 80, 1, 321).Z - Mean(plain, 180, 202, 80, 1, 321).Z;
-        Assert.True(last < -11, $"more blue than the plain water in the mirrored tower, last row: {last}"); // -26; 0 when the water reads beyond what was drawn
+        Assert.True(last < -11, $"more blue than the plain water in the mirrored tower, last row: {last}"); // -26; 0 to -6 when the water reads beyond what was drawn
     }
 
     /// <summary>(VK6) The foam behind ships lies on the water as wide as it was laid and nowhere else, and in the fog of war it is as dark as the water round it.</summary>

@@ -50,7 +50,7 @@ public sealed partial class PropRenderer : IDisposable
         return m;
     }
 
-    private static float Hash(int id, int salt)
+    internal static float Hash(int id, int salt)
     {
         uint h = (uint)id * 0x9E3779B1u ^ (uint)salt * 0x85EBCA77u;
         h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15;

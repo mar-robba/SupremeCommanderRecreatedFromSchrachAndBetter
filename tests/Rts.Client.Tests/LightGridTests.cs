@@ -171,4 +171,23 @@ public class LightGridTests
         Assert.Equal(new Vector2(60), cmin);
         Assert.Equal(new Vector2(140), cmax);
     }
+
+    /// <summary>A camera near the ground, below the upper plane: the ground at the lower edge of the screen is in the rectangle too.</summary>
+    [Fact]
+    public void ViewBoundsHoldsTheGroundInFrontOfALowCamera()
+    {
+        var cam = new Vector3(100, 18, 112);
+        var view = FrameView.Of(new Camera3(cam, new Vector3(100, 0, 100), Vector3.UnitY, 45, Projection.Perspective), 0.5f, 2000f, 1600, 900);
+        ReadOnlySpan<Vector3> corners = view.CornerRays(new Vector3[4]);
+        var (min, max) = LightGrid.ViewBounds(cam, corners, -12, 24, 216, new Vector2(-40), new Vector2(296));
+        foreach (Vector3 dir in corners)
+        {
+            Assert.True(dir.Y < 0, "every corner of the screen shows ground");
+            foreach (float y in new[] { -6f, 0f, 8f })
+            {
+                Vector3 p = cam + dir * ((y - cam.Y) / dir.Y);
+                Assert.True(p.X >= min.X && p.X <= max.X && p.Z >= min.Y && p.Z <= max.Y, $"{p} is outside {min} to {max}");
+            }
+        }
+    }
 }
