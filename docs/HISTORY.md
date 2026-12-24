@@ -4501,6 +4501,24 @@ compared for every kind of unit. OpenGL's reference run: no difference that was 
 **Numbers** (integrated card, 1080p, Release, under load, from gpu.md): 16,000 units cost the processor 0.29 to 0.44 ms a frame; the card 6.9 to 7.7 ms with 14,244 in view, 3.6 to 4.1 with 2,402, 1.9 to 2.1 with
 120 near. A pattern's number that went from corner to pixel as a float came out as another texture on thin triangles; the repair (`flat`, a fifth place) made "world" about 17 % longer with all in view.
 
+### (VK7 b, VK8 sound) Tools and every option on Vulkan, sound through SDL3 — report (merged 2026-12-24, c7cff5b9)
+Second half of VK7 and the sound of VK8, joined in one tree and merged together. Six agent runs for VK7 (b), two for the sound, all on Opus; one review each (merge, nothing before it). About 2,080 lines added in 63 files, tests and docs included.
+Merge gate on 4aec998b in 9:24 minutes: 15 lines green (Client 1,538, Gpu 94, Sim 1,006, Net 51).
+
+**What works on `--gfx vk`.** Every option of the settings menu and of the command line, tried on both engines (`tools/test/gfx_options.py` writes a table and sheets); `--gallery`, the model studio, `--shotlist`, `--reference`,
+the interface gallery, the CAD stage (sheet, video, window). The sound goes out through SDL3 with the project's own output mixer; raylib's native library is not loaded any more. When there is no sound, the line in the log says why.
+How and why: rendering.md "CAD models", gpu.md "How to write a pass", audio.md, platform.md.
+**Try it:** `dotnet run -c Release --project src/Rts.Client -- --gfx vk --gallery`; `--gfx vk --stage carro_hover`; the sound: `--gfx vk --demo --nofog`, then the same with `--gfx gl`.
+
+**Different from OpenGL on purpose.** The stage's grid lines are finer and its flash is a disc; units in gallery and studio have shadow and lamps where OpenGL's are weaker. `--postfx off|low`, `--strata off`, `--watersky off` change less: one look by design.
+
+**Checked.** The reference pictures of menu, unit database, naval scene, low sun and studio taken twice on Vulkan: 0 different pixels. The stage's window on a screen without a monitor: mouse, wheel, keys and a new size right.
+Sound: 29 s of battle music equal, sample by sample, what `--audio-dump` writes at the door's level; 221 s of battle without a hole; six games in a row; the Windows package starts under Wine.
+**Found by the whole suite, repaired before the gate.** Four shadow tests were red: a test that lowered the sun left it low for the tests after it (`--sun-elevation` holds for the whole process; `TerrainRenderer.SetSunElevation(null)` gives the biome's sun back).
+**Known issues.** The studio shows only empty ground for a CAD model with joints on Vulkan, and `--anim off` does nothing there yet: both wait for R5 (b). The menu at 1280x720 with interface scale 1.5 loses its title and first rows, on both engines.
+One callback of 13 ms while the bank loads (7 to 8 with raylib): a click is possible while a game loads. A sound wholly at one side is 3.25 dB quieter than on raylib's old path (the `Mixer`'s law since AUDIO, older than this module).
+Nobody has heard the new path on real loudspeakers yet.
+
 ### (R6, VK7 a wrecks, R5 a, VK6 c) Strategic zoom, wrecks, special looks and what is near the water, on Vulkan — report (merged 2026-12-24, 02940248)
 Twelfth to fifteenth module of track R, joined in one tree and merged together. Five agent runs for R6, four for the wrecks, seven for R5 (a), three for VK6 (c), three for the join, all on Opus; one review each. 100 files, +4,195 -273.
 Merge gate on 34a32c0d in 10:44: 15 lines green (1006 sim, 1505 client, 94 gpu, 51 net).
