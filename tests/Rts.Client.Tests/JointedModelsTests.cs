@@ -3,6 +3,8 @@ using Rts.Client.Rendering;
 using Rts.Client.Rendering.Cad;
 using Rts.Client.ShaderData;
 using Rts.Sim.Data;
+using Rts.Sim.Snapshot;
+using Rts.Sim.World;
 
 namespace Rts.Client.Tests;
 
@@ -76,6 +78,84 @@ public class JointedModelsTests
             foreach (ref readonly UnitVertex v in mesh.Vertices) Assert.True(Vector3.Distance(v.Position + new Vector3(0, 0.5f, 0), middle) <= mesh.Row.Radius * 1.0001f);
         }
     }
+
+    /// <summary>A unit in the picture is a row of the frame with the animator's matrices of this frame as bones, whoever asks for its pose first; and a swap or the
+    /// switch shows at once, in a pause too.</summary>
+    [Fact]
+    public void AUnitIsDrawnInThePoseOfItsAnimator() => UnitGpu.Run(device =>
+    {
+        var hills = PoseTableTests.Hills;
+        const float part = 0.4f, time = 7.3f;
+        int tank = Blueprints.IndexOf("cybran_t2_heavy_tank");
+        using var pool = new MeshPool(device, Blueprints);
+        SimSnapshot before = PoseTableTests.Crowd(4, 12, hills), now = PoseTableTests.Crowd(5, 12, hills); // 0 and 10 are building sites
+        for (int k = 0; k < 12; k++)
+        {
+            before.Units[k].Bp = now.Units[k].Bp = tank;
+            for (int w = 0; w < UnitStore.MaxWeapons; w++) before.Weapons[k * UnitStore.MaxWeapons + w] = now.Weapons[k * UnitStore.MaxWeapons + w] = new WeaponView { Yaw = k, Pitch = 0.1f * k, ShotTick = 3 };
+        }
+        using var poses = new PoseTable(Blueprints, hills, 0);
+        poses.Build(before, null);
+        poses.Build(now, before);
+        var frame = new FrameUnits();
+        var bones = new UnitBones(pool, frame, hills);
+        var selection = new UnitSelection(pool, hills) { Bones = bones };
+        bones.LookOf = unit => selection.LookOf(unit);
+        View view = View.Of(new(60, 0, 60), new(0, 400, 0.1f), Vector3.UnitY, 0.8f, 1.6f, 0.1f, part); // far: only a jointed model has bones
+        var seen = new UnitDraws();
+        bool? cli = UnitRenderer.CadCli;
+        try
+        {
+            UnitRenderer.CadCli = true;
+            Assert.Equal(0, Jointed());
+            UnitModels.SetSwap(Blueprints[tank].Id, UnitModels.CadPrefix + "carro_hover");
+            Assert.Equal(10, Jointed());
+            UnitRenderer.CadCli = false;
+            Assert.Equal(0, Jointed());
+            UnitRenderer.CadCli = true;
+            int models = pool.Count;
+            Assert.Equal((10, models), (Jointed(), pool.Count)); // the one that is there
+        }
+        finally
+        {
+            UnitRenderer.CadCli = cli;
+            UnitModels.SetSwap(Blueprints[tank].Id, "");
+        }
+
+        int Jointed()
+        {
+            frame.Clear();
+            bones.Begin(poses, before, now, part, time);
+            Vector3? tip = bones.TryMuzzle(new UnitHandle(now.Units[1].Index, 1), 0, 0, default, out Vector3 mouth) ? mouth : null;
+            selection.Update(poses, now);
+            selection.Take(frame);
+            selection.SetLevels(view, 1000);
+            selection.Select(view, seen);
+            Assert.Equal(12, seen.Units);
+            foreach (ref readonly UnitRow row in frame.Rows)
+            {
+                Assert.True((row.ModelAndArmy & 0xFFFF) >= pool.FirstJointed);
+                int k = Enumerable.Range(0, 12).Single(k => poses.At(now.Units[k].Index, part).Rotation == row.Rotation);
+                CadMesh mesh = bones.Joints.Of(tank)!.Mesh;
+                Matrix4x4 stands = Matrix4x4.CreateFromQuaternion(row.Rotation) * Matrix4x4.CreateTranslation(row.Position);
+                var world = new Matrix4x4[mesh.World.Length];
+                var own = new CadAnimator();
+                own.BeginFrame(before.Tick + part);
+                own.Animate(mesh.Pose, 2 * k, 1, GameSignals.Of(before, now, k, before.Tick + part, Blueprints, stands, null), world);
+                Assert.Equal((uint)world.Length, row.Bones >> 22);
+                ReadOnlySpan<BoneRow> rows = bones.Rows.Slice((int)(row.Bones & 0x3FFFFF), world.Length);
+                var corner = new Vector3(1, 2, 3);
+                for (int n = 0; n < world.Length; n++)
+                    Assert.True(Vector3.Distance(Vector3.Transform(corner, world[n]), rows[n].Position + Vector3.Transform(corner, rows[n].Rotation)) < 1e-4f, $"unit {k}, node {n}");
+                if (k != 1) continue;
+                var tips = new List<CadTip>();
+                mesh.Muzzles.Record(world, stands, tips);
+                Assert.Equal(tip != null, mesh.Muzzles.Find(tips, 0, 0, 0, now.WeaponOf(1, 0).Yaw, UnitRenderer.MuzzleYawTolerance, out Vector3 wanted));
+                if (tip is { } at) Assert.True(Vector3.Distance(wanted, at) < 1e-3f);
+            }
+            return frame.Count;
+        }
+    });
 
     /// <summary>The picture and the shadow draw only triangles that go against the clock, seen from where their normals point.</summary>
     [Fact]

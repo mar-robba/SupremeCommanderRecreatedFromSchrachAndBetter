@@ -224,6 +224,49 @@ public class UnitBonesTests
 
     /// <summary>The mouth of every barrel in the pose of the frame against the matrices of <see cref="UnitRig"/>: raised, sliding back, on the turret as built from afar; and
     /// none where the weapon aims elsewhere than the turret.</summary>
+    /// <summary>One question for the lists and for the shots: who is drawn from bones shoots from them, and nobody else, also at the border and for a ship ashore.</summary>
+    [Fact]
+    public void AShotLeavesTheModelThatIsDrawn() => UnitGpu.Run(device =>
+    {
+        using var pool = new MeshPool(device, Db);
+        pool.Fill(Enumerable.Range(0, Db.Count));
+        int[] guns = [.. Enumerable.Range(0, Db.Count).Where(bp => pool[bp].Turret == (uint)TurretMode.Weapon && pool.RigOf(bp) is { } r && r.Parts.Any(p => p.OnTurret && p.Channel is RigChannel.Pitch))];
+        Assert.Contains(guns, bp => pool.RigOf(bp)!.Ship != default);
+        float[] away = [60, 109, 109.5f, 109.9f, 110, 110.1f, 110.5f, 111, 170];
+        var focus = new Vector3(500, 0, 500);
+        View view = View.Of(focus, new Vector3(0, 200, 0.1f), Vector3.UnitY, 0.8f, 1.6f, 0.1f, 0.4f);
+        Vector3 camera = focus + new Vector3(0, 200, 0.1f), down = Vector3.Normalize(new(0.1f, -1, 0.1f));
+        (int, Vector3)[] places = [.. guns.SelectMany(bp => away.Select(d => (bp, camera + down * d)))];
+        SimSnapshot before = UnitSelectionTests.Few(places), now = UnitSelectionTests.Few(places);
+        now.Tick++;
+        for (int k = 0; k < now.UnitCount; k++) before.Units[k].Pos.X -= 1.5f;
+        for (int w = 0; w < now.Weapons.Length; w++) before.Weapons[w] = now.Weapons[w] = new WeaponView { Pitch = 0.6f, ShotTick = -1 };
+        using var poses = new PoseTable(Db, null, 0);
+        poses.Build(before, null);
+        poses.Build(now, before);
+        var frame = new FrameUnits();
+        var bones = new UnitBones(pool, frame, null);
+        var selection = new UnitSelection(pool, null) { Bones = bones };
+        bones.Begin(poses, before, now, 0.4f, 7.3f);
+        bool[] raised = [.. now.Units.Select(unit => // the shots come before the lists
+        {
+            var of = new UnitHandle(unit.Index, unit.Gen);
+            Assert.True(bones.TryMuzzle(of, 0, 0, camera, out Vector3 tip) & bones.TryMuzzle(of, 0, 0, unit.Pos, out Vector3 near));
+            return tip == near;
+        })];
+        selection.Update(poses, now);
+        selection.Take(frame);
+        selection.SetLevels(view, 1000, far: false);
+        var seen = new UnitDraws();
+        selection.Select(view, seen);
+        Assert.Equal(now.UnitCount, seen.Units);
+        HashSet<uint> rigid = [.. seen.Found.ToArray().Where(e => (e & UnitEntry.FrameRow) == 0)];
+        for (int k = 0; k < now.UnitCount; k++)
+            Assert.True(raised[k] != rigid.Contains((uint)k), $"{Db[now.Units[k].Bp].Id}, {away[k % away.Length]} away: drawn {(rigid.Contains((uint)k) ? "as it was built" : "from bones")}, its shot is not");
+        Assert.Contains(true, raised);
+        Assert.Contains(false, raised);
+    });
+
     [Fact]
     public void AShotLeavesTheBarrelAsItIsDrawn() => UnitGpu.Run(device =>
     {
@@ -286,7 +329,8 @@ public class UnitBonesTests
                 Assert.True(bones.TryMuzzle(of, weapon, barrel, unit.Pos, out Vector3 near), who);
                 Close(Vector3.Transform(muzzle.Tip, moved * OnTurret(row, turret)), near, who);
                 Assert.True(bones.TryMuzzle(of, weapon, barrel, unit.Pos + new Vector3(0, 200, 0), out Vector3 distant), who);
-                Close(Vector3.Transform(muzzle.Tip, OnTurret(far, turret)), distant, who + " from afar");
+                bool always = rig != null && rig.Ship != default; // a ship on its legs has its parts as far as it is seen
+                Close(Vector3.Transform(muzzle.Tip, always ? moved * OnTurret(row, turret) : OnTurret(far, turret)), distant, who + " from afar");
             }
             now.Weapons[k * UnitStore.MaxWeapons].Yaw += 1;
             Assert.False(bones.TryMuzzle(of, 0, 0, unit.Pos, out _));

@@ -14,7 +14,6 @@ public sealed partial class UnitBones
 {
     struct Posed { public int Gen, Frame, FirstBone, FirstTip; }
 
-    JointedModels? _joints;
     Posed[] _posed = [];
     BoneRow[] _nodes = new BoneRow[256];
     int _nodeCount, _frame;
@@ -22,7 +21,7 @@ public sealed partial class UnitBones
     readonly List<CadTip> _tips = [];
     readonly List<CadJet> _jets = [];
 
-    public JointedModels Joints => _joints ??= new(pool);
+    public JointedModels Joints { get; } = new(pool);
 
     /// <summary>The joint values of the units on screen; the sandbox asks it for clips.</summary>
     public CadAnimator Animator { get; } = new();

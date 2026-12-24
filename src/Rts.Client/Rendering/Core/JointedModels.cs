@@ -28,6 +28,9 @@ public sealed class JointedModels
         (_of, _asked) = (new JointedModel?[_shapes.Length], new bool[_shapes.Length]);
     }
 
+    /// <summary>Another number after every change of the switch or a swap: also in a pause the lists are then made anew.</summary>
+    public int Changes { get; private set; }
+
     /// <summary>Null: it has none, or its files cannot be read, or the switch is off.</summary>
     public JointedModel? Of(int blueprint)
     {
@@ -61,6 +64,7 @@ public sealed class JointedModels
         bool switched = _on != UnitRenderer.CadOn;
         if (!switched && _swaps == UnitModels.SwapVersion) return;
         (_on, _swaps) = (UnitRenderer.CadOn, UnitModels.SwapVersion);
+        Changes++;
         for (int i = 0; i < _shapes.Length; i++)
         {
             string shape = UnitModels.ShapeOf(_pool.Blueprints[i]);

@@ -129,7 +129,8 @@ public sealed partial class UnitBones(MeshPool pool, FrameUnits frame, Terrain? 
         MuzzleTip muzzle = muzzles[(barrel % muzzles.Length + muzzles.Length) % muzzles.Length];
         int pivot = Math.Min(weapon, pivots - 1);
         Vector3 onTurret = muzzle.Tip;
-        if (Moves(unit.Bp, Vector3.DistanceSquared(row.Position, camera)))
+        Vector4 sphere = UnitSelection.Around(model, _poses.Before[slot], _poses.Now[slot]); // the distance that the lists take
+        if (Moves(unit.Bp, Vector3.DistanceSquared(new(sphere.X, sphere.Y, sphere.Z), camera)))
         {
             ModelRig rig = pool.RigOf(unit.Bp)!;
             row = Placed(slot, model, rig);

@@ -52,7 +52,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     readonly float _lowest = terrain == null ? 0 : terrain.Heights.Min(); // no shadow falls below it
     readonly List<(int Slot, UnitLook Look)> _special = [];
     PoseTable? _from;
-    int _writes;
+    int _writes, _changes;
 
     /// <summary>The units of the tick that this class puts into lists: all but those that warp in (a row of the frame's table).</summary>
     public int Count { get; private set; }
@@ -86,8 +86,9 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     /// <summary>After <see cref="PoseTable.Build"/> for <paramref name="cur"/>, before a pass is declared: it brings models into the pool.</summary>
     public void Update(PoseTable poses, SimSnapshot cur)
     {
-        if (ReferenceEquals(poses, _from) && poses.Writes == _writes) return;
-        (_from, _writes) = (poses, poses.Writes);
+        int changes = Bones?.Joints.Changes ?? 0;
+        if (ReferenceEquals(poses, _from) && poses.Writes == _writes && changes == _changes) return;
+        (_from, _writes, _changes) = (poses, poses.Writes, changes);
         Room(cur.UnitCount);
         if (_levels.Length < poses.Now.Length) Array.Resize(ref _levels, poses.Now.Length);
         Count = 0;
@@ -143,7 +144,7 @@ public sealed class UnitSelection(MeshPool pool, Terrain? terrain)
     ref byte LevelOf(uint entry) => ref (entry & UnitEntry.FrameRow) == 0 ? ref _levels[entry] : ref _frameLevels[entry & ~UnitEntry.FrameRow];
 
     /// <summary>The model moves on a line and turns on an arc: half of what each does in the tick is the farthest it is from the middle.</summary>
-    static Vector4 Around(in ModelRow model, in UnitRow before, in UnitRow now)
+    internal static Vector4 Around(in ModelRow model, in UnitRow before, in UnitRow now)
     {
         ref readonly UnitRow from = ref (now.Flags & UnitRow.NoPreviousPose) != 0 ? ref now : ref before;
         Vector3 a = from.Placed(model.Middle), b = now.Placed(model.Middle), moved = now.Position - from.Position;
