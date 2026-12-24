@@ -134,7 +134,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   the light goes through the water comes from the depth behind the pixel (`_solidDepth`), at every distance; its color and where it ends from the ground's corners, softened
   over one pixel by the shader because the pass has one sample. It covers what lies behind (alpha 1) and shows it again from a copy, bent by the waves and tinted for each color: the pass "behind the water"
   (`WaterPasses.Copy`, only the rectangle of `OnScreen`). Haze and fog of war fall on its own light only, the picture behind has had them. The reflected sky is read with a third
-  of the waves' slope (with all of it the clouds tear into spots); waves finer than a pixel fade out. All foam is torn by one pattern (`Torn`): three sizes of noise that
+  of the waves' slope (with all of it the clouds tear into spots); waves finer than a pixel fade out, and what they would have done to the sun's light widens its glitter and makes it weaker (`Glitter`):
+  without it a lake seen from far above was one mirror, white as snow from shore to shore. All foam is torn by one pattern (`Torn`): three sizes of noise that
   lie turned to each other, read only where there is foam. One size along the axes of the map drew a mosaic of squares, taken at first for the cells of the foam's grid. Lava and the plain water of Low (`--watersky off`) are branches
   of the same shader: a two-color sky, no wakes, no waves at the shore.
 - The sky for what mirrors it (`Scene/SkyPicture.cs`, pass "sky by direction"): the sky's own function for the upper half, by direction (`sky.glsl`), 128 x 128, without the

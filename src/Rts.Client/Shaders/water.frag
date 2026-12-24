@@ -32,9 +32,11 @@ float GroundHeight(vec2 onMap) {
     return last + (down - last) * (1 - f.x) + (right - last) * (1 - f.y);
 }
 
-// How steep the noise is, for each of its cells: from the four corners, so one reading. It fades where a pixel holds half a cell or more: there it would only flicker.
-vec2 Slope(vec2 p, float cellsPerPixel) {
-    float kept = 1 - smoothstep(0.4, 1, cellsPerPixel);
+// The three sizes of waves: cells for each map unit, and how steep.
+const vec3 WaveCells = vec3(0.45, 1.1, 2.7), WaveSteep = vec3(0.27, 0.33, 0.27);
+
+// How steep the noise is, for each of its cells: from the four corners, so one reading. kept: of the slope.
+vec2 Slope(vec2 p, float kept) {
     if (kept <= 0) return vec2(0);
     vec2 cell = floor(p), f = p - cell, u = f * f * (3 - 2 * f), du = 6 * f * (1 - f);
     vec4 c = textureGather(FromTable(sky.noise, repeating), (cell + 1) / 256, 0); // 0 1, 1 1, 1 0, 0 0
@@ -42,8 +44,15 @@ vec2 Slope(vec2 p, float cellsPerPixel) {
 }
 
 // One size of waves. Each lies turned on the map: with the cells of all of them along one axis the sun's glitter is a grid.
-vec2 Waves(vec2 onMap, mat2 turn, float cellsPerUnit, vec2 moved, float unitsPerPixel) {
-    return Slope(turn * onMap * cellsPerUnit + moved, unitsPerPixel * cellsPerUnit) * turn; // * turn: turned back
+vec2 Waves(vec2 onMap, mat2 turn, float cellsPerUnit, vec2 moved, float kept) {
+    return Slope(turn * onMap * cellsPerUnit + moved, kept) * turn; // * turn: turned back
+}
+
+// The sun in the waves. lost: how much the slopes vary that are too fine for a pixel, along one axis. They spread its light and make it weaker: without
+// them a whole lake seen from far above is one mirror, white from shore to shore.
+float Glitter(vec3 mirrored, float lost) {
+    float power = 160 / (1 + 3 * 4 * 160 * lost); // cos^n is as wide as a variance of 1/n; what is mirrored turns by twice the slope; 3: real water has far finer waves too, with 1 a lake is ice
+    return pow(max(dot(mirrored, sun.direction.xyz), 0), power) * 1.6 * power / 160;
 }
 
 // How foam is torn: two patterns from 0 to 1, each of three sizes that lie turned to each other. One size alone shows its cells: a mosaic of squares.
@@ -114,9 +123,12 @@ void main() {
 
     bool simple = water.plain + water.glow > 0;
     float wake = simple ? 0 : WakeAt(wakes, water.wakes, p);
-    vec2 slope = Waves(p, mat2(0.8, 0.6, -0.6, 0.8), 0.45, time * vec2(0.21, 0.13), cells) * 0.27 + Waves(p, mat2(-0.28, 0.96, -0.96, -0.28), 1.1, time * vec2(-0.17, 0.23) + 31, cells) * 0.33
-        + Waves(p, mat2(0.96, -0.28, 0.28, 0.96), 2.7, time * vec2(-0.4, 0.31) + 77, cells) * 0.27;
-    slope *= 0.28 + min(wake, 1) * 0.35;
+    vec3 kept = 1 - smoothstep(0.4, 1, cells * WaveCells); // a size fades where a pixel holds half a cell or more: there it would only flicker
+    vec2 slope = Waves(p, mat2(0.8, 0.6, -0.6, 0.8), WaveCells.x, time * vec2(0.21, 0.13), kept.x) * WaveSteep.x
+        + Waves(p, mat2(-0.28, 0.96, -0.96, -0.28), WaveCells.y, time * vec2(-0.17, 0.23) + 31, kept.y) * WaveSteep.y
+        + Waves(p, mat2(0.96, -0.28, 0.28, 0.96), WaveCells.z, time * vec2(-0.4, 0.31) + 77, kept.z) * WaveSteep.z;
+    float rough = 0.28 + min(wake, 1) * 0.35;
+    slope *= rough;
     vec3 n = normalize(vec3(-slope.x, 1, -slope.y)), toEye = -normalize(fromCamera), mirrored = reflect(-toEye, n);
     mirrored.y = abs(mirrored.y);
     vec3 calm = reflect(-toEye, normalize(vec3(-slope.x * 0.3, 1, -slope.y * 0.3))); // a wave throws a cloud far away: with all of the slope, torn spots
@@ -135,7 +147,7 @@ void main() {
         above = above * (1 - stands.a) + stands.rgb;
         mirror = min(mirror + stands.a * 0.22, 0.95); // more than real water: a shore or a hull in it is to be seen from above too
     }
-    float glitter = pow(max(dot(mirrored, sun.direction.xyz), 0), 160) * 1.6 * inSun;
+    float glitter = Glitter(mirrored, 0.149 * rough * rough * dot(WaveSteep * WaveSteep, 1 - kept * kept)) * inSun; // 0.149: how much Slope varies, for corners from 0 to 1 at random
     if (water.glow > 0) {
         body = mix(body, Lava(p, time, murky, n), water.glow);
         through = mix(through, max(0.14 - murky, 0), water.glow);

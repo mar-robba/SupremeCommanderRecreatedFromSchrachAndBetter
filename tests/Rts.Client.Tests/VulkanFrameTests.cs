@@ -330,6 +330,17 @@ public class VulkanFrameTests
         Assert.True(mean > 2 && spread < 0.27, $"edges of a row {mean}, their spread {spread}");
     }
 
+    /// <summary>(VK6 c) From so far above that every wave is finer than a pixel, the sun lies on the sea as a wide pale light, not as one white mirror from shore to shore.</summary>
+    [Fact]
+    public void TheSunOnTheSeaFromFarAboveIsNoSnow()
+    {
+        byte[] far = Picture("sun-far", "--preset", "archipelago", "--map", "1024", "--nofog", "--camera", "512,512,700");
+        int white = 0;
+        for (int i = 0; i < far.Length; i += 4) if (Math.Min(far[i], Math.Min(far[i + 1], far[i + 2])) > 235) white++;
+        Vector3 sun = Mean(far, 8, 15, 12, 12), away = Mean(far, 205, 118, 12, 12);
+        Assert.True(white < 20 && sun.X > away.X + 25, $"{white} white pixels, the sea in the sun {sun}, away from it {away}");
+    }
+
     /// <summary>(VK6) The waves bend what lies under the water: the straight end of a slipway under it is not straight any more.</summary>
     [Fact]
     public void WavesBendWhatLiesUnderWater()
