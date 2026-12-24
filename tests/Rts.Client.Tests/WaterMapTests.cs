@@ -72,34 +72,38 @@ public class WaterMapTests
     }
 
     /// <summary>Two stamps that overlap, one at the edge of the map, one outside, one smaller than a cell: a cell keeps the foam that lasts longest, whatever the order,
-    /// and foam laid later lasts longer.</summary>
-    [Fact]
-    public void AStampLeavesFoamThatLastsByItsStrength()
+    /// and foam laid later lasts longer. A map over 1024 has wider cells.</summary>
+    [Theory]
+    [InlineData(Width, 2)]
+    [InlineData(2048, 1)]
+    public void AStampLeavesFoamThatLastsByItsStrength(int width, int cells)
     {
         (Vector2 At, float Radius, float Strength)[] first = [(new(80, 20), 6, 0.8f), (new(84, 20), 3, 1.5f), (new(0, 64), 4, 1), (new(-50, 20), 5, 1), (new(30.2f, 100.1f), 0.05f, 1)], later = [(new(82, 22), 5, 0.5f)];
-        uint[] forward = Cells(first, later), backward = Cells([.. first.Reverse()], later);
+        uint[] forward = Cells(width, first, later), backward = Cells(width, [.. first.Reverse()], later);
         Assert.Equal(forward, backward);
         int foamy = 0;
-        for (int z = 0; z < Height * 2; z++)
-        for (int x = 0; x < Width * 2; x++)
+        for (int z = 0; z < Height * cells; z++)
+        for (int x = 0; x < width * cells; x++)
         {
-            float gone = Math.Max(Gone(first, 10), Gone(later, 13)), found = forward[z * Width * 2 + x] / 4096f;
+            float gone = Math.Max(Gone(first, 10), Gone(later, 13)), found = forward[z * width * cells + x] / 4096f, most = Math.Max(gone, found);
             if (gone > 0) foamy++;
-            Assert.True(MathF.Abs(gone - found) < 0.05f || Math.Max(gone, found) < 13.1f && Math.Min(gone, found) == 0, $"cell {x}, {z}: foam until {found}, expected {gone}");
+            // The card and the processor round differently: foam that is gone the moment it is laid counts as none on one of them.
+            bool atOnce = Math.Min(gone, found) == 0 && (MathF.Abs(most - 10) < 0.05f || MathF.Abs(most - 13) < 0.05f);
+            Assert.True(MathF.Abs(gone - found) < 0.05f || atOnce, $"cell {x}, {z}: foam until {found}, expected {gone}");
 
             float Gone((Vector2 At, float Radius, float Strength)[] stamps, float time)
             {
-                float most = 0;
+                float longest = 0;
                 foreach (var (at, radius, strength) in stamps)
                 {
-                    float r = Math.Clamp((Vector2.Distance(new Vector2(x + 0.5f, z + 0.5f) / 2, at) / Math.Max(radius, 0.5f) - 0.35f) / 0.65f, 0, 1);
+                    float r = Math.Clamp((Vector2.Distance(new Vector2(x + 0.5f, z + 0.5f) / cells, at) / Math.Max(radius, 1f / cells) - 0.35f) / 0.65f, 0, 1);
                     float foam = Math.Min(strength, 1) * (1 - r * r * (3 - 2 * r));
-                    if (foam > WaterSkyMath.WakeFloor) most = Math.Max(most, time + WaterSkyMath.WakeLife * (1 - MathF.Log(foam) / MathF.Log(WaterSkyMath.WakeFloor)));
+                    if (foam > WaterSkyMath.WakeFloor) longest = Math.Max(longest, time + WaterSkyMath.WakeLife * (1 - MathF.Log(foam) / MathF.Log(WaterSkyMath.WakeFloor)));
                 }
-                return most;
+                return longest;
             }
         }
-        Assert.InRange(foamy, 450, 650); // a disc of radius 6 is 452 cells
+        Assert.InRange(foamy, 113 * cells * cells, 163 * cells * cells); // a disc of radius 6 is 113 square units
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -156,7 +160,7 @@ public class WaterMapTests
     }
 
     /// <summary>The cells after stamps at 10 s and at 13 s of game time, and a frame without any between them.</summary>
-    private static uint[] Cells(params (Vector2 At, float Radius, float Strength)[][] stamps)
+    private static uint[] Cells(int width, params (Vector2 At, float Radius, float Strength)[][] stamps)
     {
         var faults = new List<string>();
         using var device = new GpuDevice(new GpuOptions
@@ -166,7 +170,7 @@ public class WaterMapTests
         WaterSky.SyncClock(1, 0); // game time 0
         using var passes = new WaterPasses(device);
         SamplerHandle smooth = device.CreateSampler("smooth", linear: true, repeat: false);
-        using WaterMap map = WaterMap.Of(device, Lake(), Biome.Temperate, Level, smooth)!;
+        using WaterMap map = WaterMap.Of(device, Lake(width), Biome.Temperate, Level, smooth)!;
         for (int i = 0; i < stamps.Length; i++)
         {
             WaterSky.SyncClock(i == 0 ? 101 : 131, 0);

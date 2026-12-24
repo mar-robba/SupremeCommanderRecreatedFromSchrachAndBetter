@@ -54,6 +54,9 @@ public sealed class WaterMap : IDisposable
     private Water _now;
 
     public int TileCount => _tiles.Length;
+    /// <summary><c>--wake x,z,radius</c>: foam laid there at each frame, to look at it without a ship.</summary>
+    public static Vector3? ByHand;
+
     /// <summary>The foam's grid, with the time of this frame.</summary>
     public WakeGrid Wakes => _wakes;
 
@@ -175,6 +178,7 @@ public sealed class WaterMap : IDisposable
     {
         _time += WaterSky.PendingDt;
         _wakes.Time = (float)_time;
+        if (ByHand is { } foam) WaterSky.Stamp(new Vector3(foam.X, _level, foam.Y), foam.Z, 1);
         int count = _wakes.Across > 1 ? WaterSky.Stamps.Count : 0;
         if (count > 0) _device.Upload<WaterSky.WakeStamp>(_stamps, 0, CollectionsMarshal.AsSpan(WaterSky.Stamps));
         WaterSky.ResetQueue();

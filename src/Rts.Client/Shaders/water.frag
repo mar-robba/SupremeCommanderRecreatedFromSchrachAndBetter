@@ -78,9 +78,10 @@ vec3 Lava(vec2 p, float time, float murky, vec3 n) {
 // How much farther than the surface the solid thing in this pixel is, as a part of the way to the surface; below 0: before it.
 float Beyond(vec2 pixel) { return AheadOf(view, texelFetch(FromTable(solidDepth, water.smoothing), ivec2(pixel), 0).r) * gl_FragCoord.w - 1; }
 
-// The pixel in which a place of the surface lies when a wave moves it on the map.
+// The pixel in which a place of the surface lies when a wave moves it on the map: this one when that is far closer to the camera, or behind it.
 vec2 Moved(vec3 n, float units) {
     vec4 at = ToScreen(view, fromCamera + vec3(n.x, 0, n.z) * units);
+    if (at.w * gl_FragCoord.w < 0.5) return gl_FragCoord.xy;
     return clamp((at.xy / at.w * 0.5 + 0.5) * pixels, copied.xy, copied.zw);
 }
 
@@ -107,7 +108,7 @@ void main() {
     mirrored.y = abs(mirrored.y);
     vec3 calm = reflect(-toEye, normalize(vec3(-slope.x * 0.3, 1, -slope.y * 0.3))); // a wave throws a cloud far away: with all of the slope, torn spots
     calm.y = abs(calm.y);
-    float fresnel = 0.02 + 0.98 * pow(1 - max(dot(n, toEye), 0), 5), inSun = SunThroughClouds(sky, p);
+    float fresnel = 0.02 + 0.98 * pow(1 - clamp(dot(n, toEye), 0, 1), 5), inSun = SunThroughClouds(sky, p);
 
     vec2 seen = Bent(n, thick);
     float murky = 1 - exp(-max(deep, 0) * 0.32), // of the water below, not to what the eye meets: from low down each ridge of the bed would be an edge in it
@@ -116,7 +117,8 @@ void main() {
     vec3 above = simple ? mix(sky.horizon, sky.top, mirrored.y) : textureLod(FromTable(skyPicture, water.smoothing), SkyPlace(calm), 0).rgb; // the sun's own light comes below, wider than its disc
     float mirror = clamp(0.12 + fresnel * 0.75, 0, 0.9);
     if (!simple) {
-        vec4 stands = textureLod(FromTable(standing, water.smoothing), (Moved(n, 1.5) / 2 + 0.25) / textureSize(FromTable(standing, water.smoothing), 0), 0);
+        vec2 half_ = min(Moved(n, 1.5) / 2 + 0.25, floor(copied.zw / 2) + 0.5); // beyond the last one drawn the picture is empty
+        vec4 stands = textureLod(FromTable(standing, water.smoothing), half_ / textureSize(FromTable(standing, water.smoothing), 0), 0);
         above = above * (1 - stands.a) + stands.rgb;
         mirror = min(mirror + stands.a * 0.22, 0.95); // more than real water: a shore or a hull in it is to be seen from above too
     }

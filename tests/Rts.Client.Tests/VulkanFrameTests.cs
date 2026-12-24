@@ -264,16 +264,35 @@ public class VulkanFrameTests
         Assert.True(left > 7 && right is > -5 and < 15, $"more light than the plain sky: left {left}, right {right}"); // 12 and 4; turned round 0 and 34
     }
 
-    /// <summary>(VK6) A box that stands in the water is seen in it, as far down as it stands up and nowhere else: less blue there than with the plain water, which mirrors no thing.</summary>
+    /// <summary>(VK6) A box that stands in the water is seen in it, as far down as it stands up and nowhere else: less blue there than with the plain water, which mirrors no thing.
+    /// The same to the last row of the screen, also when the world is drawn smaller than an odd window (241 x 152 of 321 x 203).</summary>
     [Fact]
     public void TheWaterMirrorsWhatStandsInIt()
     {
-        string[] view = ["--nofog", "--preset", "archipelago", "--camera", "168,140,60,35", "--postfx", "high,bloom=off", "--shadow-boxes", "on", "--watersky"];
-        byte[] with = Picture("mirror-box", [.. view, "on"]), plain = Picture("mirror-box-plain", [.. view, "off"]);
+        string[] view = ["--nofog", "--preset", "archipelago", "--postfx", "high,bloom=off", "--shadow-boxes", "on", "--camera"], whole = [.. view, "168,140,60,35", "--watersky"];
+        byte[] with = Picture("mirror-box", [.. whole, "on"]), plain = Picture("mirror-box-plain", [.. whole, "off"]);
         float Blue(int x, int y, int width, int height) => Mean(with, x, y, width, height).Z - Mean(plain, x, y, width, height).Z;
         // The box's front goes from row 30 down to its water line in row 79: mirrored it ends at about 113.
         float box = Blue(142, 84, 36, 20), below = Blue(142, 119, 36, 17), beside = Blue(190, 84, 40, 20);
         Assert.True(box < -10 && MathF.Abs(below) < 3 && MathF.Abs(beside) < 3, $"more blue than the plain water: in the mirrored box {box}, below it {below}, beside it {beside}"); // -17, 1 and 0
+
+        string[] smaller = [.. view, "168,112,60,35", "--size", "321x203", "--render-scale", "0.75", "--watersky"];
+        with = Picture("mirror-odd", [.. smaller, "on"]);
+        plain = Picture("mirror-odd-plain", [.. smaller, "off"]);
+        float last = Mean(with, 130, 202, 40, 1, 321).Z - Mean(plain, 130, 202, 40, 1, 321).Z;
+        Assert.True(last < -11, $"more blue than the plain water in the mirrored box, last row: {last}"); // -15; 1 when the water reads beyond what was drawn
+    }
+
+    /// <summary>(VK6) The foam behind ships lies on the water as wide as it was laid and nowhere else, and in the fog of war it is as dark as the water round it.</summary>
+    [Fact]
+    public void FoamLiesOnTheWaterAndIsDarkInTheFogOfWar()
+    {
+        string[] view = ["--preset", "archipelago", "--camera", "215,145,60"], open = [.. view, "--nofog"], fog = [.. view, "--frames", "30"], wake = ["--wake", "215,145,8"];
+        byte[] with = Picture("wake", [.. open, .. wake]), without = Picture("no-wake", open), dark = Picture("wake-fog", [.. fog, .. wake]), none = Picture("no-wake-fog", fog);
+        static float More(byte[] a, byte[] b, int x) => (Mean(a, x, 75, 20, 20) - Mean(b, x, 75, 20, 20)).Y;
+        string counted = $"foam {More(with, without, 150)}, beside it {More(with, without, 200)}, in the fog {More(dark, none, 150)}, beside it {More(dark, none, 200)}"; // 149, 0, 21, 0
+        Assert.True(More(with, without, 150) > 100 && MathF.Abs(More(with, without, 200)) < 0.5f, counted);
+        Assert.True(More(dark, none, 150) is > 8 and < 40 && MathF.Abs(More(dark, none, 200)) < 0.5f, counted);
     }
 
     /// <summary>(VK6) The waves bend what lies under the water: the straight edge of a white slab under it is not straight any more.</summary>
@@ -356,10 +375,10 @@ public class VulkanFrameTests
         finally { File.Delete(file); }
     }
 
-    private static Vector3 Mean(byte[] rgba, int x, int y, int width, int height)
+    private static Vector3 Mean(byte[] rgba, int x, int y, int width, int height, int across = 320)
     {
         Vector3 sum = default;
-        for (int i = 0; i < width * height; i++) { int at = ((y + i / width) * 320 + x + i % width) * 4; sum += new Vector3(rgba[at], rgba[at + 1], rgba[at + 2]); }
+        for (int i = 0; i < width * height; i++) { int at = ((y + i / width) * across + x + i % width) * 4; sum += new Vector3(rgba[at], rgba[at + 1], rgba[at + 2]); }
         return sum / (width * height);
     }
 
