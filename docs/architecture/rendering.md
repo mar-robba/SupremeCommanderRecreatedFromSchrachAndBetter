@@ -684,6 +684,11 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   What lies flat has cells that take the ground's height (`HeightAt` in `ground.glsl`, or the water's), so a scorch never sinks into a hill: `EffectRows.Flats` 4 x 4 in one draw,
   a square over 10 units is a draw of its own among the `Nets`. Smoke, fire and glow fade over 0.35 of their size (at most 1.5 / 0.8 units) where they meet `_solidDepth`.
   `Collect` runs before `ScenePasses.Record` (it sets lights and clock), `Upload` between the two; a frame forgets its rows once drawn, so a menu's map shows none.
+- **Shield domes** (VK6). `ShieldRenderer.Collect` holds the rules for both paths (comes up, collapses, hits, order far to near) and leaves `Rows` (`ShieldRow`, one a dome);
+  `ShieldRenderer.Draw` is OpenGL's half, `Scene/ShieldsDraw` Vulkan's: one instanced draw in the pass `blended`, after the effects. There is no mesh: `shields.vert` makes the smallest
+  upright square of the screen that holds the dome, `shields.frag` finds where the ray of the pixel enters it and leaves it, so both walls come in the right order in one draw, the
+  outline is round and smooth without samples, and the camera may stand inside. A wall fades over 0.7 units before `_solidDepth` or the water's level (water leaves no depth), and with the
+  fog of war (`Visibility`, as on OpenGL). A row carries `ShieldRow.Hits` = 6 ripples; `shields.glsl` and `shields.frag` have the 6 written out.
 - **Soft particles.** `EffectsRenderer.Draw` calls `Lights.CaptureDepth` once a frame after the opaque pass and the
   water, before the particles: `PostFx.CopyDepth` blits the scene depth (a renderbuffer, MSAA or not) into a
   DEPTH_COMPONENT24 texture of the scene size (its own FBO, `_color` as a never-written colour attachment for GL 3.3
