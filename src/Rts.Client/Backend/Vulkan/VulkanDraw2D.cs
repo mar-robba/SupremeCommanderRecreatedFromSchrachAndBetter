@@ -85,9 +85,13 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
         if (_recorded == frame.Device.FrameNumber) throw new GpuException("the interface is recorded twice in one frame of the device");
         _recorded = frame.Device.FrameNumber;
         if (_count > _room) MakeRoom(_shapes.Length);
-        frame.Device.Upload<FlatShape>(_stream, 0, _shapes.AsSpan(0, _count));
         var commands = frame.Commands;
-        GpuPass pass = commands.Pass("interface").Color(frame.Target, frame.Background()).Reads(_stream);
+        GpuPass pass = commands.Pass("interface").Color(frame.Target, frame.Background());
+        if (_count > 0) // none: only marks of Insert
+        {
+            frame.Device.Upload<FlatShape>(_stream, 0, _shapes.AsSpan(0, _count));
+            pass.Reads(_stream);
+        }
         IDrawInInterface? declared = null;
         foreach (var p in _pieces)
             if (p.Before is { } other && other != declared) (declared = other).Declare(pass);
@@ -100,7 +104,7 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
             Size = window, Scale = across,
             Nearest = frame.Device.NumberOf(_nearest), Smoothing = frame.Device.NumberOf(_smoothing),
         };
-        ulong stream = commands.AddressOf(_stream);
+        ulong stream = _count > 0 ? commands.AddressOf(_stream) : 0;
         for (int i = 0; i < _pieces.Count; i++)
         {
             var p = _pieces[i];

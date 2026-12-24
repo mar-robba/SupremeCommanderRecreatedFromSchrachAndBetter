@@ -118,7 +118,7 @@ public class UnitMarksTests
         game.Selected.Add(1);
         Picture chosen = game.Frame(tick);
         Assert.InRange(game.Marks.BytesSent - sent, 1, 64);
-        Assert.InRange(Count(chosen, Colour.White, other, side) - Count(plain, Colour.White, other, side), 30, 600);
+        Assert.InRange(Count(chosen, Colour.White, other, side) - Count(plain, Colour.White, other, side), 10, 600); // the edge is little over a pixel wide
         Assert.Equal(Count(plain, Colour.White, place, side), Count(chosen, Colour.White, place, side));
 
         SimSnapshot hurt = Tick(2, (Tank, 0, place), (Tank, 0, other));
