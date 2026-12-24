@@ -17,23 +17,25 @@ purpose. Read it whole, then read only the area files of the code you touch.
 ## Projects
 
 <!-- arch:projects -->
-- `src/Rts.Client` → Rts.Sim, Rts.Net, Rts.Platform; packages: Raylib-cs
+- `src/Rts.Client` → Rts.Sim, Rts.Net, Rts.Platform, Rts.Gpu; packages: Raylib-cs
 - `src/Rts.Gpu` → no project; packages: Vortice.Vulkan, Vortice.VulkanMemoryAllocator
 - `src/Rts.Net` → Rts.Sim
-- `src/Rts.Platform` → no project
+- `src/Rts.Platform` → no project; packages: ppy.SDL3-CS
 - `src/Rts.Sim` → no project
 - `tools/Rts.Bench` → Rts.Sim, Rts.Net
-- `tools/Rts.GpuLab` → Rts.Gpu; packages: ppy.SDL3-CS
+- `tools/Rts.GpuLab` → Rts.Gpu, Rts.Platform
+- `tools/Rts.ShaderBuild` → no project; packages: Vortice.ShaderCompiler
 <!-- /arch:projects -->
 
 `Rts.Sim` is the deterministic simulation and has no rendering dependency. `Rts.Net` is the lockstep multiplayer and
-has no raylib either. `Rts.Client` is the raylib renderer, UI and input (Raylib-cs 8.1 = raylib 6.0, OpenGL 3.3 core,
-GLSL 330). Units are data: `data/blueprints/units/*.json`, factions `data/factions/*.json`. The list above is
+has no raylib either. `Rts.Platform` is the game's own types and interfaces for the machine (colour, rectangle, keys, window, input) and names
+no library ([platform.md](architecture/platform.md)). `Rts.Client` is the renderer, UI and input behind those interfaces, on two engines:
+Vulkan 1.3 (`Rts.Gpu`, the normal one) and, with `--gfx gl`, raylib (OpenGL 3.3 core), which leaves. Units are data: `data/blueprints/units/*.json`, factions `data/factions/*.json`. The list above is
 generated from the project files.
 
 ## Threads
 ```
-Main thread (raylib)                    Sim thread (SimRunner)               Worker pool
+Main thread (window)                    Sim thread (SimRunner)               Worker pool
 ---------------------                   ----------------------               -----------
 input -> Command ----ConcurrentQueue--> drain, sort (army, seq)
                                         Simulation.Step(commands)  ------->  Par.For chunks of systems
@@ -139,8 +141,8 @@ what `tools/arch/arch.py` reads.
 | [rendering](architecture/rendering.md) | `src/Rts.Client/Rendering/` | Terrain, units, effects, fog, props, shadows, LOD. |
 | [input-ui](architecture/input-ui.md) | `src/Rts.Client/Input/` `src/Rts.Client/UI/` | Selection, orders input, hotkeys, HUD, minimap, alerts. |
 | [audio](architecture/audio.md) | `src/Rts.Client/Audio/` | Sound synthesis, alerts, voice announcer. |
-| [platform](architecture/platform.md) | `src/Rts.Platform/` `src/Rts.Client/Backend/` | The doors to the machine: colour, rectangle, keys, camera, window, input, simple shapes, without a library's name. |
-| [gpu](architecture/gpu.md) | `src/Rts.Gpu/` | The small Vulkan layer (track R) and its laboratory, tools/Rts.GpuLab; not used by the game yet. |
+| [platform](architecture/platform.md) | `src/Rts.Platform/` `src/Rts.Client/Backend/` | The doors to the machine: colour, rectangle, keys, camera, window, input, simple shapes, fonts, pictures, meshes, sound, without a library's name. |
+| [gpu](architecture/gpu.md) | `src/Rts.Gpu/`, `src/Rts.Client/Shaders/` | The small Vulkan layer (track R), the includes the game's Vulkan shaders will share, and the laboratory, tools/Rts.GpuLab; not used by the game yet. |
 | [tools](architecture/tools.md) | `tools/Rts.Bench/` | The headless bench tool. |
 | [testing](architecture/testing.md) | `src/Rts.Sim/Testing/` | Mechanic coverage counters, their report and gate. |
 | [scenario](architecture/scenario.md) | `src/Rts.Sim/Scenario/` | Console grammar, scenario files, scenario runner. |

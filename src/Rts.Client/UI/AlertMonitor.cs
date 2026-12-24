@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Platform;
+using Rts.Client.Rendering;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -41,15 +42,16 @@ public sealed class AlertMonitor
     public static readonly Colour AttackColor = new(255, 170, 90, 255), CommanderColor = new(255, 110, 90, 255),
         AllyColor = new(255, 200, 110, 255), LostColor = new(255, 120, 110, 255), DoneColor = new(150, 230, 160, 255);
 
-    /// <summary>Checks a new snapshot (no-op while the tick is unchanged). <paramref name="onScreen"/>: is a world point
+    /// <summary>Checks a new snapshot (no-op while the tick is unchanged). <paramref name="hit"/> =
+    /// <see cref="Rendering.UnitList.Hit"/>; <paramref name="onScreen"/>: is a world point
     /// visible; <paramref name="raise"/> receives toasts + sounds (already rate-limited).</summary>
-    public void Poll(SimSnapshot? prev, SimSnapshot cur, IReadOnlyList<EffectEvent> effects, int localArmy,
+    public void Poll(SimSnapshot? prev, SimSnapshot cur, ReadOnlySpan<int> hit, IReadOnlyList<EffectEvent> effects, int localArmy,
         Func<int, bool> isEnemy, Func<Vector3, bool> onScreen, double now, Notify raise)
     {
         if (cur.Tick == _lastTick) return;
         _lastTick = cur.Tick;
         if ((uint)localArmy >= (uint)cur.Armies.Length) return;
-        if (prev != null && prev.Tick < cur.Tick) CheckDamage(prev, cur, localArmy, isEnemy, onScreen, now, raise);
+        if (prev != null && prev.Tick < cur.Tick) CheckDamage(cur, hit, localArmy, isEnemy, onScreen, now, raise);
         foreach (var e in effects) CheckEffect(prev, cur, e, localArmy, now, raise);
         CheckPings(cur, localArmy, now, raise);
         var a = cur.Armies[localArmy];
@@ -57,16 +59,15 @@ public sealed class AlertMonitor
             raise(AlertKind.UnitCapReached, "Unit cap reached: factories and engineers wait for free slots", LostColor);
     }
 
-    private void CheckDamage(SimSnapshot prev, SimSnapshot cur, int me, Func<int, bool> isEnemy, Func<Vector3, bool> onScreen,
+    private void CheckDamage(SimSnapshot cur, ReadOnlySpan<int> hit, int me, Func<int, bool> isEnemy, Func<Vector3, bool> onScreen,
         double now, Notify raise)
     {
         using (Rendering.LoopTimer.Time(Rendering.UnitLoop.AlertDamage)) // (R1)
-        for (int k = 0; k < cur.UnitCount; k++)
+        foreach (int slot in hit)
         {
-            ref var v = ref cur.Units[k];
+            ref var v = ref cur.At(slot);
             bool own = v.Army == me;
             if (!own && (v.Army < 0 || isEnemy(v.Army))) continue;
-            if (!prev.TryGetUnit(v.Index, v.Gen, out var pv) || pv.HealthFrac - v.HealthFrac < 0.002f) continue;
             var bp = _db[v.Bp];
             if (!own)
             {

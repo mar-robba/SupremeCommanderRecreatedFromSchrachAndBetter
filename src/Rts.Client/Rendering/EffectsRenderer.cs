@@ -22,7 +22,7 @@ public sealed partial class EffectsRenderer : IDisposable
     private readonly DamageFx _damage;
     private readonly Ribbons _ribbons; // (V7) missile ribbons, aircraft contrails
     private readonly NukeFx _nuke;
-    private readonly QuadBatch _proj;
+    private readonly EffectQuads _proj;
     private readonly Dictionary<int, (Vector3 pos, int frame)> _trails = new();
     private readonly List<int> _stale = new();
     private readonly List<FakeProjectile> _fake = new();
@@ -54,7 +54,7 @@ public sealed partial class EffectsRenderer : IDisposable
         _damage = new DamageFx(_ps, ctx.Db); // (V7) damage states
         _ribbons = new Ribbons(_ps, ctx.Db);
         _nuke = new NukeFx(_ps, ctx.Terrain);
-        _proj = new QuadBatch(Shaders.Particle.Shader);
+        _proj = EffectQuads.Make(addsLight: true);
         FakeBattle = fakeBattle;
         Lights.Clear(); // (V7) a new session starts without lights
         Lights.Terrain = ctx.Terrain;
@@ -112,13 +112,15 @@ public sealed partial class EffectsRenderer : IDisposable
         }
     }
 
-    /// <summary>Updates and draws projectiles + effects. Call inside BeginMode3D after opaque geometry/water.
-    /// dt is the real frame time; particles advance in game time (frozen while paused, faster at 2x).</summary>
-    public void Draw(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, List<EffectEvent> newEffects)
+    /// <summary>Advances the effects and fills their lists for this frame; nothing reaches the card here. Both paths call it once a
+    /// frame before anything reads <see cref="Lights"/> or the clock of water and clouds. dt is the real frame time; particles
+    /// advance in game time (frozen while paused, faster at 2x).</summary>
+    public void Collect(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, List<EffectEvent> newEffects)
     {
         dt = GameDt(_ctx, dt);
         _frame++;
-        var fv = FrameView.Capture();
+        var poses = _ctx.Snapshots.Poses!;
+        var fv = Gfx.Vulkan ? FrameView.Current : FrameView.Capture();
         _ps.Lod = Math.Clamp(110f / MathF.Max(1f, Atmosphere.CameraDistance), 0.3f, 1f) * (_ps.Count > ParticleSystem.Capacity * 0.7f ? 0.4f : 1f) * ParticleSystem.Quality;
         HandleDebugKeys();
         Deaths.Sync(); // (9b) match this snapshot's deaths before spawning them: EffectsRenderer.Death.cs
@@ -126,7 +128,7 @@ public sealed partial class EffectsRenderer : IDisposable
         foreach (var e in newEffects) Spawn(AtMuzzle(e, cur));
         UpdateDeaths(dt);
         if (FakeBattle) UpdateFakeBattle(dt, cur);
-        _damage.Update(dt, cur, prev, alpha, fv); // (V7) smoke / fire of damaged units
+        _damage.Update(dt, poses, cur, alpha, fv); // (V7) smoke / fire of damaged units
 
         FrameProfiler.Sub("fx:spawn");
         _ps.Update(dt);
@@ -148,10 +150,10 @@ public sealed partial class EffectsRenderer : IDisposable
         EndShots();
         // Client-side fake projectiles (debug).
         foreach (var f in _fake) DrawProjectile(f.Id, f.Pos, f.Vel, f.Visual, f.Army, fv, dt);
-        TeleportFrame(dt, cur, prev, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
-        BeamsFrame(dt, cur, prev, alpha, fv); // (12b-2) station work beams, Kennel drones, weapon beams (EffectsRenderer.Beams.cs)
-        FatboyFrame(dt, cur, prev, alpha, fv); // (owner session) Fatboy build beams and stack smoke (EffectsRenderer.Fatboy.cs)
-        BuildFrame(dt, cur, prev, alpha, fv); // (V6) build / reclaim / capture beams, nanite streams (EffectsRenderer.Build.cs)
+        TeleportFrame(dt, poses, cur, alpha, fv); // Personal Teleporter charge (EffectsRenderer.Teleport.cs)
+        BeamsFrame(dt, poses, cur, alpha, fv); // (12b-2) station work beams, Kennel drones, weapon beams (EffectsRenderer.Beams.cs)
+        FatboyFrame(dt, poses, cur, prev, alpha, fv); // (owner session) Fatboy build beams and stack smoke (EffectsRenderer.Fatboy.cs)
+        BuildFrame(dt, poses, cur, alpha, fv); // (V6) build / reclaim / capture beams, nanite streams (EffectsRenderer.Build.cs)
         BeamWeaponsFrame(dt, fv); // (V6) weapon beams (EffectsRenderer.Beam.cs)
 
         // Forget trails of projectiles that disappeared.
@@ -164,13 +166,23 @@ public sealed partial class EffectsRenderer : IDisposable
         _ps.Alpha.Begin();
         _ps.Decals.Begin();
         _ps.Build(fv);
-        _ribbons.Frame(dt, cur, prev, alpha, fv); // (V7) ribbon trails into the alpha batch
+        _ribbons.Frame(dt, poses, cur, prev, alpha, fv); // (V7) ribbon trails into the alpha batch
         FrameProfiler.Sub("fx:build");
         CadFrame(prev == null ? cur.Tick : prev.Tick + alpha * (cur.Tick - prev.Tick), fv); // (track C, C4) thrusters of the CAD models (EffectsRenderer.Cad.cs)
         NavalFrame(dt, cur, prev, alpha, fv); // wakes + underwater particles (EffectsRenderer.Naval.cs)
         _nuke.Build(fv);
+        if (Gfx.Vulkan) Scene.StatusRows.Collect((Scene.EffectRows)_ps.Alpha, (Scene.EffectRows)_ps.Additive, poses, cur, alpha, _ctx.Db, fv); // (R5) OpenGL: UnitRenderer.DrawStatus
         FrameProfiler.Sub("fx:naval");
+    }
 
+    /// <summary>Vulkan: gives what <see cref="Collect"/> has filled to the frame that is recorded next.</summary>
+    public void Upload(Scene.EffectsDraw to) => to.Upload([(Scene.EffectRows)_ps.Decals, (Scene.EffectRows)_uwAlpha, (Scene.EffectRows)_ps.Alpha],
+        [(Scene.EffectRows)_ps.Additive, (Scene.EffectRows)_uwAdd, (Scene.EffectRows)_proj]);
+
+    /// <summary>OpenGL: draws what <see cref="Collect"/> has filled. Call inside Draw3D.Begin / End after opaque geometry/water.</summary>
+    public void Draw()
+    {
+        var fv = FrameView.Current;
         Lights.CaptureDepth(); // (V7) soft particles: the scene depth so far, readable by the particle shader
         var sp = Shaders.Particle;
         sp.Set("time", Atmosphere.Time);
@@ -182,18 +194,18 @@ public sealed partial class EffectsRenderer : IDisposable
         Draw2D.BeginBlend(Blend.Alpha);
         ParticleInstances.BindShader(fv);
         _ps.InstDecals.Draw();
-        _ps.Decals.Draw();
-        _uwAlpha?.Draw();
+        ((QuadBatch)_ps.Decals).Draw();
+        ((QuadBatch)_uwAlpha).Draw();
         ParticleInstances.BindShader(fv);
         _ps.InstAlpha.Draw();
-        _ps.Alpha.Draw();
+        ((QuadBatch)_ps.Alpha).Draw();
         Draw2D.EndBlend();
         Draw2D.BeginBlend(Blend.Additive);
         ParticleInstances.BindShader(fv);
         _ps.InstAdditive.Draw();
-        _ps.Additive.Draw();
-        _uwAdd?.Draw();
-        _proj.Draw();
+        ((QuadBatch)_ps.Additive).Draw();
+        ((QuadBatch)_uwAdd).Draw();
+        ((QuadBatch)_proj).Draw();
         Draw2D.EndBlend();
         Rlgl.DisableShader();
         Rlgl.EnableDepthMask();
@@ -283,7 +295,7 @@ public sealed partial class EffectsRenderer : IDisposable
         Lights.Add(e.Pos + new Vector3(0, r * 0.5f, 0), r * 2.2f, new Vector3(1.6f, 0.7f, 0.25f), 7f);
     }
 
-    /// <summary>2D screen flash of nuke detonations: call after EndMode3D, before the HUD.</summary>
+    /// <summary>2D screen flash of nuke detonations: call after Draw3D.End, before the HUD.</summary>
     public void DrawOverlay() => _nuke.DrawOverlay();
 
     // ------------------------------------------------------------------ debug
@@ -384,7 +396,7 @@ public sealed partial class EffectsRenderer : IDisposable
     {
         _ps.Dispose();
         _proj.Dispose();
-        _uwAlpha?.Dispose();
-        _uwAdd?.Dispose();
+        _uwAlpha.Dispose();
+        _uwAdd.Dispose();
     }
 }

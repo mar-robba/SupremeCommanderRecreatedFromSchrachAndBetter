@@ -57,5 +57,12 @@ internal sealed class HandlePool<T>(string kind) where T : class
         return record;
     }
 
+    /// <summary>Another record under the same handle.</summary>
+    public void Replace(T old, T record)
+    {
+        int index = _slots.FindIndex(s => s.Record == old);
+        _slots[index] = (record, _slots[index].Generation);
+    }
+
     public IEnumerable<T> Live => _slots.Where(s => s.Record != null).Select(s => s.Record!);
 }

@@ -14,16 +14,27 @@ internal sealed unsafe class GpuAdapter
     public readonly GpuFeatures Features;
     public readonly uint QueueFamily;
     public readonly VkPhysicalDeviceLimits Limits;
+
+    /// <summary>What compiled pipelines belong to: the card's maker, the card, the driver's own number.</summary>
+    public readonly uint Vendor, Device;
+    public readonly byte[] PipelineDriver;
     public readonly bool TimestampsValid;
+
+    /// <summary>What one sample keeps of four depths: the farthest (reversed: the smallest), or the first, which every card can do.</summary>
+    public readonly VkResolveModeFlags DepthResolve;
     public readonly HashSet<string> Extensions = [];
 
     public GpuAdapter(VkInstanceApi api, VkPhysicalDevice handle, int index)
     {
         Handle = handle;
-        var driver = new VkPhysicalDeviceDriverProperties();
+        var core = new VkPhysicalDeviceVulkan12Properties();
+        var driver = new VkPhysicalDeviceDriverProperties { pNext = &core };
         var props = new VkPhysicalDeviceProperties2 { pNext = &driver };
         api.vkGetPhysicalDeviceProperties2(handle, &props);
         Limits = props.properties.limits;
+        DepthResolve = (core.supportedDepthResolveModes & VkResolveModeFlags.Min) != 0 ? VkResolveModeFlags.Min : VkResolveModeFlags.SampleZero;
+        (Vendor, Device) = (props.properties.vendorID, props.properties.deviceID);
+        PipelineDriver = new ReadOnlySpan<byte>(props.properties.pipelineCacheUUID, 16).ToArray();
         VkVersion version = props.properties.apiVersion;
 
         uint count = 0;
@@ -46,7 +57,7 @@ internal sealed unsafe class GpuAdapter
             if (Extensions.Contains("VK_EXT_device_fault")) f13.pNext = &faults;
             var f = new VkPhysicalDeviceFeatures2 { pNext = &f12 };
             api.vkGetPhysicalDeviceFeatures2(handle, &f);
-            missing.AddRange(Lacking(f12, f13));
+            missing.AddRange(Lacking(f.features, f12, f13));
             indirectCount = f12.drawIndirectCount;
             fault = faults.deviceFault;
         }
@@ -79,26 +90,30 @@ internal sealed unsafe class GpuAdapter
     }
 
     /// <summary>The features enabled on every card. <see cref="Lacking"/> asks for each of them (AdapterTests compares the two).</summary>
-    internal static void Required(out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13)
+    internal static void Required(out VkPhysicalDeviceFeatures core, out VkPhysicalDeviceVulkan12Features f12, out VkPhysicalDeviceVulkan13Features f13)
     {
+        core = new VkPhysicalDeviceFeatures { multiDrawIndirect = true, drawIndirectFirstInstance = true };
         f13 = new VkPhysicalDeviceVulkan13Features { dynamicRendering = true, synchronization2 = true };
         f12 = new VkPhysicalDeviceVulkan12Features
         {
             timelineSemaphore = true, bufferDeviceAddress = true, descriptorIndexing = true, runtimeDescriptorArray = true,
             descriptorBindingPartiallyBound = true, descriptorBindingSampledImageUpdateAfterBind = true, shaderSampledImageArrayNonUniformIndexing = true,
+            descriptorBindingUpdateUnusedWhilePending = true,
         };
     }
 
     /// <summary>What of <see cref="Required"/> a card lacks, in words.</summary>
-    internal static List<string> Lacking(in VkPhysicalDeviceVulkan12Features f12, in VkPhysicalDeviceVulkan13Features f13)
+    internal static List<string> Lacking(in VkPhysicalDeviceFeatures core, in VkPhysicalDeviceVulkan12Features f12, in VkPhysicalDeviceVulkan13Features f13)
     {
         var missing = new List<string>();
+        Need(core.multiDrawIndirect, "many draws in one indirect call");
+        Need(core.drawIndirectFirstInstance, "a first instance in an indirect draw");
         Need(f13.dynamicRendering, "dynamic rendering");
         Need(f13.synchronization2, "synchronization2");
         Need(f12.timelineSemaphore, "timeline semaphores");
         Need(f12.bufferDeviceAddress, "buffer device address");
         Need(f12.descriptorIndexing && f12.runtimeDescriptorArray && f12.descriptorBindingPartiallyBound
-            && f12.descriptorBindingSampledImageUpdateAfterBind && f12.shaderSampledImageArrayNonUniformIndexing, "descriptor indexing");
+            && f12.descriptorBindingSampledImageUpdateAfterBind && f12.descriptorBindingUpdateUnusedWhilePending && f12.shaderSampledImageArrayNonUniformIndexing, "descriptor indexing");
         return missing;
 
         void Need(bool has, string name) { if (!has) missing.Add(name); }

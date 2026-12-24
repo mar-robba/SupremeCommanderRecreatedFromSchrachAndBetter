@@ -1,6 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Rendering;
 
@@ -40,10 +41,10 @@ public sealed unsafe partial class TerrainRenderer
             int w = Math.Min(ChunkSize, _t.Width - cx), h = Math.Min(ChunkSize, _t.Height - cz);
             // Skirt depth per edge (W, E, N=z0, S=z0+h); 0 on the map border.
             var depth = new float[4];
-            if (cx > 0) depth[0] = SkirtDepth(cx, cz, 0, 1, h);
-            if (cx + w < _t.Width) depth[1] = SkirtDepth(cx + w, cz, 0, 1, h);
-            if (cz > 0) depth[2] = SkirtDepth(cx, cz, 1, 0, w);
-            if (cz + h < _t.Height) depth[3] = SkirtDepth(cx, cz + h, 1, 0, w);
+            if (cx > 0) depth[0] = SkirtDepth(_t, cx, cz, 0, 1, h);
+            if (cx + w < _t.Width) depth[1] = SkirtDepth(_t, cx + w, cz, 0, 1, h);
+            if (cz > 0) depth[2] = SkirtDepth(_t, cx, cz, 1, 0, w);
+            if (cz + h < _t.Height) depth[3] = SkirtDepth(_t, cx, cz + h, 1, 0, w);
             var lods = new Mesh[LodStrides.Length];
             float minY = float.MaxValue, maxY = float.MinValue;
             for (int l = 0; l < lods.Length; l++)
@@ -53,7 +54,7 @@ public sealed unsafe partial class TerrainRenderer
     }
 
     /// <summary>Twice the largest |fine − coarse| height along an edge of n cells starting at (x, z), over every stride.</summary>
-    private float SkirtDepth(int x, int z, int dx, int dz, int n)
+    internal static float SkirtDepth(Rts.Sim.Map.Terrain _t, int x, int z, int dx, int dz, int n)
     {
         float err = 0;
         foreach (int s in LodStrides)
@@ -93,15 +94,11 @@ public sealed unsafe partial class TerrainRenderer
             skirtVerts += len * 2;
             skirtTris += (len - 1) * 4;
         }
-        var mesh = new Mesh { VertexCount = vw * vh + skirtVerts, TriangleCount = (vw - 1) * (vh - 1) * 2 + skirtTris };
-        mesh.AllocVertices();
-        mesh.AllocNormals();
-        mesh.AllocColors();
-        mesh.AllocIndices();
-        var verts = mesh.VerticesAs<Vector3>();
-        var norms = mesh.NormalsAs<Vector3>();
-        var cols = mesh.ColorsAs<Colour>();
-        var idx = mesh.IndicesAs<ushort>();
+        int count = vw * vh + skirtVerts;
+        var verts = new Vector3[count];
+        var norms = new Vector3[count];
+        var cols = new Colour[count];
+        var idx = new ushort[3 * ((vw - 1) * (vh - 1) * 2 + skirtTris)];
 
         for (int z = 0; z < vh; z++)
         for (int x = 0; x < vw; x++)
@@ -147,8 +144,7 @@ public sealed unsafe partial class TerrainRenderer
             }
             next += len * 2;
         }
-        Raylib.UploadMesh(ref mesh, false);
-        return mesh;
+        return MediaMesh.Upload(new MeshData(verts, norms, cols, idx));
     }
 
     /// <summary>Vertex colour: R = cavity AO, G = (9b-2) ground lit factor of the terrain self-shadows, B = AO.</summary>

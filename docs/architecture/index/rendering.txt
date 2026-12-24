@@ -28,11 +28,30 @@ src/Rts.Client/Rendering/Cad/JointParade.cs: JointGroup, JointParade -- Joints t
 src/Rts.Client/Rendering/Cad/KinematicSheet.cs: CadJointKind{Rotation Translation}, CadInterp{Linear Smooth}, CadJoint, CadKey, CadClipDef, KinematicSheet
 src/Rts.Client/Rendering/Cad/MotionSignals.cs: AimChannel, MotionSignals -- (Track C, G1;
 src/Rts.Client/Rendering/Cad/StageCamera.cs: StageCamera -- (Track C, G1) The stage's camera:
+src/Rts.Client/Rendering/Cad/StageGl.cs: StageView, IStagePicture, StageGl -- What one picture of the stage shows:
 src/Rts.Client/Rendering/Cad/StageModel.cs: StageModel -- (Track C, G1) One model on the stage:
 src/Rts.Client/Rendering/Cad/StageProgram.cs: StageKind{Rest Choreography Joints Together Clip}, StageStep, StageProgram, StagePlayer, StageHull
 src/Rts.Client/Rendering/Cad/StageShader.cs: StageShader -- (Track C, G1) The stage's own shader:
+src/Rts.Client/Rendering/Cad/StageVulkan.cs: StageOnCard, StageVulkan -- (VK7) A model of the stage on the card:
 src/Rts.Client/Rendering/CinematicCamera.cs: CinematicCamera -- (V11) Cinematic camera for replays and observers (key F3, flag --cinematic):
 src/Rts.Client/Rendering/CinematicMath.cs: CinematicMath, ActionScorer, CinematicDirector -- (V11) Pure maths of the cinematic camera (no raylib;
+src/Rts.Client/Rendering/Core/CargoPlaces.cs: CargoPlaces -- (R5) Where the units a carrier holds are on it, in the space of its model:
+src/Rts.Client/Rendering/Core/FrameUnits.cs: FrameUnits -- The frame's own table:
+src/Rts.Client/Rendering/Core/MeshPool.cs: MeshPool -- The models of all blueprints on the card:
+src/Rts.Client/Rendering/Core/ModelMesh.cs: ModelMesh -- A blueprint's model as the card wants it (units.glsl), before any card has it:
+src/Rts.Client/Rendering/Core/PoseRules.cs: PoseKind{Ground Hover Structure Naval Air}, PoseRules -- What a unit leans on:
+src/Rts.Client/Rendering/Core/PoseTable.cs: PoseTable -- (R3) How every unit stands at the last two snapshots:
+src/Rts.Client/Rendering/Core/SpecialUnits.cs: SpecialUnits -- (R5) Writes what a frame shows of units beside the units of the snapshot, before UnitPass.Choose.
+src/Rts.Client/Rendering/Core/UnitBones.cs: PartsMotion, UnitBones -- What moves the parts of one unit in one frame, beside where it stands.
+src/Rts.Client/Rendering/Core/UnitLists.cs: UnitList{Status Burning Builders Fatboys Teleporting Aircraft Kennels Upgrading Wakes IconStructures IconGround IconAir IconCommand Hurt Hit Working MotionSounds Commanders Experimentals IdleEngineers IdleFactories Ordered Structures Mobiles}, UnitLists, SlotSet, SnapshotSlots -- What the code of a frame looks for among all units, one name for each question.
+src/Rts.Client/Rendering/Core/UnitMarks.Bars.cs: UnitMarks -- Health, build, shield and fuel bars and the marks of rank near the camera.
+src/Rts.Client/Rendering/Core/UnitMarks.Dots.cs: UnitMarks -- The dots of the minimap and the radar contacts (marks.vert, "UnitDot" and "Blip").
+src/Rts.Client/Rendering/Core/UnitMarks.Wrecks.cs: UnitMarks -- The wrecks of the strategic zoom:
+src/Rts.Client/Rendering/Core/UnitMarks.cs: MarkLook, MarkContact, UnitMarks -- How the marks of a blueprint look (marks.glsl):
+src/Rts.Client/Rendering/Core/UnitPass.cs: UnitPipelines, FrameAddresses, UnitPass -- The pipelines of UnitPass:
+src/Rts.Client/Rendering/Core/UnitSelection.cs: UnitLook{Solid Building WarpingIn Submerged Cloaked Cad}, UnitWay{Near Small Burning Rising Cloaked}, UnitSelection, UnitDraws -- How a unit of the snapshot is drawn:
+src/Rts.Client/Rendering/Core/UnitSkins.cs: UnitSkins -- What the surfaces of units are made of, on the card:
+src/Rts.Client/Rendering/Core/UnitTable.cs: UnitTable -- The two tables of a PoseTable on the card.
 src/Rts.Client/Rendering/CpuMemory.cs: CpuMemory -- (R1) CPU memory by owner in a measured run.
 src/Rts.Client/Rendering/DamageFx.cs: DamageRules, DamageFx -- (V7) Pure rules of the unit damage states (no raylib, DamageFxTests):
 src/Rts.Client/Rendering/DeathAnim.cs: DeathKind{None AirCrash ShipSink Collapse BigFall CommanderFall}, DeathStart, DeathPose, DeathPlan, DeathAnim -- Death sequence of a unit that left the snapshot (DeathAnimator).
@@ -41,6 +60,7 @@ src/Rts.Client/Rendering/DeathAnimator.WarpIn.cs: DeathAnimator -- (9b) ACU warp
 src/Rts.Client/Rendering/DeathAnimator.cs: DeathAnimator -- (9b) Client-side death sequences and the ACU warp-in (DeathAnimator.WarpIn.cs).
 src/Rts.Client/Rendering/DetailTextures.cs: DetailLayers, DetailTextures -- (Owner session 2026-11-17) The layers of the unit detail atlas, read from data/textures/units/detail.json (written by tools/art/build_detail_atlas.py).
 src/Rts.Client/Rendering/DriverTimer.cs: DriverTimer -- (R1) CPU time spent inside the OpenGL driver, apart from ours.
+src/Rts.Client/Rendering/EffectQuads.cs: EffectQuads -- A list of the effects' quads, filled anew each frame:
 src/Rts.Client/Rendering/EffectsRenderer.Beam.cs: EffectsRenderer -- (V6) Weapon beams from the sim's EffectKind.Beam events (muzzle Pos → end Pos2;
 src/Rts.Client/Rendering/EffectsRenderer.Beams.cs: EffectsRenderer -- (12b-2) Work and weapon beams, quads into the additive projectile batch, no per-frame allocations.
 src/Rts.Client/Rendering/EffectsRenderer.Build.cs: EffectsRenderer -- (V6) Builder effects, client only, from the snapshot, with BuildFx.On:
@@ -57,7 +77,7 @@ src/Rts.Client/Rendering/FogDirtyRows.cs: FogDirtyRows -- (E4) Where one fog tex
 src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog of war (sim:
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
 src/Rts.Client/Rendering/FrameTimes.cs: FrameTimes -- (R1) Times of the last frames and their percentiles.
-src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame (captured inside BeginMode3D from rlgl, so they always match raylib), frustum planes for culling and world-to-screen projection fo...
+src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame, frustum planes for culling and world-to-screen projection for icons/labels.
 src/Rts.Client/Rendering/GpuMemory.cs: GpuMemory -- (R1) GPU memory by owner in a measured run.
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
 src/Rts.Client/Rendering/HitboxFit.cs: HitboxFit -- (owner session 2026-12-16) The collision boxes of every unit, fitted to its drawn 3D model (combat.md "Hitboxes", rendering.md "Hitboxes from the models").
@@ -69,6 +89,7 @@ src/Rts.Client/Rendering/LightGrid.cs: PointLight, LightGrid -- (V7) A point lig
 src/Rts.Client/Rendering/Lights.cs: Lights -- (V7) Dynamic point lights of explosions, muzzle flashes, glowing projectiles, burning wrecks / trees / damaged units and nukes.
 src/Rts.Client/Rendering/LoopTimer.cs: UnitLoop{Gather Status DamageFx Contrails Shields Drones Teleport Builders BuilderFx Fatboy Icons HealthBars HealthTicks Upgrades MinimapDots AudioMotion AudioLoops Avatars ExpAlert Wakes Music AlertDamage OrdersShift RangesShift Picking}, LoopTimer -- (R1) The loops of the frame path that visit every unit of the snapshot (plan track R, 1.1).
 src/Rts.Client/Rendering/MachineProbe.cs: MachineProbe -- (R1) What the machine does during a measured run, read by a thread of its own four times a second, so that no frame pays for it:
+src/Rts.Client/Rendering/MachineState.cs: MachineState -- (R3) The machine's state beside every measured number (owner, 2026-12-23):
 src/Rts.Client/Rendering/Materials/SkyLight.cs: SkyParams, SkyLight -- (V3) The lighting inputs of a biome's sky (Atmosphere:
 src/Rts.Client/Rendering/Materials/SkyLightGpu.cs: SkyLightGpu -- (V3) GL side of SkyLight:
 src/Rts.Client/Rendering/Materials/TerrainNoise.cs: TerrainNoise -- (V2) Periodic noise for the generated terrain strata textures (pure, no raylib, deterministic for a seed):
@@ -82,7 +103,7 @@ src/Rts.Client/Rendering/MeshBuilder.Parts.cs: PartMark, MeshBuilder -- (V5) A p
 src/Rts.Client/Rendering/MeshBuilder.Skin.cs: Skin, MeshBuilder -- (Owner session 2026-11-17) A detail-texture skin for the faces of a unit mesh:
 src/Rts.Client/Rendering/MeshBuilder.Triangles.cs: MeshBuilder
 src/Rts.Client/Rendering/MeshBuilder.cs: Mat, Station, Axis{X Y Z}, MeshBuilder -- Material tags stored in the vertex color ALPHA channel of unit meshes;
-src/Rts.Client/Rendering/MeshLod.cs: LodMeshData, MeshLod -- Simplified mesh arrays (16-bit indices, the vertex layout of MeshBuilder).
+src/Rts.Client/Rendering/MeshLod.cs: MeshLod -- (9b-2) Low-poly unit models for far units by vertex clustering (pure, no GL;
 src/Rts.Client/Rendering/MuzzleTips.cs: MuzzleTip, MuzzleTips -- One barrel tip of a turret mesh (turret space:
 src/Rts.Client/Rendering/NukeFx.cs: NukeFx -- Strategic nuke detonation (sim EffectKind.Nuke, Size = outer damage radius S), SupCom-style, ~10 s of action scaled by S:
 src/Rts.Client/Rendering/OrderMarkers.cs: OrderMarkers -- (7b) Draws the order-editing overlays:
@@ -102,6 +123,25 @@ src/Rts.Client/Rendering/PropRenderer.cs: PropRenderer -- Wrecks (SimSnapshot.Pr
 src/Rts.Client/Rendering/QuadBatch.cs: QuadBatch -- Dynamic quad buffer drawn with one DrawMesh per 16k-quad page.
 src/Rts.Client/Rendering/RangeRingSet.cs: RingKind{Weapon AntiAir MinRange Radar Sonar Omni Shield StealthField MissileDefense}, RangeRing, RangeRingSet -- (10b-2) What a range / intel ring shows.
 src/Rts.Client/Rendering/Ribbons.cs: RibbonRules, RibbonTrail, Ribbons -- (V7) Pure rules of the ribbon trails (no raylib, RibbonTests):
+src/Rts.Client/Rendering/Scene/BareScene.cs: ScenePart{None Units Props Water Effects Shields Overlays Flat}, BareScene -- What a frame shows beside the empty map, for BareScene.
+src/Rts.Client/Rendering/Scene/EffectRows.cs: EffectRow, EffectRows -- One quad of the effects as the card reads it (effects.glsl, the same fields):
+src/Rts.Client/Rendering/Scene/EffectsDraw.cs: EffectsDraw -- (VK6) The effects of one frame on the card:
+src/Rts.Client/Rendering/Scene/PropPass.cs: PropPass -- (VK7) Draws the trees and rocks of a map (SceneProps) in the pass "world", among what is solid.
+src/Rts.Client/Rendering/Scene/PropRow.cs: PropRow -- (VK7) A tree or a rock as the shaders read it (props.glsl):
+src/Rts.Client/Rendering/Scene/PropRows.cs: PropRows -- (VK7) The trees and rocks of a map as numbered rows that follow the SnapshotMirror, without the card:
+src/Rts.Client/Rendering/Scene/SceneMap.cs: SceneMap -- (VK5) The world on Vulkan, the half that belongs to one map:
+src/Rts.Client/Rendering/Scene/ScenePasses.cs: ScenePasses -- (VK5) The world on Vulkan, the half that lives as long as the device:
+src/Rts.Client/Rendering/Scene/SceneProps.cs: SceneProps -- (VK7) The trees and rocks of one map on the card:
+src/Rts.Client/Rendering/Scene/SceneSky.cs: SceneSky -- (VK5) What sky.glsl reads for this frame:
+src/Rts.Client/Rendering/Scene/SceneWrecks.cs: SceneWrecks, WreckPass -- (VK7) The wrecks of one map on the card:
+src/Rts.Client/Rendering/Scene/ShieldsDraw.cs: ShieldRow, ShieldsDraw -- One dome of a frame, from ShieldRenderer.Collect, and as the card reads it (shields.glsl, the same fields).
+src/Rts.Client/Rendering/Scene/SkyPicture.cs: SkyPicture -- (VK6) The upper half of the sky by direction, small and without the sun's disc, for what mirrors it (SkyPlace of sky.glsl).
+src/Rts.Client/Rendering/Scene/StatusRows.cs: StatusRows -- (R5) What the status of a unit adds round it on Vulkan, as rows of the effects:
+src/Rts.Client/Rendering/Scene/SunShadowFit.cs: SunShadowFit -- Which part of the ground the sun's shadow map covers, and the matrix into it.
+src/Rts.Client/Rendering/Scene/WaterMap.cs: WaterMap -- (VK6) The water of one map:
+src/Rts.Client/Rendering/Scene/WaterPasses.cs: WaterPasses -- (VK6) The passes of the water, as long as the device:
+src/Rts.Client/Rendering/Scene/WorldShapes.cs: WorldShapes -- (VK5) Range rings, order markers, ferry routes, ghosts of buildings:
+src/Rts.Client/Rendering/Scene/WreckRows.cs: WreckRow, WreckRows -- (VK7) A wreck as the shaders read it (wrecks.glsl):
 src/Rts.Client/Rendering/SelectionRangeOverlay.cs: SelectionRangeOverlay -- (10b-2, G20) Range and intel rings of the selected units and structures:
 src/Rts.Client/Rendering/Shaders/Atmosphere.cs: Atmosphere -- Global lighting / haze parameters shared by every world shader (SupCom-like warm sun, cool sky).
 src/Rts.Client/Rendering/Shaders/ShaderProgram.cs: ShaderProgram -- A loaded shader with cached uniform locations.
@@ -130,7 +170,8 @@ src/Rts.Client/Rendering/TerrainRenderer.Strata.cs: TerrainRenderer -- (V2) Terr
 src/Rts.Client/Rendering/TerrainRenderer.Water.cs: TerrainRenderer -- (V9) The water surface (rendering.md "Water and sky").
 src/Rts.Client/Rendering/TerrainRenderer.cs: TerrainRenderer -- Terrain as 64x64-cell chunk meshes (16-bit indices) shaded per pixel (height/slope/noise material blend, baked cavity AO in vertex colors, sun + sky lighting, unit sha...
 src/Rts.Client/Rendering/TerrainShadowBake.cs: TerrainShadowBake -- (9b-2) Terrain self-shadows baked from the heightmap (pure, no GL;
-src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside BeginMode3D):
+src/Rts.Client/Rendering/TransportOverlay.cs: TransportOverlay -- 3D overlay for the cargo mechanic (inside Draw3D.Begin / End):
+src/Rts.Client/Rendering/UnitGallery.cs: UnitGallery -- --gallery:
 src/Rts.Client/Rendering/UnitLod.cs: UnitLod -- (9b-2) Which units use the low-poly mesh:
 src/Rts.Client/Rendering/UnitModels.Cad.cs: UnitModels -- (Track C, C2) The shape cad:NAME:
 src/Rts.Client/Rendering/UnitModels.Cybran.cs: UnitModels -- Cybran faction models (every "cy_*" Visual.Shape):
@@ -147,7 +188,7 @@ src/Rts.Client/Rendering/UnitModels.FaStations.cs: UnitModels -- (12b-2) Forged 
 src/Rts.Client/Rendering/UnitModels.Fatboy.cs: UnitModels -- (Owner session 2026-12-01) The UEF Fatboy from the owner's mesh data/models/fatboy.stl (one welded mesh, about 18,600 triangles, no colours;
 src/Rts.Client/Rendering/UnitModels.Naval.cs: UnitModels -- Naval wave shapes:
 src/Rts.Client/Rendering/UnitModels.Nitrous.cs: UnitModels -- (Owner session 2026-12-12) "Nitrous":
-src/Rts.Client/Rendering/UnitModels.Rigs.cs: UnitPart, UnitModels -- (V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
+src/Rts.Client/Rendering/UnitModels.Rigs.cs: UnitPart, ModelRig, UnitModels -- (V5) One moving part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UnitModels.Strategic.cs: UnitModels -- Models of the strategic/defensive structures:
 src/Rts.Client/Rendering/UnitModels.Swap.cs: UnitModels -- (Owner session 2026-12-12) --model-swap BP=SHAPE[,BP=SHAPE...]:
 src/Rts.Client/Rendering/UnitModels.Tech.cs: UnitModels -- T2/T3 shapes (wave 3, tech tiers).
@@ -167,7 +208,7 @@ src/Rts.Client/Rendering/UnitRenderer.Status.cs: UnitRenderer -- Stealth/cloak/E
 src/Rts.Client/Rendering/UnitRenderer.Submerged.cs: UnitRenderer -- Submerged units (subs below the surface, amphibious units on the sea bed):
 src/Rts.Client/Rendering/UnitRenderer.WalkingShip.cs: UnitRenderer -- Ships that walk ashore (the Cybran Salem, Rts.Sim.Naval.WalkingShips.IsWalkingShip).
 src/Rts.Client/Rendering/UnitRenderer.cs: UnitRenderer -- Draws units from interpolated snapshots with GPU instancing:
-src/Rts.Client/Rendering/UnitRig.cs: RigChannel{Yaw Pitch Recoil Spin Leg Tread Work Blink Pump}, UnitRig -- (V5) What drives a part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
+src/Rts.Client/Rendering/UnitRig.cs: RigChannel{Yaw Pitch Recoil Spin Leg Tread Work Blink Pump Reach}, UnitRig -- (V5) What drives a part of a unit model (docs/architecture/rendering.md "Unit parts and animation").
 src/Rts.Client/Rendering/UpgradeOverlay.cs: UpgradeOverlay -- Screen-space cue for structures upgrading in place (UnitView.UpgradeBp >= 0):
 src/Rts.Client/Rendering/WaterSky.cs: WaterSky -- (V9) Switch, clock and wake queue of the water and the sky (client only).
 src/Rts.Client/Rendering/WaterSkyMath.cs: WaterSkyMath, SkyLook -- (V9) The pure maths of the water and the sky (no raylib;

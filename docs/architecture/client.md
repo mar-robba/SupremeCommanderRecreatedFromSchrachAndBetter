@@ -1,11 +1,12 @@
 # Client shell: app, session, screens, settings
 
-The raylib application around a game: options and window, the screen loop, one running game (`GameSession`), the
+The application around a game: options and window, the screen loop, one running game (`GameSession`), the
 camera, the menus, the settings, user folders and release builds. Rendering, input / UI and audio have their own files.
 
 **Contracts of this area**
 - The client reads `SimSnapshot`s and writes `Command`s. It never touches `SimWorld` while the runner runs
   (CLAUDE.md hard rule 3); `Terrain` and `BlueprintDb` are immutable and may be read.
+- The client speaks to the machine (window, keys, pointer, clipboard, simple shapes) through the doors: [platform.md](platform.md).
 - Per-game client modules live in `GameSession`: a field, the constructor, `Frame`, `Dispose`.
 - Screens are `IScreen`s run by `AppHost`.
 - A setting's missing field means its default, which is the behavior before the setting existed.
@@ -104,20 +105,20 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   types `ShotScene`, `ShotView`, `ShotResult`) and its driver `ShotList.Run.cs` (`TryRun`, called by `Program` after
   the cross-OS verify): one child client per scene (`Environment.ProcessPath`, plus the entry dll under `dotnet`)
   with the scene's arguments and `--screenshot OUT/scene.png --size --nosound --novsync --shot-tick T --shot-views`,
-  then `OUT/sheet.png` (one row per scene, one column per view, label = name, zoom, GPU ms) through a hidden raylib
-  window and `OUT/shots.txt` (the `SHOT` lines, per-stage GPU ms, the scenes' printed positions); exit 1 = a view
+  then `OUT/sheet.png` (one row per scene, one column per view, label = name, zoom, GPU ms; no window)
+  and `OUT/shots.txt` (the `SHOT` lines, per-stage GPU ms, the scenes' printed positions); exit 1 = a view
   gave no image. `ShotCapture` (child side; `GameSession._shot`, hooks in `GameSession.Frame.cs`, the loop of
   `GameApp` ends on `ShotCapture.Finished`): the sim runs at 8x to the tick and freezes there exactly
   (`SimRunner.BeforeTick`), per view the camera looks at the point (or the scene's own target) from its distance,
   20 frames settle, 30 are measured (`FrameProfiler.GpuWindowMs`), the PNG `NAME_zoom.png` is saved; no HUD, no
   input, the strategic / experimental banners skipped. 30 shots take 80-120 s.
 - **The clock of everything drawn** (R1, `FrameClock.cs`): code that draws, animates or reads the pointer asks `FrameClock.Time` /
-  `Dt` / `Mouse`, never raylib's `GetTime` / `GetFrameTime` / `GetMousePosition`, and a screen that waits for a background
+  `Dt` / `Mouse`, never the doors behind it (`GameWindow.Time` / `FrameTime`, `UserInput.MousePosition`), and a screen that waits for a background
   `Task` calls `FrameClock.Await` before it looks at it. With `--fixed-clock` a frame is then 1/60 s, `FixedPump` steps the sim
   from the frame (no sim thread, a tick every 6 frames at speed 1) and two runs of a command give the same pixels, on a
   loaded machine too. The shot list always uses it. A network game keeps its thread, so it does not repeat. Test: `FixedPumpTests`.
 - (A6) Thumbnail check of the shot list: `--shotlist ... --compare [DIR]` / `--bless [DIR]` (default
-  `tests/Rts.Client.Tests/Fixtures/shots`). After the shots, `ShotList.Thumbs.cs` (raylib CPU image calls only:
+  `tests/Rts.Client.Tests/Fixtures/shots`). After the shots, `ShotList.Thumbs.cs` (no window:
   `LoadThumb`, `SaveThumb`, `CompareThumbsOfRun`) turns every view's PNG into a 240x135 RGB thumbnail (an 8x8 box
   filter of 1920x1080, 5 bits per channel) and compares it with the stored `scene_zoom.png`; one `THUMB scene zoom
   verdict` line per view, then `shotlist compare|bless: N views, F failed, ...`. The pure part `ShotList.Compare.cs`
@@ -158,10 +159,10 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `HudLayout` / `HudCentreBand` / `HudHide` / `TeamPalette` (input-ui.md "Interface look"), (I9) `UnitResponses` (row "Unit
   responses" beside the voice rows, `AudioSettings.UnitResponses`, audio.md "Sound identity"). `LoadFrom`
   clamps (`Normalize`); missing fields = defaults = the behavior before the settings existed. `Menus/GraphicsSettings`
-  (`Init` after InitWindow, `Apply` on every change, all live) writes static switches read by the renderers:
+  (`Init` after `GameWindow.Open`, `Apply` on every change, all live) writes static switches read by the renderers:
   `ShadowMap.Enabled` (skips the unit depth pass, `shadowOn = 0`), `ParticleSystem.Quality` (folded into `Lod`),
   `TerrainRenderer.ForceLod`, `Ui.UserScale` (× automatic `Ui.S`), `CameraSettings` (read by `RtsCamera`), plus
-  VSync (`SetWindowState/ClearWindowState`) and `SetTargetFPS` (only called once a cap is chosen). Precedence:
+  VSync (`GameWindow.AddFlag` / `RemoveFlag`) and `GameWindow.SetTargetFps` (only called once a cap is chosen). Precedence:
   `--novsync` and `--terrain-lod` win for that run (the screen shows a note); `--screenshot` runs use defaults.
 
 The other bullets of the old "Client" section are in [rendering.md](rendering.md), [input-ui.md](input-ui.md) and

@@ -1,6 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The doors to the machine: window, input, clipboard, cursor, and the plain types that go through them
-       (docs/architecture/platform.md). No package and no reference to the game; SDL3 enters here in VK4. -->
+       (docs/architecture/platform.md). No reference to the game. -->
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SDL3 (zlib licence) with its libraries for Linux and Windows, named only in Sdl/. PrivateAssets: who refers to this project gets
+         the libraries but cannot compile against SDL (track R, rule 9). -->
+    <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" PrivateAssets="compile" />
+    <InternalsVisibleTo Include="Rts.Client.Tests" />
+  </ItemGroup>
 
 </Project>

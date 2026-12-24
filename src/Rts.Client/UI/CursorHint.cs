@@ -29,7 +29,7 @@ public static class CursorHint
             if (!snap.TryGetUnit(a.Target.Index, a.Target.Generation, out var v)) return;
             var bp = ctx.Db[v.Bp];
             radius = MathF.Max(bp.Radius, MathF.Max(bp.Visual.Size.X, bp.Visual.Size.Z) * 0.6f);
-            center = UnitRenderer.Interpolate(v, ctx.Snapshots.Prev, ctx.Snapshots.Alpha).pos;
+            center = ctx.Snapshots.Poses!.PlaceAt(v.Index, ctx.Snapshots.Alpha);
         }
         GroundRing(ctx, center, MathF.Max(0.8f, radius) + 0.5f, col);
 

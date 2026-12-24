@@ -8,7 +8,7 @@ namespace Rts.Client.Menus;
 /// Applies the graphics and gameplay options of <see cref="AppSettings"/> (wave 7a) to the static switches read by the
 /// renderers, the UI and the camera: <see cref="ShadowMap.Enabled"/>, <see cref="ParticleSystem.Quality"/>,
 /// <see cref="TerrainRenderer.ForceLod"/>, <see cref="Ui.UserScale"/>, <see cref="CameraSettings"/>, plus VSync and the FPS cap on the
-/// window. Called once after InitWindow and again whenever the settings screen changes something (everything is live).
+/// window. Called once after GameWindow.Open and again whenever the settings screen changes something (everything is live).
 /// Command-line switches win for that run: <c>--novsync</c> keeps VSync off, <c>--terrain-lod N</c> keeps its LOD.
 /// The defaults reproduce the behavior before these settings existed (screenshot runs use defaults).
 /// </summary>
@@ -24,7 +24,7 @@ public static class GraphicsSettings
     private static bool _captured;
     private static int _cliLod = -1;
     private static bool _cliNoVsync;
-    // raylib starts uncapped (target 0): SetTargetFPS is only called once the user picks another cap.
+    // raylib starts uncapped (target 0): GameWindow.SetTargetFps is only called once the user picks another cap.
     private static int _appliedFps;
 
     /// <summary>True when <c>--terrain-lod</c> was given: the saved terrain detail is ignored this run.</summary>

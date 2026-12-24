@@ -46,12 +46,12 @@ public sealed class InGameSaveUi
 
     public void QuickSave() => Save(SaveStore.QuickSaveName);
 
-    public void Save(string name, string? toast = null)
+    public void Save(string name, string? toast = null, Action<string?>? done = null)
     {
         if (_s.Recording == null) return;
         if (NetSave != null) { NetSave(name); return; }
         var cam = _s.Ctx.Camera;
-        _s.Recording.Save(_s.Runner, name, ClientGameData.From(_s.Config, new Vector3(cam.Focus.X, cam.Focus.Z, cam.TargetDistance)), toast: toast);
+        _s.Recording.Save(_s.Runner, name, ClientGameData.From(_s.Config, new Vector3(cam.Focus.X, cam.Focus.Z, cam.TargetDistance)), done, toast);
     }
 
     /// <summary>
@@ -61,12 +61,26 @@ public sealed class InGameSaveUi
     /// </summary>
     public void AutosaveStep(bool ended)
     {
-        bool forced = _opt.AutosaveEvery > 0;
-        var snap = _s.Snapshots.Current;
-        if (snap == null || !Autosave.Allowed(AppSettings.Current.Autosave, forced, _s.Recording != null, _s.Ctx.ReadOnly,
-                _s.Config.Sandbox, _s.Config.Scene != null, _opt.ScreenshotPath != null, ended || snap.WinningTeam >= 0)) return;
-        _autosave ??= new Autosave(forced ? _opt.AutosaveEvery : Autosave.DefaultIntervalTicks);
-        if (_s.Recording is not { NoFiles: true } && _autosave.Due(snap.Tick)) Save(_autosave.NextSlot(), "Autosaved");
+        if (!MayAutosave(ended)) return;
+        _autosave ??= new Autosave(_opt.AutosaveEvery > 0 ? _opt.AutosaveEvery : Autosave.DefaultIntervalTicks);
+        if (_autosave.Due(_s.Snapshots.Current.Tick)) Save(_autosave.NextSlot(), "Autosaved");
+    }
+
+    private bool MayAutosave(bool ended) =>
+        _s.Snapshots.Current is { } snap && _s.Recording is not { NoFiles: true }
+        && Autosave.Allowed(AppSettings.Current.Autosave, _opt.AutosaveEvery > 0, _s.Recording != null, _s.Ctx.ReadOnly,
+            _s.Config.Sandbox, _s.Config.Scene != null, _opt.ScreenshotPath != null, ended || snap.WinningTeam >= 0);
+
+    /// <summary>(VK4) One autosave more, now, also in the pause menu: <see cref="IScreen.SaveAtTheEnd"/>.</summary>
+    public string? SaveAtTheEnd(bool ended, Action<string?> done)
+    {
+        if (!MayAutosave(ended)) return null;
+        _s.Runner.Stop(); // so Save takes the world at once: a fault while the game closes cannot lose it
+        // A sim that stopped on an error stands still between two systems: it never reached another autosave either.
+        if (_s.Runner.Fault != null) return null;
+        if ((_autosave ?? new Autosave()).SlotAtTheEnd(_s.Runner.Tick) is not { } slot) return Autosave.LeftOutAtTheEnd;
+        Save(slot, done: done);
+        return null;
     }
 
     /// <summary>Loads the quicksave (its header is checked first so a bad file doesn't end the current game).</summary>

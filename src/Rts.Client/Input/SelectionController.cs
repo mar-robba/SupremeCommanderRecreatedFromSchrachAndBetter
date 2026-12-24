@@ -324,16 +324,19 @@ public sealed class SelectionController
         }
     }
 
-    /// <summary>The visible unit nearest to world point p within radius r that passes the filter, or null.</summary>
+    /// <summary>The visible unit drawn nearest to world point p within radius r that passes the filter, or null.</summary>
     public UnitView? NearestUnit(Vector2 p, float r, Func<UnitView, bool> filter)
     {
         var snap = _ctx.Snapshots.Current;
+        var poses = _ctx.Snapshots.Poses!;
+        float alpha = _ctx.Snapshots.Alpha;
         float best = r * r;
         UnitView? result = null;
         for (int k = 0; k < snap.UnitCount; k++)
         {
             ref var v = ref snap.Units[k];
-            float d = Vector2.DistanceSquared(p, new Vector2(v.Pos.X, v.Pos.Z));
+            var at = poses.PlaceAt(v.Index, alpha);
+            float d = Vector2.DistanceSquared(p, new Vector2(at.X, at.Z));
             if (d <= best && filter(v)) { best = d; result = v; }
         }
         return result;
@@ -347,7 +350,7 @@ public sealed class SelectionController
     public UnitView? PickUnit(Vector2 mouse)
     {
         var snap = _ctx.Snapshots.Current;
-        int k = _picker.Pick(snap, _ctx.Db, _ctx.Camera.Camera, GameWindow.Width(), GameWindow.Height(), mouse);
+        int k = _picker.Pick(snap, _ctx.Db, _ctx.Snapshots.Poses!, _ctx.Snapshots.Alpha, _ctx.Camera.Camera, GameWindow.Width(), GameWindow.Height(), mouse);
         return k < 0 ? null : snap.Units[k];
     }
 
@@ -386,40 +389,12 @@ public sealed class SelectionController
 
     /// <summary>Adds every unit of blueprint bp and army on screen to the selection (double-click, Ctrl+click,
     /// Ctrl+click on a unit panel icon).</summary>
-    public void SelectTypeOnScreen(int bp, int army)
-    {
-        var snap = _ctx.Snapshots.Current;
-        int sw = GameWindow.Width(), sh = GameWindow.Height();
-        for (int k = 0; k < snap.UnitCount; k++)
-        {
-            ref var u = ref snap.Units[k];
-            if (u.Army != army || u.Bp != bp) continue;
-            var sp = Draw3D.WorldToScreen(u.Pos, _ctx.Camera.Camera);
-            if (sp.X < 0 || sp.Y < 0 || sp.X > sw || sp.Y > sh) continue;
-            var uh = new UnitHandle(u.Index, u.Gen);
-            if (!Selected.Contains(uh)) Selected.Add(uh);
-        }
-    }
+    public void SelectTypeOnScreen(int bp, int army) => ScreenSelection.Of(_ctx).AddType(Selected, bp, army);
 
     private void BoxSelect(RectF r, bool shift)
     {
         if (!shift) Selected.Clear();
-        var snap = _ctx.Snapshots.Current;
-        bool anyMobile = false;
-        var picked = new List<(UnitHandle h, bool mobile)>();
-        for (int k = 0; k < snap.UnitCount; k++)
-        {
-            ref var v = ref snap.Units[k];
-            if (!_ctx.Controls(v.Army)) continue;
-            var sp = Draw3D.WorldToScreen(v.Pos, _ctx.Camera.Camera);
-            if (!RectF.Contains(sp, r)) continue;
-            bool mobile = _ctx.Db[v.Bp].IsMobile;
-            anyMobile |= mobile;
-            picked.Add((new UnitHandle(v.Index, v.Gen), mobile));
-        }
-        // SupCom: box selection prefers mobile units over structures.
-        foreach (var (h, mobile) in picked)
-            if ((mobile || !anyMobile) && !Selected.Contains(h)) Selected.Add(h);
+        ScreenSelection.Of(_ctx).AddBox(Selected, r, _ctx.Db, _ctx.Controls);
     }
 
     /// <summary>Issues the order for the mode at the cursor. Returns false if nothing was issued.</summary>

@@ -17,7 +17,8 @@ public sealed class UnitModel
     public float MinY, MaxY;
     /// <summary>Bounding sphere radius around (0, (MinY+MaxY)/2, 0).</summary>
     public float Radius;
-    public bool Air, Naval, Structure, Hover;
+    public bool Air, Naval, Structure;
+    public PoseKind Kind;
     /// <summary>(9b-2) Low-poly meshes for far units (UnitRenderer.Lod.cs, built on first use; null = none).</summary>
     public InstancedMesh? LodBody, LodTurret;
     /// <summary>(9b-2) 0 = LOD not built yet, 1 = built, 2 = not worth it (the model is already simple).</summary>
@@ -106,21 +107,20 @@ public static partial class UnitModels
         using var auto = UnitRenderer.MaterialsOn ? MeshBuilder.BeginAuto(style, maxDim) : null; // (V3) automatic skins
         var mb = Builders(bp);
         var (b, t) = (mb.Body, mb.Turret);
-        bool air = bp.Movement.Layer == MotionLayer.Air || (bp.Has(UnitCategory.Air) && bp.IsMobile);
         var model = new UnitModel
         {
-            Body = new InstancedMesh(b.Upload()),
-            Turret = t != null ? new InstancedMesh(t.Upload()) : null,
+            Body = new InstancedMesh(b.Build()),
+            Turret = t != null ? new InstancedMesh(t.Build()) : null,
             TurretPivots = mb.Pivots,
             TurretMode = mb.Mode,
             SpinSpeed = mb.Spin,
             MinY = mb.MinY,
             MaxY = MathF.Max(mb.MaxY, h),
             Radius = mb.Radius,
-            Air = air,
-            Naval = bp.Movement.Layer is MotionLayer.Water or MotionLayer.Sub || BaseShape(bp.Visual.Shape) is "frigate" or "destroyer" or "cruiser" or "sub",
+            Air = PoseRules.IsAir(bp),
+            Naval = PoseRules.IsNaval(bp),
             Structure = bp.IsStructure,
-            Hover = bp.Movement.Layer == MotionLayer.Hover,
+            Kind = PoseRules.KindOf(bp),
             Style = style,
             MaxDim = maxDim,
             Muzzles = mb.Muzzles,

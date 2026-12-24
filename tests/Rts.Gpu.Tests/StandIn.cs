@@ -11,6 +11,7 @@ namespace Rts.Gpu.Tests;
 /// </summary>
 internal static unsafe class StandIn
 {
+    public delegate VkResult Submit(nint queue, uint count, nint infos, ulong fence);
     public delegate VkResult Wait(nint queueOrDevice);
     public delegate VkResult Present(nint queue, nint info);
     public delegate VkResult Acquire(nint device, ulong chain, ulong timeout, ulong semaphore, ulong fence, nint image);
@@ -20,6 +21,7 @@ internal static unsafe class StandIn
     public delegate VkResult Support(nint card, uint family, ulong surface, uint* supported);
     public delegate VkResult ListOfSurface(nint card, ulong surface, uint* count, nint list);
     public delegate void DestroySurface(nint instance, ulong surface, nint allocator);
+    public delegate void Barriers(nint commands, nint info);
     public delegate void WriteTime(nint commands, ulong stage, ulong clock, uint query);
 
     static readonly List<Delegate> Kept = []; // the driver's table holds only the address

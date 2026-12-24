@@ -1,8 +1,12 @@
 using System.Numerics;
 using Rts.Client.Input;
+using Rts.Client.Menus;
 using Rts.Client.Rendering;
 using Rts.Client.UI;
+using Rts.Sim.Data;
 using Rts.Sim.Orders;
+using Rts.Sim.Snapshot;
+using Rts.Sim.World;
 
 namespace Rts.Client.Tests;
 
@@ -212,7 +216,17 @@ public class InWorldFeedbackTests
     [InlineData(0, false, false, false, true, true)]
     [InlineData(2, true, true, true, true, false)]     // icon zoom: never (the icon gets a tick)
     public void HealthBarVisibilityRule(int zoom, bool sel, bool damaged, bool building, bool always, bool shown)
-        => Assert.Equal(shown, HealthBars.Show((HealthBars.Zoom)zoom, sel, damaged, building, always));
+    {
+        var db = BlueprintDb.LoadDirectory(DataPaths.UnitBlueprintDir);
+        var v = new UnitView { Index = 3, Gen = 1, HealthFrac = damaged ? 0.5f : 1, Flags = building ? UnitFlags.UnderConstruction : 0 };
+        var snap = new SimSnapshot { Units = [v], UnitCount = 1, SlotToView = [-1, -1, -1, 0], Weapons = new WeaponView[UnitStore.MaxWeapons] };
+        using var poses = new PoseTable(db, null);
+        poses.Build(snap, null);
+        var (selected, bars) = (new SlotSet(), new SlotSet());
+        if (sel) selected.Add(3);
+        HealthBars.Candidates(bars, poses.Lists, snap, selected, (HealthBars.Zoom)zoom, always);
+        Assert.Equal(shown ? 3 : -1, bars.Next(0));
+    }
 
     [Fact]
     public void HealthBarWidthByUnitSizeAndPlacementAboveTheBracket()

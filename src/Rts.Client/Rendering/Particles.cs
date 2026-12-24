@@ -7,7 +7,7 @@ namespace Rts.Client.Rendering;
 /// <summary>Particle shapes understood by the particle fragment shader.</summary>
 public static class PShape
 {
-    public const float Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8;
+    public const float Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8, Spark = 9, Field = 10; // the last two: StatusRows, Vulkan only
 }
 
 public enum PMode : byte { Billboard, Flat, Streak }
@@ -44,7 +44,7 @@ public sealed class ParticleSystem : IDisposable
     private int _count;
     private readonly Terrain _terrain;
     private uint _rng = 0x9E3779B9u;
-    public readonly QuadBatch Additive, Alpha, Decals;
+    public readonly EffectQuads Additive, Alpha, Decals;
 
     public int Count => _count;
     /// <summary>0..1 multiplier on optional particles (reduced when zoomed out or near capacity).</summary>
@@ -55,9 +55,9 @@ public sealed class ParticleSystem : IDisposable
     public ParticleSystem(Terrain terrain)
     {
         _terrain = terrain;
-        Additive = new QuadBatch(Shaders.Particle.Shader);
-        Alpha = new QuadBatch(Shaders.Particle.Shader);
-        Decals = new QuadBatch(Shaders.Particle.Shader);
+        Additive = EffectQuads.Make(addsLight: true);
+        Alpha = EffectQuads.Make(addsLight: false);
+        Decals = EffectQuads.Make(addsLight: false);
     }
 
     // ------------------------------------------------------------------ random helpers (client only, not deterministic)
@@ -317,13 +317,14 @@ public sealed class ParticleSystem : IDisposable
         }
     }
 
-    /// <summary>Instanced quads of the pool particles, one buffer per blend mode (filled by <see cref="Build"/>).
-    /// The <see cref="QuadBatch"/>es above stay for free-form quads (nuke decals draped on the terrain).</summary>
+    /// <summary>OpenGL only: instanced quads of the pool particles, one buffer per blend mode (filled by <see cref="Build"/>);
+    /// the lists above hold the other quads. On Vulkan everything is a row of those lists, and these stay empty.</summary>
     public readonly ParticleInstances InstAdditive = new(), InstAlpha = new(), InstDecals = new();
 
-    /// <summary>Writes one instance per live, visible particle (the GPU expands it into its quad).</summary>
+    /// <summary>Writes one row per live, visible particle (the GPU expands it into its quad).</summary>
     public void Build(FrameView fv)
     {
+        bool vulkan = Gfx.Vulkan;
         InstAdditive.Clear();
         InstAlpha.Clear();
         InstDecals.Clear();
@@ -339,9 +340,15 @@ public sealed class ParticleSystem : IDisposable
             if (!planes.SphereVisible(p.Pos, size + sp * p.Stretch)) continue;
             var c4 = p.C1.X < 0 ? p.C0 : Vector4.Lerp(p.C0, p.C1, t);
             c4 = Vector4.Clamp(c4 * 255f, Vector4.Zero, new Vector4(255f));
+            var col = new Colour((byte)c4.X, (byte)c4.Y, (byte)c4.Z, (byte)c4.W);
+            if (vulkan)
+            {
+                AddQuad(p.Blend switch { PBlend.Additive => Additive, PBlend.Alpha => Alpha, _ => Decals }, in p, size, sp, col, fv);
+                continue;
+            }
             var list = p.Blend switch { PBlend.Additive => InstAdditive, PBlend.Alpha => InstAlpha, _ => InstDecals };
             ref var q = ref list.Add();
-            q.Col = new Colour((byte)c4.X, (byte)c4.Y, (byte)c4.Z, (byte)c4.W);
+            q.Col = col;
             if (p.Mode == PMode.Streak && sp >= 1e-3f)
             {
                 var dir = p.Vel / sp;
@@ -358,6 +365,15 @@ public sealed class ParticleSystem : IDisposable
                 q.Params = new Vector4(stopped ? PShape.Glow : p.Shape, p.Seed, stopped ? 0f : (float)p.Mode, stopped ? 0f : p.Rot);
             }
         }
+    }
+
+    /// <summary>One particle as a quad of its list, with its size, speed and colour of now. A streak that has stopped is drawn as a small glow.</summary>
+    public static void AddQuad(EffectQuads list, in Particle p, float size, float speed, Colour col, FrameView fv)
+    {
+        if (p.Mode == PMode.Flat) list.Flat(p.Pos, size, p.Rot, col, p.Shape, p.Seed);
+        else if (p.Mode == PMode.Billboard) list.Billboard(p.Pos, size, p.Rot, fv.CamRight, fv.CamUp, col, p.Shape, p.Seed);
+        else if (speed < 1e-3f) list.Billboard(p.Pos, size, 0, fv.CamRight, fv.CamUp, col, PShape.Glow, p.Seed);
+        else list.Streak(p.Pos, p.Vel / speed, size * 2 + speed * p.Stretch, size, fv.CamPos, col, p.Shape, p.Seed);
     }
 
     public void Dispose()

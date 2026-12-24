@@ -11,6 +11,7 @@ namespace Rts.Client.Tests;
 /// (SDL3, VK4) must give the same answers. The input is played into raylib's own state, without a window; key repeat, typed characters and
 /// the pointer's capture cannot be played that way: <c>InputDoorTests</c> has them.
 /// </summary>
+[Collection("HotkeyTable")] // loads bindings into the shared table
 public unsafe class InputHabitsTests : IDisposable
 {
     private const int KeyUp = 1, KeyDown = 2, ButtonUp = 5, ButtonDown = 6, Wheel = 8;
@@ -60,6 +61,9 @@ public unsafe class InputHabitsTests : IDisposable
         Play(KeyDown, (int)Key.RightControl); // either Control counts, and Control must match
         Assert.False(Hotkeys.Stop.Pressed());
     }
+
+    [Fact]
+    public void EveryBindingOfTheTableFires() => SdlInputTests.PlayTheTable(k => Play(KeyDown, (int)k), k => Play(KeyUp, (int)k), Empty);
 
     /// <summary>The key editor empties the queue at the click, then takes the first key and the modifiers held with it.</summary>
     [Fact]

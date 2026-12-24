@@ -151,6 +151,8 @@ licences do not allow this use of its source.
 **Libraries for Vulkan from C#** (pages read 2026-12-22; VK2 runs the first and ppy.SDL3-CS, the others were not tried; the choice is in track R section 4.2):
 - [Vortice.Vulkan](https://www.nuget.org/packages/Vortice.Vulkan/) 3.4.0 (24 November 2026): MIT, .NET 10 and 11, no dependencies, headers 1.4.363;
   bindings for Vulkan, Vulkan Memory Allocator, SPIRV-Cross, shaderc. The native library of the Memory Allocator package is inside for linux-x64 and win-x64 (VK2 ran both, the second under Wine).
+- [Vortice.ShaderCompiler](https://www.nuget.org/packages/Vortice.ShaderCompiler/) 1.10.0: MIT, Google's shaderc for linux-x64 and win-x64 through the package
+  `Silk.NET.Shaderc.Native` 2.23.0 (Apache 2.0). VK3 uses it in the build (`tools/Rts.ShaderBuild`): the pictures of VK2's samples stayed equal to the bit.
 - [Silk.NET](https://github.com/dotnet/Silk.NET): 2.x updated "ad hoc" by volunteers, 3.0 being written.
 - [SDL3-CS](https://github.com/edwardgushchin/SDL3-CS): zlib licence, SDL 3.4.20, native libraries in the packages `SDL3-CS.Linux` and
   `SDL3-CS.Windows`. [ppy.SDL3-CS](https://github.com/ppy/SDL3-CS): MIT, the libraries of linux-x64

@@ -1,5 +1,6 @@
 using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -21,7 +22,15 @@ public sealed class RaylibWindow : IWindow
     public int RenderWidth() => Raylib.GetRenderWidth();
     public int RenderHeight() => Raylib.GetRenderHeight();
     public void SetSize(int width, int height) => Raylib.SetWindowSize(width, height);
-    public void SetPosition(int x, int y) => Raylib.SetWindowPosition(x, y);
+    public void SetPosition(int x, int y)
+    {
+        var screen = Raylib.GetMonitorPosition(Raylib.GetCurrentMonitor());
+        Raylib.SetWindowPosition((int)screen.X + x, (int)screen.Y + y);
+    }
+    public unsafe void SetIcon(Picture icon)
+    {
+        fixed (byte* p = icon.Rgba) Raylib.SetWindowIcon(MediaPicture.Borrow(icon, p));
+    }
     public int Monitor() => Raylib.GetCurrentMonitor();
     public int MonitorWidth(int monitor) => Raylib.GetMonitorWidth(monitor);
     public int MonitorHeight(int monitor) => Raylib.GetMonitorHeight(monitor);

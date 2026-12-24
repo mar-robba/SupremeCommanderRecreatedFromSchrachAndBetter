@@ -6,17 +6,17 @@ namespace Rts.Client.Rendering;
 
 /// <summary>
 /// Dynamic quad buffer drawn with one DrawMesh per 16k-quad page. Used for particles, projectiles, decals
-/// (world space, inside BeginMode3D) and strategic icons (screen space, outside 3D mode).
+/// (world space, inside Draw3D.Begin / End) and strategic icons (screen space, outside 3D mode).
 /// Vertex layout: position, texcoord (quad uv), texcoord2 (shape id, seed), color.
 /// </summary>
-public sealed unsafe class QuadBatch : IDisposable
+public sealed unsafe class QuadBatch : EffectQuads
 {
     public const int QuadsPerPage = 16384;
     private readonly List<Mesh> _pages = new();
     private int _count;
     public Material Material;
 
-    public int Count => _count;
+    public override int Count => _count;
 
     public QuadBatch(Shader shader)
     {
@@ -43,7 +43,7 @@ public sealed unsafe class QuadBatch : IDisposable
         return m;
     }
 
-    public void Begin() => _count = 0;
+    public override void Begin() => _count = 0;
 
     /// <summary>Adds a quad a-b-c-d with uv (0,0),(1,0),(1,1),(0,1) or the given uv rectangle.</summary>
     public void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Colour col, float shape, float seed, Vector4? uvRect = null)
@@ -66,8 +66,7 @@ public sealed unsafe class QuadBatch : IDisposable
         _count++;
     }
 
-    /// <summary>Camera-facing square billboard.</summary>
-    public void Billboard(Vector3 c, float size, float rot, Vector3 right, Vector3 up, Colour col, float shape, float seed)
+    public override void Billboard(Vector3 c, float size, float rot, Vector3 right, Vector3 up, Colour col, float shape, float seed)
     {
         float cs = MathF.Cos(rot) * size * 0.5f, sn = MathF.Sin(rot) * size * 0.5f;
         var r = right * cs + up * sn;
@@ -75,8 +74,7 @@ public sealed unsafe class QuadBatch : IDisposable
         Add(c - r - u, c + r - u, c + r + u, c - r + u, col, shape, seed);
     }
 
-    /// <summary>Quad stretched along a world axis (v along the axis, head at +v), facing the camera.</summary>
-    public void Streak(Vector3 head, Vector3 dir, float length, float width, Vector3 camPos, Colour col, float shape, float seed)
+    public override void Streak(Vector3 head, Vector3 dir, float length, float width, Vector3 camPos, Colour col, float shape, float seed)
     {
         var toCam = camPos - head;
         var side = Vector3.Cross(dir, toCam);
@@ -87,8 +85,7 @@ public sealed unsafe class QuadBatch : IDisposable
         Add(tail - side, tail + side, head + side, head - side, col, shape, seed);
     }
 
-    /// <summary>Horizontal (ground-aligned) quad.</summary>
-    public void Flat(Vector3 c, float size, float rot, Colour col, float shape, float seed)
+    public override void Flat(Vector3 c, float size, float rot, Colour col, float shape, float seed)
     {
         float cs = MathF.Cos(rot) * size * 0.5f, sn = MathF.Sin(rot) * size * 0.5f;
         var r = new Vector3(cs, 0, sn);
@@ -96,7 +93,7 @@ public sealed unsafe class QuadBatch : IDisposable
         Add(c - r - u, c + r - u, c + r + u, c - r + u, col, shape, seed);
     }
 
-    /// <summary>Screen-space quad (pixels), for use outside BeginMode3D.</summary>
+    /// <summary>Screen-space quad (pixels), for use outside Draw3D.Begin / End.</summary>
     public void Screen(Vector2 center, float size, Colour col, Vector4 uvRect)
     {
         float h = size * 0.5f;
@@ -123,7 +120,7 @@ public sealed unsafe class QuadBatch : IDisposable
         }
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         foreach (var m in _pages) Raylib.UnloadMesh(m);
         _pages.Clear();

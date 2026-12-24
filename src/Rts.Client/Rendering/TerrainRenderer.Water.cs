@@ -274,7 +274,7 @@ public sealed unsafe partial class TerrainRenderer
         Rlgl.EnableFramebuffer(_wakeFbo[_wakeCur]);
         Rlgl.Viewport(0, 0, _wakeW, _wakeH);
         // Never rlPushMatrix / rlPopMatrix here: rlgl has ONE stack for both modes and a modelview push redirects to
-        // its CPU transform, so a projection + modelview push / pop pair inside BeginMode3D came back with the two
+        // its CPU transform, so a projection + modelview push / pop pair inside Draw3D.Begin / End came back with the two
         // matrices swapped and every later raylib-MVP draw of the frame (water, effects) vanished. Save and set them.
         var savedProj = Rlgl.GetMatrixProjection();
         var savedView = Rlgl.GetMatrixModelview();

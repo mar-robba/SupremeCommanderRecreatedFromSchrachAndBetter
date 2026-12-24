@@ -5,7 +5,7 @@ namespace Rts.Client;
 
 /// <summary>
 /// (R1) The one clock of everything drawn: <see cref="Time"/>, <see cref="Dt"/> and <see cref="Mouse"/> in place of
-/// raylib's GetTime / GetFrameTime / GetMousePosition. Normally it is raylib's. With <c>--fixed-clock</c>
+/// GameWindow.Time / FrameTime and UserInput.MousePosition. Normally it is theirs. With <c>--fixed-clock</c>
 /// (<see cref="Fixed"/>, set once before the window opens) a frame lasts 1/60 s whatever the machine does, the sim has
 /// no thread but is stepped by the frames (<see cref="FixedPump"/>), background loads are waited for
 /// (<see cref="Await"/>) and the pointer stays where <c>--mouse</c> puts it (else off the window): the same command

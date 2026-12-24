@@ -86,8 +86,7 @@ or beside it. Contracts of G1-G5 hold: joint names, pivots, limits, clips, mater
   C6 needs the owner's OK (another repository). C7 and C8 come after C5, in either order.
 - **Agents**: at most 2 at a time for this track's orchestrator, sub-agents counted; the owner's parallel sessions do not count (WORKFLOW, 2026-12-22). On 2026-12-16
   the session "tests that use the cores", branch `owner/test-parallel`, owns `tools/test/**`: track C does not edit
-  it. `model: "opus"` (Opus 5.5); effort xhigh for C2, C3, C4 (the geometry and animation modules), high for C1,
-  C5, C7, C8. Cap 200k, CHECKPOINT 165k, `--self` every 8 calls, WIP per step (AGENT_RULES, owner 2026-12-16). No sub-agents are expected (nothing in the track is
+  it. `model: "sonnet"`, `effort: "medium"` for every module (owner, 2026-12-24; C1-C4 were built on Opus). Cap 200k, CHECKPOINT 165k, `--self` every 8 calls, WIP per step (AGENT_RULES, owner 2026-12-16). No sub-agents are expected (nothing in the track is
   separable content with a contract of its own); if an agent wants one, it is for tests on a written contract only.
 - Each prompt carries its `CTX-TAG:` line (AGENT_RULES). The merge diff is read by a review agent that answers in 20 lines (WORKFLOW
   "Lifecycle of a wave" step 6).

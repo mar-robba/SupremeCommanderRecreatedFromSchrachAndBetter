@@ -1,7 +1,7 @@
 namespace Rts.Client.Audio;
 
 /// <summary>
-/// Real-time generator for the continuous layers (pure C#, rendered in blocks into a raylib AudioStream):
+/// Real-time generator for the continuous layers (pure C#, rendered in blocks into a stream):
 /// <list type="bullet">
 /// <item>wind: two decorrelated noise channels through gust-modulated band-pass filters;</item>
 /// <item>generative music: a slow pad (Markov chain over D-minor chords, wavetable voices with long

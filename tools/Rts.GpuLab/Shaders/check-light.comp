@@ -1,0 +1,27 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "sun.glsl"
+#include "fog.glsl"
+#include "lights.glsl"
+// Not a sample: IncludeTests runs it and compares what comes out with what the OpenGL shaders' text gives.
+layout(local_size_x = 1) in;
+struct LitPoint { vec4 place; vec4 normal; vec4 color; };
+struct LitResult { vec4 shadowAndVisibility; vec4 dull; vec4 gloss; vec4 haze; vec4 fogOfWar; vec4 lightsOn; vec4 lightsIn; };
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer LitPoints { LitPoint points[]; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer LitResults { LitResult results[]; };
+layout(push_constant) uniform CheckLightParameters { Sun sun; Fog fog; Lights lights; LitPoints points; LitResults results; uvec2 shadowMap; };
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    LitPoint p = points.points[i];
+    vec3 n = p.normal.xyz, place = p.place.xyz, color = p.color.rgb;
+    float shadow = SunShadow(sun, shadowMap, place, n);
+    LitResult r;
+    r.shadowAndVisibility = vec4(shadow, Visibility(fog, place.xz), 0, 0);
+    r.dull = vec4(SunAndSky(sun, n, shadow), 0);
+    r.gloss = vec4(SunGloss(sun, n, normalize(-place), color, p.normal.w), 0);
+    r.haze = vec4(InHaze(fog, color, place), 0);
+    r.fogOfWar = vec4(InFogOfWar(fog, color, place.xz), 0);
+    r.lightsOn = vec4(LightsOn(lights, place, n), 0);
+    r.lightsIn = vec4(LightsIn(lights, place), 0);
+    results.results[i] = r;
+}

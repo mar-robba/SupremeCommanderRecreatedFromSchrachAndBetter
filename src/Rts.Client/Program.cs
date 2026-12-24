@@ -45,10 +45,12 @@ if (Rts.Client.Audio.AudioDump.TryRun(args, out int dumpExit)) { Environment.Exi
 if (Rts.Client.CrossOsVerify.TryRun(args, out int verifyExit)) { Environment.ExitCode = verifyExit; return; }
 if (Rts.Client.ShotList.TryRun(args, out int shotExit)) { Environment.ExitCode = shotExit; return; } // (V13)
 if (Rts.Client.ShotList.TryRunReference(args, out int abExit)) { Environment.ExitCode = abExit; return; } // (R1) --ab, --reference
-CrashLog.Install(interactive: !args.Contains("--screenshot"));
+Ending.Start(args); // (VK4)
+CrashLog.Install(interactive: Ending.PlayerIsThere);
 try
 {
 GameApp.Run(ClientOptions.Parse(args));
 }
 catch (Rts.Client.Rendering.Cad.StageError e) { Console.Error.WriteLine(e.Message); Environment.ExitCode = 1; } // (track C, G1) a usage error of --stage
+catch (Exception e) when (Ending.Is(e)) { Ending.Tell(e); } // (VK4)
 catch (Exception e) { CrashLog.Record(e, "main thread"); throw; }

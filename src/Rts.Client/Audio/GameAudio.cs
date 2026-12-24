@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Platform;
 using Rts.Client.UI;
+using Rts.Client.Rendering;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Snapshot;
@@ -330,10 +331,9 @@ public sealed partial class GameAudio : IDisposable
         if (!paused)
         {
             using (Rendering.LoopTimer.Time(Rendering.UnitLoop.AudioLoops)) // (R1)
-            for (int k = 0; k < cur.UnitCount; k++)
+            foreach (int slot in _ctx.Snapshots.Poses!.Lists[UnitList.Working])
             {
-                ref var v = ref cur.Units[k];
-                if ((v.Flags & UnitFlags.Building) == 0) continue;
+                ref var v = ref cur.At(slot);
                 if (!Spatial(v.Pos, 0.7f, out float g, out float p)) continue;
                 bool reclaim = v.OrderCount > 0 && cur.Orders[v.OrderStart].Type == OrderType.Reclaim;
                 if (reclaim) { rg += g; rp += p * g; }

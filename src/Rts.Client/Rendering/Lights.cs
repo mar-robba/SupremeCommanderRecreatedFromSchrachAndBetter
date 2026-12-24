@@ -64,7 +64,7 @@ public static unsafe class Lights
             _index, _counts, (x, z) => Terrain?.GetHeight(x, z) ?? 0f);
         return FormattableString.Invariant($"lights: {_selCount} in view, {full} full cells, {_dropped} left out, step across a cell border: largest {largest:F3}, mean {mean:F4}");
     }
-    /// <summary>Map rectangle the grid is clamped to (set by the effects renderer from the terrain).</summary>
+    /// <summary>Map rectangle the grid is clamped to (set by the effects renderer from the terrain; on Vulkan by the scene).</summary>
     public static Vector2 MapSize = new(4096, 4096);
 
     /// <summary>Forgets every light (new session, replay seek).</summary>
@@ -159,15 +159,30 @@ public static unsafe class Lights
         Apply(sp);
     }
 
-    private static void Build()
+    private static void Build() { if (Choose()) Upload(); }
+
+    /// <summary>(VK5) The lights of this frame for Vulkan's shaders (lights.glsl), after <see cref="FrameView"/> and <see cref="Atmosphere"/>
+    /// of the same frame. False = none: then only the head of the block counts.</summary>
+    public static bool Fill(ref ShaderData.Lights block)
+    {
+        block.CellsPerUnit = default;
+        if (!Choose()) return false;
+        (block.Corner, block.CellsPerUnit) = (_min, new Vector2(LightGrid.Cells) / (_max - _min));
+        for (int i = 0; i < _selCount; i++) block.Rows[i] = new(new Vector4(_sel[i].Pos, _sel[i].Radius), new Vector4(_sel[i].Color, 0));
+        _index.CopyTo(block.Cells);
+        return true;
+    }
+
+    /// <summary>The strongest lights of the view in <c>_sel</c>, their grid in <c>_index</c>; false = no light.</summary>
+    private static bool Choose()
     {
         _builtFrame = ShadowMap.Frame;
         _selCount = 0;
-        if (!On) { _timedCount = 0; _frameCount = 0; return; }
+        if (!On) { _timedCount = 0; _frameCount = 0; return false; }
         var fv = FrameView.Current;
         float dist = Atmosphere.CameraDistance;
         var target = fv.CamPos + fv.CamForward * dist;
-        var (min, max) = LightGrid.ViewBounds(fv.InvViewProj, fv.CamPos, target.Y - 12f, target.Y + 24f, dist * 3f + 150f,
+        var (min, max) = LightGrid.ViewBounds(fv.CamPos, fv.CornerRays(stackalloc Vector3[4]), target.Y - 12f, target.Y + 24f, dist * 3f + 150f,
             new Vector2(-40f), MapSize + new Vector2(40f));
         if (Stress > 0) AddStress(min, max);
         int frameLights = _frameCount;
@@ -182,9 +197,14 @@ public static unsafe class Lights
         }
         for (int i = 0; i < frameLights; i++) _cand[n++] = _frame[i];
         _selCount = LightGrid.Select(_cand.AsSpan(0, n), min, max, _sel, _keys, _order);
-        if (_selCount == 0) return;
+        if (_selCount == 0) return false;
         (_min, _max) = (min, max);
         _dropped = LightGrid.Bin(_sel.AsSpan(0, _selCount), min, max, LightGrid.Cells, LightGrid.PerCell, _index, _counts, _scores);
+        return true;
+    }
+
+    private static void Upload()
+    {
         for (int i = 0; i < _selCount; i++)
         {
             ref var l = ref _sel[i];
@@ -192,9 +212,11 @@ public static unsafe class Lights
             _data[o] = l.Pos.X; _data[o + 1] = l.Pos.Y; _data[o + 2] = l.Pos.Z; _data[o + 3] = l.Radius;
             _data[o2] = l.Color.X; _data[o2 + 1] = l.Color.Y; _data[o2 + 2] = l.Color.Z; _data[o2 + 3] = 0f;
         }
-        var size = max - min;
-        _grid = new Vector4(min.X, min.Y, LightGrid.Cells / size.X, LightGrid.Cells / size.Y);
-        Upload();
+        var size = _max - _min;
+        _grid = new Vector4(_min.X, _min.Y, LightGrid.Cells / size.X, LightGrid.Cells / size.Y);
+        if (!EnsureGl()) return;
+        fixed (float* d = _data) Tex(ref _dataTex, DataSlot, LightGrid.MaxLights, 2, d);
+        fixed (float* d = _index) Tex(ref _indexTex, IndexSlot, LightGrid.Cells * LightGrid.PerCell / 4, LightGrid.Cells, d);
     }
 
     private static void AddStress(Vector2 min, Vector2 max)
@@ -230,13 +252,6 @@ public static unsafe class Lights
     private static delegate* unmanaged<uint, int, int, int, int, int, uint, uint, void*, void> _texImage2D;
     private static delegate* unmanaged<uint, int, int, int, int, int, uint, uint, void*, void> _texSubImage2D;
     private static delegate* unmanaged<uint, uint, int, void> _texParam;
-
-    private static void Upload()
-    {
-        if (!EnsureGl()) return;
-        fixed (float* d = _data) Tex(ref _dataTex, DataSlot, LightGrid.MaxLights, 2, d);
-        fixed (float* d = _index) Tex(ref _indexTex, IndexSlot, LightGrid.Cells * LightGrid.PerCell / 4, LightGrid.Cells, d);
-    }
 
     /// <summary>Loads the few GL entry points (raylib's glad table) once; false = unavailable (no lights drawn).</summary>
     private static bool EnsureGl()

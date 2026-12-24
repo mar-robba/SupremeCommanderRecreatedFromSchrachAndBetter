@@ -1,18 +1,49 @@
 # Generated from the code by `python3 -I tools/arch/arch.py sync`. Do not edit.
 # Area platform: each source file, its top-level types (an enum with its values) and the first sentence
 # of its doc comment.
-src/Rts.Client/Backend/Draw2D.cs: Blend{Alpha Additive Multiplied AddColors SubtractColors AlphaPremultiply Custom CustomSeparate}, IDraw2D, Draw2D -- How a colour meets what is under it.
+src/Rts.Client/Backend/Draw2D.cs: Blend{Alpha Additive Multiplied AddColors SubtractColors AlphaPremultiply Custom CustomSeparate}, Smoothing{None Linear Mipmaps}, FlatTexture, FlatLetters, FlatRect, IDraw2D, Draw2D -- How a colour meets what is under it.
 src/Rts.Client/Backend/Draw3D.cs: IDraw3D, Draw3D -- (VK1) What draws for Draw3D:
 src/Rts.Client/Backend/GameWindow.cs: GameWindow -- (VK1) The door to the window:
+src/Rts.Client/Backend/Gfx.cs: Gfx -- (VK4) Which library draws:
+src/Rts.Client/Backend/Raylib/MediaFont.cs: MediaFont -- (VK1) Hands the letters of a FontAtlas to raylib, as the font its LoadFontEx would have made.
+src/Rts.Client/Backend/Raylib/MediaMesh.cs: MediaMesh -- (VK1) Meshes from the game to raylib.
+src/Rts.Client/Backend/Raylib/MediaPicture.cs: MediaPicture -- (VK1) Pictures between the game and raylib:
+src/Rts.Client/Backend/Raylib/MediaSound.cs: RaylibSoundOut -- (VK1) ISoundOut on raylib, for --gfx gl alone (VK8:
 src/Rts.Client/Backend/Raylib/RaylibDraw2D.cs: RaylibDraw2D -- (VK1) Draw2D on raylib.
 src/Rts.Client/Backend/Raylib/RaylibDraw3D.cs: RaylibDraw3D -- (VK1) Draw3D on raylib.
 src/Rts.Client/Backend/Raylib/RaylibInput.cs: RaylibInput -- (VK1) Keyboard, mouse, pointer and clipboard on raylib (GLFW).
 src/Rts.Client/Backend/Raylib/RaylibTypes.cs: RaylibTypes -- (VK1) Between the game's types and raylib's:
 src/Rts.Client/Backend/Raylib/RaylibWindow.cs: RaylibWindow -- (VK1) The window on raylib (GLFW).
+src/Rts.Client/Backend/SoundOut.cs: SoundOut -- (VK1) The door to the loudspeakers.
 src/Rts.Client/Backend/UserInput.cs: UserInput -- (VK1) The door to keyboard, mouse, pointer and clipboard:
+src/Rts.Client/Backend/Vulkan/VulkanDraw2D.Pictures.cs: VulkanDraw2D -- (VK4) The textures of Draw2D by our own number (0 = none), and the letters.
+src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs: FlatShape, FlatParameters, IDrawInInterface, VulkanDraw2D -- (VK4) One shape of the interface, as ui-flat.vert reads it.
+src/Rts.Client/Backend/Vulkan/VulkanDraw3D.cs: VulkanDraw3D, WorldShape -- (VK4, VK5) Draw3D on Vulkan:
+src/Rts.Client/Backend/Vulkan/VulkanFrame.cs: VulkanFrame -- (VK4) The game's frame on Vulkan:
+src/Rts.Client/Backend/Vulkan/VulkanWindow.cs: VulkanWindow -- (VK4) A window that is drawn by Vulkan:
+src/Rts.Client/Backend/Vulkan/WindowSurface.cs: WindowSurface -- (VK4) The window as Rts.Gpu asks for it:
 src/Rts.Platform/Camera3.cs: Projection{Perspective}, Camera3, Ray3 -- How a Camera3 draws depth.
 src/Rts.Platform/Colour.cs: Colour -- A colour on the screen (sRGB, straight alpha):
 src/Rts.Platform/IInput.cs: IInput, ICursor, IClipboard -- Keyboard and mouse as they are in this frame.
 src/Rts.Platform/IWindow.cs: WindowFlags{None ResizableWindow Msaa4xHint VSyncHint HiddenWindow BorderlessWindowMode}, IWindow -- What the window is asked to be.
 src/Rts.Platform/Key.cs: Key{Null Back Menu VolumeUp VolumeDown Space Apostrophe Comma Minus Period Slash Zero One Two Three Four Five Six Seven Eight Nine Semicolon Equal A B C D E F G H I J K L M N O P Q R S T U V W X Y Z LeftBracket Backslash RightBracket Grave Escape Enter Tab Backspace Insert Delete Right Left Down Up PageUp PageDown Home End CapsLock ScrollLock NumLock PrintScreen Pause F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Kp0 Kp1 Kp2 Kp3 Kp4 Kp5 Kp6 Kp7 Kp8 Kp9 KpDecimal KpDivide KpMultiply KpSubtract KpAdd KpEnter KpEqual LeftShift LeftControl LeftAlt LeftSuper RightShift RightControl RightAlt RightSuper KeyboardMenu}, MouseKey{Left Right Middle Side Extra Forward Back} -- A key of the keyboard, by its place on a US keyboard (Q is the key right of Tab, whatever is printed on it).
+src/Rts.Platform/Media/BuiltInFont.cs: BuiltInFont -- The small pixel font drawn when no font file is found and on the contact sheets:
+src/Rts.Platform/Media/FontAtlas.cs: Glyph, FontAtlas -- A letter in a FontAtlas, in pixels at the atlas' size:
+src/Rts.Platform/Media/GlyphCoverage.cs: GlyphCoverage -- The picture of a glyph as "how much of each pixel the letter covers" (0-255), exact areas, no samples.
+src/Rts.Platform/Media/GlyphDistance.cs: GlyphDistance -- The picture of a glyph as distances from its edge, so that one picture serves every size:
+src/Rts.Platform/Media/ISoundOut.cs: ISoundOut, ISound, ISoundStream -- (VK1) The door to the loudspeakers:
+src/Rts.Platform/Media/MeshData.cs: MeshData -- (VK1) A mesh in memory, as a builder makes it and before any card has it:
+src/Rts.Platform/Media/OutputMixer.cs: OutputMixer -- (VK8) Everything the loudspeakers get, made in plain C#:
+src/Rts.Platform/Media/Picture.cs: Picture -- (VK1) A picture in memory:
+src/Rts.Platform/Media/PictureResize.cs: PictureResize -- Makes a picture smaller (Mitchell) or larger (Catmull-Rom);
+src/Rts.Platform/Media/Png.cs: Png -- (VK1) PNG files.
+src/Rts.Platform/Media/TrueTypeFont.cs: OutlineStep, OutlineKind{Move Line Curve}, TrueTypeFont -- One step of a glyph's outline in font units:
+src/Rts.Platform/NoInput.cs: NoInput -- (VK4) No keyboard, no mouse, an empty clipboard:
 src/Rts.Platform/RectF.cs: RectF -- A rectangle in pixels:
+src/Rts.Platform/Sdl/SdlInput.cs: SdlInput -- (VK4) Keyboard, mouse, pointer and clipboard on SDL3.
+src/Rts.Platform/Sdl/SdlKeys.cs: SdlKeys -- (VK4) SDL3's places on the keyboard as Key.
+src/Rts.Platform/Sdl/SdlLibrary.cs: SdlLibrary -- (VK8) SDL's parts have two owners, the window and the sound, that come and go in any order:
+src/Rts.Platform/Sdl/SdlMessage.cs: SdlMessage -- (VK4) A message of the system's own, for when the game has no window to write in.
+src/Rts.Platform/Sdl/SdlSoundOut.cs: SdlSoundOut -- (VK8) ISoundOut on SDL3:
+src/Rts.Platform/Sdl/SdlWindow.cs: WindowException, SdlWindow -- The window system refuses:
+src/Rts.Platform/SizeOnlyWindow.cs: SizeOnlyWindow, FramePace -- (VK4) A window that is only a size:

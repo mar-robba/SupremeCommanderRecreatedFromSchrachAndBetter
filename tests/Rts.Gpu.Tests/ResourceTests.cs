@@ -16,13 +16,13 @@ public class ResourceTests
         device.Destroy(dead);
         BufferHandle heir = Buffer(device);
         Assert.Equal(dead.Index, heir.Index);
-        Assert.Contains("after its end", Refused(() => device.AddressOf(dead)));
+        Assert.Contains("after its end", Refused(() => device.Get(dead)));
         Assert.Contains("after its end", Refused(() => device.Destroy(dead)));
-        Assert.Contains("empty handle", Refused(() => device.AddressOf(default)));
+        Assert.Contains("empty handle", Refused(() => device.Get(default(BufferHandle))));
         CpuDevice.Run(other =>
         {
             BufferHandle foreign = Buffer(other);
-            Assert.Contains("another device", Refused(() => device.AddressOf(foreign)));
+            Assert.Contains("another device", Refused(() => device.Get(foreign)));
             other.Destroy(foreign);
         });
         device.Destroy(heir);
@@ -41,8 +41,7 @@ public class ResourceTests
             if (i % 4 == 0)
             {
                 TextureHandle target = device.CreateTexture("pictures", "t", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
-                commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
-                commands.BeginPass("clear", target, System.Numerics.Vector4.One);
+                commands.Pass("clear").Color(target, System.Numerics.Vector4.One).Begin();
                 commands.EndPass();
                 device.Destroy(target);
                 device.Destroy(device.CreateSampler("s", linear: true, repeat: false));
@@ -61,8 +60,7 @@ public class ResourceTests
         BufferHandle buffer = device.CreateBuffer("test", "large", 9000);
         TextureHandle target = device.CreateTexture("test", "t", 8, 8, GpuFormat.Rgba8, GpuTextureUse.ColorTarget);
         GpuCommands commands = device.BeginFrame();
-        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
-        commands.BeginPass("clear", target, System.Numerics.Vector4.One);
+        commands.Pass("clear").Color(target, System.Numerics.Vector4.One).Begin();
         commands.EndPass();
         device.Destroy(target);
         device.Upload<byte>(buffer, 0, new byte[9000]); // fills the ring: sent and waited for, before the frame itself is sent
@@ -76,11 +74,12 @@ public class ResourceTests
     public void APipelineWithABadShaderLeavesNothing() => CpuDevice.Run(device =>
     {
         // What stays behind is named by the validation layer at the end of the device.
-        using Stream stream = typeof(Rts.GpuLab.Samples.Sample).Assembly.GetManifestResourceStream("triangle.vert.spv")!;
-        byte[] vertex = new byte[stream.Length];
-        stream.ReadExactly(vertex);
-        Assert.Contains("not SPIR-V", Refused(() => device.CreatePipeline("broken", vertex, [], GpuFormat.Rgba8)));
-        Assert.Throws<GpuException>(() => device.CreatePipeline("broken", vertex, vertex, (GpuFormat)99));
+        GpuShader vertex = Rts.GpuLab.Samples.Sample.Shader("triangle.vert");
+        Assert.Contains("not SPIR-V", Refused(() => new GpuShader("broken", new byte[24])));
+        Assert.Contains("neither draws", Refused(() => device.CreatePipeline(new GpuPipeline("half") { Vertex = vertex, Color = GpuFormat.Rgba8 })));
+        GpuShader colours = Rts.GpuLab.Samples.Sample.Shader("triangle.frag");
+        Assert.Contains("'triangle.frag' gives a color", Refused(() => device.CreatePipeline(new GpuPipeline("forgotten") { Vertex = vertex, Fragment = colours, Depth = true })));
+        Assert.Throws<GpuException>(() => device.CreatePipeline(new GpuPipeline("broken") { Vertex = vertex, Fragment = vertex, Color = (GpuFormat)99 }));
     });
 
     [Fact]

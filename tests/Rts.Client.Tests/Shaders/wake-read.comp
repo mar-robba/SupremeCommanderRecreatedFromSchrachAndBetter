@@ -1,0 +1,9 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// What water.frag reads of the foam, at points of the map (WaterMapTests).
+#include "wake.glsl"
+layout(local_size_x = 1) in;
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer Points { vec2 at[]; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer Foam { float at[]; };
+layout(push_constant) uniform WakeReadParameters { WakeCells cells; Points points; Foam foam; WakeGrid grid; };
+void main() { foam.at[gl_WorkGroupID.x] = WakeAt(cells, grid, points.at[gl_WorkGroupID.x]); }

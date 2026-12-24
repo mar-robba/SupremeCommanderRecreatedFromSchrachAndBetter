@@ -127,7 +127,7 @@ public sealed class Hotkey
     }
 }
 
-/// <summary>Where <see cref="Hotkey"/> reads the keyboard (raylib; tests inject a fake).</summary>
+/// <summary>Where <see cref="Hotkey"/> reads the keyboard (<see cref="UserInput"/>; tests inject a fake).</summary>
 public interface IKeyState
 {
     bool Down(Key k);
@@ -149,7 +149,7 @@ public readonly record struct MouseHelp(string Group, string Input, string Actio
 /// (<see cref="Hotkey.Pressed"/>, <see cref="Hotkey.Key"/>), the order buttons / tooltips show <see cref="Hotkey.Label"/>,
 /// and the F1 help overlay (UI/HelpOverlay) is generated from <see cref="All"/> + <see cref="Mouse"/>.
 /// Adding a key: add an entry here (a free key: see the help overlay or <c>HotkeyTableTests</c>, which fails on clashes
-/// and on any <c>KeyboardKey</c> polled in the client sources that is missing from this table).
+/// and on any <c>Key</c> polled in the client sources that is missing from this table).
 /// Menus and text fields (Enter, Backspace, arrows in lists, Ctrl+V…) are not listed.
 /// </summary>
 public static partial class Hotkeys

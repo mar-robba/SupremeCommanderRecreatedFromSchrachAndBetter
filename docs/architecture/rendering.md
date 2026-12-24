@@ -5,7 +5,33 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
 
 **Contracts of this area**
 - Renderers draw from snapshots, blueprints and the terrain only; none of this changes the sim.
+- A signature takes `Colour` and `RectF`, never raylib's colour and rectangle: the callers do not name raylib for them. Which renderers still
+  speak to the card through raylib, and the module that moves each to Vulkan: `tools/client/raylib_files.txt` (platform.md).
 - raylib matrices are built with System.Numerics and transposed before `DrawMesh` (CLAUDE.md hard rule 5).
+- **Where a unit stands comes from one table** (R3), `PoseTable` (`Rendering/Core/PoseTable.cs`, in `SnapshotInterpolator.Poses`): a `UnitRow` per
+  sim slot for the previous and one for the current snapshot, written when a snapshot arrives, on a pool of the client's own (`ParPool`, never
+  `Par`: that one is the sim's). A frame asks `At(slot, alpha)` / `PlaceAt` / `HeadingAt`, only for units of the current snapshot, and never mixes
+  two `UnitView`s by itself. How a unit leans is in `PoseRules` (`Rendering/Core/PoseRules.cs`), in two halves: per tick and in the row (ground
+  tilt, bank, flight pitch), and per frame for what is drawn (bob, waves). Also of the frame, not in the table: a near walker's stand on the
+  ground, the Salem's lift and legs, recoil, warp-in, death. `UnitRow.Built` and `Damage` are drawn with the current row's value, not mixed.
+- **The models on the card for Vulkan** (R4): `Rendering/Core/ModelMesh.cs` (levels, turret copied per pivot, skins, sphere) and `Rendering/Core/MeshPool.cs`; the poses of every tick: `Rendering/Core/UnitTable.cs`; who is in view: `Rendering/Core/UnitSelection.cs`; the draw: `Rendering/Core/UnitPass.cs`; the detail atlas and the surface classes: `Rendering/Core/UnitSkins.cs`; [gpu.md](gpu.md) "Units".
+- **Icons and health ticks on Vulkan** (R6): `Rendering/Core/UnitMarks.cs`, `marks.vert` / `.frag`: one instance a unit from the poses on the card, a list of slots sent once a tick, drawn
+  inside the interface's pass at its place in the order (`VulkanDraw2D.Insert`). The list names only units of the current snapshot and its last-seen structures. gl keeps `IconRenderer`.
+  Bars near the camera (`UnitMarks.Bars.cs`): one instance a bar or row of rank marks, the dark edge and the empty part made in the pixel; who has which follows `HealthBars.Candidates`, written
+  again when the tick, the selection, the zoom band or the option changes. In 2D calls the option "always" cost 1.4 to 1.6 ms a frame with 16,000 units (camera 90 and 130, load average 6); on the
+  card the same stage takes about 0.2 ms, measured only on a much busier machine (load average 44), so an upper bound and no factor between the two.
+  Dots of the minimap and radar contacts (`UnitMarks.Dots.cs`): the dots are the list of the icons drawn again at `map corner + place x pixels a map unit`, once a turn: structures and mobile
+  units, with the shapes of teams their fills, then the selected, so what must be found lies on top; nothing more is sent. The contacts are rows after the last-seen structures, sent once a tick;
+  the card moves them along their velocity.
+  Dots of wrecks (`UnitMarks.Wrecks.cs`), under the icons: one for every wreck in `WreckRows`, also a sunk one, since its mass is still there; listed when `WreckRows.Changes` moves, sent only when the
+  list is another. A wreck that is gone is not in `WreckRows.Changed`: ask `IsHeld`. `Minimap.Draw` and `FogRenderer.DrawBlips` keep the 2D calls for gl (`GameContext.Marks` is null there).
+- **What a frame looks for among all units is found once per tick** (R3): `UnitLists` (`Rendering/Core/UnitLists.cs`, in `PoseTable.Lists`), one
+  `UnitList` per question (burning, builders, wakes, the four icon layers, ...), as sim slots in slot order; `snapshot.At(slot)` gives the view.
+  A list knows only what the tick decides: in view, selected, submerged, whose units they are stay with the reader. No new loop over
+  `SimSnapshot.Units` in the frame path: a new question is a new list, with its old condition in `UnitListsTests`.
+  `UnitLoopsTests` counts the loops that stay, each file with its reason (the card's instances, the minimap, once per tick, on a click).
+  "Is this unit selected?" and "these or those, nobody twice" are a `SlotSet` (same file): one bit per slot of the units of ONE snapshot, read
+  in slot order with `Next`; never ask `Selected.Contains` for each unit.
 - Units are GPU-instanced, one draw per blueprint mesh. Vertex colour alpha is a material tag (255 metal, 0 team
   colour, 128 glow); skinned faces also carry detail-atlas data ("Unit detail textures").
 - A new unit model goes in a new partial file, with one `case` line in `UnitModels` (a shared file).
@@ -23,7 +49,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - `Rendering/`: `TerrainRenderer` (chunk meshes + per-pixel terrain shader (the strata, "Terrain strata" below), sky and water ("Water and sky" below), picking),
   `UnitRenderer` (GPU-instanced procedural models from `UnitModels`/`MeshBuilder`, one draw per blueprint mesh,
   team color per instance, turrets, construction holograms, sun `ShadowMap`), `EffectsRenderer` (projectiles +
-  pooled `ParticleSystem` for `EffectEvent`s, `QuadBatch` quads), `IconRenderer` + `IconAtlas` (procedural
+  pooled `ParticleSystem` for `EffectEvent`s; the door to the card is `EffectQuads`, see "The effects' door"), `IconRenderer` + `IconAtlas` (procedural
   strategic icons, crossfade with meshes; owner session 2026-12-01: F2 = `Hotkeys.StrategicIcons` / `--icons on|off`
   toggles `IconRenderer.Enabled`: off = no icons nor wreck dots, unit meshes at any distance (`MeshesVisible`,
   `UnitRenderer.UnitMeshFade`), props keep `MeshFade`), `Shaders` (GLSL 330 sources, one partial file per area in `Rendering/Shaders/`: `Shaders.Common.cs` (shared chunks),
@@ -58,8 +84,8 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - (R1) Instruments, on with `--perf-log` and in every `--screenshot` run, all off otherwise (a timer that is off costs about 2 ns): `PerfRun.cs` (the `perf-run:` line with the
   conditions of the run, the summary at exit), `FrameTimes.cs` (p50 / p95 / p99 and the worst frame with its stage), `LoopTimer.cs` (one
   `UnitLoop` per loop over all units; a new loop of that kind gets a value and one `using` line), `DriverTimer.cs` (time inside OpenGL
-  calls: the function pointers of raylib's library are replaced by timed ones), `MachineProbe.cs` (GPU clock and driver threads,
-  from `/sys` and `/proc`), `GpuMemory.cs` / `CpuMemory.cs` (MB by owner, and the memory of the process). Limits: with Mesa's glthread the driver time is only
+  calls: the function pointers of raylib's library are replaced by timed ones), `MachineProbe.cs` (GPU clock, driver threads, clock of the main
+  thread's core, temperature, from `/sys` and `/proc`), `MachineState.cs` (mains or battery and power profile, at both ends of a run), `GpuMemory.cs` / `CpuMemory.cs` (MB by owner, and the memory of the process). Limits: with Mesa's glthread the driver time is only
   the queueing, the work is on the line `driver threads`; the sim world is not walked (hard rule 3), so it is in `rest`. The wrappers
   cost time themselves: `--perf-plain` leaves them and the loop timers out. Reading and comparing the logs: `tools/test/client_log.py`.
 - (R1) The unit passes share the meshes' instance lists: opaque (`Draw`), then submerged and cloaked. A pass that gathers units starts with
@@ -81,9 +107,110 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   reason at the top of the file. The `state hash` line after a fixed-clock picture tells the sim from the client: equal hashes and
   different pixels = the fault is in the drawing.
 
+## The scene on Vulkan (VK5: `Rendering/Scene/`)
+
+- `Scene/ScenePasses.cs` (as long as the device) and `Scene/SceneMap.cs` (as long as the session): the world on Vulkan. `ScenePasses.Record` is
+  the order of the passes: "sun shadow" (when something casts), the foam of ships, "world" (what is solid, then the sky; 4 samples or 1, color and depth resolved in the pass),
+  what the water mirrors and shows (only with water in sight, "Water" below), "blended" (over it, below), "bloom", then "composite" (tone map, grading, soft edges or enlargement) into the frame's picture. The ground has no meshes: `ground.vert` reads a row per corner of the map, all pieces of 64 x 64 cells
+  share one index list per level. The picture of the world is `R11G11B10F` at every quality level (`Rgba16F` cost 0.5 ms more at 1080p with 4 samples, so
+  the `fp16` switch means nothing here): **what draws something solid into it ends with `ToWorld` of `world.glsl`**, whose grain hides the format's coarse
+  steps. The menus' moving map is a `SceneMap` of its own (`MenuBackdrop`). What depends only on the place is `GroundAt` in `ground.glsl` (R11); it reads only the
+  layers that can show, between two limits of weight (0.19, 0.81) that follow from `HeightStrength` and `BlendDepth` of `TerrainStrataRules`: who changes those changes these (`TerrainStrataTests` holds them). The light of the biome's sky is integrated once per
+  map (`SceneSky.Light`).
+- "blended" (VK6, `ScenePasses.Blended`): one sample, into the resolved picture. Order: water, holograms and the cloaked (`UnitPass.DrawOver`), what lies under the water, effects, shields, last what `Draw3D` collected.
+  `_solidDepth` hides what is behind it and may be read in the same pass (`AheadOf` in `view.glsl` makes map units of it); nobody writes depth there. Edges are made soft by
+  the shader. Its pipelines are premultiplied, 1 sample, and never end with `ToWorld`: the card rounds again after blending.
+  **Who adds to it** fills its own two functions, `Declare...` (what it reads, before `Begin`) and the draw, with a pipeline of its own. The water (`DeclareWater`,
+  `Water`) draws first, over what is solid. It leaves no depth, so what stands in it asks the water's level itself: a dome's wall, a flat square of the effects. What is under water is a list
+  of the effects (`EffectQuads`) and is drawn over the water, as smoke is. The clock of the waves is set by `EffectsRenderer.Collect`, once a frame, which also
+  leaves the stamps of the foam.
+- Bloom (passes "bloom", `scene-bloom.frag`): five halvings of what is above 1 in linear light (softly from 0.75 on: sand at noon must not glow), then up again
+  into targets of their own, each the level of its size plus the smaller one enlarged: nothing is blended and no picture is written from compute. The composite
+  adds it at `PostFx.BloomStrength` before the tone map.
+- Point lights: `Lights.Fill` puts what `LightGrid.Select` and `Bin` choose into one buffer (`lights.glsl`), once per frame in `ScenePasses.Record`; a shader
+  gets its address and multiplies `LightsOn` by its own color. Lights that effects add for a frame must be there before `Record`; who brings the effects (VK6)
+  calls `Lights.Update` for the timed ones. On the ground 256 of them with full cells cost about 1.8 ms of "world" at 1080p with 4 samples (Radeon 780M at 1050
+  MHz, under load), and 0.4 ms of the main thread to choose.
+- The sky (`Scene/SceneSky.cs`, `sky.glsl`) is the last thing in "world", at depth 0 with `GpuPipeline.DepthKept` (tests depth, writes none), so only where no
+  ground is. One sky at every quality level, also below the horizon, where it is what lies round the map: from the haze to the biome's dark `Abyss`.
+- Deposits (`deposits.vert/.frag`, the list in `SceneMap`): one instance each, a net of 6 x 6 cells that takes its heights from the ground's corners, so it
+  lies on slopes too. Never smaller than 5 (mass) or 10 pixels (hydrocarbon). The vertex shader reads the fog grid and drops what was never explored.
+- Water (VK6): `Scene/WaterMap.cs` holds what belongs to a map (null on a dry one), `Scene/WaterPasses.cs` the passes. `WaterMap.OnScreen` answers first, on the
+  processor, whether water can show at all and in which rectangle of the screen: from the wet part of each square of 64 x 64 cells. The foam of ships
+  (`wake.glsl`) is a grid of cells that hold **the moment at which their foam is gone**: nothing fades it, a stamp only moves that moment forward
+  (the greater wins, so the order does not matter), and a frame without stamps has no pass. OpenGL fades a texture 20 times a second instead, and blurs it. The stamps
+  and their clock are those of `WaterSky`; `EffectsRenderer.Collect` queues them before `ScenePasses.Record`, `WaterPasses.Wakes` takes them there. Two cells a map unit, at
+  most 2048 on a side.
+- The surface (`water.vert/.frag`) is the first draw of the pass "blended", one instanced draw of whole squares, and none when `OnScreen` finds nothing. How far
+  the light goes through the water comes from the depth behind the pixel (`_solidDepth`), at every distance; its color and where it ends from the ground's corners, softened
+  over one pixel by the shader because the pass has one sample. It covers what lies behind (alpha 1) and shows it again from a copy, bent by the waves and tinted for each color: the pass "behind the water"
+  (`WaterPasses.Copy`, only the rectangle of `OnScreen`). Haze and fog of war fall on its own light only, the picture behind has had them. The reflected sky is read with a third
+  of the waves' slope (with all of it the clouds tear into spots); waves finer than a pixel fade out, and what they would have done to the sun's light widens its glitter and makes it weaker (`Glitter`):
+  without it a lake seen from far above was one mirror, white as snow from shore to shore. All foam is torn by one pattern (`Torn`): three sizes of noise that
+  lie turned to each other, read only where there is foam. One size along the axes of the map drew a mosaic of squares, taken at first for the cells of the foam's grid. Lava and the plain water of Low (`--watersky off`) are branches
+  of the same shader: a two-color sky, no wakes, no waves at the shore.
+- The sky for what mirrors it (`Scene/SkyPicture.cs`, pass "sky by direction"): the sky's own function for the upper half, by direction (`sky.glsl`), 128 x 128, without the
+  sun's disc, drawn only in a frame with water in sight that mirrors (`WaterPasses.Mirrors`): 0.02 ms, and about 0.12 ms less in the water at 1080p than the function in each pixel. All of it is seen from one place, the camera's focus: when the camera
+  moves, the clouds in the water move on the screen as they would with a place of their own for each pixel. It belongs to the scene: the metals of the units (R4) may read it.
+- What stands beside the water shows in it (`WaterPasses.Mirror`, `water-mirror.frag`, pass "water mirror"): a picture half the size, found by following the mirrored
+  ray of the still surface over `_picture` and `_solidDepth`, 16 steps up to `WaterMap.Highest` and then halved; its alpha says where something was found, and the waves move
+  the place where `water.frag` reads it. Only what the screen shows can be in it, and only what is solid: elsewhere the water keeps the sky. All pixels take the same steps: a different
+  start for each made a comb of the upper edges and cost half as much again, because neighbours no longer read neighbouring depths. Its price is the reading of the depth; a quarter of its pixels
+  still took 0.6 of the time. `--wake x,z,radius` lays foam by hand, for the pictures of the tests.
+- What the water costs, card ms at 1080p on the Radeon 780M (archipelago, `--bare`, Release, 2026-12-24, mains, profile `performance`, quiet machine, two or three runs within 0.12). The
+  water of Vulkan is cheaper than OpenGL's near and far, and so is its ground since it reads only the layers that show (before: "world" 5.51 and 3.84):
+
+  | camera | Vulkan | OpenGL |
+  |---|---|---|
+  | 40 | 5.2: world 3.09, blended (the surface) 0.96, water mirror 0.48, composite 0.30, bloom 0.22, behind the water 0.16 | 6.83: ground 3.89, water with its copy and mirror 2.20, resolve 0.27, post effects with bloom 0.41, sky 0.07 |
+  | 200 | 4.95: world 3.40, blended 0.61, composite 0.31, bloom 0.23, water mirror 0.22, behind the water 0.16 | 5.75: ground 2.61, water 2.07, sky 0.35, resolve 0.30 |
+- Fog of war: `FogRenderer.Update` fills the two grids on both paths with the same dirty strips; `Fill` puts their numbers into the frame's block, and
+  `VulkanFogNumber` is the current one for whoever draws flat (the minimap).
+- The sun's shadow (`Scene/SunShadowFit.cs`: which square of ground, and the matrix into it, summed in double so that the texels lie still on an 81 km map):
+  pass "sun shadow", 2048 x 2048 depth, before "world", and only when something can cast (units, that is a game nearer than the icons' distance): else there is no pass and shaders get number 0. The bias is in map units, taken from the texel's size (`Sun.Direction.W`, `Sun.Color.W`), so it
+  does not move with the camera's height.
+- What `Draw3D` draws (range rings, order markers, ferry routes, building ghosts, hit boxes): `VulkanDraw3D` collects one `WorldShape` a line, disc or triangle,
+  `VulkanFrame.Begin` empties the list, `Scene/WorldShapes.cs` draws it in one instanced draw. So every `DrawWorld` of the frame comes **before**
+  `ScenePasses.Record`, and what comes after it does not show. It is the last draw of the pass "blended", over sky, water and effects; it tests
+  depth and writes none. "Without depth test" is a bit of the row, not a state, so the order of the calls stays the order on the screen.
+  Lines are 1.5 pixels wide at 1080 lines, never under one. Range rings are cut every 3 map units on Vulkan, so that they follow the ground. A circle has only the pieces that
+  the camera of `FrameView.Current` can tell from an arc (12 to 256).
+- Units (R4): `GameSession` holds a `UnitPass` (`ScenePasses.LoadUnits`: the models of the game's factions), `FrameVulkan` brings it to the tick, `ScenePasses.Record` chooses who is seen with
+  the frame's own `View` and shadow matrix and draws them before the sky; the menus pass none. **Fog of war: only `SimSnapshot.Units` is drawn**, which the runner has filtered for the
+  player; the table on the card keeps old rows of units that went out of sight, and no list may name them (`SceneUnitsTests`). What is not in that list of units or not solid (last-seen
+  structures, cargo, the dying, building sites, the cloaked: R5) comes from the same snapshot by `SpecialUnits`. Parts that move near the camera: gpu.md "Moving parts". Not shown yet: jointed models (`UnitLook.Cad`: no unit of the game has one, only a model swap). `--gallery` (`UnitGallery`, one list for both engines) adds rows of the frame too, with models that `MeshPool` takes beside those of the blueprints (`extra`).
+  Contract, tables, levels, numbers and what R5 finds ready: gpu.md "Units". Unlike gl, an aircraft beside the picture throws its shadow into it (gl casts only what is in the picture), and
+  what is small on the screen is drawn by a shorter pipeline, chosen by map units a pixel and not by the level of detail.
+- Trees and rocks (VK7): `Scene/PropRow.cs` is one row of 48 bytes, `Scene/PropRows.cs` gives each prop of the `SnapshotMirror` a row for
+  as long as it exists and says after `Follow` which runs of rows changed; only those go to the card. A fall, a fire and its embers are functions of the time from the
+  tick of the fall and the tick at which the fire ends, so a tree that burns out changes nothing in its row unless its mass does. The rule stands twice, `PropRow.At` and
+  `props.glsl`, and `PropRowsTests` compares them. After a full snapshot or a replay that jumps every prop is compared,
+  and still only what differs is sent. The cells of 32 units hold numbers of rows, grouped by mesh; `Choose` lists those of the visible cells, near or far by the middle of the cell.
+  `SceneProps.cs` (one per map, `SceneMap.Props`; none in the menus) holds the buffers and the 16 meshes and is updated by the session **before** `EffectsRenderer.Collect`: burning trees give
+  their light, flames and smoke there, for the same frame. It draws the time between the two snapshots, as the units do. `PropPass.cs` draws in "world" before the sky, at most 16 draws. The place of a corner is a
+  function of its own in `props.glsl` (`Placed`), for a second view as the sun's. Being solid there, they stand in the water's mirror and are seen through it with no line of their own. Trees cast no shadow (V10).
+  Measured (2026-12-24, 1080p, Release, beside other work, so only a hint): choosing and drawing take the processor 0.01 ms a frame on maps of 1024 and 4096 (9,600 and 167,000 props), gl 0.1 to 0.7;
+  the card's part is 0.1 to 0.3 ms, on gl 0 to 0.4, hardly more than the scatter of the runs. Nothing is sent when nothing changes. A snapshot that changes more than 64 separate runs sends everything from the first to the last:
+  100 burning trees at once cost up to 256 KB (1024) or 1 MB (4096), 20 at once 1 KB. The comparison of every prop takes
+  7 ms on the full 4096 map, once; else only what a snapshot names is looked at, and a frame takes at most one snapshot. All 16 meshes of every biome are closed and wound outward, so they are drawn with the fronts alone (`GpuPipeline.FrontOnly`): through the holes of a burning crown
+  one sees what stands behind the tree, not the crown from within.
+- **Wrecks (VK7)**, `WreckRows.cs` (no card), `SceneWrecks.cs` (buffers, `WreckPass`), `wrecks*.glsl|vert|frag`; they hang on `SceneMap.Wrecks`, made by the game after its units.
+  - A row (`WreckRow`, 48 bytes) is written when the wreck appears or changes and never otherwise: place, heading, four numbers of its id, the mass left, the tick it appeared. How it leans, sinks, cools and fades is a function of row and time in the shader (`PoseOf`, `Lie`); C# has only `WreckRow.At`.
+  - **Who is known**: only what is in the `SnapshotMirror` has a row (the simulation filters by the fog of war), in the state last seen. **Who is seen**: `Settle` asks `DeathAnimator.WreckVisibility`, once a frame and only for the young.
+  - Order in a frame: `SceneWrecks.Update` before `EffectsRenderer.Collect` (smoke and light), `Choose` (with `Settle`) after it: `WreckVisibility` remembers "no sequence" for ever when it is asked before the sequence began, so a new row is hidden until `Settle`.
+  - What a loaded game, a replay that jumped or a change of the player shown (`SnapshotMirror.ViewArmy`) brings is old (`LongAgo`): it does not glow or sink again.
+  - Embers light the ground with at most about 120 lights of the frame's 256 (`SceneWrecks.LightShare`): of a field of 1,000 fresh wrecks the first 256 took all, in patches.
+  - The models are the units' (`MeshPool`, all levels, chosen by size on the screen); rubble is the model behind the last blueprint. A list for the camera and one for the sun's shadow, sent only when another; one indirect call in each of the two passes. A list entry: the row, and in the upper 8 bits how much of it the death sequence hides.
+- **Who adds to "world"** (units, trees and rocks: what is solid): each kind of thing sets its own pipeline and pushes again, before the sky. What is blended (water, effects, domes) goes into
+  "blended" and cannot end with `ToWorld`: the grain is for solid things; the shapes of `Draw3D` stay the last draw there.
+- `BareScene.cs`: `--bare` leaves out of both paths the parts that Vulkan does not draw yet, named in one constant (`NotOnVulkan`): the module that
+  brings a part takes it out there, and out of the list by hand in `FrameViewTests`. Without the flag OpenGL draws everything. No scene of the game is empty by itself, hence the flag and not a mask.
+- `FrameView` is the same on both paths: OpenGL takes the matrices from raylib, Vulkan makes them from the camera (`FrameView.Of`, once, at the start of the
+  frame); a point of the screen becomes a direction only through `FrameView.Ray`, which needs no far plane.
+
 ## Frame pipeline (V1: `Rendering/PostFx.cs`, `Rendering/PostFxMath.cs`, `Rendering/Shaders/Shaders.PostFx.cs`, client only)
 
-- Order in `GameSession.Frame`: `ClearBackground` → `PostFx.BeginScene` (binds the scene target and clears it) → the 3D
+- Order in `GameSession.Frame`: `Draw2D.Clear` → `PostFx.BeginScene` (binds the scene target and clears it) → the 3D
   pass (terrain … effects, shields), then the 3D overlays `Hud.Draw3D` (placement + queued build ghosts) and
   `SandboxController.DrawTool3D` still inside the target → `PostFx.EndScene` (stage `postfx`) → the 2D in window pixels:
   `NukeFx` flash overlay, icons, health bars, HUD, cursor, `--screenshot`. Nothing 3D draws after the composite: the
@@ -267,7 +394,9 @@ Tests: `CybranModelTests`, `CybranSceneTests`, `StatusFxTests`.
   (choreography when the manifest has drivers; `JointParade` of the joints without
   one, copies together by name; all of them together; each clip) → `StagePlayer` (the game's own `CadAnimator`, then the parade) →
   `CadStage` (sheet, video through `ffmpeg`, window). A still frames the pose it shows and the rest pose; a running picture frames all that
-  its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Its shader (`StageShader`) is its own:
+  its step sweeps, so its camera stands still. Fixed time steps, so a run repeats to the pixel. Who draws a picture stands behind `IStagePicture`: `StageGl` (twice the size, then smaller) or `StageVulkan` (4 samples;
+  a tile's size is the window's, which for a file is only a size; the whole model one draw, each corner with its node's number; `CadMesh.Build` keeps the chunks
+  for it instead of making raylib's meshes). A picture is read top row first on both. Its shader (`StageShader`, `Shaders/stage.*`) is its own:
   no terrain, shadow map or fog, so the stage judges shape and motion, not the game's look. Limits: thrusters and lights have no effect
   there, health only darkens the paint, nothing drives a joint by itself before G2 (a model without `model.json` shows its parade).
   What the user got wrong (arguments, files, `ffmpeg`) is a `StageError`: `Program.cs` prints its line and exits 1, no crash log; any
@@ -533,7 +662,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   and the camera is within `AnimNearDistance` 110 u; a near unit draws `BodyNear` / `TurretNear` + each part's
   instance (per-slot `Motion` keeps the distance travelled for the gait and the treads; `FitWalker` tilts a walker
   onto `GroundPlane`); everything else takes the rigid path unchanged (the LOD path included). Draw calls grow by
-  the part meshes in use (one per part per model, instanced); `--perf-log` prints the average unit draw calls.
+  the part meshes in use (one per part per model, instanced); `--perf-log` prints the average unit draw calls. `--gfx vk`
+  draws the same rigs by the same rules from one buffer of bones, no draw more: gpu.md "Moving parts".
 - Tread scroll: tread parts are wide meshes (`InstancedMesh(mesh, wide: true)`, `InstanceDataWide`: + `Data2` at
   attribute location 15, stride 96 bytes; other meshes leave location 15 disabled = (0,0,0,1)). `Data2` = (phase,
   1, half track height, 0); the unit vertex shader passes it as `vTread`, the fragment shader shifts the object
@@ -578,7 +708,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
 ## Lights, smoke and damage states (V7, client only: `Rendering/LightGrid.cs`, `Rendering/Lights.cs`, `Rendering/DamageFx.cs`, `Rendering/Ribbons.cs`, `Shaders/Shaders.Lights.cs`)
 - **Dynamic point lights.** `LightGrid` is the pure maths (`LightGridTests`): struct `PointLight` (position, radius
   where the light reaches 0, colour premultiplied by intensity), `Fade` (fast rise over 8 % of the life, quadratic fall),
-  `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target,
+  `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target; from the camera itself when it is lower than the upper one,
   clamped to the map + 40 u), `Select` (the `MaxLights` = 256 strongest touching it, strength = luminance × radius,
   ties in input order) and `Bin` (32 × 32 world-XZ cells over the rectangle, at most `PerCell` = 8 lights per cell,
   those that give the most light inside the cell: a cap by global strength showed the cells' edges on lit ground, R1; in a crowd a faint edge still shows, `Lights.GridInfo` after a screenshot measures it; sizes tried: table below). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in
@@ -611,7 +741,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   carries a flickering frame light. 1 / 2 / 3 emitter spots for footprints < 5 / < 12 / larger, at a hash of the unit
   index on the upper part of its `Visual.Size` box (always the same spots); smoke rate grows with damage and size;
   aircraft leave thinner, shorter-lived smoke (a trail as they fly). `DamageFx.Update` (called by
-  `EffectsRenderer.Draw`) is stateless: a Poisson draw per frame from the rates, scaled by the particle LOD (capacity
+  `EffectsRenderer.Collect`) is stateless: a Poisson draw per frame from the rates, scaled by the particle LOD (capacity
   unchanged); skips units under construction, cloaked, submerged or past 320 u. The char is the unit shader's: the
   team colour's instance w carries `DamageRules.ShaderW` = -damage (0 at half health, -1 dead), **negative** so it
   never collides with the death sequence's packed w (`DeathAnim.PackShaderW`, ≥ 0); the shader reads
@@ -621,6 +751,20 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   camera), a wrapped sun term (× 0.58 .. 1.18) and the dynamic lights scaled by the smoke's own brightness (dark smoke
   only tints near fires). `Lights.ApplyParticles` sets the camera basis, `sunDir`, `smokeLit` (= `Lights.On`) and the
   light textures for both programs.
+- **The effects' door** (VK6). The rules (`EffectsRenderer.Collect`: spawn, age, lights, clock of the water) write quads into `EffectQuads` lists: decals, under
+  water, alpha, additive, projectiles and beams. Behind them stands `QuadBatch` on OpenGL (four corners a quad; pool particles go to `ParticleInstances`) or `EffectRows`
+  on Vulkan: a row of 48 bytes a quad (`EffectRow`), the vertex shader makes the corners. A row has no camera and no free corners: `Billboard` / `Streak` always face the
+  frame's camera, and the nuke's draped squares are rows of their own (`EffectRows.Net`, cells and lift; heights in the shader). `EffectsRenderer.Draw` is OpenGL's half only.
+  Vulkan's is `EffectsRenderer.Upload` -> `Scene/EffectsDraw`: all lists in one buffer, one premultiplied pipeline (`effects.vert` / `.frag`), rows that add light write alpha 0 (fire and glow 0.4 of their strength: added without end, a dying fleet was one white hole),
+  so smoke and glow are one draw. Order: what lies on the ground among the covering lists, every standing quad (covering lists, then light), what lies on the ground and adds light.
+  What lies flat has cells that take the ground's height (`HeightAt` in `ground.glsl`, or the water's), so a scorch never sinks into a hill: `EffectRows.Flats` 4 x 4 in one draw,
+  a square over 10 units is a draw of its own among the `Nets`. Smoke, fire and glow fade over 0.35 of their size (at most 1.5 / 0.8 units) where they meet `_solidDepth`.
+  `Collect` runs before `ScenePasses.Record` (it sets lights and clock), `Upload` between the two; a frame forgets its rows once drawn, so a menu's map shows none.
+- **Shield domes** (VK6). `ShieldRenderer.Collect` holds the rules for both paths (comes up, collapses, hits, order far to near) and leaves `Rows` (`ShieldRow`, one a dome);
+  `ShieldRenderer.Draw` is OpenGL's half, `Scene/ShieldsDraw` Vulkan's: one instanced draw in the pass `blended`, after the effects. There is no mesh: `shields.vert` makes the smallest
+  upright square of the screen that holds the dome, `shields.frag` finds where the ray of the pixel enters it and leaves it, so both walls come in the right order in one draw, the
+  outline is round and smooth without samples, and the camera may stand inside. A wall fades over 0.7 units before `_solidDepth` or the water's level (water leaves no depth), and with the
+  fog of war (`Visibility`, as on OpenGL). A row carries `ShieldRow.Hits` = 6 ripples; `shields.glsl` and `shields.frag` have the 6 written out.
 - **Soft particles.** `EffectsRenderer.Draw` calls `Lights.CaptureDepth` once a frame after the opaque pass and the
   water, before the particles: `PostFx.CopyDepth` blits the scene depth (a renderbuffer, MSAA or not) into a
   DEPTH_COMPONENT24 texture of the scene size (its own FBO, `_color` as a never-written colour attachment for GL 3.3
@@ -715,7 +859,7 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   water draw consumes them in a ping-pong R16 texture over the map (`WakeSize`): a decay pass every 0.05 game seconds
   (`WakeDecay`: down to `WakeFloor` 2 % over `WakeLife` 20 s, a slight blur), then the stamps with MAX blending. The
   stamp pass sets its ortho matrices with `Rlgl.SetMatrixProjection` / `SetMatrixModelView` and restores them:
-  never `rlPushMatrix` / `rlPopMatrix` of both modes inside `BeginMode3D` (rlgl has one stack and a modelview push
+  never `rlPushMatrix` / `rlPopMatrix` of both modes inside `Draw3D.Begin` (rlgl has one stack and a modelview push
   redirects to its CPU transform: the pops came back swapped and the rest of the frame's raylib-MVP draws vanished).
   Clock: `WaterSky.SyncClock(tick, alpha)` from `EffectsRenderer.BeginNaval` = `WaterSkyMath.GameClock`, the drawn
   snapshot's game time (tick and render alpha, never the frame rate: a held shot-list tick draws the same clouds and
@@ -784,6 +928,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   brightness; UEF glows, glass, treads and the team faces are kept. The team colour stays where V3 puts it: only on
   the faces tagged by the alpha mask (the unit shader's `vColor.a < 0.25` branch). Strategic icons and the minimap
   colours are untouched.
+  On OpenGL bodies and turrets do not show this palette: `MeshBuilder.Build` copies the colours before `BakeAo` tones them. Vulkan tones first (`ModelMesh.ToneFirst`, R4): UEF bodies are
+  steel blue and not warm grey, Cybran ones hardly differ, and the white panels (the commander's top too) are white on both.
 - Biome presets, set together: exposure and grade (`PostFxMath.GradeFor(biome)`, frame pipeline on; Low has no
   grading), the sun direction, sun colour and ambients (`BiomePalettes`, every preset). Temperate = identity grade.
   Desert: saturation 0.80, neutral gain, exposure 0.94, a less orange sun (1.08, 0.99, 0.86) and ground bounce.

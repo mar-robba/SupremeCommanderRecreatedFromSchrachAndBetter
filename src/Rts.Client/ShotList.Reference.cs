@@ -1,6 +1,6 @@
 using System.Globalization;
-using Raylib_cs;
 using Rts.Client.Rendering;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -73,6 +73,7 @@ public static partial class ShotList
         string file = OptionalValue(args, "--reference") ?? ReferenceFile, outDir = Value(args, "--out") ?? "screenshots/reference";
         string? a = Value(args, "--a"), b = Value(args, "--b"), against = Value(args, "--against"), line = Value(args, "--line");
         bool two = a != null || b != null;
+        _engine = EngineOf(args);
         if (two && against != null) throw new ArgumentException("--against compares with an earlier run, --a / --b two new ones: not both");
         if (against != null && !Directory.Exists(against)) throw new ArgumentException($"--against: no folder {against}");
         if (against != null && Path.GetFullPath(against) == Path.GetFullPath(outDir)) throw new ArgumentException("--against and --out are the same folder");
@@ -188,16 +189,7 @@ public static partial class ShotList
     }
 
     /// <summary>Any PNG as RGBA; null = missing or unreadable.</summary>
-    private static unsafe AbImage? LoadAb(string path)
-    {
-        if (!File.Exists(path)) return null;
-        var img = Raylib.LoadImage(path);
-        if (img.Width <= 0 || img.Height <= 0 || img.Data == null) { Raylib.UnloadImage(img); return null; }
-        Raylib.ImageFormat(ref img, PixelFormat.UncompressedR8G8B8A8);
-        var res = new AbImage(img.Width, img.Height, new ReadOnlySpan<byte>(img.Data, img.Width * img.Height * 4).ToArray());
-        Raylib.UnloadImage(img);
-        return res;
-    }
+    private static AbImage? LoadAb(string path) => Png.TryLoad(path) is { } p ? new AbImage(p.Width, p.Height, p.Rgba) : null;
 
     /// <summary>The comparisons of one run: a line each, a picture of the differences in <c>OUT/diff</c>, the count.</summary>
     private sealed class Tally(string outDir, AbTolerance tol)

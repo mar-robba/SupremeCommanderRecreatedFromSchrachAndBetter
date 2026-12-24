@@ -76,9 +76,13 @@ public sealed partial class EffectsRenderer
         return MuzzleMath.Fired(t, shotTick, _shotTick);
     }
 
+    /// <summary>(R5) Who knows the barrels on <c>--gfx vk</c>, begun for the frame before the effects are; null on gl, and where only icons are drawn.</summary>
+    public UnitBones? Bones;
+
     private bool TipOf(SimSnapshot cur, UnitHandle src, int weapon, int barrel, out Vector3 tip)
     {
         tip = default;
+        if (Bones != null) return Bones.TryMuzzle(src, weapon, barrel, FrameView.Current.CamPos, out tip);
         return Units != null && !src.IsNone && src.Generation != 0 && Units.TryMuzzle(cur, src, weapon, barrel, out tip);
     }
 

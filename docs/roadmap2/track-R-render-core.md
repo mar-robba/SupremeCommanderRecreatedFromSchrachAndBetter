@@ -25,7 +25,7 @@ refactoring verso vulcan il progetto deve essere robusto dalle proprie radici im
   The speed comes from R3-R9, which are kept. What Vulkan gives is the base: errors reported by name instead of a wrong picture, no hidden state,
   memory and loading under our control, tests that draw without a screen, and techniques that OpenGL does not give on every card (EXTERNAL section 6).
 - **Units are ported once.** They are not copied to Vulkan as they are and rewritten afterwards: they arrive already in the tables of section 5.
-- The game stays playable at every commit: the OpenGL path is the default, frozen, until VK8.
+- The game stays playable at every commit: the OpenGL path was the default until VK8's switch (2026-12-24); it stays, frozen, behind `--gfx gl` until it is deleted.
 - 20 modules, about 26,800 lines (24,100 if neither R10 nor R12 is needed), against 13 and 14,500 of the first plan.
 
 ## 1. Where the project is (evidence)
@@ -131,6 +131,21 @@ back: the laptop then holds the GPU at 920-1,420 MHz and the CPU near 2 GHz. **A
   post 1.0, sky, props and icons about 0.35 each.
 - Not measured: the far corner of the 4096 map at the closest zoom (does it tremble?). It wants 7,000 MB free and the machine had 6,300-6,400.
 
+**The same crowds on both engines** (2026-12-24, 22:16, commit 4aec998b, `--scene crowd:16k`, 900 frames, 1080p, ms; mains, profile `performance`, chip under 62 °C before each run, nobody building; two runs
+each in turn, the median of three where two differed by more than 5 %). OpenGL is as fast as R1 measured it, so Vulkan's gain is the engine's.
+
+| 16k units, camera | Card: OpenGL | Card: Vulkan | Processor: OpenGL | Processor: Vulkan | Whole frame: OpenGL / Vulkan |
+|---|---|---|---|---|---|
+| fight 110 | 11.4 | **10.9** | 8.2 | **4.2** | 11.7 / 11.1 |
+| fight 200 | 13.5 | **11.5** | 12.6 | **5.6** | 14.6 / 11.7 |
+| fight 700 | 5.5 | **5.0** | 5.5 | **2.3** | 6.3 / 5.2 |
+| march 110 | 9.1 | **8.4** | 6.3 | **2.2** | 9.4 / 8.6 |
+
+- The processor's work is halved or better, the card's falls by 4 to 15 %: **from here on the card alone sets the pace**; its largest pass is "world" (8.4-8.6 of 11), which R7 cuts.
+- Left aside: the first runs of fight 200, dearer on the card on both engines (17.3 and 14.8), cause not known. Without `--fixed-clock` the faster engine shows a moment up to 3 s earlier of the same fight.
+- Parts that move near the camera are not in Vulkan's numbers yet (R5 b): cameras nearer than 110 are timed after it.
+- The stage `units` (tables and lists of the frame, R5 a's aim 0.1 ms) takes 0.16 ms marching and 0.21 fighting: the aim is not met, by a tenth of a millisecond; nobody hunts it.
+
 ### 1.6 A fault found while reading, confirmed and repaired: the ground did not receive the dynamic lights
 `TerrainRenderer.Draw` bound the light textures on slots 12 and 13 (`R/TerrainRenderer.cs:126` → `R/Shaders/Atmosphere.cs:45` → `R/Lights.cs:22,
 96-101`), then `BindStrata` put two strata textures on the same slots (`R/TerrainRenderer.cs:133`, `R/TerrainRenderer.Strata.cs:18, 82-83`). From
@@ -189,8 +204,13 @@ open code and published talks: the two pages named at the top.
    Then the CPU one stays as the reference.
 4. **One path at the end.** OpenGL lives only while the new path is incomplete, frozen: no feature is added to it, and VK8 deletes it. No fallback for
    cards without Vulkan 1.3: a clear message instead. "Low" is a look, not another renderer.
-5. **Each step is compared with a reference.** OpenGL against Vulkan: the same frozen frame, two runs, a small tolerance fixed by R1 and VK5 (two APIs
-   do not round alike) and the difference image looked at. Vulkan against Vulkan: zero different pixels, on the processor-only driver.
+5. **As good as today or better, not a copy of it** (owner, 2026-12-23: WORKFLOW "Owner decisions"). OpenGL against Vulkan: the same frozen frame on
+   both, looked at side by side to find **faults**: something missing, wrong, unreadable or flickering, or a picture that looks worse. Those are
+   repaired. What is only different stays: no cause is searched, no tolerance is fixed. **What Vulkan can do better, in look or speed, is done the
+   better way** ("soprattutto se qualcosa si può fare meglio con vulkan la si faccia"): whoever writes a part asks first how it is best done on
+   Vulkan, and does not carry over a way that was only OpenGL's or raylib's. A better way that would make its module clearly larger is a line in
+   the report, and the orchestrator places it. The game itself stays (CLAUDE.md hard rule 12). Vulkan against Vulkan: zero different pixels, on the
+   processor-only driver (automatic, finds what a change broke).
 6. **What stands still is sent once.** Models, props, ground: only changes travel.
 7. **Detail follows the size on screen**, with one rule for every model: the error in pixels. Triangles, material, animation rate and shadow detail
    all read it.
@@ -246,19 +266,20 @@ E4 changes ────────────► changed props only (R9) ─�
 8. **Nothing is compiled during a battle**: every pipeline is made while loading and kept on disk for the next start.
 9. **Everything has a name** in RenderDoc: passes, buffers, textures.
 
-## 5. The contract (draft)
-Shared with track C (S2, S3). **R4 turns it into code as its first commit** (`R/Core/UnitRows.cs` + one GLSL include + a test of sizes and offsets);
-S2 uses it. A change after that needs both sessions.
+## 5. The contract
+Shared with track C (S2, S3). **It is code since R4's first commit** (2026-12-23), which is the reference for every field: `src/Rts.Client/Shaders/UnitRow.cs` + `row.glsl` (the row,
+VK3 and R3), `UnitTables.cs` + `units.glsl` (the other tables, and where a corner stands); sizes and offsets: `UnitTableTests`. S2 uses it. A change after that needs both sessions.
 
 | Table | Size | Content |
 |---|---|---|
-| **Unit row**, index = sim unit slot | 64 B, previous and current tick | position, scale · rotation (quaternion: heading, tilt, bank) · turret yaw and pitch, damage, build fraction · model, army, flags, first bone and count, tint |
-| **Frame row** | the same 64 B, rewritten every frame | what has no slot or is animated by the client: dying units, drones, ghosts, gallery, projectiles |
+| **Unit row**, index = sim unit slot | 64 B, previous and current tick | position, scale · rotation (quaternion: heading, tilt, bank) · turret yaw (of the map) and pitch, damage, build fraction · model (= the blueprint's number) and army, flags, first bone and count, tint (its alpha = how much, 0 = none). **Filled, not applied yet**: no shader reads the tint, `Stand` leaves the turret's pitch out (R5) |
+| **Frame row** | the same 64 B, rewritten every frame | what has no slot or is animated by the client: dying units, drones, ghosts, gallery, projectiles. The list of visible units names it with the top bit of the entry (`UnitEntry.FrameRow`) |
 | **Bone row** | 32 B, previous and current tick | quaternion, position, scale, in model space. The shader does not care who wrote it (CPU now, a compute pass later). Not a matrix: see below |
-| **Model row** | about 256 B, fixed | bounds · up to six levels (first index, count, error in units) · turret pivots, rest pose of the bones · material style and scale (today per-model uniforms, `UnitRenderer.Materials.cs`) |
-| **Vertex** | 24 B + 16 B for skinned faces | position, packed normal, colour + material tag, **one** bone number of 16 bits (a CAD model has up to 258 joints) · second stream: skin position, layer, distances to the edges (today 60 B, `MeshBuilder.Skin.cs:242`) |
+| **Model row**, index = the model of the unit row | 256 B, fixed | sphere, lowest and highest point · up to six levels (first index, count, first vertex, error in units) · up to six turret pivots (today's most: 5, Soul Ripper) · kind (waves, air), use and speed of the turret · material style and scale (today per-model uniforms, `UnitRenderer.Materials.cs`) · where its bones at rest are in the table of bones |
+| **Vertex** | 24 B + 16 B in a second buffer | position (of a turret: from its pivot), normal folded on an octahedron, colour + material tag, **one** bone number of 16 bits (a CAD model has up to 258 joints), pivot number · second buffer, which a shadow does not read: place on the face (2 half floats), layer, occlusion, automatic or not, repeats, distances to four edges (4 half floats) |
 
-- "Previous" is last tick's buffer: buffers rotate (three of them, so none is written while the GPU reads it), about 1 MB per tick at 16k units.
+- "Previous" is last tick's buffer. **Two buffers that change places are enough** (VK3's proof scene, 2026-12-23): `GpuDevice.Upload` copies through a ring, and the
+  card orders the copy after the frame that still reads the older buffer. A third one serves only who writes mapped memory directly. About 1 MB per tick at 16k units.
 - A flag says "no previous pose": new unit, teleport (a jump above `SnapshotInterpolator.SnapDistance`), slot reused by another generation.
 - Angles are stored unwrapped, so that both sides need only a linear mix.
 - **A bone is a rotation and a position, not a matrix.** A 3 × 4 matrix takes 48 B instead of 32, and the mix of two matrices shrinks a part that
@@ -271,6 +292,7 @@ S2 uses it. A change after that needs both sessions.
   8 and less beyond. At the closest zoom (0.2 units, since 2026-12-17) the vertices of one model move by 1-3 pixels against each other and the whole
   picture by up to 5, differently at every frame: a tremble (under 1 pixel on a 20 km map). With the camera first: 0.0001 pixels. The camera travels
   as focus and offset: its own position in one float32 would be up to 0.8 pixels off at that zoom.
+- **A turret with several pivots is in the mesh once for each**, so a unit is one entry and body and turrets are one draw. Over all 356 blueprints that adds 5,400 vertices to 605,000.
 - Bone 0 = body, bone 1 = turret, driven by the unit row; further bones read bone rows, or the model's rest pose when the unit has none. So a far unit
   costs one row.
 - What repeats in time (rotors, radars, treads, bob) is a function of time and phase in the shader. Recoil is a function of the time since the shot:
@@ -283,7 +305,7 @@ Two families: **VK1-VK8** build the base and carry the game over; **R1, R3-R13**
 VK2 and VK3 take its place. The other numbers did not change, because other files name them.
 
 Sizes: S about 700 lines, M about 1,500. Rules for every brief of this track, besides ROADMAP2 section 8: client only, no change to the sim or to
-`StateHash`; the comparison of rule 5 for every change that must not alter the picture; numbers before and after from the same session, with the GPU
+`StateHash`; the look for faults of rule 5 ("comparison" in the modules below means this) for every change that touches the picture; numbers before and after from the same session, with the GPU
 clock in the log; Low never costs more than before; no validation message; the LESSONS_INDEX sections 9 and 12 read first. **Until VK8, a new drawing
 feature is not added to the OpenGL path.**
 
@@ -347,6 +369,28 @@ feature is not added to the OpenGL path.**
 - **Checks**: a deliberate error in a shader stops the build with file and line; a wrong offset fails a test; a missing barrier written on purpose is
   reported; the proof scene without messages on both drivers, its CPU time at most 0.5 ms per frame.
 - **Risks**: over-building. No feature enters without a pass of this plan that needs it.
+- **DV1's numbers** (2026-12-23, `LAB proof --no-validation`, Release; Radeon 780M, radv Mesa 26.2.4; 1920x1080, 4 samples, 16,384 tanks, 594 frames a run, no window;
+  each cell the median of three runs taken in turns with 35 s of pause). The machine was **not quiet**: other agents' builds or tests beside every run, load 4.4 at the first, 2.0 at the last, card's clock 1,750-2,020 MHz (median of a run).
+  **Taken on battery** (profile `performance`): kept for row against matrix only; the row's own numbers are the ones on mains, below. The 0.5 ms is for the frame with the rows already filled: filling them and the 1 MB upload at a tick are apart (below).
+
+  | ms | row, 300 triangles | matrix, 300 | row, 60 | matrix, 60 |
+  |---|---|---|---|---|
+  | processor, a frame: median | 0.29 | 0.31 | 0.26 | 0.33 |
+  | the same, 99th percentile (the three runs) | 0.45 / 0.59 / 0.87 | 0.60 / 0.74 / 2.96 | 0.63 / 0.66 / 1.88 | 0.66 / 1.01 / 1.20 |
+  | card, sun shadow | 3.22 | 3.28 | 1.89 | 1.60 |
+  | card, tanks and resolve | 5.39 | 5.57 | 3.56 | 3.67 |
+  | card, both (the three runs) | 8.61 / 8.62 / 8.80 | 8.73 / 8.83 / 8.87 | 5.04 / 5.45 / 5.58 | 5.04 / 5.35 / 5.57 |
+  | processor, matrices and their upload, not in the frame above | - | 0.99 | - | 1.55 |
+
+  Tone map 0.23-0.27, text 0.005. Of the processor's 0.29: begin 0.045, record 0.144, send 0.096; the wait for the card is 8-9 ms, not counted. On top, at a tick only:
+  `Upload` of 1 MB of rows, median 0.10 with 300 triangles, 0.10 to 0.41 with 60; the formula that makes the rows, 1.2 (the scene's, not the engine's).
+- **The row cells on mains** (2026-12-24, 22:24, quiet machine, three runs within 0.02 but for the 99th percentile): 300 triangles: processor 0.19 ms, 99th percentile 0.41-0.44, card 7.1 (sun shadow 2.6, tanks and resolve 4.5);
+  60 triangles: 0.08, 0.42-0.48, card 3.8 (1.2 and 2.6). `Upload` 0.07. **The aim of 0.5 ms holds for the median and for the 99th percentile.**
+  - The 99th percentile over 0.5 ms here came from the machine (battery, other programs): on mains and alone it is under it.
+  - Row against matrix: 2 % less with 300 triangles, 2 % more with 60, both inside the spread of the runs: far from the 10 % that would change R4. The tank is rigid, so
+    the turret's turn of R4 (a sine and a cosine a corner) is **not** in the row's cell.
+  - Pictures at 1280x720: matrix like row but for 0.008 % of the pixels; the processor-only driver against the card: 0.13 % differ by more than 8 of 255. No validation message on either.
+  - Under Wine 10 on the same card, without a window (20 frames, 1280x720): equal to Linux to the last bit.
 
 ### VK4 Window, input, 2D and text (M, ~1,700)
 - **Goal**: `--gfx vk` opens the game's menus, complete, without raylib.
@@ -354,26 +398,25 @@ feature is not added to the OpenGL path.**
   scale; (2) `Draw2D` on Vulkan: one vertex stream per frame, one pipeline, textures by number, scissor, blend modes; (3) distance-field text as
   today; (4) icons, minimap picture, thumbnails; (5) screenshots and `--ui-*` flags without a window; (6) all menus and the empty HUD.
 - **Owns**: the Vulkan side of `Draw2D`, the SDL3 side of `Rts.Platform`. **Depends on**: VK1, VK3.
-- **Checks**: comparison of every menu and panel within the tolerance, text looked at enlarged; 5,000 rectangles and 2,000 letters at most 0.5 ms of
+- **Checks**: every menu and panel complete and usable (rule 5), text looked at enlarged; 5,000 rectangles and 2,000 letters at most 0.5 ms of
   CPU; every key binding tested on both window libraries; Wayland and X11.
 - **Risks**: Wayland does not let a program move the pointer freely: the camera's mouse capture must use the relative mode.
 
 ### VK5 The frame: sun, ground, fog, sky (M, ~1,900)
-- **Goal**: an empty map drawn by Vulkan, equal to today's.
+- **Goal**: an empty map drawn by Vulkan, as good as today's or better.
 - **Must-haves**: (1) the scene as a list of passes (`R/Scene/`), beside today's order in `GameSession.Frame.cs`, chosen by `--gfx`; (2) HDR target,
   4× anti-aliasing, bloom, tone map, grading, FXAA, render scale inside targets of fixed size (R13 needs it); (3) sun shadow map, light grid; (4) the
   strata ground, with what depends only on the place in **one** shader function (R11 needs it), drawn after what covers it; a cheaper path for Low,
-  which today pays more than Medium (ground 2.21 against 0.85 ms, R1); (5) fog of war, sky, deposits; (6) `Draw3D` for the overlays; (7) the tolerance of rule 5, fixed on the real
-  differences.
+  which today pays more than Medium (ground 2.21 against 0.85 ms, R1); (5) fog of war, sky, deposits; (6) `Draw3D` for the overlays.
 - **Owns**: new `R/Scene/*.cs` and the shaders; the OpenGL files are read, not changed. **Depends on**: VK3. Beside VK4.
-- **Checks**: comparison on the empty shots of every biome and at every quality level; GPU time per pass not above today's; no pipeline made after
+- **Checks**: every biome and every quality level looked at once for faults (rule 5); GPU time per pass not above today's; no pipeline made after
   loading.
-- **Risks**: the picture is the sum of many small choices (gamma, clamp, order): one pass at a time, each with its own comparison.
+- **Risks**: the picture is the sum of many small choices (gamma, clamp, order): one pass at a time, each looked at before the next.
 - **Measure again here**: a light grid of 32 cells × 16 lights in place of 32 × 8. It halves the step at the cell borders, and cost +0.51 ms GPU with 256
   lights on OpenGL (rendering.md "Size of the light grid").
 
 ### VK6 Water, particles, effects (M, ~1,900)
-- **Goal**: what moves and shines, equal to today's.
+- **Goal**: what moves and shines, as good as today's or better.
 - **Must-haves**: water with reflection and refraction, particles, ribbons, beams, shields, nuke, build and reclaim effects, decals, projectiles as
   they are today, selection rings and range rings, order lines.
 - **Owns**: the drawing side of `R/EffectsRenderer*.cs`, `R/TerrainRenderer.Water.cs`, `R/ParticleInstances.cs`, `R/ShieldRenderer.cs`,
@@ -381,7 +424,7 @@ feature is not added to the OpenGL path.**
 - **Checks**: comparison on the effect scenes with frozen particles; a battle filmed on both paths and looked at.
 - **Measured by R1**: the copy of the screen that refraction reads costs 1.0 ms a frame at camera 200, the water itself 0.3. Copy only where water shows, and nothing
   when none is in view.
-- **Risks**: blended effects depend on their order: keep today's.
+- **Risks**: blended effects depend on their order: a wrong one is seen as a fault; today's is known to work.
 
 ### VK7 Props and everything else that draws (M, ~1,300)
 - **Goal**: `--gfx vk` does all that the game does.
@@ -400,9 +443,16 @@ feature is not added to the OpenGL path.**
   deletion**: (5) the OpenGL files, the raylib side of the doors and the package `Raylib-cs` go; (6) CLAUDE.md (rule 5, the project list),
   ARCHITECTURE, `architecture/rendering.md` and DEV_GUIDE lose what spoke of them; LESSONS.
 - **Depends on**: VK7, R5, R6. **Needs the owner's yes** for the deletion.
-- **Checks**: whole reference set; nightly tier; a two-hour game and a one-hour replay without a validation message or growing memory; every row of
+- **Checks**: whole reference set looked at for faults, then taken again on Vulkan as the new reference; nightly tier; a two-hour game and a one-hour replay without a validation message or growing memory; every row of
   R1's table not worse, and the CPU rows at 16k units better.
 - **Risks**: a fault only other cards show. The fault report and the message of section 4.3 are there for that.
+- **State: the switch is in main since 2026-12-24 (94c9eaa4), parts 1 and 2 done; 3 and 4 not.** By the owner's word it went in without a review and without the merge gate.
+- **⚠ Not tested yet, to be done in future** (nothing here is optional before OpenGL is deleted). On the branch alone the four suites were green (67e4c9ed: Client 1,544, Gpu 94, Net 51,
+  Sim 1,006); of the join with R5 (b) only the build was tried. Missing: the review of 78c06554 and 67e4c9ed; `check.py merge` and `nightly` on main; the packages for Linux and Windows (a window
+  under Wine stopped after 17 pictures at VK2); the whole reference set and the thumbnails on Vulkan; a two-hour game and a one-hour replay (validation messages, memory that grows); `--validation`
+  seen red once in a Release build, and the layer missing there; `perf.py --client` with the Vulkan loads; the repaired `gfx_options.py` and `UiGallery`; cards other than the owner's.
+  **Jointed CAD models** (`owner/cad-vk` 657fdf0e, base R5 (b)): written, its last code and its tests never compiled, no picture seen, its docs already say that it works: not to be
+  merged before that is true.
 
 ### R3 Tick poses and unit lists (M, ~1,500)
 - **Goal**: a unit's pose is computed once per tick, and a frame visits only the units it needs. The largest CPU gain of the track, before any GPU
@@ -429,7 +479,7 @@ feature is not added to the OpenGL path.**
   levels of a pass in one indirect call; (7) per-model uniforms moved into the model row; V3's materials with their textures by number.
 - **Owns**: new `R/Core/{UnitRows,UnitTable,MeshPool,UnitPass}.cs`, the unit shaders, `R/UnitLod.cs`. **Depends on**: R3, VK5. Beside VK6. Research:
   Recoil's transforms (EXTERNAL section 6), Total War's selection (README).
-- **Checks**: comparison within the tolerance for the solid units of all 180 blueprints at cameras 20 / 110 / 200; at 16k units at most 100 KB per
+- **Checks**: the solid units of all 180 blueprints looked at for faults at cameras 20 / 110 / 200; at 16k units at most 100 KB per
   frame and about 1 MB per tick; selection at most 0.5 ms on one thread; GPU `units` not slower than R1's (± 5 %).
 - **Risks**: the vertex shader reads up to eight table entries per vertex: VK3's proof scene measures it first. If it costs more than 10 %, compute
   the final transform once per visible unit instead.
@@ -565,7 +615,7 @@ S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK8's switch = ⚑ RESTART PO
 - **Never together**: VK1 and any other module that edits client files; two modules on the unit shaders or on the list of passes.
 - **A point of no regret at every step**: until VK8 the default game is the OpenGL one, whole. R1, VK1 and R3 are worth having alone.
 - **What the owner sees, and when**: R1 explosions that light the ground (if section 1.6 is confirmed); R3 smoother large battles; VK4 the menus on
-  Vulkan (`--gfx vk`); VK5 an empty map; R4 the first units; VK8 the whole game, the same as today to the eye; then R7 armies of thousands without
+  Vulkan (`--gfx vk`); VK5 an empty map; R4 the first units; VK8 the whole game, as good to the eye as today or better; then R7 armies of thousands without
   slowdown; R8 legs and rotors that move at every distance; R12 a ground that keeps roads and scars; R13 steady 60 fps.
 - **To install before VK2** (Ubuntu's own packages, present in its archive on 2026-12-22): `vulkan-validationlayers`, `vulkan-tools`, `glslc`,
   `glslang-tools`, `spirv-tools`; RenderDoc from its site. They need the administrator's password: the owner runs one command.
@@ -574,6 +624,9 @@ S1 ─► R7 (CAD models)     R4 ─► S2, S3     VK8's switch = ⚑ RESTART PO
   dearest ones. The first plan's 90-130 $ used the older figure of 6-9 $ and was too low even for its own size. At about 2,000 merged lines per usage
   window (WORKFLOW "What a module costs") it is 12-14 full windows; the part before the restart point (19,200 lines, about 230 $) is some ten: **one to
   two weeks** with nothing else running (est.).
+- **Size as it came out** (2026-12-24, at VK5's merge): the seven modules in main took 0.8 to 1.5 times their plan in code (R1 and VK1 three to four times, VK1
+  mostly by script) and 30-70 % on top in tests: 17,800 lines of code, 7,300 of tests. Left before the switch, in code: the rest of R4 and VK6 1,500, VK7 1,300, R5 1,500, R6 1,000, first
+  part of VK8 1,200 = 6,500, with tests about 9,700. The steps wait for each other (R4 + VK6, VK7 + R5, R6, VK8): **3 to 4 usage windows** from the night of 2026-12-24 (est.).
 
 ## 8. Meeting points with the other tracks
 **The engine first** (owner, 2026-12-22): until VK8's switch, the **restart point** of ROADMAP2 section 5b, no other module of the project starts. The

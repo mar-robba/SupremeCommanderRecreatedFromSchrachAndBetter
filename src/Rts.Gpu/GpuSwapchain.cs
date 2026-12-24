@@ -4,7 +4,7 @@ namespace Rts.Gpu;
 
 /// <summary>
 /// The images of a window. Each frame: <see cref="Acquire"/> after <see cref="GpuDevice.BeginFrame"/>, draw into the
-/// texture it gives, leave it in use <see cref="GpuUse.Present"/>, <c>EndFrame(swapchain)</c>. A window of size zero
+/// texture it gives, <c>EndFrame(swapchain)</c>. A window of size zero
 /// (minimised) gives no texture: the frame goes on without showing anything. Resize, a change of vsync and a lost surface
 /// are followed by making the images again, at the next <see cref="Acquire"/>. End it before the device.
 /// </summary>
@@ -19,7 +19,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
     VkSemaphore[] _drawn = [];
     readonly VkSemaphore[] _acquired = new VkSemaphore[GpuDevice.FramesInFlight];
     uint _image;
-    bool _stale = true, _vsync, _surfaceLost, _suboptimal, _disposed;
+    bool _stale = true, _vsync, _surfaceLost, _suboptimal, _refused, _disposed;
     (int Width, int Height) _asked, _settled;
 
     /// <summary>
@@ -48,6 +48,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
 
     internal bool HasImage { get; private set; }
     internal VkSwapchainKHR Chain => _chain;
+    internal TextureHandle Image => _images[_image];
     internal VkSemaphore ImageReady => _acquired[_device.Slot.Index];
     internal VkSemaphore DrawingDone => _drawn[_image];
 
@@ -88,7 +89,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
         throw new GpuUnavailableException($"The graphics card {_device.Adapter.Name} offers no common picture format for this window.");
     }
 
-    /// <summary>The image to draw into, in use Undefined; null when there is nothing to show this frame.</summary>
+    /// <summary>The image to draw into, without content; null when there is nothing to show this frame.</summary>
     public TextureHandle? Acquire()
     {
         _device.Enter();
@@ -100,7 +101,9 @@ public sealed unsafe class GpuSwapchain : IDisposable
             if (width <= 0 || height <= 0) return null;
             // Against what was asked, not what was given: a size the driver corrects would be asked for ever.
             if ((_stale || _asked != (width, height)) && !Rebuild(width, height)) return null;
+            long from = System.Diagnostics.Stopwatch.GetTimestamp();
             VkResult result = _device.Api.vkAcquireNextImageKHR(_chain, ImageWait, ImageReady, VkFence.Null, out _image);
+            _device.StoodStill(from); // with vsync the frame waits for the screen here
             if (result is VkResult.ErrorOutOfDateKHR or VkResult.ErrorSurfaceLostKHR)
             {
                 _stale = true;
@@ -112,10 +115,14 @@ public sealed unsafe class GpuSwapchain : IDisposable
             _device.Check(result, "vkAcquireNextImageKHR");
             _suboptimal = result == VkResult.SuboptimalKHR;
             HasImage = true;
-            return _images[_image];
+            _device.Get(Image).Last = GpuUse.Undefined;
+            return Image;
         }
         return null;
     }
+
+    /// <summary>For tests: from the next frame the window has lost its surface and gives no other.</summary>
+    public void SimulateLoss() => _stale = _surfaceLost = _refused = true;
 
     internal void Present(VkQueue queue)
     {
@@ -146,7 +153,12 @@ public sealed unsafe class GpuSwapchain : IDisposable
         {
             Clear();
             FreeSurface();
-            MakeSurface();
+            try
+            {
+                if (_refused) throw new GpuException("simulated");
+                MakeSurface();
+            }
+            catch (Exception e) when (e is not GpuDeviceLostException) { throw new GpuSurfaceLostException(e.Message); }
             _surfaceLost = false;
         }
         VkSurfaceCapabilitiesKHR can;
@@ -179,7 +191,7 @@ public sealed unsafe class GpuSwapchain : IDisposable
         _drawn = new VkSemaphore[count];
         for (int i = 0; i < count; i++)
         {
-            _images[i] = _device.AddTexture(new TextureRecord { Name = "image " + i, Owner = "swapchain", Image = native[i], Width = width, Height = height, Mips = 1, Format = Format, OfSwapchain = true });
+            _images[i] = _device.AddTexture(new TextureRecord { Name = "image " + i, Owner = "swapchain", Image = native[i], Width = width, Height = height, Mips = 1, Format = Format, Use = GpuTextureUse.ColorTarget, OfSwapchain = true });
             _drawn[i] = Semaphore();
         }
         (Width, Height, PresentMode, _stale) = (width, height, mode.ToString().Replace("KHR", ""), false);

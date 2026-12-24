@@ -42,6 +42,48 @@ public class PerfRunTests
     [InlineData("perf-probe", false)]
     public void MesaThreadsAreKnownByName(string queue, bool driver) => Assert.Equal(driver, MachineProbe.IsDriverThread(queue));
 
+    [Theory]
+    [InlineData("Mains//1/;Battery///68", true, "mains, profile p")]
+    [InlineData("Mains//0/;Battery///67", false, "battery 67 %, profile p")]
+    [InlineData("Mains//0/;Battery///67;USB/System/1/", true, "mains, profile p")] // charged through USB-C
+    [InlineData("Battery/Device//80", null, "n/a, profile p")] // a desktop PC with a wireless mouse
+    [InlineData("", null, "n/a, profile p")]
+    public void PowerIsReadFromTheSupplies(string files, bool? mains, string text)
+    {
+        var s = MachineState.Supply(files.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(f => f.Split('/')).Select(f => (f[0], f[1], f[2], f[3])));
+        Assert.Equal(mains, s.Mains);
+        Assert.Equal(text, new MachineState(s.Mains, s.Battery, "p").ToString());
+    }
+
+    [Fact]
+    public void AChangeOfPowerDuringTheRunIsSaidAndAPercentLessIsNot()
+    {
+        var a = new MachineState(false, 67, "balanced");
+        Assert.Equal("power: battery 67 %, profile balanced", MachineState.Line(a, a with { Battery = 66 }));
+        Assert.Contains("CHANGED during the run to mains", MachineState.Line(a, a with { Mains = true }));
+        Assert.Contains("CHANGED during the run to battery 67 %, profile performance", MachineState.Line(a, a with { Profile = "performance" }));
+    }
+
+    [Theory]
+    [InlineData("performance\n", "performance")]
+    [InlineData("power-saver", "power-saver")]
+    [InlineData("", "n/a")]
+    [InlineData("Failed to connect to the bus\n", "n/a")]
+    public void ProfileIsOneWord(string text, string profile) => Assert.Equal(profile, MachineState.ParseProfile(text));
+
+    [Theory]
+    [InlineData("41 (Rts) Client) S 1 1 1 0 -1 4 0 0 0 0 1 2 0 0 20 0 9 0 5 6 7 8 9 10 11 12 13 0 0 0 0 0 0 0 17 13 0 0", 13)]
+    [InlineData("41 (x) S 1", -1)]
+    [InlineData("", -1)]
+    public void TheCoreOfTheMainThreadIsField39(string stat, int core) => Assert.Equal(core, MachineState.ParseCore(stat));
+
+    [Fact]
+    public void TheProcessorLineGivesMedianAndLowest()
+    {
+        Assert.Equal("main thread's core MHz: p50=3300 min=1400 samples=3 | cpu temperature C: max=84", MachineProbe.Cpu([3300, 1400, 3350], 84));
+        Assert.Equal("main thread's core MHz: n/a | cpu temperature C: n/a", MachineProbe.Cpu([], 0));
+    }
+
     [Fact]
     public void AFileThatIsNotOursOnlyLosesANumber()
     {
@@ -55,10 +97,11 @@ public class PerfRunTests
     {
         Assert.False(LoopTimer.Enabled); // only PerfRun.Start turns it on
         using (LoopTimer.Time(UnitLoop.Gather)) { }
-        long a = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++)
-            using (LoopTimer.Time(UnitLoop.Gather)) { }
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - a);
+        Assert.Equal(0, Allocations.Of(() =>
+        {
+            for (int i = 0; i < 1000; i++)
+                using (LoopTimer.Time(UnitLoop.Gather)) { }
+        }));
         Assert.DoesNotContain("Gather", LoopTimer.Summary());
         Assert.False(DriverTimer.Installed); // the driver's own functions are in place
     }
