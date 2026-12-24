@@ -81,7 +81,7 @@ the proof. The game draws its frame with it only with `--gfx vk` ("The game's fr
 - One row of 48 bytes for each shape, letter or picture (`FlatShape`), in the order of the calls, read by address; six corners each; one pipeline, one draw for each piece between two changes of the scissor.
   Coordinates are pixels of the window, the shader alone knows the scale of the card.
 - Circles, rings, polygons, triangles and slanted lines get their edge from the distance to it, soft over one pixel of the card. Boxes and lines parallel to the screen stay hard: a
-  soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch.
+  soft line of one pixel becomes two grey ones. The triangles of a fan are hard too, because they touch. A box with a side below 0 is not drawn: panels too low for what they hold ask for such boxes.
 - Colours are blended display-encoded, over what is there, no other way: a sprite that adds its light is a pass with a pipeline of its own (VK6).
 - Another pipeline inside this pass (R6): `VulkanDraw2D.Insert` marks a place in the list, and there an `IDrawInInterface` draws under the open scissor; it declares its buffers before `Begin`,
   sets its own pipeline and parameters, and the interface sets its own again after it. Its buffers are filled before the frame's end, once.

@@ -155,8 +155,12 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
         _shapes[_count++] = new FlatShape { A = a, B = b, First = first, Second = second, Kind = kind, Picture = picture };
     }
 
-    private void Box(float x, float y, float width, float height, Colour colour) =>
-        Add(FlatShape.Kinds.Box, new Vector4(x, y, x + width, y + height), default, colour, colour);
+    private void Box(float x, float y, float width, float height, Colour colour) => Box(FlatShape.Kinds.Box, x, y, width, height, colour, colour);
+    /// <summary>Nothing for a side below 0: a panel too low for what it holds asks for such boxes.</summary>
+    private void Box(FlatShape.Kinds kind, float x, float y, float width, float height, Colour first, Colour second)
+    {
+        if (width > 0 && height > 0) Add(kind, new Vector4(x, y, x + width, y + height), default, first, second);
+    }
 
     /// <summary>What was drawn before it in this frame is gone.</summary>
     public void Clear(Colour colour)
@@ -197,9 +201,9 @@ public sealed partial class VulkanDraw2D : IDraw2D, IDisposable
     }
 
     public void RectangleGradientV(int x, int y, int width, int height, Colour top, Colour bottom) =>
-        Add(FlatShape.Kinds.Box, new Vector4(x, y, x + width, y + height), default, top, bottom);
+        Box(FlatShape.Kinds.Box, x, y, width, height, top, bottom);
     public void RectangleGradientH(int x, int y, int width, int height, Colour left, Colour right) =>
-        Add(FlatShape.Kinds.BoxAcross, new Vector4(x, y, x + width, y + height), default, left, right);
+        Box(FlatShape.Kinds.BoxAcross, x, y, width, height, left, right);
 
     public void Triangle(Vector2 a, Vector2 b, Vector2 c, Colour colour) => Corners(FlatShape.Kinds.Triangle, a, b, c, colour);
 
