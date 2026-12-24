@@ -19,7 +19,8 @@ public struct MarkLook { public uint Cell, Side; public float Footprint; public 
 public struct MarkContact { public Vector3 Position; public uint ModelAndArmy; public Vector2 Velocity; public float Phase; public uint Flags; }
 
 /// <summary>
-/// (R6) What stands for a unit on the flat screen, on Vulkan: strategic icons and the health ticks under them, bars near the camera (UnitMarks.Bars.cs). One instance a unit, which the card reads
+/// (R6) What stands for a unit on the flat screen, on Vulkan: strategic icons and the health ticks under them, bars near the camera (UnitMarks.Bars.cs), dots of the minimap and
+/// radar contacts (UnitMarks.Dots.cs). One instance a unit, which the card reads
 /// from the poses of <see cref="UnitTable"/>: the processor sends a list of slots once a tick, and which are selected when that changes.
 /// <list type="bullet">
 /// <item><see cref="Update"/> once a frame, before the interface is recorded; then <see cref="Add"/> at the place in the order of <see cref="Draw2D"/>.</item>
@@ -30,7 +31,7 @@ public struct MarkContact { public Vector3 Position; public uint ModelAndArmy; p
 /// </summary>
 public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
 {
-    public enum Marks { Icons, Ticks, Bars }
+    public enum Marks { Icons, Ticks, Bars, Dots, Blips, BlipDots }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct MarksParameters
@@ -89,7 +90,8 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
         _poses.Update(poses);
         if (scale != _scale) MakeSheet(scale);
         Array.Fill(_newColors, new Vector4(0.7f, 0.7f, 0.7f, 0));
-        for (int i = 0; i < Math.Min(armies.Length, MaxArmies); i++) _newColors[i] = Of(armies[i]);
+        for (int i = 0; i < Math.Min(armies.Length, MaxArmies); i++)
+            _newColors[i] = Of(armies[i]) with { W = (float)TeamPalette.MarkOf(i, i < cur.Armies.Length ? cur.Armies[i].Team : 0) };
         for (int i = 0; i < Shades.Length; i++) _newColors[MaxArmies + i] = Of(Shades[i]);
         if (!_newColors.AsSpan().SequenceEqual(_colors))
         {
@@ -106,9 +108,9 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
 
     void List(UnitLists lists, SimSnapshot cur)
     {
-        int ghosts = _ghosts = cur.GhostCount;
+        int ghosts = _ghosts = cur.GhostCount, contacts = ghosts + (_blips = cur.BlipCount);
         if (_entries.Length < ghosts + cur.UnitCount) _entries = new uint[Math.Max(4096, (int)BitOperations.RoundUpToPowerOf2((uint)(ghosts + cur.UnitCount)))];
-        if (_contacts.Length < ghosts) _contacts = new MarkContact[Math.Max(256, (int)BitOperations.RoundUpToPowerOf2((uint)ghosts))];
+        if (_contacts.Length < contacts) _contacts = new MarkContact[Math.Max(256, (int)BitOperations.RoundUpToPowerOf2((uint)contacts))];
         _count = 0;
         for (int i = 0; i < ghosts; i++)
         {
@@ -116,19 +118,21 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
             _contacts[i] = new MarkContact { Position = g.Pos, ModelAndArmy = (uint)g.Bp & 0xFFFF | (uint)g.Army << 16 };
             _entries[_count++] = Contact | (uint)i;
         }
+        ListBlips(cur);
         for (var layer = UnitList.IconStructures; layer <= UnitList.IconCommand; layer++)
             foreach (int slot in lists[layer])
                 _entries[_count++] = (uint)slot | ((cur.At(slot).Flags & UnitFlags.UnderConstruction) != 0 ? Building : 0);
         Room(ref _entriesOnCard, ref _entryRoom, _entries.Length, sizeof(uint), "list");
         Room(ref _contactsOnCard, ref _contactRoom, Math.Max(1, _contacts.Length), sizeof(MarkContact), "contacts");
         if (_count > 0) Send<uint>(_entriesOnCard, _entries.AsSpan(0, _count));
-        if (ghosts > 0) Send<MarkContact>(_contactsOnCard, _contacts.AsSpan(0, ghosts));
+        if (contacts > 0) Send<MarkContact>(_contactsOnCard, _contacts.AsSpan(0, contacts));
     }
 
     void SendSelection(SlotSet selected, int slots)
     {
         int words = Math.Max(1, (slots + 63) / 64);
         bool changed = _selected.Length < words || _selectedRoom == 0;
+        _anySelected = false;
         if (_selected.Length < words) Array.Resize(ref _selected, words);
         Room(ref _selectedOnCard, ref _selectedRoom, _selected.Length, sizeof(ulong), "selected");
         ReadOnlySpan<ulong> bits = selected.Bits;
@@ -137,6 +141,7 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
             ulong now = i < bits.Length ? bits[i] : 0;
             changed |= now != _selected[i];
             _selected[i] = now;
+            _anySelected |= now != 0;
         }
         if (!changed) return;
         _selections++;
@@ -198,27 +203,32 @@ public sealed unsafe partial class UnitMarks : IDrawInInterface, IDisposable
     }
     float _shown;
 
+    /// <summary>Who sees only last-seen structures and radar contacts since the start of the game has no poses.</summary>
+    bool AnyPoses => _poses.Now != default;
+
     public void Declare(GpuPass pass)
     {
-        pass.Reads(_view).Reads(_poses.Before).Reads(_poses.Now).Reads(_looks).Reads(_colorsOnCard).Reads(_selectedOnCard);
+        pass.Reads(_view).Reads(_looks).Reads(_colorsOnCard).Reads(_selectedOnCard);
+        if (AnyPoses) pass.Reads(_poses.Before).Reads(_poses.Now);
         if (_count > 0) pass.Reads(_entriesOnCard);
         if (_bars > 0) pass.Reads(_barsOnCard);
-        if (_ghosts > 0) pass.Reads(_contactsOnCard);
+        if (_ghosts + _blips > 0) pass.Reads(_contactsOnCard);
     }
 
     public void Draw(GpuCommands commands, VulkanFrame frame, int what)
     {
         commands.SetPipeline(_pipeline);
-        commands.Push(new MarksParameters
+        var parameters = new MarksParameters
         {
-            View = commands.AddressOf(_view), Before = commands.AddressOf(_poses.Before), Now = commands.AddressOf(_poses.Now), Contacts = _ghosts > 0 ? commands.AddressOf(_contactsOnCard) : 0,
+            View = commands.AddressOf(_view), Before = AnyPoses ? commands.AddressOf(_poses.Before) : 0, Now = AnyPoses ? commands.AddressOf(_poses.Now) : 0, Contacts = _ghosts + _blips > 0 ? commands.AddressOf(_contactsOnCard) : 0,
             Entries = commands.AddressOf(what == (int)Marks.Bars ? _barsOnCard : _entriesOnCard), Looks = commands.AddressOf(_looks), Colors = commands.AddressOf(_colorsOnCard), Selected = commands.AddressOf(_selectedOnCard),
             Size = new Vector2(frame.Width, frame.Height), Scale = _scale, Shown = _shown, Sheet = _device.NumberOf(_sheet), Nearest = _device.NumberOf(_nearest),
             Thick = MathF.Round(MathF.Max(2, MathF.Round(2 * Ui.S)) * _scale), What = (uint)what, Count = (uint)_count,
             Form = what == (int)Marks.Bars ? SizesOfBars() : default,
-        });
-        if (what == (int)Marks.Bars) commands.Draw(6, _bars);
-        else commands.Draw(what == (int)Marks.Icons ? 6 : 12, _count);
+        };
+        int instances = (Marks)what switch { Marks.Icons or Marks.Ticks => _count, Marks.Bars => _bars, _ => Dots(ref parameters) };
+        commands.Push(parameters);
+        commands.Draw(what == (int)Marks.Ticks ? 12 : 6, instances);
     }
 
     public void Dispose()

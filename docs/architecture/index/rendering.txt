@@ -39,6 +39,7 @@ src/Rts.Client/Rendering/Core/PoseRules.cs: PoseKind{Ground Hover Structure Nava
 src/Rts.Client/Rendering/Core/PoseTable.cs: PoseTable -- (R3) How every unit stands at the last two snapshots:
 src/Rts.Client/Rendering/Core/UnitLists.cs: UnitList{Status Burning Builders Fatboys Teleporting Aircraft Kennels Upgrading Wakes IconStructures IconGround IconAir IconCommand Hurt Hit Working MotionSounds Commanders Experimentals IdleEngineers IdleFactories Ordered Structures Mobiles}, UnitLists, SlotSet, SnapshotSlots -- What the code of a frame looks for among all units, one name for each question.
 src/Rts.Client/Rendering/Core/UnitMarks.Bars.cs: UnitMarks -- Health, build, shield and fuel bars and the marks of rank near the camera.
+src/Rts.Client/Rendering/Core/UnitMarks.Dots.cs: UnitMarks -- The dots of the minimap and the radar contacts (marks.vert, "UnitDot" and "Blip").
 src/Rts.Client/Rendering/Core/UnitMarks.cs: MarkLook, MarkContact, UnitMarks -- How the marks of a blueprint look (marks.glsl):
 src/Rts.Client/Rendering/Core/UnitPass.cs: UnitPipelines, FrameAddresses, UnitPass -- The pipelines of UnitPass:
 src/Rts.Client/Rendering/Core/UnitSelection.cs: UnitLook{Solid Building WarpingIn Submerged Cloaked Cad}, UnitSelection, UnitDraws -- How a unit of the snapshot is drawn:

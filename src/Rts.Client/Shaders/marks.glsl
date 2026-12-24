@@ -20,19 +20,20 @@ layout(push_constant) uniform MarksParameters {
     vec2 size;          // of the picture, in pixels of the card, as everything here
     float scale;        // pixels of the card in one of the window
     float shown;        // 1, less while icons and units share the screen
-    vec4 form;          // Dots: where the map begins, pixels a map unit. Bars: size of the interface, heights of the health bar, of the thin ones, side of a pip
+    vec4 form;          // Dots, BlipDots: where the map begins, pixels a map unit. Bars: size of the interface, heights of the health bar, of the thin ones, side of a pip
     uint sheet, nearest;
-    float thick;        // of a health tick
+    float thick;        // of a health tick; Dots: radius of the shape of a team
     float dot;          // side of a dot
     uint what;
-    uint count;         // instances of one round; the dots go over their list more than once
+    uint count;         // instances of one round; the dots go over their list more than once. Blips, BlipDots: rows of the contacts before the first
     float time;
     uint teams;         // 1: the shape of a dot says the team
 };
-const uint Icons = 0, Ticks = 1, Bars = 2, Dots = 3;                // what
+const uint Icons = 0, Ticks = 1, Bars = 2, Dots = 3, Blips = 4, BlipDots = 5; // what; blips = radar contacts, two instances each on the screen, one on the minimap
 const uint Contact = 0x80000000, Building = 0x40000000, Slot = 0x0FFFFFFF; // an entry
 const uint IsStructure = 1, IsCommander = 2;                        // MarkLook.kind
 // Bars: an entry is two words, the slot and what to draw of it: how full in 65535ths (Pips: how many), its color << 16, its line << 24.
 const uint HealthLine = 0, ShieldLine = 1, FuelLine = 2, Pips = 3;
-const uint Plain = 0, FromSheet = 1, Bar = 2, PipRow = 3;            // what a pixel does
+const uint Plain = 0, FromSheet = 1, Bar = 2, PipRow = 3, OnRadar = 4, Ring = 5, Shapes = 6; // what a pixel does; Shapes + one of the next line
+const uint Circle = 0, Square = 1, Diamond = 2, Triangle = 3;       // DotMark
 const uint MaxArmies = 32, Good = 32, Warn = 33, Bad = 34, Built = 35;

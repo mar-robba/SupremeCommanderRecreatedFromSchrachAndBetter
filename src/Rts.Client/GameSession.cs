@@ -124,6 +124,7 @@ public sealed partial class GameSession : IDisposable
         _fog = new FogRenderer(Ctx, Runner.ViewArmy >= 0);
         GpuMemory.Claim("fog"); // (R1)
         Ctx.Fog = _fog;
+        Ctx.Marks = _marks;
         Ctx.Objective = UI.TopBar.ObjectiveLine(sim.World.Options); // (I1) options are fixed for the game: read once here
         _fx = new EffectsRenderer(Ctx, opt.FxTest);
         if (_units != null) _units.Selection.WarpsIn = (unit, gen) => _fx.Deaths.WarpFrac(unit, gen, out _);

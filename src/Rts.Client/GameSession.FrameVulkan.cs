@@ -113,7 +113,7 @@ public sealed partial class GameSession
         _marks!.Update(_interp.Poses!, cur, _selectedSet, ctx.ArmyColors, Gfx.Frame.Width / (float)Math.Max(1, GameWindow.Width()));
         _marks.Add(UnitMarks.Marks.Icons, icons);
         _prof.Lap("icons");
-        _fog.DrawBlips(cur, alpha);
+        _marks.AddBlips(FrameClock.Time);
         HealthBars.Zoom zoom = HealthBars.ZoomOf(_camera.Distance, IconRenderer.MeshesVisible(_camera.Distance)); // (R6)
         if (zoom == HealthBars.Zoom.Icon) _marks.Add(UnitMarks.Marks.Ticks, icons);
         else _marks.AddBars(_interp.Poses!.Lists, cur, _selectedSet, zoom, Menus.AppSettings.Current.AlwaysHealthBars); // (I3) health / shield / build bars, veterancy

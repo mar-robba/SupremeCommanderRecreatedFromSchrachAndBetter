@@ -20,6 +20,9 @@ wrecks and nature props, shadows, LOD, death sequences, biomes, range rings.
   Bars near the camera (`UnitMarks.Bars.cs`): one instance a bar or row of rank marks, the dark edge and the empty part made in the pixel; who has which follows `HealthBars.Candidates`, written
   again when the tick, the selection, the zoom band or the option changes. In 2D calls the option "always" cost 1.4 to 1.6 ms a frame with 16,000 units (camera 90 and 130, load average 6); on the
   card the same stage takes about 0.2 ms, measured only on a much busier machine (load average 44), so an upper bound and no factor between the two.
+  Dots of the minimap and radar contacts (`UnitMarks.Dots.cs`): the dots are the list of the icons drawn again at `map corner + place x pixels a map unit`, once a turn: structures and mobile
+  units, with the shapes of teams their fills, then the selected, so what must be found lies on top; nothing more is sent. The contacts are rows after the last-seen structures, sent once a tick;
+  the card moves them along their velocity. `Minimap.Draw` and `FogRenderer.DrawBlips` keep the 2D calls for gl (`GameContext.Marks` is null there).
 - **What a frame looks for among all units is found once per tick** (R3): `UnitLists` (`Rendering/Core/UnitLists.cs`, in `PoseTable.Lists`), one
   `UnitList` per question (burning, builders, wakes, the four icon layers, ...), as sim slots in slot order; `snapshot.At(slot)` gives the view.
   A list knows only what the tick decides: in view, selected, submerged, whose units they are stay with the reader. No new loop over
