@@ -12,6 +12,8 @@ numbers, plans) goes in `docs/`, organized as that index says, each fact in ONE 
 - Test tiers: `python3 -I tools/test/check.py fast|merge|nightly [--only LINE] [--record]` (~1 / ~3-4 / ~12 min; `merge` = the merge gate; exit 1 = a line failed)
 - Architecture docs (hard rule 11): `python3 -I tools/arch/arch.py check` | `sync` (after adding / renaming files, types, enum values) | `where FILE` | `review [main] [branch]`
 - Benchmark (Release): `dotnet run -c Release --project tools/Rts.Bench -- <unitsPerSide> <ticks> [threads] [mapSize] [armies]`; perf against main: `python3 -I tools/test/perf.py --base main`
+- **Before and after any time measurement** (owner, 2026-12-23): read the power profile (`powerprofilesctl get`), mains / battery and temperature, and write
+  them beside the numbers; never compare numbers of two different modes (how: `docs/DEV_GUIDE.md` "Perf check").
 - AI match: `... tools/Rts.Bench -- ai [maxMinutes] [mapSize] [seed] [normal,hard]`; scenario: `... -- scenario <name|all>`
 - When the reference values move: `python3 -I tools/test/rebless.py` in the re-baseline commit (the values live only in `tools/test/reference.txt`)
 - Play: `dotnet run --project src/Rts.Client` (menu), `-- --demo` (straight into a game), `-- --sandbox [--exec "spawn tank 100 enemy at 140,128"]`
