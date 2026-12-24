@@ -137,7 +137,7 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
   their light there. It draws the time between the two snapshots, as the units do. `PropPass.cs` draws in "world" before the sky, at most 16 draws. The place of a corner is a
   function of its own in `props.glsl` (`Placed`), for a second view as the sun's. Wrecks are not there yet, so `Props` stays in `BareScene.NotOnVulkan`, and trees cast no shadow (V10).
   Measured (2026-12-24, 1080p, Release, beside other work, so only a hint): choosing and drawing take the processor 0.01 ms a frame on maps of 1024 and 4096 (9,600 and 167,000 props), gl 0.1 to 0.7;
-  the card's part is 0.1 to 0.3 ms on both paths, inside the scatter of the runs. Nothing is sent when nothing changes. A snapshot that changes more than 64 separate runs sends everything from the first to the last:
+  the card's part is 0.1 to 0.3 ms, on gl 0 to 0.4, hardly more than the scatter of the runs. Nothing is sent when nothing changes. A snapshot that changes more than 64 separate runs sends everything from the first to the last:
   100 burning trees at once cost up to 256 KB (1024) or 1 MB (4096), 20 at once 1 KB. Two snapshots with changes in one frame make `Follow` compare every prop: 7 ms on the full 4096 map (fast game speeds only);
   the cure, if it is ever felt, is one `Follow` per applied snapshot. All 16 meshes of every biome are closed and wound outward, so they may be drawn with the fronts alone.
   For the wrecks there is ready: the deltas of the mirror (`Follow` skips `PropKind.Wreck` in one place), the cells and `Choose`, the drawn time, the life of the buffers with the map; their models are those of R4.
