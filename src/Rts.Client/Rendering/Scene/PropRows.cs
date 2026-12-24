@@ -10,7 +10,7 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public sealed class PropRows
 {
-    public const int Meshes = 8;
+    public const int Meshes = 8, MaxRuns = 64;
     public const float Cell = PropRenderer.NatureCell;
     /// <summary>The tallest model at scale 1 with its sway, in map units.</summary>
     private const float Tallest = 3.2f;
@@ -43,7 +43,8 @@ public sealed class PropRows
     public ReadOnlySpan<PropRow> Rows => _rows.AsSpan(0, _end);
     /// <summary>How many rows there is room for.</summary>
     public int Room => _rows.Length;
-    /// <summary>The runs of rows that the last <see cref="Follow"/> wrote with something else in them.</summary>
+    /// <summary>The runs of rows that the last <see cref="Follow"/> wrote with something else in them. More than <see cref="MaxRuns"/> of them (a fire over
+    /// scattered trees) become one, from the first changed row to the last: some hundred KB once cost less than a thousand copies with their barriers.</summary>
     public IReadOnlyList<(int First, int Count)> Changed => _changed;
     /// <summary>Counts the times something changed, also only the list of a cell.</summary>
     public int Version { get; private set; }
@@ -137,6 +138,12 @@ public sealed class PropRows
             _isDirty[row] = false;
             if (_changed.Count > 0 && _changed[^1] is var (first, count) && first + count == row) _changed[^1] = (first, count + 1);
             else _changed.Add((row, 1));
+        }
+        if (_changed.Count > MaxRuns)
+        {
+            var (first, last) = (_dirty[0], _dirty[^1]);
+            _changed.Clear();
+            _changed.Add((first, last - first + 1));
         }
         _dirty.Clear();
     }

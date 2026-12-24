@@ -28,6 +28,9 @@
     <Compile Include="..\Shared\ArchitectureDocsTests.cs" Link="ArchitectureDocsTests.cs" />
     <!-- Compares the structures of the game's own shaders with their twins (InterfaceSheetTests). -->
     <Compile Include="..\Rts.Gpu.Tests\SpirvStructs.cs" Link="SpirvStructs.cs" />
+    <!-- A device on the processor-only driver for Shaders/*.comp, which compare a rule in C# with the same in a shader. -->
+    <Compile Include="..\Rts.Gpu.Tests\CpuDevice.cs" Link="CpuDevice.cs" />
   </ItemGroup>
 
+  <Import Project="..\..\tools\gpu\Shaders.targets" />
 </Project>

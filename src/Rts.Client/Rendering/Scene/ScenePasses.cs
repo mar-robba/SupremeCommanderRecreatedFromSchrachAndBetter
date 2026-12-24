@@ -67,6 +67,7 @@ public sealed class ScenePasses : IDisposable
     private readonly SamplerHandle _comparing;
     private readonly ShadowBoxes? _boxes;
     private readonly WorldShapes _shapes;
+    private readonly PropPass _props;
 
     /// <summary>In the constructor of <see cref="VulkanFrame"/>, before EndLoading: every pipeline of the scene is made here.</summary>
     public ScenePasses(GpuDevice device)
@@ -88,6 +89,7 @@ public sealed class ScenePasses : IDisposable
         _comparing = device.CreateSampler("scene shadow", linear: true, repeat: false, compare: true);
         if (ShadowBoxes.On) _boxes = new ShadowBoxes(device);
         _shapes = new WorldShapes(device);
+        _props = new PropPass(device);
     }
 
     private TextureHandle Level(string name, int level) =>
@@ -99,12 +101,12 @@ public sealed class ScenePasses : IDisposable
     private PipelineHandle Sky(int samples) => _device.CreatePipeline(new GpuPipeline("sky " + samples)
         { Vertex = VulkanFrame.Shader("sky.vert"), Fragment = VulkanFrame.Shader("sky.frag"), Color = WorldFormat, Depth = true, DepthKept = true, Samples = samples });
 
-    /// <summary>The half that belongs to a map; the session frees it. The menus' map shows no deposits.</summary>
+    /// <summary>The half that belongs to a map; the session frees it. The menus' map shows no deposits, no trees and no rocks.</summary>
     public SceneMap Load(Rts.Sim.Map.Terrain terrain, Rts.Sim.Map.Biome biome, bool deposits = true)
     {
         _boxes?.Place(terrain);
         Lights.Clear();
-        return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits);
+        return new SceneMap(_device, terrain, biome, _smooth, _repeating, deposits) { Props = deposits ? new SceneProps(_device, terrain, biome) : null };
     }
 
     /// <summary>Records every pass of the world, the last one into <see cref="VulkanFrame.Target"/>. What <see cref="Draw3D"/> draws comes before this call.</summary>
@@ -195,6 +197,7 @@ public sealed class ScenePasses : IDisposable
         if (shadows) pass.Reads(_shadowMap);
         _boxes?.Declare(pass);
         _shapes.Declare(pass);
+        map.Props?.Declare(pass);
         map.Declare(pass.Depth(_depth).Reads(_frame).Reads(_lights)).Begin();
         commands.Area(width, height);
         var (view, sun, fog, sky) = Blocks(commands);
@@ -216,6 +219,7 @@ public sealed class ScenePasses : IDisposable
             commands.Draw(DepositVertices, map.DepositCount);
         }
         _boxes?.Draw(commands, view, sun, fog, fromSun: false, _sampleCount, shadow);
+        _props.Draw(commands, map.Props, (view, sun, fog, sky), commands.AddressOf(_lights), shadow, _sampleCount);
         commands.SetPipeline(_sampleCount > 1 ? _sky4 : _sky);
         commands.Push(new SkyParameters { View = view, Sun = sun, Sky = sky });
         commands.Draw(3);
@@ -287,6 +291,7 @@ public sealed class ScenePasses : IDisposable
         FreeSampleTargets();
         _boxes?.Dispose();
         _shapes.Dispose();
+        _props.Dispose();
         _device.Destroy(_shadowMap);
         _device.Destroy(_noise);
         _device.Destroy(_picture);

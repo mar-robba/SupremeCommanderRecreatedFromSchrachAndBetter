@@ -1,12 +1,18 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 using Rts.Client.Rendering;
+using Rts.Client.ShaderData;
+using Rts.Gpu;
+using Rts.Gpu.Tests;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
 namespace Rts.Client.Tests;
 
 /// <summary>(VK7) The rows of trees and rocks, without the card: what they hold, what changes, what a camera sees.</summary>
+[Collection("HotkeyTable")] // FrameView.Current is of the whole process
 public class PropRowsTests
 {
     private const int Side = 256;
@@ -168,4 +174,115 @@ public class PropRowsTests
         var old = PropRow.Of(tree with { FallTick = 0, Flags = PropFlags.Fallen | PropFlags.Burnt, BurnEnd = 0 }).At(5, 0);
         Assert.Equal((0f, 0f, 1f), (old.Upright, old.Glow, old.Charred));
     }
+
+    /// <summary>More than 64 runs are sent as one, from the first changed row to the last.</summary>
+    [Theory]
+    [InlineData(64, 64)]
+    [InlineData(65, 1)]
+    public void AFireOverScatteredTreesIsSentInOnePiece(int trees, int runs)
+    {
+        for (int i = 0; i < 400; i++) { PropView p = New(PropKind.Tree); _world[p.Id] = p; }
+        var rows = new PropRows(Side, Side);
+        PropRow[] card = [];
+        Send();
+        rows.Follow(_mirror);
+        Copy(rows, ref card);
+        Send(_world.Values.OrderBy(p => p.Id).Where((_, i) => i % 3 == 1).Take(trees).Select(p => p with { Flags = PropFlags.Burning, BurnEnd = 200 }).ToArray());
+        rows.Follow(_mirror);
+        Assert.Equal(runs, rows.Changed.Count);
+        Assert.Equal(runs == 1 ? 3 * (trees - 1) + 1 : trees, Copy(rows, ref card));
+        SameAsNew(rows, card);
+    }
+
+    /// <summary>What a camera gets = every prop whose cell it sees, near or far by the middle of the cell, also after a cell lost all it had.</summary>
+    [Fact]
+    public void TheListIsThatOfASlowLoopOverEveryProp()
+    {
+        const float cell = PropRows.Cell;
+        Fill(3000);
+        var rows = new PropRows(Side, Side);
+        Send();
+        rows.Follow(_mirror);
+        static int CellOf(PropView p) => (int)(p.Pos.Z / cell) * (int)(Side / cell) + (int)(p.Pos.X / cell);
+        int emptied = CellOf(_world.Values.First(p => p.Pos is { X: > 100 and < 150, Z: > 100 and < 150 }));
+        int[] gone = [.. _world.Values.Where(p => CellOf(p) == emptied).Select(p => p.Id)];
+        var before = _world.Values.ToArray(); // the bounds of a cell never shrink
+        foreach (int id in gone) _world.Remove(id);
+        Send([], gone);
+        rows.Follow(_mirror);
+        uint[] list = [];
+        var groups = new (int First, int Count)[16];
+        int near = 0, far = 0, hidden = 0;
+        foreach (var (from, to) in new[] { (new Vector3(128, 60, 170), new Vector3(128, 0, 110)), (new Vector3(20, 40, 20), new Vector3(200, 0, 200)), (new Vector3(128, 400, 129), new Vector3(128, 0, 128)), (new Vector3(-50, 30, -50), new Vector3(-90, 0, -90)) })
+        {
+            FrameView view = FrameView.Of(new Camera3 { Position = from, Target = to, Up = Vector3.UnitY, FovY = 45 }, 0.5f, 5000, 1280, 720);
+            var expected = new List<(int Group, int Id)>();
+            foreach (var held in before.Where(p => p.Kind != PropKind.Wreck).GroupBy(CellOf))
+            {
+                float low = held.Min(p => PropRow.Of(p).Place.Y), top = held.Max(p => PropRow.Of(p).Place.Y + 3.2f * PropRow.Of(p).Scale), half = (top - low) / 2;
+                var middle = new Vector3((held.Key % (int)(Side / cell) + 0.5f) * cell, low + half, (held.Key / (int)(Side / cell) + 0.5f) * cell);
+                if (!view.SphereVisible(middle, MathF.Sqrt(cell * cell / 2 + half * half) + 2)) { hidden++; continue; }
+                bool distant = Vector3.Distance(from, middle) > PropRenderer.NatureFarDistance;
+                expected.AddRange(held.Where(p => _world.ContainsKey(p.Id)).Select(p => ((int)PropRow.Of(p).Mesh + (distant ? 8 : 0), p.Id)));
+            }
+            int count = rows.Choose(view, ref list, groups);
+            var got = new List<(int, int)>();
+            for (int g = 0; g < 16; g++)
+                foreach (uint row in list.AsSpan(groups[g].First, groups[g].Count)) got.Add((g, rows.IdOf((int)row)));
+            Assert.Equal(count, got.Count);
+            Assert.Equal(expected.Order(), got.Order());
+            (near, far) = (near + got.Count(x => x.Item1 < 8), far + got.Count(x => x.Item1 >= 8));
+        }
+        Assert.True(near > 0 && far > 0 && hidden > 0, $"{near} near, {far} far, {hidden} cells hidden: the cameras prove nothing");
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private record struct CheckPropsParameters(ulong View, ulong Rows, ulong Results, int Tick, float Part, Vector4 Point);
+    [StructLayout(LayoutKind.Sequential)] private record struct PropResult(Vector4 Place, Vector4 Normal, Vector4 Pose);
+
+    /// <summary>The rule of <see cref="PropRow.At"/> in props.glsl: trees that stand, fall, lie, burn, glow, burn after they fell, and rocks.</summary>
+    [Fact]
+    public void ATreeStandsFallsAndBurnsTheSameInTheShader() => CpuDevice.Run(device =>
+    {
+        const int now = 90_000;
+        const float part = 0.375f;
+        var made = new List<PropRow>();
+        int[] falls = [PropRow.Never, PropRow.LongAgo, now, now - 5, now - 12, now - 13, now - 40], fires = [PropRow.Never, PropRow.LongAgo, now + 150, now + 130, now + 30, now + 3, now, now - 60, now - 149, now - 400];
+        foreach (int fall in falls)
+        foreach (int fire in fires)
+            made.Add(PropRow.Of(New(PropKind.Tree)) with { FallTick = fall, BurnEnd = fire, FallHeading = _random.NextSingle() * 6 });
+        for (int i = 0; i < 20; i++) made.Add(PropRow.Of(New(PropKind.Rock)));
+        PropRow[] rows = [.. made];
+        var point = new Vector3(0.4f, 1.7f, -0.3f);
+        var camera = new Vector3(100, 40, 90);
+        PropResult[] results = new PropResult[rows.Length];
+
+        using Stream code = typeof(PropRowsTests).Assembly.GetManifestResourceStream("check-props.comp.spv")!;
+        byte[] bytes = new byte[code.Length];
+        code.ReadExactly(bytes);
+        PipelineHandle pipeline = device.CreatePipeline(new GpuPipeline("check props") { Compute = new GpuShader("check-props.comp", bytes) });
+        BufferHandle view = device.CreateBuffer("test", "view", Unsafe.SizeOf<View>()), input = device.CreateBuffer("test", "rows", rows.Length * Unsafe.SizeOf<PropRow>()),
+            output = device.CreateBuffer("test", "results", rows.Length * Unsafe.SizeOf<PropResult>());
+        device.Upload<View>(view, 0, [View.Of(Vector3.Zero, camera, Vector3.UnitY, 0.8f, 1.6f, 0.5f, 0)]);
+        device.Upload<PropRow>(input, 0, rows);
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("check props").Reads(view).Reads(input).Writes(output).Begin();
+        commands.SetPipeline(pipeline);
+        commands.Push(new CheckPropsParameters(commands.AddressOf(view), commands.AddressOf(input), commands.AddressOf(output), now, part, new Vector4(point, 0)));
+        commands.Dispatch(rows.Length);
+        commands.EndPass();
+        device.EndFrame();
+        MemoryMarshal.Cast<byte, PropResult>(device.Read(output)).CopyTo(results);
+        foreach (BufferHandle buffer in (BufferHandle[])[view, input, output]) device.Destroy(buffer);
+        device.Destroy(pipeline);
+
+        for (int i = 0; i < rows.Length; i++)
+        {
+            var (model, glow, charred, upright) = rows[i].At(now, part);
+            Assert.True(Matrix4x4.Invert(model, out Matrix4x4 back));
+            Vector3 place = Vector3.Transform(point, model) - camera, normal = Vector3.Normalize(Vector3.TransformNormal(Vector3.Normalize(point), Matrix4x4.Transpose(back)));
+            Assert.True(Vector3.Distance(place, results[i].Place.AsVector3()) < 1e-3f, $"{rows[i]}: {place} by the rule, {results[i].Place} in the shader");
+            Assert.True(Vector3.Distance(normal, results[i].Normal.AsVector3()) < 1e-3f, $"{rows[i]}: normal {normal} by the rule, {results[i].Normal} in the shader");
+            Assert.True(Vector3.Distance(new Vector3(glow, charred, upright), results[i].Pose.AsVector3()) < 1e-4f, $"{rows[i]}: {glow} {charred} {upright} by the rule, {results[i].Pose} in the shader");
+        }
+    });
 }

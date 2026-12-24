@@ -80,6 +80,7 @@ public sealed partial class GameSession
         TeleportHud.DrawWorld(ctx, _selection, cur);
         if (interactive) { _hud.DrawWorld(); _sandbox?.DrawTool3D(); }
         _prof.Lap("shapes3d");
+        if (BareScene.Shows(ScenePart.Props)) _sceneMap!.Props!.Update(_interp.Mirror, prev, cur, alpha, FrameView.Current, _fx?.Particles); // (VK7)
         Gfx.Frame.Scene.Record(Gfx.Frame, _sceneMap!, _camera.Camera, CameraZoomMath.NearPlane(_camera.Distance), alpha);
         _prof.Lap("scene");
         if (!BareScene.Shows(ScenePart.Flat)) // (VK5) --bare
