@@ -4,11 +4,11 @@ Only what is true now. The plan and the state of every module: [ROADMAP2.md](ROA
 delivered: [HISTORY.md](HISTORY.md). Where a running session stopped: its `.claude/handoff-<topic>.md` (local, the only place for resume notes).
 The older text of this file (resume notes since October, the first plan phase by phase): `git show 261e829:docs/ROADMAP.md`.
 
-## ▶ NEXT STEPS (2026-12-23)
+## ▶ NEXT STEPS (2026-12-24)
 
 > ⏸ **THE ENGINE FIRST (owner, 2026-12-22).** Only track R runs. Every other job waits at the **⚑ RESTART POINT: VK8's switch** (Vulkan draws
 > everything and is the game's normal engine). What waits, what happens to the open branches and how to start again:
-> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, R3 and VK1 to VK4 merged 2026-12-23; next VK5 and R4.**
+> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1, R3 and VK1 to VK5 merged; in progress R4, VK6 and VK7.**
 
 - ⏸ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
   `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **I6a** build input and **V14** the client at 40 and 81 km. Then the wave closing
@@ -18,7 +18,8 @@ The older text of this file (resume notes since October, the first plan phase by
   the ground now takes the light of explosions), **VK2** merged 2026-12-23 (the Vulkan layer `src/Rts.Gpu`; the game does not use it yet). **R1 (b)** merged 2026-12-23 (the
   numbers every later module must beat), **VK3** merged 2026-12-23 (shaders, passes, the proof scene), **VK1** merged 2026-12-23 (the doors: raylib
   stands behind interfaces of the game), **R3** merged 2026-12-23 (poses and unit lists once per tick), **VK4** merged 2026-12-23
-  (`--gfx vk`: window, input and interface on Vulkan, the world still missing). Next: VK5 (in progress) and R4: [track-R-render-core.md](roadmap2/track-R-render-core.md).
+  (`--gfx vk`: window, input and interface on Vulkan), **VK5** merged 2026-12-24 (the empty map: ground, shadow, fog, sky, lights).
+  In progress: R4 (units), VK6 (water; effects), VK7 (props): [track-R-render-core.md](roadmap2/track-R-render-core.md).
 - ⏸ **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 
@@ -51,29 +52,29 @@ something out adds its line here; who does one deletes it.
 **Review findings left open** (WORKFLOW "Lifecycle of a wave" step 6; one line each: `file:line`, the defect, the module reviewed. Before
 writing a brief, search here for the files it touches)
 
-- `src/Rts.Gpu/GpuCommands.cs:58`, `Begin` does not forget the last pipeline and parameters: a pass without `SetPipeline` or `Push` draws with those of the pass before (VK3; for VK5).
-- `src/Rts.Gpu/GpuCommands.cs:205`, `Dispatch` accepts negative counts (VK3; for VK5).
-- `src/Rts.Gpu/GpuDevice.Resources.cs:191`, one view covers all mips: a texture with `ColorTarget` and more than one mip is an invalid attachment (VK3; for VK5).
 - `src/Rts.Gpu/GpuDevice.Pipelines.cs:51`, the file of pipelines never drops those of changed shaders and grows (VK3, plausible; for VK5).
-- `src/Rts.Client/Shaders/sun.glsl:20`, the bias is a part of the light's depth range: stripes on near surfaces (VK3; VK5 decides it for the game's distances).
-- `tests/Rts.Gpu.Tests/BarrierTests.cs:43`, no row for depth target -> sampled, nor for `Upload` before and after a pass (VK3; for VK5).
 - `tools/Rts.GpuLab/ProofRun.cs:54`, `--frames 0` ends in an exception (VK3; for R4).
 - `src/Rts.Client/Backend/Draw3D.cs:38`, `WorldToScreenEx` has no caller but tests (VK1; for VK5).
 - `src/Rts.Client/Rendering/Particles.cs:58` and `EffectsRenderer.Naval.cs:48` pass raylib's `Shader` on without naming raylib: `RaylibFilesTests` does not see them (VK1; for VK6).
 - `tests/Rts.Client.Tests/Allocations.cs`, an allocation made only in the first pass is not found by any test (VK1; whoever edits it next).
+- `src/Rts.Gpu/GpuCommands.cs`, `SetPipeline`: `_pushed` is reset only when a pass begins: in one pass a forgotten `Push` after `SetPipeline` draws with the parameters of the draw before (VK5; for VK6, R4).
+- `src/Rts.Client/Shaders/world-shapes.vert:43`, a disc of radius 0 gives 0/0 (VK5; for VK6).
+- `data/visual/bare.txt`, no shot with shadow boxes, render scale below 1, a selection, a map that is not square (VK5; for VK6).
+- `tests/Rts.Client.Tests/VulkanFrameTests.cs:65-80`, the side of the shade is claimed, not checked: a mirrored shadow passes (VK5; for R4).
+- `tests/Rts.Client.Tests/VulkanFrameTests.cs:247`, shapes lost in the one frame where their buffer grows are not seen (VK5; for VK6).
+- `tests/Rts.Client.Tests/FrameViewTests.cs:58`, `Shows(part)` is compared with its own formula (VK5; for VK6).
+- `tests/Rts.Client.Tests/InterfaceSheetTests.cs`, a whole frame of the interface allocates 344 bytes in Debug (128 the lambda in `RentList`, 72 a `foreach` over a span of an enum, 144 not found); no test (VK5; for R4).
 - `src/Rts.Client/Rendering/MeshBuilder.cs:314`, the colours are copied before `BakeAo` applies the faction palette: bodies and turrets never get it, the near body of
   units with moving parts does (V13; found in VK1 by reading, not looked at in the game; a repair of its own, before / after pictures to the owner first).
 - `tests/Rts.Client.Tests/UnitLoopsTests.cs`, does not see `IconRenderer.Draw` walk every unit through the four icon lists (a list chosen by a variable), nor a `for (` split over lines (R3; for R4, the icons R6).
 - `src/Rts.Client/UI/Minimap.cs`, the dots of 16k units cost 1.4-1.7 ms a frame: keep them between ticks (R3; for R6).
 - `src/Rts.Client/Rendering/Core/PoseTable.cs`, without vsync the sim's tick at 16k units is about 4 ms longer than before R3 (19 -> 23 ms), with vsync it is not: the laptop's power
   budget or the client's 3 workers, not proven (R3; measure again at VK8, with 2 and 4 workers).
-- `src/Rts.Client/GameSession.FrameVulkan.cs`, a game that ends (or a pause menu that opens) during free look never reaches `EndFreeLook`: no pointer on the end screen, on OpenGL too (VK4; for VK5).
 - `src/Rts.Platform/Sdl/SdlWindow.cs`, `VulkanSurface`: a lost surface that cannot be made again in mid-game ends without an autosave and with the wrong text; `ToggleBorderless`: the flag flips also when SDL refuses full screen (VK4, plausible; for VK8).
-- `tests/Rts.Client.Tests/SdlInputTests.cs`, no test loses the focus during free look; `VulkanFrameTests.cs` asserts "validation on" only in Debug (VK4; for VK5).
+- `tests/Rts.Client.Tests/VulkanFrameTests.cs` asserts "validation on" only in Debug (VK4; for VK8).
 - `src/Rts.Gpu`, the validation layer does not know `syncval_load_op_after_store_op_validation`: that extra check probably does not run here (VK4; for VK8).
 - Not verified by anyone: input with a second window, `GpuSwapchain`'s lost surface and resize, sound's imports in the Windows package (VK4; for VK8).
-- `tests/Rts.Client.Tests/InterfaceSheetTests.cs`, `AFrameOfTheInterfaceAllocatesNothing` measures only `Clear` and the draw calls, not `Record` and `EndFrame`; with `RTS_GPU_BLESS=1` it (and `PictureTests.cs`) writes the reference and is green, it should fail after writing (VK4; for VK5).
-- `tests/Rts.Client.Tests/VulkanFrameTests.cs`, passes with letters or pictures missing: the 36 menus at two scales were looked at once and are in no test (VK4; for VK5).
+- `tests/Rts.Client.Tests/VulkanFrameTests.cs`: the letters of the main menu and of the demo's bar are counted, those of the other menus are not (looked at once, at two scales) (VK4; for VK7).
 - `src/Rts.Client/Backend/Vulkan/VulkanDraw2D.Pictures.cs`, `Free`: a number without a generation: a second `Free` throws, or frees the texture that took the number; `Minimap` and `FogRenderer` keep theirs after `Dispose` (VK4; for VK5).
 - `src/Rts.Client/Backend/Vulkan/VulkanDraw2D.cs`, `Box`: a negative width or height is drawn, raylib leaves it out; no caller found (VK4, plausible; for VK6).
 - `src/Rts.Platform/Media/Png.cs`, `Read`: a crafted header of 2^30 x 2^30 overflows and `TryLoad` does not catch it (VK1; for VK7).

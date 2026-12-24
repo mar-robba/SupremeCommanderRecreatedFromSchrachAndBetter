@@ -15,7 +15,7 @@ public sealed unsafe class GpuCommands
     readonly VkDeviceApi _api;
     readonly GpuPass _pass;
     VkCommandBuffer _list;
-    bool _open, _declaring, _inPass, _drawing, _piped;
+    bool _open, _declaring, _inPass, _drawing, _piped, _pushed, _takesParameters;
     long _indices;
 
     internal GpuCommands(GpuDevice device) => (_device, _api, _pass) = (device, device.Api, new GpuPass(device, this));
@@ -66,7 +66,7 @@ public sealed unsafe class GpuCommands
         int index = slot.PassCount++;
         slot.Passes[index] = name;
         _device.Follow(_list, CollectionsMarshal.AsSpan(pass.Uses));
-        (_declaring, _inPass, _drawing, _indices, _piped) = (false, true, drawing, 0, false);
+        (_declaring, _inPass, _drawing, _indices, _piped, _pushed) = (false, true, drawing, 0, false, false);
         if (_device.HasDebugNames)
         {
             Span<byte> text = stackalloc byte[Encoding.UTF8.GetMaxByteCount(name.Length) + 1];
@@ -171,7 +171,7 @@ public sealed unsafe class GpuCommands
         if (!_inPass || _drawing == record.Compute) throw new GpuException($"pipeline '{record.Name}' does not fit this pass");
         if (_pass.DepthOnlyTested && record.Made is { Depth: true, DepthKept: false }) throw new GpuException($"pipeline '{record.Name}' writes depth, and the pass '{_pass.Name}' only tests it");
         _api.vkCmdBindPipeline(_list, BindPoint, record.Pipeline);
-        _piped = true;
+        (_piped, _takesParameters) = (true, record.TakesParameters);
     }
 
     /// <summary>The draws after it, in this pass, change only this part of the target. What lies outside the target is cut off.</summary>
@@ -202,12 +202,15 @@ public sealed unsafe class GpuCommands
         if (sizeof(T) > GpuDevice.MaxPushBytes || sizeof(T) % 4 != 0) throw new GpuException($"{typeof(T).Name} has {sizeof(T)} bytes: at most {GpuDevice.MaxPushBytes}, multiple of 4");
         fixed (T* p = &parameters)
             _api.vkCmdPushConstants(_list, _device.PipelineLayout, GpuDevice.AllStages, 0, (uint)sizeof(T), p);
+        _pushed = true;
     }
 
-    /// <summary>The card still holds the pipeline of the pass before: drawing with it would be an accident.</summary>
+    /// <summary>The card still holds the pipeline and the parameters of the pass before: drawing with them would be an accident. Within a pass the
+    /// parameters stay when the pipeline changes.</summary>
     void HasPipeline(string call)
     {
         if (!_piped) throw new GpuException($"{call} in pass '{_pass.Name}' before SetPipeline");
+        if (_takesParameters && !_pushed) throw new GpuException($"{call} in pass '{_pass.Name}' before Push");
     }
 
     /// <summary>A number below zero would reach the card as one of thousands of millions.</summary>

@@ -1,9 +1,11 @@
 using System.Numerics;
 using Rts.Platform;
+using Rts.Client.Rendering;
 
 namespace Rts.Client.Tests;
 
 /// <summary>(VK5) What <see cref="VulkanDraw3D"/> collects of the shapes that the game draws in the world.</summary>
+[Collection("HotkeyTable")] // FrameView.Current is shared by the whole process
 public class WorldShapesTests
 {
     private static readonly Colour Green = new(80, 255, 80, 200);
@@ -14,7 +16,7 @@ public class WorldShapesTests
         var draw = new VulkanDraw3D();
         draw.Circle(new Vector3(10, 4, -3), 5, Vector3.UnitX, 90, Green); // as every caller asks for it
         var lines = draw.Shapes;
-        Assert.True(lines.Length >= 36);
+        Assert.True(lines.Length >= 12);
         for (int i = 0; i < lines.Length; i++)
         {
             Assert.Equal((WorldShape.Kinds.Line, Green), (lines[i].Kind, lines[i].Colour));
@@ -22,6 +24,24 @@ public class WorldShapesTests
             Assert.Equal(5, Vector3.Distance(lines[i].A, new Vector3(10, 4, -3)), 0.0001f);
             Assert.Equal(lines[i].B, lines[(i + 1) % lines.Length].A);
         }
+    }
+
+    /// <summary>However near the camera is, no piece of a circle lies more than about half a pixel from the arc, and a small far one is cheap.</summary>
+    [Theory]
+    [InlineData(3, 30, 62)]
+    [InlineData(3, 300, 18)]
+    [InlineData(3, 4000, 12)]
+    [InlineData(40, 200, 90)]
+    [InlineData(100, 101, 256)] // the most: a range whose line passes the camera
+    public void ACircleHasAsManyPiecesAsTheCameraSees(float radius, float height, int most)
+    {
+        FrameView.Of(new Camera3(new Vector3(50, height, 50), new Vector3(50, 0, 50), Vector3.UnitZ, 45, Projection.Perspective), 0.5f, 4000, 1920, 1080);
+        var draw = new VulkanDraw3D();
+        draw.Circle(new Vector3(50, 0, 50), radius, Vector3.UnitX, 90, Green);
+        int pieces = draw.Shapes.Length;
+        Assert.InRange(pieces, 12, most);
+        float inside = radius * (1 - MathF.Cos(MathF.PI / pieces)), pixels = inside / height * 540 * 2.4142f;
+        Assert.True(pixels < 0.55f, $"{pieces} pieces: {pixels} pixels inside the arc");
     }
 
     /// <summary>The ghost of a building: moved, then turned; after the pop nothing is.</summary>

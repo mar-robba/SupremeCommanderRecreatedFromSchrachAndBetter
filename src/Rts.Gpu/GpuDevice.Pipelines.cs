@@ -40,7 +40,11 @@ public sealed unsafe partial class GpuDevice
     {
         Enter();
         long start = Stopwatch.GetTimestamp();
-        var record = new PipelineRecord { Made = pipeline, Pipeline = Compile(pipeline) };
+        var record = new PipelineRecord
+        {
+            Made = pipeline, Pipeline = Compile(pipeline),
+            TakesParameters = new[] { pipeline.Vertex, pipeline.Fragment, pipeline.Compute }.Any(s => s?.TakesParameters() == true),
+        };
         if (_loaded) _instance.Say(GpuSeverity.Warning, $"pipeline '{pipeline.Name}' was made after loading: {Stopwatch.GetElapsedTime(start).TotalMilliseconds:0.0} ms");
         var (index, generation) = _pipelines.Add(record);
         return new PipelineHandle(index, generation);
@@ -84,7 +88,7 @@ public sealed unsafe partial class GpuDevice
         }
         foreach (var (record, with, pipeline) in made)
         {
-            _dying.Add(new PipelineRecord { Made = record.Made, Pipeline = record.Pipeline });
+            _dying.Add(new PipelineRecord { Made = record.Made, Pipeline = record.Pipeline, TakesParameters = record.TakesParameters });
             (record.Made, record.Pipeline) = (with, pipeline);
         }
         return made.Count;

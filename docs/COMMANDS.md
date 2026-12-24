@@ -46,6 +46,9 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 ## Play and client flags
 - Play: `dotnet run --project src/Rts.Client` (main menu), or straight into a game:
   `dotnet run --project src/Rts.Client -- [--demo] [--map 256|512|1024|2048|4096] [--seed N] [--players N] [--preset plains|lakes|highlands|canyon|archipelago] [--water 0..1]`
+- The new engine (track R), as far as it is: `dotnet run -c Release --project src/Rts.Client -- --gfx vk --demo --nofog --shadow-boxes on` (ground, its light, sky, interface; no units, trees and water yet:
+  R4, VK6, VK7. The gray boxes in the middle of the map show the sun's shadow; without `--nofog` the fog of war). The same line with `--demo --nofog` alone is the game as it is today.
+  More about playing:
   (`--mapfile NAME` = play on the map file `data/maps/NAME.rtsmap` (or a path) instead of a generated map; also presets `--setup`)
   (`--biome temperate|desert|tundra|lava|tropical` = visual biome (terrain/water/sky/trees, no sim effect; default = the map file's or temperate); also presets `--setup`)
   (`--faction ID` = local player's faction, `--factions a,b,...` = per slot in order, `random` allowed; ids = `data/factions/*.json`;
@@ -147,7 +150,8 @@ then the section, or grep the flag. The commands of every day are in [CLAUDE.md]
 
 ## GPU laboratory
 `src/Rts.Gpu` on its own ([gpu.md](architecture/gpu.md)); below, LAB = `dotnet run --project tools/Rts.GpuLab --`.
-- Tests: `dotnet test tests/Rts.Gpu.Tests` (no window, no card; needs Ubuntu's `vulkan-validationlayers`, `mesa-vulkan-drivers`). `RTS_GPU_BLESS=1` remakes the reference pictures: look at them.
+- Tests: `dotnet test tests/Rts.Gpu.Tests` (no window, no card; needs Ubuntu's `vulkan-validationlayers`, `mesa-vulkan-drivers`). `RTS_GPU_BLESS=1` remakes the reference pictures (here and in the `InterfaceSheet` tests of the client) and ends red: look at them, then run again without it. A picture whose
+  pixels did not change is written with other bytes: `git checkout` it.
 - `LAB list` (the cards) · `LAB triangle|instances|compute|textures [--out F.png] [--size WxH] [--frame N]` (no window) · `LAB lost` (report of a simulated loss) · all: `[--gpu N] [--no-validation]`
 - `LAB proof [--frames N] [--row table|matrix] [--tank 300|60] [--size WxH] [--out F.png]`: the proof scene without a window, with the processor's time a frame, the waits and the card's time by pass. Measure in Release
   (`dotnet run -c Release ...`) with `--no-validation`; 660 frames, the first tenth not counted. With `--row matrix` the processor's work on the matrices is printed apart.
