@@ -51,7 +51,8 @@ public static class SpecialUnits
                 (whole.TurretYaw, whole.Damage) = (at.TurretYaw, at.Damage);
                 continue;
             }
-            ref UnitRow glow = ref rows.Add(unit.Bp, unit.Army, at.Position, at.Rotation, at.TurretYaw, 1.012f);
+            ref UnitRow glow = ref rows.Add(unit.Bp, unit.Army, at.Position, at.Rotation, scale: 1.012f);
+            glow.TurretYaw = at.TurretYaw; // of the map; Add wants one from the front of the body
             glow.Flags |= UnitRow.Drowned;
             glow.Damage = units.Selection.Deep(unit);
         }
