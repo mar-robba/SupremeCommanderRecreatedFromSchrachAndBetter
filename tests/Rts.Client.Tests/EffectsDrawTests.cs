@@ -11,14 +11,14 @@ namespace Rts.Client.Tests;
 [Collection("HotkeyTable")] // the doors are shared by the whole process
 public class EffectsDrawTests
 {
-    private const int Width = 320, Height = 200;
-    private const float Ground = 10;
+    internal const int Width = 320, Height = 200;
+    internal const float Ground = 10;
     private static readonly Colour Black = new(0, 0, 0, 255), White = new(255, 255, 255, 255);
 
     /// <summary>64 x 64, flat but for a ridge 5 high across its middle.</summary>
-    private static float HeightAt(float x) => Ground + MathF.Max(0, 5 - MathF.Abs(x - 32));
+    internal static float HeightAt(float x) => Ground + MathF.Max(0, 5 - MathF.Abs(x - 32));
 
-    private static void OnTheMap(Action<VulkanFrame, SceneMap> body) => InterfaceSheetTests.Run(Width, Height, frame =>
+    internal static void OnTheMap(Action<VulkanFrame, SceneMap> body) => InterfaceSheetTests.Run(Width, Height, frame =>
     {
         float[] heights = new float[65 * 65];
         for (int i = 0; i < heights.Length; i++) heights[i] = HeightAt(i % 65);
@@ -26,8 +26,8 @@ public class EffectsDrawTests
         body(frame, map);
     });
 
-    private static Camera3 From(Vector3 place, Vector3 to) => new(place, to, MathF.Abs(place.X - to.X) + MathF.Abs(place.Z - to.Z) < 0.1f ? -Vector3.UnitZ : Vector3.UnitY, 45, Projection.Perspective);
-    private static readonly Camera3 Slanted = From(new Vector3(32, 45, 62), new Vector3(32, Ground, 32));
+    internal static Camera3 From(Vector3 place, Vector3 to) => new(place, to, MathF.Abs(place.X - to.X) + MathF.Abs(place.Z - to.Z) < 0.1f ? -Vector3.UnitZ : Vector3.UnitY, 45, Projection.Perspective);
+    internal static readonly Camera3 Slanted = From(new Vector3(32, 45, 62), new Vector3(32, Ground, 32));
 
     private static Picture Frame(VulkanFrame frame, SceneMap map, Camera3 camera, EffectRows? cover, EffectRows? light, float near = 0.5f)
     {
@@ -41,7 +41,7 @@ public class EffectsDrawTests
         return picture;
     }
 
-    private static Vector3 At(Picture picture, Camera3 camera, Vector3 place)
+    internal static Vector3 At(Picture picture, Camera3 camera, Vector3 place)
     {
         Vector4 seen = Vector4.Transform(new Vector4(place, 1), Matrix4x4.CreateLookAt(camera.Position, camera.Target, camera.Up)
             * Matrix4x4.CreatePerspectiveFieldOfView(camera.FovY * MathF.PI / 180, (float)Width / Height, 0.5f, 5000));
