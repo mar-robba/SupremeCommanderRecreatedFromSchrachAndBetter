@@ -5,7 +5,7 @@ namespace Rts.Platform.Media;
 public delegate void SoundFill(Span<float> samples);
 
 /// <summary>
-/// (VK1) The door to the loudspeakers: raylib today, SDL3 from VK4. A machine without an audio device is no error: <see cref="IsOpen"/> stays
+/// (VK1) The door to the loudspeakers: SDL3 with <c>--gfx vk</c> (VK8), raylib with <c>--gfx gl</c> until OpenGL goes. A machine without an audio device is no error: <see cref="IsOpen"/> stays
 /// false and the caller does not play. One thread uses it (the main one); only a <see cref="SoundFill"/> runs on the device's.
 /// </summary>
 public interface ISoundOut

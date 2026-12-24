@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Rts.Client.Audio;
 
 /// <summary>
-/// (11b-1) <c>--voice-test [--voice-only id,id] [--voice-lang it] [--volume F] [--nosound]</c>: plays every voice line in table
+/// (11b-1) <c>--voice-test [--voice-only id,id] [--voice-lang it] [--volume F] [--nosound] [--gfx vk]</c>: plays every voice line in table
 /// order, printing its id, text and length, then exits (no window). For the owner's ear after regenerating the files
 /// (tools/voice/generate.py). Exit code 1 = a line has no readable file. --nosound only prints.
 /// </summary>
@@ -21,7 +21,7 @@ public static class VoiceTest
         bool device = !args.Contains("--nosound");
         if (device)
         {
-            GameWindow.WarningsOnly();
+            Gfx.ChooseSound(Opt("--gfx") is { } gfx ? gfx == "vk" : new ClientOptions().Vulkan);
             SoundOut.Backend.Open();
             device = SoundOut.Backend.IsOpen;
             if (!device) Console.WriteLine("No audio device: printing only.");

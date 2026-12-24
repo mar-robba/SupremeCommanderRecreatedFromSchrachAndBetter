@@ -18,8 +18,8 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - raylib's side is `src/Rts.Client/Backend/Raylib/` alone (`RaylibWindow.cs`, `RaylibInput.cs`, `RaylibDraw2D.cs`, `RaylibDraw3D.cs`, `RaylibTypes.cs`, `Media*.cs`), and
   VK8 deletes it. `RaylibTypes` (`Rl()`, `Ours()`) is for the files that still hold raylib's own things: textures, render targets, meshes.
 - **Which library is behind the doors** is chosen once, first thing in `GameApp.Run`, by `Gfx.Choose`: `--gfx gl` (raylib, the default until VK8) or `--gfx vk`;
-  no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process) but its sound, which has imports of its own (`MediaSound.cs`);
-  `RaylibTypes.Refuse` turns any other call into an exception with the caller in its stack.
+  no fallback from one to the other. With `vk` nothing calls raylib (without its window it ends the process), the sound neither (VK8: `Gfx.ChooseSound`);
+  `RaylibTypes.Refuse` turns any call into an exception with the caller in its stack.
 - Vulkan's side is `src/Rts.Client/Backend/Vulkan/`: `VulkanWindow.cs` (a window whose picture is Vulkan's), `VulkanFrame.cs` (gpu.md "The game's frame"), `VulkanDraw2D.cs` and
   `VulkanDraw2D.Pictures.cs` (the shapes, pictures and letters of a frame: gpu.md "The interface"), `VulkanDraw3D.cs` (world to screen and back; the shapes in the world are only collected here: rendering.md "The scene on Vulkan"). `GroundPick.cs` finds the ground under a pixel from the map alone.
 - `--gfx vk --hidden --screenshot F.png` has no window at all: `SizeOnlyWindow` and `NoInput` of `Rts.Platform`. Every other run opens `SdlWindow` with `SdlInput`:
@@ -61,6 +61,10 @@ from VK4 to VK8. Design and decisions: [track R](../roadmap2/track-R-render-core
 - `Media/OutputMixer.cs` (VK8) makes what the loudspeakers get, without a library: voices, streams, master volume, at 44,100 a second. Between the game's thread and the
   device's there is no lock: a change is one field, taken at the next block. Loudness is raylib's: a sound **or stream** in the centre comes out at 11/16 (-3.25 dB), one at the side
   whole on that side. That is not the law inside the game's own mixer (centre whole, `Mixer.cs`), which goes through this one as a stream.
+- `Sdl/SdlSoundOut.cs` (VK8, `--gfx vk`): one SDL stream to the default device, 44,100 float stereo, in blocks of 441 frames (10 ms); SDL converts for the device and follows it when the
+  default changes. The variables `SDL_AUDIO_DRIVER` and `SDL_AUDIO_DEVICE_SAMPLE_FRAMES` are stronger. A test opens only `dummy` or `disk`, and gives the hint before **every** opening:
+  the end of SDL forgets hints, and the next opening would be on the loudspeakers.
+- SDL has two owners, window and sound: each starts and ends its part through `Sdl/SdlLibrary.cs`, never with a bare `SDL_Quit`, which would free what the other holds.
 - Textures and letters of the interface go through `Draw2D` too: made from a `Picture` or a `FontAtlas`, written again, freed, drawn by a number of our own. **Who makes one frees
   it**; the door frees what is left when the window closes. A texture drawn in this frame may be freed or written at once, on Vulkan nothing waits for it.
 - Raylib's side: `MediaFont`, `MediaPicture` and `MediaMesh` (VK7), `RaylibSoundOut` in `MediaSound.cs` (VK8), the only files that hand

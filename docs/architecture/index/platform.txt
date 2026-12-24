@@ -8,7 +8,7 @@ src/Rts.Client/Backend/Gfx.cs: Gfx -- (VK4) Which library draws:
 src/Rts.Client/Backend/Raylib/MediaFont.cs: MediaFont -- (VK1) Hands the letters of a FontAtlas to raylib, as the font its LoadFontEx would have made.
 src/Rts.Client/Backend/Raylib/MediaMesh.cs: MediaMesh -- (VK1) Meshes from the game to raylib.
 src/Rts.Client/Backend/Raylib/MediaPicture.cs: MediaPicture -- (VK1) Pictures between the game and raylib:
-src/Rts.Client/Backend/Raylib/MediaSound.cs: RaylibSoundOut -- (VK1) ISoundOut on raylib.
+src/Rts.Client/Backend/Raylib/MediaSound.cs: RaylibSoundOut -- (VK1) ISoundOut on raylib, for --gfx gl alone (VK8:
 src/Rts.Client/Backend/Raylib/RaylibDraw2D.cs: RaylibDraw2D -- (VK1) Draw2D on raylib.
 src/Rts.Client/Backend/Raylib/RaylibDraw3D.cs: RaylibDraw3D -- (VK1) Draw3D on raylib.
 src/Rts.Client/Backend/Raylib/RaylibInput.cs: RaylibInput -- (VK1) Keyboard, mouse, pointer and clipboard on raylib (GLFW).
@@ -42,6 +42,8 @@ src/Rts.Platform/NoInput.cs: NoInput -- (VK4) No keyboard, no mouse, an empty cl
 src/Rts.Platform/RectF.cs: RectF -- A rectangle in pixels:
 src/Rts.Platform/Sdl/SdlInput.cs: SdlInput -- (VK4) Keyboard, mouse, pointer and clipboard on SDL3.
 src/Rts.Platform/Sdl/SdlKeys.cs: SdlKeys -- (VK4) SDL3's places on the keyboard as Key.
+src/Rts.Platform/Sdl/SdlLibrary.cs: SdlLibrary -- (VK8) SDL's parts have two owners, the window and the sound, that come and go in any order:
 src/Rts.Platform/Sdl/SdlMessage.cs: SdlMessage -- (VK4) A message of the system's own, for when the game has no window to write in.
+src/Rts.Platform/Sdl/SdlSoundOut.cs: SdlSoundOut -- (VK8) ISoundOut on SDL3:
 src/Rts.Platform/Sdl/SdlWindow.cs: WindowException, SdlWindow -- The window system refuses:
 src/Rts.Platform/SizeOnlyWindow.cs: SizeOnlyWindow, FramePace -- (VK4) A window that is only a size:

@@ -53,7 +53,7 @@ public class RaylibFilesTests
     {
         // Names in two pieces, as above.
         string[] sdl = FilesThatName("using " + "SDL", "using static " + "SDL", "ppy." + "SDL").Where(f => !f.StartsWith("src/Rts.Platform/Sdl/")).Order().ToArray();
-        Assert.Equal(["src/Rts.Platform/Rts.Platform.csproj", "tests/Rts.Client.Tests/Rts.Client.Tests.csproj", "tests/Rts.Client.Tests/SdlInputTests.cs"], sdl);
+        Assert.Equal(["src/Rts.Platform/Rts.Platform.csproj", "tests/Rts.Client.Tests/Rts.Client.Tests.csproj", "tests/Rts.Client.Tests/SdlInputTests.cs", "tests/Rts.Client.Tests/SdlSoundOutTests.cs"], sdl);
         string[] homes = ["src/Rts.Gpu/", "tests/Rts.Gpu.Tests/", "tools/Rts.ShaderBuild/"];
         var vulkan = FilesThatName("Vor" + "tice");
         Assert.All(homes, h => Assert.Contains(vulkan, f => f.StartsWith(h))); // the name is still the right one
