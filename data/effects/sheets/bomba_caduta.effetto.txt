@@ -1,0 +1,19 @@
+# Bomba in caduta: spoletta rossa e un filo d'aria
+effetto	bomba_caduta	1	proiettile
+taglie	1	1	1
+strato	corpo	corpo
+voce	corpo	forma	scia
+voce	corpo	modo	allungato
+voce	corpo	dove	punta
+voce	corpo	misura	0.24	0.7
+voce	corpo	colore	0.9	0.45	0.25	0.7
+voce	corpo	esercito	0
+voce	corpo	palpito	0	0
+strato	spoletta	corpo
+voce	spoletta	forma	bagliore
+voce	spoletta	modo	cartellone
+voce	spoletta	dove	punta
+voce	spoletta	misura	0.34	0
+voce	spoletta	colore	1	0.3	0.15	1
+voce	spoletta	esercito	0
+voce	spoletta	palpito	0.35	6

@@ -29,6 +29,7 @@ public sealed partial class ClientOptions
         else if (name == PropsScene.Name) PropsScene.ApplyDefaults(o); // (8b) map props
         else if (name == DeathScene.Name) DeathScene.ApplyDefaults(o); // (9b)
         else if (name == LooksScene.Name) LooksScene.ApplyDefaults(o); // (R5)
+        else if (name == FxScene.Name) FxScene.ApplyDefaults(o); // the owner's effects laboratory
         else if (CrowdScene.Matches(o.Scene)) CrowdScene.ApplyDefaults(o); // (R1)
         else if (ModelStudio.Matches(o.Scene)) ModelStudio.ApplyDefaults(o); // (owner session) model photo studio
     }

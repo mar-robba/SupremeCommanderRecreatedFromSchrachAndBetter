@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Rts.Client.Rendering;
+using Rts.Client.Rendering.Fx;
 using Rts.Client.Rendering.Scene;
 using Rts.Platform;
 using Xunit;
@@ -73,6 +74,22 @@ public class EffectRowsTests
         rows.Streak(Place, Vector3.UnitZ, 1, 1, default, Red, PShape.Streak, 0);
         rows.Net(Place, 8, 6, 0.2f, Red, PShape.Ring, 0);
         foreach (var row in rows.Rows.ToArray().Concat(rows.Flats.ToArray()).Concat(rows.Nets.ToArray())) Assert.Equal(EffectRow.AddsLight, row.Kind & EffectRow.AddsLight);
+    }
+
+    /// <summary>A page of a book needs more than a shape does: its page, its heat and the heat's colour stand where its mode leaves room (EffectRow.BookShift).</summary>
+    [Fact]
+    public void APageOfABookIsOneRow()
+    {
+        var rows = new EffectRows(addsLight: false);
+        Vector3 army = new(0.2f, 0.4f, 1);
+        rows.Book(Place, 3, 0.5f, 0.25f, Red, book: 2, mirrored: true, heat: 1.5f, army);
+        rows.BookAlong(Place, Vector3.UnitZ, 6, 2, 0.75f, Red, book: 7, mirrored: false, heat: 0.5f);
+        Assert.Equal(
+        [
+            new EffectRow { Pos = Place, Size = 3, Rot = 0.5f, Stretch = 0.25f, Dir = army, Seed = 1.5f, Kind = Kind(PShape.Book, PMode.Billboard) | 2u << 17 | 1u << 20, Col = Red },
+            new EffectRow { Pos = Place, Size = 2, Rot = 0.75f, Stretch = 6, Dir = Vector3.UnitZ, Seed = 0.5f, Kind = Kind(PShape.Book, PMode.Streak) | 7u << 17, Col = Red },
+        ], rows.Rows.ToArray());
+        Assert.True(FxLibrary.MaxBooks <= 1 << 3, "three bits hold the book");
     }
 
     [Fact]
