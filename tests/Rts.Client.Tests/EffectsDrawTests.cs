@@ -159,11 +159,12 @@ public class EffectsDrawTests
         Assert.True(empty > 24, $"{empty} of 32 corners are empty");
     });
 
-    /// <summary>With the laboratory's effects on, whatever settings another test left.</summary>
+    /// <summary>With the laboratory's effects on: they need <see cref="Gfx.Vulkan"/>, which a test without a program does not set, and nothing another test left may turn them off.</summary>
     private static void WithBooks(Action<VulkanFrame, SceneMap> body)
     {
         bool? cli = FxLibrary.Cli;
-        try { FxLibrary.Cli = true; OnTheMap(body); }
+        using var vulkan = new ShieldsDrawTests.OnVulkan();
+        try { FxLibrary.Cli = true; Assert.True(FxLibrary.On); OnTheMap(body); }
         finally { FxLibrary.Cli = cli; }
     }
 

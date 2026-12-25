@@ -44,6 +44,7 @@ public class FxGoldenTests
         int layers = 0, steps = 0;
         Particle first = default;
         bool haveFirst = false;
+        var atTheEnd = new List<string>();
         foreach (string line in lines)
         {
             if (line.StartsWith('#')) continue;
@@ -70,7 +71,8 @@ public class FxGoldenTests
                     ref Particle moved = ref system.Emit();
                     moved = first;
                     int k = int.Parse(f[1]);
-                    if (first.Life - (first.Age + k / 60f) < 1e-4f) break; // it ends at this very step: a rounding decides
+                    // It ends at this very step (both sides of its end, no further): the last bit of the sum decides whether it is still there. One that ends sooner or later is a fault.
+                    if (MathF.Abs(first.Life - (first.Age + k / 60f)) < 1e-4f) { atTheEnd.Add($"{where} step {k}"); break; }
                     for (int i = 0; i < k; i++) system.Update(1 / 60f);
                     Assert.True(system.Count == 1, $"{where}: gone after {k} steps");
                     float[] wanted = Numbers(f, 2);
@@ -90,6 +92,7 @@ public class FxGoldenTests
             }
         }
         Assert.Equal(library.Layers.Count, layers); // a sheet that came in after the fixture was written shows up here
-        Assert.True(steps > layers / 2, $"{steps} steps for {layers} layers");
+        Assert.Equal(["cannone_pesante_bocca/lampo step 6", "laser_bocca/alone step 6"], atTheEnd); // both live 0.1 s = 6 steps, and step 3 is compared; look at a new name before it is added here
+        Assert.True(steps >= layers, $"{steps} steps for {layers} layers");
     });
 }

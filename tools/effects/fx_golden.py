@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LIBRARY = Path("/run/media/marco/RTSe3D/modelli3dRTS/effetti-speciali")
 PLACE, ALONG, ARMY = (3.0, 5.0, -2.0), (0.6, 0.48, 0.64), (0.3, 0.6, 1.0)
-STEPS = (6, 18, 45)
+STEPS = (3, 6, 18, 45)  # 3: a flash lives 0.1 s, step 6 is its very end
 
 
 def fixture() -> str:
