@@ -101,7 +101,8 @@ public sealed class FxParticles
         p.Vel = way * speed;
         p.Drag = Drag; p.Gravity = Gravity; p.Collide = Collide;
         p.Shape = Shape; p.Mode = Mode; p.Blend = Blend;
-        p.C0 = new Vector4(Vector3.Lerp(Vector3.One, army, Army) * tone, mirrored ? -1 : 1);
+        // Heat of the army's colour takes that colour whole: Army and Tone are of the smoke, which such a layer leaves as its curve says (ParticleSystem.BuildBooks).
+        p.C0 = new Vector4(HeatOfArmy ? army : Vector3.Lerp(Vector3.One, army, Army) * tone, mirrored ? -1 : 1);
     }
 
     /// <summary>A direction out of the cone of half angle <paramref name="spread"/> round <paramref name="axis"/>, all equally likely.</summary>

@@ -41,7 +41,7 @@ public class FxGoldenTests
         FxDice dice = default;
         float size = 1;
         string where = "";
-        int layers = 0, steps = 0;
+        int layers = 0, steps = 0, armyHeats = 0;
         Particle first = default;
         bool haveFirst = false;
         var atTheEnd = new List<string>();
@@ -79,7 +79,8 @@ public class FxGoldenTests
                     Near($"{where}: step {k}", 2e-3f, wanted[..6], moved.Pos.X, moved.Pos.Y, moved.Pos.Z, moved.Vel.X, moved.Vel.Y, moved.Vel.Z);
                     float t = moved.Age / moved.Life;
                     Near($"{where}: width at step {k}", Slack(layer!.SizeAt) * MathF.Max(1, moved.Size0), wanted[6..7], moved.Size0 * layer.SizeAt(t));
-                    Vector4 c = layer.ColorAt(t), tint = moved.C0;
+                    if (layer.HeatOfArmy) { Assert.Equal(Army, new Vector3(moved.C0.X, moved.C0.Y, moved.C0.Z)); armyHeats++; }
+                    Vector4 c = layer.ColorAt(t), tint = layer.HeatOfArmy ? Vector4.One : moved.C0; // there C0 is the colour of the heat, not of the smoke
                     for (int i = 0; i < 4; i++)
                     {
                         int channel = i;
@@ -93,6 +94,7 @@ public class FxGoldenTests
         }
         Assert.Equal(library.Layers.Count, layers); // a sheet that came in after the fixture was written shows up here
         Assert.Equal(["cannone_pesante_bocca/lampo step 6", "laser_bocca/alone step 6"], atTheEnd); // both live 0.1 s = 6 steps, and step 3 is compared; look at a new name before it is added here
+        Assert.True(armyHeats > 0, "no layer with heat of the army's colour was compared");
         Assert.True(steps >= layers, $"{steps} steps for {layers} layers");
     });
 }
