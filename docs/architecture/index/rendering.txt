@@ -67,6 +67,7 @@ src/Rts.Client/Rendering/EffectsRenderer.Build.cs: EffectsRenderer -- (V6) Build
 src/Rts.Client/Rendering/EffectsRenderer.Cad.cs: EffectsRenderer -- (Track C, C4) Thrusters of the hover CAD models (rendering.md "CAD models"):
 src/Rts.Client/Rendering/EffectsRenderer.Death.cs: EffectsRenderer -- (9b) Death sequences (DeathAnimator):
 src/Rts.Client/Rendering/EffectsRenderer.Fatboy.cs: EffectsRenderer -- (Owner session 2026-11-17) Fatboy effects, client only, from the snapshot:
+src/Rts.Client/Rendering/EffectsRenderer.Lab.cs: EffectsRenderer -- Weapons that use the effects of the owner's laboratory (FxLibrary, data/effects/bindings.json):
 src/Rts.Client/Rendering/EffectsRenderer.Muzzle.cs: EffectsRenderer, MuzzleMath -- Shots leave the barrel tip (docs/architecture/rendering.md "Shots leave the barrel tip").
 src/Rts.Client/Rendering/EffectsRenderer.Naval.cs: EffectsRenderer -- Naval effects:
 src/Rts.Client/Rendering/EffectsRenderer.Overcharge.cs: EffectsRenderer -- Commander visuals:
@@ -78,6 +79,9 @@ src/Rts.Client/Rendering/FogRenderer.cs: FogRenderer -- Client side of the fog o
 src/Rts.Client/Rendering/FrameProfiler.cs: FrameProfiler -- CPU time per stage of the in-game frame (laps between Begin and successive Lap calls), averaged after a warm-up, plus managed allocations per frame.
 src/Rts.Client/Rendering/FrameTimes.cs: FrameTimes -- (R1) Times of the last frames and their percentiles.
 src/Rts.Client/Rendering/FrameView.cs: FrameView -- Camera matrices of the current frame, frustum planes for culling and world-to-screen projection for icons/labels.
+src/Rts.Client/Rendering/Fx/FxEffect.cs: FxRole{Muzzle Shot Impact Explosion Beam}, FxAxis{Up Along Outward Level}, FxDice, FxParticles, FxBody, FxStrip, FxLight, FxEffect -- What an effect of the owner's effects laboratory is for (the sheet's ruolo).
+src/Rts.Client/Rendering/Fx/FxLibrary.cs: FxWeapon, FxLibrary -- The effects a weapon uses (indices into FxLibrary.Effects, -1 = the game's own recipe) and how much larger than the event they are.
+src/Rts.Client/Rendering/Fx/FxSheet.cs: FxFormatException, FxSheet -- A sheet, a book or the bindings that break their contract.
 src/Rts.Client/Rendering/GpuMemory.cs: GpuMemory -- (R1) GPU memory by owner in a measured run.
 src/Rts.Client/Rendering/GpuTimer.cs: GpuTimer -- GPU timestamps (GL_ARB_timer_query, core in GL 3.3) for FrameProfiler stages.
 src/Rts.Client/Rendering/HitboxFit.cs: HitboxFit -- (owner session 2026-12-16) The collision boxes of every unit, fitted to its drawn 3D model (combat.md "Hitboxes", rendering.md "Hitboxes from the models").
@@ -109,6 +113,7 @@ src/Rts.Client/Rendering/NukeFx.cs: NukeFx -- Strategic nuke detonation (sim Eff
 src/Rts.Client/Rendering/OrderMarkers.cs: OrderMarkers -- (7b) Draws the order-editing overlays:
 src/Rts.Client/Rendering/OrderOverlay.cs: OrderOverlay -- (I3) The order queue overlay, drawn in screen space after the 3D scene (2D pass, under the strategic icons and the HUD):
 src/Rts.Client/Rendering/ParticleInstances.cs: ParticleInstance, ParticleInstances -- One particle quad for ParticleInstances:
+src/Rts.Client/Rendering/Particles.Lab.cs: ParticleSystem -- The effects of the owner's laboratory in the particle pool (rendering.md "Effects of the laboratory").
 src/Rts.Client/Rendering/Particles.cs: PShape, PMode{Billboard Flat Streak}, PBlend{Additive Alpha Decal}, Particle, ParticleSystem -- Particle shapes understood by the particle fragment shader.
 src/Rts.Client/Rendering/PerfLog.cs: PerfLog -- --perf-log:
 src/Rts.Client/Rendering/PerfOverlay.cs: PerfOverlay -- Developer numbers under the HUD top bar, right-aligned (F8 toggles it, hidden by default since I1):
