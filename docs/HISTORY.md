@@ -3638,6 +3638,25 @@ same as main's. Never tried: mouse in the CAD tab, a sandbox restart, heavy mode
 plan section 3.5). In a game: `dotnet run --project src/Rts.Client -- --sandbox` → CAD tab, or `--model-swap
 uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --screenshot screenshots/cad/studio.png`.
 
+### Sessione straordinaria del proprietario, 2026-12-25: the owner's laboratory of effects in the game (branch `owner/fx-lab`)
+**Asked** (owner, in Italian): "nello stesso paradigma degli altri laboratori istituiscine uno nuovo per gli effetti speciali (spari,
+esplosioni, laser, etc) con il proprio porting nel gioco"; then, with the branch ready, "implementa quelli che hai già fatto nel gioco".
+
+**Done** (rendering.md "Effects of the laboratory"): 23 effects and 3 books of simulated fire and smoke, written in the laboratory
+(modelli3dRTS/effetti-speciali, its own repository), come in by `tools/effects/import_fx.py`; `data/effects/bindings.json` says which weapon,
+explosion or death uses which. Vulkan, Medium and up; `--labfx on|off`. Not taken over: nukes, strategic missiles, building, naval,
+Overcharge, the teleporter.
+
+**Found on the way:** the heat of the army's colour was drawn white in the game (`FxParticles.Birth` mixed it by the layer's `Army`, 0 there),
+and `FxGoldenTests` did not look at that colour: both repaired. Two tests of a book passed no book at all, because `FxLibrary.On` needs `Gfx.Vulkan`.
+
+**Cost** (Release, 1920x1080, `--scene crowd:fight`, about 4,600 units, `--fixed-clock --novsync`, three runs each, in turn): a frame 12.2 -> 12.7 ms,
+the processor 6.3 -> 7.3 ms (nearly all in fx:build), the card 10.5 -> 10.8 ms; the longest frame is the same (42-49 ms off, 46-47 ms on).
+
+**Not checked:** a long match, the stored thumbnails on Vulkan (they are OpenGL's), the first load on a slow disk.
+
+**Try it:** `dotnet run --project src/Rts.Client -- --scene effects` (`:NAME` for one), or `--scene crowd:fight --labfx on`, then `off`.
+
 ## Wave 17 of Roadmap 2: units at FAF numbers, builder look, crowds, top bar (started 2026-12-02)
 The plan is [ROADMAP2.md](ROADMAP2.md) "Wave 17"; each module's brief is its section in `docs/roadmap2/track-*.md`
 plus ROADMAP2 section 8, with the rules block `.claude/prompts/rules-wave17.md` and a prompt per module

@@ -7,7 +7,7 @@ namespace Rts.Client.Rendering;
 /// <summary>Particle shapes understood by the particle fragment shader.</summary>
 public static class PShape
 {
-    public const float Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8, Spark = 9, Field = 10; // the last two: StatusRows, Vulkan only
+    public const float Glow = 0, Smoke = 1, Ring = 2, Streak = 3, Disk = 4, Scorch = 5, Fire = 6, Chunk = 7, Ribbon = 8, Spark = 9, Field = 10, Book = 11; // the last three only on Vulkan: StatusRows, Fx/
 }
 
 public enum PMode : byte { Billboard, Flat, Streak }
@@ -30,6 +30,8 @@ public struct Particle
     public PBlend Blend;
     /// <summary>Stops on the ground (debris).</summary>
     public bool Collide;
+    /// <summary>1 + the layer of the laboratory's effects it belongs to (<see cref="Fx.FxLibrary.Layers"/>; Particles.Lab.cs), 0 = none. Then C0 = its tint, w below 0 = a mirrored page.</summary>
+    public int Lab;
 }
 
 /// <summary>
@@ -37,7 +39,7 @@ public struct Particle
 /// batches: ground decals (alpha), smoke/debris (alpha), fire/sparks/flashes (additive).
 /// Spawner helpers build the effect recipes used for sim EffectEvents.
 /// </summary>
-public sealed class ParticleSystem : IDisposable
+public sealed partial class ParticleSystem : IDisposable
 {
     public const int Capacity = 60000;
     private readonly Particle[] _p = new Particle[Capacity];
@@ -205,6 +207,7 @@ public sealed class ParticleSystem : IDisposable
     public void Explosion(Vector3 pos, float radius, bool ground)
     {
         radius = MathF.Max(0.4f, radius);
+        if (Fx.FxLibrary.On && LabBurst(Fx.FxLibrary.Current.Explosion(radius), pos, radius, ground)) return;
         Flash(pos + new Vector3(0, 0.3f, 0), radius * 4.5f, C(1, 0.8f, 0.5f, 0.9f), 0.18f);
         // (V7) the blast lights the ground and the units around it: a white-hot flash, then the fireball's orange glow
         Lights.Add(pos + new Vector3(0, 0.6f + radius * 0.5f, 0), 6f + radius * 5.5f, new Vector3(2.2f, 1.7f, 1.15f), 0.22f);
@@ -225,6 +228,7 @@ public sealed class ParticleSystem : IDisposable
     public void UnitDeath(Vector3 pos, float size, bool air)
     {
         bool ground = !air && pos.Y - GroundAt(pos) < 1.5f;
+        if (Fx.FxLibrary.On && LabBurst(Fx.FxLibrary.Current.Death(size, air), pos, size, ground)) return;
         Explosion(pos + new Vector3(0, size * 0.3f, 0), size * 0.75f, ground);
         Debris(pos + new Vector3(0, size * 0.3f, 0), Num(4 + size * 3), 6f + size * 2f, 0.12f + size * 0.07f);
         int col = Num(3 + size * 2);
@@ -333,6 +337,7 @@ public sealed class ParticleSystem : IDisposable
         {
             ref var p = ref _p[i];
             if (p.Age < 0) continue;
+            if (p.Lab != 0) { BuildLab(i, fv); continue; }
             float t = p.Age / p.Life;
             float size = p.Size0 + (p.Size1 - p.Size0) * (1 - (1 - t) * (1 - t));
             float sp = 0;
@@ -365,6 +370,7 @@ public sealed class ParticleSystem : IDisposable
                 q.Params = new Vector4(stopped ? PShape.Glow : p.Shape, p.Seed, stopped ? 0f : (float)p.Mode, stopped ? 0f : p.Rot);
             }
         }
+        BuildBooks();
     }
 
     /// <summary>One particle as a quad of its list, with its size, speed and colour of now. A streak that has stopped is drawn as a small glow.</summary>

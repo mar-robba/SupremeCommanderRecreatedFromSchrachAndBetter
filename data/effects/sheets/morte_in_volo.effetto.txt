@@ -1,0 +1,127 @@
+# Velivolo distrutto in aria: palla di fuoco, frammenti in fiamme
+effetto	morte_in_volo	1	esplosione
+taglie	2	0.4	8
+strato	fumo	particelle
+voce	fumo	forma	libro:fumo
+voce	fumo	modo	cartellone
+voce	fumo	miscela	copre
+voce	fumo	quanti	1	2
+voce	fumo	passo	0
+voce	fumo	ritmo	0
+voce	fumo	esponenti	1	0.5	0	0
+voce	fumo	ritardo	0.15	0.35
+voce	fumo	durata	1.2	1.9
+voce	fumo	posto	0	0	0
+voce	fumo	asse	su
+voce	fumo	apertura	180
+voce	fumo	velocita	0.1	0.5
+voce	fumo	misura	2	2.8
+voce	fumo	crescita	0:0.7	1:1.5
+voce	fumo	colore	0:0.2,0.19,0.19,0	0.15:0.2,0.19,0.19,0.75	1:0.36,0.35,0.35,0.3
+voce	fumo	esercito	0
+voce	fumo	tono	1	1
+voce	fumo	attrito	0
+voce	fumo	gravita	0
+voce	fumo	giro	0	360
+voce	fumo	rotazione	0	0
+voce	fumo	stira	2	0
+voce	fumo	urta	0
+voce	fumo	dettaglio	1
+voce	fumo	fotogrammi	0	1
+voce	fumo	calore	1	0
+strato	scoppi	particelle
+voce	scoppi	forma	libro:esplosione
+voce	scoppi	modo	cartellone
+voce	scoppi	miscela	copre
+voce	scoppi	quanti	2	3
+voce	scoppi	passo	0
+voce	scoppi	ritmo	0
+voce	scoppi	esponenti	1	0.5	0.25	0.3
+voce	scoppi	ritardo	0	0.1
+voce	scoppi	durata	0.6	0.9
+voce	scoppi	posto	0.35	0	0
+voce	scoppi	asse	fuori
+voce	scoppi	apertura	30
+voce	scoppi	velocita	0.4	1.2
+voce	scoppi	misura	1.8	2.5
+voce	scoppi	crescita	0:1
+voce	scoppi	colore	0:0.3,0.27,0.25,1	0.6:0.33,0.31,0.29,0.85	1:0.42,0.4,0.38,0
+voce	scoppi	esercito	0
+voce	scoppi	tono	1	1
+voce	scoppi	attrito	2
+voce	scoppi	gravita	0
+voce	scoppi	giro	0	360
+voce	scoppi	rotazione	0	0
+voce	scoppi	stira	2	0
+voce	scoppi	urta	0
+voce	scoppi	dettaglio	1
+voce	scoppi	fotogrammi	0	1
+voce	scoppi	calore	1.35	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.14	0.14
+voce	lampo	posto	0	0	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	4.8	4.8
+voce	lampo	crescita	0:1	1:0.5
+voce	lampo	colore	0:1,0.85,0.6,0.95	1:1,0.55,0.2,0
+voce	lampo	esercito	0
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	frammenti	particelle
+voce	frammenti	forma	scia
+voce	frammenti	modo	allungato
+voce	frammenti	miscela	luce
+voce	frammenti	quanti	8	13
+voce	frammenti	passo	0
+voce	frammenti	ritmo	0
+voce	frammenti	esponenti	0.4	0.5	0.2	0.5
+voce	frammenti	ritardo	0	0
+voce	frammenti	durata	0.5	1.2
+voce	frammenti	posto	0.1	0	0
+voce	frammenti	asse	fuori
+voce	frammenti	apertura	15
+voce	frammenti	velocita	5	11
+voce	frammenti	misura	0.1	0.17
+voce	frammenti	crescita	0:1
+voce	frammenti	colore	0:1,0.88,0.6,1	0.5:1,0.55,0.2,0.9	1:0.8,0.2,0.06,0
+voce	frammenti	esercito	0
+voce	frammenti	tono	1	1
+voce	frammenti	attrito	0.8
+voce	frammenti	gravita	7
+voce	frammenti	giro	0	360
+voce	frammenti	rotazione	0	0
+voce	frammenti	stira	2	0.06
+voce	frammenti	urta	0
+voce	frammenti	dettaglio	1
+voce	frammenti	fotogrammi	0	1
+voce	frammenti	calore	1	0
+strato	vampa	luce
+voce	vampa	raggio	7	1
+voce	vampa	colore	2.2	1.6	1
+voce	vampa	esercito	0
+voce	vampa	durata	0.22
+voce	vampa	alzata	0
+strato	fuoco	luce
+voce	fuoco	raggio	6	1
+voce	fuoco	colore	1.7	0.8	0.28
+voce	fuoco	esercito	0
+voce	fuoco	durata	0.7
+voce	fuoco	alzata	0

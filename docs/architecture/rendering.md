@@ -816,6 +816,32 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   pass (~1 ms in that scene, the same whatever the light count). Tests: `BuildFxMathTests` (client),
   `BeamEffectTests` (sim).
 
+## Effects of the laboratory (owner session 2026-12-25, client only: `Rendering/Fx/*.cs`, `EffectsRenderer.Lab.cs`, `Particles.Lab.cs`, `tools/effects/`, `data/effects/`)
+Shots, beams, hits, explosions and deaths designed in the owner's effects laboratory (the folder modelli3dRTS/effetti-speciali beside the game's), not in the game's code. A new look
+is a new export and an import, no build. The format of a sheet and of a book, and the rules of birth, are the laboratory's: its
+docs/contratto_effetto.md. Only what the game does with them is here.
+- **The way of a file.** The laboratory writes `uscite/`; `tools/effects/import_fx.py` copies it byte for byte into `data/effects/sheets` and `books` and writes
+  `source.txt` (sizes and hashes; `--check` finds a new export and a copy changed by hand; `.gitattributes` turns line conversion off there). `Fx/FxSheet.cs` reads a
+  sheet strictly (an unknown key, a missing one or a value out of range refuses the sheet), `Fx/FxEffect.cs` holds the result (layers of particles with their curves
+  as 32 samples, bodies, strips of a beam, lights), `Fx/FxLibrary.cs` all of them, the atlas of the books and the bindings.
+- **Which weapon uses what** is `data/effects/bindings.json`, by hand, never written by the import: by `ProjectileVisual`, then by damage a shot (`maxDamage`); explosions and deaths
+  without a weapon by size. No unit ids. **The game's own recipe stays** wherever nothing is bound, the bound sheet is broken (one warning, the rest works), the switch is off,
+  or the event is not covered (below): `EffectsRenderer.SpawnLab`, `LabOf` and `ParticleSystem.LabBurst` answer "not mine" and the old code runs.
+- **Switch** `FxLibrary.On`: only on Vulkan, `Preset` from `GraphicsSettings.Apply` (Medium and up, as `BuildFx`; `--postfx off` = off), `--labfx on|off` wins. OpenGL keeps the old recipes: only the
+  Vulkan shader draws books. A test without a program must set `Gfx.Vulkan` (`ShieldsDrawTests.OnVulkan`), or the switch is off without a word.
+- **In a frame.** `EffectsRenderer.Lab.cs`: the flash along the barrel (from the snapshot's yaw and pitch), the shot with its bodies, light and trail, the hit, the beam in the
+  widths of `BuildFxMath.BeamWidths`. A trail is laid by the way flown (`AlongTheWay`), so it is as dense at any frame rate. An area hit takes the weapon's `burst` only when the event's size is the
+  weapon's `DamageRadius`: wrecks and reactors send `Explosion` with their own blueprint too. `Particles.Lab.cs`: their particles live in the ordinary pool with `Particle.Lab`
+  set, the same `Update` moves them, size and colour come from the layer's curves. Pages of books cover what is behind them, so they alone are sorted, far to near, after the other rows of the alpha list.
+- **Birth is a contract with the laboratory** (`nucleo/moto.py`): one number for how many, then 14 for every particle, always all and in the same order, from the same xorshift32
+  (`FxParticles.Birth`). A change on one side is made on the other, then `tools/effects/fx_golden.py` writes the fixture again (the laboratory computes it) and `FxGoldenTests` compares birth, motion and curves.
+- **A book** is 64 pages of 128 x 128 (light from above, heat, light from the sides, cover): shape `PShape.Book` in `effects.vert` / `.frag`, two pages mixed, lit by the sun's side and the dynamic
+  lights. The atlas (1024 x 1024 a book, at most 8, five levels) goes to the card with the first effects. A standing page is drawn as near as the front of its ball, or the ground would cut off its foot.
+- **The colour of fire is one formula in two places**: the function FromBook of `effects.frag` and the function brace of the laboratory's src/effetti/anteprima/forme.py; they change together, or the
+  previews lie. Its hue is written out because the picture's tone map keeps the hue of what is too bright: a strong red would stay red (pink) and never turn yellow.
+- **Not taken over**: nukes and strategic missiles, building and reclaiming, torpedoes and all of naval, the teleporter, Overcharge. They keep their recipes.
+- To look at them: `--scene effects[:NAME]` (`FxScene`). Tests: `FxLibraryTests` (the shipped data, refusals, bindings, trail), `FxGoldenTests`, `EffectRowsTests`, `EffectsDrawTests` (pixels of a page).
+
 ## Biome visuals (from "Maps in multiplayer and biomes", 8b-3)
 
 - Biome visuals (client only): `BiomePalettes.For(biome)` (`TerrainRenderer.Biome.cs`, record `BiomePalette`: 8

@@ -1,0 +1,110 @@
+# Raggio continuo: alone che serpeggia, guaina, nucleo bianco, gocce alla punta
+effetto	laser_raggio	1	raggio
+taglie	1	1	1
+strato	alone	fascio
+voce	alone	spessore	alone
+voce	alone	larghezza	1.3
+voce	alone	colore	1	1	1	0.38
+voce	alone	esercito	1
+voce	alone	onda	0.16
+voce	alone	palpito	0.14	7
+strato	guaina	fascio
+voce	guaina	spessore	nucleo
+voce	guaina	larghezza	2.4
+voce	guaina	colore	1	1	1	0.6
+voce	guaina	esercito	0.75
+voce	guaina	onda	0
+voce	guaina	palpito	0.08	13
+strato	nucleo	fascio
+voce	nucleo	spessore	nucleo
+voce	nucleo	larghezza	1
+voce	nucleo	colore	1	0.98	0.95	0.95
+voce	nucleo	esercito	0
+voce	nucleo	onda	0
+voce	nucleo	palpito	0	0
+strato	bocca	corpo
+voce	bocca	forma	bagliore
+voce	bocca	modo	cartellone
+voce	bocca	dove	bocca
+voce	bocca	misura	1.6	0
+voce	bocca	colore	1	1	1	0.8
+voce	bocca	esercito	0.7
+voce	bocca	palpito	0	0
+strato	punta	corpo
+voce	punta	forma	bagliore
+voce	punta	modo	cartellone
+voce	punta	dove	punta
+voce	punta	misura	3	0
+voce	punta	colore	1	1	1	0.85
+voce	punta	esercito	0.6
+voce	punta	palpito	0.2	17
+strato	fusione	corpo
+voce	fusione	forma	fuoco
+voce	fusione	modo	cartellone
+voce	fusione	dove	punta
+voce	fusione	misura	1.3	0
+voce	fusione	colore	1	0.75	0.4	0.8
+voce	fusione	esercito	0
+voce	fusione	palpito	0.15	9
+strato	gocce	particelle
+voce	gocce	forma	scia
+voce	gocce	modo	allungato
+voce	gocce	miscela	luce
+voce	gocce	quanti	1	1
+voce	gocce	passo	0
+voce	gocce	ritmo	34
+voce	gocce	esponenti	1	0.5	0	0
+voce	gocce	ritardo	0	0
+voce	gocce	durata	0.2	0.5
+voce	gocce	posto	0	0	0
+voce	gocce	asse	su
+voce	gocce	apertura	75
+voce	gocce	velocita	3	8
+voce	gocce	misura	0.07	0.11
+voce	gocce	crescita	0:1
+voce	gocce	colore	0:1,0.95,0.8,1	0.4:1,0.65,0.25,0.9	1:0.7,0.15,0.05,0
+voce	gocce	esercito	0
+voce	gocce	tono	1	1
+voce	gocce	attrito	1
+voce	gocce	gravita	12
+voce	gocce	giro	0	360
+voce	gocce	rotazione	0	0
+voce	gocce	stira	2	0.05
+voce	gocce	urta	0
+voce	gocce	dettaglio	1
+voce	gocce	fotogrammi	0	1
+voce	gocce	calore	1	0
+strato	fumo	particelle
+voce	fumo	forma	libro:fumo
+voce	fumo	modo	cartellone
+voce	fumo	miscela	copre
+voce	fumo	quanti	1	1
+voce	fumo	passo	0
+voce	fumo	ritmo	5
+voce	fumo	esponenti	1	0.5	0	0
+voce	fumo	ritardo	0	0
+voce	fumo	durata	0.8	1.2
+voce	fumo	posto	0	0.2	0
+voce	fumo	asse	su
+voce	fumo	apertura	20
+voce	fumo	velocita	0.8	1.5
+voce	fumo	misura	1	1.5
+voce	fumo	crescita	0:0.6	1:1.6
+voce	fumo	colore	0:0.36,0.35,0.35,0.4	1:0.46,0.46,0.46,0.2
+voce	fumo	esercito	0
+voce	fumo	tono	1	1
+voce	fumo	attrito	0.8
+voce	fumo	gravita	0
+voce	fumo	giro	0	360
+voce	fumo	rotazione	0	0
+voce	fumo	stira	2	0
+voce	fumo	urta	0
+voce	fumo	dettaglio	1
+voce	fumo	fotogrammi	0	1
+voce	fumo	calore	1	0
+strato	luce	luce
+voce	luce	raggio	5.5	1
+voce	luce	colore	1.4	1.4	1.4
+voce	luce	esercito	0.8
+voce	luce	durata	0
+voce	luce	alzata	0

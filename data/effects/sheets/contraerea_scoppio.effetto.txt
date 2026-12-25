@@ -1,0 +1,121 @@
+# Scoppio della contraerea: lampo e nuvoletta scura
+effetto	contraerea_scoppio	1	esplosione
+taglie	2	0.5	5
+strato	nuvola	particelle
+voce	nuvola	forma	libro:fumo
+voce	nuvola	modo	cartellone
+voce	nuvola	miscela	copre
+voce	nuvola	quanti	1	1
+voce	nuvola	passo	0
+voce	nuvola	ritmo	0
+voce	nuvola	esponenti	0.7	0.5	0	0
+voce	nuvola	ritardo	0	0
+voce	nuvola	durata	1.2	1.8
+voce	nuvola	posto	0	0	0
+voce	nuvola	asse	su
+voce	nuvola	apertura	180
+voce	nuvola	velocita	0.1	0.4
+voce	nuvola	misura	1.7	2.2
+voce	nuvola	crescita	0:0.7	1:1.4
+voce	nuvola	colore	0:0.2,0.19,0.19,0.85	1:0.3,0.3,0.3,0.45
+voce	nuvola	esercito	0
+voce	nuvola	tono	1	1
+voce	nuvola	attrito	0
+voce	nuvola	gravita	0
+voce	nuvola	giro	0	360
+voce	nuvola	rotazione	0	0
+voce	nuvola	stira	2	0
+voce	nuvola	urta	0
+voce	nuvola	dettaglio	1
+voce	nuvola	fotogrammi	0	1
+voce	nuvola	calore	1	0
+strato	fiamma	particelle
+voce	fiamma	forma	libro:esplosione
+voce	fiamma	modo	cartellone
+voce	fiamma	miscela	copre
+voce	fiamma	quanti	1	1
+voce	fiamma	passo	0
+voce	fiamma	ritmo	0
+voce	fiamma	esponenti	0.7	0.5	0	0
+voce	fiamma	ritardo	0	0
+voce	fiamma	durata	0.3	0.36
+voce	fiamma	posto	0	0	0
+voce	fiamma	asse	su
+voce	fiamma	apertura	180
+voce	fiamma	velocita	0	0
+voce	fiamma	misura	1.7	2
+voce	fiamma	crescita	0:1
+voce	fiamma	colore	0:0.2,0.19,0.18,1	0.6:0.2,0.19,0.18,0.8	1:0.2,0.2,0.2,0
+voce	fiamma	esercito	0
+voce	fiamma	tono	1	1
+voce	fiamma	attrito	0
+voce	fiamma	gravita	0
+voce	fiamma	giro	0	360
+voce	fiamma	rotazione	0	0
+voce	fiamma	stira	2	0
+voce	fiamma	urta	0
+voce	fiamma	dettaglio	1
+voce	fiamma	fotogrammi	0.03	0.7
+voce	fiamma	calore	1.25	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	0.7	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.08	0.08
+voce	lampo	posto	0	0	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	2.2	2.2
+voce	lampo	crescita	0:1
+voce	lampo	colore	0:1,0.75,0.4,0.9	1:1,0.5,0.2,0
+voce	lampo	esercito	0
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	schegge	particelle
+voce	schegge	forma	scia
+voce	schegge	modo	allungato
+voce	schegge	miscela	luce
+voce	schegge	quanti	5	8
+voce	schegge	passo	0
+voce	schegge	ritmo	0
+voce	schegge	esponenti	0.4	0.5	0	0.5
+voce	schegge	ritardo	0	0
+voce	schegge	durata	0.15	0.35
+voce	schegge	posto	0.1	0	0
+voce	schegge	asse	fuori
+voce	schegge	apertura	10
+voce	schegge	velocita	6	12
+voce	schegge	misura	0.06	0.09
+voce	schegge	crescita	0:1
+voce	schegge	colore	0:1,0.8,0.5,1	1:1,0.4,0.1,0
+voce	schegge	esercito	0
+voce	schegge	tono	1	1
+voce	schegge	attrito	2
+voce	schegge	gravita	3
+voce	schegge	giro	0	360
+voce	schegge	rotazione	0	0
+voce	schegge	stira	2	0.05
+voce	schegge	urta	0
+voce	schegge	dettaglio	1
+voce	schegge	fotogrammi	0	1
+voce	schegge	calore	1	0
+strato	luce	luce
+voce	luce	raggio	6	0.4
+voce	luce	colore	1.4	0.85	0.4
+voce	luce	esercito	0
+voce	luce	durata	0.14
+voce	luce	alzata	0

@@ -113,7 +113,7 @@ public sealed class ModelStudio
     }
 
     /// <summary>The dry spot near the map centre whose height varies least within <paramref name="reach"/> (grid search).</summary>
-    private static Vector2 FlattestSpot(Terrain t, float reach)
+    internal static Vector2 FlattestSpot(Terrain t, float reach)
     {
         var mid = new Vector2(t.Width * 0.5f, t.Height * 0.5f);
         Vector2 best = mid;

@@ -1,0 +1,155 @@
+# Scoppio: palla di fuoco, scintille, polvere, terra bruciata
+effetto	scoppio	1	esplosione
+taglie	1.2	0.4	3.5
+strato	arso	particelle
+voce	arso	forma	bruciatura
+voce	arso	modo	piatto
+voce	arso	miscela	suolo
+voce	arso	quanti	1	1
+voce	arso	passo	0
+voce	arso	ritmo	0
+voce	arso	esponenti	1	0.5	0	0
+voce	arso	ritardo	0	0
+voce	arso	durata	30	36
+voce	arso	posto	0	0	0
+voce	arso	asse	su
+voce	arso	apertura	180
+voce	arso	velocita	0	0
+voce	arso	misura	2.4	3.2
+voce	arso	crescita	0:1
+voce	arso	colore	0:0.05,0.04,0.035,0.85	0.7:0.05,0.04,0.035,0.7	1:0.05,0.04,0.035,0
+voce	arso	esercito	0
+voce	arso	tono	1	1
+voce	arso	attrito	0
+voce	arso	gravita	0
+voce	arso	giro	0	360
+voce	arso	rotazione	0	0
+voce	arso	stira	2	0
+voce	arso	urta	0
+voce	arso	dettaglio	0
+voce	arso	fotogrammi	0	1
+voce	arso	calore	1	0
+strato	polvere	particelle
+voce	polvere	forma	fumo
+voce	polvere	modo	cartellone
+voce	polvere	miscela	copre
+voce	polvere	quanti	4	6
+voce	polvere	passo	0
+voce	polvere	ritmo	0
+voce	polvere	esponenti	1	0.5	0.2	0.6
+voce	polvere	ritardo	0	0
+voce	polvere	durata	0.7	1.2
+voce	polvere	posto	0	0.15	0
+voce	polvere	asse	piano
+voce	polvere	apertura	14
+voce	polvere	velocita	3.5	6
+voce	polvere	misura	0.9	1.4
+voce	polvere	crescita	0:0.6	1:2.2
+voce	polvere	colore	0:0.55,0.48,0.38,0.5	0.4:0.56,0.5,0.42,0.35	1:0.6,0.55,0.48,0
+voce	polvere	esercito	0
+voce	polvere	tono	1	1
+voce	polvere	attrito	3.2
+voce	polvere	gravita	0
+voce	polvere	giro	0	360
+voce	polvere	rotazione	-40	40
+voce	polvere	stira	2	0
+voce	polvere	urta	0
+voce	polvere	dettaglio	1
+voce	polvere	fotogrammi	0	1
+voce	polvere	calore	1	0
+strato	palla	particelle
+voce	palla	forma	libro:esplosione
+voce	palla	modo	cartellone
+voce	palla	miscela	copre
+voce	palla	quanti	1	2
+voce	palla	passo	0
+voce	palla	ritmo	0
+voce	palla	esponenti	1	0.5	0.3	0
+voce	palla	ritardo	0	0
+voce	palla	durata	0.75	1
+voce	palla	posto	0.3	0.7	0
+voce	palla	asse	su
+voce	palla	apertura	180
+voce	palla	velocita	0.1	0.4
+voce	palla	misura	3.3	4.1
+voce	palla	crescita	0:1
+voce	palla	colore	0:0.3,0.27,0.25,1	0.6:0.33,0.31,0.29,0.85	1:0.42,0.4,0.38,0
+voce	palla	esercito	0
+voce	palla	tono	1	1
+voce	palla	attrito	0
+voce	palla	gravita	0
+voce	palla	giro	-25	25
+voce	palla	rotazione	0	0
+voce	palla	stira	2	0
+voce	palla	urta	0
+voce	palla	dettaglio	1
+voce	palla	fotogrammi	0	1
+voce	palla	calore	1.25	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.12	0.12
+voce	lampo	posto	0	0.4	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	6	6
+voce	lampo	crescita	0:1	1:0.5
+voce	lampo	colore	0:1,0.85,0.6,0.95	1:1,0.55,0.2,0
+voce	lampo	esercito	0
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	scintille	particelle
+voce	scintille	forma	scia
+voce	scintille	modo	allungato
+voce	scintille	miscela	luce
+voce	scintille	quanti	9	14
+voce	scintille	passo	0
+voce	scintille	ritmo	0
+voce	scintille	esponenti	0.3	0.5	0.2	0.6
+voce	scintille	ritardo	0	0
+voce	scintille	durata	0.35	0.8
+voce	scintille	posto	0	0	0
+voce	scintille	asse	su
+voce	scintille	apertura	80
+voce	scintille	velocita	6	14
+voce	scintille	misura	0.09	0.14
+voce	scintille	crescita	0:1
+voce	scintille	colore	0:1,0.88,0.6,1	0.5:1,0.55,0.2,0.9	1:0.8,0.2,0.06,0
+voce	scintille	esercito	0
+voce	scintille	tono	1	1
+voce	scintille	attrito	1.2
+voce	scintille	gravita	11
+voce	scintille	giro	0	360
+voce	scintille	rotazione	0	0
+voce	scintille	stira	2	0.05
+voce	scintille	urta	0
+voce	scintille	dettaglio	1
+voce	scintille	fotogrammi	0	1
+voce	scintille	calore	1	0
+strato	vampa	luce
+voce	vampa	raggio	9	1
+voce	vampa	colore	2.3	1.7	1.05
+voce	vampa	esercito	0
+voce	vampa	durata	0.2
+voce	vampa	alzata	0.9
+strato	fuoco	luce
+voce	fuoco	raggio	8	1
+voce	fuoco	colore	1.7	0.8	0.28
+voce	fuoco	esercito	0
+voce	fuoco	durata	0.8
+voce	fuoco	alzata	1

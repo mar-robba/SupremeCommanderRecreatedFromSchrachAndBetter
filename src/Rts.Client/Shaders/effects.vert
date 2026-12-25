@@ -12,6 +12,9 @@ layout(location = 2) flat out uint kind;
 layout(location = 3) flat out float seed;
 layout(location = 4) flat out vec4 color;
 layout(location = 5) flat out float size;
+layout(location = 6) flat out float page;     // of a book, 0 to 1
+layout(location = 7) flat out vec3 heatColor; // of a book: zero = a fire's
+layout(location = 8) flat out vec2 sunSide;   // of a book: how much the sun comes from its right and from its top
 
 float Surface_(vec2 onMap) { return max(HeightAt(ground, corners, onMap), ground.waterLevel); }
 
@@ -32,6 +35,9 @@ void main() {
     color = unpackUnorm4x8(row.col);
     inside = corner;
     size = row.size;
+    page = mode == Along ? row.rot : row.stretch;
+    heatColor = mode == Along ? vec3(0) : row.dir;
+    sunSide = vec2(0);
     fromCamera = FromCamera(view, row.pos);
     gl_Position = vec4(0);
     float half_ = row.size / 2;
@@ -40,10 +46,15 @@ void main() {
         vec3 side = cross(row.dir, -fromCamera);
         float l = length(side);
         if (l < 1e-5) return;
+        sunSide = vec2(dot(sun.direction.xyz, side / l), dot(sun.direction.xyz, row.dir));
         fromCamera += side * (corner.x * half_ / l) - row.dir * (row.stretch * (0.5 - 0.5 * corner.y));
     } else if (mode == Billboard) {
         vec3 right = vec3(view.toScreen[0][0], view.toScreen[1][0], view.toScreen[2][0]), down = vec3(view.toScreen[0][1], view.toScreen[1][1], view.toScreen[2][1]);
         fromCamera += normalize(right) * across.x - normalize(down) * across.y;
+        vec2 sunOnScreen = vec2(dot(sun.direction.xyz, normalize(right)), -dot(sun.direction.xyz, normalize(down)));
+        // A book is a ball, not a board: drawn as near as its front, or the ground would cut off its foot. On the screen it stays where it is.
+        if ((row.kind & 0xff) == Book) fromCamera *= max(0.3, 1 - 0.7 * half_ / max(length(fromCamera), 1e-3));
+        sunSide = vec2(dot(sunOnScreen, vec2(cos(row.rot), sin(row.rot))), dot(sunOnScreen, vec2(-sin(row.rot), cos(row.rot))));
     } else {
         int cells = int(row.stretch), cell = gl_VertexIndex / 6;
         vec2 middle = (vec2(cell % cells, cell / cells) + 0.5) / cells * 2 - 1;

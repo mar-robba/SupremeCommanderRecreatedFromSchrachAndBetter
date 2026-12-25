@@ -1,0 +1,33 @@
+# Dardo laser: guaina del colore dell'esercito, nucleo bianco
+effetto	laser_dardo	1	proiettile
+taglie	1	1	1
+strato	guaina	corpo
+voce	guaina	forma	scia
+voce	guaina	modo	allungato
+voce	guaina	dove	punta
+voce	guaina	misura	0.34	2.6
+voce	guaina	colore	1	1	1	0.95
+voce	guaina	esercito	1
+voce	guaina	palpito	0	0
+strato	nucleo	corpo
+voce	nucleo	forma	scia
+voce	nucleo	modo	allungato
+voce	nucleo	dove	punta
+voce	nucleo	misura	0.11	2.1
+voce	nucleo	colore	1	1	1	0.95
+voce	nucleo	esercito	0
+voce	nucleo	palpito	0	0
+strato	testa	corpo
+voce	testa	forma	bagliore
+voce	testa	modo	cartellone
+voce	testa	dove	punta
+voce	testa	misura	0.5	0
+voce	testa	colore	1	1	1	0.55
+voce	testa	esercito	0.9
+voce	testa	palpito	0.15	27
+strato	luce	luce
+voce	luce	raggio	4	1
+voce	luce	colore	0.9	0.9	0.9
+voce	luce	esercito	1
+voce	luce	durata	0
+voce	luce	alzata	0
