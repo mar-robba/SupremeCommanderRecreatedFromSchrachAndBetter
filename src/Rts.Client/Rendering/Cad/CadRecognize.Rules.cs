@@ -154,10 +154,6 @@ public static partial class CadRecognize
                     "driven by terrain pitch / suspension (module G4)");
             }
         }
-        if (sheet.Belts.Length > 0 && facts.All(f => f.Role != CadJointRole.Wheel))
-        {
-            // Keep silent; AddDeferredNotes reports the belts anyway.
-        }
     }
 
     private static void ClassifyBarrelSpins(JointFacts[] facts)
@@ -509,9 +505,13 @@ public static partial class CadRecognize
             var lastSegs = hits.Select(p => p.Piece.Path[(p.Piece.Path.LastIndexOf('/') + 1)..]).Distinct(StringComparer.Ordinal).ToArray();
             if (lastSegs.Length == 1 && hits.All(p => p.Piece.Path.Count(c => c == '/') == 1))
             {
-                reason = $"paired armor pieces matching '*/{lastSegs[0]}' ({hits.Count} pieces, corazza)";
-                score = 0.85f;
-                return [$"*/{lastSegs[0]}"];
+                string glob = $"*/{lastSegs[0]}";
+                if (pieces.All(p => !CadManifest.GlobMatch(glob, p.Piece.Path) || hits.Contains(p)))
+                {
+                    reason = $"paired armor pieces matching '{glob}' ({hits.Count} pieces, corazza)";
+                    score = 0.85f;
+                    return [glob];
+                }
             }
             reason = $"armor pieces with side/sponson token ({hits.Count} pieces, corazza)";
             score = 0.72f;
@@ -541,8 +541,23 @@ public static partial class CadRecognize
                 }
             }
         }
-        reason = $"{hits.Count} energia emitter piece(s)";
-        return hits.Count == 1 ? hits[0].Piece.Path : $"**/{hits[0].Piece.Path[(hits[0].Piece.Path.LastIndexOf('/') + 1)..]}";
+        if (hits.Count == 1)
+        {
+            reason = "1 energia emitter piece";
+            return hits[0].Piece.Path;
+        }
+        string lastSeg = hits[0].Piece.Path[(hits[0].Piece.Path.LastIndexOf('/') + 1)..];
+        if (hits.All(p => p.Piece.Path[(p.Piece.Path.LastIndexOf('/') + 1)..] == lastSeg))
+        {
+            string fallbackGlob = $"**/{lastSeg}";
+            if (pieces.All(p => !CadManifest.GlobMatch(fallbackGlob, p.Piece.Path) || hits.Contains(p)))
+            {
+                reason = $"{hits.Count} energia emitter piece(s) matching '{fallbackGlob}'";
+                return fallbackGlob;
+            }
+        }
+        reason = $"{hits.Count} energia emitter piece(s) (no collision-free glob; first emitter only)";
+        return hits[0].Piece.Path;
     }
 
     private static string? FindLightGlob(PieceFacts[] pieces, KinematicSheet sheet, JointFacts[] facts)

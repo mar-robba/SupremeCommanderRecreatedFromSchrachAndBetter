@@ -232,6 +232,26 @@ public class CadRecognizeTests
     }
 
     [Fact]
+    public void TeamAndThrusterGlobsAvoidUnrelatedPieces()
+    {
+        var glb = Model(
+            Piece(0, "corazza", "left/sponson", new Vector3(-1, 1, 0), new Vector3(1, 2, 1)),
+            Piece(1, "corazza", "right/sponson", new Vector3(-1, -2, 0), new Vector3(1, -1, 1)),
+            Piece(2, "metallo_scuro", "front/sponson", new Vector3(1, -0.5f, 0), new Vector3(1.5f, 0.5f, 0.5f)),
+            Piece(3, "energia", "hull/emitter_a/nozzle", new Vector3(-2, 0.5f, 0), new Vector3(-1.8f, 0.7f, 0.2f)),
+            Piece(4, "energia", "sub/pod/emitter_b/nozzle", new Vector3(-2, -0.7f, 0), new Vector3(-1.8f, -0.5f, 0.2f)),
+            Piece(5, "metallo_scuro", "deco/nozzle", new Vector3(0, 0, 1), new Vector3(0.1f, 0.1f, 1.1f)));
+        var sheet = KinematicSheet.Parse("# globs\n", "globs.cinematica.txt", 6);
+        var res = CadRecognize.Analyze("globs", glb, sheet);
+        // Must not use wildcard */sponson (would catch piece 2) or **/nozzle (would catch piece 5).
+        Assert.DoesNotContain("*/sponson", res.Manifest.Team);
+        Assert.Equal(["left/sponson", "right/sponson"], res.Manifest.Team);
+        var thruster = res.Manifest.Effects.Single(e => e.Effect == "thrusters").Glob;
+        Assert.NotEqual("**/nozzle", thruster);
+        Assert.False(CadManifest.GlobMatch(thruster, "deco/nozzle"));
+    }
+
+    [Fact]
     public void CliReportsMissingArgumentCleanly()
     {
         Assert.True(CadRecognize.TryRun(["--cad-recognize"], out int code));
