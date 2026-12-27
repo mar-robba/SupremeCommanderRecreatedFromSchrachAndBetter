@@ -775,3 +775,11 @@ acceptance: [track-C-simplify.md](track-C-simplify.md) section 5.
   may be anywhere, so the game now lifts what would stand in the ground. Left to later modules: legs, tracks and turrets of a model
   without `model.json` stand still while it moves and shoots (roles: G2), and the hull has to aim for them.
 - 2026-12-22, G1 part b merged (b64ba47). Next in G1: the stage's last step, a small real `SimWorld` with the model's test unit.
+- 2026-12-22, G1 part b, last step done, so G1 is complete: `--stage NAME` ends with a simulation (rendering.md "CAD models"): the test unit drives, shoots
+  at a cube, is shot at, with health and damage written on the picture. All ten models of the library strike and are struck. Its cost, once per
+  model: 0.1-0.6 s (Debug). `--stage all` has no simulation and is unchanged: same sheet to the byte, 10.7 → 10.9 s, 1.61 → 1.59 GB. Design
+  error of its brief, corrected: shots were to start at the sim's muzzle "as in the game"; the game draws them from the drawn barrel. Found on the way:
+  the stage darkened a model at any loss of health, the game only below half of it; the stage now has the game's rule. Left to later modules: without
+  `model.json` nothing but the hull aims and no leg, wheel or track moves while the model drives (G2-G4).
+- 2026-12-27, G1 merged whole (2d0455ae), after the repairs of its review (Q1, Q2, Q9) and the port of its step 5 to Vulkan. No second full review
+  (owner, the same day).

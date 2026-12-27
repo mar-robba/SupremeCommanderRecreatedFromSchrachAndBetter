@@ -1173,6 +1173,13 @@ taratura dell'IA in [[file:AI_TUNING.md][AI_TUNING.md]]. Per situazione:
   apposta con il nome del test che diventa rosso. Lezione: un controllo vale solo dopo che lo si è visto fallire; anche il test
   scritto per un guasto va eseguito con quel guasto dentro.
 
+** Una mesh senza colori dei vertici prende il colore di un altro
+- Errore: (traccia C, G1b) il bersaglio del palco era un cubo di raylib (~GenMeshCube~), che non ha colori dei vertici, disegnato con uno
+  shader che li moltiplica: l'attributo mancante vale quello rimasto da prima. Il cubo veniva bianco, e la tinta del danno sopra
+  il bianco lo faceva rosa; sembrava una regola dei colori sbagliata.
+- Soluzione: il cubo si fa con ~MeshBuilder~, che scrive un colore per vertice (~0e501c2~). Lezione: se uno shader legge un attributo, ogni
+  mesh che gli si dà deve averlo.
+
 ** Due texture sullo stesso posto: le luci non arrivavano al terreno
 - Errore: (V7, trovato da R1) le due texture delle luci dinamiche stavano sui posti 12 e 13; il terreno, dopo averle
   legate, metteva sugli stessi posti due texture dei suoi strati (V2). Lo shader leggeva maschere di terreno come se fossero
