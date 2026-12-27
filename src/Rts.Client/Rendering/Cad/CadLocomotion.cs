@@ -20,8 +20,10 @@ public sealed class CadLegDef
     public float RestDrop;
     /// <summary>Conservative horizontal reach around <see cref="FootRest"/> inside the chain's limits (game units).</summary>
     public float Reach;
-    /// <summary>Maximum half-stride along the travel direction (game units), capped by <see cref="Reach"/>.</summary>
+    /// <summary>Maximum half-stride along the travel direction (game units), measured with the IK solver.</summary>
     public float MaxHalfStride;
+    /// <summary>Recommended swing clearance height above ground (game units).</summary>
+    public float StepLift;
     /// <summary>Side relative to the straightened parent segment: +1 left (+X), -1 right (-X), 0 centred.</summary>
     public int Side;
     /// <summary>Longitudinal coordinate along the straightened body (larger = closer to the front +Z).</summary>
@@ -517,17 +519,7 @@ public sealed class CadLocomotionRig
 
         float restDrop = hipRest.Y - footRest.Y;
 
-        // Horizontal reach around rest foot, approximated conservatively from articulated lower length and drop.
-        Vector3 lowerPivot = chain.Length >= 2 ? pose.Pivots[chain[1]] : hipRest;
-        float lowerLen = 0f;
-        for (int i = Math.Min(1, chain.Length - 1); i < chain.Length - 1; i++)
-            lowerLen += Vector3.Distance(pose.Pivots[chain[i]], pose.Pivots[chain[i + 1]]);
-        lowerLen += Vector3.Distance(pose.Pivots[chain[^1]], footRest);
-        float lowerDrop = MathF.Max(0f, lowerPivot.Y - footRest.Y);
-        float horizTotal = MathF.Sqrt(MathF.Max(0f, lowerLen * lowerLen - lowerDrop * lowerDrop));
-        float restHoriz = MathF.Sqrt(MathF.Pow(footRest.X - lowerPivot.X, 2) + MathF.Pow(footRest.Z - lowerPivot.Z, 2));
-        float reach = MathF.Max(linkLen * 0.18f, MathF.Min(horizTotal * 0.85f, MathF.Max(restHoriz * 0.65f, linkLen * 0.42f)));
-        float maxHalfStride = Math.Clamp(reach * 0.42f, linkLen * 0.10f, linkLen * 0.24f);
+        float stepLift = Math.Clamp(linkLen * 0.07f, 0.03f * pose.Scale, linkLen * 0.14f);
 
         var pw = straightWorld[parent];
         var sHip = Vector3.Transform(hipRest, pw);
@@ -539,7 +531,7 @@ public sealed class CadLocomotionRig
         if (MathF.Abs(lateral) > 0.05f * linkLen) side = lateral > 0f ? 1 : -1;
         else if (MathF.Abs(sFoot.X) > 0.05f * linkLen) side = sFoot.X > 0f ? 1 : -1;
 
-        return new CadLegDef
+        var def = new CadLegDef
         {
             Nodes = chain,
             ParentNode = parent,
@@ -547,13 +539,67 @@ public sealed class CadLocomotionRig
             FootRest = footRest,
             LinkLength = linkLen,
             RestDrop = restDrop,
-            Reach = reach,
-            MaxHalfStride = maxHalfStride,
+            Reach = linkLen * 0.25f,
+            MaxHalfStride = linkLen * 0.12f,
+            StepLift = stepLift,
             Side = side,
             BodyZ = sHip.Z,
             StraightHip = sHip,
             StraightFoot = sFoot,
         };
+
+        // Measure actual reachable radius and forward/backward half-stride with the IK solver inside joint limits.
+        // Uses 80% of the verified IK-solvable distance so both stance and swing arc stay well inside limits.
+        var restQ = new float[chain.Length];
+        for (int i = 0; i < chain.Length; i++) restQ[i] = a.Nodes[chain[i]].Rest;
+        float tol = 0.005f * linkLen; // 0.5% margin (half the 1% acceptance cap)
+
+        float probeMax = MathF.Max(linkLen * 0.45f, 0.1f);
+        float zFwd = ProbeReach(pose, def, restQ, new Vector3(0f, 0f, 1f), stepLift, probeMax, tol);
+        float zBack = ProbeReach(pose, def, restQ, new Vector3(0f, 0f, -1f), stepLift, probeMax, tol);
+        float xOut = ProbeReach(pose, def, restQ, new Vector3(1f, 0f, 0f), stepLift, probeMax, tol);
+        float xIn = ProbeReach(pose, def, restQ, new Vector3(-1f, 0f, 0f), stepLift, probeMax, tol);
+
+        float zSym = MathF.Min(zFwd, zBack);
+        float xSym = MathF.Min(xOut, xIn);
+        // Planar legs (no coxa, e.g. 3-joint legs swinging in XY) may have tiny Z reach and large X reach.
+        float primary = MathF.Max(zSym, xSym);
+        def.Reach = MathF.Max(primary * 0.90f, linkLen * 0.08f);
+        // Half-stride along forward (+Z) axis when the leg can move in Z; otherwise fall back to X so planar legs still step.
+        float strideSource = zSym >= 0.04f * linkLen ? zSym : primary;
+        def.MaxHalfStride = MathF.Max(strideSource * 0.80f, linkLen * 0.04f);
+        return def;
+    }
+
+    /// <summary>Binary-searches the largest distance along unit horizontal <paramref name="dir"/> at which
+    /// both ground contact and swing clearance solve within <paramref name="tol"/> inside joint limits.</summary>
+    private static float ProbeReach(
+        CadPose pose,
+        CadLegDef leg,
+        ReadOnlySpan<float> restQ,
+        Vector3 dir,
+        float lift,
+        float maxDist,
+        float tol)
+    {
+        Span<float> q = stackalloc float[CadLegSolver.MaxChain];
+        float lo = 0f, hi = maxDist;
+        for (int iter = 0; iter < 8; iter++)
+        {
+            float mid = (lo + hi) * 0.5f;
+            restQ.CopyTo(q);
+            float e0 = CadLegSolver.Solve(pose, leg, leg.FootRest + dir * mid, q, tol * 0.25f, 24);
+            bool ok = e0 <= tol;
+            if (ok)
+            {
+                // Verify the swing apex/shoulder height also clears inside limits at the same horizontal offset.
+                float e1 = CadLegSolver.Solve(pose, leg, leg.FootRest + dir * mid + new Vector3(0f, lift, 0f), q, tol * 0.25f, 24);
+                ok = e1 <= tol;
+            }
+            if (ok) lo = mid;
+            else hi = mid;
+        }
+        return lo;
     }
 
     /// <summary>Measures the ground contact point on the bottom of the distal joint's pieces (or nearest ancestor with pieces).</summary>

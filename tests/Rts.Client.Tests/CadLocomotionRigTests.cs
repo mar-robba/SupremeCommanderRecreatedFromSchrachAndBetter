@@ -258,7 +258,7 @@ internal static class LegTestModels
                 float fZ = 1.1f;
                 float kY = fY + 0.7f * s;
                 float kZ = 1.25f;
-                float aY = fY + 0.85f * s;
+                float aY = fY + 0.45f * s; // tucked back slightly (like real CAD legs) so foot isn't collinear with 45° coxa axis
                 float aZ = 0.25f;
                 float xSign = s;
 
