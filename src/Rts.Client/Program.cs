@@ -44,6 +44,7 @@ if (Rts.Client.Audio.VoiceTest.TryRun(args, out int voiceExit)) { Environment.Ex
 if (Rts.Client.Audio.AudioDump.TryRun(args, out int dumpExit)) { Environment.ExitCode = dumpExit; return; }
 if (Rts.Client.CrossOsVerify.TryRun(args, out int verifyExit)) { Environment.ExitCode = verifyExit; return; }
 if (Rts.Client.ShotList.TryRun(args, out int shotExit)) { Environment.ExitCode = shotExit; return; } // (V13)
+if (Rts.Client.ShotList.TryRunReference(args, out int abExit)) { Environment.ExitCode = abExit; return; } // (R1) --ab, --reference
 CrashLog.Install(interactive: !args.Contains("--screenshot"));
 try
 {

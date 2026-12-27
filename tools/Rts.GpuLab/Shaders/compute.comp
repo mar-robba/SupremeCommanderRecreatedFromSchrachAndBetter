@@ -1,0 +1,12 @@
+#version 460
+#extension GL_EXT_buffer_reference : require
+// One color per cell, whole numbers only: the same result on every card.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(buffer_reference, std430) writeonly buffer Cells { uint cells[]; };
+layout(push_constant) uniform Parameters { Cells grid; uint side; uint frame; };
+void main() {
+    uvec2 at = gl_GlobalInvocationID.xy;
+    if (at.x >= side || at.y >= side) return;
+    uint value = (at.x ^ at.y) + frame;
+    grid.cells[at.y * side + at.x] = 0xff000000u | (value & 255u) << 16 | (at.y * 255u / side) << 8 | (at.x * 255u / side);
+}

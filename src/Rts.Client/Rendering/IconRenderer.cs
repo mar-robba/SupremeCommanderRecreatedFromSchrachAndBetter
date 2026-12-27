@@ -69,6 +69,7 @@ public static unsafe class IconRenderer
         if (_batch == null || _kind.Length != ctx.Db.Count) Init(ctx.Db);
         var fv = FrameView.Current;
         foreach (var b in Buckets) b.Clear();
+        using (LoopTimer.Time(UnitLoop.Icons)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             int bp = cur.Units[k].Bp;
@@ -86,6 +87,7 @@ public static unsafe class IconRenderer
             var gcol = ColorUtil.Lerp(ctx.ArmyColors[g.Army], new Color(120, 120, 120, 255), 0.55f);
             batch.Screen(new Vector2(MathF.Round(gp.X), MathF.Round(gp.Y)), _size[g.Bp], ColorUtil.WithAlpha(gcol, (byte)(a * 0.75f)), IconAtlas.Uv(_kind[g.Bp], ctx.Db[g.Bp].Tech, false));
         }
+        using (LoopTimer.Time(UnitLoop.Icons)) // (R1)
         foreach (var bucket in Buckets)
         foreach (int k in bucket)
         {

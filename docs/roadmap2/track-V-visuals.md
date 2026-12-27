@@ -340,8 +340,8 @@ is a follow-up.
 - **Plan:** added when the plan was assembled, from track E's scale table (the row "Client: terrain mesh ..."), and
   widened on 2026-11-16 after the owner's answer ("le mappe anche 80*80 devono essere"): 4096 maps are a full size.
 - **Plan:** (2026-12-22) same place; the props of big maps left this module (R9, [ROADMAP2](../ROADMAP2.md) section 5a). Track R has
-  two requests for the brief (nodes, one ground-material function) and proposes to build this module directly on Vulkan, after its
-  VK5 (question R-Q6, not yet answered): [track R](track-R-render-core.md) section 8.
+  two requests for the brief (nodes, one ground-material function): [track R](track-R-render-core.md) section 8. This module is
+  written for Vulkan only, after the restart point ([ROADMAP2](../ROADMAP2.md) section 5b).
 - Goal: 2048 and 4096 maps are drawn inside the frame budget of this section, with client memory that does not grow
   with the map area and no hitch when the camera crosses the map.
 - Must-haves: terrain geometry in the CDLOD way: one grid patch mesh instanced per quadtree node, heights read from

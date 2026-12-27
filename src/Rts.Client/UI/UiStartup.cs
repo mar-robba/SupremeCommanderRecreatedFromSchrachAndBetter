@@ -91,7 +91,7 @@ public sealed class UiStartup
     public void Update()
     {
         _frames++;
-        if (_mouse is Vector2 m) Raylib.SetMousePosition((int)m.X, (int)m.Y);
+        if (_mouse is Vector2 m && !FrameClock.Fixed) Raylib.SetMousePosition((int)m.X, (int)m.Y);
         if (_selectDone && _queued && _placeDone) return;
         if (_frames > 600) { _selectDone = _queued = _placeDone = true; return; }
         var snap = _ctx.Snapshots.Current;

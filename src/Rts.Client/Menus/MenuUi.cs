@@ -136,7 +136,7 @@ public static class MenuUi
         int fs = Ui.F(13);
         float ty = r.Y + (r.Height - fs) * 0.5f - 1;
         Ui.Text(text, r.X + Ui.P(8), ty, fs, Ui.TextColor, true);
-        if (focused && (int)(Raylib.GetTime() * 2) % 2 == 0)
+        if (focused && (int)(FrameClock.Time * 2) % 2 == 0)
         {
             float cx = r.X + Ui.P(9) + Ui.Measure(text, fs, true);
             Raylib.DrawRectangle((int)cx, (int)(ty + 1), 2, fs, Ui.Accent);
@@ -184,7 +184,7 @@ public static class MenuUi
     /// <summary>Spinner for loading screens.</summary>
     public static void Spinner(Vector2 c, float radius, Color col)
     {
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         for (int i = 0; i < 12; i++)
         {
             float a = i / 12f * MathF.Tau + t * 5f;

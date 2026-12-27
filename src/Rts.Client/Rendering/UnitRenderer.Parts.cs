@@ -51,19 +51,6 @@ public sealed unsafe partial class UnitRenderer
     private bool NearFor(UnitModel model, Vector3 pos) =>
         _animFrame && model.Parts.Length > 0 && Vector3.DistanceSquared(_camPos, pos) <= AnimNearDistance * AnimNearDistance;
 
-    private static int NearCount(UnitModel m)
-    {
-        int n = (m.BodyNear?.Count ?? 0) + (m.TurretNear?.Count ?? 0);
-        foreach (var p in m.Parts) n += p.Mesh.Count;
-        return n;
-    }
-
-    private static void ClearNear(UnitModel m)
-    {
-        m.BodyNear?.Clear(); m.TurretNear?.Clear();
-        foreach (var p in m.Parts) { p.Mesh.Clear(); p.Lower?.Clear(); }
-    }
-
     /// <summary>Draws the near meshes and parts of <paramref name="m"/>; returns the draw calls issued.</summary>
     private static int DrawNear(UnitModel m, bool again)
     {

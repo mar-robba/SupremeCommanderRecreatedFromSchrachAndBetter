@@ -87,7 +87,7 @@ that forbade it. **Verdict: yes, in part, so the rule is lifted** (WORKFLOW "Own
 | E engine | [track-E-engine.md](roadmap2/track-E-engine.md) | E1-E16 | 20,800 | 40 and 81 km maps, 16k units at full speed, crowd movement, formations, aircraft flight, fair generated maps, host migration, durable saves |
 | A AI, tests | [track-A-ai-tests.md](roadmap2/track-A-ai-tests.md) | A1-A7 (instruments), A8-A13 (opponent; A11 = A11a + A11b) | 19,400 | Coverage, fuzz, scenarios, tiers, perf history; an opponent that uses everything, with personalities, and an ally |
 | C CAD models (owner session 2026-12-16, outside the waves) | [track-C-cad-models.md](roadmap2/track-C-cad-models.md) | C1-C4 done, C5 cancelled, G1-G5 (G1 done: the stage, the test unit that fights, the simulation on the stage), S1-S4 + L1 ([simplification](roadmap2/track-C-simplify.md)) | 6,500 | The owner's CAD models read at run time (glTF + kinematic sheet) and a general, automatic method that gives motion to any of them; no playable unit (its section 0a) |
-| R render core on Vulkan (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | VK1-VK8 (the base: window, input, 2D, shaders and frame on Vulkan, then OpenGL and raylib deleted), R1 and R3-R13 (the speed), of which R10 and R12 only if measured numbers ask for them; **plan only, nothing started** | 26,800 | One drawing path on Vulkan, tested without a screen; 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures |
+| R render core on Vulkan (owner session 2026-12-22, outside the waves) | [track-R-render-core.md](roadmap2/track-R-render-core.md) | VK1-VK8 (the base: window, input, 2D, shaders and frame on Vulkan, then OpenGL and raylib deleted), R1 and R3-R13 (the speed), of which R10 and R12 only if measured numbers ask for them; **R1 and VK2 merged 2026-12-23** | 26,800 | One drawing path on Vulkan, tested without a screen; 16k units on screen, the strategic zoom, 81 km maps and crowds of CAD models inside 60 FPS with the same pictures |
 
 74 modules: 58 of size M (about 1,500 lines) and 16 of size S (about 700), about 98,500 lines (section 10); 44 are merged, 30 are
 left (2026-12-22). Tracks C and R are not counted: they run outside the waves, each on its own order (C: its section 0; R: its
@@ -107,10 +107,6 @@ owner's yes. Track C turns its models into light ones that move; track R changes
 | Drawing the props of a 40 / 81 km map without visiting every cell at every frame | V14 | **R9** | planned, not started | V14 leaves the props drawn as today and prints what they cost |
 | Textures painted or baked for one model | nobody (V3 generates materials for all) | **Library** (`texture_pbr/`) | works in Blender on parts and on the centipede | V3's generated materials and V13's palettes, for the procedural models |
 
-**Since the owner's decision for Vulkan (2026-12-22, night), a module that draws would be written twice if it came before track R's base.** Its
-proposal, not yet answered (R-Q6): V14 after VK5; V8, V10 and V13 after VK8; I12 after R5; no client branch open on the day of VK1. Until then
-the order of section 6 holds.
-
 Not moved, because the other side is only a possibility: **V8** (battle scars) stays in wave 20 with its own map; it stamps into track R's ground
 cache only if decision D3 said "go" before V8 starts.
 
@@ -119,6 +115,29 @@ cache only if decision D3 said "go" before V8 starts.
   proprio"); its test units live only on the stage and in the sandbox. So with V4 out, no module makes the units of a normal game more detailed.
 - **Bringing the library's textures into the game.** The reader of track C takes shapes, normals and material names; it ignores texture
   coordinates, and no module of C or R reads images.
+
+### 5b. The engine first, and the RESTART POINT (owner, 2026-12-22)
+The owner: "ora fai un segnaposto nella roadmap dove gli altri compiti del progetto possono rincominciare a correre, fino ad allora deve essere prima
+fatto il motore". So one job at a time: the base of [track R](roadmap2/track-R-render-core.md), then everything else.
+
+```
+ NOW ─► R1 ─► VK1 ∥ VK2 ─► R3 ∥ VK3 ─► VK4 ∥ VK5 ─► VK6 ∥ R4 ─► VK7 ∥ R5 ─► R6 ─► VK8 switch ─► ⚑ RESTART POINT ─► waves 18-22, track C, tests
+        only the engine moves                                                                     └► OpenGL deleted, R7-R13 (speed) beside them
+```
+- **⚑ The restart point is the merge of the first part of VK8, the switch**: Vulkan draws everything and is the game's normal engine. Why there: before
+  it, what draws would be written twice and about 200 client files change under everybody; after it, the ground no longer moves. Two things run beside
+  the others from then on: the second part of VK8 (after a week of the owner's play, OpenGL and raylib are deleted: files nobody else uses) and the
+  speed modules R7-R13.
+- **What waits**: every open module of waves 18-22 (simulation, tools and AI too: the owner said the engine first, and they share its usage window and
+  its quiet machine), track C (G, S, L modules), the session on faster tests. **What does not wait**: a fault that stops the game or the engine, and
+  what the owner asks for by name.
+- **Work already open** (2026-12-22, night) is not thrown away. E3 (`worktree-agent-a503471695c2d6f35`), I6a (`worktree-agent-a7126b974a1c8ec48`), the last
+  step of G1 (`owner/cad-g1b`), S1 (`owner/cad-s1`): the step in progress ends at a clean commit, and no new step starts. A module that is finished,
+  reviewed and green may still be merged **until VK1 starts**; the others stay on their branches. Nobody removes those worktrees.
+- **At the restart point, in this order**: (1) ROADMAP "NEXT STEPS" and this section say that the way is open; (2) every waiting branch takes main in and
+  runs VK1's script on itself; (3) the briefs already written are read again: file names under `Rendering/`, screenshots and perf rows have changed;
+  (4) wave 18 goes on from E3, I6a, V14 (now written for Vulkan only), and track C from its own plan, with S2 and S3 on the tables of R4.
+- About 19,200 lines come before it (VK1-VK8, R1, R3-R6): some ten full usage windows, **one to two weeks** if nothing else runs (est.).
 
 ## 6. The waves
 
@@ -205,6 +224,8 @@ other change of `MovementSystem`.
 The owner sees: a Monkeylord that takes SupCom's punishment, armies that do not shuffle at a chokepoint.
 
 ### Wave 18 — Command and scale
+> ⏸ **Waiting at the restart point** (section 5b): what is not marked ✅ here, and waves 19-22 whole, start again after VK8's switch.
+
 | Module | Size | Lane | Delivers | Needs |
 |---|---|---|---|---|
 | M6 Orders and automation ✅ 2026-12-09 (8f7dcbb) | M | S | Every SupCom order, area commands, engineer attack-move, toggles, factory queue edits | M1, M2 |
@@ -288,7 +309,7 @@ U2 ─► U3 ─► U4, U8          U1 ─► U6, U7 ─► A11a                
 E1 ─► E2 ─► E3, E5 ─► E6 ─► E7        E1 ─► E4        E13 ─► E10 ─► E9 ─► A9        E12 ─► E15
 E2, E3, E4, E13 ─► E16      V2, V9, E1, E4 ─► V14       (81 km maps: E16 + V14)
 V1 ─► V2 ─► V8, V9          V1 ─► V3 ─► V5 ─► V6        V3 ─► V7    V1 ─► V10
-V14 ─► R9, R11              S1 ─► R7        (track R: its own chain is in its section 7; no wave waits for R, for C or for the library)
+VK8 ─► V14 ─► R9, R11       S1 ─► R7        (track R: its own chain is in its section 7; the waves wait for VK8's switch, section 5b, and for nothing else of R, C or the library)
 I5 ─► I1, I3, I7, I12       I9 ─► I10        M2, M5, M6, M8 ─► I2        M6, V11, I6a ─► I6b        M8 ─► I8
 ```
 The longest chain is M3 → M4 → U1 → U4 → E7 / U10 (waves 14-19), then the units and the AI on top of it (20-22).
@@ -501,4 +522,6 @@ the props of big maps stay as they are.
   whole; the detailed models of U6, U7 and U8 (a simple one each stays); the redrawn models of U10; the crossfade of V10; the props of V14.
   I12, U6 and U7 no longer need V4. 75 → 74 modules, about 100,000 → 98,500 lines. New questions 8 and 9. No module changed wave.
 - 2026-12-22, night, the owner: the engine moves to Vulkan ("impongo un mega refactoring verso vulcan"). Track R founded again: modules VK1-VK8 added,
-  R2 dropped, 14,500 → 26,800 lines; Vulkan left section 12. Which modules of the waves wait for it is question R-Q6 of track R; none moved yet.
+  R2 dropped, 14,500 → 26,800 lines; Vulkan left section 12. Which modules of the waves wait for it was question R-Q6 of track R.
+- 2026-12-22, night, the owner: the engine first, everything else waits at a restart point (new section 5b: VK8's switch to Vulkan). It answers R-Q6 and
+  goes further. No module changed wave.

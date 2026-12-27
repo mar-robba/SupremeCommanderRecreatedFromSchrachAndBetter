@@ -58,7 +58,7 @@ public sealed class StrategicHud
 
     public void Draw3D(SimSnapshot snap)
     {
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         foreach (var (target, age) in _markers)
         {
             float pulse = 0.5f + 0.5f * MathF.Sin(t * 6f);
@@ -77,7 +77,7 @@ public sealed class StrategicHud
             float range = bp.Weapons[bp.Silo!.WeaponIndex].Range;
             if (range < mapDiag) GroundRing(new Vector2(v.Pos.X, v.Pos.Z), range, new Color(255, 200, 80, 170), 128);
         }
-        if (sample == null || _ctx.PickGround(Raylib.GetMousePosition()) is not Vector3 g) return;
+        if (sample == null || _ctx.PickGround(FrameClock.Mouse) is not Vector3 g) return;
         var p = new Vector2(g.X, g.Z);
         bool ok = StrategicOrders.PickLauncher(_ctx, _sel, p, out var best);
         var lbp = ok ? _ctx.Db[best.Bp] : sample;

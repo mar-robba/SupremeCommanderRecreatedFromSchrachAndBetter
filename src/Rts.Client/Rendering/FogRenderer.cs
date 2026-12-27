@@ -196,7 +196,7 @@ public sealed class FogRenderer : IDisposable
     {
         if (cur.BlipCount == 0) return;
         var fv = FrameView.Current;
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         for (int k = 0; k < cur.BlipCount; k++)
         {
             ref var b = ref cur.Blips[k];

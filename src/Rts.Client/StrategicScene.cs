@@ -18,12 +18,23 @@ namespace Rts.Client;
 /// </summary>
 public static class StrategicScene
 {
+    public const string Name = "strategic";
+    private static readonly string[] Variants = ["shields", "tml", "nuke"];
+
+    private static string Variant(string scene) => scene.Contains(':') ? scene[(scene.IndexOf(':') + 1)..] : "shields";
+
+    public static void ApplyDefaults(ClientOptions o)
+    {
+        if (!Variants.Contains(Variant(o.Scene!)))
+            throw new ArgumentException("unknown scene " + o.Scene + " (strategic[:shields|:tml|:nuke])");
+    }
+
     /// <summary>Builds the scene; returns the default camera (x, z, distance) framing the variant's action.</summary>
     public static Vector3 Setup(Simulation sim, string scene)
     {
         var w = sim.World;
         var db = w.Blueprints;
-        string variant = scene.Contains(':') ? scene[(scene.IndexOf(':') + 1)..] : "shields";
+        string variant = Variant(scene);
         foreach (var a in w.Armies) a.IsAI = false;
         var c = new Vector2(w.Terrain.Width * 0.5f, w.Terrain.Height * 0.5f);
         var cmds = new List<Command>();

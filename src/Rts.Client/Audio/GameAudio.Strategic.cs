@@ -86,7 +86,7 @@ public sealed partial class GameAudio
         foreach (var l in cur.Launches) strategic |= l.Serial > _lastLaunchSerial && l.Kind == SiloKind.Strategic;
         _lastLaunchSerial = cur.LaunchSerial;
         if (!strategic) return;
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         if (now - _lastLaunchAlert < 2.0) return;
         _lastLaunchAlert = now;
         PlayUi(SoundId.StrategicAlert);

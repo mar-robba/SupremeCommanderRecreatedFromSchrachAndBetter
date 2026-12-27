@@ -6,7 +6,9 @@
 Loads (Rts.Bench, Release, BENCH_WARMUP=1): units2000 = `2000 300 4`, armies8 = `700 400 4 1024 8`,
 ai8 = `ai 40 1024 42 hard 4 8 plains` (4 sim threads: with all 16 the p50 of one binary swung
 1.86-2.48 ms over six runs, with 4 within 1 %); one more BENCH_ALLOC=1 run per load and side gives KB/tick (total, per stage).
---client adds the client's CPU / GPU stage ms of the fixed demo scene at 1920x1080.
+--client adds the client's CPU / GPU stage ms at 1920x1080 without vsync (CLIENT_LOADS): client-novsync = the fixed demo scene,
+crowd5k = 5,000 marching units from 110 u. A side whose mean GPU clock differs by more than 10 % from the reference is not compared
+(tools/test/client_log.py). Rows named `client` in the history are the old load, with vsync: kept, never compared with these.
 --base REF: a copy of REF (git archive) and the branch's build both run from one folder (--work, default
 <tmp>/rts-perf: the repo volume is FUSE, DEV_GUIDE "Perf check"), interleaved (ABBA), --runs times each; the median
 per metric is compared. --base last = the commit of the newest row of docs/perf/history.csv, run interleaved the same way
@@ -35,6 +37,9 @@ import subprocess
 import sys
 import tempfile
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's folder out
+import client_log
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -45,30 +50,21 @@ BENCH_BIN = os.path.join("tools", "Rts.Bench", "bin", "Release", "net10.0")
 CLIENT_BIN = os.path.join("src", "Rts.Client", "bin", "Release", "net10.0")
 LOADS = {"units2000": ["2000", "300", "4"], "armies8": ["700", "400", "4", "1024", "8"],
          "ai8": ["ai", "40", "1024", "42", "hard", "4", "8", "plains"]}
-CLIENT_ARGS = ["--demo", "--perf-log", "--frames", "600", "--size", "1920x1080", "--nosound"]
+CLIENT_ARGS = ["--perf-log", "--novsync", "--nosound", "--frames", "600", "--size", "1920x1080"]
+# (R1) client loads. A new scene or a new condition is a new NAME: rows of one name in the history are always comparable.
+CLIENT_LOADS = {"client-novsync": ["--demo"], "crowd5k": ["--scene", "crowd:march", "--camera", "256,256,110"]}
+OLD_CLIENT = "client"  # rows recorded with vsync before R1: only drawn in the chart
+NOT_RECORDED = ("loop:",)  # client metrics left out of the history (25 more columns)
 THRESHOLD = 10.0  # percent
 STAGE_SHARE = 5.0  # percent: a sim stage flags only when its reference is at least this share of the reference tick p50
 # floor (absolute rise that must also be passed) per metric kind; None = stored, never flagged
-FLOORS = (("tick_p50", 0.02), ("alloc_kb", 1.0), ("ai_ms", 0.005), ("cpu_ms", 0.05), ("gpu_ms", 0.05),
+FLOORS = (("tick_p50", 0.02), ("alloc_kb", 1.0), ("ai_ms", 0.005), ("cpu_ms", 0.05), ("gpu_ms", 0.05), ("frame_kb", 1.0),
           ("alloc_", 0.5), ("cpu:", 0.05), ("gpu:", 0.05), ("_p50", 0.05))
 FIRST_COLS = ["commit", "date", "load", "runs", "noisy", "busy", "hash", "tick_avg", "tick_p50", "tick_p95",
               "alloc_kb", "ai_ms", "ai_max_ms", "frame_ms", "cpu_ms", "gpu_ms"]
 
 
 # ---------------------------------------------------------------- pure parts (tests: tools/test/test_perf.py)
-
-def _pairs(text):
-    """'A=1/2 B=3' -> {'A': [1.0, 2.0], 'B': [3.0]}"""
-    out = {}
-    for tok in text.split():
-        if "=" in tok:
-            k, v = tok.split("=", 1)
-            try:
-                out[k] = [float(x) for x in v.rstrip("KB").split("/")]
-            except ValueError:
-                pass
-    return out
-
 
 def parse_bench(out):
     """Metrics of one Rts.Bench run (default mode or `ai`): tick_avg/p50/p95, <Stage>_avg/_p50/_p95, alloc_kb,
@@ -80,17 +76,17 @@ def parse_bench(out):
         m["tick_avg"], m["tick_p50"], m["tick_p95"] = (float(x) for x in t.groups())
     full = re.search(r"stages avg/p50/p95 ms: (.*)$", out, re.M)
     if full:
-        for k, v in _pairs(full.group(1)).items():
+        for k, v in client_log.pairs(full.group(1)).items():
             m[k + "_avg"], m[k + "_p50"], m[k + "_p95"] = (v + [0.0, 0.0])[:3]
     else:  # a bench built before (A5): the 2-decimal means only
         s = re.search(r"stages avg/max ms: ([^|\n]*)", out)
-        for k, v in (_pairs(s.group(1)).items() if s else ()):
+        for k, v in (client_log.pairs(s.group(1)).items() if s else ()):
             m[k + "_avg"] = v[0]
     a = re.search(r"\| alloc ([\d.]+) KB/tick", out)
     if a:
         m["alloc_kb"] = float(a.group(1))
     by = re.search(r"alloc KB/tick by stage: (.*)$", out, re.M)
-    for k, v in (_pairs(by.group(1)).items() if by else ()):
+    for k, v in (client_log.pairs(by.group(1)).items() if by else ()):
         m["alloc_" + k] = v[0]
     ai = [float(x) for x in re.findall(r"AI cost avg ([\d.]+) ms/tick", out)]
     if ai:
@@ -101,22 +97,8 @@ def parse_bench(out):
     return m
 
 
-def parse_client(out):
-    """The final summary of a client --screenshot run: frame_ms, cpu_ms, gpu_ms, cpu:<stage>, gpu:<stage> (mean ms)."""
-    m = {}
-    p = re.findall(r"^perf: avg frame ([\d.]+) ms .*avg cpu ([\d.]+) ms", out, re.M)
-    if p:
-        m["frame_ms"], m["cpu_ms"] = float(p[-1][0]), float(p[-1][1])
-    st = re.findall(r"^stages ms: ([^|\n]*)", out, re.M)
-    for k, v in (_pairs(st[-1]).items() if st else ()):
-        if v[0] >= 0.01:
-            m["cpu:" + k] = v[0]
-    g = re.findall(r"^gpu ms: total=([\d.]+)(.*)$", out, re.M)
-    if g:
-        m["gpu_ms"] = float(g[-1][0])
-        for k, v in _pairs(g[-1][1]).items():
-            m["gpu:" + k] = v[0]
-    return m
+def is_client(load):
+    return load in CLIENT_LOADS or load == OLD_CLIENT
 
 
 def median_metrics(runs):
@@ -324,9 +306,13 @@ def commit_of(tree):
         return "nogit"
 
 
+class NoSuchLoad(RuntimeError):
+    """This client cannot run the load (older than its scene): the load is n/a, the others are measured."""
+
+
 def run_once(where, load, work, alloc=False):
-    if load == "client":
-        cmd = ["dotnet", os.path.join(CLIENT_BIN, "Rts.Client.dll")] + CLIENT_ARGS + ["--screenshot", os.path.join(work, "client.png")]
+    if load in CLIENT_LOADS:
+        cmd = ["dotnet", os.path.join(CLIENT_BIN, "Rts.Client.dll")] + CLIENT_LOADS[load] + CLIENT_ARGS + ["--screenshot", os.path.join(work, "client.png")]
         env = {}
     else:
         cmd = ["dotnet", os.path.join(BENCH_BIN, "Rts.Bench.dll")] + LOADS[load]
@@ -336,7 +322,40 @@ def run_once(where, load, work, alloc=False):
     others = m.stop()
     if code != 0:
         raise RuntimeError(f"{load} in {where} exited {code}: {out.strip().splitlines()[-1:] or ['no output']}")
-    return (parse_client(out) if load == "client" else parse_bench(out)), others
+    if load not in CLIENT_LOADS:
+        return parse_bench(out), others
+    m = client_log.parse(out)
+    if "run" not in m and load != "client-novsync":  # it does not know the scene: it would measure another one
+        raise NoSuchLoad(f"{load}: the client in {where} is older than R1 and has no such scene")
+    return m, others
+
+
+def measure(sides, order, loads, runs, work, max_busy, wait, force):
+    """Every load, the sides interleaved: (metrics per side and load, allocations, noisy runs, most cores used by others,
+    {load: why it is n/a}). Any other failure of a run ends the measure."""
+    res, allocs = {s: {l: [] for l in loads} for s in order}, {s: {} for s in order}
+    noisy, worst, missing = [], 0.0, {}
+    for load in loads:
+        try:
+            for r in range(runs):
+                for s in (order if r % 2 == 0 else order[::-1]):
+                    for attempt in range(3):
+                        if attempt:  # the run was noisy: wait for a quiet machine before the next try
+                            wait_quiet(max_busy, wait)
+                        m, o = run_once(sides[s], load, work)
+                        if o <= max_busy or force:
+                            break
+                    worst = max(worst, o)
+                    if o > max_busy:
+                        noisy.append(f"{load}/{s}")
+                    res[s][load].append(m)
+            if load not in CLIENT_LOADS:
+                for s in order:
+                    allocs[s][load] = run_once(sides[s], load, work, alloc=True)[0]
+        except NoSuchLoad as e:
+            missing[load] = str(e)
+            noisy = [n for n in noisy if not n.startswith(load + "/")]
+    return res, allocs, noisy, worst, missing
 
 
 # ---------------------------------------------------------------- history and chart
@@ -407,17 +426,17 @@ class Canvas:
 
 
 def plot(rows, path, last=20):
-    loads = [l for l in list(LOADS) + ["client"] if any(r.get("load") == l for r in rows)]
+    loads = [l for l in list(LOADS) + [OLD_CLIENT] + list(CLIENT_LOADS) if any(r.get("load") == l for r in rows)]
     W, PH = 760, 190
     cv = Canvas(W, max(1, len(loads)) * PH)
     for p, load in enumerate(loads):
         mine = [r for r in rows if r.get("load") == load][-last:]
         top = p * PH
         f = lambda r, k: float(r[k]) if r.get(k) not in (None, "") else None
-        main = "gpu_ms" if load == "client" else "tick_avg"
-        stage_keys = [k for k in mine[-1] if (k.startswith(("gpu:", "cpu:")) if load == "client" else k.endswith("_avg") and k != "tick_avg")]
+        main = "gpu_ms" if is_client(load) else "tick_avg"
+        stage_keys = [k for k in mine[-1] if (k.startswith(("gpu:", "cpu:")) if is_client(load) else k.endswith("_avg") and k != "tick_avg")]
         stages = sorted((k for k in stage_keys if f(mine[-1], k) is not None), key=lambda k: -f(mine[-1], k))[:4]
-        if load == "client":
+        if is_client(load):
             stages = ["cpu_ms"] + stages[:3]
         series = [main] + stages
         ymax = max([f(r, k) or 0 for r in mine for k in series] + [0.01]) * 1.1
@@ -425,7 +444,7 @@ def plot(rows, path, last=20):
         cv.line(x0, y1, x1, y1, (170, 170, 170))
         cv.line(x0, y0, x0, y1, (170, 170, 170))
         last_row = mine[-1]
-        title = f"{load} ms per tick" if load != "client" else "client ms per frame"
+        title = f"{load} ms per " + ("frame" if is_client(load) else "tick")
         if f(last_row, "alloc_kb") is not None:
             title += f"  alloc {f(last_row, 'alloc_kb'):.1f} kb/tick"
         cv.text(x0, top + 6, title + f"  last {len(mine)}")
@@ -482,11 +501,11 @@ def main(argv):
             return 2
         i += 1
     loads = [l for l in opts["--loads"].split(",") if l]
-    if "--client" in on and "client" not in loads:
-        loads.append("client")
-    bad = [l for l in loads if l not in LOADS and l != "client"]
+    if "--client" in on:
+        loads += [l for l in CLIENT_LOADS if l not in loads]
+    bad = [l for l in loads if l not in LOADS and l not in CLIENT_LOADS]
     if bad:
-        print(f"PERF: n/a, unknown load {bad[0]} (loads: {', '.join(LOADS)}, client)")
+        print(f"PERF: n/a, unknown load {bad[0]} (loads: {', '.join([*LOADS, *CLIENT_LOADS])})")
         return 2
     runs, max_busy, base = int(opts["--runs"]), float(opts["--max-busy"]), opts["--base"]
     header, hist = read_history(opts["--history"])
@@ -495,7 +514,7 @@ def main(argv):
         if not base:
             print("perf: --base last: no commit of the history is known to git, comparing with the history numbers")
     tree, work = os.path.abspath(opts["--tree"]), os.path.abspath(opts["--work"])
-    client = "client" in loads
+    client = any(l in CLIENT_LOADS for l in loads)
 
     # load check before anything (a build would disturb the other agent's timings as theirs disturb ours)
     others, waited = wait_quiet(max_busy, 0 if "--force" in on else float(opts["--wait"]))
@@ -517,29 +536,17 @@ def main(argv):
         return 2
     head_commit = commit_of(tree)
     order = ["base", "head"] if base else ["head"]
-    res = {s: {l: [] for l in loads} for s in order}
-    allocs = {s: {} for s in order}
-    noisy, worst = [], 0.0
     t0 = time.time()
     try:
-        for load in loads:
-            for r in range(runs):
-                for s in (order if r % 2 == 0 else order[::-1]):
-                    for attempt in range(3):
-                        if attempt:  # the run was noisy: wait for a quiet machine before the next try
-                            wait_quiet(max_busy, float(opts["--wait"]))
-                        m, o = run_once(sides[s], load, work)
-                        if o <= max_busy or "--force" in on:
-                            break
-                    worst = max(worst, o)
-                    if o > max_busy:
-                        noisy.append(f"{load}/{s}")
-                    res[s][load].append(m)
-            if load != "client":
-                for s in order:
-                    allocs[s][load] = run_once(sides[s], load, work, alloc=True)[0]
+        res, allocs, noisy, worst, missing = measure(sides, order, loads, runs, work, max_busy, float(opts["--wait"]), "--force" in on)
     except (RuntimeError, subprocess.TimeoutExpired) as e:
         print(f"PERF: n/a, {str(e)[:160]}")
+        return 2
+
+    for why in missing.values():
+        print(f"PERF: n/a, {why}")
+    loads = [l for l in loads if l not in missing]
+    if not loads:
         return 2
 
     # medians, references, flags
@@ -551,7 +558,9 @@ def main(argv):
         refs, against = {l: med["base"][l] for l in loads}, f"base {base} {base_sha}"
     else:
         refs, against = {l: history_ref(hist, l) for l in loads}, "the median of the last 3 history rows (shares of the tick)"
-    allflags = [(l, *f) for l in loads if refs[l] for f in flags(refs[l], med["head"][l], float(opts["--threshold"]), normalise=not base)]
+    clocks = {l: client_log.clock_verdict(refs[l], med["head"][l]) for l in loads if l in CLIENT_LOADS and refs[l]}
+    apart = [l for l, (same, _) in clocks.items() if not same]  # other GPU clocks: printed, never flagged
+    allflags = [(l, *f) for l in loads if refs[l] and l not in apart for f in flags(refs[l], med["head"][l], float(opts["--threshold"]), normalise=not base)]
 
     print(f"perf: head {head_commit} vs {against}; {runs} runs per side, {time.time() - t0:.0f} s; "
           f"others used up to {worst:.1f} cores" + (f"; NOISY runs kept: {', '.join(noisy)}" if noisy else ""))
@@ -561,13 +570,15 @@ def main(argv):
             print(f"  {l} {k}: {r:.3f} -> {h:.3f} ({pct:+.1f} %)")
     for l in loads:
         ref, h = refs[l], med["head"][l]
-        hashes = {res[s][l][0].get("hash", "-") for s in order} if l != "client" else set()
+        hashes = {res[s][l][0].get("hash", "-") for s in order} if l not in CLIENT_LOADS else set()
         print(f"  {l + (f' (hash {chr(47).join(sorted(hashes))})' if hashes else ''):<22}{'ref':>9}{'head':>9}   delta")
         if not ref:
             print("  (no reference: empty history)")
+        if clocks.get(l, (True, ""))[1]:
+            print(f"  ({'NOT COMPARED: ' if l in apart else 'marked: '}{clocks[l][1]})")
         st = stage_stat(ref) if ref else "_p50"
-        keys = ["gpu_ms", "cpu_ms"] if l == "client" else ["tick_p50", "tick_avg"]
-        stage = sorted((k for k in h if (k.startswith(("cpu:", "gpu:")) if l == "client" else k.endswith(st) and not k.startswith("tick_"))),
+        keys = ["gpu_ms", "cpu_ms"] if l in CLIENT_LOADS else ["tick_p50", "tick_avg"]
+        stage = sorted((k for k in h if (k.startswith(("cpu:", "gpu:")) if l in CLIENT_LOADS else k.endswith(st) and not k.startswith("tick_"))),
                        key=lambda k: -max(h.get(k, 0), ref.get(k, 0)))
         for k in keys + [k for k in stage if max(h.get(k, 0), ref.get(k, 0)) >= 0.02][:8]:
             print(fmt_row(k if k.startswith("tick_") else k.replace(st, ""), ref.get(k, 0.0), h.get(k, 0.0)))
@@ -585,7 +596,7 @@ def main(argv):
             for l in loads:
                 row = {"commit": head_commit, "date": date, "load": l, "runs": runs, "noisy": len([n for n in noisy if n.startswith(l + "/head")]),
                        "busy": round(worst, 2), "hash": res["head"][l][0].get("hash", "")}
-                row.update({k: round(v, 4) for k, v in med["head"][l].items()})
+                row.update({k: round(v, 4) for k, v in med["head"][l].items() if not k.startswith(NOT_RECORDED)})
                 rows.append(row)
             append_history(opts["--history"], rows)
             print(f"perf: recorded {len(rows)} rows in {_rel(opts['--history'])}")
@@ -595,6 +606,9 @@ def main(argv):
     if noisy and "--force" not in on:
         print(f"PERF: n/a, machine busy during {len(noisy)} runs (others up to {worst:.1f} cores): "
               + (f"{len(allflags)} flags not trusted" if allflags else "numbers not trusted") + "; retry later or --force")
+        return 2
+    if apart and not allflags:
+        print(f"PERF: n/a, {', '.join(apart)} not compared: {clocks[apart[0]][1]}; retry later, no flag in the other loads")
         return 2
     if allflags:
         print("PERF: " + f"{len(allflags)} flagged: " + ", ".join(f"{l} {k.replace('_p50', '').replace('_avg', '')} {p:+.0f}%" for l, k, _, _, p in allflags[:4]))

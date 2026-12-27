@@ -55,6 +55,31 @@ Files and top-level types of this area: [index/rendering.txt](index/rendering.tx
 - Profiling: `Rendering/GpuTimer.cs` (GL timer queries read `Frames` = 4 frames later, for the `FrameProfiler`
   stages; each mark flushes the 2D batch), `Rendering/PerfLog.cs` (`--perf-log`: once per second fps, stage
   breakdown, allocations, sim tick; `Tick` from `GameSession.Frame`).
+- (R1) Instruments, on with `--perf-log` and in every `--screenshot` run, all off otherwise (a timer that is off costs about 2 ns): `PerfRun.cs` (the `perf-run:` line with the
+  conditions of the run, the summary at exit), `FrameTimes.cs` (p50 / p95 / p99 and the worst frame with its stage), `LoopTimer.cs` (one
+  `UnitLoop` per loop over all units; a new loop of that kind gets a value and one `using` line), `DriverTimer.cs` (time inside OpenGL
+  calls: the function pointers of raylib's library are replaced by timed ones), `MachineProbe.cs` (GPU clock and driver threads,
+  from `/sys` and `/proc`), `GpuMemory.cs` / `CpuMemory.cs` (MB by owner, and the memory of the process). Limits: with Mesa's glthread the driver time is only
+  the queueing, the work is on the line `driver threads`; the sim world is not walked (hard rule 3), so it is in `rest`. The wrappers
+  cost time themselves: `--perf-plain` leaves them and the loop timers out. Reading and comparing the logs: `tools/test/client_log.py`.
+- (R1) The unit passes share the meshes' instance lists: opaque (`Draw`), then submerged and cloaked. A pass that gathers units starts with
+  `UnitRenderer.ClearActive`, never with a clear of its own, and every mesh of a model is listed in `UnitModel.MeshAt`: a mesh left full
+  is drawn again by the next pass. CAD models have their own list, emptied by frame number.
+
+## Comparing pictures (R1: `Rendering/AbCompare.cs`, `ShotList.Reference.cs`, `data/visual/reference.txt`)
+
+- What the present renderer draws is the measure of the new one (track R): same command = same pixels, so the allowed difference is
+  0 unless a tolerance is asked for. `AbCompare` is the pure comparison (two pictures in memory, no raylib); `ShotList.Reference.cs`
+  runs the clients and reads the files; flags in COMMANDS.md.
+- A picture repeats only when all of these hold: `--fixed-clock` (client.md "The clock of everything drawn"), the same window size
+  and interface scale, the same settings (a run with `--screenshot` starts from the defaults and never opens the player's file), and a read of the
+  screen before the buffer swap: `ShotCapture.ReadScreen` is the only place that reads it (test in `FixedPumpTests`).
+- A picture that is missing, has another size or comes from a client that failed counts as different: a comparison of nothing never
+  passes. An unknown `--scene` is an error for the same reason, and `--reference` names the lines that drew one and the same picture
+  (`same picture: A = B`): a hook that does nothing repeats perfectly. A new line of the list is looked at once by eye.
+- `reference.txt` holds the shots, scenes, menus, panels, interface hooks and crowds. What cannot repeat is not in it, with its
+  reason at the top of the file. The `state hash` line after a fixed-clock picture tells the sim from the client: equal hashes and
+  different pixels = the fault is in the drawing.
 
 ## Frame pipeline (V1: `Rendering/PostFx.cs`, `Rendering/PostFxMath.cs`, `Rendering/Shaders/Shaders.PostFx.cs`, client only)
 
@@ -565,15 +590,26 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   `ViewBounds` (the ground rectangle under the four screen-corner rays, cut at two heights round the camera target,
   clamped to the map + 40 u), `Select` (the `MaxLights` = 256 strongest touching it, strength = luminance × radius,
   ties in input order) and `Bin` (32 × 32 world-XZ cells over the rectangle, at most `PerCell` = 8 lights per cell,
-  strongest first). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in
+  those that give the most light inside the cell: a cap by global strength showed the cells' edges on lit ground, R1; in a crowd a faint edge still shows, `Lights.GridInfo` after a screenshot measures it; sizes tried: table below). `Lights` (static) holds the sources: timed lights `Add(pos, r, colour, life)` age in game time in
   `Update(dt)` (frozen while paused) and fade with `Fade`; frame lights `AddFrame` (projectiles, fires) live one built
   frame and are re-added by their source. The first `Atmosphere.Apply` of a frame (stamp `ShadowMap.Frame`) builds the
   grid and uploads two RGBA32F textures through raylib's glad pointers: `lightData` 256 × 2 (row 0 position + radius,
-  row 1 colour) on texture slot 12, `lightIndex` 64 × 32 (8 indices per cell, -1 = none) on slot 13. Lights added
+  row 1 colour) on texture slot 16, `lightIndex` 64 × 32 (8 indices per cell, -1 = none) on slot 17 (not under 16: the
+  strata of the ground take 9-14 after the lights are bound; `LightSlotTests`). Lights added
   while effects draw light the next frame. Sources: muzzle flashes, impacts, explosions (a white flash light + a
   longer orange fireball light), flak, build completion (`Particles.cs`); laser / missile / shell projectiles, nukes and
   ACU blasts (`EffectsRenderer.cs`); ember wrecks (`PropRenderer.cs`), burning trees (`PropRenderer.Nature.cs`),
   burning units (`DamageFx`). `--light-stress N` adds N flickering lights over the view (perf check).
+- **Size of the light grid** (R1; one constant, `LightGrid.CellsText` / `PerCellText`, also for the shader). Measured on the
+  integrated GPU, Release, 1920x1080, three runs in turn, medians; GPU = `terrain:chunks` + `units`, more than 32 × 8:
+
+  | cells × lights | fight (`--fxtest`): GPU, binning | 256 lights (`--light-stress 256`): GPU, binning | largest / mean step at a cell border, fight |
+  |---|---|---|---|
+  | **32 × 8** (in use) | 2.18 ms, 0.06 ms | 2.78 ms, 0.87 ms | 1.163 / 0.230 |
+  | 32 × 16 | +0.09, +0.01 | +0.51, +0.03 | 0.648 / 0.118 |
+  | 64 × 12 | +0.34, +0.13 | +0.70, +2.13 | not noted at this frame |
+
+  The limit was +0.3 ms GPU and +0.2 ms CPU in both scenes, so 32 × 8 stays; 32 × 16 passes in the fight alone.
 - **The `lights` chunk** (`Shaders.LightsFs`, `#include lights`): `dynLights(wpos, n)` walks the fragment's cell
   (≤ 8 `texelFetch` pairs, stops at the first -1), window falloff (1 - d²/r²)² and a wrapped Lambert term;
   `dynLightsFlat(wpos)` has no normal term. It returns light to multiply by the albedo, added after the sun / sky
@@ -705,7 +741,8 @@ tick of flight *behind* it (behind the tank, under the ground for arcs); and the
   one baked 256² RGBA8 lattice (`WaterSkyMath.NoiseLattice`, texture slot 15; `tnoise` = four value noises in one
   fetch; `NoiseAt` = its CPU twin for the tests); the wave normals keep an ALU noise.
 - Texture slots: 1 scene colour, 2 scene depth, 3 SSR, 9 shore, 10 wake, 15 noise (4 shadow map, 7 terrain
-  self-shadow, 8 detail, 11 sky cube, 12-13 lights, 14 soft-particle depth). Profiler stages `water:wake`,
+  self-shadow, 8 detail, 11 sky cube, 16-17 lights, 14 soft-particle depth; the ground's own shader: 9-14 strata). Two
+  textures may share a slot only if no shader reads both and each is bound again before its draw. Profiler stages `water:wake`,
   `water:copy`, `water:ssr`, `water:surface`, `sky`. Screenshot hook: `--camera x,z,dist,tiltDeg` (the fourth value
   = the tilt, `RtsCamera`). Tests: `WaterSkyTests` (shore distance vs brute force, wake decay, SSR steps and fades,
   cloud UVs, `SkyLook` per biome, presets, the noise lattice).

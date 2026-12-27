@@ -84,6 +84,7 @@ public sealed class DamageFx
         if (!On || dt <= 0f) return;
         _time += dt;
         float lod = _ps.Lod;
+        using (LoopTimer.Time(UnitLoop.DamageFx)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

@@ -148,7 +148,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
     /// (seen once = drawn for good: they never change).</summary>
     public void DrawDeposits(Rts.Sim.Snapshot.SnapshotMirror? fog = null)
     {
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         var fv = FrameView.Current;
         if (_depositPos == null)
         {

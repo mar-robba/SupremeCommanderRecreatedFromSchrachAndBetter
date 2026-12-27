@@ -4,15 +4,20 @@ Only what is true now. The plan and the state of every module: [ROADMAP2.md](ROA
 delivered: [HISTORY.md](HISTORY.md). Where a running session stopped: its `.claude/handoff-<topic>.md` (local, the only place for resume notes).
 The older text of this file (resume notes since October, the first plan phase by phase): `git show 261e829:docs/ROADMAP.md`.
 
-## ▶ NEXT STEPS (2026-12-22)
+## ▶ NEXT STEPS (2026-12-23)
 
-- **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
+> ⏸ **THE ENGINE FIRST (owner, 2026-12-22).** Only track R runs. Every other job waits at the **⚑ RESTART POINT: VK8's switch** (Vulkan draws
+> everything and is the game's normal engine). What waits, what happens to the open branches and how to start again:
+> [ROADMAP2](ROADMAP2.md) section 5b. **State: before the restart point; R1 and VK2 merged 2026-12-23; next VK1 beside VK3.**
+
+- ⏸ **Wave 18** (Roadmap 2): merged M6, V9, I4, E6, E4. Left, in order: **E3** sim throughput (started, branch
   `worktree-agent-a503471695c2d6f35`; needs a quiet machine), then **I6a** build input and **V14** the client at 40 and 81 km. Then the wave closing
   (WORKFLOW "Lifecycle of a wave" step 6).
-- **Track C** (CAD models, its own session): C1-C4 merged (2026-12-22); the owner corrected the goal (a general method that gives motion to any model, no playable unit: plan section 0a), C5 cancelled; G1 part a merged (neutral signals, the stage `--stage`: any model folder shown moving). G1 part b merged (`--cad-test`: any model folder as a unit that fights in the sandbox). In progress: the last step of G1 (a small simulation on the stage) and S1 (the shell tool). Simplification planned 2026-12-22 (S1 shell per joint, S2 game bones, S3 LODs, S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes): [track-C-simplify.md](roadmap2/track-C-simplify.md).
-- **Track R** (render core **on Vulkan**, owner's decision of 2026-12-22; its own session): plan written, nothing started. First module R1 (reference
-  pictures and measurements), after the owner's yes and with a quiet machine: [track-R-render-core.md](roadmap2/track-R-render-core.md).
-- **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
+- ⏸ **Track C** (CAD models, its own session): C1-C4 merged (2026-12-22); the owner corrected the goal (a general method that gives motion to any model, no playable unit: plan section 0a), C5 cancelled; G1 part a merged (neutral signals, the stage `--stage`: any model folder shown moving). G1 part b merged (`--cad-test`: any model folder as a unit that fights in the sandbox). In progress: the last step of G1 (a small simulation on the stage) and S1 (the shell tool). Simplification planned 2026-12-22 (S1 shell per joint, S2 game bones, S3 LODs, S4 checks in RTS; L1 declarations in modelli3dRTS, only after the owner's yes): [track-C-simplify.md](roadmap2/track-C-simplify.md).
+- ▶ **Track R** (render core **on Vulkan**, owner's decision of 2026-12-22; its own session): **R1 (a)** merged 2026-12-23 (reference pictures, instruments;
+  the ground now takes the light of explosions), **VK2** merged 2026-12-23 (the Vulkan layer `src/Rts.Gpu`; the game does not use it yet). **R1 (b)** merged 2026-12-23 (the
+  numbers every later module must beat). Next: **VK1** (two agents) and **VK3** side by side: [track-R-render-core.md](roadmap2/track-R-render-core.md).
+- ⏸ **Owner session "tests that use the cores"**: paused, `owner/test-parallel`, nothing committed.
 - Owed: `perf.py --record --plot` on a quiet machine (no row since E6).
 
 ## Waves at a glance
@@ -34,7 +39,7 @@ A **wave** is a batch of modules built by agents and merged before the next one 
 | 10 | (10a-1) deterministic math ✅, (10b-1) keybinding editor ✅, (10b-2) selection overlays + client leftovers ✅, (10a-2) observers + vote to drop + lobby pings + chat sounds ✅ (all 2026-11-12), (10a-3) multiplayer save/load ✅ 2026-11-13 | ✅ 2026-11-13 |
 | 11 | Planned after the owner's answers of 2026-11-13 ("Questions for the owner"): pathing (G12) + save migration (G41) as one pair, voice announcer (G24); modules (11a-1) pathing ✅ 2026-11-13, (11a-2) save migration ✅ 2026-11-14, (11b-1) voice announcer ✅ 2026-11-13, briefs in HISTORY "Wave 11". Cut: campaign, map editor, Italian localization, online outside the LAN, tutorial, mod support, split screen. Yes, owner 2026-11-14, planned and not started: FA units (G13), reconnect (G37) | ✅ 2026-11-14 |
 | 12 | Reconnect (G37) and FA units (G13), owner yes 2026-11-14: modules (12a-1) reconnect to a running game, (12b-1) FA units: gunships, transport, bots, Megalith, then (12b-2) FA units: engineering stations + Novax; briefs in HISTORY "Wave 12" | ✅ 2026-11-17: (12b-1) ✅ 2026-11-15 (ef2dfd7); (12a-1) ✅ 2026-11-15 (6eb4a07); (12c-1) sandbox unit catalog + unit groups, asked by the owner 2026-11-16: ✅ 2026-11-16 (5c190fd); (12b-2) ✅ 2026-11-17 (ed4545d) |
-| 13-22 | The second plan (owner, 2026-11-16; adapted 2026-12-22), 74 modules in six tracks: the state of every module is in the wave tables of [ROADMAP2.md](ROADMAP2.md) | waves 13-17 ✅, 18 ▶ |
+| 13-22 | The second plan (owner, 2026-11-16; adapted 2026-12-22), 74 modules in six tracks: the state of every module is in the wave tables of [ROADMAP2.md](ROADMAP2.md) | waves 13-17 ✅, 18 ⏸ (restart point) |
 
 ## Later (open items left by the waves 1-12)
 

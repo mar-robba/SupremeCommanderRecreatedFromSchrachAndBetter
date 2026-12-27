@@ -60,7 +60,7 @@ public static partial class Ui
         Sw = Raylib.GetScreenWidth();
         Sh = Raylib.GetScreenHeight();
         S = UiLayout.AutoScale(Sw, Sh, UserScale);
-        Mouse = Raylib.GetMousePosition();
+        Mouse = FrameClock.Mouse;
         Shift = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
         Ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
         Alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);

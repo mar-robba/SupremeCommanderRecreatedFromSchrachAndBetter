@@ -106,6 +106,7 @@ public static class OrderOverlay
         foreach (var hd in sel.Selected)
             if (cur.TryGetUnit(hd.Index, hd.Generation, out var v)) DrawUnit(cur, prev, alpha, v, 1f);
         if (!shift || ctx.LocalArmy < 0) return;
+        using (LoopTimer.Time(UnitLoop.OrdersShift)) // (R1)
         for (int k = 0; k < cur.UnitCount; k++)
         {
             ref var v = ref cur.Units[k];

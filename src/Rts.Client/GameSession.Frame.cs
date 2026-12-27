@@ -28,6 +28,7 @@ public sealed partial class GameSession
         if (!_faultLogged && Runner.Fault is Exception fault) { _faultLogged = true; CrashLog.Record(fault, "sim thread", fatal: false); }
         _perf.BeginFrame();
         if (_studio != null) interactive = _studio.Frame(_camera); // (owner session) model photo studio: no HUD
+        _pan?.Frame(_camera, dt); // (R1)
         if (_shot != null) interactive = _shot.Frame(Runner, _camera, _prof); // (V13) shot list child: no HUD
         _prof.Begin();
         _interp.Update();
@@ -48,7 +49,7 @@ public sealed partial class GameSession
             _selection.Update(overUi);
         }
         _audio.Update(dt, _interp, _selection.Selected.Count, inputBlocked: !interactive || _selection.InputBlocked);
-        _alerts.Poll(_interp.Prev, _interp.Current, _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, Raylib.GetTime(), _audio.Notify);
+        _alerts.Poll(_interp.Prev, _interp.Current, _interp.NewEffects, ctx.LocalArmy, ctx.IsEnemy, GameAudio.OnScreen, FrameClock.Time, _audio.Notify);
         if (interactive && _sandbox?.TextFocused != true && !ctx.ReadOnly && !KeyboardCaptured)
         {
             if (NetKeys != null) NetKeys();

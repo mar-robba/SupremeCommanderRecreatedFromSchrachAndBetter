@@ -70,11 +70,11 @@ public sealed class FeedbackMarkers
 {
     private readonly List<(Vector3 pos, OrderType type, double t)> _markers = new();
 
-    public void AddClickMarker(Vector3 pos, OrderType type) => _markers.Add((pos, type, Raylib.GetTime()));
+    public void AddClickMarker(Vector3 pos, OrderType type) => _markers.Add((pos, type, FrameClock.Time));
 
     public void Draw()
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         _markers.RemoveAll(m => now - m.t > 0.6);
         foreach (var (pos, type, t) in _markers)
         {
