@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Persistence;
 using Rts.Client.UI;
 using Rts.Net.Session;
@@ -17,7 +17,7 @@ namespace Rts.Client.Menus;
 /// </summary>
 public sealed partial class NetInGameScreen
 {
-    private Rectangle _playersRect, _waitRect;
+    private RectF _playersRect, _waitRect;
     private int _waitTurn = -1;
     private bool _observing;
     private const string DemoName = "Bob"; // --net-vote-demo
@@ -60,7 +60,7 @@ public sealed partial class NetInGameScreen
     }
 
     /// <summary>Clickable background of one players-panel row (observers); army -1 = the "all armies" row.</summary>
-    private void ViewRow(Rectangle panel, float y, float lineH, int army, int fs)
+    private void ViewRow(RectF panel, float y, float lineH, int army, int fs)
     {
         var r = Ui.R(panel.X + Ui.P(3), y - Ui.P(2), panel.Width - Ui.P(6), lineH);
         bool sel = ViewArmy == army;
@@ -70,7 +70,7 @@ public sealed partial class NetInGameScreen
     }
 
     /// <summary>Under the "Waiting for X…" banner: the countdown, then the Drop button and the host's tally.</summary>
-    private void DrawDropVote(Rectangle banner, double waited)
+    private void DrawDropVote(RectF banner, double waited)
     {
         _waitRect = default;
         int turn = _game.WaitingForTurn;
@@ -86,7 +86,7 @@ public sealed partial class NetInGameScreen
         else if (turn != _waitTurn)
         {
             _waitTurn = turn; // another player stalls now: the countdown restarts
-            _waitSince = Raylib.GetTime();
+            _waitSince = FrameClock.Time;
             waited = 0;
         }
         if (votes != null && votes.Target != turn) votes = null;
@@ -112,7 +112,7 @@ public sealed partial class NetInGameScreen
         var br = Ui.R(cx - bw * 0.5f, y, bw, Ui.P(28));
         _waitRect = br;
         var st = Ui.Button(br, _state == State.Playing, false, voted ? null : MenuUi.DangerTint);
-        Ui.TextCentered(label, br, Ui.F(13), Color.White, true);
+        Ui.TextCentered(label, br, Ui.F(13), Colour.White, true);
         if (st.Left && !_opt.NetVoteDemo) _game.VoteDrop(turn, !voted);
         if (Ui.Hover(br)) Ui.Tooltip(br, voted ? "Withdraw the vote" : $"Vote to drop {name}",
             $"A majority of the other players drops {name} (its army: as set in the lobby)");

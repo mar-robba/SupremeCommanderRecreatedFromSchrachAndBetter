@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 
 namespace Rts.Client.Rendering;
@@ -17,7 +17,8 @@ public sealed class UnitModel
     public float MinY, MaxY;
     /// <summary>Bounding sphere radius around (0, (MinY+MaxY)/2, 0).</summary>
     public float Radius;
-    public bool Air, Naval, Structure, Hover;
+    public bool Air, Naval, Structure;
+    public PoseKind Kind;
     /// <summary>(9b-2) Low-poly meshes for far units (UnitRenderer.Lod.cs, built on first use; null = none).</summary>
     public InstancedMesh? LodBody, LodTurret;
     /// <summary>(9b-2) 0 = LOD not built yet, 1 = built, 2 = not worth it (the model is already simple).</summary>
@@ -41,6 +42,32 @@ public sealed class UnitModel
     /// <summary>(Track C, C2) The jointed CAD model of a <c>cad:NAME</c> shape (UnitModels.Cad.cs; null = none): drawn
     /// instead of Body / Turret for live built units (UnitRenderer.Cad.cs), which are then its proxy.</summary>
     public Cad.CadMesh? Jointed;
+
+    /// <summary>In the renderer's list of the models drawn by the pass under way (<c>UnitRenderer.Use</c>).</summary>
+    public bool Listed;
+
+    /// <summary>Every mesh above, the one place that lists them (null = a mesh this model lacks): what empties or frees a model goes
+    /// through here, and a new kind of mesh is added here (<c>UnitModelMeshTests</c> looks for it). Not <see cref="Jointed"/>, which
+    /// has its own list and is shared.</summary>
+    public int MeshSlots => 6 + Parts.Length * 2;
+
+    public InstancedMesh? MeshAt(int slot) => slot switch
+    {
+        0 => Body, 1 => Turret, 2 => LodBody, 3 => LodTurret, 4 => BodyNear, 5 => TurretNear,
+        _ => (slot & 1) == 0 ? Parts[(slot - 6) >> 1].Mesh : Parts[(slot - 6) >> 1].Lower,
+    };
+
+    /// <summary>Drops the instances gathered in every mesh.</summary>
+    public void ClearInstances()
+    {
+        for (int i = 0, n = MeshSlots; i < n; i++) MeshAt(i)?.Clear();
+    }
+
+    /// <summary>Frees every mesh on the card. The model is not used again.</summary>
+    public void DisposeMeshes()
+    {
+        for (int i = 0, n = MeshSlots; i < n; i++) MeshAt(i)?.Dispose();
+    }
 }
 
 /// <summary>
@@ -50,21 +77,21 @@ public sealed class UnitModel
 /// </summary>
 public static partial class UnitModels
 {
-    private static readonly Color Hull = Mat.M(116, 122, 131);
-    private static readonly Color HullLight = Mat.M(146, 152, 160);
-    private static readonly Color HullDark = Mat.M(78, 83, 92);
-    private static readonly Color Dark = Mat.M(46, 49, 54);
-    private static readonly Color Black = Mat.M(32, 33, 36);
-    private static readonly Color Glass = new((byte)40, (byte)62, (byte)84, Materials.UnitMaterials.TagGlass); // (V3) appended tag: smooth glass
-    private static readonly Color TrackLinks = new((byte)32, (byte)33, (byte)36, Materials.UnitMaterials.TagTread); // (V5) track faces: link layer, scrolled
-    private static readonly Color Pad = Mat.M(92, 96, 104);
-    private static readonly Color Team = Mat.T(215);
-    private static readonly Color TeamDim = Mat.T(175);
-    private static readonly Color GlowY = Mat.G(255, 205, 90);
-    private static readonly Color GlowC = Mat.G(120, 220, 255);
-    private static readonly Color GlowG = Mat.G(110, 255, 130);
-    private static readonly Color GlowR = Mat.G(255, 70, 50);
-    private static readonly Color GlowO = Mat.G(255, 150, 60);
+    private static readonly Colour Hull = Mat.M(116, 122, 131);
+    private static readonly Colour HullLight = Mat.M(146, 152, 160);
+    private static readonly Colour HullDark = Mat.M(78, 83, 92);
+    private static readonly Colour Dark = Mat.M(46, 49, 54);
+    private static readonly Colour Black = Mat.M(32, 33, 36);
+    private static readonly Colour Glass = new((byte)40, (byte)62, (byte)84, Materials.UnitMaterials.TagGlass); // (V3) appended tag: smooth glass
+    private static readonly Colour TrackLinks = new((byte)32, (byte)33, (byte)36, Materials.UnitMaterials.TagTread); // (V5) track faces: link layer, scrolled
+    private static readonly Colour Pad = Mat.M(92, 96, 104);
+    private static readonly Colour Team = Mat.T(215);
+    private static readonly Colour TeamDim = Mat.T(175);
+    private static readonly Colour GlowY = Mat.G(255, 205, 90);
+    private static readonly Colour GlowC = Mat.G(120, 220, 255);
+    private static readonly Colour GlowG = Mat.G(110, 255, 130);
+    private static readonly Colour GlowR = Mat.G(255, 70, 50);
+    private static readonly Colour GlowO = Mat.G(255, 150, 60);
 
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
     private static Matrix4x4 T(float x, float y, float z) => Matrix4x4.CreateTranslation(x, y, z);
@@ -80,21 +107,20 @@ public static partial class UnitModels
         using var auto = UnitRenderer.MaterialsOn ? MeshBuilder.BeginAuto(style, maxDim) : null; // (V3) automatic skins
         var mb = Builders(bp);
         var (b, t) = (mb.Body, mb.Turret);
-        bool air = bp.Movement.Layer == MotionLayer.Air || (bp.Has(UnitCategory.Air) && bp.IsMobile);
         var model = new UnitModel
         {
-            Body = new InstancedMesh(b.Upload()),
-            Turret = t != null ? new InstancedMesh(t.Upload()) : null,
+            Body = new InstancedMesh(b.Build()),
+            Turret = t != null ? new InstancedMesh(t.Build()) : null,
             TurretPivots = mb.Pivots,
             TurretMode = mb.Mode,
             SpinSpeed = mb.Spin,
             MinY = mb.MinY,
             MaxY = MathF.Max(mb.MaxY, h),
             Radius = mb.Radius,
-            Air = air,
-            Naval = bp.Movement.Layer is MotionLayer.Water or MotionLayer.Sub || BaseShape(bp.Visual.Shape) is "frigate" or "destroyer" or "cruiser" or "sub",
+            Air = PoseRules.IsAir(bp),
+            Naval = PoseRules.IsNaval(bp),
             Structure = bp.IsStructure,
-            Hover = bp.Movement.Layer == MotionLayer.Hover,
+            Kind = PoseRules.KindOf(bp),
             Style = style,
             MaxDim = maxDim,
             Muzzles = mb.Muzzles,
@@ -462,7 +488,7 @@ public static partial class UnitModels
 
     // ================================================================ structures
 
-    private static void Foundation(MeshBuilder b, float w, float l, float top, Color col, float inset = 0.04f)
+    private static void Foundation(MeshBuilder b, float w, float l, float top, Colour col, float inset = 0.04f)
     {
         b.Frustum(V(0, -0.35f, 0), w, l, w * (1 - inset), l * (1 - inset), 0.35f + top, col, Pad, null, 0.06f);
     }
@@ -791,7 +817,7 @@ public static partial class UnitModels
         b.Box(V(0, 0.5f * h, 0.3f * l), V(0.2f * w, 0.05f * h, 0.03f * l), GlowR);
     }
 
-    private static void Limb(MeshBuilder b, Vector3 a, Vector3 c, float r, Color col)
+    private static void Limb(MeshBuilder b, Vector3 a, Vector3 c, float r, Colour col)
     {
         var d = c - a;
         float len = d.Length();

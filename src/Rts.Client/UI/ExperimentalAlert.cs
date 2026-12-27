@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
@@ -20,7 +20,6 @@ public sealed class ExperimentalAlert
 
     private readonly GameContext _ctx;
     private readonly Action? _sound;
-    private readonly bool[] _isExperimental;
     private readonly HashSet<long> _seen = new();
     private readonly List<(Vector3 pos, float age)> _pings = new();
     private string _name = "";
@@ -34,8 +33,6 @@ public sealed class ExperimentalAlert
         _ctx = ctx;
         _sound = sound;
         var db = ctx.Db;
-        _isExperimental = new bool[db.Count];
-        for (int b = 0; b < db.Count; b++) _isExperimental[b] = db[b].Has(UnitCategory.Experimental);
     }
 
     /// <summary>Banner currently shown (tests / tools).</summary>
@@ -47,10 +44,10 @@ public sealed class ExperimentalAlert
     {
         if ((uint)_ctx.LocalArmy >= (uint)snap.Armies.Length) return 0;
         int found = 0;
-        for (int k = 0; k < snap.UnitCount; k++)
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.ExpAlert)) // (R1)
+        foreach (int slot in _ctx.Snapshots.Poses!.Lists[UnitList.Experimentals])
         {
-            ref var v = ref snap.Units[k];
-            if ((uint)v.Bp >= (uint)_isExperimental.Length || !_isExperimental[v.Bp]) continue;
+            ref var v = ref snap.At(slot);
             if ((uint)v.Army >= (uint)snap.Armies.Length || !_ctx.IsEnemy(v.Army)) continue;
             if ((v.Flags & UnitFlags.Dead) != 0) continue;
             if (!_seen.Add(((long)v.Index << 32) | (uint)v.Gen)) continue;
@@ -71,15 +68,15 @@ public sealed class ExperimentalAlert
         return found;
     }
 
-    /// <summary>Polls and draws the banner and pings (after EndMode3D; also while the HUD is hidden).</summary>
-    public void Draw2D(SimSnapshot snap, float dt)
+    /// <summary>Polls and draws the banner and pings (after Draw3D.End; also while the HUD is hidden).</summary>
+    public void DrawScreen(SimSnapshot snap, float dt)
     {
         Poll(snap);
         if (_banner >= 0) { _banner += dt; if (_banner > BannerTime) _banner = -1; }
         DrawPings(dt);
         if (_banner < 0) return;
 
-        float sw = Raylib.GetScreenWidth();
+        float sw = GameWindow.Width();
         int fs = Ui.F(20);
         int fs2 = Ui.F(13);
         string text = "WARNING: EXPERIMENTAL DETECTED";
@@ -87,14 +84,14 @@ public sealed class ExperimentalAlert
                      + (_extra > 0 ? $"  (+{_extra} more)" : "");
         float w = MathF.Max(Ui.Measure(text, fs, true), Ui.Measure(sub, fs2)) + Ui.P(48);
         float h = fs + fs2 + Ui.P(22);
-        var r = new Rectangle(MathF.Round((sw - w) / 2), MathF.Round(Raylib.GetScreenHeight() * 0.215f), MathF.Round(w), MathF.Round(h));
+        var r = new RectF(MathF.Round((sw - w) / 2), MathF.Round(GameWindow.Height() * 0.215f), MathF.Round(w), MathF.Round(h));
         float fade = MathF.Min(1f, MathF.Min(_banner * 6f, (BannerTime - _banner) * 1.5f));
         bool blink = ((int)(_banner * 3f) & 1) == 0 || _banner > 3f;
-        Raylib.DrawRectangleRec(r, new Color(58, 24, 4, (int)(225 * fade)));
-        Raylib.DrawRectangleLinesEx(r, Ui.P(2), new Color(255, 150, 40, (int)(255 * fade)));
-        var tc = blink ? new Color(255, 165, 50, (int)(255 * fade)) : new Color(255, 230, 190, (int)(255 * fade));
+        Draw2D.RectangleRec(r, new Colour(58, 24, 4, (int)(225 * fade)));
+        Draw2D.RectangleLinesEx(r, Ui.P(2), new Colour(255, 150, 40, (int)(255 * fade)));
+        var tc = blink ? new Colour(255, 165, 50, (int)(255 * fade)) : new Colour(255, 230, 190, (int)(255 * fade));
         Ui.Text(text, r.X + (r.Width - Ui.Measure(text, fs, true)) / 2, r.Y + Ui.P(8), fs, tc, true);
-        Ui.Text(sub, r.X + (r.Width - Ui.Measure(sub, fs2)) / 2, r.Y + Ui.P(12) + fs, fs2, new Color(255, 215, 180, (int)(230 * fade)));
+        Ui.Text(sub, r.X + (r.Width - Ui.Measure(sub, fs2)) / 2, r.Y + Ui.P(12) + fs, fs2, new Colour(255, 215, 180, (int)(230 * fade)));
     }
 
     /// <summary>Three expanding orange rings at each detection point (screen space, while it is on screen).</summary>
@@ -113,7 +110,7 @@ public sealed class ExperimentalAlert
                 float t = (age * 0.8f + k / 3f) % 1f;
                 float alpha = (1f - t) * MathF.Min(1f, (BannerTime - age) * 0.8f);
                 float rad = Ui.P(18) + t * Ui.P(70);
-                Raylib.DrawRing(s, rad - MathF.Max(2f, Ui.P(3)), rad, 0, 360, 48, new Color(255, 140, 40, (int)(230 * alpha)));
+                Draw2D.Ring(s, rad - MathF.Max(2f, Ui.P(3)), rad, 0, 360, 48, new Colour(255, 140, 40, (int)(230 * alpha)));
             }
         }
     }

@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Input;
 
@@ -41,7 +41,7 @@ public enum KeyMods : byte { None = 0, Shift = 1, Ctrl = 2, Alt = 4 }
 /// </summary>
 public sealed class Hotkey
 {
-    public readonly KeyboardKey[] DefaultKeys;
+    public readonly Key[] DefaultKeys;
     public readonly KeyMods DefaultMods;
     public readonly HotkeyScope Scope;
     public readonly string Group;
@@ -53,7 +53,7 @@ public sealed class Hotkey
     private readonly string? _defaultLabel;
     private string _label;
 
-    public Hotkey(KeyboardKey[] keys, KeyMods mods, HotkeyScope scope, string group, string action, string? share = null, string? label = null, bool alt = false)
+    public Hotkey(Key[] keys, KeyMods mods, HotkeyScope scope, string group, string action, string? share = null, string? label = null, bool alt = false)
     {
         DefaultKeys = Keys = keys;
         DefaultMods = Mods = mods;
@@ -66,21 +66,21 @@ public sealed class Hotkey
         _label = MakeLabel();
     }
 
-    public Hotkey(KeyboardKey key, KeyMods mods, HotkeyScope scope, string group, string action, string? share = null, string? label = null)
+    public Hotkey(Key key, KeyMods mods, HotkeyScope scope, string group, string action, string? share = null, string? label = null)
         : this([key], mods, scope, group, action, share, label) { }
 
     /// <summary>Effective keys (the player's binding or the default).</summary>
-    public KeyboardKey[] Keys { get; private set; }
+    public Key[] Keys { get; private set; }
     /// <summary>Effective modifiers.</summary>
     public KeyMods Mods { get; private set; }
     /// <summary>Stable id (the field name in <see cref="Hotkeys"/>; "" for entries made outside the table).</summary>
     public string Id { get; internal set; } = "";
 
-    public KeyboardKey Key => Keys[0];
+    public Key Key => Keys[0];
     /// <summary>A row of slots (several keys, not alternatives).</summary>
     public bool IsRow => DefaultKeys.Length > 1 && !Alternatives;
     /// <summary>Entries on Esc stay fixed (Esc is the universal back key and cancels the key capture).</summary>
-    public bool Rebindable => !DefaultKeys.Contains(KeyboardKey.Escape);
+    public bool Rebindable => !DefaultKeys.Contains(Key.Escape);
     public bool IsDefault => Mods == DefaultMods && Keys.AsSpan().SequenceEqual(DefaultKeys);
 
     /// <summary>Text for badges, tooltips and the help overlay, e.g. "S", "Ctrl+K", "Z X C V B N" (follows the
@@ -88,7 +88,7 @@ public sealed class Hotkey
     public string Label => _label;
 
     /// <summary>Sets the effective binding (no checks: <see cref="Hotkeys.TryBind"/> does them).</summary>
-    internal void SetBinding(KeyboardKey[] keys, KeyMods mods)
+    internal void SetBinding(Key[] keys, KeyMods mods)
     {
         Keys = keys;
         Mods = mods;
@@ -119,26 +119,26 @@ public sealed class Hotkey
     private bool ModsHeld()
     {
         var k = Hotkeys.Input;
-        bool ctrl = k.Down(KeyboardKey.LeftControl) || k.Down(KeyboardKey.RightControl);
+        bool ctrl = k.Down(Key.LeftControl) || k.Down(Key.RightControl);
         if (ctrl != ((Mods & KeyMods.Ctrl) != 0)) return false;
-        if ((Mods & KeyMods.Shift) != 0 && !(k.Down(KeyboardKey.LeftShift) || k.Down(KeyboardKey.RightShift))) return false;
-        if ((Mods & KeyMods.Alt) != 0 && !(k.Down(KeyboardKey.LeftAlt) || k.Down(KeyboardKey.RightAlt))) return false;
+        if ((Mods & KeyMods.Shift) != 0 && !(k.Down(Key.LeftShift) || k.Down(Key.RightShift))) return false;
+        if ((Mods & KeyMods.Alt) != 0 && !(k.Down(Key.LeftAlt) || k.Down(Key.RightAlt))) return false;
         return true;
     }
 }
 
-/// <summary>Where <see cref="Hotkey"/> reads the keyboard (raylib; tests inject a fake).</summary>
+/// <summary>Where <see cref="Hotkey"/> reads the keyboard (<see cref="UserInput"/>; tests inject a fake).</summary>
 public interface IKeyState
 {
-    bool Down(KeyboardKey k);
-    bool Pressed(KeyboardKey k);
+    bool Down(Key k);
+    bool Pressed(Key k);
 }
 
 public sealed class RaylibKeyState : IKeyState
 {
     public static readonly RaylibKeyState Instance = new();
-    public bool Down(KeyboardKey k) => Raylib.IsKeyDown(k);
-    public bool Pressed(KeyboardKey k) => Raylib.IsKeyPressed(k);
+    public bool Down(Key k) => UserInput.KeyDown(k);
+    public bool Pressed(Key k) => UserInput.KeyPressed(k);
 }
 
 /// <summary>A mouse action listed in the help overlay (not a key; never part of the clash check).</summary>
@@ -149,7 +149,7 @@ public readonly record struct MouseHelp(string Group, string Input, string Actio
 /// (<see cref="Hotkey.Pressed"/>, <see cref="Hotkey.Key"/>), the order buttons / tooltips show <see cref="Hotkey.Label"/>,
 /// and the F1 help overlay (UI/HelpOverlay) is generated from <see cref="All"/> + <see cref="Mouse"/>.
 /// Adding a key: add an entry here (a free key: see the help overlay or <c>HotkeyTableTests</c>, which fails on clashes
-/// and on any <c>KeyboardKey</c> polled in the client sources that is missing from this table).
+/// and on any <c>Key</c> polled in the client sources that is missing from this table).
 /// Menus and text fields (Enter, Backspace, arrows in lists, Ctrl+V…) are not listed.
 /// </summary>
 public static partial class Hotkeys
@@ -158,100 +158,100 @@ public static partial class Hotkeys
     private const HotkeyScope G = HotkeyScope.Game, Pl = HotkeyScope.Play, U = HotkeyScope.Units;
 
     // ---------------------------------------------------------------- camera
-    public static readonly Hotkey Pan = new([KeyboardKey.Up, KeyboardKey.Down, KeyboardKey.Left, KeyboardKey.Right], N, G, "Camera", "Pan the camera (also screen edge / middle drag)", label: "Arrows");
-    public static readonly Hotkey Rotate = new([KeyboardKey.PageUp, KeyboardKey.PageDown], N, G, "Camera", "Rotate the camera (also Alt + middle drag)", label: "PgUp / PgDn");
-    public static readonly Hotkey ResetRotation = new(KeyboardKey.Home, N, G, "Camera", "Reset the camera rotation");
-    public static readonly Hotkey ResetTilt = new(KeyboardKey.End, N, G, "Camera", "Reset the camera tilt (BAR wheel zoom; Ctrl + wheel tilts)");
-    public static readonly Hotkey FreeLook = new(KeyboardKey.W, N, G, "Camera", "Hold + move the mouse: free look as in Supreme Commander (left / right rotates, up tilts down to ground level, down to top-down; BAR wheel zoom; the view stays, Home / End reset)");
-    public static readonly Hotkey FollowUnit = new(KeyboardKey.F, C, G, "Camera", "Follow the selected units (again or any pan: stop)");
-    public static readonly Hotkey Cinematic = new(KeyboardKey.F3, N, G, "Camera", "Cinematic camera: auto-director, letterbox (replays, observers; again: off)");
+    public static readonly Hotkey Pan = new([Key.Up, Key.Down, Key.Left, Key.Right], N, G, "Camera", "Pan the camera (also screen edge / middle drag)", label: "Arrows");
+    public static readonly Hotkey Rotate = new([Key.PageUp, Key.PageDown], N, G, "Camera", "Rotate the camera (also Alt + middle drag)", label: "PgUp / PgDn");
+    public static readonly Hotkey ResetRotation = new(Key.Home, N, G, "Camera", "Reset the camera rotation");
+    public static readonly Hotkey ResetTilt = new(Key.End, N, G, "Camera", "Reset the camera tilt (BAR wheel zoom; Ctrl + wheel tilts)");
+    public static readonly Hotkey FreeLook = new(Key.W, N, G, "Camera", "Hold + move the mouse: free look as in Supreme Commander (left / right rotates, up tilts down to ground level, down to top-down; BAR wheel zoom; the view stays, Home / End reset)");
+    public static readonly Hotkey FollowUnit = new(Key.F, C, G, "Camera", "Follow the selected units (again or any pan: stop)");
+    public static readonly Hotkey Cinematic = new(Key.F3, N, G, "Camera", "Cinematic camera: auto-director, letterbox (replays, observers; again: off)");
     public static readonly Hotkey BookmarkRecall = new(Digits(1, 5), Al, G, "Camera", "Go to a camera bookmark (position, zoom, rotation)", label: "Alt+1-5");
     public static readonly Hotkey BookmarkSave = new(Digits(1, 5), C | Al, G, "Camera", "Save the view as a camera bookmark", label: "Ctrl+Alt+1-5");
-    public static readonly Hotkey JumpToAlert = new(KeyboardKey.Backspace, N, G, "Camera", "Jump to the last alert (again: the one before; also pings)");
+    public static readonly Hotkey JumpToAlert = new(Key.Backspace, N, G, "Camera", "Jump to the last alert (again: the one before; also pings)");
 
     // ---------------------------------------------------------------- selection
     public static readonly Hotkey GroupRecall = new(Digits(), N, G, "Selection", "Recall control group (Shift: add; press twice: center the camera on it)", label: "0-9");
     public static readonly Hotkey GroupSet = new(Digits(), C, G, "Selection", "Set control group to the selection", label: "Ctrl+0-9");
-    public static readonly Hotkey IdleEngineer = new(KeyboardKey.Period, N, Pl, "Selection", "Next idle engineer (Shift: all idle engineers)", label: ".");
-    public static readonly Hotkey IdleFactory = new(KeyboardKey.Comma, N, Pl, "Selection", "Next idle factory (Shift: all idle factories)", label: ",");
-    public static readonly Hotkey SelectSameTypes = new(KeyboardKey.Z, C, G, "Selection", "Add every unit of the selected types on screen");
-    public static readonly Hotkey SelectSameTypesMap = new(KeyboardKey.Z, C | S, G, "Selection", "Add every unit of the selected types on the whole map");
-    public static readonly Hotkey SelectCombat = new(KeyboardKey.A, C, G, "Selection", "All combat units (armed, mobile; no engineers / commander)");
-    public static readonly Hotkey SelectDomain = new([KeyboardKey.L, KeyboardKey.A, KeyboardKey.N, KeyboardKey.E], C | S, G, "Selection", "All land / air / naval units / engineers", label: "Ctrl+Shift+L / A / N / E");
-    public static readonly Hotkey SelectCommander = new(KeyboardKey.C, C, G, "Selection", "Select the commander and center the camera on it (Shift: add it)");
+    public static readonly Hotkey IdleEngineer = new(Key.Period, N, Pl, "Selection", "Next idle engineer (Shift: all idle engineers)", label: ".");
+    public static readonly Hotkey IdleFactory = new(Key.Comma, N, Pl, "Selection", "Next idle factory (Shift: all idle factories)", label: ",");
+    public static readonly Hotkey SelectSameTypes = new(Key.Z, C, G, "Selection", "Add every unit of the selected types on screen");
+    public static readonly Hotkey SelectSameTypesMap = new(Key.Z, C | S, G, "Selection", "Add every unit of the selected types on the whole map");
+    public static readonly Hotkey SelectCombat = new(Key.A, C, G, "Selection", "All combat units (armed, mobile; no engineers / commander)");
+    public static readonly Hotkey SelectDomain = new([Key.L, Key.A, Key.N, Key.E], C | S, G, "Selection", "All land / air / naval units / engineers", label: "Ctrl+Shift+L / A / N / E");
+    public static readonly Hotkey SelectCommander = new(Key.C, C, G, "Selection", "Select the commander and center the camera on it (Shift: add it)");
 
     // ---------------------------------------------------------------- orders
-    public static readonly Hotkey Stop = new(KeyboardKey.S, N, U, "Orders", "Stop: clear all orders (also cancels an enhancement)");
-    public static readonly Hotkey Move = new(KeyboardKey.M, N, U, "Orders", "Move mode", share: "M");
-    public static readonly Hotkey AttackMove = new(KeyboardKey.A, N, U, "Orders", "Attack-move mode (click an enemy: attack it)");
-    public static readonly Hotkey Patrol = new(KeyboardKey.P, N, U, "Orders", "Patrol mode (Shift: add points)");
-    public static readonly Hotkey Guard = new(KeyboardKey.G, N, U, "Orders", "Guard / assist mode");
-    public static readonly Hotkey Launch = new(KeyboardKey.L, N, U, "Orders", "Launch mode (missile launchers: click a ground target)");
-    public static readonly Hotkey Teleport = new(KeyboardKey.J, N, U, "Orders", "Teleport mode (commander with Personal Teleporter: click a ground point)");
-    public static readonly Hotkey SelfDestruct = new(KeyboardKey.K, C, U, "Orders", "Self-destruct (asks for confirmation)");
-    public static readonly Hotkey PingAlert = new(KeyboardKey.Y, N, Pl, "Orders", "Alert ping at the cursor (map or minimap; allies see it)");
-    public static readonly Hotkey DeleteWaypoint = new(KeyboardKey.Delete, N, U, "Orders", "Delete the waypoint under the cursor (selected units' queued orders)", label: "Del");
+    public static readonly Hotkey Stop = new(Key.S, N, U, "Orders", "Stop: clear all orders (also cancels an enhancement)");
+    public static readonly Hotkey Move = new(Key.M, N, U, "Orders", "Move mode", share: "M");
+    public static readonly Hotkey AttackMove = new(Key.A, N, U, "Orders", "Attack-move mode (click an enemy: attack it)");
+    public static readonly Hotkey Patrol = new(Key.P, N, U, "Orders", "Patrol mode (Shift: add points)");
+    public static readonly Hotkey Guard = new(Key.G, N, U, "Orders", "Guard / assist mode");
+    public static readonly Hotkey Launch = new(Key.L, N, U, "Orders", "Launch mode (missile launchers: click a ground target)");
+    public static readonly Hotkey Teleport = new(Key.J, N, U, "Orders", "Teleport mode (commander with Personal Teleporter: click a ground point)");
+    public static readonly Hotkey SelfDestruct = new(Key.K, C, U, "Orders", "Self-destruct (asks for confirmation)");
+    public static readonly Hotkey PingAlert = new(Key.Y, N, Pl, "Orders", "Alert ping at the cursor (map or minimap; allies see it)");
+    public static readonly Hotkey DeleteWaypoint = new(Key.Delete, N, U, "Orders", "Delete the waypoint under the cursor (selected units' queued orders)", label: "Del");
 
     // ---------------------------------------------------------------- toggles
-    public static readonly Hotkey FireState = new(KeyboardKey.Q, N, U, "Toggles", "Fire state: fire at will → return fire → hold fire (Shift: back)");
-    public static readonly Hotkey Pause = new(KeyboardKey.H, N, U, "Toggles", "Pause / resume production, construction, upgrades, upkeep");
-    public static readonly Hotkey Dive = new(KeyboardKey.D, N, U, "Toggles", "Dive / surface (submarines, Atlantis)", share: "D");
-    public static readonly Hotkey Overcharge = new(KeyboardKey.O, N, U, "Toggles", "Overcharge on / off (commander: shots spend stored energy, auto-fire while on)");
-    public static readonly Hotkey Capture = new(KeyboardKey.E, N, U, "Toggles", "Capture mode (engineers / commander; with transports selected E = transport to)", share: "E");
+    public static readonly Hotkey FireState = new(Key.Q, N, U, "Toggles", "Fire state: fire at will → return fire → hold fire (Shift: back)");
+    public static readonly Hotkey Pause = new(Key.H, N, U, "Toggles", "Pause / resume production, construction, upgrades, upkeep");
+    public static readonly Hotkey Dive = new(Key.D, N, U, "Toggles", "Dive / surface (submarines, Atlantis)", share: "D");
+    public static readonly Hotkey Overcharge = new(Key.O, N, U, "Toggles", "Overcharge on / off (commander: shots spend stored energy, auto-fire while on)");
+    public static readonly Hotkey Capture = new(Key.E, N, U, "Toggles", "Capture mode (engineers / commander; with transports selected E = transport to)", share: "E");
 
     // ---------------------------------------------------------------- transports
-    public static readonly Hotkey Unload = new(KeyboardKey.U, N, U, "Transports", "Unload (air carrier: launch); structures selected: upgrade", share: "U");
-    public static readonly Hotkey TransportTo = new(KeyboardKey.E, N, U, "Transports", "Transport to (shares E with capture: transports win)", share: "E");
-    public static readonly Hotkey Ferry = new(KeyboardKey.F, N, U, "Transports", "Ferry: pickup beacon, then drop point");
-    public static readonly Hotkey Dock = new(KeyboardKey.D, N, U, "Transports", "Dock aircraft at the nearest air staging / carrier (shares D with dive)", share: "D");
+    public static readonly Hotkey Unload = new(Key.U, N, U, "Transports", "Unload (air carrier: launch); structures selected: upgrade", share: "U");
+    public static readonly Hotkey TransportTo = new(Key.E, N, U, "Transports", "Transport to (shares E with capture: transports win)", share: "E");
+    public static readonly Hotkey Ferry = new(Key.F, N, U, "Transports", "Ferry: pickup beacon, then drop point");
+    public static readonly Hotkey Dock = new(Key.D, N, U, "Transports", "Dock aircraft at the nearest air staging / carrier (shares D with dive)", share: "D");
 
     // ---------------------------------------------------------------- building
-    public static readonly Hotkey BuildSlots = new([KeyboardKey.Z, KeyboardKey.X, KeyboardKey.C, KeyboardKey.V, KeyboardKey.B, KeyboardKey.N], N, HotkeyScope.BuildMenu, "Building", "Pick a structure of the current category");
-    public static readonly Hotkey BuildCategory = new(KeyboardKey.Tab, N, HotkeyScope.BuildMenu, "Building", "Next structure category (Shift: previous)");
-    public static readonly Hotkey BuildTier = new(KeyboardKey.T, N, HotkeyScope.BuildMenu, "Building", "Next tech tier (Shift: previous)");
-    public static readonly Hotkey Rotate90 = new(KeyboardKey.R, N, HotkeyScope.Placement, "Building", "Rotate the structure (placing; Shift+drag lays a line)");
-    public static readonly Hotkey Upgrade = new(KeyboardKey.U, N, U, "Building", "Upgrade the selected structures (factory, mex, radar…)", share: "U");
+    public static readonly Hotkey BuildSlots = new([Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N], N, HotkeyScope.BuildMenu, "Building", "Pick a structure of the current category");
+    public static readonly Hotkey BuildCategory = new(Key.Tab, N, HotkeyScope.BuildMenu, "Building", "Next structure category (Shift: previous)");
+    public static readonly Hotkey BuildTier = new(Key.T, N, HotkeyScope.BuildMenu, "Building", "Next tech tier (Shift: previous)");
+    public static readonly Hotkey Rotate90 = new(Key.R, N, HotkeyScope.Placement, "Building", "Rotate the structure (placing; Shift+drag lays a line)");
+    public static readonly Hotkey Upgrade = new(Key.U, N, U, "Building", "Upgrade the selected structures (factory, mex, radar…)", share: "U");
 
     // ---------------------------------------------------------------- factory
-    public static readonly Hotkey FactorySlots = new([KeyboardKey.Z, KeyboardKey.X, KeyboardKey.C, KeyboardKey.V, KeyboardKey.B, KeyboardKey.N], N, HotkeyScope.Factory, "Factory", "Queue a unit (Shift: 5)");
-    public static readonly Hotkey FactoryRepeat = new(KeyboardKey.R, N, HotkeyScope.Factory, "Factory", "Repeat build on / off");
-    public static readonly Hotkey FactoryTier = new([KeyboardKey.T, KeyboardKey.Tab], N, HotkeyScope.Factory, "Factory", "Next tech tier (Shift: previous)", label: "T / Tab", alt: true);
+    public static readonly Hotkey FactorySlots = new([Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N], N, HotkeyScope.Factory, "Factory", "Queue a unit (Shift: 5)");
+    public static readonly Hotkey FactoryRepeat = new(Key.R, N, HotkeyScope.Factory, "Factory", "Repeat build on / off");
+    public static readonly Hotkey FactoryTier = new([Key.T, Key.Tab], N, HotkeyScope.Factory, "Factory", "Next tech tier (Shift: previous)", label: "T / Tab", alt: true);
 
     // ---------------------------------------------------------------- game
-    public static readonly Hotkey Help = new(KeyboardKey.F1, N, G, "Game", "This help (F1 or Esc closes it)");
-    public static readonly Hotkey PauseGame = new(KeyboardKey.Space, N, Pl, "Game", "Pause / resume the game");
-    public static readonly Hotkey SpeedUp = new([KeyboardKey.Equal, KeyboardKey.KpAdd], N, Pl, "Game", "Game speed up", label: "+", alt: true);
-    public static readonly Hotkey SpeedDown = new([KeyboardKey.Minus, KeyboardKey.KpSubtract], N, Pl, "Game", "Game speed down", label: "-", alt: true);
-    public static readonly Hotkey Menu = new(KeyboardKey.Escape, N, G, "Game", "Cancel the order mode / placement / help; nothing selected: menu");
-    public static readonly Hotkey QuickSave = new(KeyboardKey.F5, N, Pl, "Game", "Quicksave");
-    public static readonly Hotkey QuickLoad = new(KeyboardKey.F6, N, Pl, "Game", "Quickload");
-    public static readonly Hotkey Diplomacy = new(KeyboardKey.F4, N, Pl, "Game", "Diplomacy: players, teams; give units / resources to allies");
-    public static readonly Hotkey Chat = new([KeyboardKey.Enter, KeyboardKey.KpEnter], N, Pl, "Game", "Multiplayer: chat (Shift+Enter: to allies; Enter sends, Esc cancels)", label: "Enter", alt: true);
-    public static readonly Hotkey StrategicIcons = new(KeyboardKey.F2, N, G, "Game", "Strategic icons on / off (off: units stay 3D models at any zoom)");
-    public static readonly Hotkey Fog = new(KeyboardKey.F7, N, G, "Game", "Fog of war on / off (reveal all)");
-    public static readonly Hotkey Perf = new(KeyboardKey.F8, N, G, "Game", "Performance overlay");
-    public static readonly Hotkey Hitboxes = new(KeyboardKey.F8, C, G, "Game", "Hitboxes on / off: the boxes shots hit (debug view, also --hitboxes)"); // (owner session 2026-12-16)
-    public static readonly Hotkey AiIntent = new(KeyboardKey.F11, N, G, "Game", "AI intent overlay: plans, objectives, decisions (observers, replays, sandbox, cheats on)"); // (A8)
-    public static readonly Hotkey UnitDatabase = new(KeyboardKey.F12, N, G, "Game", "Unit database: every unit, cards, matchups (pauses single player)"); // (I4)
-    public static readonly Hotkey RangeRings = new(KeyboardKey.I, N, Pl, "Game", "Range / intel rings of the selection on / off (hold Shift: also allied structures)"); // (10b-2)
-    public static readonly Hotkey MinimapZoomIn = new([KeyboardKey.Equal, KeyboardKey.KpAdd], C, Pl, "Game", "Minimap zoom in", label: "Ctrl++", alt: true); // (10b-2)
-    public static readonly Hotkey MinimapZoomOut = new([KeyboardKey.Minus, KeyboardKey.KpSubtract], C, Pl, "Game", "Minimap zoom out", label: "Ctrl+-", alt: true); // (10b-2)
-    public static readonly Hotkey Mute = new(KeyboardKey.M, N, G, "Game", "Mute (nothing selected; Ctrl+M always)", share: "M");
-    public static readonly Hotkey MuteCtrl = new(KeyboardKey.M, C, G, "Game", "Mute / unmute the sound");
-    public static readonly Hotkey Music = new(KeyboardKey.M, C | S, G, "Game", "Music on / off");
+    public static readonly Hotkey Help = new(Key.F1, N, G, "Game", "This help (F1 or Esc closes it)");
+    public static readonly Hotkey PauseGame = new(Key.Space, N, Pl, "Game", "Pause / resume the game");
+    public static readonly Hotkey SpeedUp = new([Key.Equal, Key.KpAdd], N, Pl, "Game", "Game speed up", label: "+", alt: true);
+    public static readonly Hotkey SpeedDown = new([Key.Minus, Key.KpSubtract], N, Pl, "Game", "Game speed down", label: "-", alt: true);
+    public static readonly Hotkey Menu = new(Key.Escape, N, G, "Game", "Cancel the order mode / placement / help; nothing selected: menu");
+    public static readonly Hotkey QuickSave = new(Key.F5, N, Pl, "Game", "Quicksave");
+    public static readonly Hotkey QuickLoad = new(Key.F6, N, Pl, "Game", "Quickload");
+    public static readonly Hotkey Diplomacy = new(Key.F4, N, Pl, "Game", "Diplomacy: players, teams; give units / resources to allies");
+    public static readonly Hotkey Chat = new([Key.Enter, Key.KpEnter], N, Pl, "Game", "Multiplayer: chat (Shift+Enter: to allies; Enter sends, Esc cancels)", label: "Enter", alt: true);
+    public static readonly Hotkey StrategicIcons = new(Key.F2, N, G, "Game", "Strategic icons on / off (off: units stay 3D models at any zoom)");
+    public static readonly Hotkey Fog = new(Key.F7, N, G, "Game", "Fog of war on / off (reveal all)");
+    public static readonly Hotkey Perf = new(Key.F8, N, G, "Game", "Performance overlay");
+    public static readonly Hotkey Hitboxes = new(Key.F8, C, G, "Game", "Hitboxes on / off: the boxes shots hit (debug view, also --hitboxes)"); // (owner session 2026-12-16)
+    public static readonly Hotkey AiIntent = new(Key.F11, N, G, "Game", "AI intent overlay: plans, objectives, decisions (observers, replays, sandbox, cheats on)"); // (A8)
+    public static readonly Hotkey UnitDatabase = new(Key.F12, N, G, "Game", "Unit database: every unit, cards, matchups (pauses single player)"); // (I4)
+    public static readonly Hotkey RangeRings = new(Key.I, N, Pl, "Game", "Range / intel rings of the selection on / off (hold Shift: also allied structures)"); // (10b-2)
+    public static readonly Hotkey MinimapZoomIn = new([Key.Equal, Key.KpAdd], C, Pl, "Game", "Minimap zoom in", label: "Ctrl++", alt: true); // (10b-2)
+    public static readonly Hotkey MinimapZoomOut = new([Key.Minus, Key.KpSubtract], C, Pl, "Game", "Minimap zoom out", label: "Ctrl+-", alt: true); // (10b-2)
+    public static readonly Hotkey Mute = new(Key.M, N, G, "Game", "Mute (nothing selected; Ctrl+M always)", share: "M");
+    public static readonly Hotkey MuteCtrl = new(Key.M, C, G, "Game", "Mute / unmute the sound");
+    public static readonly Hotkey Music = new(Key.M, C | S, G, "Game", "Music on / off");
 
     // ---------------------------------------------------------------- dialog / replay / sandbox / debug
-    public static readonly Hotkey DialogConfirm = new([KeyboardKey.Enter, KeyboardKey.KpEnter, KeyboardKey.Y], N, HotkeyScope.Dialog, "Dialogs", "Confirm (self-destruct: Ctrl+K again too)", label: "Enter / Y", alt: true);
-    public static readonly Hotkey DialogCancel = new([KeyboardKey.Escape, KeyboardKey.N], N, HotkeyScope.Dialog, "Dialogs", "Cancel", label: "Esc / N", alt: true);
-    public static readonly Hotkey ReplayPause = new(KeyboardKey.Space, N, HotkeyScope.Replay, "Replay", "Play / pause");
-    public static readonly Hotkey ReplaySpeedUp = new([KeyboardKey.Equal, KeyboardKey.KpAdd], N, HotkeyScope.Replay, "Replay", "Faster (up to 16x)", label: "+", alt: true);
-    public static readonly Hotkey ReplaySpeedDown = new([KeyboardKey.Minus, KeyboardKey.KpSubtract], N, HotkeyScope.Replay, "Replay", "Slower (down to 0.5x)", label: "-", alt: true);
-    public static readonly Hotkey SandboxPanel = new(KeyboardKey.F9, N, HotkeyScope.Sandbox, "Sandbox", "Sandbox panel (sandbox, or a game with cheats on)");
-    public static readonly Hotkey SandboxConsole = new([KeyboardKey.F10, KeyboardKey.Grave], N, HotkeyScope.Sandbox, "Sandbox", "Sandbox console (sandbox, or a game with cheats on)", label: "F10 / `", alt: true);
-    public static readonly Hotkey DebugSpawnOwn = new(KeyboardKey.F1, C, Pl, "Debug", "Spawn 10 own tanks at the cursor (cheats on)");
-    public static readonly Hotkey DebugSpawnEnemy = new(KeyboardKey.F2, C, Pl, "Debug", "Spawn 10 enemy tanks at the cursor (cheats on)");
-    public static readonly Hotkey DebugFakeBattle = new(KeyboardKey.F9, N, HotkeyScope.Debug, "Debug", "Fake battle effects (only with --fxtest)");
-    public static readonly Hotkey DebugExplosion = new(KeyboardKey.F10, N, HotkeyScope.Debug, "Debug", "Explosion at the cursor (only with --fxtest)");
+    public static readonly Hotkey DialogConfirm = new([Key.Enter, Key.KpEnter, Key.Y], N, HotkeyScope.Dialog, "Dialogs", "Confirm (self-destruct: Ctrl+K again too)", label: "Enter / Y", alt: true);
+    public static readonly Hotkey DialogCancel = new([Key.Escape, Key.N], N, HotkeyScope.Dialog, "Dialogs", "Cancel", label: "Esc / N", alt: true);
+    public static readonly Hotkey ReplayPause = new(Key.Space, N, HotkeyScope.Replay, "Replay", "Play / pause");
+    public static readonly Hotkey ReplaySpeedUp = new([Key.Equal, Key.KpAdd], N, HotkeyScope.Replay, "Replay", "Faster (up to 16x)", label: "+", alt: true);
+    public static readonly Hotkey ReplaySpeedDown = new([Key.Minus, Key.KpSubtract], N, HotkeyScope.Replay, "Replay", "Slower (down to 0.5x)", label: "-", alt: true);
+    public static readonly Hotkey SandboxPanel = new(Key.F9, N, HotkeyScope.Sandbox, "Sandbox", "Sandbox panel (sandbox, or a game with cheats on)");
+    public static readonly Hotkey SandboxConsole = new([Key.F10, Key.Grave], N, HotkeyScope.Sandbox, "Sandbox", "Sandbox console (sandbox, or a game with cheats on)", label: "F10 / `", alt: true);
+    public static readonly Hotkey DebugSpawnOwn = new(Key.F1, C, Pl, "Debug", "Spawn 10 own tanks at the cursor (cheats on)");
+    public static readonly Hotkey DebugSpawnEnemy = new(Key.F2, C, Pl, "Debug", "Spawn 10 enemy tanks at the cursor (cheats on)");
+    public static readonly Hotkey DebugFakeBattle = new(Key.F9, N, HotkeyScope.Debug, "Debug", "Fake battle effects (only with --fxtest)");
+    public static readonly Hotkey DebugExplosion = new(Key.F10, N, HotkeyScope.Debug, "Debug", "Explosion at the cursor (only with --fxtest)");
 
     /// <summary>Every hotkey, in help order.</summary>
     public static readonly Hotkey[] All =
@@ -314,9 +314,9 @@ public static partial class Hotkeys
     }
 
     /// <summary>Pairs of entries that clash: same key and modifiers, overlapping scopes, no common Share tag.</summary>
-    public static List<(Hotkey A, Hotkey B, KeyboardKey Key)> Clashes(IReadOnlyList<Hotkey> table)
+    public static List<(Hotkey A, Hotkey B, Key Key)> Clashes(IReadOnlyList<Hotkey> table)
     {
-        var res = new List<(Hotkey, Hotkey, KeyboardKey)>();
+        var res = new List<(Hotkey, Hotkey, Key)>();
         for (int i = 0; i < table.Count; i++)
         for (int j = i + 1; j < table.Count; j++)
         {
@@ -333,24 +333,24 @@ public static partial class Hotkeys
     public static string ModsPrefix(KeyMods m) =>
         ((m & KeyMods.Ctrl) != 0 ? "Ctrl+" : "") + ((m & KeyMods.Shift) != 0 ? "Shift+" : "") + ((m & KeyMods.Alt) != 0 ? "Alt+" : "");
 
-    public static string KeyName(KeyboardKey k) => k switch
+    public static string KeyName(Key k) => k switch
     {
-        >= KeyboardKey.Zero and <= KeyboardKey.Nine => ((int)(k - KeyboardKey.Zero)).ToString(),
-        >= KeyboardKey.A and <= KeyboardKey.Z => ((char)('A' + (k - KeyboardKey.A))).ToString(),
-        KeyboardKey.Period => ".",
-        KeyboardKey.Comma => ",",
-        KeyboardKey.Equal or KeyboardKey.KpAdd => "+",
-        KeyboardKey.Minus or KeyboardKey.KpSubtract => "-",
-        KeyboardKey.Escape => "Esc",
-        KeyboardKey.Grave => "`",
-        KeyboardKey.PageUp => "PgUp",
-        KeyboardKey.PageDown => "PgDn",
-        KeyboardKey.KpEnter => "Enter",
+        >= Key.Zero and <= Key.Nine => ((int)(k - Key.Zero)).ToString(),
+        >= Key.A and <= Key.Z => ((char)('A' + (k - Key.A))).ToString(),
+        Key.Period => ".",
+        Key.Comma => ",",
+        Key.Equal or Key.KpAdd => "+",
+        Key.Minus or Key.KpSubtract => "-",
+        Key.Escape => "Esc",
+        Key.Grave => "`",
+        Key.PageUp => "PgUp",
+        Key.PageDown => "PgDn",
+        Key.KpEnter => "Enter",
         _ => k.ToString(),
     };
 
-    private static KeyboardKey[] Digits() => Enumerable.Range(0, 10).Select(i => KeyboardKey.Zero + i).ToArray();
+    private static Key[] Digits() => Enumerable.Range(0, 10).Select(i => Key.Zero + i).ToArray();
 
     /// <summary>The digit keys first..last (index 0 = <paramref name="first"/>).</summary>
-    private static KeyboardKey[] Digits(int first, int last) => Enumerable.Range(first, last - first + 1).Select(i => KeyboardKey.Zero + i).ToArray();
+    private static Key[] Digits(int first, int last) => Enumerable.Range(first, last - first + 1).Select(i => Key.Zero + i).ToArray();
 }

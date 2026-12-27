@@ -21,6 +21,14 @@ public sealed class SnapshotInterpolator
     /// fog readers read this, never <c>Current.Props</c> / <c>Current.Fog</c>. Applied to every snapshot taken.</summary>
     public readonly SnapshotMirror Mirror = new();
 
+    private Rendering.PoseTable? _poses;
+    /// <summary>(R3) How every unit stands at <see cref="Prev"/> and <see cref="Current"/>: filled here, with each snapshot taken.</summary>
+    public Rendering.PoseTable? Poses
+    {
+        get => _poses;
+        set { _poses = value; value?.Build(Current, Prev); }
+    }
+
     public SnapshotInterpolator(SimRunner runner)
     {
         _runner = runner;
@@ -36,6 +44,7 @@ public sealed class SnapshotInterpolator
 
     public void Update()
     {
+        Pump?.Frame();
         NewEffects.Clear();
         var s = _runner.TakeLatest();
         if (s == null) return;
@@ -44,6 +53,7 @@ public sealed class SnapshotInterpolator
         if (Prev != null) _runner.Return(Prev);
         Prev = Current;
         Current = s;
+        _poses?.Build(Current, Prev);
     }
 
     /// <summary>Horizontal jump (world units) between two snapshots above which a unit snaps instead of sliding
@@ -52,11 +62,16 @@ public sealed class SnapshotInterpolator
 
     /// <summary>Interpolated unit position: lerp from a (prev) to b (cur), or b when the unit jumped further than
     /// <see cref="SnapDistance"/> horizontally (Personal Teleporter), so it never slides across the map.</summary>
-    public static Vector3 LerpPos(Vector3 a, Vector3 b, float t)
+    public static Vector3 LerpPos(Vector3 a, Vector3 b, float t) => Jumped(a, b) ? b : Vector3.Lerp(a, b, t);
+
+    public static bool Jumped(Vector3 a, Vector3 b)
     {
         float dx = b.X - a.X, dz = b.Z - a.Z;
-        return dx * dx + dz * dz > SnapDistance * SnapDistance ? b : Vector3.Lerp(a, b, t);
+        return dx * dx + dz * dz > SnapDistance * SnapDistance;
     }
+
+    /// <summary>(R1) Fixed clock: steps the runner and gives the factor; null = the real clock.</summary>
+    public FixedPump? Pump;
 
     /// <summary>0..1 between Prev and Current.</summary>
     public float Alpha
@@ -64,6 +79,7 @@ public sealed class SnapshotInterpolator
         get
         {
             if (Prev == null) return 1f;
+            if (Pump != null) return _runner.Paused ? 1f : Pump.Alpha;
             double tickSec = 1.0 / (SimWorld.TicksPerSecond * Math.Max(0.05f, _runner.Speed));
             double elapsed = (Stopwatch.GetTimestamp() - Current.PublishedAt) / (double)Stopwatch.Frequency;
             return _runner.Paused ? 1f : (float)Math.Clamp(elapsed / tickSec, 0, 1);

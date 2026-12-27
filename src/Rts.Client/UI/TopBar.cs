@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -56,7 +56,7 @@ public sealed class TopBar
     /// <summary>Speed label: "x1", "x0.5", "x2".</summary>
     public static string SpeedLabel(float speed) => $"x{speed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}";
 
-    public void Draw(Rectangle r, SimSnapshot snap)
+    public void Draw(RectF r, SimSnapshot snap)
     {
         bool own = (uint)_ctx.LocalArmy < (uint)snap.Armies.Length;
         bool diplo = DiplomacyPanel.Available(_ctx, snap);
@@ -70,7 +70,7 @@ public sealed class TopBar
         {
             var la = snap.Armies[_ctx.LocalArmy];
             var (hov, mr, er) = ResourceBar.Draw(r, la);
-            _stall.Feed(hov, hov != 0 && Raylib.IsMouseButtonPressed(MouseButton.Left), mr, er); // (I1) stall panel
+            _stall.Feed(hov, hov != 0 && UserInput.MousePressed(MouseKey.Left), mr, er); // (I1) stall panel
             float capX = ResourceBar.RightEdge(r) + Ui.P(14);
             _capCounter.Draw(r, capX, snap, la); // (6b) units n/cap
             leftLimit = MathF.Max(leftLimit, capX + Ui.Measure(UnitCapCounter.Format(la.UnitCount, la.UnitCap), Ui.F(12), true) + Ui.P(12));
@@ -78,7 +78,7 @@ public sealed class TopBar
         else { leftLimit = r.X + Ui.P(12); _stall.Close(); }
 
         // Help button (far right), Diplomacy left of it.
-        var helpR = new Rectangle(r.X + r.Width - hs - Ui.P(6), r.Y + Ui.P(4), hs, hs);
+        var helpR = new RectF(r.X + r.Width - hs - Ui.P(6), r.Y + Ui.P(4), hs, hs);
         var st = Ui.Button(helpR, true, _help.Open);
         Ui.TextCentered("?", helpR, Ui.F(13), Ui.TextColor, true);
         if (st.Left) _help.Toggle();
@@ -86,7 +86,7 @@ public sealed class TopBar
         float right = helpR.X;
         if (diplo)
         {
-            var dr = new Rectangle(helpR.X - Ui.P(90), helpR.Y, Ui.P(84), hs);
+            var dr = new RectF(helpR.X - Ui.P(90), helpR.Y, Ui.P(84), hs);
             _diplo.DrawButton(dr);
             right = dr.X;
         }
@@ -96,7 +96,7 @@ public sealed class TopBar
 
     /// <summary>Clock, speed and PAUSED badge, right-aligned at <paramref name="right"/>; the speed, then the clock, are
     /// dropped when they would cross <paramref name="leftLimit"/>.</summary>
-    private void DrawClock(Rectangle r, SimSnapshot snap, float right, float leftLimit)
+    private void DrawClock(RectF r, SimSnapshot snap, float right, float leftLimit)
     {
         int sec = snap.Tick / SimWorld.TicksPerSecond;
         if (sec != _clockSec) { _clockSec = sec; _clock = Clock(snap.Tick); }
@@ -112,7 +112,7 @@ public sealed class TopBar
         if (!showSpeed) total = cw + (paused ? gap + pw : 0);
         if (right - total <= leftLimit) return;
         float x = right - total, cy = r.Y + r.Height * 0.5f;
-        var clockR = new Rectangle(x - Ui.P(4), r.Y, total + Ui.P(8), r.Height);
+        var clockR = new RectF(x - Ui.P(4), r.Y, total + Ui.P(8), r.Height);
         Ui.Text(_clock, x, cy - fc * 0.5f - 1, fc, paused ? Ui.Warn : Ui.TextColor, true);
         x += cw + gap;
         if (showSpeed)
@@ -122,11 +122,11 @@ public sealed class TopBar
         }
         if (paused)
         {
-            bool blink = ((int)(Raylib.GetTime() * 2) & 1) == 0;
+            bool blink = ((int)(FrameClock.Time * 2) & 1) == 0;
             var b = Ui.R(x, cy - fs * 0.5f - Ui.P(3), pw, fs + Ui.P(6));
-            Raylib.DrawRectangleRec(b, blink ? new Color(150, 100, 20, 230) : new Color(110, 74, 16, 220));
-            Raylib.DrawRectangleLinesEx(b, 1, Ui.Warn);
-            Ui.TextCentered(pausedText, b, fs, Color.White, true);
+            Draw2D.RectangleRec(b, blink ? new Colour(150, 100, 20, 230) : new Colour(110, 74, 16, 220));
+            Draw2D.RectangleLinesEx(b, 1, Ui.Warn);
+            Ui.TextCentered(pausedText, b, fs, Colour.White, true);
         }
         if (Ui.Hover(clockR))
             Ui.Tooltip(clockR, "Game time", $"Speed {_speed}{(paused ? ", paused" : "")}  [{Hotkeys.SpeedDown.Label} / {Hotkeys.SpeedUp.Label}, pause {Hotkeys.PauseGame.Label}]\nFrame and simulation numbers: performance overlay [{Hotkeys.Perf.Label}]", above: false);

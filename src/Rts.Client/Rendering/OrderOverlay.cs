@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.UI;
 using Rts.Sim.Data;
@@ -25,7 +25,7 @@ public static class OrderOverlay
     /// <summary>Screenshot hook (--ui-orders): draw as if Shift were held.</summary>
     public static bool ForceShift;
 
-    /// <summary>World → window pixels with one view-projection matrix (same maths as raylib GetWorldToScreen). Pure.</summary>
+    /// <summary>World → window pixels with one view-projection matrix (same maths as Draw3D.WorldToScreen). Pure.</summary>
     public readonly struct ScreenProjector
     {
         private readonly Matrix4x4 _vp;
@@ -39,7 +39,7 @@ public static class OrderOverlay
             return new ScreenProjector(view * proj, w, h);
         }
 
-        public static ScreenProjector From(Camera3D c, float w, float h) => From(c.Position, c.Target, c.Up, c.FovY, w, h);
+        public static ScreenProjector From(Camera3 c, float w, float h) => From(c.Position, c.Target, c.Up, c.FovY, w, h);
 
         /// <summary>False when the point is behind the camera.</summary>
         public bool Project(Vector3 p, out Vector2 s)
@@ -47,6 +47,23 @@ public static class OrderOverlay
             var clip = Vector4.Transform(new Vector4(p, 1f), _vp);
             if (clip.W <= 1e-4f) { s = default; return false; }
             s = new Vector2((clip.X / clip.W + 1f) * 0.5f * _w, (1f - clip.Y / clip.W) * 0.5f * _h);
+            return true;
+        }
+
+        /// <summary>For everything within <paramref name="near"/> world units of <paramref name="p"/>: a point one unit from it is at most
+        /// <paramref name="perUnit"/> pixels from <paramref name="s"/> (the place of p), infinite where the plane of the camera may lie
+        /// between. False when all of it is behind the camera.</summary>
+        public bool ProjectAround(Vector3 p, float near, out Vector2 s, out float perUnit)
+        {
+            var clip = Vector4.Transform(new Vector4(p, 1f), _vp);
+            (s, perUnit) = (default, float.PositiveInfinity);
+            if (clip.W <= -near) return false;
+            if (clip.W <= near + 1e-3f) return true;
+            // From the centre: a step d on the screen's plane moves the point by focal * d / depth, one in depth by its own distance * d / depth.
+            var fromCentre = new Vector2(clip.X * _w, -clip.Y * _h) * (0.5f / clip.W);
+            float focal = new Vector3(_vp.M12, _vp.M22, _vp.M32).Length() * _h * 0.5f;
+            s = fromCentre + new Vector2(_w, _h) * 0.5f;
+            perUnit = MathF.Sqrt(focal * focal + fromCentre.LengthSquared()) / (clip.W - near);
             return true;
         }
 
@@ -90,12 +107,12 @@ public static class OrderOverlay
     private static GameContext _ctx = null!;
 
     /// <summary>2D pass, after the scene composite. <paramref name="shift"/> = also the local army's queues in view.</summary>
-    public static void Draw2D(GameContext ctx, HashSet<long> selected, SelectionController sel, SimSnapshot cur, SimSnapshot? prev, float alpha, bool shift)
+    public static void DrawScreen(GameContext ctx, SlotSet selected, SelectionController sel, SimSnapshot cur, float alpha, bool shift)
     {
         shift |= ForceShift;
         if (sel.Selected.Count == 0 && !shift) return;
         _ctx = ctx;
-        float w = Raylib.GetScreenWidth(), h = Raylib.GetScreenHeight();
+        float w = GameWindow.Width(), h = GameWindow.Height();
         _pj = ScreenProjector.From(ctx.Camera.Camera, w, h);
         _budget = new Budget(MaxLegs, MaxSegments);
         _glyphs = 0;
@@ -104,24 +121,25 @@ public static class OrderOverlay
         _glyphS = Ui.P(7);
         _step = StepFor(ctx.Camera.Distance);
         foreach (var hd in sel.Selected)
-            if (cur.TryGetUnit(hd.Index, hd.Generation, out var v)) DrawUnit(cur, prev, alpha, v, 1f);
+            if (cur.TryGetUnit(hd.Index, hd.Generation, out var v)) DrawUnit(cur, alpha, v, 1f);
         if (!shift || ctx.LocalArmy < 0) return;
-        for (int k = 0; k < cur.UnitCount; k++)
+        using (LoopTimer.Time(UnitLoop.OrdersShift)) // (R1)
+        foreach (int slot in ctx.Snapshots.Poses!.Lists[UnitList.Ordered])
         {
-            ref var v = ref cur.Units[k];
-            if (v.Army != ctx.LocalArmy || v.OrderCount == 0 || selected.Contains(((long)v.Index << 32) | (uint)v.Gen)) continue;
+            ref var v = ref cur.At(slot);
+            if (v.Army != ctx.LocalArmy || selected.Contains(slot)) continue;
             if (!_pj.Project(v.Pos, out var s) || !_pj.OnScreen(s, 40)) continue;
-            DrawUnit(cur, prev, alpha, v, 0.45f);
+            DrawUnit(cur, alpha, v, 0.45f);
             if (_budget.Legs >= MaxLegs || _budget.Segments >= MaxSegments) break;
         }
     }
 
-    private static void DrawUnit(SimSnapshot cur, SimSnapshot? prev, float alpha, in UnitView v, float dim)
+    private static void DrawUnit(SimSnapshot cur, float alpha, in UnitView v, float dim)
     {
         if (v.OrderCount == 0) return;
         var bp = _ctx.Db[v.Bp];
         bool rally = !bp.IsMobile && bp.Has(UnitCategory.Factory);
-        var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
+        var pos = _ctx.Snapshots.Poses!.PlaceAt(v.Index, alpha);
         var last = new Vector2(pos.X, pos.Z);
         Vector2? patrolStart = null;
         byte a = (byte)(215 * dim);
@@ -144,7 +162,7 @@ public static class OrderOverlay
 
     private static Vector3 Ground(Vector2 q) => new(q.X, _ctx.Terrain.GetSurfaceHeight(q) + 0.35f, q.Y);
 
-    private static void Leg(Vector2 a, Vector2 b, Color col)
+    private static void Leg(Vector2 a, Vector2 b, Colour col)
     {
         bool okA = _pj.Project(Ground(a), out var sa), okB = _pj.Project(Ground(b), out var sb);
         if (!okA && !okB) return;
@@ -157,7 +175,7 @@ public static class OrderOverlay
         {
             Vector2 s = sb;
             bool ok = k == n ? okB : _pj.Project(Ground(Vector2.Lerp(a, b, k / (float)n)), out s);
-            if (ok && prevOk) Raylib.DrawLineEx(prevS, s, _lineW, col);
+            if (ok && prevOk) Draw2D.LineEx(prevS, s, _lineW, col);
             prevS = s;
             prevOk = ok;
         }
@@ -166,11 +184,11 @@ public static class OrderOverlay
     /// <summary>False when both ends are beyond the same screen edge.</summary>
     private static bool SegmentMayShow(Vector2 a, Vector2 b)
     {
-        float w = Raylib.GetScreenWidth(), h = Raylib.GetScreenHeight();
+        float w = GameWindow.Width(), h = GameWindow.Height();
         return !(a.X < 0 && b.X < 0 || a.Y < 0 && b.Y < 0 || a.X > w && b.X > w || a.Y > h && b.Y > h);
     }
 
-    private static void Glyph(OrderGlyph g, Vector2 p, Color col)
+    private static void Glyph(OrderGlyph g, Vector2 p, Colour col)
     {
         if (g == OrderGlyph.None || _glyphs >= MaxGlyphs) return;
         if (!_pj.Project(Ground(p), out var s) || !_pj.OnScreen(s, 10)) return;
@@ -190,15 +208,15 @@ public static class OrderOverlay
         var fill = ColorUtil.WithAlpha(OrderGlyphs.BuildCol, (byte)(55 * dim));
         Quad(a, b, c, d, fill);
         var line = ColorUtil.WithAlpha(OrderGlyphs.BuildCol, (byte)(190 * dim));
-        Raylib.DrawLineEx(a, b, 1.5f, line); Raylib.DrawLineEx(b, c, 1.5f, line);
-        Raylib.DrawLineEx(c, d, 1.5f, line); Raylib.DrawLineEx(d, a, 1.5f, line);
+        Draw2D.LineEx(a, b, 1.5f, line); Draw2D.LineEx(b, c, 1.5f, line);
+        Draw2D.LineEx(c, d, 1.5f, line); Draw2D.LineEx(d, a, 1.5f, line);
     }
 
     /// <summary>A filled screen quad in either winding (raylib wants counter-clockwise triangles).</summary>
-    public static void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col)
+    public static void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Colour col)
     {
         float cross = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
-        if (cross < 0) { Raylib.DrawTriangle(a, b, c, col); Raylib.DrawTriangle(a, c, d, col); }
-        else { Raylib.DrawTriangle(a, c, b, col); Raylib.DrawTriangle(a, d, c, col); }
+        if (cross < 0) { Draw2D.Triangle(a, b, c, col); Draw2D.Triangle(a, c, d, col); }
+        else { Draw2D.Triangle(a, c, b, col); Draw2D.Triangle(a, d, c, col); }
     }
 }

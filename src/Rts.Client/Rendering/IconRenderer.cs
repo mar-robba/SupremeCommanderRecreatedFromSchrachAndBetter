@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -22,8 +23,6 @@ public static unsafe class IconRenderer
     private static QuadBatch? _batch;
     private static int[] _kind = [];
     private static float[] _size = [];
-    private static int[] _layer = [];
-    private static readonly List<int>[] Buckets = [new(), new(), new(), new()];
 
     /// <summary>(Owner session 2026-12-01) Strategic icons on (default) / off (<see cref="Input.Hotkeys.StrategicIcons"/>,
     /// F2): off = no icons nor wreck dots, and units stay 3D models at any zoom (<see cref="MeshesVisible"/>,
@@ -38,42 +37,41 @@ public static unsafe class IconRenderer
 
     public static bool MeshesVisible(float camDistance) => !Enabled || camDistance < HideMeshDistance;
 
+    /// <summary>Which icons lie on which.</summary>
+    public static UnitList LayerOf(UnitBlueprint bp) =>
+        bp.Has(UnitCategory.Commander) || bp.Has(UnitCategory.Experimental) || bp.Visual.Icon == "scu" ? UnitList.IconCommand
+        : bp.IsStructure ? UnitList.IconStructures
+        : bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital ? UnitList.IconAir : UnitList.IconGround;
+
+    /// <summary>Side of its icon in pixels of the window.</summary>
+    public static float SideOf(UnitBlueprint bp) =>
+        bp.Has(UnitCategory.Experimental) ? 54
+        : bp.Has(UnitCategory.Commander) ? 40
+        : bp.Visual.Icon == "scu" ? 35
+        : bp.IsStructure ? (bp.Has(UnitCategory.Factory) ? 34 : 28)
+        : 23 + (bp.Tech - 1) * 4;
+
     private static void Init(BlueprintDb db)
     {
         _batch ??= new QuadBatch(Shaders.Icon.Shader);
-        _batch.Material.Maps[(int)MaterialMapIndex.Albedo].Texture = IconAtlas.Texture;
+        _batch.Material.Maps[(int)MaterialMapIndex.Albedo].Texture = IconAtlas.Texture.Rl();
         int n = db.Count;
         _kind = new int[n];
         _size = new float[n];
-        _layer = new int[n];
         for (int i = 0; i < n; i++)
         {
             var bp = db[i];
             _kind[i] = IconAtlas.KindOf(bp.Visual.Icon);
-            float s = bp.Has(UnitCategory.Experimental) ? 54
-                : bp.Has(UnitCategory.Commander) ? 40
-                : bp.Visual.Icon == "scu" ? 35
-                : bp.IsStructure ? (bp.Has(UnitCategory.Factory) ? 34 : 28)
-                : 23 + (bp.Tech - 1) * 4;
-            _size[i] = s;
-            _layer[i] = bp.Has(UnitCategory.Commander) || bp.Has(UnitCategory.Experimental) || bp.Visual.Icon == "scu" ? 3
-                : bp.IsStructure ? 0
-                : bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital ? 2 : 1;
+            _size[i] = SideOf(bp);
         }
     }
 
-    public static void Draw(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha, HashSet<long> selected)
+    public static void Draw(GameContext ctx, PoseTable poses, SimSnapshot cur, float alpha, SlotSet selected)
     {
         float fade = IconFade(ctx.Camera.Distance);
         if (fade <= 0.001f) return;
         if (_batch == null || _kind.Length != ctx.Db.Count) Init(ctx.Db);
         var fv = FrameView.Current;
-        foreach (var b in Buckets) b.Clear();
-        for (int k = 0; k < cur.UnitCount; k++)
-        {
-            int bp = cur.Units[k].Bp;
-            Buckets[(uint)bp < (uint)_layer.Length ? _layer[bp] : 1].Add(k);
-        }
 
         var batch = _batch!;
         batch.Begin();
@@ -83,21 +81,21 @@ public static unsafe class IconRenderer
         {
             ref var g = ref cur.Ghosts[k];
             if (!fv.WorldToScreen(g.Pos, out var gp)) continue;
-            var gcol = ColorUtil.Lerp(ctx.ArmyColors[g.Army], new Color(120, 120, 120, 255), 0.55f);
+            var gcol = ColorUtil.Lerp(ctx.ArmyColors[g.Army], new Colour(120, 120, 120, 255), 0.55f);
             batch.Screen(new Vector2(MathF.Round(gp.X), MathF.Round(gp.Y)), _size[g.Bp], ColorUtil.WithAlpha(gcol, (byte)(a * 0.75f)), IconAtlas.Uv(_kind[g.Bp], ctx.Db[g.Bp].Tech, false));
         }
-        foreach (var bucket in Buckets)
-        foreach (int k in bucket)
+        using (LoopTimer.Time(UnitLoop.Icons)) // (R1)
+        for (var layer = UnitList.IconStructures; layer <= UnitList.IconCommand; layer++)
+        foreach (int slot in poses.Lists[layer])
         {
-            ref var v = ref cur.Units[k];
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
-            if (!fv.WorldToScreen(pos, out var sp)) continue;
+            if (!fv.WorldToScreen(poses.PlaceAt(slot, alpha), out var sp)) continue;
+            ref var v = ref cur.At(slot);
             float s = _size[v.Bp];
             if (sp.X < -s || sp.Y < -s || sp.X > fv.ScreenW + s || sp.Y > fv.ScreenH + s) continue;
-            bool sel = selected.Contains(((long)v.Index << 32) | (uint)v.Gen);
+            bool sel = selected.Contains(slot);
             var bp = ctx.Db[v.Bp];
             var col = ctx.ArmyColors[v.Army];
-            if ((v.Flags & UnitFlags.UnderConstruction) != 0) col = ColorUtil.Lerp(col, new Color(150, 210, 255, 255), 0.6f);
+            if ((v.Flags & UnitFlags.UnderConstruction) != 0) col = ColorUtil.Lerp(col, new Colour(150, 210, 255, 255), 0.6f);
             batch.Screen(new Vector2(MathF.Round(sp.X), MathF.Round(sp.Y)), s, ColorUtil.WithAlpha(col, a), IconAtlas.Uv(_kind[v.Bp], bp.Tech, sel));
         }
         Rlgl.DrawRenderBatchActive();

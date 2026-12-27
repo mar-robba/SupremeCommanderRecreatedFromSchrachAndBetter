@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Menus;
@@ -19,7 +19,7 @@ public static class MessageBox
         float h = Ui.P(58) + lines.Count * (fs + Ui.P(5)) + Ui.P(70);
         var p = Ui.R((Ui.Sw - w) * 0.5f, (Ui.Sh - h) * 0.42f, w, h);
         Ui.Panel(p);
-        Raylib.DrawRectangle((int)p.X, (int)p.Y, (int)p.Width, (int)Ui.P(3), error ? Ui.Bad : Ui.Accent);
+        Draw2D.Rectangle((int)p.X, (int)p.Y, (int)p.Width, (int)Ui.P(3), error ? Ui.Bad : Ui.Accent);
         Ui.Text(title, p.X + Ui.P(22), p.Y + Ui.P(18), Ui.F(17), error ? Ui.Bad : Ui.TextColor, true);
         float y = p.Y + Ui.P(52);
         foreach (var l in lines)
@@ -34,11 +34,11 @@ public static class MessageBox
         {
             var r = Ui.R(bx + i * (bw + gap), p.Y + p.Height - bh - Ui.P(18), bw, bh);
             var st = Ui.Button(r, true, false, i == 0 ? (danger ? MenuUi.DangerTint : MenuUi.PrimaryTint) : null);
-            Ui.TextCentered(buttons[i], r, Ui.F(14), Color.White, true);
+            Ui.TextCentered(buttons[i], r, Ui.F(14), Colour.White, true);
             if (st.Left) result = i;
         }
-        if (result < 0 && (MenuUi.Key(KeyboardKey.Enter) || MenuUi.Key(KeyboardKey.KpEnter))) result = 0;
-        if (result < 0 && MenuUi.Key(KeyboardKey.Escape)) result = buttons.Length - 1;
+        if (result < 0 && (MenuUi.KeyPressed(Key.Enter) || MenuUi.KeyPressed(Key.KpEnter))) result = 0;
+        if (result < 0 && MenuUi.KeyPressed(Key.Escape)) result = buttons.Length - 1;
         Ui.ConsumeClicks();
         return result;
     }

@@ -4,7 +4,7 @@ namespace Rts.Client;
 
 /// <summary>(V13) One camera of a shot: a zoom name (close / mid / far) and where it looks from. <see cref="HasFocus"/>
 /// false = the scene's own camera target (<c>GameConfig.SceneCamera</c> or the start camera) at <see cref="Dist"/>.
-/// (A6) <see cref="Loose"/> = a noisy view (fire, smoke, waves): its thumbnail check uses whole-frame numbers only.</summary>
+/// (A6) <see cref="Loose"/> = a view that does not repeat: its thumbnail check uses whole-frame numbers only.</summary>
 public readonly record struct ShotView(string Zoom, float X, float Z, float Dist, bool HasFocus, bool Loose = false)
 {
     /// <summary>"x,z,d" or "d".</summary>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The laboratory of src/Rts.Gpu: samples, window, resize loop (docs/COMMANDS.md). Not part of the game. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rts.Gpu\Rts.Gpu.csproj" />
+    <ProjectReference Include="..\..\src\Rts.Platform\Rts.Platform.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- What the game's shaders and C# share: the laboratory proves it before the game draws with it. -->
+    <Compile Include="..\..\src\Rts.Client\Shaders\*.cs" LinkBase="Shared" />
+    <Compile Include="..\..\src\Rts.Client\Backend\Vulkan\WindowSurface.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <Import Project="..\gpu\Shaders.targets" />
+
+</Project>

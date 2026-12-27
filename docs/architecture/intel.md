@@ -30,7 +30,8 @@ Files and top-level types of this area: [index/intel.txt](index/intel.txt) (gene
   Explored/OnRadar`, `GetKnownStructures` (ghosts: last-seen enemy structures, forgotten when re-scouted dead).
   Own/allied units are always visible; `Intel.Enabled = false` reveals everything.
 - Targeting only acquires and keeps targets the army detects (`CombatState.CanSee`), forced Attack targets included.
-- Snapshot: `SimRunner.ViewArmy` (client sets the local army; -1 = no fog). `IntelSnapshotWriter` filters the snapshot:
+- Snapshot: `SimRunner.ViewArmy` (client sets the local army; -1 = no fog). The runner's own first snapshot is unfiltered: a session replaces it
+  before anyone takes it (`GameSession.Watch`, which also says who sees everything: a replay, an observer), or what remembers from it tells where the enemy stands. `IntelSnapshotWriter` filters the snapshot:
   `Units` only has units the view army sees (enemy orders/queues stripped), radar contacts go to `Blips` (position,
   army, velocity; no type/handle so they can't be selected or targeted as units), `Ghosts`, enemy projectiles and
   effects only in vision ((V6) an `EffectKind.Beam` when either end, `Pos` or `Pos2`, is in vision: a beam fired from

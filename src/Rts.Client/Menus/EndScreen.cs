@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim.Map;
 using Rts.Sim.World;
@@ -18,7 +18,7 @@ public sealed class EndScreen
     /// <summary>False in multiplayer (the Restart button is disabled).</summary>
     public bool CanRestart = true;
 
-    private sealed record Row(string Name, Color Color, string Team, string Outcome, Color OutcomeColor, bool Local, float[] Values);
+    private sealed record Row(string Name, Colour Color, string Team, string Outcome, Colour OutcomeColor, bool Local, float[] Values);
 
     private static readonly string[] Columns = ["Units built", "Structures", "Lost", "Killed", "Mass", "Energy"];
 
@@ -41,7 +41,7 @@ public sealed class EndScreen
             var st = a.Stats;
             bool won = w.WinningTeam >= 0 && a.Team == w.WinningTeam;
             string outcome = won ? "Victorious" : a.Defeated ? "Defeated" : w.WinningTeam >= 0 ? "Defeated" : "In play";
-            var oc = won ? Color.Gold : outcome == "Defeated" ? Ui.Bad : Ui.TextDim;
+            var oc = won ? Colour.Gold : outcome == "Defeated" ? Ui.Bad : Ui.TextDim;
             var vals = new float[] { st.UnitsBuilt, st.StructuresBuilt, st.UnitsLost, st.UnitsKilled, st.MassCollected, st.EnergyCollected };
             for (int c = 0; c < vals.Length; c++) _max[c] = MathF.Max(_max[c], vals[c]);
             _rows.Add(new Row(a.Name, ColorUtil.FromRgba(a.Color), a.Team >= 100 ? "—" : a.Team.ToString(), outcome, oc,
@@ -54,7 +54,7 @@ public sealed class EndScreen
         MenuUi.Dim(175);
         int sw = Ui.Sw;
         string title = _result switch { Result.Victory => "VICTORY", Result.Defeat => "DEFEAT", _ => "GAME SUMMARY" };
-        var tc = _result switch { Result.Victory => Color.Gold, Result.Defeat => new Color(235, 70, 60, 255), _ => Ui.TextColor };
+        var tc = _result switch { Result.Victory => Colour.Gold, Result.Defeat => new Colour(235, 70, 60, 255), _ => Ui.TextColor };
         int tfs = Ui.F(52);
         float ty = Ui.Sh * 0.08f;
         Ui.TextShadow(title, (sw - Ui.Measure(title, tfs, true)) * 0.5f, ty, tfs, tc, true);
@@ -80,10 +80,10 @@ public sealed class EndScreen
         foreach (var row in _rows)
         {
             var rr = Ui.R(p.X + Ui.P(6), y, p.Width - Ui.P(12), rowH - Ui.P(4));
-            Raylib.DrawRectangleRec(rr, row.Local ? new Color(46, 70, 98, 170) : new Color(26, 34, 46, 140));
-            if (row.Local) Raylib.DrawRectangleLinesEx(rr, 1, ColorUtil.WithAlpha(Ui.Accent, 160));
+            Draw2D.RectangleRec(rr, row.Local ? new Colour(46, 70, 98, 170) : new Colour(26, 34, 46, 140));
+            if (row.Local) Draw2D.RectangleLinesEx(rr, 1, ColorUtil.WithAlpha(Ui.Accent, 160));
             float cy = rr.Y + (rr.Height - Ui.F(13)) * 0.5f - 1;
-            Raylib.DrawRectangle((int)x, (int)(rr.Y + Ui.P(6)), (int)Ui.P(6), (int)(rr.Height - Ui.P(12)), row.Color);
+            Draw2D.Rectangle((int)x, (int)(rr.Y + Ui.P(6)), (int)Ui.P(6), (int)(rr.Height - Ui.P(12)), row.Color);
             Ui.Text(Ui.Fit(row.Name, wName - Ui.P(24), Ui.F(13), true), x + Ui.P(14), cy, Ui.F(13), Ui.TextColor, true);
             Ui.Text(row.Team, x + wName, cy, Ui.F(13), Ui.TextDim);
             Ui.Text(row.Outcome, x + wName + wTeam, cy, Ui.F(12.5f), row.OutcomeColor, true);
@@ -94,8 +94,8 @@ public sealed class EndScreen
                 if (_max[c] > 0)
                 {
                     var bc = c == 4 ? Ui.MassColor : c == 5 ? Ui.EnergyColor : c == 2 ? Ui.Bad : c == 3 ? Ui.Good : Ui.BuildBlue;
-                    Raylib.DrawRectangleRec(cell, new Color(8, 10, 14, 200));
-                    Raylib.DrawRectangle((int)cell.X, (int)cell.Y, (int)(cell.Width * v / _max[c]), (int)cell.Height, ColorUtil.WithAlpha(bc, 210));
+                    Draw2D.RectangleRec(cell, new Colour(8, 10, 14, 200));
+                    Draw2D.Rectangle((int)cell.X, (int)cell.Y, (int)(cell.Width * v / _max[c]), (int)cell.Height, ColorUtil.WithAlpha(bc, 210));
                 }
                 Ui.TextRight(Ui.Num(v), vx0 + (c + 1) * wVal - Ui.P(10), cy - Ui.P(3), Ui.F(13), Ui.TextColor, true);
             }

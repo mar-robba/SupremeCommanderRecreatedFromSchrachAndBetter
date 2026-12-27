@@ -40,7 +40,8 @@ public static class DeathScene
     public static void ApplyDefaults(ClientOptions o)
     {
         var (variant, _) = Parse(o.Scene!);
-        if (!Variants.Contains(variant))
+        var parts = o.Scene!.Split(':');
+        if (!Variants.Contains(variant) || parts.Length > 3 || (parts.Length == 3 && !int.TryParse(parts[2], out _)))
             throw new ArgumentException("unknown scene " + o.Scene + " (deaths[:air|:naval|:structures|:big|:acu|:warp][:N])");
         if (!o.PresetGiven) o.Preset = MapPreset.Archipelago;
         if (!o.MapSizeGiven) o.MapSize = 512;

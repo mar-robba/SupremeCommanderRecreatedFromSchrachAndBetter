@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Persistence;
 using Rts.Client.UI;
 using Rts.Net.Session;
@@ -46,7 +46,7 @@ public sealed class NetLoadListScreen : IScreen
             Ui.Text("No multiplayer saves yet: in a multiplayer game, Esc → Save Game or F5 saves for every player.",
                 p.X + pad, p.Y + pad, Ui.F(12.5f), Ui.TextDim);
         int visible = Math.Max(1, (int)((p.Height - 2 * pad) / rowH));
-        _scroll = Math.Clamp(_scroll - Raylib.GetMouseWheelMove() * (Ui.Hover(p) ? 1 : 0), 0, Math.Max(0, _saves.Count - visible));
+        _scroll = Math.Clamp(_scroll - UserInput.Wheel() * (Ui.Hover(p) ? 1 : 0), 0, Math.Max(0, _saves.Count - visible));
         int first = (int)_scroll;
         for (int k = 0; k < visible && first + k < _saves.Count; k++)
         {
@@ -54,7 +54,7 @@ public sealed class NetLoadListScreen : IScreen
             var e = _saves[i];
             var r = Ui.R(p.X + pad, p.Y + pad + k * rowH, p.Width - 2 * pad, rowH - Ui.P(4));
             bool hover = Ui.Hover(r);
-            Raylib.DrawRectangleRec(r, i == _sel ? new Color(40, 64, 92, 235) : hover ? new Color(30, 44, 60, 220) : new Color(18, 25, 34, 200));
+            Draw2D.RectangleRec(r, i == _sel ? new Colour(40, 64, 92, 235) : hover ? new Colour(30, 44, 60, 220) : new Colour(18, 25, 34, 200));
             var mp = e.Info?.Multiplayer;
             string title = SaveText.Title(e) + (mp?.Auto == true ? "  (autosave)" : "");
             Ui.Text(Ui.Fit(title, r.Width * 0.6f, Ui.F(13), true), r.X + Ui.P(10), r.Y + Ui.P(5), Ui.F(13), Ui.TextColor, true);
@@ -64,21 +64,21 @@ public sealed class NetLoadListScreen : IScreen
                 r.X + Ui.P(10), r.Y + Ui.P(25), Ui.F(10.5f), Ui.TextFaint);
             if (Ui.LeftClickIn(r))
             {
-                if (_sel == i && Raylib.GetTime() - _lastClick < 0.4) Host();
+                if (_sel == i && FrameClock.Time - _lastClick < 0.4) Host();
                 _sel = i;
-                _lastClick = Raylib.GetTime();
+                _lastClick = FrameClock.Time;
             }
         }
 
         float by = Ui.Sh - Ui.P(62);
-        if (MenuUi.BigButton(Ui.R(x0, by, Ui.P(150), Ui.P(42)), "Back") || MenuUi.Key(KeyboardKey.Escape))
+        if (MenuUi.BigButton(Ui.R(x0, by, Ui.P(150), Ui.P(42)), "Back") || MenuUi.KeyPressed(Key.Escape))
         {
             _app.Go(new MultiplayerScreen(_app));
             return;
         }
         bool can = _sel >= 0 && _sel < _saves.Count && _saves[_sel].Info != null;
         if (MenuUi.BigButton(Ui.R(p.X + p.Width - Ui.P(200), by, Ui.P(200), Ui.P(42)), "Host This Save", can, true)
-            || (can && MenuUi.Key(KeyboardKey.Enter))) Host();
+            || (can && MenuUi.KeyPressed(Key.Enter))) Host();
         if (_error != null)
             Ui.Text(Ui.Fit(_error, p.Width - Ui.P(420), Ui.F(12.5f)), x0 + Ui.P(170), by + Ui.P(13), Ui.F(12.5f), Ui.Bad, true);
         Ui.DrawTooltip();

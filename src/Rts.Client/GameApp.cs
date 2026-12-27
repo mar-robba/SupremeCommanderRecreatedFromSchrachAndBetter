@@ -1,5 +1,6 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Gpu;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.Input;
 using Rts.Client.Menus;
@@ -23,7 +24,10 @@ public static partial class GameApp
 {
     public static void Run(ClientOptions opt)
     {
+        Gfx.Choose(opt); // (VK4) before any door is used
         if (opt.Stage != null) { Rendering.Cad.CadStage.Run(opt); return; } // (track C, G1) a model alone, no game
+        FrameClock.Fixed = opt.FixedClock; // (R1)
+        if (opt.MousePos is Vector2 mouse) FrameClock.FixedMouse = mouse;
         AppSettings.Persist = opt.ScreenshotPath == null;
         MenuUi.Automated = opt.ScreenshotPath != null;
         Persistence.GameRecording.AutoWriteReplays = opt.ScreenshotPath == null || opt.WriteReplay;
@@ -53,14 +57,16 @@ public static partial class GameApp
         int width = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Width : settings.Width;
         int height = opt.SizeGiven || opt.ScreenshotPath != null ? opt.Height : settings.Height;
         // (V1) the window is multisampled only for the no-post-fx path (Low): the HDR scene target has its own MSAA.
-        Raylib.SetConfigFlags((GraphicsSettings.WindowMsaa(settings) ? ConfigFlags.Msaa4xHint : 0) | ConfigFlags.ResizableWindow | (opt.NoVsync ? 0 : ConfigFlags.VSyncHint));
-        Rendering.FrameProfiler.GpuEnabled = opt.ScreenshotPath != null || Rendering.PerfLog.Enabled; // GPU stage timings
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-        Raylib.InitWindow(width, height, "RTS — Supreme Commander-like");
+        GameWindow.SetFlagsBeforeOpen((GraphicsSettings.WindowMsaa(settings) ? WindowFlags.Msaa4xHint : 0) | WindowFlags.ResizableWindow | (opt.Hidden && (opt.ScreenshotPath ?? opt.UiGallery) != null ? WindowFlags.HiddenWindow : 0) | (opt.NoVsync ? 0 : WindowFlags.VSyncHint));
+        Rendering.FrameProfiler.GpuEnabled = !Gfx.Vulkan && (opt.ScreenshotPath != null || Rendering.PerfLog.Enabled); // GPU stage timings
+        GameWindow.WarningsOnly();
+        GameWindow.Open(width, height, "RTS - Supreme Commander-like");
+        if (Rendering.FrameProfiler.GpuEnabled) Rendering.PerfRun.Start(); // (R1) before anybody loads a GL function
         AppIcon.SetWindowIcon();
         GraphicsSettings.Init(settings, opt); // shadows, particles, terrain detail, UI scale, VSync, FPS cap, camera (CLI wins)
-        Raylib.SetExitKey(KeyboardKey.Null);
-        Rlgl.SetClipPlanes(CameraZoomMath.DefaultNear, CameraZoomMath.Far);
+        Rendering.PerfRun.PrintHeader("postfx=" + settings.PostFxQuality); // (R1)
+        UserInput.SetExitKey(Key.Null);
+        Draw3D.ClipPlanes(CameraZoomMath.DefaultNear, CameraZoomMath.Far);
         if (opt.ScreenshotPath == null && settings.Fullscreen) settings.ApplyFullscreen();
         // Saved volumes, unless given on the command line; one audio device for the whole app (menus + games).
         if (!opt.VolumeGiven) settings.ApplyVolume(opt.Audio);
@@ -68,7 +74,7 @@ public static partial class GameApp
         if (opt.UiGallery != null) // (I5) interface contact sheet, then exit
         {
             UI.UiGallery.Render(opt.UiGallery, db.Factions.All.Select(f => f.Id).ToList());
-            Raylib.CloseWindow();
+            GameWindow.Close();
             return;
         }
         var audio = new AudioSystem(opt.Audio, automated: opt.ScreenshotPath != null);
@@ -88,29 +94,50 @@ public static partial class GameApp
             _ => new MainMenuScreen(app),
         };
 
+        Action[] closing =
+        [
+            app.Dispose,
+            () => Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)), // replay/save files still being written
+            audio.Dispose,
+            GameWindow.Close,
+        ];
         int frame = 0;
-        while (!Raylib.WindowShouldClose() && !app.QuitRequested)
+        try // (VK4) a lost card or window ends the loop: the catch below
         {
-            float dt = Raylib.GetFrameTime();
-            Raylib.BeginDrawing();
+        while (!GameWindow.ShouldClose() && !app.QuitRequested)
+        {
+            FrameClock.NextFrame();
+            float dt = FrameClock.Dt;
+            if (frame == opt.LoseDevice) Gfx.Frame.Device.SimulateLoss(); // (VK4)
+            if (frame == opt.LoseWindow) Gfx.Frame.SimulateLostWindow(); // (VK8)
+            GameWindow.BeginFrame();
             app.Current.Frame(dt);
-            Raylib.EndDrawing();
+            bool shot = opt.ScreenshotPath != null && (frame + 1 >= opt.Frames || ShotCapture.Finished); // (V13) shot list child ends itself
+            bool saved = false;
+            if (shot) Rendering.PerfRun.Outside(() => saved = ShotCapture.SaveScreen(opt.ScreenshotPath!)); // (R1) before the swap, never after
+            Rendering.PerfRun.BeforeSwap(); // (R1)
+            GameWindow.EndFrame();
+            Rendering.PerfRun.AfterSwap();
             if (app.Current is not (InGameScreen or NetInGameScreen)) audio.MenuUpdate(dt); // in game GameAudio drives the device
 
             frame++;
-            if (opt.ScreenshotPath != null && (frame >= opt.Frames || ShotCapture.Finished)) // (V13) shot list child ends itself
+            if (shot)
             {
-                var img = Raylib.LoadImageFromScreen();
-                Raylib.ExportImage(img, opt.ScreenshotPath);
-                Raylib.UnloadImage(img);
-                Console.WriteLine($"Screenshot saved: {opt.ScreenshotPath} {app.Current.ScreenshotInfo}");
+                if (saved) Console.WriteLine($"Screenshot saved: {opt.ScreenshotPath} {app.Current.ScreenshotInfo}");
                 break;
             }
             app.EndFrame();
         }
-        app.Dispose();
-        Persistence.GameRecording.WaitForPendingWrites(TimeSpan.FromSeconds(15)); // replay/save files still being written
-        audio.Dispose();
-        Raylib.CloseWindow();
+        }
+        catch (GpuException e) when (e is GpuDeviceLostException or GpuSurfaceLostException)
+        {
+            string? save = null, notSaved = null;
+            try { Ending.RunAll([() => notSaved = app.SaveAtTheEnd(path => save = path), .. closing]); }
+            catch (Exception second) { CrashLog.Record(second, "closing after a lost card or window", fatal: false); }
+            Ending.Tell(e, save, notSaved);
+            return;
+        }
+        if (opt.ScreenshotPath == null && Rendering.PerfRun.On) Console.WriteLine("perf-log: end of the run" + Rendering.PerfRun.Summary()); // (R1)
+        Ending.RunAll(closing);
     }
 }

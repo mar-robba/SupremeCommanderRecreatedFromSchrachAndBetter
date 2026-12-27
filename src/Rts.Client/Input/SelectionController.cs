@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.UI;
 using Rts.Sim;
@@ -59,14 +59,14 @@ public sealed class SelectionController
         Pings = new PingInput(ctx, Alerts);
     }
 
-    public bool IsDragging => _dragStart.HasValue && Vector2.Distance(_dragStart.Value, Raylib.GetMousePosition()) > 6;
-    public Rectangle DragRect
+    public bool IsDragging => _dragStart.HasValue && Vector2.Distance(_dragStart.Value, FrameClock.Mouse) > 6;
+    public RectF DragRect
     {
         get
         {
             var a = _dragStart ?? Vector2.Zero;
-            var b = Raylib.GetMousePosition();
-            return new Rectangle(MathF.Min(a.X, b.X), MathF.Min(a.Y, b.Y), MathF.Abs(a.X - b.X), MathF.Abs(a.Y - b.Y));
+            var b = FrameClock.Mouse;
+            return new RectF(MathF.Min(a.X, b.X), MathF.Min(a.Y, b.Y), MathF.Abs(a.X - b.X), MathF.Abs(a.Y - b.Y));
         }
     }
 
@@ -74,8 +74,8 @@ public sealed class SelectionController
     {
         var snap = _ctx.Snapshots.Current;
         PruneDead(snap);
-        bool shift = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
-        bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
+        bool shift = UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift);
+        bool ctrl = UserInput.KeyDown(Key.LeftControl) || UserInput.KeyDown(Key.RightControl);
         if (InputBlocked) { _dragStart = null; Formation.Cancel(); return; }
 
         HandleHotkeys(ctrl, shift);
@@ -84,8 +84,8 @@ public sealed class SelectionController
         bool hover = !mouseOverUi && !_ctx.ReadOnly && !Placement.Active && Selected.Count > 0 && !IsDragging
             && Waypoints.Hover < 0 && Waypoints.Dragging == null && !Formation.Active;
         HoverAction = !hover ? ContextAction.None
-            : Mode == CommandMode.Normal ? ContextOrders.Evaluate(_ctx, this, Raylib.GetMousePosition())
-            : Mode == CommandMode.Capture ? UnitToggles.CaptureHover(_ctx, this, Raylib.GetMousePosition())
+            : Mode == CommandMode.Normal ? ContextOrders.Evaluate(_ctx, this, FrameClock.Mouse)
+            : Mode == CommandMode.Capture ? UnitToggles.CaptureHover(_ctx, this, FrameClock.Mouse)
             : ContextAction.None;
 
         if (Placement.Active)
@@ -96,27 +96,27 @@ public sealed class SelectionController
             return;
         }
 
-        if (!mouseOverUi && Raylib.IsMouseButtonPressed(MouseButton.Left))
+        if (!mouseOverUi && UserInput.MousePressed(MouseKey.Left))
         {
             if (Mode != CommandMode.Normal)
             {
                 if (IssueAtCursor(shift, Mode) && !shift) Mode = CommandMode.Normal;
                 return;
             }
-            if (!Waypoints.TryBeginDrag()) _dragStart = Raylib.GetMousePosition();
+            if (!Waypoints.TryBeginDrag()) _dragStart = FrameClock.Mouse;
         }
         Waypoints.Update();
-        if (_dragStart.HasValue && Raylib.IsMouseButtonReleased(MouseButton.Left))
+        if (_dragStart.HasValue && UserInput.MouseReleased(MouseKey.Left))
         {
             if (IsDragging) BoxSelect(DragRect, shift);
-            else ClickSelect(Raylib.GetMousePosition(), shift, ctrl);
+            else ClickSelect(FrameClock.Mouse, shift, ctrl);
             _dragStart = null;
         }
-        if (!mouseOverUi && !_ctx.ReadOnly && Raylib.IsMouseButtonPressed(MouseButton.Right))
+        if (!mouseOverUi && !_ctx.ReadOnly && UserInput.MousePressed(MouseKey.Right))
         {
             // (7b) Normal / attack-move: wait for the release (a drag = line formation, a click = as before).
             if (Mode is CommandMode.Normal or CommandMode.AttackMove && Waypoints.Dragging == null
-                && Formation.Begin(Raylib.GetMousePosition())) { }
+                && Formation.Begin(FrameClock.Mouse)) { }
             else if (Mode != CommandMode.Normal) Mode = CommandMode.Normal;
             else IssueAtCursor(shift, CommandMode.Normal);
         }
@@ -134,7 +134,7 @@ public sealed class SelectionController
 
     private void HandleHotkeys(bool ctrl, bool shift)
     {
-        if (Raylib.IsKeyPressed(Hotkeys.Menu.Key)) { Mode = CommandMode.Normal; }
+        if (UserInput.KeyPressed(Hotkeys.Menu.Key)) { Mode = CommandMode.Normal; }
         if (Selected.Count > 0 && !_ctx.ReadOnly) // replays: no orders
         {
             if (Hotkeys.Stop.Pressed()) IssueStop();
@@ -153,7 +153,7 @@ public sealed class SelectionController
         Bookmarks.HandleHotkeys(_ctx);
         Pings.HandleKeys(); // (7b) Backspace: jump to the last alert
         // Alt+digits = camera bookmarks (Hotkey.PressedIndex leaves an undeclared Alt free): no control groups then.
-        bool alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);
+        bool alt = UserInput.KeyDown(Key.LeftAlt) || UserInput.KeyDown(Key.RightAlt);
         int set = alt ? -1 : Hotkeys.GroupSet.PressedIndex();
         if (set >= 0) { _groups[set].Clear(); _groups[set].AddRange(Selected); }
         int g = alt ? -1 : Hotkeys.GroupRecall.PressedIndex();
@@ -171,7 +171,7 @@ public sealed class SelectionController
         if (!add) Selected.Clear();
         foreach (var h in grp) if (!Selected.Contains(h)) Selected.Add(h);
         // Double-tap: center the camera on the group.
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         if (_lastGroup == digit && now - _lastGroupTime < DoubleTapSeconds) CenterOn(grp);
         _lastGroup = digit;
         _lastGroupTime = now;
@@ -324,16 +324,19 @@ public sealed class SelectionController
         }
     }
 
-    /// <summary>The visible unit nearest to world point p within radius r that passes the filter, or null.</summary>
+    /// <summary>The visible unit drawn nearest to world point p within radius r that passes the filter, or null.</summary>
     public UnitView? NearestUnit(Vector2 p, float r, Func<UnitView, bool> filter)
     {
         var snap = _ctx.Snapshots.Current;
+        var poses = _ctx.Snapshots.Poses!;
+        float alpha = _ctx.Snapshots.Alpha;
         float best = r * r;
         UnitView? result = null;
         for (int k = 0; k < snap.UnitCount; k++)
         {
             ref var v = ref snap.Units[k];
-            float d = Vector2.DistanceSquared(p, new Vector2(v.Pos.X, v.Pos.Z));
+            var at = poses.PlaceAt(v.Index, alpha);
+            float d = Vector2.DistanceSquared(p, new Vector2(at.X, at.Z));
             if (d <= best && filter(v)) { best = d; result = v; }
         }
         return result;
@@ -341,30 +344,14 @@ public sealed class SelectionController
 
     // ------------------------------------------------------------------ picking
 
-    /// <summary>Unit under the cursor (closest screen-space hit), or null.</summary>
+    private readonly UnitPicker _picker = new();
+
+    /// <summary>Unit under the cursor (closest screen-space hit, <see cref="UnitPicker"/>), or null.</summary>
     public UnitView? PickUnit(Vector2 mouse)
     {
         var snap = _ctx.Snapshots.Current;
-        float best = float.MaxValue;
-        UnitView? result = null;
-        for (int k = 0; k < snap.UnitCount; k++)
-        {
-            ref var v = ref snap.Units[k];
-            var bp = _ctx.Db[v.Bp];
-            var center = v.Pos + new Vector3(0, bp.Visual.Size.Y * 0.5f, 0);
-            var sp = Raylib.GetWorldToScreen(center, _ctx.Camera.Camera);
-            float radiusPx = MathF.Max(10f, ScreenRadius(center, MathF.Max(bp.Radius, bp.Visual.Size.X * 0.5f)));
-            float d = Vector2.Distance(sp, mouse);
-            if (d < radiusPx && d < best) { best = d; result = v; }
-        }
-        return result;
-    }
-
-    private float ScreenRadius(Vector3 worldPos, float r)
-    {
-        var a = Raylib.GetWorldToScreen(worldPos, _ctx.Camera.Camera);
-        var b = Raylib.GetWorldToScreen(worldPos + new Vector3(r, 0, 0), _ctx.Camera.Camera);
-        return Vector2.Distance(a, b);
+        int k = _picker.Pick(snap, _ctx.Db, _ctx.Snapshots.Poses!, _ctx.Snapshots.Alpha, _ctx.Camera.Camera, GameWindow.Width(), GameWindow.Height(), mouse);
+        return k < 0 ? null : snap.Units[k];
     }
 
     private void ClickSelect(Vector2 mouse, bool shift, bool ctrl)
@@ -376,7 +363,7 @@ public sealed class SelectionController
             return;
         }
         var h = new UnitHandle(v.Index, v.Gen);
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         bool dbl = now - _lastClickTime < DoubleTapSeconds && _lastClicked == h;
         _lastClickTime = now;
         _lastClicked = h;
@@ -402,47 +389,19 @@ public sealed class SelectionController
 
     /// <summary>Adds every unit of blueprint bp and army on screen to the selection (double-click, Ctrl+click,
     /// Ctrl+click on a unit panel icon).</summary>
-    public void SelectTypeOnScreen(int bp, int army)
-    {
-        var snap = _ctx.Snapshots.Current;
-        int sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
-        for (int k = 0; k < snap.UnitCount; k++)
-        {
-            ref var u = ref snap.Units[k];
-            if (u.Army != army || u.Bp != bp) continue;
-            var sp = Raylib.GetWorldToScreen(u.Pos, _ctx.Camera.Camera);
-            if (sp.X < 0 || sp.Y < 0 || sp.X > sw || sp.Y > sh) continue;
-            var uh = new UnitHandle(u.Index, u.Gen);
-            if (!Selected.Contains(uh)) Selected.Add(uh);
-        }
-    }
+    public void SelectTypeOnScreen(int bp, int army) => ScreenSelection.Of(_ctx).AddType(Selected, bp, army);
 
-    private void BoxSelect(Rectangle r, bool shift)
+    private void BoxSelect(RectF r, bool shift)
     {
         if (!shift) Selected.Clear();
-        var snap = _ctx.Snapshots.Current;
-        bool anyMobile = false;
-        var picked = new List<(UnitHandle h, bool mobile)>();
-        for (int k = 0; k < snap.UnitCount; k++)
-        {
-            ref var v = ref snap.Units[k];
-            if (!_ctx.Controls(v.Army)) continue;
-            var sp = Raylib.GetWorldToScreen(v.Pos, _ctx.Camera.Camera);
-            if (!Raylib.CheckCollisionPointRec(sp, r)) continue;
-            bool mobile = _ctx.Db[v.Bp].IsMobile;
-            anyMobile |= mobile;
-            picked.Add((new UnitHandle(v.Index, v.Gen), mobile));
-        }
-        // SupCom: box selection prefers mobile units over structures.
-        foreach (var (h, mobile) in picked)
-            if ((mobile || !anyMobile) && !Selected.Contains(h)) Selected.Add(h);
+        ScreenSelection.Of(_ctx).AddBox(Selected, r, _ctx.Db, _ctx.Controls);
     }
 
     /// <summary>Issues the order for the mode at the cursor. Returns false if nothing was issued.</summary>
     private bool IssueAtCursor(bool queue, CommandMode mode)
     {
         if (Selected.Count == 0) return false;
-        var mouse = Raylib.GetMousePosition();
+        var mouse = FrameClock.Mouse;
         if (mode == CommandMode.Launch) return StrategicOrders.TryLaunch(_ctx, this, mouse);
         if (mode == CommandMode.Teleport) return TeleportInput.TryTeleport(_ctx, this, mouse, queue);
         if (mode == CommandMode.Capture) return UnitToggles.TryCapture(_ctx, this, mouse, queue);

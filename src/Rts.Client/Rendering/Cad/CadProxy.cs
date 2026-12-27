@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering.Cad;
 
@@ -45,7 +45,7 @@ public static class CadProxy
 
     /// <param name="turret">Split the turret off (the blueprint has a weapon); false = one body.</param>
     /// <param name="recoil">The barrel part's recoil travel (game units).</param>
-    public static CadProxyResult Build(CadAsset a, float scale, Color[] pieceColors, bool turret, float recoil, int maxVertices = MaxVertices)
+    public static CadProxyResult Build(CadAsset a, float scale, Colour[] pieceColors, bool turret, float recoil, int maxVertices = MaxVertices)
     {
         var sw = Stopwatch.StartNew();
         int turretNode = turret ? DrivenNode(a, CadDriverKind.WeaponYaw) : -1;
@@ -55,7 +55,7 @@ public static class CadProxy
         if (turretNode >= 0 && a.Nodes[turretNode].Pivot.Kind != CadPointKind.Literal) turretNode = barrelNode = -1;
 
         // every vertex in its group's space, its colour index
-        var colours = new List<Color>();
+        var colours = new List<Colour>();
         var colourOf = new Dictionary<uint, int>();
         int total = a.Glb.Vertices;
         var pos = new Vector3[total];
@@ -200,7 +200,7 @@ public static class CadProxy
         {
             var vp = new List<Vector3>();
             var vn = new List<Vector3>();
-            var vc = new List<Color>();
+            var vc = new List<Colour>();
             for (int ci = 0; ci < nc; ci++)
             {
                 if (cgroup[ci] != group) continue;

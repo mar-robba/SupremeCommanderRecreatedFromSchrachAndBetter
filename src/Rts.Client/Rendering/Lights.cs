@@ -9,17 +9,19 @@ namespace Rts.Client.Rendering;
 /// and nukes. Effects add <b>timed</b> lights (<see cref="Add"/>: they fade with <see cref="LightGrid.Fade"/>, in game
 /// time) or <b>frame</b> lights (<see cref="AddFrame"/>: valid for one frame, re-added each frame by their source). The
 /// first <see cref="Atmosphere.Apply"/> of a frame (stamp = <see cref="ShadowMap.Frame"/>, bumped by the terrain draw)
-/// selects the <see cref="LightGrid.MaxLights"/> strongest touching the view, bins them into the 32 × 32 grid and
+/// selects the <see cref="LightGrid.MaxLights"/> strongest touching the view, bins them into the grid (<see cref="LightGrid.Bin"/>) and
 /// uploads two float textures (raw GL like <see cref="Materials.SkyLightGpu"/>): <c>lightData</c> 256 × 2 RGBA32F
-/// (row 0 = position + radius, row 1 = colour) on slot 12 and <c>lightIndex</c> 64 × 32 RGBA32F (8 light indices per
-/// cell, -1 = none) on slot 13, read by the <c>lights</c> chunk (<see cref="Shaders.LightsFs"/>). Lights added while
+/// (row 0 = position + radius, row 1 = colour) on slot 16 and <c>lightIndex</c> RGBA32F (<see cref="LightGrid.PerCell"/> light indices per
+/// cell, one row of cells per texture row, -1 = none) on slot 17, read by the <c>lights</c> chunk (<see cref="Shaders.LightsFs"/>). The slots must be free
+/// in every shader that has the chunk: until R1 they were 12 and 13, which the ground's strata bind afterwards, so the
+/// ground was never lit (<c>LightSlotTests</c>). Lights added while
 /// effects draw (after the terrain) light the next frame: one frame late, invisible at these lifetimes.
 /// Switch: <see cref="On"/> = CLI <c>--lights on|off</c> or the preset (Medium and up); off = <c>lightsOn</c> 0, the
 /// shaders add nothing (Low draws as before V7).
 /// </summary>
 public static unsafe class Lights
 {
-    public const int DataSlot = 12, IndexSlot = 13;
+    public const int DataSlot = 16, IndexSlot = 17;
     public const int MaxTimed = 2048, MaxFrame = 2048;
     /// <summary>The graphics preset's value (<see cref="Menus.GraphicsSettings"/>); the CLI wins.</summary>
     public static bool Preset = true;
@@ -43,6 +45,7 @@ public static unsafe class Lights
     private static readonly PointLight[] _sel = new PointLight[LightGrid.MaxLights];
     private static readonly float[] _data = new float[LightGrid.MaxLights * 2 * 4];
     private static readonly float[] _index = new float[LightGrid.Cells * LightGrid.Cells * LightGrid.PerCell];
+    private static readonly float[] _scores = new float[LightGrid.Cells * LightGrid.Cells * LightGrid.PerCell];
     private static readonly byte[] _counts = new byte[LightGrid.Cells * LightGrid.Cells];
     private static int _builtFrame = -1, _selCount;
     private static Vector4 _grid;
@@ -50,7 +53,18 @@ public static unsafe class Lights
 
     /// <summary>Lights selected for the current frame (perf log, tests of the hookup).</summary>
     public static int ActiveCount => _selCount;
-    /// <summary>Map rectangle the grid is clamped to (set by the effects renderer from the terrain).</summary>
+    private static int _dropped;
+    private static Vector2 _min, _max;
+    /// <summary>The line after an automated screenshot: how many lights the grid had to leave out of full cells, and how
+    /// large a step of brightness that leaves on the ground between two cells (<see cref="LightGrid.BorderSteps"/>).</summary>
+    public static string GridInfo()
+    {
+        if (!On || _selCount == 0) return "lights: none";
+        var (largest, mean, full) = LightGrid.BorderSteps(_sel.AsSpan(0, _selCount), _min, _max, LightGrid.Cells, LightGrid.PerCell,
+            _index, _counts, (x, z) => Terrain?.GetHeight(x, z) ?? 0f);
+        return FormattableString.Invariant($"lights: {_selCount} in view, {full} full cells, {_dropped} left out, step across a cell border: largest {largest:F3}, mean {mean:F4}");
+    }
+    /// <summary>Map rectangle the grid is clamped to (set by the effects renderer from the terrain; on Vulkan by the scene).</summary>
     public static Vector2 MapSize = new(4096, 4096);
 
     /// <summary>Forgets every light (new session, replay seek).</summary>
@@ -145,15 +159,30 @@ public static unsafe class Lights
         Apply(sp);
     }
 
-    private static void Build()
+    private static void Build() { if (Choose()) Upload(); }
+
+    /// <summary>(VK5) The lights of this frame for Vulkan's shaders (lights.glsl), after <see cref="FrameView"/> and <see cref="Atmosphere"/>
+    /// of the same frame. False = none: then only the head of the block counts.</summary>
+    public static bool Fill(ref ShaderData.Lights block)
+    {
+        block.CellsPerUnit = default;
+        if (!Choose()) return false;
+        (block.Corner, block.CellsPerUnit) = (_min, new Vector2(LightGrid.Cells) / (_max - _min));
+        for (int i = 0; i < _selCount; i++) block.Rows[i] = new(new Vector4(_sel[i].Pos, _sel[i].Radius), new Vector4(_sel[i].Color, 0));
+        _index.CopyTo(block.Cells);
+        return true;
+    }
+
+    /// <summary>The strongest lights of the view in <c>_sel</c>, their grid in <c>_index</c>; false = no light.</summary>
+    private static bool Choose()
     {
         _builtFrame = ShadowMap.Frame;
         _selCount = 0;
-        if (!On) { _timedCount = 0; _frameCount = 0; return; }
+        if (!On) { _timedCount = 0; _frameCount = 0; return false; }
         var fv = FrameView.Current;
         float dist = Atmosphere.CameraDistance;
         var target = fv.CamPos + fv.CamForward * dist;
-        var (min, max) = LightGrid.ViewBounds(fv.InvViewProj, fv.CamPos, target.Y - 12f, target.Y + 24f, dist * 3f + 150f,
+        var (min, max) = LightGrid.ViewBounds(fv.CamPos, fv.CornerRays(stackalloc Vector3[4]), target.Y - 12f, target.Y + 24f, dist * 3f + 150f,
             new Vector2(-40f), MapSize + new Vector2(40f));
         if (Stress > 0) AddStress(min, max);
         int frameLights = _frameCount;
@@ -168,8 +197,14 @@ public static unsafe class Lights
         }
         for (int i = 0; i < frameLights; i++) _cand[n++] = _frame[i];
         _selCount = LightGrid.Select(_cand.AsSpan(0, n), min, max, _sel, _keys, _order);
-        if (_selCount == 0) return;
-        LightGrid.Bin(_sel.AsSpan(0, _selCount), min, max, LightGrid.Cells, LightGrid.PerCell, _index, _counts);
+        if (_selCount == 0) return false;
+        (_min, _max) = (min, max);
+        _dropped = LightGrid.Bin(_sel.AsSpan(0, _selCount), min, max, LightGrid.Cells, LightGrid.PerCell, _index, _counts, _scores);
+        return true;
+    }
+
+    private static void Upload()
+    {
         for (int i = 0; i < _selCount; i++)
         {
             ref var l = ref _sel[i];
@@ -177,9 +212,11 @@ public static unsafe class Lights
             _data[o] = l.Pos.X; _data[o + 1] = l.Pos.Y; _data[o + 2] = l.Pos.Z; _data[o + 3] = l.Radius;
             _data[o2] = l.Color.X; _data[o2 + 1] = l.Color.Y; _data[o2 + 2] = l.Color.Z; _data[o2 + 3] = 0f;
         }
-        var size = max - min;
-        _grid = new Vector4(min.X, min.Y, LightGrid.Cells / size.X, LightGrid.Cells / size.Y);
-        Upload();
+        var size = _max - _min;
+        _grid = new Vector4(_min.X, _min.Y, LightGrid.Cells / size.X, LightGrid.Cells / size.Y);
+        if (!EnsureGl()) return;
+        fixed (float* d = _data) Tex(ref _dataTex, DataSlot, LightGrid.MaxLights, 2, d);
+        fixed (float* d = _index) Tex(ref _indexTex, IndexSlot, LightGrid.Cells * LightGrid.PerCell / 4, LightGrid.Cells, d);
     }
 
     private static void AddStress(Vector2 min, Vector2 max)
@@ -215,13 +252,6 @@ public static unsafe class Lights
     private static delegate* unmanaged<uint, int, int, int, int, int, uint, uint, void*, void> _texImage2D;
     private static delegate* unmanaged<uint, int, int, int, int, int, uint, uint, void*, void> _texSubImage2D;
     private static delegate* unmanaged<uint, uint, int, void> _texParam;
-
-    private static void Upload()
-    {
-        if (!EnsureGl()) return;
-        fixed (float* d = _data) Tex(ref _dataTex, DataSlot, LightGrid.MaxLights, 2, d);
-        fixed (float* d = _index) Tex(ref _indexTex, IndexSlot, LightGrid.Cells * LightGrid.PerCell / 4, LightGrid.Cells, d);
-    }
 
     /// <summary>Loads the few GL entry points (raylib's glad table) once; false = unavailable (no lights drawn).</summary>
     private static bool EnsureGl()

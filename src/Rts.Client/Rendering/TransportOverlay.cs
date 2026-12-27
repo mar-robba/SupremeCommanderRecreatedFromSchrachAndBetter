@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Orders;
 using Rts.Sim.Snapshot;
@@ -8,18 +8,18 @@ using Mode = Rts.Client.Input.SelectionController.CommandMode;
 namespace Rts.Client.Rendering;
 
 /// <summary>
-/// 3D overlay for the cargo mechanic (inside BeginMode3D): ferry routes of the local army
+/// 3D overlay for the cargo mechanic (inside Draw3D.Begin / End): ferry routes of the local army
 /// (<see cref="SimSnapshot.Ferries"/>: beacon at the pickup, animated chevrons to the drop point, drop marker; brighter
 /// when a selected unit has that ferry order) and the preview of the Ferry / Unload / Transport-to order modes.
 /// Lines of selected units with Load / Dock orders are the regular order lines. Owned by the transport UI.
 /// </summary>
 public static class TransportOverlay
 {
-    private static readonly Color Dim = new(90, 190, 220, 150);
+    private static readonly Colour Dim = new(90, 190, 220, 150);
 
-    public static void Draw3D(GameContext ctx, HashSet<long> selected, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void DrawWorld(GameContext ctx, SlotSet selected, SimSnapshot cur)
     {
-        float time = (float)Raylib.GetTime();
+        float time = (float)FrameClock.Time;
         for (int k = 0; k < cur.FerryCount; k++)
         {
             ref var f = ref cur.Ferries[k];
@@ -30,7 +30,7 @@ public static class TransportOverlay
 
         // Order mode previews.
         var mode = TransportInput.CurrentMode;
-        if (!TransportInput.IsTransportMode(mode) || ctx.PickGround(Raylib.GetMousePosition()) is not Vector3 g) return;
+        if (!TransportInput.IsTransportMode(mode) || ctx.PickGround(FrameClock.Mouse) is not Vector3 g) return;
         var p = new Vector2(g.X, g.Z);
         var col = TransportInput.Cyan;
         if (mode == Mode.Ferry && TransportInput.PendingBeacon is Vector2 b) DrawRoute(ctx, b, p, col, time);
@@ -39,11 +39,11 @@ public static class TransportOverlay
     }
 
     /// <summary>Is a selected unit following this ferry route (front order or queued)?</summary>
-    private static bool RouteSelected(SimSnapshot snap, HashSet<long> selected, in FerryView f)
+    private static bool RouteSelected(SimSnapshot snap, SlotSet selected, in FerryView f)
     {
-        foreach (long key in selected)
+        for (int s = selected.Next(0); s >= 0; s = selected.Next(s + 1))
         {
-            if (!snap.TryGetUnit((int)(key >> 32), (int)(uint)key, out var v)) continue;
+            ref var v = ref snap.At(s);
             for (int i = 0; i < v.OrderCount; i++)
             {
                 ref var o = ref snap.Orders[v.OrderStart + i];
@@ -55,7 +55,7 @@ public static class TransportOverlay
         return false;
     }
 
-    private static void DrawRoute(GameContext ctx, Vector2 from, Vector2 to, Color col, float time)
+    private static void DrawRoute(GameContext ctx, Vector2 from, Vector2 to, Colour col, float time)
     {
         Beacon(ctx, from, col, time);
         // Drop marker: double ring.
@@ -73,7 +73,7 @@ public static class TransportOverlay
         {
             var q = Vector2.Lerp(from + dir * 3f, to - dir * 2.6f, i / (float)n);
             var cp = At(ctx, q, 1.2f);
-            Raylib.DrawLine3D(prevP, cp, ColorUtil.WithAlpha(col, (byte)(col.A * 0.7f)));
+            Draw3D.Line(prevP, cp, ColorUtil.WithAlpha(col, (byte)(col.A * 0.7f)));
             prevP = cp;
         }
         // Chevrons moving from the beacon to the drop point.
@@ -83,18 +83,18 @@ public static class TransportOverlay
         {
             var q = from + dir * s;
             var tip = At(ctx, q + dir * 0.9f, 1.25f);
-            Raylib.DrawLine3D(At(ctx, q - dir * 0.6f + side * 1.1f, 1.25f), tip, col);
-            Raylib.DrawLine3D(At(ctx, q - dir * 0.6f - side * 1.1f, 1.25f), tip, col);
+            Draw3D.Line(At(ctx, q - dir * 0.6f + side * 1.1f, 1.25f), tip, col);
+            Draw3D.Line(At(ctx, q - dir * 0.6f - side * 1.1f, 1.25f), tip, col);
         }
     }
 
     /// <summary>Ferry beacon: a pole with a pulsing ring at its foot.</summary>
-    private static void Beacon(GameContext ctx, Vector2 p, Color col, float time)
+    private static void Beacon(GameContext ctx, Vector2 p, Colour col, float time)
     {
         var foot = At(ctx, p, 0.2f);
         var top = foot + new Vector3(0, 6f, 0);
-        Raylib.DrawLine3D(foot, top, col);
-        Raylib.DrawSphereEx(top, 0.45f, 6, 8, col);
+        Draw3D.Line(foot, top, col);
+        Draw3D.SphereEx(top, 0.45f, 6, 8, col);
         float pulse = time * 1.2f % 1f;
         GroundRing(ctx, p, 2f, col, 28);
         GroundRing(ctx, p, 2f + pulse * 3f, ColorUtil.WithAlpha(col, (byte)(col.A * (1f - pulse))), 28);
@@ -106,14 +106,14 @@ public static class TransportOverlay
         return new Vector3(p.X, t.GetSurfaceHeight(t.Clamp(p)) + lift, p.Y);
     }
 
-    private static void GroundRing(GameContext ctx, Vector2 c, float r, Color col, int seg)
+    private static void GroundRing(GameContext ctx, Vector2 c, float r, Colour col, int seg)
     {
         var prevP = At(ctx, c + new Vector2(r, 0), 0.35f);
         for (int k = 1; k <= seg; k++)
         {
             float a = k * MathF.Tau / seg;
             var cp = At(ctx, c + new Vector2(MathF.Cos(a) * r, MathF.Sin(a) * r), 0.35f);
-            Raylib.DrawLine3D(prevP, cp, col);
+            Draw3D.Line(prevP, cp, col);
             prevP = cp;
         }
     }

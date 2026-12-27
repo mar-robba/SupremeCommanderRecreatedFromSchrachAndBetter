@@ -79,29 +79,24 @@ public sealed class DamageFx
 
     public DamageFx(ParticleSystem ps, BlueprintDb db) { _ps = ps; _db = db; }
 
-    public void Update(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
+    public void Update(float dt, PoseTable poses, SimSnapshot cur, float alpha, FrameView fv)
     {
         if (!On || dt <= 0f) return;
         _time += dt;
         float lod = _ps.Lod;
-        for (int k = 0; k < cur.UnitCount; k++)
+        using (LoopTimer.Time(UnitLoop.DamageFx)) // (R1)
+        foreach (int slot in poses.Lists[UnitList.Burning])
         {
-            ref var v = ref cur.Units[k];
+            ref var v = ref cur.At(slot);
             int stage = DamageRules.Stage(v.HealthFrac);
-            if (stage == 0 || (v.Flags & UnitFlags.UnderConstruction) != 0 || (v.Status & UnitStatus.Cloaked) != 0) continue;
             var bp = _db[v.Bp];
             var box = bp.Visual.Size;
             float size = MathF.Max(box.X, box.Z);
-            var pos = v.Pos;
-            float heading = v.Heading;
-            if (prev != null && prev.TryGetUnit(v.Index, v.Gen, out var pv))
-            {
-                pos = SnapshotInterpolator.LerpPos(pv.Pos, v.Pos, alpha);
-                heading = pv.Heading + Rts.Sim.Core.DMath.AngleDiff(pv.Heading, v.Heading) * alpha;
-            }
+            var pos = poses.PlaceAt(slot, alpha);
             if (Vector3.DistanceSquared(pos, fv.CamPos) > MaxDistance * MaxDistance) continue;
             if (!fv.SphereVisible(pos + new Vector3(0, box.Y * 0.5f, 0), size + 6f)) continue;
             if (pos.Y + box.Y < _ps.GroundAt(pos) - 0.5f) continue; // submerged
+            float heading = poses.HeadingAt(slot, alpha);
             float dmg = DamageRules.Damage(v.HealthFrac);
             bool air = bp.Movement.Layer is MotionLayer.Air or MotionLayer.Orbital;
             float puff = MathF.Max(0.25f, size * 0.09f + 0.2f);

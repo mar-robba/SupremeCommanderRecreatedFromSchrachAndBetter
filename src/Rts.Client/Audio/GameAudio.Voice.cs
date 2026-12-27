@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Client.UI;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
@@ -22,7 +21,7 @@ public sealed partial class GameAudio
     private readonly Dictionary<int, double> _commanderSeenDead = new();
 
     /// <summary>Queues a voice line (cooldowns and the voice on/off setting apply inside).</summary>
-    private void Say(string id) => _sys.Voice.Say(id, Raylib.GetTime());
+    private void Say(string id) => _sys.Voice.Say(id, FrameClock.Time);
 
     /// <summary>The voice line of an <see cref="AlertMonitor"/> alert, or null (construction done, pings: beep only).</summary>
     public static string? VoiceFor(AlertKind kind, string text) => kind switch
@@ -55,7 +54,7 @@ public sealed partial class GameAudio
         // A player defeated (prev → cur, consecutive snapshots only: no lines after a replay seek or a load).
         if (prev == null || prev.Tick >= cur.Tick || cur.Tick - prev.Tick > 20) return;
         int n = Math.Min(prev.Armies.Length, cur.Armies.Length);
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         for (int a = 0; a < n; a++)
         {
             if (a == me || prev.Armies[a].Defeated || !cur.Armies[a].Defeated) continue;
@@ -86,7 +85,7 @@ public sealed partial class GameAudio
         switch (e.Kind)
         {
             case EffectKind.UnitDeath when bp.Has(UnitCategory.Commander) && e.Army != me && e.Army >= 0:
-                _commanderSeenDead[e.Army] = Raylib.GetTime();
+                _commanderSeenDead[e.Army] = FrameClock.Time;
                 Say(_ctx.IsEnemy(e.Army) ? VoiceIds.EnemyCommanderDestroyed : VoiceIds.AllyCommanderDestroyed);
                 break;
             case EffectKind.MissileLaunch when e.Size < 2f && e.Army >= 0 && e.Army != me && _ctx.IsEnemy(e.Army):

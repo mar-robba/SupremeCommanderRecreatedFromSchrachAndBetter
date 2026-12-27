@@ -1,11 +1,12 @@
 # Client shell: app, session, screens, settings
 
-The raylib application around a game: options and window, the screen loop, one running game (`GameSession`), the
+The application around a game: options and window, the screen loop, one running game (`GameSession`), the
 camera, the menus, the settings, user folders and release builds. Rendering, input / UI and audio have their own files.
 
 **Contracts of this area**
 - The client reads `SimSnapshot`s and writes `Command`s. It never touches `SimWorld` while the runner runs
   (CLAUDE.md hard rule 3); `Terrain` and `BlueprintDb` are immutable and may be read.
+- The client speaks to the machine (window, keys, pointer, clipboard, simple shapes) through the doors: [platform.md](platform.md).
 - Per-game client modules live in `GameSession`: a field, the constructor, `Frame`, `Dispose`.
 - Screens are `IScreen`s run by `AppHost`.
 - A setting's missing field means its default, which is the behavior before the setting existed.
@@ -31,6 +32,9 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `ApplyDefaults`), `ClientOptions.Scenario.cs` ((A2) `--scenario NAME`, `--at TICK`, `--live TICKS`). Render switches that are not game
   options set their renderer's static directly in `Parse` (e.g. `--strata`, owner session 2026-12-01 `--icons on|off`
   = `IconRenderer.Enabled`, rendering.md).
+- (R1) `CrowdScene`: `--scene crowd[:5k|:16k][:march|:fight|:corner]`, the fixed crowds the renderer is measured and compared on: same
+  places, orders and seed each time, fog off, commanders hold fire. With `--fixed-clock` two runs give the same pixels; for times leave it
+  out (the sim tick then runs inside the frame).
 - `ScenarioScene` ((A2), [scenario.md](scenario.md) "Client scene"): `--scenario` plays the scenario file headless to
   `LiveTicks` (10) before TICK (default the file's `shot`, else its end), then starts a sandbox session on that world
   (the run's `GameRecording`, `ScenarioHooks` wrapping the session's tick hooks) that keeps playing the file live and
@@ -101,34 +105,39 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   types `ShotScene`, `ShotView`, `ShotResult`) and its driver `ShotList.Run.cs` (`TryRun`, called by `Program` after
   the cross-OS verify): one child client per scene (`Environment.ProcessPath`, plus the entry dll under `dotnet`)
   with the scene's arguments and `--screenshot OUT/scene.png --size --nosound --novsync --shot-tick T --shot-views`,
-  then `OUT/sheet.png` (one row per scene, one column per view, label = name, zoom, GPU ms) through a hidden raylib
-  window and `OUT/shots.txt` (the `SHOT` lines, per-stage GPU ms, the scenes' printed positions); exit 1 = a view
+  then `OUT/sheet.png` (one row per scene, one column per view, label = name, zoom, GPU ms; no window)
+  and `OUT/shots.txt` (the `SHOT` lines, per-stage GPU ms, the scenes' printed positions); exit 1 = a view
   gave no image. `ShotCapture` (child side; `GameSession._shot`, hooks in `GameSession.Frame.cs`, the loop of
   `GameApp` ends on `ShotCapture.Finished`): the sim runs at 8x to the tick and freezes there exactly
   (`SimRunner.BeforeTick`), per view the camera looks at the point (or the scene's own target) from its distance,
   20 frames settle, 30 are measured (`FrameProfiler.GpuWindowMs`), the PNG `NAME_zoom.png` is saved; no HUD, no
   input, the strategic / experimental banners skipped. 30 shots take 80-120 s.
+- **The clock of everything drawn** (R1, `FrameClock.cs`): code that draws, animates or reads the pointer asks `FrameClock.Time` /
+  `Dt` / `Mouse`, never the doors behind it (`GameWindow.Time` / `FrameTime`, `UserInput.MousePosition`), and a screen that waits for a background
+  `Task` calls `FrameClock.Await` before it looks at it. With `--fixed-clock` a frame is then 1/60 s, `FixedPump` steps the sim
+  from the frame (no sim thread, a tick every 6 frames at speed 1) and two runs of a command give the same pixels, on a
+  loaded machine too. The shot list always uses it. A network game keeps its thread, so it does not repeat. Test: `FixedPumpTests`.
 - (A6) Thumbnail check of the shot list: `--shotlist ... --compare [DIR]` / `--bless [DIR]` (default
-  `tests/Rts.Client.Tests/Fixtures/shots`). After the shots, `ShotList.Thumbs.cs` (raylib CPU image calls only:
+  `tests/Rts.Client.Tests/Fixtures/shots`). After the shots, `ShotList.Thumbs.cs` (no window:
   `LoadThumb`, `SaveThumb`, `CompareThumbsOfRun`) turns every view's PNG into a 240x135 RGB thumbnail (an 8x8 box
   filter of 1920x1080, 5 bits per channel) and compares it with the stored `scene_zoom.png`; one `THUMB scene zoom
   verdict` line per view, then `shotlist compare|bless: N views, F failed, ...`. The pure part `ShotList.Compare.cs`
   (tested in `ShotListCompareTests`): `Downscale`, `Quantize`, `Luma`, `CompareThumbs` -> `ThumbCompare` /
-  `ThumbVerdict` (Pass, New = no stored thumbnail, Missing = no image, Blank = mean luma < 12 or luma spread < 3,
+  `ThumbVerdict` (Pass, New = no stored thumbnail, Missing = no image or its client failed, Blank = mean luma < 12 or luma spread < 3,
   Changed = mean absolute channel difference > 18, > 25 % of the pixels off by more than 48, or more than 3 hot
   blocks: `HotBlockCount`, 15 px blocks whose mean difference is > 12; a view marked `loose` in the shot list, e.g.
-  `close=30 loose`, is judged by whole-frame numbers only, > 45 or > 50 %), `ThumbTag`, and
+  `close=30 loose`, is judged by whole-frame numbers only, > 45 or > 50 %; none is now), `ThumbTag`, and
   `EncodePng` (its own PNG writer, per-row filter + zlib smallest: raylib's writer made 1.7x larger files). Compare
-  writes the new thumbnails to `OUT/thumbs/` and exits 1 on a Missing / Blank / Changed view; bless overwrites the
+  writes the new thumbnails to `OUT/thumbs/` and exits 1 on a Missing / Blank / Changed view, or when every view is New; bless overwrites the
   stored ones except a blank or missing view. Failing tiles get a red frame and their verdict on `sheet.png`; every
-  label shows `thumb ok D`. All 30 thumbnails take 736 KB in git (budget 1 MB). Why blocks: with the unit shader
+  label shows `thumb ok D`. All 30 thumbnails take 758 KB in git (budget 1 MB). Why blocks: with the unit shader
   broken the units vanish, 2-6 % of a frame, under any whole-frame tolerance; the blocks fail 6 of the 30 views (5-28 hot
   blocks: the four battle close views, cybran_lineup close / mid)
-  while two runs of the same code on a quiet machine show at most 2 hot blocks. Fire, smoke and waves move 30 % of
-  a view between two runs (burning_base, naval close / mid: `loose`), and a loaded machine (load ~30) moves animation
-  and particle phases (up to 19 hot blocks): run it alone. check.py nightly line `shot thumbs` (runs alone, says
-  "machine busy" on a failure under load); an intended look change re-blesses (`--shotlist --bless`) in the same
-  commit.
+  while two runs of the same code give the same pixels in all 30 views (R1: fixed clock, picture read before the swap; two whole
+  lists taken at the same time, each the other's load), fire, smoke and waves included. So a view that fails has changed; a view
+  that does not repeat is a fault to find, not a mark to set. The stored thumbnails belong to a hidden window, really 1920x1080
+  (DEV_GUIDE "Visual checks"). check.py nightly line `shot thumbs`; an intended look change re-blesses (`--shotlist --bless`) in
+  the same commit.
 
 - Pause menu "Load Game": `AppHost.Go(next, keepOld: true)` keeps the paused `InGameScreen` alive; `SaveListScreen`
   (`returnTo`) owns it: Back returns to it, loading a save disposes it.
@@ -150,10 +159,10 @@ Files and top-level types of this area: [index/client.txt](index/client.txt) (ge
   `HudLayout` / `HudCentreBand` / `HudHide` / `TeamPalette` (input-ui.md "Interface look"), (I9) `UnitResponses` (row "Unit
   responses" beside the voice rows, `AudioSettings.UnitResponses`, audio.md "Sound identity"). `LoadFrom`
   clamps (`Normalize`); missing fields = defaults = the behavior before the settings existed. `Menus/GraphicsSettings`
-  (`Init` after InitWindow, `Apply` on every change, all live) writes static switches read by the renderers:
+  (`Init` after `GameWindow.Open`, `Apply` on every change, all live) writes static switches read by the renderers:
   `ShadowMap.Enabled` (skips the unit depth pass, `shadowOn = 0`), `ParticleSystem.Quality` (folded into `Lod`),
   `TerrainRenderer.ForceLod`, `Ui.UserScale` (× automatic `Ui.S`), `CameraSettings` (read by `RtsCamera`), plus
-  VSync (`SetWindowState/ClearWindowState`) and `SetTargetFPS` (only called once a cap is chosen). Precedence:
+  VSync (`GameWindow.AddFlag` / `RemoveFlag`) and `GameWindow.SetTargetFps` (only called once a cap is chosen). Precedence:
   `--novsync` and `--terrain-lod` win for that run (the screen shows a note); `--screenshot` runs use defaults.
 
 The other bullets of the old "Client" section are in [rendering.md](rendering.md), [input-ui.md](input-ui.md) and

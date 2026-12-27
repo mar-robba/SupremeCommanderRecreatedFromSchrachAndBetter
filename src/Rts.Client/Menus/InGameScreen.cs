@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Persistence;
 using Rts.Client.UI;
@@ -44,6 +44,8 @@ public sealed class InGameScreen : IScreen
 
     public string ScreenshotInfo => _s.ScreenshotInfo();
 
+    public string? SaveAtTheEnd(Action<string?> done) => _saveUi.SaveAtTheEnd(_shownDefeat, done);
+
     public void Frame(float dt)
     {
         _frames++;
@@ -67,7 +69,7 @@ public sealed class InGameScreen : IScreen
                 if (!_db!.SearchFocused && !MenuUi.Automated && Hotkeys.UnitDatabase.Pressed()) Resume();
                 break;
             case State.Paused:
-                if (!_saveUi.DialogOpen && MenuUi.Key(KeyboardKey.Escape)) Resume();
+                if (!_saveUi.DialogOpen && MenuUi.KeyPressed(Key.Escape)) Resume();
                 break;
             case State.Ending:
                 _endTimer += dt;
@@ -182,7 +184,7 @@ public sealed class InGameScreen : IScreen
         string t = _endWon ? "VICTORY" : "DEFEAT";
         int fs = Ui.F(64);
         float w = Ui.Measure(t, fs, true);
-        Ui.TextShadow(t, (Ui.Sw - w) * 0.5f, Ui.Sh / 3f, fs, ColorUtil.WithAlpha(_endWon ? Color.Gold : new Color(235, 70, 60, 255), (byte)(255 * k)), true);
+        Ui.TextShadow(t, (Ui.Sw - w) * 0.5f, Ui.Sh / 3f, fs, ColorUtil.WithAlpha(_endWon ? Colour.Gold : new Colour(235, 70, 60, 255), (byte)(255 * k)), true);
     }
 
     private void OpenStats()
@@ -205,7 +207,7 @@ public sealed class InGameScreen : IScreen
                 _end = null;
                 // Defeated player keeps watching as an observer: no fog of war.
                 if (_s.Outcome() is (true, false)) _s.Fog.SetEnabled(false);
-                _s.Runner.Start();
+                _s.StartRunner();
                 _state = State.Playing;
                 break;
             case EndScreen.Action.Restart:

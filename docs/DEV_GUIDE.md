@@ -249,7 +249,7 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 
 ## Client pitfalls
 - (10b-1) Keys: read game keys only through `Hotkeys.X.Pressed()` / `PressedIndex()` / `Down(i)` (never
-  `IsKeyPressed(Hotkeys.X.Key)`: that ignores the modifiers and the second key of a rebound row). Tests that rebind
+  `UserInput.KeyPressed(Hotkeys.X.Key)`: that ignores the modifiers and the second key of a rebound row). Tests that rebind
   must `Hotkeys.ResetAll()` in a finally and sit in `[Collection("HotkeyTable")]` (the table is global). Screenshot
   runs never read settings.json: preset bindings with `--bind`.
 
@@ -257,7 +257,6 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   enhancement variant gets its own mesh with its attachments.
 - Sounds longer than 4 s fail `SynthTests` (the nuke explosion is 3.9 s played at a lower pitch to sound longer).
 - The perf overlay is on in screenshots and covers the right end of the sandbox console header.
-- In the model partials (`UnitModels.*.cs`) `Color` is ambiguous inside local functions: write `Raylib_cs.Color`.
 - A unit that jumps between two snapshots (teleport) slides across the map with `Vector3.Lerp`: unit positions go
   through `SnapshotInterpolator.LerpPos` (snaps beyond 20 units) (wave 6a).
 - (8b) Trees/rocks are not wrecks: wreck code in `PropRenderer` must skip `Kind != Wreck` (ages, strategic dots).
@@ -290,8 +289,8 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
 - (Track C, C2) Sandbox spawns face the map centre (`SandboxSystem`), and a group spawned ON the centre gets
   heading 0 (+X): two groups spawned at 128,128 and 128,136 on a 256 map face +X and -Z. Before calling a model
   turned, spawn both on one line away from the centre (e.g. 128,144 and 128,153).
-- (Track C, C3) `LoadImageFromScreen` does not flush raylib's batch: 2D drawn just before (lines, text) is missing
-  from the picture though it is on the screen. Call `Rlgl.DrawRenderBatchActive()` first (`ModelStudio.AfterFrame`).
+- (Track C, C3) raylib's `LoadImageFromScreen` does not flush its batch: 2D drawn just before (lines, text) is missing
+  from the picture though it is on the screen. Read the screen with `ShotCapture.ReadScreen()`, which flushes first.
 - (Track C, G1) A segmentation fault with no message comes from the GL driver, often calls later than its cause (a pending draw runs at the
   next read-back or swap). `gdb -batch -ex run -ex 'bt 14' -ex 'info registers' --args dotnet .../Rts.Client.dll ...` gives the faulting copy:
   its size (`rdx`) names the buffer. That one was an indexed draw of a mesh without indices (raylib's `GenMeshSphere` has none).
@@ -321,6 +320,11 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   metrics and rule result and writes one spectrogram sheet PNG; the rules are `SoundBankTests` / `AudioMotionTests`.
 - Command: CLAUDE.md "Visual check". Use `--size 960x540` to save context. Every screenshot you Read costs context,
   so take a few good ones (an agent's whole run: at most ~6).
+- **Every automatic run carries `--hidden`** (loops, measures, comparisons): windows that flash disturb whoever works at the machine. Same pixels, same times,
+  and always the size asked for: the desktop cuts a visible 1920x1080 window to 1920x1024 (its panels), which is another aspect ratio.
+- "Did my change move a pixel?": `Rts.Client --reference --only "battle*,hud*" --out screenshots/before`, then after the change the same with
+  `--out screenshots/after --against screenshots/before` (exit 1 = different, a picture of the differences in `diff/`). One scene: `--fixed-clock` on both
+  runs, then `--ab A.png B.png`. The set and its rules: rendering.md "Comparing pictures"; every flag: COMMANDS.md.
 - Test scenes put things where the camera can see them: `--scene strategic[:shields|:tml|:nuke]`, `--scene naval`,
   `--scene experimental[:mavor|:fog]`, `--scene transport`, `--scene cybran[:group]`, `--tech-demo`. They print
   positions; aim with `--camera x,z,dist`.
@@ -334,8 +338,8 @@ Older saves keep loading if you follow this; `SaveFixtureTests` (an old real sav
   on the screenshot frame.
 - `--select <blueprint id>` (or `any:<id>` in the sandbox) pre-selects units; `--ui-place id@x,z` shows a placement
   ghost; the sandbox `--exec "spawn ...; wait 30; ..."` builds any situation.
-- `--screenshot screenshots/x.png` writes **nothing** (no error) if the `screenshots/` folder doesn't exist: a fresh
-  worktree has none, so `mkdir -p screenshots` first.
+- `--screenshot screenshots/x.png` writes **nothing** if the `screenshots/` folder doesn't exist (`PICTURE NOT WRITTEN`, exit
+  code 1): a fresh worktree has none, so `mkdir -p screenshots` first.
 - Screenshot hooks that act at a moment must wait on `snapshot.Tick`, not on frames: a `--demo` run was only at tick 5
   after 100 frames and tick ~72 after 420 (7b `--ui-pings`). Alert toasts last 2.5-3 s and minimap flashes 4 s.
 - Late-game screens (end-screen graphs, big bases) need game time a 120-frame run doesn't have: make a save with
@@ -445,6 +449,15 @@ The machine is noisy when other agents run builds, tests or benchmarks, so `perf
 processes before (waits up to `--wait 60` s for them to drop under `--max-busy 1.5`, then exits 2 "machine busy") and
 during every run (a noisy run is repeated twice, then kept and reported; `--record` refuses noisy results). Idle,
 the desktop uses ~0.1-0.3 cores. `--force` measures anyway (functional checks only).
+
+**The state of the machine stands beside every number** (owner, 2026-12-23: the profile may differ from one day to another): before and after a measurement of time read the power profile
+(`powerprofilesctl get`: `power-saver`, `balanced`, `performance`) and the source (`/sys/class/power_supply/ACAD/online`, 1 = mains). Two numbers are compared only when both have the same state, above all
+when they come from different days; the plan's targets and reference numbers are for mains with `performance`. A run on battery, or during which the state changed, is taken again. A number
+without its state is of unknown state (the rows of `docs/perf/history.csv` before R3). The tools say it (R3): the summary of `--perf-log` has the lines `power:` (start of the run, and
+the end when it changed) and `main thread's core MHz: ... | cpu temperature C: ...`; `perf.py` prints it in its header, measures nothing on battery without `--force` (exit 2), keeps it in the column
+`power` and says NOT COMPARED for history rows of another or of unknown state; `client_log.py` refuses two runs of different states. A system without these files or without the program: `n/a`.
+**The same state is not enough** (VK1): this laptop's processor falls from about 3.3 to 1.4 GHz at 84-90 degrees, and some minutes later the card halves its speed, with profile and mains
+unchanged. Write the clock of the core that draws (`scaling_cur_freq`) and the temperature too, alternate the two builds (A B B A) and compare only runs of the same clock and the same interval.
 
 Fallback by hand (what `perf.py` automates; e.g. to time a load it does not run):
 1. Build a main copy outside your worktree, e.g. `git worktree add --detach <scratch>/mainbench main`, then
@@ -686,8 +699,10 @@ architecture/rendering.md). The images come from a CC0 library outside git and f
 |---|---|
 | `tools/arch/arch.py` | Architecture docs gate: checks, generated indexes, git commit hook, branch review (section above). |
 | `tools/Rts.Bench` | Headless benchmark, AI matches, replay verification, save/load timings (commands in CLAUDE.md). AI debug switches: ARCHITECTURE "Skirmish AI". |
+| `tools/Rts.GpuLab`, `tools/Rts.ShaderBuild` | The Vulkan layer on its own and its shaders (COMMANDS "GPU laboratory"). Packages (VK2): `Vortice.Vulkan` 3.4.0 (binding), `Vortice.VulkanMemoryAllocator` 1.9.0 (GPU memory), `Vortice.ShaderCompiler` 1.10.0 (VK3, only in the build tool: MIT, with `Silk.NET.Shaderc.Native` 2.23.0, Apache 2.0, the compiler itself), `ppy.SDL3-CS` 2026.1217.0 (window; laboratory only), the others MIT too, with their linux-x64 and win-x64 libraries inside. System, Ubuntu: `vulkan-validationlayers` for the tests; `spirv-tools` if wanted: the build then checks each shader with `spirv-val`. The compiler is in the package. |
 | `Rts.Bench -- duel` / `duelmatrix` | Unit balance: equal-mass duels of two unit types on flat ground (real sim), and role x role grids of the surviving-mass share per faction pair, ~5 s per matrix on 16 threads (`Duel.cs`; method and BEFORE grids in [AI_TUNING.md](AI_TUNING.md) "Unit balance"). |
 | `Rts.Bench -- mp` | Headless lockstep self-test: host + clients over TCP loopback in one process (DEV_GUIDE "Multiplayer checks"). |
+| `tools/client/doors.py` | Turns raylib's names in C# files into the client's doors, for a branch opened before VK1 or code written the old way (COMMANDS "Build, tests, gates"; architecture/platform.md). |
 | `tools/agents/dn.sh` | dotnet with the per-worktree build lock (above). |
 | `tools/test/check.py` | The test tiers `fast` / `merge` / `nightly`: one command, a 20-30 line summary, exit 1 on a failed line ("Tests" above). |
 | `tools/agents/merge-check.sh` | Merge checks in one run, a wrapper of `check.py merge` in the checkout it lives in: `bash tools/agents/merge-check.sh <log> [client screenshot args...]` writes the merge summary to `<log>` and appends the screenshot's last lines; env `CHECK_ARGS` passes more `check.py` arguments (WORKFLOW "Lifecycle of a wave" step 6). |
@@ -722,11 +737,11 @@ downloaded from NuGet), 36 MB tar.gz / 37 MB zip.
   `crash.pending`; the next interactive start shows "The game crashed last time: <path>" in the main-menu footer.
   Sim-thread faults: `SimRunner` catches them (`Fault`, shown by the HUD); `GameSession.Frame` logs the first one
   (non-fatal entry "sim thread").
-- **Icon**: `AppIcon` draws it procedurally (SDFs, CPU `Image`, no window): window icon after InitWindow, and
+- **Icon**: `AppIcon` draws it procedurally (SDFs, CPU `Image`, no window): window icon after the window opens, and
   `Rts.Client --export-icon FILE.png` (alone; no window) which the script uses. The Windows exe gets it too
   (`ApplicationIcon` = an .ico wrapping the PNG, only with `all`, since the PNG comes from the linux build).
-- **Screenshots (F12)**: raylib's built-in capture (SUPPORT_SCREEN_CAPTURE is on in Raylib-cs 8.1) writes
-  `screenshotNNN.png` into the working directory and cannot be redirected without rebuilding raylib; the desktop
+- **Screenshots (F12)**: `screenshotNNN.png` in the working directory, the first free number, with what was on the screen before
+  the unit database opens (`ShotCapture.Keep`; with `--gfx gl` raylib does it, from 000 in each run and over older files); the desktop
   entry sets `Path=` to the user screenshots folder, so launcher starts put them there. `--screenshot path` is
   unchanged (relative to the cwd).
 - **install-desktop.sh** (in the package): menu entry `$XDG_DATA_HOME/applications/rtsgame.desktop`, icon in

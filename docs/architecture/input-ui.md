@@ -7,7 +7,7 @@ notifications and pings.
 - `Input/Hotkeys.cs` is the one key table. Input code never reads a raw key for a game action; `HotkeyTableTests`
   fails on clashes and on keys polled outside the table.
 - Input changes the game only by sending `Command`s.
-- Pure helpers (`SelectionMath`, `SharedHotkeys`, `MinimapView`) make no raylib calls and are unit-tested.
+- Pure helpers (`SelectionMath`, `SharedHotkeys`, `MinimapView`) call neither the doors (platform.md) nor raylib and are unit-tested.
 - Every map ↔ screen conversion on the minimap goes through `MinimapView`.
 
 Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt) (generated).
@@ -15,18 +15,23 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
 ## Selection, hotkeys, gameplay toggles (from "Client")
 
 - `Input/SelectionController`: selection, control groups, right-click orders, attack-move and patrol modes;
+  (R1) The unit under the cursor: `SelectionController.PickUnit` over `Input/UnitPicker.cs` (all units projected once per snapshot,
+  camera and window size, shared by every caller: ask it as often as needed, never project units one by one with `Draw3D.WorldToScreen`).
+  (R3) A click, a box, the on-screen keys and "nearest unit" go by the place a unit is DRAWN at (`PoseTable.PlaceAt`), not by the tick's: the
+  picker's list holds for the whole tick, with how far each unit can get in it, and only the few within reach of the mouse are placed for the
+  frame. Box, double-click and keys: `ScreenSelection` (same file), on the click only; a unit behind the camera is on no part of the screen.
   `Input/ContextOrders` (engineers: wreck → reclaim, damaged/unfinished → repair, factory → assist) + `UI/CursorHint`.
   Builders for these context orders (`ContextOrders.IsBuilder`) = mobile units or engineering stations with build power;
   capturers (`IsCapturer`, the context Capture and the E toggle in `UnitToggles`) = mobile builders only: a station
-  never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D snapshot
-  position (`SelectionController.PickUnit` / `BoxSelect`, `UI/SelectionBrackets`), so no special case for height.
+  never captures. Every unit, the orbital Novax satellite too, is picked, box-selected and ringed at its 3D
+  place (`SelectionController.PickUnit` / `BoxSelect`, `UI/SelectionBrackets`), so no special case for height.
   `UI/UnitIcons` (strategic icon colour + label): stations take the engineer colour; an Orbital unit is labelled "SAT".
 - `UI/Hud`: resources, selection summary, help. `UI/ResourceBar.cs` (drawn by `Hud`): the top mass / energy bar
   (stored/max, income, expense, net, flashing STALL below 100 % efficiency, hover tooltip; `RightEdge` = where the
   unit cap counter goes).
 - **Hotkeys**: `Input/Hotkeys.cs` is THE key table (key(s), modifiers, scope, help group/text, `Share` tags for keys
   shared on purpose: D, E, U, M; `Pressed()`, `Label`, `Clashes()`, `Mouse` help lines). Input code reads keys from it
-  (never a raw `KeyboardKey` for a game action). Rule: a new key goes in the table; `HotkeyTableTests` fails on clashes
+  (never a raw `Key` for a game action). Rule: a new key goes in the table; `HotkeyTableTests` fails on clashes
   and on keys polled in `src/Rts.Client` that are not in it. F1 / the top-bar "?" open `UI/HelpOverlay` (generated
   from the table; `--help-overlay` for screenshots). Tooltips show keys through `Hotkey.Label`.
 - Selection/UX: fire state Q / Shift+Q (`Input/FireStateToggle.cs`, "Fire" order button, unit panel order line);
@@ -70,7 +75,7 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   unit-tested by `OrderEditMathTests`. `Input/OrdersUiDemo.cs` (created by `GameSession` from `ClientOptions`): the
   `--ui-formation` / `--ui-waypoints` / `--ui-pings` screenshot hooks (spawn tanks, freeze the preview, raise pings).
 - **Notifications:** `AlertMonitor.Poll` (GameSession, every frame, with or without an audio device) compares the
-  previous and current snapshot + new effects: own / allied health drops, own complete structure `UnitDeath`, own
+  previous and current snapshot + new effects: own / allied health drops (the list `UnitList.Hit`, passed in by the caller), own complete structure `UnitDeath`, own
   structure `BuildComplete` (an upgrade keeps the unit handle, so "same handle, other blueprint in prev" = upgrade done),
   unit cap reached, new pings. Every alert with a position goes to `SelectionController.Alerts` (`AlertLog`: merges a
   kind within 30 u / 8 s, minimap flash 4 s, Backspace cycle); toasts + sounds go through `GameAudio.Notify` with
@@ -103,18 +108,18 @@ Files and top-level types of this area: [index/input-ui.txt](index/input-ui.txt)
   (`Hotkeys.SameBinding`): split, each key does its own action (UnitToggles capture, TransportInput unload vs upgrade,
   GameAudio mute vs move, OrdersPanel capture label).
 - **Saved** in `AppSettings.KeyBindings` (string, only non-default entries): `"v1;Stop=Ctrl+F11;FactorySlots=Alt+Q W E R T Y"`
-  (raylib key names, digits also "1"). `AppSettings.Load()` → `Hotkeys.LoadBindings` (reset + apply). `ApplyBindings`
+  (the names of `Key`, platform.md; digits also "1"). `AppSettings.Load()` → `Hotkeys.LoadBindings` (reset + apply). `ApplyBindings`
   skips unknown ids, bad keys/mods, invalid counts and fixed entries, then undoes the later-applied entry of any clash
   pair (a saved swap loads because all are applied before the check). `--bind "Id=Spec,..."` applies on top for one
   run (screenshot runs never read settings.json); the Keys tab writes `ExportBindings()` on close only when it changed.
 - **Screen**: Settings tab "Keys" (`--settings-tab keys`, also from the pause menu's Settings): the table by help
-  group, scrollable; click = capture (`GetKeyPressed`, mods held at the first key), right click / "Reset" = default,
+  group, scrollable; click = capture (`UserInput.NextKey`, mods held at the first key), right click / "Reset" = default,
   "Reset all"; a clash opens a prompt (Swap / Cancel); `Capturing` keeps Esc from closing the settings. `--keys-capture ID`.
-- **Input source**: `Hotkeys.Input` (`IKeyState`, raylib by default) so tests drive `Pressed/PressedIndex/Down` without a window.
+- **Input source**: `Hotkeys.Input` (`IKeyState`, the door `UserInput` by default) so tests drive `Pressed/PressedIndex/Down` without a window.
 - **Key checks moved into the table** (they rebind now): camera pan/rotate/reset (`RtsCamera`: `Pan.Down(i)`,
   `Rotate.Down(i)`), mute/music (`GameAudio`), self-destruct dialog (`Hud`: DialogConfirm/Cancel, SelfDestruct),
   build/factory slot rows, tiers, category, repeat (`BuildMenu`, `FactoryPanel`), Rotate90, Fog, Perf, debug F9/F10,
-  sandbox panel/console, upgrade U, quicksave/quickload (`IsKeyPressed(Hotkeys.X.Key)` → `X.Pressed()`).
+  sandbox panel/console, upgrade U, quicksave/quickload (a raw key check → `X.Pressed()`).
 - **Fixed on purpose** (not in the editor): Esc everywhere (menus, placement cancel, help close, order-mode cancel);
   modifier reads (Shift = queue/add, Ctrl/Alt clicks); text fields (`SandboxTextField`, `NetTextField`, `MenuUi`
   number fields, chat line), the sandbox console's Up/Down/Tab history keys, menu keys (`MenuUi.Key`, Enter/Backspace
@@ -162,6 +167,8 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
   (`SelectionController.Group`, first group in keyboard order 1..9, 0: `BuildTags`) at the top-right corner (at most
   `MaxTags` per frame). Brackets fade out with the icon crossfade (icons mark selection themselves). Structures keep a
   green ground circle (`SelectionBrackets.Draw3D`, 3D pass).
+- (R3) The overlays, bars, avatars, minimap dots and the placement ghost take their units from `UnitLists` and the selection as a `SlotSet`
+  (rendering.md), filled once per frame by `GameSession`; dead handles fall out of it there.
 - **Health bars** (`UI/HealthBars.cs`, 2D lap "overlays2d", after the icons): a bar above the bracket box, width by unit
   size within a band that follows the screen size (`HealthBars.Width`), height by `Ui.S`; green / amber / red
   (`Ui.Good` / `Warn` / `Bad`); a blue build bar (`Ui.BuildBlue`) while under construction; the shield bar above it
@@ -169,9 +176,9 @@ snapshot only; the pure parts are tested without raylib in `InWorldFeedbackTests
   of selected aircraft below. Zoom rule (`ZoomOf`, `Show`, pure): close (camera ≤ `CloseDistance` 95) = damaged,
   building and selected units; mid = selected only; icon zoom = no bars, a health tick under the icon of damaged units
   (`IconRenderer.SizeOf`). Settings → Gameplay "Always show health bars" (`AppSettings.AlwaysHealthBars`, read per
-  frame) = every unit at close and mid zoom.
+  frame) = every unit at close and mid zoom. On Vulkan the card draws the same bars (`UnitMarks`, rendering.md), by the pure rules of `HealthBars`.
 - `UI/RectBatch.cs`: the brackets' and bars' rectangles go into one managed `QuadBatch` drawn with raylib's default
-  shader (one `DrawMesh` per pass instead of a `DrawRectangle` each).
+  shader (one `DrawMesh` per pass instead of a `Draw2D.Rectangle` each).
 - Screenshot hooks (`Input/OrdersUiDemo.cs`, `ClientOptions.UiOrders` / `UiCursor`): `--ui-orders x,z` = 10 tanks with
   4 queued orders, 3 engineers with 6 queued builds and a factory with a rally point, the other queues as if Shift were
   held (`OrderOverlay.ForceShift`); `--ui-cursor KIND|all` = that cursor at the screen centre, or a labelled sheet of
@@ -315,6 +322,6 @@ slot in `UiLayout.Compute` (`Avatars`, `Groups`, `Players`), a `HudHide` flag (`
   `--hud layout=supcom|compact|right,band=on|off,hide=minimap+info+idle+commander+groups+players|none,scale=X,palette=lobby|cvd`
   The gallery `--ui-gallery FILE.png` (`UI/UiGallery.Render`, called by `GameApp.Run` right after the window opens,
   then exit): one tile per layout (columns) × faction skin (rows, every faction of the `BlueprintDb`), each a mock
-  screen at the window size and UI scale with the real frame set in the `UiLayout.Compute` rectangles, drawn into a
-  render texture and pasted at half size on the sheet.
+  screen at the window size and UI scale with the real frame set in the `UiLayout.Compute` rectangles, drawn as a frame of the
+  window, read back (so on either engine) and pasted at half size on the sheet.
   (`UiLayout.ApplySpec`, applied over the saved settings for that run by `GraphicsSettings.HudCli`).

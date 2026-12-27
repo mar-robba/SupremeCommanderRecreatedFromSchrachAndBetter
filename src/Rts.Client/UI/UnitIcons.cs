@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 
 namespace Rts.Client.UI;
@@ -33,18 +33,18 @@ public static class UnitIcons
         _ => "Other",
     };
 
-    public static Color RoleColor(UnitBlueprint bp)
+    public static Colour RoleColor(UnitBlueprint bp)
     {
-        if (bp.Has(UnitCategory.Commander)) return new Color(230, 190, 70, 255);
-        if (bp.HasAny(UnitCategory.MassExtractor | UnitCategory.MassStorage | UnitCategory.MassFabricator)) return new Color(80, 190, 80, 255);
-        if (bp.HasAny(UnitCategory.PowerGenerator | UnitCategory.EnergyStorage | UnitCategory.HydroCarbon)) return new Color(215, 180, 50, 255);
-        if (bp.Has(UnitCategory.Factory)) return new Color(105, 135, 175, 255);
-        if (bp.IsStructure && bp.HasAny(UnitCategory.Defense | UnitCategory.Shield | UnitCategory.Wall)) return new Color(200, 80, 70, 255);
-        if (bp.HasAny(UnitCategory.Radar | UnitCategory.Sonar) || (bp.IsStructure && bp.Has(UnitCategory.Intel))) return new Color(70, 180, 200, 255);
-        if (bp.Has(UnitCategory.Engineer) || bp.IsStation) return new Color(215, 140, 60, 255);
-        if (bp.Has(UnitCategory.Air)) return new Color(110, 150, 220, 255);
-        if (bp.Has(UnitCategory.Naval)) return new Color(60, 110, 190, 255);
-        return new Color(140, 160, 110, 255);
+        if (bp.Has(UnitCategory.Commander)) return new Colour(230, 190, 70, 255);
+        if (bp.HasAny(UnitCategory.MassExtractor | UnitCategory.MassStorage | UnitCategory.MassFabricator)) return new Colour(80, 190, 80, 255);
+        if (bp.HasAny(UnitCategory.PowerGenerator | UnitCategory.EnergyStorage | UnitCategory.HydroCarbon)) return new Colour(215, 180, 50, 255);
+        if (bp.Has(UnitCategory.Factory)) return new Colour(105, 135, 175, 255);
+        if (bp.IsStructure && bp.HasAny(UnitCategory.Defense | UnitCategory.Shield | UnitCategory.Wall)) return new Colour(200, 80, 70, 255);
+        if (bp.HasAny(UnitCategory.Radar | UnitCategory.Sonar) || (bp.IsStructure && bp.Has(UnitCategory.Intel))) return new Colour(70, 180, 200, 255);
+        if (bp.Has(UnitCategory.Engineer) || bp.IsStation) return new Colour(215, 140, 60, 255);
+        if (bp.Has(UnitCategory.Air)) return new Colour(110, 150, 220, 255);
+        if (bp.Has(UnitCategory.Naval)) return new Colour(60, 110, 190, 255);
+        return new Colour(140, 160, 110, 255);
     }
 
     /// <summary>Short label printed on icons (e.g. MEX, PGEN, TANK).</summary>
@@ -119,12 +119,12 @@ public static class UnitIcons
     };
 
     /// <summary>Draws a square build/selection icon for the blueprint into r (background, glyph, label, tech).</summary>
-    public static void Draw(Rectangle r, UnitBlueprint bp, bool enabled = true, bool compact = false)
+    public static void Draw(RectF r, UnitBlueprint bp, bool enabled = true, bool compact = false)
     {
         var role = RoleColor(bp);
-        if (!enabled) role = ColorUtil.Lerp(role, new Color(60, 60, 60, 255), 0.7f);
+        if (!enabled) role = ColorUtil.Lerp(role, new Colour(60, 60, 60, 255), 0.7f);
         var inner = Ui.Inset(r, 2);
-        Raylib.DrawRectangleGradientV((int)inner.X, (int)inner.Y, (int)inner.Width, (int)inner.Height,
+        Draw2D.RectangleGradientV((int)inner.X, (int)inner.Y, (int)inner.Width, (int)inner.Height,
             ColorUtil.WithAlpha(ColorUtil.Scale(role, 0.55f), 230), ColorUtil.WithAlpha(ColorUtil.Scale(role, 0.22f), 230));
 
         // Glyph (strategic-icon shape) in the upper part.
@@ -132,7 +132,7 @@ public static class UnitIcons
         var c = new Vector2(r.X + r.Width * 0.5f, r.Y + (r.Height - labelH) * 0.5f + (compact ? 0 : Ui.P(1)));
         float s = MathF.Min(r.Width, r.Height - labelH) * 0.26f;
         var fill = ColorUtil.Scale(role, 1.25f);
-        var dark = new Color(10, 12, 16, 255);
+        var dark = new Colour(10, 12, 16, 255);
         DrawGlyph(c, s, bp, fill, dark);
 
         if (!compact)
@@ -141,86 +141,86 @@ public static class UnitIcons
             int fs = Ui.F(10);
             while (fs > 7 && Ui.Measure(label, fs, true) > r.Width - 4) fs--;
             float w = Ui.Measure(label, fs, true);
-            Ui.Text(label, r.X + (r.Width - w) * 0.5f, r.Y + r.Height - fs - Ui.P(4), fs, enabled ? Color.White : Ui.TextFaint, true);
+            Ui.Text(label, r.X + (r.Width - w) * 0.5f, r.Y + r.Height - fs - Ui.P(4), fs, enabled ? Colour.White : Ui.TextFaint, true);
         }
         // Tech level in the top-left.
         if (!bp.Has(UnitCategory.Commander) && !compact)
         {
             string tl = bp.Has(UnitCategory.Experimental) ? "EXP" : "T" + bp.Tech;
-            Ui.Text(tl, r.X + Ui.P(4), r.Y + Ui.P(3), Ui.F(9), new Color(230, 230, 230, enabled ? 200 : 100), true);
+            Ui.Text(tl, r.X + Ui.P(4), r.Y + Ui.P(3), Ui.F(9), new Colour(230, 230, 230, enabled ? 200 : 100), true);
         }
     }
 
     /// <summary>Strategic glyph: square = structure, circle = land, triangle = air, diamond = commander.</summary>
-    public static void DrawGlyph(Vector2 c, float s, UnitBlueprint bp, Color fill, Color outline)
+    public static void DrawGlyph(Vector2 c, float s, UnitBlueprint bp, Colour fill, Colour outline)
     {
         if (bp.Has(UnitCategory.Commander))
         {
-            Raylib.DrawPoly(c, 4, s * 1.25f + 2, 0, outline);
-            Raylib.DrawPoly(c, 4, s * 1.25f, 0, fill);
+            Draw2D.Poly(c, 4, s * 1.25f + 2, 0, outline);
+            Draw2D.Poly(c, 4, s * 1.25f, 0, fill);
         }
         else if (bp.IsStructure)
         {
-            Raylib.DrawRectangleV(c - new Vector2(s + 2, s + 2), new Vector2(2 * s + 4, 2 * s + 4), outline);
-            Raylib.DrawRectangleV(c - new Vector2(s, s), new Vector2(2 * s, 2 * s), fill);
+            Draw2D.RectangleV(c - new Vector2(s + 2, s + 2), new Vector2(2 * s + 4, 2 * s + 4), outline);
+            Draw2D.RectangleV(c - new Vector2(s, s), new Vector2(2 * s, 2 * s), fill);
             DrawInnerMark(c, s, bp, outline);
         }
         else if (bp.Has(UnitCategory.Air))
         {
-            Raylib.DrawPoly(c, 3, s * 1.3f + 2.5f, -90, outline);
-            Raylib.DrawPoly(c, 3, s * 1.3f, -90, fill);
+            Draw2D.Poly(c, 3, s * 1.3f + 2.5f, -90, outline);
+            Draw2D.Poly(c, 3, s * 1.3f, -90, fill);
         }
         else
         {
-            Raylib.DrawCircleV(c, s + 2, outline);
-            Raylib.DrawCircleV(c, s, fill);
+            Draw2D.CircleV(c, s + 2, outline);
+            Draw2D.CircleV(c, s, fill);
             DrawInnerMark(c, s, bp, outline);
         }
     }
 
-    private static void DrawInnerMark(Vector2 c, float s, UnitBlueprint bp, Color col)
+    private static void DrawInnerMark(Vector2 c, float s, UnitBlueprint bp, Colour col)
     {
         float k = s * 0.45f;
         if (bp.Has(UnitCategory.MassExtractor) || bp.Has(UnitCategory.MassStorage))
-            Raylib.DrawPoly(c, 4, k, 45, col);
+            Draw2D.Poly(c, 4, k, 45, col);
         else if (bp.HasAny(UnitCategory.PowerGenerator | UnitCategory.EnergyStorage))
         {
             // Lightning bolt-ish zigzag.
-            Raylib.DrawLineEx(c + new Vector2(k * 0.4f, -k * 1.2f), c + new Vector2(-k * 0.5f, k * 0.1f), MathF.Max(1.5f, s * 0.18f), col);
-            Raylib.DrawLineEx(c + new Vector2(-k * 0.5f, k * 0.1f), c + new Vector2(k * 0.5f, -k * 0.1f), MathF.Max(1.5f, s * 0.18f), col);
-            Raylib.DrawLineEx(c + new Vector2(k * 0.5f, -k * 0.1f), c + new Vector2(-k * 0.4f, k * 1.2f), MathF.Max(1.5f, s * 0.18f), col);
+            Draw2D.LineEx(c + new Vector2(k * 0.4f, -k * 1.2f), c + new Vector2(-k * 0.5f, k * 0.1f), MathF.Max(1.5f, s * 0.18f), col);
+            Draw2D.LineEx(c + new Vector2(-k * 0.5f, k * 0.1f), c + new Vector2(k * 0.5f, -k * 0.1f), MathF.Max(1.5f, s * 0.18f), col);
+            Draw2D.LineEx(c + new Vector2(k * 0.5f, -k * 0.1f), c + new Vector2(-k * 0.4f, k * 1.2f), MathF.Max(1.5f, s * 0.18f), col);
         }
         else if (bp.Has(UnitCategory.Factory))
         {
-            Raylib.DrawRectangleV(c - new Vector2(k, k * 0.2f), new Vector2(2 * k, k * 1.1f), col);
-            Raylib.DrawRectangleV(c - new Vector2(k, k), new Vector2(k * 0.6f, k), col);
+            Draw2D.RectangleV(c - new Vector2(k, k * 0.2f), new Vector2(2 * k, k * 1.1f), col);
+            Draw2D.RectangleV(c - new Vector2(k, k), new Vector2(k * 0.6f, k), col);
         }
         else if (bp.HasAny(UnitCategory.Radar | UnitCategory.Sonar))
         {
-            Raylib.DrawRing(c, k * 0.6f, k * 0.9f, 0, 360, 16, col);
-            Raylib.DrawCircleV(c, k * 0.3f, col);
+            Draw2D.Ring(c, k * 0.6f, k * 0.9f, 0, 360, 16, col);
+            Draw2D.CircleV(c, k * 0.3f, col);
         }
         else if (bp.Has(UnitCategory.AntiAir))
-            Raylib.DrawPoly(c, 3, k, -90, col);
+            Draw2D.Poly(c, 3, k, -90, col);
         else if (bp.HasAny(UnitCategory.Artillery | UnitCategory.IndirectFire))
         {
             // Mortar arc over a dot.
-            Raylib.DrawRing(c + new Vector2(0, k * 0.35f), k * 0.75f, k * 0.75f + MathF.Max(1.5f, s * 0.14f), 180, 360, 12, col);
-            Raylib.DrawCircleV(c + new Vector2(0, k * 0.35f), k * 0.3f, col);
+            Draw2D.Ring(c + new Vector2(0, k * 0.35f), k * 0.75f, k * 0.75f + MathF.Max(1.5f, s * 0.14f), 180, 360, 12, col);
+            Draw2D.CircleV(c + new Vector2(0, k * 0.35f), k * 0.3f, col);
         }
         else if (bp.Has(UnitCategory.Engineer))
         {
             // Hammer.
-            Raylib.DrawRectangleV(c - new Vector2(k * 0.9f, k), new Vector2(1.8f * k, k * 0.55f), col);
-            Raylib.DrawRectangleV(c - new Vector2(k * 0.2f, k), new Vector2(k * 0.4f, 2 * k), col);
+            Draw2D.RectangleV(c - new Vector2(k * 0.9f, k), new Vector2(1.8f * k, k * 0.55f), col);
+            Draw2D.RectangleV(c - new Vector2(k * 0.2f, k), new Vector2(k * 0.4f, 2 * k), col);
         }
         else if (bp.Has(UnitCategory.Scout))
-            Raylib.DrawRing(c, k * 0.4f, k * 0.4f + MathF.Max(1.5f, s * 0.14f), 0, 360, 16, col);
+            Draw2D.Ring(c, k * 0.4f, k * 0.4f + MathF.Max(1.5f, s * 0.14f), 0, 360, 16, col);
         else if (bp.HasAny(UnitCategory.DirectFire | UnitCategory.Defense))
         {
             // Turret with a barrel.
-            Raylib.DrawCircleV(c + new Vector2(0, k * 0.25f), k * 0.5f, col);
-            Raylib.DrawLineEx(c + new Vector2(0, k * 0.25f), c + new Vector2(0, -k * 1.15f), MathF.Max(2f, s * 0.2f), col);
+            Draw2D.CircleV(c + new Vector2(0, k * 0.25f), k * 0.5f, col);
+            Draw2D.LineEx(c + new Vector2(0, k * 0.25f), c + new Vector2(0, -k * 1.15f), MathF.Max(2f, s * 0.2f), col);
         }
     }
 

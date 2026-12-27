@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Sim;
 using Rts.Sim.Data;
@@ -16,15 +16,18 @@ public sealed class GameContext
     public required SimRunner Runner;
     public required SnapshotInterpolator Snapshots;
     public required RtsCamera Camera;
+    /// <summary>null with <c>--gfx vk</c>, like every renderer that is not ported yet.</summary>
     public required TerrainRenderer TerrainRenderer;
+    /// <summary>The look of the map (8b-3).</summary>
+    public Biome Biome;
     public required FeedbackMarkers Feedback;
     public int LocalArmy;
     /// <summary>(I1) <see cref="UI.TopBar.ObjectiveLine"/> of this game's options (set by the session; pause menu, F4).</summary>
     public string Objective = "";
-    public Color[] ArmyColors = [];
+    public Colour[] ArmyColors = [];
     /// <summary>(I5) The lobby colours of the armies; <see cref="ArmyColors"/> = these through the team colours option
     /// (<see cref="UI.TeamPalette"/>), rebuilt in place by <see cref="SyncTeamPalette"/> when the option changes.</summary>
-    public Color[] LobbyArmyColors = [];
+    public Colour[] LobbyArmyColors = [];
     private int _teamPalette = -1;
 
     /// <summary>(I5) Rebuilds <see cref="ArmyColors"/> when <paramref name="palette"/> differs from the one shown.</summary>
@@ -32,11 +35,13 @@ public sealed class GameContext
     {
         if (palette == _teamPalette && ArmyColors.Length == LobbyArmyColors.Length) return;
         _teamPalette = palette;
-        if (ArmyColors.Length != LobbyArmyColors.Length) ArmyColors = new Color[LobbyArmyColors.Length];
+        if (ArmyColors.Length != LobbyArmyColors.Length) ArmyColors = new Colour[LobbyArmyColors.Length];
         for (int i = 0; i < LobbyArmyColors.Length; i++) ArmyColors[i] = UI.TeamPalette.ArmyColor(palette, i, LobbyArmyColors[i]);
     }
     /// <summary>Fog of war renderer (null before it is created).</summary>
     public FogRenderer? Fog;
+    /// <summary>(R6) The marks of the units on Vulkan; null on OpenGL.</summary>
+    public UnitMarks? Marks;
     /// <summary>(Track C, C3) The joint animator of the CAD models on screen (the sandbox's clip controls).</summary>
     public Rendering.Cad.CadAnimator? CadAnim;
     /// <summary>Watching a replay: no orders (selection and info panels only), see Rts.Client/Persistence.</summary>
@@ -60,8 +65,8 @@ public sealed class GameContext
 
     public Vector3? PickGround(Vector2 screen)
     {
-        var ray = Raylib.GetScreenToWorldRay(screen, Camera.Camera);
-        return TerrainRenderer.Pick(ray, Camera.Distance * 4f + 200f);
+        var ray = Draw3D.ScreenToWorldRay(screen, Camera.Camera);
+        return GroundPick.Hit(Terrain, ray, Camera.Distance * 4f + 200f);
     }
 }
 
@@ -70,17 +75,17 @@ public sealed class FeedbackMarkers
 {
     private readonly List<(Vector3 pos, OrderType type, double t)> _markers = new();
 
-    public void AddClickMarker(Vector3 pos, OrderType type) => _markers.Add((pos, type, Raylib.GetTime()));
+    public void AddClickMarker(Vector3 pos, OrderType type) => _markers.Add((pos, type, FrameClock.Time));
 
     public void Draw()
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         _markers.RemoveAll(m => now - m.t > 0.6);
         foreach (var (pos, type, t) in _markers)
         {
             float k = (float)((now - t) / 0.6);
-            var c = type switch { OrderType.AttackMove => Color.Red, OrderType.Patrol => Color.SkyBlue, _ => Color.Green };
-            Raylib.DrawCircle3D(pos + new Vector3(0, 0.2f, 0), 1.5f * (1 - k) + 0.3f, Vector3.UnitX, 90, ColorUtil.WithAlpha(c, (byte)(255 * (1 - k))));
+            var c = type switch { OrderType.AttackMove => Colour.Red, OrderType.Patrol => Colour.SkyBlue, _ => Colour.Green };
+            Draw3D.Circle(pos + new Vector3(0, 0.2f, 0), 1.5f * (1 - k) + 0.3f, Vector3.UnitX, 90, ColorUtil.WithAlpha(c, (byte)(255 * (1 - k))));
         }
     }
 }

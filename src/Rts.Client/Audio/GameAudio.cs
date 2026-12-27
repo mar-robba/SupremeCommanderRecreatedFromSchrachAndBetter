@@ -1,6 +1,7 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
+using Rts.Client.Rendering;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Snapshot;
@@ -93,7 +94,7 @@ public sealed partial class GameAudio : IDisposable
     private double _lastMassWarn = -100, _lastEnergyWarn = -100, _lastReady = -100;
     private int _massLowTicks, _energyLowTicks;
     private float _combatRate, _startFade;
-    private readonly List<(string text, Color color, double until)> _toasts = new();
+    private readonly List<(string text, Colour color, double until)> _toasts = new();
 
     /// <summary>True when the audio device is open (sounds may still be loading for a moment).</summary>
     public bool Active => _engine.Ready;
@@ -256,7 +257,7 @@ public sealed partial class GameAudio : IDisposable
                 bool mobile = validBp && db[e.BlueprintIndex].IsMobile;
                 if (own && mobile)
                 {
-                    double now = Raylib.GetTime();
+                    double now = FrameClock.Time;
                     if (now - _lastReady > 1.2) { PlayUi(SoundId.UnitReady); _lastReady = now; }
                 }
                 else At(SoundId.BuildComplete, e.Pos, own ? 1f : 0.6f, 1f, minGain: own ? 0.35f : 0f);
@@ -297,7 +298,7 @@ public sealed partial class GameAudio : IDisposable
         var a = cur.Armies[_ctx.LocalArmy];
         _massLowTicks = a.MassEfficiency < 0.95f && a.MassDemand > 0.01f ? _massLowTicks + 1 : 0;
         _energyLowTicks = a.EnergyEfficiency < 0.95f && a.EnergyDemand > 0.01f ? _energyLowTicks + 1 : 0;
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         if (_massLowTicks >= 15 && now - _lastMassWarn > 30)
         {
             PlayUi(SoundId.WarnMass);
@@ -329,10 +330,10 @@ public sealed partial class GameAudio : IDisposable
         float rg = 0, rp = 0, bg = 0, bpan = 0;
         if (!paused)
         {
-            for (int k = 0; k < cur.UnitCount; k++)
+            using (Rendering.LoopTimer.Time(Rendering.UnitLoop.AudioLoops)) // (R1)
+            foreach (int slot in _ctx.Snapshots.Poses!.Lists[UnitList.Working])
             {
-                ref var v = ref cur.Units[k];
-                if ((v.Flags & UnitFlags.Building) == 0) continue;
+                ref var v = ref cur.At(slot);
                 if (!Spatial(v.Pos, 0.7f, out float g, out float p)) continue;
                 bool reclaim = v.OrderCount > 0 && cur.Orders[v.OrderStart].Type == OrderType.Reclaim;
                 if (reclaim) { rg += g; rp += p * g; }
@@ -389,7 +390,7 @@ public sealed partial class GameAudio : IDisposable
         var right = new Vector2(-fwd.Z, fwd.X);
         float rl = right.Length();
         right = rl > 1e-4f ? right / rl : Vector2.UnitX;
-        float aspect = Raylib.GetScreenWidth() / (float)Math.Max(1, Raylib.GetScreenHeight());
+        float aspect = GameWindow.Width() / (float)Math.Max(1, GameWindow.Height());
         float halfW = camDist * MathF.Tan(cam.Camera.FovY * MathF.PI / 360f) * aspect;
         pan = Math.Clamp((dx * right.X + dz * right.Y) / MathF.Max(8f, halfW * 1.1f), -1f, 1f) * 0.8f;
         return gain > 0.008f;
@@ -434,9 +435,9 @@ public sealed partial class GameAudio : IDisposable
 
     // ------------------------------------------------------------------ overlay
 
-    private void Toast(string text, Color color, double seconds)
+    private void Toast(string text, Colour color, double seconds)
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         _toasts.RemoveAll(t => t.text == text);
         _toasts.Add((text, color, now + seconds));
         if (_toasts.Count > 3) _toasts.RemoveAt(0);
@@ -446,7 +447,7 @@ public sealed partial class GameAudio : IDisposable
     public void DrawOverlay()
     {
         if (_toasts.Count == 0) return;
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         _toasts.RemoveAll(t => t.until < now);
         int fs = Ui.F(14);
         float y = Ui.P(30) + Ui.P(44);
@@ -454,9 +455,9 @@ public sealed partial class GameAudio : IDisposable
         {
             float a = (float)Math.Clamp((until - now) / 0.4, 0, 1);
             float w = Ui.Measure(text, fs, true) + Ui.P(24);
-            var r = new Rectangle(MathF.Round((Ui.Sw - w) * 0.5f), y, MathF.Round(w), fs + Ui.P(10));
-            Raylib.DrawRectangleRec(r, new Color((byte)10, (byte)14, (byte)20, (byte)(200 * a)));
-            Raylib.DrawRectangleLinesEx(r, 1, ColorUtil.WithAlpha(color, (byte)(170 * a)));
+            var r = new RectF(MathF.Round((Ui.Sw - w) * 0.5f), y, MathF.Round(w), fs + Ui.P(10));
+            Draw2D.RectangleRec(r, new Colour((byte)10, (byte)14, (byte)20, (byte)(200 * a)));
+            Draw2D.RectangleLinesEx(r, 1, ColorUtil.WithAlpha(color, (byte)(170 * a)));
             Ui.Text(text, r.X + Ui.P(12), r.Y + Ui.P(5) - 1, fs, ColorUtil.WithAlpha(color, (byte)(255 * a)), true);
             y += r.Height + Ui.P(4);
         }

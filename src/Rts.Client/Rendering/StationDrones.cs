@@ -66,19 +66,20 @@ public sealed class StationDrones
         if (_kinds.Length != _db.Count)
         {
             _kinds = new (Kind, int)[_db.Count];
-            for (int i = 0; i < _kinds.Length; i++)
-                _kinds[i] = _db[i].Visual.Shape switch
-                {
-                    "fa_kennel" => (Kind.Kennel, 2),
-                    "fa_kennel3" => (Kind.Kennel, 3),
-                    "cy_fa_hive" => (Kind.Hive, 1),
-                    "cy_fa_hive2" => (Kind.Hive, 2),
-                    "cy_fa_hive3" => (Kind.Hive, 3),
-                    _ => (Kind.None, 0),
-                };
+            for (int i = 0; i < _kinds.Length; i++) _kinds[i] = KindOf(_db[i]);
         }
         return _kinds[bp];
     }
+
+    public static (Kind Kind, int Tier) KindOf(UnitBlueprint bp) => bp.Visual.Shape switch
+    {
+        "fa_kennel" => (Kind.Kennel, 2),
+        "fa_kennel3" => (Kind.Kennel, 3),
+        "cy_fa_hive" => (Kind.Hive, 1),
+        "cy_fa_hive2" => (Kind.Hive, 2),
+        "cy_fa_hive3" => (Kind.Hive, 3),
+        _ => (Kind.None, 0),
+    };
 
     /// <summary>Model-local point (x right, y up, z forward, world units) of a unit at pos / heading h, in world space.</summary>
     public static Vector3 Local(Vector3 pos, float h, Vector3 l) =>
@@ -95,7 +96,7 @@ public sealed class StationDrones
 
     private static float Smooth(float x) => x * x * (3 - 2 * x);
 
-    public void Update(SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public void Update(PoseTable poses, SimSnapshot cur, float alpha)
     {
         if (ReferenceEquals(cur, _cur) && alpha == _alpha) return;
         float now = (cur.Tick + alpha) * 0.1f;
@@ -116,12 +117,13 @@ public sealed class StationDrones
 
         List.Clear();
         float k = 1f - MathF.Exp(-3f * dt);
-        for (int u = 0; u < cur.UnitCount; u++)
+        using (LoopTimer.Time(UnitLoop.Drones)) // (R1)
+        foreach (int slot in poses.Lists[UnitList.Kennels])
         {
-            ref var v = ref cur.Units[u];
-            var (kind, tier) = KindOf(v.Bp);
-            if (kind != Kind.Kennel || (v.Flags & UnitFlags.UnderConstruction) != 0) continue;
-            var (pos, h) = UnitRenderer.Interpolate(v, prev, alpha);
+            ref var v = ref cur.At(slot);
+            int tier = KindOf(v.Bp).tier;
+            var pos = poses.PlaceAt(slot, alpha);
+            float h = poses.HeadingAt(slot, alpha);
             var size = _db[v.Bp].Visual.Size;
             _flights.TryGetValue((long)v.Index << 32 | (uint)v.Gen, out var f);
             if (f != null)

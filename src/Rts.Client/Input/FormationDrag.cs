@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Sim.Core;
 using Rts.Sim.Orders;
@@ -54,7 +54,7 @@ public sealed class FormationDrag
     {
         if (_frozen) { RebuildSlots(); return Result.None; }
         if (_pressScreen is not Vector2 press) return Result.None;
-        var mouse = Raylib.GetMousePosition();
+        var mouse = FrameClock.Mouse;
         if (!Active && OrderEditMath.IsDrag(press, mouse)) Active = true;
         Type = mode == SelectionController.CommandMode.AttackMove ? OrderType.AttackMove : OrderType.Move;
         if (Active)
@@ -64,7 +64,7 @@ public sealed class FormationDrag
             Facing = FacingNow(press, mouse);
             RebuildSlots();
         }
-        if (Raylib.IsMouseButtonDown(MouseButton.Right)) return Result.None;
+        if (UserInput.MouseDown(MouseKey.Right)) return Result.None;
         // Released.
         _pressScreen = null;
         if (!Active) return Result.Click;

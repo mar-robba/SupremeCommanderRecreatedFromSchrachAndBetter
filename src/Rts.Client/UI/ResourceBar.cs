@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 
 namespace Rts.Client.UI;
@@ -10,33 +10,33 @@ namespace Rts.Client.UI;
 /// </summary>
 public static class ResourceBar
 {
-    private static float GroupWidth(Rectangle bar) => MathF.Min(Ui.P(330), (bar.Width - Ui.P(320)) * 0.5f);
+    private static float GroupWidth(RectF bar) => MathF.Min(Ui.P(330), (bar.Width - Ui.P(320)) * 0.5f);
 
     /// <summary>(6b) X right of the mass + energy groups (the unit cap counter goes there).</summary>
-    public static float RightEdge(Rectangle bar) => bar.X + Ui.P(8) + GroupWidth(bar) * 2 + Ui.P(12);
+    public static float RightEdge(RectF bar) => bar.X + Ui.P(8) + GroupWidth(bar) * 2 + Ui.P(12);
 
     /// <summary>Draws both groups; returns the group under the mouse (0 none, 1 mass, 2 energy) and both hover rectangles, for
     /// the (I1) <see cref="StallPanel"/> (which replaced the hover tooltip).</summary>
-    public static (int Hovered, Rectangle Mass, Rectangle Energy) Draw(Rectangle bar, in ArmyView a)
+    public static (int Hovered, RectF Mass, RectF Energy) Draw(RectF bar, in ArmyView a)
     {
         float x = bar.X + Ui.P(8);
         float groupW = GroupWidth(bar);
-        var mr = DrawGroup(new Rectangle(x, bar.Y, groupW, bar.Height), "MASS", Ui.MassColor,
+        var mr = DrawGroup(new RectF(x, bar.Y, groupW, bar.Height), "MASS", Ui.MassColor,
             a.Mass, a.MassMax, a.MassIncome, a.MassDemand, a.MassEfficiency, true);
-        var er = DrawGroup(new Rectangle(x + groupW + Ui.P(12), bar.Y, groupW, bar.Height), "ENERGY", Ui.EnergyColor,
+        var er = DrawGroup(new RectF(x + groupW + Ui.P(12), bar.Y, groupW, bar.Height), "ENERGY", Ui.EnergyColor,
             a.Energy, a.EnergyMax, a.EnergyIncome, a.EnergyDemand, a.EnergyEfficiency, false);
         return (Ui.Hover(mr) ? 1 : Ui.Hover(er) ? 2 : 0, mr, er);
     }
 
-    private static Rectangle DrawGroup(Rectangle r, string label, Color color, float stored, float max, float income, float demand,
+    private static RectF DrawGroup(RectF r, string label, Colour color, float stored, float max, float income, float demand,
         float efficiency, bool mass)
     {
         bool stall = demand > 0.01f && efficiency < 0.999f;
-        bool blink = ((int)(Raylib.GetTime() * 3) & 1) == 0;
+        bool blink = ((int)(FrameClock.Time * 3) & 1) == 0;
         if (stall)
         {
-            var bg = blink ? new Color(170, 30, 25, 200) : new Color(90, 20, 18, 160);
-            Raylib.DrawRectangleRec(new Rectangle(r.X - Ui.P(4), r.Y + 2, r.Width + Ui.P(8), r.Height - 4), bg);
+            var bg = blink ? new Colour(170, 30, 25, 200) : new Colour(90, 20, 18, 160);
+            Draw2D.RectangleRec(new RectF(r.X - Ui.P(4), r.Y + 2, r.Width + Ui.P(8), r.Height - 4), bg);
         }
 
         int fs = Ui.F(13);
@@ -48,25 +48,25 @@ public static class ResourceBar
         var c = new Vector2(x + ic, r.Y + r.Height * 0.5f);
         if (mass)
         {
-            Raylib.DrawPoly(c, 4, ic + 1.5f, 0, Color.Black);
-            Raylib.DrawPoly(c, 4, ic, 0, color);
+            Draw2D.Poly(c, 4, ic + 1.5f, 0, Colour.Black);
+            Draw2D.Poly(c, 4, ic, 0, color);
         }
         else
         {
-            Raylib.DrawCircleV(c, ic + 1.5f, Color.Black);
-            Raylib.DrawCircleV(c, ic, color);
-            Raylib.DrawLineEx(c + new Vector2(ic * 0.25f, -ic * 0.7f), c + new Vector2(-ic * 0.3f, ic * 0.05f), 2, Color.Black);
-            Raylib.DrawLineEx(c + new Vector2(-ic * 0.3f, ic * 0.05f), c + new Vector2(ic * 0.3f, -ic * 0.05f), 2, Color.Black);
-            Raylib.DrawLineEx(c + new Vector2(ic * 0.3f, -ic * 0.05f), c + new Vector2(-ic * 0.25f, ic * 0.7f), 2, Color.Black);
+            Draw2D.CircleV(c, ic + 1.5f, Colour.Black);
+            Draw2D.CircleV(c, ic, color);
+            Draw2D.LineEx(c + new Vector2(ic * 0.25f, -ic * 0.7f), c + new Vector2(-ic * 0.3f, ic * 0.05f), 2, Colour.Black);
+            Draw2D.LineEx(c + new Vector2(-ic * 0.3f, ic * 0.05f), c + new Vector2(ic * 0.3f, -ic * 0.05f), 2, Colour.Black);
+            Draw2D.LineEx(c + new Vector2(ic * 0.3f, -ic * 0.05f), c + new Vector2(-ic * 0.25f, ic * 0.7f), 2, Colour.Black);
         }
         x += ic * 2 + Ui.P(6);
 
         // Storage bar with "stored / max".
         float barW = r.Width - (x - r.X) - Ui.P(120);
         barW = MathF.Max(Ui.P(80), barW);
-        var barRect = new Rectangle(x, r.Y + r.Height * 0.5f - Ui.P(8), barW, Ui.P(16));
+        var barRect = new RectF(x, r.Y + r.Height * 0.5f - Ui.P(8), barW, Ui.P(16));
         float frac = max > 0 ? stored / max : 0;
-        Ui.Bar(barRect, frac, ColorUtil.Scale(color, 0.85f), $"{Ui.Num(stored)} / {Ui.Num(max)}", new Color(18, 22, 28, 255));
+        Ui.Bar(barRect, frac, ColorUtil.Scale(color, 0.85f), $"{Ui.Num(stored)} / {Ui.Num(max)}", new Colour(18, 22, 28, 255));
         x += barW + Ui.P(8);
 
         // Rates.
@@ -74,11 +74,11 @@ public static class ResourceBar
         string exp = "-" + Ui.Num(demand);
         Ui.Text(inc, x, cy, fs, Ui.Good, true);
         x += MathF.Max(Ui.Measure(inc, fs, true) + Ui.P(6), Ui.P(48));
-        Ui.Text(exp, x, cy, fs, stall && blink ? Color.White : Ui.Bad, true);
+        Ui.Text(exp, x, cy, fs, stall && blink ? Colour.White : Ui.Bad, true);
         x += MathF.Max(Ui.Measure(exp, fs, true) + Ui.P(6), Ui.P(48));
         if (stall)
-            Ui.Text("STALL", x, cy, fs, blink ? Color.White : new Color(255, 140, 120, 255), true);
+            Ui.Text("STALL", x, cy, fs, blink ? Colour.White : new Colour(255, 140, 120, 255), true);
 
-        return new Rectangle(r.X - Ui.P(4), r.Y, r.Width + Ui.P(8), r.Height); // hover area (I1: the stall panel)
+        return new RectF(r.X - Ui.P(4), r.Y, r.Width + Ui.P(8), r.Height); // hover area (I1: the stall panel)
     }
 }

@@ -9,6 +9,10 @@ public interface IScreen : IDisposable
     void Frame(float dt);
     /// <summary>Extra text printed after an automated screenshot.</summary>
     string ScreenshotInfo => "";
+    /// <summary>(VK4) The card is lost: saves what would be autosaved, under the same rules, and gives the file (null: not saved). The world is
+    /// taken before this returns, the answer has come when the pending writes are done; without a game to save it never comes. A screen that
+    /// owns a paused game passes the call on. Returned: why a game was left out on purpose, a sentence for the player; else null.</summary>
+    string? SaveAtTheEnd(Action<string?> done) => null;
 }
 
 /// <summary>
@@ -85,6 +89,9 @@ public sealed class AppHost : IDisposable
 
     private bool _keepOld;
 
+    /// <summary>(VK4) <see cref="IScreen.SaveAtTheEnd"/> of the screen that holds the game: in the frame that goes back to it, that is the next one.</summary>
+    public string? SaveAtTheEnd(Action<string?> done) => Current.SaveAtTheEnd(done) ?? (_keepOld ? null : _next?.SaveAtTheEnd(done));
+
     public void ToMainMenu() => Go(new MainMenuScreen(this));
 
     /// <summary>Options for games started from the menus: debug/audio/fog flags and the screenshot helpers
@@ -102,7 +109,7 @@ public sealed class AppHost : IDisposable
 
     public void StartGame(GameConfig cfg, ClientOptions opt) => Go(new LoadingScreen(this, cfg.Clone(), opt));
 
-    /// <summary>Applies a pending screen switch. Call after EndDrawing.</summary>
+    /// <summary>Applies a pending screen switch. Call after GameWindow.EndFrame.</summary>
     public void EndFrame()
     {
         if (_next == null) return;

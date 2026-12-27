@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Sim.Orders;
 using Rts.Sim.Snapshot;
@@ -44,7 +44,7 @@ public sealed class DiplomacyPanel
 {
     private readonly GameContext _ctx;
     private readonly SelectionController _sel;
-    private Rectangle _rect;
+    private RectF _rect;
     public bool Open { get; private set; }
 
     public DiplomacyPanel(GameContext ctx, SelectionController sel)
@@ -65,13 +65,13 @@ public sealed class DiplomacyPanel
         if (!Available(_ctx, snap)) { Open = false; return; }
         if (Hotkeys.Diplomacy.Pressed()) Toggle();
         float w = Ui.P(776), rowH = Ui.P(30);
-        _rect = new Rectangle(Ui.Sw - w - Ui.P(8), Ui.P(38), w, Ui.P(56) + snap.Armies.Length * rowH + Ui.P(26) + Ui.P(20)); // (I1) + the objectives line
+        _rect = new RectF(Ui.Sw - w - Ui.P(8), Ui.P(38), w, Ui.P(56) + snap.Armies.Length * rowH + Ui.P(26) + Ui.P(20)); // (I1) + the objectives line
     }
 
-    public bool Hit(Vector2 m) => Open && Raylib.CheckCollisionPointRec(m, _rect);
+    public bool Hit(Vector2 m) => Open && RectF.Contains(m, _rect);
 
     /// <summary>Top bar button (left of the help button).</summary>
-    public void DrawButton(Rectangle r)
+    public void DrawButton(RectF r)
     {
         var st = Ui.Button(r, true, Open);
         Ui.TextCentered("Diplomacy", r, Ui.F(11.5f), Ui.TextColor, true);
@@ -105,10 +105,10 @@ public sealed class DiplomacyPanel
         {
             var a = snap.Armies[row.Army];
             float ty = y + (rowH - fs) * 0.5f - 1;
-            if (row.Self) Raylib.DrawRectangleRec(Ui.R(p.X + Ui.P(4), y, p.Width - Ui.P(8), rowH - Ui.P(2)), new Color(60, 90, 130, 90));
+            if (row.Self) Draw2D.RectangleRec(Ui.R(p.X + Ui.P(4), y, p.Width - Ui.P(8), rowH - Ui.P(2)), new Colour(60, 90, 130, 90));
             var col = ColorUtil.FromRgba(a.Color);
             if (row.Defeated) col = ColorUtil.Scale(col, 0.4f);
-            Raylib.DrawRectangleRec(Ui.R(x, y + (rowH - Ui.P(12)) * 0.5f, Ui.P(12), Ui.P(12)), col);
+            Draw2D.RectangleRec(Ui.R(x, y + (rowH - Ui.P(12)) * 0.5f, Ui.P(12), Ui.P(12)), col);
             var tc = row.Defeated ? Ui.TextFaint : Ui.TextColor;
             string name = string.IsNullOrEmpty(a.Name) ? $"Army {row.Army + 1}" : a.Name;
             Ui.Text(Ui.Fit(row.Self ? name + " (you)" : name, Ui.P(124), fs, true), cName, ty, fs, row.Self ? Ui.Accent : tc, true);
@@ -137,10 +137,10 @@ public sealed class DiplomacyPanel
         }
         Ui.Text($"Press {Hotkeys.Diplomacy.Label} to close · allies = same team", x, p.Y + p.Height - Ui.P(20), Ui.F(10.5f), Ui.TextFaint);
         // Clicks anywhere on the panel never reach the world.
-        if (Ui.Hover(p) && (Raylib.IsMouseButtonPressed(MouseButton.Left) || Raylib.IsMouseButtonPressed(MouseButton.Right))) Ui.ConsumeClicks();
+        if (Ui.Hover(p) && (UserInput.MousePressed(MouseKey.Left) || UserInput.MousePressed(MouseKey.Right))) Ui.ConsumeClicks();
     }
 
-    private static bool GiveButton(Rectangle r, string label, bool enabled, string tipTitle, string tip)
+    private static bool GiveButton(RectF r, string label, bool enabled, string tipTitle, string tip)
     {
         var st = Ui.Button(r, enabled);
         Ui.TextCentered(label, r, Ui.F(11.5f), enabled ? Ui.TextColor : Ui.TextFaint, true);

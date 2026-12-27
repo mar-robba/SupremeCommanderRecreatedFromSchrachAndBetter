@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Client.Input;
 using Rts.Sim.Snapshot;
@@ -39,7 +39,7 @@ public sealed class Hud : IDisposable
 
     private enum BuildKind { None, Engineer, Factory, Upgrade }
     private BuildKind _buildKind;
-    private Rectangle _top, _mini, _infoR, _ordersR, _buildR, _dialogR;
+    private RectF _top, _mini, _infoR, _ordersR, _buildR, _dialogR;
     private HudRects _rects; // (I5) this frame's UiLayout
     private bool _showSelectionPanels;
     private int _frame, _preFrame = -1, _dialogFrames;
@@ -71,7 +71,7 @@ public sealed class Hud : IDisposable
     public bool DiplomacyOpen => _diplo.Open;
     public void CloseDiplomacy() => _diplo.Close();
 
-    public Rectangle TopBarRect => _top;
+    public RectF TopBarRect => _top;
 
     /// <summary>Frees GPU resources (minimap texture) when the game ends.</summary>
     public void Dispose() => _minimap.Dispose();
@@ -96,7 +96,7 @@ public sealed class Hud : IDisposable
         var m = Ui.Mouse;
         // The outermost pixels belong to camera edge-scrolling, even over the top bar.
         if (m.X <= 3 || m.Y <= 3 || m.X >= Ui.Sw - 4 || m.Y >= Ui.Sh - 4) return false;
-        bool Hit(Rectangle r) => r.Width > 0 && Raylib.CheckCollisionPointRec(m, r);
+        bool Hit(RectF r) => r.Width > 0 && RectF.Contains(m, r);
         if (Hit(_top) || Hit(_mini) || _idle.Hit(m) || _diplo.Hit(m) || _groups.Hit(m) || _players.Hit(m) || _stall.Hit(m)) return true;
         if (_showSelectionPanels && (Hit(_infoR) || (!_ctx.ReadOnly && Hit(_ordersR)))) return true;
         if (!_ctx.ReadOnly && _enh.Hit(m)) return true;
@@ -130,7 +130,7 @@ public sealed class Hud : IDisposable
         _rects = UiLayout.Compute(HudInput(_showSelectionPanels, act ? _orders.Refresh(snap) : OrdersPanel.Width, EnhancementPanel.Height));
         (_top, _mini, _infoR, _ordersR) = (_rects.Top, _rects.Minimap, _rects.Info, _rects.Orders);
         var slot = _rects.Build;
-        Rectangle Fit(float desired) => new(slot.X, slot.Y, MathF.Round(MathF.Min(slot.Width, desired)), slot.Height);
+        RectF Fit(float desired) => new(slot.X, slot.Y, MathF.Round(MathF.Min(slot.Width, desired)), slot.Height);
         _buildKind = BuildKind.None;
         if (act && slot.Width > 0)
         {
@@ -154,11 +154,11 @@ public sealed class Hud : IDisposable
 
     /// <summary>(V1) 3D overlays (placement ghost, queued build ghosts of the selection): drawn in the scene pass,
     /// before the post-fx composite, so the scene depth occludes them.</summary>
-    public void Draw3D()
+    public void DrawWorld()
     {
-        Raylib.BeginMode3D(_ctx.Camera.Camera);
-        _sel.Placement.Draw3D(_sel.Selected);
-        Raylib.EndMode3D();
+        Draw3D.Begin(_ctx.Camera.Camera);
+        _sel.Placement.DrawWorld(_sel.Selected);
+        Draw3D.End();
     }
 
     public void Draw()
@@ -223,7 +223,7 @@ public sealed class Hud : IDisposable
         {
             var bp = _sel.Placement.Blueprint!;
             banner = $"PLACE {bp.Name.ToUpperInvariant()}  ·  LMB place  ·  Shift+LMB queue  ·  Shift+drag line  ·  R rotate  ·  RMB / Esc cancel";
-            col = new Color(140, 230, 150, 255);
+            col = new Colour(140, 230, 150, 255);
             if (_sel.Placement.LineHint() is { } lineHint) cursor = lineHint;
             else if (_sel.Placement.HasPos && _sel.Placement.Error != PlacementError.None)
                 cursor = PlacementGrid.Describe(_sel.Placement.Error);
@@ -232,10 +232,10 @@ public sealed class Hud : IDisposable
         {
             (banner, cursor, col) = _sel.Mode switch
             {
-                Mode.AttackMove => ("ATTACK-MOVE: click a target point or an enemy (Shift: queue, RMB cancel)", "Attack-move", new Color(255, 120, 100, 255)),
-                Mode.Patrol => ("PATROL: click patrol point (Shift: add points, RMB cancel)", "Patrol", new Color(120, 190, 255, 255)),
-                Mode.Move => ("MOVE: click destination (Shift: queue, RMB cancel)", "Move", new Color(130, 230, 130, 255)),
-                Mode.Guard => ("GUARD / ASSIST: click a friendly unit (RMB cancel)", "Guard / assist", new Color(240, 210, 100, 255)),
+                Mode.AttackMove => ("ATTACK-MOVE: click a target point or an enemy (Shift: queue, RMB cancel)", "Attack-move", new Colour(255, 120, 100, 255)),
+                Mode.Patrol => ("PATROL: click patrol point (Shift: add points, RMB cancel)", "Patrol", new Colour(120, 190, 255, 255)),
+                Mode.Move => ("MOVE: click destination (Shift: queue, RMB cancel)", "Move", new Colour(130, 230, 130, 255)),
+                Mode.Guard => ("GUARD / ASSIST: click a friendly unit (RMB cancel)", "Guard / assist", new Colour(240, 210, 100, 255)),
                 Mode.Capture => ("CAPTURE: click an enemy unit (Shift: queue, RMB cancel)",
                                  _sel.HoverAction.Kind == ContextKind.Capture ? null : "Capture: pick an enemy unit", CursorHint.CaptureColor),
                 _ => TransportInput.ModeHint(_ctx, _sel) ?? (null, null, col),
@@ -245,9 +245,9 @@ public sealed class Hud : IDisposable
         {
             int fs = Ui.F(13);
             float w = Ui.Measure(banner, fs, true) + Ui.P(20);
-            var br = new Rectangle(MathF.Round((Ui.Sw - w) * 0.5f), MathF.Max(_top.Height, _groups.Bottom) + Ui.P(8), MathF.Round(w), fs + Ui.P(10));
-            Raylib.DrawRectangleRec(br, new Color(10, 14, 20, 200));
-            Raylib.DrawRectangleLinesEx(br, 1, ColorUtil.WithAlpha(col, 160));
+            var br = new RectF(MathF.Round((Ui.Sw - w) * 0.5f), MathF.Max(_top.Height, _groups.Bottom) + Ui.P(8), MathF.Round(w), fs + Ui.P(10));
+            Draw2D.RectangleRec(br, new Colour(10, 14, 20, 200));
+            Draw2D.RectangleLinesEx(br, 1, ColorUtil.WithAlpha(col, 160));
             Ui.Text(banner, br.X + Ui.P(10), br.Y + Ui.P(5) - 1, fs, col, true);
         }
         if (cursor != null && !MouseOverPanels())
@@ -262,21 +262,21 @@ public sealed class Hud : IDisposable
     private bool MouseOverPanels()
     {
         var m = Ui.Mouse;
-        return Raylib.CheckCollisionPointRec(m, _mini) || Raylib.CheckCollisionPointRec(m, _top) || _idle.Hit(m) || _groups.Hit(m) || _players.Hit(m) || _stall.Hit(m)
-            || (_showSelectionPanels && (Raylib.CheckCollisionPointRec(m, _infoR) || Raylib.CheckCollisionPointRec(m, _ordersR)))
-            || (_buildKind != BuildKind.None && Raylib.CheckCollisionPointRec(m, _buildR)) || _enh.Hit(m);
+        return RectF.Contains(m, _mini) || RectF.Contains(m, _top) || _idle.Hit(m) || _groups.Hit(m) || _players.Hit(m) || _stall.Hit(m)
+            || (_showSelectionPanels && (RectF.Contains(m, _infoR) || RectF.Contains(m, _ordersR)))
+            || (_buildKind != BuildKind.None && RectF.Contains(m, _buildR)) || _enh.Hit(m);
     }
 
     // ------------------------------------------------------------------ self-destruct confirmation
 
-    private (Rectangle yes, Rectangle no) DialogButtons()
+    private (RectF yes, RectF no) DialogButtons()
     {
         float w = Ui.P(380), h = Ui.P(118);
-        _dialogR = new Rectangle(MathF.Round((Ui.Sw - w) * 0.5f), MathF.Round(Ui.Sh * 0.36f - h * 0.5f), w, h);
+        _dialogR = new RectF(MathF.Round((Ui.Sw - w) * 0.5f), MathF.Round(Ui.Sh * 0.36f - h * 0.5f), w, h);
         float bw = Ui.P(150), bh = Ui.P(30);
         float by = _dialogR.Y + h - bh - Ui.P(12);
-        var yes = new Rectangle(_dialogR.X + w * 0.5f - bw - Ui.P(6), by, bw, bh);
-        var no = new Rectangle(_dialogR.X + w * 0.5f + Ui.P(6), by, bw, bh);
+        var yes = new RectF(_dialogR.X + w * 0.5f - bw - Ui.P(6), by, bw, bh);
+        var no = new RectF(_dialogR.X + w * 0.5f + Ui.P(6), by, bw, bh);
         return (yes, no);
     }
 
@@ -284,12 +284,12 @@ public sealed class Hud : IDisposable
     {
         var (yes, no) = DialogButtons();
         bool first = _dialogFrames++ == 0;
-        bool click = Raylib.IsMouseButtonPressed(MouseButton.Left);
+        bool click = UserInput.MousePressed(MouseKey.Left);
         bool confirm = Hotkeys.DialogConfirm.Pressed() || (!first && Hotkeys.SelfDestruct.Pressed())
-                       || (click && Raylib.CheckCollisionPointRec(Ui.Mouse, yes));
+                       || (click && RectF.Contains(Ui.Mouse, yes));
         bool cancel = Hotkeys.DialogCancel.Pressed()
-                      || (click && Raylib.CheckCollisionPointRec(Ui.Mouse, no))
-                      || Raylib.IsMouseButtonPressed(MouseButton.Right);
+                      || (click && RectF.Contains(Ui.Mouse, no))
+                      || UserInput.MousePressed(MouseKey.Right);
         if (confirm) _sel.ConfirmSelfDestruct();
         else if (cancel) _sel.PendingSelfDestruct = null;
         Ui.ConsumeClicks();
@@ -298,14 +298,14 @@ public sealed class Hud : IDisposable
     private void DrawDialog()
     {
         if (_sel.PendingSelfDestruct is not { } units) return;
-        Raylib.DrawRectangle(0, 0, Ui.Sw, Ui.Sh, new Color(0, 0, 0, 110));
+        Draw2D.Rectangle(0, 0, Ui.Sw, Ui.Sh, new Colour(0, 0, 0, 110));
         var (yes, no) = DialogButtons();
         Ui.Panel(_dialogR);
-        Raylib.DrawRectangleLinesEx(_dialogR, 2, new Color(200, 70, 60, 255));
-        Ui.Text("SELF-DESTRUCT", _dialogR.X + Ui.P(14), _dialogR.Y + Ui.P(12), Ui.F(15), new Color(255, 120, 100, 255), true);
+        Draw2D.RectangleLinesEx(_dialogR, 2, new Colour(200, 70, 60, 255));
+        Ui.Text("SELF-DESTRUCT", _dialogR.X + Ui.P(14), _dialogR.Y + Ui.P(12), Ui.F(15), new Colour(255, 120, 100, 255), true);
         Ui.Text($"Destroy {units.Length} selected unit{(units.Length == 1 ? "" : "s")}? This cannot be undone.", _dialogR.X + Ui.P(14), _dialogR.Y + Ui.P(36), Ui.F(12), Ui.TextColor);
-        Ui.Button(yes, true, false, new Color(120, 40, 36, 255));
-        Ui.TextCentered("Destroy  [Enter]", yes, Ui.F(12), Color.White, true);
+        Ui.Button(yes, true, false, new Colour(120, 40, 36, 255));
+        Ui.TextCentered("Destroy  [Enter]", yes, Ui.F(12), Colour.White, true);
         Ui.Button(no);
         Ui.TextCentered("Cancel  [Esc]", no, Ui.F(12), Ui.TextColor, true);
     }
@@ -320,14 +320,14 @@ public sealed class Hud : IDisposable
             string t = won ? "VICTORY" : "DEFEAT";
             int fs = Ui.F(64);
             float w = Ui.Measure(t, fs, true);
-            Ui.TextShadow(t, (Ui.Sw - w) * 0.5f, Ui.Sh / 3f, fs, won ? Color.Gold : Color.Red, true);
+            Ui.TextShadow(t, (Ui.Sw - w) * 0.5f, Ui.Sh / 3f, fs, won ? Colour.Gold : Colour.Red, true);
         }
         if (_ctx.Runner.Fault is Exception e)
         {
             int sh = Ui.Sh, sw = Ui.Sw;
-            Raylib.DrawRectangle(0, sh / 2 - 40, sw, 120, new Color(80, 0, 0, 230));
-            Ui.Text("SIMULATION CRASHED: " + e.GetType().Name + ": " + e.Message, 20, sh / 2 - 30, Ui.F(16), Color.White, true);
-            Ui.Text((e.StackTrace ?? "").Split('\n').FirstOrDefault() ?? "", 20, sh / 2, Ui.F(13), Color.LightGray);
+            Draw2D.Rectangle(0, sh / 2 - 40, sw, 120, new Colour(80, 0, 0, 230));
+            Ui.Text("SIMULATION CRASHED: " + e.GetType().Name + ": " + e.Message, 20, sh / 2 - 30, Ui.F(16), Colour.White, true);
+            Ui.Text((e.StackTrace ?? "").Split('\n').FirstOrDefault() ?? "", 20, sh / 2, Ui.F(13), Colour.LightGray);
         }
     }
 }

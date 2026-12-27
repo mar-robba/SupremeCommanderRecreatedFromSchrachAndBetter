@@ -1,5 +1,8 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
+using Rts.Gpu;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -27,6 +30,7 @@ public sealed class FogRenderer : IDisposable
 
     private readonly GameContext _ctx;
     private Texture2D _prev, _cur;
+    private TextureHandle _before, _now; // (VK5) the same two on Vulkan
     private int _cols, _rows;
     private float _cell = 1;
     private int _tick = int.MinValue, _fogVersion = int.MinValue;
@@ -77,8 +81,8 @@ public sealed class FogRenderer : IDisposable
             Unload();
             _cols = m.FogCols;
             _rows = m.FogRows;
-            _prev = Create(_cols, _rows);
-            _cur = Create(_cols, _rows);
+            if (Gfx.Vulkan) (_before, _now) = (CreateVulkan("fog of war, one"), CreateVulkan("fog of war, other"));
+            else (_prev, _cur) = (Create(_cols, _rows), Create(_cols, _rows));
             _tick = int.MinValue;
         }
         _cell = m.FogCellSize;
@@ -91,28 +95,46 @@ public sealed class FogRenderer : IDisposable
             else { _dirtyPrev.MarkAll(); _dirtyCur.MarkAll(); }
             _fogVersion = m.FogVersion;
         }
-        if (_tick == int.MinValue) { _dirtyPrev.MarkAll(); _dirtyCur.MarkAll(); Upload(_prev, _dirtyPrev, m); }
+        if (_tick == int.MinValue) { _dirtyPrev.MarkAll(); _dirtyCur.MarkAll(); Upload(_prev, _before, _dirtyPrev, m); }
         else if (cur.Tick != _tick)
         {
             // The old current texture becomes the previous one (it keeps its stale strips for later).
             (_prev, _cur) = (_cur, _prev);
+            (_before, _now) = (_now, _before);
             (_dirtyPrev, _dirtyCur) = (_dirtyCur, _dirtyPrev);
         }
         _tick = cur.Tick;
-        if (_dirtyCur.Any) Upload(_cur, _dirtyCur, m);
+        if (_dirtyCur.Any) Upload(_cur, _now, _dirtyCur, m);
     }
 
-    private void Upload(Texture2D tex, FogDirtyRows dirty, SnapshotMirror m)
+    private void Upload(Texture2D tex, TextureHandle onVulkan, FogDirtyRows dirty, SnapshotMirror m)
     {
         dirty.Take(_rects);
         foreach (var (x, y, w, h) in _rects)
         {
-            if (w == _cols && h == _rows) { Raylib.UpdateTexture(tex, m.Fog); continue; }
+            if (w == _cols && h == _rows) 
+            {
+                if (Gfx.Vulkan) Gfx.Frame.Device.UploadTexture(onVulkan, m.Fog.AsSpan(0, w * h)); else Raylib.UpdateTexture(tex, m.Fog);
+                continue;
+            }
             if (_strip.Length < w * h) _strip = new byte[Math.Max(w * h, _strip.Length * 2)];
             for (int r = 0; r < h; r++) m.Fog.AsSpan((y + r) * _cols + x, w).CopyTo(_strip.AsSpan(r * w, w));
-            Raylib.UpdateTextureRec(tex, new Rectangle(x, y, w, h), _strip);
+            if (Gfx.Vulkan) Gfx.Frame.Device.UploadTexture(onVulkan, _strip.AsSpan(0, w * h), x, y, w, h);
+            else Raylib.UpdateTextureRec(tex, new RectF(x, y, w, h).Rl(), _strip);
             UploadedCells += w * h;
         }
+    }
+
+    private TextureHandle CreateVulkan(string name) => Gfx.Frame.Device.CreateTexture("map", name, _cols, _rows, GpuFormat.R8, GpuTextureUse.Sampled);
+
+    /// <summary>(VK5) The number of the current grid in the shaders' table; 0 = no fog of war.</summary>
+    public static uint VulkanFogNumber => Current is { Active: true } f && f._now != default ? Gfx.Frame.Device.NumberOf(f._now) : 0;
+
+    /// <summary>(VK5) <see cref="Bind"/> on Vulkan: what fog.glsl reads. Without fog of war <paramref name="fog"/> stays as it is.</summary>
+    public static void Fill(ref ShaderData.Fog fog)
+    {
+        if (VulkanFogNumber is var now and not 0 && Current is { } f)
+            (fog.Now, fog.Before, fog.Part, fog.GridsPerUnit) = (now, Gfx.Frame.Device.NumberOf(f._before), f._alpha, new Vector2(1f / (f._cols * f._cell), 1f / (f._rows * f._cell)));
     }
 
     private static unsafe Texture2D Create(int w, int h)
@@ -156,14 +178,14 @@ public sealed class FogRenderer : IDisposable
     public static Vector3 BlipPos(in BlipView b, float alpha) =>
         b.Pos - new Vector3(b.Vel.X, 0, b.Vel.Y) * (TickSeconds * (1f - alpha));
 
-    private Texture2D _blipTex;
+    private FlatTexture _blipTex;
 
     /// <summary>64x64 blip sprite: white ring + center dot on a soft dark halo (tinted with the army color).</summary>
-    private Texture2D BlipTexture()
+    private FlatTexture BlipTexture()
     {
-        if (_blipTex.Id != 0) return _blipTex;
+        if (_blipTex.Exists) return _blipTex;
         const int n = 64;
-        var px = new Color[n * n];
+        var picture = new Picture(n, n);
         for (int y = 0; y < n; y++)
         for (int x = 0; x < n; x++)
         {
@@ -174,20 +196,15 @@ public sealed class FogRenderer : IDisposable
             float halo = Math.Clamp((30f - d) / 6f, 0, 1) * 0.45f;
             float a = w + halo * (1 - w);
             byte c = (byte)(a > 0 ? 255 * w / a : 0);
-            px[y * n + x] = new Color(c, c, c, (byte)(255 * a));
+            picture[x, y] = new Colour(c, c, c, (byte)(255 * a));
         }
-        var img = Raylib.GenImageColor(n, n, Color.Blank);
-        _blipTex = Raylib.LoadTextureFromImage(img);
-        Raylib.UnloadImage(img);
-        Raylib.UpdateTexture(_blipTex, px);
-        Raylib.SetTextureFilter(_blipTex, TextureFilter.Bilinear);
-        return _blipTex;
+        return _blipTex = Draw2D.MakeTexture(picture);
     }
 
-    private void DrawBlipSprite(Vector2 s, float size, Color col)
+    private void DrawBlipSprite(Vector2 s, float size, Colour col)
     {
         var tex = BlipTexture();
-        Raylib.DrawTexturePro(tex, new Rectangle(0, 0, tex.Width, tex.Height), new Rectangle(s.X - size * 0.5f, s.Y - size * 0.5f, size, size), Vector2.Zero, 0, col);
+        Draw2D.Texture(tex, tex.Whole, new RectF(s.X - size * 0.5f, s.Y - size * 0.5f, size, size), col);
     }
 
     /// <summary>Radar contacts: army-colored pulsing rings with a dot (no type information), constant screen size.
@@ -196,14 +213,14 @@ public sealed class FogRenderer : IDisposable
     {
         if (cur.BlipCount == 0) return;
         var fv = FrameView.Current;
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         for (int k = 0; k < cur.BlipCount; k++)
         {
             ref var b = ref cur.Blips[k];
             if (!fv.WorldToScreen(BlipPos(b, alpha) + new Vector3(0, 0.6f, 0), out var s)) continue;
             if (s.X < -20 || s.Y < -20 || s.X > fv.ScreenW + 20 || s.Y > fv.ScreenH + 20) continue;
-            var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Color.Red;
-            col = ColorUtil.Lerp(col, Color.White, 0.2f);
+            var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Colour.Red;
+            col = ColorUtil.Lerp(col, Colour.White, 0.2f);
             float pulse = 0.5f + 0.5f * MathF.Sin(t * 4f + b.Id * 1.7f);
             if ((uint)b.Bp < (uint)_ctx.Db.Count) { DrawIdentified(s, _ctx.Db[b.Bp], col, pulse); continue; } // (M7)
             DrawBlipSprite(s, 20f + pulse * 3f, ColorUtil.WithAlpha(col, 240));
@@ -213,12 +230,12 @@ public sealed class FogRenderer : IDisposable
 
     /// <summary>(M7) An identified contact: the unit's role glyph and tech pips in the army colour inside a faint
     /// radar ring (still a blip: no health, no selection).</summary>
-    private void DrawIdentified(Vector2 s, Rts.Sim.Data.UnitBlueprint bp, Color col, float pulse)
+    private void DrawIdentified(Vector2 s, Rts.Sim.Data.UnitBlueprint bp, Colour col, float pulse)
     {
         DrawBlipSprite(s, 30f + pulse * 6f, ColorUtil.WithAlpha(col, (byte)(70 + 50 * pulse)));
-        UI.UnitIcons.DrawGlyph(s, 13f, bp, ColorUtil.WithAlpha(col, 235), new Color(8, 10, 14, 220));
+        UI.UnitIcons.DrawGlyph(s, 13f, bp, ColorUtil.WithAlpha(col, 235), new Colour(8, 10, 14, 220));
         for (int k = 0; k < bp.Tech && k < 4; k++)
-            Raylib.DrawRectangleV(new Vector2(s.X - 1.5f + (k - (bp.Tech - 1) * 0.5f) * 5f, s.Y + 15f), new Vector2(3, 3), ColorUtil.WithAlpha(col, 235)); // under the glyph disc
+            Draw2D.RectangleV(new Vector2(s.X - 1.5f + (k - (bp.Tech - 1) * 0.5f) * 5f, s.Y + 15f), new Vector2(3, 3), ColorUtil.WithAlpha(col, 235)); // under the glyph disc
     }
 
     // ------------------------------------------------------------------ minimap
@@ -254,17 +271,18 @@ public sealed class FogRenderer : IDisposable
         """;
 
     /// <summary>Darkens the minimap terrain: unexplored almost black, explored dimmed. Call after the terrain image.</summary>
-    public void DrawMinimapFog(Rectangle m)
+    public void DrawMinimapFog(RectF m)
     {
+        if (Gfx.Vulkan) { ((VulkanDraw2D)Draw2D.Backend).FogOfMinimap(VulkanFogNumber, m); return; }
         if (!Active || _cur.Id == 0) return;
         _minimapShader ??= new ShaderProgram(MinimapVs, MinimapFs);
         Raylib.BeginShaderMode(_minimapShader.Shader);
-        Raylib.DrawTexturePro(_cur, new Rectangle(0, 0, _cols, _rows), m, Vector2.Zero, 0, Color.White);
+        RaylibTypes.DrawTexturePro(_cur, new RectF(0, 0, _cols, _rows), m, Vector2.Zero, 0, Colour.White);
         Raylib.EndShaderMode();
     }
 
     /// <summary>Ghost structures (dim outlined squares) and radar blips (rings) on the minimap.</summary>
-    public void DrawMinimapContacts(Rectangle m, SimSnapshot snap, float dot)
+    public void DrawMinimapContacts(RectF m, SimSnapshot snap, float dot)
     {
         var t = _ctx.Terrain;
         float k = m.Width / t.Width;
@@ -275,14 +293,14 @@ public sealed class FogRenderer : IDisposable
             var p = new Vector2(m.X + g.Pos.X / t.Width * m.Width, m.Y + g.Pos.Z / t.Height * m.Height);
             float s = MathF.Max(dot + 1, MathF.Max(bp.FootprintX, bp.FootprintZ) * k);
             var col = ColorUtil.Scale(_ctx.ArmyColors[g.Army], 0.6f);
-            Raylib.DrawRectangleV(p - new Vector2(s * 0.5f, s * 0.5f), new Vector2(s, s), ColorUtil.WithAlpha(col, 150));
-            Raylib.DrawRectangleLinesEx(new Rectangle(p.X - s * 0.5f - 1, p.Y - s * 0.5f - 1, s + 2, s + 2), 1, new Color(0, 0, 0, 160));
+            Draw2D.RectangleV(p - new Vector2(s * 0.5f, s * 0.5f), new Vector2(s, s), ColorUtil.WithAlpha(col, 150));
+            Draw2D.RectangleLinesEx(new RectF(p.X - s * 0.5f - 1, p.Y - s * 0.5f - 1, s + 2, s + 2), 1, new Colour(0, 0, 0, 160));
         }
         for (int i = 0; i < snap.BlipCount; i++)
         {
             ref var b = ref snap.Blips[i];
             var p = new Vector2(m.X + b.Pos.X / t.Width * m.Width, m.Y + b.Pos.Z / t.Height * m.Height);
-            var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Color.Red;
+            var col = (uint)b.Army < (uint)_ctx.ArmyColors.Length ? _ctx.ArmyColors[b.Army] : Colour.Red;
             DrawBlipSprite(p, dot * 2.6f + 4f, col);
         }
     }
@@ -306,6 +324,8 @@ public sealed class FogRenderer : IDisposable
 
     private void Unload()
     {
+        foreach (TextureHandle texture in (TextureHandle[])[_before, _now]) if (texture != default) Gfx.Frame.Device.Destroy(texture);
+        (_before, _now) = (default, default);
         if (_prev.Id != 0) Raylib.UnloadTexture(_prev);
         if (_cur.Id != 0) Raylib.UnloadTexture(_cur);
         _prev = default;
@@ -315,7 +335,7 @@ public sealed class FogRenderer : IDisposable
     public void Dispose()
     {
         Unload();
-        if (_blipTex.Id != 0) Raylib.UnloadTexture(_blipTex);
+        if (_blipTex.Exists) Draw2D.Free(_blipTex);
         if (_minimapShader != null) Raylib.UnloadShader(_minimapShader.Shader);
         if (Current == this) Current = null;
     }

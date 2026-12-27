@@ -1,5 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Sim.Map;
 
 namespace Rts.Client.Rendering;
@@ -35,7 +37,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         Palette = BiomePalettes.For(biome);
         ApplyBiome();
         _waterLevel = DebugWaterLevel ?? terrain.WaterLevel;
-        var ao = ComputeAo();
+        var ao = ComputeAo(_t);
         BakeSelfShadow(); // (9b-2) TerrainRenderer.Shadow.cs: the ground lit factor goes into the chunk vertex colours
         BuildLodChunks(ao); // TerrainRenderer.Lod.cs
         _groundLit = null;
@@ -58,11 +60,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         _waterMat.Shader = Shaders.Water.Shader;
         _waterMat.Maps[(int)MaterialMapIndex.Albedo].Texture = _heightTex;
 
-        _sky = new Mesh { VertexCount = 3, TriangleCount = 1 };
-        _sky.AllocVertices();
-        var sv = _sky.VerticesAs<Vector3>();
-        sv[0] = new Vector3(-1, -1, 0); sv[1] = new Vector3(3, -1, 0); sv[2] = new Vector3(-1, 3, 0);
-        Raylib.UploadMesh(ref _sky, false);
+        _sky = MediaMesh.Upload(new MeshData([new Vector3(-1, -1, 0), new Vector3(3, -1, 0), new Vector3(-1, 3, 0)]));
         _skyMat = Raylib.LoadMaterialDefault();
         _skyMat.Shader = Shaders.Sky.Shader;
         InitSelfShadow(); // (9b-2) TerrainRenderer.Shadow.cs
@@ -70,21 +68,14 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
 
     private static Mesh Quad(Vector3 a, Vector3 b)
     {
-        var m = new Mesh { VertexCount = 4, TriangleCount = 2 };
-        m.AllocVertices(); m.AllocNormals(); m.AllocColors(); m.AllocIndices();
-        var v = m.VerticesAs<Vector3>();
-        v[0] = new Vector3(a.X, a.Y, a.Z); v[1] = new Vector3(b.X, a.Y, a.Z); v[2] = new Vector3(b.X, a.Y, b.Z); v[3] = new Vector3(a.X, a.Y, b.Z);
-        var n = m.NormalsAs<Vector3>();
-        var c = m.ColorsAs<Color>();
-        for (int i = 0; i < 4; i++) { n[i] = Vector3.UnitY; c[i] = Color.White; }
-        var ix = m.IndicesAs<ushort>();
-        ix[0] = 0; ix[1] = 2; ix[2] = 1; ix[3] = 0; ix[4] = 3; ix[5] = 2;
-        Raylib.UploadMesh(ref m, false);
-        return m;
+        Vector3[] v = [new(a.X, a.Y, a.Z), new(b.X, a.Y, a.Z), new(b.X, a.Y, b.Z), new(a.X, a.Y, b.Z)];
+        Vector3[] n = [Vector3.UnitY, Vector3.UnitY, Vector3.UnitY, Vector3.UnitY];
+        Colour[] c = [Colour.White, Colour.White, Colour.White, Colour.White];
+        return MediaMesh.Upload(new MeshData(v, n, c, [0, 2, 1, 0, 3, 2]));
     }
 
     /// <summary>Cavity ambient occlusion: vertices lower than their neighbourhood get darker.</summary>
-    private float[] ComputeAo()
+    internal static float[] ComputeAo(Terrain _t)
     {
         int vw = _t.Width + 1, vh = _t.Height + 1;
         var ao = new float[vw * vh];
@@ -107,8 +98,8 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
         return ao;
     }
 
-    /// <summary>Draws the sky/void background and the terrain. Call first inside BeginMode3D.</summary>
-    public void Draw(Camera3D cam)
+    /// <summary>Draws the sky/void background and the terrain. Call first inside Draw3D.Begin / End.</summary>
+    public void Draw(Camera3 cam)
     {
         ShadowMap.Frame++;
         ApplyBiome(); // (8b-3)
@@ -148,7 +139,7 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
     /// (seen once = drawn for good: they never change).</summary>
     public void DrawDeposits(Rts.Sim.Snapshot.SnapshotMirror? fog = null)
     {
-        float t = (float)Raylib.GetTime();
+        float t = (float)FrameClock.Time;
         var fv = FrameView.Current;
         if (_depositPos == null)
         {
@@ -169,52 +160,24 @@ public sealed unsafe partial class TerrainRenderer : IDisposable
             bool far = Vector3.DistanceSquared(p, fv.CamPos) > detail2;
             if (d.Type == DepositType.Mass)
             {
-                if (far) { Raylib.DrawPlane(p + new Vector3(0, 0.08f, 0), new Vector2(1.9f), new Color(90, 220, 120, 255)); continue; }
+                if (far) { Draw3D.Plane(p + new Vector3(0, 0.08f, 0), new Vector2(1.9f), new Colour(90, 220, 120, 255)); continue; }
                 byte g = (byte)(170 + 60 * MathF.Sin(t * 2f + d.Pos.X));
-                Raylib.DrawCube(p, 1.9f, 0.1f, 1.9f, new Color(36, 44, 38, 255));
-                Raylib.DrawCube(p + new Vector3(0, 0.03f, 0), 1.2f, 0.1f, 1.2f, new Color((byte)50, g, (byte)80, (byte)255));
-                Raylib.DrawCubeWires(p, 1.9f, 0.12f, 1.9f, new Color(90, 220, 120, 255));
+                Draw3D.Cube(p, 1.9f, 0.1f, 1.9f, new Colour(36, 44, 38, 255));
+                Draw3D.Cube(p + new Vector3(0, 0.03f, 0), 1.2f, 0.1f, 1.2f, new Colour((byte)50, g, (byte)80, (byte)255));
+                Draw3D.CubeWires(p, 1.9f, 0.12f, 1.9f, new Colour(90, 220, 120, 255));
             }
             else
             {
-                if (far) { Raylib.DrawPlane(p + new Vector3(0, 0.08f, 0), new Vector2(3.4f), new Color(230, 180, 50, 255)); continue; }
-                Raylib.DrawCylinder(p, 1.8f, 1.9f, 0.1f, 16, new Color(30, 30, 32, 255));
-                Raylib.DrawCylinder(p + new Vector3(0, 0.02f, 0), 0.9f, 0.9f, 0.1f, 12, new Color(70, 60, 30, 255));
-                Raylib.DrawCylinderWires(p, 2.0f, 2.0f, 0.12f, 16, new Color(230, 180, 50, 255));
+                if (far) { Draw3D.Plane(p + new Vector3(0, 0.08f, 0), new Vector2(3.4f), new Colour(230, 180, 50, 255)); continue; }
+                Draw3D.Cylinder(p, 1.8f, 1.9f, 0.1f, 16, new Colour(30, 30, 32, 255));
+                Draw3D.Cylinder(p + new Vector3(0, 0.02f, 0), 0.9f, 0.9f, 0.1f, 12, new Colour(70, 60, 30, 255));
+                Draw3D.CylinderWires(p, 2.0f, 2.0f, 0.12f, 16, new Colour(230, 180, 50, 255));
             }
         }
     }
 
     /// <summary>Ray vs heightmap: marches along the ray then refines by bisection. Returns null if no hit.</summary>
-    public Vector3? Pick(Ray ray, float maxDist)
-    {
-        float step = 1.0f;
-        float prevT = 0;
-        bool prevAbove = Above(ray.Position);
-        for (float t = step; t < maxDist; t += step)
-        {
-            var p = ray.Position + ray.Direction * t;
-            bool above = Above(p);
-            if (prevAbove && !above)
-            {
-                float lo = prevT, hi = t;
-                for (int i = 0; i < 12; i++)
-                {
-                    float mid = (lo + hi) * 0.5f;
-                    if (Above(ray.Position + ray.Direction * mid)) lo = mid; else hi = mid;
-                }
-                var hit = ray.Position + ray.Direction * hi;
-                if (hit.X < 0 || hit.Z < 0 || hit.X > _t.Width || hit.Z > _t.Height) return null;
-                return hit;
-            }
-            prevAbove = above;
-            prevT = t;
-            if (t > 50) step = 2f;
-        }
-        return null;
-    }
-
-    private bool Above(Vector3 p) => p.Y > MathF.Max(_t.GetHeight(p.X, p.Z), _t.WaterLevel);
+    public Vector3? Pick(Ray3 ray, float maxDist) => GroundPick.Hit(_t, ray, maxDist);
 
     public void Dispose()
     {

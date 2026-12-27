@@ -1,5 +1,6 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Client.Menus;
 using Rts.Sim;
 using Rts.Sim.Data;
@@ -112,7 +113,7 @@ public sealed class ModelStudio
     }
 
     /// <summary>The dry spot near the map centre whose height varies least within <paramref name="reach"/> (grid search).</summary>
-    private static Vector2 FlattestSpot(Terrain t, float reach)
+    internal static Vector2 FlattestSpot(Terrain t, float reach)
     {
         var mid = new Vector2(t.Width * 0.5f, t.Height * 0.5f);
         Vector2 best = mid;
@@ -151,7 +152,7 @@ public sealed class ModelStudio
     private readonly Vector3 _focus;
     private readonly float _defaultDist, _heading;
     private readonly string _out;
-    private readonly List<Image> _shots = new();
+    private readonly List<Picture> _shots = new();
     private int _frame;
     private bool _done;
 
@@ -161,6 +162,8 @@ public sealed class ModelStudio
         var c = cfg.SceneCamera ?? new Vector3(terrain.Width * 0.5f, terrain.Height * 0.5f, 20f);
         _focus = new Vector3(c.X, terrain.GetHeight(c.X, c.Y) + 0.4f * bp.Visual.Size.Y, c.Y);
         _defaultDist = c.Z;
+        if (Gfx.Vulkan && Rendering.UnitModels.IsCadShape(Rendering.UnitModels.ShapeOf(bp), out _))
+            Console.WriteLine($"studio: {bp.Id} has a jointed CAD model, which Vulkan does not draw yet: the pictures show the empty place; --gfx gl draws it");
         _heading = UnitHeading();
         _views = ParseViews(ViewsCli);
         _out = outPath;
@@ -186,12 +189,10 @@ public sealed class ModelStudio
         if (rel <= 0 || rel % Step != 0) return;
         int k = rel / Step - 1;
         if (_done || k != _saved || k >= Shots) return;
-        Rlgl.DrawRenderBatchActive(); // 2D drawn over the scene (--cad-joints) still waits in raylib's batch: a read of the pixels does not flush it
-        var img = Raylib.LoadImageFromScreen();
-        Raylib.ExportImage(img, Numbered((k + 1).ToString()));
+        var img = ShotCapture.ReadScreen(); // with the 2D drawn over the scene (--cad-joints)
+        ShotCapture.Export(img, Numbered((k + 1).ToString()));
         _saved++;
-        if (Shots > SheetShots) Raylib.UnloadImage(img); // a frame sequence: too many images for one sheet
-        else _shots.Add(img);
+        if (Shots <= SheetShots) _shots.Add(img); // more is a frame sequence: too many pictures for one sheet
         if (_shots.Count == Shots) WriteSheet();
     }
 
@@ -206,18 +207,10 @@ public sealed class ModelStudio
     {
         int n = _shots.Count, cols = Math.Min(3, n), rows = (n + cols - 1) / cols;
         int tw = _shots[0].Width / (n > 1 ? 2 : 1), th = _shots[0].Height / (n > 1 ? 2 : 1);
-        var sheet = Raylib.GenImageColor(cols * tw, rows * th, new Color(24, 26, 30, 255));
-        for (int k = 0; k < n; k++)
-        {
-            var tile = Raylib.ImageCopy(_shots[k]);
-            Raylib.ImageResize(ref tile, tw, th);
-            Raylib.ImageDraw(ref sheet, tile, new Rectangle(0, 0, tw, th), new Rectangle((k % cols) * tw, (k / cols) * th, tw, th), Color.White);
-            Raylib.UnloadImage(tile);
-        }
+        var sheet = new Picture(cols * tw, rows * th, new Colour(24, 26, 30, 255));
+        for (int k = 0; k < n; k++) sheet.Draw(_shots[k].Resized(tw, th), k % cols * tw, k / cols * th);
         string path = Numbered("sheet");
-        Raylib.ExportImage(sheet, path);
-        Raylib.UnloadImage(sheet);
-        foreach (var s in _shots) Raylib.UnloadImage(s);
+        ShotCapture.Export(sheet, path);
         _shots.Clear();
         _done = true;
         Console.WriteLine($"studio: {n} shots + sheet saved: {path}");

@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform.Media;
 using Rts.Sim;
 
 namespace Rts.Client;
@@ -63,6 +63,35 @@ public sealed class ShotCapture
         return false;
     }
 
+    /// <summary>(R1) The picture of the frame being drawn. Only before <c>GameWindow.EndFrame</c>: the buffer swap leaves the back
+    /// buffer undefined, and a read after it gave the frame of one or two frames before, which one depending on the
+    /// machine's load.</summary>
+    public static Picture ReadScreen() => Gfx.Vulkan ? Gfx.Frame.ReadScreen() : MediaPicture.FromScreen();
+
+    /// <summary><see cref="ReadScreen"/> to a file (<see cref="Export"/>).</summary>
+    public static bool SaveScreen(string path) => Export(ReadScreen(), path);
+
+    /// <summary>(R1) A picture somebody asked for that cannot be written (no such folder, disk full) ends the client with exit
+    /// code 1: who compares pictures would else take the one of an earlier run.</summary>
+    public static bool Export(Picture picture, string path)
+    {
+        if (Png.TrySave(picture, path)) return true;
+        Console.WriteLine($"PICTURE NOT WRITTEN: {path}");
+        Environment.ExitCode = 1;
+        return false;
+    }
+
+    /// <summary>(VK8) F12: <c>screenshotNNN.png</c> in the current folder, as raylib names it, with the first number that is free (raylib counts
+    /// from 0 in every run and writes over older ones). A folder that cannot be written is a line on the console, and the game goes on.</summary>
+    public static void Keep(Picture picture)
+    {
+        int n = 0;
+        while (File.Exists(KeptName(n))) n++;
+        if (!Png.TrySave(picture, KeptName(n))) Console.Error.WriteLine($"Screenshot not written: {Path.GetFullPath(KeptName(n))}");
+    }
+
+    private static string KeptName(int n) => $"screenshot{n:000}.png";
+
     /// <summary>End of a frame (back buffer complete): saves the view after its measured frames.</summary>
     public void AfterFrame(Rendering.FrameProfiler prof)
     {
@@ -71,11 +100,9 @@ public sealed class ShotCapture
         double ms = prof.GpuWindowMs;
         string stages = prof.TakeWindow().Split('\n').FirstOrDefault(l => l.StartsWith("gpu ms")) ?? "";
         string path = Path.Combine(_dir, $"{_name}_{v.Zoom}.png");
-        var img = Raylib.LoadImageFromScreen();
-        Raylib.ExportImage(img, path);
-        Raylib.UnloadImage(img);
+        bool saved = SaveScreen(path);
         Console.WriteLine($"STAGES {_name} {v.Zoom} {stages}");
-        Console.WriteLine(ShotList.ResultLine(new ShotResult(_name, v.Zoom, ms, path)));
+        if (saved) Console.WriteLine(ShotList.ResultLine(new ShotResult(_name, v.Zoom, ms, path)));
         if (_view == _views.Length - 1) Finished = true;
     }
 }

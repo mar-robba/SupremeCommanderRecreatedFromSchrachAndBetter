@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Sandbox;
@@ -26,33 +26,33 @@ public sealed class SandboxTextField
     public bool HandleInput()
     {
         if (!Focused) return false;
-        bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
+        bool ctrl = UserInput.KeyDown(Key.LeftControl) || UserInput.KeyDown(Key.RightControl);
         if (_skipChars)
         {
             _skipChars = false;
-            while (Raylib.GetCharPressed() != 0) { }
+            while (UserInput.NextChar() != 0) { }
         }
         else
         {
-            for (int ch = Raylib.GetCharPressed(); ch != 0; ch = Raylib.GetCharPressed())
+            for (int ch = UserInput.NextChar(); ch != 0; ch = UserInput.NextChar())
             {
                 if (ch < 32 || ch == 127 || ch == '`') continue; // ` toggles the console
                 if (Text.Length < MaxLength) Text += char.ConvertFromUtf32(ch);
             }
         }
-        if (Raylib.IsKeyPressed(KeyboardKey.Backspace) || Raylib.IsKeyPressedRepeat(KeyboardKey.Backspace))
+        if (UserInput.KeyPressed(Key.Backspace) || UserInput.KeyRepeated(Key.Backspace))
         {
             if (ctrl) DeleteWord();
             else if (Text.Length > 0) Text = Text[..^1];
         }
-        if (ctrl && Raylib.IsKeyPressed(KeyboardKey.W)) DeleteWord();
-        if (ctrl && Raylib.IsKeyPressed(KeyboardKey.U)) Text = "";
-        if (ctrl && Raylib.IsKeyPressed(KeyboardKey.V))
+        if (ctrl && UserInput.KeyPressed(Key.W)) DeleteWord();
+        if (ctrl && UserInput.KeyPressed(Key.U)) Text = "";
+        if (ctrl && UserInput.KeyPressed(Key.V))
         {
-            string clip = (Raylib.GetClipboardText_() ?? "").Replace('\n', ';').Replace("\r", "");
+            string clip = (UserInput.ClipboardText() ?? "").Replace('\n', ';').Replace("\r", "");
             Text = (Text + clip).Length > MaxLength ? (Text + clip)[..MaxLength] : Text + clip;
         }
-        return Raylib.IsKeyPressed(KeyboardKey.Enter) || Raylib.IsKeyPressed(KeyboardKey.KpEnter);
+        return UserInput.KeyPressed(Key.Enter) || UserInput.KeyPressed(Key.KpEnter);
     }
 
     private void DeleteWord()
@@ -63,10 +63,10 @@ public sealed class SandboxTextField
     }
 
     /// <summary>Draws the field (frame, text, blinking caret, placeholder when empty).</summary>
-    public void Draw(Rectangle r, string placeholder, string prefix = "")
+    public void Draw(RectF r, string placeholder, string prefix = "")
     {
-        Raylib.DrawRectangleRec(r, Focused ? new Color(8, 12, 18, 235) : new Color(14, 19, 26, 220));
-        Raylib.DrawRectangleLinesEx(r, 1, Focused ? Ui.Accent : Ui.PanelBorder);
+        Draw2D.RectangleRec(r, Focused ? new Colour(8, 12, 18, 235) : new Colour(14, 19, 26, 220));
+        Draw2D.RectangleLinesEx(r, 1, Focused ? Ui.Accent : Ui.PanelBorder);
         int fs = Ui.F(12);
         float x = r.X + Ui.P(6), y = r.Y + (r.Height - fs) * 0.5f - 1;
         if (prefix.Length > 0)
@@ -84,10 +84,10 @@ public sealed class SandboxTextField
         string shown = Text;
         while (shown.Length > 0 && Ui.Measure(shown, fs) > avail - Ui.P(6)) shown = shown[1..];
         Ui.Text(shown, x, y, fs, Ui.TextColor);
-        if (Focused && (Raylib.GetTime() % 1.0) < 0.55)
+        if (Focused && (FrameClock.Time % 1.0) < 0.55)
         {
             float cx = x + Ui.Measure(shown, fs) + 1;
-            Raylib.DrawRectangle((int)cx, (int)(y + 1), Math.Max(1, (int)Ui.P(1.5f)), fs, Ui.Accent);
+            Draw2D.Rectangle((int)cx, (int)(y + 1), Math.Max(1, (int)Ui.P(1.5f)), fs, Ui.Accent);
         }
     }
 }

@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Client.Audio;
 using Rts.Client.Input;
 using Rts.Client.Menus;
@@ -72,7 +71,7 @@ public static partial class GameApp
         }
         // F1 = help overlay (UI/HelpOverlay); the debug tank spawns are Ctrl+F1 / Ctrl+F2.
         bool f1 = Input.Hotkeys.DebugSpawnOwn.Pressed(), f2 = Input.Hotkeys.DebugSpawnEnemy.Pressed();
-        if ((f1 || f2) && (snap?.Options.Cheats == true || snap?.Sandbox != null) && ctx.PickGround(Raylib.GetMousePosition()) is Vector3 g)
+        if ((f1 || f2) && (snap?.Options.Cheats == true || snap?.Sandbox != null) && ctx.PickGround(FrameClock.Mouse) is Vector3 g)
         {
             int army = f1 ? ctx.LocalArmy : (ctx.LocalArmy + 1) % ctx.ArmyColors.Length;
             ctx.Runner.Enqueue(new DebugSpawnCommand(army, ctx.Db.IndexOf("uef_t1_tank"), new Vector2(g.X, g.Z), 10));

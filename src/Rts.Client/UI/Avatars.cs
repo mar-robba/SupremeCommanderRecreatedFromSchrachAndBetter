@@ -1,6 +1,7 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
+using Rts.Client.Rendering;
 using Rts.Sim.Core;
 using Rts.Sim.Snapshot;
 
@@ -30,7 +31,7 @@ public sealed class Avatars
     private readonly SelectionController _sel;
     private readonly List<UnitView> _eng = new(), _fac = new(), _cmd = new();
     private readonly List<AvatarSlot> _slots = new(3);
-    private readonly Rectangle[] _rects = new Rectangle[3];
+    private readonly RectF[] _rects = new RectF[3];
     private long _lastEng = -1, _lastFac = -1;
     private long _cmdId = -1;
     private float _cmdHealth = -1;
@@ -48,7 +49,7 @@ public sealed class Avatars
     public bool Hit(Vector2 m)
     {
         for (int k = 0; k < _slots.Count; k++)
-            if (Raylib.CheckCollisionPointRec(m, _rects[k])) return true;
+            if (RectF.Contains(m, _rects[k])) return true;
         return false;
     }
 
@@ -73,29 +74,35 @@ public sealed class Avatars
     }
 
     /// <summary>Colour of the health ring: green above 60 %, yellow above 30 %, red below.</summary>
-    public static Color HealthColor(float frac) => frac > 0.6f ? Ui.Good : frac > 0.3f ? Ui.Warn : Ui.Bad;
+    public static Colour HealthColor(float frac) => frac > 0.6f ? Ui.Good : frac > 0.3f ? Ui.Warn : Ui.Bad;
 
     /// <summary>(I5) <paramref name="slot"/> = the <see cref="UiLayout"/> avatar column (empty = hidden).</summary>
-    public void Layout(SimSnapshot snap, Rectangle slot, HudHide hide)
+    public void Layout(SimSnapshot snap, RectF slot, HudHide hide)
     {
         _eng.Clear();
         _fac.Clear();
         _cmd.Clear();
         _slots.Clear();
         if (_ctx.ReadOnly || slot.Width <= 0) return;
-        for (int k = 0; k < snap.UnitCount; k++)
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.Avatars)) // (R1)
         {
-            ref var v = ref snap.Units[k];
-            if (v.Army != _ctx.LocalArmy) continue;
-            var bp = _ctx.Db[v.Bp];
-            if (SelectionFilters.IsCommander(bp, v.Army, _ctx.LocalArmy)) _cmd.Add(v);
-            if (SelectionMath.IsIdleEngineer(bp, v)) _eng.Add(v);
-            else if (SelectionMath.IsIdleFactory(bp, v)) _fac.Add(v);
+            Own(snap, UnitList.Commanders, _cmd);
+            Own(snap, UnitList.IdleEngineers, _eng);
+            Own(snap, UnitList.IdleFactories, _fac);
         }
         TrackCommander();
         Build(_slots, hide, Of(_cmd), Of(_eng), Of(_fac));
         float s = slot.Width, gap = Ui.P(UiLayout.Gap);
-        for (int k = 0; k < _slots.Count; k++) _rects[k] = new Rectangle(slot.X, slot.Y + k * (s + gap), s, s);
+        for (int k = 0; k < _slots.Count; k++) _rects[k] = new RectF(slot.X, slot.Y + k * (s + gap), s, s);
+    }
+
+    private void Own(SimSnapshot snap, UnitList list, List<UnitView> into)
+    {
+        foreach (int slot in _ctx.Snapshots.Poses!.Lists[list])
+        {
+            ref var v = ref snap.At(slot);
+            if (v.Army == _ctx.LocalArmy) into.Add(v);
+        }
     }
 
     private static (int Bp, int Count) Of(List<UnitView> list) => list.Count == 0 ? (-1, 0) : (list[0].Bp, list.Count);
@@ -106,7 +113,7 @@ public sealed class Avatars
         if (_cmd.Count == 0) { _cmdId = -1; _cmdHealth = -1; return; }
         var c = _cmd[0];
         long id = ((long)c.Index << 32) | (uint)c.Gen;
-        if (id == _cmdId && c.HealthFrac < _cmdHealth - 1e-4f) _hitTime = Raylib.GetTime();
+        if (id == _cmdId && c.HealthFrac < _cmdHealth - 1e-4f) _hitTime = FrameClock.Time;
         _cmdId = id;
         _cmdHealth = c.HealthFrac;
     }
@@ -131,22 +138,22 @@ public sealed class Avatars
         }
     }
 
-    private void DrawCommander(Rectangle r)
+    private void DrawCommander(RectF r)
     {
         var c = _cmd[0];
         var st = Ui.Button(r);
-        float flash = FlashAlpha(Raylib.GetTime() - _hitTime);
-        if (flash > 0) Raylib.DrawRectangleRec(r, new Color(230, 40, 30, (int)(150 * flash)));
+        float flash = FlashAlpha(FrameClock.Time - _hitTime);
+        if (flash > 0) Draw2D.RectangleRec(r, new Colour(230, 40, 30, (int)(150 * flash)));
         var ctr = new Vector2(r.X + r.Width * 0.5f, r.Y + r.Height * 0.5f);
         float outer = r.Width * 0.5f - Ui.P(2), inner = outer - Ui.P(3);
-        Raylib.DrawRing(ctr, inner, outer, 0, 360, 36, new Color(0, 0, 0, 170));
+        Draw2D.Ring(ctr, inner, outer, 0, 360, 36, new Colour(0, 0, 0, 170));
         float hf = Math.Clamp(c.HealthFrac, 0, 1);
-        if (hf > 0) Raylib.DrawRing(ctr, inner, outer, -90, -90 + 360 * hf, 36, HealthColor(hf));
+        if (hf > 0) Draw2D.Ring(ctr, inner, outer, -90, -90 + 360 * hf, 36, HealthColor(hf));
         UnitIcons.Draw(Ui.Inset(r, Ui.P(9)), _ctx.Db[c.Bp], compact: true);
         if (st.Left)
         {
             var hs = _cmd.Select(v => new UnitHandle(v.Index, v.Gen)).ToList();
-            double now = Raylib.GetTime();
+            double now = FrameClock.Time;
             if (now - _cmdClickTime < SelectionController.DoubleTapSeconds) _sel.CenterOn(hs);
             else if (Ui.Shift) { foreach (var h in hs) if (!_sel.Selected.Contains(h)) _sel.Selected.Add(h); }
             else _sel.SelectOnly(hs);
@@ -161,7 +168,7 @@ public sealed class Avatars
         }
     }
 
-    private void DrawIdle(Rectangle r, List<UnitView> list, ref long last, string title, string key)
+    private void DrawIdle(RectF r, List<UnitView> list, ref long last, string title, string key)
     {
         if (list.Count == 0) return;
         var st = Ui.Button(r);
@@ -169,8 +176,8 @@ public sealed class Avatars
         string cnt = list.Count.ToString();
         int fs = Ui.F(11);
         float cw = Ui.Measure(cnt, fs, true) + Ui.P(6);
-        var badge = new Rectangle(r.X + r.Width - cw - 2, r.Y + r.Height - fs - Ui.P(4), cw, fs + Ui.P(2));
-        Raylib.DrawRectangleRec(badge, new Color(0, 0, 0, 200));
+        var badge = new RectF(r.X + r.Width - cw - 2, r.Y + r.Height - fs - Ui.P(4), cw, fs + Ui.P(2));
+        Draw2D.RectangleRec(badge, new Colour(0, 0, 0, 200));
         Ui.Text(cnt, badge.X + Ui.P(3), badge.Y + Ui.P(1) - 1, fs, Ui.Warn, true);
         Ui.HotkeyBadge(r, key);
         if (st.Left) Pick(list, ref last, Ui.Shift);

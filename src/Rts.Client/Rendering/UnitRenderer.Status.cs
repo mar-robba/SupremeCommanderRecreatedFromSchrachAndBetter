@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
 
@@ -17,7 +18,7 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public sealed unsafe partial class UnitRenderer
 {
-    private readonly List<(UnitModel model, int index, Vector3 pos, float heading, float turret, float turn, Vector4 col)> _cloaked = new();
+    private readonly List<(UnitModel model, int index, Stance stance, Vector4 col)> _cloaked = new();
     private readonly List<(int index, Vector3 center, float radius)> _stunned = new();
     private readonly List<(Vector3 center, float radius)> _fields = new();
     private static ShaderProgram? _cloakShader; // shared by every game (like Shaders.*)
@@ -26,8 +27,8 @@ public sealed unsafe partial class UnitRenderer
     public int StatusUnits => _cloaked.Count + _stunned.Count + _fields.Count;
 
     /// <summary>Draws the status visuals of the units in <paramref name="cur"/>. Call right after
-    /// <see cref="DrawSubmerged"/> (inside BeginMode3D, same frame as <see cref="Draw"/>).</summary>
-    public void DrawStatus(SimSnapshot cur, SimSnapshot? prev, float alpha, Color[] armyColors)
+    /// <see cref="DrawSubmerged"/> (inside Draw3D.Begin / End, same frame as <see cref="Draw"/>).</summary>
+    public void DrawStatus(PoseTable poses, SimSnapshot cur, float alpha, Colour[] armyColors)
     {
         _cloaked.Clear();
         _stunned.Clear();
@@ -37,23 +38,14 @@ public sealed unsafe partial class UnitRenderer
         var fv = FrameView.Current;
         float time = Atmosphere.Time;
 
-        for (int k = 0; k < cur.UnitCount; k++)
+        using (LoopTimer.Time(UnitLoop.Status)) // (R1)
+        foreach (int slot in poses.Lists[UnitList.Status])
         {
-            ref var v = ref cur.Units[k];
-            if (v.Status == UnitStatus.None) continue;
+            ref var v = ref cur.At(slot);
             var vis = StatusFx.VisualsFor(v.Status, (v.Flags & UnitFlags.UnderConstruction) != 0);
             if (vis == StatusVisual.None) continue;
             var model = Model(v.Bp);
-            Vector3 pos;
-            float heading, turret, turn = 0;
-            if (prev != null && prev.TryGetUnit(v.Index, v.Gen, out var pv))
-            {
-                pos = SnapshotInterpolator.LerpPos(pv.Pos, v.Pos, alpha);
-                turn = Rts.Sim.Core.DMath.AngleDiff(pv.Heading, v.Heading);
-                heading = pv.Heading + turn * alpha;
-                turret = pv.TurretHeading + Rts.Sim.Core.DMath.AngleDiff(pv.TurretHeading, v.TurretHeading) * alpha;
-            }
-            else { pos = v.Pos; heading = v.Heading; turret = v.TurretHeading; }
+            var pos = poses.PlaceAt(v.Index, alpha);
 
             if ((vis & StatusVisual.Field) != 0)
             {
@@ -67,7 +59,7 @@ public sealed unsafe partial class UnitRenderer
                 var col = (uint)v.Army < (uint)armyColors.Length
                     ? new Vector4(armyColors[v.Army].R / 255f, armyColors[v.Army].G / 255f, armyColors[v.Army].B / 255f, 0)
                     : new Vector4(0.7f, 0.7f, 0.7f, 0);
-                _cloaked.Add((model, v.Index, pos, heading, turret, turn, col));
+                _cloaked.Add((model, v.Index, StanceOf(poses, v.Index, alpha), col));
             }
             if ((vis & StatusVisual.Stun) != 0) _stunned.Add((v.Index, center, MathF.Max(0.5f, model.Radius * 0.75f)));
         }
@@ -78,22 +70,22 @@ public sealed unsafe partial class UnitRenderer
         Rlgl.DisableBackfaceCulling();
         if (_fields.Count > 0)
         {
-            Raylib.BeginBlendMode(BlendMode.Alpha);
+            Draw2D.BeginBlend(Blend.Alpha);
             foreach (var (c, r) in _fields) DrawFieldRing(c, r, time, fade);
             Rlgl.DrawRenderBatchActive();
-            Raylib.EndBlendMode();
+            Draw2D.EndBlend();
         }
         Rlgl.EnableBackfaceCulling();
         if (_cloaked.Count > 0) DrawCloaked(fv, fade, time);
         if (_stunned.Count > 0)
         {
             Rlgl.DisableBackfaceCulling();
-            Raylib.BeginBlendMode(BlendMode.Additive);
+            Draw2D.BeginBlend(Blend.Additive);
             int bucket = StatusFx.TimeBucket(time);
             Span<Vector3> pts = stackalloc Vector3[StatusFx.BoltPoints];
             foreach (var (index, c, r) in _stunned) DrawSparks(index, c, r, bucket, fv.CamPos, fade, pts);
             Rlgl.DrawRenderBatchActive();
-            Raylib.EndBlendMode();
+            Draw2D.EndBlend();
             Rlgl.EnableBackfaceCulling();
         }
         Rlgl.EnableDepthMask();
@@ -102,10 +94,9 @@ public sealed unsafe partial class UnitRenderer
     private void DrawCloaked(FrameView fv, float fade, float time)
     {
         // The earlier passes are done: reuse the instance buffers (as DrawSubmerged does).
-        foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); }
-        _active.Clear();
-        foreach (var (model, index, pos, heading, turret, turn, col) in _cloaked)
-            AddUnit(model, index, pos, heading, turret, turn, col, false, 1f, time);
+        ClearActive();
+        foreach (var (model, index, stance, col) in _cloaked)
+            AddUnit(model, index, stance, col, false, 1f, time);
 
         var sp = _cloakShader ??= new ShaderProgram(CloakVs, CloakFs);
         sp.Use();
@@ -113,14 +104,14 @@ public sealed unsafe partial class UnitRenderer
         Atmosphere.Apply(sp, fv);
         sp.Set("fade", fade);
         sp.Use();
-        Raylib.BeginBlendMode(BlendMode.Alpha);
+        Draw2D.BeginBlend(Blend.Alpha);
         foreach (var m in _active)
         {
             m.Body.Draw();
             m.Turret?.Draw();
             DrawCalls += m.Turret != null ? 2 : 1;
         }
-        Raylib.EndBlendMode();
+        Draw2D.EndBlend();
         Rlgl.DisableShader();
     }
 

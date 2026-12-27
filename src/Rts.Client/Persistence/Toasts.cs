@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Persistence;
@@ -26,7 +26,7 @@ public static class Toasts
 
     public static void Draw()
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         while (_incoming.TryDequeue(out var m)) _shown.Add((m.text, m.error, now));
         _shown.RemoveAll(m => now - m.t > Duration);
         if (_shown.Count > 4) _shown.RemoveRange(0, _shown.Count - 4);
@@ -37,8 +37,8 @@ public static class Toasts
             float a = (float)Math.Clamp((Duration - (now - t)) / 0.4, 0, 1);
             float w = Ui.Measure(text, fs, true) + Ui.P(28);
             var r = Ui.R((Ui.Sw - w) * 0.5f, y, w, fs + Ui.P(14));
-            Raylib.DrawRectangleRec(r, new Color(12, 18, 26, (int)(225 * a)));
-            Raylib.DrawRectangleLinesEx(r, 1, ColorUtil.WithAlpha(error ? Ui.Bad : Ui.Accent, (byte)(220 * a)));
+            Draw2D.RectangleRec(r, new Colour(12, 18, 26, (int)(225 * a)));
+            Draw2D.RectangleLinesEx(r, 1, ColorUtil.WithAlpha(error ? Ui.Bad : Ui.Accent, (byte)(220 * a)));
             Ui.TextCentered(text, r, fs, ColorUtil.WithAlpha(error ? Ui.Bad : Ui.TextColor, (byte)(255 * a)), true);
             y += r.Height + Ui.P(6);
         }

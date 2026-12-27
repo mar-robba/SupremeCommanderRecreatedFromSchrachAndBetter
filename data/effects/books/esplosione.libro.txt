@@ -1,0 +1,4 @@
+# Palla di fuoco che si gonfia, sale e si spegne in fumo
+libro	esplosione	1
+griglia	8	8	128
+canali	luce_alta	calore	luce_lati	opacita

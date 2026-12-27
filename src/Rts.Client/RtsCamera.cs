@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Map;
 
 namespace Rts.Client;
@@ -29,7 +29,7 @@ public sealed class RtsCamera
     /// <summary>Closest wheel zoom (owner session 2026-12-17: was 8, now <see cref="CameraZoomMath.MinZoomDistance"/>).</summary>
     public float MinDistance = CameraZoomMath.MinZoomDistance;
     public float MaxDistance;
-    public Camera3D Camera;
+    public Camera3 Camera;
     /// <summary>False in automated screenshot runs so stray desktop input cannot move the camera.</summary>
     public bool InputEnabled = true;
     private readonly Terrain _terrain;
@@ -62,7 +62,7 @@ public sealed class RtsCamera
         _terrain = terrain;
         MaxDistance = MathF.Max(terrain.Width, terrain.Height) * 1.25f;
         Focus = new Vector3(terrain.Width * 0.5f, 0, terrain.Height * 0.5f);
-        Camera = new Camera3D { Up = Vector3.UnitY, FovY = 45f, Projection = CameraProjection.Perspective };
+        Camera = new Camera3 { Up = Vector3.UnitY, FovY = 45f, Projection = Projection.Perspective };
         UpdateCamera();
     }
 
@@ -125,25 +125,25 @@ public sealed class RtsCamera
             UpdateCamera();
             return;
         }
-        var mouse = Raylib.GetMousePosition();
-        bool alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);
-        bool ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
+        var mouse = FrameClock.Mouse;
+        bool alt = UserInput.KeyDown(Key.LeftAlt) || UserInput.KeyDown(Key.RightAlt);
+        bool ctrl = UserInput.KeyDown(Key.LeftControl) || UserInput.KeyDown(Key.RightControl);
         var focusBeforePan = Focus;
         bool bar = CameraSettings.ZoomToCursor == ZoomToCursorMode.Bar;
 
         // Free look (Supreme Commander's Space + mouse, here W): the mouse rotates and tilts round the focus.
         if (KeysEnabled && Input.Hotkeys.FreeLook.Down(0))
         {
-            if (!FreeLooking) { FreeLooking = true; _freeLookMouse = _freeLookLast = mouse; Raylib.HideCursor(); }
+            if (!FreeLooking) { FreeLooking = true; _freeLookMouse = _freeLookLast = mouse; UserInput.HoldPointer(); }
             else
             {
                 CameraZoomMath.FreeLook(ref _targetYaw, ref _targetTilt, mouse - _freeLookLast, bar);
                 _freeLookLast = mouse;
                 // The hidden cursor moves freely (no warp per frame: some systems drop motion after a warp); near
                 // the window edge it goes back to where the look started, so the motion never stops.
-                if (CameraZoomMath.NearEdge(mouse, Raylib.GetScreenWidth(), Raylib.GetScreenHeight()))
+                if (CameraZoomMath.NearEdge(mouse, GameWindow.Width(), GameWindow.Height()))
                 {
-                    Raylib.SetMousePosition((int)_freeLookMouse.X, (int)_freeLookMouse.Y);
+                    UserInput.MovePointer((int)_freeLookMouse.X, (int)_freeLookMouse.Y);
                     _freeLookLast = _freeLookMouse;
                 }
             }
@@ -155,7 +155,7 @@ public sealed class RtsCamera
         if (Input.Hotkeys.Rotate.Down(0)) _targetYaw += 1.6f * dt;
         if (Input.Hotkeys.Rotate.Down(1)) _targetYaw -= 1.6f * dt;
         if (Input.Hotkeys.ResetRotation.Pressed()) _targetYaw = MathF.PI * 0.5f;
-        if (alt && Raylib.IsMouseButtonDown(MouseButton.Middle)) _targetYaw += Raylib.GetMouseDelta().X * 0.006f;
+        if (alt && UserInput.MouseDown(MouseKey.Middle)) _targetYaw += UserInput.MouseDelta().X * 0.006f;
         Yaw += (_targetYaw - Yaw) * (1f - MathF.Exp(-dt * 14f));
 
         // Keyboard / edge pan, speed proportional to zoom. (WASD is left to unit hotkeys: A = attack-move, S = stop.)
@@ -167,9 +167,9 @@ public sealed class RtsCamera
         if (Input.Hotkeys.Pan.Down(1)) move += fwd;
         if (Input.Hotkeys.Pan.Down(2)) move += right;
         if (Input.Hotkeys.Pan.Down(3)) move -= right;
-        if (CameraSettings.EdgeScroll && !FreeLooking && Raylib.IsWindowFocused() && Raylib.IsCursorOnScreen() && !mouseOverUi)
+        if (CameraSettings.EdgeScroll && !FrameClock.Fixed && !FreeLooking && GameWindow.IsFocused() && UserInput.IsCursorOnScreen() && !mouseOverUi)
         {
-            int sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
+            int sw = GameWindow.Width(), sh = GameWindow.Height();
             const int edge = 3;
             if (mouse.X <= edge) move += right;
             if (mouse.X >= sw - edge - 1) move -= right;
@@ -179,10 +179,10 @@ public sealed class RtsCamera
         if (move != Vector3.Zero) { Focus += Vector3.Normalize(move) * pan; _zoomAnchor = null; _recentre = null; }
 
         // Middle mouse drag pans the map.
-        if (!alt && Raylib.IsMouseButtonDown(MouseButton.Middle))
+        if (!alt && UserInput.MouseDown(MouseKey.Middle))
         {
-            var d = Raylib.GetMouseDelta();
-            float k = Distance / Raylib.GetScreenHeight() * 0.9f;
+            var d = UserInput.MouseDelta();
+            float k = Distance / GameWindow.Height() * 0.9f;
             Focus += right * d.X * k + fwd * d.Y * k;
             _zoomAnchor = null;
             _recentre = null;
@@ -197,7 +197,7 @@ public sealed class RtsCamera
             Focus.Z += (FollowPoint.Y - Focus.Z) * kf;
         }
 
-        float wheel = mouseOverUi ? 0 : Raylib.GetMouseWheelMove();
+        float wheel = mouseOverUi ? 0 : UserInput.Wheel();
         if (bar)
         {
             // A pan during a zoom step carries the step along (the homothety moves with the view).
@@ -279,13 +279,13 @@ public sealed class RtsCamera
         if (CameraZoomMath.Arrived(Distance, TargetDistance)) _zoomAnchor = null;
     }
 
-    /// <summary>Ends a free look (key released, cinematic camera, input off): shows the cursor again.</summary>
+    /// <summary>Ends a free look (key released, cinematic camera, input off, a menu or the end of the game): shows the cursor again.</summary>
     public void EndFreeLook()
     {
         if (!FreeLooking) return;
         FreeLooking = false;
-        Raylib.SetMousePosition((int)_freeLookMouse.X, (int)_freeLookMouse.Y);
-        Raylib.ShowCursor();
+        UserInput.MovePointer((int)_freeLookMouse.X, (int)_freeLookMouse.Y);
+        UserInput.ShowCursor();
     }
 
     /// <summary>Cancels a wheel-in recentre (any pan does it).</summary>

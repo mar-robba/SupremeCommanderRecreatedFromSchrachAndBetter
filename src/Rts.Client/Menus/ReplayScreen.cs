@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Persistence;
 using Rts.Client.UI;
@@ -31,7 +31,7 @@ public sealed class ReplayScreen : IScreen
     private int _view = -1;
     private bool _menu;
     private int _frames;
-    private Rectangle _panel, _timeline;
+    private RectF _panel, _timeline;
     private bool _dragging;
     private int _dragTick;
 
@@ -64,7 +64,7 @@ public sealed class ReplayScreen : IScreen
             if (_s.HandleEscapeForPause()) _menu = true;
             else HandleKeys();
         }
-        else if (MenuUi.Key(KeyboardKey.Escape)) _menu = false;
+        else if (MenuUi.KeyPressed(Key.Escape)) _menu = false;
 
         _s.Frame(dt, interactive: !_menu);
         MenuUi.BeginFrame();
@@ -79,9 +79,9 @@ public sealed class ReplayScreen : IScreen
 
     private void HandleKeys()
     {
-        if (Hotkeys.ReplayPause.Keys.Any(MenuUi.Key)) _s.Runner.Paused = !_s.Runner.Paused;
-        if (Hotkeys.ReplaySpeedUp.Keys.Any(MenuUi.Key)) SetSpeed(_speed + 1);
-        if (Hotkeys.ReplaySpeedDown.Keys.Any(MenuUi.Key)) SetSpeed(_speed - 1);
+        if (Hotkeys.ReplayPause.Keys.Any(MenuUi.KeyPressed)) _s.Runner.Paused = !_s.Runner.Paused;
+        if (Hotkeys.ReplaySpeedUp.Keys.Any(MenuUi.KeyPressed)) SetSpeed(_speed + 1);
+        if (Hotkeys.ReplaySpeedDown.Keys.Any(MenuUi.KeyPressed)) SetSpeed(_speed - 1);
     }
 
     private void SetSpeed(int i)
@@ -160,10 +160,10 @@ public sealed class ReplayScreen : IScreen
             float lx = r.X + Ui.P(8);
             if (a >= 0)
             {
-                Raylib.DrawRectangle((int)lx, (int)(r.Y + (rh - Ui.P(9)) * 0.5f), (int)Ui.P(9), (int)Ui.P(9), ColorUtil.FromRgba(players[a].Color));
+                Draw2D.Rectangle((int)lx, (int)(r.Y + (rh - Ui.P(9)) * 0.5f), (int)Ui.P(9), (int)Ui.P(9), ColorUtil.FromRgba(players[a].Color));
                 lx += Ui.P(14);
             }
-            Ui.Text(label, lx, r.Y + (rh - lf) * 0.5f - 1, lf, sel ? Color.White : Ui.TextColor, sel);
+            Ui.Text(label, lx, r.Y + (rh - lf) * 0.5f - 1, lf, sel ? Colour.White : Ui.TextColor, sel);
             if (a >= 0 && Ui.Hover(r)) Ui.Tooltip(r, players[a].Name, $"See what {players[a].Name} saw (fog of war)\nSelection and resources follow this army", above: true);
             vx += lw + Ui.P(4);
         }
@@ -191,39 +191,39 @@ public sealed class ReplayScreen : IScreen
         if (_dragging)
         {
             _dragTick = TickAt(Ui.Mouse.X);
-            if (!Raylib.IsMouseButtonDown(MouseButton.Left))
+            if (!UserInput.MouseDown(MouseKey.Left))
             {
                 _dragging = false;
                 Seek(_dragTick);
             }
         }
-        Raylib.DrawRectangleRec(r, new Color(8, 11, 16, 255));
+        Draw2D.RectangleRec(r, new Colour(8, 11, 16, 255));
         float frac = Math.Clamp((tick - start) / (float)(end - start), 0f, 1f);
-        Raylib.DrawRectangle((int)r.X, (int)r.Y, (int)(r.Width * frac), (int)r.Height, new Color(70, 130, 190, 255));
+        Draw2D.Rectangle((int)r.X, (int)r.Y, (int)(r.Width * frac), (int)r.Height, new Colour(70, 130, 190, 255));
         if (_player.DesyncTick >= 0)
         {
             float dx = r.X + r.Width * Math.Clamp((_player.DesyncTick - start) / (float)(end - start), 0f, 1f);
-            Raylib.DrawRectangle((int)dx, (int)r.Y, (int)(r.X + r.Width - dx), (int)r.Height, new Color(200, 50, 40, 120));
+            Draw2D.Rectangle((int)dx, (int)r.Y, (int)(r.X + r.Width - dx), (int)r.Height, new Colour(200, 50, 40, 120));
         }
-        Raylib.DrawRectangleLinesEx(r, 1, Ui.PanelBorder);
+        Draw2D.RectangleLinesEx(r, 1, Ui.PanelBorder);
         int knobTick = _dragging ? _dragTick : IsSeeking(out int target) ? target : tick;
         float kx = r.X + r.Width * Math.Clamp((knobTick - start) / (float)(end - start), 0f, 1f);
         bool hot = _dragging || Ui.Hover(hit);
-        Raylib.DrawRectangleRec(Ui.R(kx - Ui.P(4), r.Y - Ui.P(5), Ui.P(8), r.Height + Ui.P(10)), hot ? Color.White : new Color(180, 200, 220, 255));
+        Draw2D.RectangleRec(Ui.R(kx - Ui.P(4), r.Y - Ui.P(5), Ui.P(8), r.Height + Ui.P(10)), hot ? Colour.White : new Colour(180, 200, 220, 255));
         if (Ui.Hover(hit) && !_dragging)
             Ui.Tooltip(hit, $"Seek to {SaveText.Length((TickAt(Ui.Mouse.X) - start) / 10f)}", "Click or drag (going back re-simulates from the nearest checkpoint)", above: true);
     }
 
-    private static void DrawPlayPause(Rectangle r, bool paused)
+    private static void DrawPlayPause(RectF r, bool paused)
     {
         var c = new Vector2(r.X + r.Width * 0.5f, r.Y + r.Height * 0.5f);
         float s = r.Height * 0.28f;
         if (paused)
-            Raylib.DrawTriangle(new Vector2(c.X - s * 0.8f, c.Y - s), new Vector2(c.X - s * 0.8f, c.Y + s), new Vector2(c.X + s, c.Y), Color.White);
+            Draw2D.Triangle(new Vector2(c.X - s * 0.8f, c.Y - s), new Vector2(c.X - s * 0.8f, c.Y + s), new Vector2(c.X + s, c.Y), Colour.White);
         else
         {
-            Raylib.DrawRectangle((int)(c.X - s * 0.8f), (int)(c.Y - s), (int)(s * 0.6f), (int)(2 * s), Color.White);
-            Raylib.DrawRectangle((int)(c.X + s * 0.2f), (int)(c.Y - s), (int)(s * 0.6f), (int)(2 * s), Color.White);
+            Draw2D.Rectangle((int)(c.X - s * 0.8f), (int)(c.Y - s), (int)(s * 0.6f), (int)(2 * s), Colour.White);
+            Draw2D.Rectangle((int)(c.X + s * 0.2f), (int)(c.Y - s), (int)(s * 0.6f), (int)(2 * s), Colour.White);
         }
     }
 
@@ -248,9 +248,9 @@ public sealed class ReplayScreen : IScreen
             string t = $"DESYNC at tick {_player.DesyncTick}: the replay no longer matches the recorded game";
             y -= fs + Ui.P(12);
             var r = Ui.R(_panel.X, y, _panel.Width, fs + Ui.P(12));
-            Raylib.DrawRectangleRec(r, new Color(150, 28, 24, 235));
-            Raylib.DrawRectangleLinesEx(r, 1, new Color(255, 120, 100, 255));
-            Ui.TextCentered(Ui.Fit(t, r.Width - Ui.P(12), fs, true), r, fs, Color.White, true);
+            Draw2D.RectangleRec(r, new Colour(150, 28, 24, 235));
+            Draw2D.RectangleLinesEx(r, 1, new Colour(255, 120, 100, 255));
+            Ui.TextCentered(Ui.Fit(t, r.Width - Ui.P(12), fs, true), r, fs, Colour.White, true);
         }
     }
 
@@ -292,7 +292,7 @@ public sealed class ReplayScreen : IScreen
     /// <summary>(E13) Game seconds per wall second over the last ~0.5 s (the HUD's real rate at high speeds).</summary>
     private float RealRate(int tick)
     {
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         if (_rateTick < 0 || tick < _rateTick) { _rateTick = tick; _rateClock = now; return _rate; }
         if (now - _rateClock >= 0.5)
         {

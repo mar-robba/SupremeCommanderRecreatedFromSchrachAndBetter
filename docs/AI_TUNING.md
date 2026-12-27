@@ -4,9 +4,9 @@ How the AI is measured, and every tuning result so far. How the AI works is in A
 before changing the AI or unit balance, so you don't repeat experiments that already failed.
 
 Status: from 2026-11-11 to 2026-11-16 improving the AI was not a goal of the project (owner decision), so the unmet
-goals and "next step" notes below are a record of wave 5. On 2026-11-16 the owner lifted that rule: the AI work is
-planned in [ROADMAP2.md](ROADMAP2.md) (section 3; modules A8-A13 in [roadmap2/track-A-ai-tests.md](roadmap2/track-A-ai-tests.md)),
-each module with an acceptance number fixed before it starts and at most 3 measuring rounds.
+goals and "next step" notes below are a record of wave 5. On 2026-11-16 the owner lifted that rule and
+on 2026-12-24 put it back: **the AI is not developed further**; the modules A9-A13 stay in the plan marked "not to be
+done" ([ROADMAP2.md](ROADMAP2.md) section 3). The method below serves only to see whether AI matches still run.
 
 ## Method: many games, never one
 

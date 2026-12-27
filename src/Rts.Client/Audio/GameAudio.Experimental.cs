@@ -1,4 +1,3 @@
-using Raylib_cs;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -27,7 +26,7 @@ public sealed partial class GameAudio
     public void PlayExperimentalAlert()
     {
         if (!_engine.Ready) return;
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         if (now - _lastExperimentalAlert < 4.0) return;
         _lastExperimentalAlert = now;
         PlayUi(SoundId.ExperimentalAlert);

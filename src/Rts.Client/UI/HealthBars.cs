@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Rendering;
 using Rts.Sim.Combat;
 using Rts.Sim.Snapshot;
@@ -26,22 +26,12 @@ public static class HealthBars
     /// <summary>Health fraction below which a unit counts as damaged.</summary>
     public const float DamagedBelow = 0.999f;
 
-    public static readonly Color ShieldCol = new(90, 190, 255, 255);
-    public static readonly Color ShieldDownCol = new(120, 120, 150, 255);
+    public static readonly Colour ShieldCol = new(90, 190, 255, 255);
+    public static readonly Colour ShieldDownCol = new(120, 120, 150, 255);
 
     /// <summary>Zoom band of the camera (pure).</summary>
     public static Zoom ZoomOf(float camDistance, bool meshesVisible) =>
         !meshesVisible || camDistance > IconRenderer.IconDistance ? Zoom.Icon : camDistance > CloseDistance ? Zoom.Mid : Zoom.Close;
-
-    /// <summary>Whether a unit gets a bar (pure): never at icon zoom; "always" = every unit; close = damaged, selected or
-    /// building units; mid = selected units.</summary>
-    public static bool Show(Zoom z, bool selected, bool damaged, bool building, bool always) => z switch
-    {
-        Zoom.Icon => false,
-        _ when always || selected => true,
-        Zoom.Close => damaged || building,
-        _ => false,
-    };
 
     /// <summary>Bar width in pixels (pure): the unit's size class (world radius, scaled by the UI scale) sets a band
     /// of 0.5-1.6 × a base width; within it the bar follows the unit's screen size, so it stays readable at mid zoom
@@ -57,7 +47,7 @@ public static class HealthBars
     public static float Height(float uiScale) => MathF.Max(2f, MathF.Round(3f * uiScale));
 
     /// <summary>Health colour: green above half, amber above a quarter, red below (the HUD's Good / Warn / Bad).</summary>
-    public static Color HealthColor(float f) => f > 0.5f ? Ui.Good : f > 0.25f ? Ui.Warn : Ui.Bad;
+    public static Colour HealthColor(float f) => f > 0.5f ? Ui.Good : f > 0.25f ? Ui.Warn : Ui.Bad;
 
     /// <summary>Top-left of the health bar of a unit centred at <paramref name="s"/> with screen radius
     /// <paramref name="screenRadius"/>: just above its selection bracket (pure).</summary>
@@ -67,37 +57,43 @@ public static class HealthBars
         return new Vector2(MathF.Round(s.X - width * 0.5f), MathF.Round(top));
     }
 
-    private static readonly Dictionary<long, int> ShieldOf = new();
-    private static readonly Color Back = new(0, 0, 0, 200);
-    private static readonly Color Empty = new(40, 40, 40, 200);
+    private static readonly SlotSet Visit = new(), Shielded = new();
+    private static int[] _shieldOf = []; // by slot, for those of Shielded
+    private static readonly Colour Back = new(0, 0, 0, 200);
+    private static readonly Colour Empty = new(40, 40, 40, 200);
 
     /// <summary>2D pass, after the icons: bars or icon ticks of the units in <paramref name="cur"/>.</summary>
-    public static void Draw(GameContext ctx, HashSet<long> selected, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void Draw(GameContext ctx, SlotSet selected, SimSnapshot cur, float alpha)
     {
         float dist = ctx.Camera.Distance;
         var zoom = ZoomOf(dist, IconRenderer.MeshesVisible(dist));
         bool always = Menus.AppSettings.Current.AlwaysHealthBars;
         var cam = ctx.Camera.Camera;
-        float sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
+        float sw = GameWindow.Width(), sh = GameWindow.Height();
         var pj = OrderOverlay.ScreenProjector.From(cam, sw, sh);
-        if (zoom == Zoom.Icon) { DrawTicks(ctx, cur, prev, alpha, pj); return; }
-        if (!always && zoom == Zoom.Mid && selected.Count == 0) return;
+        if (zoom == Zoom.Icon) { DrawTicks(ctx, cur, alpha, pj); return; }
+        if (!always && zoom == Zoom.Mid && selected.Next(0) < 0) return;
         var right = Vector3.Normalize(Vector3.Cross(cam.Target - cam.Position, cam.Up));
-        ShieldOf.Clear();
-        for (int i = 0; i < cur.ShieldCount; i++) ShieldOf[SelectionBrackets.Key(cur.Shields[i].Unit, cur.Shields[i].Gen)] = i;
+        var poses = ctx.Snapshots.Poses!;
+        Shielded.Clear();
+        if (_shieldOf.Length < cur.SlotToView.Length) _shieldOf = new int[cur.SlotToView.Length];
+        for (int i = 0; i < cur.ShieldCount; i++)
+        {
+            Shielded.Add(cur.Shields[i].Unit);
+            _shieldOf[cur.Shields[i].Unit] = i;
+        }
+        Candidates(Visit, poses.Lists, cur, selected, zoom, always);
         float S = Ui.S, h = Height(S), sh2 = MathF.Max(2f, MathF.Round(2f * S)), pip = MathF.Max(2f, MathF.Round(3f * S));
         RectBatch.Begin();
-        for (int k = 0; k < cur.UnitCount; k++)
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.HealthBars)) // (R1)
+        for (int slot = Visit.Next(0); slot >= 0; slot = Visit.Next(slot + 1))
         {
-            ref var v = ref cur.Units[k];
-            long key = SelectionBrackets.Key(v.Index, v.Gen);
-            bool sel = selected.Contains(key);
+            ref var v = ref cur.At(slot);
+            bool sel = selected.Contains(slot), hasShield = Shielded.Contains(slot);
             bool building = (v.Flags & UnitFlags.UnderConstruction) != 0;
-            bool hasShield = ShieldOf.TryGetValue(key, out int si);
-            bool damaged = v.HealthFrac < DamagedBelow || (hasShield && (!cur.Shields[si].Up || cur.Shields[si].HpFrac < DamagedBelow));
-            if (!Show(zoom, sel, damaged, building, always)) continue;
+            int si = hasShield ? _shieldOf[slot] : -1;
             var bp = ctx.Db[v.Bp];
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
+            var pos = poses.PlaceAt(slot, alpha);
             var centre = pos + new Vector3(0, bp.Visual.Size.Y * 0.5f, 0);
             if (!pj.Project(centre, out var s) || !pj.OnScreen(s, 80)) continue;
             float wr = SelectionBrackets.Radius(bp), rpx = wr * pj.PixelsPerUnit(centre, right);
@@ -125,33 +121,52 @@ public static class HealthBars
             {
                 float y = o.Y + h + 2;
                 RectBatch.Rect(o.X - 1, y - 1, w + 2, sh2 + 2, Back);
-                RectBatch.Rect(o.X, y, MathF.Round(w * Math.Clamp(v.Fuel, 0f, 1f)), sh2, v.Fuel > 0.25f ? new Color(235, 165, 60, 255) : new Color(235, 70, 50, 255));
+                RectBatch.Rect(o.X, y, MathF.Round(w * Math.Clamp(v.Fuel, 0f, 1f)), sh2, v.Fuel > 0.25f ? new Colour(235, 165, 60, 255) : new Colour(235, 70, 50, 255));
             }
         }
         RectBatch.End();
     }
 
+    /// <summary>The units that get a bar, on the screen or not (pure): none at icon zoom; "always" = every unit; close = selected, damaged
+    /// (the shield too) or under construction; mid = selected.</summary>
+    public static void Candidates(SlotSet into, UnitLists lists, SimSnapshot cur, SlotSet selected, Zoom zoom, bool always)
+    {
+        into.Clear();
+        if (zoom == Zoom.Icon) return;
+        if (always)
+        {
+            into.Add(lists[UnitList.Structures]);
+            into.Add(lists[UnitList.Mobiles]);
+            return;
+        }
+        for (int s = selected.Next(0); s >= 0; s = selected.Next(s + 1)) into.Add(s);
+        if (zoom != Zoom.Close) return;
+        into.Add(lists[UnitList.Hurt]);
+        for (int i = 0; i < cur.ShieldCount; i++)
+            if (!cur.Shields[i].Up || cur.Shields[i].HpFrac < DamagedBelow) into.Add(cur.Shields[i].Unit);
+    }
+
     /// <summary>Icon zoom: a thin health tick under the icon of each damaged or building unit.</summary>
-    private static void DrawTicks(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha, OrderOverlay.ScreenProjector pj)
+    private static void DrawTicks(GameContext ctx, SimSnapshot cur, float alpha, OrderOverlay.ScreenProjector pj)
     {
         float fade = IconRenderer.IconFade(ctx.Camera.Distance);
         if (fade <= 0.02f) return;
         float th = MathF.Max(2f, MathF.Round(2f * Ui.S));
         byte a = (byte)(230 * fade);
         RectBatch.Begin();
-        for (int k = 0; k < cur.UnitCount; k++)
+        var poses = ctx.Snapshots.Poses!;
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.HealthTicks)) // (R1)
+        foreach (int slot in poses.Lists[UnitList.Hurt])
         {
-            ref var v = ref cur.Units[k];
+            if (!pj.Project(poses.PlaceAt(slot, alpha), out var s) || !pj.OnScreen(s, 40)) continue;
+            ref var v = ref cur.At(slot);
             bool building = (v.Flags & UnitFlags.UnderConstruction) != 0;
-            if (v.HealthFrac >= DamagedBelow && !building) continue;
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
-            if (!pj.Project(pos, out var s) || !pj.OnScreen(s, 40)) continue;
             float size = IconRenderer.SizeOf(v.Bp), w = MathF.Round(size * 0.7f);
             float x = MathF.Round(s.X - w * 0.5f), y = MathF.Round(s.Y + size * 0.5f + 1);
             float f = Math.Clamp(building ? v.BuildFrac : v.HealthFrac, 0f, 1f);
             var col = building ? Ui.BuildBlue : HealthColor(f);
-            RectBatch.Rect(x - 1, y - 1, w + 2, th + 2, new Color((byte)0, (byte)0, (byte)0, (byte)(180 * fade)));
-            RectBatch.Rect(x, y, MathF.Round(w * f), th, new Color(col.R, col.G, col.B, a));
+            RectBatch.Rect(x - 1, y - 1, w + 2, th + 2, new Colour((byte)0, (byte)0, (byte)0, (byte)(180 * fade)));
+            RectBatch.Rect(x, y, MathF.Round(w * f), th, new Colour(col.R, col.G, col.B, a));
         }
         RectBatch.End();
     }

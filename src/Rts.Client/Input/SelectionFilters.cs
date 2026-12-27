@@ -1,4 +1,6 @@
-using Raylib_cs;
+using Rts.Client.Rendering;
+using Rts.Platform;
+using Rts.Sim.Snapshot;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.World;
@@ -85,7 +87,7 @@ public static class SelectionFilters
                 if (snap.TryGetUnit(h.Index, h.Generation, out var v)) types.Add(TypeKey(v.Army, v.Bp));
             if (types.Count == 0) return 0;
         }
-        int sw = Raylib.GetScreenWidth(), sh = Raylib.GetScreenHeight();
+        var screen = ScreenSelection.Of(ctx);
         var picked = new List<UnitHandle>();
         for (int k = 0; k < snap.UnitCount; k++)
         {
@@ -93,11 +95,7 @@ public static class SelectionFilters
             if (!Matches(f, ctx.Db[u.Bp], u.Army, ctx.LocalArmy, types)) continue;
             // Class filters skip units still being built (in the factory); "same types" behaves like a double-click.
             if (f != SelectionFilter.SameTypes && (u.Flags & UnitFlags.UnderConstruction) != 0) continue;
-            if (onScreen)
-            {
-                var sp = Raylib.GetWorldToScreen(u.Pos, ctx.Camera.Camera);
-                if (sp.X < 0 || sp.Y < 0 || sp.X > sw || sp.Y > sh) continue;
-            }
+            if (onScreen && !screen.OnScreen(in u)) continue;
             picked.Add(new UnitHandle(u.Index, u.Gen));
         }
         if (picked.Count == 0) return 0;
@@ -112,9 +110,9 @@ public static class SelectionFilters
     {
         var snap = ctx.Snapshots.Current;
         var picked = new List<UnitHandle>();
-        for (int k = 0; k < snap.UnitCount; k++)
+        foreach (int slot in ctx.Snapshots.Poses!.Lists[UnitList.Commanders])
         {
-            ref var u = ref snap.Units[k];
+            ref var u = ref snap.At(slot);
             if (IsCommander(ctx.Db[u.Bp], u.Army, ctx.LocalArmy)) picked.Add(new UnitHandle(u.Index, u.Gen));
         }
         if (picked.Count == 0) return false;

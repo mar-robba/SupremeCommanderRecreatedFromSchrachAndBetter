@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Rendering;
 using Rts.Client.UI;
@@ -59,9 +59,9 @@ public sealed partial class SandboxController : IDisposable
     private int _wait;
     private bool _cameraLocked, _cameraWasEnabled;
     private string _toast = "";
-    private Color _toastColor;
+    private Colour _toastColor;
     private double _toastTime = -10;
-    private Rectangle _panelBtn, _consoleBtn, _helpRect;
+    private RectF _panelBtn, _consoleBtn, _helpRect;
 
     public SandboxController(GameContext ctx, SelectionController selection, ClientOptions opt)
     {
@@ -121,7 +121,7 @@ public sealed partial class SandboxController : IDisposable
         bool searchFocused = Panel.SearchFocused;
         if (Hotkeys.SandboxPanel.Pressed()) TogglePanel();
         if (Hotkeys.SandboxConsole.PressedIndex() is int ci && (ci == 0 || ci > 0 && !searchFocused)) ToggleConsole();
-        if (Raylib.IsKeyPressed(KeyboardKey.Escape))
+        if (UserInput.KeyPressed(Key.Escape))
         {
             if (ConsoleUi.Focused) ConsoleUi.Hide();
             else if (Panel.SearchFocused) Panel.UnfocusSearch();
@@ -136,16 +136,16 @@ public sealed partial class SandboxController : IDisposable
 
         bool overMine = Panel.MouseOver() || ConsoleUi.MouseOver() || (HelpVisible && Ui.Hover(_helpRect))
                         || (!Panel.Visible && (Ui.Hover(_panelBtn) || Ui.Hover(_consoleBtn)));
-        if (HelpVisible && Raylib.IsMouseButtonPressed(MouseButton.Left) && !Panel.MouseOver()) HelpVisible = false;
+        if (HelpVisible && UserInput.MousePressed(MouseKey.Left) && !Panel.MouseOver()) HelpVisible = false;
 
         if (Tool != SandboxTool.None)
         {
             Selection.InputBlocked = true;
             if (!overUi && !overMine)
             {
-                if (Raylib.IsMouseButtonPressed(MouseButton.Left) && Ctx.PickGround(Raylib.GetMousePosition()) is Vector3 g)
+                if (UserInput.MousePressed(MouseKey.Left) && Ctx.PickGround(FrameClock.Mouse) is Vector3 g)
                     ApplyTool(new Vector2(g.X, g.Z));
-                else if (Raylib.IsMouseButtonPressed(MouseButton.Right)) CancelTool();
+                else if (UserInput.MousePressed(MouseKey.Right)) CancelTool();
             }
         }
         if (TextFocused)
@@ -470,25 +470,25 @@ public sealed partial class SandboxController : IDisposable
     public void Info(string msg) => Feedback(msg, SandboxConsole.Kind.Info, Ui.TextColor);
     public void Error(string msg) => Feedback(msg, SandboxConsole.Kind.Error, Ui.Bad);
 
-    private void Feedback(string msg, SandboxConsole.Kind kind, Color c)
+    private void Feedback(string msg, SandboxConsole.Kind kind, Colour c)
     {
         ConsoleUi.Print(msg, kind);
         _toast = msg;
         _toastColor = c;
-        _toastTime = Raylib.GetTime();
+        _toastTime = FrameClock.Time;
         System.Console.WriteLine("[sandbox] " + msg);
     }
 
     private void DrawToast()
     {
-        double age = Raylib.GetTime() - _toastTime;
+        double age = FrameClock.Time - _toastTime;
         if (age > 3.0 || _toast.Length == 0 || ConsoleUi.Open) return;
         byte a = (byte)(255 * Math.Clamp((3.0 - age) / 0.5, 0, 1));
         int fs = Ui.F(13);
         float w = Ui.Measure(_toast, fs, true) + Ui.P(24);
         var r = Ui.R((Ui.Sw - w) * 0.5f, Ui.P(62), w, fs + Ui.P(12));
-        Raylib.DrawRectangleRec(r, new Color(8, 12, 18, (int)(a * 0.8f)));
-        Raylib.DrawRectangleLinesEx(r, 1, ColorUtil.WithAlpha(_toastColor, (byte)(a / 2)));
+        Draw2D.RectangleRec(r, new Colour(8, 12, 18, (int)(a * 0.8f)));
+        Draw2D.RectangleLinesEx(r, 1, ColorUtil.WithAlpha(_toastColor, (byte)(a / 2)));
         Ui.TextCentered(_toast, r, fs, ColorUtil.WithAlpha(_toastColor, a), true);
     }
 
@@ -498,10 +498,10 @@ public sealed partial class SandboxController : IDisposable
     public void DrawTool3D()
     {
         if (Tool == SandboxTool.None) return;
-        if (Ctx.PickGround(Raylib.GetMousePosition()) is not Vector3 g) return;
+        if (Ctx.PickGround(FrameClock.Mouse) is not Vector3 g) return;
         var p = new Vector2(g.X, g.Z);
-        Raylib.BeginMode3D(Ctx.Camera.Camera);
-        float t = (float)Raylib.GetTime();
+        Draw3D.Begin(Ctx.Camera.Camera);
+        float t = (float)FrameClock.Time;
         switch (Tool)
         {
             case SandboxTool.Spawn:
@@ -509,11 +509,11 @@ public sealed partial class SandboxController : IDisposable
                 var bp = Ctx.Db[_toolBp];
                 float cell = MathF.Max(MathF.Max(bp.FootprintX, bp.FootprintZ), bp.IsStructure ? 2f : 1.6f) + (bp.IsStructure ? 1f : 0.6f);
                 float r = MathF.Max(1.5f, MathF.Sqrt(_toolCount) * cell * 0.62f);
-                var col = (uint)_toolArmy < (uint)Ctx.ArmyColors.Length ? Ctx.ArmyColors[_toolArmy] : Color.White;
+                var col = (uint)_toolArmy < (uint)Ctx.ArmyColors.Length ? Ctx.ArmyColors[_toolArmy] : Colour.White;
                 GroundCircle(p, r, ColorUtil.WithAlpha(col, 230));
                 GroundCircle(p, r * (0.25f + 0.1f * MathF.Sin(t * 5f)), ColorUtil.WithAlpha(col, 160));
                 float h = Ctx.Terrain.GetSurfaceHeight(p);
-                Raylib.DrawLine3D(new Vector3(p.X, h, p.Y), new Vector3(p.X, h + 4f, p.Y), col);
+                Draw3D.Line(new Vector3(p.X, h, p.Y), new Vector3(p.X, h + 4f, p.Y), col);
                 break;
             }
             case SandboxTool.Nuke:
@@ -521,24 +521,24 @@ public sealed partial class SandboxController : IDisposable
                 _missileRings ??= StrategicApi.NukeRings(Ctx.Db, StrategicApi.NukeSiloOf(Ctx.Db, LocalFaction()));
                 var (inner, outer) = _toolInstant || _missileRings.Value.Outer <= 0
                     ? (SandboxSystem.NukeInnerRadius, SandboxSystem.NukeOuterRadius) : _missileRings.Value;
-                GroundCircle(p, inner, new Color(255, 70, 40, 230));
-                GroundCircle(p, outer, new Color(255, 170, 60, 200));
-                GroundCircle(p, 3f + MathF.Abs(MathF.Sin(t * 4f)) * 3f, new Color(255, 60, 40, 255));
+                GroundCircle(p, inner, new Colour(255, 70, 40, 230));
+                GroundCircle(p, outer, new Colour(255, 170, 60, 200));
+                GroundCircle(p, 3f + MathF.Abs(MathF.Sin(t * 4f)) * 3f, new Colour(255, 60, 40, 255));
                 break;
             }
             case SandboxTool.Clear:
-                GroundCircle(p, _toolRadius, new Color(120, 220, 255, 220));
-                GroundCircle(p, _toolRadius * 0.96f, new Color(120, 220, 255, 90));
+                GroundCircle(p, _toolRadius, new Colour(120, 220, 255, 220));
+                GroundCircle(p, _toolRadius * 0.96f, new Colour(120, 220, 255, 90));
                 break;
             case SandboxTool.Group:
                 DrawGroupTool3D(p);
                 break;
         }
-        Raylib.EndMode3D();
+        Draw3D.End();
     }
 
     /// <summary>Circle that follows the terrain surface.</summary>
-    private void GroundCircle(Vector2 c, float r, Color col)
+    private void GroundCircle(Vector2 c, float r, Colour col)
     {
         int n = Math.Clamp((int)(r * 2.5f), 24, 160);
         Vector3 prev = default;
@@ -547,7 +547,7 @@ public sealed partial class SandboxController : IDisposable
             float a = i * MathF.Tau / n;
             var q = Ctx.Terrain.Clamp(c + new Vector2(MathF.Cos(a), MathF.Sin(a)) * r);
             var v = new Vector3(q.X, Ctx.Terrain.GetSurfaceHeight(q) + 0.35f, q.Y);
-            if (i > 0) Raylib.DrawLine3D(prev, v, col);
+            if (i > 0) Draw3D.Line(prev, v, col);
             prev = v;
         }
     }
@@ -568,7 +568,7 @@ public sealed partial class SandboxController : IDisposable
         float w = Ui.Measure(s, fs, true) + Ui.P(12);
         var r = Ui.R(m.X + Ui.P(18), m.Y + Ui.P(18), w, fs + Ui.P(8));
         if (r.X + r.Width > Ui.Sw) r.X = m.X - r.Width - Ui.P(8);
-        Raylib.DrawRectangleRec(r, new Color(8, 12, 18, 210));
+        Draw2D.RectangleRec(r, new Colour(8, 12, 18, 210));
         Ui.Text(s, r.X + Ui.P(6), r.Y + Ui.P(3), fs, Tool == SandboxTool.Nuke ? Ui.Warn : Ui.TextColor, true);
         Ui.Text("right click / Esc: cancel", r.X + Ui.P(6), r.Y + r.Height + Ui.P(1), Ui.F(9.5f), Ui.TextFaint);
     }
@@ -582,7 +582,7 @@ public sealed partial class SandboxController : IDisposable
         float bw = Ui.P(118), bh = Ui.P(24), y = Ui.P(58);
         _panelBtn = Ui.R(Ui.Sw - Ui.P(6) - bw, y, bw, bh);
         _consoleBtn = Ui.R(_panelBtn.X - Ui.P(6) - bw, y, bw, bh);
-        var b = Ui.Button(_panelBtn, true, false, new Color(70, 52, 20, 255));
+        var b = Ui.Button(_panelBtn, true, false, new Colour(70, 52, 20, 255));
         Ui.TextCentered("SANDBOX  F9", _panelBtn, Ui.F(11), Ui.Warn, true);
         if (b.Left) TogglePanel();
         b = Ui.Button(_consoleBtn, true, ConsoleUi.Open);

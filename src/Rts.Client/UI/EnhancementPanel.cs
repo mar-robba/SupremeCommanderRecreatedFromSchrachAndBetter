@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.Input;
 using Rts.Sim.Commander;
@@ -23,9 +23,9 @@ namespace Rts.Client.UI;
 public sealed class EnhancementPanel
 {
     /// <summary>Color of enhancement progress (here and in <see cref="UnitPanel"/>).</summary>
-    public static readonly Color EnhanceColor = new(90, 215, 220, 255);
-    private static readonly Color InstalledTint = new(38, 92, 84, 255);
-    private static readonly Color BuildingTint = new(40, 70, 104, 255);
+    public static readonly Colour EnhanceColor = new(90, 215, 220, 255);
+    private static readonly Colour InstalledTint = new(38, 92, 84, 255);
+    private static readonly Colour BuildingTint = new(40, 70, 104, 255);
 
     private readonly GameContext _ctx;
     private readonly SelectionController _sel;
@@ -38,8 +38,8 @@ public sealed class EnhancementPanel
     private SimSnapshot? _lookupSnap;
     private readonly EnhancementChain.UnitLookup _lookup;
     private readonly Action<Command> _send;
-    private static readonly Color SwapText = new(240, 200, 120, 255);
-    private Rectangle _r;
+    private static readonly Colour SwapText = new(240, 200, 120, 255);
+    private RectF _r;
     private bool _visible;
 
     public EnhancementPanel(GameContext ctx, SelectionController sel)
@@ -60,16 +60,16 @@ public sealed class EnhancementPanel
 
     /// <summary>Is the strip shown this frame, and where (valid after <see cref="Layout"/>).</summary>
     public bool Visible => _visible;
-    public Rectangle Rect => _visible ? _r : default;
+    public RectF Rect => _visible ? _r : default;
 
     /// <summary>True if the strip is shown and contains <paramref name="m"/> (the HUD blocks world input there).</summary>
-    public bool Hit(Vector2 m) => _visible && Raylib.CheckCollisionPointRec(m, _r);
+    public bool Hit(Vector2 m) => _visible && RectF.Contains(m, _r);
 
     /// <summary>
     /// Recomputes the selection and the strip rectangle inside the <see cref="UiLayout"/> slot: left edge
     /// <paramref name="x"/>, slid left (not past the slot) so it fits; bottom edge = the slot's.
     /// </summary>
-    public void Layout(SimSnapshot snap, bool show, Rectangle slot, float x)
+    public void Layout(SimSnapshot snap, bool show, RectF slot, float x)
     {
         show &= slot.Width > 0;
         float bottom = slot.Y + slot.Height, right = slot.X + slot.Width;
@@ -162,12 +162,12 @@ public sealed class EnhancementPanel
             Ui.Text(EnhancementSlots.Name((EnhancementSlot)s), x, y, lfs, Ui.TextFaint, true);
             float by = y + lfs + Ui.P(3);
             for (int k = 0; k < _slots[s].Count; k++)
-                DrawButton(new Rectangle(MathF.Round(x + k * (bs + Gap)), MathF.Round(by), bs, bs), _slots[s][k], snap);
+                DrawButton(new RectF(MathF.Round(x + k * (bs + Gap)), MathF.Round(by), bs, bs), _slots[s][k], snap);
             x += cw + ColGap;
         }
         float sx = x - ColGap * 0.5f;
-        Raylib.DrawLineEx(new Vector2(sx, r.Y + Ui.P(8)), new Vector2(sx, r.Y + r.Height - Ui.P(8)), 1, new Color(60, 76, 94, 255));
-        DrawStatus(new Rectangle(x, y, r.X + r.Width - Pad - x, r.Y + r.Height - Ui.P(8) - y), snap);
+        Draw2D.LineEx(new Vector2(sx, r.Y + Ui.P(8)), new Vector2(sx, r.Y + r.Height - Ui.P(8)), 1, new Colour(60, 76, 94, 255));
+        DrawStatus(new RectF(x, y, r.X + r.Width - Pad - x, r.Y + r.Height - Ui.P(8) - y), snap);
     }
 
     private bool LookupUnit(UnitHandle h, out UnitBlueprint bp, out bool busy)
@@ -182,7 +182,7 @@ public sealed class EnhancementPanel
 
     private enum State { Locked, Available, Installed, Building, Swap }
 
-    private void DrawButton(Rectangle br, int e, SimSnapshot snap)
+    private void DrawButton(RectF br, int e, SimSnapshot snap)
     {
         var db = _ctx.Db;
         var x = _base!.Enhancements[e];
@@ -201,11 +201,11 @@ public sealed class EnhancementPanel
         if (nBuild > 0) frac /= nBuild;
 
         bool locked = state == State.Locked;
-        var tint = state switch { State.Installed => InstalledTint, State.Building => BuildingTint, _ => (Color?)null };
+        var tint = state switch { State.Installed => InstalledTint, State.Building => BuildingTint, _ => (Colour?)null };
         var st = Ui.Button(br, !locked, state is State.Installed or State.Building || (nInst > 0 && state == State.Available), tint);
         var textCol = state switch
         {
-            State.Installed => new Color(150, 245, 225, 255),
+            State.Installed => new Colour(150, 245, 225, 255),
             State.Building => EnhanceColor,
             State.Available => Ui.TextColor,
             State.Swap => SwapText,
@@ -217,15 +217,15 @@ public sealed class EnhancementPanel
         {
             // Small "installed" corner mark.
             float c = Ui.P(7);
-            Raylib.DrawTriangle(new Vector2(br.X + br.Width - c - 2, br.Y + 2), new Vector2(br.X + br.Width - 2, br.Y + c + 2),
-                new Vector2(br.X + br.Width - 2, br.Y + 2), new Color(110, 230, 190, 255));
+            Draw2D.Triangle(new Vector2(br.X + br.Width - c - 2, br.Y + 2), new Vector2(br.X + br.Width - 2, br.Y + c + 2),
+                new Vector2(br.X + br.Width - 2, br.Y + 2), new Colour(110, 230, 190, 255));
         }
         if (state == State.Building)
         {
             float bh = Ui.P(4);
-            var pr = new Rectangle(br.X + 2, br.Y + br.Height - bh - 2, br.Width - 4, bh);
-            Raylib.DrawRectangleRec(pr, new Color(8, 10, 14, 230));
-            Raylib.DrawRectangleRec(new Rectangle(pr.X, pr.Y, MathF.Max(1, pr.Width * Math.Clamp(frac, 0, 1)), bh), EnhanceColor);
+            var pr = new RectF(br.X + 2, br.Y + br.Height - bh - 2, br.Width - 4, bh);
+            Draw2D.RectangleRec(pr, new Colour(8, 10, 14, 230));
+            Draw2D.RectangleRec(new RectF(pr.X, pr.Y, MathF.Max(1, pr.Width * Math.Clamp(frac, 0, 1)), bh), EnhanceColor);
         }
         if (_units.Count > 1 && nInst > 0 && nInst < _units.Count)
         {
@@ -318,7 +318,7 @@ public sealed class EnhancementPanel
             ]),
             new($"Build time {Ui.Num(x.BuildTime)} at build power {Ui.Num(rate)} (engineers can assist)", Ui.TextFaint, 11),
         };
-        if (!string.IsNullOrWhiteSpace(x.Description)) lines.Add(new TipLine(x.Description, new Color(200, 215, 230, 255), 12));
+        if (!string.IsNullOrWhiteSpace(x.Description)) lines.Add(new TipLine(x.Description, new Colour(200, 215, 230, 255), 12));
         if (x.PrerequisiteIndex >= 0)
         {
             var pre = _base.Enhancements[x.PrerequisiteIndex];
@@ -346,7 +346,7 @@ public sealed class EnhancementPanel
                 break;
             }
             case State.Installed:
-                lines.Add(new TipLine(_units.Count > 1 && nInst < _units.Count ? $"Installed on {nInst} of {_units.Count} units" : "Installed", new Color(150, 245, 225, 255), 12, true));
+                lines.Add(new TipLine(_units.Count > 1 && nInst < _units.Count ? $"Installed on {nInst} of {_units.Count} units" : "Installed", new Colour(150, 245, 225, 255), 12, true));
                 lines.Add(new TipLine($"Right-click: remove everything in the {EnhancementSlots.Name(x.Slot).ToLowerInvariant()} slot (instant, no refund)", Ui.TextFaint, 11));
                 break;
             default:
@@ -369,7 +369,7 @@ public sealed class EnhancementPanel
     }
 
     /// <summary>Right part: progress + Cancel while enhancing, else a short usage hint.</summary>
-    private void DrawStatus(Rectangle r, SimSnapshot snap)
+    private void DrawStatus(RectF r, SimSnapshot snap)
     {
         int fs = Ui.F(11.5f), sfs = Ui.F(10.5f);
         if (_enhancing.Count > 0)
@@ -393,10 +393,10 @@ public sealed class EnhancementPanel
             Ui.Text(Ui.Fit($"Enhancing: {what}", r.Width, fs, true), r.X, r.Y, fs, EnhanceColor, true);
             float barH = Ui.P(16), cw = Ui.P(62);
             float by = r.Y + r.Height - barH;
-            Ui.Bar(new Rectangle(r.X, by, r.Width - cw - Ui.P(6), barH), avg, EnhanceColor,
+            Ui.Bar(new RectF(r.X, by, r.Width - cw - Ui.P(6), barH), avg, EnhanceColor,
                 $"{avg * 100:0}%" + (cnt > 1 ? $"  ({cnt})" : ""));
-            var cr = new Rectangle(r.X + r.Width - cw, by, cw, barH);
-            var st = Ui.Button(cr, true, false, new Color(90, 40, 36, 255));
+            var cr = new RectF(r.X + r.Width - cw, by, cw, barH);
+            var st = Ui.Button(cr, true, false, new Colour(90, 40, 36, 255));
             Ui.TextCentered("Cancel", cr, Ui.F(11), Ui.TextColor, true);
             if (st.Left)
             {

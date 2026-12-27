@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 using Rts.Client.Persistence;
 using Rts.Client.Sandbox;
@@ -46,12 +46,12 @@ public sealed class InGameSaveUi
 
     public void QuickSave() => Save(SaveStore.QuickSaveName);
 
-    public void Save(string name, string? toast = null)
+    public void Save(string name, string? toast = null, Action<string?>? done = null)
     {
         if (_s.Recording == null) return;
         if (NetSave != null) { NetSave(name); return; }
         var cam = _s.Ctx.Camera;
-        _s.Recording.Save(_s.Runner, name, ClientGameData.From(_s.Config, new Vector3(cam.Focus.X, cam.Focus.Z, cam.TargetDistance)), toast: toast);
+        _s.Recording.Save(_s.Runner, name, ClientGameData.From(_s.Config, new Vector3(cam.Focus.X, cam.Focus.Z, cam.TargetDistance)), done, toast);
     }
 
     /// <summary>
@@ -61,12 +61,26 @@ public sealed class InGameSaveUi
     /// </summary>
     public void AutosaveStep(bool ended)
     {
-        bool forced = _opt.AutosaveEvery > 0;
-        var snap = _s.Snapshots.Current;
-        if (snap == null || !Autosave.Allowed(AppSettings.Current.Autosave, forced, _s.Recording != null, _s.Ctx.ReadOnly,
-                _s.Config.Sandbox, _s.Config.Scene != null, _opt.ScreenshotPath != null, ended || snap.WinningTeam >= 0)) return;
-        _autosave ??= new Autosave(forced ? _opt.AutosaveEvery : Autosave.DefaultIntervalTicks);
-        if (_s.Recording is not { NoFiles: true } && _autosave.Due(snap.Tick)) Save(_autosave.NextSlot(), "Autosaved");
+        if (!MayAutosave(ended)) return;
+        _autosave ??= new Autosave(_opt.AutosaveEvery > 0 ? _opt.AutosaveEvery : Autosave.DefaultIntervalTicks);
+        if (_autosave.Due(_s.Snapshots.Current.Tick)) Save(_autosave.NextSlot(), "Autosaved");
+    }
+
+    private bool MayAutosave(bool ended) =>
+        _s.Snapshots.Current is { } snap && _s.Recording is not { NoFiles: true }
+        && Autosave.Allowed(AppSettings.Current.Autosave, _opt.AutosaveEvery > 0, _s.Recording != null, _s.Ctx.ReadOnly,
+            _s.Config.Sandbox, _s.Config.Scene != null, _opt.ScreenshotPath != null, ended || snap.WinningTeam >= 0);
+
+    /// <summary>(VK4) One autosave more, now, also in the pause menu: <see cref="IScreen.SaveAtTheEnd"/>.</summary>
+    public string? SaveAtTheEnd(bool ended, Action<string?> done)
+    {
+        if (!MayAutosave(ended)) return null;
+        _s.Runner.Stop(); // so Save takes the world at once: a fault while the game closes cannot lose it
+        // A sim that stopped on an error stands still between two systems: it never reached another autosave either.
+        if (_s.Runner.Fault != null) return null;
+        if ((_autosave ?? new Autosave()).SlotAtTheEnd(_s.Runner.Tick) is not { } slot) return Autosave.LeftOutAtTheEnd;
+        Save(slot, done: done);
+        return null;
     }
 
     /// <summary>Loads the quicksave (its header is checked first so a bad file doesn't end the current game).</summary>
@@ -96,7 +110,7 @@ public sealed class InGameSaveUi
 
     public void OpenDialog()
     {
-        _field = new SandboxTextField { Text = SaveText.DefaultSaveName(_s.Config, DateTime.Now), MaxLength = 60 };
+        _field = new SandboxTextField { Text = SaveText.DefaultSaveName(_s.Config, FrameClock.Fixed ? new DateTime(2026, 1, 1) : DateTime.Now), MaxLength = 60 };
         _field.Focus();
         try { _existing = SaveStore.ListSaves().Where(e => e.Info != null).ToList(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _existing = new(); }
@@ -139,7 +153,7 @@ public sealed class InGameSaveUi
                 var e = _existing[i];
                 var r = Ui.R(p.X + pad, y, w - 2 * pad, rowH - Ui.P(3));
                 bool hover = Ui.Hover(r);
-                Raylib.DrawRectangleRec(r, hover ? new Color(36, 52, 72, 230) : new Color(18, 25, 34, 200));
+                Draw2D.RectangleRec(r, hover ? new Colour(36, 52, 72, 230) : new Colour(18, 25, 34, 200));
                 int fs = Ui.F(11.5f);
                 Ui.Text(Ui.Fit(SaveText.Title(e), r.Width * 0.62f, fs, true), r.X + Ui.P(8), r.Y + (r.Height - fs) * 0.5f - 1, fs, Ui.TextColor, true);
                 Ui.TextRight(SaveText.Date(e.Info!.CreatedUtc), r.X + r.Width - Ui.P(8), r.Y + (r.Height - fs) * 0.5f - 1, fs, Ui.TextDim);
@@ -158,6 +172,6 @@ public sealed class InGameSaveUi
             CloseDialog();
             return;
         }
-        if (MenuUi.BigButton(cancelR, "Cancel") || MenuUi.Key(KeyboardKey.Escape)) CloseDialog();
+        if (MenuUi.BigButton(cancelR, "Cancel") || MenuUi.KeyPressed(Key.Escape)) CloseDialog();
     }
 }

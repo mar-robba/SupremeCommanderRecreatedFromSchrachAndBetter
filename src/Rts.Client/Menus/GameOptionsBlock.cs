@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 using Rts.Sim;
 
@@ -21,7 +21,7 @@ public static class GameOptionsBlock
     private static int Rows(int columns) => (Items + columns - 1) / columns;
 
     /// <summary>Draws the panel; returns true if an editable option changed this frame.</summary>
-    public static bool Draw(Rectangle p, GameOptions o, bool editable, int columns, string? note = null)
+    public static bool Draw(RectF p, GameOptions o, bool editable, int columns, string? note = null)
     {
         Ui.Panel(p);
         Ui.PanelTitle(p, "Game options");
@@ -52,7 +52,7 @@ public static class GameOptionsBlock
         return changed;
     }
 
-    private static bool DrawItem(int i, float lx, Rectangle cell, GameOptions o, bool editable)
+    private static bool DrawItem(int i, float lx, RectF cell, GameOptions o, bool editable)
     {
         switch (i)
         {
@@ -183,7 +183,7 @@ public static class GameOptionsBlock
         return list[((i + d) % list.Length + list.Length) % list.Length];
     }
 
-    private static int Item(string label, float lx, Rectangle cell, string value, bool editable, Color? color, string tipTitle, string tip)
+    private static int Item(string label, float lx, RectF cell, string value, bool editable, Colour? color, string tipTitle, string tip)
     {
         MenuUi.Label(label, lx, cell.Y, cell.Height);
         int d = 0;
@@ -193,7 +193,7 @@ public static class GameOptionsBlock
         return d;
     }
 
-    private static bool Toggle(string label, float lx, Rectangle cell, bool on, bool editable, string tipTitle, string tip)
+    private static bool Toggle(string label, float lx, RectF cell, bool on, bool editable, string tipTitle, string tip)
     {
         MenuUi.Label(label, lx, cell.Y, cell.Height);
         var r = Ui.R(cell.X, cell.Y, MathF.Min(cell.Width, Ui.P(64)), cell.Height);
@@ -227,7 +227,7 @@ public static class GameOptionsBlock
         return caps[((i + d) % caps.Length + caps.Length) % caps.Length];
     }
 
-    private static Color? VictoryColor(VictoryCondition v) => v == VictoryCondition.Sandbox ? Ui.Warn : null;
+    private static Colour? VictoryColor(VictoryCondition v) => v == VictoryCondition.Sandbox ? Ui.Warn : null;
 
     public static string Describe(VictoryCondition v) => v switch
     {

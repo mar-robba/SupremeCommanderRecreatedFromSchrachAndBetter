@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Map;
 
 namespace Rts.Client.Rendering;
@@ -12,7 +12,7 @@ namespace Rts.Client.Rendering;
 /// burning debris, a long-lived scorch decal with a molten core, and lingering smoke drifting away.
 /// <para>Owned by <see cref="EffectsRenderer"/>: <see cref="Spawn"/> on the event, <see cref="Update"/> with game dt,
 /// <see cref="Build"/> inside the particle pass (adds quads to the shared particle batches), <see cref="DrawOverlay"/>
-/// in 2D after EndMode3D. Smoke puffs live in a private pool (sorted back-to-front and shaded every frame by height in
+/// in 2D after Draw3D.End. Smoke puffs live in a private pool (sorted back-to-front and shaded every frame by height in
 /// the cloud, sun and fire glow); fire/sparks/debris go to the shared <see cref="ParticleSystem"/>. Ground layers are
 /// grids draped on the terrain so big rings/decals are not cut by hills.</para>
 /// <para>Budget per blast at peak: ~600 private puffs (pool capped at <see cref="MaxPuffs"/>) + ~500 shared particles,
@@ -86,7 +86,7 @@ public sealed class NukeFx
 
     private static float EaseOut(float x, float p) => 1f - MathF.Pow(1f - Math.Clamp(x, 0f, 1f), p);
 
-    private static Color Col(Vector3 c, float a) =>
+    private static Colour Col(Vector3 c, float a) =>
         new((byte)Math.Clamp(c.X * 255, 0, 255), (byte)Math.Clamp(c.Y * 255, 0, 255), (byte)Math.Clamp(c.Z * 255, 0, 255), (byte)Math.Clamp(a * 255, 0, 255));
 
     private float Lod => Math.Clamp(_ps.Lod, 0.5f, 1f);
@@ -454,7 +454,7 @@ public sealed class NukeFx
     }
 
     /// <summary>Camera-facing quad pulled toward the camera (size compensated) so the ground does not cut it.</summary>
-    private void Glow(FrameView fv, Vector3 c, float size, Color col, float shape)
+    private void Glow(FrameView fv, Vector3 c, float size, Colour col, float shape)
     {
         if (col.A == 0) return;
         var toCam = fv.CamPos - c;
@@ -471,12 +471,14 @@ public sealed class NukeFx
 
     /// <summary>A square of half-size <paramref name="half"/> as an n x n grid draped on the terrain (uv continuous over
     /// the grid, so radial particle shapes map onto the whole square); cells outside the shape circle or the map are skipped.</summary>
-    private void Drape(QuadBatch batch, FrameView fv, Vector3 c, float half, Color col, float shape, float seed, float lift)
+    private void Drape(EffectQuads batch, FrameView fv, Vector3 c, float half, Colour col, float shape, float seed, float lift)
     {
         if (col.A == 0 || half <= 0.01f || !fv.SphereVisible(c, half * 1.42f)) return;
         int n = Math.Clamp((int)(half / 3.5f), 6, 40);
         float cell = 2f * half / n, inv = 1f / n;
         lift += cell * 0.06f;
+        if (batch is Scene.EffectRows rows) { rows.Net(c, half, n, lift, col, shape, seed); return; } // the vertex shader reads the heights
+        var quads = (QuadBatch)batch;
         float x0 = c.X - half, z0 = c.Z - half;
         float mapW = _terrain.Width, mapH = _terrain.Height;
         Span<float> row0 = stackalloc float[n + 1];
@@ -494,7 +496,7 @@ public sealed class NukeFx
                 float dx = xc - c.X, dz = zc - c.Z;
                 if (dx * dx + dz * dz > reach * reach) continue;
                 if (xc < 0 || zc < 0 || xc > mapW || zc > mapH) continue;
-                batch.Add(new Vector3(xa, row0[i], za), new Vector3(xb, row0[i + 1], za), new Vector3(xb, row1[i + 1], zb), new Vector3(xa, row1[i], zb),
+                quads.Add(new Vector3(xa, row0[i], za), new Vector3(xb, row0[i + 1], za), new Vector3(xb, row1[i + 1], zb), new Vector3(xa, row1[i], zb),
                     col, shape, seed, new Vector4(i * inv, j * inv, (i + 1) * inv, (j + 1) * inv));
             }
             var tmp = row0; row0 = row1; row1 = tmp;
@@ -511,13 +513,13 @@ public sealed class NukeFx
         return MathF.Max(h, _ps.GroundAt(new Vector3(x + d, 0, z + d)));
     }
 
-    /// <summary>Full-screen flash (2D, call after EndMode3D): white, warming as it fades over ~0.65 s of real time.</summary>
+    /// <summary>Full-screen flash (2D, call after Draw3D.End): white, warming as it fades over ~0.65 s of real time.</summary>
     public void DrawOverlay()
     {
         if (_flash <= 0.002f) return;
         float a = _flash * _flash;
-        var col = new Color((byte)255, (byte)(222 + 33 * _flash), (byte)(170 + 85 * _flash), (byte)(a * 235));
-        Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), col);
-        _flash = MathF.Max(0, _flash - Raylib.GetFrameTime() / 0.65f);
+        var col = new Colour((byte)255, (byte)(222 + 33 * _flash), (byte)(170 + 85 * _flash), (byte)(a * 235));
+        Draw2D.Rectangle(0, 0, GameWindow.Width(), GameWindow.Height(), col);
+        _flash = MathF.Max(0, _flash - FrameClock.Dt / 0.65f);
     }
 }

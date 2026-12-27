@@ -15,7 +15,7 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public sealed unsafe partial class UnitRenderer
 {
-    private readonly List<(UnitModel model, int index, Vector3 pos, float heading, float turret, Vector4 col)> _submerged = new();
+    private readonly List<(UnitModel model, int index, Stance stance, Vector4 col)> _submerged = new();
     private static ShaderProgram? _subShader; // shared by every game (like Shaders.*)
 
     /// <summary>Submerged units drawn last frame (after the water).</summary>
@@ -25,7 +25,7 @@ public sealed unsafe partial class UnitRenderer
         _terrain != null && !model.Structure && !model.Air && pos.Y < _terrain.WaterLevel - 0.5f;
 
     /// <summary>Draws the submerged units collected by <see cref="Draw"/>. Call right after the water (inside
-    /// BeginMode3D, same frame).</summary>
+    /// Draw3D.Begin, same frame).</summary>
     public void DrawSubmerged()
     {
         if (_submerged.Count == 0 || _terrain == null) return;
@@ -34,10 +34,9 @@ public sealed unsafe partial class UnitRenderer
         var fv = FrameView.Current;
         float time = Atmosphere.Time;
         // The opaque pass is done: reuse the instance buffers.
-        foreach (var m in _active) { m.Body.Clear(); m.Turret?.Clear(); }
-        _active.Clear();
-        foreach (var (model, index, pos, heading, turret, col) in _submerged)
-            AddUnit(model, index, pos, heading, turret, 0, col with { W = pos.Y + model.MinY - 0.1f }, false, 1f, time);
+        ClearActive();
+        foreach (var (model, index, stance, col) in _submerged)
+            AddUnit(model, index, stance, col with { W = stance.Pos.Y + model.MinY - 0.1f }, false, 1f, time);
 
         var sp = _subShader ??= new ShaderProgram(SubVs, SubFs);
         Rlgl.DrawRenderBatchActive();
@@ -49,14 +48,14 @@ public sealed unsafe partial class UnitRenderer
         FogRenderer.Bind(sp);
         sp.Use();
         Rlgl.DisableDepthMask();
-        Raylib.BeginBlendMode(BlendMode.Alpha);
+        Draw2D.BeginBlend(Blend.Alpha);
         foreach (var m in _active)
         {
             m.Body.Draw();
             m.Turret?.Draw();
             DrawCalls += m.Turret != null ? 2 : 1;
         }
-        Raylib.EndBlendMode();
+        Draw2D.EndBlend();
         Rlgl.EnableDepthMask();
         Rlgl.DisableShader();
     }

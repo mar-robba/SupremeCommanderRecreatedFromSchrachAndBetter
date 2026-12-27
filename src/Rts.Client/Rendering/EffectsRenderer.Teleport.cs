@@ -114,15 +114,15 @@ public sealed partial class EffectsRenderer
     }
 
     /// <summary>Per-frame charge visuals; call while the projectile batch is open (between _proj.Begin and Draw).</summary>
-    private void TeleportFrame(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
+    private void TeleportFrame(float dt, PoseTable poses, SimSnapshot cur, float alpha, FrameView fv)
     {
         float step = 0;
         if (dt > 0) { _tpAcc += dt; if (_tpAcc >= 0.05f) { step = MathF.Min(_tpAcc, 0.25f); _tpAcc = 0; } }
         float time = Atmosphere.Time;
-        for (int i = 0; i < cur.UnitCount; i++)
+        using (LoopTimer.Time(UnitLoop.Teleport)) // (R1)
+        foreach (int slot in poses.Lists[UnitList.Teleporting])
         {
-            ref var v = ref cur.Units[i];
-            if (v.TeleportFrac < 0 || (uint)v.Bp >= (uint)_ctx.Db.Count) continue;
+            ref var v = ref cur.At(slot);
             var bp = _ctx.Db[v.Bp];
             float f = Math.Clamp(v.TeleportFrac, 0f, 1f);
             float s = Math.Clamp(bp.Radius, 0.8f, 6f), h = MathF.Max(1f, bp.Visual.Size.Y);
@@ -130,7 +130,7 @@ public sealed partial class EffectsRenderer
             var c = TpColor(v.Army);
             if (_ctx.Controls(v.Army) && v.OrderCount > 0 && cur.Orders[v.OrderStart].Type == OrderType.Teleport)
                 TeleportDestFrame(cur.Orders[v.OrderStart].Pos, s, f, c, t, fv);
-            var pos = UnitRenderer.Interpolate(v, prev, alpha).pos;
+            var pos = poses.PlaceAt(slot, alpha);
             if (fv.SphereVisible(pos, s * 6f + h)) TeleportChargeFrame(pos, s, h, f, c, t, step, fv);
         }
     }

@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.AI;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
@@ -8,7 +8,7 @@ namespace Rts.Client.UI;
 /// <summary>(A8) Where the intent overlay's cards go: one card per AI army, stacked down the right edge under the top
 /// bar, as many recent-decision rows as fit (5 down to 0), a second column when one is not enough. Pure (no raylib
 /// calls; tested in <c>AiIntentOverlayTests</c>).</summary>
-public readonly record struct AiIntentLayout(Rectangle[] Cards, int Shown, int RecentRows, float LineH, float TitleH, float Pad)
+public readonly record struct AiIntentLayout(RectF[] Cards, int Shown, int RecentRows, float LineH, float TitleH, float Pad)
 {
     /// <summary>Rows every card has besides the recent decisions: plan, objective, economy, latest choices.</summary>
     public const int FixedRows = 4;
@@ -42,12 +42,12 @@ public readonly record struct AiIntentLayout(Rectangle[] Cards, int Shown, int R
         int rowsPerCol = Math.Max(1, (int)((avail + gap) / (h + gap)));
         int perColumn = fit ? (cards + cols - 1) / cols : rowsPerCol;
         int shown = Math.Min(cards, perColumn * cols);
-        var rects = new Rectangle[shown];
+        var rects = new RectF[shown];
         for (int i = 0; i < shown; i++)
         {
             int col = i / perColumn, row = i % perColumn;
             float x = screenW - margin - w - col * (w + gap);
-            rects[i] = new Rectangle(MathF.Round(x), MathF.Round(top + row * (h + gap)), MathF.Round(w), MathF.Round(h));
+            rects[i] = new RectF(MathF.Round(x), MathF.Round(top + row * (h + gap)), MathF.Round(w), MathF.Round(h));
         }
         return new AiIntentLayout(rects, shown, recent, Font(12, s) + Px(4, s), Px(5, s) + Font(11, s) + Px(4, s), Px(8, s));
     }

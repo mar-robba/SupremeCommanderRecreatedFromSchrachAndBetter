@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Input;
 
 namespace Rts.Client.UI;
@@ -56,14 +56,14 @@ public sealed class HelpOverlay
     {
         _frame++;
         if (Hotkeys.Help.Pressed()) Toggle();
-        else if (Open && Raylib.IsKeyPressed(KeyboardKey.Escape)) Open = false;
+        else if (Open && UserInput.KeyPressed(Key.Escape)) Open = false;
     }
 
     public void Draw()
     {
         if (!Open) return;
         var groups = Content(_ctx.ReadOnly, _ctx.ControlAnyArmy);
-        Raylib.DrawRectangle(0, 0, Ui.Sw, Ui.Sh, new Color(0, 0, 0, 150));
+        Draw2D.Rectangle(0, 0, Ui.Sw, Ui.Sh, new Colour(0, 0, 0, 150));
         float w = MathF.Min(Ui.Sw - Ui.P(32), Ui.P(1180)), h = MathF.Min(Ui.Sh - Ui.P(70), Ui.P(660));
         var p = Ui.R((Ui.Sw - w) * 0.5f, MathF.Max(Ui.P(36), (Ui.Sh - h) * 0.5f), w, h);
         Ui.Panel(p);
@@ -71,14 +71,14 @@ public sealed class HelpOverlay
         Ui.TextRight("F1 / Esc / click: close", p.X + p.Width - Ui.P(16), p.Y + Ui.P(16), Ui.F(11), Ui.TextFaint);
 
         // Pick the largest font that fits (3 columns, groups flow top to bottom).
-        var body = new Rectangle(p.X + Ui.P(16), p.Y + Ui.P(44), p.Width - Ui.P(32), p.Height - Ui.P(56));
+        var body = new RectF(p.X + Ui.P(16), p.Y + Ui.P(44), p.Width - Ui.P(32), p.Height - Ui.P(56));
         int cols = body.Width > Ui.P(900) ? 3 : 2;
         float colW = (body.Width - (cols - 1) * Ui.P(18)) / cols;
         float f = 12f;
         while (f > 9f && !Layout(groups, body, cols, colW, f, draw: false)) f -= 0.5f;
         Layout(groups, body, cols, colW, f, draw: true);
 
-        if (_frame != _openedFrame && (Raylib.IsMouseButtonPressed(MouseButton.Left) || Raylib.IsMouseButtonPressed(MouseButton.Right)))
+        if (_frame != _openedFrame && (UserInput.MousePressed(MouseKey.Left) || UserInput.MousePressed(MouseKey.Right)))
         {
             Open = false;
             Ui.ConsumeClicks();
@@ -86,7 +86,7 @@ public sealed class HelpOverlay
     }
 
     /// <summary>Lays out (and optionally draws) the groups; false if they don't fit.</summary>
-    private static bool Layout(List<(string Group, List<(string Keys, string Action, bool Mouse)> Lines)> groups, Rectangle body, int cols, float colW, float fontPx, bool draw)
+    private static bool Layout(List<(string Group, List<(string Keys, string Action, bool Mouse)> Lines)> groups, RectF body, int cols, float colW, float fontPx, bool draw)
     {
         int fs = Ui.F(fontPx), ft = Ui.F(fontPx + 1.5f);
         float keyW = Ui.P(fontPx * 9.5f), lineH = fs + Ui.P(3);
@@ -114,7 +114,7 @@ public sealed class HelpOverlay
             if (draw)
             {
                 Ui.Text(group.ToUpperInvariant(), x, y, ft, Ui.Accent, true);
-                Raylib.DrawLineEx(new Vector2(x, y + ft + Ui.P(2)), new Vector2(x + colW, y + ft + Ui.P(2)), 1, ColorUtil.WithAlpha(Ui.PanelBorder, 160));
+                Draw2D.LineEx(new Vector2(x, y + ft + Ui.P(2)), new Vector2(x + colW, y + ft + Ui.P(2)), 1, ColorUtil.WithAlpha(Ui.PanelBorder, 160));
             }
             float ly = y + ft + Ui.P(6);
             for (int i = 0; i < lines.Count; i++)
@@ -122,7 +122,7 @@ public sealed class HelpOverlay
                 if (draw)
                 {
                     var (keys, _, mouse) = lines[i];
-                    Ui.Text(Ui.Fit(keys, keyW - Ui.P(4), fs, true), x, ly, fs, mouse ? new Color(170, 200, 230, 255) : new Color(255, 230, 150, 255), true);
+                    Ui.Text(Ui.Fit(keys, keyW - Ui.P(4), fs, true), x, ly, fs, mouse ? new Colour(170, 200, 230, 255) : new Colour(255, 230, 150, 255), true);
                     for (int k = 0; k < wrapped[i].Count; k++)
                         Ui.Text(wrapped[i][k], x + keyW, ly + k * lineH, fs, Ui.TextDim);
                 }

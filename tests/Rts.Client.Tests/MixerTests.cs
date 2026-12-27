@@ -190,25 +190,25 @@ public class MixerTests
     [Fact]
     public void RenderIsTheSameForAnyCallbackSizeAndAllocatesNothing()
     {
-        Mixer Make()
+        Mixer Make(float seconds)
         {
             var m = new Mixer();
-            int s = m.AddSample(Noise(1f, decay: 0.3f), Sr);
+            int s = m.AddSample(Noise(seconds, decay: 0.3f * seconds), Sr);
             for (int i = 0; i < 10; i++) m.Play(s, MixBus.Sfx, MixPriority.Impact, 0.3f, i / 5f - 1f, 1f + i * 0.03f, i / 10f);
             m.Sources[0] = new AmbientSynth(7) { MusicGain = 0.45f, WindGain = 0.3f, BuildGain = 0.4f };
             return m;
         }
-        var a = Left(Make(), 0.5f, 512);
-        var b = Left(Make(), 0.5f, 37);
+        var a = Left(Make(1f), 0.5f, 512);
+        var b = Left(Make(1f), 0.5f, 37);
         Assert.Equal(a, b);
 
-        var m = Make();
+        // Five passes render 9.1 s and the fastest voice plays at 1.27: all ten must sound to the end, or the later passes render none.
+        var m = Make(15f);
         var buf = new float[2 * 512];
         m.Render(buf, 512); // warm-up (first-call JIT)
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 200; i++) m.Render(buf, 300 + i % 200);
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(0, bytes);
+        void Pass() { for (int i = 0; i < 200; i++) m.Render(buf, 300 + i % 200); }
+        Assert.Equal(0, Allocations.Of(Pass));
+        Assert.Equal(10, m.ActiveVoices);
     }
 
     [Fact]

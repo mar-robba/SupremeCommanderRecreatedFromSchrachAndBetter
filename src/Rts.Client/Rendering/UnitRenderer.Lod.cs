@@ -1,5 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Rendering;
 
@@ -72,36 +74,25 @@ public sealed unsafe partial class UnitRenderer
         int lod = body.Triangles + (turret?.Triangles ?? 0);
         if (PerfLog.Enabled) Console.WriteLine($"unit lod: {full} -> {lod} triangles (radius {model.Radius:F1})");
         if (body.Triangles == 0 || lod > full * LodMaxTriFraction) return;
-        model.LodBody = new InstancedMesh(Upload(body));
+        model.LodBody = new InstancedMesh(body);
         if (model.Turret != null)
-            model.LodTurret = new InstancedMesh(Upload(turret!.Triangles > 0 ? turret : CopyOf(model.Turret.Mesh)));
+            model.LodTurret = new InstancedMesh(turret!.Triangles > 0 ? turret : CopyOf(model.Turret.Mesh));
         model.LodState = 1;
     }
 
-    private static LodMeshData Simplify(Mesh m) =>
-        MeshLod.Simplify(m.VerticesAs<Vector3>(), m.NormalsAs<Vector3>(), m.ColorsAs<Color>(), m.IndicesAs<ushort>());
+    private static MeshData Simplify(Mesh m) =>
+        MeshLod.Simplify(m.VerticesAs<Vector3>(), m.NormalsAs<Vector3>(), m.ColorsAs<Colour>(), m.IndicesAs<ushort>());
 
-    private static LodMeshData CopyOf(Mesh m) =>
-        new(m.VerticesAs<Vector3>().ToArray(), m.NormalsAs<Vector3>().ToArray(), m.ColorsAs<Color>().ToArray(), m.IndicesAs<ushort>().ToArray());
+    private static MeshData CopyOf(Mesh m) =>
+        new(m.VerticesAs<Vector3>().ToArray(), m.NormalsAs<Vector3>().ToArray(), m.ColorsAs<Colour>().ToArray(), m.IndicesAs<ushort>().ToArray());
 
-    private static Mesh Upload(LodMeshData d)
-    {
-        var mesh = new Mesh { VertexCount = d.Pos.Length, TriangleCount = d.Triangles };
-        mesh.AllocVertices();
-        mesh.AllocNormals();
-        mesh.AllocColors();
-        mesh.AllocIndices();
-        d.Pos.CopyTo(mesh.VerticesAs<Vector3>());
-        d.Nrm.CopyTo(mesh.NormalsAs<Vector3>());
-        d.Col.CopyTo(mesh.ColorsAs<Color>());
-        d.Idx.CopyTo(mesh.IndicesAs<ushort>());
-        Raylib.UploadMesh(ref mesh, false);
-        return mesh;
-    }
+    /// <summary>(R1) The opaque passes are done: whoever is drawn from here on (cloak, submerged) gets its full mesh.</summary>
+    private bool _fullOnly;
 
-    /// <summary>Opaque passes done: drop the LOD instances so the later passes (cloak, submerged...) only see full meshes.</summary>
+    /// <summary>Opaque passes done: counts their triangles and drops their instances; the later passes gather full meshes only.</summary>
     private void EndLod()
     {
+        _fullOnly = true;
         long lt = 0, ft = 0;
         foreach (var m in _active)
         {
@@ -109,13 +100,10 @@ public sealed unsafe partial class UnitRenderer
             if (m.LodTurret != null) lt += (long)m.LodTurret.Count * m.LodTurret.Mesh.TriangleCount;
             ft += (long)m.Body.Count * m.Body.Mesh.TriangleCount;
             if (m.Turret != null) ft += (long)m.Turret.Count * m.Turret.Mesh.TriangleCount;
-            m.LodBody?.Clear();
-            m.LodTurret?.Clear();
         }
         LodTriangles = lt;
         FullTriangles = ft;
+        ClearActive();
         _lodGather = false;
     }
-
-    private static int LodCount(UnitModel m) => (m.LodBody?.Count ?? 0) + (m.LodTurret?.Count ?? 0);
 }

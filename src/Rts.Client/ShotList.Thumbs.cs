@@ -1,10 +1,9 @@
-using Raylib_cs;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
 /// <summary>
-/// (A6) The thumbnail pass of <c>--shotlist --compare [DIR]</c> / <c>--bless [DIR]</c> (raylib CPU image functions
-/// only, no window): each view's PNG becomes a quantized RGB thumbnail (ShotList.Compare.cs, pure), is compared with
+/// (A6) The thumbnail pass of <c>--shotlist --compare [DIR]</c> / <c>--bless [DIR]</c> (no window): each view's PNG becomes a quantized RGB thumbnail (ShotList.Compare.cs, pure), is compared with
 /// the stored <c>DIR/scene_zoom.png</c> (default <see cref="DefaultThumbDir"/>) and printed as one <c>THUMB</c> line.
 /// Compare writes the new thumbnails to <c>OUT/thumbs/</c> and fails on a blank frame, a missing image or a large
 /// change; bless overwrites the stored ones (never with a blank or missing view).
@@ -14,16 +13,7 @@ public static partial class ShotList
     public const string DefaultThumbDir = "tests/Rts.Client.Tests/Fixtures/shots";
 
     /// <summary>Any PNG (a full shot or a stored thumbnail) as the quantized RGB8 thumbnail; null = no readable file.</summary>
-    public static unsafe byte[]? LoadThumb(string path)
-    {
-        if (!File.Exists(path)) return null;
-        var img = Raylib.LoadImage(path);
-        if (img.Width <= 0 || img.Height <= 0 || img.Data == null) { Raylib.UnloadImage(img); return null; }
-        Raylib.ImageFormat(ref img, PixelFormat.UncompressedR8G8B8A8);
-        var thumb = Quantize(Downscale(new ReadOnlySpan<byte>(img.Data, img.Width * img.Height * 4), img.Width, img.Height));
-        Raylib.UnloadImage(img);
-        return thumb;
-    }
+    public static byte[]? LoadThumb(string path) => Png.TryLoad(path) is { } p ? Quantize(Downscale(p.Rgba, p.Width, p.Height)) : null;
 
     /// <summary>Writes a <see cref="ThumbW"/> x <see cref="ThumbH"/> RGB8 thumbnail as a PNG (<see cref="EncodePng"/>).</summary>
     public static bool SaveThumb(string path, byte[] rgb)
@@ -61,6 +51,11 @@ public static partial class ShotList
                 }
                 Console.WriteLine($"THUMB {s.Name} {v.Zoom} {c.Describe()}{note}");
             }
+        if (!bless && verdicts.Values.All(c => c.Verdict == ThumbVerdict.New)) // a wrong DIR: nothing was compared
+        {
+            Console.WriteLine($"shotlist compare: no stored thumbnail of these views in {thumbDir}");
+            failed = true;
+        }
         var stored = Directory.Exists(thumbDir) ? Directory.GetFiles(thumbDir, "*.png") : [];
         long bytes = stored.Sum(f => new FileInfo(f).Length);
         int nBad = verdicts.Values.Count(c => bless ? c.Verdict is ThumbVerdict.Blank or ThumbVerdict.Missing : c.Failed);

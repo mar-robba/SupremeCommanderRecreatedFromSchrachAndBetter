@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.UI;
 using Rts.Net.Lobby;
@@ -45,7 +45,7 @@ public sealed partial class LobbyScreen
     }
 
     /// <summary>Ping text of a lobby person ("" for the local player, the host's own row or no value yet).</summary>
-    private string PingText(int playerId, out Color color)
+    private string PingText(int playerId, out Colour color)
     {
         int ms = playerId == _s.PlayerId ? -1 : _s.PingOf(playerId);
         color = ms > 250 ? Ui.Warn : Ui.TextDim;
@@ -53,16 +53,16 @@ public sealed partial class LobbyScreen
     }
 
     /// <summary>Host only, next to a human slot: move that player to the observers.</summary>
-    private void SlotToObserverButton(Rectangle r, NetSlot s)
+    private void SlotToObserverButton(RectF r, NetSlot s)
     {
         if (_host == null) return;
         if (MenuUi.BigButton(r, "Obs", true, false, 10.5f)) _host.SetObserver(s.PlayerId, true);
         if (Ui.Hover(r)) Ui.Tooltip(r, "Make observer", $"{s.Name} watches the game instead of playing");
     }
 
-    private void DrawObservers(Rectangle row, LobbyState l)
+    private void DrawObservers(RectF row, LobbyState l)
     {
-        Raylib.DrawRectangleRec(row, new Color(24, 32, 44, 140));
+        Draw2D.RectangleRec(row, new Colour(24, 32, 44, 140));
         int fs = Ui.F(12);
         float x = row.X + Ui.P(8), ty = row.Y + (row.Height - fs) * 0.5f - 1, bh = row.Height - Ui.P(8);
         string head = $"OBSERVERS ({l.Observers.Count})";

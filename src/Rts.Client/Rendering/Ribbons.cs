@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Data;
 using Rts.Sim.Snapshot;
 using Rts.Sim.World;
@@ -122,11 +122,11 @@ public sealed class Ribbons
 
     /// <summary>Records the contrails of the aircraft in view, ages every ribbon and adds the segments to the alpha
     /// batch (call after <c>ParticleSystem.Build</c>, before the batches are drawn).</summary>
-    public void Frame(float dt, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
+    public void Frame(float dt, PoseTable poses, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
     {
         if (!On) { if (_trails.Count > 0) Reset(); return; }
         _now += dt;
-        RecordContrails(cur, prev, alpha, fv);
+        RecordContrails(poses, cur, prev, alpha, fv);
         var cam = fv.CamPos;
         _dead.Clear();
         foreach (var (key, t) in _trails)
@@ -147,30 +147,24 @@ public sealed class Ribbons
                 float age = _now - 0.5f * (t.Time(i - 1) + t.Time(i));
                 float o = a0 * RibbonRules.Fade(age, life);
                 if (o < 0.01f || !fv.SphereVisible(b, len + 2f)) continue;
-                var col = new Color((byte)(rgb.X * 255), (byte)(rgb.Y * 255), (byte)(rgb.Z * 255), (byte)(Math.Min(o, 1f) * 255));
+                var col = new Colour((byte)(rgb.X * 255), (byte)(rgb.Y * 255), (byte)(rgb.Z * 255), (byte)(Math.Min(o, 1f) * 255));
                 _ps.Alpha.Streak(b, d / len, len, RibbonRules.Width(w0, age, life), cam, col, PShape.Ribbon, 0);
             }
         }
         foreach (var key in _dead) { _pool.Push(_trails[key]); _trails.Remove(key); }
     }
 
-    private void RecordContrails(SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
+    private void RecordContrails(PoseTable poses, SimSnapshot cur, SimSnapshot? prev, float alpha, FrameView fv)
     {
-        for (int k = 0; k < cur.UnitCount; k++)
+        using (LoopTimer.Time(UnitLoop.Contrails)) // (R1)
+        foreach (int slot in poses.Lists[UnitList.Aircraft])
         {
-            ref var v = ref cur.Units[k];
-            var bp = _db[v.Bp];
-            if (bp.Movement.Layer != MotionLayer.Air) continue;
-            if ((v.Status & UnitStatus.Cloaked) != 0) continue;
-            var pos = v.Pos;
-            float heading = v.Heading, speed = 0f;
-            if (prev != null && prev.TryGetUnit(v.Index, v.Gen, out var pv))
-            {
-                pos = SnapshotInterpolator.LerpPos(pv.Pos, v.Pos, alpha);
-                heading = pv.Heading + Rts.Sim.Core.DMath.AngleDiff(pv.Heading, v.Heading) * alpha;
-                speed = Vector3.Distance(pv.Pos, v.Pos) * 10f; // snapshots are one 0.1 s tick apart
-            }
+            var pos = poses.PlaceAt(slot, alpha);
             if (Vector3.DistanceSquared(pos, fv.CamPos) > MaxDistance * MaxDistance) continue;
+            ref var v = ref cur.At(slot);
+            var bp = _db[v.Bp];
+            float heading = poses.HeadingAt(slot, alpha), speed = 0f;
+            if (prev != null && prev.TryGetUnit(v.Index, v.Gen, out var pv)) speed = Vector3.Distance(pv.Pos, v.Pos) * 10f; // snapshots are one 0.1 s tick apart
             float s = RibbonRules.ContrailStrength(pos.Y - _ps.GroundAt(pos), speed);
             if (s <= 0.01f) continue;
             var box = bp.Visual.Size;

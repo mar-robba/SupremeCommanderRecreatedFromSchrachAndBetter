@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Experimental;
 
 namespace Rts.Client.Rendering;
@@ -15,7 +15,7 @@ namespace Rts.Client.Rendering;
 public static partial class UnitModels
 {
     /// <summary>A straight strut of <paramref name="sides"/> sides and radius r from a to c.</summary>
-    private static void FaStrut(MeshBuilder b, Vector3 a, Vector3 c, float r, Color col, int sides = 4)
+    private static void FaStrut(MeshBuilder b, Vector3 a, Vector3 c, float r, Colour col, int sides = 4)
     {
         var d = c - a;
         float len = d.Length();
@@ -40,7 +40,9 @@ public static partial class UnitModels
     /// <summary>The Kennel's drone (drawn by <c>UnitRenderer.Drones.cs</c>, not part of a unit): a small plated pod with a
     /// team stripe on two cross arms carrying four ducted fans, a yellow work emitter under the nose (+Z). World size
     /// (about 0.56 x 0.13 x 0.42, origin at its belly), it rests on a deck pad.</summary>
-    public static UnitModel KennelDrone()
+    public static UnitModel KennelDrone() => new() { Body = new InstancedMesh(KennelDroneMesh().Build()) };
+
+    public static MeshBuilder KennelDroneMesh()
     {
         var b = new MeshBuilder();
         b.BevelBox(V(0, 0.06f, 0), V(0.2f, 0.1f, 0.3f), 0.03f, Hull, HullLight);
@@ -55,7 +57,7 @@ public static partial class UnitModels
             }
         }
         b.Box(V(0, 0.005f, 0.12f), V(0.06f, 0.03f, 0.06f), GlowY);
-        return new UnitModel { Body = new InstancedMesh(b.Upload()) };
+        return b;
     }
 
     /// <summary>Kennel: a square plated pad with a hangar tower at the back (dark door with a yellow lintel facing +Z,

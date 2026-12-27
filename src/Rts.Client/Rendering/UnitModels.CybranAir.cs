@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering;
 
@@ -20,14 +20,14 @@ public static partial class UnitModels
     /// <summary>Flat wing panel on side <paramref name="sd"/>: root chord r0 (front) .. r1 (back) at |x| = xr, tip chord
     /// t0 .. t1 at |x| = xt, between heights y0 and y1.</summary>
     private static void CyWingPanel(MeshBuilder b, int sd, float xr, float r0, float r1, float xt, float t0, float t1, float y0, float y1,
-                                    Color col, Matrix4x4? xf = null)
+                                    Colour col, Matrix4x4? xf = null)
     {
         Vector2[] p = [V2(sd * xr, r0), V2(sd * xt, t0), V2(sd * xt, t1), V2(sd * xr, r1)];
         b.Slab(p, y0, y1, col, null, xf);
     }
 
     /// <summary>Faceted fuselage along Z through (z, width, height, center y) stations, centered at x.</summary>
-    private static void CyFuselage(MeshBuilder b, float x, ReadOnlySpan<Vector4> st, Color side, Color cap)
+    private static void CyFuselage(MeshBuilder b, float x, ReadOnlySpan<Vector4> st, Colour side, Colour cap)
     {
         Span<Station> s = stackalloc Station[st.Length];
         for (int i = 0; i < st.Length; i++) s[i] = new Station(st[i].X, st[i].Y, st[i].Z, x, st[i].W);

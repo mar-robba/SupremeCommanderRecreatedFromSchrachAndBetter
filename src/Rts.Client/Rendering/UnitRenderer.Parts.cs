@@ -51,19 +51,6 @@ public sealed unsafe partial class UnitRenderer
     private bool NearFor(UnitModel model, Vector3 pos) =>
         _animFrame && model.Parts.Length > 0 && Vector3.DistanceSquared(_camPos, pos) <= AnimNearDistance * AnimNearDistance;
 
-    private static int NearCount(UnitModel m)
-    {
-        int n = (m.BodyNear?.Count ?? 0) + (m.TurretNear?.Count ?? 0);
-        foreach (var p in m.Parts) n += p.Mesh.Count;
-        return n;
-    }
-
-    private static void ClearNear(UnitModel m)
-    {
-        m.BodyNear?.Clear(); m.TurretNear?.Clear();
-        foreach (var p in m.Parts) { p.Mesh.Clear(); p.Lower?.Clear(); }
-    }
-
     /// <summary>Draws the near meshes and parts of <paramref name="m"/>; returns the draw calls issued.</summary>
     private static int DrawNear(UnitModel m, bool again)
     {
@@ -160,31 +147,17 @@ public sealed unsafe partial class UnitRenderer
         p.Lower?.Add(lower * m, col);
     }
 
-    /// <summary>(V5) Aircraft: nose up / down with the climb, a gunship (hovering flight) nose down with its forward
-    /// speed; from the unit's previous and current snapshot views.</summary>
-    private void FlightPitch(ref Vector3 up, Vector3 fwd)
-    {
-        if (_rigK < 0 || _rigCur == null || _rigPrev == null) return;
-        ref var v = ref _rigCur.Units[_rigK];
-        if (!_rigPrev.TryGetUnit(v.Index, v.Gen, out var pv)) return;
-        var bp = _db[v.Bp];
-        float vh = new Vector2(v.Pos.X - pv.Pos.X, v.Pos.Z - pv.Pos.Z).Length() / UnitRig.TickSeconds;
-        float vy = (v.Pos.Y - pv.Pos.Y) / UnitRig.TickSeconds;
-        float pitch = bp.Has(Rts.Sim.Data.UnitCategory.Gunship) || bp.IsVtol
-            ? -UnitRig.HoverTilt(vh, bp.Movement.MaxSpeed) : UnitRig.ClimbPitch(vy, vh);
-        if (MathF.Abs(pitch) < 1e-3f) return;
-        up = Vector3.Normalize(up * MathF.Cos(pitch) - fwd * MathF.Sin(pitch));
-    }
-
     /// <summary>A near walker stands on the ground plane under its footprint (<see cref="UnitRig.GroundPlane"/>): its
-    /// height and 85 % of its tilt, like the terrain normal of the rigid path; the feet then reach the residual.</summary>
-    private void FitWalker(UnitModel model, ref Vector3 pos, ref Vector3 up)
+    /// height and 85 % of its tilt, like the terrain normal of the rigid path; the feet then reach the residual. False = this one stands as its row says.</summary>
+    private bool FitWalker(UnitModel model, ref Vector3 pos, out Vector3 up)
     {
-        if (_terrain == null || model.FootSpan < 0.8f || pos.Y < _terrain.WaterLevel) return;
+        up = Vector3.UnitY;
+        if (_terrain == null || model.FootSpan < 0.8f || pos.Y < _terrain.WaterLevel) return false;
         _hFn ??= _terrain.GetHeight;
         var (h, n) = UnitRig.GroundPlane(_hFn, pos.X, pos.Z, model.FootSpan);
         pos.Y += h - _terrain.GetHeight(pos.X, pos.Z);
-        up = Vector3.Normalize(Vector3.Lerp(Vector3.UnitY, n, 0.85f));
+        up = PoseRules.Lean(n);
+        return true;
     }
     private Func<float, float, float>? _hFn;
 

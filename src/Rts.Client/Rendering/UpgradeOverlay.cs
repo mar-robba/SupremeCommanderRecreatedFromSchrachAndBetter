@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Sim.Snapshot;
 
 namespace Rts.Client.Rendering;
@@ -11,27 +11,27 @@ namespace Rts.Client.Rendering;
 /// </summary>
 public static class UpgradeOverlay
 {
-    private static readonly Color Green = new(120, 235, 130, 255);
+    private static readonly Colour Green = new(120, 235, 130, 255);
 
-    public static void Draw(GameContext ctx, SimSnapshot cur, SimSnapshot? prev, float alpha)
+    public static void Draw(GameContext ctx, PoseTable poses, SimSnapshot cur, float alpha)
     {
         if (ctx.Camera.Distance > IconRenderer.IconDistance) return;
-        for (int k = 0; k < cur.UnitCount; k++)
+        using (LoopTimer.Time(UnitLoop.Upgrades)) // (R1)
+        foreach (int slot in poses.Lists[UnitList.Upgrading])
         {
-            ref var v = ref cur.Units[k];
-            if (v.UpgradeBp < 0 || (uint)v.UpgradeBp >= (uint)ctx.Db.Count) continue;
+            ref var v = ref cur.At(slot);
+            if ((uint)v.UpgradeBp >= (uint)ctx.Db.Count) continue;
             var to = ctx.Db[v.UpgradeBp];
-            var (pos, _) = UnitRenderer.Interpolate(v, prev, alpha);
-            var sp = Raylib.GetWorldToScreen(pos + new Vector3(0, ctx.Db[v.Bp].Visual.Size.Y + 1.0f, 0), ctx.Camera.Camera);
-            if (sp.X < -50 || sp.Y < -50 || sp.X > Raylib.GetScreenWidth() + 50 || sp.Y > Raylib.GetScreenHeight() + 50) continue;
+            var sp = Draw3D.WorldToScreen(poses.PlaceAt(slot, alpha) + new Vector3(0, ctx.Db[v.Bp].Visual.Size.Y + 1.0f, 0), ctx.Camera.Camera);
+            if (sp.X < -50 || sp.Y < -50 || sp.X > GameWindow.Width() + 50 || sp.Y > GameWindow.Height() + 50) continue;
             float w = Math.Clamp(to.Visual.Size.X * 2400f / ctx.Camera.Distance / 40f, 24f, 72f);
             int x = (int)(sp.X - w / 2), y = (int)sp.Y + 6;
-            Raylib.DrawRectangle(x - 1, y - 1, (int)w + 2, 6, Color.Black);
-            Raylib.DrawRectangle(x, y, (int)(w * Math.Clamp(v.UpgradeFrac, 0, 1)), 4, Green);
+            Draw2D.Rectangle(x - 1, y - 1, (int)w + 2, 6, Colour.Black);
+            Draw2D.Rectangle(x, y, (int)(w * Math.Clamp(v.UpgradeFrac, 0, 1)), 4, Green);
             // Up-arrow + target tier to the left of the bar.
             var c = new Vector2(x - 7, y + 2);
-            Raylib.DrawTriangle(c + new Vector2(0, -5), c + new Vector2(-4, 0), c + new Vector2(4, 0), Green);
-            Raylib.DrawRectangle((int)c.X - 1, (int)c.Y, 3, 4, Green);
+            Draw2D.Triangle(c + new Vector2(0, -5), c + new Vector2(-4, 0), c + new Vector2(4, 0), Green);
+            Draw2D.Rectangle((int)c.X - 1, (int)c.Y, 3, 4, Green);
             UI.Ui.Text($"T{to.Tech}", x + (int)w + 4, y - 3, 10, Green, true);
         }
     }

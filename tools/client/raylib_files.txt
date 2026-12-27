@@ -1,0 +1,54 @@
+# The files that may still name raylib (Raylib_cs), each with the module of track R that ends it: the one that draws on Vulkan what the file draws today
+# (docs/roadmap2/track-R-render-core.md); VK8 then deletes the OpenGL files. It only gets shorter: RaylibFilesTests holds it to the code.
+# "raylib itself" = compares with raylib: the script skips it.
+# path | module
+src/Rts.Client/Backend/Raylib/MediaPicture.cs | VK7
+src/Rts.Client/Rendering/FogRenderer.cs | VK5
+src/Rts.Client/Rendering/FrameView.cs | VK5
+src/Rts.Client/Rendering/Lights.cs | VK5
+src/Rts.Client/Rendering/Materials/SkyLightGpu.cs | VK5
+src/Rts.Client/Rendering/Materials/TerrainStrataGpu.cs | VK5
+src/Rts.Client/Rendering/PostFx.cs | VK5
+src/Rts.Client/Rendering/Shaders/ShaderProgram.cs | VK5
+src/Rts.Client/Rendering/ShadowMap.cs | VK5
+src/Rts.Client/Rendering/TerrainRenderer.Lod.cs | VK5
+src/Rts.Client/Rendering/TerrainRenderer.Shadow.cs | VK5
+src/Rts.Client/Rendering/TerrainRenderer.Sky.cs | VK5
+src/Rts.Client/Rendering/TerrainRenderer.Strata.cs | VK5
+src/Rts.Client/Rendering/TerrainRenderer.cs | VK5
+src/Rts.Client/Rendering/EffectsRenderer.cs | VK6
+src/Rts.Client/Rendering/ParticleInstances.cs | VK6
+src/Rts.Client/Rendering/QuadBatch.cs | VK6
+src/Rts.Client/Rendering/ShieldRenderer.cs | VK6
+src/Rts.Client/Rendering/TerrainRenderer.Water.cs | VK6
+src/Rts.Client/Rendering/DetailTextures.cs | R4
+src/Rts.Client/Rendering/Cad/StageGl.cs | VK8
+src/Rts.Client/Rendering/InstancedMesh.cs | VK7
+src/Rts.Client/Backend/Raylib/MediaMesh.cs | VK7
+src/Rts.Client/Rendering/PropRenderer.Nature.cs | VK7
+src/Rts.Client/Rendering/PropRenderer.cs | VK7
+tests/Rts.Client.Tests/CadStageTests.cs | VK7
+tests/Rts.Client.Tests/FrameViewTests.cs | VK8
+tests/Rts.Client.Tests/UnitModelMeshTests.cs | VK7
+src/Rts.Client/Rendering/UnitRenderer.Lod.cs | R5
+src/Rts.Client/Rendering/UnitRenderer.Materials.cs | R5
+src/Rts.Client/Rendering/UnitRenderer.Status.cs | R5
+src/Rts.Client/Rendering/UnitRenderer.Submerged.cs | R5
+src/Rts.Client/Rendering/UnitRenderer.cs | R5
+src/Rts.Client/Rendering/IconRenderer.cs | R6
+src/Rts.Client/Backend/Raylib/MediaFont.cs | VK8
+src/Rts.Client/Backend/Raylib/RaylibDraw2D.cs | VK8
+src/Rts.Client/Backend/Raylib/RaylibDraw3D.cs | VK8
+src/Rts.Client/Backend/Raylib/RaylibInput.cs | VK8
+src/Rts.Client/Backend/Raylib/RaylibTypes.cs | VK8
+src/Rts.Client/Backend/Raylib/RaylibWindow.cs | VK8
+src/Rts.Client/Backend/Raylib/MediaSound.cs | VK8
+src/Rts.Client/Rendering/DriverTimer.cs | VK8
+src/Rts.Client/Rendering/GpuMemory.cs | VK8
+src/Rts.Client/Rendering/GpuTimer.cs | VK8
+tests/Rts.Client.Tests/InputHabitsTests.cs | VK8
+tests/Rts.Client.Tests/PlatformTypesTests.cs | raylib itself
+tests/Rts.Client.Tests/MediaFontTests.cs | raylib itself
+tests/Rts.Client.Tests/MediaMeshTests.cs | raylib itself
+tests/Rts.Client.Tests/MediaPictureTests.cs | raylib itself
+tests/Rts.Client.Tests/MediaSoundTests.cs | raylib itself

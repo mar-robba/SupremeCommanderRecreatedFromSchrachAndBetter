@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 
 namespace Rts.Client.Rendering.Cad;
 
@@ -8,14 +8,14 @@ namespace Rts.Client.Rendering.Cad;
 /// rest, at most <see cref="CadMesh.MaxChunkVertices"/> vertices (the 16-bit indices of <see cref="MeshBuilder"/>).</summary>
 public sealed record CadChunkData(int Node, MeshBuilder Builder, int[] Pieces);
 
-/// <summary>(Track C, C2) A chunk on the GPU: its pose node and its instanced mesh (the unit shader's layout).</summary>
+/// <summary>(Track C, C2) A chunk on the GPU: its pose node and its instanced mesh (the unit shader's layout; null = the chunk stands in <see cref="CadMesh.Kept"/>).</summary>
 public sealed record CadChunk(int Node, InstancedMesh Mesh, int Vertices, int Triangles);
 
 /// <summary>
 /// (Track C, C2) The GPU side of a CAD model at one scale (rendering.md "CAD models"): per pose node of
 /// <see cref="CadAsset.Nodes"/> its pieces packed greedily, whole pieces in piece order (a piece too big for one
 /// chunk by its faces), into chunks of at most 65,535 vertices, each an <see cref="InstancedMesh"/> with the vertex
-/// layout of <see cref="MeshBuilder.Upload"/> (positions, smooth normals from the glb, colour = palette entry + material
+/// layout of <see cref="MeshBuilder.Build"/> (positions, smooth normals from the glb, colour = palette entry + material
 /// tag, no skin, no AO). <see cref="World"/> = each node's matrix in the model frame (identity = rest), scratch the
 /// renderer fills with the pose of the unit it is adding (C3: <see cref="Pose"/>, <see cref="CadAnimator"/>) before it adds
 /// one instance per node, <c>World[node] · unit matrix</c>. Shared by every blueprint drawn with the same asset at the same scale.
@@ -28,6 +28,8 @@ public sealed class CadMesh : IDisposable
     /// <summary>Game units per metre (the blueprint's fit scale).</summary>
     public float Scale;
     public CadChunk[] Chunks = [];
+    /// <summary>(VK7) The chunks before upload, when they were built for another than OpenGL; who uploads them empties it.</summary>
+    public List<CadChunkData> Kept = [];
     /// <summary>Node index → its chunks' indices in <see cref="Chunks"/>.</summary>
     public int[][] ChunksOfNode = [];
     /// <summary>Node index → the node's matrix in the model frame (row vectors) for the unit being added; identity = rest.</summary>
@@ -45,7 +47,7 @@ public sealed class CadMesh : IDisposable
 
     /// <summary>The CPU chunks of <paramref name="a"/> at <paramref name="scale"/> game units per metre, each vertex
     /// coloured by <paramref name="pieceColors"/> (headless: tests check them without a GPU).</summary>
-    public static List<CadChunkData> BuildChunks(CadAsset a, float scale, Color[] pieceColors)
+    public static List<CadChunkData> BuildChunks(CadAsset a, float scale, Colour[] pieceColors)
     {
         var chunks = new List<CadChunkData>();
         for (int n = 0; n < a.Nodes.Length; n++)
@@ -89,8 +91,8 @@ public sealed class CadMesh : IDisposable
         return chunks;
     }
 
-    /// <summary>Builds and uploads the chunks (needs the GL context).</summary>
-    public static CadMesh Build(CadAsset a, float scale, Color[] pieceColors)
+    /// <summary>Builds and uploads the chunks (needs the GL context); with <paramref name="keep"/> they stay in <see cref="Kept"/> instead.</summary>
+    public static CadMesh Build(CadAsset a, float scale, Colour[] pieceColors, bool keep = false)
     {
         var sw = Stopwatch.StartNew();
         var data = BuildChunks(a, scale, pieceColors);
@@ -99,13 +101,14 @@ public sealed class CadMesh : IDisposable
         var m = new CadMesh { Asset = a, Scale = scale, BuildMs = build, Pose = new CadPose(a, scale) };
         m.Muzzles = new CadMuzzles(m.Pose);
         m.Jets = new CadJetSet(m.Pose);
+        if (keep) m.Kept = data;
         var chunks = new List<CadChunk>();
         var ofNode = new List<int>[a.Nodes.Length];
         for (int n = 0; n < ofNode.Length; n++) ofNode[n] = new List<int>();
         foreach (var c in data)
         {
             ofNode[c.Node].Add(chunks.Count);
-            chunks.Add(new CadChunk(c.Node, new InstancedMesh(c.Builder.Upload()), c.Builder.VertexCount, c.Builder.TriangleCount));
+            chunks.Add(new CadChunk(c.Node, keep ? null! : new InstancedMesh(c.Builder.Build()), c.Builder.VertexCount, c.Builder.TriangleCount));
             m.Vertices += c.Builder.VertexCount;
             m.Triangles += c.Builder.TriangleCount;
         }
@@ -118,7 +121,7 @@ public sealed class CadMesh : IDisposable
 
     public void Dispose()
     {
-        foreach (var c in Chunks) c.Mesh.Dispose();
+        foreach (var c in Chunks) c.Mesh?.Dispose();
         Chunks = [];
     }
 }

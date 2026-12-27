@@ -1,11 +1,12 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client.UI;
 
 /// <summary>One line of a tooltip.</summary>
 /// <summary>One line of a tooltip. Optional Segments draw extra colored text after Text on the same line (no wrapping).</summary>
-public readonly record struct TipLine(string Text, Color Color, float Size = 13, bool Bold = false, (string text, Color color)[]? Segments = null);
+public readonly record struct TipLine(string Text, Colour Color, float Size = 13, bool Bold = false, (string text, Colour color)[]? Segments = null);
 
 /// <summary>Result of an immediate-mode button.</summary>
 public readonly record struct ButtonState(bool Hover, bool Left, bool Right)
@@ -33,37 +34,37 @@ public static partial class Ui
 
     // Palette (SupCom-like dark steel).
     // (I5) Frame colours follow the local faction's skin (UI/UiSkin.cs; the default = the pre-I5 look).
-    public static Color PanelBg => UiSkin.Current.Panel;
-    public static Color PanelBgLight => UiSkin.Current.PanelLight;
-    public static Color PanelBorder => UiSkin.Current.Border;
-    public static Color PanelEdge => UiSkin.Current.Edge;
-    public static Color Accent => UiSkin.Current.Accent;
-    public static readonly Color TextColor = new(225, 232, 240, 255);
-    public static readonly Color TextDim = new(150, 165, 182, 255);
-    public static readonly Color TextFaint = new(110, 122, 138, 255);
-    public static readonly Color MassColor = new(110, 220, 90, 255);
-    public static readonly Color EnergyColor = new(245, 205, 60, 255);
-    public static readonly Color Good = new(110, 225, 110, 255);
-    public static readonly Color Bad = new(240, 95, 85, 255);
-    public static readonly Color Warn = new(245, 175, 60, 255);
-    public static readonly Color BuildBlue = new(90, 170, 255, 255);
+    public static Colour PanelBg => UiSkin.Current.Panel;
+    public static Colour PanelBgLight => UiSkin.Current.PanelLight;
+    public static Colour PanelBorder => UiSkin.Current.Border;
+    public static Colour PanelEdge => UiSkin.Current.Edge;
+    public static Colour Accent => UiSkin.Current.Accent;
+    public static readonly Colour TextColor = new(225, 232, 240, 255);
+    public static readonly Colour TextDim = new(150, 165, 182, 255);
+    public static readonly Colour TextFaint = new(110, 122, 138, 255);
+    public static readonly Colour MassColor = new(110, 220, 90, 255);
+    public static readonly Colour EnergyColor = new(245, 205, 60, 255);
+    public static readonly Colour Good = new(110, 225, 110, 255);
+    public static readonly Colour Bad = new(240, 95, 85, 255);
+    public static readonly Colour Warn = new(245, 175, 60, 255);
+    public static readonly Colour BuildBlue = new(90, 170, 255, 255);
 
     private static bool _leftUsed, _rightUsed;
     private static readonly List<TipLine> _tip = new();
-    private static Rectangle _tipAnchor;
+    private static RectF _tipAnchor;
     private static bool _tipAbove;
     private static float _tipMaxW = 340;
 
     /// <summary>Call at the start of UI work in a frame (cheap, idempotent).</summary>
     public static void BeginFrame()
     {
-        Sw = Raylib.GetScreenWidth();
-        Sh = Raylib.GetScreenHeight();
+        Sw = GameWindow.Width();
+        Sh = GameWindow.Height();
         S = UiLayout.AutoScale(Sw, Sh, UserScale);
-        Mouse = Raylib.GetMousePosition();
-        Shift = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
-        Ctrl = Raylib.IsKeyDown(KeyboardKey.LeftControl) || Raylib.IsKeyDown(KeyboardKey.RightControl);
-        Alt = Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt);
+        Mouse = FrameClock.Mouse;
+        Shift = UserInput.KeyDown(Key.LeftShift) || UserInput.KeyDown(Key.RightShift);
+        Ctrl = UserInput.KeyDown(Key.LeftControl) || UserInput.KeyDown(Key.RightControl);
+        Alt = UserInput.KeyDown(Key.LeftAlt) || UserInput.KeyDown(Key.RightAlt);
     }
 
     /// <summary>Resets per-draw state (click consumption, tooltip). Call at the start of Hud.Draw.</summary>
@@ -80,11 +81,11 @@ public static partial class Ui
     /// <summary>Scaled font size.</summary>
     public static int F(float basePx) => Math.Max(9, (int)MathF.Round(basePx * S));
 
-    public static bool Hover(Rectangle r) => Raylib.CheckCollisionPointRec(Mouse, r);
+    public static bool Hover(RectF r) => RectF.Contains(Mouse, r);
 
-    public static bool LeftClickIn(Rectangle r)
+    public static bool LeftClickIn(RectF r)
     {
-        if (_leftUsed || !Raylib.IsMouseButtonPressed(MouseButton.Left) || !Hover(r)) return false;
+        if (_leftUsed || !UserInput.MousePressed(MouseKey.Left) || !Hover(r)) return false;
         _leftUsed = true;
         return true;
     }
@@ -92,9 +93,9 @@ public static partial class Ui
     /// <summary>Marks this frame's clicks as handled (e.g. by a modal dialog) so no other widget reacts.</summary>
     public static void ConsumeClicks() => _leftUsed = _rightUsed = true;
 
-    public static bool RightClickIn(Rectangle r)
+    public static bool RightClickIn(RectF r)
     {
-        if (_rightUsed || !Raylib.IsMouseButtonPressed(MouseButton.Right) || !Hover(r)) return false;
+        if (_rightUsed || !UserInput.MousePressed(MouseKey.Right) || !Hover(r)) return false;
         _rightUsed = true;
         return true;
     }
@@ -103,13 +104,20 @@ public static partial class Ui
 
     // (I5) One font everywhere: the DejaVu Sans of data/fonts (system TTFs only when the file is missing, UiFont).
     // Text below UiFont.SdfMinPx px: a bitmap atlas per (size, weight), rasterised at that size. Larger text: one SDF
-    // atlas per weight drawn with Shaders.UiTextFs, which stays bound (it draws every other texture like the default).
-    private static readonly Dictionary<(int, bool), Font> _fonts = new();
+    // atlas per weight. Draw2D holds the letters on the card and draws them.
+    private static readonly Dictionary<(int, bool), LoadedFont> _fonts = new();
     private static string? _regularPath, _boldPath;
     private static bool _searched, _sdfTried;
-    private static Font _sdfRegular, _sdfBold;
-    private static Shader _sdfShader;
+    private static TrueTypeFont? _regularOutlines, _boldOutlines;
+    private static LoadedFont _sdfRegular, _sdfBold;
+    private static LoadedFont? _builtIn;
     private static bool _sdfOk;
+
+    /// <summary>The letters in memory, which measure, and the same on the card, which draws.</summary>
+    private readonly record struct LoadedFont(FontAtlas Atlas, FlatLetters Letters)
+    {
+        public LoadedFont(FontAtlas atlas) : this(atlas, Draw2D.MakeLetters(atlas)) { }
+    }
 
     private static void FindFontFiles()
     {
@@ -119,106 +127,83 @@ public static partial class Ui
         try { root = Rts.Sim.Data.DataPaths.FindDataRoot(); } catch (Exception) { }
         _regularPath = UiFont.Candidates(root, false).FirstOrDefault(File.Exists);
         _boldPath = UiFont.Candidates(root, true).FirstOrDefault(File.Exists) ?? _regularPath;
+        _regularOutlines = Outlines(_regularPath);
+        _boldOutlines = _boldPath == _regularPath ? _regularOutlines : Outlines(_boldPath);
         if (_regularPath == null) Console.Error.WriteLine("WARNING: no interface font found (data/fonts/" + UiFont.RegularFile + " is missing)");
     }
 
-    /// <summary>The font for a real pixel size; sdf = drawn with the SDF shader.</summary>
-    private static Font GetFont(int px, bool bold, out bool sdf)
+    /// <summary>null for a file that cannot be read or is no font: its text gets the built-in letters.</summary>
+    private static TrueTypeFont? Outlines(string? path)
     {
-        sdf = false;
+        try { return path == null ? null : TrueTypeFont.Load(File.ReadAllBytes(path)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>For a program that opens a second window (the tests): the letters of the first were freed with its card, new ones are made when they are asked for.</summary>
+    public static void ForgetLetters()
+    {
+        _fonts.Clear();
+        (_builtIn, _sdfTried, _sdfOk) = (null, false, false);
+    }
+
+    /// <summary>The font for a real pixel size.</summary>
+    private static LoadedFont GetFont(int px, bool bold)
+    {
         FindFontFiles();
-        if (_regularPath == null) return Raylib.GetFontDefault(); // no TTF at all: last resort, same draw path
-        if (UiFont.UsesSdf(px) && LoadSdf()) { sdf = true; return bold ? _sdfBold : _sdfRegular; }
+        if (_regularPath == null) return _builtIn ??= new LoadedFont(FontAtlas.BuiltIn); // no TTF at all: last resort, same draw path
+        if (UiFont.UsesSdf(px) && LoadSdf()) return bold ? _sdfBold : _sdfRegular;
         if (_fonts.TryGetValue((px, bold), out var f)) return f;
         if (_fonts.Count >= UiFont.MaxBitmapFonts)
         {
-            foreach (var old in _fonts.Values) Raylib.UnloadFont(old);
+            foreach (var old in _fonts.Values) Draw2D.Free(old.Letters);
             _fonts.Clear();
         }
-        f = Raylib.LoadFontEx(bold ? _boldPath! : _regularPath, px, UiFont.Codepoints, UiFont.Codepoints.Length);
-        if (!Raylib.IsFontValid(f)) { _regularPath = null; return Raylib.GetFontDefault(); }
-        Raylib.SetTextureFilter(f.Texture, TextureFilter.Bilinear);
+        var outlines = bold ? _boldOutlines : _regularOutlines;
+        f = new LoadedFont(outlines == null ? FontAtlas.BuiltIn : FontAtlas.Coverage(outlines, px, UiFont.Codepoints));
         _fonts[(px, bold)] = f;
         return f;
     }
 
-    /// <summary>Builds both SDF atlases and the text shader once; false (bitmap fonts at every size) if either fails.</summary>
-    private static unsafe bool LoadSdf()
+    /// <summary>Builds both SDF atlases once; false (bitmap fonts at every size) without them or if they cannot be drawn.</summary>
+    private static bool LoadSdf()
     {
         if (_sdfTried) return _sdfOk;
         _sdfTried = true;
-        var reg = LoadSdfImage(_regularPath!, out var regGlyphs, out var regRecs, out int regCount);
-        var bold = LoadSdfImage(_boldPath!, out var boldGlyphs, out var boldRecs, out int boldCount);
-        if (regGlyphs == null || boldGlyphs == null) return false;
-        var (w, h) = UiFont.SdfCanvas(reg.Width, reg.Height, bold.Width, bold.Height);
-        Raylib.ImageResizeCanvas(ref reg, w, h, 0, 0, new Color(255, 255, 255, 0));
-        Raylib.ImageResizeCanvas(ref bold, w, h, 0, 0, new Color(255, 255, 255, 0));
-        _sdfRegular = MakeSdfFont(reg, regGlyphs, regRecs, regCount);
-        _sdfBold = MakeSdfFont(bold, boldGlyphs, boldRecs, boldCount);
-        _sdfShader = Raylib.LoadShaderFromMemory(null, Rendering.Shaders.UiTextFs);
-        if (_sdfShader.Id == Rlgl.GetShaderIdDefault()) { Console.Error.WriteLine("WARNING: SDF text shader failed, bitmap text only"); return false; }
-        Raylib.SetShaderValue(_sdfShader, Raylib.GetShaderLocation(_sdfShader, "sdfAtlas"), new Vector2(w, h), ShaderUniformDataType.Vec2);
+        if (_regularOutlines == null || _boldOutlines == null) return false;
+        var regular = FontAtlas.Distance(_regularOutlines, UiFont.SdfBaseSize, UiFont.Codepoints, UiFont.SdfAtlasPadding);
+        var bold = FontAtlas.Distance(_boldOutlines, UiFont.SdfBaseSize, UiFont.Codepoints, UiFont.SdfAtlasPadding);
+        if (Draw2D.MakeDistanceLetters(regular, bold) is not { } letters) { Console.Error.WriteLine("WARNING: SDF text shader failed, bitmap text only"); return false; }
+        (_sdfRegular, _sdfBold) = (new LoadedFont(regular, letters.Regular), new LoadedFont(bold, letters.Bold));
         return _sdfOk = true;
     }
 
-    private static unsafe Image LoadSdfImage(string path, out GlyphInfo* glyphs, out Rectangle* recs, out int count)
-    {
-        glyphs = null;
-        recs = null;
-        count = 0;
-        byte[] data;
-        try { data = File.ReadAllBytes(path); } catch (IOException) { return default; }
-        var cps = UiFont.Codepoints;
-        int n = 0;
-        fixed (byte* d = data)
-        fixed (int* cp = cps)
-            glyphs = Raylib.LoadFontData(d, data.Length, UiFont.SdfBaseSize, cp, cps.Length, FontType.Sdf, &n);
-        if (glyphs == null || n == 0) { glyphs = null; return default; }
-        count = n;
-        Rectangle* r = null;
-        var img = Raylib.GenImageFontAtlas(glyphs, &r, n, UiFont.SdfBaseSize, UiFont.SdfAtlasPadding, 1);
-        recs = r;
-        Raylib.ImageFormat(ref img, PixelFormat.UncompressedR8G8B8A8);
-        return img;
-    }
-
-    private static unsafe Font MakeSdfFont(Image atlas, GlyphInfo* glyphs, Rectangle* recs, int count)
-    {
-        var tex = Raylib.LoadTextureFromImage(atlas);
-        Raylib.UnloadImage(atlas);
-        Raylib.SetTextureFilter(tex, TextureFilter.Bilinear);
-        return new Font { BaseSize = UiFont.SdfBaseSize, GlyphCount = count, GlyphPadding = 0, Texture = tex, Recs = recs, Glyphs = glyphs };
-    }
-
     /// <summary>Draws text with its top-left at (x, y). size is in real pixels (use F()).</summary>
-    public static void Text(string s, float x, float y, int size, Color c, bool bold = false)
+    public static void Text(string s, float x, float y, int size, Colour c, bool bold = false)
     {
         if (string.IsNullOrEmpty(s)) return;
-        var f = GetFont(size, bold, out bool sdf);
-        if (sdf) Raylib.BeginShaderMode(_sdfShader); // no flush when already bound; never ended inside the 2D pass
-        Raylib.DrawTextEx(f, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, 0, c);
+        Draw2D.Text(GetFont(size, bold).Letters, s, new Vector2(MathF.Round(x), MathF.Round(y)), size, c);
     }
 
     /// <summary>Text with a 1px dark shadow (for text over the 3D world).</summary>
-    public static void TextShadow(string s, float x, float y, int size, Color c, bool bold = false)
+    public static void TextShadow(string s, float x, float y, int size, Colour c, bool bold = false)
     {
-        Text(s, x + 1, y + 1, size, new Color(0, 0, 0, (int)(c.A * 0.8f)), bold);
+        Text(s, x + 1, y + 1, size, new Colour(0, 0, 0, (int)(c.A * 0.8f)), bold);
         Text(s, x, y, size, c, bold);
     }
 
     public static float Measure(string s, int size, bool bold = false)
     {
         if (string.IsNullOrEmpty(s)) return 0;
-        return Raylib.MeasureTextEx(GetFont(size, bold, out _), s, size, 0).X;
+        return GetFont(size, bold).Atlas.Measure(s, size).X;
     }
 
-    public static void TextCentered(string s, Rectangle r, int size, Color c, bool bold = false)
+    public static void TextCentered(string s, RectF r, int size, Colour c, bool bold = false)
     {
         float w = Measure(s, size, bold);
         Text(s, r.X + (r.Width - w) * 0.5f, r.Y + (r.Height - size) * 0.5f - 1, size, c, bold);
     }
 
-    public static void TextRight(string s, float right, float y, int size, Color c, bool bold = false) =>
+    public static void TextRight(string s, float right, float y, int size, Colour c, bool bold = false) =>
         Text(s, right - Measure(s, size, bold), y, size, c, bold);
 
     /// <summary>Shortens s with an ellipsis so it fits maxWidth.</summary>
@@ -253,15 +238,15 @@ public static partial class Ui
 
     // ------------------------------------------------------------------ shapes / widgets
 
-    public static Rectangle R(float x, float y, float w, float h) => new(MathF.Round(x), MathF.Round(y), MathF.Round(w), MathF.Round(h));
+    public static RectF R(float x, float y, float w, float h) => new(MathF.Round(x), MathF.Round(y), MathF.Round(w), MathF.Round(h));
 
-    public static Rectangle Inset(Rectangle r, float d) => new(r.X + d, r.Y + d, r.Width - 2 * d, r.Height - 2 * d);
+    public static RectF Inset(RectF r, float d) => new(r.X + d, r.Y + d, r.Width - 2 * d, r.Height - 2 * d);
 
     /// <summary>Framed panel in the local faction's skin (procedural frame: UI/Ui.Frame.cs).</summary>
-    public static void Panel(Rectangle r) => Frame(r, UiSkin.Current);
+    public static void Panel(RectF r) => Frame(r, UiSkin.Current);
 
     /// <summary>Panel title in the top-left; returns the y below it.</summary>
-    public static float PanelTitle(Rectangle r, string title, Color? color = null)
+    public static float PanelTitle(RectF r, string title, Colour? color = null)
     {
         string t = title.ToUpperInvariant();
         float tx = HeaderStrip(r, UiSkin.Current, Measure(t, F(11), true), P(3) + F(11) + P(2)); // (I5) the frame's header strip
@@ -271,17 +256,17 @@ public static partial class Ui
     }
 
     /// <summary>Button frame + hit test. Content is drawn by the caller on top.</summary>
-    public static ButtonState Button(Rectangle r, bool enabled = true, bool active = false, Color? tint = null)
+    public static ButtonState Button(RectF r, bool enabled = true, bool active = false, Colour? tint = null)
     {
         bool hover = enabled && Hover(r);
-        bool down = hover && Raylib.IsMouseButtonDown(MouseButton.Left);
+        bool down = hover && UserInput.MouseDown(MouseKey.Left);
         var baseCol = tint ?? UiSkin.Current.Button;
-        var top = enabled ? ColorUtil.Scale(baseCol, hover ? 1.35f : 1.1f) : new Color(32, 36, 42, 255);
-        var bottom = enabled ? ColorUtil.Scale(baseCol, hover ? 0.85f : 0.65f) : new Color(24, 27, 32, 255);
+        var top = enabled ? ColorUtil.Scale(baseCol, hover ? 1.35f : 1.1f) : new Colour(32, 36, 42, 255);
+        var bottom = enabled ? ColorUtil.Scale(baseCol, hover ? 0.85f : 0.65f) : new Colour(24, 27, 32, 255);
         if (down) (top, bottom) = (bottom, top);
-        Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, top, bottom);
-        var border = active ? Accent : hover ? ColorUtil.Lerp(PanelEdge, Color.White, 0.35f) : ColorUtil.Scale(PanelBorder, 1.15f);
-        Raylib.DrawRectangleLinesEx(r, active ? 2 : 1, border);
+        Draw2D.RectangleGradientV((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height, top, bottom);
+        var border = active ? Accent : hover ? ColorUtil.Lerp(PanelEdge, Colour.White, 0.35f) : ColorUtil.Scale(PanelBorder, 1.15f);
+        Draw2D.RectangleLinesEx(r, active ? 2 : 1, border);
         bool left = enabled && LeftClickIn(r);
         bool right = enabled && RightClickIn(r);
         if (left || right) Audio.UiSounds.Click();
@@ -289,42 +274,42 @@ public static partial class Ui
     }
 
     /// <summary>Horizontal progress/health bar with optional centered label.</summary>
-    public static void Bar(Rectangle r, float frac, Color fill, string? label = null, Color? back = null)
+    public static void Bar(RectF r, float frac, Colour fill, string? label = null, Colour? back = null)
     {
         frac = Math.Clamp(float.IsNaN(frac) ? 0 : frac, 0, 1);
-        Raylib.DrawRectangleRec(r, back ?? new Color(10, 12, 16, 255));
+        Draw2D.RectangleRec(r, back ?? new Colour(10, 12, 16, 255));
         if (frac > 0)
         {
             var top = ColorUtil.Scale(fill, 1.15f);
             var bot = ColorUtil.Scale(fill, 0.7f);
-            Raylib.DrawRectangleGradientV((int)r.X, (int)r.Y, (int)MathF.Max(1, r.Width * frac), (int)r.Height, top, bot);
+            Draw2D.RectangleGradientV((int)r.X, (int)r.Y, (int)MathF.Max(1, r.Width * frac), (int)r.Height, top, bot);
         }
-        Raylib.DrawRectangleLinesEx(r, 1, new Color(0, 0, 0, 200));
+        Draw2D.RectangleLinesEx(r, 1, new Colour(0, 0, 0, 200));
         if (label != null)
         {
             int fs = Math.Max(9, (int)(r.Height - 3));
             fs = Math.Min(fs, F(12));
             float w = Measure(label, fs, true);
             float tx = r.X + (r.Width - w) * 0.5f, ty = r.Y + (r.Height - fs) * 0.5f - 1;
-            Text(label, tx + 1, ty + 1, fs, new Color(0, 0, 0, 150), true);
-            Text(label, tx, ty, fs, Color.White, true);
+            Text(label, tx + 1, ty + 1, fs, new Colour(0, 0, 0, 150), true);
+            Text(label, tx, ty, fs, Colour.White, true);
         }
     }
 
     /// <summary>Small hotkey badge in the top-right corner of a rectangle.</summary>
-    public static void HotkeyBadge(Rectangle r, string key)
+    public static void HotkeyBadge(RectF r, string key)
     {
         int fs = F(10);
         float w = Measure(key, fs, true) + P(6);
-        var b = new Rectangle(r.X + r.Width - w - 2, r.Y + 2, w, fs + P(3));
-        Raylib.DrawRectangleRec(b, new Color(0, 0, 0, 170));
-        Text(key, b.X + P(3), b.Y + P(1), fs, new Color(255, 230, 150, 255), true);
+        var b = new RectF(r.X + r.Width - w - 2, r.Y + 2, w, fs + P(3));
+        Draw2D.RectangleRec(b, new Colour(0, 0, 0, 170));
+        Text(key, b.X + P(3), b.Y + P(1), fs, new Colour(255, 230, 150, 255), true);
     }
 
     // ------------------------------------------------------------------ tooltips
 
     /// <summary>Requests a tooltip for this frame (the last request wins). Drawn by <see cref="DrawTooltip"/>.</summary>
-    public static void Tooltip(Rectangle anchor, IEnumerable<TipLine> lines, bool above = true, float maxWidth = 340)
+    public static void Tooltip(RectF anchor, IEnumerable<TipLine> lines, bool above = true, float maxWidth = 340)
     {
         _tip.Clear();
         _tip.AddRange(lines);
@@ -333,7 +318,7 @@ public static partial class Ui
         _tipMaxW = maxWidth;
     }
 
-    public static void Tooltip(Rectangle anchor, string title, string body, bool above = true)
+    public static void Tooltip(RectF anchor, string title, string body, bool above = true)
     {
         var lines = new List<TipLine> { new(title, TextColor, 14, true) };
         foreach (var l in body.Split('\n')) lines.Add(new TipLine(l, TextDim, 12));
@@ -371,10 +356,10 @@ public static partial class Ui
         if (!_tipAbove && y + height > Sh) y = _tipAnchor.Y - height - P(6);
         x = Math.Clamp(x, 4, Sw - width - 4);
         y = Math.Clamp(y, 4, Sh - height - 4);
-        var r = new Rectangle(MathF.Round(x), MathF.Round(y), MathF.Round(width), MathF.Round(height));
-        Raylib.DrawRectangleRec(new Rectangle(r.X + 3, r.Y + 3, r.Width, r.Height), new Color(0, 0, 0, 90));
-        Raylib.DrawRectangleRec(r, new Color(12, 17, 24, 245));
-        Raylib.DrawRectangleLinesEx(r, 1, Accent);
+        var r = new RectF(MathF.Round(x), MathF.Round(y), MathF.Round(width), MathF.Round(height));
+        Draw2D.RectangleRec(new RectF(r.X + 3, r.Y + 3, r.Width, r.Height), new Colour(0, 0, 0, 90));
+        Draw2D.RectangleRec(r, new Colour(12, 17, 24, 245));
+        Draw2D.RectangleLinesEx(r, 1, Accent);
         float cy = r.Y + pad;
         foreach (var (t, l) in rows)
         {

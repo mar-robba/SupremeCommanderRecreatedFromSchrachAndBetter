@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.UI;
 
 namespace Rts.Client.Audio;
@@ -8,7 +8,7 @@ public sealed partial class GameAudio
 {
     /// <summary>Toast (under the top bar) + the kind's alert sound. Callers rate-limit (AlertLog cooldowns).
     /// A "text ×N" toast replaces the earlier toast of the same text.</summary>
-    public void Notify(AlertKind kind, string text, Color color)
+    public void Notify(AlertKind kind, string text, Colour color)
     {
         int cut = text.IndexOf(" ×", StringComparison.Ordinal);
         string key = cut > 0 ? text[..cut] : text;
@@ -19,7 +19,7 @@ public sealed partial class GameAudio
         }
         if (!_engine.Ready) return;
         SayAlert(kind, text); // (11b-1) GameAudio.Voice.cs
-        double now = Raylib.GetTime();
+        double now = FrameClock.Time;
         var id = AlertSound(kind);
         if (id is SoundId.AlertNotice && now - _lastNotice < 2.5) return; // a burst of finished walls: one chime
         if (id is SoundId.AlertNotice) _lastNotice = now;

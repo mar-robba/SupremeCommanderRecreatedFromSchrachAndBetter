@@ -1,0 +1,27 @@
+# Tracciante leggero
+effetto	mitragliera_colpo	1	proiettile
+taglie	1	1	1
+strato	scia	corpo
+voce	scia	forma	scia
+voce	scia	modo	allungato
+voce	scia	dove	punta
+voce	scia	misura	0.15	1.3
+voce	scia	colore	1	0.65	0.28	0.85
+voce	scia	esercito	0
+voce	scia	palpito	0	0
+strato	nucleo	corpo
+voce	nucleo	forma	scia
+voce	nucleo	modo	allungato
+voce	nucleo	dove	punta
+voce	nucleo	misura	0.07	0.7
+voce	nucleo	colore	1	0.95	0.8	1
+voce	nucleo	esercito	0
+voce	nucleo	palpito	0	0
+strato	alone	corpo
+voce	alone	forma	bagliore
+voce	alone	modo	cartellone
+voce	alone	dove	punta
+voce	alone	misura	0.34	0
+voce	alone	colore	1	0.6	0.25	0.5
+voce	alone	esercito	0
+voce	alone	palpito	0	0

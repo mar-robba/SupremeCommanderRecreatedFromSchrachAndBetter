@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Persistence;
 using Rts.Client.UI;
 using Rts.Sim.Persistence;
@@ -44,9 +44,9 @@ public sealed class FileLoadingScreen : IScreen
     {
         _time += dt;
         _frames++;
-        Raylib.ClearBackground(new Color(10, 14, 20, 255));
+        Draw2D.Clear(new Colour(10, 14, 20, 255));
         MenuUi.BeginFrame();
-        Raylib.DrawRectangleGradientV(0, 0, Ui.Sw, Ui.Sh, new Color(18, 26, 36, 255), new Color(6, 9, 13, 255));
+        Draw2D.RectangleGradientV(0, 0, Ui.Sw, Ui.Sh, new Colour(18, 26, 36, 255), new Colour(6, 9, 13, 255));
 
         float w = Ui.P(520), h = Ui.P(170);
         var p = Ui.R((Ui.Sw - w) * 0.5f, (Ui.Sh - h) * 0.45f, w, h);
@@ -62,6 +62,7 @@ public sealed class FileLoadingScreen : IScreen
             if (MessageBox.Draw(_replay ? "Cannot play this replay" : "Cannot load this game", _error, ["Back"], error: true) >= 0) Back();
             return;
         }
+        FrameClock.Await(_task);
         string stage = _task.IsCompleted ? "Preparing graphics…" : _replay ? "Reading the replay…" : "Restoring the world…";
         MenuUi.Spinner(new Vector2(x + Ui.P(10), y + Ui.P(10)), Ui.P(9), Ui.Accent);
         Ui.Text(stage, x + Ui.P(30), y + Ui.P(2), Ui.F(13), Ui.TextColor);

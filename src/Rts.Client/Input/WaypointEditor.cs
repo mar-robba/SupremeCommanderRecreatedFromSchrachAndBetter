@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform;
 using Rts.Client.Audio;
 using Rts.Client.UI;
 using Rts.Sim.Core;
@@ -50,9 +50,9 @@ public sealed class WaypointEditor
         {
             var w = World(m.Point);
             // Behind the camera: no hover.
-            _screen.Add(Vector3.Dot(w - cam.Position, cam.Target - cam.Position) > 0 ? Raylib.GetWorldToScreen(w, cam) : null);
+            _screen.Add(Vector3.Dot(w - cam.Position, cam.Target - cam.Position) > 0 ? Draw3D.WorldToScreen(w, cam) : null);
         }
-        Hover = OrderEditMath.Nearest(_screen, Raylib.GetMousePosition(), Ui.P(OrderEditMath.HoverRadiusPx));
+        Hover = OrderEditMath.Nearest(_screen, FrameClock.Mouse, Ui.P(OrderEditMath.HoverRadiusPx));
     }
 
     /// <summary>Left press: starts dragging the hovered marker (true = consumed, no box select).</summary>
@@ -70,8 +70,8 @@ public sealed class WaypointEditor
         if (_frozen) return;
         if (Dragging is { } d)
         {
-            if (_ctx.PickGround(Raylib.GetMousePosition()) is Vector3 g) Ghost = new Vector2(g.X, g.Z);
-            if (Raylib.IsMouseButtonDown(MouseButton.Left)) return;
+            if (_ctx.PickGround(FrameClock.Mouse) is Vector3 g) Ghost = new Vector2(g.X, g.Z);
+            if (UserInput.MouseDown(MouseKey.Left)) return;
             Dragging = null;
             if (Vector2.Distance(Ghost, d.Point) <= QueueEditSystem.MatchEpsilon) return;
             var (from, to) = (d.Point, Ghost);

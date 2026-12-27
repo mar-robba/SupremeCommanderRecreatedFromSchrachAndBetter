@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Sim.Snapshot;
 
 namespace Rts.Client.Rendering;
@@ -17,6 +16,8 @@ public sealed unsafe partial class UnitRenderer
 {
     /// <summary>Gap between the ground and the keel of a walking ship on land, × model height.</summary>
     public const float WalkClearance = 0.35f;
+    /// <summary>(R5) The keel of such a ship under its origin, × model height.</summary>
+    public const float WalkDraft = 0.3f;
     /// <summary>Hips: hull sides (± fraction of width), height (× h), along the hull (× l), like the folded legs.</summary>
     private const float HipX = 0.44f, HipY = 0.21f;
     private static readonly float[] HipZ = [0.1f, -0.24f];
@@ -31,6 +32,30 @@ public sealed unsafe partial class UnitRenderer
     /// <summary>The ground under a walking ship rendered at <paramref name="renderY"/> is within leg reach.</summary>
     public static bool WalkingShipLegsOut(float renderY, float groundH, float minY, float h) =>
         renderY - groundH <= -minY + (WalkClearance + 0.6f) * h;
+
+    /// <summary>(R5) How far the legs are down: 0 folded at the hull (<see cref="WalkingShipLegsOut"/> is false), 1 on the ground. They come down while
+    /// the ground rises by 0.3 of the ship's height, so nothing jumps; ashore and in the shallows they are down.</summary>
+    public static float WalkingShipLegsDown(float renderY, float groundH, float h) =>
+        Math.Clamp(((WalkDraft + WalkClearance + 0.6f) * h - (renderY - groundH)) / (0.3f * h), 0, 1);
+
+    public static float WalkingShipPhase(float time, int index) => time * 4.2f + index * 0.9f;
+
+    /// <summary>(R5) Knee and foot of one leg on the map, for both engines.</summary>
+    /// <param name="side">The hull's side, -1 or 1 along the model's x.</param>
+    /// <param name="along">Where the hip is along the hull, × length.</param>
+    /// <param name="phase">Of the gait; the diagonal pairs are half a round apart.</param>
+    public static (Vector3 Knee, Vector3 Foot) WalkingShipLeg(Vector3 ship, float heading, Vector3 hip, Vector3 size, int side, float along, float walk, float phase, Rts.Sim.Map.Terrain terrain)
+    {
+        var fwd = new Vector3(MathF.Cos(heading), 0, MathF.Sin(heading));
+        var right = new Vector3(MathF.Sin(heading), 0, -MathF.Cos(heading)); // model +X (see AddUnit)
+        if (side * along > 0) phase += MathF.PI;
+        float splay = (along > 0 ? 0.07f : -0.07f) * size.Z; // front feet reach forward, rear feet back
+        var foot = ship + right * (side * 1.5f * size.X) + fwd * (along * size.Z + splay - walk * 0.1f * size.Z * MathF.Cos(phase));
+        foot.Y = terrain.GetHeight(foot.X, foot.Z) + walk * 0.16f * size.Y * MathF.Max(0, MathF.Sin(phase));
+        var knee = Vector3.Lerp(hip, foot, 0.5f);
+        knee.Y = MathF.Max(hip.Y, foot.Y) + 0.42f * size.Y; // spider knee well above the deck line
+        return (knee, foot);
+    }
 
     /// <summary>Gait amplitude 0..1: ground speed over the walking speed (MaxSpeed × LandSpeedFactor).</summary>
     public static float WalkAmplitude(float speed, float walkSpeed) =>
@@ -61,18 +86,12 @@ public sealed unsafe partial class UnitRenderer
         Use(_legModel);
         var fwd = new Vector3(MathF.Cos(heading), 0, MathF.Sin(heading));
         var right = new Vector3(MathF.Sin(heading), 0, -MathF.Cos(heading)); // model +X (see AddUnit)
-        float stride = 0.1f * l, lift = 0.16f * h, phase = time * 4.2f + v.Index * 0.9f;
-        int leg = 0;
+        float phase = WalkingShipPhase(time, v.Index);
         foreach (int sd in (ReadOnlySpan<int>)[-1, 1])
         foreach (float zf in HipZ)
         {
-            float ph = phase + ((leg++ is 0 or 3) ? 0 : MathF.PI); // diagonal pairs step together
             var hip = pos + right * (sd * HipX * w) + Vector3.UnitY * (HipY * h) + fwd * (zf * l);
-            float splay = (zf > 0 ? 0.07f : -0.07f) * l; // front feet reach forward, rear feet back
-            var foot = pos + right * (sd * 1.5f * w) + fwd * (zf * l + splay - amp * stride * MathF.Cos(ph));
-            foot.Y = _terrain.GetHeight(foot.X, foot.Z) + amp * lift * MathF.Max(0, MathF.Sin(ph));
-            var knee = Vector3.Lerp(hip, foot, 0.5f);
-            knee.Y = MathF.Max(hip.Y, foot.Y) + 0.42f * h; // spider knee well above the deck line
+            var (knee, foot) = WalkingShipLeg(pos, heading, hip, new Vector3(w, h, l), sd, zf, amp, phase, _terrain);
             _legModel.Body.Add(Segment(hip, knee, 0.09f * w), col);
             _legModel.Turret!.Add(Segment(knee, foot, 0.06f * w), col);
         }
@@ -101,6 +120,6 @@ public sealed unsafe partial class UnitRenderer
         var lower = new MeshBuilder();
         lower.Box(new Vector3(0, 0, 0.5f), new Vector3(1, 1, 1), dark, Mat.T(205));
         lower.Box(new Vector3(0, 0, 0.97f), new Vector3(1.5f, 1.5f, 0.06f), Mat.G(255, 38, 26)); // glowing foot pad
-        return new UnitModel { Body = new InstancedMesh(upper.Upload()), Turret = new InstancedMesh(lower.Upload()) };
+        return new UnitModel { Body = new InstancedMesh(upper.Build()), Turret = new InstancedMesh(lower.Build()) };
     }
 }
