@@ -3643,6 +3643,11 @@ uef_t2_amphibious_tank=cad:carro_hover --scene studio:uef_t2_amphibious_tank --s
 - 2026-12-27: module S1 (the shell tool) merged (921e36ef). After one review only the repairs of the serious defects were verified: overwriting another
   source folder, pieces or materials vanishing, zero-area triangles; minor defects of that check are left (the Python check skips the rules of
   `CadManifest.Parse`). The light tank seen on the stage beside the original: 32,504 triangles against 739,500, no difference to the eye. Gate: 15 pass, 0 fail.
+- 2026-12-27: module G2 (joint-role recognition) merged (00be9c47). `CadRecognize` (`CadRecognize.cs`, `CadRecognize.Rules.cs`) and the headless
+  `--cad-recognize` CLI classify every joint and draft a validated `model.json`; `FindTeamCandidates` and `FindThrusterGlob` were fixed so drafted globs do not
+  match unrelated pieces (9a7f0850, regression test `TeamAndThrusterGlobsAvoidUnrelatedPieces`). All 611 joints of the 10 `cadlab/` models classify with 0 `Unknown`;
+  against `carro_hover/model.json`: 20/20 drivers exact, 9/9 virtual joints, 4/4 weapon markers, 1/1 effects, 1/1 team; stage checked on `torretta_binata` and `minigun`.
+  Gate: 15 pass, 0 fail (sim 1006, client 1641, gpu 94, net 51) at 9fadd7ad.
 
 ### Sessione straordinaria del proprietario, 2026-12-25: the owner's laboratory of effects in the game (branch `owner/fx-lab`)
 **Asked** (owner, in Italian): "nello stesso paradigma degli altri laboratori istituiscine uno nuovo per gli effetti speciali (spari,
