@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "name": "banco_prova",
+  "fallbackShape": "nitrous",
+  "materials": {
+    "corazza": "hull",
+    "metallo_scuro": "dark",
+    "canna": "barrel",
+    "gomma": "black"
+  },
+  "team": [
+    "**/*_squadra"
+  ],
+  "virtualJoints": [
+    {
+      "name": "torre/braccio/rinculo",
+      "parent": "torre/braccio",
+      "kind": "traslazione",
+      "pivot": "2915.0001 995.0 1420.0",
+      "axis": "-1 0 0",
+      "rest": 0,
+      "min": 0,
+      "max": 300,
+      "pieces": [
+        "torre/braccio/rinculo/guscio"
+      ]
+    }
+  ],
+  "markers": {
+    "w0": [
+      "at:4500.0 1000.0 1250.0:torre/braccio/rinculo"
+    ]
+  },
+  "drivers": {
+    "torre": "weapon:0:yaw",
+    "torre/braccio": "weapon:0:pitch",
+    "torre/braccio/rinculo": "weapon:0:recoil:0"
+  }
+}
