@@ -134,7 +134,7 @@ public sealed class RtsCamera
         // Free look (Supreme Commander's Space + mouse, here W): the mouse rotates and tilts round the focus.
         if (KeysEnabled && Input.Hotkeys.FreeLook.Down(0))
         {
-            if (!FreeLooking) { FreeLooking = true; _freeLookMouse = _freeLookLast = mouse; UserInput.HideCursor(); }
+            if (!FreeLooking) { FreeLooking = true; _freeLookMouse = _freeLookLast = mouse; UserInput.HoldPointer(); }
             else
             {
                 CameraZoomMath.FreeLook(ref _targetYaw, ref _targetTilt, mouse - _freeLookLast, bar);
@@ -279,7 +279,7 @@ public sealed class RtsCamera
         if (CameraZoomMath.Arrived(Distance, TargetDistance)) _zoomAnchor = null;
     }
 
-    /// <summary>Ends a free look (key released, cinematic camera, input off): shows the cursor again.</summary>
+    /// <summary>Ends a free look (key released, cinematic camera, input off, a menu or the end of the game): shows the cursor again.</summary>
     public void EndFreeLook()
     {
         if (!FreeLooking) return;

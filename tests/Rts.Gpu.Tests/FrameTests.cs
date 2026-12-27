@@ -75,10 +75,13 @@ public class FrameTests
     public void APassThatEndedIsNoSuspectOfALossOutsideAFrame() => CpuDevice.Faults(device =>
     {
         TextureHandle target = device.CreateTexture("test", "t", 8, 8, GpuFormat.Rgba8Srgb, GpuTextureUse.ColorTarget);
-        DrawFrames(device, 1);
+        GpuCommands commands = device.BeginFrame();
+        commands.Pass("clear").Color(target, System.Numerics.Vector4.One).Begin();
+        commands.EndPass();
+        device.EndFrame();
         device.WaitIdle();
         device.SimulateLoss();
-        Assert.Empty(Assert.Throws<GpuDeviceLostException>(() => device.Read(target, GpuUse.ColorTarget)).Report.Passes);
+        Assert.Empty(Assert.Throws<GpuDeviceLostException>(() => device.Read(target)).Report.Passes);
         device.Destroy(target);
     });
 

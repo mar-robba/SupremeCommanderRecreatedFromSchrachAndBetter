@@ -1,0 +1,19 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "units.glsl"
+// UnitTableTests runs it: one unit and one corner a call, compared with PoseRules.
+layout(local_size_x = 1) in;
+struct CheckedCorner { vec4 place; vec4 normal; vec4 onBone; vec4 skin; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer CheckedCorners { CheckedCorner corners[]; };
+layout(push_constant) uniform CheckUnitsParameters {
+    View view; UnitRows before; UnitRows now; UnitRows ofFrame; ModelRows models; UnitVertices vertices; SkinVertices skins; BoneRows bones; UnitEntries entries; CheckedCorners made;
+    float time;
+};
+void main() {
+    uint i = gl_GlobalInvocationID.x, entry = entries.entries[i];
+    UnitRow pose = RowOf(view, before, now, ofFrame, entry);
+    UnitCorner corner = Stand(pose, models, bones, entry, time, vertices.vertices[i]);
+    SkinVertex skin = skins.vertices[i];
+    made.corners[i] = CheckedCorner(vec4(corner.place, ModelOf(pose)), vec4(corner.normal, ArmyOf(pose)),
+        vec4(Moved(bones.rows[i], corner.place), 0), vec4(unpackHalf2x16(skin.place), unpackHalf2x16(skin.edges01).x, unpackHalf2x16(skin.edges23).y));
+}

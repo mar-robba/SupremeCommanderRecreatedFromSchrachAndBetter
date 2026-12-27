@@ -19,7 +19,7 @@ public static class TeleportHud
     private static readonly Colour Ring = new(110, 225, 255, 210);
     private static readonly Colour RingDim = new(110, 225, 255, 120);
 
-    /// <summary>Inside BeginMode3D (after the selection lines).</summary>
+    /// <summary>Inside Draw3D.Begin / End (after the selection lines).</summary>
     public static void DrawWorld(GameContext ctx, SelectionController sel, SimSnapshot snap)
     {
         float t = (float)FrameClock.Time;
@@ -49,7 +49,7 @@ public static class TeleportHud
             var tp = ctx.Db[v.Bp].Teleport!;
             var from = queue && v.OrderCount > 0
                 ? TeleportInput.StartPoint(snap, v, true)
-                : Flat(UnitRenderer.Interpolate(v, ctx.Snapshots.Prev, ctx.Snapshots.Alpha).pos);
+                : Flat(ctx.Snapshots.Poses!.PlaceAt(v.Index, ctx.Snapshots.Alpha));
             var dest = TeleportInput.Destination(tp, from, p);
             if (tp.MaxRange > 0) GroundRing(ctx, from, tp.MaxRange, RingDim, 128);
             Arc(ctx, from, dest, Ring);

@@ -1,0 +1,22 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// One group a stamp: a soft disc of foam into the cells that it covers.
+#include "wake.glsl"
+layout(local_size_x = 64) in;
+struct WakeStamp { vec2 pos; float radius; float strength; };
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer WakeStamps { WakeStamp rows[]; };
+layout(push_constant) uniform WakeParameters { WakeCells cells; WakeStamps stamps; WakeGrid grid; };
+void main() {
+    WakeStamp s = stamps.rows[gl_WorkGroupID.x];
+    float radius = max(s.radius, 1 / grid.cellsPerUnit); // on a wide map a small stamp must not fall between the cells
+    ivec2 first = max(ivec2(floor((s.pos - radius) * grid.cellsPerUnit)), ivec2(0));
+    ivec2 last = min(ivec2(floor((s.pos + radius) * grid.cellsPerUnit)), ivec2(grid.across, grid.down) - 1);
+    if (any(lessThan(last, first))) return;
+    uvec2 box = uvec2(last - first + 1);
+    for (uint i = gl_LocalInvocationIndex; i < box.x * box.y; i += gl_WorkGroupSize.x) {
+        ivec2 cell = first + ivec2(i % box.x, i / box.x);
+        float foam = min(s.strength, 1) * (1 - smoothstep(0.35, 1, distance((vec2(cell) + 0.5) / grid.cellsPerUnit, s.pos) / radius));
+        if (foam <= exp(grid.logFloor)) continue;
+        atomicMax(cells.at[cell.y * grid.across + cell.x], uint((grid.time + grid.life * (1 - log(foam) / grid.logFloor)) * WakeSteps));
+    }
+}

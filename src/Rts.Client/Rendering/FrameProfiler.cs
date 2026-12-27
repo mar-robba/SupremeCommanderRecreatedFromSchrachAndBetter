@@ -18,6 +18,7 @@ public sealed class FrameProfiler
     private readonly double[] _gpuStage = new double[GpuTimer.MaxMarks];
     private readonly List<double> _gpuSum = new();
     private readonly List<double> _gpuWindow = new();
+    private readonly List<string> _passes = new(); // (VK5) on Vulkan the times are those of its passes, not of the stages
     private int _gpuFrames, _gpuWindowFrames, _gpuMark, _gpuSlot;
     private const int Warmup = 30;
     private readonly List<string> _names = new();
@@ -108,6 +109,7 @@ public sealed class FrameProfiler
     public void End()
     {
         Active = null;
+        if (Gfx.Vulkan && _frames >= Warmup) PassTimes();
         if (_frames >= Warmup)
         {
             double a = GC.GetAllocatedBytesForCurrentThread() - _alloc0;
@@ -117,6 +119,22 @@ public sealed class FrameProfiler
         }
         PerfRun.GameFrame(this, _frames >= Warmup);
         _frames++;
+    }
+
+    /// <summary>(VK5) The times of the last frame that the card has finished.</summary>
+    private void PassTimes()
+    {
+        var times = Gfx.Frame.Device.PassTimes;
+        if (times.Count == 0) return;
+        for (int n = 0; n < times.Count; n++)
+        {
+            int i = _passes.IndexOf(times[n].Pass);
+            if (i < 0) { i = _passes.Count; _passes.Add(times[n].Pass); _gpuSum.Add(0); _gpuWindow.Add(0); }
+            _gpuSum[i] += times[n].Milliseconds;
+            _gpuWindow[i] += times[n].Milliseconds;
+        }
+        _gpuFrames++;
+        _gpuWindowFrames++;
     }
 
     /// <summary>(R1) The stage that took the most more than its own mean in the frame just ended, against
@@ -136,9 +154,11 @@ public sealed class FrameProfiler
     /// <summary>Average ms per stage over the whole run (largest first) and allocations per frame.</summary>
     public string Summary() => Format(_sum, Measured, _allocSum, withMax: true) + FormatDriver(_driver, Measured) + FormatGpu(_gpuSum, _gpuFrames);
 
+    private bool HasGpuTimes => _gpu is { Ok: true } || Gfx.Vulkan;
+
     /// <summary>(V13) Mean GPU ms per frame of the current window (since the last <see cref="TakeWindow"/>); -1 = no
     /// GPU timer or no frame measured yet.</summary>
-    public double GpuWindowMs => _gpu == null || !_gpu.Ok || _gpuWindowFrames == 0 ? -1 : _gpuWindow.Sum() / _gpuWindowFrames;
+    public double GpuWindowMs => !HasGpuTimes || _gpuWindowFrames == 0 ? -1 : _gpuWindow.Sum() / _gpuWindowFrames;
 
     /// <summary>Averages since the previous call (for --perf-log), then resets the window.</summary>
     public string TakeWindow()
@@ -158,12 +178,13 @@ public sealed class FrameProfiler
 
     private string FormatGpu(List<double> sums, int frames)
     {
-        if (_gpu == null) return "";
-        if (!_gpu.Ok || frames == 0) return "\ngpu: timer queries unavailable";
+        if (_gpu == null && !Gfx.Vulkan) return "";
+        if (!HasGpuTimes || frames == 0) return "\ngpu: timer queries unavailable";
+        var names = Gfx.Vulkan ? _passes : _names;
         double total = sums.Sum() / frames;
         var sb = new StringBuilder($"\ngpu ms: total={total:F2}");
         foreach (int i in Enumerable.Range(0, sums.Count).OrderByDescending(i => sums[i]))
-            if (sums[i] / frames >= 0.01) sb.Append(' ').Append(_names[i]).Append('=').Append((sums[i] / frames).ToString("F2"));
+            if (sums[i] / frames >= 0.01) sb.Append(' ').Append(names[i]).Append('=').Append((sums[i] / frames).ToString("F2"));
         return sb.ToString();
     }
 

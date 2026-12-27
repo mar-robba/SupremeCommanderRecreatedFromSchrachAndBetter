@@ -228,7 +228,7 @@ public sealed class StageFight
         Fighter See(bool mine)
         {
             var v = Of(i + 1, mine, out int alive);
-            var (pos, heading) = UnitRenderer.Interpolate(v, prev, alive == i + 1 ? alpha : 1);
+            var (pos, heading) = Interpolate(v, prev, alive == i + 1 ? alpha : 1);
             var t = _ticks[i + 1];
             float before = mine ? _ticks[i].Taken : _ticks[i].Dealt;
             return new Fighter(Stage(pos), heading, v.HealthFrac * v.MaxHealth, v.MaxHealth, mine ? t.Dealt : t.Taken, (mine ? t.Taken : t.Dealt) > before);
@@ -238,7 +238,7 @@ public sealed class StageFight
         // the model: the two snapshots about this time, or the last two it was alive in
         Of(i + 1, true, out int last);
         var (older, newer) = (_ticks[Math.Max(0, last - 1)].Snap, _ticks[last]);
-        int shift = firstTick - _ticks[0].Snap.Tick;
+        int shift = firstTick - _ticks[1].Snap.Tick; // a shot in _ticks[i + 1] is held while p.Time * 10 is in [firstTick + i, firstTick + i + 1)
         var unit = Matrix4x4.CreateRotationY(MathF.PI / 2 - model.Heading) * Matrix4x4.CreateTranslation(model.Pos);
         var signals = GameSignals.Of(older, newer.Snap, newer.Snap.SlotToView[newer.Me], older.Tick + (last == i + 1 ? alpha : 1), Db, unit,
             (_, _, w, tick) => MuzzleMath.Fired(newer.Turns[w], tick, newer.Snap.Tick) is { Count: > 0 } s ? s with { Tick = s.Tick + shift } : default);
@@ -276,6 +276,13 @@ public sealed class StageFight
     }
 
     private static bool IsHit(in EffectEvent e) => e.Kind is EffectKind.Impact or EffectKind.Explosion or EffectKind.UnitDeath;
+
+    private static (Vector3 Pos, float Heading) Interpolate(in UnitView cur, SimSnapshot? prev, float alpha)
+    {
+        if (prev != null && prev.TryGetUnit(cur.Index, cur.Gen, out var pv))
+            return (SnapshotInterpolator.LerpPos(pv.Pos, cur.Pos, alpha), pv.Heading + DMath.AngleDiff(pv.Heading, cur.Heading) * alpha);
+        return (cur.Pos, cur.Heading);
+    }
 
     /// <summary>The target as it is drawn: a cube, its matrix (metres).</summary>
     public Matrix4x4 TargetMatrix(in Fighter t)

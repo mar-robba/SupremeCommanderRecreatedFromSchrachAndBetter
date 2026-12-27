@@ -3,8 +3,15 @@
 
 It changes the C# files of src/Rts.Client, tests and tools of ROOT (default: this checkout) that name Raylib_cs: types (Color -> Colour,
 KeyboardKey -> Key, ...), calls (Raylib.DrawLineEx -> Draw2D.LineEx, ...) and the using line. Words of code only: comments and strings stay,
-the code inside an interpolated string is code. A second run changes nothing; a branch opened before VK1 merges main, then runs it.
+the code inside an interpolated string is code. A second run changes nothing.
+A branch opened before VK1, in this order (tried on one: no conflict but its own with main):
+  git merge 4b22fd45                      (main before VK1, with the doors and without the script's commit)
+  python3 -I <main>/tools/client/doors.py <the branch's folder>, then commit
+  git merge -s ours 19ea5c29              (the script's commit on main: the branch has just done the same)
+  git merge main
 It ends with what it could not convert (exit 1): names of raylib in files that are not in tools/client/raylib_files.txt, and words it could not judge.
+Of a file on that list it prints the calls it does not know, with the file's module, and the exit code stays: a renderer keeps them until its module, but a
+call that an old branch brought into a file whose drawing and input are ours already (a new Raylib.SetMouseCursor in UI/Ui.cs) wants a door.
 """
 import os, re, sys
 
@@ -38,7 +45,7 @@ CALLS = {
             "GetClipboardText_:ClipboardText"),
     "CheckCollisionPointRec": "RectF.Contains",
     # Raylib's own textures and pictures with our colours and rectangles: such a file stays on the list.
-    **table("RaylibTypes", "DrawTexturePro:DrawTexturePro GenImageColor:GenImageColor ImageDraw:ImageDraw"),
+    **table("RaylibTypes", "DrawTexturePro:DrawTexturePro"),
 }
 # State of the card: through the door only where it frees a file of raylib; a renderer that stays keeps its Rlgl calls together.
 RLGL = table("Draw3D", "SetClipPlanes:ClipPlanes DrawRenderBatchActive:Flush DisableDepthTest:DisableDepthTest EnableDepthTest:EnableDepthTest "
@@ -95,6 +102,8 @@ def holes(s, i, end, n, out):
 NOT_A_TYPE_BEFORE = set("new return is as in ref out params this static public private protected internal readonly const case else await throw sealed override virtual required event "
                         "abstract using scoped stackalloc and or not when yield unsafe extern partial async record struct class volatile".split())
 
+MODIFIERS = set("static public private protected internal readonly override virtual sealed abstract async unsafe partial extern".split())
+
 def judge(tk, i):
     """Is the word at i the type of raylib (True), a member with the same name (False), or unknown (None)?"""
     at = lambda k: tk[k] if 0 <= k < len(tk) else ["op", "", -1]
@@ -119,7 +128,9 @@ def judge(tk, i):
             t = tk[k][1]
             if t in (")", "]"): d += 1
             elif t in ("(", "[", "{"):
-                if d == 0: return True if tk[k - 1][1] == "<" else False if tk[k - 1][0] == "word" else None
+                if d == 0: # after a modifier: the tuple a method gives back; after another word: the arguments of a call
+                    w = tk[k - 1]
+                    return True if w[1] == "<" or w[1] in MODIFIERS and t == "(" else False if w[0] == "word" else None
                 d -= 1
             elif t == "<" and d == 0: return True
             k -= 1
@@ -169,7 +180,7 @@ def convert(text, unsure, menu=False):
                 yes = True if q else judge(tk, i)
                 if yes: put(i, last, JUDGED[w])
                 elif yes is None: unsure.append((text.count("\n", 0, at) + 1, w))
-            elif w in RAYLIB and (q or seq[1:2] == ["."] and w not in MEMBERS or judge(tk, i) is not False): left.add(w)
+            elif w in RAYLIB and (q or (judge(tk, i) is True if w in MEMBERS else seq[1:2] == ["."] or judge(tk, i) is not False)): left.add(w)
         i = last + 1
     if left or any(f not in RLGL for _, _, f in rl): left.add("Rlgl") if rl else None
     else:
@@ -185,6 +196,11 @@ def convert(text, unsure, menu=False):
         text = text[:a] + new + (text[b:] if new else text[b:].removeprefix("\r").removeprefix("\n"))
     return text
 
+def calls(text):
+    """The calls of raylib and rlgl left in the code of a file, each once: Raylib.LoadShader, Rlgl.SetTexture, ..."""
+    tk, _ = lex(text)
+    return sorted({f"{a[1]}.{c[1]}" for a, b, c in zip(tk, tk[1:], tk[2:]) if a[1] in ("Raylib", "Rlgl") and b[1] == "." and c[0] == "word"})
+
 def files(root):
     for top in ("src/Rts.Client", "tests", "tools"):
         for d, dirs, names in os.walk(os.path.join(root, top)):
@@ -199,7 +215,7 @@ def allowed(root):
 
 def main(argv):
     root = os.path.abspath(next((a for a in argv if not a.startswith("--")), os.path.join(HERE, "..", "..")))
-    listed, changed, left = allowed(root), 0, []
+    listed, changed, left, kept = allowed(root), 0, [], []
     for path in files(root):
         if listed.get(path) == "raylib itself": continue
         full = os.path.join(root, path)
@@ -211,11 +227,14 @@ def main(argv):
             if "--dry" not in argv:
                 with open(full, "w", encoding="utf-8", newline="") as f: f.write(new)
         left += [f"{path}:{line}: is this {w} raylib's or a member of the game?" for line, w in unsure]
-        if "Raylib_cs" in new and path not in listed:
-            names = sorted({new[m.start():].split("(")[0][:40].split()[0] for m in re.finditer(r"\b(?:Raylib|Rlgl)\.\w+", new)})
-            left.append(f"{path}: still names raylib: {', '.join(names) or 'its types'}")
+        if "Raylib_cs" not in new: continue
+        names = calls(new)
+        if path not in listed: left.append(f"{path}: still names raylib: {', '.join(names) or 'its types'}")
+        elif names := [n for n in names if n.removeprefix("Rlgl.") not in RLGL]: kept.append(f"{path} ({listed[path]}): {', '.join(names)}")
     print(f"doors: {changed} files changed, {len(left)} left to do by hand")
     for l in left: print("  " + l)
+    if kept: print(f"doors: {len(kept)} files on the list keep calls of raylib that no door has; new in a branch = give it a door by hand")
+    for l in kept: print("  " + l)
     return 1 if left else 0
 
 if __name__ == "__main__":

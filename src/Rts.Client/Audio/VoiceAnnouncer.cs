@@ -1,4 +1,4 @@
-using Raylib_cs;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Audio;
 
@@ -7,21 +7,21 @@ namespace Rts.Client.Audio;
 /// a <see cref="VoiceQueue"/> (one line at a time, priorities, cooldowns, stale lines dropped). Owned by
 /// <see cref="AudioSystem"/>; game code calls <see cref="Say"/> (GameAudio.Voice.cs) and <see cref="Update"/> runs every frame.
 /// <para>Loading: the line table is read at once (small json); the .wav files are decoded on a worker thread at startup
-/// and each one is uploaded to raylib the first time it is spoken (a ~80 KB copy, no frame hitch). A missing,
+/// and each one is handed to the device the first time it is spoken (a ~80 KB copy, no frame hitch). A missing,
 /// unreadable or not-yet-decoded file = silence for that line (the alert beep stays). Without an audio device
 /// (<c>device: false</c>: tests, --nosound) the queue still runs, nothing is played.</para>
 /// <para>Volume: <see cref="AudioSettings.Voice"/> per line, under the engine's master volume (so Mute / --nosound also
 /// silence it); <see cref="AudioSettings.VoiceOn"/> off drops what is queued and stops the current line.</para>
 /// </summary>
-public sealed unsafe class VoiceAnnouncer : IDisposable
+public sealed class VoiceAnnouncer : IDisposable
 {
     private readonly AudioSettings _settings;
-    private readonly bool _device;
+    private readonly ISoundOut? _out; // null = queue logic only
     private readonly string _dir;
     private Task<Dictionary<string, VoiceWav>>? _load;
     private Dictionary<string, VoiceWav> _wavs = new();
-    private readonly Dictionary<string, Sound> _sounds = new();
-    private Sound _current;
+    private readonly Dictionary<string, ISound> _sounds = new();
+    private ISound? _current;
     private bool _hasCurrent;
 
     public readonly string Language;
@@ -31,14 +31,15 @@ public sealed unsafe class VoiceAnnouncer : IDisposable
     /// <summary>Raised when a line starts (with its length in seconds; 0 = no file). --voice-test prints it; tests count.</summary>
     public event Action<VoiceLine, double>? LineStarted;
 
-    /// <param name="device">An open raylib audio device: lines are played. False = queue logic only.</param>
+    /// <param name="device">The audio device is open: lines are played. False = queue logic only.</param>
     /// <param name="voiceDir">Folder with lines.json and the language folders; null = <c>data/audio/voice</c>.</param>
     /// <param name="loadNow">Decode every file now on the calling thread (tests, --voice-test) instead of a worker thread.</param>
+    /// <param name="output">Where to play; null = the game's loudspeakers.</param>
     public VoiceAnnouncer(AudioSettings settings, bool device, string? voiceDir = null, string language = VoiceLineTable.DefaultLanguage,
-        bool loadNow = false)
+        bool loadNow = false, ISoundOut? output = null)
     {
         _settings = settings;
-        _device = device;
+        _out = device ? output ?? SoundOut.Backend : null;
         Language = language;
         try { _dir = voiceDir ?? VoiceLineTable.DefaultDir(); }
         catch (DirectoryNotFoundException) { _dir = ""; }
@@ -79,16 +80,16 @@ public sealed unsafe class VoiceAnnouncer : IDisposable
             StopCurrent();
             return;
         }
-        if (_device && _hasCurrent && Mixer == null) Raylib.SetSoundVolume(_current, Math.Clamp(_settings.Voice, 0f, 1f));
+        if (_hasCurrent && Mixer == null) _current?.SetVolume(Math.Clamp(_settings.Voice, 0f, 1f));
         var line = Queue.Next(now);
         if (line == null) return;
         double duration = _wavs.TryGetValue(line.Id, out var wav) ? wav.Duration : 0;
-        if (duration > 0 && _device && !Play(line.Id, wav!)) duration = 0;
+        if (duration > 0 && _out != null && !Play(line.Id, wav!)) duration = 0;
         Queue.Started(line, now, duration);
         LineStarted?.Invoke(line, duration);
     }
 
-    /// <summary>(I10) When set, lines play on the mixer's voice bus (its volume = the voice volume) instead of raylib sounds.</summary>
+    /// <summary>(I10) When set, lines play on the mixer's voice bus (its volume = the voice volume) instead of sounds of the device.</summary>
     public Mixer? Mixer;
     private readonly Dictionary<string, int> _mixSamples = new();
     private const int MixTag = 0x701CE;
@@ -111,17 +112,13 @@ public sealed unsafe class VoiceAnnouncer : IDisposable
         }
         if (!_sounds.TryGetValue(id, out var s))
         {
-            fixed (short* p = wav.Samples)
-            {
-                var w = new Wave { FrameCount = (uint)wav.Frames, SampleRate = (uint)wav.SampleRate, SampleSize = 16, Channels = (uint)wav.Channels, Data = p };
-                s = Raylib.LoadSoundFromWave(w);
-            }
-            if (s.FrameCount == 0) return false;
+            s = _out!.Load(wav.Samples, wav.SampleRate, wav.Channels);
+            if (s == null) return false;
             _sounds[id] = s;
         }
         StopCurrent();
-        Raylib.SetSoundVolume(s, Math.Clamp(_settings.Voice, 0f, 1f));
-        Raylib.PlaySound(s);
+        s.SetVolume(Math.Clamp(_settings.Voice, 0f, 1f));
+        s.Play();
         _current = s;
         _hasCurrent = true;
         return true;
@@ -129,7 +126,7 @@ public sealed unsafe class VoiceAnnouncer : IDisposable
 
     private void StopCurrent()
     {
-        if (_device && _hasCurrent) { if (Mixer != null) Mixer.Stop(MixTag); else Raylib.StopSound(_current); }
+        if (_hasCurrent) { if (Mixer != null) Mixer.Stop(MixTag); else _current?.Stop(); }
         _hasCurrent = false;
     }
 
@@ -145,7 +142,7 @@ public sealed unsafe class VoiceAnnouncer : IDisposable
     {
         try { _load?.Wait(2000); } catch { /* load errors are irrelevant at shutdown */ }
         StopCurrent();
-        if (_device) foreach (var s in _sounds.Values) Raylib.UnloadSound(s);
+        foreach (var s in _sounds.Values) s.Dispose();
         _sounds.Clear();
     }
 }

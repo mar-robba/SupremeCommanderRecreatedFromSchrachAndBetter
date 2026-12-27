@@ -1,6 +1,6 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 
 namespace Rts.Client;
 
@@ -19,31 +19,21 @@ public static class AppIcon
         if (args.Length != 2 || args[0] != "--export-icon") return false;
         string path = Path.GetFullPath(args[1]);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        GameWindow.WarningsOnly();
-        var img = Build(Size);
-        bool ok = Raylib.ExportImage(img, path);
-        Raylib.UnloadImage(img);
-        if (!ok) throw new IOException("could not write the icon " + path);
+        if (!Png.TrySave(Build(Size), path)) throw new IOException("could not write the icon " + path);
         Console.WriteLine("Icon saved: " + path);
         return true;
     }
 
-    /// <summary>Sets the window icon (after InitWindow).</summary>
-    public static void SetWindowIcon()
-    {
-        var img = Build(Size);
-        Raylib.SetWindowIcon(img);
-        Raylib.UnloadImage(img);
-    }
+    /// <summary>Sets the window icon (after GameWindow.Open).</summary>
+    public static void SetWindowIcon() => GameWindow.SetIcon(Build(Size));
 
-    /// <summary>A CPU image (R8G8B8A8) of the icon; no window needed.</summary>
-    public static unsafe Image Build(int size)
+    /// <summary>The icon as a picture; no window needed.</summary>
+    public static Picture Build(int size)
     {
-        var img = Raylib.GenImageColor(size, size, Colour.Blank);
-        var px = (Colour*)img.Data;
+        var img = new Picture(size, size);
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
-                px[y * size + x] = Pixel(x, y, size);
+                img[x, y] = Pixel(x, y, size);
         return img;
     }
 

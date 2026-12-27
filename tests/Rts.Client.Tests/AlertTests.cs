@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Client.Input;
 using Rts.Client.UI;
+using Rts.Client.Rendering;
 using Rts.Sim.Data;
 using Rts.Sim.Orders;
 using Rts.Sim.Snapshot;
@@ -34,7 +35,11 @@ public class AlertTests
         List<EffectEvent>? fx = null, bool onScreen = false, double now = 10)
     {
         var got = new List<(AlertKind, string)>();
-        m.Poll(prev, cur, fx ?? [], 0, a => a == 2, _ => onScreen, now, (k, t, _) => got.Add((k, t)));
+        var hit = new List<int>(); // UnitList.Hit, as the loop of the monitor found it (UnitListsTests has the list itself)
+        for (int k = 0; k < cur.UnitCount; k++)
+            if (prev != null && prev.TryGetUnit(cur.Units[k].Index, cur.Units[k].Gen, out var pv) && pv.HealthFrac - cur.Units[k].HealthFrac >= UnitLists.HitLoss)
+                hit.Add(cur.Units[k].Index);
+        m.Poll(prev, cur, hit.ToArray(), fx ?? [], 0, a => a == 2, _ => onScreen, now, (k, t, _) => got.Add((k, t)));
         return got;
     }
 

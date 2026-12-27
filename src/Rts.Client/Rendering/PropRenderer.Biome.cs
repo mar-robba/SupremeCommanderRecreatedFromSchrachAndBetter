@@ -1,5 +1,6 @@
 using System.Numerics;
 using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Sim.Map;
 
 namespace Rts.Client.Rendering;
@@ -36,7 +37,7 @@ public sealed partial class PropRenderer
         b.Cylinder(Vector3.Zero, Axis.Y, len, r, r * 0.45f, sides, c, xf: Tilt(at, yaw, tilt));
 
     /// <summary>Tree variant <paramref name="v"/> (0..3) of a biome; Temperate = the original 8b species.</summary>
-    private static (InstancedMesh, float) BuildBiomeTree(Biome biome, int v, bool far)
+    internal static (MeshData, float) BuildBiomeTree(Biome biome, int v, bool far)
     {
         if (biome == Biome.Temperate) return BuildTree(v, far);
         var b = new MeshBuilder();
@@ -196,6 +197,6 @@ public sealed partial class PropRenderer
                 break;
         }
         var (_, maxY, _) = b.Bounds();
-        return (new InstancedMesh(b.Upload()), maxY);
+        return (b.Build(), maxY);
     }
 }

@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Platform;
 using Rts.Client.Audio;
+using Rts.Client.Rendering;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Map;
@@ -202,16 +203,15 @@ public sealed class BuildPlacement
     {
         if (!Rts.Sim.Systems.AdjacencyRules.Participates(bp)) return null;
         var near = new List<(int, UnitBlueprint, Vector2)>();
-        for (int k = 0; k < snap.UnitCount; k++)
+        foreach (int slot in _ctx.Snapshots.Poses!.Lists[UnitList.Structures])
         {
-            ref var v = ref snap.Units[k];
+            ref var v = ref snap.At(slot);
             if (v.Army != army) continue;
             var ob = _ctx.Db[v.Bp];
-            if (!ob.IsStructure) continue;
             var p = new Vector2(v.Pos.X, v.Pos.Z);
             float rx = (bp.FootprintX + ob.FootprintX) * 0.5f + 1, rz = (bp.FootprintZ + ob.FootprintZ) * 0.5f + 1;
             if (MathF.Abs(p.X - pos.X) > rx || MathF.Abs(p.Y - pos.Y) > rz) continue;
-            near.Add((k, ob, p));
+            near.Add((snap.SlotToView[slot], ob, p));
         }
         var r = AdjacencyPreview.Compute(bp, pos, near);
         return r.IsEmpty ? null : r;
@@ -244,7 +244,7 @@ public sealed class BuildPlacement
         }
     }
 
-    /// <summary>2D summary next to the ghost (call after EndMode3D).</summary>
+    /// <summary>2D summary next to the ghost (call after Draw3D.End).</summary>
     public void DrawOverlay()
     {
         if (!Active || !HasPos || LineActive || Adjacency is not { } adj) return;
@@ -262,7 +262,7 @@ public sealed class BuildPlacement
         }
     }
 
-    // ------------------------------------------------------------------ drawing (inside BeginMode3D)
+    // ------------------------------------------------------------------ drawing (inside Draw3D.Begin / End)
 
     private static readonly Colour OkFill = new(60, 230, 90, 120), OkLine = new(110, 255, 140, 230);
     private static readonly Colour BadFill = new(240, 60, 50, 130), BadLine = new(255, 90, 80, 240);
@@ -343,9 +343,9 @@ public sealed class BuildPlacement
         if (_ctx.Db[bpIndex].IsMobile)
         {
             // Mobile units built in place (Fatboy) are not in the grid: look for the unfinished unit at the site.
-            for (int i = 0; i < snap.UnitCount; i++)
+            foreach (int slot in _ctx.Snapshots.Poses!.Lists[UnitList.Hurt])
             {
-                ref var u = ref snap.Units[i];
+                ref var u = ref snap.At(slot);
                 if (u.Bp == bpIndex && (u.Flags & UnitFlags.UnderConstruction) != 0
                     && Vector2.DistanceSquared(new Vector2(u.Pos.X, u.Pos.Z), p) < 4f) return true;
             }

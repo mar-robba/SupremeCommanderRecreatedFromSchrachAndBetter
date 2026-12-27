@@ -1,6 +1,7 @@
 using System.Numerics;
 using Rts.Platform;
 using Rts.Client.Input;
+using Rts.Client.Rendering;
 using Rts.Sim.Core;
 using Rts.Sim.Snapshot;
 
@@ -84,19 +85,24 @@ public sealed class Avatars
         _slots.Clear();
         if (_ctx.ReadOnly || slot.Width <= 0) return;
         using (Rendering.LoopTimer.Time(Rendering.UnitLoop.Avatars)) // (R1)
-        for (int k = 0; k < snap.UnitCount; k++)
         {
-            ref var v = ref snap.Units[k];
-            if (v.Army != _ctx.LocalArmy) continue;
-            var bp = _ctx.Db[v.Bp];
-            if (SelectionFilters.IsCommander(bp, v.Army, _ctx.LocalArmy)) _cmd.Add(v);
-            if (SelectionMath.IsIdleEngineer(bp, v)) _eng.Add(v);
-            else if (SelectionMath.IsIdleFactory(bp, v)) _fac.Add(v);
+            Own(snap, UnitList.Commanders, _cmd);
+            Own(snap, UnitList.IdleEngineers, _eng);
+            Own(snap, UnitList.IdleFactories, _fac);
         }
         TrackCommander();
         Build(_slots, hide, Of(_cmd), Of(_eng), Of(_fac));
         float s = slot.Width, gap = Ui.P(UiLayout.Gap);
         for (int k = 0; k < _slots.Count; k++) _rects[k] = new RectF(slot.X, slot.Y + k * (s + gap), s, s);
+    }
+
+    private void Own(SimSnapshot snap, UnitList list, List<UnitView> into)
+    {
+        foreach (int slot in _ctx.Snapshots.Poses!.Lists[list])
+        {
+            ref var v = ref snap.At(slot);
+            if (v.Army == _ctx.LocalArmy) into.Add(v);
+        }
     }
 
     private static (int Bp, int Count) Of(List<UnitView> list) => list.Count == 0 ? (-1, 0) : (list[0].Bp, list.Count);

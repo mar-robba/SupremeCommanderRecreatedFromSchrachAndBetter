@@ -1,0 +1,93 @@
+# Colpo leggero a segno: scintille e un pizzico di polvere
+effetto	mitragliera_impatto	1	impatto
+taglie	0.5	0.3	1.5
+strato	polvere	particelle
+voce	polvere	forma	fumo
+voce	polvere	modo	cartellone
+voce	polvere	miscela	copre
+voce	polvere	quanti	1	1
+voce	polvere	passo	0
+voce	polvere	ritmo	0
+voce	polvere	esponenti	1	0.5	0	0
+voce	polvere	ritardo	0	0
+voce	polvere	durata	0.4	0.7
+voce	polvere	posto	0	0.15	0
+voce	polvere	asse	su
+voce	polvere	apertura	30
+voce	polvere	velocita	0.8	1.6
+voce	polvere	misura	0.7	1
+voce	polvere	crescita	0:0.6	1:1.9
+voce	polvere	colore	0:0.52,0.46,0.37,0.45	1:0.55,0.5,0.43,0
+voce	polvere	esercito	0
+voce	polvere	tono	1	1
+voce	polvere	attrito	1.5
+voce	polvere	gravita	0
+voce	polvere	giro	0	360
+voce	polvere	rotazione	0	0
+voce	polvere	stira	2	0
+voce	polvere	urta	0
+voce	polvere	dettaglio	1
+voce	polvere	fotogrammi	0	1
+voce	polvere	calore	1	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.07	0.07
+voce	lampo	posto	0	0	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	1.7	1.7
+voce	lampo	crescita	0:1	1:0.4
+voce	lampo	colore	0:1,0.82,0.5,0.9	1:1,0.5,0.2,0
+voce	lampo	esercito	0
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	scintille	particelle
+voce	scintille	forma	scia
+voce	scintille	modo	allungato
+voce	scintille	miscela	luce
+voce	scintille	quanti	3	6
+voce	scintille	passo	0
+voce	scintille	ritmo	0
+voce	scintille	esponenti	0.4	0.5	0	0.5
+voce	scintille	ritardo	0	0
+voce	scintille	durata	0.12	0.3
+voce	scintille	posto	0	0	0
+voce	scintille	asse	su
+voce	scintille	apertura	75
+voce	scintille	velocita	4	10
+voce	scintille	misura	0.06	0.09
+voce	scintille	crescita	0:1
+voce	scintille	colore	0:1,0.88,0.6,1	1:1,0.4,0.12,0
+voce	scintille	esercito	0
+voce	scintille	tono	1	1
+voce	scintille	attrito	1.5
+voce	scintille	gravita	12
+voce	scintille	giro	0	360
+voce	scintille	rotazione	0	0
+voce	scintille	stira	2	0.05
+voce	scintille	urta	0
+voce	scintille	dettaglio	1
+voce	scintille	fotogrammi	0	1
+voce	scintille	calore	1	0
+strato	luce	luce
+voce	luce	raggio	3.5	0.7
+voce	luce	colore	1.2	0.8	0.4
+voce	luce	esercito	0
+voce	luce	durata	0.12
+voce	luce	alzata	0.2

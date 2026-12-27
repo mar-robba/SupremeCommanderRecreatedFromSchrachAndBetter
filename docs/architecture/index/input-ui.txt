@@ -23,7 +23,7 @@ src/Rts.Client/Input/SharedHotkeys.cs: SharedHotkeys -- D and E are shared by th
 src/Rts.Client/Input/StrategicOrders.cs: StrategicOrders -- Launch orders for tactical/strategic missile launchers (CommandMode.Launch, hotkey L):
 src/Rts.Client/Input/TeleportInput.cs: TeleportInput -- ACU Personal Teleporter order (SelectionController.CommandMode.Teleport, hotkey Hotkeys.Teleport, orders panel button):
 src/Rts.Client/Input/TransportInput.cs: CargoSelection, TransportButtons{None Unload Launch TransportTo Ferry Dock}, TransportInput -- What the selection holds, as far as transports are concerned (own, finished units only).
-src/Rts.Client/Input/UnitPicker.cs: UnitPicker -- (R1) The unit under the cursor.
+src/Rts.Client/Input/UnitPicker.cs: UnitPicker, ScreenSelection -- (R1, R3) The unit under the cursor, where it is DRAWN:
 src/Rts.Client/Input/UnitToggles.Overcharge.cs: UnitToggles -- ACU Overcharge toggle (OverchargeHotkey, orders panel button):
 src/Rts.Client/Input/UnitToggles.cs: UnitToggles -- Toggle orders for the selection:
 src/Rts.Client/Input/WaypointEditor.cs: WaypointEditor -- (7b) Waypoint editing (SupCom):
@@ -52,7 +52,7 @@ src/Rts.Client/UI/OrderGlyphs.cs: OrderGlyph{None Move Attack AttackMove Patrol 
 src/Rts.Client/UI/OrdersPanel.cs: OrdersPanel -- Order buttons with SupCom-like hotkeys:
 src/Rts.Client/UI/OverchargeButton.cs: OverchargeButton -- Glyph and tooltip of the Overcharge order button (OrdersPanel, state from UnitToggles.OverchargeState):
 src/Rts.Client/UI/PingMarkers.cs: PingMarkers -- (7b) Draws the snapshot's map pings (already only the viewer's team, all of them for observers / replays) on the map (screen-space glyph at the ground point:
-src/Rts.Client/UI/RectBatch.cs: RectBatch -- (I3) Axis-aligned screen rectangles of one 2D overlay pass, gathered in a managed QuadBatch and drawn with one DrawMesh (raylib's default shader, white texel × vertex...
+src/Rts.Client/UI/RectBatch.cs: RectBatch -- (I3) Axis-aligned screen rectangles of one 2D overlay pass, gathered here and drawn with one call of Draw2D.Rectangles.
 src/Rts.Client/UI/ResourceBar.cs: ResourceBar -- Top resource bar (SupCom-style):
 src/Rts.Client/UI/SelectionBrackets.cs: SelectionBrackets -- (I3) Selection marks as in SupCom:
 src/Rts.Client/UI/StallPanel.cs: StallRow, StallPanel -- (I1) One demand row of the stall panel:

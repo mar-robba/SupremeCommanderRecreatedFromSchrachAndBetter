@@ -1,10 +1,9 @@
 using System.Diagnostics;
-using Raylib_cs;
 
 namespace Rts.Client.Audio;
 
 /// <summary>
-/// (11b-1) <c>--voice-test [--voice-only id,id] [--voice-lang it] [--volume F] [--nosound]</c>: plays every voice line in table
+/// (11b-1) <c>--voice-test [--voice-only id,id] [--voice-lang it] [--volume F] [--nosound] [--gfx vk]</c>: plays every voice line in table
 /// order, printing its id, text and length, then exits (no window). For the owner's ear after regenerating the files
 /// (tools/voice/generate.py). Exit code 1 = a line has no readable file. --nosound only prints.
 /// </summary>
@@ -22,11 +21,11 @@ public static class VoiceTest
         bool device = !args.Contains("--nosound");
         if (device)
         {
-            GameWindow.WarningsOnly();
-            Raylib.InitAudioDevice();
-            device = Raylib.IsAudioDeviceReady();
-            if (!device) Console.WriteLine("No audio device: printing only.");
-            else Raylib.SetMasterVolume(settings.Master);
+            Gfx.ChooseSound(Opt("--gfx") is { } gfx ? gfx == "vk" : new ClientOptions().Vulkan);
+            SoundOut.Backend.Open();
+            device = SoundOut.Backend.IsOpen;
+            if (!device) Console.WriteLine($"No audio device{(SoundOut.Backend.Error is { } why ? $" ({why})" : "")}: printing only.");
+            else SoundOut.Backend.SetMasterVolume(settings.Master);
         }
         try
         {
@@ -59,7 +58,7 @@ public static class VoiceTest
         }
         finally
         {
-            if (device) Raylib.CloseAudioDevice();
+            if (device) SoundOut.Backend.Close();
         }
         return true;
     }

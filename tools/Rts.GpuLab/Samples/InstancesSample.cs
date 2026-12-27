@@ -4,16 +4,16 @@ using Rts.Gpu;
 
 namespace Rts.GpuLab.Samples;
 
-/// <summary>A field of cubes in one draw: rows by address, a texture with a sampler, reversed depth.</summary>
+/// <summary>A field of cubes in one draw: rows by address, a texture by number, reversed depth.</summary>
 public sealed class InstancesSample : Sample
 {
     const int Side = 12;
 
     [StructLayout(LayoutKind.Sequential)]
-    record struct Row(Vector4 PlaceAndSize, Vector4 Color);
+    record struct CubeRow(Vector4 PlaceAndSize, Vector4 Color);
 
     [StructLayout(LayoutKind.Sequential)]
-    record struct Parameters(Matrix4x4 Camera, ulong Rows);
+    record struct CubesParameters(Matrix4x4 Camera, ulong Table, uint Pattern, uint Smoothing);
 
     PipelineHandle _pipeline;
     BufferHandle _rows;
@@ -22,35 +22,29 @@ public sealed class InstancesSample : Sample
 
     protected override void Load(GpuFormat color)
     {
-        _pipeline = Device.CreatePipeline("instances", Shader("instances.vert"), Shader("instances.frag"), color, depth: true);
-        var rows = new Row[Side * Side];
+        _pipeline = Device.CreatePipeline(new GpuPipeline("instances") { Vertex = Shader("instances.vert"), Fragment = Shader("instances.frag"), Color = color, Depth = true });
+        var rows = new CubeRow[Side * Side];
         for (int i = 0; i < rows.Length; i++)
         {
             int x = i % Side, z = i / Side;
-            rows[i] = new Row(new Vector4(x - Side / 2, (x * 7 + z * 3) % 5 * 0.3f, z - Side / 2, 0.75f), new Vector4(x / (float)Side, 0.6f, z / (float)Side, 1));
+            rows[i] = new CubeRow(new Vector4(x - Side / 2, (x * 7 + z * 3) % 5 * 0.3f, z - Side / 2, 0.75f), new Vector4(x / (float)Side, 0.6f, z / (float)Side, 1));
         }
-        _rows = Device.CreateBuffer("lab", "cube rows", Marshal.SizeOf<Row>() * rows.Length);
-        Device.Upload<Row>(_rows, 0, rows);
+        _rows = Device.CreateBuffer("lab", "cube rows", Marshal.SizeOf<CubeRow>() * rows.Length);
+        Device.Upload<CubeRow>(_rows, 0, rows);
 
         _pattern = Device.CreateTexture("lab", "pattern", 2, 2, GpuFormat.Rgba8, GpuTextureUse.Sampled);
         Device.UploadTexture(_pattern, [255, 255, 255, 255, 128, 128, 128, 255, 128, 128, 128, 255, 255, 255, 255, 255]);
+        _depth = Device.CreateTarget("lab", "depth", GpuFormat.Depth32, GpuTextureUse.DepthTarget);
         _sampler = Device.CreateSampler("pattern", linear: false, repeat: true);
     }
 
     public override void Draw(GpuCommands commands, TextureHandle target, int frame)
     {
         var (width, height, _) = Device.Describe(target);
-        if (!_depth.IsValid || Device.Describe(_depth) is var d && (d.Width != width || d.Height != height))
-        {
-            if (_depth.IsValid) Device.Destroy(_depth);
-            _depth = Device.CreateTexture("lab", "depth", width, height, GpuFormat.Depth32, GpuTextureUse.DepthTarget);
-        }
-        commands.Barrier(target, GpuUse.Undefined, GpuUse.ColorTarget);
-        commands.Barrier(_depth, GpuUse.Undefined, GpuUse.DepthTarget);
-        commands.BeginPass("cubes", target, Background, _depth);
+        Device.ResizeTargets(width, height);
+        commands.Pass("cubes").Color(target, Background).Depth(_depth).Reads(_rows).Begin();
         commands.SetPipeline(_pipeline);
-        commands.BindTexture(_pattern, _sampler);
-        commands.Push(new Parameters(Camera(width / (float)height, frame * 0.01f), Device.AddressOf(_rows)));
+        commands.Push(new CubesParameters(Camera(width / (float)height, frame * 0.01f), commands.AddressOf(_rows), Device.NumberOf(_pattern), Device.NumberOf(_sampler)));
         commands.Draw(36, Side * Side);
         commands.EndPass();
     }
@@ -69,6 +63,6 @@ public sealed class InstancesSample : Sample
         Device.Destroy(_rows);
         Device.Destroy(_pattern);
         Device.Destroy(_sampler);
-        if (_depth.IsValid) Device.Destroy(_depth);
+        Device.Destroy(_depth);
     }
 }

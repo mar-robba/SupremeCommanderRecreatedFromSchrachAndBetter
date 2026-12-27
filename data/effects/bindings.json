@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "weapons": {
+    "shell": [
+      { "maxDamage": 20, "muzzle": "mitragliera_bocca", "shot": "mitragliera_colpo", "impact": "mitragliera_impatto" },
+      { "maxDamage": 250, "muzzle": "cannone_bocca", "shot": "cannone_colpo", "impact": "cannone_impatto", "impactScale": 1.2 },
+      { "maxDamage": 1000, "muzzle": "cannone_pesante_bocca", "shot": "cannone_pesante_colpo", "impact": "cannone_impatto", "impactScale": 2.4 },
+      { "muzzle": "cannone_pesante_bocca", "muzzleScale": 1.7, "shot": "cannone_pesante_colpo", "impact": "scoppio", "impactScale": 3 }
+    ],
+    "laser": [
+      { "maxDamage": 100, "muzzle": "laser_bocca", "shot": "laser_dardo", "impact": "laser_impatto", "burst": "laser_impatto", "beam": "laser_raggio" },
+      { "muzzle": "laser_bocca", "muzzleScale": 1.5, "shot": "laser_pesante_dardo", "impact": "laser_pesante_impatto", "impactScale": 2, "burst": "laser_pesante_impatto", "beam": "laser_raggio" }
+    ],
+    "beam": [
+      { "muzzle": "laser_bocca", "impact": "laser_impatto", "burst": "laser_impatto", "beam": "laser_raggio" }
+    ],
+    "missile": [
+      { "maxDamage": 100, "muzzle": "missile_lancio", "shot": "missile_volo", "impact": "cannone_impatto", "impactScale": 1.4 },
+      { "muzzle": "missile_lancio", "muzzleScale": 1.3, "shot": "missile_volo", "impact": "scoppio", "impactScale": 2 }
+    ],
+    "flak": [
+      { "muzzle": "mitragliera_bocca", "muzzleScale": 1.4, "shot": "contraerea_colpo", "impact": "contraerea_scoppio", "impactScale": 3, "burst": "contraerea_scoppio" }
+    ],
+    "bomb": [
+      { "shot": "bomba_caduta", "impact": "scoppio", "impactScale": 2 }
+    ]
+  },
+  "explosions": [
+    { "maxSize": 2.5, "effect": "scoppio" },
+    { "effect": "scoppio_grande" }
+  ],
+  "deaths": [
+    { "effect": "morte_unita" }
+  ],
+  "airDeaths": [
+    { "effect": "morte_in_volo" }
+  ]
+}

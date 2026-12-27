@@ -97,6 +97,44 @@ public class AutosaveTests
     }
 
     [Fact]
+    public void ALostCardReplacesAnAutosaveOnlyAfterAMinuteOfThisGame()
+    {
+        WithTempSaves(dir =>
+        {
+            Directory.CreateDirectory(dir);
+            var t0 = new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc);
+            Touch("autosave_1", t0.AddMinutes(5));
+            Touch("autosave_2", t0);
+            Assert.Equal("autosave_3", new Autosave().SlotAtTheEnd(0)); // an empty slot: always
+            Touch("autosave_3", t0.AddMinutes(10));
+
+            Assert.Null(new Autosave().SlotAtTheEnd(5000)); // no tick seen
+            foreach (int first in (int[])[0, 12345]) // new, loaded
+            {
+                var a = new Autosave();
+                a.Due(first);
+                Assert.Null(a.SlotAtTheEnd(first + 599));
+                Assert.Equal("autosave_2", a.SlotAtTheEnd(first + 600));
+            }
+
+            // The minute counts from the start, not from the last autosave, whose slot is not taken again.
+            var played = new Autosave(1000);
+            Assert.False(played.Due(0));
+            Assert.True(played.Due(1000));
+            Assert.Equal("autosave_2", played.NextSlot());
+            Assert.Equal("autosave_1", played.SlotAtTheEnd(1001));
+
+            // The slot of an autosave still being written is not an empty one.
+            File.Delete(SaveStore.SavePath("autosave_2"));
+            var quick = new Autosave(100);
+            Assert.False(quick.Due(0));
+            Assert.True(quick.Due(100));
+            Assert.Equal("autosave_2", quick.NextSlot());
+            Assert.Null(quick.SlotAtTheEnd(101));
+        });
+    }
+
+    [Fact]
     public void ListTitles()
     {
         Assert.Equal((1, 3, 0, 0, 0), (Autosave.SlotOf("autosave_1"), Autosave.SlotOf("autosave_3"), Autosave.SlotOf("autosave_4"),

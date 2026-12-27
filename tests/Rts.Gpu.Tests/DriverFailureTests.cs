@@ -45,7 +45,7 @@ public unsafe class DriverFailureTests
             lost = false;
             window.Failure = throws ? () => throw new IOException("no window") : () => 0;
             device.BeginFrame();
-            Assert.NotNull(Record.Exception(() => chain.Acquire()));
+            Assert.Throws<GpuSurfaceLostException>(() => chain.Acquire()); // the game saves itself on this one
             device.EndFrame();
             if (!comesBack) return;
             window.Failure = null;
@@ -163,7 +163,7 @@ public unsafe class DriverFailureTests
         view = null;
 
         wait = VkResult.ErrorOutOfHostMemory;
-        Assert.Throws<GpuException>(() => device.Read(picture, GpuUse.Sampled));
+        Assert.Throws<GpuException>(() => device.Read(picture));
         wait = null;
         device.WaitIdle();
         Assert.Equal(live, device.LiveResourceCount);

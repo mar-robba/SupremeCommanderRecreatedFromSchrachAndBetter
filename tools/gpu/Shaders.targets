@@ -1,0 +1,48 @@
+<Project>
+  <!--
+    Imported by a project that has shaders (docs/architecture/gpu.md "Shaders"): Shaders/*.vert, *.frag, *.comp become SPIR-V in
+    obj/ and embedded resources named FILE.spv. Nothing changed: the compiler does not even start. An error stops the build with
+    file and line. A file that is gone makes no input newer, so the list of their names is an input too.
+  -->
+  <PropertyGroup>
+    <ShaderRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</ShaderRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Shader Include="Shaders/*.vert;Shaders/*.frag;Shaders/*.comp" />
+    <ShaderFolder Include="$(ShaderRoot)src/Rts.Gpu/Shaders;$(ShaderRoot)src/Rts.Client/Shaders" />
+    <ShaderInclude Include="Shaders/*.glsl;$(ShaderRoot)src/Rts.Gpu/Shaders/*.glsl;$(ShaderRoot)src/Rts.Client/Shaders/*.glsl" />
+    <!-- Built for the machine that builds, also when the project itself is made for Windows. -->
+    <ProjectReference Include="$(ShaderRoot)tools/Rts.ShaderBuild/Rts.ShaderBuild.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="ShaderToolBuilt"
+                      SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishSingleFile" />
+  </ItemGroup>
+
+  <!-- Where the tool was built and where obj/ is: with an artifacts path neither is under a project's folder. -->
+  <Target Name="NameShaders" DependsOnTargets="ResolveProjectReferences">
+    <PropertyGroup>
+      <ShaderTool>@(ShaderToolBuilt->'%(FullPath)')</ShaderTool>
+      <ShaderOut>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'))shaders/</ShaderOut>
+    </PropertyGroup>
+    <ItemGroup><ShaderMade Include="@(Shader->'$(ShaderOut)%(Filename)%(Extension).spv')" /></ItemGroup>
+  </Target>
+
+  <Target Name="ListShaders" DependsOnTargets="NameShaders">
+    <WriteLinesToFile File="$(ShaderOut)inputs.txt" Lines="@(Shader->'%(FullPath)');@(ShaderFolder->'%(FullPath)');@(ShaderInclude->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="CompileShaders" DependsOnTargets="ListShaders" Inputs="@(Shader);@(ShaderInclude);$(ShaderOut)inputs.txt;$(ShaderTool)" Outputs="@(ShaderMade)">
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(ShaderTool)&quot; --out &quot;$(ShaderOut)&quot; @(ShaderFolder->'--include &quot;%(FullPath)&quot;', ' ') @(Shader->'&quot;%(FullPath)&quot;', ' ')" StandardOutputImportance="high" />
+  </Target>
+
+  <Target Name="EmbedShaders" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileShaders">
+    <ItemGroup><EmbeddedResource Include="@(ShaderMade)" LogicalName="%(Filename)%(Extension)" /></ItemGroup>
+  </Target>
+
+  <!-- For the reload while it runs: where compiler, folders and shaders are on this machine. Debug only: they must not leave it. -->
+  <Target Name="TellShaderPaths" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="NameShaders" Condition="'$(Configuration)' == 'Debug'">
+    <ItemGroup>
+      <AssemblyMetadata Include="ShaderTool" Value="$(DOTNET_HOST_PATH);$(ShaderTool)" />
+      <AssemblyMetadata Include="ShaderFolders" Value="@(ShaderFolder->'%(FullPath)')" />
+      <AssemblyMetadata Include="Shaders" Value="@(Shader->'%(FullPath)')" />
+    </ItemGroup>
+  </Target>
+</Project>

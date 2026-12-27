@@ -42,6 +42,8 @@ public sealed partial class GameSession
         else if (FaScene.Matches(cfg.Scene)) FaScene.Setup(sim, cfg); // (12b-1)
         else if (name == PropsScene.Name) PropsScene.Setup(sim, cfg); // (8b) map props
         else if (name == DeathScene.Name) DeathScene.Setup(sim, cfg); // (9b)
+        else if (name == LooksScene.Name) LooksScene.Setup(sim, cfg); // (R5)
+        else if (name == FxScene.Name) FxScene.Setup(sim, cfg); // the owner's effects laboratory
         else if (CrowdScene.Matches(cfg.Scene)) CrowdScene.Setup(sim, cfg); // (R1)
         else if (ModelStudio.Matches(cfg.Scene)) ModelStudio.Setup(sim, cfg); // (owner session) model photo studio
         else if (cfg.Scene != null) throw new ArgumentException("unknown scene " + cfg.Scene); // (R1) else it drew the plain demo, and a picture of it

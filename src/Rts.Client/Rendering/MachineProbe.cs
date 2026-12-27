@@ -4,8 +4,9 @@ namespace Rts.Client.Rendering;
 
 /// <summary>
 /// (R1) What the machine does during a measured run, read by a thread of its own four times a second, so that no frame pays
-/// for it: the GPU clock (amdgpu's files under /sys, readable by everybody; "n/a" elsewhere) and the CPU time of the
-/// threads the OpenGL driver started inside this process (Linux: /proc/self/task).
+/// for it: the GPU clock (amdgpu's files under /sys, readable by everybody; "n/a" elsewhere), the CPU time of the
+/// threads the OpenGL driver started inside this process (Linux: /proc/self/task), and since R3 the clock of the core the
+/// main thread is on, the processor's temperature and, at the two ends of the run, the <see cref="MachineState"/>.
 /// </summary>
 public sealed class MachineProbe
 {
@@ -14,13 +15,27 @@ public sealed class MachineProbe
     private readonly Dictionary<string, (long First, long Last)> _threads = new();
     private double _min = double.MaxValue, _max, _sum;
     private int _n;
+    private readonly string? _tempFile = MachineState.TemperatureFile();
+    private readonly List<double> _core = [];
+    private double _temp;
+    private MachineState? _start;
 
-    public MachineProbe() => new Thread(() => { while (true) { Sample(); Thread.Sleep(250); } }) { IsBackground = true, Name = "perf-probe" }.Start();
+    public MachineProbe() => new Thread(() =>
+    {
+        while (true)
+        {
+            Sample();
+            bool ask;
+            lock (_gate) ask = _start == null;
+            if (ask) { var s = MachineState.Read(); lock (_gate) _start = s; } // starts a program: here, never in a frame
+            Thread.Sleep(250);
+        }
+    }) { IsBackground = true, Name = "perf-probe" }.Start();
 
     /// <summary>Forgets what was read so far (loading and warm-up).</summary>
     public void Restart()
     {
-        lock (_gate) { _min = double.MaxValue; _max = _sum = _n = 0; _threads.Clear(); }
+        lock (_gate) { _min = double.MaxValue; _max = _sum = _n = 0; _threads.Clear(); _core.Clear(); _temp = 0; _start = null; }
         Sample();
     }
 
@@ -28,8 +43,13 @@ public sealed class MachineProbe
     {
         double mhz = -1;
         try { if (_clockFile != null) mhz = ParseClock(File.ReadAllText(_clockFile)); } catch (Exception e) when (Unreadable(e)) { }
+        int core = MachineState.ParseCore(MachineState.Text($"/proc/self/task/{Environment.ProcessId}/stat")); // the main thread has the process's number
+        bool hasCore = double.TryParse(core < 0 ? "" : MachineState.Text($"/sys/devices/system/cpu/cpu{core}/cpufreq/scaling_cur_freq"), CultureInfo.InvariantCulture, out double khz);
+        bool hasTemp = double.TryParse(_tempFile == null ? "" : MachineState.Text(_tempFile), CultureInfo.InvariantCulture, out double milli);
         lock (_gate)
         {
+            if (hasCore) _core.Add(khz / 1000);
+            if (hasTemp) _temp = Math.Max(_temp, milli / 1000);
             if (mhz > 0) { _min = Math.Min(_min, mhz); _max = Math.Max(_max, mhz); _sum += mhz; _n++; }
             if (!Directory.Exists("/proc/self/task")) return;
             foreach (var t in Directory.GetDirectories("/proc/self/task"))
@@ -79,6 +99,19 @@ public sealed class MachineProbe
     public string Clock()
     {
         lock (_gate) return _n == 0 ? "gpu clock MHz: n/a" : FormattableString.Invariant($"gpu clock MHz: min={_min:F0} mean={_sum / _n:F0} max={_max:F0} samples={_n}");
+    }
+
+    /// <summary>Two lines: the state at the two ends of the run (reads it now: only after the last frame), then the processor.</summary>
+    public string Machine()
+    {
+        var end = MachineState.Read();
+        lock (_gate) return MachineState.Line(_start ?? end, end) + "\n" + Cpu(_core, _temp);
+    }
+
+    public static string Cpu(IEnumerable<double> mhz, double temperature)
+    {
+        var s = mhz.Order().ToArray();
+        return FormattableString.Invariant($"main thread's core MHz: {(s.Length == 0 ? "n/a" : $"p50={s[s.Length / 2]:F0} min={s[0]:F0} samples={s.Length}")} | cpu temperature C: {(temperature > 0 ? $"max={temperature:F0}" : "n/a")}");
     }
 
     public string Threads(int frames)

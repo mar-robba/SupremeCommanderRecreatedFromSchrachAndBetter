@@ -1,0 +1,183 @@
+# Unità distrutta: scoppi in fila, pezzi di corazza, fumo che resta
+effetto	morte_unita	1	esplosione
+taglie	2	0.4	10
+strato	arso	particelle
+voce	arso	forma	bruciatura
+voce	arso	modo	piatto
+voce	arso	miscela	suolo
+voce	arso	quanti	1	1
+voce	arso	passo	0
+voce	arso	ritmo	0
+voce	arso	esponenti	1	0.5	0	0
+voce	arso	ritardo	0	0
+voce	arso	durata	30	38
+voce	arso	posto	0	0	0
+voce	arso	asse	su
+voce	arso	apertura	180
+voce	arso	velocita	0	0
+voce	arso	misura	1.7	2.3
+voce	arso	crescita	0:1
+voce	arso	colore	0:0.05,0.04,0.035,0.85	0.7:0.05,0.04,0.035,0.7	1:0.05,0.04,0.035,0
+voce	arso	esercito	0
+voce	arso	tono	1	1
+voce	arso	attrito	0
+voce	arso	gravita	0
+voce	arso	giro	0	360
+voce	arso	rotazione	0	0
+voce	arso	stira	2	0
+voce	arso	urta	0
+voce	arso	dettaglio	0
+voce	arso	fotogrammi	0	1
+voce	arso	calore	1	0
+strato	colonna	particelle
+voce	colonna	forma	libro:fumo
+voce	colonna	modo	cartellone
+voce	colonna	miscela	copre
+voce	colonna	quanti	2	4
+voce	colonna	passo	0
+voce	colonna	ritmo	0
+voce	colonna	esponenti	1	0.5	0.2	0.3
+voce	colonna	ritardo	0.3	1.5
+voce	colonna	durata	1.8	3
+voce	colonna	posto	0.3	0.6	0
+voce	colonna	asse	su
+voce	colonna	apertura	14
+voce	colonna	velocita	0.9	1.7
+voce	colonna	misura	1.6	2.3
+voce	colonna	crescita	0:0.6	1:1.8
+voce	colonna	colore	0:0.2,0.19,0.19,0	0.12:0.2,0.19,0.19,0.7	1:0.38,0.37,0.36,0.25
+voce	colonna	esercito	0
+voce	colonna	tono	1	1
+voce	colonna	attrito	0.4
+voce	colonna	gravita	0
+voce	colonna	giro	0	360
+voce	colonna	rotazione	0	0
+voce	colonna	stira	2	0
+voce	colonna	urta	0
+voce	colonna	dettaglio	1
+voce	colonna	fotogrammi	0	1
+voce	colonna	calore	1	0
+strato	scoppi	particelle
+voce	scoppi	forma	libro:esplosione
+voce	scoppi	modo	cartellone
+voce	scoppi	miscela	copre
+voce	scoppi	quanti	2	3
+voce	scoppi	passo	0
+voce	scoppi	ritmo	0
+voce	scoppi	esponenti	1	0.5	0.25	0.3
+voce	scoppi	ritardo	0	0.16
+voce	scoppi	durata	0.7	1
+voce	scoppi	posto	0.35	0.5	0
+voce	scoppi	asse	fuori
+voce	scoppi	apertura	25
+voce	scoppi	velocita	0.3	0.9
+voce	scoppi	misura	1.9	2.6
+voce	scoppi	crescita	0:1
+voce	scoppi	colore	0:0.3,0.27,0.25,1	0.6:0.33,0.31,0.29,0.85	1:0.42,0.4,0.38,0
+voce	scoppi	esercito	0
+voce	scoppi	tono	1	1
+voce	scoppi	attrito	2.5
+voce	scoppi	gravita	0
+voce	scoppi	giro	-35	35
+voce	scoppi	rotazione	0	0
+voce	scoppi	stira	2	0
+voce	scoppi	urta	0
+voce	scoppi	dettaglio	1
+voce	scoppi	fotogrammi	0	1
+voce	scoppi	calore	1.3	0
+strato	lampo	particelle
+voce	lampo	forma	bagliore
+voce	lampo	modo	cartellone
+voce	lampo	miscela	luce
+voce	lampo	quanti	1	1
+voce	lampo	passo	0
+voce	lampo	ritmo	0
+voce	lampo	esponenti	1	0.5	0	0
+voce	lampo	ritardo	0	0
+voce	lampo	durata	0.14	0.14
+voce	lampo	posto	0	0.4	0
+voce	lampo	asse	su
+voce	lampo	apertura	180
+voce	lampo	velocita	0	0
+voce	lampo	misura	4.6	4.6
+voce	lampo	crescita	0:1	1:0.5
+voce	lampo	colore	0:1,0.85,0.6,0.95	1:1,0.55,0.2,0
+voce	lampo	esercito	0
+voce	lampo	tono	1	1
+voce	lampo	attrito	0
+voce	lampo	gravita	0
+voce	lampo	giro	0	360
+voce	lampo	rotazione	0	0
+voce	lampo	stira	2	0
+voce	lampo	urta	0
+voce	lampo	dettaglio	1
+voce	lampo	fotogrammi	0	1
+voce	lampo	calore	1	0
+strato	scintille	particelle
+voce	scintille	forma	scia
+voce	scintille	modo	allungato
+voce	scintille	miscela	luce
+voce	scintille	quanti	8	12
+voce	scintille	passo	0
+voce	scintille	ritmo	0
+voce	scintille	esponenti	0.3	0.5	0.2	0.6
+voce	scintille	ritardo	0	0
+voce	scintille	durata	0.4	0.9
+voce	scintille	posto	0	0	0
+voce	scintille	asse	su
+voce	scintille	apertura	75
+voce	scintille	velocita	6	13
+voce	scintille	misura	0.09	0.14
+voce	scintille	crescita	0:1
+voce	scintille	colore	0:1,0.88,0.6,1	0.5:1,0.55,0.2,0.9	1:0.8,0.2,0.06,0
+voce	scintille	esercito	0
+voce	scintille	tono	1	1
+voce	scintille	attrito	1
+voce	scintille	gravita	11
+voce	scintille	giro	0	360
+voce	scintille	rotazione	0	0
+voce	scintille	stira	2	0.05
+voce	scintille	urta	0
+voce	scintille	dettaglio	1
+voce	scintille	fotogrammi	0	1
+voce	scintille	calore	1	0
+strato	corazza	particelle
+voce	corazza	forma	scheggia
+voce	corazza	modo	cartellone
+voce	corazza	miscela	copre
+voce	corazza	quanti	4	7
+voce	corazza	passo	0
+voce	corazza	ritmo	0
+voce	corazza	esponenti	0.5	0.4	0	0.7
+voce	corazza	ritardo	0	0
+voce	corazza	durata	1.2	2.2
+voce	corazza	posto	0	0.3	0
+voce	corazza	asse	su
+voce	corazza	apertura	55
+voce	corazza	velocita	6	11
+voce	corazza	misura	0.14	0.3
+voce	corazza	crescita	0:1
+voce	corazza	colore	0:0.2,0.2,0.21,1	0.8:0.18,0.18,0.19,1	1:0.18,0.18,0.19,0
+voce	corazza	esercito	0
+voce	corazza	tono	1	1
+voce	corazza	attrito	0.3
+voce	corazza	gravita	14
+voce	corazza	giro	0	360
+voce	corazza	rotazione	-460	460
+voce	corazza	stira	2	0
+voce	corazza	urta	1
+voce	corazza	dettaglio	1
+voce	corazza	fotogrammi	0	1
+voce	corazza	calore	1	0
+strato	vampa	luce
+voce	vampa	raggio	7	1
+voce	vampa	colore	2.2	1.6	1
+voce	vampa	esercito	0
+voce	vampa	durata	0.22
+voce	vampa	alzata	0.8
+strato	fuoco	luce
+voce	fuoco	raggio	6	1
+voce	fuoco	colore	1.7	0.8	0.28
+voce	fuoco	esercito	0
+voce	fuoco	durata	0.9
+voce	fuoco	alzata	0.9

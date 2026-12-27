@@ -97,6 +97,39 @@ public class CadFightTests
         Assert.Equal(then, q.World);
         Assert.Equal(shots, q.Shots.ToArray());
         Assert.Equal(health, q.Fight!.Model.Health);
+
+        var direct = new StagePlayer(program, pose, hull); // a direct mid-fight jump populates barrel offsets for in-flight shots
+        direct.To(some * dt);
+        Assert.Equal(shots.Length, direct.Shots.Count);
+        foreach (var (expected, actual) in shots.Zip(direct.Shots))
+        {
+            Assert.True(Vector3.Distance(expected.Item1, actual.Tail) < 0.1f, $"tail mismatch: {expected.Item1} vs {actual.Tail}");
+            Assert.True(Vector3.Distance(expected.Item2, actual.Head) < 0.1f, $"head mismatch: {expected.Item2} vs {actual.Head}");
+        }
+    }
+
+    [Fact]
+    public void FlashAndShotTickAlignWithHeldShots()
+    {
+        var (program, pose, hull) = Tank();
+        var p = new StagePlayer(program, pose, hull);
+        var step = program.Steps[^2];
+        int checkedHeld = 0;
+        for (double t = 0; t < step.End; t += 1 / 30.0)
+        {
+            p.To(t);
+            if (p.Fight == null) continue;
+            foreach (var s in p.Fight.Shots)
+            {
+                if (!s.Held || s.Weapon < 0) continue;
+                var shot = p.Signals.Aims[s.Weapon].Shot;
+                double age = p.Time * 10 - shot.Tick;
+                Assert.True(shot.Count > 0, $"weapon {s.Weapon} shot held at t={t:F3} without AimChannel.Shot");
+                Assert.True(age is >= -1e-6 and < 1.2, $"weapon {s.Weapon} shot held at t={t:F3} (tick {p.Time * 10:F2}), but Shot.Tick={shot.Tick} (age {age:F2})");
+                checkedHeld++;
+            }
+        }
+        Assert.True(checkedHeld > 4, $"expected >4 held ticks, got {checkedHeld}");
     }
 
     [Fact]

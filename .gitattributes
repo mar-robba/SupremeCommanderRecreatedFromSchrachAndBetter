@@ -1,2 +1,5 @@
 # Binary model files of the owner's CAD library (track C): never diffed or line-converted.
 *.glb binary
+# Effects of the owner's laboratory: their hashes are in data/effects/source.txt, so no line conversion.
+data/effects/sheets/* -text
+data/effects/books/* -text

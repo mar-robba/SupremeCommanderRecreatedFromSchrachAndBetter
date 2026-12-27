@@ -1,0 +1,33 @@
+# Colpo di cannone in volo: tracciante caldo con un nucleo chiaro
+effetto	cannone_colpo	1	proiettile
+taglie	1	1	1
+strato	scia	corpo
+voce	scia	forma	scia
+voce	scia	modo	allungato
+voce	scia	dove	punta
+voce	scia	misura	0.26	1.7
+voce	scia	colore	1	0.62	0.24	0.85
+voce	scia	esercito	0
+voce	scia	palpito	0	0
+strato	nucleo	corpo
+voce	nucleo	forma	scia
+voce	nucleo	modo	allungato
+voce	nucleo	dove	punta
+voce	nucleo	misura	0.11	0.9
+voce	nucleo	colore	1	0.93	0.75	1
+voce	nucleo	esercito	0
+voce	nucleo	palpito	0	0
+strato	alone	corpo
+voce	alone	forma	bagliore
+voce	alone	modo	cartellone
+voce	alone	dove	punta
+voce	alone	misura	0.6	0
+voce	alone	colore	1	0.6	0.25	0.6
+voce	alone	esercito	0
+voce	alone	palpito	0	0
+strato	luce	luce
+voce	luce	raggio	2.6	1
+voce	luce	colore	0.9	0.6	0.3
+voce	luce	esercito	0
+voce	luce	durata	0
+voce	luce	alzata	0

@@ -5,7 +5,7 @@ using System.Numerics;
 namespace Rts.Client.Rendering.Cad;
 
 /// <summary>(Track C, G1) One model on the stage: loaded on its own (not the session cache), so it can be freed before the next.</summary>
-internal sealed class StageModel : IDisposable
+public sealed class StageModel : IDisposable
 {
     public const float Scale = 1; // the stage's unit is the metre
     public const double FrameEase = 0.6;
@@ -17,16 +17,19 @@ internal sealed class StageModel : IDisposable
     /// <summary>Longest side at rest, metres.</summary>
     public readonly float Length;
     public StagePlayer Player;
+    /// <summary>(VK7) What <see cref="StageVulkan"/> uploaded of it.</summary>
+    public StageOnCard? OnCard;
     private readonly (Vector3 Min, Vector3 Max)[] _framings;
     private readonly double[] _frameStart;
     private readonly (Vector3 Min, Vector3 Max) _rest;
 
+    /// <param name="keep">The chunks stay in <see cref="CadMesh.Kept"/> for <see cref="StageVulkan"/>; else they become raylib's meshes.</param>
     /// <param name="alone">The only model on the stage: (G1b) its program ends with the simulation.</param>
-    public StageModel(string name, string dir, bool alone)
+    public StageModel(string name, string dir, bool keep, bool alone = false)
     {
         Name = name;
         var a = CadAsset.Load(name, dir);
-        Mesh = CadMesh.Build(a, Scale, UnitModels.CadColors(a));
+        Mesh = CadMesh.Build(a, Scale, UnitModels.CadColors(a), keep);
         var sw = Stopwatch.StartNew();
         Hull = new StageHull(a, Scale);
         var rest = new Matrix4x4[a.Nodes.Length];
@@ -67,5 +70,9 @@ internal sealed class StageModel : IDisposable
         return (Vector3.Lerp(_framings[f - 1].Min, to.Min, s), Vector3.Lerp(_framings[f - 1].Max, to.Max, s));
     }
 
-    public void Dispose() => Mesh.Dispose();
+    public void Dispose()
+    {
+        OnCard?.Dispose();
+        Mesh.Dispose();
+    }
 }

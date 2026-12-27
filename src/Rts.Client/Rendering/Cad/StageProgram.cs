@@ -151,6 +151,8 @@ public sealed class StagePlayer
     private readonly List<CadTip> _tips = [];
     /// <summary>By shot: the way from the sim's muzzle to the drawn barrel it left, and the flight over which that is made good.</summary>
     private readonly Dictionary<int, (Vector3 Offset, float Fade)> _offsets = [];
+    private int _lastFightTick = -1;
+    private bool _replaying;
     private readonly CadAnimator _animator = new();
     private readonly StageHull _hull;
     private readonly float _stand;
@@ -174,12 +176,33 @@ public sealed class StagePlayer
         return low < -0.01f * length || low > 0.15f * length ? -low : 0;
     }
 
-    /// <summary>The pose at <paramref name="t"/>, from the one before: call it with small, equal steps.</summary>
+    /// <summary>The pose at <paramref name="t"/>, from the one before: call it with small, equal steps. Inside the simulation, a jump forward or back
+    /// replays the missed fight ticks at tick cadence so <see cref="_offsets"/> stays populated for every in-flight shot.</summary>
     public void To(double t)
     {
-        Time = t;
         var step = Program.Steps[Program.StepAt(t)];
         bool fight = step.Kind == StageKind.Simulation;
+        if (!_replaying && fight)
+        {
+            int curTick = (int)Math.Floor((t - step.Start) * 10 + 1e-6);
+            if (curTick < _lastFightTick) { _offsets.Clear(); _lastFightTick = -1; }
+            if (curTick > _lastFightTick + 1)
+            {
+                _replaying = true;
+                try
+                {
+                    for (int k = _lastFightTick + 1; k < curTick; k++) To(step.Start + k * CadAnimator.SecondsPerTick);
+                }
+                finally { _replaying = false; }
+            }
+            _lastFightTick = curTick;
+        }
+        else if (!_replaying && !fight && _lastFightTick >= 0)
+        {
+            _offsets.Clear();
+            _lastFightTick = -1;
+        }
+        Time = t;
         Fight = fight ? Program.Fight!.At(t - step.Start, Program.FightTick) : null;
         Signals = Fight?.Signals ?? Program.SignalsAt(t);
         // a clip is let go early, so it has faded out when its step ends

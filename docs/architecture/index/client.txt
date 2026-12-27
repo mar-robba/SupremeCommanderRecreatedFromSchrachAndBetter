@@ -14,17 +14,22 @@ src/Rts.Client/CrossOsVerify.cs: CrossOsVerify -- (E12) Headless cross-OS checks
 src/Rts.Client/CrowdScene.cs: CrowdScene -- (R1) --scene crowd[:5k|:16k][:march|:fight|:corner]:
 src/Rts.Client/CybranScene.cs: CybranScene -- --scene cybran[:land|:air|:naval|:structures1|:structures2|:structures3|:experimental]:
 src/Rts.Client/DeathScene.cs: DeathScene -- --scene deaths[:air|:naval|:structures|:big|:acu|:warp][:N]:
+src/Rts.Client/Ending.cs: Ending -- (VK4) The ends of the game that are no fault of its code:
 src/Rts.Client/ExperimentalScene.cs: ExperimentalScene -- --scene experimental[:mavor|:fog]:
 src/Rts.Client/FaScene.cs: FaScene -- --scene fa[:air|:land|:megalith]:
 src/Rts.Client/FrameClock.cs: FrameClock, FixedPump -- (R1) The one clock of everything drawn:
+src/Rts.Client/FxScene.cs: FxScene -- --scene effects[:NAME]:
 src/Rts.Client/GameApp.Demo.cs: GameApp
 src/Rts.Client/GameApp.cs: GameApp -- Application shell:
 src/Rts.Client/GameContext.cs: GameContext, FeedbackMarkers -- Shared client-side services passed to UI/input/render modules.
 src/Rts.Client/GameSession.Camera.cs: GameSession -- (V11) Camera input of a frame:
 src/Rts.Client/GameSession.Frame.cs: GameSession
+src/Rts.Client/GameSession.FrameVulkan.cs: GameSession
 src/Rts.Client/GameSession.Input.cs: GameSession
 src/Rts.Client/GameSession.Scenes.cs: GameSession
 src/Rts.Client/GameSession.cs: GameSession -- One running game:
+src/Rts.Client/GroundPick.cs: GroundPick -- (VK4) Where a ray meets the ground or the water, from the map alone:
+src/Rts.Client/LooksScene.cs: LooksScene -- --scene looks[:fog|:deep]:
 src/Rts.Client/Menus/AppHost.cs: IScreen, AppHost -- A client state (main menu, setup, loading, in-game).
 src/Rts.Client/Menus/AppSettings.cs: AppSettings -- User settings (persisted as JSON in the user's config folder):
 src/Rts.Client/Menus/EndScreen.cs: EndScreen -- End-of-game statistics overlay:
@@ -59,7 +64,7 @@ src/Rts.Client/ShotCapture.cs: ShotCapture -- (V13) The capture of one shot-list
 src/Rts.Client/ShotList.Compare.cs: ThumbVerdict{Pass New Missing Blank Changed}, ThumbCompare, ShotList -- (A6) Verdict of one shot-list view against its stored thumbnail.
 src/Rts.Client/ShotList.Reference.cs: RefShot, ShotList -- One line of the reference list for one window size and interface scale.
 src/Rts.Client/ShotList.Run.cs: ShotList -- (V13) The --shotlist [FILE] [--shot-size WxH] [--out DIR] [--only a,b] [--tile W] driver:
-src/Rts.Client/ShotList.Thumbs.cs: ShotList -- (A6) The thumbnail pass of --shotlist --compare [DIR] / --bless [DIR] (raylib CPU image functions only, no window):
+src/Rts.Client/ShotList.Thumbs.cs: ShotList -- (A6) The thumbnail pass of --shotlist --compare [DIR] / --bless [DIR] (no window):
 src/Rts.Client/ShotList.cs: ShotView, ShotScene, ShotResult, ShotList -- (V13) One camera of a shot:
 src/Rts.Client/SnapshotInterpolator.cs: SnapshotInterpolator -- Holds the previous and current sim snapshots and computes the interpolation factor so units move smoothly at any framerate even though the sim ticks at 10 Hz (renderin...
 src/Rts.Client/StrategicScene.cs: StrategicScene -- --scene strategic[:shields|:tml|:nuke]:

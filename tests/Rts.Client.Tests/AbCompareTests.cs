@@ -182,4 +182,13 @@ public class AbCompareTests
     [Fact]
     public void LinesThatDrawOnePictureAreNamed() =>
         Assert.Equal(["hud = hud_engineer"], ShotList.SamePictures([("hud", [1, 2]), ("menu", [1, 3]), ("hud_engineer", [1, 2])]));
+
+    /// <summary>(VK7) Without it <c>--shotlist --gfx vk</c> took its pictures with OpenGL, and said nothing.</summary>
+    [Fact]
+    public void TheEngineGivenToADriverIsItsClients()
+    {
+        Assert.Equal(["--gfx", "vk", "--gpu", "cpu"], ShotList.EngineOf(["--shotlist", "--gpu", "cpu", "--out", "x", "--gfx", "vk"]));
+        Assert.Empty(ShotList.EngineOf(["--reference", "--a", "--gfx gl", "--b", "--gfx vk"])); // each side names its own
+        Assert.Throws<ArgumentException>(() => ShotList.EngineOf(["--shotlist", "--gfx", "--compare"]));
+    }
 }

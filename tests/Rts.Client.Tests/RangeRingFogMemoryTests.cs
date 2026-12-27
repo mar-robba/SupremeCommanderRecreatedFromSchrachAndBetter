@@ -92,9 +92,7 @@ public class RangeRingFogMemoryTests
             set.BuildOutline();
         }
         for (int i = 0; i < 60; i++) Run(); // past JIT tiering (OSR allocates a little on the first tier-up)
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        Run();
-        long delta = GC.GetAllocatedBytesForCurrentThread() - before;
+        long delta = Allocations.Of(Run);
         // A per-unit or per-segment allocation would be >= 12 KB here; a constant 64 B shows up in the test host only.
         Assert.True(delta < 1024, $"allocated {delta} bytes");
         Assert.True(set.Count <= RangeRingSet.DefaultCap && set.Count < 120, $"{set.Count} rings for 500 tanks");

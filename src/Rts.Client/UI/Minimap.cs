@@ -1,7 +1,8 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Platform;
+using Rts.Platform.Media;
 using Rts.Client.Input;
+using Rts.Client.Rendering;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Map;
@@ -19,7 +20,7 @@ public sealed partial class Minimap : IDisposable
 {
     private readonly GameContext _ctx;
     private readonly SelectionController _sel;
-    private Texture2D _tex;
+    private FlatTexture _tex;
     private bool _baked;
     private bool _dragging;
 
@@ -36,9 +37,10 @@ public sealed partial class Minimap : IDisposable
         _baked = true;
         var t = _ctx.Terrain;
         int w = t.Width, h = t.Height;
-        var pixels = new Colour[w * h];
+        var picture = new Picture(w, h);
+        var pixels = picture.Pixels;
         var sun = Vector3.Normalize(new Vector3(-0.5f, 0.75f, -0.45f));
-        var pal = Rendering.BiomePalettes.Minimap(_ctx.TerrainRenderer.Biome); // (8b-3) biome colours
+        var pal = Rendering.BiomePalettes.Minimap(_ctx.Biome); // (8b-3) biome colours
         float maxH = 1;
         foreach (var v in t.Heights) maxH = MathF.Max(maxH, v - t.WaterLevel);
         for (int z = 0; z < h; z++)
@@ -63,11 +65,7 @@ public sealed partial class Minimap : IDisposable
             }
             pixels[z * w + x] = new Colour((byte)Math.Clamp(c.X * 255, 0, 255), (byte)Math.Clamp(c.Y * 255, 0, 255), (byte)Math.Clamp(c.Z * 255, 0, 255), (byte)255);
         }
-        var img = Raylib.GenImageColor(w, h, Colour.Black);
-        _tex = Raylib.LoadTextureFromImage(img);
-        Raylib.UnloadImage(img);
-        Raylib.UpdateTexture(_tex, pixels);
-        Raylib.SetTextureFilter(_tex, TextureFilter.Bilinear);
+        _tex = Draw2D.MakeTexture(picture);
     }
 
     /// <summary>Inner map area of the panel rectangle (keeps the map aspect ratio).</summary>
@@ -100,8 +98,7 @@ public sealed partial class Minimap : IDisposable
     }
 
     /// <summary>Input + drawing. Call from Hud.Draw.</summary>
-    private readonly HashSet<long> _selected = new();
-    private readonly List<int> _mobile = new();
+    private readonly SlotSet _selected = new();
     private int[] _dotStamp = [], _dotKey = [];
     private int _dotFrame;
 
@@ -117,11 +114,10 @@ public sealed partial class Minimap : IDisposable
         Ui.Panel(panel);
         Draw2D.RectangleRec(Ui.Inset(vis, -1), Colour.Black);
         Draw2D.BeginScissor((int)vis.X, (int)vis.Y, (int)vis.Width, (int)vis.Height);
-        RaylibTypes.DrawTexturePro(_tex, new RectF(0, 0, _tex.Width, _tex.Height), m, Vector2.Zero, 0, Colour.White);
+        Draw2D.Texture(_tex, _tex.Whole, m, Colour.White);
         _ctx.Fog?.DrawMinimapFog(m);
         float k = m.Width / _ctx.Terrain.Width;
         var opt = Settings;
-        var cull = Ui.Inset(vis, -4);
 
         // Deposits.
         if (opt.MinimapResources)
@@ -137,64 +133,11 @@ public sealed partial class Minimap : IDisposable
         if (_dotStamp.Length < gw * gh) { _dotStamp = new int[gw * gh]; _dotKey = new int[gw * gh]; }
         if (opt.MinimapTrees) DrawTrees(m, vis, gw, gh);
 
-        // Units: structures as squares, mobile units as dots; selected units white.
+        // Units: structures as squares, mobile units as dots; selected units white; last-seen structures and radar contacts.
         var snap = _ctx.Snapshots.Current;
-        var selected = _selected;
-        selected.Clear();
-        foreach (var h in _sel.Selected) selected.Add(((long)h.Index << 32) | (uint)h.Generation);
         float dot = MathF.Max(2f, Ui.P(2.5f));
-        // Mobile units overlap a lot at minimap scale (thousands of units in a few pixels): one dot per pixel and
-        // color is enough. Structures first, mobile units on top (second loop over the remembered indices).
-        int stamp = ++_dotFrame;
-        bool marks = opt.TeamPalette == TeamPalette.ColourBlind; // (I5) colour-blind palette: the team shows by shape too
-        _marks.Clear();
-        _mobile.Clear();
-        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.MinimapDots)) // (R1)
-        for (int i = 0; i < (opt.MinimapUnits ? snap.UnitCount : 0); i++)
-        {
-            ref var v = ref snap.Units[i];
-            var bp = _ctx.Db[v.Bp];
-            if (!bp.IsStructure) { _mobile.Add(i); continue; }
-            var p = ToScreen(m, v.Pos.X, v.Pos.Z);            bool sel = selected.Contains(((long)v.Index << 32) | (uint)v.Gen);
-            var col = sel ? Colour.White : _ctx.ArmyColors[v.Army];
-            float s = MathF.Max(dot + 1, MathF.Max(bp.FootprintX, bp.FootprintZ) * k);
-            Draw2D.RectangleV(p - new Vector2(s * 0.5f + 1, s * 0.5f + 1), new Vector2(s + 2, s + 2), Colour.Black);
-            Draw2D.RectangleV(p - new Vector2(s * 0.5f, s * 0.5f), new Vector2(s, s), col);
-        }
-        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.MinimapDots)) // (R1)
-        foreach (int i in _mobile)
-        {
-            ref var v = ref snap.Units[i];
-            var bp = _ctx.Db[v.Bp];
-            var p = ToScreen(m, v.Pos.X, v.Pos.Z);
-            if (!RectF.Contains(p, cull)) continue;
-            bool sel = selected.Contains(((long)v.Index << 32) | (uint)v.Gen);
-            var col = sel ? Colour.White : _ctx.ArmyColors[v.Army];
-            if (bp.Has(UnitCategory.Commander))
-            {
-                Draw2D.Poly(p, 4, dot * 1.6f + 1, 0, Colour.Black);
-                Draw2D.Poly(p, 4, dot * 1.6f, 0, col);
-                continue;
-            }
-            int gx = Math.Clamp((int)(p.X - vis.X) + 1, 0, gw - 1), gz = Math.Clamp((int)(p.Y - vis.Y) + 1, 0, gh - 1);
-            int cell = gz * gw + gx, key = sel ? -1 : v.Army;
-            if (_dotStamp[cell] == stamp && _dotKey[cell] == key) continue;
-            _dotStamp[cell] = stamp;
-            _dotKey[cell] = key;
-            if (marks)
-            {
-                int team = (uint)v.Army < (uint)snap.Armies.Length ? snap.Armies[v.Army].Team : 0;
-                _marks.Add((p, TeamPalette.MarkOf(v.Army, team), col));
-                continue;
-            }
-            Draw2D.RectangleV(p - new Vector2(dot * 0.5f, dot * 0.5f), new Vector2(dot, dot), col);
-        }
-        // Marks: all black outlines first, then the fills (dense groups stay in their colour).
-        float mr = dot * 0.5f + MathF.Max(1f, Ui.P(1.5f));
-        for (int pass = 0; pass < 2; pass++)
-            foreach (var (mp, mk, mc) in _marks) DrawMark(mp, mr, mk, mc, pass == 0);
-
-        _ctx.Fog?.DrawMinimapContacts(m, snap, dot); // fog of war: ghosts + radar blips
+        if (_ctx.Marks is { } onCard) onCard.AddDots(m, new Vector2(_ctx.Terrain.Width, _ctx.Terrain.Height), dot, opt.MinimapUnits, opt.TeamPalette == TeamPalette.ColourBlind); // (R6)
+        else DrawUnits(m, vis, k, dot, gw, gh);
         PingMarkers.DrawMinimap(snap, _sel.Alerts, (x, z) => ToScreen(m, x, z)); // (7b) alert flashes + map pings
         DrawCameraView(m);
         Draw2D.EndScissor();
@@ -211,6 +154,69 @@ public sealed partial class Minimap : IDisposable
                 new("In an order mode (attack, patrol, unload, launch, guard, capture…): left click gives it there", Ui.TextDim, 11.5f),
                 new("Mouse wheel: zoom · buttons (hover): size, zoom, resources, units, trees", Ui.TextDim, 11.5f),
             }, above: true);
+    }
+
+    /// <summary>OpenGL's dots and contacts; on Vulkan <see cref="Rendering.UnitMarks"/> draws them.</summary>
+    private void DrawUnits(RectF m, RectF vis, float k, float dot, int gw, int gh)
+    {
+        var snap = _ctx.Snapshots.Current;
+        var opt = Settings;
+        var cull = Ui.Inset(vis, -4);
+        var selected = _selected;
+        selected.Fill(snap, _sel.Selected);
+        var lists = _ctx.Snapshots.Poses!.Lists;
+        var rows = _ctx.Snapshots.Poses.Now; // the place of the tick, not the drawn one: a dot is wider than the way of a tick
+        // Mobile units overlap a lot at minimap scale (thousands of units in a few pixels): one dot per pixel and
+        // color is enough. Structures first, mobile units on top.
+        int stamp = ++_dotFrame;
+        bool marks = opt.TeamPalette == TeamPalette.ColourBlind; // (I5) colour-blind palette: the team shows by shape too
+        _marks.Clear();
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.MinimapDots)) // (R1)
+        foreach (int slot in opt.MinimapUnits ? lists[UnitList.Structures] : [])
+        {
+            ref readonly var row = ref rows[slot];
+            var (bpIndex, army) = PoseTable.Who(in row);
+            var bp = _ctx.Db[bpIndex];
+            var p = ToScreen(m, row.Position.X, row.Position.Z);
+            var col = selected.Contains(slot) ? Colour.White : _ctx.ArmyColors[army];
+            float s = MathF.Max(dot + 1, MathF.Max(bp.FootprintX, bp.FootprintZ) * k);
+            Draw2D.RectangleV(p - new Vector2(s * 0.5f + 1, s * 0.5f + 1), new Vector2(s + 2, s + 2), Colour.Black);
+            Draw2D.RectangleV(p - new Vector2(s * 0.5f, s * 0.5f), new Vector2(s, s), col);
+        }
+        using (Rendering.LoopTimer.Time(Rendering.UnitLoop.MinimapDots)) // (R1)
+        foreach (int slot in opt.MinimapUnits ? lists[UnitList.Mobiles] : [])
+        {
+            ref readonly var row = ref rows[slot];
+            var p = ToScreen(m, row.Position.X, row.Position.Z);
+            if (!RectF.Contains(p, cull)) continue;
+            bool sel = selected.Contains(slot);
+            var (bpIndex, army) = PoseTable.Who(in row);
+            var col = sel ? Colour.White : _ctx.ArmyColors[army];
+            if (_ctx.Db[bpIndex].Has(UnitCategory.Commander))
+            {
+                Draw2D.Poly(p, 4, dot * 1.6f + 1, 0, Colour.Black);
+                Draw2D.Poly(p, 4, dot * 1.6f, 0, col);
+                continue;
+            }
+            int gx = Math.Clamp((int)(p.X - vis.X) + 1, 0, gw - 1), gz = Math.Clamp((int)(p.Y - vis.Y) + 1, 0, gh - 1);
+            int cell = gz * gw + gx, key = sel ? -1 : army;
+            if (_dotStamp[cell] == stamp && _dotKey[cell] == key) continue;
+            _dotStamp[cell] = stamp;
+            _dotKey[cell] = key;
+            if (marks)
+            {
+                int team = (uint)army < (uint)snap.Armies.Length ? snap.Armies[army].Team : 0;
+                _marks.Add((p, TeamPalette.MarkOf(army, team), col));
+                continue;
+            }
+            Draw2D.RectangleV(p - new Vector2(dot * 0.5f, dot * 0.5f), new Vector2(dot, dot), col);
+        }
+        // Marks: all black outlines first, then the fills (dense groups stay in their colour).
+        float mr = dot * 0.5f + MathF.Max(1f, Ui.P(1.5f));
+        for (int pass = 0; pass < 2; pass++)
+            foreach (var (mp, mk, mc) in _marks) DrawMark(mp, mr, mk, mc, pass == 0);
+
+        _ctx.Fog?.DrawMinimapContacts(m, snap, dot); // fog of war: ghosts + radar blips
     }
 
     private void HandleInput(RectF panel, RectF m)
@@ -298,6 +304,6 @@ public sealed partial class Minimap : IDisposable
 
     public void Dispose()
     {
-        if (_baked) Raylib.UnloadTexture(_tex);
+        if (_baked) Draw2D.Free(_tex);
     }
 }

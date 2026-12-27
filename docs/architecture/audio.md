@@ -13,8 +13,8 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 ## Sound engine (from "Client")
 
 - `Audio/`: everything synthesized at startup (no asset files, except the voice lines: "Voice announcer (11b-1: files)"). `Synth` (DSP layers) + `SoundBank` (recipes, variants,
-  gains/voice limits) → the `Mixer` (default, "Mixer, buses and adaptive music") or, with the mixer off, raylib Sounds
-  with alias voice pools (`AudioEngine`); `AmbientSynth` renders wind, generative music and reclaim/build hums into a
+  gains/voice limits) → the `Mixer` (default, "Mixer, buses and adaptive music") or, with the mixer off, sounds of the
+  device with pools of twin voices (`AudioEngine`); all of it through `ISoundOut` ([platform.md](platform.md), Media: SDL3, or raylib with `--gfx gl`); `AmbientSynth` renders wind, generative music and reclaim/build hums into a
   real-time AudioStream (mixer off: pumped from the main thread, 2 × 4096 frames; mixer on: a mixer source); `GameAudio` maps snapshot `EffectEvent`s (incl.
   `WeaponIndex`) to positional one-shots (listener = camera focus, zoom ducking, pan, per-frame merging) and raises
   alerts (under attack, stall, unit ready). `UiSounds` = click/confirm/error requests. `--nosound`; no device = silent.
@@ -36,15 +36,14 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 ## Mixer, buses and adaptive music
 
 - `Mixer` (`Mixer.cs` voices + commands + render, `Mixer.Dsp.cs` reverb / ducking / limiter, `Mixer.Classes.cs`
-  `MixBus`, `MixPriority`, `MixClasses`; pure C#, tested without raylib by `MixerTests`): rendered by raylib's stream
-  callback on the audio device thread (`AudioEngine.OpenStream(mixer: true)`, static `s_callbackMixer` because the
-  callback has no user data; an exception writes silence). Blocks of 256 frames (5.8 ms at 44.1 kHz; the device asks
-  ~470 frames per callback, 10.7 ms); a callback of any size is served from the carried block. No allocation and no
-  lock in the render: the main thread enqueues `Play` / `Stop(tag)` / `StopAll` / `NukeFlash` into a single-producer /
+  `MixBus`, `MixPriority`, `MixClasses`; pure C#, tested without raylib by `MixerTests`): rendered on the
+  audio device's thread by the `SoundFill` that `AudioEngine` gives to `ISoundOut.OpenStream` (an exception there is a block of silence). Blocks
+  of 256 frames (5.8 ms at 44.1 kHz; the device asks 441 frames per callback, 10 ms, with SDL3 on a device at 44,100, fewer on one at 48,000; ~470 with raylib); a callback of any size is
+  served from the carried block. No allocation and no lock in the render: the main thread enqueues `Play` / `Stop(tag)` / `StopAll` / `NukeFlash` into a single-producer /
   single-consumer ring of 1,024 commands and writes plain targets (`BusVolume[]`, `Sources[]`); samples are mono float
   buffers registered once (`AddSample`, the whole bank at load).
-- Voices: 48 main slots + 8 release slots. Each voice: gain, pan (raylib's balance law, so a sound is as loud as on
-  the old path), pitch (linear interpolation), a low-pass of two one-pole stages whose cutoff falls with "farness"
+- Voices: 48 main slots + 8 release slots. Each voice: gain, pan (balance: the centre whole on both sides; the
+  door lets the whole stream through at 11/16, so a sound in the centre is as loud as on the old path, one at the side 3.25 dB quieter), pitch (linear interpolation), a low-pass of two one-pole stages whose cutoff falls with "farness"
   (`MixClasses.Cutoff`: 18 kHz near → 1.5 kHz at 1, geometric), a reverb send (`Send(far)` = 0.06 + 0.5 far, SFX only).
   Farness = `MixClasses.Far(dist / audible radius, zoom-out)` = 1 − (1 − d)(1 − 0.5 z), computed by `GameAudio.Spatial`
   for every positional one-shot. Priority classes `MixPriority` (motion < impact < weapon < commander < experimental <
@@ -56,7 +55,7 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   `NukeFlash()` (called by `GameAudio.PlayNuke`; strategic sounds are spared); attack τ 60 ms, release τ 0.5 s; the
   deeper duck wins. One Freeverb (8 combs + 4 allpasses per side) fed by the sends returns into the SFX bus. Master: a
   limiter (−1 dBFS ceiling, 2 ms look-ahead, attack 0.5 ms, release 150 ms) and a tanh knee that never reaches 1;
-  raylib's master volume follows.
+  the door follows with its 11/16 (-3.25 dB) and the master volume (`ISoundOut.SetMasterVolume`): that much under `--audio-dump` is what the loudspeakers get.
 - Sources (`IMixSource.Render(buses, frames)`): `AmbientSynth` (music → music bus, wind → ambience, construction hums +
   motion loops → SFX). `VoiceAnnouncer.Mixer`: a line plays as a voice-bus voice (pcm cached per line, tag 0x701CE).
   `AudioSystem` sets the UI and voice bus volumes per frame (SFX, music, ambience volumes are applied in their sources).
@@ -73,7 +72,9 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
 - Warm-up: `AudioSystem.WarmUpMixer` renders 8 blocks of a throwaway `Mixer` + `AmbientSynth` (a near and a far voice, a voice line) before
   the device opens, so the first callback costs <1 ms instead of 5-9 ms of JIT. Measured in a 3-minute `--demo --perf-log`: callback
   max 0.3-0.8 ms (Release, 470 frames = 10.7 ms), one startup spike of 7-8 ms in the second second (bank load, GC), ~44,100 frames/s.
-- Off (`AudioSettings.Mixer` false, or the stream fails to open): the pre-I10 path, raylib Sounds + the pumped stream.
+  With SDL3 (VK8, 3.7 minutes of battle, machine loaded by other work): the first callback under 2 ms, the same spike at 12-13 ms (longer than the 10 ms
+  block: a click is possible once, while the game loads), then at most 8.2 ms, 0.95 ms on average.
+- Off (`AudioSettings.Mixer` false, or the stream fails to open): the pre-I10 path, sounds of the device + the pumped stream.
 - Settings (Settings → Audio & Display): rows Master / Effects / Music / Ambience / Interface volume (`AppSettings.UiVolume` 1,
   `AmbienceVolume` 0.55 → `AudioSettings.Ui` / `Ambient`, via `ApplyVolume`) and the "Audio mixer" switch
   (`AppSettings.AudioMixer` → `AudioSettings.Mixer`, read when the device opens: applies at the next start; the safety net for a
@@ -82,6 +83,7 @@ Files and top-level types of this area: [index/audio.txt](index/audio.txt) (gene
   hums, `Music.cs` the calm pad (Markov chain over D-minor chords; in the menus, `Menu` = true, the menu theme's own
   D-major chords, switched at the next chord), bells and the score's reverb, `Music.Layers.cs` the adaptive layers and
   the stingers (mixer path only; the old stream path keeps the pre-I10 pad + bells).
+- Which units sound comes from `UnitLists` (rendering.md: `Working`, `MotionSounds`, `Hit`), not from a loop over the snapshot.
 - Adaptive music: `GameAudio.Music.cs` reads each new snapshot (consecutive ones; a seek or a load resets to calm): own
   units whose health dropped (a rate per second), the mass of enemy units within 40 + 1.2 × camera distance of the
   focus, the own commander damaged → `MusicDirector` (pure): intensity = the strongest of damaged / 4 per s, 0.6 × mass /
@@ -147,7 +149,7 @@ Every buffer is measured, so sound work is checked by instruments first (ROADMAP
 Spoken lines for the events SupCom announces (gap G24). Owner decisions (2026-11-13): voice made with `espeak`, spoken
 language Italian, every on-screen text stays English. Client only: no sim change, no new game events.
 - Data: `data/audio/voice/lines.json` = the line table (id, `text.<lang>`, priority, cooldown s, maxWait s, default 4) and
-  `data/audio/voice/<lang>/<id>.wav` (16-bit mono PCM, 22050 Hz = `VoiceLineTable.SampleRate`; raylib converts to the
+  `data/audio/voice/<lang>/<id>.wav` (16-bit mono PCM, 22050 Hz = `VoiceLineTable.SampleRate`; the door converts to the
   device rate). Generated offline by `tools/voice/generate.py` (DEV_GUIDE "Voice announcer"); the game needs no speech
   tool and `package.sh` ships `data/` whole. Only Italian ships; the layout is per language.
 - `Audio/VoiceLines.cs` (table + `VoiceIds`, the ids the code raises; a test checks they equal the table),
@@ -155,8 +157,8 @@ language Italian, every on-screen text stays English. Client only: no sim change
   + `Gap` 0.3 s; the highest waiting priority goes next (ties: older), a line being spoken is never cut; waiting longer
   than its maxWait = dropped; per-line cooldown from the moment it is accepted; at most 4 waiting (a new line pushes out
   a less important one).
-- `VoiceAnnouncer.cs` (owned by `AudioSystem.Voice`, updated in `AudioSystem.Update` with `Raylib.GetTime`): table read at
-  once, files decoded on a worker thread, each uploaded (`LoadSoundFromWave`) the first time it is spoken. Missing /
+- `VoiceAnnouncer.cs` (owned by `AudioSystem.Voice`, updated in `AudioSystem.Update` with `FrameClock.Time`): table read at
+  once, files decoded on a worker thread, each uploaded (`ISoundOut.Load`) the first time it is spoken. Missing /
   broken / not yet decoded file = duration 0 = silence (the beep stays). Volume = `AudioSettings.Voice` per sound under the
   engine master volume (Mute, `--nosound` also silence it); `VoiceOn` off clears the queue. Without a device it is inert
   (no table). `GameAudio.Dispose` calls `Voice.Reset()` (nothing from the old game is said later).

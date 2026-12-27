@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using Rts.Platform;
 using Rts.Client.Rendering.Materials;
 
@@ -217,7 +216,7 @@ public sealed partial class MeshBuilder
 
     /// <summary>(V3) Bakes <see cref="UnitAo"/> into the fraction of texcoord2.x of every vertex (<see cref="UnitAo.Pack"/>),
     /// only inside <see cref="BeginAuto"/> (unit materials on: hand-skinned builders get it too); once per builder,
-    /// <see cref="Upload"/> calls it. (V13) It also applies the faction palette rule <see cref="UnitMaterials.Tone"/>
+    /// <see cref="Build"/> calls it. (V13) It also applies the faction palette rule <see cref="UnitMaterials.Tone"/>
     /// to every vertex colour (rgb only, the material tag is kept).</summary>
     public void BakeAo()
     {
@@ -235,18 +234,6 @@ public sealed partial class MeshBuilder
             _col[i] = new Colour(r, g, b, c.A);
         }
         _hasSkin = true;
-    }
-
-    private unsafe void UploadSkin(ref Mesh mesh)
-    {
-        if (!_hasSkin) return;
-        mesh.AllocTexCoords();
-        mesh.AllocTexCoords2();
-        mesh.AllocTangents();
-        var uv = mesh.TexCoordsAs<Vector2>();
-        var sk = mesh.TexCoords2As<Vector2>();
-        var e = mesh.TangentsAs<Vector4>();
-        for (int i = 0; i < _pos.Count; i++) { uv[i] = _uv[i]; sk[i] = _sk[i]; e[i] = _edge[i]; }
     }
 
     /// <summary>Test hook: detail UV, skin and edge distances of vertex <paramref name="i"/>.</summary>

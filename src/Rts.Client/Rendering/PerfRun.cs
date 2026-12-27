@@ -83,7 +83,7 @@ public static class PerfRun
         if (_prof is { } prof && last != 0)
         {
             if (_frames == 0) { _drv0 = _drvW = DriverTimer.Totals; _gc = gc; _probe!.Restart(); }
-            // EndDrawing first draws what raylib still holds: that part is ours, not the swap.
+            // GameWindow.EndFrame first draws what raylib still holds: that part is ours, not the swap.
             long flush = DriverTimer.Ticks - _swapDriver, swap = now - _beforeSwap - flush;
             double k = 1000.0 / Stopwatch.Frequency, cpu = (now - last - swap) * k, interval = (now - last) * k;
             _swapTicks += swap;
@@ -123,7 +123,7 @@ public static class PerfRun
         sb.Append($"\nrun frames: {_frames}\ncpu frame ms: {_cpu} | worst {_worstCpu}\ninterval ms: {_interval} | worst {_worstInterval}");
         sb.Append($"\nswap ms: {_swapTicks * 1000.0 / Stopwatch.Frequency / _frames:F2} (swap, FPS cap and vsync wait, events)");
         sb.Append('\n').Append(Driver(_drv0, _frames)).Append('\n').Append(_probe!.Threads(_frames)).Append('\n').Append(Plain ? LoopTimer.OffCost() : LoopTimer.Summary());
-        sb.Append('\n').Append(_probe.Clock()).Append('\n').Append(GpuMemory.Report()).Append('\n').Append(CpuMemory.Report());
+        sb.Append('\n').Append(_probe.Clock()).Append('\n').Append(_probe.Machine()).Append('\n').Append(GpuMemory.Report()).Append('\n').Append(CpuMemory.Report());
         return sb.ToString();
     }
 }

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Raylib_cs;
+using Rts.Platform.Media;
 
 namespace Rts.Client.Rendering;
 
@@ -9,7 +9,7 @@ namespace Rts.Client.Rendering;
 /// diamond commander, blunt diamond support commander, octagon experimental) + white role glyph + tech pips, in a normal and a selected
 /// (white border) variant. Channels: R = fill (tinted with the army color by the shader), G = white, B = dark border.
 /// </summary>
-public static unsafe class IconAtlas
+public static class IconAtlas
 {
     public const int Cell = 64;
     public const int Cols = 16;
@@ -24,11 +24,11 @@ public static unsafe class IconAtlas
     ];
 
     private static readonly Dictionary<string, int> KindIndex = Kinds.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i);
-    private static Texture2D? _tex;
+    private static FlatTexture _tex;
 
     public static int KindOf(string icon) => KindIndex.TryGetValue(icon, out int i) ? i : KindIndex["unknown"];
 
-    public static Texture2D Texture => _tex ??= Build();
+    public static FlatTexture Texture => _tex.Exists ? _tex : _tex = Build();
 
     /// <summary>UV rectangle (u0, v0, u1, v1) of a cell. tech: 1..3 (0 = no pips).</summary>
     public static Vector4 Uv(int kind, int tech, bool selected)
@@ -39,7 +39,7 @@ public static unsafe class IconAtlas
         return new Vector4(cx * s, cy * s, (cx + 1) * s, (cy + 1) * s);
     }
 
-    private static Texture2D Build()
+    private static FlatTexture Build()
     {
         var px = new byte[TexSize * TexSize * 4];
         for (int k = 0; k < Kinds.Length; k++)
@@ -47,18 +47,9 @@ public static unsafe class IconAtlas
         for (int sel = 0; sel < 2; sel++)
         {
             int idx = (k * 4 + tech) * 2 + sel;
-            RasterCell(px, (idx % Cols) * Cell, (idx / Cols) * Cell, Kinds[k], tech, sel == 1);
+            RasterCell(px, TexSize, Cell, (idx % Cols) * Cell, (idx / Cols) * Cell, Kinds[k], tech, sel == 1);
         }
-        Texture2D tex;
-        fixed (byte* p = px)
-        {
-            var img = new Image { Data = p, Width = TexSize, Height = TexSize, Mipmaps = 1, Format = PixelFormat.UncompressedR8G8B8A8 };
-            tex = Raylib.LoadTextureFromImage(img);
-        }
-        Raylib.GenTextureMipmaps(ref tex);
-        Raylib.SetTextureFilter(tex, TextureFilter.Trilinear);
-        Raylib.SetTextureWrap(tex, TextureWrap.Clamp);
-        return tex;
+        return Draw2D.MakeTexture(new Picture(TexSize, TexSize, px), Smoothing.Mipmaps);
     }
 
     // ------------------------------------------------------------------ SDF helpers (pixel units, y down)
@@ -155,32 +146,34 @@ public static unsafe class IconAtlas
         }
     }
 
-    private static void RasterCell(byte[] px, int x0, int y0, string kind, int tech, bool selected)
+    /// <summary>Draws a cell of <paramref name="side"/> pixels into a picture <paramref name="stride"/> pixels wide; edges are one pixel soft at any side.</summary>
+    public static void RasterCell(byte[] px, int stride, int side, int x0, int y0, string kind, int tech, bool selected)
     {
         bool hasPips = tech > 1 && kind != "experimental" && kind != "commander" && kind != "scu" && kind != "air_satellite";
         float border = selected ? 3.6f : 2.4f;
-        for (int y = 0; y < Cell; y++)
-        for (int x = 0; x < Cell; x++)
+        float unit = Cell / (float)side, sharp = side / (float)Cell;
+        for (int y = 0; y < side; y++)
+        for (int x = 0; x < side; x++)
         {
-            var p = new Vector2(x + 0.5f - Cell / 2f, y + 0.5f - Cell / 2f + (hasPips ? -3f : 0f));
+            var p = new Vector2((x + 0.5f) * unit - Cell / 2f, (y + 0.5f) * unit - Cell / 2f + (hasPips ? -3f : 0f));
             float ds = Shape(kind, p);
             float dg = Glyph(kind, p);
             float pip = 99;
             if (hasPips)
             {
                 // Tech pips below the frame.
-                var q = new Vector2(x + 0.5f - Cell / 2f, y + 0.5f - (Cell - 7f));
+                var q = new Vector2((x + 0.5f) * unit - Cell / 2f, (y + 0.5f) * unit - (Cell - 7f));
                 float span = (tech - 1) * 8f;
                 for (int i = 0; i < tech; i++)
                     pip = MathF.Min(pip, Box(q - new Vector2(-span / 2 + i * 8f, 0), new Vector2(2.6f, 2.6f)));
             }
-            float aOuter = Math.Clamp(0.5f - (MathF.Min(ds, pip) - border), 0, 1);
-            float aFill = Math.Clamp(0.5f - ds, 0, 1);
-            float aGlyph = MathF.Max(Math.Clamp(0.5f - dg, 0, 1) * aFill, Math.Clamp(0.5f - pip, 0, 1));
+            float aOuter = Math.Clamp(0.5f - (MathF.Min(ds, pip) - border) * sharp, 0, 1);
+            float aFill = Math.Clamp(0.5f - ds * sharp, 0, 1);
+            float aGlyph = MathF.Max(Math.Clamp(0.5f - dg * sharp, 0, 1) * aFill, Math.Clamp(0.5f - pip * sharp, 0, 1));
             float g = aGlyph;
             float f = MathF.Max(0, aFill - g);
             float b = MathF.Max(0, aOuter - f - g);
-            int o = ((y0 + y) * TexSize + x0 + x) * 4;
+            int o = ((y0 + y) * stride + x0 + x) * 4;
             float white = g + (selected ? b : 0);
             float dark = selected ? 0 : b;
             px[o] = (byte)(f * 255);

@@ -1,0 +1,14 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "row.glsl"
+// Not a sample: IncludeTests runs it and compares what comes out with the C# rule.
+layout(local_size_x = 1) in;
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer Poses { UnitRow poses[]; };
+layout(buffer_reference, std430, buffer_reference_align = 16) writeonly buffer Points { vec4 points[]; };
+layout(push_constant) uniform CheckRowsParameters { vec4 corner; View view; UnitRows before; UnitRows now; Poses poses; Points points; };
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    UnitRow pose = Between(view, before.rows[i], now.rows[i]);
+    poses.poses[i] = pose;
+    points.points[i] = ToScreen(view, Placed(pose, corner.xyz));
+}

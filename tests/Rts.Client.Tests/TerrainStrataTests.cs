@@ -74,6 +74,9 @@ public class TerrainStrataTests
         {
             Assert.Equal(0f, TerrainStrataRules.HeightAlpha(0f, hb, ht), 3);
             Assert.Equal(1f, TerrainStrataRules.HeightAlpha(1f, hb, ht), 3);
+            // GroundAt in ground.glsl does not read a layer at 0.19 or less, nor what lies under one at 0.81 or more
+            Assert.Equal(0f, TerrainStrataRules.HeightAlpha(0.19f, hb, ht));
+            Assert.Equal(1f, TerrainStrataRules.HeightAlpha(0.81f, hb, ht));
             float prev = -1f;
             for (float m = 0; m <= 1f; m += 0.05f)
             {

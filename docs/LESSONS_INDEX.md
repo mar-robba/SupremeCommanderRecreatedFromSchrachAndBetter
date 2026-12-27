@@ -133,6 +133,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una lista svuotata a mano in più posti**: svuotare e liberare passano da un metodo solo, che elenca tutto; un test per riflessione trova il campo dimenticato.
 - **Attese di Vulkan senza una fine**: ogni attesa su qualcosa di esterno ha un massimo e un significato suo quando scade.
 - **Una toppa che causava il guasto che doveva coprire**: prima di aggirare "il sistema" si registra la sequenza degli stati, nostra parte compresa.
+- **Un margine dell'ombra legato alla profondità della luce**: una costante si scrive nell'unità di ciò che deve coprire, non come parte di un intervallo che può cambiare.
 
 ## 10. Interfaccia, tasti, opzioni
 - **Conflitti tra tasti rapidi**: un tasto con più usi si decide in base alla selezione (`Input/SharedHotkeys.cs`).
@@ -185,6 +186,7 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Una chiave di copertura che dipende dai numeri delle unità**: chi cambia i numeri guarda prima quante volte scatta ogni chiave (`--coverage`).
 - **Una regola nuova cambia la partita, e un test di copertura perde il suo unico caso**: se una chiave sparisce, si confronta subito la stessa partita su main e sul ramo.
 - **Una partita a seme fisso cambia e un requisito di copertura sparisce**: una chiave legata a una partita sola va coperta anche da uno scenario, prima di toglierla dai requisiti.
+- **Quello che nessuna immagine dice di tasti e mouse**: prima di cambiare uno strato si scrive, sul codice vecchio, il test di ciò che la prova scelta non vede.
 
 ## 14. Strumenti di prova
 - **Lo strumento di prova con regole sue**: uno strumento che crea stato usa le stesse regole del gioco, tolta solo quella che deve togliere.
@@ -197,7 +199,12 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **Le immagini del foglio delle scene dipendono dal carico della macchina**: una cattura da confrontare usa un tempo deterministico, non quello reale.
 - **Miniature prese da una finestra tagliata dal desktop**: di un'immagine di riferimento si controlla la misura ottenuta, non quella chiesta.
 - **Controlli verdi che non avevano confrontato niente**: un controllo dice quante cose ha confrontato e fallisce se sono zero.
+- **Un test sulle allocazioni che misurava il silenzio**: chi ripete una misura e tiene la migliore dimostra che ogni ripetizione fa lo stesso lavoro.
+- **Stesso profilo, stessa corrente, e i tempi saltano lo stesso**: accanto a un tempo stanno clock e temperatura; versioni alternate, giri con lo stesso clock.
+- **Il passo della simulazione più lungo solo quando si misura senza vsync**: `--novsync` misura il fotogramma; quello che gira accanto si misura con vsync.
+- **Due suite rosse con zero test falliti: la memoria era finita**: un processo di test che muore da solo si cerca prima in `journalctl` (`earlyoom`); file grossi mai in `/tmp`, che sta in memoria.
 - **Strade d'errore che nessun test poteva percorrere**: chi avvolge una libreria esterna prepara subito il modo di farle dare risposte cattive.
+- **Un file incluso rinominato e la compilazione restava verde**: una compilazione che salta il lavoro si prova con un file cambiato, uno aggiunto e uno tolto.
 - **Lo schermo letto dopo lo scambio dei buffer**: l'immagine si legge prima di `EndDrawing`; una ripetizione a macchina scarica non prova che un risultato si ripete, servono più coppie sotto carico.
 
 ## 15. Mappe e terreno
@@ -214,4 +221,6 @@ dà le righe), prima di scrivere codice. Una lezione che ti riguarda si apre con
 - **La misura di sé che si ferma dopo un /clear**: un agente si segue per id, non per file: dopo il `/clear` di chi l'ha lanciato scrive in una trascrizione nuova.
 - **Un'attesa che trova sé stessa**: per un comando lungo `run_in_background` e la sua notifica; un `pgrep -f` in un ciclo trova anche sé stesso.
 - **La descrizione dell'architettura si allontanava dal codice**: il documento dell'area cambia nello stesso commit del codice (regola rigida 11).
+- **Una riga "Arch:" senza ragione in un commit vecchio blocca l'unione**: `arch.py review` dopo ogni commit con una riga `Arch:`, non solo alla fine.
 - **I fatti scritti nei docs invecchiano senza che il controllo se ne accorga**: chi cambia un numero o una regola cerca il vecchio valore nei docs con `grep`: nessun controllo lo fa.
+- **Un cambio di nomi fatto da uno script e un ramo aperto prima**: il risultato dello script sta da solo in un commit; l'ordine delle unioni si prova su un ramo vecchio.

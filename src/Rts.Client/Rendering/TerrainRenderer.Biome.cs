@@ -116,9 +116,12 @@ public sealed partial class TerrainRenderer
 
     /// <summary>Sets the shared <see cref="Atmosphere"/> to this biome (constructor and every <see cref="Draw"/>, so a
     /// Temperate menu backdrop resets what a lava game left behind).</summary>
-    private void ApplyBiome()
+    private void ApplyBiome() => ApplyBiome(Biome);
+
+    /// <summary>(VK5) The same for the frame of Vulkan, which has no renderer of this class.</summary>
+    internal static void ApplyBiome(Biome biome)
     {
-        var p = Palette;
+        var p = BiomePalettes.For(biome);
         SunDir = SunElevationCli is float el ? WithElevation(p.SunDirection, el) : p.SunDirection; // (V2) per-biome sun
         Atmosphere.SunColor = p.SunColor;
         Atmosphere.SkyAmbient = p.SkyAmbient;
@@ -126,7 +129,7 @@ public sealed partial class TerrainRenderer
         Atmosphere.FogColor = p.FogColor;
         Atmosphere.SkyTop = p.SkyTop;
         Atmosphere.Abyss = p.Abyss;
-        Atmosphere.Biome = Biome; // (V1) post-fx exposure + grading LUT
+        Atmosphere.Biome = biome; // (V1) post-fx exposure + grading LUT
     }
 
     private void BindGroundPalette(ShaderProgram sp)

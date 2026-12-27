@@ -20,7 +20,6 @@ public sealed class ExperimentalAlert
 
     private readonly GameContext _ctx;
     private readonly Action? _sound;
-    private readonly bool[] _isExperimental;
     private readonly HashSet<long> _seen = new();
     private readonly List<(Vector3 pos, float age)> _pings = new();
     private string _name = "";
@@ -34,8 +33,6 @@ public sealed class ExperimentalAlert
         _ctx = ctx;
         _sound = sound;
         var db = ctx.Db;
-        _isExperimental = new bool[db.Count];
-        for (int b = 0; b < db.Count; b++) _isExperimental[b] = db[b].Has(UnitCategory.Experimental);
     }
 
     /// <summary>Banner currently shown (tests / tools).</summary>
@@ -48,10 +45,9 @@ public sealed class ExperimentalAlert
         if ((uint)_ctx.LocalArmy >= (uint)snap.Armies.Length) return 0;
         int found = 0;
         using (Rendering.LoopTimer.Time(Rendering.UnitLoop.ExpAlert)) // (R1)
-        for (int k = 0; k < snap.UnitCount; k++)
+        foreach (int slot in _ctx.Snapshots.Poses!.Lists[UnitList.Experimentals])
         {
-            ref var v = ref snap.Units[k];
-            if ((uint)v.Bp >= (uint)_isExperimental.Length || !_isExperimental[v.Bp]) continue;
+            ref var v = ref snap.At(slot);
             if ((uint)v.Army >= (uint)snap.Armies.Length || !_ctx.IsEnemy(v.Army)) continue;
             if ((v.Flags & UnitFlags.Dead) != 0) continue;
             if (!_seen.Add(((long)v.Index << 32) | (uint)v.Gen)) continue;
@@ -72,7 +68,7 @@ public sealed class ExperimentalAlert
         return found;
     }
 
-    /// <summary>Polls and draws the banner and pings (after EndMode3D; also while the HUD is hidden).</summary>
+    /// <summary>Polls and draws the banner and pings (after Draw3D.End; also while the HUD is hidden).</summary>
     public void DrawScreen(SimSnapshot snap, float dt)
     {
         Poll(snap);
